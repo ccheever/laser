@@ -818,3 +818,37 @@ the performance gap with `./check.sh bench-joined` and
 `./check.sh bench-expansion`. The action workload took 400.91%
 longer in the joined checker and plain expansion took 300.81%
 longer. Independent review remains open under the lane brief.
+
+### File-wide action cycle in an unused child
+
+Run `python3 -B oracle/action_cycle.py` from the crate directory
+after sourcing the lane environment. This standalone reproducer
+exits zero when it observes the gap. It adds no passing case to
+the port totals.
+
+```
+component App:
+  view:
+    text "ok"
+component Child:
+  state n = 0
+  action again:
+    again()
+  view:
+    text n
+```
+
+Replace `again()` on line 7 with `n = 1` for the control.
+[The Rust probe](oracle/action_cycle.rs) checks both forms with
+`inline::calls::expand_file` and `contract_types::check`. Both
+accept the control. Both refuse the cycle with `syntax-call-cycle`
+at source 47, line 7, column 5. App never instantiates Child.
+
+[The K probe](oracle/action_cycle.py) reads those same source bytes.
+It verifies that the second declaration has an action and the draft
+is live. On both inputs `cs_expand_actions` returns 3 on the draft.
+After `cs_expand_checked` publishes the root with one instance,
+`cs_expand_actions` returns 0 and there are no diagnostics. Native
+O3, ASan/UBSan, Pilot and Wasm agree. This explains why applying
+the action pass only to the published root would lose a refusal.
+The joined Cargo checker still uses Rust for the file-wide pass.
