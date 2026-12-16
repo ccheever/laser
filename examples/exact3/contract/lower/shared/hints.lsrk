@@ -1,0 +1,68 @@
+from "hint_ops.lsrk" import cl_vocab_hint_request, cl_vocab_hints, cl_vocab_open_set, cl_lint_unknown_tag, cl_lint_unknown_attr, cl_tags_entry, cl_native_tag, cl_tags_tag, cl_is_module_tag, cl_styles_class_check, cl_fields_placeholder_hint, cl_lint_css_hint, cl_lint_active_migration_hint, cl_text
+
+// Resolve a spelling using the same closed table and module predicate
+// as lowering. A zero length means absent. All ones refuses storage.
+pub fn cl_hint_tag(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if not cl_text(name): return 4294967295
+  let id=cl_tags_tag(name:)
+  if id!=4294967295: return cl_tags_entry(ordinal: id, edit dst:)
+  return cl_native_tag(name:, edit dst:)
+
+pub fn cl_hint_open(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  return cl_vocab_open_set(name:, module_tag: cl_is_module_tag(name:), edit dst:)
+
+// Keep diagnostic IDs in the wire records. Only the combined vocabulary
+// refusal strips their message prefixes and suppresses duplicate hints.
+fn cl_hint_split(row: Slice[u8]) -> u32:
+  facets fuel
+  for i in 0..<row.len:
+    if row[i]==0: return i
+  return row.len
+
+pub fn cl_hint_refusal(name: Slice[u8], span: Slice[u32], edit payload: Slice[u8], edit tag: Slice[u8], edit attr: Slice[u8], edit bytes: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  requires span.len==5
+  let none: u32=4294967295
+  var fields: FixedArray[u32,4]=fixed_new()
+  if not cl_vocab_hint_request(name:, edit payload:, edit fields: fields.as_mut_slice()): return none
+  let request=payload.take(fields[1])
+  let target=request.take(fields[0])
+  let key=request.tail(fields[0])
+  if fields[2]!=1 or fields[3]!=1: return none
+  let n=cl_lint_unknown_tag(name:, edit dst: tag)
+  if n==none: return none
+  let m=cl_lint_unknown_attr(tag: target, name: key, value: b"", literal: false, edit dst: attr)
+  if m==none: return none
+  let first=tag.take(n)
+  let second=attr.take(m)
+  let a=cl_hint_split(row: first)
+  let b=cl_hint_split(row: second)
+  if a==n or b==m: return none
+  return cl_vocab_hints(name:, tag_id: first.take(a), tag: first.tail(a+1), attr_id: second.take(b), attr: second.tail(b+1), span:, edit bytes:, edit dst:)
+
+// Resolve the three requests from the class validator in precedence
+// order. The third request borrows the active migration target in dst.
+// Success is zero. A refusal retains the validator's kind and length.
+pub fn cl_hint_class(style, name, text: Slice[u8], nodes: Slice[u32], edit hint: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets fuel
+  let bad: u64=0xffffffffffffffff
+  var reply: u32=0
+  var size: u32=0
+  for step in 0..<4:
+    let result=cl_styles_class_check(style:, name:, text:, nodes:, hint: hint.take(size), reply:, edit dst:)
+    let request=as_u32(result>>32)
+    if request==0 or request>=4: return result
+    if request==1:
+      size=cl_fields_placeholder_hint(name:, edit dst: hint)
+    else if request==2:
+      size=cl_lint_css_hint(name:, pos: 0, edit dst: hint)
+    else:
+      let count=as_u32(result)
+      if count>dst.len: return bad
+      size=cl_lint_active_migration_hint(name:, target: dst.take(count), pos: 0, edit dst: hint)
+    if size==4294967295: return bad
+    reply=request
+    if size!=0: reply=3
+  return bad

@@ -70,12 +70,12 @@ CollectionPlan	payload	contract/lower/src/origin.rs	781	open
 Lowerer dataset plan writers	callback	contract/lower/src/dataset.rs	761	published
 Style property and motion parser	callback	contract/lower/src/dataset.rs	761	open
 params::Resolver	map	contract/cli/tests/it/forma_set_param.rs	717	published
-Lowerer vocabulary hints and tag naming	callback	contract/lower/src/style_hosts.rs,contract/lower/src/vocab.rs	693	open
+Lowerer vocabulary hints and tag naming	callback	contract/lower/src/style_hosts.rs,contract/lower/src/vocab.rs	693	published
 LowerCx.scale_declared and by_column	storage	contract/lower/src/scale.rs,contract/lower/src/theme/bind.rs	668	open
 Lowerer keyframes and motion names	map	contract/lower/src/motion.rs	506	open
 motion token substitution visitor	callback	contract/lower/src/motion.rs	506	open
 motion::Site publication	payload	contract/lower/src/motion.rs	506	open
-class declaration diagnostic hints	callback	contract/lower/src/class.rs	437	open
+class declaration diagnostic hints	callback	contract/lower/src/class.rs	437	published
 AtomStyle paint and measure rows	storage	contract/lower/src/atoms/style.rs	346	open
 Lowerer build rule rendering	callback	contract/lower/build.rs	311	open
 Lowerer editor grammar stages	callback	contract/lower/src/editor_grammar.rs	310	open

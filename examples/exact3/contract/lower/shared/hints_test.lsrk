@@ -1,0 +1,60 @@
+from "hints.lsrk" import cl_hint_tag, cl_hint_open, cl_hint_refusal, cl_hint_class
+
+pub fn test_cl_hint_tags() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var dst: FixedArray[u8,512]=fixed_new()
+  if cl_hint_tag(name: b"view", edit dst: dst.as_mut_slice())!=5: return false
+  if not dst.as_slice().eq_at(0,b"\x00\xff\xff\x00\x00"): return false
+  if cl_hint_tag(name: b"app-grid", edit dst: dst.as_mut_slice())!=12: return false
+  if not dst.as_slice().eq_at(0,b"\x09\xff\xff\x01\x00\x1f\x05block"): return false
+  if cl_hint_tag(name: b"font-face", edit dst: dst.as_mut_slice())!=0: return false
+  if cl_hint_tag(name: b"\xff", edit dst: dst.as_mut_slice())!=none: return false
+  if cl_hint_tag(name: b"view", edit dst: dst.as_mut_slice().take_mut(4))!=none: return false
+  let module=cl_hint_open(name: b"app-grid", edit dst: dst.as_mut_slice())
+  let data=cl_hint_open(name: b"data-grid", edit dst: dst.as_mut_slice())
+  if module==none or data==none or module==data: return false
+  return cl_hint_open(name: b"aria-grid", edit dst: dst.as_mut_slice())==none
+
+fn cl_hint_compare(name, expected: Slice[u8]) -> bool:
+  facets fuel
+  var span: FixedArray[u32,5]=fixed_new()
+  var payload: FixedArray[u8,64]=fixed_new()
+  var tag: FixedArray[u8,512]=fixed_new()
+  var attr: FixedArray[u8,512]=fixed_new()
+  var bytes: FixedArray[u8,1024]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  let n=cl_hint_refusal(name:, span: span.as_slice(), edit payload: payload.as_mut_slice(), edit tag: tag.as_mut_slice(), edit attr: attr.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(expected.len))
+  return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+fn cl_hint_style(name, expected: Slice[u8]) -> bool:
+  facets fuel
+  var nodes: FixedArray[u32,3]=fixed_new()
+  nodes[0]=6
+  var hint: FixedArray[u8,512]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  let result=cl_hint_class(style: b"Card", name:, text: b"", nodes: nodes.as_slice(), edit hint: hint.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if expected.len==0: return result==0
+  return (result>>32)==4 and as_u32(result)==expected.len and dst.as_slice().eq_at(0,expected)
+
+// Fixed answers from contract_lower::vocab::refusal at the Rust pin.
+pub fn test_cl_hint_words() -> bool:
+  facets fuel
+  if not cl_hint_compare(name: b"qqqqzzzzxxx", expected: b"`qqqqzzzzxxx` is not a tag or an attribute"): return false
+  if not cl_hint_compare(name: b"className", expected: b"`className` is not a tag or an attribute; `class` names a `style` declared in this file, as in `class=Card`"): return false
+  if not cl_hint_compare(name: b"widht", expected: b"`widht` is not a tag or an attribute; did you mean `width`?"): return false
+  if not cl_hint_compare(name: b"div", expected: b"`div` is not a tag or an attribute; a flex container is `column` or `row`, and a plain box `view`"): return false
+  if not cl_hint_compare(name: b"-exact-press-scale", expected: b"`-exact-press-scale` is not a tag or an attribute; write `scale` in a `:active` block; `contract migrate <file.contract>` moves this attribute"): return false
+  if not cl_hint_compare(name: b"placeholder-color", expected: b"`placeholder-color` is not a tag or an attribute; a placeholder's colour is `::placeholder` on its own line under the field (or in a `style`), then `color=\"#6b7280\"` indented beneath it, CSS's `::placeholder { color }`"): return false
+  if not cl_hint_compare(name: b"writing-mode", expected: b"`writing-mode` is not a tag or an attribute; Contract supports horizontal writing only. Omit `writing-mode` for horizontal layout. Vertical and sideways layout are unavailable"): return false
+  if not cl_hint_compare(name: b"vieu", expected: b"`vieu` is not a tag or an attribute; did you mean `view`?"): return false
+  return true
+
+pub fn test_cl_hint_styles() -> bool:
+  facets fuel
+  if not cl_hint_style(name: b"qqqqzzzzxxx", expected: b"lower-unknown-attr\x00`style Card` has no attribute `qqqqzzzzxxx`"): return false
+  if not cl_hint_style(name: b"widht", expected: b"lower-unknown-attr\x00`style Card` has no attribute `widht`; did you mean `width`?"): return false
+  if not cl_hint_style(name: b"placeholder-color", expected: b"lower-unknown-attr\x00`style Card` has no attribute `placeholder-color`; a placeholder's colour is `::placeholder` on its own line under the field (or in a `style`), then `color=\"#6b7280\"` indented beneath it, CSS's `::placeholder { color }`"): return false
+  if not cl_hint_style(name: b"writing-mode", expected: b"lower-unknown-attr\x00`style Card` has no attribute `writing-mode`; Contract supports horizontal writing only. Omit `writing-mode` for horizontal layout. Vertical and sideways layout are unavailable"): return false
+  if not cl_hint_style(name: b"-exact-press-scale", expected: b"lower-unknown-attr\x00`style Card` has no attribute `-exact-press-scale`; write `scale` in a `:active` block; `contract migrate <file.contract>` moves this attribute"): return false
+  return cl_hint_style(name: b"width", expected: b"")

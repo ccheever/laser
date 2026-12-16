@@ -65,6 +65,17 @@ def service_source():
     return import_records(assemble()[0])
 
 
+def stage_hints(work,source):
+    roots=['cl_vocab_hint_request','cl_vocab_hints','cl_vocab_open_set','cl_lint_unknown_tag',
+           'cl_lint_unknown_attr','cl_tags_entry','cl_native_tag','cl_tags_tag','cl_is_module_tag',
+           'cl_styles_class_check','cl_fields_placeholder_hint','cl_lint_css_hint',
+           'cl_lint_active_migration_hint','cl_text']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    for key in roots:
+        body=body.replace('\nfn '+key+'(', '\npub fn '+key+'(')
+    (work/'hint_ops.lsrk').write_text(body)
+
+
 def stage_dataset_writer(src,work,source):
     roots=['cl_dataset_typed_resume','cl_dataset_binding_resume','cl_text','CL_NONE']
     body=reachable(source,roots).replace('@export_abi\n','')
@@ -313,7 +324,7 @@ def verify_sweep_inputs(src, work):
         raise ValueError('duplicate mutation input')
     pending=['oracle/shared_wasm.js','oracle/service_faults.js','oracle/service_faults.py',
              'staged/fields.lsrk']
-    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job','dataset_writer'):
+    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job','dataset_writer','hints'):
         pending.extend((f'staged/{name}.lsrk',f'staged/{name}_test.lsrk',
                         f'oracle/{name}_faults.lsrk'))
     while pending:
@@ -356,6 +367,7 @@ def shared_checks(run, src, work, laser):
     stage_element_scope(work,source)
     stage_host_rows(work,source)
     stage_origin_job(work,source)
+    stage_hints(work,source)
     stage_dataset_writer(src,work,source)
     stage_style_check(src,work)
     stage_anatomy(src,work)

@@ -1603,3 +1603,25 @@ with the staged bindings, records, rows and tables siblings.
   Phase 0 drops the private attempt. Publish the entire element batch
   once with cl_admit_bindings and use plan_builder_node_attached to
   consume its range.
+
+## Vocabulary and style hints
+
+Use shared/hints.lsrk and the frozen types sibling. For isolated
+imports generate hint_ops.lsrk with
+`stage_hints(work, service_source())` from oracle/shared.py.
+
+* cl_hint_tag returns the original tag descriptor for a builtin or
+  module. Zero means absent. cl_hint_open returns the data or module
+  note when applicable. It asks transforms for the module predicate.
+* cl_hint_refusal takes the original name and five span words.
+  Lend payload of at least four bytes plus the name, two diagnostic
+  buffers and storage for the combined message table and output.
+  It creates the synthetic written Boolean, calls both lint providers
+  and removes duplicate hints. A returned length of 4294967295 means
+  failure. Discard all scratch on failure.
+* cl_hint_class accepts the same style, name, text and expression
+  triples as cl_styles_class_check. It resolves placeholder, CSS and
+  active migration requests directly. Lend separate hint and output
+  space. Zero accepts. Kind 4 in the high word reports a refusal
+  with ID, NUL and message in the low word's byte range. An all-ones
+  result invalidates the loans.

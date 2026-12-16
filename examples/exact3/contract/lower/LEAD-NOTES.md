@@ -2571,3 +2571,24 @@ returning its checked type ID. Keep the labels and patches relative
 to the whole dataset. Use the existing cl_admit_bindings and
 plan_builder_node_attached for the entire element, including the
 new row. Do not copy the projected row back into a second batch.
+
+## Vocabulary and class diagnostics at 31a620780c
+
+### vocabulary, diagnostics, transforms and tags
+
+Use cl_hint_tag and cl_hint_open in shared/hints.lsrk for the builtin
+descriptor or native module path and the open-set explanation. Call
+cl_hint_refusal instead of requesting the synthetic Boolean in Rust
+and calling both lint functions there. See EXPORTS.md for the scratch
+layout. It retains both diagnostic IDs through the shared message
+store. The caller still owns the original span and any Rust decoding
+of the returned descriptor. Use the existing host traversal for the
+style_hosts pass.
+
+### styles and controls
+
+Use cl_hint_class in shared/hints.lsrk for declaration validation.
+It answers the three requests of cl_styles_class_check using the
+fields and diagnostics group operations. This is the K equivalent of
+the loop in styles/oracle/adapter/class_check.rs. The isolated styles
+adapter still needs the provider loop when those groups are absent.
