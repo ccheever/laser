@@ -90,6 +90,19 @@ def overlay(src,out,lib):
     if gaps&2!=0 {mapped("fetches.unlinked".into(),1);}
     if DATA {
 '''+s[end:]
+    begin=s.index('    let mut opcodes = [0;')
+    end=s.index('    for (op, n) in Opcode::ALL',begin)
+    s=s[:begin]+Path('oracle/adapter/instructions.rs').read_text()+s[end:]
+    s=put(s,'zip(opcodes)', 'zip(opcodes.map(|n|usize::try_from(n).unwrap()))')
+    s=put(s,'zip(calls)', 'zip(calls.map(|n|usize::try_from(n).unwrap()))')
+    begin=s.index('    let binding_gap = |')
+    end=s.index('    let mut duplicate_layout',begin)
+    s=s[:begin]+"""    let binding_gap=|paint:bool,closed:bool| {
+        let id=adm::cp_admission_binding_gap(SELECT,links.product.is_some(),paint,
+            styles.and_then(|s|s.paint?.bind).is_some(),styles.and_then(|s|s.bind).is_some(),closed).unwrap();
+        ["style-binding.computed","paint.binding-unlinked","style.binding-unlinked","style.value-unlinked"][id as usize]
+    };
+"""+s[end:]
     begin=s.index('    if p.surface ==')
     end=s.index('    // Custom font',begin)
     s=s[:begin]+'''    if !adm::cp_admission_surface(p.surface.as_bytes(),links.style_column==Some(StyleColumn::Terminal)).unwrap() {

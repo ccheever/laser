@@ -67,3 +67,23 @@ def compare_suites(runs,evidence,clean):
         assert outcomes[0][1]==['app_and_declared_fixture_plans']
         for row in evidence['rungs']['3']: assert 'census differs at line 1;' in row['error']
     evidence['integrated']=not outcomes[0][3]
+
+def native_title(rust,work,evidence,clean):
+    case='review_native_document_title_requires_its_scene_row'
+    cmd=['cargo','test','--locked','--offline','-p','exact-core-plan','--test','census',case,'--','--exact']
+    for name,tree in [('stock',rust),('adapted',work/'adapted')]:
+        target=work/('native-'+name)
+        env=dict(os.environ,RUSTFLAGS='--cfg exact_native',CARGO_TARGET_DIR=str(target),CP_ADMISSION_ABI=str(work/'abi'))
+        print(name,'RUSTFLAGS=--cfg exact_native',*cmd,flush=True)
+        p=subprocess.run(cmd,cwd=tree,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        (work/(name+'-native.log')).write_text(p.stdout)
+        record_title(name,p.stdout,p.returncode,evidence,clean)
+
+def record_title(name,log,rc,evidence,clean):
+    case='review_native_document_title_requires_its_scene_row'
+    command="RUSTFLAGS='--cfg exact_native' cargo test --locked --offline -p exact-core-plan --test census "+case+" -- --exact"
+    row=dict(workspace=name,command=command,exit=rc,passed=int(('test '+case+' ... ok') in log))
+    evidence['rungs']['2'].append(row)
+    if rc or not row['passed']:
+        row['error']=clean(log[-1500:])
+        raise RuntimeError(row)

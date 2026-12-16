@@ -41,6 +41,14 @@ def lookup_tests():
     return body
 
 def suite_for(name):
+    if name=='instructions':
+        body=Path('oracle/instructions_tests.lsrk').read_text()
+        for i,row in enumerate(Path('oracle/instructions.vec').read_text().splitlines()):
+            kind,data=row.split()
+            packed=''.join('\\x%02x'%x for x in bytes.fromhex(data))
+            body+='\n@export_abi\npub fn test_cp_admission_sends_%d() -> u32:\n'%i
+            body+='  return cp_admission_send_cases(kind:b"'+kind+'",expected:b"'+packed+'")\n'
+        return body
     if name=='lookup': return lookup_tests()
     if name in ('entry','findings'): return Path('oracle',name+'_tests.lsrk').read_text()
     if name=='status': return ''

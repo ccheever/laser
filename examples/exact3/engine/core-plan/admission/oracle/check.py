@@ -113,6 +113,18 @@ def vectors():
     compare('inspection.vec',p.stdout)
 
     lookup(libs)
+    instructions(libs)
+
+def instructions(libs):
+    original=(rust/'engine/core-plan/src/inspection.rs').read_text()
+    section=original[original.index('                if i.operand >= 1 << 24'):original.index('                for prefix in ["send", "completion"]')]
+    section=section.replace('let kind = sources.kind(p.str(name));','')
+    site=original[original.index('                    if matches!(kind, "modules"'):].split('{',1)[0]
+    (work/'send.rs').write_text('{'+section+site+'{ result|=64; }}')
+    compile_rs('instructions.rs',libs,['exact_core_plan','exact_plan'])
+    p,row=run(2,'./instructions')
+    row.update(compared=4096*len(p.stdout.splitlines()))
+    compare('instructions.vec',p.stdout)
 
 def lookup(libs):
     original=(rust/'engine/core-plan/src/lib.rs').read_text()
@@ -164,7 +176,7 @@ def mutation_commands():
     for f in Path('join.txt').read_text().splitlines():
         if f.startswith('vendor/'): continue
         name=Path(f).stem
-        limit=['--max','12'] if name in ('inspection','lookup','entry','findings') else []
+        limit=['--max','12'] if name in ('inspection','lookup','entry','findings','instructions') else []
         yield f,['kmutate',f,'--root','.',*limit,'--run','python3 -B oracle/mutant.py','--out',work/(f+'.tsv')]
 
 def mutations():
@@ -196,12 +208,13 @@ if __name__=='__main__':
         benchmark()
         sys.exit()
     from audit import audit
-    from integration import suites
+    from integration import suites, native_title
     audit(work,run,evidence)
     portable()
     harvested()
     mutations()
     try:
         suites(rust,work,evidence,clean)
+        native_title(rust,work,evidence,clean)
     finally:
         Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-plan/src/admission_support.rs,91,src,partial,1,support.lsrk,Data and failure keys plus support and refusal composition. Rust retains core debug formatting and list repair calls and translate and inspect.
-engine/core-plan/src/inspection.rs,1460,src,partial,1,inspection.lsrk;findings.lsrk;vendor/core/admission.lsrk;status.lsrk,Ordered key counts and support walk plus route timer surface and gap decisions. Rust owns plan validation and traversal and binding and node analysis and publication.
+engine/core-plan/src/inspection.rs,1460,src,partial,1,inspection.lsrk;instructions.lsrk;findings.lsrk;vendor/core/admission.lsrk;status.lsrk,Ordered counts and support walk plus route timer surface command send and binding gap decisions. Rust owns plan validation and traversal and binding and node analysis and publication.
 engine/core-plan/src/lib.rs,468,src,partial,1,links.lsrk;lookup.lsrk;entry.lsrk,Metadata and provider order plus masks and code gaps. Rust retains const calls and entry dispatch and scan storage.
 engine/core-plan/src/state/selection.rs,63,src,complete,2,direct.lsrk;selection.lsrk,Operand and usage dispatch plus driver pipeline. Provider owns box effects.
 engine/core-plan/tests/census.rs,372,test,partial,1,oracle/cases.rs;oracle/cases.tsv,103 plans observed. Stock and linked census fail at line one. Native configuration not covered.

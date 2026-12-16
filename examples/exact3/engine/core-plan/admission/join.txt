@@ -8,3 +8,4 @@ inspection.lsrk
 lookup.lsrk
 entry.lsrk
 findings.lsrk
+instructions.lsrk

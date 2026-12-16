@@ -59,6 +59,14 @@ fn main() {
     check!(cp_admission_presenter(2, 0, 0) == 2);
     check!(cp_links_check_code(false, true, false) == 3);
     check!(cp_admission_review(b"x", false, 0, true, &mut [1, 0, 4294967296, 3, 0]) == 1);
+    check!(cp_admission_instruction(1, u32::MAX, &mut [0], &mut []) == 10);
+    check!(cp_admission_command(b"openURL", 4194304, 2, false, false, false, true) == 3);
+    check!(
+        cp_admission_send(
+            b"modules", 0, 0, 0, 0, 0, false, false, false, false, false, false, false
+        ) == 72
+    );
+    check!(cp_admission_binding_gap(16, true, true, false, true, false) == 1);
     println!("{tested} {failed}");
     if failed != 0 {
         std::process::exit(1)
