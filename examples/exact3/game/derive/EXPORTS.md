@@ -1,5 +1,54 @@
 # Replacing derive(Data) in game/core
 
+## game/core · Data derive · 4,212 lines waiting
+
+Vendor the following files unchanged as siblings of your K entry. Import
+records directly from their defining file, including the record types
+in imported function signatures. No build step or Rust tree is required.
+Keep just one copy of each game/data module if already present.
+
+| Vendor file | Stable interface |
+|---|---|
+| [shared/gdr_fields.lsrk](shared/gdr_fields.lsrk) | Standalone GdrField, GdrLayout, GdrSlot, GdrCall, GdrValue, GdrResult and GdrAbout. gdr_id, gdr_layout, gdr_slot, gdr_calls, gdr_alt, gdr_planned, gdr_variant, gdr_print and the attribute operations below. |
+| [shared/gdr_codec.lsrk](shared/gdr_codec.lsrk) | gdr_graph, gdr_declare, gdr_encode, gdr_decode, gdr_skip and gdr_evolve. Requires gdr_fields and the three game/data files below. |
+| [shared/gdr_core.lsrk](shared/gdr_core.lsrk) | gdr_core_fields and gdr_core_register. Requires gdr_fields, gdr_codec and their dependencies. |
+| [vendor/records.lsrk](vendor/records.lsrk), [vendor/shapes.lsrk](vendor/shapes.lsrk), [vendor/values.lsrk](vendor/values.lsrk) | Unmodified game/data shared graph, metadata, cursor and writer providers. Import GdsGraph, GdsStatus and GdsShape from records. |
+
+These names and layouts are fixed. A future layout change gets a new name.
+The shared files use distinct module names from game/core's calls and
+types. [core_test.lsrk](shared/core_test.lsrk) is a separate importing
+client. The tests and Python generators are unnecessary for consumers.
+
+* `gdr_core_fields(name, contacts, edit rows)` returns the exact number
+  of GdrField rows, zero on an unknown name. Short storage is untouched.
+  Use exactly that many rows for gdr_layout. At this pin the largest
+  descriptor needs 101 rows. Preserve the returned flags and the
+  declaration order. A tag is explicit only if bit 1 is set.
+* `gdr_core_register(name, contacts, edit graph, edit words, edit bytes)`
+  builds the descriptor and registers it, including field and variant
+  names, type names, capacities and cursor marks. On code 0 retain
+  `result.shape` with the graph. Code 8 reports required words and bytes
+  for retry. Code 9 with why 1 refuses an unknown name. Use the same
+  contact setting as the game for all calls.
+* Registry clients can also register their own closed descriptors with
+  gdr_layout and gdr_declare. The registration file has no separate
+  derived type. It consumes type IDs and the game's operations.
+
+| Owner | Exact UTF-8 names |
+|---|---|
+| sim/types and hierarchy | Identity, exact.links, WorldMatrix (debug) |
+| input | PointerPhase, Ray, Pointer, Inbound, InputKind, InputEvent, Held, Axis, Press, ContactState, ContactAnchor, Pending |
+| outbox | Message, CueKey, Cue |
+| authoring (native tools) | exact.authoring.description, Asset, Listed, Column, Sort, Tool, Role, Node, Form, Member |
+| referenced field types | Entity, ContactSlot |
+
+The two-contact switch adds tag 7 and changes the containing InputKind,
+InputEvent and Pending layouts. Tick and Player retain their own scalar
+Data forms (u64 and u8). Entity retains its hand-written two-u32 record.
+The selectors use exact declared names, including both name overrides.
+
+## Building the whole derive library
+
 Run `python3 assemble.py "$TMPDIR/gdr"` from this directory. Append the
 client's K functions to the resulting derive.lsrk. Keep the generated siblings
 types.lsrk, calls.lsrk, text.lsrk, records.lsrk, shapes.lsrk and
