@@ -107,7 +107,7 @@ seeds = sparse+[
     ("fraction < -0.5", "fraction <= -0.5"),
     ("if integral: return x-scene_nearest(x)", "if integral: return x"),
     ("if rebuild:", "if whole:"),
-    ("if size: return (scene_pixel(p: origin+local+extent", "if size: return (scene_pixel(p: local+extent"),
+    ("if size: return (scene_pixel(p: start+extent", "if size: return (scene_pixel(p: local+extent"),
     ("return base_validate(raw)==as_u64(raw.len)", "return true"),
     ("if same: return 0","if not same: return 0"),
     ("field>=2 and","field>2 and"),
@@ -145,6 +145,12 @@ audit_seeds = [
     ("pixel_grid","if keys[0]==0:\n\t\t\tlet raw","if false:\n\t\t\tlet raw"),
     ("pixel_grid","if key<id:","if key>id:"),
     ("pixel_grid","if child<size and","if child>size and"),
+    ("publication","next.revision<=held.revision","next.revision<held.revision"),
+    ("publication","if table>=as_u64(tables)","if table>as_u64(tables)"),
+    ("publication","if duplicate<bad: bad=duplicate","if false: bad=duplicate"),
+    ("publication","removed and generation==old","false"),
+    ("publication","if key==node: return true","if key==node: return false"),
+    ("authored_inert_work","if step.id==covered:", "if false:")
 ]
 start_audit=len(seeds)
 seeds.extend((old,new) for _,old,new in audit_seeds)
@@ -180,17 +186,57 @@ def check_seed(index):
         source=source.replace("at==0 or (w.seed!=2 and data[at+4]!=role)", "at==0")
     run_seed(index,module,source,old,new)
 
+import hashlib
+import json
+import re
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+def shared_inputs():
+    scripts=["oracle/mutate.py","oracle/fault.py","oracle/join.py"]
+    files=[src/p for p in scripts]+sorted(p for p in (src/"vendor").rglob("*") if p.is_file())
+    return {"pin":os.environ.get("K_PIN") or os.environ["LASER_PIN"],
+            "files":{str(p.relative_to(src)):digest(p.read_bytes()) for p in files}}
+
+cache=src/"mutation-fixed.json"
+inputs=shared_inputs()
+saved=json.loads(cache.read_text()) if cache.exists() else {}
+entries=saved.get("controls",{}) if inputs==saved.get("inputs") else {}
+recorded={}
+executed=set()
 def run_seed(index,module,source,old,new):
-    assert old in source, old
+    assert old in source,old
+    mutant=source.replace(old,new,1)
+    key={"module":module,"file":digest(pieces[module].encode()),
+         "replay":digest(source.encode()),"mutant":digest(mutant.encode())}
+    entry=entries.get(str(index),{})
+    if entry.get("key")==key:
+        test=entry["failed"]
+    else:
+        executed.add(index)
+        test=execute(index,mutant)
+    assert re.fullmatch(r"test_scene_\w+",test)
+    recorded[str(index)]={"key":key,"failed":test}
+    print(module,index,"FAIL",test,flush=True)
+
+def execute(index,mutant):
     work=Path(f"seed{index}")
     work.mkdir(exist_ok=True)
-    (work/'seed.lsrk').write_text(source.replace(old, new, 1))
-    result = subprocess.run([os.environ['LASER'], 'test', 'seed.lsrk'], cwd=work,stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, text=True)
+    (work/'seed.lsrk').write_text(mutant)
+    result=subprocess.run([os.environ['LASER'],'test','seed.lsrk'],cwd=work,
+                          stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     Path(f'seed{index}.log').write_text(result.stdout)
-    print(module,index,next((line.strip() for line in result.stdout.splitlines() if 'FAIL test_scene_' in line),""),flush=True)
-    assert result.returncode and "arm2=``" not in result.stdout and 'fail test_scene_' in result.stdout.lower(), result.stdout
-from concurrent.futures import ThreadPoolExecutor
-with ThreadPoolExecutor(max_workers=2) as pool:
-    list(pool.map(check_seed,range(len(seeds))))
-print(len(seeds), 'mutations rejected')
+    assert result.returncode and "arm2=``" not in result.stdout,result.stdout
+    return re.search(r"FAIL (test_scene_\w+)",result.stdout)[1]
+
+if __name__=="__main__":
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(check_seed,range(len(seeds))))
+    assert len(recorded)==len(seeds)
+    if sys.argv[1:]==["--record"]:
+        cache.write_text(json.dumps({"inputs":inputs,"controls":recorded},sort_keys=True,indent=2)+"\n")
+    print(len(executed),"executed,",len(seeds)-len(executed),"reused")
+    print(len(seeds),"mutations rejected")

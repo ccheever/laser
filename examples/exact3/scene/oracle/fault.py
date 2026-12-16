@@ -8,13 +8,14 @@ import tempfile
 from join import src,modules
 
 groups={
+    "authored_inert_work":"visits",
     "bytes":"keys exgl", "revision":"keys", "reorder_payload":"payload",
     "pixel_grid":"frames placements", "symbol":"styles", "walk_stub":"roles",
     "producer":"trace", "presented_stack":"positions", "entry_index":"tabs navigation",
     "exgl":"exgl", "record_layout":"layouts", "codegen_layout":"layouts emit",
     "layout_source":"emit", "wire_source":"motion_source exgl_source shadow_source",
     "motion_source":"motion_source", "shadow_source":"shadow_source","exgl_source":"exgl_source",
-    "sides":"apply", "read":"tabs apply", "snapshot":"apply refresh", "shadow":"wire",
+    "sides":"apply", "read":"tabs apply", "publication":"publication", "snapshot":"apply refresh", "shadow":"wire",
     "motion":"wire","row_pairs":"pairs image_pairs", "native_build":"traits",
     "debug_table":"ui", "native_source":"ui", "tier":"tiers", "vector_build":"features catalogue","text":"rich measure",
 }

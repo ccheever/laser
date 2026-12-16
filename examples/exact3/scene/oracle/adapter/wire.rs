@@ -28,7 +28,7 @@ fn buffers(n:usize,mut run:impl FnMut(&mut [u8],&mut [u8])->i64)->Result<Vec<u8>
         let mut dst=alloc::vec![0;cap];
         let mut work=alloc::vec![0;cap];
         let size=run(&mut dst,&mut work);
-        if size== -1 {cap=cap.checked_mul(2).unwrap();continue}
+        if size== -1 {cap=scene_growth(cap);continue}
         if size<0 {return Err(diagnostic(&dst[..(-size-2) as usize]))}
         dst.truncate(size as usize);
         return Ok(dst)

@@ -2,6 +2,9 @@
 from collections import Counter
 
 def counts(name,data):
+    if name=="visits":
+        assert len(data)==80
+        return {"cases":4}
     if name in ("keys","frames","trace"):
         width={"keys":20,"frames":72,"trace":60}[name]
         assert len(data)%width==0
@@ -19,6 +22,19 @@ def counts(name,data):
     result=Counter()
     while cursor<len(data):
         result["cases"]+=1
+        if name=="publication":
+            mode=word()
+            result[("apply","drawing","membership","membership")[mode]]+=1
+            advance(124)
+            for _ in range(5): advance(4+8*word())
+            advance(8)
+            advance(4+8*word())
+            advance(8)
+            names=word()
+            advance(4)
+            size=word()
+            advance(4+names+size)
+            continue
         if name=="navigation":
             advance(8)
             for _ in range(3): advance(4+8*word())
@@ -92,6 +108,7 @@ def counts(name,data):
                 advance(4)
             advance(cursor-start+24)
         elif name=="catalogue":
+            span()
             advance(4*word())
             advance(4*word())
         elif name=="traits":

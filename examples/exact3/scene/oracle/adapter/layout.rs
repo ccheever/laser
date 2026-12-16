@@ -35,13 +35,13 @@ impl<'a> Layout<'a>{
         span(&mut b,constant);span(&mut b,module);b.extend(&self.data);
         let mut slots=vec![0;b.len()];
         let mut layout=vec![0;3*b.len()];
-        let mut dst=vec![0;1024+64*b.len()];
+        let mut dst=vec![0;1024];
         let mut meta=[0;3];
         let size=loop{
             let value=scene_k::ffi::scene_emit_layout(&b,&self.sizes,first,last,&mut slots,&mut layout,&mut dst,&mut meta).unwrap();
             if value== -3 {panic!("{}",std::str::from_utf8(&dst[..meta[2] as usize]).unwrap())}
             if value!=-1 {break usize::try_from(value).unwrap()}
-            dst.resize(2*dst.len(),0);
+            dst.resize(scene_growth(dst.len()),0);
         };
         dst.truncate(size);
         let cat=dst.split_off(meta[2] as usize);

@@ -1,8 +1,8 @@
 from pathlib import Path
 import os
 src=Path(__file__).resolve().parents[1]
-modules="vendor/base/text vendor/base/codec vendor/schema/types types revision reorder_payload pixel_grid pixel_grid_tests symbol walk_stub producer presented_stack entry_index bytes exgl record_layout codegen_layout layout_source wire_source motion_source shadow_source exgl_source sides read snapshot shadow motion row_pairs native_build debug_table native_source tier vector_build text".split()
-vectors="navigation keys payload roles styles trace frames tabs exgl layouts apply wire pairs image_pairs traits tiers catalogue measure positions placements rich emit features refresh ui motion_source shadow_source exgl_source".split()
+modules="vendor/base/text vendor/base/codec vendor/schema/types types revision reorder_payload pixel_grid pixel_grid_tests symbol walk_stub producer presented_stack entry_index authored_inert_work bytes exgl record_layout codegen_layout layout_source wire_source motion_source shadow_source exgl_source sides read snapshot publication shadow motion row_pairs native_build debug_table native_source tier vector_build text".split()
+vectors="navigation keys payload roles styles trace frames tabs exgl layouts apply wire pairs image_pairs traits tiers catalogue measure positions placements rich emit features refresh publication visits ui motion_source shadow_source exgl_source".split()
 
 def assemble(replay=True):
     with open("scene.lsrk","w") as joined:

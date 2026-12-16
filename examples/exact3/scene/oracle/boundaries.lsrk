@@ -104,6 +104,47 @@ fn test_scene_boundary_native_source() -> bool:
 @export_abi
 fn test_scene_boundary_vector_build() -> bool:
 	facets no_gc, fuel
+	var raw: FixedArray[u32, 38]=fixed_new()
+	var plain: FixedArray[u32, 35]=fixed_new()
+	var dst: FixedArray[u32, 23]=fixed_new()
+	var tight: FixedArray[u32, 21]=fixed_new()
+	var short: FixedArray[u32, 20]=fixed_new()
+	let blank=b"\x00\x00\x00\x00"
+	if scene_schema_span(names: blank, pos: 1) or scene_schema_span(names: blank, pos: 5): return false
+	if scene_schema_span(names: b"\x01\x00\x00\x00", pos: 0): return false
+	if scene_vector_select(data: plain.as_slice(), names: blank, edit dst: tight.as_mut_slice())!=21: return false
+	if scene_vector_select(data: plain.as_slice(), names: blank, edit dst: short.as_mut_slice())!=-1: return false
+	plain[29]=1
+	if scene_vector_select(data: plain.as_slice(), names: blank, edit dst: tight.as_mut_slice())!=-2: return false
+	plain[29]=0
+	plain[0]=6
+	if scene_vector_select(data: plain.as_slice(), names: blank, edit dst: tight.as_mut_slice())!=-2: return false
+	plain[0]=3
+	plain[1]=64
+	if scene_vector_select(data: plain.as_slice(), names: blank, edit dst: tight.as_mut_slice())!=-2: return false
+	plain[0]=2
+	plain[1]=4
+	if scene_vector_select(data: plain.as_slice(), names: blank, edit dst: tight.as_mut_slice())!=-2: return false
+	plain[1]=0
+	plain[2]=1
+	if scene_vector_select(data: plain.as_slice(), names: blank, edit dst: tight.as_mut_slice())!=-2: return false
+	plain[17]=2
+	if scene_vector_select(data: plain.as_slice(), names: blank, edit dst: tight.as_mut_slice())!=-2: return false
+	if scene_vector_select(data: raw.as_slice(), names: blank, edit dst: dst.as_mut_slice())!=-2: return false
+	raw[34]=2
+	if scene_vector_select(data: raw.as_slice(), names: blank, edit dst: dst.as_mut_slice())!=-2: return false
+	raw[34]=1
+	if scene_vector_select(data: raw.as_slice(), names: blank, edit dst: dst.as_mut_slice())!=23: return false
+	if scene_vector_select(data: raw.as_slice(), names: blank, edit dst: tight.as_mut_slice())!=-1: return false
+	raw[35]=1
+	if scene_vector_select(data: raw.as_slice(), names: blank, edit dst: dst.as_mut_slice())!=-2: return false
+	raw[35]=0
+	raw[36]=1
+	if scene_vector_select(data: raw.as_slice(), names: blank, edit dst: dst.as_mut_slice())!=-2: return false
+	raw[34]=0
+	raw[36]=0
+	raw[29]=1
+	if scene_vector_select(data: raw.as_slice(), names: blank, edit dst: tight.as_mut_slice())!=-1: return false
 	var tags: FixedArray[u32, 2]=fixed_new()
 	var kept: FixedArray[u32, 1]=fixed_new()
 	tags[1]=1
@@ -142,6 +183,12 @@ fn test_scene_boundary_record_layout() -> bool:
 @export_abi
 fn test_scene_boundary_walk_stub() -> bool:
 	facets no_gc, fuel
+	if scene_authored(value: b"\xff", images: true)!=4294967293: return false
+	var full: FixedArray[u8, 56]=fixed_new()
+	var short: FixedArray[u8, 55]=fixed_new()
+	if scene_role_error(value: b"x", edit dst: full.as_mut_slice())!=56: return false
+	if scene_role_error(value: b"x", edit dst: short.as_mut_slice())!=-1: return false
+	if scene_role_error(value: b"\xff", edit dst: full.as_mut_slice())!=-2: return false
 	return scene_authored(value: b"bad\x0cbutton", images: false)==3 and scene_authored(value: b"bad\x0bbutton", images: false)==4294967295
 
 @export_abi
@@ -177,6 +224,7 @@ fn test_scene_boundary_exgl() -> bool:
 @export_abi
 fn test_scene_boundary_pixel_grid() -> bool:
 	facets no_gc, fuel
+	if not scene_grid_loan_edges(): return false
 	var keys: FixedArray[u32, 5]=fixed_new()
 	var grid: FixedArray[f64, 15]=fixed_new()
 	var links: FixedArray[u32, 15]=fixed_new()
@@ -216,3 +264,113 @@ fn test_scene_boundary_pixel_grid() -> bool:
 	if scene_grid_slot(keys: keys.as_slice(), grid: grid.as_slice(), id: 7)!=0: return false
 	grid[3]=0.0
 	return scene_grid_slot(keys: keys.as_slice(), grid: grid.as_slice(), id: 0)==0
+
+@export_abi
+fn test_scene_boundary_publication() -> bool:
+	facets no_gc, fuel
+	var headers: FixedArray[u64, 15]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	var state: FixedArray[u64, 1]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	var msg: FixedArray[u8, 256]=fixed_new()
+	var raw: FixedArray[u64, 2]=fixed_new()
+	raw[0]=4
+	raw[1]=7
+	scene_removed_sort(edit gone: raw.as_mut_slice(), count: 2)
+	if raw[0]!=4 or raw[1]!=7: return false
+	headers[2]=1
+	headers[6]=2
+	headers[10]=1
+	let h=headers.as_slice()
+	let nodes=ids.as_slice()
+	let empty=h.take(0)
+	state[0]=42
+	if scene_publication(headers: h, schema: 0, names: b"", roots: nodes, children: nodes, removals: empty, drawing: false, edit mask: state.as_mut_slice(), edit dst: msg.as_mut_slice())!= -1: return false
+	if scene_publication(headers: h.take(13), schema: 0, names: b"", roots: nodes, children: nodes, removals: empty, drawing: false, edit mask: state.as_mut_slice(), edit dst: msg.as_mut_slice())!= -1: return false
+	if scene_publication(headers: h.take(14), schema: 0, names: b"", roots: nodes, children: nodes, removals: h.take(1), drawing: false, edit mask: state.as_mut_slice(), edit dst: msg.as_mut_slice())!= -1: return false
+	if scene_publication(headers: h.take(14), schema: 1, names: b"", roots: nodes, children: nodes, removals: empty, drawing: false, edit mask: state.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	if state[0]!=42: return false
+	if scene_membership(removals: h.take(1), updates: empty, held: empty, whole: false, edit gone: state.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	if scene_membership(removals: h.take(2), updates: empty, held: empty, whole: false, edit gone: state.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	if scene_membership(removals: h.take(2), updates: empty, held: h.take(2), whole: false, edit gone: state.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	if scene_membership(removals: h.take(4), updates: empty, held: h.take(2), whole: false, edit gone: state.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	if state[0]!=42: return false
+	return scene_membership(removals: h.take(2), updates: empty, held: h.take(1), whole: false, edit gone: state.as_mut_slice(), edit dst: dst.as_mut_slice())==1
+
+fn scene_grid_loan_edges() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u32, 2]=fixed_new()
+	var grid: FixedArray[f64, 6]=fixed_new()
+	var rect: FixedArray[f64, 4]=fixed_new()
+	var dst: FixedArray[f64, 4]=fixed_new()
+	var links: FixedArray[u32, 6]=fixed_new()
+	var xy: FixedArray[f64, 4]=fixed_new()
+	var stack: FixedArray[u32, 2]=fixed_new()
+	var changed: FixedArray[u32, 1]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	var coords: FixedArray[f64, 2]=fixed_new()
+	var forest: FixedArray[u32, 3]=fixed_new()
+	var seeds: FixedArray[u32, 2]=fixed_new()
+	var short: FixedArray[u32, 1]=fixed_new()
+	rect[2]=3.0
+	let box=rect.as_slice()
+	if not scene_frame(grid: grid.as_slice(), parent: 0, rect: box, edit dst: dst.as_mut_slice()): return false
+	if dst[2]!=3.0: return false
+	if scene_frame(grid: grid.as_slice(), parent: 0, rect: box.take(3), edit dst: dst.as_mut_slice()): return false
+	keys[0]=3
+	grid[3]=1.0
+	if scene_grid_slot(keys: keys.as_slice(), grid: grid.as_slice(), id: 0)!=0: return false
+	grid[3]=0.0
+	links[3]=1
+	if scene_restore(edit grid: grid.as_mut_slice(), links: links.as_slice(), xy: xy.as_slice(), edit stack: short.as_mut_slice(), id: 1, integral: true): return false
+	links[3]=4294967295
+	ids[0]=1
+	let g=ScenePixelGrid(scale: 1.0, integral: true)
+	if scene_dirty(grid: grid.as_slice(), links: links.as_slice(), xy: xy.as_slice(), dirty: ids.as_slice(), g:, edit stack: stack.as_mut_slice(), n: 2)!=1: return false
+	let nodes=ids.as_slice()
+	let empty=nodes.take(0)
+	var narrow: FixedArray[f64, 3]=fixed_new()
+	var small: FixedArray[f64, 2]=fixed_new()
+	var single: FixedArray[u32, 3]=fixed_new()
+	single[0]=7
+	links[3]=7
+	if scene_sparse_update(edit keys: short.as_mut_slice(), edit grid: grid.as_mut_slice(), ids: nodes, forest: forest.as_slice(), coords: coords.as_slice(), whole: true, scale: 1.0, dirty: empty, removed: empty, edit links: single.as_mut_slice(), edit xy: xy.as_mut_slice(), edit seeds: seeds.as_mut_slice(), edit stack: stack.as_mut_slice(), edit changed: changed.as_mut_slice())!=SCENE_DEAD: return false
+	if single[0]!=7: return false
+	if scene_sparse_update(edit keys: keys.as_mut_slice(), edit grid: narrow.as_mut_slice(), ids: nodes, forest: forest.as_slice(), coords: coords.as_slice(), whole: true, scale: 1.0, dirty: empty, removed: empty, edit links: links.as_mut_slice(), edit xy: xy.as_mut_slice(), edit seeds: seeds.as_mut_slice(), edit stack: stack.as_mut_slice(), edit changed: changed.as_mut_slice())!=SCENE_DEAD: return false
+	if scene_sparse_update(edit keys: keys.as_mut_slice(), edit grid: grid.as_mut_slice(), ids: nodes, forest: forest.as_slice(), coords: coords.as_slice(), whole: true, scale: 1.0, dirty: empty, removed: empty, edit links: links.as_mut_slice(), edit xy: small.as_mut_slice(), edit seeds: seeds.as_mut_slice(), edit stack: stack.as_mut_slice(), edit changed: changed.as_mut_slice())!=SCENE_DEAD: return false
+	if scene_sparse_update(edit keys: keys.as_mut_slice(), edit grid: grid.as_mut_slice(), ids: nodes, forest: forest.as_slice(), coords: coords.as_slice(), whole: true, scale: 1.0, dirty: empty, removed: empty, edit links: links.as_mut_slice(), edit xy: xy.as_mut_slice(), edit seeds: seeds.as_mut_slice(), edit stack: short.as_mut_slice(), edit changed: changed.as_mut_slice())!=SCENE_DEAD: return false
+	if links[3]!=7: return false
+	links[3]=7
+	if scene_sparse_update(edit keys: keys.as_mut_slice(), edit grid: grid.as_mut_slice(), ids: nodes, forest: empty, coords: coords.as_slice(), whole: true, scale: 1.0, dirty: empty, removed: empty, edit links: links.as_mut_slice(), edit xy: xy.as_mut_slice(), edit seeds: seeds.as_mut_slice(), edit stack: stack.as_mut_slice(), edit changed: changed.as_mut_slice())!=SCENE_DEAD: return false
+	if links[3]!=7: return false
+	grid[3]=1.0
+	forest[0]=1
+	forest[1]=2
+	if scene_sparse_update(edit keys: keys.as_mut_slice(), edit grid: grid.as_mut_slice(), ids: nodes, forest: forest.as_slice(), coords: coords.as_slice(), whole: true, scale: 1.0, dirty: empty, removed: empty, edit links: links.as_mut_slice(), edit xy: xy.as_mut_slice(), edit seeds: seeds.as_mut_slice(), edit stack: stack.as_mut_slice(), edit changed: changed.as_mut_slice())!=SCENE_DEAD: return false
+	if grid[3]!=0.0: return false
+	forest[1]=1
+	var dirty: FixedArray[u32, 2]=fixed_new()
+	return scene_sparse_update(edit keys: keys.as_mut_slice(), edit grid: grid.as_mut_slice(), ids: nodes, forest: forest.as_slice(), coords: coords.as_slice(), whole: true, scale: 1.0, dirty: dirty.as_slice(), removed: empty, edit links: links.as_mut_slice(), edit xy: xy.as_mut_slice(), edit seeds: seeds.as_mut_slice(), edit stack: stack.as_mut_slice(), edit changed: changed.as_mut_slice())==0
+
+@export_abi
+fn test_scene_boundary_authored_inert_work() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[SceneVisitRow, 2]=fixed_new()
+	rows[0]=SceneVisitRow(last: 1, first_child: 2, children: 2, descending: 0, pressable: 1, y: 1, height: 2, width: 3)
+	rows[1]=SceneVisitRow(last: 3, first_child: 0, children: 0, descending: 0, pressable: 1, y: 1, height: 1, width: 2)
+	let boxes=rows.as_slice()
+	if scene_visit(rows: boxes, root: 4, covered: 0, x: 0, y: 1, hit: true)!=0: return false
+	if scene_visit(rows: boxes, root: 1, covered: 1, x: 0, y: 1, hit: true)!=(as_u64(1)<<32): return false
+	if scene_visit(rows: boxes, root: 1, covered: 0, x: 0, y: 2, hit: true)!=scene_node_key(node: 3, generation: 2): return false
+	if scene_visit(rows: boxes, root: 1, covered: 3, x: 0, y: 2, hit: true)!=scene_node_key(node: 2, generation: 3): return false
+	if scene_visit(rows: boxes, root: 1, covered: 0, x: 2, y: 2, hit: true)!=scene_node_key(node: 1, generation: 3): return false
+	if scene_visit(rows: boxes, root: 1, covered: 0, x: 3, y: 2, hit: true)!=(as_u64(3)<<32): return false
+	if scene_visit(rows: boxes, root: 1, covered: 0, x: 0, y: 3, hit: true)!=(as_u64(3)<<32): return false
+	if scene_visit(rows: boxes, root: 1, covered: 0, x: 0, y: 1, hit: true)!=scene_node_key(node: 1, generation: 3): return false
+	var repeat: FixedArray[SceneVisitRow, 2]=fixed_new()
+	repeat[0]=SceneVisitRow(last: 1, first_child: 2, children: 1, descending: 0, pressable: 0, y: 0, height: 1, width: 1)
+	repeat[1]=SceneVisitRow(last: 2, first_child: 1, children: 1, descending: 0, pressable: 1, y: 0, height: 1, width: 1)
+	if scene_visit(rows: repeat.as_slice(), root: 1, covered: 0, x: 0, y: 1, hit: false)!=0: return false
+	var cycle: FixedArray[SceneVisitRow, 1]=fixed_new()
+	cycle[0]=SceneVisitRow(last: 10, first_child: 1, children: 1, descending: 0, pressable: 0, y: 0, height: 1, width: 1)
+	return scene_visit(rows: cycle.as_slice(), root: 1, covered: 0, x: 0, y: 0, hit: false)==0
