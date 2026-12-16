@@ -14,7 +14,7 @@ def functions(module,source):
     pattern=r'(?m)^(    |)(pub(?:\(\w+\))? )?(?:const )?fn (\w+)\([^\n]*?\)[^\n{]*\{'
     for m in re.finditer(pattern,source):
         if not m[2] and m[3] not in ('default','clone'): continue
-        if m[3] in ('snapshot','projection'): continue  # ABI helpers
+        if m[3] in ('snapshot','projection','cell_tree'): continue  # ABI helpers
         name=module+'::'
         if m[1]:
             name+=re.findall(r'(?m)^impl (?:\w+ for )?(\w+) \{',source[:m.start()])[-1]+'::'
@@ -26,9 +26,11 @@ def functions(module,source):
 def primary(key,adapter):
     method=key.split('::')[-1]
     if method in ('name','prefix','reason'): return 'ks_env_label'
-    if method in ('link','linked','enable_strict_local_insets'): return 'ks_env_session'
-    if method in ('resolve','resolve_wide','resolve_inset'): return 'ks_env_sample'
-    if method in ('uses_env','root_font_readers'): return 'ks_env_scan'
+    if method=='link': return 'ks_env_install'
+    if method in ('linked','enable_strict_local_insets'): return 'ks_env_session'
+    if method=='resolve_inset': return 'ks_env_substitute'
+    if method in ('resolve','resolve_wide'): return 'ks_env_sample'
+    if method in ('uses_env','root_font_readers'): return 'ks_env_properties'
     if method in ('inset','root_inset','local_inset','region_inset'): return 'ks_env_read'
     if method.startswith('with_') or method=='clone': return 'ks_env_project'
     if key=='env::Env::is_finite': return 'ks_env_finite_rows'
