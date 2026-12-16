@@ -276,6 +276,12 @@ pub fn st_parse(tags, pool: Slice[u8], ends: Slice[u32], flags: u32, single: boo
 		if tags[j]==ST_END and j+1!=tags.len: return 1
 		prev=ends[j]
 	if base_validate(pool)!=as_u64(pool.len): return 1
+	return st_parse_rows(tags:, pool:, ends:, flags:, single:, edit rows:)
+
+// The outer ABI checks the stream and the advertised reservation. Test
+// actual exhaustion on small loans without allocating four billion words.
+fn st_parse_rows(tags, pool: Slice[u8], ends: Slice[u32], flags: u32, single: bool, edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
 	var p=StParser(i: 0, n: 3, flags:, joined: 0, part: 0, start: 0, end: 0, error: 0, where_at: 0)
 	var depth: u32=0
 	if single:

@@ -1148,3 +1148,25 @@ pub fn test_st_fault_short_writes() -> u32:
 		if not st_lex_fault(edit dst: bytes.as_mut_slice().take_mut(full), edit n:, f: fault): return 10
 		if n!=full: return 11
 	return 0
+
+pub fn test_st_grammar_rows() -> u32:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,5]=fixed_new()
+	var rows: FixedArray[u32,53]=fixed_new()
+	ends[0]=5
+	for i in 1..<5:
+		ends[i]=6
+	let head=b"\x01\x01\x06"
+	let quoted=b"\x02\x01\x06"
+	let indented=b"\x01\x01\x03\x04\x06"
+	let pool=b"scenex"
+	if st_parse(tags: head, pool:, ends: ends.as_slice().take(3), flags: 0, single: false, edit rows: rows.as_mut_slice())!=0: return 1
+	if rows[0]!=13 or rows[3]!=1: return 2
+	if st_parse(tags: quoted, pool:, ends: ends.as_slice().take(3), flags: 0, single: false, edit rows: rows.as_mut_slice())!=0: return 3
+	if rows[0]!=8 or rows[3]!=118: return 4
+	if st_parse_rows(tags: indented, pool:, ends: ends.as_slice(), flags: 0, single: false, edit rows: rows.as_mut_slice().take_mut(12))!=2: return 5
+	if st_parse_rows(tags: indented, pool:, ends: ends.as_slice(), flags: 0, single: false, edit rows: rows.as_mut_slice().take_mut(13))!=0: return 6
+	if st_parse_rows(tags: head, pool:, ends: ends.as_slice().take(3), flags: 0, single: false, edit rows: rows.as_mut_slice().take_mut(12))!=2: return 7
+	if st_parse_rows(tags: quoted, pool:, ends: ends.as_slice().take(3), flags: 0, single: false, edit rows: rows.as_mut_slice().take_mut(7))!=2: return 8
+	if st_parse_rows(tags: head, pool:, ends: ends.as_slice().take(3), flags: 0, single: false, edit rows: rows.as_mut_slice().take_mut(7))!=4: return 9
+	return 0
