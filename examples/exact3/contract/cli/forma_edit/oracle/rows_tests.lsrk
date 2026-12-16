@@ -1,0 +1,13 @@
+
+
+pub fn test_cli_fe_rows_lengths_and_scalars() -> bool:
+	var r: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	let s=b"\xc3\xa9x"
+	if cli_value_range(s:,key: 0,start: 2,end: 3,same: true,state: false,edit result: r.as_mut_slice().take_mut(1))!=-1: return false
+	if cli_value_range(s:,key: 0,start: 2,end: 3,same: true,state: false,edit result: r.as_mut_slice())!=2: return false
+	if cli_value_range(s:,key: 1,start: 2,end: 3,same: true,state: false,edit result: r.as_mut_slice())!=-2: return false
+	if cli_value_range(s:,key: 0,start: 1,end: 3,same: true,state: false,edit result: r.as_mut_slice())!=-2: return false
+	if cli_value_range(s:,key: 0,start: 0,end: 1,same: true,state: false,edit result: r.as_mut_slice())!=-2: return false
+	if cli_edit(text: s,value: b"-",start: 2,end: 2,edit dst: dst.as_mut_slice())!=4: return false
+	return dst.as_slice().eq_at(0,b"\xc3\xa9-x")

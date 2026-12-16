@@ -146,14 +146,14 @@ and build output.
 
 | Source | Lines |
 |---|---:|
-| Production K in sources.txt | 2,346 |
-| Rust adapters | 1,215 |
-| Other Rust oracle code | 888 |
-| Python harness | 1,524 |
-| K guards and tests | 716 |
+| Production K in sources.txt | 2,380 |
+| Rust adapters | 1,303 |
+| Other Rust oracle code | 1,007 |
+| Python harness | 1,762 |
+| K guards and tests | 1,020 |
 | Node harness | 8 |
 | Shell entry | 39 |
-| Provider probes | 47 |
+| Provider probes | 73 |
 | Vendored base | 563 |
 | Vendored syntax | 1,590 |
 | Vendored forma | 3,906 |

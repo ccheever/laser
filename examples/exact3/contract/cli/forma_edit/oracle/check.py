@@ -204,6 +204,8 @@ def main():
                 suites.check_suite(ev,key,results[key],suites.compare_logs(before,log),baseline)
                 ev['rungs']['3'].append(dict(label=key,**results[key]))
             ev['comparison']={k:v for k,v in results.items() if k not in ['stock','forma','adapted']}
+            import diff_progress
+            diff_progress.check()
             if '--record' in sys.argv: audit.audit()
             else:
                 # Avoid mixing seeded workloads with the stock comparison.

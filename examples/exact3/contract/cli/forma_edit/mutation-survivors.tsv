@@ -1,5 +1,21 @@
 file	line	was	became	reason
 diff.lsrk	42	<	<=	At the end of one input the other's next line advances. The unequal endpoints break immediately with no change to head or start.
 app.lsrk	14	index==CLI_FE_NONE	false	The same path was just inserted successfully into this local table. There is no intervening removal or mutation, so lookup cannot miss.
-app.lsrk	48	id==CLI_FE_NONE	false	The fresh entry owns token list 1. The builder sentinel returns before publication. With that same list and a non-sentinel count, cli_app_shown stores and returns the supplied count.
+app.lsrk	54	id==CLI_FE_NONE	false	The fresh entry owns token list 1. The builder sentinel returns before publication. With that same list and a non-sentinel count, cli_app_shown stores and returns the supplied count.
 freeze.lsrk	62	index!=first	false	The fresh arena contains exactly one selected row with the requested coordinates. Its stored operation payload and the first matching index are both zero. No mutation or removal intervenes.
+contract.lsrk	56	x>=16	true	For x below 16 the escape has width five. The low digit at n-2 after the advance overwrites the extra store at the old n+3 before any read or return.
+packet.lsrk	58	<	<=	Exactly four remaining bytes can hold a key length only. A positive length exceeds the remainder and a zero length leaves no five-byte node header. Both paths return false.
+lines.lsrk	49	<	<=	At y==be the final line of b matched and head==bn. Neither loop can run again and y is never published. The Wasm module needs non-input memory too, so the end offset is below u32::MAX.
+param_edit.lsrk	282	from_at>0	true	Removal begins at a parameter or its section header strictly after the component header. Its preceding LF occupies at least one byte, so from_at cannot be zero.
+history.lsrk	52	>=	>	base_find with start 7 returns -1 or an absolute byte offset of at least 7. It never returns zero.
+history.lsrk	53	>=	>	The radius and image searches start at 7. Their only possible results are -1 and offsets of 7 or more.
+history.lsrk	54	<	<=	The spacing and collapse searches also start at 7. Zero is outside the result set.
+history.lsrk	66	>	>=	The added branch has side equal to 3 and writes 3 back into it. No other state changes.
+history.lsrk	68	j==s.len	false	At the last word j equals the slice length. Advancing to j+1 fails the next loop test and i is never returned. A valid Wasm slice has less than 2^32-1 bytes including its memory offset.
+placements.lsrk	51	true	false	The matching site is already filtered by spans[p]==1. Its single-place loan is discarded after row lookup, which only reads the group generation and ordinal. No consumer observes the stored written flag.
+requests.lsrk	22	<	<=	The c==0 branch writes the replacement and returns before this test. The remaining ordering is strictly negative or strictly positive.
+diff.lsrk	9	s[end-1]==10	true	The caller passes end>0. When the last byte is not LF, cli_fe_bol immediately decrements end once before testing the same preceding bytes as the mutant. On LF the two calls are identical.
+app.lsrk	39	false	true	The wrapper returns only from_design. cl_cli_params_fold computes that flag before range parsing from identity, file, package and presence. The bounded flag changes only discarded range fields and the private diagnostic buffer.
+app.lsrk	50	cached!=CLI_FE_NONE	false	The local table has just been loaded with no shown index. Looking it up without a built index always returns the sentinel.
+app.lsrk	63	count==CLI_FE_NONE	false	The entry has matching token handle 1 and its shown index is the borrowed lengths slice count. A valid u32 array in the Wasm address space cannot have 4294967295 elements.
+line_loan.lsrk	6	4	5	The four-iteration loop writes only offsets 0 through 3. All consumers use those four indices, and the array length and unused fifth cell never escape.
