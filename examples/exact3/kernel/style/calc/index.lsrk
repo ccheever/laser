@@ -1,0 +1,132 @@
+from "types.lsrk" import KsInternEntry, KsInternIndex
+from "records.lsrk" import KsInternTable
+
+// The two bucket arrays share a stride of six words. Positions four
+// and five are ID and key heads. A nonzero ID owns one registration
+// until the host forwards its last-drop notification.
+fn ks_calc_table(a: Slice[u64]) -> KsInternTable:
+	return KsInternTable(keys: 5,ids: 4,entries: 6,nextId: a[3])
+
+fn ks_calc_intern_entry(a: Slice[u64],slot: u32) -> KsInternEntry:
+	let id=a[slot*6]
+	var refs: u32=0
+	if id!=0: refs=1
+	return KsInternEntry(key: slot,value: slot,id:,refs:)
+
+fn ks_calc_chain(a: Slice[u64],slot,lane: u32) -> KsInternIndex:
+	let pos=slot*6+lane
+	return KsInternIndex(hash: a[pos],entry: slot,next: as_u32(a[pos+2]))
+
+// Slot zero records capacity, live count and free-list head. Each other
+// row has ID, hash, next ID and hash links, and both bucket heads.
+// Keys and weak references use the same stable slot numbers. K asks
+// the generic caller for equality and upgrade only on hash matches.
+fn ks_calc_bucket(key: u64,size,lane: u32) -> u32:
+	return (as_u32(key%as_u64(size))+1)*6+4+lane
+
+fn ks_calc_link(edit a: Slice[u64],slot,size: u32) -> bool:
+	for lane in 0..<2:
+		let b=ks_calc_bucket(key: a[slot*6+lane],size:,lane:)
+		a[slot*6+2+lane]=a[b]
+		a[b]=as_u64(slot)
+	return true
+
+fn ks_calc_grow(edit a: Slice[u64],size: u32) -> u32:
+	if a[0]>=as_u64(size) or a[1]>a[0]: return 0
+	let old=as_u32(a[0])
+	for j in 0..<size:
+		let at=(j+1)*6
+		a[at+4]=0
+		a[at+5]=0
+		if j>=old: a[at]=0
+	a[2]=0
+	for j in 0..<size:
+		let slot=size-j
+		if a[slot*6]==0:
+			a[slot*6+2]=a[2]
+			a[2]=as_u64(slot)
+		else:
+			let linked=ks_calc_link(edit a:,slot:,size:)
+	a[0]=as_u64(size)
+	return size
+
+fn ks_calc_predecessor(a: Slice[u64],slot,size,lane: u32) -> u32:
+	var at=ks_calc_bucket(key: a[6*slot+lane],size:,lane:)
+	for i in 0..<size:
+		let next=a[at]
+		if next==as_u64(slot): return at
+		if next==0 or next>as_u64(size): return 0
+		at=as_u32(next)*6+2+lane
+	return 0
+
+// 0 grow, 3 publish,
+// 4 retire the specified identity. Refusal or absence returns zero.
+@export_abi
+fn ks_calc_index(edit a: Slice[u64],op: u32,key,id: u64,cursor: u32) -> u32:
+	if a.len<12 or a.len%6!=0: return 0
+	let size=a.len/6-1
+	if op==0: return ks_calc_grow(edit a:,size:)
+	if a[0]!=as_u64(size) or a[1]>a[0] or cursor>size: return 0
+	let table=ks_calc_table(a)
+	if op==5:
+		if a[1]!=0: return 0
+		return 1
+	if op==3:
+		if id==0 or a[1]==a[0] or a[2]==0 or a[2]>a[0] or id<=table.nextId: return 0
+		let slot=as_u32(a[2])
+		let pos=table.entries*slot
+		if ks_calc_intern_entry(a:,slot:).refs!=0: return 0
+		a[2]=a[pos+2]
+		a[pos]=id
+		a[pos+1]=key
+		let linked=ks_calc_link(edit a:,slot:,size:)
+		a[1]+=1
+		a[3]=id
+		return slot
+	if op!=4 or cursor==0 or id==0 or a[1]==0: return 0
+	let item=ks_calc_intern_entry(a:,slot: cursor)
+	if item.id!=id: return 0
+	let pos=item.value*table.entries
+	let left=ks_calc_predecessor(a:,slot: cursor,size:,lane: 0)
+	let right=ks_calc_predecessor(a:,slot: cursor,size:,lane: 1)
+	if left==0 or right==0: return 0
+	a[left]=a[pos+2]
+	a[right]=a[pos+3]
+	a[pos]=0
+	a[pos+2]=a[2]
+	a[2]=as_u64(cursor)
+	a[1]-=1
+	return cursor
+
+// Borrow both chains read-only while the lock is held. Returned
+// candidates still require equality and a successful weak upgrade.
+@export_abi
+fn ks_calc_lookup(a: Slice[u64],key,id: u64,cursor: u32) -> u32:
+	if a.len<12 or a.len%6!=0: return 0
+	let size=a.len/6-1
+	if a[0]!=as_u64(size) or cursor>size: return 0
+	var lane: u32=1
+	var value=key
+	if id!=0:
+		lane=0
+		value=id
+	let table=ks_calc_table(a)
+	var base=table.keys
+	if id!=0: base=table.ids
+	var slot=a[(as_u32(value%as_u64(size))+1)*table.entries+base]
+	// Growth may reorder a chain while an expired weak reference
+	// still awaits its last-drop notification. Ask for the newest
+	// identity first even if a replacement reused a lower slot.
+	var before: u64=0xffffffffffffffff
+	if cursor!=0: before=a[6*cursor]
+	var best: u32=0
+	for i in 0..<size:
+		if slot==0: break
+		if slot>a[0]: return 0
+		let chain=ks_calc_chain(a:,slot: as_u32(slot),lane:)
+		if chain.hash==value:
+			if id!=0: return chain.entry
+			let serial=ks_calc_intern_entry(a:,slot: chain.entry).id
+			if serial<before and (best==0 or serial>a[best*6]): best=chain.entry
+		slot=as_u64(chain.next)
+	return best
