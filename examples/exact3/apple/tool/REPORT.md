@@ -1493,3 +1493,7 @@ The corrected 479-source graph passed both Lean builds, each with 15,658 approva
 The hourly declaration reader passed 54 cases, including absent and malformed environment values. The catalogue passed 686 cases on O3, ASan/UBSan, Pilot and Wasm. The first sweep exposed a missing case with one leading space. After adding two cases, 27 of 28 changes failed. The remaining edit reads continuation bytes whose invalid scalar is never whitespace.
 
 The generator compared one million cases each for declarations, Cargo argument spans, archive and directory paths, as well as the audit readers. The 480-source graph passed native and Wasm Lean builds and five Wasm probes. The eight linked adapter checks passed with all 20 controls. See joined-hourly.json and catalogue/oracle/generated.json. Hourly application tests remain uncredited.
+
+## Linked consumers after the canvas merge
+
+At aa4e82d684, all 13 individual group builds passed against the 479-source graph ending in ac6f. The seven filtered linked runs passed 169 cases, including 13 in exact-macos and the ignored store eviction test run explicitly. All 111 selection bypasses were refused. Filters and ignored counts are in joined-479-consumers.json. The build log summary is joined-aa4e82d684.json. This graph predates the final dot stem and hourly changes. No whole-crate rung 3 claim.
