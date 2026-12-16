@@ -1,0 +1,26 @@
+from "ws_outbound.lsrk" import TuiWsOutboundRow
+
+// Each call borrows one socket and one payload. All handles are local
+// to this call at slot zero. No reference survives the enqueue.
+fn tui_serve_message(closing,binary: bool,code: f64) -> TuiWsOutboundRow:
+	var message=TuiWsOutboundRow(owner: 0,token: 0,kind: 1,bytes: 0,code: 1000,reason: 0)
+	if closing:
+		message.kind=3
+		// Codes truncate after the range check. [1000,1001) already
+		// maps to the fallback. Values above 4999 must not truncate.
+		if code>=1001.0 and code<=4999.0: message.code=as_u32(f64_to_i32_sat(code))
+	else if binary: message.kind=2
+	return message
+
+// Zero drops the message. A data command charges the exact byte count
+// before enqueue. A failed enqueue leaves that charge live.
+@export_abi
+pub fn tui_serve_outbound(closing,binary,sender,counted: bool,code: f64,size,used,limit,maximum: u64) -> u32:
+	if not sender: return 0
+	let message=tui_serve_message(closing: closing,binary: binary,code: code)
+	if message.kind==3: return message.code
+	if not counted: return 0
+	// Saturation compares equal to a full-width usize limit. The actual
+	// counter increment is a wrapping atomic operation in the host.
+	if limit!=maximum and (size>limit or used>limit-size): return 0
+	return message.kind
