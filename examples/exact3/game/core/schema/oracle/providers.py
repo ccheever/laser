@@ -75,3 +75,24 @@ def sessions(root, rust, game):
     assert len(counts)==3 and min(counts)>0 and sum(counts)==1_000_000
     return dict(ok=counts[0],end=counts[1],trailing=counts[2],hook_runs=10,
                 skip_refused=True, alteration_refused=True, discard_refused=True)
+
+
+def declarations(root, rust, game):
+    work = Path.cwd()
+    source = work/'projection'
+    source.mkdir()
+    tests = source/'declarations.rs'
+    tests.write_bytes((game/'core/tests/declarations.rs').read_bytes()+(root/'oracle/adapter/retained.rs').read_bytes())
+    env = dict(os.environ, CARGO_PKG_NAME='exact-game-core', SCHEMA_ABI=str(work/'abi/schema.rs'))
+    command = source/'tests'
+    subprocess.run([*rust,'--test','-Lnative='+str(work),'-lstatic=schema',tests,'-o',command],
+                   cwd=game,env=env,check=True)
+    for name in ('retained_paths','nested_capacities'):
+        for mode in ('normal','skip','alter','discard'):
+            trial = subprocess.run([command,'--nocapture','--exact','schema_projection::'+name],
+                env=dict(env,PROJECTION_CONTROL=mode),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+            (source/(name+'-'+mode+'.log')).write_text(trial.stdout)
+            assert ('altered ' in trial.stdout)==(mode in ('alter','discard')),trial.stdout
+            assert ('1 passed' in trial.stdout and trial.returncode==0) if mode in ('normal','discard') else (
+                '1 failed' in trial.stdout and 'assertion' in trial.stdout and trial.returncode),trial.stdout
+    return dict(pairs=8,metadata=12,skip_refused=2,alteration_refused=2,discard_refused=2)

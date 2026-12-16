@@ -57,12 +57,13 @@ assert count and f'{count}/{count} passed' in imported
 run(laser,'build','resource.lsrk','--target=wasm32','--release','-o','resource.wasm',log='resource-wasm.log')
 from hashlib import sha256
 evidence['payload_import'] = dict(native=count, wasm_build=True, sha256=sha256(payload).hexdigest())
-from providers import imports, compare_games, sessions
+from providers import imports, compare_games, sessions, declarations
 evidence['closed_import'] = imports(root,'closed',['registration.lsrk','rebuild.lsrk'],'shape.py')
 evidence['scalar_import'] = imports(root,'scalar',['argwire.lsrk'],'wire_provider.py')
 evidence['makers_import'] = imports(root,'makers',['capability.lsrk','boundary.lsrk','capwire.lsrk'],'wire_provider.py')
 evidence['declared_import'] = imports(root,'declared',['kind.lsrk','versions.lsrk','detached.lsrk','records.lsrk','shapes.lsrk','values.lsrk'],None)
 evidence['windows_import'] = imports(root,'windows',['versions.lsrk','fetch.lsrk','effective.lsrk','loan.lsrk','slot.lsrk'],None)
+evidence['retained_import'] = imports(root,'retained',['versions.lsrk','records.lsrk','shapes.lsrk','values.lsrk'],None)
 game = Path(env['RUST_TREE'])/'game'
 evidence['rustc'] = run('rustc','--version',cwd=game).strip()
 assert evidence['rustc'].startswith('rustc 1.100.1 '), evidence['rustc']
@@ -86,6 +87,7 @@ if mode=='bench':
 env['SCHEMA_ABI']=str(work/'abi/schema.rs')
 evidence['closed_registration'] = compare_games(root, rust, game)
 evidence["sessions"] = sessions(root, rust, game)
+evidence["declarations"] = declarations(root, rust, game)
 for name in ['stock','compare']:
     flags=['--cfg','schema_compare','-Lnative='+str(work),'-lstatic=schema'] if name=='compare' else []
     run(*rust,*flags,here/'limits.rs','-o',work/name,cwd=game,log=name+'-build.log')

@@ -103,7 +103,7 @@ def fixtures(root):
     private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['fixed','slots','escape','view'])
     private += (pinned/'description.lsrk').read_text()
     return private + ''.join((root/'oracle'/name).read_text() for name in
-                             ('private.lsrk','resource_test.lsrk','closed_test.lsrk','scalar_test.lsrk','makers_test.lsrk','declared_test.lsrk','windows_test.lsrk'))
+                             ('private.lsrk','resource_test.lsrk','closed_test.lsrk','scalar_test.lsrk','makers_test.lsrk','declared_test.lsrk','windows_test.lsrk','retained_test.lsrk'))
 
 
 def focus(text, subject, entries=None):

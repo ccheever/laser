@@ -36,6 +36,20 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
+**Declarations after the shared publication.** The added Rust probe
+captures the actual before/after values of the Nested edit. K pins a
+directory, restores a replacement column, compares graph events on
+the retained and edited runs and resolves the declared labels. All
+eight column/resource and paged/ordinary cases match the checkpoint
+and saved descriptions. The twelve metadata cases now follow nested
+About bounds in K. The original authoring and first_difference entry
+points still need a directory of actual Sim roots tied to the same
+allocator, a ResourceNested paged comparison callback with registered
+body identity, and an authoring traversal with unit/default callbacks.
+GsCaptureState alone has no resource, hierarchy or saved-file roots.
+The ignored warning still requires the authored read site from the
+presentation warning owner.
+
 **Engine after the shared publication.** The marks adapter now passes
 both eight-word windows and the stamp arrays to gc_engine_window.
 K chooses sparse or full probes, tracks work, applies restore floors
