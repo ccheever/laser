@@ -61,7 +61,7 @@ that input distinguishes the exact lookup. The expanded checks refused
 each of these edits. The sweep is a sample and does not establish
 exhaustive branch coverage.
 
-## Final run
+## Before the shared-interface audit (684b3df7fc)
 
 The eight vector sets total 5,640 records. Fresh recordings agreed byte
 for byte with the committed data. All 117 tests per arm passed with
@@ -92,12 +92,12 @@ cases plus boundary and generated inputs. Whole-engine interactions also
 run through the original tests. No claim of exhaustive input coverage
 or independent review is made.
 
-The final nine pairs in bench.json have median elapsed times of 29.16 ms
+The nine pairs in bench.json at that revision have median elapsed times of 29.16 ms
 for Rust, 129.17 ms for K through the adapter and 39.33 ms for the repeat
 Rust control. The median of the paired K/Rust ratios is 3.70. Maximum
 process RSS was 2,572,288 bytes for Rust and 2,703,360 bytes for K.
 Both the control variation and the change since the earlier run make
-the size of the regression uncertain. K was slower in every final pair.
+the size of the regression uncertain. K was slower in every pair at that revision.
 Inputs, checksums and charges agree. The benchmark times the work inside
 each process including ABI copies. It does not attribute the cost to
 individual operations. No platform floating point or additional external
@@ -175,3 +175,40 @@ joined K SHA-256 is
 The parent native stage passed 81 engine, 3 balance and 12 typeset tests
 on both stock and staged trees. The separate inventory assertion requires
 a change from the lead to accept physical line counts. See NOTES.md.
+
+## Updated baseline
+
+The final direction and CSS owners have 845 approved and 505 residual
+sites, and 886 approved and 505 residual sites, respectively. Each
+owner build includes the same private supporting functions. Their
+counts overlap. The standalone K build with RUST_TREE unset succeeded
+for both targets and native owners. All three vendored base files match
+published snapshot 007.
+
+The nine new paired observations in bench.json use the same 256
+paragraph workload. The maximum process RSS for the primary Rust and K
+runs was 2,572,288 and 2,670,592 bytes. Their median elapsed times were
+47.21 ms and 147.61 ms. The second Rust control had median 54.04 ms.
+The nine K/Rust ratios ranged from 1.05 to 6.84 with median 2.36.
+All processes produced the same checksum. K was slower on this workload.
+These samples do not separate K computation from copying through the ABI.
+
+## Clean checkout evidence
+
+The full group check ran from a git archive of text/engine and the
+published base snapshot at 9adc2088e0, with fresh build and compiler
+caches on macOS arm64. The archive retained all 63 original group files
+and the committed evidence stayed byte-identical. The refreshed evidence
+came from scratch. Linux remains untested here. The portable targets
+each had 811 approved and 499 residual sites. Both native owners
+compiled, and the integrated runs reached all 39 required returns.
+
+Each of the seven generated entry comparisons passed 1,000,000 inputs.
+The UTF-8 admission checks rejected 1,000,000 malformed inputs per byte
+entry point. The additional fault build compiled the actual staged
+adapter against bindings that can skip one call or replace one return.
+All 42 skips and 42 substituted refusals failed the selected caller's
+test. The 11 additional value changes also failed. The refusal campaign
+checks consumption of Result. Only the successful value campaign tests
+silent corruption directly. Neither campaign establishes exhaustive
+coverage. See REPORT.md and evidence.json for suite totals.

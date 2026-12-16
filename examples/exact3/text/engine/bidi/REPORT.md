@@ -1,43 +1,42 @@
 # Text engine bidi group
 
-All three assigned source files reached rung 3. They account for 1,882
-physical Rust lines. The parent inventory counts 1,885 by including each
-trailing split field. No rows remain at rungs 0, 1 or 2. No rung 4
-review was attempted. No test files were assigned to this group.
+All three assigned source files are complete at rung 3, covering 1,882
+physical Rust lines. No files remain at rungs 0, 1 or 2 and no rung 4
+review is claimed. There are no test files assigned to this group.
+The previous group report already classified all three as complete.
+This audit revisited each row and reconfirmed it after the changes.
 
-K owns paragraph construction and restart, isolating run sequences,
-visual order, CSS projection, segmentation requests, tailoring and
-break history restoration. The generated native sessions own their
-arenas. Rust provides the caller's types, polling, ABI copies and Shaper
-service in a disposable integration tree. Shipping Rust is unchanged.
+| Rust file | Lines | K ownership |
+| --- | ---: | --- |
+| src/bidi.rs | 1,014 | Aligned paragraph columns, checkpoint work, status stack, isolate links, visual arrays and policy |
+| src/linebreak/css.rs | 697 | Flow slots, source and style columns, visible UTF-8, segmentation requests and spans, break histories and restored offsets |
+| src/bidi/sequence.rs | 171 | Gather, isolate continuation, budgeted resolution and scatter through borrowed shared rows |
 
-## Checks
+All seven published interfaces are in use. Rust provides input conversion,
+async dispatch, Shaper calls, external provider metadata and typed return
+values in a scratch workspace. Shipping Rust is unchanged.
 
-* All 5,640 recorded answers matched fresh recordings. All 117 tests
-  passed on each of optimized native, checked native, Pilot and Wasm.
-* Native64 and wasm32 each had 791 Lean approvals and 487 residuals.
-  Native direction had 820 and 491, CSS had 840 and 491 respectively.
-* The driver rejected 52 targeted mutations. A separate kmutate sample
-  rejected 50 of 50 across ten files after strengthening the checks.
-* Stock and staged exact-text passed 81 with seven initially ignored.
-  Three ignored release cases passed separately on both. The other four
-  need external Unicode data. Exact-text-balance passed three on each.
-* The audit observed 37 distinct successful native returns and refused
-  37 missing witnesses. Native probes checked 1,616 results and 32
-  cancellations. A supplementary CSS test matched 12 calls.
-* A separate nine-group join verified both targets with 1,595 approved
-  and 998 residual sites each. Stock and staged suite counts matched
-  for engine (81), balance (3) and typeset (12).
+## Audit checks
 
-The final mixed-direction baseline took 29.16 ms median in Rust and
-129.17 ms through the K adapter. Maximum RSS was 2,572,288 and 2,703,360
-bytes respectively. Timing varied substantially across the nine pairs.
+1. The environment selected Laser 3214567e and rustc 1.100.1 (20ddd0171 2026-11-25). Native64 and wasm32 each had 811 Lean approvals and 499 residual sites. Direction had 845 and 505, CSS had 886 and 505 respectively. This group uses no f32 arithmetic.
+2. A git archive of the engine and published base snapshot at 9adc2088e0 passed the full check on macOS arm64. Fresh Rust recordings matched all 5,640 stored answers. All 117 cases passed on each of optimized native, checked native, Pilot and Wasm. Outputs stayed in scratch. Linux was not run.
+3. With RUST_TREE unset, both targets and both native owners built. All three base files match snapshot 007 byte for byte.
+4. Stock and staged exact-text passed 81 tests with seven initially ignored. Three additional release tests passed. Balance passed 3. The nine-group build also matched typeset on 12. The audit observed 39 required native returns and refused 39 missing witnesses. The negative build caught all 42 skips, 42 substituted refusals and 11 corrupted successful answers.
+5. Each path occurs once in the coverage tables. The counts match wc -l. The parent inventory expects one extra field per file. See NOTES.md for the requested correction.
+6. For each of resolve, resume, line, line_with_base, tailored, css_breaks and for_flow, one million seeded comparisons agreed. Three byte entry points each rejected one million malformed inputs. Native probes checked 1,616 results and 32 cancellations. Invalid bases and out-of-range visual lines were compared with stock panic behavior.
+7. The full check rejected all 52 targeted mutations. The additional sample rejected 30 of 30 edits in the six changed K files. The four unchanged files retain 20 prior refusals at the same pin. See mutation-provenance.json for the exact revisions.
 
-## Handoff
+The repository gate exceeded 60 seconds. All four parts passed separately,
+including 22 budget tests and 2,371 references. The baseline measured
+47.21 ms median in Rust and 147.61 ms through the K adapter. Maximum
+process RSS was 2,572,288 and 2,670,592 bytes respectively.
 
-No open implementation blocker. The generated bindings cap one slice at
-i32::MAX and mirroring typed inputs and results adds uncharged linear
-work. The full external Unicode fixtures were unavailable. See BLOCKERS.md
-for corrected failures and research.md for the evidence limits. The
-next step belongs to the lead and independent audit. All group artifacts
-are under examples/exact3/text/engine/bidi in the Laser checkout.
+## Remaining limits
+
+No assigned implementation waits on a shared type. The parent inventory
+assertion still needs the lead's count change. The four full external
+Unicode tests require EXACT_UCD_DIR, which was unavailable. The generated
+owner binding caps individual slices at i32::MAX. ABI copies add linear
+work outside the K charge count. The separate nine-group join verified
+1,663 approved and 1,066 residual sites on each target. See BLOCKERS.md
+for failures and research.md for the evidence limits.

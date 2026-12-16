@@ -80,3 +80,11 @@ build failed with E0463 because it found the ordinary owner crates.
 It now searches its own generated crate directory. Four sampled defects
 survived the initial new probes. The missing loan, out-of-phase word,
 out-of-phase poll and non-exact projection cases now reject all four.
+
+The repository gate printed `Gate exceeded its 60-second budget.`
+after the budgets check passed. The caps tests, issues and reference
+checks reported `ETIMEDOUT`. The compiler notes prescribe running each
+part separately on this shared machine.
+All four component commands succeeded separately. The budget tests
+passed 22 of 22. Issue format passed and ref-check reported 337
+documents and 2,371 references with zero errors and zero unchecked.
