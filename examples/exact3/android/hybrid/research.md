@@ -1783,3 +1783,20 @@ two surviving edits return the same value at the affected boundary.
 The input digests in text/oracle/sweep.json cover the new sweeps.
 The snapshots of the other three implementation files predate this
 change and remain separate in the group evidence.
+
+The final standalone check passed 58 capture tests, 55 adapter tests,
+14 three-arm tests and 286 Wasm observations. All 277 prior observations
+remain in order. The observer checked 32,797 measurement calls. The
+generated streams compared one million fixed measurements and one
+million paragraph keys. The optimized ceilf comparison against libm
+matched one million inputs, with zero platform differences. The check
+matched 23 distinct K calls to the bypass list. All 41 bypasses and
+20 directed edits were refused. Lean approved 241 sites and retained
+214 checks on both targets.
+
+The two new complete source rows cover 626 lines. K controls measurement,
+the cache, shaper setup, invalidation and glyph publication. The Rust
+boundary still carries engine handles and borrows supplied plan and
+scene rows. The core-link hello-plan check only tests compilation and
+serialization. The last Tier-2 integration case reads Kotlin and JNI
+source. Both integration files therefore stay at rung zero.
