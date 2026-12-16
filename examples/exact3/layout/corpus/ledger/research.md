@@ -102,3 +102,19 @@ bytes are oracle input to the binding only. Duplex frame storage and the
 live solver are still in the Rust driver. The first summary build failed
 a Lean cutpoint check. Separating the counting and rendering loops passed
 on both targets with the same observations. See the lane blocker log.
+
+## Representative grammar
+
+The K reader scans HTML bytes, checks consecutive IDs, declarations,
+dimensions, tags and trailing input, decodes entities and calls the K
+document writer for the byte-for-byte round trip. The style vocabulary
+is still the Rust generator's ordered table. The image source is checked
+by the round trip, after the structural checks, so malformed attributes
+keep the Rust diagnostic order. A failed parse publishes only an error
+length and text. The adapter reconstructs Rust Nodes from the successful
+preorder prefix for the unported solver.
+
+The browser test was invoked explicitly and stopped at the pinned WPT
+font prerequisite. A stock run and a run with the command and outcome
+overlay shared one paragraph-edge failure. Neither result verifies a
+live browser. The parity package only reaches the lead's box-page code.

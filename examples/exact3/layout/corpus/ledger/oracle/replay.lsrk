@@ -200,3 +200,66 @@ fn lc_reduce_test_binding(expected: Slice[u8]) -> bool:
 	let n=lc_reduce_binding(ledger: b"a", reducer: b"b", rules: b"c", captures: b"# abc; generation abcd; tail\r\nbody", edit dst: dst.as_mut_slice())
 	if not lcl_equal(dst: dst.as_slice(), n:, expected:): return false
 	return lc_reduce_binding(ledger: b"", reducer: b"", rules: b"", captures: b"# none\ngeneration a", edit dst: dst.as_mut_slice())== -2
+
+fn lc_representatives_words(values: Slice[i32], expected: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<expected.len/4:
+		if i>=values.len or as_u32(values[i])!=expected.read_u32_le(i*4): return false
+	return true
+
+fn lc_representatives_test_html(s, err, n, p, text: Slice[u8]) -> bool:
+	facets fuel
+	var nodes: FixedArray[i32, 48]=fixed_new()
+	var props: FixedArray[i32, 24]=fixed_new()
+	var bytes: FixedArray[u8, 512]=fixed_new()
+	var stack: FixedArray[i32, 6]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	var values: FixedArray[i32, 6]=fixed_new()
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=9
+	values[0]=5
+	values[1]=1
+	values[2]=4
+	let result=lc_representatives_parse(s:, keys: b"width:4px", ends: ends.as_slice(), values: values.as_slice(), extra: values.as_slice().take(0), edit nodes: nodes.as_mut_slice(), edit props: props.as_mut_slice(), edit text: bytes.as_mut_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if err.len!=0: return lcl_equal(dst: dst.as_slice(), n: -3-result, expected: err)
+	if result!=as_i64(n.len/32) or not bytes.as_slice().eq_at(0,text): return false
+	return lc_representatives_words(values: nodes.as_slice(), expected: n) and lc_representatives_words(values: props.as_slice(), expected: p)
+
+pub fn test_lc_command_range() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	return lc_run(action: 4, payload: 14, sequence: 0, value: 0, failed: false, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())== -2 and state[0]==0
+
+pub fn test_lc_strata_one() -> bool:
+	facets fuel
+	var node: FixedArray[i32, 8]=fixed_new()
+	let empty=node.as_slice().take(0)
+	return lc_ledger_strata(nodes: node.as_slice(), p: empty, x: empty)==5
+
+pub fn test_lc_disagreement() -> bool:
+	facets fuel
+	var result: FixedArray[i32, 8]=fixed_new()
+	result[1]=8
+	result[2]=3
+	result[3]=3
+	result[4]=4
+	var got: FixedArray[i32, 18]=fixed_new()
+	got[0]=1
+	got[1]=1
+	var buf: FixedArray[u8, 8]=fixed_new()
+	var work: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let n=lc_ledger_scored(corpus: 2, tag: 2, result: result.as_slice(), want: got.as_slice(), got: got.as_slice(), document: b"a", a: b"same", b: b"same", edit buf: buf.as_mut_slice(), edit scratch: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return lcl_equal(dst: dst.as_slice(), n:, expected: b"the held-out comparison reads matched where the development comparison reads differs\t0 width 3 4")
+
+pub fn test_lc_summary_missing() -> bool:
+	facets fuel
+	var r: FixedArray[u32, 8]=fixed_new()
+	var counts: FixedArray[u32, 210]=fixed_new()
+	var reasons: FixedArray[u32, 3]=fixed_new()
+	var used: u32=0
+	var missing: u32=0
+	r[0]=1
+	if not lc_ledger_count(start: 6000, rows: r.as_slice(), data: b"", edit counts: counts.as_mut_slice(), edit reasons: reasons.as_mut_slice(), edit used:, edit missing:): return false
+	return missing==0 and counts[205]==1

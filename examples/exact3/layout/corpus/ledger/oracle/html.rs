@@ -1,0 +1,68 @@
+pub fn parse(
+    html: &str,
+    rows: &std::collections::BTreeMap<String, property::Property>,
+) -> Result<document::Node, String> {
+    let mut keys = vec![];
+    let mut ends = vec![];
+    let mut values = vec![];
+    let mut extra = vec![];
+    for (name, property) in rows {
+        keys.extend_from_slice(name.as_bytes());
+        ends.push(keys.len().try_into().unwrap());
+        values.extend(pack(property, &mut extra));
+    }
+    let mut nodes = vec![0; 8 * (1 + html.len() / 10)];
+    let mut props = vec![0; 6 * (1 + html.len() / 2)];
+    let mut bytes = vec![0; html.len()];
+    let mut stack = vec![0; nodes.len() / 8];
+    let mut dst = vec![0; html.len() * 4 + 512];
+    let count = k::lc_representatives_parse(
+        html.as_bytes(),
+        &keys,
+        &ends,
+        &values,
+        &extra,
+        &mut nodes,
+        &mut props,
+        &mut bytes,
+        &mut stack,
+        &mut dst,
+    )
+    .unwrap();
+    if count <= -3 {
+        dst.truncate((-3 - count) as usize);
+        return Err(String::from_utf8(dst).unwrap());
+    }
+    assert!(count > 0, "invalid parse result {count}: {html:?}");
+    let mut children: Vec<(i32, document::Node)> = vec![];
+    for row in nodes[..count as usize * 8].chunks_exact(8).rev() {
+        let mut node = document::Node {
+            element: match row[1] {
+                0 => document::Element::Div,
+                1 => document::Element::Span,
+                3 => document::Element::image(row[2] as u16, row[3] as u16),
+                _ => unreachable!(),
+            },
+            text: String::from_utf8(bytes[row[6] as usize..][..row[7] as usize].to_vec()).unwrap(),
+            properties: props[row[4] as usize..][..6 * row[5] as usize]
+                .chunks_exact(6)
+                .map(|p| {
+                    convert::unpack(
+                        p[0],
+                        p[1],
+                        p[2],
+                        p[3],
+                        &extra[p[4] as usize..][..p[5] as usize],
+                    )
+                })
+                .collect(),
+            ..Default::default()
+        };
+        while children.last().is_some_and(|(depth, _)| *depth > row[0]) {
+            node.children.push(children.pop().unwrap().1);
+        }
+        children.push((row[0], node));
+    }
+    assert_eq!(children.len(), 1);
+    Ok(children.pop().unwrap().1)
+}

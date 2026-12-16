@@ -4,8 +4,8 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source_sha256": "f9adf730fb5b4c094964add6caa5d2cc9d48be6c05d2a7bc267c39aed16eb0d4",
-  "records": 359,
+  "source_sha256": "4c3193c83d522568baae8ec7bdbc63b75d88626bbd8221529b0e168b16e397a8",
+  "records": 380,
   "commands": [
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
     "rustc $TMPDIR/ledger_vectors-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/block-buffer/0f1695b95f9ecd8f/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cfg-if/8f8bb75a5f92ed2e/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cpufeatures/a95e9d2ebf1c6665/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/crypto-common/76fad13ea0077166/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/digest/77fb9202ebb54354/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/c3586b50bb90cd45/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/c6936c1583be60c4/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/96e10ec8b7aff51a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/ad569ad896098049/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/f055866b32a7d85b/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-unit/77cb3c86c02bbfee/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/074090f8755e1a90/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/004f26057cce2bbd/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-tables/35f2eeea6c87149d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/foldhash/f5319617809a4989/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/generic-array/ccc9053093aed494/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/hashbrown/ea3522439f45b300/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/itoa/2f88c0ec8c5ed536/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/memchr/bd9f24bc6c6fd417/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_core/36c04b071d1b050d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/a3e231e752f4e9ef/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/e083a895975bf193/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/typenum/c578accf84de2b49/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/version_check/2842dc2337f832e9/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/zmij/e5b9eb56c1bbaf1b/out --extern exact_layout=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/c3586b50bb90cd45/out/libexact_layout-c3586b50bb90cd45.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/c6936c1583be60c4/out/libexact_layout_block-c6936c1583be60c4.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/96e10ec8b7aff51a/out/libexact_layout_columns-96e10ec8b7aff51a.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/ad569ad896098049/out/libexact_layout_flex-ad569ad896098049.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/f055866b32a7d85b/out/libexact_layout_grid-f055866b32a7d85b.rlib --extern exact_text=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/074090f8755e1a90/out/libexact_text-074090f8755e1a90.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/004f26057cce2bbd/out/libexact_text_balance-004f26057cce2bbd.rlib --extern serde_json=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/a3e231e752f4e9ef/out/libserde_json-a3e231e752f4e9ef.rlib --extern sha2=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/e083a895975bf193/out/libsha2-e083a895975bf193.rlib -o $TMPDIR/ledger_vectors",
@@ -31,20 +31,20 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 428,
+    "passed": 449,
     "failed": 0
   },
   "native": {
-    "approved": 1896,
-    "total": 2669,
-    "residual": 773
+    "approved": 1991,
+    "total": 2843,
+    "residual": 852
   },
   "wasm32": {
-    "approved": 2461,
-    "total": 3272,
-    "residual": 811
+    "approved": 2591,
+    "total": 3484,
+    "residual": 893
   },
-  "wasm_tests": 428,
+  "wasm_tests": 449,
   "differential": {
     "bad_good_cli": [
       750511,
@@ -73,6 +73,30 @@
     "bypass_refused": true
   },
   "mutations": {
+    "dimension": {
+      "was": "d[0]>65535",
+      "became": "d[0]>65536",
+      "failed": 1,
+      "tests": 21
+    },
+    "entity": {
+      "was": "prefix: b\"&gt;\"",
+      "became": "prefix: b\"&zz;\"",
+      "failed": 2,
+      "tests": 21
+    },
+    "nesting": {
+      "was": "b\"expected closing span\"",
+      "became": "b\"expected closing div\"",
+      "failed": 1,
+      "tests": 21
+    },
+    "spelling": {
+      "was": "b\"unknown declaration \"",
+      "became": "b\"bad declaration \"",
+      "failed": 1,
+      "tests": 21
+    },
     "generation": {
       "was": "let key=b\"generation \"",
       "became": "let key=b\"generation!\"",
@@ -113,13 +137,13 @@
       "was": "b\"Recaptured \"",
       "became": "b\"Replayed \"",
       "failed": 1,
-      "tests": 1
+      "tests": 2
     },
     "dispatch": {
       "was": "if req.op!=13:",
       "became": "if req.op==13:",
       "failed": 1,
-      "tests": 1
+      "tests": 2
     },
     "digest": {
       "was": "base_compare(a: digest, b: actual.as_slice())!=0",

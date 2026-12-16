@@ -42,6 +42,7 @@ def install(src,original):
     crate::lc::lc_reduce_alignment_in_scope(node.display() as i32,parent as i32,&props).unwrap()''')
     (src/'reduce.rs').write_text(runpy.run_path('ledger/oracle/source.py')['candidates'](s))
     s=(original/'representatives.rs').read_text()
+    s=replace(s,'parse','crate::lc_ledger::parse(html,rows)')
     i=s.index('        let fields: Vec<_> = line.split')
     s=s[:i]+'''        let [_, key, seed, difference, _, html, chrome, engine]=crate::lc_ledger::fields(line)?;
 '''+s[s.index('        let result = (||',i):]

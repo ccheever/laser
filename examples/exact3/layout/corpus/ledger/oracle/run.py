@@ -8,7 +8,10 @@ def suite(data):
     src=[(folder/'replay.lsrk').read_text()]
     for i,(tag,*args) in enumerate(data):
         calls=[]
-        if tag=='binding':
+        if tag=='html':
+            html,err,n,p,text=args
+            calls.append(f'lc_representatives_test_html(s: {raw(html)}, err: {raw(err)}, n: {words(n)}, p: {words(p)}, text: {raw(bytes(text))})')
+        elif tag=='binding':
             calls.append(f'lc_reduce_test_binding(expected: {raw(args[0])})')
         elif tag=='cluster':
             ledger,file,binding,expected=args
@@ -53,13 +56,17 @@ def suite(data):
 def extra():
     adapter=read('adapter').replace('let mut t = Tree::default();','if std::env::args().len()>1{return String::new()}let mut t = Tree::default();')
     assert 'args().len()' in adapter
-    exe=compile_oracle('ledger_native',dry()+'mod adapter {'+adapter+pack+bridge()+'}\n'+read('native'),native_modules,['ledger'])
+    exe=compile_oracle('ledger_native',dry()+'mod adapter {'+adapter+pack+bridge()+'}\n'+read('native')+read('grammar'),native_modules,['ledger'])
     stats=json.loads(run(exe))
     assert b'shape bypass' in run(exe,'skip',failure=True)
     stats['bypass_refused']=True
     return stats
 
 faults={
+    'dimension':('d[0]>65535','d[0]>65536'),
+    'entity':('prefix: b"&gt;"','prefix: b"&zz;"'),
+    'nesting':('b"expected closing span"', 'b"expected closing div"'),
+    'spelling':('b"unknown declaration "','b"bad declaration "'),
     'generation':('let key=b"generation "', 'let key=b"generation!"'),
     'membership':('if found!=1:', 'if found==1:'),
     'bound':('b"# layout corpus clusters; "', 'b"# corpus clusters; "'),
@@ -92,7 +99,9 @@ def challenge():
     data=lzma.decompress((folder/'cases.jsonl.xz').read_bytes())
     return challenge(imports+production('ledger'),suite(list(map(json.loads,data.splitlines()))),faults)
 
-if sys.argv[1:]==['mutants']:
+if sys.argv[1:]==['definitions']:
+    pass
+elif sys.argv[1:]==['mutants']:
     challenge()
 else:
     verify('ledger',modules,suite,{},extra,imports,support)
