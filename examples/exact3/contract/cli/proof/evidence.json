@@ -1090,8 +1090,8 @@
     {
       "rung": 3,
       "name": "stock_suite",
-      "passed": 1891,
-      "failed": 87,
+      "passed": 1892,
+      "failed": 86,
       "ignored": 11,
       "aborted": 1,
       "code": 101,
@@ -1125,8 +1125,8 @@
     {
       "rung": 3,
       "name": "adapt_suite",
-      "passed": 1891,
-      "failed": 87,
+      "passed": 1892,
+      "failed": 86,
       "ignored": 11,
       "aborted": 1,
       "code": 101,
@@ -1180,8 +1180,8 @@
         "FAILED": 4,
         "ignored": 10
       },
-      "passed": 1891,
-      "failed": 87,
+      "passed": 1892,
+      "failed": 86,
       "failures": [
         "a_ported_entry_that_keeps_no_omissions_is_refused",
         "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
@@ -1217,7 +1217,6 @@
         "forma_icons::a_grouped_row_carries_an_svg_only_icon",
         "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
         "headings::font_inherit_clears_every_font_longhand",
-        "icon_path_readers::nothing_reads_an_icons_path_but_exact_kernel_icon",
         "insets::dismiss_reaches_the_host_as_a_blur_command",
         "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
         "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
@@ -1337,8 +1336,8 @@
         "FAILED": 4,
         "ignored": 10
       },
-      "passed": 1891,
-      "failed": 87,
+      "passed": 1892,
+      "failed": 86,
       "failures": [
         "a_ported_entry_that_keeps_no_omissions_is_refused",
         "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
@@ -1374,7 +1373,6 @@
         "forma_icons::a_grouped_row_carries_an_svg_only_icon",
         "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
         "headings::font_inherit_clears_every_font_longhand",
-        "icon_path_readers::nothing_reads_an_icons_path_but_exact_kernel_icon",
         "insets::dismiss_reaches_the_host_as_a_blur_command",
         "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
         "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
