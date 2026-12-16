@@ -192,6 +192,8 @@
 ["event","{\"subsystem\":\"org.exact.skeleton\",\"eventMessage\":\"{\\\"event\\\":\\\"handled\\\"}\",\"processID\":42}",0,42,"{\"event\":\"handled\"}"]
 ["event","{\"subsystem\":\"org.exact.launch\",\"eventMessage\":\"null\",\"processID\":-4}",0,-4,"null"]
 ["event","{\"subsystem\":\"org.exact.launch\",\"eventMessage\":\"true\",\"processID\":4294967297}",0,1,"true"]
+["event","{\"subsystem\":\"org.exact.launch\",\"eventMessage\":\"false\",\"processID\":9223372036854775806}",0,-2,"false"]
+["event","{\"subsystem\":\"org.exact.launch\",\"eventMessage\":\"false\",\"processID\":9223372036854775807}",0,-1,"false"]
 ["event","{\"subsystem\":\"org.exact.launch\",\"eventMessage\":\"false\",\"processID\":9223372036854775808}",0,0,"false"]
 ["event","{\"subsystem\":\"org.exact.launch\",\"eventMessage\":\"[1,]\"}",4,0,"app event is not JSON (trailing comma at line 1 column 4): [1,]"]
 ["event","{\"subsystem\":\"org.exact.launch\",\"eventMessage\":\"Exact refused\"}",4,0,"app event is not JSON (expected value at line 1 column 1): Exact refused"]

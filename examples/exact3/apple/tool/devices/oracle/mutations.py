@@ -4,6 +4,10 @@ from pathlib import Path
 # Each seeded variant must still build and fail a named oracle assertion.
 seeds = [
     ("audit M1 prefix equality","a.len>=b.len and a.eq_at(0,b)","a.len>b.len and a.eq_at(0,b)"),
+    ("audit M3 version separator","tail[j]!=45","tail[j]!=46"),
+    ("audit M5 suffix offset","a.eq_at(a.len-b.len,b)","a.eq_at(0,b)"),
+    ("audit M6 error column","offset=i+1","offset=i"),
+    ("audit M7 first duplicate","if at_devices_eq(b:, token: t.at(i), key:): found=i+1","if found==0 and at_devices_eq(b:, token: t.at(i), key:): found=i+1"),
     ("audit M4 patch one","if v.patch!=0","if v.patch>1"),
     ("audit M8 trailing comma","if code==32:","if code==132:"),
     ("receipt extra key","if not at_devices_receipt(b:, t:, row: j):","if false and not at_devices_receipt(b:, t:, row: j):"),

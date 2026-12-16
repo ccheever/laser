@@ -26,6 +26,8 @@ pub fn run() {
         r#"{"subsystem":"org.exact.skeleton","eventMessage":"{\"event\":\"handled\"}","processID":42}"#,
         r#"{"subsystem":"org.exact.launch","eventMessage":"null","processID":-4}"#,
         r#"{"subsystem":"org.exact.launch","eventMessage":"true","processID":4294967297}"#,
+        r#"{"subsystem":"org.exact.launch","eventMessage":"false","processID":9223372036854775806}"#,
+        r#"{"subsystem":"org.exact.launch","eventMessage":"false","processID":9223372036854775807}"#,
         r#"{"subsystem":"org.exact.launch","eventMessage":"false","processID":9223372036854775808}"#,
         r#"{"subsystem":"org.exact.launch","eventMessage":"[1,]"}"#,
         r#"{"subsystem":"org.exact.launch","eventMessage":"Exact refused"}"#,
