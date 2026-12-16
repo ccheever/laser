@@ -15,9 +15,12 @@
                 break;
             }
             1 => {
+                // Native registration retains a static key across snapshot restores.
+                const MODULE: &str = "exact-tui-stub/surface";
+                assert_eq!(name, MODULE);
                 module = Some(register_named_external_native(
                     vm,
-                    name,
+                    MODULE,
                     dispatch_surface_native,
                 ))
             }

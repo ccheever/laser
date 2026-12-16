@@ -155,7 +155,7 @@ def integrate():
     install["install_wire"](src)
     install["install_surface"](src, replace_between)
     with (src / "lib.rs").open("a") as f:
-        f.write('\nmod tui_abi { include!(env!("TUI_ABI")); }\n')
+        f.write('\n#[allow(unused_imports)] mod tui_abi { include!(env!("TUI_ABI")); }\n')
     (sandbox.crate / "build.rs").write_text("""
 fn main() {
     let path=std::env::var("TUI_ABI").unwrap();

@@ -223,3 +223,16 @@ share input bytes. The parent mutation harness uses its own focused
 provider set. For the group check the explicit frame mutations use
 the current terminal provider including the imported key record.
 The sample hashes include the actual focused sources and compiler pin.
+
+## Runtime comparison
+
+The first adapted build reported `error[E0597]: bytes does not live long
+enough` at register_named_external_native. Ibex keeps the module name
+as a static Rust string. The shim now checks K's bytes against that
+permanent binding before registration. With this fix the live harvest
+matched the stock output byte for byte. It includes a nested record in
+a list with an optional UTF-8 field, schema truncation, missing fields
+and bad elements. A listener deletes a later slot and appends one while
+the array is running. The observed callback digits were 13, 13134,
+13134. Two thrown values produced matching stack reports. Disposal
+prevented a third delivery. The host checks root depth after each call.
