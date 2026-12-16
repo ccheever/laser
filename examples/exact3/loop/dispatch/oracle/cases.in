@@ -1,0 +1,16 @@
+fn lo_dispatch_case(rr, ee, ss, answer:Slice[u8], visits:u64)->bool:
+	facets no_gc, fuel
+	var rows:FixedArray[u64,64]=fixed_new()
+	var edges:FixedArray[u32,128]=fixed_new()
+	var seeds:FixedArray[u32,64]=fixed_new()
+	var keep:FixedArray[u8,64]=fixed_new()
+	var stack:FixedArray[u32,64]=fixed_new()
+	for i in 0..<rr.len/8:
+		rows[i]=rr.read_u64_le(i*8)
+		keep[i]=77
+	for i in 0..<ee.len/4:
+		edges[i]=ee.read_u32_le(i*4)
+	for i in 0..<ss.len/4:
+		seeds[i]=ss.read_u32_le(i*4)
+	let cost=lo_dispatch_closure(rows:rows.as_slice().take(rr.len/8), edges:edges.as_slice().take(ee.len/4), seeds:seeds.as_slice().take(ss.len/4), edit keep:keep.as_mut_slice(), edit stack:stack.as_mut_slice())
+	return cost==visits and keep.as_slice().eq_at(0,answer)

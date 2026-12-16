@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 loop/src/hourly.rs,1444,src,untouched,0,,Awaiting implementation
 loop/src/hourly/deadlines.rs,230,src,untouched,0,,Awaiting implementation
-loop/src/hourly/subset.rs,238,src,untouched,0,,Awaiting implementation
+loop/src/hourly/subset.rs,238,src,partial,2,closure.lsrk,Publisher closure and visit count only
 loop/src/hourly/tier_tests.rs,452,test,untouched,0,,Awaiting implementation
 loop/src/hourly/regressions_tests.rs,1425,test,untouched,0,,Awaiting implementation
 loop/src/hourly/platform_tests.rs,312,test,untouched,0,,Awaiting implementation

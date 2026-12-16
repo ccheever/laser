@@ -1,0 +1,33 @@
+// Rows are packed edge ranges. The caller lends exactly one mark and
+// one stack cell per command. Mark at push time, even for a self-edge.
+@export_abi
+pub fn lo_dispatch_closure(rows: Slice[u64], edges, seeds: Slice[u32], edit keep: Slice[u8], edit stack: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if keep.len<rows.len or stack.len<rows.len: return 0xffffffffffffffff
+	for i in 0..<rows.len:
+		keep[i]=0
+	var top:u32=0
+	var visits:u64=as_u64(seeds.len)
+	for i in 0..<seeds.len:
+		let id=seeds[i]
+		if id>=rows.len: return 0xffffffffffffffff
+		if keep[id]==0:
+			keep[id]=1
+			stack[top]=id
+			top+=1
+	while top>0:
+		top-=1
+		let row=rows[stack[top]]
+		let start=as_u32(row>>32)
+		let count=as_u32(row)
+		if start>edges.len or count>edges.len-start: return 0xffffffffffffffff
+		visits+=1+as_u64(count)
+		for j in 0..<count:
+			let id=edges[start+j]
+			if id>=rows.len: return 0xffffffffffffffff
+			if keep[id]==0:
+				keep[id]=1
+				stack[top]=id
+				top+=1
+	return visits
