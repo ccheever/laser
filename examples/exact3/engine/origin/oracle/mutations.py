@@ -8,8 +8,8 @@ mutations=[('place+1','place+2'),('bits&4','bits&2'),('bits|2','bits|4'),
            ('if value==1: return 1','if value==2: return 1'),('ids[i]==slot','ids[i]!=slot'),
            ('keys[i-1]==key','keys[i-1]!=key'),('checked<sites','checked>sites'),
            ('if op==1 or op==2','if op==1 and op==2'),('status<300','status<=300'),
-           ('n>9007199254740991','n>=9007199254740991'),('state[8]=state[8]+%value','state[8]=state[8]+%1'),
-           ('if paged: state[4]=0','if not paged: state[4]=0')]
+           ('n>9007199254740991','n>=9007199254740991'),('state.replaced_rows=state.replaced_rows+%value','state.replaced_rows=state.replaced_rows+%1'),
+           ('if paged: state.staged=0','if not paged: state.staged=0')]
 mutations += [('version!=1','version!=2'),('tag==2 or tag==3','tag==2 and tag==3'),
               ('code[5]=40','code[5]=41'),('if offer==2','if offer==3'),
               ('dst[at+i]=text[i]','dst[at+i]=text[0]'),('pair[0]=ticket','pair[0]=0'),
