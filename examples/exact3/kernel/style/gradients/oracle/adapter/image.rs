@@ -16,14 +16,25 @@ impl BackgroundImage {
         if !k::ks_background_image_parse(cfg!(target_arch = "wasm32"), linked).unwrap() {
             return None;
         }
-        Self::check(css).ok()
+        let mut parts = [0; 4];
+        let count = k::ks_grad_open_image(
+            cfg!(target_arch = "wasm32"),
+            linked,
+            css.as_bytes(),
+            &mut parts,
+        )
+        .unwrap();
+        if count > 4 {
+            return None;
+        }
+        ks_parts(css, false, count, parts).ok().map(Self)
     }
     pub fn layers(&self) -> &[Gradient] {
-        let n = k::ks_background_image_layers(self.0.len() as u32).unwrap();
+        let n = k::ks_background_image_layers(u32::try_from(self.0.len()).unwrap()).unwrap();
         &self.0[..n as usize]
     }
     pub fn gradient(&self) -> Option<&Gradient> {
-        let index = k::ks_background_image_gradient(self.0.len() as u32).unwrap();
+        let index = k::ks_background_image_gradient(u32::try_from(self.0.len()).unwrap()).unwrap();
         (index >> 32 != 0).then(|| &self.0[index as u32 as usize])
     }
 }

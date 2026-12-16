@@ -1,0 +1,105 @@
+// The linked reader owns the image prefix. Six denotes an unlinked
+// WebAssembly artifact. Invalid input and excess layers return five.
+@export_abi
+fn ks_grad_open_image(web,linked: bool,text: Slice[u8],edit parts: Slice[u64]) -> u32:
+	if parts.len<4: return 5
+	let n=ks_gradient_linked(web:,linked:,text:,edit parts:)
+	if n>4: return n
+	let image=KsBackgroundImage(first: 0,count: n)
+	return image.count
+
+// The theme owner supplies a replacement, if any. Resource tags request
+// interning by their registry. A profile requires the live declaration set.
+@export_abi
+fn ks_grad_parse_ink(query: Slice[u8],edit tmp: Slice[u8]) -> KsPackedColor:
+	var empty: FixedArray[u32,1]=fixed_new()
+	let none=KsPackedColor(tag: 7,bits: 0)
+	if not num_utf8(query) or tmp.len<query.len: return none
+	let span=ks_shape_trim(query)
+	let s=query.tail(span.first).take(span.count)
+	if s.len>=8 and ks_word(text: s,first: 0,end: 8,pattern: b"color(--"): return KsPackedColor(tag: 6,bits: 0)
+	let answer=ks_color_parse_light_dark(table: ks_theme_table(0),rows: empty.as_slice().take(0),pool: s,query: s,profiles: b"",inside: true,edit scratch: tmp)
+	if answer.status!=0: return none
+	return KsPackedColor(tag: answer.tag,bits: answer.bits)
+
+// A paint row borrows its strings from pool and its fallback from the
+// session retaining the registry. Never ask Rust to render a reference.
+@export_abi
+fn ks_grad_reference(v: KsPackedColor,rows: Slice[KsPaintRow],pool: Slice[u8],wire,neutral,live: bool,edit dst: Slice[u8]) -> u64:
+	if not ks_color_valid(v): return ~as_u64(0)
+	if v.tag<2 or v.tag==5: return ks_gradient_color_text(tag: v.tag,bits: v.bits,reference: b"",edit dst:)
+	if wire: return ks_color_wire_text(v:,rows:,pool:,neutral:,edit dst:)
+	return ks_color_reference_css(v:,rows:,pool:,neutral:,live:,edit dst:)
+
+@export_abi
+fn ks_grad_pixel(v,accent: KsPackedColor,rows: Slice[KsPaintRow],dark,neutral: bool) -> u32:
+	return ks_color_resolve(v:,accent:,rows:,dark:,neutral:)
+
+// A lookup is a callback, not a pure function. Consume its answer once
+// for this occurrence, including when a later stop has the same ID.
+fn ks_grad_select(stop: KsStop,id: u32,row: Slice[u64],dark: bool) -> KsRampStop:
+	var keys: FixedArray[u32,1]=fixed_new()
+	var handles: FixedArray[u32,1]=fixed_new()
+	var slots: FixedArray[KsWideSlot,1]=fixed_new()
+	var values: FixedArray[KsWideValue,1]=fixed_new()
+	var paint: FixedArray[KsPaintRow,1]=fixed_new()
+	let flags=row[1]
+	var c=KsPackedColor(tag: 0,bits: flags)
+	var handle: u32=0xffffffff
+	if (row[0]>>32)==4:
+		c=KsPackedColor(tag: 4,bits: as_u64(id))
+		keys[0]=id
+		var view=KsValues(first: 0,count: 0)
+		if flags!=0:
+			view.count=1
+			var second: u32=0xffffffff
+			if (flags&1)!=0: second=5
+			values[0]=KsWideValue(light: 0,dark: second,text: 0,lightModern: as_u32(flags&2),darkModern: as_u32(flags&4))
+		handle=ks_wide_lookup(id:,captured: true,view:,keys: keys.as_slice(),handles: handles.as_slice(),slots: slots.as_slice())
+	return ks_gradient_stop(at: stop.atBits,c:,accent: KsPackedColor(tag: 7,bits: 0),rows: paint.as_slice(),dark:,neutral: false,handle:,values: values.as_slice(),words: row.tail(2))
+
+// Rows contain a position and authored tag, then either a pixel or
+// the two unrounded halves. Retain the selected records until publication.
+@export_abi
+fn ks_grad_capture(explicit: u32,dark,decided: bool,rows: Slice[u64],ids: Slice[u32],edit stops: Slice[KsRampStop]) -> u32:
+	let bad: u32=0xffffffff
+	if not ks_grad_valid_rows(rows) or ids.len!=rows.len/12 or stops.len!=ids.len: return bad
+	let gradient=KsGradient(repeating: 0,kind: 0,stops: ids.len,interpolation: explicit)
+	for i in 0..<gradient.stops:
+		let row=rows.tail(i*12).take(12)
+		let item=KsStop(color: i,atBits: as_u32(row[0]),unit: 0)
+		if (row[0]>>32)==4 and ids[item.color]>65535: return bad
+		var selected=ks_grad_select(stop: item,id: ids[item.color],row:,dark:)
+		// A second callback may change the flags after the first pass.
+		// Preserve the previously chosen legacy route and its fallback pixel.
+		if decided and gradient.interpolation==0:
+			selected.kind=1
+			selected.flags=0
+		stops[i]=selected
+	return gradient.stops
+
+@export_abi
+fn ks_grad_route(explicit: u32,stops: Slice[KsRampStop]) -> u32:
+	if explicit!=0: return explicit
+	let how=ks_gradient_how(authored: 0,stops:)
+	if how==0: return 0
+	if how==(512|COLOR_OKLAB): return 9
+	return 1
+
+fn ks_grad_route_code(code: u32) -> u32:
+	if code==0: return 0
+	let how=ks_grad_method(code)
+	if how.space>17 or how.hue>3: return 0xffffffff
+	return 512|how.space|(how.hue<<5)
+
+@export_abi
+fn ks_grad_pixels(code: u32,stops: Slice[KsRampStop],edit scratch: Slice[u64],edit dst: Slice[u64]) -> u64:
+	let route=ks_grad_route_code(code)
+	if route==0xffffffff: return ~as_u64(1)
+	return ks_gradient_resolved_with(authored: route,stops:,edit scratch:,edit dst:)
+
+@export_abi
+fn ks_grad_linear(code: u32,stops: Slice[KsRampStop],edit dst: Slice[u64]) -> u64:
+	let route=ks_grad_route_code(code)
+	if route==0xffffffff: return ~as_u64(1)
+	return ks_gradient_interpolated_with(authored: route,stops:,edit samples: dst)

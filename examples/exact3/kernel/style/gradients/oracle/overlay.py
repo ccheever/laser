@@ -17,8 +17,11 @@ def apply(dest):
     cut('const EXTENTS:', '#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum ColorText')
     cut('/// A colour row\'s canonical CSS', '#[cfg(test)]\nmod tests;')
     s = s.replace('use std::fmt::Write as _;', '')
-    files = ('reference.inc','parse.rs','methods.rs','adapter/render.rs','adapter/image.rs')
-    s += '\n'+'\n'.join((here/name).read_text() for name in files)
+    files = ('reference.inc','parse.rs','methods.rs','adapter/paint.rs','adapter/render.rs','adapter/image.rs')
+    # Keep oracle-only color rendering and resolution out of the adapter.
+    with (root/'style/roles.rs').open('a') as f:
+        f.write('\npub(crate) fn gradient_live() -> bool { LIVE_PROPERTIES.with(|l| l.get()) }\n')
+    s += '\n'+'\n'.join((here/name).read_text().split('fn source_text(')[0] for name in files)
     # Observe the final response before the next step reuses text.
     marker = 'let action = k::ks_gradient_step('
     assert s.count(marker)==1

@@ -82,7 +82,13 @@ fn half(row: &mut [u64], w: exact_color::Wide) {
         row[4] |= (flag as u64) << (8 + i);
     }
 }
-fn response(s: &Stop, dark: bool, lookup: Lookup<'_>, pixels: bool) -> [u64; 12] {
+fn response(
+    s: &Stop,
+    dark: bool,
+    lookup: Lookup<'_>,
+    pixels: bool,
+    resolve: impl FnOnce(ColorValue, bool) -> u32,
+) -> [u64; 12] {
     let mut row = [0; 12];
     row[0] = packed_point(s.at, authored(s.color)[0]);
     if let ColorValue::Wide(id) = s.color {
@@ -95,7 +101,7 @@ fn response(s: &Stop, dark: bool, lookup: Lookup<'_>, pixels: bool) -> [u64; 12]
             }
         }
     } else if pixels {
-        row[1] = s.color.resolve(dark).0.into();
+        row[1] = resolve(s.color, dark).into();
     }
     row
 }
@@ -104,7 +110,7 @@ fn layer_header(g: &Gradient) -> [u32; 11] {
     v[..8].copy_from_slice(&packed_kind(g.kind));
     v[8] = method_code(g.interpolation);
     v[9] = g.repeating as u32;
-    v[10] = g.stops.len() as u32;
+    v[10] = u32::try_from(g.stops.len()).unwrap();
     v
 }
 fn source_text(c: ColorValue, mode: ColorText) -> String {

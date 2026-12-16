@@ -172,3 +172,31 @@ for take and LSR1003 for conflicting loans. Separate fixed arrays
 sufficed. An early attempt to isolate the reader tests included two
 copies of ks_gt_record and ks_replay_gradients (LSR0102). Selecting
 only the replay helpers before the original dispatcher resolved it.
+
+## Shared gradient session
+
+[observed] The lead's selected modules supply the ramp mixer. Selecting
+the mix implementation twice in the flat source produced a duplicate
+ColorEndpoint. The gradient provider now contributes the formatter
+and its dependencies. The parent module selector generated one api.lsrk
+for grammar_ops, gradient_ramp, paint, role_sheet and wide_values. Two
+sibling import tests cover linked layer admission, grammar calls, role
+text, wire text, the role sheet, lookup, resolution and interpolation.
+The parent vendor CLI encountered the storage ledger mismatch in
+oracle/groups.py before selecting sources. The focused run passes the
+same source manifests directly to the production join and module selector.
+
+[observed] The first Wasm probe rejected record array windows and a
+zero-sized record array. The fixed replay specializes the sample cases
+by stop count. Splitting preparation and output comparison resolved the
+Wasm proof failure at ks_gt_session_2, _3 and _4. The genuine empty
+slice also runs through the public Rust method. During the first live
+harness edit a process loaded the old run.py and the new sweep.py and
+failed with AttributeError for run.isolated. The rerun starts with
+consistent imports.
+
+[observed] The initial session sweep rejected 35 of 40 mutations. Four
+survivors preserve the result for the reasons in mutation-survivors.tsv.
+The fifth combined two independent refusal conditions. A new vector
+isolates each of the three guards. Both possible changes of or to and
+fail on that fixture. The original TSV retains the initial observation.

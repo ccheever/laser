@@ -27,11 +27,11 @@ def original(shared=False):
 
 def unit(name):
     """Test a whole implementation file with just its relevant records."""
-    code=run.code()
+    code=run.isolated()
     target=(here.parent/(name+'.lsrk')).read_text()
     assert code.count(target)==1
     if name=='reader':
-        tests=run.tests()
+        tests=run.legacy_tests()
         transaction=tests[tests.index('fn ks_gt_step('):tests.index('@export_abi\nfn test_ks_gradients_0(')]
         records=(here/'replay.lsrk').read_text()
         dispatch=records[records.index('fn ks_replay_gradients('):].split('@export_abi')[0]

@@ -40,12 +40,21 @@
       }
     },
     "commands": [
-      "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
-      "rustc --version"
-    ]
+      "rustc --version",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/imports.lsrk --json"
+    ],
+    "modules": [
+      "gradient_ramp",
+      "grammar_ops",
+      "wide_values",
+      "paint",
+      "role_sheet"
+    ],
+    "api_sha256": "0dc8ffc4b0dc9a53b612b4bc385f7b07d0983affd9051f26048f45abe9334e0f",
+    "import_tests": 2
   },
   "rung1": {
-    "sha256": "50674ea6f57854e040033ec1ec46694e1d27d1cedfd6e27b53a2698788c7dd25",
+    "sha256": "4f9b4dbc5aee5c0d0de354b066bd8e70d846ccecdd869eac9ade3d4aca3a6b63",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=wasm32 --json",
@@ -54,16 +63,16 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-build/abi/style.rs -Lnative=$CARGO_TARGET_DIR/ks-build/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/ks-build/abi"
     ],
     "native64": {
-      "approved": 1178,
-      "residual": 579,
-      "functions": 268,
-      "verified": 165
+      "approved": 2019,
+      "residual": 834,
+      "functions": 402,
+      "verified": 243
     },
     "wasm32": {
-      "approved": 1178,
-      "residual": 579,
-      "functions": 268,
-      "verified": 165
+      "approved": 2019,
+      "residual": 834,
+      "functions": 402,
+      "verified": 243
     },
     "tests_sha256": "2ecd1d1d04f90078d8c112c66839ca4f40d2a6aeb83ffdac25d5488e08e5082d"
   },
@@ -72,23 +81,9 @@
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example gradients",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example gradients_generated",
       "$LASER test $CARGO_TARGET_DIR/ks-build/replay.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/text_control.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_hex.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_motion.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_pair.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_lost.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_circleText.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_radialText.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_cornerText.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_autoText.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_renderMethod.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/reader_control.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_readTag.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_readLimit.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_readDeferred.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_readOffset.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_readHeader.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_readHint.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/ks-build/guard.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/guard_0.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/guard_1.lsrk --json"
     ],
     "platform": {
       "sinf": {
@@ -143,7 +138,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 152,
+    "passed": 156,
     "faults": {
       "core": {
         "tests": 82,
@@ -279,6 +274,10 @@
         ]
       }
     },
+    "guard_faults": [
+      "if not ks_grad_valid_rows(rows) and ids.len!=rows.len/12 or stops.len!=ids.len: return bad",
+      "if not ks_grad_valid_rows(rows) or ids.len!=rows.len/12 and stops.len!=ids.len: return bad"
+    ],
     "sweeps": {
       "geometry.lsrk": {
         "file": "geometry.lsrk",
@@ -286,7 +285,8 @@
         "refused": "39",
         "equivalent": "1",
         "sha256": "ef516a655947770855e02553029059a570eb78829245c0a657150733abe04e7a",
-        "command": "kmutate gradients/geometry.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40"
+        "command": "kmutate gradients/geometry.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40",
+        "rechecked": "0"
       },
       "ramp.lsrk": {
         "file": "ramp.lsrk",
@@ -294,7 +294,8 @@
         "refused": "37",
         "equivalent": "3",
         "sha256": "076d8c23e56bf5786ac7d6b83b513653ff8967e11674581a98fa261b19f71a21",
-        "command": "kmutate gradients/ramp.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40"
+        "command": "kmutate gradients/ramp.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40",
+        "rechecked": "0"
       },
       "placed.lsrk": {
         "file": "placed.lsrk",
@@ -302,7 +303,8 @@
         "refused": "40",
         "equivalent": "0",
         "sha256": "bf6448ced052ef4c9a882d2163debd86966bcc369410a1d5095c12f43a8e1a9b",
-        "command": "kmutate gradients/placed.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40"
+        "command": "kmutate gradients/placed.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40",
+        "rechecked": "0"
       },
       "grammar.lsrk": {
         "file": "grammar.lsrk",
@@ -310,7 +312,8 @@
         "refused": "39",
         "equivalent": "1",
         "sha256": "91554706578e6eb0d2e0eb0f0560c29f85d7f88d0555e1e76bd956ae4227926d",
-        "command": "kmutate gradients/grammar.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40"
+        "command": "kmutate gradients/grammar.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40",
+        "rechecked": "0"
       },
       "prelude.lsrk": {
         "file": "prelude.lsrk",
@@ -318,7 +321,8 @@
         "refused": "40",
         "equivalent": "0",
         "sha256": "830e1073eeeb265aed3492a02a6b7141d278a6b0bcd25e2a894336f22058161d",
-        "command": "kmutate gradients/prelude.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40"
+        "command": "kmutate gradients/prelude.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40",
+        "rechecked": "0"
       },
       "publish.lsrk": {
         "file": "publish.lsrk",
@@ -326,7 +330,8 @@
         "refused": "39",
         "equivalent": "1",
         "sha256": "7e003b723447bf4564a31f25df37e98b029a46c53a496a801e2ecca40fe9ec34",
-        "command": "kmutate gradients/publish.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40"
+        "command": "kmutate gradients/publish.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py' --jobs 2 --max 40",
+        "rechecked": "0"
       },
       "text.lsrk": {
         "file": "text.lsrk",
@@ -334,7 +339,8 @@
         "refused": "40",
         "equivalent": "0",
         "sha256": "43e0cb25d107b614321a89cc894f064724be876162fed614c2dc6b5a00e848af",
-        "command": "kmutate gradients/text.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py text' --jobs 2 --max 40"
+        "command": "kmutate gradients/text.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py text' --jobs 2 --max 40",
+        "rechecked": "0"
       },
       "samples.lsrk": {
         "file": "samples.lsrk",
@@ -342,7 +348,8 @@
         "refused": "40",
         "equivalent": "0",
         "sha256": "7d761992718da60f3ab744a605e5655b9b8c4b0c3896710aec716c6a5ad6d963",
-        "command": "kmutate gradients/samples.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py samples' --jobs 2 --max 40"
+        "command": "kmutate gradients/samples.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py samples' --jobs 2 --max 40",
+        "rechecked": "0"
       },
       "image.lsrk": {
         "file": "image.lsrk",
@@ -350,7 +357,8 @@
         "refused": "38",
         "equivalent": "2",
         "sha256": "d6b9059086b2f965b1992081d53487bccdc67202d970bb6520fd976532cbb717",
-        "command": "kmutate gradients/image.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py image' --jobs 2 --max 40"
+        "command": "kmutate gradients/image.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py image' --jobs 2 --max 40",
+        "rechecked": "0"
       },
       "reader.lsrk": {
         "file": "reader.lsrk",
@@ -358,7 +366,17 @@
         "refused": "40",
         "equivalent": "0",
         "sha256": "09956519dc2f11b43b0f971b62560de4ae7cf0b6147311d3e9deb62eec6c6ef5",
-        "command": "kmutate gradients/reader.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py reader' --jobs 2 --max 40"
+        "command": "kmutate gradients/reader.lsrk --root . --run 'python3 -B gradients/oracle/sweep.py reader' --jobs 2 --max 40",
+        "rechecked": "0"
+      },
+      "session.lsrk": {
+        "file": "session.lsrk",
+        "seeded": "40",
+        "refused": "35",
+        "equivalent": "4",
+        "sha256": "f4c674d6fcc8d86be9f4e291f113846ea833e354a4c1a7bee9df7dbedabac233",
+        "command": "kmutate gradients/session.lsrk --root . --fast 'python3 -B gradients/oracle/bridge.py session fast' --run 'python3 -B gradients/oracle/bridge.py session test' --jobs 2 --max 40",
+        "rechecked": "1"
       }
     },
     "fault_command": "$LASER test <focused-control-or-fault>.lsrk --json"
@@ -382,18 +400,24 @@
         "ks_background_image_layers",
         "ks_background_image_parse",
         "ks_color_pack",
+        "ks_color_parse",
+        "ks_grad_capture",
         "ks_grad_diagnostic",
         "ks_grad_geometry",
         "ks_grad_layers",
+        "ks_grad_linear",
         "ks_grad_mask",
+        "ks_grad_open_image",
+        "ks_grad_parse_ink",
+        "ks_grad_pixel",
+        "ks_grad_pixels",
         "ks_grad_place",
         "ks_grad_premultiply",
         "ks_grad_publish",
+        "ks_grad_reference",
         "ks_grad_refused",
-        "ks_gradient_color_text",
-        "ks_gradient_interpolation",
+        "ks_grad_route",
         "ks_gradient_is_scheme_aware",
-        "ks_gradient_samples",
         "ks_gradient_step",
         "ks_gradient_text"
       ],
@@ -412,22 +436,58 @@
       "ks_background_image_layers",
       "ks_background_image_parse",
       "ks_color_pack",
+      "ks_color_parse",
       "ks_grad_axis",
+      "ks_grad_capture",
       "ks_grad_diagnostic",
       "ks_grad_geometry",
       "ks_grad_layers",
+      "ks_grad_linear",
       "ks_grad_mask",
       "ks_grad_needs_box",
+      "ks_grad_open_image",
+      "ks_grad_parse_ink",
+      "ks_grad_pixel",
+      "ks_grad_pixels",
       "ks_grad_place",
       "ks_grad_premultiply",
       "ks_grad_publish",
+      "ks_grad_reference",
       "ks_grad_refused",
+      "ks_grad_route",
       "ks_grad_split",
-      "ks_gradient_color_text",
-      "ks_gradient_interpolation",
       "ks_gradient_is_scheme_aware",
       "ks_gradient_link",
-      "ks_gradient_samples",
+      "ks_gradient_step",
+      "ks_gradient_text"
+    ],
+    "adapter_entries": [
+      "ks_background_image_gradient",
+      "ks_background_image_layers",
+      "ks_background_image_parse",
+      "ks_color_pack",
+      "ks_color_parse",
+      "ks_grad_axis",
+      "ks_grad_capture",
+      "ks_grad_diagnostic",
+      "ks_grad_geometry",
+      "ks_grad_layers",
+      "ks_grad_linear",
+      "ks_grad_mask",
+      "ks_grad_needs_box",
+      "ks_grad_open_image",
+      "ks_grad_parse_ink",
+      "ks_grad_pixel",
+      "ks_grad_pixels",
+      "ks_grad_place",
+      "ks_grad_premultiply",
+      "ks_grad_publish",
+      "ks_grad_reference",
+      "ks_grad_refused",
+      "ks_grad_route",
+      "ks_grad_split",
+      "ks_gradient_is_scheme_aware",
+      "ks_gradient_link",
       "ks_gradient_step",
       "ks_gradient_text"
     ],
@@ -436,34 +496,71 @@
       "ks_background_image_layers",
       "ks_background_image_parse",
       "ks_color_pack",
+      "ks_color_parse",
       "ks_grad_axis",
+      "ks_grad_capture",
       "ks_grad_diagnostic",
       "ks_grad_geometry",
       "ks_grad_layers",
+      "ks_grad_linear",
       "ks_grad_mask",
       "ks_grad_needs_box",
+      "ks_grad_open_image",
+      "ks_grad_parse_ink",
+      "ks_grad_pixel",
+      "ks_grad_pixels",
       "ks_grad_place",
       "ks_grad_premultiply",
       "ks_grad_publish",
+      "ks_grad_reference",
       "ks_grad_refused",
+      "ks_grad_route",
       "ks_grad_split",
-      "ks_gradient_color_text",
-      "ks_gradient_interpolation",
       "ks_gradient_is_scheme_aware",
       "ks_gradient_link",
-      "ks_gradient_samples",
       "ks_gradient_step",
       "ks_gradient_text"
     ],
-    "skip_command": "KS_SKIP_K=<binding> $CARGO_TARGET_DIR/integrated/release/examples/gradients"
+    "refused_command": "KS_SKIP_K=<binding> $CARGO_TARGET_DIR/integrated/release/examples/gradients",
+    "replaced": [
+      "ks_background_image_gradient",
+      "ks_background_image_layers",
+      "ks_background_image_parse",
+      "ks_color_pack",
+      "ks_color_parse",
+      "ks_grad_axis",
+      "ks_grad_capture",
+      "ks_grad_diagnostic",
+      "ks_grad_geometry",
+      "ks_grad_layers",
+      "ks_grad_linear",
+      "ks_grad_mask",
+      "ks_grad_needs_box",
+      "ks_grad_open_image",
+      "ks_grad_parse_ink",
+      "ks_grad_pixel",
+      "ks_grad_pixels",
+      "ks_grad_place",
+      "ks_grad_premultiply",
+      "ks_grad_publish",
+      "ks_grad_reference",
+      "ks_grad_refused",
+      "ks_grad_route",
+      "ks_grad_split",
+      "ks_gradient_is_scheme_aware",
+      "ks_gradient_link",
+      "ks_gradient_step",
+      "ks_gradient_text"
+    ],
+    "replaced_command": "KS_REPLACE_K=<binding> $CARGO_TARGET_DIR/integrated/release/examples/gradients"
   },
   "wasm32": {
     "commands": [
       "$LASER build $CARGO_TARGET_DIR/ks-build/replay.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/replay.wasm --json",
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-build/replay.wasm"
     ],
-    "approved": 1728,
-    "residual": 829,
+    "approved": 2656,
+    "residual": 1123,
     "tests": [
       "laser_test_ks_gradient_limits",
       "laser_test_ks_grad_short_and_exact",
@@ -616,7 +713,11 @@
       "laser_test_ks_gradients_3216",
       "laser_test_ks_gradients_3240",
       "laser_test_ks_colors_storage",
-      "laser_test_ks_colors_lanes"
+      "laser_test_ks_colors_lanes",
+      "laser_test_ks_session_inputs",
+      "laser_test_ks_session_paint",
+      "laser_test_ks_session_limits",
+      "laser_test_ks_session_independent_guards"
     ]
   },
   "crate_rung3": false,

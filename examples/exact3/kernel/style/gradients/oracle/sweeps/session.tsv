@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+gradients/session.lsrk	5	1	parts.len<4	false	refused	7	if parts.len<4: return 5
+gradients/session.lsrk	5	1	<	<=	refused	9	if parts.len<4: return 5
+gradients/session.lsrk	7	1	n>4	true	SURVIVED	24	if n>4: return n
+gradients/session.lsrk	17	1	not num_utf8(query) or tmp.len<query.len	true	refused	17	if not num_utf8(query) or tmp.len<query.len: return none
+gradients/session.lsrk	17	1	not num_utf8(query) or tmp.len<query.len	false	refused	18	if not num_utf8(query) or tmp.len<query.len: return none
+gradients/session.lsrk	21	1	true	false	SURVIVED	38	let answer=ks_color_parse_light_dark(table: ks_theme_table(0),rows: empty.as_slice().take(0),pool: s,query: s,profiles: b"",inside: true,edit scratch: tmp)
+gradients/session.lsrk	22	1	!=	==	refused	10	if answer.status!=0: return none
+gradients/session.lsrk	22	1	answer.status!=0	false	SURVIVED	46	if answer.status!=0: return none
+gradients/session.lsrk	29	1	not	(removed)	refused	10	if not ks_color_valid(v): return ~as_u64(0)
+gradients/session.lsrk	30	1	<	<=	refused	7	if v.tag<2 or v.tag==5: return ks_gradient_color_text(tag: v.tag,bits: v.bits,reference: b"",edit dst:)
+gradients/session.lsrk	31	1	wire	true	refused	12	if wire: return ks_color_wire_text(v:,rows:,pool:,neutral:,edit dst:)
+gradients/session.lsrk	49	1	(row[0]>>32)==4	true	refused	13	if (row[0]>>32)==4:
+gradients/session.lsrk	49	1	(row[0]>>32)==4	false	refused	14	if (row[0]>>32)==4:
+gradients/session.lsrk	53	1	flags!=0	true	refused	9	if flags!=0:
+gradients/session.lsrk	53	1	!=	==	refused	8	if flags!=0:
+gradients/session.lsrk	56	1	!=	==	refused	7	if (flags&1)!=0: second=5
+gradients/session.lsrk	56	1	(flags&1)!=0	true	refused	19	if (flags&1)!=0: second=5
+gradients/session.lsrk	58	1	true	false	refused	20	handle=ks_wide_lookup(id:,captured: true,view:,keys: keys.as_slice(),handles: handles.as_slice(),slots: slots.as_slice())
+gradients/session.lsrk	66	1	or	and	SURVIVED	33	if not ks_grad_valid_rows(rows) or ids.len!=rows.len/12 or stops.len!=ids.len: return bad
+gradients/session.lsrk	66	1	or	and	refused	16	if not ks_grad_valid_rows(rows) or ids.len!=rows.len/12 or stops.len!=ids.len: return bad
+gradients/session.lsrk	66	1	not ks_grad_valid_rows(rows) or ids.len!=rows.len/12 or stops.len!=ids.len	true	refused	13	if not ks_grad_valid_rows(rows) or ids.len!=rows.len/12 or stops.len!=ids.len: return bad
+gradients/session.lsrk	68	1	<	<=	refused	2	for i in 0..<gradient.stops:
+gradients/session.lsrk	71	1	==	!=	refused	8	if (row[0]>>32)==4 and ids[item.color]>65535: return bad
+gradients/session.lsrk	71	1	and	or	refused	7	if (row[0]>>32)==4 and ids[item.color]>65535: return bad
+gradients/session.lsrk	71	1	>	>=	refused	9	if (row[0]>>32)==4 and ids[item.color]>65535: return bad
+gradients/session.lsrk	83	1	explicit!=0	false	refused	16	if explicit!=0: return explicit
+gradients/session.lsrk	85	1	how==0	false	refused	8	if how==0: return 0
+gradients/session.lsrk	85	1	==	!=	refused	11	if how==0: return 0
+gradients/session.lsrk	85	1	how==0	true	refused	17	if how==0: return 0
+gradients/session.lsrk	86	1	how==(512|COLOR_OKLAB)	true	refused	9	if how==(512|COLOR_OKLAB): return 9
+gradients/session.lsrk	86	1	==	!=	refused	14	if how==(512|COLOR_OKLAB): return 9
+gradients/session.lsrk	90	1	code==0	false	refused	11	if code==0: return 0
+gradients/session.lsrk	92	1	how.space>17 or how.hue>3	false	refused	9	if how.space>17 or how.hue>3: return 0xffffffff
+gradients/session.lsrk	92	1	>	>=	refused	14	if how.space>17 or how.hue>3: return 0xffffffff
+gradients/session.lsrk	92	1	>	>=	refused	18	if how.space>17 or how.hue>3: return 0xffffffff
+gradients/session.lsrk	92	1	or	and	refused	13	if how.space>17 or how.hue>3: return 0xffffffff
+gradients/session.lsrk	98	1	route==0xffffffff	false	SURVIVED	34	if route==0xffffffff: return ~as_u64(1)
+gradients/session.lsrk	98	1	==	!=	refused	10	if route==0xffffffff: return ~as_u64(1)
+gradients/session.lsrk	98	1	route==0xffffffff	true	refused	14	if route==0xffffffff: return ~as_u64(1)
+gradients/session.lsrk	104	1	route==0xffffffff	true	refused	11	if route==0xffffffff: return ~as_u64(1)

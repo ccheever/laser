@@ -7,3 +7,7 @@ geometry.lsrk	77	> becomes >=	The explicit radius path returns before this compa
 publish.lsrk	8	> becomes >=	The only new value is mode 2. Line 7 already returns the panic request for that mode before any capacity or phase check.
 image.lsrk	34	at>tags.len becomes at>=tags.len	A request contains one or two positions. With no remaining slots the later capacity check always rejects. A zero count is independently invalid.
 image.lsrk	37	not ks_color_valid(value) becomes false	The first ks_color_set rejects that same invalid packed word before any write. Every admitted request has at least one entry.
+session.lsrk	7	n>4 becomes true	The unchecked path returns n. The checked path stores n in the immutable image count and returns exactly that count.
+session.lsrk	21	inside becomes false	The caller supplies the already selected theme token and an empty table. Disabling resolution sets table.count to zero, its initial value.
+session.lsrk	22	answer.status!=0 becomes false	The empty table and sufficient scratch leave only the tag 7 bits 0 failure from ks_theme_failure, identical to none. A profile is routed to its owner before parsing.
+session.lsrk	98	route==0xffffffff becomes false	The invalid route has low five bits 31. The imported interpolator rejects that space before writing, and the resolver returns the identical all-ones-minus-one error.

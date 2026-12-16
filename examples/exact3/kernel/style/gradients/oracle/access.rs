@@ -7,7 +7,7 @@ pub fn ks_collect(on: bool) -> Vec<u8> {
 pub fn ks_observe(s: &str, c: Option<ColorValue>) -> Option<ColorValue> {
     GRADIENT_CALLS.with(|p| {
         if let Some(v) = p.borrow_mut().as_mut() {
-            v.extend_from_slice(&(s.len() as u32).to_le_bytes());
+            v.extend_from_slice(&(u32::try_from(s.len()).unwrap()).to_le_bytes());
             v.extend_from_slice(
                 &(match c {
                     None => 0u32,

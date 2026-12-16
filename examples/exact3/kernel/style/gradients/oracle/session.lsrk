@@ -1,0 +1,103 @@
+fn ks_gt_session(meta: u32,s,t: Slice[u8]) -> bool:
+	var rows: FixedArray[u64,48]=fixed_new()
+	var ids: FixedArray[u32,4]=fixed_new()
+	var stops: FixedArray[KsRampStop,4]=fixed_new()
+	let n=s.len/96
+	let dark=meta>=65536
+	let explicit=meta&65535
+	for i in 0..<(s.len/8):
+		rows[i]=s.read_u64_le(i*8)
+	for i in 0..<n:
+		ids[i]=65535-i
+	if ks_grad_capture(explicit:,dark:,decided: false,rows: rows.as_slice().take(n*12),ids: ids.as_slice().take(n),edit stops: stops.as_mut_slice())!=n: return false
+	return ks_gt_session_output(explicit:,stops: stops.as_slice(),t:)
+
+@export_abi
+fn test_ks_session_inputs() -> bool:
+	var buf: FixedArray[u8,64]=fixed_new()
+	var spans: FixedArray[u64,4]=fixed_new()
+	if ks_grad_open_image(web: true,linked: false,text: b"none",edit parts: spans.as_mut_slice())!=6: return false
+	if ks_grad_open_image(web: true,linked: true,text: b"none",edit parts: spans.as_mut_slice())!=0: return false
+	if ks_grad_open_image(web: false,linked: false,text: b"none",edit parts: spans.as_mut_slice().take_mut(3))!=5: return false
+	if ks_grad_open_image(web: false,linked: false,text: b"a,b,c,d",edit parts: spans.as_mut_slice())!=4: return false
+	if ks_grad_open_image(web: false,linked: false,text: b"a,b,c,d,e",edit parts: spans.as_mut_slice())!=5: return false
+	if ks_grad_parse_ink(query: b"\xff",edit tmp: buf.as_mut_slice()).tag!=7: return false
+	if ks_grad_parse_ink(query: b"Canvas",edit tmp: buf.as_mut_slice().take_mut(5)).tag!=7: return false
+	if ks_grad_parse_ink(query: b"Canvas",edit tmp: buf.as_mut_slice().take_mut(6)).tag!=2: return false
+	if ks_grad_parse_ink(query: b"color(-",edit tmp: buf.as_mut_slice()).tag!=7: return false
+	if ks_grad_parse_ink(query: b"COLOR(--",edit tmp: buf.as_mut_slice()).tag!=6: return false
+	if ks_grad_parse_ink(query: b"red",edit tmp: buf.as_mut_slice()).tag!=7: return false
+	let pair=ks_grad_parse_ink(query: b"light-dark(red, blue)",edit tmp: buf.as_mut_slice())
+	return pair.tag==1 and pair.bits==0x0000ffffff0000ff
+
+@export_abi
+fn test_ks_session_paint() -> bool:
+	var rows: FixedArray[KsPaintRow,1]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	let none=KsPackedColor(tag: 7,bits: 0)
+	let pair=KsPackedColor(tag: 1,bits: 0x0000ffffee0000ff)
+	let platform=KsPackedColor(tag: 3,bits: 42)
+	var item=ks_paint_row(tag: 3,id: 42,value: pair)
+	item.count=6
+	item.flags=4
+	item.web=6
+	item.size=3
+	rows[0]=item
+	if ks_grad_pixel(v: platform,accent: none,rows: rows.as_slice(),dark: true,neutral: false)!=0xffff: return false
+	if ks_grad_reference(v: none,rows: rows.as_slice(),pool: b"",wire: true,neutral: false,live: false,edit dst: dst.as_mut_slice())!= ~as_u64(0): return false
+	if ks_grad_reference(v: platform,rows: rows.as_slice(),pool: b"nativered",wire: true,neutral: false,live: false,edit dst: dst.as_mut_slice())!=6 or not dst.as_slice().eq_at(0,b"native"): return false
+	if ks_grad_reference(v: platform,rows: rows.as_slice(),pool: b"nativered",wire: false,neutral: false,live: false,edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"red"): return false
+	let role=KsPackedColor(tag: 2,bits: 0)
+	if ks_grad_reference(v: role,rows: rows.as_slice(),pool: b"",wire: true,neutral: false,live: false,edit dst: dst.as_mut_slice())!=6 or not dst.as_slice().eq_at(0,b"Canvas"): return false
+	let moving=KsPackedColor(tag: 5,bits: 0)
+	if ks_grad_reference(v: moving,rows: rows.as_slice(),pool: b"",wire: true,neutral: false,live: false,edit dst: dst.as_mut_slice())==0: return false
+	return ks_grad_reference(v: pair,rows: rows.as_slice(),pool: b"",wire: false,neutral: false,live: false,edit dst: dst.as_mut_slice())==32
+
+@export_abi
+fn test_ks_session_limits() -> bool:
+	var rows: FixedArray[u64,12]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var stops: FixedArray[KsRampStop,1]=fixed_new()
+	var extra: FixedArray[KsRampStop,2]=fixed_new()
+	var dst: FixedArray[u64,5]=fixed_new()
+	var pixels: FixedArray[u64,2]=fixed_new()
+	let bad: u32=0xffffffff
+	rows[0]=0x400000000
+	rows[1]=10
+	rows[5]=0x3ff0000000000000
+	rows[6]=256
+	ids[0]=65536
+	if ks_grad_capture(explicit: 0,dark: false,decided: false,rows: rows.as_slice(),ids: ids.as_slice(),edit stops: stops.as_mut_slice())!=bad: return false
+	ids[0]=65535
+	if ks_grad_capture(explicit: 0,dark: false,decided: false,rows: rows.as_slice().take(11),ids: ids.as_slice(),edit stops: stops.as_mut_slice())!=bad: return false
+	if ks_grad_capture(explicit: 0,dark: false,decided: false,rows: rows.as_slice(),ids: ids.as_slice().take(0),edit stops: stops.as_mut_slice())!=bad: return false
+	if ks_grad_capture(explicit: 0,dark: false,decided: false,rows: rows.as_slice(),ids: ids.as_slice(),edit stops: extra.as_mut_slice())!=bad: return false
+	if ks_grad_capture(explicit: 0,dark: false,decided: false,rows: rows.as_slice(),ids: ids.as_slice(),edit stops: stops.as_mut_slice())!=1: return false
+	if stops[0].kind!=2 or stops[0].flags!=256: return false
+	if ks_grad_capture(explicit: 0,dark: true,decided: true,rows: rows.as_slice(),ids: ids.as_slice(),edit stops: stops.as_mut_slice())!=1: return false
+	if stops[0].kind!=1 or stops[0].flags!=0: return false
+	if ks_grad_capture(explicit: 9,dark: true,decided: true,rows: rows.as_slice(),ids: ids.as_slice(),edit stops: stops.as_mut_slice())!=1: return false
+	if stops[0].kind!=2 or stops[0].flags!=256: return false
+	if ks_grad_pixels(code: 16,stops: stops.as_slice(),edit scratch: dst.as_mut_slice(),edit dst: pixels.as_mut_slice())!= ~as_u64(1): return false
+	return ks_grad_linear(code: 1025,stops: stops.as_slice(),edit dst: dst.as_mut_slice())== ~as_u64(1)
+
+fn ks_gt_session_output(explicit: u32,stops: Slice[KsRampStop],t: Slice[u8]) -> bool:
+	var pixels: FixedArray[u64,70]=fixed_new()
+	var scratch: FixedArray[u64,350]=fixed_new()
+	var linear: FixedArray[u64,350]=fixed_new()
+	let code=ks_grad_route(explicit:,stops:)
+	if code!=t.read_u32_le(0): return false
+	let needed=ks_grad_pixels(code:,stops:,edit scratch: scratch.as_mut_slice().take_mut(0),edit dst: pixels.as_mut_slice().take_mut(0))
+	if needed!=as_u64((t.len-8)/40): return false
+	let count=ks_grad_pixels(code:,stops:,edit scratch: scratch.as_mut_slice(),edit dst: pixels.as_mut_slice())
+	if count!=needed: return false
+	let size=ks_grad_linear(code:,stops:,edit dst: linear.as_mut_slice())
+	if code==0 and size!= ~as_u64(0): return false
+	if code!=0 and size!=count: return false
+	for i in 0..<as_u32(count):
+		if pixels[i]!=t.read_u64_le(8+i*40): return false
+		if code!=0 and as_u32(pixels[i])!=as_u32(linear[i*5]): return false
+		for j in 1..<5:
+			if linear[i*5+j]!=t.read_u64_le(8+i*40+j*8): return false
+	return true
+

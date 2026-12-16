@@ -15,8 +15,17 @@ fn slice(s: &str, w: u64) -> &str {
     let start = w as u32 as usize;
     &s[start..start + (w >> 32) as usize]
 }
+fn ks_slots(s: &str) -> usize {
+    usize::try_from(
+        u32::try_from(s.len())
+            .ok()
+            .and_then(|n| n.checked_add(1))
+            .expect("gradient input exceeds the K span table"),
+    )
+    .unwrap()
+}
 pub fn split_top(s: &str, sep: char) -> Vec<&str> {
-    let mut parts = vec![0; s.len() + 1];
+    let mut parts = vec![0; ks_slots(s)];
     let n = k::ks_grad_split(s.as_bytes(), sep as u32, &mut parts).unwrap() as usize;
     parts[..n].iter().map(|&w| slice(s, w)).collect()
 }
@@ -88,9 +97,23 @@ fn how(code: u32) -> Option<exact_color::Interpolation> {
         hue: [Shorter, Longer, Increasing, Decreasing][((code >> 5) & 3) as usize],
     })
 }
+fn ks_plain(s: &str) -> Option<ColorValue> {
+    let v = k::ks_color_parse(s.as_bytes()).unwrap();
+    (v >> 32 != 0).then(|| ColorValue::Fixed(Color(v as u32)))
+}
+fn ks_ink(s: &str) -> Option<ColorValue> {
+    let answer = k::ks_grad_parse_ink(s.as_bytes(), &mut vec![0; s.len()]).unwrap();
+    match answer.tag {
+        3 => crate::style::roles::parse_platform(s),
+        4 => crate::style::wide::parse_wide(s),
+        6 => crate::style::profiled::parse_profiled(s),
+        7 => None,
+        tag => Some(from_packed(tag, answer.bits)),
+    }
+}
 fn ks_one(s: &str) -> Result<Gradient, &'static str> {
-    let mut args = vec![0; s.len() + 1];
-    let mut words = vec![0; s.len() + 1];
+    let mut args = vec![0; ks_slots(s)];
+    let mut words = vec![0; ks_slots(s)];
     let mut text = vec![0; s.len()];
     let mut v = [0; 18];
     let mut req = [0; 4];
@@ -116,8 +139,9 @@ fn ks_one(s: &str) -> Result<Gradient, &'static str> {
         let token = std::str::from_utf8(&text[..req[0] as usize]).unwrap();
         color = match action {
             1 => crate::style::wide::parse_written(token),
-            2 => ColorValue::parse_light_dark(token),
-            3 => Color::parse(token).map(ColorValue::Fixed),
+            2 => crate::style::theme::resolved(token, |v| ks_ink(v).or_else(|| ks_plain(v)))
+                .unwrap_or_else(|| ks_ink(token)),
+            3 => ks_plain(token),
             4 => break,
             257..=287 => return Err(reason(action - 256)),
             _ => panic!("invalid K layer transaction {action} for {s:?}"),
@@ -142,6 +166,9 @@ fn ks_one(s: &str) -> Result<Gradient, &'static str> {
 fn ks_check(s: &str, mask: bool) -> Result<Vec<Gradient>, &'static str> {
     let mut parts = [0; 4];
     let n = k::ks_grad_layers(s.as_bytes(), &mut parts).unwrap();
+    ks_parts(s, mask, n, parts)
+}
+fn ks_parts(s: &str, mask: bool, n: u32, parts: [u64; 4]) -> Result<Vec<Gradient>, &'static str> {
     if n == 5 {
         return Err(reason(7));
     }
