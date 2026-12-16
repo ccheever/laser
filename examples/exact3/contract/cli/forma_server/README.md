@@ -65,3 +65,13 @@ keys for build and candidate leases. The transaction owner controls
 the order of parser, package, plan, commit, event and undo requests.
 The Rust harness supplies provider results, with distinct traces for
 write failures, empty changes, undo and an unconditional token edit.
+
+K selects the read providers, distinguishes motion sites from plan
+sites and applies the export baseline policy. For all 292 nonempty
+replies the response comparison takes field loans from Rust and
+checks the entire framed result, including a changed event after
+the reply. View, edit and scrub answers stay opaque at this boundary.
+One crash test has no response. The reply Wasm build joins the same
+imports in scratch to request a 512 KiB stack for the large export.
+Admission uses fresh compile sessions or a temporary app, controls
+which SVGs are copied, and partitions compiler failures by file.
