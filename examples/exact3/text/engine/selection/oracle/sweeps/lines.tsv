@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lines.lsrk	7	1	>	>=	refused	1	if interval>0.0:
+lines.lsrk	7	1	interval>0.0	false	refused	1	if interval>0.0:
+lines.lsrk	7	1	interval>0.0	true	refused	1	if interval>0.0:
+lines.lsrk	10	1	distance<minimum	false	refused	1	if distance<minimum: distance=distance+interval
+lines.lsrk	10	1	distance<minimum	true	refused	1	if distance<minimum: distance=distance+interval
+lines.lsrk	17	1	not fits and any	true	refused	1	if not fits and any: return 1
+lines.lsrk	17	1	and	or	refused	1	if not fits and any: return 1
+lines.lsrk	17	1	not	(removed)	refused	1	if not fits and any: return 1
+lines.lsrk	17	1	not fits and any	false	refused	1	if not fits and any: return 1
+lines.lsrk	18	1	and	or	refused	1	if not fits and hang: return 0
+lines.lsrk	18	1	not fits and hang	false	refused	1	if not fits and hang: return 0
+lines.lsrk	18	1	not	(removed)	refused	1	if not fits and hang: return 0
+lines.lsrk	18	1	not fits and hang	true	refused	1	if not fits and hang: return 0
+lines.lsrk	20	1	==	!=	refused	1	if kind==2: code+=4
+lines.lsrk	20	1	kind==2	true	refused	1	if kind==2: code+=4
+lines.lsrk	21	1	==	!=	refused	1	if not fits or kind==1 or kind==3: code+=8
+lines.lsrk	21	1	not fits or kind==1 or kind==3	false	refused	1	if not fits or kind==1 or kind==3: code+=8
+lines.lsrk	21	1	or	and	refused	1	if not fits or kind==1 or kind==3: code+=8
+lines.lsrk	21	1	not	(removed)	refused	1	if not fits or kind==1 or kind==3: code+=8
+lines.lsrk	21	1	not fits or kind==1 or kind==3	true	refused	1	if not fits or kind==1 or kind==3: code+=8
+lines.lsrk	21	1	==	!=	refused	1	if not fits or kind==1 or kind==3: code+=8
+lines.lsrk	22	1	not fits and kind==1 and wrap	false	refused	1	if not fits and kind==1 and wrap: code+=16
+lines.lsrk	22	1	not	(removed)	refused	1	if not fits and kind==1 and wrap: code+=16
+lines.lsrk	22	1	not fits and kind==1 and wrap	true	refused	1	if not fits and kind==1 and wrap: code+=16
+lines.lsrk	22	1	==	!=	refused	1	if not fits and kind==1 and wrap: code+=16
+lines.lsrk	22	1	and	or	refused	1	if not fits and kind==1 and wrap: code+=16
+lines.lsrk	22	1	and	or	refused	1	if not fits and kind==1 and wrap: code+=16
+lines.lsrk	29	1	row.len<10	false	refused	1	if row.len<10: return f64_from_bits(0x7ff8000000000000)
+lines.lsrk	31	1	soft	false	refused	1	if soft: edges=edges-(row[8]-row[7])
+lines.lsrk	31	1	soft	true	refused	1	if soft: edges=edges-(row[8]-row[7])
+lines.lsrk	33	1	hyphen	false	refused	1	if hyphen:
+lines.lsrk	33	1	hyphen	true	refused	1	if hyphen:
+lines.lsrk	35	1	extended>used or used!=used	false	refused	1	if extended>used or used!=used: return extended
+lines.lsrk	35	1	!=	==	refused	1	if extended>used or used!=used: return extended
+lines.lsrk	35	1	extended>used or used!=used	true	refused	1	if extended>used or used!=used: return extended
+lines.lsrk	35	1	or	and	refused	1	if extended>used or used!=used: return extended
+lines.lsrk	35	1	>	>=	refused	1	if extended>used or used!=used: return extended
+lines.lsrk	40	1	index>=cells	true	refused	1	if index>=cells: return fallback_rtl
+lines.lsrk	40	1	index>=cells	false	refused	1	if index>=cells: return fallback_rtl
+lines.lsrk	40	1	>=	>	refused	1	if index>=cells: return fallback_rtl

@@ -1,0 +1,161 @@
+{
+  "digest": "86acd5d5b56cd816d0ff872dde037764597a827bf6f155d32082e22a86fb9507",
+  "refused": {
+    "admit": {
+      "failed": 1,
+      "source": "bbd6398991da2d42ea9b2851b2e16c5782f3c24e31eec41c962063d0d48db755"
+    },
+    "omitted": {
+      "failed": 1,
+      "source": "92dbcb4ead58cbffeb312b3e4594ad695c26cf351273e6ef65eaed8030d53ae2"
+    },
+    "leading": {
+      "failed": 1,
+      "source": "e19da8fbb9077508a0b51019dc93fac8a89cf104630d28cbb2d410d43b11b224"
+    },
+    "atomic": {
+      "failed": 1,
+      "source": "6bfed5c5fdf20ca5bd0fcf67aa8f1c712f470d19d5a4f23fff59965adce28028"
+    },
+    "wrap": {
+      "failed": 1,
+      "source": "98703a6d8c66ec649ab666ded33d27031af359a7798341771fd0f7fd93c088ed"
+    },
+    "settle_tab": {
+      "failed": 2,
+      "source": "8d30ddf17218d697df04d38c3a386489f156d06bec863051cce056a7af410f37"
+    },
+    "retry": {
+      "failed": 3,
+      "source": "a64bb3a239600f8438a5837ff7923d61f7f0d0e68849162386520f34f5e375a0"
+    },
+    "band": {
+      "failed": 2,
+      "source": "d9396ea76afc98d99820f58ab0f8acb7fb5c96856e0304ab679ae4844cd228c1"
+    },
+    "refit": {
+      "failed": 2,
+      "source": "3c489974c34629983e22cf25724884680edde00947ef953a4da69feddcbf597d"
+    },
+    "reuse": {
+      "failed": 1,
+      "source": "d2b13e1012cba825c577bc2d23c56d061e43d1597fc1b6c04ec6da10bc69801f"
+    },
+    "direction": {
+      "failed": 1,
+      "source": "0c8d5607634facb89b4e059365811fa8cfc2991be5daf46bc2d54dc9d24b385f"
+    },
+    "tab": {
+      "failed": 3,
+      "source": "b94251bd47826ba0327543c74130b974cec6a259822fbb15c35cf7679e5b3926"
+    },
+    "stop": {
+      "failed": 1,
+      "source": "2dbba2e057bc8e760f9b3a9090b9a69c00976c9735fc353792661c765a639d8c"
+    },
+    "hang": {
+      "failed": 1,
+      "source": "6c2199336b966b21d957fad8963206457c1029bc27274ecd4e1af53dd6ee8e41"
+    },
+    "force": {
+      "failed": 1,
+      "source": "4092241480435d709526bb826b29e0107764b33e3f33f8aeec33aae540755013"
+    },
+    "settled": {
+      "failed": 1,
+      "source": "36819155ff5a9c5dd61ebbe5c23c7765c41fe71bd54a752b1ccf586bf7b4de42"
+    },
+    "soft": {
+      "failed": 1,
+      "source": "31823c978b0f06a5be98a70268907232cfd7d92c7388eb7ebadecd09364de225"
+    },
+    "extend": {
+      "failed": 2,
+      "source": "005a7157f99f84e8688e701292e68907d77d877e636adec4e149e4b5b3b49b5f"
+    },
+    "length": {
+      "failed": 7,
+      "source": "5da1a088d334d6f1db5876967ab8445d87944db511abdf780407c542e26e3c08"
+    },
+    "order": {
+      "failed": 6,
+      "source": "67c00aa25ac85faf825d5d4d1a8bb15c1318d2e5b2b37e9d5251a9657dfbd248"
+    },
+    "final": {
+      "failed": 3,
+      "source": "dec7b09798daa1be5f5dd93efef814f990ce44126f5556c5bce115f7027b94b0"
+    },
+    "greedy": {
+      "failed": 1,
+      "source": "9088a2ab983ffa9e379320e889a144750403ed8a25ea87cd31dd67cbf431d116"
+    },
+    "prefix": {
+      "failed": 1,
+      "source": "863f3dec25322f62ff8240ed10061cd8c7ca13d4b04d99efb647071974540845"
+    },
+    "trailing": {
+      "failed": 3,
+      "source": "be2067fbefcce9cfbae4003239f3ecdd2ff8d47b92e0c81a8fbbeaf05c3fc866"
+    },
+    "hanging": {
+      "failed": 6,
+      "source": "e16b60b09bc4f0b33b3a8bf068388207d5ca51011faecac6f083a4a4da3e9de9"
+    },
+    "visibility": {
+      "failed": 1,
+      "source": "05b0c95ac2b07f2e604b21901fad9cae826e593e8fa97e44c990befd41a0dd94"
+    },
+    "rounded": {
+      "failed": 8,
+      "source": "5e1bc01352ccaed3693ee5934216591ff078923e462ae07a2a3f0915b1541711"
+    },
+    "cluster": {
+      "failed": 7,
+      "source": "120a5814f188b3f7acb440dad013d0070581b670002f96f6031bd334366cb471"
+    },
+    "rtl": {
+      "failed": 1,
+      "source": "683b5ddc63bc1c6c27382d722f2aa978b37c61b8e452630c49c4d17a41d813d2"
+    },
+    "chunk": {
+      "failed": 1,
+      "source": "172a7c3abc22401e9bab4841d3ab6214c10b3a2a28236c230680bac9d9441c00"
+    },
+    "pending": {
+      "failed": 1,
+      "source": "dd92a5171a8efc830f34eee6d3f82e6d63184025da9f5182b0373fc6b2b3a5b3"
+    },
+    "fallback": {
+      "failed": 2,
+      "source": "0774e8a4be8ee40d2e9c6ec1b04e0aadca8bf0a41ce3c016c4e5c4c6a2f378b9"
+    },
+    "kept": {
+      "failed": 2,
+      "source": "83a914bc0122bbe65947c0a80bbc2635ad7c2bcb493b4ed79ed8b23e7d1d010a"
+    },
+    "joined": {
+      "failed": 3,
+      "source": "4df293d1f1e72443410bdba4aa5c5c4ca1a61a2331c56e3c370157c3d0098355"
+    },
+    "outside": {
+      "failed": 6,
+      "source": "252584797ae92f78747da278f11ff6cb832190b7d48fde41af5a6975677a1ff0"
+    },
+    "piece": {
+      "failed": 2,
+      "source": "55aabd56d3980185f9de35cb34bc7b347f6d97a6b9fad370ee80a35cd66fc9ce"
+    },
+    "gap": {
+      "failed": 2,
+      "source": "0bc7bb651aaf546e2b2abea15b272519f6ca8ce90dd7b6e078155cf35761cfea"
+    },
+    "advance": {
+      "failed": 2,
+      "source": "cf8214ebbfc2777f8fd506af68442ea8129ff5de09ea6dfededd87501962438a"
+    },
+    "displace": {
+      "failed": 1,
+      "source": "d63b8842e277d3260e13be443a302e5544dd816b55501985f1aa0fa10f7017c7"
+    }
+  }
+}

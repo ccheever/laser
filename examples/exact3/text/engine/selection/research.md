@@ -57,3 +57,19 @@ tables and choice iterator preserved both suites and the private budget
 trace. This owner currently allocates fresh scan queues per line. The
 Rust implementation reuses their capacities. The offer timing does not
 measure this difference.
+
+The combined build joins bidi, itemization, preparation, paint and
+selection. The first per-test witness missed two tests which go directly
+to the CSS owner. Instrumenting that binding after the status check
+confirmed both. The test sources are compared byte for byte, including
+the module-local cases. All 29 test threads now have successful K returns.
+A witness proves reachability. It does not imply every upstream component
+has a complete port.
+
+A native mutation changed a lower-bound loop to include equality and
+failed to terminate. The owner executable now has a four-second CPU
+limit. The unchanged executable passed and the full native sweep was
+rerun. All surviving sampled edits are listed with their equivalences
+in mutation-survivors.tsv. The first early-return build was unable to
+find exact_text (E0463). Its dependency search path now uses the actual
+control libraries and the baseline must succeed before injecting a fault.

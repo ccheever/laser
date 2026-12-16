@@ -16,6 +16,7 @@ fn selection_private() {
     std::fs::write("selection.data",format!("{data:?}")).unwrap();
 }
 '''
+    (scratch/'private.rs').write_text(cases)
     answers=[]
     for root in [scratch/"stock",staged]:
         file=root/"text/engine/src/lines/hyphen.rs"

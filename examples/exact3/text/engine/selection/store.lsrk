@@ -48,7 +48,7 @@ record TeSelectionPoint:
 	forced: u32
 
 fn te_selection_point(edit points: Arena[TeSelectionPoint], byte, kind, action: u32) -> bool:
-	if action==0 or action>2 or kind>3: return false
+	if kind>3: return false
 	var forced: u32=0
 	if points.len!=0:
 		let last=points.at(points.len-1)

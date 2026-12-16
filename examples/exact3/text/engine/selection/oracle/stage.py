@@ -3,7 +3,7 @@ import struct
 folder=Path(__file__).parent
 support=["shared.lsrk","shared/flow.lsrk","vendor/base/007/text.lsrk","flow/whitespace.lsrk","vendor/base/007/libm/integral.lsrk","vendor/base/007/libm/remainder.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk"]
 probes={"driver":"lines.rs","intrinsic":"lines.rs","offers":"lines.rs","choices":"lines/balance.rs","hyphens":"lines/hyphen.rs"}
-bypassed=["Intrinsic requests, glyph traversal, minimum width, paragraph direction, tab advance, candidate action, settled width with edge and discretionary contributions","Greedy fallback, candidate scheduling, pair resume, forced prefixes, choice validation and output progression","Soft hyphen scan, visibility, hidden piece, selection extension and displacement"]
+bypassed=["Settings, height, tabs, exclusions, scan admission, closing edges, publication and binary refit","Intrinsic requests, glyph traversal, minimum width, paragraph direction, tab advance, candidate action, settled width with edge and discretionary contributions","Greedy fallback, candidate scheduling, pair resume, forced prefixes, choice validation and output progression","Soft hyphen scan, visibility, hidden piece, selection extension and displacement"]
 mutations=[]
 def slots(engine):
     path=engine/"items.rs"
@@ -219,6 +219,16 @@ def stage(engine):
     runpy.run_path(str(folder/"storage.py"))["stage"](engine)
 
 mutations=[
+ ("admit","if properties and custom","if properties or custom"),
+ ("omitted","return rule!=omitted","return rule==omitted"),
+ ("leading","if end<=leading: return 0","if end<leading: return 0"),
+ ("atomic","through-edge<=width","through-edge<width"),
+ ("wrap","end-start<3","end-start<=3"),
+ ("settle_tab","m.settled=at+1","m.settled=at"),
+ ("retry","height>job.probe_height","height>=job.probe_height"),
+ ("band","tabs and rtl and applies","tabs and rtl or applies"),
+ ("refit","s.high-=1","s.high-=0"),
+ ("reuse","s.cached==s.index","s.cached!=s.index"),
  ("direction","index>=cells","index>cells"),
  ("tab","distance<minimum","distance<=minimum"),
  ("stop","if not fits and any","if not fits or any"),

@@ -12,4 +12,11 @@ export CARGO_TARGET_DIR="$TMPDIR/target" CLANG_MODULE_CACHE_PATH="$TMPDIR/clang"
 export RUST_TEST_THREADS=4 PYTHONDONTWRITEBYTECODE=1
 cd "$(dirname "$0")"
 if [[ "${1:-}" == bench ]]; then exec python3 oracle/bench.py; fi
-exec python3 ../oracle/section.py selection "$@"
+if [[ $# == 0 || "$1" == full ]]; then
+    python3 oracle/check.py
+    exec python3 oracle/finish.py
+fi
+case "$1" in
+    test|record|link) exec python3 ../oracle/section.py selection "$1" ;;
+    *) echo 'usage: ./check.sh [bench|record|test|link]' >&2; exit 2 ;;
+esac
