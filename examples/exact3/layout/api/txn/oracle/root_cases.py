@@ -10,8 +10,8 @@ def root_cases():
 	facets fuel
 	var a: FixedArray[u64, 3664]=fixed_new()
 	var b: FixedArray[u64, 1040]=fixed_new()
-	return la_txn_roots_case_{j}(edit a: a.as_mut_slice(), edit b: b.as_mut_slice())
-fn la_txn_roots_case_{j}(edit a: Slice[u64], edit b: Slice[u64]) -> bool:
+	return la_txn_roots_{j}_lent(edit a: a.as_mut_slice(), edit b: b.as_mut_slice())
+fn la_txn_roots_{j}_lent(edit a: Slice[u64], edit b: Slice[u64]) -> bool:
 	facets fuel
 	if a.len<3664 or b.len<1040: return false
 	var keys: FixedArray[u64, 264]=fixed_new()

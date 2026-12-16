@@ -28,14 +28,14 @@ def turns():
     for case,(commit,n,polls) in enumerate(cases,1):
         # The case body takes the two large buffers. The test lends local
         # arrays; the wasm32 driver lends linear memory (oracle/wasm.mjs).
-        lines.extend([f"fn la_txn_turn_case_{case}(edit a: Slice[u64], edit b: Slice[u64]) -> bool:", "\tfacets fuel",
+        lines.extend([f"fn la_txn_turn_{case}_lent(edit a: Slice[u64], edit b: Slice[u64]) -> bool:", "\tfacets fuel",
             "\tif a.len<2048 or b.len<3072: return false",
             f"\tvar data: FixedArray[u32, {len(polls)}]=fixed_new()"])
         lines.extend(f"\tdata[{j}]={v&0xffffffff}" for j,v in enumerate(polls) if v)
         lines.append(f"\treturn la_txn_replay_turn(count: {n}, commit: {str(bool(commit)).lower()}, polls: data.as_slice(), edit h: a.take_mut(2048), edit log: b.take_mut(3072))")
         lines.extend([f"pub fn test_la_txn_turn_{case}() -> bool:", "\tfacets fuel",
             "\tvar a: FixedArray[u64, 2048]=fixed_new()", "\tvar b: FixedArray[u64, 3072]=fixed_new()",
-            f"\treturn la_txn_turn_case_{case}(edit a: a.as_mut_slice(), edit b: b.as_mut_slice())"])
+            f"\treturn la_txn_turn_{case}_lent(edit a: a.as_mut_slice(), edit b: b.as_mut_slice())"])
     return "\n".join(lines)+"\n"
 
 def check_text(name):
@@ -211,11 +211,12 @@ assert set(audited)<=set(names),sorted(set(audited)-set(names))
 # A case with a lent-buffer body runs that body on two buffers the
 # driver lends from linear memory; every other case runs its test.
 driver="\n@export_abi\npub fn la_txn_replay(which: u32, edit a: Slice[u64], edit b: Slice[u64]) -> bool:\n\tfacets fuel\n"
-lent=set(re.findall(r"^fn (la_txn_(?:turn|roots)_case_\d+)\(edit a: Slice\[u64\], edit b: Slice\[u64\]\) -> bool:",wasm_replay,re.M))
+# test_la_txn_X has the body la_txn_X_lent when its fixture is large.
+lent=set(re.findall(r"^fn (la_txn_\w+_lent)\(edit a: Slice\[u64\], edit b: Slice\[u64\]\) -> bool:",wasm_replay,re.M))
 heap=[]
 for i,(fn,typ) in enumerate(cases):
     suffix="==0" if typ=="u32" else ""
-    body=fn.replace("test_la_txn_turn_","la_txn_turn_case_").replace("test_la_txn_roots_","la_txn_roots_case_")
+    body=fn.replace("test_la_txn_","la_txn_",1)+"_lent"
     if body in lent:
         heap.append(fn)
         driver+=f"\tif which=={i}: return {body}(edit a:, edit b:)\n"
@@ -228,8 +229,8 @@ build(wasm,"wasm32",["-o",work/"test.wasm"])
 run("node",here/"oracle/wasm.mjs",work/"test.wasm",str(len(cases)))
 e["rung2"]["wasm_cases"]=len(cases)
 e["rung2"]["wasm_passed"]=names
-e["rung2"]["wasm_lent_buffers"]=dict(cases=heap,words=[3664,3072],
-    note="these cases run their case body on two buffers lent from linear memory; laser test runs the same body on local arrays")
+e["rung2"]["wasm_lent_buffers"]=dict(cases=heap,words=[4096,4096],
+    note="on wasm32 these cases run their _lent body on two buffers lent from linear memory; laser test runs the same body on local arrays")
 e["rung2"]["commands"]+=["laser build wasm.lsrk --target=wasm32 --release --lean -o test.wasm","node oracle/wasm.mjs test.wasm <case-count>"]
 def reject(source,stem,old,new):
     assert source.count(old)==1,old
