@@ -44,7 +44,7 @@ the implemented subset. The shipping compiler still uses Rust.
 | Scheme | File source selection, spelling and role interning, alias closure, scope of judgment, tagged alpha selection, tuple lookup by mode, name and CSS IDs and all-tuple flag | Parse, merge and check orchestration, CSS rendering |
 
 The production manifest has 1,713 K lines. The adapter directory has 1,217
-lines. The driver and oracle code outside the adapter have 3,567 lines
+lines. The driver and oracle code outside the adapter have 3,568 lines
 including private K tests. Neither scaffolding count includes data files,
 generated bindings or the negative examples in repro/. See [NOTES.md](NOTES.md)
 for the scratch sizes, return codes and ownership rules.
@@ -59,7 +59,9 @@ theme entry order and a string payload for each string entry. It
 omits unrelated File fields and the private expression ID. Other
 expression bodies outside the supported literal and identifier forms
 use an opaque nonstring marker. Never use these projected IDs as
-checked identities. Cross-call retention still needs the entry owner. A fresh target builds all tests. Each successful mutation sample
+checked identities. Cross-call retention still needs the entry owner.
+
+A fresh target builds all tests. Each successful mutation sample
 is tied to the implementation file, its selected vectors and generated
 test source. The receipt retains the original command and compiler pin.
 The full driver reuses unchanged receipts across compiler updates.
