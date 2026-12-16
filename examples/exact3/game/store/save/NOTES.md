@@ -1,1 +1,5 @@
 Run ./check.sh for the shared build. Capture admission consumes batches of 32 identity and fallback descriptors before publication. It includes both allocator columns. The page charge excludes both. K emits global run headers into a loan of 2,052 bytes. The Rust type accepts exactly 64 or 512 rows per page, so alternating bits give at most 256 runs plus the count. Rust retains typed payloads, capture references and component destructors.
+
+## Per-case verification
+
+The limit cases drive both shared helpers, including a stream beyond the 32-bit byte count, retirement and allocation refusal. The span and staging tests trace the actual K operations for each case. The example still needs the full Wasm game ABI. The [case map](oracle/cases.tsv) lists each native input by its original test name. The group check requires the same tests and successful assertions on the original crate and its adapted build. It traces every named operation and omits each in an isolated run. See the case results in [evidence.json](evidence.json). Miri-only counterexamples are excluded from native counts.
