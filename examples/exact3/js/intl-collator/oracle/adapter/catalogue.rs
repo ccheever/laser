@@ -62,7 +62,7 @@ impl CollatorCatalogue {
         let mut key = vec![0; locale_tag.len()];
         let opt = options.sensitivity as u32 + 4 * u32::from(options.numeric);
         let mut prepare = |keys: &mut [u8]| {
-            k::jc_prepare(
+            k::jc_prepare_host(
                 &self.blob,
                 &self.table,
                 locale_tag.as_bytes(),
@@ -82,6 +82,15 @@ impl CollatorCatalogue {
                 .map_err(|e| e.to_string())?;
             self.keys.resize(n, 0);
             slot = prepare(&mut self.keys)?;
+        }
+        if slot >= 1024 {
+            // Let rustc apply this build's overflow policy. The cache slot
+            // already exists even when this operation unwinds.
+            let _ = k::jc_builds(&self.state).map_err(abi_error)? + 1;
+            if !k::jc_rollover(&mut self.state).map_err(abi_error)? {
+                return Err("invalid build counter".into());
+            }
+            slot -= 1024;
         }
         if (1..=4).contains(&slot) {
             return Err(format_parts(locale_tag, "", |a, _, dst| {
