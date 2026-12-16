@@ -70,7 +70,7 @@ case yields four checkpoints. The 96 canonical observations cover eight
 option sets at each point. The adapter records arguments separately.
 The original app's bytes, opaque entries, violations, work and order must
 match before replay. The 12 successful declaration lookups and three
-typed details compare in the Rust driver. The ordinary Rust library
+typed details compare in the Rust driver, as do the three schema digests. The ordinary Rust library
 suite runs the original tests without the additional instrumentation.
 Real UI events run through the native adapter. Only the captured
 boundary inputs run under Pilot, sanitizer and WebAssembly. There is
@@ -128,3 +128,18 @@ some runs much shorter than a successful build. Repeating in a fresh
 scratch directory with just the affected providers and tests showed
 38 refusals. The two additional survivors are recorded in the ledger.
 The last complete sweep supplies the counts above.
+
+## Replay results
+
+At compiler 3214567e and Exact3 fa6a2bcc the joined inspection source
+has 1,174 Lean approvals and 702 residual sites per target. The optimized
+native, sanitizer, Pilot and WebAssembly runs passed 405 tests each.
+All 13 targeted mutants produced a failed K test. The regenerated Rust
+vectors and typed observations agreed. The adapter failed each of 25
+independent per-entry skip controls, then passed again with all entries
+enabled. This covers calls actually exercised in the three apps.
+For example it proves runtime use of the table validator and lookup,
+observation encoder and schema, history index, compiler selection and
+canonical projection. It does not show that every constructor and edit
+mode runs in a real app. The combined engine including all landed groups
+also passed laser check with zero diagnostics.
