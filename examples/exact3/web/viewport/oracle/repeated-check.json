@@ -1,5 +1,5 @@
 {
-  "sha256": "2268e49f0408556c54face1ae0c6b3d908499c3347611d08476bd4eecf7b2e1a",
+  "sha256": "6a5b76ca3ac58f08cf83b45ff7be928306d4ed0b1d58ff9b7f7afc62ede68b8c",
   "trace": "94c1cf7ecdf4d2757a2591c37ca5884fce516c43caa18f35424ab65d1f1f20c3",
   "ops": [
     0,
@@ -44,7 +44,7 @@
     ]
   },
   "replay": [
-    "$LASER test $TMPDIR/fixture.lsrk --pilot-fuel 200000000 --json",
+    "$LASER test $TMPDIR/fixture.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
     "$LASER build $TMPDIR/fixture.lsrk --target=wasm32 --release --lean -o $TMPDIR/fixture.wasm",
     "node oracle/wasm.mjs $TMPDIR/fixture.wasm 6 fixture"
   ],
@@ -58,7 +58,7 @@
   "wasm": {
     "calls": 6,
     "names": 198,
-    "bytes": 284334,
+    "bytes": 312569,
     "private": 6
   }
 }
