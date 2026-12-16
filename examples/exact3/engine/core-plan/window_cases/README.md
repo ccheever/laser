@@ -34,31 +34,64 @@ provides no alternate implementation or dependency snapshot.
 
 Set RUST_TREE to the pinned workspace and set LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR and CARGO_TARGET_DIR. Use the pinned rustc, Cargo's
-offline registry and Node. For trees without Git metadata also supply
-EXACT3_PIN and LASER_COMMIT or the shared compiler pin file.
+offline registry and Node. Supply EXACT3_PIN and K_PIN when the trees
+have no Git metadata. The current toolchain also exports LASER_PIN.
 
-* `./check.sh` harvests and byte-compares the three committed vectors,
-  verifies and tests the K replays, checks the seeded faults, builds the
-  native libraries and runs the original and adapted suites. It writes
-  [evidence.json](evidence.json) and returns nonzero on any unexpected
-  failure, including the unresolved stock census. The original test
-  results stay in the report even when both census tables agree.
-* `./check.sh portable` reruns the two K suites, wasm32 and source
-  mutations from the committed vectors. Its report is portable.json
-  in the build directory. It leaves the integration evidence alone.
-* `./check.sh --record` refreshes the vectors from the Rust oracle and
-  runs the same checks. Review the changed inputs before committing.
+BUILD in the logs means `$CARGO_TARGET_DIR/window_cases`. PORT is the
+parent core-plan directory. The checked-in reports are snapshots.
+Fresh reports go to BUILD. The lead also receives a report in its
+disposable copy when it removes the previous one before running.
+
+* `./check.sh` builds the native libraries, harvests and byte-compares
+  three reference vectors, verifies and tests the K replays, checks
+  seeded faults and runs the original and adapted suites. Cargo uses
+  isolated target directories for the three builds. See
+  `$BUILD/evidence.json` and the [recorded result](evidence.json).
+  A stock failure makes the command fail even if K matches it.
+* `./check.sh build` builds all six native libraries with RUST_TREE
+  unset and writes `$BUILD/build.json`. This still uses rustc to compile
+  the generated regions bindings.
+* `./check.sh portable` reruns both K suites, wasm32 and source
+  mutations with RUST_TREE unset, using the committed vectors.
+  Its report is `$BUILD/portable.json`.
+* `./check.sh --record` saves candidate vectors in BUILD and checks
+  them against the committed versions. A difference fails the check.
 * `./check.sh bench` measures 36,000 compact queries per arm for seven
-  alternating pairs and writes [baseline.json](baseline.json).
+  alternating pairs. It writes `$BUILD/timing/baseline.json`.
+  See [the recorded samples](baseline.json).
 
-In the logs, BUILD is CARGO_TARGET_DIR/window_cases and PORT is the
-parent core-plan directory. The AppKit Rust configuration uses the
-lead's cfg wrapper on Linux. It exercises admission rules without a
-native macOS host. The zlib streams contain per-test JSON in cases.z,
-length-prefixed binary facts and replies in plans.z, and the original
-gap queries as JSON in compact.z.
+The AppKit configuration uses the lead's cfg wrapper on Linux. It
+exercises admission rules without a native macOS host. The zlib streams
+contain per-test JSON in cases.z, length-prefixed binary facts and
+replies in plans.z, and the original gap queries as JSON in compact.z.
 
-Local scaffolding totals 1,014 lines of harness (706 Python, 242 Rust
-and 66 K), 116 lines of adapter (86 Python and 30 Rust) and four shell
+## Numeric boundaries and faults
+
+The window API refuses non-finite offsets and viewports as
+InvalidGeometry. A NaN input therefore requires that refusal and has
+no numeric result. No successful window returns a NaN. Compare a NaN
+result by class if a provider can produce one. The valid offsets,
+including signed zero, and every band and segment compare bit for bit.
+The probe checks row positions and range endpoints before packing them.
+The test driver checks the segment count before narrowing. The fixture
+format is private test data. This group implements no production parser.
+
+The full check perturbs the production implementations in scratch and
+bypasses three runtime calls independently. An additional sweep tests
+the comparator itself. From the parent core-plan directory run
+
+```sh
+kmutate window_cases/oracle/replay.lsrk --root . \
+  --run 'python3 -B window_cases/oracle/fault_check.py' \
+  --out "$CARGO_TARGET_DIR/window-cases-mutations.tsv"
+```
+
+The sweep joins each temporary copy with the real index, exercises
+committed requests with capacity up to 1,024 and checks the exact
+field and ordinal for intentionally damaged replies. It also checks
+allocation refusal above the largest representable complete tree.
+
+Local scaffolding totals 1,149 lines of harness (821 Python, 261 Rust
+and 67 K), 116 lines of adapter (86 Python and 30 Rust) and five shell
 lines. These totals exclude generated code, vectors and the reused
 parent and sibling harnesses. No scaffolding is counted as ported.
