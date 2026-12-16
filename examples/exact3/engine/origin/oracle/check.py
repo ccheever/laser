@@ -103,6 +103,9 @@ def plan_checks(mutate=True):
     print('Plan refusals',result)
     return result
 
+if mode=='check':
+    import audit
+    audit.audit(work/'mutations',verify_only=True)
 if mode=='plan':
     plan_checks()
     sys.exit()

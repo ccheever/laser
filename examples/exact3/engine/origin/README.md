@@ -103,7 +103,7 @@ The checked-in copies record the last verified run.
   and mutations with the committed evidence.
 * `./check.sh generate` runs the seeded byte and scalar differential alone.
   The normal check also runs it, compares endpoint outputs and requires
-  each direct adapter entry to fail a real test when skipped. Thirteen
+  each direct adapter entry to fail a real test when skipped. Twenty-six
   challenges also replace a successful result after K runs. Every command
   verifies all shared base files against the latest published snapshot.
 * `./check.sh linked` runs a separate combined build with the vendored
@@ -120,7 +120,9 @@ The checked-in copies record the last verified run.
 * `./check.sh all` runs the Core controls, normal check, automatic audit,
   combined dependency suite and timing benchmark.
 * `./check.sh mutate` checks the stored pin and fingerprint per implementation.
-  It resamples files whose K or replay tests changed and checks the list of [equivalent faults](mutation-survivors.tsv).
+  The ordinary check verifies the [manifest](oracle/mutation-inputs.json)
+  without sampling. The mutation command resamples changed inputs and
+  checks the list of [equivalent faults](mutation-survivors.tsv).
 * `./check.sh controls` runs the three Core-only binaries. Hello uses the
   pinned app. The memory driver uses a supplemental one-note input in
   oracle/memory.contract. None invokes origin.
@@ -140,8 +142,8 @@ wrapped value. The clock clamp maps NaN input to positive zero. No
 floating operation under test produces NaN. The text protocol copies
 raw font and width bits, including any NaN payload, without arithmetic.
 
-The 1,026 local K lines exclude scaffolding. The adapter, wire projection,
-call recorder, endpoint probes and linked installer occupy 1,441 lines.
-The oracle, driver, private checks and benchmark occupy 2,383 lines.
+The 1,171 local K lines exclude scaffolding. The adapter, wire projection,
+call recorder, probes and linked installer occupy 1,554 lines.
+The remaining oracle code and private checks occupy 2,435 lines.
 The launcher, diagnostic reproducers, generated bindings and data are
-separate. The 637 vendored inputs include 4,642 lines of Python and Rust.
+separate. The 645 vendored inputs include 4,642 lines of Python and Rust.

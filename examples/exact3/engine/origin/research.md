@@ -399,3 +399,14 @@ cases, two ignored models, five default endpoints and nine fixtures,
 including all 71 skip and 26 wrong-result challenges. Its six additional
 libraries cover core-fetch, core-eval and origin-state. The native state
 owner build emits no ordinary site summary.
+
+The [mutation manifest](oracle/mutation-inputs.json) separates the inputs
+used for each sample from the current checkout. The sample hash covers
+the compiler pin, the full joined K source including shared and vendored
+code and the exact tests passed to the compiler. The seven historical
+joins were reconstructed from 935c85d2df and matched the implementation
+and test hashes in the table. They retain their earlier pin. The current
+checks also cover the replay scripts and each module's result rows.
+The ordinary command verifies the manifest without seeding faults.
+The mutation command writes candidate results and a new manifest under
+the build directory when an input changes.
