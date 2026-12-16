@@ -1,0 +1,31 @@
+# a8c17a845271faf0396c86e57dfafe81383cc5c233f27f089edd9535fa8da4fa
+file	line	class	was	became	result	seconds	source
+scan.lsrk	4	1	==	!=	refused	2	return status==0 and progress==total
+scan.lsrk	4	1	==	!=	refused	3	return status==0 and progress==total
+scan.lsrk	4	1	and	or	refused	3	return status==0 and progress==total
+scan.lsrk	4	3	0	1	refused	5	return status==0 and progress==total
+scan.lsrk	9	1	false	true	refused	3	if not cli_vnext_scanned(status: result.status,progress: result.progress,total: src.len): return false
+scan.lsrk	9	1	not cli_vnext_scanned(status: result.status,progress: result.progress,total: src.len)	true	refused	3	if not cli_vnext_scanned(status: result.status,progress: result.progress,total: src.len): return false
+scan.lsrk	9	1	not cli_vnext_scanned(status: result.status,progress: result.progress,total: src.len)	false	refused	3	if not cli_vnext_scanned(status: result.status,progress: result.progress,total: src.len): return false
+scan.lsrk	9	1	not	(removed)	refused	4	if not cli_vnext_scanned(status: result.status,progress: result.progress,total: src.len): return false
+scan.lsrk	10	1	false	true	refused	2	if expected.len%20!=0 or result.count!=expected.len/20: return false
+scan.lsrk	10	1	expected.len%20!=0 or result.count!=expected.len/20	false	refused	2	if expected.len%20!=0 or result.count!=expected.len/20: return false
+scan.lsrk	10	1	expected.len%20!=0 or result.count!=expected.len/20	true	refused	3	if expected.len%20!=0 or result.count!=expected.len/20: return false
+scan.lsrk	10	1	or	and	refused	3	if expected.len%20!=0 or result.count!=expected.len/20: return false
+scan.lsrk	10	1	!=	==	refused	4	if expected.len%20!=0 or result.count!=expected.len/20: return false
+scan.lsrk	10	1	!=	==	refused	3	if expected.len%20!=0 or result.count!=expected.len/20: return false
+scan.lsrk	10	3	20	21	refused	2	if expected.len%20!=0 or result.count!=expected.len/20: return false
+scan.lsrk	10	3	20	19	refused	4	if expected.len%20!=0 or result.count!=expected.len/20: return false
+scan.lsrk	10	3	20	19	refused	5	if expected.len%20!=0 or result.count!=expected.len/20: return false
+scan.lsrk	10	3	0	1	refused	3	if expected.len%20!=0 or result.count!=expected.len/20: return false
+scan.lsrk	10	3	20	21	refused	4	if expected.len%20!=0 or result.count!=expected.len/20: return false
+scan.lsrk	11	1	<	<=	refused	0	for i in 0..<expected.len/4:
+scan.lsrk	11	3	4	5	refused	2	for i in 0..<expected.len/4:
+scan.lsrk	11	3	4	3	refused	4	for i in 0..<expected.len/4:
+scan.lsrk	12	1	words[i]!=expected.read_u32_le(i*4)	true	refused	2	if words[i]!=expected.read_u32_le(i*4): return false
+scan.lsrk	12	1	words[i]!=expected.read_u32_le(i*4)	false	refused	3	if words[i]!=expected.read_u32_le(i*4): return false
+scan.lsrk	12	1	false	true	refused	3	if words[i]!=expected.read_u32_le(i*4): return false
+scan.lsrk	12	1	!=	==	refused	3	if words[i]!=expected.read_u32_le(i*4): return false
+scan.lsrk	12	3	4	3	refused	4	if words[i]!=expected.read_u32_le(i*4): return false
+scan.lsrk	12	3	4	5	refused	3	if words[i]!=expected.read_u32_le(i*4): return false
+scan.lsrk	13	1	true	false	refused	3	return true

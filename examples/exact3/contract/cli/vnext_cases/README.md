@@ -27,3 +27,42 @@ pinned reference. Run `./check.sh bench` for alternating paired native
 samples. The workload is fixture text projection on the same ordered
 property values, with output checked outside the timed loop. Record raw
 elapsed times and memory separately. This does not measure compilation.
+
+## Running the comparison
+
+Source the lane environment and run `./check.sh` from this directory.
+For a standalone checkout, set RUST_TREE to the pinned Exact3 tree,
+EXACT3_PIN and K_PIN to its revision and the Laser build revision, LASER
+and LASER_LEAN_CHECK to the tools, and CARGO_TARGET_DIR and LASER_CACHE_DIR
+to writable scratch paths. Cargo uses the locked offline workspace.
+Python 3, rustc, kmutate, Node and the native and Wasm linkers must be
+on PATH. Build products and full logs go to
+`$CARGO_TARGET_DIR/vnext-work`. The committed gzip file is UTF-8 JSON
+Lines. Each object names its test, operation, available input and answer.
+
+The check rebuilds the recordings against stock Rust. It requires the
+same vectors, all K arms and Wasm, the million-input scanner comparison,
+the adapter controls and the mutation ledger. It compares the names and
+outcomes of the unmodified assigned tests and one dependent on both
+builds. Both vNext runs exit 101 at this pin. The comparison can succeed
+with those four failures present. See NOTES.md for the failure messages
+and evidence.json for the commands, counts and scope.
+
+## Ownership and size
+
+* K scans the source, checks its raw spans and projects runner fields.
+  A local K pass verifies a revision and applies one file's ordered
+  machine edits. The shared K compile state consumes observed responses
+  and K retains the diagnostic order. The syntax group's K query reads
+  public tree children and reconstructs source bytes, counts nodes and
+  tokens, checks delimiter balance and locates the node at a byte offset.
+* Rust supplies the parser's tree, compiler completions, check reports,
+  preview and why results, execution state and actual file transaction.
+  The integration adapter substitutes only the raw scanner. This is
+  partial differential coverage for each file. No file has full replay.
+* The three local K files contain 104 lines. The harness has 1,225
+  lines including check.sh, replay generators, K test cases and the
+  benchmark. The adapter has a further 35 lines in oracle/adapter.
+  These counts exclude generated inputs and bindings, shared code,
+  copied dependencies, measurements and ledgers. Only the local K
+  files are implementation work in this group.
