@@ -419,3 +419,34 @@ Median peak process RSS was 2,162,688 and 1,982,464 bytes respectively.
 The K times ranged from 214,647,333 to 653,939,959 ns on the shared
 host. The benchmark does not time plan conversion. The variance and
 the ownership differences prevent a performance conclusion.
+
+## Dependent and remaining coverage
+
+The first exact-web-routes-check run had 83 passes and eight failures.
+Two tests write JSON under the workspace target directory. Creating
+that directory in the scratch harness fixed both. The reference server
+Bun test timed out after 5 s in the first run and passed in the second.
+The second run recorded 376 adapter traces, 86 passes, five failures,
+21 ignored and exit 101. Both logs are under oracle/failures. The five
+remaining Rust panic locations and messages match the lead's
+../oracle/failures/stock-exact-web-routes-check.txt after removing
+thread IDs and the backtrace hint. The awaited byte ceilings fail
+twice, the split release byte delta differs, the keyboard seed cannot
+find the expected string, and the tabs source line limit fails.
+No ceiling, seed or fixture was changed. The dependent check fails.
+
+The plan reader handles direct literals and navigation. Rust still owns
+expression callbacks and scoped plan construction, mounted and paint
+lookups, the declaration cache and source-linked dialog refusals.
+The tests cover only the specified subsets of the three modules.
+The recorded run uses quick, the upstream replay, the changed-file
+kmutate samples and the linked group, standalone and dependent suites.
+It does not rerun the full web crate, all directed faults or generated
+comparisons for every decoder. No source row qualifies for promotion.
+
+The full web assembly at aa4e82d684 failed on ten declarations outside
+nodes, detailed in NOTES.md. The initial direct-dependency check lacked
+the control and event groups. The next attempts lacked active's walk
+and edits' paint helpers. With those included, the 19-group and shared
+assembly passed laser check on 59,557 lines with no diagnostics. This
+was a source check only. Both standalone Lean builds are in evidence.

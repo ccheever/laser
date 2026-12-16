@@ -78,3 +78,10 @@ history/route_split_cold.lsrk. Please choose one owner or prefix the
 private helper. The local join of sanitize, images, styles, hooks and
 nodes pulls shared as a peer and assembles with all six query and reader
 definitions checked for uniqueness.
+
+For a checked subset at aa4e82d684 include sanitize, active, edits,
+nodes and their transitive GROUPS.tsv dependencies in table order.
+Events uses active's walk and expressions calls edits' paint_parts.
+The resulting 19 groups and shared peer assembled from 404 inputs.
+laser check passed on all four modules, 59,557 joined lines and zero
+diagnostics. The all-group conflicts above remain.
