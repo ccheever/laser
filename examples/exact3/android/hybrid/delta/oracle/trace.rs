@@ -78,3 +78,21 @@ fn ah_delta_set_orders() {
         }
     }
 }
+
+fn record_gestures(
+    whole: bool,
+    snap: &Snapshot,
+    rev: Option<&Revision>,
+    nodes: &[(u32, u8)],
+    updates: &[(u32, String)],
+    removed: &[u32],
+) {
+    let mut input = vec![whole as u32];
+    input.extend(gesture_loan(snap, rev, nodes));
+    let mut data = vec![updates.len() as u32, removed.len() as u32];
+    for (id, spec) in updates {
+        data.extend([*id, spec.len() as u32]);
+    }
+    data.extend(removed);
+    trace(26, &input, &words(&data));
+}

@@ -55,7 +55,9 @@ commits the section. Only the completed prefix can reach flight.
 
 Each session supplies independent K directories for sent generations,
 the ordered root row, child lists, authored inertness and quiet intervals.
-A directory lookup returns a borrowed word range. Presence is distinct
+The two inertness walks use a K stack of ID and parent-state pairs.
+The visited directory marks roots before descendants and retires
+with the draft. A directory lookup returns a borrowed word range. Presence is distinct
 from length, so an empty child list is different from an absent parent.
 The quiet comparison uses both unmodified float words. A changed sign
 of zero counts as a change. The flight reset clears the same stores
@@ -100,11 +102,11 @@ tests. Add `audit` for fresh mechanical edits, or `bench` for nine
 paired timings of 200,000 length-prefixed UTF-8 writes. Use the root
 `./check.sh jvm` for the opt-in Android canvas and host suites.
 
-The implementation spans 509 K lines in eight files. Replay and
-boundary checks use 552 K lines. The temporary adapter has 631 Rust
-lines. Observers, boundaries and seeded generators add 406 Rust
+The implementation spans 579 K lines in nine files. Replay and
+boundary checks use 640 K lines. The temporary adapter has 689 Rust
+lines. Observers, boundaries and seeded generators add 539 Rust
 lines. Setup, scratch-package substitutions and input checks use
-362 Python lines. The launcher uses ten shell lines. The common
+452 Python lines. The launcher uses ten shell lines. The common
 driver and generated bindings are separate.
 
 The group checks retain all 2,579 previous observations and cover
@@ -115,5 +117,15 @@ with Rust maps and sets. It compares old child lists, the presence
 of empty values, changed generations, deletion, and the complete
 ordered result of a union or symmetric difference at each step.
 The earlier string and colour streams compare another million
-inputs each. The two new K files have separate samples of 40 edits.
+inputs each. The mask check adds 17 stream cases and the gesture projection
+adds 65 more. K chooses sections for each of the 25 input streams.
+An authored gesture edit may contain an empty string. A new node
+inherits only a nonempty gesture. The gesture planner sorts an
+index permutation to identify duplicates and returns marks in the
+original order. A whole frame selects only the node entries. In
+a separate million generated streams, a Rust set model compares
+the marks and the untouched output suffix. This model supplements
+the original encoder observations.
+
+The three new K files have separate samples of 40 edits.
 The input digests are in [oracle/sweep.json](oracle/sweep.json).

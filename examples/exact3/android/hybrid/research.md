@@ -1968,3 +1968,27 @@ of 2,554 mechanical edits. The shared modules again passed 117
 three-arm tests and Wasm cases, 36 million comparisons and 4,119
 of 4,235 edits refused. All 31 imported records and four joined
 sums passed. This run preceded the additional gesture checks.
+
+## Gesture projection during frame assembly
+
+The delta group now chooses masks for 25 ordered input streams
+and plans gesture changes with a stable permutation. Inertness uses
+the shared traversal stack. Membership, pending changes, touched
+scroll parents and visited IDs use K rows. The new capture observed
+17 distinct mask choices and 65 gesture sequences. The 15,905
+observations yielded 3,212 vectors, including all 3,130 previous ones.
+The native set model checked one million additional streams including
+250,067 whole frames, 2,035,534 published rows, 143,896 removals
+and 382,543 explicit updates with empty text.
+
+The standalone run passed 54 capture tests and 56 adapted tests
+with one ignored in each. All 21 three-arm tests and all Wasm
+vectors passed. Both targets approved 393 sites and kept 484
+checks. The test identified and refused all 44 bypasses. It refused
+39 directed faults and 247 of 250 sampled edits. The expanded
+vector set passed all 40 edits of the gesture planner. The repeat
+on retained and sets reproduced the same findings. All three
+sweep directories match the new 74 input hashes. A separate local
+receipt reader initially compared the scratch symlink with its
+resolved destination and raised ValueError. Resolving both roots
+before checking the digests fixed the local reader.

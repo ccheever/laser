@@ -13,3 +13,33 @@ fn move_loan(st: &Session, children: &[u32]) -> Vec<u32> {
     }
     rows
 }
+
+fn gesture_loan(snap: &Snapshot, rev: Option<&Revision>, nodes: &[(u32, u8)]) -> Vec<u32> {
+    let mut x = Vec::new();
+    let mut add = |id, kind, mask| {
+        let row = snap.row::<Gesture>(id);
+        x.extend([
+            id,
+            kind,
+            mask,
+            row.is_some() as u32,
+            row.map_or(0, |(_, s)| s.len() as u32),
+        ]);
+    };
+    if let Some(rev) = rev {
+        for row in &rev.gestures {
+            add(row.node, 0, 0);
+        }
+    }
+    for &(id, mask) in nodes {
+        add(id, 1, mask as u32);
+    }
+    if let Some(rev) = rev {
+        for r in &rev.removals {
+            if r.table == Table::Gesture as u32 {
+                add(r.key as u32, 2, 0);
+            }
+        }
+    }
+    x
+}

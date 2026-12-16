@@ -74,12 +74,13 @@ fn ah_generated() {
     std::fs::write(
         path,
         format!(
-            "string {} {} {}\nrgba {}\n{}",
+            "string {} {} {}\nrgba {}\n{}{}",
             counts[0],
             counts[1],
             counts[2],
             counts[0],
-            retained(&mut seed)
+            retained(&mut seed),
+            gestures(&mut seed)
         ),
     )
     .unwrap();
@@ -186,4 +187,66 @@ fn retained(seed: &mut u32) -> String {
         assert_eq!(k::ah_index_count(&dir).unwrap() as usize, sent.len());
     }
     format!("retained 1000000 {notifications} {changed} {erased} {clears} {retries} {matches}\n")
+}
+
+// An independent set model for generated streams. The actual calls
+// to the original encoder are captured separately by record_gestures.
+fn gestures(seed: &mut u32) -> String {
+    use std::collections::BTreeSet;
+    let mut keys = [0; 12];
+    let mut order = [0; 12];
+    let mut marks = [0; 12];
+    let mut rows = [0; 60];
+    let (mut publishes, mut removes, mut empty, mut wholes) = (0u64, 0u64, 0u64, 0u64);
+    for i in 0..1_000_000 {
+        let q = roll(seed);
+        let whole = q & 3 == 0;
+        wholes += whole as u64;
+        let count = (q % 13) as usize;
+        let mut current = [None; 8];
+        for value in &mut current {
+            let r = roll(seed);
+            *value = if r % 4 == 0 { None } else { Some((r >> 3) % 4) };
+        }
+        let mut seen = BTreeSet::new();
+        let mut expected = [0u32; 12];
+        for j in 0..count {
+            let r = roll(seed);
+            let id = (r & 7) as usize;
+            let source = (j / 4) as u32;
+            let mask = if r & 16 == 0 { 255 } else { r >> 24 };
+            let text = current[id];
+            rows[j * 5..j * 5 + 5].copy_from_slice(&[
+                id as u32,
+                source,
+                mask,
+                text.is_some() as u32,
+                text.unwrap_or_default(),
+            ]);
+            match (whole, source) {
+                (true, 1) => expected[j] = (text.unwrap_or_default() != 0) as u32,
+                (false, 0) if seen.insert(id) => expected[j] = text.is_some() as u32,
+                (false, 1) if mask == 255 && seen.insert(id) => {
+                    expected[j] = (text.unwrap_or_default() != 0) as u32
+                }
+                (false, 2) if text.is_none() => expected[j] = 2,
+                _ => {}
+            }
+            publishes += (expected[j] == 1) as u64;
+            removes += (expected[j] == 2) as u64;
+            empty += (expected[j] == 1 && text == Some(0)) as u64;
+        }
+        marks.fill(u32::MAX);
+        assert!(k::ah_delta_gesture_plan(
+            whole,
+            &rows[..count * 5],
+            &mut keys,
+            &mut order,
+            &mut marks
+        )
+        .unwrap());
+        assert_eq!(&expected[..count], &marks[..count], "gesture {i}");
+        assert!(marks[count..].iter().all(|&v| v == u32::MAX));
+    }
+    format!("gestures 1000000 {wholes} {publishes} {removes} {empty}\n")
 }

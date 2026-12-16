@@ -62,3 +62,25 @@ fn ah_delta_merge() {
     assert_eq!(a.scan(&b, false), [0, 2, 3, 4, 7, 8, 9, u32::MAX]);
     assert_eq!(a.keys(), [2, 3, 7, 9]);
 }
+
+#[test]
+fn ah_delta_walk_and_events() {
+    let mut walk = Walk::default();
+    assert!(walk.pop().is_none());
+    walk.push(0, true);
+    walk.push(u32::MAX, false);
+    assert_eq!(walk.pop(), Some((u32::MAX, false)));
+    assert_eq!(walk.pop(), Some((0, true)));
+    assert!(walk.pop().is_none());
+    let mut marks = [0; 2];
+    let entries = [7, 0, 0, 1, 0, 7, 1, 255, 1, 30];
+    assert!(
+        k::ah_delta_gesture_plan(false, &entries, &mut [0; 2], &mut [0; 2], &mut marks).unwrap()
+    );
+    assert_eq!(marks, [1, 0]);
+    assert_eq!(k::ah_delta_retire(true).unwrap(), 1);
+    assert_eq!(k::ah_delta_retire(false).unwrap(), 3);
+    assert_eq!(k::ah_delta_inert_tasks(true, false, true).unwrap(), 7);
+    assert_eq!(k::ah_delta_surface(false, false, 1).unwrap(), 0xff0f172a);
+    assert_eq!(k::ah_delta_touch(16).unwrap(), 134);
+}

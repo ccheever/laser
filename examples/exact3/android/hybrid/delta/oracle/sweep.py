@@ -10,7 +10,7 @@ def fingerprint(root):
                "delta/oracle/replay.lsrk", "oracle/group.py", "oracle/check.py",
                "oracle/combined.py", "oracle/shared.py", "oracle/group.lsrk",
                "oracle/group.js", "types.lsrk", "shared/frame_store.lsrk",
-               "shared/names.lsrk", "shared/rows_store.lsrk"}
+               "shared/names.lsrk", "shared/rows_store.lsrk", "shared/traversal.lsrk"}
     for path in (root/"delta/join.txt").read_text().splitlines():
         sources.add(str((root/"delta"/path).resolve().relative_to(root)))
     for tree in ["vendor", "delta/vendor"]:
@@ -27,7 +27,7 @@ def verify(root):
         changed = [p for p, h in observed["inputs"].items() if data["inputs"].get(p) != h]
         raise RuntimeError(f"delta mutation inputs changed. Check compiler pin and {changed}")
     return dict(sha256=hashlib.sha256(stamp.read_bytes()).hexdigest(),
-                files=["delta/retained.lsrk","delta/sets.lsrk"], inputs=len(data["inputs"]),
+                files=["delta/retained.lsrk","delta/sets.lsrk","delta/updates.lsrk"], inputs=len(data["inputs"]),
                 fast="./delta/check.sh mutant", run="./delta/check.sh replay", jobs=2, maximum=40)
 
 

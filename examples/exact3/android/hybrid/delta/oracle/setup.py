@@ -112,6 +112,7 @@ let whole=data[0]!=0;let removed=data[2..len].to_vec();
         s=s.replace("let object_fit = self.snapshot","let _ = self.snapshot")
         s=s.replace("s.fit.saturating_sub(1) as u8","0u8")
     s=retained_source(pkg,oracle,s,capture)
+    s=updates(pkg,oracle,s,capture)
     loan=(oracle/"adapter/loan.rs").read_text()
     if not capture:
         loan=loan.replace("entries: &BTreeSet<u32>", "entries: &Rows")
@@ -146,7 +147,15 @@ def install(pkg,oracle):
     value=("regressions_1241","wave3_accessibility_states")
     bank=("exact_android","ah_delta_retained")
     moved=("exact_android","ah_delta_move_loan")
+    events=("exact_android","ah_delta_walk_and_events")
     controls={
+        "ah_walk_append":("0",*events),
+        "ah_walk_next":("0",*events),
+        "ah_delta_gesture_plan":("false",*events),
+        "ah_delta_touch":("0",*events),
+        "ah_delta_retire":("0",*events),
+        "ah_delta_inert_tasks":("0",*events),
+        "ah_delta_surface":("0",*events),
         "ah_retained_update":("0",*bank),
         "ah_delta_set_scan":("0","exact_android","ah_delta_merge"),
         "ah_index_count":("1",*bank),
@@ -324,4 +333,85 @@ CHANGES.extend([
     ("if dst.len<a+b: return 0xffffffff","if dst.len<=a+b: return 0xffffffff"),
     ("if exclusive: continue","if not exclusive: continue"),
     ("left[l]<right[r]","left[l]<=right[r]"),
+])
+
+def updates(pkg,oracle,src,capture):
+    import re
+    # In the stock program each call supplies its mask. Associate
+    # that result with its stream before replacing the decision.
+    streams=[]
+    def visit(m):
+        code=len(streams)
+        id,mask=m.groups()
+        streams.append(mask)
+        if capture:
+            return f"trace(25,&[{code}],&[{mask}]);"+m.group()
+        return f"add_mask({id}, k::ah_delta_touch({code}).unwrap());"
+    src=re.sub(r"add_mask\(([\w.]+), (MASK_[A-Z_ |]+)\);",visit,src)
+    assert len(streams)==25,streams
+    def before(at,text):
+        nonlocal src
+        assert src.count(at)==1,at
+        src=src.replace(at,text+at)
+    if capture:
+        before("        self.encode_nodes(\n            revision,", "        record_gestures(true,&self.snapshot,None,&node_ids,&gestures,&[]);\n")
+        before("        self.encode_nodes(\n            rev.header.revision,", "        record_gestures(whole,&self.snapshot,Some(rev),&node_entries,&gesture_updates,&removed_gestures);\n")
+        return src
+    return update_adapter(src,oracle)
+
+def update_adapter(src,oracle):
+    def sub(a,b):
+        nonlocal src
+        assert src.count(a)==1,(a,src.count(a))
+        src=src.replace(a,b)
+    def replace(first,after,body):
+        a=src.index(first)
+        sub(src[a:src.index(after,a)],body)
+    replace("        let mut stack: Vec<(u32, bool)>", "        while let Some((id, parent_inert))", """        let mut stack=Walk::default();
+        for &id in self.snapshot.roots().iter().rev() {stack.push(id,false);}
+""")
+    sub("stack.push((cid, eff));","stack.push(cid,eff);")
+    replace("        #[cfg(exact_dynamic_colours)]\n        if let Some(p) = self.dynamic_colours.palette",
+            "    #[inline]\n    fn placeholder_role_argb", """        let palette=self.dynamic_colours.palette;
+        let colour=palette.map_or(0,|p|p.role(dynamic_colours::MaterialRole::OnSurface,dark));
+        k::ah_delta_surface(palette.is_some(),dark,colour).unwrap()
+    }
+
+""")
+    replace("        #[allow(unused_mut)]\n        let mut gestures:", "        #[cfg(all(exact_native, exact_dialogs))]",
+            "        let (gestures,_) = selected_gestures(&self.snapshot,true,None,&node_ids);\n")
+    replace("        #[allow(unused_mut)]\n        let mut gesture_updates:",
+            "        self.encode_nodes(\n            rev.header.revision,", """        let (gesture_updates,removed_gestures)=selected_gestures(&self.snapshot,whole,Some(rev),&node_entries);
+""")
+    sub("let mut inert_toggled: BTreeMap<u32, bool> = BTreeMap::new();","let mut inert_toggled=Rows::default();")
+    sub("self.sent_nodes.remove(&id);\n                self.sent_children.remove(&id);", """let retire=k::ah_delta_retire(self.snapshot.item(id).is_some()).unwrap();
+                if retire&1!=0 {self.sent_nodes.remove(&id);self.sent_children.remove(&id);}""")
+    sub("if self.snapshot.item(id).is_none() {","if retire&2!=0 {")
+    replace("            let inert_active =", "                    let cur_entries: Rows =", """            let tasks=k::ah_delta_inert_tasks(was_inert,self.snapshot.has_authored_inert(),data[1]!=0).unwrap();
+            if tasks&1!=0 {
+                if tasks&2!=0 {
+""")
+    sub("if was_inert {","if tasks&4!=0 {")
+    for item in ("id","n.node"):
+        sub(f"inert_toggled.insert({item}, is_inert);", f"inert_toggled.put({item}, &[is_inert as u32]);")
+    sub("let mut touched_scrolls: BTreeSet<u32> = BTreeSet::new();","let mut touched_scrolls=Rows::default();")
+    replace("                let mut visited: BTreeSet<u32> = inert_toggled", "                    add_mask(root,", """                let ids=inert_toggled.keys();
+                let mut visited: Rows=ids.iter().copied().collect();
+                for root in ids {
+                    let root_inert=inert_toggled.get(&root).unwrap()[0]!=0;
+""")
+    sub("let mut stack = vec![(root, root_inert)];","let mut stack=Walk::default();stack.push(root,root_inert);")
+    sub("stack.push((cid, cid_inert));","stack.push(cid,cid_inert);")
+    return src+"\n"+(oracle/"adapter/updates.rs").read_text()
+
+CHANGES.extend([
+    ("if stream==5: return 33","if stream==5: return 32"),
+    ("if stream==16: return 134","if stream==16: return 6"),
+    ("if stream==19: return 132","if stream==19: return 4"),
+    ("if kind==1 and present and x[at+4]!=0","if kind==1 and present and x[at+4]==0"),
+    ("keys[row]!=keys[order[i-1]]","keys[row]==keys[order[i-1]]"),
+    ("if not present: marks[row]=2","if present: marks[row]=2"),
+    ("if present: return 1\n\treturn 3","if present: return 3\n\treturn 3"),
+    ("if not was: return 3","if not was: return 1"),
+    ("if present: return colour","if present: return 0"),
 ])
