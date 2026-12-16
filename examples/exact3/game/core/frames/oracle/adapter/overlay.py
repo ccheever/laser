@@ -278,3 +278,19 @@ section(s,'    let users = &scopes.groups[group].users;', '\n    None\n}', '''  
     }''')
 section(t,'        #[cfg(debug_assertions)]\n        let before = g.users.comparisons();',
         '\n    }\n\n    pub(super) fn order','        g.select(dep,0,self.scopes,targets);')
+
+# Compare retained output against the previous publication, which can
+# differ from the attempted Run prefix after cancellation.
+change('present/publish','run.same && run.used == run.declared || assume_same',
+       'run.retains_keys() || assume_same')
+section('present/publish','                && !old\n                    .rows',
+        '\n            {\n                run.keys', '''                && !(old.rows.len() == run.used && old.rows.iter().zip(&run.rows[..run.used])
+                    .all(|(prior,(key,_,_))| prior.1 == key.1 && match (&prior.0,&key.0) {
+                        (Owner::Instance {scope: a,key: x},Owner::Instance {scope: b,key: y}) =>
+                            match k::gc_frames_pair(u32::MAX,a.0,a.1,x,b.0,b.1,y).unwrap() {
+                                1 | 3 => false,
+                                2 => true,
+                                _ => panic!("unavailable publication key"),
+                            },
+                        _ => prior.0 == key.0,
+                    }))''')

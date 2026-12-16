@@ -79,6 +79,15 @@ observers. Removing that map needs the same spare replay, peak and
 contraction observations from K. The segmented proof loan pins Look
 claims but does not carry the typed list allocations or callbacks.
 
+For src/present/publish.rs the published-key shortcut uses the live
+Run owner's used, declared and same fields. After a reordered or
+aborted run the comparison against the committed list also uses K
+instance equality. Please supply a stable, ordered loan of the
+committed owner's key list with the same payload claims as the Run,
+including paged keys. The Rust publisher still owns its typed
+RowKey vector, value judgment and withdrawal callbacks. RunIndex
+indexes the current attempted declarations only.
+
 ### Frame recorder and publication
 
 For src/tests/present_prepare.rs the detached attempt now stops each
