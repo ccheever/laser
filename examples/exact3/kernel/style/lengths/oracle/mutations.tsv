@@ -160,3 +160,5 @@ storeLimit	end>as_u64(pool.len) or state[0]==	end>=as_u64(pool.len) or state[0]=
 measureEntry	return step.action-1	return step.action
 measureDepth	takes: 0x3ffc,depth:,edit reads:	takes: 0x3ffc,depth: 8,edit reads:
 readChild	state[0]=child.named	state[0]=0
+probe	if choice==2: return ks_role(b"-exact-separator")	if choice==2: return SC_NONE
+probeTag	rows[0]=ks_paint_row(tag: 2,id: role	rows[0]=ks_paint_row(tag: 0,id: role

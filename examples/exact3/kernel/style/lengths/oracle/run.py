@@ -31,7 +31,7 @@ def code(full=False):
                   'shared/linked/value','shared/linked/dimension','shared/linked/insets',
                   'shared/linked/projection','shared/linked/calculation','shared/linked/variables',
                   'shared/linked/grammar_ops','shared/linked/box_controls','shared/linked/family',
-                  'shared/linked/paint','shared/records','shared/environment',
+                  'shared/linked/paint','roles/role','shapes/corner','shared/color','shared/records','shared/environment',
                   'shared/props','shared/comparison','environment/env',base+'radix','vendor/kernel/schema/build/scale'])
     calc=source(['calc/'+p[:-5] for p in (root/'calc/SOURCES.txt').read_text().splitlines()])
     body+=calc

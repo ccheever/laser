@@ -16,8 +16,6 @@ pub fn number_in(index: usize, column: Column) -> Option<f32> {
         .then_some(v[0])
 }
 
-const OVERRIDES: [&str; 2] = ["-exact-secondary-grouped-background", "-exact-separator"];
-
 fn borrowed(metric: &crate::Metric, column: Column) -> &'static str {
     let MetricValue::Text(t) = value(metric, column) else {
         unreachable!()
@@ -29,12 +27,41 @@ fn selected(id: StyleId, s: &str) -> Option<Option<StyleValue<'static>>> {
     let index = laser_style::ks_len_named(s.as_bytes()).unwrap();
     let metric = crate::METRICS.get(index as usize)?;
     let col = column();
-    let probe = laser_style::ks_len_override(col as u32, metric.name.as_bytes()).unwrap();
-    let active = probe
-        .checked_sub(1)
-        .and_then(|i| roles::role(OVERRIDES[i as usize]))
-        .and_then(roles::overridden)
-        .is_some();
+    use crate::ColorValue::*;
+    let role = laser_style::ks_len_probe(col as u32, metric.name.as_bytes()).unwrap();
+    let mut bytes = [0; 64];
+    let length = if let Some(v) = u8::try_from(role).ok().and_then(roles::overridden) {
+        let (tag, a, b, c, d) = match v {
+            Fixed(x) => (0, x.0, 0, 0, 0),
+            LightDark(x, y) => (1, x.0, y.0, 0, 0),
+            Role(id) => (2, u32::from(id), 0, 0, 0),
+            Platform(id) => (3, u32::from(id), 0, 0, 0),
+            Wide(id) => (4, u32::from(id), 0, 0, 0),
+            Moving(x, t) => (
+                5,
+                x[0] as u16 as u32,
+                x[1] as u16 as u32,
+                x[2] as u16 as u32,
+                t as u32,
+            ),
+            Profiled(id) => (6, u32::from(id), 0, 0, 0),
+        };
+        laser_style::ks_len_role_answer(
+            col as u32,
+            metric.name.as_bytes(),
+            role,
+            tag,
+            a,
+            b,
+            c,
+            d,
+            &mut bytes,
+        )
+        .unwrap() as usize
+    } else {
+        0
+    };
+    let active = length != 0;
     let mut n = [0.];
     let code = laser_style::ks_len_select(index, col as u32, id.bit(), active, &mut n).unwrap();
     Some(match code {
@@ -43,7 +70,12 @@ fn selected(id: StyleId, s: &str) -> Option<Option<StyleValue<'static>>> {
         2 => Some(StyleValue::Text(borrowed(metric, col).into())),
         3 => Some(StyleValue::Auto),
         4 => Some(StyleValue::Percent(n[0])),
-        5 | 6 => Some(StyleValue::Text(OVERRIDES[code as usize - 5].into())),
+        5 | 6 => Some(StyleValue::Text(
+            std::str::from_utf8(&bytes[..length])
+                .unwrap()
+                .to_owned()
+                .into(),
+        )),
         _ => unreachable!(),
     })
 }

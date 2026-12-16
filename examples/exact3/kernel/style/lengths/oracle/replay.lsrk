@@ -796,3 +796,14 @@ fn test_ks_len_measure_bound() -> bool:
 	state[0]=17
 	state[1]=2
 	return ks_len_record(saved: state.as_slice(),edit state: child.as_mut_slice()) and child[0]==17 and child[1]==0
+
+@export_abi
+fn test_ks_len_overrides() -> bool:
+	facets fuel
+	let name=b"grouped-separator"
+	let role=ks_len_probe(column: 2,name:)
+	if role>255 or ks_len_probe(column: 0,name:)!=SC_NONE: return false
+	var buf: FixedArray[u8,48]=fixed_new()
+	if ks_len_role_answer(column: 2,name:,role:,tag: 0,a: 12,b: 0,c: 0,d: 0,edit dst: buf.as_mut_slice())!=16: return false
+	if not buf.as_slice().eq_at(0,b"-exact-separator"): return false
+	return ks_len_role_answer(column: 2,name:,role:,tag: 7,a: 0,b: 0,c: 0,d: 0,edit dst: buf.as_mut_slice())==0

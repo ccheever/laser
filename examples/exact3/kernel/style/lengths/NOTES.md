@@ -128,3 +128,12 @@ let the provider own recursion too. ks_color_parse_light_dark
 returns a packed color. The public resolved<T> instead invokes a
 caller-supplied FnOnce on the original text and returns any T.
 Its parser and unwind lifetime cannot be replaced by a color parser.
+
+For metrics.rs the role name is resolved in K and the exact tagged
+ColorValue returned by roles::overridden is passed as a KsPaintRow
+to ks_metrics_override. Expose a thread-owned Roles snapshot handle
+for that read, with a coherent reported-generation lifetime. The
+control provider accepts only four sentinel requests with equal em
+and rem. It cannot answer arbitrary metric indices, return borrowed
+MetricValue text or implement the process atomic. The general
+schema queries still use sc_value, sc_length_in and sc_number_in.
