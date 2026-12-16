@@ -150,7 +150,7 @@ assert pin==env['K_PIN']
 rust_version=run('version','rustc','--version').strip()
 assert rust_version.split()[1]==env['RUSTUP_TOOLCHAIN'].split('-')[0]
 require_unchanged(initial,'group replay')
-report=dict(checker_sha256=initial['checker_sha256'],exact3=env['EXACT3_PIN'],compiler=pin,compiler_version=version,host=platform.platform(),rustc=rust_version,
+report=dict(installed_entries=json.loads((work/'entries.json').read_text()),checker_sha256=initial['checker_sha256'],exact3=env['EXACT3_PIN'],compiler=pin,compiler_version=version,host=platform.platform(),rustc=rust_version,
             source=digest(source.encode()),vectors=digest((data+rows).encode()),commands=commands,
             provenance=provenance,coverage=coverage(src,root,lead),
             types_sha256=digest((work/'types.lsrk').read_bytes()),

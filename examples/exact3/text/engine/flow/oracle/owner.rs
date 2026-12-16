@@ -9,6 +9,9 @@ use binding::host::Session;
 fn fresh() -> Session {
     let mut s = Session::new(1).unwrap();
     s.create(0).unwrap();
+    assert_eq!(s.byte_count(0).unwrap(), -1);
+    assert_eq!(s.index(0, 0).unwrap(), -1);
+    assert!(!s.publish(0, &mut [], &mut [0]).unwrap());
     assert_eq!(s.count(0).unwrap(), -1);
     assert_eq!(s.properties(0).unwrap(), -1);
     assert!(!s.project(0, 0, &mut []).unwrap());
@@ -92,7 +95,35 @@ fn main() {
         let mut s = fresh();
         assert!(s.begin(0, 3, 0, 0).unwrap());
         assert_eq!(s.ingest(0, b"x", &bad, u32::MAX).unwrap(), -1);
+        assert_eq!(s.finish(0).unwrap(), -1);
         assert!(!s.read(0, 0, &mut []).unwrap());
     }
+    let mut s = fresh();
+    assert!(s.begin(0, 3, 0, 0).unwrap());
+    let src = "a  界";
+    assert_eq!(s.ingest(0, src.as_bytes(), &meta, u32::MAX).unwrap(), 0);
+    assert_eq!(s.finish(0).unwrap(), 0);
+    assert_eq!(s.byte_count(0).unwrap(), 5);
+    let mut hash = [123];
+    let mut dst = [1;5];
+    assert!(!s.publish(0, &mut dst[..4], &mut hash).unwrap());
+    assert!(!s.publish(0, &mut dst, &mut []).unwrap());
+    assert_eq!(dst, [1;5]);
+    assert_eq!(hash, [123]);
+    assert!(s.publish(0, &mut dst, &mut hash).unwrap());
+    assert_eq!(&dst, "a 界".as_bytes());
+    for (i, expected) in [0,1,2,3,3,3,3].into_iter().enumerate() {
+        assert_eq!(s.index(0, i as u64).unwrap(), expected);
+    }
+    assert_eq!(s.index(0, u64::MAX).unwrap(), 3);
+    let mut s = fresh();
+    assert!(s.begin(0, 3, 0, 0).unwrap());
+    for start in [100, 2] {
+        assert_eq!(s.ingest(0,b" ",&[0,0,0,0,start,start+1,0,0],2).unwrap(),0);
+    }
+    assert_eq!(s.finish(0).unwrap(),0);
+    let mut page = [0;7];
+    assert!(s.project(0,0,&mut page).unwrap());
+    assert_eq!(&page[2..4], &[100,3]);
     println!("{cancellations}");
 }

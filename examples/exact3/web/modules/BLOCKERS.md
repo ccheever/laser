@@ -106,6 +106,36 @@ and runs the generated probes before starting the stock dependent. Every
 library path comes from Cargo compiler-artifact JSON. A second build
 must not replace that graph until both probes have finished.
 
+### A zeroed scratch slice of a computed length (3214567e)
+
+preview.lsrk needs two scratch slices sized from the input length for
+`gr_origin_of`. The K I wrote pushes zeros one byte at a time:
+
+```k
+var host: Arena[u8]=arena_new(0)
+var scratch: Arena[u8]=arena_new(0)
+for k in 0..<as_u32(room):
+	if not host.push(0) or not scratch.push(0): return -1
+let v=gr_origin_of(s: url, edit dst: host.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+```
+
+The K I wished for allocates the length in one checked step and reports
+the failure as a value:
+
+```k
+var host: Arena[u8]=arena_zeroed(room) else: return -1
+```
+
+### Two crates that both name a file types.lsrk (3214567e)
+
+Vendoring nine unchanged grants files beside base 007 and web's types
+failed in the lead's join: it keys vendored modules by basename, so
+grants' types.lsrk and text.lsrk collide with web's types.lsrk and
+base's text.lsrk. The group now commits the nine files joined into one
+module, and stage.py checks that join against examples/exact3/grants. An
+import that names a crate (`from "grants/text.lsrk"`) with the path kept
+in the module identity would let the files stay as published.
+
 ## Remaining source and test boundaries
 
 The table measures the inclusive Rust spans affected by the named dependency
@@ -119,7 +149,7 @@ upstream capabilities, platform work or behavioral fixes.
 |---|---|---:|---|
 | src/modules.rs | Contract provider resolution from admitted source maps. Initialization and lookup at 59–267, 354–399, 460–493 and 552–572 still need upstream facts. | 310/746, 41.6% | modules.lsrk supplies both possible provider flags at the same loader. |
 | src/modules/local.rs | A closed JavaScript provider from schema, esbuild and Oxc. Process setup and schema API at 7–52, 87–157, resource and handler calls at 158–179 and 220–239 depend on other owners. | 159/239, 66.5% | local.lsrk varies the import record for one export set. |
-| src/preview.rs | Complete URL host validation and the associated source refusal at 17–39 and 132–188. Arabic letters and Devanagari signs now work. General bidi validation, contextual marks and full NFC still need an IDNA owner. | 80/210, 38.1% | preview.lsrk now matches the Arabic host. See the remaining scope in README.md. |
+| src/preview.rs | Plan literal lookup through routes::split::literal_value (value, 40–47), the serde_json access to web_previews in declared_origins (55–64), and admit's walk of view nodes, handler kinds and diagnostic envelopes with source ranges (132–188). URL parsing, UTS 46 and the origin are K through the vendored grants port. | 75/210, 35.7% | The 13 origin probes and both generated URL streams match. |
 | src/world.rs | Publication from the selected route and expression facts. The Rust plan still supplies the projection and receives the census at 57–105, 139–155, 179–183, 221–266 and 365–390. | 143/530, 27.0% | world.lsrk shows one site under two region selections. |
 | src/world_bundle.rs | Resolving plan literals and confined file handles into a delivery. Site and option projection at 22–87 and directory reads at 94–103 and 117–137 need the owning plan and filesystem. | 97/223, 43.5% | world_bundle.lsrk exercises the literal tag and distinct error locations. |
 | tests/pinned_modules.rs | Contract target validation rejects the unsupported local-auth declaration before any loader. Lines 35–57. | 23/71, 32.4% | pinned_modules.lsrk demonstrates why the loader alone cannot perform that check. |

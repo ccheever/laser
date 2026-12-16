@@ -160,6 +160,8 @@ def joined(landed):
         from session.oracle.source import region_declarations, data_declarations, frame_declarations, location_declarations
         fragments.extend(region_declarations())
         fragments.extend(data_declarations())
+        from session.oracle.source import fault_declarations
+        fragments.extend(fault_declarations())
         from session.oracle.source import value_declarations, shared_declarations
         fragments.extend(shared_declarations())
         fragments.extend(value_declarations())
@@ -174,6 +176,10 @@ def joined(landed):
     imports = []
 
     def inline(path, text):
+        # K admits either indentation convention per file. A generated
+        # unit must use the same one as the leading index declarations.
+        if not re.search(r"^\t", text, re.M):
+            text = re.sub(r"^(?:  )+", lambda m: "\t" * (len(m[0]) // 2), text, flags=re.M)
         lines = []
         for line in text.splitlines():
             match = re.fullmatch(r'from "[^"]+" import ([\w, ]+)', line)
@@ -192,7 +198,10 @@ def joined(landed):
             fragments.append((str(source), inline(source, source.read_text())))
     if {"sites", "native"}.intersection(landed):
         fragments.append(provider("kernel/schema/common", "SC_NONE sc_flag"))
-    if {"native", "links", "display"}.intersection(landed):
+    if "session" in landed:
+        fragments.append(provider("base/text", "BASE_PAIRS BASE_CONTEXT base_word24 base_row "
+                                  "base_kind base_follow base_emit base_case"))
+    if {"native", "links", "display", "session"}.intersection(landed):
         fragments.append(provider("base/text", "BASE_PAGES BASE_FLAGS base_flags base_whitespace"))
     owners = [("index/owner.lsrk", "CpSizeIndex", Path("index/owner.lsrk").read_text())]
     for group in landed:
@@ -394,6 +403,8 @@ def build(records, work, landed):
     shared = work / "shared"
     shutil.copytree("shared", shared)
     shutil.copyfile("types.lsrk", shared / "types.lsrk")
+    shutil.copyfile("links/links.lsrk", shared / "links.lsrk")
+    shutil.copyfile("vendor/base/text.lsrk", shared / "text.lsrk")
     for name in ("records.lsrk", "rows.lsrk", "tables.lsrk", "values.lsrk"):
         shutil.copyfile(Path("vendor/plan/shared", name), shared / name)
     for name in ("eval_types.lsrk", "eval.lsrk"):

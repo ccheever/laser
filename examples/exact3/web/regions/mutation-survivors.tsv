@@ -4,3 +4,4 @@ loader_values.lsrk	123	<	<=	Early return on an empty pass yields zero. Every rem
 bytes.lsrk	35	false	true	The u32 argument is zero extended to u64. base_digits consults is_signed only if bit 63 is set. That bit is always clear.
 cold.lsrk	55	<	<=	The declaration writer emits a fixed nonempty prefix and a semicolon on success. It cannot return zero.
 loader.lsrk	90	<	<=	The literal terminator search starts at byte 12. base_find returns -1 or a position at least 12, so zero cannot occur.
+access.lsrk	264	depth==2	true	Field 4 scans a nested status. Its end is read only after the value closes at depth 2, which overwrites every earlier end in both versions. Truncated values fail base_accept before the scan.

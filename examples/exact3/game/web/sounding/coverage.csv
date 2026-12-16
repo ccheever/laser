@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/web/sounding/examples/kept.rs,4,example,untouched,0,,pending
-game/web/sounding/examples/rollback.rs,6,example,untouched,0,,pending
-game/web/sounding/examples/schema.rs,3,example,untouched,0,,pending
-game/web/sounding/examples/sounds.rs,11,example,untouched,0,,pending
-game/web/sounding/src/lib.rs,210,src,untouched,0,,pending
-game/web/sounding/tests/alloc.rs,236,test,untouched,0,,pending
-game/web/sounding/tests/deliveries.rs,344,test,untouched,0,,pending
-game/web/sounding/tests/native.rs,302,test,untouched,0,,pending
+game/web/sounding/examples/kept.rs,4,example,partial,1,script.lsrk schema.lsrk,K selects store and runs vendored resume decisions. Rust declares ABI.
+game/web/sounding/examples/rollback.rs,6,example,partial,1,script.lsrk schema.lsrk,Store and rollback selection. Rust owns checkpoint and symbols.
+game/web/sounding/examples/schema.rs,3,example,complete,2,schema.lsrk,Fixed fixture metadata and K page formatter. All bytes compared with the Rust example.
+game/web/sounding/examples/sounds.rs,11,example,complete,2,bank.lsrk,K writes ordered JSON. Host prints bytes.
+game/web/sounding/src/lib.rs,210,src,partial,2,script.lsrk bank.lsrk,K script and orbit plus bank. Rust Drift World and WebGame registration.
+game/web/sounding/tests/alloc.rs,236,test,replayed,2,bank.lsrk script.lsrk,All cases via adapter. Native Sound dependent validation in progress.
+game/web/sounding/tests/deliveries.rs,344,test,replayed,2,bank.lsrk script.lsrk,All cases via adapter. Native Sound dependent validation in progress.
+game/web/sounding/tests/native.rs,302,test,replayed,2,bank.lsrk script.lsrk,All cases via adapter. Native Sound dependent validation in progress.

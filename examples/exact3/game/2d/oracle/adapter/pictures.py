@@ -27,12 +27,18 @@ def patch(src):
 }
 ''' +s[s.index('struct PictureSets'):]
     s=s[:s.index('            let found = |p: &PreparedSet|')]+'''
-            let existing:Vec<_>=self.prepared.iter().map(|s|u32::from(s.id.get())).collect();
+            self.directory.resize(self.prepared.len()+1,0);
             let computed=self.computed.first().and_then(|c|c.find(set.id));
-            let past=crate::g2::g2_picture_past(size[0],set.at,set.id.get().into(),computed.is_some(),&existing).unwrap();
-            if past==u64::MAX {refusal::glyph_set_id(set.id.get());}
+            let past=crate::g2::g2_picture_past(size[0],set.at,set.id.get().into(),computed.is_some(),&mut self.directory).unwrap();
+            if past==u64::MAX {self.directory.pop(); refusal::glyph_set_id(set.id.get());}
             let past=past.try_into().unwrap();
 ''' +s[s.index('            let n = self.prepared.len();'):]
+    s=s.replace('prepared: Vec<PreparedSet>,','prepared: Vec<PreparedSet>, directory: Vec<u32>,')
+    s=s.replace('prepared: Vec::new(),','prepared: Vec::new(), directory: Vec::new(),')
+    s=s.replace('if set.id == GlyphSetId::BUILTIN {','if crate::g2::g2_text_source(true,set.id.get().into()).unwrap()==1 {')
+    s=s.replace('match self.prepared.iter().find(|s| s.id == id) {','''
+        let pos=crate::g2::g2_set_lookup(&self.directory,id.get().into()).unwrap();
+        match self.prepared.get(pos as usize) {''')
     s=s[:s.index('fn prepared(set:')]+Path(__file__).with_name('picture_set.rs').read_text()+s[s.index('impl crate::SyncState'): ]
     s=s[:s.index('        match (region, self.layers)')]+'''
         let tag=match region{crate::Region::Cell(_)=>0,crate::Region::Rect{..}=>1,

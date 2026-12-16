@@ -3,9 +3,9 @@ from "bookmarks.lsrk" import LaSavedBookmark, la_saved_reserve, la_saved_exchang
 from "patches.lsrk" import LaPatchRow, LaPatchLink, LaPatchPool, la_patch_reserve, la_patch_publish, la_patch_append, la_patch_pop, la_patch_snapshot
 from "memos.lsrk" import LaMemoCell, LaMemoHeight, la_memo_new, la_memo_exchange
 from "tree.lsrk" import LaTreeSlot, la_slot_take, la_slot_insert
-from "styles.lsrk" import LaStyleHold, la_style_retire
+from "styles.lsrk" import LaStyleHold, la_style_retire, la_style_empty, la_style_exchange
 from "fields.lsrk" import LaFieldSave, la_fields_blank, la_fields_capture
-from "leaves.lsrk" import LaLeafValue, LaLeafSave, la_source_blank, la_source_save
+from "leaves.lsrk" import LaLeafValue, LaLeafSave, la_source_blank, la_source_save, la_source_action
 from "cache.lsrk" import LaCacheLease, la_cache_find
 
 // The typed bookmark owns its overlay throughout this edit. The ABI
@@ -16,6 +16,10 @@ pub fn la_txn_dirty_mark(node: u64, fragment: u32, serial: u64, overlay: u32, fi
 	if bounds.len!=2: return false
 	var slots: Arena[LaPageSlot]=arena_new(0)
 	var words: Arena[u64]=arena_new(0)
+	return la_txn_dirty_reserved(edit slots:, edit words:, node:, fragment:, serial:, overlay:, first:, end:, edit bounds:)
+
+fn la_txn_dirty_reserved(edit slots: Arena[LaPageSlot], edit words: Arena[u64], node: u64, fragment: u32, serial: u64, overlay: u32, first,end: u64, edit bounds: Slice[u64]) -> bool:
+	facets fuel
 	var mark=LaSavedBookmark(fragment:, serial:, first: bounds[0], end: bounds[1], overlay:)
 	if not la_saved_reserve(edit slots:, edit words:): return false
 	if la_saved_exchange(edit slots:, edit words:, slot: 0, node:, take: false, edit mark:)!=1: return false
@@ -81,10 +85,11 @@ fn la_txn_invalidate_memo(edit rows: Arena[LaMemoCell], slot: u32, node: u64) ->
 
 record LaTxnNodeSave:
 	fields: LaFieldSave
+	style: LaStyleHold
 	leaf: LaLeafSave
 
 fn la_txn_blank_node() -> LaTxnNodeSave:
-	return LaTxnNodeSave(fields: la_fields_blank(), leaf: la_source_blank())
+	return LaTxnNodeSave(fields: la_fields_blank(), style: la_style_empty(), leaf: la_source_blank())
 
 fn la_txn_drop_styles(edit saved: LaStyleHold, identity: u64, edit h: Slice[u64]) -> bool:
 	facets fuel
@@ -98,13 +103,15 @@ fn la_txn_drop_styles(edit saved: LaStyleHold, identity: u64, edit h: Slice[u64]
 // source SAVE must not leak the style references already retained.
 fn la_txn_save_node(m: Slice[u64], edit h: Slice[u64], key: LaTreeSlot, depth: u32, leaf: LaLeafValue, edit refs: Slice[u32], edit saved: LaTxnNodeSave) -> bool:
 	facets fuel
-	if m.len<24 or saved.leaf.live!=0: return false
+	if m.len<24 or saved.leaf.live!=0 or saved.style.box_id!=0: return false
 	var fields=saved.fields
 	var ticket=saved.leaf
 	if not la_fields_capture(m:, edit h:, key:, edit saved: fields): return false
 	let node=(as_u64(key.generation)<<32)|as_u64(key.index)
 	if la_source_save(tree: key.identity, node:, depth:, value: leaf, edit refs:, edit saved: ticket):
-		saved=LaTxnNodeSave(fields:, leaf: ticket)
+		let hold=fields.styles
+		fields.styles=la_style_empty()
+		saved=LaTxnNodeSave(fields:, style: hold, leaf: ticket)
 		return true
 	var style=fields.styles
 	let _=la_txn_drop_styles(edit saved: style, identity: key.identity, edit h:)

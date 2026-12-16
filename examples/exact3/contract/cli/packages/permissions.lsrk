@@ -1,0 +1,96 @@
+// One stack entry per active name. The cursor is zero before grantedBy,
+// one before requires[0]. A back edge prints only the active suffix.
+fn cli_perm_message(edit d: Slice[u64], edit b: Slice[u8], names, cursors, first, target: u32) -> u32:
+	facets fuel
+	let mark=cli_m_mark(d:)
+	cli_m_put(edit d:, edit b:, word: b"the declared permissions' states rest on each other: ")
+	let depth=cli_m_len(d:, id: names)
+	for i in first..<depth:
+		if i!=first: cli_m_put(edit d:, edit b:, word: b", and ")
+		let name=cli_m_get(d:, id: names, i:)
+		var j=i+1
+		if j==depth: j=first
+		let next=cli_m_get(d:, id: names, i: j)
+		let granted=cli_m_get(d:, id: cursors, i:)==1
+		cli_m_put(edit d:, edit b:, word: b"`")
+		cli_m_copy(edit d:, edit b:, id: name)
+		if granted: cli_m_put(edit d:, edit b:, word: b"` is granted by `")
+		else: cli_m_put(edit d:, edit b:, word: b"` requires `")
+		cli_m_copy(edit d:, edit b:, id: next)
+		cli_m_put(edit d:, edit b:, word: b"`")
+		if not granted:
+			cli_m_put(edit d:, edit b:, word: b" on ")
+			cli_m_copy(edit d:, edit b:, id: target)
+	return cli_m_finish(edit d:, start: mark)
+
+fn cli_perm_owner(d: Slice[u64], b: Slice[u8], items, name: u32) -> u32:
+	facets fuel
+	for i in 0..<cli_m_len(d:, id: items):
+		let p=cli_m_get(d:, id: items, i:)
+		let id=cli_pkg_field(d:, b:, obj: p, key: b"name", tag: 0)
+		if cli_m_equal(d:, b:, x: id, y: name): return p
+	return CLI_M_NONE
+
+fn cli_perm_walk(edit d: Slice[u64], edit b: Slice[u8], items, names, cursors, target: u32) -> u32:
+	facets fuel
+	for i in 0..<cli_m_len(d:, id: items):
+		let item=cli_m_get(d:, id: items, i:)
+		let root=cli_pkg_field(d:, b:, obj: item, key: b"name", tag: 0)
+		if root==CLI_M_NONE: continue
+		cli_m_push(edit d:, id: names, value: root)
+		cli_m_push(edit d:, id: cursors, value: 0)
+		while d[3]==0 and cli_m_len(d:, id: names)>0:
+			let name=cli_m_last(d:, id: names)
+			let p=cli_perm_owner(d:, b:, items:, name:)
+			let pos=cli_m_last(d:, id: cursors)
+			var next=CLI_M_NONE
+			if pos==0:
+				next=cli_pkg_field(d:, b:, obj: p, key: b"grantedBy", tag: 0)
+			else:
+				let by=cli_pkg_field(d:, b:, obj: p, key: b"requires", tag: 3)
+				let a=cli_pkg_as(d:, id: cli_m_keyed(d:, b:, obj: by, key: target), tag: 1)
+				if pos>cli_m_len(d:, id: a):
+					let _=cli_m_pop(edit d:, id: names)
+					let _=cli_m_pop(edit d:, id: cursors)
+					continue
+				next=cli_pkg_as(d:, id: cli_m_get(d:, id: a, i: pos-1), tag: 0)
+			let depth=cli_m_len(d:, id: names)
+			cli_m_set(edit d:, id: cursors, i: depth-1, value: pos+1)
+			if next==CLI_M_NONE or cli_m_equal(d:, b:, x: name, y: next): continue
+			for j in 0..<depth:
+				if cli_m_equal(d:, b:, x: cli_m_get(d:, id: names, i: j), y: next):
+					return cli_perm_message(edit d:, edit b:, names:, cursors:, first: j, target:)
+			cli_m_push(edit d:, id: names, value: next)
+			cli_m_push(edit d:, id: cursors, value: 0)
+	return CLI_M_NONE
+
+fn cli_perm_check(edit d: Slice[u64], edit b: Slice[u8], items: u32) -> u32:
+	facets fuel
+	let targets=cli_m_json(edit d:, event: 3)
+	for i in 0..<cli_m_len(d:, id: items):
+		let p=cli_m_get(d:, id: items, i:)
+		let by=cli_pkg_field(d:, b:, obj: p, key: b"requires", tag: 3)
+		for j in 0..<cli_m_len(d:, id: by):
+			let pair=cli_m_get(d:, id: by, i: j)
+			cli_m_push(edit d:, id: targets, value: pair)
+	if cli_m_len(d:, id: targets)==0:
+		cli_m_prop(edit d:, edit b:, obj: targets, key: b"", value: CLI_M_NONE)
+	cli_m_order(edit d:, b:, obj: targets)
+	let names=cli_m_list(edit d:)
+	let cursors=cli_m_list(edit d:)
+	for i in 0..<cli_m_len(d:, id: targets):
+		let pair=cli_m_get(d:, id: targets, i:)
+		let target=cli_m_get(d:, id: pair, i: 0)
+		let err=cli_perm_walk(edit d:, edit b:, items:, names:, cursors:, target:)
+		if err!=CLI_M_NONE: return err
+	return CLI_M_NONE
+
+@export_abi
+pub fn cli_acyclic(src: Slice[u8], edit d: Slice[u64], edit b: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if d.len<8: return -1
+	let items=cli_pkg_parse(src:, edit d:, edit b:)
+	if d[3]!=0: return -1
+	if cli_m_tag(d:, id: items)!=1: return -2
+	let err=cli_perm_check(edit d:, edit b:, items:)
+	return cli_pkg_publish(d:, b:, id: err, edit dst:)

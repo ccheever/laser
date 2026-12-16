@@ -40,7 +40,13 @@ fn ca_host_command(x: Slice[u8], i: u32) -> bool:
 	let rest=x.tail(i+25)
 	let name=rest.take(ca_len(x:, i:))
 	if cs_table_index(table: CS_HOST_COMMANDS,word: name)!=CS_NONE: return true
-	return ca_first(x:, root: ca_find(x:, root: 1, tag: CA_MODULE, key: i), tag: CA_SEND)!=0
+	// The command set contains every send, regardless of other
+	// declarations with the same spelling in a caller-built file.
+	var m=ca_first(x:, root: 1, tag: CA_MODULE)
+	while m!=0:
+		if ca_tag(x:, i: m)==CA_MODULE and ca_same(x:, a: m, b: i) and ca_first(x:, root: m, tag: CA_SEND)!=0: return true
+		m=ca_next(x:, i: m)
+	return false
 
 fn ca_walk_action(x: Slice[u8], c,action,prefix: u32, suggest: bool, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel

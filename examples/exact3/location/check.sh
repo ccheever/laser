@@ -18,6 +18,20 @@ if [[ -z "${SDKROOT:-}" ]] && command -v pkgutil >/dev/null 2>&1; then
     fi
   done
 fi
+# Homebrew clang reads a per-target configuration file whose -isysroot
+# overrides SDKROOT, so native links would take the newest SDK again. Native
+# compiles go through a wrapper that skips that file and names SDKROOT.
+real_clang=$(type -ap clang | grep -v "^$S/toolbin/" | head -1 || true)
+if [[ -n "${SDKROOT:-}" && -n "$real_clang" ]] && "$real_clang" --version 2>/dev/null | grep -q '^Homebrew clang'; then
+  mkdir -p "$S/toolbin"
+  cat > "$S/toolbin/clang" <<EOF
+#!/usr/bin/env bash
+for arg in "\$@"; do case \$arg in *wasm32*) exec "$real_clang" "\$@";; esac; done
+exec "$real_clang" --no-default-config -isysroot "\$SDKROOT" "\$@"
+EOF
+  chmod +x "$S/toolbin/clang"
+  export PATH="$S/toolbin:$PATH"
+fi
 if [[ ${1:-} != build ]]; then
   : "${RUST_TREE:?}"
   RUST_TREE=$(cd "$RUST_TREE" && pwd -P)
@@ -34,7 +48,7 @@ if [[ ${1:-} == bench ]]; then
   exit
 fi
 (cd "$RUST_TREE" && rustc --version) | tee "$S/rustc.log"
-for name in base rust debug build verify wasm wasm-run native-replay forced-replay test three mutations probe fuzz-declared fuzz-url adapter skip-k forced harvest corpus url native-loans forced-loans wasm-loans; do : > "$S/$name.log"; done
+for name in base rust debug build verify wasm wasm-run native-replay forced-replay test three mutations probe fuzz-declared fuzz-model fuzz-url adapter skip-k forced harvest corpus url native-loans forced-loans wasm-loans; do : > "$S/$name.log"; done
 trap 'exit 143' TERM
 trap 'exit 130' INT
 trap 'python3 oracle/evidence.py "$?"' EXIT
@@ -73,6 +87,10 @@ bash oracle/link.sh probe
 bash oracle/link.sh fuzz_declared
 # One million generated cases for each of the nine declared entry points.
 "$S/fuzz_declared" 9000000 | tee "$S/fuzz-declared.log" || fail=1
+bash oracle/link.sh fuzz_model
+# One million generated cases for each model entry point and serde path of
+# Reason, on generated typed tables, destinations and trees.
+"$S/fuzz_model" 1000000 | tee "$S/fuzz-model.log" || fail=1
 bash oracle/link.sh fuzz_url
 # One million for each URL function, wire read, stored restore and table slot.
 "$S/fuzz_url" 11000000 2000000 13000000 | tee "$S/fuzz-url.log" || fail=1

@@ -17,7 +17,7 @@
             request = match request {
                 0 => return output,
                 1 => {
-                    for (index, _) in world.store.column_marked(slot, since.0) {
+                    for (index, _) in world.store.schema_windows(slot, schema_probe, since.0) {
                         let entity = world.store.at(index);
                         let (event, gen) = entity.map_or((1, 0), |e| (2, e.generation));
                         assert_eq!(step(&mut state, event, index, gen), 1);

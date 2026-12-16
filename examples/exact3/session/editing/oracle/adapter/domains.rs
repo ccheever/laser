@@ -22,7 +22,8 @@ impl IdSlots {
             )
             .unwrap();
             if n == -2 {
-                rows.resize(rows.len() * 2, 0);
+                assert!(rows.len() < u32::MAX as usize);
+                rows.resize(rows.len().saturating_mul(2).min(u32::MAX as usize), 0);
                 continue;
             }
             rows.truncate(n.try_into().unwrap());

@@ -20,19 +20,19 @@ fn loc_rule_intersects(a: Slice[u32], row: u32, rule: u32) -> bool:
 fn loc_redirect(edit a: Slice[u32], fields: u32, checked: bool) -> u32:
   facets no_gc, fuel
   let rule=loc_alloc(edit a: a, n: 13)
-  let from=loc_nth(a: a, xs: fields, n: 1)
-  let name=loc_nth(a: a, xs: fields, n: 2)
+  let from=loc_field(edit a: a, s: loc_nth(a: a, xs: fields, n: 1))
+  let name=loc_field(edit a: a, s: loc_nth(a: a, xs: fields, n: 2))
   let status=as_u32(loc_number(a: a, s: loc_nth(a: a, xs: fields, n: 4)))
   if checked and status!=301 and status!=302 and status!=307 and status!=308:
     return loc_redirect_error(edit a: a, detail: loc_lit(edit a: a, b: b"redirect status"))
-  if loc_byte(a: a, s: from, i: 0)!=47: return loc_redirect_error(edit a: a, detail: from)
+  if checked and loc_byte(a: a, s: from, i: 0)!=47: return loc_redirect_error(edit a: a, detail: from)
   let _=loc_set(edit a: a, p: rule, i: 0, v: name)
   let _=loc_set(edit a: a, p: rule, i: 1, v: from)
   let _=loc_set(edit a: a, p: rule, i: 8, v: status)
   let _=loc_set(edit a: a, p: rule, i: 10, v: loc_pattern_parts(edit a: a, s: from))
   let seen=loc_list(edit a: a)
   var p=loc_head(a: a, xs: loc_segments(a: a, row: rule))
-  while p!=0:
+  while p!=0 and checked:
     if loc_cap(a: a, part: p)!=0:
       if not loc_identifier(a: a, s: loc_cap(a: a, part: p), capture: true) or loc_put(edit a: a, xs: seen, k: loc_cap(a: a, part: p), v: 0, tag: 0)==0: return loc_redirect_error(edit a: a, detail: from)
     else:
@@ -53,8 +53,8 @@ fn loc_redirect(edit a: Slice[u32], fields: u32, checked: bool) -> u32:
   var entry=loc_head(a: a, xs: loc_csv(edit a: a, s: loc_nth(a: a, xs: fields, n: 3)))
   while entry!=0:
     let pair=loc_split(edit a: a, s: loc_key(a: a, e: entry), c: 58, start: 0)
-    let dst=loc_nth(a: a, xs: pair, n: 0)
-    let src=loc_nth(a: a, xs: pair, n: 1)
+    let dst=loc_field(edit a: a, s: loc_nth(a: a, xs: pair, n: 0))
+    let src=loc_field(edit a: a, s: loc_nth(a: a, xs: pair, n: 1))
     if checked and (not loc_has(a: a, xs: seen, k: src) or not loc_captures(a: a, row: target, name: dst) or loc_has(a: a, xs: mapping, k: dst)): return loc_redirect_error(edit a: a, detail: from)
     let _=loc_push(edit a: a, xs: mapping, k: dst, v: src)
     entry=loc_next(a: a, e: entry)
@@ -104,7 +104,13 @@ fn loc_rewrite(edit a: Slice[u32], s: u32) -> u32:
     let rule=loc_val(a: a, e: e)
     let capture=loc_bound(edit a: a, rule: rule, segs: segs)
     if capture!=0:
-      let target=loc_row(a: a, name: loc_rname(a: a, row: rule))
+      var target=loc_row(a: a, name: loc_rname(a: a, row: rule))
+      if a[17]==52:
+        let pattern=loc_reply(edit a: a, kind: 4, arg: loc_rname(a: a, row: rule))
+        if loc_failed(a): return 0
+        target=loc_alloc(edit a: a, n: 14)
+        let _=loc_set(edit a: a, p: target, i: 1, v: pattern)
+        let _=loc_set(edit a: a, p: target, i: 10, v: loc_pattern_parts(edit a: a, s: pattern))
       if target==0: return loc_missing_row(edit a: a, k: loc_rname(a: a, row: rule))
       let params=loc_list(edit a: a)
       var p=loc_head(a: a, xs: loc_segments(a: a, row: target))

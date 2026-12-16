@@ -1,0 +1,61 @@
+from "text.lsrk" import base_validate
+
+// Extra text operations reuse the common parse, clocks, params and data
+// requests. 50 is tier-specific checking and lowering, 51 inline output,
+// 52 terminal admission, 53 manifest checks, 54 terminal output, 55
+// warning-preserving vars, 56 output retaining lowering warnings.
+@export_abi
+pub fn cli_compile_at_tier(history: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return cli_driver_next(session: 1, generation: 1, history:, steps: b"\x0c\x0d\x0e\x0f\x10\x12\x32")
+
+@export_abi
+pub fn cli_compile_inline(history: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return cli_driver_next(session: 1, generation: 1, history:, steps: b"\x0c\x0d\x0e\x0f\x10\x12\x33")
+
+@export_abi
+pub fn cli_compile_warned(history: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return cli_driver_next(session: 1, generation: 1, history:, steps: b"\x0c\x0d\x0e\x37\x10\x12\x38")
+
+@export_abi
+pub fn cli_compile_terminal(history: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return cli_driver_next(session: 1, generation: 1, history:, steps: b"\x0c\x0d\x0e\x0f\x10\x34\x35\x36")
+
+// First check the web account against the admitted manifest if present.
+// Other targets go directly to the module admission check.
+@export_abi
+pub fn cli_check_plan_target(target: Slice[u8], admitted: bool) -> u32:
+	facets no_gc, fuel
+	if base_validate(target)!=as_u64(target.len): return 6
+	if target.len!=3 or not target.eq_at(0,b"web"): return 0
+	if admitted: return 2
+	return 1
+
+// Report the original error even when an in-root partial fix can be
+// written. A write permits another round up to the three-pass limit.
+@export_abi
+pub fn cli_fix_uses(unresolved, has_lines, inside: bool) -> u32:
+	if not inside or not has_lines: return 1
+	if unresolved: return 3
+	return 2
+
+@export_abi
+pub fn cli_driver_fix_pass(round: u32, wrote: bool) -> u32:
+	if round>=3: return 6
+	if not wrote: return 1
+	if round==2: return 0
+	return 2
+
+// Optional consulted inputs publish metadata. An unmanaged build also
+// watches the first existing ancestor. Other missing inputs inspect
+// lock files beside their nearest node_modules ancestor.
+@export_abi
+pub fn cli_rerun_if_changed(ext: Slice[u8], managed: bool) -> u32:
+	let forma=ext.len==5 and ext.eq_at(0,b"forma")
+	let svg=ext.len==3 and (ext[0]|32)==115 and (ext[1]|32)==118 and (ext[2]|32)==103
+	if not forma and not svg: return 0
+	if managed: return 1
+	return 2

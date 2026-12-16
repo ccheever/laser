@@ -47,7 +47,7 @@ pub fn p2_normal(diag: GMV2, xy: f32, rhs, old: GMV2, first, second, joint: bool
 	if second and yy!=zero: y=p2_floor(x: (rhs.y-xy*x)/yy, joint:)
 	return GMV2(x:, y:)
 
-pub fn p2_capture(vn, gap: f32, swept_rest: bool, h, threshold, approach: f32, responded: bool) -> P2Capture:
+pub fn p2_capture(vn, gap: f32, swept_rest: bool, h, threshold, approach: f32, responded, ieee_zero: bool) -> P2Capture:
 	let zero: f32=0.0
 	let inf=f32_from_bits(0x7f800000)
 	let closing=swept_rest and gap>zero and vn < -threshold
@@ -56,10 +56,12 @@ pub fn p2_capture(vn, gap: f32, swept_rest: bool, h, threshold, approach: f32, r
 	if gap>zero and vn<zero and rate==inf:
 		rate=zero
 		hit=false
-	// Rust min chooses the right operand on a tie and the number if
-	// only one operand is NaN. The two zeros have distinct encodings.
+	// AArch64 minimumNumber keeps either negative zero. The x86-64
+	// lowering selects the right operand when both numbers compare equal.
 	if gap<=p2_positive(-vn*h) and rate!=inf:
-		if vn==vn and not (rate<vn): rate=vn
+		if ieee_zero and rate==zero and vn==zero:
+			rate=f32_from_bits(f32_to_bits(rate)|f32_to_bits(vn))
+		else if vn==vn and not (rate<vn): rate=vn
 	return P2Capture(closing:, approach: rate, responded: hit, bounce: rate < -threshold)
 
 fn p2_pair(a, b: P2BodyVel) -> P2Pair:
@@ -232,7 +234,7 @@ pub fn p2_warm(r: P2Row, old: P2Impulses, a, b: P2BodyVel, shared: bool) -> P2So
 	let pair=p2_apply(a:, b:, n: r.n, na: r.normal.a, nb: r.normal.b, ta: r.tangent.a, tb: r.tangent.b, j:, t:, shared:)
 	return P2Solved(impulses: P2Impulses(j:, t:, first: old.first, second: old.second), pair:)
 
-pub fn p2_record_contact(axis: P2Axis, n, geom: GMV2, count: u32, swept: bool, restitution, h, threshold: f32, a, b: P2BodyVel, old: P2History) -> P2History:
+pub fn p2_record_contact(axis: P2Axis, n, geom: GMV2, count: u32, swept: bool, restitution, h, threshold: f32, a, b: P2BodyVel, old: P2History, ieee_zero: bool) -> P2History:
 	let zero: f32=0.0
 	let vn=p2_zero(p2_speed(axis:, a:, b:, n:))
 	let rest=swept and restitution>zero
@@ -240,13 +242,13 @@ pub fn p2_record_contact(axis: P2Axis, n, geom: GMV2, count: u32, swept: bool, r
 	var rate=old.rate
 	var history=old
 	if count>0:
-		let x=p2_capture(vn: vn.x, gap: pc_norm_zero(geom.x), swept_rest: rest, h:, threshold:, approach: rate.x, responded: old.first)
+		let x=p2_capture(vn: vn.x, gap: pc_norm_zero(geom.x), swept_rest: rest, h:, threshold:, approach: rate.x, responded: old.first, ieee_zero:)
 		history.close0=x.closing
 		history.first=x.responded
 		rate.x=x.approach
 		if x.closing: gap.x=geom.x
 	if count>1:
-		let y=p2_capture(vn: vn.y, gap: pc_norm_zero(geom.y), swept_rest: rest, h:, threshold:, approach: rate.y, responded: old.second)
+		let y=p2_capture(vn: vn.y, gap: pc_norm_zero(geom.y), swept_rest: rest, h:, threshold:, approach: rate.y, responded: old.second, ieee_zero:)
 		history.close1=y.closing
 		history.second=y.responded
 		rate.y=y.approach
@@ -278,7 +280,7 @@ pub fn p2_response(axis: P2Axis, n, geom: GMV2, count: u32, joint: bool, restitu
 // Closed operation set for the scalar solver. The caller selects each phase
 // and supplies the previous return value and the endpoints from the scheduler.
 // 0 refresh, 1 capture, 2 warm, 3 solve, 4 bounce, 5 apply explicit impulses.
-pub fn p2_update(op: u32, old: P2Constraint, c: P2Config, start: bool, first, second: P2Endpoint) -> P2Updated:
+pub fn p2_update(op: u32, old: P2Constraint, c: P2Config, start: bool, first, second: P2Endpoint, ieee_zero: bool) -> P2Updated:
 	let zero: f32=0.0
 	let one: f32=1.0
 	var s=old
@@ -300,7 +302,7 @@ pub fn p2_update(op: u32, old: P2Constraint, c: P2Config, start: bool, first, se
 		s.geom=q.geom
 		s.touching=q.touching
 	else if op==1:
-		let q=p2_record_contact(axis: r.normal, n: r.n, geom: s.geom, count: s.contacts, swept: r.swept, restitution: s.restitution, h: c.h, threshold: c.threshold, a:, b:, old: h)
+		let q=p2_record_contact(axis: r.normal, n: r.n, geom: s.geom, count: s.contacts, swept: r.swept, restitution: s.restitution, h: c.h, threshold: c.threshold, a:, b:, old: h, ieee_zero:)
 		r.gap=q.gap
 		j.first=q.first
 		j.second=q.second

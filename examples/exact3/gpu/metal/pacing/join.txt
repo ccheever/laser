@@ -1,1 +1,5 @@
 gm_pacing.lsrk
+gm_pacing_owner.lsrk
+gm_pacing_jobs.lsrk
+gm_pacing_device.lsrk
+gm_pacing_store.lsrk

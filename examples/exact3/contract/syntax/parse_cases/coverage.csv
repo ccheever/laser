@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/ast/extent_tests.rs,329,test,untouched,0,,Awaiting replay
-contract/syntax/src/parser/collections_tests.rs,125,test,partial,1,parse_cases/oracle/census.lsrk,Four vocabulary rows only
-contract/syntax/tests/extents.rs,74,test,untouched,0,,Awaiting replay
-contract/syntax/tests/it/main.rs,6,test,untouched,0,,Awaiting replay
-contract/syntax/tests/it/parse.rs,1196,test,untouched,0,,Awaiting replay
-contract/syntax/tests/llp1248_slate.rs,348,test,untouched,0,,Awaiting replay
-contract/syntax/tests/llp1254_ergonomics.rs,169,test,untouched,0,,Awaiting replay
-contract/syntax/tests/llp1259_ergonomics.rs,60,test,untouched,0,,Awaiting replay
-contract/syntax/tests/origin_collections.rs,131,test,untouched,0,,Awaiting replay
+contract/syntax/src/ast/extent_tests.rs,329,test,replayed,3,parse_cases/oracle/stream.lsrk parse_cases/oracle/focused.lsrk,17 tests with all expression kinds and source rekeying. Direct K comparison of nested tags and spans. Integrated step spans.
+contract/syntax/src/parser/collections_tests.rs,125,test,replayed,3,parse_cases/oracle/stream.lsrk parse_cases/oracle/focused.lsrk parse_cases/oracle/census.lsrk,6 tests including alternate directions and refusal text. Direct census and 15 declaration inputs.
+contract/syntax/tests/extents.rs,74,test,replayed,3,parse_cases/oracle/stream.lsrk,4 tests including both unnamed 2 MiB stack workers and CRLF node boundaries.
+contract/syntax/tests/it/main.rs,6,test,replayed,3,parse_cases/oracle/stream.lsrk,Integration entry. Runs all parse plus both sibling modules. No separate tests in main.
+contract/syntax/tests/it/parse.rs,1196,test,replayed,3,parse_cases/oracle/stream.lsrk,37 tests covering recovery and coordinates with grammar calls through K. Formatting stays Rust.
+contract/syntax/tests/llp1248_slate.rs,348,test,replayed,3,parse_cases/oracle/stream.lsrk,8 tests including all three fixture scans. Raw and normalized parsing reach K. Rust prints Slate.
+contract/syntax/tests/llp1254_ergonomics.rs,169,test,replayed,3,parse_cases/oracle/stream.lsrk,4 tests including continuation and lowering. Rust compares erased files.
+contract/syntax/tests/llp1259_ergonomics.rs,60,test,replayed,3,parse_cases/oracle/stream.lsrk,3 tests covering options and lists plus view match. Rust prints Slate.
+contract/syntax/tests/origin_collections.rs,131,test,replayed,3,parse_cases/oracle/stream.lsrk,6 tests including declaration reordering and operation order. Rust owns printing.

@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/physics/sources/src/candidates.rs,466,src,partial,1,prepare.lsrk terrain.lsrk transaction.lsrk windows.lsrk index.lsrk slots.lsrk,K checks admission and indexes roots pairs and regions. Rust holds proxies and runs spatial and geometry callbacks
-game/physics/sources/src/contact_world.rs,410,src,partial,1,terrain.lsrk hooks.lsrk windows.lsrk index.lsrk,K locates invalidation runs and reopens the frontier. Rust traverses wakes and holds World and Derived loans
+game/physics/sources/src/candidates.rs,466,src,partial,1,prepare.lsrk terrain.lsrk transaction.lsrk windows.lsrk index.lsrk slots.lsrk owners.lsrk rows.lsrk,K owns path extensions retries and sweep ranges. Rust retains spatial queries and live proxy geometry
+game/physics/sources/src/contact_world.rs,410,src,partial,1,terrain.lsrk hooks.lsrk windows.lsrk index.lsrk owners.lsrk rows.lsrk,K builds sorts deduplicates and searches typed invalidation rows. Rust visits the live World and Derived broadphase
 game/physics/sources/src/hooks.rs,101,src,complete,2,hooks.lsrk,Ordinary ground empty effects and handle projections with ordered shape requests
 game/physics/sources/src/kind.rs,152,src,complete,2,providers.lsrk interface.lsrk,Specialization and producer requests with prior selection and completion validation
 game/physics/sources/src/lib.rs,71,src,complete,2,types.lsrk interface.lsrk,Tagged inputs and refusals with loan table indices and foreign error payloads
-game/physics/sources/src/prescribed.rs,248,src,partial,1,terrain.lsrk windows.lsrk selection.lsrk index.lsrk,K orders meetings and publishes support indices. Rust owns geometry loans and enumeration
-game/physics/sources/src/revise.rs,308,src,partial,2,transaction.lsrk interface.lsrk providers.lsrk windows.lsrk index.lsrk,K orders and stages revisions and checks bindings. Rust captures provider changes and invokes validation callbacks
-game/physics/sources/src/saved.rs,236,src,partial,2,transaction.lsrk slots.lsrk index.lsrk,K searches saved rows and controls ordered validation. Rust owns Data encoding and schema
-game/physics/sources/src/selection.rs,379,src,partial,2,selection.lsrk windows.lsrk,scratch and tile topology and selection decisions. Rust callback traversal
-game/physics/sources/src/slots.rs,292,src,partial,2,slots.lsrk index.lsrk,K indexes provisional names and validates sorted slot references. Rust owns PagedMap storage and Data codecs
+game/physics/sources/src/prescribed.rs,248,src,partial,1,terrain.lsrk windows.lsrk selection.lsrk index.lsrk owners.lsrk rows.lsrk,K constructs both traversal directions and ordered polygon records. Rust supplies live geometry and the fallible closed visitor
+game/physics/sources/src/revise.rs,308,src,partial,2,transaction.lsrk interface.lsrk providers.lsrk windows.lsrk index.lsrk owners.lsrk rows.lsrk,K stages revisions and computes both sets of stale slots using typed snapshots. Rust runs the caller validator and receipt provider
+game/physics/sources/src/saved.rs,236,src,partial,2,transaction.lsrk slots.lsrk index.lsrk owners.lsrk rows.lsrk,K owns the saved index cursor and all validation transitions. Rust supplies the registered Data schema and byte codec
+game/physics/sources/src/selection.rs,379,src,partial,2,selection.lsrk windows.lsrk owners.lsrk rows.lsrk,K walks both fan directions and accumulates ghost points. Rust borrows receipts and invokes held and closed in live queries
+game/physics/sources/src/slots.rs,292,src,partial,2,slots.lsrk index.lsrk owners.lsrk rows.lsrk,K owns a typed reverse feature directory as well as name allocation and reference checks. Rust retains Data-backed PagedMap storage
 game/physics/sources/src/slots_tests.rs,102,test,replayed,1,slots.lsrk transaction.lsrk,Original unit via K name edits and saved validation. Native full case.
 game/physics/sources/src/tier.rs,101,src,complete,2,tier.lsrk,Typed registration and capability schedule with revision solve and publication requests
 game/physics/sources/src/windows.rs,143,src,complete,2,windows.lsrk types.lsrk,ordered motion windows and planar projection

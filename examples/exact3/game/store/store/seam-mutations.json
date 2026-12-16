@@ -1,0 +1,586 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs_sha256": "ce1820ed218f846f96321b68e6750cace438fef6e8e1ebeb5417e71a112ffcb1",
+  "contracts": {
+    "rejected": [
+      "allocator:24",
+      "allocator:25",
+      "allocator:26",
+      "column:31"
+    ],
+    "commands": [
+      "$LASER build $WORK/bounds.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/libbounds.a --json",
+      "rustc --edition=2021 ./oracle/contracts.rs -L $WORK -lstatic=bounds -o $WORK/probe",
+      "$WORK/probe"
+    ]
+  },
+  "files": {
+    "store/schema_owner.lsrk": {
+      "command": "kmutate store/schema_owner.lsrk --root . --run 'source \"$LANE_ROOT/lane-env.sh\" && python3 -B store/oracle/schema.py' --max 40 --jobs 1 --seed 1 --timeout 120 --out $OUT",
+      "seeded": 40,
+      "refused": 40,
+      "samples": [
+        [
+          "18",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "18",
+          "remaining!=0 or count>4294967295-columns",
+          "true",
+          "refused"
+        ],
+        [
+          "18",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "18",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "18",
+          "remaining!=0 or count>4294967295-columns",
+          "false",
+          "refused"
+        ],
+        [
+          "18",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "19",
+          "not bases.push(GsBase(list:, base: columns))",
+          "false",
+          "refused"
+        ],
+        [
+          "19",
+          "not bases.push(GsBase(list:, base: columns))",
+          "true",
+          "refused"
+        ],
+        [
+          "21",
+          "true",
+          "false",
+          "refused"
+        ],
+        [
+          "25",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "25",
+          "remaining==0 or class>1",
+          "false",
+          "refused"
+        ],
+        [
+          "30",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "31",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "32",
+          "true",
+          "false",
+          "refused"
+        ],
+        [
+          "32",
+          "bases.at(i).list==base.list",
+          "false",
+          "refused"
+        ],
+        [
+          "33",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "34",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "34",
+          "members.at(i).member.id==id",
+          "true",
+          "refused"
+        ],
+        [
+          "36",
+          "not alias",
+          "false",
+          "refused"
+        ],
+        [
+          "36",
+          "not alias",
+          "true",
+          "refused"
+        ],
+        [
+          "36",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "38",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "38",
+          "not keys.push(ordinal)",
+          "false",
+          "refused"
+        ],
+        [
+          "38",
+          "not keys.push(ordinal)",
+          "true",
+          "refused"
+        ],
+        [
+          "39",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "39",
+          "not alias",
+          "false",
+          "refused"
+        ],
+        [
+          "39",
+          "not alias",
+          "true",
+          "refused"
+        ],
+        [
+          "43",
+          "not gs_listed_register(edit rows: members, member:, bases: pair.as_slice())",
+          "false",
+          "refused"
+        ],
+        [
+          "43",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "48",
+          "true",
+          "false",
+          "refused"
+        ],
+        [
+          "55",
+          "remaining!=0",
+          "true",
+          "refused"
+        ],
+        [
+          "56",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "58",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "60",
+          "index>=columns-base.base",
+          "false",
+          "refused"
+        ],
+        [
+          "62",
+          "ordinal==4294967295",
+          "true",
+          "refused"
+        ],
+        [
+          "64",
+          "member.list!=list",
+          "false",
+          "refused"
+        ],
+        [
+          "64",
+          "member.list!=list",
+          "true",
+          "refused"
+        ],
+        [
+          "66",
+          "not gs_listed_query(edit rows: members, schema: 1, member:, edit bound: query)",
+          "false",
+          "refused"
+        ],
+        [
+          "66",
+          "not gs_listed_query(edit rows: members, schema: 1, member:, edit bound: query)",
+          "true",
+          "refused"
+        ],
+        [
+          "66",
+          "not",
+          "(removed)",
+          "refused"
+        ]
+      ],
+      "inputs": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "shared/groups/fields.lsrk": "3a6167f6070d0b9a3c3fb9e2325af0f7001a47ad206d34f6221de52ce0a4c2d3",
+          "shared/listed.lsrk": "3cc1623b9891b69efe5dde00149ff08ec3834cd08efddd8f9c3ca404dc030fc1",
+          "store/oracle/schema.py": "3d499998d439f2ad29b709f5abb8621ea77895881f459a370f2df7fce619efa1",
+          "store/oracle/schema_session.rs": "03ce5b1dbb2c62860921ad275a156e6623ec2a0f1a9065551a2f3c0b5db7600a",
+          "store/schema_owner.lsrk": "578ffb8321909dfa1c4095c60730896bff48b8196f57c711ea8b4a61d9148ecb"
+        }
+      }
+    },
+    "store/state.lsrk": {
+      "command": "kmutate store/state.lsrk --root . --run 'source \"$LANE_ROOT/lane-env.sh\" && python3 -B oracle/mutation.py store/state.lsrk' --max 40 --jobs 1 --seed 1 --timeout 120 --out $OUT",
+      "seeded": 40,
+      "refused": 38,
+      "samples": [
+        [
+          "9",
+          "event==0",
+          "false",
+          "refused"
+        ],
+        [
+          "11",
+          "event==1",
+          "false",
+          "refused"
+        ],
+        [
+          "11",
+          "event==1",
+          "true",
+          "refused"
+        ],
+        [
+          "12",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "12",
+          "shared.pages_copied==18446744073709551615",
+          "false",
+          "refused"
+        ],
+        [
+          "14",
+          "event==2",
+          "false",
+          "refused"
+        ],
+        [
+          "16",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "16",
+          "event==3",
+          "true",
+          "refused"
+        ],
+        [
+          "17",
+          "value>1",
+          "true",
+          "refused"
+        ],
+        [
+          "17",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "17",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "19",
+          "event==4",
+          "false",
+          "refused"
+        ],
+        [
+          "19",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "20",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "20",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "20",
+          "value>3",
+          "false",
+          "refused"
+        ],
+        [
+          "32",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "32",
+          "event==1",
+          "false",
+          "refused"
+        ],
+        [
+          "35",
+          "event==2",
+          "false",
+          "refused"
+        ],
+        [
+          "37",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "37",
+          "event==3",
+          "true",
+          "refused"
+        ],
+        [
+          "39",
+          "event==4",
+          "true",
+          "refused"
+        ],
+        [
+          "39",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "42",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "46",
+          "value>255",
+          "true",
+          "refused"
+        ],
+        [
+          "46",
+          "value>255",
+          "false",
+          "refused"
+        ],
+        [
+          "55",
+          "width!=64 and width!=512",
+          "false",
+          "refused"
+        ],
+        [
+          "55",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "55",
+          "width!=64 and width!=512",
+          "true",
+          "refused"
+        ],
+        [
+          "56",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "56",
+          "not gs_loan_contains(start:, len: end)",
+          "true",
+          "refused"
+        ],
+        [
+          "64",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "64",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "65",
+          "not gs_loan_contains(start: index, len: GS_NONE)",
+          "false",
+          "refused"
+        ],
+        [
+          "67",
+          "gs_loan_write(loan:)!=1",
+          "false",
+          "equivalent"
+        ],
+        [
+          "67",
+          "gs_loan_write(loan:)!=1",
+          "true",
+          "refused"
+        ],
+        [
+          "69",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "69",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "69",
+          "not gs_loan_publish(edit loan:, edit marks: unused.as_mut_slice(), track: false)",
+          "false",
+          "equivalent"
+        ],
+        [
+          "69",
+          "not gs_loan_publish(edit loan:, edit marks: unused.as_mut_slice(), track: false)",
+          "true",
+          "refused"
+        ]
+      ],
+      "inputs": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "base/page/table.lsrk": "75b61490757586354ee6d8606c55356f629d3c262a2c5276bc5d20a92893764a",
+          "marks/words.lsrk": "d8ac1da6187dcd1032c26ce1ff29920c2e63a34762f85487ba708e5ca1131f7d",
+          "oracle/adapter/advice.py": "971fda5b667e65d786026cabd04933e691ddd8065805833edf947237b40a493f",
+          "oracle/adapter/bypass.py": "4230fa7f56fcdebc2196e87a2608691b6a6261c22e9660b0407f610c858ec1fc",
+          "oracle/adapter/decoders.py": "4e1964361ac061372cc47a45a29889f36c0153f4c573923c90e44e1f73869fd1",
+          "oracle/adapter/directory.py": "560d22ec2f375443cac442e21eadd13b8887b5bcbe8ce4e0d88d9b8fe1d33f7c",
+          "oracle/adapter/holds.py": "e245eaa72c8eb4ebd6ee045792a45254bc00c5661b546168e1ccc058bc1d09cf",
+          "oracle/adapter/integrate.py": "dd79ef6714c2eb31b5cba5448bd4ff3a5b383c5c33599e0ebfe21f6119b5cfb1",
+          "oracle/adapter/life.py": "81cf17585bed5fbc566c24a87212833a9af31c29ceca6080a2077923ebbd7314",
+          "oracle/adapter/overlay.py": "b86debb3f918ae0051722473828427bdfdbe38d065584903c877a7f14285ad53",
+          "oracle/adapter/page.py": "84160053a754a061e409a1958bae2f1e8f004f4b7d156188dbf5dcf00fbf7154",
+          "oracle/adapter/paged.py": "69c5fa51a928568665618c47dc2216f1637ad3fdb2b6dd0d575173b01ffbd8c7",
+          "oracle/adapter/query.py": "b404e90ff2a533cb54be6612bc32c1053cd5c9ebaec4cc84efb2b46fc037154c",
+          "oracle/adapter/registration.py": "2af0b9231b86d9320267e57bba74116ed871ad06bb8c77085c7373f2183678c7",
+          "oracle/adapter/stats.py": "8a63215b980f869b04e3517b71530fb6a258b405d4451dd0dea3be1206d707eb",
+          "oracle/adapter/ties.py": "5d60a7c710ce536ca4c8b1671a7fb1494cb959102170cf3e117ad67e69a33a76",
+          "oracle/audit.py": "9e59cd0ac9748f395d3996191b90b6ca2fd45498e79a3bfc68449bac0cdbad10",
+          "oracle/base/harvest.py": "2b37a08fdcf122576b3645540ef1ef297242824093f137299c68fd5054a08e36",
+          "oracle/bounded.py": "6b8d24ac81e7db989614caaf3f536b296cb991bc39ce8c2a0d9391ca9ea08a29",
+          "oracle/dependencies.py": "639d68dad045056f3685e3e15618690e044089f16624356d865bc474005f973c",
+          "oracle/extra.py": "270b5fe17aaa52dfe4f8fb3ca6d4ba23e2d17c5016f9536fc5143a767c19dfd9",
+          "oracle/groups.py": "b21bf586e239adb89029d0109d2d1b93f0ad87928b7481e875e1da8c481c7779",
+          "oracle/local.py": "143efa24ec2ca62f5bb83efcffe9bff2f03f02936f16a2145511f01c60b03d7b",
+          "oracle/mutation.py": "ebd7eee1cd6c94fbc2546104b29d20df4436767453004bad4efa058e4e748592",
+          "oracle/owners.py": "de539e82166ea83e1d98b50c09fc74393d11aa12763b007267b9d0b760769e4f",
+          "oracle/portable.py": "20ff1ad36c348cbc68c5881bf0c4bd5d5604c015b886eeeb333b5a9c77cbe122",
+          "oracle/providers.py": "470d659dc65fbded85ef919386758790b628f222b8afe6274cc529b4dacdecd7",
+          "oracle/records.py": "6beb2bc27f170da745a194ad2d6f24df43f2d8b6f6e9f29d1cbb3b07b9983d9c",
+          "oracle/run.py": "8149a2c18fcd2a42925356419e3f03fa25bc43d78d0faf1bb7d9d5deaedb1fa7",
+          "oracle/section.py": "113d875b1a85d247fd21c910d979cd2b44bb781a77e792536b33f78948c301c3",
+          "oracle/shared.py": "271ac8f4647feb974b96fbe8befb3dc1c18d52a3cf1a60cdfa789962544cdaf8",
+          "oracle/test_report.py": "c1da4caca49009b479cef85e16e72a003a898a74f360452b47c00864a2b7db83",
+          "shared/groups/fields.lsrk": "3a6167f6070d0b9a3c3fb9e2325af0f7001a47ad206d34f6221de52ce0a4c2d3",
+          "shared/loan.lsrk": "ceebbbaeba2f96a98aca3d78d46de92cbf6f479cfb6cdec7cfe195f4d67d524d",
+          "store/access.lsrk": "5a93ab462b3332bd22ab39aa95f09654d5e3fb0332fc386d618dd722b25e4aa6",
+          "store/allocator.lsrk": "b4d3dc28acf6d01906e47ff29c4f12a762c0a273e8562108faf12b3fff80faf5",
+          "store/bind.lsrk": "29112fbb6b74b21b052e9114a5d808c3fe52cda66cfba7e56a7127206eb4b380",
+          "store/change.lsrk": "7aa2657d474ef1851d03c241f45d97479faf8bf7f26054bf215a164a09469d3a",
+          "store/column.lsrk": "a111ea66a5712a4bfd3df38b465538b5daf2a80787a6ef1de9cd1a66ea986159",
+          "store/oracle/imports.txt": "ea22a64ad1ae0f839c2a9ea6f2e9b3a8c88550269bdbade0966c4ae8f338be04",
+          "store/oracle/replay.lsrk": "28256253bfb18af73403797bf903cce966958671caa2f1de9f7518d3514aaf72",
+          "store/oracle/schema.py": "3d499998d439f2ad29b709f5abb8621ea77895881f459a370f2df7fce619efa1",
+          "store/oracle/sources.txt": "c755371d2a9762a4c8078b4cd62b7024a2cc9259d615c8a6f7a08e0085616ddd",
+          "store/oracle/vectors.csv": "76eb778000297077ed31b4f06718b5397b41ddedb07bd77d38c19bccbb35794e",
+          "store/state.lsrk": "816c5441c0caa03f2d9282652cdfdc510f335281f8f24cc396f73514465fad07",
+          "types.lsrk": "8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131",
+          "vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+          "vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+          "vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "vendor/data/codec.lsrk": "cc12504ed9eaff96bb29ceef2457420501d50d24bb709574ff8458c1315a2a98",
+          "vendor/data/digest.lsrk": "817b8454b3398edf496fee86feea4fda75bb9551b1c23fea338b24085f70fb93",
+          "vendor/data/refusal.lsrk": "990307623c2e55a95b0d13e9f9ae434cc26bb8eb3b32809ce3eb5fbf4ee9322c",
+          "vendor/data/text.lsrk": "d04a5820e2021f95fb1168027b7934a5eeff6d194110ee751d3e48101d4c6f3f",
+          "vendor/data/types.lsrk": "4d41854129e2bfabcea786cc0c1155b4b32f3ba86c24654b453c3ac105969712"
+        }
+      }
+    }
+  },
+  "totals": {
+    "seeded": 80,
+    "refused": 78
+  }
+}

@@ -1,3 +1,6 @@
-// The origin-group entry named in engine/core-engine/PLAN.md.
-fn eo_write_turn(ticket: u64) -> u32:
-	return ce_apply_origin_writes(ticket)
+// A refused core turn invokes the supplied fallback while its backup
+// is live. A private operation with a fixed K target is insufficient.
+@export_abi
+pub fn eo_apply(ok: bool, backup: u32, fallback: fn(u32) -> u32) -> u32:
+	if ok: return 0
+	return fallback(backup)

@@ -1604,3 +1604,159 @@ weakening guarantees [inferred]:
 The conversion rebuild exists only because the crate's tests read a
 private field. A lazily converted view would remove it without
 touching K.
+
+## Seam: the journal's undo log, published (protocol's journal adopts it)
+
+The crate's second published K is `shared/journal.lsrk`. It holds the
+session's undo log as words a host keeps: a three-word touch stamp, the
+journal's nine words (the stamp, the heads mark and the keyed mark) and
+a seven-word record (tag, key, image word and the mark it displaced).
+Protocol's adapter makes `TxnJournal` keep K's words, so every writer's
+`before_*` call, each replayed record's tag and marks, the paged
+preimage list, the reset step's pops and splices and the outcome
+record's finish take K's answers ([EXPORTS.md](EXPORTS.md),
+[LEAD-NOTES.md](LEAD-NOTES.md)). `journal.rs` (875 lines) is `complete`.
+
+[observed] Findings:
+
+- **The first adapter failed an allocation test.** It held each record
+  as one `(KRecord, Image)` element of 152 bytes. `trim` keeps
+  64 KiB / element-size entries, and `tests/order_allocation.rs` refused
+  the shrink with "memory allocation of 65512 bytes failed". Two lists
+  in lockstep, one of records and one of preimages, keep each element
+  no larger than Rust's `Undo`. The exact-core suite then passed
+  233/233.
+- **A fresh session cannot reach two tags.** The probe panicked on
+  `restore_insets`: insets and the layout environment restore only into
+  linked safe-area state. Their tags are therefore not in `log.bin`. The
+  crate's own suites cover them through the adapter. No layout row
+  stands in a fresh session either, so the stream never pops a layout
+  preimage.
+- **A sentinel collided in the reset test.** The K reset test used the
+  largest u64 both as the budget that drops every stack and as its own
+  failure answer. A drop that popped nothing returned the budget
+  untouched, which read as a failure. The test now passes that value
+  less one. The replay passed 15/15 after the change.
+- **The first-touch test was incomplete.** The first sweep of
+  `shared/journal.lsrk` left a survivor that made every tag without a
+  journal mark compare against the keyed mark. A test with the keyed
+  mark equal to the stamp now refuses it. 37 of 40 faults are refused.
+  The three survivors (one equivalent comparison and two weakened
+  preconditions) are in `mutation-survivors.tsv`.
+- **Two of the new seeds were equivalent.** The first full check
+  refused 100 seeds and let two pass. Dropping keyed from the journal
+  class changes nothing a writer sees, because `first_touch`, `note` and
+  `undo` test the keyed tag itself. The class is read only for the
+  column, carried and invalid tags, and the shared tests check the class
+  table directly. In `core_scratch_left`, `<` for `<=` is the same
+  program, because at equality both branches return `target`. The
+  seeds now move the heads mark onto the keyed words and make a
+  sufficient budget pop nothing.
+- **The protocol files' sweep found gaps in older code.** The seam
+  edited `journal.lsrk`, `scratch.lsrk` and `reserve.lsrk`, so all three
+  were swept. The first sweep refused 29, 27 and 35 of 40 faults, with 5
+  timeouts in scratch, and left 24 survivors. Thirteen were gaps in the
+  tests, not faults in the code. Most were in the journal's Arena form,
+  which the adapter does not call. No test checked that:
+  - single and before refuse another writer's tag;
+  - heads and keyed keep and restore only their own mark;
+  - a replayed column record past its marks is refused;
+  - a refused push pops no earlier record and leaves no layout row;
+  - a scratch step can pop every batch, and a stack already below its
+    target keeps its length;
+  - every record can be forgotten when none is reserved past them.
+
+  New tests refuse all thirteen. The second sweep refused 37, 31 and 36
+  of 40. The five scratch timeouts are faults that make the reset loop
+  never end. The eleven survivors are equivalent at a boundary or weaken
+  a precondition, and are in `mutation-survivors.tsv`.
+- **The adapters compose.** The laws check applies all twelve group
+  adapters to one tree. With protocol's K journal in it, layout's row
+  state goes through the journal as tag 18. Exact-core passed 233, the
+  SDUI host 17, exact-core-plan 186, exact-core-layout 6 and
+  exact-core-engine 248, and the 28 laws tests passed. Lean approved
+  4,004 of the joined crate's sites, with 3,867 residual.
+- **The compiler's import message changed.** The root check's schema
+  phase failed because `oracle/imports.py` expected the old wording, and
+  records with `bool` fields now import flat. The probe was updated, not
+  the compiler.
+- **The check fails without K's answers.**
+  `protocol/oracle/adapter/controls.sh` installs the adapter, changes
+  one K call and runs the exact-core suite. The unchanged adapter passes
+  233 of 233. The suite fails in every control:
+
+  | Control | exact-core |
+  | --- | --- |
+  | first-touch answer replaced by false | 92 of 233 fail |
+  | `core_journal_note` skipped | 55 fail |
+  | `core_journal_begin` skipped | 100 fail |
+  | replay bound replaced by zero | never finishes: a refused turn never replays (stopped after 15 minutes) |
+  | the column mark `core_journal_undo` restores replaced by zero | 1 fails |
+
+  The last control rests on one crate test,
+  `failed_first_touch_and_replay_can_record_again_in_the_same_turn`.
+  A zero mark still differs from every later stamp, so only a second
+  touch within the same turn tells. `log.bin` compares K's eighteen
+  column marks with Rust's after every replay step.
+- **What Rust still owns.** Each writer's typed preimage (a ticket, a
+  keyed collection, a layout row, a style) stays in the adapter's
+  second list. The session's writers undo their own changes. K decides
+  which change is a first touch, what each record holds, which marks
+  return and how far each replay and reset step goes.
+
+### Timing baseline
+
+`protocol/oracle/bench/bench.rs`, built over the K adapter by
+`build-k.sh` and over the unmodified release crate with the same rustc
+flags. The K unit is built `--release` without `--lean`, as geometry's
+bench is. The workloads were fixed before measuring:
+
+- commit: a turn that sets the text of 64 standing nodes and commits
+  (64 first touches), in ns per turn;
+- refuse: the same turn refused, so 64 node records replay, in ns per
+  turn;
+- create: a turn that creates 16 nodes and is refused, so heads, meta
+  and node records replay with their pages, in ns per turn.
+
+Each binary runs seven rounds. The first is warm-up and the median is
+taken over rounds 1 to 6. Ten pairs ran in alternation, stock then K.
+The machine was shared and saturated: the load average was 172 to 180
+on 96 cores (`bench/load.txt`), and protocol's full check was running.
+The raw files are `protocol/oracle/bench/stock-1.txt` to `stock-10.txt`
+and `k-1.txt` to `k-10.txt`.
+
+Medians per run, in pair order:
+
+| Workload | stock | K | K/stock per pair |
+| --- | --- | --- | --- |
+| commit | 70,473 115,320 113,438 55,438 112,436 115,680 71,263 141,240 141,398 102,784 | 144,464 107,968 112,811 123,451 113,559 137,674 75,075 73,872 139,226 121,239 | median 1.03, range 0.52 to 2.23 |
+| refuse | 4,860 4,980 5,332 2,381 5,177 5,395 2,818 5,286 5,425 3,363 | 5,488 3,923 5,499 5,877 5,605 4,703 3,398 2,736 4,858 5,533 | median 1.06, range 0.52 to 2.47 |
+| create | 1,775 3,173 3,107 1,536 3,109 3,059 2,259 2,841 4,588 3,070 | 7,593 5,935 6,698 7,450 8,119 8,007 5,656 4,070 8,273 7,038 | median 2.40, range 1.43 to 4.85 |
+
+[observed] Commit and refuse are inconclusive: the paired ratios
+straddle 1 by a factor of two either way. On this machine that is not
+parity, only a cost too small to separate from the noise. Create is a
+loss in every pair: K takes about 2.4 times as long.
+
+[inferred] The create workload's cost per record is boundary and
+bookkeeping, not the log's logic:
+
+- each first touch is a K call with three slices (state, mark, record)
+  where Rust built an enum in place;
+- the record is written through a slice of seven words, then pushed with
+  a second push of its preimage;
+- each page record also crosses for `core_paged_*`;
+- without `--lean` the K unit keeps each index's runtime check.
+
+Rust stays the shipping path. The row is complete as a port: the check
+shows K owns the work. It is not a replacement.
+
+Language and library changes that could close the gap without
+weakening guarantees [inferred]:
+
+- a host-visible fixed record type, so the adapter passes `CoreUndo`
+  by value instead of a slice of seven words;
+- inlining across the bridge (the C unit is a separate object), so a
+  first-touch test of two words costs no call;
+- one call that notes a record and decides its first touch, as
+  `before_meta` does in Rust.

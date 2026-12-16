@@ -107,7 +107,13 @@ def install(admission, census):
         }''')
     src = splice(src,'        let bytes = source.len();','\n    }',
                  '''        let mut counts=[self.url_bytes.get() as u64,self.url_writes.get() as u64,self.max_single_write_bytes.get() as u64];
-        assert!(k::web_census_work(source.len() as u64,&mut counts).unwrap());
+        let original=counts;
+        if !k::web_census_work(source.len() as u64,true,&mut counts).unwrap() {
+            self.url_bytes.set(counts[0].try_into().unwrap());
+            let _wrapped=std::hint::black_box(usize::MAX)+std::hint::black_box(1usize);
+            counts=original;
+            assert!(k::web_census_work(source.len() as u64,false,&mut counts).unwrap());
+        }
         self.url_bytes.set(counts[0].try_into().unwrap());
         self.url_writes.set(counts[1].try_into().unwrap());
         self.max_single_write_bytes.set(counts[2].try_into().unwrap());''')

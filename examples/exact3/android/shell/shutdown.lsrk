@@ -1,0 +1,10 @@
+// Post inbox must close before Destroy. Drop thermal monitoring only after
+// that notification, then let outstanding holders retain the handle.
+@export_abi
+pub fn ash_close(step: u32, retain: bool) -> u32:
+	if step==0: return 1
+	if step==1: return 2
+	if step==2: return 3
+	if step==3: return 4
+	if retain: return 5
+	return 0

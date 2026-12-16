@@ -1,0 +1,401 @@
+from "spelling.lsrk" import cs_suggestion_step
+
+// See oracle/schema_data.py for the fixed-width rule format. Offsets in
+// CLI_MS_TEXT point to length-prefixed UTF-8 or sequences of u32s.
+fn cli_ms_field(rule, slot: u32) -> u32:
+	return CLI_MS_RULES.read_u32_le(rule*100+slot*4)
+
+fn cli_ms_len(pos: u32) -> u32:
+	return CLI_MS_TEXT.read_u32_le(pos)
+
+fn cli_ms_at(pos, index: u32) -> u32:
+	return CLI_MS_TEXT.read_u32_le(pos+4+4*index)
+
+fn cli_ms_allowed(pos, tag: u32, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<cli_ms_len(pos):
+		let word=cli_ms_at(pos:, index: i)
+		if word==0 and tag==8: return true
+		if word!=0 and tag==6 and cli_mf_eq(a: text, z: CLI_MS_TEXT.tail(word+4).take(cli_ms_len(word))): return true
+	return false
+
+fn cli_ms_suggestion(name: Slice[u8], props: u32) -> u32:
+	facets no_gc, fuel
+	var best: u32=0
+	for pass in 0..<2:
+		for i in 0..<cli_ms_len(props):
+			let key=cli_ms_at(pos: props, index: i*2)
+			let answer=cs_suggestion_step(name:, word: CLI_MS_TEXT.tail(key+4).take(cli_ms_len(key)), previous: CLI_MS_TEXT.tail(best+4).take(cli_ms_len(best)), second: pass!=0, have: best!=0, done: false)
+			if answer==2: return 0
+			if answer==1: best=key
+		if best!=0: break
+	return best
+
+fn cli_ms_fits(row: CliMfNode, rule: u32) -> bool:
+	let mask=cli_ms_field(rule: rule, slot: 0)
+	if mask==0 or (mask&(1<<row.tag))!=0: return true
+	if (mask&32768)==0 or row.tag<9 or row.tag>11: return false
+	let x=cli_mf_float(row)
+	return f64_trunc(x)==x
+
+fn cli_ms_range(row: CliMfNode, rule: u32) -> bool:
+	let lo=cli_ms_field(rule: rule, slot: 10)
+	let hi=cli_ms_field(rule: rule, slot: 11)
+	let x=cli_mf_float(row)
+	if lo!=CLI_MF_FULL and x<i64_to_f64(as_i64(lo)-10): return false
+	if hi==4294967294: return row.tag!=11 or x<18446744073709551616.0
+	return hi==0 or x<=i64_to_f64(as_i64(hi))
+
+// Simultaneous preorder walk. Compare the structure and the decoded
+// values, ignoring the indexes of the two array members at the roots.
+fn cli_ms_equal(t: Arena[CliMfNode], b: Slice[u8], left, right: u32) -> bool:
+	facets no_gc, fuel
+	var x=left
+	var y=right
+	while true:
+		let a=t.at(x)
+		let z=t.at(y)
+		if a.tag!=z.tag or a.count!=z.count: return false
+		if a.tag==11:
+			if f64_from_bits(a.bits)!=f64_from_bits(z.bits): return false
+		else if a.bits!=z.bits: return false
+		if not cli_mf_eq(a: b.tail(t.at(x).k).take(t.at(x).v-t.at(x).k), z: b.tail(t.at(y).k).take(t.at(y).v-t.at(y).k)) or not cli_mf_eq(a: b.tail(t.at(x).v).take(t.at(x).size), z: b.tail(t.at(y).v).take(t.at(y).size)): return false
+		if a.first!=0:
+			x=a.first
+			y=z.first
+			continue
+		while x!=left and t.at(x).next==0:
+			x=t.at(x).parent
+			y=t.at(y).parent
+		if x==left: return true
+		x=t.at(x).next
+		y=t.at(y).next
+	return true
+
+record CliMsIssue:
+	id: u32
+	rule: u32
+	code: u32
+	arg: u32
+
+fn cli_ms_add(edit issues: Arena[CliMsIssue], id, rule, code, arg: u32) -> bool:
+	facets no_gc, fuel
+	return issues.push(CliMsIssue(id:, rule:, code:, arg:))
+
+fn cli_ms_constraints(t: Arena[CliMfNode], b: Slice[u8], id, rule: u32, edit issues: Arena[CliMsIssue]) -> bool:
+	facets no_gc, fuel
+	let row=t.at(id)
+	let text=b.tail(t.at(id).v).take(t.at(id).size)
+	if cli_ms_field(rule: rule, slot: 4)!=0 and not cli_ms_allowed(pos: cli_ms_field(rule: rule, slot: 4), tag: row.tag, text:):
+		if not cli_ms_add(edit issues:, id:, rule:, code: 2, arg: 0): return false
+	if cli_ms_field(rule: rule, slot: 5)!=0 and row.tag!=12:
+		if not cli_ms_add(edit issues:, id:, rule:, code: 3, arg: 0): return false
+	let banned=cli_ms_field(rule: rule, slot: 6)
+	if banned!=0:
+		var reject=cli_ms_allowed(pos: cli_ms_field(rule: banned, slot: 4), tag: row.tag, text:)
+		if cli_ms_field(rule: banned, slot: 8)!=0: reject=row.tag!=6 or cli_ms_pattern(kind: cli_ms_field(rule: banned, slot: 8), s: text)
+		if reject and not cli_ms_add(edit issues:, id:, rule:, code: 4, arg: 0): return false
+	if row.tag==6:
+		var size: u32=0
+		for i in 0..<text.len:
+			if (text[i]&192)!=128: size+=1
+		if size<cli_ms_field(rule: rule, slot: 7) and not cli_ms_add(edit issues:, id:, rule:, code: 5, arg: 0): return false
+		if not cli_ms_pattern(kind: cli_ms_field(rule: rule, slot: 8), s: text):
+			if not cli_ms_add(edit issues:, id:, rule:, code: 6, arg: 0): return false
+	if row.tag>=9 and row.tag<=11 and not cli_ms_range(row:, rule:):
+		if not cli_ms_add(edit issues:, id:, rule:, code: 7, arg: 0): return false
+	if row.tag==1:
+		if row.count<cli_ms_field(rule: rule, slot: 12) and not cli_ms_add(edit issues:, id:, rule:, code: 8, arg: 0): return false
+		if cli_ms_field(rule: rule, slot: 13)!=0 and row.count>cli_ms_field(rule: rule, slot: 13):
+			if not cli_ms_add(edit issues:, id:, rule:, code: 9, arg: 0): return false
+	if row.tag==3:
+		if cli_ms_field(rule: rule, slot: 14)!=0 and row.count>cli_ms_field(rule: rule, slot: 14):
+			if not cli_ms_add(edit issues:, id:, rule:, code: 10, arg: 0): return false
+		let need=cli_ms_field(rule: rule, slot: 18)
+		for i in 0..<cli_ms_len(need):
+			let key=cli_ms_at(pos: need, index: i)
+			if cli_mf_get(t:, b:, obj: id, key: CLI_MS_TEXT.tail(key+4).take(cli_ms_len(key)))==0:
+				if not cli_ms_add(edit issues:, id:, rule:, code: 11, arg: key): return false
+	return true
+
+fn cli_ms_child(t: Arena[CliMfNode], b: Slice[u8], id, rule: u32, edit issues: Arena[CliMsIssue]) -> u32:
+	facets no_gc, fuel
+	let parent=t.at(t.at(id).parent)
+	if parent.tag==1:
+		if cli_ms_field(rule: rule, slot: 15)!=0:
+			var prev=parent.first
+			while prev!=id:
+				if cli_ms_equal(t:, b:, left: prev, right: id):
+					if not cli_ms_add(edit issues:, id:, rule:, code: 12, arg: 0): return CLI_MF_FULL
+					break
+				prev=t.at(prev).next
+		return cli_ms_field(rule: rule, slot: 16)
+	let names=cli_ms_field(rule: rule, slot: 17)
+	let name=b.tail(t.at(id).k).take(t.at(id).v-t.at(id).k)
+	if names!=0:
+		if cli_ms_field(rule: names, slot: 4)!=0 and not cli_ms_allowed(pos: cli_ms_field(rule: names, slot: 4), tag: 6, text: name):
+			if not cli_ms_add(edit issues:, id:, rule: names, code: 2, arg: 1): return CLI_MF_FULL
+		if not cli_ms_pattern(kind: cli_ms_field(rule: names, slot: 8), s: name):
+			if not cli_ms_add(edit issues:, id:, rule: names, code: 6, arg: 0): return CLI_MF_FULL
+	let props=cli_ms_field(rule: rule, slot: 19)
+	for i in 0..<cli_ms_len(props):
+		let key=cli_ms_at(pos: props, index: 2*i)
+		if cli_mf_eq(a: name, z: CLI_MS_TEXT.tail(key+4).take(cli_ms_len(key))): return cli_ms_at(pos: props, index: 2*i+1)
+	let extra=cli_ms_field(rule: rule, slot: 20)
+	if extra!=CLI_MF_FULL: return extra
+	let best=cli_ms_suggestion(name:, props:)
+	if not cli_ms_add(edit issues:, id:, rule:, code: 13, arg: best): return CLI_MF_FULL
+	return 0
+
+record CliMsFrame:
+	id: u32
+	rule: u32
+	phase: u32
+	cursor: u32
+	kind: u32
+	matching: u32
+	accepted: u32
+	mark: u32
+
+fn cli_ms_start(id, rule: u32) -> CliMsFrame:
+	return CliMsFrame(id:, rule:, phase: 0, cursor: 0, kind: 0, matching: 0, accepted: 0, mark: 0)
+
+// Phase 1 walks members. Phase 2 tries the matching alternatives.
+// A sole match keeps its own diagnostics. Other trials are provisional.
+fn cli_manifest_schema(t: Arena[CliMfNode], b: Slice[u8], edit issues: Arena[CliMsIssue]) -> bool:
+	facets no_gc, fuel
+	var stack: Arena[CliMsFrame]=arena_new(0)
+	if not stack.push(cli_ms_start(id: 1, rule: 1)): return false
+	while stack.len!=0:
+		let top=stack.len-1
+		var frame=stack.at(top)
+		let id=frame.id
+		var rule=frame.rule
+		if frame.phase==0:
+			while cli_ms_field(rule: rule, slot: 24)!=0: rule=cli_ms_field(rule: rule, slot: 24)
+			frame.rule=rule
+			let choices=cli_ms_field(rule: rule, slot: 21)
+			if choices!=0:
+				let kind=cli_mf_get(t:, b:, obj: id, key: b"kind")
+				var narrow: u32=0
+				for i in 0..<cli_ms_len(choices):
+					let opt=cli_ms_at(pos: choices, index: i)
+					if not cli_ms_fits(row: t.at(id), rule: opt): continue
+					frame.matching+=1
+					if kind!=0 and cli_ms_allowed(pos: cli_ms_field(rule: opt, slot: 23), tag: t.at(kind).tag, text: b.tail(t.at(kind).v).take(t.at(kind).size)): narrow+=1
+				if narrow!=0:
+					frame.kind=kind
+					frame.matching=narrow
+				frame.mark=issues.len
+				frame.phase=2
+			else:
+				if not cli_ms_fits(row: t.at(id), rule:):
+					if not cli_ms_add(edit issues:, id:, rule:, code: 1, arg: 0): return false
+					stack.pop()
+					continue
+				if not cli_ms_constraints(t:, b:, id:, rule:, edit issues:): return false
+				frame.cursor=t.at(id).first
+				frame.phase=1
+		else if frame.phase==2:
+			if issues.len==frame.mark: frame.accepted+=1
+			if frame.matching!=1:
+				while issues.len>frame.mark: issues.pop()
+		var child: u32=0
+		var next=id
+		if frame.phase==2:
+			let choices=cli_ms_field(rule: rule, slot: 21)
+			let kind=frame.kind
+			while frame.cursor<cli_ms_len(choices):
+				let opt=cli_ms_at(pos: choices, index: frame.cursor)
+				frame.cursor+=1
+				if not cli_ms_fits(row: t.at(id), rule: opt): continue
+				if kind!=0 and not cli_ms_allowed(pos: cli_ms_field(rule: opt, slot: 23), tag: t.at(kind).tag, text: b.tail(t.at(kind).v).take(t.at(kind).size)): continue
+				child=opt
+				break
+			if child==0 and frame.matching!=1 and (frame.accepted==0 or (cli_ms_field(rule: rule, slot: 22)!=0 and frame.accepted!=1)):
+				if not cli_ms_add(edit issues:, id:, rule:, code: 14, arg: 0): return false
+		else:
+			while frame.cursor!=0 and child==0:
+				next=frame.cursor
+				frame.cursor=t.at(next).next
+				child=cli_ms_child(t:, b:, id: next, rule:, edit issues:)
+				if child==CLI_MF_FULL: return false
+		if child==0:
+			stack.pop()
+		else:
+			stack[top]=frame
+			if not stack.push(cli_ms_start(id: next, rule: child)): return false
+	return true
+
+fn cli_ms_pointer(t: Arena[CliMfNode], b: Slice[u8], issue: CliMsIssue, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var path: FixedArray[u32,128]=fixed_new()
+	var depth: u32=0
+	var i=issue.id
+	while i>1:
+		path[depth]=i
+		depth+=1
+		i=t.at(i).parent
+	var n: u32=0
+	while depth>0:
+		depth-=1
+		let at=path[depth]
+		n=cli_mf_put(s: b"/", p: n, edit d:)
+		if t.at(t.at(at).parent).tag==1:
+			n=cli_mf_num(x: as_u64(t.at(at).index), p: n, edit d:)
+		else:
+			let key=b.tail(t.at(at).k).take(t.at(at).v-t.at(at).k)
+			for j in 0..<key.len:
+				if key[j]==126:
+					n=cli_mf_put(s: b"~0", p: n, edit d:)
+				else if key[j]==47:
+					n=cli_mf_put(s: b"~1", p: n, edit d:)
+				else:
+					n=cli_mf_put(s: key.tail(j).take(1), p: n, edit d:)
+	if issue.code==11:
+		let key=issue.arg
+		n=cli_mf_put(s: b"/", p: n, edit d:)
+		n=cli_mf_put(s: CLI_MS_TEXT.tail(key+4).take(cli_ms_len(key)), p: n, edit d:)
+	return n
+
+fn cli_ms_remedy(t: Arena[CliMfNode], b: Slice[u8], issue: CliMsIssue, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	let code=issue.code
+	let rule=issue.rule
+	let id=issue.id
+	let arg=issue.arg
+	if code==1:
+		let ty=cli_ms_field(rule: rule, slot: 1)
+		n=cli_mf_put(s: b"Write a value of type ", p: n, edit d:)
+		n=cli_mf_put(s: CLI_MS_TEXT.tail(ty+4).take(cli_ms_len(ty)), p: n, edit d:)
+		n=cli_mf_put(s: b".", p: n, edit d:)
+	else if code==2:
+		let allowed=cli_ms_field(rule: rule, slot: 3)
+		n=cli_mf_put(s: b"Choose one of ", p: n, edit d:)
+		n=cli_mf_put(s: CLI_MS_TEXT.tail(allowed+4).take(cli_ms_len(allowed)), p: n, edit d:)
+		n=cli_mf_put(s: b" instead of ", p: n, edit d:)
+		if arg==1:
+			n=cli_mf_quote(s: b.tail(t.at(id).k).take(t.at(id).v-t.at(id).k), p: n, edit d:)
+		else:
+			n=cli_mf_value(t:, b:, id: id, p: n, edit d:)
+		n=cli_mf_put(s: b".", p: n, edit d:)
+	else if code==3:
+		n=cli_mf_put(s: b"Use false.", p: n, edit d:)
+	else if code==4 or code==14:
+		n=cli_mf_put(s: b"Use a value allowed by the manifest schema.", p: n, edit d:)
+	else if code==5:
+		n=cli_mf_put(s: b"Write a longer string.", p: n, edit d:)
+	else if code==6:
+		let message=cli_ms_field(rule: rule, slot: 9)
+		n=cli_mf_put(s: CLI_MS_TEXT.tail(message+4).take(cli_ms_len(message)), p: n, edit d:)
+	else if code==7:
+		n=cli_mf_put(s: b"Use a number within the manifest schema's range.", p: n, edit d:)
+	else if code==8:
+		n=cli_mf_put(s: b"Add the required array entries.", p: n, edit d:)
+	else if code==9:
+		n=cli_mf_put(s: b"Use at most ", p: n, edit d:)
+		n=cli_mf_num(x: as_u64(cli_ms_field(rule: rule, slot: 13)), p: n, edit d:)
+		n=cli_mf_put(s: b" array entries.", p: n, edit d:)
+	else if code==10:
+		n=cli_mf_put(s: b"Remove the excess object members.", p: n, edit d:)
+	else if code==11:
+		n=cli_mf_put(s: b"Add the required member `", p: n, edit d:)
+		n=cli_mf_put(s: CLI_MS_TEXT.tail(arg+4).take(cli_ms_len(arg)), p: n, edit d:)
+		n=cli_mf_put(s: b"`.", p: n, edit d:)
+	else if code==12:
+		n=cli_mf_put(s: b"Remove duplicate ", p: n, edit d:)
+		n=cli_mf_value(t:, b:, id: id, p: n, edit d:)
+		n=cli_mf_put(s: b".", p: n, edit d:)
+	else if arg==0:
+		n=cli_mf_put(s: b"Remove unknown key `", p: n, edit d:)
+		n=cli_mf_put(s: b.tail(t.at(id).k).take(t.at(id).v-t.at(id).k), p: n, edit d:)
+		n=cli_mf_put(s: b"`.", p: n, edit d:)
+	else:
+		n=cli_mf_put(s: b"Replace unknown key `", p: n, edit d:)
+		n=cli_mf_put(s: b.tail(t.at(id).k).take(t.at(id).v-t.at(id).k), p: n, edit d:)
+		n=cli_mf_put(s: b"` with `", p: n, edit d:)
+		n=cli_mf_put(s: CLI_MS_TEXT.tail(arg+4).take(cli_ms_len(arg)), p: n, edit d:)
+		n=cli_mf_put(s: b"` or remove it.", p: n, edit d:)
+	return n
+
+fn cli_ms_prefix(issue: CliMsIssue, p: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=p
+	if n>1:
+		n=cli_mf_put(s: b",", p: n, edit d:)
+	let code=issue.code
+	let rule=issue.rule
+	if code==14 or (code==1 and cli_ms_field(rule: rule, slot: 2)==0):
+		n=cli_mf_put(s: b"[\"manifest-type\",", p: n, edit d:)
+	else if code==11:
+		n=cli_mf_put(s: b"[\"manifest-required\",", p: n, edit d:)
+	else if code==12:
+		n=cli_mf_put(s: b"[\"manifest-duplicate\",", p: n, edit d:)
+	else if code==13:
+		n=cli_mf_put(s: b"[\"manifest-unknown-key\",", p: n, edit d:)
+	else:
+		n=cli_mf_put(s: b"[\"manifest-value\",", p: n, edit d:)
+	return n
+
+fn cli_mf_diagnostics(t: Arena[CliMfNode], b: Slice[u8], semantic: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var issues: Arena[CliMsIssue]=arena_new(0)
+	if not cli_manifest_schema(t:, b:, edit issues:): return CLI_MF_FULL
+	var tmp: Arena[u8]=arena_new(0)
+	while tmp.len<d.len or tmp.len<8:
+		if not tmp.push(0): return CLI_MF_FULL
+	var n: u32=0
+	var skip: u32=0
+	n=cli_mf_put(s: b"[", p: n, edit d:)
+	for j in 0..<issues.len:
+		let issue=issues.at(j)
+		n=cli_ms_prefix(issue:, p: n, edit d:)
+		let len=cli_ms_pointer(t:, b:, issue:, edit d: tmp.as_mut_slice())
+		if len==CLI_MF_FULL: return CLI_MF_FULL
+		if true:
+			let ptr=tmp.as_slice().take(len)
+			if ptr.len>=8 and ptr.eq_at(0,b"/widgets"): skip=skip|1
+			if ptr.len>=16 and ptr.eq_at(0,b"/live_activities"): skip=skip|2
+			if ptr.len>=6 and ptr.eq_at(0,b"/watch"): skip=skip|4
+			n=cli_mf_quote(s: ptr, p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+		let arg=issue.arg
+		let id=issue.id
+		if issue.code==11:
+			n=cli_mf_quote(s: CLI_MS_TEXT.tail(arg+4).take(cli_ms_len(arg)), p: n, edit d:)
+		else if issue.code==13:
+			n=cli_mf_quote(s: b.tail(t.at(id).k).take(t.at(id).v-t.at(id).k), p: n, edit d:)
+		else:
+			n=cli_mf_put(s: b"null", p: n, edit d:)
+		let size=cli_ms_remedy(t:, b:, issue:, edit d: tmp.as_mut_slice())
+		if size==CLI_MF_FULL: return CLI_MF_FULL
+		n=cli_mf_put(s: b",", p: n, edit d:)
+		n=cli_mf_quote(s: tmp.as_slice().take(size), p: n, edit d:)
+		n=cli_mf_put(s: b"]", p: n, edit d:)
+	for j in 0..<4:
+		if not semantic: break
+		if (skip&(1<<j))!=0: continue
+		var size: u32=0
+		if j==0: size=cli_manifest_widgets(t:, b:, emit: false, edit d: tmp.as_mut_slice())
+		if j==1: size=cli_manifest_live_activities(t:, b:, emit: false, edit d: tmp.as_mut_slice())
+		if j==2: size=cli_manifest_watch(t:, b:, emit: false, edit d: tmp.as_mut_slice())
+		if j==3: size=cli_manifest_auth(t:, b:, emit: false, edit d: tmp.as_mut_slice())
+		if size==CLI_MF_FULL: return CLI_MF_FULL
+		if size==0 or tmp.at(0)!=33: continue
+		if n>1:
+			n=cli_mf_put(s: b",", p: n, edit d:)
+		n=cli_mf_put(s: b"[\"manifest-value\",", p: n, edit d:)
+		if j==0:
+			n=cli_mf_put(s: b"\"/widgets\"", p: n, edit d:)
+		if j==1:
+			n=cli_mf_put(s: b"\"/live_activities\"", p: n, edit d:)
+		if j==2:
+			n=cli_mf_put(s: b"\"/watch\"", p: n, edit d:)
+		if j==3:
+			n=cli_mf_put(s: b"\"/auth\"", p: n, edit d:)
+		n=cli_mf_put(s: b",null,", p: n, edit d:)
+		n=cli_mf_quote(s: tmp.as_slice().take(size).tail(1), p: n, edit d:)
+		n=cli_mf_put(s: b"]", p: n, edit d:)
+	n=cli_mf_put(s: b"]", p: n, edit d:)
+	return n

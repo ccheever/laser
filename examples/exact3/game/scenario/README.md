@@ -16,16 +16,16 @@ share this interface. No independent copy of game types is permitted.
 | Scenario named, new, renderer, prove_scratch, inject, step, expect, line, run | ScLine, sc_add_line, sc_line_at, sc_origin, sc_initialize, sc_execute, sc_validate, sc_stop, sc_transfer, sc_after, sc_enqueue, sc_cue_name | Builder freezes the start, name, renderer token, flags and ordered lines. One runner owns progress, journal and samples, stops on failure, releases temporary views and publishes the stopping save. |
 | ScenarioFault | ScFault | Debug caller selects one injected fault, never saved. |
 | Condition new, name and ConditionValue new | sc_payload, sc_condition | Builder stores name and callback index. Host supplies each read-only observation. |
-| JournalRange, BudgetKind (Display), Budget | sc_range, sc_budget_name, sc_budget | Observer borrows tick samples and journal, never advances. |
+| JournalRange, BudgetKind (Display), Budget | sc_range, sc_budget_name, ScTickSample, sc_sample_put, sc_sample_values, sc_budget | Observer borrows tick samples and journal, never advances. |
 | LookTarget instance, instance_parts, Display and Look entity, inside_view, inside_safe_area, at_least | ScTarget, sc_target, sc_target_matches, sc_look_edit, sc_look, sc_observe_value, sc_observe_text | Builder owns key bytes, query reads renderer results. |
-| Pin, RollbackInput new | sc_payload, sc_pin, sc_rollback | Builder owns expected save and dated event. Runner owns speculative captures until restore, publishes confirmed output once. |
-| Step press, release, hold, pointer, message, axis, advance, wait, checkpoint_restore, rollback, rollback_with, save_load, record_replay | sc_shape, sc_payload, sc_step | Each step owns input payloads. Runner charges only ticks advanced, collects even after a failed advance. |
+| Pin, RollbackInput new | sc_payload, sc_pin, sc_rollback, sc_resim_tick | Builder owns expected save and dated event. Runner owns speculative captures until restore, publishes confirmed output once. |
+| Step press, release, hold, pointer, message, axis, advance, wait, checkpoint_restore, rollback, rollback_with, save_load, record_replay | ScAuthored, sc_shape, sc_payload, sc_step | Each step owns input payloads. Runner charges only ticks advanced, collects even after a failed advance. |
 | Expect world, cue, message, look, budget, pin and Line | sc_payload, ScLine, sc_caption, sc_look, sc_matches, sc_pin | Scenario stores expectations. Observer publishes one verdict and optional pin per line. |
-| Anchor and ViewStart new, safe_area, anchor | sc_view_data, sc_view_request, sc_unit, sc_dimensions, sc_point | Start holds sizes, scale, insets and ordered named rectangles. |
+| Anchor and ViewStart new, safe_area, anchor | ScScreen, sc_screen_put, sc_view_data, sc_view_request, sc_unit, sc_dimensions, sc_point | Start holds sizes, scale, insets and ordered named rectangles. |
 | PersonSettings, From for Settings | sc_settings | Start stores preferences. Runner supplies proof settings. |
 | PlayerStart new, from_bindings | sc_actions, sc_binding, sc_has_action | Player owns sorted unique names. Bindings are borrowed. |
 | Origin and Start new, save, save_with, capsule, view, player, settings | ScOrigin, sc_freeze, sc_blob, sc_origin | Start owns argument, save, content or capsule bytes and views and players. Sim and renderer own their resources. |
-| Status, LineReport new, Summary new | sc_count, sc_header, sc_publish | Report owns text, counts and ordered lines. |
+| Status, LineReport new, Summary new | ScVerdict, sc_verdict_put, sc_count, sc_header, sc_publish | Report owns text, counts and ordered lines. |
 | PinEvidence new, PinReport new | sc_profile, sc_triple | K chooses profile and target from host facts. Report retains hashes and evidence. |
 | RunOutcome opened, refused, refusal and JournalEntry message, cue, tick | sc_header, sc_entry_tick | Report retains refusal and delivered values in delivery order. |
 | Report opened, refused, name, lines, outcome, journal, bytes, passed, assert, Display | sc_begin_report, sc_publish, sc_passed, sc_format | Report owner publishes bytes, caller asserts and drops. First failure precedes header unless opening was refused. |
@@ -80,6 +80,16 @@ allocation is retained across calls.
   supplies bytes, threads, opaque resources, filesystem operations and
   Wasm addresses. No K function retains a slice across calls.
 
+[The shared records](types.lsrk) and [row operations](rows.lsrk) hold
+private runner state. K checks the view layout and copies scale, size
+and insets as raw bits on opening. The runner reuses that geometry
+through restore. The live View still needs Rust anchor objects. K
+stores authored operands with key and blob boundaries, computes the
+upload delta per tick, and selects the budget column. Pending verdicts
+carry a position, status and two indices. Publication moves the original
+strings into the editable report. Generated Rust bindings lend the
+backing arrays for each call.
+
 Feedback uses an AVL tree in K. The adapter supplies comparisons of opaque
 cause values as K requests them. K stores stable response bucket numbers,
 rotates nodes and selects the in-order traversal for Debug. Rust stores
@@ -104,6 +114,9 @@ binary SHA-256 and the output of `rustc --version`. Use Rust 1.100.1
 with the wasm32-unknown-unknown target, an offline Cargo cache, Python
 3.9 or newer, Node, clang, llvm-ar and wasm-ld. NATIVE_CLANG and
 WASM_CLANG can select separate drivers. Native macOS uses the stock linker.
+The Wasm driver selects wasm-ld by absolute path when available. On a
+Linux system without a linker on PATH, the check also looks alongside
+rustc’s target libraries for its gcc-ld wrapper.
 
 ```sh
 env -u RUST_TREE ./check.sh build
@@ -116,7 +129,8 @@ env -u RUST_TREE ./check.sh build
 The check compares every vendored base source with the published snapshots
 under ../../base/snapshot. Set BASE_SNAPSHOTS to that directory when
 copying this crate away from the repository. An edited or outdated copy
-fails. The newest snapshot in the reviewed checkout is 006. The build
+fails. The reviewed copy is 007. Each file must match the latest
+published bytes. An identical release with a new number passes. The build
 also checks [the reviewed Lean counts](lean-baseline.json). A different
 compiler requires a new explicit review of both targets.
 
@@ -124,7 +138,9 @@ The build command verifies and builds native64 and wasm32 from the
 committed K modules alone. The default command builds stock Rust,
 harvests fresh vectors, tests both targets, builds private workspaces,
 runs the JS example and its fault controls, and requires each manual
-mutation to fail a named test. It compares a million generated inputs
+mutation to fail a named test. The driver checks Laser test report
+version 2 for the complete list of names, path and verdicts. It rejects
+invalidated entries and compiler errors. It compares a million generated inputs
 per parser against Rust and seeds bypasses of the K bindings. See the
 [audit response](AUDIT-RESPONSE.md) for inputs and result checks. Cargo's JSON messages supply artifact paths. Builds use
 `--offline --locked`. The benchmark runs optimized paired samples.
@@ -149,11 +165,21 @@ timeout or failing baseline fails the sweep. [Survivor notes](mutation-survivors
 describe equivalent changes. The all command runs the default and sweep
 checks in order.
 
+For a compiler transition, [the incremental check](oracle/previous.py)
+takes a previous copy of this crate including its mutation-evidence.json.
+Use the two commands recorded in the [mutation evidence](mutation-evidence.json)
+from the crate root with TMPDIR set to the scenario-port output
+directory, the same compiler environment as check.sh and the previous
+copy in place of PREVIOUS_CRATE. The report checks the previous join,
+vectors, suite hashes and test selection code. It keeps the original
+pin and binary digest only when the file and its selected tests match
+byte for byte. It runs the entire control suite on the current pin.
+
 The source counts below exclude checked-in vectors, raw timings, mutation
 data, the binding list and generated artifacts. Count each file once, including comments and
-blank lines. The 2,288 lines of scenario K exclude every vendor and oracle
-file. The harness in oracle/ is 3,468 lines, the adapter in oracle/adapter/
-is 2,242 lines. The reference frame encoder lives with the harness.
+blank lines. The 2,387 lines of scenario K exclude every vendor and oracle
+file. The harness in oracle/ is 3,743 lines, the adapter in oracle/adapter/
+is 2,319 lines. The reference frame encoder lives with the harness.
 All scaffolding is excluded from port credit.
 
 ## Reading the evidence

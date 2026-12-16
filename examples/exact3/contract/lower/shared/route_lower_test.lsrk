@@ -1,0 +1,131 @@
+from "route_lower.lsrk" import ClRoutePiece, ClRouteGuards, cl_route_path, cl_route_encoding, cl_guard_begin, cl_guard_code, cl_guard_resources, cl_guard_committed
+
+fn cl_route_carrier_case(i: u32) -> bool:
+  facets fuel
+  var p: FixedArray[u32,25]=fixed_new()
+  var h: FixedArray[u32,4096]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  p[0]=1
+  p[1]=1
+  p[3]=1
+  p[15]=1
+  p[17]=1
+  p[18]=4
+  var parts: Arena[ClRoutePiece]=arena_new(0)
+  p[11]=i
+  let r=cl_route_path(edit parts:, generation: 3, p: p.as_slice(), route: b"r", args: b"", kinds: b"", table: b"r/:id", edit heap: h.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if i==0:
+    if r!=0xe00000000 or parts.len!=0: return false
+  else if i==7:
+    if (r>>32)!=12 or parts.len!=0: return false
+  else:
+    if r!=11 or parts.len!=2: return false
+    let a=parts.at(0)
+    let b=parts.at(1)
+    if a.input!=5 or a.kind!=0 or a.length!=1 or dst[a.input]!=47 or a.ops!=0: return false
+    if b.kind!=1 or b.input!=1 or b.length!=0 or b.generation!=3: return false
+    if i==1 or i==2 or i==5:
+      if b.ops!=10: return false
+    else if b.ops!=11: return false
+  return true
+
+pub fn test_cl_route_carrier() -> bool:
+  facets fuel
+  for i in 0..<8:
+    if not cl_route_carrier_case(i:): return false
+  return true
+
+pub fn test_cl_route_query() -> bool:
+  facets fuel
+  var p: FixedArray[u32,25]=fixed_new()
+  var h: FixedArray[u32,4096]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  p[0]=1
+  p[1]=1
+  p[2]=2
+  p[3]=1
+  p[5]=1
+  p[7]=8
+  p[11]=1
+  p[15]=1
+  p[17]=1
+  p[18]=1
+  var parts: Arena[ClRoutePiece]=arena_new(0)
+  let r=cl_route_path(edit parts:, generation: 1, p: p.as_slice(), route: b"r", args: b"_context", kinds: b"", table: b"r/", edit heap: h.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if r!=26 or parts.len!=3 or parts.at(2).kind!=2 or parts.at(2).input!=1 or parts.at(2).ops!=12: return false
+  if cl_route_encoding(parts:, generation: 1, index: 2, string: false, id_string: false)!=13: return false
+  if cl_route_encoding(parts:, generation: 1, index: 2, string: false, id_string: true)!=12: return false
+  if cl_route_encoding(parts:, generation: 2, index: 2, string: true, id_string: false)!=4294967295: return false
+  if cl_route_encoding(parts:, generation: 1, index: 3, string: false, id_string: false)!=4294967295: return false
+  let text=parts.at(1)
+  if text.ops!=8 or text.length!=10 or not dst.as_slice().eq_at(text.input,b"?_context="): return false
+  return cl_route_path(edit parts:, generation: 1, p: p.as_slice(), route: b"r", args: b"_context", kinds: b"", table: b"r/", edit heap: h.as_mut_slice(), edit dst: dst.as_mut_slice())==0xfffffffe00000000
+
+pub fn test_cl_guard_order() -> bool:
+  facets fuel
+  let names=b"\x01\x01\x00\x00\x00\x01\x00\x00\x00ab\x01\x01\x00\x00\x00\x01\x00\x00\x00bb\x01\x01\x00\x00\x00\x01\x00\x00\x00cb"
+  var parents: FixedArray[u32,3]=fixed_new()
+  parents[0]=4294967295
+  parents[2]=1
+  var schedule: FixedArray[u32,6]=fixed_new()
+  var ledger: FixedArray[u32,10]=fixed_new()
+  var result: FixedArray[u32,5]=fixed_new()
+  var label: FixedArray[u8,2]=fixed_new()
+  let off=b"\x00\x00\x00"
+  ledger[0]=1
+  var s=cl_guard_begin(generation: 2, row: 2, names:, parents: parents.as_slice(), excluded: off, edit schedule: schedule.as_mut_slice(), edit ledger: ledger.as_mut_slice())
+  if s.phase!=1 or s.size!=6 or s.row!=2 or s.cursor!=0 or ledger[0]!=0: return false
+  for i in 0..<3:
+    if schedule[2*i]!=i or schedule[2*i+1]!=1: return false
+  if cl_guard_code(edit state: s, generation: 3, cursor: 0, offset: 4, length: 5, schedule: schedule.as_slice(), ledger: ledger.as_slice())!=5: return false
+  if cl_guard_code(edit state: s, generation: 2, cursor: 2, offset: 4, length: 5, schedule: schedule.as_slice(), ledger: ledger.as_slice())!=5: return false
+  if cl_guard_code(edit state: s, generation: 2, cursor: 0, offset: 4, length: 5, schedule: schedule.as_slice(), ledger: ledger.as_slice())!=2: return false
+  if s.target!=1 or s.offset!=4 or s.length!=5 or s.phase!=2: return false
+  let res=b"\x00\x01\x00\x00\x00\x00\x00\x00\x00r"
+  let slots=b"\x00\x0b\x00\x00\x00\x00\x00\x00\x00@route_hold"
+  let pending=b"\x01\x07\x00\x00\x00\x01\x00\x00\x00pendingx"
+  if cl_guard_resources(edit state: s, generation: 2, cursor: 0, form: 2, ident: b"x", available: res, requested: res, slots:, defaults: pending, fields: b"", edit ledger: ledger.as_mut_slice(), edit result: result.as_mut_slice().take_mut(4), edit label: label.as_mut_slice())!=4294967295: return false
+  if ledger[0]!=0 or s.phase!=2: return false
+  if cl_guard_resources(edit state: s, generation: 2, cursor: 0, form: 2, ident: b"x", available: res, requested: res, slots:, defaults: pending, fields: b"", edit ledger: ledger.as_mut_slice(), edit result: result.as_mut_slice(), edit label: label.as_mut_slice())!=5: return false
+  if s.phase!=3 or ledger[0]!=1 or result[0]!=0 or result[1]!=0 or result[2]!=0 or result[3]!=2 or result[4]!=0 or not label.as_slice().eq_at(0,b"!x"): return false
+  if cl_guard_committed(edit state: s, generation: 1, cursor: 0)!=5 or cl_guard_committed(edit state: s, generation: 2, cursor: 0)!=1: return false
+  if cl_guard_code(edit state: s, generation: 2, cursor: 2, offset: 4, length: 5, schedule: schedule.as_slice(), ledger: ledger.as_slice())!=1: return false
+  if s.cursor!=4 or ledger[0]!=1: return false
+  if cl_guard_code(edit state: s, generation: 2, cursor: 4, offset: 4, length: 6, schedule: schedule.as_slice(), ledger: ledger.as_slice())!=2: return false
+  if cl_guard_resources(edit state: s, generation: 2, cursor: 4, form: 0, ident: b"", available: res, requested: b"", slots:, defaults: pending, fields: pending, edit ledger: ledger.as_mut_slice(), edit result: result.as_mut_slice(), edit label: label.as_mut_slice())!=4: return false
+  if result[0]!=4294967295 or result[1]!=4294967295 or ledger[0]!=2: return false
+  if cl_guard_committed(edit state: s, generation: 2, cursor: 4)!=0 or s.phase!=0: return false
+  return cl_guard_committed(edit state: s, generation: 2, cursor: 4)==5
+
+pub fn test_cl_guard_invalid() -> bool:
+  facets fuel
+  let name=b"\x01\x01\x00\x00\x00\x01\x00\x00\x00aa"
+  var parent: FixedArray[u32,1]=fixed_new()
+  var schedule: FixedArray[u32,2]=fixed_new()
+  var ledger: FixedArray[u32,4]=fixed_new()
+  var label: FixedArray[u8,2]=fixed_new()
+  var result: FixedArray[u32,4]=fixed_new()
+  let cycle=cl_guard_begin(generation: 2, row: 0, names: name, parents: parent.as_slice(), excluded: b"\x00", edit schedule: schedule.as_mut_slice(), edit ledger: ledger.as_mut_slice())
+  parent[0]=4294967295
+  let small=cl_guard_begin(generation: 2, row: 0, names: name, parents: parent.as_slice(), excluded: b"\x00", edit schedule: schedule.as_mut_slice(), edit ledger: ledger.as_mut_slice().take_mut(3))
+  let skip=cl_guard_begin(generation: 2, row: 0, names: name, parents: parent.as_slice(), excluded: b"\x01", edit schedule: schedule.as_mut_slice(), edit ledger: ledger.as_mut_slice())
+  if cycle.phase!=5 or small.phase!=5 or skip.phase!=0 or skip.size!=0: return false
+  var s=cl_guard_begin(generation: 2, row: 0, names: name, parents: parent.as_slice(), excluded: b"\x00", edit schedule: schedule.as_mut_slice(), edit ledger: ledger.as_mut_slice())
+  if cl_guard_code(edit state: s, generation: 2, cursor: 0, offset: 7, length: 8, schedule: schedule.as_slice().take(1), ledger: ledger.as_slice())!=5: return false
+  if cl_guard_code(edit state: s, generation: 2, cursor: 0, offset: 7, length: 8, schedule: schedule.as_slice(), ledger: ledger.as_slice().take(0))!=5: return false
+  ledger[0]=2
+  if cl_guard_code(edit state: s, generation: 2, cursor: 0, offset: 7, length: 8, schedule: schedule.as_slice(), ledger: ledger.as_slice())!=5: return false
+  ledger[0]=0
+  if cl_guard_code(edit state: s, generation: 2, cursor: 0, offset: 7, length: 8, schedule: schedule.as_slice(), ledger: ledger.as_slice())!=2: return false
+  if cl_guard_code(edit state: s, generation: 2, cursor: 0, offset: 7, length: 8, schedule: schedule.as_slice(), ledger: ledger.as_slice())!=5: return false
+  for i in 0..<4:
+    var g: u64=2
+    var c: u32=0
+    var want: u32=4294967295
+    if i==0: g+=1
+    if i==1: c+=1
+    if i==2: want=4
+    let n=cl_guard_resources(edit state: s, generation: g, cursor: c, form: 0, ident: b"", available: b"", requested: b"", slots: b"", defaults: b"", fields: b"", edit ledger: ledger.as_mut_slice(), edit result: result.as_mut_slice(), edit label: label.as_mut_slice())
+    if n!=want: return false
+  if cl_guard_committed(edit state: s, generation: 2, cursor: 2)!=5: return false
+  return cl_guard_committed(edit state: s, generation: 2, cursor: 0)==0

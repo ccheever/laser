@@ -7,7 +7,7 @@ pub fn web_design_lookup(installed: Slice[u8], spans: Slice[u32], text: Slice[u8
 	if result.len<2: return 1
 	if spans.len%7!=0 or row.len!=7: return 2
 	if row[6]>2: return 2
-	let next=WebDesignRoute(start: 0, file: row[0], a: row[1], b: row[2], c: row[3], d: row[4], e: row[5], policy: as_u8(row[6]), same: 0)
+	let next=WebDesignRoute(hash: 0, start: 0, file: row[0], a: row[1], b: row[2], c: row[3], d: row[4], e: row[5], policy: as_u8(row[6]), same: 0)
 	let cost=web_design_parts(next)
 	if cost+as_u64(next.file)!=as_u64(text.len): return 2
 	if not web_design_valid_route(text:, r: next): return 2

@@ -13,7 +13,13 @@ if [[ ${1:-} != build ]]; then
 fi
 cd "$TMPDIR"
 echo "$TMPDIR"
+ulimit -c 0
+unset FMT_BYPASS FMT_FILE
+export FMT_GROUP="$group" FMT_WORK="$TMPDIR"
+python3 "$group/../oracle/join.py" . lex tree
+cp joined.lsrk prefix.lsrk
 python3 "$group/../oracle/join.py" . lex tree format
+cat "$group/../cursor/cst_build.lsrk" >>joined.lsrk
 "$LASER" verify graph.lsrk --lean --target=native64 >verify.log
 grep 'Lean-certified' verify.log
 "$LASER" build joined.lsrk --release --lean --target=native64 --emit-abi "$TMPDIR/abi" --static-lib "$TMPDIR/libfmt.a" >native.log
@@ -25,9 +31,17 @@ cmp vectors.tsv "$group/oracle/vectors.tsv"
 rustc --edition 2024 --crate-name format_ffi --crate-type rlib abi/joined.rs -O -L "$TMPDIR" -l static=fmt -o libformat_ffi.rlib
 if [[ ${1:-} == bench ]]; then source "$group/oracle/bench.sh"; exit; fi
 python3 "$group/oracle/replay.py" >vectors.lsrk
-cat joined.lsrk vectors.lsrk >cases.lsrk
-"$LASER" test cases.lsrk --json --pilot-fuel 200000000 >test.json
-sed 's/if x==at: return/if x!=at: return/' cases.lsrk >fault.lsrk
-if "$LASER" test fault.lsrk --json >fault.json; then exit 1; fi
+source "$group/oracle/adapter/run.sh"
+source "$group/oracle/adapter/probe.sh"
+source "$group/oracle/fuzz.sh"
+python3 "$group/oracle/documents.py" >documents.lsrk
+sed -n '1,5p' "$group/../lex/tests.lsrk" >fixture.lsrk
+cat joined.lsrk vectors.lsrk documents.lsrk fixture.lsrk "$group/tests.lsrk" >cases.lsrk
+"$LASER" test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000 >test.json
+bash "$group/oracle/wasm.sh" | tee wasm.result
+python3 "$group/oracle/seeds.py"
+if "$LASER" test fault.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000 >fault.json; then exit 1; else test "$?" = 1; fi
+source "$group/oracle/adapter/bypass.sh"
 python3 "$group/oracle/evidence.py"
 echo "$TMPDIR/evidence.json"
+if [[ ${1:-} == mutate ]]; then bash "$group/oracle/mutate.sh"; fi

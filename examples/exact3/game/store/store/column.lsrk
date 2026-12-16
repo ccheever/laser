@@ -1,0 +1,72 @@
+// Only the table owner can tell whether a slot in an older epoch is
+// shared. A hot page has already passed that check for this epoch.
+@export_abi
+pub fn gs_column_prepare(prepared, page: u32, every: bool) -> bool:
+	return every or prepared!=page
+
+@export_abi
+pub fn gs_column_detach(owned_epoch, epoch: u64, present, shared: bool) -> bool:
+	return owned_epoch!=epoch and present and shared
+
+// Two start revisions followed by current and previous eight-word sets.
+// The first write since the watermark rotates all words, even empty ones.
+@export_abi
+pub fn gs_column_turn(edit starts: Slice[u64], edit bits: Slice[u64], watermark, revision: u64) -> bool:
+	requires starts.len==2
+	requires bits.len==16
+	if starts[0]>=watermark: return false
+	for i in 0..<8:
+		bits[8+i]=bits[i]
+		bits[i]=0
+	starts[1]=starts[0]
+	starts[0]=revision
+	return true
+
+// The caller has finished detaching the page. Zero is revision overflow.
+// A synchronous loan ends before the next component hook can run.
+@export_abi
+pub fn gs_column_mark(edit stamps: Slice[u64], edit recent: Slice[u64], row: u32, revision: u64) -> u64:
+	requires stamps.len==64 or stamps.len==512
+	requires recent.len==8
+	requires row<stamps.len
+	let next=gs_advance(revision)
+	if next==0: return 0
+	stamps[row]=next
+	let w=row>>6
+	recent[w]=gs_page_publish(word: recent[w], row:)
+	return next
+
+// clock holds the global revision and the number of stamps published.
+// 0 partial page, 1 whole-page floor, 2 revision overflow. In the last
+// case the caller still charges and keeps the completed prefix.
+@export_abi
+pub fn gs_column_publish(edit stamps: Slice[u64], edit recent: Slice[u64], words: Slice[u64], edit clock: Slice[u64], revision: u64, each, skip: bool) -> u32:
+	requires words.len==1 or words.len==8
+	requires stamps.len==words.len*64
+	requires recent.len==8
+	requires clock.len==2
+	clock[1]=0
+	var full=not each and not skip
+	var last=GS_NONE
+	for i in 0..<words.len:
+		let word=words[i]
+		if word!=18446744073709551615: full=false
+		if word!=0: last=i*64+(63-clz64(word))
+	if full: return 1
+	for i in 0..<words.len:
+		recent[i]=recent[i]|words[i]
+	for i in 0..<words.len:
+		var bits=words[i]
+		for b in 0..<64:
+			if bits==0: break
+			let row=i*64+ctz64(bits)
+			bits=bits&(bits-1)
+			if skip and row==last: continue
+			var mark=revision
+			if each:
+				mark=gs_advance(clock[0])
+				if mark==0: return 2
+				clock[0]=mark
+			stamps[row]=mark
+			clock[1]=clock[1]+1
+	return 0

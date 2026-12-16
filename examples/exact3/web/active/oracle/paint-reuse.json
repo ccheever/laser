@@ -1,0 +1,10 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "probe_sha256": "b97d7ec52072257ccb44e93b669f6aa83aa873fa5948f5a808f93cb2060f036f",
+  "bridge_sha256": "5c7810668af7b29693b1b112ae8e8a513b2ef415280f9bb1a628b66b049af429",
+  "command": "cargo test --offline --locked -p exact-static-web --test active_paint_probe -- --nocapture",
+  "exit": 101,
+  "output": "   Compiling ibex-bc v0.1.0 (https://github.com/expo/ibex3?branch=main#d0d501f0)\n   Compiling ring v0.17.14\n   Compiling brotlic-sys v0.2.5\n   Compiling ibex-compile v0.1.0 (https://github.com/expo/ibex3?branch=main#d0d501f0)\n   Compiling exact-js-ibex-compile v0.1.0 ($TMPDIR/tree/js/ibex-compile)\n   Compiling exact-trust v0.1.0 ($TMPDIR/tree/trust)\n   Compiling exact-delivery v0.1.0 ($TMPDIR/tree/delivery)\n   Compiling exact-js-ts-build v0.1.0 ($TMPDIR/tree/js/ts-build)\n   Compiling brotlic v0.8.4\n   Compiling exact-static-web v0.1.0 ($TMPDIR/tree/web)\n    Finished `test` profile [unoptimized] target(s) in 1m 03s\n     Running tests/active_paint_probe.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/7174791e6c0363ca/out/active_paint_probe-7174791e6c0363ca)\n\nrunning 1 test\nplans=10000 wrong=[4138, 861] fresh_clone_ok=4999\n\nthread 'paint_reuse' (1053893281) panicked at web/tests/active_paint_probe.rs:58:5:\nassertion `left == right` failed\n  left: [4138, 861]\n right: [0, 0]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\ntest paint_reuse ... FAILED\n\nfailures:\n\nfailures:\n    paint_reuse\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s\n\nerror: test failed, to rerun pass `-p exact-static-web --test active_paint_probe`\n"
+}

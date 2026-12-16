@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/argument.lsrk	14	1	prior==18446744073709551615	true	SURVIVED	39	if prior==18446744073709551615: return true
+editing/argument.lsrk	30	1	fields.len<4 or cli_use_views_new(p:)==0 or dst.len<2	true	refused	9	if fields.len<4 or cli_use_views_new(p:)==0 or dst.len<2: return -1
+editing/argument.lsrk	43	1	p[at]==0	false	refused	9	if p[at]==0:
+editing/argument.lsrk	43	1	==	!=	refused	8	if p[at]==0:
+editing/argument.lsrk	46	1	<	<=	refused	1	for j in 0..<styles.len:
+editing/argument.lsrk	47	1	styles[j]!=p[at+1]	true	refused	9	if styles[j]!=p[at+1]: continue
+editing/argument.lsrk	56	1	==	!=	refused	8	if prior==18446744073709551615: return 0
+editing/argument.lsrk	68	1	==	!=	refused	8	if args[i*4+1]==prop.len and names.eq_at(args[i*4],prop): return as_i64(i)+1
+editing/argument.lsrk	80	1	or	and	SURVIVED	39	if value.len==0 or value[0]!=34: return base_quote(s: value,edit dst:)
+editing/argument.lsrk	81	1	not ses_edit_numeric(tag:,child:)	true	refused	8	else if not ses_edit_numeric(tag:,child:): return -2
+editing/argument.lsrk	93	1	attrs.len%7!=0	false	SURVIVED	35	if attrs.len%7!=0: return -1
+editing/argument.lsrk	97	1	as_u32(next)!=as_u32(next>>32)	true	SURVIVED	37	if as_u32(next)!=as_u32(next>>32): return -2
+editing/argument.lsrk	98	1	<	<=	refused	1	for i in 0..<attrs.len/7:
+editing/argument.lsrk	100	1	or	and	SURVIVED	49	if attrs[a]!=line or attrs[a+1]!=col or attrs[a+2]==0: continue
+editing/argument.lsrk	101	1	attrs[a+4]!=property.len or not names.eq_at(attrs[a+3],property)	true	refused	9	if attrs[a+4]!=property.len or not names.eq_at(attrs[a+3],property): continue
+editing/argument.lsrk	110	1	reason==1	true	refused	9	if reason==1:
+editing/argument.lsrk	114	1	==	!=	refused	9	else if reason==3 or reason==4 or reason==5:
+editing/argument.lsrk	114	1	reason==3 or reason==4 or reason==5	false	refused	9	else if reason==3 or reason==4 or reason==5:
+editing/argument.lsrk	119	1	==	!=	refused	9	if reason==4:
+editing/argument.lsrk	121	1	reason==5	true	refused	8	if reason==5:

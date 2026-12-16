@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+owned/reading.lsrk	8	1	>	>=	refused	2	if step>4: return 0
+owned/reading.lsrk	8	1	step>4	false	refused	2	if step>4: return 0
+owned/reading.lsrk	9	1	<	<=	refused	2	if dst.len<48: return 0
+owned/reading.lsrk	9	1	dst.len<48	true	refused	2	if dst.len<48: return 0
+owned/reading.lsrk	11	1	step==4	true	refused	2	if step==4:
+owned/reading.lsrk	15	1	step==0	false	refused	2	if step==0:
+owned/reading.lsrk	23	1	==	!=	refused	2	if step==0: n=4
+owned/reading.lsrk	23	1	step==0	false	refused	2	if step==0: n=4
+owned/reading.lsrk	41	1	!=	==	refused	2	if events.len%3!=0 or keys.len%32!=0 or sources.len%32!=0: return 18446744073709551615
+owned/reading.lsrk	41	1	or	and	refused	2	if events.len%3!=0 or keys.len%32!=0 or sources.len%32!=0: return 18446744073709551615
+owned/reading.lsrk	41	1	!=	==	refused	2	if events.len%3!=0 or keys.len%32!=0 or sources.len%32!=0: return 18446744073709551615
+owned/reading.lsrk	41	1	!=	==	refused	3	if events.len%3!=0 or keys.len%32!=0 or sources.len%32!=0: return 18446744073709551615
+owned/reading.lsrk	43	1	keys.len/32!=count	true	refused	1	if keys.len/32!=count: return 18446744073709551615
+owned/reading.lsrk	43	1	keys.len/32!=count	false	refused	2	if keys.len/32!=count: return 18446744073709551615
+owned/reading.lsrk	46	1	<	<=	refused	0	for i in 0..<count:
+owned/reading.lsrk	48	1	==	!=	refused	2	if events[p]==0: continue
+owned/reading.lsrk	49	1	events[p]!=1 or calls>=jobs.len/2	true	refused	1	if events[p]!=1 or calls>=jobs.len/2: return 18446744073709551615
+owned/reading.lsrk	49	1	events[p]!=1 or calls>=jobs.len/2	false	refused	2	if events[p]!=1 or calls>=jobs.len/2: return 18446744073709551615
+owned/reading.lsrk	49	1	!=	==	refused	2	if events[p]!=1 or calls>=jobs.len/2: return 18446744073709551615
+owned/reading.lsrk	52	1	j>0	false	refused	1	while j>0:
+owned/reading.lsrk	55	1	==	!=	refused	2	if events[q]==0 and events[p+1]==events[q+1] and events[p+2]==events[q+2]:
+owned/reading.lsrk	55	1	==	!=	refused	2	if events[q]==0 and events[p+1]==events[q+1] and events[p+2]==events[q+2]:
+owned/reading.lsrk	55	1	events[q]==0 and events[p+1]==events[q+1] and events[p+2]==events[q+2]	false	refused	1	if events[q]==0 and events[p+1]==events[q+1] and events[p+2]==events[q+2]:
+owned/reading.lsrk	56	1	true	false	refused	2	found=true
+owned/reading.lsrk	58	1	not found	true	refused	1	if not found: return 18446744073709551615
+owned/reading.lsrk	61	1	<	<=	refused	2	while src<sources.len/32:
+owned/reading.lsrk	62	1	sources.eq_at(32*src,key)	true	refused	2	if sources.eq_at(32*src,key): break
+owned/reading.lsrk	64	1	src==sources.len/32	true	refused	2	if src==sources.len/32: return 18446744073709551615
+owned/reading.lsrk	64	1	==	!=	refused	2	if src==sources.len/32: return 18446744073709551615
+owned/reading.lsrk	69	1	<	<=	refused	2	while k<table.len and table[k].a<src:
+owned/reading.lsrk	69	1	and	or	refused	2	while k<table.len and table[k].a<src:
+owned/reading.lsrk	69	1	k<table.len and table[k].a<src	false	refused	2	while k<table.len and table[k].a<src:
+owned/reading.lsrk	71	1	k==table.len or table[k].a!=src	false	refused	3	if k==table.len or table[k].a!=src:
+owned/reading.lsrk	71	1	or	and	refused	2	if k==table.len or table[k].a!=src:
+owned/reading.lsrk	72	1	not	(removed)	refused	2	if not table.push(row): return 18446744073709551615
+owned/reading.lsrk	72	1	not table.push(row)	true	refused	2	if not table.push(row): return 18446744073709551615
+owned/reading.lsrk	72	1	not table.push(row)	false	refused	2	if not table.push(row): return 18446744073709551615
+owned/reading.lsrk	74	1	>	>=	refused	2	while m>k:
+owned/reading.lsrk	74	1	m>k	false	refused	2	while m>k:
+owned/reading.lsrk	80	1	<	<=	refused	0	for i in 0..<table.len:

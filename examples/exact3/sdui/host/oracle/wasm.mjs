@@ -16,3 +16,11 @@ for (const name of process.argv.slice(2)) {
     process.exitCode=1
   }
 }
+if (!process.env.SH_WASM) {
+  const {exports:e} = await WebAssembly.instantiate(module)
+  for (const [words,bytes,status] of [[4,4,0],[5,4,4],[4,5,4]]) {
+    assert.equal(e.laser_probe_sh_publish(words,bytes,64),status,`loan ${words},${bytes}`)
+    if (!status) assert.equal(new DataView(e.memory.buffer).getUint32(64,true),3)
+    console.log("checked loan",words,bytes,status)
+  }
+}

@@ -15,12 +15,7 @@
     let code=crate::ffi::gb_slots(entry.stage.clone() as u32,mappings.len() as u32,&input,&runtime,&mut result).unwrap();
     match code {
         0=>(),
-        1..=3=>{
-            let kind=["buffer","texture","sampler"][code as usize-1];
-            let n=result[0];
-            return Err(format!("Metal {kind} slot {n} exceeds the available {n} slots"));
-        }
-        4=>return Err("runtime storage binding arrays are unsupported".into()),
+        1..=4=>return Err(slot_text(code,result[0])),
         _=>unreachable!(),
     }
     let optional=|n:u32|u8::try_from(n).ok();

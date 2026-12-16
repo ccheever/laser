@@ -1,0 +1,53 @@
+from "file_map.lsrk" import WebFile, web_files_none, web_files_load, web_files_insert, web_files_store, web_files_stored_len
+
+// Drawings::read inserts into two publication maps it borrows from its
+// caller (SEAMS.tsv publication-files): `inputs`, one drawer module under
+// its provenance key, and `assets`, the served modules and the carrier.
+// Each root loads the caller's flat map into shared/file_map.lsrk storage,
+// inserts with BTreeMap::insert semantics and stores the whole map back.
+
+// Append the stored flat map to sink.
+fn web_draw_store_map(edit sink: Arena[u8],index: Arena[WebFile],bytes: Arena[u8]) -> bool:
+	let n=web_files_stored_len(index)
+	if n>4294967295: return false
+	var flat: Arena[u8]=arena_new(0)
+	for i in 0..<as_u32(n):
+		if not flat.push(0): return false
+	if web_files_store(index:,bytes:,edit dst: flat.as_mut_slice())!=as_i64(n): return false
+	return web_draw_put(edit buf: sink,s: flat.as_slice())
+
+// inputs.insert(key, bytes). The result is the whole map as a flat list.
+@export_abi
+pub fn web_draw_publish_input(inputs,key,content: Slice[u8],edit dst: Slice[u8]) -> i64:
+	if not web_draw_text(key): return -2
+	var index: Arena[WebFile]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not web_files_load(edit index:,edit bytes:,flat: inputs): return -3
+	if web_files_insert(edit index:,edit bytes:,path: key,content:)==web_files_none(): return -1
+	var sink: Arena[u8]=arena_new(0)
+	if not web_draw_store_map(edit sink:,index:,bytes:): return -1
+	return web_draw_copy(s: sink.as_slice(),edit dst:)
+
+// The carrier and modules of web_drawing_emit inserted into the caller's
+// assets map, in emit order (modules by index, then the carrier script).
+// Result: framed carrier URL, framed name table, then the whole map as a
+// flat list. No drawer publishes nothing and leaves the map alone (0).
+@export_abi
+pub fn web_drawing_publish(s: Slice[u8],transport: u8,assets: Slice[u8],edit dst: Slice[u8]) -> i64:
+	var bundle: Arena[u8]=arena_new(0)
+	let rc=web_draw_emit_bundle(s:,transport:,edit buf: bundle)
+	if rc<0: return rc
+	if bundle.len==0: return 0
+	let b=bundle.as_slice()
+	var pos: u32=0
+	let url=web_draw_span(s: b,edit pos:)
+	let names=web_draw_span(s: b,edit pos:)
+	var index: Arena[WebFile]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not web_files_load(edit index:,edit bytes:,flat: assets): return -3
+	if not web_files_load(edit index:,edit bytes:,flat: b.tail(pos)): return -1
+	var sink: Arena[u8]=arena_new(0)
+	if not web_draw_blob(edit buf: sink,s: b.tail(url.start).take(url.count)): return -1
+	if not web_draw_blob(edit buf: sink,s: b.tail(names.start).take(names.count)): return -1
+	if not web_draw_store_map(edit sink:,index:,bytes:): return -1
+	return web_draw_copy(s: sink.as_slice(),edit dst:)

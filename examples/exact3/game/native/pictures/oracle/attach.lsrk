@@ -1,0 +1,72 @@
+pub fn test_attach_0() -> bool:
+	let a=gnw_attach(renewal: false,strict: false,reject: false,reply: 0)
+	return a.tolerate==false and a.outcome==0
+pub fn test_attach_1() -> bool:
+	let a=gnw_attach(renewal: false,strict: true,reject: false,reply: 0)
+	return a.tolerate==false and a.outcome==0
+pub fn test_attach_2() -> bool:
+	let a=gnw_attach(renewal: false,strict: false,reject: true,reply: 0)
+	return a.tolerate==false and a.outcome==2
+pub fn test_attach_3() -> bool:
+	let a=gnw_attach(renewal: false,strict: true,reject: true,reply: 0)
+	return a.tolerate==false and a.outcome==2
+pub fn test_attach_4() -> bool:
+	let a=gnw_attach(renewal: true,strict: false,reject: false,reply: 0)
+	return a.tolerate==true and a.outcome==0
+pub fn test_attach_5() -> bool:
+	let a=gnw_attach(renewal: true,strict: true,reject: false,reply: 0)
+	return a.tolerate==false and a.outcome==0
+pub fn test_attach_6() -> bool:
+	let a=gnw_attach(renewal: true,strict: false,reject: true,reply: 0)
+	return a.tolerate==true and a.outcome==2
+pub fn test_attach_7() -> bool:
+	let a=gnw_attach(renewal: true,strict: true,reject: true,reply: 0)
+	return a.tolerate==false and a.outcome==2
+pub fn test_attach_8() -> bool:
+	let a=gnw_attach(renewal: false,strict: false,reject: false,reply: 1)
+	return a.tolerate==false and a.outcome==1
+pub fn test_attach_9() -> bool:
+	let a=gnw_attach(renewal: false,strict: true,reject: false,reply: 1)
+	return a.tolerate==false and a.outcome==1
+pub fn test_attach_10() -> bool:
+	let a=gnw_attach(renewal: false,strict: false,reject: true,reply: 1)
+	return a.tolerate==false and a.outcome==1
+pub fn test_attach_11() -> bool:
+	let a=gnw_attach(renewal: false,strict: true,reject: true,reply: 1)
+	return a.tolerate==false and a.outcome==1
+pub fn test_attach_12() -> bool:
+	let a=gnw_attach(renewal: true,strict: false,reject: false,reply: 1)
+	return a.tolerate==true and a.outcome==1
+pub fn test_attach_13() -> bool:
+	let a=gnw_attach(renewal: true,strict: true,reject: false,reply: 1)
+	return a.tolerate==false and a.outcome==1
+pub fn test_attach_14() -> bool:
+	let a=gnw_attach(renewal: true,strict: false,reject: true,reply: 1)
+	return a.tolerate==true and a.outcome==1
+pub fn test_attach_15() -> bool:
+	let a=gnw_attach(renewal: true,strict: true,reject: true,reply: 1)
+	return a.tolerate==false and a.outcome==1
+pub fn test_attach_16() -> bool:
+	let a=gnw_attach(renewal: false,strict: false,reject: false,reply: 2)
+	return a.tolerate==false and a.outcome==3
+pub fn test_attach_17() -> bool:
+	let a=gnw_attach(renewal: false,strict: true,reject: false,reply: 2)
+	return a.tolerate==false and a.outcome==3
+pub fn test_attach_18() -> bool:
+	let a=gnw_attach(renewal: false,strict: false,reject: true,reply: 2)
+	return a.tolerate==false and a.outcome==3
+pub fn test_attach_19() -> bool:
+	let a=gnw_attach(renewal: false,strict: true,reject: true,reply: 2)
+	return a.tolerate==false and a.outcome==3
+pub fn test_attach_20() -> bool:
+	let a=gnw_attach(renewal: true,strict: false,reject: false,reply: 2)
+	return a.tolerate==true and a.outcome==3
+pub fn test_attach_21() -> bool:
+	let a=gnw_attach(renewal: true,strict: true,reject: false,reply: 2)
+	return a.tolerate==false and a.outcome==3
+pub fn test_attach_22() -> bool:
+	let a=gnw_attach(renewal: true,strict: false,reject: true,reply: 2)
+	return a.tolerate==true and a.outcome==3
+pub fn test_attach_23() -> bool:
+	let a=gnw_attach(renewal: true,strict: true,reject: true,reply: 2)
+	return a.tolerate==false and a.outcome==3

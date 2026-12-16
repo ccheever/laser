@@ -1,0 +1,4 @@
+// A receiving row is selected when the caller provides its StyleId.
+record KsReceiverProbe:
+	row: u32
+	convert: fn(u32) -> bool

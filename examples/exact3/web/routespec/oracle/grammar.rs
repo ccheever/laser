@@ -68,6 +68,9 @@ fn routespec_generated_plans() {
             raw.query_params.push(exact_plan::QueryParamsRow { name });
         }
         for j in 0..next() % 4 {
+            // The first parameter keeps the shared name; later ones may
+            // differ, so identity deduplication compares distinct names.
+            let name = if j == 0 { name } else { ids[(next() as usize) % ids.len()] };
             raw.route_params.push(RouteParamsRow {
                 route: RoutesId(0),
                 name,
@@ -79,7 +82,7 @@ fn routespec_generated_plans() {
                 enum_values: list,
             });
         }
-        if i % 3 != 0 {
+        for _ in 0..(i % 3 != 0) as u32 + (i % 11 == 0) as u32 {
             raw.redirects.push(RedirectsRow {
                 from_pattern: pattern,
                 to_route: RoutesId((i % 17 == 0) as u32),
@@ -177,8 +180,11 @@ fn routespec_generated_codecs() {
     const WORDS: [&str; 14] = [
         "a", "b", "t", "", "x", "é", "🙂", "\"", "\\", "\n", "\0", "</script>", "next", "a b",
     ];
-    const PATTERNS: [&str; 12] = [
+    // Segments the location canonicalizer respells (spaces, quotes,
+    // backslashes, percent signs, non-ASCII) as well as plain ones.
+    const PATTERNS: [&str; 22] = [
         "/", "", "/a", "/:x", "/a/:x", "/:x/:y", "//", "/b/:x/c", "x", "/:", "/é/:🙂", "/a/",
+        "/a b", "/\"q\"/:x", "/a\\b", "/%41", "/%", "/~é", "/a?b", "/#", "/:x/a b/:y", "/A/%2f",
     ];
     let presentations: Vec<_> = (0..=255u8)
         .filter_map(exact_plan::RoutePresentation::from_wire)
@@ -276,7 +282,7 @@ fn routespec_generated_codecs() {
                 + 2 * spec.has_route_scoped_queries() as u8
                 + 4 * spec.has_typed_params() as u8;
             super::save(3, Packet(d.0.clone()), [bits]);
-            if i < 60 {
+            if i < 400 {
                 super::save(0, d, &expected);
             }
         }
