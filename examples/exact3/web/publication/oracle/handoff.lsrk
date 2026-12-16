@@ -21,3 +21,36 @@ pub fn test_web_publication_page() -> bool:
 	if web_publication_sample_page(data:, fields: ends.as_slice().take(13), fragment: false, embedded: false, shape: b"S", edit dst: dst.as_mut_slice())!= -3: return false
 	ends[11]=4
 	return web_publication_sample_page(data:, fields: ends.as_slice(), fragment: false, embedded: false, shape: b"S", edit dst: dst.as_mut_slice())== -3
+
+pub fn test_web_publication_session_loan() -> bool:
+	let options=WebBuild(app: 1, destination: 1, development: 1, fragment: 0)
+	var dev=web_dev_session(0)
+	var job=web_publication_cached(options:, observed: true, edit dev:)
+	if not job.observe or job.generation!=1 or job.compiler!=1 or job.assets!=0: return false
+	var stale=job
+	stale.generation=2
+	if web_publication_release_cache(edit job: stale, edit dev:, exit_code: 0, present: true): return false
+	if not web_publication_release_cache(edit job:, edit dev:, exit_code: 0, present: true) or dev.assets!=1: return false
+	if web_publication_release_cache(edit job:, edit dev:, exit_code: 0, present: true): return false
+	job=web_publication_cached(options:, observed: false, edit dev:)
+	if job.observe or job.generation!=2 or job.assets!=1 or dev.assets!=0: return false
+	if not web_publication_release_cache(edit job:, edit dev:, exit_code: 1, present: true) or dev.assets!=0: return false
+	job=web_publication_cached(options:, observed: false, edit dev:)
+	return web_publication_release_cache(edit job:, edit dev:, exit_code: 0, present: false) and dev.assets==0
+
+pub fn test_web_publication_notes() -> bool:
+	var ends: FixedArray[u32,5]=fixed_new()
+	ends[0]=20
+	ends[1]=21
+	ends[2]=22
+	ends[3]=23
+	ends[4]=24
+	let data=b"web.ts-check-skippedAxyL"
+	var dst: FixedArray[u8,64]=fixed_new()
+	let want=b"B\nwarning: AC\nwarning: L"
+	if web_publication_notes(original: b"B", data:, ends: ends.as_slice(), findings: 2, control: b"C", edit dst: dst.as_mut_slice().take_mut(want.len))!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	if web_publication_notes(original: b"B", data:, ends: ends.as_slice(), findings: 2, control: b"C", edit dst: dst.as_mut_slice().take_mut(want.len-1))!= -1: return false
+	if web_publication_notes(original: b"B", data:, ends: ends.as_slice(), findings: 3, control: b"C", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_publication_notes(original: b"\xff", data:, ends: ends.as_slice(), findings: 2, control: b"C", edit dst: dst.as_mut_slice())!= -2: return false
+	ends[4]=22
+	return web_publication_notes(original: b"B", data:, ends: ends.as_slice(), findings: 2, control: b"C", edit dst: dst.as_mut_slice())== -3

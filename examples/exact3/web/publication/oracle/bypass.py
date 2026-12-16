@@ -30,7 +30,7 @@ env['BINDINGS']=str(out)
 units={
     'bypass':['cover','fallback','admit','warning','layout_warning'],
     'scale':['route_css','regions','embed_start','embed_usage','module','summary','web_bundle_module'],
-    'handoff':['page'],
+    'handoff':['page','cached','release_cache','notes'],
     'file_compare':['collect','seal','missing','provenance'],
     'effect_compare':['effects','request','accept'],
     'strings':['script','web_fragment_document'],
@@ -49,6 +49,9 @@ for name in sorted(names):
     a=code.index('{',code.index('pub fn '+name+'('))+1
     b=code.index('    Ok(out_ret)',a)
     change={
+        'web_publication_cached':'out_ret.observe = !out_ret.observe',
+        'web_publication_release_cache':'dev.assets ^= 1',
+        'web_publication_notes':'dst[0] ^= 1',
         'web_publication_page':'dst[0] ^= 1',
         'web_publication_embed_start':'out_ret.phase ^= 1',
         'web_publication_request':'out_ret.operation ^= 1',

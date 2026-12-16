@@ -17,10 +17,22 @@ def run(work,src,limit=1_000_000):
     ref+='use projection::Page;\n'+scale[scale.index('struct Plan {'):scale.index('mod output {')]
     fragment=script
     fragment=fragment[fragment.index('pub(crate) fn fragment_document('):]
-    ref+='mod embed_build {\npub(crate) use super::bundle_module;\n'+fragment[:fragment.index('\n}')+2]+'\n}\n'
+    ref+='mod embed_build {\npub(crate) use super::{bundle_module,render};\n'+fragment[:fragment.index('\n}')+2]+'\n}\n'
     adapter=Path('oracle/adapter/embed.rs').read_text()
     ref+=adapter[adapter.index('pub(crate) fn render'):adapter.index('pub fn build_embed')]
     body=Path('oracle/handoff.rs').read_text().replace('/* stock page */',stock)
+    entry=(src/'build_entry.rs').read_text()
+    body=body.replace('/* original session */',entry[entry.index('#[derive(Default)]\npub struct DevSession'):entry.index('fn build_cached(')])
+    body=body.replace('/* take */',entry[entry.index('census.asset_cache = Some(std::mem::take'):entry.index('    let compiled;')])
+    body=body.replace('/* restore */',entry[entry.index('    if result.exit_code == 0 {'):entry.index('    result\n}')])
+    for label,key in [('findings','warnings'),('layout','layout_warnings')]:
+        start=entry.index('for warning in &prepared.'+key)
+        indent=entry[entry.rindex('\n',0,start)+1:start]
+        body=body.replace('/* stock '+label+' */',entry[start:entry.index('\n'+indent+'}',start)+len(indent)+2])
+    skipped=(src/'app_data_types.rs').read_text().split('const SKIPPED: Id = Id {')[1].split('name: ')[1].split(',')[0]
+    body=body.replace('/* skipped id */',skipped)
+    for file in ('cache.rs','notes.rs'):
+        body=body.replace('include!("adapter/'+file+'");', Path('oracle/adapter',file).read_text())
     generated=work/'handoff.rs'
     generated.write_text(ref+body.replace('1_000_000',f'{limit:_}'))
     env=dict(os.environ,BINDINGS=str(work/'publication.rs'),PRIVATE_HISTORY=str(work/'history.rs'),
