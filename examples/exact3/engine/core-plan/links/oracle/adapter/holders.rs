@@ -149,5 +149,5 @@ impl PlanRef {
 }
 
 impl AsRef<Plan> for PlanRef {
-    fn as_ref(&self) -> &Plan { self }
+    fn as_ref(&self) -> &Plan { std::ops::Deref::deref(self) }
 }
