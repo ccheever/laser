@@ -1364,3 +1364,23 @@ retention and transaction decisions. The mutation audit refused
 477 out of 480 changes. Three were equivalent and none timed out.
 Lean counted 7,624 approved and 3,482 residual sites. This remains
 partial file coverage.
+
+### Forma CLI and server
+
+At 73b61bddb1 the observer ran all 79 pinned integration cases and
+captured 729 observations. Checks passed 3,828 comparisons per target
+including 292 streams carried from the line reader through the
+method boundary, response, event and flush, and six raw packet cases.
+The intentional crash has no answer. The 760 mutation samples had
+749 refusals, eleven documented equivalents and no timeout. The
+release and Wasm builds recorded 14,079 approved and 6,637 residual
+sites. The response fields from other groups are provider loans.
+The server has no live stdio adapter in the combined crate yet.
+
+The journal uses the CLI path group's JSON reader and the Forma
+view temporary name parser unchanged. Cursor, quoting, SHA-256,
+UTF-8, numeric formatting and ordered JSON use base snapshot 007.
+The local code supplies parent ordering, duplicate-aware stale names,
+the bounded queue of issued inverses, file publication, recovery,
+wire framing and output policy. Changing a reply loop in the
+joined test to two explicit writes resolved a Lean cutpoint failure.
