@@ -29,9 +29,12 @@ fn cl_elements_replay(keys: Slice[u8],active: bool,ids,flags: Slice[u8]) -> bool
 pub fn test_cl_elements_binding_failure() -> bool:
   facets fuel
   var slots: Arena[u32]=arena_new(0)
-  if not cl_elements_slots(edit slots:,count: 2) or slots.len!=4: return false
+  if not cl_elements_slots(edit slots:,count: 2,budget: 4) or slots.len!=4: return false
   for i in 0..<4:
     if slots.at(i)!=CL_NONE: return false
+  var small: Arena[u32]=arena_new(0)
+  if cl_elements_slots(edit slots: small,count: 2,budget: 3): return false
+  if small.len!=3: return false
   if cl_elements_mask(0)!=0 or cl_elements_mask(1)!=1 or cl_elements_mask(2)!=3: return false
   if cl_elements_mask(262143)!=262143 or cl_elements_mask(262144)!=262143: return false
   if cl_elements_mask(4294967295)!=262143: return false

@@ -1,0 +1,365 @@
+{
+  "hash": "a3ed8ecf9019bd1ec01e879434e238517eb4082711ee8bc8b53b8cff671e8b2d",
+  "rows": [
+    {
+      "file": "preparation.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "phase==2",
+      "became": "false",
+      "result": "refused",
+      "source": "if phase==2: return cl_put(edit dst: jobs,pos: 0,part: b\"\\x0e\\x0f\\x10\\x11\\x12\\x13\")"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "phase==3",
+      "became": "true",
+      "result": "refused",
+      "source": "if phase==3: return cl_put(edit dst: jobs,pos: 0,part: b\"\\x14\\x15\")"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "phase==3",
+      "became": "false",
+      "result": "refused",
+      "source": "if phase==3: return cl_put(edit dst: jobs,pos: 0,part: b\"\\x14\\x15\")"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if phase==4: return cl_put(edit dst: jobs,pos: 0,part: b\"\\x16\\x17\")"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if not viewport: return 0"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "cl_same(a: tag,b: b\"list\")",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_same(a: tag,b: b\"list\"): return 1"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "if primary and cl_same(a: tag,b: b\"scroll\"): return 2"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "not written or overridden",
+      "became": "true",
+      "result": "refused",
+      "source": "if not written or overridden: return false"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "return shadow==CL_NONE or cl_grouped_shadow_keeps(name:,card: shadow==1)"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "return shadow==CL_NONE or cl_grouped_shadow_keeps(name:,card: shadow==1)"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if sheet>order.len or classes>order.len-sheet: return CL_NONE"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if sheet>order.len or classes>order.len-sheet: return CL_NONE"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if attrs.len>order.len-base: return CL_NONE"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<base: order[i]=i"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "expanded and (attrs[i]==22 or attrs[i]==23)",
+      "became": "false",
+      "result": "refused",
+      "source": "if expanded and (attrs[i]==22 or attrs[i]==23): continue"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "56",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if leftover.len!=attrs.len or order.len<attrs.len: return 0xffffffffffffffff"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "56",
+      "class": "1",
+      "was": "leftover.len!=attrs.len or order.len<attrs.len",
+      "became": "false",
+      "result": "refused",
+      "source": "if leftover.len!=attrs.len or order.len<attrs.len: return 0xffffffffffffffff"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "56",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if leftover.len!=attrs.len or order.len<attrs.len: return 0xffffffffffffffff"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "60",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if attrs[i]==29 and leftover[i]==0:"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "60",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if attrs[i]==29 and leftover[i]==0:"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "60",
+      "class": "1",
+      "was": "attrs[i]==29 and leftover[i]==0",
+      "became": "true",
+      "result": "refused",
+      "source": "if attrs[i]==29 and leftover[i]==0:"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "61",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "if i<classes: kept-=1"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "72",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if leftover or refused or code==27 or paint or data: return 2"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "72",
+      "class": "1",
+      "was": "leftover or refused or code==27 or paint or data",
+      "became": "false",
+      "result": "refused",
+      "source": "if leftover or refused or code==27 or paint or data: return 2"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "72",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if leftover or refused or code==27 or paint or data: return 2"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "80",
+      "class": "1",
+      "was": "split",
+      "became": "true",
+      "result": "refused",
+      "source": "if split: ops=1"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "81",
+      "class": "1",
+      "was": "button==0 and not appearance",
+      "became": "false",
+      "result": "refused",
+      "source": "if button==0 and not appearance: ops=ops|2"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "kind==5",
+      "became": "false",
+      "result": "refused",
+      "source": "if kind==5: return ops|4"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "kind==5",
+      "became": "true",
+      "result": "refused",
+      "source": "if kind==5: return ops|4"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "87",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if not known or not own_equal: return 0"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "87",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if not known or not own_equal: return 0"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "87",
+      "class": "1",
+      "was": "not known or not own_equal",
+      "became": "false",
+      "result": "refused",
+      "source": "if not known or not own_equal: return 0"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "87",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if not known or not own_equal: return 0"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "88",
+      "class": "1",
+      "was": "previous!=current",
+      "became": "true",
+      "result": "refused",
+      "source": "if previous!=current: return 2"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "93",
+      "class": "1",
+      "was": "cl_same(a: name,b: b\"hover\")",
+      "became": "true",
+      "result": "refused",
+      "source": "if cl_same(a: name,b: b\"hover\"): return 1"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "106",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if n>jobs.len: return CL_NONE"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "106",
+      "class": "1",
+      "was": "n>jobs.len",
+      "became": "false",
+      "result": "refused",
+      "source": "if n>jobs.len: return CL_NONE"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "109",
+      "class": "1",
+      "was": "sites",
+      "became": "false",
+      "result": "refused",
+      "source": "if sites:"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "110",
+      "class": "1",
+      "was": "authored",
+      "became": "true",
+      "result": "refused",
+      "source": "if authored: jobs[n-4]=3"
+    },
+    {
+      "file": "preparation.lsrk",
+      "line": "110",
+      "class": "1",
+      "was": "authored",
+      "became": "false",
+      "result": "refused",
+      "source": "if authored: jobs[n-4]=3"
+    }
+  ]
+}

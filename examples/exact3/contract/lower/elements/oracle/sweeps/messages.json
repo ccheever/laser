@@ -1,0 +1,365 @@
+{
+  "hash": "2dd9d23eddf6a1be09c5a4587db5723cb7572bd15dc257c49be6b4d18c9de2ac",
+  "rows": [
+    {
+      "file": "messages.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "not cl_text(tag) or not cl_text(name)",
+      "became": "false",
+      "result": "refused",
+      "source": "if not cl_text(tag) or not cl_text(name): return CL_NONE"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if not cl_text(tag) or not cl_text(name): return CL_NONE"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if not cl_text(tag) or not cl_text(name): return CL_NONE"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "code==4",
+      "became": "true",
+      "result": "refused",
+      "source": "if code==4:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "code==4",
+      "became": "false",
+      "result": "refused",
+      "source": "if code==4:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==5:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "code==5",
+      "became": "true",
+      "result": "refused",
+      "source": "if code==5:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==6:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==7:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "code==9",
+      "became": "false",
+      "result": "refused",
+      "source": "if code==9:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==10:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==11:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "code==11",
+      "became": "true",
+      "result": "refused",
+      "source": "if code==11:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==12:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "code==15",
+      "became": "false",
+      "result": "refused",
+      "source": "if code==15:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "56",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==16:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "60",
+      "class": "1",
+      "was": "code==17",
+      "became": "true",
+      "result": "refused",
+      "source": "if code==17:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "62",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==18:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "64",
+      "class": "1",
+      "was": "code==20",
+      "became": "false",
+      "result": "refused",
+      "source": "if code==20:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "70",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==23:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "70",
+      "class": "1",
+      "was": "code==23",
+      "became": "false",
+      "result": "refused",
+      "source": "if code==23:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "70",
+      "class": "1",
+      "was": "code==23",
+      "became": "true",
+      "result": "refused",
+      "source": "if code==23:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "74",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==25:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "76",
+      "class": "1",
+      "was": "code==26",
+      "became": "true",
+      "result": "refused",
+      "source": "if code==26:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "78",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==27:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "80",
+      "class": "1",
+      "was": "code==28",
+      "became": "true",
+      "result": "refused",
+      "source": "if code==28:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "code==29",
+      "became": "true",
+      "result": "refused",
+      "source": "if code==29:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "84",
+      "class": "1",
+      "was": "code==30",
+      "became": "false",
+      "result": "refused",
+      "source": "if code==30:"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "91",
+      "class": "1",
+      "was": "code==20",
+      "became": "false",
+      "result": "refused",
+      "source": "if code==20: return cl_put(edit dst:,pos: 0,part: b\"transformgeometry\")"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "93",
+      "class": "1",
+      "was": "code==22",
+      "became": "true",
+      "result": "refused",
+      "source": "if code==22: return cl_put(edit dst:,pos: 0,part: b\"swiperight\")"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "94",
+      "class": "1",
+      "was": "code==23",
+      "became": "true",
+      "result": "refused",
+      "source": "if code==23: return cl_put(edit dst:,pos: 0,part: b\"swipeleft\")"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "96",
+      "class": "1",
+      "was": "code==25",
+      "became": "true",
+      "result": "refused",
+      "source": "if code==25: return cl_put(edit dst:,pos: 0,part: b\"heightrelease\")"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "96",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==25: return cl_put(edit dst:,pos: 0,part: b\"heightrelease\")"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "98",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==27: return cl_put(edit dst:,pos: 0,part: b\"dblclick\")"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "99",
+      "class": "1",
+      "was": "code==28",
+      "became": "true",
+      "result": "refused",
+      "source": "if code==28: return cl_put(edit dst:,pos: 0,part: b\"longpress\")"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "99",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==28: return cl_put(edit dst:,pos: 0,part: b\"longpress\")"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "100",
+      "class": "1",
+      "was": "code==29",
+      "became": "true",
+      "result": "refused",
+      "source": "if code==29: return cl_put(edit dst:,pos: 0,part: b\"panrelease\")"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "101",
+      "class": "1",
+      "was": "code==30",
+      "became": "false",
+      "result": "refused",
+      "source": "if code==30: return cl_put(edit dst:,pos: 0,part: b\"pan\")"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "101",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if code==30: return cl_put(edit dst:,pos: 0,part: b\"pan\")"
+    },
+    {
+      "file": "messages.lsrk",
+      "line": "101",
+      "class": "1",
+      "was": "code==30",
+      "became": "true",
+      "result": "refused",
+      "source": "if code==30: return cl_put(edit dst:,pos: 0,part: b\"pan\")"
+    }
+  ]
+}

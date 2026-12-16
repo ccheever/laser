@@ -1,0 +1,365 @@
+{
+  "hash": "074e1fa02e7b941a5b5dbcd10ea74baffe84ffb610fd32e7503ef75533c0387d",
+  "rows": [
+    {
+      "file": "bindings.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "while mask<n and mask<262143: mask=mask*2+1"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "while mask<n and mask<262143: mask=mask*2+1"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "mask<n and mask<262143",
+      "became": "false",
+      "result": "refused",
+      "source": "while mask<n and mask<262143: mask=mask*2+1"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "while mask<n and mask<262143: mask=mask*2+1"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if slots.len>=budget or not slots.push(CL_NONE): return false"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "slots.len>=budget or not slots.push(CL_NONE)",
+      "became": "true",
+      "result": "refused",
+      "source": "if slots.len>=budget or not slots.push(CL_NONE): return false"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if slots.len>=budget or not slots.push(CL_NONE): return false"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "source": "if slots.len>=budget or not slots.push(CL_NONE): return false"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "slots.len>=budget or not slots.push(CL_NONE)",
+      "became": "false",
+      "result": "refused",
+      "source": "if slots.len>=budget or not slots.push(CL_NONE): return false"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "source": "if slots.len>=budget or not slots.push(CL_NONE): return false"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "source": "return true"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "keys.len>winners.len or keys.len>competing.len",
+      "became": "true",
+      "result": "refused",
+      "source": "if keys.len>winners.len or keys.len>competing.len: return none"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if keys.len>winners.len or keys.len>competing.len: return none"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if keys.len>winners.len or keys.len>competing.len: return none"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if keys.len>winners.len or keys.len>competing.len: return none"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "keys.len>winners.len or keys.len>competing.len",
+      "became": "false",
+      "result": "refused",
+      "source": "if keys.len>winners.len or keys.len>competing.len: return none"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "22",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<keys.len:"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "keys[i]>131071",
+      "became": "true",
+      "result": "refused",
+      "source": "if keys[i]>131071: return none"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if keys[i]>131071: return none"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "keys[i]>131071",
+      "became": "false",
+      "result": "refused",
+      "source": "if keys[i]>131071: return none"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "not cl_elements_slots(edit slots:,count: keys.len,budget: CL_NONE)",
+      "became": "false",
+      "result": "refused",
+      "source": "if not cl_elements_slots(edit slots:,count: keys.len,budget: CL_NONE): return none"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if not cl_elements_slots(edit slots:,count: keys.len,budget: CL_NONE): return none"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "not cl_elements_slots(edit slots:,count: keys.len,budget: CL_NONE)",
+      "became": "true",
+      "result": "refused",
+      "source": "if not cl_elements_slots(edit slots:,count: keys.len,budget: CL_NONE): return none"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<keys.len:"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for probe in 0..<slots.len:"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if slots.at(bucket)==none or keys[winners[slots.at(bucket)]]==k: break"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "slots.at(bucket)==none or keys[winners[slots.at(bucket)]]==k",
+      "became": "true",
+      "result": "refused",
+      "source": "if slots.at(bucket)==none or keys[winners[slots.at(bucket)]]==k: break"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "slots.at(bucket)==none or keys[winners[slots.at(bucket)]]==k",
+      "became": "false",
+      "result": "refused",
+      "source": "if slots.at(bucket)==none or keys[winners[slots.at(bucket)]]==k: break"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if slots.at(bucket)==none or keys[winners[slots.at(bucket)]]==k: break"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if slots.at(bucket)==none or keys[winners[slots.at(bucket)]]==k: break"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if probe==mask: return none"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "probe==mask",
+      "became": "true",
+      "result": "refused",
+      "source": "if probe==mask: return none"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "probe==mask",
+      "became": "false",
+      "result": "SURVIVED",
+      "source": "if probe==mask: return none"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "slots.at(bucket)==none",
+      "became": "false",
+      "result": "refused",
+      "source": "if slots.at(bucket)==none:"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "slots.at(bucket)==none",
+      "became": "true",
+      "result": "refused",
+      "source": "if slots.at(bucket)==none:"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if slots.at(bucket)==none:"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "source": "if authored and k>=65536: competing[slots.at(bucket)]=1"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "authored and k>=65536",
+      "became": "true",
+      "result": "refused",
+      "source": "if authored and k>=65536: competing[slots.at(bucket)]=1"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "authored and k>=65536",
+      "became": "false",
+      "result": "refused",
+      "source": "if authored and k>=65536: competing[slots.at(bucket)]=1"
+    },
+    {
+      "file": "bindings.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "if authored and k>=65536: competing[slots.at(bucket)]=1"
+    }
+  ]
+}

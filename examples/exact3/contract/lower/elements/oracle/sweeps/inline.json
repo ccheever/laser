@@ -1,0 +1,365 @@
+{
+  "hash": "e3fb8af153a8e8ac7eca57eed19243e663da1d11b0b4832819ade57b736bcff5",
+  "rows": [
+    {
+      "file": "inline.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "rows.len%3!=0 or rows.len==0 or not cl_text(text)",
+      "became": "false",
+      "result": "refused",
+      "source": "if rows.len%3!=0 or rows.len==0 or not cl_text(text): return 5"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if a>text.len or b>text.len-a: return 5"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "text[a+j]==37",
+      "became": "false",
+      "result": "refused",
+      "source": "if text[a+j]==37: yes=1"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "kind==2 or kind==3",
+      "became": "false",
+      "result": "refused",
+      "source": "else if kind==2 or kind==3:"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "else if kind==2 or kind==3:"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "source": "if a>=i or b>=i: return 5"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "else if kind==4:"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "not results.push(yes)",
+      "became": "true",
+      "result": "refused",
+      "source": "if not results.push(yes): return 2"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "not results.push(yes)",
+      "became": "false",
+      "result": "refused",
+      "source": "if not results.push(yes): return 2"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if root>=rows.len or rows.at(root).generation!=generation or rows.at(root).kind!=13 or rows.at(root).limit==0: return invalid"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if root>=rows.len or rows.at(root).generation!=generation or rows.at(root).kind!=13 or rows.at(root).limit==0: return invalid"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if root>=rows.len or rows.at(root).generation!=generation or rows.at(root).kind!=13 or rows.at(root).limit==0: return invalid"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if root>=rows.len or rows.at(root).generation!=generation or rows.at(root).kind!=13 or rows.at(root).limit==0: return invalid"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if root>=rows.len or rows.at(root).generation!=generation or rows.at(root).kind!=13 or rows.at(root).limit==0: return invalid"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "SURVIVED",
+      "source": "var descend=true"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "source": "while true:"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if cursor==none: break"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "cursor==none",
+      "became": "false",
+      "result": "refused",
+      "source": "if cursor==none: break"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "49",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "descend=row.kind>2"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "50",
+      "class": "1",
+      "was": "descend",
+      "became": "false",
+      "result": "refused",
+      "source": "if descend: continue"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "51",
+      "class": "1",
+      "was": "row.source>=names.len",
+      "became": "true",
+      "result": "refused",
+      "source": "if row.source>=names.len: return invalid"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "row.kind==0",
+      "became": "false",
+      "result": "refused",
+      "source": "if row.kind==0:"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if row.kind==0:"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "54",
+      "class": "1",
+      "was": "tag==1",
+      "became": "true",
+      "result": "refused",
+      "source": "if tag==1: continue"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "54",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if tag==1: continue"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "55",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if tag==2:"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "56",
+      "class": "1",
+      "was": "columns",
+      "became": "true",
+      "result": "refused",
+      "source": "if columns: return 16"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "57",
+      "class": "1",
+      "was": "paragraph",
+      "became": "true",
+      "result": "refused",
+      "source": "if paragraph: continue"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "60",
+      "class": "1",
+      "was": "paragraph",
+      "became": "true",
+      "result": "refused",
+      "source": "if paragraph: bad=(as_u64(child)<<32)|17"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "71",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "if tree[1]!=0 and (flags&1)==0: return 15"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "72",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if (flags&4)==0: return 0"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "76",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if t>13: return invalid"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if i!=0 and rows.at(0).limit!=0: return invalid"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "if i!=0 and rows.at(0).limit!=0: return invalid"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "78",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if cl_view_add(edit rows:,generation: 1,source: 3*i+2,scope: 0,kind: t,width: tree[3*i+1])!=i: return invalid"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "78",
+      "class": "1",
+      "was": "cl_view_add(edit rows:,generation: 1,source: 3*i+2,scope: 0,kind: t,width: tree[3*i+1])!=i",
+      "became": "true",
+      "result": "refused",
+      "source": "if cl_view_add(edit rows:,generation: 1,source: 3*i+2,scope: 0,kind: t,width: tree[3*i+1])!=i: return invalid"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "80",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "let paragraph=outer and cl_tags_paragraph(tag) and not positional and not text"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "80",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "let paragraph=outer and cl_tags_paragraph(tag) and not positional and not text"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "86",
+      "class": "1",
+      "was": "cl_same(a: tag,b: b\"image\")",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_same(a: tag,b: b\"image\"): return 2"
+    },
+    {
+      "file": "inline.lsrk",
+      "line": "86",
+      "class": "1",
+      "was": "cl_same(a: tag,b: b\"image\")",
+      "became": "true",
+      "result": "refused",
+      "source": "if cl_same(a: tag,b: b\"image\"): return 2"
+    }
+  ]
+}

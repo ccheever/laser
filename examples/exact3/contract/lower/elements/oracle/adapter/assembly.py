@@ -34,3 +34,25 @@ def assembly(replace,src):
                 let (row,choice)=&mut choice_rows[index as usize];
                 let row=*row;
                 let choice=choice.take().unwrap();''')
+    replace(128,133,'''
+        let coordinates=|s:&Span|[s.source_id,s.line,s.col,s.end_col];
+        let input=expanded.iter().flatten().flat_map(|a|coordinates(&a.span)).collect::<Vec<_>>();
+        let written=expanded.iter().flatten().map(|a|u8::from(a.written)).collect::<Vec<_>>();
+        let mut coords=vec![0;input.len()];
+        let mut index=vec![0;written.len()*2];
+        let size=cl_elements_class_spans(&input,&written,&mut coords,&mut index).unwrap();
+        assert_ne!(size,ABSENT);
+        coords.truncate(size as usize);
+        let class_contains=|s:&Span|cl_elements_member(&coords,&index,&coordinates(s)).unwrap();
+        let mut shared_omissions=Vec::new();''')
+    replace(139,139,'')
+    replace(148,152,'')
+    for i,line in enumerate(src):
+        src[i]=line.replace('class_spans.contains(', 'class_contains(')
+    replace(1414,1420,'''
+            let mut list=[0;3];
+            let n=cl_elements_omissions(word(omitted_readers.len()),word(shared_omissions.len()),word(look_omissions.len()),&mut list).unwrap();
+            let mut groups=[&mut omitted_readers,&mut shared_omissions,&mut look_omissions];
+            for &i in &list[..n as usize]{
+                site.omitted.append(groups[i as usize]);
+            }''')

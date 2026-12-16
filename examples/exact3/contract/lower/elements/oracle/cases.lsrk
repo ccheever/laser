@@ -272,6 +272,36 @@ pub fn test_cl_elements_origin() -> bool:
 
 pub fn test_cl_elements_assembly() -> bool:
   facets fuel
+  var input: FixedArray[u32,16]=fixed_new()
+  var coords: FixedArray[u32,16]=fixed_new()
+  var index: FixedArray[u32,4]=fixed_new()
+  var written: FixedArray[u8,4]=fixed_new()
+  var groups: FixedArray[u8,3]=fixed_new()
+  if cl_elements_omissions(own: 1,shared: 1,looks: 1,edit groups: groups.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  if cl_elements_omissions(own: 0,shared: 0,looks: 0,edit groups: groups.as_mut_slice())!=0: return false
+  if cl_elements_omissions(own: 1,shared: 0,looks: 0,edit groups: groups.as_mut_slice())!=1 or groups[0]!=0: return false
+  if cl_elements_omissions(own: 0,shared: 2,looks: 0,edit groups: groups.as_mut_slice())!=1 or groups[0]!=1: return false
+  if cl_elements_omissions(own: 1,shared: 2,looks: 0,edit groups: groups.as_mut_slice())!=2 or groups[0]!=1 or groups[1]!=0: return false
+  if cl_elements_omissions(own: 0,shared: 0,looks: 4,edit groups: groups.as_mut_slice())!=1 or groups[0]!=2: return false
+  if cl_elements_omissions(own: 1,shared: 0,looks: 4,edit groups: groups.as_mut_slice())!=2 or groups[0]!=2 or groups[1]!=0: return false
+  if cl_elements_omissions(own: 0,shared: 2,looks: 4,edit groups: groups.as_mut_slice())!=2 or groups[0]!=2 or groups[1]!=1: return false
+  if cl_elements_omissions(own: 1,shared: 2,looks: 4,edit groups: groups.as_mut_slice())!=3 or groups[0]!=2 or groups[1]!=1 or groups[2]!=0: return false
+  written[1]=1
+  written[2]=1
+  written[3]=1
+  input[3]=7
+  input[7]=8
+  input[11]=9
+  input[15]=8
+  if cl_elements_class_spans(input: input.as_slice().take(15),written: written.as_slice(),edit coords: coords.as_mut_slice(),edit index: index.as_mut_slice())!=CL_NONE: return false
+  if cl_elements_class_spans(input: input.as_slice(),written: written.as_slice().take(3),edit coords: coords.as_mut_slice(),edit index: index.as_mut_slice())!=CL_NONE: return false
+  if cl_elements_class_spans(input: input.as_slice(),written: written.as_slice(),edit coords: coords.as_mut_slice().take_mut(15),edit index: index.as_mut_slice())!=CL_NONE: return false
+  if cl_elements_class_spans(input: input.as_slice(),written: written.as_slice(),edit coords: coords.as_mut_slice(),edit index: index.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_elements_class_spans(input: input.as_slice(),written: written.as_slice(),edit coords: coords.as_mut_slice(),edit index: index.as_mut_slice())!=12: return false
+  if coords[3]!=8 or coords[7]!=9 or coords[11]!=8: return false
+  if cl_elements_member(coords: coords.as_slice().take(12),index: index.as_slice(),span: input.as_slice().take(4)): return false
+  input[3]=9
+  if not cl_elements_member(coords: coords.as_slice().take(12),index: index.as_slice(),span: input.as_slice().take(4)): return false
   var keys: FixedArray[u32,9]=fixed_new()
   var rows: FixedArray[u32,9]=fixed_new()
   if cl_elements_choices(keys: keys.as_slice().take(0),edit order: rows.as_mut_slice())!=0: return false

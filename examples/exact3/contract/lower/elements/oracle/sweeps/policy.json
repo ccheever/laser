@@ -1,0 +1,365 @@
+{
+  "hash": "5df73b125f1421d139815c58e99e7fb6d499873bd784ae181c1f8c2210f8b43d",
+  "rows": [
+    {
+      "file": "policy.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "not cl_text(name) or not cl_text(value)",
+      "became": "false",
+      "result": "refused",
+      "source": "if not cl_text(name) or not cl_text(value): return 4294967295"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "cl_same(a: name,b: b\"max-width\")",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_same(a: name,b: b\"max-width\"): return 2"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "cl_same(a: name,b: b\"vertical-align\")",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_same(a: name,b: b\"vertical-align\"): return 6"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "cl_same(a: name,b: b\"navigationHistory\")",
+      "became": "true",
+      "result": "refused",
+      "source": "if cl_same(a: name,b: b\"navigationHistory\"): return 13"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "cl_same(a: name,b: b\"navigationHistory\")",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_same(a: name,b: b\"navigationHistory\"): return 13"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "name.len!=0 and name[0]==58",
+      "became": "false",
+      "result": "refused",
+      "source": "if name.len!=0 and name[0]==58:"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if name.len!=0 and name[0]==58:"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "name.len>=8 and name.eq_at(0,b\":active \")",
+      "became": "true",
+      "result": "refused",
+      "source": "if name.len>=8 and name.eq_at(0,b\":active \"): return 14"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "name.len>=15 and name.eq_at(0,b\":focus-visible \")",
+      "became": "true",
+      "result": "refused",
+      "source": "if name.len>=15 and name.eq_at(0,b\":focus-visible \"): return 14"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "cl_same(a: name,b: b\"document\")",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_same(a: name,b: b\"document\"): return 16"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "cl_same(a: value,b: b\"timer\") or cl_same(a: value,b: b\"relative\") or cl_same(a: value,b: b\"countdown\")",
+      "became": "true",
+      "result": "refused",
+      "source": "if cl_same(a: value,b: b\"timer\") or cl_same(a: value,b: b\"relative\") or cl_same(a: value,b: b\"countdown\"): return 20"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if cl_same(a: name,b: b\"value\") or cl_same(a: name,b: b\"start\"): return 21"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "cl_same(a: name,b: b\"class\")",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_same(a: name,b: b\"class\"):"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if kind==2: return 22"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "cl_same(a: name,b: b\"position\")",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_same(a: name,b: b\"position\"):"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "kind==1 and cl_same(a: value,b: b\"static\")",
+      "became": "false",
+      "result": "refused",
+      "source": "if kind==1 and cl_same(a: value,b: b\"static\"): return 24"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "cl_same(a: name,b: b\"gesture\")",
+      "became": "true",
+      "result": "refused",
+      "source": "if cl_same(a: name,b: b\"gesture\"): return 27"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "cl_same(a: name,b: b\"virtualized\") and kind==3",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_same(a: name,b: b\"virtualized\") and kind==3: return 28"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if cl_same(a: name,b: b\"flex-direction\") or cl_same(a: name,b: b\"flex-basis\") or cl_same(a: name,b: b\"flex-grow\"): return 31"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "56",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "return cl_elements_find(attrs:,code:)!=4294967295"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "72",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "source": "if (a>=1 and a<=3) or a==260 or a==261: return cl_elements_problem(at: i,reason: 1)"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "78",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if c!=none: return cl_elements_problem(at: c,reason: 3)"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "80",
+      "class": "1",
+      "was": "cl_elements_has(attrs:,code: 8) and not (first and cl_same(a: tag,b: b\"main\"))",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_elements_has(attrs:,code: 8) and not (first and cl_same(a: tag,b: b\"main\")): return 4"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "81",
+      "class": "1",
+      "was": "phase==2",
+      "became": "false",
+      "result": "refused",
+      "source": "else if phase==2:"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if not first or not cl_elements_has(attrs:,code: 9) or not cl_elements_has(attrs:,code: 10):"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "96",
+      "class": "1",
+      "was": "press!=none",
+      "became": "true",
+      "result": "refused",
+      "source": "if press!=none: return cl_elements_problem(at: press,reason: 7)"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "98",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if kind==2 or kind==5 or kind==8 or kind==11 or kind==12:"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "109",
+      "class": "1",
+      "was": "count==0",
+      "became": "true",
+      "result": "refused",
+      "source": "if count==0: return 0"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "111",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if count==1 and stage==0:"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "112",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "if scroll and cl_same(a: word,b: b\"document\"):"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "117",
+      "class": "1",
+      "was": "count>1",
+      "became": "true",
+      "result": "refused",
+      "source": "if count>1: return 11"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "136",
+      "class": "1",
+      "was": "cl_elements_has(attrs:,code: 21)",
+      "became": "true",
+      "result": "refused",
+      "source": "if cl_elements_has(attrs:,code: 21): return bits|64"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "153",
+      "class": "1",
+      "was": "written",
+      "became": "false",
+      "result": "refused",
+      "source": "if written: located=member"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "157",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "else if not written and not fold and index<sheet:"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "160",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "if index>=base and index<pressed: origin=8"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "166",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if not declared or (not first and not entry): return 0"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "166",
+      "class": "1",
+      "was": "not declared or (not first and not entry)",
+      "became": "true",
+      "result": "refused",
+      "source": "if not declared or (not first and not entry): return 0"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "169",
+      "class": "1",
+      "was": "first and not back",
+      "became": "true",
+      "result": "refused",
+      "source": "if first and not back: flags=flags|2"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "176",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if attr==1 or attr==2 or attr==4 or attr==24 or attr==25 or attr==31: return 2"
+    },
+    {
+      "file": "policy.lsrk",
+      "line": "176",
+      "class": "1",
+      "was": "attr==1 or attr==2 or attr==4 or attr==24 or attr==25 or attr==31",
+      "became": "true",
+      "result": "refused",
+      "source": "if attr==1 or attr==2 or attr==4 or attr==24 or attr==25 or attr==31: return 2"
+    }
+  ]
+}

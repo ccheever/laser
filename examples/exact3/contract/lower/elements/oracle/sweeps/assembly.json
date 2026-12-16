@@ -1,0 +1,365 @@
+{
+  "hash": "1d7be65c9459de9a842245706647b273382bba64dc6ba27affdbfeaa0526039c",
+  "rows": [
+    {
+      "file": "assembly.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "source": "if keys.len>order.len: return CL_NONE"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "keys.len==0",
+      "became": "true",
+      "result": "refused",
+      "source": "if keys.len==0: return 0"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "keys.len==0",
+      "became": "false",
+      "result": "SURVIVED",
+      "source": "if keys.len==0: return 0"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "keys[i]>131071 or not temp.push(i)",
+      "became": "false",
+      "result": "refused",
+      "source": "if keys[i]>131071 or not temp.push(i): return CL_NONE"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if keys[i]>131071 or not temp.push(i): return CL_NONE"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for digit in 0..<256:"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<keys.len:"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<keys.len:"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "key<65536",
+      "became": "true",
+      "result": "refused",
+      "source": "if key<65536: continue"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "if i+1<keys.len and (keys[temp.at(i+1)]&65535)==(key&65535): continue"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "i+1<keys.len and (keys[temp.at(i+1)]&65535)==(key&65535)",
+      "became": "true",
+      "result": "refused",
+      "source": "if i+1<keys.len and (keys[temp.at(i+1)]&65535)==(key&65535): continue"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "if label and member: source=1"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "label and member",
+      "became": "true",
+      "result": "refused",
+      "source": "if label and member: source=1"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "47",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if base and (source==0 or not compound): source+=4"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "47",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if base and (source==0 or not compound): source+=4"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "47",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "if base and (source==0 or not compound): source+=4"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "parent!=CL_NONE",
+      "became": "true",
+      "result": "refused",
+      "source": "if parent!=CL_NONE: return parent"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "parent!=CL_NONE",
+      "became": "false",
+      "result": "refused",
+      "source": "if parent!=CL_NONE: return parent"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "57",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if count==0: return 0"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "57",
+      "class": "1",
+      "was": "count==0",
+      "became": "false",
+      "result": "refused",
+      "source": "if count==0: return 0"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "58",
+      "class": "1",
+      "was": "sites",
+      "became": "false",
+      "result": "refused",
+      "source": "if sites: return 2"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "58",
+      "class": "1",
+      "was": "sites",
+      "became": "true",
+      "result": "refused",
+      "source": "if sites: return 2"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "67",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "if input.len%4!=0 or input.len/4!=written.len or coords.len<input.len: return CL_NONE"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "67",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if input.len%4!=0 or input.len/4!=written.len or coords.len<input.len: return CL_NONE"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "67",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if input.len%4!=0 or input.len/4!=written.len or coords.len<input.len: return CL_NONE"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "67",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if input.len%4!=0 or input.len/4!=written.len or coords.len<input.len: return CL_NONE"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "69",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "for i in 0..<written.len:"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "70",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if written[i]==0: continue"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "70",
+      "class": "1",
+      "was": "written[i]==0",
+      "became": "true",
+      "result": "refused",
+      "source": "if written[i]==0: continue"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "74",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if cl_selection_index(coords: coords.take(n),edit index:)==CL_NONE: return CL_NONE"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "74",
+      "class": "1",
+      "was": "cl_selection_index(coords: coords.take(n),edit index:)==CL_NONE",
+      "became": "true",
+      "result": "refused",
+      "source": "if cl_selection_index(coords: coords.take(n),edit index:)==CL_NONE: return CL_NONE"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "74",
+      "class": "1",
+      "was": "cl_selection_index(coords: coords.take(n),edit index:)==CL_NONE",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_selection_index(coords: coords.take(n),edit index:)==CL_NONE: return CL_NONE"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "80",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "return cl_selection_lookup(coords:,index:,key: span)!=CL_NONE"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "86",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "if groups.len<3: return CL_NONE"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "88",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if looks!=0:"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "91",
+      "class": "1",
+      "was": "shared!=0",
+      "became": "false",
+      "result": "refused",
+      "source": "if shared!=0:"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "91",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if shared!=0:"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "91",
+      "class": "1",
+      "was": "shared!=0",
+      "became": "true",
+      "result": "refused",
+      "source": "if shared!=0:"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "94",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if own!=0:"
+    },
+    {
+      "file": "assembly.lsrk",
+      "line": "94",
+      "class": "1",
+      "was": "own!=0",
+      "became": "true",
+      "result": "refused",
+      "source": "if own!=0:"
+    }
+  ]
+}

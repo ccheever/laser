@@ -40,3 +40,15 @@ error before advancing. cl_elements_publish orders the node, looks,
 choice, binding, node-site and pending operations. Only the builder's
 actual node ID is valid in cl_element_step. Never publish a request
 index in its place.
+
+Combined build request on 3214567e49a7c269f30b969994aa3e2fde1541a2 with
+integration revision 31a620780c. The lead's groups.assemble() joined
+645 paths including all nine elements files. Applying join.import_records,
+staging types.lsrk and running `laser verify combined.lsrk --lean` exited
+1. The first call is `var b=plan_builder_empty()` in collections/session.lsrk
+87. Output was `[LSR0102] Error line 36774:3 (4869039..4869065): unknown K function
+plan_builder_empty`. The same join lacks plan_builder_new, plan_bindings_of,
+ks_scale_lookup at two calls, ks_style_value_new, ks_style_value_set and
+ks_style_validate in collections/session.lsrk and collections/metrics.lsrk.
+Please stage those collection dependencies in the aggregate or use the
+collection group's separate linked build. No elements symbol was missing.

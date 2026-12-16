@@ -57,3 +57,41 @@ pub fn cl_elements_look_action(count: u32,sites: bool) -> u32:
   if count==0: return 0
   if sites: return 2
   return 1
+
+// A rewrite can move an authored row across the class boundary.
+// Compact just the written locations before indexing by coordinates.
+// Keep the original attribute and expression IDs with their owner.
+@export_abi
+pub fn cl_elements_class_spans(input: Slice[u32],written: Slice[u8],edit coords,edit index: Slice[u32]) -> u32:
+  facets fuel
+  if input.len%4!=0 or input.len/4!=written.len or coords.len<input.len: return CL_NONE
+  var n: u32=0
+  for i in 0..<written.len:
+    if written[i]==0: continue
+    for j in 0..<4:
+      coords[n+j]=input[4*i+j]
+    n+=4
+  if cl_selection_index(coords: coords.take(n),edit index:)==CL_NONE: return CL_NONE
+  return n
+
+@export_abi
+pub fn cl_elements_member(coords,index,span: Slice[u32]) -> bool:
+  facets fuel
+  return cl_selection_lookup(coords:,index:,key: span)!=CL_NONE
+
+// Append in reverse priority. The final row for a name wins at lookup.
+// 0 is the element, 1 its shared class and 2 a state-only omission.
+@export_abi
+pub fn cl_elements_omissions(own,shared,looks: u32,edit groups: Slice[u8]) -> u32:
+  if groups.len<3: return CL_NONE
+  var n: u32=0
+  if looks!=0:
+    groups[n]=2
+    n+=1
+  if shared!=0:
+    groups[n]=1
+    n+=1
+  if own!=0:
+    groups[n]=0
+    n+=1
+  return n

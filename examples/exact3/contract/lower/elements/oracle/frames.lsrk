@@ -15,17 +15,32 @@ fn cl_elements_frame_case(mode: u32) -> bool:
   if cl_view_add(edit rows: views,generation: 7,source: 4,scope: 0,kind: 3,width: 0)!=4: return false
   for i in 5..<7:
     if cl_view_add(edit rows: views,generation: 7,source: i,scope: 0,kind: 13,width: 0)!=i: return false
+  if cl_view_add(edit rows: views,generation: 7,source: 7,scope: 0,kind: 13,width: 1)!=7: return false
+  if cl_view_add(edit rows: views,generation: 7,source: 8,scope: 0,kind: 2,width: 0)!=8: return false
   var walk=cl_elements_begin(generation: 7,credit: 3,base: 0)
   if cl_elements_open(edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,root: 0,assembler: 4,parent: CL_NONE,arm: CL_NONE,ancestor: CL_NONE,depth: 3,svg: 0)!=0: return false
   let a=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
   if a.status!=3 or a.value!=1 or a.remaining!=2 or a.charged!=1: return false
   let b=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
   if b.status!=3 or b.value!=1 or b.remaining!=2 or b.charged!=1: return false
-  let step=cl_element_step(id: 11,children: 2,tag: 3,name: b"svg",positioned: false,button_context: CL_NONE,menu_parent: CL_NONE,bounded: true,stacks: true,conditional: false,horizontal_flex: 1,nav_place: 1,grouped: false,cells: false,depth: 3,swipe: false)
+  var list: u32=2
+  if mode==4: list=7
+  let step=cl_element_step(id: 11,children: list,tag: 3,name: b"svg",positioned: false,button_context: CL_NONE,menu_parent: CL_NONE,bounded: true,stacks: true,conditional: false,horizontal_flex: 1,nav_place: 1,grouped: false,cells: false,depth: 3,swipe: false)
+  let current=stack.at(0)
+  var invalid=current
+  invalid.ordinal=CL_NONE
+  stack[0]=invalid
+  if cl_elements_step_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 1,id: 1,assembler: 9,ancestor: 1,step:,column: false)!=5: return false
+  invalid=current
+  invalid.svg=CL_NONE
+  stack[0]=invalid
+  if cl_elements_step_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 1,id: 1,assembler: 9,ancestor: 1,step:,column: false)!=5: return false
+  stack[0]=current
+  if cl_elements_step_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 1,id: 9,assembler: 9,ancestor: 1,step:,column: false)!=5: return false
   if cl_elements_step_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 0,id: 1,assembler: 9,ancestor: 1,step:,column: false)!=5: return false
   if cl_elements_step_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 1,id: 1,assembler: 9,ancestor: 1,step:,column: false)!=0: return false
   let c=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
-  if c.status!=3 or c.value!=3 or c.completed!=1 or c.remaining!=1 or c.charged!=2: return false
+  if c.status!=3 or c.value!=list+1 or c.completed!=1 or c.remaining!=1 or c.charged!=2: return false
   if stack.len!=2 or stack.at(1).parent!=11 or stack.at(1).svg!=1 or stack.at(1).arm!=CL_NONE or stack.at(1).depth!=2: return false
   if mode!=0:
     let stale=cl_elements_abort(edit walk:,edit stack:,edit state:,regions:,generation: 6,serial: 2,cancel: true,diagnostic: 0)
@@ -36,6 +51,20 @@ fn cl_elements_frame_case(mode: u32) -> bool:
   let d=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
   if d.status!=3 or d.value!=4 or d.completed!=2 or d.remaining!=0 or d.charged!=3: return false
   if stack.len!=1 or stack.at(0).ordinal!=1 or stack.at(0).depth!=3 or stack.at(0).svg!=0 or state.job.work!=0: return false
+  let valid=views.at(5)
+  var wrong=valid
+  wrong.parent=0
+  views[5]=wrong
+  if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 3,id: 4,ordinal: 2,root: 5,assembler: 9,parent: CL_NONE,arm: 5,ancestor: 1,depth: 2,svg: 0)!=5: return false
+  views[5]=valid
+  walk.pending=8
+  let slot=views.at(8)
+  var bad=slot
+  bad.arity=2
+  views[8]=bad
+  if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 3,id: 8,ordinal: 2,root: 9,assembler: 9,parent: CL_NONE,arm: 5,ancestor: 1,depth: 2,svg: 0)!=5: return false
+  views[8]=slot
+  walk.pending=4
   if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 3,id: 4,ordinal: 2,root: 5,assembler: 9,parent: CL_NONE,arm: 5,ancestor: 1,depth: 2,svg: 0)!=0: return false
   let right=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
   if right.status!=3 or right.value!=4 or right.completed!=2 or right.charged!=3 or stack.at(0).next_arm!=6: return false
@@ -98,6 +127,23 @@ pub fn test_cl_elements_invalid_frame() -> bool:
   walk.remaining=1
   let next=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
   if next.status!=3 or next.value!=1 or next.charged!=1: return false
+  walk.base=1
+  if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 1,id: 1,ordinal: 0,root: CL_NONE,assembler: 9,parent: CL_NONE,arm: 6,ancestor: 1,depth: 2,svg: 0)!=5: return false
+  walk.base=0
+  let view=views.at(1)
+  var stale=view
+  stale.generation=3
+  views[1]=stale
+  if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 1,id: 1,ordinal: 0,root: CL_NONE,assembler: 9,parent: CL_NONE,arm: 6,ancestor: 1,depth: 2,svg: 0)!=5: return false
+  views[1]=view
+  walk.generation=8
+  let detached=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
+  if detached.status!=5: return false
+  walk.generation=7
+  walk.base=2
+  let shallow=cl_nodes(edit walk:,edit stack:,edit state:,regions:,views:)
+  if shallow.status!=5: return false
+  walk.base=0
   if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 7,serial: 1,id: 0,ordinal: 0,root: CL_NONE,assembler: 9,parent: CL_NONE,arm: 6,ancestor: 1,depth: 2,svg: 0)!=5: return false
   if cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes: frames,views:,generation: 8,serial: 1,id: 1,ordinal: 0,root: CL_NONE,assembler: 9,parent: CL_NONE,arm: 6,ancestor: 1,depth: 2,svg: 0)!=5: return false
   let wrong_serial=cl_elements_abort(edit walk:,edit stack:,edit state:,regions:,generation: 7,serial: 2,cancel: true,diagnostic: 0)

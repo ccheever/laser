@@ -18,7 +18,49 @@ The standalone check uses the lead's sibling record imports and joins
 production files in sources.txt order. Run `./check.sh` with RUST_TREE,
 LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR and LASER_CACHE_DIR set.
 
-The timing workload will compare optimized stable binding selection on
-duplicate style and prop targets, using the same ordered inputs, checking
-the output and alternating measurement order. Retain all raw pairs and
-process peak memory. This isolates a single part of preparation.
+## What runs
+
+The group is partial. In the Rust test overlay, K chooses the tag
+fallback, class merge and recovery order, diagnostics, inline child
+rules, state targets, defaults, gesture pairings, binding winners and
+competing styles, origins and site choices. K schedules the checks and
+publication steps, selects the returned body and computes child context.
+The ordinal and bit projections are synchronous. Rust keeps the objects
+they name alive until it has applied each result.
+
+The K stack in walk.lsrk works against sealed lists, checked regions
+and live generation IDs. Its tests drive admission, nested and empty
+arms, restored parents, stale replies, budget exhaustion, retry and
+cancellation. The Cargo suites use the existing Rust caller in lib.rs.
+They exercise K through the preparation entry only. The overlay still
+retains Rust orchestration, typed syntax and class payloads, expression
+and attribute services, error accumulation, the Plan builder and site
+writers. See NOTES.md for the integration gap. No standalone K lowering
+of a complete file is claimed.
+
+## Reproduction
+
+Run `./check.sh` from this group in the lower tree. The check needs the
+pinned tools on PATH, the variables above, Cargo's offline dependencies,
+Python, Node and kmutate. Its scratch directory is
+`$CARGO_TARGET_DIR/elements`. It copies the crate into a temporary
+workspace for instrumentation. It never writes to the reference.
+The driver checks the original nodes.rs hash before applying the
+line-addressed overlay. Keep sibling sources at the same revision.
+
+* `./check.sh library` builds the release static library without Rust.
+* `./check.sh quick` exercises committed vectors and private state.
+* `./check.sh observe` compares the two Cargo builds and checks result use.
+* `./check.sh mutate` refreshes changed campaigns only. The full command
+  checks every recorded exception against mutation-survivors.tsv.
+* `./check.sh bench` prints nine alternating pairs in nanoseconds,
+  the result checksum and the combined process memory peak. It isolates
+  stable binding selection on identical input rows.
+
+## Accounting
+
+The nine production sources total 877 lines. The independent scaffolding
+has 512 lines in oracle/adapter, 1,179 other oracle driver and test lines
+and four lines in check.sh. These counts exclude vectors, logs, campaign
+reports, generated joins and generated ABI code. All remain outside
+the ported Rust line count.

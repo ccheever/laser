@@ -1,0 +1,365 @@
+{
+  "hash": "9ea89c0b7d551cf30a0528b785577ba2d8abf1406e442b7b2340453f736e5110",
+  "rows": [
+    {
+      "file": "context.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "sections!=4294967295",
+      "became": "false",
+      "result": "refused",
+      "source": "if sections!=4294967295: return sections"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "swiped!=4294967295",
+      "became": "true",
+      "result": "refused",
+      "source": "if swiped!=4294967295: return swiped"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "face!=4294967295",
+      "became": "false",
+      "result": "refused",
+      "source": "if face!=4294967295: return face"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if parts!=4294967295: return parts"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "bodies!=4294967295",
+      "became": "true",
+      "result": "refused",
+      "source": "if bodies!=4294967295: return bodies"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if bodies!=4294967295: return bodies"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "bodies!=4294967295",
+      "became": "false",
+      "result": "refused",
+      "source": "if bodies!=4294967295: return bodies"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "return parent==4294967295 and arm==4294967295 and order==0"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "return parent==4294967295 and arm==4294967295 and order==0"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "return parent==4294967295 and arm==4294967295 and order==0"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "native",
+      "became": "false",
+      "result": "refused",
+      "source": "if native: return 1"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "native",
+      "became": "true",
+      "result": "refused",
+      "source": "if native: return 1"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "22",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if cl_same(a: control,b: b\"select\") or cl_same(a: control,b: b\"checkbox\") or cl_same(a: control,b: b\"range\"): return 2"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "22",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if cl_same(a: control,b: b\"select\") or cl_same(a: control,b: b\"checkbox\") or cl_same(a: control,b: b\"range\"): return 2"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "22",
+      "class": "1",
+      "was": "cl_same(a: control,b: b\"select\") or cl_same(a: control,b: b\"checkbox\") or cl_same(a: control,b: b\"range\")",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_same(a: control,b: b\"select\") or cl_same(a: control,b: b\"checkbox\") or cl_same(a: control,b: b\"range\"): return 2"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if control.len!=0 or kind==8: return 3"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if control.len!=0 or kind==8: return 3"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "control.len!=0 or kind==8",
+      "became": "false",
+      "result": "refused",
+      "source": "if control.len!=0 or kind==8: return 3"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if control.len!=0 or kind==8: return 3"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "depth==1",
+      "became": "true",
+      "result": "refused",
+      "source": "if depth==1: return 4"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "return root or fixed or (positions.len!=0 and positions[positions.len-1]!=0)"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "return root or fixed or (positions.len!=0 and positions[positions.len-1]!=0)"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "return root or fixed or (positions.len!=0 and positions[positions.len-1]!=0)"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "grouped",
+      "became": "false",
+      "result": "refused",
+      "source": "if grouped: return 3"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "grouped",
+      "became": "true",
+      "result": "refused",
+      "source": "if grouped: return 3"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if cells or (depth==1 and swipe): return 1"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "cells or (depth==1 and swipe)",
+      "became": "false",
+      "result": "refused",
+      "source": "if cells or (depth==1 and swipe): return 1"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if cells or (depth==1 and swipe): return 1"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "cells or (depth==1 and swipe)",
+      "became": "true",
+      "result": "refused",
+      "source": "if cells or (depth==1 and swipe): return 1"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "if cells or (depth==1 and swipe): return 1"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "conditional",
+      "became": "false",
+      "result": "refused",
+      "source": "if conditional: axis=4294967295"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "conditional",
+      "became": "true",
+      "result": "refused",
+      "source": "if conditional: axis=4294967295"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "cl_same(a: name,b: b\"svg\")",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_same(a: name,b: b\"svg\"): enters=1"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "47",
+      "class": "1",
+      "was": "positioned",
+      "became": "true",
+      "result": "refused",
+      "source": "if positioned: pos=1"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "49",
+      "class": "1",
+      "was": "stacks",
+      "became": "false",
+      "result": "refused",
+      "source": "if stacks: stack=1"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "55",
+      "class": "1",
+      "was": "cl_svg_in_svg(inside:,parent:)",
+      "became": "true",
+      "result": "refused",
+      "source": "if cl_svg_in_svg(inside:,parent:):"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "56",
+      "class": "1",
+      "was": "cl_same(a: tag,b: b\"svg\")",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_same(a: tag,b: b\"svg\"): return 22"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "56",
+      "class": "1",
+      "was": "cl_same(a: tag,b: b\"svg\")",
+      "became": "true",
+      "result": "refused",
+      "source": "if cl_same(a: tag,b: b\"svg\"): return 22"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "57",
+      "class": "1",
+      "was": "cl_same(a: tag,b: b\"text\")",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_same(a: tag,b: b\"text\"): return 30"
+    },
+    {
+      "file": "context.lsrk",
+      "line": "57",
+      "class": "1",
+      "was": "cl_same(a: tag,b: b\"text\")",
+      "became": "true",
+      "result": "refused",
+      "source": "if cl_same(a: tag,b: b\"text\"): return 30"
+    }
+  ]
+}
