@@ -2,7 +2,7 @@
 
 Experimental port of Exact3 game/store. The [plan](PLAN.md) fixes group ownership and the [group ledgers](#group-checks) identify the evidence for each file. The interface below includes planned operations. A declaration alone earns no coverage. Until replaced in the ledger, Rust still owns the behavior and integration, including generic values, lifetimes, panic unwinding and destruction.
 
-From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 8,087 lines across the root and group oracle directories (Rust, Python, JS and K). The adapter has 2,015 Python and Rust lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
+From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 8,348 lines across the root and group oracle directories (Rust, Python, JS and K). The adapter has 2,015 Python and Rust lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
 
 ## Public interface
 

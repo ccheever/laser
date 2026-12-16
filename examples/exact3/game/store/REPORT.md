@@ -17,7 +17,7 @@ The ledgers report 3 complete sources, 27 partial sources, 23 replayed test file
 
 ## Staffing and case replay
 
-The coordinator had no group lanes available after the earlier handoff. The lead took base, index, holds, store, save, marks, query, paged in dependency order. All eight groups are assigned. See [GROUPS.tsv](GROUPS.tsv) and [the blockers by file](BLOCKERS.md#remaining-ownership-by-file). Each partial file still needs its recorded host or compiler capability.
+The coordinator can assign holds, store, save, marks, query and paged. The lead retains base and index. The 19:28 Pacific sync was already up to date at aa4e82d684. No incoming group changes or type requests appeared in either merge. Each row has the original file set, prerequisites and a verified implementation to build on. See [GROUPS.tsv](GROUPS.tsv) and [the blockers by file](BLOCKERS.md#remaining-ownership-by-file). Each partial file still needs its recorded host or compiler capability.
 
 | Group | Cases traced individually | Omissions detected |
 |---|---:|---:|
@@ -39,9 +39,15 @@ K now supplies the unbounded PagedVec sequence cap and the exact zero-width refu
 
 An initial omission in the wide shape test produced `AssertionError: ('wide', 'store.gs_through_text', ...)` because the verdict counts did not change. Omitting gs_acquire instead caused one unexpected failure at seed 1,000,000. Six other cases catch panics and therefore needed the additional comparison described in [research](research.md#catching-errors-hidden-by-rust-test-harnesses).
 
+## Shared callback publication
+
+[The 18 new operations](EXPORTS.md#remaining-store-callbacks) cover the remaining entries in the shared inventory. The source-level limits on generic calls, destructive cleanup and Rust loans still apply. The [provider](shared/groups/callbacks.lsrk) and its [client](shared/groups/callbacks_test.lsrk) use frozen record layouts. All 39 eligible original records and the 17 extensions crossed modules. The [remaining sum field](BLOCKERS.md#importing-the-complete-record-set-on-3214567e) still prevents importing GsProgress. The 12 tests of the two operation clients passed together both joined and imported. Lean approved 96 of 101 sites in the new callback client on each target. The remaining checks stay enabled. They overlap the 29 shared entries below.
+
+The first callback sweep reported `40 seeded, 38 refused, 0 timed out, 2 SURVIVED`. Separate lengths for generations and reference counts and an empty span at the capacity limit exposed the two mistakes. The revised test includes the [stock Rust observation](oracle/callbacks.rs). The [new sweep](shared/groups/callbacks-audit.json) rejected 40 of 40 changes in its fast stage. The main check verified the earlier 304 targeted rejection results by regenerating each program and checking its hash, compiler pin, test runner and vendors. It ran the native and Wasm suites and the Rust comparison again.
+
 ## Current integrated checkpoint
 
-The lane supplied Update 7, `3214567e`, which includes Update 4, `9d7587d8`. The compiler sources matched the active pin. I merged the published branch after each group. I ran the full check after the index and paged changes and used `./check.sh groups` to recheck the five intermediate case plans against identical build inputs. The final full check rebuilt all groups without the checkpoint. The [consumer check](oracle/adapter/consumers.py) was added during that run and executed separately on its output. It verified 135 bindings at 166 call sites. It rejected 30 individual file restorations and a source edit that called K and then returned Rust’s occupancy result.
+The integrated check used Update 7, `3214567e`. After the staffing change, I merged the published branch and ran the full check for all eight groups. The [consumer check](oracle/adapter/consumers.py) verified 135 bindings at 166 call sites. It rejected 30 individual file restorations and a source edit that called K and then returned Rust’s occupancy result.
 
 All 135 linked entries have runtime omission controls. The 14 runtime result replacements below use deliberately wrong answers. For changes that would return the identical Rust answer after a K call, the additional protection is a comparison of emitted source to reviewed source. I did not compile 135 separate Rust-answer variants. The [negative control](BLOCKERS.md#fallback-negative-control) passed without a K call as expected. The [Miri probe](BLOCKERS.md#expected-miri-refusals-through-the-store-abi) stopped on the foreign function before checking the intentionally invalid references.
 
@@ -52,18 +58,18 @@ On compiler `3214567e` the [inventory](SEAMS.tsv) ranks outstanding shared work 
 | Check | Result |
 |---|---|
 | Portable replay | 9,154 vectors across 59 families with 59 isolated positive controls |
-| Optimized native, sanitizers and Pilot | 88 main, 36 bounded and 21 shared client entries |
+| Optimized native, sanitizers and Pilot | 88 main, 36 bounded and 29 shared client entries |
 | Native owner sessions | Slab, directory, holds and work passed |
-| Wasm in Node | 124 exports including 29 dynamic owner tests, plus 56 record round trips and 21 shared client tests |
+| Wasm in Node | 124 exports including 29 dynamic owner tests, plus 56 record round trips and 29 shared client tests |
 | Generated comparisons | 7,000,000 inputs including refusals |
-| Deliberate faults | 304 targeted K mutations, 135 skipped calls and 14 replaced results detected |
+| Deliberate faults | 304 previously detected K mutations verified by input hash, 135 skipped calls and 14 replaced results detected |
 | Rust store and core | Release checks passed. 370 and 887 tests passed, 5 and 19 ignored, none failed. |
 
 The joined native build compiled 529 declarations with 28 imports. Lean approved 525 of 717 sites in that entry and 465 of 622 on portable native, 465 of 622 on portable Wasm. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
 
 The [latest rounded-key sample](bench.json) recorded a median paired K time change of -19.53% and a Rust repeat change of -0.02%. Peak RSS was 1,998,848 bytes for Rust and 1,998,848 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
 
-After the final group, `npm run check` passed in 33.71 seconds. All seven budget categories, 22 cap tests, issue format and 2,305 references in 337 LLP documents passed with no unchecked references.
+After merging aa4e82d684, `npm run check` passed in 25.31 seconds. All seven budget categories, 22 cap tests, issue format and 2,371 references in 337 LLP documents passed with no unchecked references.
 
 On Update 6 the first repository-wide rerun alongside the integrated check ended with `Gate exceeded its 60-second budget. 4 check(s) failed in 60.12s.` The budget scan passed. The cap tests, issue scan and reference scan reported `ETIMEDOUT`. The retry after the Rust suite passed in 25.14 seconds. All 22 cap tests, issue format and 2,169 references passed with zero unchecked references.
 
@@ -84,7 +90,7 @@ The [consumer graph](shared/core/evidence.json) passed all 24 tests on each of o
 
 The [provider mutation audit](shared/core/mutations.json) seeded 40 changes per implementation. The initial clients rejected 198 of 240. Additional boundary tests rejected 39 more on isolated reruns of surviving changes. The [three remaining cases](mutation-survivors.tsv) cover two equivalent bounds and a redundant break in a failed read batch. The last can change temporary work before rollback. No store coverage row was promoted by the consumer graph.
 
-The store itself now uses the shared registration in page.rs. K selects byte copy or the registered clone and checks the page's numeric layout. The native boundary still invokes the concrete component and owns aligned storage. K directs the clone and destructor order, with 1,800 Rust event observations. Among the 60 store interfaces in SEAMS.tsv, 6 are adopted, 36 are published and 18 callbacks remain open. The seven external requests have published interfaces. The three completed sources contain 250 lines.
+The store itself now uses the shared registration in page.rs. K selects byte copy or the registered clone and checks the page's numeric layout. The native boundary still invokes the concrete component and owns aligned storage. K directs the clone and destructor order, with 1,800 Rust event observations. Among the 60 store interfaces in SEAMS.tsv, 6 are adopted and 54 are published, including the last 18 callbacks. The seven external requests have published interfaces. The three completed sources contain 250 lines.
 
 The [case map](base/oracle/tools.tsv) covers every named test in tools.rs. All 16 passed on original Rust and against the K-backed workspace, with identical test source. The [separate reruns](base/tools-evidence.json) detected 36 omissions across those cases. These overlap the binding probes. They demonstrate that every case exercises the named K operations. The original tests still invoke Rust closures and registered codecs.
 
