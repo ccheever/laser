@@ -610,3 +610,133 @@ pub fn test_cli_emit_pattern_bounds() -> bool:
 	p[0]=4
 	p[7]=255
 	return cli_emit_pattern(p: p.as_slice(), edit w:, edit dst: dst.as_mut_slice(), fmt: b"\x02")==-2
+
+pub fn test_cli_emit_driver_turns() -> bool:
+	facets fuel
+	var overlay: FixedArray[u32,3]=fixed_new()
+	overlay[0]=3
+	overlay[1]=7
+	overlay[2]=8
+	var history: FixedArray[u64,54]=fixed_new()
+	var req: FixedArray[u64,9]=fixed_new()
+	let ops=b"\x15\x16\x17\x18\x1e\x19"
+	for i in 0..<6:
+		let at=i*9
+		if cli_emit_driver(kind: 1, raw: 3, key: 7, entries: overlay.as_slice(), history: history.as_slice().take(at), edit request: req.as_mut_slice())!=2: return false
+		if req[3]!=as_u64(ops[i]) or req[6]!=3: return false
+		if i==0:
+			if req[4]!=8 or req[7]!=10: return false
+		else:
+			if req[8]!=8 or req[7]!=11: return false
+		for j in 0..<3: history[at+j]=req[j]
+		history[at+4]=req[3]
+		history[at+5]=8
+		history[at+7]=req[7]
+		history[at+8]=req[6]
+		history[at+3]=1
+		history[at+6]=2
+		if cli_emit_driver(kind: 1, raw: 3, key: 7, entries: overlay.as_slice(), history: history.as_slice().take(at+9), edit request: req.as_mut_slice())!=10: return false
+		if req[5]!=1: return false
+		history[at+3]=0
+		history[at+6]=1
+	history[50]=47
+	if cli_emit_driver(kind: 1, raw: 3, key: 7, entries: overlay.as_slice(), history: history.as_slice(), edit request: req.as_mut_slice())!=0: return false
+	if req[4]!=47 or req[7]!=0: return false
+	for i in 0..<6:
+		let op=history[i*9+4]
+		history[i*9+4]=29
+		if cli_emit_driver(kind: 1, raw: 3, key: 7, entries: overlay.as_slice(), history: history.as_slice(), edit request: req.as_mut_slice())!=11: return false
+		history[i*9+4]=op
+	history[49]=24
+	if cli_emit_driver(kind: 1, raw: 3, key: 7, entries: overlay.as_slice(), history: history.as_slice(), edit request: req.as_mut_slice())!=11: return false
+	history[5]=9
+	if cli_emit_driver(kind: 1, raw: 3, key: 7, entries: overlay.as_slice(), history: history.as_slice().take(9), edit request: req.as_mut_slice())!=11: return false
+	return cli_emit_driver(kind: 1, raw: 3, key: 7, entries: overlay.as_slice(), history: history.as_slice().take(0), edit request: req.as_mut_slice().take_mut(8))==1
+
+pub fn test_cli_emit_driver_batch() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,12]=fixed_new()
+	var dst: FixedArray[u32,12]=fixed_new()
+	for i in 0..<12: rows[i]=i+40
+	rows[4]=CLI_EMIT_NONE
+	if cli_emit_batch(fields: rows.as_slice(), edit dst: dst.as_mut_slice().take_mut(11))!=-1: return false
+	if cli_emit_batch(fields: rows.as_slice().take(11), edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_emit_batch(fields: rows.as_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	for i in 0..<12:
+		if dst[i]!=rows[i]: return false
+		if i%6!=4:
+			let v=rows[i]
+			rows[i]=CLI_EMIT_NONE
+			if cli_emit_batch(fields: rows.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+			rows[i]=v
+	return cli_emit_batch(fields: rows.as_slice().take(0), edit dst: dst.as_mut_slice())==0
+
+pub fn test_cli_emit_driver_sources() -> bool:
+	facets fuel
+	var allRows: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u32,16]=fixed_new()
+	for i in 0..<16: allRows[i]=i+8
+	allRows[2]=CLI_EMIT_NONE
+	allRows[15]=allRows[14]
+	let rows=allRows.as_slice()
+	let pkgs=rows.tail(10).take(4)
+	let paths=rows.tail(14)
+	if cli_emit_lease(units: rows.take(10), packages: pkgs, paths:, edit dst: dst.as_mut_slice().take_mut(15))!=-1: return false
+	if cli_emit_lease(units: rows.take(9), packages: pkgs, paths:, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_emit_lease(units: rows.take(10), packages: pkgs.take(3), paths:, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_emit_lease(units: rows.take(10), packages: pkgs, paths:, edit dst: dst.as_mut_slice())!=16: return false
+	for i in 0..<16:
+		if dst[i]!=rows[i]: return false
+	return true
+
+pub fn test_cli_emit_driver_overlay() -> bool:
+	facets fuel
+	var entries: FixedArray[u32,6]=fixed_new()
+	for i in 0..<6: entries[i]=i+3
+	if cli_emit_overlay(op: 21, raw: 6, key: 4, entries: entries.as_slice())!=5: return false
+	if cli_emit_overlay(op: 21, raw: 6, key: 50, entries: entries.as_slice())!=8: return false
+	if cli_emit_overlay(op: 21, raw: 4, key: 6, entries: entries.as_slice())!=8: return false
+	if cli_emit_overlay(op: 27, raw: 3, key: 4, entries: entries.as_slice())!=4294967295: return false
+	if cli_emit_overlay(op: 27, raw: 3, key: 7, entries: entries.as_slice())!=8: return false
+	if cli_emit_overlay(op: 0, raw: 3, key: 7, entries: entries.as_slice())!=-2: return false
+	if cli_emit_overlay(op: 21, raw: 3, key: 7, entries: entries.as_slice().take(5))!=-2: return false
+	if cli_emit_overlay(op: 21, raw: CLI_EMIT_NONE, key: 7, entries: entries.as_slice())!=-2: return false
+	if cli_emit_overlay(op: 27, raw: 3, key: CLI_EMIT_NONE, entries: entries.as_slice())!=-2: return false
+	for i in 0..<6:
+		entries[i]=CLI_EMIT_NONE
+		if cli_emit_overlay(op: 21, raw: 3, key: 7, entries: entries.as_slice())!=-2: return false
+		entries[i]=i+3
+	return true
+
+pub fn test_cli_emit_driver_all() -> bool:
+	facets fuel
+	var entries: FixedArray[u32,3]=fixed_new()
+	entries[2]=7
+	var req: FixedArray[u64,9]=fixed_new()
+	var h: FixedArray[u64,18]=fixed_new()
+	for i in 0..<2:
+		let at=i*9
+		if cli_emit_driver(kind: 3, raw: 0, key: 0, entries: entries.as_slice(), history: h.as_slice().take(at), edit request: req.as_mut_slice())!=2: return false
+		if i==0 and (req[3]!=21 or req[4]!=7 or req[7]!=10): return false
+		if i==1 and (req[3]!=31 or req[8]!=7 or req[7]!=11): return false
+		for j in 0..<3: h[at+j]=req[j]
+		h[at+4]=req[3]
+		h[at+5]=as_u64(7+i)
+		h[at+7]=req[7]
+		h[at+3]=1
+		h[at+6]=2
+		if cli_emit_driver(kind: 3, raw: 0, key: 0, entries: entries.as_slice(), history: h.as_slice().take(at+9), edit request: req.as_mut_slice())!=10: return false
+		if req[5]!=2 or req[7]!=1: return false
+		h[at+3]=0
+		h[at+6]=0
+	if cli_emit_driver(kind: 3, raw: 0, key: 0, entries: entries.as_slice(), history: h.as_slice(), edit request: req.as_mut_slice())!=0: return false
+	if req[4]!=8 or req[7]!=0: return false
+	if cli_emit_driver(kind: 2, raw: 0, key: 0, entries: entries.as_slice(), history: h.as_slice(), edit request: req.as_mut_slice())!=11: return false
+	if cli_emit_driver(kind: 3, raw: 0, key: 0, entries: entries.as_slice(), history: h.as_slice().take(17), edit request: req.as_mut_slice())!=11: return false
+	for i in 0..<18:
+		if i%9==6: continue
+		let old=h[i]
+		h[i]=4294967296
+		if cli_emit_driver(kind: 3, raw: 0, key: 0, entries: entries.as_slice(), history: h.as_slice(), edit request: req.as_mut_slice())!=11: return false
+		h[i]=old
+	return true

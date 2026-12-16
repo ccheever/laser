@@ -1,3 +1,4 @@
+from pathlib import Path
 from .settings import replace
 def overlay(src):
     p=src/'lib.rs'
@@ -27,22 +28,10 @@ def overlay(src):
     p.write_text(code+'\n#[doc(hidden)] pub use pc_bridge::ffi as pc_abi;\n')
     p=src/'owed.rs'
     code=p.read_text()
-    code=replace(code,'pub fn read_saved(','''
-        use exact_game_core::data::DecodeError;
-        let base=r.position();
-        let mut ids=vec![];
-        let mut answer=crate::ffi::pc_read_saved(r.rest(),&mut ids).unwrap();
-        if answer.code==5{
-            ids.resize((answer.edited+answer.targeted) as usize,0);
-            answer=crate::ffi::pc_read_saved(r.rest(),&mut ids).unwrap();
-        }
-        r.take(answer.pos as usize)?;
-        let at=base+answer.at as usize;
-        match answer.code{
-            0=>{let targeted=ids.split_off(answer.edited as usize);Ok(Owed{fresh:answer.fresh,edited:ids,targeted})},
-            1=>Err(DecodeError::End{at}),
-            n=>Err(DecodeError::Invalid{at,what:["","","a bool","a count within the bytes","a physics layout version this reader knows"][n as usize]}),
-        }''')
+    code=code.replace('Clone, Debug, Default, PartialEq, Eq, Data', 'Debug, Default, PartialEq, Eq')
+    code=code.replace('#[data(name = "exact.physics.owed")]','').replace('#[data(owned)]','')
+    code=replace(code,'pub fn read_saved(', 'pc_record(r, true)')
+    code+='\n'+Path(__file__).with_suffix('.rs').read_text()
     args='u32::try_from(std::mem::size_of::<Self>()).unwrap(),u32::try_from(self.edited.len()).unwrap(),u32::try_from(self.targeted.len()).unwrap()'
     code=replace(code,'pub fn retained(',f'crate::ffi::pc_retained({args}).unwrap()')
     code=replace(code,'fn checkpoint_cost(','''let v=&self.owed;

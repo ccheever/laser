@@ -1858,3 +1858,85 @@ or the offer fails without publication. The provider-side solver
 algorithms, lowering, font shaping and Monospace implementation are
 separate. No general CSS equivalence follows from these three layouts.
 The shared files and adoption steps are in EXPORTS.md.
+
+At b3289756a8 the clean joined build and replay passed on 335a4d45.
+The shared files passed 51 tests (2,197/3,452 approved sites on each
+target, 1,255 residual) and rejected all 15 substitutions. Rebuilding
+the Rust fixture separately produced the same 54 words. The callback
+and walk sweeps rejected all 40 each. The job sweep rejected 38/40.
+The remaining two failure returns follow preflight checks of the
+same call, debit and child reservation. See mutation-survivors.tsv.
+The first walk sweep rejected 32 and then 37 before adding malformed
+edges, exhausted walks and storage refusal. The first job sweep
+rejected 34 before checking stale generations and changed replies.
+The fifteen implementation sweeps rejected 591/600 in their final
+runs. These cases measure the published modules independently of
+whether downstream consumers have adopted them.
+
+## Rollback payloads and page construction, 335a4d45
+
+The shared field save retains styles, versions and measured membership
+at a live tree slot. The leaf table owns its corresponding source.
+The removed-node cursor lends a single child at a time from the tree
+owner's actual allocation. To check the 64-child batch limit the test
+allocates a 65-child node and compares all 3,720 tree words and 392
+heap words after each of four suspensions. Its first Wasm build failed
+with a 66,096-byte stack frame, over the 65,536-byte limit. Running
+the two walks in sequence and retaining the expected words in an
+arena preserved all comparisons and passed. The first field sweep
+missed an inclusive u32 bound. The test now round-trips u32::MAX.
+
+The page constructor uses an explicit state loan for the named make
+operation. It skips work for a present get-or-insert key and returns
+ownership of replaced values for fresh insert. The 822 stock page
+operations now run through this path on every insert. The staging
+buffer is one caller-supplied value. This does not support Rust's
+arbitrary captured FnOnce, V or escaping mutable reference. The
+constructor sweep rejected all 29 possible mutations. The combined
+shared test passed 58 cases, rejected 17 substitutions and verified
+2,445 of 3,817 sites with 1,372 residual on each target.
+
+## Typed map and set handles on 335a4d45
+
+The named hash returns a u64 for a caller key. A second named
+operation compares the original key on each collision. A helper
+taking both operations directly failed LSR0105 (only one function
+parameter supported). LaHashedKey keeps both inputs to the probe
+together. The existing K bucket and token routines remain the only
+index. An arena of LaMapEntry now owns the scalar keys and values or
+their handles. The tests cover the original key on replacement, old
+value transfer, removal, growth, refusal, reuse and iteration.
+
+Rebuilding oracle/storage/maps.rs against stock exact-layout reproduced
+the 1,424,948 bytes of maps.xz after decompression. The four complete
+133-operation sequences exercise full hashes, one shared bucket, four
+buckets and the low byte. K computes the masked hash itself. The 532
+operations check the stored values, set insertions, counts, mutations
+and iterator digests on both targets. Replacing equality with a constant
+breaks the single-bucket case. The first shared run passed 65 tests
+and rejected all 18 substitutions. All 40 field mutants failed after
+the u32 boundary update. The entry sweeps first rejected 37 then 39
+before adding mismatched bucket and row loans. Rust retains generic
+hashbrown operations with arbitrary values and trait dispatch.
+
+## Joined replay at 141a3c19cf
+
+The final entry sweep rejected 40/40. Across the 18 published
+implementations the last sweeps rejected 700 of 709, no timeouts.
+All nine equivalent mutations are listed in mutation-survivors.tsv.
+The archived build passed 66 shared tests and 18 negative controls,
+822 page operations, 532 map and set operations, 23 tree edits and
+nine CLI visits. Lean approved 2,603/3,994 shared sites with 1,391
+residual on each target. The all-group build approved 7,745/13,698
+with 5,953 residual on each. All 78 replay cases passed across
+native O3, sanitizers and Pilot. The Wasm module had no imports,
+checked 66,112 wide products and replayed 1,914 typed storage rows.
+This joined run excludes the separate group and adapter gates.
+
+A scratch consumer paired just the five layout/api files in EXPORTS.md
+with the CLI measurement operation, its byte writers and layout units.
+Seven tests passed in all three arms and on freestanding Wasm. They
+include the text baseline, known width, min and max contributions,
+an invalid request after a good result and the fixed ratio. The input
+contains the text measurements already. Rendering and shaping are
+outside this comparison.

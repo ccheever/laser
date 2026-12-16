@@ -42,13 +42,17 @@ impl SourceMap {
                 }
             })
             .collect::<Box<[_]>>();
-        CompileError {
-            pass: "bake",
-            id: id.into(),
-            message,
-            span: node.map_or_else(Span::default, |n| n.span),
-            file: node.map(|n| self.sources.path(n.span).into()),
-            related,
-        }
+        loc_errors(
+            &[CompileError {
+                pass: "bake",
+                id: id.into(),
+                message,
+                span: node.map_or_else(Span::default, |n| n.span),
+                file: node.map(|n| self.sources.path(n.span).into()),
+                related,
+            }],
+            true,
+        )
+        .remove(0)
     }
 }

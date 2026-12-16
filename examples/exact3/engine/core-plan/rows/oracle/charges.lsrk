@@ -1,0 +1,14 @@
+fn cp_rows_charge_trial(before, after, limit: u64, status: u32, bytes: u64) -> bool:
+	facets fuel
+	var a: FixedArray[u64,1]=fixed_new()
+	var b: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u64,1]=fixed_new()
+	a[0]=before
+	b[0]=after
+	return cp_rows_recharge(bytes: 6, limit:, old: a.as_slice(), fresh: b.as_slice(), edit dst: dst.as_mut_slice())==status and dst[0]==bytes
+
+fn cp_rows_address_trial(key, want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=cp_rows_address(path: b"/0", identity: key, edit dst: dst.as_mut_slice())
+	return n==as_u64(want.len) and dst.as_slice().eq_at(0,want)

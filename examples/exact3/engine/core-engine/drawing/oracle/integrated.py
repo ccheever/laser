@@ -38,6 +38,7 @@ def check(rust,work,abi,features):
     motion=["--test","motion_press_keyframes","--","--nocapture","--test-threads=1"]
     results["reference_motion"]=suite(rust,work,"reference_motion",engine+motion,True)
     results["reference_library"]=suite(rust,work,"reference_library",engine+["--lib"],True)
+    results["reference_contract"]=suite(rust,work,"reference_contract",engine+["--test","contract"],True)
     tree=install(rust,work,abi)
     for name,args in [
         ("motion",engine+motion),
@@ -48,6 +49,8 @@ def check(rust,work,abi,features):
     ]:
         results[name]=suite(tree,work,name,args)
     results["passed"]=all(x["exit"]==0 and x["passed"]>0 for x in results.values())
+    results["motion_reached"]=len(results["motion"].get("motion_calls",[]))==results["motion"]["passed"]==7
+    results["passed"] &= results["motion_reached"]
     os.environ["CE_PROBE_BINDINGS"]="1"
     try:
         tree=install(rust,work,abi)
@@ -67,8 +70,10 @@ def dependencies(work,abi,run,laser,source):
     for arch in ("native64","wasm32"):
         args=["--lean","--release","--target="+arch]
         flags=["--emit-abi",abi,"--static-lib",abi/"libdeps.a"] if arch=="native64" else ["-o",work/"deps.wasm"]
-        output=run([laser,"build",dep,*args,*flags])
-        match=re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean",output)
-        approved,total=map(int,match.groups())
+        import json
+        stats=json.loads(run([laser,"verify",dep,"--lean","--target="+arch,"--json"]))
+        assert stats["lean_certify_ok"] and stats["ok"]
+        run([laser,"build",dep,*args,*flags])
+        approved,total=stats["lean_approved_sites"],stats["lean_total_sites"]
         result[arch]=dict(approved=approved,residual=total-approved,command="laser build deps.lsrk "+" ".join(args))
     return result

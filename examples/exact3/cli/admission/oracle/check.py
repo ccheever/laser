@@ -19,7 +19,7 @@ if mode!='sample':
     report_tests=vectors_report.replay(oracle)
     path_tests=vectors_path.replay(oracle)
     context_tests=vectors_context.replay(oracle)
-    report['tests']=run.replay(body,context_tests+tests+stream_tests+site_tests+module_tests+report_tests+path_tests)
+    report['tests']=run.replay(body,(oracle/'session_vectors.lsrk').read_text()+'\n'+context_tests+vectors_context.edges(oracle)+tests+stream_tests+site_tests+module_tests+report_tests+path_tests)
     print(report['lean'],report['tests'],flush=True)
 if mode!='bench':
     vectors_fmt.wasm(oracle,w)
@@ -29,13 +29,15 @@ if mode!='bench':
     vectors_report.wasm(oracle,w)
     vectors_path.wasm(oracle,w)
     vectors_context.wasm(oracle,w)
-    (w/'manual.lsrk').write_text(body+'\n'+(oracle/'style_edges.lsrk').read_text())
+    (w/'manual.lsrk').write_text(body+'\n'+(oracle/'style_edges.lsrk').read_text()+'\n'+(oracle/'context_edges.lsrk').read_text())
     data=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
         '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',
         '--wasm-export','laser_xcli_fmt','--wasm-export','laser_xcli_fmt_write',
         '--wasm-export','laser_xcli_check_read','--wasm-export','laser_xcli_check',
         '--wasm-export','laser_xcli_check_id','--wasm-export','laser_xcli_check_buffers',
-        '--wasm-export','laser_xcli_check_overlay',
+        '--wasm-export','laser_xcli_check_overlay','--wasm-export','laser_cli_overlay_put',
+        '--wasm-export','laser_xcli_session_buffer','--wasm-export','laser_cli_cx_key_step',
+        '--wasm-export','laser_xcli_session_call','--wasm-export','laser_xcli_session_done',
         '--wasm-export','laser_xcli_admit','--wasm-export','laser_xcli_admit_guidance',
         '--wasm-export','laser_xcli_admit_style','--wasm-export','laser_xcli_admit_duplicate',
         '--wasm-export','laser_xcli_admit_finding',
@@ -48,7 +50,7 @@ if mode!='bench':
         '--wasm-export','laser_xcli_admit_display','--wasm-export','laser_xcli_admit_lookup',
         '--wasm-export','laser_xcli_admit_requests','--wasm-export','laser_xcli_admit_ranges',
         '--wasm-export','laser_xcli_admit_next','--wasm-export','laser_xcli_admit_locale',
-        '--wasm-export','laser_xcli_admit_previous','--wasm-export','laser_xcli_style_edges',
+        '--wasm-export','laser_xcli_admit_previous','--wasm-export','laser_xcli_style_edges','--wasm-export','laser_xcli_context_edges',
         '--wasm-export','laser_xcli_admit_span','--json'))
     assert data['ok'] and data['verification_mode']=='lean4'
     report['wasm32']=dict(approved=data['lean_approved'],residual=data['lean_total']-data['lean_approved'],
@@ -59,6 +61,7 @@ if mode in ('all','bench'):
     report['rustc']=run.run('rustc','--version').strip()
     streams.compare(run,oracle,w)
     streams.generated(run,oracle,w)
+    streams.overlay_controls(run,oracle,w)
     sites.compare(run,oracle,w)
     contexts.compare(run,oracle,w)
     reports.compare(run,oracle,w)

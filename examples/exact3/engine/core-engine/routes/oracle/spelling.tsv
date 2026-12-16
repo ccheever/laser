@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+spelling.lsrk	7	1	or	and	refused	2	if workspace.len<16 or code>11: return 0
+spelling.lsrk	7	1	workspace.len<16 or code>11	true	refused	2	if workspace.len<16 or code>11: return 0
+spelling.lsrk	7	1	>	>=	refused	2	if workspace.len<16 or code>11: return 0
+spelling.lsrk	7	1	workspace.len<16 or code>11	false	refused	1	if workspace.len<16 or code>11: return 0
+spelling.lsrk	7	1	<	<=	SURVIVED	1	if workspace.len<16 or code>11: return 0
+spelling.lsrk	7	3	11	12	refused	1	if workspace.len<16 or code>11: return 0
+spelling.lsrk	7	3	16	15	refused	1	if workspace.len<16 or code>11: return 0
+spelling.lsrk	7	3	0	1	refused	1	if workspace.len<16 or code>11: return 0
+spelling.lsrk	7	3	11	10	refused	1	if workspace.len<16 or code>11: return 0
+spelling.lsrk	8	1	code==0	true	refused	2	if code==0:
+spelling.lsrk	8	1	==	!=	refused	2	if code==0:
+spelling.lsrk	8	1	code==0	false	refused	1	if code==0:
+spelling.lsrk	8	3	0	1	refused	1	if code==0:
+spelling.lsrk	9	1	not	(removed)	refused	2	if not rtInit(edit h: workspace): return 0
+spelling.lsrk	9	1	not rtInit(edit h: workspace)	false	refused	2	if not rtInit(edit h: workspace): return 0
+spelling.lsrk	9	1	not rtInit(edit h: workspace)	true	refused	1	if not rtInit(edit h: workspace): return 0
+spelling.lsrk	13	1	workspace[5]!=0	true	refused	2	if workspace[5]!=0: return 0
+spelling.lsrk	13	1	!=	==	refused	2	if workspace[5]!=0: return 0
+spelling.lsrk	13	1	workspace[5]!=0	false	refused	1	if workspace[5]!=0: return 0
+spelling.lsrk	13	3	0	1	refused	1	if workspace[5]!=0: return 0
+spelling.lsrk	13	3	0	1	refused	1	if workspace[5]!=0: return 0
+spelling.lsrk	15	1	n>dst.len	false	refused	2	if n>dst.len: return 0
+spelling.lsrk	15	1	>	>=	refused	2	if n>dst.len: return 0
+spelling.lsrk	15	1	n>dst.len	true	refused	2	if n>dst.len: return 0
+spelling.lsrk	15	3	0	1	refused	1	if n>dst.len: return 0
+spelling.lsrk	16	1	<	<=	refused	0	for i in 0..<n: dst[i]=as_u8(rtAt(a: text, i:, h: workspace))
+spelling.lsrk	17	2	+	-	refused	1	return n+1
+spelling.lsrk	18	3	16	17	refused	1	workspace[0]=16
+spelling.lsrk	19	3	0	1	refused	1	workspace[1]=0
+spelling.lsrk	19	3	1	0	refused	1	workspace[1]=0
+spelling.lsrk	24	1	workspace[1]!=0	true	refused	2	if workspace[1]!=0: return 0
+spelling.lsrk	24	1	workspace[1]!=0	false	refused	2	if workspace[1]!=0: return 0
+spelling.lsrk	24	1	!=	==	refused	1	if workspace[1]!=0: return 0
+spelling.lsrk	24	3	0	1	refused	1	if workspace[1]!=0: return 0
+spelling.lsrk	26	1	n>dst.len	false	refused	2	if n>dst.len: return 0
+spelling.lsrk	26	1	n>dst.len	true	refused	2	if n>dst.len: return 0
+spelling.lsrk	26	1	>	>=	refused	1	if n>dst.len: return 0
+spelling.lsrk	27	1	<	<=	refused	0	for i in 0..<n: dst[i]=as_u8(loc_byte(a: workspace, s: text, i: i))
+spelling.lsrk	28	2	+	-	refused	1	return n+1
+spelling.lsrk	28	3	1	2	refused	1	return n+1

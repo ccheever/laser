@@ -1,0 +1,82 @@
+from "api.lsrk" import KsScaleResult, ks_scale_column, ks_scale_lookup, ks_scale_evaluate, ks_scale_all
+
+fn ks_ct_calc(expr: Slice[u8],column: u32) -> KsScaleResult:
+	return ks_scale_evaluate(expr:,column:)
+
+@export_abi
+pub fn test_scale_columns() -> bool:
+	facets fuel
+	var text: FixedArray[u8,12]=fixed_new()
+	if ks_scale_column(column: 3,edit dst: text.as_mut_slice())!=8 or not text.as_slice().eq_at(0,b"material"): return false
+	var dst: FixedArray[u32,5]=fixed_new()
+	let full=ks_scale_all(expr: b"calc(space.xs * 2 + 1px)",edit results: dst.as_mut_slice())
+	if full.status!=0 or full.column!=5: return false
+	if dst[0]!=f32_to_bits(11.0) or dst[1]!=f32_to_bits(13.0) or dst[2]!=f32_to_bits(9.0) or dst[3]!=dst[2] or dst[4]!=f32_to_bits(1.0): return false
+	let bad=ks_scale_all(expr: b"calc(space.xs * 6000000)",edit results: dst.as_mut_slice())
+	return bad.status==4 and bad.column==1 and dst[0]==f32_to_bits(30000000.0) and dst[1]==f32_to_bits(13.0)
+
+@export_abi
+pub fn test_scale_products() -> bool:
+	facets fuel
+	if ks_ct_calc(expr: b"calc(2 * space.md / 4)",column: 4).bits!=f32_to_bits(4.0): return false
+	if ks_ct_calc(expr: b"clamp(3px, max(1in, 2px), 4ch)",column: 0).bits!=f32_to_bits(32.0): return false
+	if ks_ct_calc(expr: b"min(2lh, calc(3 * (4px + 1px)))",column: 2).bits!=f32_to_bits(15.0): return false
+	if ks_ct_calc(expr: b"CALC(9px - 2 * 3px + 1px)",column: 1).bits!=f32_to_bits(4.0): return false
+	var amount: FixedArray[f64,1]=fixed_new()
+	if ks_scale_lookup(name: b"radius.full",column: 1,edit number: amount.as_mut_slice())!=2 or amount[0]!=9999.0: return false
+	if ks_scale_lookup(name: b"space.sm",column: 4,edit number: amount.as_mut_slice())!=1 or amount[0]!=1.0: return false
+	return ks_scale_lookup(name: b"space.SM",column: 4,edit number: amount.as_mut_slice())==0xffffffff
+
+@export_abi
+pub fn test_scale_errors() -> bool:
+	facets fuel
+	if ks_ct_calc(expr: b"calc(2px*3px)",column: 1).status!=2: return false
+	if ks_ct_calc(expr: b"calc(3px+ 2px)",column: 2).status!=2: return false
+	if ks_ct_calc(expr: b"calc(2px / 3px)",column: 3).status!=2: return false
+	if ks_ct_calc(expr: b"calc(3px + 2)",column: 0).status!=2: return false
+	if ks_ct_calc(expr: b"space.lg",column: 4).status!=2: return false
+	if ks_ct_calc(expr: b"calc(2px)",column: 5).status!=1: return false
+	if ks_ct_calc(expr: b"calc(33554432px)",column: 3).status!=4: return false
+	if ks_ct_calc(expr: b"calc(2px",column: 0).status==0: return false
+	if ks_ct_calc(expr: b"calc(1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px + 1px)",column: 2).status!=3: return false
+	return ks_ct_calc(expr: b"calc(1px)",column: 1).status==0
+
+@export_abi
+pub fn test_scale_limits() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,8]=fixed_new()
+	var results: FixedArray[u32,4]=fixed_new()
+	if ks_scale_all(expr: b"calc(1px)",edit results: results.as_mut_slice()).status!=5: return false
+	if ks_scale_column(column: 0,edit dst: buf.as_mut_slice())!=3 or not buf.as_slice().eq_at(0,b"ios"): return false
+	if ks_scale_column(column: 1,edit dst: buf.as_mut_slice())!=3 or not buf.as_slice().eq_at(0,b"mac"): return false
+	if ks_scale_column(column: 2,edit dst: buf.as_mut_slice())!=7 or not buf.as_slice().eq_at(0,b"neutral"): return false
+	if ks_scale_column(column: 4,edit dst: buf.as_mut_slice())!=8 or not buf.as_slice().eq_at(0,b"terminal"): return false
+	if ks_scale_column(column: 5,edit dst: buf.as_mut_slice())!=0: return false
+	var num: FixedArray[f64,1]=fixed_new()
+	if ks_scale_lookup(name: b"space.sm",column: 5,edit number: num.as_mut_slice())!=0xffffffff: return false
+	if ks_ct_calc(expr: b"calc(2px / 0)",column: 1).status!=4: return false
+	if ks_ct_calc(expr: b"\xff",column: 0).status!=1: return false
+	if ks_ct_calc(expr: b"calc(3px +2px)",column: 0).at!=9: return false
+	if ks_ct_calc(expr: b"calc(3px +",column: 0).at!=9: return false
+	if ks_ct_calc(expr: b"calc(3px + )",column: 0).status!=2: return false
+	if ks_ct_calc(expr: b"calc(3px,5px)",column: 0).status!=2: return false
+	if ks_ct_calc(expr: b"calc(2foo)",column: 0).status!=2: return false
+	if ks_ct_calc(expr: b"clamp(1px,2px)",column: 0).status!=2: return false
+	if ks_ct_calc(expr: b"max(1px,2)",column: 0).status!=2: return false
+	if ks_ct_calc(expr: b"foo(3px)",column: 0).status!=2: return false
+	if ks_ct_calc(expr: b"(3px)",column: 0).status!=2: return false
+	if ks_ct_calc(expr: b"min()",column: 0).status!=2: return false
+	if ks_ct_calc(expr: b"calc(1px)2px",column: 0).status!=2: return false
+	if ks_ct_calc(expr: b"calc(1px + 3px - 3px / 2) ",column: 0).bits!=f32_to_bits(2.5): return false
+	if ks_ct_calc(expr: b"calc(6pc - 72pt + 2.54cm - 25.4mm + 101.6q)",column: 0).bits!=f32_to_bits(96.0): return false
+	return ks_ct_calc(expr: b"calc(4px * (2 + 1))",column: 0).bits==f32_to_bits(12.0)
+
+@export_abi
+pub fn test_scale_rejected_offsets() -> bool:
+	facets fuel
+	if ks_ct_calc(expr: b"bogus(0px,2px,3px)",column: 1).status!=2: return false
+	if ks_ct_calc(expr: b"calc(unknown",column: 0).at!=5: return false
+	if ks_ct_calc(expr: b"calc(1px) * 2",column: 3).at!=10: return false
+	let expr=b"clamp(1px,2px)"
+	let err=ks_ct_calc(expr:,column: 4)
+	return err.status==2 and err.at==expr.len-1 and err.column==4
