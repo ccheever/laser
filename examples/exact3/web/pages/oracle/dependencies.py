@@ -7,7 +7,8 @@ def route(work, run):
     body=text[text.index("pub fn base_scalar("):text.index("// Case data")]
     parts=[body.replace("pub fn ","fn ").replace("@export_abi\n","").expandtabs(2)]
     for name in "geometry values codec vendor/location/store vendor/location/url location table index chain router project runner api".split():
-        src=Path('vendor/route')/(name+'.lsrk')
+        # Use the same location source as the pages overlay.
+        src=(Path('.') if name.startswith('vendor/location/') else Path('vendor/route'))/(name+'.lsrk')
         parts.append(src.read_text())
     source=work/'pagesroute.lsrk'
     source.write_text('\n'.join(parts))
