@@ -143,17 +143,9 @@ fn ce_debug_cause(e: Slice[u64], start: u32, text: Slice[u8], edit dst: Slice[u8
 	var i=start
 	while i<e.len:
 		let t=as_u32(e[i])
-		if t<=4:
-			if not ce_put(edit dst:, edit w:, s: b"Reader { site: "): return false
-			if not ce_named(edit dst:, edit w:, names: CE_RDEBUG, id: t): return false
-		else:
-			if not ce_put(edit dst:, edit w:, s: b"Question { site: "): return false
-			if not ce_named(edit dst:, edit w:, names: CE_QDEBUG, id: t-4): return false
-			if t==6 and not ce_byte(edit dst:, edit w:, b: 40): return false
-		if t<=4 or t==6:
-			if not ce_uint(edit dst:, edit w:, value: as_u64(e[i+1]), width: 1): return false
-			if t<=2 and not ce_byte(edit dst:, edit w:, b: 41): return false
-			if not ce_byte(edit dst:, edit w:, b: 41): return false
+		if t<=4 and not ce_put(edit dst:, edit w:, s: b"Reader { site: "): return false
+		if t>4 and not ce_put(edit dst:, edit w:, s: b"Question { site: "): return false
+		if not ce_site_debug(t:, id: e[i+1], edit dst:, edit w:): return false
 		if not ce_put(edit dst:, edit w:, s: b", cause: "): return false
 		i+=4
 	if not ce_debug_leaf(e:, text:, edit dst:, edit w:): return false
@@ -247,3 +239,106 @@ pub fn ce_message(err: Slice[u32], name, text: Slice[u8], request: bool, edit ds
 		n+=4
 	let chain=e.as_slice()
 	return ce_chain(e: chain.take(n), names: name, text:, request:, edit dst:)
+
+// Debug of one ReadSite (tag 1..4) or QuestionSite (tag 5..10), as Rust's
+// derive prints it.
+fn ce_site_debug(t: u32, id: u64, edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	if t<=4:
+		if not ce_named(edit dst:, edit w:, names: CE_RDEBUG, id: t): return false
+	else:
+		if not ce_named(edit dst:, edit w:, names: CE_QDEBUG, id: t-4): return false
+		if t==6 and not ce_byte(edit dst:, edit w:, b: 40): return false
+	if t<=4 or t==6:
+		if not ce_uint(edit dst:, edit w:, value: id, width: 1): return false
+		if t<=2 and not ce_byte(edit dst:, edit w:, b: 41): return false
+		if not ce_byte(edit dst:, edit w:, b: 41): return false
+	return true
+
+// Rust's derived Debug of a site: tag 1..4 ReadSite, 5..10 QuestionSite.
+pub fn ce_debug_site(site, id: u64, edit dst: Slice[u8]) -> u32:
+	if site==0 or site>10: return CE_BAD
+	var w=ce_writer(4294967295)
+	if not ce_site_debug(t: as_u32(site), id:, edit dst:, edit w:): return w.err
+	return w.pos
+
+// Rust's derived Debug of a whole trap, in ce_chain's layout: the leaf
+// [code, pc, op, detail] then outermost-first [site, id, 0, 0] rows.
+pub fn ce_debug(e: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if e.len<4 or e.len%4!=0 or e[0]==0 or e[0]>25 or not ce_valid(text): return CE_BAD
+	var i: u32=4
+	while i<e.len:
+		if e[i]==0 or e[i]>10: return CE_BAD
+		i+=4
+	var w=ce_writer(4294967295)
+	if not ce_debug_cause(e:, start: 4, text:, edit dst:, edit w:):
+		if w.err==0: return CE_BAD
+		return w.err
+	return w.pos
+
+// The alternate form {:#?} of a compact derived Debug text: each struct
+// field and tuple element on its own line, indented four spaces per
+// level, with a trailing comma. Quoted strings are copied unchanged.
+pub fn ce_debug_pretty(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if not ce_valid(s): return CE_BAD
+	var w=ce_writer(4294967295)
+	var depth: u32=0
+	var quoted=false
+	var escaped=false
+	var i: u32=0
+	while i<s.len:
+		let c=s[i]
+		var step: u32=1
+		var open=false
+		var close: u32=0
+		if quoted:
+			if escaped:
+				escaped=false
+			else:
+				if c==92: escaped=true
+				if c==34: quoted=false
+		else:
+			if c==34: quoted=true
+			if c==123 or c==40: open=true
+			if c==123 and i+1<s.len and s[i+1]==32: step=2
+			if c==41: close=41
+			if c==32 and i+1<s.len and s[i+1]==125:
+				close=125
+				step=2
+			if c==44:
+				if i+1>=s.len or s[i+1]!=32: return CE_BAD
+				step=2
+				if not ce_byte(edit dst:, edit w:, b: 44): return w.err
+				if not ce_indent(depth:, edit dst:, edit w:): return w.err
+				i+=step
+				continue
+		if close!=0:
+			if depth==0: return CE_BAD
+			depth-=1
+			if not ce_byte(edit dst:, edit w:, b: 44): return w.err
+			if not ce_indent(depth:, edit dst:, edit w:): return w.err
+			if not ce_byte(edit dst:, edit w:, b: close): return w.err
+		else:
+			if not ce_byte(edit dst:, edit w:, b: as_u32(c)): return w.err
+			if open:
+				depth+=1
+				if not ce_indent(depth:, edit dst:, edit w:): return w.err
+		i+=step
+	if depth!=0 or quoted: return CE_BAD
+	return w.pos
+
+fn ce_indent(depth: u32, edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	if not ce_byte(edit dst:, edit w:, b: 10): return false
+	for i in 0..<depth:
+		if not ce_put(edit dst:, edit w:, s: b"    "): return false
+	return true
+
+// Rust's derived PartialEq of two traps, or of two sites, in ce_chain's
+// layout: the same words and the same leaf text.
+pub fn ce_same_trap(a, b: Slice[u64], at, bt: Slice[u8]) -> bool:
+	if a.len!=b.len or at.len!=bt.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	for i in 0..<at.len:
+		if at[i]!=bt[i]: return false
+	return true
