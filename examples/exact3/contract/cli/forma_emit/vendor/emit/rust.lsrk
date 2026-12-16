@@ -26,30 +26,27 @@ fn cli_emit_reserved(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], n
 fn cli_emit_json_key(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], id: u32, comma: bool) -> bool:
 	facets fuel
 	let span=cli_emit_str(p:, i: id)
-	if span.size>715827881:
-		w.status=-3
-		return false
-	var scratch: Arena[u8]=arena_new(0)
-	let size=span.size*6+4
-	for i in 0..<size:
-		if not scratch.push(0):
-			w.status=-3
-			return false
-	var start: u32=0
+	let s=p.tail(p.read_u32_le(96)+span.offset).take(span.size)
+	// Debug-format a JSON key without a six-times-length temporary.
+	let _=cli_emit_byte(edit w:, edit dst:, c: 34)
 	if comma:
-		scratch[0]=44
-		start=1
-	let n=base_quote(s: p.tail(p.read_u32_le(96)+span.offset).take(span.size), edit dst: scratch.as_mut_slice().tail_mut(start))
-	if n<0:
-		w.status=n
-		return false
-	scratch[start+as_u32(n)]=58
-	return cli_emit_debug(edit w:, edit dst:, s: scratch.as_slice().take(start+as_u32(n)+1))
+		let _=cli_emit_byte(edit w:, edit dst:, c: 44)
+	let _=cli_emit_put(edit w:, edit dst:, s: b"\\\"")
+	var scratch: FixedArray[u8,8]=fixed_new()
+	var i: u32=0
+	while i<s.len:
+		let end=as_u32(base_scalar(s:, at: i)>>32)
+		let n=base_quote(s: s.tail(i).take(end-i), edit dst: scratch.as_mut_slice())
+		if n<0:
+			w.status=n
+			return false
+		if not cli_emit_debug_body(edit w:, edit dst:, s: scratch.as_slice().tail(1).take(as_u32(n)-2)): return false
+		i=end
+	return cli_emit_put(edit w:, edit dst:, s: b"\\\":\"")
 
 fn cli_emit_struct(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], t: CliEmitType, opts: CliRustOptions) -> bool:
 	facets fuel
 	let plan=opts.value_crate==1
-	if not cli_emit_fields(p:, edit w:, edit dst:, t:): return false
 	let _=cli_emit_put(edit w:, edit dst:, s: b"\n/// Contract `shape ")
 	let _=cli_emit_text(p:, edit w:, edit dst:, id: t.name, style: 0)
 	let _=cli_emit_put(edit w:, edit dst:, s: b"`.\n#[derive(Debug, Clone, PartialEq, Default)]\npub struct ")
@@ -60,8 +57,7 @@ fn cli_emit_struct(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], t: 
 		let _=cli_emit_put(edit w:, edit dst:, s: b"    pub ")
 		let _=cli_emit_text(p:, edit w:, edit dst:, id: f.name, style: 1)
 		let _=cli_emit_put(edit w:, edit dst:, s: b": ")
-		let _=cli_emit_rtype(p:, edit w:, edit dst:, id: f.ty, mode: 0)
-		if w.status!=0: return false
+		if not cli_emit_rtype(p:, edit w:, edit dst:, id: f.ty, mode: 0): return false
 		let _=cli_emit_put(edit w:, edit dst:, s: b",\n")
 	let _=cli_emit_put(edit w:, edit dst:, s: b"}\n")
 	if opts.emit_value==1:
@@ -120,17 +116,58 @@ fn cli_emit_struct(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], t: 
 		let _=cli_emit_put(edit w:, edit dst:, s: b"        out.write_str(\"}\")\n    }\n}\n")
 	return w.status==0
 
-fn cli_emit_sources(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], sources: Arena[u32], plan: bool) -> bool:
+// Detect language errors before writing the prelude. A buffer large
+// enough for the refusal must work even when the declaration is longer.
+fn cli_emit_check_type(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], id: u32) -> bool:
 	facets fuel
+	var i=id
+	let count=p.read_u32_le(12)
+	for step in 0..<count:
+		let t=cli_emit_type(p:, i: i)
+		if t.kind==4 or t.kind==5:
+			i=t.elem
+			continue
+		if t.kind==6 and cli_emit_equals(p:, id: t.name, value: b""):
+			let _=cli_emit_refuse(edit w:)
+			let _=cli_emit_put(edit w:, edit dst:, s: b"type ")
+			let _=cli_emit_dec(edit w:, edit dst:, x: i)
+			let _=cli_emit_put(edit w:, edit dst:, s: b" is a record with no shape name")
+			return false
+		return true
+	w.status=-2
+	return false
+
+fn cli_emit_check_records(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], named: Arena[u32]) -> bool:
+	facets fuel
+	for i in 0..<named.len:
+		let t=cli_emit_type(p:, i: named.at(i))
+		if not cli_emit_fields(p:, edit w:, edit dst:, t:): return false
+		for j in 0..<t.size:
+			let f=cli_emit_field(p:, i: t.start+j)
+			if not cli_emit_check_type(p:, edit w:, edit dst:, id: f.ty): return false
+	return true
+
+fn cli_emit_check_sources(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], sources: Arena[u32]) -> bool:
+	facets fuel
+	var names: Arena[CliEmitKey]=arena_new(0)
 	for i in 0..<sources.len:
 		let r=cli_emit_source(p:, i: sources.at(i))
-		for j in 0..<i:
-			let prev=cli_emit_source(p:, i: sources.at(j))
-			let order=cli_emit_order(p:, a: prev.name, b: r.name, field: true)
-			if order==2:
-				w.status=-3
-				return false
-			if order==0: return cli_emit_collide(p:, edit w:, edit dst:, shape: 0, a: prev.name, b: r.name, sources: true)
+		let previous=cli_emit_index(p:, edit keys: names, id: r.name, item: r.name, field: true)
+		if previous==-3:
+			w.status=-3
+			return false
+		if previous>=0: return cli_emit_collide(p:, edit w:, edit dst:, shape: 0, a: as_u32(previous), b: r.name, sources: true)
+	// Rust checks all method names, then each return before its arguments.
+	for i in 0..<sources.len:
+		let r=cli_emit_source(p:, i: sources.at(i))
+		if not cli_emit_check_type(p:, edit w:, edit dst:, id: r.ty): return false
+		for j in 0..<r.size:
+			let arg=cli_emit_param(p:, i: r.start+j)
+			if not cli_emit_check_type(p:, edit w:, edit dst:, id: arg): return false
+	return true
+
+fn cli_emit_sources(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], sources: Arena[u32], plan: bool) -> bool:
+	facets fuel
 	let _=cli_emit_put(edit w:, edit dst:, s: b"\n/// Typed dispatch interface for app-owned Contract sources (`LLP 1260.000`).\npub trait Sources {\n")
 	for i in 0..<sources.len:
 		let r=cli_emit_source(p:, i: sources.at(i))
@@ -142,10 +179,9 @@ fn cli_emit_sources(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], so
 			let _=cli_emit_put(edit w:, edit dst:, s: b", arg")
 			let _=cli_emit_dec(edit w:, edit dst:, x: j)
 			let _=cli_emit_put(edit w:, edit dst:, s: b": ")
-			let _=cli_emit_rtype(p:, edit w:, edit dst:, id: arg, mode: 0)
-			if w.status!=0: return false
+			if not cli_emit_rtype(p:, edit w:, edit dst:, id: arg, mode: 0): return false
 		let _=cli_emit_put(edit w:, edit dst:, s: b") -> ::core::result::Result<")
-		let _=cli_emit_rtype(p:, edit w:, edit dst:, id: r.ty, mode: 0)
+		if not cli_emit_rtype(p:, edit w:, edit dst:, id: r.ty, mode: 0): return false
 		let _=cli_emit_put(edit w:, edit dst:, s: b", ::std::string::String>;\n")
 		if w.status!=0: return false
 	let _=cli_emit_put(edit w:, edit dst:, s: b"}\npub fn dispatch_source<S: Sources>(\n    sources: &mut S,\n    name: &::core::primitive::str,\n    args: &[")
@@ -169,7 +205,7 @@ fn cli_emit_sources(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], so
 			let _=cli_emit_put(edit w:, edit dst:, s: b"            let arg")
 			let _=cli_emit_dec(edit w:, edit dst:, x: j)
 			let _=cli_emit_put(edit w:, edit dst:, s: b": ")
-			let _=cli_emit_rtype(p:, edit w:, edit dst:, id: arg, mode: 0)
+			if not cli_emit_rtype(p:, edit w:, edit dst:, id: arg, mode: 0): return false
 			let _=cli_emit_put(edit w:, edit dst:, s: b" = ContractValue::from_value(&args[")
 			let _=cli_emit_dec(edit w:, edit dst:, x: j)
 			let _=cli_emit_put(edit w:, edit dst:, s: b"])\n                .ok_or_else(|| ::std::string::String::from(\"source `")
@@ -210,26 +246,32 @@ fn cli_emit_rust(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], opts:
 		return false
 	let sourceCount=p.read_u32_le(28)
 	let typeCount=p.read_u32_le(12)
-	var named: Arena[u32]=arena_new(0)
+	var keys: Arena[CliEmitKey]=arena_new(0)
 	var sources: Arena[u32]=arena_new(0)
 	for i in 0..<typeCount:
 		let t=cli_emit_type(p:, i: i)
 		if t.kind!=6 or cli_emit_equals(p:, id: t.name, value: b"") or cli_emit_extra_name(p:, id: t.name): continue
-		if not cli_emit_reach(p:, edit w:, edit dst:, edit named:, root: i): return false
+		if not cli_emit_reach(p:, edit w:, edit dst:, edit keys:, root: i): return false
 	for i in 0..<sourceCount:
 		let r=cli_emit_source(p:, i: i)
 		if not cli_emit_app(p:, id: r.name, ts: false): continue
-		if not cli_emit_reach(p:, edit w:, edit dst:, edit named:, root: r.ty): return false
+		if not cli_emit_reach(p:, edit w:, edit dst:, edit keys:, root: r.ty): return false
 		for j in 0..<r.size:
-			if not cli_emit_reach(p:, edit w:, edit dst:, edit named:, root: cli_emit_param(p:, i: r.start+j)): return false
+			if not cli_emit_reach(p:, edit w:, edit dst:, edit keys:, root: cli_emit_param(p:, i: r.start+j)): return false
 		if not sources.push(i):
 			w.status=-3
 			return false
+	var named: Arena[u32]=arena_new(0)
+	if not cli_emit_sorted(keys:, edit named:):
+		w.status=-3
+		return false
 	let dispatch=opts.emit_sources==1 and sources.len>0
 	if opts.emit_value==1 and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b"ContractValue"): return false
 	if dispatch and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b"Sources"): return false
 	if dispatch and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b"dispatch_source"): return false
 	if opts.emit_json==1 and not cli_emit_reserved(p:, edit w:, edit dst:, named:, item: b"ContractJson"): return false
+	if not cli_emit_check_records(p:, edit w:, edit dst:, named:): return false
+	if dispatch and not cli_emit_check_sources(p:, edit w:, edit dst:, sources:): return false
 	let _=cli_emit_put(edit w:, edit dst:, s: CLI_EMIT_RUST)
 	if opts.emit_value==1:
 		let _=cli_emit_put(edit w:, edit dst:, s: b"\n/// A value the data seam carries, with its conversion both ways.\npub trait ContractValue: ::core::marker::Sized {\n    fn to_value(&self) -> ")

@@ -131,7 +131,7 @@ fn web_routespec_context(rows: Arena[WebRoutespecRow], r: WebRoutespecRow) -> bo
 		if q.x==r.x and (q.tag==2 or (q.tag==3 and (q.z&1)!=0)): return false
 	return true
 
-fn web_routespec_flags(d: Slice[u8], rows: Arena[WebRoutespecRow], plan: bool) -> WebRoutespecFeatures:
+fn web_routespec_flags(d: Slice[u8], rows: Arena[WebRoutespecRow], plan, emitting: bool) -> WebRoutespecFeatures:
 	facets no_gc, fuel
 	var f=WebRoutespecFeatures(path: false, query: false, typed: false, scoped: false, redirect: false, identity: false, fallback: false, encoder: false, contexts: false, splits: false, pages: false, spell: false, count: 0)
 	var tabs: u32=0
@@ -148,7 +148,7 @@ fn web_routespec_flags(d: Slice[u8], rows: Arena[WebRoutespecRow], plan: bool) -
 				f.fallback=true
 				continue
 			if (r.z&1)!=0: tabs+=1
-			if web_routespec_context(rows:, r:): contexts+=1
+			if emitting and contexts<2 and web_routespec_context(rows:, r:): contexts+=1
 			let s=d.tail(r.b).take(r.c-r.b)
 			for j in 0..<s.len:
 				if s[j]==58 and (j==0 or s[j-1]==47): f.path=true
@@ -171,7 +171,7 @@ pub fn web_routespec_features(d: Slice[u8], plan: u8) -> i64:
 	var rows: Arena[WebRoutespecRow]=arena_new(0)
 	let err=web_routespec_decode(d:, edit rows:)
 	if err!=0: return err
-	let f=web_routespec_flags(d:, rows:, plan: plan==1)
+	let f=web_routespec_flags(d:, rows:, plan: plan==1, emitting: false)
 	var bits: i64=0
 	if f.encoder: bits+=1
 	if f.scoped: bits+=2

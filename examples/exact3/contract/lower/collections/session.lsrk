@@ -1,0 +1,171 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find, cl_occ_resolve
+from "classes.lsrk" import ClClassSource, cl_classes_add, cl_classes_bind, cl_classes_find, cl_classes_attr
+from "functions.lsrk" import ClFunctionEntry, ClFunctionRef, cl_fn_index, cl_fn_add, cl_fn_find, cl_fn_select
+from "theme.lsrk" import ClThemeStore, cl_theme_begin, cl_theme_add, cl_theme_count, cl_theme_value
+from "forma_types.lsrk" import FormaKind
+from "bindings.lsrk" import ClBindingBatch, cl_bind_begin, cl_bind_push, cl_bind_read
+
+// Entries are name, role, default, kind, inherited, tuple end. Handles
+// refer to one text pool, including the values in short mode lists.
+// A size query (empty output) returns the number of modes. Each cell
+// contains the selected text ID and the original tuple's varying bit.
+@export_abi
+pub fn cl_col_modes(meta, tuples: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if meta.len%6!=0: return CL_NONE
+  var store=cl_theme_begin(generation: 1)
+  var rows: Arena[ClThemeEntry]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  var start: u32=0
+  for i in 0..<meta.len/6:
+    let p=i*6
+    let end=meta[p+5]
+    if end<start or end>tuples.len or meta[p+3]>8 or meta[p+4]>1: return CL_NONE
+    if meta[p]==CL_NONE or meta[p+2]==CL_NONE: return CL_NONE
+    let kind=FormaKind(tag: meta[p+3])
+    if cl_theme_add(edit store:, edit rows:, edit values:, generation: 1, inherited: meta[p+4]!=0, name: meta[p], role: meta[p+1], value: meta[p+2], kind:, span: i, tuples: tuples.take(end).tail(start))!=i: return CL_NONE
+    start=end
+  if start!=tuples.len: return CL_NONE
+  if dst.len==0: return store.modes
+  if rows.len>dst.len/2/store.modes: return CL_NONE
+  for i in 0..<rows.len:
+    let count=cl_theme_count(store:, rows:, values:, generation: 1, id: i)
+    if count==CL_NONE: return CL_NONE
+    for mode in 0..<store.modes:
+      let id=cl_theme_value(store:, rows:, values:, generation: 1, id: i, mode:)
+      if id==CL_NONE: return CL_NONE
+      let at=(mode*rows.len+i)*2
+      dst[at]=id
+      dst[at+1]=as_u32(count!=0)
+  return store.modes
+
+// Last paired declaration wins. The final bytes are the queried name.
+// A missing pair is distinct from a malformed projection.
+@export_abi
+pub fn cl_col_function(text: Slice[u8], ends: Slice[u32], paired: u32, edit slots: Slice[u64], edit pair: Slice[u32]) -> u32:
+  facets fuel
+  if paired>ends.len or pair.len<2: return CL_NONE
+  var rows: Arena[ClFunctionEntry]=arena_new(0)
+  if not cl_fn_index(rows:, generation: 1, names: text, edit slots:): return CL_NONE
+  var start: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>text.len: return CL_NONE
+    var shared=CL_NONE
+    if i<paired: shared=i
+    if cl_fn_add(edit rows:, generation: 1, names: text, start:, length: end-start, declaration: i, body: i, shared_body: shared, edit slots:)==CL_NONE: return CL_NONE
+    start=end
+  let id=cl_fn_find(rows:, generation: 1, names: text, start:, length: text.len-start, edit slots:)
+  let found=cl_fn_select(rows:, generation: 1, id:, source: 1)
+  pair[0]=found.declaration
+  pair[1]=found.body
+  return as_u32(found.declaration!=CL_NONE)
+
+// The batch receives only admitted code, never a request for a rejected key.
+@export_abi
+pub fn cl_col_publish(item, prop, offset, length: u32, written: bool, edit row: Slice[u32]) -> u32:
+  facets fuel
+  if not cl_bind_keep_mounted(list: item!=0, item:): return 0
+  if row.len<5 or prop>65535: return CL_NONE
+  var cells: Arena[u64]=arena_new(0)
+  var batch=cl_bind_begin(generation: 1)
+  if not cl_bind_push(edit batch:, edit cells:, generation: 1, kind: 0, id: prop, offset:, length:, written:, limit: CL_NONE): return CL_NONE
+  if not cl_bind_read(batch:, cells:, generation: 1, index: 0, edit row:): return CL_NONE
+  return batch.count
+
+// Five words per style: name end, raw/kept/omitted ends, parameter bit.
+// The name pool ends with the query. Attribute IDs index the name symbols.
+// Missing styles are left for the node's own diagnostic.
+@export_abi
+pub fn cl_col_class(text: Slice[u8], decls, ids, names: Slice[u32], inline: u32, edit index: Slice[u32], edit arena: Slice[u8], edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if decls.len%5!=0 or inline>names.len or index.len<3: return CL_NONE
+  index[0]=0
+  index[1]=0
+  index[2]=0
+  var sources: Arena[ClClassSource]=arena_new(0)
+  var attrs: Arena[u32]=arena_new(0)
+  var slots: Arena[u32]=arena_new(0)
+  var start: u32=0
+  var first: u32=0
+  for i in 0..<decls.len/5:
+    if not cl_col_declaration(text:, decls:, ids:, i:, start:, first:, edit sources:, edit attrs:, edit slots:, edit index:, edit arena:): return CL_NONE
+    start=decls[i*5]
+    first=decls[i*5+3]
+  if first!=ids.len: return CL_NONE
+  let handle=cl_styles_class_read(name: text.tail(start), omitted: false, index:, arena:)
+  if handle==CL_NONE: return CL_NONE
+  if handle==0: return 0
+  let id=cl_classes_find(sources:, slots:, generation: 1, handle:)
+  if id==CL_NONE: return CL_NONE
+  return cl_col_kept(sources:, attrs:, names:, inline:, id:, edit dst:)
+
+fn cl_col_declaration(text: Slice[u8], decls, ids: Slice[u32], i, start, first: u32, edit sources: Arena[ClClassSource], edit attrs: Arena[u32], edit slots: Arena[u32], edit index: Slice[u32], edit arena: Slice[u8]) -> bool:
+  facets fuel
+  requires i<decls.len
+  let p=i*5
+  let end=decls[p]
+  let a=decls[p+1]
+  let b=decls[p+2]
+  let c=decls[p+3]
+  if end<start or end>text.len or first>a or a>b or b>c or c>ids.len or decls[p+4]>1: return false
+  let id=cl_classes_add(edit sources:, edit attrs:, generation: 1, declaration: i, span: i, raw: ids.take(a).tail(first), kept: ids.take(b).tail(a), omitted: ids.take(c).tail(b))
+  if id==CL_NONE: return false
+  if decls[p+4]==0:
+    let handle=cl_styles_class_store(name: text.take(end).tail(start), action: 1+as_u32(b<c), edit index:, edit arena:)
+    if not cl_classes_bind(sources:, edit slots:, generation: 1, handle:, id:): return false
+  return true
+
+fn cl_col_overridden(own: Slice[u32], key: u32) -> bool:
+  facets fuel
+  for i in 0..<own.len:
+    if own[i]==key: return true
+  return false
+
+fn cl_col_kept(sources: Arena[ClClassSource], attrs: Arena[u32], names: Slice[u32], inline, id: u32, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  requires inline<=names.len
+  var used: u32=0
+  for ordinal in 0..<attrs.len:
+    let at=cl_classes_attr(sources:, attrs:, generation: 1, id:, part: 1, ordinal:)
+    if at==CL_NONE: break
+    if at>=names.len: return CL_NONE
+    if not cl_col_overridden(own: names.take(inline), key: names[at]):
+      if used>=dst.len: return CL_NONE
+      dst[used]=at
+      used+=1
+  return used+1
+
+fn cl_col_is_margin(name: Slice[u8]) -> bool:
+  return cl_same(a: name, b: b"margin") or cl_same(a: name, b: b"margin-left") or cl_same(a: name, b: b"margin-right") or cl_same(a: name, b: b"margin-top") or cl_same(a: name, b: b"margin-bottom")
+
+// One lexical host per call. Every expansion gets a distinct occurrence,
+// including repeated source nodes. Walk each plane in reverse precedence.
+@export_abi
+pub fn cl_col_visits(text: Slice[u8], ends: Slice[u32], inline, scope: u32, edit order: Slice[u32]) -> u32:
+  facets fuel
+  if inline>ends.len or scope==CL_NONE: return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var start: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>text.len: return CL_NONE
+    let id=cl_occ_add(edit rows: visits, generation: 1, node: i, parent: CL_NONE, scope:)
+    if id==CL_NONE: return CL_NONE
+    if cl_col_is_margin(name: text.take(end).tail(start)):
+      if not cl_occ_resolve(edit rows: visits, generation: 1, scope:, id:, kind: as_u32(i>=inline), target: i, type_id: CL_NONE): return CL_NONE
+    start=end
+  if start!=text.len: return CL_NONE
+  var used: u32=0
+  for i in 0..<visits.len:
+    var id: u32=0
+    if i<inline: id=inline-1-i
+    else: id=visits.len-1-(i-inline)
+    let at=cl_occ_find(rows: visits, generation: 1, scope:, id:)
+    if at==CL_NONE: return CL_NONE
+    let row=visits.at(at)
+    if row.ref_id==CL_NONE: continue
+    if used>=order.len: return CL_NONE
+    order[used]=row.ref_id
+    used+=1
+  return used

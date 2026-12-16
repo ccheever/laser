@@ -6,6 +6,13 @@ trap 'rm -rf "$d"' EXIT
 op=${MUTANT%.lsrk}
 replay_args=()
 case "$op" in
+    layer|snapshot)
+        cp "$LOOK_SHARED"/{look_buffer,boxes,equality,declaration}.lsrk "$d/"
+        cat "$MUTANT" "oracle/${op}_test.lsrk" > "$d/test.lsrk"
+        if [[ $op == snapshot ]]; then python3 oracle/snapshot_faults.py "$MUTANT" >> "$d/test.lsrk"; fi
+        "$LASER" test "$d/test.lsrk" --target=native64
+        exit
+        ;;
     effects)
         grep '^audit ' oracle/vectors > "$d/vectors"
         cat "$PRELUDE" "$MUTANT" oracle/effects.lsrk > "$d/test.lsrk"

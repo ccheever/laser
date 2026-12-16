@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+terminal_companion.lsrk	13	1	not	(removed)	refused	6	if not held or not previous: return false
+terminal_companion.lsrk	13	1	not	(removed)	refused	6	if not held or not previous: return false
+terminal_companion.lsrk	22	1	prior==0	true	refused	4	if prior==0: return 1
+terminal_companion.lsrk	23	1	not success	false	refused	6	if not success: return 7
+terminal_companion.lsrk	37	1	not	(removed)	refused	4	if not opened: return CeTerminalCompanion(revision:,open_modals:0,nodes:0)
+terminal_companion.lsrk	37	1	not opened	true	refused	5	if not opened: return CeTerminalCompanion(revision:,open_modals:0,nodes:0)
+terminal_companion.lsrk	42	1	<	<=	refused	1	for i in 0..<word.len:
+terminal_companion.lsrk	46	1	true	false	refused	5	return true
+terminal_companion.lsrk	57	1	ce_origin_ci(text:,word:b"true")	false	refused	5	if ce_origin_ci(text:,word:b"true"): return 2
+terminal_companion.lsrk	58	1	ce_origin_ci(text:,word:b"markdown")	false	refused	4	if ce_origin_ci(text:,word:b"markdown"): return 3
+terminal_companion.lsrk	60	1	<	<=	refused	1	for i in 0..<text.len:
+terminal_companion.lsrk	61	1	ce_origin_space(text[i])	false	refused	4	if ce_origin_space(text[i]):
+terminal_companion.lsrk	64	1	text.len-first==3 and text.eq_at(first,b"log")	true	refused	3	if text.len-first==3 and text.eq_at(first,b"log"): return 4
+terminal_companion.lsrk	74	1	==	!=	refused	4	if site and control==1: flags=flags|1
+terminal_companion.lsrk	75	1	==	!=	refused	5	if role or tokens==4: flags=flags|2
+terminal_companion.lsrk	76	1	==	!=	refused	5	if busy or busy_text==2: flags=flags|4
+terminal_companion.lsrk	76	1	busy or busy_text==2	false	refused	5	if busy or busy_text==2: flags=flags|4
+terminal_companion.lsrk	81	1	negative	false	refused	4	if negative: flags=flags|64
+terminal_companion.lsrk	88	1	not test_id	true	refused	6	if not test_id: mask=1
+terminal_companion.lsrk	89	1	!=	==	refused	6	if href_length!=0: mask=mask|2
+terminal_companion.lsrk	89	1	href_length!=0	true	refused	6	if href_length!=0: mask=mask|2
+terminal_companion.lsrk	113	1	and	or	refused	4	return opened and present
+terminal_companion.lsrk	124	1	not selected	true	refused	4	if not selected: return 11
+terminal_companion.lsrk	125	1	tag==0	false	refused	3	if tag==0:
+terminal_companion.lsrk	125	1	tag==0	true	refused	4	if tag==0:
+terminal_companion.lsrk	129	1	>=	>	refused	5	if tag>=1 and tag<=6: return tag+3
+terminal_companion.lsrk	129	1	tag>=1 and tag<=6	false	refused	4	if tag>=1 and tag<=6: return tag+3
+terminal_companion.lsrk	130	1	==	!=	refused	4	if tag==11: return 10
+terminal_companion.lsrk	138	1	fallback	false	refused	4	if fallback: return 5
+terminal_companion.lsrk	138	1	fallback	true	refused	6	if fallback: return 5
+terminal_companion.lsrk	139	1	and	or	refused	5	if target and not boundary: return 2
+terminal_companion.lsrk	139	1	target and not boundary	false	refused	4	if target and not boundary: return 2
+terminal_companion.lsrk	140	1	modal	true	refused	6	if modal: return 3
+terminal_companion.lsrk	155	1	==	!=	refused	5	if prior==0:
+terminal_companion.lsrk	165	1	not success	false	refused	4	if not success: return 7
+terminal_companion.lsrk	177	1	<	<=	refused	4	while i<end/2:
+terminal_companion.lsrk	180	1	>=	>	SURVIVED	2	if order[i]>=order[j]: break
+terminal_companion.lsrk	191	1	<	<=	refused	1	for i in 0..<keys.len:
+terminal_companion.lsrk	194	1	i>0	false	refused	4	while i>0:
+terminal_companion.lsrk	206	1	and	or	refused	3	if j+1<keys.len and (order[j]>>32)==(order[j+1]>>32): continue

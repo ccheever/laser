@@ -1,0 +1,6 @@
+owner CeInputFlightProbe:
+	commands:Arena[u32]=arena_new(0)
+
+	fn transfer(edit pending:Arena[u32]) -> bool:
+		if commands.len==0: return true
+		return pending.push(commands.at(0))

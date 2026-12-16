@@ -42,10 +42,22 @@ fn literal_body(l:&mut Lowerer<'_>, root:&contract_syntax::Expr) -> Option<exact
         edges.extend(pending.drain(pending.len()-n..));
         pending.push(id);
     }
+    let checked=[contract_types::infer(root,&Scope::default(),&l.types.shapes).ok()?];
     for (i,text) in strings {rows[i]=l.b.str(text).0;}
     let mut body=vec![0;rows.len()*4+1];
-    let size=cl_ffi::cl_expr_code(&rows,&edges,&mut body,pending[0],0,0).unwrap();
-    assert!(size>0 && size as usize<=body.len());
-    body.truncate(size as usize);
-    Some(l.b.expressions_body(body))
+    let emit=|code_id,scratch:&mut [u8],admitted:&[u8]|{
+        cl_ffi::cl_expr_typed(1,0,pending[0],0,0,u32::MAX,u32::MAX,code_id,false,
+                             &rows,&edges,scratch,admitted).unwrap()
+    };
+    let result=emit(u32::MAX,&mut body,&[]);
+    let _checked=&checked[(result>>32) as usize];
+    let size=result as u32 as usize;
+    assert!(size>0 && size<=body.len());
+    body.truncate(size);
+    let code=l.b.expressions_body(body.clone());
+    let mut scratch=vec![0;size];
+    let admitted=emit(code.offset,&mut scratch,&body);
+    let answer=exact_plan::Code{offset:(admitted>>32) as u32,len:admitted as u32};
+    assert_eq!(answer,code);
+    Some(answer)
 }

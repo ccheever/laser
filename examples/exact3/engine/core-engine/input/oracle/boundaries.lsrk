@@ -667,3 +667,55 @@ pub fn test_ce_input_host_rejects() -> bool:
 	if ce_input_host_project(ids:ids.as_slice(),roots:ids.as_slice(),children:ids.as_slice(),stops:stops.as_slice(),live:b"1",names:b"",ends:ends.as_slice(),pictures:b"",edit dst:dst.as_mut_slice()): return false
 	ids[0]=65536
 	return not ce_input_host_project(ids:ids.as_slice(),roots:ids.as_slice(),children:ids.as_slice(),stops:stops.as_slice(),live:b"1",names:b"",ends:ends.as_slice(),pictures:b"",edit dst:dst.as_mut_slice())
+
+@export_abi
+pub fn test_ce_input_host_capacity() -> bool:
+	if ce_input_opacity(0)!=0 or ce_input_opacity(0x8000000000000000)!=0x80000000: return false
+	var flight:FixedArray[u32,2]=fixed_new()
+	var tail:FixedArray[u32,2]=fixed_new()
+	var dst:FixedArray[u32,2]=fixed_new()
+	dst[0]=23
+	if ce_input_drain_commands(take_flight:true,flight:flight.as_slice(),resolved:tail.as_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	return dst[0]==23
+
+@export_abi
+pub fn test_ce_input_text_control() -> bool:
+	var r:FixedArray[u64,2]=fixed_new()
+	if ce_input_text_control(control:b"RANGE",text:b" -0 ",edit result:r.as_mut_slice())!=2 or r[0]!=0x8000000000000000: return false
+	if ce_input_text_control(control:b"range",text:b"NaN",edit result:r.as_mut_slice())!=15: return false
+	return ce_input_text_control(control:b"text",text:b"x",edit result:r.as_mut_slice())==0
+
+@export_abi
+pub fn test_ce_input_toggle() -> bool:
+	var r:FixedArray[u64,2]=fixed_new()
+	var dst:FixedArray[u8,5]=fixed_new()
+	if ce_input_control(toggle:true,range:false,has_bounds:false,text:b"\xc2\xa0On ",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	if r[0]!=1 or r[1]!=4 or not dst.as_slice().eq_at(0,b"true"): return false
+	if ce_input_control(toggle:true,range:false,has_bounds:false,text:b"yes",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice())!=1: return false
+	if r[0]!=0 or r[1]!=5 or not dst.as_slice().eq_at(0,b"false"): return false
+	if not ce_input_toggle(b"TrUe") or not ce_input_toggle(b"1") or ce_input_toggle(b"") or ce_input_toggle(b"12"): return false
+	return not ce_input_toggle(b"0")
+
+@export_abi
+pub fn test_ce_input_range() -> bool:
+	var r:FixedArray[u64,2]=fixed_new()
+	var dst:FixedArray[u8,5]=fixed_new()
+	if ce_input_control(toggle:false,range:true,has_bounds:false,text:b"0.1",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice())!=2 or r[0]!=f64_to_bits(0.1): return false
+	if ce_input_control(toggle:false,range:true,has_bounds:true,text:b"5.24",low:b"1",high:b"10",step:b"0.5",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice())!=2: return false
+	if r[0]!=f64_to_bits(5.0) or r[1]!=1 or dst[0]!=53: return false
+	if ce_input_control(toggle:false,range:true,has_bounds:false,text:b"5.25",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice())!=2: return false
+	if r[1]!=4 or not dst.as_slice().eq_at(0,b"5.25"): return false
+	if ce_input_control(toggle:false,range:true,has_bounds:true,text:b"-inf",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice())!=15: return false
+	if ce_input_control(toggle:false,range:false,has_bounds:true,text:b"x",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	return ce_input_control(toggle:false,range:true,has_bounds:false,text:b"123456",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice())==16
+
+@export_abi
+pub fn test_ce_input_control_storage() -> bool:
+	var r:FixedArray[u64,2]=fixed_new()
+	var short:FixedArray[u64,1]=fixed_new()
+	var dst:FixedArray[u8,5]=fixed_new()
+	if ce_input_text_control(control:b"range",text:b"2",edit result:short.as_mut_slice().take_mut(0))!=16: return false
+	if ce_input_control(toggle:true,range:false,has_bounds:false,text:b"1",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:short.as_mut_slice(),edit dst:dst.as_mut_slice())!=16: return false
+	if ce_input_control(toggle:true,range:false,has_bounds:false,text:b"1",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(3))!=16: return false
+	if ce_input_control(toggle:true,range:false,has_bounds:false,text:b"1",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(4))!=1: return false
+	return ce_input_control(toggle:true,range:false,has_bounds:false,text:b"0",low:b"",high:b"",step:b"",kinds:0,a:0,b:0,c:0,edit result:r.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(4))==16

@@ -1,0 +1,390 @@
+// Authored fields retained with one node (src/scene_delta_properties.rs and
+// its optional sections in src/scene_delta_styles.rs). A node with no field
+// holds no record. A record is immutable bytes, built whole by an update:
+//   u16 mask: bit 0 role, bit 1 level, bit 2+k string k, bit 15 sections
+//   u8 sections: bit 0 choices, bit 1 carried columns, bit 2 choice pairs
+//   u8 zero, then the role and level words that are present, then each
+//   present string as u32 length and UTF-8 bytes, then the sections in
+//   wire order: choices (u32 count, u16 field and u32 choice per row),
+//   the column set of columns.lsrk, and pairs (u32 count, u16 field and
+//   two u32 per row). Rows are ascending by field and no section is empty,
+//   so equal records are equal bytes, as Retained's derived equality.
+const CORE_FIELDS_STRINGS: u32=13
+const CORE_FIELDS_VIEW: u32=22
+const CORE_FIELDS_ABSENT: u32=4294967295
+const CORE_FIELDS_ROLE: u32=0
+const CORE_FIELDS_LEVEL: u32=1
+const CORE_FIELDS_CHOICES: u32=15
+const CORE_FIELDS_COLUMNS: u32=17
+const CORE_FIELDS_PAIRS: u32=19
+const CORE_FIELDS_END: u32=21
+
+// PropertyWrite tags. A columns write replaces the carried set whole.
+const CORE_WRITE_ROLE: u32=0
+const CORE_WRITE_HEADING: u32=1
+const CORE_WRITE_STRING: u32=2
+const CORE_WRITE_CHOICE: u32=3
+const CORE_WRITE_CLEAR_CHOICE: u32=4
+const CORE_WRITE_PAIR: u32=5
+const CORE_WRITE_CLEAR_PAIR: u32=6
+const CORE_WRITE_COLUMNS: u32=7
+
+// Rows of a choice section: `width` bytes each after a u32 count, keyed by
+// a leading u16. Bit 32 says found; the low word is the row or insertion.
+fn core_fields_rows_find(record: Slice[u8], at, width, field: u32) -> u64:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=record.read_u32_le(at)
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let key=core_fields_get16(s: record, at: at+4+mid*width)
+		if key==field: return (1<<32)|as_u64(mid)
+		if key<field:
+			lo=mid+1
+		else:
+			hi=mid
+	return as_u64(lo)
+
+fn core_fields_rows_valid(record: Slice[u8], at, width: u32) -> u32:
+	facets no_gc, fuel
+	if at>record.len or record.len-at<4: return 0
+	let n=record.read_u32_le(at)
+	if n==0 or n>65536: return 0
+	let size=as_u64(n)*as_u64(width)+4
+	if size>as_u64(record.len-at): return 0
+	for i in 1..<n:
+		if core_fields_get16(s: record, at: at+4+i*width)<=core_fields_get16(s: record, at: at+4+(i-1)*width): return 0
+	return as_u32(size)
+
+// Offsets of every part of a record, or false where any part is malformed.
+// view[0] role, view[1] level, view[2+k] string k (its length word), then
+// the offset and length of choices (15, 16), columns (17, 18) and pairs
+// (19, 20), and the end (21). Absent parts are CORE_FIELDS_ABSENT.
+@export_abi
+pub fn core_fields_view(record: Slice[u8], edit view: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if view.len<CORE_FIELDS_VIEW: return false
+	for i in 0..<CORE_FIELDS_VIEW:
+		view[i]=CORE_FIELDS_ABSENT
+	view[16]=0
+	view[18]=0
+	view[20]=0
+	if record.len<4 or record[3]!=0: return false
+	let mask=core_fields_get16(s: record, at: 0)
+	let parts=as_u32(record[2])
+	if parts>7 or ((mask>>15)!=0)!=(parts!=0): return false
+	if mask==0: return false
+	var pos: u32=4
+	for i in 0..<2:
+		if ((mask>>i)&1)!=0:
+			if record.len-pos<4: return false
+			view[i]=pos
+			pos+=4
+	for k in 0..<CORE_FIELDS_STRINGS:
+		if ((mask>>(k+2))&1)!=0:
+			if record.len-pos<4: return false
+			let len=record.read_u32_le(pos)
+			if len>record.len-pos-4: return false
+			if not core_fields_utf8(record.tail(pos+4).take(len)): return false
+			view[2+k]=pos
+			pos+=4+len
+	if (parts&1)!=0:
+		let size=core_fields_rows_valid(record:, at: pos, width: 6)
+		if size==0: return false
+		view[15]=pos
+		view[16]=size
+		pos+=size
+	if (parts&2)!=0:
+		if record.len-pos<CORE_COLUMN_HEAD: return false
+		let n=record.read_u32_le(pos)
+		let area=record.read_u32_le(pos+4)
+		let size=as_u64(CORE_COLUMN_HEAD)+as_u64(n)*12+as_u64(area)
+		if size>as_u64(record.len-pos): return false
+		if not core_columns_valid(record.tail(pos).take(as_u32(size))): return false
+		view[17]=pos
+		view[18]=as_u32(size)
+		pos+=as_u32(size)
+	if (parts&4)!=0:
+		let size=core_fields_rows_valid(record:, at: pos, width: 10)
+		if size==0: return false
+		view[19]=pos
+		view[20]=size
+		pos+=size
+	view[21]=pos
+	return pos==record.len
+
+@export_abi
+pub fn core_fields_valid(record: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var view: FixedArray[u32, 22]=fixed_new()
+	return core_fields_view(record:, edit view: view.as_mut_slice())
+
+// Role (part 0) or heading level (part 1): bit 32 says present.
+@export_abi
+pub fn core_fields_word(record: Slice[u8], part: u32) -> u64:
+	facets no_gc, fuel
+	var view: FixedArray[u32, 22]=fixed_new()
+	if part>1 or not core_fields_view(record:, edit view: view.as_mut_slice()): return 0
+	let at=view[part]
+	if at==CORE_FIELDS_ABSENT: return 0
+	return (1<<32)|as_u64(record.read_u32_le(at))
+
+// String k's bytes as offset (low word) and length (high word) in the
+// record, or all ones when absent.
+@export_abi
+pub fn core_fields_string(record: Slice[u8], kind: u32) -> u64:
+	facets no_gc, fuel
+	var view: FixedArray[u32, 22]=fixed_new()
+	if kind>=CORE_FIELDS_STRINGS or not core_fields_view(record:, edit view: view.as_mut_slice()): return 18446744073709551615
+	let at=view[2+kind]
+	if at==CORE_FIELDS_ABSENT: return 18446744073709551615
+	return as_u64(at+4)|(as_u64(record.read_u32_le(at))<<32)
+
+// A style choice: bit 32 says present, the low word is the choice.
+@export_abi
+pub fn core_fields_choice(record: Slice[u8], field: u32) -> u64:
+	facets no_gc, fuel
+	var view: FixedArray[u32, 22]=fixed_new()
+	if not core_fields_view(record:, edit view: view.as_mut_slice()): return 0
+	let at=view[15]
+	if at==CORE_FIELDS_ABSENT: return 0
+	let found=core_fields_rows_find(record:, at:, width: 6, field:)
+	if (found>>32)==0: return 0
+	return (1<<32)|as_u64(record.read_u32_le(at+4+as_u32(found)*6+2))
+
+@export_abi
+pub fn core_fields_choice_pair(record: Slice[u8], field: u32, edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var view: FixedArray[u32, 22]=fixed_new()
+	if dst.len<2 or not core_fields_view(record:, edit view: view.as_mut_slice()): return false
+	let at=view[19]
+	if at==CORE_FIELDS_ABSENT: return false
+	let found=core_fields_rows_find(record:, at:, width: 10, field:)
+	if (found>>32)==0: return false
+	let row=at+4+as_u32(found)*10
+	dst[0]=record.read_u32_le(row+2)
+	dst[1]=record.read_u32_le(row+6)
+	return true
+
+// The carried column set's offset (low word) and length (high word), or
+// all ones when the record holds none.
+@export_abi
+pub fn core_fields_columns(record: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var view: FixedArray[u32, 22]=fixed_new()
+	if not core_fields_view(record:, edit view: view.as_mut_slice()): return 18446744073709551615
+	if view[17]==CORE_FIELDS_ABSENT: return 18446744073709551615
+	return as_u64(view[17])|(as_u64(view[18])<<32)
+
+// The size of a choice section after the write: zero drops the section.
+fn core_fields_rows_after(record: Slice[u8], at, width, field: u32, set: bool) -> u32:
+	facets no_gc, fuel
+	if at==CORE_FIELDS_ABSENT:
+		if set: return 4+width
+		return 0
+	let n=record.read_u32_le(at)
+	let found=(core_fields_rows_find(record:, at:, width:, field:)>>32)!=0
+	if set and not found: return 4+(n+1)*width
+	if not set and found:
+		if n==1: return 0
+		return 4+(n-1)*width
+	return 4+n*width
+
+fn core_fields_rows_emit(record: Slice[u8], at, width, field: u32, set: bool, a, b: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	if at!=CORE_FIELDS_ABSENT: n=record.read_u32_le(at)
+	var index=n
+	var found=false
+	if at!=CORE_FIELDS_ABSENT:
+		let probe=core_fields_rows_find(record:, at:, width:, field:)
+		index=as_u32(probe)
+		found=(probe>>32)!=0
+	var count=n
+	if set and not found: count+=1
+	if not set and found: count-=1
+	if count==0: return pos
+	core_fields_put(edit dst:, at: pos, width: 4, bits: as_u64(count))
+	var put_at=pos+4
+	for i in 0..<n+1:
+		if i==index and set:
+			core_fields_put(edit dst:, at: put_at, width: 2, bits: as_u64(field))
+			core_fields_put(edit dst:, at: put_at+2, width: 4, bits: as_u64(a))
+			if width==10: core_fields_put(edit dst:, at: put_at+6, width: 4, bits: as_u64(b))
+			put_at+=width
+		if i==n or (i==index and found): continue
+		core_fields_copy(edit dst:, at: put_at, src: record.tail(at+4+i*width).take(width))
+		put_at+=width
+	return put_at
+
+fn core_fields_part_copy(record: Slice[u8], at, size: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	if at==CORE_FIELDS_ABSENT: return pos
+	core_fields_copy(edit dst:, at: pos, src: record.tail(at).take(size))
+	return pos+size
+
+// PropertyStorage::update. The current record (empty for none) and one
+// write give the next record in `dst`: unchanged keeps the current record,
+// none means the node holds no field record, short asks for the length in
+// the high word. A=1 sets an optional word or string, A=0 clears it. A
+// columns write takes the whole next set in `text`, empty for none.
+@export_abi
+pub fn core_fields_update(record: Slice[u8], op, field, a, b: u32, text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var view: FixedArray[u32, 22]=fixed_new()
+	if record.len!=0:
+		if not core_fields_view(record:, edit view: view.as_mut_slice()): return CORE_BUILD_MALFORMED
+	else:
+		for i in 0..<CORE_FIELDS_VIEW:
+			view[i]=CORE_FIELDS_ABSENT
+		view[16]=0
+		view[18]=0
+		view[20]=0
+	if op>CORE_WRITE_COLUMNS or field>65535: return CORE_BUILD_MALFORMED
+	if op==CORE_WRITE_STRING and field>=CORE_FIELDS_STRINGS: return CORE_BUILD_MALFORMED
+	let set=a!=0
+	if (op<=CORE_WRITE_STRING and a>1) or (op==CORE_WRITE_STRING and set and not core_fields_utf8(text)): return CORE_BUILD_MALFORMED
+	if op==CORE_WRITE_COLUMNS and text.len!=0 and not core_columns_valid(text): return CORE_BUILD_MALFORMED
+	// Equal writes keep the current record.
+	if op==CORE_WRITE_ROLE or op==CORE_WRITE_HEADING:
+		let at=view[op]
+		if not set and at==CORE_FIELDS_ABSENT: return CORE_BUILD_UNCHANGED
+		if set and at!=CORE_FIELDS_ABSENT and record.read_u32_le(at)==b: return CORE_BUILD_UNCHANGED
+	if op==CORE_WRITE_STRING:
+		let at=view[2+field]
+		if not set and at==CORE_FIELDS_ABSENT: return CORE_BUILD_UNCHANGED
+		if set and at!=CORE_FIELDS_ABSENT and core_fields_same(a: record.tail(at+4).take(record.read_u32_le(at)), b: text): return CORE_BUILD_UNCHANGED
+	if op==CORE_WRITE_CHOICE or op==CORE_WRITE_CLEAR_CHOICE:
+		let held=core_fields_choice(record:, field:)
+		if op==CORE_WRITE_CLEAR_CHOICE and held==0: return CORE_BUILD_UNCHANGED
+		if op==CORE_WRITE_CHOICE and held==((1<<32)|as_u64(a)): return CORE_BUILD_UNCHANGED
+	if op==CORE_WRITE_PAIR or op==CORE_WRITE_CLEAR_PAIR:
+		var pair: FixedArray[u32, 2]=fixed_new()
+		let held=core_fields_choice_pair(record:, field:, edit dst: pair.as_mut_slice())
+		if op==CORE_WRITE_CLEAR_PAIR and not held: return CORE_BUILD_UNCHANGED
+		if op==CORE_WRITE_PAIR and held and pair[0]==a and pair[1]==b: return CORE_BUILD_UNCHANGED
+	if op==CORE_WRITE_COLUMNS:
+		if view[17]==CORE_FIELDS_ABSENT and text.len==0: return CORE_BUILD_UNCHANGED
+		if view[17]!=CORE_FIELDS_ABSENT and core_fields_same(a: record.tail(view[17]).take(view[18]), b: text): return CORE_BUILD_UNCHANGED
+	// The next record's parts and size.
+	var mask: u32=0
+	if record.len!=0: mask=core_fields_get16(s: record, at: 0)&32767
+	var size: u64=4
+	if op<=CORE_WRITE_STRING:
+		var bit=op
+		if op==CORE_WRITE_STRING: bit=2+field
+		mask=mask&(65535^(1<<bit))
+		if set: mask=mask|(1<<bit)
+	for i in 0..<2:
+		if ((mask>>i)&1)!=0: size+=4
+	for k in 0..<CORE_FIELDS_STRINGS:
+		if ((mask>>(k+2))&1)!=0:
+			if op==CORE_WRITE_STRING and k==field:
+				size+=4+as_u64(text.len)
+			else:
+				size+=4+as_u64(record.read_u32_le(view[2+k]))
+	var choices=view[16]
+	if op==CORE_WRITE_CHOICE or op==CORE_WRITE_CLEAR_CHOICE:
+		choices=core_fields_rows_after(record:, at: view[15], width: 6, field:, set: op==CORE_WRITE_CHOICE)
+	var columns=view[18]
+	if op==CORE_WRITE_COLUMNS: columns=text.len
+	var pairs=view[20]
+	if op==CORE_WRITE_PAIR or op==CORE_WRITE_CLEAR_PAIR:
+		pairs=core_fields_rows_after(record:, at: view[19], width: 10, field:, set: op==CORE_WRITE_PAIR)
+	var parts: u32=0
+	if choices!=0: parts=parts|1
+	if columns!=0: parts=parts|2
+	if pairs!=0: parts=parts|4
+	if mask==0 and parts==0: return CORE_BUILD_NONE
+	if parts!=0: mask=mask|32768
+	size+=as_u64(choices)+as_u64(columns)+as_u64(pairs)
+	if size>4294967295: return CORE_BUILD_MALFORMED
+	if as_u64(dst.len)<size: return core_build(code: CORE_BUILD_SHORT, len: as_u32(size))
+	core_fields_put(edit dst:, at: 0, width: 2, bits: as_u64(mask))
+	dst[2]=as_u8(parts)
+	dst[3]=0
+	var pos: u32=4
+	for i in 0..<2:
+		if ((mask>>i)&1)!=0:
+			var word=b
+			if op!=i: word=record.read_u32_le(view[i])
+			core_fields_put(edit dst:, at: pos, width: 4, bits: as_u64(word))
+			pos+=4
+	for k in 0..<CORE_FIELDS_STRINGS:
+		if ((mask>>(k+2))&1)!=0:
+			if op==CORE_WRITE_STRING and k==field:
+				core_fields_put(edit dst:, at: pos, width: 4, bits: as_u64(text.len))
+				core_fields_copy(edit dst:, at: pos+4, src: text)
+				pos+=4+text.len
+			else:
+				let at=view[2+k]
+				let len=4+record.read_u32_le(at)
+				pos=core_fields_part_copy(record:, at:, size: len, edit dst:, pos:)
+	if op==CORE_WRITE_CHOICE or op==CORE_WRITE_CLEAR_CHOICE:
+		pos=core_fields_rows_emit(record:, at: view[15], width: 6, field:, set: op==CORE_WRITE_CHOICE, a:, b: 0, edit dst:, pos:)
+	else:
+		pos=core_fields_part_copy(record:, at: view[15], size: view[16], edit dst:, pos:)
+	if op==CORE_WRITE_COLUMNS:
+		core_fields_copy(edit dst:, at: pos, src: text)
+		pos+=text.len
+	else:
+		pos=core_fields_part_copy(record:, at: view[17], size: view[18], edit dst:, pos:)
+	if op==CORE_WRITE_PAIR or op==CORE_WRITE_CLEAR_PAIR:
+		pos=core_fields_rows_emit(record:, at: view[19], width: 10, field:, set: op==CORE_WRITE_PAIR, a:, b:, edit dst:, pos:)
+	else:
+		pos=core_fields_part_copy(record:, at: view[19], size: view[20], edit dst:, pos:)
+	return core_build(code: CORE_BUILD_WRITTEN, len: pos)
+
+// Properties::bytes: the field record, one byte naming the sections where
+// any follow, and each section's own bytes. None takes no bytes. The
+// record's four-byte header is the wire's two-byte mask and section byte.
+@export_abi
+pub fn core_fields_wire_size(record: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var view: FixedArray[u32, 22]=fixed_new()
+	if record.len==0 or not core_fields_view(record:, edit view: view.as_mut_slice()): return 0
+	var size=as_u64(record.len)-2
+	if record[2]!=0: size+=1
+	if view[17]!=CORE_FIELDS_ABSENT:
+		size=size-as_u64(view[18])+core_columns_wire_size(record.tail(view[17]).take(view[18]))
+	return size
+
+// Properties::encode. The section byte is the OR of the section bits
+// 1, 2 and 3, as Rust writes it: choice pairs alone, or choices with
+// columns, both give 3.
+@export_abi
+pub fn core_fields_encode(record: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var view: FixedArray[u32, 22]=fixed_new()
+	let size=core_fields_wire_size(record)
+	if size==0 or as_u64(dst.len)<size: return 0
+	if not core_fields_view(record:, edit view: view.as_mut_slice()): return 0
+	let parts=as_u32(record[2])
+	var body=record.len
+	if view[19]!=CORE_FIELDS_ABSENT: body=view[19]
+	if view[17]!=CORE_FIELDS_ABSENT: body=view[17]
+	if view[15]!=CORE_FIELDS_ABSENT: body=view[15]
+	dst[0]=record[0]
+	dst[1]=record[1]
+	core_fields_copy(edit dst:, at: 2, src: record.tail(4).take(body-4))
+	var pos=body-2
+	if parts==0: return pos
+	var bits: u32=0
+	if (parts&1)!=0: bits=bits|1
+	if (parts&2)!=0: bits=bits|2
+	if (parts&4)!=0: bits=bits|3
+	dst[pos]=as_u8(bits)
+	pos+=1
+	pos=core_fields_part_copy(record:, at: view[15], size: view[16], edit dst:, pos:)
+	if view[17]!=CORE_FIELDS_ABSENT:
+		pos+=core_columns_emit(set: record.tail(view[17]).take(view[18]), edit dst:, at: pos)
+	pos=core_fields_part_copy(record:, at: view[19], size: view[20], edit dst:, pos:)
+	return pos
+
+// Retained equality: two valid records (or two nones) with equal bytes.
+// The record layout is canonical, so equal fields are equal bytes.
+@export_abi
+pub fn core_fields_equal(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len==0 or b.len==0: return a.len==b.len
+	return core_fields_same(a:, b:) and core_fields_valid(a)

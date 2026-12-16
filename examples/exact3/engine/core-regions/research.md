@@ -11,7 +11,7 @@ BRIEF.md restricts this lane to one author and local commands. Astra 6.3,
 Fable and Neon seats remain open. No adoption decision.
 
 The following sections record the first pass chronologically. For the
-current result see [update 5](#compiler-update-5) and the
+current result see [update 6](#compiler-update-6) and the
 [coverage inventory](coverage.csv).
 
 ## Address round trip
@@ -994,3 +994,187 @@ no completion marker for that call. The three successful default
 returns also caused assertion failures. After the five caps explained
 in the [response](AUDIT-RESPONSE.md), [functions.csv](functions.csv)
 records 59 functions at rung 3, 25 at rung 2 and one at rung 1.
+
+## Compiler update 6
+
+[observed] Before changing any implementation or test, I reran the
+full check at 549c1a092f on compiler 335a4d45 and Rust 1.100.1. The
+104 tests passed on native O3, ASan/UBSan, Pilot and Wasm. Rust and
+the adapter agreed on 1,044 comparisons and the unchanged suites
+passed 3, 21 and 195 tests. Lean approved 988 sites and retained 916
+checks. All 101 directed mutations failed. The archived samples for
+the original 14 implementation files are unchanged. Their latest
+sweep ran on 9d7587d8. The check replayed the distinguished survivors
+on 335a4d45. The eight base copies match snapshot 007 byte for byte.
+
+### Changes in ownership
+
+[observed] The changes follow descending source size. Each record is
+declared in the one K module that names it. The generated binding
+exposes that definition to Rust. No duplicate declaration or new
+shared dependency was needed.
+
+- **template.rs**. [cr_schedule](initializers.lsrk) reads CrArmedNode
+  rows and owner IDs. It counts slots per arm, computes ends and
+  scatters in reverse. It returns a separate lowering queue in
+  declaration order so a failing foreign lowerer sees the same prefix.
+  K decides whether an owned slot or an armed handler makes a forest
+  stateful. The adapter lends arrays, calls the lowerer and retains
+  opaque Step bodies for the evaluator. The Rust comparison harvests
+  the original grouping and statefulness code with an ordinal lowerer.
+- **lib.rs**. [CrProperty](memo.lsrk) holds the token and count of
+  saved reads. K freezes the IDs before publishing the token. K writes
+  and searches the ordered pending slot IDs during initialization.
+  The adapter pairs those IDs with opaque Values for the BTreeMap
+  required by Instances at handoff. K also prints branch IDs and edits
+  CrExpression for both leaf and ordinary field caching. A failed
+  expression or text binding cannot overwrite a successful identity.
+- **gated.rs**. [CrGateWalk](gate_state.lsrk) records tracked reads,
+  nesting and charged bytes. Each transition either restores the
+  caller's depth, advances from the stack or requests more space.
+  A failed budget check retains the saturated charge. Only an accepted
+  outer debit can request a live hook call. Five words fail the entry
+  contract before mutation. Six permit the walk to request growth.
+
+[observed] The evaluator still borrows a live subscription set and
+publishes into Turn. Windows retain compiled Core declarations and
+enclosing contexts. Nested kept renders still borrow the caller's
+Instances writer and hooks. Core's keyed instances, schedule and tree
+have no shared K owner here. The three partial rows retain rung 3 for
+their exercised portions. Native lengths still narrow to u32, even
+for a u64 result. All claims assume representable flattened buffers.
+See [coverage](coverage.csv) and [the audit limits](AUDIT-RESPONSE.md).
+
+### Paired measurements on 335a4d45
+
+[observed] The [release harness](oracle/bench.rs) alternated order
+for 15 measured pairs after two warmups. Times are medians in ns per
+workload. Ratios and middle halves come from individual K/Rust pairs.
+Quartiles use Python statistics.quantiles with its exclusive method.
+A win means a strictly lower time in the pair. Checksums matched.
+See the [storage](oracle/storage-update6.csv),
+[chain](oracle/chains-update6.csv) and [address](oracle/address-update6.csv)
+samples.
+
+| Workload and Rust comparison | Rust ns | K ns | Ratio | Middle half | K wins |
+|---|---:|---:|---:|---:|---:|
+| 4,096 slots grouped into 128 arms, harvested Rust | 19,179 | 12,658 | 0.650 | 0.633–0.732 | 15/15 |
+| 256 ordered slot inserts and lookups with native map transfer | 4,970 | 2,954 | 0.605 | 0.594–0.632 | 15/15 |
+| 64 properties, eight read IDs each, 256 cache hits | 3,671 | 5,132 | 1.417 | 1.387–1.548 | 1/15 |
+| 1,024 charges with hook decisions, harvested Rust | 736 | 1,312 | 1.785 | 1.761–1.799 | 0/15 |
+| 32,000 definitions, depth 16, shipping Rust vs K including projection | 4,394,791 | 822,167 | 0.183 | 0.180–0.199 | 15/15 |
+| Same graph with inputs already projected | 4,394,791 | 656,375 | 0.148 | 0.144–0.157 | 15/15 |
+| 100,000 address round trips vs shipping Rust | 2,577,958 | 30,295,250 | 11.753 | 11.128–13.272 | 0/15 |
+| Same addresses vs Rust checking UTF-8 | 4,011,875 | 30,295,250 | 7.598 | 6.837–8.244 | 0/15 |
+
+[observed] Across eight synthetic graphs the complete projection
+won 120/120 pairs and the preprojected call won 119/120. Those runs
+have separate timings, so the one loss says little about projection
+cost. A second shipping address run gave 0.999× (0.885–1.060).
+The persistent address loss exceeds the observed spread.
+
+[observed] Logical storage on this 64-bit host excludes allocator
+metadata, spare capacity, ABI temporaries and shared inputs.
+
+- Scheduling projects three u32 arrays of length 4,096 and 128 u64
+  spans, then retains 3,276 pairs of u32 slot and program IDs.
+  This totals 76,384 bytes during construction. Rust needs 29,280
+  bytes for the pairs and 128 Vec headers before capacity slack.
+  The sample has no node rows. Each additional CrArmedNode costs
+  eight bytes.
+- The slot sample adds 3,072 bytes of ID and u64 value arrays before
+  consuming them into the same required native map. Rust inserts
+  directly into its map.
+- Cached properties take 512 bytes of rows, 4,096 of saved IDs and
+  2,048 of proxy payloads including Vec headers. Each miss also holds
+  the current set and a 64-byte ID projection. Rust retains the 64
+  sets directly. Their node allocation was not measured.
+- CrGateWalk occupies 16 bytes with padding. The Rust spent counter
+  uses eight bytes, with depth and tracking held separately. The
+  address sample uses 47 bytes of output on both paths and 20 bytes
+  of decimal scratch in K. Graph projections, output, work and links
+  use 9, 1, 5 and 1 u32 words per definition, plus three words per
+  pending, visited or waiting record.
+
+[inferred] The schedule comparison substitutes ordinal programs for
+actual lowering and consumes every group. The slot and cache comparisons
+use scalar payloads and the native collection strategies. They omit
+evaluation, full read replay and window lifetimes. The debit workload
+selects hooks without calling them. Shipping render latency and peak RSS
+remain open. Measure a full walk before adoption. Profile the ABI costs
+of tiny calls, batch only across effects that cannot fail or observe
+intermediate state, and test keeping one saved dependency buffer per
+frame. Repeat the same comparisons after any such change. The schedule
+time gain also carries a construction memory cost. Rust remains in use.
+
+### Language feedback
+
+[observed] The numeric record fields and explicit edit sites make
+cache admission and failed charges visible together. Private named
+predicates work for fixed choices. They cannot retain the caller's
+live renderer. See the [scope proposal](scoped-calls.rfc.md). The
+[mutable row proposal](borrowed-rows.rfc.md) addresses borrowing
+local test storage. Neither experiment replaces a shared evaluator,
+window owner or instance writer.
+
+### Verification on 335a4d45
+
+[observed] The three added modules received a new [mutation
+sample](mutation-update6.tsv). The counts were 40/40 immediate
+rejections in initializers, 39/40 in memo and 27/28 in gate_state.
+The last module exhausted the sampler's eligible changes. No sample
+timed out. The memo survivor replaces a strict comparison after the
+equal case already returned. The [ledger](mutation-survivors.tsv)
+records it. The gate survivor weakened the entry contract from six
+to five words. With [five words](oracle/short-stack.lsrk) the correct
+program traps and the mutant returns a growth request. The replay
+now checks both outcomes. The [pins](mutation-pins.json) distinguish
+this sample from the unchanged modules.
+
+[observed] The generated key, place and run cases include both zero
+signs, infinities of both signs, NaN and the least positive subnormal
+in each numeric input position. These APIs consume raw bits and
+return bytes or integer results. The JSON constructor comparison uses
+the R4 rule for NaNs and exact bits for the other results. I also
+reran the release generator in a separate disposable reference copy
+with the body of `class(bits: u64)` replaced by `bits` on both sides.
+This stricter comparison matched for seed 3800449883794012601 over
+2,000,000 rounds and 1,743,189 typed arguments. It does not establish
+a portable NaN payload for arbitrary arithmetic. The extra run used
+the same native library and leaves the evidence counts unchanged.
+
+[observed] The first archive at a831e7092a reached the inventory
+guard and failed with `('missing call', 'app-modules', 'cr_walk')`.
+The gated render now calls cr_gate_walk. I added an ordinary render
+of the same tree to the Rust example and checked nested keys and
+sibling order. This restored the direct call, added a visit witness
+and left the generated K vectors unchanged. A silent default from
+cr_walk must now fail the example's tree assertion.
+
+[observed] I ran both modes from outside a fresh scoped archive of
+46da102871 on macOS arm64. The full run and K-only run with RUST_TREE
+unset left the 316 files and symlinks unchanged, including hashes,
+modes and timestamps for files. The shared installation advanced
+during the run. The private compiler and Lean checker matched both
+their initial hashes and the preserved 335a4d45 installation. The
+[evidence](evidence.json) is for update 6 only.
+
+[observed] The 66 generated tests contain 1,204 comparisons. All
+117 tests including 51 private cases passed on native O3, ASan/UBSan,
+Pilot and Wasm. Lean approved 1,012 sites and retained 929 checks.
+The native archive measured 86,760 bytes and the Wasm test module
+229,604. The largest local array in the joined tests used 3,072 bytes.
+All 110 directed mutations were rejected. Across five campaigns the
+replay distinguished 124 observations at 135 candidate positions.
+The ledger contains 23 distinct equivalences. Ten release comparisons
+ran two million rounds each. The 1,743,189 argument comparisons, 16
+graphs and five release counter sequences agreed.
+
+[observed] The unchanged regions, products and plan library suites
+passed 3, 21 and 195 cases respectively. They completed 4, 56 and
+70 exports, 72 distinct in total. The app-modules run reached 65 and
+matched all 203,496 vector bytes. Each of 79 early returns failed
+with exit 101 and no completion marker. The 12 silent defaults each
+failed an assertion with exit 101. All eight new exports reached
+rung 3. With the five audit caps the [inventory](functions.csv)
+records 67 functions at rung 3, 25 at rung 2 and one at rung 1.

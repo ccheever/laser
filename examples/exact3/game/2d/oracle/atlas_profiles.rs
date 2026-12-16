@@ -102,6 +102,18 @@ fn main() {
             );
         }
     }
+    // In the unchecked build the byte count wraps to zero, so the
+    // original constructor accepts this atlas without a large allocation.
+    if !cfg!(any(debug_assertions, game_checked)) {
+        let side = 1 << 31;
+        let a = rust::Atlas::new([side; 2], [1; 2], vec![]);
+        let b = live::Atlas::new([side; 2], [1; 2], vec![]);
+        for cell in [3, 4] {
+            let expected = outcome(|| a.colour(cell));
+            assert_eq!(expected, "range end index 4 out of range for slice of length 0");
+            check("wrapped pixel", expected, outcome(|| b.colour(cell)));
+        }
+    }
     println!("{n}");
     let palette: Vec<_> = (0..16).collect();
     let a = live::Atlas::new([2, 2], [2, 2], palette.clone());

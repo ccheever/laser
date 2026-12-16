@@ -1,0 +1,49 @@
+from "xtc_app.lsrk" import XtcApp, xtc_app_new, xtc_app_read, xtc_app_stamp, xtc_app_pin
+
+pub fn test_app() -> bool:
+	facets no_gc, fuel
+	let s=b"{\"toolchainTrustMigrated\":5,\"toolchain\":\"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"toolchainTrustMigrated\":false,\"x\":{\"toolchain\":0}} "
+	let want=b"{\n  \"toolchain\": \"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\n  \"toolchainTrustMigrated\": true,\n  \"x\": {\n    \"toolchain\": 0\n  }\n}\n"
+	var row=xtc_app_new()
+	var hash: FixedArray[u8,64]=fixed_new()
+	var raw: FixedArray[u8,256]=fixed_new()
+	var tape: FixedArray[u32,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	if xtc_app_read(edit row:,s:)!=0 or row.migration!=0: return false
+	if row.length!=s.len or row.close+2!=s.len or row.pin==0: return false
+	if not xtc_app_pin(row:,s:,edit hash: hash.as_mut_slice()): return false
+	if not hash.as_slice().eq_at(0,b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"): return false
+	if xtc_app_stamp(row:,s:,edit raw: raw.as_mut_slice(),edit tape: tape.as_mut_slice(),edit dst: dst.as_mut_slice())!=as_i64(want.len): return false
+	if not dst.as_slice().eq_at(0,want): return false
+	if xtc_app_stamp(row:,s:,edit raw: raw.as_mut_slice(),edit tape: tape.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(want.len-1))!=-1: return false
+	if xtc_app_stamp(row:,s:,edit raw: raw.as_mut_slice().take_mut(1),edit tape: tape.as_mut_slice(),edit dst: dst.as_mut_slice())!=-1: return false
+	if xtc_app_read(edit row:,s: want)!=0 or row.migration!=1: return false
+	if xtc_app_read(edit row:,s: b"{}?")!=1: return false
+	if xtc_app_read(edit row:,s: b"[]")!=2: return false
+	if xtc_app_read(edit row:,s: b"{\"toolchain\":true}")!=2: return false
+	if xtc_app_read(edit row:,s: b"{\"toolchain\":\"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdeF\"}")!=2: return false
+	if xtc_app_read(edit row:,s: b"{\"toolchain\":\"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"toolchainTrustMigrated\":null}")!=3: return false
+	if xtc_app_read(edit row:,s: b"{\"toolchain\": \"sha256:f\"}")!=2: return false
+	if xtc_app_read(edit row:,s: b"{\"toolchain\": \"sha257:0000000000000000000000000000000000000000000000000000000000000000\"}")!=2: return false
+	if xtc_app_read(edit row:,s: b"{\"toolchain\": \"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}")!=2: return false
+	return row.migration==1 and row.length==want.len
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_app(): return 1
+	return 0
+
+@export_abi
+pub fn xtc_app_contract(op,n: u32) -> i64:
+	facets no_gc, fuel
+	var row=xtc_app_new()
+	var tmp: FixedArray[u8,65]=fixed_new()
+	var tape: FixedArray[u32,3]=fixed_new()
+	var answer: FixedArray[u8,65]=fixed_new()
+	if op==0:
+		if xtc_app_pin(row:,s: b"",edit hash: answer.as_mut_slice().take_mut(n)): return 1
+		return 0
+	row.close=n
+	if op==1: row.length=2
+	return xtc_app_stamp(row:,s: b"{}",edit raw: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit dst: answer.as_mut_slice())

@@ -1,0 +1,73 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "laser_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+  "source": "fd704772d8e1bca8f8b8bf67b747202df6db81de162e4e7780194e25a392a821",
+  "rung1": {
+    "command": "laser verify --lean and laser build --lean --release",
+    "targets": {
+      "native64": {
+        "approved": 470,
+        "residual": 196
+      },
+      "wasm32": {
+        "approved": 470,
+        "residual": 196
+      }
+    }
+  },
+  "rung2": {
+    "command": "./check.sh (cargo build --offline --locked --release, rustc -O, laser test, node wasm.mjs and wasm-replay.mjs)",
+    "tests": 184,
+    "vectors": 151,
+    "wasm": 184,
+    "wasm_physics": 26,
+    "mutants": 33,
+    "edges": {
+      "tests": 13,
+      "wasm": 13,
+      "mutants": 2,
+      "command": "./check.sh edges"
+    },
+    "generated_per_entry": 1000000
+  },
+  "rung3": {
+    "physics": 26,
+    "command": "cargo test --offline --locked -p <package> in adapter scratch copy",
+    "content": "Content wasm32 probe passed 1",
+    "bypasses_rejected": [
+      "gc_history_admit",
+      "gc_history_apply_next",
+      "gc_history_charge",
+      "gc_history_delivery_gate",
+      "gc_history_display",
+      "gc_history_effect",
+      "gc_history_equal",
+      "gc_history_frame",
+      "gc_history_keep_input",
+      "gc_history_publish",
+      "gc_history_restore_check",
+      "gc_history_restore_input",
+      "gc_history_same_view",
+      "gc_history_steps",
+      "gc_history_successor",
+      "gc_history_whole",
+      "gc_sim_confirm",
+      "gc_sim_confirmed_through",
+      "gc_physics_baseline"
+    ],
+    "exact-game-core": {
+      "passed": 887,
+      "ignored": 19
+    },
+    "exact-game-drift": {
+      "passed": 16,
+      "ignored": 0
+    },
+    "edges": 24,
+    "poison": 14,
+    "bun": "1.4.5"
+  }
+}

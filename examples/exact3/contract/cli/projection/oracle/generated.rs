@@ -1,7 +1,7 @@
 // Compare the public writers on generated ASTs and both byte readers
 // on mixed valid and malformed inputs. Seed, index and bytes identify
 // the first disagreement without retaining the entire stream.
-use crate::{resolved_use::ffi, tests_json};
+use crate::resolved_use::ffi;
 use contract_syntax::*;
 use exact_plan::{Code, NodesId};
 
@@ -94,16 +94,8 @@ pub fn run() {
                 form: PropertyForm::Expr(Expr::Str(text.clone(), span)),
             }],
         }];
-        assert_eq!(
-            reference::tests_json(&t),
-            tests_json::tests_json(&t),
-            "test {i} {t:?}"
-        );
-        assert_eq!(
-            reference::authored_json(&t, &a),
-            tests_json::authored_json(&t, &a),
-            "properties {i} {a:?}"
-        );
+        crate::writers::check(&t, None);
+        crate::writers::check(&t, Some(&a));
 
         // The result of a raw expression may be non-finite. Compare
         // numeric NaNs by class, all other wire payloads byte for byte.
@@ -159,6 +151,7 @@ pub fn run() {
         }
         count += 1;
     }
+    assert_eq!(crate::writers::counts(), (count, count));
     println!("seed 51dea571 cases {count} invalid {invalid} unknown {unknown}");
 }
 

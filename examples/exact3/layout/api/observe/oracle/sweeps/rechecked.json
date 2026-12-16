@@ -1,35 +1,41 @@
 {
   "children": {
     "initial_refusals": 39,
-    "recheck_refused": 1,
-    "initial_seeds": 40
+    "initial_seeds": 40,
+    "recheck_refused": 1
   },
   "compare": {
     "initial_refusals": 40,
     "initial_seeds": 40
   },
   "index": {
-    "initial_refusals": 39,
     "equivalent": 1,
+    "initial_refusals": 39,
     "initial_seeds": 40
   },
   "observe": {
     "initial_refusals": 40,
     "initial_seeds": 40
   },
+  "saved": {
+    "equivalent": 1,
+    "initial_refusals": 39,
+    "initial_seeds": 40,
+    "recheck_refused": 1
+  },
   "state": {
     "equivalent": 3,
     "initial_refusals": 37,
-    "recheck_refused": 1,
-    "initial_seeds": 40
+    "initial_seeds": 40,
+    "recheck_refused": 1
   },
   "summary": {
     "initial_refusals": 40,
     "initial_seeds": 40
   },
   "unfinished": {
-    "initial_refusals": 39,
     "equivalent": 1,
+    "initial_refusals": 39,
     "initial_seeds": 40
   }
 }

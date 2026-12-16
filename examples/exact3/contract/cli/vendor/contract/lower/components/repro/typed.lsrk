@@ -1,0 +1,9 @@
+from "types.lsrk" import ClRange
+fn cl_components_repro_set(edit rows: Slice[ClRange]) -> u32:
+  if rows.len==0: return 2
+  rows[0]=ClRange(start: 1,length: 2)
+  return 0
+pub fn cl_components_repro_publish() -> u32:
+  facets no_gc, fuel
+  var rows: FixedArray[ClRange,1]=fixed_new()
+  return cl_components_repro_set(edit rows: rows.as_mut_slice())
