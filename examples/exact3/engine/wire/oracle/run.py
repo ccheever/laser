@@ -14,7 +14,7 @@ os.environ.update(TMPDIR=str(work.parent), K_WORK=str(work.parent), CARGO_TARGET
 # build.rs files. A shared target lets Cargo reuse one build script for both.
 if name=="wire":
     os.environ["CARGO_TARGET_DIR"]=str(work/"cargo-reference")
-if name=="wire":
+if name in ("wire","op"):
     subprocess.run([sys.executable,driver.parents[2]/"base/refresh.py","vendor/base"],check=True)
 if sys.argv[2:]==["k"]:
     sys.exit(subprocess.call(["bash","oracle/build.sh"]))
@@ -39,6 +39,7 @@ def run(*args):
         (work/'failure.log').write_text(r.stdout)
         evidence['failure']=dict(command=[x.replace(str(driver),"$driver").replace(str(target),'$CARGO_TARGET_DIR') for x in cmd],output=r.stdout[-2000:].replace(str(driver),"$driver").replace(str(target),'$CARGO_TARGET_DIR'))
         if name=='op' and 'integrate.sh' in cmd[1]:
+            evidence['rejected_bypasses']=re.findall(r'^Rejected bypass of (\w+)',r.stdout,re.M)
             for mode in ['adapter','control']:
                 log=work/(mode+'.log')
                 if log.exists() and 'Rust control exit' in r.stdout:
