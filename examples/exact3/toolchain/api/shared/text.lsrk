@@ -1,0 +1,54 @@
+// Allocate from cell 5 onward. The first five cells represent None.
+pub fn tc_store_text(edit s: Slice[u32], start: u32, t: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not tc_utf8(t): return 0
+	if start<5 or start>s.len or s.len-start<5 or t.len>s.len-start-5: return 1
+	for i in 0..<5:
+		s[i]=0
+	s[start]=5
+	s[start+1]=start+5+t.len
+	s[start+2]=t.len
+	s[start+3]=0
+	s[start+4]=0
+	for i in 0..<t.len:
+		s[start+5+i]=as_u32(t.at(i))
+	return start
+
+pub fn tc_text_end(s: Slice[u32], a: u32) -> u32:
+	facets no_gc, fuel
+	return s.at(a+1)
+
+pub fn tc_copy_text(s: Slice[u32], a: u32, edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if a==0 or s.at(a)!=5: return 0
+	var w=tc_Writer(n: 0, escape: false)
+	let ok=tc_text(edit d:, edit w:, s:, a:)
+	return w.n+1
+
+fn tc_slot(s: Slice[u32], a, index: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.at(a)==6: return tc_at(s:, a:, i: index)
+	return tc_field(s:, a:, key:)
+
+fn tc_shape(s: Slice[u32], a, n: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a)==6: return s.at(a+2)==n
+	return s.at(a)==7 and s.at(a+2)==n*2
+
+fn tc_lower_hex(s: Slice[u32], a, n: u32) -> bool:
+	facets no_gc, fuel
+	if s.at(a)!=5 or s.at(a+2)!=n: return false
+	for i in 0..<n:
+		let b=s.at(a+5+i)
+		if (b<48 or b>57) and (b<97 or b>102): return false
+	return true
+
+fn tc_emit_field(edit d: Slice[u8], edit w: tc_Writer, key: Slice[u8], s: Slice[u32], a: u32) -> bool:
+	facets no_gc, fuel
+	let prefix=tc_put(edit d:, edit w:, t: key)
+	return tc_string(edit d:, edit w:, s:, a:)
+
+fn tc_emit_count(edit d: Slice[u8], edit w: tc_Writer, key: Slice[u8], value: u64) -> bool:
+	facets no_gc, fuel
+	let prefix=tc_put(edit d:, edit w:, t: key)
+	return tc_dec(edit d:, edit w:, v: value)

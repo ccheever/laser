@@ -1,0 +1,83 @@
+// Decode the API type separately from the release policy. An unsigned head
+// can also be constructed by a publisher before it requests a signature.
+pub fn tc_read_head(t: Slice[u8], edit s: Slice[u32], edit head: tc_ReleaseHead) -> u32:
+	facets no_gc, fuel
+	let a=tc_parse(t:, edit s:)
+	if a<5: return a
+	if not tc_shape(s:, a:, n: 7): return 0
+	let sequence=tc_slot(s:, a:, index: 0, key: b"sequence")
+	let signed_at=tc_slot(s:, a:, index: 1, key: b"signed_at")
+	let target=tc_slot(s:, a:, index: 2, key: b"target")
+	let commit=tc_slot(s:, a:, index: 3, key: b"commit")
+	let record_sha256=tc_slot(s:, a:, index: 4, key: b"record_sha256")
+	let core_sha256=tc_slot(s:, a:, index: 5, key: b"core_sha256")
+	let signature=tc_slot(s:, a:, index: 6, key: b"signature")
+	if not tc_uint(s:, a: sequence, limit: ~as_u64(0)) or not tc_uint(s:, a: signed_at, limit: ~as_u64(0)): return 0
+	if s.at(target)!=5 or s.at(commit)!=5 or s.at(record_sha256)!=5 or s.at(core_sha256)!=5 or s.at(signature)!=5: return 0
+	head=tc_ReleaseHead(sequence: tc_num(s:, a: sequence), signed_at: tc_num(s:, a: signed_at), target:, commit:, record_sha256:, core_sha256:, signature:)
+	return 2
+
+pub fn tc_write_head(head: tc_ReleaseHead, s: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var w=tc_Writer(n: 0, escape: false)
+	let seq=tc_emit_count(edit d:, edit w:, key: b"{\"sequence\":", value: head.sequence)
+	let time=tc_emit_count(edit d:, edit w:, key: b",\"signed_at\":", value: head.signed_at)
+	let tag=tc_emit_field(edit d:, edit w:, key: b",\"target\":", s:, a: head.target)
+	let commit=tc_emit_field(edit d:, edit w:, key: b",\"commit\":", s:, a: head.commit)
+	let record_digest=tc_emit_field(edit d:, edit w:, key: b",\"record_sha256\":", s:, a: head.record_sha256)
+	let core=tc_emit_field(edit d:, edit w:, key: b",\"core_sha256\":", s:, a: head.core_sha256)
+	let sig=tc_emit_field(edit d:, edit w:, key: b",\"signature\":", s:, a: head.signature)
+	let done=tc_char(edit d:, edit w:, b: 125)
+	return w.n+1
+
+pub fn tc_signed_message(head: tc_ReleaseHead, s: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var w=tc_Writer(n: 0, escape: false)
+	let seq=tc_emit_count(edit d:, edit w:, key: b"exact-toolchain-head-v2\n", value: head.sequence)
+	let time=tc_emit_count(edit d:, edit w:, key: b"\n", value: head.signed_at)
+	for i in 0..<4:
+		var a=head.target
+		if i==1: a=head.commit
+		if i==2: a=head.record_sha256
+		if i==3: a=head.core_sha256
+		let sep=tc_char(edit d:, edit w:, b: 10)
+		let value=tc_text(edit d:, edit w:, s:, a:)
+	let end=tc_char(edit d:, edit w:, b: 10)
+	return w.n+1
+
+// Only status 2 asks for verification. The target check follows the callback.
+pub fn tc_check_head(head: tc_ReleaseHead, s: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if head.sequence==0 or not tc_lower_hex(s:, a: head.commit, n: 40): return 0
+	if not tc_lower_hex(s:, a: head.record_sha256, n: 64) or not tc_lower_hex(s:, a: head.core_sha256, n: 64): return 0
+	let n=s.at(head.target+2)
+	if n==0: return 0
+	for i in 0..<n:
+		let b=s.at(head.target+5+i)
+		if b==45 or b==95 or (b>=48 and b<=57): continue
+		let lower=tc_lower(b)
+		if lower<97 or lower>122: return 0
+	if not tc_lower_hex(s:, a: head.signature, n: 128): return 1
+	return 2
+
+fn tc_nibble(b: u32) -> u32:
+	facets no_gc, fuel
+	if b<=57: return b-48
+	return b-87
+
+pub fn tc_signature_bytes(head: tc_ReleaseHead, s: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not tc_lower_hex(s:, a: head.signature, n: 128): return 0
+	if d.len>=64:
+		for i in 0..<64:
+			let pos=head.signature+5+i*2
+			d[i]=as_u8(tc_nibble(s.at(pos))*16+tc_nibble(s.at(pos+1)))
+	return 65
+
+pub fn tc_finish_head(head: tc_ReleaseHead, s: Slice[u32], verified: bool) -> u32:
+	facets no_gc, fuel
+	let status=tc_check_head(head:, s:)
+	if status!=2: return status
+	if not verified: return 1
+	if tc_tag_id(s:, a: head.target)>=4: return 3
+	return 4

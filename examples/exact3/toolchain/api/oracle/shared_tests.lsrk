@@ -1,0 +1,47 @@
+fn tc_matches(d: Slice[u8], n: u64, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if n!=as_u64(expected.len)+1 or d.len<expected.len: return false
+	for i in 0..<expected.len:
+		if d.at(i)!=expected.at(i): return false
+	return true
+
+fn tc_empty_head() -> tc_ReleaseHead:
+	facets no_gc
+	return tc_ReleaseHead(sequence: 0, signed_at: 0, target: 0, commit: 0, record_sha256: 0, core_sha256: 0, signature: 0)
+
+fn tc_sample_head(t, expected: Slice[u8], message: bool) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 800]=fixed_new()
+	var d: FixedArray[u8, 600]=fixed_new()
+	var head=tc_empty_head()
+	if tc_read_head(t:, edit s: s.as_mut_slice(), edit head:)!=2: return false
+	if message:
+		let n=tc_signed_message(head:, s: s.as_slice(), edit d: d.as_mut_slice())
+		if not tc_matches(d: d.as_slice(), n:, expected:): return false
+		if tc_check_head(head:, s: s.as_slice())!=2: return false
+		if tc_signature_bytes(head:, s: s.as_slice(), edit d: d.as_mut_slice())!=65: return false
+		for i in 0..<64:
+			if d.at(i)!=169: return false
+		if tc_finish_head(head:, s: s.as_slice(), verified: false)!=1: return false
+		if tc_finish_head(head:, s: s.as_slice(), verified: true)!=4: return false
+		let next=s.at(6)
+		head.target=tc_store_text(edit s: s.as_mut_slice(), start: next, t: b"other_0-Z")
+		if tc_finish_head(head:, s: s.as_slice(), verified: false)!=1: return false
+		if tc_finish_head(head:, s: s.as_slice(), verified: true)!=3: return false
+		head.signature=head.commit
+		if tc_check_head(head:, s: s.as_slice())!=1: return false
+		head.sequence=0
+		return tc_check_head(head:, s: s.as_slice())==0
+	let n=tc_write_head(head:, s: s.as_slice(), edit d: d.as_mut_slice())
+	return tc_matches(d: d.as_slice(), n:, expected:)
+
+pub fn test_tc_head_refusals() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 160]=fixed_new()
+	var tiny: FixedArray[u32, 5]=fixed_new()
+	var head=tc_empty_head()
+	if tc_read_head(t: b"{}", edit s: tiny.as_mut_slice(), edit head:)!=1: return false
+	if tc_read_head(t: b"{}", edit s: s.as_mut_slice(), edit head:)!=0: return false
+	if tc_read_head(t: b"[1,0,\"\",\"\",\"\",\"\",\"\"]", edit s: s.as_mut_slice(), edit head:)!=2: return false
+	if tc_check_head(head:, s: s.as_slice())!=0: return false
+	return tc_read_head(t: b"[1,0,\"\",\"\",\"\",\"\",0]", edit s: s.as_mut_slice(), edit head:)==0

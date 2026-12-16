@@ -1,0 +1,110 @@
+record tc_Number:
+	value: u32
+	end: u32
+
+record tc_Writer:
+	n: u64
+	escape: bool
+
+// Shared layout v1. Text fields hold offsets into the accompanying u32 store.
+// Zero means absent. A present empty string still has its own handle.
+pub record tc_ReleaseHead:
+	sequence: u64
+	signed_at: u64
+	target: u32
+	commit: u32
+	record_sha256: u32
+	core_sha256: u32
+	signature: u32
+
+pub record tc_Refusal:
+	code: u32
+	reason: u32
+	remedy: u32
+
+pub record tc_Target:
+	id: u32
+
+pub record tc_ArtifactTarget:
+	id: u32
+
+pub record tc_ComponentTag:
+	id: u32
+
+pub record tc_Manifest:
+	version: u32
+	commit: u32
+	target: u32
+	component: u32
+
+pub record tc_File:
+	name: u32
+	sha256: u32
+	bytes: u64
+	executable: u32
+
+pub record tc_Part:
+	name: u32
+	sha256: u32
+	archive_bytes: u64
+
+pub record tc_Pack:
+	directory: u32
+	commit: u32
+	target: u32
+	origin: u32
+
+pub record tc_Fetch:
+	hash: u32
+	origin: u32
+	cache: u32
+	target: u32
+
+pub record tc_Packed:
+	hash: u32
+	raw_bytes: u64
+	archive_bytes: u64
+
+pub record tc_Installed:
+	directory: u32
+	fetched_bytes: u64
+
+pub record tc_CatalogReleaseStatusTag:
+	id: u32
+
+pub record tc_CatalogPartPin:
+	name: u32
+	sha256: u32
+	archive_bytes: u64
+
+pub record tc_CatalogReleasePin:
+	sequence: u64
+	signed_at: u64
+	commit: u32
+	version: u32
+	status: u32
+	record_sha256: u32
+	core_sha256: u32
+	core_bytes: u64
+	parts_start: u32
+	parts_count: u32
+
+pub record tc_AndroidSdk:
+	root: u32
+	platform_jar: u32
+	target_sdk: u32
+
+pub record tc_AndroidStage:
+	builder: u32
+	staged: u32
+	bundle: u32
+	release: u32
+	build_mode: u32
+	revision: u32
+	bytes: u64
+	permits_native_code_ota: u32
+
+pub record tc_ReleaseReceipt:
+	sequence: u64
+	head_sha256: u32
+	signed_at: u64

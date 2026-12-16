@@ -1,17 +1,3 @@
-// Canonical field order follows the wire schema. Count occurrences to
-// reject duplicate fields even when the record accepts extension keys.
-fn tc_field(s: Slice[u32], a: u32, key: Slice[u8]) -> u32:
-	facets no_gc, fuel
-	var i=a+5
-	var found: u32=0
-	while i<s.at(a+1):
-		let v=s.at(i+1)
-		if tc_eq(s:, a: i, t: key):
-			if found!=0: return 1
-			found=v
-		i=s.at(v+1)
-	return found
-
 fn tc_map(edit d: Slice[u8], edit w: tc_Writer, s: Slice[u32], a, ty: u32) -> bool:
 	facets no_gc, fuel
 	if s.at(a)!=7: return false

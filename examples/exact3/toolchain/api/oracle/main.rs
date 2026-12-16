@@ -209,7 +209,9 @@ fn answer(line: &str) -> Option<String> {
     };
     Some(result)
 }
+mod shared;
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("shared") { return shared::vectors() }
     if std::env::args().nth(1).as_deref() == Some("units") {
         use std::os::unix::ffi::OsStrExt;
         print!(
