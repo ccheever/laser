@@ -6,13 +6,13 @@ from pathlib import Path
 def results():
     directory = Path(os.environ["S"])
     report = {}
-    names = ["exact-gpu-bake", "exact-gpu-painter"]
+    names = ["exact-gpu-bake", "exact-gpu-painter", "painter-sweeps"]
     if os.uname().sysname == "Darwin":
         names.append("compiler")
     for name in names:
         log = (directory / (name + ".log")).read_text()
         stock = (directory / ("stock-" + name + ".log")).read_text()
-        cases = r"^test (\S+) \.\.\. (ok|ignored)"
+        cases = r"^test (\S+(?: - should panic)?) \.\.\. (ok|ignored)"
         observed = sorted(re.findall(cases, log, re.M))
         assert observed == sorted(re.findall(cases, stock, re.M)), name
         groups = re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;", log)

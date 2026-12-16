@@ -6,8 +6,8 @@
   "rung1": {
     "verify": "laser verify bake.lsrk --target=native64 --lean",
     "command": "laser build bake.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libbake.a",
-    "approved": 537,
-    "residual": 269,
+    "approved": 589,
+    "residual": 315,
     "wasm": "laser build bake.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_coordinate"
   },
   "rung2": {
@@ -24,18 +24,52 @@
       "node oracle/wasm.js",
       "python3 oracle/seeds.py"
     ],
-    "vectors": 249,
-    "tests": 270,
+    "vectors": 286,
+    "cases_by_kind": {
+      "sampler": 45,
+      "probe": 12,
+      "pipe": 2,
+      "filter": 4,
+      "output": 10,
+      "route": 7,
+      "abi": 1,
+      "command": 70,
+      "hold": 3,
+      "override": 1,
+      "slots": 8,
+      "binding": 47,
+      "compact": 7,
+      "variants": 17,
+      "layout": 6,
+      "game": 7,
+      "key": 4,
+      "coordinate": 35
+    },
+    "tests": 313,
+    "private_tests": 27,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "hlsl_generated": 1000000,
-    "native_generated": 1000000,
-    "wasm_suite": 270,
+    "coordinate_generated": 1000000,
+    "wasm_suite": 313,
     "wasm_coordinate": 35,
+    "seeded_refusals": 29,
     "refused": [
+      "'if left==0: return GB_INVALID_PLAN' -> 'if false: return GB_INVALID_PLAN'",
+      "'if layouts>30: return 2' -> 'if layouts>=30: return 2'",
+      "'if gm_serves(s:, e:, layouts:):' -> 'if true:'",
+      "'text: b\"WGSL override \"' -> 'text: b\"WGSL overrides \"'",
+      "'if events[q]==0: links[i]=j' -> 'if events[q]==1: links[i]=j'",
+      "'if cmp==0: break\\n\\t\\t\\t\\tpos-=1' -> 'if cmp==2: break\\n\\t\\t\\t\\tpos-=1'",
+      "'n: bytes.len, mode: 2' -> 'n: bytes.len, mode: 1'",
+      "'text: b\"xcrun \"' -> 'text: b\"xcruN \"'",
+      "'if next==0: break\\n\\t\\t\\ti+=next' -> 'if true: break\\n\\t\\t\\ti+=next'",
+      "'if value<graph[base]:' -> 'if value<=graph[base]:'",
+      "'if c<97 or c>122: return GM_NONE' -> 'if c<96 or c>122: return GM_NONE'",
+      "'else if previous==2:' -> 'else if true:'",
       "'else if op==3:\\n\\t\\tnext=4' -> 'else if true:\\n\\t\\tnext=4'",
       "'globals[value]=1' -> 'globals[value]=0'",
       "'if index.len!=g.length or not source.eq_at(g.start,index): continue' -> 'if false: continue'",
@@ -53,26 +87,82 @@
       "'one=b' -> 'one=a'",
       "'ranges[p]=used-(next-start)' -> 'ranges[p]=used'",
       "'if job[2]!=0: next=6' -> 'if job[2]!=0: next=5'"
-    ],
-    "cases_by_kind": {
-      "sampler": 45,
-      "probe": 12,
-      "pipe": 2,
-      "filter": 4,
-      "route": 7,
-      "abi": 1,
-      "command": 70,
-      "slots": 8,
-      "binding": 47,
-      "compact": 7,
-      "game": 7,
-      "key": 4,
-      "coordinate": 35
+    ]
+  },
+  "archived_sweeps": {
+    "reproduce": "bash oracle/sweeps.sh",
+    "files": {
+      "compiler.lsrk": {
+        "seeded": 40,
+        "refused": 39,
+        "explained": 1
+      },
+      "coordinate_one.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "explained": 0
+      },
+      "dxil.lsrk": {
+        "seeded": 40,
+        "refused": 36,
+        "explained": 4
+      },
+      "entries.lsrk": {
+        "seeded": 40,
+        "refused": 39,
+        "explained": 1
+      },
+      "game.lsrk": {
+        "seeded": 40,
+        "refused": 38,
+        "explained": 2
+      },
+      "metal.lsrk": {
+        "seeded": 40,
+        "refused": 39,
+        "explained": 1
+      },
+      "output.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "explained": 0
+      },
+      "reflect.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "explained": 0
+      },
+      "rewrite.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "explained": 0
+      },
+      "route.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "explained": 0
+      },
+      "sampling.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "explained": 0
+      },
+      "variants.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "explained": 0
+      },
+      "vulkan.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "explained": 0
+      }
     }
   },
   "integration": {
     "command": "bash oracle/adapter/run.sh",
     "mixed": true,
+    "stock_names_and_outcomes_match": true,
     "tests": {
       "exact-gpu-bake": {
         "passed": 28,
@@ -81,6 +171,10 @@
       "exact-gpu-painter": {
         "passed": 60,
         "ignored": 7
+      },
+      "painter-sweeps": {
+        "passed": 7,
+        "ignored": 0
       },
       "compiler": {
         "passed": 4,
@@ -92,5 +186,19 @@
   "rung3": {
     "claimed": false,
     "reason": "Mixed adapter still uses the Rust shader compiler."
+  },
+  "coverage": {
+    "rows": 16,
+    "by_rung": {
+      "0": 2,
+      "2": 9,
+      "1": 5
+    },
+    "by_status": {
+      "untouched": 2,
+      "partial": 7,
+      "replayed": 6,
+      "complete": 1
+    }
   }
 }

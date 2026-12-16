@@ -169,3 +169,81 @@ missing tool or a rejecting process. Other malformed byte strings use
 Rust's standard conversion directly. The host retains the process results,
 library storage and ABI carrier. An abort during an outstanding effect
 cannot roll it back.
+
+## Entry selection and proof checks
+
+[observed] gb_hold consumes the original entry order, stages and locations
+and calls the unchanged gm_serves over a layout loan. The Rust ENTRIES
+fixture yields one, three or four stages with the three recorded layouts.
+gb_override returns the original radius error before validation. K admits
+at most 30 vertex layouts and rejects mismatched or empty entry tables.
+The host still assembles declarations from the Naga module.
+
+[observed] The integrated build uses one joined K program in order. K
+imports no Rust data at build time. The local helpers gb_lossy, gb_temp,
+gb_file and gb_sdk_key implement malformed UTF-8 recovery, temporary and
+entry filenames and environment-key formatting. The two maps in the
+ledger and variant planner use local ordered insertion and indices.
+There is no substituted Exact3 types file. Manifest layout hashes and
+entry selection use unchanged vendor code. No K implementation of Naga
+was present at the last local merge. K performs the integer operations
+on SPIR-V instruction fields directly.
+
+[observed] The first joined Wasm suite with variant comparisons stopped
+at the Lean gate with the following diagnostic.
+
+~~~
+error: wasm32 Lean certify gate failed (1142/1887 sites Lean-certified)
+suite.gb_variant_test (function 142), declared on K line 2084: Lean cutpoint check failed. Function not proved. See loops on K lines 2094, 2106.
+~~~
+
+Splitting the two loops into gb_requests and gb_planned preserved the
+assertions. The rebuilt suite approved 1,490 of 1,893 sites and executed
+all 313 tests. The implementation build approved 589 of 904 sites,
+leaving 315 residual. These are portable claims and emitted checks.
+They do not establish shader semantics or host behavior.
+
+[observed] Each saved kmutate report contains 40 sampled mutations.
+Across 13 implementation files 511 of 520 were refused. The nine survivors
+are listed in mutation-survivors.tsv. The default check compares the saved
+source lines and reasons and separately reruns directed mutations. The
+longer sweeps can be repeated with bash oracle/sweeps.sh. The sampling
+and process output drivers isolate the relevant functions and vectors to
+reduce compile cost. The old variants sweep exposed a missing duplicate
+source-table check. The new check traps or refuses this malformed table.
+It also runs as a directed seed. No sweep establishes exhaustive coverage.
+
+[observed] During development the oracle link initially failed with
+`error[E0463]: can't find crate for exact_gpu_bake`. Discovering shared
+proc-macro dependencies from the Cargo artifacts resolved it. A check
+also halted at `assert source.count(old)==1` with `AssertionError` after
+a test literal repeated implementation text. The seed driver now requires
+one match in the implementation and mutates that occurrence in the joined
+program. A guard against incomplete test entries checks the JSON status.
+
+## Integrated results
+
+[observed] The stock and scratch workspaces agree on the names and
+statuses of all 35 bake and 67 painter tests on the macOS host. The
+platform rerun includes the four compiler tests and all seven hourly
+painter sweeps. Three bake tests still require the external validator.
+The overlay bypasses the private coordinate body completely. Replacing
+that adapter with a no-op in scratch gives `test result: FAILED. 0 passed;
+2 failed` and restoring it makes both cases pass. The painter tests do
+not exercise the optional SPIR-V coordinate pass. The mixed path still
+uses Rust for substantial shader and artifact work, so there is no
+rung 3 claim.
+
+[observed] The first comparison of test names stopped at
+`assert passed > 0 and passed + ignored == len(observed)` with an
+`AssertionError`. Three painter cases have a Rust harness suffix
+` - should panic`. The collector now includes that suffix in the case
+identity and checks every outcome as well as the totals.
+
+[observed] Of 16 files at the pin, two receive no credit, five reach
+rung 1 and nine reach rung 2. Only coordinate_one.rs is complete. There
+are seven partial implementation files and six replayed Rust test files.
+The projection and reexports in lib.rs receive no credit for the K paths
+called below them. The Vulkan reading example remains unchanged. The
+entire application still needs a WGSL implementation and native writers,
+the typed artifact assembly and a verification host for each platform.

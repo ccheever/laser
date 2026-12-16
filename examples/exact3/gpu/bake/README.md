@@ -4,6 +4,16 @@ Experimental port of exact-gpu-bake. [Coverage](coverage.csv) distinguishes
 implemented operations from this interface plan. The target scope is the
 build-time shader tool, including the optional Vulkan and Windows exports.
 
+The crate is **partial**. The native library and the Wasm suite build from
+K alone. The integration harness still uses Rust Naga 31.0.1 to parse and
+validate shaders and emit target code. A passing mixed run cannot establish
+rung 3. [Evidence](evidence.json) separates the different checks.
+
+## Public interface plan
+
+The following table describes the target API. The implementation table
+below names the functions that exist today.
+
 | Public Rust API | K counterpart | Ownership and publication |
 |---|---|---|
 | reflect_wgsl, shader_key | gb_reflect, gb_key | K parses borrowed UTF-8, tracks module usage, orders bindings and hashes the original text only after validation |
@@ -26,13 +36,50 @@ the returned status and length authorize publication. A trap discards
 unpublished scratch. The caller retains immutable inputs and frees returned
 buffers. Only host operations can have externally visible effects.
 
+## Implemented operations
+
+| File | K owns | Rust and host responsibilities |
+|---|---|---|
+| coordinate_one | gb_coordinate rewrites SPIR-V composites and the ID bound | The driver loans initialized words and truncates the result |
+| compiler, route, output | gb_compile selects operation, retry, file index and cleanup. gb_command, gb_temp, gb_version, gb_env, gb_route, gb_output and gb_metal_abi handle tool inputs and results | The shim retains OS paths, status text and byte buffers. Rust constructs MetalAbi and projects the libraries for compile_metal_source |
+| game | gb_select checks source bytes, hashes layouts, orders jobs and groups repeated requests | Rust looks up the game, projects requests, dispatches jobs and encodes the final manifest |
+| reflect, sampling, entries | gb_override denies constants. gb_key hashes validated text. gb_effect writes the probe. gb_filter follows calls and loads. gb_vertex_kind and gb_binding classify fields | Rust parses and validates WGSL, flattens Naga nodes, lays out types, builds reflection records and checks the effect signature |
+| metal, entries | gb_admit and gb_hold select entries. gb_slots and gb_mapping allocate resource slots and check layout limits | Rust packs Naga options, emits MSL, constructs and verifies the artifact |
+| rewrite, variants | gb_compact remaps live bytes. gb_handles resolves generations. gb_layout and gb_variants order and deduplicate jobs. gb_publish orders the temporary file effects | Rust traverses typed frames, gathers reflected sources and entry names, looks up final stages and encodes manifests. Host owns the file descriptor |
+| vulkan | gb_spirv_open, gb_spirv_args, gb_spirv_bytes and gb_spirv_validate select the version, bytes, request order and first error | Rust retains the path and child handles and builds, writes and seals SPIR-V modules |
+| dxil | gb_samplers rewrites the HLSL sampler declarations | The Windows-only writer, compiler, validator, signing and packaging remain Rust |
+
+A request loop starts with a zeroed job and a zero completion. The caller
+executes one requested operation and returns its completion once. It must
+retain the first OS error through cleanup. Job words and temporary loans
+are private to that call. A terminal success publishes the initialized
+prefix. Failed work and trapped scratch must be discarded. Already
+completed OS effects can remain visible. The host must avoid reissuing
+them blindly. [Research](research.md) records the remaining costs and gaps.
+
 ## Reproduction
 
 Set RUST_TREE to the pinned Exact3 tree and supply LASER, LASER_LEAN_CHECK,
 K_PIN, EXACT3_PIN, LASER_CACHE_DIR and CARGO_TARGET_DIR from the port
 environment. Use the pinned Rust toolchain. Run ./check.sh for evidence,
 ./check.sh build for K alone and ./check.sh bench for paired measurements.
-The oracle and adapter are excluded from port coverage.
+The default check rebuilds the Rust oracle offline with the lockfile,
+compares committed vectors, runs the three K builds, executes Wasm in
+Node, checks directed mutations and compares the stock and overlay Cargo
+suites. The overlay is a scratch copy. Only generated Rust bindings are
+allowed unsafe operations. The original test files stay unchanged.
+The harness uses Unix process doubles. For the live macOS path it also
+needs the Apple SDKs, Metal compiler and a functioning GPU. The three
+ignored Vulkan cases require the pinned spirv-val.
+
+Run `bash oracle/sweeps.sh` separately for the longer kmutate sweeps.
+The default check audits the saved TSVs and reruns the directed faults.
+The sweep driver writes to the target directory. See
+[the survivor log](mutation-survivors.tsv) for equivalence arguments.
+There are 2,019 source lines of oracle and replay scaffolding, 752 of
+adapter code and 53 in check.sh. Counts include blank lines and comments
+and exclude vectors, TSVs, vendor files and generated code. None count as K
+port coverage.
 
 ## Coordinate repair
 
