@@ -122,22 +122,22 @@ several positions on one line. Each matching position was checked.
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generator, excluding bench | 1380 |
+| Rust oracle and generator, excluding bench | 1486 |
 | Benchmark | 39 |
 | Rust adapter | 679 |
-| Python adapter including embedded Rust | 354 |
+| Python adapter including embedded Rust | 391 |
 | Python harness, replay and entry probe | 359 |
 | Wasm runners | 27 |
-| K replay and private checks | 648 |
+| K replay and private checks | 665 |
 
 ## Recorded run
 
-Compiler 91ed8193ec878057442a32463ff2c33e4a7b57be
+Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2
 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
 The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-The check replayed 305 Rust vectors and
-48 private cases through all three test arms
-and Wasm. All 104 hand-selected faults were refused.
+The check replayed 315 Rust vectors and
+49 private cases through all three test arms
+and Wasm. All 109 hand-selected faults were refused.
 The separate kmutate runs refused 357 of 400 changes initially.
 Follow-up tests caught 36 more. The remaining 7 are equivalent.
 The negative controls detected 8 adapter bypasses.
@@ -152,3 +152,12 @@ The negative controls detected 8 adapter bypasses.
 | splice | 1,000,000 |
 | read_reply | 1,000,000 |
 | work | 1,000,000 |
+| timing_json | 1,000,000 |
+
+The mutation samples for edit_timing.lsrk used the compiler above.
+The unchanged implementations retain their samples from
+91ed8193ec878057442a32463ff2c33e4a7b57be. The full hand-selected
+mutation suite ran with the current compiler.
+The independent Wasm mutation replay also runs one supplemental check in
+oracle/guards.lsrk. The three-arm count excludes this probe.
+Stock and overlay token_edit_publications matched on 1,139 timing rows. Neither bypass produced a row.
