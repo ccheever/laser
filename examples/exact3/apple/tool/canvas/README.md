@@ -64,6 +64,8 @@ selection to test processes without changing the global developer path.
 | `./check.sh differential` | Run both generated comparisons, verify Rust vectors, replay all three native arms and Wasm, and require twelve seeded differences. Check mutation receipts against the source digests. |
 | `./check.sh mutate` | Regenerate the three independent seed-17 kmutate samples per implementation. |
 | `./check.sh integration` | Recheck the K build and pins against differential evidence. Regenerate the private Rust data, run the same probes through K and run the unmodified Rust suites. |
+| `./check.sh remaining` | Run all integration binaries, binary unit tests and doctests separately if the library gate stops the package. Save remaining.json. |
+| `./check.sh host` | Use CANVAS_XCODE and the linked binaries for four build-only opt-in tests and one iOS retry. Save host.json. The default check includes these with CANVAS_XCODE set. |
 | `./check.sh bench` | Measure the three-command map recording in alternating paired batches. Write benchmark.csv. |
 
 The linked probe adds private test modules only to observe the original
@@ -74,7 +76,7 @@ and failures. The report records historical attempts separately.
 
 ## Scaffolding
 
-The private oracle, comparison drivers and K probes total 1,302 lines.
+The private oracle, comparison drivers and K probes total 1,420 lines.
 The adapter has 510 Rust lines and a 79-line installer and runner. The
 shell entry has 13 lines. These counts exclude generated bindings, data,
 shared providers and vendored source. They earn no port credit.

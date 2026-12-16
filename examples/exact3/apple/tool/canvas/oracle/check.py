@@ -114,6 +114,8 @@ def mutation_receipts():
         path=Path('oracle')/(name+'.json')
         receipt=json.loads(path.read_text())
         assert receipt['compiler_pin']==os.environ['K_PIN']
+        if (work/'tests.lsrk').exists():
+            assert receipt['replay']==hashlib.sha256((work/'tests.lsrk').read_bytes()).hexdigest(), name
         assert receipt['sha256']==hashlib.sha256(Path(name).read_bytes()).hexdigest(), name
         rows=receipt['rows'][1:]
         assert len(rows)==receipt['limit'] and all(row.split('\t')[5]=='refused' for row in rows)
@@ -122,6 +124,14 @@ def mutation_receipts():
 
 
 def main():
+    if mode=='remaining':
+        from remaining import remaining
+        if not remaining(work):
+            raise SystemExit('Other target failures retained in remaining.json')
+        return
+    if mode=='host':
+        from host import host
+        return host(work)
     if mode not in ('build','check','differential','integration','bench','compare','replay',
                     'wasm','seeds','mutate','harvest'):
         raise SystemExit(f'unknown check mode {mode}')
@@ -222,6 +232,12 @@ def integrated(results):
     record=integrate()
     results['integration']=record
     save(results)
+    if record['commands'][-1]['exit'] and record['commands'][-1]['suites']:
+        from remaining import remaining
+        remaining(work)
+    if mode=='check' and os.environ.get('CANVAS_XCODE') and len(record['commands'])>=4:
+        from host import host
+        host(work)
     if any(row['exit'] or not row['suites'] for row in record['commands']):
         raise SystemExit('Integrated suite failures retained in evidence.json')
 

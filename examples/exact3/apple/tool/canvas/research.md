@@ -110,3 +110,30 @@ missing data directory, a non-directory output and a private target
 blocked by a regular file. The final eight mutation receipts share the
 same 298-test input digest. The controls, selection and canvas graph
 checked 222 sources without duplicate declarations or diagnostics.
+
+## Integrated results
+
+The five original unit tests and three active canvas_2d tests passed
+through the final shim. The separate registry test stayed ignored on that
+run. The session/ios resident_canvas target also ran 25 shared pool tests
+and ignored 18 cases. The 25 apply to the included pool source outside
+this group's inventory. The four build-only opt-ins and the iOS retry
+are recorded separately in host.json. The actual roster admission test
+passed. Registry, catalogue and hidden projection stopped at E0463,
+as did the iOS replacement retry with Xcode. The catalogue had already
+rejected the seeded compile error and two missing drawers. All four
+builds need the absent aarch64-apple-ios-sim standard library.
+
+The full exact-macos dependent passed 128 tests and ignored 77. That
+shows the dependency builds and runs with the adapter linked. The
+macOS path does not itself prove UIKit behavior. The iOS library had
+43 passes, two failures and 38 ignores. One child drops DEVELOPER_DIR
+before probing xcodebuild. The other needed the simulator SDK, then
+the missing Rust target. The nested child failure in integration.json
+is part of its parent test and carries no additional row.
+
+The tool library passed 421, failed four and ignored 43. The pre-adapter
+Rust binary reproduced the Swift source ceiling violation. The three
+world failures reported that Metal could not execute due to the missing
+Metal Toolchain. Isolating the Cargo target fixed the duplicate carrier
+paths. Selecting Xcode for the tool tests fixed the SDK framework probe.
