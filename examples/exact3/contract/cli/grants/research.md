@@ -207,3 +207,28 @@ retain runtime checks. The six samples on 3214567e rejected 236 of
 in 33ddce604a. The scoped group check used a second scratch directory
 to verify relative path handling. The full command repeats that work
 and runs Cargo against both trees.
+
+## Unfiltered integration
+
+Both stages of the final `./check.sh` used the unmodified tests with
+`cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2`.
+The two original grant bodies were replaced only for the second build.
+The inventory of 2,414 test names and results agreed across both stages.
+All 51 required tests reported success, including six literal, seven
+account and five MIDI tests. The account observer also matched all 11
+command results against the installed CLI, with the TypeScript limitation
+above. All 19 exact-agent-mcp tests passed on each run.
+
+Each Contract result was 2,274 passed, 117 failed and 4 ignored. The
+first pair before the new path store had 2,275 passed, 116 failed and
+4 ignored. The only difference was
+`regressions::interrupted_publication_recovers_before_retrying`.
+Both final runs failed in `inotify_init1` at
+`tests/preflight/regressions.rs:766` with `Too many open files (os error 24)`.
+That test failed on its own with the original debug binaries too.
+Each of the other 116 failures appeared in all four logs.
+
+Both final Cargo commands exited 101. The [full evidence](evidence.json)
+records every failing name and the empty failure-set differences. The
+group check exits 0 and the unfiltered command exits 1. All three rows
+remain at rung 2 until the unmodified suites pass.
