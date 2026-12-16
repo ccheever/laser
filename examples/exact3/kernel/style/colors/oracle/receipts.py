@@ -1,6 +1,7 @@
 """Verify the pinned sweep receipts and newest published base, by content."""
 from pathlib import Path
-import hashlib, csv, json, os
+import hashlib, csv, json, os, platform, shutil, subprocess
+import toolchain
 here=Path(__file__).resolve().parent
 group=here.parent
 root=group.parent
@@ -27,7 +28,10 @@ def validate():
         print((shipped/name).relative_to(root),"equals base",(distribution or shipped).name,flush=True)
     return dict(snapshot=(distribution or shipped).name,files=files)
 
-def receipt():
+def receipt(identity=None):
+    laser=shutil.which(os.environ["LASER"])
+    if identity is None:
+        identity=toolchain.compiler(lambda *args:subprocess.check_output(args,text=True),laser)
     vendor=combine(p for p in (root/"vendor").rglob("*") if p.is_file())
     from run import code
     shared=hash_bytes(code().encode())
@@ -57,7 +61,8 @@ def receipt():
         units[name]=data
     # Inventory the current build separately from historic trace inputs.
     # The provenance of each reused sweep is recorded in research.md.
-    return dict(pin=os.environ["LASER_PIN"],compiler=digest(Path(os.environ["LASER"])),
+    return dict(pin=identity["pin"],compiler=digest(Path(laser)),compiler_source=identity["source"],
+                host=[platform.system(),platform.machine()],
                 vendor=vendor,shared=shared,scripts=common,units=units,
                 aggregate=combine([group/"SOURCES.txt",group/"mutation-survivors.tsv",here/"sweeps.tsv",
                    here/"rechecks.txt",here/"recheck.py",here/"empty.rs",here/"vectors.txt",
@@ -65,8 +70,15 @@ def receipt():
                 trials=len(traces),refused=sum(int(r["refused"])+int(r["refused_after_new_tests"]) for r in summary),
                 equivalent=sum(int(r["equivalent"]) for r in summary))
 
-def verify():
-    actual=receipt()
+def verify(identity=None):
+    actual=receipt(identity)
     saved=json.loads((here/"receipts.json").read_text())
+    # The archived sweep binary is host-specific. Cross-host checks
+    # require the same source tree and commit. Never relabel a sweep.
+    if actual["host"]!=saved["host"]:
+        assert actual["compiler_source"]==saved["compiler_source"]
+        print("Historical sweep binary for", *saved["host"], "verified by source and pin",flush=True)
+        for field in ("host","compiler"):
+            del actual[field],saved[field]
     assert actual==saved,[k for k in actual if actual[k]!=saved.get(k)]
     return {k:actual[k] for k in ("pin","trials","refused","equivalent")}

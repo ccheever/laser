@@ -6,7 +6,7 @@ import hashlib, json, os, re, shutil, subprocess, sys
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parents[1]/"oracle"))
 import check as c, bypass, writers
-import receipts, entry, state, counters
+import receipts, entry, state, counters, toolchain
 import run as replay
 from overlay import apply
 from generated import generated
@@ -117,11 +117,19 @@ def check():
         if d.exists():
             shutil.rmtree(d)
     abi.mkdir(parents=True)
-    report["compiler_pin"]=run("git","rev-parse","--verify",os.environ["LASER_PIN"]+"^{commit}").strip()
-    report["rustc"]=run("rustc","--version").strip()
-    assert report["rust_pin"] and report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
+    identity=toolchain.compiler(run,laser)
+    report["compiler_pin"]=identity["pin"]
+    report["compiler_version"]=identity["version"]
+    if not c.standalone:
+        report["rustc"]=run("rustc","--version").strip()
+        assert report["rust_pin"] and report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
+        import csv
+        ledger=list(csv.DictReader((here.parent/"coverage.csv").open()))
+        counts={row["rust_path"]:(c.rust/row["rust_path"]).read_bytes().count(b"\n") for row in ledger}
+        assert len(counts)==len(ledger) and counts=={row["rust_path"]:int(row["rust_lines"]) for row in ledger}
+        c.stage["source_lines"]=counts
     c.stage["base"]=receipts.validate()
-    c.stage["sweeps"]=receipts.verify()
+    c.stage["sweeps"]=receipts.verify(identity)
     if not c.standalone:
         from harvest import harvested
         terms=harvested(c.rust)
@@ -136,6 +144,7 @@ def check():
     c.verify(src,"native64")
     run(laser,"build",src,"--release","--lean","--emit-abi",abi,"--static-lib",abi/"libstyle.a","--json")
     if c.standalone:
+        c.verify(src,"wasm32")
         run(laser,"build",src,"--release","--lean","--target=wasm32","-o",work/"style.wasm","--json")
         return
     if not c.bench:
@@ -193,6 +202,6 @@ except Exception as e:
     report["failures"].append(repr(e))
     raise
 finally:
-    if not c.standalone:
-        path=here.parent/("baseline.json" if c.bench else "evidence.json")
-        path.write_text(json.dumps(report,indent=2)+"\n")
+    name="build.json" if c.standalone else ("baseline.json" if c.bench else "evidence.json")
+    (target/name).write_text(json.dumps(report,indent=2)+"\n")
+    print("report",target/name,flush=True)
