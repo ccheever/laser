@@ -256,7 +256,14 @@ suite runs unchanged. The extra tests clone the edited function and
 each of its callers under distinct names, with one edit per copy.
 Each edit has its own test that fails if every affected comparison
 still passes. The receipt lists the affected tests for each fault.
-Use `G3_BATCHED_FAULTS=0 ./check.sh` for a separate compiler invocation per mutation.
+The default gate stores successful fault reports under
+`$LASER_CACHE_DIR/game-3d-faults`. It always reruns the unmodified
+suite. For each batch it hashes the complete generated source, suite,
+scripts and vendor files and checks both pins, host and command.
+A hit still has to pass the report validator, including every test
+name, status, arm and total. The receipt identifies cache hits.
+Use `G3_FRESH_FAULTS=1 ./check.sh` for the full freeze run, or
+`G3_BATCHED_FAULTS=0 ./check.sh` to compile each mutation separately.
 
 ## Scaffolding
 
@@ -265,6 +272,6 @@ and unchanged provider copies. None contributes to the ported totals.
 
 | Component | Rust | Python | K | JavaScript | Shell |
 |---|---:|---:|---:|---:|---:|
-| Oracles and replay clients | 8,317 | 3,606 | 6,038 | 181 | 0 |
+| Oracles and replay clients | 8,317 | 3,665 | 6,038 | 181 | 0 |
 | Adapters, templates and observers | 7,081 | 1,642 | 0 | 0 | 0 |
 | Fourteen check scripts | 0 | 0 | 0 | 0 | 106 |

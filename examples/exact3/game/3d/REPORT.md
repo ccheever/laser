@@ -2030,3 +2030,19 @@ The unfiltered whitespace check reported “new blank line at EOF”
 in the unchanged provider copies game/core/shared/diagnostics.lsrk,
 shapes.lsrk and values.lsrk. All three matched the upstream files
 with `cmp`. The authored changes passed the whitespace check.
+
+## Mutation report verification
+
+The combined run had already executed every mutation batch when
+the 19:05 sweep guidance arrived. No result in this run came from
+the new cache. Future runs store the raw successful reports in
+lane scratch. Each batch still compiles at most ten independent
+edits against fixed vectors. An unchanged batch can reuse the result
+only after checking its inputs and validating the complete report.
+All 161 raw batch reports from this run, covering 1,544 edits, passed
+the new verifier in an isolated cache. A fresh compiler invocation
+and a subsequent cache hit agreed on a ten-edit producer batch.
+Changing either pin, host, scripts, vendors, suite or batch forced a
+miss. A report with a skipped test and a matching recomputed digest
+was refused. The untouched suite, Rust comparisons, Lean and Wasm
+builds remain live checks.
