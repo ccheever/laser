@@ -12,10 +12,22 @@
         "residual": 536
       },
       {
+        "command": "$LASER build history.lsrk --owner CliFsHistory --release --lean --emit-abi history_abi --static-lib libhistory.a --json",
+        "exit": 0,
+        "approved": 73,
+        "residual": 25
+      },
+      {
         "command": "$LASER build replay.lsrk --release --lean --target=wasm32",
         "exit": 0,
         "approved": 2155,
         "residual": 541
+      },
+      {
+        "command": "$LASER build replay.lsrk --release --lean --target=wasm32",
+        "exit": 0,
+        "approved": 208,
+        "residual": 25
       }
     ],
     "2": [
@@ -46,7 +58,24 @@
         "exit": 0
       },
       {
-        "command": "rustc --edition=2021 control.rs -L . -lstatic=server -o control",
+        "command": "$LASER test history_tests.lsrk --json --native-timeout-ms 3600000",
+        "exit": 0,
+        "passed": 5
+      },
+      {
+        "command": "node $GROUP/oracle/wasm.mjs 5",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O @link.rsp --extern exact_forma=$CARGO_TARGET_DIR/debug/build/exact-forma/853aab6f001ed07c/out/libexact_forma-853aab6f001ed07c.rlib generate.rs -L . -lstatic=server -lstatic=history -o generate",
+        "exit": 0
+      },
+      {
+        "command": "./generate 1000000",
+        "exit": 0
+      },
+      {
+        "command": "rustc -Awarnings --edition=2021 control.rs -L . -lstatic=server -lstatic=history -o control",
         "exit": 0
       },
       {
@@ -69,15 +98,15 @@
             "forma_cli::an_astryx_import_with_every_offer_accepted_compiles",
             "forma_cli::a_refusal_names_its_line_and_a_mode_is_axis_equals_value",
             "forma_cli::an_icon_alias_reads_without_params",
-            "forma_cli::family_stack_check_and_css_import_report_the_refused_value",
             "forma_cli::check_eval_and_ir_read_the_apps_design",
-            "forma_cli::fmt_writes_the_layout_and_check_writes_nothing",
-            "forma_cli::usage_lists_every_binding_language"
+            "forma_cli::family_stack_check_and_css_import_report_the_refused_value",
+            "forma_cli::usage_lists_every_binding_language",
+            "forma_cli::fmt_writes_the_layout_and_check_writes_nothing"
           ],
           "forma_serve": [
             "forma_serve::a_commit_killed_between_its_renames_is_completed_on_restart",
-            "forma_serve::a_second_server_for_the_app_refuses_to_start",
             "forma_serve::a_journal_that_leaves_the_app_or_lost_its_text_is_kept_and_refused",
+            "forma_serve::a_second_server_for_the_app_refuses_to_start",
             "forma_serve::a_synthetic_token_that_comes_to_fold_is_rebuild_then_live",
             "forma_serve::a_write_that_makes_a_base_name_a_colour_is_refused",
             "forma_serve::a_transaction_writes_a_line_its_inverse_undoes_and_a_stale_digest_conflicts",
@@ -87,23 +116,23 @@
             "forma_serve::describe_names_each_tokens_pairs_and_the_contrast_warnings",
             "forma_serve::an_undo_holds_while_its_own_file_does_and_dies_with_its_server",
             "forma_serve::export_gives_the_dtcg_text_and_keeps_its_baseline_for_import",
-            "forma_serve::propose_classes_by_the_plans_retained_shape",
             "forma_serve::history_plans_param_reverts_as_writable_operations",
-            "forma_serve::propose_judges_live_or_rebuild_by_the_closure",
+            "forma_serve::propose_classes_by_the_plans_retained_shape",
             "forma_serve::reads_answer_on_the_clones_design",
+            "forma_serve::propose_judges_live_or_rebuild_by_the_closure",
             "forma_serve::reads_name_the_chain_the_checker_resolved_and_a_residuals_fallback",
             "forma_serve::transaction_conflict_reports_stale_requires_in_sorted_order",
-            "forma_serve::requests_are_typed_bounded_and_attributed",
             "forma_serve::uses_follows_locals_and_role_spellings",
             "forma_serve::uses_follows_stores_and_skips_comparisons_and_ids",
+            "forma_serve::requests_are_typed_bounded_and_attributed",
             "forma_serve::uses_names_every_site_through_aliases_and_synthetic_tokens"
           ],
           "forma_serve_base": [
             "forma_serve_base::a_lengths_when_under_scheme_dark_is_refused",
-            "forma_serve_base::a_shadow_over_base_names_answers_its_lengths_as_written",
             "forma_serve_base::a_length_over_base_names_answers_each_column",
-            "forma_serve_base::base_names_are_rows_read_from_the_kernel_with_the_apps_override",
-            "forma_serve_base::bases_by_tuple_is_what_each_tuple_resolves"
+            "forma_serve_base::a_shadow_over_base_names_answers_its_lengths_as_written",
+            "forma_serve_base::bases_by_tuple_is_what_each_tuple_resolves",
+            "forma_serve_base::base_names_are_rows_read_from_the_kernel_with_the_apps_override"
           ],
           "forma_serve_contract": [
             "forma_serve_contract::a_set_state_the_app_cannot_build_writes_nothing",
@@ -111,17 +140,17 @@
             "forma_serve_contract::history_reads_state_rows_and_revert_plans_them",
             "forma_serve_contract::set_state_refuses_what_it_cannot_splice_and_a_linked_package",
             "forma_serve_contract::set_state_holds_its_edges",
-            "forma_serve_contract::set_state_round_three_edges",
             "forma_serve_contract::set_state_writes_a_state_part_and_its_inverse_gives_the_bytes_back",
+            "forma_serve_contract::set_state_round_three_edges",
             "forma_serve_contract::unset_state_takes_the_row_and_its_emptied_block"
           ],
           "forma_serve_rows": [
             "forma_serve_rows::a_class_row_is_edited_in_its_styles_own_file",
             "forma_serve_rows::a_folded_rows_base_and_parts_are_edited_apart",
-            "forma_serve_rows::a_look_row_is_edited_at_the_part_its_map_gives",
-            "forma_serve_rows::a_stale_digest_and_a_failing_candidate_write_nothing",
             "forma_serve_rows::a_named_row_is_edited_under_a_later_shorthand",
+            "forma_serve_rows::a_look_row_is_edited_at_the_part_its_map_gives",
             "forma_serve_rows::a_styles_own_row_joins_history_and_revert",
+            "forma_serve_rows::a_stale_digest_and_a_failing_candidate_write_nothing",
             "forma_serve_rows::param_hint_names_its_own_param_whole",
             "forma_serve_rows::detach_refuses_a_param_the_app_sets",
             "forma_serve_rows::param_lines_find_their_own_component",
@@ -147,13 +176,13 @@
             "forma_serve_slots::a_propose_and_a_removed_override_are_checked_too",
             "forma_serve_slots::a_removed_override_is_checked_when_the_design_it_replaces_did_not_fold",
             "forma_serve_slots::a_scrub_whose_package_design_moved_since_it_opened_is_a_conflict_at_its_verify",
-            "forma_serve_slots::a_set_param_that_hides_a_library_slot_is_refused_too",
             "forma_serve_slots::a_write_or_a_resting_scrub_that_hides_a_library_slot_is_refused_as_the_compiler_refuses_it",
+            "forma_serve_slots::a_set_param_that_hides_a_library_slot_is_refused_too",
             "forma_serve_slots::a_write_to_a_base_name_a_chain_reaches_through_an_alias_is_checked_one_reaching_none_is_not",
             "forma_serve_slots::a_write_to_a_token_a_rows_expression_names_is_checked",
             "forma_serve_slots::the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design",
-            "forma_serve_slots::the_slot_check_is_cheap",
-            "forma_serve_slots::removing_an_app_only_token_a_library_row_names_is_refused_as_the_build_refuses_it"
+            "forma_serve_slots::removing_an_app_only_token_a_library_row_names_is_refused_as_the_build_refuses_it",
+            "forma_serve_slots::the_slot_check_is_cheap"
           ]
         },
         "label": "stock"
@@ -173,9 +202,9 @@
             "forma_cli::an_astryx_import_with_every_offer_accepted_compiles",
             "forma_cli::an_icon_alias_reads_without_params",
             "forma_cli::check_eval_and_ir_read_the_apps_design",
-            "forma_cli::fmt_writes_the_layout_and_check_writes_nothing",
             "forma_cli::family_stack_check_and_css_import_report_the_refused_value",
-            "forma_cli::usage_lists_every_binding_language"
+            "forma_cli::usage_lists_every_binding_language",
+            "forma_cli::fmt_writes_the_layout_and_check_writes_nothing"
           ],
           "forma_serve": [
             "forma_serve::a_commit_killed_between_its_renames_is_completed_on_restart",
@@ -212,16 +241,16 @@
             "forma_serve_contract::a_set_state_the_app_cannot_build_writes_nothing",
             "forma_serve_contract::history_holds_its_edges",
             "forma_serve_contract::history_reads_state_rows_and_revert_plans_them",
-            "forma_serve_contract::set_state_refuses_what_it_cannot_splice_and_a_linked_package",
             "forma_serve_contract::set_state_holds_its_edges",
+            "forma_serve_contract::set_state_refuses_what_it_cannot_splice_and_a_linked_package",
             "forma_serve_contract::set_state_writes_a_state_part_and_its_inverse_gives_the_bytes_back",
             "forma_serve_contract::set_state_round_three_edges",
             "forma_serve_contract::unset_state_takes_the_row_and_its_emptied_block"
           ],
           "forma_serve_rows": [
             "forma_serve_rows::a_class_row_is_edited_in_its_styles_own_file",
-            "forma_serve_rows::a_folded_rows_base_and_parts_are_edited_apart",
             "forma_serve_rows::a_look_row_is_edited_at_the_part_its_map_gives",
+            "forma_serve_rows::a_folded_rows_base_and_parts_are_edited_apart",
             "forma_serve_rows::a_stale_digest_and_a_failing_candidate_write_nothing",
             "forma_serve_rows::a_named_row_is_edited_under_a_later_shorthand",
             "forma_serve_rows::a_styles_own_row_joins_history_and_revert",
@@ -229,8 +258,8 @@
             "forma_serve_rows::detach_refuses_a_param_the_app_sets",
             "forma_serve_rows::param_lines_find_their_own_component",
             "forma_serve_rows::promote_to_param_and_detach_are_each_one_transaction",
-            "forma_serve_rows::promote_to_token_writes_two_files_as_one",
             "forma_serve_rows::set_row_refuses_what_is_not_a_paint_row_it_can_splice",
+            "forma_serve_rows::promote_to_token_writes_two_files_as_one",
             "forma_serve_rows::set_row_round_one_edges",
             "forma_serve_rows::set_row_round_three_edges",
             "forma_serve_rows::set_row_round_two_edges",
@@ -246,8 +275,8 @@
           ],
           "forma_serve_slots": [
             "forma_serve_slots::a_base_name_reached_only_through_the_apps_own_aliases_is_checked",
-            "forma_serve_slots::a_propose_and_a_removed_override_are_checked_too",
             "forma_serve_slots::a_package_default_the_app_replaced_selects_no_chain",
+            "forma_serve_slots::a_propose_and_a_removed_override_are_checked_too",
             "forma_serve_slots::a_removed_override_is_checked_when_the_design_it_replaces_did_not_fold",
             "forma_serve_slots::a_scrub_whose_package_design_moved_since_it_opened_is_a_conflict_at_its_verify",
             "forma_serve_slots::a_write_or_a_resting_scrub_that_hides_a_library_slot_is_refused_as_the_compiler_refuses_it",
@@ -255,8 +284,8 @@
             "forma_serve_slots::a_write_to_a_base_name_a_chain_reaches_through_an_alias_is_checked_one_reaching_none_is_not",
             "forma_serve_slots::a_write_to_a_token_a_rows_expression_names_is_checked",
             "forma_serve_slots::the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design",
-            "forma_serve_slots::removing_an_app_only_token_a_library_row_names_is_refused_as_the_build_refuses_it",
-            "forma_serve_slots::the_slot_check_is_cheap"
+            "forma_serve_slots::the_slot_check_is_cheap",
+            "forma_serve_slots::removing_an_app_only_token_a_library_row_names_is_refused_as_the_build_refuses_it"
           ]
         },
         "label": "adapted"
@@ -394,7 +423,7 @@
           "forma_serve_shadow_columns": 6,
           "forma_serve_slots": 12
         },
-        "tail": "ge_walk ... ok\n\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s\n\n     Running tests/eval.rs (target/debug/build/exact-agent-mcp/4a9d79e1ad7ccbcf/out/eval-4a9d79e1ad7ccbcf)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.56s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/fd7a300081f0fe5b/out/hardening_and_reads-fd7a300081f0fe5b)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "tail": "ge_walk ... ok\n\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s\n\n     Running tests/eval.rs (target/debug/build/exact-agent-mcp/4a9d79e1ad7ccbcf/out/eval-4a9d79e1ad7ccbcf)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.98s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/fd7a300081f0fe5b/out/hardening_and_reads-fd7a300081f0fe5b)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "aborted": [
           "stack_depth::deep_whens_fit_a_small_stack"
         ],
@@ -547,7 +576,7 @@
           "forma_serve_shadow_columns": 6,
           "forma_serve_slots": 12
         },
-        "tail": "ge_walk ... ok\n\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s\n\n     Running tests/eval.rs (target/debug/build/exact-agent-mcp/14408cf1a1ff8930/out/eval-14408cf1a1ff8930)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.04s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/22a3d72e2bcb161f/out/hardening_and_reads-22a3d72e2bcb161f)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/cba625f7ef9509bb/out/mcp-cba625f7ef9509bb)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "tail": "esponse ... ok\n\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n     Running tests/eval.rs (target/debug/build/exact-agent-mcp/14408cf1a1ff8930/out/eval-14408cf1a1ff8930)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.72s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/22a3d72e2bcb161f/out/hardening_and_reads-22a3d72e2bcb161f)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/cba625f7ef9509bb/out/mcp-cba625f7ef9509bb)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "aborted": [
           "stack_depth::deep_whens_fit_a_small_stack"
         ],
@@ -590,7 +619,19 @@
     "raw": "samples.txt"
   },
   "wasm": 216,
+  "history_wasm": 5,
+  "generated": {
+    "cli_fs_route": 1000000,
+    "cli_digest": 1000000,
+    "cli_forma_serve_run": 1000000,
+    "cli_fs_journal": 1000000,
+    "cli_fs_stale": 1000000,
+    "history.select": 1000000,
+    "history.writer": 1000000,
+    "history.issue": 1000000
+  },
   "binding_bypasses_refused": [
+    "append",
     "cli_digest",
     "cli_forma_admission",
     "cli_forma_admission_with_overlay",
@@ -609,8 +650,46 @@
     "cli_fs_protocol",
     "cli_fs_recover",
     "cli_fs_route",
-    "cli_fs_stale"
+    "cli_fs_stale",
+    "issue",
+    "read_part",
+    "select",
+    "start",
+    "vacant",
+    "writer"
   ],
+  "rust_substitutions": {
+    "command": "rustc -Awarnings --edition=2021 control.rs -L . -lstatic=server -lstatic=history -o control --cfg skip=\"<entry>\" && ./control <entry>",
+    "callers": "f4526ffd96286cda30cc642382bff9d2ec2d6441bdd3b7fc96ee1a0994aa9bfe",
+    "refused": [
+      "append",
+      "cli_digest",
+      "cli_forma_admission",
+      "cli_forma_admission_with_overlay",
+      "cli_forma_design",
+      "cli_forma_known",
+      "cli_forma_known_under",
+      "cli_forma_run",
+      "cli_forma_serve_run",
+      "cli_forma_svgs",
+      "cli_fs_commit",
+      "cli_fs_fold",
+      "cli_fs_format",
+      "cli_fs_issued",
+      "cli_fs_journal",
+      "cli_fs_modes",
+      "cli_fs_protocol",
+      "cli_fs_recover",
+      "cli_fs_route",
+      "cli_fs_stale",
+      "issue",
+      "read_part",
+      "select",
+      "start",
+      "vacant",
+      "writer"
+    ]
+  },
   "additional_failures": [],
   "reference_only": [],
   "integrated": false,
@@ -839,5 +918,63 @@
     ],
     "survived": [],
     "hash": "8fbddf2ce7db65ba8832e820411ee8275c54817332166a38b022374d8dfcac53"
+  },
+  "history_mutations": {
+    "hash": "101e95f20ec768329b1e03a55de0466c4fb6d89ce12c5fbc16d07fb55f07fe8b",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "table_hash": "6ac9a2cb06c4cf2722c2ccefd8eb5aafcee46eb9fc5cce4c22d66b5dd87041be",
+    "command": "kmutate history.lsrk --root . --seed 173 --max 40 --jobs 2 --fast python3 -B oracle/history.py fast --run python3 -B oracle/history.py test --out oracle/mutations/history.tsv",
+    "exit": 1,
+    "output": "kmutate: history.lsrk: 386 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: history.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: history.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED history.lsrk:126  `>` -> `>=`   if n>1844674407370955161 or (n==1844674407370955161 and d>5): return 0\n",
+    "seeded": 40,
+    "refused": 39
+  },
+  "history_review": {
+    "hash": "d0cec2a5e8a889d89b177a20805693bd465fcbce04fb68d2bce9ec5034c1f16b",
+    "command": "$LASER test limit.lsrk --native-timeout-ms 3600000 --json",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "results": [
+      {
+        "column": null,
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "tests": [
+          {
+            "name": "test_cli_fs_last_receipts",
+            "status": "passed"
+          }
+        ]
+      },
+      {
+        "column": 4,
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "tests": [
+          {
+            "name": "test_cli_fs_last_receipts",
+            "status": "failed"
+          }
+        ]
+      },
+      {
+        "column": 57,
+        "exit": 1,
+        "passed": 0,
+        "failed": 1,
+        "tests": [
+          {
+            "name": "test_cli_fs_last_receipts",
+            "status": "failed"
+          }
+        ]
+      }
+    ],
+    "refused": 1
   }
 }

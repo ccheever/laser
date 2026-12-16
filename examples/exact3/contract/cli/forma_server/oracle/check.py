@@ -18,7 +18,7 @@ def save():
     Path('evidence.json').write_text(json.dumps(report, indent=2)+'\n')
 
 def run(rung, *cmd, cwd=work):
-    command=' '.join(str(x) for x in cmd).replace(laser,'$LASER').replace(str(root),'$GROUP')
+    command=' '.join(str(x) for x in cmd).replace(laser,'$LASER').replace(str(root),'$GROUP').replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
     print(command)
     p=subprocess.run(cmd,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     rec=dict(command=command,exit=p.returncode)
@@ -29,6 +29,11 @@ def run(rung, *cmd, cwd=work):
         sys.exit(rec['failure'])
     if m:=re.search(r'(?:LEAN |  )(\d+)/(\d+)',p.stdout):
         rec.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
+    if cmd[0]==laser and '--owner' in cmd:
+        owner=json.loads(p.stdout)
+        assert owner['verification_mode']=='lean4'
+        counts=owner['lean_ir']
+        rec.update(approved=counts['approved'],residual=counts['total']-counts['approved'])
     if cmd[0]==laser and cmd[1]=='test':
         obj=json.loads(p.stdout)
         [entry]=obj['entries']
@@ -83,6 +88,8 @@ if __name__=='__main__':
     src='\n'.join(Path(p).read_text() for p in ['imports']+Path('order').read_text().split())
     (work/'server.lsrk').write_text(src)
     run(1,laser,'build','server.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libserver.a')
+    import history
+    history_src=history.build(work,run)
     if sys.argv[1:]==['build']:
         sys.exit(0)
     vectors=capture()
@@ -98,6 +105,8 @@ if __name__=='__main__':
     run(2,laser,'test','tests.lsrk','--json','--native-timeout-ms','3600000')
     from fast import wasm
     report["wasm"]=wasm(work,src,tests,run)
+    history.compare(work,run,report,history_src)
+    history.generated(work,rust,run,report,1000000 if sys.argv[1:] in ([],['collect']) else 1024)
     if not sys.argv[1:]: save()
     import controls
     controls.verify(work,rust,run,report)
@@ -125,8 +134,12 @@ if __name__=='__main__':
         audit.mkdir(exist_ok=True)
         for f in Path('vendor/base').glob('*.lsrk'): shutil.copy(f,audit)
         report['review']=reviewed(audit,report['mutations'])
+        report['history_mutations']=history.sweep(report['compiler_pin'])
         save()
-        if report['review']['survived']:
+        import last_receipt
+        report['history_review']=last_receipt.verify(report)
+        save()
+        if report['review']['survived'] or report['history_mutations']['refused']+report['history_review']['refused']!=report['history_mutations']['seeded']:
             sys.exit('Mutation survivors require review. See oracle/mutations/.')
         if not report['integrated']:
             print('Stock and adapter agree on failures. Rung 3 remains open.')

@@ -1,0 +1,13 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "probes": {
+    "server": {
+      "symbol": "cli_recheck",
+      "group": "forma_watch",
+      "present": false,
+      "sources": [],
+      "exit": 1,
+      "output": "verify server.lsrk: RESIDUALS (25.43 ms)\n  Tier-1 verified 0/0 fns, score=-0.100\n  LEAN CHECKED (12.39 ms, 0/0 sites Lean-certified, fail-closed mask applied)\n  [LSR0203] Error line 2:1 (69..108): module `provider` does not export public symbol `cli_recheck`\n    hint: Import a pub function with scalar or slice parameters and a scalar result.\n"
+    }
+  }
+}

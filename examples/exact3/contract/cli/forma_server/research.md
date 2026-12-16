@@ -71,9 +71,8 @@ complete_or_exit bodies and replaces the recovery classification.
 No real crash is induced outside a test's private app.
 
 [observed] The state machine uses 32 bytes of ticket storage per write.
-K uses initialized buffers for ordered output. A full inverse queue
-uses 2,048 bytes plus Rust's retained issued records. Count and payload
-storage still depend on the Rust server. SVG sorting inserts IDs into
+K uses initialized buffers for ordered output. The first adapter used 2,048 bytes of queue scratch
+plus Rust retained records. See the owner experiment below. SVG sorting inserts IDs into
 the output prefix and takes quadratic moves for reverse order. The
 packed comparator is lexical on OS bytes. Rust Path ordering normalizes
 components, so paths with equivalent but differently spelled components
@@ -108,7 +107,7 @@ both comparisons on the SVG line and all three disjunctions on the
 admission line. These give 15 observed rejections for 12 seeded edits.
 The protocol's initial object value is overwritten before use. See
 mutation-survivors.tsv for the control flow proof. No timeout counted
-as a refusal. All 19 public bindings produced an observable difference
+as a refusal. All 19 initial bindings produced an observable difference
 when bypassed with a default result. This checks value dependence only.
 Substitution of a full Rust implementation at each call site would need
 a separate ownership audit.
@@ -140,3 +139,37 @@ these cases against the joined loader once it supplies origins and
 package roots. Use the existing shared records for outstanding leases.
 This section needs library and provider work. It establishes no
 language change that would warrant a sub-RFC.
+
+## Retained inverse owner
+
+[observed] The directory and per-slot payloads now live in K. A record
+import lets the owner name receipt and payload rows without maintaining
+a Rust storage schema. The generated session lends bytes just during
+calls. Successful consumption and FIFO eviction destroy the released
+slot. The binary still supplies the PID and hexadecimal startup time.
+Its editor expects owned Rust restore operations, so reading an inverse
+still copies each field out. The pinned producers emit Restore here.
+This boundary is limited to that operation.
+
+[observed] The generated oracle extracts the writer and issue code
+from the pin and compares identity, eviction, exact lookup, payload
+and client choice across one million iterations. Separate section
+comparisons exercise framing, digest, dispatch, stale and journal.
+The dispatch and journal probes use serde values and the original
+marks predicate. Only the Cargo runs exercise the entire methods.
+No new entry accepts a floating-point argument.
+
+[observed] history-baseline.json records eleven alternating pairs after
+one warmup. Each arm issued and read 4,096 receipts including teardown,
+retaining 256. The second Rust control ranged from 0.47 to 1.78 times
+the first. K with conversion took 2.10 times Rust at the median and
+1.61 to 2.90 across pairs. Peak process RSS was 7,503,872 bytes for K
+and 3,899,392 for Rust. These are separate process peaks. The Rust
+control extracts the shipping code. The full shipping binary has no
+comparative measurement.
+
+[inferred] The ordered arena shifts rows on eviction and the adapter
+copies strings for the editor. Profile those costs in an integrated
+run and compare a ring directory before changing the language. A
+closed owner plus imported records sufficed for the lifetime checks.
+Keep Rust. No sub-RFC is proposed.

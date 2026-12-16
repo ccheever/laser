@@ -2,6 +2,14 @@
 
 ## Producer boundaries
 
+- contract/cli/src/forma_serve.rs, 1,436 assigned lines, partial.
+  Missing capability is a retained checked snapshot from cli_recheck.
+  Without it the write verdict cannot be tied to the exact walk the
+  read used. Run python3 -B repro/providers.py for repro/server.lsrk.
+  Laser reports LSR0203, module provider does not export cli_recheck.
+  This is a missing producer. The line count is the size of the file
+  held at partial, including the K sections that already run.
+
 The watch and view groups currently publish only assignment ledgers.
 Server::walk, Checker::known, scrub frames, describe, resolve, explain and
 packaged asset responses have no K implementation in the CLI join. The
@@ -20,6 +28,19 @@ isolates stack_depth::deep_whens_fit_a_small_stack. The full reference
 results and counts are in the group evidence.
 
 ## Friction
+
+- In history_tests.lsrk lines 203 and 293, passing a literal to
+  h.start positionally gave "expected start(name) with named values only".
+  Use h.start(name: b"s"). An example with the label in the diagnostic
+  would help. No syntax change requested.
+- The first control for start also changed the setup for other methods.
+  control.rs:66:9 reported "unmodified issue". Run each right-answer
+  fault in its own process with only its own witness.
+- The fast sweep reported "SURVIVED history.lsrk:126 `>` -> `>=`".
+  A test-only initializer starts six issues below u64::MAX. Both
+  matching columns now fail the boundary test. See oracle/last_receipt.json.
+  At counter exhaustion K refuses another issue. Rust overflow depends
+  on the build setting. No parity claim includes that state.
 
 - The streaming test generator previously computed consumption as
   total minus a chunk-aligned position past EOF. Laser rejected the
@@ -64,7 +85,7 @@ Six cases call library APIs outside these binary modules. Three need
 the importer and compiler, one the Forma checker with the lowerer's
 vocabulary and two the complete package slot chains. The adapted
 binary still uses Rust for loader and compiler results, per-method
-JSON, snapshots, issued payloads, locks and pending journal validation.
+JSON, snapshots, locks and pending journal validation.
 The K command and SVG path routines cover ordinary Unix paths. Ordering
 of unusual path spellings and segmentation beyond a u32 packet remain
 outside the verified subset. The median reader ratio is 1.99 times

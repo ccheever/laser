@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+history.lsrk	16	1	or	and	refused	1	if prefix.len!=0 or name.len==0: return false
+history.lsrk	17	1	<	<=	refused	0	for i in 0..<name.len:
+history.lsrk	18	1	not prefix.push(name[i])	false	refused	2	if not prefix.push(name[i]): return false
+history.lsrk	26	1	==	!=	refused	2	if op==0:
+history.lsrk	26	1	op==0	false	refused	1	if op==0:
+history.lsrk	28	1	<	<=	refused	0	for i in 0..<value.len:
+history.lsrk	37	1	not	(removed)	refused	2	if not named: return -1
+history.lsrk	50	1	==	!=	refused	1	if used[i]==0: return i
+history.lsrk	57	1	or	and	refused	2	if prefix.len==0 or counter==18446744073709551615 or slot>257: return 0
+history.lsrk	57	1	or	and	refused	2	if prefix.len==0 or counter==18446744073709551615 or slot>257: return 0
+history.lsrk	57	1	==	!=	refused	1	if prefix.len==0 or counter==18446744073709551615 or slot>257: return 0
+history.lsrk	68	1	<	<=	refused	2	if dst.len<extra+count or dst.len-extra-count<prefix.len: return 0
+history.lsrk	70	1	slot!=0	false	refused	2	if slot!=0:
+history.lsrk	78	1	!=	==	refused	2	if pos==0 and directory.len!=0:
+history.lsrk	78	1	pos==0 and directory.len!=0	false	refused	2	if pos==0 and directory.len!=0:
+history.lsrk	83	1	not directory.pop()	false	refused	2	if not directory.pop(): return 0
+history.lsrk	86	1	==	!=	refused	2	if slot==0:
+history.lsrk	88	1	<	<=	refused	0	for i in 0..<stem.len:
+history.lsrk	93	1	<	<=	refused	0	for i in 0..<stem.len:
+history.lsrk	104	1	==	!=	refused	2	if slot==0:
+history.lsrk	116	1	==	!=	refused	1	if id.len<6 or prefix.len==0 or prefix.len>id.len-6: return 0
+history.lsrk	116	1	id.len<6 or prefix.len==0 or prefix.len>id.len-6	true	refused	1	if id.len<6 or prefix.len==0 or prefix.len>id.len-6: return 0
+history.lsrk	116	1	>	>=	refused	1	if id.len<6 or prefix.len==0 or prefix.len>id.len-6: return 0
+history.lsrk	117	1	not id.eq_at(0,b"inv-")	false	refused	2	if not id.eq_at(0,b"inv-"): return 0
+history.lsrk	118	1	<	<=	refused	0	for i in 0..<prefix.len:
+history.lsrk	121	1	==	!=	refused	1	if id[p-1]!=45 or id[p]==48: return 0
+history.lsrk	121	1	id[p-1]!=45 or id[p]==48	true	refused	2	if id[p-1]!=45 or id[p]==48: return 0
+history.lsrk	124	1	<	<=	refused	2	if id[i]<48 or id[i]>57: return 0
+history.lsrk	126	1	>	>=	SURVIVED	5	if n>1844674407370955161 or (n==1844674407370955161 and d>5): return 0
+history.lsrk	126	1	n>1844674407370955161 or (n==1844674407370955161 and d>5)	false	refused	1	if n>1844674407370955161 or (n==1844674407370955161 and d>5): return 0
+history.lsrk	126	1	n>1844674407370955161 or (n==1844674407370955161 and d>5)	true	refused	1	if n>1844674407370955161 or (n==1844674407370955161 and d>5): return 0
+history.lsrk	148	1	>	>=	refused	2	if prefix.len!=0 or kind>3 or newline>1: return false
+history.lsrk	148	1	or	and	refused	1	if prefix.len!=0 or kind>3 or newline>1: return false
+history.lsrk	150	1	parts.len==0	false	refused	2	if parts.len==0:
+history.lsrk	151	1	!=	==	refused	2	if kind!=0: return false
+history.lsrk	154	1	(kind==1)!=(last.kind==0)	false	refused	2	if (kind==1)!=(last.kind==0): return false
+history.lsrk	157	1	<	<=	refused	0	for i in 0..<text.len:
+history.lsrk	158	1	not bytes.push(text[i])	true	refused	2	if not bytes.push(text[i]): return false
+history.lsrk	164	1	meta.len<5	true	refused	2	if meta.len<5: return 3
+history.lsrk	164	1	<	<=	refused	1	if meta.len<5: return 3

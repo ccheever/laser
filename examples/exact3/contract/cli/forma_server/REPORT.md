@@ -17,17 +17,22 @@ The neighboring README and NOTES describe ownership by file.
 
 ## Verification
 
-- Release K and Lean passed. Native approval was 982 of 1,518 sites,
-  with 536 checks retained. The wasm32 replay approved 2,155 of
-  2,696, with 541 retained. Compiler 3214567e and base snapshot 007.
-- All 173 Rust vectors and 43 private tests passed under optimized
-  native, ASan/UBSan, Pilot and Wasm. All 19 default-return binding
-  controls were detected. They establish that each binding affects a
-  result, without certifying the entire Rust adapter.
-- Forty seeded changes per K file gave 227 initial refusals, 12 more
-  caught by follow-up tests and one equivalent initialization. No
-  timeouts. See oracle/mutations, oracle/reviewed.json and
-  mutation-survivors.tsv.
+- Compiler 3214567e and base snapshot 007. Release K and Lean approved
+  982 of 1,518 sites in the server and 73 of 98 in the history owner.
+  The two Wasm replays approved 2,155 of 2,696 and 208 of 233.
+  Residual checks remain enabled.
+- All 216 original tests (173 vectors and 43 private tests) plus
+  five history tests passed optimized native, ASan/UBSan, Pilot and
+  Wasm. A separate last-ID test passed all three native test arms.
+  The owner replay includes twelve recorded Rust receipt names.
+- The seeded server comparison passed one million iterations for
+  each of eight operations. All 26 binding bypasses and 26 right-answer
+  replacements were detected. The staged Rust callers are pinned.
+- Seven 40-fault samples gave 266 initial refusals. Follow-ups caught
+  13 more. One initialization is equivalent. No timeouts. The server
+  run first reported "Mutation survivors require review. See
+  oracle/mutations/." The new last-ID test rejects both possible
+  operator positions for that change. The collect run includes it.
 - The unmodified selection passed 79 of 79 on stock and on the
   expanded adapter. Of those, 73 enter K. All 52 cases in four files
   do so. Only the native adapter ran these full tests. Three CLI
@@ -53,6 +58,11 @@ The neighboring README and NOTES describe ownership by file.
   0.54 to 1.01 times Rust. For a 101-byte line Rust retained 101
   bytes and K retained 102 plus 12 cursor bytes. This is a regression.
   No integrated speed or memory parity claim is made.
+- Across 11 pairs after warmup, K history took 2.10 times the
+  extracted Rust code (range 1.61 to 2.90). Rust control ratios
+  ranged from 0.47 to 1.78. Peak process RSS for the 4,096-issue
+  sample was 7,503,872 bytes for K and 3,899,392 bytes for Rust.
+  See history-baseline.json. Keep shipping Rust.
 - An earlier program startup stall cleared on retry. See
   oracle/interruptions.json for the interrupted adapter, mutation and
   unit checks and the early sweep misses. Three npm runs passed caps,
@@ -74,9 +84,11 @@ with rustc 1.100.1 and Cargo offline and locked.
 The CLI still needs the app params loader, full emitter, compiler and
 overlay providers. The server needs the watcher, checker, views,
 editor and loaded graph. The Rust stand-ins also supply locks, startup
-validation, journal decoding, snapshots, inverse payloads, method JSON
-and replies. Unusual Unix path spellings, segmentation over u32 packet
-sizes and full adapter substitution controls remain unverified.
+validation, journal decoding, snapshots, method JSON and replies.
+The history owner now retains the client, counter, issued directory
+and inverse payloads. Rust converts a selected entry to editor input.
+Unusual Unix path spellings, segmentation over u32 packet sizes and
+counter exhaustion still need work. See BLOCKERS.md and repro/.
 
 Once the producers can join, repeat the library-only cases and the
 full comparison with the Rust bodies removed. The dependent currently

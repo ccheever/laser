@@ -6,15 +6,29 @@ def install(s,splice,snippet):
         if tag==2 { self.known(key) } else {
             crate::fs_ffi::cli_forma_known_under(false,false,self.checker.failed(key)).unwrap()==1
         }''')
-    s=s.replace('use std::collections::{HashMap, VecDeque};','use std::collections::HashMap;')
-    s=s.replace('order: VecDeque<String>,','order: [u64;256],').replace('order: VecDeque::new(),','order: [0;256],')
-    s=splice(s,'            self.issued.remove(&id);','        }\n        result','''            let serial=id.rsplit('-').next().unwrap().parse::<u64>().unwrap();
-            let slot=crate::fs_ffi::cli_fs_issued(&mut self.order,self.issued.len() as u32,serial,true).unwrap();
-            if slot>=0 {self.issued.remove(&id);}''')
-    s=splice(s,'        self.order.push_back(', '        out["files"]','')
-    s=s.replace('        self.issued.insert(','''        let oldest=self.order[0];
-        let pos=crate::fs_ffi::cli_fs_issued(&mut self.order,self.issued.len() as u32,self.next,false).unwrap();
-        assert!(pos>=0);
-        if pos==0 && oldest!=0 { self.issued.remove(&format!("inv-{}-{}",self.session,oldest)); }
-        self.issued.insert(''')
-    return s
+    s=s.replace('use std::collections::{HashMap, VecDeque};','')
+    s=splice(s,"    /// The inverses issued,", "    /// The app's synthetic tokens", "    history: Session,")
+    s=splice(s,'            issued: HashMap::new(),','            synthetic: None,',
+             '            history: history(format!("{}-{started:x}", std::process::id())),')
+    s=s.replace('self.client = Some(c);','assert_eq!(self.history.writer(0,0,c.as_bytes(),&mut []).unwrap(),0);')
+    s=splice(s,'    fn writer(&self,','    /// The file a read names', '''    fn writer(&mut self, request: &Value) -> Result<String,Value> {
+        let input=optional(request,"client")?;
+        let op=if input.is_some(){2}else{1};
+        let value=input.as_deref().unwrap_or("").as_bytes();
+        let mut dst=vec![0;value.len().max(64)];
+        loop {
+            let n=self.history.writer(0,op,value,&mut dst).unwrap();
+            if n== -1 { return Err(json!({"message":"a write names its `client`, or its hello does"})); }
+            let size=usize::try_from(n).unwrap();
+            if size>dst.len() { dst.resize(size,0); continue; }
+            dst.truncate(size);
+            return Ok(String::from_utf8(dst).unwrap());
+        }
+    }
+''')
+    s=s.replace('self.issued.get(&id).cloned()', 'borrow_inverse(&mut self.history,&id)')
+    s=splice(s,'            self.issued.remove(&id);','        }\n        result','            consume_inverse(&mut self.history,&id);')
+    s=splice(s,'        self.next += 1;', '        out["files"]','        let id=hold(&mut self.history,&after,&planned.files);')
+    s=splice(s,'                    self.next+=1;','                    let written=', '                    let tmp=name_of(&mut self.history,0);')
+    assert not any(x in s for x in ['self.issued','self.order','self.next','self.session','self.client'])
+    return s+'\n'+snippet('history')

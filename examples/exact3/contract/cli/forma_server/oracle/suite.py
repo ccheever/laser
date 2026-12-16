@@ -21,7 +21,7 @@ def prepare():
     for name in ['src/forma.rs','src/forma_serve.rs','src/main.rs']:
         if (tree/cli/name).read_bytes()!=(rust/cli/name).read_bytes():
             shutil.copyfile(rust/cli/name,tree/cli/name)
-    for name in ['src/fs_ffi.rs','build.rs']:
+    for name in ['src/fs_ffi.rs','src/fs_history.rs','build.rs']:
         assert not (rust/cli/name).exists()
         (tree/cli/name).unlink(missing_ok=True)
     for name in modules:

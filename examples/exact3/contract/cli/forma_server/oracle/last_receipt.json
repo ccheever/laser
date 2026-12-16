@@ -1,0 +1,48 @@
+{
+  "hash": "d0cec2a5e8a889d89b177a20805693bd465fcbce04fb68d2bce9ec5034c1f16b",
+  "command": "$LASER test limit.lsrk --native-timeout-ms 3600000 --json",
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "results": [
+    {
+      "column": null,
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "test_cli_fs_last_receipts",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "column": 4,
+      "exit": 1,
+      "passed": 0,
+      "failed": 1,
+      "tests": [
+        {
+          "name": "test_cli_fs_last_receipts",
+          "status": "failed"
+        }
+      ]
+    },
+    {
+      "column": 57,
+      "exit": 1,
+      "passed": 0,
+      "failed": 1,
+      "tests": [
+        {
+          "name": "test_cli_fs_last_receipts",
+          "status": "failed"
+        }
+      ]
+    }
+  ],
+  "refused": 1
+}

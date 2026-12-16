@@ -1,5 +1,6 @@
 mod fs_ffi { include!("controlled.rs"); }
 use fs_ffi::*;
+mod owned { include!("owned.rs"); }
 include!("packet.rs");
 
 // Nonzero answers or observable writes for every call in the adapter.
@@ -32,6 +33,28 @@ fn observes(entry: &str) -> bool {
         "cli_fs_journal" => cli_fs_journal(&packet(0,0,&[]),&mut dst)==Ok(14)
             && &dst[..14]==br#"{"renames":[]}"#,
         "cli_fs_recover" => cli_fs_recover(&[0],&[0],&mut dst)==Ok(4),
+        "start"|"writer"|"issue"|"select"|"vacant"|"append"|"read_part"=>{
+            let mut h=owned::host::Session::new(2).unwrap();
+            h.create(0).unwrap();
+            h.create(1).unwrap();
+            if entry=="start" { return h.start(0,b"s")==Ok(true); }
+            h.start(0,b"s").unwrap();
+            match entry {
+                "writer"=>h.writer(0,2,b"x",&mut dst)==Ok(1),
+                "vacant"=>h.vacant(0)==Ok(1),
+                "issue"=>h.issue(0,1,&mut dst)==Ok(7),
+                "select"=>{
+                    h.issue(0,1,&mut dst).unwrap();
+                    h.select(0,b"inv-s-1",false)==Ok(1)
+                },
+                "append"=>h.append(1,0,0,0,0,b"p")==Ok(true),
+                "read_part"=>{
+                    h.append(1,0,0,0,0,b"p").unwrap();
+                    h.read_part(1,0,&mut [0;5],&mut dst)==Ok(1)
+                },
+                _=>unreachable!(),
+            }
+        }
         _=>panic!("no negative control for {entry}"),
     }
 }
@@ -39,9 +62,10 @@ fn observes(entry: &str) -> bool {
 fn main() {
     let entries=include_str!("bindings.txt");
     for name in entries.lines() {
+        if std::env::args().nth(1).is_some_and(|target| target!=name) { continue; }
         assert!(observes(name), "unmodified {name}");
         BYPASS.set(name);
-        assert!(!observes(name), "bypass survived for {name}");
+        if observes(name) { eprintln!("substituted {name}"); std::process::exit(19); }
         BYPASS.set("");
         println!("refused {name}");
     }

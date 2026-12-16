@@ -5,8 +5,14 @@ at the Exact3 pin. No input source or lead-owned files are edited.
 
 ## For the lead
 
-No shared type change requested. The checker and walk from forma_watch
-and the view and presentation operations from forma_view are pending.
+Please publish the walk result from cli_recheck as a CliLease with
+store, generation and root tied to the loaded graph. The same lease
+must identify the current app params, package roots, file revisions
+and view inputs. Provide a projection to file path, source and digest
+bytes in snapshot order, with stale and drop operations. The CLI needs
+cli_params_of_in from forma_params and cli_describe from forma_view.
+CliFsReceipt and CliFsPart stay private to this group across two
+modules. No duplicate shared schema is needed.
 
 ## Joining the group
 
@@ -21,12 +27,20 @@ The first three commit words are the session, generation and sequence.
 The synchronous adapter scopes them to one invocation. It exposes no
 asynchronous callback that can outlive a commit.
 
+Build history.lsrk as the separate CliFsHistory owner with the sibling
+receipts.lsrk type import. oracle/history.py stages the existing issue
+queue helper privately in the owner. Release its 258-slot Session on
+server close. Slot zero holds the directory. One extra slot permits
+staging a new inverse before eviction. Reuse only after destroy.
+Session methods are synchronous. The Rust Issued value is a transient
+projection at the editor boundary.
+
 ## Remaining paths
 
 | Rust file | Evidence boundary |
 | --- | --- |
 | src/forma.rs | Needs params_of, fold_with, overlay compilation, icon Home resolution, the final IR and diagnostic emitters. Scratch-app filesystem effects use the Rust host. |
-| src/forma_serve.rs | Needs a joined walk, checker, views, edits and source map. Rust still owns locks, startup validation, snapshot and journal decoding, inverse payloads and JSON replies. |
+| src/forma_serve.rs | Needs a joined walk, checker, views, edits and source map. Rust still owns locks, startup validation, snapshot and journal decoding and JSON replies. |
 | tests/it/forma_cli.rs | Three import cases go directly to the Rust import and compiler libraries. |
 | tests/it/forma_serve.rs | Captures protocol and transaction behavior. The view, export, comparison and import results still depend on Rust. |
 | tests/it/forma_serve_base.rs | Four server tests run through K. The last calls exact_forma::check directly. Column and tuple resolution still need the view producer. |

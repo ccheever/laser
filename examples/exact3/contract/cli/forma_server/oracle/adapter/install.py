@@ -71,11 +71,17 @@ def install(work,tree,cli):
     for name,fn in [('forma.rs',command),('forma_serve.rs',server)]:
         path=src/name
         path.write_text(fn(path.read_text()))
-    with (src/'main.rs').open('a') as f: f.write('\nmod fs_ffi;\n')
+    with (src/'main.rs').open('a') as f: f.write('\nmod fs_ffi;\nmod fs_history;\n')
     shutil.copy(work/'abi/server.rs',src/'fs_ffi.rs')
+    shutil.copy(work/'history_abi/history.rs',src/'fs_history.rs')
+    import hashlib
+    joined=''.join((src/f).read_text() for f in ['forma.rs','forma_serve.rs'])
+    assert hashlib.sha256(joined.encode()).hexdigest()==(base.parent/'callers.sha256').read_text().strip()
     (tree/cli/'build.rs').write_text('''fn main(){
         let folder=std::env::var("FS_BUILD").unwrap();
         println!("cargo:rustc-link-search=native={folder}");
         println!("cargo:rustc-link-lib=static=server");
+        println!("cargo:rustc-link-lib=static=history");
+        println!("cargo:rerun-if-changed={folder}/libhistory.a");
         println!("cargo:rerun-if-changed={folder}/libserver.a");
     }''')
