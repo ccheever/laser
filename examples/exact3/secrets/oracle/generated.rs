@@ -433,12 +433,40 @@ fn slot(g: &mut Gen, i: usize) {
 
 fn main() {
     let mut g = Gen(SEED);
+    let mut metadata = Gen(SEED ^ 711);
     for i in 0..COUNT {
         names(&mut g, i);
         target(&mut g, i);
         backup(&mut g, i);
         event(&mut g, i);
         slot(&mut g, i);
+        inspection(&mut metadata, i);
     }
     println!("{{\"seed\":{SEED},\"iterations\":{COUNT}}}");
+}
+
+fn inspection(g: &mut Gen, i: usize) {
+    let sec = g.next();
+    let nanos = (g.next() % 1_000_000_000) as u32;
+    let mut dst = [0;32];
+    let n = k::sec_stamp(sec,nanos,&mut dst).unwrap();
+    let birth = std::time::Duration::new(sec,nanos);
+    assert_eq!(&dst[..n as usize],format!("{:032x}",birth.as_nanos()).as_bytes(),"{i} {birth:?}");
+    let n = k::sec_aside(b".exposed~",sec,&mut dst).unwrap();
+    assert_eq!(&dst[..n as usize],format!(".exposed~.{sec}").as_bytes(),"{i} {sec}");
+    let binding = sec.to_le_bytes();
+    let p = i % 9;
+    let binding = &binding[..p];
+    let mut seen = binding.to_vec();
+    match i%5 {
+        0 => seen.push(b'/'),
+        1 => seen.extend_from_slice(b"/x"),
+        2 => seen.push(g.next() as u8),
+        3 if p>0 => seen[0]^=1,
+        _ => (),
+    }
+    assert_eq!(k::sec_marker(&seen,binding,true).unwrap(),seen.strip_prefix(binding)==Some(b"/"),"{i} {seen:?} {binding:?}");
+    assert_eq!(k::sec_marker(&seen,binding,false).unwrap(),seen==binding,"{i} {seen:?} {binding:?}");
+    let child: &[u8] = match i%7 { 0=>b".",1=>b"..",2=>b".lease~",3=>b".stage~",_=>&seen };
+    assert_eq!(k::sec_populated(child,b".lease~",b".stage~").unwrap(),!matches!(child,b"."|b".."|b".lease~"|b".stage~"),"{i} {child:?}");
 }

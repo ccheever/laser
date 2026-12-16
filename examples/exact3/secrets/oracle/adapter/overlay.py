@@ -153,6 +153,19 @@ def oauth(s):
     return region(s,'                self.confirm_attachment(&mut sync_ancestry)?;', '\n            },\n        )?;', (here/'permit.rs').read_text())
 
 def directory(s):
+    s=region(s,'            self.created\n                .map(|birth|','\n        }', """            self.created.map(|birth| {
+                let mut dst=[0;32];
+                let n=crate::k::sec_stamp(birth.as_secs(),birth.subsec_nanos(),&mut dst).unwrap();
+                std::str::from_utf8(&dst[..n as usize]).unwrap().to_owned()
+            })""")
+    s=region(s,'            self.record_acl_exposure(&file, &exposure)?;','\n        }\n\n        pub(in crate::file) fn file(', (here/'inspect.rs').read_text())
+    s=replace(s,'observed.strip_prefix(binding) == Some(b"/")','crate::k::sec_marker(&observed,binding,true).unwrap()')
+    s=replace(s,'if observed != binding {','if !crate::k::sec_marker(&observed,binding,false).unwrap() {')
+    s=region(s,'                if child != b"."','\n                {','                if crate::k::sec_populated(child,name.as_bytes(),stage.as_bytes()).unwrap()')
+    s=replace(s,'if !matches!(entry?.file_name().to_bytes(), b"." | b"..") {','if crate::k::sec_populated(entry?.file_name().to_bytes(),b"",b"").unwrap() {')
+    s=replace(s,'let aside = format!("{name}.{suffix}");', """let mut bytes=[0;64];
+                let len=crate::k::sec_aside(name.as_bytes(),suffix as u64,&mut bytes).unwrap();
+                let aside=std::str::from_utf8(&bytes[..len as usize]).unwrap().to_owned();""")
     s=region(s,'            parent.record_acl_exposure(&self.0, &exposure)?;', '\n        }\n\n        fn has_exposure',(here/'scope.rs').read_text())
     s=region(s,'            if metadata.mode() & 0o7777 != 0o700\n                &&', '                fs::fchmod(&file, PRIVATE)', '            if !crate::k::sec_private(metadata.mode(),deleting.is_some()).unwrap(){\n')
     s=region(s,'        if expected.is_some_and(|identity| unix_identity(&metadata) != identity)', '\n    }\n\n    fn with_permissions', '''        let same=expected.is_none_or(|id|unix_identity(&metadata)==id);

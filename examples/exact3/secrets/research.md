@@ -270,7 +270,7 @@ A dedicated negative test removes the increment. The seeded generator
 also inserts an obsolete empty pair before the same key. See
 AUDIT-RESPONSE.md for the audit inputs and macOS caveat.
 
-## Final observations
+## Baseline before the ownership pass
 
 The final check on 3214567e passed all seven groups. The checks used
 toolchain 1.100.1 and seed 193545481182957. The release comparison
@@ -303,3 +303,35 @@ relative-root case with --exact and --show-output passed and recorded
 two calls to sec_open_read. In exact-pkg-local-auth all three tests
 passed in both trees. Only strong_class3_local_auth_pairs_with_scoped_secret_keep
 exercised this dependency. The other two cases supply no K evidence.
+
+## Ownership pass after Update 7
+
+The new baseline reproduced the earlier evidence byte for byte on
+3214567e. All 187 cases, 98 fixed faults, 53 pairs of binding faults
+and the two 89-case inventories matched. The release comparison ran
+1,000,000 iterations on each of the eight original entries.
+
+K now classifies the result of a directory inspection, decides which
+history to record, checks the pinned identity and requests repair.
+It formats a birth timestamp using two limbs for the full nanosecond
+range and handles backup suffixes, marker contents and child filtering.
+Rust supplies filesystem metadata, performs ACL and descriptor calls,
+handles error recovery and protects permission anchors.
+
+Each generated control caller consumes K's answer, omits the call or
+discards a successful answer. The last two return the reference answer
+for the same fixture. projections.tsv includes hand projections of the
+private actions as well as public Rust outcomes. These controls exercise
+the detector separately. The actual linked tests must also catch both
+faults in each instrumented binding. The three file-entry variants
+remain an additional test of a modified adapter body.
+
+The directory run used 3214567e49a7c269f30b969994aa3e2fde1541a2. It compared 1,000,000
+iterations per generator with seed 193545481182957. The entry list was
+name, app_name, named, target, prune, backup, next, slot, stamp, marker, populated, aside. All 209 cases (179 Rust vectors)
+passed on Pilot, optimized and sanitized native, and Node Wasm.
+The fixed mutation batches rejected 104 faults. Both trees passed
+the same 86 secrets and 3 local-auth tests. The adapted build also
+passed 3 probes. All 58 required bindings had a failing skip and a
+failing successful-value change in those suites. The separate compiled
+control callers rejected 58 omitted calls and 58 ignored results.

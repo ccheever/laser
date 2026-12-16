@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 import batch
 import file_oracle
+import sweep
 rust = Path(os.environ["RUST_TREE"]).resolve()
 work = Path(os.environ["TMPDIR"])
 target = Path(os.environ["CARGO_TARGET_DIR"])
@@ -58,7 +59,7 @@ def test():
     desktop=base+["vendor/grants/sha256","desktop"]
     files=base+["vendor/grants/sha256","vendor/grants/codec","file","directory","oauth","host"]
     slots=desktop+["vendor/grants/codec","oauth","vendor/base/radix","vendor/base/ignore","fields","slot","journal"]
-    parts=slots+["error","android","file","directory","host"]
+    parts=slots+["error","android","file","directory","host","inspection"]
     body=join(parts)
     inspect_join(body)
     src.write_text(body)
@@ -85,6 +86,7 @@ def test():
 
         return
     generated()
+    report["sweeps"]=sweep.recorded()
     commands=report["rung1"]["commands"]
     owner=work/"records.lsrk"
     owner.write_text(join(["types","memory","owner"]))
@@ -98,6 +100,7 @@ def test():
         replay("errors",base+["error"])
         replay("slot",slots)
         replay("files",files)
+        replay("inspection",["vendor/grants/text","vendor/grants/sha256","vendor/grants/codec","directory","inspection"])
         replay("android",base+["android"])
         replay("desktop",desktop)
         replay("names",base)
@@ -121,7 +124,7 @@ def generated():
         "--bin","generated","--","-Lnative="+str(work),"-lstatic=sec",cwd=rust,env=env)
     result=json.loads(run(target/"release/generated"))
     assert result["iterations"]>=1_000_000
-    result["entries"]=["name","app_name","named","target","prune","backup","next","slot"]
+    result["entries"]=["name","app_name","named","target","prune","backup","next","slot","stamp","marker","populated","aside"]
     report["generated"]=result
     print("generated",result,flush=True)
 
@@ -201,6 +204,7 @@ def integration():
     probe.unlink(missing_ok=True)
     env,required=instrument(work,root)
     report["rung3"]["entry_controls"]=controls.check(root,work,env,execute)
+    report["rung3"]["binding_controls"]=controls.all_entries(root,work,env,required,execute)
     print("entry controls",report["rung3"]["entry_controls"],flush=True)
     libdir=execute("rustc","--print","target-libdir","--target","wasm32-unknown-unknown").strip()
     if Path(libdir).is_dir():
