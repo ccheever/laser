@@ -1,0 +1,57 @@
+pub fn test_gv_queue_registry_empty() -> bool:
+	facets fuel
+	var q: FixedArray[u64, 7]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	q[0]=1
+	if gv_queue_registry(q: q.as_slice().take(2), text: b"", edit dst: dst.as_mut_slice())!=GM_BAD: return false
+	q[0]=0
+	if gv_queue_registry(q: q.as_slice().take(3), text: b"", edit dst: dst.as_mut_slice())!=GM_BAD: return false
+	q[0]=4294967296
+	if gv_queue_registry(q: q.as_slice().take(3), text: b"", edit dst: dst.as_mut_slice())!=GM_BAD: return false
+	q[0]=1
+	if gv_queue_registry(q: q.as_slice().take(3), text: b"", edit dst: dst.as_mut_slice())!=8: return false
+	if gv_queue_registry(q: q.as_slice().take(3), text: b"x", edit dst: dst.as_mut_slice())!=GM_BAD: return false
+	if gv_queue_registry(q: q.as_slice().take(4), text: b"", edit dst: dst.as_mut_slice())!=GM_BAD: return false
+	q[1]=1
+	if gv_queue_registry(q: q.as_slice().take(3), text: b"", edit dst: dst.as_mut_slice())!=GM_BAD: return false
+	q[2]=1
+	if gv_queue_registry(q: q.as_slice().take(4), text: b"", edit dst: dst.as_mut_slice())!=GM_BAD: return false
+	q[4]=1
+	if gv_queue_registry(q: q.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=GM_BAD: return false
+	return gv_queue_registry(q: q.as_slice(), text: b"x", edit dst: dst.as_mut_slice())==GM_BAD
+
+pub fn test_gv_queue_registry_incomplete() -> bool:
+	facets fuel
+	// Single verified module from the registry oracle. Its 11 words
+	// follow the payload count at byte 185 and word count at 193.
+	let text=b"\x71\x6e\xe9\xeb\x89\x2a\x03\x53\x3b\xde\xd0\x7c\xbc\x6f\x09\x1a\xb7\xfa\xd8\x72\x3d\xc3\x58\xb2\x54\x67\xda\xe3\x49\xd4\x9a\xaa\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x02\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x76\x73\x00\x01\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x07\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x0b\x00\x00\x00\x00\x00\x00\x00\x03\x02\x23\x07\x00\x03\x01\x00\x02\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x11\x00\x02\x00\x01\x00\x00\x00\x0f\x00\x04\x00\x00\x00\x00\x00\x01\x00\x00\x00\x76\x73\x00\x00"
+	var q: FixedArray[u64, 7]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	q[0]=7
+	q[2]=1
+	q[3]=1
+	q[4]=245
+	if gv_queue_registry(q: q.as_slice().take(6), text:, edit dst: dst.as_mut_slice())!=GM_BAD: return false
+	q[5]=4294967296
+	if gv_queue_registry(q: q.as_slice(), text:, edit dst: dst.as_mut_slice())!=GM_BAD: return false
+	q[5]=0
+	q[6]=4294967297
+	if gv_queue_registry(q: q.as_slice(), text:, edit dst: dst.as_mut_slice())!=124: return false
+	// Preserve the reflection entry but remove its payload.
+	var shorter: FixedArray[u8, 193]=fixed_new()
+	for i in 0..<185:
+		shorter[i]=text[i]
+	q[4]=193
+	return gv_queue_registry(q: q.as_slice().take(5), text: shorter.as_slice(), edit dst: dst.as_mut_slice())==GM_BAD
+
+pub fn test_gv_queue_private_module() -> bool:
+	facets fuel
+	var shaders: Arena[GvShaderEntry]=arena_new(0)
+	var directories: Arena[GvQueueDirectory]=arena_new(0)
+	var modules: Arena[GvQueueModule]=arena_new(0)
+	var words: Arena[u32]=arena_new(0)
+	var dst: FixedArray[u8, 68]=fixed_new()
+	var text: FixedArray[u8, 32]=fixed_new()
+	if not directories.push(GvQueueDirectory(reflection: 0, modules: 0, count: 0)): return false
+	if not shaders.push(GvShaderEntry(key: 1, generation: 7, capabilities: 0, stages: 0, words: 0, word_count: 0, reflection: 0, published: 0)): return false
+	return gv_queue_registry_bytes(shaders:, directories:, modules:, words:, text: text.as_slice(), failure: 0, visible: 1, edit dst: dst.as_mut_slice())==GM_BAD

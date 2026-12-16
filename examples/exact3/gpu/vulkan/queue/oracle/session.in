@@ -1,0 +1,165 @@
+use ash::vk::{self,PhysicalDeviceType};
+use exact_gpu_device::{AdapterIdentity,ResourceTable,Capabilities};
+use std::{collections::{BTreeMap,VecDeque},rc::Rc,cell::Cell};
+#[derive(Clone,Copy,PartialEq)]
+enum Path{Legacy,Core}
+struct Profile{feedback:Path}
+mod ffi{
+    use super::*;
+    pub struct Context{
+        pub properties:vk::PhysicalDeviceProperties,pub failure:bool,pub timing:bool,
+        pub profile:Profile,pub token:u64,
+    }
+    impl Context{pub fn load_display_timing(&self)->bool{self.timing}}
+}
+mod resources{
+    use super::*;
+    pub struct Launch;
+    impl Launch{
+        pub fn open(cx:&ffi::Context)->Result<Self,vk::Result>{
+            if cx.failure {Err(vk::Result::ERROR_DEVICE_LOST)}else{Ok(Launch)}
+        }
+    }
+}
+mod preflight{pub fn formats(_:&super::ffi::Context){}}
+mod timestamps{#[derive(Default)]pub struct Timestamps;}
+#[derive(Default)]
+struct M<const PACING:bool>{native_timing:bool}
+impl<const PACING:bool> M<PACING>{
+    const PACED:bool=PACING;
+    fn pacing(&mut self)->&mut Self{self}
+}
+#[derive(Default)]
+struct Belt;
+#[derive(Default)]
+struct Objects;
+struct Queue<Mode>{
+    command_pools:(),cx:Rc<ffi::Context>,formats:(),table:ResourceTable,mode:Mode,
+    surfaces:BTreeMap<u32,()>,offscreen:BTreeMap<u32,()>,shaders:BTreeMap<u32,()>,objects:Objects,
+    passes:(),hazards:(),replies:Vec<()>,flight:VecDeque<()>,present_drawer:Option<()>,
+    retired:VecDeque<()>,faults:VecDeque<()>,belt:Belt,timestamps:Option<timestamps::Timestamps>,
+    serial:u64,view_ids:u64,completed:u64,validation:bool,timeline:bool,loss:Option<String>,
+    counters:Counters,cache:PipelineCacheReport,launch:resources::Launch,
+}
+trait Mode:Default{
+    const PACED:bool;
+    fn pacing(&mut self)->&mut M<true>;
+}
+impl Mode for M<true>{
+    const PACED:bool=true;
+    fn pacing(&mut self)->&mut M<true>{self}
+}
+impl Mode for M<false>{
+    const PACED:bool=false;
+    fn pacing(&mut self)->&mut M<true>{unreachable!()}
+}
+thread_local!{static DRIVER:Cell<bool>=const{Cell::new(false)};}
+struct VulkanAdapter;
+impl VulkanAdapter{
+    fn configured<T>(_:bool,_:bool,_:Capabilities,_:Option<()>)->Result<Self,String>{Ok(Self)}
+    fn properties(&self)->(){()}
+    fn open_as<T:Mode>(&self,_:&[u8])->Result<(Queue<T>,Option<vk::Result>),String>{
+        let queue=Queue::<T>::from_context(context(false,false),Capabilities(0),false,true)?;
+        Ok((queue,DRIVER.get().then_some(vk::Result::ERROR_OUT_OF_HOST_MEMORY)))
+    }
+}
+mod cache{
+    pub fn open(bytes:&[u8],_:())->Result<&[u8],String>{
+        if bytes.is_empty(){Err("envelope".into())}else{Ok(bytes)}
+    }
+    pub fn refused_by_driver(_:ash::vk::Result)->String{"driver".into()}
+}
+fn context(failure:bool,timing:bool)->Rc<ffi::Context>{
+    let properties=vk::PhysicalDeviceProperties{vendor_id:7,device_id:9,device_type:PhysicalDeviceType::VIRTUAL_GPU,..Default::default()};
+    Rc::new(ffi::Context{properties,failure,timing,profile:Profile{feedback:Path::Legacy},token:1<<42})
+}
+// TYPES
+impl<M:Mode> Queue<M>{
+    // METHODS
+}
+
+fn open<const P:bool>() where M<P>:Mode{
+    for caps in [0,255,256,257,512,u32::MAX]{
+        for (failure,timing,validation,timeline) in [(false,false,false,true),(false,true,true,false),(true,true,true,true)]{
+            let cx=context(failure,timing);
+            let mut q=[99;28];
+            q[..10].copy_from_slice(&[caps.into(),validation as u64,timeline as u64,P as u64,failure as u64,
+                timing as u64,7,9,3,cx.token]);
+            let mut out=q;
+            let r=Queue::<M<P>>::from_context(cx,Capabilities(caps),validation,timeline);
+            if let Ok(d)=&r{
+                let a=d.adapter_identity();
+                out[10..26].copy_from_slice(&[d.generation().into(),d.capabilities().0.into(),d.validation as u64,
+                    d.timeline as u64,d.mode.native_timing as u64,d.timestamps.is_some() as u64,
+                    a.backend.into(),a.vendor.into(),a.device.into(),d.device_type().as_raw() as u64,
+                    d.serial,d.completed,d.view_ids,d.is_lost() as u64,d.compiles_source() as u64,d.cx.token]);
+            }
+            compare!(gv_queue_open,q,out,if r.is_ok(){0}else{2});
+            if let Ok(mut d)=r{
+                let mut input=out;
+                if validation{input[23]=871;d.loss=Some("reason".into());}
+                for index in 0..16{
+                    input[26]=index;
+                    let mut answer=input;
+                    answer[27]=if index==13 {d.is_lost() as u64}else{out[10+index as usize]};
+                    compare!(gv_queue_info,input,answer,0);
+                }
+            }
+        }
+    }
+}
+#[test]
+fn sessions(){open::<true>();open::<false>();}
+
+#[test]
+fn cache(){
+    for saved in [0,1,2]{
+        for driver in [false,true]{
+            for legacy in [true,false]{
+                for (created,hits) in [(0,0),(1,0),(1,1),(2,1),(u64::MAX,u64::MAX)]{
+                    DRIVER.set(driver);
+                    let bytes=match saved{0=>None,1=>Some(&b"x"[..]),_=>Some(&b""[..])};
+                    let mut d=Queue::<M<false>>::open_cached(Capabilities(0),false,bytes).unwrap();
+                    Rc::get_mut(&mut d.cx).unwrap().profile.feedback=if legacy{Path::Legacy}else{Path::Core};
+                    d.cache.created=created;d.cache.hits=hits;
+                    let q=[saved,driver as u64,(!legacy) as u64,created,hits,99,99,99];
+                    let mut out=q;
+                    out[5]=d.cache.loaded as u64;
+                    out[6]=match d.cache.refusal.as_deref(){None=>0,Some("envelope")=>1,Some("driver")=>2,_=>unreachable!()};
+                    out[7]=match d.unread_warm_launch(){None=>0,Some(why) if why.starts_with("the device is below")=>2,Some(_)=>1};
+                    compare!(gv_queue_cache,q,out,0);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn debug_totals(){
+    let mut d=Queue::<M<true>>::from_context(context(false,false),Capabilities(0),false,true).unwrap();
+    let mut q=[0u64;31];
+    for i in 0..27 {
+        q[0]=2;q[1]=i;q[2]=100-i;
+        let n=q[2];
+        match i{
+            0=>d.counters.validation_entries+=n,
+            1=>d.counters.validation_entries_kept+=n,
+            // COUNTER_CALLS
+            _=>unreachable!(),
+        }
+        let c=d.counters();
+        let mut out=q;
+        out[3]=c.validation_entries_read();
+        out[4..].copy_from_slice(&[c.validation_entries,c.validation_entries_kept,/* COUNTER_FIELDS */]);
+        compare!(gv_queue_counters,q,out,0);
+        q=out;
+    }
+    q[0]=0;
+    compare!(gv_queue_counters,q,q,0);
+    q[0]=1;
+    d.reset_counters();
+    let mut out=q;
+    out[3..].fill(0);
+    assert_eq!(d.counters(),Counters::default());
+    compare!(gv_queue_counters,q,out,0);
+}
