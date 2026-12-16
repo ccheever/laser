@@ -288,3 +288,24 @@ sequences. All observations returned the token to its original retain
 count. A changed K success action suppressed delivery. Restoring the
 stock operation on a fresh recorder then failed the compile_pipeline
 assertion. The native group now refuses 22 stock-result controls.
+
+### Simultaneous duplicate experiment
+
+I also ran a separate stress probe in scratch. It uses simulated
+callbacks outside the normal one-completion contract. The pinned body
+calls its destination twice on this input. The K ticket permits one
+delivery. This difference is intentional and is outside the real SDK
+comparison.
+
+To repeat, use the same pipeline_probe.rs prefix as for the timer.
+Give the mock completion reference a Sync bound and invoke it twice
+from a scoped thread and its caller. Synchronize them with a two-party
+barrier immediately before the call. Each invocation has its own error
+and its own clone of the same state token. Run observe 32 times for
+each pair of responses from success and failure in both orders, including
+two successes and two failures. Repeat with and without the receiver.
+Compare the single K output with the two stock outputs as a membership
+check. Both recorders must return to one retain. All 256 races passed.
+K delivered 127 states and 129 errors. Which thread wins a mixed race
+is unspecified. This exercise does not establish the ordering of real
+GPU events.

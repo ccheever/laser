@@ -1189,3 +1189,86 @@ other Metal lanes or requests for type changes. The 34 rung-3 rows
 cover 14,806 lines including 19 partial files. The other 28 rows cover
 10,313 lines at rung 0. Native association storage, SDK object lifetime
 and the outstanding [provider interfaces](NEEDS.md) remain blockers.
+
+## Pipeline callback and clean builds at f618f7870a
+
+The integration branch remained at aa4e82d684f. No other Metal group
+lanes or group requests appeared. The native group now uses the
+[shared tag 4 operation](shared/gm_callbacks.lsrk) for one-shot
+delivery from a pipeline block. The live block consumes its ticket
+before calling the supplied destination. The channel remains responsible
+for detecting a disconnected receiver and releasing the undelivered
+retain. The resource batch still drains the outstanding receives and
+selects its earliest refusal. The shared interface count is now
+15 adopted and 63 published. All 210 group handoffs still agree with
+the affected Rust paths. No K or fixed replay input changed.
+
+The [native measurements](native/research.md#pipeline-callback-delivery)
+cover both channel outcomes and the ownership checks. The SDK double
+returned to one retain after success, reported failure, absent objects
+and duplicate notifications. The 256 additional two-thread trials
+each delivered once through the K ticket. In the single-completion
+benchmark, 250,000 registrations took 31.826 ms in Rust and 40.381 ms
+through K in the median. Peak process RSS was 2,146,304 bytes for both.
+These measured the channel and the mock callback. They exclude GPU
+compilation and scheduling.
+
+I reran the clean-clone build on both branches with empty caches,
+without the Rust source environment. Integration took 5.790 s and the
+[lane build](oracle/clean-builds.csv) took 4.085 s. All eleven groups
+were linked in order. Neither build invoked tests or Rust. Separately
+reading the two export tables confirmed the 175 declared functions
+on integration and 190 on the lane, once each for both targets. The
+wasm32 digest on each branch matched its previous clean build.
+
+### Real pipeline callback
+
+The stock inline test in src/ffi.rs drops its receiver before compiling
+a real pipeline. The normal Metal suite passed that test. I also used
+the instrumented library test executable named in case-artifacts.log.
+I copied it during the per-case trace stage, before the bypass rebuild,
+then ran it with `--exact ffi::pipeline_callback_releases_unclaimed_result --nocapture`.
+The only recorded calls were gm_signal_open followed by gm_signal_finish.
+I checked the inline test body against the pinned source. The mixed
+production file still counts as partial.
+
+The independent bypass keeps the receiver disconnected and reports a
+compilation failure in place of asking K to deliver. The unchanged
+assertion failed as required.
+
+```text
+test ffi::pipeline_callback_releases_unclaimed_result ... FAILED
+assertion `left == right` failed
+  left: (false, false)
+ right: (true, false)
+```
+
+The isolated stock-result control checks the opposite error. It runs
+the adapter against K that suppresses a successful handoff, then
+substitutes the original Rust delivery. Its assertion failed with
+`stock result: compile_pipeline`. This connects one named K decision
+to the callback result even when the adapter has made both ABI calls.
+
+### Combined verification
+
+The full check passed in 549 seconds. All 14 Laser reports were
+complete on optimized native, sanitizer and Pilot, with 928 tests
+per arm. This includes 735 group tests, 50 shared record tests, 142
+shared operation tests and the joined test. The 142 shared operations
+also passed on wasm32. Both joined targets recorded 649 approved
+and 516 residual Lean sites. The cold and full builds produced
+identical 52,366-byte wasm32 modules.
+
+The [aggregate evidence](evidence.json) records nine Rust oracle
+tests, 247 passing Metal tests with five ignored, and 60 passing
+painter tests with seven ignored. The 36 Metal test and support
+files and 27 painter Rust files matched the pin byte for byte.
+The check verified 155 prior fixed-vector refusals by hash and
+rejected all 92 integrated bypasses and 53 stock-result substitutions.
+The ten scratch reports matched their respective published results.
+The earlier intermittent waits and first-poll failures did not recur.
+
+Coverage remains at 34 rung-3 rows and 28 rung-0 rows. The former
+include 19 partial files. The channel and SDK lifetime work above,
+the [external interfaces](NEEDS.md) and the remaining
+[group dependencies](BLOCKERS.md) still prevent a complete port.

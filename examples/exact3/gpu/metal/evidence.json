@@ -3,8 +3,8 @@
     "seams": {
       "states": {
         "open": 0,
-        "published": 64,
-        "adopted": 14
+        "published": 63,
+        "adopted": 15
       },
       "owners": 78,
       "typed_arenas": 49,
@@ -320,7 +320,7 @@
       },
       "rung2": {
         "added_adapter_controls": {
-          "entries": 21,
+          "entries": 22,
           "refused": [
             "gm_native_sdk",
             "gm_compute_stamp",
@@ -340,6 +340,7 @@
             "on_main",
             "session_state",
             "command_buffer_error",
+            "compile_pipeline",
             "swap_claim",
             "claim_layer",
             "release_layer"
@@ -417,8 +418,8 @@
           "short": 10
         }
       },
-      "evidence_sha256": "7f9605921093ee3107321c857e6c33486e40f4890b26dcc1619b205ccbbecbcd",
-      "published_evidence_sha256": "7f9605921093ee3107321c857e6c33486e40f4890b26dcc1619b205ccbbecbcd"
+      "evidence_sha256": "0c05b203efe3f91abf079b49a3e2abe6c78e47867997d219374580b58b817879",
+      "published_evidence_sha256": "0c05b203efe3f91abf079b49a3e2abe6c78e47867997d219374580b58b817879"
     },
     "pacing": {
       "exit": 0,
@@ -1217,6 +1218,10 @@
     },
     {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib a_throwing_presented_handler_is_recorded",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib pipeline_callback_releases_unclaimed_result",
       "exit": 101
     },
     {
@@ -2167,6 +2172,8 @@
           "gm_probe_step",
           "gm_queue_scan",
           "gm_resources_batch",
+          "gm_signal_finish",
+          "gm_signal_open",
           "gm_stage",
           "gm_surfaces_claim"
         ],
@@ -2521,6 +2528,7 @@
           "gm_report_ns",
           "gm_scope_event",
           "gm_scope_open",
+          "gm_signal_finish",
           "gm_signal_open",
           "gm_surface_drawable",
           "gm_surface_missing",
@@ -2669,6 +2677,8 @@
           "gm_resources_reserve",
           "gm_scope_event",
           "gm_scope_open",
+          "gm_signal_finish",
+          "gm_signal_open",
           "gm_stage",
           "gm_surfaces_claim",
           "gm_texture_open",
@@ -2761,6 +2771,7 @@
       "parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base",
       "gm_observe_compute_counter_attachment",
       "a_throwing_presented_handler_is_recorded",
+      "pipeline_callback_releases_unclaimed_result",
       "claim: attachment_sizes_a_fresh_layer",
       "claim: a_link_without_updates_releases_its_claim_on_detach_loss_and_drop",
       "the_classifier_reads_only_metal_not_permitted",
