@@ -43,6 +43,7 @@ at_catalogue_normalize
 at_catalogue_open
 at_catalogue_options
 at_catalogue_output
+at_catalogue_part
 at_catalogue_publish
 at_catalogue_read_begin
 at_catalogue_read_complete
@@ -62,6 +63,7 @@ at_catalogue_sources
 at_catalogue_stat
 at_catalogue_target
 at_catalogue_target_slot
+at_catalogue_token
 at_catalogue_totals
 at_catalogue_walk
 at_catalogue_watch
