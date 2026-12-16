@@ -213,9 +213,11 @@ def target_source(landed, names):
     for path in sources([Path('names')]):
         if body(path) not in text:
             raise ValueError(f'missing named-line source: {path}')
-    owners = [Path('names/owner.lsrk'), *(folder/'owner.lsrk' for folder in landed
-                                         if (folder/'owner.lsrk').is_file()),
-              Path('shared/baseline_owner.lsrk')]
+    # Owner files sit outside SOURCES. Losing one must break the build
+    # even when all of its callers are on the other side of the ABI.
+    owners = [Path('names/owner.lsrk')]
+    owners.extend(g/'owner.lsrk' for g in landed if (g/'owner.lsrk').is_file())
+    owners.append(Path('shared/baseline_owner.lsrk'))
     text += '\n' + '\n'.join(body(path) for path in owners)
     # Wasm can use arenas within a call. Only the native session interface
     # can keep one between calls. Keep both bodies visible to Lean.
@@ -226,7 +228,9 @@ def target_source(landed, names):
         text = text.replace(signature, 'fn '+name+'(')
     audit_join(text)
     declared = re.findall(r'^owner (\w+):', text, re.M)
-    if len(set(declared)) != len(owners) or len(declared) != len(owners):
+    required = {'GdNames', 'GdTrackSession', 'GdPlacementCells', 'GdSizing',
+                'GdWaterfall', 'GdHolds', 'GdBaselineMap'}
+    if not required.issubset(declared) or len(set(declared)) != len(owners) or len(declared) != len(owners):
         raise ValueError(f'grid owner declarations disagree with sources: {declared}')
     if re.search(r'^\s*(?:pub )?fn test_', text, re.M):
         raise ValueError('test declaration in production grid join')
@@ -422,7 +426,7 @@ def provider_sources():
         'sizing': (local_helpers('\n'.join(p.read_text() for p in sizing)), 'GdSizing'),
     }
 
-def provider_libraries(run, laser, work, abi, *, include_group_owners=False):
+def provider_libraries(run, laser, work, abi):
     """Build the adapter-facing libraries without editing staffed directories."""
     def library(name, text, owner=None):
         audit_join(text)
@@ -442,11 +446,5 @@ def provider_libraries(run, laser, work, abi, *, include_group_owners=False):
         return dict(approved=approved,residual=total-approved,
                     sha256=hashlib.sha256(src.read_bytes()).hexdigest())
 
-    units = provider_sources()
-    if include_group_owners:
-        # In the full replay the two group drivers emit these libraries.
-        lanes = local_helpers(module_source(Path('lanes')))
-        holds = schema.read_text()+'\n'+Path('support/guards.lsrk').read_text()
-        units['waterfall'] = (lanes+'\n'+Path('lanes/owner.lsrk').read_text(), 'GdWaterfall')
-        units['holds'] = (holds+'\n'+Path('support/owner.lsrk').read_text(), 'GdHolds')
-    return {name:library(name, text, owner) for name, (text, owner) in units.items()}
+    return {name:library(name, text, owner)
+            for name, (text, owner) in provider_sources().items()}

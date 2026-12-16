@@ -334,23 +334,24 @@ def main():
         return
     if sys.argv[1:] not in ([],["bench"],["joined-bench"],["profile"],["matrix"],["handoffs"],["build"],["stress"],["seams"]):
         raise SystemExit("Usage: ./check.sh [build|bench|sizing-bench|joined-bench|profile|matrix|handoffs|stress|providers|job-loans|name-controls|arithmetic|seams|audit]")
+    if sys.argv[1:] == ["build"]:
+        # Laser --owner calls rustc to validate bindings. Compile the owner
+        # declarations inside the complete module and leave host glue to tests.
+        import groups
+        evidence["build_targets"]=groups.build_targets(run,laser,work,groups.inventory(),source())
+        (work/"build.json").write_text(json.dumps(evidence,indent=2)+"\n")
+        print("Joined grid artifacts", work, flush=True)
+        return
     if not sys.argv[1:]:
         import sweep
         sweep.verify()
     import seams
     abi=build()
-    if sys.argv[1:] in ([], ["build"], ["seams"]):
+    if sys.argv[1:] in ([], ["seams"]):
         import groups
         landed=groups.inventory(rust if not sys.argv[1:] else None)
-        if sys.argv[1:] in ([], ["build"]):
+        if not sys.argv[1:]:
             evidence["build_targets"]=groups.build_targets(run,laser,work,landed,source())
-        if sys.argv[1:]==["build"]:
-            groups.provider_libraries(run,laser,work,abi,include_group_owners=True)
-            seams.libraries(run,laser,work,abi)
-            (work/"build.json").write_text(json.dumps(evidence,indent=2)+"\n")
-            print("Joined grid artifacts", work, flush=True)
-            print(abi)
-            return
         evidence["schema"]=groups.imports(run,laser,work)
         evidence["joined"]=groups.joined(run,laser,work,landed,source())
         evidence["providers"]=groups.provider_libraries(run,laser,work,abi)
