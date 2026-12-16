@@ -1,42 +1,106 @@
-from "head_row.lsrk" import CeDrawHead
+from "types.lsrk" import CeSpan
+from "canvas_store.lsrk" import CeSceneHead, ce_scene_retain, ce_scene_roots
+
+// Slot one holds the current core header. Only this head owns roots.
+// Stamp-only descriptors carry no header grant and have an empty span.
+fn ce_head_at(rows: Arena[CeSceneHead], i: u32) -> CeSceneHead:
+	if i<rows.len: return rows.at(i)
+	return CeSceneHead(header:0,roots:CeSpan(first:0,count:0),outer:0,inner:0)
 
 owner CeDrawingHead:
-	header: CeDrawHead=CeDrawHead(session:0,revision:0,base:0,schema:0,generation:0,roots:0)
+	heads: Arena[CeSceneHead]=arena_new(0)
 	nodes: Arena[u32]=arena_new(0)
+	source: u64=0
+	base_id: u64=0
+	schema_id: u32=0
+	epoch: u32=0
+	session_id: u64=0
+	generation_id: u64=0
+	issued: u64=0
+	resync: u64=0
 
-	// A refused replacement must not lose the old revision or its roots.
-	fn remember(session, revision, base: u64, schema, generation, roots: u32, children: Slice[u32]) -> bool:
-		facets no_gc, fuel
-		if roots>children.len: return false
-		while nodes.len<roots:
-			if not nodes.push(0): return false
-		for i in 0..<roots:
-			nodes[i]=children[i]
-		header=CeDrawHead(session:,revision:,base:,schema:,generation:,roots:)
+	fn remember(session, revision, base, outer: u64, schema, generation, roots: u32, children: Slice[u32]) -> bool:
+		facets fuel
+		var scene=ce_head_at(rows:heads,i:0)
+		if heads.len==0 and not heads.push(scene): return false
+		if not ce_scene_retain(edit head:scene,edit roots:nodes,header:1,count:roots,children:,outer:,inner:revision): return false
+		heads[0]=scene
+		source=session
+		base_id=base
+		schema_id=schema
+		epoch=generation
 		return true
 
 	fn count() -> u32:
-		return header.roots
+		let scene=ce_head_at(rows:heads,i:0)
+		return scene.roots.count
 
-	// Return an empty delta. The publication clock assigns the outer base.
 	fn restore(edit words: Slice[u64], edit children: Slice[u32]) -> bool:
-		facets no_gc, fuel
-		if words.len<8 or children.len<header.roots: return false
-		words[0]=header.session
-		words[1]=header.revision
-		words[2]=header.base
+		facets fuel
+		let scene=ce_head_at(rows:heads,i:0)
+		if words.len<8: return false
+		let n=ce_scene_roots(head:scene,edit roots:nodes,edit result:children)
+		if n>children.len: return false
+		words[0]=source
+		words[1]=scene.inner
+		words[2]=base_id
 		words[3]=0
-		words[4]=as_u64(header.schema)
-		words[5]=as_u64(header.generation)
+		words[4]=as_u64(schema_id)
+		words[5]=as_u64(epoch)
 		words[6]=0
-		words[7]=as_u64(header.roots)
-		for i in 0..<header.roots:
-			children[i]=nodes.at(i)
+		words[7]=as_u64(n)
 		return true
 
 	fn acknowledgement(edit words: Slice[u64]) -> bool:
+		let scene=ce_head_at(rows:heads,i:0)
 		if words.len<3: return false
-		words[0]=header.session
-		words[1]=header.revision
-		words[2]=as_u64(header.generation)
+		words[0]=source
+		words[1]=scene.inner
+		words[2]=as_u64(epoch)
+		return true
+
+	// Import a successful transition from the engine's public clock ABI.
+	fn store_stamps(c: Slice[u64]) -> bool:
+		let scene=ce_head_at(rows:heads,i:0)
+		if c.len!=12 or c[11]!=scene.inner: return false
+		for i in heads.len..<4:
+			let blank=ce_head_at(rows:heads,i:)
+			if not heads.push(blank): return false
+		var shown=heads.at(1)
+		var previous=heads.at(2)
+		var flight=heads.at(3)
+		session_id=c[0]
+		generation_id=c[1]
+		issued=c[2]
+		shown.outer=c[3]
+		shown.inner=c[4]
+		previous.outer=c[5]
+		previous.inner=c[6]
+		flight.outer=c[7]
+		flight.inner=c[8]
+		flight.header=as_u32(c[9])
+		resync=c[10]
+		heads[1]=shown
+		heads[2]=previous
+		heads[3]=flight
+		return true
+
+	fn load_stamps(edit c: Slice[u64]) -> bool:
+		let scene=ce_head_at(rows:heads,i:0)
+		if c.len!=12: return false
+		let shown=ce_head_at(rows:heads,i:1)
+		let previous=ce_head_at(rows:heads,i:2)
+		let flight=ce_head_at(rows:heads,i:3)
+		c[0]=session_id
+		c[1]=generation_id
+		c[2]=issued
+		c[3]=shown.outer
+		c[4]=shown.inner
+		c[5]=previous.outer
+		c[6]=previous.inner
+		c[7]=flight.outer
+		c[8]=flight.inner
+		c[9]=as_u64(flight.header)
+		c[10]=resync
+		c[11]=scene.inner
 		return true

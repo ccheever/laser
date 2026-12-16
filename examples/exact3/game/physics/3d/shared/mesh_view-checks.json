@@ -1,0 +1,67 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test check_mesh_view.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_mesh_view.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_mesh_view.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build check_mesh_view.lsrk --target=wasm32 --release --lean -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/guards.mjs mesh_view",
+      "exit": 0
+    }
+  ],
+  "modules": {
+    "mesh_view": {
+      "files": {
+        "shared/check_mesh_view.lsrk": "2498495673a6bdedbc53e2855f1e9edb9e32e15d1f7ad51c430fba2ba69bfa90",
+        "shared/mesh_view.lsrk": "cefaa29fcbf665d01f8619bc96298fc584b974be034a71da9f58badee63319a3"
+      },
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 22,
+        "residual": 7
+      },
+      "wasm32": {
+        "approved": 22,
+        "residual": 7
+      },
+      "refused_preconditions": [
+        "bind",
+        "root",
+        "incident"
+      ]
+    }
+  }
+}

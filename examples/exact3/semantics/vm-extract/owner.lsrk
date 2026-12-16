@@ -1,0 +1,11 @@
+owner VmMachine:
+	s: VmState=VmState(pos: 0, mode: 0, phase: 0, base: 0, pc: 0, op: 0, a: 0, b: 0, c: 0, left: 0, right: 0, kind: 0, x: 0, mark: 0, slot: 0)
+	stack: Arena[u32]=arena_new(0)
+	locals: Arena[u32]=arena_new(0)
+	frames: Arena[VmCallback]=arena_new(0)
+	kept: Arena[u32]=arena_new(0)
+	pairs: Arena[VmPair]=arena_new(0)
+
+	fn exchange(edit io: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		return vm_exchange(edit s:, edit stack:, edit locals:, edit frames:, edit kept:, edit pairs:, edit io:)

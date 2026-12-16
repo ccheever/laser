@@ -12,7 +12,6 @@ Case builder function tables	callback	layout/corpus/src/controls/equivalent_test
 Frame seed and comparison hooks	callback	layout/corpus/src/controls/clamp.rs,layout/corpus/src/controls/column_intrinsic.rs,layout/corpus/src/controls/column_nested.rs,layout/corpus/src/controls/column_short.rs,layout/corpus/src/controls/grid_ratio_heights.rs,layout/corpus/src/controls/inline.rs,layout/corpus/src/controls/seeds.rs	2458	published
 Command and file operations	callback	layout/corpus/src/captures.rs,layout/corpus/src/ledger.rs,layout/corpus/src/main.rs,layout/corpus/src/reduce.rs,layout/corpus/src/representatives.rs	2295	published
 Job step and shaping delivery	callback	layout/corpus/src/controls/calculated_width.rs,layout/corpus/src/controls/paragraph_runs.rs,layout/corpus/src/controls/read.rs,layout/corpus/src/controls/text_properties.rs,layout/corpus/src/engine.rs	2111	published
-Distinct document and shape keys	map	layout/corpus/src/generate.rs,layout/corpus/src/ledger.rs	1870	published
 Digest selector	callback	layout/corpus/src/controls/inline.rs,layout/corpus/src/controls/paragraph_edges.rs,layout/corpus/src/ledger.rs	1750	published
 Cluster bindings and scores	map	layout/corpus/src/ledger.rs,layout/corpus/src/reduce.rs,layout/corpus/src/representatives.rs	1719	published
 Paragraph source owners	storage	layout/corpus/src/engine.rs,layout/corpus/src/lines.rs	1529	published
@@ -21,6 +20,7 @@ Browser message and Draw tuples	payload	layout/corpus/src/browser.rs,layout/corp
 Computed Read table	callback	layout/corpus/src/computed.rs,layout/corpus/src/observe.rs	1258	published
 Engine Features by node key	map	layout/corpus/src/engine.rs	1257	published
 Outcome, Replay and Summary counters	map	layout/corpus/src/controls/tests.rs,layout/corpus/src/ledger.rs	1248	published
+Distinct document and shape keys	map	layout/corpus/src/ledger.rs	1000	adopted
 Named case index	map	layout/corpus/src/controls/place_space.rs,layout/corpus/src/controls/tests.rs	906	published
 Rewrite Rule, span map and owners	map	layout/corpus/src/controls/equivalent.rs,layout/corpus/src/controls/equivalent_tests.rs	830	published
 Reduced candidate and Witness	object	layout/corpus/src/reduce.rs,layout/corpus/src/reduce_tests.rs	635	published

@@ -1,0 +1,56 @@
+"""Portable replay. The lead also imports replay() in the joined session."""
+import json
+from pathlib import Path
+
+
+def lit(data):
+    return 'b"'+''.join(f'\\x{v:02x}' for v in data)+'"'
+
+
+def flag(b):
+    return str(b).lower()
+
+
+def history():
+    rows = [json.loads(s) for s in Path('oracle/history.jsonl').read_text().splitlines()]
+    length = sum(isinstance(r[3],str) for r in rows if len(r)==6)
+    s = f"""
+pub fn test_ses_select_history() -> bool:
+	var data: FixedArray[SesSelectEdit,{length}]=fixed_new()
+	var dst: FixedArray[u64,2]=fixed_new()
+	var prior: u64=0
+"""
+    for i,(turn,serial,ticket,mount,graph,digest) in enumerate(rows[:length]):
+        s+=f"""	data[{i}]=ses_select_history(prior:,turn: {turn},serial: {serial},identity: {ticket},mount: {lit(bytes.fromhex(mount))},graph: b"graph",has_graph: {flag(graph)})
+	prior=data[{i}].digest
+	if prior!={digest} or data[{i}].point.identity!={ticket}: return false
+"""
+    for row in rows[length:]:
+        if len(row)==3:
+            n,count,held=row
+            s+=f"""	if ses_select_truncate(edit rows: data.as_mut_slice(),count: {n})!={count}: return false
+	if (ses_select_current(rows: data.as_slice(),count: {count})!=0)!={flag(held)}: return false
+"""
+            continue
+        t,a,b,membership,n,checkpoint=row
+        turn,d=checkpoint.split('.')
+        s+=f'\tif ses_select_before(rows: data.as_slice(),turn: {t},serial: {a})!={b}: return false\n'
+        yes = [j for j,v in enumerate(membership) if v]
+        s+=f"""	for j in 0..<{len(membership)}:
+		if ses_select_includes(rows: data.as_slice(),turn: {t},serial: {a},count: j)!=(j>={min(yes)} and j<={max(yes)}): return false
+	if not ses_select_checkpoint(rows: data.as_slice(),turns: 12,digest: {83*(n%2)},count: {n},edit dst: dst.as_mut_slice()): return false
+	if dst[0]!={turn} or dst[1]!=0x{d}: return false
+"""
+    s+=f"""	if ses_select_len(data.as_slice())!={length}: return false
+	for i in 0..<{length}:
+		if data[i].point.identity!=0 or data[i].point.turn!=0 or data[i].point.serial!=0 or data[i].digest!=0: return false
+	if ses_select_checkpoint(rows: data.as_slice(),turns: 0,digest: 0,count: {length+1},edit dst: dst.as_mut_slice()): return false
+	if ses_select_checkpoint(rows: data.as_slice(),turns: 0xffffffffffffffff,digest: 0,count: 1,edit dst: dst.as_mut_slice()): return false
+	var small: FixedArray[u64,1]=fixed_new()
+	return not ses_select_checkpoint(rows: data.as_slice(),turns: 0,digest: 0,count: 0,edit dst: small.as_mut_slice())
+"""
+    return s
+
+
+def replay():
+    return history()

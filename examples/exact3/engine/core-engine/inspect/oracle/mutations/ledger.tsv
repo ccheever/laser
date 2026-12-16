@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+ledger.lsrk	21	1	not present	true	refused	2	if not present:
+ledger.lsrk	32	1	!=	==	refused	3	let h=ce_inspect_store(edit row:,edit text:,edit cells:,at:2,present:(flags&2)!=0,value:handler)
+ledger.lsrk	34	1	>	>=	refused	3	if writes>0: start=4
+ledger.lsrk	40	1	!=	==	refused	2	if (flags&1)==0 and target.len!=0: return false
+ledger.lsrk	40	1	(flags&1)==0 and target.len!=0	false	refused	2	if (flags&1)==0 and target.len!=0: return false
+ledger.lsrk	41	1	false	true	refused	2	if (flags&2)==0 and handler.len!=0: return false
+ledger.lsrk	41	1	(flags&2)==0 and handler.len!=0	true	refused	3	if (flags&2)==0 and handler.len!=0: return false
+ledger.lsrk	48	1	and	or	SURVIVED	2	requires ledger.live<=rows.len and ledger.live<=turns.len
+ledger.lsrk	50	1	==	!=	refused	2	if live==rows.len or live==turns.len or cells.len<3 or writes>cells.len-3: return -1
+ledger.lsrk	50	1	or	and	refused	4	if live==rows.len or live==turns.len or cells.len<3 or writes>cells.len-3: return -1
+ledger.lsrk	50	1	or	and	refused	3	if live==rows.len or live==turns.len or cells.len<3 or writes>cells.len-3: return -1
+ledger.lsrk	51	1	flags>7 or not ce_inspect_valid(flags:,target:,handler:)	true	refused	2	if flags>7 or not ce_inspect_valid(flags:,target:,handler:): return -2
+ledger.lsrk	51	1	not	(removed)	refused	2	if flags>7 or not ce_inspect_valid(flags:,target:,handler:): return -2
+ledger.lsrk	52	1	==	!=	refused	2	if (flags&4)==0 and refusal.len!=0: return -2
+ledger.lsrk	52	1	(flags&4)==0 and refusal.len!=0	true	refused	2	if (flags&4)==0 and refusal.len!=0: return -2
+ledger.lsrk	53	1	!=	==	refused	2	if base_validate(refusal)!=as_u64(refusal.len): return -2
+ledger.lsrk	53	1	base_validate(refusal)!=as_u64(refusal.len)	false	refused	3	if base_validate(refusal)!=as_u64(refusal.len): return -2
+ledger.lsrk	53	1	base_validate(refusal)!=as_u64(refusal.len)	true	refused	3	if base_validate(refusal)!=as_u64(refusal.len): return -2
+ledger.lsrk	70	1	<	<=	refused	1	for i in 0..<writes: cells[i+3]=ce_inspect_absent()
+ledger.lsrk	76	1	<=	<	refused	2	requires ledger.live<=rows.len and ledger.live<=turns.len and ledger.live<=released.len
+ledger.lsrk	79	1	count==0	true	refused	3	if count==0: return 0
+ledger.lsrk	79	1	==	!=	refused	2	if count==0: return 0
+ledger.lsrk	83	1	<	<=	refused	1	for i in 0..<count: rows[ledger.live+i]=ce_inspect_empty(released[i])
+ledger.lsrk	91	1	==	!=	refused	3	if turns[i]==index: return as_i64(i)
+ledger.lsrk	91	1	turns[i]==index	true	refused	2	if turns[i]==index: return as_i64(i)
+ledger.lsrk	99	1	flags>3 or not ce_inspect_valid(flags:,target:,handler:)	false	refused	3	if flags>3 or not ce_inspect_valid(flags:,target:,handler:): return 2
+ledger.lsrk	100	1	or	and	refused	3	if cells.len<3 or keys.len>cells.len-3 or hits.len<keys.len or ends.len!=values.len: return 2
+ledger.lsrk	100	1	or	and	refused	2	if cells.len<3 or keys.len>cells.len-3 or hits.len<keys.len or ends.len!=values.len: return 2
+ledger.lsrk	101	1	>	>=	refused	3	if row.used>text.len or (row.body.refusal!=0 and (cells[0].first!=0 or cells[0].count>row.used)): return 2
+ledger.lsrk	101	1	row.used>text.len or (row.body.refusal!=0 and (cells[0].first!=0 or cells[0].count>row.used))	true	refused	2	if row.used>text.len or (row.body.refusal!=0 and (cells[0].first!=0 or cells[0].count>row.used)): return 2
+ledger.lsrk	101	1	row.used>text.len or (row.body.refusal!=0 and (cells[0].first!=0 or cells[0].count>row.used))	false	refused	2	if row.used>text.len or (row.body.refusal!=0 and (cells[0].first!=0 or cells[0].count>row.used)): return 2
+ledger.lsrk	101	1	or	and	refused	2	if row.used>text.len or (row.body.refusal!=0 and (cells[0].first!=0 or cells[0].count>row.used)): return 2
+ledger.lsrk	111	1	>	>=	refused	2	if key.first>input.len or key.count>input.len-key.first: return 2
+ledger.lsrk	111	1	key.first>input.len or key.count>input.len-key.first	true	refused	2	if key.first>input.len or key.count>input.len-key.first: return 2
+ledger.lsrk	113	1	at== -3	true	refused	2	if at== -3: return 2
+ledger.lsrk	113	1	at== -3	false	refused	3	if at== -3: return 2
+ledger.lsrk	116	1	at>=0	false	refused	3	if at>=0:
+ledger.lsrk	118	1	>	>=	refused	4	if value.first>input.len or value.count>input.len-value.first: return 2
+ledger.lsrk	121	1	>	>=	refused	2	if size>as_u64(text.len): return 1
+ledger.lsrk	132	1	hit== -2	true	refused	2	if hit== -2:

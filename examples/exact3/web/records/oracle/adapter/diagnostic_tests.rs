@@ -37,3 +37,15 @@ mod web_records_live_diag {
         );
     }
 }
+
+// A one-byte control character renders as six JSON bytes. This crosses
+// the last power of two representable in a K slice length.
+#[cfg(test)]
+#[test]
+fn web_records_large_refusal() {
+    let message = || "\u{1}".repeat(357_913_950);
+    let actual = refusal(IO, message(), "f");
+    let expected = web_records_original::refusal(web_records_original::IO, message(), "f");
+    assert_eq!(actual.message.len(), 357_913_950);
+    assert!(actual == expected, "large diagnostic differs from Rust");
+}

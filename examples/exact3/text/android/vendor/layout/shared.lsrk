@@ -1,0 +1,1274 @@
+// Fixed-width session exchange values. Raw signed coordinates use 1/64 px.
+// A false presence bit makes the payload inactive. Never reserve a data word.
+record LaOptionalUnit:
+	present: bool
+	raw: i32
+
+record LaUnitPair:
+	first: i32
+	second: i32
+
+record LaIndexPair:
+	first: u32
+	second: u32
+
+record LaLayoutRect:
+	x: i32
+	y: i32
+	width: i32
+	height: i32
+
+record LaMinMaxSizes:
+	min_content: i32
+	max_content: i32
+
+record LaLeafMetrics:
+	size: LaUnitPair
+	has_natural_size: bool
+	inline_sizes: LaMinMaxSizes
+	block_sizes: LaMinMaxSizes
+	has_ratio: bool
+	ratio: f64
+	baseline: LaOptionalUnit
+
+const LA_LEAF_FAILURE_UNAVAILABLE: u32=0
+const LA_LEAF_FAILURE_INVALID_REPLY: u32=1
+const LA_LEAF_FAILURE_HAS_CHILDREN: u32=2
+const LA_HOST_AXIS_DEFINITE: u32=0
+const LA_HOST_AXIS_MAXIMUM: u32=1
+const LA_HOST_AXIS_FIT: u32=2
+
+record LaHostBlock:
+	axes: LaIndexPair
+	extent: LaUnitPair
+
+record LaHostResult:
+	ok: bool
+	failure: u32
+	block: LaHostBlock
+
+// The caller binds an immutable answer to the unconstrained request.
+// The counter belongs to the source, including reads returning a failure.
+record LaHostSource:
+	ok: bool
+	failure: u32
+	metrics: LaLeafMetrics
+	reads: u64
+
+// Stored tags follow Rust declaration order. IntrinsicSizeKeyword reserves 0.
+// Payload-bearing results use a fieldless sum tag with associated fields below.
+
+const LA_WRITING_MODE_HORIZONTAL_TB: u32=0
+const LA_WRITING_MODE_VERTICAL_RL: u32=1
+const LA_WRITING_MODE_VERTICAL_LR: u32=2
+const LA_WRITING_MODE_SIDEWAYS_RL: u32=3
+const LA_WRITING_MODE_SIDEWAYS_LR: u32=4
+
+const LA_DIRECTION_LTR: u32=0
+const LA_DIRECTION_RTL: u32=1
+
+const LA_COLUMN_BREAK_AUTO: u32=0
+const LA_COLUMN_BREAK_AVOID: u32=1
+const LA_COLUMN_BREAK_FORCE: u32=2
+
+const LA_HEIGHT_PROOF_DEFINITE: u32=0
+const LA_HEIGHT_PROOF_MEASURED: u32=1
+const LA_HEIGHT_PROOF_UNPROVED: u32=2
+
+const LA_STATIC_ALIGNMENT_NEAR: u32=0
+const LA_STATIC_ALIGNMENT_FAR: u32=1
+const LA_STATIC_ALIGNMENT_CENTER: u32=2
+const LA_STATIC_ALIGNMENT_SAFE_CENTER_NEAR: u32=3
+const LA_STATIC_ALIGNMENT_SAFE_CENTER_FAR: u32=4
+const LA_STATIC_ALIGNMENT_SAFE_FAR: u32=5
+const LA_STATIC_ALIGNMENT_SAFE_NEAR: u32=6
+const LA_STATIC_ALIGNMENT_SPACE_CENTER: u32=7
+const LA_STATIC_ALIGNMENT_SPACE_END: u32=8
+const LA_STATIC_ALIGNMENT_SAFE_SPACE_CENTER: u32=9
+const LA_STATIC_ALIGNMENT_SAFE_SPACE_END: u32=10
+const LA_STATIC_ALIGNMENT_SAFE_SPACE_START: u32=11
+
+sum LaCalcValue:
+	Linear
+	Number
+	Compare
+
+const LA_CALC_FUNCTION_MIN: u32=0
+const LA_CALC_FUNCTION_MAX: u32=1
+const LA_CALC_FUNCTION_CLAMP: u32=2
+
+const LA_CALC_OPERATOR_ADD: u32=0
+const LA_CALC_OPERATOR_SUBTRACT: u32=1
+const LA_CALC_OPERATOR_MULTIPLY: u32=2
+const LA_CALC_OPERATOR_DIVIDE: u32=3
+
+const LA_SIZE_KEYWORD_MIN_CONTENT: u32=0
+const LA_SIZE_KEYWORD_MAX_CONTENT: u32=1
+const LA_SIZE_KEYWORD_FIT_CONTENT: u32=2
+const LA_SIZE_KEYWORD_STRETCH: u32=3
+const LA_SIZE_KEYWORD_CONTENT: u32=4
+
+const LA_TAB_SIZE_SPACES: u32=0
+const LA_TAB_SIZE_LENGTH: u32=1
+
+const LA_TEXT_CASE_NONE: u32=0
+const LA_TEXT_CASE_UPPERCASE: u32=1
+const LA_TEXT_CASE_LOWERCASE: u32=2
+const LA_TEXT_CASE_CAPITALIZE: u32=3
+const LA_TEXT_CASE_MATH_AUTO: u32=4
+
+const LA_LINE_HEIGHT_VALUE_NORMAL: u32=0
+const LA_LINE_HEIGHT_VALUE_NUMBER: u32=1
+const LA_LINE_HEIGHT_VALUE_LENGTH: u32=2
+
+const LA_ALIGN_CONTENT_NORMAL: u32=0
+const LA_ALIGN_CONTENT_STRETCH: u32=1
+const LA_ALIGN_CONTENT_START: u32=2
+const LA_ALIGN_CONTENT_END: u32=3
+const LA_ALIGN_CONTENT_FLEX_START: u32=4
+const LA_ALIGN_CONTENT_FLEX_END: u32=5
+const LA_ALIGN_CONTENT_CENTER: u32=6
+const LA_ALIGN_CONTENT_SPACE_BETWEEN: u32=7
+const LA_ALIGN_CONTENT_SPACE_AROUND: u32=8
+const LA_ALIGN_CONTENT_SPACE_EVENLY: u32=9
+const LA_ALIGN_CONTENT_BASELINE: u32=10
+const LA_ALIGN_CONTENT_LAST_BASELINE: u32=11
+
+const LA_ALIGN_ITEMS_NORMAL: u32=0
+const LA_ALIGN_ITEMS_STRETCH: u32=1
+const LA_ALIGN_ITEMS_START: u32=2
+const LA_ALIGN_ITEMS_END: u32=3
+const LA_ALIGN_ITEMS_FLEX_START: u32=4
+const LA_ALIGN_ITEMS_FLEX_END: u32=5
+const LA_ALIGN_ITEMS_CENTER: u32=6
+const LA_ALIGN_ITEMS_BASELINE: u32=7
+const LA_ALIGN_ITEMS_LAST_BASELINE: u32=8
+
+const LA_ALIGN_SELF_AUTO: u32=0
+const LA_ALIGN_SELF_NORMAL: u32=1
+const LA_ALIGN_SELF_STRETCH: u32=2
+const LA_ALIGN_SELF_START: u32=3
+const LA_ALIGN_SELF_END: u32=4
+const LA_ALIGN_SELF_FLEX_START: u32=5
+const LA_ALIGN_SELF_FLEX_END: u32=6
+const LA_ALIGN_SELF_CENTER: u32=7
+const LA_ALIGN_SELF_BASELINE: u32=8
+const LA_ALIGN_SELF_LAST_BASELINE: u32=9
+
+const LA_BOX_SIZING_CONTENT_BOX: u32=0
+const LA_BOX_SIZING_BORDER_BOX: u32=1
+
+const LA_CLEAR_SIDE_NONE: u32=0
+const LA_CLEAR_SIDE_LEFT: u32=1
+const LA_CLEAR_SIDE_RIGHT: u32=2
+const LA_CLEAR_SIDE_BOTH: u32=3
+const LA_CLEAR_SIDE_INLINE_START: u32=4
+const LA_CLEAR_SIDE_INLINE_END: u32=5
+
+const LA_DISPLAY_INLINE: u32=0
+const LA_DISPLAY_NONE: u32=1
+const LA_DISPLAY_BLOCK: u32=2
+const LA_DISPLAY_FLOW_ROOT: u32=3
+const LA_DISPLAY_INLINE_BLOCK: u32=4
+const LA_DISPLAY_FLEX: u32=5
+const LA_DISPLAY_INLINE_FLEX: u32=6
+const LA_DISPLAY_GRID: u32=7
+const LA_DISPLAY_INLINE_GRID: u32=8
+const LA_DISPLAY_GRID_LANES: u32=9
+const LA_DISPLAY_INLINE_GRID_LANES: u32=10
+const LA_DISPLAY_TABLE: u32=11
+const LA_DISPLAY_TABLE_ROW: u32=12
+const LA_DISPLAY_TABLE_CELL: u32=13
+const LA_DISPLAY_CONTENTS: u32=14
+
+const LA_FLEX_DIRECTION_ROW: u32=0
+const LA_FLEX_DIRECTION_ROW_REVERSE: u32=1
+const LA_FLEX_DIRECTION_COLUMN: u32=2
+const LA_FLEX_DIRECTION_COLUMN_REVERSE: u32=3
+
+const LA_FLEX_WRAP_NOWRAP: u32=0
+const LA_FLEX_WRAP_WRAP: u32=1
+const LA_FLEX_WRAP_WRAP_REVERSE: u32=2
+
+const LA_FLOAT_SIDE_NONE: u32=0
+const LA_FLOAT_SIDE_LEFT: u32=1
+const LA_FLOAT_SIDE_RIGHT: u32=2
+const LA_FLOAT_SIDE_INLINE_START: u32=3
+const LA_FLOAT_SIDE_INLINE_END: u32=4
+
+const LA_JUSTIFY_CONTENT_NORMAL: u32=0
+const LA_JUSTIFY_CONTENT_FLEX_START: u32=1
+const LA_JUSTIFY_CONTENT_FLEX_END: u32=2
+const LA_JUSTIFY_CONTENT_START: u32=3
+const LA_JUSTIFY_CONTENT_END: u32=4
+const LA_JUSTIFY_CONTENT_CENTER: u32=5
+const LA_JUSTIFY_CONTENT_SPACE_BETWEEN: u32=6
+const LA_JUSTIFY_CONTENT_SPACE_AROUND: u32=7
+const LA_JUSTIFY_CONTENT_SPACE_EVENLY: u32=8
+const LA_JUSTIFY_CONTENT_STRETCH: u32=9
+
+const LA_LINE_BREAK_AUTO: u32=0
+const LA_LINE_BREAK_LOOSE: u32=1
+const LA_LINE_BREAK_NORMAL: u32=2
+const LA_LINE_BREAK_STRICT: u32=3
+const LA_LINE_BREAK_ANYWHERE: u32=4
+
+const LA_OVERFLOW_VISIBLE: u32=0
+const LA_OVERFLOW_HIDDEN: u32=1
+const LA_OVERFLOW_CLIP: u32=2
+const LA_OVERFLOW_SCROLL: u32=3
+const LA_OVERFLOW_AUTO: u32=4
+
+const LA_OVERFLOW_WRAP_NORMAL: u32=0
+const LA_OVERFLOW_WRAP_BREAK_WORD: u32=1
+const LA_OVERFLOW_WRAP_ANYWHERE: u32=2
+
+const LA_POSITION_STATIC: u32=0
+const LA_POSITION_RELATIVE: u32=1
+const LA_POSITION_ABSOLUTE: u32=2
+const LA_POSITION_FIXED: u32=3
+const LA_POSITION_STICKY: u32=4
+
+const LA_TEXT_ALIGN_START: u32=0
+const LA_TEXT_ALIGN_END: u32=1
+const LA_TEXT_ALIGN_LEFT: u32=2
+const LA_TEXT_ALIGN_RIGHT: u32=3
+const LA_TEXT_ALIGN_CENTER: u32=4
+const LA_TEXT_ALIGN_JUSTIFY: u32=5
+
+const LA_TEXT_WRAP_WRAP: u32=0
+const LA_TEXT_WRAP_NOWRAP: u32=1
+const LA_TEXT_WRAP_BALANCE: u32=2
+
+const LA_UNICODE_BIDI_NORMAL: u32=0
+const LA_UNICODE_BIDI_EMBED: u32=1
+const LA_UNICODE_BIDI_ISOLATE: u32=2
+const LA_UNICODE_BIDI_BIDI_OVERRIDE: u32=3
+const LA_UNICODE_BIDI_ISOLATE_OVERRIDE: u32=4
+const LA_UNICODE_BIDI_PLAINTEXT: u32=5
+
+const LA_WHITE_SPACE_NORMAL: u32=0
+const LA_WHITE_SPACE_NOWRAP: u32=1
+const LA_WHITE_SPACE_PRE: u32=2
+const LA_WHITE_SPACE_PRE_WRAP: u32=3
+const LA_WHITE_SPACE_PRE_LINE: u32=4
+const LA_WHITE_SPACE_BREAK_SPACES: u32=5
+
+const LA_WORD_BREAK_NORMAL: u32=0
+const LA_WORD_BREAK_BREAK_ALL: u32=1
+const LA_WORD_BREAK_KEEP_ALL: u32=2
+const LA_WORD_BREAK_BREAK_WORD: u32=3
+
+const LA_LENGTH_VALUE_AUTO: u32=0
+const LA_LENGTH_VALUE_PX: u32=1
+const LA_LENGTH_VALUE_PERCENT: u32=2
+const LA_LENGTH_VALUE_AUTHORED_PERCENT: u32=3
+const LA_LENGTH_VALUE_CALC: u32=4
+const LA_LENGTH_VALUE_KEYWORD: u32=5
+
+const LA_VERTICAL_ALIGN_BASELINE: u32=0
+const LA_VERTICAL_ALIGN_SUB: u32=1
+const LA_VERTICAL_ALIGN_SUPER: u32=2
+const LA_VERTICAL_ALIGN_TOP: u32=3
+const LA_VERTICAL_ALIGN_TEXT_TOP: u32=4
+const LA_VERTICAL_ALIGN_MIDDLE: u32=5
+const LA_VERTICAL_ALIGN_BOTTOM: u32=6
+const LA_VERTICAL_ALIGN_TEXT_BOTTOM: u32=7
+const LA_VERTICAL_ALIGN_LENGTH: u32=8
+
+const LA_GRID_TRACK_SIZE_AUTO: u32=0
+const LA_GRID_TRACK_SIZE_MIN_CONTENT: u32=1
+const LA_GRID_TRACK_SIZE_MAX_CONTENT: u32=2
+const LA_GRID_TRACK_SIZE_LENGTH: u32=3
+const LA_GRID_TRACK_SIZE_FR: u32=4
+const LA_GRID_TRACK_SIZE_MIN_MAX: u32=5
+const LA_GRID_TRACK_SIZE_FIT_CONTENT: u32=6
+const LA_GRID_TRACK_SIZE_MIN_LENGTH: u32=7
+
+const LA_GRID_FLOW_AXIS_ROW: u32=0
+const LA_GRID_FLOW_AXIS_COLUMN: u32=1
+
+const LA_GRID_PACKING_SPARSE: u32=0
+const LA_GRID_PACKING_DENSE: u32=1
+
+const LA_GRID_LINE_AUTO: u32=0
+const LA_GRID_LINE_LINE: u32=1
+const LA_GRID_LINE_SPAN: u32=2
+
+const LA_GRID_ALIGNMENT_STANDARD: u32=0
+const LA_GRID_ALIGNMENT_SAFE: u32=1
+const LA_GRID_ALIGNMENT_SELF_START: u32=2
+const LA_GRID_ALIGNMENT_SELF_END: u32=3
+const LA_GRID_ALIGNMENT_LEFT: u32=4
+const LA_GRID_ALIGNMENT_RIGHT: u32=5
+
+const LA_GRID_FLOW_TOLERANCE_NORMAL: u32=0
+const LA_GRID_FLOW_TOLERANCE_LENGTH: u32=1
+const LA_GRID_FLOW_TOLERANCE_INFINITE: u32=2
+
+const LA_INTRINSIC_SIZE_KEYWORD_MIN_CONTENT: u32=1
+const LA_INTRINSIC_SIZE_KEYWORD_MAX_CONTENT: u32=2
+const LA_INTRINSIC_SIZE_KEYWORD_FIT_CONTENT: u32=3
+
+const LA_COLUMN_FILL_AUTO: u32=0
+const LA_COLUMN_FILL_BALANCE: u32=1
+
+const LA_CACHE_KIND_LAYOUT: u32=0
+const LA_CACHE_KIND_MEASURE: u32=1
+
+sum LaReceiptOp:
+	Insert
+	Update
+	Replace
+	Remove
+	Reorder
+
+const LA_LEAF_SIZING_INTRINSIC: u32=0
+const LA_LEAF_SIZING_BLOCK: u32=1
+const LA_LEAF_SIZING_BLOCK_TEXT: u32=2
+const LA_LEAF_SIZING_REPLACED: u32=3
+const LA_LEAF_SIZING_BUTTON: u32=4
+
+sum LaPoll:
+	Yielded
+	NeedsShaping
+	Done
+	Refused
+
+sum LaQuestionKind:
+	Layout
+	Measure
+	Intrinsic
+
+sum LaFrameAnswer:
+	Layout
+	Intrinsic
+
+sum LaLayoutRefusal:
+	UnlinkedSolver
+	UnsupportedSpace
+	UnsupportedFragmentation
+	Busy
+	UnknownNode
+	UnsupportedWritingMode
+	MisplacedFlexItemKeywords
+	GridTrackLimit
+	InvalidLength
+	Leaf
+
+const LA_SOLVER_BLOCK: u32=0
+const LA_SOLVER_FLEX: u32=1
+const LA_SOLVER_GRID: u32=2
+const LA_SOLVER_TABLE: u32=3
+const LA_SOLVER_STICKY: u32=4
+const LA_SOLVER_COLUMNS: u32=5
+const LA_SOLVER_SHAPES: u32=6
+const LA_SOLVER_BALANCE: u32=7
+
+const LA_SHAPE_FAILURE_UNAVAILABLE: u32=0
+const LA_SHAPE_FAILURE_SESSION_CLOSED: u32=1
+const LA_SHAPE_FAILURE_INVALID_REPLY: u32=2
+
+sum LaFrameStep:
+	Continue
+	Ask
+	Shape
+	Finish
+	Refuse
+
+const LA_WRITE_DISPOSITION_APPLIED: u32=0
+const LA_WRITE_DISPOSITION_QUEUED: u32=1
+const LA_WRITE_DISPOSITION_READ_ONLY: u32=2
+
+const LA_NODE_KEY_ANONYMOUS_TEXT: u32=0x80000000
+const LA_BREAK_RULES_COLUMN: u32=0
+const LA_BREAK_RULES_COLUMN_CONTENT: u32=1
+const LA_SUBTREE_HINTS_NODE_NO_OWN_INLINE_BASIS: u8=1
+const LA_SUBTREE_HINTS_NODE_FIXED_PX_INLINE: u8=2
+const LA_AVAILABLE_DEFINITE: u32=0
+const LA_AVAILABLE_MIN_CONTENT: u32=1
+const LA_AVAILABLE_MAX_CONTENT: u32=2
+const LA_UNIT_DIAGNOSTIC_NAN_INPUT: u32=0
+const LA_UNIT_DIAGNOSTIC_ZERO_DENOMINATOR: u32=1
+const LA_UNIT_DIAGNOSTIC_SATURATED: u32=2
+const LA_UNIT_DIAGNOSTIC_FACTOR_CLAMPED: u32=3
+const LA_UNIT_DIAGNOSTIC_NEEDS_INTRINSIC_SIZE: u32=4
+
+// Indices address the owning table for this session. A span is a contiguous
+// run there. Text ranges use exclusive byte ends even for an invalid request.
+record LaSpan:
+	start: u32
+	count: u32
+
+record LaRange:
+	start: u32
+	end: u32
+
+record LaOptionalSpan:
+	present: bool
+	value: LaSpan
+
+record LaOptionalId:
+	present: bool
+	id: u32
+
+record LaOptionalRevision:
+	present: bool
+	value: u64
+
+record LaNodeKey:
+	index: u32
+	generation: u32
+
+record LaOptionalNode:
+	present: bool
+	node: LaNodeKey
+
+record LaLayoutPoint:
+	x: i32
+	y: i32
+
+record LaLayoutSize:
+	width: i32
+	height: i32
+
+record LaLayoutSides:
+	top: i32
+	right: i32
+	bottom: i32
+	left: i32
+
+record LaAxes:
+	x: bool
+	y: bool
+
+record LaAvailable:
+	tag: u32
+	raw: i32
+
+record LaOffer:
+	first: LaAvailable
+	second: LaAvailable
+
+record LaWriting:
+	mode: u32
+	direction: u32
+
+record LaMarginStrut:
+	positive: i32
+	negative: i32
+
+record LaFragmentainer:
+	available_block: i32
+	break_rules: u32
+
+record LaBaselines:
+	first: LaOptionalUnit
+	last: LaOptionalUnit
+
+record LaStaticPositionRect:
+	size: LaLayoutSize
+	align: LaIndexPair
+
+record LaPositioningContainer:
+	padding_box: LaLayoutRect
+	writing: LaWriting
+
+record LaOutOfFlow:
+	node: LaNodeKey
+	static_position: LaLayoutPoint
+	static_writing: LaWriting
+	has_static_rect: bool
+	static_rect: LaStaticPositionRect
+	has_containing_block: bool
+	containing_block: LaPositioningContainer
+
+record LaCounts:
+	first: u64
+	second: u64
+
+record LaSubtreeDeps:
+	percentage: LaCounts
+	calc: LaCounts
+	available_block: u64
+	viewport: u64
+	clearance: u64
+	nan_lengths: u64
+
+record LaSubtreeHints:
+	unproven_natural_height: u64
+	intrinsic_depends_on_block: u64
+	node_flags: u8
+
+// Preserve authored binary32 payloads. Validate before transfer.
+record LaAspectRatio:
+	width: u32
+	height: u32
+
+record LaPreferredRatio:
+	ok: bool
+	diagnostic: u32
+	present: bool
+	value: LaAspectRatio
+
+record LaFixed:
+	present: bool
+	raw: i32
+	definite: bool
+
+record LaBasis:
+	first: LaOptionalUnit
+	second: LaOptionalUnit
+
+record LaConstraintSpace:
+	available: LaOffer
+	fixed_inline: LaFixed
+	fixed_block: LaFixed
+	percent_basis: LaBasis
+	ignore_own_size: LaAxes
+	ignore_own_bounds: LaAxes
+	layout_root: bool
+	new_formatting_context: bool
+	margin_strut: LaMarginStrut
+	has_bfc_offset: bool
+	bfc_offset: LaLayoutPoint
+	clearance_floor: LaOptionalUnit
+	exclusions: LaOptionalId
+	has_fragmentainer: bool
+	fragmentainer: LaFragmentainer
+	incoming_break: LaOptionalId
+	writing: LaWriting
+	env: u64
+
+record LaIntrinsicInput:
+	writing: LaWriting
+	epoch: u64
+	env: u64
+	percent_basis: LaBasis
+	definite_block: LaOptionalUnit
+	ignore_preferred_inline_size: bool
+	ignore_inline_bounds: bool
+
+record LaExclusionRect:
+	rect: LaLayoutRect
+	side: u32
+
+record LaExclusionSpace:
+	rects: LaSpan
+
+record LaLeafMemo:
+	epoch: u64
+	env: u64
+	min_w: i32
+	max_w: i32
+	nat_h: i32
+	nat_baseline: i32
+	nat_block_cap: i32
+	last_w: i32
+	last_h: i32
+	last_baseline: i32
+	last_block_cap: i32
+
+record LaLeafSizing:
+	tag: u32
+	em_inline: u8
+	em_block: u8
+	ratio_from_host: bool
+
+// Style tables. An expression or track tree uses indices into its own table.
+// The raw word is binary32 for Px/Percent, a CalcId or a keyword otherwise.
+record LaAuthoredPercentage:
+	coeff_lo: u32
+	coeff_hi: u32
+	exponent: i32
+
+record LaLengthValue:
+	tag: u32
+	word: u32
+	percent: LaAuthoredPercentage
+
+record LaLengthPair:
+	first: LaLengthValue
+	second: LaLengthValue
+
+record LaLengthSides:
+	top: LaLengthValue
+	right: LaLengthValue
+	bottom: LaLengthValue
+	left: LaLengthValue
+
+record LaResolvedLength:
+	ok: bool
+	diagnostic: u32
+	value: LaOptionalUnit
+
+record LaCalcExpression:
+	px: f64
+	fraction: f64
+	percent: LaAuthoredPercentage
+
+record LaCalcComparison:
+	binary: bool
+	operation: u32
+	length_power: i32
+	arguments: LaSpan
+	nodes: u32
+
+record LaCalcTerm:
+	tag: LaCalcValue
+	linear: LaCalcExpression
+	number: f64
+	comparison: LaCalcComparison
+
+record LaGridTrackSize:
+	tag: u32
+	lengths: LaLengthPair
+	fr: f32
+	min_max: LaIndexPair
+
+record LaGridStyle:
+	columns: LaSpan
+	rows: LaSpan
+
+record LaGridAutoFlow:
+	axis: u32
+	packing: u32
+
+record LaGridLine:
+	tag: u32
+	line: i32
+	span: u32
+
+record LaGridAlignment:
+	tag: u32
+	align_self: u32
+	safe: bool
+
+record LaGridFlowTolerance:
+	tag: u32
+	length: LaLengthValue
+
+record LaGridAutoRepeat:
+	at: u32
+	tracks: LaSpan
+	fit: bool
+
+record LaGridContainerStyle:
+	auto_flow: LaGridAutoFlow
+	auto_columns: LaSpan
+	auto_rows: LaSpan
+	column_repeat: LaOptionalId
+	row_repeat: LaOptionalId
+	justify_items: LaGridAlignment
+	align_items: LaGridAlignment
+	flow_tolerance: LaGridFlowTolerance
+	track_limit: LaOptionalId
+
+record LaGridItemStyle:
+	inline_start: LaGridLine
+	inline_end: LaGridLine
+	block_start: LaGridLine
+	block_end: LaGridLine
+	justify_self: LaGridAlignment
+	align_self: LaGridAlignment
+
+record LaColumnStyle:
+	count: u32
+	width: LaOptionalUnit
+	gap: LaLengthValue
+	fill: u32
+	spans_all: bool
+	avoid_inside: bool
+	breaks: LaIndexPair
+	clone_decorations: bool
+
+record LaFlexOutset:
+	by: LaLayoutSides
+	fixed: i32
+
+record LaFlexItemKeywords:
+	bits: u8
+
+// Split off the exact portion read and replaced by HostBlock.
+record LaHostStyle:
+	position: u32
+	box_sizing: u32
+	size: LaLengthPair
+	max_size: LaLengthPair
+	margin: LaLengthSides
+	padding: LaLengthSides
+	border: LaLayoutSides
+	inset: LaLengthSides
+
+record LaBoxStyle:
+	host: LaHostStyle
+	display: u32
+	writing: LaWriting
+	leaf_sizing: LaLeafSizing
+	hypothetical_inline: bool
+	min_size: LaLengthPair
+	trimmed_margins: u8
+	float_side: u32
+	clear: u32
+	overflow: LaIndexPair
+	scrollbar_gutter: LaLayoutSides
+	flex_direction: u32
+	flex_wrap: u32
+	flex_grow: f32
+	flex_shrink: f32
+	flex_basis: LaLengthValue
+	flex_outset: LaOptionalId
+	flex_item_keywords: LaFlexItemKeywords
+	justify_content: u32
+	align_items: u32
+	align_self: u32
+	align_content: u32
+	gap: LaLengthPair
+	columns: LaOptionalId
+	order: i32
+	has_aspect_ratio: bool
+	aspect_ratio: LaAspectRatio
+	aspect_ratio_content_box: bool
+	grid: LaGridStyle
+	grid_container: LaGridContainerStyle
+	grid_item: LaGridItemStyle
+	absolute_clearance: LaLayoutSides
+	inset_credit: u8
+	resolved_deps: LaSubtreeDeps
+
+record LaTextIndent:
+	amount: LaLengthValue
+	hanging: bool
+	each_line: bool
+
+record LaTabSize:
+	tag: u32
+	spaces: f32
+	length: i32
+
+record LaTextTransform:
+	text_case: u32
+	full_width: bool
+	full_size_kana: bool
+
+record LaTextProperties:
+	indent: LaTextIndent
+	has_tab_size: bool
+	tab_size: LaTabSize
+	transform: LaTextTransform
+	has_line_height_number: bool
+	line_height_number: f32
+
+record LaLineHeightValue:
+	tag: u32
+	number: f32
+	length: LaLengthValue
+
+record LaVerticalAlign:
+	tag: u32
+	length: LaLengthValue
+
+record LaFontInstance:
+	index: u32
+	size_bits: u32
+
+record LaFontStyle:
+	font: LaFontInstance
+	size: f32
+	weight: u32
+	features: u32
+
+record LaTextStyle:
+	font: LaFontStyle
+	lang: u32
+	white_space: u32
+	line_break: u32
+	word_break: u32
+	overflow_wrap: u32
+	text_wrap: u32
+	text_align: u32
+	vertical_align: LaVerticalAlign
+	unicode_bidi: u32
+	letter_spacing: i32
+	word_spacing: i32
+	line_height: LaOptionalUnit
+	properties: LaOptionalId
+	orphans: u8
+	widows: u8
+
+record LaTextVersion:
+	version: u64
+
+record LaNodeInfo:
+	style: u32
+	children: LaSpan
+	deps: LaSubtreeDeps
+	hints: LaSubtreeHints
+	epoch: u64
+	style_epoch: u64
+	has_text: bool
+	has_leaf: bool
+
+// Paragraphs, shaping and lines. Glyph floats are raw binary32 words in
+// persistent storage, including -0 and distinct NaN payloads for hashing.
+record LaGlyph:
+	id: u32
+	advance: u32
+	x_offset: u32
+	y_offset: u32
+	cluster: u32
+
+record LaFontMetrics:
+	ascent: f32
+	descent: f32
+	line_gap: f32
+	x_height: f32
+	alphabetic_baseline: f32
+	ideographic_baseline: f32
+	hanging_baseline: f32
+
+record LaShapeParagraph:
+	id: u32
+	text: LaSpan
+	hash: u64
+
+record LaShapeRequest:
+	paragraph: LaSpan
+	shared: LaOptionalId
+	target: LaRange
+	context: LaRange
+	font: LaFontInstance
+	features: u32
+	level: u8
+	script: u32
+	lang: u32
+
+record LaShapeInput:
+	paragraph: LaShapeParagraph
+	target: LaRange
+	context: LaRange
+	font: LaFontInstance
+	features: u32
+	level: u8
+	script: u32
+	lang: u32
+	metric_revision: u64
+
+record LaShapeTicket:
+	session: u64
+	generation: u64
+	job_id: u64
+	node: LaNodeKey
+	epoch: u64
+	run_index: u32
+
+record LaShapeBatch:
+	requests: LaSpan
+
+record LaShapedRun:
+	glyphs: LaSpan
+	font: LaFontInstance
+	unsafe_to_break: LaOptionalSpan
+	unsafe_to_concat: LaOptionalSpan
+
+record LaShapeResult:
+	ok: bool
+	run: u32
+	failure: u32
+
+record LaShaperCapabilities:
+	range_in_context: bool
+	unsafe_to_break: bool
+	unsafe_to_concat: bool
+
+record LaSegmentation:
+	boundaries: LaSpan
+	provider: LaSpan
+	version: LaSpan
+
+record LaDeterministicShaper:
+	em: f32
+
+record LaLineSelectionExtension:
+	source: LaRange
+	advance: i32
+
+record LaLineTextRange:
+	character: u32
+	source: LaRange
+	position: LaLayoutPoint
+	width: i32
+
+record LaLineGlyph:
+	glyph: LaGlyph
+	face: u32
+	source: LaRange
+	position: LaLayoutPoint
+
+record LaLineAtomic:
+	node: LaNodeKey
+	source: LaRange
+	bounds: LaLayoutRect
+
+record LaLineRecord:
+	bytes: LaRange
+	source: LaRange
+	origin: LaLayoutPoint
+	height: i32
+	baseline: i32
+	used: i32
+	forced: bool
+	glyphs: LaSpan
+	text_ranges: LaSpan
+	has_selection_extension: bool
+	selection_extension: LaLineSelectionExtension
+	inline_extent: LaUnitPair
+	atomics: LaSpan
+
+// Graph data. Copying these values never changes the reference balance.
+// Only the owning list or publication operations may acquire their edges.
+record LaPlacedChild:
+	offset: LaLayoutPoint
+	fragment: u32
+
+record LaChildList:
+	directory: u32
+	count: u32
+
+record LaScrollGeometry:
+	port: LaLayoutRect
+	overflow: LaLayoutRect
+
+record LaFragmentKey:
+	space: u32
+	epoch: u64
+
+record LaFragment:
+	node: LaNodeKey
+	index: u32
+	key: LaFragmentKey
+	size: LaLayoutSize
+	children: LaChildList
+	lines: LaOptionalId
+	overflow: LaLayoutRect
+	has_scroll: bool
+	scroll: LaScrollGeometry
+	baselines: LaBaselines
+	padding: LaLayoutSides
+	border: LaLayoutSides
+	bfc_block_offset: LaOptionalUnit
+	self_collapsing: bool
+	end_margin_strut: LaMarginStrut
+	exclusions_out: LaOptionalId
+	break_token: LaOptionalId
+	out_of_flow: LaSpan
+	proof: u32
+	provisional: LaOptionalRevision
+
+record LaRecordedColumn:
+	pieces: LaSpan
+	next: LaOptionalSpan
+	start: i32
+	reach: i32
+
+record LaColumnRecord:
+	node: LaNodeKey
+	content: u32
+	column_width: i32
+	block_size: i32
+	columns: LaSpan
+
+record LaLaneItemRecord:
+	start_lane: u32
+	span: u32
+	stack_start: i32
+	outer_stack: i32
+
+record LaLaneItemList:
+	directory: u32
+	count: u32
+
+record LaLaneCheckpoint:
+	item_idx: u32
+	cursor: u32
+	running_pos: LaSpan
+	has_item: u64
+
+record LaLanesRecord:
+	fragment: u32
+	space: u32
+	run_serial: u64
+	grid_axis: u8
+	track_starts: LaSpan
+	track_sizes: LaSpan
+	equal_tracks: bool
+	grid_gap: i32
+	stack_gap: i32
+	tolerance: i64
+	tolerance_infinite: bool
+	content_start: LaLayoutPoint
+	padding: LaLayoutSides
+	border: LaLayoutSides
+	justify_items: LaGridAlignment
+	align_items: u32
+	checkpoints: LaSpan
+	overflow_contained: bool
+	tail_cursor: u32
+	tail_running_pos: LaSpan
+	tail_has_item: u64
+	items: LaLaneItemList
+
+// Scene data. Operation payloads are interpreted by tag. Replace reads
+// parent and offset only. Reorder reads only ordinal.
+record LaCanonicalTree:
+	root: u32
+	fragments: LaSpan
+	spaces: LaSpan
+	exclusions: LaSpan
+	lines: LaSpan
+	breaks: LaSpan
+
+record LaSceneKey:
+	node: LaNodeKey
+	index: u32
+
+record LaGeometry:
+	size: LaLayoutSize
+	overflow: LaLayoutRect
+	has_scroll: bool
+	scroll: LaScrollGeometry
+	padding: LaLayoutSides
+	border: LaLayoutSides
+	lines: LaOptionalId
+	baselines: LaBaselines
+
+record LaPlacement:
+	has_parent: bool
+	parent: LaSceneKey
+	offset: LaLayoutPoint
+	ordinal: u32
+
+record LaSceneRecord:
+	geometry: LaGeometry
+	placement: LaPlacement
+
+record LaReceiptEntry:
+	tag: LaReceiptOp
+	key: LaSceneKey
+	value: LaSceneRecord
+
+record LaLayoutReceipt:
+	base_root: LaOptionalId
+	new_root: u32
+	ops: LaSpan
+
+record LaPublishedBox:
+	fragment: LaFragment
+	origin_x: i64
+	origin_y: i64
+	parent: LaOptionalId
+
+record LaPaintStyle:
+	z_index: LaOptionalUnit
+	isolates: bool
+
+record LaPaintFragment:
+	node: LaNodeKey
+	index: u32
+	bounds: LaLayoutRect
+	visible_bounds: LaLayoutRect
+
+record LaEdges:
+	x0: i32
+	y0: i32
+	x1: i32
+	y1: i32
+
+record LaOptionalSides:
+	top: LaOptionalUnit
+	right: LaOptionalUnit
+	bottom: LaOptionalUnit
+	left: LaOptionalUnit
+
+record LaStickyConstraint:
+	root: LaNodeKey
+	epoch: u64
+	scroller: LaOptionalNode
+	natural: LaEdges
+	limits: LaEdges
+	port: LaEdges
+	insets: LaOptionalSides
+	writing: LaWriting
+
+// Polling and transactions. Debug-only tracing stays beside the release
+// budget. Values from this section cannot carry a borrowed table pointer.
+record LaBudget:
+	remaining: u32
+	spent: u32
+
+record LaFlexPathCounts:
+	node: LaNodeKey
+	stack: u32
+	general: u32
+
+record LaLayoutWork:
+	line_boxes: u32
+	inline_pieces: u32
+	grid_ratio_items: u32
+	grid_limit_tracks: u32
+	flex_items: u32
+	flex_baseline_items: u32
+	child_questions: u32
+	cyclic_leaf_maxima: u32
+	cyclic_leaf_preferred: u32
+	aligned_block_records: u32
+	scroll_rectangles: u32
+	exclusion_visits: u32
+	column_answers: u32
+	column_placements: u32
+	column_overflow_tracks: u32
+	column_static_probes: u32
+	column_static_anchors: u32
+	column_position_probes: u32
+	column_position_pieces: u32
+	column_retained: u32
+	positioned_place_reads: u32
+
+record LaDebugBudget:
+	budget: LaBudget
+	has_flex_paths: bool
+	flex_paths: LaFlexPathCounts
+	layout_work: LaLayoutWork
+
+record LaAcceptedLayout:
+	root: u32
+	receipt: LaLayoutReceipt
+
+record LaQuestion:
+	solver: u32
+	node: LaNodeKey
+	kind: LaQuestionKind
+	space: LaConstraintSpace
+	intrinsic: LaIntrinsicInput
+
+record LaAnswer:
+	tag: LaFrameAnswer
+	fragment: u32
+	sizes: LaMinMaxSizes
+
+// Detail is the track maximum or a diagnostic/failure discriminant.
+// Name addresses the immutable UTF-8 pool for solver and fragmentation errors.
+record LaRefusal:
+	tag: LaLayoutRefusal
+	name: LaSpan
+	detail: u32
+
+record LaStepResult:
+	tag: LaFrameStep
+	question: LaQuestion
+	shape: LaSpan
+	answer: LaAnswer
+	refusal: LaRefusal
+
+record LaPollResult:
+	tag: LaPoll
+	batch: LaShapeBatch
+	accepted: LaAcceptedLayout
+	refusal: LaRefusal
+
+record LaStepContext:
+	prior: LaOptionalId
+	tree: u32
+	arena: u32
+	node: LaNodeKey
+	has_key: bool
+	key: LaFragmentKey
+	has_child: bool
+	child_ok: bool
+	child: LaAnswer
+	child_error: LaRefusal
+	child_proof: LaOptionalId
+	provisional: LaOptionalRevision
+	shaping: LaSpan
+	inline_cache: LaOptionalId
+
+record LaChildResume:
+	tree: u32
+	arena: u32
+	node: LaNodeKey
+	children: LaChildList
+	first: u32
+	end: u32
+
+record LaColdObs:
+	parent: LaNodeKey
+	parent_solver: u32
+	parent_run: u64
+	child: LaNodeKey
+	child_solver: u32
+	child_run: LaOptionalRevision
+	fragment: u32
+	space: u32
+	ineligible: bool
+	measure_unconstrained_block: bool
+	has_intrinsic_sizes: bool
+	intrinsic_sizes: LaMinMaxSizes
+
+record LaRevalidationResult:
+	receipts: LaSpan
+	retired: LaSpan
+	full_roots: u32
+	short_circuits: u32
+	nodes_revalidated: u32
+	spent: u32
+	child_questions: u32
+	measured_leaf_questions: u32
+
+// Host sizing and forwarding request values. A query borrows no service.
+// The caller supplies exactly one completion, then resumes with the same draft.
+record LaHostResolution:
+	top: LaResolvedLength
+	right: LaResolvedLength
+	bottom: LaResolvedLength
+	left: LaResolvedLength
+	inset_top: LaResolvedLength
+	inset_bottom: LaResolvedLength
+	max_inline: LaResolvedLength
+	max_block: LaResolvedLength
+
+record LaHostAction:
+	request: u32
+	length: LaLengthValue
+	basis: i32
+	diagnostic: u32
+
+record LaForwardStyle:
+	position: u32
+	writing: LaWriting
+	border: LaLayoutSides
+	gutter: LaLayoutSides
+	overflow: LaIndexPair
+
+record LaStaticSpace:
+	low: i32
+	size: i32
+
+// PageKey preserves the entire slot, including the high half of a custom key.
+// Marks use caller-owned words. Entries counts occupied three-word nodes.
+record LaPageKey:
+	lo: u64
+	hi: u64
+
+record LaDefaultHasher:
+	state: u64
+
+record LaNodeMarks:
+	entries: u32
+	count: u32
+
+// The owner of a live accepted root holds one space and one fragment.
+// A removed or replaced row transfers both holds back to its caller.
+record LaAcceptedRoot:
+	space: u32
+	solver: u32
+	fragment: u32

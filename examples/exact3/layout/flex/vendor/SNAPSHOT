@@ -1,6 +1,6 @@
-Laser b6a8643bd, examples/exact3
+Laser 03cc742837, examples/exact3
 layout/api shared, core, lengths, text, lists, tree, graph, scene, views, leaf,
 observe, jobs, txn and root projections
 layout/unit types, lib and distribution
-layout/block shared, bands, geometry, flow/align and position/positioned
+layout/block shared, bands, geometry, shared/alignment, flow/align and position/positioned
 base/snapshot/006 table, text, libm integral, selection, fused, cube and power

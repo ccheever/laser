@@ -221,15 +221,44 @@ def patch_lifecycle(src,adapter):
     data=data.replace('self.closed || self.words[3] != 0','ash::ash_inbox_flags(&self.words[..],self.closed).unwrap()&2!=0')
     path.write_text(data.replace('StampedLifecycle, LIFECYCLE_CAPACITY};','StampedLifecycle};'))
     path=src/'crossing.rs'
-    data=replace(path.read_text(),'        let was_focused =','            let deferred =','''        let tag=lifecycle::pack(stamp.edge).0;
-        let flags=ash::ash_apply(tag,accepted,self.resumed,self.window_focused).unwrap();
-        self.resumed=flags&1!=0;
-        self.window_focused=flags&2!=0;
-        let focused=flags&3==3;
-        if flags&4!=0 {
+    data=replace(path.read_text(),'    loss_waits: bool,','    #[cfg(any(target_os = "android", all(test, target_os = "linux")))]', '    delivery: ash::AshFrame,\n')
+    data=replace(data,'            loss_waits: false,','            #[cfg(any(target_os = "android", all(test, target_os = "linux")))]','            delivery: Default::default(),\n')
+    data=replace(data,'        let was_focused =','            self.lifecycle.push(stamp);','''        let tag=lifecycle::pack(stamp.edge).0;
+        let transition=ash::ash_transition(&mut self.delivery,tag,accepted).unwrap();
+        let mut effect=0;
+        if transition!=0 {
+            let focused=transition==2;
+            let backlog=!self.deferred_focus.is_empty();
+            let admitted=!backlog && Arc::make_mut(&mut self.inputs).focus(focused,input_ns,stamp.at_ns);
+            effect=ash::ash_defer(backlog,admitted,focused,u32::try_from(self.inputs.len()).unwrap()).unwrap();
+            if effect&1!=0 {
+                debug_assert!(self.deferred_focus.len() < LIFECYCLE_CAPACITY);
+                Arc::make_mut(&mut self.deferred_focus).push_back((focused,input_ns,stamp.at_ns));
+            }
+        }
+        if ash::ash_delivery(&mut self.delivery,tag,accepted,effect,self.lifecycle.len() as u32).unwrap() {
 ''')
-    data=replace(data,'            if self.loss_waits\n                && matches!', '                self.save_suffix.get_or_insert','            if ash::ash_save(tag,self.loss_waits).unwrap() {\n')
-    path.write_text(data.replace('StampedLifecycle, LIFECYCLE_CAPACITY};','StampedLifecycle};'))
+    # Unmodified release_order seeds clear the same state the real drain reads.
+    data+='''
+#[cfg(test)]
+impl<W> std::ops::Deref for State<W> {
+    type Target=ash::AshFrame;
+    fn deref(&self)->&Self::Target { &self.delivery }
+}
+#[cfg(test)]
+impl<W> std::ops::DerefMut for State<W> {
+    fn deref_mut(&mut self)->&mut Self::Target { &mut self.delivery }
+}
+#[cfg(test)]
+trait SeedCut { fn take(&mut self)->Option<usize>; }
+#[cfg(test)]
+impl SeedCut for u32 {
+    fn take(&mut self)->Option<usize> {
+        std::mem::take(self).checked_sub(1).map(|n|n as usize)
+    }
+}
+'''
+    path.write_text(data)
     path=src/'input.rs'
     data=replace(path.read_text(),'        if focused != self.focused {','            self.focused = focused;', '''        let effect=ash::ash_focus(self.focused,focused,u32::try_from(self.len()).unwrap()).unwrap();
         if effect==0 {return false}

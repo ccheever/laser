@@ -957,3 +957,52 @@ layout and the transaction used by the joined test. The CLI builder
 checks child ranges, stages the batch and hands the written prefix to
 the kernel. The bake group owns integration with resource lifetimes
 and patch application. No coverage row is promoted by that example.
+
+### Policy publication on 3214567e
+
+The new policy check passed 1,806 cases and 45 bypasses, including a
+skipped initial workspace call and a replaced per-file limit. Of 440
+mutation samples 430 were rejected and ten are in the paths ledger.
+The first read run left eight differences unobserved. The new cases
+probe an empty file component, an empty listing root, a terminal cursor,
+invalid path bytes, mismatched limit errors, an error marker at byte
+zero, an oversize relative prefix and a root already ending in slash.
+All 40 read mutations now fail. Construction publishes both limits on
+a successful open. K handles accounting before UTF-8 conversion. This
+still leaves host directory storage and the choice of captured versus
+on-disk diagnostic input in the adapter.
+
+### Agent manifest publication on 3214567e
+
+The checkpoint is now part of the K tool transaction. It validates
+all 15 fields before advancing the cursor and requires a well-formed
+committed range. Rust supplies loans and copies the K result. The
+first mutation sample exposed missing coverage of a malformed success
+from the producer. With new cases that check the unchanged cursor,
+the commit sample rejected all 37 changes. K also constructs every
+field of the public web tuple. Its replay compares 21 complete Rust
+tuples. Checking a selected tool ID alone would miss field swaps.
+
+The group passed 377 native tests, 39 wasm32 commits, 21 wasm32
+projections and 22 controls. Seed da7a17c9 exercised a million plans
+including 250,094 refusals and 499,840 sends. Of 552 sampled changes,
+529 were rejected and 23 were equivalent. None timed out. Changing
+the web source cursor at end of input could only affect the loop
+after all IDs had been selected. An independent change to the ID
+cursor instead failed 14 of 21 cases. The other new survivor follows
+a latched short-buffer failure through an unsuccessful tuple close.
+Both are recorded in agent/mutation-survivors.tsv. The combined
+unmodified suites remain a separate gate.
+
+### Provider selection at 03cc742837
+
+The lower owner supplies checked compilation, rows and parameters as
+separate K modules. Its generator stopped at the second declaration
+of CL_TAGS_BAD. The design row provider selects the same constant
+as the tags group. The consumer removes one identical line before
+the owner's reachability pass. No other declaration is changed.
+Run `python3 -B oracle/lower_snapshot.py --check` with the lane
+environment to compare all ten sibling files and run the owner's
+suite. On 3214567e all 66 tests passed in three native arms and
+on wasm32. These include 662 Rust comparisons, grouped in 46 tests.
+The generated operations retain the source generator's whitespace.

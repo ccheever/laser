@@ -16,7 +16,7 @@ contain@tree	if old!=0xffffffff and p3_tree_contains	if false and p3_tree_contai
 suspend@query	r.count<ids.len	r.count<=ids.len
 prune@query	r.prior==parent and p3_mesh_overlaps	r.prior==parent and not p3_mesh_overlaps
 resume@query	r.prior==left and s[at+9]!=0	false
-admission@query	other>id or not p3_tree_gone	other<id or not p3_tree_gone
+admission@query	other<id and p3_tree_gone	other>id and p3_tree_gone
 retain@query	if not p3_tree_gone(s: moves, n:, id: a) and	if true and
 unique@query	if count==0 or value!=s[(count-1)]:	if true:
 partial@query	t.partial=t.partial+1	t.partial=t.partial+2
@@ -59,3 +59,41 @@ proxy_material	if not p3_proxy_finite(friction): return 1	if false: return 1
 proxy_restitution	restitution<=1.0	restitution<1.0
 proxy_no_collider	if not present and arm!=0.0: return 3	if false: return 3
 proxy_negative	if arm<0.0: return 4	if arm<=0.0: return 4
+slot_length@slots	count>loan.len	count>=loan.len
+slot_output@slots	count>ids.len	count>=ids.len
+slot_hole@slots	if row.occupied==0:	if false:
+slot_tag@slots	row.occupied!=1	row.occupied==1
+slot_index@slots	key&0xffffffff)!=i	key&0xffffffff)==i
+slot_trim@slots	edit slots:, limit:)	edit slots:, limit: 0)
+slot_origin@slots	ids[n]=next	ids[n]=n
+slot_start@slots	start=next+1	start=next
+slot_count@slots	count: n, extent:	count: 0, extent:
+node_height@nodes	if row.height==0:	if row.height!=0:
+node_parent@nodes	var next=row.parent	var next=0xffffffff
+node_left@nodes	else: next=row.left	else: next=row.right
+node_right@nodes	row.height!=0: next=row.right	row.height!=0: next=row.left
+node_leaf@nodes	other: row.first	other: 0
+node_charge@nodes	r.visits=r.visits+1	r.visits=r.visits+2
+node_failure@nodes	refused.count=0xffffffff	refused.count=0
+node_end@nodes	if r.at!=0xffffffff: r.count=0xffffffff	if false: r.count=0xffffffff
+hit_cursor@nodes	slot: r.count	slot: 0
+hit_count@nodes	r.count=p3_hit_id	let dropped=p3_hit_id
+hit_self@../shared/tree_hits	other==id or	false or
+hit_order@../shared/tree_hits	other<id and moved	other>id and moved
+hit_low@../shared/tree_hits	dst[2*slot]=id	dst[2*slot]=other
+hit_high@../shared/tree_hits	dst[2*slot+1]=other	dst[2*slot+1]=id
+hit_bound@../shared/tree_hits	if kept>bound:	if kept>=bound:
+hit_advance@../shared/tree_hits:1	return slot+1	return slot
+incidence_current@incidence	if not live: return current	if false: return current
+incidence_lower@incidence	if b>top:	if b<top:
+incidence_shrink@incidence	if top<current:	if top>current:
+incidence_extent@incidence	return top+1	return top
+incidence_max@incidence	if top==0xffffffff:	if false:
+incidence_size@incidence	words.len<6 or count>	words.len<6 or count>=
+incidence_side@incidence	words[0]!=owner and	words[0]!=owner or
+incidence_other@incidence	words[at]!=owner and	words[at]!=owner or
+incidence_order@incidence	if i>0 and	if false and
+incidence_action@incidence	row: change, live:	row: change, live: not live
+incidence_room@incidence	rows.len>dst.len/6	rows.len>=dst.len/6
+incidence_part@incidence	low: words[start+4]	low: words[start+5]
+incidence_gen@incidence	dst[j+3]=as_u32(row.b	dst[j+3]=as_u32(row.a

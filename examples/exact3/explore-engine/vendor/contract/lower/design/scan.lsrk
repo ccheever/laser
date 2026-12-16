@@ -1,0 +1,97 @@
+// Each two-word range is (byte start, length) in the borrowed literal.
+@export_abi
+pub fn cl_theme_scan_words(text: Slice[u8], edit ranges: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(text): return CL_NONE
+  var i: u32=0
+  var n: u32=0
+  while i<text.len:
+    if not cl_params_word(text[i]):
+      i+=1
+      continue
+    let start=i
+    while i<text.len and cl_params_word(text[i]): i+=1
+    if ranges.len-n<2: return CL_NONE
+    ranges[n]=start
+    ranges[n+1]=i-start
+    n+=2
+  return n/2
+
+@export_abi
+pub fn cl_theme_scan_dotted_name(word: Slice[u8]) -> bool:
+  if not forma_is_name(word): return false
+  for i in 0..<word.len:
+    if word[i]==46: return true
+  return false
+
+const CL_DESIGN_COLOURS: Slice[u8]=b"light-dark color-mix rgb rgba hsl hsla hwb lab lch oklab oklch color contrast-color -exact-platform-color "
+
+fn cl_design_colour(s: Slice[u8]) -> bool:
+  var start: u32=0
+  for i in 0..<CL_DESIGN_COLOURS.len:
+    if CL_DESIGN_COLOURS[i]==32:
+      if ks_word(text: s, first: 0, end: s.len, pattern: CL_DESIGN_COLOURS.tail(start).take(i-start)): return true
+      start=i+1
+  return false
+
+// The token resolver returns ordered byte starts in this literal. A
+// selected outer colour hides its children. A non-colour wrapper does not.
+// A start at a UTF-8 continuation byte is never a valid word boundary.
+@export_abi
+pub fn cl_theme_scan_expressions(text: Slice[u8], hits: Slice[u32], edit ranges: Slice[u32]) -> u32:
+  facets fuel
+  if not cl_text(text): return CL_NONE
+  for j in 0..<hits.len:
+    let p=hits[j]
+    if p>=text.len or not cl_params_word(text[p]): return CL_NONE
+    if p>0 and cl_params_word(text[p-1]): return CL_NONE
+    if j>0 and hits[j-1]>=p: return CL_NONE
+  var i: u32=0
+  var h: u32=0
+  var n: u32=0
+  while i<text.len:
+    if text[i]!=40:
+      i+=1
+      continue
+    let open=i
+    var start=open
+    while start>0 and cl_params_ident(text[start-1]): start-=1
+    var depth: u32=1
+    var end=open+1
+    while end<text.len and depth!=0:
+      if text[end]==40: depth+=1
+      else if text[end]==41: depth-=1
+      end+=1
+    if depth!=0: break
+    // Rust slices from one byte past the last non-identifier scalar.
+    // A multibyte separator makes that offset a continuation byte.
+    if start>0 and text[start-1]>=128: return CL_NONE-1
+    while h<hits.len and hits[h]<open: h+=1
+    if h<hits.len and hits[h]<end and cl_design_colour(text.tail(start).take(open-start)):
+      if ranges.len-n<2: return CL_NONE
+      ranges[n]=start
+      ranges[n+1]=end-start
+      n+=2
+      i=end
+    else: i=open+1
+  return n/2
+
+// Candidates arrive in literal order. The expression ID denotes exact
+// bytes. Replace a loose occurrence with the first strict occurrence in
+// its original slot, preserving order even for coincident source spans.
+fn cl_theme_scan_bind(ids: Slice[u32], strict: Slice[u8], edit slots, edit chosen: Slice[u32]) -> u32:
+  if ids.len!=strict.len: return CL_NONE
+  for i in 0..<slots.len: slots[i]=CL_NONE
+  var count: u32=0
+  for i in 0..<ids.len:
+    let k=ids[i]
+    if k>=slots.len or strict[i]>1: return CL_NONE
+    let pos=slots[k]
+    if pos==CL_NONE:
+      if count>=chosen.len: return CL_NONE
+      slots[k]=count
+      chosen[count]=i
+      count+=1
+    else if strict[i]==1 and strict[chosen[pos]]==0:
+      chosen[pos]=i
+  return count
