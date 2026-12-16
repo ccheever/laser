@@ -84,6 +84,8 @@ to choose between the two.
 
 ## Three long-term implementation targets
 
+[confirmed] On 2026-12-16 Charlie Cheever moved the active port from Exact3 to [Ibex3](0045-ibex3-port.research.md). The order recorded on December 13 below is historical.
+
 [confirmed] Charlie Cheever, 2026-12-13, wants **the Exact3 framework first and the Ibex3 engine itself second** as long-term targets for Laser K. This sets priorities within [LLP 0011](0011-laser-v2-ibex3-systems-partner.rfc.md#summary). Keep the ability to start an application in either K or TypeScript.
 
 [confirmed] Charlie Cheever, 2026-12-13, added **[Exposé](0034.011-expose-kernel.research.md)** as the third target. Start a new, somewhat Linux-like operating system from scratch in K for Android hardware. Carry forward applicable lessons from bringing up devices. Give the lowest-level operations the highest priority for formal verification.

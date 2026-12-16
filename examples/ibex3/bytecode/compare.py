@@ -1,0 +1,148 @@
+"""Run the K decoder against Ibex3 without modifying the engine checkout."""
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def bridge(source):
+    """Marshal only the enum declarations. Never read the Rust decoding logic."""
+    variants = source.split("pub enum DecodedOp {", 1)[1].split("\n}", 1)[0]
+    encode, decode = [], []
+    for line in variants.splitlines():
+        line = line.split("//")[0].strip()
+        if not line:
+            continue
+        name, args = re.fullmatch(r"(\w+)(.*),", line).groups()
+        if args == "(u8)":
+            fields = [("v", "u8")]
+        elif args:
+            fields = [item.split(": ") for item in args.strip(" {}").split(", ")]
+        else:
+            fields = []
+        pattern, values, writes = [], [], []
+        assert len(fields) <= 6
+        for slot, (field, ty) in zip("abcdef", fields):
+            assert ty in ("u8", "u16", "u32", "i8", "i32", "usize")
+            if ty == "usize":
+                assert field == "target"
+                slot = field
+            pattern.append(field)
+            prefix = "" if field == "v" else f"{field}: "
+            values.append(f"{prefix}r.{slot} as {ty}")
+            writes.append(f"r.{slot} = {field} as _;")
+        form = "({})" if args == "(u8)" else " {{ {} }}" if args else ""
+        pat = name + form.format(", ".join(pattern))
+        val = name + form.format(", ".join(values))
+        encode.append(f"DecodedOp::{pat} => {{ {' '.join(writes)} Opcode::{name} }},")
+        decode.append(f"Opcode::{name} => DecodedOp::{val},")
+    return """
+fn flatten(inst: DecodedInst) -> k::Instruction {
+    let mut r = k::Instruction { pc: inst.pc as u64, width: inst.len as u8,
+        wire: inst.opcode as u8, ..Default::default() };
+    r.op = match inst.op {
+%s
+    } as u8;
+    r
+}
+fn expand(r: k::Instruction) -> DecodedInst {
+    let op = match Opcode::from_u8(r.op).unwrap() {
+%s
+        _ => panic!("noncanonical operation {r:?}"),
+    };
+    DecodedInst { pc: r.pc as usize, len: r.width.into(),
+        opcode: Opcode::from_u8(r.wire).unwrap(), op }
+}
+""" % ("\n".join(encode), "\n".join(decode))
+
+
+def run(args, work):
+    engine = args.ibex.resolve()
+    crate = engine / "crates/ibex-bc"
+    ibex3c = args.ibex3c or engine / "target/release/ibex3c"
+    apps = []
+    for name in ("mini-react-runtime", "sloppy-react-dashboard"):
+        output = work / f"{name}.ibc"
+        subprocess.run([ibex3c, engine / f"bench/apps/{name}.tsx", "-o", output], check=True)
+        apps.append(output)
+    laser = args.laser.resolve()
+    source = HERE / "decode.lsrk"
+    for path in (HERE / "layout.rs", crate / "src/opcode.rs", crate / "src/spec.rs"):
+        shutil.copy(path, work)
+    subprocess.run(["rustc", "+1.99.1", "--edition=2024", "layout.rs"], cwd=work, check=True)
+    subprocess.run([work / "layout"], cwd=work, check=True)
+    table = "".join(f"\\x{b:02x}" for b in (work / "layout.bin").read_bytes())
+    if f'const TABLE: Slice[u8]=b"{table}"' not in source.read_text().splitlines():
+        raise ValueError("K opcode table differs from this Ibex3 revision")
+    subprocess.run([laser, "test", source], check=True)
+    mode = ["--force-all-checks"] if args.forced else ["--lean"]
+    report = json.loads(subprocess.check_output([
+        laser, "build", source, "--release", *mode, "--emit-abi", work,
+        "--static-lib", work / "libdecode.a", "--json"
+    ]))
+    print({k: report[k] for k in ("elapsed_ms", "cache_hit", "checks_emitted",
+                                  "checks_elided", "lean_approved", "lean_total") if k in report},
+          "archive bytes", (work / "libdecode.a").stat().st_size, flush=True)
+    (work / "Cargo.toml").write_text(f"""
+[workspace]
+[package]
+name = "compare"
+version = "0.0.0"
+edition = "2024"
+[[bin]]
+name = "compare"
+path = "main.rs"
+[dependencies]
+ibex-bc = {{ path = {json.dumps(str(crate))} }}
+[features]
+memory = []
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
+""")
+    (work / "build.rs").write_text("""
+fn main() {
+    println!("cargo:rustc-link-search=native={}", env!("CARGO_MANIFEST_DIR"));
+    println!("cargo:rustc-link-lib=static=decode");
+    println!("cargo:rerun-if-changed=libdecode.a");
+}
+""")
+    for name in ("main.rs", "measure.rs", "flat.rs"):
+        shutil.copyfile(HERE / name, work / name)
+    rust = crate / "src"
+    (work / "bridge.rs").write_text(bridge((rust / "decode.rs").read_text()))
+    # Keep the entire disassembler unchanged. Wire its crate imports in main.rs.
+    shutil.copyfile(rust / "disasm.rs", work / "disasm.rs")
+    fmt = (rust / "format.rs").read_text()
+    readers = [re.search(rf"pub\(crate\) fn rd_u{bits}\(.*?\n}}", fmt, re.S)[0]
+               for bits in (16, 32)]
+    (work / "format.rs").write_text("pub use ibex_bc::ModuleView;\n" + "\n".join(readers))
+    cmd = ["cargo", "+1.99.1", "build", "--release", "--offline", "--quiet"]
+    exe = work / "target/release/compare"
+    subprocess.run(cmd, cwd=work, check=True)
+    subprocess.run([exe, "check", *apps], check=True)
+    if args.bench:
+        for i in range(3):
+            subprocess.run([exe, str(i), *apps], check=True)
+        subprocess.run(cmd + ["--features", "memory"], cwd=work, check=True)
+        subprocess.run([exe, "memory", *apps], check=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("ibex", type=Path)
+    parser.add_argument("--ibex3c", type=Path)
+    parser.add_argument("--laser", type=Path, default=HERE.parents[2] / "target/release/laser")
+    parser.add_argument("--forced", action="store_true")
+    parser.add_argument("--bench", action="store_true")
+    with tempfile.TemporaryDirectory(prefix="ibex-decode-") as work:
+        run(parser.parse_args(), Path(work))
