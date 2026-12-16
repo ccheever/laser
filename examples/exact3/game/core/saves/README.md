@@ -87,11 +87,13 @@ installation described by the Rust tree's packageManager pin.
 - `./check.sh` additionally runs the unmodified core and Drift tests
   against the static library in a scratch copy, compares adoption traces,
   checks the release build, tests an early return at each used ABI entry,
-  changes K header fields, payload bindings, digest policy, migration status,
-  description bytes, labels, argument words, queued values and resource
-  bytes, expected shapes, membership, scalar results, event bytes,
-  capability frames, restored words, observed ticks, column rows,
-  evolution decisions, conversions and adoption diagnostics.
+  and changes a successful reply or output buffer at each entry.
+  [The two-resource fixture](oracle/decisions.rs) compares stock Rust
+  with the adapter before testing eleven precise substitutions.
+  Admission errors must select the requested ID, name and class.
+  Inspection, loaded tick, restored values and hash each have independent
+  predictions in [results.py](oracle/adapter/results.py). Other controls
+  check public transcripts, exact byte differences or one named Rust test.
   Separate controls isolate both registration and evolution calls
   during migration. The check verifies their effects and writes
   `evidence.json` in the printed results directory. The [committed
@@ -135,20 +137,31 @@ and WebAssembly, then exercises the same bodies in the production join.
 [Update 6](research.md) added three K sources. The
 [Update 6 sample](mutation-update6.tsv) covers those three with compiler
 335a4d45. The [earlier sample](mutation-audit.tsv) covers the unchanged
-sources on 91ed8193. To sweep one source with the existing three-arm
-runner from the group directory, set SAVES_CORE to the absolute path
-of its parent and run, for example,
+sources on 91ed8193. [The manifest](mutation-inputs.json) records
+the compiler pin and SHA-256 digests for each sample. Historical
+inputs are differences from the checked checkout. The verifier
+reconstructs each snapshot's fingerprint, checks the current source
+and vectors and checks every recorded survivor. No Git checkout or
+new sweep is required for verification.
+
+For a changed implementation or replay vector, build the fast
+interpreter once. For example, to test arrange.lsrk from this directory,
 
 ```bash
 export SAVES_CORE="$(cd .. && pwd -P)" PYTHONDONTWRITEBYTECODE=1
-kmutate arrange.lsrk --root . --run 'bash oracle/mutant.sh arrange'
+out=$(mktemp -d "$CARGO_TARGET_DIR/arrange.XXXXXXXX")
+bash oracle/pilot.sh "$out"
+export SAVES_PILOT="$out/pilot"
+kmutate arrange.lsrk --root . --max 40 --jobs 2 \
+  --fast 'bash oracle/mutant.sh arrange' \
+  --run 'env -u SAVES_PILOT bash oracle/mutant.sh arrange' --out "$out/arrange.tsv"
 ```
 
 The [group plan](../PLAN.md) determines the production order. The shared
 providers, base, reader, Events, Tree index and History Data wire helpers precede
 [join](join). The group has 1,622 K lines including the two Data
 record projections, plus 217 unchanged
-vendored Data lines. The oracle has 3,919 lines of scripts, Rust and K tests,
-excluding generated tables. The adapter has 2,042 lines. Neither count
+vendored Data lines. The oracle has 4,068 lines of scripts, Rust and K tests,
+excluding generated tables. The adapter has 2,259 lines. Neither count
 contributes to the K port. See [research](research.md) for failure history,
 the mutation sample and the performance baseline.

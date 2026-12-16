@@ -1,5 +1,42 @@
 # Saves port study
 
+## Result sensitivity on the merged 3214567e build
+
+The independent review's Q1 substitution retained the admission call
+and slot array. Running a scratch copy of the stock loop after that
+call reproduced the identical successful load and the same early
+return failure. The [four substituted answers](oracle/adapter/results.py)
+distinguished that loop from the real adapter. The ordinary pair
+loads at tick 2 with Left 13 and Right 42. A skipped first restore
+prints 13 and 0. Changing the parsed tick alone prints 3, 13 and 42.
+The two tests use independent changes to the successful result.
+
+Some initial probes changed unused storage. For an unchanged field
+gd_field_change can return a count of zero. Editing the reserved row
+then left the public outcome unchanged. The final control publishes
+one changed field and its count. The check requires a different
+adoption transcript. Similarly, an empty move list has no bytes in
+the hash. The final held-move test suppresses the returned byte count
+on an actual populated list and checks the stock hash distinction.
+A broad exploratory filter timed out at 45 seconds. Exact test names
+isolate the relevant inputs without a timeout on the full suite.
+
+At the slice boundary, a required size and a growth estimate have
+different semantics. Doubling a capacity just above 2^31 exceeded
+the ABI width even for a representable requirement. The adapter now
+limits that estimate and still refuses the first unrepresentable
+request. The unit test covers count conversion, panic, refusal and
+retry. The wide frame comparison still uses the stock segmented reader
+above u32::MAX. No claim is made for multi-slice writes.
+
+The [mutation verifier](oracle/sweeps.py) covers 23 executable sources.
+The remaining file in the join only declares records. The five samples
+have 896 outcomes with 24 surviving edits. Three edits have the same
+source coordinates and replacement in active.lsrk. The equivalence
+table also retains earlier explanations outside the five samples.
+The recorded compiler belongs to each sample. Earlier compiler runs
+are historical coverage and are not counted as new mutation passes.
+
 ## Registration, argument wire values, directories and hierarchy
 
 On 3214567e the [standalone builds](oracle/imports.sh) import
