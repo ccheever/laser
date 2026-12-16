@@ -39,17 +39,17 @@
   "compiler_binary_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
   "joined": {
     "fields_sha256": "3bcc622d443397b2b94882a2d0dceed10be8b280ad045f7da8e2447eaa8094e3",
-    "sha256": "a07e80a508bd4037cc93d9be65abbcd4f648c45b713fc8fd991b88ae0b4ea4ae",
+    "sha256": "c44ed3773d10eac5fd31a67c86f18253965083f7b3c404d56664a1ff51d6f6bd",
     "targets": {
       "native64": {
-        "approved": 7759,
-        "residual": 5939,
-        "total": 13698
+        "approved": 7808,
+        "residual": 5976,
+        "total": 13784
       },
       "wasm32": {
-        "approved": 7759,
-        "residual": 5939,
-        "total": 13698
+        "approved": 7808,
+        "residual": 5976,
+        "total": 13784
       }
     },
     "commands": [
@@ -58,7 +58,7 @@
       "laser verify $OUT/jobs_combined.lsrk --target=wasm32 --lean --json",
       "laser build $OUT/jobs_combined.lsrk --target=wasm32 --release --lean -o jobs_combined.wasm --json"
     ],
-    "symbols": 2683,
+    "symbols": 2697,
     "owned_rows": 7,
     "functions_reachable_from_tests": 200,
     "tests": {
@@ -72,17 +72,17 @@
     },
     "wasm": 10
   },
-  "adapter_sha256": "7c2fe7caf469dc6f131606542ab14998c80f6ac22277f1bb1cb8d5b2b372dd89",
+  "adapter_sha256": "010b93aabc809625f8b87aa1e34362e5046756110c704fc5836c077b23050291",
   "rung1": {
     "native64": {
       "approved": 1433,
-      "residual": 1424,
-      "total": 2857
+      "residual": 1433,
+      "total": 2866
     },
     "wasm32": {
       "approved": 1433,
-      "residual": 1424,
-      "total": 2857
+      "residual": 1433,
+      "total": 2866
     }
   },
   "rung2": {
@@ -91,7 +91,7 @@
       "utf8": 1000000,
       "invalid_utf8": 357494,
       "compare": 1000000,
-      "cache": 1000000,
+      "cache": 1000006,
       "request_valid": 1000000,
       "valid_requests": 684380,
       "runs": 1000000,
@@ -229,7 +229,7 @@
       }
     },
     "tests": {
-      "passed": 344,
+      "passed": 345,
       "failed": 0,
       "arms": [
         "native-o3",
@@ -237,7 +237,7 @@
         "pilot"
       ]
     },
-    "wasm": 344,
+    "wasm": 345,
     "vectors": 245,
     "harvest": {
       "command": "cargo test --offline --locked --release -p exact-layout --test jobs --test frame_stack -- --test-threads=1",
@@ -247,7 +247,7 @@
     },
     "unique_calls": 147,
     "calls": 6880,
-    "mutations_refused": 12,
+    "mutations_refused": 14,
     "mutations": [
       [
         "visible.remaining=1",
@@ -280,6 +280,14 @@
       [
         "LA_JOB_GLYPHS: u32=1024",
         "LA_JOB_GLYPHS: u32=1025"
+      ],
+      [
+        "if text.len>LA_JOB_TEXT: return 0",
+        "if text.len>=LA_JOB_TEXT: return 0"
+      ],
+      [
+        "(edges[i]&192)==128",
+        "(edges[i]&224)==128"
       ],
       [
         "links[slot]=links[3]",
@@ -371,7 +379,16 @@
           "la_jobs_tx_root",
           "la_jobs_validate",
           "la_jobs_window",
-          "la_table_change"
+          "la_mark_change",
+          "la_mark_query",
+          "la_pages_directory",
+          "la_pages_nodes",
+          "la_pages_release",
+          "la_pages_retire",
+          "la_table_change",
+          "la_table_drain",
+          "la_table_next",
+          "la_table_read"
         ]
       },
       {
@@ -446,7 +463,12 @@
           "la_jobs_tx_root",
           "la_jobs_validate",
           "la_jobs_warm",
-          "la_table_change"
+          "la_mark_change",
+          "la_mark_query",
+          "la_pages_retire",
+          "la_table_change",
+          "la_table_drain",
+          "la_table_read"
         ]
       },
       {
@@ -521,7 +543,12 @@
           "la_jobs_tx_root",
           "la_jobs_validate",
           "la_jobs_window",
-          "la_table_change"
+          "la_mark_change",
+          "la_mark_query",
+          "la_pages_retire",
+          "la_table_change",
+          "la_table_drain",
+          "la_table_read"
         ],
         "providers": "K fixture solvers"
       }
@@ -529,7 +556,7 @@
     "probes": [
       {
         "command": "cargo test --offline --locked --release -p exact-layout --lib jobs_audit:: -- --test-threads=1",
-        "passed": 11,
+        "passed": 13,
         "ignored": 0,
         "failed": 0,
         "role": "control",
@@ -537,7 +564,7 @@
       },
       {
         "command": "cargo test --offline --locked --release -p exact-layout --lib jobs_audit:: -- --test-threads=1",
-        "passed": 11,
+        "passed": 13,
         "ignored": 0,
         "failed": 0,
         "role": "adapter",
@@ -552,9 +579,11 @@
           "la_jobs_begin_call",
           "la_jobs_bookmark",
           "la_jobs_builtin",
+          "la_jobs_builtin_leaf",
           "la_jobs_cache",
           "la_jobs_can_memo",
           "la_jobs_can_pool",
+          "la_jobs_cancelled",
           "la_jobs_capacity",
           "la_jobs_changed",
           "la_jobs_close",
@@ -582,9 +611,11 @@
           "la_jobs_open",
           "la_jobs_overlay_put",
           "la_jobs_overlay_view",
+          "la_jobs_patched",
           "la_jobs_pending",
           "la_jobs_poll_release",
           "la_jobs_pool",
+          "la_jobs_pop",
           "la_jobs_post",
           "la_jobs_probe",
           "la_jobs_push",
@@ -595,6 +626,9 @@
           "la_jobs_reply",
           "la_jobs_request_valid",
           "la_jobs_resume",
+          "la_jobs_root_mode",
+          "la_jobs_root_prev",
+          "la_jobs_root_ready",
           "la_jobs_route",
           "la_jobs_seed_solver",
           "la_jobs_service",
@@ -610,7 +644,13 @@
           "la_jobs_tx_root",
           "la_jobs_validate",
           "la_jobs_window",
-          "la_table_change"
+          "la_mark_change",
+          "la_mark_query",
+          "la_pages_directory",
+          "la_pages_retire",
+          "la_table_change",
+          "la_table_drain",
+          "la_table_read"
         ]
       }
     ],
@@ -770,7 +810,929 @@
         "assertion": "waiting release requires credit"
       }
     ],
-    "exports_called": 93
+    "exports_called": 102,
+    "controls": {
+      "la_accepted_change": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::accepted_root_moves",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_accepted_read": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::accepted_root_moves",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_counter_change": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::accepted_root_moves",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_access": {
+        "suite": "fixtures",
+        "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_action": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::deferred_turn_and_shaper",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_admit": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_answer_route": {
+        "suite": "fixtures",
+        "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_attempt": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_await": {
+        "suite": "fixtures",
+        "test": "a_large_reply_is_checked_across_slices_before_it_can_be_reused",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_batch_result": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::deferred_turn_and_shaper",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_begin_call": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::frame_loan",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_bookmark": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_builtin": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_builtin_leaf": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_cache": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::standing_text_boundary",
+        "occurrence": 4,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "Rust cache rule",
+        "substitution_refused": true
+      },
+      "la_jobs_can_memo": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_can_pool": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "input change at la_jobs_attempt (call 19)",
+        "discard": "input change at la_jobs_attempt (call 19)",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_cancelled": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_root_and_cancellation",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_capacity": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "input change at la_jobs_open (call 1)",
+        "discard": "input change at la_jobs_open (call 1)",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_changed": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_close": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 2,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_compare": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::reuse_equal_allocations",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_complete": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_credit": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::credit_and_exhaustion",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_current": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_default": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "call 1 changed from la_table_read to la_jobs_default",
+        "discard": "call 1 changed from la_table_read to la_jobs_default",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_diff": {
+        "suite": "fixtures",
+        "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_diff_effect": {
+        "suite": "fixtures",
+        "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
+        "occurrence": 1,
+        "skip": "call 1 changed from la_table_read to la_mark_change",
+        "discard": "call 1 changed from la_table_read to la_mark_change",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_dirty": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::seed_and_drain",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_drain": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::seed_and_drain",
+        "occurrence": 1,
+        "skip": "call 1 changed from la_table_read to la_jobs_drain",
+        "discard": "call 1 changed from la_table_read to la_jobs_drain",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_end_call": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::frame_loan",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_enter": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_factory": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_finish": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "call 1 changed from la_jobs_top to la_jobs_pending",
+        "discard": "call 1 changed from la_jobs_top to la_jobs_pending",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_finish_call": {
+        "suite": "fixtures",
+        "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_finish_plan": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::provisional_precedence",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_glyph_end": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::deferred_turn_and_shaper",
+        "occurrence": 1,
+        "skip": "input change at la_jobs_validate (call 1)",
+        "discard": "input change at la_jobs_validate (call 1)",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_grow": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "input change at la_jobs_pending (call 1)",
+        "discard": "input change at la_jobs_pending (call 1)",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_hold": {
+        "suite": "fixtures",
+        "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_inline": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_inline_allowed": {
+        "suite": "fixtures",
+        "test": "two_tree_stores_answer_the_same_documents_and_charge_the_same_work",
+        "occurrence": 1,
+        "skip": "input change at la_jobs_inline (call 4)",
+        "discard": "input change at la_jobs_inline (call 4)",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_limit": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_lines": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::deferred_turn_and_shaper",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_metric": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::reuse_equal_allocations",
+        "occurrence": 2,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_mutability": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::busy_before_exhaustion_and_writes_before_panic",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_nested": {
+        "suite": "fixtures",
+        "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_next_serial": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_offer": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::credit_and_exhaustion",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_open": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_overlay_put": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_overlay_view": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_owners": {
+        "suite": "fixtures",
+        "test": "a_large_reply_is_checked_across_slices_before_it_can_be_reused",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_patched": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_pending": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_poll_release": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::release_requires_credit",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_pool": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "input change at la_jobs_attempt (call 21)",
+        "discard": "input change at la_jobs_attempt (call 21)",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_pop": {
+        "suite": "fixtures",
+        "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_post": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_probe": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_push": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_queue": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_queue_grow": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::deferred_turn_and_shaper",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_rehash": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "input change at la_jobs_pending (call 2)",
+        "discard": "input change at la_jobs_pending (call 2)",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_release_limit": {
+        "suite": "fixtures",
+        "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
+        "occurrence": 1,
+        "skip": "call 1 changed from la_jobs_top to la_jobs_poll_release",
+        "discard": "call 1 changed from la_jobs_top to la_jobs_poll_release",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_reply": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_request_valid": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_resume": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::credit_and_exhaustion",
+        "occurrence": 1,
+        "skip": "call 1 changed from end to la_jobs_resume",
+        "discard": "call 1 changed from end to la_jobs_resume",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_retire_work": {
+        "suite": "fixtures",
+        "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_revision": {
+        "suite": "exact-layout-columns",
+        "test": "a_static_anchor_uses_its_published_parent",
+        "occurrence": 1,
+        "skip": "input change at la_jobs_begin_call (call 2)",
+        "discard": "input change at la_jobs_begin_call (call 2)",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_root_answer": {
+        "suite": "fixtures",
+        "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_root_mode": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_root_and_cancellation",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_root_prev": {
+        "suite": "exact-layout-columns",
+        "test": "a_container_removed_10_000_times_leaves_no_record_behind",
+        "occurrence": 2,
+        "skip": "input change at la_table_read (call 1)",
+        "discard": "input change at la_table_read (call 1)",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_root_ready": {
+        "suite": "fixtures",
+        "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
+        "occurrence": 1,
+        "skip": "call 1 changed from la_jobs_begin_call to la_jobs_pop",
+        "discard": "call 1 changed from la_jobs_begin_call to la_jobs_pop",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_route": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_seed_solver": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::seed_and_drain",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_service": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::deferred_turn_and_shaper",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_set_shaper": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::deferred_turn_and_shaper",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_shape_release": {
+        "suite": "fixtures",
+        "test": "a_large_reply_is_checked_across_slices_before_it_can_be_reused",
+        "occurrence": 1,
+        "skip": "call 1 changed from la_jobs_queue to la_jobs_poll_release",
+        "discard": "call 1 changed from la_jobs_queue to la_jobs_poll_release",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_shape_stage": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::deferred_turn_and_shaper",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_stack_room": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_standing": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_start_post": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::standing_text_boundary",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_text_frame": {
+        "suite": "fixtures",
+        "test": "a_large_reply_is_checked_across_slices_before_it_can_be_reused",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_ticket_batch": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_top": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_truncate": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_turn": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_tx_inline": {
+        "suite": "fixtures",
+        "test": "two_tree_stores_answer_the_same_documents_and_charge_the_same_work",
+        "occurrence": 1,
+        "skip": "call 1 changed from la_mark_query to la_table_read",
+        "discard": "call 1 changed from la_mark_query to la_table_read",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_tx_root": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "call 1 changed from la_jobs_pool to la_jobs_default",
+        "discard": "call 1 changed from la_jobs_pool to la_jobs_default",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_validate": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::deferred_turn_and_shaper",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_warm": {
+        "suite": "exact-layout-columns",
+        "test": "a_container_removed_10_000_times_leaves_no_record_behind",
+        "occurrence": 1,
+        "skip": "call 1 changed from la_table_read to la_jobs_push",
+        "discard": "call 1 changed from la_table_read to la_jobs_push",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_window": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::reuse_equal_allocations",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_mark_change": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_mark_query": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_pages_directory": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::accepted_root_moves",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_pages_nodes": {
+        "suite": "exact-layout",
+        "test": "leaf_undo_restores_posted_awaiting_and_absent_entries",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_pages_release": {
+        "suite": "exact-layout",
+        "test": "receipt::tests::a_finished_diff_hands_its_unmatched_directory_to_the_arena",
+        "occurrence": 1,
+        "skip": "call 1 changed from la_pages_release to la_table_change",
+        "discard": "call 1 changed from la_pages_release to la_table_change",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_pages_retire": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_table_change": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::accepted_root_moves",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_table_drain": {
+        "suite": "fixtures",
+        "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_table_next": {
+        "suite": "exact-layout",
+        "test": "leaf_undo_restores_posted_awaiting_and_absent_entries",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_table_read": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::accepted_root_moves",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      }
+    },
+    "skips_refused": 102,
+    "substitutions_refused": 102
   },
   "commands": [
     "cargo build --release --offline --locked -p exact-layout --message-format=json",
@@ -782,7 +1744,7 @@
     "laser verify $OUT/jobs.lsrk --target=wasm32 --lean --json",
     "laser build $OUT/jobs.lsrk --target=wasm32 --release --lean -o jobs.wasm --json",
     "laser build jobs_test.lsrk --release --lean --target=wasm32 -o tests.wasm --json",
-    "node ./oracle/wasm.mjs tests.wasm 344",
+    "node ./oracle/wasm.mjs tests.wasm 345",
     "laser verify $OUT/jobs_combined.lsrk --target=native64 --lean --json",
     "laser build $OUT/jobs_combined.lsrk --target=native64 --release --lean --static-lib libjobs_combined.a --json",
     "laser verify $OUT/jobs_combined.lsrk --target=wasm32 --lean --json",
@@ -794,6 +1756,8 @@
     "cargo build --release --offline --locked -p exact-layout --message-format=json",
     "rustc --edition=2024 -O -Clto -Cpanic=abort --extern exact_layout=$CARGO_TARGET_DIR/release/libexact_layout.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out ./oracle/generated.rs --extern jobs_k=$OUT/libgenerated_jobs.rlib -o generated",
     "./generated",
+    "laser test jobs_test.lsrk --target=native64 --json",
+    "laser test jobs_test.lsrk --target=native64 --json",
     "laser test jobs_test.lsrk --target=native64 --json",
     "laser test jobs_test.lsrk --target=native64 --json",
     "laser test jobs_test.lsrk --target=native64 --json",
