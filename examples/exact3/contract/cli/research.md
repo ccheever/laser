@@ -957,3 +957,17 @@ layout and the transaction used by the joined test. The CLI builder
 checks child ranges, stages the batch and hands the written prefix to
 the kernel. The bake group owns integration with resource lifetimes
 and patch application. No coverage row is promoted by that example.
+
+### Policy publication on 3214567e
+
+The new policy check passed 1,806 cases and 45 bypasses, including a
+skipped initial workspace call and a replaced per-file limit. Of 440
+mutation samples 430 were rejected and ten are in the paths ledger.
+The first read run left eight differences unobserved. The new cases
+probe an empty file component, an empty listing root, a terminal cursor,
+invalid path bytes, mismatched limit errors, an error marker at byte
+zero, an oversize relative prefix and a root already ending in slash.
+All 40 read mutations now fail. Construction publishes both limits on
+a successful open. K handles accounting before UTF-8 conversion. This
+still leaves host directory storage and the choice of captured versus
+on-disk diagnostic input in the adapter.

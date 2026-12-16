@@ -43,6 +43,7 @@ pub(crate) enum StaticDataReadError {
 }
 
 struct Reply {
+    limits: (usize, usize),
     full: PathBuf,
     relative: String,
     data: Vec<u8>,
@@ -155,6 +156,7 @@ fn drive(
             }),
             10 | 17 | 18 => {
                 return Ok(Reply {
+                    limits: (state[3] as usize, state[6] as usize),
                     full: body().into(),
                     relative: std::str::from_utf8(&rel[..state[5] as usize])
                         .unwrap()
@@ -217,10 +219,15 @@ impl WorkspacePolicy {
         max_file_bytes: usize,
         max_total_read_bytes: usize,
     ) -> io::Result<Self> {
+        let config = Self {
+            root: PathBuf::new(),
+            max_file_bytes,
+            max_total_read_bytes,
+        };
         let r = io_result(drive(
             0,
             None,
-            None,
+            Some(&config),
             Path::new(""),
             root.as_ref(),
             false,
@@ -229,8 +236,8 @@ impl WorkspacePolicy {
         ))?;
         Ok(Self {
             root: r.full,
-            max_file_bytes,
-            max_total_read_bytes,
+            max_file_bytes: r.limits.0,
+            max_total_read_bytes: r.limits.1,
         })
     }
     /// Borrow the canonical workspace path.

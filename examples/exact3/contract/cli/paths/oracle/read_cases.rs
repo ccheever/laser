@@ -243,6 +243,9 @@ fn probe(entry: &str) {
         let shown = path.to_str().unwrap();
         match entry {
             "new" => true,
+            "skip_policy_call" | "replace_policy_answer" => {
+                a.max_file_bytes() == b.max_file_bytes() && a.max_total_read_bytes() == b.max_total_read_bytes()
+            }
             "root" => a.root() == b.root(),
             "max_file_bytes" => a.max_file_bytes() == b.max_file_bytes(),
             "max_total_read_bytes" => a.max_total_read_bytes() == b.max_total_read_bytes(),

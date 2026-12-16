@@ -644,6 +644,14 @@ batch above for the first three paths.
 
 ## paths
 
+The paths driver also uses `shared/active_policy.lsrk` for credit
+requests and charges and `shared/policy_config.lsrk` for canonical
+directory validation and publication. The two entries record this
+adoption for src/workspace_policy.rs (520 lines). The session writer
+owns the remaining call sites in src/cx.rs and src/session.rs.
+The adapter still selects the diagnostic source and supplies the
+directory handles. The workspace row remains partial.
+
 The paths driver now imports `shared/resolve_inputs.lsrk` for the
 overlay membership branch of src/resolve.rs. It uses cli_resolve_open,
 cli_resolve_borrow and cli_resolve_held in paths/overlay_lookup.lsrk.

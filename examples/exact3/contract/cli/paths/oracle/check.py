@@ -258,7 +258,7 @@ def main():
                  *(repo.parent / 'vendor/base' / (n+'.lsrk') for n in ('fields','number','text','radix','json','pull'))]:
         shutil.copyfile(path, work/path.name)
     sys.path.insert(0,str(repo.parent/'shared/oracle'))
-    for module in ('context','overlays','resolve_inputs'):
+    for module in ('context','overlays','resolve_inputs','active_policy','policy_config'):
         path=repo.parent/'shared'/(module+'.lsrk')
         shutil.copyfile(path,work/path.name)
     from stage_session import stage_session

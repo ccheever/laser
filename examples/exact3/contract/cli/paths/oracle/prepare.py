@@ -72,8 +72,13 @@ early = {
 for entry, default in early.items():
     pos = policy_adapter.index('{',policy_adapter.index('fn '+entry+'('))+1
     policy_adapter = policy_adapter[:pos]+'if crate::skip("'+entry+'"){return '+default+';}'+policy_adapter[pos:]
+call='let request = cli_k::cli_workspace_read('
+marker='let body = || std::str::from_utf8(&out[..state[2] as usize]).unwrap();'
+assert policy_adapter.count(call)==policy_adapter.count(marker)==1
+policy_adapter=policy_adapter.replace(call,'if mode==0 && crate::skip("skip_policy_call"){return Err(Io(io::Error::other("skipped")));}'+call)
+policy_adapter=policy_adapter.replace(marker,'if mode==0 && request==10 && crate::skip("replace_policy_answer"){state[3]=0;}'+marker)
 Path('policy_fault.rs').write_text(policy_adapter)
-Path('entries.txt').write_text('\n'.join(early)+'\n')
+Path('entries.txt').write_text('\n'.join(early)+'\nskip_policy_call\nreplace_policy_answer\n')
 
 # Directory test double for enumerating success and failure completions
 # without a million kernel opens. The separate read_cases uses real files.

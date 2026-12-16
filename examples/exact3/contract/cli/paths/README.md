@@ -47,7 +47,12 @@ requires Unix. The group has no separate browser target.
 K validates segments, normalizes paths, selects canonicalization requests,
 scrubs root names, and folds the lexical paths used by watchers. The read
 state machine takes immutable path and credit inputs. State word 4 is
-the resulting charge, even on a failed text conversion. The walk owns
+the resulting charge, even on a failed text conversion. For a successful new workspace
+the canonical directory must have opened before state words 3 and 6
+publish the file and total limits. The driver uses policy_config.lsrk
+and active_policy.lsrk from shared for setup and budget consumption.
+Rust selects a captured or on-disk diagnostic input and holds the
+directory handles while the operation runs. The walk owns
 the depth stack, visited and emitted counts, truncation, prefix restoration
 and heap sort over stored byte ranges. The host retains directory handles
 and name batches until K asks to close them. All other scratch loans are
