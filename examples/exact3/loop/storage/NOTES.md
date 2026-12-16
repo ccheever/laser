@@ -5,6 +5,16 @@ changes to types.lsrk. Stage process.lsrk for lo_process_tail and text.lsrk
 for validated UTF-8. The record writer and subset stem belong to their
 existing modules.
 
+In oracle/joined.py, group_source routes base_ symbols to base.lsrk.
+Please also redirect BaseJsonStep from fields.lsrk. For example, replace
+the all(...) condition in that routing rule with
+`all(x.startswith('base_') or x == 'BaseJsonStep' for x in symbols)`.
+The joined process module otherwise imports fields beside base. Checking
+units alone in that graph reproduces the shared base_Decimal conflict.
+With the import redirected in scratch, laser check combined.lsrk passed
+with storage, process, schedule and units in 11 modules. This was a
+diagnostic run. The actual parent driver still fails inventory.
+
 ## Build and ownership
 
 Join the fragments in order. The standalone check stages process/policy.lsrk
@@ -46,8 +56,8 @@ including the prefix. A host returning a variable-size list, capture result
 or path can retain the answer and reply with error tag 8 and its length in
 word 5. Fulfil the resulting op 1 once, growing state to at least word 5
 words and bytes to at least word 6 bytes and placing that same answer at
-word 9. Never reissue the OS effect. Every listing is NUL-separated Unix
-names with a final NUL for every entry. No entry is empty. Stat returns
+word 9. Never reissue the OS effect. Every listing contains NUL-separated Unix
+names with a final NUL for every entry. In operation 6 only, a final empty entry reports a failed read_dir item after the preceding entries. Stat returns
 directory 1, symlink 2 or other 0, device in transferred and inode in
 the requested eight bytes. Error tags 1 through 7 mean missing, not a
 directory, link loop, cross-device, busy, other and would block. Tag 9
@@ -71,3 +81,15 @@ frames with name offset, length, listing cursor and end. Stage 46 or 55
 transfers a left name. Stage 56 transfers the frame names followed by the
 blocking child. Word 38 selects the protected label on refusal. The
 stage 59 callback requests the summary before a possible prune-only refusal.
+
+## Saved output
+
+Each command owns three zeroed words. Pass them to lo_storage_capture_row
+with a spool presence bit. Action 0 returns the append mode or skips a
+missing spool. Commit the resulting start and end with action 1 or record
+an error with action 2. Action 3 returns fallback mode 2, copy mode 3 or
+error 4. The host retains the text of the error and the Arc reference
+when cloning a command. The word state travels with the clone. Reset on
+stage 111. A cancellation that arrives with the reply to stage 109 drops
+the consumed temporary slot. A successful stage 112 still counts as
+published on cancellation.
