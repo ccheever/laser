@@ -758,3 +758,36 @@ a search that continues after visitor failure. The repeated sample
 caught 23 of 24 changes. An absent members component is already
 rejected by cs_component_view. Both member-free cases pass with the
 extra provider call. The original early exit remains.
+
+## Editing through the joined archive
+
+The group now stages the Contract lexer, the Plan bytecode reader and
+the num and kernel/style Debug writers from their owners. Each joined
+duplicate is checked against the copy held by waits or checks. The
+private writer selection follows session/verify. No changes were made
+to the provider files. The joined production build imports the shared
+arena APIs. The large-stack replay embeds those same bodies in the
+test module to keep the archive workload's linker stack setting.
+
+The compiler refusal comparison initially differed in four cases.
+When the input is an ancestor of the app, PathBuf joins an empty
+child and retains the trailing separator. Both captured and ordinary
+hosts produce the public outside-app message. The corrected writer
+retains that separator. The compiler is asked for canonicalization
+only after K classifies the error as an unreadable input.
+
+The header lookahead starts at the beginning of the token sequence.
+Synthetic newlines can share a span with the supplied head. A case at
+that newline separates strict and inclusive skip conditions. Quoted
+punctuation and a colon before a continuation separate the final
+delimiter rule from a text comparison. The first header sample caught
+11 changes. The repeat caught 14. Both remaining changes leave the
+same empty token iteration, documented in editing/mutation-survivors.tsv.
+
+The compiled map and Plan references exercise actual reference methods.
+The single-value check covers all 61 opcodes and compares f64 bit
+patterns. Alias chains cover settled and unsettled rows, malformed
+bodies and both sides of the 64-hop bound. The original component
+program supplies the file, node order, authored coordinates and missing
+queries for the mapped lookup. The live adapter keeps the source map
+and Plan borrowed from the same compilation.

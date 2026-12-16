@@ -91,9 +91,10 @@ host cannot run it. The ignored handles_web case ran separately.
 The staging writer now owns its original and temporary path bytes,
 preimage, replacement, lease resource names and continuation. The
 host performs lease operations and supplies permissions and byte loans.
-The contract parser, style
-vocabulary, compile proof, component targets and selection still run
-in Rust. The edit test module does not have complete input replay.
+The Contract lexer, Plan instruction reader, mapped node lookup,
+slot domains, test-ID disambiguation and compiler input repair now run
+in K. The parser, style vocabulary, compile proof, component-use
+views and live selection still run in Rust. The edit test module does not have complete input replay.
 
 ## Friction
 
@@ -392,3 +393,20 @@ Calling `as_mut_slice().take_mut(1)` on a fixed array of imported
 SesImageChange rows failed with LSR0107. The test now lends a separate
 one-element array for the short output case. A bounded subloan of the
 original array would avoid that extra storage.
+
+### Editing and mapped state
+
+The slot domain builder initially failed the Lean cutpoint check at
+ses_edit_domains. It nested a per-string range check and arena push
+inside a traversal of the slot table, then traversed the arena to
+publish the domain. The compiler reported
+`editing.function 225 failed Lean cutpoint check`. I split value
+storage and output into ses_edit_store_values and ses_edit_domain_words
+using workaround 49. The native verification and static build then
+passed. I would prefer to keep the value and publication loops in the
+same function while retaining every capacity check.
+
+The first combined diagnostic build reported duplicate functions
+num_byte and num_char. The waits group already stages the same num
+writer. Editing now checks equality before using those definitions
+and retains both helpers in the standalone build.

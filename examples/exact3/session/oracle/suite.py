@@ -42,7 +42,7 @@ def replay_source(dest):
     imports=[line for line in rows if line.startswith("from ")]
     providers=[]
     staged=set()
-    for name in ("abandoned","calls","visit","targets","compiled"):
+    for name in ("abandoned","calls","visit","targets","compiled","slots"):
         header=f'from "{name}.lsrk" import '
         if not any(line.startswith(header) for line in imports):
             continue

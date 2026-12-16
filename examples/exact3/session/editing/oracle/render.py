@@ -17,6 +17,26 @@ def replay():
     s=Path("oracle/replay.lsrk").read_text()
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         row=json.loads(raw)
+        if row[0]=="domain":
+            _,label,variant,slots,writes,states,strings,derives,text,pool,domain,answers=row
+            def words(items):
+                return b"".join(int(x).to_bytes(4,"little") for x in items)
+            rows=bytearray()
+            for slot,items in domain.items():
+                rows.extend(words((slot,0xffffffff)))
+                for item in items:
+                    raw=item.encode()
+                    rows.extend(words((slot,len(raw)))+raw)
+            tests=bytearray()
+            for op,arg,name,id,wanted in answers:
+                raw=name.encode()
+                key=id.encode()
+                tests.extend(words((op,arg,len(raw),len(key)))+bytes([wanted])+raw+key)
+            s+=f"""
+pub fn test_ses_edit_domain_{i}() -> bool:
+	return ses_edit_domain_case(slots: {lit(words(slots))},writes: {lit(words(writes))},states: {lit(words(states))},strings: {lit(words(strings))},derives: {lit(words(derives))},text: {lit(text)},pool: {lit(pool)},expected: {lit(rows)},queries: {lit(tests)})
+"""
+            continue
         if row[0]=="value":
             _,rows,pool,body,answer=row
             data=lit(b"".join(v.to_bytes(4,"little") for v in rows))

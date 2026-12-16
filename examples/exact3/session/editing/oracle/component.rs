@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 include!("fixture.rs");
 include!("compiled.rs");
 include!("resolution.rs");
+include!("domains.rs");
 #[cfg(not(adapted))]
 include!("stock_calls.rs");
 #[cfg(adapted)]
@@ -94,6 +95,7 @@ fn numbers() {
 
 pub fn cases() {
     mapped();
+    domain_cases();
     instructions();
     numbers();
     for count in [1, 3, 50, 400] {

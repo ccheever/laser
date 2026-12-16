@@ -48,10 +48,10 @@ path ranks. Store the source range and the Contract parser's tree handle
 at each rank. Never borrow that handle after releasing the capture.
 The typed parser and diagnostics still require the Contract APIs.
 
-For edit.rs and edit_component.rs import SesCompiled, SesMappedNode
+Editing now imports SesCompiled, SesMappedNode
 and ses_compiled_new, ses_compiled_bind and ses_compiled_next from
-shared/compiled.lsrk. Replace the borrowed pair and nodes_at scan with
-a capture-local mapping in node order. The returned row identifies the
+shared/compiled.lsrk. The nodes_at scan uses a capture-local
+mapping in node order. The returned row identifies the
 node index. Drop the mapping with the capture. Plan instructions and
 the Contract source map must come from their existing owners.
 
@@ -62,7 +62,7 @@ the source order of that bucket. A single literal plus a possible
 computed match is unresolved. The original source borrows, span
 handles and component arguments remain with the projection.
 
-For IdSlots in edit.rs and edit_component.rs import SesSlotText,
+Editing now imports SesSlotText,
 ses_slot_begin, ses_slot_value and ses_slot_excludes from
 shared/slots.lsrk. Pass declared only for a matched state in a reached
 file. Supply the entire enum or the single string initializer before

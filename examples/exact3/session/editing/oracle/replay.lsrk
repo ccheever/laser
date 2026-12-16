@@ -369,3 +369,97 @@ pub fn test_ses_edit_mapped_bounds() -> bool:
 	if ses_edit_nodes(rows: rows.as_slice(),text: b"foo",path: b"foo",line: 0,col: 0,edit nodes: nodes.as_mut_slice())!= -1: return false
 	let n=ses_edit_nodes(rows: rows.as_slice(),text: b"a//./bc",path: b"a/bc",line: 0,col: 0,edit nodes: nodes.as_mut_slice())
 	return n==1 and nodes[0]==1
+
+fn ses_edit_unpack(src: Slice[u8], edit dst: Slice[u32]) -> bool:
+	if src.len%4!=0 or src.len/4>dst.len: return false
+	for i in 0..<src.len/4: dst[i]=src.read_u32_le(i*4)
+	return true
+
+fn ses_edit_domain_text(rows: Slice[u32], text, expected: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	for j in 0..<rows.len/4:
+		if expected.len-i<8: return false
+		let at=j*4
+		if rows[at]!=expected.read_u32_le(i): return false
+		let len=expected.read_u32_le(i+4)
+		i+=8
+		if len==4294967295:
+			if rows[at+1]!=1 or rows[at+2]!=0 or rows[at+3]!=0: return false
+		else:
+			if len>expected.len-i or rows[at+1]!=0 or rows[at+3]!=len: return false
+			if not text.eq_at(rows[at+2],expected.tail(i).take(len)): return false
+			i+=len
+	return i==expected.len
+
+fn ses_edit_domain_queries(rows: Slice[u32], text, queries: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<queries.len:
+		if queries.len-i<17: return false
+		let op=queries.read_u32_le(i)
+		let arg=queries.read_u32_le(i+4)
+		let n=queries.read_u32_le(i+8)
+		let m=queries.read_u32_le(i+12)
+		let wanted=queries[i+16]!=0
+		i+=17
+		if n>queries.len-i or m>queries.len-i-n: return false
+		let got=ses_edit_id_excludes(op:,operand: arg,name: queries.tail(i).take(n),id: queries.tail(i+n).take(m),text:,rows:)
+		if got!=wanted: return false
+		i+=n+m
+	return true
+
+fn ses_edit_domain_case(slots, writes, states, strings, derives, text, pool, expected, queries: Slice[u8]) -> bool:
+	var a: FixedArray[u32,64]=fixed_new()
+	var b: FixedArray[u32,64]=fixed_new()
+	var c: FixedArray[u32,64]=fixed_new()
+	var d: FixedArray[u32,64]=fixed_new()
+	var e: FixedArray[u32,64]=fixed_new()
+	var dst: FixedArray[u32,64]=fixed_new()
+	if not ses_edit_unpack(src: slots,edit dst: a.as_mut_slice()): return false
+	if not ses_edit_unpack(src: writes,edit dst: b.as_mut_slice()): return false
+	if not ses_edit_unpack(src: states,edit dst: c.as_mut_slice()): return false
+	if not ses_edit_unpack(src: strings,edit dst: d.as_mut_slice()): return false
+	if not ses_edit_unpack(src: derives,edit dst: e.as_mut_slice()): return false
+	let n=ses_edit_domains(slots: a.as_slice().take(slots.len/4),writes: b.as_slice().take(writes.len/4),states: c.as_slice().take(states.len/4),strings: d.as_slice().take(strings.len/4),derives: e.as_slice().take(derives.len/4),text:,pool:,edit dst: dst.as_mut_slice())
+	if n<0 or n>64: return false
+	let rows=dst.as_slice().take(as_u32(n))
+	if not ses_edit_domain_text(rows:,text:,expected:): return false
+	return ses_edit_domain_queries(rows:,text:,queries:)
+
+fn ses_edit_domain_capacity(slots, states, strings: Slice[u32], cap: u32) -> i64:
+	var dst: FixedArray[u32,8]=fixed_new()
+	let none=slots.take(0)
+	return ses_edit_domains(slots:,writes: none,states:,strings:,derives: none,text: b"app",pool: b"",edit dst: dst.as_mut_slice().take_mut(cap))
+
+pub fn test_ses_edit_domain_bad() -> bool:
+	var s: FixedArray[u32,8]=fixed_new()
+	var t: FixedArray[u32,6]=fixed_new()
+	var v: FixedArray[u32,2]=fixed_new()
+	s[3]=3
+	t[1]=3
+	t[5]=1
+	v[1]=3
+	if ses_edit_domain_capacity(slots: s.as_slice(),states: t.as_slice(),strings: v.as_slice(),cap: 7)!= -2: return false
+	if ses_edit_domain_capacity(slots: s.as_slice(),states: t.as_slice(),strings: v.as_slice(),cap: 8)!=8: return false
+	if ses_edit_domain_capacity(slots: s.as_slice().take(7),states: t.as_slice(),strings: v.as_slice(),cap: 8)!= -1: return false
+	if ses_edit_domain_capacity(slots: s.as_slice(),states: t.as_slice().take(5),strings: v.as_slice(),cap: 8)!= -1: return false
+	if ses_edit_domain_capacity(slots: s.as_slice(),states: t.as_slice(),strings: v.as_slice().take(1),cap: 8)!= -1: return false
+	t[3]=4
+	if ses_edit_domain_capacity(slots: s.as_slice(),states: t.as_slice(),strings: v.as_slice(),cap: 8)!=0: return false
+	t[3]=0
+	t[1]=4
+	if ses_edit_domain_capacity(slots: s.as_slice(),states: t.as_slice(),strings: v.as_slice(),cap: 8)!= -1: return false
+	t[1]=3
+	t[5]=2
+	if ses_edit_domain_capacity(slots: s.as_slice(),states: t.as_slice(),strings: v.as_slice(),cap: 8)!= -1: return false
+	t[5]=1
+	v[0]=4
+	if ses_edit_domain_capacity(slots: s.as_slice(),states: t.as_slice(),strings: v.as_slice(),cap: 8)!= -1: return false
+	v[0]=1
+	if ses_edit_domain_capacity(slots: s.as_slice(),states: t.as_slice(),strings: v.as_slice(),cap: 8)!= -1: return false
+	t[5]=4294967295
+	s[7]=3
+	if ses_edit_domain_capacity(slots: s.as_slice(),states: t.as_slice(),strings: v.as_slice(),cap: 8)!= -1: return false
+	s[2]=4294967295
+	return ses_edit_domain_capacity(slots: s.as_slice(),states: t.as_slice(),strings: v.as_slice(),cap: 8)==0

@@ -181,3 +181,20 @@ at the exact line and byte column in original order. Missing source
 rows retain their ordinal. The Rust fixture uses the three-call
 component program and replaces its random directory with one fixed
 root in both the path table and the request.
+
+## State domains
+
+The plan and source graph lend slot declarations, initializer code,
+write targets and state rows in declaration order. State rows identify
+the file and start coordinates, followed by the enum range or a
+sentinel. K matches declarations and populates the shared slot arena.
+A written slot may still have a closed enum. An ordinary state can
+only supply a domain through an unwritten, single-string initializer.
+Late and persistent state stays unknown. The projection retains K's
+ordered headers and text spans for the duration of the search.
+
+The fixture extracts all nine programs from
+`seeded_computed_test_ids_refuse_only_possible_collisions` in the Rust
+tests. It adds late, persistent and missing source variants. Queries
+exercise both string and slot references, missing slots and an absent
+instruction. A captured slot table is discarded on any short output.

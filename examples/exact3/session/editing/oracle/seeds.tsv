@@ -67,3 +67,9 @@ b" is ambiguous at "	b" is ambiguous "
 if index==PLAN_NONE: return ses_edit_single	if index!=PLAN_NONE: return ses_edit_single
 nodes[n]=hits.at(cursor-1).node	nodes[n]=cursor
 if not ses_index_same(left: text	if ses_index_same(left: text
+if writes[i]==slot: return true	if writes[i]==slot: return false
+persist: slots[at+1]!=0	persist: false
+late: slots[at]!=0	late: false
+and op[1]==2	and op[1]==3
+if op==2: return base_compare	if op==3: return base_compare
+if op!=6 or rows.len%4!=0	if op!=7 or rows.len%4!=0
