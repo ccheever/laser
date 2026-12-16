@@ -48,6 +48,9 @@ fn main() {
            b"../a-\xff/build-script-build",b"\xff-q/build-script-build",b"/build-script-build",
            b"out/build-script-build",b"out/../build-script-build",b"deps/../..",b"deps/abc.a/.",
            b"///abc.a",b"z/..",b"x/",b"...",b".hidden.a",b"out/lib.a",b"out/lib-a","out/é".encode()]
+    files.extend([b"..x",b"...x",b"dir/..x",b"dir/..foo/",b"..x/.",b"./..x",
+                  b"deps/..x",b"out/..x",b"dir/..\x02",b"dir/..\xff",b".x",b"x.a",
+                  b".hidden/libabc/./..././out/a-b/\xff/..\x02"])
     raw=subprocess.check_output([work/"record_reference"],input=b"\0".join(files)).split(b"\0")
     assert len(raw)==len(files)+1 and raw[-1]==b""
     errors=[b"Cargo artifact lacks its directory",b"Cargo build script lacks its unit hash",b"Cargo artifact lacks its name"]

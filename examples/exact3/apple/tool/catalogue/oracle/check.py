@@ -26,6 +26,7 @@ import audit_tests
 import rule_tests
 import normalize_tests
 import record_tests
+import audit_generated
 import location_tests
 import directive_tests
 import visit_tests
@@ -349,10 +350,10 @@ def main():
         with tempfile.TemporaryDirectory(dir=work) as tmp:
             trial(Path(tmp))
         return
-    if sys.argv[1:] not in ([], ["build"], ["harvest"]):
-        raise SystemExit("usage: ./check.sh [build|harvest]")
+    if sys.argv[1:] not in ([], ["build"], ["harvest"], ["generated"]):
+        raise SystemExit("usage: ./check.sh [build|harvest|generated]")
     pin = compiler_guard.identity()
-    if sys.argv[1:]!=["build"]:
+    if sys.argv[1:] not in (["build"], ["generated"]):
         subprocess.run([sys.executable,"-B","oracle/workspace.py"], cwd=root, check=True)
         assert visit_tests.harvest(work) == visit_tests.vectors.read_text()
         assert directive_tests.harvest(work) == directive_tests.vectors.read_text()
@@ -370,6 +371,13 @@ def main():
     stage_store(work)
     (work/"catalogue.lsrk").write_text(source())
     lib = build("catalogue.lsrk", ["--static-lib", "libcatalogue.a","--emit-abi", "abi"])
+    if sys.argv[1:] != ["build"]:
+        comparisons = audit_generated.compare(work)
+        compiler_guard.verify(pin)
+        if sys.argv[1:] == ["generated"]:
+            record = dict(**pin, exact3_pin=env["EXACT3_PIN"], **comparisons)
+            (work/"generated.json").write_text(json.dumps(record,indent=2)+"\n")
+            return
     n = native(work)
     tests, _ = cases()
     (work/"catalogue_wasm.lsrk").write_text(source()+"\n"+tests.replace("pub fn test_", "@export_abi\npub fn test_"))
@@ -390,7 +398,7 @@ def main():
                    library=lib, wasm=wasm, commands=[ref, adapter, native_report.command("catalogue_test.lsrk"),
                    f"node ../oracle/wasm.js catalogue.wasm {n}"], vectors=len(data.splitlines()),
                    sha256=hashlib.sha256(data).hexdigest(), native=n, wasm_passed=n,
-                   linked=len(actual.splitlines()), store_overlay=store_tests_run, store_controls=controls, kmutate=matrix, rung3=False)
+                   audit_generated=comparisons, linked=len(actual.splitlines()), store_overlay=store_tests_run, store_controls=controls, kmutate=matrix, rung3=False)
     Path("evidence.json").write_text(json.dumps(results,indent=2)+"\n")
 
 

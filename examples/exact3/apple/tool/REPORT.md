@@ -1481,3 +1481,9 @@ The aggregate covers 274 files and 117,666 lines. Rung 0 has 207 files and 93,93
 The 479-source join compiled with Lean on native and wasm32. Each reported 15,657 approvals and 8,836 residual sites. Five Wasm probes passed. npm run check passed, including all reference checks. The three decimal provider orders passed, and changing either the record shape or a reader signature failed the join.
 
 Separately, all twelve builds at 451 sources passed. Seven filtered linked runs passed 169 cases and rejected 111 selection bypasses. See joined-451-consumers.json for filters, exclusions and graph digest. These results precede the canvas merge.
+
+## Generated audit comparisons
+
+One million generated inputs per audit reader passed against pinned Rust. The first run failed at input 258. Rust maps a final ..x component to .., while ..x/ becomes ..d. K now preserves this difference, with 13 new direct regression cases. The 632 catalogue cases passed O3, ASan/UBSan, Pilot and Wasm. The path sweep rejected 170 of 172 faults. The two overwritten initializers are documented in catalogue/mutation-survivors.tsv. The unchanged visit and location projections compared byte for byte with their previous sweep inputs.
+
+The corrected 479-source graph passed both Lean builds, each with 15,658 approvals and 8,838 residual sites, and all five Wasm calls. Eight linked adapters passed four distinct original tests. Each of the 20 skips and replacements failed its test. All 20 controls passed when substituting Rust results. See joined-generated-audit.json and catalogue/oracle/provider-check.json. No coverage rung changed.

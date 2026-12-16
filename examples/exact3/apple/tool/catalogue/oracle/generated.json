@@ -1,0 +1,18 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "comparisons_per_reader": 1000000,
+  "seed": "451a42cd6b170191",
+  "command": "rustc --edition=2021 -O audit_generated.rs -L. -lstatic=catalogue -o audit_generated",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "sha256": {
+    "audit_generated.rs": "784939a2cfbef5115ebe52b58abcc1750bf1335ea6290d0c614b1ac765cf9a5d",
+    "environment_reference.rs": "949d557afaf4a926874c45e3d1ce3c9771f244b8b06a7a4942705e0549975546",
+    "audit_reference.rs": "0f3c601333d91cbafd8cec9c24cecf3128863f7c95c0ee26f41fcd7713645b01",
+    "catalogue.lsrk": "f427cdda7ad27b6f15d3fb8a91378492ef85b63db82a52cdde90e31c71b76fa1",
+    "libcatalogue.a": "1eb843d57c0fc3d0e9041a6916603fdc6840a490cc3e672f427cf693ebe2c442",
+    "abi/catalogue.rs": "0bf7594c3e524a217947e106ceb9df00abbfe9f30bc3c92d613b333ed5a795c0"
+  }
+}

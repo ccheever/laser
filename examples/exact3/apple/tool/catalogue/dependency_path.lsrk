@@ -70,7 +70,12 @@ pub fn at_audit_record(file: Slice[u8], edit dst: Slice[u8]) -> i64:
 		if stem.len>=3 and stem.eq_at(0,b"lib"): first=3
 		return at_audit_path_emit(a: directory, b: b"/", c: stem.tail(first), d: b".d", edit dst:)
 	if not leaf.normal: return at_audit_path_emit(a: file, b: b"", c: b"", d: b"", edit dst:)
-	let length=leaf.start+at_audit_stem(name:)
+	let stem=at_audit_stem(name:)
+	let length=leaf.start+stem
+	// The pinned with_extension leaves just two dots for a final
+	// dot stem. A trailing separator takes its other path.
+	if leaf.end==file.len and stem==1 and name[0]==46:
+		return at_audit_path_emit(a: file.take(length), b: b".", c: b"", d: b"", edit dst:)
 	return at_audit_path_emit(a: file.take(length), b: b".d", c: b"", d: b"", edit dst:)
 
 @export_abi

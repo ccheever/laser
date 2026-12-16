@@ -177,10 +177,10 @@
     "comparisons": 39
   },
   "dependency_path.lsrk": {
-    "seeded": 160,
-    "refused": 158,
+    "seeded": 172,
+    "refused": 170,
     "equivalent": 2,
-    "source_sha256": "c3b289233583f885cae6c10f73fdae56dae15722fa9beeb4cbf5cea169c2b3ec",
+    "source_sha256": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e",
     "providers": {
       "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
       "../shared/store_rows.lsrk": "2139cfe40e92de7dfd14e6c73792d57274b552d3f0bbe379f29e5ed9d6cdf807",
@@ -197,8 +197,8 @@
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
-    "tests_sha256": "86f30fa273a2c62185bc3960e8d03de0d0be6fd85dbc425ac7de2553638c3459",
-    "comparisons": 63
+    "tests_sha256": "68b1703db047c77ab6902f09f97b43914780d82da02b5d3db33bb42c41fec5dc",
+    "comparisons": 76
   },
   "audit_visit.lsrk": {
     "seeded": 136,
@@ -218,7 +218,7 @@
       "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
       "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
       "../catalogue_inputs/loader.lsrk": "bf55cdd6be80b622d4731b0abe206086a4f3e768e39bd43afe092546e318097a",
-      "dependency_path.lsrk": "c3b289233583f885cae6c10f73fdae56dae15722fa9beeb4cbf5cea169c2b3ec"
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
     },
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
@@ -267,7 +267,7 @@
       "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
       "../vendor/base/merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
       "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
-      "dependency_path.lsrk": "c3b289233583f885cae6c10f73fdae56dae15722fa9beeb4cbf5cea169c2b3ec"
+      "dependency_path.lsrk": "f6af17aede8cd4e3dc83f2a0195617ccea6713cfbef5a54160049e8bb9f3ea8e"
     },
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",

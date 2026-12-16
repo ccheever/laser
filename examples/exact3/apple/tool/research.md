@@ -583,3 +583,7 @@ only under AT_WORK. These comparisons do not promote the input test files.
 ## Decimal providers in the canvas join
 
 The first join at aa4e82d684 repeated 17 declarations from the vendored number reader and plan bundle. The join compares the affected declarations before dropping a duplicate. It keeps the independent declarations and leaves both upstream copies intact. With oracle/environment.sh sourced, python3 -B oracle/number_join_test.py exercises canvas alone, both orders with selection, and two incompatible in-memory edits. A conflicting declaration aborts before compilation.
+
+## Dot stems in dep-info paths
+
+Generated input 258 ended in two dots followed by byte 02. The original uses Path::with_extension on the replaced stem. A stem of two dots has no file name when it ends the path. A trailing slash or dot component changes which bytes Rust uses when replacing the extension. Regression vectors come from dependency_record itself. Preserve raw spelling until the extension decision. See catalogue/oracle/generated.json for the seed and binary digests.
