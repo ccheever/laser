@@ -1,7 +1,8 @@
 {
   "pins": {
     "29d9d50908": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "b158c11e93": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+    "b158c11e93": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "996bc09d83": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "retained_at": "29d9d50908",
   "reswept_at": "b158c11e93",
@@ -30,21 +31,21 @@
     "../vendor/gpu/manifest/hash.lsrk": "ffde9dec720eaa6b0a3917f20f8927daf907d8ae8fb474621175a865f639d083",
     "api.lsrk": "a3cc147160065cf1bd1ce4924bd53e1829ea1c304eeefd1419963673e65563c3",
     "builder.lsrk": "1c35d5aa02a4d67d4a3f4da384aecb92f39a3fc407439a2599ee5a5e099da4bf",
-    "diagnostic.lsrk": "938f4ac2872f02d3c2e8ca0c7d2122de097c9c5f10f6fa920c0186c95b5eaff0",
+    "diagnostic.lsrk": "4d71e547571e60a013200cf508b19ef63b7cc92809c1536c5201b89d740a154d",
     "keyed.lsrk": "d563bb400a98e99a0e86aa0421592fc6a460b8a10bfbaebc9a7e9e56a10c2a7f",
     "keys.lsrk": "2b8a654d1792c65e866c695dbe4aa5dcae8ab56fb1b5a4eae83320be04ab390b",
     "layout.lsrk": "89fb9823b12479a5229481678374d9e761a9701aacb34867c68c05ee3d219785",
     "mutation-survivors.tsv": "0692cf9c8aa7cf6c38214f6a6078a91d997d23825b38548fd9a6c833f817403f",
-    "oracle/edges.lsrk": "ea111997d6d16b3b42d995feef3d3b94609caae0848deaedc16dcf1ef8989f50",
+    "oracle/edges.lsrk": "450534983cbcc448feec153f8174ea2e4031034146dc1b46d9314026b57c5d37",
     "oracle/edges.py": "0693a67a600c32c7c86b10d09b5b95a7ffeb7feb2f5954fd19255fc34459535d",
     "oracle/keys_group.py": "969d1c6ab9b30e7ef3749ed7d25d2800cc755d9ff13e1481c1fea69626308be0",
-    "oracle/kmutate.tsv": "02307580955e6950f04aff6a7a42ff7577619521f317a5b0e6527786488da8b8",
+    "oracle/kmutate.tsv": "4c9da23846f6c27ca7e93347389d62523d11044ede90cb826077e3ecb0bd8fd3",
     "oracle/mutate.py": "5f00f0005a0b308f4f8f1db68a48e2eb6276458b9108064f4705fede6c95778a",
-    "oracle/replay.lsrk": "92847f974258d4ab38ad1a4b2d18e0c832bd80042c871724cd0ce21312169041",
-    "oracle/seeds.tsv": "fbc4be234065cf2196003a6dd9804f0632088660226d949563a99c5572261184",
+    "oracle/replay.lsrk": "12f968ce893f7e67feaeaf10b631ae5949058827687379784380bb36f462094d",
+    "oracle/seeds.tsv": "59966a1fd8d80dbcea006f2aa8fc30e42b5023d85066f0e8c7e9a8e01e0b59d1",
     "oracle/sibling.py": "fa38e85c0f583aeb9f744d043af367cba0a0cf2f7502c9725c442179187bfaf2",
     "oracle/slot-sweep.json": "3071cc65d992bac54dbd066ea55830c9c8b8f782f4fb69d34d2618da503908fe",
-    "oracle/vectors.txt": "00b22437d3ee81de964619ea7a4f0ac9fe9228125b044e81f2c01bdb53b19f9a",
+    "oracle/vectors.txt": "cd9a80a70ac243bacc14cec4eb47678765421f275751c756ec4f0d467aae8622",
     "prelude.lsrk": "4666b2f3d8120fe51708331c0544d0b5abec617c58d7ae3a50f96bc4ebc2a7cd",
     "prepared.lsrk": "1c1e69e267ae9673ad6f2258f4aef69f5f894f7a01703cad091453c3c53c36cc",
     "scope.lsrk": "117a4cfe8a8254e3be2083672cde07c63e107cb0d309bcb00ef7d0520b30d1cf",
@@ -52,6 +53,16 @@
     "snippet.lsrk": "ac9b67262987e112e89fde8cc53c9dda21d7941f298a66826b0c607147ef3757",
     "sources.order": "c80d648d82a1d55705de3dae91d8b4b9cd6fb9841ba396ca19a80b1249701f36",
     "table.lsrk": "87317827c71e6b5c8d185c6ba825cfc49713a335554a2cd209d395364b6ac58f",
-    "tokens.lsrk": "826a630ac68ed1a85d783c4f35af4dac9757fae45745f5f6a09e4ec3c199b78c"
+    "tokens.lsrk": "826a630ac68ed1a85d783c4f35af4dac9757fae45745f5f6a09e4ec3c199b78c",
+    "oracle/sweep.sh": "d8ffbb8d8099631fe770ae55cfbf7962438fa223bf2a06b51d54e3f47802c176"
+  },
+  "audit": {
+    "revision": "996bc09d83",
+    "reswept": [
+      "tokens.lsrk",
+      "diagnostic.lsrk"
+    ],
+    "source_sha256": "7d252b998950786b78c7f309a746c98cc9dce0f88b04aac408ff882ffe4ce793",
+    "suite_sha256": "aa8b754e1838f6a414a617d9065fe9ba4d5975b7af225dd38871dbe37852196c"
   }
 }
