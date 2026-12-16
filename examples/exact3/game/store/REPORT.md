@@ -2,6 +2,17 @@
 
 This is a **partial port** on `lane/game-store-lead`. The full crate has no rung 3 claim. Shipping Rust stays. The original public interface, plan and shared record file were frozen together at `18252870`. SHA-256 of types.lsrk remains `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514c03180131`. All 61 paths and physical line counts match BRIEF.md.
 
+## Joined K build on Update 7
+
+The coordinator's clean checkout at `aa4e82d684f` rejected `./check.sh build` at the argument check for `bench`. I applied only the new dispatch and [driver](oracle/build.py) from `8e2e37b9b0` to a local clone of that revision. I also built a clean clone of the lead branch. Both started with empty Laser caches and used the same source for both targets. Times cover the entire command.
+
+| Clean checkout | K files | Owners | Native64 bytes | Wasm32 bytes | Lean approvals per target | Runtime checks per target | Elapsed |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Integration plus build fix | 69 | 4 | 66,824 | 50,708 | 832 / 1,316 | 484 | 2.251 s |
+| Lead at `8e2e37b9b0` | 72 | 4 | 69,376 | 51,728 | 904 / 1,414 | 510 | 2.358 s |
+
+A command guard recorded exactly two `laser build` calls with `--lean` per successful run. The first attempt to generate separate owner bindings triggered `rustc` and failed the guard. The final build includes the four owners directly in K. Binding generation stays in the full suite. A copy without Rust sources, Cargo files or K test clients also built successfully. Forcing either target to fail made the command exit nonzero. Invalid owner code, a missing provider symbol and a bad index type each failed separately. The build changes no coverage claims.
+
 ## Coverage
 
 | Highest rung | Files | Physical Rust lines in those files |

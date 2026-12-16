@@ -60,6 +60,21 @@ A zero-length FixedArray is rejected. The shared publication operation takes a t
 
 ## Friction
 
+### Native owner binding generation invokes Rust on 3214567e
+
+Save this as `owner_min.lsrk`.
+
+```k
+owner Store:
+	count: u32=0
+
+	fn read_count() -> u32:
+		facets no_gc
+		return count
+```
+
+Run `"$LASER" build owner_min.lsrk --release --lean --json --owner Store --static-lib store_min.a --emit-abi store_min_abi` with a logging wrapper for `rustc` on PATH. Laser invokes `rustc --edition=2024 --crate-name laser_owner --crate-type=lib --emit=metadata`. Refusing that call reports `native K build: Rust binding failed to compile`. Omitting `--emit-abi` reports `native K build: missing --emit-abi directory`. A native owner export mode without host binding generation would let us produce that archive in a K-only build. For now we compile all owner declarations inside the joined K program and exercise the generated bindings separately in the full suite.
+
 ### Importing the complete record set on 3214567e
 
 Run the two [status and progress files](#public-nested-records-and-sums) below through `"$LASER" check progress.lsrk`. I repeated this with just Done, Absent and the status field. The provider failed with `[LSR0203] Error line 4:1 (28..50): public record GsProgress needs a nonempty Copy layout with fixed-width numbers, bool or public record fields`. Importing it failed with `public symbol status.GsProgress cannot be imported into K because this declaration is outside the supported import surface`. A private GsStatus still works inside its defining module. A public sum with the declared variant order would allow GsProgress to cross the same boundary intact. Changing status to a numeric field would break the frozen interface.
