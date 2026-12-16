@@ -14,7 +14,7 @@ The 18 traces include the seven calls from the original fixtures, an empty regis
 
 A separate scratch build combines save-check with the checked-in core/saves, core/schema and data/slots providers. It uses their actual Rust adapters for the save protocol, registration layout checks and default-field cursor. It checks each original test file against the reference bytes before running every case separately, including the ignored guide case. See core_cases in evidence.json for each successful K entry and the entry whose forced absence failed each case. The combined run exercises specific K operations inside the typed game. It does not establish a full K implementation of Sim, the game callbacks or the derived codecs.
 
-Of 47 cases, 46 both completed a K call and failed when an entry was skipped. The remaining registration test passes a panic closure directly to the Rust refusal harness. The closure never invokes a game operation. Its file stays partial.
+Of 47 cases, 46 both completed a K call and failed when an entry was skipped. The remaining registration test passes a panic closure directly to the Rust refusal harness. The closure never invokes a game operation. The additional test-helper replay below exercises the caught panic through K.
 
 ## Additional refusal tests
 
