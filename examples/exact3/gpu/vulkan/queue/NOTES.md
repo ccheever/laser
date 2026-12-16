@@ -58,6 +58,14 @@ cannot acknowledge worker join or keep a loader mapping alive after an
 abandoned call. Supply those effect owners plus the callbacks carrying
 the original deadline. Offscreen ownership transfers only on success.
 
+For host.rs the typed shader record now locates a compact word span
+and reflection directory. The queue keeps native module identities per
+stage. Please provide a retained native module table keyed by generation,
+interned key and stage ordinal with create and destroy acknowledgements.
+Keep the context and its callback log alive while dropping those modules.
+GvShaderEntry has no native module or callback lease. The current surface
+and offscreen rows suffice for bounds, conflict and attachment decisions.
+
 No frozen schema change requested. Keep bundle/host.lsrk on the separate
 manifest graph after vendor/manifest/order, as in oracle/extend.py. The
 joined graph already supplies a subset of the same symbols. A successful
@@ -83,9 +91,23 @@ The current root ./check.sh build stopped at the manifest check.
     workers/join.txt omits ['workers/owner/compiler.lsrk', 'workers/owner/compiler_owner.lsrk', 'workers/owner/handoff.lsrk', 'workers/owner/warm_queue.lsrk']
 
 Please coordinate the manifest search with the workers owner. These
-four graphs now live under workers/owner. The queue lists all sources from its own
-root and owner directories in join.txt. The separately qualified bundle
+four graphs now live under workers/owner. The queue lists all sources
+from its own root and owner directories in join.txt. The separate bundle
 and device graphs require the manifest and handle providers.
+
+### Production manifest diagnostics
+
+The worker source list in oracle/combined.py should resolve compiler,
+handoff, warm_queue and compiler_owner under workers/owner. The current
+access/join.txt already lists all six owner files and access/owner/order.txt
+does not exist. windows/live.lsrk imports surface_entry.lsrk for
+GvSurfaceEntry and gv_surface_install. This combined graph stages
+surface.lsrk instead. In scratch I applied those three path adjustments
+during assembly and checked that every group root and owner file was
+included exactly once. All 113 production sources from 15 manifests
+with 32 shared modules built on native64 and wasm32. Both reported
+Lean 5506/8605. The official build remains blocked at workers. No
+lead, workers, access or windows sources were edited.
 
 ## Ordered delivery
 
@@ -280,16 +302,22 @@ the result. A malformed loan leaves every output unchanged. The typed
 end helper publishes remaining faults once even after a timeout and
 reports the completed prefix separately from permission to release.
 
-### Production manifest diagnostics for the lead
+## Host registry
 
-The worker source list in oracle/combined.py should resolve compiler,
-handoff, warm_queue and compiler_owner under workers/owner. The current
-access/join.txt already lists all six owner files and access/owner/order.txt
-does not exist. windows/live.lsrk imports surface_entry.lsrk for
-GvSurfaceEntry and gv_surface_install. This combined graph stages
-surface.lsrk instead. In scratch I applied those three path adjustments
-during assembly and checked that every group root and owner file was
-included exactly once. All 113 production sources from 15 manifests
-with 32 shared modules built on native64 and wasm32. Both reported
-Lean 5506/8605. The official build remains blocked at workers. No
-lead, workers, access or windows sources were edited.
+Stage bundle/registry.lsrk with shared/shader.lsrk and the manifest
+providers as in oracle/extend.py. The caller supplies the admitted
+records in append order, live entries first. Use the earlier catalog and
+registration checks to eliminate duplicates and conflicts. Each key must
+be unique for the generation. Supply generation, live count and total
+count, followed by a pair of words per record for its interned key and
+byte count. Native result and handle pairs follow in module order through
+the first failure. Keep the same immutable packed loan through publication.
+
+The receipt starts with two little-endian u32 values for raw failure and
+visible count. Each visible shader has generation and key token, 32 key
+bytes, u64 capabilities, stage mask, word count and module count. Each
+module has a u64 handle, u32 length and all u32 words. Counts and masks
+are u32. A nonzero failure returns the live prefix. No staged module
+becomes visible. Registration handles native cleanup in its existing
+order. As with other byte outputs, discard the entire buffer on a short
+loan or malformed input.

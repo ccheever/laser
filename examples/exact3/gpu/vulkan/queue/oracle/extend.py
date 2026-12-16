@@ -20,6 +20,15 @@ only=sys.argv[2] if len(sys.argv)>2 else None
 trials=2048 if only else 1_000_000
 siblings={}
 
+def prepare_registry(crate):
+    src=prepare_register(crate)
+    host=(crate/"src/host.rs").read_text()
+    method=host[host.index("    pub fn register_manifest"):host.index("    /// The bundle admission")]
+    src=src[:src.index("mod bridge {")]+src[src.index("mod model {"):]
+    src=src[:src.index("fn row(")]+src[src.index("const MAGIC"):]
+    body=Path("oracle/registry.in").read_text().replace("// HOST_REGISTER",method)
+    return src[:src.rindex("\n}")]+Path("oracle/octets.in").read_text()+body.replace("GENERATED",str(trials))+"\n}\n"
+
 def prepare_catalog(crate):
     base=prepare_register(crate)
     pre=base[base.index("const MAGIC"):base.rindex("\n}")]
@@ -277,7 +286,7 @@ def sweep(unit,source,prefix,tests):
            "wasm.cjs":(root/"../oracle/wasm.cjs").read_bytes()}
     files.update(siblings)
     extra="bytes " if unit in binary else ""
-    if extra: files["bytes"]=helpers.encode()
+    if extra: files["bytes"]=support(unit).encode()
     cmds=faults.commands(f"cat prefix {name} {extra}tests > mutated.lsrk && ")
     cache=work/(unit+".json")
     for saved in [archived.get(unit),json.loads(cache.read_text()) if cache.exists() else None]:
@@ -328,7 +337,7 @@ def owner(unit,source,prefix,prepare):
     controls.checked.clear()
     for key,body in siblings.items(): (folder/key).write_bytes(body)
     src=prefix+source.read_text()+"\n"
-    if unit in binary:src+=helpers
+    if unit in binary:src+=support(unit)
     lean,entries=build(src)
     ws=folder/"gpu"
     if ws.exists(): shutil.rmtree(ws)
@@ -405,7 +414,12 @@ fn {call}_trace(edit q: Slice[u64]) -> u32:
 
 imports={"drain":["../shared.lsrk","../shared/flight.lsrk","../shared/device_fault.lsrk"]}
 helpers=Path("../vendor/manifest/bytes.lsrk").read_text().split("fn gm_eq")[0]
-binary={"journal","targets","catalog"}
+binary={"journal","targets","catalog","registry"}
+def support(unit):
+    return bundle_prefix() if unit=="registry" else helpers
+
+imports["registry"]=["../shared/shader.lsrk"]
+owner("registry",Path("bundle/registry.lsrk"),"",prepare_registry)
 imports["renew"]=["../shared.lsrk"]+[f"../shared/{m}.lsrk" for m in
     "generation native_result context surface offscreen flight device_fault update_source".split()]
 owner("renew",Path("owner/renew.lsrk"),"",prepare_renew)

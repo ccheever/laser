@@ -36,8 +36,12 @@ scratch tables. These have typed K tests without a driver adapter.
 while surfaces rebuild in ascending view order. The old chains and
 offscreen map survive any refusal. Only closure evidence permits release.
 
-Local scaffolding comprises 1,629 Rust template lines, 51 Rust benchmark
-lines, 648 Python lines, 917 K test lines, 74 lines of boundary examples
+The [host registry](bundle/registry.lsrk) consumes verified records
+and native module results. Its receipt covers complete keys, words and
+module identities. The candidate suffix stays private on failure.
+
+Local scaffolding comprises 1,719 Rust template lines, 51 Rust benchmark
+lines, 662 Python lines, 974 K test lines, 74 lines of boundary examples
 and a 27-line shell runner. This excludes generated
 bindings, staged Rust sources, the lead's runner and data. There are zero
 shipping Rust adapter lines. No scaffolding contributes to coverage.
@@ -55,16 +59,16 @@ images until closure. Unpublished output after a trap has unknown charge.
 |---|---|---|
 | GraphicsQueue<M>, VulkanDevice, PacedVulkanDevice, new, with_validation, with_surfaces | GvQueue, gv_queue_open | Queue generation owns session, capabilities, mode, pools and context lease. Adapter supplies native open. |
 | Device::capabilities, generation, compiles_source | gv_queue_info | Generation holds requested capabilities and identity. Source compilation is always false. |
-| Device::submit | gv_queue_submit | Queue owns serial decisions and pending flights in the trial. Commands lends recording. Present keeps acquisitions and reports faults. Objects and device stage changes until acceptance. |
-| Device::poll | gv_queue_drain, gv_queue_poll, gv_queue_reap, gv_queue_faults | Queue advances the ordered completed prefix, retires resources and drains replies once. Clock owns receipts. |
-| recover_device, Drop | gv_queue_recover, gv_queue_close | Queue holds the old owners until release evidence and retains recovery descriptions until replacement succeeds. |
+| Device::submit | gv_queue_submit, gv_queue_failed_submit, gv_queue_publish_job | Queue owns serial decisions and pending flights in the trial. Commands lends recording. Present keeps acquisitions and reports faults. Objects and device stage changes until acceptance. |
+| Device::poll | gv_queue_advance, gv_queue_drain, gv_queue_poll, gv_queue_reap, gv_queue_faults | Queue advances the ordered completed prefix, retires resources and drains replies once. Clock owns receipts. |
+| recover_device, Drop | gv_queue_recover, gv_queue_renew, gv_queue_end_generation, gv_queue_close | Queue holds the old owners until release evidence and retains recovery descriptions until replacement succeeds. |
 | Counters, validation_entries, validation_entries_kept, validation_entries_read, counters, reset_counters | gv_queue_counters | Queue owns debug totals. The other 25 public fields follow counters! order from command_buffers through retired. |
 | save_pipeline_cache, pipeline_cache, unread_warm_launch | gv_queue_cache, GvCacheReport, workers cache provider | Queue keeps the report. Workers owns envelope admission, sealing and feedback. |
 | profile, adapter_identity, device_type | gv_queue_info, GvProfile | Context owns properties. Queue projects the Vulkan backend, vendor and device. |
 | take_validation_messages, close_with_validation_messages | gv_queue_close, gv_queue_take_log and native callback provider | Context owns messages through final destruction. Abandonment prevents certification. |
 | VulkanAdapter::name, GraphicsQueue::name | gv_queue_name | Loan of native property bytes. Caller keeps the published UTF-8. |
 | offscreen_target | gv_queue_targets, gv_queue_offscreen, gv_queue_attach | Queue owns per-view extents and attaches only admitted views. |
-| check_manifest, register_manifest | gv_queue_manifest, gv_queue_catalog, gv_queue_project, gv_queue_register | Separate manifest graph validates framing, seals and provenance. Queue stages module leases and publishes the batch together. |
+| check_manifest, register_manifest | gv_queue_manifest, gv_queue_catalog, gv_queue_project, gv_queue_register, gv_queue_registry | Separate manifest graph validates framing, seals and provenance. Queue stages module leases and publishes the batch together. |
 | is_lost, lose_device, awaits_present_fault | gv_queue_info, gv_queue_lose, gv_queue_journal, gv_queue_awaits | Queue owns loss reason, pending faults and reply order. |
 | PIPELINE_CACHE_LIMIT, PipelineCacheReport, read_saved_pipeline_cache | workers cache API | Re-export from cache. |
 | VulkanBinding, VulkanProvider, VulkanAdapter, monotonic_ns, DriverId, PhysicalDeviceType | GvBinding, provider, adapter, clock and native raw tags | Adapter and host own platform bindings. |

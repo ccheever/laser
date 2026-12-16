@@ -18,6 +18,30 @@ These are whole-file sizes. They give no credit for untested lines in
 partial files. See coverage.csv, NOTES.md and research.md under
 examples/exact3/gpu/vulkan/queue.
 
+## Shared registry and loan update
+
+Merged the published providers and used all 19 requested modules.
+No row changed rung. All four new K files refused 40 of 40 seeded
+mutations each. The remaining work requires a finished frame, native
+effects and ownership of the real backing storage.
+
+- lib.rs gained an ordered flight loan with serial, encoder, pool,
+  dedicated flag and readback range checks against the accepted front.
+  Typed K tests cover pinned descriptor and reflection reads, worker
+  handoff, submit failures, staging, callbacks and publication tables.
+  Those internal helpers have no shipping adapter.
+- generation.rs gained private replacement chains, sorted rebuild
+  attempts and transfer of the attachment count on success. Faults can
+  publish at a deadline even when closure must retain the native owners.
+- host.rs gained a generation-local registry with complete keys,
+  compact SPIR-V storage, module identities and reflection references.
+  The oracle exercises register_manifest with a decoder and controlled
+  creation outcomes. Pin and census admission are tested separately.
+
+The ten joined queue files include four typed owners. The manifest
+and device tables remain on their separate provider graphs. Their
+checks stage the same sources under the same module names.
+
 ## Changes after Update 7
 
 The requested pre-change run matched the prior evidence on compiler
@@ -59,29 +83,35 @@ or dependent ran through K.
 | Loss journal | 1 | 48 | 49 |
 | Target map and teardown | 1 | 33 | 35 |
 | Shader catalog | 1 | 5 | 7 |
-| Total | 19 | 1,438 | 285 |
+| Front retirement and readback loans | 1 | 28 | 5 |
+| Replacement chains | 1 | 25 | 5 |
+| Host registry | 1 | 32 | 35 |
+| Total | 22 | 1,523 | 330 |
 
 Four additional Rust profile runs contributed 40 of the session vectors.
-The 285 replay tests, six composition tests and seven boundary examples
-passed on optimized native, ASan/UBSan and Pilot. The six composition
-tests also passed on wasm32. All 24 emitted queue entries refused
+The 330 replay tests, 14 composition tests and seven boundary examples
+passed on optimized native, ASan/UBSan and Pilot. The 14 composition
+tests also passed on wasm32. All 27 emitted queue entries refused
 a skipped call, a changed status after dispatch and a substitution of
 the Rust result under that challenge. These are test bindings. No
 shipping Rust adapter is present.
 
-Eight million generated comparisons ran, one million each for the name,
-manifest, projection, combined drain, loss journal, target map, log and
-catalog. The name and manifest generator visits both per iteration.
+Ten million generated iterations made eleven million comparisons,
+one million each for the name,
+manifest, projection, combined drain, loss journal, target map, log,
+catalog, flight loans, replacement and host registry. The name and
+manifest generator visits both per iteration.
 The inputs have integer fields and byte loans. No float parameter is
 present at these boundaries.
 
-Lean approved 2,382 of 4,088 sites across 12 differential builds with
-1,706 residual checks. Shared providers repeat. The separate composition
-build approved 448 of 576 on each target with 128 residual checks.
+Lean approved 3,319 of 5,720 sites across 15 differential builds with
+2,401 residual checks. Shared providers repeat. The commit composition
+build approved 448 of 576 on each target. The frame composition build
+approved 126 of 176 on each target.
 
-Seeded mutations gave 512 refusals in 520 attempts. Eight equivalent
+Seeded mutations gave 672 refusals in 680 attempts. Eight equivalent
 changes are explained in mutation-survivors.tsv. The original 40
-refusals use the lead's historical 2f0700f0 campaign. The other 12
+refusals use the lead's historical 2f0700f0 campaign. The other 16
 campaigns use 3214567e. The check verifies the saved input hashes.
 
 Run ./check.sh bench for the completion baseline. The median paired
@@ -96,8 +126,8 @@ do not establish parity. No integrated or shipping comparison is available.
    command reader, native object, hazard, encoder and presentation
    lifetimes, and typed reply storage. The handle trial exercises
    publication and cancellation with simulated driver outcomes.
-2. For host.rs, retain interned keys, artifact bytes and reflection
-   through recovery. Connect real module creation, target attachment,
+2. For host.rs, retain the module and context owners across native
+   recovery. Connect real module creation, target attachment,
    exact native diagnostics and validation log drain.
 3. For generation.rs, connect worker and driver waits, surface finish,
    replacement context, native release or abandonment and message
@@ -120,18 +150,42 @@ The feature build stopped before test discovery.
     thread 'main' (1069011653) panicked at vulkan/tests/support/bake_corpus.rs:37:32:
     provide the pinned validator with EXACT_SPIRV_VAL
 
-The shared Vulkan ./check.sh build stopped again at the manifest check.
+The official shared Vulkan ./check.sh build stopped at the manifest check.
 
-    workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']
+    workers/join.txt omits ['workers/owner/compiler.lsrk', 'workers/owner/compiler_owner.lsrk', 'workers/owner/handoff.lsrk', 'workers/owner/warm_queue.lsrk']
 
-The lead has the diagnostic in NOTES.md. A scratch copy with just the
-50 listed sources from 15 manifests and 30 shared modules built for
-native64 and wasm32, each with 3,019 of 4,533 sites approved. Unlisted
-worker and admission files were excluded from that diagnostic build.
+The lead has the diagnostic in NOTES.md. A scratch assembly resolved
+the four worker paths, used the owner files already in access/join.txt
+and resolved the windows surface_entry import to surface.lsrk.
+The audit included all 113 production sources in 15 groups with 32
+shared modules. Both native64 and wasm32 built with Lean 5506/8605.
+These are diagnostic builds. No other group's files were edited.
 
 The lane BLOCKERS.md maps every file to its outstanding capability.
 Each case under repro/ runs up to the missing provider or exercises
 a supplied response. These tests give no physical-suite credit.
+
+## Shared provider checks and corrections
+
+An early Rust belt stand-in produced E0502. Returning an owning
+iterator fixed the borrow. A public arena parameter initially failed
+the Wasm build with "Wasm Arena, Pool and Handle values must stay
+inside a call." The front helper is now private. The joined diagnostic
+caught "duplicate function gv_queue_cache". The pass helper has a
+distinct name and a fresh campaign. The first registry build reported
+"gv_queue_registry (function 0) failed Lean cutpoint check". Splitting
+out receipt encoding fixed the release build. The Rust harness then
+needed the VULKAN_SHADER_ABI import after E0425.
+
+The first registry mutation control timed out before seeding.
+
+    kmutate: the command does not pass on the unchanged copy (exit timeout after 60 s)
+
+A retry with a longer timeout exposed four survivors. The final standard
+campaign passed with the usual 60-second per-command budget. Early
+campaigns also exposed seven flight, four frame and four recovery
+survivors. Direct stale-table tests and boundary cases now distinguish
+all of them. Earlier failure history below covers the prior update.
 
 ## Steering failures and corrections
 
@@ -216,5 +270,13 @@ then timed out during the reference check.
     2 check(s) failed in 60.01s.
 
 A final retry reproduced the same two timeout lines and elapsed time.
-The combined 60-second gate remains open. Every component passed
-individually. The queue check has its own complete passing result.
+Every component passed individually at that point.
+
+## Current repository check
+
+The shared-provider run of npm run check passed in 50.92 seconds.
+All seven budget categories, 22 caps tests and issue validation passed.
+The reference check found 2,549 references and 337 LLP documents
+across 83,084 files with zero errors or unchecked references. The
+earlier repository timeout is resolved. The separate Vulkan production
+manifest issue remains open.

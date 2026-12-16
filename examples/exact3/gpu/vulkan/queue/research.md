@@ -4,7 +4,7 @@
 - **Status** Draft
 - **Systems** Laser K and Exact3 GPU
 - **Author** Codex
-- **Date** 2026-12-15
+- **Date** 2026-12-16
 
 ## Scope and findings
 
@@ -249,7 +249,7 @@ key order. Keep the flat views at the native boundary until the device
 reader, real context callbacks and payload lifetimes can be tested.
 No independently reviewed language changes are proposed.
 
-[observed] The final queue check passed 19 differential cases plus four
+[observed] The pre-registry queue check passed 19 differential cases plus four
 counter configurations, 1,438 fixed vectors, 285 replay tests, six
 composition tests and seven reproductions. The 24 entry points all
 rejected each negative control. Each generated stream reached a million
@@ -282,3 +282,32 @@ large-window workload. The timeout test distinguishes eligibility to
 release from delivery of faults. A successful callback post still needs
 a host to execute it. The staged loader and actual window owner remain
 outside this experiment.
+
+## Typed host registry
+
+The register_manifest oracle uses the real manifest decoder for generated
+sealed records. It exercises the pinned host and registration method
+bodies with module creation and destruction doubles. Pin and census
+checks run independently in the bundle oracle. The new graph starts from
+the verified packed bytes and previously interned keys. K retains stage
+ordinals, original words and the immutable reflection byte ranges before
+making new rows visible. A late create failure publishes only the same
+generation's earlier live prefix. The trial materializes receipts for differential
+testing. Recovery across a real device replacement would instead retain
+the byte backing and recreate the native modules. No live validation
+callback or native destroy order under abandonment has been demonstrated.
+
+
+## Evidence after the shared registry update
+
+The lane now imports all 19 requested modules for lib.rs, six for
+generation.rs and three for host.rs. The ten production queue bodies
+each occur once in the diagnostic native and Wasm assembly. The lead
+still needs to resolve the manifest and import paths listed in NOTES.md.
+Internal table tests are additional ownership checks. They do not
+establish adapter coverage for whole files. The original prefix
+benchmark still describes only that workload. A per-generation arena
+that survives polls could avoid rebuilding these temporary tables.
+Measure it alongside the integrated Rust queue on the same driver.
+Keep the Rust implementation until correctness and workload parity
+are demonstrated there.
