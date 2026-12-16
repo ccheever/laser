@@ -1674,7 +1674,10 @@ result unchanged at equality. Their reasons are in
 shared/mutation-survivors.tsv. Added tests for a shortened extent
 inside a valid slice, a three-vertex two-face patch with an
 otherwise consistent 90-word layout, and a destination one view
-too short with two valid meshes. The second pass is pending.
+too short with two valid meshes. The second pass refused 37 of 40.
+Only the three equivalent changes remained. No edit timed out.
+The direct runner returned 1 and replayed the same nonzero result
+using shared/source_views.sweep.json after matching all input hashes.
 
 The native Broad projection matched 1,792 rows with the new
 collider-key directory. The first page-accounting mutation
@@ -1754,3 +1757,10 @@ ignored cases enabled. Physics-hulls passed four and ignored one.
 Terrain, Search and Drift passed 837, 1,228 and 480 with the
 updated dependency. Inventory covers 10,673 three-arm cases
 across 14 groups.
+
+## Bounded tree checks
+
+The fast sweep command on the paged tree passed the unmodified
+control with 100 tree vectors, including order, private state and
+allocation checks. The release command keeps the full Broad vector
+set for each survivor. The first tree pass is still running.
