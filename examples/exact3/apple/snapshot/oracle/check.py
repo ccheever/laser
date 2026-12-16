@@ -103,6 +103,7 @@ def exercise():
 
 def native():
     record['rustflags']=os.environ['RUSTFLAGS']
+    measured={}
     prepare()
     try:
         for phase in ['stock','adapted']:
@@ -117,7 +118,21 @@ def native():
             assert 'snapshot::only_tied_active_titles_need_reading_order' in passed
             for path in ('snapshot_tests.rs','tests.rs'):
                 assert (tree/'apple/src'/path).read_bytes()==(src/'apple/src'/path).read_bytes()
+            run(['cargo','build','--offline','--locked','-p','exact-apple-session',
+                 '--features','gestures','--example','shot_vectors'],tree)
+            binary=Path(os.environ['CARGO_TARGET_DIR'])/'debug/examples/shot_vectors'
+            measured[phase]=run([binary],tree)
         assert record['stock']==record['adapted']
+        assert measured['stock']==measured['adapted']
+        data=[json.loads(line) for line in measured['stock'].splitlines()]
+        counts=[row[1:] for row in data if row[0]=='measured']
+        assert len(counts)==sum(row[0]=='turn' for row in data)==37
+        assert sum(not row[0] for row in counts)==3
+        assert [False,[0,0],2,2] in counts and [True,[3,4],4,2] in counts
+        for ok,(visits,all_visits),total,live in counts:
+            if ok: assert all_visits==total and live<=visits<=total
+            else: assert visits==all_visits==0
+        record['measured']=counts
     finally:
         restore()
     (here/'native-evidence.json').write_text(json.dumps(record,indent=2)+'\n')

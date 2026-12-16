@@ -10,67 +10,67 @@
     },
     {
       "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
-      "seconds": 0.3,
+      "seconds": 0.345,
       "exit": 0
     },
     {
       "command": "rustc --version",
-      "seconds": 0.067,
+      "seconds": 0.065,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot_tests",
-      "seconds": 7.513,
+      "seconds": 7.723,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
-      "seconds": 4.802,
+      "seconds": 4.785,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/shot_vectors",
-      "seconds": 0.209,
+      "seconds": 0.19,
       "exit": 0
     },
     {
       "command": "cargo clean --offline --locked -p exact-apple-session",
-      "seconds": 0.317,
+      "seconds": 0.26,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot_tests",
-      "seconds": 7.547,
+      "seconds": 6.862,
       "exit": 0
     },
     {
       "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
-      "seconds": 6.433,
+      "seconds": 6.325,
       "exit": 0
     },
     {
       "command": "$CARGO_TARGET_DIR/debug/examples/shot_vectors",
-      "seconds": 0.239,
+      "seconds": 0.187,
       "exit": 0
     },
     {
       "command": "$LASER test exercise.lsrk --json --native-timeout-ms 3600000",
-      "seconds": 8.04,
+      "seconds": 7.738,
       "exit": 0
     },
     {
       "command": "$LASER build exercise.lsrk --target=wasm32 --release --lean -o exercise.wasm",
-      "seconds": 3.2,
+      "seconds": 3.289,
       "exit": 0
     },
     {
       "command": "node $APPLE/oracle/wasm.js exercise.wasm",
-      "seconds": 0.099,
+      "seconds": 0.098,
       "exit": 0
     },
     {
       "command": "$LASER test faults.lsrk --json --native-timeout-ms 3600000",
-      "seconds": 26.498,
+      "seconds": 32.416,
       "exit": 1
     }
   ],
@@ -197,7 +197,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 8024.549,
+    "elapsed_ms": 7722.117,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [

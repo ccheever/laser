@@ -5,27 +5,47 @@
   "commands": [
     {
       "command": "$LASER --version",
-      "seconds": 0.007,
+      "seconds": 0.008,
       "exit": 0
     },
     {
       "command": "$LASER build shot.lsrk --release --lean --static-lib ./libshot.a --emit-abi ./abi --symbol-prefix appleshot_ --json",
-      "seconds": 0.194,
+      "seconds": 0.254,
       "exit": 0
     },
     {
       "command": "rustc --version",
-      "seconds": 0.049,
+      "seconds": 0.046,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 7.86,
+      "seconds": 8.703,
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
+      "seconds": 5.59,
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/apple-native/debug/examples/shot_vectors",
+      "seconds": 0.362,
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-session --features gestures --lib snapshot",
-      "seconds": 7.693,
+      "seconds": 8.39,
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-apple-session --features gestures --example shot_vectors",
+      "seconds": 7.408,
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/apple-native/debug/examples/shot_vectors",
+      "seconds": 0.219,
       "exit": 0
     }
   ],
@@ -67,5 +87,340 @@
     "snapshot_tests::session_snapshot_visit_reorders_syncs_empty_and_populated_scenes",
     "tests::snapshot_tracks_modals_scroll_extent_and_lazy_order",
     "tests::two_sessions_have_independent_owned_snapshots"
+  ],
+  "measured": [
+    [
+      true,
+      [
+        2,
+        2
+      ],
+      2,
+      2
+    ],
+    [
+      true,
+      [
+        2,
+        2
+      ],
+      2,
+      2
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        3,
+        3
+      ],
+      3,
+      3
+    ],
+    [
+      true,
+      [
+        2,
+        2
+      ],
+      2,
+      2
+    ],
+    [
+      true,
+      [
+        2,
+        2
+      ],
+      2,
+      2
+    ],
+    [
+      true,
+      [
+        2,
+        2
+      ],
+      2,
+      2
+    ],
+    [
+      false,
+      [
+        0,
+        0
+      ],
+      0,
+      0
+    ],
+    [
+      false,
+      [
+        0,
+        0
+      ],
+      0,
+      0
+    ],
+    [
+      true,
+      [
+        1,
+        1
+      ],
+      1,
+      1
+    ],
+    [
+      true,
+      [
+        2,
+        2
+      ],
+      2,
+      2
+    ],
+    [
+      false,
+      [
+        0,
+        0
+      ],
+      2,
+      2
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        4,
+        4
+      ],
+      4,
+      4
+    ],
+    [
+      true,
+      [
+        3,
+        3
+      ],
+      3,
+      3
+    ],
+    [
+      true,
+      [
+        3,
+        3
+      ],
+      3,
+      3
+    ],
+    [
+      true,
+      [
+        3,
+        3
+      ],
+      3,
+      3
+    ],
+    [
+      true,
+      [
+        3,
+        3
+      ],
+      3,
+      3
+    ],
+    [
+      true,
+      [
+        0,
+        0
+      ],
+      0,
+      0
+    ],
+    [
+      true,
+      [
+        3,
+        4
+      ],
+      4,
+      2
+    ]
   ]
 }

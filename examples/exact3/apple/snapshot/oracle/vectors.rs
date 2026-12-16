@@ -18,7 +18,12 @@ fn sample(turns:&[Revision],ids:&[u32]) {
         let h=exact_snapshot_create();
         for (step,r) in turns.iter().enumerate() {
             let (wire,rects,roles,removed)=columns(r);
+            #[cfg(not(exact_scene_admission))]
             let ok=exact_snapshot_apply(h,(r as *const Revision).cast());
+            #[cfg(exact_scene_admission)]
+            let mut work=[0usize;2];
+            #[cfg(exact_scene_admission)]
+            let ok=exact_snapshot_apply_measured(h,(r as *const Revision).cast(),work.as_mut_ptr());
             let mut n=0;
             let error=exact_snapshot_error(h,&mut n);
             let reason=String::from_utf8_lossy(std::slice::from_raw_parts(error,n));
@@ -28,6 +33,8 @@ fn sample(turns:&[Revision],ids:&[u32]) {
             let reading=std::slice::from_raw_parts(live,n).to_vec();
             assert_eq!(live,exact_snapshot_order(h,&mut n));
             assert_eq!(n,reading.len());
+            #[cfg(exact_scene_admission)]
+            println!("{}",json!(["measured",ok,work,all.len(),reading.len()]));
             let hidden:Vec<_>=all.iter().copied().filter(|id|exact_snapshot_inert(h,*id)).collect();
             let mut observations=vec![];
             for &id in ids {

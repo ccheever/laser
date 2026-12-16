@@ -33,7 +33,7 @@ file stem explicitly. The normal run verifies the [saved sample](oracle/samples/
 snapshot adapter into the same process as the lead adapter.
 
 The seven local implementation files contain 367 K lines. The harness
-has 640 Python lines, 340 Rust lines, 131 K test lines and 247 data rows.
+has 655 Python lines, 347 Rust lines, 131 K test lines and 247 data rows.
 The vendored providers are excluded from this tally.
 
 The snapshot module imports AppleHeld from the frozen file and
@@ -58,7 +58,10 @@ Run `./check.sh native` here to build the native, typography and scene
 admission configuration with gestures enabled. This has its own scratch
 workspace and Cargo output. The two runs select the same eleven unchanged
 tests, including the populated reorder visitor and the lazy title test.
-The flags and names are in [native evidence](native-evidence.json).
+The same command compares the measured apply path on 37 revisions,
+including three refusals. [Native evidence](native-evidence.json)
+records the flags, names and measured results. Each result gives
+acceptance, the pair of traversal counts, structural length and live length.
 The foreign visitor emits its own rows and bypasses the snapshot store.
 The root check adds the K gesture and motion implementation here. The
 native profile tests the foreign visitor, the session snapshot and the

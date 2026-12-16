@@ -108,3 +108,14 @@ results changed twelve outputs and caused three exits. Discarding each
 perturbation restored the original vectors and call trace. The native
 and admission profile passed the same eleven tests on both sides.
 These test sets overlap.
+
+### Measured admission
+
+The native trace calls exact_snapshot_apply_measured on the same 37
+turns. The stock and adapted traces matched byte for byte. Across 34
+accepted revisions the live traversal took 111 steps for 110 visible
+nodes. The structural traversal took 112 steps. The covered tree gave
+three live steps, four structural steps and only two visible nodes.
+Both counters stayed zero on each of three refusals, including a delta
+that retained two nodes in each view. These counts explain why the
+visible length alone cannot supply the measured live counter.
