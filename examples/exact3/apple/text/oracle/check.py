@@ -17,6 +17,7 @@ def main():
     stock=integrate.results('stock')
     report['styled_vectors']=len(probe.capture())
     report['cache_observations']=probe.cache_capture()
+    report['adapter_width']=differential.adapter_width()
     report['generated_styled']=differential.paired('paired',1000000)
     report['generated_cache']=differential.paired('window',1000000)
     report['bucket_guards']=check('bucket_probe',providers()+library('cache')+library('bucket')+(root/'oracle/bucket_private.lsrk').read_text())

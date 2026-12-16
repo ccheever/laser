@@ -82,15 +82,18 @@ def build(d):
 def main():
     if not __debug__:
         raise RuntimeError("Python assertions required")
-    import report, fault, sweep, integration, generated, workspace
+    import report, fault, sweep, integration, generated, workspace, boundary
     if args not in ([],["bench"],["dev"]):
-        raise SystemExit("usage: bash check.sh [bench|sweep|fault|dev|record]")
+        raise SystemExit("usage: bash check.sh [bench|sweep|fault|dev|record|joined]")
     d=work/"stage"
     d.mkdir(exist_ok=True)
     if args!=["dev"]:
         assert (tree/"loop/src/checks.rs").is_file()
     results=check(d)
     builds=build(d)
+    direct=int(run(["node","oracle/direct.cjs",d/"checks.wasm"]))
+    assert direct==results["vectors"]
+    print("Public Wasm ABI vectors",direct,flush=True)
     if args==["dev"]: return
     if args==["bench"]:
         from bench import bench
@@ -98,7 +101,7 @@ def main():
         return
     ev=report.pins(tree,run)
     try:
-        ev.update(lean=builds,differential=results)
+        ev.update(lean=builds,differential=results,wasm_exports=direct)
         ev["wasm_replay"]=dict(command="bash check.sh fault",passed=fault.probe(d))
         assert ev["wasm_replay"]["passed"]==results["tests"]
         # Ensure Cargo cannot reuse a different overlay at a matching package ID.
@@ -106,6 +109,7 @@ def main():
         (dest/"loop/build.rs").touch()
         results["oracle"]=harvest()
         ev["generated"]=generated.compare(tree,d,run)
+        ev["capacity"]=boundary.compare(d)
         ev["mutations"]=sweep.run()
         dest=workspace.indexed(tree,work/"indexed")
         workspace.restore(tree,dest)

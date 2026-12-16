@@ -18,6 +18,9 @@ def identity():
     return dict(compiler_pin=pin, rustc=version,
                 compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
                 lean_checker_sha256=hashlib.sha256(Path(shutil.which(env['LASER_LEAN_CHECK'])).read_bytes()).hexdigest())
+if not bench:
+    import controls, calls
+    controls.verify(controls.sources(),calls.REQUIRED)
 tools=identity()
 report=dict(base=base.check(),rust_pin=env['EXACT3_PIN'],host=platform.platform(),**tools)
 group = report['rung1'] = dict(commands=[])
@@ -36,7 +39,7 @@ def run(*cmd, cwd=root, refuse=False):
 def library():
     run(laser,'build',source,'--release','--lean','--emit-abi',work,'--static-lib',work/'libee.a')
 
-def rustc(name):
+def rustc(name,checked=False):
     extra=[]
     if bench:
         extra=['-O','-Cpanic=abort','-L',work,'-lstatic=ee']
@@ -50,11 +53,12 @@ def rustc(name):
     deps=['exact_explore_engine','exact_explore','exact_model']
     if name=='grammar': deps.extend(['exact_plan','toml'])
     if name=='private':
+        extra=['-Coverflow-checks=on','-Cdebug-assertions=off'] if checked else ['-Coverflow-checks=off','-Cdebug-assertions=on']
         deps.extend('exact_plan contract_syntax contract_lower contract_types contract_analyze exact_core_engine exact_engine_api exact_scene exact_kernel_style toml'.split())
     for dep in deps:
         args.extend(['--extern',f'{dep}={rlibs[dep]}'])
     env['K_BINDINGS']=str(work/'ee.rs')
-    run('rustc','--edition=2024',(work/'private.rs' if name=='private' else root/f'oracle/{name}.rs'),'@'+str(response),*args,*extra,'-o',work/name,cwd=rust)
+    run('rustc','--edition=2024',(work/'private.rs' if name=='private' else root/f'oracle/{name}.rs'),'@'+str(response),*args,*extra,'-o',work/('checked' if checked else name),cwd=rust)
 
 raw=join.source()
 if bench:
@@ -71,8 +75,9 @@ group.update(approved=proof['lean_approved_sites'], residual=proof['lean_total_s
 library()
 print('Lean',group['approved'],group['residual'],flush=True)
 group=report['oracle']=dict(commands=[])
-args=['test','--no-run','--profile','host-dev','-p','exact-explore-engine'] if not bench else [
-    'build','--profile','host-dev','--lib','-p','exact-explore-engine','-p','exact-model','-p','exact-explore']
+# Use the same Cargo graph in the benchmark. Selecting only three
+# libraries can change feature unification and rebuild the engine.
+args=['test','--no-run','--profile','host-dev','-p','exact-explore-engine']
 messages=run('cargo',*args,'--locked','--offline','--message-format=json',cwd=rust)
 messages=[m for m in map(json.loads,messages.splitlines()) if m['reason']=='compiler-artifact']
 artifacts=[f for m in messages for f in m['filenames'] if f.endswith(('.rlib','.so','.dylib','.rmeta'))]
@@ -81,9 +86,14 @@ if bench:
     rustc('bench')
     print(run(work/'bench'))
     sys.exit()
+run('rustc','--edition=2024',root/'oracle/capacity.rs','-o',work/'capacity',cwd=rust)
+run(work/'capacity')
 import harvest
-import mutate
+import targeted
 harvest.prepare(rust,work,root)
+rustc('private',checked=True)
+group['overflow_probe']=run(work/'checked','checked').strip()
+assert group['overflow_probe']=='checked multiplication panicked before publication'
 rustc('private')
 rustc('main')
 rustc('grammar')
@@ -98,19 +108,14 @@ extra=run(work/'private')
 private_snapshot=Path('oracle/internal.txt')
 if 'record' in sys.argv: private_snapshot.write_text(extra)
 assert private_snapshot.read_text()==extra,'Private Rust output drift'
-vectors=Path('oracle/private.lsrk').read_text()+Path('oracle/misuse.lsrk').read_text()+Path('oracle/edges.lsrk').read_text()+vectors+extra
-group.update(public_cases=snapshot.read_text().count('pub fn test_'),edges=Path('oracle/edges.lsrk').read_text().count('pub fn test_'),private_cases=extra.count('pub fn test_'),misuse=Path('oracle/misuse.lsrk').read_text().count('pub fn test_'),sha256=hashlib.sha256(vectors.encode()).hexdigest())
+vectors=Path('oracle/private.lsrk').read_text()+Path('oracle/misuse.lsrk').read_text()+Path('oracle/edges.lsrk').read_text()+vectors+extra+join.guards()
+group.update(guards=join.guards().count('pub fn test_'),public_cases=snapshot.read_text().count('pub fn test_'),edges=Path('oracle/edges.lsrk').read_text().count('pub fn test_'),private_cases=extra.count('pub fn test_'),misuse=Path('oracle/misuse.lsrk').read_text().count('pub fn test_'),sha256=hashlib.sha256(vectors.encode()).hexdigest())
 grammar=json.loads(run(work/'grammar'))
 assert grammar['cases_per_entry']>=1000000
 print('Grammar',grammar,flush=True)
 group['grammar']=grammar
-# After both immutable snapshots agree, run the two unfiltered Cargo
-# suites serially alongside the K replays. Wait even on a replay failure.
-import atexit
-suites=sp.Popen([sys.executable,'oracle/integration.py','suites'])
-atexit.register(suites.wait)
-samples=sp.Popen([sys.executable,'oracle/sample.py','run'])
-atexit.register(samples.wait)
+# Avoid running Cargo concurrently with two mutation workers.
+sp.run([sys.executable,'oracle/integration.py','suites'],check=True)
 group=report['rung2']=dict(commands=[],mutations=[])
 tests=work/'vectors.lsrk'
 tests.write_text(raw+'\n'+vectors)
@@ -121,7 +126,7 @@ assert v['passed']==vectors.count('pub fn test_')>0
 assert [(e['path'],e['status']) for e in v['entries']]==[(str(tests),'complete')]
 print('Replays', v['passed'], v['arms'],flush=True)
 group.update(tests=v['passed'],arms=v['arms'])
-group['mutations']=mutate.run_all(laser,work,raw,vectors,run)
+group.update(targeted.run(laser,work,raw,vectors))
 group=report['wasm32']=dict(commands=[])
 run(laser,'build',tests,'--target=wasm32','--release','--lean','--wasm-ld-arg','-zstack-size=4194304','-o',work/'ee.wasm')
 group['passed']=int(run('node','oracle/wasm.js',work/'ee.wasm'))
@@ -129,6 +134,5 @@ assert group['passed']==v['passed']
 assert tools==identity()
 (work/'differential.json').write_text(json.dumps(report,indent=2)+'\n')
 print('Wasm32',group['passed'],flush=True)
-if samples.wait()!=0: raise RuntimeError('Unresolved kmutate sample')
-if suites.wait()!=0: raise RuntimeError('Cargo suite driver failed')
+sp.run([sys.executable,'oracle/sample.py','run'],check=True)
 assert tools==identity()

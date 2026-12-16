@@ -95,9 +95,9 @@ impl CoreArchivePlan {
         .unwrap()
     }
 }
-fn admit(_: bool, c: &str, p: &str) -> Result<(&'static str, &'static str)> {
-    let id = k::at_core_admit(c.as_bytes(), p.as_bytes()).unwrap();
-    if id == 0 {
+fn admit(_: bool, c: &str, p: &str) -> Result<(String, String)> {
+    let data = output(|dst| k::at_core_package(c.as_bytes(), p.as_bytes(), dst));
+    if data.is_empty() {
         return Err(Failure::finding(
             text(output(|dst| {
                 k::at_core_finding(c.as_bytes(), p.as_bytes(), dst)
@@ -105,12 +105,8 @@ fn admit(_: bool, c: &str, p: &str) -> Result<(&'static str, &'static str)> {
             &FIX,
         ));
     }
-    Ok([
-        ("exact-apple-session", "exact_apple_session"),
-        ("exact-apple-transport", "exact_apple_transport"),
-        ("exact-apple-shown", "exact_apple_shown"),
-        ("exact-apple-inputs", "exact_apple_inputs"),
-    ][id as usize - 1])
+    let [package, library]: [String; 2] = words(data).try_into().unwrap();
+    Ok((package, library))
 }
 pub fn core_archive_recipe(d: &str, p: &CoreArchivePlan, l: Option<&str>) -> Result<Vec<String>> {
     admit(p.development, &p.catalogue, &p.piece)?;

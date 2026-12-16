@@ -103,10 +103,21 @@ directly. The adapter no longer collects a parallel list of references
 for every paragraph. It resolves sparse payloads through the owner's
 page and position queries. The descriptor reads the shared atomic
 arena, including out-of-flow status. Every scalar, place and outside
-predicate goes through the shared slot operations. The shared column
-constructor requires ordered source endpoints. For a collapse across
-different source runs, the local seal keeps the exact pair as a
-TeCellColumn. The lead request is in NOTES.md.
+predicate goes through the shared slot operations. The published mapped functions now check
+the item kind, payload and byte span regardless of the relative order
+of the source positions. In the earlier implementation a backwards
+pair bypassed those checks. The new fixtures caught both a bad item
+and a bad sealed byte interval before the fix.
+
+A separate K column session keeps source and style storage alive after
+projection. An identity mapping with style zero needs no session.
+When the first exception appears, K expands the implicit prefix from
+the packed cells. A probe crosses 257 implicit cells and clones the
+result with backwards ranges and maximum endpoints. Three independent
+faults in the returned start, end and style must change the caller's
+answer. K stores native-width item exceptions separately. One search
+finds the first exception for a page, then a forward scan fills it.
+All 28 subranges of a six-row mixed page were compared.
 
 For deferred item retirement, K appends a release record for each
 complete 256-row page as the next page opens. An accepted handoff adds
@@ -138,7 +149,7 @@ usize domain, arbitrary depth or every possible allocation failure.
 
 The first output fault run missed both empty-inline predicates. Adding
 a plain, undecorated empty inline makes them observable. The control
-runner selects each of 31 portable entries and 33 session methods.
+runner selects each of 31 portable entries and 35 session methods.
 It separately skips that entry and replaces its checked native return
 with a wrong result. Each change must reach its entry and trigger a
 comparison failure. A separate trace removes each portable return.
@@ -164,31 +175,35 @@ implementation after the probe. It computed the right ordinary answer
 but did not observe either perturbation. The generated check requires
 a comparison failure on each perturbation and rejects this fallback.
 
-The three-arm directed checks require completed reports with a failed
-test and no exhausted fuel. The pre-edit rerun on 3214567e passed
-238 tests per arm and refused 81 directed changes. The audit revision
-passed 260 tests per arm and refused all 89 directed changes, with
-zero cached outcomes. The receipts bind
-each failed count to that joined mutant including its embedded vectors,
-the validation scripts, the compiler pin and the vendor tree. Neither
-edited owner is in those directed units. The owner-specific checks
-are native.
+The three-arm directed checks require a failed test and no exhausted
+fuel. All 263 tests per arm passed on the unmodified inputs and all 92
+directed changes failed comparison without cached outcomes. Receipts
+bind each result to its joined source, vectors, compiler pin, validation
+scripts and vendor tree. The private owners also have native tests.
 
-The ten seed-1 samples in oracle/sweeps cover 375 mutations. The six
-new runs covered both owners, paragraph compaction, views, access and
-publication. Each changed implementation or replay input received at
-most 40 faults and two workers. Fast stages used the owner archives
-or the small native K fixtures. They refused 192 of 215 changes. Full
-replays refused the other 23. No new run timed out. The remaining
-four samples retain the same pinned inputs and reports.
+## Mutation accounting after the endpoint change
 
-Together the reports list 361 refusals and 14 survivors. Two have
-equivalence arguments. The other 12 led to additional tests. The
-19 archived follow-ups for these modules include ambiguous operator
-sites and a retry of an interrupted whitespace fault. A previous
-store timeout is documented separately. A kmutate refusal can include
-a failed build or process exit. See mutation-survivors.tsv and the
-earlier records in oracle/sweeps/before-details.
+The old owner fast path could fail at link time because the generated
+symbol includes a source hash. Its results for both owners are superseded.
+The replacement compares the generated bindings after substituting a
+common name, changes only that identifier in the temporary archive,
+rebuilds the symbol table and links the fixed driver. A compiler or
+linker failure requests the full replay. Only a native panic marks a
+fast refusal. Each owner has 33 distinct fast failures.
+
+Only store, item_owner and owner changed. With seed 1, two workers
+and 40 faults each, they refused 37, 33 and 37 respectively. None
+timed out. Seven other files retain their pinned samples. Together
+the ten reports contain 355 refusals and 20 initial survivors in 375
+trials. A refusal in the full driver can include a process failure.
+
+The follow-up table records 25 refusals, including alternative operator
+positions and a previous stalled whitespace retry. Seven equivalence
+arguments are in mutation-survivors.tsv. For the ambiguous comparison
+on item_owner line 145 only column 33 is redundant. Columns 18 and 53
+are caught. A scratch-only owner accessor detects unnecessary wide
+allocations even when the projected values would remain unchanged.
+The normal build does not export that accessor.
 
 ## Updated baseline
 

@@ -123,7 +123,7 @@ if mode==['names']:
     run(2,test)
     sys.exit()
 if mode[0]=='replay':
-    (work/'tests.lsrk').write_text(src+Path('oracle/misuse.lsrk').read_text()+Path('oracle/guards.lsrk').read_text()+(replay() if len(mode)==1 else '')+'\n'.join(vectors.replay(root,lit,report,mode[1] if len(mode)>1 else None))+'\n')
+    (work/'tests.lsrk').write_text(src+Path('oracle/misuse.lsrk').read_text()+Path('oracle/guards.lsrk').read_text()+guards.cases()+(replay() if len(mode)==1 else '')+'\n'.join(vectors.replay(root,lit,report,mode[1] if len(mode)>1 else None))+'\n')
     run(2,test)
     sys.exit()
 if mode in (['check'],['strict']):
@@ -136,6 +136,7 @@ if mode in (['check'],['strict']):
     stage.reference()
     pool=ThreadPoolExecutor(max_workers=1)
     stock=pool.submit(integration.suite,report,'stock')
+    if env.get('FE_SERIAL'): stock.result()
 run(1,[laser,'build','emit.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libemit.a'])
 cli=rust/'contract/cli'
 gen=(cli/'src/forma_gen.rs').read_text()
@@ -161,6 +162,7 @@ run(2,['rustc','--edition=2021','-O','sweep.rs','-L','.','-lstatic=emit'])
 assert run(2,['./sweep'])==Path('oracle/arguments.txt').read_text()
 assert run(2,['./sweep','seams'])==Path('oracle/seams.txt').read_text()
 report['seam_sweep']=run(2,['./sweep','seam-sweep']).strip()
+report['parts_sweep']=run(2,['./sweep','parts']).strip()
 report['walk_sweep']=run(2,['./sweep','walk']).strip()
 report['parser_sweep']=run(2,['./sweep','sweep']).strip()
 run(1,[laser,'build','emit.lsrk','--target=wasm32','--release','--lean'])

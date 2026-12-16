@@ -6,7 +6,7 @@ sys.path.insert(0,str(root/'oracle'))
 
 def tests():
     vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines()]
-    text=(here/'replay.lsrk').read_text()
+    text="\n".join(p.read_text() for p in sorted(here.glob("*.lsrk")))
     for i in range(0,len(vectors),24):
         raw=b''.join(vectors[i:i+24])
         word=''.join('\\x%02x'%c for c in raw)
@@ -19,7 +19,7 @@ def code():
     def source(files):
         return '\n'.join(re.sub('^from .* import .*$', '', (root/(p+'.lsrk')).read_text(), flags=re.M) for p in files)+'\n'
     base="vendor/base/snapshot/007/"
-    body=source([base+"text",base+"libm/integral","types","words","ratio","position_try","shapes/corner","colors/color_parse"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
+    body=source([base+"text",base+"libm/integral","types","shared/color","words","ratio","position_try","shapes/corner","colors/color_parse"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
     from schema import provider as schema_provider
     body+=schema_provider()
     body+=runpy.run_path(str(root/"shapes/oracle/provider.py"))["providers"](source)
@@ -36,6 +36,7 @@ if __name__=='__main__' and sys.argv[1:]==['--joined']:
     (here.parent/'joined.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result['tests'],len(result['refused']))
 elif __name__=='__main__':
+    os.chdir(root)
     path=Path(os.environ['KMUTATE_ROOT'])/'roles_replay.lsrk'
     path.write_text(code()+'\n'+tests())
     os.execv(os.environ['LASER'],[os.environ['LASER'],'test',str(path),'--json'])

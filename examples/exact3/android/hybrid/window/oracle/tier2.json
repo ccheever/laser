@@ -1,0 +1,33 @@
+{
+  "flags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs --cfg exact_tier2_text",
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "-p",
+    "exact-android",
+    "--features",
+    "ibex-carrier,inline-text,app-modules,tier2-text",
+    "--test",
+    "tier2_text"
+  ],
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "reference": {
+    "passed": 5,
+    "failed": 0,
+    "ignored": 0
+  },
+  "adapter": {
+    "passed": 5,
+    "failed": 0,
+    "ignored": 0
+  },
+  "bypass": "ah_window_resume",
+  "negative": {
+    "passed": 0,
+    "failed": 1,
+    "ignored": 0
+  }
+}

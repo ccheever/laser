@@ -1,0 +1,71 @@
+from "shared.lsrk" import GvSpan
+from "shader_key.lsrk" import GdShaderKey, gd_shader_key_from, gd_shader_key_order
+
+// A generation lends immutable, verified packed records. Keep existing
+// records first when appending. An identity is the first byte plus one,
+// independent of the position of a key in the ordered index.
+record GvQueueArtifact:
+	key: GdShaderKey
+	record_bytes: GvSpan
+	identity: u32
+
+fn gv_queue_catalog_find(rows: Arena[GvQueueArtifact], key: GdShaderKey) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	// A u32 index space needs at most 32 halvings.
+	for step in 0..<32:
+		if lo>=hi: return lo
+		let mid=lo+(hi-lo)/2
+		let item=rows.at(mid)
+		if gd_shader_key_order(x: item.key, y: key)==0: lo=mid+1
+		else: hi=mid
+	return lo
+
+@export_abi
+pub fn gv_queue_catalog(q: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var rows: Arena[GvQueueArtifact]=arena_new(0)
+	var start: u32=0
+	var pos: u32=0
+	for i in 0..<q.len:
+		if q[i]<64 or q[i]>as_u64(text.len-start): return GM_BAD
+		let n=as_u32(q[i])
+		let packed=text.tail(start).take(n)
+		let key=gd_shader_key_from(bytes: packed.tail(32).take(32))
+		let first=gv_queue_catalog_find(rows:, key:)
+		var identity=start+1
+		var value=identity
+		var insert=true
+		var end=first
+		for j in first..<rows.len:
+			let old=rows.at(j)
+			if gd_shader_key_order(x: old.key, y: key)!=1: break
+			identity=old.identity
+			if old.record_bytes.count==n and text.eq_at(old.record_bytes.start,packed):
+				value=old.record_bytes.start+1
+				insert=false
+				break
+			end=j+1
+		if insert:
+			let span=GvSpan(start:, count: n)
+			let item=GvQueueArtifact(key:, record_bytes: span, identity:)
+			let used=rows.len
+			if not rows.push(item): return GM_SPACE
+			for step in 0..<(used-end):
+				let j=used-step
+				let old=rows.at(j-1)
+				rows[j]=old
+			rows[end]=item
+		pos=gm_put(edit dst:, at: pos, v: as_u64(identity), n: 4)
+		pos=gm_put(edit dst:, at: pos, v: as_u64(value), n: 4)
+		start+=n
+	if start!=text.len: return GM_BAD
+	// Emit unique key and artifact pairs in key order. Equal-key
+	// conflicts retain their own record identity for registration.
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		pos=gm_put(edit dst:, at: pos, v: as_u64(row.identity), n: 4)
+		pos=gm_put(edit dst:, at: pos, v: as_u64(row.record_bytes.start+1), n: 4)
+	if pos==GM_NONE: return GM_SPACE
+	return as_u64(pos)

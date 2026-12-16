@@ -1,13 +1,13 @@
 {
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "inputs": {
-    "handle.lsrk": "d0f450c3a078ddb27528c1effa40e6cc4111cf5c976c2980b5f6f1f6d2f40e26",
+    "handle.lsrk": "ce5a7b795358ecb336c6f4f2e500c560db43dc2b58c2e656b33bba2b1ccec94d",
     "shader_key.lsrk": "c38adaeac5c35fb3455c6e9749e05e5b4af644baa1841b83d271b7b4e0bb46d5",
-    "command.lsrk": "e51002b3c1ab75a2d7863320011bde770d64bc74d4e188c337301d2e597c5448"
+    "command.lsrk": "f67b580582cc7bfa7137de741ac9eabbf9509c9c2cb5bf0b86978257decdc592"
   },
-  "consumer": "c2dd0e344973bc06b60f299acbfe5ad097aa0002e058b24340c6450ba1fbd94e",
-  "tests": 10,
-  "passed": 10,
+  "consumer": "e5b0072d01fa6deb5f8331720bca39546962eae139dc64d51140184db6707adc",
+  "tests": 12,
+  "passed": 12,
   "arms": [
     "native-asan-ubsan",
     "native-o3",
@@ -15,7 +15,7 @@
   ],
   "lean": {
     "handle.lsrk native64": {
-      "approved": 73,
+      "approved": 75,
       "residual": 39
     },
     "shader_key.lsrk native64": {
@@ -27,11 +27,11 @@
       "residual": 76
     },
     "consumer.lsrk native64": {
-      "approved": 49,
+      "approved": 56,
       "residual": 3
     },
     "handle.lsrk wasm32": {
-      "approved": 73,
+      "approved": 75,
       "residual": 39
     },
     "shader_key.lsrk wasm32": {
@@ -43,16 +43,17 @@
       "residual": 76
     },
     "consumer.lsrk wasm32": {
-      "approved": 49,
+      "approved": 56,
       "residual": 3
     }
   },
-  "wasm": 10,
+  "wasm": 12,
   "probe": [
     "commands: 200827 single commands of all 41 variants at exact and short loans, 20000 frames equal to encode and encode_live",
-    "handles: 239867 operations answered as Rust's validator answers ({\"accepted\": 94022, \"cancel\": 14994, \"commit\": 29937, \"refused 38\": 6570, \"refused 39\": 93999, \"refused 39 before creation\": 1855, \"refused 40\": 7029, \"refused 41\": 36392, \"reset\": 1937}); rows grew 5 times",
+    "grow and cancel: 1280064 uses after 20001 cancelled frames and 41518 grows answered as Rust's validator answers",
+    "handles: 239856 operations answered as Rust's validator answers ({\"accepted\": 96143, \"cancel\": 15043, \"commit\": 30253, \"refused 38\": 6463, \"refused 39\": 102448, \"refused 39 before creation\": 1436, \"refused 40\": 6988, \"refused 41\": 26378, \"reset\": 1854}); rows grew 3992 times",
     "type boundaries: 162 fields take their last valid value and refuse the first invalid one",
-    "handle values: 100026 orders, texts and preconditions as Rust's types give them",
-    "keys: 200000 key pairs ordered as Rust orders them; 9424 rebuilds kept the key order"
+    "handle values: 103400 orders, texts and preconditions as Rust's types give them",
+    "keys: 200000 key pairs ordered as Rust orders them; 9638 rebuilds kept the key order"
   ]
 }

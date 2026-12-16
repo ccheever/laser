@@ -29,7 +29,7 @@ not accept a partial body.
 
 ## Evidence boundary
 
-869 fixed comparisons and a private protocol suite run in the native
+876 fixed comparisons and a private protocol suite run in the native
 optimized, native sanitizer, Pilot and Wasm builds. The generated check
 runs a million cases each for labels, URLs, timeout settings, two
 release hex decoders, commit names, HTTP response headers, release heads, commit records, PEM bundles, remaining time and Unix root paths.
@@ -150,7 +150,10 @@ file. The host supplies the tempfile library's unique-name operation.
 The live Unix oracle checks bytes, mode and drop cleanup. Failed
 creation includes a random six-character suffix in each error. The
 harness checks the suffix grammar and compares the full stable
-prefix, code and remedy. A borrowed socket supplies the failed sync.
+prefix, code and remedy. A live socket supplies the failed sync.
+The harness also injects errno 9 and 22 into the original Rust
+sync_after_replace body and the K effect adapter on every host. The
+socket must match one of these rows exactly. Both rows replay in K.
 
 ## Archive verification
 
@@ -205,7 +208,9 @@ final outcome. CA probes record the order of environment accesses.
 
 The adapter projects ureq and I/O error variants as integers.
 xtc_http_error maps them to refusal classes, text and optional remedies.
-It recognizes the Linux empty-store diagnostic and reads the borrowed
+Start with queried false. Only the Linux empty-store diagnostic
+returns op 22 with SSL_CERT_FILE and SSL_CERT_DIR as its two outputs.
+Read those variables and resume with queried true. K reads the borrowed
 directory search path to decide whether it contains any nonempty
 component. The output spans share no storage with the original error.
 Two u64 lengths report required reason and remedy sizes.
@@ -258,8 +263,10 @@ Each targeted change builds the production graph in its own scratch
 directory. A known change must fail its original assertion. The
 input is pinned by digest in oracle/witnesses.json, or named private
 for a private protocol assertion. A missing input fails the check.
-New changes run all cases until the first assertion. Clean builds
-and independent kmutate checks always use the complete replay. At most two workers run, bounded by
+New changes without a witness run all cases until the first assertion.
+The shared seed cache checks the tool binaries, imported modules,
+harness inputs and all build and failure records. XTC_REFRESH_SEEDS=1
+forces a new run. At most two workers run, bounded by
 CARGO_BUILD_JOBS. The report lists results in seed order.
 
 ## Platform roots and explicit bundles
@@ -347,7 +354,7 @@ buffers on failure, and a timed-out worker drops its own handle.
 | is_valid_semver_label | release_is_valid_semver_label | K borrows the supplied label. |
 | staged_file, sync_after_replace | release_stage | K orders writes, permissions, sync and cleanup. Host owns the named temporary file primitive. |
 
-The scaffold has 4,679 oracle lines and 1,513 adapter lines
+The scaffold has 4,871 oracle lines and 1,504 adapter lines
 by the lead's `oracle/lines.py` convention. Neither counts toward coverage.
 The baseline workload is a batch of release label validations, with
 alternating Rust and K order. Report paired elapsed times, result counts
@@ -362,11 +369,14 @@ Run `./check.sh` for native differential, Lean, three-arm replay,
 Wasm, seeded edits and the joined Unix Cargo audit. The audit compares both suites with stock Rust.
 A matching stock failure still leaves rung 3 failed. Inspect the two
 Cargo exits and failure output in evidence.json separately from the
-comparison result. The combined audit uses the lead's adapter and
+comparison result. The combined audit adds three storage bindings to the lead's required
+set. It uses the lead's adapter and
 the current storage and archive groups in a scratch copy of the
 pinned tree.
 
-Use `./check.sh build` without a Rust tree, `./check.sh native` for a
+Use `./check.sh build` without a Rust tree, `./check.sh fixed` to
+compare the Rust and K transcripts with the committed bytes before
+running any generator, `./check.sh native` for a
 fresh comparison with Rust, `./check.sh replay` for committed vectors,
 `./check.sh controls` for binding influence tests and `./check.sh bench`
 for the label workload. Controls take their entry list from the Rust
@@ -383,7 +393,10 @@ the affected stems. Each sample starts with `./check.sh fast STEM`,
 which uses that file's fixed answers and guards in Wasm. Survivors
 run the complete fixed Wasm replay. Keep the compiler, source,
 vector, script, shared and vendor hashes with the sample results.
-Six-fault samples from earlier passes are marked historical.
+Keep earlier receipts for files whose implementation and focused
+tests stayed unchanged. The full check verifies hashes and pins.
+A ten-second timeout on the Node process refuses stuck Wasm replays.
+The fixed Rust comparison has a separate sixty-second limit.
 
 
 Use `./check.sh differential` to rerun the full differential including
@@ -391,9 +404,8 @@ controls and mutations. Its receipt is
 `$CARGO_TARGET_DIR/xtc/transport/differential.json`.
 Use `./check.sh integration` for the joined stage alone. It writes
 `$CARGO_TARGET_DIR/xtc/transport/join.json` and leaves the group
-receipt alone. If the stock tree has no index, the check indexes a
-temporary copy for the archive fixture. It checks that the archive
-executable embeds this copy’s manifest path. The default check runs each
+receipt alone. The shared adapter indexes a temporary stock copy
+for the archive fixture and builds it in a fresh Cargo target. The default check runs each
 stage serially. With two Cargo jobs and no other workloads in the
 lane, XTC_PARALLEL_JOIN=1 runs the two Wasm workers and the joined
 comparison concurrently.

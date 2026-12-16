@@ -1,0 +1,6 @@
+pub record RcRow:
+	slot: u32
+
+@export_abi
+pub fn rc_bucket(rows: SlabView[RcRow]) -> Slice[RcRow]:
+	return rows

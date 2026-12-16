@@ -3,9 +3,24 @@
 The flow group covers the three assigned paths at Exact3 fa6a2bcc and
 Laser 3214567e. Two source rows remain partial at rung 3 and one test
 row is replayed at rung 3. No rows moved to complete. No other rung
-has a row. The brief counts 1,130 source lines and 65 test lines. The
-lead inventory counts each terminal empty field too, giving 1,132 and
-66 in coverage.csv.
+has a row. The [coverage table](coverage.csv) counts 1,130 source lines
+and 65 replayed test lines. The merged lead inventory now accepts
+these physical counts.
+
+## Independent source endpoints
+
+* In cd8e98fba7, the collector adopted te_mapped_item_add from
+  shared/mapped_sources.lsrk. A reversed source pair can no longer
+  bypass checks on the byte span, tag or payload. Native-width
+  exceptions are applied in order with one lookup per page.
+* In 3cddcc5fd3, the paragraph seal adopted te_mapped_column_push.
+  A separate K session retains Flow's optional source and style
+  columns, including edits through te_mapped_column_change. Rust
+  passes bounded pages, retains a handle, length and flags, and
+  drives comparison, cloning and public Debug formatting. The
+  builder and its paragraph scratch can drop immediately.
+* The shared endpoint request is resolved for both rows. The
+  [remaining ownership requests](NOTES.md) still prevent promotion.
 
 ## Audit revision
 
@@ -40,50 +55,61 @@ both borrowed and owned results.
 The [main evidence](evidence.json) records both pins, host, commands,
 vector hashes, Lean sites and linked results. The [additional guards](guards.json)
 cover page boundaries, private failure paths and Unicode transitions.
-The pre-edit differential passed 238 tests per arm and refused
-81 directed mutations. The audit revision passed 260 tests per arm.
-All 89 directed mutations ran and failed comparisons with no reuse. Wasm replay passed 34 exports. The extra guards
+The current differential passed 263 tests per arm. All 92 directed
+mutations failed comparisons with no reuse. The two [published sibling
+tests](mapped.json) passed on each arm and on Wasm with six
+approved sites and zero residual sites per target. The K-only check
+also passed all 15 committed audit tests per arm without a Rust tree.
+Wasm replay passed 34 exports. The extra guards
 passed six tests per arm and six Wasm exports. Lean reported 150
-approved and 73 residual sites per portable target, 361 and 209 for
-the paragraph owner and 340 and 113 for the item owner. The native
+approved and 73 residual sites per portable target, 385 and 231 for
+the paragraph owner and 360 and 123 for the item owner. The native
 checks include 9,668 byte queries, six retirement traces, eleven
-cancellations and 757 matching supplemental values. The default
+cancellations and 805 matching supplemental values. The default
 command includes the generated check and private guards. The release
 benchmark and joined check are separate commands.
 
 The [generator](generated.json) matched stock Rust on one million
-valid cases. Both normal-collapse paths and the item decoder rejected
+valid cases and another million cloned graphs. Both normal-collapse paths
+and the item decoder rejected
 one million malformed sequences. It also checked 2,078 alignments,
 including raw NaN payloads, and 39 overflow cases in each of two
 builds with opposing overflow and debug-assertion settings.
 
-All 64 entry controls rejected a skip and a wrong post-call result.
+All 66 entry controls rejected a skip and a wrong post-call result.
 For each entry an independently linked selector masked a one-bit
-challenge with a stock answer. The control detected all 64 masked
-faults. The 31 portable and 33 owner entries include internal
+challenge with a stock answer. The control detected all 66 masked
+faults. The 31 portable and 35 owner entries include internal
 methods without a matching Rust signature. For those the test uses
 the status, ordinal or length of the corresponding stock operation.
 It changes the scalar return and preserves writes to borrowed output
 buffers. The return audit separately refuses removal of each of
-the 31 portable records.
+the 31 portable records. Three additional controls alter the
+successful map_read output at the source start, source end or style.
+Each triggered the required comparison failure. Separate controls
+still detect changes to the dirty fill byte and length.
 
 The [combined check](joined.json) exercises the lead's integrated
-adapters. It built 1,485 symbols with 1,715 approved and 1,073 residual
-Lean sites per target. It matched 292 lead, 757 flow and 55 break cursor values.
-The joint audit observed all 135 expected native returns and refused
-each single-return omission. The engine suite includes 81 passed and 7 ignored. Balance
+adapters. It built 1,572 symbols with 2,225 approved and 1,250 residual
+Lean sites per target. It matched 325 lead, 805 flow and 316 break and page
+probe values. The joint audit observed 161 native returns. It refused
+the omission of each of the 160 required entries. The additional
+te_hidden return is outside that manifest. The engine suite includes
+81 passed and 7 ignored. Balance
 passed 3 and typeset 12. Three ignored engine cases ran separately in
 release. Four full Unicode conformance cases require external data
 absent from the lane. No full Unicode claim is made.
 
 The ten [mutation samples](oracle/sweeps) cover 375 changes.
-The six fresh sweeps refused all 215 changes without timeouts.
-The four retained reports match the current inputs. In total kmutate
-classified 361 as refused and 14 as survivors. Two have
-[equivalence arguments](mutation-survivors.tsv). The other 12
-received tests. The 19 nonzero follow-up results for the retained
-reports include ambiguous operators tried individually and a
-whitespace retry. Nonzero exits can include process failures.
+Only store, item_owner and owner changed. Their new seed-1 runs
+refused 37, 33 and 37 of 40 changes respectively without timeouts.
+The other seven reports match their pinned inputs. The total is
+355 refusals and 20 initial survivors. There are seven documented
+[equivalence arguments](mutation-survivors.tsv) and 25 nonzero
+[follow-ups](oracle/sweeps/recheck.tsv) including multiple operator
+positions and a historical whitespace retry. A full replay rejection
+can include a process failure. The owner fast passes recorded
+[66 distinct native panics](oracle/sweeps/native.json).
 See [the study](research.md)
 for limits and the measured timing regression. The [Cow benchmark](bench.json)
 showed the same requested peaks of 0 clean and 6,274 dirty bytes for
@@ -91,12 +117,36 @@ both paths. These exclude the paragraph and item arenas.
 
 ## Failures and corrections
 
+Before adopting the shared calls, test_te_item_mapped_endpoints and
+test_te_seal_mapped_byte_checks each failed once. The previous raw
+pushes accepted bad metadata with a backwards range. Both fixtures
+now pass. Directed mutations also restore the unchecked seal and
+change its byte bounds to confirm the tests fail.
+
+The first owner mutation runs could count a link failure as a refusal.
+The fixed driver expected the original `_laser_host` symbol prefix,
+but each mutant generated a different module hash. These results are
+superseded. The driver now checks the complete generated binding
+after normalizing its identifier, renames that identifier in the
+temporary library and reindexes the archive. Uncertain links go to
+the full replay. Follow-ups exercise page registration, copied bidi
+and empty-inline rows, exact bounds, and allocation of wide exceptions.
+
+The combined inventory initially omitted itemize/buffer.lsrk. The
+wrapper adds its manifest entry only in scratch. The next combined
+audit reported `missing native K return: te_parts_index, te_parts_last_index`.
+A new paired probe initially stopped in stock linebreak.rs at line 363
+with `called Option::unwrap() on a None value`. Stock keeps an empty
+tail page after removing row 257. The probe now asserts that empty
+tail, pops again and compares the prior page on both builds.
+
+### Earlier runs
+
 This audit rerun first stopped the optional combined check at
 `AssertionError: .../text/engine/src/bidi.rs`. Bidi records physical
 lines for three files, and the lead counts an additional terminal
-field. The wrapper now verifies the declared values against the pinned
-Rust files and translates only this difference in a scratch copy.
-The original inventory and its validation code stay intact.
+field. An earlier scratch wrapper translated this difference. The lead
+now handles physical line counts, so the translation was removed.
 The first K-only attempt built the modules, then stopped at
 `TypeError: run() got an unexpected keyword argument 'failure'`.
 The wrapper now accepts the test reporter's flag and rejects any
@@ -196,6 +246,29 @@ because the last build was for overflow-checks=no. Rebuilding for
 each setting as in check.sh passed 39 cases each.
 
 ## Repository checks
+
+The endpoint revision passed the complete wrapper in a separate
+source copy. It reused the 92 fresh directed results recorded in
+evidence.json. The generated, guard and shared source reports matched
+byte for byte. Rung 1 and rung 3 matched exactly. Rung 2 differed
+only in command history and the list of reused mutations. The 2 GiB
+check also passed again. The existing benchmark's source hash and
+compiler pin still match the portable Cow path.
+
+The first endpoint `npm run check` passed the budgets, all 22 cap
+tests and issue format, then reported
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
+The standalone `python3 ref-check` passed with 337 LLP documents,
+2,549 references in 83,009 files, zero errors and zero unchecked
+references. The full `npm run check` retry passed in 43.26 seconds.
+
+### Prior wrapper runs
 
 An earlier wrapper run completed all seven budget categories, all 22 cap tests
 and the issue format check, then reported

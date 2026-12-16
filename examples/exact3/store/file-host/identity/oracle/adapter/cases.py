@@ -40,8 +40,16 @@ case('fh_numbered_reserved',kind,'native_names && (leaf.ends_with(".stage") || i
      let enabled=i%7!=0; let leaf=std::str::from_utf8(&name).unwrap_or_default().as_bytes();''')
 case('fh_marker',pub,'bytes.as_slice() != MARKER','&bytes',corrupted(marker)+[(b'',),(marker[:-1],),(marker+b'x',)],
      answer='bytes == MARKER',replace='!CALL',generated=generate('MARKER')+' let bytes=&bytes[..if i%6==0 {pos} else {bytes.len()}];')
-case('fh_foreign_entries',pub,'!marked && (first.is_some() || second.is_some())','marked, first.is_some(), second.is_some()',
-     itertools.product([False,True],repeat=3),before='let first=first.then_some(()); let second=second.then_some(());')
+staged_entries=extract(pub,'pub(super) fn staged_entries(', 'pub(super) fn verified_marker(')
+staged_adapter=(oracle/'adapter/staged.rs').read_text()+'\n'
+staged_args='marked,&replies[..done]'
+listing=(oracle/'listing.rs').read_text().replace('ORIGINAL',staged_entries).replace('ADAPTED',
+    staged_adapter.replace('CALL','crate::fh_calls::fh_foreign_entries('+staged_args+')'))
+support.append(listing.replace('fs::DirEntry','()'))
+prefixes=[bytes(words) for size in range(3) for words in itertools.product(range(3),repeat=size)]
+case('fh_foreign_entries',pub,staged_entries,staged_args,itertools.product([False,True],prefixes),
+     before='if let [a,b]=*replies {listing::compare(marked,[a,b]);}',
+     answer='listing::request(marked,replies)',replace=staged_adapter)
 case('fh_short_stage',pub,'bytes.len() + suffix.len() <= 255','bytes.len() as u64,suffix.len() as u64',
      [(n,m) for m in (0,6,12) for n in (0,1,254-m,255-m,256-m,257,4096)]+[(rng.randrange(500),rng.randrange(30)) for _ in range(24)],
      before='let bytes=vec![0u8;size as usize];let suffix=".".repeat(suffix as usize);')

@@ -1,0 +1,81 @@
+file	line	class	was	became	result	seconds	source
+lint.lsrk	7	1	>	>=	refused	1	if n>b.len-i-4: return false
+lint.lsrk	11	1	and	or	refused	1	return i!=PA_FULL and b.read_u32_le(i)==key.len and b.eq_at(i+4,key)
+lint.lsrk	25	1	false	true	SURVIVED	4	if not cli_lint_string(b:, i: b.read_u32_le(at)): return false
+lint.lsrk	25	1	not cli_lint_string(b:, i: b.read_u32_le(at))	false	SURVIVED	4	if not cli_lint_string(b:, i: b.read_u32_le(at)): return false
+lint.lsrk	35	1	not cli_lint_equal(b:, i: b.read_u32_le(at), key: name)	false	refused	1	if not cli_lint_equal(b:, i: b.read_u32_le(at), key: name): continue
+lint.lsrk	37	1	kind==1 or v==1	false	refused	1	if kind==1 or v==1: return v
+lint.lsrk	41	1	<	<=	refused	0	for i in 0..<2:
+lint.lsrk	42	1	true	false	refused	1	if row.read_u32_le(40+i*8)==1 and f32_from_bits(row.read_u32_le(44+i*8))==0.0: return true
+lint.lsrk	59	1	not cli_lint_valid(row:, b:)	true	refused	1	if not cli_lint_valid(row:, b:): return -2
+lint.lsrk	61	1	!=	==	refused	1	while top!=PA_FULL:
+lint.lsrk	66	1	top!=PA_FULL	true	refused	1	if top!=PA_FULL:
+lint.lsrk	66	1	top!=PA_FULL	false	refused	1	if top!=PA_FULL:
+lint.lsrk	73	1	edge>extent	true	refused	1	if edge>extent: extent=edge
+lint.lsrk	77	1	not state.push(CliLintSummary(parent: top, hidden:, placeholder:, replaced:, extent: 0.0))	true	refused	1	if not state.push(CliLintSummary(parent: top, hidden:, placeholder:, replaced:, extent: 0.0)): return -1
+lint.lsrk	82	1	==	!=	refused	1	if current.replaced==0 or current.parent==PA_FULL: continue
+lint.lsrk	82	1	current.replaced==0 or current.parent==PA_FULL	false	refused	1	if current.replaced==0 or current.parent==PA_FULL: continue
+lint.lsrk	89	1	==	!=	refused	1	if row.read_u32_le(12)==4 and cli_lint_prop(row:, b:, name: b"virtualized", kind: 2)!=1: return false
+lint.lsrk	89	1	row.read_u32_le(12)==4 and cli_lint_prop(row:, b:, name: b"virtualized", kind: 2)!=1	true	refused	1	if row.read_u32_le(12)==4 and cli_lint_prop(row:, b:, name: b"virtualized", kind: 2)!=1: return false
+lint.lsrk	90	1	!=	==	refused	1	if row.read_u32_le(32)!=0 or row.read_u32_le(48)!=0 or row.read_u32_le(56)!=0: return false
+lint.lsrk	96	1	<	<=	refused	1	return delta> -0.5 and delta<0.5
+lint.lsrk	96	1	>	>=	refused	1	return delta> -0.5 and delta<0.5
+lint.lsrk	96	1	and	or	refused	1	return delta> -0.5 and delta<0.5
+lint.lsrk	109	1	v==0	true	refused	1	if v==0: break
+lint.lsrk	121	1	>	>=	refused	1	while n>0:
+lint.lsrk	123	1	<	<=	refused	4	if q<as_u64(d.len): d[as_u32(q)]=a[n]+48
+lint.lsrk	131	1	==	!=	refused	1	if exp==255 and frac!=0: return cli_bake_add(edit d:, p:, text: b"NaN")
+lint.lsrk	131	1	exp==255 and frac!=0	false	refused	4	if exp==255 and frac!=0: return cli_bake_add(edit d:, p:, text: b"NaN")
+lint.lsrk	137	1	exp>=150	false	refused	4	if exp>=150: return cli_lint_digits(x: sig, shift: exp-150, edit d:, p: q)
+lint.lsrk	142	1	rest>half or (rest==half and (x&1)!=0)	false	refused	1	if rest>half or (rest==half and (x&1)!=0): x+=1
+lint.lsrk	156	1	!=	==	refused	1	if test!=PA_FULL:
+lint.lsrk	163	1	scroll	true	refused	1	if scroll:
+lint.lsrk	176	1	scroll	true	refused	1	if scroll:
+lint.lsrk	187	1	==	!=	refused	1	if n==PA_FULL:
+lint.lsrk	189	1	base_validate(err)!=as_u64(err.len)	false	SURVIVED	4	if base_validate(err)!=as_u64(err.len): return -2
+lint.lsrk	194	1	n>(s.len-16)/88	false	refused	4	if n>(s.len-16)/88: return -2
+lint.lsrk	205	1	and	or	refused	1	if (node==3 or node==4) and answered:
+lint.lsrk	207	1	node!=6 and (node!=8 or not cli_lint_equal(b:, i: row.read_u32_le(76), key: b"button"))	true	refused	1	if node!=6 and (node!=8 or not cli_lint_equal(b:, i: row.read_u32_le(76), key: b"button")): continue
+lint.lsrk	211	1	summary.placeholder!=0 or summary.replaced!=0	true	refused	1	if summary.placeholder!=0 or summary.replaced!=0: continue
+lint.lsrk	211	1	or	and	refused	1	if summary.placeholder!=0 or summary.replaced!=0: continue
+lint.lsrk	211	1	summary.placeholder!=0 or summary.replaced!=0	false	refused	1	if summary.placeholder!=0 or summary.replaced!=0: continue
+facts.lsrk	6	1	and	or	refused	1	if x>=9 and x<=13: return true
+facts.lsrk	7	1	>=	>	refused	1	if x>=8192 and x<=8202: return true
+facts.lsrk	8	1	or	and	refused	1	return x==32 or x==133 or x==160 or x==5760 or x==8232 or x==8233 or x==8239 or x==8287 or x==12288
+facts.lsrk	15	1	at<grants.len	false	refused	1	while at<grants.len:
+facts.lsrk	15	1	<	<=	refused	19	while at<grants.len:
+facts.lsrk	35	1	<	<=	refused	1	if i<2: return pa_long(edit d:, p: pa_byte(edit d:, p: 0, v: 0), v: ctx.read_u64_le(8+i*8))
+facts.lsrk	37	1	i==4	true	refused	1	if i==4: return pa_string(edit d:, p: 0, s: ctx.tail(78).take(ctx.read_u32_le(74)))
+facts.lsrk	37	1	i==4	false	refused	1	if i==4: return pa_string(edit d:, p: 0, s: ctx.tail(78).take(ctx.read_u32_le(74)))
+facts.lsrk	39	1	i==6	true	refused	1	if i==6: return pa_number(edit d:, p: 0, v: 0.0)
+facts.lsrk	39	1	==	!=	refused	1	if i==6: return pa_number(edit d:, p: 0, v: 0.0)
+facts.lsrk	39	1	i==6	false	refused	1	if i==6: return pa_number(edit d:, p: 0, v: 0.0)
+facts.lsrk	47	1	number	true	refused	1	if number: return pa_number(edit d:, p: 0, v: f32_to_f64(font)/16.0)
+facts.lsrk	47	1	number	false	refused	1	if number: return pa_number(edit d:, p: 0, v: f32_to_f64(font)/16.0)
+facts.lsrk	52	1	i==0	false	refused	1	if i==0: return pa_string(edit d:, p: 0, s: b"embedded")
+facts.lsrk	52	1	==	!=	refused	1	if i==0: return pa_string(edit d:, p: 0, s: b"embedded")
+facts.lsrk	54	1	i==3	false	refused	1	if i==3: return pa_bool(edit d:, p: 0, v: false)
+facts.lsrk	55	1	i==5	true	refused	1	if i==5: return cli_fact_empty(edit d:)
+facts.lsrk	56	1	!=	==	refused	1	if i!=PA_FULL: return pa_string(edit d:, p: 0, s: b"")
+facts.lsrk	56	1	i!=PA_FULL	false	refused	1	if i!=PA_FULL: return pa_string(edit d:, p: 0, s: b"")
+facts.lsrk	60	1	==	!=	refused	1	if kind==4:
+facts.lsrk	60	1	kind==4	true	refused	4	if kind==4:
+facts.lsrk	63	1	kind==5	false	refused	2	if kind==5:
+facts.lsrk	66	1	i==1 or i==5	false	refused	1	if i==1 or i==5: return pa_string(edit d:, p: 0, s: b"")
+facts.lsrk	66	1	or	and	refused	1	if i==1 or i==5: return pa_string(edit d:, p: 0, s: b"")
+facts.lsrk	68	1	kind==6	true	refused	4	if kind==6:
+facts.lsrk	68	1	==	!=	refused	1	if kind==6:
+facts.lsrk	71	1	granted	false	refused	1	if granted: return pa_string(edit d:, p: 0, s: b"granted")
+facts.lsrk	73	1	!=	==	refused	1	if i!=PA_FULL: return cli_fact_empty(edit d:)
+facts.lsrk	73	1	i!=PA_FULL	false	refused	1	if i!=PA_FULL: return cli_fact_empty(edit d:)
+facts.lsrk	95	1	<	<=	refused	6	if d.len<6: return -1
+facts.lsrk	117	1	and	or	refused	1	if kind==3 and not cli_page_conforms(s:, ty: field, val: d.tail(p).take(len)):
+facts.lsrk	127	1	not cli_bake_valid(s)	false	refused	4	if not cli_bake_valid(s): return -2
+facts.lsrk	127	1	not cli_bake_valid(s)	true	refused	1	if not cli_bake_valid(s): return -2
+facts.lsrk	129	1	id>=pa_count(s:, t: 2)	true	refused	1	if id>=pa_count(s:, t: 2): return -2
+facts.lsrk	131	1	s.read_u32_le(ty)!=6	false	refused	1	if s.read_u32_le(ty)!=6: return cli_fact_error(tag: 3, a: b"exactPage() answers a record", b: b"", c: b"", edit d:)
+facts.lsrk	131	1	!=	==	refused	1	if s.read_u32_le(ty)!=6: return cli_fact_error(tag: 3, a: b"exactPage() answers a record", b: b"", c: b"", edit d:)
+facts.lsrk	143	1	or	and	refused	4	if base_validate(locale)!=as_u64(locale.len) or base_validate(grants)!=as_u64(grants.len): return -2
+facts.lsrk	148	1	kind==PA_FULL	true	refused	1	if kind==PA_FULL: return 0
+facts.lsrk	151	1	>=	>	refused	1	if kind>=7: return cli_fact_surface(s:, r:, id:, canvas: kind==8, edit d:)
+facts.lsrk	152	1	!=	==	refused	1	if ctx.read_u32_le(4)!=0:

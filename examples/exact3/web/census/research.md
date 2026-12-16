@@ -374,3 +374,45 @@ checked 2,169 references across 49,102 files with zero errors.
 passed budgets but exceeded 60 seconds. [Separate runs](oracle/failures/repository-diagnostic-parts.txt)
 passed all four checks, including 22 caps cases and 2,305 references in
 60,871 files. The original timeout remains a failed run.
+
+## Final integration on 3214567e
+
+[Observed] The [full run](evidence.json) on the revised checker exited
+1. Both target sets were complete. All 44 web and 23 dependent binding
+names observed include the entries required by the driver. The Rust
+harvest independently compared 20,112,064 generated results and checked
+all 156 binding faults. The million-key test took 85 ms ascending and
+188 ms descending in this repeat. The two counter configurations
+preserved eight post-call states, including the two caught panics.
+
+[Observed] The original web tests passed 1,032 cases, failed 52 and
+ignored 250. The dependent passed 85, failed six and ignored 21.
+Both totals exclude six successful opt-ins and the twelve matching
+editor observations. The assigned cases passed 26 in the ordinary
+run and all six opt-ins. The literal popover development fixture was
+36,009 raw and 10,228 Brotli bytes against limits of 35,717 and 10,086.
+The authoring, mechanism and package groups had no failing test.
+
+[Observed] The 50 failures from the lead's web run and all six
+dependent failures matched by name. The additional browser fixture
+failed on the original too. The deep drawer regression timed out
+only in the mixed build, although it passed in 7fdb0114d5. The
+[paired comparison](oracle/local-controls.json) returned 1. Both
+trees lacked rolldown/parseAst at the browser and declared-split
+sites. The drawer case took 1.60 seconds for a depth-30 publication
+in the mixed run. The full mixed run saw 17.90 seconds at depth 3.
+In both instances it reported the correct refusal and wrote no
+output before failing the elapsed-time assertion.
+
+[Observed] check.sh timing rebuilt each test executable from its
+own tree and saved it before the other build could reuse its path.
+Six pairs alternated which image ran first. The [measurements](oracle/drawing-timing.json)
+cover both development modes and both depths. All six runs in each
+arm passed, with maxima of 14.83 ms in Rust and 10.90 ms in the mixed
+build. Only the mixed test reached the replacement binding. The repeats
+do not explain the two earlier failures or establish timing parity.
+
+[Observed] The [post-merge gate](oracle/failures/repository-postmerge.txt)
+timed out at 60 seconds. The [four checks](oracle/failures/repository-postmerge-parts.txt)
+passed separately including 22 caps cases, issue formatting and 2,475
+references with no errors.

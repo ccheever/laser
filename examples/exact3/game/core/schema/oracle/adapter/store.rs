@@ -2,7 +2,7 @@ impl Store {
     pub fn schema_windows(
         &self,
         slot: usize,
-        probe: fn(&[u64], &[u64], &[u64], &[u64], u64, bool, bool, bool) -> (u64, u64, u64, u64),
+        probe: fn(&[u64], &[u64], &[u64], &[u64], u64, bool, bool, bool, &mut [u8]) -> (u32, u64, u64, u64),
         since: u64,
     ) -> impl Iterator<Item = (u32, bool)> + '_ {
         self.shared.whole();
@@ -11,12 +11,14 @@ impl Store {
         let pages = col.schema_extent().max(fb.map_or(0, Column::schema_extent));
         let words = col.page_rows() / 64;
         let mut next = 0;
-        let mut remaining = 0u64;
+        let mut order = [0; 64];
+        let mut count = 0;
+        let mut cursor = 0;
         let mut live = 0;
         std::iter::from_fn(move || loop {
-            if remaining != 0 {
-                let row = remaining.trailing_zeros();
-                remaining &= remaining - 1;
+            if cursor < count {
+                let row = u32::from(order[cursor]);
+                cursor += 1;
                 return Some((((next - 1) * 64) as u32 + row, (live >> row) & 1 != 0));
             }
             if next == pages * words {
@@ -34,10 +36,12 @@ impl Store {
                 w == 0,
                 self.work().fault(Fault::ExcessMarkScan),
                 self.work().fault(Fault::ProbeEveryMark),
+                &mut order,
             );
             self.work().add(Count::MarkPagesProbed, scanned);
             self.work().add(Count::RowMarksProbed, probes);
-            remaining = changed;
+            count = changed as usize;
+            cursor = 0;
             live = present;
             next += 1;
         })

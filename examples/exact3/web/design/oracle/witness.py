@@ -7,40 +7,45 @@ import hashlib, json, re, os, subprocess
 # edit_tokens call the same K symbol. One must not witness the other.
 trace=r'''
 #[track_caller]
-fn design_observe(op: &'static str) {
+fn design_observe(op: &'static str) -> bool {
     use std::io::Write;
     let loc=std::panic::Location::caller();
     thread_local! {
         static SITES: std::cell::RefCell<std::collections::HashSet<(&'static str,u32,&'static str)>>=Default::default();
     }
-    if !SITES.with(|s|s.borrow_mut().insert((loc.file(),loc.line(),op))) {return}
-    let Some(dir)=std::env::var_os("DESIGN_WITNESS") else { return };
+    let corrupt=std::env::var("DESIGN_CORRUPT").is_ok_and(|which|which==op);
+    if !SITES.with(|s|s.borrow_mut().insert((loc.file(),loc.line(),op))) {return corrupt}
+    let Some(dir)=std::env::var_os("DESIGN_WITNESS") else { return corrupt };
     let file=std::path::Path::new(loc.file()).file_name().unwrap().to_str().unwrap();
     let name=format!("{file}:{}:{op}\n",loc.line());
     let mut f=std::fs::OpenOptions::new().create(true).append(true).open(dir).unwrap();
     f.write_all(name.as_bytes()).unwrap();
+    corrupt
 }
 '''
 owners={'storage':'logabi/log.rs','imports':'mapabi/imports.rs','styles':'styleabi/styles.rs'}
 
 def instrument(path,owner=None):
-    lines=[]
-    n=0
-    current=None
-    for line in (work/path).read_text().splitlines():
-        decl=re.match(r'\s*pub fn (?:r#(\w+)|(web_design_\w+))\(',line)
-        if decl:
-            current=owner+'.'+decl[1] if owner else decl[2]
-            assert current
-            lines.append('#[track_caller]')
-        lines.append(line)
-        if current and re.search(r'unsafe \{ (?:laser_web_design_\w+|method\d+)\(',line):
-            lines.append(f'crate::design_observe("{current}");')
-            current=None
-            n+=1
-    assert n and not current
+    # Challenge successful native results at their point of return. The
+    # unmodified adapter must convey the changed value to the caller.
+    def wrap(m):
+        op=(owner+'.' if owner else '')+m['name']
+        if owner is None and not op.startswith('web_design_'): return m[0]
+        if owner and 'unsafe { method' not in m['body']: return m[0]
+        assert 'unsafe {' in m['body'],op
+        t=m['type']
+        change={'bool':'!v','i64':'-101','i32':'-101','u32':'v ^ 1','u64':'v ^ 1'}[t]
+        change={'web_design_prepare_token_edit':'-10','web_design_selection':'2',
+                'web_design_source_at':'0','web_design_sheet_change':'2',
+                'styles.size':'v ^ 1','imports.find':'-1','storage.compare':'v ^ 1'}.get(op,change)
+        return ('#[track_caller]\n'+m['sig']+'\n        let result=(|| -> '+m['result']+' {'+m['body']+
+                '\n        })();\n        if result.is_ok() && crate::design_observe("'+op+'") {\n'
+                '            result.map(|v| { let _=v; '+change+' })\n        } else { result }\n'+m['indent']+'}')
+    pattern=r'(?P<sig>^(?P<indent> *)pub fn (?:r#)?(?P<name>\w+)\([^\n]*\) -> (?P<result>Result<(?P<type>bool|[iu]\d+),[^>\n]+>) \{)(?P<body>.*?)^(?P=indent)\}'
+    source=re.sub(pattern,wrap,(work/path).read_text(),flags=re.M|re.S)
+    assert source.count('crate::design_observe(')>0
     dest=work/('trace_'+(owner or 'editdep')+'.rs')
-    dest.write_text('\n'.join(lines)+'\n'+trace)
+    dest.write_text(source+'\n'+trace)
     return dest.name
 
 def owner_links():
@@ -87,13 +92,17 @@ def save(variant,src,labels):
 
 def supplemental(src,variant):
     # Append only for the separately named probe invocation. The original
-    # Rust test suites have already run on the unmodified test tree.
+    # assigned tests run first. Restore the module before other Cargo tests.
     from integrate import execute
     path=src/'tokens.rs'
     original=path.read_text()
-    if variant!='stock': verify(variant,src)
     extra=(root/'oracle/audit_calls.rs').read_text()
+    if variant!='stock':
+        extra+='\n'+(root/'oracle/audit_pages.rs').read_text()
+    if variant=='broad':
+        extra+='\n'+(root/'oracle/audit_wire.rs').read_text()
     if variant=='owners':
+        extra+='\n'+(root/'oracle/audit_native.rs').read_text()
         extra+='''\n#[test]
 fn audit_long_document() {
     let mut census=crate::census::Census::design();
@@ -106,5 +115,11 @@ fn audit_long_document() {
         path.write_text(original+'\n'+extra)
         result=execute('probe-'+variant,variant!='stock',extra=['--lib','tokens::audit_'])
         assert result['passed'] and not result['exit'],result
+        if variant!='stock':
+            from challenge import test_returns
+            test_returns(variant)
+        if variant=='broad':
+            from challenge import discard
+            discard(path)
     finally:
         path.write_text(original)

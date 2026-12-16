@@ -103,7 +103,7 @@ record GrDeclaration:
 	code: u32
 	args: u32
 
-record GrSpan:
+pub record GrSpan:
 	code: u32
 	detail: u32
 	at: u32
@@ -390,3 +390,11 @@ pub record GrTextCursor:
 	tick: u64
 	active: u32
 	shape: u32
+
+pub record GrHeaderSpan:
+	first: u32
+	end: u32
+
+pub record GrPartWindow:
+	next: u32
+	used: u32

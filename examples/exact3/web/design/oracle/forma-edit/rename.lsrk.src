@@ -1,0 +1,173 @@
+const FORMA_EDIT_KEYWORDS: Slice[u8]=b"r g b h s l w c a x y z alpha from in srgb srgb-linear display-p3 a98-rgb prophoto-rgb rec2020 xyz xyz-d50 xyz-d65 lab lch oklab oklch hsl hwb shorter longer increasing decreasing transparent currentcolor"
+
+fn forma_edit_keyword(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let keys=FORMA_EDIT_KEYWORDS
+	var i: u32=0
+	while i<keys.len:
+		let end=forma_find(s: keys, start: i, byte: 32)
+		if forma_edit_ascii(a: keys.tail(i).take(end-i), b: name): return true
+		i=end+1
+	return false
+
+fn forma_edit_meta_at(key, value: Slice[u8], pairs: bool, edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var n=forma_add(edit dst:, pos:, s: key)
+	n=forma_add(edit dst:, pos: n, s: b"=")
+	var plain=true
+	var simple=true
+	for i in 0..<value.len:
+		let c=value[i]
+		if not forma_word_char(c) and c!=44: plain=false
+		if not forma_edit_simple(c): simple=false
+	if simple or (pairs and plain): return forma_add(edit dst:, pos: n, s: value)
+	n=forma_add(edit dst:, pos: n, s: b"\"")
+	n=forma_edit_escape(value:, edit dst:, pos: n)
+	return forma_add(edit dst:, pos: n, s: b"\"")
+
+// A byte meta_word leaves bare: a word character, `%` or `#`.
+fn forma_edit_simple(c: u8) -> bool:
+	facets no_gc, fuel
+	return forma_word_char(c) or c==37 or c==35
+
+// A quoted value's bytes with `\\` and `"` escaped.
+fn forma_edit_escape(value: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var n=pos
+	for i in 0..<value.len:
+		let c=value[i]
+		if c==92 or c==34: n=forma_add(edit dst:, pos: n, s: b"\\")
+		n=forma_add(edit dst:, pos: n, s: value.tail(i).take(1))
+	return n
+
+@export_abi
+pub fn forma_edit_meta(key, value: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return forma_edit_meta_at(key:, value:, pairs: false, edit dst:, pos: 0)
+
+fn forma_edit_rewrite(s, old, fresh: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var n=pos
+	var start: u32=0
+	var previous=FORMA_SHORT
+	while start<s.len:
+		let span=forma_rewrite_request(s:, start:, previous:)
+		let a=as_u32(span)
+		let b=as_u32(span>>32)
+		n=forma_add(edit dst:, pos: n, s: s.tail(start).take(a-start))
+		if a==s.len: break
+		let word=s.tail(a).take(b-a)
+		if forma_equal(a: old, b: word):
+			n=forma_add(edit dst:, pos: n, s: fresh)
+			previous=forma_previous(fresh)
+		else:
+			n=forma_add(edit dst:, pos: n, s: word)
+			previous=forma_previous(word)
+		start=b
+	return n
+
+fn forma_edit_pair_list(s, old, fresh: Slice[u8], edit tmp: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var start: u32=0
+	var end=s.len
+	let quoted=end>=2 and s[0]==34 and s[end-1]==34
+	if quoted:
+		start+=1
+		end-=1
+	var n: u32=0
+	var changed=false
+	while start<=end:
+		let comma=forma_find(s: s.take(end), start:, byte: 44)
+		let a=forma_skip(s:, start:, stop: comma)
+		let b=forma_trim(s:, start: a, end: comma)
+		if forma_equal(a: old, b: s.tail(a).take(b-a)):
+			changed=true
+			n=forma_add(edit dst: tmp, pos: n, s: fresh)
+		else:
+			var j=start
+			while j<comma:
+				if quoted and s[j]==92 and j+1<comma and (s[j+1]==92 or s[j+1]==34): j+=1
+				n=forma_add(edit dst: tmp, pos: n, s: s.tail(j).take(1))
+				j+=1
+		if comma==end: break
+		n=forma_add(edit dst: tmp, pos: n, s: b",")
+		start=comma+1
+	if not changed: return 0
+	return n
+
+fn forma_edit_pairs(s, old, fresh: Slice[u8], edit words: Slice[u32], edit tmp: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let cut=as_u32(forma_split_comment(s))
+	let count=as_u32(forma_words(s: s.take(cut), edit rows: words))
+	var n=pos
+	var last: u32=0
+	for i in 0..<count:
+		let a=words[2*i]
+		let b=words[2*i+1]
+		if b-a<5 or not s.eq_at(a,b"pair="): continue
+		let size=forma_edit_pair_list(s: s.tail(a+5).take(b-a-5), old:, fresh:, edit tmp:)
+		if size==FORMA_SHORT: return size
+		if size==0: continue
+		n=forma_add(edit dst:, pos: n, s: s.tail(last).take(a-last))
+		n=forma_edit_meta_at(key: b"pair", value: tmp.take(size), pairs: true, edit dst:, pos: n)
+		last=b
+	return forma_add(edit dst:, pos: n, s: s.tail(last))
+
+fn forma_edit_rename(src, t, old, fresh: Slice[u8], line: u32, edit lines: Arena[FormaEditLine], edit doc: FormaEditState, edit words: Slice[u32], edit tmp: Slice[u8], edit buf: Slice[u8], edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not forma_is_name(fresh): return forma_edit_error(edit err:, line: 1, a: b"`", b: fresh, c: b"`: a token's name is identifiers joined by `.`")
+	let existing=forma_edit_find(t:, name: fresh, tag: 4)
+	if existing!=FORMA_SHORT: return forma_edit_error(edit err:, line: t.read_u32_le(existing+8), a: b"a token `", b: fresh, c: b"` is declared already")
+	var pos: u32=0
+	var parent: u32=0
+	while pos<t.len:
+		let row=pos
+		let tag=t.read_u32_le(row+4)
+		pos+=t.read_u32_le(row)
+		if tag!=11: parent=tag
+		let token=tag==4 or tag==6
+		if not token and tag!=9 and tag!=10 and not (tag==11 and (parent==4 or parent==6)): continue
+		let here=t.read_u32_le(row+8)
+		let r=lines.at(here)
+		let name_col=t.read_u32_le(row+12)-1
+		var value=row+16
+		var col=name_col
+		if tag!=10:
+			if tag!=11:
+				let kind=forma_edit_next(t:, i: value)
+				value=kind+4
+				if t.read_u32_le(kind)!=FORMA_SHORT: value+=t.read_u32_le(kind)
+			col=t.read_u32_le(value)-1
+			value+=4
+		let start=r.start+col
+		var n=doc.used
+		var a=r.start
+		if here==line:
+			n=forma_add(edit dst: buf, pos: n, s: src.tail(a).take(name_col))
+			n=forma_add(edit dst: buf, pos: n, s: fresh)
+			a+=name_col+old.len
+		n=forma_add(edit dst: buf, pos: n, s: src.tail(a).take(start-a))
+		let v=t.tail(value+4).take(t.read_u32_le(value))
+		n=forma_edit_rewrite(s: v, old:, fresh:, edit dst: buf, pos: n)
+		let end=start+v.len
+		let rest=src.tail(end).take(r.stop-end)
+		if token: n=forma_edit_pairs(s: rest, old:, fresh:, edit words:, edit tmp:, edit dst: buf, pos: n)
+		else: n=forma_add(edit dst: buf, pos: n, s: rest)
+		if not forma_edit_replace(edit lines:, line: here, lo: doc.used, hi: n): return FORMA_SHORT
+		doc.used=n
+	return 0
+
+// Typed equality is supplied as two structural loans and the ordered
+// binary64 payloads. A signed zero compares equal. A NaN never does.
+@export_abi
+pub fn forma_edit_equivalent(left, right, a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not forma_equal(a: left, b: right) or a.len!=b.len or a.len%8!=0: return false
+	let count=a.len/8
+	for i in 0..<count:
+		let x=a.read_u64_le(i*8)
+		let y=b.read_u64_le(i*8)
+		let abs_x=x&0x7fffffffffffffff
+		if abs_x>0x7ff0000000000000: return false
+		if x!=y and (abs_x!=0 or (y&0x7fffffffffffffff)!=0): return false
+	return true

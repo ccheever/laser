@@ -37,3 +37,34 @@ pub fn test_lo_cli_copy_paths() -> bool:
 	if lo_cli_document(raw: b"measured_ms=1\n", file: b"m", id: b"m", values: w.as_slice(), edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=as_u64(a.len) or not dst.as_slice().eq_at(0,a): return false
 	let b=b"budget_ms=100\nmeasured_ms = 10\n"
 	return lo_cli_document(raw: b"budget_ms=1\n", file: b"m", id: b"m", values: w.as_slice(), edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())==as_u64(b.len) and dst.as_slice().eq_at(0,b)
+
+pub fn test_lo_cli_inline_edits() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64, 7]=fixed_new()
+	var e: FixedArray[u32, 256]=fixed_new()
+	var text: FixedArray[u8, 128]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	w[4]=9
+	w[5]=9
+	w[6]=100
+	let a=b"u = { check = 'true' , measured_ms = 9, budget_ms = 100 }\n"
+	let b=b"u = { measured_ms = 9, budget_ms = 100  }\n"
+	let c=b"u={budget_ms = 100, measured_ms = 9 } # hi\n"
+	let d=b"u={measured_ms=9, budget_ms = 100 ,}\n"
+	if lo_cli_document(raw: b"u = { check = 'true' }\n",file: b"m",id: b"m#u",values: w.as_slice(),edit events: e.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: dst.as_mut_slice())!=as_u64(a.len) or not dst.as_slice().eq_at(0,a): return false
+	if lo_cli_document(raw: b"u = { }\n",file: b"m",id: b"m#u",values: w.as_slice(),edit events: e.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: dst.as_mut_slice())!=as_u64(b.len) or not dst.as_slice().eq_at(0,b): return false
+	if lo_cli_document(raw: b"u={budget_ms = 1} # hi\n",file: b"m",id: b"m#u",values: w.as_slice(),edit events: e.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: dst.as_mut_slice())!=as_u64(c.len) or not dst.as_slice().eq_at(0,c): return false
+	return lo_cli_document(raw: b"u={measured_ms=1,}\n",file: b"m",id: b"m#u",values: w.as_slice(),edit events: e.as_mut_slice(),edit text: text.as_mut_slice(),edit dst: dst.as_mut_slice())==as_u64(d.len) and dst.as_slice().eq_at(0,d)
+
+pub fn test_lo_cli_copy_limits() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64, 7]=fixed_new()
+	var e: FixedArray[u32, 256]=fixed_new()
+	var text: FixedArray[u8, 128]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	w[5]=0xffffffffffffffff
+	w[6]=100
+	let a=b"x=1\nz = { measured_ms = -1, budget_ms = 100 }\n"
+	if lo_cli_document(raw: b"x=1", file: b"m", id: b"m#z", values: w.as_slice(), edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=as_u64(a.len) or not dst.as_slice().eq_at(0,a): return false
+	let b=b"[a]\nx=1\nz.y=2\nmeasured_ms = -1\nbudget_ms = 100\n"
+	return lo_cli_document(raw: b"[a]\nx=1\nz.y=2\n", file: b"m", id: b"m#a", values: w.as_slice(), edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())==as_u64(b.len) and dst.as_slice().eq_at(0,b)

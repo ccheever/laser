@@ -1,0 +1,33 @@
+// The generation is different for every run. Borrow the released
+// OneShot metadata from this engine when serializing its completion.
+fn at_navigation_reply(generation,owner,session,ticket: u64, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var p=at_devices_put(edit d:, p: 0, s: b"{\"reply\":{\"capability\":{\"generation\":")
+	p=at_devices_decimal(edit d:, p:, x: generation)
+	p=at_devices_put(edit d:, p:, s: b",\"kind\":\"OneShot\",\"owner\":")
+	p=at_devices_decimal(edit d:, p:, x: owner)
+	p=at_devices_put(edit d:, p:, s: b",\"session\":")
+	p=at_devices_decimal(edit d:, p:, x: session)
+	p=at_devices_put(edit d:, p:, s: b",\"ticket\":")
+	p=at_devices_decimal(edit d:, p:, x: ticket)
+	p=at_devices_put(edit d:, p:, s: b"},\"reply\":{\"Response\":{\"body\":[")
+	let body=b"[{\"id\":1,\"title\":\"Canvas tote\"}]"
+	for i in 0..<body.len:
+		if i!=0: p=at_devices_put(edit d:, p:, s: b",")
+		p=at_devices_decimal(edit d:, p:, x: as_u64(body[i]))
+	return at_devices_put(edit d:, p:, s: b"],\"headers\":[],\"status\":200}}}}\n\x00")
+
+@export_abi
+pub fn at_navigation_tab(index: u32, generation,owner,session,ticket: u64, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if index==0: return at_devices_put(edit d:, p: 0, s: b"{\"open\":\"/\"}\n\x00")
+	if index==21: return at_devices_put(edit d:, p: 0, s: b"\"back\"\n\x00")
+	if index==22: return at_devices_put(edit d:, p: 0, s: b"\"requests\"\n\x00")
+	if index==23: return at_navigation_reply(generation:, owner:, session:, ticket:, edit d:)
+	if index>24: return at_devices_bad
+	if index==24 or index%3==1: return at_devices_put(edit d:, p: 0, s: b"{\"texts\":\"\"}\n\x00")
+	if index%3==2: return at_devices_put(edit d:, p: 0, s: b"{\"texts\":\"root\"}\n\x00")
+	if index==3 or index==15: return at_devices_put(edit d:, p: 0, s: b"{\"press\":\"tab-search\"}\n\x00")
+	if index==6: return at_devices_put(edit d:, p: 0, s: b"{\"press\":\"tab-saved\"}\n\x00")
+	if index==12: return at_devices_put(edit d:, p: 0, s: b"{\"press\":\"pending\"}\n\x00")
+	return at_devices_put(edit d:, p: 0, s: b"{\"press\":\"tab-home\"}\n\x00")

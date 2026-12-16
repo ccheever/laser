@@ -1,0 +1,166 @@
+from "plan_view.lsrk" import web_view_none, web_view_binding
+from "sensitive.lsrk" import web_turns_any_sensitive
+// web/tests/support/routes.rs visit_frame and kept_controls in K: the text
+// inputs whose value a visit keeps, each with its slot and the stack row
+// region that keys the visit. Besides shared/plan_view.lsrk's tables
+// (regions: kind, parent node, arm, order, subject offset and length, key
+// offset and length, ...; arms: owning region) these read each slot's
+// owner arm (owners, NONE for none; the host fills it from plan.slots),
+// the router slot (NONE when the plan has none) and the code pool.
+//
+// The code patterns use single-operand opcodes only, so comparing the
+// decoded (opcode, first operand) lists, as routes.rs `ops` does, is
+// comparing bytes: LoadSlot 6 (u32), LoadItem 10 (u16), Field 12 (u16),
+// Call 33 (u8 Stdlib), Return 40, little-endian. Code spans that leave
+// the pool (no compiled plan has them; plan.code panics) match nothing.
+
+const WEB_TURNS_EACH: u32=2
+const WEB_TURNS_INPUT_EVENT: u32=37
+const WEB_TURNS_PROP_VALUE: u32=17
+const WEB_TURNS_STACK: u8=15
+const WEB_TURNS_ABSENT: u32=4294967295
+
+// The code span at (off, len) holds exactly want.
+fn web_turns_code_is(code: Slice[u8], off, len: u32, want: Slice[u8]) -> bool:
+	facets no_gc
+	if len!=want.len or off>code.len or len>code.len-off: return false
+	return code.tail(off).take(len).eq_at(0, want)
+
+// Little-endian u32 at at; the caller keeps at+4 in bounds.
+fn web_turns_word(code: Slice[u8], at: u32) -> u32:
+	facets no_gc
+	requires at<=code.len and 4<=code.len-at
+	return as_u32(code[at])|(as_u32(code[at+1])<<8)|(as_u32(code[at+2])<<16)|(as_u32(code[at+3])<<24)
+
+// visit_frame's keyed_by_first_field: region r's key is LoadItem 0,
+// Field 0, Return.
+fn web_turns_keyed(regions: Slice[u32], code: Slice[u8], r: u32) -> bool:
+	facets no_gc
+	if r>=regions.len/10: return false
+	return web_turns_code_is(code:, off: regions[r*10+6], len: regions[r*10+7], want: b"\x0a\x00\x00\x0c\x00\x00\x28")
+
+// Region r's subject is LoadSlot router, then op (Call or Field) with the
+// one-byte operand arg (Stack or field 1, whose second byte is 0), Return.
+fn web_turns_router_subject(regions: Slice[u32], code: Slice[u8], r, router: u32, op, arg: u8) -> bool:
+	facets no_gc
+	if r>=regions.len/10: return false
+	var want: FixedArray[u8,9]=fixed_new()
+	want[0]=6
+	want[1]=as_u8(router%256)
+	want[2]=as_u8((router/256)%256)
+	want[3]=as_u8((router/65536)%256)
+	want[4]=as_u8(router/16777216)
+	want[5]=op
+	want[6]=arg
+	var n: u32=8
+	if op==12:
+		want[7]=0
+		want[8]=40
+		n=9
+	else:
+		want[7]=40
+	return web_turns_code_is(code:, off: regions[r*10+4], len: regions[r*10+5], want: want.as_slice().take(n))
+
+// The region of the index-th frame out from arm (index 0 is arm's own
+// region), or NONE.
+fn web_turns_frame_at(regions, arms: Slice[u32], arm, index: u32) -> u32:
+	facets no_gc, fuel
+	var a=arm
+	for step in 0..<arms.len+1:
+		if a>=arms.len: return WEB_TURNS_ABSENT
+		let id=arms[a]
+		if id>=regions.len/10: return WEB_TURNS_ABSENT
+		if step==index: return id
+		a=regions[id*10+2]
+	return WEB_TURNS_ABSENT
+
+// routes::visit_frame: the Each region whose rows key the visits that
+// keep slot's value, or -1 (None). Of the frames around the slot (its
+// owner arm's region, then outwards), the innermost Each frame is the
+// stack: keyed by its item's first field, over the router's stack (Call
+// Stack, the only Each frame), or over field 1 of the item of the frame
+// `tab` beyond it (LoadItem tab), which must be the second and last Each
+// frame, keyed the same way, over the router's field 1. -2 where the Rust
+// panics (no such slot or arm) or does not return (an arm cycle).
+@export_abi
+pub fn web_turns_visit_frame(regions, arms, owners: Slice[u32], code: Slice[u8], router, slot: u32) -> i64:
+	facets no_gc, fuel
+	if router==WEB_TURNS_ABSENT: return -1
+	if slot>=owners.len: return -2
+	let first=owners[slot]
+	var stack=WEB_TURNS_ABSENT
+	var second=WEB_TURNS_ABSENT
+	var depth: u32=0
+	var eaches: u32=0
+	var frames: u32=0
+	var arm=first
+	for step in 0..<arms.len+1:
+		if arm!=WEB_TURNS_ABSENT:
+			if arm>=arms.len: return -2
+			let id=arms[arm]
+			if id>=regions.len/10: return -2
+			if regions[id*10]==WEB_TURNS_EACH:
+				if eaches==0:
+					stack=id
+					depth=frames
+				if eaches==1: second=id
+				eaches+=1
+			frames+=1
+			arm=regions[id*10+2]
+	if arm!=WEB_TURNS_ABSENT: return -2
+	if eaches==0 or not web_turns_keyed(regions:, code:, r: stack): return -1
+	if web_turns_router_subject(regions:, code:, r: stack, router:, op: 33, arg: WEB_TURNS_STACK):
+		if eaches==1: return as_i64(stack)
+		return -1
+	let off=regions[stack*10+4]
+	if regions[stack*10+5]!=7 or off>code.len or 7>code.len-off: return -1
+	if code[off]!=10 or code[off+3]!=12 or code[off+4]!=1 or code[off+5]!=0 or code[off+6]!=40: return -1
+	let tab_at=depth+1+(as_u32(code[off+1])|(as_u32(code[off+2])<<8))
+	if tab_at>=frames: return -1
+	let tab=web_turns_frame_at(regions:, arms:, arm: first, index: tab_at)
+	if eaches!=2 or second!=tab or not web_turns_keyed(regions:, code:, r: tab): return -1
+	if not web_turns_router_subject(regions:, code:, r: tab, router:, op: 12, arg: 1): return -1
+	return as_i64(stack)
+
+// The node has a handler for the input event.
+fn web_turns_handles_input(nodes, handlers: Slice[u32], site: u32) -> bool:
+	facets no_gc, fuel
+	let first=nodes[site*8+6]
+	let count=nodes[site*8+7]
+	if first>handlers.len/4 or count>handlers.len/4-first: return false
+	for h in 0..<count:
+		if handlers[(first+h)*4]==WEB_TURNS_INPUT_EVENT: return true
+	return false
+
+// routes::kept_controls: (node, slot, region) for each text input with an
+// input handler whose value is exactly LoadSlot slot, Return and whose
+// slot has a visit frame, in node order. None when no slot has an owner
+// or any node is sensitive. Returns the count, -1 when dst is short, -2
+// where the Rust panics.
+@export_abi
+pub fn web_turns_kept_controls(nodes, regions, arms, bindings, handlers, strs, owners: Slice[u32], code, text: Slice[u8], router: u32, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var owned=false
+	for s in 0..<owners.len:
+		if owners[s]!=WEB_TURNS_ABSENT: owned=true
+	if not owned: return 0
+	let guard=web_turns_any_sensitive(nodes:, bindings:, strs:, code:, text:)
+	if guard==-2: return -2
+	if guard==1: return 0
+	var n: u32=0
+	for i in 0..<nodes.len/8:
+		if nodes[i*8]==5 and web_turns_handles_input(nodes:, handlers:, site: i):
+			let b=web_view_binding(nodes:, bindings:, site: i, kind: 0, id: WEB_TURNS_PROP_VALUE)
+			if b!=web_view_none():
+				let off=bindings[b*5+2]
+				if bindings[b*5+3]==6 and off<=code.len and 6<=code.len-off and code[off]==6 and code[off+5]==40:
+					let slot=web_turns_word(code:, at: off+1)
+					let f=web_turns_visit_frame(regions:, arms:, owners:, code:, router:, slot:)
+					if f==-2: return -2
+					if f>=0:
+						if dst.len<3 or n>dst.len/3-1: return -1
+						dst[n*3]=i
+						dst[n*3+1]=slot
+						dst[n*3+2]=as_u32(f)
+						n+=1
+	return as_i64(n)

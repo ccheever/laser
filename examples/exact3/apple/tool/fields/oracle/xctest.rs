@@ -12,7 +12,7 @@ struct Host {
     printed: String,
 }
 thread_local! { static HOST: RefCell<Host> = RefCell::default(); }
-fn root() -> PathBuf { "/repo tree".into() }
+fn root() -> PathBuf { "repo tree".into() }
 mod build {
     pub fn product_directory(name: &str) -> super::PathBuf {
         super::root().join("target/skelios").join(name)
@@ -49,7 +49,7 @@ mod fixture {
 }
 fn main() {
     let device=Simulator{id:"test device".into()};
-    for test in ["testResidentKeyboardReturn","testKeyboardReturn","testTypingBurst","Édit range"] {
+    for test in ["testResidentKeyboardReturn","testKeyboardReturn","testTypingBurst","Édit range","","nested/suite/","/rooted","/"] {
         let output=if test=="Édit range" {"no matching lines\n"} else {"ignored\r\nx UIKIT FIELD A\r\nUIKIT FIELD B\nUIKIT FIELD\nUIKIT FIELD C\r"};
         for fault in 0..=6 {
             HOST.with_borrow_mut(|h| *h=Host{fault,output:output.into(),..Default::default()});

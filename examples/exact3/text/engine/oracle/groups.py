@@ -123,7 +123,7 @@ def joined(groups):
     core = ("parts", "scan", "owner", "scan_owner", "inline", "edges")
     # Owners use separate host bindings in the group checks.
     owners = {"core": ("owner", "scan_owner"), "flow": ("owner", "item_owner"),
-              "bidi": ("owner", "css_owner")}
+              "bidi": ("owner", "css_owner"), "itemize": ("buffer",)}
     if "core" not in groups:
         raise ValueError("missing core assignment")
     for group in groups:
@@ -198,8 +198,8 @@ def check(run):
                    LASER_CACHE_DIR=str(tmp / "cache"))
         path = root / g / "evidence.json"
         path.unlink(missing_ok=True)
-        if g == "flow":
-            # The flow check verifies its dependency against the current base snapshot.
+        if g in {"flow","itemize"}:
+            # Both harnesses verify against the latest base snapshot.
             snapshot = here.parents[1]/"base/snapshot"
             latest = max(p for p in snapshot.iterdir() if p.name.isdecimal())
             for source in (here/"vendor/base").rglob("*"):
@@ -208,9 +208,11 @@ def check(run):
                     target = root.parents[1]/"base/snapshot"/latest.name/rel
                     target.parent.mkdir(parents=True,exist_ok=True)
                     shutil.copyfile(latest/rel, target)
-            prior = here/"flow-directed.json"
-            if prior.exists():
-                shutil.copyfile(prior, root/"flow/oracle/sweeps/directed.json")
+            # Use the original group runners bound by the published
+            # mutation records. The combined run always uses this checkout.
+            fixtures = here/"oracle/group_fixtures/31a620780c"
+            for name in (["run.py", "groups.py"] if g=="itemize" else ["run.py"]):
+                shutil.copyfile(fixtures/name, root/"oracle"/name)
         p = run("bash", "./check.sh", cwd=root / g, env=env, probe=True)
         (stage / "check.log").write_text(p.stdout)
         if p.returncode:
@@ -219,6 +221,8 @@ def check(run):
         else:
             if g == "bidi":
                 shutil.copyfile(tmp/"target/exact-text-bidi/evidence.json", path)
+            elif g == "itemize":
+                shutil.copyfile(scratch/"itemize/evidence.json", path)
             if not path.exists():
                 failures.append(g + " wrote no evidence")
                 continue

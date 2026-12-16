@@ -9,3 +9,8 @@ selection.lsrk
 cache.lsrk
 snapshot.lsrk
 page.lsrk
+projection.lsrk
+resolve.lsrk
+compose.lsrk
+attributes.lsrk
+measure.lsrk

@@ -66,7 +66,18 @@ print(n,'selector cases passed, refused changes on lines',caught)
 out=dict(three_arm=n,wasm=n,refused=caught,commands=fixed.commands)
 Path('receipt.json').write_text(json.dumps(out))
 if sys.argv[1]=='check':
+    # Game Data owns this generator. Use the same pinned compiler and
+    # compare the complete table whose renamed copy project.py checks.
+    unicode_src=fixed.core.parent/'data/oracle/unicode.rs'
+    Path('unicode.rs').write_bytes(unicode_src.read_bytes())
+    run('rustc','--edition=2021','-O','unicode.rs','-o','unicode')
+    table=run('./unicode')
+    assert table==(home/'vendor/game/data/escape.lsrk').read_text()
+    boundaries=table.count('\\x')//4
+    print(boundaries,'Unicode boundaries matched')
     path=home/'evidence.json'
     obj=json.loads(path.read_text())
     obj['rungs']['2']['selector_followup']=out
+    obj['rungs']['2']['unicode_boundaries']=boundaries
+    obj['rungs']['3']['presentation_site']=json.loads(Path('../controls.json').read_text())['site']
     path.write_text(json.dumps(obj,indent=2)+'\n')

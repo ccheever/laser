@@ -106,7 +106,7 @@ def replay(k,seed=False):
         body=body.replace("redirect:'error'","redirect:'wrong'").replace('if t.modules==1:', 'if t.modules==0:',1)
         body=body.replace('name: b"work", yes: (flags&1)!=0','name: b"work", yes: (flags&1)==0')
     from limits import cursor_cases
-    t.write_text(body+'\n'+'\n'.join(tests)+'\n'+Path('oracle/private.lsrk').read_text()+cursor_cases())
+    t.write_text(body+'\n'+'\n'.join(tests)+'\n'+Path('oracle/private.lsrk').read_text()+cursor_cases()+''.join('\n'+f.read_text() for f in sorted(Path('oracle/cases').glob('*.lsrk'))))
     r=json.loads(run(laser,'test',t,'--native-timeout-ms','3600000','--json',fail=seed))
     entry,=r['entries']
     assert Path(entry['path']).resolve()==t.resolve() and entry['status']=='complete',entry.get('error')
@@ -122,14 +122,8 @@ def replay(k,seed=False):
         print(r['passed'],'passed')
 
 def mutations():
-    import csv
-    run(sys.executable,'-B','oracle/audit.py')
-    with open('mutation-sample.tsv') as f:
-        rows=list(csv.DictReader(f,delimiter='\t'))
-    from smoke import check
-    assert rows
-    assert {r['file'] for r in rows}=={p.name for p in Path('.').glob('*.lsrk')}
-    stage['kmutate']=check(rows)
+    from audit import verify
+    stage['kmutate']=verify()
     print(stage['kmutate'],flush=True)
 
 def main():
@@ -182,6 +176,11 @@ def main():
         check(w,run,stage)
         from generate import compare
         compare(w,src,run,stage)
+        shutil.copy('oracle/large.rs',w)
+        run('rustc','--edition=2021','-O',w/'large.rs','-L',w,'-lstatic=webrouting','-o',w/'large',
+            env=dict(os.environ,BINDINGS=str(w/'webrouting.rs')))
+        stage['streamed_bytes']=int(run(w/'large'))
+        assert stage['streamed_bytes']>2**32
         if mode=='generated': return
         replay(k)
         replay(k,True)

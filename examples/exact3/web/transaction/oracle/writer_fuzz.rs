@@ -5,6 +5,10 @@ fn compare_writers() {
     let mut seed=0x31b94237u32;
     let (mut dst,mut tmp,mut key,mut error)=(vec![0;65536],vec![0;65536],vec![0;65536],vec![0;65536]);
     let (mut accepted,mut deferred,mut checked)=(0,0,0);
+    let (mut reversed,mut windows,mut prefixes)=(0,0,0);
+    let tokens=["<",">","'","\""," data-k=\"n","0","1","9","a","é","\t","\0","\n",
+                EARLY_RECORDER_HEAD,EARLY_RECORDER_TAIL," data-k=\"n1\""];
+    let mut grammar=0x81f3dc75u32;
     let raw=format!("const regionViews=new Map();const r=document.currentScript.parentElement;document.currentScript.remove();coldPatch=true;{LOAD_REGION_ORIG}function regionRunLink(){{}}function regionEntryChange(){{}}routeURL(routeAddress(),true),routeAddress(),x===routeAddress()");
     let needles=["const r=document.currentScript.parentElement;",LOAD_REGION_ORIG,"function regionRunLink(","function regionEntryChange(","coldPatch=true","const regionViews=new Map("];
     let verify=verified_script();
@@ -43,6 +47,8 @@ fn compare_writers() {
         plan.facts.drawings.0=variant==10;
         plan.facts.media.0=variant==11;
         plan.facts.modules.0=variant==12;
+        plan.window=variant==28;
+        if plan.window{windows+=1;}
         let mut body=raw.clone();
         match variant {
             4 if seed%64==0=>body.push_str(&" ".repeat(15999+(i%3)-raw.len())),
@@ -56,7 +62,26 @@ fn compare_writers() {
             25|26=>body.push_str(&verify.repeat((variant-24) as usize)),
             _=>()
         }
-        let html=format!("<head></head><p data-k=\"n{seed}\">é<script>(()=>{{{body}}})();</script>tail{i}");
+        let mut prefix=match seed%8 {
+            0=>format!("{EARLY_RECORDER_TAIL}{EARLY_RECORDER_HEAD}"),
+            1=>format!("{EARLY_RECORDER_TAIL}!{EARLY_RECORDER_HEAD}"),
+            2=>format!("{EARLY_RECORDER_TAIL}{EARLY_RECORDER_HEAD}x{EARLY_RECORDER_TAIL}"),
+            3=>format!("{EARLY_RECORDER_HEAD}{EARLY_RECORDER_TAIL}"),
+            _=>String::new(),
+        };
+        if seed%8<=2 {reversed+=1;}
+        for _ in 0..((seed>>20)%23){
+            grammar=grammar.wrapping_mul(1664525).wrapping_add(1013904223);
+            prefix.push_str(tokens[(grammar>>28) as usize]);
+        }
+        prefix.push_str(&format!("<head></head><p data-k=\"n{seed}\">é"));
+        let expected=strip_cold_data_k(&strip_early_recorder(&prefix));
+        let n=k::web_transaction_wake_prefix(prefix.as_bytes(),&mut dst)
+            .unwrap_or_else(|err|panic!("prefix {i} {prefix:?}: {err:?}"));
+        assert_eq!(n,expected.len() as i64,"prefix {i} {prefix:?}");
+        assert_eq!(&dst[..expected.len()],expected.as_bytes(),"prefix {i} {prefix:?}");
+        prefixes+=1;
+        let html=format!("{prefix}<script>(()=>{{{body}}})();</script>tail{i}");
         let mut files=BTreeMap::new();
         let mut integrity=BTreeMap::new();
         if seed&1!=0 {integrity.insert(format!("/x{seed}"),"sha256-è".into());}
@@ -78,9 +103,10 @@ fn compare_writers() {
         let count=k::web_transaction_maybe_defer_boot(html.as_bytes(),variant!=0,doc.has_inline_tabs,
             doc.has_reactive_each,doc.has_cold_handlers,!plan.timers.is_empty(),!plan.resources.is_empty(),
             !plan.module_events.is_empty(),!plan.tools.is_empty(),!plan.sequences.is_empty(),
-            plan.facts.drawings.0,plan.facts.media.0,plan.facts.modules.0,false,
+            plan.facts.drawings.0,plan.facts.media.0,plan.facts.modules.0,plan.window,
             &store,&pairs,&mut dst,&mut tmp,&mut path,&mut sri,&mut sizes).unwrap();
         if i==0 {assert!(want.is_some());}
+        if plan.window {assert!(want.is_none());}
         if let Some(w)=want{
             deferred+=1;
             assert_eq!(count,w.html.len() as i64,"wake {i}");
@@ -93,6 +119,6 @@ fn compare_writers() {
         }else{assert_eq!(count,0,"wake {i}");assert!(files.is_empty());}
         checked+=1;
     }
-    assert!(accepted>0 && deferred>0);
-    println!("{}",serde_json::json!({"patch":checked,"written":accepted,"wake":checked,"deferred":deferred}));
+    assert!(accepted>0 && deferred>0 && reversed>0 && windows>0);
+    println!("{}",serde_json::json!({"patch":checked,"written":accepted,"wake":checked,"deferred":deferred,"prefixes":prefixes,"tail_before_head":reversed,"window":windows}));
 }

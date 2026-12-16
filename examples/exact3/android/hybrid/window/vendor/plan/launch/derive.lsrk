@@ -1,0 +1,461 @@
+// LaunchSet::derive_by. The caller owns every result arena and lends
+// them empty. The plan is only read. On success the set's ranges cover
+// the rows and refusals and its counters are Rust's visits. On
+// PLAN_LAUNCH_BROKEN or PLAN_LAUNCH_CAPACITY no set is published and the
+// caller drops the arenas.
+
+// Unindexed seeds (the test file's Unindexed lookup): scan the declared
+// sources, read a found source's headers, scan the theme. Zero is Index.
+const PLAN_LAUNCH_SCAN_SOURCES: u32=1
+const PLAN_LAUNCH_EARLY_HEADERS: u32=2
+const PLAN_LAUNCH_SCAN_THEME: u32=4
+
+const PLAN_LAUNCH_EMPTY: u32=0
+const PLAN_LAUNCH_JSON: u32=1
+const PLAN_LAUNCH_GRAPHQL: u32=2
+
+record PlanLaunchHeader:
+	name: PlanText
+	value: PlanText
+
+// (resource, why, kept gate). gate is PLAN_NONE for None.
+record PlanLaunchRefusal:
+	name: PlanText
+	why: u32
+	gate: u32
+
+fn plan_launch_hash(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var h: u32=2166136261
+	for i in 0..<s.len: h=(h^as_u32(s[i]))*%16777619
+	return h
+
+fn plan_launch_same(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+fn plan_launch_lower(c: u8) -> u8:
+	facets no_gc
+	if c>=65 and c<=90: return c+32
+	return c
+
+// eq_ignore_ascii_case against a lower-case name.
+fn plan_launch_named_as(s, lower: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len!=lower.len: return false
+	for i in 0..<s.len:
+		if plan_launch_lower(s[i])!=lower[i]: return false
+	return true
+
+fn plan_launch_contains(s, pat: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if pat.len>s.len: return false
+	let end=s.len-pat.len+1
+	for i in 0..<end:
+		var all=true
+		for j in 0..<pat.len:
+			if s[i+j]!=pat[j]:
+				all=false
+				break
+		if all: return true
+	return false
+
+// Reads::source: the name of f's declared source, counted. The text is
+// lent from the plan. An offset of PLAN_NONE is a broken plan.
+fn plan_reads_source(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], f: PlanFetchesRow, edit visits: PlanReads) -> PlanText:
+	facets no_gc, fuel
+	visits.sources+=1
+	let sources=tables.at(PLAN_TABLE_SOURCES)
+	if f.source>=sources.rows: return PlanText(offset: PLAN_NONE, len: 0, lent: true)
+	let s=plan_sources_read(t: sources, cells:, data:, id: f.source)
+	if s.name.index>=spans.len: return PlanText(offset: PLAN_NONE, len: 0, lent: true)
+	let t=spans.at(s.name.index)
+	return PlanText(offset: t.offset, len: t.len, lent: true)
+
+// Reads::headers: f's header range, counted.
+fn plan_reads_headers(f: PlanFetchesRow, edit visits: PlanReads) -> PlanRange:
+	facets no_gc
+	visits.headers+=f.headers.len
+	return f.headers
+
+// Reads::token: the name of a Forma token, counted.
+fn plan_reads_token(t: PlanThemeRow, edit visits: PlanReads) -> u32:
+	facets no_gc
+	visits.tokens+=1
+	return t.name.index
+
+// The span of fetch id's source name in the plan's data.
+fn plan_launch_fetch_name(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], id: u32) -> PlanText:
+	facets no_gc, fuel
+	let f=plan_fetches_read(t: tables.at(PLAN_TABLE_FETCHES), cells:, data:, id:)
+	let s=plan_sources_read(t: tables.at(PLAN_TABLE_SOURCES), cells:, data:, id: f.source)
+	return plan_launch_span(spans:, id: s.name.index)
+
+// Appends n zero words. Arena.fill replaces the arena's contents, so it
+// cannot extend a store already holding a table.
+fn plan_launch_zeros(edit store: Arena[u32], n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if not store.push(0): return false
+	return true
+
+// Index::new: each declared source by name, the first of a name kept,
+// and each Forma token's name, each read once and counted. The sources
+// are an open-addressed table of fetch id+1, the tokens one word per
+// plan string. Both live in the caller's store.
+fn plan_index_new(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], edit store: Arena[u32], edit visits: PlanReads) -> PlanIndex:
+	facets no_gc, fuel
+	let failed=PlanIndex(sources: PlanRange(start: PLAN_NONE, len: 0), tokens: PlanRange(start: PLAN_NONE, len: 0))
+	let fetches=tables.at(PLAN_TABLE_FETCHES)
+	let rows=fetches.rows
+	if rows>=PLAN_NONE/2: return failed
+	let cap=rows*2+1
+	let start=store.len
+	if not plan_launch_zeros(edit store:, n: cap): return failed
+	for i in 0..<rows:
+		let f=plan_fetches_read(t: fetches, cells:, data:, id: i)
+		let b=plan_reads_source(tables:, cells:, data:, spans:, f:, edit visits:)
+		if b.offset==PLAN_NONE: return failed
+		let name=data.tail(b.offset).take(b.len)
+		var pos=plan_launch_hash(name)%cap
+		while store.at(start+pos)!=0:
+			let other=plan_launch_fetch_name(tables:, cells:, data:, spans:, id: store.at(start+pos)-1)
+			if plan_launch_same(a: data.tail(other.offset).take(other.len), b: name): break
+			pos+=1
+			if pos==cap: pos=0
+		if store.at(start+pos)==0: store[start+pos]=i+1
+	let first=store.len
+	let strings=spans.len
+	if not plan_launch_zeros(edit store:, n: strings): return failed
+	let theme=tables.at(PLAN_TABLE_THEME)
+	let n=theme.rows
+	for i in 0..<n:
+		let id=plan_reads_token(t: plan_theme_read(t: theme, cells:, data:, id: i), edit visits:)
+		if id<strings: store[first+id]=1
+	return PlanIndex(sources: PlanRange(start:, len: cap), tokens: PlanRange(start: first, len: strings))
+
+// Lookup::source: the first declared fetch whose source has this name,
+// or PLAN_NONE.
+fn plan_lookup_source(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], index: PlanIndex, store: Arena[u32], seeds: u32, name: Slice[u8], edit visits: PlanReads) -> u32:
+	facets no_gc, fuel
+	let fetches=tables.at(PLAN_TABLE_FETCHES)
+	var found=PLAN_NONE
+	if (seeds&PLAN_LAUNCH_SCAN_SOURCES)!=0:
+		let rows=fetches.rows
+		for i in 0..<rows:
+			let f=plan_fetches_read(t: fetches, cells:, data:, id: i)
+			let b=plan_reads_source(tables:, cells:, data:, spans:, f:, edit visits:)
+			if b.offset!=PLAN_NONE and plan_launch_same(a: data.tail(b.offset).take(b.len), b: name):
+				found=i
+				break
+	else:
+		let cap=index.sources.len
+		let start=index.sources.start
+		var pos=plan_launch_hash(name)%cap
+		while store.at(start+pos)!=0:
+			let id=store.at(start+pos)-1
+			let other=plan_launch_fetch_name(tables:, cells:, data:, spans:, id:)
+			if plan_launch_same(a: data.tail(other.offset).take(other.len), b: name):
+				found=id
+				break
+			pos+=1
+			if pos==cap: pos=0
+	if found!=PLAN_NONE and (seeds&PLAN_LAUNCH_EARLY_HEADERS)!=0:
+		let _=plan_reads_headers(f: plan_fetches_read(t: fetches, cells:, data:, id: found), edit visits:)
+	return found
+
+// Lookup::token: whether s names a Forma token.
+fn plan_lookup_token(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], index: PlanIndex, store: Arena[u32], seeds: u32, edit visits: PlanReads, s: u32) -> bool:
+	facets no_gc, fuel
+	if (seeds&PLAN_LAUNCH_SCAN_THEME)==0:
+		return s<index.tokens.len and store.at(index.tokens.start+s)!=0
+	let theme=tables.at(PLAN_TABLE_THEME)
+	let n=theme.rows
+	for i in 0..<n:
+		if plan_reads_token(t: plan_theme_read(t: theme, cells:, data:, id: i), edit visits:)==s: return true
+	return false
+
+fn plan_launch_copy_id(spans: Arena[PlanText], data: Slice[u8], edit text: Arena[u8], id: u32) -> PlanText:
+	facets no_gc, fuel
+	if id>=spans.len: return PlanText(offset: PLAN_NONE, len: 0, lent: false)
+	let at=spans.at(id)
+	return plan_launch_copy(edit text:, s: data.tail(at.offset).take(at.len))
+
+fn plan_launch_put_header(edit headers: Arena[PlanLaunchHeader], edit text: Arena[u8], name, value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=plan_launch_copy(edit text:, s: name)
+	let v=plan_launch_copy(edit text:, s: value)
+	if n.offset==PLAN_NONE or v.offset==PLAN_NONE: return false
+	return headers.push(PlanLaunchHeader(name: n, value: v))
+
+fn plan_launch_set_derive(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], p: PlanLaunchPlan, edit nodes: Arena[PlanLaunch], edit children: Arena[u32], edit names: Arena[PlanText], edit vslots: Arena[PlanValuesSlot], edit vcells: Arena[PlanValue], edit text: Arena[u8], edit rows: Arena[PlanLaunchRow], edit headers: Arena[PlanLaunchHeader], edit refused: Arena[PlanLaunchRefusal], edit set: PlanLaunchSet) -> u32:
+	facets no_gc, fuel
+	return plan_launch_set_derive_by(tables:, cells:, data:, spans:, p:, seeds: 0, edit nodes:, edit children:, edit names:, edit vslots:, edit vcells:, edit text:, edit rows:, edit headers:, edit refused:, edit set:)
+
+fn plan_launch_set_derive_by(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], p: PlanLaunchPlan, seeds: u32, edit nodes: Arena[PlanLaunch], edit children: Arena[u32], edit names: Arena[PlanText], edit vslots: Arena[PlanValuesSlot], edit vcells: Arena[PlanValue], edit text: Arena[u8], edit rows: Arena[PlanLaunchRow], edit headers: Arena[PlanLaunchHeader], edit refused: Arena[PlanLaunchRefusal], edit set: PlanLaunchSet) -> u32:
+	facets no_gc, fuel
+	if nodes.len!=0 or children.len!=0 or names.len!=0 or text.len!=0 or rows.len!=0 or headers.len!=0 or refused.len!=0: return PLAN_LAUNCH_CAPACITY
+	var visits=PlanReads(resources: 0, instructions: 0, nodes: 0, sources: 0, headers: 0, tokens: 0, rows: 0, text: 0)
+	var store: Arena[u32]=arena_new(0)
+	let index=plan_index_new(tables:, cells:, data:, spans:, edit store:, edit visits:)
+	if index.sources.start==PLAN_NONE: return PLAN_LAUNCH_BROKEN
+	let count=tables.at(PLAN_TABLE_RESOURCES).rows
+	var asks: Arena[u32]=arena_new(0)
+	var placeholder: Arena[u8]=arena_new(0)
+	if not asks.fill(spans.len, 0) or not placeholder.fill(count, 0): return PLAN_LAUNCH_CAPACITY
+	if not plan_launch_asks(resources: tables.at(PLAN_TABLE_RESOURCES), cells:, data:, spans_len: spans.len, count:, edit asks:, edit placeholder:): return PLAN_LAUNCH_BROKEN
+	var over: Arena[PlanLaunchRefusal]=arena_new(0)
+	var decided: Arena[u32]=arena_new(0)
+	for i in 0..<count:
+		let status=plan_launch_resource(tables:, cells:, data:, spans:, p:, index:, store:, seeds:, asks:, placeholder:, i:, edit nodes:, edit children:, edit names:, edit vslots:, edit vcells:, edit text:, edit rows:, edit headers:, edit refused:, edit over:, edit decided:, edit visits:)
+		if status!=0: return status
+	if not plan_launch_append(edit refused:, over:): return PLAN_LAUNCH_CAPACITY
+	set=PlanLaunchSet(rows: PlanRange(start: 0, len: rows.len), refused: PlanRange(start: 0, len: refused.len), visits:)
+	return 0
+
+// Counts the resources of each source and marks the placeholders.
+fn plan_launch_asks(resources: PlanTable, cells: Arena[u64], data: Slice[u8], spans_len, count: u32, edit asks: Arena[u32], edit placeholder: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<count:
+		let r=plan_resources_read(t: resources, cells:, data:, id: i)
+		if r.source.index>=spans_len: return false
+		asks[r.source.index]=plan_launch_sat(a: asks.at(r.source.index), b: 1)
+		if r.placeholder!=PLAN_NONE:
+			if r.placeholder>=count: return false
+			placeholder[r.placeholder]=1
+	return true
+
+fn plan_launch_append(edit refused: Arena[PlanLaunchRefusal], over: Arena[PlanLaunchRefusal]) -> bool:
+	facets no_gc, fuel
+	let on=over.len
+	for i in 0..<on:
+		if not refused.push(over.at(i)): return false
+	return true
+
+// What one resource's headers hold: a secret, a template, their size.
+record PlanLaunchScan:
+	secret: bool
+	templated: bool
+	size: u32
+
+fn plan_launch_scan(parts: PlanTable, cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], hs: PlanRange) -> PlanLaunchScan:
+	facets no_gc, fuel
+	var scan=PlanLaunchScan(secret: false, templated: false, size: 0)
+	let hn=hs.len
+	let h0=hs.start
+	for h in 0..<hn:
+		let part=plan_fetch_parts_read(t: parts, cells:, data:, id: h0+h)
+		let k_at=plan_launch_span(spans:, id: part.name.index)
+		let v_at=plan_launch_span(spans:, id: part.value.index)
+		let v=data.tail(v_at.offset).take(v_at.len)
+		if plan_launch_contains(s: v, pat: b"{secret:"): scan.secret=true
+		if plan_launch_contains(s: v, pat: b"{"): scan.templated=true
+		scan.size=plan_launch_sat(a: scan.size, b: plan_launch_sat(a: k_at.len, b: v_at.len))
+	return scan
+
+// read(): decides each argument, stopping at the first refusal.
+fn plan_launch_args(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], p: PlanLaunchPlan, index: PlanIndex, store: Arena[u32], seeds: u32, r: PlanResourcesRow, edit nodes: Arena[PlanLaunch], edit children: Arena[u32], edit names: Arena[PlanText], edit vslots: Arena[PlanValuesSlot], edit vcells: Arena[PlanValue], edit text: Arena[u8], edit decided: Arena[u32], edit visits: PlanReads, edit spent: PlanLaunchSpent) -> u32:
+	facets no_gc, fuel
+	let arg_rows=tables.at(PLAN_TABLE_ARGS)
+	let an=r.args.len
+	let a0=r.args.start
+	for a in 0..<an:
+		if a0+a>=arg_rows.rows: return PLAN_LAUNCH_BROKEN
+		let arg=plan_args_read(t: arg_rows, cells:, data:, id: a0+a)
+		let d=plan_launch_decided(tables:, cells:, data:, spans:, p:, index:, store:, seeds:, code: arg.expr, edit nodes:, edit children:, edit names:, edit vslots:, edit vcells:, edit text:, edit visits:, edit spent:)
+		if d.why!=0: return d.why
+		if not decided.push(d.term): return PLAN_LAUNCH_CAPACITY
+	return 0
+
+fn plan_launch_all_named(nodes: Arena[PlanLaunch], children: Arena[u32], decided: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	let dn=decided.len
+	for a in 0..<dn:
+		let why=plan_launch_named(nodes:, children:, root: decided.at(a))
+		if why!=0: return why
+	return 0
+
+// One resource of derive_by: a row, a refusal, or a failure status.
+fn plan_launch_resource(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], p: PlanLaunchPlan, index: PlanIndex, store: Arena[u32], seeds: u32, asks: Arena[u32], placeholder: Arena[u8], i: u32, edit nodes: Arena[PlanLaunch], edit children: Arena[u32], edit names: Arena[PlanText], edit vslots: Arena[PlanValuesSlot], edit vcells: Arena[PlanValue], edit text: Arena[u8], edit rows: Arena[PlanLaunchRow], edit headers: Arena[PlanLaunchHeader], edit refused: Arena[PlanLaunchRefusal], edit over: Arena[PlanLaunchRefusal], edit decided: Arena[u32], edit visits: PlanReads) -> u32:
+	facets no_gc, fuel
+	let resources=tables.at(PLAN_TABLE_RESOURCES)
+	let fetches=tables.at(PLAN_TABLE_FETCHES)
+	let arg_rows=tables.at(PLAN_TABLE_ARGS)
+	let parts=tables.at(PLAN_TABLE_FETCH_PARTS)
+	let r=plan_resources_read(t: resources, cells:, data:, id: i)
+	visits.resources+=1
+	let name=plan_launch_copy_id(spans:, data:, edit text:, id: r.name.index)
+	if name.offset==PLAN_NONE: return PLAN_LAUNCH_BROKEN
+	let source_at=plan_launch_span(spans:, id: r.source.index)
+	let found=plan_lookup_source(tables:, cells:, data:, spans:, index:, store:, seeds:, name: data.tail(source_at.offset).take(source_at.len), edit visits:)
+	// The gate is read first, so that a refusal keeps it. A resource with
+	// no when is gated on true, a node of its row.
+	var spent=PlanLaunchSpent(steps: 0, nodes: 0, bytes: 0)
+	if r.gate.len==0: spent.nodes=1
+	visits.nodes=plan_launch_sat(a: visits.nodes, b: spent.nodes)
+	var gate=PlanLaunchResult(why: 0, term: PLAN_NONE)
+	if r.gate.len==0:
+		gate.term=plan_launch_bool(edit nodes:, b: true)
+		if gate.term==PLAN_NONE: return PLAN_LAUNCH_CAPACITY
+	else:
+		if r.gate.start>=arg_rows.rows: return PLAN_LAUNCH_BROKEN
+		let g=plan_args_read(t: arg_rows, cells:, data:, id: r.gate.start)
+		gate=plan_launch_decided(tables:, cells:, data:, spans:, p:, index:, store:, seeds:, code: g.expr, edit nodes:, edit children:, edit names:, edit vslots:, edit vcells:, edit text:, edit visits:, edit spent:)
+		if gate.why==PLAN_LAUNCH_BROKEN or gate.why==PLAN_LAUNCH_CAPACITY: return gate.why
+	var why: u32=0
+	var f=PlanFetchesRow(source: 0, method: PlanStrId(index: PLAN_NONE), url: PlanStrId(index: PLAN_NONE), origin: PlanStrId(index: PLAN_NONE), params: plan_launch_no_range(), headers: plan_launch_no_range(), body: PlanStrId(index: PLAN_NONE), document: PlanStrId(index: PLAN_NONE), pointer: PlanStrId(index: PLAN_NONE))
+	if found!=PLAN_NONE: f=plan_fetches_read(t: fetches, cells:, data:, id: found)
+	let method_at=plan_launch_span(spans:, id: f.method.index)
+	let method=data.tail(method_at.offset).take(method_at.len)
+	let body_at=plan_launch_span(spans:, id: f.body.index)
+	let body=data.tail(body_at.offset).take(body_at.len)
+	let get=method.len==3 and method.eq_at(0,b"GET")
+	let post=method.len==4 and method.eq_at(0,b"POST")
+	let json=body.len==4 and body.eq_at(0,b"json")
+	let graphql=body.len==7 and body.eq_at(0,b"graphql")
+	if r.each.len>0 or placeholder.at(i)!=0: why=PLAN_LAUNCH_NOT_ROOT
+	else if r.initial.len>0: why=PLAN_LAUNCH_ANSWERED
+	else if found==PLAN_NONE: why=PLAN_LAUNCH_UNDECLARED
+	else if get and body.len>0: why=PLAN_LAUNCH_SENDS_BODY
+	else if not get and not (post and (json or graphql)): why=PLAN_LAUNCH_NOT_GET
+	else if asks.at(r.source.index)>1: why=PLAN_LAUNCH_SHARED
+	if why==0:
+		let hs=plan_reads_headers(f:, edit visits:)
+		if hs.start>parts.rows or hs.len>parts.rows-hs.start: return PLAN_LAUNCH_BROKEN
+		let scan=plan_launch_scan(parts:, cells:, data:, spans:, hs:)
+		if scan.secret: why=PLAN_LAUNCH_SECRET
+		else if scan.templated: why=PLAN_LAUNCH_TEMPLATED
+		else if gate.why!=0: why=gate.why
+		else:
+			// read(): the arguments within the resource's allowance.
+			let never=plan_launch_is_bool(nodes:, x: gate.term) and not plan_value_as_bool(nodes.at(gate.term).literal)
+			why=plan_launch_spend(edit visits:, edit spent:, steps: 0, nodes: 0, bytes: scan.size)
+			decided.clear()
+			if why==0:
+				why=plan_launch_args(tables:, cells:, data:, spans:, p:, index:, store:, seeds:, r:, edit nodes:, edit children:, edit names:, edit vslots:, edit vcells:, edit text:, edit decided:, edit visits:, edit spent:)
+				if why==PLAN_LAUNCH_BROKEN or why==PLAN_LAUNCH_CAPACITY: return why
+			if why==0 and never: why=PLAN_LAUNCH_NEVER
+			if why==0:
+				why=plan_launch_all_named(nodes:, children:, decided:)
+				if why==PLAN_LAUNCH_CAPACITY: return why
+			if why==0: return plan_launch_row(tables:, cells:, data:, spans:, r:, f:, gate: gate.term, decided:, post:, graphql:, name:, edit nodes:, edit children:, edit names:, edit vslots:, edit vcells:, edit text:, edit rows:, edit headers:, edit refused:, edit over:, edit visits:)
+	var kept=PLAN_NONE
+	if gate.why==0: kept=gate.term
+	if not refused.push(PlanLaunchRefusal(name:, why:, gate: kept)): return PLAN_LAUNCH_CAPACITY
+	return 0
+
+// The tail of derive_by for a resource read() accepted: the body kind,
+// the cap, then the row.
+fn plan_launch_row(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], r: PlanResourcesRow, f: PlanFetchesRow, gate: u32, decided: Arena[u32], post, graphql: bool, name: PlanText, edit nodes: Arena[PlanLaunch], edit children: Arena[u32], edit names: Arena[PlanText], edit vslots: Arena[PlanValuesSlot], edit vcells: Arena[PlanValue], edit text: Arena[u8], edit rows: Arena[PlanLaunchRow], edit headers: Arena[PlanLaunchHeader], edit refused: Arena[PlanLaunchRefusal], edit over: Arena[PlanLaunchRefusal], edit visits: PlanReads) -> u32:
+	facets no_gc, fuel
+	let parts=tables.at(PLAN_TABLE_FETCH_PARTS)
+	if f.params.start>parts.rows or f.params.len>parts.rows-f.params.start: return PLAN_LAUNCH_BROKEN
+	var paired=f.params.len
+	if decided.len<paired: paired=decided.len
+	var body=PlanLaunchBody(kind: PLAN_LAUNCH_EMPTY, document: plan_launch_no_text())
+	if post and graphql:
+		let doc_at=plan_launch_span(spans:, id: f.document.index)
+		let doc=data.tail(doc_at.offset).take(doc_at.len)
+		if not plan_is_readonly_graphql_document(doc):
+			if not refused.push(PlanLaunchRefusal(name:, why: PLAN_LAUNCH_NOT_READONLY, gate:)): return PLAN_LAUNCH_CAPACITY
+			return 0
+		body.kind=PLAN_LAUNCH_GRAPHQL
+		body.document=plan_launch_copy(edit text:, s: doc)
+		if body.document.offset==PLAN_NONE: return PLAN_LAUNCH_CAPACITY
+	else if post:
+		// POST with body json: only a verified query-only GraphQL literal.
+		let readonly=plan_launch_json_readonly(parts:, cells:, data:, spans:, f:, decided:, paired:, nodes:, vslots:, vcells:)
+		if readonly==PLAN_LAUNCH_CAPACITY: return readonly
+		if readonly==0:
+			if not refused.push(PlanLaunchRefusal(name:, why: PLAN_LAUNCH_NOT_GET, gate:)): return PLAN_LAUNCH_CAPACITY
+			return 0
+		body.kind=PLAN_LAUNCH_JSON
+	// The ninth row discards the set. None is built past it.
+	if rows.len==PLAN_LAUNCH_ROWS or over.len>0:
+		if not plan_launch_spill(edit rows:, edit headers:, edit over:): return PLAN_LAUNCH_CAPACITY
+		if not over.push(PlanLaunchRefusal(name:, why: PLAN_LAUNCH_OVER, gate:)): return PLAN_LAUNCH_CAPACITY
+		return 0
+	let start=headers.len
+	let seen=plan_launch_copy_headers(parts:, cells:, data:, spans:, hs: f.headers, edit headers:, edit text:)
+	if seen==PLAN_NONE: return PLAN_LAUNCH_CAPACITY
+	if (seen&1)==0 and not plan_launch_put_header(edit headers:, edit text:, name: b"Accept", value: b"application/json"): return PLAN_LAUNCH_CAPACITY
+	if post and (seen&2)==0 and not plan_launch_put_header(edit headers:, edit text:, name: b"Content-Type", value: b"application/json"): return PLAN_LAUNCH_CAPACITY
+	visits.rows+=1
+	let first=children.len
+	let named=plan_launch_row_args(parts:, cells:, data:, spans:, f:, decided:, paired:, edit children:, edit names:, edit text:)
+	if named!=0: return named
+	let source=plan_launch_copy_id(spans:, data:, edit text:, id: r.source.index)
+	let method=plan_launch_copy_id(spans:, data:, edit text:, id: f.method.index)
+	let url=plan_launch_copy_id(spans:, data:, edit text:, id: f.url.index)
+	let origin=plan_launch_copy_id(spans:, data:, edit text:, id: f.origin.index)
+	if source.offset==PLAN_NONE or method.offset==PLAN_NONE or url.offset==PLAN_NONE or origin.offset==PLAN_NONE: return PLAN_LAUNCH_BROKEN
+	let row=PlanLaunchRow(resource: name, source:, method:, url:, origin:, headers: PlanRange(start:, len: headers.len-start), body:, gate:, args: PlanRange(start: first, len: children.len-first))
+	if not rows.push(row): return PLAN_LAUNCH_CAPACITY
+	return 0
+
+// 1 when the first paired argument named query is a literal read-only
+// GraphQL document, 0 when not, PLAN_LAUNCH_CAPACITY on exhaustion.
+fn plan_launch_json_readonly(parts: PlanTable, cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], f: PlanFetchesRow, decided: Arena[u32], paired: u32, nodes: Arena[PlanLaunch], vslots: Arena[PlanValuesSlot], vcells: Arena[PlanValue]) -> u32:
+	facets no_gc, fuel
+	let p0=f.params.start
+	for a in 0..<paired:
+		let part=plan_fetch_parts_read(t: parts, cells:, data:, id: p0+a)
+		let n_at=plan_launch_span(spans:, id: part.name.index)
+		let n=data.tail(n_at.offset).take(n_at.len)
+		if n.len==5 and n.eq_at(0,b"query"):
+			let x=decided.at(a)
+			if not plan_launch_is_text(nodes:, x:): return 0
+			return plan_launch_value_readonly(vslots:, vcells:, v: nodes.at(x).literal)
+	return 0
+
+fn plan_launch_value_readonly(vslots: Arena[PlanValuesSlot], vcells: Arena[PlanValue], v: PlanValue) -> u32:
+	facets no_gc, fuel
+	let size=plan_value_text_len(slots: vslots, v:)
+	var doc: Arena[u8]=arena_new(0)
+	for i in 0..<size:
+		if not doc.push(plan_value_text(slots: vslots, cells: vcells, v:, i:)): return PLAN_LAUNCH_CAPACITY
+	if plan_is_readonly_graphql_document(doc.as_slice()): return 1
+	return 0
+
+// Moves the built rows to the over list and drops their headers.
+fn plan_launch_spill(edit rows: Arena[PlanLaunchRow], edit headers: Arena[PlanLaunchHeader], edit over: Arena[PlanLaunchRefusal]) -> bool:
+	facets no_gc, fuel
+	let rn=rows.len
+	for i in 0..<rn:
+		let w=rows.at(i)
+		if not over.push(PlanLaunchRefusal(name: w.resource, why: PLAN_LAUNCH_OVER, gate: w.gate)): return false
+	rows.clear()
+	headers.clear()
+	return true
+
+// Copies the fetch's headers. Bit 1: an Accept, bit 2: a Content-Type,
+// PLAN_NONE on exhaustion.
+fn plan_launch_copy_headers(parts: PlanTable, cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], hs: PlanRange, edit headers: Arena[PlanLaunchHeader], edit text: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	var seen: u32=0
+	let hn=hs.len
+	let h0=hs.start
+	for h in 0..<hn:
+		let part=plan_fetch_parts_read(t: parts, cells:, data:, id: h0+h)
+		let k_at=plan_launch_span(spans:, id: part.name.index)
+		let k=data.tail(k_at.offset).take(k_at.len)
+		let v_at=plan_launch_span(spans:, id: part.value.index)
+		let v=data.tail(v_at.offset).take(v_at.len)
+		if plan_launch_named_as(s: k, lower: b"accept"): seen=seen|1
+		if plan_launch_named_as(s: k, lower: b"content-type"): seen=seen|2
+		if not plan_launch_put_header(edit headers:, edit text:, name: k, value: v): return PLAN_NONE
+	return seen
+
+// The row's arguments: each paired parameter's name and decided term.
+fn plan_launch_row_args(parts: PlanTable, cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], f: PlanFetchesRow, decided: Arena[u32], paired: u32, edit children: Arena[u32], edit names: Arena[PlanText], edit text: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	let p0=f.params.start
+	for a in 0..<paired:
+		let part=plan_fetch_parts_read(t: parts, cells:, data:, id: p0+a)
+		let n=plan_launch_copy_id(spans:, data:, edit text:, id: part.name.index)
+		if n.offset==PLAN_NONE: return PLAN_LAUNCH_BROKEN
+		if not children.push(decided.at(a)) or not names.push(n): return PLAN_LAUNCH_CAPACITY
+	return 0

@@ -2,6 +2,7 @@
 include!(concat!(env!("INSPECT_BUILD"), "/inspect.rs"));
 
 fn main() {
+    page_boundary();
     let depth = 100_000;
     let mut tags = vec![2u8; depth];
     tags.push(6);
@@ -70,4 +71,47 @@ fn main() {
         count,
         file
     );
+}
+
+// A single JSON string longer than a u32 slice. Consume each output
+// page immediately, so the probe needs only two pages of storage.
+use ffi as k;
+#[path = "../oracle/adapter/parts.rs"]
+#[allow(dead_code)]
+mod parts;
+
+fn page_boundary() {
+    let mut cursor = k::SesInspectJson {
+        depth: 0,
+        quoted: false,
+        escape: false,
+        previous: 0,
+    };
+    let mut output = vec![0; parts::PAGE];
+    let payload = vec![b'z'; parts::PAGE];
+    let mut total = 0u64;
+    let mut check = |text: &[u8], following: u8, last: bool| {
+        let n = k::ses_inspect_pretty_page(text, following, last, false, &mut cursor, &mut output)
+            .unwrap();
+        assert_eq!(n, text.len() as i64);
+        assert_eq!(&output[..text.len()], text);
+        total += n as u64;
+    };
+    check(b"\"", b'z', false);
+    let pages = (1u64 << 32) / parts::PAGE as u64;
+    for i in 0..pages {
+        check(&payload, if i + 1 == pages { b'"' } else { b'z' }, false);
+    }
+    check(b"\"", 0, true);
+    assert_eq!(total, (1u64 << 32) + 2);
+    assert!(!cursor.quoted && !cursor.escape && cursor.depth == 0);
+
+    // The infallible CLI formatters expose a diagnostic, never the
+    // incomplete output written before a trap.
+    let text = parts::text(["x"], |_, dst| {
+        dst[0] = b'?';
+        Err(k::LaserError::BoundsTrap)
+    });
+    assert_eq!(text, "inspection binding: BoundsTrap");
+    println!("{total} bytes in one paged string, injected BoundsTrap reported");
 }

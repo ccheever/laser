@@ -1,0 +1,13 @@
+// interfaces_cli.rs:184-222 exercises repeat counts 0 and 2. The
+// fixture asserts exactly one occurrence before it can start a CLI.
+fn ses_cli_single_column(source: Slice[u8]) -> bool:
+	var count: u32=0
+	for i in 0..<source.len:
+		if source.len-i<12: break
+		if source.eq_at(i,b"    column:\n"): count+=1
+	return count==1
+
+pub fn test_ses_cli_fixture_guard() -> bool:
+	if ses_cli_single_column(b""): return false
+	if not ses_cli_single_column(b"    column:\n"): return false
+	return not ses_cli_single_column(b"    column:\n    column:\n")

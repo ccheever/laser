@@ -19,3 +19,57 @@ pub fn test_cli_perm_short() -> bool:
 	if cli_acyclic(src:, edit d: d.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
 	if cli_acyclic(src: b"{}", edit d: d.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
 	return cli_acyclic(src: b"[", edit d: d.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())== -2
+
+// Inspect decoded map rows after a successful query. Both the first
+// requires map and the target table must hold exactly a,z. Repeated
+// keys in the former and repeated targets across rows are different.
+// Leading nulls put the map's row ID beyond the decoded text cursor.
+pub fn test_cli_perm_compacted_targets() -> bool:
+	facets fuel
+	var d: FixedArray[u64,512]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	let src=b"[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,{\"requires\":{\"z\":[],\"a\":[],\"a\":[]}}, {\"requires\":{\"z\":[]}}]"
+	if cli_acyclic(src:, edit d: d.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	var found: u32=0
+	for i in 0..<as_u32(d[1]):
+		let row=512-(1+i)*5
+		if d[row]!=201 or d[row+1]!=3 or d[row+3]==1: continue
+		if d[row+3]!=2: return false
+		for j in 0..<2:
+			let pair=512-(1+as_u32(d[as_u32(d[row+2])+j]))*5
+			let key=512-(1+as_u32(d[as_u32(d[pair+2])]))*5
+			if d[key+3]!=1: return false
+			if j==0 and b[as_u32(d[key+2])]!=97: return false
+			if j==1 and b[as_u32(d[key+2])]!=122: return false
+		found+=1
+	return found==2
+
+pub fn test_cli_perm_limits() -> bool:
+	facets fuel
+	var d: FixedArray[u64,512]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let rows=d.as_mut_slice()
+	let buf=b.as_mut_slice()
+	let result=dst.as_mut_slice()
+	// An eight-word loan initializes the header before failing its first
+	// row reservation. A shorter loan cannot start the parser.
+	rows[3]=99
+	if cli_acyclic(src: b"", edit d: rows.take_mut(7), edit b: buf, edit dst: result)!= -1: return false
+	if rows[3]!=99: return false
+	if cli_acyclic(src: b"", edit d: rows.take_mut(8), edit b: buf, edit dst: result)!= -1: return false
+	if rows[3]!=2: return false
+	rows[1]=99
+	rows[2]=99
+	rows[3]=99
+	if cli_acyclic(src: b"[null]", edit d: rows, edit b: buf, edit dst: result)!=0: return false
+	if rows[0]!=13 or rows[1]!=8 or rows[2]!=0: return false
+	if cli_acyclic(src: b"[null]", edit d: rows.take_mut(52), edit b: buf, edit dst: result)!= -1: return false
+	if cli_acyclic(src: b"[null]", edit d: rows.take_mut(53), edit b: buf, edit dst: result)!=0: return false
+	let src=b"[{\"name\":\"a\",\"grantedBy\":\"b\"},{\"name\":\"b\",\"grantedBy\":\"a\"}]"
+	if cli_acyclic(src:, edit d: rows, edit b: buf.take_mut(40), edit dst: result)!= -1: return false
+	let needed=cli_acyclic(src:, edit d: rows, edit b: buf, edit dst: result)
+	if needed<=1: return false
+	if cli_acyclic(src:, edit d: rows, edit b: buf, edit dst: result.take_mut(as_u32(needed)-1))!= -1: return false
+	return cli_acyclic(src:, edit d: rows, edit b: buf, edit dst: result.take_mut(as_u32(needed)))==needed

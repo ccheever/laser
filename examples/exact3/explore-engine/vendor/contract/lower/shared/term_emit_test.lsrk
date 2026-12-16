@@ -1,0 +1,111 @@
+from "types.lsrk" import ClTermSite, ClDiagnostic
+from "messages.lsrk" import ClMessage, cl_messages_write
+from "term_emit.lsrk" import ClTermFinding, cl_emit_warnings
+
+fn cl_emit_fixture(edit m: Slice[u64]) -> bool:
+  m[20]=182
+  m[53]=168
+  m[54]=175
+  m[55]=2
+  m[161]=3
+  m[162]=7
+  m[163]=12
+  m[165]=8
+  m[166]=4294967295
+  m[168]=175
+  m[169]=160
+  m[171]=1
+  m[172]=2
+  m[176]=164
+  m[177]=1
+  m[178]=41
+  m[179]=0x200000003
+  return true
+
+pub fn test_cl_emit_batch() -> bool:
+  facets fuel
+  var m: FixedArray[u64,182]=fixed_new()
+  var spans: FixedArray[u32,12]=fixed_new()
+  var findings: Arena[ClTermFinding]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var messages: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  for i in 0..<12: spans[i]=i+10
+  if not cl_emit_fixture(edit m: m.as_mut_slice()): return false
+  if not cl_emit_warnings(generation: 8, m: m.as_slice(), bytes: b"Hi\xe2\x82\xac", spans: spans.as_slice(), edit findings:, edit cells:, edit messages:, edit data:): return false
+  if findings.len!=2 or cells.len!=3 or messages.len!=2: return false
+  let a=findings.at(0)
+  let b=findings.at(1)
+  if a.site.tag!=3 or a.site.payload!=0 or a.message!=0 or cells.at(0)!=7 or cells.at(1)!=12: return false
+  if b.site.tag!=8 or b.site.payload!=2 or b.message!=1 or cells.at(2)!=4294967295: return false
+  if messages.at(0).origin!=10 or messages.at(1).origin!=16: return false
+  var words: FixedArray[u32,18]=fixed_new()
+  var text: FixedArray[u8,80]=fixed_new()
+  if not cl_messages_write(rows: messages, data:, generation: 8, edit words: words.as_mut_slice(), edit bytes: text.as_mut_slice()): return false
+  let expected=b"lower-termination-boundHiunbounded-render-rows\xe2\x82\xac"
+  if data.len!=expected.len or not text.as_slice().eq_at(0,expected): return false
+  if messages.at(0).detail.source_id!=11 or messages.at(1).detail.expression!=21: return false
+  if cl_emit_warnings(generation: 9, m: m.as_slice(), bytes: b"Hiabc", spans: spans.as_slice(), edit findings:, edit cells:, edit messages:, edit data:): return false
+  m[178]=45
+  if cl_emit_warnings(generation: 8, m: m.as_slice(), bytes: b"Hiabc", spans: spans.as_slice(), edit findings:, edit cells:, edit messages:, edit data:): return false
+  return findings.len==2 and cells.len==3 and messages.len==2 and data.len==expected.len
+
+fn cl_emit_bad_case(i: u32) -> bool:
+  facets fuel
+  var m: FixedArray[u64,182]=fixed_new()
+  var spans: FixedArray[u32,12]=fixed_new()
+  var findings: Arena[ClTermFinding]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var messages: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  if not cl_emit_fixture(edit m: m.as_mut_slice()): return false
+  var n: u32=182
+  var count: u32=12
+  if i==0: n=159
+  if i==1: m[20]=183
+  if i==2: m[20]=159
+  if i==3: m[21]=2
+  if i==4: m[53]=159
+  if i==5: m[53]=4294967296
+  if i==6: m[54]=168
+  if i==7: m[55]=3
+  if i==8: m[55]=1
+  if i==9: m[168]=168
+  if i==10: m[168]=0
+  if i==11: m[168]=176
+  if i==12: m[168]=183
+  if i==13: m[176]=159
+  if i==14: m[176]=180
+  if i==15: m[176]=183
+  if i==16: m[166]=4294967296
+  if i==17: m[163]=4294967296
+  if i==18: m[165]=9
+  if i==19: m[177]=2
+  if i==20: m[178]=40
+  if i==21: m[178]=42
+  if i==22: m[178]=4294967296
+  if i==23: m[179]=0x600000000
+  if i==24: m[179]=0x200000004
+  if i==25: spans[6]=4294967295
+  if i==26: count=11
+  if i==27: m[175]=168
+  if i==28: m[179]=0x100000001
+  if cl_emit_warnings(generation: 1, m: m.as_slice().take(n), bytes: b"\xc3\xa9abc", spans: spans.as_slice().take(count), edit findings:, edit cells:, edit messages:, edit data:): return false
+  return findings.len==0 and cells.len==0 and messages.len==0 and data.len==0
+
+pub fn test_cl_emit_rollback() -> bool:
+  facets fuel
+  for i in 0..<29:
+    if not cl_emit_bad_case(i:): return false
+  return true
+
+pub fn test_cl_emit_empty() -> bool:
+  facets fuel
+  var m: FixedArray[u64,160]=fixed_new()
+  m[20]=160
+  var spans: FixedArray[u32,6]=fixed_new()
+  var findings: Arena[ClTermFinding]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var messages: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  return cl_emit_warnings(generation: 0, m: m.as_slice(), bytes: b"", spans: spans.as_slice(), edit findings:, edit cells:, edit messages:, edit data:)

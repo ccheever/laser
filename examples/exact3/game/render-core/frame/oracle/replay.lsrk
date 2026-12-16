@@ -48,7 +48,7 @@ fn rc_case_sample(v: Slice[u8]) -> bool:
 	let read=rc_plan_read(depth: a,own: b,colour: c,same_depth: d,bound: e)
 	if (read==1)!=((i&3)==2 or (i&12)==8) or (read==0)!=(e and read!=1): return false
 	if read>2: return false
-	let err=rc_plan_target(depth_role: a,depth_target: b,positive: c,prior: d,identical: e,alias: f)
+	let err=rc_frame_target_error(depth_role: a,depth_target: b,positive: c,prior: d,identical: e,alias: f)
 	if (err==1)!=(a!=b) or (err==2)!=(a==b and not c): return false
 	if (err==3)!=(a==b and (i&60)==12) or err>3: return false
 	let action=rc_retire_action(view: a,detach: b,pixels: c)
@@ -91,3 +91,248 @@ fn rc_case_report(v: Slice[u8]) -> bool:
 	for j in 0..<3+i:
 		if dst[j]!=v[88+j*4]: return false
 	return dst[3+i]==0
+
+fn rc_match_placed(p: RcPlaced, v: Slice[u8]) -> bool:
+	return p.x==v.read_u32_le(0) and p.y==v.read_u32_le(4) and p.width==v.read_u32_le(8) and p.height==v.read_u32_le(12) and p.depth==v.read_u32_le(16) and as_u32(p.layer)==v.read_u32_le(20) and p.tint==v.read_u32_le(24)
+
+fn rc_case_placed(v: Slice[u8]) -> bool:
+	var p=rc_placed_new(left: v.read_u32_le(0),top: v.read_u32_le(4),right: v.read_u32_le(8),bottom: v.read_u32_le(12),depth: v.read_u32_le(16))
+	if not rc_match_placed(p:,v: v.tail(28)): return false
+	if not rc_placed_layer(edit placed: p,layer: as_i32(v.read_u32_le(20))): return false
+	if not rc_match_placed(p:,v: v.tail(56)): return false
+	if not rc_placed_tint(edit placed: p,tint: v.read_u32_le(24)): return false
+	return rc_match_placed(p:,v: v.tail(84))
+
+fn rc_case_colours(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,20]=fixed_new()
+	var reads: FixedArray[u32,10]=fixed_new()
+	let n=v.read_u32_le(8)
+	if n>10: return false
+	for i in 0..<20: rows[i]=v.read_u32_le(12+i*4)
+	for i in 0..<n: reads[i]=v.read_u32_le(92+i*4)
+	let got=rc_plan_colours(rows: rows.as_slice(),reads: reads.as_slice().take(n),budget: 0)
+	let done=v.read_u32_le(0)
+	if got.completed!=as_u64(done) or got.remaining!=as_u64(5-done): return false
+	if got.detail!=v.read_u32_le(4): return false
+	if done==5: return got.status==0
+	return got.status==1
+
+pub fn test_rc_frame_colour_refusal() -> bool:
+	var rows: FixedArray[u32,8]=fixed_new()
+	var reads: FixedArray[u32,1]=fixed_new()
+	let short=rc_plan_colours(rows: rows.as_slice().take(7),reads: reads.as_slice().take(0),budget: 0)
+	if short.status!=1 or short.completed!=0: return false
+	rows[0]=1
+	let full=rc_plan_colours(rows: rows.as_slice(),reads: reads.as_slice().take(0),budget: 1)
+	if full.status!=2 or full.completed!=0 or full.remaining!=2: return false
+	let extra=rc_plan_colours(rows: rows.as_slice(),reads: reads.as_slice(),budget: 0)
+	if extra.status!=1 or extra.completed!=2: return false
+	for i in 1..<4:
+		rows[i]=2
+		let bad=rc_plan_colours(rows: rows.as_slice(),reads: reads.as_slice(),budget: 0)
+		if bad.status!=1 or bad.completed!=0: return false
+		rows[i]=0
+	return true
+
+pub fn test_rc_frame_bindings() -> bool:
+	for i in 0..<256:
+		let depth=(i&1)!=0
+		let role=(i&2)!=0
+		let foreign=(i&4)!=0
+		let alias=(i&8)!=0
+		let bound=(i&16)!=0
+		var target=RcPassTarget(tag: 2,name: 8,width: 3,height: 7)
+		if depth: target.tag=1
+		if (i&32)!=0: target.width=0
+		if (i&64)!=0: target.height=0
+		var prior=RcPassTarget(tag: 0,name: 0,width: 0,height: 0)
+		if (i&128)!=0: prior=RcPassTarget(tag: 3,name: 8,width: 3,height: 7)
+		let old=prior
+		let action=rc_plan_target(edit prior:,target:,depth_role: role,foreign_depth: foreign,alias:,bound:)
+		var expect: u32=1
+		if (i&21)==5: expect=0
+		if (i&136)==128: expect=261
+		if (i&96)!=0: expect=260
+		if (i&3)==1 or (i&3)==2: expect=259
+		if action!=expect: return false
+		var row=old
+		if action<=1 and old.tag==0: row=target
+		if prior.tag!=row.tag or prior.name!=row.name or prior.width!=row.width or prior.height!=row.height: return false
+		let step=rc_plan_step(multi: depth,colour: role,view: foreign)
+		if step!=((i&1)!=0 and (i&6)!=6): return false
+		let pipe=rc_plan_pipeline(fixed: depth,linear_target: role,colour_pipeline: foreign,linear_pipeline: alias,step: bound,step_colour: (i&32)!=0,colour: (i&64)!=0)
+		let wrong=foreign and (alias!=((i&3)==2))
+		if pipe==(wrong or (i&112)==48 or (i&112)==80): return false
+		let sample=rc_plan_sample(tag: (i>>1)&7,depth:)
+		if sample!=((i&15)==3 or (i&15)==4 or (i&15)==6): return false
+	return true
+
+pub fn test_rc_frame_clear() -> bool:
+	for i in 0..<128:
+		var words: FixedArray[u32,4]=fixed_new()
+		for j in 0..<4:
+			words[j]=0xff7fffff
+			if ((i>>j)&1)!=0: words[j]=0x7f800000+j
+		let result=rc_plan_clear(present: (i&16)!=0,red: words[0],green: words[1],blue: words[2],alpha: words[3],colour: (i&32)!=0,depth: (i&64)!=0)
+		var expect=0
+		if (i&96)==96: expect=259
+		if (i&31)>16: expect=378
+		if result!=expect: return false
+	return true
+
+fn rc_case_walk(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let mode=v.read_u32_le(0)
+	let passes=mode/64
+	var pos: FixedArray[u32,4]=fixed_new()
+	var totals=rc_renderer_report(passes:,uploaded: 0x100000001)
+	if totals.records!=0 or totals.draws!=0 or totals.passes!=as_u64(passes) or totals.bytes_uploaded!=0x100000001: return false
+	var records: u32=0
+	var visit: u32=0
+	var draws: u64=0
+	var at=12
+	for step in 0..<21:
+		let action=rc_report_next(edit pos: pos.as_mut_slice(),edit totals:,slots: 2,scopes: 2,records:,visit:,draws:)
+		if action==4:
+			return at==v.len and totals.records==as_u64(v.read_u32_le(4)) and totals.draws==as_u64(v.read_u32_le(8))
+		if pos[0]>=2 or pos[1]>=2: return false
+		if action==1:
+			records=((mode>>(pos[0]*2+pos[1]))&1)*(pos[0]+1)
+			visit=rc_report_visit(records:,empty: (mode&(16<<pos[0]))!=0)
+			continue
+		if action==2:
+			if pos[2]>=passes: return false
+			draws=0
+			if pos[2]==1: continue
+			draws=as_u64(records+pos[2])
+			if v.read_u32_le(at)!=1+pos[1]*16+pos[2]: return false
+		else:
+			if action!=3 or v.read_u32_le(at)!=64+pos[1]+records*16: return false
+		at+=4
+	return false
+
+pub fn test_rc_frame_requests() -> bool:
+	for i in 0..<16:
+		let present=(i&1)!=0
+		let stored=(i&2)!=0
+		let schedule=rc_report_schedule(explicit: present,stored:)
+		if (schedule==2)!=present or (schedule==1)!=((i&3)==2) or schedule>2: return false
+		let clear=rc_retire_stamp(surface: present,id: (i>>2)&1,old_surface: stored,old_id: (i>>3)&1)
+		if clear!=(i==0 or i==3 or i==12 or i==15): return false
+	var pos: FixedArray[u32,4]=fixed_new()
+	var t=rc_renderer_report(passes: 1,uploaded: 0)
+	if rc_report_next(edit pos: pos.as_mut_slice().take_mut(3),edit totals: t,slots: 1,scopes: 1,records: 0,visit: 0,draws: 0)!=5: return false
+	for i in 0..<3:
+		pos[3]=0
+		if rc_report_next(edit pos: pos.as_mut_slice(),edit totals: t,slots: i&1,scopes: i>>1,records: 0,visit: 0,draws: 0)!=4: return false
+		if rc_report_next(edit pos: pos.as_mut_slice(),edit totals: t,slots: 1,scopes: 1,records: 0,visit: 0,draws: 0)!=4: return false
+	for i in 0..<10:
+		pos[0]=0
+		pos[1]=0
+		pos[2]=0
+		pos[3]=1
+		t=rc_renderer_report(passes: 1,uploaded: 0)
+		var visit=2
+		if i<2: pos[i]=1
+		if i==2: pos[3]=5
+		if i==3: t.passes=0x100000000
+		if i==4: visit=3
+		if i==5: visit=1
+		if i==6: t.records=0xffffffffffffffff
+		if i>=7:
+			pos[3]=2
+			if i==7: pos[2]=1
+			if i==8: t.draws=0xffffffffffffffff
+			if i==9: t.draws=0xfffffffffffffffe
+		let action=rc_report_next(edit pos: pos.as_mut_slice(),edit totals: t,slots: 1,scopes: 1,records: 1,visit:,draws: 1)
+		if i==9: return action==3 and t.draws==0xffffffffffffffff
+		if action!=5 or t.records==1 or t.draws==1: return false
+	return false
+
+fn rc_case_admit(v: Slice[u8]) -> bool:
+	let i=v.read_u32_le(0)
+	let phase=v.read_u32_le(4)
+	let a=(i&1)!=0
+	let b=(i&2)!=0
+	let c=(i&4)!=0
+	let d=(i&8)!=0
+	let e=(i&16)!=0
+	let f=(i&32)!=0
+	let g=(i&64)!=0
+	let h=(i&128)!=0
+	let verdict=rc_frame_admit(same: a,world: 8,serial: 7+as_u64((i>>1)&1),read: c,tick: 6+as_u64((i>>3)&1),now: 7,overlay: 9-as_u64((i>>4)&1),current: 8,camera: f,width: (i>>6)&1,height: i>>7)
+	if verdict!=v.read_u32_le(12): return false
+	var refusal=verdict
+	if not rc_frame_phase(bits: phase): refusal=266
+	if refusal!=v.read_u32_le(8): return false
+	let size=rc_frame_dimensions(post: a,screen: b,pixel: c,raster: d,view: e,scene: f)
+	if (size==1)!=a or size>2: return false
+	if (size==2)!=((i&15)==12 or ((i&7)==0 and (i&48)!=0)): return false
+	if rc_frame_blend(lit: a,enabled: b,clips: c,screen: d)!=((i&15)==3): return false
+	if rc_renderer_frame(actions: i&7)!=c: return false
+	let mode=rc_renderer_frame_scheduled(actions: i&7,views: as_u64((i>>3)&3),tracked: f,skip: g)
+	if (mode&2)!=(i&2) or (mode&1)!=((i>>4)&1)*(1-((i>>5)&1))*(1-((i>>6)&1)) or mode>3: return false
+	if rc_frame_geometry(emits: a,geometry: 0xffffffff-((i>>1)&1),overlay: c)!=((i&7)==7): return false
+	if rc_frame_upload(base: i,start: 1,stride: 0x100000001)!=(as_u64(i+1)<<32)+as_u64(i+1): return false
+	return true
+
+pub fn test_rc_frame_aliases() -> bool:
+	for i in 0..<8:
+		var old=RcPassTarget(tag: 2,name: 9,width: 3,height: 7)
+		var fresh=old
+		if i==1: fresh.name=0
+		if i==2: fresh.tag=0
+		if i==3: fresh.tag=4
+		if i==4: fresh.name=8
+		if i==5: fresh.width=4
+		if i==6: fresh.height=8
+		if i==7: fresh.tag=3
+		let status=rc_plan_target(edit prior: old,target: fresh,depth_role: false,foreign_depth: false,alias: false,bound: false)
+		var want=261
+		if i<4: want=259
+		if i==0: want=1
+		if status!=want or old.tag!=2 or old.name!=9 or old.width!=3 or old.height!=7: return false
+	return true
+
+fn rc_case_uniforms(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var matrix: FixedArray[u32,16]=fixed_new()
+	var through: FixedArray[u32,64]=fixed_new()
+	var dst: FixedArray[u8,336]=fixed_new()
+	for i in 0..<336: dst[i]=0x5a
+	for i in 0..<16: matrix[i]=v.read_u32_le(24+i*4)
+	for i in 0..<64: through[i]=v.read_u32_le(88+i*4)
+	let n=v.read_u32_le(0)
+	if n>4: return false
+	if not rc_frame_globals(matrix: matrix.as_slice(),through: through.as_slice().take(n*16),width: v.read_u32_le(8),height: v.read_u32_le(12),phase: v.read_u32_le(16),instance: v.read_u32_le(20),two: v[4]==0,edit dst: dst.as_mut_slice()): return false
+	for i in 0..<336:
+		if dst[i]!=v[344+i]: return false
+	return true
+
+pub fn test_rc_frame_short_uniforms() -> bool:
+	var words: FixedArray[u32,80]=fixed_new()
+	var dst: FixedArray[u8,337]=fixed_new()
+	dst[0]=7
+	for i in 0..<6:
+		var count=16
+		var reads=64
+		var size=336
+		if i==0: count=15
+		if i==1: count=17
+		if i==2: reads=80
+		if i==3: reads=63
+		if i==4: size=335
+		if i==5: size=337
+		if rc_frame_globals(matrix: words.as_slice().take(count),through: words.as_slice().take(reads),width: 1,height: 2,phase: 0,instance: 1,two: false,edit dst: dst.as_mut_slice().take_mut(size)): return false
+		if dst[0]!=7: return false
+	return true
+
+pub fn test_rc_frame_max_passes() -> bool:
+	var pos: FixedArray[u32,4]=fixed_new()
+	var totals=rc_renderer_report(passes: 0xffffffff,uploaded: 7)
+	if rc_report_next(edit pos: pos.as_mut_slice(),edit totals:,slots: 1,scopes: 1,records: 0,visit: 0,draws: 0)!=1: return false
+	if rc_report_next(edit pos: pos.as_mut_slice(),edit totals:,slots: 1,scopes: 1,records: 2,visit: 2,draws: 0)!=2: return false
+	pos[2]=0xfffffffe
+	if rc_report_next(edit pos: pos.as_mut_slice(),edit totals:,slots: 1,scopes: 1,records: 2,visit: 2,draws: 1)!=3: return false
+	return pos[2]==0xffffffff and totals.draws==1 and totals.records==2

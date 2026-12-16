@@ -59,6 +59,14 @@ remove a socket, close and remove a socket, cancel a request, signal
 shutdown and release roots, then optionally clear the entire context.
 An explicit stop can find sockets even when their server is absent.
 
+serve/outbound.lsrk uses TuiWsOutboundRow for one socket and one
+borrowed payload. Supply closing, binary, sender and counter flags,
+the raw f64 close code, the byte length, the observed charge, the
+limit and the host usize maximum. tui_serve_outbound returns 0 to
+drop, 1 for text, 2 for binary or a code in 1000 through 4999 for
+close. Charge data before enqueue. A failed send keeps the charge.
+Close sends the converted reason and leaves the counter untouched.
+
 ## shared/text.lsrk
 
 * TuiText holds role, start and count as u32 in this order. A role is

@@ -1,0 +1,2 @@
+record Order:
+	pose_order: fn(u64, u32) -> u64

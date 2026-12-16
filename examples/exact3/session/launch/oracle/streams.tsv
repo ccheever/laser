@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-streams.lsrk	17	1	n>rows.len	true	refused	1	if n>rows.len: return 0
-streams.lsrk	17	1	n>rows.len	false	refused	1	if n>rows.len: return 0
-streams.lsrk	17	1	>	>=	refused	1	if n>rows.len: return 0
-streams.lsrk	18	1	op==2	true	refused	1	if op==2:
-streams.lsrk	18	1	==	!=	refused	1	if op==2:
-streams.lsrk	18	1	op==2	false	refused	1	if op==2:
-streams.lsrk	19	1	id>=as_u64(n)	true	refused	1	if id>=as_u64(n): return 0
-streams.lsrk	19	1	id>=as_u64(n)	false	refused	1	if id>=as_u64(n): return 0
-streams.lsrk	19	1	>=	>	refused	1	if id>=as_u64(n): return 0
-streams.lsrk	21	1	op>1	false	refused	1	if op>1: return 0
-streams.lsrk	21	1	>	>=	refused	1	if op>1: return 0
-streams.lsrk	21	1	op>1	true	refused	1	if op>1: return 0
+streams.lsrk	17	1	n>rows.len	true	refused	0	if n>rows.len: return 0
+streams.lsrk	17	1	n>rows.len	false	refused	0	if n>rows.len: return 0
+streams.lsrk	17	1	>	>=	refused	0	if n>rows.len: return 0
+streams.lsrk	18	1	op==2	true	refused	0	if op==2:
+streams.lsrk	18	1	==	!=	refused	0	if op==2:
+streams.lsrk	18	1	op==2	false	refused	0	if op==2:
+streams.lsrk	19	1	id>=as_u64(n)	true	refused	0	if id>=as_u64(n): return 0
+streams.lsrk	19	1	id>=as_u64(n)	false	refused	0	if id>=as_u64(n): return 0
+streams.lsrk	19	1	>=	>	refused	0	if id>=as_u64(n): return 0
+streams.lsrk	21	1	op>1	false	refused	0	if op>1: return 0
+streams.lsrk	21	1	>	>=	refused	0	if op>1: return 0
+streams.lsrk	21	1	op>1	true	refused	0	if op>1: return 0
 streams.lsrk	25	1	<	<=	refused	0	for bit in 0..<32:
-streams.lsrk	26	1	==	!=	refused	1	if lo==hi: break
-streams.lsrk	26	1	lo==hi	false	refused	1	if lo==hi: break
-streams.lsrk	26	1	lo==hi	true	refused	1	if lo==hi: break
-streams.lsrk	27	2	+	-	refused	1	let mid=lo+(hi-lo)/2
-streams.lsrk	28	1	<	<=	refused	1	if rows[mid].id<id:
-streams.lsrk	28	1	rows[mid].id<id	true	refused	1	if rows[mid].id<id:
-streams.lsrk	28	1	rows[mid].id<id	false	refused	1	if rows[mid].id<id:
-streams.lsrk	32	1	==	!=	refused	1	if lo<n and rows[lo].id==id:
-streams.lsrk	32	1	<	<=	refused	1	if lo<n and rows[lo].id==id:
-streams.lsrk	32	1	lo<n and rows[lo].id==id	true	refused	1	if lo<n and rows[lo].id==id:
-streams.lsrk	32	1	lo<n and rows[lo].id==id	false	refused	1	if lo<n and rows[lo].id==id:
-streams.lsrk	32	1	and	or	refused	1	if lo<n and rows[lo].id==id:
-streams.lsrk	34	1	op==1	false	refused	1	if op==1:
-streams.lsrk	34	1	==	!=	refused	1	if op==1:
-streams.lsrk	34	1	op==1	true	refused	1	if op==1:
+streams.lsrk	26	1	==	!=	refused	0	if lo==hi: break
+streams.lsrk	26	1	lo==hi	false	refused	0	if lo==hi: break
+streams.lsrk	26	1	lo==hi	true	refused	0	if lo==hi: break
+streams.lsrk	27	2	+	-	refused	0	let mid=lo+(hi-lo)/2
+streams.lsrk	28	1	<	<=	refused	0	if rows[mid].id<id:
+streams.lsrk	28	1	rows[mid].id<id	true	refused	0	if rows[mid].id<id:
+streams.lsrk	28	1	rows[mid].id<id	false	refused	0	if rows[mid].id<id:
+streams.lsrk	32	1	==	!=	refused	0	if lo<n and rows[lo].id==id:
+streams.lsrk	32	1	<	<=	refused	0	if lo<n and rows[lo].id==id:
+streams.lsrk	32	1	lo<n and rows[lo].id==id	true	refused	0	if lo<n and rows[lo].id==id:
+streams.lsrk	32	1	lo<n and rows[lo].id==id	false	refused	0	if lo<n and rows[lo].id==id:
+streams.lsrk	32	1	and	or	refused	0	if lo<n and rows[lo].id==id:
+streams.lsrk	34	1	op==1	false	refused	0	if op==1:
+streams.lsrk	34	1	==	!=	refused	0	if op==1:
+streams.lsrk	34	1	op==1	true	refused	0	if op==1:
 streams.lsrk	35	1	<	<=	refused	0	for i in lo..<n-1: rows[i]=rows[i+1]
-streams.lsrk	35	2	+	-	refused	1	for i in lo..<n-1: rows[i]=rows[i+1]
-streams.lsrk	39	1	op!=0 or n==rows.len	false	refused	1	if op!=0 or n==rows.len: return 0
-streams.lsrk	39	1	op!=0 or n==rows.len	true	refused	1	if op!=0 or n==rows.len: return 0
-streams.lsrk	39	1	!=	==	refused	1	if op!=0 or n==rows.len: return 0
-streams.lsrk	39	1	or	and	refused	1	if op!=0 or n==rows.len: return 0
-streams.lsrk	39	1	==	!=	refused	1	if op!=0 or n==rows.len: return 0
-streams.lsrk	41	1	slot==0	true	refused	1	if slot==0: slot=n+1
-streams.lsrk	41	1	==	!=	refused	1	if slot==0: slot=n+1
-streams.lsrk	41	1	slot==0	false	refused	1	if slot==0: slot=n+1
+streams.lsrk	35	2	+	-	refused	0	for i in lo..<n-1: rows[i]=rows[i+1]
+streams.lsrk	39	1	op!=0 or n==rows.len	false	refused	0	if op!=0 or n==rows.len: return 0
+streams.lsrk	39	1	op!=0 or n==rows.len	true	refused	0	if op!=0 or n==rows.len: return 0
+streams.lsrk	39	1	!=	==	refused	0	if op!=0 or n==rows.len: return 0
+streams.lsrk	39	1	or	and	refused	0	if op!=0 or n==rows.len: return 0
+streams.lsrk	39	1	==	!=	refused	0	if op!=0 or n==rows.len: return 0
+streams.lsrk	41	1	slot==0	true	refused	0	if slot==0: slot=n+1
+streams.lsrk	41	1	==	!=	refused	0	if slot==0: slot=n+1
+streams.lsrk	41	1	slot==0	false	refused	0	if slot==0: slot=n+1
 streams.lsrk	42	1	<	<=	refused	0	for i in 0..<n-lo: rows[n-i]=rows[n-i-1]
-streams.lsrk	44	2	+	-	refused	1	table.count=n+1
+streams.lsrk	44	2	+	-	refused	0	table.count=n+1

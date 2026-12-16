@@ -16,3 +16,17 @@ pub fn test_ses_launch_digest_parts() -> bool:
 	if ses_launch_extension(pid:4294967295,nanos:4294967295,edit dst:dst.as_mut_slice())!=21: return false
 	if not dst.as_slice().eq_at(0,b"4294967295.4294967295"): return false
 	return ses_launch_extension(pid:0,nanos:0,edit dst:dst.as_mut_slice().take_mut(0))==3
+
+pub fn test_ses_launch_borrow_second() -> bool:
+	facets fuel
+	let hash=ses_launch_digest(seed:0,bytes:b"pre-epoch")
+	let a=ses_launch_mint(hash:,pid:5,negative:true,seconds:0,nanos:999999999)
+	if a!=ses_launch_session_identity(dir:b"pre-epoch",stamp:b"(5, SystemTime { tv_sec: -1, tv_nsec: 1 })"): return false
+	let b=ses_launch_mint(hash:,pid:5,negative:true,seconds:2,nanos:0)
+	return b==ses_launch_session_identity(dir:b"pre-epoch",stamp:b"(5, SystemTime { tv_sec: -2, tv_nsec: 0 })")
+
+pub fn test_ses_launch_earliest_stamp() -> bool:
+	facets fuel
+	let hash=ses_launch_digest(seed:0,bytes:b"")
+	let value=ses_launch_mint(hash:,pid:4294967295,negative:true,seconds:9223372036854775807,nanos:1)
+	return value==ses_launch_session_identity(dir:b"",stamp:b"(4294967295, SystemTime { tv_sec: -9223372036854775808, tv_nsec: 999999999 })")

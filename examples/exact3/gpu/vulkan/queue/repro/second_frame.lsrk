@@ -1,0 +1,11 @@
+from "queue_steps.lsrk" import gv_queue_poll
+
+// The second frame cannot consume a still-pending GPU readback.
+pub fn test_gv_queue_wait_readback() -> bool:
+	var q: FixedArray[u64,53]=fixed_new()
+	q[0]=1
+	q[3]=1
+	q[9]=7
+	q[14]=1
+	q[19]=8
+	return gv_queue_poll(edit q: q.as_mut_slice())==0 and q[3]==1 and q[5]==0

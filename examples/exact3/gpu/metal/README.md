@@ -10,20 +10,21 @@ Rust still owns much of the device graph and the Apple object lifetimes.
 [SEAMS.tsv](SEAMS.tsv) ranks dependencies by waiting lines. See
 [EXPORTS.md](EXPORTS.md) for shared operations, [NEEDS.md](NEEDS.md)
 for external owners and [LEAD-NOTES.md](LEAD-NOTES.md) for group handoffs.
+[BLOCKERS.md](BLOCKERS.md) lists the unfinished owners and how to reproduce each dependency.
 
 | Group and coverage | Implemented work | Remaining owner |
 |---|---|---|
 | [reports](coverage.csv) | Feedback, calibration, timestamp SDK request order, counters, memory accounting | Host clocks, SDK callbacks and device table iterators |
-| [archive](archive/coverage.csv) | Key, envelope, admission and locked publication protocol | Rust descriptor collection, staging and SDK serialization |
-| [validation](validation/coverage.csv) | Texture, clip, compute and draw limits | Rust borrowed validation view, reflection and invalidation |
-| [native](native/coverage.csv) | [Encoder, diagnostics, buffer, presentation and session decisions](native/README.md) | Apple objects, blocks, selectors and SDK build |
-| [pacing](pacing/coverage.csv) | Update slot, generations, idle and rate policy | Rust lock, run loop, delegate and teardown |
+| [archive](archive/coverage.csv) | Key, envelope, cache admission, serializer outcomes, reuse and locked publication | Rust descriptor collection, staging and SDK serialization |
+| [validation](validation/coverage.csv) | First and exact shader variant selection, texture, clip, compute, draw, binding and entry checks | Rust catalogue, borrowed validation view, reflection and invalidation |
+| [native](native/coverage.csv) | [SDK targets, timestamps, encoder, diagnostics, buffer and texture copies, layer claims, one-shot presentation and pipeline delivery, main-thread routing and session decisions](native/README.md) | Apple objects, blocks, selectors and SDK build |
+| [pacing](pacing/coverage.csv) | Link choice, pending display cells, generations, rate and idle policy, claim release, join order and presentation history | Rust locks, run loop, native delegate, job channel and device lookup |
 | [surfaces](surfaces/coverage.csv) | Surface directory, session priority, claims, visibility, retry and presentation checks | Host window, layer and drawable lifetime |
 | [resources](resources/coverage.csv) | Live and staged directories, pipeline issue and drain, indirect pool and reservations | Rust payloads, descriptors, staging, buffers and clamp encoder |
-| [passes](passes/coverage.csv) | Render and compute caches, dirty masks and thread admission | Rust bindings, sizes and encoder dispatch |
+| [passes](passes/coverage.csv) | Render and compute caches, dirty masks, stage lengths, upload decisions and thread admission | Rust binding lookup, field packing and encoder dispatch |
 | [transfers](transfers/coverage.csv) | Staging cursor, quota and padded texture runs | Rust chunk maps, discard tracking, readbacks and blits |
 | [queue](queue/coverage.csv) | Preflight scan, serial admission and poll deadline | Rust frame and resource views, reap, submission and recovery |
-| [executor](executor/coverage.csv) | Cadence, wake selection, deadline, expiry and park requests | Rust thread, bindings, registration and recovery |
+| [executor](executor/coverage.csv) | Cadence, wake selection, deadline, expiry, park requests and held update | Rust thread, binding guard, registration and recovery |
 
 ## Public interface
 
@@ -59,16 +60,46 @@ its underlying native token until release.
 | ShownAs (ours, format, colour_space, opaque), Session (present, on_console, asleep), now, unseen | GmShownAs, GmSession, gm_session_now, gm_session_unseen | Session owns observations and text. |
 | MetalDevice::attach_window, acquire_drawable, holds_drawable, release_drawable, read_window | gm_window_ prefix | Window transfers attachment to device. One acquired drawable and optional next read belong to surface. |
 | apple_gpu, has_display_link, name | gm_window_ prefix | Borrowed device and platform probes, copied text. |
-| DisplayUpdate (serial, arrived, target, target_presentation, drawable_id), Presented (submission, shown) | GmUpdate, GmPresented | Link lends one update. Per-surface log holds handler results and error text. |
+| DisplayUpdate (serial, arrived, target, target_presentation, drawable_id), Presented (submission, shown) | GmUpdate, GmPacingCell, GmPresented | Link moves an update to the direct or executor cell. Per-surface log holds handler results and error text. |
 | Pacing (DisplayLink, NextDrawable, Stopping, Undetached) | GmPacing.kind 0 through 3 and reason | Link retains claim until successful detach. |
 | MetalDevice::pace_metal_layer, pace_metal_layer_with_latency, metal_pacing, set_metal_frame_rate, set_metal_frame_latency | gm_link_ prefix | Link owns pacing worker and validated rate and latency. |
-| next_display_update, display_link_updates, record_presentations, presentations, pacing_probe | gm_link_ prefix | Link hands off a pending update and returns copied observations. |
+| next_display_update, display_link_updates, record_presentations, presentations, pacing_probe | gm_link_take, gm_pacing_handoff, gm_pacing_exchange, gm_pacing_capacity, gm_history_snapshot, gm_pacing_access | Link moves the pending update and returns copied observations. |
 | PacingProbe, created_on_pacing_thread, alive | GmProbe, gm_probe_ prefix | Probe holds weak handles only. |
 | MetalFrameExecutor, new, with_snapshot_sink, with_latency, with_host, with_capabilities, surface, set_surface | GmExecutor, gm_executor_ prefix | Frame thread owns update source, host lease, deadlines, options and surface selection. |
 | attach_and_pace, bind_surface, unbind | gm_executor_ prefix | Executor binds one update slot. Retiring links stay owned until detach. |
-| FrameExecutor::Binding, MetalFrameBinding, Debug, Drop | GmBinding, gm_binding_live, gm_binding_release | Frame owns a single live binding, dropping it returns unused drawable and clears guard. |
+| FrameExecutor::Binding, MetalFrameBinding, Debug, Drop | GmPacingCell, gm_pacing_exchange | Binding and surface share the held update. Drop takes the unused drawable through K. Rust holds the Arc and clears the atomic guard. |
 | FrameExecutor::wait, updates, poll_by, expires, visible, rate, register | gm_executor_ prefix | Executor selects deadlines, retains forecast through wakes and consumes one update per binding. |
 | end_generation, close_retained_generation, recover | gm_executor_ prefix | Executor closes old generation and waits for retired links before replacement. |
+
+## Shader variant lookup
+
+[Validation](validation/README.md) routes registration reflection and
+device preflight through the same K selector. It reads ordered windows
+of up to 64 shader and layout keys and returns an ordinal or a miss.
+Rust keeps the registered variants and their native libraries alive.
+The lookup scan cost about 50 times as much as the Rust tree lookup
+on the [129-row workload](validation/oracle/variant-baseline.csv).
+This result covers lookup and marshalling only.
+
+## Archive callbacks
+
+The [archive group](archive/README.md) uses two shared K decisions.
+The host catches a native exception and holds the returned archive until
+K admits it. On serializer failure the host probes the stage and keeps
+the diagnostic. K distinguishes a consumed payload from a write error.
+Only the former can lead to discarding an archive. The full check runs
+16 open and 16 serialization cases against the joined wasm32 exports.
+
+## Held display updates
+
+The [pending update contract](EXPORTS.md#pending-display-updates)
+covers callback publication, direct presentation and executor delivery.
+The [combined overlay](oracle/integration.py) installs the same generated
+cell at each storage site. [The binding probe](oracle/binding_probe.rs)
+runs separately after the unchanged suites. Its five controls bypass
+direct storage, executor publication, binding drop, submission and
+the locked read. Each must fail at the matching assertion. The normal
+pacing controls also cover startup, status and taking a paused update.
 
 ## Reports and host boundary
 
@@ -116,13 +147,17 @@ CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE set. RUST_TREE names
 the pinned Exact3 root. Use its pinned toolchain and the locked offline
 GPU workspace. Only scratch copies receive the test sibling, generated
 bindings and adapter. The original crate and all upstream test files
-stay unchanged. The script checks the file inventory and the 45 vendored
+stay unchanged. The script checks the file inventory and the 48 vendored
 blobs. It records the host, pins, commands, counts, Lean results and
 negative controls in [evidence.json](evidence.json) after success.
 
 The default check builds the reports providers and runs the other
 landed group checks in [manifest order](GROUPS.tsv). Each group check
-gets an isolated scratch copy and target. The final native library is
+gets an isolated scratch copy and target. A failed group leaves its
+log under `$CARGO_TARGET_DIR/metal_reports`. The driver continues
+through the remaining groups and the joined graph, writes
+`failed-groups.json` there and exits nonzero. Only a successful full
+run replaces the aggregate evidence. The final native library is
 a single import graph containing all listed production modules. The
 check uses `nm -g` to require one definition per generated ABI declaration. A
 separate two-module test round-trips the original 50 shared records.
@@ -132,16 +167,50 @@ The inventory recomputes SEAMS.tsv line counts from the pin and rejects
 duplicate names or paths, undeclared owners and out-of-order ranks.
 [LEAD-NOTES.md](LEAD-NOTES.md) describes the handoff for new groups.
 
-* `./check.sh build` builds the release libraries with Lean and no Rust
-  sources. K directly imports the frozen integer records and the unchanged
-  base 007 integral and digest providers.
+* `./check.sh build` builds the joined native archive and wasm32 module
+  with Lean. It runs no tests and needs no Rust build. Both outputs
+  must be present in the freshly staged graph. The driver checks for
+  one definition of each generated ABI function in each output. Node
+  validates the wasm32 module and reads its exports without instantiating
+  it. Only then does the driver publish the pair in
+  `$CARGO_TARGET_DIR/metal_reports` and print both Lean counts.
+  K imports the frozen integer records and the unchanged base 007
+  integral and digest providers. To inspect the resulting wasm32
+  texture copy ABI separately, run
+  `node oracle/texture_requests.mjs "$CARGO_TARGET_DIR/metal_reports/metal_joined.wasm"`.
+  This optional diagnostic checks the actual joined artifact against all
+  saved messages and 16 invalid loans per message.
 * `./check.sh replay` runs committed reports vectors on optimized native, sanitizer
   and Pilot builds. Set GM_FOCUS to one reports source stem for a fault
-  sweep. The default check also seeds faults in staged source.
+  sweep. The default check verifies saved refusals by hash and still
+  runs the positive Rust, K and adapter tests.
+* `./check.sh verify-seeds` checks the current group's fixed-vector
+  refusals without a Rust or K build. Run it here for reports. In each
+  other group use that group's check. The locks in oracle/seeded record
+  the focused program, staged imports, scripts, vectors, edits, both pins,
+  failures and checksum. A missing or stale result fails the check.
+  After a K or vector change, `./check.sh seed native_present.lsrk`
+  in native, for example, first runs the unchanged focused replay and then
+  applies the listed edits to that file serially in scratch. The group
+  saves its own replacement under oracle/seeded. For a broad sweep use
+  `kmutate --fast` with only the affected fixed replay, a full fallback,
+  `--max 40 --jobs 2` and separate scratch directories. Review every survivor.
 * Run `shared/check.sh` to compare the shared Rust references and replay
   the new K modules on native, Pilot and wasm32. The replay-only mode
   with FOCUS set to the implementation stem without gm_ is for mutations.
-  The default parent check includes the shared suite.
+  For texture copies, `FOCUS=copy ./shared/check.sh fast` uses the
+  fixed Rust traces on all three Laser builds. The replay mode also
+  runs wasm32. The default parent check includes the shared suite and
+  verifies [the copy sweep inputs](shared/copy-proof.json).
+* Run `python3 shared/history.py check` from this directory to compare
+  nine snapshots with the pinned Rust deque and replay 1,205 arrivals
+  on all three builds and wasm32. The full driver also checks the
+  [recorded mutations](shared/history-proof.json) and links the Rust
+  adapter to both the ordinary and deliberately changed K libraries.
+  Substituting the stock publish or snapshot result must fail.
+  On macOS, after `./check.sh build`, `python3 oracle/bench_history.py`
+  times the pinned deque and the same adapter used in the overlay.
+  It prints elapsed time, a checksum and peak RSS for every sample.
 * On macOS the default check harvests the original Rust observations,
   compares them byte for byte, then runs Metal and exact-gpu-painter with
   the selected bodies replaced. It also requires named Rust tests to
@@ -170,6 +239,16 @@ These calls are replay evidence. Production queue, validation and transfer
 paths keep their own partial status. The Metal tests still depend on an
 Apple host with timestamp support and the Metal validation layer.
 
+## Group test attribution
+
+The manifests under each group’s oracle name the required K operations
+for unmodified Rust cases. The check obtains executable paths from
+Cargo JSON, compares test files with the pin and runs one exact case per
+process. It records calls after successful returns across all its threads.
+This includes the publisher in the archive race. The ordinary Metal and
+painter runs have no tracing. The hostile registration case reaches the
+queue scan during submission. The scanner does not verify manifests.
+
 ## Scaffolding
 
 Physical lines in each oracle and its check script are shown below.
@@ -182,15 +261,15 @@ None of this scaffolding counts toward coverage.
 
 | Group | Rust oracle | Rust adapter | Python | K | Shell | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| reports | 1393 | 515 | 1186 | 294 | 22 | 71 |
-| archive | 241 | 102 | 37 | 37 | 17 | 0 |
-| validation | 303 | 39 | 49 | 38 | 17 | 0 |
-| native | 1232 | 460 | 427 | 133 | 18 | 0 |
-| pacing | 155 | 41 | 78 | 19 | 17 | 0 |
-| surfaces | 234 | 23 | 96 | 16 | 17 | 0 |
-| resources | 329 | 93 | 125 | 55 | 17 | 0 |
-| passes | 139 | 22 | 75 | 29 | 17 | 0 |
+| reports | 1515 | 515 | 1764 | 294 | 22 | 170 |
+| archive | 584 | 227 | 312 | 104 | 17 | 0 |
+| validation | 532 | 89 | 347 | 39 | 17 | 61 |
+| native | 1943 | 667 | 1145 | 157 | 18 | 34 |
+| pacing | 1243 | 364 | 917 | 334 | 46 | 16 |
+| surfaces | 797 | 469 | 1057 | 507 | 48 | 0 |
+| resources | 1026 | 657 | 1170 | 607 | 81 | 69 |
+| passes | 262 | 45 | 265 | 39 | 17 | 42 |
 | transfers | 134 | 82 | 49 | 28 | 17 | 0 |
 | queue | 309 | 150 | 47 | 21 | 17 | 0 |
 | executor | 301 | 69 | 77 | 18 | 17 | 0 |
-| shared | 77 | 333 | 306 | 678 | 19 | 136 |
+| shared | 284 | 404 | 473 | 830 | 19 | 185 |

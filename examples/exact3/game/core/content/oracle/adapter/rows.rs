@@ -49,7 +49,9 @@ impl LookRows {
         let slot = &self.0[read.slot as usize].2;
         if let Some(binding) = slot.downcast_ref::<StyleBinding<T>>() {
             let bytes = &self.3[read.first as usize..][..read.count as usize];
-            let word = k::gc_content_style_read(bytes).unwrap();
+            let word = k::gc_content_decode_style(read.row, read.key, true, bytes)
+                .unwrap()
+                .checked_sub(1)?;
             return Some((binding.0)(u32::try_from(word).ok()?));
         }
         slot.downcast_ref().cloned()

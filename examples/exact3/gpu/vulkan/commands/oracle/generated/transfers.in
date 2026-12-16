@@ -1,0 +1,31 @@
+#[test]
+fn generated_transfers(){
+    let mut seed=0x488a_785b;
+    let mut observed=0u64;
+    for _ in 0..crate::trials(){
+        let x=crate::next(&mut seed);
+        let op=7+x%5;
+        let n=if op==7{((x>>16)%66) as usize}else{1};
+        transfer(op,(x>>8)&1,x&512!=0,n,x);
+        observed+=1;
+    }
+    println!("generated transfers {observed}");
+}
+
+pub(super) fn readback_image(cmd:u64,src:vk::Image,dst:vk::Buffer,r:vk::BufferImageCopy){
+    let log=Log::default();
+    let enc=Encoder{cmd,cx:Context{profile:Profile{copies:Path::Core},raw:Sink(0,log.clone()),
+        extensions:Extensions{copies:None},trace:RefCell::new(Trace{buffer_copy_bytes:vec![]})}};
+    let mut q=vec![9,1,0,1,cmd,src.as_raw(),dst.as_raw()];
+    q.resize(17,u64::MAX);
+    q.extend([r.buffer_offset,r.buffer_row_length as u64,r.buffer_image_height as u64]);
+    q.extend(layers(r.image_subresource));q.extend(offset(r.image_offset));q.extend(extent(r.image_extent));
+    enc.read_image(src,&Buffer(dst),r);
+    let events=log.borrow();
+    let end=q.len();
+    q.resize(end+events.len()-10,u64::MAX);
+    let mut out=q.clone();
+    out[7..17].copy_from_slice(&events[..10]);
+    out[end..].copy_from_slice(&events[10..]);
+    compare!(gv_commands_regions,q,out,0);
+}

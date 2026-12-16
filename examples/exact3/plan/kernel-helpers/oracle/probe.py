@@ -21,22 +21,30 @@ def closure(defs, text):
             todo.append(defs[name])
     return used
 
-target=Path(sys.argv[1]).stem
-src=library()+"\n"+Path("oracle/frame_check.lsrk").read_text()
-defs=declarations(src)
-own=set(declarations(module(target)).keys())
-assert own, target
-rows=[s.split('\t') for f in sorted(Path('oracle').rglob('vectors.tsv')) for s in f.read_text().splitlines()]
-groups={}
-for row in rows:
-    groups.setdefault(row[0],[]).append(row)
-chosen=[]
-for tag,xs in groups.items():
-    if closure(defs,replay(xs[:1])) & own:
-        chosen.extend(xs)
-private='\n'.join(Path(p).read_text() for p in ['oracle/private.lsrk','oracle/audit/private.lsrk',*sorted(map(str,Path('repro').glob('*.lsrk')))])
-assert chosen, target
-program=reachable(src,replay(chosen)+'\n'+private)
-Path('probe.lsrk').write_text(program)
-print(f'probe {target}: {len(chosen)} vectors from {sorted({r[0] for r in chosen})}',file=sys.stderr)
-sys.exit(subprocess.run([laser,'test','probe.lsrk']).returncode)
+def program(target):
+    """The probe for one K file, or for every group with target 'all'."""
+    src=library()+"\n"+Path("oracle/frame_check.lsrk").read_text()
+    defs=declarations(src)
+    rows=[s.split('\t') for f in sorted(Path('oracle').rglob('vectors.tsv')) for s in f.read_text().splitlines()]
+    groups={}
+    for row in rows:
+        groups.setdefault(row[0],[]).append(row)
+    chosen=[]
+    if target=='all':
+        chosen=rows
+    else:
+        own=set(declarations(module(target)).keys())
+        assert own, target
+        for tag,xs in groups.items():
+            if closure(defs,replay(xs[:1])) & own:
+                chosen.extend(xs)
+    private='\n'.join(Path(p).read_text() for p in ['oracle/private.lsrk','oracle/audit/private.lsrk',*sorted(map(str,Path('repro').glob('*.lsrk')))])
+    assert chosen, target
+    return chosen,reachable(src,replay(chosen)+'\n'+private)
+
+if __name__=='__main__':
+    target=Path(sys.argv[1]).stem
+    chosen,text=program(target)
+    Path('probe.lsrk').write_text(text)
+    print(f'probe {target}: {len(chosen)} vectors from {sorted({r[0] for r in chosen})}',file=sys.stderr)
+    sys.exit(subprocess.run([laser,'test','probe.lsrk','--native-timeout-ms','3600000']).returncode)

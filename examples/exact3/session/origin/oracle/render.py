@@ -32,6 +32,8 @@ def sentences():
         if n:
             body.append(f'if not dst.as_slice().eq_at(0,{literal(text)}): return false')
             body.append(f'if {call}.take_mut({n-1}))!= -1: return false')
+    for size in (0,1,22,68,69,70,71):
+        body.append(f'if ses_origin_sentence(unsaved: 2, refused: 0, unconfirmed: 0, wait: 200, edit dst: dst.as_mut_slice().take_mut({size}))!= -1: return false')
     for a,b,c in [(1,2,0),(1,1,1)]:
         body.append(f'if ses_origin_sentence(unsaved: {a}, refused: {b}, unconfirmed: {c}, wait: 0, edit dst: dst.as_mut_slice())!= -2: return false')
     return Path('oracle/sentences.lsrk').read_text()+'\n'+test('sentences',body)

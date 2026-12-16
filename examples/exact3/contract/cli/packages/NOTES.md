@@ -5,9 +5,10 @@ CliBare records are private to the typed projection. They carry no new
 shared state. I need these producer interfaces before replacing the
 remaining Rust joins.
 
-* Targets should accept a declaration path lease, immutable JSON root
-  lease and optional shape error ID. Return an ordered list of
-  CliPreflightDiagnostic IDs for declaration_issues. The interface and
+* Targets has cli_declaration_issues on a projected declaration
+  and shape error. The joint reader needs an original path lease,
+  immutable JSON root lease and optional shape error ID. Return an
+  ordered list of CliPreflightDiagnostic IDs. The interface and
   module readers need a result containing a CliPackageRequirements
   ID or the first message ID. The layouts exist in shared.lsrk.
 * The module join needs the original declaration, entry, span and
@@ -19,8 +20,9 @@ remaining Rust joins.
 * Paths and session should agree on how to pin captured text while
   retaining a resolver boundary. The capture store publishes stable
   u32 IDs in read order and a separately sorted path index. A native
-  caller still holds Arc handles. An attempt count and a total byte
-  count wider than one loan need a versioned transport.
+  caller still holds Arc handles. K now uses a 64-bit attempt token in
+  its private six-word header. Total bytes beyond a single u32 loan
+  still need a segmented transport.
 * Graph should lend selected package root and JSON leases in resolution
   order, including consulted names on failures. The shared graph
   operations consume completed lookups. A selected dependency callback

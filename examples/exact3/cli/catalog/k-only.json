@@ -8,15 +8,15 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
-      "exit": 0
-    },
-    {
       "cmd": "$LASER build manual.lsrk --release --lean --emit-abi abi --static-lib libmanual.a --json",
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_catalog --wasm-export laser_xcli_catalog_error --wasm-export laser_xcli_schema_error --wasm-export laser_xcli_metadata --wasm-export laser_xcli_list_probe --wasm-export laser_xcli_files_probe --wasm-export laser_xcli_flags_probe --wasm-export laser_xcli_lossy_probe --wasm-export laser_xcli_version --wasm-export laser_xcli_line --wasm-export laser_xcli_help --wasm-export laser_xcli_input --wasm-export laser_xcli_output --wasm-export laser_xcli_quote_probe --wasm-export laser_xcli_row --wasm-export laser_xcli_operations --wasm-export laser_xcli_field_probe --wasm-export laser_xcli_explain --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_dg_compile --wasm-export laser_xcli_catalog --wasm-export laser_xcli_git_text --wasm-export laser_xcli_value_tokens --wasm-export laser_xcli_build_table --wasm-export laser_xcli_schema_error --wasm-export laser_xcli_metadata --wasm-export laser_xcli_list_probe --wasm-export laser_xcli_files_probe --wasm-export laser_xcli_flags_probe --wasm-export laser_xcli_lossy_probe --wasm-export laser_xcli_version --wasm-export laser_xcli_line --wasm-export laser_xcli_help --wasm-export laser_xcli_input --wasm-export laser_xcli_output --wasm-export laser_xcli_quote_probe --wasm-export laser_xcli_row --wasm-export laser_xcli_operations --wasm-export laser_xcli_field_probe --wasm-export laser_xcli_explain --json",
       "exit": 0
     },
     {
@@ -25,6 +25,23 @@
     }
   ],
   "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "base": {
+    "vendor/base/text.lsrk": "snapshot/007/text.lsrk",
+    "vendor/base/pull.lsrk": "snapshot/007/pull.lsrk",
+    "vendor/base/json.lsrk": "snapshot/007/json.lsrk",
+    "vendor/base/number.lsrk": "snapshot/007/number.lsrk",
+    "vendor/base/fields.lsrk": "snapshot/007/fields.lsrk",
+    "vendor/base/radix.lsrk": "snapshot/007/radix.lsrk",
+    "catalog/vendor/base/digest.lsrk": "snapshot/007/digest.lsrk",
+    "catalog/vendor/toml/diagnostic.lsrk": "toml/diagnostic.lsrk",
+    "catalog/vendor/toml/reader.lsrk": "snapshot/007/toml/reader.lsrk",
+    "catalog/vendor/toml/position.lsrk": "snapshot/007/toml/position.lsrk"
+  },
+  "lean": {
+    "approved": 3892,
+    "residual": 2229,
+    "modules": 11
+  },
   "fixtures": {
     "ids": [
       "cli.missing-verb",
@@ -72,7 +89,7 @@
   },
   "tests": {
     "ok": true,
-    "passed": 492,
+    "passed": 494,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -82,7 +99,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 1300961.802,
+    "elapsed_ms": 1092948.283,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -1275,6 +1292,14 @@
             "status": "passed"
           },
           {
+            "name": "test_xcli_deep_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_deep_1",
+            "status": "passed"
+          },
+          {
             "name": "test_xcli_ops_0",
             "status": "passed"
           },
@@ -2065,14 +2090,9 @@
       }
     ]
   },
-  "lean": {
-    "approved": 3826,
-    "residual": 2177,
-    "modules": 10
-  },
   "wasm32": {
-    "approved": 3842,
-    "residual": 2179,
-    "calls": 1826
+    "approved": 3908,
+    "residual": 2231,
+    "calls": 2399
   }
 }

@@ -1,0 +1,238 @@
+	// Native loans are bounded by the binding. Each string page ends on
+	// a scalar boundary. Wide names use NUL-prefixed opaque handles, as
+	// do literal names that could otherwise collide with those handles.
+	fn page_equal(a, b: Slice[u8]) -> bool:
+		facets fuel
+		if a.len!=b.len: return false
+		for i in 0..<a.len:
+			if a[i]!=b[i]: return false
+		return true
+
+	// Low byte is the number of bytes to strip. The next byte
+	// requests the separator. Bit 16 selects plain family styling.
+	fn page_member(part: Slice[u8], first, single: bool) -> u32:
+		var plan: u32=0
+		if not first: plan=124*256
+		if part.len>=7 and part.eq_at(0,b"family:"): return plan+7
+		if single: return plan+65536
+		return plan
+
+	fn page_stack(base: u32) -> u32:
+		let custom=la_font_instance_custom_stack_spec(la_font_id(base))
+		if not custom.present: return TA_NONE
+		return custom.index
+
+	// Ask the ordinary resolver to decorate a one-byte placeholder.
+	// The driver substitutes the paged stem at that byte.
+	fn page_style(base, weight: u32, plain: bool) -> u32:
+		facets fuel
+		var local: Arena[u32]=arena_new(0)
+		var temp: Arena[u32]=arena_new(0)
+		let custom=la_font_instance_custom_stack_spec(la_font_id(base))
+		if not local.push(custom.index) or not local.push(1): return 0
+		var kind: u32=1
+		if plain: kind=0
+		if not local.push(kind) or not local.push(0): return 0
+		let id=ta_resolve(edit faces: temp, stacks: local, base:, weight:)
+		reply.clear()
+		if not ta_tag(names: temp, id:, edit reply:): return 0
+		return reply.len
+
+	fn page_bind(id: u32, key: Slice[u8]) -> bool:
+		facets fuel
+		var lengths: FixedArray[u32, 1]=fixed_new()
+		if not ta_register(edit stacks:, id:, lengths: lengths.as_slice().take(0), text: b""): return false
+		if not stacks.push(id) or not stacks.push(key.len) or not stacks.push(2): return false
+		for i in 0..<key.len:
+			if not stacks.push(as_u32(key[i])): return false
+		return true
+
+	// Convert a position relative to a page. Only the last page owns
+	// the end sentinel. Position queries past the end clamp as in ta_at.
+	fn page_at(which: u32, index, byte_base, unit_base: u64, last: bool, edit dst: Slice[u64]) -> bool:
+		facets fuel
+		var left=byte_base
+		var right=unit_base
+		var count=bytes.len
+		if which==2:
+			left=unit_base
+			right=byte_base
+			count=units.len
+		if not last and index>=left+as_u64(count-1): return false
+		var offset=count-1
+		if index<left+as_u64(offset): offset=as_u32(index-left)
+		if which==1: dst[0]=right+as_u64(bytes[offset])
+		else: dst[0]=right+as_u64(units[offset])
+		return true
+
+	fn page_marks(text: Slice[u8], positions: Slice[u64], start: u64, last: bool, edit dst: Slice[u64]) -> u32:
+		facets fuel
+		var marks: Arena[u8]=arena_new(0)
+		for i in 0..<text.len+1:
+			if not marks.push(0): return TA_NONE
+		let end=start+as_u64(text.len)
+		for i in 0..<positions.len:
+			let at=positions[i]
+			if at>=start and at<end:
+				let k=as_u32(at-start)
+				if (text[k]&192)!=128: marks[k]=1
+			if last and at==end: marks[text.len]=1
+		var n: u32=0
+		for i in 0..<marks.len:
+			if marks[i]!=0:
+				dst[n]=start+as_u64(i)
+				n+=1
+		return n
+
+	// A dedicated owner holds the hash list for strings backed by host
+	// pages. Hash equality only selects candidates for exact comparison.
+	fn page_hash(hash: u32, part: Slice[u8]) -> u32:
+		facets fuel
+		var h=hash
+		for i in 0..<part.len: h=ta_mix(hash: h, byte: as_u32(part[i]))
+		return h
+
+	fn page_candidate(hash, start: u32) -> u32:
+		facets fuel
+		for i in start..<bytes.len:
+			if bytes[i]==hash: return i
+		if not bytes.push(hash): return TA_NONE
+		return bytes.len-1
+
+	// [context start/end, target start/end, paragraph length] and the
+	// four bytes at these endpoints (zero at EOF).
+	fn page_valid(size: u32, span: Slice[u64], edges: Slice[u8]) -> bool:
+		facets fuel
+		if not la_text_finite(size) or size>0x80000000: return false
+		if span[0]>span[2] or span[2]>=span[3] or span[3]>span[1]: return false
+		if span[1]>span[4] or span[3]>0xffffffff: return false
+		for i in 0..<4:
+			if (edges[i]&192)==128: return false
+		return true
+
+	fn page_origin(origin: u32, edit run: Slice[u32]) -> bool:
+		facets fuel
+		for i in 0..<(run.len-3)/5:
+			let j=7+i*5
+			run[j]=as_u32((as_u64(run[j])+as_u64(origin))&0xffffffff)
+		return true
+
+	// Large contexts cannot hit any isolated run cache. Resolve once,
+	// before calling the bridge, just as ta_begin does for a miss.
+	fn page_request(base, weight, lang: u32, fallback: bool) -> u32:
+		facets fuel
+		let id=ta_resolve(edit faces:, stacks:, base:, weight:)
+		let pos=ta_face(names: faces, id:)
+		var w=faces[pos+1]
+		if fallback and weight>w: w=weight
+		reply.clear()
+		if not reply.push(id) or not reply.push(w) or not reply.push(faces[pos]): return 0
+		if not ta_tag(names: faces, id:, edit reply:): return 0
+		if not ta_tag(names: langs, id: lang, edit reply:): return 0
+		return reply.len
+
+	// A bounded page contributes UTF-16 lengths before the host call.
+	fn page_count(text: Slice[u8], start, end, base: u64, edit counts: Slice[u64]) -> bool:
+		facets fuel
+		var i: u32=0
+		while i<text.len:
+			let next=base_scalar(s: text, at: i)
+			var n: u64=1
+			if as_u32(next)>65535: n=2
+			let at=base+as_u64(i)
+			if at<start: counts[0]+=n
+			else if at<end: counts[1]+=n
+			i=as_u32(next>>32)
+		return true
+
+	// Carry grapheme state across page boundaries. Only the current
+	// page's UTF-16 map and snap offsets are needed at any time.
+	fn page_offsets(text: Slice[u8], fallback, last: bool, indices: Slice[u32], edit cursor: Slice[u64], edit positions: Slice[u64]) -> bool:
+		facets fuel
+		let base=cursor[0]
+		let first=cursor[1]
+		var start=cursor[2]
+		var prev=as_u32(cursor[3])
+		var odd=cursor[4]!=0
+		var linker=cursor[5]!=0
+		var pictographic=cursor[6]!=0
+		var zwj=cursor[7]!=0
+		var map: Arena[u64]=arena_new(0)
+		var i: u32=0
+		while i<text.len:
+			let next=base_scalar(s: text, at: i)
+			let cp=as_u32(next)
+			if fallback:
+				let current=tt_grapheme_break_class(cp)
+				let indic=tt_indic_conjunct_break(cp)
+				let pict=tt_is_extended_pictographic(cp)
+				if ta_split(prev:, current:, indic:, linker:, zwj:, pict:, odd:): start=base+as_u64(i)
+				odd=current==TT_GCB_RegionalIndicator and not odd
+				linker=indic==TT_INCB_Linker or (indic==TT_INCB_Extend and linker)
+				zwj=pictographic and current==TT_GCB_ZWJ
+				pictographic=pict or (current==TT_GCB_Extend and pictographic)
+				prev=current
+			else:
+				start=base+as_u64(i)
+			if not map.push(start): return false
+			if cp>65535 and not map.push(start): return false
+			i=as_u32(next>>32)
+		let end=first+as_u64(map.len)
+		for j in 0..<indices.len:
+			let idx=as_u64(indices[j])
+			if idx>=first and idx<end: positions[j]=map[as_u32(idx-first)]
+			else if last and idx>=end: positions[j]=base+as_u64(text.len)
+		cursor[0]=base+as_u64(text.len)
+		cursor[1]=end
+		cursor[2]=start
+		cursor[3]=as_u64(prev)
+		for j in 4..<8: cursor[j]=0
+		if odd: cursor[4]=1
+		if linker: cursor[5]=1
+		if pictographic: cursor[6]=1
+		if zwj: cursor[7]=1
+		return true
+
+	fn page_glyph(fallback: bool, index, requested, weight: u32, key: Slice[u8]) -> u32:
+		facets fuel
+		if key.len==0 or (not fallback and index!=0): return requested
+		return ta_intern(edit names: faces, key:, weight:)
+
+	// Stable radix ordering by snapped byte, then the same adjacent
+	// range reduction as ta_fallback. Each result is [start,end,face].
+	fn page_ranges(size: u64, requested: u32, positions: Slice[u64], ids: Slice[u32], edit dst: Slice[u64]) -> u32:
+		facets fuel
+		var order: Arena[u32]=arena_new(0)
+		var scratch: Arena[u32]=arena_new(0)
+		for i in 0..<ids.len:
+			if not order.push(i) or not scratch.push(0): return 0
+		var mask: u64=1
+		while mask<=size:
+			var n: u32=0
+			for i in 0..<order.len:
+				if (positions[order[i]]&mask)==0:
+					scratch[n]=order[i]
+					n+=1
+			for i in 0..<order.len:
+				if (positions[order[i]]&mask)!=0:
+					scratch[n]=order[i]
+					n+=1
+			for i in 0..<order.len: order[i]=scratch[i]
+			mask=mask*2
+		var count: u32=0
+		var head: u64=0
+		var face=requested
+		if ids.len!=0: face=ids[order[0]]
+		for i in 0..<ids.len+1:
+			var end=size
+			if i<ids.len: end=positions[order[i]]
+			if head<end:
+				if count>0 and dst[count-1]==as_u64(face): dst[count-2]=end
+				else:
+					dst[count]=head
+					dst[count+1]=end
+					dst[count+2]=as_u64(face)
+					count+=3
+			head=end
+			if i<ids.len: face=ids[order[i]]
+		return count

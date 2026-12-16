@@ -5,7 +5,7 @@ caps — budgets declared in rules/RULES.md
   product-latency row: filled
   working set: 15 of 15
   foundation: 4 of 10
-  source files: 17197 scanned, 76 skipped as generated, 337 skipped as vendored
+  source files: 19761 scanned, 76 skipped as generated, 446 skipped as vendored
   skills: 16, largest 954 words of 1100
 
 All budgets within cap. 7 categories inspected.
@@ -37,5 +37,5 @@ ok    a clean repository passes
 caps.test rc=0
 Issue format passed.
 issues rc=0
-ref-check: ok — 337 LLP docs, 2371 refs in 66335 files, 0 errors, 0 unchecked
+ref-check: ok — 337 LLP docs, 2475 refs in 74412 files, 0 errors, 0 unchecked
 ref-check rc=0

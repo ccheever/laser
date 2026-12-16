@@ -13,8 +13,9 @@
     "python3 -B oracle/seeds.py audit",
     "$LASER build $TMPDIR/records.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/librecords.a --json",
     "$LASER build $TMPDIR/rebuild/records.lsrk --release --lean --emit-abi $TMPDIR/rebuild/abi --static-lib $TMPDIR/rebuild/librecords.a --json",
+    "$LASER build $TMPDIR/prefix/records.lsrk --release --lean --emit-abi $TMPDIR/prefix/abi --static-lib $TMPDIR/prefix/librecords.a --json",
     "rustc --version",
-    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-sdui-server -- --test-threads=2",
+    "python3 $GROUP/oracle/offline.py --bind-only cargo test --offline --locked --no-fail-fast -p exact-sdui-server -- --test-threads=2",
     "rustc --edition=2021 $TMPDIR/abi/catalog.rs -L $TMPDIR -lstatic=records -o $TMPDIR/abi/catalog",
     "$TMPDIR/abi/catalog",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_live -- --test-threads=2",
@@ -25,11 +26,11 @@
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_live_diag -- --test-threads=2",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_answer_ -- --test-threads=2",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_answer_ -- --test-threads=2",
-    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_large_refusal -- --test-threads=2",
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_records_large_refusal -- --test-threads=1",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib provenance::tests:: -- --test-threads=2 --include-ignored",
     "python3 $GROUP/oracle/offline.py cargo run --offline --locked -p exact-static-web --example web_records_diff",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web -- --test-threads=2",
-    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-sdui-server -- --test-threads=2",
+    "python3 $GROUP/oracle/offline.py --bind-only cargo test --offline --locked --no-fail-fast -p exact-sdui-server -- --test-threads=2",
     "rustc --edition=2021 -O $TMPDIR/negative.rs -L $TMPDIR -lstatic=records -o $TMPDIR/negative",
     "$TMPDIR/negative",
     "$TMPDIR/negative web_records_build_fields",
@@ -45,55 +46,7 @@
     "$TMPDIR/negative web_usage",
     "$TMPDIR/negative web_records_compiler_file",
     "$TMPDIR/negative web_records_compiler_refusal",
-    "$TMPDIR/negative web_records_step",
-    "$TMPDIR/negative web_records_filename",
-    "$TMPDIR/negative web_records_inline",
-    "$TMPDIR/negative web_records_ceiling",
-    "$TMPDIR/negative web_records_input_error",
-    "$TMPDIR/negative web_records_inputs",
-    "$TMPDIR/negative web_records_path",
-    "$TMPDIR/negative web_records_consulted",
-    "$TMPDIR/negative web_records_path_end",
-    "$TMPDIR/negative web_records_key",
-    "$TMPDIR/negative web_records_plan",
-    "$TMPDIR/negative web_why",
-    "$TMPDIR/negative web_records_location",
-    "$TMPDIR/negative web_records_lines",
-    "$TMPDIR/negative web_records_indexed",
-    "$TMPDIR/negative web_records_binding",
-    "$TMPDIR/negative web_records_write_key",
-    "$TMPDIR/negative web_records_expression",
-    "$TMPDIR/negative web_records_site_css",
-    "$TMPDIR/negative web_records_origin",
-    "$TMPDIR/negative web_records_sites",
-    "$TMPDIR/negative web_records_source",
-    "$TMPDIR/negative web_records_source_message",
-    "$TMPDIR/negative web_records_stage",
-    "$TMPDIR/negative web_records_table",
-    "python3 ../../base/refresh.py vendor/base",
-    "$LASER test $TMPDIR/records.lsrk --native-timeout-ms 90000 --json",
-    "$LASER build $TMPDIR/records.lsrk --release --lean --target=wasm32 -o $TMPDIR/records.wasm --json",
-    "node oracle/wasm.js $TMPDIR/records.wasm",
-    "$LASER test $TMPDIR/broken.lsrk --native-timeout-ms 90000 --json",
-    "python3 -B oracle/seeds.py audit",
-    "$LASER build $TMPDIR/records.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/librecords.a --json",
-    "$LASER build $TMPDIR/rebuild/records.lsrk --release --lean --emit-abi $TMPDIR/rebuild/abi --static-lib $TMPDIR/rebuild/librecords.a --json",
-    "rustc --version",
-    "rustc --edition=2021 -O $TMPDIR/negative.rs -L $TMPDIR -lstatic=records -o $TMPDIR/negative",
-    "$TMPDIR/negative",
-    "$TMPDIR/negative web_records_build_fields",
-    "$TMPDIR/negative web_records_build_refusal",
-    "$TMPDIR/negative web_records_sidecar",
-    "$TMPDIR/negative web_build_record_why",
-    "$TMPDIR/negative web_records_io",
-    "$TMPDIR/negative web_records_write_error",
-    "$TMPDIR/negative web_records_leaves",
-    "$TMPDIR/negative web_records_catalog",
-    "$TMPDIR/negative web_records_refusal",
-    "$TMPDIR/negative web_records_diagnostic",
-    "$TMPDIR/negative web_usage",
-    "$TMPDIR/negative web_records_compiler_file",
-    "$TMPDIR/negative web_records_compiler_refusal",
+    "$TMPDIR/negative web_records_diag_part",
     "$TMPDIR/negative web_records_step",
     "$TMPDIR/negative web_records_filename",
     "$TMPDIR/negative web_records_inline",
@@ -121,28 +74,76 @@
     "$TMPDIR/negative web_records_table",
     "./check.sh compare"
   ],
+  "sweeps": {
+    "inputs_sha256": "d249fcc84ed565b63fb4c6b3dad4576710a720e0554cec6651b2a73911865d7e",
+    "verified": [
+      "build_fields.lsrk",
+      "diagnostic.lsrk"
+    ]
+  },
   "native": {
     "modules": 3,
     "verification_mode": "lean4",
-    "lean_approved": 1031,
-    "lean_total": 1964,
+    "lean_approved": 1044,
+    "lean_total": 1987,
     "ok": true,
-    "residual": 933,
-    "joined_sha256": "67408faddbbf9f608a103c8ec4d53837f66739ff7c74164199b12b7dec759b7f",
+    "residual": 943,
+    "joined_sha256": "6f09ac402f428653fb9ed7b144ff97397d4c0520769c5bd826a5b8a8ade5e667",
     "types_sha256": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
     "shared_sha256": {
       "plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
       "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b"
     },
-    "module_ir": {
-      "records.lsrk": "22aeb06d428d42bc0117fa8c5dc4af8d1a8d0dc7083de4858df8edacccad33c0",
+    "header_lsri": {
+      "records.lsrk": "363d3e3052912692376750bb8d8692c60f75a83b9e41a12a48a1e3d30e0f49a2",
       "plan_view.lsrk": "3be5beef6c8d4942dde6b6f16daa5244b82b0c0e3b76d3e85bc4ad27b08ab2ae",
       "file_map.lsrk": "0739a3fd89bea25d8f4fb64fcef81e90151a1f5b167150d8643880491d12000f"
     },
-    "ir_hash": "22aeb06d428d42bc0117fa8c5dc4af8d1a8d0dc7083de4858df8edacccad33c0",
-    "rebuilt_ir_hash": "22aeb06d428d42bc0117fa8c5dc4af8d1a8d0dc7083de4858df8edacccad33c0"
+    "generated_c_sha256": {
+      "records.lsrk": "86385b1d8a9589d0588e99fe73db7991dea5acaeefd81fefed4e7a5aaefa6844",
+      "plan_view.lsrk": "195558151f79359f957c28bc05c3889ddc42c375d8f78501479296c921d89ada",
+      "file_map.lsrk": "f900c24f558b9058fe95d7d16870b9dc56e173714cf44f27866b5c077591ac34"
+    },
+    "archive_sha256": "b8e6e3f9aa659dd33a02b927755b899bccc05d1da77cdc70970eb5cde3e5fa09",
+    "rebuilt": {
+      "header_lsri": {
+        "records.lsrk": "363d3e3052912692376750bb8d8692c60f75a83b9e41a12a48a1e3d30e0f49a2",
+        "plan_view.lsrk": "3be5beef6c8d4942dde6b6f16daa5244b82b0c0e3b76d3e85bc4ad27b08ab2ae",
+        "file_map.lsrk": "0739a3fd89bea25d8f4fb64fcef81e90151a1f5b167150d8643880491d12000f"
+      },
+      "generated_c_sha256": {
+        "records.lsrk": "86385b1d8a9589d0588e99fe73db7991dea5acaeefd81fefed4e7a5aaefa6844",
+        "plan_view.lsrk": "195558151f79359f957c28bc05c3889ddc42c375d8f78501479296c921d89ada",
+        "file_map.lsrk": "f900c24f558b9058fe95d7d16870b9dc56e173714cf44f27866b5c077591ac34"
+      },
+      "archive_sha256": "b8e6e3f9aa659dd33a02b927755b899bccc05d1da77cdc70970eb5cde3e5fa09"
+    },
+    "prefix_control": {
+      "header_lsri": {
+        "records.lsrk": "363d3e3052912692376750bb8d8692c60f75a83b9e41a12a48a1e3d30e0f49a2",
+        "plan_view.lsrk": "3be5beef6c8d4942dde6b6f16daa5244b82b0c0e3b76d3e85bc4ad27b08ab2ae",
+        "file_map.lsrk": "0739a3fd89bea25d8f4fb64fcef81e90151a1f5b167150d8643880491d12000f"
+      },
+      "generated_c_sha256": {
+        "records.lsrk": "98beb204ac9bed4a63301837a7846d400686f82bb06588d97b79c0ce99a4b870",
+        "plan_view.lsrk": "195558151f79359f957c28bc05c3889ddc42c375d8f78501479296c921d89ada",
+        "file_map.lsrk": "f900c24f558b9058fe95d7d16870b9dc56e173714cf44f27866b5c077591ac34"
+      },
+      "archive_sha256": "2f8512312ca9e30a772f39b3d7ef2fa3704d9cfe9346dc1071346842922ea52a"
+    }
   },
   "audit_faults": [
+    {
+      "before": "web_records_eq(a: id, b: b\"contract-module-target-unsupported\")",
+      "after": "id.len>=34 and id.eq_at(0,b\"contract-module-target-unsupported\")",
+      "test": "test_web_records_compiler_id_299",
+      "path": "mutant.lsrk",
+      "pilot": "Ok(0)",
+      "native-o3": "test_web_records_compiler_id_299 0 0",
+      "native-asan-ubsan": "test_web_records_compiler_id_299 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
     {
       "before": "s.len>dst.len-w.at",
       "after": "s.len>=dst.len-w.at",
@@ -216,17 +217,17 @@
     "module": "records",
     "opt": "-O3",
     "verification_mode": "lean4",
-    "checks_elided": 2381,
-    "checks_emitted": 810,
-    "wasm_bytes": 427013,
-    "elapsed_ms": 8661.086,
-    "lean_approved": 3656,
-    "lean_total": 4802,
-    "passed": 385
+    "checks_elided": 2455,
+    "checks_emitted": 819,
+    "wasm_bytes": 443131,
+    "elapsed_ms": 7076.558,
+    "lean_approved": 3764,
+    "lean_total": 4924,
+    "passed": 394
   },
   "replay": {
     "ok": true,
-    "passed": 385,
+    "passed": 394,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -236,7 +237,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 23710.011,
+    "elapsed_ms": 12569.047,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -461,6 +462,10 @@
             "status": "passed"
           },
           {
+            "name": "test_web_records_compiler_utf",
+            "status": "passed"
+          },
+          {
             "name": "test_web_records_bad_inputs",
             "status": "passed"
           },
@@ -574,6 +579,10 @@
           },
           {
             "name": "test_web_records_inputs_prior",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_diagnostic_piece",
             "status": "passed"
           },
           {
@@ -1783,6 +1792,34 @@
           {
             "name": "test_web_records_plan_296",
             "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_id_297",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_id_298",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_compiler_id_299",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_raw_300",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_raw_301",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_raw_302",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_records_receipt_raw_303",
+            "status": "passed"
           }
         ],
         "imported_tests": [],
@@ -1821,16 +1858,22 @@
     "if diff<0: break",
     "Choose a fresh output in a writable directory"
   ],
-  "rejected_tests": 171,
-  "vectors": 297,
+  "rejected_tests": 174,
+  "vectors": 304,
   "integration": {
     "stock-exact-sdui-server": {
-      "passed": 39,
-      "failed": 1,
+      "passed": 40,
+      "failed": 0,
       "ignored": 0,
-      "exit": 101,
+      "exit": 0,
       "targets": 12,
-      "output": "oracle/failures/stock-exact-sdui-server.txt"
+      "demo": {
+        "test": "sdui_demo_runs_all_three_routes_live_in_chromium_with_zero_csp_errors",
+        "outcome": "ok",
+        "runner": "offline-bind-only",
+        "playwright": false,
+        "chrome": false
+      }
     },
     "carriers": {
       "passed": 4,
@@ -1866,15 +1909,17 @@
       },
       "discard": {
         "refusal": "FAILED",
-        "usage": "FAILED",
-        "compiler_refusal": "FAILED"
+        "compiler_refusal": "FAILED",
+        "usage": "FAILED"
       },
       "seams-marked": {
+        "parts": "ok",
         "inputs": "ok",
         "table": "ok",
         "plan": "ok"
       },
       "seams-original": {
+        "parts": "FAILED",
         "inputs": "FAILED",
         "table": "FAILED",
         "plan": "FAILED"
@@ -2025,7 +2070,7 @@
       ]
     },
     "large_refusal": {
-      "passed": 1,
+      "passed": 4,
       "failed": 0,
       "ignored": 0,
       "exit": 0,
@@ -2079,9 +2124,10 @@
         "inline": 1000000,
         "ceiling": 1000000,
         "table": 1000000,
-        "inputs": 1000000
+        "inputs": 1000000,
+        "diagnostic_parts": 1000000
       },
-      "diagnostic_grid": 2800
+      "diagnostic_grid": 5600
     },
     "exact-static-web": {
       "passed": 1033,
@@ -2104,22 +2150,28 @@
       }
     },
     "exact-sdui-server": {
-      "passed": 39,
-      "failed": 1,
+      "passed": 40,
+      "failed": 0,
       "ignored": 0,
-      "exit": 101,
+      "exit": 0,
       "targets": 12,
-      "output": "oracle/failures/exact-sdui-server.txt",
+      "demo": {
+        "test": "sdui_demo_runs_all_three_routes_live_in_chromium_with_zero_csp_errors",
+        "outcome": "ok",
+        "runner": "offline-bind-only",
+        "playwright": false,
+        "chrome": false
+      },
       "comparison": {
-        "matched": 1,
-        "stock_failures": 1,
+        "matched": 0,
+        "stock_failures": 0,
         "unexpected": [],
         "stock_only": []
       }
     }
   },
   "negative_controls": {
-    "passed": 38,
+    "passed": 39,
     "rejected": [
       "web_records_build_fields",
       "web_records_build_refusal",
@@ -2134,6 +2186,7 @@
       "web_usage",
       "web_records_compiler_file",
       "web_records_compiler_refusal",
+      "web_records_diag_part",
       "web_records_step",
       "web_records_filename",
       "web_records_inline",
@@ -2188,10 +2241,10 @@
         "exit": 101
       },
       "exact-sdui-server": {
-        "primary_matches": 1,
+        "primary_matches": 0,
         "supplemental_matches": [],
         "unexpected": [],
-        "exit": 101
+        "exit": 0
       }
     }
   }

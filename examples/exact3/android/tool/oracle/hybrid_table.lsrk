@@ -93,3 +93,74 @@ pub fn test_world_abi_edges() -> bool:
 	if offsets[0]!=0 or offsets[1]!=11 or offsets[2]!=13: return false
 	if at_app_worlds(data: doc,edit dst: dst.as_mut_slice(),edit offsets: offsets.as_mut_slice().take_mut(2))!=10: return false
 	return at_app_worlds(data: doc,edit dst: dst.as_mut_slice().take_mut(5),edit offsets: offsets.as_mut_slice())==10
+
+// Walk vectors from oracle/hybrid_cases.rs (oracle/hybrid_walk.vec): an APK
+// split as the host splits it, and what unmodified Rust answered. The host
+// answers every request with success. kind 1: K refuses with Rust's text
+// (for a non-ASCII world K's text is the prefix the host completes); 2: Rust
+// failed after the walk, so K reaches the receipt request without refusing;
+// 3: Rust accepted, so K completes and its nine sizes (want, u64 LE) agree;
+// 4 and 5: Rust's IBC or font-stacks check failed, so K asks for it before
+// it ends.
+pub fn tv_walk(apk: Slice[u8], start, end, count: u32, world: Slice[u8], has_world, cleartext: bool, kind: u32, want: Slice[u8]) -> bool:
+	facets fuel
+	var state: FixedArray[u64,24]=fixed_new()
+	// Vectors are APKs of at most 4000 bytes, so 128 entries and an 8 KiB
+	// text suffice; a vector that needs more fails here, it is not skipped.
+	var names: FixedArray[u32,256]=fixed_new()
+	var rows: FixedArray[u32,1024]=fixed_new()
+	var text: FixedArray[u8,8192]=fixed_new()
+	if start>end or end>apk.len: return false
+	let payload=apk.take(start)
+	let table=apk.tail(start).take(end-start)
+	var asked: u32=0
+	for step in 0..<1100:
+		let r=at_hybrid_walk(payload:,table:,count:,apk: as_u64(apk.len),world:,has_world:,cleartext:,edit state: state.as_mut_slice(),edit names: names.as_mut_slice(),edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice())
+		if r==2:
+			let q=as_u32(state[21])
+			if q==4:
+				let n=as_u32(state[17])
+				return kind==1 and n<=want.len and at_eq(a: text.as_slice().take(n),b: want.take(n))
+			if q==0 or q>3: return false
+			asked=asked|(1<<q)
+			if kind==2 and q==3: return true
+		else if r==1:
+			if kind==4: return (asked&2)!=0
+			if kind==5: return (asked&4)!=0
+			if kind!=1: return false
+			let n=as_u32(state[17])
+			return n==want.len and at_eq(a: text.as_slice().take(n),b: want)
+		else if r==0:
+			if kind==4: return (asked&2)!=0
+			if kind==5: return (asked&4)!=0
+			if kind!=3 or want.len!=72: return false
+			if at_hybrid_overhead(edit state: state.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+			for i in 0..<9:
+				let v=as_u64(want.read_u32_le(8*i))|(as_u64(want.read_u32_le(8*i+4))<<32)
+				if state[6+i]!=v: return false
+			return true
+		else:
+			return false
+	return false
+
+// Both sides of each bundled media limit.
+pub fn test_hv_limits() -> bool:
+	if hv_limit(media: 2,len: 10485760,total: 10485760)!=0: return false
+	if hv_limit(media: 2,len: 10485761,total: 10485761)!=1: return false
+	if hv_limit(media: 2,len: 1,total: 33554432)!=0: return false
+	if hv_limit(media: 2,len: 1,total: 33554433)!=2: return false
+	if hv_limit(media: 3,len: 8388608,total: 8388608)!=0: return false
+	if hv_limit(media: 3,len: 8388609,total: 8388609)!=1: return false
+	if hv_limit(media: 3,len: 1,total: 25165824)!=0: return false
+	if hv_limit(media: 3,len: 1,total: 25165825)!=2: return false
+	return true
+
+// A refusal that does not fit the text buffer is a bad buffer (-1), and a
+// suffix test admits a name equal to the suffix.
+pub fn test_hv_text_room() -> bool:
+	var state: FixedArray[u64,24]=fixed_new()
+	var text: FixedArray[u8,8]=fixed_new()
+	if hv_say(edit state: state.as_mut_slice(),edit text: text.as_mut_slice(),a: b"12345678",b: b"",c: b"")!=1: return false
+	if state[17]!=8: return false
+	if hv_say(edit state: state.as_mut_slice(),edit text: text.as_mut_slice(),a: b"12345678",b: b"9",c: b"")!= -1: return false
+	return hv_ends(s: b".assets",suffix: b".assets") and not hv_ends(s: b"assets",suffix: b".assets")

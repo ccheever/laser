@@ -14,3 +14,4 @@ retain.lsrk	33	m.rows!=0	true	A set and its draft both have rows zero. Exchange 
 retain.lsrk	50	false	true	Reseek only changes the returned kind after the step. Selection consumes the key alone.
 retain.lsrk	67	false	true	Pruning reads the key alone. The reseek flag changes only the returned kind.
 blocks.lsrk	42	>	>=	On equality the number of remaining live rows already equals the room in the block. The new assignment writes back the identical count.
+loanwork.lsrk	40	<	<=	At four words the header occupies the entire loan. Both paths return zero because there are zero complete pages.

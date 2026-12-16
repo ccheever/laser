@@ -77,6 +77,12 @@ fn cold_observation(row: [u64; 8]) -> ColdObs {
 }
 
 impl ColdContext<'_> {
+    fn transient(&mut self, mark: bool) -> bool {
+        let flags = jobs_k::ffi::la_jobs_transient(self.transient_decline, mark).unwrap();
+        self.transient_decline = flags & 2 != 0;
+        flags & 1 != 0
+    }
+
     fn scope(&mut self, saved: &mut [u64; 6], enter: bool, accepted: bool, child: Option<FragmentId>) {
         let previous = |id: Option<FragmentId>| id.map_or(0, |id| 1u64 << 32 | u64::from(id.0));
         let (records, marks) = self.obs_mark();
@@ -91,5 +97,48 @@ impl ColdContext<'_> {
             sink.records.truncate(state[3] as usize);
             sink.bookmarks.truncate(state[4] as usize);
         }
+    }
+}
+
+// Only handles cross polls. K owns both row types, the valid prefix and
+// the read cursor. Absolute positions can exceed one u32-length loan.
+#[derive(Default)]
+pub(crate) struct ColdRows<const N: usize> {
+    pages: Vec<jobs_k::cold_page::host::Session>,
+    len: usize,
+}
+impl<const N: usize> ColdRows<N> {
+    fn len(&self) -> usize { self.len }
+    fn clear(&mut self) { self.truncate(0); }
+
+    fn push(&mut self, row: [u64; N]) {
+        if self.len % 4096 == 0 {
+            let mut page = jobs_k::cold_page::host::Session::new(1).unwrap();
+            page.create(0).unwrap();
+            self.pages.push(page);
+        }
+        let page = self.pages.last_mut().unwrap();
+        let used = page.la_jobs_cold_append(0, &row).unwrap();
+        assert_ne!(used, 0);
+        self.len = (self.pages.len() - 1) * 4096 + used as usize;
+    }
+
+    fn truncate(&mut self, keep: usize) {
+        if keep >= self.len { return; }
+        self.pages.truncate(keep.div_ceil(4096));
+        if keep % 4096 != 0 {
+            let page = self.pages.last_mut().unwrap();
+            assert_eq!(page.la_jobs_cold_cut(0, (keep % 4096) as u32).unwrap(), 1);
+        }
+        self.len = keep;
+    }
+
+    fn drain(&mut self, _: core::ops::RangeFull) -> impl Iterator<Item = [u64; N]> {
+        let mut pages = core::mem::take(&mut self.pages);
+        (0..core::mem::take(&mut self.len)).map(move |i| {
+            let mut row = [0; N];
+            assert_eq!(pages[i / 4096].la_jobs_cold_next(0, &mut row).unwrap(), 1);
+            row
+        })
     }
 }

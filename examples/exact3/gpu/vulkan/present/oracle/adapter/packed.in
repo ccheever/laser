@@ -1,0 +1,33 @@
+
+#[derive(Default)]
+pub(super) struct PackedPictures(Vec<u64>);
+impl PackedPictures {
+    pub fn is_empty(&self)->bool {self.0.len()<=3}
+    fn keys(&self)->impl Iterator<Item=u32>+'_ {
+        self.0.get(3..).unwrap_or_default().chunks_exact(14).map(|row|row[0] as u32)
+    }
+    fn contains_key(&self,id:&u32)->bool {
+        let mut lookup=self.0.clone();
+        if lookup.is_empty(){lookup.resize(3,0);}
+        lookup[0]=1;
+        lookup[1]=*id as u64;
+        assert_eq!(bridge::gv_present_batch(&mut lookup).unwrap(),0);
+        lookup[2]<(lookup.len()/14) as u64
+    }
+}
+
+// Storage for K's ordered skip list. Empty until the first skip.
+#[derive(Default)]
+pub(super) struct PackedSkips(Vec<u64>);
+impl PackedSkips {
+    fn len(&self)->usize {self.0.get(9).copied().unwrap_or(0) as usize}
+    fn push(&mut self,view:u32) {
+        self.0.resize(11+self.len(),0);
+        self.0[0]=2;
+        self.0[8]=view as u64;
+        assert_eq!(bridge::gv_present_notice(&mut self.0).unwrap(),0);
+    }
+    fn iter(&self)->std::slice::Iter<'_,u64> {
+        self.0.get(10..).unwrap_or_default().iter()
+    }
+}

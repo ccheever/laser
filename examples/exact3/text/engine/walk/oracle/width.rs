@@ -6,7 +6,7 @@ for text in ["","x","one two three four five","a\nbb\nc","א abc א","a\u{ad}  b
  for width in [0.,1.,10.,19.,32.,200.]{
  TE_ACTIONS.with_borrow_mut(|v|v.clear());
  let s=scan_summary(p.as_ref(),0,0.,width);
- let mut row=vec![0,s.last_idx as u32,s.last_end as u32,s.last_used.to_bits()as u32,(s.last_used.to_bits()>>32)as u32,s.choice_count as u32,s.has_earlier as u32,s.wrap_newline as u32];
+ let mut row=vec![0,u32::try_from(s.last_idx).unwrap(),u32::try_from(s.last_end).unwrap(),s.last_used.to_bits()as u32,(s.last_used.to_bits()>>32)as u32,u32::try_from(s.choice_count).unwrap(),s.has_earlier as u32,s.wrap_newline as u32];
  TE_ACTIONS.with_borrow(|v|row.extend_from_slice(v));emit(&row);
  }
  }

@@ -6,8 +6,8 @@ import sys
 import sweep
 import unit_samples
 
-UNITS = ("credit", "inert", "lifecycle")
-SIBLINGS = ("budget_guard", "latest_binary_slot", "active_server", "active_socket", "pending_request")
+UNITS = ("credit", "inert", "lifecycle", "outbound")
+SIBLINGS = ("budget_guard", "latest_binary_slot", "active_server", "active_socket", "pending_request", "ws_outbound")
 
 
 def sources():
@@ -21,7 +21,10 @@ def stage(tmp):
 
 
 def tests(key):
-    return Path("serve/oracle", key + ".lsrk").read_text()
+    vectors = Path("serve/oracle", key + ".lsrk").read_text()
+    if key == "outbound":
+        vectors += Path("serve/oracle/outbound_row.lsrk").read_text()
+    return vectors
 
 
 def dependencies(key):

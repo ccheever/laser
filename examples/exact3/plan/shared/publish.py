@@ -82,6 +82,11 @@ def published(types):
     for module in APIS:
         for name in sorted(api_closure(module)[1] & names):
             add(name)
+    # Then every other shared record, in types.lsrk's order: all 131
+    # import (PLAN.md, "Record imports at 3214567e"), so a group imports
+    # any of them here in place of joining types.lsrk.
+    for name in re.findall(r'(?m)^record (\w+):', types):
+        add(name)
     return order
 
 

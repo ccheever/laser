@@ -38,7 +38,9 @@ def generated(cargo,ex,stage,env):
     p=ex/"gradients_generated.rs"
     here=Path(__file__).parent
     shutil.copy(here/'grammar.rs',p)
-    shutil.copy(here/'parse.rs',ex/"gradients_candidate.inc")
+    src=(here/'reference.inc').read_text()
+    authored=src[src.index('fn authored('):src.index('fn method_code(')]
+    (ex/'gradients_candidate.inc').write_text(authored+(here/'parse.rs').read_text())
     try:
         output=cargo("stock","run","-p","exact-kernel-style","--example",p.stem,env=env)
     finally:

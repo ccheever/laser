@@ -48,7 +48,7 @@ only to the named operations.
 | Module | K entries and state | Retained by the adapter or Rust |
 |---|---|---|
 | lex | st_lex and st_lex_page advance a scalar cursor, indentation, nesting, spans and an ordered fault arena. Token tags, position words, decoded string payloads and faults share each page. K commits a StLexCursor only after a complete page fits. | Loan whole UTF-8 windows, retry requests for more input or output and unpack rows with absolute byte spans. |
-| parse, grammar | st_parse owns cursor, nesting stack, preorder tree, recovery and joining charges. st_grammar_fault and st_key_fix produce the text. st_span and st_alone decide value extent and single-value acceptance. st_is_key and st_is_ident expose the name grammar. | Supply token text and cumulative ends, reify the returned tree as typed Rust values for subsequent Rust callers. |
+| parse, grammar | st_parse owns cursor, nesting stack, preorder tree, recovery and joining charges. st_grammar_fault and st_key_fix produce the text. st_span and st_alone decide value extent and single-value acceptance. st_is_key and st_is_ident expose the name grammar. | Supply token text and cumulative ends, reify the returned tree as typed Rust values. More than u32::MAX tokens or joined bytes gives an unavailable parse result. |
 | near | st_near_init, st_has_seed, st_account and st_search own six state words, admission, distance, winner bytes and requests for candidates. st_some_of and st_offer_limit bound and format suggestions. | Loan storage, advance the lazy iterator on request and return a Rust String. |
 | index | StKey carries byte ranges and numeric keys for st_order, st_bound and st_range. These operations rank the original rows and search the permutation. | Project strings, lend space and put the typed payloads at their returned positions. |
 | value | st_bind assigns fields and default slots, reports duplicate and unknown keys and counts probes. st_digits, st_decimal, st_ticks, st_float and st_color return magnitudes, fraction status, IEEE bits and srgb8 channels. | Shape walk, field decoding, signed ranges, unit messages, reference and parameter holes, turns and final Checked bytes. |
@@ -56,7 +56,7 @@ only to the named operations.
 | edit | st_edit_next directs checking, file iteration, candidate construction and publication. st_canonical_path, st_trim, st_locate, st_splice, st_tuning, st_ambiguity and st_refusal implement the edit operations. | Lend files and candidate buffers, request qualified names from Desc, call scene::check and materialize the result or refusal. |
 | scene | st_scene_keys owns ID buckets, spelling conflicts and first owners for parts, table rows and expanded paths. st_order ranks input files, faults and handles. st_cycles owns iterative DFS, cycle edges, postorder and visit charges. st_chain formats a bounded chain. st_expand and st_path_charge compute depth, expansion, widest child and storage limits. | Part payloads and component lookup, path materialization, references, tables, fault assembly and verdict ownership. |
 | bake | st_table computes FNV IDs, ranks, inverse permutation, offsets and packed values. st_order ranks parts, tables and look rows. st_emitting and st_shape_size own transitive emission and wire-size memoization. st_bake_charge admits schema and row bytes. st_digest hashes a description and encoded look rows. | Resolving names, constructing shapes, expanding instances and holes, schema assembly, encoding and publishing the bundle. |
-| describe | st_display traverses StDisplay and StProperty slices with a K stack and emits the full shape object. st_default renders quoted and colour defaults. st_transparent, st_member and st_control select fields and render control objects. | Read nonliteral defaults, project the reflection graph, collect hints and assemble rows. |
+| describe, controls | st_display traverses StDisplay and StProperty slices with a K stack and emits the full shape object. st_default renders quoted and colour defaults. st_transparent, st_member and st_control select fields and render control objects. st_field_next schedules postorder visits and tracks source inheritance. st_hints, st_fragments and st_describe write metadata, lists and full rows. | Look up tools, decode defaults, select effective text, project the graph, hold pending strings and reparse field text on request. |
 | development | st_dev_select, st_catalog, st_command_split, st_admit, st_topic and st_command_reply drive tool and variant lookup, catalog output, admission, topic and payload. Core content checks the declared bytes. | Project names, forms and tags. Service parse, field check and command validation requests. |
 | inspect | st_scan owns row and side selection, lookup, failure and equality short circuit. st_visit directs nested visits. st_canonical, st_field_start, st_subpath and st_projection write tuning paths and JSON. st_same compares checked values including hole and field projections. | Project typed rows, service lookup requests, invoke value and member visitors and project checked data including failure state. |
 | lib | st_work charges a shared StWork record. st_diagnostic, st_fault_text and st_report write faults, fixes and ordered reports. Numeric limits are in types.lsrk. | Public Fault, Work and Verdict, public check entry and field storage. |
@@ -86,6 +86,9 @@ The Darwin compiler driver uses the SDK linker.
 
 * `./check.sh k` checks the vendor copies and builds Lean native and Wasm
   without the Rust tree.
+* `./check.sh samples` checks archived sweep tables and compares their
+  input hashes with the checkout. Changed inputs mark a run historical.
+  Historical counts never supply the directed mutation result.
 * `./check.sh replay` tests all committed vectors in the three Laser arms.
 * `./check.sh record` regenerates and replays the vectors under scratch vectors/.
 * `./check.sh diff` checks regenerated Rust answers, generated families,
@@ -104,16 +107,25 @@ and their callers through the relevant tests. The driver runs the
 original before the changed version, stops on the first wrong result
 and identifies the witness. A build error or trap fails this check.
 A matching oracle/seeded.json reuses the measured results. The key
-covers the compiler pin, joined source, vendors, tests, scripts and
-vectors. Remove the receipt in a disposable copy to force a fresh run.
+covers the compiler pin, joined source, vendors, K tests, top-level
+Python scripts and vectors. The full check rebuilds the Rust probes and
+consumers independently. Remove the receipt in a disposable copy to force a fresh run.
 The scratch differential.json saves the results before integration.
 
-To sample a module with kmutate, start in this directory and run
-`kmutate value.lsrk --root . --run 'python3 -B oracle/mutate.py value'`.
-Replace value in both places with the stem of another local module.
+For a changed module, run this from the crate directory. Substitute the
+module stem in the file name and in both commands.
+
+```sh
+kmutate controls.lsrk --root . \
+  --fast 'python3 -B oracle/mutate.py controls' \
+  --run 'python3 -B oracle/mutate.py controls --arms' \
+  --seed 8 --jobs 1 --max 40 --timeout 360
+```
+
 The driver joins the changed file with the declarations needed by its
 callers, runs boundary probes and replays their committed answers through
-a native ABI harness. A compiler rejection, runtime error or mismatch
+a native ABI harness. Surviving changes run the same probes and vectors
+on optimized native, sanitized native and Pilot. A compiler rejection, runtime error or mismatch
 all produce a nonzero exit. A runner exceeding twelve seconds is
 inconclusive. See [mutation-survivors.tsv](mutation-survivors.tsv) for
 equivalent changes across samples.
@@ -132,19 +144,32 @@ K's valid stream for empty input. See [the audit response](AUDIT-RESPONSE-6.md)
 for the original dropped-answer reproduction. A separate temporary consumer checks exact table bytes, nonzero work and the declared field shape. It runs after the unchanged suites and contributes no cases to their counts. Its successful run must fail independently for a changed st_table, st_work or st_display result.
 The checked-in required.txt and the binding calls in adapter source
 both set requirements for the trace. A temporary module in the scratch
-crate exercises st_is_ident, st_default and st_lex_page before and
-after installing the adapter. The module is absent during stock tests.
-See [the latest audit response](AUDIT-RESPONSE.md) for the large lexer
+crate exercises st_is_ident, st_default, st_quote and st_lex_page before and
+after installing the adapter. It also checks a nested control with inherited
+and written values. The quoting test distinguishes null from an empty
+string and exercises escaping across output retries. The module is
+absent during stock tests.
+See [round three](AUDIT-RESPONSE.md) for the dependency refresh and parser bound.
+See [round two](AUDIT-RESPONSE-7.md) for the large lexer
 vectors, edit generator, private controls and release timing policy.
 The optional 49-line large-file comparison under oracle/limits takes
 the scratch directory printed by a successful K build. Run
 `python3 -B oracle/limits/over4g.py "$BUILD"` with RUST_TREE set.
 This separate comparison needs about 8 GiB of resident memory.
 
-The 5,722 lines of differential and build scaffolding include check.sh,
-the top-level Rust, Python, K and Node files under oracle. Integration
-adds 2,905 lines in oracle/adapter including the required binding
-list and 157 lines of vendored core adapter source. These counts exclude
+A separate recursive Rust model checks the K traversal on a million
+trees. Use the directory printed by `./check.sh k` for BUILD.
+
+```sh
+ST_ABI="$BUILD/abi/st.rs" rustc --edition=2021 -O oracle/limits/traversal.rs -Lnative="$BUILD" -lstatic=st -o "$BUILD/traversal"
+"$BUILD/traversal"
+```
+
+The 5,921 lines of differential and build scaffolding include check.sh,
+the top-level Rust, Python, K and Node files under oracle. The optional
+checks under limits and samples add 119 and 38 lines respectively. Integration
+adds 3,069 lines in oracle/adapter including the required binding
+list and 162 lines of vendored core adapter source. These counts exclude
 generated bindings, vectors, logs, provider implementations and documents. None is credited as ported Rust.
 
 ## Development switches

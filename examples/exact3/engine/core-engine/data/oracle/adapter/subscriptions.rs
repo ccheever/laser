@@ -19,12 +19,20 @@ impl<const E: bool, const R: bool, const S: u32> CoreEngine<true, E, R, S> {
             Some(exact_core_plan::WorkTarget::Resource(i)) => Some(i as u64),
             _ => None,
         };
-        let mut page = 0;
+        let mut walk = [0; 2];
+        let mut spare = [0; 67];
         let mut completion = 0;
         let mut payload = Some(value);
         loop {
+            let pages = self.module_samples.len() as u64;
+            let page = walk[0] as usize;
             let code = ce_publish_module_value(
-                self.module_samples.get_mut(page).map_or(&mut [][..], |a| &mut a[..]),
+                self.module_samples
+                    .get_mut(page)
+                    .map_or(&mut [][..], |a| &mut a[..]),
+                &mut walk,
+                &mut spare,
+                pages,
                 true,
                 admission as u32,
                 self.session.is_some(),
@@ -36,9 +44,11 @@ impl<const E: bool, const R: bool, const S: u32> CoreEngine<true, E, R, S> {
             )
             .unwrap();
             match code {
-                32 => self.module_samples.push([0; 192]),
-                35 => page += 1,
-                33 => {
+                35 => continue,
+                32 | 33 => {
+                    if code == 32 {
+                        self.module_samples.reserve(1);
+                    }
                     completion = match self
                         .session
                         .as_mut()
@@ -49,7 +59,10 @@ impl<const E: bool, const R: bool, const S: u32> CoreEngine<true, E, R, S> {
                         Err(_) => 2,
                     }
                 }
-                34 => {
+                34 | 36 => {
+                    if code == 36 {
+                        self.module_samples.push(spare);
+                    }
                     self.view.status.changed(false);
                     return Verdict::Accepted;
                 }
@@ -65,7 +78,20 @@ impl<const E: bool, const R: bool, const S: u32> CoreEngine<false, E, R, S> {
         _: u64,
         _: exact_plan::Value,
     ) -> Verdict {
-        Verdict::ALL
-            [ce_publish_module_value(&mut [], false, 0, false, false, 0, 0, 0, 0).unwrap() as usize]
+        Verdict::ALL[ce_publish_module_value(
+            &mut [],
+            &mut [],
+            &mut [],
+            0,
+            false,
+            0,
+            false,
+            false,
+            0,
+            0,
+            0,
+            0,
+        )
+        .unwrap() as usize]
     }
 }

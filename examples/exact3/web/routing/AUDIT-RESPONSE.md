@@ -141,3 +141,113 @@ the threefold and twelvefold workspace limits. This checks arithmetic
 without claiming that a machine can allocate those buffers. It does
 not split oversized inputs. The generated comparisons, binding probes
 and all four changed-answer controls passed again after this change.
+
+## Second audit at 31a620780c
+
+The second reviewer confirmed every row and reported no wrong answer
+from the published interface. The sections above describe the earlier
+audit and rollout. The following measurements supersede their counts.
+
+### G2. A longer spelling with the original prefix
+
+In the current route owner, loc_url_canonical calls loc_clean and
+loc_path_query. Each part is passed with one initial slash. Paths
+cannot contain another forward slash within the part. The only growing
+transformation is percent encoding. It replaces a byte that requires
+escaping with a percent sign followed by two digits. A percent sign
+itself never needs escaping. The input byte that expands therefore
+differs at that position. Cleaning, dot processing, slash normalization
+and fragment removal add no new suffix after a retained part. I found
+no reachable longer spelling with the entire part as prefix.
+
+I extracted the comparison from web_routing_url as
+web_routing_spell_changed. Its [direct K test](oracle/cases/url_rows.lsrk)
+covers equality, an equal-length change, shortening, an actual escaped
+spelling, and hypothetical extensions of both an empty and a nonempty
+part. In a scratch copy, replacing the length inequality with a less-than
+test now fails private case 1 on Wasm. The original passes. That check
+guards the comparison even if the route owner later permits such a suffix.
+
+The same file checks the reviewer's escaped U+2028 row byte for byte in
+a list containing an array and null. The adapter passes already encoded
+rows. No parse and reserialization is performed. A million generated
+canonical row pairs still compare the assembled bytes with serde_json.
+
+### R12. Large text and caller-visible results
+
+The new [K windows](chunks.lsrk) carry 64-bit positions for href and
+fragment splitting. A template scan commits only the prefix that can
+be decided with the current bytes. The next window starts at the first
+undecided byte. Opaque script and request draft fields use one-based
+references and bounded writes. The decoder never scans substituted
+field data. A duplicate lookup now runs in K against prior output names,
+including any paths previously added by the page expander.
+
+The [large probe](oracle/large.rs) sent 4,294,967,309 bytes through
+the link reader by reusing a one-MiB block of spaces and then a URL.
+It checks the original byte counts before and after 2^32, the trimmed
+end, normalized path, untouched query and fragment position. This was
+a streamed input. No four-GiB allocation was made. Other tests split
+UTF-8, markers and terminators, carry NULs in JS fields and compare
+flat and segmented launch output on all eight flag combinations.
+The unpublished split point is checked against the encoded draft length.
+HTML, preconnects and source lists agree after expansion.
+
+Structured plan data still requires single u32 spans for the prior
+filename index, projected string and term pools, route-owner query,
+lookup keys and origin table. Oversized structured packets can still
+fail. The segmented writers do not establish parity for those interfaces.
+
+### Audit controls and sweeps
+
+The generated comparison now exercises 41 entries on 44,000,490 cases.
+It rejects 41 early returns and 41 returns discarded after the actual
+call, plus four changed data buffers with the original length. Separate
+completion probes catch 63 skipped ABI bindings. The reviewer's m9
+substitution would make the forced empty return invisible and fail the
+required mismatch check. F1 and F2 remain guarded. The combined edits
+failed 89 tests. All 502 ordinary checks passed per arm, including
+native-o3, ASan/UBSan and Pilot. Wasm passed all 443 public vectors.
+
+I kept the earlier per-source results on 16 unchanged files and ran
+kmutate on chunks.lsrk and url_rows.lsrk only, with seed 1, 40 faults
+per file and two workers. The fast Wasm command refused 40 and 32
+respectively. The full Wasm check refused two more URL edits. All six
+URL equivalents already had [justifications](mutation-survivors.tsv).
+There were no timeouts. The [ledger](mutation-sweep.tsv) now holds
+720 edits with 704 refusals and 16 equivalents. The old seed 1212
+sample is historical. Normal checks verify the per-source hashes, pins,
+shared modules, vendors, command inputs, vectors and ledger digests
+in [the summary](mutation-summary.json). Input digests for the older
+results were recorded at this refresh. Those files were not swept again.
+
+### G1. Linked and stock rerun
+
+The full check finished on compiler 3214567e. The [linked evidence](evidence.json)
+includes the unchanged routing tests (41 passed, three ignored, all 71
+trace counts unchanged), cold transport (passed), requests (seven passed,
+one failed), the shell (one failure), the dependent (85 passed, six failed,
+21 ignored), web (1,038 passed, 46 failed, 250 ignored) and the walk
+(passed, 4,848 publication rows and 8,500 session builds). The web run
+recorded 60 threads completing duplicate lookup. Each stock control had
+the same test counts and failure names as the linked run. The mechanism
+matrix passed on both. The earlier intermittent failures are preserved
+in [the isolated runs](oracle/failures/matrix-replay.txt).
+
+The [joined run](providers.json) approved 5,157 sites and kept 1,810
+runtime checks on each target. It matched its own seven passes and
+one failure against stock and matched all 505 output files. The isolated
+encoder verified 1,480 documents in 501 accepted publications.
+
+The full check exited zero. The raw suites still have failures and both
+completion flags remain false. The new comparison checks status,
+multiplicity, counts and failure names and rejects missing summaries.
+The paired gate also exercises synthetic missing tests, changed names,
+missing repeated failures and exits inconsistent with the results.
+The failure logs are in [oracle/failures](oracle/failures).
+
+A clean export built with a nonexistent Rust tree and reproduced
+the same native and Wasm counts and source hash. The six vendored
+base files match snapshot 007. The exported check accepted the
+committed mutation ledger and refused it after I changed options.tsv
+in the scratch copy.

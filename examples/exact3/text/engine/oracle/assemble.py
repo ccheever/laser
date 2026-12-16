@@ -51,7 +51,15 @@ if __name__ == "__main__":
 def integrated():
     """Use the same portable flow functions at the Rust ABI and in the joint build."""
     from groups import fragment, members, sections
-    source = assemble() + "\n" + fragment(here / "shared/flow.lsrk") + "\n"
+    from seams import files
+    # Portable group operations may use any published sibling. Retain a
+    # single copy of both the layout and engine declarations in the ABI.
+    source = assemble()
+    schema = (here/"shared.lsrk").read_text()
+    layout = (here/"vendor/layout/shared.lsrk").read_text()
+    assert source.count(schema) == 1 and layout not in source
+    source = source.replace(schema, layout + "\n" + schema)
+    source += "\n" + "\n".join(fragment(p) for p in files()) + "\n"
     source += fragment(here/"core/inline.lsrk") + "\n" + fragment(here/"core/edges.lsrk") + "\n"
     source += "\n".join(fragment(p) for g in ["flow", *sections()] for p in members(g))
     (scratch / "engine.lsrk").write_text(source)

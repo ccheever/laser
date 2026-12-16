@@ -15,4 +15,6 @@ pub fn test_rc_keys_error_limits() -> bool:
 	if rc_keys_bounded_error(code: 1,query: valid,edit dst: dst.as_mut_slice())!=0: return false
 	if rc_keys_bounded_error(code: 2,query: valid,edit dst: dst.as_mut_slice())!=0: return false
 	if rc_keys_bounded_error(code: 3,query: valid,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_keys_bounded_error(code: 5,query: valid,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_keys_bounded_error(code: 6,query: valid,edit dst: dst.as_mut_slice())!=0: return false
 	return dst[0]==0

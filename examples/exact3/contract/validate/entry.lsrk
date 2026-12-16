@@ -57,12 +57,15 @@ fn vl_overflow(edit h: Slice[u32]) -> bool:
 	h[3]=h[19]
 	return false
 
-// The declared slots: plan.write(w).slot for w in row.writes.
+// The declared slots: plan.write(w).slot for w in row.writes. Without
+// overflow checks (h[78]) start+len wraps below start: an empty range.
 fn vl_declared(edit h: Slice[u32],row: u32) -> bool:
 	facets no_gc, fuel
 	let start=h[row+3]
-	let count=h[row+4]
-	if start>4294967295-count: return vl_overflow(edit h:)
+	var count=h[row+4]
+	if start>4294967295-count:
+		if h[78]==0: return vl_overflow(edit h:)
+		count=0
 	let table=h[75]
 	let xs=vl_alloc(edit h:, n: count+1)
 	if h[2]!=0: return false
@@ -77,16 +80,23 @@ fn vl_declared(edit h: Slice[u32],row: u32) -> bool:
 	return true
 
 // Plan::code: offset+len is checked in Rust's debug build, then sliced.
+// Without overflow checks (h[78]) the end wraps below the start.
 fn vl_code(edit h: Slice[u32],size,row: u32) -> bool:
 	facets no_gc, fuel
 	let start=h[row+1]
 	let count=h[row+2]
-	if start>4294967295-count: return vl_overflow(edit h:)
-	let end=start+count
-	if end<=size: return true
-	// Rust 1.100 names the start when it is past the end of the slice.
+	if start>4294967295-count and h[78]==0: return vl_overflow(edit h:)
+	let end=start+%count
+	if end<=size and start<=end: return true
+	// Rust 1.100 names the start when it is past the end of the slice,
+	// then an end below the start, then an end past the slice.
 	var left=vl_wrap(edit h:, left: b"range end index ", a: vl_decimal(edit h:, x: as_u64(end)), right: b" out of range for slice of length ")
 	if start>size: left=vl_wrap(edit h:, left: b"range start index ", a: vl_decimal(edit h:, x: as_u64(start)), right: b" out of range for slice of length ")
+	else if end<start:
+		let order=vl_wrap(edit h:, left: b"slice index starts at ", a: vl_decimal(edit h:, x: as_u64(start)), right: b" but ends at ")
+		h[19]=vl_cat(edit h:, a: order, b: vl_decimal(edit h:, x: as_u64(end)))
+		h[3]=h[19]
+		return false
 	h[19]=vl_cat(edit h:, a: left, b: vl_decimal(edit h:, x: as_u64(size)))
 	h[3]=h[19]
 	return false

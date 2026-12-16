@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+observer.lsrk	5	1	id>=count	true	refused	4	if id>=count: return 0
+observer.lsrk	5	1	id>=count	false	refused	5	if id>=count: return 0
+observer.lsrk	5	1	>=	>	refused	3	if id>=count: return 0
+observer.lsrk	6	1	dirty	false	refused	9	if dirty: return 0x100000000|as_u64(row)
+observer.lsrk	13	1	at>=512	true	refused	3	if at>=512: return 0
+observer.lsrk	15	1	at==0	false	refused	4	if at==0: return 0x100000000|end
+observer.lsrk	15	1	at==0	true	refused	4	if at==0: return 0x100000000|end
+observer.lsrk	16	1	previous!=key	false	refused	4	if previous!=key: return 0x200000000|end
+observer.lsrk	17	1	and	or	refused	6	if bounded and present: return 0x300000000|end
+observer.lsrk	27	1	s.len<7 or bands==0 or bands>512 or offset>=512	false	refused	5	if s.len<7 or bands==0 or bands>512 or offset>=512: return 4
+observer.lsrk	27	1	s.len<7 or bands==0 or bands>512 or offset>=512	true	refused	3	if s.len<7 or bands==0 or bands>512 or offset>=512: return 4
+observer.lsrk	28	1	>=	>	refused	5	if a>=b or (b-1)/512!=a/512: return 4
+observer.lsrk	28	1	!=	==	refused	3	if a>=b or (b-1)/512!=a/512: return 4
+observer.lsrk	31	1	phase==0	true	refused	5	if phase==0:
+observer.lsrk	36	1	!=	==	refused	5	if offset!=0:
+observer.lsrk	39	1	phase==1	true	refused	5	else if phase==1:
+observer.lsrk	41	1	>=	>	refused	3	if i>=bands: return 4
+observer.lsrk	43	1	!=	==	refused	3	if i!=0 or end<=offset:
+observer.lsrk	45	1	==	!=	refused	5	if size==0: return 0
+observer.lsrk	45	1	size==0	true	refused	3	if size==0: return 0
+observer.lsrk	45	1	size==0	false	refused	6	if size==0: return 0
+observer.lsrk	46	1	i!=0	false	refused	5	if i!=0:
+observer.lsrk	47	1	==	!=	refused	3	if size==1:
+observer.lsrk	49	1	end<=offset	true	refused	4	if end<=offset: first=i+1
+observer.lsrk	49	1	end<=offset	false	refused	4	if end<=offset: first=i+1
+observer.lsrk	50	1	>=	>	SURVIVED	3	if first>=bands: return 0
+observer.lsrk	54	1	end<=offset	true	refused	3	if end<=offset: s[2]=i
+observer.lsrk	59	1	phase==2	true	refused	4	else if phase==2:
+observer.lsrk	59	1	phase==2	false	refused	3	else if phase==2:
+observer.lsrk	59	1	==	!=	refused	4	else if phase==2:
+observer.lsrk	60	1	or	and	refused	3	if end>512 or end>0xffffffff-base: return 4
+observer.lsrk	63	1	<	<=	SURVIVED	4	if start<a: start=a
+observer.lsrk	66	1	hi>b	false	SURVIVED	4	if hi>b: s[6]=b
+observer.lsrk	70	1	phase==3	false	refused	8	else if phase==3:
+observer.lsrk	70	1	phase==3	true	refused	4	else if phase==3:
+observer.lsrk	70	1	==	!=	refused	6	else if phase==3:
+observer.lsrk	71	1	s[4]>=b or s[1]>=bands-1	true	refused	3	if s[4]>=b or s[1]>=bands-1: return 0
+observer.lsrk	71	1	>=	>	SURVIVED	3	if s[4]>=b or s[1]>=bands-1: return 0
+observer.lsrk	71	1	s[4]>=b or s[1]>=bands-1	false	refused	3	if s[4]>=b or s[1]>=bands-1: return 0
+observer.lsrk	71	1	or	and	refused	5	if s[4]>=b or s[1]>=bands-1: return 0

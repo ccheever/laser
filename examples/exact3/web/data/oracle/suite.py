@@ -6,10 +6,46 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 
 
-def suite(work,rust,run,clean,stage,full=True,resume=False):
+def compare(stock,linked):
+    """Require every target and zero new failures, including optional filters."""
+    def targets(stage):
+        return {label:info for label,info in stage.items() if isinstance(info,dict) and 'exit' in info}
+    left,right=targets(stock),targets(linked)
+    failed=[]
+    if not stock.get('stock') or linked.get('stock') or not all(
+        stage.get('all_targets') and stage.get('rust_pin')==os.environ['EXACT3_PIN']
+        for stage in [stock,linked]):
+        failed.append('Incomplete stock or linked run')
+    if not left or left.keys()!=right.keys(): failed.append('Suite targets differ')
+    for label in sorted(left.keys() & right.keys()):
+        a,b=left[label],right[label]
+        if not a['verified'] or not b['verified']:
+            failed.append('Missing or incomplete test output for '+label)
+        if (a.get('targets')!=b.get('targets') or a['ignored']!=b['ignored'] or
+            a['passed']+a['failed']!=b['passed']+b['failed']):
+            failed.append('Test counts differ for '+label)
+        new=sorted(set(b['failed_names'])-set(a['failed_names']))
+        if new: failed.append(label+' new failures: '+', '.join(new))
+    trace=linked['publication_tests']
+    if not trace['expected'] or trace['missing']: failed.append('Missing publication traces')
+    for name in ['app-data','home-data','exact-web-bake','browser-fixtures',
+                 'rust-fixtures','authored-fixtures','web-library','web-doc']:
+        if not right.get(name,{}).get('passed'): failed.append('No passing tests for '+name)
+    linked['regressions']=failed
+    linked['matches_stock']=not failed
+    return not failed
+
+
+def suite(work,rust,run,clean,stage,full=True,resume=False,stock=False):
+    work.mkdir(parents=True,exist_ok=True)
+    stage['rust_pin']=os.environ['EXACT3_PIN']
+    stage['stock']=stock
     if resume:
         stage.update(json.loads((work/'suite.json').read_text()))
         tree=work/'linked'
+    elif stock:
+        tree=integrate.prepare(work,rust)
+        (tree/'web/build.rs').touch()
     else:
         tree=integrate.install(work,rust,run)
         stage['compiler_pin']=os.environ['K_PIN']
@@ -42,11 +78,23 @@ def suite(work,rust,run,clean,stage,full=True,resume=False):
             p=subprocess.run(command,cwd=tree,stdout=stream,stderr=subprocess.STDOUT,env=dict(settings,WEB_DATA_TRACE=str(trace),**extra))
         text=file.read_text(errors='replace')
         totals=[0,0,0]
+        failed_names=[]
+        finished=0
         for section in re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',text):
             summaries=re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',section)
             if summaries:
-                for i,value in enumerate(summaries[-1]): totals[i]+=int(value)
+                finished+=1
+                counts=list(map(int,summaries[-1]))
+                for i,value in enumerate(counts): totals[i]+=value
+                if counts[1]:
+                    target=re.search(r'(?m)^ +Running (\S+)',section)
+                    name=target[1] if target else 'doc'
+                    block=section.rsplit('\nfailures:\n',1)[-1].split('\ntest result:',1)[0]
+                    failed_names.extend(name+' '+n for n in re.findall(r'(?m)^    (\S.*)$',block))
         info=dict(exit=p.returncode,passed=totals[0],failed=totals[1],ignored=totals[2])
+        info['failed_names']=sorted(failed_names)
+        info['verified']=bool(finished and (not targets or finished==len(targets))
+            and len(failed_names)==totals[1] and p.returncode==(101 if totals[1] else 0))
         if trace.exists():
             records=info['publication_calls']={}
             for line in trace.read_text().splitlines():
@@ -56,7 +104,7 @@ def suite(work,rust,run,clean,stage,full=True,resume=False):
         if p.returncode:
             text=re.sub(r'(?m)^ +(?:Compiling |Blocking waiting )[^\n]*\n','',text)
             err=re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n','',text)
-            out=Path('oracle/failures',label+'.txt')
+            out=Path('oracle/failures',('stock-' if stock else '')+label+'.txt')
             out.parent.mkdir(exist_ok=True)
             out.write_text('\n'.join(line.rstrip() for line in clean(err).splitlines())+'\n')
             info['output']=str(out)
@@ -68,6 +116,9 @@ def suite(work,rust,run,clean,stage,full=True,resume=False):
             tmp.replace(work/'suite.json')
         print(label,info,flush=True)
 
+    build=['cargo','build','--offline','--locked','-p','exact-web-bake']
+    stage['commands'].append(shlex.join(build))
+    subprocess.run(build,cwd=tree,check=True,env=settings)
     execute('app-data','exact-static-web','--lib','--','app_data::')
     execute('home-data','exact-static-web','--test','caltrain-home','--','home_data::')
     execute('authored-data','exact-static-web','--test','authored_data')
@@ -123,19 +174,28 @@ def suite(work,rust,run,clean,stage,full=True,resume=False):
             task=pool.submit(run_batch,matrix,jobs.pop(matrix))
             for label,batch in jobs.items(): run_batch(label,batch)
             task.result()
-    stage['complete']=full and bool(expected) and seen==expected and all(stage[k]['exit']==0 for k in batches+['web-doc']) and all(stage.get(k,{}).get('exit')==0 and stage[k]['passed'] for k in
+    stage['all_targets']=full and len(batches)>0 and all(stage.get(k,{}).get('verified') for k in
+        batches+['web-doc','app-data','home-data','authored-data','exact-web-bake','browser-fixtures',
+                 'rust-fixtures','authored-fixtures','web-library'])
+    stage['complete']=stage['all_targets'] and bool(expected) and seen==expected and all(stage[k]['exit']==0 for k in batches+['web-doc']) and all(stage.get(k,{}).get('exit')==0 and stage[k]['passed'] for k in
         ('app-data','home-data','authored-data','exact-web-bake','browser-fixtures','rust-fixtures','authored-fixtures','web-library'))
+    if stock: return stage['all_targets']
+    control=work/'stock/suite.json'
+    if full and control.is_file():
+        return compare(json.loads(control.read_text()),stage)
     return stage['complete']
 
 
 if __name__=='__main__':
     stage={'commands':[]}
     work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'webdata'
+    stock='--stock' in sys.argv
+    if stock: work=work/'stock'
     def clean(text):
         return text.replace(str(Path('..').resolve()),'$WEB').replace(str(work),'$TMPDIR').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR').replace(os.environ['HOME'],'$HOME')
     def run(*args):
         stage['commands'].append(clean(shlex.join(list(map(str,args)))))
         subprocess.run(args,check=True)
-    ok=suite(work,Path(os.environ['RUST_TREE']),run,clean,stage,'--scope' not in sys.argv,'--resume' in sys.argv)
+    ok=suite(work,Path(os.environ['RUST_TREE']),run,clean,stage,'--scope' not in sys.argv,'--resume' in sys.argv,stock)
     (work/'suite.json').write_text(json.dumps(stage,indent=2)+'\n')
     sys.exit(0 if ok else 1)

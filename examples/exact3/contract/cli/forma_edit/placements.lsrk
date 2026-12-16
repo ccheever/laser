@@ -36,12 +36,22 @@ pub fn cli_splice(text, hashes: Slice[u8], places: Slice[u32], edit order: Slice
 // order. Indices are one-based, with zero for an absent written attribute.
 @export_abi
 pub fn cli_attr_at(spans: Slice[u32], line,col: u32) -> i64:
+	facets fuel
 	if spans.len%3!=0: return -2
 	var found: u32=0
 	for i in 0..<spans.len/3:
 		let p=3*i
 		if spans[p]>1: return -2
-		if found==0 and spans[p]==1 and spans[p+1]==line and spans[p+2]==col: found=i+1
+		if found==0 and spans[p]==1 and spans[p+1]==line and spans[p+2]==col:
+			var rows: Arena[ClCliRow]=arena_new(0)
+			var places: Arena[ClCliPlace]=arena_new(0)
+			var slots: FixedArray[u64,2]=fixed_new()
+			let site=ClPlace(row: line,at: line,literal: col,element: i,order: i,index: i)
+			let key=ClCliRowKey(name: i,value: i,node: i,kind: 0,type_id: CLI_FE_NONE)
+			let id=cl_cli_row_add(edit rows:,edit places:,edit slots: slots.as_mut_slice(),generation: 1,key:,attr: i,fonts: 0,computed: CLI_FE_NONE,within: 0,written: true,site:)
+			let group=cl_cli_row_find(rows:,places:,generation: 1,id:)
+			if group==CLI_FE_NONE: return -3
+			found=rows.at(group).row.attr+1
 	return as_i64(found)
 
 // Expression tags 0 other, 1 number, 2 string, 3 negation. The second
@@ -83,3 +93,9 @@ pub fn cli_style_attr(names,row: Slice[u8], attrs,ids: Slice[u32]) -> i64:
 			else if cli_fe_covers(have: ids.tail(a).take(n), want: ids.tail(b).take(m)): shorthand=i+1
 	if exact!=0: return as_i64(exact)
 	return as_i64(shorthand)
+
+
+@export_abi
+pub fn cli_fe_styles(name,text: Slice[u8],nodes: Slice[u32],edit ids: Slice[u8]) -> u32:
+	facets fuel
+	return cl_cli_row_styles(name:,text:,nodes:,edit ids:)

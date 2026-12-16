@@ -59,3 +59,36 @@ wideDark	k=(peak-0.33)/peak	k=(peak-0.31)/peak
 wideLight	if peak>ceiling: ceiling=peak	if peak>ceiling: ceiling=1.0
 wideCut	else if lum<=0.83077	else if lum<0.83077
 wideZero	rgb[i]=0.33	rgb[i]=0.32
+linkedNative	web or slot==0	web and slot==0
+linkWrite	state[0]=as_u32(grammar.flags)	state[0]=0
+axisDefault	zBits: 0x3f800000	zBits: 0
+plane	return x!=0.0 or y!=0.0	return x!=0.0 and y!=0.0
+none	return filter.count==0	return filter.count!=0
+boxTag	tag: 19,payload: boxes.first	tag: 21,payload: boxes.first
+paletteTag	tag: 27,payload: palette.first	tag: 19,payload: palette.first
+glyphNone	var glyph=KS_FX_ABSENT	var glyph: u32=0
+strokeTag	tag: 29,payload: 0	tag: 27,payload: 0
+legacyRetry	state[15]=2	state[15]=0
+layerColor	rows[at+9]=as_u32(color.bits>>32)	rows[at+9]=0
+layerSpan	rows[at+5]=state[11]	rows[at+5]=state[12]
+layerCount	if n>=rows.len/10	if n>rows.len/10
+insetSide	let shadowed=(side==0 or side==3)	let shadowed=side==0 or side==1
+insetFallback	if reply.tag==7: return base	if reply.tag==7: return reply
+insetProfile	if base.tag==6: return base	if base.tag==5: return base
+insetPair	as_u32(base.bits>>32)	as_u32(base.bits)
+insetAlpha	wide[at+3]	wide[at+2]
+shadowRoute	parsed.status==22	parsed.status==21
+legacyPigment	(legacy>>32)==0	(legacy>>32)!=0
+wirePigment	if wire: return ks_color_wire_text	if not wire: return ks_color_wire_text
+snapshotCells	env.cellBorders=1	env.cellBorders=0
+snapshotScale	env.borderScale=0	env.borderScale=1
+borrowedHalf	wide.len==10: dark=5	wide.len==10: dark=0
+borderIdentity	paint.color=authored	paint.color=source
+borderCap	ks_border_color_publication(paint:,id:)	ks_border_color_publication(paint:,id: 65536)
+scalarStyle	if id==62: row=1	if id==62: row=2
+scalarError	detail: row,needed: 0,available: 0	detail: 0,needed: 0,available: 0
+axisLink	axis: kind==3,css: s	axis: kind==2,css: s
+filterState	ks_backdrop_parse(state: KsGrammar(flags: as_u64(flags))	ks_backdrop_parse(state: KsGrammar(flags: 0)
+paletteLink	ks_symbols_linked(state: KsGrammar(flags: as_u64(flags))	ks_symbols_linked(state: KsGrammar(flags: 0)
+strokeLink	ks_stroke_parse(state: KsGrammar(flags: as_u64(flags))	ks_stroke_parse(state: KsGrammar(flags: 0)
+effectsState	ks_effects_picker(state: KsGrammar(flags: as_u64(flags))	ks_effects_picker(state: KsGrammar(flags: 0)

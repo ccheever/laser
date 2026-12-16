@@ -1,0 +1,35 @@
+// Fixture inputs are byte loans from Rust str. A nonempty anchor must
+// occur at least once. Return -1 on a miss, or -(required+2) on a
+// short destination. No write is made before all sizing succeeds.
+@export_abi
+pub fn at_lists_replace(s, old, fresh: Slice[u8], every: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if old.len==0 or old.len>s.len: return -1
+	var i: u32=0
+	var count: u32=0
+	let end=s.len-old.len
+	while i<=end:
+		if s.eq_at(i,old):
+			count+=1
+			if not every: break
+			i+=old.len
+		else:
+			i+=1
+	if count==0: return -1
+	let needed=as_u64(s.len-count*old.len)+as_u64(count)*as_u64(fresh.len)
+	if needed>0x7ffffffffffffffd: return -2
+	if needed>as_u64(dst.len): return -2-as_i64(needed)
+	i=0
+	var p: u32=0
+	while i<s.len:
+		if count!=0 and i<=end and s.eq_at(i,old):
+			for k in 0..<fresh.len:
+				dst[p]=fresh[k]
+				p+=1
+			i+=old.len
+			count-=1
+		else:
+			dst[p]=s[i]
+			p+=1
+			i+=1
+	return as_i64(p)

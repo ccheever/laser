@@ -197,3 +197,22 @@ pub(crate) fn vectors(cases: &mut Vec<Value>) {
     }
     fs::remove_file(path).unwrap();
 }
+
+pub(crate) fn product_cases(cases: &mut Vec<Value>) {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path();
+    let path = sidecar(out, directory(out).unwrap());
+    let doc = r#"{"toolchain":"tool","app":"app","directory":[0,1,-1,2],"inputs":{},"build":{"target":"dest","key":"k","steps":[{"name":"publication","status":"rebuilt","inputs":[]}],"publication":{"selection":{},"cache_key":"k","executable_bytes":1,"bundle_bytes":2,"open_reused":null,"reinstalled":false,"plan_replaced_in_place":null,"live_plan_revision":null}}}"#;
+    for field in [
+        r#""open_reused":null"#,
+        r#""reinstalled":false"#,
+        r#""plan_replaced_in_place":null"#,
+        r#""live_plan_revision":null"#,
+    ] {
+        let data = doc.replace(field, &format!("{field},{field}"));
+        fs::write(&path, &data).unwrap();
+        let err = why(out, None, "tool").unwrap_err();
+        cases.push(json!(["receipt_raw", data, err]));
+    }
+    fs::remove_file(path).unwrap();
+}

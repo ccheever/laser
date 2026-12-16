@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+ed25519.lsrk	18	1	>	>=	SURVIVED	18	ge=rem[j]>order[j]
+ed25519.lsrk	57	3	225	224	SURVIVED	16	let _=trust_sub(edit f:,r: 120,a: 225,b: 120)
+ed25519.lsrk	64	1	false	true	refused	20	if not trust_scalar(data: sig,start: 32,n: 256,edit rem: scalar): return false
+ed25519.lsrk	95	3	64	65	SURVIVED	16	var digest: FixedArray[u8,64]=fixed_new()
+ed25519.lsrk	137	3	64	65	SURVIVED	13	var digest: FixedArray[u8,64]=fixed_new()

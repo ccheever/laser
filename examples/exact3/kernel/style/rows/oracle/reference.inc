@@ -127,3 +127,26 @@ fn next(state: &mut u64) -> u64 {
     *state ^= *state >> 27;
     state.wrapping_mul(0x2545_f491_4f6c_dd1d)
 }
+fn float(id:StyleId,v:StyleValue<'_>)->u64{
+    match style::ks_rows_float_info(id,v){
+        Ok(x)=>f(x),
+        Err(StyleValueError::WrongKind{style,expected}) if style==id=>match expected{
+            "nonnegative finite length in points/px (percentage shape-margin is not implemented in exact2 v1)"=>1<<32,
+            "nonnegative number"=>2<<32,
+            "number"=>3<<32,
+            _=>panic!("{expected}")
+        },other=>panic!("{other:?}")
+    }
+}
+fn length(id:StyleId,v:StyleValue<'_>,auto:bool)->(u64,u64,u64){
+    match style::ks_rows_length_info(id,v,auto){
+        Ok(Dimension::Auto)=>(0,0,0),
+        Ok(Dimension::Intrinsic(i))=>(1,0,i as u64),
+        Ok(Dimension::Points(x))=>(2,f(x),0),
+        Ok(Dimension::Percent(x))=>(3,f(x),0),
+        Ok(Dimension::Viewport(u,x))=>(8,f(x),u as u64),
+        Err(StyleValueError::WrongKind{style,expected}) if style==id=>(if expected.starts_with("number, px"){13}else{10},0,0),
+        Err(StyleValueError::AutoNotAdmitted{style}) if style==id=>(11,0,0),
+        other=>panic!("{other:?}")
+    }
+}

@@ -33,6 +33,42 @@ mod adapter_private {
     }
 
     #[test]
+    fn optional_quoted_strings() {
+        use crate::resident::{opt, q};
+        assert_eq!(opt(None), "null");
+        assert_eq!(opt(Some("")), "\"\"");
+        assert_eq!(q("a\"λ\\\n\0"), "\"a\\\"λ\\\\\\u000a\\u0000\"");
+        let input = "\u{1f}xλ".repeat(500);
+        assert_eq!(opt(Some(&input)), format!("\"{}\"", "\\u001fxλ".repeat(500)));
+    }
+
+    #[test]
+    fn inherited_controls() {
+        use exact_game_core::authoring::Form;
+        let inner = Member { name: "amount".into(), node: 0, ..Member::default() };
+        let outer = Member { name: "nested".into(), node: 1, defaulted: true,
+                             default: vec![7], ..Member::default() };
+        let description = Description {
+            format: FORMAT, hz: 60, chance: 0,
+            lists: vec![], columns: vec![], tools: vec![], assets: vec![],
+            nodes: vec![Node::Leaf(1),
+                Node::Record(1, vec!["Inner".into(), "a::Inner".into()], Form::Named, vec![inner]),
+                Node::Record(2, vec!["Outer".into(), "a::Outer".into()], Form::Named, vec![outer])],
+        };
+        let desc = crate::Desc::read(&description.export()).unwrap();
+        for (text, source, value, written) in [
+            ("{}", true, "7", "null"),
+            ("{nested: {amount: 9}}", false, "9", "null"),
+            ("{nested: {amount: 9}}", true, "9", "\"9\""),
+        ] {
+            let row = crate::parse::parsed_value(text).unwrap();
+            let fields = crate::describe::fields(&desc, 2, Some(&row), text, source);
+            let child = fields.split_once("\"fields\":[{\"name\":\"amount\"").unwrap().1;
+            assert!(child.contains(&format!("\"value\":\"{value}\",\"written\":{written},")), "{child}");
+        }
+    }
+
+    #[test]
     fn default_strings_and_colours() {
         let description = Description {
             format: FORMAT, hz: 60, chance: 0,

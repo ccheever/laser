@@ -1,15 +1,16 @@
 // Native lifetime for the same portable arenas exercised in replay.
 // Only the test switches and callback cursors cross this boundary.
 owner P3ResidentTree:
-	s: Arena[P3TreeSlot]=arena_new(0)
+	s: Arena[P3NodePage]=arena_new(0)
 	moves: Arena[u32]=arena_new(0)
-	pairs: Arena[P3CacheBlock]=arena_new(0)
+	pairs: Arena[P3PairPage]=arena_new(0)
 	t: P3Tree=P3Tree(root: 0xffffffffffffffff, nodes: 0, free: 0, slots: 0, moved: 0, pairs: 0, listed: false, partial: 0, visits: 0)
 	budget: u64=0
 	mode: u32=0
 	depth: u32=0
 	skip: u64=0
 	capacity: u64=0
+	cleared: u32=0
 	stack: FixedArray[u64, 512]=fixed_new()
 
 	fn change(id: u32, add, stale, listed: bool, visits: u64, x, y, z, i, j, k: f32) -> bool:
@@ -68,44 +69,61 @@ owner P3ResidentTree:
 		depth=walk.depth
 		skip=walk.skip
 		if mode==0:
-			if not t.listed: pairs.clear()
+			if not t.listed:
+				if pairs.len>cleared: cleared=pairs.len
+				pairs.clear()
 		return walk.count
 
 	fn snapshot(edit dst: Slice[u64]) -> bool:
 		facets no_gc
 		if dst.len<12 or not p3_tree_snapshot(t:, edit dst:): return false
-		dst[9]=as_u64(s.len)
+		dst[9]=as_u64(p3_slot_count(s))
 		dst[10]=as_u64(moves.len)
-		dst[11]=as_u64(pairs.len)
+		dst[11]=as_u64(p3_pair_count(pairs))
 		return true
 
 	fn read_row(kind, index: u32, edit dst: Slice[u64]) -> bool:
 		facets no_gc, fuel
 		if dst.len<25: return false
 		if kind==0:
-			if index>=s.len: return false
-			return p3_send_slot(row: s[index], edit dst:)
+			if index>=p3_slot_count(s): return false
+			return p3_send_slot(row: p3_slot_read(s:, index: index), edit dst:)
 		if kind==1:
 			if index>=moves.len: return false
 			dst[0]=as_u64(moves[index])
 			return true
-		if kind!=2 or index>=pairs.len: return false
-		let block=pairs[index]
+		if kind!=2 or index>=p3_pair_count(pairs): return false
+		let block=p3_block_read(pairs:, index:)
 		for j in 0..<17:
 			dst[j]=p3_cache_pick(block:, offset: as_u64(j))
 		return true
 
 	fn copy_row(kind: u32, src: Slice[u64]) -> bool:
-		facets no_gc
+		facets no_gc, fuel
 		if src.len<25: return false
-		if kind==0: return s.push(p3_receive_slot(src))
+		if kind==0:
+			let index=p3_slot_count(s)
+			if not p3_reserve_slots(edit s:, need: as_u64(index)+1): return false
+			return p3_slot_write(edit s:, index:, slot: p3_receive_slot(src))
 		if kind==1: return moves.push(as_u32(src[0]))
-		if kind==2: return pairs.push(p3_block_receive(src))
+		if kind==2:
+			let index=p3_pair_count(pairs)
+			if not p3_reserve_pairs(edit pairs:, capacity: 17*(as_u64(index)+1)): return false
+			return p3_block_write(edit pairs:, index:, block: p3_block_receive(src))
 		return false
 
 	fn finish_copy(src: Slice[u64]) -> bool:
 		facets no_gc
 		if src.len<12: return false
-		if src[9]!=as_u64(s.len) or src[10]!=as_u64(moves.len) or src[11]!=as_u64(pairs.len): return false
+		if src[9]!=as_u64(p3_slot_count(s)) or src[10]!=as_u64(moves.len) or src[11]!=as_u64(p3_pair_count(pairs)): return false
 		t=p3_tree_restore(src)
+		return true
+
+	fn allocations(edit dst: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if dst.len<3: return false
+		let held=p3_tree_heap(nodes: s.len, changes: moves.len, cache: pairs.len, prior: cleared)
+		dst[0]=held.pairs
+		dst[1]=held.moves
+		dst[2]=held.bytes
 		return true

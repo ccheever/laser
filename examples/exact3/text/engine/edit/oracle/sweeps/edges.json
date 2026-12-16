@@ -1,0 +1,36 @@
+{
+  "result": {
+    "passed_per_arm": 1,
+    "refused": 17,
+    "variants": [
+      "_driver_191_27",
+      "_driver_191_56",
+      "_driver_220_22",
+      "_driver_220_36",
+      "_driver_220_52",
+      "_driver_247_36",
+      "_driver_247_52",
+      "_pieces_96_5",
+      "_pieces_97_5",
+      "_placement_19_63",
+      "_profile_81_6",
+      "_profile_81_24",
+      "_profile_92_13",
+      "_profile_92_29",
+      "_profile_92_8",
+      "_profile_92_24",
+      "_storage_6_16"
+    ]
+  },
+  "inputs": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "9a3590088066bae23d9b3d5b473127df270a8673ec874fa03a43a73635a9fabf",
+    "checks": {
+      "edges.py": "fc974bb0ca8d013989d9ee8837cbfdba711cf6b1f63892b8fed8966a62b59951",
+      "edges.lsrk": "234cd1e979c8d83510fe34342cca18acde95d4c33607ea797c98629c5307f234",
+      "test_report.py": "758463e3eab33304d8725cafbf1d5edd93cf7828691a0f8b8ba5d3b9004f64b2",
+      "run.py": "d9a6d80514dcbf299f13dda9999ab6bb107d108f8ef8aa71c216456d73567bc4"
+    }
+  },
+  "command": "python3 oracle/edges.py"
+}

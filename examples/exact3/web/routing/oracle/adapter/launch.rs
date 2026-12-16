@@ -91,14 +91,11 @@ pub(crate) fn document(plan:&Plan,runner:&DevStyleSnapshot,set:&LaunchSet,keep_h
     if k::web_routing_early(&rows).unwrap()==0 {return Ok(Launch::default())}
     let helpers=draft.facts.expr_helpers.get().definitions(false,false)?;
     let url=super::url_prelude(plan);
-    let (text,ends)=strings([name,&url,&helpers,sources::REQUEST_HELPERS].into_iter()
-        .chain(fragments.iter().map(String::as_str)));
+    let fields:Vec<&str>=[name,&url,&helpers,sources::REQUEST_HELPERS].into_iter()
+        .chain(fragments.iter().map(String::as_str)).collect();
     let flags=plan.facts.development as u32 | (keep_headers as u32)<<1 | (super::prelude_encodes(plan) as u32)<<2;
     let mut meta=vec![0;3+set.rows.len()];
-    let mut html=k::write("document",text.len()+4096,|dst|k::web_routing_document(flags,text.as_bytes(),&ends,&rows,&mut meta,dst))
-        .map_err(|_|"invalid launch draft")?;
-    let preconnect=html.split_off(meta[0] as usize);
-    assert_eq!(preconnect.len(),meta[1] as usize);
+    let (html,preconnect)=k::launch_text(flags,&fields,&rows,&mut meta,k::WINDOW)?;
     let sources=meta[3..][..meta[2] as usize].iter().map(|s|*s as usize).collect();
     Ok(Launch{html,preconnect,sources})
 }

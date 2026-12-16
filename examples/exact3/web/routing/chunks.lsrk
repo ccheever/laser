@@ -1,0 +1,135 @@
+// Windows may split scalar encodings. The owner lends bytes from str and
+// publishes UTF-8 only after the entire sequence has been assembled.
+// Link state: input offset up to '#', first non-space plus one, trimmed
+// end, lexical phase, query bit, fragment bit, provider, path bit.
+@export_abi
+pub fn web_routing_link_piece(s: Slice[u8], router: u8, edit state: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if router>1 or state.len!=8 or state[3]>5: return -3
+	if state[0]>0xffffffffffffffff-as_u64(s.len): return -3
+	if dst.len<s.len: return -1
+	var n: u32=0
+	for i in 0..<s.len:
+		if state[5]!=0: break
+		let c=s[i]
+		if c==35:
+			state[5]=1
+			break
+		state[0]+=1
+		if state[3]==0:
+			if c==32: continue
+			state[1]=state[0]
+			state[6]=1
+			if web_routing_slash(c):
+				state[3]=1
+				state[7]=1
+				if router==1: state[6]=2
+			else if c==58 or c==63: state[3]=3
+			else: state[3]=2
+		else if state[3]==1:
+			if web_routing_slash(c): return -3
+			state[3]=5
+		else if state[3]==2:
+			if c==58:
+				state[6]=0
+				state[3]=4
+			else if c==63 or web_routing_slash(c): state[3]=3
+		if c!=32: state[2]=state[0]
+		if c==63: state[4]=1
+		if state[6]==2 and state[4]==0 and c==92: dst[n]=47
+		else: dst[n]=c
+		n+=1
+	return as_i64(n)
+
+// Commit a prefix only when every possible delimiter starting there
+// fits in the window. The next loan starts at the first undecided byte.
+// Flags: final window, yes branch, single replacement. State: phase,
+// consumed bytes and whether to emit the replacement before continuing.
+@export_abi
+pub fn web_routing_cut(s, name: Slice[u8], flags: u32, edit state: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if flags>7 or state.len!=3 or state[0]>2: return -3
+	let hook=(flags&4)!=0
+	let last=(flags&1)!=0
+	let phase=state[0]
+	var width=name.len
+	var pos: u32=0
+	state[2]=0
+	if hook:
+		if name.len==0:
+			if s.len!=0: return -3
+			state[2]=1
+			state[1]=0
+			return 0
+		pos=web_routing_find(s:, key: name, start: 0)
+	else if phase==1:
+		width=10
+		pos=web_routing_find(s:, key: b"/*}else{*/", start: 0)
+	else:
+		if width>4294967290: return -3
+		width+=5
+		pos=web_routing_marker(s:, name:, start: 0, close: phase==2)
+	if pos<s.len:
+		state[1]=pos+width
+		if hook:
+			if phase!=0: return -3
+			state[2]=1
+			state[0]=1
+		else: state[0]=(phase+1)%3
+	else if last:
+		if (hook and phase!=1) or (not hook and phase!=0): return -3
+		state[1]=s.len
+	else:
+		if s.len<width: return -1
+		pos=s.len-width+1
+		state[1]=pos
+	if last and state[1]==s.len and not hook and state[0]!=0: return -3
+	if hook or phase==0 or (phase==1)==((flags&2)!=0): return as_i64(pos)
+	return 0
+
+// Framing is independent of the size of a pre-encoded row. Copy the
+// original bytes, including escapes and partial multibyte scalars.
+@export_abi
+pub fn web_routing_fragment(s: Slice[u8], flags: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if flags>7 or (flags&3)==3: return -3
+	var p: i64=0
+	if (flags&1)!=0: p=web_routing_put(edit dst:, p:, s: b"[")
+	if (flags&2)!=0: p=web_routing_put(edit dst:, p:, s: b",")
+	p=web_routing_put(edit dst:, p:, s:)
+	if (flags&4)!=0: p=web_routing_put(edit dst:, p:, s: b"]")
+	return p
+
+// In compact launch drafts all opaque JS inputs are references. Static
+// literals and the escaped entry name contain no NUL. Never scan the
+// referenced text itself. Return the length of the literal prefix, the
+// number of bytes consumed and a one-based index (zero at end of draft).
+@export_abi
+pub fn web_routing_next_slot(s: Slice[u8], count: u32, edit info: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if info.len<2: return -1
+	let pos=web_routing_find(s:, key: b"\x00", start: 0)
+	if pos==s.len:
+		info[0]=pos
+		info[1]=0
+		return as_i64(pos)
+	var i=pos+1
+	var index: u64=0
+	while i<s.len and s[i]!=0:
+		if s[i]<48 or s[i]>57: return -3
+		index=index*10+as_u64(s[i]-48)
+		if index>as_u64(count): return -3
+		i+=1
+	if i==s.len or index==0: return -3
+	info[0]=i+1
+	info[1]=as_u32(index)
+	return as_i64(pos)
+
+// Only prior files participate. These include rows expanded by pages.
+@export_abi
+pub fn web_routing_duplicate(s, files: Slice[u8], ends: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if not web_routing_valid(s) or not web_routing_offsets(text: files, offsets: ends): return -2
+	let index=web_routing_lookup(text: files, offsets: ends, key: s)
+	if index==4294967295: return 0
+	return as_i64(index)+1

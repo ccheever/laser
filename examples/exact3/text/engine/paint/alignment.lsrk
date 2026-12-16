@@ -1,16 +1,234 @@
 // The first pair holds the group's extent. The second pair is its child.
 // Include a shifted child, or meet a top or bottom group's required height.
 @export_abi
-pub fn te_extent(edit row: Slice[f64], op: u32, down: f64) -> bool:
+pub fn te_extent(arm: bool, edit row: Slice[f64], op: u32, down: f64) -> bool:
 	if row.len<4 or op>2: return false
 	if op==0:
 		let above=row[2]-down
 		let below=row[3]+down
-		if above>row[0] or row[0]!=row[0]: row[0]=above
-		if below>row[1] or row[1]!=row[1]: row[1]=below
+		row[0]=te_paint_max(a: row[0], b: above, arm:)
+		row[1]=te_paint_max(a: row[1], b: below, arm:)
 		return true
 	let required=row[2]+row[3]
 	if required>row[0]+row[1]:
 		if op==1: row[1]=required-row[0]
 		else: row[0]=required-row[1]
 	return true
+
+// A request reads a measured slot, an ancestor link or an opening box.
+// The line owns the row storage across polls. Only the live prefix counts.
+pub record TePaintMeasure:
+	above: f64
+	below: f64
+	align: u32
+	value: f64
+	height: f64
+
+pub record TePaintGroupInput:
+	metrics: TePaintMeasure
+	ascent: f64
+	descent: f64
+	x_height: f64
+	size: f64
+	end: u32
+
+pub record TePaintGroup:
+	box_id: u32
+	parent: u32
+	anchor: u32
+	data: TePaintGroupInput
+	required: f64
+	side: u32
+	attachment: TeAttachment
+	down: f64
+
+pub record TePaintAlignment:
+	cell: u32
+	end: u32
+	phase: u32
+	target: u32
+	depth: u32
+	active: u32
+	count: u32
+	shifted: u32
+
+const TE_PAINT_NONE: u32=0xffffffff
+
+fn te_paint_attachment(group, side: u32, value: f64) -> TeAttachment:
+	return TeAttachment(group:, relative: side, offset_bits: f64_to_bits(value))
+
+fn te_paint_group(box_id, parent, anchor: u32, data: TePaintGroupInput) -> TePaintGroup:
+	let at=te_paint_attachment(group: 0, side: 0, value: 0.0)
+	return TePaintGroup(box_id:, parent:, anchor:, data:, required: 0.0, side: 0, attachment: at, down: 0.0)
+
+@export_abi
+pub fn te_alignment_open(edit groups: Slice[TePaintGroup], root: TePaintGroupInput, first, end: u32) -> TePaintAlignment:
+	requires groups.len>0 and first<=end
+	groups[0]=te_paint_group(box_id: TE_PAINT_NONE, parent: 0, anchor: 0, data: root)
+	return TePaintAlignment(cell: first, end:, phase: 0, target: TE_PAINT_NONE, depth: 0, active: 0, count: 1, shifted: 0)
+
+// The native owner's TeGroupEntry arena maps external box IDs. These
+// dense measurement rows are addressed by the same insertion index.
+fn te_paint_link(edit groups: Slice[TePaintGroup], box_id, parent, slot: u32, data: TePaintGroupInput) -> bool:
+	if box_id==TE_PAINT_NONE or slot>=groups.len or parent>=slot: return false
+	var anchor=groups[parent].anchor
+	if data.metrics.align==3 or data.metrics.align==6: anchor=slot
+	groups[slot]=te_paint_group(box_id:, parent:, anchor:, data:)
+	return true
+
+@export_abi
+pub fn te_alignment_offset(groups: Slice[TePaintGroup], at: TeAttachment) -> f64:
+	requires at.group<groups.len
+	return te_paint_down(g: groups[at.group], at:)
+
+fn te_paint_down(g: TePaintGroup, at: TeAttachment) -> f64:
+	let offset=f64_from_bits(at.offset_bits)
+	if at.relative==3: return g.down+(offset-g.data.metrics.above)
+	if at.relative==6: return g.down+(g.data.metrics.below-offset)
+	return g.down+offset
+
+fn te_paint_relative(parent: TePaintGroupInput, m: TePaintMeasure) -> f64:
+	let size=te_paint_unit(px: parent.size, mode: LU_TRUNC)
+	if m.align==1: return lu_pixels(size/5+64)
+	if m.align==2: return -lu_pixels(size/3+64)
+	if m.align==4: return m.above-parent.ascent
+	if m.align==5:
+		let middle=te_paint_unit(px: (m.above-m.below)*0.5, mode: LU_TRUNC)
+		let x=te_paint_unit(px: parent.x_height*0.5, mode: LU_NEAREST)
+		return lu_pixels(middle)-lu_pixels(x)
+	if m.align==7: return parent.descent-m.below
+	if m.align==8: return -lu_pixels(te_paint_unit(px: m.value, mode: LU_TRUNC))
+	if m.align==9: return -lu_pixels(te_paint_unit(px: m.value*m.height, mode: LU_TRUNC))
+	return 0.0
+
+fn te_paint_adjust(arm: bool, g: TePaintGroup, above, below, down: f64, op: u32) -> TePaintGroup:
+	var changed=g
+	var pair: FixedArray[f64,4]=fixed_new()
+	pair[0]=g.data.metrics.above
+	pair[1]=g.data.metrics.below
+	pair[2]=above
+	pair[3]=below
+	if te_extent(arm:, edit row: pair.as_mut_slice(), op:, down:):
+		var m=g.data.metrics
+		m.above=pair[0]
+		m.below=pair[1]
+		var data=g.data
+		data.metrics=m
+		changed.data=data
+	return changed
+
+fn te_paint_attach(arm: bool, edit groups: Slice[TePaintGroup], parent: u32, m: TePaintMeasure) -> TeAttachment:
+	requires parent<groups.len
+	let g=groups[parent]
+	if m.align==3 or m.align==6:
+		var a=groups[g.anchor]
+		let height=m.above+m.below
+		if a.side==0 or height>a.required:
+			a.side=m.align
+			a.required=height
+			groups[g.anchor]=a
+		if m.align==3: return te_paint_attachment(group: g.anchor, side: 3, value: m.above)
+		return te_paint_attachment(group: g.anchor, side: 6, value: m.below)
+	let down=te_paint_relative(parent: g.data, m:)
+	groups[parent]=te_paint_adjust(arm:, g:, above: m.above, below: m.below, down:, op: 0)
+	return te_paint_attachment(group: parent, side: 0, value: down)
+
+// 0 advances, 1 completes, 2 publishes a slot attachment, 3 requests
+// more storage and 4 refuses a broken parent path. Resolve is top down.
+@export_abi
+pub fn te_alignment_step(arm: bool, edit s: TePaintAlignment, edit groups: Slice[TePaintGroup], edit opening: Slice[u32], context, parent: u32, box: TePaintGroupInput, measured: bool, slot: TePaintMeasure, edit result: TeAttachment) -> u32:
+	facets no_gc, fuel
+	if s.active>=s.count or s.count>groups.len or s.depth>opening.len or s.cell>s.end: return 4
+	let i=s.active
+	var g=groups[i]
+	if s.phase==0:
+		if s.cell==s.end or (i!=0 and s.cell>=g.data.end):
+			if g.side!=0:
+				var op: u32=1
+				if g.side==6: op=2
+				g=te_paint_adjust(arm:, g:, above: g.required, below: 0.0, down: 0.0, op:)
+			if i==0:
+				s.phase=3
+				s.target=1
+			else:
+				if g.data.metrics.align!=0: s.shifted=1
+				g.attachment=te_paint_attach(arm:, edit groups:, parent: g.parent, m: g.data.metrics)
+				s.active=g.parent
+			groups[i]=g
+		else if context!=g.box_id:
+			s.phase=1
+			s.target=context
+		else:
+			s.cell+=1
+			if measured:
+				if slot.align!=0: s.shifted=1
+				let at=te_paint_attach(arm:, edit groups:, parent: i, m: slot)
+				result.group=at.group
+				result.relative=at.relative
+				result.offset_bits=at.offset_bits
+				return 2
+	else if s.phase==1:
+		if s.target==g.box_id or s.target==TE_PAINT_NONE: s.phase=2
+		else:
+			if s.depth>=opening.len: return 3
+			opening[s.depth]=s.target
+			s.depth+=1
+			s.target=parent
+	else if s.phase==2:
+		if s.depth==0: s.phase=0
+		else:
+			if s.count==groups.len: return 3
+			if not te_paint_link(edit groups:, box_id: opening[s.depth-1], parent: i, slot: s.count, data: box): return 4
+			s.depth-=1
+			s.active=s.count
+			s.count+=1
+	else if s.phase==3:
+		if s.target==s.count: return 1
+		if s.target>=s.count or s.target==0: return 4
+		var child=groups[s.target]
+		child.down=te_paint_down(g: groups[child.attachment.group], at: child.attachment)
+		groups[s.target]=child
+		s.target+=1
+	else: return 4
+	return 0
+
+pub record TePaintRequest:
+	tag: u32
+	index: u32
+	groups: u32
+	opening: u32
+
+// Name the input to borrow and the exact backing needed for this poll.
+@export_abi
+pub fn te_alignment_request(s: TePaintAlignment, groups: Slice[TePaintGroup], opening: Slice[u32]) -> TePaintRequest:
+	requires s.depth<=opening.len and s.active<s.count and s.count<=groups.len
+	var q=TePaintRequest(tag: 0, index: 0, groups: s.count, opening: s.depth)
+	if s.phase==0 and s.cell<s.end and (s.active==0 or s.cell<groups[s.active].data.end):
+		q.tag=1
+		q.index=s.cell
+	else if s.phase==1 and s.target!=TE_PAINT_NONE and s.target!=groups[s.active].box_id:
+		q.tag=2
+		q.index=s.target
+		q.opening+=1
+	else if s.phase==2 and s.depth>0:
+		q.tag=3
+		q.index=opening[s.depth-1]
+		q.groups+=1
+	else if s.phase==0 and s.active!=0:
+		q.tag=4
+		q.index=s.active
+	else if s.phase==3 and s.target<s.count:
+		q.tag=5
+		q.index=s.target
+	return q
+
+// walk.rs consumes numeric fields directly. TeExtent stores wire bits.
+pub record TePaintExtent:
+	above: f64
+	below: f64
+
+@export_abi
+pub fn te_alignment_extent(groups: Slice[TePaintGroup]) -> TePaintExtent:
+	requires groups.len>0
+	let m=groups[0].data.metrics
+	return TePaintExtent(above: m.above, below: m.below)

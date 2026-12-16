@@ -66,6 +66,7 @@ impl Drop for File {
 }
 // ORIGINAL 423-489
 fn main() {
+    sqlite::cases();
     let mut cases = vec![
         (vec![], 0, true),
         (vec![], 0, false),
@@ -123,5 +124,97 @@ fn main() {
         println!("\tvar s=EfsWinStep(request: {req}, error: 5, index: 0)");
         println!("\tif efs_win_stage(edit s:, result: 4, next: 7): return false");
         println!("\treturn s.request=={req} and s.error==5\n");
+    }
+}
+
+mod sqlite {
+    use super::{answer, effect, error, io, script, FsError, Kind, TRACE};
+    use std::{cell::RefCell, path::Path};
+    thread_local! { static NAMES:RefCell<Vec<String>>=RefCell::new(Vec::new()); }
+    struct Directory;
+    fn text(p: &Path) -> io::Result<&str> {
+        Ok(p.to_str().unwrap())
+    }
+    impl Directory {
+        fn root(p: &str, create: bool) -> io::Result<Self> {
+            assert_eq!((p, create), ("/data", false));
+            answer(effect(1, 0))?;
+            Ok(Self)
+        }
+        fn kind(&self, name: &str) -> io::Result<Kind> {
+            let at = NAMES.with(|n| {
+                let mut n = n.borrow_mut();
+                n.push(name.to_owned());
+                n.len() - 1
+            });
+            let status = effect(2, at as u32);
+            if status != 3 {
+                answer(status)?;
+            }
+            Ok(Kind {
+                regular: status == 0,
+            })
+        }
+    }
+// ORIGINAL 367-387
+    pub fn cases() {
+        let mut cases = vec![vec![], vec![0, 2, 2, 2, 2], vec![2], vec![5]];
+        for i in 1..=4 {
+            for code in [2, 3, 5, 22] {
+                let mut events = vec![0; i];
+                events.push(code);
+                cases.push(events);
+            }
+        }
+        for (id, events) in cases.into_iter().enumerate() {
+            NAMES.with(|n| n.borrow_mut().clear());
+            script(&events);
+            let result = validate_sqlite_location(Path::new("/data/db"));
+            let code = match result {
+                Ok(()) => 0,
+                Err(e) if e.to_string() == "database and sidecars must be regular files" => 3,
+                Err(e) => *events
+                    .iter()
+                    .find(|c| {
+                        **c != 0
+                            && e.to_string() == io::Error::from_raw_os_error(**c as i32).to_string()
+                    })
+                    .unwrap(),
+            };
+            emit_sqlite(id, code);
+        }
+        for req in [0, 3] {
+            println!("pub fn test_efs_sidecar_idle_{req}() -> bool:");
+            println!("\tvar s=EfsWinStep(request: {req}, error: 7, index: 0)");
+            println!("\tif efs_win_sqlite(edit s:, result: 2): return false");
+            println!("\treturn s.request=={req} and s.error==7\n");
+        }
+        println!("pub fn test_efs_sidecar_short() -> bool:\n\tvar b: FixedArray[u8,9]=fixed_new()");
+        println!("\tvar s=EfsWinStep(request: 2, error: 0, index: 4)");
+        println!("\tif efs_win_sqlite(edit s:, result: 0) or s.request!=2: return false");
+        for (index, cap) in [(0, 1), (1, 9), (2, 5), (3, 5), (4, 9)] {
+            println!("\tif efs_win_sidecar(index: {index}, leaf: b\"db\", edit dst: b.as_mut_slice().take_mut({cap}))!=0: return false");
+        }
+        println!("\treturn b[0]==0\n");
+    }
+    fn emit_sqlite(id: usize, code: u32) {
+        println!("pub fn test_efs_sidecar_{id}() -> bool:");
+        println!("\tvar s=EfsWinStep(request: 1, error: 0, index: 0)");
+        println!("\tvar b: FixedArray[u8,10]=fixed_new()");
+        TRACE.with(|t| {
+            let events=t.borrow();
+            for (i,&(req,at,status)) in events.iter().enumerate() {
+                println!("\tif s.request!={req} or s.index!={at}: return false");
+                if req==2 {
+                    let name=NAMES.with(|n| n.borrow()[at as usize].clone());
+                    let n=name.len();
+                    println!("\tif efs_win_sidecar(index: s.index, leaf: b\"db\", edit dst: b.as_mut_slice().take_mut({n}))!={n}: return false");
+                    let checks=name.bytes().enumerate().map(|(i,c)|format!("b[{i}]!={c}")).collect::<Vec<_>>().join(" or ");
+                    println!("\tif {checks}: return false");
+                }
+                println!("\tif efs_win_sqlite(edit s:, result: {status})!={}: return false",i+1<events.len());
+            }
+        });
+        println!("\treturn s.request==0 and s.error=={code}\n");
     }
 }

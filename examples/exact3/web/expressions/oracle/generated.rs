@@ -26,6 +26,11 @@ fn web_expressions_generated() {
     let census=crate::census::Census::default();
     let head=crate::head::helper(&plain,&census);
     let encoder=crate::routes::encoder(&plain,false);
+    let helpers=wired.facts.expr_helpers.get().definitions(wired.facts.development,false).unwrap();
+    assert!(!helpers.is_empty());
+    let mut with_helpers=0usize;
+    let mut tag_depth=[[0usize;3];8];
+    let mut wire_tags=[0usize;8];
     let mut arg_bytes=vec![];
     let args=["{1}","é","", "🙂"];
     for v in args {
@@ -118,25 +123,50 @@ fn web_expressions_generated() {
             assert_eq!(&dst[..n as usize],want.as_bytes(),"template {s:?}");
             *counts.entry("web_expr_print").or_default()+=1;
             let text=format!("{SCRIPT_START}{s}");
-            let want=script(&plain,text.clone(),false,false,&census).unwrap();
-            let n=k::web_expr_script(text.as_bytes(),head.as_bytes(),&[],encoder.as_bytes(),&mut dst).unwrap();
+            let (owner,defs)=(&wired,helpers.as_str());
+            let want=script(owner,text.clone(),false,false,&census).unwrap();
+            let n=k::web_expr_script(text.as_bytes(),head.as_bytes(),defs.as_bytes(),encoder.as_bytes(),&mut dst).unwrap();
             assert_eq!(n,want.len() as i64,"script {text:?}");
             assert_eq!(&dst[..n as usize],want.as_bytes(),"script {text:?}");
+            with_helpers+=usize::from(!defs.is_empty());
             *counts.entry("web_expr_script").or_default()+=1;
             let tx=r&16!=0;
             let anchor=if tx {"row.decode(parsed)"} else {"value=resource.decode(parsed)"};
             let input=format!("{s}{}{}{}",anchor.repeat((r as usize>>8)%3),r,&anchor[..r as usize%anchor.len()]);
-            let want=crate::number_rows::wire(&wired,input.clone(),tx);
-            assert_eq!(k::wire(if tx {7}else{3},&input),want,"hook {input:?}");
+            let owner=if r&32!=0 {&wired} else {&plain};
+            let flags=(if r&32!=0 {3} else {2}) | (tx as u32)<<2;
+            let want=crate::number_rows::wire(owner,input.clone(),tx);
+            assert_eq!(k::wire(flags,&input),want,"hook {input:?}");
             *counts.entry("web_number_rows").or_default()+=1;
-            let text=Value::str(&s);
-            let scalar=if r&8==0 {text} else {Value::some(text)};
-            let n=k::web_dataset_text(3,r&8!=0,0,s.as_bytes(),&mut dst).unwrap();
-            match scalar::text(&scalar) {
-                Some(Some(v))=>{ assert_eq!(n,v.len() as i64,"text {s:?}");assert_eq!(&dst[..n as usize],v.as_bytes()); }
-                None=>assert_eq!(n,-5,"NUL {s:?}"),
-                _=>unreachable!()
+            // Generate a leaf, then wrap it as the plan does. The ABI
+            // unwraps at most one Some, so all deeper cases arrive as tag 7.
+            let leaf=progress%8;
+            let depth=progress/8%3;
+            let value=match leaf {
+                0=>Value::Unit, 1=>Value::Bool(r&1!=0),
+                2=>Value::Number(f64::from_bits(r)), 3=>Value::str(&s),
+                4=>Value::list(vec![Value::Bool(true)]), 5=>Value::record(vec![]),
+                6=>Value::NONE, _=>Value::some(Value::NONE),
+            };
+            let value=(0..depth).fold(value,|v,_|Value::some(v));
+            let (wrapped,raw)=match &value {Value::Option(Some(inner))=>(true,&**inner),v=>(false,v)};
+            let (tag,bits,input)=match raw {
+                Value::Unit=>(0,0,""), Value::Bool(b)=>(1,*b as u64,""),
+                Value::Number(n)=>(2,n.to_bits(),""),exact_plan::str_value!()=>(3,0,raw.as_str().unwrap()),
+                Value::List(_)=>(4,0,""), Value::Record(_)=>(5,0,""),
+                Value::Option(None)=>(6,0,""), Value::Option(Some(_))=>(7,0,""),
+            };
+            let n=k::web_dataset_text(tag,wrapped,bits,input.as_bytes(),&mut dst).unwrap();
+            match scalar::text(&value) {
+                Some(Some(v))=>{
+                    assert_eq!(n,v.len() as i64,"scalar {leaf} {depth} {bits:x} {s:?}");
+                    assert_eq!(&dst[..n as usize],v.as_bytes(),"scalar {leaf} {depth} {bits:x} {s:?}");
+                }
+                Some(None)=>assert_eq!(n,-4,"omit {leaf} {depth}"),
+                None=>assert_eq!(n,-5,"invalid {leaf} {depth} {s:?}"),
             }
+            tag_depth[leaf as usize][depth as usize]+=1;
+            wire_tags[tag as usize]+=1;
             *counts.entry("web_dataset_text").or_default()+=1;
             let keys=["exact","exact-a","exact-gesture","exact-selection-color","exact-scrollbar-color",
                 "exact-selection-background","exact-slider-thumb-size","bitmap","head-title","accept","symbol-",
@@ -198,11 +228,20 @@ fn web_expressions_generated() {
                 _=>{}
             }
             let n=k::web_dataset_constant(true,false,&input,&mut scratch,&mut meta,&mut dst).unwrap();
+            let mut decoded=vec![0;input.len()];
+            let mut spans=[0;32];
+            let count=k::web_dataset_pairs(&input,&mut decoded,&mut spans).unwrap();
             match std::str::from_utf8(&input) {
-                Err(_)=>assert_eq!(n,-2,"UTF-8 {input:?}"),
+                Err(_)=>assert_eq!((n,count),(-2,-2),"UTF-8 {input:?}"),
                 Ok(raw)=>match serde_json::from_str::<BTreeMap<String,String>>(raw) {
-                    Err(_)=>assert_eq!(n,-9,"fallback {raw:?}"),
+                    Err(_)=>assert_eq!((n,count),(-9,-9),"fallback {raw:?}"),
                     Ok(map)=>{
+                        assert_eq!(count,map.len() as i64,"pairs {input:?}");
+                        let view=|i:u32,n:u32| &decoded[i as usize..(i+n) as usize];
+                        for ((a,b),v) in map.iter().zip(spans.chunks_exact(4)) {
+                            assert_eq!(view(v[0],v[1]),a.as_bytes(),"key {input:?}");
+                            assert_eq!(view(v[2],v[3]),b.as_bytes(),"value {input:?}");
+                        }
                         let fields=map.into_iter().map(|(a,b)|format!("{}:{}",quote(&a),quote(&b))).collect::<Vec<_>>();
                         let want=format!("({{{}}})",fields.join(","));
                         assert_eq!(n,want.len() as i64,"map {raw:?} {want:?}");
@@ -210,12 +249,16 @@ fn web_expressions_generated() {
                     }
                 }
             }
+            *counts.entry("web_dataset_pairs").or_default()+=1;
             *counts.entry("web_dataset_constant").or_default()+=1;
             progress+=1;
         }
     }
     let compared=dataset::compare_paint(&plain,seed,1_000_000);
     for (name,n) in ["web_dataset_collect","web_dataset_program"].into_iter().zip(compared) {counts.insert(name,n);}
+    assert!(tag_depth.iter().flatten().all(|&n|n>0));
+    assert_eq!(with_helpers,counts["web_expr_script"]);
+    assert!(wire_tags.iter().all(|&n|n>0));
     std::fs::write(std::env::var("EXPR_COUNTS").unwrap(),
-        serde_json::to_vec(&serde_json::json!({"seed":seed,"counts":counts})).unwrap()).unwrap();
+        serde_json::to_vec(&serde_json::json!({"seed":seed,"counts":counts,"nonempty_helpers":with_helpers,"leaf_by_wrapper_depth":tag_depth,"dataset_wire_tags":wire_tags})).unwrap()).unwrap();
 }

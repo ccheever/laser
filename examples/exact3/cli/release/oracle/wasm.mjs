@@ -182,6 +182,17 @@ for(const [kind,label,...args] of JSON.parse(fs.readFileSync('symbols.json'))){
         assert.equal(run({frames:invalid}),-2,label)
     }
 }
+for(const count of [0,1,4294967295]) for(const cut of [0,1]){
+    const session=at(8), walk=slice(9,2)
+    mem.fill(90,session,session+24)
+    call(k.laser_xcli_migration_open(session,count,cut,walk,base+128))
+    assert.equal(mem[base+128],Number(count!==0))
+    assert.equal(mem.readUInt32LE(at(9)),count)
+    assert.equal(mem.readUInt32LE(at(9)+4),cut)
+    const absent=4294967295
+    assert.deepEqual([...new Uint32Array(mem.buffer,session,6)],count
+        ? [absent,3,absent,1,absent,2] : Array(6).fill(0x5a5a5a5a))
+}
 for(const [label,inventory,prior,root,trace,expected] of JSON.parse(fs.readFileSync('migration.json'))){
     const files=at(10),span=at(11)
     const paths=trace.slice(1).filter((row,i)=>trace[i][7]===4).map(row=>Buffer.from(row[4]))

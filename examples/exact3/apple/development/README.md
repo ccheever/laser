@@ -13,7 +13,11 @@ Experimental interface. Names omit exact_host_ unless specified. See coverage fo
 
 ## Reproduction
 
-Set RUST_TREE to the pinned source and use the port environment. Run `./check.sh` or `./check.sh bench` for the checks including timings. Use `./check.sh k` for the standalone K builds. To sample selection faults run `kmutate selections.lsrk --root . --run './check.sh sample'`. Scaffolding line counts are in evidence.json.
+Set RUST_TREE to the pinned source and use the port environment. Run `./check.sh` or `./check.sh bench` for the checks including timings. Use `./check.sh k` for the standalone K builds. Scaffolding line counts are in evidence.json.
+
+For a changed implementation set `file` to its filename and run
+`kmutate "$file" --root . --max 40 --jobs 2 --fast "./check.sh sample $file" --run './check.sh sample' --out "oracle/${file%.lsrk}.tsv"`.
+The focused stage selects Wasm tests that call the file directly or through helpers. The second stage runs the whole Wasm replay on survivors. The compiler and replay input hashes are in oracle/samples.json.
 
 See [the audit response](AUDIT-RESPONSE.md) for the boundary checks, mutation results and mixed binary controls.
 
@@ -21,6 +25,6 @@ See [the audit response](AUDIT-RESPONSE.md) for the boundary checks, mutation re
 
 Adapter total 303 physical lines. `calls.py` (48), `flags.rs` (27), `history.rs` (44), `ledger.rs` (32), `lookup.rs` (11), `overlay.py` (47), `selections.rs` (38), `stream.rs` (44), `writer.rs` (12).
 
-Harness and tests total 1065 physical lines. `check.sh` (6), `check.py` (264), `history.rs` (79), `history_tests.lsrk` (25), `index.rs` (31), `index_tests.lsrk` (26), `integration.py` (62), `probe.rs` (184), `tests.lsrk` (337), `tickets_tests.lsrk` (12), `wasm.js` (14), `wire_probe.rs` (25).
+Harness and tests total 1114 physical lines. `check.sh` (6), `check.py` (274), `history.rs` (79), `history_tests.lsrk` (25), `index.rs` (31), `index_tests.lsrk` (26), `integration.py` (62), `probe.rs` (184), `sweep.py` (39), `tests.lsrk` (337), `tickets_tests.lsrk` (12), `wasm.js` (14), `wire_probe.rs` (25).
 
 The driver records each test binary’s peak resident set in bytes. This includes the harness, fixtures and linked dependencies. It excludes the separate compiler processes. The mutation samples are separate runs. See `oracle/samples.json` for the compiler and input hashes of each sweep. The full check verifies the sample rows against the source and reruns the faults in `oracle/faults`.

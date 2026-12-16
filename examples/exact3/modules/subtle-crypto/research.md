@@ -63,3 +63,13 @@
 [observed] Archive ee5437ad47 on 3214567e passed 130 reference and 30 supplemental K cases per arm. Lean approved 797 sites and kept checks at 416 per target. The full check rejected 35 fixed changes, matched 10,000,000 generated cases and passed 6 original, 10 registry and 4 supplemental tests. All 16 operation probes rejected the original Rust bypass and detected an altered K result. The ignored-result control failed as required.
 
 [observed] Seven alternating release pairs for 10,000 AES-GCM seals had median times of Rust 1.899 ms and K 12.203 ms. Median peak RSS was 2,080,768 and 2,048,000 bytes. The host was shared.
+
+## Round 4 replay
+
+[observed] Export 3075ac82d4 on 3214567e passed 130 Rust-derived and 30 supplemental K tests on each native arm and Wasm. Lean approved 797 sites and retained 416 checks per target. All 35 fixed edits produced named test failures. The release differential compared 10,000,000 generated cases and observed 38,920 changed public answers on sampled repeats. Its partial Rust fallback failed with `missing K call sc_p_verify in p_verify`. The ordinary overlay passed 6 crate, 10 registry and 4 supplemental tests. All 16 fixed probes detected bypasses and changed answers. The separate discard control failed as required.
+
+[observed] The generated bindings differed only in the command comment across two scratch directories on this Mac. Replacing the source path made the watched digests equal. The Linux reviewer ran the preceding revision’s native stages. This comparison did not test the revised probes on Linux.
+
+[observed] For 10,000 AES-GCM seals, the seven-pair release medians were Rust 1.838 ms and K 10.893 ms. Median peak RSS was 2,080,768 and 2,064,384 bytes respectively on the shared host.
+
+[observed] In an additional scratch trial the selective fallback called K first with the generated arguments, discarded that result and returned the original Rust answer. The comparison failed with `ignored K result sc_p_verify in p_verify at 0`. This trial is separate from the automatic selective bypass and fixed discard controls.

@@ -2510,3 +2510,296 @@ the sampled time on return. The existing public session tests
 exercise the same calls with compiled handlers, including the
 AppKit pointer paths. The adapter now holds one typed argument
 iterator and a single result loan across all five paths.
+
+## Region position
+
+The mounted loan table already carried a position handle. The
+session owns its parent and cut and supplies a typed copy to
+the adapter at registration. Core name and text providers still own
+the strings. The session requests the two identifier iterators in
+order. Name lookup and placement use the same parent generation.
+The fixture extracts position and for_each_test_identifier from
+the pin. It supplies names with a duplicate across the two sources
+and observes the callbacks before and after both kinds of change.
+
+The feedback adapter holds a mutable loan of the window program.
+Reading position through a method borrowing the whole region failed
+E0502. Reading from the disjoint port field works for this path.
+
+## Layout iterator faults
+
+The first independent sweep changed an uncover request into a
+measurement application. Both use a zero selection flag, so the
+original projection could not distinguish them for a first header.
+The replay now rejects a request to the wrong provider. It also
+checks the terminal phase after every refusal and exhaustion.
+
+## MountedRegion layout requirement
+
+The integration test the_window_payload_keeps_the_region_and_prepared_sizes
+requires an exact layout on 64-bit hosts. Removing RegionPosition
+shrunk the debug MountedRegion by 16 bytes. The field now holds a
+typed projection from K op 217 immediately after registration. The
+provider uses that immutable projection for placement, feedback and
+row updates. Name lookups read the authoritative K position directly.
+The restored field also avoids borrowing the mutable window program
+to read its parent. The unmodified layout test will check the result.
+
+## Reusing the styles pane provider
+
+The session overlay reuses the styles group's adapter with the
+joined ABI namespace. The original operands stay in SavedPane
+and the core turn. A probe extracts the pinned apply method and
+compares 192 input sets with all eight refusal positions and
+success, including the partially updated saved and live operands.
+The same probe covers detent token boundaries and saturating
+conversion of pixel widths to units. This replaces the Rust
+property loop in the overlay. It leaves the allocation and layout
+callbacks in Rust and gives no additional rung credit.
+
+## Snapshot reads
+
+Mutation cells use the data group's offset from a zero start plus
+the full host start, with an overflow check. This preserves the
+host address width. The page case has its own gate. A mounted book
+can supply a tail even with DATA disabled. Mutation reads need no
+book. Missing failure cells return Value::NONE. The standalone
+probe borrows the three original functions, a book with shuffled
+page declarations and a graph logging every slot read. Truncated
+tables exercise mutation fallback and are excluded from the page
+case because the original takes direct indices for all five cells.
+
+## Resource failure messages
+
+The failure reader table is sorted. cp_data_failure_cell from
+the data group resolves the graph address. A missing reader,
+a nonrecord value and a nonstring detail each fall through to
+the book for head failures. Page failures use only their own
+detail or the default. The probe extracts the original lookup,
+failure_cell and failed_resources methods. It compares all
+three resource indices independently, both pagination choices,
+multiple malformed messages and the order of returned names.
+The Rust callback keeps references to the original strings.
+
+## Book loan ordering
+
+Five extracted public methods run against a book that logs every
+request. The raw read can use the graph without a book. On a
+settled read a failed head ends the query before a pending or
+value read. A pending value requires the comparison with the
+stand-in from op 51. The account probe checks an absent seal
+and an existing seal before and after the enabling call.
+The adapter forwards the mutable borrow only during enable.
+The data provider still holds the typed values and seals.
+
+## Visible failure reads
+
+One K continuation holds the chosen target across missing sites
+and each node's binding and enclosing region walk. Resource lookup
+wins even if the mutation would have succeeded. Each row request
+uses the existing failure_visit logic. The pinned probe records
+resource calls, mutation addresses, missing occurrences and
+evaluation order for direct bindings and conditional subjects.
+Typed code, values, contexts and evaluator errors stay in the
+adapter. The real component cases also exercise op 68.
+
+## Nested failure observation
+
+A component argument lowers before entering. A derive consumes
+its budget before lowering even if it then uses the inner scope.
+The delegate's result can replace a successful evaluation only
+for settled derives. A refusal from that delegate preserves the
+evaluated value. The probe borrows all three original methods,
+observes the chain and budget seen in the evaluator and simulates
+a child consuming one more step. The caller regains the chain
+and depth while retaining that budget charge. The outer query
+maps depth and iteration errors to the original bound error and
+other errors to a miss.
+
+## Canonical section sequence
+
+The original canonical_encode omits the cached value read when
+pagination or a seed requests that omission. The old bridge still
+encoded the entire value before asking K to skip it. The new
+cursor borrows only the selected cells. The graph probe extracts
+the original data block and records each indexed access along
+with the actual bytes, work count and book call. A skipped value
+uses an empty span while the other cell spans remain mandatory.
+The host supplies typed route, timer, book and scene callbacks.
+
+## Action hook lifetime
+
+All six-step installation and clearing sequences run both mounted
+and unmounted. A drop probe observes whether a new callback
+remains live and whether the old one was retired. An inspection
+after every change checks needs_geometry. The adapter holds the
+Rc across calls. It retires or accepts it only on a K instruction.
+The owner also selects the hook for the evaluator and settlement
+notifications. Reading a reused reply buffer must clear both
+lifetime flags even when the caller inspects without writing.
+
+### Mounted design edit ordering
+
+Replacing the style decision alone left the adapter in charge of which
+binding could trigger a lookup. Op 226 checks the sequence of borrowed
+nodes and bindings, lowering, static and dynamic changes and the first
+failure. The K cursor reuses cp_style_replay. Constructing the next
+typed plan still requires the plan crate's private structure parts.
+
+### Direct slot storage beyond the command budget
+
+The previous packer conflated the command fast path budget and the
+persistence depth. K now reports the needed byte capacity independently
+of the parent cursor. In the nine new pinned calls, a depth-65 live
+value survives set_slots_direct but cannot be reloaded by the plan
+persistence reader. This requires a separate live transfer path.
+
+### Live values at the persistence boundary
+
+A live Value can carry a NaN child with a specific payload, either
+infinity or more than 64 parents. Refusing any of those changes
+the immediate read. K now decodes live bytes iteratively using the
+plan pool's existing allocation and release functions. Postorder
+instructions also let the adapter rebuild the borrowed public
+view without applying persistence policy to it. The original
+strict plan decoder and command budget are unchanged.
+
+### Stable pending write positions
+
+Op 229 uses the original Rust method twice, once on the entire
+batch and once on each successive prefix. This exposes the view
+invalidation sequence, including writes that replace the same id
+in one call. The replay compares those positions and a digest over
+the final ordered prefix, including all retained tree bytes.
+
+### Live queue and borrowed command views
+
+The special loan map retained complete Rust arguments beyond the
+action interpreter budget and on nonfinite input. Op 230 shares the
+direct writer's live decoder and stores all argument lists in K.
+The existing persistence caller and its exceptional loan tests remain.
+The integration check requires zero external loans and a 70,010-byte
+argument list read, in addition to the oversized evaluator callback.
+
+### Action result acceptance
+
+Keeping live values in K exposed a separate persistence check for
+computed action stores. The plan reader still decides whether to
+admit a computed result. Reusing the live view only after that check
+preserves the fallback. The adapter now has no Value::from_bytes or
+Value::to_bytes calls. The pinned Rust oracle still uses both.
+
+### Omitted slot reads
+
+The emitter skipped a seeded first slot but the adapter previously
+fetched it anyway. K now enumerates the requested graph values before
+serializing. Op 232 extracts the original slot loop and observes
+indexing on the borrowed table separately from output bytes and work.
+It covers empty tables and each possible router position through
+fourteen slots for every flag combination.
+
+### Action width
+
+The adapter previously conflated plan width with the evaluator's
+instruction workspace. A short action on the last slot of a large
+plan fell back before K could check any instruction. Dynamic loans
+now match the plan. K selects the numeric or mixed implementation
+on the final tags and the original program counter is checked on
+both sides of the old width limit.
+
+### Initializer ordering and allocation
+
+The first mount pass can carry a checked candidate. The late pass
+publishes directly into a reserved cell. The oracle extracts both loops
+and records callback order as well as graph, boot and journal effects.
+The first integrated run of the wider action path found a one-cell
+allocation regression. The adapter now holds the common parent frames,
+walk cursor and short write list on the stack. Larger live loans and
+write lists still grow on demand.
+
+### Program installation
+
+A failed derive or guard leaves a prefix of the sparse executable
+and guard tables. A late failure can leave completed actions.
+The probe extracts the original loops and records all attempted
+lowering calls, the sparse slot mask, completed counts and timer result.
+The K cursor controls the two passes. The adapter lends typed steps,
+route metadata and the timer callback. The first K test used |= on
+a slice element and failed with “invalid assignment target”. Explicit
+read, bitwise OR and assignment compiled.
+
+### Window and keyed setup
+
+The pin asks a kept program for its index before filtering out a
+windowed parent. It asks for the contextual fallback only after
+finding a windowed parent. The bridge preserves this order, including
+the rows callback for a discarded index. The test extracts the
+original decisions with typed callbacks recording their invocations.
+It uses the original NodeType value and includes independent switches
+for the product and property masks.
+
+### Initial binding order
+
+A found rule with no field terminates lookup. Only an absent rule can
+reach another provider. A static paint literal terminates before any
+evaluator request. The original loop supplied 8,192 combinations
+of provider and product flags, including lower, evaluation and style
+failures. The Rust probe lends the individual provider replies.
+
+### Publication during layout
+
+The original publication block supplies a theme only for a present
+property. A style publication with a missing value must report type
+mismatch without a provider call. The control mask can excuse a
+malformed property but never a failed style. The harness records
+the provider calls, journal, final error, graph target and view.
+
+### Region owner across callbacks
+
+The parent can coincide with the cut. In that case the newly
+captured site must be visible to attachment immediately. The parent
+can also reappear later. The probe preserves the exact initial
+attachment block and stops at the installation provider choice.
+It observes the attached owner separately from the final owner and
+uses all 64 bits of a slot and generation pair.
+
+### Acceptance between preparation and installation
+
+Live time can stage successfully before the book refuses. A completed
+pair can also be discarded at turn acceptance. Op 240 observes the
+callback order, the two installed flags and what the delivered-name
+provider sees. The original data group provides the DELIVERED bit.
+
+### Launch router
+
+The optional location callback must never run after router refusal.
+The probe compares every combination of declaration, link, override,
+launch failure, router result, optional location result and warning.
+One existing declaration mutation also matched the new router branch.
+The extended anchor in mutations.py produces the same change to the
+original action writer. All 1,169 anchors match once.
+
+### Presence in the admission map
+
+A count of zero still denotes a present key. A local package may
+require data even when the displayed widget declares no resource.
+The probe extracts the original needs_data and uses_data functions
+and links the public root-font predicate. The K reader and clock
+checks compare the full name, including its byte width.
+
+### Candidate initialization order
+
+A kept image can be present without an active work book. A clock
+can use host facts even on a product without data. The provider
+for account enablement can return an error that the original caller
+discards. The harness combines all three cases with initial lowering
+failure and records callback order and the private candidate fields.
+
+### Modal carry
+
+The data group filter consumes integer ids. K now performs the
+byte comparisons for the session, preserving empty strings, UTF-8
+and repeated names. The bridge borrows only the selected literals.
+The probe compares 5,488 combinations of semantic tags, style
+bindings, ids, dynamic values and node boundaries. Duplicate
+entries are checked before the session applies its normal show rule.

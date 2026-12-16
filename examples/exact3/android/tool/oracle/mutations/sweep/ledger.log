@@ -1,7 +1,6 @@
 kmutate: ledger.lsrk: 181 possible faults, trying 181; unchanged copy passed in 3 s
-kmutate: ledger.lsrk: 181 seeded, 176 refused, 0 timed out, 5 SURVIVED
-  SURVIVED ledger.lsrk:35  `676` -> `677`   var events: FixedArray[u32,676]=fixed_new()
-  SURVIVED ledger.lsrk:37  `n!=676` -> `false`   if n!=676: return 0xfffffffe
+kmutate: ledger.lsrk: 181 seeded, 177 refused, 0 timed out, 4 SURVIVED
+  SURVIVED ledger.lsrk:35  `832` -> `833`   var events: FixedArray[u32,832]=fixed_new()
   SURVIVED ledger.lsrk:43  `2` -> `3`   for k in 0..<2:
   SURVIVED ledger.lsrk:44  `0` -> `1`   var parent: u32=0
   SURVIVED ledger.lsrk:50  `0` -> `1`   if p==0 or events[p]!=7 or events[p+9]>0x7fffffff: return 0xfffffffe

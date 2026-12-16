@@ -20,7 +20,7 @@ def view_import():
 
 def harvest():
     prepare()
-    for file, additions in [('data_split',['publication','policies']),('data_library',['adapter/semantic','examples','adapter/initializers','initializers']),('data_arms',['adapter/selector','harvest'])]:
+    for file, additions in [('data_split',['publication','policies']),('data_library',['reference_facts','examples','adapter/initializers','initializers']),('data_arms',['adapter/selector','harvest'])]:
         with (regions/(file+'.rs')).open('a') as out:
             if file=='data_arms': out.write('\n'+view_import())
             for add in additions:

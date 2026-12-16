@@ -1,16 +1,26 @@
 fn gv_objects_job(i: u32) -> GvPreparedJob:
 	return GvPreparedJob(ticket: 4294967296+as_u64(i), command: i*4+2, pipeline: i, layout: 1, stages: 0, fresh: 0, minimums: 0, pass: 0, made: 0, result: 0, finished: 0)
 
+fn gv_objects_test_turn(ticket: u64, turn: u32) -> GvCompileTurn:
+	return GvCompileTurn(batch: 1, ticket:, thread: 0, nanos: 0, from_cpu: 0, to_cpu: 0, beside: 0, warm: 0, fault: 0, turn:)
+
+fn gv_objects_batch_context() -> GvContextLease:
+	return GvContextLease(generation: 1, instance: 1, physical: 1, device: 1, queue: 1, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle: 0, lost: 0)
+
 @export_abi
 pub fn gv_objects_batch_trace(edit q: Slice[u64]) -> u32:
 	facets fuel
 	var jobs: Arena[GvPreparedJob]=arena_new(0)
+	var turns: Arena[GvCompileTurn]=arena_new(0)
+	var first_back=false
+	var device=gv_objects_batch_context()
 	let n=as_u32(q[0])
 	for i in 0..<n:
-		if gv_objects_deal(edit jobs:, job: gv_objects_job(i))!=0: return 3
+		let job=gv_objects_job(i)
+		if gv_objects_schedule(edit jobs:, edit turns:, job:, turn: gv_objects_test_turn(ticket: job.ticket, turn: 0))!=0: return 3
 	for j in 0..<n:
 		let i=n-1-j
 		let code=q[i+1]
 		if code==4294967296: continue
-		if not gv_objects_return(edit jobs:, ticket: as_u64(i)+4294967296, made: 4294967313+as_u64(i), result: as_i32(as_u32(code))): return 4
-	return gv_objects_batch(jobs:, edit q: q.tail_mut(n+1))
+		if gv_objects_complete(edit jobs:, turns:, batch: 1, ticket: as_u64(i)+4294967296, made: 4294967313+as_u64(i), result: as_i32(as_u32(code)), edit first_back:)!=0: return 4
+	return gv_objects_batch(jobs:, edit device:, edit q: q.tail_mut(n+1))

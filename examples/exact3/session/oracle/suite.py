@@ -3,6 +3,7 @@ import hashlib
 import json
 from replay_result import complete
 import os
+import re
 from pathlib import Path
 import runpy
 import shlex
@@ -42,11 +43,14 @@ def replay_source(dest):
     imports=[line for line in rows if line.startswith("from ")]
     for i,line in enumerate(imports):
         if line.startswith('from "engine_registry.lsrk"'):
-            imports[i]=line.rstrip()+(", ses_engine_registry, ses_engine_make, ses_engine_made, ses_engine_lend, "
-                "ses_engine_compare, ses_engine_dropped, ses_engine_post, ses_engine_posted, ses_engine_consumed\n")
+            header,names=line.rstrip().split(" import ",1)
+            extra=("ses_engine_registry","ses_engine_make","ses_engine_made","ses_engine_lend",
+                   "ses_engine_compare","ses_engine_dropped","ses_engine_post","ses_engine_posted","ses_engine_consumed")
+            unique=dict.fromkeys([*names.split(", "),*extra])
+            imports[i]=header+" import "+", ".join(unique)+"\n"
     providers=[]
     staged=set()
-    for name in ("abandoned","calls","visit","targets","compiled","slots","candidate","selected"):
+    for name in ("abandoned","calls","visit","targets","compiled","slots","candidate","selected","source_files","hits","work"):
         header=f'from "{name}.lsrk" import '
         if not any(line.startswith(header) for line in imports):
             continue
@@ -61,6 +65,34 @@ def replay_source(dest):
                 providers.append(line.removeprefix("pub ") if line.startswith("pub fn ses_") else line)
         staged.add(name+".lsrk")
     return "".join(imports+providers+[line for line in rows if not line.startswith("from ")])
+
+
+def qualify_replay(dest,program):
+    """The test driver links every object, including private helpers.
+
+    Keep the library sources and imports intact. Give each repeated
+    function in the replay root a distinct native name, with the same
+    spelling at its local calls. Ignore byte strings and comments.
+    """
+    visited=set()
+    functions=set()
+    def visit(text):
+        for name in re.findall(r'^from "([^"]+)" import ',text,re.M):
+            if name in visited:
+                continue
+            visited.add(name)
+            child=(dest/name).read_text()
+            functions.update(re.findall(r"^(?:pub )?fn (\w+)\(",child,re.M))
+            visit(child)
+    visit(program)
+    local=set(re.findall(r"^(?:pub )?fn (\w+)\(",program,re.M))
+    aliases={key:"ses_replay_"+key for key in functions & local}
+    if not aliases:
+        return program
+    assert not set(aliases.values()) & (functions | local)
+    assert not any(name.startswith("test_") for name in aliases)
+    pattern=r'(?m)b?"(?:\\.|[^"\\])*"|//[^\n]*|\b[A-Za-z_]\w*'
+    return re.sub(pattern,lambda m:aliases.get(m[0],m[0]),program)
 
 
 def cases(group):
@@ -83,8 +115,11 @@ def cases(group):
                     os.chdir(root)
         os.chdir(group)
         if group in ("checks","sources","carriers","jobs","editing","selection","history","resident",
-                     "host_edits","hosting","origin","driver","inspect"):
+                     "host_edits","hosting","origin","launch","driver","inspect","commands"):
             tests=runpy.run_path("oracle/render.py")["replay"]()
+            if group=="commands" and (root/"cli/sources.order").exists():
+                os.chdir(root/"cli")
+                tests+="\n"+namespaced("cli",runpy.run_path("oracle/render.py")["replay"]())
             if group=="resident":
                 tests+="\n"+Path("../oracle/registry_replay.lsrk").read_text()
             if group=="history":
@@ -124,6 +159,9 @@ def replay(groups,full,incremental=False):
                 # The compiler returns failed cases on stdout even on a nonzero exit.
                 try:
                     details=json.loads(error.output)
+                    for entry in details.get("entries",[]):
+                        if entry.get("error"):
+                            print("Joined replay entry",entry.get("path"),entry["error"][-2000:],flush=True)
                     print("Joined replay failures",details.get("failures",[])[:10],
                           details.get("entry_errors",[]),flush=True)
                 except (ValueError,AttributeError):
@@ -149,6 +187,7 @@ def replay(groups,full,incremental=False):
                 report["cases"][name]=tests.count("pub fn test_")
                 assert report["cases"][name]>0,name
                 out.write("\n"+tests+"\n")
+        suite.write_text(qualify_replay(dest,suite.read_text()))
         print("Joined replay",report["cases"],flush=True)
         report["replay_sha256"]=hashlib.sha256(suite.read_bytes()).hexdigest()
         previous=Path("suite.json")

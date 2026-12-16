@@ -1,0 +1,44 @@
+// Consume a verified packed artifact, keeping offsets into that same
+// immutable loan. Words 0 and 1 contain interned key and record identities.
+// The first nine words feed registration. The suffix indexes each module.
+@export_abi
+pub fn gv_queue_project(s: Slice[u8], edit q: Slice[u64]) -> u32:
+	facets fuel
+	var r=GMReader(p: 0, err: 0)
+	let v=gm_record(s:, edit r:, kind: GM_VK)
+	if r.err!=0 or r.p!=s.len: return 2
+	let n=s.read_u32_le(v.payload)
+	if n!=s.read_u32_le(v.reflection+32): return 2
+	if q.len<9 or n>(q.len-9)/5: return 3
+	for i in 2..<9:
+		q[i]=0
+	if gm_requires_f16(s:, v:): q[2]=1
+	q[5]=as_u64(n)
+	r.p=v.reflection+40
+	var pos=v.payload+8
+	var local: FixedArray[u8, 192]=fixed_new()
+	for i in 0..<n:
+		let e=gm_entry(s:, edit r:)
+		let groups=s.read_u32_le(e.bindings)
+		for j in 0..<groups:
+			let bound=as_u64(s.read_u32_le(e.bindings+8+18*j))+1
+			if bound>q[3]: q[3]=bound
+		let attrs=s.read_u32_le(e.vertex_inputs)
+		for j in 0..<attrs:
+			let location=as_u64(s.read_u32_le(e.vertex_inputs+8+4*j))+1
+			if location>q[4]: q[4]=location
+		if e.stage==0: q[6]+=1
+		let words=s.read_u32_le(pos)
+		let p=9+5*i
+		q[p]=as_u64(pos+8)
+		q[p+1]=as_u64(words)
+		for axis in 0..<3:
+			q[p+2+axis]=0
+		if e.stage==3:
+			let module=s.tail(pos+8).take(words*4)
+			if gm_local_size(s: module, edit dst: local.as_mut_slice())!=12: q[7]=1
+			else:
+				for axis in 0..<3:
+					q[p+2+axis]=as_u64(local.as_slice().read_u32_le(axis*4))
+		pos+=8+words*4
+	return 0

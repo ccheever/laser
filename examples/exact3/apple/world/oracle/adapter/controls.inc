@@ -6,20 +6,6 @@ fn aw_rust(v:k::GhView)->ViewFacts {
     ViewFacts{points:[v.x,v.y],scale:v.scale,safe:[v.top,v.right,v.bottom,v.left]}
 }
 
-fn aw_stash_bytes(bytes: &mut Vec<u8>, size: u64, text: &str) {
-    bytes.resize(size as usize, 0);
-    let mut copied = 0;
-    loop {
-        let loan = k::aw_loan(size, copied).unwrap();
-        if loan.n == 0 { break; }
-        let start = loan.at as usize;
-        let stop = start + loan.n as usize;
-        let n = k::aw_stash(&text.as_bytes()[start..stop], &mut bytes[start..stop]).unwrap();
-        assert_eq!(n, loan.n);
-        copied += u64::from(n);
-    }
-}
-
 impl WorldSession {
     fn aw_take(&self,cap:Option<usize>)->Option<String> {
         let mut slot=self.stashed_record.lock().unwrap_or_else(|e|e.into_inner());
@@ -63,7 +49,7 @@ fn aw_panicked(payload:Box<dyn std::any::Any+Send>)->String {
     loop {
         op=k::aw_panic(op,value.is_some()).unwrap();
         value=match op {
-            0=>return aw_session_message(4,0)+&value.unwrap()+&aw_session_message(5,0),
+            0=>return aw_message_with(&aw_session_message(4,0),&value.unwrap(),&aw_session_message(5,0)),
             1=>payload.downcast_ref::<&str>().map(|s|(*s).to_owned()),
             2=>payload.downcast_ref::<String>().cloned(),
             3=>payload.downcast_ref::<exact_game_core::data::refusal::Fragment>().map(|f|format!("{f:?}")),

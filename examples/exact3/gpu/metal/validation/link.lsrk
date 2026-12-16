@@ -1,3 +1,4 @@
+from "gm_preflight.lsrk" import gm_stage
 from "gm_validation.lsrk" import gm_validation_clip
 pub fn gm_validation_link() -> bool:
-	return gm_validation_clip(x: 4, y: 1, w: 5, h: 5, width: 9, height: 6)
+	return gm_stage(held: false, vertex: true, reflected: true)==2 and gm_validation_clip(x: 4, y: 1, w: 5, h: 5, width: 9, height: 6)

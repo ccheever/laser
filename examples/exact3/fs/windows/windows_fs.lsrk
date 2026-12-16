@@ -24,3 +24,20 @@ pub fn efs_win_final(capacity: u64, length: u32) -> u64:
 	if length==0: return 0
 	if as_u64(length)<capacity: return 1
 	return as_u64(length)+1
+
+// Target::pin. Start by cloning the root. A child request at index i
+// keeps its parent in slot i. The final part is the leaf, never opened.
+// Successful completion exposes the retained parent count and leaf index.
+pub fn efs_win_pin(edit s: EfsWinStep, count, result: u32) -> bool:
+	if s.request!=1 and s.request!=2: return false
+	if s.request==2:
+		if s.index>=count or count-s.index<=1: return false
+	if result!=0:
+		s.error=result
+		s.request=0
+		return false
+	if s.request==2: s.index+=1
+	s.request=0
+	if count==0 or s.index>=count-1: return false
+	s.request=2
+	return true

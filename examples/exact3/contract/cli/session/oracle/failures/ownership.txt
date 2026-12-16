@@ -10,3 +10,23 @@ check cx.lsrk: FAILED (0.18 ms, 2 diags, 0/0 checks deleted)
   [LSR0203] Error line 3:1 (110..137): public record CliResolverLoan needs a nonempty Copy layout with fixed-width numbers, bool or public record fields
 laser check incremental_session.lsrk
 incremental_session.lsrk: K line 2: driver.lsrk: No such file or directory (os error 2)
+
+## Rechecked on 3214567e49a7c269f30b969994aa3e2fde1541a2
+
+$ laser check cache.lsrk
+cache.lsrk: K line 3: public record fields require a fixed-width integer, float, bool or shared record
+
+$ laser check cx.lsrk
+check cx.lsrk: FAILED (0.53 ms, 2 diags, 0/0 checks deleted)
+  [LSR0101] Error line 4:2 (139..165): unknown type `ContractOverlays`
+  [LSR0203] Error line 3:1 (110..137): public record CliResolverLoan needs a nonempty Copy layout with fixed-width numbers, bool or public record fields
+
+$ laser check retained.lsrk
+retained.lsrk: K line 3: public record fields require a fixed-width integer, float, bool or shared record
+
+$ laser check session.lsrk
+./session.lsrk: K line 2: use a scalar, Slice[T] or edit name: Slice[T] in fn inputs
+
+$ laser check incremental_session.lsrk
+incremental_session.lsrk: K line 2: ./driver.lsrk: No such file or directory (os error 2)
+

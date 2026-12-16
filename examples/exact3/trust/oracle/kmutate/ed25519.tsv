@@ -1,0 +1,446 @@
+file	line	class	was	became	result	seconds	source
+ed25519.lsrk	3	3	32	33	refused	1	fn trust_scalar(data: Slice[u8], start,n: u32, edit rem: FixedArray[u8,32]) -> bool:
+ed25519.lsrk	3	3	32	31	refused	5	fn trust_scalar(data: Slice[u8], start,n: u32, edit rem: FixedArray[u8,32]) -> bool:
+ed25519.lsrk	6	1	true	false	refused	11	var canonical=true
+ed25519.lsrk	7	1	<	<=	refused	1	for step in 0..<n:
+ed25519.lsrk	8	2	-	+	refused	8	let bit=n-1-step
+ed25519.lsrk	8	2	-	+	refused	8	let bit=n-1-step
+ed25519.lsrk	8	3	1	0	refused	19	let bit=n-1-step
+ed25519.lsrk	8	3	1	2	refused	11	let bit=n-1-step
+ed25519.lsrk	9	2	&	|	refused	12	var carry=(as_u32(data[start+(bit>>3)])>>(bit&7))&1
+ed25519.lsrk	9	2	>>	<<	refused	45	var carry=(as_u32(data[start+(bit>>3)])>>(bit&7))&1
+ed25519.lsrk	9	2	+	-	refused	13	var carry=(as_u32(data[start+(bit>>3)])>>(bit&7))&1
+ed25519.lsrk	9	2	>>	<<	refused	13	var carry=(as_u32(data[start+(bit>>3)])>>(bit&7))&1
+ed25519.lsrk	9	2	&	|	refused	45	var carry=(as_u32(data[start+(bit>>3)])>>(bit&7))&1
+ed25519.lsrk	9	3	7	8	refused	38	var carry=(as_u32(data[start+(bit>>3)])>>(bit&7))&1
+ed25519.lsrk	9	3	3	2	refused	42	var carry=(as_u32(data[start+(bit>>3)])>>(bit&7))&1
+ed25519.lsrk	9	3	3	4	refused	39	var carry=(as_u32(data[start+(bit>>3)])>>(bit&7))&1
+ed25519.lsrk	9	3	1	0	refused	34	var carry=(as_u32(data[start+(bit>>3)])>>(bit&7))&1
+ed25519.lsrk	9	3	7	6	refused	30	var carry=(as_u32(data[start+(bit>>3)])>>(bit&7))&1
+ed25519.lsrk	9	3	1	2	refused	32	var carry=(as_u32(data[start+(bit>>3)])>>(bit&7))&1
+ed25519.lsrk	10	1	<	<=	refused	1	for j in 0..<32:
+ed25519.lsrk	10	3	32	31	refused	158	for j in 0..<32:
+ed25519.lsrk	10	3	32	33	refused	11	for j in 0..<32:
+ed25519.lsrk	11	2	+	-	refused	12	let v=as_u32(rem[j])*2+carry
+ed25519.lsrk	11	3	2	1	refused	128	let v=as_u32(rem[j])*2+carry
+ed25519.lsrk	11	3	2	3	refused	26	let v=as_u32(rem[j])*2+carry
+ed25519.lsrk	13	2	>>	<<	refused	26	carry=v>>8
+ed25519.lsrk	13	3	8	9	refused	77	carry=v>>8
+ed25519.lsrk	13	3	8	7	refused	34	carry=v>>8
+ed25519.lsrk	14	1	true	false	refused	36	var ge=true
+ed25519.lsrk	15	1	<	<=	refused	1	for k in 0..<32:
+ed25519.lsrk	15	3	32	31	SURVIVED	39	for k in 0..<32:
+ed25519.lsrk	15	3	32	33	refused	64	for k in 0..<32:
+ed25519.lsrk	16	2	-	+	refused	19	let j=31-k
+ed25519.lsrk	16	3	31	30	refused	29	let j=31-k
+ed25519.lsrk	16	3	31	32	refused	13	let j=31-k
+ed25519.lsrk	17	1	rem[j]!=order[j]	false	refused	7	if rem[j]!=order[j]:
+ed25519.lsrk	17	1	rem[j]!=order[j]	true	refused	34	if rem[j]!=order[j]:
+ed25519.lsrk	17	1	!=	==	refused	34	if rem[j]!=order[j]:
+ed25519.lsrk	18	1	>	>=	SURVIVED	32	ge=rem[j]>order[j]
+ed25519.lsrk	20	1	ge	false	refused	31	if ge:
+ed25519.lsrk	20	1	ge	true	refused	9	if ge:
+ed25519.lsrk	21	1	false	true	refused	33	canonical=false
+ed25519.lsrk	22	3	0	1	refused	153	var borrow: u32=0
+ed25519.lsrk	23	1	<	<=	refused	0	for j in 0..<32:
+ed25519.lsrk	23	3	32	31	refused	38	for j in 0..<32:
+ed25519.lsrk	23	3	32	33	refused	30	for j in 0..<32:
+ed25519.lsrk	24	2	-	+	refused	15	let v=as_u32(rem[j])+256-as_u32(order[j])-borrow
+ed25519.lsrk	24	2	+	-	refused	15	let v=as_u32(rem[j])+256-as_u32(order[j])-borrow
+ed25519.lsrk	24	2	-	+	refused	41	let v=as_u32(rem[j])+256-as_u32(order[j])-borrow
+ed25519.lsrk	24	3	256	257	refused	16	let v=as_u32(rem[j])+256-as_u32(order[j])-borrow
+ed25519.lsrk	24	3	256	255	refused	51	let v=as_u32(rem[j])+256-as_u32(order[j])-borrow
+ed25519.lsrk	26	2	>>	<<	refused	14	borrow=1-(v>>8)
+ed25519.lsrk	26	2	-	+	refused	40	borrow=1-(v>>8)
+ed25519.lsrk	26	3	8	9	refused	41	borrow=1-(v>>8)
+ed25519.lsrk	26	3	8	7	refused	52	borrow=1-(v>>8)
+ed25519.lsrk	26	3	1	0	refused	17	borrow=1-(v>>8)
+ed25519.lsrk	26	3	1	2	refused	50	borrow=1-(v>>8)
+ed25519.lsrk	29	3	405	404	refused	7	fn trust_init_point(edit f: FixedArray[u64,405], key: Slice[u8]) -> bool:
+ed25519.lsrk	29	3	405	406	refused	2	fn trust_init_point(edit f: FixedArray[u64,405], key: Slice[u8]) -> bool:
+ed25519.lsrk	31	3	15	16	refused	39	f[15]=1
+ed25519.lsrk	31	3	1	0	refused	59	f[15]=1
+ed25519.lsrk	31	3	1	2	refused	43	f[15]=1
+ed25519.lsrk	31	3	15	14	refused	50	f[15]=1
+ed25519.lsrk	32	3	30	29	refused	32	f[30]=1
+ed25519.lsrk	32	3	1	0	refused	41	f[30]=1
+ed25519.lsrk	32	3	1	2	refused	40	f[30]=1
+ed25519.lsrk	32	3	30	31	refused	30	f[30]=1
+ed25519.lsrk	33	3	90	91	refused	42	f[90]=1
+ed25519.lsrk	33	3	90	89	refused	47	f[90]=1
+ed25519.lsrk	33	3	1	2	refused	40	f[90]=1
+ed25519.lsrk	33	3	1	0	refused	31	f[90]=1
+ed25519.lsrk	34	3	1	2	refused	35	f[150]=1
+ed25519.lsrk	34	3	150	149	refused	34	f[150]=1
+ed25519.lsrk	34	3	1	0	refused	130	f[150]=1
+ed25519.lsrk	34	3	150	151	refused	49	f[150]=1
+ed25519.lsrk	35	3	210	211	refused	17	f[210]=1
+ed25519.lsrk	35	3	1	0	refused	52	f[210]=1
+ed25519.lsrk	35	3	210	209	refused	118	f[210]=1
+ed25519.lsrk	35	3	1	2	refused	20	f[210]=1
+ed25519.lsrk	36	3	60	59	refused	52	let _=trust_fe_load(edit f:,at: 60,data: b"\x1a\xd5\x25\x8f\x60\x2d\x56\xc9\xb2\xa7\x25\x95\x60\xc7\x2c\x69\x5c\xdc\xd6\xfd\x31\xe2\xa4\xc0\xfe\x53\x6e\xcd\xd3\x36\x69\x21")
+ed25519.lsrk	36	3	60	61	refused	43	let _=trust_fe_load(edit f:,at: 60,data: b"\x1a\xd5\x25\x8f\x60\x2d\x56\xc9\xb2\xa7\x25\x95\x60\xc7\x2c\x69\x5c\xdc\xd6\xfd\x31\xe2\xa4\xc0\xfe\x53\x6e\xcd\xd3\x36\x69\x21")
+ed25519.lsrk	37	3	75	76	refused	155	let _=trust_fe_load(edit f:,at: 75,data: b"\x58\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66")
+ed25519.lsrk	37	3	75	74	refused	50	let _=trust_fe_load(edit f:,at: 75,data: b"\x58\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66\x66")
+ed25519.lsrk	38	3	75	76	refused	35	let _=trust_mul(edit f:,r: 105,a: 60,b: 75)
+ed25519.lsrk	38	3	75	74	refused	63	let _=trust_mul(edit f:,r: 105,a: 60,b: 75)
+ed25519.lsrk	38	3	60	61	refused	39	let _=trust_mul(edit f:,r: 105,a: 60,b: 75)
+ed25519.lsrk	38	3	105	106	refused	41	let _=trust_mul(edit f:,r: 105,a: 60,b: 75)
+ed25519.lsrk	38	3	60	59	refused	31	let _=trust_mul(edit f:,r: 105,a: 60,b: 75)
+ed25519.lsrk	38	3	105	104	refused	26	let _=trust_mul(edit f:,r: 105,a: 60,b: 75)
+ed25519.lsrk	39	3	180	179	refused	41	let _=trust_fe_load(edit f:,at: 180,data: b"\xa3\x78\x59\x13\xca\x4d\xeb\x75\xab\xd8\x41\x41\x4d\x0a\x70\x00\x98\xe8\x79\x77\x79\x40\xc7\x8c\x73\xfe\x6f\x2b\xee\x6c\x03\x52")
+ed25519.lsrk	39	3	180	181	refused	108	let _=trust_fe_load(edit f:,at: 180,data: b"\xa3\x78\x59\x13\xca\x4d\xeb\x75\xab\xd8\x41\x41\x4d\x0a\x70\x00\x98\xe8\x79\x77\x79\x40\xc7\x8c\x73\xfe\x6f\x2b\xee\x6c\x03\x52")
+ed25519.lsrk	40	3	195	196	refused	15	let _=trust_fe_load(edit f:,at: 195,data: b"\xb0\xa0\x0e\x4a\x27\x1b\xee\xc4\x78\xe4\x2f\xad\x06\x18\x43\x2f\xa7\xd7\xfb\x3d\x99\x00\x4d\x2b\x0b\xdf\xc1\x4f\x80\x24\x83\x2b")
+ed25519.lsrk	40	3	195	194	refused	36	let _=trust_fe_load(edit f:,at: 195,data: b"\xb0\xa0\x0e\x4a\x27\x1b\xee\xc4\x78\xe4\x2f\xad\x06\x18\x43\x2f\xa7\xd7\xfb\x3d\x99\x00\x4d\x2b\x0b\xdf\xc1\x4f\x80\x24\x83\x2b")
+ed25519.lsrk	41	3	135	134	refused	33	let _=trust_fe_load(edit f:,at: 135,data: key)
+ed25519.lsrk	41	3	135	136	refused	83	let _=trust_fe_load(edit f:,at: 135,data: key)
+ed25519.lsrk	44	3	135	136	refused	35	let _=trust_mul(edit f:,r: 240,a: 135,b: 135)
+ed25519.lsrk	44	3	240	241	refused	37	let _=trust_mul(edit f:,r: 240,a: 135,b: 135)
+ed25519.lsrk	44	3	135	136	refused	105	let _=trust_mul(edit f:,r: 240,a: 135,b: 135)
+ed25519.lsrk	44	3	135	134	refused	75	let _=trust_mul(edit f:,r: 240,a: 135,b: 135)
+ed25519.lsrk	44	3	240	239	refused	48	let _=trust_mul(edit f:,r: 240,a: 135,b: 135)
+ed25519.lsrk	44	3	135	134	refused	26	let _=trust_mul(edit f:,r: 240,a: 135,b: 135)
+ed25519.lsrk	45	3	180	181	refused	33	let _=trust_mul(edit f:,r: 255,a: 240,b: 180)
+ed25519.lsrk	45	3	255	256	refused	121	let _=trust_mul(edit f:,r: 255,a: 240,b: 180)
+ed25519.lsrk	45	3	255	254	refused	38	let _=trust_mul(edit f:,r: 255,a: 240,b: 180)
+ed25519.lsrk	45	3	240	241	refused	44	let _=trust_mul(edit f:,r: 255,a: 240,b: 180)
+ed25519.lsrk	45	3	180	179	refused	41	let _=trust_mul(edit f:,r: 255,a: 240,b: 180)
+ed25519.lsrk	45	3	240	239	refused	41	let _=trust_mul(edit f:,r: 255,a: 240,b: 180)
+ed25519.lsrk	46	3	255	254	refused	22	let _=trust_add(edit f:,r: 255,a: 255,b: 210)
+ed25519.lsrk	46	3	210	209	refused	38	let _=trust_add(edit f:,r: 255,a: 255,b: 210)
+ed25519.lsrk	46	3	210	211	refused	40	let _=trust_add(edit f:,r: 255,a: 255,b: 210)
+ed25519.lsrk	46	3	255	256	refused	42	let _=trust_add(edit f:,r: 255,a: 255,b: 210)
+ed25519.lsrk	46	3	255	254	refused	44	let _=trust_add(edit f:,r: 255,a: 255,b: 210)
+ed25519.lsrk	46	3	255	256	refused	33	let _=trust_add(edit f:,r: 255,a: 255,b: 210)
+ed25519.lsrk	47	3	210	209	refused	22	let _=trust_sub(edit f:,r: 240,a: 240,b: 210)
+ed25519.lsrk	47	3	210	211	refused	137	let _=trust_sub(edit f:,r: 240,a: 240,b: 210)
+ed25519.lsrk	47	3	240	241	refused	34	let _=trust_sub(edit f:,r: 240,a: 240,b: 210)
+ed25519.lsrk	47	3	240	239	refused	50	let _=trust_sub(edit f:,r: 240,a: 240,b: 210)
+ed25519.lsrk	47	3	240	239	refused	29	let _=trust_sub(edit f:,r: 240,a: 240,b: 210)
+ed25519.lsrk	47	3	240	241	refused	28	let _=trust_sub(edit f:,r: 240,a: 240,b: 210)
+ed25519.lsrk	48	1	false	true	refused	29	let _=trust_power(edit f:,r: 270,a: 255,root: false)
+ed25519.lsrk	48	3	255	256	refused	31	let _=trust_power(edit f:,r: 270,a: 255,root: false)
+ed25519.lsrk	48	3	270	271	refused	74	let _=trust_power(edit f:,r: 270,a: 255,root: false)
+ed25519.lsrk	48	3	270	269	refused	129	let _=trust_power(edit f:,r: 270,a: 255,root: false)
+ed25519.lsrk	48	3	255	254	refused	24	let _=trust_power(edit f:,r: 270,a: 255,root: false)
+ed25519.lsrk	49	3	240	239	refused	55	let _=trust_mul(edit f:,r: 285,a: 240,b: 270)
+ed25519.lsrk	49	3	285	286	refused	143	let _=trust_mul(edit f:,r: 285,a: 240,b: 270)
+ed25519.lsrk	49	3	270	269	refused	99	let _=trust_mul(edit f:,r: 285,a: 240,b: 270)
+ed25519.lsrk	49	3	240	241	refused	29	let _=trust_mul(edit f:,r: 285,a: 240,b: 270)
+ed25519.lsrk	49	3	270	271	refused	39	let _=trust_mul(edit f:,r: 285,a: 240,b: 270)
+ed25519.lsrk	49	3	285	284	refused	38	let _=trust_mul(edit f:,r: 285,a: 240,b: 270)
+ed25519.lsrk	50	1	true	false	refused	25	let _=trust_power(edit f:,r: 120,a: 285,root: true)
+ed25519.lsrk	50	3	285	286	refused	135	let _=trust_power(edit f:,r: 120,a: 285,root: true)
+ed25519.lsrk	50	3	285	284	refused	65	let _=trust_power(edit f:,r: 120,a: 285,root: true)
+ed25519.lsrk	50	3	120	119	refused	37	let _=trust_power(edit f:,r: 120,a: 285,root: true)
+ed25519.lsrk	50	3	120	121	refused	34	let _=trust_power(edit f:,r: 120,a: 285,root: true)
+ed25519.lsrk	51	3	300	301	refused	127	let _=trust_mul(edit f:,r: 300,a: 120,b: 120)
+ed25519.lsrk	51	3	120	119	refused	147	let _=trust_mul(edit f:,r: 300,a: 120,b: 120)
+ed25519.lsrk	51	3	120	119	refused	45	let _=trust_mul(edit f:,r: 300,a: 120,b: 120)
+ed25519.lsrk	51	3	300	299	refused	40	let _=trust_mul(edit f:,r: 300,a: 120,b: 120)
+ed25519.lsrk	51	3	120	121	refused	31	let _=trust_mul(edit f:,r: 300,a: 120,b: 120)
+ed25519.lsrk	51	3	120	121	refused	30	let _=trust_mul(edit f:,r: 300,a: 120,b: 120)
+ed25519.lsrk	52	1	not trust_fe_equal(f:,a: 285,b: 300)	false	refused	26	if not trust_fe_equal(f:,a: 285,b: 300):
+ed25519.lsrk	52	1	not trust_fe_equal(f:,a: 285,b: 300)	true	refused	37	if not trust_fe_equal(f:,a: 285,b: 300):
+ed25519.lsrk	52	1	not	(removed)	refused	36	if not trust_fe_equal(f:,a: 285,b: 300):
+ed25519.lsrk	52	3	285	284	refused	30	if not trust_fe_equal(f:,a: 285,b: 300):
+ed25519.lsrk	52	3	300	301	refused	34	if not trust_fe_equal(f:,a: 285,b: 300):
+ed25519.lsrk	52	3	285	286	refused	131	if not trust_fe_equal(f:,a: 285,b: 300):
+ed25519.lsrk	52	3	300	299	refused	32	if not trust_fe_equal(f:,a: 285,b: 300):
+ed25519.lsrk	53	3	195	196	refused	41	let _=trust_mul(edit f:,r: 120,a: 120,b: 195)
+ed25519.lsrk	53	3	120	119	refused	36	let _=trust_mul(edit f:,r: 120,a: 120,b: 195)
+ed25519.lsrk	53	3	195	194	refused	124	let _=trust_mul(edit f:,r: 120,a: 120,b: 195)
+ed25519.lsrk	53	3	120	119	refused	99	let _=trust_mul(edit f:,r: 120,a: 120,b: 195)
+ed25519.lsrk	53	3	120	121	refused	48	let _=trust_mul(edit f:,r: 120,a: 120,b: 195)
+ed25519.lsrk	53	3	120	121	refused	32	let _=trust_mul(edit f:,r: 120,a: 120,b: 195)
+ed25519.lsrk	54	3	300	301	refused	36	let _=trust_mul(edit f:,r: 300,a: 120,b: 120)
+ed25519.lsrk	54	3	120	121	refused	144	let _=trust_mul(edit f:,r: 300,a: 120,b: 120)
+ed25519.lsrk	54	3	300	299	refused	139	let _=trust_mul(edit f:,r: 300,a: 120,b: 120)
+ed25519.lsrk	54	3	120	121	refused	69	let _=trust_mul(edit f:,r: 300,a: 120,b: 120)
+ed25519.lsrk	54	3	120	119	refused	57	let _=trust_mul(edit f:,r: 300,a: 120,b: 120)
+ed25519.lsrk	54	3	120	119	refused	44	let _=trust_mul(edit f:,r: 300,a: 120,b: 120)
+ed25519.lsrk	55	1	not	(removed)	refused	23	if not trust_fe_equal(f:,a: 285,b: 300): return false
+ed25519.lsrk	55	1	not trust_fe_equal(f:,a: 285,b: 300)	true	refused	31	if not trust_fe_equal(f:,a: 285,b: 300): return false
+ed25519.lsrk	55	1	false	true	SURVIVED	29	if not trust_fe_equal(f:,a: 285,b: 300): return false
+ed25519.lsrk	55	1	not trust_fe_equal(f:,a: 285,b: 300)	false	SURVIVED	32	if not trust_fe_equal(f:,a: 285,b: 300): return false
+ed25519.lsrk	55	3	285	284	refused	136	if not trust_fe_equal(f:,a: 285,b: 300): return false
+ed25519.lsrk	55	3	300	301	refused	38	if not trust_fe_equal(f:,a: 285,b: 300): return false
+ed25519.lsrk	55	3	300	299	refused	31	if not trust_fe_equal(f:,a: 285,b: 300): return false
+ed25519.lsrk	55	3	285	286	refused	25	if not trust_fe_equal(f:,a: 285,b: 300): return false
+ed25519.lsrk	56	1	(f[120]&1)==as_u64(key[31]>>7)	false	refused	29	if (f[120]&1)==as_u64(key[31]>>7):
+ed25519.lsrk	56	1	(f[120]&1)==as_u64(key[31]>>7)	true	refused	32	if (f[120]&1)==as_u64(key[31]>>7):
+ed25519.lsrk	56	1	==	!=	refused	29	if (f[120]&1)==as_u64(key[31]>>7):
+ed25519.lsrk	56	2	>>	<<	refused	33	if (f[120]&1)==as_u64(key[31]>>7):
+ed25519.lsrk	56	2	&	|	refused	42	if (f[120]&1)==as_u64(key[31]>>7):
+ed25519.lsrk	56	3	120	121	refused	33	if (f[120]&1)==as_u64(key[31]>>7):
+ed25519.lsrk	56	3	7	6	refused	39	if (f[120]&1)==as_u64(key[31]>>7):
+ed25519.lsrk	56	3	1	2	refused	37	if (f[120]&1)==as_u64(key[31]>>7):
+ed25519.lsrk	56	3	31	32	refused	59	if (f[120]&1)==as_u64(key[31]>>7):
+ed25519.lsrk	56	3	31	30	SURVIVED	62	if (f[120]&1)==as_u64(key[31]>>7):
+ed25519.lsrk	56	3	1	0	refused	41	if (f[120]&1)==as_u64(key[31]>>7):
+ed25519.lsrk	56	3	120	119	SURVIVED	47	if (f[120]&1)==as_u64(key[31]>>7):
+ed25519.lsrk	56	3	7	8	refused	26	if (f[120]&1)==as_u64(key[31]>>7):
+ed25519.lsrk	57	3	225	226	refused	41	let _=trust_sub(edit f:,r: 120,a: 225,b: 120)
+ed25519.lsrk	57	3	225	224	SURVIVED	79	let _=trust_sub(edit f:,r: 120,a: 225,b: 120)
+ed25519.lsrk	57	3	120	119	refused	56	let _=trust_sub(edit f:,r: 120,a: 225,b: 120)
+ed25519.lsrk	57	3	120	119	refused	48	let _=trust_sub(edit f:,r: 120,a: 225,b: 120)
+ed25519.lsrk	57	3	120	121	refused	30	let _=trust_sub(edit f:,r: 120,a: 225,b: 120)
+ed25519.lsrk	57	3	120	121	refused	29	let _=trust_sub(edit f:,r: 120,a: 225,b: 120)
+ed25519.lsrk	58	3	135	136	refused	35	let _=trust_mul(edit f:,r: 165,a: 120,b: 135)
+ed25519.lsrk	58	3	165	164	refused	53	let _=trust_mul(edit f:,r: 165,a: 120,b: 135)
+ed25519.lsrk	58	3	165	166	refused	49	let _=trust_mul(edit f:,r: 165,a: 120,b: 135)
+ed25519.lsrk	58	3	120	121	refused	46	let _=trust_mul(edit f:,r: 165,a: 120,b: 135)
+ed25519.lsrk	58	3	135	134	refused	30	let _=trust_mul(edit f:,r: 165,a: 120,b: 135)
+ed25519.lsrk	58	3	120	119	refused	28	let _=trust_mul(edit f:,r: 165,a: 120,b: 135)
+ed25519.lsrk	59	1	true	false	refused	12	return true
+ed25519.lsrk	61	3	405	404	refused	1	fn trust_ed25519_prep(key,sig: Slice[u8],edit scalar: FixedArray[u8,32],edit f: FixedArray[u64,405]) -> bool:
+ed25519.lsrk	61	3	32	31	refused	6	fn trust_ed25519_prep(key,sig: Slice[u8],edit scalar: FixedArray[u8,32],edit f: FixedArray[u64,405]) -> bool:
+ed25519.lsrk	61	3	405	406	refused	4	fn trust_ed25519_prep(key,sig: Slice[u8],edit scalar: FixedArray[u8,32],edit f: FixedArray[u64,405]) -> bool:
+ed25519.lsrk	61	3	32	33	refused	2	fn trust_ed25519_prep(key,sig: Slice[u8],edit scalar: FixedArray[u8,32],edit f: FixedArray[u64,405]) -> bool:
+ed25519.lsrk	63	1	!=	==	refused	7	if key.len!=32 or sig.len!=64: return false
+ed25519.lsrk	63	1	false	true	SURVIVED	28	if key.len!=32 or sig.len!=64: return false
+ed25519.lsrk	63	1	key.len!=32 or sig.len!=64	false	SURVIVED	29	if key.len!=32 or sig.len!=64: return false
+ed25519.lsrk	63	1	key.len!=32 or sig.len!=64	true	refused	11	if key.len!=32 or sig.len!=64: return false
+ed25519.lsrk	63	1	or	and	SURVIVED	35	if key.len!=32 or sig.len!=64: return false
+ed25519.lsrk	63	1	!=	==	refused	8	if key.len!=32 or sig.len!=64: return false
+ed25519.lsrk	63	3	64	65	refused	41	if key.len!=32 or sig.len!=64: return false
+ed25519.lsrk	63	3	32	33	refused	22	if key.len!=32 or sig.len!=64: return false
+ed25519.lsrk	63	3	64	63	refused	17	if key.len!=32 or sig.len!=64: return false
+ed25519.lsrk	63	3	32	31	refused	12	if key.len!=32 or sig.len!=64: return false
+ed25519.lsrk	64	1	false	true	SURVIVED	28	if not trust_scalar(data: sig,start: 32,n: 256,edit rem: scalar): return false
+ed25519.lsrk	64	1	not trust_scalar(data: sig,start: 32,n: 256,edit rem: scalar)	false	refused	35	if not trust_scalar(data: sig,start: 32,n: 256,edit rem: scalar): return false
+ed25519.lsrk	64	1	not	(removed)	refused	13	if not trust_scalar(data: sig,start: 32,n: 256,edit rem: scalar): return false
+ed25519.lsrk	64	1	not trust_scalar(data: sig,start: 32,n: 256,edit rem: scalar)	true	refused	8	if not trust_scalar(data: sig,start: 32,n: 256,edit rem: scalar): return false
+ed25519.lsrk	64	3	32	31	refused	42	if not trust_scalar(data: sig,start: 32,n: 256,edit rem: scalar): return false
+ed25519.lsrk	64	3	256	255	refused	171	if not trust_scalar(data: sig,start: 32,n: 256,edit rem: scalar): return false
+ed25519.lsrk	64	3	256	257	refused	14	if not trust_scalar(data: sig,start: 32,n: 256,edit rem: scalar): return false
+ed25519.lsrk	64	3	32	33	refused	9	if not trust_scalar(data: sig,start: 32,n: 256,edit rem: scalar): return false
+ed25519.lsrk	67	3	405	406	refused	3	fn trust_ed25519_finish(edit f: FixedArray[u64,405],sig,scalar,digest: Slice[u8]) -> bool:
+ed25519.lsrk	67	3	405	404	refused	1	fn trust_ed25519_finish(edit f: FixedArray[u64,405],sig,scalar,digest: Slice[u8]) -> bool:
+ed25519.lsrk	69	3	32	33	refused	1	var challenge: FixedArray[u8,32]=fixed_new()
+ed25519.lsrk	69	3	32	31	refused	2	var challenge: FixedArray[u8,32]=fixed_new()
+ed25519.lsrk	70	3	512	511	refused	43	let _=trust_scalar(data: digest,start: 0,n: 512,edit rem: challenge)
+ed25519.lsrk	70	3	0	1	refused	31	let _=trust_scalar(data: digest,start: 0,n: 512,edit rem: challenge)
+ed25519.lsrk	70	3	512	513	refused	16	let _=trust_scalar(data: digest,start: 0,n: 512,edit rem: challenge)
+ed25519.lsrk	71	1	<	<=	refused	1	for i in 0..<253:
+ed25519.lsrk	71	3	253	252	refused	115	for i in 0..<253:
+ed25519.lsrk	71	3	253	254	refused	41	for i in 0..<253:
+ed25519.lsrk	72	2	-	+	refused	19	let bit=252-i
+ed25519.lsrk	72	3	252	253	refused	45	let bit=252-i
+ed25519.lsrk	72	3	252	251	refused	32	let bit=252-i
+ed25519.lsrk	73	3	0	1	refused	109	let _=trust_point_add(edit f:,q: 0)
+ed25519.lsrk	74	1	!=	==	refused	35	if ((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 60)
+ed25519.lsrk	74	1	((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0	true	refused	34	if ((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 60)
+ed25519.lsrk	74	1	((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0	false	refused	32	if ((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 60)
+ed25519.lsrk	74	2	>>	<<	refused	38	if ((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 60)
+ed25519.lsrk	74	2	&	|	refused	63	if ((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 60)
+ed25519.lsrk	74	2	>>	<<	refused	18	if ((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 60)
+ed25519.lsrk	74	2	&	|	refused	40	if ((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 60)
+ed25519.lsrk	74	3	0	1	refused	46	if ((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 60)
+ed25519.lsrk	74	3	60	61	refused	55	if ((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 60)
+ed25519.lsrk	74	3	7	6	refused	92	if ((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 60)
+ed25519.lsrk	74	3	60	59	refused	73	if ((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 60)
+ed25519.lsrk	74	3	1	2	refused	83	if ((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 60)
+ed25519.lsrk	74	3	7	8	refused	37	if ((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 60)
+ed25519.lsrk	74	3	1	0	refused	34	if ((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 60)
+ed25519.lsrk	74	3	3	4	refused	35	if ((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 60)
+ed25519.lsrk	74	3	3	2	refused	12	if ((as_u32(scalar[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 60)
+ed25519.lsrk	75	1	((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0	false	refused	22	if ((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 120)
+ed25519.lsrk	75	1	!=	==	refused	35	if ((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 120)
+ed25519.lsrk	75	1	((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0	true	refused	35	if ((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 120)
+ed25519.lsrk	75	2	&	|	refused	44	if ((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 120)
+ed25519.lsrk	75	2	&	|	refused	37	if ((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 120)
+ed25519.lsrk	75	2	>>	<<	refused	18	if ((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 120)
+ed25519.lsrk	75	2	>>	<<	refused	35	if ((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 120)
+ed25519.lsrk	75	3	120	121	refused	33	if ((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 120)
+ed25519.lsrk	75	3	3	2	refused	16	if ((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 120)
+ed25519.lsrk	75	3	7	6	refused	52	if ((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 120)
+ed25519.lsrk	75	3	1	0	refused	119	if ((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 120)
+ed25519.lsrk	75	3	7	8	refused	69	if ((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 120)
+ed25519.lsrk	75	3	120	119	refused	59	if ((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 120)
+ed25519.lsrk	75	3	0	1	refused	47	if ((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 120)
+ed25519.lsrk	75	3	1	2	refused	44	if ((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 120)
+ed25519.lsrk	75	3	3	4	refused	43	if ((as_u32(challenge[bit>>3])>>(bit&7))&1)!=0: let _=trust_point_add(edit f:,q: 120)
+ed25519.lsrk	76	1	false	true	refused	30	let _=trust_power(edit f:,r: 240,a: 30,root: false)
+ed25519.lsrk	76	3	240	239	refused	38	let _=trust_power(edit f:,r: 240,a: 30,root: false)
+ed25519.lsrk	76	3	30	29	refused	33	let _=trust_power(edit f:,r: 240,a: 30,root: false)
+ed25519.lsrk	76	3	30	31	refused	124	let _=trust_power(edit f:,r: 240,a: 30,root: false)
+ed25519.lsrk	76	3	240	241	refused	48	let _=trust_power(edit f:,r: 240,a: 30,root: false)
+ed25519.lsrk	77	3	240	239	refused	111	let _=trust_mul(edit f:,r: 255,a: 0,b: 240)
+ed25519.lsrk	77	3	255	254	refused	106	let _=trust_mul(edit f:,r: 255,a: 0,b: 240)
+ed25519.lsrk	77	3	240	241	refused	69	let _=trust_mul(edit f:,r: 255,a: 0,b: 240)
+ed25519.lsrk	77	3	0	1	refused	51	let _=trust_mul(edit f:,r: 255,a: 0,b: 240)
+ed25519.lsrk	77	3	255	256	refused	34	let _=trust_mul(edit f:,r: 255,a: 0,b: 240)
+ed25519.lsrk	78	3	240	239	refused	33	let _=trust_mul(edit f:,r: 270,a: 15,b: 240)
+ed25519.lsrk	78	3	240	241	refused	42	let _=trust_mul(edit f:,r: 270,a: 15,b: 240)
+ed25519.lsrk	78	3	270	271	refused	148	let _=trust_mul(edit f:,r: 270,a: 15,b: 240)
+ed25519.lsrk	78	3	15	14	refused	51	let _=trust_mul(edit f:,r: 270,a: 15,b: 240)
+ed25519.lsrk	78	3	15	16	refused	41	let _=trust_mul(edit f:,r: 270,a: 15,b: 240)
+ed25519.lsrk	78	3	270	269	refused	40	let _=trust_mul(edit f:,r: 270,a: 15,b: 240)
+ed25519.lsrk	79	1	(f[255]&1)!=as_u64(sig[31]>>7)	false	SURVIVED	26	if (f[255]&1)!=as_u64(sig[31]>>7): return false
+ed25519.lsrk	79	1	!=	==	refused	38	if (f[255]&1)!=as_u64(sig[31]>>7): return false
+ed25519.lsrk	79	1	false	true	refused	33	if (f[255]&1)!=as_u64(sig[31]>>7): return false
+ed25519.lsrk	79	1	(f[255]&1)!=as_u64(sig[31]>>7)	true	refused	30	if (f[255]&1)!=as_u64(sig[31]>>7): return false
+ed25519.lsrk	79	2	&	|	refused	28	if (f[255]&1)!=as_u64(sig[31]>>7): return false
+ed25519.lsrk	79	2	>>	<<	refused	36	if (f[255]&1)!=as_u64(sig[31]>>7): return false
+ed25519.lsrk	79	3	7	8	refused	36	if (f[255]&1)!=as_u64(sig[31]>>7): return false
+ed25519.lsrk	79	3	255	256	refused	45	if (f[255]&1)!=as_u64(sig[31]>>7): return false
+ed25519.lsrk	79	3	255	254	refused	43	if (f[255]&1)!=as_u64(sig[31]>>7): return false
+ed25519.lsrk	79	3	1	0	refused	40	if (f[255]&1)!=as_u64(sig[31]>>7): return false
+ed25519.lsrk	79	3	1	2	refused	53	if (f[255]&1)!=as_u64(sig[31]>>7): return false
+ed25519.lsrk	79	3	31	32	refused	49	if (f[255]&1)!=as_u64(sig[31]>>7): return false
+ed25519.lsrk	79	3	31	30	refused	36	if (f[255]&1)!=as_u64(sig[31]>>7): return false
+ed25519.lsrk	79	3	7	6	refused	47	if (f[255]&1)!=as_u64(sig[31]>>7): return false
+ed25519.lsrk	80	1	<	<=	refused	0	for bit in 0..<255:
+ed25519.lsrk	80	3	255	256	refused	40	for bit in 0..<255:
+ed25519.lsrk	80	3	255	254	SURVIVED	82	for bit in 0..<255:
+ed25519.lsrk	81	2	&	|	refused	31	let want=(as_u32(sig[bit>>3])>>(bit&7))&1
+ed25519.lsrk	81	2	>>	<<	refused	36	let want=(as_u32(sig[bit>>3])>>(bit&7))&1
+ed25519.lsrk	81	2	>>	<<	refused	45	let want=(as_u32(sig[bit>>3])>>(bit&7))&1
+ed25519.lsrk	81	2	&	|	refused	47	let want=(as_u32(sig[bit>>3])>>(bit&7))&1
+ed25519.lsrk	81	3	1	0	refused	43	let want=(as_u32(sig[bit>>3])>>(bit&7))&1
+ed25519.lsrk	81	3	3	2	refused	112	let want=(as_u32(sig[bit>>3])>>(bit&7))&1
+ed25519.lsrk	81	3	3	4	refused	94	let want=(as_u32(sig[bit>>3])>>(bit&7))&1
+ed25519.lsrk	81	3	7	8	refused	54	let want=(as_u32(sig[bit>>3])>>(bit&7))&1
+ed25519.lsrk	81	3	1	2	refused	50	let want=(as_u32(sig[bit>>3])>>(bit&7))&1
+ed25519.lsrk	81	3	7	6	refused	31	let want=(as_u32(sig[bit>>3])>>(bit&7))&1
+ed25519.lsrk	82	1	((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want)	false	refused	29	if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return false
+ed25519.lsrk	82	1	false	true	refused	36	if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return false
+ed25519.lsrk	82	1	((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want)	true	refused	39	if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return false
+ed25519.lsrk	82	1	!=	==	refused	33	if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return false
+ed25519.lsrk	82	2	+	-	refused	28	if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return false
+ed25519.lsrk	82	2	&	|	refused	45	if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return false
+ed25519.lsrk	82	2	>>	<<	refused	50	if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return false
+ed25519.lsrk	82	3	270	271	refused	40	if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return false
+ed25519.lsrk	82	3	1	2	refused	41	if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return false
+ed25519.lsrk	82	3	17	16	refused	40	if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return false
+ed25519.lsrk	82	3	17	18	refused	94	if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return false
+ed25519.lsrk	82	3	17	18	refused	77	if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return false
+ed25519.lsrk	82	3	270	269	refused	58	if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return false
+ed25519.lsrk	82	3	17	16	refused	45	if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return false
+ed25519.lsrk	82	3	1	0	refused	32	if ((f[270+(bit/17)]>>(bit%17))&1)!=as_u64(want): return false
+ed25519.lsrk	83	1	true	false	refused	31	return true
+ed25519.lsrk	88	3	32	31	refused	1	var scalar: FixedArray[u8,32]=fixed_new()
+ed25519.lsrk	88	3	32	33	refused	1	var scalar: FixedArray[u8,32]=fixed_new()
+ed25519.lsrk	89	3	405	404	refused	2	var f: FixedArray[u64,405]=fixed_new()
+ed25519.lsrk	89	3	405	406	refused	2	var f: FixedArray[u64,405]=fixed_new()
+ed25519.lsrk	90	1	not trust_ed25519_prep(key:,sig:,edit scalar:,edit f:)	true	refused	9	if not trust_ed25519_prep(key:,sig:,edit scalar:,edit f:): return false
+ed25519.lsrk	90	1	not	(removed)	refused	17	if not trust_ed25519_prep(key:,sig:,edit scalar:,edit f:): return false
+ed25519.lsrk	90	1	not trust_ed25519_prep(key:,sig:,edit scalar:,edit f:)	false	refused	35	if not trust_ed25519_prep(key:,sig:,edit scalar:,edit f:): return false
+ed25519.lsrk	90	1	false	true	refused	28	if not trust_ed25519_prep(key:,sig:,edit scalar:,edit f:): return false
+ed25519.lsrk	91	3	64	65	refused	149	var prefix: FixedArray[u8,64]=fixed_new()
+ed25519.lsrk	91	3	64	63	refused	68	var prefix: FixedArray[u8,64]=fixed_new()
+ed25519.lsrk	92	1	<	<=	refused	1	for i in 0..<32:
+ed25519.lsrk	92	3	32	33	refused	52	for i in 0..<32:
+ed25519.lsrk	92	3	32	31	refused	45	for i in 0..<32:
+ed25519.lsrk	94	2	+	-	refused	40	prefix[32+i]=key[i]
+ed25519.lsrk	94	3	32	33	refused	21	prefix[32+i]=key[i]
+ed25519.lsrk	94	3	32	31	refused	45	prefix[32+i]=key[i]
+ed25519.lsrk	95	3	64	63	refused	69	var digest: FixedArray[u8,64]=fixed_new()
+ed25519.lsrk	95	3	64	65	SURVIVED	33	var digest: FixedArray[u8,64]=fixed_new()
+ed25519.lsrk	96	1	false	true	refused	30	let _=crypto_sha512(prefix: prefix.as_slice(),data: msg,short: false,edit dst: digest.as_mut_slice())
+ed25519.lsrk	105	1	!=	==	refused	27	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	105	1	!=	==	refused	25	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	105	1	or	and	SURVIVED	29	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	105	1	or	and	SURVIVED	32	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	105	1	key.len!=32 or sig.len!=64 or state.len!=8	false	SURVIVED	34	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	105	1	!=	==	refused	33	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	105	1	key.len!=32 or sig.len!=64 or state.len!=8	true	refused	28	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	105	1	false	true	SURVIVED	38	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	105	3	8	7	refused	44	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	105	3	32	33	refused	43	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	105	3	64	65	refused	116	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	105	3	64	63	refused	44	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	105	3	8	9	refused	48	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	105	3	32	31	refused	43	if key.len!=32 or sig.len!=64 or state.len!=8: return false
+ed25519.lsrk	106	3	8	9	refused	1	var h: FixedArray[u64,8]=fixed_new()
+ed25519.lsrk	106	3	8	7	refused	1	var h: FixedArray[u64,8]=fixed_new()
+ed25519.lsrk	107	1	before==0	true	refused	31	if before==0:
+ed25519.lsrk	107	1	before==0	false	refused	37	if before==0:
+ed25519.lsrk	107	1	==	!=	refused	39	if before==0:
+ed25519.lsrk	107	3	0	1	refused	36	if before==0:
+ed25519.lsrk	108	1	not	(removed)	refused	25	if not last and ((as_u64(data.len)+64)&127)!=0: return false
+ed25519.lsrk	108	1	not last and ((as_u64(data.len)+64)&127)!=0	false	refused	29	if not last and ((as_u64(data.len)+64)&127)!=0: return false
+ed25519.lsrk	108	1	false	true	refused	26	if not last and ((as_u64(data.len)+64)&127)!=0: return false
+ed25519.lsrk	108	1	not last and ((as_u64(data.len)+64)&127)!=0	true	refused	38	if not last and ((as_u64(data.len)+64)&127)!=0: return false
+ed25519.lsrk	108	1	and	or	refused	32	if not last and ((as_u64(data.len)+64)&127)!=0: return false
+ed25519.lsrk	108	1	!=	==	refused	32	if not last and ((as_u64(data.len)+64)&127)!=0: return false
+ed25519.lsrk	108	2	+	-	refused	39	if not last and ((as_u64(data.len)+64)&127)!=0: return false
+ed25519.lsrk	108	2	&	|	refused	38	if not last and ((as_u64(data.len)+64)&127)!=0: return false
+ed25519.lsrk	108	3	127	128	refused	127	if not last and ((as_u64(data.len)+64)&127)!=0: return false
+ed25519.lsrk	108	3	64	65	refused	46	if not last and ((as_u64(data.len)+64)&127)!=0: return false
+ed25519.lsrk	108	3	0	1	refused	35	if not last and ((as_u64(data.len)+64)&127)!=0: return false
+ed25519.lsrk	108	3	127	126	SURVIVED	38	if not last and ((as_u64(data.len)+64)&127)!=0: return false
+ed25519.lsrk	108	3	64	63	refused	29	if not last and ((as_u64(data.len)+64)&127)!=0: return false
+ed25519.lsrk	109	1	false	true	refused	28	let _=crypto_sha512_start(short: false,edit h:)
+ed25519.lsrk	110	3	64	63	refused	91	var prefix: FixedArray[u8,64]=fixed_new()
+ed25519.lsrk	110	3	64	65	refused	67	var prefix: FixedArray[u8,64]=fixed_new()
+ed25519.lsrk	111	1	<	<=	refused	0	for i in 0..<32:
+ed25519.lsrk	111	3	32	33	refused	40	for i in 0..<32:
+ed25519.lsrk	111	3	32	31	refused	38	for i in 0..<32:
+ed25519.lsrk	113	2	+	-	refused	44	prefix[32+i]=key[i]
+ed25519.lsrk	113	3	32	31	refused	52	prefix[32+i]=key[i]
+ed25519.lsrk	113	3	32	33	refused	30	prefix[32+i]=key[i]
+ed25519.lsrk	114	3	0	1	SURVIVED	35	let _=crypto_sha512_part(edit h:,prefix: prefix.as_slice(),data:,before: 0,last:)
+ed25519.lsrk	116	1	((before+64)&127)!=0	false	refused	31	if ((before+64)&127)!=0: return false
+ed25519.lsrk	116	1	!=	==	refused	36	if ((before+64)&127)!=0: return false
+ed25519.lsrk	116	1	((before+64)&127)!=0	true	refused	30	if ((before+64)&127)!=0: return false
+ed25519.lsrk	116	1	false	true	refused	31	if ((before+64)&127)!=0: return false
+ed25519.lsrk	116	2	&	|	refused	37	if ((before+64)&127)!=0: return false
+ed25519.lsrk	116	2	+	-	refused	28	if ((before+64)&127)!=0: return false
+ed25519.lsrk	116	3	127	126	SURVIVED	44	if ((before+64)&127)!=0: return false
+ed25519.lsrk	116	3	64	63	refused	52	if ((before+64)&127)!=0: return false
+ed25519.lsrk	116	3	127	128	refused	130	if ((before+64)&127)!=0: return false
+ed25519.lsrk	116	3	64	65	refused	45	if ((before+64)&127)!=0: return false
+ed25519.lsrk	116	3	0	1	refused	46	if ((before+64)&127)!=0: return false
+ed25519.lsrk	117	1	false	true	refused	26	if not last and (data.len&127)!=0: return false
+ed25519.lsrk	117	1	not	(removed)	refused	31	if not last and (data.len&127)!=0: return false
+ed25519.lsrk	117	1	not last and (data.len&127)!=0	false	refused	37	if not last and (data.len&127)!=0: return false
+ed25519.lsrk	117	1	!=	==	refused	29	if not last and (data.len&127)!=0: return false
+ed25519.lsrk	117	1	and	or	refused	30	if not last and (data.len&127)!=0: return false
+ed25519.lsrk	117	1	not last and (data.len&127)!=0	true	refused	30	if not last and (data.len&127)!=0: return false
+ed25519.lsrk	117	2	&	|	refused	48	if not last and (data.len&127)!=0: return false
+ed25519.lsrk	117	3	0	1	refused	29	if not last and (data.len&127)!=0: return false
+ed25519.lsrk	117	3	127	126	SURVIVED	138	if not last and (data.len&127)!=0: return false
+ed25519.lsrk	117	3	127	128	refused	32	if not last and (data.len&127)!=0: return false
+ed25519.lsrk	118	1	<	<=	refused	0	for i in 0..<8:
+ed25519.lsrk	118	3	8	9	refused	91	for i in 0..<8:
+ed25519.lsrk	118	3	8	7	refused	86	for i in 0..<8:
+ed25519.lsrk	120	2	+	-	refused	41	let _=crypto_sha512_part(edit h:,prefix: b"",data:,before: before+64,last:)
+ed25519.lsrk	120	3	64	65	refused	146	let _=crypto_sha512_part(edit h:,prefix: b"",data:,before: before+64,last:)
+ed25519.lsrk	120	3	64	63	refused	90	let _=crypto_sha512_part(edit h:,prefix: b"",data:,before: before+64,last:)
+ed25519.lsrk	121	1	<	<=	refused	0	for i in 0..<8:
+ed25519.lsrk	121	3	8	7	refused	61	for i in 0..<8:
+ed25519.lsrk	121	3	8	9	refused	33	for i in 0..<8:
+ed25519.lsrk	123	1	true	false	refused	26	return true
+ed25519.lsrk	128	1	false	true	refused	32	return trust_ed25519_hash_run(key:,sig:,data:,edit state:,before:,last: false)
+ed25519.lsrk	133	3	32	31	refused	1	var scalar: FixedArray[u8,32]=fixed_new()
+ed25519.lsrk	133	3	32	33	refused	2	var scalar: FixedArray[u8,32]=fixed_new()
+ed25519.lsrk	134	3	405	406	refused	1	var f: FixedArray[u64,405]=fixed_new()
+ed25519.lsrk	134	3	405	404	refused	4	var f: FixedArray[u64,405]=fixed_new()
+ed25519.lsrk	135	1	not trust_ed25519_prep(key:,sig:,edit scalar:,edit f:)	true	refused	27	if not trust_ed25519_prep(key:,sig:,edit scalar:,edit f:): return false
+ed25519.lsrk	135	1	not	(removed)	refused	25	if not trust_ed25519_prep(key:,sig:,edit scalar:,edit f:): return false
+ed25519.lsrk	135	1	not trust_ed25519_prep(key:,sig:,edit scalar:,edit f:)	false	refused	26	if not trust_ed25519_prep(key:,sig:,edit scalar:,edit f:): return false
+ed25519.lsrk	135	1	false	true	SURVIVED	39	if not trust_ed25519_prep(key:,sig:,edit scalar:,edit f:): return false
+ed25519.lsrk	136	1	not	(removed)	refused	27	if not trust_ed25519_hash_run(key:,sig:,data:,edit state:,before:,last: true): return false
+ed25519.lsrk	136	1	not trust_ed25519_hash_run(key:,sig:,data:,edit state:,before:,last: true)	false	refused	26	if not trust_ed25519_hash_run(key:,sig:,data:,edit state:,before:,last: true): return false
+ed25519.lsrk	136	1	true	false	refused	36	if not trust_ed25519_hash_run(key:,sig:,data:,edit state:,before:,last: true): return false
+ed25519.lsrk	136	1	false	true	SURVIVED	30	if not trust_ed25519_hash_run(key:,sig:,data:,edit state:,before:,last: true): return false
+ed25519.lsrk	136	1	not trust_ed25519_hash_run(key:,sig:,data:,edit state:,before:,last: true)	true	refused	29	if not trust_ed25519_hash_run(key:,sig:,data:,edit state:,before:,last: true): return false
+ed25519.lsrk	137	3	64	63	refused	36	var digest: FixedArray[u8,64]=fixed_new()
+ed25519.lsrk	137	3	64	65	SURVIVED	141	var digest: FixedArray[u8,64]=fixed_new()
+ed25519.lsrk	138	1	<	<=	refused	1	for i in 0..<64:
+ed25519.lsrk	138	3	64	63	refused	89	for i in 0..<64:
+ed25519.lsrk	138	3	64	65	refused	49	for i in 0..<64:
+ed25519.lsrk	139	2	&	|	refused	37	digest[i]=as_u8(state[i>>3]>>((as_u32(7)-(i&7))*8))
+ed25519.lsrk	139	2	>>	<<	refused	37	digest[i]=as_u8(state[i>>3]>>((as_u32(7)-(i&7))*8))
+ed25519.lsrk	139	2	-	+	refused	44	digest[i]=as_u8(state[i>>3]>>((as_u32(7)-(i&7))*8))
+ed25519.lsrk	139	2	>>	<<	refused	43	digest[i]=as_u8(state[i>>3]>>((as_u32(7)-(i&7))*8))
+ed25519.lsrk	139	3	8	9	refused	38	digest[i]=as_u8(state[i>>3]>>((as_u32(7)-(i&7))*8))
+ed25519.lsrk	139	3	3	2	refused	84	digest[i]=as_u8(state[i>>3]>>((as_u32(7)-(i&7))*8))
+ed25519.lsrk	139	3	8	7	refused	86	digest[i]=as_u8(state[i>>3]>>((as_u32(7)-(i&7))*8))
+ed25519.lsrk	139	3	7	8	refused	46	digest[i]=as_u8(state[i>>3]>>((as_u32(7)-(i&7))*8))
+ed25519.lsrk	139	3	7	6	refused	53	digest[i]=as_u8(state[i>>3]>>((as_u32(7)-(i&7))*8))
+ed25519.lsrk	139	3	7	6	refused	46	digest[i]=as_u8(state[i>>3]>>((as_u32(7)-(i&7))*8))
+ed25519.lsrk	139	3	7	8	refused	42	digest[i]=as_u8(state[i>>3]>>((as_u32(7)-(i&7))*8))
+ed25519.lsrk	139	3	3	4	refused	37	digest[i]=as_u8(state[i>>3]>>((as_u32(7)-(i&7))*8))

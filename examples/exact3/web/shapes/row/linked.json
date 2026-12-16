@@ -1,4 +1,6 @@
 {
+  "index_calls": 5,
+  "index_reads": 5,
   "passed": 1,
   "failed": 0,
   "ignored": 0,

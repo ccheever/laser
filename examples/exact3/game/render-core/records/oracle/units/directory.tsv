@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+directory.lsrk	19	1	<	<=	refused	0	if a.scope<b.scope: return 1
+directory.lsrk	21	1	a.kind<b.kind	false	refused	0	if a.kind<b.kind: return 1
+directory.lsrk	22	1	>	>=	refused	0	if a.kind>b.kind: return 3
+directory.lsrk	23	1	<	<=	refused	0	if a.first<b.first: return 1
+directory.lsrk	25	1	a.second<b.second	false	refused	0	if a.second<b.second: return 1
+directory.lsrk	26	1	a.second>b.second	false	refused	0	if a.second>b.second: return 3
+directory.lsrk	36	1	>	>=	refused	0	if a[i]>b[i]: return 3
+directory.lsrk	37	1	<	<=	refused	0	if a.len<b.len: return 1
+directory.lsrk	37	1	a.len<b.len	true	refused	0	if a.len<b.len: return 1
+directory.lsrk	41	1	right_more	true	refused	0	if right_more: return 1
+directory.lsrk	51	1	not	(removed)	refused	0	if not resume: s=RcKeySearch(lo: 0,hi: rows.len,slot: 0,code: 0,visits: 0)
+directory.lsrk	53	1	s.hi>rows.len	true	refused	0	if s.hi>rows.len: return s
+directory.lsrk	54	1	s.lo<s.hi	false	refused	0	while s.lo<s.hi:
+directory.lsrk	58	1	resume	true	refused	0	if resume:
+directory.lsrk	58	1	resume	false	refused	0	if resume:
+directory.lsrk	59	1	!=	==	refused	0	if row.slot!=s.slot: return s
+directory.lsrk	64	1	false	true	refused	0	resume=false
+directory.lsrk	67	1	order==2 and row.kind==1	false	refused	0	if order==2 and row.kind==1:
+directory.lsrk	67	1	and	or	refused	0	if order==2 and row.kind==1:
+directory.lsrk	71	1	==	!=	refused	0	if order==2:
+directory.lsrk	72	1	row.part==key.part	false	refused	0	if row.part==key.part:
+directory.lsrk	72	1	==	!=	refused	0	if row.part==key.part:
+directory.lsrk	72	1	row.part==key.part	true	refused	0	if row.part==key.part:
+directory.lsrk	78	1	<	<=	SURVIVED	1	if row.part<key.part: order=1
+directory.lsrk	78	1	row.part<key.part	false	refused	0	if row.part<key.part: order=1
+directory.lsrk	79	1	==	!=	refused	0	if order==1: s.lo=mid+1
+directory.lsrk	79	1	order==1	true	refused	0	if order==1: s.lo=mid+1
+directory.lsrk	90	1	pos.code==3	true	refused	0	if pos.code==3:
+directory.lsrk	92	1	>	>=	refused	0	while at>pos.lo:
+directory.lsrk	92	1	at>pos.lo	false	refused	0	while at>pos.lo:
+directory.lsrk	96	1	true	false	refused	0	return true
+directory.lsrk	97	1	!=	==	refused	0	if pos.code!=2 or rows[pos.lo].slot!=pos.slot: return false
+directory.lsrk	98	1	<	<=	refused	0	for i in pos.lo+1..<rows.len:
+directory.lsrk	114	1	not	(removed)	refused	0	if not walk:
+directory.lsrk	115	1	<	<=	refused	8	while lo<hi:
+directory.lsrk	117	1	rows[mid].scope<scope	true	refused	0	if rows[mid].scope<scope: lo=mid+1
+directory.lsrk	122	1	rows[i].scope==scope	true	refused	0	if rows[i].scope==scope:
+directory.lsrk	125	1	not walk	true	refused	0	if not walk: break
+directory.lsrk	127	1	span.end<span.start	false	refused	0	if span.end<span.start: span.end=span.start
+directory.lsrk	127	1	span.end<span.start	true	refused	0	if span.end<span.start: span.end=span.start

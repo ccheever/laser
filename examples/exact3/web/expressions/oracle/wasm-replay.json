@@ -6,14 +6,14 @@
     "node oracle/wasm.mjs $TMPDIR/webjoin/webjoined.wasm"
   ],
   "standalone": {
-    "calls": 2739,
-    "bytes": 179837,
-    "sha256": "6beb8422991aa3067e44752221ecfa9f2287250f09a269476edf4cc11f4913b9"
+    "calls": 3009,
+    "bytes": 182203,
+    "sha256": "2eb6d33d7f5abd2ec8add40e55b0ba4c8f6ec5dd7ec6b400f9d1006dcd064e4e"
   },
   "joined": {
-    "calls": 3277,
-    "bytes": 735470,
-    "sha256": "e3ae65cdeab3fddd7c2c22263a78fc7471cc9e13fc964cfe6275aeb6bb2e28d4"
+    "calls": 3547,
+    "bytes": 745040,
+    "sha256": "dfd6b24cd9ffcec785cf413297b8f6db6fab60ea750a14f6700f63c6b6f490b1"
   },
-  "probe_sha256": "12ac7ff08946b6943f97ca0d0cef72f8e581451aca9ff38b78d36afd278c819e"
+  "probe_sha256": "9f693438845d7fdd2fd74c23382730a7dbc8cf518773608d57d9e78760769018"
 }

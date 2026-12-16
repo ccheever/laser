@@ -1,13 +1,14 @@
 {
   "wasm_lean": [
-    3446,
-    5103
+    5227,
+    8042
   ],
   "shared": {
     "native_result": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
     "context": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
     "objects": "36a831a146040bedf5eb1c89e998366ced300cb0d4209a5a4425a4fa165d1a78",
     "surface": "b3d1a6e2d56bfdbb60474c5d0fe0ccb3d89f0e8aa4a913313e620dfff8f547e6",
+    "validation_view": "5c473a278ff6fe4d65c2b92e35e39008d5198028828dc044550036e0323178aa",
     "encoder": "499c992c7b890bf97a373a063ae6cbc7e3800804b570bf8e1899b9bd584456f5",
     "flight": "d2e7cde9492882689c3f9e25aacf6932ab0225486949e4adce37c5e6fe0cf4e5",
     "pass_bindings": "f3956377ad8eb827324d07e6f3aea008f4b8f4e136f95a6d498332a658396b80",
@@ -24,6 +25,7 @@
     "staging_belt": "2bf5385444fe2f2a422c8434fdfc439265a4efb8270885b606b706bddb58cdf5",
     "hazards": "692eb5d38d609a3c4ea4305bbff2b949b62bcdb8932701610f7a3f7f29c4a4d1",
     "view_lease": "580a76cd101010f426d4f04826aaf2bb79e06fb22009faf108cbb496f63474ab",
+    "flight_loans": "a73f902e143ebce2bdf6757a3665b75c17c2845a729566905f4df68ef8dba0c1",
     "display_update": "0ddab6e549a89ab02cd833e232f9aadfba49eb621791f63717b035181bdf3e73",
     "transient_image": "f6bbb3462dd6f5b6f9498ce2ef78ff5048ad962c49ac4b2ff32f88ff6c5eefba",
     "generation": "4da7a187cd89197e1a41c29f7bd859a3b70c2781926607d3b6f6e2f3ddcc38b2",
@@ -69,6 +71,12 @@
     "access/legacy.lsrk",
     "access/transfer.lsrk",
     "access/effects.lsrk",
+    "access/owner/publication.lsrk",
+    "access/owner/dispatch.lsrk",
+    "access/owner/retire.lsrk",
+    "access/owner/staging.lsrk",
+    "access/owner/pools.lsrk",
+    "access/owner/barriers.lsrk",
     "admission/admission.lsrk",
     "admission/limits.lsrk",
     "admission/pipelines.lsrk",
@@ -76,6 +84,11 @@
     "admission/preflight.lsrk",
     "admission/snapshot.lsrk",
     "admission/diagnostics.lsrk",
+    "admission/maps.lsrk",
+    "admission/property.lsrk",
+    "admission/stream.lsrk",
+    "admission/select.lsrk",
+    "admission/image.lsrk",
     "adapter/adapter.lsrk",
     "adapter/reason.lsrk",
     "adapter/runtime.lsrk",
@@ -91,7 +104,34 @@
     "adapter/bootstrap.lsrk",
     "adapter/dispatch.lsrk",
     "objects/objects.lsrk",
+    "objects/hash.lsrk",
+    "objects/render_pass.lsrk",
+    "objects/memory.lsrk",
+    "objects/cache.lsrk",
+    "objects/table.lsrk",
+    "objects/texture.lsrk",
+    "objects/batch.lsrk",
+    "objects/pass.lsrk",
+    "objects/binding.lsrk",
+    "objects/create.lsrk",
+    "objects/pipeline.lsrk",
+    "objects/reflection.lsrk",
+    "objects/trim.lsrk",
+    "objects/refusal.lsrk",
     "commands/commands.lsrk",
+    "commands/pool.lsrk",
+    "commands/render.lsrk",
+    "commands/compute.lsrk",
+    "commands/classify.lsrk",
+    "commands/upload.lsrk",
+    "commands/native.lsrk",
+    "commands/borrowed.lsrk",
+    "commands/encoder.lsrk",
+    "commands/record.lsrk",
+    "commands/image.lsrk",
+    "commands/scopes.lsrk",
+    "commands/frame.lsrk",
+    "commands/lease.lsrk",
     "windows/windows.lsrk",
     "windows/rotation.lsrk",
     "windows/surface.lsrk",
@@ -110,6 +150,10 @@
     "windows/past.lsrk",
     "windows/front.lsrk",
     "windows/host.lsrk",
+    "windows/route.lsrk",
+    "windows/pictures.lsrk",
+    "windows/queries.lsrk",
+    "windows/delivery.lsrk",
     "clock/clock.lsrk",
     "present/present.lsrk",
     "queue/queue.lsrk",
@@ -123,10 +167,34 @@
     "manifest/hash",
     "device/types"
   ],
-  "approved": 3446,
-  "sites": 5103,
-  "sha256": "d6274576a21ddb6777a045b87e9bd94a3fc05d285c5c744dfb6d90e5817b972b",
-  "interfaces_sha256": "ba6cc2d180a285b1c1405b6d0fa7944870301880ee52bfe2e5f60a761011f84c",
+  "approved": 5227,
+  "sites": 8042,
+  "sha256": "f1c6eab445f3282cdc85f88611096656cfba23ceedce9271fb85be79faaee838",
+  "providers_sha256": {
+    "native_result.lsrk": "c81ddac82e6e872b2124ad93f0562b9aaccfef1c82e234bf520676714309e202",
+    "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+    "hazards.lsrk": "692eb5d38d609a3c4ea4305bbff2b949b62bcdb8932701610f7a3f7f29c4a4d1",
+    "objects.lsrk": "36a831a146040bedf5eb1c89e998366ced300cb0d4209a5a4425a4fa165d1a78",
+    "flight.lsrk": "d2e7cde9492882689c3f9e25aacf6932ab0225486949e4adce37c5e6fe0cf4e5",
+    "encoder.lsrk": "499c992c7b890bf97a373a063ae6cbc7e3800804b570bf8e1899b9bd584456f5",
+    "context.lsrk": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
+    "staging_belt.lsrk": "2bf5385444fe2f2a422c8434fdfc439265a4efb8270885b606b706bddb58cdf5",
+    "query_pool.lsrk": "efecdf0ab010f834d70e0e5b4a449548c29fcd7fd5b1676e7143a9e80cdf4ebd",
+    "pass_bindings.lsrk": "f3956377ad8eb827324d07e6f3aea008f4b8f4e136f95a6d498332a658396b80",
+    "shader.lsrk": "c97c97c652b34c32dc1b6da2b2f891db2b7e31be9620644967bf26c0c033b300",
+    "surface.lsrk": "b3d1a6e2d56bfdbb60474c5d0fe0ccb3d89f0e8aa4a913313e620dfff8f547e6",
+    "offscreen.lsrk": "93e5b9846b0ddb6217ae66de4119e8099bcd58c3488cd41381360c2f3041fbee",
+    "format_properties.lsrk": "a87da0203695d501a840639252c02c995c2b4fe8b009d957e8442da5e031b29e",
+    "adapter.lsrk": "ff4e7b0e48e246f4d9f6efc135d4c3a3a4e27b1023b1670a585c7733a64f12d1",
+    "provider.lsrk": "5908005bdf73d39e6a442e4d5a4c72a13e273a4118c5c3af3b9194ffe0c4a6de",
+    "transient_image.lsrk": "f6bbb3462dd6f5b6f9498ce2ef78ff5048ad962c49ac4b2ff32f88ff6c5eefba",
+    "pass_cache.lsrk": "45dbc465962e342c2837552baeeedaeb8c5244841029112584b416fad9bf32b0",
+    "prepared.lsrk": "dd0cf8c3eab920fed618f334ac1c7072699e83d8c467d92f0c9a1884b96222bb",
+    "view_lease.lsrk": "580a76cd101010f426d4f04826aaf2bb79e06fb22009faf108cbb496f63474ab",
+    "swapchain.lsrk": "b54477c8c1baa0276f154ce499256c0e2eb0b495c748f76534bedc3592b7f45f",
+    "presentation.lsrk": "1656fff4641ab0fd916901d9eeb68ed726aa94bb5dadf2659ebcbee930c21457",
+    "display_update.lsrk": "0ddab6e549a89ab02cd833e232f9aadfba49eb621791f63717b035181bdf3e73"
+  },
   "schema_sha256": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -134,6 +202,8 @@
     "cases": [
       "windows::configurations",
       "windows::creation::payload",
+      "windows::delivery::callbacks",
+      "windows::delivery::exhausted",
       "windows::drawer::descriptors",
       "windows::drawer::shader_words",
       "windows::fixtures::angles::quadrant_extents",
@@ -158,12 +228,17 @@
       "windows::operations::enqueue",
       "windows::operations::past",
       "windows::operations::timing_records",
+      "windows::owners::receipts",
+      "windows::owners::transitions",
+      "windows::owners::usage_snapshots",
+      "windows::rendering::picture_batch",
       "windows::rendering::rendering",
       "windows::rotations",
       "windows::selection",
       "windows::sticky_turn",
       "windows::sync::calls",
       "windows::wsi::observations",
+      "windows::wsi::typed_failures",
       "windows::x_calls::owners",
       "windows::x_calls::xlib_protocol"
     ],
@@ -181,6 +256,7 @@
       "gv_windows_xlib",
       "gv_windows_x_owner",
       "gv_windows_live",
+      "gv_windows_owners",
       "gv_windows_parts",
       "gv_windows_status",
       "gv_windows_wait",
@@ -191,9 +267,46 @@
       "gv_windows_pixels",
       "gv_windows_past",
       "gv_windows_front",
-      "gv_windows_host"
+      "gv_windows_host",
+      "gv_windows_outcome",
+      "gv_windows_pictures",
+      "gv_windows_probe",
+      "gv_windows_delivery",
+      "gv_windows_chain_event"
     ],
-    "sha256": "6c3b216f5f18be21c02587e0900367f838a3853b2ac043bf2437247feefbd9f9",
+    "sha256": "b3cdc91122f3f2468e388af8526e8eafa9218e35a17ff0c2bed4f71038791049",
+    "export_substitutions_refused": [
+      "gv_windows_config",
+      "gv_windows_answer",
+      "gv_windows_rotation",
+      "gv_windows_select",
+      "gv_windows_creation",
+      "gv_chain_step",
+      "gv_window_step",
+      "gv_windows_shader",
+      "gv_windows_sets",
+      "gv_windows_draw",
+      "gv_windows_xlib",
+      "gv_windows_x_owner",
+      "gv_windows_live",
+      "gv_windows_owners",
+      "gv_windows_parts",
+      "gv_windows_status",
+      "gv_windows_wait",
+      "gv_windows_release",
+      "gv_windows_arm",
+      "gv_windows_flight",
+      "gv_windows_context",
+      "gv_windows_pixels",
+      "gv_windows_past",
+      "gv_windows_front",
+      "gv_windows_host",
+      "gv_windows_outcome",
+      "gv_windows_pictures",
+      "gv_windows_probe",
+      "gv_windows_delivery",
+      "gv_windows_chain_event"
+    ],
     "boundary_cases": {
       "invalidation_persists_per_chain": [
         "gv_chain_step",
@@ -316,6 +429,10 @@
       "exit": 101
     },
     {
+      "command": "GV_BYPASS=gv_windows_owners $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
       "command": "GV_BYPASS=gv_windows_parts $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
       "exit": 101
     },
@@ -357,6 +474,266 @@
     },
     {
       "command": "GV_BYPASS=gv_windows_host $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_outcome $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_pictures $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_probe $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_delivery $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_windows_chain_event $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_config $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::configurations",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_config GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::configurations",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_answer $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::sticky_turn",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_answer GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::sticky_turn",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_rotation $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::angles::quadrant_extents",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_rotation GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::angles::quadrant_extents",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_select $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::selection",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_select GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::selection",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_creation $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::creation::payload",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_creation GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::creation::payload",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_chain_step $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::boundary::invalidation_persists_per_chain",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_chain_step GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::boundary::invalidation_persists_per_chain",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_window_step $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::host::host_faults",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_window_step GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::host::host_faults",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_shader $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::drawer::shader_words",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_shader GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::drawer::shader_words",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_sets $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::drawer::descriptors",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_sets GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::drawer::descriptors",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_draw $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::rendering::rendering",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_draw GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::rendering::rendering",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_xlib $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::x_calls::xlib_protocol",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_xlib GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::x_calls::xlib_protocol",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_x_owner $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::x_calls::owners",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_x_owner GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::x_calls::owners",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_live $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::boundary::seeded_acquisition_on_a_retired_chain_is_refused",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_live GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::boundary::seeded_acquisition_on_a_retired_chain_is_refused",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_owners $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::owners::transitions",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_owners GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::owners::transitions",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_parts $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::handoff::image_and_slot_rows",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_parts GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::handoff::image_and_slot_rows",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_status $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::boundary::invalidation_persists_per_chain",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_status GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::boundary::invalidation_persists_per_chain",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_wait $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::boundary::release_edges",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_wait GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::boundary::release_edges",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_release $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::boundary::release_edges",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_release GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::boundary::release_edges",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_arm $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::boundary::seeded_release_before_a_queued_present_finished_is_refused",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_arm GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::boundary::seeded_release_before_a_queued_present_finished_is_refused",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_flight $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::rendering::rendering",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_flight GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::rendering::rendering",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_context $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::wsi::observations",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_context GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::wsi::observations",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_pixels $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::angles::readback_coordinates",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_pixels GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::angles::readback_coordinates",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_past $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::operations::timing_records",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_past GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::operations::timing_records",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_front $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::front::front_pairs",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_front GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::front::front_pairs",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_host $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::host::holds_and_attachments",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_host GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::fixtures::host::holds_and_attachments",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_outcome $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::wsi::typed_failures",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_outcome GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::wsi::typed_failures",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_pictures $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::rendering::picture_batch",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_pictures GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::rendering::picture_batch",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_probe $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::owners::usage_snapshots",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_probe GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::owners::usage_snapshots",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_delivery $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::delivery::callbacks",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_delivery GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::delivery::callbacks",
+      "exit": 101
+    },
+    {
+      "command": "GV_PROBE=gv_windows_chain_event $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::owners::receipts",
+      "exit": 86
+    },
+    {
+      "command": "GV_PROBE=gv_windows_chain_event GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/64365c32d2a008be/out/gv_windows-64365c32d2a008be --exact windows::owners::receipts",
       "exit": 101
     },
     {

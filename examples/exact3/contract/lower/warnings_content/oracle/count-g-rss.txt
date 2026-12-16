@@ -1,0 +1,3 @@
+Rejected 22 malformed projections at both entry points. Depth 16384 passed.
+Rust peak RSS 62291968
+K peak RSS 62537728

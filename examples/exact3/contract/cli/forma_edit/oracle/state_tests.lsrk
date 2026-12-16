@@ -1,0 +1,21 @@
+
+
+pub fn test_cli_fe_state_bad_loan() -> bool:
+	if not cli_fe_state_attr(name: b": ",state: b""): return false
+	if not cli_fe_state_attr(name: b":hover ",state: b"hover"): return false
+	if not cli_fe_header(s: b":hover //",state: b"hover"): return false
+	var attrs: FixedArray[u32,7]=fixed_new()
+	var dst: FixedArray[u8,100]=fixed_new()
+	attrs[0]=1
+	attrs[6]=1
+	let bad=cli_fe_state_index(header: 1,names: b"",state: b"hover",row: b"x",attrs: attrs.as_slice())
+	if bad.last!=0: return false
+	if cli_state_edit(text: b"",names: b"",attrs: attrs.as_slice().take(0),header: 1,state: b"hover",row: b"x",value: b"1",setting: true,edit dst: dst.as_mut_slice())<=0: return false
+	attrs[0]=3
+	attrs[1]=5
+	attrs[2]=3
+	attrs[3]=9
+	attrs[4]=10
+	attrs[6]=8
+	if cli_state_edit(text: b"style S\n  :hover //\n    x = 1 //\n",names: b":hover x",attrs: attrs.as_slice(),header: 1,state: b"hover",row: b"x",value: b"",setting: false,edit dst: dst.as_mut_slice())!=8: return false
+	return dst.as_slice().eq_at(0,b"style S\n")

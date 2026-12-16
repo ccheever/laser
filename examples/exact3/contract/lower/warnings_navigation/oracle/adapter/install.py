@@ -72,16 +72,59 @@ def stage(work,tree):
     os.environ['WN_LIB']=str(work)
     return ref
 
+# Compile the untouched visitors in a separate cfg(test) namespace.
+# Each control still runs the forwarding code, then substitutes the
+# original result. Removing the K answer must now go undetected by the
+# row comparison, which is precisely the condition the bypass gate rejects.
+def restore_controls(w,tree):
+    original=w/'wn_stock'
+    original.mkdir(exist_ok=True)
+    stock=['use super::*;']
+    ops={}
+    dispatch=(root/'entry.lsrk').read_text()
+    entries=sorted(map(int,re.findall(r'if op==(\d+):',dispatch)))
+    for name in bodies:
+        shutil.copy(tree/'contract/lower/src/warnings'/(name+'.rs'),original)
+        stock.append('mod '+name+';')
+        path=w/(name+'.rs')
+        s=path.read_text().replace('pub(super) use super::forward::idents;',
+            'pub(super) fn idents(e:&Expr,o:&mut Vec<String>){forward::idents(e,o)}')
+        def instrument_body(match):
+            fn,signature,body=match.groups()
+            args=signature[1:signature.index(')')].split(',')
+            names=','.join(arg.split(':')[0] for arg in args)
+            if fn=='idents':op=11
+            elif fn=='launch_identity':op=7
+            elif fn=='keep_gated_by_pending':op=8
+            else:op=int(re.search(r'forward::\w+\((\d+),',body)[1])
+            assert op not in ops
+            ops[op]=name+'::'+fn
+            stock.append(f'pub(super) fn {fn}{signature}{{{name}::{fn}({names})}}')
+            discard='let o=&mut Vec::new();' if 'o:&mut' in signature else ''
+            return (f'pub(super) fn {fn}{signature}{{\n'
+                f'#[cfg(test)] if std::env::var("WN_RESTORE").as_deref()==Ok("{op}") {{\n'
+                f'    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {{ {discard}{body} }}));\n'
+                f'    return wn_stock::{fn}({names});\n'
+                f'}}\n{body}\n}}')
+        path.write_text(re.sub(r'pub\(super\) fn (\w+)([^{]+)\{([^{}]*)\}',instrument_body,s))
+    assert sorted(ops)==entries
+    (w/'wn_stock.rs').write_text('\n'.join(stock)+'\n')
+    with (w.parent/'warnings.rs').open('a') as f:
+        f.write('\n#[cfg(test)] mod wn_stock;\n')
+    return ops
+
 def instrument(ref,tree):
     # Run the original visitors' input generator through the new call sites.
     # Keep its trace separate so that the stock suites must reach K themselves.
     from programs import programs
     lower=ref/'contract/lower/src'
     w=lower/'warnings'
+    ops=restore_controls(w,tree)
     (w/'programs.rs').write_text(json.dumps(programs(tree),ensure_ascii=False))
     (w/'vectors.rs').write_text((here.parent/'vectors.rs').read_text().replace('"{op}\\t','"WN_{op}\\t'))
     with (lower/'warnings.rs').open('a') as f:
-        f.write('\n#[cfg(test)] mod vectors;\n#[test] fn wn_vector_replay(){vectors::run()}\n')
+        f.write('\n#[cfg(test)] mod vectors;\n#[test] fn wn_vector_replay(){forward::growth_test();vectors::run()}\n')
+    return ops
 
 def run_suite(work,ref,package,run):
     trace=work/(package+'.trace')
@@ -122,7 +165,7 @@ def run_suite(work,ref,package,run):
 
 def test(work,tree,run):
     ref=stage(work,tree)
-    instrument(ref,tree)
+    ops=instrument(ref,tree)
     results={}
     for package in ('contract-lower','interfaces','exact-core-eval','contract-lib','multi_window_1212','navigation'):
         results[package]=run_suite(work,ref,package,run)
@@ -131,18 +174,34 @@ def test(work,tree,run):
     del os.environ['WN_TRACE']
     artifacts=run('artifacts','cargo','test','-p','contract-lower','--lib','--locked','--offline','--no-run','--message-format=json',cwd=ref)
     binary,=[j['executable'] for j in (json.loads(l) for l in artifacts.splitlines() if l.startswith('{')) if j.get('executable') and j['target']['name']=='contract_lower']
-    disabled=[]
-    for op in range(1,12):
-        p=subprocess.run([binary,'--exact','warnings::wn_vector_replay','--nocapture'],cwd=ref/'contract/lower',
-            env=dict(os.environ,WN_BYPASS=str(op)),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-        if op==7:
-            assert p.returncode==101 and 'invalid identity was accepted' in p.stdout,p.stdout[-500:]
-        elif op==11:
-            assert p.returncode==101 and 'assertion \x60left == right\x60 failed' in p.stdout,p.stdout[-500:]
+    def compare(op,restore,bypass=True):
+        switch=dict(os.environ)
+        if bypass:switch['WN_BYPASS']=str(op)
         else:
-            actual=sorted(set(l[3:] for l in p.stdout.splitlines() if l.startswith('WN_')))
-            assert not p.returncode and actual!=rows,op
-            assert all(l.startswith(str(op)+'\t') for l in set(actual)^set(rows)),op
+            trace=work/'restored.trace'
+            trace.unlink(missing_ok=True)
+            switch['WN_TRACE']=str(trace)
+        if restore:switch['WN_RESTORE']=str(op)
+        p=subprocess.run([binary,'--exact','warnings::wn_vector_replay','--nocapture'],cwd=ref/'contract/lower',
+            env=switch,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        if p.returncode:
+            assert p.returncode==101 and not restore,p.stdout[-600:]
+            if op==7:assert 'invalid identity was accepted' in p.stdout,p.stdout[-500:]
+            elif op==11:assert 'assertion `left == right` failed' in p.stdout,p.stdout[-500:]
+            else:raise AssertionError(p.stdout[-500:])
+            return False
+        if not bypass:assert op in trace.read_bytes(),ops[op]
+        actual=sorted(set(l[3:] for l in p.stdout.splitlines() if l.startswith('WN_')))
+        assert all(l.startswith(str(op)+'\\t') for l in set(actual)^set(rows)),op
+        return actual==rows
+    disabled=[]
+    restored=[]
+    for op in sorted(ops):
+        assert not compare(op,False),f'K bypass invisible for {ops[op]}'
         disabled.append(op)
-    results['interfaces']['bypasses_refused']=disabled
+        assert compare(op,True,False),f'original after K changed answers for {ops[op]}'
+        assert compare(op,True),f'original Rust substitution changed answers for {ops[op]}'
+        restored.append(op)
+    results['interfaces'].update(entries=ops,entry_count=len(ops),refusal_count=len(restored),bypasses_refused=disabled,
+        rust_substitutions_refused=restored)
     return results

@@ -3,7 +3,7 @@
     let mut q=rows(r,desc,rest);
     let end=q.len();
     loop {
-        let n=(q.len()*2).min(u32::MAX as usize);
+        let n=q.len().saturating_mul(2).min(u32::MAX as usize);
         if n==q.len() {return Err(ffi::Error::from(String::from("compute trace exceeds K slice range")));}
         q.resize(n,0);
         match ffi::k::gv_commands_compute(&mut q).unwrap(){

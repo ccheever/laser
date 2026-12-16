@@ -32,6 +32,7 @@ fn main() {
                 ("port".into(), json!(port)),
             ]),
         };
+        let before=(state.session.clone(), state.durable.clone());
         let (tag, family, assigned, next) =
             match std::panic::catch_unwind(|| LocalServerReducer.step(&state, &input, &env)) {
                 Err(panic) => {
@@ -80,6 +81,7 @@ fn main() {
                     }
                 }
             };
+        assert_eq!((state.session, state.durable), before);
         println!("ls_check_reducer(host: b\"{host}\", id: {id}, port: {port}, tag: {tag}, family: {family}, assigned: {assigned}, next: {next})");
     }
 }

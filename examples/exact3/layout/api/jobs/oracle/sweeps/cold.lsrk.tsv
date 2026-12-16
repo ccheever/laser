@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+cold.lsrk	29	1	true	false	refused	3	r.leaf=true
+cold.lsrk	33	1	solver==LA_SOLVER_FLEX	true	refused	3	if solver==LA_SOLVER_FLEX: return r.flex
+cold.lsrk	33	1	solver==LA_SOLVER_FLEX	false	refused	3	if solver==LA_SOLVER_FLEX: return r.flex
+cold.lsrk	34	1	solver==LA_SOLVER_GRID	true	refused	3	if solver==LA_SOLVER_GRID: return r.grid
+cold.lsrk	44	1	not prepared or solver>=3	true	refused	2	if not prepared or solver>=3: return false
+cold.lsrk	44	1	or	and	refused	3	if not prepared or solver>=3: return false
+cold.lsrk	46	1	false	true	refused	3	if not la_job_frame_prepare_for_pool(solver:, count: n): return false
+cold.lsrk	52	1	solver>=3 or pool[solver]==0	true	refused	2	if solver>=3 or pool[solver]==0: return la_job_none()
+cold.lsrk	58	1	active or solver>=3	true	refused	3	if active or solver>=3: return 1
+cold.lsrk	112	1	not	(removed)	refused	3	if not c.recording: return LaIndexPair(first: 0, second: 0)
+cold.lsrk	131	1	c.recording	false	refused	3	if c.recording: c.last_serial=serial
+cold.lsrk	147	1	live.present	true	refused	3	if live.present: return live
+cold.lsrk	157	1	not c.recording or serial==0	true	refused	3	if not c.recording or serial==0: return true
+cold.lsrk	158	1	c.bookmarks>=data.len/3	false	refused	3	if c.bookmarks>=data.len/3: return false
+cold.lsrk	177	1	obs.child_run.present	false	refused	3	if obs.child_run.present: flags=flags|1
+cold.lsrk	178	1	obs.ineligible	true	refused	3	if obs.ineligible: flags=flags|2
+cold.lsrk	179	1	obs.measure_unconstrained_block	true	refused	3	if obs.measure_unconstrained_block: flags=flags|4
+cold.lsrk	179	1	obs.measure_unconstrained_block	false	refused	3	if obs.measure_unconstrained_block: flags=flags|4
+cold.lsrk	189	1	after<1 and (flags&1)!=0	true	refused	3	if after<1 and (flags&1)!=0: return 1
+cold.lsrk	190	1	after<2 and (flags&8)!=0	true	refused	3	if after<2 and (flags&8)!=0: return 2
+cold.lsrk	192	1	after<4	true	refused	2	if after<4: return 4
+cold.lsrk	196	1	and	or	refused	3	return not intrinsic and not inline_min and not block_min
+cold.lsrk	199	1	==	!=	refused	3	return not recording or (solver==LA_SOLVER_GRID and boxed and not patched and (not bookmarked or lanes))
+cold.lsrk	207	1	or	and	refused	3	if display==LA_DISPLAY_FLEX or display==LA_DISPLAY_INLINE_FLEX: return LA_SOLVER_FLEX
+cold.lsrk	207	1	==	!=	refused	3	if display==LA_DISPLAY_FLEX or display==LA_DISPLAY_INLINE_FLEX: return LA_SOLVER_FLEX
+cold.lsrk	207	1	display==LA_DISPLAY_FLEX or display==LA_DISPLAY_INLINE_FLEX	true	refused	3	if display==LA_DISPLAY_FLEX or display==LA_DISPLAY_INLINE_FLEX: return LA_SOLVER_FLEX
+cold.lsrk	208	1	display>=LA_DISPLAY_GRID and display<=LA_DISPLAY_INLINE_GRID_LANES	true	refused	3	if display>=LA_DISPLAY_GRID and display<=LA_DISPLAY_INLINE_GRID_LANES: return LA_SOLVER_GRID
+cold.lsrk	230	1	and	or	refused	3	return not answered and not refused and not transient and can_memo
+cold.lsrk	249	1	==	!=	refused	3	if action==0:
+cold.lsrk	250	1	reply	true	refused	3	if reply: return LA_COLD_DECLINE
+cold.lsrk	252	1	==	!=	refused	3	if action==LA_COLD_MARKED:
+cold.lsrk	255	1	==	!=	refused	3	if action==LA_COLD_POP:
+cold.lsrk	255	1	action==LA_COLD_POP	false	refused	3	if action==LA_COLD_POP:
+cold.lsrk	259	1	==	!=	refused	3	if action==LA_COLD_BUILTIN: return LA_COLD_MARKED
+cold.lsrk	267	1	or	and	refused	3	if not present or provisional or not space: return 0
+cold.lsrk	269	1	not	(removed)	refused	3	if not children: return 0
+cold.lsrk	270	1	count<64	true	refused	2	if count<64: return 1
+cold.lsrk	283	1	not	(removed)	refused	2	if solver!=LA_SOLVER_GRID or not boxed or patched: return 0
+cold.lsrk	288	1	>=	>	refused	4	if mode>=2: return 2
+cold.lsrk	293	1	not	(removed)	refused	3	return mode==1 and same_space and not same_epoch

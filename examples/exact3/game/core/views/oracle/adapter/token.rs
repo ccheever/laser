@@ -8,3 +8,7 @@ pub struct Style {
     pub value: u32,
 }
 exact_game_core::authored! { Styles { params: [], tables: [], looks: [Style => &["clear", "dark"]] } }
+
+pub mod closed {
+    include!(concat!(env!("TMPDIR"), "/closed.rs"));
+}

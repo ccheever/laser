@@ -77,3 +77,10 @@ columns.rs	cl_scale_shadow_reason
 written.rs	cl_params_written	contract-lower
 written.rs	cl_params_findings	contract-lower
 metadata.rs	cl_params_metadata
+checked.rs	cl_params_sites
+live.rs	cl_var_tokens_elements
+live.rs	cl_var_tokens_own
+candidates.rs	cl_var_tokens_candidates
+declarations.rs	cl_var_tokens_names
+component.rs	cl_params_component
+live.rs	cl_params_callbacks

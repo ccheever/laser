@@ -1,0 +1,99 @@
+from "records.lsrk" import GdsGraph, GdsEvent, GdsCursor
+from "kind.lsrk" import GsRegistration
+from "columnkind.lsrk" import GcColumnKind
+from "versions.lsrk" import GsColumnPage, GsColumnValue, gs_column_zero
+from "detached.lsrk" import GsStagedRow, GsDetached, gs_stage_begin, gs_stage_put, gs_stage_install, gs_stage_rollback
+from "rowread.lsrk" import GcRowBuffer, GcReadRow, gc_rowread_decode, gc_rowread_encode
+from "stagebatch_ops.lsrk" import gc_staging_column
+
+// The World lends the entire row bank to its staging. The Store
+// journal is empty at entry and holds one address per accepted row.
+// Each installed page owns a row index and a span of typed events.
+pub record GcStageBatch:
+	pending: GsDetached
+	base: GcRowBuffer
+	first: u32
+
+pub record GcStageTarget:
+	ordinal: u32
+	page: u32
+	row: u32
+	generation: u32
+
+pub record GcStageResult:
+	code: u32
+	at: u32
+	why: u32
+	ty: u64
+	tag: u32
+
+pub fn gc_batch_begin(owner: u64, count: u32, state: GcRowBuffer, edit rows: Arena[GcReadRow]) -> GcStageBatch:
+	return GcStageBatch(pending: gs_stage_begin(owner:, count:), base: state, first: rows.len)
+
+// The schema's saved triple directory determines the physical slot.
+// Preserve the rejection order even if the submitted bytes are invalid.
+// 10 is Unstaged::Column, 11 a past ordinal, 9 a bad transaction,
+// 8 exhausted storage. Other codes and offsets come from Data.
+pub fn gc_batch_add(batch: GcStageBatch, owner: u64, saved: Slice[u64], id: u64, target: GcStageTarget, edit kinds: Arena[GcColumnKind], edit pages: Arena[GsColumnPage], edit journal: Arena[GsStagedRow], graph: GdsGraph, words: Slice[u64], src: Slice[u8], edit stack: Slice[u32], edit state: GcRowBuffer, edit events: Arena[GdsEvent], edit heap: Slice[u8], edit rows: Arena[GcReadRow], limit: u32) -> GcStageResult:
+	facets fuel
+	let bad=GcStageResult(code: 9, at: 0, why: 0, ty: 0, tag: 0)
+	let full=GcStageResult(code: 8, at: 0, why: 0, ty: 0, tag: 0)
+	if batch.pending.open!=1 or batch.pending.owner!=owner: return bad
+	let column=gc_staging_column(saved:, id:)
+	if column==4294967295: return GcStageResult(code: 10, at: 0, why: 0, ty: id, tag: 0)
+	let ordinal=target.ordinal
+	if ordinal>=batch.pending.count: return GcStageResult(code: 11, at: ordinal, why: 0, ty: 0, tag: 0)
+	if column>=kinds.len or target.page>=pages.len: return bad
+	let kind=kinds.at(column)
+	let page=pages.at(target.page)
+	if kind.item.id!=id or page.column!=column: return bad
+	for i in 0..<journal.len:
+		let prior=journal.at(i)
+		if prior.ordinal==ordinal and prior.column==column:
+			return GcStageResult(code: 2, at: 0, why: 100, ty: 0, tag: 0)
+	if rows.len>=limit: return full
+	var next=state
+	let row=gc_rowread_decode(kind:, graph:, words:, src:, edit stack:, edit state: next, edit events:, edit heap:)
+	let r=row.reader
+	if r.code!=0: return GcStageResult(code: r.code, at: r.at, why: r.why, ty: r.ty, tag: r.tag)
+	var value=gs_column_zero()
+	value.present=1
+	value.low=as_u64(rows.len)
+	value.generation=target.generation
+	value.start=row.first
+	value.length=row.count
+	if not rows.push(row): return full
+	if not gs_stage_put(state: batch.pending, owner:, edit journal:, registration: kind.item, page:, id: target.page, row: target.row, ordinal:, value:, consumed: r.pos, length: src.len):
+		rows.pop()
+		return bad
+	state=next
+	return GcStageResult(code: 0, at: 0, why: 0, ty: 0, tag: 0)
+
+pub fn gc_batch_cancel(edit batch: GcStageBatch, owner: u64, edit journal: Arena[GsStagedRow], edit state: GcRowBuffer, edit rows: Arena[GcReadRow]) -> bool:
+	facets fuel
+	if rows.len<batch.first or rows.len-batch.first!=journal.len: return false
+	var pending=batch.pending
+	if not gs_stage_rollback(edit state: pending, owner:, edit journal:): return false
+	batch.pending=pending
+	let n=rows.len-batch.first
+	for i in 0..<n: rows.pop()
+	state=batch.base
+	return true
+
+pub fn gc_batch_commit(edit batch: GcStageBatch, owner: u64, edit journal: Arena[GsStagedRow], edit rows: Arena[GcReadRow], edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue]) -> bool:
+	facets fuel
+	if rows.len<batch.first or rows.len-batch.first!=journal.len: return false
+	var pending=batch.pending
+	if not gs_stage_install(edit state: pending, owner:, edit journal:, edit pages:, edit values:): return false
+	batch.pending=pending
+	return true
+
+// The caller holds the page and its immutable payload bank together.
+// Unoccupied, stale and short writes all return the writer sentinel.
+pub fn gc_batch_encode(value: GsColumnValue, id: u64, generation: u32, edit rows: Arena[GcReadRow], graph: GdsGraph, words: Slice[u64], state: GcRowBuffer, edit events: Arena[GdsEvent], heap: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let bad: u32=4294967295
+	if value.present!=1 or value.generation!=generation or value.low>=as_u64(rows.len): return bad
+	let row=rows.at(as_u32(value.low))
+	if row.id!=id or row.first!=value.start or row.count!=value.length: return bad
+	return gc_rowread_encode(row:, graph:, words:, state:, edit events:, heap:, edit stack:, edit dst:)

@@ -1,0 +1,433 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "vectors": 151,
+    "seed": 1,
+    "limit": 40,
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "once.py": "131da28d5f05e83f620087bf8109328aea40725de7dc7929beaaf562e9f47f21",
+      "order": "a91fdf9fdcd3797e183f4fd772e3c3244400bd9106ff7b6585592229ec544ef8",
+      "probe.lsrk": "bb5ea1143980e948fbc0d91309447fbec053df8c89c42a04bdadec8a2891f9ea",
+      "providers": "dcf84d2fdb684064b6481dfa6ab2c0ebeda61b297978f53c0fece9e63d5ddbbb",
+      "tests": "e6dda9231f18498726561d35683ee0236331ad36d6b9757325528d49d4dbc4f6",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "drivers": {
+      "navigation/oracle/phase_check.py": "a0fa97cfeeaa363bad2ed503d0747aa2174bd2f80cbe15549f9ec8eb75e366a7",
+      "navigation/oracle/phase.jsonl": "ff2aedcb774cc0afaa62e2883a6dd15749168036df6234aa2992b087d6f09ac5",
+      "navigation/oracle/stock.py": "e627ac8920b2f1f887c9e7e7e43b5afcf0277500f2e15020f70f591f9c2051a2",
+      "navigation/oracle/sweep.py": "e14cbf55f8763759e6fc660abb51e19c90f85e77f0e667e18ffc9faa4dc5b665",
+      "forms/oracle/replay.py": "56cbf9fcababcc9d1a7ec3f6faa1b1520c6bc9352296edecdd7018060a758529",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+      "oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14"
+    }
+  },
+  "rows": [
+    {
+      "file": "probe.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "not at_devices_arg(name)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(name): return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(name): return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "not at_devices_arg(name)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(name): return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if name.len==5 and name.eq_at(0,b\"First\"): return at_devices_put(edit d:, p: 0, s: b\"tab-first\\x00\")"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "name.len==6 and name.eq_at(0,b\"Second\")",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if name.len==6 and name.eq_at(0,b\"Second\"): return at_devices_put(edit d:, p: 0, s: b\"tab-second\\x00\")"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if name.len==6 and name.eq_at(0,b\"Second\"): return at_devices_put(edit d:, p: 0, s: b\"tab-second\\x00\")"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "pos<0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if pos<0: return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "22",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(url) or not at_devices_arg(top) or not at_devices_arg(tab): return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "22",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(url) or not at_devices_arg(top) or not at_devices_arg(tab): return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "labels==1 and tab.len==6 and tab.eq_at(0,b\"second\")",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if labels==1 and tab.len==6 and tab.eq_at(0,b\"second\"):"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if labels==1 and tab.len==6 and tab.eq_at(0,b\"second\"):"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if labels==1 and tab.len==6 and tab.eq_at(0,b\"second\"):"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if labels==1 and tab.len==6 and tab.eq_at(0,b\"second\"):"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "labels==1 and tab.len==6 and tab.eq_at(0,b\"second\")",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if labels==1 and tab.len==6 and tab.eq_at(0,b\"second\"):"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(prefix) or prefix.len==0: return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(prefix) or prefix.len==0: return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "not at_devices_arg(prefix) or prefix.len==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(prefix) or prefix.len==0: return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "base_validate(names)!=as_u64(names.len) or base_validate(excluded)!=as_u64(excluded.len)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if base_validate(names)!=as_u64(names.len) or base_validate(excluded)!=as_u64(excluded.len): return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if base_validate(names)!=as_u64(names.len) or base_validate(excluded)!=as_u64(excluded.len): return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "base_validate(names)!=as_u64(names.len) or base_validate(excluded)!=as_u64(excluded.len)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if base_validate(names)!=as_u64(names.len) or base_validate(excluded)!=as_u64(excluded.len): return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if excluded.len!=0 and excluded[excluded.len-1]!=0: return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if excluded.len!=0 and excluded[excluded.len-1]!=0: return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if excluded.len!=0 and excluded[excluded.len-1]!=0: return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "excluded.len!=0 and excluded[excluded.len-1]!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if excluded.len!=0 and excluded[excluded.len-1]!=0: return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<names.len:"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if names[i]!=0: continue"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "names[i]!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if names[i]!=0: continue"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "names[i]!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if names[i]!=0: continue"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if start==i: return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "start==i",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if start==i: return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "47",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "var omit=false"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "49",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if excluded[j]!=0: continue"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "51",
+      "class": "1",
+      "was": "j+1-at==word.len and excluded.eq_at(at,word)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if j+1-at==word.len and excluded.eq_at(at,word): omit=true"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "51",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if j+1-at==word.len and excluded.eq_at(at,word): omit=true"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "51",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if j+1-at==word.len and excluded.eq_at(at,word): omit=true"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "51",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if j+1-at==word.len and excluded.eq_at(at,word): omit=true"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "53",
+      "class": "1",
+      "was": "not omit",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not omit:"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "53",
+      "class": "1",
+      "was": "not omit",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not omit:"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "57",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not kept or start!=names.len: return at_devices_bad"
+    },
+    {
+      "file": "probe.lsrk",
+      "line": "57",
+      "class": "1",
+      "was": "not kept or start!=names.len",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not kept or start!=names.len: return at_devices_bad"
+    }
+  ],
+  "refused": 40
+}

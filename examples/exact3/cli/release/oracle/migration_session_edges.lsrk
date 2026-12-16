@@ -1,0 +1,14 @@
+pub fn test_xcli_migration_session() -> bool:
+	var s=cli_compile_session_new(cache: 80,overlays: 90)
+	var walk: FixedArray[u32,2]=fixed_new()
+	walk[0]=12
+	walk[1]=55
+	if xcli_migration_open(edit session: s,count: 0,truncated: true,edit walk: walk.as_mut_slice()): return false
+	if walk[0]!=0 or walk[1]!=1 or s.cache!=80 or s.contract_overlays!=90: return false
+	if s.workspace_policy!=CLI_SESSION_NONE: return false
+	if not xcli_migration_open(edit session: s,count: 1,truncated: false,edit walk: walk.as_mut_slice()): return false
+	if s.workspace_policy!=1 or s.cache!=2 or s.contract_overlays!=3: return false
+	if s.retained!=CLI_SESSION_NONE or s.observed_paths!=CLI_SESSION_NONE or s.design_overlay!=CLI_SESSION_NONE: return false
+	if walk[0]!=1 or walk[1]!=0: return false
+	if not xcli_migration_open(edit session: s,count: 4294967295,truncated: true,edit walk: walk.as_mut_slice()): return false
+	return walk[0]==4294967295 and walk[1]==1

@@ -1,0 +1,9 @@
+pub fn test_gc_frames_run_pressure() -> bool:
+	facets fuel
+	var run: GcFrameRun=GcFrameRun()
+	var row: FixedArray[u64,7]=fixed_new()
+	if not run.prepare(published: false, edit prefix: row.as_mut_slice().take_mut(3)): return false
+	if run.declare(instance: true, high: 0, low: 0, key: b"bad", look: 3, edit result: row.as_mut_slice()): return false
+	if run.declare(instance: true, high: 0, low: 0, key: b"x", look: 77, edit result: row.as_mut_slice()): return false
+	if not run.declare(instance: true, high: 0, low: 0, key: b"x", look: 3, edit result: row.as_mut_slice()): return false
+	return row[0]==0 and row[1]==1 and not run.retire()

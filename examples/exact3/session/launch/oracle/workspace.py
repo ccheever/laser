@@ -3,13 +3,12 @@ from pathlib import Path
 import shutil
 
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
-tree = target / 'launch-reference'
+work = Path(os.environ['LAUNCH_WORK'])
+tree = work / 'reference'
 
 
 def prepare():
     source = Path(os.environ['RUST_TREE']).resolve()
-    if tree.exists():
-        shutil.rmtree(tree)
     shutil.copytree(source, tree, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
     examples = tree / 'session/examples'
     examples.mkdir(exist_ok=True)
@@ -40,8 +39,8 @@ def generated(run,dest,limit=1_000_000):
         run('cargo','rustc','--offline','--locked','-p','exact-session','--example','launch_generated',
             '--','-Copt-level=3',f'-Lnative={dest}','-lstatic=session',cwd=tree)
         counts=list(map(int,run(target/'debug/examples/launch_generated',str(limit)).stdout.split()))
-        assert len(counts)==6 and counts[5]==limit and min(counts)>0 and sum(counts[:3])==limit
-        return dict(absent=counts[0],values=counts[1],errors=counts[2],bit_comparisons=counts[3],edges=counts[4],after_close=counts[5])
+        assert len(counts)==7 and counts[5]==limit and min(counts[:6])>0 and 0<counts[6]<=counts[3] and sum(counts[:3])==limit
+        return dict(absent=counts[0],values=counts[1],errors=counts[2],bit_comparisons=counts[3]-counts[6],nan_comparisons=counts[6],edges=counts[4],after_close=counts[5])
     finally:
         example.unlink()
 
@@ -50,9 +49,10 @@ def queue(run,dest):
     shutil.copyfile('oracle/queue.rs',dest/'queue.rs')
     run('rustc','--edition=2021','-Copt-level=3','queue.rs','-Lnative=.',
         '-lstatic=session','-o','queue',cwd=dest)
-    added,removed,capacity=map(int,run(dest/'queue').stdout.split())
+    added,removed,capacity,visits=map(int,run(dest/'queue').stdout.split())
     assert added+removed==100_000 and 0<=added-removed<=capacity<=64
-    return dict(added=added,removed=removed,capacity=capacity)
+    assert visits>=1_000_000
+    return dict(added=added,removed=removed,capacity=capacity,visits=visits)
 
 
 def native_cases(run,dest,limit=1_000_000):

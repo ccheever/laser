@@ -1,6 +1,7 @@
 
 pub fn test_gc_schema_fallback() -> bool:
 	facets no_gc, fuel
+	var order: FixedArray[u8, 64]=fixed_new()
 	var a: FixedArray[u64, 8]=fixed_new()
 	var b: FixedArray[u64, 8]=fixed_new()
 	var left: FixedArray[u64, 64]=fixed_new()
@@ -25,8 +26,9 @@ pub fn test_gc_schema_fallback() -> bool:
 		if i==1: b[1]=6
 		if i==2: a[2]=8
 		if i==3: b[0]=5
-		let r=gc_engine_window(a: a.as_slice(), b: b.as_slice(), left: left.as_slice(), right: right.as_slice(), since: 6, first: i!=1, excess: i==2, every: i==1)
+		let r=gc_engine_window(a: a.as_slice(), b: b.as_slice(), left: left.as_slice(), right: right.as_slice(), since: 6, first: i!=1, excess: i==2, every: i==1, edit order: order.as_mut_slice())
 		if i==0:
+			if r.count!=4 or order[2]!=3 or order[3]!=4: return false
 			if r.changed!=27 or r.present!=10 or r.probes!=5 or r.pages!=2: return false
 		if i==1:
 			if r.changed!=3 or r.present!=2 or r.probes!=64 or r.pages!=0: return false
@@ -69,11 +71,52 @@ pub fn test_gc_schema_dense() -> bool:
 
 pub fn test_gc_schema_short_window() -> bool:
 	facets no_gc, fuel
+	var order: FixedArray[u8, 64]=fixed_new()
 	var meta: FixedArray[u64, 8]=fixed_new()
 	var short: FixedArray[u64, 63]=fixed_new()
 	var bytes: FixedArray[u8, 1]=fixed_new()
 	meta[0]=1
 	meta[1]=1
-	let r=gc_engine_window(a: meta.as_slice(), b: meta.as_slice(), left: short.as_slice(), right: short.as_slice(), since: 0, first: true, excess: false, every: true)
+	let r=gc_engine_window(a: meta.as_slice(), b: meta.as_slice(), left: short.as_slice(), right: short.as_slice(), since: 0, first: true, excess: false, every: true, edit order: order.as_mut_slice())
 	if r.pages!=0 or r.probes!=0 or r.changed!=0: return false
 	return gc_engine_fetch(start: 0, len: 0, rows: 0, width: 0, kind: 1, mask: meta.as_slice(), src: b"", edit dst: bytes.as_mut_slice())==0
+
+pub fn test_gc_schema_quiet() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64, 8]=fixed_new()
+	var b: FixedArray[u64, 8]=fixed_new()
+	var left: FixedArray[u64, 64]=fixed_new()
+	var right: FixedArray[u64, 64]=fixed_new()
+	var order: FixedArray[u8, 64]=fixed_new()
+	a[7]=8
+	b[7]=16
+	for i in 0..<4:
+		if i==1:
+			a[0]=6
+			a[1]=6
+			left[4]=6
+		if i==2:
+			b[0]=7
+			b[1]=7
+			right[3]=7
+		var n: u32=64
+		if i==3: n=63
+		let r=gc_engine_window(a: a.as_slice(), b: b.as_slice(), left: left.as_slice(), right: right.as_slice(), since: 5, first: true, excess: false, every: true, edit order: order.as_mut_slice().take_mut(n))
+		if i==0 or i==3:
+			if r.changed!=0 or r.probes!=0 or r.count!=0: return false
+		if i==1 and (r.present!=16 or order[0]!=4 or r.probes!=64): return false
+		if i==2 and (r.present!=24 or order[0]!=3 or r.count!=2 or r.probes!=128): return false
+	return true
+
+pub fn test_gc_schema_meta_width() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 9]=fixed_new()
+	var stamps: FixedArray[u64, 64]=fixed_new()
+	var order: FixedArray[u8, 64]=fixed_new()
+	meta[0]=1
+	meta[1]=1
+	stamps[0]=1
+	for i in 0..<2:
+		let r=gc_engine_window(a: meta.as_slice().take(8+i), b: meta.as_slice().take(9-i), left: stamps.as_slice(), right: stamps.as_slice(), since: 0, first: true, excess: false, every: true, edit order: order.as_mut_slice())
+		if r.count!=0 or r.pages!=0: return false
+	return true

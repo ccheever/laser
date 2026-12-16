@@ -48,6 +48,9 @@ def snapshot(text, splice, snippet):
     method('active_regions','self.sites.active()')
     method('journal','''let n=self.sites.k.borrow_mut().note_count(0).unwrap();
         (0..n).map(move |i|self.sites.text(self.sites.k.borrow_mut().message_at(0,i).unwrap()))''')
+    method('visit_location','self.locate_visit(id,false)')
+    method('location_beneath','self.locate_visit(id,true)')
+    text=text.replace('impl DevStyleSnapshot {', 'impl DevStyleSnapshot {\n'+snippet('visits'),1)
     method('eval_at','''let view=self.sites.resolve(node).ok_or_else(||format!("no node {node} is mounted"))?;
         self.eval.eval_in(program,code,self.sites.frames(view))''')
     method('eval_at_view','''let frames=self.sites.view(view).and_then(|_|self.sites.frames(view));

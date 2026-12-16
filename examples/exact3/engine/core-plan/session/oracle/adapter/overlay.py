@@ -74,10 +74,15 @@ def install(root):
     hooks = directory / "hooks.rs"
     replace(hooks, "    pub fn journal_lines(&self) -> &[String] {", "\n    }",
             "    pub fn journal_lines(&self) -> &[String] {\n        self.journal.lines()")
+    shutil.copyfile(Path(__file__).with_name("hook_bridge.rs"), directory / "hook_bridge.rs")
+    with (directory / "port.rs").open("a") as out:
+        out.write('\ninclude!("hook_bridge.rs");\n')
+    replace(hooks, "        if let Some(state) = self.state.as_mut() {\n            state.action_hook = hook;", "\n    }",
+            "        self.port.bind_hook(self.state.as_mut(), hook);")
     replace(hooks, "        let hooked = self.state.as_ref()", "\n    }", """        let mut msg = [0; 10];
         msg[0] = used.contains_key("stdlib.frame") as u64;
         msg[1] = used.contains_key("stdlib.measure") as u64;
-        msg[2] = self.state.as_ref().is_some_and(|s| s.action_hook.is_some()) as u64;
+        msg[2] = self.port.hook_present() as u64;
         assert_eq!(self.port.call(15, &mut msg), 0);
         msg[0] != 0""")
     replace(directory / "turns.rs", "        if modal_group == 0", "\n    }", """        let (w, h) = bounds.unwrap_or_default();
@@ -153,15 +158,10 @@ def install(root):
             "            let (reply, mutation_reply", """            state.session_port.as_ref().unwrap()
                 .prepend_direct(&state.pending_direct_slots, &mut writes);
 """)
-    replace(hooks, "        for (slot, value) in writes {", "\n    }", """        for (slot, value) in writes {
-            let (at, view) = self.port.set_direct(*slot, value);
-            let pending = &mut state.pending_direct_slots;
-            if at == pending.len() {
-                pending.push(view);
-            } else {
-                pending[at] = view;
-            }
-        }""")
+    text = hooks.read_text()
+    start = text.index(" {\n", text.index("    pub fn set_slots_direct(")) + 3
+    hooks.write_text(text[:start] + "        self.port.set_direct(writes, self.state.as_mut());"
+                     + text[text.index("\n    }", start):])
     replace(state, "        if let Some((_, value)) = state\n            .pending_direct_slots", "\n        Some(&state.graph",
             """        if let Some(value) = self.port.direct(id, &state.pending_direct_slots) {
             return Some(value);
@@ -231,21 +231,11 @@ def install(root):
             "    step_callbacks: Vec<port::StepCallback>,\n")
     replace(state, "        self.state.executable.get(&id).cloned()", "\n",
             "        self.state.executable_body(id)")
-    replace(mount, "    for (i, row) in p.derives.iter().enumerate().filter", "    for g in &p.route_guards",
-            """    let unsettled = p.derives.iter().enumerate().filter(|(_, row)| row.unsettled);
-    session.port.bodies(0, unsettled.clone().count())?;
-    for (i, row) in unsettled {
-        session.port.body(0, i, &lower(p.code(row.body))?, &mut state.step_callbacks, 0)?;
-    }
-""")
-    replace(mount, "    for row in &p.actions {", "    if const { SELECT & crate::TIMERS",
-            """    session.port.declarations(p)?;
-    session.port.bodies(1, p.actions.len())?;
-    let first = state.step_callbacks.len();
-    for (i, row) in p.actions.iter().enumerate() {
-        session.port.body(1, i, &lower(p.code(row.body))?, &mut state.step_callbacks, first)?;
-    }
-""")
+    replace(mount, "    for (i, row) in p.derives.iter().enumerate().filter",
+            "    for (i, row) in p.slots.iter().enumerate()",
+            Path(__file__).with_name("program_bridge.rs").read_text())
+    replace(mount, "    for row in &p.actions {", "    let mut links = links;",
+            Path(__file__).with_name("program_actions.rs").read_text())
     install_live_time(root, state, directory / "turns.rs")
     install_viewport(directory)
     install_mount(mount)
@@ -253,6 +243,9 @@ def install(root):
     from .image_overlay import install_image
     install_image(state, directory, replace, session_abi=True)
     install_boot_order(mount)
+    install_initializers(mount)
+    replace(mount, "        let link = links\n            .selected_regions::<SELECT>(p)", "        let base = link.kept.map",
+            Path(__file__).with_name("regboot_bridge.rs").read_text())
     replace(mount, "    if const { SELECT & crate::WINDOWS == 0 }", "\n}", """
     if port::native::ffi::cp_session_parent(SELECT, u32::MAX, &[], &[]).unwrap() == 0 {
         return false;
@@ -329,53 +322,52 @@ impl Session {
         state.open_modals.take();
     }
 """)
-    # Each query uses the first match in its corresponding declaration
-    # table. The graph still owns the cells and message strings.
+    shutil.copyfile(Path(__file__).with_name("book_bridge.rs"), directory / "book_bridge.rs")
     text = hooks.read_text()
-    for method in ["resource_asked_by_name", "resource_by_name",
-                   "resource_settled_value", "resource_snapshot", "mutation_snapshot"]:
-        start = text.index("    pub fn " + method + "(")
-        end = text.index("\n    }", start)
-        body = text[start:end]
-        lookup = "let index = self" if method == "resource_by_name" else "let (index, _) = self"
-        assert body.count(lookup) == 1
-        left = body.index(lookup)
-        table = "mutations" if method == "mutation_snapshot" else "resources"
-        body = body[:left] + f"""let index = self.port.named(name,
-            self.plan.{table}.iter().map(|row| (self.plan.str(row.name), false)))? as usize""" + body[body.index(";", left):]
-        if method == "resource_settled_value":
-            body = body[:body.index("        if failed {")] + body[body.index("        let pending ="): ]
-            body = body[:body.index("        if pending && value")] + """
-        self.port.resource_visible(pending, failed, value, || data.stand_in(index))
-            .then_some(value)"""
-        text = text[:start] + body + text[end:]
-    hooks.write_text(text)
-    replace(hooks, "        let row = self\n            .plan\n            .resource_pages", "        let start =",
-            """        let index = self.port.named(name, self.plan.resource_pages.iter().map(|row|
-            (self.plan.str(self.plan.resource(row.resource).name), false)))? as usize;
-        let row = &self.plan.resource_pages[index];
-""")
-    replace(hooks, "        let failure_message = match self.failed_resource(index)", "\n        Some((\n            pending,",
-            """        let failure_message = self.failure_for_view(index, true)
-            .map(|(_, message)| message.to_owned());""")
-    replace(hooks, "    fn failed_resource(&self, index: usize)", "        use exact_core_eval::ResourcePart::{Failed,",
-            """    fn failed_resource(&self, index: usize) -> Option<(FailureTarget, &str)> {
-        self.failure_for_view(index, false)
-    }
-
-    fn failure_for_view(&self, index: usize, snapshot: bool) -> Option<(FailureTarget, &str)> {
-""")
-    replace(hooks, "        if failed(Failed) {", "\n    }", """        let linked = SELECT & crate::PAGINATED != 0;
-        let pages = self.plan.pagination(exact_plan::ResourcesId(index as u32)).is_some();
-        let more = linked && pages && failed(FailedMore);
-        match self.port.failure_target(failed(Failed), linked, pages, more, snapshot) {
+    for name, body in [
+        ("resource_asked_by_name", '        self.book_view(0, name)?.arguments'),
+        ("resource_by_name", '        self.book_view(1, name)?.value'),
+        ("resource_settled_value", '        self.book_view(2, name)?.value'),
+        ("account_seal", '        self.book_view(3, "")?.seal'),
+        ("enable_accounts", """        let mut cursor = [0; 2];
+        match self.book_step(4, 0, &mut cursor) {
             0 => None,
-            1 => Some((FailureTarget::Head(index), state.failure_cell(index).and_then(message)
-                .or_else(|| data.failure_message(index)).unwrap_or("failed"))),
-            2 => Some((FailureTarget::Tail(index),
-                message(data.cell(index, FailureMore)).unwrap_or("failed"))),
-            code => panic!("failure target {code}"),
-        }""")
+            8 => {
+                let seal = self.state.as_mut().unwrap().data.as_mut().unwrap().enable_accounts();
+                assert_eq!(self.book_step(4, 2, &mut cursor), 9);
+                Some(seal)
+            }
+            code => panic!("enable account request {code}"),
+        }"""),
+    ]:
+        start = text.index(" {\n", text.index("    pub fn " + name + "(")) + 3
+        text = text[:start] + body + text[text.index("\n    }", start):]
+    hooks.write_text(text + '\ninclude!("book_bridge.rs");\n')
+    shutil.copyfile(Path(__file__).with_name("snapshot_bridge.rs"), directory / "snapshot_bridge.rs")
+    text = hooks.read_text()
+    for name, body in [
+        ("resource_tail", "        Some(self.snapshot_view(2, name)?.page)"),
+        ("resource_snapshot", """        let v = self.snapshot_view(0, name)?;
+        Some((v.flags & 1 != 0, v.flags & 2 != 0, v.flags & 4 != 0, v.value, v.message))"""),
+        ("mutation_snapshot", """        let v = self.snapshot_view(1, name)?;
+        Some((v.flags & 1 != 0, v.value))"""),
+    ]:
+        start = text.index(" {\n", text.index("    pub fn " + name + "(")) + 3
+        text = text[:start] + body + text[text.index("\n    }", start):]
+    hooks.write_text(text + '\ninclude!("snapshot_bridge.rs");\n')
+    shutil.copyfile(Path(__file__).with_name("failure_bridge.rs"), directory / "failure_bridge.rs")
+    replace(hooks, "    fn failed_resource(&self, index: usize)", "\n    }",
+            """    fn failed_resource(&self, index: usize) -> Option<(FailureTarget, &str)> {
+        self.failure_for_view(index, false)""")
+    replace(hooks, "    pub fn failed_resources(&self)", "\n    }",
+            """    pub fn failed_resources(&self) -> Vec<(String, String)> {
+        let mut rows = Vec::new();
+        self.failure_views(2, 0, |index, _, text| {
+            rows.push((self.plan.str(self.plan.resources[index].name).to_owned(), text.to_owned()));
+        });
+        rows""")
+    with hooks.open("a") as out:
+        out.write('\ninclude!("failure_bridge.rs");\n')
     replace(state, "        match due {\n            crate::Due::Poll(index) if DATA", "\n    }",
             """        if self.port.reschedule(&self.plan, &mut state.timers,
             DATA && state.data.is_some(), due, nominal, done, cutoff) {
@@ -410,8 +402,49 @@ impl Session {
     install_derives(state, directory, replace)
     from .binding_overlay import install_bindings
     install_bindings(directory, replace)
+    replace(mount, "                let target = if let Some(forms) = forms {",
+            "            }\n            if let Some((parent, cut, ..)) = &region",
+            Path(__file__).with_name("publish_bridge.rs").read_text())
+    replace(mount, "    let mut owner = None;", "\n", """    let mut owner=[0u64;2];
+    let region_parent=|owner:[u64;2]|SlotId{slot:owner[1] as u32,generation:(owner[1]>>32) as u32};""")
+    replace(mount, "                if order[index] == *parent {", "            }\n            Ok(())",
+            Path(__file__).with_name("attach_bridge.rs").read_text())
+    replace(mount, "            let parent = owner.ok_or(CoreFault::InvalidPlan)?;",
+            "                    let (mut windows, landing) =", """            let request=port::native::ffi::cp_session_attach_step(
+                SELECT,true,links.regions.is_some(),windows.is_some(),links.regions.is_some_and(|r|r.kept.is_some()),
+                0,cut as u64,0,0,0,&mut owner,
+            ).unwrap();
+            if request==8 {return Err(CoreFault::InvalidPlan);}
+            assert!(matches!(request,2|3));
+            let parent=region_parent(owner);
+            let region_links=links.regions.unwrap();
+            let program=match request {
+                3=>{
+                    let pending=windows.unwrap();
+""")
+    replace(mount, "        if let Some(columns) = links.selected_columns::<SELECT>() {",
+            "        Ok((work, live_times))",
+            Path(__file__).with_name("bootfinish_bridge.rs").read_text())
+    replace(mount, "    if let Some(live_times) = live_times {", "    let command = SELECT & crate::ROOT_FONT",
+            Path(__file__).with_name("bootfinish_install.rs").read_text())
+    replace(mount, "    let (routes, router) = if p.router.is_some() {", "    let lower = links.body;",
+            Path(__file__).with_name("router_bridge.rs").read_text())
+    replace(mount, '    let failure_readers = if DATA && used.contains_key("opcode.FailureResource") {',
+            "        data::failure_readers(p)", Path(__file__).with_name("sourcegate_bridge.rs").read_text())
+    replace(mount, "        data: if !DATA || !crate::uses_data(p, used) {", "\n",
+            "        data: if source_flags&1==0 {")
+    replace(mount, '        live_times: used.contains_key("prop.datetime").then(|| {', "\n",
+            "        live_times: (source_flags&4!=0).then(|| {")
+    replace(mount, "    let command = SELECT & crate::ROOT_FONT != 0 && crate::sets_root_font(used);",
+            "\n", "    let command = source_flags&8!=0;")
+    replace(mount, "        data: if source_flags&1==0 {", "    let changes = BTreeMap::new();",
+            Path(__file__).with_name("seed_bridge.rs").read_text())
+    replace(mount, "            let Some(field) = crate::rule_of(&b,", "        }\n        fields.push(bindings);",
+            Path(__file__).with_name("fieldboot_bridge.rs").read_text())
     from .pane_overlay import install_panes
     install_panes(directory, replace)
+    from .pane_overlay import install_pane_props
+    install_pane_props(directory, replace)
     from .pane_overlay import install_geometry
     install_geometry(state, directory, replace)
     from .pane_overlay import install_layout_batch
@@ -491,47 +524,13 @@ def install_payload(state):
 
 
 def install_canonical(hooks):
-    replace(hooks, "        if options.force_opaque_seed {", "                if DATA {", """        self.port.canonical(&self.plan, self.state.as_ref(), options, out, opaque, work_items);
-        let mut visit_map = BTreeMap::new();
-        let mut ticket_map = BTreeMap::new();
-        match self.state.as_ref() {
-            None => (),
-            Some(state) => {
-                let p = &*self.plan;
-                let router = self.route().and_then(|(routes, value)| routes.router(value));
-                visit_map = self.port.canonical_routes(router, options.include_raw_epoch_seed, out);
-""")
-    replace(hooks, "                out.extend_from_slice(&(state.open_modals.len()", "\n            }\n        }\n        let reader = self.core.reader();",
-            "                self.port.canonical_tail(&state.timers, out);")
-    replace(hooks, "        let reader = self.core.reader();\n        let mut stack: Vec<(usize, SlotId)>", "        (visit_map, ticket_map)",
-            "        self.port.canonical_scene(roots, &self.core.reader(), |id| self.node_site(id), out, work_items);\n")
-    replace(hooks, "                if DATA {\n                    if let Some(data) = &state.data {\n                        out.push(1);",
-            "                self.port.canonical_tail", """                self.port.canonical_cells(p, state, DATA, options.omit_cached_resources_seed, out, work_items);
-                if let Some(data) = state.data.as_ref().filter(|_| DATA) {
-                    ticket_map = data.canonical_encode(options.omit_cached_resources_seed, out);
-                }
-""")
+    replace(hooks, "        if options.force_opaque_seed {", "\n    }",
+            Path(__file__).with_name("encode_bridge.rs").read_text().rstrip())
 
 
 def install_observer(hooks):
     replace(hooks, "impl<S: Scope> Scope for FailureObserver", "    fn component_prop(",
             """impl<S: Scope> FailureObserver<'_, S> {
-    fn enter(&mut self, pc: usize, present: bool) -> Result<u8, Trap> {
-        let reply = port::native::ffi::cp_session_enter(self.depth as u32, self.remaining, present).unwrap();
-        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-            std::eprintln!("K enter {},{},{} {reply}", self.depth, self.remaining, present as u8);
-        }
-        match reply {
-            1 => Err(Trap::CallDepth { pc }),
-            2 => Err(Trap::Malformed { pc }),
-            3 => Err(Trap::IterationLimit { pc }),
-            _ => {
-                self.remaining = reply as u32;
-                Ok((reply >> 32) as u8)
-            }
-        }
-    }
-
     fn observe(&mut self, event: u64, index: usize) {
         let (target, wanted) = match self.target {
             FailureTarget::Head(i) => (1, i),
@@ -559,7 +558,7 @@ impl<S: Scope> Scope for FailureObserver<'_, S> {
     ]:
         replace(hooks, "        self.hit |= " + start, "\n", f"        self.observe({event}, index);")
     replace(hooks, "        for idx in (0..self.use_chain.len()).rev() {",
-            "        self.inner.component_prop(", """        let mut ranges = Vec::with_capacity(4 * self.use_chain.len());
+            "\n    }", """        let mut ranges = Vec::with_capacity(4 * self.use_chain.len());
         for &id in self.use_chain {
             let u = plan.component_use(exact_plan::ComponentUsesId(id));
             let def = plan.component_def(u.def);
@@ -569,88 +568,22 @@ impl<S: Scope> Scope for FailureObserver<'_, S> {
         if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
             std::eprintln!("K argument {derive} {pick}");
         }
-        if pick != 0 {
-            let idx = (pick >> 32) as usize - 1;
-            let arg = plan.arg(exact_plan::ArgsId(pick as u32));
-            if let Ok(steps) = exact_core_eval::lower(plan.code(arg.expr)) {
-                let entered = self.enter(pc, true)?;
-                let saved = self.use_chain;
-                self.use_chain = &saved[..idx];
-                let old = core::mem::replace(&mut self.depth, entered);
-                let res = exact_core_eval::run(&steps, plan, self);
-                self.depth = old;
-                self.use_chain = saved;
-                return res.map(Some);
-            }
-        }
-""")
-    replace(hooks, "        if self.depth == 64 {", "        let Ok(steps) = exact_core_eval::lower(self.plan.code(row.body))",
+        let body = (pick != 0).then(|| plan.arg(exact_plan::ArgsId(pick as u32)).expr);
+        self.nested_read(plan, pc, 1, pick, body, false,
+            |scope| scope.component_prop(plan, derive, pc, _depth))""")
+    replace(hooks, "        if self.depth == 64 {", "\n    }",
             """        let row = self.plan.derives.get(index as usize);
-        let entered = self.enter(pc, row.is_some())?;
-        let row = row.unwrap();
-""")
-    replace(hooks, "        self.depth += 1;", "\n",
-            "        let old = core::mem::replace(&mut self.depth, entered);")
-    replace(hooks, "        self.depth -= 1;", "\n", "        self.depth = old;")
+        self.nested_read(self.plan, pc, 2, 0, row.map(|r| r.body), row.is_some_and(|r| r.unsettled),
+            |scope| scope.derive(index, pc).map(Some)).map(Option::unwrap)""")
+    replace(hooks, "fn eval_reads_failure<const DATA: bool>(", "\n}",
+            Path(__file__).with_name("observer_bridge.rs").read_text().rstrip()[:-1].rstrip())
 
 
 def install_walk(hooks):
-    replace(hooks, "        for &slot in slots {\n            let (node_id, ctx) = if let Some((id, ctx)) = self.occurrence(slot)",
-            "\n        }\n        Ok(false)", """        for &slot in slots {
-            let Some(node_id) = self.node_site(slot) else { continue };
-            let ctx = self.occurrence(slot).map(|(_, ctx)| ctx);
-            let uses = self.component_use_chain(slot);
-            let node = p.node(node_id);
-            let link = |parent: Option<exact_plan::NodesId>, arm: Option<exact_plan::ArmsId>| {
-                [parent.map_or(0, |i| i.0 as u64 + 1), arm.map_or(0, |i| i.0 as u64 + 1)]
-            };
-            let mut cursor = [0; 10];
-            cursor[1] = node.bindings.start as u64;
-            cursor[2] = uses.len() as u64;
-            cursor[3] = node.bindings.len as u64;
-            cursor[4..6].copy_from_slice(&link(node.parent, node.arm));
-            loop {
-                let id = cursor[1] as u32;
-                cursor[6..].fill(0);
-                let code = match cursor[0] {
-                    0 => None,
-                    1 => {
-                        let b = p.binding(exact_plan::BindingsId(id));
-                        cursor[6..].copy_from_slice(&[b.kind as u64, b.id as u64,
-                            exact_plan::BindingKind::Prop as u64, crate::vocab::PropId::TestId as u64]);
-                        Some(b.expr)
-                    }
-                    2 => {
-                        let n = p.node(exact_plan::NodesId(id));
-                        cursor[4..6].copy_from_slice(&link(n.parent, n.arm));
-                        None
-                    }
-                    3 => {
-                        let r = p.arm(exact_plan::ArmsId(id)).region;
-                        let row = p.region(r);
-                        cursor[6] = p.is_component_region(r) as u64;
-                        cursor[4..6].copy_from_slice(&link(row.parent, row.arm));
-                        Some(row.subject)
-                    }
-                    4 => {
-                        let u = p.component_use(exact_plan::ComponentUsesId(uses[id as usize]));
-                        cursor[4..6].copy_from_slice(&link(u.parent, u.arm));
-                        None
-                    }
-                    _ => unreachable!(),
-                };
-                let input = cursor;
-                assert_eq!(self.port.call(68, &mut cursor), 0);
-                if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-                    std::eprintln!("K visit {input:?} {:?}", &cursor[..7]);
-                }
-                if cursor[6] != 0 && eval_reads_failure::<DATA>(
-                    p, state, &changes, ctx, &uses[..cursor[2] as usize], code.unwrap(), target,
-                )? {
-                    return Ok(true);
-                }
-                if cursor[0] == 0 { break; }
-            }""")
+    text = hooks.read_text()
+    start = text.index(" {\n", text.index("    pub fn failure_read_target(")) + 3
+    body = Path(__file__).with_name("read_bridge.rs").read_text().rstrip()
+    hooks.write_text(text[:start] + body + text[text.index("\n    }", start):])
 
 
 def install_order(hooks):
@@ -996,16 +929,8 @@ def install_mount(path):
     check = "checker.check(p, 2, row.ty, "
     source = path.read_text()
     for before, after in [
-        ("        if row.owner.is_some() {", """        let phase = port::initializer(p, i, false);
-        if phase == 1 {"""),
-        ("        if row.late {", "        if phase == 2 {"),
-        ("if Some(SlotsId(i as u32)) == p.router {", "if phase == 3 {"),
-        ("if !row.late {", "if port::initializer(p, i, true) == 0 {"),
-        ("if !init_value.conforms(p, row.ty) {", "if let code @ 1..=2 = " + check + "&init_value) {"),
-        ("if init_value.typed(p, row.ty) {", "if code == 2 {"),
         ("if !value.conforms(p, row.ty) {\n                if value.typed(p, row.ty) {",
          "if let code @ 1..=2 = " + check + "&value) {\n                if code == 2 {"),
-        ("if !value.conforms(p, row.ty) {", "if " + check + "&value) != 0 {"),
     ]:
         assert source.count(before) == 1, before
         source = source.replace(before,after)
@@ -1018,8 +943,27 @@ mod carried_types {
     use exact_plan::TypesId;
     use super::port::native::ffi;
 """ + types + "}\n")
-    replace(path, "        let value = if CARRY {", "\n        state\n            .graph",
-            Path(__file__).with_name("carry_slot.rs").read_text().rstrip())
+
+
+
+def install_initializers(path):
+    template = Path(__file__).with_name("init_bridge.rs").read_text()
+    carry = Path(__file__).with_name("carry_slot.rs").read_text().strip()
+    carry = carry.replace("let value = if CARRY", "let carried = if CARRY")
+    source = path.read_text()
+    marker = "    for (i, row) in p.slots.iter().enumerate() {"
+    assert source.count(marker) == 2
+    for late, end in [(True, "    let mut action_cursor="), (False, "    if DATA {")]:
+        start = source.rindex(marker) if late else source.index(marker)
+        stop = source.index("\n" + end, start) + 1
+        bridge = template.replace("SECOND", str(late).lower())
+        bridge = bridge.replace("QUESTIONS", "scope.questions = Some(&questions);" if late else "")
+        if late:
+            bridge = bridge[:bridge.index("                10=>{")] + bridge[bridge.index("                12=>"):]
+        else:
+            bridge = bridge.replace("CARRY_BODY", carry)
+        source = source[:start] + bridge + source[stop:]
+    path.write_text(source)
 
 
 def install_boot_order(path):

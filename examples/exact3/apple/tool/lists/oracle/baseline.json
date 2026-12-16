@@ -1,0 +1,67 @@
+{
+  "workload": "predecoded XCTest cadence",
+  "calls": 350000,
+  "checksum": 480000,
+  "samples": [
+    {
+      "rust": {
+        "ns": 53739292,
+        "peak_bytes": 1916928
+      },
+      "k": {
+        "ns": 104948000,
+        "peak_bytes": 1916928
+      }
+    },
+    {
+      "k": {
+        "ns": 169968084,
+        "peak_bytes": 1933312
+      },
+      "rust": {
+        "ns": 50675416,
+        "peak_bytes": 1900544
+      }
+    },
+    {
+      "rust": {
+        "ns": 61845209,
+        "peak_bytes": 1916928
+      },
+      "k": {
+        "ns": 178213208,
+        "peak_bytes": 1916928
+      }
+    },
+    {
+      "k": {
+        "ns": 131371417,
+        "peak_bytes": 1916928
+      },
+      "rust": {
+        "ns": 73442250,
+        "peak_bytes": 1916928
+      }
+    },
+    {
+      "rust": {
+        "ns": 77111333,
+        "peak_bytes": 1916928
+      },
+      "k": {
+        "ns": 43671125,
+        "peak_bytes": 1916928
+      }
+    },
+    {
+      "k": {
+        "ns": 136679791,
+        "peak_bytes": 1916928
+      },
+      "rust": {
+        "ns": 83016792,
+        "peak_bytes": 1916928
+      }
+    }
+  ]
+}

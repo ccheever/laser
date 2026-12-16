@@ -1,0 +1,89 @@
+// Bits follow the check order, with images or vectors sharing bit zero.
+// Only the first forbidden group contributes names to the error.
+fn at_link_root(s, word: Slice[u8], edit hits: Arena[u8]) -> bool:
+	facets fuel
+	if base_find(s:, needle: word, start: 0)<0: return true
+	if hits.len!=0 and not at_link_add(edit b: hits, s: b", "): return false
+	return hits.push(34) and at_link_add(edit b: hits, s: word) and hits.push(34)
+
+fn at_link_failure(prefix, suffix: Slice[u8], hits: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var b: Arena[u8]=arena_new(0)
+	if not at_link_add(edit b:, s: prefix) or not b.push(91): return -1
+	if not at_link_add(edit b:, s: hits) or not b.push(93): return -1
+	if not at_link_add(edit b:, s: suffix): return -1
+	return at_ordering_publish(s: b.as_slice(), edit dst:)
+
+@export_abi
+pub fn at_link_verify(enabled: u32, symbols: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not at_link_text_ok(symbols): return -1
+	var hits: Arena[u8]=arena_new(0)
+	if (enabled&1)==0:
+		if not at_link_root(s: symbols, word: b"SceneImageView", edit hits:): return -1
+		if not at_link_root(s: symbols, word: b"ImageLoader", edit hits:): return -1
+		if not at_link_root(s: symbols, word: b"ImageDecodeScheduler", edit hits:): return -1
+		if not at_link_root(s: symbols, word: b"ImageDiskCache", edit hits:): return -1
+		if not at_link_root(s: symbols, word: b"ImagePixels", edit hits:): return -1
+		if not at_link_root(s: symbols, word: b"exact_images_clock_shown_create", edit hits:): return -1
+		if not at_link_root(s: symbols, word: b"exact_images_snapshot_source", edit hits:): return -1
+		if hits.len>0: return at_link_failure(prefix: b"an app without images reaches ", suffix: b"; select the image catalogue and Swift sources by use", hits: hits.as_slice(), edit dst:)
+	if (enabled&2)==0:
+		if not at_link_root(s: symbols, word: b"SceneSelect", edit hits:): return -1
+		if hits.len>0: return at_link_failure(prefix: b"an app without <select> reaches ", suffix: b"; select Select.swift only by use", hits: hits.as_slice(), edit dst:)
+	if (enabled&4)==0:
+		if base_find(s: symbols, needle: b"SceneSlider", start: 0)>=0:
+			return at_ordering_publish(s: b"an app without a range control links Slider.swift", edit dst:)
+	if (enabled&8)==0:
+		if base_find(s: symbols, needle: b"SceneSwitch", start: 0)>=0:
+			return at_ordering_publish(s: b"an app without a switch reaches SceneSwitch; select Switch.swift only by use", edit dst:)
+	if (enabled&16)==0:
+		if base_find(s: symbols, needle: b"SceneDatePicker", start: 0)>=0:
+			return at_ordering_publish(s: b"an app without date or time inputs reaches SceneDatePicker", edit dst:)
+	if (enabled&32)==0:
+		if not at_link_root(s: symbols, word: b"SceneVideoView", edit hits:): return -1
+		if not at_link_root(s: symbols, word: b"AVQueuePlayer", edit hits:): return -1
+		if not at_link_root(s: symbols, word: b"AVPlayerLooper", edit hits:): return -1
+		if hits.len>0: return at_link_failure(prefix: b"an app without video reaches ", suffix: b"; select VideoView.swift and AVFoundation only by use", hits: hits.as_slice(), edit dst:)
+	if (enabled&64)==0:
+		if not at_link_root(s: symbols, word: b"NativeViewHost", edit hits:): return -1
+		if not at_link_root(s: symbols, word: b"SceneNativeViewContainer", edit hits:): return -1
+		if hits.len>0: return at_link_failure(prefix: b"an app without native views reaches ", suffix: b"; select NativeViewHost.swift only by use", hits: hits.as_slice(), edit dst:)
+	if (enabled&128)==0:
+		if not at_link_root(s: symbols, word: b"GlassHost", edit hits:): return -1
+		if not at_link_root(s: symbols, word: b"UIGlassEffect", edit hits:): return -1
+		if not at_link_root(s: symbols, word: b"UIGlassContainerEffect", edit hits:): return -1
+		if hits.len>0: return at_link_failure(prefix: b"an app without glass/materials reaches ", suffix: b"; select GlassHost.swift only by use", hits: hits.as_slice(), edit dst:)
+	if (enabled&256)==0:
+		if not at_link_root(s: symbols, word: b"BoxShadowHost", edit hits:): return -1
+		if hits.len>0: return at_link_failure(prefix: b"an app without box-shadow reaches ", suffix: b"; select BoxShadowHost.swift only by use", hits: hits.as_slice(), edit dst:)
+	if (enabled&512)==0:
+		if not at_link_root(s: symbols, word: b"TransformHost", edit hits:): return -1
+		if hits.len>0: return at_link_failure(prefix: b"an app without box transforms reaches ", suffix: b"; select TransformHost.swift only by use", hits: hits.as_slice(), edit dst:)
+	if (enabled&1024)==0:
+		if not at_link_root(s: symbols, word: b"ScrollEdgeHost", edit hits:): return -1
+		if hits.len>0: return at_link_failure(prefix: b"an app without scroll-edge effects reaches ", suffix: b"; select ScrollEdgeHost.swift only by use", hits: hits.as_slice(), edit dst:)
+	if (enabled&2048)==0:
+		if not at_link_root(s: symbols, word: b"RefreshHost", edit hits:): return -1
+		if not at_link_root(s: symbols, word: b"UIRefreshControl", edit hits:): return -1
+		if hits.len>0: return at_link_failure(prefix: b"an app without pull-to-refresh reaches ", suffix: b"; select RefreshHost.swift only by use", hits: hits.as_slice(), edit dst:)
+	if (enabled&4096)==0:
+		if not at_link_root(s: symbols, word: b"MotionHost", edit hits:): return -1
+		if not at_link_root(s: symbols, word: b"MotionPose", edit hits:): return -1
+		if not at_link_root(s: symbols, word: b"MotionWire", edit hits:): return -1
+		if hits.len>0: return at_link_failure(prefix: b"an app without press feedback or keyframe animations reaches ", suffix: b"; select MotionHost.swift, MotionKeyframes.swift, and MotionWire.swift only by use", hits: hits.as_slice(), edit dst:)
+	if (enabled&8192)==0:
+		if not at_link_root(s: symbols, word: b"TabBarHost", edit hits:): return -1
+		if not at_link_root(s: symbols, word: b"UITabAccessory", edit hits:): return -1
+		if hits.len>0: return at_link_failure(prefix: b"an app without native tab bar reaches ", suffix: b"; select TabBarHost.swift only by use", hits: hits.as_slice(), edit dst:)
+	if (enabled&16384)==0:
+		if not at_link_root(s: symbols, word: b"CustomFontsHost", edit hits:): return -1
+		if not at_link_root(s: symbols, word: b"CTFontManagerRegisterFontsForURL", edit hits:): return -1
+		if hits.len>0: return at_link_failure(prefix: b"an app without custom fonts reaches ", suffix: b"; select FontsHost.swift only by use", hits: hits.as_slice(), edit dst:)
+	if (enabled&32768)==0:
+		if not at_link_root(s: symbols, word: b"KeyboardHost", edit hits:): return -1
+		if hits.len>0: return at_link_failure(prefix: b"an app without keyboard resize reaches ", suffix: b"; select KeyboardHost.swift only by use", hits: hits.as_slice(), edit dst:)
+	if (enabled&65536)==0:
+		if base_find(s: symbols, needle: b"ImageLoadHost", start: 0)>=0:
+			return at_ordering_publish(s: b"an app without <image load=...> reaches ImageLoadHost; select ImageLoad.swift only by use", edit dst:)
+	return 0

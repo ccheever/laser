@@ -1,0 +1,38 @@
+// Brittle supplies its tick as the horizontal position of a fixed
+// orthographic shot. Publish the detached slot only on completion.
+fn gc_history_project_view(edit live: GcRigSlot, key: GcRigKey, tick: u64, complete: bool) -> bool:
+	var staged=gc_rigslot_empty()
+	if not gc_rigslot_copy(source: live, edit dst: staged): return false
+	if not gc_rigslot_install(edit slot: staged, kind: 2): return false
+	if tick>0xffffffff: return false
+	let position=f32_to_bits(f64_to_f32(u32_to_f64(as_u32(tick))))
+	if not gc_rigslot_edit(edit slot: staged, kind: 2, value: position): return false
+	let shot=gc_rigslot_shot(edit slot: staged, tick:, key:)
+	if not complete: return false
+	if shot.ready: live=staged
+	return live.shot.ready
+
+// The renderer takes its own name and value claims. A refused row
+// transfers neither claim and leaves the view's boxes intact.
+fn gc_history_lend_look(source: GcRenderRead, edit root: GcOverlayRoot, edit rows: Arena[GcRenderLookRow], edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit buffers: GcLookPool, edit values: Arena[GcLookBuffer], name: Slice[u8], box: GcLookBox, born: u64) -> bool:
+	facets fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	requires values.len<=buffers.limit
+	var owner=gc_owner_empty()
+	if not gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: owner, namespace: 0, index: 4294967295, value: name): return false
+	if gc_buffer_retain(edit rows: values, token: box.token):
+		var row=GcRenderLookRow(owner:, born:, changed: source.current.overlay, current: box, before: gc_box_empty(box.look))
+		if gc_overlay_put(source:, edit root:, edit rows:, edit cells:, edit bytes:, edit values:, edit row:): return true
+		let released=gc_buffer_release(edit pool: buffers, edit rows: values, token: box.token)
+	let dropped=gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner:)
+	return false
+
+fn gc_history_start_overlay(edit source: GcRenderRead, clock: GcRenderClock, view: GcHistoryOverlay) -> GcOverlayRoot:
+	var frame=clock
+	frame.overlay=view.serial
+	frame.cleared=view.emptied
+	if not gc_simread_stage(edit source:, clock: frame, width: 64):
+		return gc_overlay_begin(source:, loan: GcSimLoan(identity: 0, ticket: 0), restart: 0, tick: frame.tick)
+	let loan=gc_simread_begin(edit source:)
+	return gc_overlay_begin(source:, loan:, restart: 0, tick: frame.tick)

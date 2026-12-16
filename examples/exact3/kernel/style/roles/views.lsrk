@@ -1,0 +1,184 @@
+from "api.lsrk" import KsPackedColor, KsPaintRow, KsWideValue, ks_paint_row, ks_paint_lookup, ks_color_wire_text, ks_color_reference_css, ks_color_resolve, ks_color_fallback, ks_roles_theme_css, ks_wide_snapshot_clip, ks_metrics_override
+from "api.lsrk" import KsPropertySnapshot, KsStoredProperty, ks_props_find, KsThemeTable, KsThemeColor, ks_theme_table, ks_color_parse_light_dark, ks_wire_parse_color
+from "records.lsrk" import KsReportedTable, KsReportedColor, KsLiveProperties, KsMetricColumn
+from "types.lsrk" import KsAccentScope, KsSpan, KsPlatformColor
+
+// Report rows are in reference and appearance order. Kind 0 is a
+// schema role, 1 a platform. Only a complete next image can be published.
+@export_abi
+fn ks_roles_publish(table: KsReportedTable,rows: Slice[KsReportedColor],changes: Slice[u64],edit old: Slice[u64],edit next: Slice[u64],edit dst: Slice[KsReportedColor]) -> KsReportedTable:
+	let bad=KsReportedTable(first: 0xffffffff,count: 0,generation: 0)
+	if table.first!=0 or table.count!=rows.len or old.len!=rows.len: return bad
+	for i in 0..<rows.len:
+		let r=rows[i]
+		if r.kind>1 or r.dark>1 or r.id>=1024 or (r.kind==0 and r.id>=256): return bad
+		let key=(r.kind*256+r.id)*2+r.dark
+		old[i]=(as_u64(key)<<32)|as_u64(r.rgba)
+	let status=ks_reports(old:,changes:,edit dst: next)
+	let n=as_u32(status)
+	if n>next.len or n>dst.len: return bad
+	if (status>>32)==0: return table
+	for i in 0..<n:
+		let pixel=next[i]
+		let ref=as_u32(pixel>>33)
+		var kind: u32=0
+		if ref>=256: kind=1
+		dst[i]=KsReportedColor(kind:,id: ref-kind*256,dark: as_u32(pixel>>32)&1,rgba: as_u32(pixel))
+	return KsReportedTable(first: 0,count: n,generation: table.generation+%1)
+
+@export_abi
+fn ks_roles_read_report(rows: Slice[KsReportedColor],c: KsPackedColor,dark: bool) -> u64:
+	var side: u32=0
+	if dark: side=1
+	for i in 0..<rows.len:
+		let r=rows[i]
+		if r.kind+2==c.tag and as_u64(r.id)==c.bits and r.dark==side: return as_u64(r.rgba)|0x100000000
+	return 0
+
+// Load the raw overrides, including duplicates. The shared lookup
+// performs the same first-match and one-hop resolution as Roles::find.
+@export_abi
+fn ks_roles_layers(keys,tags: Slice[u32],bits: Slice[u64],edit rows: Slice[KsPaintRow]) -> bool:
+	requires keys.len==tags.len and keys.len==bits.len
+	if rows.len<keys.len: return false
+	for i in 0..<keys.len:
+		let value=ks_roles_overrides(tags:,bits:,index: i)
+		rows[i]=ks_paint_row(tag: 2,id: keys[i]&255,value:)
+	return true
+
+// A resource loan carries the foreign registry's immutable fields.
+// A wide clip is derived from its unrounded raw channel words in K.
+@export_abi
+fn ks_roles_attach(c,fallback: KsPackedColor,wide: KsWideValue,words: Slice[u64],offset: u32,text,web: Slice[u8],edit pool: Slice[u8]) -> KsPaintRow:
+	let empty=ks_paint_row(tag: 0,id: 0,value: ks_role_absent())
+	if offset>pool.len or text.len>pool.len-offset: return empty
+	let start=offset+text.len
+	if web.len>pool.len-start: return empty
+	var v=fallback
+	if c.tag==4: v=ks_wide_snapshot_clip(v: wide,words:)
+	var row=ks_paint_row(tag: c.tag,id: as_u32(c.bits),value: v)
+	row.first=offset
+	row.count=text.len
+	row.web=start
+	row.size=web.len
+	if web.len!=0: row.flags=4
+	let p=num_bytes(edit dst: pool,pos: as_u64(offset),s: text)
+	let end=num_bytes(edit dst: pool,pos: p,s: web)
+	return row
+
+@export_abi
+fn ks_roles_render(c: KsPackedColor,rows: Slice[KsPaintRow],pool: Slice[u8],neutral,live,wire: bool,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if c.tag==7: return ks_roles_theme_css(rows:,pool:,neutral:,live:,edit dst:)
+	if wire: return ks_color_wire_text(v: c,rows:,pool:,neutral:,edit dst:)
+	return ks_color_reference_css(v: c,rows:,pool:,neutral:,live:,edit dst:)
+
+@export_abi
+fn ks_roles_clip(c: KsPackedColor,rows: Slice[KsPaintRow],neutral: bool) -> KsPackedColor:
+	return ks_color_fallback(v: c,rows:,neutral:)
+
+@export_abi
+fn ks_roles_composite(edit rows: Slice[KsPaintRow],used: u32,reports: Slice[KsReportedColor]) -> u32:
+	facets fuel
+	if used>rows.len or reports.len>rows.len-used: return 0xffffffff
+	var n=used
+	for i in 0..<reports.len:
+		let report=reports[i]
+		let tag=report.kind+2
+		var at=n
+		for j in 0..<n:
+			if rows[j].tag==tag and rows[j].id==report.id:
+				at=j
+				break
+		if at==n:
+			rows[n]=ks_paint_row(tag:,id: report.id,value: ks_role_absent())
+			n+=1
+		var row=rows[at]
+		if report.dark==0:
+			row.flags=row.flags|1
+			row.light=report.rgba
+		else:
+			row.flags=row.flags|2
+			row.dark=report.rgba
+		rows[at]=row
+	return n
+
+@export_abi
+fn ks_roles_sample(c: KsPackedColor,rows: Slice[KsPaintRow],dark,neutral: bool) -> u32:
+	facets fuel
+	return ks_color_resolve(v: c,accent: ks_role_absent(),rows:,dark:,neutral:)
+
+@export_abi
+fn ks_roles_mask(mask: Slice[u64],id: u32) -> bool:
+	if mask.len!=4 or id>=256: return false
+	var data: FixedArray[u64,520]=fixed_new()
+	for i in 0..<4:
+		data[i]=mask[i]
+	let value=ks_props_find(table: KsPropertySnapshot(width: 256,count: 0),data: data.as_slice(),id:)
+	return (value.flags&1)!=0
+
+@export_abi
+fn ks_roles_metric(column: KsMetricColumn,name: Slice[u8],rows: Slice[KsPaintRow],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	return ks_metrics_override(column: column.column,name:,rows:,edit dst:)
+
+@export_abi
+fn ks_roles_live(thread: u64,edit state: KsLiveProperties,previous: KsLiveProperties,next,restore: bool) -> KsLiveProperties:
+	var active=next
+	if restore: active=previous.previous!=0
+	let action=ks_style_roles_live_properties(current: state.previous!=0,next: active)
+	state=KsLiveProperties(thread:,previous: action>>1)
+	return KsLiveProperties(thread:,previous: action&1)
+
+@export_abi
+fn ks_roles_accent_scope(thread: u64,current,next: KsPackedColor,restore: bool,edit values: Slice[KsPackedColor]) -> KsAccentScope:
+	requires values.len==2
+	values[1]=current
+	values[0]=ks_style_roles_authored_accent(current:,next:,restore:)
+	return KsAccentScope(previous: 1,thread:)
+
+// The shared wire callback validates the registry tag. The local
+// parser supplies original field spans and canonical bytes for interning.
+@export_abi
+fn ks_roles_parse_platform(text: Slice[u8],edit fields: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var scratch: FixedArray[u8,1]=fixed_new()
+	let result=ks_wire_parse_color(tag: 3,text:,profiles: b"",edit scratch: scratch.as_mut_slice())
+	if result.status!=0: return -1
+	return ks_parse_platform(text:,edit fields:,edit dst:)
+
+@export_abi
+fn ks_roles_parse_pair(table: KsThemeTable,rows: Slice[u32],pool,text: Slice[u8],edit scratch: Slice[u8]) -> KsThemeColor:
+	facets fuel
+	return ks_color_parse_light_dark(table:,rows:,pool:,query: text,profiles: b"",inside: false,edit scratch:)
+
+// Borrow only resources actually read by this operation. In particular,
+// looking up a stale wide ID can itself produce a host diagnostic.
+// Mode 0 is browser CSS, 1 wire, 2 fallback, 3 scoped resolution.
+@export_abi
+fn ks_roles_request(keys,tags: Slice[u32],bits: Slice[u64],root: KsPackedColor,mode,index: u32) -> KsPackedColor:
+	facets fuel
+	var c=root
+	if root.tag==7:
+		if index>=keys.len: return ks_role_absent()
+		let id=keys[index]&255
+		if ks_roles_find(entries: keys,id:)!=index: return ks_role_absent()
+		c=ks_style_roles_overridden(keys:,tags:,bits:,id:)
+	if mode<2:
+		var prop: FixedArray[u32,1]=fixed_new()
+		return ks_role_reference_plan(keys:,tags:,bits:,c:,wire: mode==1,live: false,edit property: prop.as_mut_slice())
+	if mode==2:
+		if c.tag==2: return ks_style_roles_overridden(keys:,tags:,bits:,id: as_u32(c.bits))
+		return c
+	let design=ks_style_roles_overridden(keys:,tags:,bits:,id: ks_style_roles_accent())
+	for i in 0..<258:
+		if c.tag!=2: return c
+		let v=ks_style_roles_overridden(keys:,tags:,bits:,id: as_u32(c.bits))
+		c=ks_style_roles_painted_override(c:,replacement: v,design:)
+	return ks_role_absent()
+
+@export_abi
+fn ks_roles_platform_handle(span: KsSpan,rows: Slice[KsPlatformColor],id: u32) -> u32:
+	if span.first>rows.len or span.count>rows.len-span.first: return 0xffffffff
+	if not ks_style_roles_platform(id:,count: span.count): return 0xffffffff
+	return rows[span.first+id].text

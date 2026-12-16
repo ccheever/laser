@@ -150,3 +150,6 @@ cursor	loan_prepare	return loan.ready+1	return loan.ready+2
 cursor	loan_marks	marks[loan.first+i]=serial	marks[loan.first+i]=0
 cursor	loan_commit	loan.ready=1	loan.ready=0
 cursor	loan_lookup	return gs_loan_contains(start:, len:)	return not gs_loan_contains(start:, len:)
+list	list_wrapping	(base+as_u64(index))&4294967295	(base+as_u64(index))&4294967294
+list	list_mode	if not wrapping: return gs_listed_lookup	if wrapping: return gs_listed_lookup
+list	list_max_base	if base>4294967295: return base	if base>=4294967295: return base

@@ -1,0 +1,35 @@
+file	line	class	was	became	result	seconds	source
+admission.lsrk	14	3	0	1	refused	0	let store=RcRecords(producer: header.owner,scope: 0,epoch: header.renderer)
+admission.lsrk	16	3	0	1	refused	0	var flag: u8=0
+admission.lsrk	17	1	accepted	true	refused	0	if accepted: flag=1
+admission.lsrk	17	1	accepted	false	refused	0	if accepted: flag=1
+admission.lsrk	17	3	1	2	refused	0	if accepted: flag=1
+admission.lsrk	17	3	1	0	refused	0	if accepted: flag=1
+admission.lsrk	25	1	!=	==	refused	0	if choice.store.producer!=header.owner or choice.store.epoch!=header.renderer: return 3
+admission.lsrk	25	1	choice.store.producer!=header.owner or choice.store.epoch!=header.renderer	false	refused	0	if choice.store.producer!=header.owner or choice.store.epoch!=header.renderer: return 3
+admission.lsrk	25	1	choice.store.producer!=header.owner or choice.store.epoch!=header.renderer	true	refused	0	if choice.store.producer!=header.owner or choice.store.epoch!=header.renderer: return 3
+admission.lsrk	25	1	or	and	refused	0	if choice.store.producer!=header.owner or choice.store.epoch!=header.renderer: return 3
+admission.lsrk	25	1	!=	==	refused	0	if choice.store.producer!=header.owner or choice.store.epoch!=header.renderer: return 3
+admission.lsrk	25	3	3	2	refused	0	if choice.store.producer!=header.owner or choice.store.epoch!=header.renderer: return 3
+admission.lsrk	25	3	3	4	refused	0	if choice.store.producer!=header.owner or choice.store.epoch!=header.renderer: return 3
+admission.lsrk	26	1	or	and	refused	0	if choice.index>=as_u64(used) or choice.accepted>1: return 3
+admission.lsrk	26	1	choice.index>=as_u64(used) or choice.accepted>1	false	refused	0	if choice.index>=as_u64(used) or choice.accepted>1: return 3
+admission.lsrk	26	1	choice.index>=as_u64(used) or choice.accepted>1	true	refused	0	if choice.index>=as_u64(used) or choice.accepted>1: return 3
+admission.lsrk	26	1	>=	>	refused	0	if choice.index>=as_u64(used) or choice.accepted>1: return 3
+admission.lsrk	26	1	>	>=	refused	0	if choice.index>=as_u64(used) or choice.accepted>1: return 3
+admission.lsrk	26	3	3	4	refused	0	if choice.index>=as_u64(used) or choice.accepted>1: return 3
+admission.lsrk	26	3	1	2	refused	0	if choice.index>=as_u64(used) or choice.accepted>1: return 3
+admission.lsrk	26	3	1	0	refused	0	if choice.index>=as_u64(used) or choice.accepted>1: return 3
+admission.lsrk	26	3	3	2	refused	0	if choice.index>=as_u64(used) or choice.accepted>1: return 3
+admission.lsrk	27	1	==	!=	refused	0	let layout=rc_count_layout(empty: p.layout==0,procedural: p.procedural==1,vertices:)
+admission.lsrk	27	1	==	!=	refused	0	let layout=rc_count_layout(empty: p.layout==0,procedural: p.procedural==1,vertices:)
+admission.lsrk	27	3	0	1	refused	0	let layout=rc_count_layout(empty: p.layout==0,procedural: p.procedural==1,vertices:)
+admission.lsrk	27	3	1	0	refused	0	let layout=rc_count_layout(empty: p.layout==0,procedural: p.procedural==1,vertices:)
+admission.lsrk	27	3	1	2	refused	0	let layout=rc_count_layout(empty: p.layout==0,procedural: p.procedural==1,vertices:)
+admission.lsrk	28	1	!=	==	refused	0	if layout!=0: return as_u64(layout)
+admission.lsrk	28	1	layout!=0	true	refused	0	if layout!=0: return as_u64(layout)
+admission.lsrk	28	1	layout!=0	false	refused	0	if layout!=0: return as_u64(layout)
+admission.lsrk	28	3	0	1	refused	0	if layout!=0: return as_u64(layout)
+admission.lsrk	29	1	==	!=	refused	0	return rc_count_policy(accepted: choice.accepted==1,force:,validate:,role: p.role,expected: role,samples:,reads:)
+admission.lsrk	29	3	1	0	refused	0	return rc_count_policy(accepted: choice.accepted==1,force:,validate:,role: p.role,expected: role,samples:,reads:)
+admission.lsrk	29	3	1	2	refused	0	return rc_count_policy(accepted: choice.accepted==1,force:,validate:,role: p.role,expected: role,samples:,reads:)

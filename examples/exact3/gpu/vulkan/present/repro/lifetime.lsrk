@@ -1,0 +1,14 @@
+// Join after registry.lsrk with GvSurfaceEntry imported. A rejected
+// closure must retain its view. This says nothing about whether the
+// queue still holds a submitted texture or descriptor.
+pub fn test_keep_view_on_refusal() -> bool:
+	var q: FixedArray[u64,24]=fixed_new()
+	q[1]=1
+	q[2]=1
+	q[5]=4
+	q[6]=99
+	if gv_present_registry(edit q: q.as_mut_slice())!=0: return false
+	q[0]=1
+	q[4]=1
+	if gv_present_registry(edit q: q.as_mut_slice())!=2: return false
+	return q[3]==1 and q[15]==4 and q[16]==99

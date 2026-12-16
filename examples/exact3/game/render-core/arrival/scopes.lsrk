@@ -1,0 +1,34 @@
+// World is zero. ViewId(u32::MAX) is 2^32. The AVL value holds both
+// ends of a FIFO so successor replacement never moves a callback.
+@export_abi
+pub fn rc_shelf_find(tree: GDTree, nodes: Slice[u64], scope: u64, scan: bool) -> GDTree:
+	facets no_gc, fuel
+	var t=tree
+	t.found=false
+	t.old=0
+	var p: u32=0xffffffff
+	if scan:
+		p=gd_first(nodes:,root: t.root)
+		let count=t.len
+		for i in 0..<count:
+			t.visited+=1
+			if nodes[p]==scope: break
+			p=gd_next(nodes:, at: p)
+	else:
+		p=gd_lookup(edit t:,nodes:,key: scope,mode: 0)
+	if p!=0xffffffff:
+		t.found=true
+		t.old=nodes[p+1]
+	return t
+
+// Snapshot only the ordered scope heads before polling. All new
+// registrations go into a separate index while this one drains.
+@export_abi
+pub fn rc_shelf_walk(tree: GDTree, nodes: Slice[u64], edit heads: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if heads.len!=tree.len: return false
+	var p=gd_first(nodes:,root: tree.root)
+	for i in 0..<heads.len:
+		heads[i]=as_u32(nodes[p+1]&0xffffffff)
+		p=gd_next(nodes:, at: p)
+	return true

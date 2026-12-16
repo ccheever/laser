@@ -1,11 +1,385 @@
 file	line	class	was	became	result	seconds
-edit/edit.lsrk	4	1	>=	>	refused	3
-edit/edit.lsrk	21	1	<	<=	refused	3
-edit/edit.lsrk	29	1	at<begin or at-begin>=n-at	true	refused	2
-edit/edit.lsrk	29	1	at<begin or at-begin>=n-at	false	refused	3
-edit/edit.lsrk	36	1	and	or	refused	3
-edit/source.lsrk	22	1	==	!=	refused	2
-edit/source.lsrk	30	1	a<=start	false	refused	3
-edit/source.lsrk	72	1	<	<=	refused	0
-edit/source.lsrk	101	1	or	and	refused	3
-edit/source.lsrk	107	1	and	or	refused	2
+edit/cache_owner.lsrk	29	1	!=	==	refused	4
+edit/cache_owner.lsrk	43	1	control.phase!=1	true	refused	3
+edit/cache_owner.lsrk	58	1	control.phase!=1 or rows.len==0 or dst.len!=3	false	refused	4
+edit/cache_owner.lsrk	67	1	!=	==	refused	4
+edit/cache_owner.lsrk	70	1	present	false	SURVIVED	3
+edit/cache_owner.lsrk	82	1	!=	==	refused	3
+edit/cache_owner.lsrk	82	1	control.phase!=2 or dst.len!=7	true	refused	3
+edit/cache_owner.lsrk	82	1	or	and	refused	3
+edit/cache_owner.lsrk	82	1	control.phase!=2 or dst.len!=7	false	refused	3
+edit/cache_owner.lsrk	96	1	job.staged==0 and not te_edit_store(edit bytes:, text:)	true	refused	3
+edit/cache_owner.lsrk	98	1	true	false	refused	4
+edit/cache_owner.lsrk	110	1	!=	==	refused	4
+edit/cache_owner.lsrk	117	1	control.phase!=4	false	SURVIVED	6
+edit/cache_owner.lsrk	119	1	i==rows.len	false	SURVIVED	6
+edit/cache_owner.lsrk	132	1	and	or	refused	4
+edit/cache_owner.lsrk	133	1	wait.phase==0	false	refused	4
+edit/cache_owner.lsrk	134	1	job.window<rows.len and job.stop==rows.len	true	refused	2
+edit/cache_owner.lsrk	136	1	not	(removed)	refused	4
+edit/cache_owner.lsrk	144	1	control.phase!=6 or dst.len!=10	true	refused	3
+edit/cache_owner.lsrk	144	1	control.phase!=6 or dst.len!=10	false	refused	4
+edit/cache_owner.lsrk	146	1	job.epoch!=state.epoch and (job.size!=text.len or not te_edit_room(edit bytes:, size: text.len))	false	refused	3
+edit/cache_owner.lsrk	146	1	or	and	refused	4
+edit/cache_owner.lsrk	148	1	bytes.len>n	false	SURVIVED	5
+edit/cache_owner.lsrk	152	1	control.policy==1	true	refused	3
+edit/cache_owner.lsrk	175	1	released.len==0	false	refused	4
+edit/cache_owner.lsrk	175	1	released.len==0	true	refused	4
+edit/cache_owner.lsrk	195	1	!=	==	refused	4
+edit/cache_owner.lsrk	195	1	parent!=0xffffffff and parent>=stack.len	false	refused	4
+edit/cache_owner.lsrk	196	1	or	and	refused	3
+edit/cache_owner.lsrk	200	1	==	!=	refused	5
+edit/cache_owner.lsrk	201	1	not	(removed)	refused	4
+edit/cache_owner.lsrk	201	1	not stack.push(TeInlineBox(parent:, node_index: node, node_generation: generation, align:, style:, direction:, start: 0, end: 0, boundaries: 0, edge_start: 0xffffffff, edge_end: 0xffffffff, culled: as_u8(culled)))	true	refused	4
+edit/cache_owner.lsrk	205	1	false	true	refused	4
+edit/cache_owner.lsrk	205	1	>=	>	refused	4
+edit/cache_owner.lsrk	205	1	!=	==	refused	4
+edit/cache_owner.lsrk	219	1	control.phase!=3 or dst.len!=11 or job.begin>=saved.len	true	refused	4
+edit/cache_owner.lsrk	221	1	==	!=	refused	3
+edit/cache_owner.lsrk	221	1	false	true	SURVIVED	3
+edit/cache_owner.lsrk	239	1	control.phase!=3 and control.phase!=4	false	refused	4
+edit/cache_owner.lsrk	240	1	wait.phase==0 or wait.ticket==0xfffffffe	true	refused	4
+edit/driver.lsrk	50	1	suffix	true	refused	5
+edit/driver.lsrk	63	1	job.window<n	true	refused	7
+edit/driver.lsrk	67	1	and	or	refused	6
+edit/driver.lsrk	67	1	<=	<	refused	5
+edit/driver.lsrk	73	1	<=	<	refused	6
+edit/driver.lsrk	73	1	>	>=	refused	5
+edit/driver.lsrk	73	1	false	true	refused	5
+edit/driver.lsrk	75	1	!=	==	refused	6
+edit/driver.lsrk	78	1	not	(removed)	refused	5
+edit/driver.lsrk	82	1	receipt.start<touched	true	refused	7
+edit/driver.lsrk	82	1	<	<=	SURVIVED	5
+edit/driver.lsrk	82	1	receipt.start<touched	false	refused	5
+edit/driver.lsrk	106	1	>	>=	refused	6
+edit/driver.lsrk	138	1	start<job.start or start>=job.finish	false	refused	5
+edit/driver.lsrk	142	1	>	>=	SURVIVED	5
+edit/driver.lsrk	147	1	not te_edit_inside(begin: as_u64(job.begin), window: as_u64(job.window), j: as_u64(j))	true	refused	5
+edit/driver.lsrk	147	1	not	(removed)	refused	5
+edit/driver.lsrk	179	1	and	or	refused	5
+edit/driver.lsrk	180	1	not states.push(TeEditSnapshot(last: key[at], before: key[at+1], flags: key[at+2]))	true	refused	5
+edit/driver.lsrk	185	1	key.len!=11	true	refused	5
+edit/driver.lsrk	185	1	!=	==	refused	5
+edit/driver.lsrk	191	1	or	and	SURVIVED	5
+edit/driver.lsrk	197	1	false	true	refused	6
+edit/driver.lsrk	201	1	not released.push(TeEditIndex(value: slot))	true	refused	5
+edit/driver.lsrk	209	1	not te_edit_retire(edit leases:, edit released:, slot: saved.at(saved.len-1).core, owner_hold: false)	true	refused	5
+edit/driver.lsrk	209	1	not	(removed)	refused	5
+edit/driver.lsrk	220	1	!=	==	refused	5
+edit/driver.lsrk	220	1	or	and	SURVIVED	5
+edit/driver.lsrk	227	1	false	true	refused	6
+edit/driver.lsrk	227	1	not next_rows.push(TeEditAnchor(start: as_u32(start), end: as_u32(end), flat: as_u32(flat), block: lu_add(a: old.block, b: job.block_delta)))	true	refused	5
+edit/driver.lsrk	228	1	not next_saved.push(saved.at(i))	false	refused	5
+edit/driver.lsrk	229	1	>	>=	SURVIVED	5
+edit/driver.lsrk	232	1	<	<=	refused	0
+edit/driver.lsrk	238	1	not	(removed)	refused	6
+edit/driver.lsrk	238	1	not rows.push(next_rows.at(i)) or not saved.push(next_saved.at(i))	true	refused	6
+edit/driver.lsrk	238	1	not	(removed)	refused	4
+edit/driver.lsrk	247	1	or	and	SURVIVED	5
+edit/driver.lsrk	247	1	false	true	refused	5
+edit/driver.lsrk	247	1	!=	==	refused	5
+edit/driver.lsrk	256	1	saved.len>n	false	refused	5
+edit/edit.lsrk	4	1	==	!=	refused	9
+edit/edit.lsrk	4	1	pos>=as_u64(text.len)	true	refused	8
+edit/edit.lsrk	9	1	incoming<=current	true	refused	9
+edit/edit.lsrk	9	1	<=	<	refused	8
+edit/edit.lsrk	9	1	incoming<=current	false	refused	17
+edit/edit.lsrk	10	1	or	and	refused	8
+edit/edit.lsrk	10	1	not	(removed)	refused	13
+edit/edit.lsrk	10	1	not	(removed)	refused	8
+edit/edit.lsrk	10	1	>	>=	refused	9
+edit/edit.lsrk	10	1	start>end or not te_edit_edge(text:, pos: start) or not te_edit_edge(text:, pos: end)	false	refused	11
+edit/edit.lsrk	16	1	false	true	refused	11
+edit/edit.lsrk	16	1	value.len==0	false	refused	8
+edit/edit.lsrk	16	1	value.len==0	true	refused	12
+edit/edit.lsrk	18	1	delta>=0x8000000000000000	true	refused	11
+edit/edit.lsrk	18	1	delta>=0x8000000000000000	false	refused	9
+edit/edit.lsrk	18	1	>=	>	refused	9
+edit/edit.lsrk	19	1	shifted>n	true	refused	14
+edit/edit.lsrk	19	1	>	>=	SURVIVED	9
+edit/edit.lsrk	21	1	shifted<n	true	refused	9
+edit/edit.lsrk	21	1	false	true	refused	14
+edit/edit.lsrk	23	1	true	false	refused	12
+edit/edit.lsrk	27	1	at>=n or rebuild	true	refused	6
+edit/edit.lsrk	27	1	>=	>	SURVIVED	9
+edit/edit.lsrk	27	1	at>=n or rebuild	false	refused	12
+edit/edit.lsrk	27	1	or	and	refused	12
+edit/edit.lsrk	28	1	grow	true	refused	9
+edit/edit.lsrk	29	1	<	<=	refused	9
+edit/edit.lsrk	29	1	at<begin or at-begin>=n-at	true	refused	9
+edit/edit.lsrk	31	1	n-at<=3	false	refused	11
+edit/edit.lsrk	36	1	>	>=	refused	11
+edit/edit.lsrk	42	1	>	>=	refused	11
+edit/edit.lsrk	42	1	start>stop or not te_edit_edge(text:, pos: as_u64(start)) or not te_edit_edge(text:, pos: as_u64(stop))	false	refused	10
+edit/edit.lsrk	42	1	or	and	refused	10
+edit/edit.lsrk	44	1	>	>=	refused	7
+edit/edit.lsrk	44	1	!=	==	refused	13
+edit/edit.lsrk	44	1	kept>dst.len or insert.len!=dst.len-kept	false	refused	8
+edit/edit.lsrk	44	1	false	true	refused	10
+edit/edit.lsrk	44	1	kept>dst.len or insert.len!=dst.len-kept	true	refused	18
+edit/edit.lsrk	45	1	<	<=	refused	0
+edit/edit.lsrk	50	1	<	<=	refused	0
+edit/pieces.lsrk	9	1	not	(removed)	refused	9
+edit/pieces.lsrk	9	1	a>b or not te_edit_edge(text:, pos: a) or not te_edit_edge(text:, pos: b)	true	refused	6
+edit/pieces.lsrk	12	1	kind>8	false	refused	11
+edit/pieces.lsrk	14	1	and	or	refused	11
+edit/pieces.lsrk	14	1	kind!=1 and kind!=2 and kind!=4	false	refused	8
+edit/pieces.lsrk	15	1	end-start==flat.len and text.eq_at(start,flat)	false	refused	11
+edit/pieces.lsrk	17	1	not	(removed)	refused	13
+edit/pieces.lsrk	30	1	start>stop or length>0xffffffff-start	false	refused	9
+edit/pieces.lsrk	30	1	false	true	refused	8
+edit/pieces.lsrk	31	1	not	(removed)	refused	8
+edit/pieces.lsrk	35	1	start==stop	true	refused	10
+edit/pieces.lsrk	38	1	<	<=	refused	0
+edit/pieces.lsrk	40	1	and	or	refused	15
+edit/pieces.lsrk	40	1	p.end>stop and p.end-stop>0xffffffff-finish	true	refused	6
+edit/pieces.lsrk	40	1	>	>=	SURVIVED	10
+edit/pieces.lsrk	42	1	<	<=	refused	14
+edit/pieces.lsrk	42	1	<=	<	refused	9
+edit/pieces.lsrk	45	1	te_edit_piece_part(a: as_u64(p.start), b: as_u64(p.end), tag: as_u64(p.kind), style: as_u64(p.style), start: as_u64(start), stop: as_u64(stop), finish: as_u64(finish), side:, split:, edit state: state.as_mut_slice())	true	refused	11
+edit/pieces.lsrk	46	1	not te_source_piece(edit rows: dst, start: as_u32(state[0]), end: as_u32(state[1]), style: p.style, kind: p.kind, payload: p.payload)	true	refused	7
+edit/pieces.lsrk	46	1	false	true	refused	7
+edit/pieces.lsrk	47	1	side==0 and length!=0	false	refused	7
+edit/pieces.lsrk	49	1	run.first<n	true	refused	11
+edit/pieces.lsrk	56	1	>	>=	refused	11
+edit/pieces.lsrk	59	1	<	<=	refused	0
+edit/pieces.lsrk	63	1	code==1	false	refused	7
+edit/pieces.lsrk	63	1	code==1	true	refused	9
+edit/pieces.lsrk	84	1	fields.len!=8	true	refused	10
+edit/pieces.lsrk	86	1	kind==1 or kind==2	false	refused	8
+edit/pieces.lsrk	88	1	not boxes.push(TeEditBox(node: fields[0], generation: fields[1], padding: fields[2], border: fields[3], margin: fields[4], align: fields[5], paint: fields[6], bits: fields[7]))	true	refused	9
+edit/pieces.lsrk	92	1	not te_atomic_add(edit cells:, cell:)	false	refused	9
+edit/pieces.lsrk	92	1	not	(removed)	refused	7
+edit/pieces.lsrk	96	1	kind==1 or kind==2	true	SURVIVED	14
+edit/pieces.lsrk	96	1	==	!=	refused	9
+edit/pieces.lsrk	97	1	kind==4	true	SURVIVED	11
+edit/pieces.lsrk	102	1	dst.len!=13	true	refused	14
+edit/pieces.lsrk	106	1	==	!=	refused	9
+edit/pieces.lsrk	106	1	dst[3]==1 or dst[3]==2	false	refused	8
+edit/pieces.lsrk	117	1	dst[3]==4	false	refused	11
+edit/pieces.lsrk	117	1	==	!=	refused	9
+edit/pieces.lsrk	118	1	>=	>	refused	7
+edit/placement.lsrk	9	1	dst[0]>0xffffffff	true	refused	7
+edit/placement.lsrk	9	1	false	true	refused	6
+edit/placement.lsrk	11	1	true	false	refused	5
+edit/placement.lsrk	15	1	or	and	refused	5
+edit/placement.lsrk	15	1	<	<=	refused	5
+edit/placement.lsrk	15	1	data.len<8 or data.len%4!=0	false	refused	4
+edit/placement.lsrk	16	1	data[0]>data[1] or data[2]>data[3]	true	refused	5
+edit/placement.lsrk	16	1	or	and	refused	6
+edit/placement.lsrk	17	1	!=	==	refused	5
+edit/placement.lsrk	18	1	<	<=	refused	0
+edit/placement.lsrk	19	1	false	true	SURVIVED	5
+edit/placement.lsrk	19	1	not te_edit_map(edit data:, at: i, delta: source)	true	refused	5
+edit/placement.lsrk	19	1	not	(removed)	refused	6
+edit/placement.lsrk	21	1	false	true	refused	5
+edit/placement.lsrk	21	1	not	(removed)	refused	6
+edit/placement.lsrk	21	1	extension and not te_edit_map(edit data:, at: 6+i, delta: source)	false	refused	6
+edit/placement.lsrk	23	1	not	(removed)	refused	5
+edit/placement.lsrk	23	1	data[5]!=0xffffffff and not te_edit_map(edit data:, at: 5, delta: flat)	true	refused	4
+edit/placement.lsrk	23	1	data[5]!=0xffffffff and not te_edit_map(edit data:, at: 5, delta: flat)	false	refused	5
+edit/placement.lsrk	23	1	and	or	refused	5
+edit/placement.lsrk	27	1	<	<=	refused	0
+edit/placement.lsrk	30	1	false	true	refused	5
+edit/placement.lsrk	30	1	tag>3	true	refused	5
+edit/placement.lsrk	30	1	tag>3	false	refused	7
+edit/placement.lsrk	31	1	not	(removed)	refused	5
+edit/placement.lsrk	31	1	false	true	refused	6
+edit/placement.lsrk	32	1	false	true	SURVIVED	5
+edit/placement.lsrk	32	1	not	(removed)	refused	5
+edit/placement.lsrk	32	1	not te_placements_seal(edit span:)	true	refused	5
+edit/placement.lsrk	32	1	not te_placements_seal(edit span:)	false	refused	5
+edit/placement.lsrk	35	1	false	true	SURVIVED	5
+edit/placement.lsrk	35	1	index>=rows.len	true	refused	5
+edit/placement.lsrk	39	1	not te_edit_map(edit data:, at: at+2, delta: source)	false	refused	5
+edit/placement.lsrk	40	1	==	!=	refused	5
+edit/placement.lsrk	40	1	==	!=	refused	5
+edit/placement.lsrk	40	1	or	and	refused	6
+edit/placement.lsrk	41	1	false	true	refused	5
+edit/placement.lsrk	41	1	not te_edit_map(edit data:, at: at+3, delta: flat)	true	refused	6
+edit/placement.lsrk	41	1	not te_edit_map(edit data:, at: at+3, delta: flat)	false	refused	6
+edit/placement.lsrk	42	1	true	false	refused	7
+edit/profile.lsrk	14	1	lo<hi	false	refused	5
+edit/profile.lsrk	14	1	<	<=	refused	6
+edit/profile.lsrk	16	1	rows.at(mid).value<=value	true	refused	5
+edit/profile.lsrk	16	1	<=	<	refused	5
+edit/profile.lsrk	26	1	<=	<	refused	5
+edit/profile.lsrk	33	1	or	and	refused	5
+edit/profile.lsrk	33	1	==	!=	refused	5
+edit/profile.lsrk	33	1	or	and	refused	6
+edit/profile.lsrk	39	1	!=	==	refused	5
+edit/profile.lsrk	39	1	start>=n or n!=slots.len	false	refused	5
+edit/profile.lsrk	39	1	start>=n or n!=slots.len	true	refused	5
+edit/profile.lsrk	42	1	byte>origin	true	refused	5
+edit/profile.lsrk	42	1	byte>origin	false	refused	6
+edit/profile.lsrk	47	1	as_u64(columns.at(mid).source_end)<=offset	true	refused	5
+edit/profile.lsrk	50	1	and	or	refused	5
+edit/profile.lsrk	50	1	==	!=	refused	6
+edit/profile.lsrk	52	1	<	<=	refused	5
+edit/profile.lsrk	52	1	j<runs.len and te_joining(runs.at(j).run) and te_edit_letter(slots:, i:)	false	refused	6
+edit/profile.lsrk	55	1	and	or	refused	0
+edit/profile.lsrk	61	1	k==0 or k>=clusters.len	true	refused	5
+edit/profile.lsrk	61	1	==	!=	refused	5
+edit/profile.lsrk	61	1	k==0 or k>=clusters.len	false	refused	5
+edit/profile.lsrk	66	1	left	true	refused	5
+edit/profile.lsrk	70	1	cell==0	false	SURVIVED	5
+edit/profile.lsrk	70	1	==	!=	refused	6
+edit/profile.lsrk	80	1	!=	==	refused	5
+edit/profile.lsrk	81	1	>=	>	SURVIVED	5
+edit/profile.lsrk	82	1	>	>=	SURVIVED	6
+edit/profile.lsrk	90	1	>=	>	refused	5
+edit/profile.lsrk	90	1	byte==0 or byte>=text.len or not normal or dst.len!=6	true	refused	5
+edit/profile.lsrk	90	1	or	and	refused	6
+edit/profile.lsrk	92	1	>=	>	SURVIVED	5
+edit/profile.lsrk	92	1	i==0 or i>=slots.len or i>=contexts.len	true	refused	6
+edit/profile.lsrk	92	1	or	and	SURVIVED	5
+edit/profile.lsrk	92	1	i==0 or i>=slots.len or i>=contexts.len	false	refused	6
+edit/profile.lsrk	99	1	after==0	false	refused	5
+edit/profile.lsrk	99	1	after==0	true	refused	6
+edit/profile.lsrk	106	1	or	and	refused	5
+edit/profile.lsrk	106	1	!=	==	refused	5
+edit/profile.lsrk	106	1	==	!=	refused	5
+edit/profile_owner.lsrk	24	1	data.len%7!=0	false	refused	2
+edit/profile_owner.lsrk	28	1	not te_column_push(edit rows: columns, byte: data[p], limit: data[p+1], source_start: data[p+2], source_end: data[p+3], style: 0)	true	refused	4
+edit/profile_owner.lsrk	29	1	not te_slots_append(edit rows: slots, byte: data[p], packed: data[p+4])	true	refused	2
+edit/profile_owner.lsrk	40	1	not	(removed)	refused	2
+edit/profile_owner.lsrk	40	1	false	true	refused	3
+edit/profile_owner.lsrk	40	1	not te_run_add(edit rows: runs, start: ranges[3*i], end: ranges[3*i+1], run: ranges[3*i+2])	false	refused	3
+edit/profile_owner.lsrk	42	1	not clusters.push(TeEditIndex(value: starts[i]))	false	refused	3
+edit/profile_owner.lsrk	44	1	not	(removed)	refused	3
+edit/profile_owner.lsrk	44	1	not cps.push(TeEditIndex(value: checkpoints[i]))	true	refused	3
+edit/profile_owner.lsrk	46	1	not te_break_store(edit rows: breaks, byte: as_u64(points[i]), kind: 0, lookahead: i, restart: i)	true	refused	2
+edit/profile_owner.lsrk	46	1	not	(removed)	refused	2
+edit/profile_owner.lsrk	47	1	boxes.len%3!=0	true	refused	2
+edit/profile_owner.lsrk	49	1	<	<=	refused	0
+edit/profile_owner.lsrk	51	1	!=	==	refused	3
+edit/profile_owner.lsrk	52	1	>=	>	SURVIVED	3
+edit/profile_owner.lsrk	52	1	top>=box_rows.len	true	refused	2
+edit/profile_owner.lsrk	52	1	top>=box_rows.len	false	refused	4
+edit/profile_owner.lsrk	56	1	false	true	SURVIVED	2
+edit/profile_owner.lsrk	57	1	not	(removed)	refused	2
+edit/profile_owner.lsrk	59	1	top!=0xffffffff	false	refused	2
+edit/profile_owner.lsrk	60	1	not te_box_exit(edit rows: box_rows, top:, end: box_ends.at(top).value)	false	refused	3
+edit/profile_owner.lsrk	68	1	id>=runs.len or tag>3	true	refused	2
+edit/profile_owner.lsrk	68	1	or	and	refused	3
+edit/profile_owner.lsrk	68	1	>	>=	refused	4
+edit/profile_owner.lsrk	68	1	>=	>	refused	4
+edit/profile_owner.lsrk	73	1	tag==3	false	refused	2
+edit/profile_owner.lsrk	75	1	false	true	SURVIVED	3
+edit/profile_owner.lsrk	75	1	not te_word_append(edit words:, bits: packed[i])	true	refused	2
+edit/profile_owner.lsrk	77	1	<	<=	refused	0
+edit/profile_owner.lsrk	78	1	false	true	SURVIVED	3
+edit/profile_owner.lsrk	93	1	answer<0	true	refused	3
+edit/profile_owner.lsrk	95	1	id>=safety.len	true	refused	2
+edit/profile_owner.lsrk	97	1	==	!=	refused	3
+edit/profile_owner.lsrk	97	1	byte==r.start or byte==r.end	false	SURVIVED	4
+edit/profile_owner.lsrk	98	1	!=	==	refused	2
+edit/profile_owner.lsrk	102	1	<	<=	timeout	60
+edit/profile_owner.lsrk	102	1	lo<hi	false	refused	2
+edit/profile_owner.lsrk	104	1	<	<=	refused	2
+edit/profile_owner.lsrk	104	1	offsets.at(span.start+mid).value<byte	false	refused	2
+edit/profile_owner.lsrk	106	1	==	!=	refused	2
+edit/source.lsrk	5	1	or	and	refused	14
+edit/source.lsrk	5	1	==	!=	refused	17
+edit/source.lsrk	5	1	==	!=	refused	8
+edit/source.lsrk	12	1	==	!=	refused	16
+edit/source.lsrk	12	1	split==1	false	refused	14
+edit/source.lsrk	16	1	==	!=	refused	8
+edit/source.lsrk	17	1	and	or	refused	8
+edit/source.lsrk	17	1	==	!=	refused	12
+edit/source.lsrk	18	1	side!=0	true	refused	12
+edit/source.lsrk	21	1	>=	>	refused	9
+edit/source.lsrk	27	1	true	false	refused	17
+edit/source.lsrk	28	1	==	!=	refused	14
+edit/source.lsrk	28	1	tag==0	true	refused	10
+edit/source.lsrk	29	1	side==0	true	refused	16
+edit/source.lsrk	30	1	<=	<	refused	8
+edit/source.lsrk	30	1	a<=start	false	refused	14
+edit/source.lsrk	32	1	<	<=	refused	8
+edit/source.lsrk	33	1	b<=stop	true	refused	8
+edit/source.lsrk	33	1	b<=stop	false	refused	11
+edit/source.lsrk	36	1	true	false	refused	18
+edit/source.lsrk	37	1	==	!=	refused	10
+edit/source.lsrk	37	1	false	true	refused	14
+edit/source.lsrk	44	1	pair.len<2 or start>end or end>size or a>b or b>size or tag>8	false	refused	6
+edit/source.lsrk	44	1	or	and	refused	7
+edit/source.lsrk	44	1	>	>=	refused	13
+edit/source.lsrk	44	1	>	>=	refused	13
+edit/source.lsrk	44	1	>	>=	refused	12
+edit/source.lsrk	44	1	>	>=	refused	15
+edit/source.lsrk	44	1	<	<=	refused	10
+edit/source.lsrk	47	1	hi>end	true	refused	11
+edit/source.lsrk	48	1	tag!=0	true	refused	14
+edit/source.lsrk	49	1	a<start or a>end	true	refused	7
+edit/source.lsrk	50	1	a==start and start>0 and tag==2	false	refused	11
+edit/source.lsrk	50	1	==	!=	refused	12
+edit/source.lsrk	50	1	and	or	refused	16
+edit/source.lsrk	51	1	a==end and end<size and tag!=2	true	refused	11
+edit/source.lsrk	51	1	==	!=	refused	9
+edit/source.lsrk	51	1	!=	==	refused	10
+edit/source.lsrk	51	1	<	<=	refused	9
+edit/source.lsrk	53	1	lo<start	true	refused	11
+edit/source_owner.lsrk	28	1	banks.sealed!=0 or fields.len!=8	false	refused	2
+edit/source_owner.lsrk	28	1	banks.sealed!=0 or fields.len!=8	true	refused	3
+edit/source_owner.lsrk	29	1	==	!=	refused	3
+edit/source_owner.lsrk	31	1	<	<=	refused	0
+edit/source_owner.lsrk	33	1	==	!=	refused	2
+edit/source_owner.lsrk	34	1	==	!=	refused	3
+edit/source_owner.lsrk	34	1	tag>13 or (tag==13 and word>4)	true	refused	2
+edit/source_owner.lsrk	34	1	>	>=	SURVIVED	2
+edit/source_owner.lsrk	34	1	or	and	refused	3
+edit/source_owner.lsrk	34	1	tag>13 or (tag==13 and word>4)	false	refused	3
+edit/source_owner.lsrk	34	1	>	>=	SURVIVED	2
+edit/source_owner.lsrk	36	1	not	(removed)	refused	3
+edit/source_owner.lsrk	36	1	not alignments.push(TeEditAlignment(tag:, word:, authored: fields[5]))	true	refused	2
+edit/source_owner.lsrk	36	1	not alignments.push(TeEditAlignment(tag:, word:, authored: fields[5]))	false	refused	3
+edit/source_owner.lsrk	40	1	not styles.push(TeEditStyle(value: style))	true	refused	2
+edit/source_owner.lsrk	40	1	not styles.push(TeEditStyle(value: style))	false	refused	3
+edit/source_owner.lsrk	48	1	not te_item_add(edit rows: items, cells:, item:)	true	refused	2
+edit/source_owner.lsrk	51	1	==	!=	refused	3
+edit/source_owner.lsrk	54	1	>	>=	SURVIVED	3
+edit/source_owner.lsrk	55	1	not	(removed)	refused	3
+edit/source_owner.lsrk	55	1	not te_source_piece(edit rows: left, start: r.source_start, end: r.source_end, style: r.style, kind: r.kind, payload:)	false	refused	2
+edit/source_owner.lsrk	60	1	!=	==	refused	2
+edit/source_owner.lsrk	60	1	banks.pending!=0	false	refused	3
+edit/source_owner.lsrk	62	1	false	true	SURVIVED	2
+edit/source_owner.lsrk	63	1	banks.active==0	false	refused	3
+edit/source_owner.lsrk	63	1	banks.active==0	true	refused	3
+edit/source_owner.lsrk	63	1	==	!=	refused	2
+edit/source_owner.lsrk	65	1	ok	true	refused	3
+edit/source_owner.lsrk	70	1	dst.len!=16	true	refused	2
+edit/source_owner.lsrk	70	1	!=	==	refused	2
+edit/source_owner.lsrk	73	1	==	!=	refused	3
+edit/source_owner.lsrk	73	1	banks.active==banks.pending	false	refused	2
+edit/source_owner.lsrk	73	1	banks.active==banks.pending	true	refused	3
+edit/source_owner.lsrk	75	1	<=	<	SURVIVED	3
+edit/source_owner.lsrk	75	1	next<=0	true	refused	2
+edit/source_owner.lsrk	78	1	==	!=	refused	2
+edit/source_owner.lsrk	84	1	raw[2]!=0	false	refused	3
+edit/source_owner.lsrk	84	1	raw[2]!=0	true	SURVIVED	3
+edit/source_owner.lsrk	91	1	false	true	refused	3
+edit/source_owner.lsrk	94	1	banks.active==0	false	refused	2
+edit/storage.lsrk	6	1	<	<=	SURVIVED	5
+edit/storage.lsrk	6	1	bytes.len<size	false	refused	9
+edit/storage.lsrk	7	1	not bytes.push(0)	true	refused	5
+edit/storage.lsrk	7	1	not	(removed)	refused	8
+edit/storage.lsrk	7	1	not bytes.push(0)	false	refused	18
+edit/storage.lsrk	7	3	0	1	SURVIVED	6
+edit/storage.lsrk	8	1	>	>=	refused	5
+edit/storage.lsrk	8	1	bytes.len>n	false	refused	8
+edit/storage.lsrk	10	1	false	true	refused	7
+edit/storage.lsrk	11	1	true	false	refused	5
+edit/storage.lsrk	15	1	not te_edit_room(edit bytes:, size: text.len)	true	refused	5
+edit/storage.lsrk	15	1	not	(removed)	refused	5
+edit/storage.lsrk	15	1	false	true	refused	7
+edit/storage.lsrk	15	1	not te_edit_room(edit bytes:, size: text.len)	false	refused	7
+edit/storage.lsrk	16	1	>	>=	refused	5
+edit/storage.lsrk	16	1	bytes.len>text.len	false	refused	9
+edit/storage.lsrk	18	1	<	<=	refused	0
+edit/storage.lsrk	20	1	true	false	refused	6
+edit/storage.lsrk	24	1	false	true	refused	5
+edit/storage.lsrk	24	1	bytes.len!=dst.len	false	refused	5
+edit/storage.lsrk	24	1	!=	==	refused	7
+edit/storage.lsrk	24	1	bytes.len!=dst.len	true	refused	9
+edit/storage.lsrk	25	1	<	<=	refused	0
+edit/storage.lsrk	27	1	true	false	refused	5

@@ -1,0 +1,30 @@
+pub fn test_web_windows_nonzero() -> bool:
+	if web_margin_nonzero(tag: 1,before: 0,after: 0): return false
+	if web_margin_nonzero(tag: 9,before: 0x8000000000000000,after: 0): return false
+	if not web_margin_nonzero(tag: 5,before: 0,after: 1): return false
+	if not web_margin_nonzero(tag: 1,before: 1,after: 0): return false
+	return web_margin_nonzero(tag: 8,before: 0,after: 0)
+
+pub fn test_web_windows_margin_tags() -> bool:
+	let default_value=web_margin_default()
+	if default_value.tag!=7 or default_value.before!=f64_to_bits(100.0) or default_value.after!=default_value.before: return false
+	for n in 0..<8:
+		if n!=0 and n%2==0: continue
+		let start=web_margin_start_only(tag: n)
+		if start!=n+8 or web_margin_start_only(tag: start)!=start: return false
+		if web_margin_uniform(tag: start)!=n or web_margin_uniform(tag: n)!=n: return false
+	return true
+
+pub fn test_web_windows_capacity() -> bool:
+	facets fuel
+	var text: FixedArray[u8, 2]=fixed_new()
+	if web_windows_put(edit dst: text.as_mut_slice(),p: 0,s: b"ab")!=2: return false
+	if web_windows_put(edit dst: text.as_mut_slice(),p: 1,s: b"cd")!= -1: return false
+	if web_windows_put(edit dst: text.as_mut_slice(),p: -2,s: b"a")!= -2: return false
+	if web_windows_number(edit dst: text.as_mut_slice(),p: -3,bits: 0)!= -3: return false
+	if web_windows_index(edit dst: text.as_mut_slice(),p: -4,site: 0)!= -4: return false
+	if not text.as_slice().eq_at(0,b"ab"): return false
+	if web_windows_number(edit dst: text.as_mut_slice(),p: 2,bits: 0)!= -1: return false
+	if web_windows_index(edit dst: text.as_mut_slice(),p: 2,site: 0)!= -1: return false
+	if web_windows_number(edit dst: text.as_mut_slice(),p: 1,bits: 0)!=2: return false
+	return web_windows_index(edit dst: text.as_mut_slice(),p: 1,site: 0)==2

@@ -28,7 +28,7 @@ def audit(work):
         observed = sorted(set(trace.read_text().splitlines())) if trace.exists() else []
         if abi.exists():
             services = {line.split('\t')[2] for line in abi.read_text().splitlines()}
-            observed.extend(sorted(s for s in services if s.startswith('ct_')))
+            observed.extend(sorted(s for s in services if s.startswith(('ct_', 'cs_'))))
         result.append(f"{name}\t{test}\t{' '.join(observed) or '-'}")
     return '\n'.join(result) + '\n'
 

@@ -1,16 +1,16 @@
 # Apple world port
 
-**The port remains at rung 2.** The combined check fails at the Metal
-resume assertion on both the pinned Rust reference and the integrated
-build. Three source files still need application-specific Rust interfaces.
-The shipping crate and the compiler remain unchanged.
+**Apple world remains at rung 2.** The stock and integrated macOS
+suites both failed the Metal resume assertion. Three source files
+still depend on application-specific Rust interfaces. The shipping
+crate and compiler are unchanged.
 
 | Highest rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
 | 0 | 8 | 4,872 | Five replayed test files (3,571 lines) and three partial test files (1,301 lines) |
 | 1 | 0 | 0 | All source rows also have differential evidence |
 | 2 | 7 | 4,629 | Four complete source files (1,234 lines) and three partial files (3,395 lines) |
-| 3 | 0 | 0 | The full integrated test gate failed |
+| 3 | 0 | 0 | The strict integration gate failed |
 | 4 | 0 | 0 | Independent audit belongs to the coordinator |
 
 These are the 9,501 original file lines. For partial rows only the
@@ -25,8 +25,10 @@ under the external target directory. The checked-in reports are snapshots.
 
 ## What moved in Update 7
 
-No row changed status. Each remaining source file has a K reproducer
-for its open interface and a separate implementation commit.
+No row changed status. After the audit repairs K also took over byte
+assembly for the three partial modules. It interleaves the metadata
+and payloads of EXAW saves and assembles dynamic mount, thread and
+panic messages. Rust lends the buffers and formats opaque errors.
 
 - **ffi.rs** now asks K which signal or release slot to invoke and
   which context to pass. K sequences drawable resizing before session
@@ -48,57 +50,54 @@ Laser 3214567e49a7c269f30b969994aa3e2fde1541a2 on macOS arm64.
 Linux was not run. All 300 vendored files matched their digests.
 All six base files matched the latest snapshot, 007.
 
-- The unchanged port matched 584 vectors and passed 61 tests on
-  each arm. Lean approved 274/362 sites. Stock passed 74/74,
-  integrated 73/74. The integrated failure was M4. Before changes
-  the isolated M4 counts were 2/3 stock and 1/3 integrated.
-- After the edits the same 584 vectors matched. All 67 tests passed
-  on optimized native, ASan/UBSan, Pilot and Wasm. All four imported
-  test modules completed, covering six of those tests. Lean approved
-  285/380 sites with 95 runtime checks remaining.
-- One million generated iterations covered 23 entries. Separate runs
+- All 584 vectors matched fresh Rust answers. All 69 K tests passed
+  on optimized native, ASan/UBSan, Pilot and Wasm. The four imported
+  test modules completed six tests. Lean approved 285/380 sites with
+  95 runtime checks remaining. Standalone Wasm passed without Rust.
+- One million generated iterations exercised 24 entries. Separate runs
   matched 4,096 key actions, 4,096 floating-point cases, 1,112,064
   Unicode scalars, a million projection inputs and 128 rounding vectors.
-  The platform and locked libm rounding results always agreed.
-- All 132 generated bindings rejected early and stale returns.
-  In the latter case a control replaces a changed return with the
-  ordinary answer after a native call. This tests the generated
-  boundary. All eleven handwritten adapter probes passed with ordinary
-  answers and again with changed K answers. The probes cover selected
-  outputs. Other handwritten paths can still discard a result undetected.
-- Four new groups at 3214567e rejected 134 of 138 sampled mutations.
-  Twelve unchanged groups retain 458 of 473 rejected at 9d7587d8.
-  All 19 survivors across the two pins have individual equivalence
-  explanations in mutation-survivors.tsv. None timed out. The old
-  audit's separate 14-fault replay is historical.
+  The platform and locked libm rounding results agreed. A separate
+  test matched all 12 multi-window save comparisons and preserved a
+  UTF-8 character across the 16 MiB window boundary.
+- All 133 generated bindings rejected early and stale returns. All
+  166 Apple call sites retained a dependency on a changed result or
+  edited record. Two non-Apple sites were excluded. The 18 runtime
+  probes passed with ordinary and changed archives. The seeded Rust
+  cue-count bypass failed both the compiler and runtime controls.
+- The 17 mutation groups on 3214567e refused 632/651. All 19 survivors
+  have individual equivalence explanations in mutation-survivors.tsv.
+  The [audit response](AUDIT-RESPONSE.md) distinguishes the eight audit
+  reruns, four reviewer confirmations and four retained runs. The new
+  assembly module refused all 40 faults.
 - Nine timing pairs and five memory pairs had identical event-time
-  checksums. The final median times were 4.282 ms Rust and 3.810 ms
-  K. Median peak RSS was 6,111,232 bytes for both. The before run
-  favored Rust, so the shared-host measurements are inconclusive.
-- Chronobounce passed 7/7 with all five required K calls in its Apple
-  case. Of 74 Apple tests, 69 recorded named-thread calls. The other
-  five use two unnamed workers and three paths outside Apple world.
-  No required calls were missing. The overlapping two-contact and
-  offscreen snapshot configuration passed 66/66.
-- The first repository check timed out at 60 seconds. All four commands
-  passed separately. The staged rerun of npm run check passed in 36.12
-  seconds, including 22/22 regression tests, issue format and 2,305
-  references in 337 LLP documents.
+  checksums. The median for 1,048,576 conversions was 4.290 ms Rust
+  and 4.172 ms K. Median process peak RSS was 6,111,232 bytes for
+  both. The measurements vary on this shared host.
+- Stock and integrated Chronobounce each passed 7/7. The integrated
+  Apple case called all five required K entries. Of 74 Apple tests,
+  69 recorded named-thread calls. Two use unnamed workers and three
+  exercise code outside Apple world. No required calls were missing.
+- The combined parity check passed in a clean checkout through a
+  symlinked Cargo target. All 60 isolated anchor trials passed and
+  the two-contact and snapshot configuration passed 66/66. The strict
+  result is false because of M4.
+- The staged repository check passed in 33.22 seconds, including
+  22/22 regression cases, issue format and 2,475 references across
+  337 LLP documents.
 
 ## Failures
 
-Stock and integrated Apple tests each passed 73/74. Both failed
-tests/d33_and_m3_m4.rs at line 259.
+Stock and integrated Apple tests each passed 73/74 and failed at
+tests/d33_and_m3_m4.rs line 259.
 
 ```
 M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)
 ```
 
-In three alternating isolated M4 pairs stock passed 0/3 and integrated
-passed 2/3. All four failures had the same picture counts. Stock passed
-the default suite before the changes and integrated passed it on an
-earlier revision. The cause is unresolved. The check compares failures
-by name and keeps a separate strict result for the combined command.
+In three alternating isolated M4 pairs stock passed 1/3 and integrated
+passed 1/3. All four failures had the same picture counts. The
+check compares failures by name and records strict_pass separately.
 
 A separate Rust-only trace in oracle/diagnose.json shows the mount
 became visible and active again. It requested a frame with free ledger
@@ -107,16 +106,10 @@ mount stopped requesting updates with no pending deadline. The trace
 does not explain why Metal delivered no update. This logging run
 is excluded from the pass counts.
 
-An earlier integrated build alone also failed tests/world_host.rs at
-line 348.
-
-```
-assertion failed: session.frame_count() >= 2
-```
-
-It passed in the current default suites and all 60 isolated runs,
-20 each on stock, integrated and traced integrated binaries. The
-cause of the earlier failure remains unresolved.
+The reviewer saw an intermittent frame-count assertion at
+tests/world_host.rs line 348. The anchor update can precede the
+executor's picture count. The default suites keep the test unchanged.
+The isolated copies wait for both publications and keep the assertion.
 
 ## Remaining boundaries
 

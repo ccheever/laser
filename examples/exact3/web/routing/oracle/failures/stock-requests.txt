@@ -1,0 +1,39 @@
+   Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
+    Finished `test` profile [unoptimized] target(s) in 26.71s
+     Running tests/route_requests.rs ($TMPDIR/linked-target/debug/build/exact-static-web/3bc9681412acf6c3/out/route_requests-3bc9681412acf6c3)
+
+running 5 tests
+test publish_route_requests ... FAILED
+
+failures:
+
+---- publish_route_requests stdout ----
+
+thread 'publish_route_requests' (1072752985) panicked at web/tests/route_requests.rs:292:5:
+$TMPDIR/stock-requests-site/control/development index.html raw: 52523 exceeds 51231
+$TMPDIR/stock-requests-site/control/development index.html brotli: 15065 exceeds 14659
+$TMPDIR/stock-requests-site/control/development protected/index.html raw: 52238 exceeds 50946
+$TMPDIR/stock-requests-site/control/development protected/index.html brotli: 15003 exceeds 14627
+$TMPDIR/stock-requests-site/control/development routes/1.html raw: 52456 exceeds 51164
+$TMPDIR/stock-requests-site/control/development routes/1.html brotli: 15073 exceeds 14661
+$TMPDIR/stock-requests-site/shared16/development index.html raw: 64060 exceeds 63509
+$TMPDIR/stock-requests-site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$TMPDIR/stock-requests-site/controls/development routes/1.html raw: 70980 exceeds 70920
+$TMPDIR/stock-requests-site/controls/development routes/1.html brotli: 19011 exceeds 18969
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    publish_route_requests
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.00s
+
+error: test failed, to rerun pass `-p exact-static-web --test route_requests`
+     Running tests/support/routed_items-test.rs ($TMPDIR/linked-target/debug/build/exact-static-web/7715dd11c768938c/out/routed_items-7715dd11c768938c)
+
+running 3 tests
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+error: 1 target failed:
+    `-p exact-static-web --test route_requests`

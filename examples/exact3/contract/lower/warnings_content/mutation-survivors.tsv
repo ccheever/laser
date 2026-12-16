@@ -1,2 +1,4 @@
 file	line	was	became	reason
 text_styles.lsrk	6	>	>=	At p == keys.len the next guard also refuses because keys.len - p is zero and the header needs 24 bytes. Both return false before any read. All other p compare identically.
+names.lsrk	165	<	<=	The second comparison admits n == CL_WC_FULL. At that sentinel seen reads no rows, begin returns FULL, put writes nothing and finish cannot write. The remaining valid nodes leave the same bytes and status.
+count_walk.lsrk	85	found!=created	false	The preceding guard admits only successful insertion into a fresh one-entry directory. With the same generation and component and no intervening writer, ct_component_find returns exactly that inserted frame.

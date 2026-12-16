@@ -34,13 +34,15 @@ os.environ.pop("EXACT_WEB_EDIT_TIMING", None)
 os.environ.pop("LANE_SKIP_K", None)
 bench = sys.argv[1:] == ["bench"]
 evidence = dest / ("bench.json" if bench else "evidence.json")
+from cross import Target
+execution = Target(report)
 phase = "setup"
 
 
 def run(*args, check=True, cwd=root, **kwargs):
     group = report.setdefault(phase, {})
-    group.setdefault("commands", []).append(shlex.join(map(str, args)).replace(laser, "$LASER")
-        .replace(str(target_dir), "$CARGO_TARGET_DIR").replace(str(root.parents[len(Path(crate).parts)-1]), "$EXACT3"))
+    group.setdefault("commands", []).append(execution.redact(shlex.join(map(str, args)).replace(laser, "$LASER")
+        .replace(str(target_dir), "$CARGO_TARGET_DIR").replace(str(root.parents[len(Path(crate).parts)-1]), "$EXACT3")))
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE,
                        stderr=subprocess.PIPE, **kwargs)
     if check and p.returncode:
@@ -84,8 +86,8 @@ def audit(text):
 
 def zero_probe():
     exe = dest / "zeros"
-    run("rustc", "--edition=2021", "-O", "oracle/zeros.rs", "-o", exe)
-    pairs = run(exe).stdout.splitlines()
+    run("rustc", *execution.rustc, "--edition=2021", "-O", "oracle/zeros.rs", "-o", exe)
+    pairs = run(*execution.runner, exe).stdout.splitlines()
     assert len(pairs) == 4
     probe = dest / "zeros.lsrk"
     checks = []
@@ -107,7 +109,7 @@ def generated():
     cargo("rustc", "--release", "-p", package, "--example", name, "--",
           "-Lnative="+str(dest), "-lstatic="+module)
     example.unlink(missing_ok=True)
-    result = run(target_dir / "release/examples" / name)
+    result = run(*execution.runner, target_dir / execution.triple / "release/examples" / name)
     wide = [dict(children=int(n), rust_ns=int(r), k_ns=int(k))
             for n,r,k in re.findall(r"^wide (\d+) (\d+) (\d+)$", result.stderr, re.M)]
     assert [row["children"] for row in wide] == [1000, 4000, 16000]
@@ -133,6 +135,7 @@ def checked_tests(path, cases, mutant=False):
     assert (p.returncode, v["ok"]) == ((1, False) if v["failed"] else (0, True))
     if not mutant:
         assert v["ok"], v["failures"]
+        execution.tests(run, path, cases)
     return v
 
 
@@ -169,9 +172,10 @@ def main():
             "--wasm-ld-arg", "-zstack-size=1048576", "-o", dest/"standalone.wasm")
         print(module, report["sha256"], "native and Wasm built without Rust")
         return
+    execution.library(run, dest)
     table = dest/"unicode"
-    run("rustc", "--edition=2021", "-O", "oracle/unicode.rs", "-o", table)
-    current = run(table).stdout
+    run("rustc", *execution.rustc, "--edition=2021", "-O", "oracle/unicode.rs", "-o", table)
+    current = run(*execution.runner, table).stdout
     assert re.search(r'NONPRINT: Slice\[u8\]=b"([^"]+)"',raw)[1] == current
     report["debug_table_sha256"] = digest(current)
     tree = Path(os.environ["RUST_TREE"]).resolve(strict=True)
@@ -191,6 +195,7 @@ def main():
                 (Path(directory)/n).resolve() == target_dir}
     shutil.copytree(tree,workspace,dirs_exist_ok=True,ignore=omit)
     if bench:
+        assert not execution.cc, "run the RSS benchmark on its build host"
         phase = "bench"
         example = workspace / crate / "examples"
         example.mkdir(exist_ok=True)
@@ -217,7 +222,7 @@ def main():
     frozen = Path("oracle/vectors.txt")
     assert frozen.read_text()==data, "Rust vectors changed"
     vectors_count=cases
-    data+="\n"+Path("oracle/private.lsrk").read_text()
+    data+="\n"+Path("oracle/private.lsrk").read_text()+"\n"+Path("oracle/guards.lsrk").read_text()
     cases=data.count("pub fn test_")
     suite = dest/"suite.lsrk"
     suite.write_text(src.read_text()+"\n"+data)
@@ -227,6 +232,62 @@ def main():
     group = report[phase]
     group.update(vectors=vectors_count, private=cases-vectors_count, vectors_sha256=digest(frozen.read_text()), arms=v["arms"], rejected=[])
     print(module, cases, "passed", flush=True)
+    phase = "generated_inputs"
+    generated()
+    loans = dest / "loans"
+    run("rustc", *execution.rustc, "--edition=2021", "-O", "oracle/loans.rs", "-Lnative="+str(dest),
+        "-lstatic="+module, "-o", loans)
+    report[phase]["field_bytes"] = int(run(*execution.runner, loans).stdout)
+    assert report[phase]["field_bytes"] > 2 * 65536
+    phase = "integration"
+    from adapter.integrate import integrate
+    report[phase]={}
+    integrate(cargo,workspace,tree,crate,dest,report[phase])
+    # Rust and mutation evidence remains available even if the final link fails.
+    phase = "mutations"
+    import fast
+    rows = Path("oracle/mutations.tsv").read_text().splitlines()
+    pairs = [row.split("\t") for row in rows]
+    assert all(len(pair) == 2 and pair[0] in raw for pair in pairs)
+    names = fast.names_in(data)
+    assert len(names) == cases
+    metadata = fast.manifest(version, suite)
+    proof_path = Path("oracle/faults.json")
+    previous = json.loads(proof_path.read_text()) if proof_path.exists() else {}
+    archive = fast.verify_samples()
+    cached = previous.get("manifest") == metadata
+    report[phase] = dict(cached=cached, archived_samples=archive,
+                         replay_sha256=digest(json.dumps(metadata, sort_keys=True)))
+    if cached:
+        rejected = previous["refusals"]
+    else:
+        probe = dest/"fast.lsrk"
+        probe.write_text(fast.program(suite.read_text(), names))
+        assert fast.first(run, probe, names) == "", "unchanged fast replay failed"
+
+        def mutation(item):
+            index, (old,new) = item
+            mut = dest/f"mut_{index}.lsrk"
+            changed = deps+"\n"+raw.replace(old, new, 1)+"\n"+data
+            mut.write_text(fast.program(changed, names))
+            failed = fast.first(run, mut, names)
+            if failed:
+                return ["fast",failed]
+            mut.write_text(changed)
+            verdict = checked_tests(mut, cases, mutant=True)
+            assert verdict["failed"], f"mutation survived: {old} -> {new}"
+            failed = next(t["name"] for t in verdict["entries"][0]["tests"] if t["status"]=="failed")
+            return ["three-arm",failed]
+
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            rejected = list(workers.map(mutation,enumerate(pairs)))
+    assert len(rejected)==len(pairs)>0
+    assert all(kind in ("fast","three-arm") and name in names for kind,name in rejected)
+    proof_data = json.dumps(dict(manifest=metadata, refusals=rejected), indent=2)+"\n"
+    (dest/"faults.json").write_text(proof_data)
+    report[phase].update(refused=len(rejected), proof_sha256=digest(proof_data))
+    group["rejected"] = pairs
+    print("Mutations", len(rejected), "verified by hash" if cached else "refused", flush=True)
     phase = "wasm"
     wasm = dest/"suite.wasm"
     run(laser, "build", suite, "--target=wasm32", "--release", "--lean",
@@ -234,30 +295,7 @@ def main():
     count = int(run("node", "oracle/wasm.js", wasm).stdout.split()[-1])
     assert count == cases
     report[phase]["passed"] = count
-    phase = "generated_inputs"
-    generated()
-    phase = "integration"
-    from adapter.integrate import integrate
-    report[phase]={}
-    integrate(cargo,workspace,tree,crate,dest,report[phase])
-    phase = "rung2"
-    def mutation(item):
-        index,row = item
-        old,new = row.split("\t")
-        assert old in raw, old
-        mut = dest/f"mut_{index}.lsrk"
-        mut.write_text(deps+"\n"+raw.replace(old, new, 1)+"\n"+data)
-        verdict = checked_tests(mut, cases, mutant=True)
-        if not verdict["failed"]:
-            print("Mutation survived",row,flush=True)
-            return None
-        return [old,new]
-    rows = Path("oracle/mutations.tsv").read_text().splitlines()
-    with ThreadPoolExecutor(max_workers=2) as workers:
-        group["rejected"]=[pair for pair in workers.map(mutation,enumerate(rows)) if pair]
-    assert len(group["rejected"])==len(rows), "mutation survived"
-    print("Wasm", count, "mutations", len(group["rejected"]), flush=True)
-
+    print("Wasm", count, flush=True)
 
 
 try:

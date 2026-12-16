@@ -8,12 +8,20 @@
   "40",
   "--jobs",
   "2",
+  "--fast",
+  "if [ -n \"${NAV_SHELL_INIT:-}\" ]; then . \"$NAV_SHELL_INIT\" || exit 1; fi; cat launch.lsrk cases.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
   "--run",
-  ". \"$LANE_ROOT/lane-env.sh\" && cat launch.lsrk cases.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
+  "if [ -n \"${NAV_SHELL_INIT:-}\" ]; then . \"$NAV_SHELL_INIT\" || exit 1; fi; cat launch.lsrk cases.inc guards.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
   "--out",
   "results.tsv"
  ],
- "sha256": "c5126d0a40bacf8c20283beeba7c30afde7b6a12fbd14ffd5d876d5a37b7d416",
+ "sha256": "7182c3bf5409e71b4553a0120fbb12ebce598f7ceaced6ff386e10d14ece5f95",
+ "inputs": {
+  "cases.inc": "bd495021f722fcc6fa9dfca8fdd73eef3b3d3ac0adf758cc54e23d38183ec73f",
+  "guards.inc": "7acc59b2875a4beebb751abf53b0e742a8b420087387588bbfe893296230dcbd",
+  "launch.lsrk": "566ecb3a2f04f4f75cc1a0f2f9f0140fc856f7ae803799b0062bc5e777bf1e91",
+  "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+ },
  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
  "rows": [
   {
@@ -33,7 +41,7 @@
    "was": "kind>2 or base_validate(extra)!=as_u64(extra.len)",
    "became": "false",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if kind>2 or base_validate(extra)!=as_u64(extra.len): return 0xffffffff"
   },
   {
@@ -43,7 +51,7 @@
    "was": "or",
    "became": "and",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if kind>2 or base_validate(extra)!=as_u64(extra.len): return 0xffffffff"
   },
   {
@@ -83,7 +91,7 @@
    "was": "extra.len!=0 and extra[extra.len-1]!=0",
    "became": "false",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if extra.len!=0 and extra[extra.len-1]!=0: return 0xffffffff"
   },
   {
@@ -103,7 +111,7 @@
    "was": "and",
    "became": "or",
    "result": "refused",
-   "seconds": "2",
+   "seconds": "1",
    "source": "if kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b)): return 0xffffffff"
   },
   {
@@ -113,7 +121,7 @@
    "was": "kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b))",
    "became": "true",
    "result": "refused",
-   "seconds": "2",
+   "seconds": "1",
    "source": "if kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b)): return 0xffffffff"
   },
   {
@@ -123,27 +131,27 @@
    "was": "kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b))",
    "became": "false",
    "result": "refused",
-   "seconds": "1",
-   "source": "if kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b)): return 0xffffffff"
-  },
-  {
-   "file": "launch.lsrk",
-   "line": "11",
-   "class": "1",
-   "was": "not",
-   "became": "(removed)",
-   "result": "refused",
-   "seconds": "1",
-   "source": "if kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b)): return 0xffffffff"
-  },
-  {
-   "file": "launch.lsrk",
-   "line": "11",
-   "class": "1",
-   "was": "not",
-   "became": "(removed)",
-   "result": "refused",
    "seconds": "2",
+   "source": "if kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b)): return 0xffffffff"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "11",
+   "class": "1",
+   "was": "not",
+   "became": "(removed)",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b)): return 0xffffffff"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "11",
+   "class": "1",
+   "was": "not",
+   "became": "(removed)",
+   "result": "refused",
+   "seconds": "1",
    "source": "if kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b)): return 0xffffffff"
   },
   {
@@ -153,7 +161,7 @@
    "was": "or",
    "became": "and",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b)): return 0xffffffff"
   },
   {
@@ -173,7 +181,7 @@
    "was": "==",
    "became": "!=",
    "result": "refused",
-   "seconds": "2",
+   "seconds": "1",
    "source": "var n=at_simulator_launch(id:,identifier:,tree:,request_tree: kind==1,edit d: dst)"
   },
   {
@@ -183,7 +191,7 @@
    "was": "n==0xffffffff",
    "became": "false",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if n==0xffffffff: return n"
   },
   {
@@ -193,7 +201,7 @@
    "was": "n==0xffffffff",
    "became": "true",
    "result": "refused",
-   "seconds": "2",
+   "seconds": "1",
    "source": "if n==0xffffffff: return n"
   },
   {
@@ -233,7 +241,7 @@
    "was": "==",
    "became": "!=",
    "result": "refused",
-   "seconds": "2",
+   "seconds": "1",
    "source": "if kind==1:"
   },
   {
@@ -243,7 +251,7 @@
    "was": "kind==1",
    "became": "false",
    "result": "refused",
-   "seconds": "2",
+   "seconds": "1",
    "source": "if kind==1:"
   },
   {
@@ -263,7 +271,7 @@
    "was": "size==0xffffffff",
    "became": "false",
    "result": "refused",
-   "seconds": "2",
+   "seconds": "3",
    "source": "if size==0xffffffff: return size"
   },
   {
@@ -283,7 +291,7 @@
    "was": "size==0xffffffff",
    "became": "true",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if size==0xffffffff: return size"
   },
   {
@@ -293,7 +301,7 @@
    "was": "held",
    "became": "true",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if held:"
   },
   {
@@ -323,7 +331,7 @@
    "was": "magenta",
    "became": "false",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if magenta:"
   },
   {
@@ -343,7 +351,7 @@
    "was": "ready",
    "became": "true",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if ready: return 5"
   },
   {
@@ -353,7 +361,7 @@
    "was": "expired",
    "became": "false",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if expired: return 6"
   },
   {
@@ -363,7 +371,7 @@
    "was": "expired",
    "became": "false",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "3",
    "source": "if expired: return 4"
   },
   {
@@ -373,7 +381,7 @@
    "was": "expired",
    "became": "true",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if expired: return 4"
   },
   {
@@ -393,7 +401,7 @@
    "was": "ready",
    "became": "true",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if ready: return 2"
   },
   {
@@ -403,7 +411,7 @@
    "was": "expired",
    "became": "true",
    "result": "refused",
-   "seconds": "2",
+   "seconds": "3",
    "source": "if expired: return 3"
   },
   {

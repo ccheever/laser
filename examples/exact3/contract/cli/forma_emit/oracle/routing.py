@@ -37,6 +37,22 @@ tests = {
         let items=read_source(&dir).unwrap();
         std::fs::remove_dir_all(dir).unwrap();
         assert_eq!(items,vec![("a.json".into(),"a".into())]);''',
+        'fe_part': '''let root=crate::fe::fixture();
+        let path=root.join("big");
+        let text="x".repeat(crate::fe::PART-1)+"🍒"+&"é".repeat(crate::fe::PART);
+        std::fs::write(&path,&text).unwrap();
+        let value=read_source(&path);
+        let expected=reference_source(&path);
+        std::fs::remove_dir_all(root).unwrap();
+        assert_eq!(value.unwrap(),expected.unwrap());''',
+        'fe_order': '''let s="z".repeat(crate::fe::PART*2);
+        let a=s.clone()+"z"; let b=s.clone()+"a";
+        let fields=["z","1","a",&a,"a",&b,"a",&s,"q","2"];
+        let mut expected=fields.chunks_exact(2).map(|p|(p[0].to_string(),p[1].to_string())).collect::<Vec<_>>();
+        expected.sort();
+        assert!(source_pairs(&fields,false)==expected);
+        assert_eq!(source_pairs(&["",&a],true),vec![("source".to_owned(),a)]);
+        assert_eq!(crate::fe::grow(1<<31),u32::MAX as usize);''',
         'fe_walk': (stage.root/'walk_route.rs').read_text(),
         'op_json': '''assert_eq!(op_json(&Op::RemoveToken{name:"ink".into()})["name"],"ink");''',
         'forma_marks_only': '''assert!(marks_only(&json!({"marks":[]})));''',
@@ -51,6 +67,16 @@ tests = {
         let kept=keep(&root.join("app.forma"),&text).unwrap();
         assert_eq!(std::fs::read_to_string(kept).unwrap(),text);
         std::fs::remove_dir_all(root).unwrap();''',
+        'fe_prune': '''let all=(0..57).map(|i|{
+            let ext=if i%7==0 {"JSON"} else {"json"};
+            (PathBuf::from(format!("{i}.{ext}")),std::time::UNIX_EPOCH+std::time::Duration::from_secs(i%4))
+        }).collect::<Vec<_>>();
+        for pin in [None,Some("1.json"),Some("55.json"),Some("absent.json")] {
+            let mut expected=all.iter().filter(|(p,_)|p.extension().unwrap()=="json").cloned().collect::<Vec<_>>();
+            expected.sort_by(|(p,t),(q,u)|u.cmp(t).then(q.cmp(p)));
+            if let Some(pin)=pin {expected.retain(|(p,_)|p!=Path::new(pin)); expected.drain(..15);}
+            for size in [1,3,16,56,57] {assert_eq!(baseline_pages(all.clone(),pin,size),expected);}
+        }''',
         'fe_evict': '''let root=crate::fe::fixture();
         for i in 0..18 {std::fs::write(root.join(format!("{i}.json")),"test").unwrap();}
         assert_eq!(baseline_files(&root,Some("0.json")).len(),2);

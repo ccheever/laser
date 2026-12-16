@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+activity.lsrk	27	1	skip	true	refused	1	if skip: return 0
+activity.lsrk	27	1	skip	false	refused	1	if skip: return 0
+activity.lsrk	32	1	used==0 or groups[used-1].slot!=row.slot	false	refused	1	if used==0 or groups[used-1].slot!=row.slot:
+activity.lsrk	33	1	used>=groups.len	false	refused	1	if used>=groups.len: return GD_NONE
+activity.lsrk	33	1	used>=groups.len	true	refused	1	if used>=groups.len: return GD_NONE
+activity.lsrk	38	1	<	<=	refused	1	if row.live!=0 and group.count<8:
+activity.lsrk	39	1	>=	>	refused	1	if next>=entities.len: return GD_NONE
+activity.lsrk	49	1	<	<=	refused	1	if tracks.len<deadlines.len: return false
+activity.lsrk	49	1	false	true	refused	1	if tracks.len<deadlines.len: return false
+activity.lsrk	50	1	<	<=	refused	0	for i in 0..<deadlines.len:
+activity.lsrk	54	1	at!=GD_NONE	false	refused	1	if at!=GD_NONE: name=at+1
+activity.lsrk	54	1	!=	==	refused	1	if at!=GD_NONE: name=at+1
+activity.lsrk	60	1	==	!=	refused	1	requires ticks.len==arguments.len
+activity.lsrk	63	1	==	!=	refused	1	if marked==GD_NONE or not gc_tools_running(deadlines:, ids:, edit tracks:): result.status=1
+activity.lsrk	63	1	marked==GD_NONE or not gc_tools_running(deadlines:, ids:, edit tracks:)	true	refused	1	if marked==GD_NONE or not gc_tools_running(deadlines:, ids:, edit tracks:): result.status=1
+activity.lsrk	63	1	marked==GD_NONE or not gc_tools_running(deadlines:, ids:, edit tracks:)	false	refused	1	if marked==GD_NONE or not gc_tools_running(deadlines:, ids:, edit tracks:): result.status=1

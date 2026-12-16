@@ -1,0 +1,39 @@
+// Plan only the inherited transfers over an independent clone of the
+// local StyleProps. Keep the written mask of that clone untouched.
+// The tree owns each referenced source for the lifetime of the plan.
+@export_abi
+fn ks_tree_compose(origin,column: u32,requested,inherited,own,document: Slice[u64],rows: Slice[KsTreeRow],nodes,index: Slice[u64],edges: Slice[u32],edit data: Slice[u64]) -> KsPropertySnapshot:
+	facets fuel
+	let invalid=KsPropertySnapshot(width: 0,count: 0)
+	if origin>=rows.len or rows.len>nodes.len/2 or document.len!=4 or data.len<520: return invalid
+	var ids: FixedArray[u8,256]=fixed_new()
+	let count=ks_tree_copy(requested:,inherited:,own:,edit ids: ids.as_mut_slice())
+	if count>256: return invalid
+	var staged: FixedArray[u64,520]=fixed_new()
+	var plan=ks_props_new(width: 256,edit data: staged.as_mut_slice())
+	for i in 0..<count:
+		let id=as_u32(ids[i])
+		let word=id>>6
+		let bit=as_u64(1)<<(id&63)
+		let doc=(document[word]&bit)!=0
+		let source=ks_tree_resolve(origin:,id:,mode: 1,column:,inherited: true,document: doc,rows:,nodes:,index:,edges:)
+		let tag=as_u32(source>>32)
+		let handle=as_u32(source)
+		if tag==6: return invalid
+		if tag==1:
+			// A fallback to the origin may have no value for this ID.
+			let local=ks_tree_mask_word(row: rows[handle],word:,written: false)
+			if (local&bit)==0: continue
+		let value=KsStoredProperty(tag:,handle:,bits: 0,flags: 1)
+		if not ks_props_set(edit table: plan,edit data: staged.as_mut_slice(),id:,value:): return invalid
+	return ks_props_clone(table: plan,data: staged.as_slice(),edit dst: data)
+
+// Pass the previous ID plus one. The zero tag ends the ordered scan.
+// The low half of bits names the chosen store's slot.
+@export_abi
+fn ks_tree_plan_next(plan: KsPropertySnapshot,data: Slice[u64],first: u32) -> KsRowValue:
+	if plan.width!=256 or data.len<520 or first>=256: return ks_initial_end()
+	let id=ks_props_next(table: plan,data:,start: first,flags: 1)
+	if id==256: return ks_initial_end()
+	let v=ks_style_props_row_projection(table: plan,data:,id:)
+	return KsRowValue(tag: v.tag,payload: id,bits: as_u64(v.payload))

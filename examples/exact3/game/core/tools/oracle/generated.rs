@@ -53,6 +53,18 @@ fn answer(r: Result<Option<Difference>, LoadError>) -> (u32, u32) {
 }
 
 fn main() {
+    // Invalid loan sizes cannot be passed from a well-typed K caller.
+    // Exercise both entry contracts through the generated native ABI.
+    let mut trial = [GcToolsTrial::default(); 2];
+    let mut ops = [GcOrderDependence::default(); 1];
+    assert!(gc_tools_batch(&mut trial[..1], false, 0, &mut []).is_err());
+    assert!(gc_tools_batch(&mut trial, false, 0, &mut ops).is_err());
+    assert!(gc_tools_batch(&mut [], false, 0, &mut ops).is_err());
+    assert_eq!(
+        gc_tools_batch(&mut trial[..1], false, 0, &mut ops).unwrap(),
+        1
+    );
+    assert_eq!(ops[0].command, 1);
     let mut prefix = b"EXACT3GS".to_vec();
     prefix.extend(5u32.to_le_bytes());
     prefix.extend([0; 16]);
@@ -64,7 +76,10 @@ fn main() {
     let mut bad = 0;
     let mut render_bad = 0;
     let mut tags = [false; 256];
-    let count = 1_000_000;
+    let count: usize = std::env::args()
+        .nth(1)
+        .map(|s| s.parse().unwrap())
+        .unwrap_or(1_000_000);
     for i in 0..count {
         seed ^= seed << 13;
         seed ^= seed >> 7;
@@ -147,7 +162,57 @@ fn main() {
             18 => b.splice(40..40, [14]).for_each(drop),
             _ => {}
         }
-        let deep = answer(first_difference(&a, &b));
+        let rust = first_difference(&a, &b);
+        let d = gc_tools_explain(
+            &a,
+            &b,
+            true,
+            false,
+            0,
+            &[],
+            &[],
+            &[],
+            &mut l,
+            &mut r,
+            &mut nodes,
+            &mut [0; 256],
+            &mut [0; 256],
+            &mut [0; 128],
+            &mut x,
+            &mut y,
+            &mut fields,
+        )
+        .unwrap();
+        let same = match &rust {
+            Ok(Some(v)) => {
+                let cap = match &v.section {
+                    Section::Capability(name) => {
+                        let src = if d.id == 2 { &b } else { &a };
+                        &src[d.lo as usize..d.hi as usize] == name.as_bytes()
+                    }
+                    _ => true,
+                };
+                cap && d.status == 0
+                    && &x[..d.x as usize] == v.a.as_bytes()
+                    && &y[..d.y as usize] == v.b.as_bytes()
+                    && fields[..d.depth as usize] == v.field
+            }
+            Err(LoadError::Decode(DecodeError::End { at } | DecodeError::Invalid { at, .. })) => {
+                d.lo as usize == *at
+            }
+            Err(LoadError::Version { saved }) => d.detail == *saved as u64,
+            Err(LoadError::Chance { saved, .. }) => d.detail == *saved,
+            Err(LoadError::UnknownStorage { id, storage }) => {
+                d.detail == *id && d.why == *storage as u32
+            }
+            _ => true,
+        };
+        let deep = answer(rust);
+        assert!(
+            same && (d.status, d.section) == deep,
+            "{i} {a:x?} {b:x?} {d:?} {deep:?}"
+        );
+
         let shallow = answer(first_difference_shallow(&a, &b));
         if deep.0 != 0 {
             bad += 1;
@@ -183,6 +248,58 @@ fn main() {
             let p = p.unwrap_or_else(|e| panic!("{i} {a:x?} {b:x?} {e:?}"));
             assert_eq!((p.status, p.section), want, "{i} {a:x?} {b:x?} {p:?}");
         }
+        // Raw payloads include both signs of zero, infinities, signaling and
+        // quiet NaNs, a subnormal and ordinary finite values at both widths.
+        let bits = match i % 10 {
+            0 => 0,
+            1 => 0x8000000000000000,
+            2 => 0x7ff0000000000000,
+            3 => 0xfff0000000000000,
+            4 => 0x7ff0000000000001,
+            5 => 1,
+            6 => 0x7ff8000000000001,
+            _ => seed,
+        };
+        let single = match i % 10 {
+            0 => 0,
+            1 => 0x80000000,
+            2 => 0x7f800000,
+            3 => 0xff800000,
+            4 => 0x7f800001,
+            5 => 1,
+            6 => 0x7fc00001,
+            _ => seed as u32,
+        };
+        for (tag, payload) in [
+            (9, &single.to_le_bytes()[..]),
+            (10, &bits.to_le_bytes()[..]),
+        ] {
+            let shape = Shape::decode(&mut Reader::new(&[tag])).unwrap();
+            let mut s = String::new();
+            let valid = shape.render(&mut Reader::new(payload), &mut s).is_ok();
+            let row = gc_tools_enter(
+                &[tag],
+                &[],
+                seed,
+                0,
+                true,
+                false,
+                payload,
+                &[],
+                &mut nodes,
+                &mut x,
+                0,
+            )
+            .unwrap();
+            assert!(
+                if valid {
+                    row.status == 0 && &x[20..row.end as usize] == s.as_bytes()
+                } else {
+                    row.status == 4
+                },
+                "{i} {tag} {payload:x?} {s:?} {row:?}"
+            );
+        }
         let kind = match i % 6 {
             0 => 0,
             1 => 5,
@@ -216,6 +333,43 @@ fn main() {
             0,
         )
         .unwrap();
+        let mut directory = [0; 6];
+        let mut owners = [GcToolsSubscription::default()];
+        let mut header = [0];
+        let id = gc_tools_subscribe(
+            &mut directory,
+            &mut owners,
+            0,
+            1,
+            7,
+            0,
+            42,
+            u32::MAX,
+            0,
+            &[kind],
+            &[],
+            &mut header,
+        )
+        .unwrap();
+        assert_eq!(id.status, 0);
+        let change = gc_tools_change(
+            &mut owners,
+            0,
+            &header,
+            seed,
+            0,
+            true,
+            false,
+            &payload,
+            &[],
+            &mut nodes,
+            &mut y,
+        )
+        .unwrap();
+        assert_eq!(row, change, "{i} {kind} {payload:x?}");
+        assert_eq!(owners[0].changes, u32::from(ok));
+        assert_eq!(owners[0].used, 1 + row.end);
+        assert_eq!(&x[..row.end as usize], &y[..row.end as usize]);
         if !ok {
             render_bad += 1;
         }
@@ -228,7 +382,9 @@ fn main() {
             "{i} {kind} {payload:x?} {row:?} {rendered:?}"
         );
     }
-    assert!(tags.iter().all(|v| *v));
+    if count >= 1_000_000 {
+        assert!(tags.iter().all(|v| *v));
+    }
     println!(
         r#"{{"per_entry":{count},"selectors":4,"save_refusals":{bad},"render_refusals":{render_bad},"tags":{}}}"#,
         tags.iter().filter(|v| **v).count()

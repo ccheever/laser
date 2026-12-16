@@ -1,4 +1,98 @@
-# macOS host audit response
+# Independent audit of 31a620780c
+
+The reviewer confirmed nine source rows at rung 2 and reported two
+gaps in the tests. No production answer differed on the reachable inputs
+in the review. The earlier three findings remain covered.
+
+## F1. Local iframe paths
+
+[The replay](oracle/protocol.lsrk) now contains separate backslash tests
+for both suffixes and the exact generated input 149, U+104AED followed
+by `a\b.htm`. The expected result is −2. The clean controls return offsets
+0, 1 or 5 according to the prefix. Embedded colons, question marks and
+hashes have their own tests, including the distinction between the
+allowed app prefix and a second colon. The reader row names these cases.
+
+Removing `or c==92` from [documents.lsrk](documents.lsrk) failed both
+backslash cases on optimized native, ASan/UBSan and Pilot. The unmodified
+focused run passed all 35 tests. The regular check also runs this isolated
+fault, checks both test names and uses the same replay inputs on wasm32.
+
+## F2. Launch sources can bypass K while cache ordering still calls it
+
+The [host program](oracle/host_cases.rs) now calls the actual
+[sources adapter](oracle/adapter/sources.rs) in its own process on a
+module containing three Swift files and one ignored file. Its answer
+must equal the stock walker. A second run reverses only the arguments to
+the checked order binding and requires the returned list to reverse.
+This catches an adapter that calls K and sorts the returned values again.
+
+[The control](oracle/host_cases.py) substitutes Rust sort at the source
+call site twice, first skipping K and then discarding K's ordering.
+Both negative binaries exited 101. The original helper-level control
+also exited 101. With A1 applied in a scratch copy, both `./check.sh host`
+and `./check.sh integrate` exited 2 with
+`launch sources bypassed mac_launch_order` before running Cargo.
+The [integration witness](oracle/faults.py) separately requires a checked
+return in the seeded launch test and in the Swift cache test where run.
+An unrelated cache trace cannot satisfy the launch requirement.
+
+## Other audit observations
+
+* The two-element merge and the trailing or exhausted run tests
+  independently catch M2 and M4. Reversing the comparison and shifting
+  the right cursor each failed three focused tests. Changing the delivery
+  resource to plan.bim failed two tests (M6). Accepting an empty name
+  failed three (M7). Refusing the base64 MIME form failed two (M9).
+  The previous heap, digit and publication checks remain in replay.
+* A directory enumeration yields distinct nonempty leaf components.
+  Empty, dot and dot-dot leaves cannot reach this sorting site. Within
+  one module, comparing full paths compares the bytes after the same
+  prefix. Modules are still committed in manifest order.
+* [Windowed launch transport](oracle/adapter/launch_windows.rs) avoids
+  narrowing large lists and fields. K validates fragments and compares
+  borrowed name windows while merging 64-bit handles. A shared prefix
+  requests another window. Equality of complete keys refuses the list.
+  K writes Swift pieces, the template replacement range, directories and
+  error messages. The host batches module sessions at the ABI count limit.
+  The host check compares 97 window cases with Rust and repeats directory
+  cases at one module per batch. It exercises byte widths 1 through 8 and
+  a field over 1 MiB. No 4 GiB allocation or list of 2^32 names was run.
+* [The comparison](oracle/integrate.py) runs the two full stock suites
+  and the same two overlaid suites. It compares failed test names, suite
+  counts, passed and ignored counts and exit statuses. A build failure
+  or missing ABI return fails the gate. Matching stock failures still
+  leave `rung3_passed` false. The AppKit resting-offset check was
+  intermittent on stock in [paired earlier runs](oracle/update7-baseline.json).
+  The previously committed isolated stock probe passed. Those observations
+  are separate from the new full suite results.
+* The remaining partial workspace row now has K-owned diagnostic text
+  and role descriptions. A supplemental comparison uses stock validation
+  for the one-pane refusal. The public serde visitor and Debug spellings
+  remain in Rust. No source file gained rung 3 credit.
+
+## Clean run on compiler 3214567e
+
+[Evidence](evidence.json) records 1,258 passing cases on native optimized,
+sanitizer, Pilot and wasm32. The [host probes](host-evidence.json) recorded
+11 checked returns for each launch direction. The [integration](integration.json)
+observed 69 distinct ABI entries. Skipping each entry and discarding each
+result were detected individually. Original tests caught 49 skips and
+supplemental assertions caught 20. Neither source nor cache was missing.
+
+| Suite | Stock passed / failed / ignored | Overlay passed / failed / ignored |
+| --- | --- | --- |
+| exact-macos | 128 / 0 / 77 | 127 / 1 / 77 |
+| exact-cli | 166 / 1 / 0 | 166 / 1 / 0 |
+
+The clean check exited 1 for the navigation mismatch. The CLI failed only
+every_cli_id_is_produced_by_its_fixture on both sides. Its diagnostic for
+push.evolution-refused omits “persisted-state” before “compatibility check”.
+The [three follow-up pairs](oracle/audit-navigation.json) each had the
+same navigation result on the stock and overlay binaries. Both failed
+once and passed twice. These retries do not replace the full-run result.
+
+# Historical response to the earlier audit
 
 The second review covered the nine complete implementation rows on
 7ed7c602a. It found no wrong K answers on its inputs. It exposed three

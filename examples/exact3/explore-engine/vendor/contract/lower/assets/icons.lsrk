@@ -162,10 +162,49 @@ pub fn cl_icons_used(used: Slice[u8], ends: Slice[u32], name: Slice[u8]) -> bool
   facets no_gc, fuel
   return cl_assets_find(text: used,ends:,key: name,fold: false)==CL_NONE
 
+// Build the used-name index once per publication. Heads and links
+// are 1-based and live only until the selected ordinals are returned.
 @export_abi
-pub fn cl_icons_kept(used: Slice[u8], ends: Slice[u32], computed: bool, name: Slice[u8]) -> bool:
+pub fn cl_icons_kept(used: Slice[u8], ends: Slice[u32], computed: bool, names: Slice[u8], labels: Slice[u32], edit selected: Slice[u32]) -> u32:
   facets no_gc, fuel
-  return computed or not cl_icons_used(used:,ends:,name:)
+  if selected.len<labels.len: return CL_NONE
+  if computed:
+    for i in 0..<labels.len: selected[i]=i
+    return labels.len
+  if ends.len==0: return 0
+  var heads: Arena[u32]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  for i in 0..<ends.len:
+    if not heads.push(0): return CL_NONE
+  var at: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<at or end>used.len: return CL_NONE
+    let key=used.take(end).tail(at)
+    let bucket=as_u32(base_fnv64(prior: 0xcbf29ce484222325,s: key)%as_u64(ends.len))
+    if not links.push(heads.at(bucket)): return CL_NONE
+    heads[bucket]=i+1
+    at=end
+  if at!=used.len: return CL_NONE
+  var n: u32=0
+  at=0
+  for i in 0..<labels.len:
+    let end=labels[i]
+    if end<at or end>names.len: return CL_NONE
+    let key=names.take(end).tail(at)
+    let bucket=as_u32(base_fnv64(prior: 0xcbf29ce484222325,s: key)%as_u64(ends.len))
+    var id=heads.at(bucket)
+    while id!=0:
+      var first: u32=0
+      if id>1: first=ends[id-2]
+      if ends[id-1]-first==key.len and used.eq_at(first,key):
+        selected[n]=i
+        n+=1
+        break
+      id=links.at(id-1)
+    at=end
+  if at!=names.len: return CL_NONE
+  return n
 
 // Context header: resolved, refused and retained lengths, computed bit.
 @export_abi

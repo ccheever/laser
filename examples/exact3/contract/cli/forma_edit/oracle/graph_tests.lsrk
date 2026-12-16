@@ -36,3 +36,15 @@ pub fn test_cli_fe_graph_conflicting_append() -> bool:
 	if not units.push(CliSourceUnit(path: 0,origin: 0,home: 0,digest: 0,text: 0)): return false
 	var row: FixedArray[u32,3]=fixed_new()
 	return not cli_fe_sources(data: b"\x01\x00\x00\x00x",input: row.as_slice(),edit units:,edit table:,edit sources:)
+
+pub fn test_cli_fe_graph_directory_edges() -> bool:
+	if not cli_fe_writable(b"sub/a.contract"): return false
+	if cli_fe_writable(b"sub/node_modules/a.contract"): return false
+	let data=b"\x01\x00\x00\x00/"
+	var own: FixedArray[u32,4]=fixed_new()
+	var unused: FixedArray[u32,1]=fixed_new()
+	let empty=unused.as_slice().take(0)
+	var dst: FixedArray[u32,3]=fixed_new()
+	if cli_fe_graph(data:,input: empty,pkg: empty,watch: empty,own: empty,failures: empty,changed: 0,edit dst: dst.as_mut_slice())!=3 or dst[2]!=1: return false
+	own[2]=CLI_FE_NONE
+	return cli_fe_graph(data:,input: empty,pkg: empty,watch: empty,own: own.as_slice(),failures: empty,changed: 0,edit dst: dst.as_mut_slice())==-2

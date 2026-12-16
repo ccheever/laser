@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-subscriptions.lsrk	12	1	not data	false	refused	2	if not data: return EA_APP_REFUSED
-subscriptions.lsrk	12	1	not	(removed)	refused	1	if not data: return EA_APP_REFUSED
-subscriptions.lsrk	12	1	not data	true	refused	1	if not data: return EA_APP_REFUSED
-subscriptions.lsrk	13	1	admission!=EA_ACCEPTED	true	refused	1	if admission!=EA_ACCEPTED: return admission
-subscriptions.lsrk	13	1	admission!=EA_ACCEPTED	false	refused	1	if admission!=EA_ACCEPTED: return admission
-subscriptions.lsrk	13	1	!=	==	refused	1	if admission!=EA_ACCEPTED: return admission
-subscriptions.lsrk	14	1	not session	false	refused	2	if not session: return EA_OWNER_GONE
-subscriptions.lsrk	14	1	not	(removed)	refused	2	if not session: return EA_OWNER_GONE
-subscriptions.lsrk	14	1	not session	true	refused	1	if not session: return EA_OWNER_GONE
-subscriptions.lsrk	15	1	not resource	true	refused	1	if not resource: return EA_APP_REFUSED
-subscriptions.lsrk	15	1	not resource	false	refused	2	if not resource: return EA_APP_REFUSED
-subscriptions.lsrk	15	1	not	(removed)	refused	2	if not resource: return EA_APP_REFUSED
-subscriptions.lsrk	16	1	<	<=	refused	2	if rows.len<3:
-subscriptions.lsrk	16	1	rows.len<3	true	refused	1	if rows.len<3:
-subscriptions.lsrk	16	1	rows.len<3	false	refused	2	if rows.len<3:
-subscriptions.lsrk	17	1	sequence!=1	true	refused	2	if sequence!=1: return EA_DROPPED
-subscriptions.lsrk	17	1	sequence!=1	false	refused	2	if sequence!=1: return EA_DROPPED
-subscriptions.lsrk	17	1	!=	==	refused	1	if sequence!=1: return EA_DROPPED
-subscriptions.lsrk	19	1	<	<=	refused	0	for i in 0..<rows.len/3:
-subscriptions.lsrk	21	2	+	-	refused	1	let stored=rows[slot+2]
-subscriptions.lsrk	22	1	and	or	refused	2	if stored!=0 and rows[slot]!=index: continue
-subscriptions.lsrk	22	1	stored!=0 and rows[slot]!=index	false	refused	2	if stored!=0 and rows[slot]!=index: continue
-subscriptions.lsrk	22	1	!=	==	refused	2	if stored!=0 and rows[slot]!=index: continue
-subscriptions.lsrk	22	1	!=	==	refused	2	if stored!=0 and rows[slot]!=index: continue
-subscriptions.lsrk	22	1	stored!=0 and rows[slot]!=index	true	refused	1	if stored!=0 and rows[slot]!=index: continue
-subscriptions.lsrk	24	1	==	!=	refused	1	if rows[slot+1]==ticket: previous=stored
-subscriptions.lsrk	24	1	rows[slot+1]==ticket	true	refused	1	if rows[slot+1]==ticket: previous=stored
-subscriptions.lsrk	24	1	rows[slot+1]==ticket	false	refused	2	if rows[slot+1]==ticket: previous=stored
-subscriptions.lsrk	24	2	+	-	refused	1	if rows[slot+1]==ticket: previous=stored
-subscriptions.lsrk	25	1	==	!=	refused	1	if previous==0xffffffffffffffff or sequence!=previous+1: return EA_DROPPED
-subscriptions.lsrk	25	1	previous==0xffffffffffffffff or sequence!=previous+1	false	refused	2	if previous==0xffffffffffffffff or sequence!=previous+1: return EA_DROPPED
-subscriptions.lsrk	25	1	previous==0xffffffffffffffff or sequence!=previous+1	true	refused	1	if previous==0xffffffffffffffff or sequence!=previous+1: return EA_DROPPED
-subscriptions.lsrk	25	1	or	and	refused	1	if previous==0xffffffffffffffff or sequence!=previous+1: return EA_DROPPED
-subscriptions.lsrk	25	1	!=	==	refused	1	if previous==0xffffffffffffffff or sequence!=previous+1: return EA_DROPPED
-subscriptions.lsrk	26	1	completion==0	true	refused	1	if completion==0: return CE_DATA_PUBLISH
-subscriptions.lsrk	26	1	completion==0	false	refused	1	if completion==0: return CE_DATA_PUBLISH
-subscriptions.lsrk	26	1	==	!=	refused	2	if completion==0: return CE_DATA_PUBLISH
-subscriptions.lsrk	27	1	completion!=1	false	refused	2	if completion!=1: return EA_COMMIT_REFUSED
-subscriptions.lsrk	27	1	completion!=1	true	refused	1	if completion!=1: return EA_COMMIT_REFUSED
-subscriptions.lsrk	27	1	!=	==	refused	1	if completion!=1: return EA_COMMIT_REFUSED
+subscriptions.lsrk	15	1	not data	false	refused	1	if not data: return EA_APP_REFUSED
+subscriptions.lsrk	15	1	not	(removed)	refused	1	if not data: return EA_APP_REFUSED
+subscriptions.lsrk	16	1	admission!=EA_ACCEPTED	true	refused	1	if admission!=EA_ACCEPTED: return admission
+subscriptions.lsrk	17	1	not session	false	refused	1	if not session: return EA_OWNER_GONE
+subscriptions.lsrk	17	1	not	(removed)	refused	1	if not session: return EA_OWNER_GONE
+subscriptions.lsrk	18	1	not	(removed)	refused	1	if not resource: return EA_APP_REFUSED
+subscriptions.lsrk	19	1	walk.len<2	true	refused	1	if walk.len<2: return EA_APP_REFUSED
+subscriptions.lsrk	19	1	walk.len<2	false	refused	1	if walk.len<2: return EA_APP_REFUSED
+subscriptions.lsrk	25	1	not fresh	false	refused	1	if not fresh:
+subscriptions.lsrk	25	1	not	(removed)	refused	1	if not fresh:
+subscriptions.lsrk	25	1	not fresh	true	refused	1	if not fresh:
+subscriptions.lsrk	26	1	>=	>	refused	1	if walk[0]>=pages or rows.len<slot+2: return EA_APP_REFUSED
+subscriptions.lsrk	26	1	walk[0]>=pages or rows.len<slot+2	false	refused	1	if walk[0]>=pages or rows.len<slot+2: return EA_APP_REFUSED
+subscriptions.lsrk	26	1	<	<=	refused	1	if walk[0]>=pages or rows.len<slot+2: return EA_APP_REFUSED
+subscriptions.lsrk	26	1	or	and	refused	1	if walk[0]>=pages or rows.len<slot+2: return EA_APP_REFUSED
+subscriptions.lsrk	27	1	!=	==	refused	1	if rows[0]!=group:
+subscriptions.lsrk	27	1	rows[0]!=group	false	refused	1	if rows[0]!=group:
+subscriptions.lsrk	28	1	>=	>	refused	1	if walk[1]>=59: return EA_APP_REFUSED
+subscriptions.lsrk	28	1	walk[1]>=59	true	refused	1	if walk[1]>=59: return EA_APP_REFUSED
+subscriptions.lsrk	31	1	child!=0	false	refused	1	if child!=0:
+subscriptions.lsrk	31	1	child!=0	true	refused	1	if child!=0:
+subscriptions.lsrk	32	1	child>=pages	false	refused	1	if child>=pages: return EA_APP_REFUSED
+subscriptions.lsrk	32	1	>=	>	refused	1	if child>=pages: return EA_APP_REFUSED
+subscriptions.lsrk	32	1	child>=pages	true	refused	1	if child>=pages: return EA_APP_REFUSED
+subscriptions.lsrk	36	1	true	false	refused	1	fresh=true
+subscriptions.lsrk	37	1	rows[slot]==ticket	false	refused	1	else if rows[slot]==ticket: previous=rows[slot+1]
+subscriptions.lsrk	37	1	rows[slot]==ticket	true	refused	1	else if rows[slot]==ticket: previous=rows[slot+1]
+subscriptions.lsrk	38	1	==	!=	refused	1	if previous==0xffffffffffffffff or sequence!=previous+1: return EA_DROPPED
+subscriptions.lsrk	38	1	or	and	refused	1	if previous==0xffffffffffffffff or sequence!=previous+1: return EA_DROPPED
+subscriptions.lsrk	38	1	previous==0xffffffffffffffff or sequence!=previous+1	false	refused	1	if previous==0xffffffffffffffff or sequence!=previous+1: return EA_DROPPED
+subscriptions.lsrk	39	1	<	<=	refused	1	if fresh and spare.len<slot+2: return EA_APP_REFUSED
+subscriptions.lsrk	39	1	fresh and spare.len<slot+2	true	refused	1	if fresh and spare.len<slot+2: return EA_APP_REFUSED
+subscriptions.lsrk	40	1	==	!=	refused	1	if completion==0:
+subscriptions.lsrk	41	1	fresh	false	refused	1	if fresh: return CE_DATA_RESERVE
+subscriptions.lsrk	43	1	completion!=1	true	refused	1	if completion!=1: return EA_COMMIT_REFUSED
+subscriptions.lsrk	44	1	fresh	false	refused	1	if fresh:
+subscriptions.lsrk	44	1	fresh	true	refused	1	if fresh:
+subscriptions.lsrk	48	1	pages!=0	false	refused	1	if pages!=0: rows[edge]=pages
+subscriptions.lsrk	48	1	!=	==	refused	1	if pages!=0: rows[edge]=pages
+subscriptions.lsrk	48	1	pages!=0	true	refused	1	if pages!=0: rows[edge]=pages

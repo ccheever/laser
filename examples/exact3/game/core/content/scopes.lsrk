@@ -1,0 +1,20 @@
+// LookBake::new is public and the digest check precedes any lookup.
+// For a hand-built, unordered directory, preserve that check alone.
+// Such rows still use the original binary search at the point of read.
+@export_abi
+pub fn gc_content_validate_bake(description, expected: u64, listed: bool, rows: Slice[u64], bytes: Slice[u8]) -> GcScopeBake:
+	facets fuel
+	var call=GcBakeCall(game: 1, listed:, description:, first: 0, count: rows.len/6, refusal: 0)
+	let scope=gc_calls_look_bake(call:, game: 1, expected:, delivery: false, rows:, bytes:)
+	if scope.code!=8: return scope
+	call.count=0
+	var check=gc_calls_look_bake(call:, game: 1, expected:, delivery: false, rows:, bytes:)
+	check.count=rows.len/6
+	return check
+
+// The lifetime of the baked rows belongs to the static listing. Each
+// read borrows the same range with offsets relative to each row's loan.
+@export_abi
+pub fn gc_content_baked_scope(scope: GcScopeBake, rows: Slice[u64], name, key, keys: Slice[u8], view: bool) -> GcContentRead:
+	facets fuel
+	return gc_bake_read(scope:, game: 1, rows:, name:, key:, keys:, view:)

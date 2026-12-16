@@ -1,14 +1,9 @@
-# Session cases audit
+# Session cases audit response
 
-## Seven checks
-
-1. Update 7 supplied compiler 3214567e and Rust 1.100.1 ran against Exact3 fa6a2bcc. The silent scan lists seven false alarms for core-plan. No group K arithmetic uses f32 literals.
-2. The clean archive of 5b648fc692 ran on macOS arm64. All 77 group files retained their hashes. Linux x86-64 remains unverified.
-3. With RUST_TREE unset, 94 tests passed on all three K arms and Wasm. The native write and regions libraries and the timer, live and session owners built.
-4. The native check required returns from 15 session entries and detected 15 omissions, three adapter faults and one direct write bypass. The package census prevents rung 3.
-5. All 11 physical line counts, group assignments and K paths match. The evidence reads the compiler and rustc identities at run time. Each assigned file has one test row.
-6. Rust and K agreed on 18 launch inputs, nine action inputs, 1,000,000 generated writes and three string length boundaries. Clock and settings tests cover rejection and retry.
-7. The 29 deliberate source changes failed completed tests. On three local K test templates kmutate tried 98 changes, refused 75 and left 23 documented survivors with zero timeouts.
+The independent audit confirmed the original coverage claims. Its six
+findings and the 13 fault checks are in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
+The route-font case now exercises the styles and admission selectors,
+which raises tests/routes.rs from partial to replayed.
 
 ## Coverage
 
@@ -16,42 +11,49 @@
 |---|---:|---:|
 | 0 | 0 | 0 |
 | 1 | 0 | 0 |
-| 2 replayed | 9 | 3,402 |
-| 2 partial | 2 | 1,638 |
+| 2 replayed | 10 | 3,661 |
+| 2 partial | 1 | 1,379 |
 | 3 or 4 | 0 | 0 |
 
-All 86 assigned Rust tests ran unchanged on both sides. The 83
-session traces matched across 5,011 ordered calls. A separate forged
-router case ran directly against the copied K provider. The alias
-and allocation-free due-item cases project only their mount decisions
-in portable replay. The Rust graph and allocator retain the assertions.
-This group claims no production implementation.
+All eleven assigned rows are tests. Of the 86 cases, 83 produced
+5,011 ordered session calls, one ran against core-route, one ran four
+route-font variants and one checks only the private Rust layout. The
+alias and allocation-free due-item cases project only mount decisions
+in portable replay. The actual Rust graph and allocator assertions run
+in the native comparison. Rust supplies parsed declarations to the
+route-font selectors. No production line is claimed.
 
-Both exact-core-plan runs passed 457 and failed only
-app_and_declared_fixture_plans. The output was
+## Seven checks
+
+1. The compiler reported 3214567e and Rust reported 1.100.1 against Exact3 fa6a2bcc.
+2. The clean archive of 0e41744e03 ran on macOS arm64. All 89 group files retained their hashes. Linux x86-64 remains unverified.
+3. With RUST_TREE unset, 107 tests passed on three K arms and Wasm. The native write and regions libraries and the timer, live and session owners built.
+4. The native comparison detected 15 omitted entries, 15 altered returns, three adapter faults and one direct write bypass.
+5. The ledger validated all 115 paths. All eleven assigned counts, source paths and owners match. The evidence records the toolchain identities from the run.
+6. Rust and K agreed on the 398 new edge inputs, 18 boot and nine action inputs, one million generated writes and three length boundaries.
+7. All 48 deliberate edits failed completed tests, including M1 to M13. The capped kmutate sweeps tried 89 changes and refused 68. All 21 survivors are documented and none timed out.
+
+## Package checks and blockers
+
+The original 86 assigned Rust tests passed on both sides. Stock and
+mounted exact-core-plan each passed 457 tests. The only failure was
+app_and_declared_fixture_plans. Its diagnostic was
 "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger".
-Both candidates have identical bytes. The comparison checks all names,
-outcomes and census bytes and records both Cargo exits of 101.
+Both candidates have identical bytes. The comparison preserves both
+Cargo exits of 101 and records rung_3_passed as false.
 
-Both exact-core-cost runs passed 35 with 17 ignored. The initial
-session-only overlay failed at 155,024 bytes for one row. With the
-published regions table, stock held 149,552 bytes and the mounted
-session held 154,936 bytes, 64 below the limit. The original failure
-and serial checks are recorded in heap-regression.json.
+Both exact-core-cost runs passed 35 with 17 ignored. Stock held
+149,552 bytes for one row. The mounted build held 154,800 bytes,
+200 below the original limit of 155,000. Both reported 8,153 bytes
+per additional row. The earlier
+session-only overlay failed at 155,024 bytes for one row. The original
+failure and serial checks are recorded in heap-regression.json.
 
-## Open cases and coordination
+The sole partial row is src/state_work_tests.rs. Its remaining test
+measures Rust object sizes for MountedRegion and Prepared. The K
+records use provider handles and cannot check those host layouts.
 
-The closed route-font fixture in tests/routes.rs needs cp_guard_calls,
-cp_names_text_style and closed style admission. All four Rust answers
-are preserved. The private size_of assertion in src/state_work_tests.rs
-measures host layouts for MountedRegion and Prepared with no corresponding
-K body. These are the two partial files.
-
-The aggregate ledger at aa4e82d684 stops at the clocks group's
-session/live_store.lsrk path. NOTES.md describes the sibling path
-resolution and BLOCKERS.md preserves the diagnostic. The original
-Rust ledger and other groups' rows are unchanged.
-
-The nine paired stateless clock samples each measured 700,000 calls.
-Checksums matched. The median paired K/Rust time ratio was 1.648 and
-both median peak resident sizes were 1,654,784 bytes.
+Nine paired clock samples each measured 700,000 calls. Checksums
+matched. The median paired K/Rust time ratio was 1.164 and both median
+peak resident sizes were 1,654,784 bytes. This benchmark covers
+stateless advance only.

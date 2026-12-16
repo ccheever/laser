@@ -1,1 +1,2 @@
 oracle0/gws_resume_0
+oracle0/gws_status

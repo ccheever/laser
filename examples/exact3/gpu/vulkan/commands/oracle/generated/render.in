@@ -1,0 +1,23 @@
+#[test]
+fn generated_draws(){
+    let mut seed=0x5bad_f00d;
+    let mut observed=0u64;
+    for _ in 0..crate::trials(){
+        let x=crate::next(&mut seed);
+        let y=crate::next(&mut seed);
+        let a=x as u32 & 0x7fff_ffff;
+        let b=y as u32 & 0x7fff_ffff;
+        let v=Span{start:a,end:a+((x>>33) as u32)};
+        let i=Span{start:b,end:b+((y>>33) as u32)};
+        let mut pass=fixtures::start(128);
+        pass.push(match x%4{
+            0=>Draw(v,i),
+            1=>DrawIndexed(v,y as i32,i),
+            2=>DrawIndirect(Handle::new(1,1),y),
+            _=>DrawIndexedIndirect(Handle::new(2,1),y),
+        });
+        run(&pass,true);
+        observed+=1;
+    }
+    println!("generated draws {observed}");
+}

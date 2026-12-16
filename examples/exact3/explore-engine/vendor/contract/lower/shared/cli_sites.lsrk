@@ -1,0 +1,133 @@
+from "types.lsrk" import ClCaptureSites, ClNodeSite, ClOrigin
+from "document.lsrk" import CsAstSpan
+from "sites_ops.lsrk" import cl_sites_capture, cl_sites_check_regions, cl_origin_written
+
+// One generation owns the Sites, span, source and payload tables and three
+// fresh arenas. Only publish binds the plan. No addresses cross the lease.
+pub record ClCliSites:
+  generation: u64
+  sites: u32
+  sources: u32
+  count: u32
+  design: u32
+  mask: u32
+  nodes: u32
+  styles: u32
+  links: u32
+  regions: u32
+  uses: u32
+  plan: u32
+
+pub record ClCliNode:
+  site: ClNodeSite
+  first: u32
+  bound: u32
+  omitted: u32
+
+pub record ClCliStyle:
+  row: u32
+  origin: ClOrigin
+  span: u32
+  name: u32
+  kind: u32
+
+pub record ClCliLink:
+  kind: u32
+  id: u64
+  span: u32
+  end: u32
+  source: u32
+
+pub fn cl_cli_sites_begin(generation: u64, sites, sources, count, design: u32, capture: ClCaptureSites) -> ClCliSites:
+  requires sites<4294967295 and sources<4294967295
+  let none: u32=4294967295
+  var mask=cl_sites_capture(tag: capture.tag, omissions: capture.payload!=0)
+  if capture.tag==0 or (capture.tag==6 and capture.payload>1) or (design!=none and design>=count): mask=none
+  return ClCliSites(generation:, sites:, sources:, count:, design:, mask:, nodes: 0, styles: 0, links: 0, regions: 0, uses: 0, plan: none)
+
+fn cl_cli_sites_open(lease: ClCliSites, generation: u64) -> bool:
+  return lease.generation==generation and lease.mask!=4294967295 and lease.plan==4294967295
+
+fn cl_cli_sites_range(lease: ClCliSites, spans: Arena[CsAstSpan], span, end: u32) -> bool:
+  if span>=spans.len or end>=spans.len: return false
+  let source=spans.at(span).source_id
+  return source<lease.count and spans.at(end).source_id==source
+
+pub fn cl_cli_sites_node(edit lease: ClCliSites, generation: u64, spans: Arena[CsAstSpan], edit nodes: Arena[ClCliNode], site: ClNodeSite) -> bool:
+  facets fuel
+  if not cl_cli_sites_open(lease:, generation:) or nodes.len!=lease.nodes: return false
+  if not cl_cli_sites_range(lease:, spans:, span: site.span, end: site.end): return false
+  if site.parent!=4294967295 and site.parent>=nodes.len: return false
+  if not nodes.push(ClCliNode(site:, first: lease.styles, bound: 0, omitted: 0)): return false
+  lease.nodes=nodes.len
+  return true
+
+// Append the winning bindings, then omitted (row, applying, name) triples.
+// For a binding, path is the outer-to-inner sequence of Origin tags.
+// Only a directly written Own or Class changes the development table kind.
+pub fn cl_cli_sites_style(edit lease: ClCliSites, generation: u64, spans: Arena[CsAstSpan], edit nodes: Arena[ClCliNode], edit styles: Arena[ClCliStyle], row: u32, origin: ClOrigin, path: Slice[u8], written, name: u32, omitted: bool) -> bool:
+  facets fuel
+  if not cl_cli_sites_open(lease:, generation:) or nodes.len!=lease.nodes or styles.len!=lease.styles: return false
+  if nodes.len==0 or row>65535: return false
+  var node=nodes.at(nodes.len-1)
+  let none: u32=4294967295
+  var span=node.site.span
+  var kind: u32=5
+  if omitted:
+    if (lease.mask&1)==0 or name==none or written==none: return false
+    kind=0
+    span=written
+    node.omitted+=1
+  else:
+    if node.omitted!=0 or path.len==0 or origin.tag>4 or as_u32(path[0])!=origin.tag: return false
+    if written!=none and cl_origin_written(path:)!=none:
+      span=written
+      if origin.tag==0: kind=3
+      if origin.tag==1: kind=4
+    node.bound+=1
+  if not cl_cli_sites_range(lease:, spans:, span:, end: span): return false
+  if not styles.push(ClCliStyle(row:, origin:, span:, name:, kind:)): return false
+  nodes[nodes.len-1]=node
+  lease.styles=styles.len
+  return true
+
+// Writes (1), regions (2), theme links (6), component uses (8),
+// declaration extents (9) and folded parameter tokens (10).
+// Keep the full packed key and the source. Multiple Forma files can
+// contribute the same (theme index, link ordinal).
+pub fn cl_cli_sites_link(edit lease: ClCliSites, generation: u64, spans: Arena[CsAstSpan], edit links: Arena[ClCliLink], kind: u32, id: u64, span, end: u32) -> bool:
+  facets fuel
+  if not cl_cli_sites_open(lease:, generation:) or links.len!=lease.links: return false
+  if not cl_cli_sites_range(lease:, spans:, span:, end:): return false
+  if kind==2:
+    if id!=as_u64(lease.regions): return false
+  else if kind==8:
+    if (lease.mask&2)==0 or id!=as_u64(lease.uses): return false
+  else if kind!=1 and kind!=6 and kind!=9 and kind!=10: return false
+  if not links.push(ClCliLink(kind:, id:, span:, end:, source: spans.at(span).source_id)): return false
+  if kind==2: lease.regions+=1
+  if kind==8: lease.uses+=1
+  lease.links=links.len
+  return true
+
+// The caller passes the admitted plan and its actual table lengths.
+// Return the sites group's complete diagnostic on a region mismatch.
+pub fn cl_cli_sites_publish(edit lease: ClCliSites, generation: u64, plan, nodes, uses: u32, regions, owners: u64, edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if not cl_cli_sites_open(lease:, generation:) or plan==4294967295 or nodes!=lease.nodes: return 4294967295
+  if (lease.mask&2)!=0 and uses!=lease.uses: return 4294967295
+  let status=cl_sites_check_regions(regions:, owners:, spans: as_u64(lease.regions), edit dst:)
+  if status==0: lease.plan=plan
+  return status
+
+pub fn cl_cli_sites_find(lease: ClCliSites, generation: u64, plan: u32) -> u32:
+  if generation!=lease.generation or plan==4294967295 or lease.plan!=plan: return 4294967295
+  return lease.sites
+
+pub fn cl_cli_sites_lookup(lease: ClCliSites, generation: u64, plan: u32, links: Arena[ClCliLink], kind: u32, id: u64, source: u32) -> u32:
+  facets fuel
+  if cl_cli_sites_find(lease:, generation:, plan:)==4294967295 or links.len!=lease.links: return 4294967295
+  for i in 0..<links.len:
+    let item=links.at(i)
+    if item.kind==kind and item.id==id and item.source==source: return i
+  return 4294967295

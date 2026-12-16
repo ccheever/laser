@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/rank.lsrk	5	1	value.len==1 and value[0]==47	true	refused	3	if value.len==1 and value[0]==47: return 0
+editing/rank.lsrk	6	1	==	!=	refused	3	if value.len==1 and value[0]==46: return 1
+editing/rank.lsrk	7	1	value.len==2 and value.eq_at(0,b"..")	true	refused	2	if value.len==2 and value.eq_at(0,b".."): return 2
+editing/rank.lsrk	7	1	and	or	refused	3	if value.len==2 and value.eq_at(0,b".."): return 2
+editing/rank.lsrk	14	1	true	false	refused	3	while true:
+editing/rank.lsrk	21	1	i==x	true	refused	3	if i==x:
+editing/rank.lsrk	21	1	==	!=	refused	3	if i==x:
+editing/rank.lsrk	22	1	j==y	false	refused	3	if j==y: return 0
+editing/rank.lsrk	24	1	j==y	false	refused	2	if j==y: return 1
+editing/rank.lsrk	29	1	<	<=	refused	3	if f<g: return -1
+editing/rank.lsrk	30	1	>	>=	refused	2	if f>g: return 1
+editing/rank.lsrk	30	1	f>g	false	refused	3	if f>g: return 1
+editing/rank.lsrk	32	1	!=	==	refused	3	if order!=0: return order
+editing/rank.lsrk	32	1	order!=0	true	refused	3	if order!=0: return order
+editing/rank.lsrk	43	1	<	<=	refused	322	while lo<hi:
+editing/rank.lsrk	47	1	>	>=	refused	3	if start>bytes.len or size>bytes.len-start: return -1
+editing/rank.lsrk	49	1	order==0	false	refused	3	if order==0: return as_i64(mid)+1
+editing/rank.lsrk	49	1	order==0	true	refused	2	if order==0: return as_i64(mid)+1
+editing/rank.lsrk	50	1	order<0	true	refused	3	if order<0: lo=mid+1
+editing/rank.lsrk	50	1	order<0	false	refused	2	if order<0: lo=mid+1

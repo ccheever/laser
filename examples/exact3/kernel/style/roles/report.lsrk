@@ -36,3 +36,50 @@ fn ks_reports(old,changes: Slice[u64],edit dst: Slice[u64]) -> u64:
 		n+=1
 	if changed or n!=old.len: return as_u64(n)|0x100000000
 	return as_u64(n)
+
+// Only slots already published under the platform lock can be reported.
+@export_abi
+fn ks_style_roles_is_known_reference(c: KsPackedColor,platforms: u32) -> bool:
+	if c.tag==2: return c.bits<as_u64(sc_len(sc_group(b"colors")))
+	return c.tag==3 and c.bits<as_u64(platforms) and c.bits<1024
+
+@export_abi
+fn ks_role_report_word(c: KsPackedColor,platforms: u32,dark: bool,rgba: u32) -> u64:
+	if not ks_style_roles_is_known_reference(c:,platforms:): return 0xffffffffffffffff
+	var id=c.bits
+	if c.tag==3: id+=256
+	var word=(id<<33)|as_u64(rgba)
+	if dark: word=word|0x100000000
+	return word
+
+// Persistent reports use one key column and one shared color table.
+// Scratch words are used only while comparing and staging a replacement.
+@export_abi
+fn ks_style_roles_reported(keys,tags: Slice[u32],bits: Slice[u64],c: KsPackedColor,dark: bool) -> u64:
+	if keys.len!=tags.len or tags.len!=bits.len: return 0
+	let key=ks_role_report_word(c:,platforms: 1024,dark:,rgba: 0)>>32
+	for i in 0..<keys.len:
+		if as_u64(keys[i])==key:
+			let color=ks_roles_overrides(tags:,bits:,index: i)
+			if color.tag!=0 or color.bits>0xffffffff: return 0
+			return color.bits|0x100000000
+	return 0
+
+@export_abi
+fn ks_style_roles_set_reported(keys,tags: Slice[u32],bits,changes: Slice[u64],edit old: Slice[u64],edit next: Slice[u64],edit ids: Slice[u32],edit kinds: Slice[u32],edit values: Slice[u64]) -> u64:
+	let invalid: u64=0xffffffffffffffff
+	if keys.len>2560 or keys.len!=tags.len or tags.len!=bits.len: return invalid
+	if old.len<keys.len or kinds.len!=values.len or ids.len!=kinds.len: return invalid
+	for i in 0..<keys.len:
+		let c=ks_roles_overrides(tags:,bits:,index: i)
+		if c.tag!=0 or c.bits>0xffffffff: return invalid
+		old[i]=(as_u64(keys[i])<<32)|c.bits
+	let status=ks_reports(old: old.take(keys.len),changes:,edit dst: next)
+	let n=as_u32(status)
+	if n>ids.len or n>next.len: return as_u64(n)|0x200000000
+	var table=ks_color_table()
+	for i in 0..<n:
+		let c=KsPackedColor(tag: 0,bits: next[i]&0xffffffff)
+		if not ks_color_set(edit table:,edit tags: kinds,edit payloads: values,at: i,value: c): return invalid
+		ids[i]=as_u32(next[i]>>32)
+	return status

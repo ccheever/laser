@@ -28,7 +28,7 @@ fn freeze(parts:Parts)->Result<Descriptor<'static>,String>{
 
 pub(crate) struct Parts {
     shape: u32,
-    id: u32,
+    pub(crate) id: u32,
     version: u32,
     fields: Vec<records::Field>,
     primary: Vec<u32>,
@@ -55,7 +55,8 @@ impl Parts {
         }.unwrap() as usize;
         let position=k::eo_position(&schema).unwrap();
         assert_ne!(n, 0);
-        assert_eq!(dst[13], Holding::Windowed as u32);
+        assert_eq!(n,14+3*dst[3] as usize,"catalog field count");
+        assert_eq!(dst[13], Holding::Windowed as u32,"catalog holding");
         let fields = dst[14..n].chunks_exact(3).map(|row| records::Field {
             number: row[0],
             scalar: [Scalar::Unsigned, Scalar::Signed, Scalar::Number, Scalar::Boolean, Scalar::Text][row[1] as usize],
