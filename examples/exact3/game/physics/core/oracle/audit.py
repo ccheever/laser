@@ -1,7 +1,7 @@
 """Rebuild K in each kmutate copy. Verify every surviving edit by identity."""
 import csv,json,os,re,subprocess,sys
 from pathlib import Path
-from audit_inputs import fingerprint
+from audit_inputs import inputs,digest
 pin=os.getenv('K_PIN') or os.environ['LASER_PIN']
 receipt=Path('oracle/audit.json')
 prior=json.loads(receipt.read_text()) if receipt.exists() else {}
@@ -17,12 +17,13 @@ for file in files:
     if file.startswith('vendor/'):continue
     out=s/(Path(file).stem+'.tsv')
     command='if [ -n "${PC_ENV:-}" ]; then . "$PC_ENV"; fi; python3 oracle/mutant.py '+file
-    cmd=['kmutate',file,'--root','.','--run',command,'--seed','1','--max','40','--jobs','2','--timeout','60','--out',str(out)]
-    digest=fingerprint(file)
+    cmd=['kmutate',file,'--root','.','--fast',command,'--run',command+' --native','--seed','1','--max','40','--jobs','2','--timeout','60','--out',str(out)]
+    parts=inputs(file)
+    key=digest(parts)
     previous=prior.get(file,{})
     # Output paths vary across isolated runs and are redacted in receipts.
     signature=cmd[:-1]+['$S/mutation-audit/'+out.name]
-    if previous.get('inputs_sha256')==digest and previous.get('laser') and previous.get('command')==signature:
+    if previous.get('inputs_sha256')==key and previous.get('inputs')==parts and previous.get('laser')==pin and previous.get('command')==signature:
         rows=previous['rows']
         counts=re.search(r'(\d+) possible faults, trying (\d+)',previous['output'])
         assert counts and min(40,int(counts[1]))==int(counts[2])==len(rows),file
@@ -48,6 +49,7 @@ for file in files:
     # kmutate returns 1 on survivors, even when accounted for above.
     if result.returncode and not (result.returncode==1 and any('equivalence' in r for r in rows)):status=1
     if file!='types.lsrk' and not rows:status=1
-    report[file]=dict(laser=pin,inputs_sha256=digest,command=signature,exit=result.returncode,output=result.stdout,rows=rows)
-Path("oracle/audit.json").write_text(json.dumps(report,indent=2)+'\n')
+    report[file]=dict(laser=pin,inputs=parts,inputs_sha256=key,command=signature,exit=result.returncode,output=result.stdout,rows=rows)
+    # Preserve completed trials even when a later job is interrupted.
+    receipt.write_text(json.dumps({**prior,**report},indent=2)+'\n')
 sys.exit(status)
