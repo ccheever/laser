@@ -154,3 +154,23 @@ test binaries are consumers but no separate workspace crate can provide
 the dependent run required for rung 3. The four JVM and eight device
 tests retain their ignore attributes. No independent review or shipping
 replacement is claimed.
+
+
+## Verification after the ownership correction
+
+The standalone check uses the parent scripts from the integration
+branch. Their original field replay fingerprint matches the recorded
+audit in `8dacf4ea4b`. The current check validates that archive for
+all five modules. Fresh samples are capped at 40 changes per module
+with two workers. A bounded sample can omit an equivalent from the
+full archive. Any new survivor still fails the check. Separate tests
+of both validators rejected 41-row samples and unexplained survivors.
+
+The adapter calls seven distinct K functions. Four Rust methods share
+the dispatch entry and have separate operation controls. In addition
+to the eight method substitutions, two probes isolate the helpers.
+One returns a two-byte UTF-16 window for every call, separating a
+valid surrogate pair. The other returns zero for every difference
+mask, treating new input as already dispatched. Each must fail the
+same original Rust test that passes with normal bindings. This keeps
+the helpers covered even when their callers still invoke K.

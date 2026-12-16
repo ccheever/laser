@@ -13,3 +13,9 @@ Rust string split across multiple loans. The existing five exports
 and their portable refusal semantics remain unchanged. The parent
 field adapter can adopt oracle/adapter/fields.rs here by passing
 AH_OVERFLOW_CHECKS at compile time in step with Cargo overflow-checks.
+
+
+[NEEDS.md](NEEDS.md) lists the remaining integration requests and
+the command that reproduces the missing dependent. [HANDOFF.md](HANDOFF.md)
+locates the parent changes for the crate lead to review. This branch
+keeps only the fields group changes against the integration branch.

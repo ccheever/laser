@@ -55,6 +55,18 @@ def capture(tree):
     assert actual == (oracle/"observations.tsv").read_text(), "test observations changed"
 
 
+def checked_tests(name, *args):
+    cmd = [c.LASER,"test",name,*args,"--native-timeout-ms","3600000","--json"]
+    report = json.loads(c.run(cmd))
+    assert report["ok"] and not report["entry_errors"] and not report["fuel_exhausted"]
+    assert report["arms"] == ["native-o3","native-asan-ubsan","pilot"]
+    entry, = report["entries"]
+    assert entry["path"] == name and entry["status"] == "complete"
+    assert report["passed"] == len(entry["tests"]) > 0
+    assert all(t["status"] == "passed" for t in entry["tests"])
+    return report
+
+
 def replay():
     sources = []
     catalogue = []
@@ -100,9 +112,7 @@ def replay():
     assert catalogue
     tests += (oracle/"catalogue.lsrk").read_text().replace("// SCENE","\n\t".join(catalogue))
     (work/"contracts.lsrk").write_text(tests)
-    cmd = [c.LASER,"test","contracts.lsrk","--pilot-fuel","200000000","--json"]
-    report = json.loads(c.run(cmd))
-    assert report["ok"] and report["passed"] and [e["status"] for e in report["entries"]]==["complete"]
+    report = checked_tests("contracts.lsrk", "--pilot-fuel","200000000")
     c.run([c.LASER,"build","contracts.lsrk","--release","--lean","--target=wasm32","-o","cases.wasm"])
     c.run(["node",str(oracle.parent.parent/"oracle/group.js"),"fields","all"])
     return dict(observations=seen,scene=len(catalogue),tests=report["passed"],wasm=True)

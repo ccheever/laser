@@ -80,14 +80,20 @@ directory or invoke check.sh by path.
 | `./check.sh` | Refresh evidence.json after offline locked Cargo checks, both Lean builds, replay, integration and mutations |
 | `./check.sh build` | Build native and wasm32 without needing Exact3 sources |
 | `./check.sh replay` | Replay the fixed field vectors and segmented interface without Rust sources |
-| `./check.sh audit` | Also rerun every kmutate edit in scratch |
+| `./check.sh audit` | Run a fresh sample of up to 40 mechanical edits per K file in scratch |
 | `./check.sh bench` | Print paired pack samples and save bench.tsv in the printed run directory |
 
 The regular check verifies stored mechanical edits against the source
-and survivor ledger. It recomputes them on a compiler or corpus change.
+and survivor ledger. It compares compiler and input fingerprints before
+using the full archive. A changed input triggers a fresh bounded sample
+with two workers. Its survivors must each have a recorded explanation.
+The evidence distinguishes the archive from a new sample.
 Directed faults run every time. The integration control substitutes
 the stock body for each adapter method singly, in a separate build.
-Only that control contains Rust field implementations. Rust pack and
+Only that control contains Rust field implementations. Two additional
+faults return early from the UTF-16 window selector and the streaming
+text comparison. The check matches the list of guarded functions to
+all generated K calls in the adapter. Rust pack and
 unpack are callable at run time in the adapter. Their original const
 evaluation is unavailable across the ABI. The eleven scalar constants
 are copied from K when assembling the scratch module.
@@ -96,7 +102,7 @@ The 287 lines of release K are separate from the scaffolding. The Rust
 oracle has 846 lines across harvest.rs, capture.rs, boundaries.rs and
 compare.rs. The adapter has 196 Rust lines plus 13 lines of Cargo build
 glue. Local replay uses 393 lines of test K and 79 of JavaScript. The
-five local Python drivers total 652 lines and share the parent group's
+five local Python drivers total 691 lines and share the parent group's
 workspace, archive composition, suite runner and mutation definitions.
 All these counts exclude generated code. No test fixture is linked into
 the release library.

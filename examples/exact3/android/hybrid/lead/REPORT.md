@@ -9,9 +9,11 @@ integration observations, 33 scene values and four million seeded
 native comparisons. The same 178 tests passed stock and adapted,
 including four inline field cases and all six fields_1246 cases.
 Twelve platform tests stayed ignored. The two counter profiles each
-matched 18 additional observations. Eight adapter substitutions
-were detected. Of 767 mechanical mutations, 754 were rejected and
-13 were equivalent. The directed set covers 30 additional faults.
+matched 18 additional observations. Eight public-method controls and two
+helper controls detected skipped K work. The five archived samples
+account for 767 mechanical edits, with 754 refused and 13 explained
+equivalents. The current check verifies the archive against the
+restored integration inputs. It also executes 30 directed faults.
 
 The standalone builds approved 211 sites and retained 76 checks on
 each target. The full joined Wasm build matched all 768 field vectors.
@@ -20,7 +22,8 @@ Neither path requested heap bytes in the measured loop.
 
 Cargo found no dependent of exact-android at the pin. This prevents
 rung 3. The lead needs to remove the parent ledger duplicates and
-select the group check as described in NOTES.md. The temporary K
+select the group check. See [NEEDS.md](NEEDS.md) for reproduction
+and [HANDOFF.md](HANDOFF.md) for the corresponding parent changes. The temporary K
 scene lookup can retire when scene provides a typed FieldHints loan.
 Published evidence and the performance limitations are in evidence.json
 and research.md.

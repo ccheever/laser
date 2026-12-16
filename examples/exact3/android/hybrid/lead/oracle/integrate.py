@@ -66,6 +66,13 @@ def probes(tree, path, original, adapter):
         **{n: ("e9_reconcile","0") for n in re.findall(r"pub fn (on_\w+)\(", adapter)}
     }
     assert set(entries)==set(re.findall(r"pub fn (\w+)\(",adapter))
+    # These two helper calls share a Rust entry point with a second
+    # binding. A successful fault in the latter does not test the former.
+    helpers = {
+        "utf16_window": ("utf16_decoder_preserves", "2"),
+        "differences": ("e9_reconcile", "0"),
+    }
+    guarded = set(helpers)
     altered = adapter.replace("/hybrid.rs", "/faults.rs")
     for name,(case,bad) in entries.items():
         offset = altered.index("{",altered.index(f"pub fn {name}("))+1
@@ -74,12 +81,20 @@ def probes(tree, path, original, adapter):
         guard = f'if std::env::var("AH_SKIP").as_deref()==Ok("{name}")'
         altered = altered[:offset] + guard + "{return " + receiver+"stock_"+name+"("+",".join(args)+");}" + altered[offset:]
         symbol = "dispatch" if receiver else name
+        guarded.add(symbol)
         pos = bindings.index("{",bindings.index("pub fn ah_fields_"+symbol+"("))+1
         condition = f'std::env::var("AH_FAULT").as_deref()==Ok("{name}")'
         if receiver:
             op = re.search(rf"pub fn {name}\([^{{]+\{{\s*self.step\((\d+)",adapter)[1]
             condition += f" && op=={op}"
         bindings = bindings[:pos] + "if "+condition+"{return Ok("+bad+");}" + bindings[pos:]
+    for symbol, (_, bad) in helpers.items():
+        start = bindings.index("pub fn ah_fields_"+symbol+"(")
+        pos = bindings.index("{",start)+1
+        condition = f'std::env::var("AH_FAULT").as_deref()==Ok("{symbol}")'
+        bindings = bindings[:pos] + "if "+condition+"{return Ok("+bad+");}" + bindings[pos:]
+    called = set(re.findall(r"\bk::ah_fields_(\w+)\s*\(",adapter))
+    assert called == guarded, (called-guarded, guarded-called)
     (work/"abi/faults.rs").write_text(bindings)
     bodies = original[original.index("/// Pack editor"):original.index("/// Reference E9")]
     bodies += original[original.index("impl FieldReconcileState"):original.index("#[cfg(test)]")]
@@ -104,7 +119,16 @@ def probes(tree, path, original, adapter):
                 result = integration.suite(path.parents[1],cmd,settings,work/f"{label}-{name}.log",fail)
                 assert result["failed" if fail else "passed"]==1
             refused.append(name)
-        return refused
+        helper_faults = []
+        for symbol,(case,_) in helpers.items():
+            cmd = [bins["exact_android"], case]
+            for label,settings,fail in [("baseline",adapter_env,False),
+                                        ("fault",dict(adapter_env,AH_FAULT=symbol),True)]:
+                c.LOG.append(f"exact_android {case} {label} {symbol}")
+                result = integration.suite(path.parents[1],cmd,settings,work/f"{label}-{symbol}.log",fail)
+                assert result["failed" if fail else "passed"]==1
+            helper_faults.append(symbol)
+        return refused, helper_faults
     finally:
         path.write_text(adapter)
 
@@ -137,5 +161,5 @@ def run(tree):
         else:
             assert stock == tests
     results["boundary_adapter"] = boundaries(tree,True)
-    results["bypass_refused"] = probes(tree,path,original,adapter)
+    results["bypass_refused"], results["helper_faults_refused"] = probes(tree,path,original,adapter)
     return results

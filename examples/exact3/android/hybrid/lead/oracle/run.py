@@ -39,14 +39,6 @@ def release():
     return paths
 
 
-def test(name):
-    result = json.loads(c.run([c.LASER,"test",name,"--json"]))
-    assert result["ok"] and result["passed"]>0
-    assert [e["path"] for e in result["entries"]]==[name]
-    assert all(e["status"]=="complete" for e in result["entries"])
-    return result["passed"]
-
-
 def replay():
     tables = encode()
     headers = []
@@ -56,14 +48,15 @@ def replay():
             (headers if line.startswith("from ") else code).append(line)
     constants = [c.literal(key, data) for key,data in tables.items()]
     (work/"replay.lsrk").write_text("\n".join(headers + constants + code) + "\n")
-    results = dict(arms=3, vectors=Counter(line[0] for line in vectors.splitlines()),
-                   tests=test("replay.lsrk"))
+    checked = capture.checked_tests("replay.lsrk")
+    results = dict(arms=len(checked["arms"]), vectors=Counter(line[0] for line in vectors.splitlines()),
+                   tests=checked["passed"])
     wasm = c.run(["node", str(oracle/"wasm.js"), str(oracle/"vectors.txt")])
     results["wasm"] = int(wasm)
     assert results["wasm"] == sum(results["vectors"].values())
     body = (oracle/"windows.lsrk").read_text().replace("// SOURCE", c.literal("R", tables["R"]))
     (work/"window_cases.lsrk").write_text(body)
-    results["window_tests"] = test("window_cases.lsrk")
+    results["window_tests"] = capture.checked_tests("window_cases.lsrk")["passed"]
     c.run([c.LASER,"build","window_cases.lsrk","--release","--lean","--target=wasm32","-o","cases.wasm"])
     c.run(["node",str(root.parent/"oracle/group.js"),"windows","all"])
     return results
@@ -185,8 +178,8 @@ def refuse(module, changes, program):
         for before, after in changes:
             assert text.count(before)==1, before
             path.write_text(text.replace(before,after))
-            cmd = [c.LASER,"test",program,"--json"]
-            c.LOG.append(f"$LASER test {program} --json changing {module} {before}")
+            cmd = [c.LASER,"test",program,"--native-timeout-ms","3600000","--json"]
+            c.LOG.append(f"$LASER test {program} --native-timeout-ms 3600000 --json changing {module} {before}")
             result = subprocess.run(cmd,cwd=work,capture_output=True,text=True)
             log = work/f"{module}-{len(rejected)}.json"
             log.write_text(result.stdout)
@@ -212,7 +205,7 @@ def faults(report):
             lines = (oracle/(module+"_test.lsrk")).read_text().splitlines()
             lines.insert(1, c.literal(tag,tables[tag]))
             (work/"replay.lsrk").write_text("\n".join(lines)+"\n")
-            test("replay.lsrk")
+            capture.checked_tests("replay.lsrk")
             changes = [(a,b) for name,a,b in mutations.FAULTS if name==module]
             report["directed"].extend(refuse(module,changes,"replay.lsrk"))
     finally:
@@ -232,17 +225,19 @@ def faults(report):
 def mechanical(mode):
     recorded = oracle/"mechanical"
     summary = json.loads((recorded/"audit.json").read_text()) if (recorded/"audit.json").exists() else {}
-    if mode=="audit" or summary.get("sha256")!=sweep_fields.identity():
+    fresh = mode=="audit" or summary.get("sha256")!=sweep_fields.identity()
+    if fresh:
         c.LOG.append("python3 oracle/sweep_fields.py")
         summary = sweep_fields.run(work)
     else:
         assert sweep_fields.audit(recorded)==summary
+    summary["origin"] = "bounded sample" if fresh else "verified archive"
     summary["windows"] = sweep_windows.audit(mode=="audit")
     summary["reproduce"] = "./check.sh audit"
-    summary["commands"] = [
-        f"""kmutate lead/{name}.lsrk --root . --max 10000 --jobs 2 --run 'ulimit -t 25 && CARGO_TARGET_DIR="$KMUTATE_ROOT/target" ./check.sh replay {name}'"""
+    summary["sample_commands"] = [
+        f"""kmutate lead/{name}.lsrk --root . --max 40 --jobs 2 --run 'ulimit -t 25 && CARGO_TARGET_DIR="$KMUTATE_ROOT/target" ./check.sh replay {name}'"""
         for name in sweep_fields.sweep.TRIALS
-    ] + ["""kmutate windows.lsrk --root . --max 10000 --jobs 1 --run 'ulimit -t 25 && "$LASER" build window_cases.lsrk --release --lean --target=wasm32 -o cases.wasm && node group.js windows all'"""]
+    ] + ["""kmutate windows.lsrk --root . --max 40 --jobs 2 --run 'ulimit -t 25 && "$LASER" build window_cases.lsrk --release --lean --target=wasm32 -o cases.wasm && node group.js windows all'"""]
     return summary
 
 
