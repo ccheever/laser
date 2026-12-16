@@ -955,7 +955,7 @@
     "sha256": "ace3dc8c08b907b81071216c295d9b2e1464a7a09886b4fad635c5c2b205f5be"
   },
   "native_route.lsrk": {
-    "command": "kmutate --fast --jobs 2 --max 40 with mutant.py",
+    "command": "kmutate --fast --jobs 2 --max 40",
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "inputs": {
       "base": {
@@ -991,19 +991,19 @@
       "vectors": {
         "oracle/audit.lsrk": "2777d94a1cfe0d37a489c7832a5e28b25f73b0d4b8db9cc327cd328a768a3c62",
         "oracle/fragment.tsv": "fb31075a58e665004d8c6ed653ab8930f44a827a53feb3055c7d3c0383469ada",
-        "oracle/guards/native_route.lsrk": "2e1525086b5e0885ecb4151c1d479384d995c56c005ac475e9a1c9594b7a6181",
+        "oracle/guards/native_route.lsrk": "1e89b5593ba8e7f34ae91434cb4c611b08ac80dfcdf5f9d2781035da58aac14d",
         "oracle/known.tsv": "f77a735c00aeeb8a6f7c1d52b782cc473e45192053eaf08f5a3998f25460854a",
         "oracle/observed.tsv": "219d7f95fd423a0de086b6d4a4a7c5d026e426d0bdb76e2a43c65a0502524c2d",
         "oracle/private.lsrk": "7240d15c503cd58171809ee6a2ccf3df632e5417b0e41f5fbbaf97b4dd056663",
         "oracle/root.tsv": "f6a92ed7d8cc78a60e31bc7582221f30b1da2a245f019a0b01abf9bd84fb2cdd"
       }
     },
-    "inputs_sha256": "09a2f8ca9f408fcadd79443f1102110ba29ec64494c9d5327bf90503e6d7247d",
-    "results_sha256": "985cf0f3df83153ba09408ecb55d3018c2fe138738bd4b07a859fa063e9db110",
+    "inputs_sha256": "6dc76edc73160f6455503ba437bfde80c6a5ffe813315ce55c4235280cf32a72",
+    "results_sha256": "bc0c425a546d375ceec8b09dc750e20fae009012c186f781ef8f9afd3a61ebeb",
     "run_inputs": {
       "guards": {
-        "oracle/guards/native_route.lsrk": "2e1525086b5e0885ecb4151c1d479384d995c56c005ac475e9a1c9594b7a6181",
-        "oracle/guards/rows.lsrk": "cacfe644d1b2afc7161c9ab5e987b1993cb83788d16bd6c4ee41b93a31eff238"
+        "oracle/guards/native_route.lsrk": "1e89b5593ba8e7f34ae91434cb4c611b08ac80dfcdf5f9d2781035da58aac14d",
+        "oracle/guards/rows.lsrk": "bc92b447021a18e9d62dd1b7b5eb092d658d895c5ae9ee1d8333d36bd355955c"
       },
       "linked": {
         "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
@@ -1015,18 +1015,6 @@
         "rows.lsrk": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b",
         "static_pages.lsrk": "eecc8b2a267a93c824f6aab230c8bc1757240c738c119bbdf74e3551cb27ea01",
         "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
-      },
-      "scripts": {
-        "oracle/check.py": "31eb0af758a795cfeaa16019bd993cb073a0ea644c6cd20f47edc7840d840257",
-        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
-        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
-        "oracle/limits.py": "464c4f9bbeae87954b845b718b222d42bee2a4631143566a1df9d7baa1e3685c",
-        "oracle/mutant.py": "b1174586d4b3c7967db69e53266aa987bbe4e0bef4be01a31155f0ec4d8f189f",
-        "oracle/mutate.sh": "8284a2ff6a4dc5582b69a6e99717e92ce8d5d78d2cafcfd1876c5c8065cc2af5",
-        "oracle/mutations.py": "0b93a8cebe0faf31956bc90153ae4e41077095fa6219a9237d808d6ceff01177",
-        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
-        "oracle/stage.py": "2785fcd63b65267771a29095cdfb882dd2fca574317f17e53426bd3f3691bb27",
-        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
       }
     },
     "seeds": [
@@ -1036,7 +1024,7 @@
         "file": "native_route.lsrk",
         "line": "7",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "3",
         "source": "if edges.len%2!=0: return false",
         "was": "edges.len%2!=0"
       },
@@ -1086,7 +1074,7 @@
         "file": "native_route.lsrk",
         "line": "77",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if due.len!=change.len or gate.len!=due.len: return -3",
         "was": "due.len!=change.len or gate.len!=due.len"
       },
@@ -1096,7 +1084,7 @@
         "file": "native_route.lsrk",
         "line": "80",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "3",
         "source": "if change[i]!=0 or gate[i]==0: continue",
         "was": "change[i]!=0 or gate[i]==0"
       },
@@ -1106,7 +1094,7 @@
         "file": "native_route.lsrk",
         "line": "81",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "3",
         "source": "if best<0 or due[i]<due[as_u32(best)]: best=as_i64(i)",
         "was": "or"
       },
@@ -1116,7 +1104,7 @@
         "file": "native_route.lsrk",
         "line": "81",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if best<0 or due[i]<due[as_u32(best)]: best=as_i64(i)",
         "was": "best<0 or due[i]<due[as_u32(best)]"
       },
@@ -1126,7 +1114,7 @@
         "file": "native_route.lsrk",
         "line": "86",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if navigate: return 1",
         "was": "navigate"
       },
@@ -1136,7 +1124,7 @@
         "file": "native_route.lsrk",
         "line": "94",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "3",
         "source": "if sent: return -2",
         "was": "sent"
       },
@@ -1146,7 +1134,7 @@
         "file": "native_route.lsrk",
         "line": "95",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "3",
         "source": "if command: return -3",
         "was": "command"
       },
@@ -1156,7 +1144,7 @@
         "file": "native_route.lsrk",
         "line": "120",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "2",
         "source": "if slots.len%2!=0 or headers.len%5!=0 or headers.len/5!=count+1: return 255",
         "was": "slots.len%2!=0 or headers.len%5!=0 or headers.len/5!=count+1"
       },
@@ -1166,7 +1154,7 @@
         "file": "native_route.lsrk",
         "line": "125",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "3",
         "source": "if not frames.push(WebPagesProofFrame(code: 0, pos: headers[3])): return 254",
         "was": "not"
       },
@@ -1176,7 +1164,7 @@
         "file": "native_route.lsrk",
         "line": "125",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "3",
         "source": "if not frames.push(WebPagesProofFrame(code: 0, pos: headers[3])): return 254",
         "was": "not frames.push(WebPagesProofFrame(code: 0, pos: headers[3]))"
       },
@@ -1196,7 +1184,7 @@
         "file": "native_route.lsrk",
         "line": "133",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "3",
         "source": "if headers[code]!=0: return web_pages_reason(kind: 1, payload: headers[code])",
         "was": "headers[code]!=0"
       },
@@ -1206,7 +1194,7 @@
         "file": "native_route.lsrk",
         "line": "133",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if headers[code]!=0: return web_pages_reason(kind: 1, payload: headers[code])",
         "was": "!="
       },
@@ -1216,7 +1204,7 @@
         "file": "native_route.lsrk",
         "line": "148",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "3",
         "source": "if mutation!=0: return web_pages_reason(kind: 2, payload: mutation)",
         "was": "mutation!=0"
       },
@@ -1226,7 +1214,7 @@
         "file": "native_route.lsrk",
         "line": "149",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "3",
         "source": "if (flags&1)!=0: return web_pages_reason(kind: 16, payload: id)",
         "was": "(flags&1)!=0"
       },
@@ -1286,7 +1274,7 @@
         "file": "native_route.lsrk",
         "line": "182",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "3",
         "source": "if id>=persisted.len: return -2",
         "was": "id>=persisted.len"
       },
@@ -1316,7 +1304,7 @@
         "file": "native_route.lsrk",
         "line": "220",
         "result": "refused",
-        "seconds": "3",
+        "seconds": "2",
         "source": "if id>=actions: return false",
         "was": "id>=actions"
       },
@@ -1326,7 +1314,7 @@
         "file": "native_route.lsrk",
         "line": "220",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "3",
         "source": "if id>=actions: return false",
         "was": "false"
       },
@@ -1336,7 +1324,7 @@
         "file": "native_route.lsrk",
         "line": "225",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "3",
         "source": "if not web_pages_closure(edges:, edit marks:): return false",
         "was": "not web_pages_closure(edges:, edit marks:)"
       },
@@ -1346,7 +1334,7 @@
         "file": "native_route.lsrk",
         "line": "225",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "3",
         "source": "if not web_pages_closure(edges:, edit marks:): return false",
         "was": "not"
       },
@@ -1356,7 +1344,7 @@
         "file": "native_route.lsrk",
         "line": "254",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "3",
         "source": "if owners[i]!=0: return WebPagesRequest(kind: WebPagesVisit.Lower, owner_id: i, target_id: 0)",
         "was": "owners[i]!=0"
       },
@@ -1366,7 +1354,7 @@
         "file": "native_route.lsrk",
         "line": "267",
         "result": "refused",
-        "seconds": "2",
+        "seconds": "3",
         "source": "if target_id>=count: return -3",
         "was": "target_id>=count"
       },
@@ -1406,7 +1394,7 @@
         "file": "native_route.lsrk",
         "line": "294",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if fixed:",
         "was": "fixed"
       },
@@ -1426,7 +1414,7 @@
         "file": "native_route.lsrk",
         "line": "317",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if i+1<count and web_pages_compare(s: bytes, offsets: ends, a: sorted[i], b: sorted[i+1])==0: continue",
         "was": "<"
       }
