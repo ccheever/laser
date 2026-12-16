@@ -308,6 +308,8 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/lock_identities.lsrk`, `AtInputName` from `shared/input_names.lsrk` and `AtSpan` from `types.lsrk`. In `locked_packages`, intern the decoded strings, call `at_lock_identity_new` and `at_lock_identity_insert` on the dependency-free record ID, and use `at_lock_identity_find` for each metadata package. Keep distinct ID maps with `at_locked_digest` and `at_locked_find` for package hashes and the final node hashes. A missing package must fail before framing the dependency edge.
+
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/source_owners.lsrk`, `AtInputName` from `shared/input_names.lsrk` and `AtSpan` from `types.lsrk`. In `load_from`, use `at_source_owner_add` for every local package directory, including unselected packages. For a target outside its owner, pass parent-to-root `ancestors()` keys to `at_source_nearest`. Merge the root and owner keys in path order and use `at_source_scope` to supply the path flags to `at_catalogue_scope`.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/source_roots.lsrk` and `AtInputName` from `shared/input_names.lsrk`, with `AtSpan` from `types.lsrk`. In `Inputs::load_from`, use `at_source_root_add` to union the input paths from selected closures. Use the ordered values for `source_list`, `hash_sources` and `scope_sources`. Retrieve original path bytes by ID. Use `at_path_order_key` on lookup, then `at_input_name_find` with that key’s span.

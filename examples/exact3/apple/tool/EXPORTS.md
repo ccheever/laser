@@ -234,3 +234,7 @@ result, including after a successful rename.
 ## Local source ownership
 
 `shared/source_owners.lsrk` exports `AtSourceScope`, `at_source_owner_add`, `at_source_nearest` and `at_source_scope`. Nearest returns the first owning ancestor, the original parent on a miss, or UINT32_MAX on empty input. Scope sets bit 0 for selection and bit 1 for ownership. The selected ID wins when both spellings represent one directory.
+
+## Locked package identities
+
+`shared/lock_identities.lsrk` exports `AtLockIdentity`, `at_lock_identity_new`, `at_lock_identity_find`, `at_lock_identity_insert`, `at_locked_digest` and `at_locked_find`. Identity compares name, version and source. Absent source resolves to the interned empty string. Insert returns 0 on success, 1 on duplicate and 2 for an invalid record or storage failure. Both lookups use UINT32_MAX for a miss.

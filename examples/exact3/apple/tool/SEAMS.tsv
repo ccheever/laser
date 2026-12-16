@@ -30,7 +30,7 @@ catalogue_inputs::Snapshot::manifests	map	apple/tool/src/build/catalogue_inputs.
 catalogue_inputs::Inputs::common_files	map	apple/tool/src/build/catalogue_inputs.rs	1487	published
 catalogue_inputs::Inputs::source_roots	map	apple/tool/src/build/catalogue_inputs.rs	1487	published
 catalogue_inputs::Inputs::source_owners	map	apple/tool/src/build/catalogue_inputs.rs	1487	published
-catalogue_inputs::locked_packages(hashes)	map	apple/tool/src/build/catalogue_inputs.rs	1487	open
+catalogue_inputs::locked_packages(hashes)	map	apple/tool/src/build/catalogue_inputs.rs	1487	published
 catalogue_inputs::Inputs::shared_watch	storage	apple/tool/src/build/catalogue_inputs.rs	1487	open
 catalogue_inputs::Inputs::exempt	storage	apple/tool/src/build/catalogue_inputs.rs	1487	open
 catalogue_inputs::Inputs::loader	storage	apple/tool/src/build/catalogue_inputs.rs	1487	open

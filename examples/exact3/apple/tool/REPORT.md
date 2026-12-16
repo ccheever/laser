@@ -1173,3 +1173,7 @@ A separate run against this same joined library passed 169 original tests across
 ## Local source ownership
 
 Published `catalogue_inputs::Inputs::source_owners` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 42 mutations refused. The combined `./check.sh targets` joined 384 files on native and wasm32, with 13991 Lean approvals and 7860 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Locked package identities
+
+Published `catalogue_inputs::locked_packages(hashes)` for the same 1,487-line catalogue_inputs.rs row. 2 cases per target, 47 mutations refused. The combined `./check.sh targets` joined 385 files on native and wasm32, with 13994 Lean approvals and 7862 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
