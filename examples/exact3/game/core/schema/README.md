@@ -21,7 +21,7 @@ gc_schema_has_cue and gc_schema_name.
 | module `engine` | `gc_engine_*` | schema | src/engine.rs#1 |
 | struct `engine::EngineKey` · impl Clone, Copy, Debug, Eq, PartialEq, StructuralPartialEq, TrivialClone | `GcEngineEngineKey` | schema | src/engine.rs#143 |
 | function `engine::marks` | `gc_engine_marks` | schema | src/engine.rs#177 |
-| function `engine::resource_digest` | `gc_engine_resource_digest` | schema | src/engine.rs#182 |
+| function `engine::resource_digest` | `gc_resource_hash_plan`, `gc_engine_resource_chunk`, `gc_engine_paged` | schema | src/engine.rs#182 |
 | struct `engine::Marks` · impl Clone, Copy, TrivialClone | `GcEngineMarks` | schema | src/engine.rs#193 |
 | function `engine::Marks::revision` | `gc_engine_marks_revision` | schema | src/engine.rs#239 |
 | function `engine::Marks::entity` | `gc_engine_marks_entity` | schema | src/engine.rs#244 |
@@ -49,8 +49,8 @@ gc_schema_has_cue and gc_schema_name.
 | enum `By` &nbsp; Game, Engine · impl Clone, Copy, Debug, Eq, PartialEq, StructuralPartialEq, TrivialClone | `GcBy` | schema | src/registry.rs#237 |
 | enum `ByGame` &nbsp;  | `GcByGame` | schema | src/registry.rs#246 |
 | enum `ByEngine` &nbsp;  | `GcByEngine` | schema | src/registry.rs#250 |
-| trait `GameBundle` | `GcGameBundle (specialize)` | schema | src/registry.rs#256 |
-| trait `GameQuery` | `GcGameQuery (specialize)` | schema | src/registry.rs#263 |
+| trait `GameBundle` | `gc_game_bundle` | schema | src/registry.rs#256 |
+| trait `GameQuery` | `gc_game_query` | schema | src/registry.rs#263 |
 | trait `Resource` | `GcResource (specialize)` | schema | src/registry.rs#298 |
 | enum `ContentFault` &nbsp; BytesInSave, SkipDigest, Rehash, RebuildOnOpen, CurrentArgsOnLoad, SkipRestore, DecodeOnAdmit, ResolveOnRestore, AdmitComputed, TrustResolver, BuildBeforeResolve, UnlimitedSource · impl Clone, Copy, Debug, Eq, PartialEq, StructuralPartialEq, TrivialClone | `GcContentFault` | schema | src/registry.rs#304 |
 | trait `Rebuild` | `GcRebuild (specialize)` | schema | src/registry.rs#328 |
@@ -63,13 +63,13 @@ gc_schema_has_cue and gc_schema_name.
 | function `ResourceEntry::of` | `gc_resource_entry_of` | schema | src/registry.rs#411 |
 | struct `List` (id, name, path, columns, looks, resources, cues, deadlines) | `GcList` | schema | src/registry.rs#432 |
 | enum `Cost` &nbsp; Pages, Bytes (0) · impl Clone, Copy, Debug, Eq, PartialEq, StructuralPartialEq, TrivialClone | `GcCost` | schema | src/registry.rs#451 |
-| trait `Capability` | `GcCapability (specialize)` | schema | src/registry.rs#460 |
-| function `Capability::name` | `gc_capability_name` | schema | src/registry.rs#462 |
+| trait `Capability` | `GcCapability, GcFactoryKey, GcFactoryLoan` | schema | src/registry.rs#460 |
+| function `Capability::name` | `gc_factory_name` | schema | src/registry.rs#462 |
 | function `Capability::checkpoint` | `gc_capability_checkpoint` | schema | src/registry.rs#464 |
 | function `Capability::restore` | `gc_capability_restore` | schema | src/registry.rs#466 |
 | function `Capability::save` | `gc_capability_save` | schema | src/registry.rs#468 |
 | function `Capability::load` | `gc_capability_load` | schema | src/registry.rs#470 |
-| function `Capability::checkpoint_cost` | `gc_capability_checkpoint_cost` | schema | src/registry.rs#472 |
+| function `Capability::checkpoint_cost` | `gc_capability_cost` | schema | src/registry.rs#472 |
 | function `Capability::as_any` | `gc_capability_as_any` | schema | src/registry.rs#473 |
 | function `Capability::as_any_mut` | `gc_capability_as_any_mut` | schema | src/registry.rs#474 |
 | struct `Registration` · impl Clone, Default | `GcRegistration` | schema | src/registry.rs#483 |
@@ -165,26 +165,45 @@ The full core join includes the rest of delivery and the other groups.
   writes the full u64 length once into the hash, and later calls
   continue with raw bytes. Six u64 words retain the stream across
   64 KiB windows. A single window takes the same path as the original
-  byte digest test. A cache hit needs no new hash. Rust still owns
-  caching, paged dispatch, transport of mark side tables,
+  byte digest test. The World hash plan selects sealed or cached
+  answers before requesting any resource loan. Rust still owns
+  the memo cell, typed callback dispatch, transport of mark data,
   publication, tree changes, entity resolution, typed writes, loans,
   component names for panic messages and capability instances.
 * `makers.lsrk` keeps separate live and candidate capability arenas.
   Six closed factories, loads, saves, Probe and Dropper use the lead's
   bodies. The adapter compares against the original implementations in
   the test games. A failed section discards all candidate writes.
-  Registration order decides type lookup. Only save order uses names.
+  Factory keys separate registrations even when the Rust type is
+  identical. Candidate gates and live gates have different world
+  identifiers. A saved name validates a selected body. Registration
+  order decides type lookup and name order decides persistence.
 * `declared.lsrk` validates the Kind passed to the live run planner.
   The alternate data entry also uses the declared graph reader and
   writer to stage canonical spans on private 64-row pages. Only a
-  successful install returns a length. Rust supplies static shape
-  metadata and constructs the aggregate value from those bytes.
+  successful install returns a length. The shared row reader owns
+  events and text for a single bounded row with matching registered
+  id. The streaming run path remains necessary for concatenated rows.
+  The Identity specialization registers and stages the Core derive
+  graph. Other game types still require the static declaration and
+  typed construction from the host.
 * `windows.lsrk` probes the two mark windows, applies floors and
   merges changed bits with presence on both sides. The live adapter
   uses the result for marked, changed, changed_pages and activity.
-  The byte fetch entry opens and closes one read scope over an
-  initialized dense range. That closed projection does not hand a
-  mutable reference back to the caller.
+  Each sealed mark cache lives for one borrowed word. K returns
+  order and presence to the iterator. The byte fetch entry installs
+  the detached Sample bundle and opens a shared game query over an
+  initialized dense range. Typed mutable references remain with Store.
+* `paged.lsrk` uses the caller's slot id, body, known flag and memo.
+  The four bindings are Map, Values, Value and ResourceNested. Map
+  borrows a Pages pool and matching roots. Writes invalidate the
+  memo before dispatch. Invalid bindings leave the memo unchanged.
+  The closed tests compare both cache modes to typed Rust callbacks.
+* `captured.lsrk` holds the Shapes resource set through a live
+  replacement and restore. Its two byte destinations receive the
+  restored and displaced claims before release. A valid result
+  includes the restored revision and any retained content digest.
+  The combined size must fit the shared payload pool.
 * `retained.lsrk` pins an old page and installs its replacement.
   It compares graph events from both versions and names the first
   differing path. Inputs are canonical spans in a borrowed pool.
@@ -283,7 +302,7 @@ The runner also checks for that version in the user's versioned Bun directory.
   derive_names tests to the alternate row entry. The final gate writes
   [evidence.json](evidence.json). The run checks stock and integrated
   depth and allocation limits, observes successful ABI calls, requires
-  rejection of skipped calls and discarded answers, and runs 28
+  rejection of skipped calls and discarded answers, and runs 29
   seeded million-case comparisons plus 140,013 standalone decodes
   per type for ten types. The digest case has no refusal branch.
   The supplied-ID selector includes an exact starting-index hit.
@@ -295,8 +314,11 @@ The runner also checks for that version in the user's versioned Bun directory.
   retained comparison uses generated pairs of vectors of enums with
   array, option and bounded text fields. Equal and invalid inputs
   both expect no path. The registered checks add closed resource
-  readers, dependency updates and packed save directory queries.
-  Ten entries build through actual K sibling
+  readers, dependency updates, packed save directory queries and
+  the Core Identity derive and bounded row paths. For both Identity
+  paths the harness skips the call and alters the first output byte
+  in separate runs. Each fault must fail on the first input.
+  Twelve entries build through actual K sibling
   imports on both targets. Their tests run again in the join. The
   separate Gauge projection imports records and shapes, decodes the
   old wire header, declares the current defaults and checks mapping,
@@ -320,7 +342,8 @@ The runner also checks for that version in the user's versioned Bun directory.
 * `python3 oracle/check_mutations.py` reproduces the separate kmutate
   sample of 40 faults for each file except the historical exhaustive
   sweeps of 62 candidate changes in `resource.lsrk`
-  and 26 in `scalar.lsrk`, plus all 38 in observations.lsrk. It runs the transitively
+  and 26 in `scalar.lsrk`, plus all 38 in `observations.lsrk` and 35
+  in `paged.lsrk`. It runs the transitively
   affected tests from the committed vectors and private checks. Review
   the equivalent cases in [mutation-survivors.tsv](mutation-survivors.tsv).
   [Sample provenance](mutation-inputs.tsv) identifies the matching
@@ -340,11 +363,11 @@ including both signs of zero.
 ### Scaffolding
 
 Physical line counts exclude generated artifacts and data vectors.
-The production group has 1,663 K lines. The oracle has 3,356 Rust lines
-(including the benchmark), 1,451 Python lines, 1,414 K lines of private
-checks and 16 JavaScript lines. The adapter adds 1,476 Rust lines and
-906 Python lines. The shell entry has 16 lines. The ten direct imports
-use 34 header lines. The private dependency snapshot adds 1,141 K
+The production group has 1,862 K lines. The oracle has 3,418 Rust lines
+(including the benchmark), 1,516 Python lines, 1,621 K lines of private
+checks and 16 JavaScript lines. The adapter adds 1,568 Rust lines and
+931 Python lines. The shell entry has 16 lines. The twelve direct imports
+use 51 header lines. The private dependency snapshot adds 1,141 K
 lines and 124 Rust lines. Shared source files in the adapter count once.
 No scaffolding earns source coverage.
 

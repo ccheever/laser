@@ -1259,3 +1259,138 @@ The retained path comparison still conflates malformed input and
 equality. The exact save projection covers neither migration nor
 live restoration. These checks do not establish full ownership
 of any of the three partial rows.
+
+## Seven published bindings on 2eb275736a
+
+The three affected paths account for 1781 Rust lines. I took
+registry.rs first, then engine.rs, then declarations.rs. The
+implementation and tests in the final run come from 89aa934e5a,
+which includes the merge of 6af607bf61. The shared Math, Data and
+resourcewire checks now accept the published inputs. The fixture
+check validates the emitted diagnostic projection and the original
+gd_describe wrapper separately. This fixes the assertion that
+compared the wider source against an earlier generated subset.
+
+### Registry
+
+A factory key selects a body and registration within a world.
+The session keeps distinct gates for the live and replacement
+sets. A decode opens the replacement gate, reads into its image
+and closes it with the loader's result. The set becomes visible
+only when every load succeeds. This retains the original live
+values across a late error. Probe logs survive a failed hook.
+The emptied state of that particular body cannot demonstrate
+rollback of a hook with a mutable payload.
+
+The frozen Core Identity graph has two numeric leaves. A million
+inputs went through Rust decode, the shared derive graph and the
+bounded staged row reader. Both K paths agreed on 520110 values,
+320120 early ends and 159770 trailing inputs, including the error
+positions. Successful values were encoded again. Empty text storage
+suffices for Identity. A separate heap travels with general declared
+rows. An exact boundary is available for a single matching declared
+row. Applying an end-of-input check to the first value of a stream
+would reject valid runs, so the existing streaming path handles those.
+
+### Engine
+
+K seals each borrowed pair of mark windows, then returns the cursor
+order and presence bits. A later call can have a different borrow.
+The per-word cache therefore expires with its source. Reusing an
+epoch across calls requires a Store owner that handles writes and
+restores. The detached Sample projection installs bytes using the
+published game bundle and reads through its query scope. Separating
+bundle filling into gc_engine_fill kept the full fetch checks and
+allowed the imported Wasm module to certify.
+
+The live Resources path uses the shared plan before borrowing a
+value. The callback comparison has four known registrations. For
+each of 80 writes per type it tests a stale memo on a cached
+request, a fresh uncached computation and a cache hit. The map uses
+K Pages with both roots. Values uses a vector view, Value a scalar
+and ResourceNested canonical bytes. The 960 comparisons include a
+replacement key, numeric endpoints and zero digests. Both negative
+controls failed. The live caller still needs to identify the body
+and lend the corresponding storage, including the memo and meter.
+
+### Declarations
+
+Shapes has one resource. The K capture pins its entire resource
+directory, replaces the live value, stages a restore and reads the
+restored and displaced claims. It finishes the transfer, drops the
+capture and releases the final live claim. The old and current
+lengths share one checked u32 budget. Private tests check exact
+capacity, overflow and short destinations. The Rust probe compares
+restoration with Sim in four ordinary and paged cases. It also
+checks eight path pairs and twelve metadata cases. The serialization
+boundary leaves actual World and history roots with Rust.
+
+### Mutation review
+
+Only the five edited production files were swept. The final samples
+use unchanged private checks and vectors for their respective files.
+The replay, file and input digests appear in mutation-inputs.tsv.
+
+| K file | Rejected | Tried | Equivalent on the admitted inputs |
+|---|---:|---:|---:|
+| makers | 35 | 40 | 5 |
+| declared | 34 | 40 | 6 |
+| windows | 32 | 40 | 8 |
+| paged | 33 | 35 | 2 |
+| captured | 37 | 40 | 3 |
+
+No run timed out. The two paged substitutions edit different zero
+arguments on the same line. Both are ignored for source zero and
+share a reason in mutation-survivors.tsv. The combined historical
+sample now has 678 refusals out of 721 attempts. The reasons apply
+to the current callers. New callers that allow external tickets or
+nested scopes would require new negative cases.
+
+### Replays and measurement
+
+The clean run regenerated the committed 170 vectors. With 68 private
+tests all 238 passed on the three native arms and on Wasm. The twelve
+direct imports passed 36 native tests and built on Wasm. Each target
+reported 2848 approved sites and 2539 residual sites in production.
+The compiler pair, production source and test replay were checked
+against the working copy.
+
+The release benchmark used the identical production K source. Nine
+rounds each queried 128000 Drift names and returned checksum 688000.
+The descriptor occupied 960 bytes and both lookup loops used zero
+scratch bytes. The Rust median was 1751589 ns and the K median was
+12127605 ns. The median of paired K/Rust ratios was 4.889. Rust
+samples ranged from 1445951 to 28104268 ns while other builds ran.
+This measures name lookup alone and the host load limits comparisons.
+
+The integrated caller changed the first observed digest from
+11977783545536979386 to 37 when the hash plan returned that
+replacement. The discard control restored the original Rust digest
+and the check detected the loss of the change. All 30 entries
+detected both experiments. The budget probe still demonstrates that
+a Store rejection can hide a permissive K budget. The separate
+check compares the plan before Store runs. The custom saved reader
+probe compared 1000000 runs.
+
+The unmodified Core suite passed 887 cases with 19 ignored. All
+86 Rust files under core/tests matched the reference byte for byte.
+All 16 Drift tests passed. The separate ignored authored warning
+passed and both skip and alteration caused the expected failure.
+
+The fixed mutations rejected 193 of 193 substitutions. The Camp
+trace rejected eight. Seven snapshots covered 28 packed and 14
+compact sections, 14 Table reads and 119 column runs over 33033
+rows and 1581318 bytes. Three Gauge migrations ran on native
+and Wasm. Six Data tests and one derive_names test passed through
+the alternate entry. The generated total was 30400130 comparisons.
+It includes 23400130 grammar and codec inputs plus a million each
+of custom saved runs, sessions, path pairs, resources, recorder
+steps, save directory lookups and Identity inputs. It excludes
+six million paired scalar encodes. The path result still uses the
+same representation for equality and malformed input.
+
+Both coverage ledgers accounted for 166 distinct Core paths, with
+the expected difference of one terminal empty line per file. These
+are individual group receipts. The six Schema rows retain their
+prior rungs because the remaining live ownership requirements
+under For the lead in NOTES.md are still open.

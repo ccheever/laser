@@ -10,18 +10,6 @@ rows.lsrk	184	4294967295	4294967294	Audit N6. Only lengths at least 2^32-1 reach
 resource.lsrk	13	0	1	A resource before the first list returns missing. Every list resets local to zero before a valid entry can read its value.
 closed.lsrk	36	reg.count==2 and bound.first==bound.second	false	Two lists cannot select the same catalog row after the count checks. Pose requires five columns while every supported second list has either zero or one.
 resource.lsrk	34	cell.claims==0 or cell.kind!=expected	cell.kind!=expected	Audit P3. gc_payload_read looks up the same immutable root and rejects zero claims before touching dst, including absent kind zero and stale generations.
-makers.lsrk	26	body==0 or body>6	false	Both makers already rejected all unknown ids before the index guard.
-makers.lsrk	46	<	<=	Find returns a valid slot or MAX. Six distinct body ids bound the arena length.
-makers.lsrk	48	<	<=	Find returns a valid slot or MAX. Six distinct body ids bound the arena length.
-makers.lsrk	54	state.count>log.len	false	The fresh probe only increments its count after appending the observation.
-makers.lsrk	56	>=	>	The fresh log receives observation i before either hook failure. Allocation exhaustion has no controllable fixture.
-declared.lsrk	21	e.kind==0	false	End arrives with a completed writer at the reader offset. The default unsuccessful dispatch returns the same cursor with w.code zero.
-declared.lsrk	24	false	true	Read events are exhaustively dispatched. Each nonterminal event assigns ok from its writer operation.
-declared.lsrk	33	not ok	false	Identical registered graph and stack sizes plus full destination space guarantee each emitted event can be written.
-declared.lsrk	100	value.present==0 or value.start!=result.written	false	Install has already checked presence and installed in ordinal order on fresh pages. Offsets are the previous cursor.
-declared.lsrk	100	or	and	Each installed row is present with the preceding end offset on this private sequential run.
-windows.lsrk	53	true	false	The first true controls readonly. The only term has write zero and the local stack starts empty. Both modes admit that reader.
-windows.lsrk	61	not gs_fetch_close(edit scope:, edit stack:) or not ok	false	No intervening acquisition or user code and every requested row was installed. Close succeeds. Without close the private stack dies on this same return.
 retained.lsrk	18	top==0	false	A close event can only come from the reader stack. Each opening also pushed the corresponding path frame.
 retained.lsrk	40	top>=198	false	The reader already pushed this event into a stack of 264 words with four per frame. A successful open therefore has a free three-word frame.
 retained.lsrk	51	>	>=	At equality the right value is empty. A shape with a discriminant or nonempty leaf refuses it. An entirely empty shape has no different leaf to report. Either returns MAX.
@@ -34,3 +22,26 @@ catalog.lsrk	51	s.code!=0	false	An invalid body or ID produces no graph entry. R
 catalog.lsrk	91	not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: value) or not ok	false	Decode just created a unique local claim and checked its width and count. Copy and disposal succeed. Omitting disposal cannot expose an outstanding claim after destruction of the private arenas.
 catalog.lsrk	91	or	and	The only root is fresh and unaliased. Its exact-width copy and release both succeed after successful decode.
 observations.lsrk	18	1	2	The unselected bank is never used for storage. Both dummy arrays hold fewer than one three-word dependency.
+makers.lsrk	61	closed==0 or closed==3	false	The loan came from this gate and image. Only the word changes. The same key and state width always close as installed or aborted.
+makers.lsrk	61	or	and	The loan came from this gate and image. Only the word changes. The same key and state width always close as installed or aborted.
+makers.lsrk	92	==	!=	Probe owns an empty state. A commit and abort both release the gate without changing the externally retained log or the hook status.
+makers.lsrk	94	closed==0 or closed==3	false	The private Probe ticket and empty state cannot change between dispatch and close. A panic or write fault aborts a valid ticket.
+makers.lsrk	95	>=	>	Each Probe tick is logged before either fault. The counted tick exists even on the last failing call.
+declared.lsrk	22	or	and	The writer receives each reader event on the same shape. A successful end completes both cursors at the same offset.
+declared.lsrk	33	not ok	false	The graph and stack sizes match. Full destination capacity and length-preserving canonicalization guarantee the write for each accepted event.
+declared.lsrk	79	not gs_stage_rollback(edit state: batch, owner: id, edit journal:)	false	An uninstalled journal belongs to this local batch and is never published on failure. Its arenas expire at return even if rollback is omitted.
+declared.lsrk	97	not gs_stage_rollback(edit state: batch, owner: id, edit journal:)	false	Trailing bytes abort a private uninstalled journal. No staged value escapes when the journal expires on return.
+declared.lsrk	106	or	and	Install checks every staged ordinal. All rows are present with consecutive starts set from the preceding reader position.
+declared.lsrk	140	gdr_retain(edit events: events.as_mut_slice(), used: r.count, src:, edit pool: pool.as_mut_slice())!=0	false	Identity contains two numeric leaves and no borrowed text. Retention copies zero bytes and changes no event.
+paged.lsrk	6	0	1	The two changes affect digest and byte count respectively. Invalid source zero returns the same cleared hash regardless of either argument.
+windows.lsrk	33	b[0]>revision	true	The revision is local to this immutable word. Both the cursor and cache use the same read key and no other reader can observe it.
+windows.lsrk	45	hit.code==3	false	Status 3 would require an expired key, invalid cursor or unsealed cache. The cursor starts fresh on this sealed word and cannot outlive it.
+windows.lsrk	58	false	true	If the write fails the required bundle row remains absent. The subsequent membership check rejects it before any bytes can be returned.
+windows.lsrk	63	false	true	The new exclusive page and one disjoint game term accept every row admitted by the dense mask. Any missing row is also refused by the query.
+windows.lsrk	91	true	false	The only query term is a shared read. It does not request the write permission controlled by readonly.
+windows.lsrk	96	(members[row/64]&(as_u64(1)<<(row%64)))==0	false	The query runs on the exact mask that admitted the dense range. Every member in that range just received a successful bundle write.
+windows.lsrk	101	false	true	The one fresh scope has the installed page and the destination has the full width of every row. Each initialized read succeeds.
+windows.lsrk	103	not gs_fetch_close(edit scope:, edit stack:) or not ok	false	No nested borrow or version change intervenes. The one admitted read closes the only scope. Both arenas expire before the next request.
+captured.lsrk	41	pool.used>pool.limit or pool.used>bytes.len	false	The retained pin keeps the old value alive. Releasing the first live claim cannot increase pool usage or shrink byte storage.
+captured.lsrk	56	or	and	The private restore retains two sized claims. Both reads use the exact checked lengths. Finish, drop and release retire all claims before return.
+captured.lsrk	56	pool.used!=0 or not ok or not other	false	The private restore retains two sized claims. Both reads use the exact checked lengths. Finish, drop and release retire all claims before return.
