@@ -1120,3 +1120,32 @@ stable shape handles or the replacement rule. Measure that separately
 with the VM and repeat the three workload sizes. The integrated
 writer and projected operations still regress. Keep shipping Rust.
 The lane disallows reviewers, so the three design seats remain open.
+
+### Clean clone on 4e7f399c13
+
+[observed] On macOS arm64 the Rust-free and integrated builds produced
+the same K SHA-256
+`8c5fbd80a5e8a9b2e0349797b5a92799044e4336ed99c3631e9119007ef6b383`.
+Native64 and Wasm32 each approved 1,223 sites and retained 623.
+[The run record](evidence.json) identifies the compiler executable,
+source pin, per-module hashes and commands. Cargo reproduced all 30
+harvest tests. The 149 writer cases include 447 limit choices. All
+646 replay cases passed on optimized native, sanitized native, Pilot
+and Node Wasm. Each of the 196 directed edits failed a named test.
+Twelve generated tests checked 23,224,128 inputs across 23 families
+and 3,537 UTF-16 blocks. The Rust-only control passed five tests
+and was rejected for making no calls.
+
+[observed] The two suites passed 170 and 41 tests respectively, with
+one SDK bundle case and one JVM case ignored by upstream. All eighteen
+original test files matched. The suites reached 99 symbols. Sixteen
+supplemental tests brought the total to 108. Removing each marker
+was rejected. The seven storage and three reader probes passed, as
+did 12 publication comparisons, eight discarded-result checks and four
+trap checks. Both counter profiles matched stock byte for byte. The
+client compared 36 allocations and 14 clamp cases and rejected both
+independently compiled discard controls and both boundary edits.
+The repository command passed in 47.14 seconds with 337 LLP documents,
+2,305 references and zero unchecked. Git status was empty before and
+after the clean run. This rerun covers arm64. Linux evidence in the
+independent report predates the new checks.
