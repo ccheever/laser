@@ -169,3 +169,51 @@ That exceeds the maximum count of a K node arena. The small test
 of unchanged Rc strong counts during pushes does not prove identity.
 These observations constrain the coverage claim independently of
 the test census.
+
+## Integration and handoff
+
+[observed] The native [bridge](oracle/adapter/overlay.py) edits a
+disposable directory in the Cargo target. It compiles the emitted
+archive and runs the inline test from the pin unchanged. The stock
+source tree is read only. The [controls](oracle/adapter/controls.py)
+matched 18 observer samples, nine error displays, two refused
+replacements, 12 interleaved preview operations, 505 measurement
+and geometry operations, seven fingerprints and 187 membership
+operations. One million seeded calls matched Rust after each step
+on results, work, order, total and fingerprints, including 156,977
+refusals and 45,786 rollback requests. Together with the two budget
+edits and the 55 entry bypasses, the parent counter reports 276
+refusals and one equivalent out of 277 distinct sampled faults.
+
+[observed] The stock and isolated adapter controls both failed
+app_and_declared_fixture_plans at tests/census.rs:344 with
+`census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger`.
+The pinned census expects 81 apps and 101 plans. Both runs report 83
+and 103 with 16 fixtures. The output includes frame and
+web-fixture/routes/appearance, and changes apple-appearance. The
+missing entries include command.copyText and the scroll margin and
+padding styles. A matched failure set permits comparison but leaves
+rung 3 open. The stock census and tests were left unchanged.
+
+[observed] The parent coverage renderer also fails independently on
+clocks/session/live_store.lsrk. The [group ledger](coverage.csv) has
+exactly three claims, all partial at rung 2. Integration requests
+and the publication order are in [NOTES.md](NOTES.md). The lead
+owns shared definitions and the full-crate join.
+
+[observed] In an early paired run exact-core-cost passed 35 tests
+on each side with 17 ignored by the suite. A two-thread repeat of
+stock Rust failed an_equal_leaf_receipt_keeps_the_next_tail_edit_local
+at column_edits.rs:306. The diagnostic read
+`tail receipt after a size-preserving text edit: 4752121 instructions, untouched 1604176`.
+engine/cost/src/counter.rs uses proc_pid_rusage for the whole process.
+Two tests in one process can therefore contribute to one bracket.
+The final comparison runs the full dependent suite with one test
+thread on both sides. No test or threshold changed.
+
+[observed] On the failed two-thread repeat, stock passed 34 and
+failed one. The K-backed dependent passed all 35 enabled tests.
+Both ignored 17. The comparison exited with
+`RuntimeError: integration diverged or incomplete: ['exact-core-cost']`.
+The original failure and the two-thread settings are retained here
+so the serialized comparison can be interpreted separately.

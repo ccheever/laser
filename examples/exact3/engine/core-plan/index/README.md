@@ -37,7 +37,7 @@ u32. Rust can represent larger inputs. See [NOTES.md](NOTES.md).
 The lead supplies 1,305 lines of Rust vectors, 679 lines of probes,
 a 624-line adapter and a 58-line benchmark. The group adds 59 lines
 of Rust vector collection, 25 lines of native probe cases, 247 lines
-of K tests and 712 lines of Python including the overlay generator.
+of K tests and 715 lines of Python including the overlay generator.
 It derives a 627-line Rust adapter under the build directory. The
 overlay removes both private Rust modules, replaces geometry and
 preserves its inline test verbatim. No harness lines count as coverage.

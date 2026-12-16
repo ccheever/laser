@@ -15,8 +15,11 @@ def suite(mode, cwd, package):
     env = dict(os.environ, INDEX_ABI=str(WORK/'loans'), EXACT_CORE_PLAN_CENSUS_OUTPUT=str(census))
     if mode == 'index':
         env['CARGO_TARGET_DIR'] = str(TARGET/'index-adapted')
+    # column_edits samples process-wide work. Keep the other tests
+    # in that binary out of its measured interval on both sides.
+    threads = 1 if package == 'exact-core-cost' else 2
     command = ['cargo', 'test', '--offline', '--locked', '--no-fail-fast', '-p', package,
-               '--', '--test-threads=2']
+               '--', f'--test-threads={threads}']
     if package == 'exact-core-cost':
         command.append('--show-output')
     log = WORK / f'{mode}-{package}.log'
@@ -31,7 +34,7 @@ def suite(mode, cwd, package):
                   failed=failed, ignored=ignored, failures=[n for n,status in tests if status=='FAILED'])
     if result.returncode:
         record['errors'] = [s for s in text.splitlines() if s.startswith(('error', 'census differs'))
-                            or 'panicked at' in s][:10]
+                            or 'panicked at' in s or 'tail receipt after' in s][:10]
     if package == 'exact-core-plan' and census.exists():
         record['census_sha256'] = hashlib.sha256(census.read_bytes()).hexdigest()
         record['census_counts'] = census.read_text().splitlines()[:3]
