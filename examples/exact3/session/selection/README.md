@@ -71,10 +71,13 @@ builds an isolated Wasm image and runs all affected portable tests.
 The check verifies the lines and classifications in the captured TSVs.
 `python3 -B oracle/join.py joined` stages a private copy of the lead
 build. Its `k-only` mode uses the unmodified registry. Its `registered`
-diagnostic supplies the missing renderers and uses the default Wasm
-linker. It never writes a shared index in the checkout.
+diagnostic supplies the missing renderers and runs all native cases.
+For Wasm it runs the archive tests using the archive assembly and stack
+size, then counts those alongside the remaining tests on the joined
+library. The `wasm` mode repeats just those two builds. Neither mode
+writes a shared index in the checkout.
 
 The adapter is 723 lines including replacement snippets, installation
 and bypass instrumentation. The other Python and Rust harness sources
-in oracle/ are 811 lines including the benchmark. Both counts exclude
+in oracle/ are 825 lines including the benchmark. Both counts exclude
 test data, portable K tests, vendored code and generated ABI files.

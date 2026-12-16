@@ -370,6 +370,29 @@
           "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
         ],
         "compiled_argument": []
+      },
+      "cli": {
+        "command": "cargo build --offline --locked -p exact-cli --bins",
+        "exit": 0
+      },
+      "assigned": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-session --test held_style_seeds --test style_selection -- --include-ignored --test-threads=1",
+        "exit": 101,
+        "passed": 17,
+        "failed": 4,
+        "ignored": 0,
+        "cases_failed": [
+          "conditional_attribute_selection::corpus_sites_include_each_authored_literal_and_match_mounted_styles",
+          "conditional_attribute_selection::winners_follow_each_mounted_state_property_and_derive",
+          "hourly_selected_declarations_reach_web_by_id_and_number",
+          "omitted_accent_reaches_style_and_why_on_both_readers"
+        ],
+        "summaries": [
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.07s",
+          "test result: FAILED. 16 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.03s"
+        ],
+        "compiled_argument": [],
+        "output": "\nfailures:\n\n---- conditional_attribute_selection::corpus_sites_include_each_authored_literal_and_match_mounted_styles stdout ----\n\nthread 'conditional_attribute_selection::corpus_sites_include_each_authored_literal_and_match_mounted_styles' (2355631) panicked at session/tests/style_selection/conditional_attribute_selection.rs:335:9:\nassertion `left == right` failed: apple-appearance: authored attribute coverage\n  left: {(\"app.contract\", 31, \"opacity\", Opacity)}\n right: {(\"app.contract\", 28, \"opacity\", Opacity)}\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- conditional_attribute_selection::winners_follow_each_mounted_state_property_and_derive stdout ----\n\nthread 'conditional_attribute_selection::winners_follow_each_mounted_state_property_and_derive' (2355689) panicked at session/tests/style_selection/conditional_attribute_selection.rs:14:84:\ncalled `Result::unwrap()` on an `Err` value: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`not` was retired in Contract Slate v1 (LLP 1248): write `!`\", span: Span { line: 12, col: 35, end_col: 38, source_id: 0 }, file: Some(\"/tmp/exs-painted-state-gap-9323/app.contract\"), related: [] }\n\n---- hourly_selected_declarations_reach_web_by_id_and_number stdout ----\n\nthread 'hourly_selected_declarations_reach_web_by_id_and_number' (2355909) panicked at session/tests/style_selection.rs:191:9:\nassertion `left == right` failed: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":107,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}\n  left: String(\"usage\")\n right: \"pass\"\n\n---- omitted_accent_reaches_style_and_why_on_both_readers stdout ----\n\nthread 'omitted_accent_reaches_style_and_why_on_both_readers' (2356696) panicked at session/tests/style_selection.rs:693:13:\nassertion `left == right` failed\n  left: String(\"usage\")\n right: \"pass\"\n\n\nfailures:\n    conditional_attribute_selection::corpus_sites_include_each_authored_literal_and_match_mounted_styles\n    conditional_attribute_selection::winners_follow_each_mounted_state_property_and_derive\n    hourly_selected_declarations_reach_web_by_id_and_number\n    omitted_accent_reaches_style_and_why_on_both_readers\n\ntest result: FAILED. 16 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.03s"
       }
     },
     "observations": {
@@ -664,6 +687,72 @@
         }
       }
     },
-    "passed": false
+    "passed": false,
+    "held": {
+      "command": "cargo test --offline --locked -p exact-session --test held_style_seeds -- --test-threads=1",
+      "operation": "ses_select_node",
+      "attempts": [
+        {
+          "mode": "normal",
+          "exit": 0,
+          "calls": 20,
+          "functions": [
+            "ses_select_adopt",
+            "ses_select_checkpoint",
+            "ses_select_current",
+            "ses_select_history",
+            "ses_select_identity",
+            "ses_select_len",
+            "ses_select_member",
+            "ses_select_mount",
+            "ses_select_node",
+            "ses_select_read",
+            "ses_select_shift",
+            "ses_select_show",
+            "ses_select_site",
+            "ses_select_style",
+            "ses_select_target",
+            "ses_select_use",
+            "ses_state_style",
+            "ses_style_design",
+            "ses_style_graph",
+            "ses_style_source",
+            "ses_style_track"
+          ],
+          "passed": true
+        },
+        {
+          "mode": "SES_OMIT",
+          "exit": 101,
+          "calls": 1,
+          "functions": [
+            "ses_select_checkpoint",
+            "ses_select_current",
+            "ses_select_len",
+            "ses_select_node",
+            "ses_select_show",
+            "ses_select_target"
+          ],
+          "rejected": true,
+          "output": "failures:\n\n---- seeded_held_style_observations_keep_the_original_request stdout ----\nUnselected: expected session.no-selection, got pass\n\nthread 'seeded_held_style_observations_keep_the_original_request' (2395771) panicked at session/tests/held_style_seeds.rs:33:9:\nassertion `left == right` failed: [\"select\", \"pane-left\"]: {\"artifacts\":[],\"envelope\":1,\"exit_code\":1,\"findings\":[{\"actual\":null,\"class\":\"finding\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-target\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-target\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-target\"}],\"host_fact\":null,\"id\":\"session.no-target\",\"lost\":\"Nothing ran.\",\"message\":\"`pane-left`: the authored site is not mounted; select a uniquely mounted test id or point\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-target\"],\"why\":\"Read the rule for session.no-target\"}],\"receipt\":{\"argv\":[\"exact\",\"select\",\"pane-left\",\"--json\"],\"elapsed_ms\":48,\"input\":{\"args\":{\"point\":null},\"flags\":{\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":\"pane-left\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"1.28d22cfba3fbec81\"},\"verb\":\"select\",\"verdict\":\"findings\"}\n  left: String(\"findings\")\n right: \"pass\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    seeded_held_style_observations_keep_the_original_request\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.72s\n\n"
+        },
+        {
+          "mode": "SES_REPLACE",
+          "exit": 101,
+          "calls": 1,
+          "functions": [
+            "ses_select_checkpoint",
+            "ses_select_current",
+            "ses_select_len",
+            "ses_select_node",
+            "ses_select_show",
+            "ses_select_target"
+          ],
+          "rejected": true,
+          "output": "failures:\n\n---- seeded_held_style_observations_keep_the_original_request stdout ----\nUnselected: expected session.no-selection, got pass\n\nthread 'seeded_held_style_observations_keep_the_original_request' (2401084) panicked at session/tests/held_style_seeds.rs:33:9:\nassertion `left == right` failed: [\"select\", \"pane-left\"]: {\"artifacts\":[],\"envelope\":1,\"exit_code\":1,\"findings\":[{\"actual\":null,\"class\":\"finding\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-target\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-target\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-target\"}],\"host_fact\":null,\"id\":\"session.no-target\",\"lost\":\"Nothing ran.\",\"message\":\"`pane-left`: the authored site is not mounted; select a uniquely mounted test id or point\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-target\"],\"why\":\"Read the rule for session.no-target\"}],\"receipt\":{\"argv\":[\"exact\",\"select\",\"pane-left\",\"--json\"],\"elapsed_ms\":74,\"input\":{\"args\":{\"point\":null},\"flags\":{\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":\"pane-left\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"1.28d22cfba3fbec81\"},\"verb\":\"select\",\"verdict\":\"findings\"}\n  left: String(\"findings\")\n right: \"pass\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    seeded_held_style_observations_keep_the_original_request\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.73s\n\n"
+        }
+      ],
+      "passed": true
+    }
   }
 }

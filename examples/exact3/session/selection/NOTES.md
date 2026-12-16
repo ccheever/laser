@@ -33,3 +33,10 @@ For the nine-group replay the custom Wasm stack setting produces
 `error: Wasm arena loans between modules exclude custom shims and linker arguments`.
 The selection check uses the default linker. See oracle/join.py for
 the isolated diagnostic.
+
+For Wasm, dispatch the archive cases with archive/oracle/assembly.py
+join(), the archive stack size and archive/oracle/wasm.js. Its result
+view is reacquired after arena growth. Build the other 980 tests on
+the nine-group image with the default linker. All 126 archive tests
+and all 980 other tests passed this way. The 41 shared tests run
+separately. See oracle/join.py wasm.
