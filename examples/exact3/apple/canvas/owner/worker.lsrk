@@ -1,0 +1,58 @@
+// Keep the recorder loan while the worker can return Full. A session
+// owner survives across pumps. No global queue or wake registration.
+owner AppleCanvasWorker:
+	queue: Arena[AppleRetirement]=arena_new(0)
+	draw: AppleDrawing=AppleDrawing(worker: 0, replies: 0, retirements: 0, pending_ack: 0, work: 0)
+	issued: AppleRevision=AppleRevision(session: 0, generation: 0, revision: 0, handle: 0)
+	counters: Arena[u64]=arena_new(0)
+
+	fn open(worker: u64) -> bool:
+		facets fuel
+		if worker==0 or draw.worker!=0: return false
+		while counters.len<5:
+			if not counters.push(0): return false
+		draw.worker=worker
+		return true
+
+	fn extend(ids: Slice[u64]) -> bool:
+		facets fuel
+		if draw.worker==0: return false
+		return apple_shared_retire_extend(edit drawing: draw, edit rows: queue, ids:)
+
+	fn count() -> u32:
+		return draw.retirements
+
+	fn front() -> u64:
+		if queue.len==0: return 0
+		return apple_shared_retire_front(rows: queue)
+
+	fn post(recorder: u64, status: u32) -> i32:
+		facets fuel
+		return apple_shared_retire_post(edit drawing: draw, edit rows: queue, recorder:, status:)
+
+	fn publish(session, revision, generation, token: u64) -> bool:
+		if token==0: return false
+		issued=AppleRevision(session:, generation:, revision:, handle: token)
+		draw.pending_ack=token
+		return true
+
+	fn check(session, revision, generation: u64) -> u32:
+		if draw.pending_ack==0: return 1
+		if session!=issued.session or revision!=issued.revision or generation!=issued.generation: return 2
+		return 0
+
+	fn settle(accepted: bool) -> bool:
+		if not accepted: return false
+		return apple_shared_frame_settle(edit owner: draw, token: issued.handle)
+
+	fn charge(index: u32, n: u64) -> bool:
+		if index>=counters.len: return false
+		let value=counters.at(index)
+		counters[index]=value+n
+		return true
+
+	fn work(edit values: Slice[u64]) -> bool:
+		facets fuel
+		if values.len<5 or counters.len!=5: return false
+		for i in 0..<5: values[i]=counters.at(i)
+		return true

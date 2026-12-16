@@ -35,3 +35,22 @@ The input contract follows the only production caller in apple/src/text.rs,
 where the run offsets name the corresponding request strings in the slab.
 The first run on record slices failed with LSR0107 on take. Passing a
 checked job limit separately restored all 182 tests on four targets.
+
+The worker trial joins the shared frame and retirement declarations and
+bodies only for the persistent owner. Portable consumers use the original
+modules. As in directory and layout_graph, a live owner retains arenas
+across calls. The worker holds the recorder ID through Full, releases
+on success and clears on disconnection. A native driver checked 1,024
+seeded schedules including exact acknowledgement checks, repeated
+settlement, counters and destruction. Shared frame publication separately
+ran with truncated capacity, rollback, an engine error and a stale loan.
+An initial Wasm build refused public functions taking arenas. They are
+now private operations within one invocation. The worker uses native
+owner bindings only.
+
+The roster reader uses the JSON string decoder and strict escapes from
+base snapshot 007, plus a local array-of-strings visitor. It rejects
+malformed JSON before publication. It currently lacks serde_json error
+wording and source positions. Registration and application-specific
+projection remain separate. The engine provider must still supply the
+decoded plan and surface strings.

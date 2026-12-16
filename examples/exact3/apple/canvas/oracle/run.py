@@ -44,14 +44,16 @@ def build():
     assert result['ok'] and result['verification_mode']=='lean4'
     if os.environ.get('APPLE_LIBRARIES'):
         Path(os.environ['APPLE_LIBRARIES']).write_text(str(work/'libapple_canvas.a')+'\n')
-    return dict(approved=result['lean_approved'],residual=result['lean_total']-result['lean_approved'])
+    from owners import owners
+    extra=owners(run,laser,work)
+    return dict(owners=extra,approved=result['lean_approved'],residual=result['lean_total']-result['lean_approved'])
 
 from cases import commands, replay, shapes
 
 def tests(rows):
     text=''.join(shapes(x for x in rows if isinstance(x,dict)))
     rows=[x for x in rows if isinstance(x,list)]
-    return text+replay(rows[0])+''.join(commands(rows[1:]))+Path('oracle/bounds.lsrk').read_text()
+    return text+replay(rows[0])+''.join(commands(rows[1:]))+Path('oracle/bounds.lsrk').read_text()+'\n'+Path('oracle/session_tests.lsrk').read_text()
 
 def exercise(rows):
     body=tests(rows)
@@ -82,6 +84,10 @@ if __name__=='__main__':
         report['full_lean']=build()
         report['extended']=exercise(rows)
         report['generated']['sealed_lists']=native(run,tree,work)
+        shutil.copy('oracle/worker.rs',work)
+        run(['rustc','--edition=2021','-O','worker.rs','-Lnative=.','-lstatic=apple_canvas_worker','-o','worker'])
+        run(['./worker'])
+        report['worker_traces']=1024
         report['commands']+=events
         report['integration']=integration.suite(src,tree,work,flags)
         Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

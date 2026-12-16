@@ -136,7 +136,10 @@ def install(tree):
         with provider.open('a') as f:f.write('\n'+loan)
     original=m.read_text()
     m.write_text((adapter/'measure.rs').read_text()+'\n'+original[original.index('#[cfg(test)]'):])
-    text=s.read_text()
+    import runpy,os
+    work=Path(os.environ['CARGO_TARGET_DIR'])/'apple-unit-canvas'
+    text=runpy.run_path(str(adapter/'worker.py'))['worker'](s.read_text(),work)
+    text=runpy.run_path(str(adapter/"session.py"))["session"](text)
     a=text.index('        *ran = false;')
     b=text.index('\n    }',a)
     text=text[:a]+(adapter/'turn.rs').read_text()+text[b:]
