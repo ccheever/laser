@@ -214,3 +214,21 @@ detected the missing calls. Each workspace passed 25 enabled tests,
 nine additional Linux cases, eight examples and four of six opt-in
 tests. The two failures are in table.rs at 414 and 764. The recorded
 failure details agree apart from elapsed time.
+
+### Further mutation results
+
+The first Notes sweep accepted changes to the scene-refusal prefix,
+the type prefix and the missing-node suffix. The replay now checks
+all eighteen line tags and the repeated Notes sweep rejected all
+eight faults. A changed sign guard also escaped when the first token
+was always a plus. A test now begins with a digit and rejects a plus
+in the following chunk.
+
+The source tests now cover an undersized state, an empty anchor,
+the consumed length after a first-only match, and duplicate loop
+anchors without duplicating the button. Separate probes test both
+steps for the two list modes. Reversing the independent steps can
+produce the same final output but changes the public step result.
+The full list and short-write tests also check the output on either
+side of a row boundary. The sticky short write and the exact 2^53
+metric threshold have equivalence arguments in mutation-survivors.tsv.
