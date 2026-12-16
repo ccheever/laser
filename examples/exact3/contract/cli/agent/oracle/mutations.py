@@ -1,114 +1,113 @@
-"""Replay the same generated tests for each kmutate fault under Node."""
+"""Check recorded samples or test changed inputs, starting with Wasm vectors."""
 import csv
 import hashlib
-import functools
-import io
-import subprocess
-import tarfile
 import json
-import os
 from pathlib import Path
 import re
 import shutil
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'oracle'))
-from group_runner import clean, evidence, failures, oracle, repo, run, work
+from group_runner import evidence, failures, oracle, repo, run, work
 from samples import digest
 
-
-@functools.lru_cache(maxsize=1)
-def recorded_sources(base):
-    # A coordinated merge may change unrelated vendor directories. Rebuild
-    # the precise historical key instead of relabeling a sample as current.
-    assert re.fullmatch('[a-f0-9]{40}',base)
-    archive = subprocess.check_output(['git','archive','--format=tar',base,'vendor','agent'],
-                                      cwd=repo.parent)
-    with tarfile.open(fileobj=io.BytesIO(archive)) as tree:
-        return {p.name:hashlib.sha256(tree.extractfile(p).read()).hexdigest()
-                for p in tree if p.isfile() and p.name.endswith('.lsrk')}
+records = oracle/'recorded'
 
 
-def retained_sample(module, files, prior, base):
-    source=recorded_sources(base)
-    if source.get('agent/'+module+'.lsrk')!=files[module+'.lsrk']:
-        return False
-    # Retain only the original result, stamped with its own inputs. Check
-    # today's actual test text, vectors, toolchain, runners and K under test.
-    previous={k:v for k,v in files.items() if not k.startswith('vendor/')}
-    previous.update({k:v for k,v in source.items() if k.startswith('vendor/')})
-    changed=[]
-    for name in files:
-        if 'agent/'+name in source and previous[name]!=source['agent/'+name]:
-            changed.append(name)
-            previous[name]=source['agent/'+name]
-    if prior.get('inputs_sha256')!=hashlib.sha256(json.dumps(previous,sort_keys=True).encode()).hexdigest():
-        return False
-    prior.update(retained_at=base,changed_imports=sorted(changed))
-    return True
-
-
-def audit(module):
-    from audit_gate import before_audit
-    before_audit()
-    directory = work/'faults'/module
+def stage(module, directory):
     directory.mkdir(exist_ok=True, parents=True)
-    names = [module+'_test.lsrk']
+    # The staged closure includes the actual vendored modules, including
+    # the joined plan scan. Unrelated CLI groups do not affect this key.
     files = {}
+    names = [module+'_test.lsrk']
     while names:
         name = names.pop()
         if name in files:
             continue
         path = work/name
         files[name] = digest(path)
-        names.extend(re.findall(r'^from "([^"]+)" import ', path.read_text(), re.M))
+        names.extend(re.findall(r'^\s*from "([^"]+)" import ', path.read_text(), re.M))
         shutil.copyfile(path, directory/name)
     assert module+'.lsrk' in files
-    for src in (oracle/'wasm.py', repo.parent/'shared/oracle/wasm.js'):
+    runner = 'arena_wasm.py' if 'manifest_tools.lsrk' in files else 'wasm.py'
+    for src in {oracle/'wasm.py', oracle/runner, repo.parent/'shared/oracle/wasm.js'}:
         shutil.copyfile(src, directory/src.name)
         files[src.name] = digest(src)
-    for path in sorted((repo.parent/'vendor').rglob('*.lsrk')):
-        files[str(path.relative_to(repo.parent))] = digest(path)
-    for path in sorted(oracle.glob('*.tsv')):
-        files[path.name] = digest(path)
-    runner = 'wasm.py'
-    if 'manifest_tools.lsrk' in files:
-        runner = 'arena_wasm.py'
-        shutil.copyfile(oracle/runner, directory/runner)
-        files[runner] = digest(oracle/runner)
-    table = work/(module+'-audit.tsv')
-    cache = table.with_suffix('.json')
-    command = ('if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-               'exec python3 '+runner+' '+module)
-    args = ['kmutate', module+'.lsrk', '--root', '.', '--jobs', '2', '--max', '40',
-            '--seed', '1', '--timeout', '180', '--out', table, '--run', command]
-    files.update(compiler=evidence['compiler_pin'], exact3=evidence['exact3_pin'],
-                 kmutate=digest(Path(shutil.which('kmutate'))), command=clean(str(args)))
+    vectors = {
+        'faces': ('faces','values'),
+        'projections': ('manifest_value','projection','mcp','web'),
+        'effects': ('effects',),
+        'reader': ('face_read',),
+        'manifest': ('agent_manifest','routes','schema','tool_schema'),
+    }
+    vector, = [k+'.tsv' for k,modules in vectors.items() if module in modules]
+    files[vector] = digest(oracle/vector)
+    files.update(compiler=evidence['compiler_pin'], exact3=evidence['exact3_pin'])
     key = hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()
-    prior = json.loads(cache.read_text()) if cache.exists() else {}
-    base=os.getenv('CLI_AUDIT_BASE')
-    if (prior and table.exists() and prior['table_sha256']==digest(table)
-            and not os.getenv('CLI_FRESH_MUTATIONS')
-            and (prior.get('inputs_sha256')==key or (base and retained_sample(module,files,prior,base)))):
-        print('verified mutation inputs',module,flush=True)
-        step = dict(prior, reused=True)
+    return key, runner
+
+
+def commands(module, runner, table):
+    env = 'if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh" || exit 1; fi; '
+    fast = env+'python3 '+runner+' '+module
+    # Also cover the fast stage if it timed out or this is the clean control.
+    full = fast+' && python3 audit_full.py '+module
+    return ['kmutate', module+'.lsrk', '--root', '.', '--jobs', '2', '--max', '40',
+            '--seed', '1', '--timeout', '180', '--out', table, '--fast', fast, '--run', full]
+
+
+def recorded(module, key):
+    # The archived entries keep their original compiler, dependencies,
+    # command and fault table. Never count them as a new --fast run.
+    for table in (work/(module+'-audit.tsv'), records/(module+'.tsv')):
+        index = table.with_suffix('.json')
+        if not index.is_file() or not table.is_file():
+            continue
+        prior = json.loads(index.read_text())
+        if prior.get('replay_sha256')!=key or prior['audit_pin']!=evidence['compiler_pin']:
+            continue
+        if 'native_runner_sha256' in prior and prior['native_runner_sha256']!=digest(oracle/'audit_full.py'):
+            continue
+        if prior['name']=='audit_'+module and prior['table_sha256']==digest(table):
+            return table, dict(prior, reused=True)
+    return None
+
+
+def audit(module):
+    from audit_gate import before_audit
+    before_audit()
+    directory = work/'faults'/module
+    key,runner = stage(module,directory)
+    saved = recorded(module,key)
+    if saved:
+        table,step = saved
+        print('verified recorded mutations',module,flush=True)
         evidence['rungs']['2'].append(step)
     else:
+        shutil.copyfile(oracle/'audit_full.py', directory/'audit_full.py')
+        table = work/(module+'-audit.tsv')
+        args = commands(module,runner,table)
         output = run(2,'audit_'+module,args,cwd=directory,exits=(0,1))
         sample = re.search(r'(\d+) possible faults, trying (\d+)',output)
-        assert sample and int(sample[2]) == min(40,int(sample[1])) > 0, output[-700:]
+        fast = re.search(r'fast command refused (\d+); the whole command ran on the other (\d+)',output)
+        assert sample and fast and sum(map(int,fast.groups()))==int(sample[2]),output[-700:]
         step = evidence['rungs']['2'][-1]
-        step.update(inputs_sha256=key,table_sha256=digest(table),possible=int(sample[1]),
-                    seeded=int(sample[2]), audit_pin=evidence['compiler_pin'])
+        step.update(replay_sha256=key,table_sha256=digest(table),possible=int(sample[1]),
+                    seeded=int(sample[2]),audit_pin=evidence['compiler_pin'],
+                    native_runner_sha256=digest(oracle/'audit_full.py'),
+                    kmutate_sha256=digest(Path(shutil.which('kmutate'))),
+                    fast_refused=int(fast[1]),full_attempts=int(fast[2]))
     found = list(csv.DictReader(table.open(), delimiter='\t'))
+    assert 0<len(found)==min(40,step['possible'])==step['seeded']
+    assert all(r['file']==module+'.lsrk' for r in found)
     survivors = [r for r in found if r['result']=='SURVIVED']
     refused = sum(r['result']=='refused' for r in found)
     step.update(refused=refused,survivors=survivors,timeouts=[r for r in found if r['result']=='timeout'])
-    if refused + len(survivors) != len(found) or len(found) != step['seeded']:
+    if refused + len(survivors) != len(found):
         failures.append('incomplete audit '+module)
         return
-    if not step.get('reused'):
-        cache.write_text(json.dumps(step))
+    if not saved:
+        table.with_suffix('.json').write_text(json.dumps(step))
     known = {tuple(r[:4]) for r in csv.reader((repo/'mutation-survivors.tsv').open(),delimiter='\t')
              if r[0]==module+'.lsrk' and r[4]}
     if known != {(r['file'],r['line'],r['was'],r['became']) for r in survivors}:
