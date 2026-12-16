@@ -823,3 +823,30 @@ Bit 32 records finiteness, including the case of a finite negative
 duration that fails validation. `ks_wire_motion_validation` consumes
 these same results, checks the list limit before the first failure
 and returns zero on success. The wire reader still owns decoding.
+
+## Live and retained wide colors
+
+Import `wide_values` with `paint` for the paint row constructors and
+clip fallbacks. `ks_wide_lookup` returns an immutable value handle or
+0xffffffff. Live lookup checks both the low 12 slot bits and the
+generation. Captured lookup uses the full ID in the supplied
+`KsValues` range of parallel key and handle arrays. A captured miss
+must stay a miss even if there is a live value with that ID.
+
+Use `ks_wide_capture` once per authored color in order. Zero skips a
+duplicate or an unrelated color, one appends, two signals a stale
+reference and three asks for a valid range with more room. The caller
+retains the immutable value, text and channel stores while a snapshot
+exists. A capture keeps no live slot occupied.
+
+`ks_wide_available` returns zero for acceptance, one for refusal,
+two for a light query and three for a dark query. Supply the host's
+availability bits in query order, one byte each. When unbounded,
+no host call occurs. In `KsWideValue`, light and dark are offsets
+into five-word channel records as written by the colors group. Use
+0xffffffff for an absent dark half. `ks_wide_sample` selects the
+appearance and `ks_wide_snapshot_clip` forms a fixed or light-dark
+fallback. Tag 7 signals a truncated channel record. Install each valid
+clip as a tag 4 paint row. `ks_wide_settle` edits only wide operands in
+a caller-selected paint or URL fallback slice, returning the number
+changed. Retained gradients need the captured values for interpolation.

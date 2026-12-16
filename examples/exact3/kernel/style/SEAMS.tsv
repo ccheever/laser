@@ -66,7 +66,7 @@ PropList	map	kernel/style/src/control.rs,kernel/style/src/props.rs,kernel/style/
 PropValue	payload	kernel/style/src/control.rs,kernel/style/src/props.rs,kernel/style/src/style_tree.rs,kernel/style/src/svg/shape.rs	1670	published
 exact_schema::PropId	payload	kernel/style/src/control.rs,kernel/style/src/props.rs,kernel/style/src/style_tree.rs,kernel/style/src/svg/shape.rs	1670	open
 calc::canonical_reparse	callback	kernel/style/src/style/calc/wire.rs,kernel/style/src/style/grid.rs,kernel/style/src/style/grid/parse.rs	1665	published
-wide::Lookup	callback	kernel/style/src/gradient.rs,kernel/style/src/gradient/placed.rs,kernel/style/src/style/wide.rs	1543	open
+wide::Lookup	callback	kernel/style/src/gradient.rs,kernel/style/src/gradient/placed.rs,kernel/style/src/style/wide.rs	1543	published
 wide::Values	storage	kernel/style/src/gradient.rs,kernel/style/src/gradient/placed.rs,kernel/style/src/style/wide.rs	1543	published
 Gradient	payload	kernel/style/src/gradient.rs,kernel/style/src/gradient/placed.rs,kernel/style/src/style/wide/marks.rs	1523	published
 roles::LiveProperties	storage	kernel/style/src/style/roles.rs	1444	published
@@ -178,10 +178,10 @@ roles::Installed	storage	kernel/style/src/style/roles/session.rs	257	published
 roles::unbound	callback	kernel/style/src/style/roles/session.rs	257	published
 ClipPath	payload	kernel/style/src/clip.rs	219	published
 ClipPath::commands	storage	kernel/style/src/clip.rs	219	published
-wide::available	callback	kernel/style/src/style/wide.rs	217	open
+wide::available	callback	kernel/style/src/style/wide.rs	217	published
 backdrop::Parse	callback	kernel/style/src/style/backdrop.rs	215	open
 TimelineName	storage	kernel/style/src/timeline/scroll.rs	214	published
-wide::Settle	callback	kernel/style/src/style/wide/marks.rs	197	open
+wide::Settle	callback	kernel/style/src/style/wide/marks.rs	197	published
 exact_svg_parse::TransformList	payload	kernel/style/src/style/finite.rs,kernel/style/src/svg/transform.rs	187	open
 svg::TransformOrigin	payload	kernel/style/src/style/finite.rs,kernel/style/src/svg/transform.rs	187	published
 control::Range	payload	kernel/style/src/control.rs	180	published

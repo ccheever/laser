@@ -431,6 +431,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
 - From `paint` import `ks_color_fallback` for `ColorValue::fallback`, `ks_wire_parse_color` for `wire::parse_color`.
+- From `wide_values` import `ks_wide_lookup` for `wide::Lookup`, `ks_wide_available` for `wide::available`, `ks_wide_settle` for `wide::Settle`.
 
 ### effects
 
@@ -446,6 +447,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 
 - From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_color_resolve` for `ColorValue::resolve`.
 - From `role_sheet` import `ks_roles_theme_css` for `roles::theme_css`.
+- From `wide_values` import `ks_wide_lookup` for `wide::Lookup`.
 
 ### grid
 

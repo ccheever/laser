@@ -1872,3 +1872,22 @@ stock accessors. The next check moves that scratch directory aside
 during the stock tests only. Four staging probes covered both normal
 return and an exception, with and without a pinned examples directory.
 The original command and test filters are unchanged.
+
+## Retained colors and motion validation
+
+[observed] At the 22:11 Pacific fetch, 31a620780c remained the
+integration tip. A native and wasm32 Lean build including the
+wide_values client implementation took 271.69 seconds on the shared
+host. Four import tests passed on the three native arms and Node.
+The stale generation mutation failed one. A retained value survived
+slot reuse, two separate capacity failures preserved both arrays,
+and settling twice reported two changes and then zero.
+
+For the validation sweep, `shared/oracle/isolated.py prepare` splits
+the actual imported API once around a unique, exact copy of the
+changed file. It checks byte identity before kmutate copies the small
+directory. The fast stage assembles each fault in place and runs only
+the K vectors. The survivor stage builds Lean wasm32 and runs Node.
+The receipt includes the script, module, client, vendor, compiler and
+source digests. Of 40 changes, 39 failed and one exchanged identical
+list validators. See [survivor notes](shared/mutation-survivors.tsv).

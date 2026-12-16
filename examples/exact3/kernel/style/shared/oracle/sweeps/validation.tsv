@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/validation.lsrk	3	1	checks.len>8	true	refused	14	if checks.len>8: return 1
+shared/linked/validation.lsrk	4	1	<	<=	refused	1	for i in 0..<checks.len:
+shared/linked/validation.lsrk	6	1	animation	false	SURVIVED	17	if animation: return motion_animations_validate(statuses.as_slice().take(checks.len))
+shared/linked/validation.lsrk	12	1	finite	false	refused	17	if finite: return as_u64(code)|0x100000000
+shared/linked/validation.lsrk	19	1	or	and	refused	61	if row.len<11 or (row.len-11)%2!=0 or row[10]!=u32_to_f64((row.len-11)/2): return 0xffffffff
+shared/linked/validation.lsrk	19	1	!=	==	refused	13	if row.len<11 or (row.len-11)%2!=0 or row[10]!=u32_to_f64((row.len-11)/2): return 0xffffffff
+shared/linked/validation.lsrk	19	1	row.len<11 or (row.len-11)%2!=0 or row[10]!=u32_to_f64((row.len-11)/2)	false	refused	14	if row.len<11 or (row.len-11)%2!=0 or row[10]!=u32_to_f64((row.len-11)/2): return 0xffffffff
+shared/linked/validation.lsrk	20	1	>	>=	refused	24	if not ks_validation_index(row[3]) or row[3]>8.0: return 0xffffffff
+shared/linked/validation.lsrk	30	1	or	and	refused	12	if at>curves.len or curves.len-at<8: return false
+shared/linked/validation.lsrk	32	1	and	or	refused	16	return ks_validation_index(n) and motion_anim_index(n)<=(curves.len-at-8)/2
+shared/linked/validation.lsrk	38	1	row.len<5 or frames.len%5!=0 or not ks_validation_curve(curves:,at: 0)	true	refused	48	if row.len<5 or frames.len%5!=0 or not ks_validation_curve(curves:,at: 0): return 0xffffffff
+shared/linked/validation.lsrk	38	1	or	and	refused	16	if row.len<5 or frames.len%5!=0 or not ks_validation_curve(curves:,at: 0): return 0xffffffff
+shared/linked/validation.lsrk	42	1	not ks_validation_index(frames[pos+j])	true	refused	10	if not ks_validation_index(frames[pos+j]): return 0xffffffff
+shared/linked/validation.lsrk	42	1	not ks_validation_index(frames[pos+j])	false	refused	11	if not ks_validation_index(frames[pos+j]): return 0xffffffff
+shared/linked/validation.lsrk	43	1	not ks_validation_curve(curves:,at: motion_anim_index(frames[pos+1]))	false	refused	15	if not ks_validation_curve(curves:,at: motion_anim_index(frames[pos+1])): return 0xffffffff
+shared/linked/validation.lsrk	43	1	not ks_validation_curve(curves:,at: motion_anim_index(frames[pos+1]))	true	refused	12	if not ks_validation_curve(curves:,at: motion_anim_index(frames[pos+1])): return 0xffffffff
+shared/linked/validation.lsrk	43	1	not	(removed)	refused	12	if not ks_validation_curve(curves:,at: motion_anim_index(frames[pos+1])): return 0xffffffff
+shared/linked/validation.lsrk	49	1	or	and	refused	14	if n>room or dark>room-n: return 0xffffffff
+shared/linked/validation.lsrk	64	1	tag==7	false	refused	53	if tag==7:
+shared/linked/validation.lsrk	67	1	!=	==	refused	50	if size==0 or (size&1)!=0 or size>as_u64(pool.len-value-1): return false
+shared/linked/validation.lsrk	67	1	size==0 or (size&1)!=0 or size>as_u64(pool.len-value-1)	true	refused	11	if size==0 or (size&1)!=0 or size>as_u64(pool.len-value-1): return false
+shared/linked/validation.lsrk	69	1	(ks_calc_dependencies(tree)&28)!=0	true	refused	33	if (ks_calc_dependencies(tree)&28)!=0: return false
+shared/linked/validation.lsrk	70	1	or	and	refused	25	else if tag<=3 or tag==8 or tag==9:
+shared/linked/validation.lsrk	70	1	tag<=3 or tag==8 or tag==9	true	refused	12	else if tag<=3 or tag==8 or tag==9:
+shared/linked/validation.lsrk	71	1	not ks_rows_single(value)	true	refused	15	if not ks_rows_single(value): return false
+shared/linked/validation.lsrk	71	1	false	true	refused	12	if not ks_rows_single(value): return false
+shared/linked/validation.lsrk	79	1	action<=3	false	refused	15	if action<=3: return ks_rows_finite(tag: action,a: row.bits,b: row.bits>>32,lanes:,child: false)
+shared/linked/validation.lsrk	79	1	action<=3	true	refused	33	if action<=3: return ks_rows_finite(tag: action,a: row.bits,b: row.bits>>32,lanes:,child: false)
+shared/linked/validation.lsrk	82	1	action==4	true	refused	43	if action==4: return row.payload<=2 and ((ks_rows_height(tag: row.payload,bits: a,font: 1.0)>>32)&1)!=0
+shared/linked/validation.lsrk	82	1	action==4	false	refused	26	if action==4: return row.payload<=2 and ((ks_rows_height(tag: row.payload,bits: a,font: 1.0)>>32)&1)!=0
+shared/linked/validation.lsrk	83	1	action==5	true	refused	10	if action==5: return data.len%2==0 and ks_fx_finite(data)
+shared/linked/validation.lsrk	83	1	==	!=	refused	11	if action==5: return data.len%2==0 and ks_fx_finite(data)
+shared/linked/validation.lsrk	84	1	==	!=	refused	18	if action==6: return (ks_rows_dim(tag: row.payload,a:,b:,treePercent: false)&1)!=0
+shared/linked/validation.lsrk	84	1	action==6	true	refused	12	if action==6: return (ks_rows_dim(tag: row.payload,a:,b:,treePercent: false)&1)!=0
+shared/linked/validation.lsrk	87	1	<	<=	refused	21	for i in 0..<words.len:
+shared/linked/validation.lsrk	91	1	data.len!=6	false	refused	92	if data.len!=6: return false
+shared/linked/validation.lsrk	94	1	true	false	refused	59	return true
+shared/linked/validation.lsrk	95	1	and	or	refused	22	if action==11: return ks_rows_single(a) and ks_rows_single(b)
+shared/linked/validation.lsrk	95	1	action==11	false	refused	12	if action==11: return ks_rows_single(a) and ks_rows_single(b)
+shared/linked/validation.lsrk	96	1	==	!=	refused	12	if action==12 or action==13: return ks_timeline_finite(words)

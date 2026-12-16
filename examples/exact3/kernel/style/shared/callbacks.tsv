@@ -22,3 +22,6 @@ roles::theme_css	role_sheet	ks_roles_theme_css
 roles::unbound	role_sheet	ks_roles_unbound
 RowValue::nested_finite	validation	ks_rows_nested_finite
 wire::motion_validation	validation	ks_wire_motion_validation
+wide::Lookup	wide_values	ks_wide_lookup
+wide::available	wide_values	ks_wide_available
+wide::Settle	wide_values	ks_wide_settle

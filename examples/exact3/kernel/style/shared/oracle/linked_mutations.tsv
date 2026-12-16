@@ -15,3 +15,4 @@ grid_wire	grid_last_enum	if id==36: return 4	if id==36: return 3
 insets	linked_owners	return ks_style_env_link(state)	return state
 role_sheet	selection_owner	if selection:	if not selection:
 validation	matrix_range	if data.len!=6: return false	if data.len==6: return false
+wide_values	live_generation	if ks_wide_id(slot:,generation: item.generation)!=id: return 0xffffffff	if ks_wide_id(slot:,generation: item.generation)==id: return 0xffffffff
