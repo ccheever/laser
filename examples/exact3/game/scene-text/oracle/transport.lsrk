@@ -1128,3 +1128,23 @@ pub fn test_st_row_capacity() -> u32:
 	if p.n!=8 or rows[7]!=5: return 9
 	if st_row(edit p:, edit rows: rows.as_mut_slice().take_mut(7), kind: 1, first: 2, past: 3, a: 4, b: 5)!=ST_NONE: return 10
 	return 0
+
+pub fn test_st_fault_short_writes() -> u32:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,256]=fixed_new()
+	for kind in 1..<9:
+		var reason=kind
+		var x: u32=64
+		if kind==8:
+			reason=3
+			x=127
+		let fault=StLexFault(line: 1, col: 1, reason:, x:)
+		var full: u32=0
+		if not st_lex_fault(edit dst: bytes.as_mut_slice(), edit n: full, f: fault): return 1
+		for width in 0..<full:
+			var n: u32=0
+			if st_lex_fault(edit dst: bytes.as_mut_slice().take_mut(width), edit n:, f: fault): return kind+1
+		var n: u32=0
+		if not st_lex_fault(edit dst: bytes.as_mut_slice().take_mut(full), edit n:, f: fault): return 10
+		if n!=full: return 11
+	return 0

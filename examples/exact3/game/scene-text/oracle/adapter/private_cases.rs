@@ -1,10 +1,26 @@
 
-// Temporary unit consumers for two private interfaces. This identical
+// Temporary unit consumers for private interfaces. This identical
 // module runs in the scratch crate before and after adapter installation.
 #[cfg(test)]
 mod adapter_private {
     use exact_game_core::authoring::{Description, Member, Node, FORMAT};
     use exact_game_core::data::encode;
+
+    #[test]
+    fn continued_lexeme() {
+        use crate::lex::{lex, Tok};
+        let text = format!("(\n\"{}\"\n)\nx", "λ".repeat(70000));
+        let mut faults = vec![];
+        let tokens = lex(&text, &mut faults, crate::Seeds::default());
+        assert!(faults.is_empty());
+        assert_eq!(tokens.len(), 7);
+        assert_eq!(tokens[1].span, (2, 140004));
+        assert_eq!(tokens[1].tok, Tok::Str("λ".repeat(70000)));
+        assert_eq!(tokens[4].tok, Tok::Word("x".into()));
+        assert_eq!((tokens[4].at.line,tokens[4].at.col), (4,1));
+        assert_eq!(tokens[4].span, (text.len()-1,text.len()));
+        assert_eq!(tokens[6].tok, Tok::End);
+    }
 
     #[test]
     fn identifier_boundaries() {

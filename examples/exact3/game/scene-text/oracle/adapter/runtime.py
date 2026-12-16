@@ -121,12 +121,12 @@ def bypass(trace,tree,out,env,extra_trace):
         candidates.setdefault(entry,set()).add((exe,case))
     stock={entry for _,_,entry in calls(trace)}
     private={entry for _,_,entry in calls(extra_trace)}-stock
-    for exe,case,entry in calls(extra_trace):
-        if entry in private:
-            assert case.startswith('adapter_private::')
-            candidates.setdefault(entry,set()).add((exe,case))
-    for entry in ('st_is_ident','st_default'):
-        assert any(e==entry for _,_,e in calls(extra_trace)),entry
+    supplemental={'st_is_ident','st_default','st_lex_page'}
+    for entry in supplemental:
+        witnesses={(exe,case) for exe,case,e in calls(extra_trace)
+                   if e==entry and case.startswith('adapter_private::')}
+        assert witnesses,entry
+        candidates[entry]=witnesses
     refused={}
     for entry,tests in sorted(candidates.items()):
         for exe,case in sorted(tests,key=lambda t:('work' in t[0] or 'linear' in t[0],len(t[1]),t[1])):
@@ -144,7 +144,7 @@ def bypass(trace,tree,out,env,extra_trace):
     required.update(name for f in fragments.glob('*.rs')
                     for name in re.findall(r'\bst_k::((?:st_|gc_)\w+)\s*\(',f.read_text()))
     assert required <= observed, ('missing runtime calls',sorted(required-observed))
-    assert private=={'st_default','st_is_ident'},private
+    assert private<=supplemental,private
     assert observed == refused.keys(), ('entries without a failed bypass',sorted(observed-refused.keys()))
     # Run a separate crate consumer only after recording both untouched suites.
     extra=tree/'game/scene-text/tests/st_columns.rs'
