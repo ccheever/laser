@@ -145,6 +145,12 @@ def install(tree,rust):
     })
     stops=src/'binding-stops.rs'
     body=stops.read_text()
+    body=body.replace('use serde::Deserialize;','')
+    body=body[:body.index('#[derive(Deserialize, Ord')]+body[body.index('#[derive(Default)]\nstruct File'):]
+    body=body[:body.index('    callees: OnceCell')]+'''    symbols: OnceCell<Option<String>>,
+'''+body[body.index('\n}',body.index('    callees: OnceCell')):]
+    body=body.replace('callees: OnceCell::new(),\n            definitions: Vec::new(),','symbols: OnceCell::new(),')
+    body=body[:body.index('        let site = Location {')]+Path('oracle/adapter/symbols.rs').read_text()
     start=body.index('    fn message(self)')
     end=body.index('\n    }',start)
     body=body[:start]+'''    fn message(self) -> String {

@@ -53,6 +53,17 @@ def query_cases():
             routes=array('routes',b)
             lines.append(f'if web_bindings_name_guard(data: {data(a)}, frames: {frames}, visit: {arg})!= {value}: return false')
             lines.append(f'if web_bindings_visit_name(data: {data(a)}, frames: {frames}, routes: {routes}, visit: {arg})!={rest[0]}: return false')
+        if op==28:
+            size=len(a.encode())
+            lines.append(f'var decoded: FixedArray[u8,{max(size,1)}]=fixed_new()')
+            lines.append('var result: FixedArray[u32,3]=fixed_new()')
+            call=f'web_bindings_symbol(s: {data(a.encode())}, file: {data(b.encode())}, line: {arg[0]}, col: {arg[1]}, edit text: decoded.as_mut_slice().take_mut('
+            if size: lines.append(f'if {call}{size-1}), edit dst: result.as_mut_slice())!= -1: return false')
+            lines.append(f'if {call}{size}), edit dst: result.as_mut_slice().take_mut(2))!= -1: return false')
+            lines.append(f'if {call}{size}), edit dst: result.as_mut_slice())!= {value}: return false')
+            if value>=0:
+                lines.append(f'if result[1]!={rest[1][0]} or result[2]!={rest[1][1]}: return false')
+                lines.append(f'if not decoded.as_slice().eq_at(result[0],{data(rest[0].encode())}): return false')
         if op==27:
             args=', '.join(k+': '+data(s.encode()) for k,s in zip(['value','name','other'],a))
             raw=value.encode()
@@ -201,7 +212,7 @@ def query_cases():
             if value>0: lines.append(f'if web_bindings_stop_message(reason: {arg}, continuous: {flag}, edit dst: dst.as_mut_slice().take_mut({value-1}))!= -1: return false')
         assert lines
         tests.extend(lines)
-        if 4<=op<=15 or op in (18,20,21,22,23,24,25,26,27) or len(tests)>=20 or i==len(unique)-1:
+        if 4<=op<=15 or op in (18,20,21,22,23,24,25,26,27,28) or len(tests)>=20 or i==len(unique)-1:
             cases.append(f'pub fn test_web_bindings_query_{i}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(tests)+'\n\treturn true\n')
             tests=[]
     return '\n'.join(cases)

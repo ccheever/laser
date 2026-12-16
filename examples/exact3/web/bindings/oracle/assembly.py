@@ -8,7 +8,7 @@ def assemble():
     def unit(path):
         def imported(m):
             if m[1]=='types.lsrk' or m[1] not in names: return m[0]
-            if path.name not in ('pull.lsrk','json.lsrk'): raise ValueError(path)
+            if path.name not in ('pull.lsrk','json.lsrk','symbols.lsrk'): raise ValueError(path)
             return ''
         return re.sub(r'^from "([^"]+)" import .*$',imported,path.read_text(),flags=re.M)
     body='\n'.join(map(unit,paths))

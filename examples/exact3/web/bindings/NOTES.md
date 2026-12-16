@@ -2,7 +2,7 @@
 
 ## For the lead
 
-The local integration branch at e8e8008207 contains derives, windows,
+The local integration branch at 03cc742837 contains derives, windows,
 expressions and shapes. Preserve WebPlan, WebScope and WebTimers as
 published. The bindings probes lend raw tables for the lifetime of one
 call. A missing table is distinct from an empty table.
@@ -37,6 +37,12 @@ generation-scoped handles and preserve first-refusal ordering.
   cli_compile_session_symbols_json. The contract CLI owner still needs
   to return resolved edges from the overlaid sources. The consumer in
   repro/stops.lsrk proposes cli_compile_session_symbol_edges.
+  The base JSON reader now handles the actual symbol response, including
+  flattened sites, ordered definitions and the last function at each
+  location. Supply the UTF-8 response for the exact overlay generation,
+  or the equivalent typed edges. We still need the parsed assignment
+  point to call point mapping and function bodies for those sources.
+  The session response is currently borrowed from Rust for each lookup.
 * Accepted the lead's WebMembership and separate WebRowPlanDeps record
   keyed by row_id. Keep WebRowPlan unchanged. Projection needs to supply
   the generation containing the code, arms, dependency, fast-slot and

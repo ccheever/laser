@@ -78,6 +78,18 @@ function query(name,args,expected,type="bool") {
 const bytes=a=>new Uint8Array(a)
 const words=a=>new Uint32Array(a.flat())
 for (const [op,arg,a,b,value,direct,key] of JSON.parse(readFileSync("oracle/queries.json"))) {
+    if (op===28) {
+        const raw=bytes(Buffer.from(a)), args=[raw,bytes(Buffer.from(b)),...arg]
+        if(raw.length) query('bindings_symbol',[...args,bytes(raw.length-1),new Uint32Array(3)],-1,'i64')
+        query('bindings_symbol',[...args,bytes(raw.length),new Uint32Array(2)],-1,'i64')
+        query('bindings_symbol',[...args,bytes(raw.length),new Uint32Array(3)],value,'i64')
+        if(value>=0) {
+            const ram=Buffer.from(k.memory.buffer), out=ram.readUInt32LE(scratch+24)
+            const start=ram.readUInt32LE(scratch+16)+ram.readUInt32LE(out)
+            assert.deepEqual([ram.readUInt32LE(out+4),ram.readUInt32LE(out+8)],key)
+            assert.deepEqual(ram.subarray(start,start+value),Buffer.from(direct))
+        }
+    }
     if (op===0) query('bindings_style',[arg,1,1],value,'u32')
     if (op===1) query('bindings_pure',[arg],value)
     if (op===2) {

@@ -210,6 +210,7 @@ fn queries() -> Vec<serde_json::Value> {
         arm_case(&names[..i], 0x483, Some(&mut results));
     }
     probe_versions(&mut results);
+    stops::symbol_cases(&mut results);
     stops::probe_proofs(&mut results);
     stops::probe_print(&mut results);
     stops::probe_refusals(&mut results);
