@@ -1,7 +1,23 @@
 """Join the transitive K dependencies of each committed replay in a kmutate copy."""
 from pathlib import Path
-import os, re, subprocess, sys
+import json, os, re, shutil, subprocess, sys
 target = "owner" if sys.argv[1] == "limited" else sys.argv[1]
+fast = sys.argv[2:]==["fast"]
+if target=="config":
+    # Reproduce the sibling layout an independent consumer vendors.
+    case=Path(os.environ["KMUTATE_ROOT"])/"consumer"
+    case.mkdir(exist_ok=True)
+    for path in ["shared/engine_config.lsrk","shared/engine_defaults.lsrk","oracle/config_client.lsrk"]:
+        shutil.copyfile(path, case/Path(path).name)
+    if fast:
+        result=subprocess.check_output([os.environ["LASER"],"run","config_client.lsrk","--entry","ja_config_probe"],cwd=case,text=True)
+        assert result.strip()=="1"
+    else:
+        stats=json.loads(subprocess.check_output([os.environ["LASER"],"test","config_client.lsrk","--json"],cwd=case))
+        assert stats["ok"] and not stats["entry_errors"] and stats["passed"]==1
+        entry,=stats["entries"]
+        assert entry["status"]=="complete"
+    sys.exit(0)
 modules = Path("oracle/modules").read_text().split()
 vectors = Path("oracle/vectors.txt").read_text()
 if target=="faults": vectors += "\n"+Path("oracle/boundaries.lsrk").read_text()
@@ -18,7 +34,10 @@ prefixes = {
     "types": ("ja_",),
     "owner": ("ja_protocol", "ja_retry", "ja_turns"),
 }
-if target == "owner": modules.append("owner.lsrk")
+if target == "owner":
+    modules.append("owner.lsrk")
+    vectors+="\n"+Path("oracle/config_session.lsrk").read_text()
+    prefixes["owner"]+=("ja_config_session",)
 joined = "\n".join(Path(f).read_text() for f in modules) + "\n" + vectors
 joined = re.sub(r"^(?:@export_abi|from .*)\n", "", joined, flags=re.M)
 matches = list(re.finditer(r"^(?:pub )?(?:fn|const|record|sum|owner) (\w+)",joined,re.M))
@@ -49,10 +68,13 @@ if sys.argv[1]=="limited":
 def run(*args, **kw):
     return subprocess.run(args,cwd=work,check=True,**kw)
 
-if target!="owner":
+if target!="owner" or fast:
     (work/"joined.lsrk").write_text(code)
     r = run(os.environ["LASER"],"run","joined.lsrk","--entry","replay_all",text=True,stdout=subprocess.PIPE)
     assert r.stdout.strip()=="12345",r.stdout
+    if not fast and target in ("types","faults"):
+        result=json.loads(run(os.environ["LASER"],"test","joined.lsrk","--json",text=True,stdout=subprocess.PIPE).stdout)
+        assert result["ok"] and not result["entry_errors"] and result["passed"]==len(tests)
 else:
     # Force the same failure paths as a refused allocator. Change only the
     # allocation budgets, retaining any seeded change to the owner methods.

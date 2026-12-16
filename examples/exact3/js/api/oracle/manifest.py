@@ -15,10 +15,13 @@ def rows(path):
     with path.open() as stream:
         return list(csv.DictReader(stream, delimiter='\t'))
 
+def implementations():
+    return list(Path().glob('*.lsrk')) + list(Path('shared').rglob('*.lsrk'))
+
 def manifest():
     inputs=[Path('mutation-pins.tsv'),Path('mutation-survivors.tsv')]
     # Include every vendor and oracle input, even unused shared K sources.
-    inputs+=list(Path().glob('*.lsrk'))+list(Path('vendor').rglob('*.lsrk'))
+    inputs+=implementations()+list(Path('vendor').rglob('*.lsrk'))
     inputs+=[p for p in Path('oracle').rglob('*') if p.is_file() and '__pycache__' not in p.parts]
     return {str(p):digest(p) for p in sorted(inputs)}
 
@@ -29,7 +32,7 @@ def validate():
     changed=sorted(k for k in set(expected)|set(actual) if expected.get(k)!=actual.get(k))
     assert not changed,('changed sweep inputs or results',changed)
     pins=rows(Path('mutation-pins.tsv'))
-    assert Counter(row['file'] for row in pins)==Counter(p.name for p in Path().glob('*.lsrk'))
+    assert Counter(row['file'] for row in pins)==Counter(str(p) for p in implementations())
     def key(row):
         return tuple(row[k] for k in ('file','line','was','became'))
     reasons=rows(Path('mutation-survivors.tsv'))
@@ -41,12 +44,12 @@ def validate():
         lines=src.read_text().splitlines()
         log=rows(Path(pin['log']))
         for edit in log:
-            assert edit['file']==src.name
+            assert edit['file']==str(src)
             assert edit['result'] in ('refused','SURVIVED'),edit
             assert lines[int(edit['line'])-1].strip()==edit['source'].replace('\t',' ').strip(),edit
             if edit['result']=='SURVIVED':
                 detected[key(edit)]+=1
-        summary[src.name]=dict(compiler_pin=pin['compiler_pin'],inputs_sha256=pin['inputs_sha256'],
+        summary[str(src)]=dict(compiler_pin=pin['compiler_pin'],inputs_sha256=pin['inputs_sha256'],
                                log_sha256=actual[pin['log']],seeded=len(log),
                                refused=sum(e['result']=='refused' for e in log))
     assert detected==Counter(key(row) for row in reasons)

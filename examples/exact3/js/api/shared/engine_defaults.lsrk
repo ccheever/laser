@@ -1,0 +1,16 @@
+from "engine_config.lsrk" import EngineConfig
+
+// The two presence states None and Some(0) must remain distinct.
+pub fn ja_default_config() -> EngineConfig:
+	return EngineConfig(memory_limit_bytes: 67108864, runaway_timeout_ms: 2000, max_stack_bytes: 1048576, disable_eval: true, freeze_intrinsics: true, has_agent_seed: false, agent_seed: 0)
+
+// The seven-word projection used by the native factory and defaults ABI.
+pub fn ja_config_word(c: EngineConfig, field: u32) -> u64:
+	if field==0: return c.memory_limit_bytes
+	if field==1: return c.runaway_timeout_ms
+	if field==2: return c.max_stack_bytes
+	if field==3 and c.disable_eval: return 1
+	if field==4 and c.freeze_intrinsics: return 1
+	if field==5 and c.has_agent_seed: return 1
+	if field==6: return c.agent_seed
+	return 0

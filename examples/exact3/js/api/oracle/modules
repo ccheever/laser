@@ -1,3 +1,5 @@
+shared/engine_config.lsrk
+shared/engine_defaults.lsrk
 vendor/base/text.lsrk
 execution_mode.lsrk
 vendor/plan/types.lsrk
