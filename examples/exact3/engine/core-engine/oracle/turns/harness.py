@@ -18,6 +18,9 @@ def reset():
     if tree.exists():
         shutil.rmtree(tree)
     shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns('.git', 'target', '.lake'))
+    # A previous observer can have a newer mtime than the original
+    # source restored by copytree. Always rebuild the stock crate.
+    os.utime(tree/package/'src/lib.rs')
     rows = work / 'rows'
     if rows.exists():
         shutil.rmtree(rows)

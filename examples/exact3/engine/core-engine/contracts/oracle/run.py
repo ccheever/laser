@@ -28,6 +28,10 @@ stock=['test','--test','contract']
 def observe(cfg,result):
     h.tree=h.work/cfg
     h.reset()
+    # Invalidate the binary that included the regenerated fixture.
+    os.utime(h.tree/h.package/'src/terminal_companion.rs')
+    os.utime(h.tree/h.package/'tests/contract.rs')
+    os.utime(h.tree/driver.fixture)
     result['stock']=driver.launch(cfg,'stock',*stock,refusal=True)
     result['fixture']=driver.regenerate(cfg)
     result['regenerated']=driver.launch(cfg,'regenerated',*suite)
