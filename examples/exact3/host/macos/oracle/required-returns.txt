@@ -28,6 +28,7 @@ mac_preflight
 mac_present
 mac_private
 mac_provider_job
+mac_refusal
 mac_reserved
 mac_sha256
 mac_store

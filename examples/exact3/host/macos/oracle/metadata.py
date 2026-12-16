@@ -152,22 +152,8 @@ fn checked(cmd:&mut Command,op:&str)->Result<Output,String>{
     p.write_text(p.read_text().replace('crate::adapter::k::mac_component(name.as_bytes()).unwrap()',
                                        'crate::adapter::component(name)'))
     p=src/'admit.rs'
-    replace(p,'    let motion = motion_refusals(plan);','\n}',
-        '''    let mut refresh=pull_to_refresh_refusal(plan);
-    let mut press=None;
-    let mut animations=None;
-    for refusal in motion_refusals(plan) {
-        if refusal.key.as_deref()==Some("host.macos.press-feedback"){press=Some(refusal)}
-        else{animations=Some(refusal)}
-    }
-    let size=|r:&Option<MacosAdmissionRefusal>|r.as_ref().map_or(0,|r|r.sites.len());
-    let sequence=crate::adapter::presentation(size(&refresh),size(&press),size(&animations));
-    let has_motion=sequence.iter().any(|&tag|tag>1);
-    let mut refusals=Vec::new();
-    for tag in sequence {
-        refusals.push(match tag {1=>refresh.take(),2=>press.take(),3=>animations.take(),_=>None}.unwrap());
-    }
-    (refusals,has_motion)''')
+    replace(p,'/// Structured macOS refusal for plans declaring','fn opacity_keyframes(','')
+    replace(p,'/// Returns structured refusals for motion','/// Checks whether',open('oracle/adapter/presentation.rs').read()+'\n')
     p=src/'workspace.rs'
     p.write_text(p.read_text().replace('let mut names = BTreeMap::new();','let mut nodes = Vec::new();'))
     replace(p,'                if names.insert(id, kind)', '            let tag=match kind',
