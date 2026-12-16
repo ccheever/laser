@@ -29,11 +29,12 @@ def style_build(run, dest):
             snap = sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
             assert path.read_bytes() == (snap/path.name).read_bytes(), name
         for line in path.read_text().splitlines():
-            # Session exports the same four base digest symbols. Keep
-            # style's calls internal to its own K module.
-            if name=="vendor/base/digest.lsrk" and line=="@export_abi":
-                continue
-            if name=="vendor/base/digest.lsrk":
+            # Session also links these base providers. Keep their symbols
+            # private in the style assembly, except for the narrow module
+            # that supplies the adapter's base_extent call.
+            if name.startswith("vendor/base/") and name!="vendor/base/narrow.lsrk":
+                if line=="@export_abi":
+                    continue
                 line=line.removeprefix("pub ")
             if not line.startswith("from "):
                 code.append(re.sub(r"^(  )+", lambda m: "\t"*(len(m[0])//2), line))
