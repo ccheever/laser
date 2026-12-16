@@ -438,3 +438,17 @@ directory in the command comment.
 The repository gate passed in 36.46 seconds. It ran 22 cap tests,
 validated issues and checked 2,475 references in 337 LLP documents
 and 74,413 files, with zero errors or unchecked references.
+
+The final full run took 450.66 seconds. Thirteen group checkers passed.
+The command returned 1 after finishing the independent checks and
+reporting both remaining failures.
+
+    access: 1
+    admission: 101
+
+The [combined evidence](combined-evidence.json) preserves both exits.
+The test total uses 1,185 group and schema replays, 896 additional
+adapter tests and 140 shared, row and device tests. The audit checked
+all 120 assignments, 295 local links, the 32 provider sources, the
+successful group evidence hashes and the cold and warm artifacts.
+The repository gate passed again in 33.32 seconds with the new evidence.

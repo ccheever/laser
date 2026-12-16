@@ -11,27 +11,59 @@
       ]
     },
     "workers": {
-      "source_sha256": "0369ab8a2ad64a9a81c03d6821d839c8f157e987edcce689a16f6759d9eb7346",
-      "tests": 119,
+      "source_sha256": "5078f77b119e6213ecf7e27002864065c4146a6c04aa757e1ea6122e41dd40d1",
+      "tests": 125,
       "lean": [
-        2266,
-        2383
+        2414,
+        2534
+      ]
+    },
+    "workers_meter": {
+      "source_sha256": "46a2dbeb11b0880cf003d3dfea76f9c300e907848f2f283444522b3b3d2f1550",
+      "tests": 46,
+      "lean": [
+        424,
+        447
+      ]
+    },
+    "workers_handoff": {
+      "source_sha256": "9dc076b6a43c2922437d9848dffe6a1e9dc3f4c58a76430b6ecc5319bba3c34d",
+      "tests": 1,
+      "lean": [
+        53,
+        61
+      ]
+    },
+    "workers_warm_queue": {
+      "source_sha256": "5a4dbcf3d2f12a9bfba031cc39bc074a1f4d681b4f9e6acab3ade021d71c5a4e",
+      "tests": 1,
+      "lean": [
+        37,
+        51
       ]
     },
     "access": {
-      "source_sha256": "63bd281b71a1631f6f5820e52eebaec05ab8218d6d7dccd83821ae180e298fd4",
-      "tests": 44,
+      "source_sha256": "8f31c77712051b90887dfe85ff7d018b303ced0bdfab64dbf5c5ccbe0bd79359",
+      "tests": 150,
       "lean": [
-        158,
-        175
+        1610,
+        2184
+      ]
+    },
+    "access_leases": {
+      "source_sha256": "3adbf3e28afdda3dbb4519d2c6527cd6cda5a8812b00051eabab2e4f42f89431",
+      "tests": 6,
+      "lean": [
+        713,
+        1220
       ]
     },
     "admission": {
-      "source_sha256": "372e69ad8aab2874a4a03bd976080270927d1cd4c33ffd6032f635815a50796a",
-      "tests": 45,
+      "source_sha256": "bd622b6cceedc417c10994395abb729d9c2abe7229dda836b10f52d2fc7a4233",
+      "tests": 347,
       "lean": [
-        167,
-        191
+        2115,
+        2816
       ]
     },
     "adapter": {
@@ -117,115 +149,147 @@
   },
   "commands": [
     {
-      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_core/portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_core/portable.wasm",
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_core/core_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_core/core_portable.wasm",
       "exit": 0
     },
     {
-      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_core/portable.wasm",
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_core/core_portable.wasm",
       "exit": 0
     },
     {
-      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_workers/portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_workers/portable.wasm",
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_workers/workers_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_workers/workers_portable.wasm",
       "exit": 0
     },
     {
-      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_workers/portable.wasm",
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_workers/workers_portable.wasm",
       "exit": 0
     },
     {
-      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_access/portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_access/portable.wasm",
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_workers/workers_meter_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_workers/workers_meter_portable.wasm",
       "exit": 0
     },
     {
-      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_access/portable.wasm",
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_workers/workers_meter_portable.wasm",
       "exit": 0
     },
     {
-      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_admission/portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_admission/portable.wasm",
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_workers/workers_handoff_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_workers/workers_handoff_portable.wasm",
       "exit": 0
     },
     {
-      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_admission/portable.wasm",
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_workers/workers_handoff_portable.wasm",
       "exit": 0
     },
     {
-      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_adapter/portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_adapter/portable.wasm",
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_workers/workers_warm_queue_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_workers/workers_warm_queue_portable.wasm",
       "exit": 0
     },
     {
-      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_adapter/portable.wasm",
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_workers/workers_warm_queue_portable.wasm",
       "exit": 0
     },
     {
-      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_objects/portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_objects/portable.wasm",
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_access/access_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_access/access_portable.wasm",
       "exit": 0
     },
     {
-      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_objects/portable.wasm",
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_access/access_portable.wasm",
       "exit": 0
     },
     {
-      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_commands/portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_commands/portable.wasm",
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_access/leases/access_leases_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_access/leases/access_leases_portable.wasm",
       "exit": 0
     },
     {
-      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_commands/portable.wasm",
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_access/leases/access_leases_portable.wasm",
       "exit": 0
     },
     {
-      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_windows/portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_windows/portable.wasm",
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_admission_wide/admission_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_admission_wide/admission_portable.wasm",
       "exit": 0
     },
     {
-      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_windows/portable.wasm",
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_admission_wide/admission_portable.wasm",
       "exit": 0
     },
     {
-      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_clock/portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_clock/portable.wasm",
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_adapter/adapter_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_adapter/adapter_portable.wasm",
       "exit": 0
     },
     {
-      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_clock/portable.wasm",
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_adapter/adapter_portable.wasm",
       "exit": 0
     },
     {
-      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_present/portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_present/portable.wasm",
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_objects/objects_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_objects/objects_portable.wasm",
       "exit": 0
     },
     {
-      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_present/portable.wasm",
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_objects/objects_portable.wasm",
       "exit": 0
     },
     {
-      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_queue/portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_queue/portable.wasm",
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_commands/commands_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_commands/commands_portable.wasm",
       "exit": 0
     },
     {
-      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_queue/portable.wasm",
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_commands/commands_portable.wasm",
       "exit": 0
     },
     {
-      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_processor/portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_processor/portable.wasm",
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_windows/windows_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_windows/windows_portable.wasm",
       "exit": 0
     },
     {
-      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_processor/portable.wasm",
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_windows/windows_portable.wasm",
       "exit": 0
     },
     {
-      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_readings/portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_readings/portable.wasm",
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_clock/clock_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_clock/clock_portable.wasm",
       "exit": 0
     },
     {
-      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_readings/portable.wasm",
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_clock/clock_portable.wasm",
       "exit": 0
     },
     {
-      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_join/portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_join/portable.wasm",
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_present/present_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_present/present_portable.wasm",
       "exit": 0
     },
     {
-      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_join/portable.wasm",
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_present/present_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_queue/queue_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_queue/queue_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_queue/queue_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_processor/processor_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_processor/processor_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_processor/processor_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_readings/readings_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_readings/readings_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_readings/readings_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_join/schema_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_join/schema_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_join/schema_portable.wasm",
       "exit": 0
     }
   ]
