@@ -425,9 +425,18 @@ fn audit_paths() {
         g.account_partition_id = partition.into();
         let _ = d.register_stream(g, 1, 7);
     }
-    for (seq, key) in [(1, "ka"), (2, "kb"), (3, "ka"), (4, "kb")] {
+    // Equal-length keys, then keys that are prefixes of a stored key and
+    // the reverse: a cursor is found only by its whole key.
+    for (seq, key) in [(1, "ka"), (2, "kb"), (3, "ka"), (4, "kb"), (5, "kab"), (6, "k"), (2, "k"), (7, "ka"), (8, "kab")] {
         let mut f = sample_delta(1, seq, 1, b"x");
         f.ordering_key = key.into();
+        let _ = d.admit_delta(f, accept_nonempty_utf8, |_| Ok(()));
+    }
+    // Stream 1's grant is 201 with correlation 101: one field wrong at a time.
+    for (grant, correlation, epoch) in [(202, 101, 1), (201, 102, 1), (201, 101, 2), (201, 101, 1)] {
+        let mut f = sample_delta(1, 20, epoch, b"x");
+        f.grant_id = grant;
+        f.correlation = correlation;
         let _ = d.admit_delta(f, accept_nonempty_utf8, |_| Ok(()));
     }
     let mut f = sample_delta(99, 1, 1, b"x");
@@ -437,7 +446,7 @@ fn audit_paths() {
     let mut d = ActorDoor::new("acct-1", 1, 7, DecodeBudget::default());
     d.max_ordering_cursors = 1;
     d.register_stream(sample_grant(1, 1), 9, 900).unwrap();
-    for (seq, key) in [(1, "ka"), (2, "ka"), (3, "ka"), (4, "kb")] {
+    for (seq, key) in [(1, "ka"), (2, "ka"), (3, "ka"), (4, "kb"), (5, "k"), (6, "kab")] {
         let mut f = sample_delta(1, seq, 1, b"x");
         f.ordering_key = key.into();
         let _ = d.admit_delta(f, accept_nonempty_utf8, |_| Ok(()));
