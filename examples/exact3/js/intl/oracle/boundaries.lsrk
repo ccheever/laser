@@ -15,6 +15,8 @@ pub fn test_intl_load_limits() -> bool:
 	if intl_load(src: b"", index: index.as_slice(), hash: 0, locale: b"\xff", attr: b"", prefix: false, priority: 0, edit resolved: bytes.as_mut_slice(), edit meta: meta.as_mut_slice())!=4: return false
 	if intl_load(src: b"", index: index.as_slice(), hash: 0, locale: b"", attr: b"\xff", prefix: false, priority: 0, edit resolved: bytes.as_mut_slice(), edit meta: meta.as_mut_slice())!=4: return false
 	if intl_insert(src: b"EXICU02\x00\x00\x01", hash: 1, singleton: false, insert: false, has: false, checksum: 0, locale: b"", attr: b"", data: b"", edit dst: bytes.as_mut_slice())!= -2: return false
+	// A first payload past the end refuses before the other 2^32-1.
+	if intl_insert(src: b"EXICU02\x00\xff\xff\xff\xff\x0f\x05", hash: 1, singleton: false, insert: false, has: false, checksum: 0, locale: b"", attr: b"", data: b"", edit dst: bytes.as_mut_slice())!= -2: return false
 	return true
 
 @export_abi
@@ -384,7 +386,7 @@ pub fn test_intl_calendar_edges() -> bool:
 	if intl_sui(kind: 2, year: 2104)!=56814251: return false
 	if intl_year_start(kind: 10, year: 1503)!=775489: return false
 	if intl_year_start(kind: 14, year: 1302)!=688045: return false
-	var fields: FixedArray[u32, 12]=fixed_new()
+	var fields: FixedArray[u32, 16]=fixed_new()
 	if not intl_convert(kind: 3, seconds: 0-62135596800+103604*86400+as_i64(360)*86400, edit fields: fields.as_mut_slice()): return false
 	if fields[2]!=13: return false
 	let eras: Slice[u8]=b"\x16\x01\x00\x00\x00\x01\x01X\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
@@ -402,7 +404,7 @@ pub fn test_intl_calendar_edges() -> bool:
 pub fn test_intl_date_edges() -> bool:
 	facets no_gc, fuel
 	var plan: FixedArray[u64, 16]=fixed_new()
-	var fields: FixedArray[u32, 12]=fixed_new()
+	var fields: FixedArray[u32, 16]=fixed_new()
 	var dst: FixedArray[u8, 12]=fixed_new()
 	var tmp: FixedArray[u8, 12]=fixed_new()
 	plan[2]=as_u64(8)<<32
@@ -649,7 +651,7 @@ pub fn test_intl_offset_boundaries() -> bool:
 pub fn test_intl_era_bounds() -> bool:
 	facets no_gc, fuel
 	if intl_year_start(kind: 14, year: 1600)!=793648: return false
-	var fields: FixedArray[u32, 12]=fixed_new()
+	var fields: FixedArray[u32, 16]=fixed_new()
 	fields[1]=1000
 	if not intl_convert(kind: 1, seconds: 0, edit fields: fields.as_mut_slice()): return false
 	if fields[10]!=1 or fields[1]!=456: return false
@@ -799,7 +801,7 @@ pub fn test_intl_refusal_order() -> bool:
 pub fn test_intl_field_boundaries() -> bool:
 	facets no_gc, fuel
 	var plan: FixedArray[u64, 16]=fixed_new()
-	var fields: FixedArray[u32, 12]=fixed_new()
+	var fields: FixedArray[u32, 16]=fixed_new()
 	var dst: FixedArray[u8, 12]=fixed_new()
 	var w=IntlCursor(at: 0, err: 0)
 	if intl_name(data: b"\x03\x01\x00a", n: 1, tagged: false, edit dst: dst.as_mut_slice(), edit w:): return false
@@ -836,7 +838,7 @@ pub fn test_intl_field_boundaries() -> bool:
 pub fn test_intl_zone_error_flow() -> bool:
 	facets no_gc, fuel
 	var plan: FixedArray[u64, 16]=fixed_new()
-	var fields: FixedArray[u32, 12]=fixed_new()
+	var fields: FixedArray[u32, 16]=fixed_new()
 	var index: FixedArray[u32, 2]=fixed_new()
 	var dst: FixedArray[u8, 12]=fixed_new()
 	var date: FixedArray[u8, 12]=fixed_new()
@@ -989,7 +991,7 @@ pub fn test_intl_cache_payload_end() -> bool:
 @export_abi
 pub fn test_intl_dates_cycle_end() -> bool:
 	facets no_gc, fuel
-	var fields: FixedArray[u32, 12]=fixed_new()
+	var fields: FixedArray[u32, 16]=fixed_new()
 	if not intl_civil(seconds: 951782400, edit fields: fields.as_mut_slice()): return false
 	if fields[1]!=2000 or fields[2]!=2 or fields[4]!=29: return false
 	if not intl_civil(seconds: 951868800, edit fields: fields.as_mut_slice()): return false
@@ -1091,7 +1093,7 @@ pub fn test_intl_compact_promotion() -> bool:
 pub fn test_intl_dates_padded_year() -> bool:
 	facets no_gc, fuel
 	var plan: FixedArray[u64, 16]=fixed_new()
-	var fields: FixedArray[u32, 12]=fixed_new()
+	var fields: FixedArray[u32, 16]=fixed_new()
 	var dst: FixedArray[u8, 24]=fixed_new()
 	plan[2]=as_u64(8)<<32
 	fields[10]=1
@@ -1153,7 +1155,7 @@ pub fn test_intl_dates_plan_variants() -> bool:
 pub fn test_intl_dates_malformed() -> bool:
 	facets no_gc, fuel
 	var plan: FixedArray[u64, 16]=fixed_new()
-	var fields: FixedArray[u32, 12]=fixed_new()
+	var fields: FixedArray[u32, 16]=fixed_new()
 	var dst: FixedArray[u8, 8]=fixed_new()
 	var w=IntlCursor(at: 0, err: 0)
 	if intl_name(data: b"", n: 0, tagged: false, edit dst: dst.as_mut_slice(), edit w:): return false

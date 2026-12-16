@@ -152,6 +152,7 @@ fn calendars() {
     let mut cat = IntlCatalogue::from_postcard(&blob).unwrap();
     let utc = std::fs::read("utc.bin").unwrap();
     let mut hebrew_wire = Vec::new();
+    let mut japanese_wire = Vec::new();
     for (i, (tag, d, m, y)) in [
         (
             "en-u-ca-buddhist",
@@ -343,6 +344,9 @@ fn calendars() {
         if tag == "he-u-ca-hebrew" {
             hebrew_wire = input.clone();
         }
+        if tag == "ja-u-ca-japanese" {
+            japanese_wire = input.clone();
+        }
         start(&format!("calendar_{i}"));
         println!("\tlet wire: Slice[u8]={}", lit(&input));
         println!("\tlet db: Slice[u8]={}", lit(&utc));
@@ -370,7 +374,17 @@ fn calendars() {
             1590969600000,
             1708300800000,
             1710892800000,
-        ] {
+        ]
+        .into_iter()
+        .chain(match tag {
+            // Hebrew 5500 writes a hundred after the four hundreds.
+            "he-u-ca-hebrew" | "en-u-ca-hebrew" => vec![-7252934400000, -19875715200000],
+            // Umm al-Qura's table starts at AH 1300.
+            "en-u-ca-islamic-umalqura" => vec![-2763936000000, -2740348800000],
+            // Ethiopic year -5500 is Amete Alem year 0.
+            "en-u-ca-ethiopic" | "en-u-ca-ethioaa" => vec![-235449158400000, -235417622400000],
+            _ => vec![],
+        }) {
             // Long dates write month names; short ones numeric months,
             // which a Hebrew leap year writes from the root's leap rows.
             for (style, code) in [(opts.clone(), 2), (DateTimeOptions { date_style: Some(StyleLength::Short), ..Default::default() }, 4)] {
@@ -466,6 +480,7 @@ fn calendars() {
         p.extend(r);
         p
     };
+    let mut formats = Vec::new();
     start("calendar_eras");
     let long = DateTimeOptions { date_style: Some(StyleLength::Long), ..Default::default() };
     for (i, p) in [
@@ -476,6 +491,7 @@ fn calendars() {
         era(2089, 1, 0, b"newera"),
         era(2090, 1, 1, b"newera"),
         era(2030, 5, 1, b"NewEra"),
+        era(2020, 5, 1, b"early"),
     ]
     .into_iter()
     .enumerate()
@@ -491,8 +507,32 @@ fn calendars() {
         };
         assert!(i > 1 || ok == (i == 0));
         println!("\tif intl_payload_ok(data: {}, slot: 16)!={ok}: return false", lit(&p));
+        if ok {
+            formats.push((i, p));
+        }
     }
     println!("\treturn true");
+    // A later era counts from its start only when ICU keeps it.
+    let utc = std::fs::read("utc.bin").unwrap();
+    for (i, p) in formats {
+        let mut w = Wire::parse(&japanese_wire);
+        w.set(CalendarJapaneseModernV1::INFO, "und", "", p.clone());
+        let input = w.encode();
+        let mut whole = Wire::parse(&blob);
+        whole.set(CalendarJapaneseModernV1::INFO, "und", "", p);
+        let mut cat = IntlCatalogue::from_postcard(&whole.encode()).unwrap();
+        start(&format!("calendar_eras_format_{i}"));
+        println!("\tlet wire: Slice[u8]={}", lit(&input));
+        println!("\tlet db: Slice[u8]={}", lit(&utc));
+        println!("\tvar index: FixedArray[u32, 32]=fixed_new()\n\tvar scratch: FixedArray[u8, 1024]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar work: FixedArray[u8, 1024]=fixed_new()\n\tvar aux: FixedArray[u8, 1024]=fixed_new()\n\tvar extra: FixedArray[u8, 1024]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()");
+        println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
+        for epoch in [0, 1924992000000, 3818448000000] {
+            let want = cat.format_datetime("ja-u-ca-japanese", &long, epoch).unwrap();
+            println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: b\"ja-u-ca-japanese\", date: 2, time: 0, zoned: false, zone: b\"\", db:, epoch: {epoch}, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!={}: return false", want.len());
+            println!("\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false", lit(want.as_bytes()));
+        }
+        println!("\treturn true");
+    }
 }
 
 // ICU's PluralOperands keep 18 fraction digits: f, t and w come from
@@ -928,6 +968,90 @@ fn main() {
         }
         println!("\treturn true");
     }
+    // Date formatting takes a missing region from -u-sd and keeps an
+    // explicit one. The first language whose regional short date differs
+    // shows which data each tag used.
+    {
+        use icu_datetime::provider::semantic_skeletons::DatetimePatternsDateGregorianV1;
+        let short = DateTimeOptions { date_style: Some(StyleLength::Short), ..Default::default() };
+        let load = |m: DataMarkerInfo, loc: &str, attr: &str| {
+            let locale = loc.parse().unwrap();
+            let mut req = DataRequest::default();
+            req.id = DataIdentifierBorrowed::for_marker_attributes_and_locale(
+                DataMarkerAttributes::try_from_str(attr).unwrap(),
+                &locale,
+            );
+            DynamicDataProvider::<BufferMarker>::load_data(cat.provider(), m, req).ok()
+                .map(|r| (r.metadata.checksum, r.payload.get().to_vec()))
+        };
+        let mut judge = IntlCatalogue::from_postcard(&blob).unwrap();
+        let (lang, full, sd) = [("en", "en-GB", "gbsct"), ("pt", "pt-PT", "pt11"), ("es", "es-MX", "mxcmx"), ("fr", "fr-CA", "caqc"), ("de", "de-CH", "chzh")]
+            .into_iter()
+            .find(|(a, b, _)| load(DatetimePatternsDateGregorianV1::INFO, b, "ym0d").is_some()
+                && judge.format_datetime(a, &short, 1704153600000).unwrap() != judge.format_datetime(b, &short, 1704153600000).unwrap())
+            .unwrap();
+        eprintln!("date subdivision pair {lang} {full}");
+        let mut packed = BlobBuilder::new();
+        for (m, loc, attr) in [
+            (DecimalSymbolsV1::INFO, lang, ""),
+            (DecimalSymbolsV1::INFO, full, ""),
+            (DecimalDigitsV1::INFO, "und", "latn"),
+            (DatetimePatternsDateGregorianV1::INFO, lang, "ym0d"),
+            (DatetimePatternsDateGregorianV1::INFO, full, "ym0d"),
+            (icu_datetime::provider::names::DatetimeNamesMonthGregorianV1::INFO, "und", "1"),
+            (icu_datetime::provider::names::DatetimeNamesYearGregorianV1::INFO, lang, "3"),
+            (icu_datetime::provider::names::DatetimeNamesYearGregorianV1::INFO, full, "3"),
+            (icu_calendar::provider::CalendarPreferredV1::INFO, "und", ""),
+        ] {
+            if let Some((sum, bytes)) = load(m, loc, attr) {
+                packed.insert_entry(m, sum, loc, attr, bytes);
+            }
+        }
+        // Both read one wire: these entries and every singleton of the
+        // full blob (fallback tables, IANA, case map), as a real blob has.
+        let mut w = Wire::parse(&packed.finish().unwrap());
+        let whole = Wire::parse(&blob);
+        for (hash, sum, single, entries) in &whole.markers {
+            if !*single {
+                continue;
+            }
+            let (l, a, at) = entries[0].clone();
+            w.payloads.push(whole.payloads[at].clone());
+            let i = w.payloads.len() - 1;
+            assert!(w.markers.iter().all(|x| x.0 != *hash));
+            w.markers.push((*hash, *sum, true, vec![(l, a, i)]));
+        }
+        // Keep the blob's marker order (by the hash as a u32).
+        let key = |h: &[u8; 4]| u32::from_le_bytes(*h);
+        let order = if whole.markers.windows(2).all(|x| key(&x[0].0) < key(&x[1].0)) {
+            |h: &[u8; 4]| u64::from(u32::from_le_bytes(*h))
+        } else {
+            assert!(whole.markers.windows(2).all(|x| x[0].0 < x[1].0));
+            |h: &[u8; 4]| u64::from(u32::from_be_bytes(*h))
+        };
+        w.markers.sort_by_key(|x| order(&x.0));
+        let input = w.encode();
+        let mut fresh = IntlCatalogue::from_postcard(&input).unwrap();
+        let _ = &mut judge;
+        let utc = std::fs::read("utc.bin").unwrap();
+        start("date_subdivision");
+        println!("\tlet wire: Slice[u8]={}", lit(&input));
+        println!("\tlet db: Slice[u8]={}", lit(&utc));
+        println!("\tvar index: FixedArray[u32, 256]=fixed_new()\n\tvar scratch: FixedArray[u8, 1024]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar work: FixedArray[u8, 1024]=fixed_new()\n\tvar aux: FixedArray[u8, 1024]=fixed_new()\n\tvar extra: FixedArray[u8, 1024]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()");
+        println!("\tlet need=intl_decode(src: wire, edit index: index.as_mut_slice())\n\tif need<0 or need>256: return false");
+        let region = &full[full.len() - 2..];
+        let other = if region == "GB" { "usca" } else { "gbsct" };
+        let mut seen = Vec::new();
+        for tag in [format!("{lang}-u-sd-{sd}"), format!("{full}-u-sd-{other}"), format!("{lang}-{}-u-sd-{sd}", if region == "GB" { "US" } else { "GB" }), full.to_string(), lang.to_string()] {
+            let want = fresh.format_datetime(&tag, &short, 1704153600000).unwrap();
+            assert_eq!(want, judge.format_datetime(&tag, &short, 1704153600000).unwrap());
+            seen.push(want.clone());
+            println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: {}, date: 4, time: 0, zoned: false, zone: b\"\", db:, epoch: 1704153600000, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!={}: return false", lit(tag.as_bytes()), want.len());
+            println!("\tif true:\n\t\tif not dst.as_slice().eq_at(0, {}): return false", lit(want.as_bytes()));
+        }
+        eprintln!("date subdivision {seen:?}");
+        println!("\treturn true");
+    }
     use icu_casemap::provider::CaseMapV1;
     use icu_time::provider::iana::TimezoneIdentifiersIanaCoreV1;
     // Supply a valid Roman year override on the English medium pattern.
@@ -961,9 +1085,47 @@ fn main() {
         );
     }
     println!("\treturn true");
+    // The Hanidays override on the day of month, through day 31.
+    let mut hani = blob.clone();
+    hani[pos + 8] = 18;
+    let mut styled = IntlCatalogue::from_postcard(&hani).unwrap();
+    start("calendar_hanidays");
+    writer();
+    for day in [1i64, 10, 20, 21, 30, 31] {
+        let output = styled
+            .format_datetime("en", &DateTimeOptions::default(), 1704067200000 + (day - 1) * 86400000)
+            .unwrap();
+        let text = output.strip_prefix("Jan ").unwrap().strip_suffix(", 2024").unwrap();
+        println!("\tif true:\n\t\tvar w=IntlCursor(at: 0, err: 0)");
+        println!("\t\tif not intl_numeric_override(value: {day}, code: 18, edit dst: dst.as_mut_slice(), edit w:): return false");
+        println!(
+            "\t\tif w.at!={} or not dst.as_slice().eq_at(0, {}): return false",
+            text.len(),
+            lit(text.as_bytes())
+        );
+    }
+    println!("\treturn true");
     let mut unchecked = BlobBuilder::new();
     let mut opening = BlobBuilder::new();
     let mut broken = BlobBuilder::new();
+    // A list whose start joiner places its element past the joiner's
+    // text decodes as Postcard but fails ICU's joiner validation, which
+    // K checks by formatting an empty list before publishing the row.
+    let mut joiner = BlobBuilder::new();
+    let mut joiner_k = BlobBuilder::new();
+    {
+        let locale = "en".parse().unwrap();
+        let mut req = DataRequest::default();
+        req.id = DataIdentifierBorrowed::for_marker_attributes_and_locale(DataMarkerAttributes::try_from_str("W").unwrap(), &locale);
+        let r = DynamicDataProvider::<BufferMarker>::load_data(cat.provider(), ListAndV1::INFO, req).unwrap();
+        let mut p = r.payload.get().to_vec();
+        assert!(p[0] < 128 && usize::from(p[0]) + 1 < p.len());
+        let n = usize::from(p[0]);
+        p[n + 1] = p[0] + 1;
+        for b in [&mut joiner, &mut joiner_k] {
+            b.insert_entry(ListAndV1::INFO, None, "en", "W", p.clone());
+        }
+    }
     for m in [CaseMapV1::INFO, TimezoneIdentifiersIanaCoreV1::INFO] {
         let r = DynamicDataProvider::<BufferMarker>::load_data(
             cat.provider(),
@@ -972,6 +1134,7 @@ fn main() {
         )
         .unwrap();
         broken.insert_entry(m, r.metadata.checksum, "", "", r.payload.get().to_vec());
+        joiner.insert_entry(m, r.metadata.checksum, "", "", r.payload.get().to_vec());
         opening.insert_entry(m, r.metadata.checksum, "", "", r.payload.get().to_vec());
         unchecked.insert_entry(m, None, "", "", r.payload.get().to_vec());
     }
@@ -1012,6 +1175,17 @@ fn main() {
         );
     }
     println!("\treturn true");
+    let mut bad = IntlCatalogue::from_postcard(&joiner.finish().unwrap()).unwrap();
+    let err = bad.validate_list_options("en", ListKind::Conjunction, ListWidth::Long).unwrap_err();
+    eprintln!("list joiner index: {err}");
+    let result = -4294967296_i64 - i64::from(u32::from_be_bytes(ListAndV1::INFO.id.hashed().to_bytes()));
+    start("cache_list_joiner");
+    println!("\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 16]=fixed_new()\n\tvar scratch: FixedArray[u8, 16]=fixed_new()\n\tvar index: FixedArray[u32, 16]=fixed_new()");
+    println!("\tlet wire: Slice[u8]={}", lit(&joiner_k.finish().unwrap()));
+    println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
+    assert!(err.contains("Deserialize"), "{err}");
+    println!("\tif intl_ensure(src: wire, index: index.as_slice(), tag: b\"en\", category: 3, options: 0, code: b\"\", edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice())!={result}: return false");
+    println!("\treturn state[0]=={} and state[3]=={} and state[4]=={}", bad.formatter_builds(), bad.cache_len().2, bad.cache_len().3);
     let raw_case = opening.finish().unwrap();
     let absent = unchecked.finish().unwrap();
     let missing = IntlCatalogue::from_postcard(&absent).err().unwrap();
@@ -1596,6 +1770,96 @@ fn mutated(blob: &[u8]) {
         println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: {}, date: {}, time: {}, zoned: {}, zone: {}, db:, epoch: {ms}, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!={}: return false",lit(tag.as_bytes()),d.map_or(0,|x|x as u32+1),t.map_or(0,|x|x as u32+1),z.is_some(),lit(z.unwrap_or("").as_bytes()),want.len());
         println!("\treturn dst.as_slice().eq_at(0, {})", lit(want.as_bytes()));
     }
+    // Pattern fields no shipped pattern holds, put in the English date
+    // and time patterns: ICU judges each, formatting or refusing it.
+    // A refusal is K's packed failure: class, field and earlier field.
+    let date = DatetimePatternsDateGregorianV1::INFO;
+    let edit = |m: DataMarkerInfo, attr: &str, from: &[u8], to: &[u8]| {
+        let mut w = Wire::parse(blob);
+        let mut p = base.get(m, "en", attr);
+        let at = p.windows(3).position(|x| x == from).unwrap();
+        p[at..at + 3].copy_from_slice(to);
+        w.set(m, "en", attr, p);
+        w
+    };
+    let edit_all = |m: DataMarkerInfo, attr: &str, from: &[u8], to: &[u8]| {
+        let mut w = Wire::parse(blob);
+        let mut p = base.get(m, "en", attr);
+        let mut n = 0;
+        while let Some(at) = p.windows(3).position(|x| x == from) {
+            p[at..at + 3].copy_from_slice(to);
+            n += 1;
+        }
+        assert!(n > 0);
+        w.set(m, "en", attr, p);
+        w
+    };
+    type Fail = Option<(u64, u64, u64)>;
+    let mut fields: Vec<(&str, Wire, Vec<(DataMarkerInfo, &str, &str)>, &str, Option<StyleLength>, Option<StyleLength>, Option<&str>, i64, Fail)> = vec![];
+    // ModifiedJulianDay g is numeric; EEEEEE reads the short weekdays.
+    fields.push(("mjd", edit(date, "ym0d", b"\x80\x20\x04", b"\x80\x43\x01"), vec![], "en", Some(Long), None, None, 1704153600000, None));
+    // Day of year D and day of week in month F, on the year's last day.
+    fields.push(("day_of_year", edit(date, "ym0d", b"\x80\x20\x04", b"\x80\x41\x03"), vec![], "en", Some(Long), None, None, 1735603200000, None));
+    fields.push(("week_in_month", edit(date, "ym0d", b"\x80\x20\x04", b"\x80\x42\x01"), vec![], "en", Some(Long), None, None, 1735603200000, None));
+    fields.push(("weekday_six", edit(date, "ym0d", b"\x80\x20\x04", b"\x80\x50\x06"), vec![(DatetimeNamesWeekdayV1::INFO, "en", "6")], "en", Some(Long), None, None, 1704153600000, None));
+    // Local weekday e in one or two letters is not supported.
+    fields.push(("local_weekday", edit(date, "ym0d", b"\x80\x20\x04", b"\x80\x51\x01"), vec![], "en", Some(Long), None, None, 1704153600000, None));
+    // MMMM and LLLL share one names storage under different attributes.
+    fields.push(("standalone_conflict", edit(date, "ym0d", b"\x80\x40\x01", b"\x80\x21\x04"), vec![(month, "en", "5s")], "en", Some(Long), None, None, 1704153600000, None));
+    // The largest scalar is a valid literal.
+    fields.push(("max_literal", edit(date, "ym0d", b"\x00\x00\x20", b"\x10\xff\xff"), vec![], "en", Some(Long), None, None, 1704153600000, None));
+    // A zone field inside a time pattern (O, OOOO) formats in ICU
+    // ("1:GMT+01:00:00 AM GMT+1"); K formats zones only through the zone
+    // glue and refuses it (-3). BLOCKERS.md records the remainder.
+    let _ = edit_all;
+    // Without -u-hc the time pattern is the j one, even when h exists.
+    {
+        let mut w = Wire::parse(blob);
+        let h = base.get(time, "und", "h0");
+        let hash = time.id.hashed().to_bytes();
+        let k = w.markers.iter().position(|x| x.0 == hash).unwrap();
+        w.payloads.push(h);
+        let at = w.payloads.len() - 1;
+        w.markers[k].3.push((b"en".to_vec(), b"h".to_vec(), at));
+        fields.push(("default_cycle", w, vec![(time, "en", "h")], "en", None, Some(Short), None, 46800000, None));
+    }
+    for (name, w, extra, tag, d, t, z, ms, fail) in fields {
+        let opts = DateTimeOptions {
+            date_style: d,
+            time_style: t,
+            time_zone: z.map(String::from),
+        };
+        let mut list = dates.to_vec();
+        list.extend(extra);
+        let input = w.pack(&list);
+        let got = open(&w).format_datetime(tag, &opts, ms);
+        eprintln!("pattern field {name}: {got:?}");
+        start(&format!("dates_field_{name}"));
+        println!("\tlet wire: Slice[u8]={}", lit(&input));
+        println!("\tlet db: Slice[u8]={}", lit(&db));
+        println!("\tvar index: FixedArray[u32, 64]=fixed_new()\n\tvar scratch: FixedArray[u8, 1024]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar work: FixedArray[u8, 1024]=fixed_new()\n\tvar aux: FixedArray[u8, 1024]=fixed_new()\n\tvar extra: FixedArray[u8, 1024]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()");
+        println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
+        println!("\tlet r=intl_datetime(src: wire, index: index.as_slice(), tag: {}, date: {}, time: {}, zoned: {}, zone: {}, db:, epoch: {ms}, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())",lit(tag.as_bytes()),d.map_or(0,|x|x as u32+1),t.map_or(0,|x|x as u32+1),z.is_some(),lit(z.unwrap_or("").as_bytes()));
+        match (got, fail) {
+            (Ok(want), None) => {
+                println!("\tif r!={}: return false", want.len());
+                println!("\treturn dst.as_slice().eq_at(0, {})", lit(want.as_bytes()));
+            }
+            (Err(text), Some((class, field, previous))) => {
+                let shown = |f: u64| error_field(f);
+                let want = match class {
+                    4 => format!("DateTimeFormatter({tag}): A field {} conflicts with a previously loaded field {}.", shown(field), shown(previous)),
+                    _ => format!("DateTimeFormatter({tag}): The field {} symbol is not supported in that length.", shown(field)),
+                };
+                assert_eq!(text, want);
+                // The host prints the class, field and earlier field.
+                println!("\tif r> -4294967296: return false");
+                println!("\tlet e=as_u64(0-r)");
+                println!("\treturn ((e>>32)&15)=={class} and ((e>>36)&8191)=={field} and ({class}!=4 or ((e>>50)&8191)=={previous})");
+            }
+            (got, fail) => panic!("{name}: {got:?} against {fail:?}"),
+        }
+    }
     // Currency patterns: an alpha index past the table falls back to the
     // standard pattern; a standard index past it is ICU's empty pattern.
     let essentials = CurrencyEssentialsV1::INFO;
@@ -1904,4 +2168,40 @@ fn mutated(blob: &[u8]) {
     println!("\tvar index: FixedArray[u32, 8]=fixed_new()");
     println!("\tif intl_decode(src: prefs, edit index: index.as_mut_slice())<0: return false");
     println!("\treturn intl_calendar_id(src: prefs, index: index.as_slice(), locale: {}, calendar: b\"\")==257", lit(loc.as_bytes()));
+}
+
+// The Debug form of icu_datetime's ErrorField for K's kind<<5 | length.
+fn error_field(field: u64) -> String {
+    let kind = field >> 5;
+    let length = field & 31;
+    let symbol = match kind {
+        0 => "Era".to_string(),
+        16..=19 => format!("Year({})", ["Calendar", "Cyclic", "RelatedIso", "Extended"][(kind - 16) as usize]),
+        32 | 33 => format!("Month({})", ["Format", "StandAlone"][(kind - 32) as usize]),
+        64..=67 => format!(
+            "Day({})",
+            ["DayOfMonth", "DayOfYear", "DayOfWeekInMonth", "ModifiedJulianDay"][(kind - 64) as usize]
+        ),
+        80..=82 => format!("Weekday({})", ["Format", "Local", "StandAlone"][(kind - 80) as usize]),
+        96..=98 => format!("DayPeriod({})", ["AmPm", "NoonMidnight", "Flexible"][(kind - 96) as usize]),
+        112..=114 => format!("Hour({})", ["H11", "H12", "H23"][(kind - 112) as usize]),
+        128 => "Minute".to_string(),
+        144 | 145 => format!("Second({})", ["Second", "MillisInDay"][(kind - 144) as usize]),
+        160..=165 => format!(
+            "TimeZone({})",
+            ["SpecificNonLocation", "LocalizedOffset", "GenericNonLocation", "Location", "Iso", "IsoWithZ"]
+                [(kind - 160) as usize]
+        ),
+        177..=185 => format!("DecimalSecond(Subsecond{})", kind - 176),
+        _ => format!("Unknown({kind})"),
+    };
+    let length = match length {
+        1..=6 => ["One", "Two", "Three", "Four", "Five", "Six"][(length - 1) as usize].to_string(),
+        17..=21 => format!(
+            "NumericOverride({})",
+            ["Hanidec", "Hanidays", "Hebr", "Romanlow", "Jpnyear"][(length - 17) as usize]
+        ),
+        _ => format!("Unknown({length})"),
+    };
+    format!("ErrorField(Field {{ symbol: {symbol}, length: {length} }})")
 }

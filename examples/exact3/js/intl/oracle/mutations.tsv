@@ -29,7 +29,7 @@ format	if modulo>0: value	if modulo>1000: value
 format	if n<0: return 5	if n<0: return 1
 format	if r==1 and selected==5	if r==0 and selected==5
 format	if n==2: join=pair	if n==1: join=pair
-format	if matches:	if not matches:
+format	if matches==1:	if matches!=1:
 format	if j+1==n:	if j==n:
 format	let grouped=grouping	let grouped=false
 format	secondary==0: secondary	secondary!=0: secondary
@@ -42,11 +42,11 @@ format	if negative: return intl_interpolate	if not negative: return intl_interpo
 format	if next_pattern!=0	if next_pattern==2
 format	var round=a[keep]>5	var round=a[keep]>=5
 format	if style==1: return intl_percent	if style==0: return intl_percent
-format	tmp[point+1+precision]>=53	tmp[point+1+precision]>53
+format	var up=below>=5	var up=below>5
 format	if i<start: start=i	if i>start: start=i
-format	if (i==1)==alpha:	if (i==0)==alpha:
-format	if upper and cp==105	if upper and cp==106
-format	if turkic and cp==73	if turkic and cp==74
+format	if not chosen and alpha and letter!=standard:	if not chosen and not alpha and letter!=standard:
+format	if cp==105 and turkic:	if cp==106 and turkic:
+format	if cp==73 and not intl_context(	if cp==74 and not intl_context(
 format	if hit!=0: return as_i64(hit)	if hit==99: return as_i64(hit)
 format	state[first+j+INTL_STRIDE]	state[first+j]
 format	if n==1 and ext!=120:	if n==1 and ext==120:
@@ -59,14 +59,14 @@ format	if seconds<as_i64(db.read_u64_le	if seconds<=as_i64(db.read_u64_le
 format	fields[5]=(days+4)	fields[5]=(days+3)
 format	if d!=0 and t==4: variant=1	if d==0 and t==4: variant=1
 format	if fields[1]<1950 or fields[1]>2049	if fields[1]<1950 or fields[1]>2449
-format	if mz==0 or	if mz!=0 or
+format	if mz==0: return 0	if mz!=0: return 0
 format	if minutes%60!=0 or	if minutes%60==0 or
 format	if at==0: return -6	if at==0: return -7
 format	if lang==0x746c:	if lang==0x746d:
 format	if lang==0x7968:	if lang==0x7969:
 format	if cp==931 and before	if cp==932 and before
 format	if upper and lang==0x6c65:	if upper and lang==0x6c66:
-format	if (slots&128)!=0:	if (slots&128)==0:
+format	if (slots&128)==0: return 0	if (slots&128)!=0: return 0
 format	+(cp&63)	+(cp&62)
 format	if ids.len==0 or ids[0]!=8:	if ids.len==0 or ids[0]!=7:
 catalogue	if date: return 3	if date: return 2
@@ -84,16 +84,16 @@ format	if stamp>day: break	if stamp>=day: break
 format	if code==21 and value==1	if code==21 and value==2
 format	if code==19 and value>0	if code==19 and value>20
 format	if duplicate and not unicode:	if duplicate and unicode:
-format	hash: 3297959133)==INTL_NONE: return 4	hash: 3297959133)==INTL_NONE: return 5
+format	if found==1: return 4	if found==1: return 5
 format	if intl_category(data: rules, digits: b"0")==6:	if intl_category(data: rules, digits: b"0")==7:
-format	ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())<0:	ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())>0:
+format	edit dst: dst.as_mut_slice())<0 or not intl_list_dfas_ok	edit dst: dst.as_mut_slice())>0 or not intl_list_dfas_ok
 format	if code==20 and value<5000:	if code==20 and value<4000:
 format	if n==INTL_CAP: remove=as_u32(state[first]>>32)	if n>INTL_CAP: remove=as_u32(state[first]>>32)
 format	if n==0 or n>8: return error	if n==0 or n>9: return error
-format	mapped=cp-%delta	mapped=cp-delta
+format	let mapped=as_i64(cp)+delta	let mapped=as_i64(cp)-delta
 format	e.id<n and seen[e.id]	e.id<=n and seen[e.id]
 format	day/146096	day/146097
-format	mapped=mapped-%512	mapped=mapped-512
+format	if prop>=32768: delta-=512	if prop>=32768: delta-=511
 format	if i<=hour: count=total	if i<hour: count=total
 format	if offset==standard+delta: return 2	if offset==standard+delta: return 1
 format	width==19 and t==0	width==19 and t!=0

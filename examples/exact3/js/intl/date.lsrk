@@ -304,6 +304,15 @@ fn intl_civil(seconds: i64, edit fields: Slice[u32]) -> bool:
 	fields[7]=time/3600
 	fields[8]=(time/60)%60
 	fields[9]=time%60
+	// Day of year (D) and the Julian day number ICU writes for g; a
+	// day before the Julian epoch is INTL_NONE, which K refuses.
+	let cumulative: Slice[u8]=b"\x00\x00\x1f\x00\x3b\x00\x5a\x00\x78\x00\x97\x00\xb5\x00\xd4\x00\xf3\x00\x11\x01\x30\x01\x4e\x01"
+	var leap: u32=0
+	if year%4==0 and (year%100!=0 or year%400==0) and month>2: leap=1
+	fields[14]=as_u32(cumulative.read_u16_le((month-1)*2))+fields[4]+leap
+	let julian=as_i64(days)-102267900+2440588
+	fields[15]=INTL_NONE
+	if julian>=0: fields[15]=as_u32(julian)
 	return true
 
 fn intl_date_items(data: Slice[u8], length, variant: u32) -> u64:
@@ -543,6 +552,12 @@ fn intl_fields(src: Slice[u8], plan: Slice[u64], fields: Slice[u32], clock: bool
 		let k=kind>>4
 		if k>=10: return -3
 		var value=fields[k]
+		// Day of year, day of week in month, Julian day.
+		if kind==65: value=fields[14]
+		if kind==66: value=(fields[4]-1)/7+1
+		if kind==67:
+			if fields[15]==INTL_NONE: return -3
+			value=fields[15]
 		if k==1 and kind!=17 and fields[10]==1:
 			// A Hebrew date alone needs no decimal formatter. Adding
 			// a clock loads it, including localized signs and digits.
@@ -597,7 +612,12 @@ fn intl_fields(src: Slice[u8], plan: Slice[u64], fields: Slice[u32], clock: bool
 					if w.err==1: shown= -1
 			if shown<0: return shown
 			if shown==0:
-				// K has no era codes or cyclic fallback; it refuses.
+				// A Japanese era without a name writes its code (slots 12
+				// and 13 locate it in src). K has no other era codes or
+				// cyclic fallback; it refuses.
+				if k==0 and fields[0]==INTL_NONE:
+					if not intl_copy(edit dst:, edit w:, data: src.tail(fields[12]).take(fields[13])): return -1
+					continue
 				if k==0 or kind==17: return -3
 				if not intl_missing_name(k:, fields:, cal:, edit dst:, edit w:): return -1
 			continue
@@ -681,6 +701,7 @@ fn intl_calendar(src: Slice[u8], index: Slice[u32], plan: Slice[u64], zone: Slic
 			let eras=src.tail(as_u32(location)).take(as_u32(location>>32))
 			let names=src.tail(as_u32(plan[11])).take(as_u32(plan[11]>>32))
 			if not intl_japanese(eras:, names:, edit fields: fields): return -3
+			if fields[0]==INTL_NONE: fields[12]=fields[12]+as_u32(location)
 	if plan[6]==0:
 		return intl_fields(src:, plan:, fields: fields, clock: plan[2]==0, edit dst:)
 	var d: i64=0
@@ -732,7 +753,7 @@ pub fn intl_datetime(src: Slice[u8], index: Slice[u32], tag: Slice[u8], date, ti
 	let offset=standard+summer
 	// Chrono accepts a wider UTC range than ICU accepts for the local
 	// calendar. Report the signed ISO year before building a formatter.
-	var fields: FixedArray[u32, 12]=fixed_new()
+	var fields: FixedArray[u32, 16]=fixed_new()
 	if not validate:
 		let ok=intl_civil(seconds: seconds+offset, edit fields: fields.as_mut_slice())
 		var year=as_i64(fields[1])
