@@ -15,7 +15,8 @@ fn main(){
     let _=session_drain(&mut session).unwrap().revision.unwrap().unwrap();
     let mut seed=0x20d015ea_u32;
     let mut next=||{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed>>8};
-    let mut totals=[0u32;4];
+    let mut totals=[0u32;5];
+    totals[4]=extents(1_000_000).try_into().unwrap();
     let nums=["0","+0","-0","123.50","1.e2",".1","-3.44e-20","1e-45","-1e400","NaN","-inf","a","", "1e", " 8", "1\0", "+", "1.000000059604644775390625"];
     let labels=["","|","a\r","a\r\n","\0","β","\n0|1|0|1|ok","hello|world"];
     let wire_chart=include_bytes!("chart.bin");

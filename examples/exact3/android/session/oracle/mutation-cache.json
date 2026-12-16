@@ -33,11 +33,10 @@
     "origin": "9fdb286c8669144f2a35c1f7bee707dee4608ca0"
   },
   "jni.lsrk": {
-    "sha256": "86aae7bebcc0fdd172de01baa878aec092f49a7463d6bbef585d41efd96880ec",
+    "sha256": "42e9c7d14f56c192bcadd1d56e37643584709f005f080c0aa940086f903d350b",
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "refused": 6,
-    "focused": 4,
-    "origin": "9fdb286c8669144f2a35c1f7bee707dee4608ca0"
+    "focused": 4
   },
   "messages.lsrk": {
     "sha256": "6970704459122e5f48e22e19525ba5df8b25550302b2f7a8cd2a1979889ccda8",

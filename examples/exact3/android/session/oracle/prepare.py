@@ -28,7 +28,7 @@ def generated(run,work,crate):
     import os,json
     examples=crate/'examples'
     src=examples/'generate.rs'
-    shutil.copyfile('oracle/generate.rs',src)
+    src.write_text(Path('oracle/generate.rs').read_text()+Path('oracle/extents.rs').read_text())
     errors=Path('oracle/adapter/tape.rs').read_text().split('const ERRORS:')[1]
     (examples/'errors.inc').write_text('const ERRORS:'+errors)
     data=next(line.split('\t')[1] for line in Path('oracle/vectors.tsv').read_text().splitlines() if line.startswith('wire\t') and line.endswith('\t0'))
@@ -44,7 +44,7 @@ def generated(run,work,crate):
         floats=json.loads(run(work/'floats'))
         counts=json.loads(run(exe,cwd=work/'workspace'))
         assert min(counts)>=1000000
-        results=dict(zip(['targets','vector','digest','input'],counts))
+        results=dict(zip(['targets','vector','digest','input','extents'],counts))
         for name,(n,d,ulp) in zip(['ceilf','hypotf'],floats):
             assert n==1000000
             results[name]=dict(libm_matches=n,platform_differences=d,max_ulp=ulp)

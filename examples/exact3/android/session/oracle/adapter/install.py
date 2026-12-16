@@ -7,11 +7,18 @@ def install(crate,work):
     (crate/"examples/harvest.rs").unlink(missing_ok=True)
     abi=work/'abi/android_session.rs'
     from adapter.trace import trace
+    for name in ('queue','packet','registry'):
+        os.environ['ANDROID_'+name.upper()]=str(trace(work/(name+'abi')/(name+'.rs'),work,prefix=name+'_'))
     os.environ['ANDROID_OWNER']=str(trace(work/'appabi/app.rs',work,owner=True))
     os.environ['ANDROID_BINDINGS']=str(trace(abi,work))
     os.environ['ANDROID_LIB']=str(work)
+    os.environ['ANDROID_VERIFY']=str(Path('oracle/adapter/dependence.py').resolve())
     os.environ['ANDROID_COMMIT_ROW']=str(Path('vendor/motion/oracle/commit_rows.rs').resolve())
     (crate/'build.rs').write_text("""fn main() {
+    let verify=std::env::var("ANDROID_VERIFY").unwrap();
+    println!("cargo:rerun-if-changed=src");
+    println!("cargo:rerun-if-changed={verify}");
+    assert!(std::process::Command::new("python3").args(["-B",&verify]).status().unwrap().success());
     println!("cargo:rustc-link-search=native={}",std::env::var("ANDROID_LIB").unwrap());
     println!("cargo:rustc-link-lib=static=android_session");
     println!("cargo:rustc-link-lib=static=app");
@@ -78,7 +85,7 @@ def install(crate,work):
     s=s.replace('if (header.revision, header.generation) != (revision, generation) {','let action=ffi::and_settle(header.revision,header.generation,revision,generation,ok).unwrap();\n    if action==0 {')
     s=s.replace('state.post_settlement(header, ok)?','state.post_settlement(header, action==1)?')
     s=chunk(s,'    pub fn control_record','/// One kind byte',code('control.rs'))
-    s=chunk(s,'    let input = match bytes','            let shown =','''    let request=ffi::and_input(bytes,&state.k).unwrap();
+    s=chunk(s,'    let input = match bytes','            let shown =','''    let request=ffi::and_input(&bytes[..bytes.len().min(6)],&state.k).unwrap();
     let input = match request>>32 {
         0 => {
             let node=request as u32;

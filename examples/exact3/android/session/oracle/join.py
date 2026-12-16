@@ -16,7 +16,10 @@ def audit():
         q=p.relative_to('vendor')
         src=base/q.relative_to('base') if q.parts[0]=='base' else Path('../..')/q
         assert p.read_bytes()==src.read_bytes(),(p,src)
-        if q.parts[0]=="base":print(p,"matches",base.name)
+        if 'base' in q.parts:
+            published=base.joinpath(*q.parts[q.parts.index('base')+1:])
+            assert p.read_bytes()==published.read_bytes(),(p,published)
+            print(p,"matches",base.name)
     print('Verified vendor files, base snapshot',base.name)
     return base.name
 

@@ -1,12 +1,12 @@
 from pathlib import Path
 import re
-def trace(src,work,owner=False,codec=False):
+def trace(src,work,owner=False,codec=False,prefix=""):
     # Each test thread records its first successful return from each K
     # entry. Unnamed engine threads have their own trace and earn no
     # per-case credit. Only the scratch bindings are instrumented.
     names=set()
     def hit(m):
-        name=m[1]
+        name=prefix+m[1]
         names.add(name)
         return m[0]+f'''
     std::thread_local! {{ static SEEN:std::cell::Cell<bool>=const{{std::cell::Cell::new(false)}}; }}
@@ -18,6 +18,12 @@ def trace(src,work,owner=False,codec=False):
             log.write_all(line.as_bytes()).unwrap();
         }}
     }}'''
+    if prefix:
+        text=re.sub(r'pub fn r#(\w+)\(.*?\n(?:        [^\n]*\n)*?        status\(\(pair >> 32\) as u32\)\?;',hit,src.read_text())
+        assert names
+        path=src.with_name('traced_'+src.name)
+        path.write_text(text)
+        return path
     if owner:
         text=re.sub(r'pub fn r#(copy|length|retain)\(.*?\n(?:        [^\n]*\n)*?        status\(\(pair >> 32\) as u32\)\?;',hit,src.read_text())
         assert names=={'copy','retain','length'}

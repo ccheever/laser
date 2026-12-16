@@ -16,7 +16,7 @@ vectors=Path('oracle/vectors.tsv')
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 commands=[]
 
-def run(*args,cwd=None):
+def run(*args,cwd=None,suite_run=False):
     cmd=list(map(str,args))
     name=' '.join(cmd).replace(laser,'$LASER').replace(str(work),'$BUILD').replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
     if Path.cwd().name=='motion':name='(cd vendor/motion && '+name+')'
@@ -26,7 +26,8 @@ def run(*args,cwd=None):
     commands.append(name)
     print(name[:190],flush=True)
     p=subprocess.run(cmd,cwd=cwd,text=True,capture_output=True)
-    if p.returncode:
+    if p.returncode and not (suite_run and p.returncode==101 and 'test result: FAILED.' in p.stdout
+                             and 'could not compile' not in p.stderr and 'process didn' not in p.stderr):
         (work/'failed.log').write_text(p.stdout+p.stderr)
         print((p.stdout+p.stderr)[-3000:])
         p.check_returncode()
@@ -44,34 +45,44 @@ def setup():
     if mode=='harvest': vectors.write_text(data)
     if not data or data!=vectors.read_text(): raise ValueError('Rust vectors changed')
 
-def suite(package):
+def outcome(package,stock):
+    flags=['--all-features'] if package=='exact-android-session' else []
+    output=run('cargo','test','--offline','--locked','--no-fail-fast','-p',package,*flags,cwd=tree,suite_run=True)
+    (work/(('stock-' if stock else '')+package+'.log')).write_text(output)
+    counts=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',output)
+    names={name:state for name,state in re.findall(r'^test (.*?)(?: - should panic)? \.\.\. (ok|FAILED|ignored)(?:, .*)?$',output,re.M)}
+    for i,state in enumerate(['ok','FAILED','ignored']):
+        assert sum(x==state for x in names.values())==sum(int(row[i]) for row in counts),(package,state)
+    assert names and 'ok' in names.values()
+    return names
+
+def suite(package,stock):
     flags=['--all-features'] if package=='exact-android-session' else []
     log=work/(package+'.tsv')
     log.unlink(missing_ok=True)
     env['ANDROID_TRACE']=str(log)
-    output=run('cargo','test','--offline','--locked','-p',package,*flags,cwd=tree)
-    (work/(package+'.log')).write_text(output)
-    counts=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',output)
-    assert counts and sum(int(a) for a,b in counts)>0
+    names=outcome(package,False)
+    if stock is not None:
+        assert names==stock,(package,names.items()^stock.items())
     hits=collections.defaultdict(set)
     for row in log.read_text().splitlines():
         case,entry=row.split('\t')
         hits[case].add(entry)
     entries=set.union(*hits.values())
-    cases=set(re.findall(r'^test (.*?)(?: - should panic)? \.\.\. ok$',output,re.M))
-    assert len(cases)==sum(int(a) for a,b in counts)
+    cases={case for case,state in names.items() if state=='ok'}
     if mode=='all':
         Path('oracle',package+'.tsv').write_text('case\treturned entries\n'+''.join(
             case+'\t'+','.join(sorted(hits[case]))+'\n' for case in sorted(cases) if hits[case]))
     if flags:
-        required={'retain','copy','and_input','and_range','and_step','and_targets','and_draw','and_gate','and_start','and_slop','and_digest','and_control','and_handle','and_sample','ew_step','and_seed','and_events','and_wake','and_shutdown','and_run','and_worker','del_session','del_slot','del_release_json'}
+        required={'retain','copy','and_input','and_range','and_step','and_targets','and_draw','and_gate','and_start','and_slop','and_digest','and_control','and_handle','and_sample','ew_step','and_seed','queue_enqueue','queue_read','queue_remove','queue_strings','packet_append','packet_receive','and_wake','and_shutdown','and_run','and_worker','del_session','del_slot','del_release_json'}
         assert 'plan_adapter_decode' in hits['malformed_plan_creation_is_refused']
         assert required<=entries,required-entries
         assert all(hits[c] for c in cases),[c for c in cases if not hits[c]]
     else:
         chart=set.union(*(v for k,v in hits.items() if 'notes_assistant_ffi_streams_x3wd_chart_and_x3rs_islands_end_to_end' in k))
         assert {'and_targets','and_draw','and_step','vector_decode_runtime'}<=chart,chart
-    return dict(named_cases_calling_k=len([c for c in cases if hits[c]]),entries=sorted(entries),passed=sum(int(a) for a,b in counts),ignored=sum(int(b) for a,b in counts))
+    return dict(named_cases_calling_k=len([c for c in cases if hits[c]]),entries=sorted(entries),passed=len(cases),ignored=list(names.values()).count('ignored'),
+                failures=sorted(k for k,v in names.items() if v=='FAILED'),matches_stock=stock is not None)
 
 def check():
     if mode=="bench":
@@ -121,22 +132,29 @@ def check():
         host=platform.platform(),commands=commands,snapshot=snapshot,rung1=proofs,
         differential=dict(tests=report['passed'],arms=report['arms'],wasm=n,
             vectors=collections.Counter(r.split('\t')[0] for r in vectors.read_text().splitlines())))
+    packages=['exact-android-session','exact-sdui-server']
+    stock={}
     if mode=='all':
+        from commit import compare
+        result['commit_traces']=compare(run,work,1000000)
         from edges import edges
         result['float_edges']=edges(run,work,1000000)
         result['generated_native']=generated(run,work,crate)
+        stock={p:outcome(p,True) for p in packages}
     if mode!='harvest':
         rust=Path(env['RUST_TREE']).resolve()
         shutil.copytree(rust/'android/session',crate,dirs_exist_ok=True)
         motion.restore(tree,rust)
         result['motion']=motion.build(run,work,tree)
         install(crate,work)
+        from adapter import dependence
+        result['adapter_controls']=dependence.check(run,work,crate,rust)
         delivery_host.install(run,work,tree,rust)
         result['plan_codec_files']=plan.build(run,work,tree)
         for root in ['android/session/tests','sdui/server/tests','android/session/src/session/tests.rs','android/session/src/jni/tests.rs']:
             files=[rust/root] if root.endswith('.rs') else (rust/root).rglob('*.rs')
             for f in files: assert f.read_bytes()==(tree/f.relative_to(rust)).read_bytes()
-        result['integration']={p:suite(p) for p in ['exact-android-session','exact-sdui-server']}
+        result['integration']={p:suite(p,stock.get(p)) for p in packages}
     if mode!='all':return
     result['mutations_refused'],result['targeted_refused']=sweep(run,pin)
     Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')

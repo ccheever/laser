@@ -13,7 +13,7 @@ impl Packet {
         let mut current=Self::segment();
         for mut field in fields {
             loop {
-                let (src,rest)=field.split_at(field.len().min(u32::MAX as usize));
+                let (src,rest)=field.split_at(field.len().min(i32::MAX as usize));
                 if !current.append(0,src,!rest.is_empty()).unwrap(){
                     owners.push_back(current);
                     current=Self::segment();

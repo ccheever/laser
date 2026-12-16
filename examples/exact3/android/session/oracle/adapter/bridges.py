@@ -106,7 +106,17 @@ def bridges(read,save,chunk,code):
     s=chunk(s,'                if state.drain.is_none()', '            });',"                state.drain_buffer(env)\n")
     s=s.replace('out6.len(env)?.min(vals.len())','$crate::ffi::and_output(out6.len(env)? as u64,false).unwrap() as usize')
     s=s.replace('out2.len(env)? >= 2','$crate::ffi::and_output(out2.len(env)? as u64,true).unwrap()==2')
-    save('jni.rs',s)
+    s=s.replace('if input.len(env)? > 5','if !$crate::ffi::and_jni_input(input.len(env)? as u64).unwrap()')
+    s=s.replace('match prop_code {','match $crate::ffi::and_property(prop_code).unwrap() {')
+    s=chunk(s,'            for (i, c) in commits.into_iter().enumerate()', '            Ok(arr.into_raw())',code('commit.rs'))
+    save('jni.rs',s+'''
+#[cfg(feature="gestures")]
+pub fn commit_decimal(value:u64)->String{
+    let mut digits=[0;20];
+    let n=crate::ffi::and_decimal(value,&mut digits).unwrap();
+    String::from_utf8(digits[..n as usize].to_vec()).unwrap()
+}
+''')
     s=read('jni/delivery_entries.rs').replace('sessions: Vec::new()', 'sessions: super::registry()')
     s=s.replace('u64::try_from(val).map_err(|_|','crate::ffi::and_signed(val,false).unwrap().then_some(val as u64).ok_or_else(||')
     s=s.replace('u64::try_from(val)\n        .ok()\n        .filter(|&secs| secs > 0)','crate::ffi::and_signed(val,true).unwrap().then_some(val as u64)')
@@ -203,10 +213,10 @@ def bridges(read,save,chunk,code):
         let ibc_bytes=assets.pop().unwrap();
         let plan_bytes=assets.pop().unwrap();''')
     for both in [True,False]:
-        blob='digest_hex.as_bytes()' if both else '&[]'
+        blob='&digest_hex.as_bytes()[..digest_hex.len().min(65)]' if both else '&[]'
         s=chunk(s,'        let manifest_sha256 = decode_hex','        let id = ReleaseId',f'''        let mut manifest_sha256=[0;32];
         let mut digest=[0;32];
-        match crate::ffi::and_digest(manifest_sha256_hex.as_bytes(),{blob},{str(both).lower()},&mut manifest_sha256,&mut digest).unwrap() {{
+        match crate::ffi::and_digest(&manifest_sha256_hex.as_bytes()[..manifest_sha256_hex.len().min(65)],{blob},{str(both).lower()},&mut manifest_sha256,&mut digest).unwrap() {{
             1=>return Err("invalid manifest_sha256 hex".into()),
             2=>return Err("invalid blob digest hex".into()),
             _=>{{}}

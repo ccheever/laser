@@ -89,6 +89,37 @@ fn test_jni() -> bool:
 	if and_phase(-1)!=3 or and_phase(0)!=0 or and_phase(4)!=4 or and_phase(5)!=3: return false
 	return and_axes(0)==0 and and_axes(1)==1 and and_axes(3)==3 and and_axes(4)==0
 
+@export_abi
+fn test_commit_requests() -> bool:
+	facets no_gc, fuel
+	if and_jni_input(6) or not and_jni_input(5): return false
+	if and_property(-1)!=5 or and_property(4)!=4 or and_property(5)!=5 or and_property(0)!=0: return false
+	var buf:FixedArray[u8,20]=fixed_new()
+	if and_decimal(value:0,edit dst:buf.as_mut_slice())!=1 or buf[0]!=48: return false
+	if and_decimal(value:10,edit dst:buf.as_mut_slice().take_mut(1))!=0: return false
+	if and_decimal(value:18446744073709551615,edit dst:buf.as_mut_slice())!=20: return false
+	if not buf.as_slice().eq_at(0,b"18446744073709551615"): return false
+	for fault in 0..<7:
+		var state=AndroidCommit(step:0,live:0,released:0)
+		var failed=false
+		var live:u32=0
+		var released:u32=0
+		var done=false
+		for i in 0..<10:
+			let op=and_commit_step(edit state:,ok:not failed)
+			if op==10:
+				done=true
+				break
+			if op<7:
+				if failed or op!=i+1: return false
+				if op==fault: failed=true
+				else if op<=3: live+=1
+			else:
+				if op!=7+released: return false
+				released+=1
+		if not done or released!=live: return false
+	return true
+
 // boot
 @export_abi
 fn test_measure() -> bool:

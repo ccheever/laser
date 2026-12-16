@@ -1,5 +1,6 @@
 impl HwuiVectorScene {
     pub fn decode(wire:&[u8], top:u32, bottom:u32, targets:&str, dark:bool) -> Result<Self,&'static str> {
+        let wire=&wire[..wire.len().min(65537)];
         let mut tape = vec![0; wire.len().min(65536)*2+8192];
         let status=ffi::vector_decode_runtime(wire,&mut tape).unwrap();
         if status as u32 != 0 { return Err(ERRORS[status as u32 as usize]) }
