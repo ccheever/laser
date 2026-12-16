@@ -744,3 +744,88 @@ hashes, both tool hashes, the shared module hash and the counts in
 The repository gate passed 22 size checks, issue formatting and
 2,288 references across 337 LLP documents. The run was Linux x86-64.
 The scripts also parse as Python 3.9. This rerun did not use macOS.
+
+## Registration, rebuilds and scalar arguments on Update 7
+
+The lead published registration, rebuild and argument codec providers.
+The runtime source revision selected by the environment is still
+3214567e49a7c269f30b969994aa3e2fde1541a2. The K and Lean binaries are
+recorded in the check receipt. The two new K files are in the group
+join. The lead supplies the shared implementation once in aggregate
+builds. Standalone builds use the same internal projection and the
+lead's diagnostic extraction from the Game Data wire source. The
+private wire fixture verifies the extracted functions against its
+pinned copy and excludes them from its own join. Actual imports in
+a separate scratch build use the lead's shape.py and wire_provider.py
+to generate the provider siblings. Each direct test runs one file,
+checks the test status and the number of cases, and builds for Wasm.
+The Update 7 runner reports complete entries for these two modules.
+
+### src/registry.rs
+
+The four closed projections select Scene, Field, Ordinary and Example.
+The compiler's original module path supplies the hash input including
+the package prefix. The stock program observes each original
+Game::registration and G::Args::shape. The other build receives the
+static lists and the name. Its catalog puts the game first where
+present. K binds the core-first prefix in an arena and matches the
+list IDs and member counts before the host reads any column, resource
+or look. It emits the argument shape through the shared encoder. The
+two builds compare shapes, rates and list and member identities,
+including READS. A skipped bind and a changed tick rate both change
+the comparison. This is a separate four-game check. The original
+Calls fields are defined in sim.rs. The registration API in
+registry.rs accepts open game declarations.
+
+The integrated simulation now routes the three core derived columns
+through the closed rebuild body inside the existing change guard.
+Clearing still happens before a rebuild. The Tree adapter borrows
+link facts and the frames made by the original walk. K owns the
+membership, pose and matrix masks and output arenas. Rust retains
+the typed inputs and writes the returned entities and selected frames
+to Store. Changing the first rebuild count to zero changed the number
+of children inheriting the root's translation from one to zero.
+READS admission still runs before the simulation starts, including
+the no-reads rejection. A missing callback preserves a saved column.
+An actual empty callback clears a derived column. The cache projection
+does not encompass arbitrary scratch, mutation and panic effects.
+
+A million generated catalog cases exercise either list order, wide
+count corruption, unknown game tags, empty and randomly composed
+qualified-name bytes, and exact or short outputs. A separate million
+source passes check all six bodies against an independent Rust row
+filter, including refusal without output publication. The 40 sampled
+changes in closed.lsrk gave 39 refusals. The remaining duplicate-index
+guard is redundant for this game family. A checked list with five
+columns cannot also pass a check for zero or one. The equivalence
+argument is recorded in mutation-survivors.tsv.
+
+### tests/data.rs
+
+The scratch game uses the registered Args type for tag selection.
+Six scalar types enter the K wire reader and writer. The adapter
+converts the decoded word to the requested Rust type and allocates
+the erased Rc. A custom type with identical wire shape still calls
+its own decoder. Camp has unit Args. Its typed row persistence, owned
+and shared allocations, load, rollback and world hash still need
+the live Sim and its Store. No scalar codec is used as an aggregate
+evolution plan.
+
+The alternate entry for the original tests also intercepts scalar
+encode and decode. Its T bound includes 'static for TypeId selection,
+as for Game::Args. This is a test adapter, not a generic replacement
+for the entire game/data crate. An independent structural run keeps
+the previous 14 data decode calls. The scalar entry catches all four
+individual early returns and altered results at the unmodified
+floating-point test. The differential uses a million inputs per tag
+against an evolving Rust Reader followed by finish. Each input checks
+a separate encoding with varied capacity. Diagnostics match in full,
+including the code, offset, reason and complete message. The floating
+comparison admits any NaN in the expected class and otherwise checks
+the entire word. Canonical output bytes include both signs of zero.
+The scalar mutation pass refused all 26 changes.
+
+The original six K implementation samples remain on 91ed8193.
+The 62 resource cases from 3214567e are unchanged. Only closed.lsrk
+and scalar.lsrk were swept for this change. The join's dependency
+finder now retains a named operation passed as a callback.
