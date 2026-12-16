@@ -17,7 +17,26 @@ Requests for other owners are in [NEEDS.md](NEEDS.md).
 
 ## All groups
 
-The integration at 03cc742837 found no pending `## For the lead` requests.
+### Device imports after aa4e82d684
+
+The [device modules](vendor/device/shared/) are now available unchanged
+from cfe368932f. Stage handle.lsrk, shader_key.lsrk and command.lsrk as
+siblings. Import the types named in each function signature explicitly.
+See the [tested consumer](oracle/device_rows.lsrk) and [remaining requests](NEEDS.md).
+
+* **Objects, queue and admission** can use GdHandles, GdHandleSlot and
+  gd_handles_commit/cancel for a generation's handle table. Store a
+  stable resource row plus one as the value. Cancel a refused frame.
+* **Commands, access, windows and present** can use GdTextureDesc,
+  GdColorTarget, GdPresent and GdStream for typed command construction.
+  The writer has no immutable command cursor for executor reads.
+* **Workers and adapter** can use GdShaderKey, GdShaderModules and
+  gd_shader_modules_module to check module liveness before finding a
+  GvShaderEntry. Retain a stable token in the handle table. Positions
+  in the sorted key table can move on insertion. Reflection and
+  verified shader words still need their own backing storage.
+
+The integrations at 03cc742837 and aa4e82d684 found no pending `## For the lead` requests.
 All 94 original and added records passed [the array trial](row-evidence.json).
 For ordinary modules, import the same type on both sides of a mutable
 slice call and pass `edit rows: rows.as_mut_slice()`. For a standalone

@@ -67,10 +67,7 @@ def generate(folder):
                 tests_sha256=sha(folder / "row_tests.lsrk"))
 
 
-def main():
-    folder = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "vulkan_rows"
-    folder.mkdir(exist_ok=True, parents=True)
-    data = generate(folder)
+def verify(folder, unit, data, expected, evidence):
     laser = os.environ["LASER"]
     commands = []
 
@@ -82,18 +79,42 @@ def main():
             raise SystemExit((result.stdout + result.stderr)[:1800])
         return result.stdout
 
-    report = check(json.loads(run([laser, "test", "row_tests.lsrk", "--json"], "native")), "row_tests.lsrk")
-    assert report["passed"] == data["records"]
+    file = unit + ".lsrk"
+    report = check(json.loads(run([laser, "test", file, "--json"], "native")), file)
+    assert report["passed"] == expected
     for target in ("native64", "wasm32"):
-        out = run([laser, "build", "row_tests.lsrk", "--target=" + target, "--release", "--lean"], target)
+        out = run([laser, "build", file, "--target=" + target, "--release", "--lean"], target)
         data[target + "_lean"] = list(map(int, re.search(r"LEAN (\d+)/(\d+)", out).groups()))
     shutil.copyfile("oracle/wasm.cjs", folder / "wasm.cjs")
-    wasm = int(run(["node", "wasm.cjs", "row_tests.wasm"], "node"))
+    wasm = int(run(["node", "wasm.cjs", unit + ".wasm"], "node"))
     assert wasm == report["passed"]
     data.update(compiler=os.environ["K_PIN"], exact3=os.environ["EXACT3_PIN"], tests=wasm,
                 arms=report["arms"], wasm=wasm, commands=commands)
-    Path("row-evidence.json").write_text(json.dumps(data, indent=2) + "\n")
-    print("Verified imported arrays", {k: data[k] for k in ("records", "fields", "leaves", "wasm")})
+    Path(evidence).write_text(json.dumps(data, indent=2) + "\n")
+    print("Verified", unit, "on all four builds,", wasm, "tests", flush=True)
+
+
+def main():
+    base = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+    folder = base / "vulkan_rows"
+    folder.mkdir(exist_ok=True, parents=True)
+    data = generate(folder)
+    verify(folder, "row_tests", data, data["records"], "row-evidence.json")
+
+    # Keep the device graph separate from the historical device and
+    # manifest snapshots embedded in the aggregate production source.
+    folder = base / "vulkan_device_rows"
+    folder.mkdir(exist_ok=True, parents=True)
+    sources = [Path("oracle/device_rows.lsrk")]
+    for unit in ("command", "handle", "shader_key"):
+        file = Path("vendor/device/shared") / (unit + ".lsrk")
+        assert file.read_bytes() == (Path("../device/shared") / file.name).read_bytes(), file
+        sources.append(file)
+    sources.extend(Path("shared") / (name + ".lsrk") for name in ("shader", "objects", "format_properties"))
+    for file in sources:
+        shutil.copyfile(file, folder / file.name)
+    data = dict(sources={str(f): sha(f) for f in sources})
+    verify(folder, "device_rows", data, 2, "device-row-evidence.json")
 
 
 if __name__ == "__main__":

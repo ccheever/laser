@@ -412,3 +412,20 @@ was 50,001,875 ns and the Rust median was 31,639,000 ns. Peak resident
 memory for each was 2,310,144 bytes. The same host was concurrently
 compiling multiple lanes. Individual samples vary widely. These figures
 describe the CPU conversion loop and include no physical Vulkan work.
+
+## Device imports at cfe368932f
+
+The upstream device writer now supplies typed descriptors, 41 command
+constructors and generation-aware handles and shader keys. The unchanged
+vendor copy includes the device's own nested snapshot 007. Its active
+table and types files did not change. The old partial device view and
+bindings were refreshed along with the order file. The [separate consumer](oracle/device_rows.lsrk)
+checks a texture's command operands and Vulkan format capabilities,
+publishes an object, then cancels its destruction and checks the restored
+identity. It also checks a 32-byte shader key through command encoding,
+module binding and a device reset. All four builds passed both tests.
+The caller must import every record in the sibling function signatures
+even when K infers the local variable types. The first attempt omitted
+GdHandles and failed with LSR0203. The corrected imports need no join.
+The command writer supplies no immutable cursor over a finished frame.
+The outstanding reader, reflection and publication work is in [NEEDS.md](NEEDS.md).

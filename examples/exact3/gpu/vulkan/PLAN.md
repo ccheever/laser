@@ -44,6 +44,19 @@ GvResult.status is done 0, request 1, refusal 2, capacity 3 or stale 4.
 Count attempted work in progress and return remaining credit on normal refusal.
 Discard unpublished work on trap and report unknown charge.
 
+### Published device inputs
+
+Keep [device shared modules](vendor/device/shared/) together in scratch.
+Import GdHandle and GdHandles from handle.lsrk, GdShaderKey and the
+module table from shader_key.lsrk, and GdStream and descriptor types
+from command.lsrk. Import result and argument types even if they are
+only inferred in the caller. Use the device generation and index as
+the local GvObjectEntry identity within its namespace. The value stored
+in the handle table can identify the retained object or shader row.
+Check the generation before publishing. See [the working example](oracle/device_rows.lsrk).
+The device writer is usable for frame construction. Reading finished
+commands and owning reflection across frames are separate requests.
+
 ## Owners and dependency order
 
 The needs column describes final links. Ready groups can start on frozen rows

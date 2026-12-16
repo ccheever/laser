@@ -107,6 +107,7 @@ SDK 26 when SDKROOT is unset. Run the commands sequentially in this directory.
 |---|---|
 | ./check.sh | Run all landed checkers, validate group ledgers, test the shared records, link the combined archive and write combined-evidence.json plus lead evidence. |
 | ./check.sh joined or ./check.sh seams | Check the schema, ledgers and joined native and wasm32 library. Run all shared module tests and the joined Wasm result oracle. |
+| ./check.sh rows | Check 94 editable Vulkan record imports and two device integrations on all four builds. |
 | ./check.sh test | Replay the core vectors without Rust sources. Run workers/check.sh test for the worker vectors. |
 | ./check.sh integration | Recapture, compare the native workspaces and trace completed bridge calls. |
 | ./check.sh mutations | Verify the core campaigns, rerun changed inputs and check core semantic faults. |
@@ -132,10 +133,12 @@ The root check prints matching published snapshots for every base copy.
 The formatter used here must match the newest one. Inactive nested copies
 in device and manifest stay byte-identical to those peer trees and are
 checked against their declared snapshot. No nested base file enters
-the Vulkan build.
+the Vulkan build. The [device imports](device-row-evidence.json) exercise
+unchanged handle, command and shader key modules alongside Vulkan
+objects, formats and shader rows. These two tests add no source claims.
 
 The core has 401 lines of K implementation, 487 lines of shared integer
-declarations and 5,044 vendored K lines. Excluded scaffolding consists
+declarations and 6,446 vendored K lines. Excluded scaffolding consists
 of 451 Rust lines and 11 K lines in oracle/adapter, 930 Rust lines,
 164 K lines, 27 Rust template lines and 1,527 Python lines and 18 JavaScript lines directly in oracle,
 and 38 shell lines.
