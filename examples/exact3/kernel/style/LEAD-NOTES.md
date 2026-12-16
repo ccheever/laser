@@ -704,3 +704,60 @@ it for the cell reader. The [root adapter](oracle/adapter/cell_tree.rs)
 borrows fields selected by ks_calc_dependencies and passes them to
 ks_calc_resolve. Preserve the missing-operand marker on status 2.
 Let the environment writer know when both functions are available.
+
+## Handoff at 2eb275736a
+
+### contract/cli
+
+Vendor `computed` through shared/vendor.py for the published
+[StyleNodeRef operation](EXPORTS.md#stylenoderefcomputed_row-for-contractcli).
+The two parameters of `ks_style_node_ref_computed_row` and the four
+projection words per slot remain unchanged. The CLI request accounts
+for 632 lines and the local tree accounts for 1,052. All 96 CLI cases
+matched, including loans from different ancestors. Each of the two
+altered providers failed all 96.
+
+### shapes
+
+Accepted the completed clip, shape and corner rows. Their six private
+dependencies now have no waiting users and are marked adopted. Keep
+the current shared SVG segment provider and the published layouts.
+The other waiting lists exclude the completed paths. The cells row
+was removed in the preceding integration.
+
+### storage
+
+The twelve rows live at the root and the storage header remains
+empty. The combined ledger is aggregate.csv. The root now installs
+`bind_resolved` after the relative adapter. It keeps the sampled
+cell-tree operation for the older environment call because unsampled
+insets would lose their values. The generator and runtime validation
+claims are separate. The parent inventory references the storage
+writer's 20 refused basis faults, with no second sweep.
+
+Use `hold_rows` and `block_pool` for acquiring, detaching, rolling back
+and releasing child blocks. Use `font_math` for the sorted allocation
+and comparison identities, `projection` for row loans, `equivalence`
+for typed comparisons and `field_ids` for schema queries. Keep the
+host Arc alive across the whole exclusive callback. Commit the
+detached result after the last mutable borrow ends and discard it on
+refusal. A live DerefMut cannot be mirrored by a previous K snapshot.
+The typed Rust reexports and schema input beyond one slice remain open.
+
+### environment
+
+Keep the strict publisher and detached inconsistent grids. The two
+new projection records are private to the projection. KsEnv remains
+unchanged. The single remaining path is env.rs at 936 lines.
+
+### calc
+
+Keep the preorder words and stable borrows. Use the original byte
+range for unresolved text. The codec request from validation still
+requires the receiving row converter for a generated setter, including
+relative entries and the held comparison. Keep the dynamic conversion
+in the adapter until that reply is available. A user-defined hash,
+equality, weak upgrade and last-drop observation must be completed
+by the host with the registration pinned. The lookup and retirement
+decisions stay in K. The shared parser still requires one source
+slice. Preserve the over-limit refusal before narrowing.

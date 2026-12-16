@@ -86,6 +86,7 @@ def install(dest,integrated=False):
         end = text.index("#[cfg(test)]", start)
         adapter = Path("oracle/adapter/relative.rs").read_text()
         path.write_text(text[:start]+adapter+"\n"+text[end:])
+        runpy.run_path("storage/oracle/overlay.py")["bind_resolved"](dest)
 
 def compare(cargo,folder,stage,env=None):
     tests={}

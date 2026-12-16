@@ -2362,7 +2362,7 @@ repository check passed in 21.80 seconds across 337 documents and
 The published data index had 111 entries and 130 record links.
 Twenty-five totals still described the earlier handoff. Six totals
 in NEEDS.md also changed, including the completed substitution file.
-The refresh in oracle/ledger.py now takes those numbers from SEAMS.tsv
+The refresh in oracle/style_ledger.py now takes those numbers from SEAMS.tsv
 after resolving paths against the individual group ledgers. The
 assignment, usage notes, record declarations and claim strengths
 are unchanged. An immediate repeat produced identical output.
@@ -2399,3 +2399,23 @@ from −4.50% to +2.75%. The full verification job was active on the
 same host. These samples describe the fallback parser, its ABI and
 the returned Rust string. They cannot establish timing or memory
 parity for the rest of the style crate.
+
+## CLI loan at 2eb275736a
+
+The request for 632 lines of contract/cli is already served by
+[computed.lsrk](shared/linked/computed.lsrk). The published operation
+is unchanged since 024f582ee6. The 1,684 waiting lines include the
+local style tree. After the storage handoff the first consumer run
+stopped at `AssertionError: storage` during source selection. The
+writer had moved twelve ledger rows to the root. Matching those
+assignments there and keeping aggregate.csv separate restored imports.
+The same consumer command replayed all 96 CLI layout fixtures and
+244 lower fixtures on native O3, ASan plus UBSan, Pilot and Node
+Wasm. The two incorrect computed loans failed every CLI case. No
+change to caller sources, layout or producer operation was needed.
+
+The shape group completed three more files. Six published operations
+or records have no remaining waiting path. The parent now installs
+the storage continuation after the relative overlay and references
+the group's basis trials from the parent inventory. The num text
+provider was copied unchanged from the merged numeric crate.

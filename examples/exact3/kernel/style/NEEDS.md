@@ -30,7 +30,7 @@ requests below concern the provider's public interface and reexports.
 | exact-schema | `ScaleRow` | Export immutable row and name spans for iteration in SCALE order. | `src/style/scale.rs` | 796 |
 | exact-schema | `ScaleSource` | Provide source and guideline text spans for measured cells. | `src/style/scale.rs` | 796 |
 | exact-schema | `ScaleValue` | Read the typed scalar, stretch and text payload from a scale cell. | `src/style/scale.rs` | 796 |
-| exact-svg-parse | `Path` | Publish SvgPath and command ranges, length, retention and projection from segment storage. | `src/clip.rs`, `src/corner.rs`, `src/svg/shape.rs` | 721 |
+| exact-svg-parse | `Path` | Publish SvgPath and command ranges, length, retention and projection from segment storage. | `src/svg/shape.rs` | 177 |
 | exact-schema | `text::Paragraph` | Project paragraph flags, font metrics and width offers into the schema text API. | `src/mono_text.rs` | 537 |
 | exact-schema | `text::TextRun` | Expose borrowed text and per-run style spans without a single concatenated u32 end. | `src/mono_text.rs` | 537 |
 | exact-schema | `text::TextStyle` | Make the schema text style row accessible across module calls. | `src/mono_text.rs` | 537 |

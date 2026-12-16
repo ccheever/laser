@@ -331,7 +331,10 @@ It includes the `tree` entry. The [example](shared/oracle/computed_tests.lsrk)
 uses KsTreeBatch, ks_style_node_ref_value, ks_style_node_ref_set,
 ks_style_node_ref_find, ks_style_node_ref_lend,
 ks_style_node_ref_computed_row and ks_style_node_ref_layout.
-The request covers 632 lines in bake/layout.rs.
+The CLI request covers 632 lines in `contract/cli/src/bake/layout.rs`.
+The other 1,052 lines in SEAMS.tsv belong to the local style tree.
+The [consumer check](shared/oracle/consumers.py) compares the full
+layout output and validates the untouched header bytes for this loan.
 
 Allocate four u32 words per tree slot. Slots start at one. The CLI
 owns this buffer alongside the matching published graph and its
@@ -618,9 +621,7 @@ for types that belong to other providers.
 | `wide::Keep` | [KsKeep](shared/types.lsrk) | Retain the holder through the last use of its colors. | 780 |
 | `theme::Entry` | [KsThemeEntry](shared/types.lsrk) | Name and value index the retained text pool. | 757 |
 | `wide::Table` | [KsWideTable](shared/records.lsrk) | Keep live slots, free list, text index, holders and open batches under one writer. | 740 |
-| `BasicShape` | [KsBasicShape](shared/types.lsrk) | The kind controls the coordinate list, radii, center and fill rule. | 651 |
 | `GlyphShadow` | [KsGlyphShadow](shared/types.lsrk) | Keep the color and offset references with the raw blur bits. | 593 |
-| `effects::Effects` | [KsGrammar](shared/types.lsrk) | The effects grammar link flag controls both filter and clip. | 541 |
 | `Monospace` | [KsMonospace](shared/types.lsrk) | Use raw f32 words for the advance, line height and baseline factors. | 537 |
 | `mono_text::ParagraphRows` | [KsParagraphRows](shared/types.lsrk) | Retain paragraph row projections for the entire measurement. | 537 |
 | `mono_text::TextRows` | [KsTextRows](shared/types.lsrk) | Retain text row projections for the entire run. | 537 |
@@ -639,8 +640,7 @@ for types that belong to other providers.
 | `svg::Viewport` | [KsViewport](shared/types.lsrk) | Keep the environment alive while lengths use the raw viewport dimensions. | 353 |
 | `AnimationRange` | [KsAnimationRange](shared/types.lsrk) | The two handles point into the range edge table. | 338 |
 | `RotateAxis` | [KsRotateAxis](shared/types.lsrk) | Pass raw x, y and z float words. | 333 |
-| `CornerShape` | [KsCornerShape](shared/types.lsrk), [KsCorner](shared/types.lsrk) | Use top left, top right, bottom right and bottom left order. | 325 |
-| `corner::KEYWORDS` | [KsCornerKeyword](shared/records.lsrk) | Store the seven name, corner and origin triples in source order. | 325 |
+| `effects::Effects` | [KsGrammar](shared/types.lsrk) | The effects grammar link flag controls both filter and clip. | 322 |
 | `SymbolPalette` | [KsSymbolPalette](shared/types.lsrk) | Retain the ordered color entries. | 305 |
 | `svg::MarkerRef` | [KsMarkerRef](shared/types.lsrk) | Keep the referenced marker text live. | 304 |
 | `RangeEdge` | [KsRangeEdge](shared/types.lsrk) | The offset addresses a pixel or percentage value. | 288 |
@@ -653,8 +653,6 @@ for types that belong to other providers.
 | `decorations::Resolved` | [KsResolved](shared/types.lsrk) | Preserve span order and the provisional flag. | 260 |
 | `decorations::Span` | [KsDecorationSpan](shared/types.lsrk) | Use the name reference and UTF-16 start and end offsets. | 260 |
 | `roles::Installed` | [KsInstalled](shared/types.lsrk) | Retain the installed roles on their owner thread. | 257 |
-| `ClipPath` | [KsClipPath](shared/types.lsrk) | The tag selects the URL, path commands or shape. | 219 |
-| `ClipPath::commands` | [KsSpan](shared/types.lsrk), [KsClipCommand](shared/records.lsrk) | Letter is the ASCII byte. The operand range holds raw f32 words. | 219 |
 | `TimelineName` | [KsTimelineName](shared/types.lsrk) | Keep the name in the text pool. | 214 |
 | `svg::TransformOrigin` | [KsTransformOrigin](shared/types.lsrk) | Retain the x and y length references. | 187 |
 | `control::Range` | [KsRange](shared/types.lsrk) | Preserve all f64 bits. hasStep distinguishes absence from a numeric step. | 180 |
@@ -664,6 +662,11 @@ for types that belong to other providers.
 | `profiled::DeclarationScope` | [KsDeclarationScope](shared/types.lsrk) | Restore the previous declarations on the owner thread. | 129 |
 | `profiled::PROFILED` | [KsSpan](shared/types.lsrk), [KsProfiledValue](shared/types.lsrk) | Store up to 1,024 interned rows in ID order. | 129 |
 | `profiled::Source` | [KsSource](shared/types.lsrk) | Select a named color space or an ICC source with its rendering intent. | 129 |
+| `BasicShape` | [KsBasicShape](shared/types.lsrk) | The kind controls the coordinate list, radii, center and fill rule. | 0 |
+| `CornerShape` | [KsCornerShape](shared/types.lsrk), [KsCorner](shared/types.lsrk) | Use top left, top right, bottom right and bottom left order. | 0 |
+| `corner::KEYWORDS` | [KsCornerKeyword](shared/records.lsrk) | Store the seven name, corner and origin triples in source order. | 0 |
+| `ClipPath` | [KsClipPath](shared/types.lsrk) | The tag selects the URL, path commands or shape. | 0 |
+| `ClipPath::commands` | [KsSpan](shared/types.lsrk), [KsClipCommand](shared/records.lsrk) | Letter is the ASCII byte. The operand range holds raw f32 words. | 0 |
 
 ## Shared paint and property callbacks
 

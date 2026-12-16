@@ -32,19 +32,11 @@ def imports(work,run,laser,arms,execute):
 def waiting():
     """Recompute waiting sizes from the group ledgers without counting a file twice."""
     import csv
-    from ledger import rows
-    with open('coverage.csv') as aggregate:
-        assert list(csv.DictReader(aggregate))==rows(), 'refresh coverage with python3 -B oracle/ledger.py'
-    sizes={}
-    with open("GROUPS.tsv") as stream:
-        for group in csv.DictReader(stream,delimiter="\t"):
-            owner=Path(group['group'])
-            with (owner/'coverage.csv').open() as table:
-                for row in csv.DictReader(table):
-                    if row['status']=='partial':
-                        path=row['rust_path']
-                        assert path not in sizes,path
-                        sizes[path]=int(row['rust_lines'])
+    from style_ledger import rows
+    data=rows()
+    with open('aggregate.csv') as aggregate:
+        assert list(csv.DictReader(aggregate))==data,'refresh aggregate with python3 -B oracle/style_ledger.py'
+    sizes={r["rust_path"]:int(r["rust_lines"]) for r in data if r["status"]=="partial"}
     local=set(sizes)
     requested={}
     with open('shared/consumers.tsv') as stream:

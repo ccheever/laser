@@ -2,22 +2,28 @@
 import csv
 from collections import Counter
 from pathlib import Path
-import os
 import re
+
+def assigned(item):
+    """Storage keeps its twelve rows at the root. Each other writer owns one ledger."""
+    owner=Path(item["group"])
+    with (owner/"coverage.csv").open() as ledger:
+        records=list(csv.DictReader(ledger))
+    if owner.name=="storage":
+        assert not records,"storage claims must appear only at the root"
+        with open("coverage.csv") as ledger:
+            records=list(csv.DictReader(ledger))
+    assert sorted(r["rust_path"] for r in records)==sorted(item["paths"].split(",")),owner
+    return records
+
 
 def rows():
     claims={}
-    with open('GROUPS.tsv') as stream:
-        for item in csv.DictReader(stream,delimiter='\t'):
-            owner=Path(item['group'])
-            with (owner/'coverage.csv').open() as ledger:
-                records=list(csv.DictReader(ledger))
-            assert sorted(r['rust_path'] for r in records)==sorted(item['paths'].split(','))
-            for r in records:
-                name=r['rust_path']
-                assert name not in claims
-                if owner.name=='storage':
-                    r['k_paths']=' '.join(os.path.normpath(owner/p) for p in r['k_paths'].split())
+    with open("GROUPS.tsv") as stream:
+        for item in csv.DictReader(stream,delimiter="\t"):
+            for r in assigned(item):
+                name=r["rust_path"]
+                assert name not in claims,name
                 claims[name]=r
     assert len(claims)==80
     return [claims[p] for p in sorted(claims)]
@@ -42,7 +48,7 @@ def export_index(entries):
         notes[name]=f"|{label}|{links}|{usage}|"
     rows=[]
     for name,kind,_,count,state in entries:
-        if kind!="callback" and state=="published":
+        if kind!="callback" and state in ("published","adopted"):
             rows.append(f"{notes.pop(name)} {int(count):,} |")
     assert not notes, f"review retired exports: {sorted(notes)}"
     return head+marker+"\n".join(rows)+"\n\n"+tail
@@ -94,7 +100,7 @@ def refresh_waiting(data):
 if __name__=='__main__':
     data=rows()
     refresh_waiting(data)
-    with open('coverage.csv','w') as dest:
+    with open('aggregate.csv','w') as dest:
         out=csv.DictWriter(dest,fieldnames=list(data[0]),lineterminator='\n')
         out.writeheader()
         out.writerows(data)

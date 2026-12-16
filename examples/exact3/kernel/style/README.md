@@ -1,6 +1,6 @@
 # exact-kernel-style in Laser K
 
-Experimental port against Exact3 fa6a2bcc. [Aggregate coverage](coverage.csv) and
+Experimental port against Exact3 fa6a2bcc. [Aggregate coverage](aggregate.csv) and
 the group ledgers listed in [GROUPS.tsv](GROUPS.tsv) track implemented
 behavior. See [shared exports](EXPORTS.md), [remaining dependencies](SEAMS.tsv)
 and [provider requests](NEEDS.md). This table specifies the intended interface, including
@@ -698,9 +698,13 @@ Bit 32 plus a length requests scratch capacity. Output shortfall uses
 
 ## Pre-audit checks
 
-The lead ledger combines all sixteen group ledgers. Each group owns
-its paths in its own coverage.csv. Every assigned path appears exactly once. Keep the pixel helper with storage
-and its coverage entry with the rows group.
+[Aggregate coverage](aggregate.csv) combines the twelve
+[storage paths](coverage.csv) at the root with the ledgers from
+the fifteen other groups. Each path appears in one coverage.csv.
+The storage directory keeps a header for compatibility with the
+group runner. Run `python3 -B oracle/style_ledger.py` after a merge
+to update the aggregate and waiting counts. The pixel helper lives
+with storage and its coverage entry belongs to rows.
 
 The generated-input example compares the stock Rust parsers with
 the optimized K library for a million inputs per entry. The pixel
