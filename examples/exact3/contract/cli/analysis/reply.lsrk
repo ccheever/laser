@@ -1,0 +1,25 @@
+from "shared.lsrk" import CliResult
+
+// Publication has four outcomes plus the pending directory request.
+// Expose the selected error prefix even for compile and directory
+// failures. Only a compiled collection is allowed to request the root.
+// A missing map violates the mapped-compile invariant (3).
+@export_abi
+pub fn cli_collection_reply(first, required, tag, errors: u32, mapped, directory: bool, edit result: Slice[u32]) -> u32:
+	if result.len<4: return 2
+	if first>1 or required>1 or tag>2: return 3
+	var reply=CliResult(status: 0,value: tag,progress: 1,remaining: 0)
+	if tag==2 or errors>0:
+		reply.status=1
+		reply.value=errors
+		if first==1 and errors>0: reply.value=1
+	else if not mapped: reply.status=3
+	else if tag==1 and not directory: reply.status=4
+	else if required==1 and tag==0:
+		reply.status=1
+		reply.value=0
+	result[0]=reply.status
+	result[1]=reply.value
+	result[2]=reply.progress
+	result[3]=reply.remaining
+	return reply.status

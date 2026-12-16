@@ -237,3 +237,10 @@ the newest local snapshot. It selected 007. The check matched 32
 rank fixtures and 1,024 generated ID and message pairs. The bridge
 still copies UTF-8 into a batch. Batches split on row boundaries at
 the binding limit. This is not a measured optimization.
+
+[observed] Collection's K reply now distinguishes the mapped-plan
+invariant, required-collection refusal, directory request and error
+prefix. The bridge truncates only at that returned length. Ten native
+cases and 1,024 generated prefix comparisons passed. The stack reply
+uses four u32 words, with four of four sites approved. The provider
+still materializes the admitted plan, errors and canonical directory.
