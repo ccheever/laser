@@ -44,6 +44,42 @@ leaves the arena unchanged. For logical lookup and per-cell levels,
 vendor [shared/runs.lsrk](shared/runs.lsrk) and
 [shared/levels.lsrk](shared/levels.lsrk).
 
+## apple
+
+For apple/src/tier2_text.rs vendor [shared.lsrk](shared.lsrk),
+[shared/prepared_refs.lsrk](shared/prepared_refs.lsrk) and
+[shared/text_pass.lsrk](shared/text_pass.lsrk) as siblings. Import
+the record types in the consumer too. See the
+[tests](shared/text_pass_test.lsrk) for complete call sequences.
+
+| Rust interface | K form and data owner |
+|---|---|
+| Items | The items ID addresses a TeItems row. Keep its text, item, UTF-16 and release tables alive. For construction vendor [shared/item_rows.lsrk](shared/item_rows.lsrk). |
+| PreparedCore and Prepared | Publish the TePreparedCore row ID with te_core_publish. The TePrepared descriptor carries that ID, settings and filter. Use the same TeCoreLease arena for every pass over this core. |
+| LineOffer | te_offer_width returns TeLineOffer with zero indent and Layout filter. Explicit offers use tags 0 for Layout, 1 for MaxContent and 2 for MinContent. |
+| Fitting result | te_pass_fit publishes TeTextBlockMetrics once. Read line_count, height and max_line_width in the TeTextPass row. A metrics-only pass can close here. |
+| Line | te_pass_lines attaches a TeSpan of TeLine rows. te_pass_line returns a live row index or 0xffffffff. Each line retains its glyph and range tables. For visual glyphs vendor [shared/paragraph_runs.lsrk](shared/paragraph_runs.lsrk). |
+
+Keep one append-only pass table and one lease table per layout.
+Use the old table length as the pass index only if te_pass_open
+succeeds. It checks the prepared core against the slot and acquires a
+reference. Failed allocation returns it. A detached owner cannot
+issue new loans. The producer must keep each referenced item, line
+and glyph table immutable while borrowed.
+
+Phase 1 retains the inputs, including width, indent and both filter
+tags. Phase 2 makes the fit readable. Phase 3 also makes the shaped
+lines readable. Supply the actual line table length as available.
+The span must fit and its length must match the measured count.
+The producer may supply the metrics from a materialized layout or
+a prefix walk. The pass does not measure or shape text.
+
+Call te_pass_close once at completion or cancellation. It retires the
+pass in any live phase. Result 0 refuses a bad close, 1 retains the
+core and 2 gives the final release to the caller. Drop the initial
+owner with te_core_drop and owner set. Phase 0 is closed. Discard all
+borrowed IDs on close. No pass index is recycled in the same layout.
+
 ## Flow.cells
 
 Import [flow.lsrk](shared/flow.lsrk). TeFlowSlot carries an index, byte

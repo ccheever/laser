@@ -1,0 +1,67 @@
+from "shared.lsrk" import TePrepared, TeLineOffer, TeTextBlockMetrics, TeSpan
+from "prepared_refs.lsrk" import TeCoreLease, te_core_acquire, te_core_drop
+
+// The pass table and lease table are append-only and belong to one layout.
+// Phase 1 holds a loan, 2 has metrics, 3 also has lines, 0 is retired.
+pub record TeTextPass:
+	slot: u32
+	core: u32
+	items: u32
+	settings: u32
+	filter: u32
+	width: i32
+	indent: i32
+	offer_filter: u32
+	first: u32
+	line_count: u32
+	height: i32
+	max_line_width: i32
+	phase: u32
+
+pub fn te_offer_width(width: i32) -> TeLineOffer:
+	return TeLineOffer(width:, indent: 0, filter: 0)
+
+pub fn te_pass_open(edit rows: Arena[TeTextPass], edit leases: Arena[TeCoreLease], slot, items: u32, prepared: TePrepared, offer: TeLineOffer) -> bool:
+	if slot>=leases.len or items==0xffffffff or prepared.core==0xffffffff: return false
+	if leases.at(slot).core!=prepared.core or offer.filter>2: return false
+	let core=te_core_acquire(edit rows: leases, slot:)
+	if core==0xffffffff: return false
+	if rows.push(TeTextPass(slot:, core:, items:, settings: prepared.settings, filter: prepared.filter, width: offer.width, indent: offer.indent, offer_filter: offer.filter, first: 0, line_count: 0, height: 0, max_line_width: 0, phase: 1)): return true
+	let restored=te_core_drop(edit rows: leases, slot:, owner: false)
+	return false
+
+pub fn te_pass_fit(edit rows: Arena[TeTextPass], index: u32, metrics: TeTextBlockMetrics) -> bool:
+	if index>=rows.len: return false
+	var p=rows.at(index)
+	if p.phase!=1: return false
+	p.line_count=metrics.line_count
+	p.height=metrics.height
+	p.max_line_width=metrics.max_line_width
+	p.phase=2
+	rows[index]=p
+	return true
+
+pub fn te_pass_lines(edit rows: Arena[TeTextPass], index: u32, lines: TeSpan, available: u32) -> bool:
+	if index>=rows.len or lines.start>available or lines.count>available-lines.start: return false
+	var p=rows.at(index)
+	if p.phase!=2 or p.line_count!=lines.count: return false
+	p.first=lines.start
+	p.phase=3
+	rows[index]=p
+	return true
+
+pub fn te_pass_line(rows: Arena[TeTextPass], index, offset: u32) -> u32:
+	if index>=rows.len: return 0xffffffff
+	let p=rows.at(index)
+	if p.phase!=3 or offset>=p.line_count: return 0xffffffff
+	return p.first+offset
+
+pub fn te_pass_close(edit rows: Arena[TeTextPass], edit leases: Arena[TeCoreLease], index: u32) -> u32:
+	if index>=rows.len: return 0
+	var p=rows.at(index)
+	if p.phase==0 or p.slot>=leases.len or leases.at(p.slot).core!=p.core: return 0
+	let result=te_core_drop(edit rows: leases, slot: p.slot, owner: false)
+	if result!=0:
+		p.phase=0
+		rows[index]=p
+	return result

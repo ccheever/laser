@@ -240,3 +240,7 @@ total and cannot identify individual arenas.
   development placement overrides, visual glyph positions, logical
   run ranges and source endpoints. Keep the provider and glyph
   payloads live for the duration of the loan.
+* apple can vendor [text_pass.lsrk](shared/text_pass.lsrk) with
+  [prepared_refs.lsrk](shared/prepared_refs.lsrk) and the
+  [engine schema](shared.lsrk). See the [pass contract](EXPORTS.md#apple)
+  for measurement-only passes, visible line loans and final release.

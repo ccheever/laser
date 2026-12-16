@@ -42,6 +42,7 @@
       "safety.lsrk": "33c84e339513f07b6fe2afe8d57c6971a9afe53d075056a226349ce57e2ecf1c",
       "shape_wait.lsrk": "3dcfb3847c1c192bc0bc850b6b41c4e6a79bc628c7da876dcb1b1a7cc79eded0",
       "source_pieces.lsrk": "b9b37ecbabb92c4a2556ec4f0d7cdc33709e7d0f31e100b38299555bb308279f",
+      "text_pass.lsrk": "a311e214dbc2f59fac42f82e12c941bb990507355a080b1b696bbf473a4bbff6",
       "utf8_loan.lsrk": "75cee2e4e44d0a88f340e2e1118015f2363d9274bb70acab989d583d8693e00b",
       "visitor.lsrk": "c4e11d87041e88302225638f7437ee10cd8f9cfedc21df86077ff4b52a06a50a",
       "alignment_map_test.lsrk": "16841aa44b25a590e5f0a21001ad1a21238b2773f293d2ef921f7d3ecbb7a4fe",
@@ -68,19 +69,20 @@
       "safety_test.lsrk": "71e7cb7091bcc0b34d72d71874c6c57218bcbe4d69e3dffeebc474a1ddeccb20",
       "shape_wait_test.lsrk": "45a16cd9f727a786e3b4968035180741040dce61d8fa90b5ed2fd4954f96b52e",
       "source_pieces_test.lsrk": "1c5c4453db3a24584053b9771d0954e7dd9ddd11d7debd58f89877d8a0c72d1e",
+      "text_pass_test.lsrk": "d3eb9c7f09e8ac4e64146576826605a88081ebe5dc1f971e0bb451c72623ea5b",
       "utf8_loan_test.lsrk": "4eac20f429118de174904f37e8bb6f94f7dcdf5b6b4c8646bd9ef33cfa3dc440",
       "visitor_test.lsrk": "1b653d6e6eb6c9f31d0ffefd1793bb0d91b5f1db6cb2df98b1bedfb7d435fcfc"
     },
-    "passed_per_arm": 30,
+    "passed_per_arm": 32,
     "native64": {
-      "approved": 59,
-      "residual": 0
+      "approved": 73,
+      "residual": 1
     },
     "wasm32": {
-      "approved": 59,
-      "residual": 0
+      "approved": 73,
+      "residual": 1
     },
-    "wasm": 30
+    "wasm": 32
   },
   "joined": {
     "paths": [
@@ -132,13 +134,13 @@
       "edit/source.lsrk",
       "edit/edit.lsrk"
     ],
-    "symbols": 1577,
-    "sha256": "51e09904a282e0bab45e34c6a80962e9d1996e9285b0b7357c7372b183fddb9d",
-    "approved": 2202,
-    "residual": 1226,
+    "symbols": 1584,
+    "sha256": "7079029e618bf391e83c310fd1c9d633e613a2110794728fe04153776bdf184a",
+    "approved": 2214,
+    "residual": 1228,
     "wasm32": {
-      "approved": 2202,
-      "residual": 1226
+      "approved": 2214,
+      "residual": 1228
     }
   }
 }

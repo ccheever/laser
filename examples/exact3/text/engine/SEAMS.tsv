@@ -23,5 +23,6 @@ bidi::Status / isolate links	map	text/engine/src/bidi.rs,text/engine/src/bidi/se
 Independent source endpoints	map	text/engine/src/items.rs,text/engine/src/whitespace.rs	1130	published
 ParagraphState / CachedLine / Restart	object	text/engine/src/edit.rs,text/engine/src/edit/source.rs,text/engine/tests/inline_edits.rs	1117	published
 StyledSource.pieces	storage	text/engine/src/edit/source.rs,text/engine/src/edit.rs,text/engine/tests/inline_edits.rs	1117	published
+Items / Line / LineOffer / Prepared / PreparedCore	object	apple/src/tier2_text.rs	864	published
 LineCursor / visitor	callback	text/engine/src/lines/walk.rs	751	published
 UTF8 scan loan	storage	text/engine/src/grapheme.rs,text/engine/src/linebreak.rs	455	published

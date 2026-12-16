@@ -177,3 +177,43 @@ shared/paragraph_runs.lsrk	45	1	>=	>	refused	1
 shared/paragraph_runs.lsrk	45	1	false	true	refused	1
 shared/paragraph_runs.lsrk	45	1	index>=rows.len	false	refused	1
 shared/paragraph_runs.lsrk	51	1	true	false	refused	1
+shared/text_pass.lsrk	25	1	or	and	refused	1
+shared/text_pass.lsrk	25	1	false	true	refused	1
+shared/text_pass.lsrk	25	1	slot>=leases.len or items==0xffffffff or prepared.core==0xffffffff	true	refused	0
+shared/text_pass.lsrk	25	1	or	and	refused	1
+shared/text_pass.lsrk	25	1	>=	>	refused	1
+shared/text_pass.lsrk	26	1	>	>=	refused	1
+shared/text_pass.lsrk	26	1	or	and	refused	1
+shared/text_pass.lsrk	26	1	leases.at(slot).core!=prepared.core or offer.filter>2	false	refused	0
+shared/text_pass.lsrk	26	1	!=	==	refused	1
+shared/text_pass.lsrk	26	1	leases.at(slot).core!=prepared.core or offer.filter>2	true	refused	1
+shared/text_pass.lsrk	26	1	false	true	refused	0
+shared/text_pass.lsrk	28	1	==	!=	refused	1
+shared/text_pass.lsrk	28	1	false	true	refused	1
+shared/text_pass.lsrk	28	1	core==0xffffffff	true	refused	0
+shared/text_pass.lsrk	30	1	false	true	refused	1
+shared/text_pass.lsrk	34	1	>=	>	refused	0
+shared/text_pass.lsrk	34	1	index>=rows.len	true	refused	1
+shared/text_pass.lsrk	34	1	index>=rows.len	false	refused	1
+shared/text_pass.lsrk	36	1	!=	==	refused	0
+shared/text_pass.lsrk	36	1	p.phase!=1	false	refused	1
+shared/text_pass.lsrk	36	1	false	true	refused	1
+shared/text_pass.lsrk	45	1	>	>=	refused	1
+shared/text_pass.lsrk	45	1	or	and	refused	1
+shared/text_pass.lsrk	45	1	index>=rows.len or lines.start>available or lines.count>available-lines.start	false	refused	1
+shared/text_pass.lsrk	45	1	false	true	refused	1
+shared/text_pass.lsrk	47	1	or	and	refused	1
+shared/text_pass.lsrk	47	1	!=	==	refused	1
+shared/text_pass.lsrk	47	1	p.phase!=2 or p.line_count!=lines.count	false	refused	1
+shared/text_pass.lsrk	54	1	index>=rows.len	true	refused	1
+shared/text_pass.lsrk	56	1	p.phase!=3 or offset>=p.line_count	true	refused	0
+shared/text_pass.lsrk	56	1	p.phase!=3 or offset>=p.line_count	false	refused	1
+shared/text_pass.lsrk	60	1	>=	>	refused	1
+shared/text_pass.lsrk	62	1	p.phase==0 or p.slot>=leases.len or leases.at(p.slot).core!=p.core	false	refused	1
+shared/text_pass.lsrk	62	1	==	!=	refused	1
+shared/text_pass.lsrk	62	1	!=	==	refused	1
+shared/text_pass.lsrk	62	1	or	and	refused	1
+shared/text_pass.lsrk	62	1	p.phase==0 or p.slot>=leases.len or leases.at(p.slot).core!=p.core	true	refused	1
+shared/text_pass.lsrk	63	1	false	true	refused	1
+shared/text_pass.lsrk	64	1	result!=0	true	refused	1
+shared/text_pass.lsrk	64	1	!=	==	refused	1
