@@ -16,13 +16,22 @@ def support(original, harvest):
     source = source[:prefix] + macro + source[prefix:]
     if harvest:
         source += extra + Path("oracle/edges.in").read_text()
-    return columns(source, harvest)
+    source = records(columns(source, harvest), harvest)
+    if not harvest:
+        for key in ["fn spread(", "pub fn mean_khz("]:
+            source = replace_body(source, key, "")
+        source += Path("oracle/adapter/numeric.in").read_text()
+    return source
 
 def replace_body(source, key, new):
     start = source.index(key)
     left = source.index("{", start)
     spaces = source[source.rfind("\n", 0, start)+1:start]
     end = source.index("\n" + spaces + "}", left) + len(spaces) + 2
+    # Remove the original item documentation with its implementation.
+    start -= len(spaces)
+    while start and source[:start].splitlines()[-1].lstrip().startswith("///"):
+        start = source.rfind("\n", 0, start-1) + 1
     return source[:start] + new + source[end:]
 
 def columns(source, harvest):
@@ -31,7 +40,7 @@ def columns(source, harvest):
         if harvest:
             source = source.replace(key, key.replace("fn ", "fn original_"))
         else:
-            source = replace_body(source, key, "const _: () = ();" if "ranked" not in key else "const UNUSED: () = ();")
+            source = replace_body(source, key, "")
     left = source.index("    let cycles = |of:")
     right = source.index(" else {", left)
     source = source[:left] + """    let (Some(ours), Some(reference)) = (cycle_column(read[0]), cycle_column(read[1]))""" + source[right:]
@@ -48,3 +57,51 @@ fn sampling_values(plain:&[Option<[u64;3]>], more:&[Option<[u64;3]>], times:u64,
 }
 """
     return source + Path("oracle/adapter/columns.in").read_text() + Path("oracle/adapter/topology.in").read_text()
+
+def records(source, harvest):
+    for key in ["pub fn busy(", "pub fn estimate("]:
+        if harvest:
+            source = source.replace(key, key.replace("fn ", "fn original_"))
+        else:
+            source = replace_body(source, key, "")
+    if not harvest:
+        start = source.index("/// What a process said of itself:")
+        end = source.index("/// Reads a record's rows", start)
+        source = source[:start]+source[end:]
+    source = source.replace("    let mut processes: Vec", "    #[cfg(harvest)]\n    let mut processes: Vec")
+    start = source.index("    for line in record.lines()")
+    end = source.index("    for (line, fields) in later")
+    source = source[:start]+"""    let mut tape = Tape::new(frames);
+    let parsed = (|| -> Result<(),String> {
+""" + source[start:end] + """
+    Ok(())
+    })();
+    tape.finish()?;
+    parsed?;
+""" + source[end:]
+    start = source.index("                let process = said(")
+    end = source.index("\n            }", start)
+    source = source[:start]+"""                let caps = evidence.strip_prefix("capacity ").map(|values|
+                    values.split(',').map(or_none).collect::<Result<Vec<Option<u32>>, _>>()
+                ).transpose().map_err(refused)?;
+                let one = or_none(most).map_err(refused)?;
+                tape.cores(process, one, caps.as_deref());
+                #[cfg(harvest)] {
+                    let row = said(&mut processes, process);
+                    if let Some(c) = caps {row.capacities = c;}
+                    row.most = one;
+                }""" + source[end:]
+    source = source.replace("                said(&mut processes, process).counting = Some(opened);",
+                            """                tape.counters(process, opened);
+                #[cfg(harvest)] {
+                    said(&mut processes, process).counting = Some(opened);
+                }""")
+    start = source.index("                held_to(&read")
+    end = source.index("                sets[at].blocks.push",start)
+    source = source[:start]+"""                tape.push(process, line, at, sets[at].blocks.len(), held, &read);
+                #[cfg(harvest)] {
+                    let row = said(&mut processes, process);
+                    tape.reference(held_to(&read, &sets[at], row, frames), row.most);
+                }
+""" + source[end:]
+    return source + Path("oracle/adapter/record.in").read_text()

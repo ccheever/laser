@@ -67,3 +67,56 @@ fn whole_columns() {
         }
     }
 }
+
+#[test]
+fn record_boundaries() {
+    let block = Block {
+        frames:2, times:[1.,2.,1.], drained:2., ends:[Some(1);2], cores:vec![(1,2)], changes:0,
+        mhz:None, capacity: Some(5.), switches:None, clocks:[None;2], counted:[Some([1,2,2]);2],
+        threads:None, spent:[None;2],
+    };
+    let mut b = block.clone();
+    b.times=[0.,0.,0.];
+    b.derived();
+    for k in 0..24 {
+        let mut b = block.clone();
+        let mut process = Process {most:Some(1), counting:Some([true,true]), capacities:vec![Some(1), Some(5)]};
+        let mut held = true;
+        match k {
+            0 => b.times[2]=0.,
+            1 => b.drained=1.999499,
+            2 => b.drained=1.9995,
+            3 => b.cores[0].1=1,
+            4 => b.ends[0]=None,
+            5 => b.changes=3,
+            6 => b.capacity=Some(4.),
+            7 => process.most=None,
+            8 => b.ends[1]=None,
+            9 => process.counting=None,
+            10 => b.counted[0]=None,
+            11 => b.counted[0]=Some([1,3,2]),
+            12 => process.counting=Some([true,false]),
+            13 => b.counted[1]=None,
+            14 => b.counted[1]=Some([1,3,2]),
+            15 => {process.capacities[1]=None; b.capacity=None;}
+            16 => {process.capacities.truncate(1); b.capacity=None;}
+            17 => {b.changes=2; held=false;}
+            18 => {b.cores.clear(); held=false;}
+            19 => b.changes=1,
+            20 => {b.cores=vec![(0,1),(1,1)]; b.capacity=Some(3.); b.changes=1;}
+            21 => {b.counted=[None;2]; process.counting=None;}
+            22 => {b.cores=vec![(0,2)]; b.changes=1; b.capacity=Some(1.);}
+            _ => {}
+        }
+        let set = Set {process:"a".into(),workload:"x".into(),held,executor:"vulkan".into(),blocks:vec![]};
+        let mut tape=Tape::new(2);
+        tape.cores("a", Some(7), Some(&[]));
+        tape.counters("b", [false,false]);
+        tape.cores("a", process.most, Some(&process.capacities));
+        if let Some(counting)=process.counting {tape.counters("a", counting);}
+        tape.cores("a", process.most, None);
+        tape.push("a", "first", 0, 0, held, &b);
+        tape.reference(held_to(&b,&set,&process,2),process.most);
+        let _ = tape.finish();
+    }
+}

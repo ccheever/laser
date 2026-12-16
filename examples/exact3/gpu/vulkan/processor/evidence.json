@@ -113,10 +113,10 @@
   "observations": {
     "version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "lean": {
-      "approved": 107,
-      "total": 189,
-      "residual": 82,
-      "sha256": "7d1e04ab08ea9ec4e092b5463b663fb693687eee6ef38bff7038425dabfaf09a"
+      "approved": 189,
+      "total": 330,
+      "residual": 141,
+      "sha256": "59cb2948d1dbb62f80495770794e68813c36ec5fe7eb7a9d29f387926c6a55ab"
     },
     "native": {
       "tests": [
@@ -137,6 +137,10 @@
         "processor::identity_fields": {
           "gv_processor_identity": 4
         },
+        "processor::record_boundaries": {
+          "gv_processor_block": 25,
+          "gv_processor_record": 24
+        },
         "processor::topology": {
           "gv_processor_rank": 31
         },
@@ -148,55 +152,136 @@
           "gv_processor_identity": 6
         },
         "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused": {
-          "gv_processor_exact": 24
+          "gv_processor_exact": 24,
+          "gv_processor_block": 4419,
+          "gv_processor_record": 14
         },
         "processor_tests::seeded_cores_rows_carry_the_evidence_the_judge_reads": {
           "gv_processor_exact": 4,
+          "gv_processor_block": 384,
           "gv_processor_rank": 23
         },
         "processor_tests::seeded_count_is_judged_by_its_whole_numbers_from_the_writer_to_the_judge": {
-          "gv_processor_exact": 32
+          "gv_processor_exact": 32,
+          "gv_processor_block": 3552,
+          "gv_processor_record": 3
         },
         "processor_tests::seeded_cycles_counter_opens_and_counts_where_the_instructions_are_refused": {
           "gv_processor_rank": 2,
-          "gv_processor_delta": 4
+          "gv_processor_delta": 4,
+          "gv_processor_block": 2
         },
         "processor_tests::seeded_discarded_attempt_s_rows_are_not_the_record_s_and_the_retake_is_judged": {
-          "gv_processor_exact": 8
+          "gv_processor_exact": 8,
+          "gv_processor_block": 864,
+          "gv_processor_record": 1
         },
         "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged": {
           "gv_processor_exact": 22,
+          "gv_processor_block": 2352,
+          "gv_processor_record": 2,
           "gv_processor_rank": 1
         },
         "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads": {
-          "gv_processor_exact": 12
+          "gv_processor_exact": 12,
+          "gv_processor_block": 1345,
+          "gv_processor_record": 2
         },
         "processor_tests::the_sampling_row_is_the_difference_of_its_blocks_medians": {
           "gv_processor_sampling": 4
         }
       },
       "bypasses_refused": [
+        "gv_processor_block",
+        "gv_processor_record",
         "gv_processor_delta",
         "gv_processor_identity",
         "gv_processor_rank",
         "gv_processor_exact",
         "gv_processor_sampling"
       ],
-      "sha256": "4e94bc249b88b027ad225bb01bb4ad8efbe11eb79dc2f98e6011d1ecc3f28030"
+      "sha256": "455eaf582855b0df54d5429e6f32813674c11d81ee7b4165e14ef50a5efc13af"
     },
     "replay": {
-      "vectors": 175,
-      "tests": 33,
+      "vectors": 309,
+      "tests": 51,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
       "wasm_lean": [
-        466,
-        604
+        674,
+        889
       ],
-      "wasm": 33
+      "wasm": 51
+    },
+    "suite": {
+      "stock": 59,
+      "adapter": 59,
+      "processor": 9,
+      "tests": [
+        "a_closed_diagnostic_pipe_preserves_the_unfinished_generation",
+        "a_fresh_bake_removes_no_saved_cache_and_its_warm_launch_follows_its_cold_launch",
+        "a_phone_is_given_no_test_that_injects_a_fault",
+        "a_phone_that_discards_every_launch_ends_the_reading_by_name",
+        "a_phone_that_stays_hot_ends_the_reading_by_name",
+        "a_turned_surface_is_refused_by_name_until_the_identity",
+        "a_variant_baked_afresh_leaves_the_record_one_row_for_each_launch",
+        "a_window_resized_before_loss_can_be_repaired_after_recovery",
+        "an_unread_warm_launch_keeps_its_variant_s_other_rows",
+        "another_images_memory_error_keeps_the_previous_fence",
+        "blocking_presentation_sample",
+        "every_three_image_order_closes_each_given_fence",
+        "ffi::idle_alone_cannot_release_a_chain_with_a_given_fence",
+        "frame_bar_tests::neither_sitting_of_the_phone_carries_the_evidence_the_frame_bar_is_read_from",
+        "judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
+        "judge::frame_bar::tests::seeded_frame_bar_reads_the_held_set_s_cycles_and_no_other_reading",
+        "judge::frame_bar::tests::seeded_frame_whose_evidence_the_record_does_not_carry_is_unread",
+        "judge::frame_bar::tests::seeded_one_cycle_over_in_a_block_is_missed_by_whole_numbers",
+        "judge::frame_bar::tests::seeded_process_that_did_not_finish_is_unread",
+        "judge::frame_bar::tests::seeded_record_with_one_process_unread_is_not_met_by_the_other_two",
+        "judge::frame_bar::tests::seeded_rows_that_contradict_each_other_are_unread",
+        "judge::seeded_changes_to_a_complete_record_are_each_one_finding",
+        "judge::seeded_launch_whose_parts_exceed_its_whole_is_refused - should panic",
+        "judge::seeded_malformed_row_of_the_frame_bar_s_kinds_is_unread_and_never_a_panic",
+        "judge::seeded_readings_over_each_admission_threshold_are_refused",
+        "judge::seeded_record_with_no_count_is_unread_through_every_entry_that_judges_a_vulkan_frame",
+        "judge::seeded_vulkan_cold_launch_is_judged_on_the_whole_and_its_submission_is_a_reading",
+        "judge::seeded_vulkan_readings_over_each_of_its_thresholds_are_refused",
+        "judge::seeded_vulkan_record_without_the_whole_is_unread_on_its_cold_bar",
+        "launch_table_tests::seeded_changed_later_sitting_is_refused_as_the_sittings_table - should panic",
+        "launch_table_tests::seeded_changed_reading_is_refused_as_the_rows_table - should panic",
+        "launch_table_tests::seeded_changed_spans_of_a_phone_are_refused_as_its_spans_table",
+        "launch_table_tests::seeded_changed_whole_row_is_refused_as_the_spans_table - should panic",
+        "launch_table_tests::the_launch_tables_are_the_phones_rows",
+        "processor_tests::a_core_s_identity_is_read_from_its_part_of_cpuinfo",
+        "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused",
+        "processor_tests::seeded_cores_rows_carry_the_evidence_the_judge_reads",
+        "processor_tests::seeded_count_is_judged_by_its_whole_numbers_from_the_writer_to_the_judge",
+        "processor_tests::seeded_cycles_counter_opens_and_counts_where_the_instructions_are_refused",
+        "processor_tests::seeded_discarded_attempt_s_rows_are_not_the_record_s_and_the_retake_is_judged",
+        "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged",
+        "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads",
+        "processor_tests::the_sampling_row_is_the_difference_of_its_blocks_medians",
+        "seeded_changed_cold_submission_is_refused_as_the_bar_table",
+        "seeded_parts_of_the_adreno_620_record_are_unread_and_not_met",
+        "seeded_parts_of_the_adreno_722_record_are_unread_and_not_met",
+        "seeded_turn_the_executor_cannot_see_is_not_refused - should panic",
+        "seeded_warm_launches_not_held_to_the_cache_are_refused",
+        "seeded_wholes_are_judged_in_the_bar_table_with_the_submissions_beside_them",
+        "the_adreno_620_record_meets_every_bar_in_every_process",
+        "the_adreno_722_record_meets_every_bar_in_every_process",
+        "the_bar_table_is_the_judge_s_findings",
+        "the_frame_reading_s_processes_are_walked_dry_and_run_a_test_that_is_dealt_nothing",
+        "the_two_clocks_table_is_the_software_drivers_reading",
+        "timing::tests::a_zero_actual_present_time_is_not_reported",
+        "timing::tests::seeded_unbounded_timing_queue_is_refused - should panic",
+        "timing::tests::seeded_zero_actual_present_time_is_a_shown_time - should panic",
+        "timing::tests::the_eleventh_picture_evicts_the_oldest",
+        "unsafe_code_stays_in_the_ffi_module"
+      ],
+      "dependent": "No library edge to private test support. Linux gpu-census belongs to the root overlay."
     },
     "commands": [
       {
@@ -218,6 +303,14 @@
       {
         "command": "GV_TRACE=$S/trace $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 processor --test-threads=1",
         "exit": 0
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_block $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::record_boundaries",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_record $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::record_boundaries",
+        "exit": 101
       },
       {
         "command": "GV_BYPASS=gv_processor_delta $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::counter_endpoints",
@@ -249,6 +342,18 @@
       },
       {
         "command": "node ../oracle/wasm.cjs $S/portable.wasm",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --release --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-vulkan -- --test-threads=1",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 -O --crate-type=rlib --crate-name bridge $S/abi/observations.rs -L native=$S -lstatic=observations -o $S/libadapter.rlib",
+        "exit": 0
+      },
+      {
+        "command": "RUSTFLAGS=--extern bridge=$S/libadapter.rlib --check-cfg=cfg(harvest) cargo test --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan -- --test-threads=1",
         "exit": 0
       }
     ]

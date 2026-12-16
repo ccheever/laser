@@ -8,6 +8,7 @@ import shutil
 import sys
 from pathlib import Path
 from prepare import support
+import integration
 
 sys.path.insert(0, "../oracle")
 import fault_run
@@ -30,7 +31,7 @@ def build():
     unit.write_text(src)
     out = run([laser, "build", unit, "--release", "--lean", "--emit-abi", s / "abi",
                "--static-lib", s / "libobservations.a"], "typed-lean")
-    yes, total = map(int, re.search(r"(\d+)/(\d+) CheckIr", out).groups())
+    yes, total = map(int, re.search(r"LEAN (\d+)/(\d+)", out).groups())
     (s / "unit.lsrk").write_text(src)
     return dict(approved=yes, total=total, residual=total-yes, sha256=fault_run.digest(src.encode()))
 
@@ -106,9 +107,11 @@ def main():
     version = run([laser,"--version"],"version").strip()
     assert "git="+os.environ["K_PIN"] in version
     stats = dict(version=version, lean=build())
-    entries = re.findall(r"@export_abi\npub fn (gv_\w+)", Path("observations.lsrk").read_text())
+    entries = re.findall(r"@export_abi\npub fn (gv_\w+)", "\n".join(Path(f).read_text() for f in sources if f!="processor.lsrk"))
     stats["native"] = harvest(entries)
     stats["replay"] = replay(entries)
+    assert set(stats["native"]["tests"]) <= stats["native"]["calls"].keys()
+    stats["suite"] = integration.compare(g, stage, s, bindings, stats["native"]["tests"])
     stats["commands"] = g.commands
     data["observations"] = stats
     Path("evidence.json").write_text(json.dumps(data, indent=2)+"\n")

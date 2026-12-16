@@ -46,3 +46,23 @@ median as the low endpoint plus half the distance avoids losing a
 carry when both counts approach u64::MAX. A separate bit retains .5.
 Sampling follows Rust's conversion to f64 before addition. The original
 formatter and assertions check the reconstructed text.
+
+## Process and sample tables
+
+Each checked record now sends its parsed prefix to the K owner. K
+allocates the published GvProcessRecord and GvProcessorBlock arenas,
+updates process evidence in order, and reports how many blocks precede
+the first refusal. The parser reports a later syntax error only after
+that prefix passes. Repeated process metadata keeps prior capacity
+evidence unless a new list was supplied. Generated guards exercise
+truncated transports, repeated keys and reservation failure. The first
+trial imported the shared types after a helper and failed. Moving the
+importing fragment first fixed the build.
+
+The original 59 passing test names also pass in the adapter workspace.
+Only private support is replaced. The suite uses both admission records
+and runs the processor cases with Rust comparison bodies removed. The
+separate harvest stage keeps the Rust bodies for comparison. Live drain
+time changed from run to run. The derived-value loan now carries only
+its actual inputs (CPU, wall and optional MHz). The record check still
+consumes every parsed drain time.

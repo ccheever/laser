@@ -1,0 +1,18 @@
+fn spread(values: impl Iterator<Item=f64>) -> [f64;3] {
+    let mut q = vec![0;3];
+    q.extend(values.map(f64::to_bits));
+    assert_eq!(bridge::gv_processor_spread(&mut q).unwrap(), 0);
+    [q[0], q[1], q[2]].map(f64::from_bits)
+}
+
+pub fn mean_khz(from: &States, to: &States) -> Option<f64> {
+    let mut q = vec![from.len() as u64, 0];
+    for pair in from.iter().chain(to) {
+        q.extend(pair);
+    }
+    match bridge::gv_processor_mean(&mut q).unwrap() {
+        0 => None,
+        1 => Some(f64::from_bits(q[1])),
+        _ => panic!("frequency loan"),
+    }
+}

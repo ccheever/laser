@@ -1,0 +1,122 @@
+impl Block {
+    fn derived(&self) -> (f64, Option<f64>, f64) {
+        // Clock jitter in the drain is not an input to either calculation.
+        let q = vec![0, 0, 0, self.times[0].to_bits(), self.times[1].to_bits(),
+                     self.mhz.unwrap_or_default().to_bits(), self.mhz.is_some() as u64];
+        let (code, values) = observe!(gv_processor_block, q, {
+            let estimate = self.original_estimate();
+            let off = (self.times[1] - self.times[0]).max(0.);
+            let bits = |v:f64| if v.is_nan() {f64::NAN.to_bits()} else {v.to_bits()};
+            (estimate.is_some() as u32, [bits(self.original_busy()), bits(estimate.unwrap_or_default()), bits(off)])
+        });
+        assert!(code < 2);
+        (f64::from_bits(values[0]), (code == 1).then(|| f64::from_bits(values[1])), f64::from_bits(values[2]))
+    }
+    pub fn busy(&self) -> f64 { self.derived().0 }
+    pub fn estimate(&self) -> Option<f64> { self.derived().1 }
+}
+
+struct Tape<'a> {
+    words: Vec<u64>,
+    lines: Vec<&'a str>,
+    names: Vec<&'a str>,
+    #[cfg(harvest)]
+    expected: (u32, [u64; 2]),
+}
+
+fn index(names: &[&str], value: &str) -> u64 {
+    names.iter().position(|&s| s == value).unwrap() as u64
+}
+
+impl<'a> Tape<'a> {
+    fn new(frames:u32) -> Self {
+        Self {words:vec![0, 0, frames.into()], lines:vec![], names:vec![],
+              #[cfg(harvest)]
+              expected:(0,[0;2])}
+    }
+
+    fn name(&mut self, value:&'a str) -> u64 {
+        if let Some(i) = self.names.iter().position(|&v|v==value) {return i as u64}
+        self.names.push(value);
+        (self.names.len()-1) as u64
+    }
+
+    fn cores(&mut self, process:&'a str, most: Option<usize>, caps:Option<&[Option<u32>]>) {
+        let id = self.name(process);
+        self.words.extend([0, id, most.map_or(u64::MAX, |n|n as u64), caps.map_or(u64::MAX, |v|v.len() as u64)]);
+        if let Some(values) = caps {
+            self.words.extend(values.iter().map(|n|n.map_or(u64::MAX, u64::from)));
+        }
+    }
+
+    fn counters(&mut self, process:&'a str, opened:[bool;2]) {
+        let id = self.name(process);
+        self.words.extend([1, id, opened[0] as u64, opened[1] as u64]);
+    }
+
+    fn push(&mut self, process:&'a str, line:&'a str, set:usize, slot:usize, held:bool, b:&Block) {
+        let id = self.name(process);
+        self.lines.push(line);
+        self.words.extend([2, id, set as u64, slot as u64, held as u64]);
+        self.words.extend(b.times.map(f64::to_bits));
+        let printed = format!("{:.5}", b.times[2]);
+        let derived = format!("{:.5}", b.derived().2);
+        let fields = [printed.as_str(), derived.as_str()];
+        self.words.extend([b.drained.to_bits(), b.mhz.unwrap_or_default().to_bits(), b.mhz.is_some() as u64,
+                           index(&fields, &printed), index(&fields, &derived)]);
+        self.words.extend(b.ends.map(|v|v.map_or(u64::MAX, |v|v as u64)));
+        self.words.extend([b.changes as u64, b.capacity.is_some() as u64, b.capacity.unwrap_or_default().to_bits()]);
+        for reading in b.counted {
+            let [_, ran, enabled] = reading.unwrap_or_default();
+            self.words.extend([reading.is_some() as u64, ran, enabled]);
+        }
+        self.words.push(b.cores.len() as u64);
+        for &(core, count) in &b.cores {
+            self.words.extend([core as u64, count.into()]);
+        }
+    }
+
+    fn finish(self) -> Result<(),String> {
+        let (code, result) = observe!(gv_processor_record, self.words, self.expected);
+        if code == 0 {
+            assert_eq!(result[0] as usize, self.lines.len());
+            return Ok(());
+        }
+        let why = reason(code, result[1], result[2]);
+        Err(format!("{why}: {}", self.lines[result[0] as usize]))
+    }
+
+    #[cfg(harvest)]
+    fn reference(&mut self, check:Result<(),String>, most:Option<usize>) {
+        if self.expected.0 != 0 {return}
+        if let Err(message) = check {
+            let core = most.unwrap_or_default() as u64;
+            let code = (1..=13).find(|&k| reason(k, core, self.words[2]) == message).unwrap();
+            self.expected.0 = code;
+            if code == 7 {self.expected.1[1] = core;}
+        } else {
+            self.expected.1[0] += 1;
+        }
+    }
+}
+
+fn reason(code:u32, core:u64, frames:u64) -> String {
+    match code {
+        1 => "the time off the processor is not the elapsed less the processor's".into(),
+        2 => "the frames took longer than the block through its drain".into(),
+        3 => format!("its cores hold other than {frames} frames"),
+        4 => "the core changed fewer times than it moved to another".into(),
+        5 => "the capacity is not the mean of its cores'".into(),
+        6 => "a held block of a process that held no core".into(),
+        7 => format!("a held block left core {core}"),
+        8..=13 => {
+            let name = COUNTERS[((code-8)/3) as usize];
+            match (code-8)%3 {
+                0 => format!("a count of {name} where no counter opened"),
+                1 => format!("no count of {name} where its counter opened"),
+                _ => format!("the counter of {name} ran longer than it was enabled"),
+            }
+        }
+        _ => panic!("record transport failure {code}"),
+    }
+}
