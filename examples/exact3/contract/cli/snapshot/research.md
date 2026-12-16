@@ -135,3 +135,46 @@ build including private and malformed cases, and three million seeded
 native comparisons. These counts measure different things. The generated
 sweeps do not run on Pilot or Wasm. The fixed replays do. The mutation
 sample covers at most 40 faults per module and is not exhaustive.
+
+## Integration and failures
+
+The pinned test suite is not green on this host. Both runs use
+`cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2`.
+In the unoptimized stock run the it executable exited abnormally with
+`fatal runtime error: stack overflow, aborting`. The comparison uses
+CARGO_PROFILE_TEST_OPT_LEVEL=2 and CARGO_PROFILE_TEST_DEBUG=0 on both
+sides so the binaries finish. No cases or assertions are filtered from
+either full suite. The individual reruns below are diagnostic only.
+
+The first comparison, before the placement adapter, had 2,276 CLI passes,
+116 failures and two ignored on each side, plus 19 dependent passes.
+The next comparison included all 14 installed K exports. It failed its
+strict equality check. The stock control had 117 failures, adapted had
+116. The only change was resource_clock_advice_grows_with_derives in
+growth.rs. The stock output was `clock advice grew 7.6x for 4x the
+declarations`. The same saved binaries rerun individually reported
+`300 declarations 87.875µs, 1200 402.958µs: 4.6x` on stock and
+`300 declarations 45.125µs, 1200 217.875µs: 4.8x` on adapted. Both
+passed the unchanged limit of 6. The case benchmarks contract-analyze
+on parsed source and does not invoke snapshot. Neither outcome has
+been excluded from the check. The earlier failing evidence is retained
+in the git history.
+
+All 38 snapshot cases passed in the full runs. The test-only probe log
+attributes calls by test thread. Eight of ten activity tests, 23 of 26
+general tests, the sole publication test and the embedded paragraph test
+reached the installed K functions. The two partially reached test files
+therefore stay at rung zero. The publication test fails for both an
+early return and a changed component closure answer. It is the only test
+file marked replayed. All 14 installed operations were observed and all
+28 individual negative controls broke a snapshot assertion or caused a
+test to fail. The full suite still uses Rust for the dependencies and
+unported operations in NOTES.md. The 19 passing dependent cases show
+that the dependent works with the adapted CLI library. There is no
+claim that each dependent case directly invokes snapshot.
+
+The completed mutation sweeps seeded 414 faults. The replays refused
+402 and the 12 remaining rewrites have equivalence arguments in
+mutation-survivors.tsv. The raw outcome of a sweep with equivalent
+survivors is nonzero. The gate requires an exact ledger match, all
+sampled rows and zero timeouts.
