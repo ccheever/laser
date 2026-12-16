@@ -1,8 +1,12 @@
+from "records.lsrk" import PlanCode, PlanText, PlanTable, PlanRange, PlanArgsRow, PlanHandlersRow, PlanEventKind
+from "admission.lsrk" import cl_admit_pending
+from "rows.lsrk" import plan_rows_new
+from "tables.lsrk" import plan_args_append, plan_args_read, plan_handlers_append, plan_handlers_read
 from "types.lsrk" import ClJob, ClTyping
 from "inferred.lsrk" import CtInferred, ct_ty_create, ct_ty_intern, ct_ty_find
 from "occurrences.lsrk" import ClOccurrence, ClInference, cl_occ_add, cl_occ_begin, cl_occ_infer, cl_occ_clear
 from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push
-from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_open, cl_checked_enter, cl_checked_active, cl_checked_emit, cl_checked_admit, cl_checked_leave, cl_checked_finish
+from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_open, cl_checked_enter, cl_checked_active, cl_checked_emit, cl_checked_leave, cl_checked_finish
 from "typed.lsrk" import ClTypedBody
 
 @export_abi
@@ -237,23 +241,29 @@ pub fn cl_handlers_signature(event,control,last,params: Slice[u8],given: u32,edi
     if tag==7 and inner==4: typed[i]=3
   return cl_handlers_payload(event:,params:typed.take(count),bound:given,edit dst:)
 
-fn cl_handlers_admitted(bytes: Arena[u8],start,length: u32,admitted: Slice[u8]) -> bool:
+// The host lends the current code pool and active body ranges.
+// A resumed pool may include bytes deliberately absent from the index.
+// Leave links empty so Plan rebuilds its buckets from the supplied spans.
+fn cl_handlers_store(pool: Slice[u8],spans: Slice[u32],edit code: Arena[u8],edit index: Arena[PlanText]) -> bool:
   facets fuel
-  if length!=admitted.len or start>bytes.len or length>bytes.len-start: return false
-  for i in 0..<length:
-    if bytes.at(start+i)!=admitted[i]: return false
+  if spans.len%2!=0: return false
+  for i in 0..<spans.len/2:
+    let at=spans[2*i]
+    let n=spans[2*i+1]
+    if at>pool.len or n==0 or n>pool.len-at or pool[at+n-1]!=40: return false
+    if not index.push(PlanText(offset:at,len:n,lent:false)): return false
+  for i in 0..<pool.len:
+    if not code.push(pool[i]): return false
   return true
 
-// One closed scalar, one checked type store, one private job. The
-// caller owns the source expression and the string table. The first
-// call previews a body and discards its job. A fresh call commits
-// only after matching every byte returned by the builder.
+// Intern a closed body once in this checked job. The high word is the
+// actual Plan offset, the low word its length. dst receives the body.
 @export_abi
-pub fn cl_handlers_literal(tag,lo,hi,locals,code_id: u32,admitted: Slice[u8],edit dst: Slice[u8]) -> u32:
+pub fn cl_handlers_literal(tag,lo,hi,locals: u32,pool: Slice[u8],spans: Slice[u32],edit dst: Slice[u8]) -> u64:
   facets fuel
-  if locals>65535 or (tag!=0 and tag!=1 and tag!=3 and tag!=4): return CL_NONE
-  if tag!=0 and hi!=0: return CL_NONE
-  if (tag==3 and lo>1) or (tag==4 and lo!=0): return CL_NONE
+  if locals>65535 or (tag!=0 and tag!=1 and tag!=3 and tag!=4): return CL_TAGS_BAD
+  if tag!=0 and hi!=0: return CL_TAGS_BAD
+  if (tag==3 and lo>1) or (tag==4 and lo!=0): return CL_TAGS_BAD
   var rows: FixedArray[u32,5]=fixed_new()
   rows[0]=tag
   rows[3]=lo
@@ -261,35 +271,62 @@ pub fn cl_handlers_literal(tag,lo,hi,locals,code_id: u32,admitted: Slice[u8],edi
   var types: FixedArray[u32,11]=fixed_new()
   var empty: FixedArray[u32,1]=fixed_new()
   let edges=rows.as_slice().take(0)
-  if not ct_ty_create(edit types:types.as_mut_slice(),generation:1): return CL_NONE
+  if not ct_ty_create(edit types:types.as_mut_slice(),generation:1): return CL_TAGS_BAD
   var kind: u32=3
   if tag==1: kind=4
   if tag==3: kind=5
   if tag==4:
-    if ct_ty_intern(edit types:types.as_mut_slice(),edit edges:empty.as_mut_slice(),generation:1,tag:12,first:0,aux:0,items:edges)!=0: return CL_NONE
+    if ct_ty_intern(edit types:types.as_mut_slice(),edit edges:empty.as_mut_slice(),generation:1,tag:12,first:0,aux:0,items:edges)!=0: return CL_TAGS_BAD
     kind=7
   let ty=ct_ty_intern(edit types:types.as_mut_slice(),edit edges:empty.as_mut_slice(),generation:1,tag:kind,first:0,aux:0,items:edges)
-  if ct_ty_find(types:types.as_slice(),generation:1,ty:).status!=2: return CL_NONE
+  if ct_ty_find(types:types.as_slice(),generation:1,ty:).status!=2: return CL_TAGS_BAD
   var visits: Arena[ClOccurrence]=arena_new(0)
   var memo=cl_occ_begin(generation:1)
   let id=cl_occ_add(edit rows:visits,generation:1,node:0,parent:CL_NONE,scope:0)
-  if not cl_occ_infer(edit rows:visits,edit memo:,scope:0,id:,type_id:ty): return CL_NONE
+  if not cl_occ_infer(edit rows:visits,edit memo:,scope:0,id:,type_id:ty): return CL_TAGS_BAD
   var frames: Arena[ClValueScope]=arena_new(0)
   var names: Arena[ClLocalName]=arena_new(0)
   let frame=cl_locals_push(edit frames:,edit names:,generation:1,parent:CL_NONE,scope:0,base:locals,mode:0,motion:false,pairs:edges)
   var state=cl_checked_open(generation:1,checked:0,syntax:0,shapes:0,lowerer:0,builder:0,sites:CL_NONE,options:0)
   var regions: Arena[ClCheckedRegion]=arena_new(0)
   let region=cl_checked_enter(edit state:,edit regions:,frames:,generation:1,owner_id:0,assembler:0,frame:)
-  if not cl_checked_active(state:,regions:,generation:1,region:): return CL_NONE
+  if not cl_checked_active(state:,regions:,generation:1,region:): return CL_TAGS_BAD
   var bodies: Arena[ClTypedBody]=arena_new(0)
   var bytes: Arena[u8]=arena_new(0)
   let body=cl_checked_emit(edit state:,regions:,visits:,generation:1,region:,visit:id,type_id:visits.at(id).inferred_type,rows:rows.as_slice(),edges:,edit scratch:dst,edit bodies:,edit bytes:)
-  if not cl_occ_clear(edit rows:visits,edit memo:) or body==CL_NONE: return CL_NONE
-  let range=bodies.at(body)
-  if code_id!=CL_NONE:
-    if not cl_handlers_admitted(bytes:,start:range.start,length:range.length,admitted:): return CL_NONE
-    if not cl_checked_admit(edit state:,regions:,edit bodies:,generation:1,builder:0,region:,visit:id,body:,code_id:): return CL_NONE
-    if not cl_checked_leave(edit state:,regions:,generation:1,region:): return CL_NONE
-  else if admitted.len!=0: return CL_NONE
-  if not cl_checked_finish(edit state:,generation:1,builder:0,result:code_id,capture:CL_NONE,errors:CL_NONE,warnings:CL_NONE): return CL_NONE
-  return range.length
+  if not cl_occ_clear(edit rows:visits,edit memo:) or body==CL_NONE: return CL_TAGS_BAD
+  var code: Arena[u8]=arena_new(0)
+  var index: Arena[PlanText]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  if not cl_handlers_store(pool:,spans:,edit code:,edit index:): return CL_TAGS_BAD
+  let value=cl_admit_pending(edit state:,regions:,edit bodies:,bytes:,generation:1,builder:0,region:,visit:id,body:,edit code:,edit index:,edit links:)
+  if value.offset==CL_NONE or value.len!=bodies.at(body).length: return CL_TAGS_BAD
+  if not cl_checked_leave(edit state:,regions:,generation:1,region:): return CL_TAGS_BAD
+  if not cl_checked_finish(edit state:,generation:1,builder:0,result:value.offset,capture:CL_NONE,errors:CL_NONE,warnings:CL_NONE): return CL_TAGS_BAD
+  return (as_u64(value.offset)<<32)|as_u64(value.len)
+
+// A handler is a PlanHandlersRow and an argument range, never a
+// property binding. Publish only after validating every completed Code.
+@export_abi
+pub fn cl_handlers_event(event: u8,pool: Slice[u8],edit row: Slice[u32]) -> u32:
+  facets fuel
+  if event>=92 or row.len<2 or row.len%2!=0 or row[0]!=row.len/2-1 or row[1]==CL_NONE: return CL_NONE
+  var args=plan_rows_new(layout:PLAN_LAYOUT_ARGS)
+  var handlers=plan_rows_new(layout:PLAN_LAYOUT_HANDLERS)
+  var cells: Arena[u64]=arena_new(0)
+  for i in 0..<row[0]:
+    let at=row[2+2*i]
+    let n=row[3+2*i]
+    if at>pool.len or n==0 or n>pool.len-at or pool[at+n-1]!=40: return CL_NONE
+    let arg=PlanArgsRow(expr:PlanCode(offset:at,len:n))
+    if not plan_args_append(edit t:args,edit cells:,data:b"",value:arg,limit:CL_NONE): return CL_NONE
+  let item=PlanHandlersRow(event:PlanEventKind(wire:event),action:row[1],args:PlanRange(start:0,len:args.rows))
+  if not plan_handlers_append(edit t:handlers,edit cells:,data:b"",value:item,limit:CL_NONE): return CL_NONE
+  let published=plan_handlers_read(t:handlers,cells:,data:b"",id:0)
+  row[0]=published.args.len
+  row[1]=published.action
+  for i in 0..<published.args.len:
+    let arg=plan_args_read(t:args,cells:,data:b"",id:published.args.start+i)
+    row[2+2*i]=arg.expr.offset
+    row[3+2*i]=arg.expr.len
+  return 1+as_u32(published.event.wire)

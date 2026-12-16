@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/world/src/clocks.rs,91,src,complete,2,clocks.lsrk types.lsrk,Native shim reads OS clocks and executes fallback
-apple/world/src/ffi.rs,1303,src,partial,2,ffi.lsrk session.lsrk store.lsrk,K orders mount text loans and validation and dispatch and release. Rust retains opaque C callbacks and contexts and ObjC layers and executes audio.
+apple/world/src/ffi.rs,1303,src,partial,2,ffi.lsrk wake.lsrk types.lsrk session.lsrk store.lsrk,K selects wake and release slots and orders layer resize and mount. Rust retains foreign WakeFn targets and Arc context and calls objc2/dispatch2 and AudioPull.
 apple/world/src/host.rs,634,src,complete,2,host.lsrk session.lsrk,K owns pacing and reply and refusal queues and layer operations. Host executes atomic and lock and Metal requests and stores typed payloads.
-apple/world/src/hosted.rs,1053,src,partial,2,hosted.lsrk envelope.lsrk scene.lsrk controls.lsrk fixture.lsrk rendered.lsrk,K owns EXAW metadata with u64 total length and fixture outputs and frame and scene decisions. Rust holds payloads and typed queues and instantiates guest registration and ECS queries.
+apple/world/src/hosted.rs,1053,src,partial,2,hosted.lsrk envelope.lsrk scene.lsrk controls.lsrk fixture.lsrk rendered.lsrk history.lsrk keys.lsrk retry.lsrk types.lsrk,K stores anchor rows and pointer and focus state and controls key membership and release order and bytes. Rust instantiates Game and ECS and holds InputQueue and GPU commands and lends buffers.
 apple/world/src/hosted_tests.rs,606,test,replayed,0,oracle/overlay.py,18/18 named default threads plus the conditional contact case. Native game state
-apple/world/src/lib.rs,1039,src,partial,2,lib.lsrk session.lsrk controls.lsrk,K orders readiness before demand and owns admission and view and retry and panic and shutdown policy. Rust expands application macros and retains typed session closures and synchronized handles.
+apple/world/src/lib.rs,1039,src,partial,2,lib.lsrk session.lsrk controls.lsrk retry.lsrk types.lsrk,K selects newest records and writes retry bytes and owns view and readiness and admission and panic and shutdown policy. Rust lends storage under Mutex and expands world_table and holds session closures and formats Fragment via Debug.
 apple/world/src/rendered.rs,268,src,complete,2,rendered.lsrk,K controls callback sequence and compares anchors and owns publications. Host lends guest payloads and invokes requested callbacks.
 apple/world/src/store.rs,241,src,complete,2,store.lsrk types.lsrk,K windows and names and effects and release and refusal. Host executes file and atomic calls and holds buffers
 apple/world/tests/audio_ffi.rs,494,test,replayed,0,oracle/overlay.py,3/3 direct K threads. Native audio callbacks

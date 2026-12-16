@@ -1,0 +1,30 @@
+// Clone the published prefixes into a private destination. Spare
+// capacity, abandoned child blocks and stale hash buckets stay behind.
+// Slots do not move. The payload provider can therefore clone exactly
+// the returned prefix, preserving outstanding borrows on the original.
+@export_abi
+fn ks_tree_snapshot(source: Slice[u32],records: Slice[u64],links,documents: Slice[u32],edit head: Slice[u32],edit nodes: Slice[u64],edit index: Slice[u64],edit edges: Slice[u32],edit roots: Slice[u32]) -> u64:
+	facets fuel
+	let invalid=as_u64(12)<<32
+	if source.len!=4 or head.len!=4: return invalid
+	let n=source[0]
+	let used=source[1]
+	let count=source[2]
+	if n>records.len/2 or used>links.len or count>documents.len: return invalid
+	let words=n*2
+	if nodes.len<words: return (as_u64(8)<<32)|as_u64(words)
+	if index.len<words: return (as_u64(9)<<32)|as_u64(words)
+	if edges.len<used: return (as_u64(10)<<32)|as_u64(used)
+	if roots.len<count: return (as_u64(11)<<32)|as_u64(count)
+	for j in 0..<index.len: index[j]=0
+	for i in 0..<n:
+		let id=as_u32(records[i*2])
+		if not ks_tree_put(edit index:,id:,slot: 1+i): return invalid
+	for i in 0..<words: nodes[i]=records[i]
+	for i in 0..<used: edges[i]=links[i]
+	for i in 0..<count: roots[i]=documents[i]
+	head[0]=n
+	head[1]=used
+	head[2]=count
+	head[3]=index.len
+	return (as_u64(1)<<32)|as_u64(n)

@@ -1,0 +1,429 @@
+// Compact IBC v2 for a single ESM with at most one export.
+// For a bigger language surface return JIC_EXTERNAL without publishing.
+// All pool strings are short ASCII in this lowering.
+fn jic_add(edit words: Slice[u8], edit ends: Slice[u32], i:u32, text:Slice[u8]) -> unit:
+  facets no_gc, fuel
+  ends[i+1]=ja_put(edit dst:words,pos:ends[i],text:)
+  return
+
+fn jic_strings(name,key,literal,field:Slice[u8], function,capture:bool, atom:u32, edit words:Slice[u8], edit ends:Slice[u32]) -> u32:
+  facets no_gc, fuel
+  jic_add(edit words:,edit ends:,i:0,text:b"Promise")
+  jic_add(edit words:,edit ends:,i:1,text:b"reject")
+  jic_add(edit words:,edit ends:,i:2,text:b"resolve")
+  var i:u32=3
+  if atom==3:
+    jic_add(edit words:,edit ends:,i:,text:key)
+    i+=1
+  jic_add(edit words:,edit ends:,i:,text:b"Object")
+  i+=1
+  if atom==4:
+    jic_add(edit words:,edit ends:,i:,text:key)
+    i+=1
+  jic_add(edit words:,edit ends:,i:,text:b"Symbol")
+  i+=1
+  if atom==5:
+    jic_add(edit words:,edit ends:,i:,text:key)
+    i+=1
+  jic_add(edit words:,edit ends:,i:,text:b"create")
+  i+=1
+  if atom==6:
+    jic_add(edit words:,edit ends:,i:,text:key)
+    i+=1
+  jic_add(edit words:,edit ends:,i:,text:b"promise")
+  i+=1
+  if atom==7:
+    jic_add(edit words:,edit ends:,i:,text:key)
+    i+=1
+  jic_add(edit words:,edit ends:,i:,text:b"then")
+  i+=1
+  if atom==8:
+    jic_add(edit words:,edit ends:,i:,text:key)
+    i+=1
+  jic_add(edit words:,edit ends:,i:,text:b"toStringTag")
+  i+=1
+  if atom==9:
+    jic_add(edit words:,edit ends:,i:,text:key)
+    i+=1
+  if capture:
+    jic_add(edit words:,edit ends:,i:,text:b"toUpperCase")
+    i+=1
+  jic_add(edit words:,edit ends:,i:,text:b"withResolvers")
+  i+=1
+  if atom==10:
+    jic_add(edit words:,edit ends:,i:,text:key)
+    i+=1
+  jic_add(edit words:,edit ends:,i:,text:b"Module")
+  i+=1
+  if capture:
+    jic_add(edit words:,edit ends:,i:,text:b"")
+    i+=1
+  if function and literal.len!=0:
+    jic_add(edit words:,edit ends:,i:,text:literal)
+    i+=1
+    if field.len!=0:
+      jic_add(edit words:,edit ends:,i:,text:field)
+      i+=1
+  else if not function and key.len!=0:
+    var p=ja_put(edit dst:words,pos:ends[i],text:b"Cannot access '")
+    p=ja_put(edit dst:words,pos:p,text:key)
+    ends[i+1]=ja_put(edit dst:words,pos:p,text:b"' before initialization")
+    i+=1
+  jic_add(edit words:,edit ends:,i:,text:name)
+  jic_add(edit words:,edit ends:,i:i+1,text:b"<ibex-module-graph>")
+  jic_add(edit words:,edit ends:,i:i+2,text:b"<mod_run_dep>")
+  jic_add(edit words:,edit ends:,i:i+3,text:b"<mod_import_lazy>")
+  jic_add(edit words:,edit ends:,i:i+4,text:b"<mod_resolve_ns>")
+  jic_add(edit words:,edit ends:,i:i+5,text:b"app")
+  jic_add(edit words:,edit ends:,i:i+6,text:b"<script>")
+  if key.len==0: return i+7
+  jic_add(edit words:,edit ends:,i:i+7,text:b"<export_get>")
+  return i+8
+
+// pack.rs orders by descending length, embeds substrings, joins maximum
+// suffix/prefix overlaps, then writes the chain heads in lexical order.
+fn jic_pack(w:Slice[u8], ends:Slice[u32], count:u32, edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var order:FixedArray[u32,23]=fixed_new()
+  var size:FixedArray[u32,23]=fixed_new()
+  var parent:FixedArray[u32,23]=fixed_new()
+  var next:FixedArray[u32,23]=fixed_new()
+  var offset:FixedArray[u32,23]=fixed_new()
+  var prev:FixedArray[u32,23]=fixed_new()
+  var overlap:FixedArray[u32,23]=fixed_new()
+  for i in 0..<count:
+    size[i]=ends[i+1]-ends[i]
+    var j=i
+    while j>0 and size[order[j-1]]<size[i]:
+      order[j]=order[j-1]
+      j=j-1
+    order[j]=i
+    parent[i]=i
+    next[i]=count
+  for a in 0..<count:
+    let i=order[a]
+    let word=w.tail(ends[i]).take(size[i])
+    // Check the entire equal-length group before finding any parent.
+    // Both copies could be substrings of the same diagnostic.
+    for b in 0..<a:
+      let j=order[b]
+      if size[i]==size[j] and w.eq_at(ends[j],word): return 0
+    for b in 0..<a:
+      let j=order[b]
+      if parent[j]!=j: continue
+      let off=base_find(s:w.tail(ends[j]).take(size[j]),needle:word,start:0)
+      if off<0: continue
+      parent[i]=j
+      offset[i]=as_u32(off)
+      break
+  for k in 0..<24:
+    let n=24-k
+    for a in 0..<count:
+      let i=order[a]
+      if size[i]<=n or next[i]!=count or parent[i]!=i: continue
+      for b in 0..<count:
+        let j=order[b]
+        if size[j]<=n or prev[j]!=0 or parent[j]!=j: continue
+        if not w.eq_at(ends[i+1]-n,w.tail(ends[j]).take(n)): continue
+        var tail=j
+        while next[tail]!=count: tail=next[tail]
+        if tail==i: continue
+        next[i]=j
+        prev[j]=1
+        overlap[j]=n
+        break
+  let start=76+count*4
+  var cursor=start
+  for chain in 0..<count:
+    var h=count
+    for j in 0..<count:
+      if parent[j]!=j or prev[j]!=0: continue
+      if h==count or base_compare(a:w.tail(ends[j]).take(size[j]),b:w.tail(ends[h]).take(size[h]))<0: h=j
+    if h==count: break
+    prev[h]=1
+    while h!=count:
+      offset[h]=cursor-start-overlap[h]
+      cursor=ja_append(edit dst:,pos:cursor,src:w,lo:ends[h]+overlap[h],hi:ends[h+1])
+      h=next[h]
+  ja_store(edit dst:,pos:68,x:0)
+  ja_store(edit dst:,pos:72,x:cursor-start)
+  for i in 0..<count:
+    var off=offset[i]
+    if parent[i]!=i: off+=offset[parent[i]]
+    if size[i]==0: off=0
+    ja_store(edit dst:,pos:76+4*i,x:(size[i]<<24)|(off<<1))
+  while cursor%8!=0:
+    dst[cursor]=0
+    cursor+=1
+  return cursor
+
+// Fixed bytecode for the resolver's shared prologue, run dependency,
+// lazy import and namespace helpers. The instruction stream uses the
+// intern order above. The script and its binding are lowered separately.
+const JIC_GRAPH: Slice[u8]=b"\x88\x00\x03\x88\x01\x01\x88\x02\x01\x88\x03\x01\x88\x04\x01\x88\x05\x01\x88\x06\x01\x81\x07\x03\x00\x7f\x08\x07\x05\x01\x04\x09\x02\x0d\x08\x02\x0e\x07\x02\x0f\x09\x56\x0a\x0d\x01\x4a\x00\x0a\x8a\x0a\x04\x4a\x01\x0a\x07\x0a\x4a\x02\x0a\x03\x0a\x4a\x03\x0a\x4a\x04\x0a\x4a\x05\x0a\x06\x0a\x4a\x06\x0a\x8b\x0b\x01\x06\x51\x0b\x00\x00\x51\x0b\x01\x01\x51\x0b\x02\x02\x51\x0b\x03\x03\x51\x0b\x04\x05\x51\x0b\x05\x06\x4a\x00\x0b\x8b\x0c\x02\x05\x51\x0c\x00\x00\x51\x0c\x01\x0b\x51\x0c\x02\x04\x51\x0c\x03\x02\x51\x0c\x04\x05\x4a\x00\x0c\x07\x0a\x5b\x09\x0b\x0a\x97\x09\x00\x00\x00\x09"
+const JIC_RUN_DEP: Slice[u8]=b"\x8d\x01\x00\x06\x46\x07\x03\x00\x07\x08\x7a\x07\x08\x17\x08\x08\x03\x7b\x07\x08\x0a\x46\x0b\x05\x00\x60\x0b\x46\x0a\x04\x00\x00\x0a\x70\x08\x47\x03\x00\x08\x46\x09\x02\x00\x46\x08\x06\x00\x76\x08\x48\x81\x0d\x00\x00\x7f\x0f\x0d\x09\x01\x02\x10\x0d\x56\x0c\x0f\x00\x7f\x0a\x0c\x06\x02\x47\x04\x00\x0a\x5b\x08\x09\x01\x7f\x0e\x0c\x02\x03\x5b\x0b\x0e\x08\x08\x08\x02\x47\x03\x00\x08\x00\x0a\x08\x08\x03\x47\x03\x00\x08\x47\x05\x00\x0b\x7f\x0e\x0c\x01\x04\x5b\x08\x0e\x0b\x00\x0a\x5b\x0a\x09\x01\x08\x08\x02\x47\x03\x00\x08\x47\x04\x00\x0a\x00\x0a\x08\x08\x03\x47\x03\x00\x08\x47\x05\x00\x0b\x60\x0b"
+const JIC_IMPORT_LAZY: Slice[u8]=b"\x8d\x01\x00\x05\x46\x06\x03\x00\x03\x07\x7a\x06\x07\x06\x00\x06\x5b\x0a\x02\x00\x81\x0b\x00\x00\x7f\x0f\x0b\x02\x01\x02\x10\x0b\x02\x11\x0a\x56\x0d\x0f\x01\x8b\x0e\x03\x04\x51\x0e\x00\x01\x51\x0e\x01\x00\x51\x0e\x02\x04\x51\x0e\x03\x05\x7f\x0f\x0d\x07\x02\x02\x10\x0d\x02\x11\x0e\x56\x08\x0f\x01\x74\x15\x81\x0b\x00\x03\x7f\x0f\x0b\x01\x04\x02\x10\x0b\x02\x11\x09\x56\x08\x0f\x01\x47\x03\x00\x08\x00\x08"
+const JIC_RESOLVE_NS: Slice[u8]=b"\x8d\x00\x00\x04\x46\x04\x02\x01\x08\x05\x03\x7b\x04\x05\x0a\x46\x06\x03\x01\x60\x06\x46\x06\x00\x01\x00\x06"
+const JIC_EMPTY_NS: Slice[u8]=b"\x97\x02\x00\x00\x81\x03\x04\x00\x7f\x04\x03\x08\x01\x72\x05\x0a\xa2\x02\x04\x05\x28\x58\x03\x10\x00\x02\x01\x01"
+const JIC_OPEN_BINDING: Slice[u8]=b"\x03\x03\x53\x01\x03\x06\x04\x53\x02\x04\x97\x04\x00\x00\x72\x05\x0a\x8b\x06\x05\x02\x51\x06\x00\x01\x51\x06\x01\x02\xa2\x04\x05\x06\x25\x81\x05\x04\x00\x7f\x06\x05\x08\x01\x72\x07\x0b\xa2\x04\x06\x07\x28\x58\x05\x10\x00\x04\x01"
+const JIC_INIT_BINDING: Slice[u8]=b"\x55\x01\x03\x05\x04\x55\x02\x04\x01"
+const JIC_GET_BINDING: Slice[u8]=b"\x8d\x00\x00\x02\x54\x03\x01\x75\x03\x06\x91\x03\x0c\x54\x02\x00\x00\x02"
+const JIC_HANDLERS: Slice[u8]=b"\x02\x4b\x16\x61\x0b\x77\x11\x88\x01\x0b\x01\x10\x3c\x4c\x09"
+
+fn jic_integer(x, pos:u32, edit dst:Slice[u8]) -> u32:
+  facets no_gc
+  dst[pos+1]=3
+  if x==0 or x==1:
+    dst[pos]=7
+    if x==1: dst[pos]=112
+    return pos+2
+  if x<=127:
+    dst[pos]=8
+    dst[pos+2]=as_u8(x)
+    return pos+3
+  if x<=32767:
+    dst[pos]=113
+    dst[pos+2]=as_u8(x)
+    dst[pos+3]=as_u8(x>>8)
+    return pos+4
+  dst[pos]=9
+  ja_store(edit dst:,pos:pos+2,x:)
+  return pos+6
+
+fn jic_func(edit dst:Slice[u8], p,off,length,regs,name,flags:u32, handlers:bool) -> unit:
+  facets no_gc
+  ja_store(edit dst:,pos:p,x:off|((regs-1)<<22)|(ja_bit(handlers)<<30))
+  ja_store(edit dst:,pos:p+4,x:length|(name<<14))
+  ja_store(edit dst:,pos:p+8,x:flags)
+  return
+
+// The compactor puts the hot Promise atoms first, then preserves
+// the lexicographic order of the other reachable atoms.
+fn jic_atom(key:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if key.len==0: return JA_BAD
+  if base_compare(a:key,b:b"Object")<0: return 3
+  if base_compare(a:key,b:b"Symbol")<0: return 4
+  if base_compare(a:key,b:b"create")<0: return 5
+  if base_compare(a:key,b:b"promise")<0: return 6
+  if base_compare(a:key,b:b"then")<0: return 7
+  if base_compare(a:key,b:b"toStringTag")<0: return 8
+  if base_compare(a:key,b:b"withResolvers")<0: return 9
+  return 10
+
+fn jic_emit(name,key:Slice[u8], value:u32, edit dst:Slice[u8]) -> u64:
+  facets no_gc, fuel
+  return jic_write(name:,key:,value:,literal:b"",body:b"",lines:b"",edit dst:)
+
+fn jic_write(name,key:Slice[u8], value:u32, literal,body,lines:Slice[u8], edit dst:Slice[u8]) -> u64:
+  facets no_gc, fuel
+  return jic_encode(name:,key:,value:,literal:,body:,lines:,field:b"",init:JA_BAD,edit dst:)
+
+fn jic_encode(name,key:Slice[u8], value:u32, literal,body,lines,field:Slice[u8], init:u32, edit dst:Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let capture=init!=JA_BAD
+  let method=capture and literal.len!=0
+  let function=body.len!=0
+  if name.len==0 or name.len>254 or key.len>210: return JIC_EXTERNAL
+  for i in 0..<name.len:
+    if name[i]>=128: return JIC_EXTERNAL
+  if dst.len<2048: return 5
+  var words:FixedArray[u8,1024]=fixed_new()
+  var ends:FixedArray[u32,24]=fixed_new()
+  let atom=jic_atom(key)
+  let count=jic_strings(name:,key:,literal:,field:,function:,capture:method,atom:,edit words:words.as_mut_slice(),edit ends:ends.as_mut_slice())
+  let shapes=jic_pack(w:words.as_slice(),ends:ends.as_slice(),count:,edit dst:)
+  if shapes==0: return JIC_EXTERNAL
+  var exc=shapes
+  if field.len!=0:
+    // Sparse one-key object shape. Its atom follows the template prefix.
+    ja_store(edit dst:,pos:shapes,x:1)
+    ja_store(edit dst:,pos:shapes+4,x:2)
+    ja_store(edit dst:,pos:shapes+8,x:2)
+    ja_store(edit dst:,pos:shapes+12,x:0)
+    ja_store(edit dst:,pos:shapes+16,x:0x0d01)
+    exc+=20
+  // Sparse exception directory for run_dep and import_lazy.
+  ja_store(edit dst:,pos:exc,x:2)
+  ja_store(edit dst:,pos:exc+4,x:JIC_HANDLERS.len)
+  ja_store(edit dst:,pos:exc+8,x:1)
+  ja_store(edit dst:,pos:exc+12,x:0)
+  ja_store(edit dst:,pos:exc+16,x:2)
+  ja_store(edit dst:,pos:exc+20,x:10)
+  let code=ja_put(edit dst:,pos:exc+24,text:JIC_HANDLERS)
+  let run=ja_put(edit dst:,pos:code,text:JIC_GRAPH)
+  let lazy=ja_put(edit dst:,pos:run,text:JIC_RUN_DEP)
+  let ns=ja_put(edit dst:,pos:lazy,text:JIC_IMPORT_LAZY)
+  let script=ja_put(edit dst:,pos:ns,text:JIC_RESOLVE_NS)
+  let has=ja_bit(key.len!=0)
+  let functions=5+has+ja_bit(function)
+  let file=count-7-has
+  var inner=script
+  var getter=script
+  if has!=0:
+    if capture:
+      let pos=ja_put(edit dst:,pos:script,text:JIC_CAPTURE)
+      dst[script+14]=as_u8(atom)
+      if atom<=4: dst[script+26]=5
+      if atom>8: dst[script+31]=8
+      if not method: dst[script+35]=11
+      let end=jic_integer(x:init,pos:,edit dst:)
+      inner=ja_put(edit dst:,pos:end,text:b"\x55\x01\x03\x01")
+      getter=ja_put(edit dst:,pos:inner,text:body)
+    else if function:
+      inner=ja_put(edit dst:,pos:script,text:JIC_EXPORT_FUNCTION)
+      getter=ja_put(edit dst:,pos:inner,text:body)
+      dst[script+11]=as_u8(atom)
+      if atom<=4: dst[script+23]=5
+      if atom<=8: dst[script+28]=9
+      else: dst[script+28]=8
+    else:
+      let at=ja_put(edit dst:,pos:script,text:JIC_OPEN_BINDING)
+      dst[script+16]=as_u8(atom)
+      if atom<=4: dst[script+36]=5
+      if atom<=8: dst[script+41]=9
+      let end=jic_integer(x:value,pos:at,edit dst:)
+      getter=ja_put(edit dst:,pos:end,text:JIC_INIT_BINDING)
+      inner=getter
+    // Relocate each compact atom operand after inserting the export.
+    if atom<=3: dst[code+23]=4
+    if atom<=5: dst[code+28]=6
+    if atom<=6: dst[run+69]=7
+    if atom<=7: dst[lazy+62]=8
+    if atom<=9: dst[run+57]=as_u8(10+ja_bit(method))
+  else:
+    getter=ja_put(edit dst:,pos:script,text:JIC_EMPTY_NS)
+    inner=getter
+  var p=getter
+  if function: p=ja_put(edit dst:,pos:p,text:JIC_FUNCTION_GET)
+  else if has!=0: p=ja_put(edit dst:,pos:p,text:JIC_GET_BINDING)
+  let length=p-code
+  while p%4!=0:
+    dst[p]=0
+    p+=1
+  let meta=p
+  jic_func(edit dst:,p:,off:0,length:run-code,regs:16,name:file+1,flags:2,handlers:false)
+  jic_func(edit dst:,p:p+12,off:run-code,length:lazy-run,regs:17,name:file+2,flags:0x18105,handlers:true)
+  jic_func(edit dst:,p:p+24,off:lazy-code,length:ns-lazy,regs:18,name:file+3,flags:0x14105,handlers:true)
+  jic_func(edit dst:,p:p+36,off:ns-code,length:script-ns,regs:7,name:file+4,flags:0x10000,handlers:false)
+  jic_func(edit dst:,p:p+48,off:script-code,length:inner-script,regs:6+2*has-ja_bit(function)+ja_bit(capture),name:file+6,flags:0x102,handlers:false)
+  if function:
+    jic_func(edit dst:,p:p+60,off:inner-code,length:getter-inner,regs:value,name:atom,flags:0x100+0x4000*ja_bit(capture)+ja_bit(method),handlers:false)
+    jic_func(edit dst:,p:p+72,off:getter-code,length:JIC_FUNCTION_GET.len,regs:2,name:file+7,flags:0x6004000,handlers:false)
+  else if has!=0:
+    jic_func(edit dst:,p:p+60,off:getter-code,length:JIC_GET_BINDING.len,regs:4,name:file+7,flags:0x6008000,handlers:false)
+  p+=12*functions
+  ja_store(edit dst:,pos:p,x:0)
+  p+=4
+  for i in 0..<functions:
+    var package:u32=JA_BAD
+    if i>=4: package=file+5
+    ja_store(edit dst:,pos:p,x:package)
+    p+=4
+  ja_store(edit dst:,pos:p,x:file)
+  ja_store(edit dst:,pos:p+4,x:2+lines.len)
+  p+=8
+  for i in 0..<functions+1:
+    var line:u32=0
+    if i>=5: line=2
+    if i>=6: line+=lines.len
+    dst[p]=as_u8(line)
+    dst[p+1]=0
+    p+=2
+  dst[p]=0
+  dst[p+1]=0
+  let finish=ja_put(edit dst:,pos:p+2,text:lines)
+  let magic=ja_put(edit dst:,pos:0,text:b"IBC0")
+  ja_store(edit dst:,pos:4,x:0x90002)
+  ja_store(edit dst:,pos:8,x:functions)
+  ja_store(edit dst:,pos:12,x:0)
+  ja_store(edit dst:,pos:16,x:68)
+  ja_store(edit dst:,pos:20,x:count)
+  for i in 0..<3:
+    ja_store(edit dst:,pos:24+i*8,x:exc)
+    ja_store(edit dst:,pos:28+i*8,x:0)
+  ja_store(edit dst:,pos:24,x:shapes)
+  ja_store(edit dst:,pos:32,x:shapes)
+  ja_store(edit dst:,pos:36,x:ja_bit(field.len!=0))
+  ja_store(edit dst:,pos:48,x:meta)
+  ja_store(edit dst:,pos:52,x:code)
+  ja_store(edit dst:,pos:56,x:length)
+  ja_store(edit dst:,pos:60,x:exc)
+  ja_store(edit dst:,pos:64,x:3)
+  return (as_u64(2)<<32) | as_u64(finish)
+
+// The scanner and all edit loans live for this synchronous call. Only the
+// recognized grammar can commit bytes. Unknown syntax asks for a backend.
+fn jic_skip(s:Slice[u8], start:u32) -> u32:
+  facets no_gc, fuel
+  var p=start
+  while p<s.len:
+    let c=s[p]
+    if c==32 or c==9 or c==10 or c==13:
+      p+=1
+    else if s.len-p>=2 and s.eq_at(p,b"//"):
+      p+=2
+      while p<s.len and s[p]!=10 and s[p]!=13:
+        if s[p]>=128: return s.len+1
+        p+=1
+    else: break
+  return p
+
+fn jic_name(c:u8) -> bool:
+  return (c>=97 and c<=122) or (c>=65 and c<=90) or c==95 or c==36
+
+fn jic_reserved(key:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let words=b"arguments eval await break case catch class const continue debugger default delete do else enum export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield "
+  var start:u32=0
+  for i in 0..<words.len:
+    if words[i]!=32: continue
+    if i-start==key.len and words.eq_at(start,key): return true
+    start=i+1
+  return false
+
+@export_abi
+pub fn jic_lower(name,s:Slice[u8], ts:bool, edit dst:Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not ja_utf8(name) or not ja_utf8(s): return 2
+  if s.len>4194304: return JIC_EXTERNAL
+  let begin=jic_skip(s:,start:0)
+  if begin==s.len: return jic_emit(name:,key:b"",value:0,edit dst:)
+  if ts and ((begin<s.len and s.len-begin>=4 and s.eq_at(begin,b"let ")) or base_find(s:,needle:b"\x60",start:0)>=0):
+    return jic_template(name:,s:,edit dst:)
+  if begin<s.len and s.len-begin>=16 and s.eq_at(begin,b"export function "):
+    return jic_function(name:,s:,ts:,edit dst:)
+  if begin!=0: return JIC_EXTERNAL
+  if s.len>=10 and s.eq_at(0,b"export {};") and jic_skip(s:,start:10)==s.len:
+    return jic_emit(name:,key:b"",value:0,edit dst:)
+  let direct=s.len>=7 and s.eq_at(0,b"export ")
+  var p:u32=0
+  if direct: p=7
+  if s.len-p<6 or not s.eq_at(p,b"const "): return JIC_EXTERNAL
+  p+=6
+  if p==s.len or not jic_name(s[p]): return JIC_EXTERNAL
+  let start=p
+  while p<s.len and (jic_name(s[p]) or (s[p]>=48 and s[p]<=57)): p+=1
+  let key=s.tail(start).take(p-start)
+  if jic_reserved(key): return JIC_EXTERNAL
+  if ts and s.len-p>=8 and s.eq_at(p,b": number"): p+=8
+  if s.len-p<4 or not s.eq_at(p,b" = "): return JIC_EXTERNAL
+  p+=3
+  let first=p
+  var x:u32=0
+  while p<s.len and s[p]>=48 and s[p]<=57:
+    if x>214748364: return JIC_EXTERNAL
+    x=x*10+(as_u32(s[p])-48)
+    p+=1
+  if x>2147483647 or p==first or (p-first>1 and s[first]==48): return JIC_EXTERNAL
+  if p==s.len or s[p]!=59: return JIC_EXTERNAL
+  p+=1
+  if not direct:
+    if s.len-p<11+key.len or not s.eq_at(p,b" export {"): return JIC_EXTERNAL
+    p+=9
+    if not s.eq_at(p,key): return JIC_EXTERNAL
+    p+=key.len
+    if not s.eq_at(p,b"};"): return JIC_EXTERNAL
+    p+=2
+  if jic_skip(s:,start:p)!=s.len: return JIC_EXTERNAL
+  return jic_emit(name:,key:,value:x,edit dst:)

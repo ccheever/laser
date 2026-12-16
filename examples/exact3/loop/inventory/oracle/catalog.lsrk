@@ -1,0 +1,44 @@
+pub fn test_lo_inventory_sorted_inputs() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,15]=fixed_new()
+	var text: FixedArray[u8,13]=fixed_new()
+	let keys=b"jibaklgedhc"
+	for i in 0..<keys.len:
+		let key=keys.tail(i).take(1)
+		let pos=lo_inventory_insert_input(key:,edit text:text.as_mut_slice(),edit words:words.as_mut_slice())
+		if pos>as_u64(i): return false
+		if lo_inventory_find_input(key:,text:text.as_slice(),words:words.as_slice())!=pos+0x100000000: return false
+	if lo_inventory_insert_input(key:b"h",edit text:text.as_mut_slice(),edit words:words.as_mut_slice())!=0x100000006: return false
+	if words[0]!=11 or words[1]!=11: return false
+	if lo_inventory_find_input(key:b"f",text:text.as_slice(),words:words.as_slice())!=5: return false
+	if lo_inventory_insert_input(key:b"f",edit text:text.as_mut_slice(),edit words:words.as_mut_slice())!=5: return false
+	if lo_inventory_insert_input(key:b"m",edit text:text.as_mut_slice(),edit words:words.as_mut_slice())!=12: return false
+	if lo_inventory_insert_input(key:b"n",edit text:text.as_mut_slice(),edit words:words.as_mut_slice())!=0x200000000: return false
+	for i in 0..<13:
+		if text[as_u32(words[i+2]>>32)]!=as_u8(97+i): return false
+	return words[0]==13 and words[1]==13
+
+pub fn test_lo_inventory_index_guards() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,3]=fixed_new()
+	var text: FixedArray[u8,1]=fixed_new()
+	let bad: u64=0xffffffffffffffff
+	if lo_inventory_find_input(key:b"a",text:b"",words:words.as_slice().take(1))!=bad: return false
+	if lo_inventory_find_input(key:b"\xff",text:b"",words:words.as_slice())!=bad: return false
+	if lo_inventory_insert_input(key:b"ab",edit text:text.as_mut_slice(),edit words:words.as_mut_slice())!=0x200000000: return false
+	words[0]=2
+	if lo_inventory_find_input(key:b"a",text:b"a",words:words.as_slice())!=bad: return false
+	words[0]=1
+	words[1]=2
+	if lo_inventory_find_input(key:b"a",text:b"a",words:words.as_slice())!=bad: return false
+	words[1]=1
+	words[2]=0x200000000
+	if lo_inventory_find_input(key:b"a",text:b"a",words:words.as_slice())!=bad: return false
+	words[2]=2
+	return lo_inventory_find_input(key:b"a",text:b"a",words:words.as_slice())==bad
+
+pub fn test_lo_inventory_empty_page() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,1]=fixed_new()
+	var page: FixedArray[LoSpan,1]=fixed_new()
+	return lo_inventory_page(words:words.as_slice(),start:1,used:0,edit page:page.as_mut_slice())==0

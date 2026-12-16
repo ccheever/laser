@@ -1,0 +1,89 @@
+// Paths are interned IDs. A named design is selected even when missing.
+@export_abi
+pub fn cli_design_path_in(parent: bool, named: u32, app, exists, overlay: bool, beside: u32) -> u32:
+	if not parent: return 4294967295
+	if named!=4294967295: return named
+	if app and (exists or overlay): return beside
+	return 4294967295
+
+@export_abi
+pub fn cli_design_path(parent: bool, named: u32, app, exists: bool, beside: u32) -> u32:
+	return cli_design_path_in(parent:, named:, app:, exists:, overlay: false, beside:)
+
+// Counts refer only to arrays and objects. Scalars contribute zero.
+@export_abi
+pub fn cli_code_beside(ts, cargo: bool, modules, hatches: u32) -> bool:
+	return ts or cargo or modules!=0 or hatches!=0
+
+// Load modes 0 full, 1 partial, 2 graph, 3 read-only scan.
+// Stage IDs name producer calls, not array positions. A producer may
+// refuse while still returning revisions and syntax diagnostics.
+pub record CliGraphLoad:
+	mode: u32
+	stage: u32
+	refused: u32
+	error: u32
+	sequence: u32
+
+pub fn cli_load_in() -> CliGraphLoad:
+	return CliGraphLoad(mode: 0,stage: 1,refused: 0,error: 0,sequence: 0)
+
+pub fn cli_graph_base_in() -> CliGraphLoad:
+	return CliGraphLoad(mode: 2,stage: 1,refused: 0,error: 0,sequence: 0)
+
+pub fn cli_read_all_in() -> CliGraphLoad:
+	return CliGraphLoad(mode: 3,stage: 1,refused: 0,error: 0,sequence: 0)
+
+pub fn cli_load_partial_with_sources() -> CliGraphLoad:
+	return CliGraphLoad(mode: 1,stage: 1,refused: 0,error: 0,sequence: 0)
+
+// 1 authored DFS, 2 implicit packages, 3 static files, 4 collection
+// check, 5 params, 6 designs, 7 design params, 8 motion and library,
+// 9 scope, 10 normalization, 11 escaped params, 12 desugar,
+// 13 observe paths, 14 join refusals. The design-independent graph
+// instead records params (15), scopes (16) and captures images (17).
+pub fn cli_graph_resume(edit load: CliGraphLoad, sequence, stage, error: u32, syntax, designs: bool) -> bool:
+	if load.sequence!=sequence or load.stage!=stage or stage==0: return false
+	if sequence==4294967295: return false
+	load.sequence+=1
+	if syntax: load.refused=1
+	if error!=0 and load.error==0: load.error=error
+	if load.mode==3:
+		load.stage=0
+		return true
+	if load.mode==2:
+		if stage<4:
+			load.stage=stage+1
+			if error!=0 or stage==3: load.stage=15
+		else:
+			load.stage=0
+			if stage==15 and load.error==0 and load.refused==0: load.stage=16
+			if stage==16 and error==0: load.stage=17
+		return true
+	if stage==13:
+		load.stage=0
+		if load.mode==0: load.stage=14
+		return true
+	if stage==14:
+		load.stage=0
+		return true
+	load.stage=stage+1
+	if stage==6 and not designs: load.stage=8
+	if error!=0: load.stage=13
+	return true
+
+// Return 0 for a declaration-only file and 1 for full checking. Only
+// component diagnostics are subject to the regular reporting ceiling.
+pub fn cli_graph_check_source_types(components, errors, limit: u32, edit report: u32) -> u32:
+	report=errors
+	if components==0: return 0
+	if errors>limit: report=limit
+	return 1
+
+// Prefix results come from strip_prefix on OS path components. Keep
+// captured before canonical and the first matching move in caller order.
+pub fn cli_graph_move(original: u32, absolute, fixed: bool, candidates: Slice[u32]) -> u32:
+	if not absolute or fixed: return original
+	for i in 0..<candidates.len:
+		if candidates[i]!=4294967295: return candidates[i]
+	return 4294967295

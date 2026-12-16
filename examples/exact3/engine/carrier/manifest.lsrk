@@ -136,8 +136,9 @@ fn ec_runner(data, package, carrier, patches: Slice[u8], edit dst: Slice[u8]) ->
 // inline: [a, b] and { k = v }. Path::join keeps an absolute path and
 // otherwise inserts one separator after a root that lacks one. Results:
 // the output length, STYLE_BAD-1 for a path that is not a string,
-// STYLE_BAD for a path that is not UTF-8 or a short scratch, and
-// STYLE_BAD-3 when dst is short (nothing published; retry larger).
+// STYLE_BAD-7 for a joined path that is not UTF-8 (ec_cargo_error
+// writes Rust's text), and STYLE_BAD-3 when dst or scratch is short
+// (nothing published; retry larger).
 
 // Zero-padded decimal, as format!("{:02}") and "{:04}" write it.
 fn ec_toml_pad(edit dst: Slice[u8], p, n, width: u32) -> u32:
@@ -244,14 +245,53 @@ fn ec_toml_scalar(text: Slice[u8], e: Slice[u32], a: u32, edit dst: Slice[u8], p
 fn ec_patch_key(text: Slice[u8], e: Slice[u32], a,pos: u32, edit dst: Slice[u8]) -> u32:
 	return ec_toml_key(s: text.tail(e[a+2]).take(e[a+4]), edit dst:, pos:)
 
-fn ec_patch_path(value,root: Slice[u8], edit dst: Slice[u8], pos: u32, edit scratch: Slice[u8]) -> u32:
+// Path::join: an absolute value replaces the root, and an empty one
+// leaves a trailing separator. STYLE_BAD when scratch is short.
+fn ec_patch_join(value,root: Slice[u8], edit scratch: Slice[u8]) -> u32:
 	var q: u32=0
 	if value.len==0 or value[0]!=47:
 		q=style_write(edit dst: scratch, p: 0, s: root)
 		if root.len>0 and root[root.len-1]!=47: q=style_write(edit dst: scratch, p: q, s: b"/")
-	q=style_write(edit dst: scratch, p: q, s: value)
+	return style_write(edit dst: scratch, p: q, s: value)
+
+fn ec_patch_path(value,root: Slice[u8], edit dst: Slice[u8], pos: u32, edit scratch: Slice[u8]) -> u32:
+	let q=ec_patch_join(value:, root:, edit scratch:)
 	if q==STYLE_BAD or base_validate(scratch.take(q))!=as_u64(q): return STYLE_BAD-5
 	return ec_toml_string(s: scratch.take(q), edit dst:, pos:)
+
+// Rust rewrites every entry's path, in key order, before serializing.
+// The first path that is not a string, or that is relative under a root
+// that is not UTF-8, fails. Return its event, or zero.
+fn ec_patch_bad(text,root: Slice[u8], e: Slice[u32], registry: u32) -> u32:
+	facets fuel
+	let rootbad=base_validate(root)!=as_u64(root.len)
+	var c=e[registry+10]
+	while c!=0:
+		if e[c]<=4:
+			let path=base_toml_get(events: e, text:, parent: c, key: b"path")
+			if path!=0:
+				if e[path]!=14: return path
+				if rootbad and (e[path+7]==0 or text[e[path+5]]!=47): return path
+		c=e[c+11]
+	return 0
+
+// String::from_utf8_lossy, as Path::display writes it: each maximal
+// invalid subsequence becomes U+FFFD, and a truncated tail one U+FFFD.
+fn ec_lossy(s: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	facets fuel
+	var p=pos
+	var at: u32=0
+	while at<s.len:
+		let r=base_validate(s.tail(at))
+		let good=as_u32(r)
+		p=style_copy(edit dst:, p:, s:, lo: at, hi: at+good)
+		at+=good
+		if at<s.len:
+			p=style_write(edit dst:, p:, s: b"\xef\xbf\xbd")
+			let bad=as_u32(r>>32)
+			if bad==0: return p
+			at+=bad
+	return p
 
 // A value in key = value position. Containers are walked through the
 // child, sibling and parent links, so nesting has no fixed limit.
@@ -372,15 +412,10 @@ fn ec_patch_rows(s,text,root: Slice[u8], e: Slice[u32], registry: u32, edit dst:
 	facets fuel
 	// Rust rewrites every entry's path before serializing: a non-string
 	// path, or a relative one under a root that is not UTF-8, fails first.
-	let rootbad=base_validate(root)!=as_u64(root.len)
-	var c=e[registry+10]
-	while c!=0:
-		if e[c]<=4:
-			let path=base_toml_get(events: e, text:, parent: c, key: b"path")
-			if path!=0:
-				if e[path]!=14: return STYLE_BAD-1
-				if rootbad and (e[path+7]==0 or text[e[path+5]]!=47): return STYLE_BAD
-		c=e[c+11]
+	let bad=ec_patch_bad(text:, root:, e:, registry:)
+	if bad!=0:
+		if e[bad]!=14: return STYLE_BAD-1
+		return STYLE_BAD-7
 	var p: u32=0
 	var n=registry
 	var done=false
@@ -388,7 +423,7 @@ fn ec_patch_rows(s,text,root: Slice[u8], e: Slice[u32], registry: u32, edit dst:
 		var next: u32=0
 		if e[n]<=4:
 			p=ec_toml_section(text:, root:, e:, registry:, n:, edit dst:, pos: p, edit scratch:)
-			if p==STYLE_BAD-5: return STYLE_BAD
+			if p==STYLE_BAD-5: return STYLE_BAD-3
 			next=ec_toml_next_struct(e:, from: e[n+10])
 		else: next=e[n+10]
 		if next!=0: n=next

@@ -1,0 +1,6 @@
+pub fn invalid_cursor() -> u32:
+	var a=CtDraw(cursor:58,shape:0,material:0,length:0,r:0.0,g:0.0,b:0.0,gain:0.0,radius:0.0)
+	var name:FixedArray[u8,16]=fixed_new()
+	var p:FixedArray[f32,8]=fixed_new()
+	var g:FixedArray[f32,6]=fixed_new()
+	return ct_draw(edit item:a,glow:g.as_slice(),edit pose:p.as_mut_slice(),edit name:name.as_mut_slice())

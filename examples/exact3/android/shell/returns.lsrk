@@ -1,0 +1,29 @@
+from "schema.lsrk" import AshTransfer
+
+// The string can span many loans, even though each fresh post fits in one.
+// Report progress only after the entire previous range was copied.
+@export_abi
+pub fn ash_chunk(edit t: AshTransfer, total: u64, copied: u32) -> u32:
+	if t.end>total or t.start>t.end: return 2
+	if as_u64(copied)!=t.end-t.start: return 2
+	t.start=t.end
+	if total==t.end: return 0
+	t.end+=as_u64(ash_text_size(total-t.start))
+	return 1
+
+// Rebase the live prefix in a larger ring. Each step requests one transfer
+// of the corresponding byte buffer. No copy is required for an empty ring.
+@export_abi
+pub fn ash_rehome(src: Slice[u64], edit dst: Slice[u64], i: u32) -> u32:
+	facets fuel
+	if src.len<9 or dst.len<=src.len: return 0xfffffffe
+	let cap=src.len-8
+	if src[0]>=as_u64(cap) or src[1]>as_u64(cap): return 0xfffffffe
+	if i==0:
+		dst[0]=0
+		for j in 1..<8:
+			dst[j]=src[j]
+	if as_u64(i)>=src[1]: return 0xffffffff
+	let slot=ash_slot(start: src[0], i:, capacity: cap)
+	dst[8+i]=src[8+slot]
+	return slot

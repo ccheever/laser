@@ -1,0 +1,128 @@
+@export_abi
+pub fn pt_counted(file: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not pt_utf(file): return false
+	var name: u32=0
+	for i in 0..<file.len:
+		if file[i]==47:
+			if i-name==5 and pt_at(s: file, i: name, v: b"tests"): return false
+			name=i+1
+	let s=file.tail(name)
+	if s.len==8 and pt_ends(s:, v: b"tests.rs"): return false
+	if pt_ends(s:, v: b"_tests.rs"): return false
+	var dot: u32=0
+	for i in 0..<s.len:
+		if s[i]==46:
+			if pt_at(s:, i:, v: b".test."): return false
+			dot=i
+	if dot==0: return false
+	if pt_ends(s:, v: b".rs") or pt_ends(s:, v: b".swift"): return true
+	if pt_ends(s:, v: b".c") or pt_ends(s:, v: b".h"): return true
+	if pt_ends(s:, v: b".js") or pt_ends(s:, v: b".mjs"): return true
+	return pt_ends(s:, v: b".ts") or pt_ends(s:, v: b".java")
+
+
+fn pt_word(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<s.len:
+		let b=s[i]
+		if b<128 and b!=95 and not (b>=48 and b<=57) and not (b>=65 and b<=90) and not (b>=97 and b<=122): break
+		i+=1
+	return i
+
+fn pt_char(s: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	if s.len-i<3 or s[i+1]==39: return i+1
+	var n: u32=1
+	let b=s[i+1]
+	if b>=128: n=clz32((as_u32(b)^255)<<24)
+	if b==92:
+		n=2
+		if s[i+2]==120: n=4
+		if pt_at(s:, i: i+2, v: b"u{"):
+			var j=i+4
+			while j<s.len and s[j]!=125:
+				j+=1
+			n=j-i
+	if s.len-i>n+1 and s[i+n+1]==39: return i+n+2
+	return i+1
+
+fn pt_code(edit st: PtLex, s: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	let b=s[i]
+	if b==39: return pt_char(s:, i:)
+	if b==34:
+		st.mode=1
+		return i+1
+	var r=i
+	if b==98 or b==99: r+=1
+	if r<s.len and s[r]==114:
+		var j=r+1
+		while j<s.len and s[j]==35:
+			j+=1
+		if j<s.len and s[j]==34:
+			st.mode=2
+			st.hashes=j-r-1
+			return j+1
+		if r==i and j-r==2: return pt_word(s:, start: j)
+	let end=pt_word(s:, start: i)
+	if end==i: return i+1
+	return end
+
+fn pt_scan(edit st: PtLex, s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var code=false
+	var i: u32=0
+	while i<s.len:
+		let b=s[i]
+		if st.mode==0:
+			if pt_at(s:, i:, v: b"/*"):
+				st.depth+=1
+				i+=2
+				continue
+			if st.depth>0:
+				if pt_at(s:, i:, v: b"*/"):
+					st.depth=st.depth-1
+					i+=1
+				i+=1
+				continue
+			if pt_at(s:, i:, v: b"//"): break
+		if b!=32 and b!=9 and b!=10 and b!=12 and b!=13: code=true
+		if st.mode==0:
+			i=pt_code(edit st:, s:, i:)
+			continue
+		if st.mode==1:
+			if b==92 and s.len-i>=2: i+=1
+			if b==34: st.mode=0
+		else:
+			if b==34:
+				var count: u32=0
+				while count<st.hashes and count<s.len-i-1 and s[i+1+count]==35:
+					count+=1
+				if count==st.hashes:
+					st.mode=0
+					i+=count
+		i+=1
+	return code
+
+@export_abi
+pub fn pt_lines(file, text: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not pt_utf(file) or not pt_utf(text): return ~0
+	let rust=pt_ends(s: file, v: b".rs")
+	var st=PtLex(depth: 0, mode: 0, hashes: 0)
+	var n: u64=0
+	var pos: u32=0
+	while pos<text.len:
+		var end=pos
+		while end<text.len and text[end]!=10:
+			end+=1
+		var len=end-pos
+		if end<text.len and len>0 and text[end-1]==13: len=len-1
+		let tail=text.tail(pos)
+		let line=tail.take(len)
+		if not rust or pt_scan(edit st:, s: line): n+=1
+		if end==text.len: break
+		pos=end+1
+	return n

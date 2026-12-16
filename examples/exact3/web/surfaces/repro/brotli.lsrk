@@ -1,4 +1,0 @@
-// Output's planned byte counter is not yet in the joined graph.
-// Input is the emitted form of the one-character module "x".
-pub fn web_surfaces_repro_brotli() -> i64:
-	return web_brotli_bytes(b"x\n")

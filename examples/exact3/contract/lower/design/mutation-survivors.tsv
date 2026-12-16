@@ -1,0 +1,2 @@
+file	line	change	reason
+packages.lsrk	34	m4 v>=536870912 to v>=4294967296	The only consumer keeps the original text for every value at least 2^29. Either computation remains above that cutoff for every following decimal digit and has the same end offset. The u64 intermediate cannot overflow.

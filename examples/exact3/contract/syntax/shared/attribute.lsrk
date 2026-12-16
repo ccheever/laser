@@ -1,0 +1,45 @@
+// attr_value runs after expression parsing and before unquoted_unit.
+// Only a whole unary negation with a numeric operand changes shape.
+// The minus span retains the occurrence already assigned by the parser.
+fn cs_attr_number(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit side: Slice[u32], start, id: u32) -> u32:
+  if cs_ex_tag(rows:, id:)!=12 or cs_ex_cell(rows:, cells:, id:, field: 0)!=0: return id
+  let inner=cs_ex_cell(rows:, cells:, id:, field: 1)
+  if cs_ex_tag(rows:, id: inner)!=0: return id
+  var at=cs_ex_span(rows:, cells:, id: cs_ex_cell(rows:, cells:, id:, field: 2))
+  let number=cs_ex_span(rows:, cells:, id: cs_ex_cell(rows:, cells:, id: inner, field: 1))
+  let raw=cells[rows[4*inner+2]]
+  var bits: FixedArray[u32,2]=fixed_new()
+  bits[0]=as_u32(raw&4294967295)
+  bits[1]=as_u32(raw>>32)
+  let folded=cs_p_attr_fold(negated: 1, number: 1, line: at.line, end_col: at.end_col, inner_line: number.line, inner_end: number.end_col, edit bits: bits.as_mut_slice())
+  at.end_col=folded.value
+  let value=as_u64(bits[0])|(as_u64(bits[1])<<32)
+  let result=cs_ex_number(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, bits: value, at:)
+  if result==CS_NONE: return CS_NONE
+  if not cs_p_record_expression(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, start:, id: result): return CS_NONE
+  return result
+
+// Match cs_ex_parse's state layout. The expression parser owns the
+// unpublished prefixes until both the parse and the fold succeed.
+pub fn cs_p_attr_value(tokens: Slice[u32], text: Slice[u8], edit state: Slice[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stk: Slice[u32], edit side: Slice[u32], edit events: Slice[u32], edit msg: Slice[u8]) -> CsResult:
+  if state.len<22: return CsResult(status: CS_EX_FULL, value: 0)
+  let start=state[0]
+  let r=cs_ex_parse(mode: 0, tokens:, text:, edit state:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk:, edit side:, edit events:, edit msg:)
+  if r.status!=0: return r
+  var p=cs_p_init(state[1])
+  p.pos=state[0]
+  p.expression_ranges=state[5]
+  var x=cs_ex_new()
+  x.logs=state[9]
+  x.work=state[15]
+  x.tree=CsTree(doc: CsDocument(rows: state[16], cells: state[17], edges: state[19], bytes: state[20], root: CS_NONE), ranges: state[18])
+  let id=cs_attr_number(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit side:, start:, id: r.value)
+  if x.status!=0: return CsResult(status: x.status, value: CS_NONE)
+  let t=x.tree
+  let d=t.doc
+  state[5]=p.expression_ranges
+  state[9]=x.logs
+  state[15]=x.work
+  state[16]=d.rows
+  state[17]=d.cells
+  return CsResult(status: 0, value: id)

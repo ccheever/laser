@@ -326,3 +326,24 @@ pub fn test_ses_archive_wire_settlement() -> bool:
 	if not key.as_slice().eq_at(0,b"refused_at_door"): return false
 	if ses_archive_member(t: 84, i: 3, edit key: key.as_mut_slice())!=0: return false
 	return true
+
+pub fn test_ses_archive_wire_windows() -> bool:
+	var w: FixedArray[u64,24]=fixed_new()
+	var raw: FixedArray[u8,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var rows: FixedArray[u64,10]=fixed_new()
+	var used: FixedArray[u32,1]=fixed_new()
+	let line=b"[[0,0,0,0,\"Subscription\"],null,0]\n"
+	let data=b"[[0,0,0,0,\"Subscription\"],null,0]\n[[7,0,8,0,\"OneShot\"],null,3]\n["
+	let high: u64=4294967296
+	if ses_archive_window(s: line.take(line.len-1), base: high, last: false, edit rows: rows.as_mut_slice(), edit words: w.as_mut_slice(), edit text: raw.as_mut_slice(), edit scratch: tmp.as_mut_slice(), edit used: used.as_mut_slice())!=-3 or used[0]!=0: return false
+	if ses_archive_window(s: data, base: high, last: false, edit rows: rows.as_mut_slice(), edit words: w.as_mut_slice(), edit text: raw.as_mut_slice(), edit scratch: tmp.as_mut_slice(), edit used: used.as_mut_slice())!=10: return false
+	if used[0]!=data.len-1 or rows[3]!=high or rows[8]!=high+as_u64(line.len) or rows[5]!=7 or rows[6]!=8 or rows[7]!=3: return false
+	if ses_archive_window(s: data, base: high, last: true, edit rows: rows.as_mut_slice(), edit words: w.as_mut_slice(), edit text: raw.as_mut_slice(), edit scratch: tmp.as_mut_slice(), edit used: used.as_mut_slice())!=-2 or used[0]!=0: return false
+	if ses_archive_window(s: data, base: high, last: false, edit rows: rows.as_mut_slice().take_mut(9), edit words: w.as_mut_slice(), edit text: raw.as_mut_slice(), edit scratch: tmp.as_mut_slice(), edit used: used.as_mut_slice())!=-2: return false
+	let limit=0xffffffffffffffff-as_u64(line.len)
+	if ses_archive_window(s: line, base: limit, last: true, edit rows: rows.as_mut_slice().take_mut(5), edit words: w.as_mut_slice(), edit text: raw.as_mut_slice(), edit scratch: tmp.as_mut_slice(), edit used: used.as_mut_slice())!=5: return false
+	if used[0]!=line.len or rows[3]!=limit: return false
+	if ses_archive_window(s: line, base: limit+1, last: false, edit rows: rows.as_mut_slice(), edit words: w.as_mut_slice(), edit text: raw.as_mut_slice(), edit scratch: tmp.as_mut_slice(), edit used: used.as_mut_slice())!=-2: return false
+	if ses_archive_window(s: line, base: 0, last: false, edit rows: rows.as_mut_slice(), edit words: w.as_mut_slice().take_mut(6), edit text: raw.as_mut_slice(), edit scratch: tmp.as_mut_slice(), edit used: used.as_mut_slice())!=-1: return false
+	return ses_archive_window(s: line, base: 0, last: false, edit rows: rows.as_mut_slice(), edit words: w.as_mut_slice(), edit text: raw.as_mut_slice(), edit scratch: tmp.as_mut_slice(), edit used: used.as_mut_slice().take_mut(0))==-2

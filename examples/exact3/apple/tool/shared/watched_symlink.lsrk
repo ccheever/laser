@@ -1,0 +1,32 @@
+// Capture the symlink itself and its raw target path. Replacing the
+// target directory's contents alone must not invalidate this entry.
+pub record AtWatchedSymlink:
+	path: u32
+	dev: u64
+	ino: u64
+	ctime: i64
+	ctime_nsec: i64
+	target: u32
+
+pub fn at_watched_link_new(path: u32, dev, ino: u64, ctime, ctime_nsec: i64, target: u32) -> AtWatchedSymlink:
+	requires path!=4294967295
+	requires target!=4294967295
+	return AtWatchedSymlink(path:, dev:, ino:, ctime:, ctime_nsec:, target:)
+
+pub fn at_watched_link_find(rows: Arena[AtWatchedSymlink], path: u32) -> u32:
+	facets no_gc, fuel
+	requires path!=4294967295
+	for i in 0..<rows.len:
+		if rows.at(i).path==path: return i
+	return 4294967295
+
+pub fn at_watched_link_add(edit rows: Arena[AtWatchedSymlink], row: AtWatchedSymlink) -> bool:
+	facets fuel
+	requires row.path!=4294967295
+	if at_watched_link_find(rows:, path: row.path)!=4294967295: return true
+	return rows.push(row)
+
+pub fn at_watched_link_changed(row, after: AtWatchedSymlink, metadata, symlink, read_link: bool) -> bool:
+	if not metadata or not symlink or not read_link: return true
+	if row.path!=after.path or row.dev!=after.dev or row.ino!=after.ino: return true
+	return row.ctime!=after.ctime or row.ctime_nsec!=after.ctime_nsec or row.target!=after.target

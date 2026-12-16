@@ -1,0 +1,10 @@
+workload,iterations,pair,rust_ns,k_ns
+reply-roundtrip,500,0,7422084,61386375
+reply-roundtrip,500,1,31106583,48805291
+reply-roundtrip,500,2,105567459,141679792
+reply-roundtrip,500,3,3169500,25041375
+reply-roundtrip,500,4,18968708,30488958
+reply-roundtrip,500,5,3597916,52819667
+reply-roundtrip,500,6,3702042,34328375
+reply-roundtrip,500,7,10911166,45034208
+peak_RSS_KiB,2048

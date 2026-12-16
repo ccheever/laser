@@ -1,5 +1,17 @@
 # Incremental compiler session
 
+## Shared Kept follow-up
+
+K validates the retained slot, checks a single file root against a
+sealed local header, publishes the row and chooses the returned
+types, expansion and scan. The parser and checker still return Rust
+objects at lowered.rs:735–894. Their full syntax and type tables are
+unavailable there. The shared handles cannot implement a mutable
+Rust Option loan at session.rs:166, structural comparison or typed
+clones. [The requested interfaces](NOTES.md) also cover generation
+exhaustion. A u32 cursor stops at 4294967294 while Rust has no such
+limit. None of these rows meets the full ownership or refusal gate.
+
 ## Remaining work by file
 
 Counts are whole rows withheld from completion. The spans identify
@@ -24,6 +36,11 @@ Private compiler objects, cross-call ownership and some callbacks
 remain with Rust.
 
 ## Friction
+
+- A shorter slice of record rows for the retained-cell test failed on
+  `rows.as_slice().take(0)`. The short case now passes a separate
+  `FixedArray[CliKept,1]` for a slot at index one. A dynamic prefix
+  operation on record slices would match the existing scalar form.
 
 - Update 6 accepts named private scalar operations. The Rust observe_source_paths
   closure captures state and edits a record. Use a borrowed suffix per nested frame and finish it before

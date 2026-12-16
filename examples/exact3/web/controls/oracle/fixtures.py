@@ -1,3 +1,4 @@
+import test_report
 from pathlib import Path
 import os,subprocess,re,shutil
 from integration import runtime
@@ -53,15 +54,15 @@ def range_replay(work,run):
     k.write_text(code+'\n'+'\n'.join(tests))
     verification=json.loads(run(laser,'verify',k,'--lean','--json'))
     assert verification['ok'] and verification['lean_certify_ok']
-    check=json.loads(run(laser,'test',k,'--json'))
-    assert check['passed']==6 and len(check['arms'])==3
+    check=test_report.report(run(laser,*test_report.arguments(k)),k)
+    assert check['passed']==len(cases) and len(check['arms'])==3
     run(laser,'build',k,'--release','--lean','--target=wasm32','-o',work/'range.wasm')
     run('node','oracle/range.mjs',work/'range.wasm')
     original='let tidy=f64_from_bits(base_round(f64_to_bits(snapped*1000000000.0)))/1000000000.0'
     assert original in code
     k.write_text(k.read_text().replace(original,'let tidy=snapped'))
-    assert json.loads(run(laser,'test',k,'--json',reject=True))['failed']
-    return dict(passed=6,arms=check['arms'],wasm=6,refused='omit rounding',
+    test_report.report(run(laser,*test_report.arguments(k),reject=True),k,True)
+    return dict(passed=check['passed'],arms=check['arms'],wasm=len(cases),refused='omit rounding',
                 approved=verification['lean_approved_sites'],
                 residual=verification['lean_total_sites']-verification['lean_approved_sites'])
 

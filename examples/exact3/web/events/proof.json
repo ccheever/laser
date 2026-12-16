@@ -1,7 +1,7 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rung1": {
     "debug_table": "all Unicode scalars match rustc",
     "base": "$LANE_ROOT/laser/examples/exact3/web/events/vendor/base: 6 files match 007, copied 0",
@@ -32,12 +32,12 @@
       "unique_web_paths": 13
     },
     "native64": {
-      "approved": 1059,
-      "residual": 247
+      "approved": 1323,
+      "residual": 383
     },
     "wasm32": {
-      "approved": 1059,
-      "residual": 247
+      "approved": 1323,
+      "residual": 383
     }
   },
   "rung2": {
@@ -87,7 +87,15 @@
       "web_focus_emit",
       "web_focus_error"
     ],
-    "elapsed_ms": 22591.121,
+    "elapsed_ms": 27028.758,
+    "entries": [
+      {
+        "path": "replay.lsrk",
+        "status": "complete",
+        "tests": 2085
+      }
+    ],
+    "entry_errors": 0,
     "failed": 0,
     "failures": [],
     "fuel_exhausted": 0,
@@ -122,7 +130,7 @@
       }
     },
     "ok": true,
-    "passed": 2077,
+    "passed": 2085,
     "pilot_fuel": 200000000,
     "reviewer_mutations": {
       "M1": {
@@ -166,8 +174,9 @@
         "rejected_by": "laser_test_web_events_1903"
       }
     },
+    "test_report_version": 2,
     "vectors": 2028,
-    "wasm": 2077
+    "wasm": 2085
   },
   "rung3": {},
   "commands": [
@@ -175,10 +184,10 @@
     "rustc --edition=2021 -O oracle/debug_table.rs -o $TMPDIR/debug_table",
     "$TMPDIR/debug_table",
     "python3 ../../base/refresh.py vendor/base",
-    "$LASER test $TMPDIR/eventconsumer.lsrk --json --pilot-fuel 200000000",
+    "$LASER test $TMPDIR/eventconsumer.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 200000000",
     "$LASER build $TMPDIR/eventconsumer.lsrk --lean --release --target=wasm32 -o $TMPDIR/eventconsumer.wasm",
     "node oracle/wasm.mjs $TMPDIR/eventconsumer.wasm",
-    "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
+    "$LASER test $TMPDIR/replay.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 200000000",
     "$LASER verify $TMPDIR/webevents.lsrk --lean --target=native64 --json",
     "$LASER verify $TMPDIR/webevents.lsrk --lean --target=wasm32 --json",
     "$LASER build $TMPDIR/webevents.lsrk --lean --release --emit-abi $TMPDIR --static-lib $TMPDIR/libwebevents.a",
@@ -239,6 +248,6 @@
     "env EVENT_SKIP=web_events_policy $TMPDIR/policies",
     "oracle/reviewer.py via oracle/mutate.py"
   ],
-  "source_sha256": "6eb621d7fe7b6bc9ba0e6c1ce10a2a4896ad69b739faeb12238e3e75f863ee93",
+  "source_sha256": "c0c7f63f3729b3be1b3f9e61aabdfc5fae0e044611cf9055b4dffe21886dff91",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

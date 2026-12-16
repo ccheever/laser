@@ -5,8 +5,8 @@ mkdir -p "$CARGO_TARGET_DIR/contract-syntax"
 work=$(mktemp -d "$CARGO_TARGET_DIR/contract-syntax/source.XXXXXXXX")
 cd "$work"
 python3 -B "$src/source-vendor.py" "$work"
-cp "$src"/{source_tests,equality,expanded,expand_views}.lsrk .
-"$LASER" test source_tests.lsrk
+cp "$src"/{source_tests,equality,expanded,expand_views,calls}.lsrk .
+"$LASER" test source_tests.lsrk --native-timeout-ms 3600000
 "$LASER" build source_tests.lsrk --release --lean --target=native64 --emit-abi "$work/abi" --static-lib "$work/libsource.a"
 "$LASER" build source_tests.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_probe_source
 if [[ ${1:-} == build ]]; then exit 0; fi
@@ -17,3 +17,5 @@ for dir in "$CARGO_TARGET_DIR"/release/{deps,build/*/*/out}; do
 done
 rustc --edition 2024 -O -C panic=abort "$src/../oracle/source.rs" --extern "contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib" "${deps[@]}" -o oracle
 node "$src/source.js"
+K_SOURCE_ABI="$work/abi/source_tests.rs" rustc --edition 2021 -O -L "$work" -l static=source "$src/../oracle/source_native.rs" -o native
+./native

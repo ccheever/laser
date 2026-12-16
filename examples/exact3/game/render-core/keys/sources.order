@@ -5,3 +5,9 @@ keyed.lsrk
 snippet.lsrk
 tokens.lsrk
 scope.lsrk
+table.lsrk
+builder.lsrk
+layout.lsrk
+prepared.lsrk
+diagnostic.lsrk
+api.lsrk

@@ -5,6 +5,42 @@
 Keep the original types file and import the new pool and view from
 shared/records.lsrk. See [exports](../EXPORTS.md).
 
+The assignment counts 237 lines for cells.rs and 936 for env.rs
+(wc -l). SEAMS.tsv uses 238 and 937. Remove cells.rs from each waiting
+list and subtract its old 238 lines. Keep env.rs in the lists at
+936 lines, subtracting one from each affected total. Re-sort by
+descending waiting size. I checked the adjusted sizes in memory
+against all group ledgers and shared/consumers.tsv. Only the lead
+may modify SEAMS.tsv.
+
+The published environment constructor, grid writer, index and
+single reset now run on typed KsRect buffers. The writer deliberately
+rejects incomplete grids. Rust Env::with_segments preserves such
+input for segments_consistent and segment. ks_env_detach keeps the
+raw rows separate, with no live index in the shared arena. Please
+keep the current strict publisher. A future shared carrier for
+unvalidated inputs would need a separate count and a detached
+rectangle span.
+
+KsGridTracks has no comparison accessors. The local scan borrows
+a projection for each call. KsGridTrack.minimum and maximum index
+the comparison words for the two possible calc bounds, or are
+absent. A retained grid API would need to expose both breadth
+comparisons and ordered repeat entries under the grid owner's
+lifetime. No spelling or line-name lookup is needed here.
+
+KsEnvTerm uses tag 0xffffffff for a parser miss or refusal at
+this adapter boundary. Only successful terms enter calc. The
+diagnostic state uses KsInsetDiagnostic.strict bits for initialized
+and strict, and warned for the once flag.
+
+No new shared types are required for these projections. The overlay needs the calc writer's
+flattened projection. The group check uses the parent join for the
+production library. In the parent run keep the environment example,
+grammar fragment and accessors together. The SVG suite passes through
+the combined crate but does not exercise environment code in isolation.
+The additional exact-forma check in this directory covers construction.
+
 ## What callers can use
 
 The K entry for a complete bare env() expression is ks_style_env_parse.
@@ -32,15 +68,89 @@ for all 256 schema IDs. The Rust overlay projects the public constants and stati
 WrongKind borrows from units.lsrk. ks_cells_reason supplies the actual
 bytes checked for each refusal.
 
-## Remaining dependencies
+## Snapshot and resolution
 
-The Rust carrier still owns environment snapshots, local inset
-diagnostics and link publication. ks_cells_request uses a KsDimension and signals whether to
+ks_env_new returns a header. Pair it with 43 zero words for an empty
+snapshot. A missing optional field has offset 0xffffffff. Payload
+offsets are in u32 words. The reader borrows the header and backing
+from the same generation. Retain neither across an edit.
+
+| Start | Value |
+|---|---|
+| 0 | five region quads in edge order |
+| 20 | screen width and height |
+| 22 | title bar rectangle |
+| 26, 30 | root and local quads |
+| 34 | border scale |
+| 35, 38 | three control sizes and four button sizes |
+| 42 | button presence mask |
+| 43 | segment x, y, width, height in row order |
+
+ks_env_replace takes exclusive unpublished output. Ops 0 through 8
+replace segments, border flag, space flag, screen, regions, title bar,
+insets, viewport or copy unchanged. Zero rejects the operation. A
+result above capacity gives the required word count. In either case
+keep the input and retry without advancing. On success use the edited
+header and complete output together. For each present font use
+ks_env_copy_font with its metadata and UTF-8 bytes. Zero rejects it,
+one means absent, otherwise reserve the result minus two bytes plus
+four words. Discard all unpublished buffers on error.
+
+ks_env_measure accepts a KsDimension, the link bit and a precision
+flag. It writes one u64 on success. A wide sample keeps the binary64
+basis. A point measurement adds the authored offset and narrows to
+binary32. Status 1 requests Auto, 2 preserves a different dimension
+and 3 signals an invalid request. ks_env_read returns a low binary32
+word and requests a local-inset diagnostic in the high word.
+
+## Sessions and readers
+
+The caller serializes ks_env_session and installs its low word before
+releasing the lock. Bits 0 to 3 track linking, strict initialization,
+strict mode and the one-time warning. Ops 0 to 3 query, link, enable
+strict mode or report a misread. The high word answers the query
+or requests silence, a warning or a panic (0, 1 or 2). Format the
+diagnostic with ks_env_diagnostic outside the lock. The host supplies
+the environment variable and performs the requested output.
+
+ks_style_env_browser_css borrows the comparison owner's CSS spelling.
+Supply one stack byte per open block. An all-ones u64 rejects the
+input and one less reports insufficient stack. Other results give
+the output size in bytes. Retry a short output from the beginning.
+
+ks_env_readers borrows four mask words and 256 projected entries.
+The low byte is the Dimension ordinal, 254 for tracks or 255 for
+an unrelated row. Two dependency bits follow. The comparison input
+is a preorder tree and ks_env_grid_inputs computes the flags for a borrowed grid. The
+result is the uses_env flag or 2 on refusal. Only success publishes
+the four root-font mask words.
+
+## Typed cell calls
+
+ks_cells_convert receives a KsStyleValue and one borrowed text
+slot. The shared store, find and read operations preserve the
+typed payload. The high word is 0 for absent, 1 for a number,
+2 for text, 3 for WrongKind and 4 for malformed metadata. The
+low word gives the required text length. Short output leaves the
+records unchanged. On WrongKind the KsError has domain 3, tag 0,
+the actual row and a reason ordinal for ks_cells_reason. The caller
+projects the corresponding static bytes. The parent style validator
+links an entire substituted declaration. This converter runs before
+that step and must preserve Ok(None) on unrelated and non-cell inputs.
+
+ks_cells_basis borrows a one-entry dimension table. A comparison
+uses local reference 1 in that projection. ks_cells_evaluate
+separately receives its identity and preorder words, the same
+KsEnv and the backing with screen and viewport data. It projects the
+evaluation context inside K. Keep the tree and snapshot alive until
+the second read completes.
+
+## Comparison dependencies
+
+ks_cells_request uses a KsDimension and signals whether to
 resolve through the enclosing style module or supply the projected
 comparison. ks_cells_comparison stores the resolved tree once, using
 two header words plus two words per node. Its stack needs one word
 per node. It calls ks_calc_value on basis zero and, when needed,
 10,000. The high word of its result is zero for point bits, one for
-the original dimension and four for invalid workspace. Grid and comparison reads supply the remaining
-font dependencies. Browser serialization needs the comparison CSS
-and its decoded identifier stream. See coverage.csv.
+the original dimension and four for invalid workspace.

@@ -1,0 +1,22 @@
+pub fn test_la_txn_ancestor_window() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 136]=fixed_new()
+	var image: FixedArray[u64, 32]=fixed_new()
+	m[0]=9
+	m[1]=2
+	m[4]=11
+	m[82]=1
+	image[0]=2
+	image[1]=1
+	image[4]=1
+	image[17]=0x300000001
+	if la_txn_ancestors(edit m: m.as_mut_slice(), edit image: image.as_mut_slice(), levels: 65)!=0: return false
+	if la_txn_ancestors(edit m: m.as_mut_slice(), edit image: image.as_mut_slice(), levels: 1)!=1: return false
+	if m[110]!=0x300000001 or m[54]!=0 or image[0]!=1 or image[30]!=1 or image[31]!=0: return false
+	for i in 0..<2:
+		m[0]=9+as_u64(i==0)
+		m[4]=11+as_u64(i==1)
+		if la_txn_ancestors(edit m: m.as_mut_slice(), edit image: image.as_mut_slice(), levels: 2)!=0: return false
+	m[4]=11
+	if la_txn_ancestors(edit m: m.as_mut_slice(), edit image: image.as_mut_slice(), levels: 64)!=2: return false
+	return image[31]==62 and image[30]==0 and image[0]==0 and image[1]==0 and m[54]==0x300000001 and m[49]==1

@@ -210,8 +210,8 @@ fn cl_dr_targets(text: Slice[u8],targets: Slice[u32],edit index: Slice[u32]) -> 
 
 fn cl_dr_walk(text: Slice[u8],attrs,expr,classes,nodes: Slice[u32],edit used: Arena[ClDrUse]) -> u32:
   var path: Arena[u32]=arena_new(0)
-  for i in 0..<nodes.len/7:
-    let node=nodes.tail(i*7).take(7)
+  for i in 0..<nodes.len/8:
+    let node=nodes.tail(i*8).take(8)
     if not cl_dr_range(text:,a: node[0],b: node[1]) or node[2]>node[3] or node[3]>attrs.len/5: return CL_NONE-1
     var around=CL_NONE
     if node[6]!=CL_NONE:
@@ -253,7 +253,7 @@ fn cl_dr_publish(text: Slice[u8],targets,index: Slice[u32],used: Arena[ClDrUse],
 // non-element containers. Targets lend described and removal text from icons.
 @export_abi
 pub fn cl_control_roles(text: Slice[u8],attrs,expr,classes,nodes,targets,roles: Slice[u32],ratio: f64,dark: bool,edit records: Slice[u32],edit dst: Slice[u8]) -> u32:
-  if not cl_dr_valid(text:,attrs:,expr:,classes:) or nodes.len%7!=0 or targets.len%6!=0 or roles.len%3!=0: return CL_NONE-1
+  if not cl_dr_valid(text:,attrs:,expr:,classes:) or nodes.len%8!=0 or targets.len%6!=0 or roles.len%3!=0: return CL_NONE-1
   var index: FixedArray[u32,7]=fixed_new()
   let hosts=cl_dr_targets(text:,targets:,edit index: index.as_mut_slice())
   if hosts>127: return CL_NONE-1

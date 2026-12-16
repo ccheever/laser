@@ -47,14 +47,14 @@
         "exit": 0
       },
       {
-        "command": "laser build tests.lsrk --target=wasm32 --lean --release --wasm-export laser_test_cp_capacity --wasm-export laser_test_cp_0 --wasm-export laser_test_cp_1 --wasm-export laser_test_cp_2 --wasm-export laser_test_cp_3 --wasm-export laser_test_cp_4 --wasm-export laser_test_cp_5 --wasm-export laser_test_cp_6 --wasm-export laser_test_cp_7 --wasm-export laser_test_cp_8 --wasm-export laser_test_cp_9 --wasm-export laser_test_cp_10 --wasm-export laser_test_cp_11 --wasm-export laser_test_cp_12 --wasm-export laser_test_cp_13 --wasm-export laser_test_cp_14 --wasm-export laser_test_cp_15 --wasm-export laser_test_cp_16 --wasm-export laser_test_cp_17 --wasm-export laser_test_cp_18 --wasm-export laser_test_cp_19 --wasm-export laser_test_cp_20 --wasm-export laser_test_cp_21 --wasm-export laser_test_cp_22 --wasm-export laser_test_cp_23 --wasm-export laser_test_cp_24 --wasm-export laser_test_cp_25 --wasm-export laser_test_cp_26 --wasm-export laser_test_cp_27 --wasm-export laser_test_cp_28 --wasm-export laser_test_cp_29 --wasm-export laser_test_cp_30 --wasm-export laser_test_cp_31 --wasm-export laser_test_cp_32 --wasm-export laser_test_cp_33 --wasm-export laser_test_cp_34 --wasm-export laser_test_cp_35 --wasm-export laser_test_cp_36 --wasm-export laser_test_cp_37 --wasm-export laser_test_cp_38 --wasm-export laser_test_cp_39 --wasm-export laser_test_cp_40 --wasm-export laser_test_cp_41 --wasm-export laser_test_cp_42 --wasm-export laser_test_cp_43 --wasm-export laser_test_cp_44 --wasm-export laser_test_cp_45 --wasm-export laser_test_cp_46 --wasm-export laser_test_cp_47 --wasm-export laser_test_cp_48 --wasm-export laser_test_cp_49 --wasm-export laser_test_cp_50 --wasm-export laser_test_cp_51 --wasm-export laser_test_cp_52 --wasm-export laser_test_cp_53 --wasm-export laser_test_cp_54 --wasm-export laser_test_cp_55 --wasm-export laser_test_cp_56 --wasm-export laser_test_cp_57 --wasm-export laser_test_cp_58 --wasm-export laser_test_cp_59 --wasm-export laser_test_cp_60 --wasm-export laser_test_cp_61 --wasm-export laser_test_cp_62 --wasm-export laser_test_cp_63 --wasm-export laser_test_cp_64 --wasm-export laser_test_cp_65 --wasm-export laser_test_cp_66 --wasm-export laser_test_cp_67 --wasm-export laser_test_cp_68 --wasm-export laser_test_cp_69 -o tests.wasm",
+        "command": "laser build tests.lsrk --target=wasm32 --lean --release --wasm-export laser_test_cp_capacity --wasm-export laser_test_cp_edits --wasm-export laser_test_cp_seeds --wasm-export laser_test_cp_protocol --wasm-export laser_test_cp_view --wasm-export laser_test_cp_adapter_hello --wasm-export laser_test_cp_adapter_opacity --wasm-export laser_test_cp_adapter_colour --wasm-export laser_test_cp_adapter_list --wasm-export laser_test_cp_adapter_route --wasm-export laser_test_cp_adapter_block_option --wasm-export laser_test_cp_adapter_bound_scroll --wasm-export laser_test_cp_adapter_named --wasm-export laser_test_cp_seed_adapter_hello_data --wasm-export laser_test_cp_seed_adapter_hello_list --wasm-export laser_test_cp_seed_adapter_hello_styles --wasm-export laser_test_cp_bare_hello --wasm-export laser_test_cp_0 --wasm-export laser_test_cp_1 --wasm-export laser_test_cp_2 --wasm-export laser_test_cp_3 --wasm-export laser_test_cp_4 --wasm-export laser_test_cp_5 --wasm-export laser_test_cp_6 --wasm-export laser_test_cp_7 --wasm-export laser_test_cp_8 --wasm-export laser_test_cp_9 --wasm-export laser_test_cp_10 --wasm-export laser_test_cp_11 --wasm-export laser_test_cp_12 --wasm-export laser_test_cp_13 --wasm-export laser_test_cp_14 --wasm-export laser_test_cp_15 --wasm-export laser_test_cp_16 --wasm-export laser_test_cp_17 --wasm-export laser_test_cp_18 --wasm-export laser_test_cp_19 --wasm-export laser_test_cp_20 --wasm-export laser_test_cp_21 --wasm-export laser_test_cp_22 --wasm-export laser_test_cp_23 --wasm-export laser_test_cp_24 --wasm-export laser_test_cp_25 --wasm-export laser_test_cp_26 --wasm-export laser_test_cp_27 --wasm-export laser_test_cp_28 --wasm-export laser_test_cp_29 --wasm-export laser_test_cp_30 --wasm-export laser_test_cp_31 --wasm-export laser_test_cp_32 --wasm-export laser_test_cp_33 --wasm-export laser_test_cp_34 --wasm-export laser_test_cp_35 --wasm-export laser_test_cp_36 --wasm-export laser_test_cp_37 --wasm-export laser_test_cp_38 --wasm-export laser_test_cp_39 --wasm-export laser_test_cp_40 --wasm-export laser_test_cp_41 --wasm-export laser_test_cp_42 --wasm-export laser_test_cp_43 --wasm-export laser_test_cp_44 --wasm-export laser_test_cp_45 --wasm-export laser_test_cp_46 --wasm-export laser_test_cp_47 --wasm-export laser_test_cp_48 --wasm-export laser_test_cp_49 --wasm-export laser_test_cp_50 --wasm-export laser_test_cp_51 --wasm-export laser_test_cp_52 --wasm-export laser_test_cp_53 --wasm-export laser_test_cp_54 --wasm-export laser_test_cp_55 --wasm-export laser_test_cp_56 --wasm-export laser_test_cp_57 --wasm-export laser_test_cp_58 --wasm-export laser_test_cp_59 --wasm-export laser_test_cp_60 --wasm-export laser_test_cp_61 --wasm-export laser_test_cp_62 --wasm-export laser_test_cp_63 --wasm-export laser_test_cp_64 --wasm-export laser_test_cp_65 --wasm-export laser_test_cp_66 --wasm-export laser_test_cp_67 --wasm-export laser_test_cp_68 --wasm-export laser_test_cp_69 -o tests.wasm",
         "exit": 0
       },
       {
-        "command": "node ./oracle/wasm.cjs test_cp_capacity test_cp_0 test_cp_1 test_cp_2 test_cp_3 test_cp_4 test_cp_5 test_cp_6 test_cp_7 test_cp_8 test_cp_9 test_cp_10 test_cp_11 test_cp_12 test_cp_13 test_cp_14 test_cp_15 test_cp_16 test_cp_17 test_cp_18 test_cp_19 test_cp_20 test_cp_21 test_cp_22 test_cp_23 test_cp_24 test_cp_25 test_cp_26 test_cp_27 test_cp_28 test_cp_29 test_cp_30 test_cp_31 test_cp_32 test_cp_33 test_cp_34 test_cp_35 test_cp_36 test_cp_37 test_cp_38 test_cp_39 test_cp_40 test_cp_41 test_cp_42 test_cp_43 test_cp_44 test_cp_45 test_cp_46 test_cp_47 test_cp_48 test_cp_49 test_cp_50 test_cp_51 test_cp_52 test_cp_53 test_cp_54 test_cp_55 test_cp_56 test_cp_57 test_cp_58 test_cp_59 test_cp_60 test_cp_61 test_cp_62 test_cp_63 test_cp_64 test_cp_65 test_cp_66 test_cp_67 test_cp_68 test_cp_69",
+        "command": "node ./oracle/wasm.cjs test_cp_capacity test_cp_edits test_cp_seeds test_cp_protocol test_cp_view test_cp_adapter_hello test_cp_adapter_opacity test_cp_adapter_colour test_cp_adapter_list test_cp_adapter_route test_cp_adapter_block_option test_cp_adapter_bound_scroll test_cp_adapter_named test_cp_seed_adapter_hello_data test_cp_seed_adapter_hello_list test_cp_seed_adapter_hello_styles test_cp_bare_hello test_cp_0 test_cp_1 test_cp_2 test_cp_3 test_cp_4 test_cp_5 test_cp_6 test_cp_7 test_cp_8 test_cp_9 test_cp_10 test_cp_11 test_cp_12 test_cp_13 test_cp_14 test_cp_15 test_cp_16 test_cp_17 test_cp_18 test_cp_19 test_cp_20 test_cp_21 test_cp_22 test_cp_23 test_cp_24 test_cp_25 test_cp_26 test_cp_27 test_cp_28 test_cp_29 test_cp_30 test_cp_31 test_cp_32 test_cp_33 test_cp_34 test_cp_35 test_cp_36 test_cp_37 test_cp_38 test_cp_39 test_cp_40 test_cp_41 test_cp_42 test_cp_43 test_cp_44 test_cp_45 test_cp_46 test_cp_47 test_cp_48 test_cp_49 test_cp_50 test_cp_51 test_cp_52 test_cp_53 test_cp_54 test_cp_55 test_cp_56 test_cp_57 test_cp_58 test_cp_59 test_cp_60 test_cp_61 test_cp_62 test_cp_63 test_cp_64 test_cp_65 test_cp_66 test_cp_67 test_cp_68 test_cp_69",
         "exit": 0,
         "results": [
-          "replayed 71"
+          "replayed 87"
         ]
       },
       {
@@ -62,20 +62,67 @@
         "exit": 0
       }
     ],
-    "3": []
+    "3": [
+      {
+        "command": "cargo test --offline --locked -p exact-core-products --test selection --no-run --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "$CARGO_TARGET_DIR/debug/build/exact-core-products/a2fec24520da6454/out/selection-a2fec24520da6454",
+        "exit": 0,
+        "results": [
+          "test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.01s"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 -O ./oracle/adapter/build.rs -L dependency=deps -L native=. -lstatic=port --extern exact_schema=$CARGO_TARGET_DIR/debug/build/exact-schema/409311bcb8257aa5/out/libexact_schema-409311bcb8257aa5.rlib --extern exact_core_link=$CARGO_TARGET_DIR/debug/build/exact-core-link/9d0713b80ff6fb24/out/libexact_core_link-9d0713b80ff6fb24.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/4b0cba0a55df7057/out/libexact_plan-4b0cba0a55df7057.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/c0ea170791fa54d8/out/libcontract-c0ea170791fa54d8.rlib -Copt-level=0 -o products_build",
+        "exit": 0
+      },
+      {
+        "command": "$WORK/products_build",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O $RUST_TREE/engine/core-products/tests/selection.rs -L dependency=deps -L native=. -lstatic=port --extern exact_image_api=$CARGO_TARGET_DIR/debug/build/exact-image-api/792afe7dc28718de/out/libexact_image_api-792afe7dc28718de.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/eed264d562aa2b31/out/libexact_plan-eed264d562aa2b31.rlib --extern exact_text=$CARGO_TARGET_DIR/debug/build/exact-text/ad8df96e92b4c92b/out/libexact_text-ad8df96e92b4c92b.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/debug/build/exact-engine-api/c308cb934ecda251/out/libexact_engine_api-c308cb934ecda251.rlib --extern exact_core=$CARGO_TARGET_DIR/debug/build/exact-core/4ded1edcfa511cdd/out/libexact_core-4ded1edcfa511cdd.rlib --extern exact_stdlib=$CARGO_TARGET_DIR/debug/build/exact-stdlib/8d6aa2dde899556b/out/libexact_stdlib-8d6aa2dde899556b.rlib --extern exact_location=$CARGO_TARGET_DIR/debug/build/exact-location/994d9944002bfc1b/out/libexact_location-994d9944002bfc1b.rlib --extern exact_schema=$CARGO_TARGET_DIR/debug/build/exact-schema/409311bcb8257aa5/out/libexact_schema-409311bcb8257aa5.rlib --extern exact_route=$CARGO_TARGET_DIR/debug/build/exact-route/29e8a6ddf4280705/out/libexact_route-29e8a6ddf4280705.rlib --extern exact_core_route=$CARGO_TARGET_DIR/debug/build/exact-core-route/215eee8291ec38d2/out/libexact_core_route-215eee8291ec38d2.rlib --extern exact_num=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out/libexact_num-9b66be6bf7ed4ec3.rlib --extern exact_core_link=$CARGO_TARGET_DIR/debug/build/exact-core-link/26abbda80a7e7d2b/out/libexact_core_link-26abbda80a7e7d2b.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/d680e6de4a94c655/out/libexact_core_plan-d680e6de4a94c655.rlib --extern exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/92a61f06ecc5d455/out/libexact_scene-92a61f06ecc5d455.rlib --extern exact_markdown=$CARGO_TARGET_DIR/debug/build/exact-markdown/688db6c1094d6bda/out/libexact_markdown-688db6c1094d6bda.rlib --extern exact_core_layout=$CARGO_TARGET_DIR/debug/build/exact-core-layout/df26fe0145bc8af7/out/libexact_core_layout-df26fe0145bc8af7.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/debug/build/exact-core-engine/4a73c4aac1ca2768/out/libexact_core_engine-4a73c4aac1ca2768.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/debug/build/exact-core-eval/deb697cf6553ad74/out/libexact_core_eval-deb697cf6553ad74.rlib --extern exact_core_products=$CARGO_TARGET_DIR/debug/build/exact-core-products/11e769349337a167/out/libexact_core_products-11e769349337a167.rlib --extern exact_core_fetch=$CARGO_TARGET_DIR/debug/build/exact-core-fetch/2445256492d3613e/out/libexact_core_fetch-2445256492d3613e.rlib --extern exact_core_regions=$CARGO_TARGET_DIR/debug/build/exact-core-regions/4315b55acbd427be/out/libexact_core_regions-4315b55acbd427be.rlib --extern exact_kernel_style=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/c62eb6c32a69800b/out/libexact_kernel_style-c62eb6c32a69800b.rlib --test -Copt-level=0 -o selection_k",
+        "exit": 0
+      },
+      {
+        "command": "$WORK/selection_k",
+        "exit": 0,
+        "results": [
+          "test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.84s"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 -O $WORK/examples_reference/main.rs -L dependency=deps -L native=. -lstatic=port --extern exact_image_api=$CARGO_TARGET_DIR/debug/build/exact-image-api/792afe7dc28718de/out/libexact_image_api-792afe7dc28718de.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/eed264d562aa2b31/out/libexact_plan-eed264d562aa2b31.rlib --extern exact_text=$CARGO_TARGET_DIR/debug/build/exact-text/ad8df96e92b4c92b/out/libexact_text-ad8df96e92b4c92b.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/debug/build/exact-engine-api/c308cb934ecda251/out/libexact_engine_api-c308cb934ecda251.rlib --extern exact_core=$CARGO_TARGET_DIR/debug/build/exact-core/4ded1edcfa511cdd/out/libexact_core-4ded1edcfa511cdd.rlib --extern exact_stdlib=$CARGO_TARGET_DIR/debug/build/exact-stdlib/8d6aa2dde899556b/out/libexact_stdlib-8d6aa2dde899556b.rlib --extern exact_location=$CARGO_TARGET_DIR/debug/build/exact-location/994d9944002bfc1b/out/libexact_location-994d9944002bfc1b.rlib --extern exact_schema=$CARGO_TARGET_DIR/debug/build/exact-schema/409311bcb8257aa5/out/libexact_schema-409311bcb8257aa5.rlib --extern exact_route=$CARGO_TARGET_DIR/debug/build/exact-route/29e8a6ddf4280705/out/libexact_route-29e8a6ddf4280705.rlib --extern exact_core_route=$CARGO_TARGET_DIR/debug/build/exact-core-route/215eee8291ec38d2/out/libexact_core_route-215eee8291ec38d2.rlib --extern exact_num=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out/libexact_num-9b66be6bf7ed4ec3.rlib --extern exact_core_link=$CARGO_TARGET_DIR/debug/build/exact-core-link/26abbda80a7e7d2b/out/libexact_core_link-26abbda80a7e7d2b.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/d680e6de4a94c655/out/libexact_core_plan-d680e6de4a94c655.rlib --extern exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/92a61f06ecc5d455/out/libexact_scene-92a61f06ecc5d455.rlib --extern exact_markdown=$CARGO_TARGET_DIR/debug/build/exact-markdown/688db6c1094d6bda/out/libexact_markdown-688db6c1094d6bda.rlib --extern exact_core_layout=$CARGO_TARGET_DIR/debug/build/exact-core-layout/df26fe0145bc8af7/out/libexact_core_layout-df26fe0145bc8af7.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/debug/build/exact-core-engine/4a73c4aac1ca2768/out/libexact_core_engine-4a73c4aac1ca2768.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/debug/build/exact-core-eval/deb697cf6553ad74/out/libexact_core_eval-deb697cf6553ad74.rlib --extern exact_core_products=$CARGO_TARGET_DIR/debug/build/exact-core-products/11e769349337a167/out/libexact_core_products-11e769349337a167.rlib --extern exact_core_fetch=$CARGO_TARGET_DIR/debug/build/exact-core-fetch/2445256492d3613e/out/libexact_core_fetch-2445256492d3613e.rlib --extern exact_core_regions=$CARGO_TARGET_DIR/debug/build/exact-core-regions/4315b55acbd427be/out/libexact_core_regions-4315b55acbd427be.rlib --extern exact_kernel_style=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/c62eb6c32a69800b/out/libexact_kernel_style-c62eb6c32a69800b.rlib -Copt-level=0 -o $WORK/examples_reference/suite",
+        "exit": 0
+      },
+      {
+        "command": "$WORK/examples_reference/suite",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O $WORK/examples_k/main.rs -L dependency=deps -L native=. -lstatic=port --extern exact_image_api=$CARGO_TARGET_DIR/debug/build/exact-image-api/792afe7dc28718de/out/libexact_image_api-792afe7dc28718de.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/eed264d562aa2b31/out/libexact_plan-eed264d562aa2b31.rlib --extern exact_text=$CARGO_TARGET_DIR/debug/build/exact-text/ad8df96e92b4c92b/out/libexact_text-ad8df96e92b4c92b.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/debug/build/exact-engine-api/c308cb934ecda251/out/libexact_engine_api-c308cb934ecda251.rlib --extern exact_core=$CARGO_TARGET_DIR/debug/build/exact-core/4ded1edcfa511cdd/out/libexact_core-4ded1edcfa511cdd.rlib --extern exact_stdlib=$CARGO_TARGET_DIR/debug/build/exact-stdlib/8d6aa2dde899556b/out/libexact_stdlib-8d6aa2dde899556b.rlib --extern exact_location=$CARGO_TARGET_DIR/debug/build/exact-location/994d9944002bfc1b/out/libexact_location-994d9944002bfc1b.rlib --extern exact_schema=$CARGO_TARGET_DIR/debug/build/exact-schema/409311bcb8257aa5/out/libexact_schema-409311bcb8257aa5.rlib --extern exact_route=$CARGO_TARGET_DIR/debug/build/exact-route/29e8a6ddf4280705/out/libexact_route-29e8a6ddf4280705.rlib --extern exact_core_route=$CARGO_TARGET_DIR/debug/build/exact-core-route/215eee8291ec38d2/out/libexact_core_route-215eee8291ec38d2.rlib --extern exact_num=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out/libexact_num-9b66be6bf7ed4ec3.rlib --extern exact_core_link=$CARGO_TARGET_DIR/debug/build/exact-core-link/26abbda80a7e7d2b/out/libexact_core_link-26abbda80a7e7d2b.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/d680e6de4a94c655/out/libexact_core_plan-d680e6de4a94c655.rlib --extern exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/92a61f06ecc5d455/out/libexact_scene-92a61f06ecc5d455.rlib --extern exact_markdown=$CARGO_TARGET_DIR/debug/build/exact-markdown/688db6c1094d6bda/out/libexact_markdown-688db6c1094d6bda.rlib --extern exact_core_layout=$CARGO_TARGET_DIR/debug/build/exact-core-layout/df26fe0145bc8af7/out/libexact_core_layout-df26fe0145bc8af7.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/debug/build/exact-core-engine/4a73c4aac1ca2768/out/libexact_core_engine-4a73c4aac1ca2768.rlib --extern exact_core_eval=$CARGO_TARGET_DIR/debug/build/exact-core-eval/deb697cf6553ad74/out/libexact_core_eval-deb697cf6553ad74.rlib --extern exact_core_products=$CARGO_TARGET_DIR/debug/build/exact-core-products/11e769349337a167/out/libexact_core_products-11e769349337a167.rlib --extern exact_core_fetch=$CARGO_TARGET_DIR/debug/build/exact-core-fetch/2445256492d3613e/out/libexact_core_fetch-2445256492d3613e.rlib --extern exact_core_regions=$CARGO_TARGET_DIR/debug/build/exact-core-regions/4315b55acbd427be/out/libexact_core_regions-4315b55acbd427be.rlib --extern exact_kernel_style=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/c62eb6c32a69800b/out/libexact_kernel_style-c62eb6c32a69800b.rlib -Copt-level=0 -o $WORK/examples_k/suite",
+        "exit": 0
+      },
+      {
+        "command": "$WORK/examples_k/suite",
+        "exit": 0
+      }
+    ]
   },
   "base": {
     "text.lsrk": "007"
   },
   "lean": {
-    "approved": 76,
-    "residual": 49
+    "approved": 115,
+    "residual": 53
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "vectors": 70,
   "comparison": "matched 1000070 replacements",
   "tests": {
-    "passed": 71,
+    "passed": 87,
     "failed": 0,
     "arms": [
       "native-o3",
@@ -83,6 +130,13 @@
       "pilot"
     ]
   },
-  "wasm": "replayed 71",
-  "mutations": "kmutate: port.lsrk: 44 possible faults, trying 2; unchanged copy passed in 95 s\nkmutate: port.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n"
+  "wasm": "replayed 87",
+  "mutations": "kmutate: port.lsrk: 462 possible faults, trying 2; unchanged copy passed in 31 s\nkmutate: port.lsrk: 2 seeded, 2 refused, 0 timed out, 0 SURVIVED\n",
+  "artifacts": 209,
+  "selection": "test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.84s",
+  "example_runs": [
+    12,
+    12
+  ],
+  "passed": true
 }

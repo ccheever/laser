@@ -28,7 +28,7 @@ def main():
     info['initial']={str(p.relative_to(first)):digest(p)
                      for p in [first/'oracle/vectors.tsv',*sorted((first/'oracle').glob('*.mjs'))]}
     info['final']={str(p):digest(p) for p in [Path('oracle/vectors.tsv'),*sorted(Path('oracle').glob('*.mjs')),
-                                           Path('oracle/refusal.py'),Path('oracle/bounds.lsrk')]}
+                                           Path('oracle/refusal.py'),*sorted(Path('oracle').glob('*.lsrk'))]}
     explained={r['sha256'] for r in records(Path('mutation-survivors.tsv'))}
     rows=[]
     for source in sorted(Path('.').glob('*.lsrk')):

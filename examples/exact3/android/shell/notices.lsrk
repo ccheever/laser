@@ -1,0 +1,26 @@
+// The listener may outlive its main handle. Upgrade once and take both
+// clock samples only if the owner is still alive.
+@export_abi
+pub fn ash_notice(step: u32, live: bool) -> u32:
+	if step==0: return 1
+	if not live: return 0
+	if step==1: return 2
+	if step==2: return 3
+	return 0
+
+// The numeric messages use the diagnostic decimal writer, without its LF.
+@export_abi
+pub fn ash_thermal_error(kind: u32, code: i32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if kind==0: return ash_reason_copy(text: b"Acquire the Android thermal service.", edit dest: dst)
+	if kind==3: return ash_reason_copy(text: b"Publish the initial Android thermal status. Reopen the Activity.", edit dest: dst)
+	if kind==4: return ash_reason_copy(text: b"The initial Android thermal status kept changing. Reopen the Activity.", edit dest: dst)
+	if kind==5: return ash_reason_copy(text: b"The Android frame thread ended before startup. Reopen the Activity.", edit dest: dst)
+	var text: FixedArray[u8,96]=fixed_new()
+	var n: u32=0
+	if kind==1:
+		n=ash_line(prefix: b"Register the Android thermal listener: ", bits: as_u64(as_i64(code)), signed: true, edit dest: text.as_mut_slice())
+	if kind==2:
+		n=ash_line(prefix: b"Read the initial Android thermal status: ", bits: as_u64(as_i64(code)), signed: true, edit dest: text.as_mut_slice())
+	if n==0: return 0xffffffff
+	return ash_reason_copy(text: text.as_slice().take(n-1), edit dest: dst)

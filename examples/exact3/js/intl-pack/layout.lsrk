@@ -1,0 +1,117 @@
+// Offline only. Input is the pinned provider export, before deduplication.
+// Both dictionaries share the same alphabet, so collect before assigning IDs.
+fn jp_pool_key(key: Slice[u8], width: u32, collect: bool, edit pool: Slice[u8], edit count: u32) -> u32:
+	facets no_gc, fuel
+	if key.len>=width: return INTL_NONE
+	var low: u32=0
+	var high=count
+	while low<high:
+		let mid=low+(high-low)/2
+		let at=mid*width
+		let len=as_u32(pool[at])
+		var cmp: i32=0
+		for i in 0..<key.len:
+			if i==len or pool[at+1+i]<key[i]:
+				cmp=-1
+				break
+			if pool[at+1+i]>key[i]:
+				cmp=1
+				break
+		if cmp==0 and len==key.len: return mid
+		if cmp<0:
+			low=mid+1
+		else:
+			high=mid
+	if not collect or count>=pool.len/width: return INTL_NONE
+	let start=low*width
+	var end=count*width
+	while end>start:
+		end-=1
+		pool[end+width]=pool[end]
+	pool[start]=as_u8(key.len)
+	for i in 1..<width:
+		pool[start+i]=0
+		if i<=key.len: pool[start+i]=key[i-1]
+	count+=1
+	return low
+
+fn jp_store(edit dst: Slice[u8], pos, word: u32) -> bool:
+	for i in 0..<4:
+		dst[pos+i]=as_u8(word>>(i*8))
+	return true
+
+// dims holds the two shared key counts, followed by the current dictionary's
+// row count, index size, bank size and fallback view size. The host supplies
+// zeroed storage for the two fixed-width directories and the output buffers.
+@export_abi
+pub fn jp_layout(src: Slice[u8], collect, base: bool, edit locales: Slice[u8], edit attrs: Slice[u8], edit index: Slice[u8], edit bank: Slice[u8], edit fallback: Slice[u8], edit dims: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var c=IntlCursor(at: 0, err: 0)
+	let markers=intl_length(src:, edit c:)
+	var nloc=dims[0]
+	var nattr=dims[1]
+	var row: u32=0
+	var offset: u32=0
+	let directory=8+32*markers
+	let bank_start=4*dims[2]
+	var f: u32=0
+	if not collect and base:
+		f=jp_write(edit dst: fallback, pos: 0, src: INTL_MAGIC, start: 0, len: 8)
+		f=jp_var(edit dst: fallback, pos: f, value: 2)
+	for m in 0..<markers:
+		let h=8+32*m
+		let hash=src.read_u32_le(c.at)
+		c.at+=4
+		let singleton=intl_byte(src:, edit c:)
+		let has=intl_byte(src:, edit c:)
+		var checksum: u64=0
+		if has==1: checksum=intl_var(src:, edit c:, narrow: false)
+		let rows=intl_length(src:, edit c:)
+		if not collect:
+			let a=jp_store(edit dst: index, pos: h, word: hash)
+			let b=jp_store(edit dst: index, pos: h+4, word: singleton)
+			let d=jp_store(edit dst: index, pos: h+12, word: row)
+			let e=jp_store(edit dst: index, pos: h+16, word: rows)
+			let g=jp_store(edit dst: index, pos: h+20, word: has)
+			let j=jp_store(edit dst: index, pos: h+24, word: as_u32(checksum))
+			let k=jp_store(edit dst: index, pos: h+28, word: as_u32(checksum>>32))
+		for i in 0..<rows:
+			let loc=intl_span(src:, edit c:, text: true)
+			let l=jp_pool_key(key: src.tail(loc).take(c.at-loc), width: 12, collect:, edit pool: locales, edit count: nloc)
+			let attr=intl_span(src:, edit c:, text: true)
+			let t=jp_pool_key(key: src.tail(attr).take(c.at-attr), width: 8, collect:, edit pool: attrs, edit count: nattr)
+			let p=intl_span(src:, edit c:, text: false)
+			if c.err!=0 or l==INTL_NONE or t==INTL_NONE: return false
+			if not collect:
+				let at=directory+16*row
+				let n=c.at-p
+				let a=jp_store(edit dst: index, pos: at, word: l)
+				let b=jp_store(edit dst: index, pos: at+4, word: t)
+				let d=jp_store(edit dst: index, pos: at+8, word: row)
+				let e=jp_store(edit dst: bank, pos: 4*row, word: offset)
+				let g=jp_store(edit dst: bank, pos: bank_start+offset, word: n)
+				let next=jp_write(edit dst: bank, pos: bank_start+offset+4, src:, start: p, len: n)
+				offset=next-bank_start
+				if base and m<2:
+					f=jp_inner(bank: src, begin: p, end: c.at, pos: f, edit dst: fallback)
+					if f==0: return false
+			row+=1
+	if c.err!=0 or c.at!=src.len: return false
+	if not collect:
+		if row!=dims[2]: return false
+		let a=jp_store(edit dst: index, pos: 0, word: markers)
+		let b=jp_store(edit dst: index, pos: 4, word: row)
+		if base:
+			f=jp_var(edit dst: fallback, pos: f, value: 2)
+			for i in 0..<2:
+				for j in 0..<4:
+					fallback[f+j]=index[8+i*32+j]
+				f=jp_write(edit dst: fallback, pos: f+4, src: b"\x00\x01\x01\x00\x00", start: 0, len: 5)
+				f=jp_var(edit dst: fallback, pos: f, value: as_u64(i))
+	dims[0]=nloc
+	dims[1]=nattr
+	dims[2]=row
+	dims[3]=directory+16*row
+	dims[4]=bank_start+offset
+	dims[5]=f
+	return true

@@ -1,0 +1,66 @@
+from "records.lsrk" import PlanTable, PlanRange, PlanStrId, PlanText, PlanFace, PlanFacesRow, PlanFamiliesRow, PlanStacksRow, PlanStackMembersRow, PlanStackMemberKind
+from "tables.lsrk" import plan_faces_read, plan_families_read, plan_stacks_read, plan_stack_members_read
+
+// The merge marks pinned faces that no longer need their own row.
+// Remaining sources are borrowed from the same text loan until admission.
+fn cl_assets_plan_faces(data: Slice[u8], merged: Slice[u32], edit faces: Arena[PlanFace]) -> bool:
+  facets fuel
+  if merged.len%9!=0 or faces.len!=0: return false
+  for i in 0..<merged.len/9:
+    let at=i*9
+    if merged[at+8]==0: continue
+    let start=merged[at]
+    let end=merged[at+1]
+    if start>end or end>data.len or merged[at+2]>1: return false
+    for j in 3..<7:
+      if merged[at+j]>65535: return false
+    let source=PlanText(offset: start,len: end-start,lent: true)
+    let face=PlanFace(source:,weight: merged[at+3],weight_max: merged[at+4],stretch_min: merged[at+5],stretch_max: merged[at+6],italic: merged[at+2]!=0)
+    if not faces.push(face): return false
+  return true
+
+// Stack references in a fallback list contribute their first member.
+// Access through Plan's readers also handles relocated member ranges.
+fn cl_assets_plan_member(stacks,members: PlanTable, cells: Arena[u64], id,offset: u32) -> u64:
+  facets fuel
+  if id>=stacks.rows: return CL_ASSETS_ABSENT
+  let part=plan_stacks_read(t: stacks,cells:,data: b"",id:).members
+  if offset>=part.len or part.start>members.rows or part.len>members.rows-part.start: return CL_ASSETS_ABSENT
+  let item=plan_stack_members_read(t: members,cells:,data: b"",id: part.start+offset)
+  if item.kind.wire>8 or (item.kind.wire==0)==(item.family==CL_NONE): return CL_ASSETS_ABSENT
+  return cl_assets_span(a: item.family,b: as_u32(item.kind.wire))
+
+// Publish the pool's bytes, leaving duplicate IDs as shared ranges.
+fn cl_assets_plan_text(text: Arena[u8], edit dst: Slice[u8]) -> bool:
+  facets fuel
+  if text.len>dst.len: return false
+  for i in 0..<text.len: dst[i]=text.at(i)
+  return true
+
+// Result header is name start, name end, member wire, local family ID.
+// Each face gives its source, weight, stretch, italic and declared-face bits.
+fn cl_assets_plan_family_rows(families,faces: PlanTable, cells: Arena[u64], spans: Arena[PlanText], family: u32, member: u64, edit result: Slice[u32]) -> u32:
+  facets fuel
+  if family>=families.rows or result.len<4 or as_u32(member>>32)!=family or as_u32(member)!=0: return CL_NONE
+  let row=plan_families_read(t: families,cells:,data: b"",id: family)
+  let part=row.faces
+  if row.name.index>=spans.len or part.start>faces.rows or part.len>faces.rows-part.start or part.len>(result.len-4)/8: return CL_NONE
+  let name=spans.at(row.name.index)
+  result[0]=name.offset
+  result[1]=name.offset+name.len
+  result[2]=as_u32(member)
+  result[3]=family
+  for i in 0..<part.len:
+    let face=plan_faces_read(t: faces,cells:,data: b"",id: part.start+i)
+    if face.source.index>=spans.len: return CL_NONE
+    let source=spans.at(face.source.index)
+    let at=4+i*8
+    result[at]=source.offset
+    result[at+1]=source.offset+source.len
+    result[at+2]=face.weight
+    result[at+3]=face.weight_max
+    result[at+4]=face.stretch_min
+    result[at+5]=face.stretch_max
+    result[at+6]=as_u32(face.italic)
+    result[at+7]=(face.weight_max<<1)|as_u32(face.italic)
+  return part.len

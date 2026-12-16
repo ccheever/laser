@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-submit.lsrk	34	1	index<count and rows[at]==node	true	refused	5	if index<count and rows[at]==node:
-submit.lsrk	81	1	phase==2	false	refused	4	if phase==2: return 0
-submit.lsrk	85	1	!=	==	refused	2	if base_validate(before)!=as_u64(offset): return 4
-submit.lsrk	102	1	blocked or base_validate(url)!=as_u64(url.len)	false	refused	3	if blocked or base_validate(url)!=as_u64(url.len): return 1
-submit.lsrk	107	1	!=	==	refused	2	if tag==0 and url!=0: return CeExternalHrefOutcome(tag:0,url:)
-submit.lsrk	113	1	>	>=	refused	6	if request!=0 or value.len>64 or size.len<2: return 16
-submit.lsrk	119	1	!=	==	refused	7	if x.status!=0 or y.status!=0: return 16
-submit.lsrk	122	1	((w|h)&2147483647)==0	true	refused	6	if ((w|h)&2147483647)==0: return 0
-submit.lsrk	134	1	tag==0	false	refused	2	if tag==0:
-submit.lsrk	138	1	not composition	false	refused	3	if not composition: return 16
-submit.lsrk	138	1	not	(removed)	refused	3	if not composition: return 16
-submit.lsrk	139	1	revision!=reported or generation!=actual	false	refused	2	if revision!=reported or generation!=actual: return 4
+submit.lsrk	34	1	index<count and rows[at]==node	true	refused	3	if index<count and rows[at]==node:
+submit.lsrk	81	1	phase==2	false	refused	1	if phase==2: return 0
+submit.lsrk	85	1	!=	==	refused	1	if base_validate(before)!=as_u64(offset): return 4
+submit.lsrk	102	1	blocked or base_validate(url)!=as_u64(url.len)	false	refused	1	if blocked or base_validate(url)!=as_u64(url.len): return 1
+submit.lsrk	107	1	!=	==	refused	1	if tag==0 and url!=0: return CeExternalHrefOutcome(tag:0,url:)
+submit.lsrk	113	1	>	>=	refused	3	if request!=0 or value.len>64 or size.len<2: return 16
+submit.lsrk	119	1	!=	==	refused	4	if x.status!=0 or y.status!=0: return 16
+submit.lsrk	122	1	((w|h)&2147483647)==0	true	refused	4	if ((w|h)&2147483647)==0: return 0
+submit.lsrk	134	1	tag==0	false	refused	1	if tag==0:
+submit.lsrk	138	1	not composition	false	refused	1	if not composition: return 16
+submit.lsrk	138	1	not	(removed)	refused	1	if not composition: return 16
+submit.lsrk	139	1	revision!=reported or generation!=actual	false	refused	1	if revision!=reported or generation!=actual: return 4
 submit.lsrk	149	1	not submit	false	refused	2	if not submit: return 16
-submit.lsrk	151	1	==	!=	refused	2	if tag==0:
-submit.lsrk	153	1	(kind==7 or kind==8) and not hover	true	refused	3	if (kind==7 or kind==8) and not hover: return 16
-submit.lsrk	153	1	(kind==7 or kind==8) and not hover	false	refused	3	if (kind==7 or kind==8) and not hover: return 16
+submit.lsrk	151	1	==	!=	refused	1	if tag==0:
+submit.lsrk	153	1	(kind==7 or kind==8) and not hover	true	refused	2	if (kind==7 or kind==8) and not hover: return 16
+submit.lsrk	153	1	(kind==7 or kind==8) and not hover	false	refused	1	if (kind==7 or kind==8) and not hover: return 16
 submit.lsrk	153	1	and	or	refused	2	if (kind==7 or kind==8) and not hover: return 16
-submit.lsrk	154	1	==	!=	refused	3	if kind==28: return 33
-submit.lsrk	162	1	kind==6 and not key	false	refused	2	if kind==6 and not key: return 16
-submit.lsrk	163	1	==	!=	refused	3	if (kind==7 or kind==8) and not hover: return 16
-submit.lsrk	168	1	kind==36 and step==1	false	refused	2	if kind==36 and step==1: return 33
-submit.lsrk	181	1	literal==2	true	refused	3	if literal==2: flags=flags|128
-submit.lsrk	187	1	e==4	true	refused	3	if e==4: flags=flags|8192
-submit.lsrk	188	1	e==37	false	refused	2	if e==37: flags=flags|1024
-submit.lsrk	201	1	==	!=	refused	3	if e==0 and view: flags=flags|5
-submit.lsrk	203	1	==	!=	refused	3	if e==68: preview=preview|1
+submit.lsrk	154	1	==	!=	refused	2	if kind==28: return 33
+submit.lsrk	162	1	kind==6 and not key	false	refused	1	if kind==6 and not key: return 16
+submit.lsrk	163	1	==	!=	refused	1	if (kind==7 or kind==8) and not hover: return 16
+submit.lsrk	168	1	kind==36 and step==1	false	refused	1	if kind==36 and step==1: return 33
+submit.lsrk	181	1	literal==2	true	refused	2	if literal==2: flags=flags|128
+submit.lsrk	187	1	e==4	true	refused	2	if e==4: flags=flags|8192
+submit.lsrk	188	1	e==37	false	refused	1	if e==37: flags=flags|1024
+submit.lsrk	201	1	==	!=	refused	2	if e==0 and view: flags=flags|5
+submit.lsrk	203	1	==	!=	refused	1	if e==68: preview=preview|1
 submit.lsrk	208	1	e==5	true	refused	2	if e==5: flags=flags|16384
-submit.lsrk	220	1	i==n or rows[i*4]!=node	false	refused	4	if i==n or rows[i*4]!=node: return 0
+submit.lsrk	220	1	i==n or rows[i*4]!=node	false	refused	2	if i==n or rows[i*4]!=node: return 0
 submit.lsrk	245	1	!=	==	refused	3	if at==n or rows[at*4]!=retired[i]: continue
 submit.lsrk	265	1	not seen.push(queue[i])	false	refused	2	if not seen.push(queue[i]): return 4294967294
-submit.lsrk	272	1	<	<=	refused	3	while i<code.len:
-submit.lsrk	280	1	==	!=	refused	4	else if op==2 or op==7:
-submit.lsrk	280	1	or	and	refused	3	else if op==2 or op==7:
-submit.lsrk	291	1	==	!=	refused	3	if queue.len==capacity or not queue.push(index): return 4294967294
-submit.lsrk	302	1	ce_input_scan(code:root,edit queue:,capacity:cap)>cap	true	refused	2	if ce_input_scan(code:root,edit queue:,capacity:cap)>cap: return false
+submit.lsrk	272	1	<	<=	refused	1	while i<code.len:
+submit.lsrk	280	1	==	!=	refused	2	else if op==2 or op==7:
+submit.lsrk	280	1	or	and	refused	1	else if op==2 or op==7:
+submit.lsrk	291	1	==	!=	refused	2	if queue.len==capacity or not queue.push(index): return 4294967294
+submit.lsrk	302	1	ce_input_scan(code:root,edit queue:,capacity:cap)>cap	true	refused	1	if ce_input_scan(code:root,edit queue:,capacity:cap)>cap: return false
 submit.lsrk	306	1	index>=cap	false	refused	2	if index>=cap: return false
-submit.lsrk	308	1	derives[at+2]==0	false	refused	3	if derives[at+2]==0: return false
-submit.lsrk	311	1	>	>=	refused	2	if start>code.len or n>code.len-start: return false
-submit.lsrk	311	1	or	and	refused	2	if start>code.len or n>code.len-start: return false
-submit.lsrk	327	1	stop!=0	false	refused	3	while stop!=0:
+submit.lsrk	308	1	derives[at+2]==0	false	refused	2	if derives[at+2]==0: return false
+submit.lsrk	311	1	>	>=	refused	1	if start>code.len or n>code.len-start: return false
+submit.lsrk	311	1	or	and	refused	1	if start>code.len or n>code.len-start: return false
+submit.lsrk	327	1	stop!=0	false	refused	1	while stop!=0:

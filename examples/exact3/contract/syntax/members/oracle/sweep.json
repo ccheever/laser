@@ -1,37 +1,50 @@
 {
-  "tool": {
-    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-    "source_and_cases": "5586460ea0bc8c63b0feb049e4db76ad721c1d647b2310e347e611c08f70a6ee",
-    "results": "62076be835cb0b881e5e1e3f587e3e7f16cc3715cbd9695c9840d1e89d8ce462"
-  },
-  "idioms": {
+  "context": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "source_and_cases": "d4dc4b7f8f4c2b170b7d0d28a2a0d7fdea23354b9d94db87981037c85b5b2ffd",
-    "results": "ba793d185bbe7fae50000367db00dcce008838a859f75b3f59becb4c9f64ff7d"
+    "joined": "977c45cb75ed5402f4d17992072833183c74132d8565c1a009767eb50a99feff",
+    "shared_and_lex": "801c7ab842b0c05ed1e8b65964aa7cae9389e978fa2be0d6002d03922ad95c54",
+    "tests": "7d798978c0b2cd96bc06d967e5d1e091ebc687bdfa655196580e795a61b63c3a",
+    "replay": "257230aa7df8a4d1d464642da1cf4e05c3e4d093d52ff13de6563491102472c5",
+    "vectors": "1cc4181b4b3911732501341498d19318df3c1da3c67f2fea2914145b7173a94a",
+    "audit.py": "faf344edb9a10dbdb873b13efc9f779c7b3ee49fb603d1446b95f6344aec03e0",
+    "sweep.sh": "f7219ac303e98778097195f646c72fa31fa0f2e41b5e1aff3f130c19950e8384",
+    "replay.py": "715de0384f2c585168844ecf39ce6fb13806ec80f73749c1d870b4fd9c00b0cf",
+    "replay.lsrk": "48f89b02ea088729477933a0b18b0742b67c8f8b9e0e5729a754aa5a6538ae9c",
+    "record.py": "1d28f7999246d26224e01ca57e57317f1df472a782d4fa1e8da3f6ca0782b8d7",
+    "vendor/SNAPSHOT": "70be6091bfff95fcafecf103cdee441f6da5cd3c622f08a0c8e5ebfb976c7633",
+    "vendor/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
   },
-  "test_steps": {
-    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-    "source_and_cases": "5af1a65f7b8a1a254d23b14881ebac2aaf1f9d6c20c87a7f7b69ff4652ed95ff",
-    "results": "042d4a3900107e29f6d3a5b9f4d5567f870a5b78005059c8421e88b62e73ff26"
-  },
-  "params": {
-    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-    "source_and_cases": "ef5a8a2e45d4bb60a56c3adec1ea7479154c62d961cf850072f2fa62b954d0b6",
-    "results": "d251afc9c6c3a2f5a596ab563be2e277d18ab917febd201ff9eff10c17c1875b"
-  },
-  "anatomy": {
-    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-    "source_and_cases": "13fe0316fbf33147b963aa90db88d7db7bae567470e6fcabbd4361067dd89665",
-    "results": "0557af5cd0f6de47fe1ba792e4024ba153b36c288c5609590f72a001ffa8a4bf"
-  },
-  "members": {
-    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "source_and_cases": "4141075228e83488652c3e2941da252108b0e3c078c1aefeb6c10e0adf40253c",
-    "results": "6350991df2eec6970cf5494e399dc2d9d072186898b8d7c5208d980bf0b1d541"
-  },
-  "payload": {
-    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-    "source_and_cases": "1578984fa92d5dabe8cabef96fd72c96efc873c28f978aac2eee9415e6ca3f3c",
-    "results": "5c37b41463745839928cebeeb065ec8e0fb544b5b25b98e03a445fc90d3d0bc0"
+  "files": {
+    "tool": {
+      "inputs": "c657e1d30d1fd5ca3b9894c783277a36b27cfda468cafdee45afa00aa97d652f",
+      "results": "62076be835cb0b881e5e1e3f587e3e7f16cc3715cbd9695c9840d1e89d8ce462"
+    },
+    "idioms": {
+      "inputs": "e2940f759d2621b4d70c1dbeb597868894c2ccf672c31deabf72e0e158d6ab3c",
+      "results": "96d32b6be31ab84f9d6c6bfc77dbdf6979360ed6b19fa68e0c3a1e79dcaae935"
+    },
+    "test_steps": {
+      "inputs": "0cdf10c7053dcf84816aab49c4408617f4f7a02ce04b508b2e95d2aec28ea543",
+      "results": "e3a650a82ce5014b5d678679a9dd5f52aea36dca4aead452f76be96922652afe"
+    },
+    "params": {
+      "inputs": "807b07f0a37931c772f0af8a38ec77dd50f776006192a45431e3e7add2a0c851",
+      "results": "d251afc9c6c3a2f5a596ab563be2e277d18ab917febd201ff9eff10c17c1875b"
+    },
+    "anatomy": {
+      "inputs": "cd3e381eed0c468cd7c013bcfab1cb2dcf1c1514fc64c078c73433af039a1f26",
+      "results": "0557af5cd0f6de47fe1ba792e4024ba153b36c288c5609590f72a001ffa8a4bf"
+    },
+    "members": {
+      "inputs": "31e72063c1ced1354a377ae4bb30b8aa9b51e09c3f349518f865e7a3ceaa2779",
+      "results": "6350991df2eec6970cf5494e399dc2d9d072186898b8d7c5208d980bf0b1d541"
+    },
+    "payload": {
+      "inputs": "47c65fe34d2b8875241e2392333ab7ea78bf998167e7eb98023d2e8a5be8c6f0",
+      "results": "0407ba9eda94a97e8823e370f938b976e8506a26ab0ca83cc1d8458058dd7096"
+    }
   }
 }

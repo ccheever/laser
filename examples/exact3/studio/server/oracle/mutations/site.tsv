@@ -1,0 +1,42 @@
+abd9d6cf67119a1a6712ee39914698c8289d1566e1ee28b51862cf46b8727515
+file	line	class	was	became	result	seconds	source
+site.lsrk	4	1	name.len==0	true	refused	15	if name.len==0: return false
+site.lsrk	5	1	and	or	refused	12	if name.len==1 and name[0]==46: return false
+site.lsrk	5	1	name.len==1 and name[0]==46	false	refused	19	if name.len==1 and name[0]==46: return false
+site.lsrk	6	1	and	or	refused	21	if name.len==2 and name.eq_at(0,b".."): return false
+site.lsrk	7	1	<	<=	refused	4	for i in 0..<name.len:
+site.lsrk	8	1	==	!=	refused	15	if name[i]==0 or name[i]==47 or name[i]==92: return false
+site.lsrk	8	1	==	!=	refused	22	if name[i]==0 or name[i]==47 or name[i]==92: return false
+site.lsrk	18	1	at==0 or at>path.len or bounds.len<2	true	refused	12	if at==0 or at>path.len or bounds.len<2: return 0
+site.lsrk	18	1	or	and	refused	12	if at==0 or at>path.len or bounds.len<2: return 0
+site.lsrk	18	1	<	<=	refused	11	if at==0 or at>path.len or bounds.len<2: return 0
+site.lsrk	19	1	==	!=	refused	9	if path.len==1: return 4
+site.lsrk	19	1	path.len==1	true	refused	13	if path.len==1: return 4
+site.lsrk	19	1	path.len==1	false	refused	10	if path.len==1: return 4
+site.lsrk	25	1	not	(removed)	refused	11	if not ss_segment(rest.take(n)): return 0
+site.lsrk	26	1	==	!=	refused	13	if pos==at:
+site.lsrk	30	1	n==rest.len	false	refused	12	if n==rest.len: action=2
+site.lsrk	32	1	n==rest.len	true	refused	10	if n==rest.len: break
+site.lsrk	34	1	at!=1	false	rechecked	11	if at!=1: break
+site.lsrk	40	1	kind==1 and (action==2 or action==3)	false	refused	11	if kind==1 and (action==2 or action==3): return 1
+site.lsrk	40	1	and	or	refused	14	if kind==1 and (action==2 or action==3): return 1
+site.lsrk	40	1	kind==1 and (action==2 or action==3)	true	refused	17	if kind==1 and (action==2 or action==3): return 1
+site.lsrk	40	1	or	and	refused	16	if kind==1 and (action==2 or action==3): return 1
+site.lsrk	40	1	==	!=	refused	14	if kind==1 and (action==2 or action==3): return 1
+site.lsrk	40	1	==	!=	refused	12	if kind==1 and (action==2 or action==3): return 1
+site.lsrk	41	1	and	or	refused	16	if kind==2 and action==2 and size<=16777216: return 2
+site.lsrk	41	1	kind==2 and action==2 and size<=16777216	false	refused	11	if kind==2 and action==2 and size<=16777216: return 2
+site.lsrk	47	1	<	<=	refused	5	for i in 1..<name.len:
+site.lsrk	48	1	name[i]==46	true	refused	19	if name[i]==46: start=i+1
+site.lsrk	49	1	==	!=	refused	20	if start==0: return 5
+site.lsrk	49	1	start==0	true	refused	7	if start==0: return 5
+site.lsrk	52	1	==	!=	refused	21	if n==4 and name.eq_at(start,b"json"): return 2
+site.lsrk	52	1	and	or	refused	15	if n==4 and name.eq_at(start,b"json"): return 2
+site.lsrk	53	1	==	!=	refused	13	if n==2 and name.eq_at(start,b"js"): return 3
+site.lsrk	53	1	and	or	refused	17	if n==2 and name.eq_at(start,b"js"): return 3
+site.lsrk	54	1	==	!=	refused	24	if n==3 and name.eq_at(start,b"mjs"): return 3
+site.lsrk	54	1	n==3 and name.eq_at(start,b"mjs")	false	refused	14	if n==3 and name.eq_at(start,b"mjs"): return 3
+site.lsrk	55	1	==	!=	refused	11	if n==3 and name.eq_at(start,b"css"): return 4
+site.lsrk	61	1	base_validate(page)!=as_u64(page.len)	false	refused	10	if base_validate(page)!=as_u64(page.len): return SS_BAD
+site.lsrk	63	1	first<0	true	refused	19	if first<0: return ss_put(edit dst:,pos:0,s:page)
+site.lsrk	63	1	first<0	false	refused	9	if first<0: return ss_put(edit dst:,pos:0,s:page)
