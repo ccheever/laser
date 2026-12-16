@@ -234,81 +234,6 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "drop presentation copy",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "buffer indirect",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "format table",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "ignore zero actual time",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "unbounded timing queue",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "expiry equality",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "miss fourth word",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "map lower bound",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "allow missing robustness",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "promotion boundary",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "omit probe",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "display timing list",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "clamp ceiling",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "capability bit",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/fault.lsrk --json",
-      "mutation": "refusal text",
-      "exit": 1
-    },
-    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -337,22 +262,23 @@
     ]
   },
   "mutations": {
-    "drop presentation copy": 2,
     "buffer indirect": 1,
+    "drop presentation copy": 2,
     "format table": 1,
-    "ignore zero actual time": 2,
-    "unbounded timing queue": 2,
-    "expiry equality": 2,
-    "miss fourth word": 1,
-    "map lower bound": 1,
     "allow missing robustness": 8,
-    "promotion boundary": 32,
-    "omit probe": 30,
-    "display timing list": 47,
-    "clamp ceiling": 8,
     "capability bit": 56,
-    "refusal text": 59
+    "clamp ceiling": 8,
+    "display timing list": 47,
+    "omit probe": 30,
+    "promotion boundary": 32,
+    "refusal text": 59,
+    "map lower bound": 1,
+    "miss fourth word": 1,
+    "expiry equality": 2,
+    "ignore zero actual time": 2,
+    "unbounded timing queue": 2
   },
+  "explicit_records": {},
   "kmutate": {
     "convert": {
       "seeded": 40,

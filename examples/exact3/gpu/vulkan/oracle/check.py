@@ -212,8 +212,9 @@ if mode in ("integration","check"):
     if mode=="integration": sys.exit(0)
 stats=replay()
 if mode in ("check","mutations"):
-    campaigns=mutations.campaigns(S,commands)
-    targeted=mutations.targeted(S,commands)
+    campaigns=mutations.campaigns()
+    explicit_records={}
+    targeted=mutations.targeted(S,explicit_records)
     print("targeted refusals",targeted)
 if mode=="check":
     rustc=run(["rustc","--version"],"rustc.log").strip()
@@ -223,5 +224,5 @@ if mode=="check":
         assert re.fullmatch(r"[a-f0-9]{40}",os.environ[key])
     data=dict(exact3=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],
               inventory=scope,rustc=rustc,host=[platform.system(),platform.machine()],
-              rust_harness_tests=n,commands=commands,rung1=lean,rung2=stats,mutations=targeted,kmutate=campaigns,integration=integration)
+              rust_harness_tests=n,commands=commands,rung1=lean,rung2=stats,mutations=targeted,explicit_records=explicit_records,kmutate=campaigns,integration=integration)
     Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")

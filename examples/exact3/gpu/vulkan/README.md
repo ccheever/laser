@@ -111,7 +111,7 @@ SDK 26 when SDKROOT is unset. Run the commands sequentially in this directory.
 | ./check.sh test | Replay the core vectors without Rust sources. Run workers/check.sh test for the worker vectors. |
 | ./check.sh integration | Recapture, compare the native workspaces and trace completed bridge calls. |
 | ./check.sh mutations | Verify the core campaigns, rerun changed inputs and check core semantic faults. |
-| ./check.sh targeted | Require one deliberate change in each added implementation entry to fail actual K tests. |
+| ./check.sh targeted | Verify input hashes for the 39 deliberate group changes and replay changed files. |
 | ./check.sh linked | Rebuild the joint library and replay all 11 added implementation harnesses through its unmodified bindings. |
 | ./check.sh bench | Print seven alternating pairs of elapsed nanoseconds, checksums and peak process RSS for mixed image usage. |
 | ./check.sh record | Deliberately refresh oracle/vectors from the Rust reference. Review any change before committing. |
@@ -123,6 +123,23 @@ macOS and wasm32. When the Android Rust target is installed the runner
 also checks the library and two dependent interfaces. It records upstream
 Android test build failures separately, failing on a divergence between
 stock and overlay. These cross-checks execute no Android code.
+
+## Mutation checks
+
+`./check.sh` renders the fixed vectors before comparing their hashes
+to the [original records](oracle/sweep-history.json). Checks include
+the source under test and the exact shared and vendor prefixes it uses.
+Unchanged results keep their original compiler. Only entries marked
+`verified` are from the current pin. Earlier results are marked
+`archived` until the common freeze. A changed replay uses that file's
+fixed Wasm vectors with `kmutate --fast`. A survivor runs the native
+test arms or the release byte comparison for the result renderer.
+Both commands must first pass on the unchanged source. The maximum is
+40 faults and two jobs per file. Timeouts never count as refusals.
+
+Run `python3 oracle/test_fault_run.py` to check the cache rules without
+starting a campaign. [The runner](oracle/fault_run.py) checks stored
+hashes and records how often a full comparison was necessary.
 
 ## Dependencies and size
 

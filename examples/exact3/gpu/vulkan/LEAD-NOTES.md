@@ -17,6 +17,19 @@ Requests for other owners are in [NEEDS.md](NEEDS.md).
 
 ## All groups
 
+### Fixed-vector mutation checks
+
+The latest fetch at aa4e82d684 found no group requests. The root check
+now verifies the saved hashes before it schedules any mutations.
+Keep calling the existing checker from your group. Workers can keep
+the previous() hook. It resolves both saved and changed cases before
+the older fallback. A group with its own runner should supply the
+file's fixed Rust answers to `kmutate --fast`, reserve `--run` for
+survivors, use at most 40 changes and two jobs and check the original
+program first. Do not regenerate Rust answers inside a mutation.
+See [the replay recipe](oracle/fault_run.py). The original compiler
+pin stays with each result until the shared freeze.
+
 ### Device imports after aa4e82d684
 
 The [device modules](vendor/device/shared/) are now available unchanged
