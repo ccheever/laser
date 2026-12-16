@@ -966,3 +966,16 @@ The joined build first reported LSR0102 when the row module
 shared a filename with the delta encoder. The published module
 uses rows_store.lsrk. The fresh sweep on both renamed inputs
 confirmed the same 288 refusals and eleven equivalent changes.
+
+### Joined verification for rows
+
+The incremental check passed all 14 groups. All standalone groups ran afresh.
+Native and wasm32 each approved 3,666 of 6,517 sites with 2,851 residual.
+The joined Rust adapter passed 178 with 12 ignored. The alternate tab
+suite passed 12 with 1 ignored. The lead refused 15 bypasses and the
+groups refused 205. The groups covered 156 three-arm tests, 6,881 wasm32
+vectors, 32,000,000 primary native comparisons and 224 directed edits.
+Their archives contain 2,022 refusals in 2,053 trials. Shared stores and
+callbacks added 25 three-arm and wasm32 tests, 4,000,000 comparisons
+and 757 refusals in 787 trials.
+No additional file changed status or rung.
