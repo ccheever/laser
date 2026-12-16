@@ -295,6 +295,60 @@ fn literals(add: &mut impl FnMut(u32), attrs: &[contract_syntax::Attr], sites: b
     }
 }
 
+fn action_hash(actions: &[contract_syntax::Action]) -> u32 {
+    use contract_syntax::{Expr, Stmt};
+    fn read(e: &Expr, add: &mut impl FnMut(u32)) {
+        if let Expr::Ident(name, _) = e {
+            add(58);
+            word(add, name);
+        }
+    }
+    fn body(stmts: &[Stmt], add: &mut impl FnMut(u32)) {
+        for s in stmts {
+            let (tag, name, at) = match s {
+                Stmt::Let { name, span, .. } => (0, name.as_str(), span),
+                Stmt::Assign { target, span, .. } => (1, target.as_str(), span),
+                Stmt::Command { name, span, .. } => (2, name.as_str(), span),
+                Stmt::If { span, .. } => (7, "", span),
+                Stmt::Call { action, span, .. } => (10, action.as_str(), span),
+                _ => panic!("{s:?}"),
+            };
+            add(tag);
+            word(add, name);
+            add(at.line);
+            add(at.col);
+            match s {
+                Stmt::Let { expr, .. } | Stmt::Assign { expr, .. } => read(expr, add),
+                Stmt::Command { args, .. } => {
+                    for e in args { read(e, add); }
+                }
+                Stmt::If { cond, then, otherwise, .. } => {
+                    read(cond, add);
+                    body(then, add);
+                    body(otherwise, add);
+                }
+                Stmt::Call { args, body: nested, .. } => {
+                    for e in args { read(e, add); }
+                    body(nested, add);
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+    let mut hash = 0u32;
+    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+    for a in actions {
+        add(49);
+        word(&mut add, &a.name);
+        for p in &a.params {
+            add(48);
+            word(&mut add, &p.name);
+        }
+        body(&a.body, &mut add);
+    }
+    hash
+}
+
 fn main() {
     let mut inputs = String::new();
     io::stdin().read_to_string(&mut inputs).unwrap();
@@ -335,6 +389,14 @@ fn main() {
                         optional_expr(&mut add, Some(&t.expr));
                     }
                     println!("{} {} {hash}", exp.instances.len(), exp.thunks.len());
+                    continue;
+                }
+                if mode.as_deref() == Some("roots") {
+                    let (mut exp, errors) = inline::expand_checked(&f, true);
+                    assert!(errors.is_empty(), "{src} {errors:?}");
+                    let before = action_hash(&exp.root.actions);
+                    inline::hygiene(&mut exp, &f);
+                    println!("{} {before} {}", exp.root.actions.len(), action_hash(&exp.root.actions));
                     continue;
                 }
                 if mode.as_deref() == Some("guards") {

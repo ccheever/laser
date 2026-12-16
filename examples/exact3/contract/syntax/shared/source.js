@@ -766,4 +766,46 @@ for(const [mode,kind] of [[38,"tables"],[39,"typed_tables"],[40,"selective_table
   }
 }
 console.log(tables,"instance and thunk tables matched Rust")
+let resolved=0
+for(const [mode,kind] of [[41,"actions"],[42,"hygienic"]]) {
+  const values=execFileSync("./oracle",[kind],{input:programs.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+  assert.equal(values.length,programs.length)
+  for(const [i,input] of programs.entries()) {
+    assert.equal(run(input,mode),values[i],input)
+    resolved++
+  }
+}
+const cycles=[
+  "component App:\n  action loop:\n    loop()\n",
+  "component App:\n  action a:\n    b()\n  action b:\n    a()\n",
+  "component App:\n  action a:\n    if gate:\n      a()\n    else:\n      other()\n",
+  "component App:\n  action a:\n    a()\n  view:\n    Missing()\n    div\n",
+]
+const failures=execFileSync("./oracle",["errors"],{input:cycles.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(failures.length,cycles.length)
+for(const [i,input] of cycles.entries()) {
+  assert.match(failures[i],/syntax-call-cycle/)
+  for(const [j,message] of failures[i].split("|").entries()) {
+    assert.equal(run(input,43+j),message,input)
+    resolved++
+  }
+}
+console.log(resolved,"action roots and ordered cycle errors matched Rust")
+const graphs=[...programs]
+for(let i=0;i<6;i++) {
+  graphs.push("component App:\n  action start(x: number):\n    if gate:\n      middle(x)\n    else:\n      end(x)\n  action middle(y: number):\n    let t"+i+" = y\n    end(t"+i+")\n  action end(z: number):\n    total = z\n")
+}
+graphs.push("component App:\n  action store(x: number):\n    total = x\n",
+  "component App:\n  action start:\n    begin()\n    begin()\n  action begin:\n    end()\n  action end:\n    total = 1\n",
+  "component App:\n  action start(v: number):\n    mid(v)\n  action mid(value: number):\n    if gate:\n      done(value)\n  action done(result: number):\n    total = result\n")
+const both=execFileSync("./oracle",["roots"],{input:graphs.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(both.length,graphs.length)
+for(const [i,input] of graphs.entries()) {
+  assert.match(both[i],/^\d+ \d+ \d+$/,input)
+  assert.equal(run(input,60),both[i],input)
+}
+console.log(graphs.length,"checked and hygienic action graphs matched Rust")
+assert.match(run(graphs.at(-1),61),/^2 /)
+assert.match(run(graphs.at(-1),62),/^3 /)
+console.log("2 action capacity and stale view refusals passed")
 fs.writeFileSync("source.trace",Buffer.concat(trace))

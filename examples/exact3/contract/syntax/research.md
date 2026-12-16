@@ -2739,3 +2739,23 @@ tags and sites. Forty-eight full, typed and selective cases matched
 Rust, plus 15 region and 11 ordered error cases.
 The 38 three-arm tests passed and 1954 native responses matched
 Wasm byte for byte. The native build certified 10311 of 16734 sites.
+
+## Local action graphs in the document lease
+
+The substitution pass edits private clones in preorder. Document
+publication needs children first. The adapter reserves a suffix for
+the resolver, copies checked and hygienic actions and the ordered
+diagnostics as a forest, reverses that forest and translates links
+using the schema. The original Component and its children survive.
+Owners track the selected copy. An independent Rust traversal compares
+both sets of action names, local names, parameters, calls and reads.
+Twenty-two root and ordered error projections and 17 paired graphs
+matched. A three-arm run failed test_cs_nested_actions on all three
+backends. A Wasm replay isolated capacity in the destination rows and
+cells. The test now checks the small loan refusal before retrying with
+2048 words per pool. Separate calls reject stale views and empty
+scratch.
+The retry passed 39 three-arm tests. All 1995 native responses
+matched Wasm byte for byte. Guard probes now supply an exact row
+loan and an out-of-range condition. Both surviving guard mutations
+failed on replay.

@@ -14,7 +14,7 @@ marked partial can still refuse work with status 4.
 | contract/cli File | 13012 | cs_source_read and cs_source_normalize via source-vendor.py, cs_file_cleared_equal in equality.lsrk and document.lsrk | Partial grammar, cleared comparison available |
 | contract/lower Expanded, Instance and Thunk | 9563 | cs_expand_checked_tables in expand_views.lsrk, CsExpandedView, CsInstanceView and CsThunkView in expanded.lsrk, plus document.lsrk and calls.lsrk | Tables published, automatic population partial |
 | cli check_admit, check and release | 1999 | cs_ast_span and cs_ast_spelling in document.lsrk, ordered keys in locations.lsrk | Published |
-| contract/types checked expansion and hygiene | 1497 | cs_expand_checked and cs_expand_actions in expand_views.lsrk, plus expanded.lsrk, document.lsrk and calls.lsrk | Partial |
+| contract/types checked expansion and hygiene | 1497 | cs_expand_checked_tables in expand_views.lsrk as for lower, cs_expand_action_roots in action_roots.lsrk via action-vendor.py | Partial |
 | contract/lower route guard | 1327 | cs_guard_root_resources in guard.lsrk via guard-vendor.py | Published |
 | contract/analyze expanded expressions | 900 | cs_expanded_call, cs_scoped_operand, cs_operand_binding and cs_expanded_owner in expanded.lsrk and document.lsrk, expansion as for lower | Readers published, expansion partial |
 | contract/analyze Module | 232 | cs_expanded_module in expanded.lsrk and document.lsrk | Published |
@@ -574,7 +574,31 @@ preserves the original document IDs.
   and substitution under local binders remain open. Use the draft operations
   above when supplying expanded rows directly.
 
-### Local action calls and hygiene
+### Checked and hygienic roots
+
+Run `python3 -B shared/action-vendor.py DEST` from this crate. Take
+action_roots.lsrk, action_kernel.lsrk, expanded.lsrk and document.lsrk
+from DEST alongside the view expander and calls.lsrk. The kernel
+includes the K substitution pass and needs no Rust callback.
+
+After cs_expand_checked_tables seals the view, call
+cs_expand_action_roots once with the same view, lease, entry, link,
+owner and error arenas, the six writable document pools, independent
+writable u32 scratch and a hygienic flag. CsActionRoots returns
+generation, revision, status, checked and hygienic in that order.
+On status 0 both Component IDs belong to the same lease. Original
+declarations remain readable. The flag selects the active root in
+view.root and its field 10 owner rows. Read view.errors again after
+this call. Same-component errors including cycles come before
+use-site errors. Nested calls and branches use the substitution
+pass's parameter, binder and capture rules.
+
+Status 2 needs fresh storage with more room for temporary graphs,
+the two surviving trees or scratch. Status 3 rejects invalid handles
+and status 4 rejects lifted action owners. Discard the draft on
+failure. Failed replies have generation zero and absent root IDs.
+
+### Direct local action calls and hygiene
 
 Use cs_expand_actions from shared/expand_views.lsrk on a sealed
 component view before indexing actions. Pass the same lease, entry,
@@ -589,9 +613,8 @@ the host commands reserved from local expansion.
 
 Status 0 commits, 2 requires more storage and 3 rejects invalid
 input. Status 4 covers branched actions, nested local calls, cycles,
-mismatched arity and previously expanded calls. Full call-graph
-expansion, lifted actions, captures and hygiene across branch
-binders remain open.
+mismatched arity and previously expanded calls. For nested calls and
+branch binders use cs_expand_action_roots above.
 
 ### Expansion rows and collection writes
 

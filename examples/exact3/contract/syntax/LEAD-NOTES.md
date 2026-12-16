@@ -1172,3 +1172,17 @@ The Shop app comparison includes all API lines and both ordered maps.
 
 The extended reader exercises all 1143 pinned .contract inputs. Keep
 the independent replay and status 4 checks for unsupported productions.
+
+### substitute
+
+shared/action-vendor.py now extracts cs_su_resolve and cs_su_hygiene
+with their dependencies. The checked action graph stays available
+alongside its hygienic copy. The lease adapter converts private clone
+order to document postorder and keeps authored IDs stable.
+
+### inline
+
+Run cs_expand_action_roots once on the sealed checked view to get
+both Component IDs. The selected root and field 10 owners move
+together. Local diagnostics precede use-site errors. The operation
+currently refuses owners from lifted actions.
