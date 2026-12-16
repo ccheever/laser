@@ -45,6 +45,8 @@ assert digest("stock.bin") == digest("adapted.bin")
 flow, covered = numbers("routes.log", r'(\d+) result probes across (\d+) routes')
 assert covered == routes
 generated, invalid = numbers("generated.log", r'(\d+) generated cases per text entry, (\d+) invalid bytes')
+streamed, loans = numbers("stream.log", r'(\d+) streamed bytes across (\d+) K loans')
+assert streamed > 2**32 and loans > 1
 base = dict(re.findall(r'^(\S+) matches base snapshot (\d+)$', Path("base.log").read_text(), re.M))
 assert base and digest(os.environ["LASER"]) == Path("laser.sha256").read_text().strip()
 layouts, kinds = numbers("adapted.log", r'(\d+) layouts, (\d+) step kinds')
@@ -98,6 +100,7 @@ data = dict(
                lean_approved=approved, residual=sites-approved),
     replay=dict(rung=2,command="./check.sh (laser test cases.lsrk, node oracle/wasm.js)",
                 tests=passed, wasm32=wasm, vectors=len(lines),
+                streamed_bytes=streamed, stream_loans=loans,
                 differential="./generated", inputs_per_text_entry=generated, invalid_bytes=invalid,
                 rust_test_inputs=distinct, capture_calls=calls, rust_tests=reference,
                 supplemental_schema_rows=len(lines)-len(Path("answers.tsv").read_bytes().splitlines())),
