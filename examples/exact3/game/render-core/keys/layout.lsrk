@@ -1,0 +1,33 @@
+// The host projects Data::shape into a tag and ordered counted UTF-8
+// names. Only release Wasm skips shape validation. The output descriptor
+// borrows its three ids from the caller's static registration.
+from "types.lsrk" import RcShaderSnippet
+
+fn rc_shader_snippet_keyed(shape: u32, expected,declared,steps: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if shape==0: return 1
+	if shape>2: return 3
+	if shape==1 and base_compare(a: expected,b: declared)!=0: return 2
+	var at: u32=0
+	for i in 0..<steps.len:
+		if steps[i]>1 or declared.len-at<4: return 3
+		let n=declared.read_u32_le(at)
+		at+=4
+		if n>declared.len-at or not gd_utf8(declared.tail(at).take(n)): return 3
+		at+=n
+	if at!=declared.len: return 3
+	return 0
+
+@export_abi
+pub fn rc_shader_snippet_module(shape: u32, expected,declared,steps,src: Slice[u8], keyed: bool, digest: u64, edit info: RcShaderSnippet) -> u32:
+	facets no_gc, fuel
+	let code=rc_shader_snippet_keyed(shape:,expected:,declared:,steps:)
+	if code!=0: return code
+	if not gd_utf8(src): return 3
+	if keyed:
+		info.source=0
+		info.digest=digest
+	else:
+		info.digest=rc_text_digest(src)
+	info.count=steps.len
+	return 0

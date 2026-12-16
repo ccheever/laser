@@ -1,0 +1,78 @@
+// Bits in a context stack entry: merged, popover, plain, tainted.
+// Only the first and last propagate through another element.
+fn cl_components_bad_tag(tag: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_same(a: tag,b: b"canvas") or cl_same(a: tag,b: b"dialog") or cl_same(a: tag,b: b"dl"): return true
+  if cl_same(a: tag,b: b"g") or cl_same(a: tag,b: b"ol") or cl_same(a: tag,b: b"option") or cl_same(a: tag,b: b"p"): return true
+  if cl_same(a: tag,b: b"select") or cl_same(a: tag,b: b"svg") or cl_same(a: tag,b: b"table"): return true
+  if cl_same(a: tag,b: b"text") or cl_same(a: tag,b: b"time") or cl_same(a: tag,b: b"tr"): return true
+  return cl_same(a: tag,b: b"ul")
+
+fn cl_components_container(text, tag: Slice[u8], attrs: Slice[u32], parent: u32) -> u32:
+  facets no_gc, fuel
+  var state=parent&9
+  let button=cl_same(a: tag,b: b"button")
+  let list=cl_same(a: tag,b: b"list")
+  if button or cl_same(a: tag,b: b"view") or cl_same(a: tag,b: b"column") or cl_same(a: tag,b: b"row"): state=state|4
+  if cl_components_bad_tag(tag): state=state|8
+  var bare=false
+  for i in 0..<attrs.len/5:
+    let p=5*i
+    let a=attrs[p]
+    let b=attrs[p+1]
+    let kind=attrs[p+2]
+    let c=attrs[p+3]
+    let d=attrs[p+4]
+    if a>text.len or b>text.len-a or c>text.len or d>text.len-c: return CL_NONE
+    let name=text.tail(a).take(b)
+    let value=text.tail(c).take(d)
+    if (button and cl_same(a: name,b: b"appearance")) or (list and cl_same(a: name,b: b"listStyle")):
+      bare=(kind&7)==1 and cl_same(a: value,b: b"none")
+    if kind>=8: continue
+    if cl_same(a: name,b: b"a11y-merge"):
+      if kind==3: state=state|1
+      else if kind!=2: state=state|8
+    if cl_same(a: name,b: b"popover"): state=state|2
+    if cl_same(a: name,b: b"role") and kind==1 and cl_same(a: value,b: b"alertdialog"): state=state|8
+  if (button or list) and not bare: state=state|8
+  return state
+
+@export_abi
+pub fn cl_components_contexts(text: Slice[u8], nodes, attrs: Slice[u32], allow: bool, edit keys: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if nodes.len%5!=0 or attrs.len%5!=0 or not cl_text(data: text): return CL_NONE
+  var path: Arena[u32]=arena_new(0)
+  if not path.push(0): return CL_NONE
+  var used: u32=0
+  var start: u32=0
+  var limit: u32=0
+  for i in 0..<nodes.len/5:
+    let p=5*i
+    let depth=nodes[p]
+    let kind=nodes[p+1]
+    let a=nodes[p+2]
+    let b=nodes[p+3]
+    let end=nodes[p+4]
+    if depth>limit or a>text.len or b>text.len-a: return CL_NONE
+    if end<start or end>attrs.len/5: return CL_NONE
+    var state=path.at(depth)
+    if kind==1:
+      state=cl_components_container(text:, tag: text.tail(a).take(b), attrs: attrs.tail(start*5).take((end-start)*5), parent: state)
+      if state==CL_NONE: return CL_NONE
+    else if kind==2:
+      if used>=keys.len: return CL_NONE
+      if (state&12)==4: keys[used]=state&3
+      else: keys[used]=CL_NONE
+      used+=1
+    else if kind==3:
+      if not allow: state=state|8
+    else if kind!=0:
+      return CL_NONE
+    limit=depth+1
+    if limit==path.len:
+      if not path.push(state): return CL_NONE
+    else:
+      path[limit]=state
+    start=end
+  if start!=attrs.len/5: return CL_NONE
+  return used

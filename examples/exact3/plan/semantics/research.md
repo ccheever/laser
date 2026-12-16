@@ -344,3 +344,193 @@ temporary images twice for sizing and publishing the fresh carrier.
 Test a persistent owner and equivalent Rust storage on the same inputs
 before comparing integrated costs again. Do not drop admission checks
 or share mutable memory across calls to improve a measurement.
+
+## Update 7 ownership and replay
+
+[observed] The [pre-change receipt](baseline7.json) covers 03cc742837
+with the compiler at 3214567e. The lane used the lead's native-object
+Cargo setting after Apple libLTO rejected the release bitcode. Only
+the mutation campaign used retained results. The old and new pin ran
+the same 686 K tests on each arm. The narrow Lean count went from
+95 approved and 47 residual to 117 and 57. The larger join went from
+2,867 and 892 to 2,888 and 899. Neither approval count fell. The
+checkout also gained the lead's shared presence flags between pins.
+The difference does not isolate a compiler effect.
+
+[observed] The adapter now links a graph with the lead's records,
+rows and tables as providers. K owns the intermediate encoded image
+until redecode returns. A single design call reads both typed theme
+tables, produces the two structure images, builds the masks, chooses
+the result and packs an owned pool when necessary. Caller scratch
+holds temporary columns and ABI results. An owned-design probe changes
+instruction IDs and splits a shared colour into several values. It
+drops both inputs before checking the code, looking up values and
+comparing serialized output with stock Rust.
+
+[observed] For hatch and view appends K materializes the existing table
+before extending it. The adapter publishes the resulting row in Rust.
+Static routes now check the tag before the range in the same K call.
+The non-static case ignores the same invalid range that must fail for
+a static page. Repacking overlapping ranges reports the required byte
+count on a short output so the host can resize without recomputing
+the layout. No float parameters are introduced.
+
+[observed] The first publication sweep missed a change that accepted
+a bad replacement span. A guard for that input brought the repeat to
+40 of 40 refused. The new lookup guards and edits replay rejected
+79 of 80. The remaining edit is the previously explained equality at
+the table end. Nine earlier receipts retain their own compiler pin.
+A fresh check verifies the source, input and test digests and the
+faults at their original lines. Rerun individual files with
+`python3 oracle/mutate.py "$TMPDIR/campaign" publication.lsrk`.
+
+[observed] The combined production source list includes 138 inputs
+and 20,453 lines at this revision. The compiler checked it with no
+diagnostics. The shared Wasm graph now runs 178 component calls and
+30 edit, publication and redecode cases. The standalone arena probe
+also runs. The earlier Wasm and record restrictions no longer block
+this lane.
+
+[inferred] The remaining constraint is the growable Vec loan exposed
+by the public Plan. A K session can hold the authoritative rows
+between operations only if callers route mutations through it. A
+fixed loan already fails in [the small case](repro/lend_rows.lsrk).
+Allowing that syntax alone would leave the Rust growth contract
+unresolved. Changing callers requires the coordinator. There is no
+new shared declaration or language proposal. The brief excludes
+reviewers, so the three design seats remain open.
+
+## Update 7 release measurements
+
+[observed] In [15 rotated pairs](update7.csv), median elapsed time for
+the asset-path workload was 5.409 ms K, 1.451 ms shipping Rust, 1.449 ms
+Rust control and 2.055 ms Rust including UTF-8 validation. The median
+paired K cost was 3.78 times shipping Rust (exclusive quartiles
+3.70–7.50) and 2.65 times validating Rust (2.25–5.20). Both kernels
+use constant scratch with no heap allocation. The Rust oracle used
+native objects with release LTO disabled for the standalone link.
+
+[observed] The [four public operations](integrated7.csv) used Cargo's
+release profile with thin LTO on both sides. Each pair uses two fresh
+processes with the same example, warmup and postconditions. The first
+three pairs are discarded. Time is the median for 2,000 calls over 15
+alternating pairs. The quartiles describe paired ratios on this loaded
+machine. RSS is the median whole-process peak from wait4, including
+startup. The design cases require the expected Cow variant. The owned
+case also checks that the live program retains its bytecode.
+
+| Workload | Rust ms | K-backed ms | Median paired K/Rust | Middle half | Rust peak MiB | K-backed peak MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Validate semantics | 0.559 | 7.995 | 14.33 | 13.36–15.00 | 2.84 | 3.09 |
+| Redecode | 4.128 | 16.986 | 4.15 | 3.90–4.29 | 3.06 | 3.23 |
+| Borrow design | 1.560 | 6.715 | 4.38 | 3.90–5.13 | 2.89 | 3.06 |
+| Own design | 3.358 | 10.193 | 3.03 | 2.68–3.36 | 3.03 | 3.16 |
+
+[inferred] Keep Rust on all four operations. The shipping Rust and
+K-backed examples expose the same public API. K also pays for converting
+Rust rows and publishing the results on every call. These measurements
+cannot estimate a persistent K store or isolate the effect of merging
+calls. The validation gap is the largest. Profile projection, row
+materialization, allocation and copying separately in the integrated
+pass before attempting to change the storage interface.
+
+[observed] The final native checks recorded 117 approved and 57
+residual sites for narrow, 2,917 and 925 for the joined test library
+and 2,853 and 937 for the imported build. The latter is a separate
+module graph. The imported graph uses the lead's definitions directly.
+No checks are turned off. All 691 tests completed on each arm. The
+adapter audit now expects the full set of bindings even if a Rust
+substitution removes one from the caller. Three old host entries
+(image, design remap and static marker) are internal K steps. One new
+host entry handles the whole design operation. The negatives cover
+22 bindings and two public Rust substitutions.
+
+## Published Plan operations at aa4e82d684
+
+[observed] The earlier overlay imported records, rows and tables.
+It still selected the Rust destination from the input operation and
+index. The new consumer also imports the Plan operations. K lends row
+bytes and text from one buffer, keeps the unedited tables lent, edits
+the selected table in K cells and identifies the resulting row, fields
+and string suffix. The caller only publishes those results. A Rust
+test compares the pool identity before and after appending to a decoded
+plan. Repacking the old prefix on each call would change its identity.
+The returned map remains a Rust BTreeMap as required by the signature.
+K selects, deduplicates and orders its entries.
+
+[observed] The public operations also apply to plans being assembled,
+including invalid indices. Opening an encoded plan first would force
+validation before an edit and could lose the observable interned
+string after a caught panic. The projection supplies row bytes and
+text directly. Its split offset and the combined projection must fit
+the u32 ABI. We did not test multi-gigabyte projections. Existing
+public Rust Vecs can be edited or reallocated by callers outside the
+loan. The published functions cannot maintain an authoritative K copy
+through those writes. The lead still requires lib.rs to stay partial.
+
+[observed] A malformed projection with a partial length prefix exposed
+a progress failure. The ordinary reader clears its previous error when
+it reads the following zero bytes. The cursor can stay at the truncated
+prefix. The sticky reader now preserves that first failure in the new
+projection and the existing text and validation adapters. The short
+prefix tests check both sides of the boundary. These are internal ABI
+tests. Rust callers supply valid UTF-8 and complete prefixes.
+
+[observed] New probes compare 128 deterministic sequences against
+unmodified Rust, including repeated tags, duplicate extension keys,
+empty and non-ASCII names, embedded NULs, all four edit types, and
+edits of the second row. Each sequence compares the string list,
+hatch, view, module and tool rows, named lookup and package map.
+The independent Plan test compiles the imported providers. Fourteen
+constant substitutions across eight imports fail it. For each of the
+six Rust methods the adapter audit changes a successful K answer after
+return. The ordinary method exposes the change. A faulty branch calls
+the same adapter on disposable state and returns the original Rust
+body's result. Its outputs stay unchanged, which fails the sensitivity
+test. The branches exist only in the scratch negative-control build.
+
+[observed] The initial 40-fault sample missed five changes. Checks
+for a lent first row, invalid UTF-8 on a valid tool index and a short
+output with a sentinel rejected three more. Two changes remain
+equivalent under the imported contracts. At plan_ops.lsrk line 90,
+changing >= to > after a successful tool replacement would matter
+only at the row count. The shared operation rejects that index before
+returning success. At line 100, removing the check for a lent suffix
+would matter only if interning appended a borrowed span. Existing IDs
+leave the count unchanged and plan_strings_push always creates owned
+spans. The sweep records its source, guards, driver, imported providers
+and compiler pin. Historical production sweeps retain their original
+pins. No earlier campaign is counted as new evidence.
+
+[proposed] Profile the cost of projecting Rust fields on every call
+and of gathering the string pool for a read. Once the coordinator can
+move callers to session operations, measure a sequence with one lent
+projection across all edits. Preserve cache identity, first-match
+lookup, last-write map behavior and invalid-index side effects. This
+is a storage and caller experiment with no language change proposed.
+The lane brief excludes reviewers.
+
+### Shared Plan release measurements
+
+[observed] These [15 measured pairs per workload](shared-plan.csv)
+use stock and K-backed Rust APIs with the same thin-LTO release
+profile. There are three warmup pairs. The order alternates. The
+table gives the median for 2,000 calls per process, exclusive
+quartiles of the paired K/Rust ratio and median peak process RSS.
+The additional sequence clones sample(), adds a hatch and a view,
+queries the tag and collects the package map. The driver checks the
+word, joined bindings and chosen package outside the timed loop.
+
+| Workload | Rust ms | K-backed ms | Median paired K/Rust | Middle half | Rust peak MiB | K-backed peak MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Validate semantics | 0.561 | 9.068 | 16.40 | 12.17–20.10 | 2.89 | 3.16 |
+| Redecode | 5.758 | 15.692 | 3.05 | 1.72–4.18 | 3.14 | 3.36 |
+| Borrow design | 1.589 | 6.477 | 3.92 | 3.41–4.66 | 2.94 | 3.14 |
+| Own design | 3.403 | 11.605 | 3.13 | 2.24–4.61 | 3.09 | 3.27 |
+| Edit and query | 2.701 | 34.331 | 14.37 | 9.10–18.95 | 3.14 | 3.45 |
+
+[inferred] Keep shipping Rust. The adapter projects tables and text
+for each operation. No measured operation demonstrates parity.
+The results measure the public interface, including conversion and
+publication costs, on a shared machine. The timings do not separate
+the cost of a K edit from repeatedly crossing the Rust ABI.

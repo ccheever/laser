@@ -1,0 +1,45 @@
+// The host projects the keys of the caller's ordered ledger without
+// reading any game's payload. Offsets are cumulative exclusive ends.
+@export_abi
+pub fn gb_lookup(names: Slice[u8], ends: Slice[u32], game: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=ends.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		var start: u32=0
+		if mid!=0: start=ends[mid-1]
+		let end=ends[mid]
+		if end>names.len or end<start: return 4294967294
+		let cmp=base_compare(a: names.tail(start).take(end-start), b: game)
+		if cmp==0: return mid
+		if cmp<0: lo=mid+1
+		else: hi=mid
+	return 4294967295
+
+@export_abi
+pub fn gb_census_error(code: u32, game: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	if code==1: n=gm_add(edit dst:, at: n, text: b"unknown shader census game ")
+	n=gm_add(edit dst:, at: n, text: game)
+	if code==1: return gm_add(edit dst:, at: n, text: b"; fix: register the game before baking")
+	if code==2: return gm_add(edit dst:, at: n, text: b": stale source digest; fix: refresh the shader census")
+	if code==3: return gm_add(edit dst:, at: n, text: b": conflicting source for census digest; fix: refresh the shader census")
+	return GM_NONE
+
+// Convert the start bits to group lengths in place. A Metal job uses
+// each row. A Vulkan job uses the span starting at each nonzero length.
+@export_abi
+pub fn gb_census(present: bool, s: Slice[u8], edit jobs: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	let code=gb_select(present:, s:, edit result: jobs)
+	if (code>>32)!=0: return code
+	let count=as_u32(code)
+	var end=count
+	for k in 0..<count:
+		let i=count-1-k
+		if jobs[2*i+1]!=0:
+			jobs[2*i+1]=end-i
+			end=i
+	return code

@@ -1,0 +1,58 @@
+// Segments retain case in paths. Axis names use the same spelling
+// rules and then fold ASCII. A non-ASCII scalar contributes one dash.
+fn forma_dt_segment(s: Slice[u8],axis: bool,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	if forma_equal(a: s,b: b"$root"): return forma_add(edit dst:,pos:,s: b"root")
+	var p=pos
+	var dash=false
+	var i: u32=0
+	while i<s.len:
+		var c=s[i]
+		i+=1
+		if not (forma_valpha(c) or forma_vdigit(c) or c==95):
+			dash=p!=pos
+			while i<s.len and (s[i]&192)==128: i+=1
+			continue
+		if dash:
+			p=forma_add(edit dst:,pos: p,s: b"-")
+			dash=false
+		if p==pos and forma_vdigit(c): p=forma_add(edit dst:,pos: p,s: b"s")
+		if p>=dst.len: return FORMA_SHORT
+		if axis: c=forma_vlower(c)
+		dst[p]=c
+		p+=1
+	if p==pos: return forma_add(edit dst:,pos:,s: b"x")
+	return p
+
+// 0..8 are Forma kinds, the remaining codes select report messages.
+fn forma_dt_kind(s: Slice[u8]) -> u32:
+	if s.len==0: return 14
+	if forma_equal(a: s,b: b"color"): return 0
+	if plan_semantics_words(s:,words: b"dimension borderRadius spacing sizing borderWidth fontSizes letterSpacing paragraphSpacing",fold: false)!=PLAN_NONE: return 1
+	if plan_semantics_words(s:,words: b"fontWeight fontWeights number lineHeights opacity",fold: false)!=PLAN_NONE: return 2
+	if forma_equal(a: s,b: b"shadow") or forma_equal(a: s,b: b"boxShadow"): return 3
+	if forma_equal(a: s,b: b"duration"): return 5
+	if forma_equal(a: s,b: b"cubicBezier"): return 6
+	if forma_equal(a: s,b: b"typography"): return 7
+	if forma_equal(a: s,b: b"fontFamily") or forma_equal(a: s,b: b"fontFamilies"): return 8
+	if forma_equal(a: s,b: b"border"): return 9
+	if forma_equal(a: s,b: b"transition"): return 10
+	if forma_equal(a: s,b: b"gradient"): return 11
+	if forma_equal(a: s,b: b"strokeStyle"): return 12
+	if forma_equal(a: s,b: b"boolean") or forma_equal(a: s,b: b"string"): return 13
+	return 15
+
+fn forma_dt_description(k: u32,edit dst: Slice[u8]) -> u32:
+	if k<9: return forma_kind_name(kind: k,edit dst:)
+	if k==9: return forma_add(edit dst:,pos: 0,s: b"no Forma kind: a border")
+	if k==10: return forma_add(edit dst:,pos: 0,s: b"no Forma kind: a transition")
+	if k==11: return forma_add(edit dst:,pos: 0,s: b"no Forma kind: a gradient (its stops stay where they are)")
+	if k==12: return forma_add(edit dst:,pos: 0,s: b"no Forma kind: a stroke style")
+	if k==13: return forma_add(edit dst:,pos: 0,s: b"no Forma kind: a string or a boolean")
+	if k==14: return forma_add(edit dst:,pos: 0,s: b"no `$type`, on it, a group around it, or the token it aliases")
+	return forma_add(edit dst:,pos: 0,s: b"a `$type` Forma's DTCG mapping does not name")
+
+@export_abi
+pub fn forma_dtcg_name(op: u32,s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if op<2: return forma_dt_segment(s:,axis: op==1,edit dst:,pos: 0)
+	return forma_dt_description(k: forma_dt_kind(s),edit dst:)

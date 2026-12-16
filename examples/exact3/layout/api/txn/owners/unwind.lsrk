@@ -1,8 +1,8 @@
 from "pages.lsrk" import LaPageSlot, la_value_exchange
 from "bookmarks.lsrk" import LaSavedBookmark, la_saved_reserve, la_saved_exchange
 from "patches.lsrk" import LaPatchRow, LaPatchLink, LaPatchPool, la_patch_reserve, la_patch_publish, la_patch_append, la_patch_restore, la_patch_pop
-from "tree.lsrk" import LaTreeSlot, la_slot_take, la_slot_restore
-from "styles.lsrk" import LaStyleHold, la_style_exchange
+from "tree.lsrk" import LaTreeSlot, la_slot_take, la_slot_restore, la_slot_writable
+from "fields.lsrk" import LaFieldSave, LaRemovedSave, la_fields_blank, la_fields_restore, la_removed_take
 from "leaves.lsrk" import LaLeafSave, LaLeafValue, la_source_action, la_source_finish
 from "cache.lsrk" import LaCacheClock, LaCacheLease, la_cache_find, la_cache_exchange
 from "memos.lsrk" import LaMemoCell, LaMemoHeight
@@ -80,11 +80,20 @@ fn la_txn_undo_slot(a: LaSessionTreeToken, job: LaLayoutJob, slot: u32, edit m: 
 	let _=la_txn_invalidate_memo(edit rows: memos, slot: memo, node: la_tree_pack(a.node))
 	return true
 
-fn la_txn_finish_style(edit m: Slice[u64], edit h: Slice[u64], edit style: LaStyleHold, commit: bool) -> bool:
+// Full tree loans have the dependent summaries as well as the typed
+// job's slot directory. Save the old summary before changing membership.
+fn la_txn_restore_node(edit m: Slice[u64], edit h: Slice[u64], edit saved: LaFieldSave, edit walk: LaAncestorUndo) -> bool:
 	facets fuel
-	if m.len<24 or style.key.identity!=m[4]: return false
-	if not commit and not la_style_exchange(edit m:, h:, edit saved: style): return false
-	return la_txn_drop_styles(edit saved: style, identity: m[4], edit h:)
+	if m.len<24 or la_ancestor_undo_pending(walk): return false
+	let key=saved.styles.key
+	if not la_slot_writable(m:, key:): return false
+	let before=la_tree_before(m:, r: la_tree_row(key.index))
+	if not la_fields_restore(edit m:, h:, edit saved:): return false
+	var styles=saved.styles
+	if not la_txn_drop_styles(edit saved: styles, identity: m[4], edit h:): return false
+	saved=la_fields_blank()
+	walk=la_tree_refresh(edit m:, h:, key: LaNodeKey(index: key.index, generation: key.generation), before:)
+	return true
 
 // Validate the source transition before changing membership. The
 // provider's retry leaves the ticket and its original depth intact.
@@ -107,3 +116,36 @@ fn la_txn_finish_leaf(edit ticket: LaLeafSave, tree,node: u64, commit: bool, edi
 		if code!=0: return code
 	if not la_source_finish(edit saved: ticket, tree:, node:, depth:, retire: commit, edit current:, edit refs:): return LA_PAGE_LIMIT
 	return 0
+
+// The typed tree reserves the parent's position before this call. Publish
+// the take only after the free stack and generation both agree. The child
+// key block was a loan for the orphan walk, not the live typed vector.
+@export_abi
+pub fn la_txn_reinstate(edit m: Slice[u64], edit h: Slice[u64], edit journal: Slice[LaRemovedSave], parent: u64, room: u32, edit place: Slice[u64]) -> bool:
+	facets fuel
+	if m.len<24 or journal.len!=1 or place.len!=2: return false
+	var saved=journal[0]
+	let key=saved.key
+	let ordinal=saved.ordinal
+	let epoch=saved.parent_epoch
+	if m[0]!=key.turn or m[2]!=as_u64(key.index)+1 or m[2]>m[1]: return false
+	let row=la_removed_take(edit saved:, identity: m[4], restore: true)
+	if row==0 or row>h.len or h.len-row<56 or h[row+2]!=parent: return false
+	if parent!=0:
+		if parent>m[1] or ordinal>=room or m[1]>as_u64((m.len-24)/56): return false
+		if m[la_tree_row(as_u32(parent)-1)+1]!=1: return false
+	let list=as_u32(h[row+17])
+	if not la_slot_restore(edit m:, key:, edit saved: h.tail_mut(row).take_mut(56)): return false
+	m[la_tree_row(key.index)+17]=0
+	let _=la_tree_drop(edit h:, id: list)
+	let _=la_tree_drop(edit h:, id: row)
+	place[0]=as_u64(ordinal)
+	place[1]=epoch
+	journal[0]=saved
+	return true
+
+fn la_txn_finish_style(edit m: Slice[u64], edit h: Slice[u64], edit style: LaStyleHold, commit: bool) -> bool:
+	facets fuel
+	if m.len<24 or style.key.identity!=m[4]: return false
+	if not commit and not la_style_exchange(edit m:, h:, edit saved: style): return false
+	return la_txn_drop_styles(edit saved: style, identity: m[4], edit h:)

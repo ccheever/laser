@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -7,22 +7,62 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 485,
-        "residual": 375
+        "approved": 487,
+        "residual": 373
       },
       "wasm32": {
-        "approved": 485,
-        "residual": 375
+        "approved": 487,
+        "residual": 373
       },
       "games": {
-        "copies": {
+        "pair": {
           "native64": {
-            "approved": 79,
-            "residual": 33
+            "approved": 0,
+            "residual": 0
           },
           "wasm32": {
-            "approved": 79,
-            "residual": 33
+            "approved": 0,
+            "residual": 0
+          }
+        },
+        "field": {
+          "native64": {
+            "approved": 10,
+            "residual": 6
+          },
+          "wasm32": {
+            "approved": 10,
+            "residual": 6
+          }
+        },
+        "batch": {
+          "native64": {
+            "approved": 12,
+            "residual": 26
+          },
+          "wasm32": {
+            "approved": 12,
+            "residual": 26
+          }
+        },
+        "staging": {
+          "native64": {
+            "approved": 46,
+            "residual": 58
+          },
+          "wasm32": {
+            "approved": 46,
+            "residual": 58
+          }
+        },
+        "copies": {
+          "native64": {
+            "approved": 130,
+            "residual": 63
+          },
+          "wasm32": {
+            "approved": 130,
+            "residual": 63
           }
         },
         "cleanup": {
@@ -47,32 +87,32 @@
         },
         "readers": {
           "native64": {
-            "approved": 12,
-            "residual": 8
+            "approved": 74,
+            "residual": 41
           },
           "wasm32": {
-            "approved": 12,
-            "residual": 8
+            "approved": 74,
+            "residual": 41
           }
         },
         "instances": {
           "native64": {
-            "approved": 45,
-            "residual": 13
+            "approved": 48,
+            "residual": 15
           },
           "wasm32": {
-            "approved": 45,
-            "residual": 13
+            "approved": 48,
+            "residual": 15
           }
         },
         "declarations": {
           "native64": {
-            "approved": 16,
-            "residual": 9
+            "approved": 21,
+            "residual": 21
           },
           "wasm32": {
-            "approved": 16,
-            "residual": 9
+            "approved": 21,
+            "residual": 21
           }
         }
       },
@@ -81,6 +121,22 @@
         "laser build frames.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libframes.a",
         "laser verify frames.lsrk --lean --target=wasm32 --json",
         "laser build frames.lsrk --release --lean --target=wasm32 -o frames.wasm",
+        "laser verify pair_game.lsrk --lean --target=native64 --json",
+        "laser build pair_game.lsrk --release --lean --target=native64 --emit-abi pair_abi --static-lib libpair.a",
+        "laser verify pair_game.lsrk --lean --target=wasm32 --json",
+        "laser build pair_game.lsrk --release --lean --target=wasm32 -o pair.wasm",
+        "laser verify field_game.lsrk --lean --target=native64 --json",
+        "laser build field_game.lsrk --release --lean --target=native64 --emit-abi field_abi --static-lib libfield.a",
+        "laser verify field_game.lsrk --lean --target=wasm32 --json",
+        "laser build field_game.lsrk --release --lean --target=wasm32 -o field.wasm",
+        "laser verify batch_game.lsrk --lean --target=native64 --json",
+        "laser build batch_game.lsrk --release --lean --target=native64 --emit-abi batch_abi",
+        "laser verify batch_game.lsrk --lean --target=wasm32 --json",
+        "laser build batch_game.lsrk --release --lean --target=wasm32 -o batch.wasm",
+        "laser verify staging_game.lsrk --lean --target=native64 --json",
+        "laser build staging_game.lsrk --release --lean --target=native64 --emit-abi staging_abi --static-lib libstaging.a",
+        "laser verify staging_game.lsrk --lean --target=wasm32 --json",
+        "laser build staging_game.lsrk --release --lean --target=wasm32 -o staging.wasm",
         "laser verify copies_game.lsrk --lean --target=native64 --json",
         "laser build copies_game.lsrk --release --lean --target=native64 --emit-abi copies_abi",
         "laser verify copies_game.lsrk --lean --target=wasm32 --json",
@@ -109,12 +165,18 @@
       ]
     },
     "2": {
-      "tests": 276,
+      "tests": 419,
       "main": 78,
       "additional": 51,
-      "warm": 10,
+      "warm": 11,
       "commands": [
         "cargo build --offline --locked --release -p exact-game-core --message-format=json",
+        "rustc --edition=2021 -O -Coverflow-checks=yes -Adead_code --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_store=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out/libexact_game_store-7bb1ca55dc853be3.rlib [Cargo dependency paths] pair.rs -o stock_pair",
+        "./stock_pair",
+        "rustc --edition=2021 -O -Coverflow-checks=yes -Adead_code --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_store=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out/libexact_game_store-7bb1ca55dc853be3.rlib [Cargo dependency paths] batch.rs -o stock_batch",
+        "./stock_batch",
+        "rustc --edition=2021 -O -Coverflow-checks=yes -Adead_code --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_store=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out/libexact_game_store-7bb1ca55dc853be3.rlib [Cargo dependency paths] staging.rs -o stock_staging",
+        "./stock_staging",
         "rustc --edition=2021 -O -Coverflow-checks=yes -Adead_code --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_store=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out/libexact_game_store-7bb1ca55dc853be3.rlib [Cargo dependency paths] copies.rs -o stock_copies",
         "./stock_copies",
         "rustc --edition=2021 -O -Coverflow-checks=yes -Adead_code --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_store=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out/libexact_game_store-7bb1ca55dc853be3.rlib [Cargo dependency paths] cleanup.rs -o stock_cleanup",
@@ -127,32 +189,73 @@
         "cargo build --offline --locked -p exact-game-core --message-format=json",
         "rustc --edition=2021 -O --cfg test -Cdebug-assertions=yes -Coverflow-checks=yes -Adead_code --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib [Cargo dependency paths] declarations.rs -o stock_declarations",
         "./stock_declarations",
+        "cargo build --offline --locked -p exact-game-core --message-format=json",
+        "rustc --edition=2021 -O -Cdebug-assertions=yes -Coverflow-checks=yes -Adead_code --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib [Cargo dependency paths] fixes.rs -o stock_fixes",
+        "./stock_fixes",
         "rustc --edition=2021 -O -Coverflow-checks=yes -Adead_code --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib [Cargo dependency paths] -Lnative=. -lstatic=frames order.rs",
         "rustc --edition=2021 -O -Coverflow-checks=yes edits.rs",
         "./edits",
         "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib [Cargo dependency paths] -Lnative=. -lstatic=frames oracle/generated.rs",
         "./generated",
+        "rustc --edition=2021 -O -Coverflow-checks=yes --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib [Cargo dependency paths] -Lnative=. -lstatic=pair -lstatic=staging owners.rs",
+        "./owners",
         "rustc --edition=2021 -O --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib [Cargo dependency paths] oracle/keys.rs",
         "./keys",
         "./order",
+        "cc -O3 -std=gnu11 -Ifield_abi oracle/field.c libfield.a -lm -o plain",
+        "./plain",
+        "laser build control1.lsrk --release --lean --target=wasm32 -o control1.wasm",
+        "laser build control2.lsrk --release --lean --target=wasm32 -o control2.wasm",
+        "laser build control3.lsrk --release --lean --target=wasm32 -o control3.wasm",
+        "node oracle/field.mjs",
+        "laser build field_game.lsrk --release --lean --force-all-checks --target=native64 --emit-abi forced",
+        "clang -std=gnu11 -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -Iforced oracle/field.c forced/arguments.c forced/boxes.c forced/calls.c forced/declaration.c forced/equality.c forced/field.c forced/field_game.c forced/instance.c forced/look_buffer.c forced/payload.c forced/presentation.c forced/staging.c forced/typed.c -lm -o sanitized",
+        "./sanitized",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/arguments.c -o arguments.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/boxes.c -o boxes.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/calls.c -o calls.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/declaration.c -o declaration.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/equality.c -o equality.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -Dlaser_gc_frames_cost_turn=measured -c field_abi/field.c -o field.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/field_game.c -o field_game.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/instance.c -o instance.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/look_buffer.c -o look_buffer.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/payload.c -o payload.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -Dlaser_gc_calls_present=fixed_call -c field_abi/presentation.c -o presentation.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/staging.c -o staging.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -include oracle/watch.h -c field_abi/typed.c -o typed.o",
+        "cc -O3 -std=gnu11 -Ifield_abi -DOBSERVE oracle/field.c arguments.o boxes.o calls.o declaration.o equality.o field.o field_game.o instance.o look_buffer.o payload.o presentation.o staging.o typed.o -lm -o observe",
+        "./observe",
+        "(cd pair && laser test tests.lsrk)",
+        "(cd pair && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
+        "(cd pair && node oracle/wasm.mjs 66)",
+        "(cd field && laser test tests.lsrk)",
+        "(cd field && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
+        "(cd field && node oracle/wasm.mjs 6)",
+        "(cd batch && laser test tests.lsrk)",
+        "(cd batch && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
+        "(cd batch && node oracle/wasm.mjs 5)",
+        "(cd staging && laser test tests.lsrk)",
+        "(cd staging && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
+        "(cd staging && node oracle/wasm.mjs 37)",
         "(cd copies && laser test tests.lsrk)",
         "(cd copies && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
-        "(cd copies && node oracle/wasm.mjs 54)",
+        "(cd copies && node oracle/wasm.mjs 60)",
         "(cd cleanup && laser test tests.lsrk)",
         "(cd cleanup && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
         "(cd cleanup && node oracle/wasm.mjs 2)",
         "(cd machine && laser test tests.lsrk)",
         "(cd machine && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
-        "(cd machine && node oracle/wasm.mjs 27)",
+        "(cd machine && node oracle/wasm.mjs 28)",
         "(cd readers && laser test tests.lsrk)",
         "(cd readers && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
-        "(cd readers && node oracle/wasm.mjs 5)",
+        "(cd readers && node oracle/wasm.mjs 23)",
         "(cd instances && laser test tests.lsrk)",
         "(cd instances && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
-        "(cd instances && node oracle/wasm.mjs 30)",
+        "(cd instances && node oracle/wasm.mjs 31)",
         "(cd declarations && laser test tests.lsrk)",
         "(cd declarations && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
-        "(cd declarations && node oracle/wasm.mjs 6)",
+        "(cd declarations && node oracle/wasm.mjs 8)",
         "laser test tests.lsrk",
         "laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm",
         "node oracle/wasm.mjs 78",
@@ -161,15 +264,21 @@
         "(cd extra && node oracle/wasm.mjs 51)",
         "CARGO_PROFILE_DEV_DEBUG=0 cargo test --offline --locked -p exact-game-core --lib present::instance_edit_tests:: -- --nocapture --test-threads=1",
         "CARGO_PROFILE_DEV_DEBUG=0 cargo test --offline --locked -p exact-game-core --test present_cost -- --nocapture --test-threads=1",
-        "(cd warm && rustc --edition=2021 -O -Coverflow-checks=yes -Lnative=$work -lstatic=frames oracle/warm.rs -o native)",
+        "CARGO_PROFILE_DEV_DEBUG=0 cargo test --offline --locked -p exact-game-core --lib present::present_table::shrinking:: -- --nocapture --test-threads=1",
+        "(cd warm && laser build whole.lsrk --target=native64 --release --lean --emit-abi warm_abi --static-lib libwhole.a)",
+        "(cd warm && rustc --edition=2021 -O -Coverflow-checks=yes -Lnative=. -lstatic=whole warm.rs -o native)",
         "(cd warm && ./native)",
         "(cd warm && laser test tests.lsrk)",
         "(cd warm && laser build wasm.lsrk --target=wasm32 --release --lean -o tests.wasm)",
-        "(cd warm && node oracle/wasm.mjs 10)",
+        "(cd warm && node oracle/wasm.mjs 11)",
         "(cd warm && python3 -B oracle/mutate.py warm)",
         "(cd extra && python3 -B oracle/mutate.py extra)",
         "python3 -B oracle/mutate.py",
         "laser test mutant<N>.lsrk for each row in oracle/faults.tsv, oracle/extra.tsv and oracle/warm.tsv",
+        "(cd pair && laser test tests.lsrk) for each row in oracle/pair.tsv",
+        "(cd field && laser test tests.lsrk) for each row in oracle/field.tsv",
+        "(cd batch && laser test tests.lsrk) for each row in oracle/batch.tsv",
+        "(cd staging && laser test tests.lsrk) for each row in oracle/staging.tsv",
         "(cd copies && laser test tests.lsrk) for each row in oracle/copies.tsv",
         "(cd cleanup && laser test tests.lsrk) for each row in oracle/cleanup.tsv",
         "(cd machine && laser test tests.lsrk) for each row in oracle/machine.tsv",
@@ -187,10 +296,16 @@
         "headless": 12,
         "edits": 28,
         "warm": 8,
+        "fixes": 15,
+        "table": 4,
+        "pair": 64,
+        "field": 8,
+        "batch": 15,
+        "staging": 45,
         "copies": 174,
         "cleanup": 256,
         "machine": 68,
-        "readers": 4,
+        "readers": 14,
         "instances": 26,
         "declarations": 12,
         "settle": 6,
@@ -208,10 +323,15 @@
         "Pilot",
         "wasm32"
       ],
+      "owner_inputs": {
+        "per_entry": 1000000,
+        "equal": 250490,
+        "short_pool_refusals": 945929
+      },
       "replay_sha256": "d9d9571f9225754af859475c5f67605db21788ec482afc35fea88ac40d1d23d4",
       "extra_sha256": "121862da1bd1ae2762480d630232b0d97ad725a04ed155c042b2f40b0ffa5a0a",
-      "warm_sha256": "5cb2e4ff54ef99c4352d178c2ffa4fa1bfc3180541ca31f9714341027b7c0ec3",
-      "mutations_refused": 91,
+      "warm_sha256": "c58ed18a433204756edf75bd175159ddce8ceffd33ed3d70df8dd6ae70f61194",
+      "mutations_refused": 132,
       "witnesses": [
         {
           "file": "targets.lsrk",
@@ -634,32 +754,256 @@
           "witness": "test_gc_frames_warm_rollback"
         },
         {
-          "file": "copies.lsrk",
-          "line": 36,
+          "file": "pair.lsrk",
+          "line": 15,
+          "was": "not",
+          "became": "(removed)",
+          "witness": "test_gc_frames_empty_owner"
+        },
+        {
+          "file": "pair.lsrk",
+          "line": 16,
+          "was": "not",
+          "became": "(removed)",
+          "witness": "test_gc_frames_empty_owner"
+        },
+        {
+          "file": "pair.lsrk",
+          "line": 18,
+          "was": "not",
+          "became": "(removed)",
+          "witness": "test_gc_frames_empty_owner"
+        },
+        {
+          "file": "pair.lsrk",
+          "line": 19,
+          "was": "not",
+          "became": "(removed)",
+          "witness": "test_gc_frames_empty_owner"
+        },
+        {
+          "file": "pair.lsrk",
+          "line": 17,
+          "was": "left: a, right: b",
+          "became": "left: b, right: a",
+          "witness": "test_gc_frames_pair_1"
+        },
+        {
+          "file": "field.lsrk",
+          "line": 17,
           "was": "==",
           "became": "!=",
-          "witness": "test_gc_frames_copy_resume"
+          "witness": "test_gc_frames_search_field"
         },
         {
-          "file": "copies.lsrk",
-          "line": 60,
-          "was": "control.clones==0",
-          "became": "false",
-          "witness": "test_gc_frames_copies_2"
+          "file": "field.lsrk",
+          "line": 47,
+          "was": "seed==2",
+          "became": "true",
+          "witness": "test_gc_frames_matching_reports"
         },
         {
-          "file": "copies.lsrk",
+          "file": "field.lsrk",
+          "line": 54,
+          "was": "not",
+          "became": "(removed)",
+          "witness": "test_gc_frames_search_field"
+        },
+        {
+          "file": "field.lsrk",
           "line": 66,
-          "was": "not releases.push(fresh.current)",
+          "was": "!=",
+          "became": "==",
+          "witness": "test_gc_frames_matching_reports"
+        },
+        {
+          "file": "field.lsrk",
+          "line": 70,
+          "was": "current.value!=epoch or current.claims!=1",
           "became": "false",
+          "witness": "test_gc_frames_wrong_tick"
+        },
+        {
+          "file": "field.lsrk",
+          "line": 70,
+          "was": "or",
+          "became": "and",
+          "witness": "test_gc_frames_wrong_tick"
+        },
+        {
+          "file": "batch.lsrk",
+          "line": 23,
+          "was": "!=",
+          "became": "==",
+          "witness": "test_gc_frames_batch_interrupt"
+        },
+        {
+          "file": "batch.lsrk",
+          "line": 35,
+          "was": "0",
+          "became": "1",
+          "witness": "test_gc_frames_batch_empty"
+        },
+        {
+          "file": "batch.lsrk",
+          "line": 41,
+          "was": "!=",
+          "became": "==",
+          "witness": "test_gc_frames_batch_interrupt"
+        },
+        {
+          "file": "batch.lsrk",
+          "line": 47,
+          "was": "not",
+          "became": "(removed)",
+          "witness": "test_gc_frames_batch_interrupt"
+        },
+        {
+          "file": "staging.lsrk",
+          "line": 44,
+          "was": "actual.status==2",
+          "became": "true",
+          "witness": "test_gc_frames_downcast"
+        },
+        {
+          "file": "staging.lsrk",
+          "line": 56,
+          "was": "or",
+          "became": "and",
+          "witness": "test_gc_frames_dirty_bank"
+        },
+        {
+          "file": "staging.lsrk",
+          "line": 61,
+          "was": "old.busy",
+          "became": "false",
+          "witness": "test_gc_frames_stage_limits"
+        },
+        {
+          "file": "staging.lsrk",
+          "line": 85,
+          "was": "or",
+          "became": "and",
+          "witness": "test_gc_frames_dirty_bank"
+        },
+        {
+          "file": "staging.lsrk",
+          "line": 117,
+          "was": "<=",
+          "became": "<",
+          "witness": "test_gc_frames_staging_5"
+        },
+        {
+          "file": "staging.lsrk",
+          "line": 134,
+          "was": "commit",
+          "became": "true",
+          "witness": "test_gc_frames_staging_5"
+        },
+        {
+          "file": "staging.lsrk",
+          "line": 64,
+          "was": "gc_buffer_stage(edit pool:, edit rows:, current:, look:, value: bits)",
+          "became": "as_u64(0)",
+          "witness": "test_gc_frames_old_birth"
+        },
+        {
+          "file": "staging.lsrk",
+          "line": 64,
+          "was": "gc_buffer_stage(edit pool:, edit rows:, current:, look:, value: bits)",
+          "became": "current",
+          "witness": "test_gc_frames_stage_limits"
+        },
+        {
+          "file": "staging.lsrk",
+          "line": 102,
+          "was": "gc_calls_present(state: game, edit rows: values, edit frame:, edit seen:)",
+          "became": "1",
+          "witness": "test_gc_frames_zero_before"
+        },
+        {
+          "file": "staging.lsrk",
+          "line": 123,
+          "was": "gc_instance_token(edit cells:, key: next)",
+          "became": "as_u64(0)",
+          "witness": "test_gc_frames_staging_5"
+        },
+        {
+          "file": "staging.lsrk",
+          "line": 43,
+          "was": "box: current",
+          "became": "box: candidate",
+          "witness": "test_gc_frames_downcast"
+        },
+        {
+          "file": "copies.lsrk",
+          "line": 33,
+          "was": "==",
+          "became": "!=",
+          "witness": "test_gc_frames_copy_exhaustion"
+        },
+        {
+          "file": "copies.lsrk",
+          "line": 64,
+          "was": "result!=1",
+          "became": "true",
+          "witness": "test_gc_frames_copy_budget"
+        },
+        {
+          "file": "copies.lsrk",
+          "line": 64,
+          "was": "result!=1",
+          "became": "false",
+          "witness": "test_gc_frames_copy_exhaustion"
+        },
+        {
+          "file": "copies.lsrk",
+          "line": 84,
+          "was": "not row.live",
+          "became": "false",
+          "witness": "test_gc_frames_copy_exhaustion"
+        },
+        {
+          "file": "copies.lsrk",
+          "line": 90,
+          "was": "due.status==2",
+          "became": "false",
+          "witness": "test_gc_frames_copies_3"
+        },
+        {
+          "file": "copies.lsrk",
+          "line": 91,
+          "was": "due.tick",
+          "became": "0",
           "witness": "test_gc_frames_copy_full"
         },
         {
           "file": "copies.lsrk",
-          "line": 81,
-          "was": "control.timers==0",
+          "line": 132,
+          "was": "batch.serial==epoch",
           "became": "false",
-          "witness": "test_gc_frames_copies_3"
+          "witness": "test_gc_frames_copies_0"
+        },
+        {
+          "file": "copies.lsrk",
+          "line": 130,
+          "was": "if not gs_banks_batch",
+          "became": "if false and not gs_banks_batch",
+          "witness": "test_gc_frames_copies_0"
+        },
+        {
+          "file": "copies.lsrk",
+          "line": 148,
+          "was": "if not gc_proof_snapshot",
+          "became": "if false and not gc_proof_snapshot",
+          "witness": "test_gc_frames_snapshot_retry"
+        },
+        {
+          "file": "copies.lsrk",
+          "line": 158,
+          "was": "let ok=gc_proof_retire",
+          "became": "let ok=true or gc_proof_retire",
+          "witness": "test_gc_frames_snapshot_retry"
         },
         {
           "file": "cleanup.lsrk",
@@ -691,143 +1035,206 @@
         },
         {
           "file": "machine.lsrk",
-          "line": 16,
-          "was": "old==1 and fresh==2 and interrupt",
-          "became": "false",
-          "witness": "test_gc_frames_machine_edges"
+          "line": 43,
+          "was": "result==1",
+          "became": "true",
+          "witness": "test_gc_frames_machine_limit"
         },
         {
           "file": "machine.lsrk",
-          "line": 17,
-          "was": "old==fresh",
-          "became": "false",
-          "witness": "test_gc_frames_machine_edges"
-        },
-        {
-          "file": "machine.lsrk",
-          "line": 44,
+          "line": 47,
           "was": "not",
           "became": "(removed)",
-          "witness": "test_gc_frames_machine_0"
+          "witness": "test_gc_frames_machine_limit"
         },
         {
           "file": "machine.lsrk",
-          "line": 75,
-          "was": "false",
-          "became": "true",
-          "witness": "test_gc_frames_machine_16"
+          "line": 76,
+          "was": "<=",
+          "became": "<",
+          "witness": "test_gc_frames_machine_limit"
         },
         {
           "file": "machine.lsrk",
-          "line": 96,
+          "line": 107,
+          "was": "==",
+          "became": "!=",
+          "witness": "test_gc_frames_machine_edges"
+        },
+        {
+          "file": "machine.lsrk",
+          "line": 111,
+          "was": "<=",
+          "became": "<",
+          "witness": "test_gc_frames_machine_limit"
+        },
+        {
+          "file": "machine.lsrk",
+          "line": 118,
           "was": "and",
           "became": "or",
           "witness": "test_gc_frames_machine_edges"
         },
         {
           "file": "readers.lsrk",
-          "line": 14,
+          "line": 19,
           "was": "0",
           "became": "1",
           "witness": "test_gc_frames_reader_edges"
         },
         {
           "file": "readers.lsrk",
-          "line": 29,
+          "line": 34,
           "was": "2",
           "became": "3",
           "witness": "test_gc_frames_reader_edges"
         },
         {
           "file": "readers.lsrk",
-          "line": 40,
+          "line": 45,
           "was": "scan",
           "became": "true",
           "witness": "test_gc_frames_reader_edges"
         },
         {
-          "file": "instances.lsrk",
-          "line": 22,
-          "was": "spare.len!=start or start%2!=0",
+          "file": "readers.lsrk",
+          "line": 94,
+          "was": "unrelated",
           "became": "false",
-          "witness": "test_gc_frames_piece_band"
+          "witness": "test_gc_frames_readers_10"
+        },
+        {
+          "file": "readers.lsrk",
+          "line": 100,
+          "was": "base+row",
+          "became": "row",
+          "witness": "test_gc_frames_effective_edges"
+        },
+        {
+          "file": "readers.lsrk",
+          "line": 74,
+          "was": "work.full_slots",
+          "became": "0",
+          "witness": "test_gc_frames_report_order"
+        },
+        {
+          "file": "readers.lsrk",
+          "line": 110,
+          "was": "return loan.count",
+          "became": "return 0",
+          "witness": "test_gc_frames_read_unwind"
+        },
+        {
+          "file": "readers.lsrk",
+          "line": 116,
+          "was": "loan.count",
+          "became": "0",
+          "witness": "test_gc_frames_fetch_members"
+        },
+        {
+          "file": "readers.lsrk",
+          "line": 95,
+          "was": "fallback: second",
+          "became": "fallback: first",
+          "witness": "test_gc_frames_effective_edges"
+        },
+        {
+          "file": "readers.lsrk",
+          "line": 62,
+          "was": "if reset and",
+          "became": "if false and reset and",
+          "witness": "test_gc_frames_report_order"
+        },
+        {
+          "file": "readers.lsrk",
+          "line": 115,
+          "was": "if not gs_fetch_collect",
+          "became": "if false and not gs_fetch_collect",
+          "witness": "test_gc_frames_fetch_members"
         },
         {
           "file": "instances.lsrk",
-          "line": 23,
-          "was": ">",
-          "became": ">=",
-          "witness": "test_gc_frames_piece_max_count"
+          "line": 87,
+          "was": "not",
+          "became": "(removed)",
+          "witness": "test_gc_frames_piece_reordered_birth"
         },
         {
           "file": "instances.lsrk",
-          "line": 27,
-          "was": "count>0",
+          "line": 105,
+          "was": "==",
+          "became": "!=",
+          "witness": "test_gc_frames_instances_0"
+        },
+        {
+          "file": "instances.lsrk",
+          "line": 130,
+          "was": "decl.hint.changed or seed==3",
           "became": "true",
-          "witness": "test_gc_frames_piece_band"
-        },
-        {
-          "file": "instances.lsrk",
-          "line": 48,
-          "was": "<",
-          "became": "<=",
-          "witness": "test_gc_frames_piece_band"
-        },
-        {
-          "file": "instances.lsrk",
-          "line": 48,
-          "was": "and",
-          "became": "or",
-          "witness": "test_gc_frames_piece_band"
-        },
-        {
-          "file": "instances.lsrk",
-          "line": 52,
-          "was": "false",
-          "became": "true",
-          "witness": "test_gc_frames_piece_band"
-        },
-        {
-          "file": "instances.lsrk",
-          "line": 52,
-          "was": "lo!=i",
-          "became": "false",
-          "witness": "test_gc_frames_piece_band"
-        },
-        {
-          "file": "instances.lsrk",
-          "line": 85,
-          "was": "false",
-          "became": "true",
-          "witness": "test_gc_frames_piece_band"
+          "witness": "test_gc_frames_piece_reordered_birth"
         },
         {
           "file": "declarations.lsrk",
-          "line": 25,
+          "line": 26,
           "was": ">",
           "became": ">=",
           "witness": "test_gc_frames_decl_size"
         },
         {
           "file": "declarations.lsrk",
-          "line": 31,
+          "line": 32,
           "was": "false",
           "became": "true",
           "witness": "test_gc_frames_decl_size"
         },
         {
           "file": "declarations.lsrk",
-          "line": 45,
+          "line": 46,
           "was": "<",
           "became": "<=",
           "witness": "test_gc_frames_decl_wrap"
         },
         {
           "file": "declarations.lsrk",
-          "line": 67,
+          "line": 68,
           "was": "and",
           "became": "or",
           "witness": "test_gc_frames_decl_wrap"
+        },
+        {
+          "file": "declarations.lsrk",
+          "line": 88,
+          "was": "1",
+          "became": "0",
+          "witness": "test_gc_frames_declarations_2"
+        },
+        {
+          "file": "declarations.lsrk",
+          "line": 93,
+          "was": "version: epoch",
+          "became": "version: 0",
+          "witness": "test_gc_frames_declarations_2"
+        },
+        {
+          "file": "declarations.lsrk",
+          "line": 82,
+          "was": "state.held>bank.len/3",
+          "became": "false",
+          "witness": "test_gc_frames_directory_limits"
+        },
+        {
+          "file": "declarations.lsrk",
+          "line": 82,
+          "was": "false",
+          "became": "true",
+          "witness": "test_gc_frames_directory_limits"
+        },
+        {
+          "file": "declarations.lsrk",
+          "line": 94,
+          "was": "false",
+          "became": "true",
+          "witness": "test_gc_frames_directory_limits"
         },
         {
           "file": "publish.lsrk",
@@ -939,15 +1346,335 @@
           "equivalent": 1
         }
       },
-      "copies": {
-        "tests": 54,
-        "sha256": "fc366397b47e4c66111d212f639ac295890f1c180c81aacd050c55571fc00823",
+      "field_runs": [
+        {
+          "n": 1000,
+          "seed": 0,
+          "report": 1000,
+          "lookups": 1000,
+          "allocations": 0,
+          "fixed_allocations": 0
+        },
+        {
+          "n": 1000,
+          "seed": 1,
+          "report": 1000,
+          "lookups": 9987,
+          "allocations": 0
+        },
+        {
+          "n": 1000,
+          "seed": 2,
+          "report": 1000,
+          "lookups": 1000,
+          "allocations": 5
+        },
+        {
+          "n": 1000,
+          "seed": 3,
+          "report": 1000,
+          "lookups": 9987,
+          "allocations": 0
+        },
+        {
+          "n": 64000,
+          "seed": 0,
+          "report": 64000,
+          "lookups": 64000,
+          "allocations": 0,
+          "fixed_allocations": 0
+        },
+        {
+          "n": 64000,
+          "seed": 1,
+          "report": 64000,
+          "lookups": 1022481,
+          "allocations": 0
+        },
+        {
+          "n": 64000,
+          "seed": 2,
+          "report": 64000,
+          "lookups": 64000,
+          "allocations": 11
+        },
+        {
+          "n": 64000,
+          "seed": 3,
+          "report": 64000,
+          "lookups": 1022481,
+          "allocations": 0
+        },
+        {
+          "n": 64000,
+          "seed": 4,
+          "report": 64000,
+          "lookups": 64000,
+          "allocations": 0,
+          "fixed_allocations": 0,
+          "samples_ns": [
+            28605318,
+            18956418,
+            24647405,
+            66502381,
+            56956125,
+            53877161,
+            59284100,
+            62975194,
+            57824609,
+            56057205,
+            54586446,
+            53924182,
+            66992847,
+            87397130,
+            69742977,
+            71670933,
+            66279036,
+            56196764,
+            87413555,
+            95149772,
+            36533885,
+            36750971,
+            53483059,
+            62495964,
+            65857772,
+            60810623,
+            54262429,
+            45919450,
+            54022209,
+            64864541,
+            67077264,
+            58332291,
+            58556909,
+            57982756,
+            66465495,
+            72587509,
+            72293748,
+            81130809,
+            80145299,
+            49407699,
+            51720642,
+            55242280,
+            63820903,
+            64023708,
+            76437120,
+            72648671,
+            56144185,
+            60119995,
+            57644378,
+            58536016,
+            54112654,
+            58472021,
+            54636781,
+            51172909,
+            79504417,
+            67229933,
+            55826799,
+            39784266,
+            39849575,
+            55314780,
+            37244252,
+            33530104,
+            44348301,
+            66350803,
+            57719110,
+            53832634,
+            48590432,
+            72933679,
+            38094208,
+            55804786,
+            34088212,
+            20332404,
+            20606797,
+            18215065,
+            18125941,
+            17934593,
+            18105901,
+            18439982,
+            18213172,
+            18291410,
+            18174083,
+            19771742,
+            26518173,
+            36772203,
+            36201656,
+            18672142,
+            43732205,
+            62175383,
+            51601203,
+            48673907,
+            37014817,
+            61062812,
+            69639061,
+            79857097,
+            83259195,
+            62902655,
+            58621115,
+            74523286,
+            85749145,
+            96324145
+          ],
+          "fixed_samples_ns": [
+            468454,
+            476485,
+            6478719,
+            482704,
+            490617,
+            485960,
+            470407,
+            7450709,
+            505950,
+            497798,
+            475324,
+            4489772,
+            498658,
+            509726,
+            491678,
+            465079,
+            500191,
+            492579,
+            476025,
+            482454,
+            3504644,
+            498368,
+            509625,
+            517828,
+            3528479,
+            481603,
+            495594,
+            503006,
+            497507,
+            6618549,
+            492600,
+            499790,
+            501864,
+            3512805,
+            514432,
+            481553,
+            478178,
+            475474,
+            469505,
+            484788,
+            486741,
+            495454,
+            3518103,
+            512369,
+            511018,
+            487302,
+            3488008,
+            493852,
+            466681,
+            502985,
+            498919,
+            3492395,
+            487151,
+            481433,
+            496957,
+            3520426,
+            481814,
+            491398,
+            493341,
+            495014,
+            3496191,
+            477687,
+            476696,
+            503426,
+            3522911,
+            476656,
+            486170,
+            501183,
+            476365,
+            479761,
+            473521,
+            499340,
+            510848,
+            504979,
+            475264,
+            484938,
+            461653,
+            457768,
+            6480613,
+            467863,
+            486511,
+            486912,
+            479200,
+            6491478,
+            482995,
+            475635,
+            484778,
+            481293,
+            472028,
+            485139,
+            481343,
+            480211,
+            6490787,
+            470937,
+            474422,
+            483527,
+            476415,
+            6481734,
+            480291,
+            479911
+          ],
+          "fixed_median_ns": 490617,
+          "min_ns": 17934593,
+          "median_ns": 56144185,
+          "max_ns": 96324145
+        }
+      ],
+      "pair": {
+        "tests": 66,
+        "sha256": "4940d172e5ccde261c9da3293c00146164aee6f7d7d474eb8a4cca5ee0ad0a66",
         "sample": {
-          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "sampled": 23,
+          "initially_refused": 19,
+          "refused_on_replay": 0,
+          "equivalent": 4
+        }
+      },
+      "field": {
+        "tests": 6,
+        "sha256": "ff9641da80f65e08df6bba6e4ea015edfb6e0627e44f3248a62c0756e8901e14",
+        "sample": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "sampled": 40,
-          "initially_refused": 39,
+          "initially_refused": 35,
+          "refused_on_replay": 2,
+          "equivalent": 3
+        }
+      },
+      "batch": {
+        "tests": 5,
+        "sha256": "ec62459721de9c61d1db05ac03a0a3dcb0cc8ad65e1b1be49a21d56d68e5cb64",
+        "sample": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "sampled": 40,
+          "initially_refused": 38,
           "refused_on_replay": 1,
-          "equivalent": 0
+          "equivalent": 1
+        }
+      },
+      "staging": {
+        "tests": 37,
+        "sha256": "b516abafbc38d50696f8198067efc8941b4b7e4ce36d99d6e70d743ac3886c71",
+        "sample": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "sampled": 40,
+          "initially_refused": 36,
+          "refused_on_replay": 2,
+          "equivalent": 2
+        }
+      },
+      "copies": {
+        "tests": 60,
+        "sha256": "b60c11c6ee618c6794aefd920d4291efccb4a335892388255acc5775653b4125",
+        "sample": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "sampled": 40,
+          "initially_refused": 38,
+          "refused_on_replay": 0,
+          "equivalent": 2
         }
       },
       "cleanup": {
@@ -962,47 +1689,47 @@
         }
       },
       "machine": {
-        "tests": 27,
-        "sha256": "8f4f45144863d046cc359917c7333858ecd3212eaff7bf2592d7d8560d3ac5bb",
+        "tests": 28,
+        "sha256": "3d91b77764dfcd669c86b7f827e37ced464b0c6ddc0db9ca0007ba1dc2d07999",
         "sample": {
-          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "sampled": 40,
-          "initially_refused": 38,
-          "refused_on_replay": 0,
-          "equivalent": 2
+          "initially_refused": 33,
+          "refused_on_replay": 3,
+          "equivalent": 4
         }
       },
       "readers": {
-        "tests": 5,
-        "sha256": "4f9c1c40849f2ed9eb31263d1547248e2c5c311067bdc18f0d7f90004ff014c9",
+        "tests": 23,
+        "sha256": "0ae7ab9b4289d2d8010b025fc460eb1ac78b1d1981a345f7359fab22fbe10b85",
         "sample": {
-          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "sampled": 40,
-          "initially_refused": 37,
-          "refused_on_replay": 3,
-          "equivalent": 0
+          "initially_refused": 39,
+          "refused_on_replay": 0,
+          "equivalent": 1
         }
       },
       "instances": {
-        "tests": 30,
-        "sha256": "87dc40f7086accb895c3caebbe75e04912ba4bb31d1bab6184dd1e42890a77b1",
+        "tests": 31,
+        "sha256": "dfe25b8608721f03e22b08e64061decb1bdeffdaaf07063fd0883221c587b245",
         "sample": {
-          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "sampled": 40,
-          "initially_refused": 29,
-          "refused_on_replay": 8,
-          "equivalent": 3
+          "initially_refused": 34,
+          "refused_on_replay": 0,
+          "equivalent": 6
         }
       },
       "declarations": {
-        "tests": 6,
-        "sha256": "757fd4517f9ac9209cbf8f2559e6c5a4fdc9e9a8e43900b3a7f2cb014c8bc0b6",
+        "tests": 8,
+        "sha256": "a1f49c73460fa08e5e2e3ece278ede1cb07c2b54de65a7eeb6e3002f8da74dad",
         "sample": {
-          "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "sampled": 40,
           "initially_refused": 36,
-          "refused_on_replay": 0,
-          "equivalent": 4
+          "refused_on_replay": 3,
+          "equivalent": 1
         }
       },
       "settle": {
@@ -1046,7 +1773,9 @@
         "gc_frames_fold_step",
         "gc_frames_full",
         "gc_frames_order",
+        "gc_frames_pair",
         "gc_frames_release_writer",
+        "gc_frames_report",
         "gc_frames_reset_sequence",
         "gc_frames_retains",
         "gc_frames_since",
@@ -1054,9 +1783,9 @@
         "gc_frames_turn",
         "gc_sim_seed_present"
       ],
-      "bypasses_refused": 18,
+      "bypasses_refused": 20,
       "scope": "partial runtime forwarding, not full replacement",
-      "source_sha256": "a1b571550c2abb5df72c3e60094f488a2b0852de384bd43c6a3769276cacda0e",
+      "source_sha256": "3d9c18a54acb0f41ffc344b3dda73d5a2cba3dcd9cb9501e7e44985a8dc39a51",
       "core": {
         "passed": 887,
         "ignored": 19
@@ -1122,7 +1851,8 @@
         "python3 -B oracle/adapter/timings.py",
         "cargo build --offline --locked --release -p exact-game-core --message-format=json",
         "rustc --test --edition=2021 -O -Coverflow-checks=yes -Adead_code [Cargo and K paths] measurements.rs",
-        "./measurements --ignored --test-threads=1 --nocapture"
+        "./measurements --ignored --test-threads=1 --nocapture",
+        "python3 -B oracle/adapter/answers.py"
       ],
       "typed_retry": [
         "failed row: 2",
@@ -1138,10 +1868,12 @@
         "3 true 0 0 0 0",
         "4 false 0 1 0 1",
         "5 false 0 0 0 0"
-      ]
+      ],
+      "answer_substitutions_refused": 20,
+      "adapter_sha256": "5897d0123945d4edce2acf1c5fc8ed12d5e53bc2eb8672936aa41badc53cad58"
     }
   },
-  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "lean_checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "supplement": [
     "cargo build --offline --locked -p exact-game-store --message-format=json",

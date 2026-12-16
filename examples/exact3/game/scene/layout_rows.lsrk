@@ -1,0 +1,15 @@
+pub record GsNode:
+	parent: u32
+	first: u32
+	count: u32
+
+pub record GsRowPlan:
+	node: u32
+	begin: u32
+	end: u32
+
+pub record GsHolePath:
+	row: u32
+	start: u32
+	size: u32
+	ordinal: u32

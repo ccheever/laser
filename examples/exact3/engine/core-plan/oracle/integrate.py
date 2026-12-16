@@ -62,6 +62,7 @@ def adapted_session(work, dest, env, records):
     target = Path(env["CARGO_TARGET_DIR"])
     expected = Path("session/oracle/vectors.tsv").read_text()
     commands = []
+    manifests = []
 
     def run(rung, *cmd, cwd=build, wrapper=None):
         config = env.copy()
@@ -70,6 +71,8 @@ def adapted_session(work, dest, env, records):
             config["CP_BOOT_TRACE"] = "1"
         if wrapper:
             config.update(CP_INNER_WRAPPER=env["RUSTC_WORKSPACE_WRAPPER"], RUSTC_WORKSPACE_WRAPPER=str(wrapper))
+        if cmd[0] == "rustc" and "live_probe" in cmd:
+            config["OUT_DIR"] = env["LIVE_ABI"]
         if cmd[0] == "rustc":
             cmd = (*cmd, "-Ldependency=" + str(Path(env["REGIONS_RLIB"]).parent))
         proc = subprocess.run(cmd, cwd=cwd, env=config, stdout=subprocess.PIPE,
@@ -82,20 +85,33 @@ def adapted_session(work, dest, env, records):
         if wrapper:
             commands[-1]["configuration"] = "exact_host_appkit"
         filename = "adapted-styles.log" if cmd[-1] == "--style-check" else "adapted-session.log"
+        if cmd[-1] == "--mixed-check":
+            filename = "adapted-mixed.log"
+        if cmd[-1] == "--scope-check":
+            filename = "adapted-scope.log"
         with (work / filename).open("a") as log:
             log.write(label + "\n" + proc.stderr)
         if proc.returncode:
             print(proc.stderr[-1500:], flush=True)
             raise RuntimeError("adapted session harvest failed")
+        if cmd[0] == "cargo" and not wrapper:
+            manifests.append(proc.stdout)
         return proc.stdout
 
     item = dict(command="adapted_session", steps=commands, exit=1)
     records.append(item)
     actual = harvest(run, dest, build)
+    from live_probe import compare
+    item["live_key_observations"] = compare(run, build, Path(os.environ["RUST_TREE"]), dest, env, manifests[0])
     (build / "actual.tsv").write_text(actual)
-    from faults import check_boot, check_runs, check_style_calls
+    from faults import check_boot, check_runs, check_style_calls, check_write_calls
     check_style_calls((work / "adapted-styles.log").read_text(), item)
     check_runs((work / "adapted-session.log").read_text(), item)
+    from faults import check_mixed
+    check_mixed((work / "adapted-mixed.log").read_text(), expected, item)
+    from faults import check_scope
+    check_scope((work / "adapted-scope.log").read_text(), expected, item)
+    check_write_calls((work / "adapted-session.log").read_text(), item)
     check_boot((work / "adapted-session.log").read_text(), expected, item)
     calls = re.findall(r"^K action (\d+) stores (\d+)$", (work / "adapted-session.log").read_text(), re.M)
     item.update(numeric_actions=len(calls), numeric_stores=sum(int(n) for _, n in calls))
@@ -444,7 +460,7 @@ def adapted_session(work, dest, env, records):
         for resource, tag in zip(json.loads(keys), json.loads(tags), strict=True):
             prev = by_key.get(resource, 0)
             by_key[resource] = 4 if max(tag,prev) == 4 else (tag | prev)
-        if json.loads(merged) != [(key<<32)|by_key[key] for key in sorted(by_key)]:
+        if json.loads(merged) != [word for key in sorted(by_key) for word in (key, by_key[key])]:
             raise RuntimeError(f"resource demand order differs for {keys} {tags}")
     item.update(callbacks=dict(Counter(kind for kind,_ in accesses)), demand_batches=len(demands))
     # Use the real Rust Image::slot replies, including distinct staged
@@ -697,7 +713,7 @@ def adapted_session(work, dest, env, records):
                 raise RuntimeError("incomplete scalar store sequence")
             requested.extend((str(int(slot)&0xffffffff), "1") for slot in words[1::3])
     item["write_site_reads"] = len(sites)
-    if len(projected)!=57 or projected!=wanted_values or value_sites!=92 or value_commands!=6:
+    if len(projected)!=168 or projected!=wanted_values or value_sites!=304 or value_commands!=6:
         raise RuntimeError(f"unexpected value actions {len(projected)} or stores {value_sites}")
     item.update(value_actions=len(projected), value_stores=value_sites, value_commands=value_commands)
     if len(requested) != 116+value_sites or sites != requested:
@@ -802,7 +818,22 @@ def integrated(work, rust, target, records):
         timer_faults(work, dest, env, records)
         style_faults(work, dest, env, records)
         region_faults(work, dest, env, records)
-        from faults import live_faults
+        from faults import hook_faults, live_faults, state_faults, write_faults
         live_faults(work, env, records)
+        write_faults(work, dest, env, records)
+        state_faults(work, dest, env, records)
+        hook_faults(work, env, records)
+        from faults import mixed_faults, curry_faults
+        curry_faults(work, env, records)
+        mixed_faults(work, env, records)
+        from faults import door_faults
+        door_faults(work, dest, env, records)
+        from faults import finish_faults
+        finish_faults(work, dest, env, records)
+        from faults import before_faults
+        before_faults(work, dest, env, records)
+        from faults import install_faults, output_faults
+        output_faults(work, dest, env, records)
+        install_faults(work, dest, env, records)
     if totals:
         raise RuntimeError(f"{totals} integration runs failed or diverged. See rung 3.")

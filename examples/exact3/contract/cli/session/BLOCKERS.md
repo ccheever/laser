@@ -1,5 +1,17 @@
 # Incremental compiler session
 
+## Shared Kept follow-up
+
+K validates the retained slot, checks a single file root against a
+sealed local header, publishes the row and chooses the returned
+types, expansion and scan. The parser and checker still return Rust
+objects at lowered.rs:735–894. Their full syntax and type tables are
+unavailable there. The shared handles cannot implement a mutable
+Rust Option loan at session.rs:166, structural comparison or typed
+clones. [The requested interfaces](NOTES.md) also cover generation
+exhaustion. A u32 cursor stops at 4294967294 while Rust has no such
+limit. None of these rows meets the full ownership or refusal gate.
+
 ## Remaining work by file
 
 Counts are whole rows withheld from completion. The spans identify
@@ -17,13 +29,18 @@ of [repro](repro) beside the unchanged ../shared.lsrk. The
 | src/cx.rs | 143 | A shared mutable overlay view accepted by the resolver. Lines 19–28 and 37–46 expose a map whose actual Rust type is required by ResolveInputs at resolve.rs:169. Edits inserts and restores keys at edits.rs:691–695 and 850–858. [cx.lsrk](repro/cx.lsrk) names this foreign alias. The session converts a temporary map for these callers and K searches the borrowed key bytes. |
 | tests/incremental_session.rs | 473 | A joined K driver for the complete app traces. [incremental_session.lsrk](repro/incremental_session.lsrk) illustrates the missing PLAN entry, without assuming a final signature. The eight tests stay Rust. Their original native run includes one source scan, so it cannot supply three-arm workload evidence. |
 
-The last four examples describe integration needs. A rejected foreign
-type does not imply a defect in the compiler. The driver, graph, analysis
-and imports directories on origin/port/exact3 at b6a8643bd contain
-coverage tables only. Base snapshot 006 and the paths group's parent
-helpers are available. No shared type edit is requested.
+The examples describe missing foreign values and borrowing operations.
+See [the lead notes](NOTES.md) for the shared modules now used at
+03cc742837. All four rows have shared K owners for part of their state.
+Private compiler objects, cross-call ownership and some callbacks
+remain with Rust.
 
 ## Friction
+
+- A shorter slice of record rows for the retained-cell test failed on
+  `rows.as_slice().take(0)`. The short case now passes a separate
+  `FixedArray[CliKept,1]` for a slot at index one. A dynamic prefix
+  operation on record slices would match the existing scalar form.
 
 - Update 6 accepts named private scalar operations. The Rust observe_source_paths
   closure captures state and edits a record. Use a borrowed suffix per nested frame and finish it before
@@ -36,11 +53,22 @@ helpers are available. No shared type edit is requested.
   `ends.len-1`. A mutable prefix loan would express that limit locally.
   The compiler messages are in session/oracle/failures/path-loan.txt.
 
-- The local fixed array of imported CliRange rows was refused, and an
-  arena did not supply a mutable slice for these rows. I passed disjoint
-  initialized backing to the K entry from native and Wasm harnesses.
-  The desired local form is `var rows: FixedArray[CliRange, 8]=fixed_new()`
-  followed by `rows.as_mut_slice()`. See oracle/failures/rows.txt.
+- Update 7 resolved the imported CliRange array limit shown in
+  oracle/failures/rows.txt. The native vectors now use
+  `var rows: FixedArray[CliRange, 8]=fixed_new()` with `rows.as_mut_slice()`.
+
+- The Wasm build of test_cli_cache_production_size needed a 98,576-byte
+  stack frame. A project with shared arenas rejects a custom linker stack
+  size. The same production-table procedure accepts a 12,297-word linear
+  memory loan. A selectable Wasm stack for module builds would allow
+  the original fixed-array test without a second wrapper.
+
+- The ABI permits Copy rows and slices. It cannot hold a private arena
+  of foreign owners over a host callback. Reconstructing a temporary
+  arena from two active slots means reserving 1,024 or 2,048 entries on
+  a lookup. A borrowed mutable table window with a call-scoped lifetime
+  could expose only those two rows to the shared transfer operation.
+
 - A byte literal receiver in `b"x".take(n)` was refused as an unsupported
   call target. Binding `let x=b"x"` first allowed `x.take(n)`.
 

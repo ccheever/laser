@@ -32,6 +32,7 @@
     "fresh_schemas": 1000000,
     "entries": [
       "eo_authority",
+      "eo_bind",
       "eo_bits",
       "eo_catalog",
       "eo_clocks",
@@ -43,6 +44,7 @@
       "eo_hash",
       "eo_launch",
       "eo_layout",
+      "eo_measure",
       "eo_position",
       "eo_prohibited",
       "eo_resources",
@@ -86,23 +88,23 @@
   },
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
-    "approved": 482,
-    "sites": 759,
-    "residual": 277,
-    "sha256": "4a2db13b88dbbf7a67dada48f7cbd745b5f0f1b450309c59c6fcc2315fca0a45",
+    "approved": 406,
+    "sites": 670,
+    "residual": 264,
+    "sha256": "76db884f7ab8fde773aeddb40f68fb35425543843a37fea3420ffd137d04694a",
     "wasm_tests": {
-      "approved": 4002,
-      "sites": 5242,
-      "residual": 1240,
-      "tests": 544
+      "approved": 3936,
+      "sites": 5164,
+      "residual": 1228,
+      "tests": 549
     },
     "wasm": {
-      "approved": 482,
-      "sites": 759,
-      "residual": 277
+      "approved": 406,
+      "sites": 670,
+      "residual": 264
     }
   },
   "rung2": {
@@ -114,7 +116,7 @@
       "dependent": 5,
       "ignored": 2
     },
-    "passed": 544,
+    "passed": 549,
     "mutations": [
       [
         "place+1",
@@ -165,16 +167,16 @@
         "owner==1"
       ],
       [
-        "counter!=log[p+2]",
-        "counter==log[p+2]"
+        "counter!=row.counter",
+        "counter==row.counter"
       ],
       [
         "if not fits:",
         "if fits:"
       ],
       [
-        "state[6]!=0: return 2",
-        "state[6]==0: return 2"
+        "state.closed!=0: return 2",
+        "state.closed==0: return 2"
       ],
       [
         "if value==1: return 1",
@@ -185,8 +187,8 @@
         "ids[i]!=slot"
       ],
       [
-        "keys[i-1]==key",
-        "keys[i-1]!=key"
+        "code.offset==target.offset",
+        "code.offset!=target.offset"
       ],
       [
         "checked<sites",
@@ -205,12 +207,12 @@
         "n>=9007199254740991"
       ],
       [
-        "state[8]=state[8]+%value",
-        "state[8]=state[8]+%1"
+        "state.replaced_rows=state.replaced_rows+%value",
+        "state.replaced_rows=state.replaced_rows+%1"
       ],
       [
-        "if paged: state[4]=0",
-        "if not paged: state[4]=0"
+        "if paged: state.staged=0",
+        "if not paged: state.staged=0"
       ],
       [
         "version!=1",
@@ -337,8 +339,8 @@
         "if names.len+p<4"
       ],
       [
-        "if count>keys.len",
-        "if count>=keys.len"
+        "if count>rows.len",
+        "if count>=rows.len"
       ],
       [
         "48+x%10",
@@ -409,6 +411,10 @@
         "exact_engine_origin",
         "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
       ],
+      "eo_bind": [
+        "exact_engine_origin",
+        "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
+      ],
       "eo_bins": [
         "exact_engine_origin",
         "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
@@ -421,7 +427,7 @@
         "exact_engine_origin",
         "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
       ],
-      "eo_bucket": [
+      "eo_candidate": [
         "exact_engine_origin",
         "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
       ],
@@ -497,10 +503,6 @@
         "eo_endpoints",
         "origin_endpoints"
       ],
-      "eo_global": [
-        "exact_engine_origin",
-        "served_tests::the_request_is_cancelled_at_close"
-      ],
       "eo_hash": [
         "exact_engine_origin",
         "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
@@ -508,6 +510,10 @@
       "eo_http_ok": [
         "exact_engine_origin",
         "served_tests::seeded_replace_per_row_fails_the_law"
+      ],
+      "eo_index": [
+        "exact_engine_origin",
+        "paged::paged_tests::the_window_law_refuses_a_page_that_hands_the_window_the_whole_load"
       ],
       "eo_inexact": [
         "exact_engine_origin",
@@ -524,10 +530,6 @@
       "eo_layout": [
         "exact_engine_origin",
         "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
-      ],
-      "eo_local": [
-        "exact_engine_origin",
-        "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
       ],
       "eo_matches": [
         "exact_engine_origin",
@@ -567,7 +569,7 @@
       ],
       "eo_prepare": [
         "exact_engine_origin",
-        "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
+        "served_tests::the_request_is_cancelled_at_close"
       ],
       "eo_prohibited": [
         "exact_engine_origin",
@@ -593,13 +595,17 @@
         "eo_endpoints",
         "origin_recovery"
       ],
+      "eo_reservation": [
+        "exact_engine_origin",
+        "served_tests::the_request_is_cancelled_at_close"
+      ],
       "eo_resources": [
         "eo_endpoints",
         "origin_endpoints"
       ],
       "eo_row": [
         "exact_engine_origin",
-        "served_outcome_tests::served_window_refusals_leave_the_read_capability_live"
+        "development_tests::a_changed_app_reply_retries_the_owed_collection_failure"
       ],
       "eo_run": [
         "exact_engine_origin",
@@ -649,6 +655,10 @@
         "exact_engine_origin",
         "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
       ],
+      "eo_ticket_capacity": [
+        "exact_engine_origin",
+        "served_tests::the_request_is_cancelled_at_close"
+      ],
       "eo_ticket_page": [
         "exact_engine_origin",
         "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
@@ -679,11 +689,31 @@
       ]
     },
     "wrong_results": {
+      "eo_account": [
+        "eo_endpoints",
+        "origin_endpoints"
+      ],
+      "eo_admit": [
+        "eo_endpoints",
+        "origin_endpoints"
+      ],
+      "eo_bind": [
+        "eo_endpoints",
+        "origin_endpoints"
+      ],
       "eo_bits": [
         "eo_endpoints",
         "origin_endpoints"
       ],
+      "eo_candidate": [
+        "exact_engine_origin",
+        "paged::paged_tests::the_opaque_cursor_check_refuses_a_commit_of_the_encoded_request_url"
+      ],
       "eo_catalog": [
+        "eo_endpoints",
+        "origin_endpoints"
+      ],
+      "eo_delivery": [
         "eo_endpoints",
         "origin_endpoints"
       ],
@@ -695,13 +725,29 @@
         "exact_engine_origin",
         "development_tests::reply_tests::an_equal_reply_retries_a_nonfinite_derive"
       ],
+      "eo_executable": [
+        "exact_engine_origin",
+        "development_tests::reply_tests::a_failed_app_mutation_wakes_a_projection_without_writing_a_result"
+      ],
       "eo_field_kind": [
         "eo_endpoints",
         "origin_endpoints"
       ],
+      "eo_index": [
+        "exact_engine_origin",
+        "paged::paged_tests::the_opaque_cursor_check_refuses_a_commit_of_the_encoded_request_url"
+      ],
       "eo_layout": [
         "eo_endpoints",
         "origin_endpoints"
+      ],
+      "eo_mint": [
+        "eo_endpoints",
+        "origin_endpoints"
+      ],
+      "eo_page": [
+        "exact_engine_origin",
+        "paged::paged_tests::the_opaque_cursor_check_refuses_a_commit_of_the_encoded_request_url"
       ],
       "eo_part_fits": [
         "eo_endpoints",
@@ -711,15 +757,31 @@
         "exact_engine_origin",
         "served_tests::nested_composite_served_order_law_holds_at_32_256_2048"
       ],
+      "eo_prepare": [
+        "eo_endpoints",
+        "origin_endpoints"
+      ],
       "eo_record": [
         "exact_engine_origin",
         "served_outcome_tests::a_recorded_delivery_is_admitted_before_it_is_saved"
+      ],
+      "eo_reservation": [
+        "eo_endpoints",
+        "origin_endpoints"
       ],
       "eo_running": [
         "exact_engine_origin",
         "development::tests::running_plan_opens_the_compiled_account_envelope"
       ],
+      "eo_settle": [
+        "eo_endpoints",
+        "origin_endpoints"
+      ],
       "eo_shape_id": [
+        "eo_endpoints",
+        "origin_endpoints"
+      ],
+      "eo_source": [
         "eo_endpoints",
         "origin_endpoints"
       ],
@@ -897,7 +959,7 @@
       }
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
@@ -914,312 +976,312 @@
       "exit": 0
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
@@ -1232,17 +1294,17 @@
       "exit": 0
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },
     {
-      "command": "$LASER test cases.lsrk",
+      "command": "$LASER test cases.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld"
     },

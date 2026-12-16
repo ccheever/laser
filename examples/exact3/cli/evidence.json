@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
@@ -28,7 +28,7 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 0
     },
     {
@@ -52,119 +52,119 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "base": [
-    "vendor/base/fields.lsrk\t003,004,005,006",
-    "vendor/base/json.lsrk\t006",
-    "vendor/base/number.lsrk\t006",
-    "vendor/base/pull.lsrk\t006",
-    "vendor/base/radix.lsrk\t006",
-    "vendor/base/text.lsrk\t005,006",
-    "vendor/base: 6 files match 006, copied 0"
+    "vendor/base/fields.lsrk\t003,004,005,006,007",
+    "vendor/base/json.lsrk\t006,007",
+    "vendor/base/number.lsrk\t006,007",
+    "vendor/base/pull.lsrk\t006,007",
+    "vendor/base/radix.lsrk\t006,007",
+    "vendor/base/text.lsrk\t005,006,007",
+    "vendor/base: 6 files match 007, copied 0"
   ],
   "lean": {
-    "approved": 619,
-    "residual": 444,
+    "approved": 620,
+    "residual": 443,
     "modules": 8
   },
   "tests": {
@@ -179,11 +179,456 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 23107.415
+    "elapsed_ms": 5150.538,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "replay.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_xcli_word_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_word_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_word_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_word_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_word_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_word_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_word_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_word_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_word_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_word_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_word_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_word_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_word_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_word_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_word_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_word_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_private_layout",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_41",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_42",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_43",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_44",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_45",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_46",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_47",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_48",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_49",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_50",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_51",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_52",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_53",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_54",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_55",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_56",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_57",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_58",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_59",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_60",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_61",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_62",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_63",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_64",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_65",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_66",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_67",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_68",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_69",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_70",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_71",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_72",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_73",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_74",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_75",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_76",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_77",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_78",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_79",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_80",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_81",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_82",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_83",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_84",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_row_85",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_top",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_total",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_refusals",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_invalid_schema",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_page",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
   },
   "wasm32": {
-    "approved": 619,
-    "residual": 444,
+    "approved": 620,
+    "residual": 443,
     "calls": 273
   },
   "adapter_skips_refused": 8,
@@ -198,8 +643,8 @@
     "seed": "4938004218644201785"
   },
   "integrated_lean": {
-    "approved": 5150,
-    "residual": 2891,
+    "approved": 8366,
+    "residual": 4578,
     "sources": [
       "manual/grammar.lsrk",
       "manual/words.lsrk",
@@ -251,6 +696,16 @@
       "fix/read.lsrk",
       "fix/records.lsrk",
       "fix/decode.lsrk",
+      "fix/file_name.lsrk",
+      "fix/asked.lsrk",
+      "fix/item.lsrk",
+      "fix/outcome.lsrk",
+      "fix/reason.lsrk",
+      "fix/written.lsrk",
+      "fix/projection.lsrk",
+      "fix/controller.lsrk",
+      "fix/shape.lsrk",
+      "fix/normalize.lsrk",
       "admission/vendor/schema/codegen.lsrk",
       "admission/vendor/schema/wire.lsrk",
       "admission/vendor/schema/codec.lsrk",
@@ -260,9 +715,30 @@
       "admission/vendor/schema/local.lsrk",
       "admission/vendor/schema/pretty.lsrk",
       "admission/vendor/schema/inspect.lsrk",
+      "release/vendor/containment/containment.lsrk",
+      "release/vendor/containment/fields.lsrk",
+      "release/vendor/containment/format.lsrk",
+      "release/vendor/containment/json.lsrk",
+      "release/vendor/containment/projection.lsrk",
+      "release/vendor/containment/release.lsrk",
       "admission/vendor/keys/common.lsrk",
       "admission/vendor/keys/rom.lsrk",
       "admission/vendor/keys/rows.lsrk",
+      "admission/vendor/bytecode/types.lsrk",
+      "admission/vendor/bytecode/strings.lsrk",
+      "admission/vendor/bytecode/wire.lsrk",
+      "admission/vendor/bytecode/scan.lsrk",
+      "admission/vendor/bytecode/tables.lsrk",
+      "admission/vendor/bytecode/clipboard.lsrk",
+      "admission/vendor/session/shared.lsrk",
+      "admission/vendor/session/observe.lsrk",
+      "admission/vendor/session/session.lsrk",
+      "admission/vendor/session/root.lsrk",
+      "admission/vendor/session/path_order.lsrk",
+      "admission/vendor/session/cx_keys.lsrk",
+      "admission/vendor/session/overlay_rows.lsrk",
+      "admission/vendor/session/overlays.lsrk",
+      "admission/vendor/session/callbacks.lsrk",
       "admission/atomic.lsrk",
       "admission/fmt.lsrk",
       "admission/check.lsrk",
@@ -275,11 +751,85 @@
       "admission/inspect.lsrk",
       "admission/report.lsrk",
       "admission/paths.lsrk",
+      "admission/context.lsrk",
+      "admission/session.lsrk",
+      "admission/site_map.lsrk",
+      "admission/vendor/macos/bytes.lsrk",
+      "admission/vendor/macos/admit.lsrk",
+      "admission/guidance.lsrk",
+      "feedback/redact.lsrk",
+      "feedback/surface.lsrk",
       "release/vendor/toolchain/types.lsrk",
       "release/vendor/toolchain/writer.lsrk",
       "release/vendor/toolchain/core.lsrk",
+      "release/vendor/toolchain/json.lsrk",
+      "release/vendor/toolchain/names.lsrk",
+      "release/vendor/toolchain/release.lsrk",
+      "release/vendor/toolchain/android_sdk.lsrk",
+      "release/vendor/storage/marker.lsrk",
+      "release/vendor/providers/session/api/build.lsrk",
+      "release/vendor/providers/session/api/json.lsrk",
+      "release/vendor/providers/session/host/build.lsrk",
+      "release/vendor/providers/session/host/writer.lsrk",
+      "release/vendor/providers/web/records/build_record.lsrk",
+      "release/vendor/providers/web/records/writer.lsrk",
+      "vendor/base/json.lsrk",
+      "release/vendor/evolution/wire.lsrk",
+      "release/vendor/evolution/evolution.lsrk",
+      "release/vendor/evolution/faults.lsrk",
+      "release/vendor/stamp/lib.lsrk",
+      "release/vendor/stamp/host_manifest.lsrk",
+      "release/vendor/stamp/manifest_impact.lsrk",
+      "release/vendor/stamp/stamp.lsrk",
       "release/verify.lsrk",
-      "release/update.lsrk"
+      "release/update.lsrk",
+      "release/why.lsrk",
+      "release/setup.lsrk",
+      "release/receipt_client.lsrk",
+      "release/push.lsrk",
+      "release/symbols.lsrk",
+      "release/migrate.lsrk",
+      "release/host_pack_client.lsrk",
+      "release/build.lsrk",
+      "release/step.lsrk",
+      "release/sign.lsrk",
+      "release/android.lsrk",
+      "release/stderr.lsrk",
+      "release/files.lsrk",
+      "launch/delegate.lsrk",
+      "launch/session.lsrk",
+      "launch/web.lsrk",
+      "launch/publish.lsrk",
+      "launch/entry.lsrk",
+      "process/fields.lsrk",
+      "process/render.lsrk",
+      "process/panic.lsrk",
+      "process/envelope.lsrk",
+      "process/stream.lsrk",
+      "process/arguments.lsrk",
+      "process/vendor/op/request.lsrk",
+      "process/finish.lsrk",
+      "process/invoke.lsrk",
+      "shared/admission_context.lsrk",
+      "shared/admission_guidance.lsrk",
+      "shared/admission_ranges.lsrk",
+      "shared/admission_sites.lsrk",
+      "shared/android_staging.lsrk",
+      "shared/build_options.lsrk",
+      "shared/builder_stderr.lsrk",
+      "shared/fix_asked.lsrk",
+      "shared/fix_controller.lsrk",
+      "shared/fix_file.lsrk",
+      "shared/fix_item.lsrk",
+      "shared/fix_outcome.lsrk",
+      "shared/fix_reason.lsrk",
+      "shared/fix_rows.lsrk",
+      "shared/fix_written.lsrk",
+      "shared/host_pack.lsrk",
+      "shared/migration_files.lsrk",
+      "shared/receipt.lsrk",
+      "shared/sign_bundle.lsrk",
+      "shared/step_output.lsrk"
     ],
     "pending": []
   },

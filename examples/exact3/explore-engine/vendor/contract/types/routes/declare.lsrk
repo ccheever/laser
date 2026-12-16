@@ -1,0 +1,121 @@
+// A declaration starts with fourteen words indexing the typed tables.
+// Rows are 23 words each, attributes nine, path and query parameters five.
+// Every span is an index into the file owner's borrowed span list.
+fn ct_routes_pure_pages(p: Slice[u32],pool: Slice[u8],r: u32) -> bool:
+	for i in 0..<p[r+13]:
+		let f=p[r+12]+9*i
+		if p[f+7]==0 and ct_ag_eq(a: pool.tail(p[f]).take(p[f+1]),b: b"pages"): return true
+	return false
+
+fn ct_routes_policy(p: Slice[u32],pool,name: Slice[u8],r,at: u32,edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let modal=pool.tail(p[r+9]).take(p[r+10])
+	for i in 0..<p[r+13]:
+		let f=p[r+12]+9*i
+		let key=pool.tail(p[f]).take(p[f+1])
+		let value=pool.tail(p[f+3]).take(p[f+4])
+		let kind=p[f+2]
+		h[0]=p[f+8]
+		if ct_ag_eq(a: key,b: b"detents"):
+			if p[r+6]!=0 or p[r+7]!=0 or not (ct_ag_eq(a: modal,b: b"modal") or ct_ag_eq(a: modal,b: b"modal-on-compact")):
+				return ct_ag_msg(code: 13,fmt: b"`detents=` belongs only on a `modal` or `modal-on-compact` route (route `$a`)",a: name,b: b"",c: b"",d: b"",edit dst:)
+			if kind!=2: return ct_ag_msg(code: 13,fmt: b"`detents=` on route `$a` must be a string literal (e.g. \"medium,large\")",a: name,b: b"",c: b"",d: b"",edit dst:)
+			if not ct_routes_detents(value): return ct_ag_msg(code: 13,fmt: b"invalid `detents=\"$b\"` on route `$a`: use `medium`, `large`, `fit-content`, a positive height, or a percentage (1%..=100%)",a: name,b: value,c: b"",d: b"",edit dst:)
+		if ct_ag_eq(a: key,b: b"pending"):
+			let check=ct_routes_component(p:,pool:,key:,value:,name:,tag: kind,context: 2,edit dst:)
+			if check!=0: return check
+		if ct_ag_eq(a: key,b: b"window"):
+			let valid=kind==1 and (ct_ag_eq(a: value,b: b"current") or ct_ag_eq(a: value,b: b"reuse") or ct_ag_eq(a: value,b: b"single") or ct_ag_eq(a: value,b: b"new"))
+			if p[r+6]!=0 or not valid: return ct_ag_msg(code: 14,fmt: b"`window=` on route `$a` must be one of `current`, `reuse`, `single`, or `new` (and cannot be set on `notfound`)",a: name,b: b"",c: b"",d: b"",edit dst:)
+		if h[at+6]==0 and kind==1 and ct_ag_eq(a: key,b: b"render") and (ct_ag_eq(a: value,b: b"build") or ct_ag_eq(a: value,b: b"cached")): h[at+6]=p[f+8]
+	h[0]=p[r+22]
+	return ct_routes_escape(pattern: pool.tail(p[r+2]).take(p[r+3]),name:,edit dst:)
+
+fn ct_routes_row(p: Slice[u32],pool: Slice[u8],i: u32,edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let at=2+i*12
+	let r=14+i*23
+	let name=pool.tail(p[r]).take(p[r+1])
+	h[0]=p[r+22]
+	h[at]=p[r+11]
+	if p[r+6]==0 and p[r+5]!=0: h[at]+=2
+	if ct_routes_pure_pages(p:,pool:,r:): h[at+10]=1
+	let split=ct_routes_split(p:,pool:,name:,index: i,edit h:,edit dst:)
+	if split!=0: return split
+	let policy=ct_routes_policy(p:,pool:,name:,r:,at:,edit h:,edit dst:)
+	if policy!=0: return policy
+	for group in 0..<2:
+		let param=r+14+group*2
+		for j in 0..<p[param+1]:
+			let result=ct_routes_enum(p:,pool:,param: p[param]+j*5,edit h:,edit dst:)
+			if result!=0: return result
+			h[at+1+group]=j+1
+	return ct_routes_guard_target(p:,pool:,name:,i:,edit h:,edit dst:)
+
+fn ct_routes_declarations(p: Slice[u32],pool: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	for j in 0..<p[4]:
+		let f=p[3]+9*j
+		let key=pool.tail(p[f]).take(p[f+1])
+		let value=pool.tail(p[f+3]).take(p[f+4])
+		let pending=ct_ag_eq(a: key,b: b"pending")
+		if not pending and not ct_ag_eq(a: key,b: b"shell"): continue
+		h[0]=p[f+8]
+		let reply=ct_routes_component(p:,pool:,key:,value:,name: b"",tag: p[f+2],context: as_u32(pending),edit dst:)
+		if reply!=0: return reply
+	h[1]=1
+	for i in 0..<p[2]:
+		let r=14+23*i
+		let parent=p[r+4]
+		if parent!=0 and parent<=p[2] and p[r+6]==0 and p[r+8]==0: h[2+(parent-1)*12+11]=1
+	for i in 0..<p[2]:
+		let result=ct_routes_row(p:,pool:,i:,edit h:,edit dst:)
+		if result!=0: return result
+	return ct_routes_publish(p:,pool:,edit h:,edit dst:)
+
+fn ct_routes_publish(p: Slice[u32],pool: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let graph=ct_routes_graph(p:,pool:,edit h:,edit dst:)
+	if graph!=0: return graph
+	for i in 0..<p[9]:
+		let redirect=ct_routes_redirect(p:,pool:,index: i,edit h:,edit dst:)
+		if redirect!=0: return redirect
+	for i in 0..<p[11]:
+		let s=p[10]+3*i
+		let name=pool.tail(p[s]).take(p[s+1])
+		if ct_ag_eq(a: name,b: b"Router") or ct_ag_eq(a: name,b: b"Tab") or ct_ag_eq(a: name,b: b"Entry") or ct_ag_eq(a: name,b: b"Params") or ct_ag_eq(a: name,b: b"SharedFiles"):
+			h[0]=p[s+2]
+			return ct_ag_msg(code: 21,fmt: b"`$a` is declared by `routes`",a: name,b: b"",c: b"",d: b"",edit dst:)
+	h[0]=0
+	h[1]=3+p[12]*4
+	return 0
+
+@export_abi
+pub fn ct_routes_declare(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p.len==0: return 0xfffffffe00000000
+	if p[0]==0: return 0
+	if p.len<14 or p[2]>(p.len-14)/23: return 0xfffffffe00000000
+	if p[1]==0: return ct_ag_msg(code: 1,fmt: b"`routes` belongs to the app's root file",a:,b:,c:,d:,edit dst:)
+	if p[0]==1:
+		if dst.len<p[2]: return 0xffffffffffffffff
+		for i in 0..<p[2]:
+			dst[i]=as_u8(as_u32(ct_routes_pure_pages(p:,pool: a,r: 14+23*i)))
+		return ct_ag_result(code: 2,n: p[2])
+	let size=2+12*p[2]
+	if h.len<size: return 0xffffffffffffffff
+	for i in 0..<size:
+		h[i]=0
+	let reply=ct_routes_declarations(p:,pool: a,edit h:,edit dst:)
+	if reply==0xffffffffffffffff: return reply
+	let offset=ct_routes_word(n: h[0],pos: as_u32(reply),edit dst:)
+	var pos=ct_routes_word(n: h[1],pos: offset,edit dst:)
+	for i in 0..<p[2]:
+		for j in 0..<3:
+			pos=ct_routes_word(n: h[2+i*12+j],pos:,edit dst:)
+	return ct_ag_result(code: as_u32(reply>>32),n: pos)
+
+@export_abi
+pub fn ct_routes_record(p: Slice[u32],a,b,c,d: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if p.len!=1: return 0xfffffffe00000000
+	if p[0]==0: return ct_ag_result(code: 1,n: ct_ag_put(edit dst:,pos: 0,s: b"Router tab s tabs *Tab next n"))
+	if p[0]==1: return ct_ag_result(code: 1,n: ct_ag_put(edit dst:,pos: 0,s: b"Tab name s stack *Entry"))
+	if p[0]==2: return ct_ag_result(code: 1,n: ct_ag_put(edit dst:,pos: 0,s: b"Entry id n name s url s tab s params @Params fragment s"))
+	if p[0]==3: return ct_ag_result(code: 1,n: ct_ag_put(edit dst:,pos: 0,s: b"SharedFiles files *Picked dropped n pending n"))
+	if p[0]==4: return ct_ag_result(code: 2,n: ct_ag_put(edit dst:,pos: 0,s: b"Params"))
+	return 0

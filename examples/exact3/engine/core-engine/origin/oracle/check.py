@@ -1,4 +1,4 @@
-import csv, hashlib, json, os, platform, re, subprocess, sys
+import csv, hashlib, json, os, platform, re, subprocess, sys, shlex
 from pathlib import Path as P
 
 laser=os.environ["LASER"]
@@ -15,7 +15,7 @@ def clean(s):
     return s
 
 def run(*cmd,cwd=None,negative=False):
-    name=clean(" ".join(map(str,cmd)))
+    name=clean(shlex.join(map(str,cmd)))
     stage.setdefault("commands",[]).append(name)
     print(name,flush=True)
     p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -30,7 +30,12 @@ def join():
     # The standalone archive can use the full unedited plan module.
     # Only the combined graph needs to avoid the data group's constants.
     parts=[P("vendor/plan/sources.lsrk") if p==P("support/sources.lsrk") else p for p in parts]
-    joined="\n".join(re.sub(r'^from "[^"]*" import .*',"",p.read_text(),flags=re.M) for p in parts)+"\n"
+    # Follow the lead's services join, using the current state provider.
+    publication=subprocess.check_output([sys.executable,"-B","-c",
+        "import sys;sys.path.insert(0,'oracle');import publication_link;print(publication_link.source())"],
+        cwd=root,text=True)
+    bodies=[publication+"\n"+p.read_text() if p==root/"shared/services.lsrk" else p.read_text() for p in parts]
+    joined="\n".join(re.sub(r'^from "[^"]*" import .*',"",body,flags=re.M) for body in bodies)+"\n"
 
     # Match the lead join. Borrowed arena operations remain graph-internal.
     return re.sub(r"^pub fn (?=.*Arena\[)", "fn ",joined,flags=re.M)
@@ -119,6 +124,17 @@ def replay():
                  ("parent.key==r.parent","parent.key!=r.parent"),("r.observed==0","r.observed!=0"),
                  ("fences[i]==at","fences[i]!=at"),("return not resolved or","return resolved or"),
                  ("not plan_host_owned_source(name)","plan_host_owned_source(name)"),
+                 ("if visited.at(pos)!=0","if visited.at(pos)==0"),
+                 ("if e.tag==2: generation=live","if e.tag==1: generation=live"),
+                 ("entry.meta=meta","entry.meta=source[0].meta"),("return fields[base+8]","return fields[base]"),
+                 ("if row.number==number:","if row.number!=number:"),("stage.target=1","stage.target=0"),("stage.published=1","stage.published=0"),
+                 ("dst[end+i]=suffix[i]","dst[end+i]=0"),("ce_origin_literal(name:b\"hideWindow\"","ce_origin_literal(name:b\"hideWinDow\""),
+                 ("handles[i]=rows.at(i)-drop","handles[i]=rows.at(i)"),
+                 ("let handle=store.count+1","let handle=store.count+2"),
+                 ("queues+=2","queues+=1"),("engine.view!=0 and available","engine.view==0 and available"),
+                 ("if prior==5: success=projected","if prior==5: success=ok"),
+                 ("if closed: release=1","if closed: release=0"),
+                 ("if data: enabled=1","if data: enabled=0"),
                  ("visits=0","visits=1"),("candidate.eq_at(0,sought)","not candidate.eq_at(0,sought)")]:
         assert source.count(a)==1,a
         mutant=work/"mutant.lsrk"
@@ -139,9 +155,14 @@ def main():
         for row in csv.DictReader(open("coverage.csv")):
             assert (workspace.rust/row["rust_path"]).read_bytes().count(b"\n")==int(row["rust_lines"])
         workspace.strings(run,stage)
+        workspace.numbers(run,stage)
         vec=workspace.harvest(run)
+        stage['stock_native_observation']=True
         path=P("oracle/capture.tsv")
-        if "record" in sys.argv: path.write_text(vec)
+        if "record" in sys.argv:
+            path.write_text(vec)
+            P("oracle/boundary.txt").write_bytes(workspace.boundary.read_bytes())
+        assert workspace.boundary.read_bytes()==P("oracle/boundary.txt").read_bytes()
         assert vec and path.read_text()==vec,"Rust answers differ"
     replay()
     if "slice" in sys.argv:

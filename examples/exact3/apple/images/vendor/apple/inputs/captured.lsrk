@@ -94,3 +94,11 @@ pub fn ai_image(bytes: Slice[u8], start, count: u32) -> bool:
 	let rest=bytes.tail(start)
 	if count>rest.len: return false
 	return base_validate(rest.take(count))==as_u64(count)
+
+// Optional borrowed engine lookup. A box is issued only for a live
+// engine. Release accepts null only for the optional deadline token.
+@export_abi
+pub fn ai_token(releasing, present: bool) -> u32:
+	if not present: return 0
+	if releasing: return 2
+	return 1

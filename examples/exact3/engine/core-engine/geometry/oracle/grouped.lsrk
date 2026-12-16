@@ -1,0 +1,107 @@
+// Adapt the grouped side sheet and the authored shorthand to the two
+// class arm tapes. Each pick keeps the position of its first occurrence.
+fn ce_group_key(name: Slice[u8], edit dst: Slice[u8], start: u32) -> u32:
+  facets fuel
+  if name.len>255 or start+4>dst.len: return CL_NONE
+  dst[start]=as_u8(name.len)
+  return cl_put(edit dst:, pos:start+4, part:name)
+
+fn ce_group_arm(x, longhands: Slice[u8], choice, start: u32, edit keys, edit arms: Slice[u8], edit offsets: Slice[u32], edit count: u32) -> u32:
+  facets fuel
+  var root: u32=0
+  for i in 0..<choice: root=cl_g_end(x:,p:root)
+  var sheet: FixedArray[u8,512]=fixed_new()
+  let end=cl_grouped_side_rows(x:,attrs:0,class:root,start:0,marked:false,edit dst:sheet.as_mut_slice())
+  if end>512: return CL_NONE
+  var pos=start
+  var at: u32=0
+  while at<end:
+    let begin=at
+    while at<end and sheet[at]!=0: at+=1
+    let name=sheet.as_slice().take(at).tail(begin)
+    if name.len>8 and name.eq_at(0,b"padding-"):
+      offsets[count]=pos
+      count+=1
+      arms[pos]=0
+      pos=ce_group_key(name:, edit dst:arms,start:pos+1)
+    at+=1
+    while at<end and sheet[at]!=0: at+=1
+    at+=1
+  if cl_g_has(x:,attrs:root,key:b"padding"):
+    var p: u32=0
+    var own: u32=0
+    while p<longhands.len:
+      let begin=p
+      while p<longhands.len and longhands[p]!=0: p+=1
+      let name=longhands.take(p).tail(begin)
+      offsets[count]=pos
+      count+=1
+      arms[pos]=1
+      pos=ce_group_key(name:,edit dst:arms,start:pos+1)
+      own=ce_group_key(name:,edit dst:keys,start:own)
+      p+=1
+  return pos
+
+fn ce_geometry_grouped(names,left,right,x,graph,expected,refusal: Slice[u8]) -> bool:
+  facets fuel
+  var label: FixedArray[u8,64]=fixed_new()
+  let kinds=b"\x02\x01\x01"
+  if (cl_styles_class_select(kinds:,left:,right:,reply:0,edit dst:label.as_mut_slice())>>32)!=1: return false
+  let a=cl_styles_class_find(names:,key:left)
+  if a==0 or a==CL_NONE: return false
+  if (cl_styles_class_select(kinds:,left:,right:,reply:2,edit dst:label.as_mut_slice())>>32)!=2: return false
+  let b=cl_styles_class_find(names:,key:right)
+  if b==0 or b==CL_NONE: return false
+  let picked=cl_styles_class_select(kinds:,left:,right:,reply:4,edit dst:label.as_mut_slice())
+  if (picked>>32)!=4: return false
+  var longhands: FixedArray[u8,128]=fixed_new()
+  let n=cl_styles_longhands(name:b"padding",edit dst:longhands.as_mut_slice())
+  let sides=longhands.as_slice().take(n)
+  var offsets: FixedArray[u32,16]=fixed_new()
+  var arms: FixedArray[u8,512]=fixed_new()
+  var keys: FixedArray[u8,128]=fixed_new()
+  var count: u32=0
+  let mid=ce_group_arm(x:,longhands:sides,choice:a,start:0,edit keys:keys.as_mut_slice(),edit arms:arms.as_mut_slice(),edit offsets:offsets.as_mut_slice(),edit count:)
+  let split=count
+  let end=ce_group_arm(x:,longhands:sides,choice:b,start:mid,edit keys:keys.as_mut_slice(),edit arms:arms.as_mut_slice(),edit offsets:offsets.as_mut_slice(),edit count:)
+  var own: u32=0
+  if cl_g_has(x:,attrs:0,key:b"padding"):
+    // Replace three NUL separators with four length prefixes.
+    own=n-3+(4*4)
+  var picks: FixedArray[u32,40]=fixed_new()
+  let used=cl_styles_class_pairs(own:keys.as_slice().take(own),arms:arms.as_slice().take(end),split:,grouped:true,edit picks:picks.as_mut_slice())
+  var origin: FixedArray[u8,64]=fixed_new()
+  var size: u32=0
+  if used!=0:
+    if used!=20: return false
+    var stack: FixedArray[u64,24]=fixed_new()
+    var flat: FixedArray[u8,256]=fixed_new()
+    var words: FixedArray[u8,256]=fixed_new()
+    var diag: FixedArray[u8,512]=fixed_new()
+    let failure=cl_styles_computed_list(name:b"padding",graph:,edit stack:stack.as_mut_slice(),edit flat:flat.as_mut_slice(),edit words:words.as_mut_slice(),edit dst:diag.as_mut_slice())
+    if failure!=0:
+      return as_u32(failure)==refusal.len and diag.as_slice().eq_at(0,refusal) and expected.len==0
+    size=cl_origin_label(path:b"\x01",name:label.as_slice().take(as_u32(picked)),edit dst:origin.as_mut_slice())
+  else:
+    if own==0: return false
+    size=cl_origin_label(path:b"\x00",name:b"",edit dst:origin.as_mut_slice())
+  if refusal.len!=0: return false
+  var p: u32=0
+  var cursor: u32=0
+  for i in 0..<4:
+    var len: u32=0
+    if used!=0:
+      let key=arms.as_slice().tail(offsets[picks[i*5]]+1)
+      len=key.read_u32_le(0)
+      if not expected.eq_at(p,key.tail(4).take(len)): return false
+    else:
+      let key=keys.as_slice().tail(cursor)
+      len=key.read_u32_le(0)
+      if not expected.eq_at(p,key.tail(4).take(len)): return false
+    p+=len
+    if expected[p]!=0 or not expected.eq_at(p+1,origin.as_slice().take(size)): return false
+    p+=size+1
+    if expected[p]!=0: return false
+    p+=1
+    if used==0: cursor+=len+4
+  return p==expected.len

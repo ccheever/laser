@@ -1,0 +1,15 @@
+file	line	class	was	became	result	seconds	source
+columns.lsrk	5	1	false	true	refused	17	if not mounted or state.len!=1 or link==0xffffffff: return false
+columns.lsrk	5	1	not mounted or state.len!=1 or link==0xffffffff	true	refused	29	if not mounted or state.len!=1 or link==0xffffffff: return false
+columns.lsrk	5	1	not	(removed)	refused	12	if not mounted or state.len!=1 or link==0xffffffff: return false
+columns.lsrk	5	1	or	and	refused	14	if not mounted or state.len!=1 or link==0xffffffff: return false
+columns.lsrk	5	1	==	!=	refused	33	if not mounted or state.len!=1 or link==0xffffffff: return false
+columns.lsrk	5	1	not mounted or state.len!=1 or link==0xffffffff	false	refused	23	if not mounted or state.len!=1 or link==0xffffffff: return false
+columns.lsrk	5	1	!=	==	refused	20	if not mounted or state.len!=1 or link==0xffffffff: return false
+columns.lsrk	5	1	or	and	refused	16	if not mounted or state.len!=1 or link==0xffffffff: return false
+columns.lsrk	5	3	0xffffffff	0x100000000	refused	6	if not mounted or state.len!=1 or link==0xffffffff: return false
+columns.lsrk	5	3	0xffffffff	0xfffffffe	refused	23	if not mounted or state.len!=1 or link==0xffffffff: return false
+columns.lsrk	5	3	1	2	refused	22	if not mounted or state.len!=1 or link==0xffffffff: return false
+columns.lsrk	5	3	1	0	refused	20	if not mounted or state.len!=1 or link==0xffffffff: return false
+columns.lsrk	6	3	0	1	refused	21	state[0]=link
+columns.lsrk	7	1	true	false	refused	26	return true

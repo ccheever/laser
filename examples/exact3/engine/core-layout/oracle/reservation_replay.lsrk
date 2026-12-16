@@ -225,3 +225,71 @@ pub fn test_cl_deep_index() -> bool:
 	if cl_res_index(edit tree: tree.as_mut_slice(), slot: 0, generation: 0, remove: true)!=1: return false
 	if cl_res_find(tree: tree.as_slice(), slot: 0, generation: 0)!=0: return false
 	return cl_res_find(tree: tree.as_slice(), slot: 0, generation: 1)==ids[2]
+
+// A child may test the next lower bit, never its parent's bit or a
+// higher one. A corrupt loan must be rejected before removal changes it.
+pub fn test_cl_branch_order() -> bool:
+	facets fuel
+	var tree: FixedArray[u32, 18]=fixed_new()
+	tree[0]=1
+	tree[2]=5
+	tree[3]=5
+	tree[4]=2
+	tree[5]=3
+	tree[6]=4
+	tree[7]=4
+	tree[8]=5
+	tree[9]=64
+	tree[11]=32
+	tree[12]=64
+	tree[15]=64
+	tree[17]=16
+	if cl_res_find(tree: tree.as_slice(), slot: 0, generation: 0)!=4: return false
+	for i in 5..<7:
+		tree[6]=i
+		if cl_res_find(tree: tree.as_slice(), slot: 0, generation: 0)!=4294967295: return false
+		if cl_res_index(edit tree: tree.as_mut_slice(), slot: 0, generation: 0, remove: true)!=4294967295: return false
+		if tree[0]!=1 or tree[1]!=0 or tree[2]!=5 or tree[4]!=2 or tree[12]!=64: return false
+	return true
+
+pub fn test_cl_res_loans() -> bool:
+	facets fuel
+	if cl_res_chunk(kind: 1, flags: 168, op: 3, exists: true, last: true, old: b"", text: b"")!=5: return false
+	if cl_res_chunk(kind: 1, flags: 168, op: 1, exists: true, last: true, old: b"", text: b"x")!=5: return false
+	if cl_res_chunk(kind: 1, flags: 40, op: 2, exists: false, last: false, old: b"", text: b"x")!=0: return false
+	if cl_res_chunk(kind: 1, flags: 40, op: 0, exists: true, last: true, old: b"x", text: b"")!=17: return false
+	if cl_res_page(slot: 16383, generation: 16383)!=0: return false
+	if cl_res_page(slot: 16384, generation: 16384)!=262145: return false
+	if cl_res_page(slot: 4294967295, generation: 4294967295)!=68719476735: return false
+	if cl_res_chunk(kind: 1, flags: 168, op: 2, exists: true, last: false, old: b"\xe2", text: b"\xe2")!=6: return false
+	if cl_res_chunk(kind: 1, flags: 168, op: 2, exists: true, last: true, old: b"\x82\xac", text: b"\x82\xac")!=0: return false
+	if cl_res_chunk(kind: 1, flags: 168, op: 2, exists: true, last: false, old: b"ab", text: b"ac")!=19: return false
+	if cl_res_chunk(kind: 1, flags: 168, op: 2, exists: true, last: true, old: b"a", text: b"")!=19: return false
+	if cl_res_chunk(kind: 1, flags: 168, op: 2, exists: true, last: true, old: b"", text: b"a")!=19: return false
+	return cl_res_chunk(kind: 1, flags: 168, op: 2, exists: false, last: true, old: b"", text: b"")==19
+
+pub fn test_cl_publish_guard() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 13]=fixed_new()
+	if not cl_reservation_header(edit dest: dst.as_mut_slice(), at: 1, x: 305419896): return false
+	if dst[1]!=120 or dst[2]!=86 or dst[3]!=52 or dst[4]!=18: return false
+	dst[0]=93
+	let bad=cl_reservation_size(kept: 4294967283, add: 13, action: 1)
+	if cl_res_publish(store: b"", slot: 7, generation: 0, op: 2, text: b"x", at: 0, old: 0, kept: 0, add: 13, receipt: bad, edit dest: dst.as_mut_slice())!=21474836480: return false
+	if dst[0]!=93 or dst[1]!=120: return false
+	let good=cl_reservation_size(kept: 0, add: 13, action: 1)
+	if cl_res_publish(store: b"", slot: 7, generation: 0, op: 2, text: b"x", at: 0, old: 0, kept: 0, add: 13, receipt: good, edit dest: dst.as_mut_slice())!=4294967309: return false
+	return dst[0]==7 and dst[12]==120
+
+pub fn test_cl_free_link() -> bool:
+	facets fuel
+	var tree: FixedArray[u32, 6]=fixed_new()
+	tree[1]=1
+	tree[2]=1
+	tree[3]=65
+	tree[4]=1
+	if cl_res_index(edit tree: tree.as_mut_slice(), slot: 7, generation: 1, remove: false)!=4294967295: return false
+	if tree[0]!=0 or tree[1]!=1 or tree[3]!=65 or tree[4]!=1: return false
+	tree[4]=0
+	if cl_res_index(edit tree: tree.as_mut_slice(), slot: 7, generation: 1, remove: false)!=1: return false
+	return tree[0]==1 and tree[1]==0 and tree[2]==1 and tree[3]==64 and tree[4]==7 and tree[5]==1

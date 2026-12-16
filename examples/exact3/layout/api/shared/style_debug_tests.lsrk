@@ -1,0 +1,77 @@
+fn la_debug_check(actual,expected: Slice[u8]) -> bool:
+	facets fuel
+	if actual.len!=expected.len: return false
+	for i in 0..<actual.len:
+		if actual[i]!=expected[i]: return false
+	return true
+
+pub fn test_la_debug_text_fields() -> bool:
+	facets fuel
+	var image: FixedArray[u64, 27]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let _=la_tree_write_text_style(edit m: image.as_mut_slice(), at: 0, v: la_tree_init_text_style())
+	var field: u32=0
+	if la_style_debug_with(tag: 15, edit field:, image: image.as_slice(), context: image.as_slice(), edit dst: dst.as_mut_slice().take_mut(64), render: la_debug_style_scalar)!=0 or field!=0: return false
+	var pos: u32=0
+	for i in 0..<16:
+		let size=la_style_debug_with(tag: 15, edit field:, image: image.as_slice(), context: image.as_slice(), edit dst: dst.as_mut_slice().tail_mut(pos), render: la_debug_style_scalar)
+		if size==0 or field!=i+1: return false
+		pos+=size
+	if la_style_debug_with(tag: 15, edit field:, image: image.as_slice(), context: image.as_slice(), edit dst: dst.as_mut_slice().tail_mut(pos), render: la_debug_style_scalar)!=0: return false
+	if not la_debug_check(actual: dst.as_slice().take(pos), expected: b"TextStyle { font: FontStyle { font: FontInstance(0, 1098907648), size: 16.0, weight: 400, features: FeatureSetId(0) }, lang: Lang(0), white_space: Normal, line_break: Auto, word_break: Normal, overflow_wrap: Normal, text_wrap: Wrap, text_align: Start, vertical_align: Baseline, unicode_bidi: Normal, letter_spacing: LayoutUnit(0), word_spacing: LayoutUnit(0), line_height: None, properties: None, orphans: LineCount(2), widows: LineCount(2) }"): return false
+	field=12
+	image[21]=1
+	image[22]=0x80000000
+	let size=la_style_debug_with(tag: 15, edit field:, image: image.as_slice(), context: image.as_slice(), edit dst: dst.as_mut_slice(), render: la_debug_style_scalar)
+	return la_debug_check(actual: dst.as_slice().take(size), expected: b", line_height: Some(LayoutUnit(-2147483648))")
+
+fn la_debug_test_box(tag,field: u32, words,context: Slice[u64], edit dst: Slice[u8]) -> u32:
+	if tag!=14 or context.len!=205 or words.len==0 or dst.len<2: return 0
+	if field==20 and words[0]!=0x80000000: return 0
+	if field==30 and (words.len!=2 or words[0]!=1 or words[1]!=19): return 0
+	if field==35 and words.len!=24: return 0
+	dst[0]=65
+	dst[1]=as_u8(65+field)
+	return 2
+
+pub fn test_la_debug_box_fields() -> bool:
+	facets fuel
+	var image: FixedArray[u64, 205]=fixed_new()
+	var dst: FixedArray[u8, 192]=fixed_new()
+	var style=la_tree_init_box_style()
+	style.flex_grow=f32_from_bits(0x80000000)
+	style.columns=LaOptionalId(present: true, id: 19)
+	style.order=-32
+	let _=la_tree_write_box_style(edit m: image.as_mut_slice(), at: 0, v: style)
+	var field: u32=0
+	for i in 0..<40:
+		let size=la_style_debug_with(tag: 14, edit field:, image: image.as_slice(), context: image.as_slice(), edit dst: dst.as_mut_slice(), render: la_debug_test_box)
+		if size<4 or field!=i+1: return false
+		if i==0 and not la_debug_check(actual: dst.as_slice().take(size), expected: b"BoxStyle { display: AA"): return false
+		if i==39 and not la_debug_check(actual: dst.as_slice().take(size), expected: b", resolved_deps: Ah }"): return false
+	field=20
+	let zero=la_style_debug_with(tag: 14, edit field:, image: image.as_slice(), context: image.as_slice(), edit dst: dst.as_mut_slice(), render: la_debug_style_scalar)
+	if not la_debug_check(actual: dst.as_slice().take(zero), expected: b", flex_grow: -0.0"): return false
+	field=30
+	if la_style_debug_with(tag: 14, edit field:, image: image.as_slice(), context: image.as_slice(), edit dst: dst.as_mut_slice(), render: la_debug_style_scalar)!=0 or field!=30: return false
+	field=31
+	let order=la_style_debug_with(tag: 14, edit field:, image: image.as_slice(), context: image.as_slice(), edit dst: dst.as_mut_slice(), render: la_debug_style_scalar)
+	return la_debug_check(actual: dst.as_slice().take(order), expected: b", order: -32")
+
+fn la_debug_box_scalar(field,x: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var words: FixedArray[u64, 1]=fixed_new()
+	words[0]=as_u64(x)
+	var dst: FixedArray[u8, 48]=fixed_new()
+	let n=la_debug_style_scalar(tag: 14, field:, words: words.as_slice(), context: words.as_slice(), edit dst: dst.as_mut_slice())
+	return la_debug_check(actual: dst.as_slice().take(n), expected:)
+
+pub fn test_la_debug_box_scalars() -> bool:
+	facets fuel
+	if not la_debug_box_scalar(field: 14, x: 4, expected: b"InlineEnd"): return false
+	if not la_debug_box_scalar(field: 19, x: 2, expected: b"WrapReverse"): return false
+	if not la_debug_box_scalar(field: 25, x: 8, expected: b"SpaceEvenly"): return false
+	if not la_debug_box_scalar(field: 26, x: 8, expected: b"LastBaseline"): return false
+	if not la_debug_box_scalar(field: 38, x: 255, expected: b"255"): return false
+	if not la_debug_box_scalar(field: 20, x: 0x3fc00000, expected: b""): return false
+	return la_debug_box_scalar(field: 21, x: 0x40000000, expected: b"2.0")

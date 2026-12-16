@@ -2,26 +2,57 @@
 
 ## For the lead
 
-No shared type change requested. WebViewport can retain the field mask and
+The shared Code tables and active decoder now drive the row gate
+sequence and the handler, timer and mutation refresh checks. Direct
+action reads use plan_code_iter. The recursive walk would also follow
+LoadDerive and resource bodies, which viewport_refresh_action never
+does. The plan view lacks timer action IDs, mutation then IDs, explicit
+refresh IDs and platform source flags. We lend those columns separately.
+For viewport_rows.rs the missing interfaces are the expression owner's
+printer for a packed gate span in the live Plan, the baked resource
+value printer and a specialization operation on that same mutable Plan
+returning the caller's generic result. A code walk supplies none of
+those operations.
+
+For viewport_pointer.rs the shared node, binding and baked-arm queries
+now feed K visibility. web_view_first_region yields only one child.
+We need every child, so K walks all rows, omitting component regions
+and children of excluded baked arms. Supply node surface presence,
+component-region bits, slot and derive arm owners and derive.unsettled
+alongside View. The remaining mutable Plan operation must install
+literal expressions, split visible else arms and reassign the owning
+arm and derive spans. Style Parts still needs theme-name tracking and
+patch application with root-value and paired-shadow checks.
+
+For viewport_list.rs we import web_view_containing_node and web_view_up,
+web_view_binding, web_active_resource_inputs and web_active_walk. We
+use the windows predicates in selection.lsrk (region policy 2) and
+bindings/versions.lsrk for byte ordering, deduplication and navigation.
+The shared tables need per-site pitch admission, per-slot owner and
+leaf bits, active slot order, derive validation, resource pagination
+and live markdown facts for the current root spans. The adapter lends
+them separately. For each arm we still need bindings::codes in the live
+scope returning ordered child spans and the navigation bit. Also need
+derive::call with that scope, scope.values, shapes environment and a
+census.view_functions.compute API interning the result on that same
+publication. The active walker covers none of these provider calls.
+
+## Assembly
+
+WebViewport can retain the field mask and
 indices into the publication owner's row and sheet tables. The group's
 order file is authoritative. Import WebSpan from types.lsrk, keep one copy
 of the base 007 modules, and resolve web_escape_inline_script from sanitize.
 The analysis and evaluation orders in vendor are separate libraries for
 the Cargo experiment. Do not append them to the web module.
 
-The adapter links web_window_contains with region policy 2 and
-web_window_summary from the windows group's selection.lsrk. Supply
-one contains_region bit per original region and one containment bit
-for the plan. Use the former as bit 1 of each
-byte passed to web_viewport_enabled, with bit 0 set for Each. Set bit
-2 of operation 3 for containment. List selection must precede this call.
-A windowed Each never enters the retained viewport journal.
-web_viewport_ancestry walks nodes and enclosing arms nearest first.
-Borrow (parent + 1, arm + 1) pairs for nodes and regions, zero for None,
-and zero-based region owners for arms. The result indexes the node table.
-A traversal past the number of nodes or arms refuses a cycle. Rust
-supplies admitted pitch and Virtualized prop flags. Connect these to the
-same frozen plan used for window selection in the shared build.
+Stage peers with oracle/stage.py in a build directory. Keep the shared
+view and walk separate from the viewport join and import through
+peers.lsrk. The active reader needs its local base UTF-8 functions and
+the version sort needs a local base_compare to pass as a function.
+The staging step removes private base exports and exposes the existing
+active index function for slot lookup. The frozen windows predicates
+are private imports in the viewport library.
 
 The integrated publisher still needs the bindings owner's ordered child
 codes and pane bit per arm, the shapes input renderer, census interning,
@@ -120,8 +151,10 @@ its text. The host must return a failure even for a later expression.
 An evaluator resource request now supplies its declaration arity, field
 index and sample ordinal to web_viewport_resource. The returned bytes are
 a complete evaluator record. Reuse the reply storage only after ce_drive
-has consumed it. web_viewport_passive accepts node flags and a byte per
-binding. A Prop Id or a nonliteral unlowered binding precludes mounting.
+has consumed it. web_viewport_visibility reads the shared node, region, binding
+and arm tables directly. A Prop Id or a nonliteral unlowered binding
+precludes mounting. The private predicate tests still exercise the
+older web_viewport_passive entry with preclassified binding bytes.
 
 The bypass lends web_viewport_choices three encoded scalar replies per
 derive in declaration order, or three empty slices for an unavailable
@@ -140,3 +173,42 @@ has byte 1, a windowed Each has byte 3. With platforms true, only the
 first enables the list. WebPlan itself contains six handles. The owner
 should compute the bit once on that generation and supply it to bindings.
 No second plan scan is needed in scope_runtime.
+
+## Wide fields and release order
+
+An input of at least 1 MiB or 65,536 comparison rows selects the
+segmented topology writer. Small calls still use web_viewport_emit.
+For op 14 lend six-word records to web_viewport_groups in blocks.
+Preserve the two aggregate words across blocks, then ask
+web_viewport_guard_draft for the script. Byte 2 in the draft precedes
+two ASCII digits, the field and input index. For each requested group
+stream the original records in order to web_viewport_term. A mismatched
+field produces no bytes. Op 13 uses field u32::MAX for a single term.
+
+A zero byte in a draft refers to the input. Byte 1 refers to the
+interior of a quoted string. Only drafts contain these instructions.
+Keep full host offsets alongside string spans, cut at UTF-8 boundaries
+and pass consecutive pieces to web_viewport_part. Reset sanitizer state
+at each new string and retain it between pieces. Never interpret data
+returned for a piece as another draft. The writer uses a 64 KiB input
+chunk and two 393,218-byte scratch buffers at that chunk size. Rust
+owns the final String and the six-word descriptor storage.
+
+The pointer transformation lends plan.code plus packed Code spans for
+every each_code occurrence and every derive body. The availability
+array and two output slices have one entry per derive. K counts calls,
+traverses derives from the last row to the first and discounts the
+outgoing calls of each selected row. Apply successful replacements in
+that same order. Rust still constructs literals and updates the live
+Plan. The additional host arrays cost eight bytes per code occurrence
+and eighteen bytes per derive before Vec capacity and allocator costs.
+
+## For the lead, round 2
+
+At aa4e82d684 the group join reports nine conflicting route declarations
+between bindings and routing, plus web_split_stack in history and split.
+See oracle/audit/round2/conflicts.json. The twelve groups in subset.json
+verify together. The viewport adapter now reads shapes and timers from
+the checkout. It uses web_shapes_json, the plan view and the wide
+wall-time entry through the owners' bridges. No shared type change is
+needed for those calls.

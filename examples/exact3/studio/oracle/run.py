@@ -3,7 +3,7 @@ import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from join import join
 from pack import pack
-import canvas, bypass, snapshots
+import canvas, bypass, snapshots, server
 
 if not __debug__:
     raise RuntimeError("The comparison requires Python assertions")
@@ -25,7 +25,7 @@ scratch=tempfile.TemporaryDirectory(dir=target,prefix="s")
 tmp=Path(scratch.name)
 env.update(TMPDIR=str(tmp),K_ABI=str(abi),CARGO_TARGET_DIR=str(target))
 mode=sys.argv[1:]
-base=snapshots.check(mode==['replay'])
+base=snapshots.check(mode in (['replay'],['replay-server']))
 raw=join()
 report=dict(host=platform.platform(),compiler_pin=env['K_PIN'],base=base,
             compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
@@ -39,7 +39,7 @@ def run(*args,cwd=None,extra=None):
     section.setdefault('commands',[]).append(cmd)
     print(cmd,flush=True)
     proc=subprocess.run(args,cwd=cwd,env=dict(env,**(extra or {})),text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    if mode!=['replay']: (work/'last.log').write_text(proc.stdout)
+    if mode not in (['replay'],['replay-server']): (work/'last.log').write_text(proc.stdout)
     if proc.returncode:
         for row in proc.stdout.splitlines():
             if row.startswith('{"reason":"compiler-message"'):
@@ -109,6 +109,9 @@ def replay_file(root,program,tests):
     file.write_text(program+'\n'+tests+'\npub fn studio_recheck() -> u32:\n'+body+'\treturn 0\n')
     return int(run(laser,'run',file,'--entry','studio_recheck').strip())
 
+def http_tests():
+    return '\n'.join(Path('oracle',f+'.lsrk').read_text() for f in ('http','server-vectors'))
+
 def tests(canvas=True):
     return '\n'.join(Path('oracle',f+'.lsrk').read_text() for f in
         ['replay','vectors','cases','private','extra']+(['canvas','observations'] if canvas else []))
@@ -116,10 +119,14 @@ def tests(canvas=True):
 def suite(name,body):
     path=work/(name+'.lsrk')
     path.write_text(raw+'\n'+body)
-    result=json.loads(run(laser,'test',path,'--json'))
+    result=json.loads(run(laser,'test',path,'--native-timeout-ms','3600000','--json'))
     assert result['ok'] and result['passed']==body.count('pub fn test_')>0
+    assert result['test_report_version']>=2 and not result['entry_errors']
+    entry,=result['entries']
+    assert Path(entry['path']).resolve()==path.resolve() and entry['status']=='complete'
+    assert len(entry['tests'])==result['passed'] and all(t['status']=='passed' for t in entry['tests'])
     assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
-    section[name]=dict(passed=result['passed'],arms=result['arms'])
+    section[name]=dict(passed=result['passed'],arms=result['arms'],status=entry['status'])
     print(section[name],flush=True)
     return path
 
@@ -252,11 +259,12 @@ def audit_calls(trace):
     section.update(entries=entries,operations_entered=operations)
 
 def check_bypasses(expected):
-    bypass.seed(crate)
+    entries=bypass.seed(crate)
+    assert len(set(entries))==len(entries)==7
     compiled('rustc','-p','exact-studio','--example','skips','--','-L',abi,'-lstatic=port')
     exe=target/'debug/examples/skips'
     assert run(exe,extra=isolated())==expected
-    for name in ('new','call','worker','drop','revision','text','refuse'):
+    for name in entries:
         p=subprocess.run([exe],env=dict(env,**isolated(),STUDIO_SKIP=name),
                          text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         if name=='new':
@@ -308,6 +316,7 @@ def main():
     section=report['rung2']={}
     names=prepare()
     expected=clients()
+    snapshot('server-vectors.lsrk',server.probe(crate,abi,target,compiled,install,isolated,run,section))
     snapshot('vectors.lsrk',expected[0])
     snapshot('answers.txt',expected[1])
     section['operations']=expected[1].count('\t')-expected[1].count('host\t')
@@ -335,7 +344,7 @@ def main():
     snapshot('cases.lsrk',packed)
     generate()
     check_bypasses(expected[1])
-    test=suite('suite',tests())
+    test=suite('suite',tests()+'\n'+http_tests())
     archive=suite('archive',Path('oracle/replay.lsrk').read_text()+Path('oracle/integrated.lsrk').read_text())
     section=report['wasm32']={}
     wasm(test)
@@ -345,6 +354,7 @@ def main():
     live=tmp/'live.log'
     try:
         observed=rust_tests(live)
+        server.integrated(crate,target,tmp,compiled,install,isolated,run,section)
         if stable is not None:
             assert observed==stable, 'public synchronous transcript mismatch'
             section['compared']=len(stable)
@@ -358,9 +368,9 @@ def main():
         suite('live',Path('oracle/replay.lsrk').read_text()+harvested)
     section=report['rung2']
     for row in Path('oracle/mutations.tsv').read_text().splitlines():
-        old,new=row.split('\t')
+        old,new=(x.replace(r'\n','\n').replace(r'\t','\t') for x in row.split('\t'))
         assert raw.count(old)==1,old
-        bad=replay_file(tmp,raw.replace(old,new),tests(False))
+        bad=replay_file(tmp,raw.replace(old,new),http_tests() if old in Path("server.lsrk").read_text() else tests(False))
         assert bad>0,old
         section.setdefault('rejected',[]).append([old,new,bad])
 
@@ -372,9 +382,11 @@ def main():
     assert report['rung3']['live']['passed']>0
     assert hashlib.sha256(Path(laser).read_bytes()).hexdigest()==report['compiler_sha256'], 'compiler changed during check'
 
+if mode==['replay-server']:
+    sys.exit(int(replay_file(tmp,raw,http_tests())!=0))
 if mode==['replay']:
-    sys.exit(int(replay_file(tmp,raw,tests(False)+'\n'+Path('oracle/integrated.lsrk').read_text())!=0))
-if mode not in ([],['build'],['bench']): sys.exit('usage: ./check.sh [build|replay|bench]')
+    sys.exit(int(replay_file(tmp,raw,tests(False)+'\n'+http_tests()+'\n'+Path('oracle/integrated.lsrk').read_text())!=0))
+if mode not in ([],['build'],['bench']): sys.exit('usage: ./check.sh [build|replay|replay-server|bench]')
 try:
     main()
 except Exception as exc:

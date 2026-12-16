@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+local.lsrk	35	1	tag==9	false	refused	12	if tag==9: n=ts_put(edit dst:,n:,s:b"Uint8Array")
+local.lsrk	53	1	==	!=	refused	25	if flags[i]!=0 and decl[5*i+2]==name.len and text.eq_at(decl[5*i+1],name): return true
+local.lsrk	104	1	encode	true	refused	16	if encode:
+local.lsrk	124	1	==	!=	refused	18	if mode==2: n=ts_put(edit dst:,n:,s:b"{...options")
+local.lsrk	131	1	==	!=	refused	18	if mode==0:
+local.lsrk	142	1	not	(removed)	refused	13	if not ts_converts(t:,text:,decl:,flags:): continue
+local.lsrk	149	1	>=	>	refused	9	if mode>=2: n=ts_put(edit dst:,n:,s:b"}")
+local.lsrk	178	1	not runtime	false	refused	9	if not runtime: continue

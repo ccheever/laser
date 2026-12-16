@@ -1,3 +1,7 @@
+        // One ordinal per admitted entry, including synthetic and non-role slots.
+        let overrides:Vec<_>=entries.iter().map(|e| e.role.as_deref().unwrap_or("")).collect();
+        cx.roles.extend(super::design_packet::role_rows(2,&overrides).into_iter()
+            .map(|(i,name)|(name,entries[i].span)));
         let mut text=Vec::new();
         for e in &entries {
             text.push((e.name.as_str(),0));
@@ -19,7 +23,7 @@
         }
         let mut output=vec![0;entries.len()*3];
         let mut distinct=vec![0;entries.len()+tuples.len()];
-        let n=crate::ffi::cl_theme_entry_index(0,&data,&tuples,&mut output,&mut distinct,&mut vec![0;tuples.len()+1],&mut vec![0;tuples.len()+1]).unwrap();
+        let n=crate::ffi::cl_theme_entry_index(0,&data,&tuples,&mut output,&mut distinct,&mut vec![0;tuples.len()+1]).unwrap();
         assert_ne!(n,u32::MAX);
         cx.motion.clear();
         cx.measures.clear();

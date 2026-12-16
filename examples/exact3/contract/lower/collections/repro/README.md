@@ -24,7 +24,7 @@ The cursor's cs_p_action parses a statement and cs_p_step handles
 test steps. Neither is the cs_parse file entry used by the loop case.
 
 These probes check for absent dependencies outside
-production code. Each reports LSR0102 at integration 3dfd1fda9d. The
+production code. Each reports LSR0102 at integration 03cc742837. The
 separate `draft.lsrk` contains an earlier single-function cache search.
 Run `laser build draft.lsrk --lean --release --emit-abi draftabi --static-lib libdraft.a`
 on a scratch copy. The former Lean cutpoint failure on 9d7587d8

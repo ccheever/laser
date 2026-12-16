@@ -1,0 +1,25 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "native_key": "ee2050837f03fa8b825ff5caf49781cea5dff9d081a185f0d7eb95d0d92dff40",
+  "native_reused": false,
+  "native_sha256": "38a9344fbaa1a77a2671a07c576a98216ae2db31257f25b9242f6ab14e6bb9e2",
+  "files": {
+    "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+    "shared/recipe_queue.lsrk": "20fd8547a3b980a8a893f45828d8b6350890558d465b3d8a8a88f2ddf8e815b6",
+    "shared/execute.lsrk": "10f092f66fe2f9e7969982906cb0bd8e99c1077728371515cb70a1d1a8610bc2",
+    "shared/recipequeue_tests.lsrk": "e7262fee3d3a25f8b4f2580ad37c0ea70a1aa1ba5ff7c97bfebed507ff0f4037"
+  },
+  "native": 2,
+  "wasm": 2,
+  "wasm_lean": {
+    "approved": 11,
+    "residual": 11
+  },
+  "kmutate": {
+    "seeded": 59,
+    "refused": 59,
+    "equivalent": 0
+  }
+}

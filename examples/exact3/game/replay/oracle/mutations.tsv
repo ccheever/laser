@@ -136,3 +136,42 @@ event	if p>=nodes.len or nodes.len-p<8:	if p>=nodes.len or nodes.len-p<=8:
 event	if nodes[pos]!=17: return GD_NONE	if false: return GD_NONE
 event	return gd_bytes(edit dst:, at: b, src: name, text: true)	return gd_bytes(edit dst:, at: b, src: name, text: false)
 named	if key<id or (key==id and kind<as_u64(tag)):	if key<=id or (key==id and kind<as_u64(tag)):
+search	q.limit=begin+s.every	q.limit=begin+s.every-1
+search	gap*%s.every	gap+%s.every
+payload	row.a=as_u64(src.read_u32_le(p))	row.a=as_u64(src.read_u32_le(p+4))
+payload	if state.left==0: break	if state.left<=1: break
+payload	if q.code==6: q.ty=230576590181802929	if q.code==5: q.ty=230576590181802929
+payload	state.left=state.left-1	state.left=state.left-0
+catalog	rows[i].tag==tag	rows[i].tag!=tag
+catalog	q.by_print==rows.len and rows[i].fingerprint==fingerprint	rows[i].fingerprint==fingerprint
+catalog	keys[i]==key: return i	keys[i]!=key: return i
+charges	if tagged: extra=7	if tagged: extra=6
+charges	if maximum-total<extra: return maximum	if maximum-total<extra: return 0
+charges	if maximum-total-extra<sizes[i]: return maximum	if maximum-total-extra<sizes[i]: return 0
+confirmed	low: first, high: through+1	low: first, high: through
+confirmed	ranged: true, low: first	ranged: false, low: first
+distinct	if pairs[i]>1: return GD_NONE	if pairs[i]>=1: return GD_NONE
+distinct	rows[count]=i+1	rows[count]=i
+scalar	if tag==4: kind=3	if tag==4: kind=4
+scalar	result.content=gd_read(edit r:, src:, kind: 4)	result.content=gd_read(edit r:, src:, kind: 3)
+scalar	at: end, kind: 4, bits: content	at: end, kind: 4, bits: value
+pack	kind: 9, bits: e.a	kind: 3, bits: e.a
+pack	kind: 9, bits: e.b	kind: 3, bits: e.b
+pack	if e.kind<=2 or e.kind==5:	if e.kind<2 or e.kind==5:
+pack	kind: 3, bits: as_u64(e.dx)	kind: 3, bits: as_u64(e.dz)
+pack	if e.kind>7: return GD_NONE	if e.kind>=7: return GD_NONE
+inspection	p.args+=4	p.args+=3
+inspection	p.detail=as_u64(nodes.len)*2	p.detail=as_u64(nodes.len)+2
+block	if tagged: at=gd_put	if not tagged: at=gd_put
+line_state	if plan.format==4 and plan.tag==20:	if plan.tag==20:
+line_state	if plan.tag==3: q.shape=1	if plan.tag==2: q.shape=1
+line_state	dst[size]=10	dst[size]=13
+line_state	as_u64(used)+19+as_u64(written)	as_u64(used)+18+as_u64(written)
+line_state	as_u64(used)+7+as_u64(payload)	as_u64(used)+6+as_u64(payload)
+line_state	return chars/2	return chars/3
+line_state	as_u64(written)+12	as_u64(written)+11
+line_state	as_u64(end)+3	as_u64(end)+2
+inspection	p.detail=p.detail*3	p.detail=p.detail*2
+inspection	if p.code==10:	if p.code!=10:
+inspection	if p.why==9:	if p.why==8:
+inspection	if p.why==760 or p.why==761:	if p.why==760 and p.why==761:

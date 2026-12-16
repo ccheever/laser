@@ -3,13 +3,17 @@
 ## All groups
 
 Use compiler 3214567e and the original 49 records in [types.lsrk](types.lsrk).
-The lead owns checks, sources, jobs, editing and [shared](shared).
+The lead owns editing and [shared](shared). Checks, sources and jobs
+are open for staffing. Each has a working K slice, replay vectors,
+adapter and coverage table. Continue in the original group directory.
+Use the named sections below for the pending replacements. The lead
+runs independent copies of these groups for combined evidence.
 [EXPORTS.md](EXPORTS.md) lists the fixed layouts, named operations and
 module paths. [NEEDS.md](NEEDS.md) lists the APIs for other crate owners.
 Each published module has a separate consumer in shared/tests. Retain
 the exact import name. For nested fields, import the inner records too.
 
-[SEAMS.tsv](SEAMS.tsv) lists 40 interfaces by affected Rust lines.
+[SEAMS.tsv](SEAMS.tsv) lists 44 interfaces by affected Rust lines.
 An adopted interface has a caller. Change coverage only after a real
 caller passes the file's tests and both bypass checks. The group notes
 below identify those callers or describe what to replace. Run the group
@@ -44,39 +48,34 @@ path ranks. Store the source range and the Contract parser's tree handle
 at each rank. Never borrow that handle after releasing the capture.
 The typed parser and diagnostics still require the Contract APIs.
 
-For edit.rs and edit_component.rs import SesCompiled, SesMappedNode
+Editing now imports SesCompiled, SesMappedNode
 and ses_compiled_new, ses_compiled_bind and ses_compiled_next from
-shared/compiled.lsrk. Replace the borrowed pair and nodes_at scan with
-a capture-local mapping in node order. The returned row identifies the
+shared/compiled.lsrk. The nodes_at scan uses a capture-local
+mapping in node order. The returned row identifies the
 node index. Drop the mapping with the capture. Plan instructions and
 the Contract source map must come from their existing owners.
 
-In edit.rs and edit_component.rs use SesAuthoredTarget and
-ses_targets_add, ses_targets_next and ses_targets_only from
-shared/targets.lsrk for the two Targets buckets. Append a candidate
-after ID matching and exclusion, preserving traversal order. Report
-all literal locations for ambiguity. A single literal plus a possible
-computed match is unresolved. The two span handles are distinct.
+Editing's choice.lsrk uses SesAuthoredTarget and the shared target
+arena to resolve the literal and computed buckets. K requests one
+public name per location in the selected diagnostic. It preserves
+the source order of that bucket. A single literal plus a possible
+computed match is unresolved. The original source borrows, span
+handles and component arguments remain with the projection.
 
-For IdSlots in edit.rs and edit_component.rs import SesSlotText,
+Editing now imports SesSlotText,
 ses_slot_begin, ses_slot_value and ses_slot_excludes from
 shared/slots.lsrk. Pass declared only for a matched state in a reached
 file. Supply the entire enum or the single string initializer before
 running excludes_id. Discard an unfinished domain on failed allocation.
 Use the Plan provider for writes and bytecode.
 
-For Calls in edit_component.rs and edit.rs import SesCallSite,
-ses_call_save, ses_call_key and ses_call_attribute from shared/calls.lsrk.
-Keep the row for every encountered use. Feed each key to ses_edit_calls
-in editing/calls.lsrk and use the ticket returned by ses_edit_get to
-address the winning span and arguments. Equal keys retain the last
-inserted use. Contract still owns the attribute objects.
-
-Replace the empty closure in edit.rs with ses_calls_visit and the
-counting closure in edit_component.rs with ses_calls_count from
-shared/visit.lsrk. Pass the original SesCallSite arena from
-shared/calls.lsrk before removing duplicate keys. Visit each suffix
-once during Calls construction. Lookups never call this visitor.
+Editing now uses shared/calls.lsrk and shared/visit.lsrk. The capture
+passes one row per walked node, then ses_call_save and ses_call_key
+preserve each use with its one-based node ordinal and argument count.
+ses_calls_count counts every use before deduplication. The bridge
+discharges exactly that many callbacks and supplies the source loans
+for the winning ordinal. The caller owns the borrow for the life of
+the graph. See editing/capture.lsrk and editing/oracle/adapter/calls.rs.
 
 For edit.rs and edit_component.rs use SesRefusal from types.lsrk and
 SesRefusalText, ses_refusal_empty, ses_refusal_write, ses_refusal_matches
@@ -593,3 +592,93 @@ runs each reported 431 passes and 17 failures in your parser, including
 four passing and one failing filtered child. The whole-target totals
 are 427 and 16. The two supplementary runs again restored all three
 close and two notebook cases. Keep the 11 independent stock failures.
+
+## transport
+
+For `Line.refused` in `session/src/client.rs` (180 lines), replace
+the growable Rust refusal directory with `shared/client_log.lsrk`.
+Retain each page's existing triples and message bytes, growing the page
+directory when needed. Use `ses_log_page` before `ses_client_record`
+and `ses_log_publish` only after a successful write. Enumerate the
+captured prefix through `ses_log_find`. Keep the row partial until its
+adapter consumes the K directory and the remaining conditions pass.
+
+## transport
+
+For `under_session_root.canonical` in `session/src/directories.rs`
+(72 lines), replace the Rust short circuit in
+`transport/oracle/adapter/directories.rs` with `ses_root_begin` and
+`ses_root_finish` from `shared/root_choice.lsrk`. Use the existing
+`ses_under_root` component comparisons in K. Perform canonicalization
+only on the pending request, with its ticket. A failed operation
+consumes the request and ignores the comparison. Return the terminal
+`contained` bit.
+
+## engine/core-engine
+
+For the `exact-image-api` request in projection, copy
+`shared/image_projection.lsrk` unchanged. The slot is a resolved
+core SlotId packed as generation above index. Keep it separate from
+the image node and its displayed generation. Use `ses_image_add` for
+each engine API report, including stale reports. Feed `ses_image_packet`
+to the existing `ce_image_sizes` path. On acceptance,
+`ses_image_changes` gives the ordered input to the single
+`set_intrinsic_sizes` turn. Call the retained map's commit only on
+success. See [EXPORTS.md](EXPORTS.md) for the layouts and
+[the consumer test](oracle/image_projection.lsrk) for both scene
+paths. The engine owns its projection reader and live map. The
+core-plan owner still supplies the layout turn.
+
+## Joining the December 16 group imports
+
+The joined library now includes selection, history, resident, host_edits,
+hosting, origin, driver and inspect. Launch has an interface and no
+implementation in this merge. The root tests include both history
+cross-group probes. The history reader must use the committed prefix of
+resident's turn and call tables, borrowing mount, release and held rows
+until it returns its action. Resident retains publication and retirement.
+Selection must check the prefix and full identity before returning a hit
+to resident. Use the continuation for another candidate on a miss.
+
+The host writer and the launch driver both export ses_host_complete.
+The root stages the launch version as ses_host_launch_complete and
+renames its stale-completion test in the same pass. Hosting should use
+that spelling when updating its own adapter.
+
+Origin receives fully resolved paths. The old two-argument ses_under_root
+call in policy.lsrk now needs transport's scan with two final pages.
+See oracle/resolved_root.lsrk for the call with no remaining retry.
+This helper is active in the joined source while origin adopts the new
+signature.
+
+The first inspect merge includes oracle/vectors.rs but lacks its capture.
+The lead built inspect with the group's stage function and --release
+--lean --emit-abi, used oracle/reference.py extract on the pinned tree
+and linked the unchanged vectors.rs against the release dependency set
+of exact-session. The 86 emitted records are in
+oracle/runs/inspect-vectors.jsonl. The same binary passed one million
+generated target comparisons. Use the group's vectors as soon as its
+own capture lands. The root checks the studio board provider against
+archive and includes it once.
+
+## Repeatable engine creation for resident
+
+[EngineRegistry](shared/engine_registry.lsrk) is available for state.rs.
+Stage it beside types.lsrk. The factory can be invoked repeatedly.
+Each make has its own serial, even across a refused replay. A disposal
+acknowledgment is required before reusing a slot. The Post completion
+lends its typed verdict until the caller consumes it. See
+[the registry protocol](EXPORTS.md#resident-engine-registry) for request
+fields, release ordering and the two operations in the factory namespace.
+The standalone consumer exercises both commit and rollback. It rejected
+28 of 28 sampled faults. This publishes the shared interface. The live
+State adapter still needs the repeatable Rust host closure and typed pools.
+
+[registry_join.lsrk](registry_join.lsrk) now supplies ses_registry_rebuild
+when resident is in the combined library. This is the single publication
+call described in step three of the registry protocol. Code 1 keeps the
+candidate during a reset buffer retry. A stale key, active loan or actor
+mismatch returns 2 before publication. Initialize the release output to
+an empty request and dispatch only a nonzero serial. The joined test
+passes an actual Post verdict through ses_resident_complete, refuses a
+changed release and then accepts a fresh replay after a capacity retry.

@@ -11,3 +11,9 @@ session.lsrk
 bodies.lsrk
 margin.lsrk
 arguments.lsrk
+loans.lsrk
+document_view.lsrk
+field_facts.lsrk
+selection.lsrk
+metrics.lsrk
+assembly.lsrk

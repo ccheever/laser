@@ -1,0 +1,455 @@
+{
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "commands": [
+    "$LASER --version",
+    "$LASER build api.lsrk --release --lean --emit-abi abi --static-lib libga.a",
+    "rustc --version",
+    "cargo build --offline --locked --features readings -p exact-game-android --message-format=json",
+    "rustc oracle/adapter/probes.rs.in, then skip, perturb after K and substitute the reference observation per export",
+    "rustc -O -C overflow-checks=yes oracle/hypot.rs with Cargo libm and libga.a",
+    "./hypot",
+    "rustc oracle/overflow.rs with Cargo artifacts and libga.a -C overflow-checks=yes -C debug-assertions=yes",
+    "rustc oracle/overflow.rs with Cargo artifacts and libga.a -C overflow-checks=yes -C debug-assertions=no",
+    "rustc oracle/overflow.rs with Cargo artifacts and libga.a -C overflow-checks=no -C debug-assertions=yes",
+    "rustc oracle/overflow.rs with Cargo artifacts and libga.a -C overflow-checks=no -C debug-assertions=no",
+    "rustc -O -C overflow-checks=yes oracle/answers.rs with Cargo artifacts and libga.a",
+    "./answers",
+    "cargo build --offline --locked --example bake_shaders -p exact-game-android --features readings --message-format=json",
+    "rustc -O -C overflow-checks=yes oracle/grammar.rs with original parser and example dependencies",
+    "./grammar 1000000",
+    "cargo build --offline --locked --example bake_shaders -p exact-game-android --features readings",
+    "$LASER test test.lsrk --json",
+    "$LASER test test.lsrk --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER verify api.lsrk --target=native64 --lean --json",
+    "$LASER verify api.lsrk --target=wasm32 --lean --json",
+    "LASER_WASM_CC=oracle/wasm-cc.sh (Clang -mbulk-memory)",
+    "$LASER build test.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 --wasm-export laser_test_ga_pressure --wasm-export laser_test_ga_keys --wasm-export laser_test_ga_facts --wasm-export laser_test_ga_adjustment --wasm-export laser_test_ga_audio --wasm-export laser_test_ga_vulkan --wasm-export laser_test_ga_surface --wasm-export laser_test_ga_save --wasm-export laser_test_ga_save_refusals --wasm-export laser_test_ga_short_header --wasm-export laser_test_ga_open --wasm-export laser_test_ga_pump --wasm-export laser_test_ga_wake --wasm-export laser_test_ga_carrier --wasm-export laser_test_ga_host --wasm-export laser_test_ga_input --wasm-export laser_test_ga_focus_credit --wasm-export laser_test_ga_first_down_credit --wasm-export laser_test_ga_hosted --wasm-export laser_test_ga_ring --wasm-export laser_test_ga_lines --wasm-export laser_test_ga_ticks --wasm-export laser_test_ga_bake --wasm-export laser_test_ga_argument_state --wasm-export laser_test_ga_dispatch --wasm-export laser_test_ga_dispatch_loss --wasm-export laser_test_ga_dispatch_boundaries --wasm-export laser_test_ga_lifecycle_records --wasm-export laser_test_ga_contacts --wasm-export laser_test_ga_contact_reuse --wasm-export laser_test_ga_key_grow --wasm-export laser_test_ga_samples --wasm-export laser_test_ga_subscriber --wasm-export laser_test_ga_wrapped --wasm-export laser_test_ga_file_vectors --wasm-export laser_test_ga_file_errors --wasm-export laser_test_ga_target --wasm-export laser_test_ga_product --wasm-export laser_test_ga_product_stopped --wasm-export laser_test_ga_output_slots -o test.wasm",
+    "node ./oracle/run.mjs",
+    "cargo test --offline --locked --all-features -p exact-game-android -p exact-game-android-surface -p exact-game-android-surface-ffi --no-fail-fast -- --test-threads=1 --show-output",
+    "cargo build --offline --locked --all-features -p exact-game-android --example bake_shaders",
+    "cargo test --offline --locked --no-default-features -p exact-game-android -p exact-game-android-surface -p exact-game-android-surface-ffi --no-fail-fast -- --test-threads=1 --show-output",
+    "cargo build --offline --locked --no-default-features -p exact-game-android --example bake_shaders",
+    "Run the same Rust oracle in the mixed workspace and compare all library vector bytes",
+    "cargo build --offline --locked --features readings -p exact-game-android --message-format=json",
+    "rustc -O -C overflow-checks=yes oracle/answers.rs with Cargo artifacts and libga.a",
+    "./answers",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json"
+  ],
+  "base_snapshot": "007",
+  "vendor": [
+    "android/shell/input.lsrk",
+    "android/shell/view.lsrk",
+    "base/fields.lsrk",
+    "base/libm/libm-LICENSE.txt",
+    "base/libm/roots.lsrk",
+    "base/number.lsrk",
+    "base/text.lsrk",
+    "game/data/digest.lsrk",
+    "game/data/text.lsrk",
+    "game/data/types.lsrk",
+    "game/host/types.lsrk",
+    "game/host/view.lsrk",
+    "game/session/data.lsrk"
+  ],
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "public_substitutions_refused": [
+    "ga_audio",
+    "ga_delay",
+    "ga_facts",
+    "ga_key",
+    "ga_pressure",
+    "ga_thermal",
+    "ga_trim"
+  ],
+  "binding_skips_refused": [
+    "ga_thermal",
+    "ga_trim",
+    "ga_pressure",
+    "ga_facts",
+    "ga_key",
+    "ga_delay",
+    "ga_audio",
+    "ga_caps",
+    "ga_detach",
+    "ga_surface",
+    "ga_header",
+    "ga_encode",
+    "ga_number",
+    "ga_begin",
+    "ga_save",
+    "ga_picture",
+    "ga_settled",
+    "ga_overflow",
+    "ga_edge",
+    "ga_flush",
+    "ga_room",
+    "ga_lease",
+    "ga_drive",
+    "ga_wait",
+    "ga_carrier",
+    "ga_resume",
+    "ga_post",
+    "ga_front",
+    "ga_finish",
+    "ga_clear",
+    "ga_contact",
+    "ga_record",
+    "ga_snapshot",
+    "ga_lost",
+    "ga_leaf",
+    "ga_io_code",
+    "ga_reason",
+    "ga_sequence",
+    "ga_output",
+    "ga_slot",
+    "ga_keep",
+    "ga_drain",
+    "ga_density",
+    "ga_input",
+    "ga_holds",
+    "ga_derived",
+    "ga_focus",
+    "ga_pad_event",
+    "ga_key_event",
+    "ga_tail",
+    "ga_touch",
+    "ga_choose",
+    "ga_make",
+    "ga_host_facts",
+    "ga_pointer",
+    "ga_device",
+    "ga_axis",
+    "ga_ring",
+    "ga_observe",
+    "ga_readings",
+    "ga_ticks",
+    "ga_line",
+    "ga_target",
+    "ga_launch",
+    "ga_bake",
+    "ga_game"
+  ],
+  "binding_substitutions_refused": 66,
+  "hypot": "hypot vs libm 0.2.16 exact 1000000, platform ULP counts {0: 968148, 1: 31852}, different fallback decisions 120 of 470621",
+  "ring_overflow": {
+    "-C overflow-checks=yes -C debug-assertions=yes": "panic=true counts=(18446744073709551615, 18446744073709551613) kept=[77, 0]",
+    "-C overflow-checks=yes -C debug-assertions=no": "panic=true counts=(18446744073709551615, 18446744073709551613) kept=[77, 0]",
+    "-C overflow-checks=no -C debug-assertions=yes": "panic=false counts=(0, 18446744073709551614) kept=[0, 77]",
+    "-C overflow-checks=no -C debug-assertions=no": "panic=false counts=(0, 18446744073709551614) kept=[0, 77]"
+  },
+  "native_oracle": [
+    "host facts, pointer, axis and motion float combinations 1331",
+    "tick text differential 1000000",
+    "header and sequence differential 1000000 each",
+    "facts 123004"
+  ],
+  "grammar": "CLI, game lookup and registration comparisons each 1000000, refusal counts [0, 386461, 2239, 277902, 73406, 121160]",
+  "example_successful_write": false,
+  "contacts_preconditions": 2,
+  "outputs_preconditions": 2,
+  "vectors": {
+    "pressure": 545,
+    "keys": 167,
+    "facts": 199,
+    "audio": 436,
+    "vulkan": 116,
+    "save": 80,
+    "pump": 274,
+    "host": 105,
+    "input": 932,
+    "hosted": 96,
+    "readings": 68,
+    "bake": 16,
+    "dispatch": 288,
+    "contacts": 768,
+    "ring": 240,
+    "files": 32
+  },
+  "three_arm_tests": 40,
+  "native64": {
+    "approved": 564,
+    "residual": 390,
+    "functions": 200
+  },
+  "wasm32": {
+    "approved": 564,
+    "residual": 390,
+    "functions": 200
+  },
+  "wasm_tests": 40,
+  "mixed_tests": {
+    "--all-features": {
+      "passed": 179,
+      "ignored": 0,
+      "not_run": {
+        "not run, no Vulkan device: Vulkan generation 0 cannot serve generation 1 (Vulkan loader: libvulkan.so.1: cannot open shared object file: No such file or directory); fix: open the next generation with a fresh surface": 80
+      },
+      "passed_by_binary": [
+        28,
+        45,
+        6,
+        3,
+        2,
+        26,
+        5,
+        29,
+        20,
+        4,
+        10,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "example": 16
+    },
+    "--no-default-features": {
+      "passed": 179,
+      "ignored": 0,
+      "not_run": {
+        "not run, no Vulkan device: Vulkan generation 0 cannot serve generation 1 (Vulkan loader: libvulkan.so.1: cannot open shared object file: No such file or directory); fix: open the next generation with a fresh surface": 80
+      },
+      "passed_by_binary": [
+        28,
+        45,
+        6,
+        3,
+        2,
+        26,
+        5,
+        29,
+        20,
+        4,
+        10,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "example": 16
+    }
+  },
+  "dependent": "Both Android-only packages have no tests. Rung 3 unavailable.",
+  "mixed_library_vectors": 4346,
+  "mutants_refused": [
+    "product",
+    "target",
+    "outputs",
+    "pressure",
+    "keys",
+    "facts",
+    "audio",
+    "vulkan",
+    "save",
+    "pump",
+    "host",
+    "input",
+    "hosted",
+    "readings",
+    "bake",
+    "carrier",
+    "dispatch",
+    "contacts",
+    "ring",
+    "files"
+  ],
+  "rungs": {
+    "1": {
+      "verified": [
+        "native64",
+        "wasm32"
+      ],
+      "functions": 200
+    },
+    "2": {
+      "rows": 4362,
+      "tests": 40,
+      "builds": [
+        "optimized",
+        "sanitizer with forced checks",
+        "Pilot"
+      ],
+      "mutants": 20
+    },
+    "3": {
+      "achieved": false,
+      "mixed": true,
+      "reason": "Android dependents have zero tests and the overlay retains Rust bodies."
+    }
+  },
+  "sweep_inputs": {
+    "product": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "d9beee62a3fc0d846ee9dca41e4de5058061c7c9a8f51630ff2b3f2884eaf307"
+    },
+    "target": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "d9ba9edfc6380e8e4ebc82abf2a4d697862a14efa719640c10263904b3727c04"
+    },
+    "outputs": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "4547be459b813cbfcc753954138651dbbc859c29542d7d5ef936dfaffcae0a60"
+    },
+    "pressure": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "9e8a9e1b2241fa46dd2084fd6a8e90f35f03ec14fff5d55ace3888d1b268bb10"
+    },
+    "keys": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "5ad8cb7f76f95377a4a8e8e8e85364474d7cb70c2d6b5d47272aad2269ca6710"
+    },
+    "facts": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "42eab68794c818a0ff274bd5310fea2a140496fa8bb00a4dd711b44f549ee1eb"
+    },
+    "audio": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "c8ca2251e2321a9361af401471c2f7546fe5a8540aad7923fa9f8562387e516d"
+    },
+    "vulkan": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "d5f90036878472b7b270e37ff1f395e8550eafff6888e526298af1122f6bd236"
+    },
+    "save": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "eca077edb05d4044446ba320743a99f082e24a15108e1fb456cec75df73e4a1c"
+    },
+    "pump": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "22d793855c412ca793d08e137598d4ddd328f9485f209182701f1921cfacde57"
+    },
+    "host": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "841735cbd086b743bc9110b2bd6d10c6b09dd88ff40240efaa2b771012c89267"
+    },
+    "input": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "e04f520f9ac567e8e1c2abfa98e42fdaefa8861c32d23586defd15324396e6c6"
+    },
+    "hosted": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "51edb1d62bea32cb1bcbc3d04dfbb6a74cf11301103645734522c73c94894598"
+    },
+    "readings": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "58e1bd3f5e898b931cacaf9ea3f3b24c8e8798ba79f4f9f66520011ab1db0027"
+    },
+    "bake": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "c1b757095553c229b2cd50cc20acdba160c74b0817fff17fba06fde54816d4b6"
+    },
+    "carrier": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "601a788f42cb40bf3b87a925fa3be8035a43303b92d384b410ee66e45b11f83f"
+    },
+    "dispatch": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "5d7855f50933a205798a06612b9b83a752e1061ef545808a12a927d359c2c9e0"
+    },
+    "contacts": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "83e9c1e45f0ed8d7449599305523d5fc2ae3d6962b59a960d3af6b8afdbef847"
+    },
+    "ring": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "89c570839c7c9a608fa47b6f1f440037b7cf59b863ff0218dadb7666d096d064"
+    },
+    "files": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "907739c31f1c1827e14704da8fbfdc84828cb52c6bf409e7a5eae65273cf45fd"
+    }
+  },
+  "archived_kmutate_sweeps": {
+    "product": {
+      "refused": 40
+    },
+    "target": {
+      "refused": 10
+    },
+    "outputs": {
+      "refused": 18
+    },
+    "pressure": {
+      "refused": 40
+    },
+    "keys": {
+      "refused": 8
+    },
+    "facts": {
+      "refused": 40
+    },
+    "audio": {
+      "refused": 40
+    },
+    "vulkan": {
+      "refused": 39,
+      "SURVIVED": 1
+    },
+    "save": {
+      "refused": 39,
+      "SURVIVED": 1
+    },
+    "pump": {
+      "refused": 38,
+      "SURVIVED": 2
+    },
+    "host": {
+      "refused": 18
+    },
+    "input": {
+      "refused": 40
+    },
+    "hosted": {
+      "refused": 38,
+      "SURVIVED": 2
+    },
+    "readings": {
+      "refused": 40
+    },
+    "bake": {
+      "refused": 40
+    },
+    "carrier": {
+      "refused": 40
+    },
+    "dispatch": {
+      "refused": 39,
+      "SURVIVED": 1
+    },
+    "contacts": {
+      "refused": 40
+    },
+    "ring": {
+      "refused": 40
+    },
+    "files": {
+      "refused": 39,
+      "SURVIVED": 1
+    }
+  },
+  "sweep_recipe": "kmutate FILE.lsrk --root . --run \"./check.sh replay FILE\" --out FILE.tsv"
+}

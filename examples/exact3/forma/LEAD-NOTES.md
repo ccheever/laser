@@ -201,6 +201,63 @@ probe inherits another probe's replacements. The appended record's
 `params` and `tokens` are table handles for lower's `cl_design_probe`
 when the same loan also holds the merged design. The complete record
 is usable directly as well. Pass the resulting design index and the
-same probe key to both `forma_folds_begin` and `forma_probe_fold`.
+same probe key to `forma_check_probe` in [probe.lsrk](shared/probe.lsrk).
+The checker builds the parameter index, evaluates references, runs
+the dial and icon checks and seals the reply in the existing result
+arena. Give it lower's declarations and the vocabulary. It reads the
+selected values directly from the materialized rows. A diagnostic
+header has no corresponding `FormaFolding`. Read it using
+`forma_folds_error`. The sample [K caller](shared/test_probe.lsrk)
+checks two presentations of Card.gap and a refused third value.
+`./shared/check.sh lower` additionally exercises lower's own calls.
+Run `python3 oracle/vendor.py "$destination"` to stage the generated
+checker sibling with the parser and shared sources.
 See [EXPORTS.md](EXPORTS.md#design-package-and-override-materialization)
 for byte offsets and lifetime rules.
+
+### Contract CLI parse cache
+
+Use the [Design and Folding loan](EXPORTS.md#design-and-folding) as
+the value of `cli_cache_handle` for a design. Register the parsed
+index and the source bytes once per source version. The immutable
+digest can be read before the checker completes. Bind only the
+selected fold from that design, and check the generation on every
+read after a cache hit. Look up a parameter by its resolved token
+name. For theme names and source diagnostics, walk materialized
+frames and dereference their original handles in the Design loan.
+Use `./shared/check.sh cli` to run the cache integration example.
+
+### Contract CLI transfer providers
+
+Use the [transfer journal](EXPORTS.md#dtcg-and-pen) with the same
+generation arena as the cache. Use one revision and serial through
+the export, import or re-import operation. The job carries the chosen
+baseline into the result. A Pen reply needs the follow-up marks call
+before publication, including the case with no marks. Do not claim a
+whole importer or exporter row merely for moving the callback. The
+stock examples still call the original provider bodies until those
+groups land.
+
+### Adoption of source groups
+
+The three theme importers now share `FormaOrigins`. Astryx is the
+first complete row at this boundary, 575 lines. The shadcn and
+Tailwind checks now also cover the sheet and shadcn callbacks.
+These two rows add 1,967 source lines at rung 3. Reuse the settlement directory directly for
+ordered source groups and keep its loan alive across any check.
+
+### shadcn and Tailwind
+
+Use FormaSheet for both block readers. Do not reconstruct counts
+after executing the commands. The shared literal and draft operations
+own retries and early stopping. The packed theme axis supplies the
+ownership name even without a new axis. See the tests beside each
+module for exact-size loans and misses.
+
+### DTCG reader
+
+Use [the exchange tape](dtcg/NOTES.md) throughout token collection.
+Resolve inherited references against the original root. Preserve
+member order and work charges even for a parent whose keys are all
+overridden. The CLI transfer keeps the same generation and baseline
+until a complete import is available.

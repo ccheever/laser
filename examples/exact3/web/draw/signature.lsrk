@@ -30,12 +30,27 @@ fn web_draw_key(s: Slice[u8],state: Slice[u32],name: Slice[u8]) -> bool:
 	return length==as_i64(name.len) and web_draw_matches(s: tmp.as_slice(),at: 0,word: name)
 
 // serde_json consumes the closing brace of an externally tagged enum
-// directly. A stray byte there is diagnosed before advancing past it.
+// directly. Any other byte there is "expected value" at that byte, before
+// the reader advances past it; the end of input keeps the reader's error.
 fn web_draw_enum_end(s: Slice[u8],edit state: Slice[u32]) -> bool:
+	let before=state[0]
 	if base_pull(s:,edit state:)==4: return true
-	if state[7]==22 and state[0]>0:
-		state[0]=state[0]-1
+	if state[7]!=0 and state[7]!=22: return false
+	var at=before
+	while at<s.len and (s[at]==32 or s[at]==9 or s[at]==10 or s[at]==13): at+=1
+	if at<s.len:
+		state[0]=at
 		state[7]=24
+	return false
+
+// deserialize_enum peeks a value that is neither a string nor a map, or
+// a map that does not start with a variant name, and refuses it at that
+// byte. Code 51 prints like 24 but is semantic, so inside an untagged
+// ListItem the list error replaces it as serde does.
+fn web_draw_expected_value(edit state: Slice[u32]) -> bool:
+	if state[7]==0:
+		state[0]=state[3]+1
+		state[7]=51
 	return false
 
 fn web_draw_read_scalar(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -> bool:
@@ -46,9 +61,11 @@ fn web_draw_read_scalar(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8])
 		if web_draw_key(s:,state:,name: b"Text"): return buf.push(1)
 		if web_draw_key(s:,state:,name: b"Boolean"): return buf.push(3)
 		return web_draw_parse_issue(edit state:,code: 46)
-	if tag!=3 or base_pull(s:,edit state:)!=5: return false
+	if tag!=3: return web_draw_expected_value(edit state:)
+	if base_pull(s:,edit state:)!=5: return web_draw_expected_value(edit state:)
 	if not web_draw_key(s:,state:,name: b"Enum"): return web_draw_parse_issue(edit state:,code: 46)
-	if base_pull(s:,edit state:)!=1: return false
+	let open=base_pull(s:,edit state:)
+	if open!=1: return web_draw_wrong(edit state:,tag: open,expected: 2)
 	if not buf.push(2): return false
 	let at=buf.len
 	if not web_draw_put(edit buf:, s: b"\x00\x00\x00\x00"): return false
@@ -56,7 +73,8 @@ fn web_draw_read_scalar(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8])
 	while true:
 		let word=base_pull(s:,edit state:)
 		if word==2: break
-		if word!=6 or not web_draw_string(s:,state:,edit buf:): return false
+		if word!=6: return web_draw_wrong(edit state:,tag: word,expected: 4)
+		if not web_draw_string(s:,state:,edit buf:): return false
 		n+=1
 	return web_draw_set32(edit buf:,at:,n:) and web_draw_enum_end(s:,edit state:)
 
@@ -68,11 +86,22 @@ fn web_draw_skip(s: Slice[u8],edit state: Slice[u32]) -> bool:
 		if state[1]==depth: return true
 	return false
 
+// An ignored field's value as serde_json's ignore_value reads it: after a
+// comma it reads a value in an array and a key in an object, so a trailing
+// comma is "expected value" or "key must be a string" at the closing byte.
+fn web_draw_ignore(s: Slice[u8],edit state: Slice[u32]) -> bool:
+	if web_draw_skip(s:,edit state:): return true
+	if state[7]==32 and state[1]!=0:
+		state[7]=24
+		if s[state[7+state[1]]]==123: state[7]=30
+	return false
+
 fn web_draw_read_item(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -> bool:
 	if web_draw_key(s:,state:,name: b"Scalar"):
 		return web_draw_read_scalar(s:,edit state:,edit buf:) and web_draw_enum_end(s:,edit state:)
 	if not web_draw_key(s:,state:,name: b"Record"): return web_draw_parse_issue(edit state:,code: 47)
-	if base_pull(s:,edit state:)!=1: return false
+	let open=base_pull(s:,edit state:)
+	if open!=1: return web_draw_wrong(edit state:,tag: open,expected: 2)
 	if not buf.push(7): return false
 	let at=buf.len
 	if not web_draw_put(edit buf:, s: b"\x00\x00\x00\x00"): return false
@@ -80,10 +109,10 @@ fn web_draw_read_item(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -
 	while true:
 		let pair=base_pull(s:,edit state:)
 		if pair==2: break
-		if pair!=1: return false
+		if pair!=1: return web_draw_wrong(edit state:,tag: pair,expected: 3)
 		let field=base_pull(s:,edit state:)
 		if field==2: return web_draw_parse_issue(edit state:,code: 49)
-		if field!=6: return false
+		if field!=6: return web_draw_wrong(edit state:,tag: field,expected: 4)
 		if not web_draw_string(s:,state:,edit buf:): return false
 		if not web_draw_read_scalar(s:,edit state:,edit buf:): return false
 		if base_pull(s:,edit state:)!=2: return false
@@ -111,7 +140,8 @@ fn web_draw_read_args(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -
 		let object=base_pull(s:,edit state:)
 		if object==2: return true
 		if object==6: return web_draw_parse_issue(edit state:,code: 47)
-		if object!=3 or base_pull(s:,edit state:)!=5: return false
+		if object!=3: return web_draw_expected_value(edit state:)
+		if base_pull(s:,edit state:)!=5: return web_draw_expected_value(edit state:)
 		var depth: u32=0
 		var outer: u32=0
 		while web_draw_key(s:,state:,name: b"List"):
@@ -131,8 +161,11 @@ fn web_draw_read_args(s: Slice[u8],edit state: Slice[u32],edit buf: Arena[u8]) -
 		while depth!=0:
 			depth-=1
 			if legacy[depth]!=0:
-				if not web_draw_skip(s:,edit state:) or base_pull(s:,edit state:)!=2: return false
-			if base_pull(s:,edit state:)!=4: return false
+				if not web_draw_skip(s:,edit state:): return false
+				if base_pull(s:,edit state:)!=2: return web_draw_list_error(s:,edit state:,start: outer)
+			if depth==0:
+				if not web_draw_enum_end(s:,edit state:): return false
+			else if base_pull(s:,edit state:)!=4: return false
 	return false
 
 fn web_draw_skip_field(s: Slice[u8], edit state: Slice[u32]) -> bool:
@@ -140,7 +173,7 @@ fn web_draw_skip_field(s: Slice[u8], edit state: Slice[u32]) -> bool:
 	while true:
 		let end=base_skip_field(s:,edit state:,edit stack: stack.as_mut_slice())
 		if end>=0: return true
-		if end!=-1: return web_draw_skip(s:,edit state:)
+		if end!=-1: return web_draw_ignore(s:,edit state:)
 		let amount=stack.len/2+8
 		for i in 0..<amount:
 			if not stack.push(0): return false
@@ -150,7 +183,11 @@ fn web_draw_parse_issue(edit state: Slice[u32],code: u32) -> bool:
 	if state[7]==0: state[7]=code
 	return false
 
+// expected: 0 struct Layout, 1 u32, 2 a sequence, 3 a tuple of size 2,
+// 4 a string. serde_json reports a map or sequence of the wrong type
+// before its opening bracket and any other value after its last byte.
 fn web_draw_wrong(edit state: Slice[u32],tag,expected: u32) -> bool:
+	if state[7]==0 and (tag==1 or tag==3): state[0]=state[3]
 	return web_draw_parse_issue(edit state:,code: 100+16*expected+tag)
 
 fn web_draw_version(s: Slice[u8],edit state: Slice[u32],edit version: u32) -> bool:
@@ -226,6 +263,7 @@ fn web_draw_problem(edit buf: Arena[u8],s: Slice[u8],state: Slice[u32]) -> bool:
 	if code==49: return web_draw_put(edit buf:,s: b"invalid length 0, expected a tuple of size 2")
 	if code==50: return web_draw_put(edit buf:,s: b"invalid length 1, expected a tuple of size 2")
 	if code==48: return web_draw_put(edit buf:,s: b"data did not match any variant of untagged enum ListItem")
+	if code==51: return web_draw_put(edit buf:,s: b"expected value")
 	if code<100: return web_draw_put(edit buf:,s: b"invalid layout")
 	let tag=(code-100)%16
 	if code==125 or code==126:
@@ -255,7 +293,9 @@ fn web_draw_problem(edit buf: Arena[u8],s: Slice[u8],state: Slice[u32]) -> bool:
 		if not buf.push(96): return false
 	if code<116: return web_draw_put(edit buf:,s: b", expected struct Layout")
 	if code<132: return web_draw_put(edit buf:,s: b", expected u32")
-	return web_draw_put(edit buf:,s: b", expected a sequence")
+	if code<148: return web_draw_put(edit buf:,s: b", expected a sequence")
+	if code<164: return web_draw_put(edit buf:,s: b", expected a tuple of size 2")
+	return web_draw_put(edit buf:,s: b", expected a string")
 
 fn web_draw_diagnostic(edit buf: Arena[u8],s: Slice[u8],state: Slice[u32]) -> bool:
 	if not web_draw_put(edit buf:,s: b"cannot read the module's layout signature: "): return false

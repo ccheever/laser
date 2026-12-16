@@ -50,6 +50,10 @@ def assembly(files):
     from providers import select
     providers=list(dict.fromkeys(p.parent/"PROVIDERS" for p in files if (p.parent/"PROVIDERS").is_file()))
     pieces = [library()]
+    if any(p.name=="generation.lsrk" and p.parent.name=="shared" for p in files):
+        # Join the two-space vendor in the same indentation dialect.
+        digest=Path("vendor/base/digest.lsrk").read_text()
+        pieces.append(re.sub(r"(?m)^(?:  )+",lambda m: "\t"*(len(m[0])//2),digest))
     if providers:
         pieces.append(select(providers, {"base_scalar", "base_validate", "base_whitespace", "base_flags", "base_digits"}))
     for p in files:
@@ -75,7 +79,8 @@ def combined(files):
     # group depends on them. Include each production module exactly once.
     siblings = sorted(p for p in (Path.cwd() / "shared").glob("*.lsrk")
                       if not p.name.startswith("test_") and p not in files)
-    return assembly([*files, *siblings])
+    helpers=sorted(Path("shared/probe").glob("*.lsrk"))
+    return assembly([*files, *siblings, *helpers])
 
 
 def through(group):

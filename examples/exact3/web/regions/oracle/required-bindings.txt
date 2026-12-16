@@ -1,9 +1,11 @@
 web_region_cold_emit
 web_region_draft
+web_regions_action_view
 web_regions_addressed
 web_regions_admit_stack
 web_regions_alias
 web_regions_alternatives
+web_regions_ancestry
 web_regions_attach_stack
 web_regions_can_defer
 web_regions_capture
@@ -12,16 +14,19 @@ web_regions_complete_guard
 web_regions_continuation
 web_regions_cover
 web_regions_declaration
-web_regions_direct
+web_regions_direct_code
+web_regions_events
+web_regions_files
 web_regions_fragment
 web_regions_frames
 web_regions_guard_step
 web_regions_guard_test
 web_regions_guards
 web_regions_handlers
+web_regions_included
 web_regions_install
+web_regions_link_view
 web_regions_literal
-web_regions_literal_action
 web_regions_literal_arm
 web_regions_literal_binding
 web_regions_literal_plan
@@ -29,6 +34,7 @@ web_regions_literal_route
 web_regions_loader
 web_regions_loader_error
 web_regions_loader_from
+web_regions_manifest
 web_regions_map
 web_regions_module
 web_regions_name_guard
@@ -38,8 +44,12 @@ web_regions_opening
 web_regions_overlap
 web_regions_own
 web_regions_pairs
+web_regions_paths
+web_regions_pattern
 web_regions_preflight
 web_regions_press_targets
+web_regions_query
+web_regions_quiet
 web_regions_quote_rows
 web_regions_read
 web_regions_requests
@@ -50,6 +60,7 @@ web_regions_rows
 web_regions_samples
 web_regions_scalar
 web_regions_scalar_admit
+web_regions_settled
 web_regions_share_url
 web_regions_site
 web_regions_sri
@@ -61,3 +72,4 @@ web_regions_view
 web_regions_views
 web_regions_visit
 web_regions_visit_request
+web_regions_walk

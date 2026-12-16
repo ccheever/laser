@@ -12,3 +12,4 @@ redirect.lsrk	19	<	<=	Four bytes can only encode the host length. Even an empty 
 redirect.lsrk	22	>	>=	When the host consumes all remaining input, the port is absent. Line 28 denies that record either way.
 native.lsrk	204	limit/cost<count	limit/cost<=count	At equality the assignment writes the existing count. The other less-than on this line is covered separately by the saturated elapsed-time vector.
 wire.lsrk	133	cmp<=0	cmp<0	On equal keys the old entry is skipped. Inserting before the next greater key or at the end produces the same sorted object.
+codec.lsrk	23	<	<=	All field lists are nonempty with no trailing comma. After the last field p is names.len+1. At intermediate boundaries p is strictly less than names.len.

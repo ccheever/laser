@@ -1,0 +1,109 @@
+from "publish.lsrk" import ct_publish_begin, ct_publish_type, ct_publish_expression, ct_publish_finish, ct_expression_tags
+from "checked.lsrk" import CtCheckedExpr, CtRefusalSite, CtFileLease, ct_checked_find, ct_checked_expression, ct_checked_refusal
+
+pub fn test_ct_publish_owner() -> bool:
+	var f: FixedArray[u32,7]=fixed_new()
+	var t: FixedArray[u32,7]=fixed_new()
+	var b: FixedArray[u32,1]=fixed_new()
+	var e: FixedArray[u32,9]=fixed_new()
+	var data: FixedArray[u32,8]=fixed_new()
+	var walk: FixedArray[u32,6]=fixed_new()
+	var zero: FixedArray[u32,1]=fixed_new()
+	let nil=zero.as_slice().take(0)
+	t[1]=91
+	if ct_publish_begin(edit file: f.as_mut_slice(),edit types: t.as_mut_slice(),generation: 7,authored: 4294967295,expanded: 19,directory: 30)!=0: return false
+	if t[1]!=91: return false
+	if ct_publish_begin(edit file: f.as_mut_slice(),edit types: t.as_mut_slice(),generation: 4294967295,authored: 18,expanded: 19,directory: 30)!=0: return false
+	t[1]=22
+	if ct_publish_begin(edit file: f.as_mut_slice(),edit types: t.as_mut_slice(),generation: 7,authored: 18,expanded: 19,directory: 30)!=1: return false
+	var edges: FixedArray[u32,1]=fixed_new()
+	if ct_publish_type(file: f.as_slice(),edit types: t.as_mut_slice(),edit edges: edges.as_mut_slice(),generation: 7,tag: 3,first: 0,aux: 0,items: nil)!=0: return false
+	if t[1]!=1 or t[3]!=3: return false
+	data[0]=11
+	data[1]=2
+	data[2]=42
+	data[3]=6
+	data[4]=4294967295
+	data[5]=6
+	data[6]=3
+	walk[3]=2
+	walk[5]=14
+	if ct_publish_expression(edit file: f.as_mut_slice(),edit entries: e.as_mut_slice(),types: t.as_slice(),generation: 7,meta: data.as_slice(),walk: walk.as_slice(),text: b"performanceNow")!=0: return false
+	data[4]=1
+	if ct_publish_expression(edit file: f.as_mut_slice(),edit entries: e.as_mut_slice(),types: t.as_slice(),generation: 7,meta: data.as_slice(),walk: walk.as_slice(),text: b"performanceNow")!=0: return false
+	data[4]=0
+	var long: FixedArray[u32,9]=fixed_new()
+	if ct_publish_expression(edit file: f.as_mut_slice(),edit entries: e.as_mut_slice(),types: t.as_slice(),generation: 7,meta: long.as_slice(),walk: walk.as_slice(),text: b"performanceNow")!=0: return false
+	if ct_publish_expression(edit file: f.as_mut_slice(),edit entries: e.as_mut_slice(),types: t.as_slice(),generation: 7,meta: data.as_slice(),walk: nil,text: b"")!=0: return false
+	if ct_publish_expression(edit file: f.as_mut_slice(),edit entries: e.as_mut_slice(),types: t.as_slice(),generation: 7,meta: data.as_slice(),walk: walk.as_slice(),text: b"performanceNow")!=1: return false
+	if ct_publish_finish(edit file: f.as_mut_slice(),edit errors: b.as_mut_slice(),generation: 7,diagnostics: data.as_slice().take(0))!=1: return false
+	let answer=ct_checked_expression(file: f.as_slice(),entries: e.as_slice(),generation: 7,slot: 0)
+	if answer.purity!=2 or answer.external!=0 or answer.kind!=6 or answer.index!=3: return false
+	if answer.occurrence!=11 or answer.scope!=2 or answer.ty!=0 or answer.span!=6 or answer.expanded!=42: return false
+	if ct_publish_type(file: f.as_slice(),edit types: t.as_mut_slice(),edit edges: edges.as_mut_slice(),generation: 7,tag: 3,first: 0,aux: 0,items: data.as_slice().take(0))!=4294967293: return false
+	return ct_publish_finish(edit file: f.as_mut_slice(),edit errors: b.as_mut_slice(),generation: 7,diagnostics: data.as_slice().take(0))==0
+
+pub fn test_ct_publish_error() -> bool:
+	var f: FixedArray[u32,7]=fixed_new()
+	var t: FixedArray[u32,3]=fixed_new()
+	var e: FixedArray[u32,14]=fixed_new()
+	var r: FixedArray[u32,14]=fixed_new()
+	for i in 0..<14:
+		r[i]=i+9
+	if ct_publish_begin(edit file: f.as_mut_slice(),edit types: t.as_mut_slice(),generation: 6,authored: 2,expanded: 4294967295,directory: 4294967295)!=1: return false
+	if ct_publish_finish(edit file: f.as_mut_slice(),edit errors: e.as_mut_slice(),generation: 7,diagnostics: r.as_slice())!=0: return false
+	if ct_publish_finish(edit file: f.as_mut_slice(),edit errors: e.as_mut_slice(),generation: 6,diagnostics: r.as_slice().take(13))!=0: return false
+	r[7]=4294967295
+	if ct_publish_finish(edit file: f.as_mut_slice(),edit errors: e.as_mut_slice(),generation: 6,diagnostics: r.as_slice())!=0: return false
+	if f[6]!=0 or e[0]!=0: return false
+	r[7]=16
+	if ct_publish_finish(edit file: f.as_mut_slice(),edit errors: e.as_mut_slice(),generation: 6,diagnostics: r.as_slice())!=1: return false
+	let lease=ct_checked_find(file: f.as_slice(),generation: 6)
+	let err=ct_checked_refusal(file: f.as_slice(),errors: e.as_slice(),generation: 6,slot: 1)
+	if lease.status!=1 or lease.refusals!=2 or err.occurrence!=18: return false
+	for j in 0..<14:
+		if e[j]!=r[j]: return false
+	return true
+
+fn ct_probe_effect(s: Slice[u8],kind,mask,expected: u32) -> bool:
+	var words: FixedArray[u32,3]=fixed_new()
+	words[0]=kind
+	words[2]=s.len
+	return ct_expression_tags(walk: words.as_slice(),text: s,namespaces: mask)==expected
+
+pub fn test_ct_publish_effects() -> bool:
+	if not ct_probe_effect(s: b"go",kind: 2,mask: 0,expected: 6): return false
+	if not ct_probe_effect(s: b"now",kind: 2,mask: 0,expected: 6): return false
+	if not ct_probe_effect(s: b"pop",kind: 2,mask: 0,expected: 6): return false
+	if not ct_probe_effect(s: b"back",kind: 2,mask: 0,expected: 6): return false
+	if not ct_probe_effect(s: b"push",kind: 2,mask: 0,expected: 6): return false
+	if not ct_probe_effect(s: b"open",kind: 2,mask: 0,expected: 6): return false
+	if not ct_probe_effect(s: b"frame",kind: 2,mask: 0,expected: 6): return false
+	if not ct_probe_effect(s: b"reset",kind: 2,mask: 0,expected: 6): return false
+	if not ct_probe_effect(s: b"select",kind: 2,mask: 0,expected: 6): return false
+	if not ct_probe_effect(s: b"measure",kind: 2,mask: 0,expected: 6): return false
+	if not ct_probe_effect(s: b"replace",kind: 2,mask: 0,expected: 6): return false
+	if not ct_probe_effect(s: b"exactTime",kind: 2,mask: 0,expected: 6): return false
+	if not ct_probe_effect(s: b"performanceNow",kind: 2,mask: 0,expected: 6): return false
+	if not ct_probe_effect(s: b"xy",kind: 2,mask: 0,expected: 5): return false
+	if not ct_probe_effect(s: b"end",kind: 2,mask: 0,expected: 5): return false
+	if not ct_probe_effect(s: b"some",kind: 2,mask: 0,expected: 5): return false
+	if not ct_probe_effect(s: b"edits",kind: 2,mask: 0,expected: 5): return false
+	if not ct_probe_effect(s: b"joined",kind: 2,mask: 0,expected: 5): return false
+	if not ct_probe_effect(s: b"replaceX",kind: 2,mask: 0,expected: 5): return false
+	if not ct_probe_effect(s: b"elsewhere",kind: 2,mask: 0,expected: 5): return false
+	if not ct_probe_effect(s: b"performanceNot",kind: 2,mask: 0,expected: 5): return false
+	if not ct_probe_effect(s: b"fooaaaa",kind: 2,mask: 0,expected: 5): return false
+	if not ct_probe_effect(s: b"path",kind: 2,mask: 0,expected: 1): return false
+	if not ct_probe_effect(s: b"t",kind: 2,mask: 0,expected: 1): return false
+	if not ct_probe_effect(s: b"formatId",kind: 2,mask: 0,expected: 1): return false
+	if not ct_probe_effect(s: b"",kind: 2,mask: 0,expected: 5): return false
+	if not ct_probe_effect(s: b"now",kind: 1,mask: 0,expected: 2): return false
+	if not ct_probe_effect(s: b"now",kind: 0,mask: 0,expected: 1): return false
+	if not ct_probe_effect(s: b"pop",kind: 1,mask: 0,expected: 1): return false
+	if not ct_probe_effect(s: b"measure",kind: 1,mask: 0,expected: 1): return false
+	if not ct_probe_effect(s: b"posts",kind: 2,mask: 63,expected: 1): return false
+	if not ct_probe_effect(s: b"posts",kind: 2,mask: 64,expected: 0): return false
+	if not ct_probe_effect(s: b"posts",kind: 3,mask: 0,expected: 0): return false
+	if not ct_probe_effect(s: b"now",kind: 2,mask: 1,expected: 2): return false
+	return true

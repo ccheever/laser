@@ -1,0 +1,43 @@
+// This file is a separate importing consumer. The driver adds Rust cases.
+from "records.lsrk" import GdsGraph, GdsStatus
+from "shapes.lsrk" import gds_shape_encode
+from "gdr_fields.lsrk" import GdrField, gdr_id
+from "gdr_core.lsrk" import gdr_core_fields, gdr_core_register
+from "gdr_codec.lsrk" import gdr_graph
+
+fn shared_shape(name: Slice[u8], contacts: bool, expected: Slice[u8]) -> bool:
+	// Reject both a longer spelling with the same prefix and a different
+	// spelling of the same length, for every registered name.
+	var other: FixedArray[u8, 64]=fixed_new()
+	var query: FixedArray[GdrField, 1]=fixed_new()
+	if name.len==0 or name.len>=other.len: return false
+	for i in 0..<name.len:
+		other[i]=name[i]
+	if gdr_core_fields(name: other.as_slice().take(name.len+1), contacts:, edit rows: query.as_mut_slice())!=0: return false
+	other[0]=0
+	if gdr_core_fields(name: other.as_slice().take(name.len), contacts:, edit rows: query.as_mut_slice())!=0: return false
+	var graph=gdr_graph()
+	var words: FixedArray[u64, 5132]=fixed_new()
+	var bytes: FixedArray[u8, 4096]=fixed_new()
+	var dst: FixedArray[u8, 640]=fixed_new()
+	let result=gdr_core_register(name:, contacts:, edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+	if result.code!=0 or graph.shapes!=1 or graph.bytes==0: return false
+	let n=gds_shape_encode(graph:, words: words.as_slice(), shape: result.shape, edit dst: dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+@export_abi
+pub fn test_shared_descriptor() -> bool:
+	var graph=gdr_graph()
+	var words: FixedArray[u64, 256]=fixed_new()
+	var bytes: FixedArray[u8, 512]=fixed_new()
+	var rows: FixedArray[GdrField, 4]=fixed_new()
+	if gdr_core_fields(name: b"Inbound", contacts: false, edit rows: rows.as_mut_slice())!=4: return false
+	if rows[0].id!=gdr_id(b"Inbound") or rows[1].flags!=4 or rows[2].flags!=4 or rows[3].flags!=0: return false
+	if gdr_core_fields(name: b"Pending", contacts: true, edit rows: rows.as_mut_slice())!=84: return false
+	if rows[0].id!=gdr_id(b"Inbound"): return false
+	if gdr_core_fields(name: b"Unknown", contacts: true, edit rows: rows.as_mut_slice())!=0: return false
+	let absent=gdr_core_register(name: b"Unknown", contacts: false, edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+	if absent.code!=9 or graph.shapes!=0: return false
+	let short=gdr_core_register(name: b"Pending", contacts: false, edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+	if short.code!=8 or short.words!=3532 or graph.words!=0 or graph.bytes!=0: return false
+	return shared_shape(name: b"Identity", contacts: false, expected: b"\x0f\x9b\xfe\x12\xd3\x73\x35\xd6\x94\x02\x00\x00\x00\x00\x00\x00\x00\x04\x01\x00\x00\x00\x04")

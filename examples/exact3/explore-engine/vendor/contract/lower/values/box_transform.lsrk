@@ -1,0 +1,243 @@
+// Shared vocabulary text from the pinned lowerer.
+const CL_VALUES_TRANSFORM: Slice[u8]=b"`transform` on a box is the individual `translate`, `rotate` and `scale` properties: a value made of those functions, each at most once, in that order (CSS applies the rows translate, then rotate, then scale: CSS Transforms 2 \xc2\xa76.1) lowers to the rows it equals, so `transform=\x22translate(0px, 25px)\x22` is `translate=\x220px 25px\x22`, `transform=\x22scale(0.8)\x22` is `scale=0.8`, and `transform=\x22translate(10px) rotate(45deg) scale(1.5)\x22` is all three; `none` is no row. The rest of the property is deferred on a box (LLP 1055.000 D5) and accepted only on SVG elements: `matrix`, a skew, a per-axis or 3D scale, a 3D function, a function repeated, functions in another order (`scale(2) translate(10px)` is not `translate(10px) scale(2)`), and a bound string the compiler cannot read; here "
+
+const CL_VALUES_NO_FACTOR: u64=0xffffffffffffffff
+const CL_VALUES_BOX_NAMES: Slice[u8]=b"translaterotatescale"
+fn cl_values_box_name(i: u32) -> u64:
+  if i==1: return cl_values_range(a: 0, b: 9)
+  if i==2: return cl_values_range(a: 9, b: 15)
+  return cl_values_range(a: 15, b: 20)
+
+fn cl_values_factor(s: Slice[u8]) -> u64:
+  let percent=s.len!=0 and s[s.len-1]==37
+  var end=s.len
+  if percent: end-=1
+  let n=num_parse_f64(s.take(end))
+  if n.status!=0 or (n.bits&0x7ff0000000000000)==0x7ff0000000000000: return CL_VALUES_NO_FACTOR
+  if percent: return f64_to_bits(f64_from_bits(n.bits)*0.01)
+  return n.bits
+
+fn cl_values_box_error(fmt, a, b: Slice[u8], edit dst: Slice[u8]) -> u64:
+  let pos=cl_put(edit dst:, pos: 0, part: CL_VALUES_TRANSFORM)
+  let n=cl_values_format(edit dst:, pos:, fmt:, a:, b:, c: b"", d: b"", e: b"", f: b"")
+  return cl_values_height_result(tag: 2, n:)
+
+fn cl_values_box_unknown(name: Slice[u8], edit dst: Slice[u8]) -> u64:
+  if sc_ci(a: name, b: b"scalex") or sc_ci(a: name, b: b"scaley") or sc_ci(a: name, b: b"scalez") or sc_ci(a: name, b: b"scale3d"):
+    return cl_values_box_error(fmt: b"`\x01(\xe2\x80\xa6)` scales one axis; the `scale` row is one factor for both", a: name, b: b"", edit dst:)
+  if sc_ci(a: name, b: b"matrix") or sc_ci(a: name, b: b"matrix3d") or sc_ci(a: name, b: b"skew") or sc_ci(a: name, b: b"skewx") or sc_ci(a: name, b: b"skewy"):
+    return cl_values_box_error(fmt: b"`\x01(\xe2\x80\xa6)` has no individual property", a: name, b: b"", edit dst:)
+  if sc_ci(a: name, b: b"translatez") or sc_ci(a: name, b: b"translate3d") or sc_ci(a: name, b: b"rotatex") or sc_ci(a: name, b: b"rotatey") or sc_ci(a: name, b: b"rotate3d") or sc_ci(a: name, b: b"perspective"):
+    return cl_values_box_error(fmt: b"`\x01(\xe2\x80\xa6)` is a 3D function", a: name, b: b"", edit dst:)
+  return cl_values_box_error(fmt: b"`\x01(\xe2\x80\xa6)` is not a transform function", a: name, b: b"", edit dst:)
+
+fn cl_values_box_args(s: Slice[u8], open, close: u32, edit args: Slice[u32]) -> u32:
+  var count: u32=0
+  var at=open+1
+  let limit=close+1
+  let first=at
+  for i in first..<limit:
+    if i!=close and s[i]!=44: continue
+    let pair=cl_tags_trim(s.take(i).tail(at))
+    if as_u32(pair)!=as_u32(pair>>32):
+      if count<2:
+        args[2*count]=at+as_u32(pair>>32)
+        args[2*count+1]=at+as_u32(pair)
+      count+=1
+    at=i+1
+  return count
+
+fn cl_values_box_function(s, name: Slice[u8], open, close, offset: u32, edit slots: Slice[u64], edit dst: Slice[u8]) -> u64:
+  var args: FixedArray[u32,4]=fixed_new()
+  let count=cl_values_box_args(s:, open:, close:, edit args: args.as_mut_slice())
+  var pos=offset
+  let x=s.take(args[1]).tail(args[0])
+  let y=s.take(args[3]).tail(args[2])
+  var row: u32=0
+  let start=pos
+  let translate=sc_ci(a: name, b: b"translate")
+  let vertical=sc_ci(a: name, b: b"translatey")
+  if translate or vertical or sc_ci(a: name, b: b"translatex"):
+    row=1
+    if count!=1 and not (translate and count==2):
+      return cl_values_box_error(fmt: b"`\x01(\xe2\x80\xa6)` takes one or two lengths", a: name, b: b"", edit dst:)
+    if vertical: pos=cl_put(edit dst:, pos:, part: b"0 ")
+    pos=cl_put(edit dst:, pos:, part: x)
+    if count==2:
+      pos=cl_put(edit dst:, pos:, part: b" ")
+      pos=cl_put(edit dst:, pos:, part: y)
+  else if sc_ci(a: name, b: b"rotate") or sc_ci(a: name, b: b"rotatez"):
+    row=2
+    if count!=1: return cl_values_box_error(fmt: b"`\x01(\xe2\x80\xa6)` takes one angle", a: name, b: b"", edit dst:)
+    pos=cl_put(edit dst:, pos:, part: x)
+  else if sc_ci(a: name, b: b"scale"):
+    row=3
+    if count==0 or count>2: return cl_values_box_error(fmt: b"`scale(\xe2\x80\xa6)` takes one or two numbers", a: name, b: b"", edit dst:)
+    let factor=cl_values_factor(x)
+    if factor==CL_VALUES_NO_FACTOR: return cl_values_box_error(fmt: b"`scale(\x01)` is not a number", a: x, b: b"", edit dst:)
+    if count==2:
+      let other=cl_values_factor(y)
+      if other==CL_VALUES_NO_FACTOR: return cl_values_box_error(fmt: b"`scale(\x01)` is not a number", a: y, b: b"", edit dst:)
+      if f64_from_bits(factor)!=f64_from_bits(other):
+        return cl_values_box_error(fmt: b"`scale(\x01, \x02)` scales the axes differently; the `scale` row is one factor for both", a: x, b: y, edit dst:)
+    slots[2]=factor
+  else:
+    return cl_values_box_unknown(name:, edit dst:)
+  if pos==CL_NONE: return CL_LOCALES_FULL
+  if row!=3: slots[row-1]=cl_values_range(a: start, b: pos)
+  return cl_values_range(a: row+3, b: pos)
+
+// Store two byte ranges and an IEEE factor per leaf. Absence cannot
+// collide with a finite factor or an in-bounds range.
+@export_abi
+pub fn cl_box_literal(text: Slice[u8], offset: u32, edit slots: Slice[u64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(text) or slots.len<3 or offset>dst.len: return CL_TAGS_BAD
+  for i in 0..<3: slots[i]=CL_VALUES_NO_FACTOR
+  let bounds=cl_tags_trim(text)
+  let s=text.take(as_u32(bounds))
+  var cursor=as_u32(bounds>>32)
+  var last: u32=0
+  var pos=offset
+  if sc_ci(a: s.tail(cursor), b: b"none"): return as_u64(pos)
+  while cursor<s.len:
+    var open=cursor
+    while open<s.len and s[open]!=40: open+=1
+    if open==s.len: return cl_values_box_error(fmt: b"`\x01` is not a transform function", a: s.tail(cursor), b: b"", edit dst:)
+    let head=s.take(open).tail(cursor)
+    let t=cl_tags_trim(head)
+    let name=head.take(as_u32(t)).tail(as_u32(t>>32))
+    var close=open+1
+    while close<s.len and s[close]!=41: close+=1
+    if close==s.len: return cl_values_box_error(fmt: b"`\x01(` has no closing parenthesis", a: name, b: b"", edit dst:)
+    let result=cl_values_box_function(s:, name:, open:, close:, offset: pos, edit slots:, edit dst:)
+    let code=as_u32(result>>32)
+    if code<4 or code>6: return result
+    let row=code-3
+    pos=as_u32(result)
+    if row<=last:
+      let names=CL_VALUES_BOX_NAMES
+      let u=cl_values_box_name(row)
+      let v=cl_values_box_name(last)
+      let a=names.take(as_u32(u)).tail(as_u32(u>>32))
+      let b=names.take(as_u32(v)).tail(as_u32(v>>32))
+      if row==last: return cl_values_box_error(fmt: b"`\x01(\xe2\x80\xa6)` is written twice", a:, b:, edit dst:)
+      return cl_values_box_error(fmt: b"`\x01(\xe2\x80\xa6)` comes before `\x02(\xe2\x80\xa6)`, which is another transform: the rows apply translate, then rotate, then scale (CSS Transforms 2 \xc2\xa76.1)", a:, b:, edit dst:)
+    last=row
+    cursor=close+1
+    while cursor<s.len:
+      let c=base_scalar(s:, at: cursor)
+      if not base_whitespace(as_u32(c)): break
+      cursor=as_u32(c>>32)
+  return as_u64(pos)
+
+
+// Each node has a seven-word plan. Word 0 is the subtree end. The
+// remaining pairs are (operation and origin, payload) in CSS order.
+// Operations 0,1,2,3,4 emit none, string, number, choice and let.
+fn cl_values_box_tree(text: Slice[u8], nodes: Slice[u32], edit plan: Slice[u64], edit dst: Slice[u8]) -> u64:
+  if cl_tags_expression(text:, nodes:)==CL_NONE: return CL_TAGS_BAD
+  let count=nodes.len/3
+  if count>plan.len/7: return CL_LOCALES_FULL
+  var pos: u32=0
+  for i in 0..<count:
+    let k=nodes[i*3]
+    if k==4 or k==5: continue
+    if k!=1 and k!=0:
+      return cl_values_box_error(fmt: b"the value is a string the compiler cannot read; bind `translate`, `rotate` or `scale` instead", a: b"", b: b"", edit dst:)
+    var slots: FixedArray[u64,3]=fixed_new()
+    let word=text.take(nodes[i*3+2]).tail(nodes[i*3+1])
+    let result=cl_box_literal(text: word, offset: pos, edit slots: slots.as_mut_slice(), edit dst:)
+    if (result>>32)!=0: return result
+    pos=as_u32(result)
+    plan[7*i]=as_u64(i+1)
+    for j in 0..<3:
+      var op: u32=0
+      if k==1 and slots[j]!=CL_VALUES_NO_FACTOR:
+        op=1
+        if j==2: op=2
+      plan[7*i+1+2*j]=cl_values_range(a: i, b: op)
+      plan[7*i+2+2*j]=slots[j]
+  var i=count
+  while i!=0:
+    i-=1
+    let k=nodes[i*3]
+    if k!=4 and k!=5: continue
+    let right=as_u32(plan[7*(i+1)])
+    plan[i*7]=as_u64(right)
+    if k==4: plan[i*7]=plan[right*7]
+    for j in 0..<3:
+      let p=i*7+1+2*j
+      let left=p+7
+      let a=as_u32(plan[left])
+      if k==5:
+        if a==0:
+          plan[p]=plan[left]
+        else:
+          plan[p]=cl_values_range(a: i, b: 4)
+        continue
+      let q=7*right+1+2*j
+      let b=as_u32(plan[q])
+      let x=plan[left+1]
+      let y=plan[q+1]
+      var equal=false
+      if a==b and a==1:
+        equal=cl_same(a: dst.take(as_u32(x)).tail(as_u32(x>>32)), b: dst.take(as_u32(y)).tail(as_u32(y>>32)))
+      if a==b and a==2: equal=f64_from_bits(x)==f64_from_bits(y)
+      if equal:
+        plan[p]=plan[left]
+        plan[p+1]=x
+      else if a==0 and b==0:
+        plan[p]=cl_values_range(a: i, b: 0)
+      else:
+        plan[p]=cl_values_range(a: i, b: 3)
+        plan[p+1]=as_u64(right)
+  return cl_values_height_result(tag: 1, n: pos)
+
+// meta holds the transform index, replacement count and up to three
+// output row indices. Host predicates are supplied by svg and native.
+@export_abi
+pub fn cl_box_transform(tag: Slice[u8], inside, svg: bool, text: Slice[u8], rows: Slice[u32], leftover: Slice[u8], edit meta: Slice[u32], edit plan: Slice[u64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(tag) or meta.len<5: return CL_TAGS_BAD
+  if svg or cl_same(a: tag, b: b"svg") or (inside and cl_same(a: tag, b: b"text")): return 0
+  var from=CL_NONE
+  var to: u32=0
+  var p: u32=0
+  var i: u32=0
+  var conflict=CL_NONE
+  var end: u32=0
+  while p<rows.len:
+    if rows.len-p<3 or i>=leftover.len: return CL_TAGS_BAD
+    let a=rows[p]
+    let b=rows[p+1]
+    let size=rows[p+2]
+    p+=3
+    if b<a or b>text.len or size>(rows.len-p)/3: return CL_TAGS_BAD
+    let name=text.take(b).tail(a)
+    if not cl_text(name): return CL_TAGS_BAD
+    if from==CL_NONE and leftover[i]==0 and cl_same(a: name, b: b"transform"):
+      from=p
+      to=p+3*size
+      meta[0]=i
+    if conflict==CL_NONE and (cl_same(a: name, b: b"translate") or cl_same(a: name, b: b"rotate") or cl_same(a: name, b: b"scale")):
+      conflict=a
+      end=b
+    p+=3*size
+    i+=1
+  if from==CL_NONE: return 0
+  if conflict!=CL_NONE:
+    let why=b"`transform` and `\x01` on one box: `transform` lowers to the `translate`, `rotate` and `scale` rows, so both set `\x01`. Keep the rows, writing `transform`'s functions as rows (`translate(0px, 25px)` is `translate=\x220px 25px\x22`), or keep `transform` alone with `\x01`'s value as its function"
+    return cl_values_height_result(tag: 2, n: cl_values_fmt(edit dst:, fmt: why, a: text.take(end).tail(conflict), b: b"", c: b""))
+  let r=cl_values_box_tree(text:, nodes: rows.take(to).tail(from), edit plan:, edit dst:)
+  if (r>>32)!=1: return r
+  var j: u32=3
+  var n: u32=0
+  while j!=0:
+    j-=1
+    if as_u32(plan[1+2*j])!=0:
+      meta[2+n]=j
+      n+=1
+  meta[1]=n
+  return r
+

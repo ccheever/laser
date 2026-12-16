@@ -16,11 +16,11 @@ assert identity['compiler']==os.environ.get('K_PIN',identity['compiler'])
 evidence=dict(**identity,rungs={'1':[],'2':[],'3':[]})
 
 def run(r,*args,refuse=False,**fields):
-    cmd=shlex.join(list(map(str,args))).replace(str(laser),'$LASER').replace(str(root),'$PORT')
+    cmd=shlex.join(list(map(str,args))).replace(str(laser),'$LASER').replace(str(root),'$PORT').replace(str(root.parent),'$PORT/..')
     result=subprocess.run(args,cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     log=result.stdout
     if args[0]=='rustc' and 'maps.rs' in args: cmd='rustc --edition=2021 maps.rs $CARGO_ARTIFACTS'
-    if args[0]=='rustc' and 'trace.rs' in args: cmd='rustc --edition=2021 -O trace.rs -L abi -lstatic=cprows $CARGO_ARTIFACTS'
+    if args[0]=='rustc' and 'trace.rs' in args: cmd='rustc --edition=2021 -O -Cdebug-assertions=yes trace.rs -L abi -lstatic=cprows -lstatic=patch -lstatic=rowstore -lstatic=cohort $CARGO_ARTIFACTS'
     row=dict(command=cmd,exit=result.returncode,**fields)
     evidence['rungs'][str(r)].append(row)
     if m:=re.search(r'(\d+)/(\d+) (?:CheckIr sites approved|sites Lean-certified)|LEAN (\d+)/(\d+)',log):
@@ -81,6 +81,8 @@ def main():
     from source import source as joined,check_base
     check_base()
     source=joined()
+    import owners
+    for name in owners.units:owners.build(work,run,name)
     (work/'store.lsrk').write_text(source+'\n'+Path('owner.lsrk').read_text())
     run(1,laser,'build','store.lsrk','--release','--lean','--owner','CpRowsIndex','--symbol-prefix','cp_CpRowsIndex_','--emit-abi','abi','--static-lib','abi/librowstore.a')
     (work/'rows.lsrk').write_text(source)
@@ -88,15 +90,28 @@ def main():
     oracle()
     if mode=='bench':return
     import maps,trace
+    import cohort
+    cohort.portable(work,run,laser,evidence)
     if mode!='dev':
         count=maps.harvest(rust,work,run,mode)
         evidence['rungs']['2'][-1].update(vectors=count)
         count=trace.harvest(src,work,run,mode)
         evidence['rungs']['2'][-1].update(vectors=count)
+        transfers=int(run(2,'./trace','transfers'))
+        assert transfers==4096
+        evidence['rungs']['2'][-1].update(compared=transfers)
+        evidence['rungs']['2'].append(trace.refuse_skips(work))
+        groups=int(run(2,'./trace','groups'))
+        assert groups>0
+        evidence['rungs']['2'][-1].update(compared=groups)
         generated=int(run(2,'./trace','generate'))
         assert generated>=1000000
         evidence['rungs']['2'][-1].update(generated=generated)
-    suite=source+replay()+maps.suite(literal)+trace.suite(literal)+Path('oracle/decisions.lsrk').read_text()+Path('oracle/walk.lsrk').read_text()
+    suite=source+replay()+maps.suite(literal)+trace.suite(literal)+Path('oracle/decisions.lsrk').read_text()+Path('oracle/walk.lsrk').read_text()+owners.tests()+Path("oracle/sequence.lsrk").read_text()+Path("oracle/grouping.lsrk").read_text()+Path("oracle/moves.lsrk").read_text()+Path("oracle/key.lsrk").read_text()+Path("oracle/run_edges.lsrk").read_text()
+    from source import select
+    suite+=Path('oracle/page_views.lsrk').read_text()
+    suite+=select('../types.lsrk','CpMountedRegion CpRegionChange')
+    suite+=owners.inline(Path('../shared/mounted.lsrk').read_text())+Path('oracle/mounted.lsrk').read_text()
     total=suite.count('pub fn test_cp_rows')
     (work/'suite.lsrk').write_text(suite)
     run(1,laser,'verify','suite.lsrk','--lean')

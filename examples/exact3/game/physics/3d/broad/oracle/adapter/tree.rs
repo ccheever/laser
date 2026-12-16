@@ -61,7 +61,8 @@ impl Tree{
         let mut q=kt::p3_tree_begin(&self.loan()).unwrap();
         let mut ids=[0;64];
         while q.at!=u32::MAX{
-            q=kt::p3_tree_query(&q,&self.words,&bounds_in(bound),&mut ids).unwrap();
+            q=kt::p3_tree_node_batch(self.state.nodes,&q,&self.words,&bounds_in(bound),&mut ids).unwrap();
+            assert_ne!(q.count,u32::MAX);
             ids[..q.count as usize].iter().copied().for_each(&mut hit);
         }
         self.visits.set(self.visits.get()+q.visits);
@@ -77,6 +78,7 @@ impl Tree{
         assert_ne!(walk.mode,3);
         while walk.mode!=0{
             walk=kt::p3_tree_next(&walk,&self.words,&mut self.pairs,&mut stack,&mut batch).unwrap();
+            assert_ne!(walk.mode,3);
             for pair in batch[..2*walk.count as usize].chunks_exact(2){hit(pair[0],pair[1])}
         }
         self.accept(walk.t);

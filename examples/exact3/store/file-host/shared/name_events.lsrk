@@ -1,0 +1,24 @@
+// NativeOp payloads belong to faults. Store its tokens in event order.
+// The power-cut trace overrides the test observer, including its errors.
+pub record EventLog:
+	tracing: u32
+	observing: u32
+	first: u32
+
+pub fn event_begin(tracing: u32, observing: u32) -> EventLog:
+	requires tracing<=1 and observing<=1
+	return EventLog(tracing:,observing:,first: 0)
+
+// Result 0 complete, 1 call observer, 2 capacity refusal.
+pub fn event_record(s: EventLog, edit trace: Arena[u32], edit events: Arena[u32], token: u32) -> u32:
+	if s.tracing!=0:
+		if not trace.push(token): return 2
+		return 0
+	if s.observing==0: return 0
+	if not events.push(token): return 2
+	return 1
+
+pub fn event_take(edit s: EventLog, trace: Arena[u32]) -> u32:
+	let first=s.first
+	s.first=trace.len
+	return first

@@ -1,0 +1,228 @@
+// This module joins the separately prefixed exact-route archive.
+// Inputs are the fields of a validated typed Table and Router. Strings
+// borrow consecutive UTF-8 bytes from the engine. A failed loan publishes
+// nothing. Status 0 requests more space, 1 rejects a malformed call, 2
+// delivers a complete router or a projection.
+record CeRoutesCursor:
+	word: u32
+	byte: u32
+	invalid: bool
+
+fn ce_routes_word(edit c: CeRoutesCursor, src: Slice[u64]) -> u64:
+	if c.word>=src.len:
+		c.invalid=true
+		return 0
+	let value=src[c.word]
+	c.word+=1
+	return value
+
+fn ce_routes_count(edit c: CeRoutesCursor, src: Slice[u64]) -> u32:
+	let n=ce_routes_word(edit c:, src:)
+	if n>as_u64(src.len-c.word):
+		c.invalid=true
+		return 0
+	return as_u32(n)
+
+fn ce_routes_string(edit c: CeRoutesCursor, src: Slice[u64], bytes: Slice[u8], edit h: Slice[u32]) -> u32:
+	let width=ce_routes_word(edit c:, src:)
+	if width>as_u64(bytes.len-c.byte):
+		c.invalid=true
+		return 0
+	let start=c.byte
+	c.byte+=as_u32(width)
+	return rtStr(s: bytes.tail(start).take(as_u32(width)), edit h:)
+
+fn ce_routes_text_list(edit c: CeRoutesCursor, src: Slice[u64], bytes: Slice[u8], n: u32, edit h: Slice[u32]) -> u32:
+	let result=rtNew(kind: RT_LIST, edit h:)
+	for i in 0..<n:
+		let value=ce_routes_string(edit c:, src:, bytes:, edit h:)
+		let add=rtAdd(a: result, v: value, edit h:)
+	return result
+
+fn ce_routes_table(edit c: CeRoutesCursor, src: Slice[u64], bytes: Slice[u8], edit h: Slice[u32]) -> u32:
+	let rows=rtNew(kind: RT_LIST, edit h:)
+	let n=ce_routes_count(edit c:, src:)
+	for i in 0..<n:
+		let row=rtNew(kind: RT_MAP, edit h:)
+		let name=ce_routes_string(edit c:, src:, bytes:, edit h:)
+		let pattern=ce_routes_string(edit c:, src:, bytes:, edit h:)
+		let parent=ce_routes_word(edit c:, src:)
+		let tab=ce_routes_word(edit c:, src:)
+		let fallback=ce_routes_word(edit c:, src:)
+		let a=rtPut(a: row, key: b"name", v: name, edit h:)
+		let b=rtPut(a: row, key: b"pattern", v: pattern, edit h:)
+		if parent!=0:
+			let d=rtPut(a: row, key: b"parent", v: rtNum(n: parent-1, edit h:), edit h:)
+		let e=rtPut(a: row, key: b"tab", v: rtBool(v: tab!=0, edit h:), edit h:)
+		let f=rtPut(a: row, key: b"notfound", v: rtBool(v: fallback!=0, edit h:), edit h:)
+		if ce_routes_word(edit c:, src:)!=0:
+			let width=ce_routes_count(edit c:, src:)
+			let domain=ce_routes_text_list(edit c:, src:, bytes:, n: width, edit h:)
+			let g=rtPut(a: row, key: b"allowed_values", v: domain, edit h:)
+		let add=rtAdd(a: rows, v: row, edit h:)
+	let table=rtPut(a: rtNew(kind: RT_MAP, edit h:), key: b"routes", v: rows, edit h:)
+	return rtTable(table:, edit h:)
+
+fn ce_routes_router(edit c: CeRoutesCursor, src: Slice[u64], bytes: Slice[u8], edit h: Slice[u32]) -> u32:
+	let next=ce_routes_word(edit c:, src:)
+	let active=ce_routes_string(edit c:, src:, bytes:, edit h:)
+	let r=rtFresh(next:, edit h:)
+	let selected=rtPut(a: r, key: b"tab", v: active, edit h:)
+	let n=ce_routes_count(edit c:, src:)
+	for i in 0..<n:
+		let tab=ce_routes_string(edit c:, src:, bytes:, edit h:)
+		let stack=rtNew(kind: RT_LIST, edit h:)
+		let visits=ce_routes_count(edit c:, src:)
+		for j in 0..<visits:
+			let id=ce_routes_word(edit c:, src:)
+			let name=ce_routes_string(edit c:, src:, bytes:, edit h:)
+			let url=ce_routes_string(edit c:, src:, bytes:, edit h:)
+			let owner=ce_routes_string(edit c:, src:, bytes:, edit h:)
+			let frag=ce_routes_string(edit c:, src:, bytes:, edit h:)
+			let params=rtNew(kind: RT_MAP, edit h:)
+			let size=ce_routes_count(edit c:, src:)
+			for k in 0..<size:
+				let key=ce_routes_string(edit c:, src:, bytes:, edit h:)
+				let value=ce_routes_string(edit c:, src:, bytes:, edit h:)
+				let pair=rtPair(a: params, k: key, v: value, edit h:)
+			let d=rtNew(kind: RT_MAP, edit h:)
+			let a=rtPut(a: d, key: b"name", v: name, edit h:)
+			let b=rtPut(a: d, key: b"url", v: url, edit h:)
+			let e=rtPut(a: d, key: b"tab", v: owner, edit h:)
+			let f=rtPut(a: d, key: b"params", v: params, edit h:)
+			let visit=rtVisit(d:, id: rtNum(n: id, edit h:), frag:, edit h:)
+			let add=rtAdd(a: stack, v: visit, edit h:)
+		let addTab=rtAdd(a: rtTabs(r:, h:), v: rtNewTab(name: tab, stack:, edit h:), edit h:)
+	return r
+
+fn ce_routes_emit(edit c: CeRoutesCursor, value: u64, edit output: Slice[u64]) -> bool:
+	if c.word>=output.len: return false
+	output[c.word]=value
+	c.word+=1
+	return true
+
+fn ce_routes_emit_text(edit c: CeRoutesCursor, a: u32, h: Slice[u32], edit output: Slice[u64], edit dst: Slice[u8]) -> bool:
+	let n=rtLen(a:, h:)
+	if n>dst.len-c.byte or not ce_routes_emit(edit c:, value: as_u64(n), edit output:): return false
+	for i in 0..<n: dst[c.byte+i]=as_u8(rtAt(a:, i:, h:))
+	c.byte+=n
+	return true
+
+fn ce_routes_result(r: u32, h: Slice[u32], edit output: Slice[u64], edit dst: Slice[u8]) -> u32:
+	var c=CeRoutesCursor(word: 0, byte: 0, invalid: false)
+	if not ce_routes_emit(edit c:, value: rtNext(r:, h:), edit output:): return 0
+	if not ce_routes_emit_text(edit c:, a: rtTab(r:, h:), h:, edit output:, edit dst:): return 0
+	let tabs=rtTabs(r:, h:)
+	let n=rtLen(a: tabs, h:)
+	if not ce_routes_emit(edit c:, value: as_u64(n), edit output:): return 0
+	for i in 0..<n:
+		let tab=rtAt(a: tabs, i:, h:)
+		if not ce_routes_emit_text(edit c:, a: rtName(row: tab, h:), h:, edit output:, edit dst:): return 0
+		let stack=rtStack(tab:, h:)
+		let count=rtLen(a: stack, h:)
+		if not ce_routes_emit(edit c:, value: as_u64(count), edit output:): return 0
+		for j in 0..<count:
+			let entry=rtAt(a: stack, i: j, h:)
+			if not ce_routes_emit(edit c:, value: rtId(e: entry, h:), edit output:): return 0
+			if not ce_routes_emit_text(edit c:, a: rtName(row: entry, h:), h:, edit output:, edit dst:): return 0
+			if not ce_routes_emit_text(edit c:, a: rtUrl(e: entry, h:), h:, edit output:, edit dst:): return 0
+			if not ce_routes_emit_text(edit c:, a: rtTab(r: entry, h:), h:, edit output:, edit dst:): return 0
+			if not ce_routes_emit_text(edit c:, a: rtFrag(e: entry, h:), h:, edit output:, edit dst:): return 0
+			let params=rtParams(e: entry, h:)
+			let fields=rtLen(a: params, h:)
+			if not ce_routes_emit(edit c:, value: as_u64(fields/2), edit output:): return 0
+			for k in 0..<fields:
+				if not ce_routes_emit_text(edit c:, a: rtAt(a: params, i: k, h:), h:, edit output:, edit dst:): return 0
+	return 2
+
+fn ce_routes_verb(op: u32, queries: u32, edit h: Slice[u32]) -> u32:
+	if op==1: return rtStr(s: b"go", edit h:)
+	if op==2:
+		if queries>0: return rtStr(s: b"replace_entity", edit h:)
+		return rtStr(s: b"replace", edit h:)
+	if op==3: return rtStr(s: b"reset", edit h:)
+	if op==4: return rtStr(s: b"select", edit h:)
+	if op==5: return rtStr(s: b"back", edit h:)
+	if op==6: return rtStr(s: b"dismiss_group", edit h:)
+	return rtStr(s: b"dismiss", edit h:)
+
+// The engine consumes the placeholder and selected interval, never
+// the column rectangles. Leave the unrelated outlet coordinates empty.
+fn ce_routes_projected(t, r, req: u32, edit h: Slice[u32], edit output: Slice[u64]) -> u32:
+	let rows=rtProject(t:, r:, req:, edit h:)
+	let layout=rtLayout(req:, r:, projected: rows, edit h:)
+	if h[5]!=0: return 0
+	let n=rtLen(a: rows, h:)
+	if output.len<6 or n>(output.len-6)/8: return 0
+	let ph=rtAt(a: layout, i: 2, h:)
+	output[0]=0
+	let count=rtCount(t:, h:)
+	for i in 0..<count:
+		let row=rtRow(t:, i:, h:)
+		if rtFlag(a: row, key: b"tab", h:) and rtEq(a: rtName(row:, h:), b: rtTab(r:, h:), h:):
+			output[0]=as_u64(i)+1
+			break
+	output[1]=rtU(a: rtAt(a: layout, i: 3, h:), h:)
+	output[2]=rtU(a: rtAt(a: layout, i: 4, h:), h:)
+	output[3]=rtU(a: rtAt(a: ph, i: 0, h:), h:)
+	output[4]=rtU(a: rtAt(a: ph, i: 1, h:), h:)
+	output[5]=as_u64(n)
+	for i in 0..<n:
+		let v=rtAt(a: rows, i:, h:)
+		let p=6+8*i
+		for j in 0..<7: output[p+j]=rtU(a: rtAt(a: v, i: j, h:), h:)
+		output[p+7]=as_u64(rtBit(rtAt(a: v, i: 5, h:)!=0))
+	return 2
+
+@export_abi
+pub fn ce_routes_apply(op: u32, src: Slice[u64], bytes: Slice[u8], edit h: Slice[u32], edit output: Slice[u64], edit dst: Slice[u8]) -> u32:
+	if op>7: return 1
+	if not rtInit(edit h:): return 0
+	var c=CeRoutesCursor(word: 0, byte: 0, invalid: false)
+	let width=ce_routes_word(edit c:, src:)
+	let dual=ce_routes_word(edit c:, src:)
+	let placeholder=ce_routes_word(edit c:, src:)
+	var arg=ce_routes_string(edit c:, src:, bytes:, edit h:)
+	let root=ce_routes_word(edit c:, src:)
+	if op==6: arg=rtNum(n: root, edit h:)
+	let count=ce_routes_count(edit c:, src:)
+	let queries=ce_routes_text_list(edit c:, src:, bytes:, n: count, edit h:)
+	let presents=rtNew(kind: RT_LIST, edit h:)
+	let n=ce_routes_count(edit c:, src:)
+	for i in 0..<n:
+		let tag=ce_routes_word(edit c:, src:)
+		let value=rtAdd(a: presents, v: rtNum(n: tag, edit h:), edit h:)
+	let splits=rtNew(kind: RT_LIST, edit h:)
+	let size=ce_routes_count(edit c:, src:)
+	for i in 0..<size:
+		let spec=rtNew(kind: RT_LIST, edit h:)
+		for j in 0..<3:
+			let field=ce_routes_word(edit c:, src:)
+			let value=rtAdd(a: spec, v: rtNum(n: field, edit h:), edit h:)
+		let add=rtAdd(a: splits, v: spec, edit h:)
+	let t=ce_routes_table(edit c:, src:, bytes:, edit h:)
+	let r=ce_routes_router(edit c:, src:, bytes:, edit h:)
+	if c.invalid or c.word!=src.len or c.byte!=bytes.len: return 1
+	let req=rtNew(kind: RT_MAP, edit h:)
+	let a=rtPut(a: req, key: b"width", v: rtNum(n: width, edit h:), edit h:)
+	let b=rtPut(a: req, key: b"presentations", v: presents, edit h:)
+	if op==0:
+		let d=rtPut(a: req, key: b"dual", v: rtBool(v: dual!=0, edit h:), edit h:)
+		let e=rtPut(a: req, key: b"placeholder", v: rtBool(v: placeholder!=0, edit h:), edit h:)
+		let f=rtPut(a: req, key: b"splits", v: splits, edit h:)
+		if h[5]!=0: return 0
+		return ce_routes_projected(t:, r:, req:, edit h:, edit output:)
+	let verb=ce_routes_verb(op:, queries: count, edit h:)
+	let g=rtPut(a: req, key: b"verb", v: verb, edit h:)
+	let j=rtPut(a: req, key: b"arg", v: arg, edit h:)
+	let k=rtPut(a: req, key: b"queries", v: queries, edit h:)
+	if h[5]!=0: return 0
+	var draft=r
+	if op==3: draft=rtFresh(next: rtNext(r:, h:), edit h:)
+	else: draft=rtCandidate(r:, edit h:)
+	if h[5]!=0: return 0
+	let error=rtApply(t:, r: draft, step: req, checked: false, edit h:)
+	if h[5]!=0: return 0
+	// A refused step returns the unmodified router to session commit.
+	if error!=0: draft=r
+	return ce_routes_result(r: draft, h:, edit output:, edit dst:)

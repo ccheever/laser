@@ -1,5 +1,5 @@
-use exact_filesystem::{identity, lock_exclusive, refuse, Directory};
-use serde_json::{json, Value};
+use exact_filesystem::{Directory, identity, lock_exclusive, refuse};
+use serde_json::{Value, json};
 use std::fs;
 use std::io;
 
@@ -90,9 +90,18 @@ fn handles_cancellation_and_retry() {
     fs::set_permissions(&ancestor, fs::Permissions::from_mode(0o111)).unwrap();
     let app = Directory::root(ancestor.join("app").to_str().unwrap(), false);
     fs::set_permissions(&ancestor, fs::Permissions::from_mode(0o755)).unwrap();
-    let app = app.unwrap();
-    app.0.sync_all().unwrap();
-    trace.push(json!(app.names().unwrap()));
+    // Search-only ancestors are opened with O_PATH on Linux. Darwin
+    // uses O_RDONLY. Compare the host's actual outcome with stock Rust.
+    match app {
+        Ok(app) => {
+            app.0.sync_all().unwrap();
+            trace.push(json!(app.names().unwrap()));
+        }
+        Err(e) => {
+            assert!(cfg!(target_os = "macos") && e.kind() == io::ErrorKind::PermissionDenied);
+            trace.push(json!([e.raw_os_error(), e.to_string()]));
+        }
+    }
     fs::write(
         std::env::var("API_RECORD").unwrap(),
         serde_json::to_vec_pretty(&trace).unwrap(),

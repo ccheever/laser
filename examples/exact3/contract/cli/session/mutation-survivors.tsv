@@ -1,11 +1,22 @@
 file	line	was	became	reason
-observe.lsrk	34	2	3	Both pivots stay in the half-open search interval and shrink it strictly. The lower bound is identical.
-session.lsrk	73	n==CLI_SESSION_NONE	false	Failure is sticky. The sentinel exceeds every loan count. Subsequent setter calls return it before writing.
+cache_loan.lsrk	25	and	or	The first and only expression calls cli_cache_acquire_at with the identical requires. A short loan still returns a contract violation before edits.
 cache_paths.lsrk	15	live[id]!=0	false	The same ID selects the same immutable byte range. A second comparison cannot change its result.
 cache_paths.lsrk	36	<	<=	At most rows IDs are pinned in rows+1 bytes. If id reaches rows then every lower ID is pinned and live[rows] is zero.
 cache_paths.lsrk	48	path.len<width	true	Only equality is added. The shrink distance is zero and each suffix byte is assigned to itself.
-overlays.lsrk	40	old!=end	true	An extra copy with identical source and destination leaves all bytes unchanged.
-overlays.lsrk	53	true	false	Both callers discard the private writer's result. The edited slices and store are identical.
+observe.lsrk	26	<	<=	Equal children may switch places. The deduplication pass takes the least encounter ID in each equal group.
+observe.lsrk	27	>=	>	Sifting through equal keys changes only their order. The least ID wins in both cases.
+observe.lsrk	37	true	false	Descending input falls back to the heap. This loses the linear shortcut but preserves the sorted unique result.
+observe.lsrk	40	<	<=	A run with a tie can fall back to heap sorting. The unique result is unchanged.
+observe.lsrk	43	true	false	The caller discards the private sort return after an already ordered traversal.
+observe.lsrk	43	up	false	Sorted input may be sorted again. All-equal reversal preserves the minimum ID.
+observe.lsrk	50	true	false	The caller discards the private sort return after reversal.
+observe.lsrk	56	>	>=	The extra iteration exchanges slot zero with itself and sifts a zero-length prefix without descending. The heap path requires at least two elements.
+observe.lsrk	62	true	false	The caller discards the return after heap sorting. All path edits are identical.
 overlay_rows.lsrk	6	2	1	The sole caller reserves two new ranges per insertion before shifting. The weaker requirement has the same result on every permitted loan.
 overlay_rows.lsrk	12	true	false	The writer discards this sibling helper's return. All shifted rows are identical.
-cache_loan.lsrk	25	and	or	The first and only expression calls cli_cache_acquire_at with the identical requires. A short loan still returns a contract violation before edits.
+overlays.lsrk	40	old!=end	true	An extra copy with identical source and destination leaves all bytes unchanged.
+retained.lsrk	71	>	>=	When the two generations tie the extra assignment writes the same ID before incrementing.
+retained.lsrk	79	or	and	The later cs_file_publish rejects zero. For NONE the header creation rejects NONE or the generation mismatch fails cli_kept_checked. The early guard avoids extra work.
+retained.lsrk	86	false	true	Only the first push into a fresh arena can reach this return. The index space cannot be full there. No allocator failure was simulated.
+scope.lsrk	66	false	true	The private helper pushes once to a fresh empty arena. No representable alias pair reaches the full-arena branch. Allocation exhaustion remains outside this evidence.
+session.lsrk	70	n==CLI_SESSION_NONE	false	Failure is sticky. The sentinel exceeds every loan count. Subsequent setter calls return it before writing.

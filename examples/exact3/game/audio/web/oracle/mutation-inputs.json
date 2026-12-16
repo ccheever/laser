@@ -1,0 +1,32 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "seed": 1,
+  "refused_and_total": {
+    "web": [
+      6,
+      8
+    ]
+  },
+  "retained": false,
+  "sha256": {
+    "game/audio/web/check.sh": "143057346e7dd639f0770bda9107e7b70c0303772233d2025e0c6fed1b93c21d",
+    "game/audio/web/oracle/adapter/lib.rs": "c9e6f69382bd00fa3e9e1172cf93c45c6ba9220e65619644747a0832471a8220",
+    "game/audio/web/oracle/bench.rs": "80adc09886cdbf5901446b5fa7b7315cbb121872b1573439aea30d3764dd4536",
+    "game/audio/web/oracle/config.py": "b94ee906cbc1c1a88678a2450e22059ec228c699e956e9da3ca5688a42feb98d",
+    "game/audio/web/oracle/harvest.rs": "960c3e0bda5c682ef47751f5beb8a89e0a63ba7d39e91d0cb27b6627c99ec6ac",
+    "game/audio/web/oracle/mutations.tsv": "f684e59ebedbe083d065f2995c0c2e39bb9e88cb9c31b4b39de745b5bbc499a0",
+    "game/audio/web/oracle/plain.lsrk": "54cc9a48838e3a37a25d416579f2699a76a0105e4ef960bd3f77e9c2285442ee",
+    "game/audio/web/oracle/vectors.lsrk": "3761818bfedd34c28a174d34f801551ded6b816d10d6ef30009a94fde60f740b",
+    "game/audio/web/oracle/width.rs": "d768217992e1c82f043146a13810451512da8d803598d5494c704a795c1246f4",
+    "game/audio/web/vendor/player/player.lsrk": "4528a80be8a5a5b3bb0ed13a65033e64661cabbfa107b01764ebb8316a148e63",
+    "game/audio/web/vendor/player/transport.lsrk": "ada4885423532cf03b1c020bb2e4153c541fbe3aa3ddc9807bf0b3b22a89fbdc",
+    "game/audio/web/vendor/player/types.lsrk": "41dfd58ffacf415e88a6fa5a9e1895c000c031b5473e651d55985a7d1212402f",
+    "game/audio/web/web.lsrk": "4c8cead221c0b7573b57177281fc3a7863e09518759a8179dae1a2f325aef2c8",
+    "game/web/store/oracle/audit.py": "0f2b220f09bd6805175f842cd876db60bb6de38ba60c63d98479e0126a1d1baf",
+    "game/web/store/oracle/replay.mjs": "a3036dc6ba68d2b30906a0847e75e2340d67c9430f79ab05183f3a5db4dae9f8",
+    "game/web/store/oracle/run.py": "b0a5da23d329ada92220799126bda202e10a06da218cc775c0248c53c28fff00",
+    "game/web/store/oracle/timing.rs": "d47eeb92717894f97551e3e3a43349552744555506f07668807e7ae1a1461d11"
+  },
+  "fingerprint": "18de07bd67d229001bd140bade0203805c036fd4ad4a56d0c7b24197c00a0bb7"
+}

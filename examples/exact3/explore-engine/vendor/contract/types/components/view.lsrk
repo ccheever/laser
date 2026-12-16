@@ -1,0 +1,36 @@
+// Walk instructions pair a child list with a scope constructor.
+// 0 unchanged, 1 each, 2 bound, 3 region, 4 pattern, 5 local.
+// 6 checks use arguments, 7 refines element handlers. Check an
+// element on entry and a use on return. A failed binding prunes
+// only that subtree. Refinement tolerates an unknown match kind.
+@export_abi
+pub fn ct_components_view(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let kind=p[0]
+	let refine=p[1]!=0
+	let tag=p[2]
+	let failed=p[3]!=0
+	var n: u32=0
+	if kind==0 and refine: n=ct_ca_selector(n:,k: 7,edit dst:)
+	if kind==0 or kind==1 or kind==3 or kind==6 or kind==9:
+		n=ct_ca_selector(n:,k: 0,edit dst:)
+		if kind==9: n=ct_ca_selector(n:,k: 8,edit dst:)
+		if kind==1 and not refine: n=ct_ca_selector(n:,k: 6,edit dst:)
+	if not refine and failed and (kind==4 or kind==10 or kind==11): return 0x100000000
+	if kind==4:
+		for i in 0..<p[4]: n=ct_ca_selector(n:,k: 8*i+4,edit dst:)
+	if kind==10:
+		if tag==8 or tag==9: n=ct_ca_selector(n:,k: 1,edit dst:)
+		else if not refine:
+			return ct_ag_msg(code: 2,fmt: b"`for` needs a list, given `$a`",a:,b:,c:,d:,edit dst:)
+	if kind==11:
+		if tag==7: n=ct_ca_selector(n:,k: 2,edit dst:)
+		else if not refine:
+			return ct_ag_msg(code: 3,fmt: b"`match` needs an option, given `$a`",a:,b:,c:,d:,edit dst:)
+		n=ct_ca_selector(n:,k: 11,edit dst:)
+	if kind==12: n=ct_ca_selector(n:,k: 5,edit dst:)
+	return ct_ag_result(code: 0,n:)
+
+@export_abi
+pub fn ct_components_argument(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]!=0: return 0
+	return ct_ag_msg(code: 1,fmt: b"`$a` expects `$b`, given `$c`$d",a:,b:,c:,d:,edit dst:)

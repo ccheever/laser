@@ -1,0 +1,8 @@
+// A linked Contract lookup must keep public names with the mapped sites.
+pub record LinkedSite:
+	file: Slice[u8]
+	line: u32
+
+@export_abi
+pub fn file_length(site: LinkedSite) -> u32:
+	return site.file.len

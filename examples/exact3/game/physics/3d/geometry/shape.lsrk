@@ -41,7 +41,7 @@ fn p3_from_shape(c: P3GeoInput) -> P3GeoRead:
 	let status=p3_geo_validate(c)
 	var frame=P3ConvexFrame(tag: 0, radius: 0.0, half: gm_v3_zero(), centre: gm_v3_zero(), x: gm_v3_x(), y: gm_v3_y(), z: gm_v3_z())
 	if status!=0: return P3GeoRead(status:, ordinal: 0, frame:)
-	frame.centre=c.offset
+	frame.centre=GMV3(x: pc_norm_zero(c.offset.x), y: pc_norm_zero(c.offset.y), z: pc_norm_zero(c.offset.z))
 	if c.reference:
 		frame.tag=c.kind+2
 		return P3GeoRead(status: 0, ordinal: c.ordinal, frame:)

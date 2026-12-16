@@ -59,3 +59,41 @@ pub fn tui_frame(op: u32, width, height: f64, available: u64, mask: u32, fmt, ra
 	frame[3]=as_u64(m)
 	frame[4]=as_u64(s)
 	return 0
+
+// Listener metadata occupies two parallel columns. The descriptor
+// packs bucket and array slot. The span packs UTF-8 start and length.
+// Capability listeners have no ID. A resize ID may be an empty string.
+@export_abi
+pub fn tui_surface_store(event,slot: u32, id: Slice[u8], edit descriptors: Slice[u64], edit spans: Slice[u64], edit names: Slice[u8]) -> bool:
+	facets fuel
+	if event!=2 and event!=8 and event!=9: return false
+	if event==2 and id.len!=0: return false
+	if descriptors.len==0 or descriptors.len!=spans.len: return false
+	if names.len<id.len or base_validate(id)!=as_u64(id.len): return false
+	let at=names.len-id.len
+	let i=spans.len-1
+	for j in 0..<id.len: names[at+j]=id[j]
+	spans[i]=(as_u64(at)<<32)|as_u64(id.len)
+	descriptors[i]=(as_u64(event)<<32)|as_u64(slot)
+	return true
+
+// Project either partition returned by tui_surface_take. Both new
+// columns and the compacted text are private until the size is returned.
+// All ones refuses a bad loan without changing the registered rows.
+@export_abi
+pub fn tui_surface_select(order: Slice[u32],descriptors,spans: Slice[u64],names: Slice[u8],edit selected: Slice[u64],edit ranges: Slice[u64],edit text: Slice[u8]) -> u64:
+	facets fuel
+	if descriptors.len!=spans.len or selected.len<order.len or ranges.len<order.len: return 0xffffffffffffffff
+	var pos: u32=0
+	for i in 0..<order.len:
+		let slot=order[i]
+		if slot>=spans.len: return 0xffffffffffffffff
+		let span=spans[slot]
+		let at=as_u32(span>>32)
+		let n=as_u32(span)
+		if at>names.len or n>names.len-at or n>text.len-pos: return 0xffffffffffffffff
+		for j in 0..<n: text[pos+j]=names[at+j]
+		selected[i]=descriptors[slot]
+		ranges[i]=(as_u64(pos)<<32)|as_u64(n)
+		pos+=n
+	return as_u64(pos)

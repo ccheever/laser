@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+pump.lsrk	4	1	and	or	refused	2	if kind!=0 and (first.kind==0 or id<first.id): return GaPicture(id:, kind:)
+pump.lsrk	4	1	or	and	refused	1	if kind!=0 and (first.kind==0 or id<first.id): return GaPicture(id:, kind:)
+pump.lsrk	4	1	!=	==	refused	1	if kind!=0 and (first.kind==0 or id<first.id): return GaPicture(id:, kind:)
+pump.lsrk	4	1	==	!=	refused	1	if kind!=0 and (first.kind==0 or id<first.id): return GaPicture(id:, kind:)
+pump.lsrk	4	1	kind!=0 and (first.kind==0 or id<first.id)	false	refused	1	if kind!=0 and (first.kind==0 or id<first.id): return GaPicture(id:, kind:)
+pump.lsrk	4	1	<	<=	refused	2	if kind!=0 and (first.kind==0 or id<first.id): return GaPicture(id:, kind:)
+pump.lsrk	4	1	kind!=0 and (first.kind==0 or id<first.id)	true	refused	2	if kind!=0 and (first.kind==0 or id<first.id): return GaPicture(id:, kind:)
+pump.lsrk	9	1	<=	<	refused	2	if pending and earliest<=first.id: return 0
+pump.lsrk	9	1	and	or	refused	2	if pending and earliest<=first.id: return 0
+pump.lsrk	9	1	pending and earliest<=first.id	true	refused	1	if pending and earliest<=first.id: return 0
+pump.lsrk	20	1	or	and	refused	2	return not destroy and (edge<stamp or (not loss and edge==stamp))
+pump.lsrk	20	1	not	(removed)	refused	1	return not destroy and (edge<stamp or (not loss and edge==stamp))
+pump.lsrk	20	1	and	or	refused	1	return not destroy and (edge<stamp or (not loss and edge==stamp))
+pump.lsrk	20	1	not	(removed)	refused	1	return not destroy and (edge<stamp or (not loss and edge==stamp))
+pump.lsrk	20	1	==	!=	refused	1	return not destroy and (edge<stamp or (not loss and edge==stamp))
+pump.lsrk	20	1	and	or	refused	1	return not destroy and (edge<stamp or (not loss and edge==stamp))
+pump.lsrk	26	1	==	!=	refused	1	if not idle and saves==loss: return 0
+pump.lsrk	26	1	not idle and saves==loss	false	refused	2	if not idle and saves==loss: return 0
+pump.lsrk	26	1	and	or	refused	2	if not idle and saves==loss: return 0
+pump.lsrk	26	1	not idle and saves==loss	true	refused	2	if not idle and saves==loss: return 0
+pump.lsrk	26	1	not	(removed)	refused	2	if not idle and saves==loss: return 0
+pump.lsrk	27	1	gain	false	refused	2	if gain: return 2
+pump.lsrk	27	1	gain	true	refused	1	if gain: return 2
+pump.lsrk	36	1	not	(removed)	refused	2	return requested and not ending
+pump.lsrk	40	1	not	(removed)	refused	2	return held and not stopped and not destroyed
+pump.lsrk	40	1	and	or	refused	2	return held and not stopped and not destroyed
+pump.lsrk	40	1	and	or	refused	1	return held and not stopped and not destroyed
+pump.lsrk	40	1	not	(removed)	refused	2	return held and not stopped and not destroyed
+pump.lsrk	46	1	sleep	false	refused	1	if sleep:
+pump.lsrk	48	1	at>now	false	refused	2	if at>now: delta=at-now
+pump.lsrk	48	1	at>now	true	refused	1	if at>now: delta=at-now
+pump.lsrk	48	1	>	>=	SURVIVED	1	if at>now: delta=at-now
+pump.lsrk	49	1	<	<=	SURVIVED	1	if audio and retry<delta: return retry
+pump.lsrk	49	1	audio and retry<delta	false	refused	2	if audio and retry<delta: return retry
+pump.lsrk	49	1	and	or	refused	2	if audio and retry<delta: return retry
+pump.lsrk	49	1	audio and retry<delta	true	refused	1	if audio and retry<delta: return retry
+pump.lsrk	51	1	audio	false	refused	2	if audio: return retry
+pump.lsrk	51	1	audio	true	refused	2	if audio: return retry
+pump.lsrk	52	1	waiting	true	refused	2	if waiting: return 2000000
+pump.lsrk	52	1	waiting	false	refused	1	if waiting: return 2000000

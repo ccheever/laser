@@ -1,0 +1,18 @@
+from "uncovered.lsrk" import uncovered_find, uncovered_insert, uncovered_remove, uncovered_sync
+@export_abi
+pub fn test_fh_uncovered_owner() -> bool:
+	facets fuel
+	var rows: Arena[u32]=arena_new(0)
+	if uncovered_remove(edit rows:,number: 0): return false
+	if not uncovered_insert(edit rows:,row: 4294967295) or not uncovered_insert(edit rows:,row: 0): return false
+	if not uncovered_insert(edit rows:,row: 4) or uncovered_insert(edit rows:,row: 4): return false
+	if uncovered_find(rows:,number: 0)!=0 or uncovered_find(rows:,number: 4)!=1 or uncovered_find(rows:,number: 4294967295)!=2: return false
+	if not uncovered_remove(edit rows:,number: 4) or rows.len!=2 or uncovered_find(rows:,number: 4294967295)!=1: return false
+	if uncovered_sync(edit rows:,owned: false,success: true) or uncovered_sync(edit rows:,owned: true,success: false) or rows.len!=2: return false
+	return uncovered_sync(edit rows:,owned: true,success: true) and rows.len==0
+
+@export_abi
+pub fn test_fh_uncovered_capacity() -> bool:
+	facets fuel
+	var rows: Arena[u32]=arena_new(1)
+	return not uncovered_insert(edit rows:,row: 8) and rows.len==0

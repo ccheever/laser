@@ -1,0 +1,72 @@
+running 1 test
+test timer_generated::wide_values ... FAILED
+
+failures:
+
+---- timer_generated::wide_values stdout ----
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/timer_inputs.rs:83:36:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/timer_inputs.rs:83:36:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/timer_inputs.rs:83:36:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/timer_inputs.rs:83:36:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/timer_inputs.rs:83:36:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/timer_inputs.rs:83:36:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/timer_inputs.rs:83:36:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/timer_inputs.rs:83:36:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/timer_inputs.rs:83:36:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/timer_inputs.rs:83:36:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/timer_inputs.rs:83:36:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/timer_inputs.rs:83:36:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/timer_inputs.rs:83:36:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/timer_inputs.rs:83:36:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/timer_inputs.rs:83:36:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/timer_inputs.rs:83:36:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/forwarding.rs:21:68:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/forwarding.rs:21:68:
+called `Result::unwrap()` on an `Err` value: TryFromIntError(PosOverflow)
+
+thread 'timer_generated::wide_values' (689390) panicked at web/src/timer_generated.rs:168:5:
+18/35 mismatches: ["row 4294967296 action false enabled false development false", "row 4294967296 action false enabled false development false", "row 4294967296 action false enabled false development true", "row 4294967296 action false enabled false development true", "row 4294967296 action false enabled true development false", "row 4294967296 action false enabled true development false", "row 4294967296 action false enabled true development true", "row 4294967296 action false enabled true development true", "row 4294967296 action true enabled false development false", "row 4294967296 action true enabled false development false", "row 4294967296 action true enabled false development true", "row 4294967296 action true enabled false development true", "row 4294967296 action true enabled true development false", "row 4294967296 action true enabled true development false", "row 4294967296 action true enabled true development true", "row 4294967296 action true enabled true development true", "handoff 4294967296", "handoff 18446744073709551615"]
+
+
+failures:
+    timer_generated::wide_values
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 575 filtered out; finished in 3.94s
+
+error: test failed, to rerun pass `-p exact-static-web --lib`

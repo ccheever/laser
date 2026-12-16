@@ -1,0 +1,57 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "seed": 1,
+  "refused_and_total": {
+    "fixture": [
+      8,
+      8
+    ],
+    "registry": [
+      8,
+      8
+    ]
+  },
+  "retained": false,
+  "sha256": {
+    "game/web/fixture/check.sh": "b973dbce63ba9d2af53366eae6a0fecf069d268e637bd1c9d7d17223fb6f0d28",
+    "game/web/fixture/fixture.lsrk": "3d74d01bf9de203efe56625441d39f99e7ae552fe4c41768785a8f2ca3c98efe",
+    "game/web/fixture/oracle/adapter/lib.rs": "7a623a892eaf1efabf68d4e0c6700f86246f2d5d22955498352b2fee5900b139",
+    "game/web/fixture/oracle/adapter/names.rs": "f510eda9b5133e83ef6c28ade017806d8a55e7aa2ab675166caeeb9460b9f273",
+    "game/web/fixture/oracle/adapter/page.rs": "0c4203d8a23a7b568393097e4c732e114a0559f836e836b109b79846b1547f82",
+    "game/web/fixture/oracle/adapter/schema.rs": "969114a5628af0d415bb36d87d565eb4bc2bc30ba74badf13934465abf280c40",
+    "game/web/fixture/oracle/bench.rs": "64114179f52ba5339e89147ddaec5b13091a2a2e2cd7a456d7dcb6b3562e9433",
+    "game/web/fixture/oracle/config.py": "400525d93d3eed1bda9452f050def10eea3eacc3b83a9b3df7cfd0bb0c9adf53",
+    "game/web/fixture/oracle/harvest.rs": "48d6d0026de47f95c7cdff4a3a82b58a6ed0be592eab2520cc371ac64066eec9",
+    "game/web/fixture/oracle/mutations.tsv": "f8485172375fd221ebff35d71b6282d96fb149afb94244ede99398b4187636a1",
+    "game/web/fixture/oracle/probe.rs": "efdde2b1b175a43f2da8db96d6f7f244fed4343ff0e9110ac3e59c72e422ce8a",
+    "game/web/fixture/oracle/registry.py": "9f43fa557ff72a93896d5097289301b1a1792302b1f5d6a495be76d173ffdc6e",
+    "game/web/fixture/oracle/registry.rs": "dd8aec141f0995846b49076861d680816597e9b9a8b4a4bcc43fb329aefda88e",
+    "game/web/fixture/oracle/registry.tsv": "dadccbcdbefbb9674ef5510d663f1ebf23552d18b0bdf9f43c3fdde6c59b2128",
+    "game/web/fixture/oracle/slot_check.py": "92b689f5bea73b4a330db26989064a13aebe725771a0b9949017ca6648fa9b3a",
+    "game/web/fixture/oracle/slots.lsrk": "ae95287f41a180783c7c87566fc55b6ceb7f58bc8e1e8c15f6af116acec151dc",
+    "game/web/fixture/oracle/tick.rs": "fb6e960ed021031076798ee6b6de74ee505eb458cbe3bdad963647b14faa8998",
+    "game/web/fixture/oracle/vectors.lsrk": "3eba21a74be8ef71b7b2d1c5a3bf98d8a05d971f8833dd96fb3958c4ddde2cae",
+    "game/web/fixture/registry.lsrk": "f57083d87d5101d0271090f8b273c0845e7fae0068abe0b5623f771988c12014",
+    "game/web/fixture/vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "game/web/fixture/vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "game/web/fixture/vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "game/web/fixture/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "game/web/fixture/vendor/data/escape.lsrk": "e03f87e1f424cb1ea842f6e063acd87052781431e42d39459eeb8fea8094a22d",
+    "game/web/fixture/vendor/data/text.lsrk": "d04a5820e2021f95fb1168027b7934a5eeff6d194110ee751d3e48101d4c6f3f",
+    "game/web/fixture/vendor/data/view.lsrk": "8fa55efe8cbcdb71784ccde4cfc69d10a6e5ee2da266d1feb5e084a423e5a6f9",
+    "game/web/fixture/vendor/web/bytes.lsrk": "6527774a305d84cbbb8ab40a21bbeb3a780c739b8c69c64cadec968114fcc7e2",
+    "game/web/fixture/vendor/web/diagnostics.lsrk": "8f635503875d7faa68f8530cf5dda627801cba2f952ba5f6fff7c6e84269e50b",
+    "game/web/fixture/vendor/web/exports.lsrk": "b0c20c43b480f0edd360612050bc6c3709c5d853115a7c6464b8acf984f73e17",
+    "game/web/fixture/vendor/web/names.lsrk": "133ac371b194a480608ca9b56008d478ec7fd193de2e7823efc4232e763a67e2",
+    "game/web/fixture/vendor/web/page.lsrk": "d09bfe848680ed7459654f25ba229c11a124da92345313fbd70a9af8383b3d61",
+    "game/web/fixture/vendor/web/rows.lsrk": "f28e5144241f2f85f95c0f13649b805833ad0e4e6980c1eab826d5dd4e8a5a92",
+    "game/web/fixture/vendor/web/schema.lsrk": "0a019ab7135fdab9fe417555de7c9bf67a1ae5c55aba33aa2e2daf73887c778e",
+    "game/web/fixture/vendor/web/session.lsrk": "a817e0e9abc83e4cefc6f37bf97ad73a380f7cfe26edb2c68d9058d743dbb497",
+    "game/web/store/oracle/audit.py": "0f2b220f09bd6805175f842cd876db60bb6de38ba60c63d98479e0126a1d1baf",
+    "game/web/store/oracle/replay.mjs": "a3036dc6ba68d2b30906a0847e75e2340d67c9430f79ab05183f3a5db4dae9f8",
+    "game/web/store/oracle/run.py": "b0a5da23d329ada92220799126bda202e10a06da218cc775c0248c53c28fff00",
+    "game/web/store/oracle/timing.rs": "d47eeb92717894f97551e3e3a43349552744555506f07668807e7ae1a1461d11"
+  },
+  "fingerprint": "14405457909bdff21ccedf48bebc26db8a8ef862e3b7e2f0e73b6098441b13a6"
+}

@@ -1,6 +1,5 @@
 """Join only referenced definitions from the frozen dependency files.
-Studio API's JSON codec needs its own base snapshot. Studio uses typed
-values, never its JSON codec. Preserve vendor files byte for byte."""
+Studio uses typed values. Preserve vendor files byte for byte."""
 import re
 from pathlib import Path
 

@@ -15,3 +15,7 @@ publish.lsrk
 command.lsrk
 batch.lsrk
 handoff.lsrk
+payload.lsrk
+execution.lsrk
+host.lsrk
+storage.lsrk

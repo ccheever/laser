@@ -62,7 +62,15 @@ fn generated_turns() {
             ..Settings::default()
         };
         let proof = sim.present_all(&options);
-        print!(" {:?} {}", proof.is_ok(), sim.looks().serial());
+        // The live report may skip a scope that the detached run
+        // recomputes. Compare every public field common to both profiles.
+        let report = proof.map(|r| {
+            #[cfg(not(reference))]
+            assert!(r.outside_read.is_none());
+            (r.added, r.changed, r.removed, r.kept, r.scopes_rerun,
+             r.scopes_always, r.outside_changed)
+        });
+        print!(" {report:?} {}", sim.looks().serial());
         for (owner, _) in sim.looks().instances::<Token>() {
             print!(" {owner:?} {:?}", sim.looks().row::<Token>(owner));
         }

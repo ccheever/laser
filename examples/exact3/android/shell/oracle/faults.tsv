@@ -151,3 +151,33 @@ storage	if remaining>65536: return 65536	if remaining>65536: return 65535
 storage	page[i]=bytes[i]	page[i]=bytes[0]
 storage	if index>=64: return false	if index>64: return false
 storage	page[pos+192+i]=page[pos+i]	page[pos+192+i]=page[pos]
+session	s.window=(flags&2)!=0	s.window=false
+session	s.save_suffix=applied+1	s.save_suffix=applied
+session	s.overflow=0	s.overflow=1
+session	if s.loss_waits:	if not s.loss_waits:
+packets	row.at_ns=stamp	row.at_ns=wall
+packets	row.flag=flag	row.flag=0
+packets	row.a=a	row.a=b
+packets	row.c=c	row.c=0
+packets	ox: origin.x	ox: origin.y
+packets	if q.len<2: return 64	if q.len<1: return 64
+returns	dst[8+i]=src[8+slot]	dst[8+i]=src[8+i]
+returns	if total==t.end: return 0	if total==t.start: return 2
+returns	if as_u64(copied)!=t.end-t.start: return 2	if false: return 2
+notices	if not live: return 0	if live: return 0
+notices	if kind==2:	if kind==3:
+notices	if n==0: return 0xffffffff	if n!=0: return 0xffffffff
+releases	receipt: as_u32(h[2+n-i])	receipt: as_u32(h[3+i])
+releases	if completed: s[29+i]=1	if completed: s[29+i]=0
+world	if step==1: return 2	if step==1: return 3
+surfaces	s.height=height	s.height=width
+surfaces	start<2 and live	start<1 and live
+history	accepted or result[0]	accepted and result[0]
+shutdown	if retain: return 5	if retain: return 0
+retries	return tried+1	return tried+0
+inbox	if s.closed: q[4]=1	if s.closed: q[4]=0
+inbox	s.reading=cell[2]	s.reading=cell[0]
+descriptor	return n-1	return n-0
+rectangles	if not ok: return 0	if not ok: return 17
+targets	if not ok: return 0	if not ok: return 3
+packets	oy: origin.y	oy: origin.x

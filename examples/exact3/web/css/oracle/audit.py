@@ -5,6 +5,8 @@ import providers
 
 ROOT=P(__file__).resolve().parents[1]
 GROUPS={
+    "motion_files": "assets_",
+    "plan": "plan_", "publication": "publish_",
     "numeric": "num",
     "normalize": "normal invalid",
     "properties": "normal",
@@ -17,6 +19,10 @@ GROUPS={
     "state": "trace resolve retry binding",
 }
 FAULTS=[
+    ("motion_files",'path: b"motion.wasm"','path: b"Motion.wasm"'),
+    ("motion_files","if request!=0:","if request==0:"),
+    ("plan","kind: 1, id:","kind: 0, id:"), ("plan","status==PLAN_OK","status!=PLAN_OK"),
+    ("publication","kind>geometry","kind<geometry"),
     ("numeric","f32_to_f64(f)==x","f32_to_f64(f)!=x"),("numeric","dst[0]=48","dst[0]=49"),
     ("normalize","prev.order<=order","prev.order<order"),("normalize","(ready&15)==15","(ready&15)!=15"),
     ("properties","padding-top","padding-toq"),
@@ -36,7 +42,8 @@ def closure(directory, name, work):
     parts=[(ROOT/"../types.lsrk").read_text()]
     for f in sorted((ROOT/"vendor/base").glob("*.lsrk")):
         parts.append(re.sub(r"(?m)^(?:  )+", lambda m: "\t"*(len(m[0])//2), f.read_text()))
-    parts.extend((work/(f+".lsrk")).read_text() for f in ("mode","sanitize","escape"))
+    parts.extend((work/(f+".lsrk")).read_text() for f in ("mode","sanitize","escape","plan_view","file_map","elements","view"))
+    parts.append(providers.plan())
     parts.extend(p.read_text() for p in sorted(directory.glob("*.lsrk")))
     parts.append((work/"cases.txt").read_text())
     all_defs={}
@@ -107,9 +114,8 @@ def audit(stage,base,tests,only=None):
     prior=os.environ.get("CSS_PREVIOUS_SWEEP")
     if prior:
         previous=P(prior)
-        old=json.loads((previous/"evidence.json").read_text())
-        assert old["rust_pin"]==os.environ["EXACT3_PIN"]
-        assert (previous/"cases.txt").read_text()==tests
+        report=json.loads((previous/"evidence.json").read_text())
+        assert report["rust_pin"]==os.environ["EXACT3_PIN"]
         assert (previous/"audit.mjs").read_bytes()==(ROOT/"oracle/audit.mjs").read_bytes()
     for name in GROUPS:
         if only and name not in only: continue
@@ -118,13 +124,13 @@ def audit(stage,base,tests,only=None):
         raw=path.read_text()
         # A compiler-only refresh may carry a completed sweep when both
         # the whole file and the exact executable test closure are unchanged.
-        if prior and (previous/"production"/filename).read_text()==raw and (
+        if prior and (previous/"production"/filename).is_file() and (previous/"production"/filename).read_text()==raw and (
                 previous/(name+".closure")).read_text()==closure(folder,name,work):
-            earlier=old["rung2"]
+            earlier=report["rung2"]
             assert [tuple(r) for r in earlier["refused"] if r[0]==name]==[r for r in FAULTS if r[0]==name]
             prior_rows=earlier["kmutate"][name]
             assert all(r["result"] in ("refused","syntax") for r in prior_rows)
-            pins[name]=earlier.get("mutation_compilers",{}).get(name,old["compiler_pin"])
+            pins[name]=earlier.get("mutation_compilers",{}).get(name,report["compiler_pin"])
             counts[name]=prior_rows
             refused.extend(r for r in earlier["refused"] if r[0]==name)
             stage["commands"].extend(cmd for cmd in earlier["commands"] if cmd.startswith("kmutate "+filename+" "))

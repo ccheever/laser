@@ -7,7 +7,9 @@ mod k {
 fn main() {
     let mut x = 1209u64;
     let mut accepted = 0;
+    let mut runs = 0;
     for i in 0..1_000_000 {
+        runs += 1;
         x ^= x << 13;
         x ^= x >> 7;
         x ^= x << 17;
@@ -30,5 +32,5 @@ fn main() {
         assert_eq!(got.then_some(dst[0]), expected, "{i} {s:?}");
         accepted += usize::from(got);
     }
-    println!("{accepted}");
+    println!("{runs} {accepted}");
 }

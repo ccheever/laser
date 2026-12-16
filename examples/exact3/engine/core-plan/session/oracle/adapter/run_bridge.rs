@@ -74,11 +74,24 @@ fn run_reply(call: u64, reply: u32) -> u64 {
 #[cfg(not(exact_core_no_std))]
 pub(super) fn dispatch_action<const DATA: bool>(
     plan: &super::Plan, state: &super::State, id: super::ActionsId,
-    params: &[super::Value], scope: &mut super::Image<'_, DATA>,
+    params: &[super::Value], scope: &mut super::Image<'_, DATA>, extras: &mut HookOutput,
 ) -> Result<(), super::ActionError> {
     use super::{ActionError, Trap};
-    let hook = state.action_hook.as_ref().filter(|h| h.borrow().markers(id).is_some());
-    let mut call = state.run.issue(if hook.is_some() {7} else {6});
+    let hook = state.action_hook.as_ref();
+    let mode = |answer| native::ffi::cp_session_hook_mode(
+        u32::from(hook.is_some()), id.0, answer,
+        plan.slots.len() as u64, state.graph.slots.len() as u64,
+    ).unwrap();
+    let mut branch = mode(0);
+    if branch == 1 && std::env::var("CP_MIXED_FAULT").as_deref() == Ok("skip") {
+        branch = 6;
+    }
+    if branch == 1 {
+        let present = hook.unwrap().borrow().markers(id).is_some();
+        branch = mode(1 + u32::from(present));
+    }
+    assert!(matches!(branch as u32, 6 | 7));
+    let mut call = state.run.issue(branch as u32);
     let mut extra_writes = Vec::new();
     let mut extra_journal = Vec::new();
     let mut trap = None;
@@ -97,7 +110,7 @@ pub(super) fn dispatch_action<const DATA: bool>(
                 u32::from(trap.is_some())
             }
             4 => {
-                let mut slots: Vec<_> = state.graph.slots.iter().take(plan.slots.len())
+                let mut slots: Vec<_> = state.graph.slots.iter().take((branch >> 32) as usize)
                     .map(|cell| cell.value.clone()).collect();
                 state.session_port.as_ref().unwrap().marked_snapshot(state, &mut slots);
                 trap = hook.unwrap().borrow_mut().eval_marked(
@@ -109,13 +122,58 @@ pub(super) fn dispatch_action<const DATA: bool>(
             5 => return Ok(()),
             6 => return Err(ActionError::Trap(trap.unwrap())),
             7 => {
-                scope.writes.extend(extra_writes);
-                scope.journal.extend(extra_journal);
+                *extras = HookOutput {writes: extra_writes, journal: extra_journal};
                 return Ok(());
             }
             8 => return Err(ActionError::Trap(Trap::Malformed {pc: 0})),
             code => panic!("action request {code}"),
         };
         call = run_reply(call, status);
+    }
+}
+
+#[cfg(not(exact_core_no_std))]
+pub(super) fn conclude_hook(state: &super::State, op: u32) {
+    let hook = state.action_hook.as_ref();
+    if std::env::var("CP_HOOK_FAULT").as_deref() == Ok("skip") {
+        return;
+    }
+    let notice = (1u64 << 32) | u64::from(op - 1);
+    let notice = if notice != 0 && std::env::var("CP_HOOK_FAULT").as_deref() == Ok("reply") {
+        notice ^ 3
+    } else {
+        notice
+    };
+    match notice {
+        0 => (),
+        0x100000001 | 0x100000002 => hook.unwrap().borrow_mut().commit_concluded(notice as u32 == 2),
+        _ => panic!("invalid hook conclusion {notice}"),
+    }
+}
+
+pub(super) fn validate_sends(data: bool, sends: &[exact_core_data::Send])
+    -> Result<(), super::ActionError>
+{
+    let mut cursor = [0; 6];
+    let mut request = native::ffi::cp_session_sends(data, sends.len() as u64, &mut cursor).unwrap();
+    loop {
+        match request {
+            1 | 2 => {
+                let at = cursor[2];
+                let send = &sends[at as usize];
+                let (arg, value) = match request {
+                    1 => (0, Vec::new()),
+                    _ => (cursor[5], send.args[cursor[5] as usize].to_bytes()),
+                };
+                request = native::ffi::cp_session_send_reply(
+                    request, at, send.pc as u64, send.args.len() as u64, arg, &value, &mut cursor,
+                ).unwrap();
+            }
+            3 => return Ok(()),
+            4 => return Err(super::ActionError::Trap(super::Trap::NonFiniteSourceArgument {
+                pc: Some(cursor[3] as usize), argument: cursor[5] as usize,
+            })),
+            _ => panic!("send validation request {request}"),
+        }
     }
 }

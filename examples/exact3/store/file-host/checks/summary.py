@@ -48,6 +48,26 @@ def gates():
     assert targets['fixtures']['counterexamples']==len(targets['fixtures']['unsupported_cross_module_probes'])
     assert set(targets['shared']['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     assert targets['wasm32']['passed']>=targets['shared']['passed']
+    entries=read('entries.json')
+    provider=read('web-io.json')
+    for audit in (entries,provider):
+        assert all(root[k]==audit[k] for k in ('compiler_pin','compiler_sha256'))
+    assert entries['version']==2 and set(entries['groups'])==set(join['groups'])
+    assert entries['passed']==sum(v['passed'] for v in entries['groups'].values())
+    assert provider['wasm32']['passed']==provider['passed']==1
+    assert set(provider['arms'])==set(targets['shared']['arms'])
+    for src,digest in provider['sources'].items():
+        assert hashlib.sha256(Path(src).read_bytes()).hexdigest()==digest
+    r4=read('native/r4.json')
+    for group in ('native','volume'):
+        assert r4[group+'_sha256']==join['group_evidence'][group]
+    assert r4['entry']=='fh_load_layout' and len(r4['inputs'])==6
+    prefix='native::explore_tests::readers_tests::head_sync_tests::r4_tests::'
+    assert all(n.startswith(prefix+'r4_') for n in r4['inputs'])
+    old=prefix+'r4_three_slot_file_is_refused_without_a_write'
+    assert r4['inputs'][old]=='24576 false 65540'
+    assert all(words=='28672 false 0' for name,words in r4['inputs'].items() if name!=old)
+    assert 'pace::strict_fill_stays_inside_the_log_bounds' in overlay['rung3']['bound_witnesses']
     reached=overlay['rung3']['observed']
     assert all(reached.values()) and overlay['rung3']['observe']['passed']>0
     direct=set(overlay['rung3']['direct'])
@@ -66,10 +86,15 @@ def gates():
         assert all(root[key]==ev[key] for key in ('rust_pin','compiler_pin','compiler_sha256','host','rustc'))
         diff,tests=ev['rung2'],ev['rung3']
         assert diff['tests'] and diff['rejected'] and tests['passed']
+        assert entries['groups'][name]['status']=='complete'
+        assert entries['groups'][name]['passed']==diff['tests']
         if name=='core':
             omitted=len(tests['bypass']['rejected'])
             generated=tests['generated_paths']
         else:
+            with open(Path(name,'oracle/mutations.tsv')) as stream:
+                labels=[row[0] for row in csv.reader(stream,delimiter='\t')]
+            assert len(labels)==len(set(labels)) and set(labels)==set(diff['rejected']),name
             functions=set(tests['observed'])
             assert all(tests['observed'].values()) and functions==set(diff['omission_rejected'])
             assert functions==set(overlay['rung3']['adapters'][name])
@@ -94,7 +119,9 @@ def publication(join,targets):
             return list(csv.DictReader(stream,delimiter='\t'))
     seams=rows('SEAMS.tsv')
     history=rows('shared/history.tsv')
-    assert len({r['seam'] for r in seams})==len(seams)==len(history)
+    assert len({r['seam'] for r in seams})==len(seams)>=len(history)>0
+    assert all(r['state']=='open' for r in seams[len(history):])
+    assert sum(r['state']!='open' for r in seams)==len(history)
     assert len(set(row['module'] for row in history))==len(history)
     lengths={}
     for table in Path('.').glob('*/coverage.csv'):
@@ -102,7 +129,33 @@ def publication(join,targets):
             lengths.update((r['rust_path'],int(r['rust_lines'])) for r in csv.DictReader(stream))
     latest=history[-1]
     assert latest['native_sha256']==targets['shared']['sha256']
-    assert latest['wasm_sha256']==targets['wasm32']['sha256']
+    # The publication snapshot predates adoption in the group joins.
+    # Preserve its hash and follow each subsequent combined replay.
+    previous=latest['wasm_sha256']
+    adoptions=rows('shared/adoptions.tsv')
+    for event in adoptions:
+        assert event['previous_wasm_sha256']==previous
+        previous=event['wasm_sha256']
+        assert previous!=event['previous_wasm_sha256']
+        if event['rank']=='web-host':
+            assert event['module']=='wh_rate'
+            assert Path('shared/wh_rate.lsrk').read_bytes()==Path('vendor/web-host/rate.lsrk').read_bytes()
+        elif event['rank']=='web':
+            import runpy
+            runpy.run_path('volume/oracle/web_slots.py')
+            assert event['module']=='sw_length'
+        else:
+            rank=int(event['rank'])
+            record=history[rank-1]
+            assert rank>0 and event['module']==record['module']
+            assert seams[rank-1]['state']=='adopted'
+        consumer=Path(event['consumer'])
+        assert consumer.parent.name in join['groups']
+        assert 'from "'+event['module']+'.lsrk" import ' in consumer.read_text()
+    assert previous==targets['wasm32']['sha256']
+    assert int(adoptions[-1]['wasm_tests'])==targets['wasm32']['passed']
+    assert int(adoptions[-1]['vectors'])==targets['wasm32']['vectors']
+    assert adoptions[-1]['joined_sha256']==join['sha256']
     last=0
     for i,(seam,record) in enumerate(zip(seams,history),1):
         assert seam['state'] in ('published','adopted')
@@ -131,6 +184,14 @@ def publication(join,targets):
         assert int(row['timed_out'])==0
         assert int(row['seeded'])==int(row['refused'])+int(row['survived'])
         assert int(row['survived'])==int(row['later_refused'])+same[row['file']]
+    if Path('shared/rechecks.tsv').exists():
+        repeated=rows('shared/rechecks.tsv')
+        for row in repeated:
+            for path,digest in [('file','sha256'),('test','test_sha256')]:
+                assert hashlib.sha256(Path(row[path]).read_bytes()).hexdigest()==row[digest]
+            assert int(row['timed_out'])==0
+            assert int(row['seeded'])==int(row['refused'])+int(row['survived'])
+            assert int(row['survived'])==same[row['file']]
     print('Checked publication records',len(history),'stable declarations',len(public))
 
 

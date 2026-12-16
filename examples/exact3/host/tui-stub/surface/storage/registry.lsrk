@@ -1,0 +1,227 @@
+from "types.lsrk" import TuiRequest
+from "surface_js_context.lsrk" import TuiSurfaceJsContextRow, tui_surface_js_context_create, tui_surface_js_context_find, tui_surface_js_context_edit
+from "surface_listener.lsrk" import TuiSurfaceListenerRow, tui_surface_listener_create, tui_surface_listener_request
+from "root_frame.lsrk" import TuiRootFrameRow, tui_root_frame_create, tui_root_frame_find
+from "wake_callback.lsrk" import TuiWakeCallbackRow, tui_wake_callback_request
+from "property_request.lsrk" import TuiPropertyRequestRow, tui_property_request_request
+from "surface_bytes.lsrk" import TuiSurfaceBytesRow, tui_surface_bytes_create, tui_surface_bytes_find, tui_surface_bytes_edit
+from "captured_logs.lsrk" import TuiCapturedLogsRow, tui_captured_logs_create
+from "text.lsrk" import TuiText, tui_text_create
+
+fn tui_listener_hook(event: u32) -> u32:
+	if event==2: return 1
+	if event==8: return 2
+	if event==9: return 3
+	return 0
+
+fn tui_registry_save(edit rows: Arena[TuiSurfaceListenerRow],edit ids: Arena[TuiText],edit bytes: Arena[u8],edit ctx: TuiSurfaceJsContextRow,bucket,hook: u32,generation,descriptor: u64,id: Slice[u8]) -> bool:
+	requires rows.len==ids.len
+	facets no_gc, fuel
+	let start=bytes.len
+	let slot=tui_text_create(edit bytes:,edit rows: ids,role: bucket,raw: id)
+	if slot!=0xffffffff:
+		let item=TuiSurfaceListenerRow(owner: ctx.owner,token: ctx.token,hook:,target: ctx.listeners,generation:,bucket:,surface: slot,index: as_u64(as_u32(descriptor)),callback: as_u32(descriptor))
+		if tui_surface_listener_create(edit rows:,item:)!=0xffffffff:
+			ctx.registrations=rows.len
+			ctx.token+=1
+			return true
+		ids.pop()
+	while bytes.len>start: bytes.pop()
+	return false
+
+// Each generated Session has one VM and one registry. Indices never
+// cross sessions. JS can reenter only after a method has returned.
+owner TuiRegistry:
+	contexts: Arena[TuiSurfaceJsContextRow]=arena_new(0)
+	roots: Arena[TuiRootFrameRow]=arena_new(0)
+	buffers: Arena[TuiSurfaceBytesRow]=arena_new(0)
+	payload: Arena[u8]=arena_new(0)
+	serial: u64=1
+	rows: Arena[TuiSurfaceListenerRow]=arena_new(0)
+	ids: Arena[TuiText]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+
+	fn install(listeners,methods,unsubscribe: u32) -> bool:
+		facets no_gc, fuel
+		if contexts.len!=0: return false
+		let ctx=TuiSurfaceJsContextRow(owner: 1,token: 1,store: 0,wake: 0,listeners:,methods:,unsubscribe:,generation: 0,staging: 0,registrations: 0)
+		return tui_surface_js_context_create(edit rows: contexts,item: ctx)==0
+
+	fn publish(generation,staging: u64) -> bool:
+		facets no_gc, fuel
+		let slot=tui_surface_js_context_find(rows: contexts,owner: 1,token: 1)
+		if slot>=contexts.len or staging>1: return false
+		var ctx=contexts.at(slot)
+		ctx.generation=generation
+		ctx.staging=as_u32(staging)
+		return tui_surface_js_context_edit(edit rows: contexts,slot:,item: ctx)
+
+	fn snapshot(edit dst: Slice[u64]) -> bool:
+		facets no_gc
+		if contexts.len==0 or dst.len<7: return false
+		let ctx=contexts.at(0)
+		dst[0]=ctx.generation
+		dst[1]=as_u64(ctx.staging)
+		dst[2]=as_u64(ctx.listeners)
+		dst[3]=as_u64(ctx.methods)
+		dst[4]=as_u64(ctx.unsubscribe)
+		dst[5]=as_u64(rows.len)
+		dst[6]=as_u64(bytes.len)
+		return true
+
+	fn route(event: u32) -> u32:
+		facets no_gc
+		if contexts.len==0: return 0
+		let ctx=contexts.at(0)
+		let item=TuiSurfaceListenerRow(owner: ctx.owner,token: ctx.token,hook: tui_listener_hook(event),target: ctx.listeners,generation: ctx.generation,bucket: event,surface: 0xffffffff,index: 0,callback: 0xffffffff)
+		let req=tui_surface_listener_request(item:,owner: ctx.owner,start: 0,count: 1)
+		return req.op
+
+	// The scalar store validated the ID and encoded bucket and slot.
+	fn append(generation,descriptor,span: u64,id: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		let bucket=as_u32(descriptor>>32)
+		let hook=tui_listener_hook(bucket)
+		if hook==0 or contexts.len==0: return false
+		var ctx=contexts.at(0)
+		if generation!=ctx.generation: return false
+		if span!=as_u64(id.len) or (bucket==2 and span!=0): return false
+		ctx.token=serial
+		if not tui_registry_save(edit rows:,edit ids:,edit bytes:,edit ctx:,bucket:,hook:,generation:,descriptor:,id:): return false
+		serial=ctx.token
+		ctx.token=1
+		return tui_surface_js_context_edit(edit rows: contexts,slot: 0,item: ctx)
+
+	// Project into temporary loans for the batch partition and VM deletion.
+	fn project(edit keys,edit descriptors,edit spans: Slice[u64],edit names: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if keys.len!=rows.len or descriptors.len!=rows.len or spans.len!=rows.len or names.len!=bytes.len: return false
+		for i in 0..<rows.len:
+			let item=rows.at(i)
+			let text=ids.at(item.surface)
+			keys[i]=item.generation
+			descriptors[i]=(as_u64(item.bucket)<<32)|item.index
+			spans[i]=(as_u64(text.start)<<32)|as_u64(text.count)
+		for j in 0..<bytes.len: names[j]=bytes.at(j)
+		return true
+
+	// Validate the full stable subsequence before moving a single row.
+	fn retain(order: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		var next: u32=0
+		for i in 0..<order.len:
+			if order[i]<next or order[i]>=rows.len: return false
+			next=order[i]+1
+		var at: u32=0
+		for i in 0..<order.len:
+			var item=rows.at(order[i])
+			let text=ids.at(item.surface)
+			for j in 0..<text.count: bytes[at+j]=bytes.at(text.start+j)
+			ids[i]=TuiText(role: text.role,start: at,count: text.count)
+			at+=text.count
+			item.surface=i
+			rows[i]=item
+		while bytes.len>at: bytes.pop()
+		while rows.len>order.len:
+			ids.pop()
+			rows.pop()
+		if contexts.len==0: return false
+		var ctx=contexts.at(0)
+		ctx.registrations=rows.len
+		return tui_surface_js_context_edit(edit rows: contexts,slot: 0,item: ctx)
+
+	fn describe(report: Slice[u8], edit dst: Slice[u8]) -> u32:
+		facets no_gc, fuel
+		var logs: Arena[TuiCapturedLogsRow]=arena_new(0)
+		var text: Arena[TuiText]=arena_new(0)
+		var raw: Arena[u8]=arena_new(0)
+		let slot=tui_text_create(edit bytes: raw,edit rows: text,role: 6,raw: report)
+		if slot==0xffffffff: return 0
+		let message=TuiCapturedLogsRow(owner: 1,token: serial,stderr: 1,text: slot,ordinal: 0)
+		if tui_captured_logs_create(edit rows: logs,item: message)!=0: return 0
+		let line=logs.at(0)
+		let span=text.at(line.text)
+		let prefix=b"surface listener error:\n"
+		if dst.len<=prefix.len or span.count>=dst.len-prefix.len: return 0
+		for i in 0..<prefix.len: dst[i]=prefix[i]
+		for i in 0..<span.count: dst[prefix.len+i]=raw.at(span.start+i)
+		let end=prefix.len+span.count
+		dst[end]=10
+		return (line.stderr<<31)|(end+1)
+
+	fn close() -> bool:
+		facets no_gc
+		if contexts.len==0: return false
+		contexts.clear()
+		rows.clear()
+		ids.clear()
+		bytes.clear()
+		return true
+
+	// A wake closure is a host channel. Route the effect only after
+	// registration or a change to the terminal's visual generation.
+	fn wake(action: u32) -> u32:
+		facets no_gc
+		if contexts.len==0 or action!=1: return 0
+		let ctx=contexts.at(0)
+		let item=TuiWakeCallbackRow(owner: ctx.owner,token: serial,hook: 2,target: ctx.wake,root: 0xffffffff,channel: ctx.wake,generation: ctx.generation,pending: 1)
+		let req=tui_wake_callback_request(item:,owner: ctx.owner,start: 0,count: 1)
+		return req.op
+
+	fn property(group,slot,target: u32) -> u32:
+		facets no_gc
+		var hook: u32=2
+		if group==2 and slot!=10: hook=1
+		let item=TuiPropertyRequestRow(owner: 1,token: serial,hook:,target:,receiver: target,name: slot,value: slot,destination: group,handles: 1)
+		let req=tui_property_request_request(item:,owner: 1,start: 0,count: 1)
+		return req.op
+
+	// The root indices are VM loans. Nested dispatch pushes another
+	// frame and releases it before the interrupted dispatch resumes.
+	fn pin(base: u64) -> bool:
+		facets no_gc, fuel
+		let frame=TuiRootFrameRow(owner: 1,token: as_u64(roots.len),base:,count: 1,cursor: 0,parent: roots.len,receiver: 0xffffffff,function: 0xffffffff,flags: 0)
+		return tui_root_frame_create(edit rows: roots,item: frame)!=0xffffffff
+
+	fn release(edit dst: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if roots.len==0 or dst.len==0: return false
+		let index=tui_root_frame_find(rows: roots,owner: 1,token: as_u64(roots.len-1))
+		if index>=roots.len: return false
+		dst[0]=roots.at(index).base
+		roots.pop()
+		return true
+
+	// Snapshot an Ibex loan before reading options can run JS. This
+	// session belongs to one presentation and never escapes the call.
+	fn capture(raw: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if buffers.len!=0: return false
+		for i in 0..<raw.len:
+			if not payload.push(raw[i]):
+				payload.clear()
+				return false
+		let item=TuiSurfaceBytesRow(owner: 1,token: 1,data: 0,size: as_u64(raw.len),format: 0,stride: 0)
+		if tui_surface_bytes_create(edit rows: buffers,item: item)==0: return true
+		payload.clear()
+		return false
+
+	fn extent() -> u32:
+		facets no_gc
+		if buffers.len==0: return 0xffffffff
+		return as_u32(buffers.at(0).size)
+
+	fn transfer(format: u32,edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		let slot=tui_surface_bytes_find(rows: buffers,owner: 1,token: 1)
+		if slot>=buffers.len or format>2: return false
+		var item=buffers.at(slot)
+		if item.size!=as_u64(dst.len): return false
+		item.format=format
+		item.stride=as_u64(format)+2
+		if format==0: item.stride=12
+		if not tui_surface_bytes_edit(edit rows: buffers,slot:,item:): return false
+		for i in 0..<dst.len: dst[i]=payload.at(item.data+i)
+		buffers.clear()
+		payload.clear()
+		return true

@@ -586,3 +586,113 @@ not proved. See loops on K lines 11875, 11887, 11891, 11902."
 The failure depends on the surrounding harness. Grouping the
 admission, Image, evaluator and style cases in cp_session_loan_trace
 preserved all comparisons and passed 402/402 on both targets.
+
+### Journal loop after a producer match on 3214567e
+
+The direct write tests passed native parity but the wasm build
+reported `Lean certify gate failed on writes (6 residual site(s)):
+cp_write_invoke (function 6) failed Lean cutpoint check`. To
+reproduce, replace the call to cp_write_journal inside
+shared/writes.lsrk with its original loop, remove the separate
+helper and build shared/writes_tests.lsrk with the frozen
+types.lsrk alongside the shared modules.
+
+```lsrk
+	if ok:
+		for i in 0..<lines:
+			if not cp_intent_push(edit batch:, edit rows:, kind: 1, key: 0, payload: i+1):
+				ok=false
+				break
+```
+
+I wanted to keep this loop directly after the producer match.
+Moving that single loop into cp_write_journal retained the
+same refusal and rollback. The three direct tests then passed
+native and wasm32 under the Lean gate.
+
+### Editing a nested read set on 3214567e
+
+The settled guard resource set in state/settlement.rs needs
+insertion into the inactive bank. With CpGuardSet from
+shared/guard_types.lsrk and cp_image_insert from shared/image.lsrk
+the attempted call in an edit function was
+
+```k
+return cp_image_insert(edit reads: state.next, edit keys: work, id: resource)
+```
+
+The compiler issued `[LSR1003] edit argument `reads` of
+`cp_image_insert` needs a writable variable`. I wanted to edit that
+field directly. The implementation now binds the record to a local,
+performs the insertion and writes it back on success. A pre-sized
+writable prefix can use take_mut, since take returns a read loan.
+
+### Nested records retained by native owners on 3214567e
+
+The two sets in state/settlement.rs use the published CpGuardSet
+with nested CpImageReads. Keeping that record directly in CpSession
+reported `native K build: unsupported persistent local __ko9_CpSession_state_settled`.
+The reduced bank.lsrk file follows.
+
+```lsrk
+pub record Size:
+	size: u32
+
+pub record Banks:
+	next: Size
+
+owner Book:
+	held: Banks=Banks(next: Size(size: 0))
+
+	fn send(n: u32) -> u32:
+		facets no_gc
+		held=Banks(next: Size(size: n))
+		return held.next.size
+```
+
+Running `laser build bank.lsrk --release --lean --owner Book --emit-abi abi --static-lib abi/libbank.a`
+reported `native K build: unsupported persistent local __ko4_Book_state_held`.
+I wanted the same record in storage and the per-message helpers.
+The K owner keeps the two arenas and two flags. Each message can
+reconstruct CpGuardSet locally from those flags and arena lengths.
+
+### Session replay after adding the guard bank
+
+The decoder loop reached a second cutpoint limit on 3214567e.
+The generated source at cefda31e71 reproduced the issue with
+`laser build trace.lsrk --release --lean --target=wasm32 -o trace.wasm`.
+It reported `wasm32 Lean certify gate failed (7896/11304 sites Lean-certified)`
+and `trace.cp_session_replay (function 946), declared on K line 14324: Lean cutpoint check failed. Function not proved. See loops on K lines 14375, 14387, 14391, 14400.`
+The loop shape was
+
+```lsrk
+		for i in 0..<a:
+			msg[i]=data.read_u64_le(pos)
+			pos+=8
+```
+
+This depends on the surrounding owner and decoder. I wanted to
+read the payload and message and check the response inline.
+Separate bounded cp_trace_decode and cp_trace_compare helpers
+retain all typed reads and reply comparisons. The same 482 tests
+then passed on wasm32, with 8,302/11,312 sites certified.
+
+### Additional session arenas on 3214567e
+
+The inline allocation discussed above also affected the session.
+The minimal pattern inside the native owner is
+
+```lsrk
+	live: Arena[u64]=arena_new(0)
+	work: Arena[u64]=arena_new(0)
+	derived: Arena[u64]=arena_new(0)
+```
+
+Even a plan with none of these tables populated pays for their
+initial capacity. I wanted independently typed, initially empty
+arenas with storage allocated at first push. The original phases
+one-row check failed at 158,064 bytes with three extra arenas.
+Packing these tables and the new write declarations into the
+existing traversal arena brought that check to 154,848 bytes.
+The remaining margin is 152 bytes. This workaround requires
+explicit suffix moves and offset checks on every table edit.

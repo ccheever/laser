@@ -15,6 +15,12 @@ except ValueError as error:
     report=dict(initial,command='./check.sh joined',parent_exit=1,failure=failure,checks={})
     (work/'joined.json').write_text(json.dumps(report,indent=2)+'\n')
     raise
+# The standalone expressions service has its own module outside
+# sources.txt. Include it once for the real visit and function calls.
+visits='expressions/visits.lsrk'
+if visits not in paths:
+    body+='\n'+joined(parent/visits)
+    paths.append(visits)
 source_text=import_records(body)
 (folder/'combined.lsrk').write_text(source_text)
 shutil.copyfile(parent/'types.lsrk',folder/'types.lsrk')
@@ -22,18 +28,19 @@ built=run(laser,'build','combined.lsrk','--release','--lean','--static-lib',
           'libcombined.a','--emit-abi','combined_abi',cwd=folder)
 print(built,flush=True)
 input_tree=folder/'input'
-install(overlay(input_tree,tree))
+lower=overlay(input_tree,tree)
+install(lower)
+# The parent currently stages the asset adapters without their
+# document projection. Use the same module as assets/oracle/integrate.py.
+if 'asset_document' not in (parent/'oracle/adapter/group_projections.py').read_text():
+    shutil.copyfile(parent/'assets/oracle/document.rs',lower/'asset_document.rs')
+    with (lower/'lib.rs').open('a') as lib:
+        lib.write('\nmod asset_document;\n')
 env['RUST_TREE']=str(input_tree)
-# A landed expressions template uses Default for the two empty maps.
-# The styles installer looks for the pinned Rust spelling of that pair.
-# Normalize the scratch template only. Both fields are replaced together.
-stage=folder/'stage/lower'
-shutil.copytree(parent,stage,symlinks=True)
-template=stage/'expressions/oracle/adapter/eval.rs'
-maps='styles: Default::default(),\n        omitted_styles: Default::default(),'
-template.write_text(template.read_text().replace(maps,maps.replace('Default::default()', 'BTreeMap::new()')))
+# The current parent installer owns the expression, collection, params
+# and graph loans. Use its unmodified test and call gates.
 from join_report import record
-runner=subprocess.run(['python3','-B',str(stage/'oracle/adapter/run.py')],cwd=folder,
+runner=subprocess.run(['python3','-B',str(parent/'oracle/adapter/run.py')],cwd=folder,env=env,
                       text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
 print(runner.stdout,flush=True)
 require_unchanged(initial,'design rows joined')

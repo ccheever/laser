@@ -1,0 +1,156 @@
+#[test]
+fn scopes(){
+    for (i,s) in [TRANSFER_WRITE,TRANSFER_READ,HOST_READ,SAMPLED,COMPUTE_SAMPLED,COMPUTE_STORAGE_WRITE,
+        COMPUTE_STORAGE_RW,COLOR,DEPTH].into_iter().chain([Stages::Vertex,Stages::Fragment,
+        Stages::VertexFragment,Stages::Compute].map(|s|Scope(shader_stages(s),Access::NONE))).enumerate(){
+        compare!(gv_access_scope,[i as u64,0,0],[i as u64,s.0.as_raw(),s.1.as_raw()],0);
+    }
+}
+#[test]
+fn snapshots(){
+    use crate::{present,resources::{Desc,Raw},Rc};
+    use vk::Handle;
+    use exact_gpu_device::Format;
+    let cx=Rc::new(ffi::Context::default());
+    let enc=ffi::Encoder{cx:cx.clone(),cmd:()};
+    let mut old=Hazards::default();
+    let mut state=[0u64;21+6*21+8*12];
+    state[15]=6;
+    let mut keys=vec![];
+    const EVENTS:usize=21+6*21;
+    for (op,space,id,mip,levels,layer,layers,layout,scope,write,kept,transient,accept) in [
+        (1,1,1,0,2,0,2,0,TRANSFER_WRITE,0,0,0,true),
+        (0,1,1,0,1,1,1,5,SAMPLED,0,0,0,true),
+        (0,1,1,0,1,1,1,5,SAMPLED,0,0,0,true),
+        (3,1,1,1,1,0,1,0,COLOR,0,0,0,true),
+        (4,1,1,1,1,0,2,0,COLOR,0,0,0,false),
+        (4,1,1,1,1,0,2,0,COLOR,0,0,0,true),
+        (4,1,1,1,1,0,2,0,COLOR,0,0,0,true),
+        (3,1,1,1,1,0,1,0,COLOR,0,1,0,true),
+        (0,0,1,0,1,0,1,7,TRANSFER_WRITE,1,0,0,true),
+        (0,0,1,0,1,0,1,0,HOST_READ,0,0,0,true),
+        (6,0,1,0,1,0,1,0,HOST_READ,0,0,0,true),
+        (0,2,1,9,1,0,1,7,TRANSFER_WRITE,1,0,0,true),
+        (0,2,1,9,1,0,1,1000001002,TRANSFER_READ,0,0,0,true),
+        (0,2,1,9,1,0,1,7,TRANSFER_WRITE,1,0,0,true),
+        (5,2,1,0,1,0,1,0,COLOR,0,0,0,true),
+        (5,0,1,0,1,0,1,0,COLOR,0,0,0,true),
+        (5,1,1,0,2,0,2,0,COLOR,0,0,0,true),
+        (2,1,2,0,1,0,1,0,COLOR,0,0,1,true),
+        (3,1,2,0,1,0,1,0,COLOR,0,0,1,true),
+        (4,1,2,0,1,0,1,0,COLOR,0,0,1,true),
+    ]{
+        let mut input=state;
+        input[17..21].fill(0);
+        input[EVENTS..].fill(0);
+        let aspect=if space==0{0}else{1};
+        input[..15].copy_from_slice(&[op,space,id,mip,levels,layer,layers,layout,scope.0.as_raw(),scope.1.as_raw(),write,kept,transient,id,aspect]);
+        let texture=Texture{levels:levels as u32,raw:Raw(vk::Image::from_raw(id)),desc:Desc{
+            usage:if transient!=0{TextureUsage::TRANSIENT}else{TextureUsage::COPY_DST},
+            format:Format::Rgba8Unorm,layers:layers as u32}};
+        let range=texture.range(mip as u32,levels as u32,layer as u32,layers as u32);
+        let buffer=ffi::Buffer{id,size:64,bytes:vec![]};
+        let picture=present::Picture{index:mip as u32,image:texture.raw.raw()};
+        let mut counts=Counters::default();
+        let id=id as u32;
+        let layout=Layout::from_raw(layout as i32);
+        if op==5 {
+            match space{0=>old.remove_buffer(id),1=>old.remove_image(id,&texture),_=>old.remove_surface(id)}
+        }
+        let mut a=Accesses::new(&old);
+        match op{
+            0 if space==0=>a.buffer(id,&buffer,scope,write!=0),
+            0 if space==1=>a.image(id,&texture,range,layout,scope,write!=0),
+            0=>a.swap_image(id,&picture,layout,scope,write!=0),
+            1=>a.initialize_image(id,&texture,scope),
+            2=>a.initialize_transient_image(id,&texture),
+            3=>a.stored(id,&texture,mip as u32,kept!=0),
+            4=>a.define(&enc,&mut counts,id,&texture,range),
+            5=>{},
+            _=>a.host_reads([&buffer]),
+        }
+        a.flush(&enc,&mut counts);
+        let changes=a.changes;
+        let mut next=keys.clone();
+        let lookup=|(s,id,m,l)| match s{
+            0=>changes.buffers.get(&id).or(old.buffers.get(&id)),
+            1=>changes.images.get(&(id,m,l)).or(old.images.get(&(id,m,l))),
+            _=>changes.swap_images.get(&(id,m)).or(old.swap_images.get(&(id,m))),
+        };
+        next.retain(|&key|lookup(key).is_some());
+        for key in changes.images.keys().map(|&(i,m,l)|(1u32,i,m,l))
+            .chain(changes.swap_images.keys().map(|&(i,p)|(2,i,p,0)))
+            .chain(changes.buffers.keys().map(|&i|(0,i,0,0))){
+            if !next.contains(&key){next.push(key)}
+        }
+        let mut after=input;
+        after[16]=next.len() as u64;
+        after[21..EVENTS].fill(0);
+        for (i,&key) in next.iter().enumerate(){
+            let s=lookup(key).unwrap();
+            let at=21+21*i;
+            after[at..at+4].copy_from_slice(&[key.0 as u64,key.1 as u64,key.2 as u64,key.3 as u64]);
+            let mut words=[0;23];s.words(&mut words);
+            after[at+4..at+20].copy_from_slice(&words[..16]);
+            after[at+20]=s.undefined as u64;
+        }
+        let events=cx.events.take();
+        after[17]=events.len() as u64;
+        for (i,e) in events.iter().enumerate(){after[EVENTS+12*i..EVENTS+12*i+12].copy_from_slice(e);}
+        let q=compare!(gv_access_table,input,after,0).1;
+        let mut flushed=q;
+        flushed[18]=after[17];flushed[19]=counts.buffers;flushed[20]=counts.images;
+        let status=if events.last().is_some_and(|e|e[0]==2){2}else{counts.calls as u32};
+        let result=compare!(gv_access_flush,q,flushed,status).1;
+        let mut drain=q;
+        drain[0]=0;
+        let mut expected=flushed;
+        expected[0]=0;
+        if status==0{expected[17..21].fill(0);}
+        compare!(gv_access_dispatch,drain,expected,status);
+        if accept{state=result;old.commit(changes);keys=next;}
+    }
+}
+
+// Compare K publication with the pinned map merge, including a rejected
+// recording and a duplicate key with a different visibility span.
+#[test]
+fn publications(){
+    let mut live=Hazards::default();
+    let mut ids=Vec::new();
+    fn encode(rows:&Hazards,ids:&[u32],dst:&mut [u64]){
+        for (row,key) in dst.chunks_exact_mut(21).zip(ids){
+            let mut s=[0u64;23];
+            let item=&rows.buffers[key];
+            item.words(&mut s);
+            row[1]=*key as u64;
+            row[4..20].copy_from_slice(&s[..16]);
+            row[20]=item.undefined as u64;
+        }
+    }
+    for (incoming,accept) in [(vec![6,7],true),(vec![7,9],false),(vec![6,9],true),(vec![],false)]{
+        let mut delta=Hazards::default();
+        for &id in &incoming{
+            let mut state=live.buffers.get(&id).copied().unwrap_or_default();
+            if live.buffers.contains_key(&id){
+                state.reference_enter(Layout::UNDEFINED,HOST_READ,false);
+            }else{
+                state.reference_enter(Layout::UNDEFINED,TRANSFER_WRITE,true);
+            }
+            delta.buffers.insert(id,state);
+        }
+        let mut before=[0u64;126];
+        before[..5].copy_from_slice(&[42,42,ids.len() as u64,incoming.len() as u64,accept as u64]);
+        encode(&live,&ids,&mut before[21..]);
+        encode(&delta,&incoming,&mut before[21+21*ids.len()..]);
+        if accept{
+            live.commit(delta);
+            for k in incoming{if !ids.contains(&k){ids.push(k)}}
+        }
+        let mut after=[0u64;126];
+        after[15]=5;
+        after[16]=ids.len() as u64;
+        encode(&live,&ids,&mut after[21..]);
+        compare!(gv_access_publish,before,after,0);
+    }
+}

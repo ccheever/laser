@@ -1,0 +1,62 @@
+[
+  {
+    "rust": {
+      "checksum": 640000,
+      "ns": 33156548,
+      "ru_maxrss": 10752
+    },
+    "k": {
+      "checksum": 640000,
+      "ns": 97398886,
+      "ru_maxrss": 10752
+    }
+  },
+  {
+    "k": {
+      "checksum": 640000,
+      "ns": 83609974,
+      "ru_maxrss": 10752
+    },
+    "rust": {
+      "checksum": 640000,
+      "ns": 72451663,
+      "ru_maxrss": 10752
+    }
+  },
+  {
+    "rust": {
+      "checksum": 640000,
+      "ns": 25464921,
+      "ru_maxrss": 10752
+    },
+    "k": {
+      "checksum": 640000,
+      "ns": 80644083,
+      "ru_maxrss": 10752
+    }
+  },
+  {
+    "k": {
+      "checksum": 640000,
+      "ns": 168897557,
+      "ru_maxrss": 11520
+    },
+    "rust": {
+      "checksum": 640000,
+      "ns": 28274059,
+      "ru_maxrss": 10752
+    }
+  },
+  {
+    "rust": {
+      "checksum": 640000,
+      "ns": 63484450,
+      "ru_maxrss": 10752
+    },
+    "k": {
+      "checksum": 640000,
+      "ns": 190059929,
+      "ru_maxrss": 10752
+    }
+  }
+]

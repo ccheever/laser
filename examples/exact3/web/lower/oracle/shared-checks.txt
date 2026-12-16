@@ -1,0 +1,13 @@
+The first map test assumed a repeated z key consumed the key bytes twice. The shared map retains that key and appends only the replacement content. The isolated replay failed test_web_lower_artifact_map (24 passed and one failed on all arms), stopping kmutate on its unmodified copy. The exact capacity is five bytes. Four bytes must fail.
+Lean certify gate failed on `weblower` (1134 residual site(s)): web_lower_review (function 281) failed Lean cutpoint check
+
+The audit rejected stale line numbers after splitting the two loops into helpers. The earlier review version produced
+kmutate: witness_review.lsrk: 63 possible faults, trying 8; unchanged copy passed in 22 s
+kmutate: witness_review.lsrk: 8 seeded, 6 refused, 0 timed out, 2 SURVIVED
+  SURVIVED witness_review.lsrk:9  `hash<0` -> `false`   if hash<0: return hash
+  SURVIVED witness_review.lsrk:17  `<` -> `<=`   if n<0: return n
+kmutate: witness_review.lsrk: 66 possible faults, trying 8; unchanged copy passed in 25 s
+kmutate: witness_review.lsrk: 8 seeded, 6 refused, 0 timed out, 2 SURVIVED
+  SURVIVED witness_review.lsrk:3  `false` -> `true`   if rows.len%6!=0: return false
+  SURVIVED witness_review.lsrk:30  `<` -> `<=`   if web_lower_put(edit dst: rebuilt, pos: 0, s: previous)<0: return -1
+The first per-entry replacement sweep stopped at web_lower_template_slot. Changing the returned ten-byte length to eleven left the exact-sized Vec unchanged after truncate. The revised probe shortens positive lengths to force an observable change.

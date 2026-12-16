@@ -1,0 +1,40 @@
+from "retained_types.lsrk" import CpRowsSlot, CpRowsCharge
+
+// Store an ordered read set and the initial body/key charges once.
+// A refused import leaves an empty owner that may be retried.
+fn cp_rows_receive(edit meta: CpRowsCharge, edit reads: Arena[u32], key, body: u64, own: bool, cells: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if meta.ready!=0: return false
+	for i in 0..<cells.len:
+		if i!=0 and cells[i-1]>=cells[i]: return false
+	for i in 0..<cells.len:
+		if not reads.push(cells[i]):
+			while reads.len!=0: reads.pop()
+			return false
+	meta=CpRowsCharge(key:, body:, own: as_u32(own), ready: 1)
+	return true
+
+// Grow before replacing. A failed reserve preserves the previous slots.
+fn cp_rows_attach(edit slots: Arena[CpRowsSlot], ids: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let old=slots.len
+	while slots.len<ids.len:
+		if not slots.push(CpRowsSlot(number: 0, generation: 0)):
+			while slots.len>old: slots.pop()
+			return false
+	for i in 0..<ids.len:
+		slots[i]=CpRowsSlot(number: as_u32(ids[i]), generation: as_u32(ids[i]>>32))
+	while slots.len>ids.len: slots.pop()
+	return true
+
+fn cp_rows_reprice(edit meta: CpRowsCharge, before, after: u64) -> bool:
+	if meta.ready==0 or before>meta.body: return false
+	let left=meta.body-before
+	if after>18446744073709551615-left: return false
+	meta.body=left+after
+	return true
+
+fn cp_rows_slot(slots: Arena[CpRowsSlot], index: u32) -> u64:
+	requires index<slots.len
+	let slot=slots.at(index)
+	return (as_u64(slot.generation)<<32)|as_u64(slot.number)

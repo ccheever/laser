@@ -1,0 +1,81 @@
+fn cli_checked_literal(edit file, edit entries, edit rows: Slice[u32], i, value: u32) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  let fact=CtCheckedExpr(occurrence: i, scope: 0, ty: 1, purity: 1, external: 0, expanded: i, span: i, kind: none, index: none)
+  if not ct_checked_edit(edit file:, edit entries:, generation: 6, row: fact): return false
+  if value==2:
+    rows[i*5]=5
+  else:
+    rows[i*5]=3
+    rows[i*5+3]=value
+  return true
+
+// Inputs are the authored literals, schema and compiler identity from the
+// pinned Rust runs. Rebuild the lease and all bytecode in K. Only read the
+// expected ranges and complete wire bytes after producing the K outputs.
+fn cli_checked_case(kind, left, right: u32, kernel, identity: u64, lo, ln, ro, rn: u32, want: Slice[u8]) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var file: FixedArray[u32,7]=fixed_new()
+  if not ct_checked_create(edit file: file.as_mut_slice(), generation: 6, authored: 3, expanded: 4, types: 2): return false
+  var entries: FixedArray[u32,18]=fixed_new()
+  var rows: FixedArray[u32,10]=fixed_new()
+  let count=1+as_u32(right!=3)
+  if not cli_checked_literal(edit file: file.as_mut_slice(), edit entries: entries.as_mut_slice(), edit rows: rows.as_mut_slice(), i: 0, value: left): return false
+  if count==2 and not cli_checked_literal(edit file: file.as_mut_slice(), edit entries: entries.as_mut_slice(), edit rows: rows.as_mut_slice(), i: 1, value: right): return false
+  if not ct_checked_seal(edit file: file.as_mut_slice(), generation: 6): return false
+  var job=cl_fixture_job(kind:)
+  var dst: Arena[u8]=arena_new(0)
+  var state=cl_cli_build_begin(job:, checked: 5, revision: 6, builder: 8, kind:, stop: 0, terminal: false, file: file.as_slice(), dst:)
+  if not cl_cli_build_reply(edit state:, edit job:, generation: 17, builder: 8, phase: 10, ok: true, errors: false): return false
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  var header=plan_codec_empty_header()
+  var b=plan_builder_empty()
+  if not plan_builder_new(edit b:, edit header:, edit tables:, edit cells:, edit capacity:, kernel_schema_digest: kernel, compiler_identity: identity): return false
+  var session=PlanSession(last: 0)
+  var pool=plan_strings_new(edit session:)
+  var spans: Arena[PlanText]=arena_new(0)
+  var text: Arena[u8]=arena_new(0)
+  var index: Arena[u32]=arena_new(0)
+  var labels: Arena[u8]=arena_new(0)
+  var code: Arena[u8]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  var pending: Arena[PlanText]=arena_new(0)
+  var targets: Arena[u64]=arena_new(0)
+  var saved: Arena[u8]=arena_new(0)
+  var strings: FixedArray[u8,256]=fixed_new()
+  var raw: FixedArray[u8,16]=fixed_new()
+  var instructions: FixedArray[u8,16]=fixed_new()
+  var scratch: FixedArray[u32,256]=fixed_new()
+  var sides: FixedArray[u32,4]=fixed_new()
+  sides[0]=0
+  sides[1]=none
+  sides[2]=1
+  sides[3]=none
+  var rhs: FixedArray[u32,1]=fixed_new()
+  rhs[0]=count-1
+  var tmp: FixedArray[u8,16]=fixed_new()
+  var bodies: Arena[PlanText]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  var ranges: Arena[PlanCode]=arena_new(0)
+  var items: FixedArray[u32,3]=fixed_new()
+  var errors: FixedArray[u32,1]=fixed_new()
+  let n=cl_cli_build_eval(edit state:, edit job:, generation: 17, builder: 8, file: file.as_slice(), entries: entries.as_slice(), rows: rows.as_slice().take(count*5), edges: rows.as_slice().take(0), has_rhs: rhs.as_slice(), sides: sides.as_slice(), locale: false, format_ready: false, edit tmp: tmp.as_mut_slice(), edit code:, edit bodies:, edit links:, edit ranges:, edit items: items.as_mut_slice(), edit errors: errors.as_mut_slice())
+  if n!=0 or state.app.phase!=37 or ranges.len!=count or items[0]!=0 or items[1]!=0: return false
+  if ranges.at(0).offset!=lo or ranges.at(0).len!=ln: return false
+  if count==2:
+    if items[2]!=1 or ranges.at(1).offset!=ro or ranges.at(1).len!=rn: return false
+  else if items[2]!=none or ro!=none or rn!=0: return false
+  let status=cl_cli_build_admit(edit state:, edit job:, generation: 17, builder: 8, edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:, header:, labels:, bytes:, code:, edit strings: strings.as_mut_slice(), edit raw: raw.as_mut_slice(), edit instructions: instructions.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=0 or state.app.phase!=39: return false
+  let result=cl_cli_build_encode(edit state:, edit job:, generation: 17, builder: 8, header:, tables:, cells:, spans:, edit labels:, text:, bytes:, code:, edit strings: strings.as_mut_slice(), edit raw: raw.as_mut_slice(), edit instructions: instructions.as_mut_slice(), edit dst:)
+  if result!=0 or state.app.phase!=41: return false
+  var lease=cl_cli_sites_begin(generation: 17, sites: 0, sources: 0, count: 0, design: none, capture: ClCaptureSites(tag: 0, payload: 0))
+  let refusal=cl_cli_build_publish(edit state:, edit job:, generation: 17, builder: 8, file: file.as_slice(), dst:, edit lease:, owners: 0, edit why: raw.as_mut_slice())
+  if refusal!=0 or state.app.phase!=42: return false
+  var order: FixedArray[u32,1]=fixed_new()
+  if cl_cli_plan_finish(edit state: job, generation: 17, data: b"", errors: errors.as_slice().take(0), assets: 0, edit order: order.as_mut_slice())!=0: return false
+  if cl_cli_result_find(state:, job:, generation: 17, dst:)!=as_u64(want.len): return false
+  return cli_wire_equal(dst:, first: state.first, expected: want)

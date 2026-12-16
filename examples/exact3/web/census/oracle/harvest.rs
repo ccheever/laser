@@ -12,6 +12,8 @@ fn harvest_web_census() {
     admission_vectors(&mut vectors, &feed);
     refusal_vectors(&mut vectors);
     entries(&mut vectors);
+    diagnostic_controls();
+    generated_diagnostics();
     generated_names();
     let mut counts: Vec<u32> = feed.nodes.iter().map(|n| n.handlers.len).collect();
     counts.extend([0, 1, 2, u32::MAX]);
@@ -312,6 +314,17 @@ fn admission_vectors(file: &mut std::fs::File, feed: &exact_plan::Plan) {
     ];
     words.extend(contract_lower::part_colors::COLORS.iter().map(|x| x.1));
     words.extend(contract_lower::dataset::PAINT_PARTS.iter().map(|x| x.1));
+    // Read only the input vocabulary. The original projector determines
+    // the answer, including paint exceptions and namespace prefixes.
+    for (source, marker) in [
+        (include_str!("../../contract/lower/src/dataset.rs"), "const HOST_WORDS:"),
+        (include_str!("props.rs"), "const DATA_MARKERS:"),
+    ] {
+        let table = source.split_once(marker).unwrap().1.split_once("];").unwrap().0;
+        for word in table.split('"').skip(1).step_by(2) {
+            if !words.contains(&word) { words.push(word); }
+        }
+    }
     for word in words {
         let manifest = serde_json::json!({"data":[1,null,"tone",word,"a"]});
         let msg = admission::authored_data(&manifest)
@@ -382,6 +395,27 @@ fn refusal_vectors(file: &mut std::fs::File) {
 
 // Compare generated words against the actual private projector and check
 // that the K classifier also validates hostile bytes before publication.
+// Count only completed comparisons, separately for each operation.
+#[derive(Default)]
+struct Comparisons {
+    data:u32, record:u32, site:u32, line:u32, source_index:u32, compile_refusal:u32,
+    warning:u32, delta:u32, entries:u32, events:u32, issue:u32, change:u32, apply:u32,
+    unmapped:u32, active_message:u32, hatch_message:u32, compiler:u32, account_location:u32,
+}
+
+macro_rules! checked_eq {
+    ($counts:ident.$entry:ident, $($args:tt)*) => {{
+        assert_eq!($($args)*);
+        $counts.$entry += 1;
+    }};
+}
+
+macro_rules! report_checks {
+    ($counts:ident, $($entry:ident),+) => {
+        $(println!("census_generated {} {}",stringify!($entry),$counts.$entry);)+
+    };
+}
+
 fn generated_names() {
     use crate::census_native as native;
     let mut state = 0x2dc3f4a1u32;
@@ -402,7 +436,7 @@ fn generated_names() {
     ];
     let mut dst = [0u8; 256];
     let chars = b"abcdefghijklmnopqrstuvwxyz-0123456789A_\n\0";
-    let mut generated = 0;
+    let mut checks=Comparisons::default();
     for i in 0..1_000_000u32 {
         let mut word = String::from(prefixes[i as usize % 10]);
         if i % 3 != 0 {
@@ -418,7 +452,7 @@ fn generated_names() {
             .unwrap_or_default();
         let n = native::web_census_data(word.as_bytes(), &mut dst).unwrap();
         assert_eq!(n, answer.len() as i64, "{i}: {word:?}");
-        assert_eq!(&dst[..n as usize], answer.as_bytes(), "{i}: {word:?}");
+        checked_eq!(checks.data,&dst[..n as usize], answer.as_bytes(), "{i}: {word:?}");
         let mut c = Census::default();
         if i % 7 == 0 {
             word.insert_str(0, "handler ");
@@ -426,14 +460,13 @@ fn generated_names() {
         c.record(word.clone(), "script");
         let mask = u32::from(c.emitted.contains_key(&word))
             + 2 * u32::from(c.document_handlers.contains_key(&word));
-        assert_eq!(
+        checked_eq!(checks.record,
             native::web_census_record(word.as_bytes()).unwrap(),
             mask,
             "{i}: {word:?}"
         );
-        generated_input(i,state,&word);
-        generated_live(i,&word,mask,&mut c);
-        generated += 1;
+        generated_input(i,state,&word,&mut checks);
+        generated_live(i,&word,mask,&mut c,&mut checks);
         if i % 256 == 0 {
             let mut bytes = word.into_bytes();
             bytes.push(255);
@@ -441,11 +474,7 @@ fn generated_names() {
             assert_eq!(native::web_census_data(&bytes, &mut dst).unwrap(), -2);
         }
     }
-    let path = std::path::PathBuf::from(std::env::var_os("WEB_VECTORS").unwrap());
-    std::fs::write(path.with_extension("live"),generated.to_string()).unwrap();
-    for entry in ["data","record","site","line","source_index","compile_refusal","warning"] {
-        println!("census_generated {entry} {generated}");
-    }
+    report_checks!(checks,data,record,site,line,source_index,compile_refusal,warning,delta,entries,events);
 }
 
 // A child test module can observe even the private expected set.
@@ -533,7 +562,7 @@ fn entries(file: &mut std::fs::File) {
     }
 }
 
-fn generated_input(i:u32, state:u32, word:&str) {
+fn generated_input(i:u32, state:u32, word:&str, checks:&mut Comparisons) {
     use crate::census_native as k;
     let kind = ["node","binding","handler","mutation","slot","other"][i as usize%6];
     let text = match (state >> 12)%9 {
@@ -554,17 +583,17 @@ fn generated_input(i:u32, state:u32, word:&str) {
         "node"=>1,"binding"=>2,"handler"=>3,"mutation"=>4,"slot"=>5,_=>0
     };
     let want = parts.next().and_then(|s| s.parse::<usize>().ok()).filter(|_|tag!=0);
-    assert_eq!(code,want.map_or(0, |_|tag),"{i} {text:?}");
+    checked_eq!(checks.site,code,want.map_or(0, |_|tag),"{i} {text:?}");
     if let Some(id) = want { assert_eq!(index[0],id as u64,"{i} {text:?}"); }
     let line = state%8;
     let start:usize = word.split_inclusive('\n').take(line.saturating_sub(1) as usize).map(str::len).sum();
-    assert_eq!(k::web_census_line(word.as_bytes(),line).unwrap(),start as i64,"{i} {word:?}");
+    checked_eq!(checks.line,k::web_census_line(word.as_bytes(),line).unwrap(),start as i64,"{i} {word:?}");
     let warning = if i%5==0 { crate::app_data::types::SKIPPED.name } else { word };
-    assert_eq!(k::web_census_warning(warning.as_bytes()).unwrap(),warning==crate::app_data::types::SKIPPED.name,"{i} {warning:?}");
+    checked_eq!(checks.warning,k::web_census_warning(warning.as_bytes()).unwrap(),warning==crate::app_data::types::SKIPPED.name,"{i} {warning:?}");
     let key = format!("app/./{word}");
     let name = if i%2==0 { format!("app//{word}/") } else { format!("a/{word}") };
     let same = std::path::Path::new(&name)==std::path::Path::new(&key);
-    assert_eq!(k::web_census_source_index(name.as_bytes(),key.as_bytes(),&[key.len() as u32]).unwrap(),
+    checked_eq!(checks.source_index,k::web_census_source_index(name.as_bytes(),key.as_bytes(),&[key.len() as u32]).unwrap(),
         if same {0} else {-1},"{i} {name:?} {key:?}");
     let message = match state%4 {
         0 => format!("{word}. {}",contract::WEB_FIX),
@@ -579,12 +608,12 @@ fn generated_input(i:u32, state:u32, word:&str) {
     let actual = k::web_census_compile_refusal(b"target-account-unsupported",message.as_bytes(),
         contract::WEB_FIX.as_bytes(),contract::WEB_PATHS.as_bytes()).unwrap();
     assert_eq!(actual>>32,if d.fixes[0].title==contract::WEB_PATHS {2} else {1},"{i} {message:?}");
-    assert_eq!(message.get(..actual as u32 as usize),Some(d.message.as_str()),"{i} {message:?}");
+    checked_eq!(checks.compile_refusal,message.get(..actual as u32 as usize),Some(d.message.as_str()),"{i} {message:?}");
 }
 
 // Exercise the actual publication and document sets with a duplicate,
 // a reset and a stale cache replay, retaining the source ordinal as well.
-fn generated_live(i:u32, word:&str, mask:u32, original:&mut Census) {
+fn generated_live(i:u32, word:&str, mask:u32, original:&mut Census, checks:&mut Comparisons) {
     use crate::census_native as k;
     let n=word.len() as u32;
     let mut store=word.as_bytes().to_vec();
@@ -596,7 +625,7 @@ fn generated_live(i:u32, word:&str, mask:u32, original:&mut Census) {
     let mut expected=Vec::new();
     event(&mut expected,if mask==3 && current==1 {1} else {5},word,"script");
     assert_eq!(len,expected.len() as i64,"{i}: {word:?}");
-    assert_eq!(wire,expected,"{i}: {word:?}");
+    checked_eq!(checks.delta,wire,expected,"{i}: {word:?}");
     wire.extend_from_slice(&expected);
     original.record(word.to_owned(),"script");
     if current!=1 || i%3==0 {
@@ -611,10 +640,10 @@ fn generated_live(i:u32, word:&str, mask:u32, original:&mut Census) {
     }
     let mut ids=[u32::MAX];
     let retained=k::web_census_entries(&wire,dest,&mut ids).unwrap();
-    assert_eq!(retained,map.len() as i64,"{i}: {word:?}");
+    checked_eq!(checks.entries,retained,map.len() as i64,"{i}: {word:?}");
     if retained!=0 { assert_eq!(ids[0],0,"{i}: {word:?}"); }
     let mut out=vec![0;expected.len()];
     let len=k::web_census_events(&wire,dest,&mut out).unwrap();
     assert_eq!(len,expected.len() as i64,"{i}: {word:?}");
-    assert_eq!(out,expected,"{i}: {word:?}");
+    checked_eq!(checks.events,out,expected,"{i}: {word:?}");
 }

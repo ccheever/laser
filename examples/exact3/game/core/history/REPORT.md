@@ -12,58 +12,79 @@ to a completely replaced file.
 | 2 partial | 2 | 1,645 |
 | 1 or 0 | 0 | 0 |
 
-## Shared provider results
+## Second audit
 
-All four requested rows remain partial. The production overlay uses K
-to refresh pause and folding for arbitrary games. The new typed owners
-operate on closed games in the differential suite. Unmodified Core and
-Drift tests through the native overlay exercise mixed Rust and K code.
+The review confirmed the complete example and the five partial rows.
+This pass pins every source binding independently, refreshes the wire
+provider, covers the swapped tag 3 arguments, streams diagnostic text
+across the u32 ABI and handles macOS SDK and stock test failures.
+The Rust comparison found and corrected a further difference in the
+backlog after a caught overflow. The native adapter now commits K's
+returned state before raising that error. See AUDIT-RESPONSE.md for
+each regression and the limits of host testing.
+
+## Seven shared providers
+
+Each of the five requested rows gained coverage. All remain partial.
+The native adapter now calls K for Content selection and passes all
+seven typed argument errors through K. The other new integrations
+exercise closed registrations in the differential driver. The live
+adapter still invokes user-defined operations against erased Rust
+values. See NOTES.md under “For the lead” for the missing operations.
 
 | Row | Additional K behavior | Missing for a whole row |
 |---|---|---|
-| tests/edges.rs | Signed changes and pending inputs from real saves, malformed input, equal ticks and Keeper branches with repeated restore | Remaining fixture worlds, migration hooks and failing resource drops |
-| src/sim.rs | Typed setup, current and pending values, paired event and argument ranks, admission and live pause preview | Complete game-specific dispatch, codecs and ownership of arbitrary Rc values |
-| tests/poison.rs | Staged Brittle frames, retained overlays, one-shot Touchy failure, empty retry and queued Dial retirement | Real unwinds through components, callbacks and destructors |
-| src/checkpoints.rs | Detached decoded roots, alias pins, retained typed payloads, rollback of partial installation and deferred release | Registered store pages, erased capabilities and custom clone and drop |
+| tests/edges.rs | Twins registration refusal and Double save and detached load, including trailing bytes | Full fixture worlds, custom migrations, asymmetric codecs and failing resource drops |
+| src/sim.rs | Probe log through setup, tick, edit, restore, load and rebuild | Other registered callbacks and a typed World loan |
+| tests/poison.rs | Interrupted Tally restore and detached proof claims across a failed presentation or comparison | Fragile, overlay owners, original panic payloads and destructor unwinds |
+| src/checkpoints.rs | Typed Anchor pages, capability budget, pin, open and restore with old-page retirement | Erased payloads, Pages costs, retained readers and clone and drop callbacks |
+| src/sim/types.rs | Canonical Content, owned DecodeError notes and wide native fallback | Private development text, full producer metadata, generated traits and schema evolution |
 
 ## Checks
 
 - The unchanged Update 6 run on 335a4d45 is archived in
   oracle/update6-baseline.json. The current Linux run used compiler
   3214567e and rustc 1.100.1. The default check rebuilt native64 and
-  wasm32 with Lean. Both targets have 549 approved and 292 residual
+  wasm32 with Lean. Both targets have 919 approved and 534 residual
   sites. See evidence.json for hashes and the exact pin.
-- 154 frozen observations, 39 private tests and 23 supplemental cases
+- 180 frozen observations, 54 private tests and 35 supplemental cases
   passed on optimized native, forced ASan/UBSan, Pilot and freestanding
-  Wasm. A second three-arm run passed all 216 using direct imports from
-  the lead modules. All 40 primary and 5 edge mutations failed named tests.
+  Wasm. The import graph passed all 269 on three arms using the
+  published modules and the lead's private diagnostic prefixing.
+  All 52 primary and 8 edge mutations failed named tests.
 - The seeded differential checked one million inputs each for Identity
-  read, Identity write, Signed float decoding and diagnostic formatting.
+  read, Identity write, Signed float decoding, Double section loading,
+  Content fragments, diagnostic formatting and twelve scalar codec
+  entries. It also checked the exact refusal
+  text for each scalar type. All four overflow and debug combinations
+  matched on 24 rows apiece. A 4 GiB PressLimit action produced
+  identical streams of 4,294,967,382 bytes.
   The production Wasm and native example each matched 26 Rust hashes.
   The release Wasm Content comparison invoked K and returned E0494.
-- The audit rejected 20 bypasses, covering each of the 19 source
+- The audit rejected 24 bypasses, covering each of the 23 source
   bindings and the example export. The actual suites used production
   bindings without the audit controls. Core passed 887 and ignored 19,
   including 24 passing edge cases and 14 passing poison cases. Drift
   passed 16 and ignored 0.
-- The prior 9d7587d8 Pilot sweep remains recorded for seven unchanged
-  implementation files with 1,505 trials and 13 explained survivors.
-  Only arguments.lsrk, retries.lsrk and resources.lsrk were swept on
-  3214567e. Of 242 trials, 225 failed compilation or replay, 17 have
-  equivalent behavior documented in mutation-survivors.tsv and none
-  timed out. The two sweeps use different compiler pins.
-- The combined Core build joined 232 files. Lean approved 7,254 of
-  13,065 sites with 5,811 residual on both targets and Wasm exported
-  all 872 public functions. Rebuilding History from a tracked Core
-  archive without a Rust tree or existing cache produced identical K.
-  Repository checks passed, including 22 budget tests, issue formatting
-  and the LLP reference scan.
+- The new sweep covered sections, hooks, interruptions, versions,
+  fragments and types. Of 477 mutations, 454 were rejected and 23
+  had equivalent behavior. None timed out. See mutation-survivors.tsv
+  and oracle/seams-sweep.json. The ten unchanged implementations
+  retain the earlier sweep records in research.md.
+- The Core provider comparison failed as described in the check
+  history. Running the lead's oracle/build.sh separately on the same
+  snapshot joined 279 files. Lean approved 8,854 of 16,077 sites with
+  7,223 residual on both targets and Wasm exported all 904 public
+  functions. Rebuilding History from a tracked Core archive without
+  a Rust tree or existing cache produced identical K. Repository
+  checks passed, including 22 budget tests, issue formatting and
+  the LLP reference scan.
 - The lead ledger with --groups --newlines accepted 166 unique rows.
   The six assigned paths match their newline counts and K source files.
-  The earlier Python 3.9 grammar probe ran on Linux. No Python 3.9
+  The Python 3.9 grammar probe ran on Linux. No Python 3.9
   interpreter or Mac was available here.
 
-Nine paired batches of 128 empty Scenes had a median of 1,165,360 ns
+The earlier nine paired batches of 128 empty Scenes had a median of 1,165,360 ns
 for generic Rust and 3,605 ns for specialized K. The second Rust
 control had a median of 2,676,017 ns. The Rust allocator recorded
 1,005,056 bytes per Rust batch and zero for K. The timings apply to
@@ -80,7 +101,7 @@ the whole-file coverage totals.
 | src/checkpoints.rs | 189/292 (65%) | Restore the typed payload behind any registered checkpoint slot. Rust still holds the store pages, resources, arguments, content and capability values and executes their destructors. |
 | src/sim.rs | 616/868 (71%) | Supply each registered game's implementation. Schema construction, typed callbacks, world effects, frame transactions and counters still need concrete providers. |
 | src/sim/types.rs | 81/181 (45%) | Materialize provider metadata with the original derived traits. Rust still supplies live shapes, column stats, fragments and schema evolution. |
-| tests/edges.rs | 912/1,017 (90%) | Provide the remaining registered fixture worlds and their custom migrations. Signed, Uneven and Keeper have closed replays. Rust still runs the full loader and user hooks. |
+| tests/edges.rs | 878/1,017 (86%) | Provide the remaining registered fixture worlds and their custom migrations. Signed, Uneven and Keeper have closed replays. Rust still runs the full loader and user hooks. |
 | tests/poison.rs | 628/628 (100%) | Execute actual unwinds from fixture code. K compares failed completions, drop prefixes and recovery. Rust still unwinds through clone, drop, equality and presentation. |
 
 The next integration step needs closed game implementations and payload
@@ -278,3 +299,106 @@ exercise two shifted non-argument events, box tags and values,
 stale tokens, exact pool capacity, premature reset, nonvacant
 targets, staging reuse and rollback after an unchanged prefix.
 The repeated sweep checks every remaining survivor against the TSV.
+
+## Update 7 callback check history
+
+The following intermediate checks failed during integration.
+
+```text
+LSR0109 expected constructor field player
+LSR0203 duplicate native export base_scalar
+duplicate symbol: laser_gd_put
+LSR0202 unused import gd_describe
+shared type GDReader conflicts with a declaration in data_shape.lsrk
+LSR0102 unknown K function gc_game_register_new
+error[E0463]: can't find crate for exact_game_core
+AssertionError: 3-arm parity test edgefault.lsrk: 24/24 passed
+Unexpected survivors Counter
+error: wasm32 Lean certify gate failed (1693/2290 sites Lean-certified)
+tests.gc_history_game_trace (function 356), declared on K line 5126: Lean cutpoint check failed. Function not proved. See loops on K lines 5164, 5173, 5182.
+```
+
+The event constructor now follows the provider's field order.
+The test graph exposes the shared Game Data writer and reader once
+and resolves the registration dependencies used only by tests.
+The standalone rustc probe needed the dependency paths from Cargo's
+artifact messages. The regular check obtains those paths from Cargo.
+
+The first malformed Signed mutation slipped past the changed decoder
+and was refused by the later frame size check. A direct sentinel test
+now observes the decoder result. The first Pilot sweep left 22 argument
+and 11 dispatch mutations. New tests exercise mismatched tags, unbound
+input, malformed values, admission and capacity. The repeat matched
+the 20 documented survivors across those two implementations.
+
+The first Wasm replay failed certification after all 208 primary
+three-arm comparisons passed. Separate helpers for the presentation
+scan and checkpoint capture preserve the loop bodies. The updated
+Wasm replay build passed with 1,734 of 2,292 sites approved.
+
+## Second audit diagnostic history
+
+The reviewer observed two host failures before completing the suites
+with manual intervention. Neither machine-specific diagnostic was
+reproduced on Linux. The updated SDK selection and stock comparison
+logic passed simulated matching and mismatched host outcomes.
+
+```text
+unknown target arm64e.x1-macos
+Bun 1.4.2 is older than the pinned Bun 1.4.5
+```
+
+These regressions were observed locally before the fixes or with the
+reviewer's changes applied to the new checks.
+
+```text
+Pilot passed 208
+FAIL test_gc_history_3 Return(Bool(false))
+ValueError: sim.rs missing Counter({'gc_sim_confirm': 1}), unexpected Counter()
+identity Err(OverflowTrap), Signed Err(OverflowTrap), PressLimit Err(OverflowTrap)
+assertion left == right failed: paused false, n 1, b 18446744073709551615
+  left: Some(18446744073709551615)
+ right: Some(0)
+LSR0002 expected binding name; found `out`
+LSR1003 aliasing conflict on `buf`
+Unexpected survivors Counter
+```
+
+Unequal ticks now expose the operand swap. An omitted confirm
+substitution fails the pinned contract. The native length windows
+and streamed formatting resolve the three binding failures. K returns
+zero for the unpaused backlog after a checked overflow. The chunk
+test uses a different variable name and a helper that ends the
+exclusive loan before the read. The first types sweep exposed the
+unused wide operand boundary, now checked in oracle/chunks.lsrk.
+
+## Seven-provider check history
+
+The first graph attempt reported `LSR0203 missing type GsDetached
+required by import from detached`. Explicitly importing the returned
+record fixed the error. After adding diagnostic imports the graph
+reported `shared type GDReader conflicts with a declaration in
+diagnostics.lsrk`. The scratch projection now uses the lead's private
+prefixing function. The original published files are untouched.
+
+The exploratory mutation pass stopped with `Unexpected survivors`.
+The first five files had 6, 3, 9, 4 and 20 survivors, respectively.
+The exploratory run overlapped edits and is excluded from evidence.
+The repeated six-file pass used one fixed input, recorded the
+equivalence reasons and kept all cases. See research.md for details.
+
+At integration aa4e82d684 the unmodified Core build stopped with
+`shared/records.lsrk differs from its provider`. Game Data appended
+49 lines for GdsSort, GdsOrder, GdsField and GdsFields. Core's
+122-line prefix is identical. The discrepancy was reported in
+NOTES.md. The group build uses the lead's published Core snapshot.
+
+The first full run completed all 234 native primary tests but the
+Wasm reader failed with `TypeError: Cannot perform DataView.prototype.getUint8
+on a detached ArrayBuffer`. Arena growth invalidated the JavaScript
+view during a call. Keeping the result address and reacquiring the
+view after each call passed all 234 tests on the same binary.
+The restarted default group check passed and wrote evidence.json.
+The independent adapter run and the repeated production suites had
+identical totals. The separate joined build passed with the published
+Core modules. The aggregate provider check remains blocked upstream.
