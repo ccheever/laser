@@ -1,0 +1,12 @@
+[package]
+name = "native-route-comparison"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "route-probe"
+path = "main.rs"
+
+[dependencies]
+serde_json = "=1.0.157"
