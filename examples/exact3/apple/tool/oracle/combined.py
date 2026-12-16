@@ -339,10 +339,12 @@ def aggregate(rows):
 def main():
     mode = sys.argv[1:]
     snapshots = published.verify(ROOT)
+    if mode == ["audit"]:
+        raise SystemExit(subprocess.call([sys.executable,"-B","catalogue/oracle/audit_check.py",WORK/"joined-targets.json"]))
     if mode == ["bench"]:
         raise SystemExit(run_group("controls", mode))
     if mode not in ([], ["build"], ["joined"], ["integrate"], ["targets"]):
-        raise SystemExit("usage: ./check.sh [targets|build|joined|bench|integrate]")
+        raise SystemExit("usage: ./check.sh [targets|build|joined|bench|integrate|audit]")
     rows = manifest()
     groups = [row["group"] for row in rows if list(sources(row["group"]))]
     # A coordinated compiler update can replace the executable while
@@ -409,6 +411,16 @@ def main():
         except Exception as err:
             print(f"Joined adapters failed: {err}", file=sys.stderr, flush=True)
             failures.append("linked")
+    if mode in ([],["joined"],["integrate"]) and "joined" not in failures and "catalogue" in groups:
+        manifest_path=WORK/"audit-inputs.json"
+        # Only a successful library build can reach this point. Retain
+        # independent group failures in the parent run and its audit input.
+        manifest_path.write_text(json.dumps(dict(**results,group_failures=failures,failures=[f for f in failures if f=="joined"])))
+        status=subprocess.call([sys.executable,"-B","catalogue/oracle/audit_check.py",manifest_path])
+        if status:
+            failures.append("catalogue audit")
+        else:
+            results["audit"]=json.loads((WORK/"joined/audit-check.json").read_text())
     if compiler != hashlib.sha256(Path(LASER).read_bytes()).hexdigest():
         failures.append("compiler changed during check")
     if proof_hash != hashlib.sha256(checker.read_bytes()).hexdigest():

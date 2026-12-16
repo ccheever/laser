@@ -27,6 +27,7 @@ import rule_tests
 import normalize_tests
 import record_tests
 import hourly_tests
+import plan_tests
 import audit_generated
 import location_tests
 import directive_tests
@@ -54,7 +55,7 @@ def source():
     # Keep arena functions internal to K. A pub function flattened into
     # the root would also be exposed to the Wasm host.
     parts = [selected(Path(x).read_text(),"base_scalar base_validate BASE_PAGES BASE_FLAGS base_flags base_whitespace") if x=="../vendor/base/text.lsrk" else Path(x).read_text() for x in Path("order").read_text().splitlines()
-             if not x.startswith("../shared/")]
+             if not x.startswith("../shared/") and x!="audit_plan.lsrk"]
     parts.insert(0,selected((root/"catalogue_inputs/recipe.lsrk").read_text(),"at_ci_equal at_catalogue_declared"))
     parts.insert(0,(root/"shared/publication.lsrk").read_text())
     parts.insert(0,(root/"shared/restore.lsrk").read_text())
@@ -286,6 +287,19 @@ def trial(folder):
 
 
 def fingerprint(unit):
+    if unit=="audit_plan.lsrk":
+        # The audit is a separate module because it imports arena readers.
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            folder=Path(tmp)
+            n=plan_tests.stage(folder)
+            staged=(folder/"plan_test.lsrk").read_text()
+            body=Path(unit).read_text().replace("@export_abi\n","").replace("pub fn ","fn ")
+            assert staged.count(body)==1
+            deps={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.glob("*.lsrk") if p.name!="plan_test.lsrk"}
+            return dict(source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest(),
+                        providers=deps, **compiler_guard.identity(),
+                        tests_sha256=hashlib.sha256(staged.replace(body,"").encode()).hexdigest(),
+                        comparisons=n)
     tests, n = cases()
     blocks = re.split(r"(?=^pub fn test_at_)",tests,flags=re.M)
     assert len(blocks)==n+1
@@ -320,7 +334,7 @@ def mutations():
             continue
         output = work/(unit+".tsv")
         output.unlink(missing_ok=True)
-        check = "check.py once"
+        check = "plan_once.py" if unit=="audit_plan.lsrk" else "check.py once"
         if unit in ("hourly.lsrk","audit_visit.lsrk","audit_location.lsrk","audit_directives.lsrk","dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
             check = "focus.py " + unit
         cmd = ["kmutate", "catalogue/"+unit, "--root", ".", "--seed", "1",
@@ -357,6 +371,9 @@ def main():
     pin = compiler_guard.identity()
     if sys.argv[1:] not in (["build"], ["generated"]):
         subprocess.run([sys.executable,"-B","oracle/workspace.py"], cwd=root, check=True)
+        audit_ref=work/"plan-reference"
+        audit_ref.mkdir(exist_ok=True)
+        assert plan_tests.harvest(audit_ref,tree)==plan_tests.vectors.read_text()
         assert visit_tests.harvest(work) == visit_tests.vectors.read_text()
         assert directive_tests.harvest(work) == directive_tests.vectors.read_text()
         assert location_tests.harvest(work) == location_tests.vectors.read_text()
@@ -382,6 +399,7 @@ def main():
             (work/"generated.json").write_text(json.dumps(record,indent=2)+"\n")
             return
     n = native(work)
+    plans=plan_tests.replay(work/"plan",env,True)
     tests, _ = cases()
     (work/"catalogue_wasm.lsrk").write_text(source()+"\n"+tests.replace("pub fn test_", "@export_abi\npub fn test_"))
     wasm = build("catalogue_wasm.lsrk", ["--target=wasm32","--wasm-ld-arg=-zstack-size=262144","-o","catalogue.wasm"])
@@ -400,7 +418,7 @@ def main():
                    scope="Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers, digest, cache verification, lock path, entry names, eviction, machine cache resolution, file operations and complete cache lifecycle. No application build.",
                    library=lib, wasm=wasm, commands=[ref, adapter, native_report.command("catalogue_test.lsrk"),
                    f"node ../oracle/wasm.js catalogue.wasm {n}"], vectors=len(data.splitlines()),
-                   sha256=hashlib.sha256(data).hexdigest(), native=n, wasm_passed=n,
+                   sha256=hashlib.sha256(data).hexdigest(), native=n, wasm_passed=n, audit_plans_native=plans, audit_plans_wasm=plans,
                    audit_generated=comparisons, linked=len(actual.splitlines()), store_overlay=store_tests_run, store_controls=controls, kmutate=matrix, rung3=False)
     Path("evidence.json").write_text(json.dumps(results,indent=2)+"\n")
 

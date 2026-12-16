@@ -591,3 +591,9 @@ Generated input 258 ended in two dots followed by byte 02. The original uses Pat
 ## Hourly declaration loans
 
 The split_whitespace decision uses base_scalar, base_validate and the unmodified Unicode flags in vendor/base/text.lsrk. Validate the whole loan to preserve std::env::var semantics for an invalid suffix after a matching token. The driver compiles the pinned declared body by path extraction and calls it with raw OsStr values in its own single-threaded process. Empty arguments in the separate recipe generator have independent allocation addresses so the oracle can locate borrowed spans.
+
+## Cargo message order and request replay
+
+The artifact pass runs before the build-script pass, even when scripts appear first in the output. Each decoded package ID replaces the previous manifest directory. A record is read once across both passes. A later invalid filename must not preempt an earlier read error. Cargo paths have component ordering, while package IDs use raw string ordering. Encoding byte zero and byte one in private keys keeps the component terminator distinct and preserves the original path in the output arena.
+
+The check_compiler_inputs adapter resubmits completed observations on each request. Only the current read or file lookup reaches the filesystem. This gives a simple replay oracle but repeatedly parses the Cargo stream. It also leaves the observation pool and raw JSON spans bounded by the u32 ABI. The existing build controls and the new planner controls use separate overlays because replacing the whole planner bypasses the old Rust call sites for the individual helpers.

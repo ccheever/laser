@@ -1,0 +1,49 @@
+from "cargo_messages.lsrk" import at_cargo_field
+from "json.lsrk" import base_unquote
+
+// Borrow one canonical cargo_messages row. Only artifacts participate
+// in the first pass. Scripts run in a second pass on the same rows.
+pub fn at_audit_kind(row: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let start=at_cargo_field(value: row, quoted: b"\"reason\"")
+	if start==4294967295: return 0
+	if row.len-start>=19 and row.eq_at(start,b"\"compiler-artifact\""): return 1
+	if row.len-start>=23 and row.eq_at(start,b"\"build-script-executed\""): return 2
+	return 0
+
+// 1 package_id, 2 manifest_path, 3 target.src_path, 4 out_dir.
+// -1 asks for more space. -2 means the required string is absent.
+pub fn at_audit_text(row: Slice[u8], field: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var next: FixedArray[u32,1]=fixed_new()
+	var start: u32=4294967295
+	if field==1: start=at_cargo_field(value: row, quoted: b"\"package_id\"")
+	else if field==2: start=at_cargo_field(value: row, quoted: b"\"manifest_path\"")
+	else if field==3:
+		let target=at_cargo_field(value: row, quoted: b"\"target\"")
+		if target==4294967295 or row[target]!=123: return -2
+		let at=at_cargo_field(value: row.tail(target), quoted: b"\"src_path\"")
+		if at==4294967295: return -2
+		start=target+at
+	else if field==4: start=at_cargo_field(value: row, quoted: b"\"out_dir\"")
+	return base_unquote(s: row, start:, edit next: next.as_mut_slice(), edit dst:)
+
+// Start with zero. After each string, accept only the published cursor.
+// This is lazy so a failed record read beats a later non-path filename.
+// -1 grows the loan, -2 lacks files, -3 is a non-path, -4 ends the list.
+pub fn at_audit_file(row: Slice[u8], cursor: u32, edit next: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var at=cursor
+	if cursor==0:
+		let start=at_cargo_field(value: row, quoted: b"\"filenames\"")
+		if start==4294967295 or row[start]!=91: return -2
+		at=start+1
+		if row[at]==93: return -2
+	else:
+		if cursor>=row.len: return -3
+		if row[cursor]==93: return -4
+		if row[cursor]!=44: return -3
+		at+=1
+	let n=base_unquote(s: row, start: at, edit next:, edit dst:)
+	if n == -2: return -3
+	return n

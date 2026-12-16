@@ -23,7 +23,7 @@ interfaces. The [coverage rows](coverage.csv) record what runs in K.
 | Publication, restore, commit | AtCataloguePublication, at_store_restore, at_store_commit, at_store_release | The publication owns the builder lock and candidate until verification, commit or refusal. |
 | activate_catalogue, build_into | at_store_io, at_store_restore, at_store_message | Only the job moves the verified pending tree to its public name. |
 | build_lock, lock, remove_if_present, transfer | at_store_build_lock, at_store_io | K names the lock, requests nontruncating open and lock, handles missing directories and chooses clone or copy. |
-| check_compiler_inputs, check_build_environment, normalize | at_catalogue_check_compiler, at_audit_environment, at_audit_normalize | The audit owns ordered records and paths, normalizes components and publishes the first uncovered input. |
+| check_compiler_inputs, check_build_environment, normalize | at_audit_plan, at_audit_environment, at_audit_normalize | The audit owns ordered records and paths, normalizes components and publishes the first uncovered input. |
 | hourly::catalogue | at_catalogue_prepare through the products prebuild entry | The unchanged test helper remains Rust. Its caller owns the test product. |
 
 The original records come from ../types.lsrk. Extended owners live in ../shared/. Job-local handles
@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 630 Rust reference and probe lines, 692 Rust adapter lines and 2,098 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 763 Rust reference and probe lines, 753 Rust adapter lines and 2,435 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -174,8 +174,7 @@ only when needed. The record path must resolve inside the build tree.
 An input with a parent component must resolve to its normalized path.
 An uncovered symlink cannot trigger recursive enumeration. The Rust shim
 executes each operation, supplies OS display bytes and errors, and still
-drives recursion over the requested directory. The outer artifact scan
-and ordered collection remain in Rust. This is partial coverage.
+drives recursion over the requested directory. The linked planner handles both Cargo passes and the ordered collections in K. Directory recursion remains partial.
 
 The visit oracle uses the pinned functions in a private filesystem tree.
 It records real paths and symlinks relative to a fixed fixture prefix.
@@ -191,8 +190,7 @@ word count requests a larger loan. On retry discard the partial prefix.
 Use `at_audit_location` mode 0 for the join, mode 1 for the manifest
 parent, mode 2 for run/stdout and mode 3 for output. A positive
 size beyond the buffer asks for more space. The standalone harness
-replays the pinned loop and Unix path operations. The original
-linked case still uses Rust to assemble paths. See oracle/location-check.json.
+replays the pinned loop and Unix path operations. The planner calls these operations directly. See oracle/location-check.json for the earlier isolated replay.
 
 ## Generated audit checks
 
@@ -203,3 +201,11 @@ Run ./check.sh generated after ./check.sh build in the same scratch directory. T
 Lend the original Unix bytes of EXACT_HOURLY_PREBUILT to at_catalogue_hourly_declared. A missing variable lends an empty slice. K validates the whole value before matching tokens with the snapshot Unicode whitespace table. The 54 fixed cases include every Unicode whitespace scalar and malformed suffixes after a match.
 
 The generated driver now also checks hourly declarations, Cargo argument spans, directory and archive bytes against pinned Rust. It uses separate seeds for the two input streams and changes only its own process environment. The current oracle/generated.json covers both streams. The single-variant Failure used by the recipe reference makes its catch-all arm unreachable in this standalone executable.
+
+## Compiler input planner
+
+Run ./check.sh targets and ./check.sh audit from the crate directory with one dedicated AT_WORK. The second command compares the current graph with the built source before using the archive. It first probes individual providers, then replaces check_compiler_inputs itself. Each invocation uses a fresh disposable Rust tree. The standalone catalogue build replays 53 traces from the pinned compiler audit and two private capacity and framing checks.
+
+at_audit_plan accepts the original stream, workspace and an append-only list of successful observations. A read request receives record bytes. A file probe receives one byte for true or no bytes for false. The K job rebuilds its private maps on each resume and requests only the first missing observation. The host must preserve prior completions, grow private loans on status 4 and discard them on failure. No completed operation repeats. Status 0 publishes the path bytes, record count and ordered path ends. A malformed filename is inspected only after any earlier record has been processed.
+
+The generated oracle compares a million streams against the original control flow with deterministic read, is_file and visit completions. Its independent live test builds a small local Cargo fixture. See oracle/plan-check.json. The current replay strategy repeats parsing work and needs a single u32-addressable observation pool. Large jobs need a persistent cursor or segmented storage.

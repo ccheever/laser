@@ -16,7 +16,7 @@ import compiler_guard
 entries = {
     **{k: (fn, "catalogue_tests.rs",
            "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file")
-       for k, fn in [("visit", "check_path"), ("read", "read_record"), ("rule", "dependencies"), ("record", "dependency_record"), ("normalize", "normalize")]},
+       for k, fn in [("plan", "check_compiler_inputs"), ("visit", "check_path"), ("read", "read_record"), ("rule", "dependencies"), ("record", "dependency_record"), ("normalize", "normalize")]},
     "audit": ("check_build_environment", "catalogue_tests.rs",
               "catalogue_cargo_records_reject_an_undeclared_environment_input"),
     "manifest": ("root_manifest_input", "catalogue_metadata_tests.rs",
@@ -30,7 +30,7 @@ def install(tool, kinds, adapters, probes=False):
     original = Path(os.environ["RUST_TREE"]) / "apple/tool/src/build"
     changed = {}
     for kind in kinds:
-        target = build / ("catalogue_audit.rs" if kind in ("audit", "rule", "record", "normalize", "visit", "read") else "catalogue.rs")
+        target = build / ("catalogue_audit.rs" if kind in ("plan", "audit", "rule", "record", "normalize", "visit", "read") else "catalogue.rs")
         assert target.read_bytes() == (original / target.name).read_bytes()
         source = changed.get(target, target.read_text())
         name, test, _ = entries[kind]
@@ -45,7 +45,7 @@ def install(tool, kinds, adapters, probes=False):
             # The per-call probes must detect that lost dependency.
             stock = source[start:end].replace("fn " + name + "(", "fn at_stock_" + name + "(", 1)
             linked = instrument(body, kind).replace("fn " + name + "(", "fn at_linked_" + name + "(", 1)
-            arg = re.search(r"fn \w+\((\w+):", body)[1]
+            arg = "output, workspace, build, &covers" if kind == "plan" else re.search(r"fn \w+\((\w+):", body)[1]
             if kind == "visit":
                 arg = "path, build, covers"
             if kind == "read":
@@ -77,7 +77,11 @@ def install(tool, kinds, adapters, probes=False):
 
 def instrument(body, kind):
     # Negative controls exist only in the temporary test build.
-    if kind == "visit":
+    if kind == "plan":
+        before = "let code = crate::at_bridge::at_audit_plan"
+        after = '.expect("K compiler inputs");'
+        name, result, bad = kind, "code", "5u32"
+    elif kind == "visit":
         before = "let code = crate::at_bridge::at_audit_visit"
         after = '.expect("K audit request");'
         name, result, bad = kind, "code", "10u32"
@@ -128,9 +132,10 @@ def instrument(body, kind):
     return body
 
 
-def check(folder, kinds, adapters):
+def check(folder, kinds, adapters, info=None):
     pin = compiler_guard.identity()
-    info = json.loads((folder.parent / "joined-targets.json").read_text())
+    if info is None:
+        info = json.loads((folder.parent / "joined-targets.json").read_text())
     assert not info["failures"] and all(info[k] == v for k, v in pin.items())
     assert info["exact3_pin"] == os.environ["EXACT3_PIN"]
     assert info["joined"]["sha256"] == hashlib.sha256((folder / "apple_join.lsrk").read_bytes()).hexdigest()
@@ -183,5 +188,5 @@ def check(folder, kinds, adapters):
 
 if __name__ == "__main__":
     if len(sys.argv) < 3 or not set(sys.argv[2:]) <= set(entries):
-        raise SystemExit("usage: input_overlay.py JOINED_DIR [manifest host audit rule normalize record read visit]")
+        raise SystemExit("usage: input_overlay.py JOINED_DIR [manifest host audit rule normalize record read visit plan]")
     check(Path(sys.argv[1]).resolve(), sys.argv[2:], Path(__file__).resolve().parent / "adapter")

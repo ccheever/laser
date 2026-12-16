@@ -1497,3 +1497,9 @@ The generator compared one million cases each for declarations, Cargo argument s
 ## Linked consumers after the canvas merge
 
 At aa4e82d684, all 13 individual group builds passed against the 479-source graph ending in ac6f. The seven filtered linked runs passed 169 cases, including 13 in exact-macos and the ignored store eviction test run explicitly. All 111 selection bypasses were refused. Filters and ignored counts are in joined-479-consumers.json. The build log summary is joined-aa4e82d684.json. This graph predates the final dot stem and hourly changes. No whole-crate rung 3 claim.
+
+## Compiler input planner
+
+The 482-source graph built on native and Wasm with 15,754 approved sites and 8,921 residual sites per target. All five Wasm calls passed. The standalone catalogue passed 686 cases plus 53 Rust traces and two private planner tests on O3, ASan/UBSan, Pilot and Wasm. The planner matched one million generated streams, including requests, errors, record counts and ordered path bytes. See joined-compiler-inputs.json and catalogue/oracle/plan-check.json.
+
+One original Cargo test passed through the planner, read, visit and normalize adapters. Ten skip or replacement controls all failed as required, and every control lost its effect when returning Rust after calling K. The first adapter build failed to convert Utf8Error and TryFromIntError to the crate Failure. The corrected shim checks ABI diagnostic encoding and reports an overflow. The first reference build used an incorrect dependency search path. The harvester now uses the actual Cargo artifact directories. Directory recursion still runs in Rust. Fault sweeps are in progress. No rung change.

@@ -94,3 +94,4 @@ modules={"store":["store_rows"], "recipe":["recipe_rows"],
          "publication":["publication","store_rows"],
          "snapshot":["snapshot_rows"],
          "read":["recipe_read"]}
+modules["auditwire"]=["audit_wire","cargo_messages","../vendor/base/json","../vendor/base/pull","../vendor/base/radix","../vendor/base/number","../vendor/base/text","../vendor/base/fields"]
