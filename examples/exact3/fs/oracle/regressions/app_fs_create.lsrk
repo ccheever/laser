@@ -1,0 +1,9 @@
+pub fn test_efs_private_staging_start() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,47]=fixed_new()
+	if efs_temp(random: b"0123456789abcde",staged: true,edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	if efs_temp(random: b"0123456789abcdef",staged: true,edit dst: dst.as_mut_slice().tail_mut(1))!=gr_NONE: return false
+	if efs_temp(random: b"0123456789abcdef",staged: false,edit dst: dst.as_mut_slice().tail_mut(9))!=gr_NONE: return false
+	var state: FixedArray[u32,4]=fixed_new()
+	if efs_atomic(edit state: state.as_mut_slice().tail_mut(1),staged: true,exclusive: false,event: 0,err: 0)!=16: return false
+	return efs_atomic(edit state: state.as_mut_slice(),staged: true,exclusive: false,event: 0,err: 0)==1

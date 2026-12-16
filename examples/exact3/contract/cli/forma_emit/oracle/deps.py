@@ -5,7 +5,8 @@ def stage(work):
     peer=Path(os.environ.get('FE_SHARED','..')).resolve()
     for module in ['shared.lsrk','shared/app_params.lsrk',
                    'shared/context.lsrk','shared/session_state.lsrk',
-                   'shared/compile_call.lsrk','shared/diagnostics.lsrk','shared/with_context.lsrk']:
+                   'shared/compile_call.lsrk','shared/diagnostics.lsrk','shared/with_context.lsrk',
+                   'shared/css_admission.lsrk','shared/import_sources.lsrk']:
         dest=work/Path(module).name
         dest.unlink(missing_ok=True)
         try:
@@ -13,6 +14,15 @@ def stage(work):
         except OSError as error:
             if error.errno!=errno.EXDEV: raise
             shutil.copyfile(peer/module,dest)
+    # Resolve selection against this checkout, including a mutated copy.
+    stage_sources=runpy.run_path(str(peer/'shared/oracle/stage_sources.py'))['stage_sources']
+    if Path.cwd().name=='forma_emit':
+        stage_sources(Path.cwd().parent,work)
+    else:
+        local=work/'stage'/'forma_emit'
+        local.mkdir(parents=True,exist_ok=True)
+        for name in ('css.lsrk','sources.lsrk'): shutil.copyfile(name,local/name)
+        stage_sources(local.parent,work)
     stage_session=runpy.run_path(str(peer/'shared/oracle/stage_session.py'))['stage_session']
     stage_session(peer,work)
     # The lead stages request and resume. Also expose the owner's op 34

@@ -1,0 +1,22 @@
+// Borrow one physical block. The directory retains the other blocks
+// while K moves the live prefix and its typed row across this call.
+// 0 appends the incoming row, 1 withdraws the last owned row.
+@export_abi
+pub fn la_txn_stack(undo: bool, op,top: u32, edit block: Slice[LaTxnUndo], edit item: Slice[LaTxnUndo]) -> u32:
+	facets fuel
+	if block.len>64 or item.len!=1 or top>block.len or op>1: return 0xffffffff
+	if op==0 and top==block.len: return 0xffffffff
+	var stack=la_chunks_new(session: 0, undo:)
+	var rows: Arena[LaTxnUndo]=arena_new(0)
+	for i in 0..<top:
+		if not rows.push(block[i]): return 0xffffffff
+	stack.top=top
+	if op==0:
+		if not la_chunks_push(edit stack:, edit rows:, session: 0, row: item[0]): return 0xffffffff
+		block[top]=rows.at(top)
+	else:
+		var row=la_undo_new(tag: 0, key: 0)
+		if not la_chunks_last(edit stack:, edit rows:, session: 0, pop: true, edit row:): return 0xffffffff
+		item[0]=row
+		block[stack.top]=rows.at(stack.top)
+	return stack.top

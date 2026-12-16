@@ -91,11 +91,11 @@
     "num/src/text_tests.rs": "c1527c21f4d45a66c94c0c446c2560a96f0b8f815f5f2a7564c4d6e832d687e6",
     "rust-toolchain.toml": "5d40072e294b70643d388b14745ef3738e11d43ec78c2c63c99c1aca7deb3ee3"
   },
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_identity": "matched binary pair",
   "tool_sha256": {
-    "LASER": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
-    "LASER_LEAN_CHECK": "7f8776d19d37df5f192080736deca61228501989e6ec47b3d5a6700db308fb33"
+    "LASER": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+    "LASER_LEAN_CHECK": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
   },
   "host": {
     "platform": "macOS-27.0.1-arm64-arm-64bit",
@@ -139,20 +139,22 @@
       ],
       "sha256": "87245bb0acde2b85aa94cbc060f8b9ebba121bf88bd625da520c552d63621f7a",
       "lean": {
-        "approved": 1099,
+        "approved": 1097,
         "total": 1369,
-        "residual": 270
+        "residual": 272
       },
       "verification": {
         "ok": true,
         "certify_ok": true,
         "verification_mode": "lean4",
-        "total_fns": 215
+        "total_fns": 215,
+        "verified_fns": 156,
+        "errors": 287
       },
       "wasm32": {
-        "approved": 1099,
+        "approved": 1097,
         "total": 1369,
-        "residual": 270
+        "residual": 272
       }
     },
     "2": {
@@ -168,17 +170,17 @@
         "python3 oracle/pack.py",
         "cmp oracle/cases.lsrk $COLOR_BUILD/cases.lsrk",
         "cargo test --manifest-path $COLOR_BUILD/reference/Cargo.toml --release --offline --locked -p exact-color",
-        "$LASER test $COLOR_BUILD/replay.lsrk --target=native64",
+        "$LASER test $COLOR_BUILD/replay.lsrk --target=native64 --json",
         "$LASER build $COLOR_BUILD/replay.lsrk --target=wasm32 --release --lean -o $COLOR_BUILD/replay.wasm",
         "node oracle/wasm.js $COLOR_BUILD/replay.wasm 171 oracle/vectors.bin",
-        "rustc --edition=2021 -Copt-level=3 -Clto=thin -Ccodegen-units=1 -Cpanic=abort $COLOR_BUILD/native/compare.rs --extern libm=$CARGO_TARGET_DIR/release/liblibm.rlib --extern exact_color=$CARGO_TARGET_DIR/release/libexact_color.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/7e6fd6db4a4b281e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/be8e5b2c39cc39a9/out -Clink-arg=$COLOR_BUILD/native/color.o -o $COLOR_BUILD/compare",
+        "rustc --edition=2021 -Copt-level=3 -Clto=thin -Ccodegen-units=1 -Cpanic=abort $COLOR_BUILD/native/compare.rs --extern libm=$CARGO_TARGET_DIR/release/liblibm.rlib --extern exact_num=$CARGO_TARGET_DIR/release/libexact_num.rlib --extern exact_color=$CARGO_TARGET_DIR/release/libexact_color.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/7e6fd6db4a4b281e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/be8e5b2c39cc39a9/out -Clink-arg=$COLOR_BUILD/native/color.o -o $COLOR_BUILD/compare",
         "$COLOR_BUILD/compare",
         "python3 oracle/mutations.py"
       ],
       "lean_with_probes": {
-        "approved": 1117,
+        "approved": 1115,
         "total": 1387,
-        "residual": 270
+        "residual": 272
       },
       "vector_sha256": "048a47fd402edee0a95d6ebed44e9f95cefb37447ed6aff93fbc2a7636fca0e9",
       "replay": {
@@ -244,19 +246,23 @@
         "blocks": 159
       },
       "rust_tests": 22,
+      "test_report_version": 2,
       "passed_per_arm": {
         "native": 171,
         "asan_ubsan": 171,
         "pilot": 171
       },
       "wasm_lean": {
-        "approved": 1532,
+        "approved": 1529,
         "total": 1900,
-        "residual": 368
+        "residual": 371
       },
-      "wasm_raw_triples": 29,
       "wasm_passed": 171,
+      "wasm_raw_triples": 29,
+      "wasm_boundary_calls": 14,
       "direct": [
+        "Matched 6 floating edge rotations and 360 edge mixes",
+        "Matched 1000000 generated inputs each for parse, refusal, parse_profiled, Interpolation::parse, named, number. Tested 256 byte values and 132 invalid UTF-8 sequences",
         "Matched 29 raw ABI triples",
         "Matched 34 ABI refusals and 15 mix-space mappings both ways",
         "Matched 32768 hue arcs",
@@ -267,6 +273,7 @@
         "Matched 15360 missing-mask pairs and 32768 random mixes",
         "Matched 1872 interpolation method parses"
       ],
+      "generated_per_parser": 1000000,
       "rejections": {
         "tag refusal": "test_color_contracts",
         "mix tags": "test_color_vectors_156",
@@ -331,9 +338,14 @@
         "$COLOR_BUILD/tables",
         "cmp $COLOR_BUILD/integrated/color/src/tests.rs $RUST_TREE/color/src/tests.rs",
         "diff -qr $COLOR_BUILD/integrated/motion $RUST_TREE/motion",
-        "CARGO_ENCODED_RUSTFLAGS=-Clink-arg=$COLOR_BUILD/native/color-0077f07e9585b8e9.o cargo test --manifest-path $COLOR_BUILD/integrated/Cargo.toml --release --offline --locked -p exact-color --target-dir $COLOR_BUILD/adapter-target",
-        "CARGO_ENCODED_RUSTFLAGS=-Clink-arg=$COLOR_BUILD/native/color-0077f07e9585b8e9.o cargo test --manifest-path $COLOR_BUILD/integrated/Cargo.toml --release --offline --locked -p exact-motion --target-dir $COLOR_BUILD/adapter-target"
+        "python3 oracle/observe.py",
+        "rustc --edition=2021 -Copt-level=3 -Clto=thin -Ccodegen-units=1 -Cpanic=abort $COLOR_BUILD/observer/observe.rs --extern libm=$CARGO_TARGET_DIR/release/liblibm.rlib --extern exact_num=$CARGO_TARGET_DIR/release/libexact_num.rlib --extern exact_color=$CARGO_TARGET_DIR/release/libexact_color.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/7e6fd6db4a4b281e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/be8e5b2c39cc39a9/out -Clink-arg=$COLOR_BUILD/native/color.o -o $COLOR_BUILD/observe",
+        "$COLOR_BUILD/observe",
+        "CARGO_ENCODED_RUSTFLAGS=-Clink-arg=$COLOR_BUILD/native/color-2235234a07a9c075.o cargo test --manifest-path $COLOR_BUILD/integrated/Cargo.toml --release --offline --locked -p exact-color --target-dir $COLOR_BUILD/adapter-target",
+        "CARGO_ENCODED_RUSTFLAGS=-Clink-arg=$COLOR_BUILD/native/color-2235234a07a9c075.o cargo test --manifest-path $COLOR_BUILD/integrated/Cargo.toml --release --offline --locked -p exact-motion --target-dir $COLOR_BUILD/adapter-target"
       ],
+      "adapter_entries": 26,
+      "rejected_bypasses": 26,
       "exact-color": {
         "passed": 22,
         "suites": [

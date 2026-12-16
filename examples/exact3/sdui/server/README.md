@@ -321,7 +321,8 @@ older versions before building.
   runs that sample and the full differential and integration check.
   Pass selected module names to `./check.sh seeds hints patch` to replace
   only those results. `oracle/kmutate-pins.tsv` stores the compiler and
-  source digest for every row. A change to a file’s vectors or tests
+  source, joined test program, vendor tree and combined SHA-256 digests
+  for every row. A change to a file’s vectors or tests
   also requires resampling that file.
 * `./check.sh bench` records alternating release samples on the 14
   first-party URL cases, plus a Rust control and process peak RSS.
@@ -334,6 +335,13 @@ Additional comparisons in `oracle/adapter/probe.rs` run separately against
 the original and adapted public API. Each named probe must call its
 own entries from `probes.tsv`. The generator checks the count of native
 parser calls and error renderings around every formula and interpolation.
+The generated comparison also exercises each shared Rust projection
+with two distinguishable inputs. The original argument reaches the
+adapter, then the test binding gives K the other argument. The answer
+must match the reference on the second input. A separately compiled
+generic variant for each entry calls K and substitutes the first Rust
+answer. The runner requires exit 41 and that entry's rejection message.
+See `oracle/controls.rs` and `oracle/adapter/challenge.py`.
 The example probe uses temporary files with a nested path, binary bytes,
 a non-string policy and an absent file. Its control uses the original
 policy loop. The overlay must call K for collection, policy parsing,
@@ -345,19 +353,20 @@ file. The calls map records these invocations. The test count comes from
 the host run and the original test declarations.
 A passing conditional web or device test does not establish that its
 optional external portion executed. There is no dependent in the pinned
-workspace. Rung 3 remains open. See AUDIT-RESPONSE.md for the two reviews.
+workspace. Rung 3 remains open. See AUDIT-RESPONSE.md for the review history.
 
 ## Generated comparisons
 
 The optimized Rust harness in `oracle/grammar.rs` calls the unmodified
 crate and the generated bindings. It exercises one million seeded cases
-per entry, with individual comparisons for URLs, diagram kinds, query
+per entry, with individual comparisons for URLs, diagram kinds and cyclic flowchart layouts, query
 decoding, host selection, request parsing, negotiation, formulas,
 interpolation, TeX ASTs and wire output, JSONL lines, whole documents,
 previews, policy maps and binary site directories. Generated session
 updates compare entire delta frames, including both signed zeros,
-infinities, NaNs and subnormals. The rejection checks compare all the
-public fields for generated patch, style and series diagnostics. It compares the public wire error on line
+infinities and subnormals. A NaN payload is compared by class. The rejection checks compare all the
+public fields for generated patch, style, node expression and series
+diagnostics. It compares the public wire error on line
 refusal and checks the message and byte location for JSON syntax errors.
 The documents used for full preview comparison are valid and
 sealed. Exact malformed-input diagnostics remain partial. Text inputs
@@ -380,16 +389,16 @@ every possible mutation will be rejected.
 
 | Source | Lines |
 |---|---:|
-| K implementation | 6,732 |
-| Vendored K, including unused modules | 38,120 |
-| Rust oracle and timing | 3,632 |
-| K replay helpers | 895 |
-| K private regression tests | 406 |
-| Python runner | 522 |
+| K implementation | 6,785 |
+| Vendored K, including unused modules | 38,338 |
+| Rust oracle and timing | 4,012 |
+| K replay helpers | 919 |
+| K private regression tests | 467 |
+| Python runner | 587 |
 | JavaScript runner | 11 |
-| Shell entry | 20 |
-| Rust adapter | 3,389 |
-| Python adapter | 329 |
+| Shell entry | 21 |
+| Rust adapter | 3,399 |
+| Python adapter | 382 |
 
 Only the first row counts toward the port. These counts exclude generated
 bindings, captured vectors, tables and the scratch copy of the reference.

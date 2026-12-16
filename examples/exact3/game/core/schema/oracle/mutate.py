@@ -182,6 +182,19 @@ seed(70, "gc_schema_next_value", "outer>=15", "outer>15")
 seed("doors", "gc_schema_owner", "return 0", "return GC_SCHEMA_NONE")
 
 
+# Follow up the independent P-series, including the unrun substitutions.
+seed("resource_slots", "gc_schema_resource_slot", "tag==0 or tag==7", "tag==0")
+seed("resource_slots", "gc_schema_resource_slot", "entry: local", "entry: count")
+seed("store_limits", "gc_schema_run_budget", "u64=16777216", "u64=16777217")
+seed("kinds", "gc_registration_saved_slot", "==1 or rows[i*4]==2", "==1")
+seed("supplied_start", "gc_registration_supplied_ids", "start..<n", "(start+1)..<n")
+seed("denial_utf8", "gc_engine_denial", "or not gd_utf8(capability)", "and not gd_utf8(capability)")
+seed("resource_chunk", "gc_engine_resource_chunk", "gd_hash_raw", "gd_hash_bytes")
+# P5 reaches an overflowing addition before its caller can inspect a code.
+overflow = len(seeds)
+seed("store_limits", "gc_schema_run_budget", "offset>ceiling or payload>ceiling", "offset>ceiling")
+
+
 def clone(index, test, target, old, new):
     # Clone precisely the call paths that this substitution affects.
     changed = {target}
@@ -221,6 +234,12 @@ for start in range(0, len(paths), 12):
     failures = set(re.findall(r"FAIL (test_gc_\w+):", run.stdout))
     wrong = {name for name in expected if
              f"FAIL {name}: pilot=Ok(0) arm1=`{name} 0 0` arm2=`{name} 0 0`" not in run.stdout}
+    trap = paths[overflow][0]
+    if trap in expected:
+        # Only this deliberately broken program should trap, on all arms.
+        if (f'FAIL {trap}: pilot=Err("Trap(Overflow' in run.stdout and
+                f'arm1=`{trap} 2 0` arm2=`{trap} 2 0`' in run.stdout):
+            wrong.discard(trap)
     if not run.returncode or failures != expected or wrong or "3-arm parity test" not in run.stdout:
         raise RuntimeError((name, failures ^ expected, wrong, run.stdout[-1200:]))
     print(name, len(batch), "refused", flush=True)

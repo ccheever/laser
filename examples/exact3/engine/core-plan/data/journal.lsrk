@@ -1,0 +1,59 @@
+// A journal lasts for one delivery. Value loans are numbered in the
+// order acquired. Retirement drops both arenas at the end of the call.
+// No native list or Value pointer is stored in K.
+fn cp_data_saved(ids: Arena[u32], slot: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<ids.len:
+		if ids[i]==slot: return i
+	return CP_DATA_NONE
+
+fn cp_data_remember(edit ids: Arena[u32], slot: u32) -> u64:
+	facets no_gc, fuel
+	let prior=cp_data_saved(ids:, slot:)
+	if prior!=CP_DATA_NONE: return as_u64(prior)
+	let next=ids.len
+	if not ids.push(slot): return 0xffffffffffffffff
+	return (as_u64(1)<<32)|as_u64(next)
+
+// Reserve the sentinel without adding two potentially full u32s.
+fn cp_data_journal_fits(used, extra: u32) -> bool:
+	facets no_gc
+	if used==CP_DATA_NONE: return false
+	return extra<=CP_DATA_NONE-1-used
+
+// The initial receipt stays in its original order. A nonempty
+// follow-up orders the entire union. Only the live prefix is exposed.
+fn cp_data_journal_append(edit writes: Arena[u32], used: u32, more: Slice[u32], initial: bool) -> u32:
+	facets no_gc, fuel
+	if used>writes.len or not cp_data_journal_fits(used:, extra: more.len): return CP_DATA_NONE
+	if more.len==0: return used
+	for i in 0..<more.len:
+		let at=used+i
+		if at<writes.len: writes[at]=more[i]
+		else if not writes.push(more[i]): return CP_DATA_NONE
+	let n=used+more.len
+	if initial: return n
+	var count: u32=0
+	for i in 0..<n:
+		let slot=writes[i]
+		var j=count
+		while j>0:
+			if writes[j-1]<=slot: break
+			j-=1
+		if j!=0 and writes[j-1]==slot: continue
+		var k=count
+		while k>j:
+			writes[k]=writes[k-1]
+			k-=1
+		writes[j]=slot
+		count+=1
+	return count
+
+// A read yields slot and optional preimage handle. The adapter
+// compares provider values with the provider's PartialEq operation.
+fn cp_data_journal_read(ids, writes: Arena[u32], used, index: u32) -> u64:
+	facets no_gc, fuel
+	if index>=used or used>writes.len: return 0xffffffffffffffff
+	let slot=writes[index]
+	let saved=cp_data_saved(ids:, slot:)
+	return (as_u64(saved)<<32)|as_u64(slot)

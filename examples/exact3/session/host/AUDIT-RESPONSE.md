@@ -43,3 +43,60 @@ The six other source rows remain partial. Stored callbacks can capture
 state and outlive the call. The compiler's direct function parameters do
 neither. The public generic serde interfaces and permanent string storage
 also remain outside this port. See coverage.csv for the split by file.
+
+## H-4. Work string boundary
+
+test_host_work_string_length sends one payload byte with declared
+lengths two and one. The first must return -2 and the second must
+emit exactly three bytes including the quotes. HM2 removes the
+remaining-length check from the string decoder. This private test now
+runs in all three native and interpreter arms as well as Wasm.
+
+## E-1. Web output and integration
+
+The check runs integration before the long mutation phase. In the
+copied overlay a probe appends each completed host_timing_json output
+to a separate file before the normal write. The web test's entire file
+must match those bytes, including the clocks and final newline. Two
+executions sample different clocks, so the comparison with the stock
+web test uses stage and work, plus the clock type and range checks.
+The paired generator compares exact bytes for shared clock inputs.
+
+The eight early-return controls remain. A separate test build adds
+the original entry bodies. Each probe first damages a K result and
+requires a change in the caller's answer. Replacing that entry with
+its Rust body must defeat this test of dependency on K. A marker
+confirms the selected replacement executed. Only the test build
+contains these alternatives.
+
+## Replaying the evidence
+
+The full command checks the compiler identity and the path, completion
+status, test names and counts in the version 2 report. A timeout or
+entry error cannot count as a rejected mutant. Each adapter caps
+estimates and geometric growth at u32::MAX before borrowing storage.
+The public bridge still needs each packed loan to fit a u32 length.
+
+oracle/sweep-inputs.json records two historical inputs. Each key is the
+compiler revision. The replay digest is SHA-256 over the compact JSON
+array of the revision and the path-to-SHA-256 map, with sorted keys.
+The map covers the implementations, vendors, vectors, tests and replay
+code. The other map gives the SHA-256 of each raw sample. The earlier
+inputs are in commit cdea6a9d7c. The new samples used the K and replay
+inputs in 22c45d9e45. Later tests of remaining changes are identified
+in oracle/rechecks.tsv. The check never uses cached samples to skip
+its own mutation list.
+
+## Results
+
+The isolated rerun passed 365 cases on all three arms and Wasm, rejected
+110 listed mutations including HM2, and matched 9,000,000 generated
+inputs. The web file matched all 131,829 K bytes for 1,139 rows.
+Suppressing start or finish eliminated the trace. All eight early
+returns and all eight stock substitutions were detected.
+
+An earlier run sharing a Cargo target directory with a different
+workspace failed in the host-engine doctest step with E0463 for
+exact_session. With isolated output, both host tests, all 14 host-engine
+tests and the doctest step passed. The host check includes those steps
+without a retry or an exclusion.

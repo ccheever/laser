@@ -1,13 +1,13 @@
     pub fn session(&self) -> u64 {
-        k::ce_session(&self.origin_shell()).unwrap()
+        k::ce_session(&self.shell).unwrap()
     }
 
     pub fn is_open(&self) -> bool {
-        k::ce_is_open(&self.origin_shell()).unwrap()
+        k::ce_is_open(&self.shell).unwrap()
     }
 
     pub fn plan(&self) -> &Plan {
-        match k::ce_plan(&self.origin_shell()).unwrap() {
+        match k::ce_plan(&self.shell).unwrap() {
             1 => &self.plan,
             _ => unreachable!(),
         }
@@ -47,7 +47,7 @@
             let item = actions.next();
             let candidate = item.map(|(_, a)| self.plan.str(a.name)).unwrap_or_default();
             match k::ce_act_by_name(
-                self.session.is_some(),
+                self.is_open(),
                 item.is_some(),
                 name.as_bytes(),
                 candidate.as_bytes(),
@@ -90,7 +90,7 @@
     }
 
     pub fn slot_by_name(&self, name: &str) -> Option<&Value> {
-        match k::ce_slot_by_name(self.session.is_some()).unwrap() {
+        match k::ce_slot_by_name(self.is_open()).unwrap() {
             0 => None,
             1 => self.session.as_ref().unwrap().slot_by_name(name),
             _ => unreachable!(),
@@ -98,7 +98,7 @@
     }
 
     pub fn derive_by_name(&self, name: &str) -> Option<&Value> {
-        match k::ce_derive_by_name(self.session.is_some()).unwrap() {
+        match k::ce_derive_by_name(self.is_open()).unwrap() {
             0 => None,
             2 => self.session.as_ref().unwrap().derive_by_name(name),
             _ => unreachable!(),
@@ -106,7 +106,7 @@
     }
 
     pub fn resource_by_name(&self, name: &str) -> Option<&Value> {
-        match k::ce_resource_by_name(self.session.is_some()).unwrap() {
+        match k::ce_resource_by_name(self.is_open()).unwrap() {
             0 => None,
             3 => self.session.as_ref().unwrap().resource_by_name(name),
             _ => unreachable!(),
@@ -114,7 +114,7 @@
     }
 
     pub fn failed_resources(&self) -> Vec<(String, String)> {
-        match k::ce_failed_resources(self.session.is_some()).unwrap() {
+        match k::ce_failed_resources(self.is_open()).unwrap() {
             0 => Vec::new(),
             4 => self.session.as_ref().unwrap().failed_resources(),
             _ => unreachable!(),
@@ -122,7 +122,7 @@
     }
 
     pub fn push_log(&mut self, line: String) {
-        match k::ce_push_log(self.session.is_some()).unwrap() {
+        match k::ce_push_log(self.is_open()).unwrap() {
             0 => (),
             5 => self.session.as_mut().unwrap().push_log(line),
             _ => unreachable!(),
@@ -131,8 +131,8 @@
 
     pub fn call_turns(&self, from: u64) -> impl Iterator<Item = &Turn> + '_ {
         let s = k::ce_call_turns(
-            self.log.forgotten,
-            self.log.turns.len().try_into().unwrap(),
+            &self.log.turns.store,
+            &self.log.turns.handles,
             from,
         )
         .unwrap();
@@ -141,8 +141,8 @@
 
     pub fn call_turn_heads(&self, from: u64) -> impl Iterator<Item = &Turn> + '_ {
         let s = k::ce_call_turn_heads(
-            self.log.forgotten,
-            self.log.turns.len().try_into().unwrap(),
+            &self.log.turns.store,
+            &self.log.turns.handles,
             from,
         )
         .unwrap();
@@ -150,7 +150,7 @@
     }
 
     pub fn latest_turn(&self) -> Option<&Turn> {
-        let s = k::ce_latest_turn(self.log.turns.len().try_into().unwrap()).unwrap();
+        let s = k::ce_latest_turn(&self.log.turns.store, &self.log.turns.handles).unwrap();
         self.log.turns[s.first as usize..][..s.count as usize].first()
     }
 

@@ -33,21 +33,26 @@ pub fn fields(line:&str)->Result<[&str;8],String>{
 }
 pub fn verdict(engine:&str,frames:&str,difference:&str,text:Option<String>,key:&str,recomputed:&str)->Result<(),String>{
 """+verify+'}\n'
-modules={'ledger.rs':read('record'),'representatives.rs':representatives}
-support=pack+'\n'+dry()
+import runpy
+bridge=runpy.run_path('ledger/oracle/score_source.py')['bridge']
+tape=bridge().split('use crate::')[0]+'use geometry::{Difference,Frame,Frames};'
+modules={'ledger.rs':read('record')+read('score_cases')+read('summary_cases')+read('recovery_cases'),'representatives.rs':lambda s:representatives(s)+read('html_cases')}
+support=tape+pack+'\n'+dry()
 
 def candidates(s):
-    i=s.index('        if node.children.len() > 1 {',s.index('fn collect_candidates'))
-    j=s.index('\n    }\n    let current = score',i)
-    return s[:i]+'''        for op in choices(node,target){
-            edit(&|n| apply(n,op));
-        }'''+s[j:]+'\n'+read('edits')
-
-def probe(s):
     i=s.index('fn collect_candidates(')
     j=s.index('\n}',i)+2
-    added=candidates(s[i:j].replace('fn collect_candidates','fn collect_candidates'))
-    added=added.replace('fn collect_candidates','fn from_k').replace('alignment_in_scope(node, parent)','scope_from_k(node, parent)')
-    return s+'\n'+added+'\n'+read('candidate_probe')
+    return s[:i]+read('collect')+s[j:]+'\n'+read('edits')
 
-native_modules={**modules,'reduce.rs':probe}
+def probe(s):
+    s=s.replace('include_str!("reduce.rs")', 'include_str!(concat!(env!("CARGO_MANIFEST_DIR"),"/src/reduce.rs"))')
+    return s+'\n'+read('collect').replace('fn collect_candidates','fn from_k')+read('edits')+read('candidate_probe')
+
+native_modules={**modules,'representatives.rs':lambda s:representatives(s)+read('html_cases').split('pub fn documents')[0]+read('decl_probe'),'ledger.rs':read('record'),'reduce.rs':probe}
+
+def cluster_rows(s):
+    i=s.index('    let differing: BTreeMap',s.index('pub fn verify_clusters('))
+    j=s.index('\n}',i)+2
+    return s+'\npub fn cluster_rows(ledger:&str,body:&str)->Result<(),String>{\n'+s[i:j]+'\n'
+modules['reduce.rs']=lambda s:cluster_rows(s)+read('bind_cases')
+native_modules['reduce.rs']=lambda s:cluster_rows(probe(s))+read('report_probe')

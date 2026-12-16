@@ -1,0 +1,35 @@
+pub fn test_gs_owner_slots() -> bool:
+	var s: GsHolds=GsHolds()
+	var cols: FixedArray[u32, 3]=fixed_new()
+	cols[0]=7
+	cols[1]=9
+	cols[2]=12
+	if s.gs_held(slot: 0, field: 0)!=GS_NONE: return false
+	if s.gs_acquire(row: 19, mutable: false, check: true, columns: cols.as_slice().take(0), excluded: 0, fell: 0)!=0: return false
+	if s.gs_held(slot: 0, field: 0)!=19: return false
+	if s.gs_held(slot: 0, field: 1)!=0: return false
+	if s.gs_acquire(row: GS_NONE, mutable: true, check: true, columns: cols.as_slice(), excluded: 2, fell: 5)!=8589934592: return false
+	if s.gs_held(slot: 1, field: 0)!=GS_NONE: return false
+	if s.gs_held(slot: 1, field: 1)!=1: return false
+	if s.gs_held(slot: 1, field: 2)!=3: return false
+	if s.gs_held(slot: 1, field: 3)!=2: return false
+	if s.gs_held(slot: 1, field: 4)!=5: return false
+	if s.gs_held(slot: 1, field: 5)!=7: return false
+	if s.gs_held(slot: 1, field: 6)!=9: return false
+	if s.gs_held(slot: 1, field: 7)!=12: return false
+	if s.gs_held(slot: 1, field: 8)!=GS_NONE: return false
+	if s.gs_probe(slot: 1, request: 0, answer: 0)!=30064771074: return false
+	if s.gs_probe(slot: 1, request: 2, answer: 0)!=30064771075: return false
+	if s.gs_probe(slot: 1, request: 3, answer: 0)!=0: return false
+	if s.gs_probe(slot: 1, request: 2, answer: 1)!=38654705670: return false
+	if s.gs_probe(slot: 1, request: 6, answer: 1)!=0: return false
+	if s.gs_probe(slot: 1, request: 6, answer: 0)!=51539607562: return false
+	if s.gs_probe(slot: 1, request: 10, answer: 0)!=51539607563: return false
+	if s.gs_probe(slot: 1, request: 11, answer: 1)!=1: return false
+	if s.gs_resume(slot: 0, phase: 0, answer: 1)!=1: return false
+	if s.gs_release(slot: 0)!=2: return false
+	if s.gs_held(slot: 0, field: 1)!=GS_NONE: return false
+	if s.gs_probe(slot: 0, request: 0, answer: 0)!=as_u64(GS_NONE): return false
+	if s.gs_probe(slot: 2, request: 0, answer: 0)!=as_u64(GS_NONE): return false
+	if s.gs_probe(slot: 1, request: 0, answer: 0)!=30064771074: return false
+	return s.gs_release(slot: 1)==0 and s.gs_empty()

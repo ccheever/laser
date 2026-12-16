@@ -5,7 +5,7 @@
   "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "58609d0f00622bcebec24e17502361f23ccdb6c6021e8f68f578ffff34767ca2",
+  "source_sha256": "a1be63aca5933d3222a804e9c26a6d5d2ccd466580f41c52c66fcaccdc22f72f",
   "shared_sha256": {
     "shared/pages.lsrk": "4d673ad5593e8373c14eb7a127d20d5c3e1209061a024df13de22678af75de03",
     "shared/bookmarks.lsrk": "a155ab7d53bb1a4560863297cd68ae7863f0f2d97c0d6ed7b2aea473fb4f9d8a",
@@ -18,14 +18,14 @@
     ],
     "targets": {
       "native64": {
-        "approved": 617,
-        "total": 1084,
-        "residual": 467
+        "approved": 621,
+        "total": 1099,
+        "residual": 478
       },
       "wasm32": {
-        "approved": 617,
-        "total": 1084,
-        "residual": 467
+        "approved": 621,
+        "total": 1099,
+        "residual": 478
       }
     }
   },
@@ -51,13 +51,13 @@
     },
     "harvest": {
       "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
-      "passed": 125,
+      "passed": 129,
       "ignored": 0,
       "failed": 0,
       "state_vectors": 3,
-      "transition_vectors": 410,
-      "effect_sequences": 175,
-      "arena_actions": 225,
+      "transition_vectors": 428,
+      "effect_sequences": 178,
+      "arena_actions": 232,
       "distinct_entries": 6,
       "fixtures": 53
     },
@@ -65,7 +65,7 @@
     "command": "laser test replay.lsrk --json",
     "tests": {
       "ok": true,
-      "passed": 61,
+      "passed": 62,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -75,7 +75,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 5078.917,
+      "elapsed_ms": 7243.264,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -149,6 +149,10 @@
             },
             {
               "name": "test_la_obs_overlay_view",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_segmented_index",
               "status": "passed"
             },
             {
@@ -336,12 +340,12 @@
     },
     "exercised": {
       "command": "python3 oracle/exercised.py",
-      "functions": 102,
+      "functions": 103,
       "by_file": {
         "unfinished.lsrk": 3,
         "observe.lsrk": 23,
         "summary.lsrk": 1,
-        "index.lsrk": 12,
+        "index.lsrk": 13,
         "children.lsrk": 32,
         "compare.lsrk": 3,
         "state.lsrk": 22,
@@ -349,10 +353,15 @@
         "oracle/storage/bookmarks.lsrk": 1
       }
     },
-    "wasm_passed": 61,
-    "wasm_command": "laser build wasm.lsrk --target=wasm32 --release --lean -o replay.wasm && node oracle/wasm.mjs replay.wasm 61",
+    "wasm_passed": 62,
+    "wasm_command": "laser build wasm.lsrk --target=wasm32 --release --lean -o replay.wasm && node oracle/wasm.mjs replay.wasm 62",
     "mutation_command": "laser test fault.lsrk --json",
     "mutants_refused": [
+      "M3 zero parent run",
+      "M7 resumed budget",
+      "M12 isolated fragment",
+      "live overlay insertion",
+      "live overlapping retained ranges",
       "skip bookmark exchange",
       "replace bookmark serial",
       "skip range edit",
@@ -416,7 +425,11 @@
       "allowed set",
       "turn guard"
     ],
-    "mutations_refused": 62
+    "mutations_refused": 67,
+    "compatibility_only": [
+      "set insertion",
+      "overlapping retained ranges"
+    ]
   },
   "producers": {
     "command": "python3 oracle/join.py",
@@ -432,7 +445,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 21518.894,
+      "elapsed_ms": 24478.478,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -488,11 +501,13 @@
       "la_obs_saved_change",
       "la_obs_saved_read",
       "la_obs_state_plan",
+      "la_obs_window",
       "la_parent_summary_eq",
       "la_saved_children_resolve",
       "la_saved_view",
       "la_step_context_previous_child"
     ],
+    "expected_answer_bypasses_rejected": 38,
     "suites": [
       {
         "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
@@ -508,10 +523,10 @@
       },
       {
         "command": "cargo test --offline --locked -p exact-layout --lib vectors -- --include-ignored --test-threads=1",
-        "passed": 10,
+        "passed": 15,
         "ignored": 0,
         "failed": 0,
-        "matched_vectors": 410
+        "matched_vectors": 428
       }
     ],
     "cold_faults": {
@@ -534,6 +549,58 @@
           "different": 3
         }
       }
+    },
+    "cold_sha256": "d69e28caf2a8c49f7b4b9c84f1aada6c8bb116fa1d19f93a72a468e42c3a5a2e",
+    "adapter_calls": {
+      "entries": [
+        "la_active_frame_finished_children",
+        "la_bookmarks_clear",
+        "la_bookmarks_is_empty",
+        "la_finished",
+        "la_in_turn",
+        "la_job_state_abandoned",
+        "la_job_state_enter",
+        "la_layout_job_accepted_child_layout",
+        "la_layout_job_asked_by_accepted_layout",
+        "la_layout_job_changed_leaf_membership",
+        "la_layout_job_child_changed",
+        "la_layout_job_compare_observations",
+        "la_layout_job_forget_parent_run",
+        "la_layout_job_isolates",
+        "la_layout_job_record_observation",
+        "la_layout_job_record_observation_inner",
+        "la_layout_job_unfinished",
+        "la_obs_begin",
+        "la_obs_child_range",
+        "la_obs_clone_list",
+        "la_obs_comparison_message",
+        "la_obs_debug",
+        "la_obs_find",
+        "la_obs_frame_refusal",
+        "la_obs_lifetime",
+        "la_obs_poll",
+        "la_obs_put",
+        "la_obs_saved_change",
+        "la_obs_saved_read",
+        "la_obs_state_plan",
+        "la_obs_window",
+        "la_parent_summary_eq",
+        "la_saved_children_resolve",
+        "la_saved_view",
+        "la_step_context_previous_child"
+      ],
+      "rust_fallback_rejected": "la_step_context_previous_child"
+    },
+    "overflow_modes": {
+      "-Coverflow-checks=yes -Cdebug-assertions=yes": "panic",
+      "-Coverflow-checks=yes -Cdebug-assertions=no": "panic",
+      "-Coverflow-checks=no -Cdebug-assertions=yes": "wrap",
+      "-Coverflow-checks=no -Cdebug-assertions=no": "wrap"
+    },
+    "reviewer_faults": {
+      "M3": "ancestry_epoch_vectors",
+      "M7": "sparse_budget_vectors",
+      "M12": "isolated_serial_vectors"
     }
   }
 }

@@ -1,0 +1,7 @@
+pub fn test_ga_target() -> bool:
+	facets fuel
+	for i in 0..<4:
+		let plan=ga_target(android: i>=2, resize: (i&1)!=0, width: i, height: 0xffffffff-i)
+		let ops=b"\x01\x01\x02\x03"
+		if plan.op!=as_u32(ops[i]) or plan.id!=1 or plan.width!=i or plan.height!=0xffffffff-i: return false
+	return true

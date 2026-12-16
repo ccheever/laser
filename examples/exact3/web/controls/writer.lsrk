@@ -11,10 +11,10 @@ fn web_controls_put(edit d: Slice[u8], edit p: i64, s: Slice[u8]) -> bool:
 	p=p+as_i64(s.len)
 	return true
 
-fn web_controls_decimal(edit d: Slice[u8], edit p: i64, n: u32) -> bool:
+fn web_controls_wide_decimal(edit d: Slice[u8], edit p: i64, n: u64) -> bool:
 	facets fuel
-	var digits: FixedArray[u8,10]=fixed_new()
-	var at: u32=10
+	var digits: FixedArray[u8,20]=fixed_new()
+	var at: u32=20
 	var v=n
 	while at>0:
 		at=at-1
@@ -33,3 +33,6 @@ fn web_controls_write(h: WebControlsState, edit d: Slice[u8], edit p: i64) -> bo
 	if not h.text_writer: return web_controls_put(edit d:, edit p:, s: b"n.value=n.model;")
 	if h.range: return web_controls_put(edit d:, edit p:, s: b"if(n.type==='range')n.value=n.model;else writeTextarea(n,n.model);")
 	return web_controls_put(edit d:, edit p:, s: b"writeTextarea(n,n.model);")
+
+fn web_controls_decimal(edit d: Slice[u8], edit p: i64, n: u32) -> bool:
+	return web_controls_wide_decimal(edit d:, edit p:, n: as_u64(n))

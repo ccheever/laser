@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+scheduled.lsrk	8	1	==	!=	refused	24	if due==2: return 3
+scheduled.lsrk	18	1	and	or	refused	27	return due==0 and (error==1 or error==2)
+scheduled.lsrk	25	1	or	and	refused	33	return mutation and (continuation or due)
+scheduled.lsrk	32	1	due==0	false	refused	20	if due==0: return 1
+scheduled.lsrk	33	1	due==1	true	refused	22	if due==1: return 2
+scheduled.lsrk	33	1	==	!=	refused	21	if due==1: return 2
+scheduled.lsrk	58	1	==	!=	refused	27	if extra==0: return slots.len
+scheduled.lsrk	83	1	same[i]==0	false	refused	20	if same[i]==0:

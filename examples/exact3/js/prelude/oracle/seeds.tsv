@@ -1,0 +1,9 @@
+test_jp_13	b"window"	b"Window"
+test_jp_14	b"navigator"	b"Navigator"
+test_jp_15	b"document"	b"Document"
+test_jp_16	b"self"	b"Self"
+test_jp_names	unknown syntax build-refused	unknown syntax build-ignored
+test_jp_names	b"malformed"	b"malformex"
+test_jp_names	b"unterminated"	b"unterminatex"
+test_jp_2	tag==JA_REFUSE	tag==JA_TRAP
+test_jp_retry	return as_u64(used)	return 0

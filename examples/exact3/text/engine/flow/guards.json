@@ -1,0 +1,11 @@
+{
+  "passed_per_arm": 6,
+  "wasm": 6,
+  "commands": [
+    "$LASER test guard_tests.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+    "$LASER build guard_tests.lsrk --target=wasm32 --lean --release -o guard.wasm",
+    "node guard.mjs"
+  ],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "ok": true
+}

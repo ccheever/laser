@@ -1,0 +1,198 @@
+// A preorder token occupies four words. Zero denotes absence. The first
+// two words delimit canonical bytes, then come subtree end and parent.
+const STYLE_BAD: u32=0xffffffff
+const STYLE_HEX: Slice[u8]=b"0123456789abcdef"
+
+fn style_write(edit dst: Slice[u8], p: u32, s: Slice[u8]) -> u32:
+	if p>dst.len or s.len>dst.len-p: return STYLE_BAD
+	for j in 0..<s.len:
+		dst[p+j]=s[j]
+	return p+s.len
+
+fn style_copy(edit dst: Slice[u8], p: u32, s: Slice[u8], lo,hi: u32) -> u32:
+	if lo>hi or hi>s.len or p>dst.len or hi-lo>dst.len-p: return STYLE_BAD
+	for j in lo..<hi:
+		dst[p+(j-lo)]=s[j]
+	return p+(hi-lo)
+
+fn style_eq(s: Slice[u8], lo,hi: u32, key: Slice[u8]) -> bool:
+	if hi<lo or hi-lo!=key.len or hi>s.len: return false
+	for j in 0..<key.len:
+		if s[lo+j]!=key[j]: return false
+	return true
+
+fn style_escape(edit dst: Slice[u8], p,x: u32) -> u32:
+	if p>=dst.len: return STYLE_BAD
+	if x==34: return style_write(edit dst:, p:, s: b"\\\"")
+	if x==92: return style_write(edit dst:, p:, s: b"\\\\")
+	if x==8: return style_write(edit dst:, p:, s: b"\\b")
+	if x==9: return style_write(edit dst:, p:, s: b"\\t")
+	if x==10: return style_write(edit dst:, p:, s: b"\\n")
+	if x==12: return style_write(edit dst:, p:, s: b"\\f")
+	if x==13: return style_write(edit dst:, p:, s: b"\\r")
+	if x<32:
+		if dst.len-p<6: return STYLE_BAD
+		let q=style_write(edit dst:, p:, s: b"\\u00")
+		dst[q]=STYLE_HEX[x>>4]
+		dst[q+1]=STYLE_HEX[x&15]
+		return p+6
+	let end=base_emit(edit dst:, at: p, x:)
+	if end==p: return STYLE_BAD
+	return end
+
+fn style_string(s: Slice[u8], start: u32, edit dst: Slice[u8], at: u32) -> u64:
+	var next=start+1
+	var p=style_write(edit dst:, p: at, s: b"\"")
+	for i in next..<s.len:
+		if i<next: continue
+		let c=s[i]
+		if c<32 or p>=dst.len: return 0
+		if c!=92:
+			dst[p]=c
+			p+=1
+			if c==34: return (as_u64(i+1)<<32)|as_u64(p)
+			continue
+		if s.len-i<2: return 0
+		let esc=s[i+1]
+		next=i+2
+		var x=as_u32(esc)
+		if esc==117:
+			x=base_hex4(s:, at: next)
+			if x>65535: return 0
+			next+=4
+			// IgnoredAny scans escapes without pairing surrogate halves. Mark
+			// isolated halves as invalid UTF-8 for the typed reader below.
+			if x>=55296 and x<=56319 and s.len-next>=6 and s[next]==92 and s[next+1]==117:
+				let y=base_hex4(s:, at: next+2)
+				if y>=56320 and y<=57343:
+					x=65536 +(x-55296)*1024+(y-56320)
+					next+=6
+			if x>=55296 and x<=57343:
+				dst[p]=255
+				p+=1
+				continue
+		else if esc==98: x=8
+		else if esc==116: x=9
+		else if esc==110: x=10
+		else if esc==102: x=12
+		else if esc==114: x=13
+		else if esc!=34 and esc!=92 and esc!=47: return 0
+		p=style_escape(edit dst:, p:, x:)
+	return 0
+
+fn style_digits(s: Slice[u8], at: u32) -> u32:
+	for i in at..<s.len:
+		if s[i]<48 or s[i]>57: return i
+	return s.len
+
+fn style_atom(s: Slice[u8], i: u32) -> u32:
+	if s.len-i>=4 and (style_eq(s:, lo: i, hi: i+4, key: b"true") or style_eq(s:, lo: i, hi: i+4, key: b"null")): return i+4
+	if s.len-i>=5 and style_eq(s:, lo: i, hi: i+5, key: b"false"): return i+5
+	var p=i
+	if s[p]==45: p+=1
+	if p==s.len or s[p]<48 or s[p]>57: return 0
+	if s[p]==48: p+=1
+	else: p=style_digits(s:, at: p)
+	if p<s.len and s[p]==46:
+		p+=1
+		let end=style_digits(s:, at: p)
+		if p==end: return 0
+		p=end
+	if p<s.len and (s[p]|32)==101:
+		p+=1
+		if p<s.len and (s[p]==43 or s[p]==45): p+=1
+		let end=style_digits(s:, at: p)
+		if p==end: return 0
+		p=end
+	return p
+
+fn style_parse(s: Slice[u8], edit buf: Slice[u8], edit t: Slice[u32]) -> u32:
+	if base_validate(s)!=as_u64(s.len): return 0
+	var state: u32=0
+	var parent: u32=0
+	var next: u32=0
+	var p: u32=0
+	var token: u32=4
+	for i in 0..<s.len:
+		if i<next: continue
+		let c=s[i]
+		if c==32 or c==9 or c==10 or c==13: continue
+		if p>=buf.len: return 0
+		if c==93 or c==125:
+			if parent==0 or (state!=5 and state!=1 and state!=2): return 0
+			if buf[t[parent]]!=c-2: return 0
+			buf[p]=c
+			p+=1
+			t[parent+1]=p
+			t[parent+2]=token
+			parent=t[parent+3]
+			state=5
+			continue
+		if state==4:
+			if c!=58: return 0
+			buf[p]=c
+			p+=1
+			state=0
+			continue
+		if state==5:
+			if parent==0 or c!=44: return 0
+			buf[p]=c
+			p+=1
+			state=0
+			if buf[t[parent]]==123: state=3
+			continue
+		let key=state==2 or state==3
+		if key and c!=34: return 0
+		if token>t.len or t.len-token<4: return 0
+		let a=token
+		token+=4
+		t[a]=p
+		t[a+3]=parent
+		if c==123 or c==91:
+			parent=a
+			buf[p]=c
+			p+=1
+			state=1
+			if c==123: state=2
+			continue
+		if c==34:
+			let r=style_string(s:, start: i, edit dst: buf, at: p)
+			if r==0: return 0
+			p=as_u32(r)
+			next=as_u32(r>>32)
+		else:
+			next=style_atom(s:, i:)
+			if next==0: return 0
+			p=style_copy(edit dst: buf, p:, s:, lo: i, hi: next)
+			if p==STYLE_BAD: return 0
+		t[a+1]=p
+		t[a+2]=token
+		state=5
+		if key: state=4
+	if parent!=0 or state!=5: return 0
+	return token
+
+fn style_is(b: Slice[u8], t: Slice[u32], a: u32, key: Slice[u8]) -> bool:
+	return a!=0 and a!=STYLE_BAD and style_eq(s: b, lo: t[a], hi: t[a+1], key:)
+
+fn style_get(b: Slice[u8], t: Slice[u32], a: u32, key: Slice[u8]) -> u32:
+	if a==0 or b[t[a]]!=123: return 0
+	var j=a+4
+	let end=t[a+2]
+	var found: u32=0
+	for step in a..<end:
+		if j>=end: break
+		if style_eq(s: b, lo: t[j]+1, hi: t[j+1]-1, key:):
+			if found!=0: return STYLE_BAD
+			found=j+4
+		j=t[j+6]
+	return found
+
+fn style_nth(t: Slice[u32], a,i: u32) -> u32:
+	if a==0: return 0
+	var j=a+4
+	for k in 0..<i:
+		if j>=t[a+2]: return 0
+		j=t[j+2]
+	if j>=t[a+2]: return 0
+	return j

@@ -29,7 +29,7 @@ pub fn plan_semantics_call(data, text, bytes, code: Slice[u8], derives, owners, 
 	if op==6:
 		e=plan_validate_mutation_slot(tables:, cells:, data:, mutation: id)
 	else:
-		var r=plan_reader_new()
+		var r=plan_sticky_new(plan_reader_new())
 		let router=plan_reader_u32(edit r:, data: text)
 		let locale=plan_reader_u32(edit r:, data: text)
 		let format=plan_reader_u32(edit r:, data: text)

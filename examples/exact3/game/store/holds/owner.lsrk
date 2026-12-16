@@ -25,3 +25,34 @@ owner GsHolds:
 	fn gs_next(n, excluded, fell, request, answer: u32) -> u32:
 		facets no_gc
 		return gs_shape_next(n:, excluded:, fell:, request:, answer:)
+
+	// The host keeps typed roots only. A caller can inspect the row and
+	// shape while the slot is live, including during a pending probe.
+	// 0 row, 1 mutable, 2 term count, 3 exclusions, 4 fallback, 5+i term.
+	fn gs_held(slot, field: u32) -> u32:
+		facets no_gc
+		if slot>=stack.len: return GS_NONE
+		let h=stack.at(slot)
+		if h.live==0: return GS_NONE
+		if field==0: return h.row
+		if field==1: return h.mutable
+		if field==2: return h.shape.terms.count
+		if field==3: return h.shape.excluded
+		if field==4: return h.shape.fell
+		let i=field-5
+		if i>=h.shape.terms.count: return GS_NONE
+		return terms.at(h.shape.terms.first+i)
+
+	// Resolve the pending or retained shape in place. The low word is a
+	// continuation (or a terminal 0/1), the high word is the column ID.
+	// A stale slot can never supply a pointer offset to the host.
+	fn gs_probe(slot, request, answer: u32) -> u64:
+		facets no_gc
+		if slot>=stack.len: return as_u64(GS_NONE)
+		let h=stack.at(slot)
+		if h.live==0: return as_u64(GS_NONE)
+		let shape=h.shape
+		let ask=gs_shape_next(n: shape.terms.count, excluded: shape.excluded, fell: shape.fell, request:, answer:)
+		if ask<=1: return as_u64(ask)
+		let column=terms.at(shape.terms.first+(ask>>2))
+		return (as_u64(column)<<32)|as_u64(ask)

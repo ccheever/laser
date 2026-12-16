@@ -1,0 +1,2 @@
+fn compare(ne: fn(u32) -> bool, id: u32) -> bool:
+	return ne(id)

@@ -1,6 +1,6 @@
+vendor/base/text.lsrk
 vendor/data/text.lsrk
 vendor/data/digest.lsrk
-vendor/data/codec.lsrk
 vendor/math/types.lsrk
 vendor/math/shader_fns.lsrk
 vendor/math/expand.lsrk
@@ -22,7 +22,6 @@ history.lsrk
 commands.lsrk
 look.lsrk
 particle.lsrk
-vendor/base/text.lsrk
 admission.lsrk
 builders.lsrk
 reading.lsrk

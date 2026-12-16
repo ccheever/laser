@@ -1,5 +1,5 @@
 """Run supplemental application fixtures in the original and adapted crates."""
-from bypass import instrument, skipped, build_bypasses
+from vocabulary_bypass import instrument, skipped, build_bypasses
 import re
 import json
 import os
@@ -33,6 +33,8 @@ def compare(work,tree,abi,records):
     expected=execute('original')
     assert 'style-undrawn' in expected and 'lower-gesture-spec' in expected
     assert 'set 2 times' in expected
+    assert expected.count('is not a valid `color`')>=2
+    assert sum('notacolor' in line and line.startswith('lower Err(') for line in expected.splitlines())==2
     assert '[lower-appearance] `background-color`' in expected
     rows=expected.splitlines()
     assert sum(line.startswith('paint ') for line in rows)==13

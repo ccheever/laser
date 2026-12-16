@@ -60,4 +60,16 @@ fn inspect_after(engine:&mut CoreEngine) {
     assert_eq!(engine.detail(next-1),latest.as_ref());
     for i in 0..next-1 {assert!(engine.detail(i).is_none())}
     writeln!(trace,"forgot\t{next}").unwrap();
+    let mut matched=0;
+    for node in scene.iter().filter_map(|m|m.node) {
+        if let Ok(Answered::Site(site))=engine.sync(Question::Site{node}) {
+            matched+=1;
+            writeln!(trace,"site\t{node}\t{:?}\t{:?}",site.declaration,site.tokens).unwrap();
+        }
+    }
+    assert!(matched>0);
+    let mut retired=engine.retire_step();
+    while !retired {retired=engine.retire_step()}
+    assert!(engine.walk().unwrap().is_none());
+    assert_eq!(engine.read_development(|_,_|Ok(())).unwrap_err(),"open a URL before reading development facts");
 }

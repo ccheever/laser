@@ -1,4 +1,16 @@
 syntax.lsrk
 value.lsrk
+model.lsrk
 fold.lsrk
 codec.lsrk
+text.lsrk
+simplify.lsrk
+tokens.lsrk
+terms.lsrk
+substitute.lsrk
+parse.lsrk
+dimension.lsrk
+index.lsrk
+admit.lsrk
+projection.lsrk
+actions.lsrk

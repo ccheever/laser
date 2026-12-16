@@ -3,13 +3,25 @@
 fn aw_capture_generated() {
     use crate::k::*;
     let mut seed = 0xade1_3051_6162_7173u64;
+    println!("ACTIONS {}",aw_generated_keys());
+    println!("NUMERIC {}",aw_numeric_cases());
+    let mut history=AwHistory::default();
+    let mut saved=[AwAnchorRow::default();1];
+    let mut last=None;
     let mut seen = 0;
     let mut counts = [0u32; 4];
     for i in 0..1_000_000 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        crate::ffi::aw_reference_wake(seed);
+        aw_generated_history(seed,&mut saved,&mut history,&mut last);
         let raw = seed.to_le_bytes();
         let a = &raw[..(seed%9) as usize];
         let b = &raw[..((seed>>8)%9) as usize];
+        let mut copied = [0xa5u8; 8];
+        let n = aw_stash(a,&mut copied).unwrap() as usize;
+        assert_eq!(&copied[..n],a);
+        assert!(copied[n..].iter().all(|&b| b==0xa5));
+        if n>0 { assert_eq!(aw_stash(a,&mut copied[..n-1]).unwrap(),0); }
         let mark = seed >> 32;
         let rank = ((seed>>42)&3) as u8;
         let who = [Origin::Device, Origin::Wake, Origin::Tool, Origin::App][rank as usize];

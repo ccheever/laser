@@ -1,0 +1,233 @@
+// Shared wire projections for exact-apple-session. One definition per graph.
+// Offsets index a separately lent slab. Foreign resources use opaque handles.
+// Float fields store raw bits. Tags, masks and presence bits are in PLAN.md.
+pub record AppleSpan:
+	start: u32
+	len: u32
+
+pub record AppleRequest:
+	operation: u32
+	session: u64
+	generation: u64
+	ticket: u64
+	handle: u64
+	start: u32
+	len: u32
+	flags: u32
+
+pub record AppleCompletion:
+	operation: u32
+	session: u64
+	generation: u64
+	ticket: u64
+	status: i32
+	handle: u64
+	count: u64
+
+pub record AppleProgress:
+	status: i32
+	published: u32
+	consumed: u32
+	remaining: u64
+
+pub record AppleRegistry:
+	flags: u32
+	grid: u32
+
+pub record AppleIdentifier:
+	slot: u32
+	node: u32
+	start: u32
+	len: u32
+	seen: u32
+
+pub record AppleCursor:
+	incarnation: u64
+	epoch: u64
+
+pub record AppleRevision:
+	session: u64
+	generation: u64
+	revision: u64
+	handle: u64
+
+pub record AppleSession:
+	identity: u64
+	generation: u64
+	engine: u64
+	retention: u32
+	settler: u32
+	error: u32
+	output: u32
+	clock: u64
+	window: u64
+	drawing: u64
+	modules: u64
+
+pub record AppleExchange:
+	key_start: u32
+	key_len: u32
+	handle: u64
+
+pub record AppleTarget:
+	revision: u64
+	node: u32
+	generation: u32
+
+pub record AppleViewport:
+	width: u32
+	height: u32
+	font: u32
+
+pub record AppleColumnRect:
+	column: u32
+	x_px: u32
+	width_px: u32
+	visible: u8
+
+pub record AppleWindowIo:
+	url: u32
+	target: u32
+	navigation: u32
+	wake: u64
+
+pub record AppleApp:
+	plan: u64
+	epoch: u64
+	windows: u32
+	holds: u32
+
+pub record AppleCommand:
+	kind: u32
+	payload: u32
+
+pub record AppleWake:
+	handle: u64
+	holds: u32
+	flags: u32
+
+pub record AppleHeld:
+	scene: u64
+	grid: u64
+	roots: u32
+	order: u32
+	all_nodes: u32
+	ready: u32
+	modals: u32
+	entries: u32
+	name: u32
+	error: u32
+
+pub record ApplePixelRect:
+	x: u64
+	y: u64
+	width: u64
+	height: u64
+
+pub record AppleReorderRow:
+	node: u32
+	role: u32
+	parent_list: u32
+	row_node: u32
+	flags: u32
+	index: u32
+	id_len: u32
+	row_y: u32
+	row_height: u32
+
+pub record AppleGesture:
+	engine: u64
+	runtime: u64
+	events: u32
+	haptics: u32
+	commits: u32
+
+pub record AppleMetrics:
+	width: u32
+	height: u32
+	baseline: u32
+
+pub record AppleMeasure:
+	callback: u64
+	runs: u32
+	count: u32
+	width_kind: u32
+	width: u32
+	height_kind: u32
+	height: u32
+	paragraph: u32
+
+pub record AppleLabel:
+	start: u32
+	len: u32
+	paragraph: u32
+	offer: u32
+	width: u32
+	answer: u32
+
+pub record AppleFont:
+	stack: u32
+	size: u32
+	handle: u64
+
+pub record AppleDrawing:
+	worker: u64
+	replies: u32
+	retirements: u32
+	pending_ack: u64
+	work: u32
+
+pub record AppleFrame:
+	scene: u64
+	first: u32
+	count: u32
+	drawing_only: u8
+
+pub record AppleRowInfo:
+	node: u32
+	generation: u32
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+	scale: u64
+	reset: u32
+
+pub record AppleDrawCommand:
+	op: u32
+	a: u64
+	b: u64
+	c: u64
+	d: u64
+	e: u64
+	f: u64
+
+pub record ApplePending:
+	next_id: u64
+	inbox: u32
+	ordinary: u32
+	live: u32
+
+pub record AppleNotice:
+	kind: u32
+	id: u64
+	session: u64
+	generation: u64
+	holder: u64
+	flags: u32
+	target: u32
+	args: u32
+
+pub record AppleCall:
+	capability: u64
+	shape: u32
+	sequence: u64
+	completion: u64
+
+pub record AppleWorker:
+	runtime: u64
+	wake: u64
+	batch: u32
+	answers: u32
+	jobs: u32
+	phase: u32

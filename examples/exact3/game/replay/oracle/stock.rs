@@ -1,5 +1,6 @@
 include!("fault.rs");
 include!("payload.rs");
+include!("tables.rs");
 include!("attempt.rs");
 include!("pause.rs");
 include!("example.rs");
@@ -136,6 +137,15 @@ fn main() {
         }
     }
     audit_rows();
+    catalog_vectors();
+    charge_vectors();
+    confirmed_vectors();
+    distinct_vectors();
+    scalar_vectors();
+    pack_vectors();
+    inspection_vectors();
+    block_vectors();
+    line_state_vectors();
     payload_vectors();
 }
 // Benchmark excludes vector generation.
