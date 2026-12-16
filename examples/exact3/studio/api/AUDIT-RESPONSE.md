@@ -87,9 +87,9 @@ native-asan-ubsan and pilot, 104 in wasm32. Lean approved 771 sites
 and kept 495 checks (770 and 496 on 91ed8193). All 12 fixed mutations
 are refused. 15,750,000 generated documents gave no difference in
 canonical bytes, refusals, pretty bytes or the positional round trip.
-Ignored-value depth timings: 7,212 ns at 512, 13,501 at 1,000, 64,933
-at 5,000, 257,557 at 20,000 and 514,903 at 40,000. That is linear at
-about 13 ns per level on this run, against 5.8 ns on the 91ed8193 run
+Ignored-value depth timings: 7,785 ns at 512, 13,474 at 1,000, 67,498
+at 5,000, 267,255 at 20,000 and 589,909 at 40,000. That is linear at
+about 14 ns per level on this run, against 5.8 ns on the 91ed8193 run
 under different load. exact-session-api passes 1 test and
 exact-studio-api has none. The client passes 3 round trips and 3
 document checks. The adapter reproduces all 83 vectors. Both

@@ -102,8 +102,8 @@ The [run](evidence.json) on 3214567e passed 104 cases (83 generated,
 and kept 495 checks (770 and 496 on 91ed8193). All 12 fixed mutations failed. 15,750,000 generated documents
 (1,050,000 per type id) matched the unmodified crate in canonical
 bytes, refusals and pretty bytes. One accepted document in four also
-matched on the positional round trip. Ignored-value depth is linear: 7,212 ns at
-512 levels and 514,903 ns at 40,000 on 3214567e (3,652 and 230,817 on
+matched on the positional round trip. Ignored-value depth is linear: 7,785 ns at
+512 levels and 589,909 ns at 40,000 on 3214567e (3,652 and 230,817 on
 91ed8193 under different load). The session test, 3 round trips
 and 3 document checks passed. Both bypasses failed the client as
 required.
@@ -115,6 +115,6 @@ mutation-survivors.tsv.
 Eight [pairs of 50,000 refusals](oracle/bench.csv) on 3214567e gave
 medians of 3.00 ms for Rust (1.96 to 5.40) and 9.51 ms for K (5.35 to
 21.98). K won 0 of 8 pairs and the median ratio is 3.15 (2.53 on
-91ed8193 under heavier load). Rust stays the faster path on this
+91ed8193 under different load). Rust stays the faster path on this
 workload. Peak RSS of the paired child was 27,276 KiB including launch
 overhead. The row remains partial, so no replacement is proposed.
