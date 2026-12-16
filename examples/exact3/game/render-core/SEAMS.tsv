@@ -81,13 +81,13 @@ gpu::PendingPipeline	storage	game/render-core/src/gpu.rs,game/render-core/src/gp
 renderer::Renderer::add	callback	game/render-core/src/adding.rs,game/render-core/src/producer.rs,game/render-core/src/renderer.rs	1283	open
 records::Key	map	game/render-core/src/records.rs,game/render-core/src/records/seams.rs,game/render-core/src/spatial/store.rs	1221	open
 records::OrderHooks	callback	game/render-core/src/records.rs,game/render-core/src/records/seams.rs,game/render-core/src/spatial/store.rs	1221	open
-zero_base::ZeroBase	storage	game/render-core/src/gpu.rs,game/render-core/src/gpu/emit.rs,game/render-core/src/zero_base.rs	1216	open
+zero_base::ZeroBase	storage	game/render-core/src/gpu.rs,game/render-core/src/gpu/emit.rs,game/render-core/src/zero_base.rs	1216	adopted
 frame::Facts	payload	game/render-core/src/frame.rs,game/render-core/src/frame/report.rs	1157	open
 arrival::RetainedDraw	payload	game/render-core/src/arrival.rs,game/render-core/src/producer/sync.rs	1151	open
 arrival::Waiting::Rc	payload	game/render-core/src/arrival.rs,game/render-core/src/producer/sync.rs	1151	open
 keys::ShaderKeys	map	game/render-core/src/keyed.rs,game/render-core/src/keys.rs,game/render-core/src/renderer.rs	1113	open
 report::Posed	payload	game/render-core/src/frame/report.rs,game/render-core/src/producer.rs,game/render-core/src/report.rs	1071	open
-zero_base::PrepareFn	callback	game/render-core/src/frame.rs,game/render-core/src/zero_base.rs	993	open
+zero_base::PrepareFn	callback	game/render-core/src/frame.rs,game/render-core/src/zero_base.rs	993	adopted
 keyed::PreparedKeys	storage	game/render-core/src/keyed.rs,game/render-core/src/renderer.rs	897	open
 poses::RunHooks	callback	game/render-core/src/poses.rs	839	open
 renderer::PoseUser	payload	game/render-core/src/renderer/pose_map.rs,game/render-core/src/renderer/sync.rs	804	open

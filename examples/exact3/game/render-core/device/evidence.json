@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "f65c254017bc508f3e6da76e7d5e39d3dfea1b8afaabeeba430baba241d66bfe",
+  "source_sha256": "e480b9e9e10823f7c38e1cb941989d5a7f57361ecfd74d7ba209e04398310bb3",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -270,6 +270,78 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -277,20 +349,21 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 14,
-        "lean_total_sites": 98,
-        "lean_approved_sites": 60,
-        "residual_sites": 38
+        "verified_fns": 19,
+        "lean_total_sites": 118,
+        "lean_approved_sites": 72,
+        "residual_sites": 46
       },
       "wasm32": {
-        "verified_fns": 14,
-        "lean_total_sites": 98,
-        "lean_approved_sites": 60,
-        "residual_sites": 38
+        "verified_fns": 19,
+        "lean_total_sites": 118,
+        "lean_approved_sites": 72,
+        "residual_sites": 46
       }
     },
     "2": {
       "cases": {
+        "zero_trace": 12,
         "users": 128,
         "draw": 128,
         "single": 128,
@@ -304,8 +377,8 @@
         "mixed": 96
       },
       "native_arms": 3,
-      "tests": 21,
-      "wasm": 21,
+      "tests": 26,
+      "wasm": 26,
       "refused": [
         "handle",
         "fits",
@@ -335,11 +408,20 @@
         "release",
         "samples",
         "blend",
-        "lazy"
+        "lazy",
+        "zero_mode",
+        "zero_old",
+        "zero_match",
+        "zero_data",
+        "zero_reuse",
+        "zero_publish",
+        "zero_previous",
+        "zero_records",
+        "zero_scratch"
       ]
     },
     "3": {
-      "archive_sha256": "3efd71025bdc22265013dd7485c3c2048f9d4cfc5621f426ebb7f4d3be639165",
+      "archive_sha256": "d7fafb74267a7b4649f12d18027418aa2571b46d6e0040eacc9343ccfdcb92e3",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -356,16 +438,16 @@
         "gpu": [
           "a_keyed_sprite_is_drawn_over_a_look_of_its_layer_that_sorts_before_it",
           "a_look_instance_is_in_the_picture_and_gone_the_tick_it_is_not_declared",
-          "a_recorded_frame_replays_on_a_fresh_device_to_the_same_bytes",
           "a_sprite_on_an_entity_with_no_transform_is_drawn_at_the_origin",
+          "a_recorded_frame_replays_on_a_fresh_device_to_the_same_bytes",
           "a_turning_sprite_is_drawn_where_the_report_says_at_the_frames_phase",
           "after_a_lost_device_a_rebuild_draws_the_same_picture",
           "seeded_a_rebuild_that_keeps_its_handles_is_refused",
           "seeded_a_replay_with_another_clear_colour_is_refused",
           "seeded_an_overlay_in_the_other_views_picture_is_refused",
           "seeded_records_drawn_in_the_order_they_were_made_are_refused",
-          "two_producers_draw_in_one_pass",
           "the_fixture_is_drawn_headless_and_its_pixels_are_the_reports",
+          "two_producers_draw_in_one_pass",
           "two_views_are_drawn_each_with_its_own_overlay"
         ],
         "frame_buffers": [
@@ -380,9 +462,9 @@
           "first_capture_reads_current_upload"
         ],
         "lazy_pipelines": [
+          "a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones",
           "hints_are_ordered_and_leave_unused_handles_pending",
-          "seeded_a_scan_of_waiting_lazy_pipelines_is_refused",
-          "a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones"
+          "seeded_a_scan_of_waiting_lazy_pipelines_is_refused"
         ],
         "schedule2": [
           "a_fixed_frame_refuses_linear_pipelines_before_uploads",
@@ -408,8 +490,8 @@
           "seeded_shared_depth_is_refused_by_both_schedules",
           "seeded_third_camera_matrix_omission_is_refused",
           "three_cameras_supply_three_depth_footprints",
-          "final_retirement_releases_each_fresh_views_named_targets",
-          "three_passes_keep_each_named_targets_depth"
+          "three_passes_keep_each_named_targets_depth",
+          "final_retirement_releases_each_fresh_views_named_targets"
         ],
         "zero_base": [
           "zero_base_rewrites_nonzero_instance_spans_with_256_byte_alignment"
@@ -417,9 +499,17 @@
       },
       "command": "./check.sh at render-core root",
       "diagnostics": {
+        "rc_zero_enable": "zero_base must emit first_instance == 0",
+        "rc_zero_lookup": "zero_base must emit first_instance == 0",
+        "rc_zero_begin": "zero_base must emit first_instance == 0",
+        "rc_zero_publish": "scratch offset must be 256-byte aligned",
         "rc_device_retarget": "generation 3 is no later than 2"
       },
       "refused_bypasses": {
+        "rc_zero_enable": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_zero_lookup": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_zero_begin": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_zero_publish": "zero_base::zero_base_rewrites_nonzero_instance_spans_with_256_byte_alignment",
         "rc_device_retarget": "passes::attachments::a_rebuild_to_an_earlier_generation_cannot_retarget_a_held_one"
       },
       "shared": {

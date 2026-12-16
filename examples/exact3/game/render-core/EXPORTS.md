@@ -237,3 +237,14 @@ on 3 publish the new row. rc_pixel_uniform selects no command (0),
 a vertex uniform declaration (1) or binding the prepared buffer (2).
 rc_pixel_rebuild forgets the cached clear and buffer and returns whether
 either existed. The declaration and view table survive device loss.
+
+### Device instance fallback
+
+Import the zero_base and zero_resources sources listed in
+[device/sources.order](device/sources.order) together. The GPU keeps
+one RcZeroBase and lends its RcZeroGroup prefix to the frame. Call
+rc_zero_begin even on disabled frames. Destroy the returned prefix
+before reusing those slots. Pack distinct nonempty spans in first-use
+order. The storage decision precedes installation and publication.
+Use rc_zero_lookup only in the current frame. Carry the enabled bit
+across a rebuild and leave the old device to retire its resources.

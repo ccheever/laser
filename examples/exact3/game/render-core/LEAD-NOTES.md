@@ -389,3 +389,8 @@ handles. Keep ownership with the issuing device.
 * Passes and frame use pixel_hook.lsrk to apply options and publish
   only fitted grids. Device uses the same hook to declare a vertex
   uniform for its owner and forget the prepared resources on rebuild.
+
+The frame adapter and emitter now use the device fallback directly.
+Pass producer and half-open instance bounds to rc_zero_lookup before
+issuing a nonzero draw. Discard the temporary binding after the draw.
+The frame exposes no retained loan of mapped order bytes.

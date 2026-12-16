@@ -1,8 +1,8 @@
 # Render core lead integration
 
 The 13 groups cover the 128 paths at the pin. **Keep shipping
-Rust.** Of 53 source files, 11 are fully implemented in K and
-42 still depend on Rust for some of their behavior. See the
+Rust.** Of 53 source files, 12 are fully implemented in K and
+41 still depend on Rust for some of their behavior. See the
 [group boundaries](README.md#ownership-by-group) and the
 [reproducers](BLOCKERS.md). A rung measures the checks on the
 claimed behavior. It does not measure how much of a file moved.
@@ -12,6 +12,40 @@ landed in 55adc112. Later sections below retain earlier attempts,
 including failures that changed the test strategy.
 
 ## Current result on compiler 3214567e
+
+The 12 complete sources cover 2,366 lines and the 41 partial
+sources cover 15,884. Rung 3 includes all 53 sources and 74
+test files, totaling 41,397 lines. The 19-line Cargo and Bun registration
+test remains at rung zero. No files are at rungs 1, 2 or 4.
+[SEAMS.tsv](SEAMS.tsv) has 21 published interfaces, 6 in use
+throughout their consumers and 81 still open. Those counts include
+external dependencies and overlap in source lines.
+
+The [joined run](evidence.json) verified 371 functions on each target.
+Lean approved 1,838 of 2,350 sites with 512 runtime checks.
+The 98 import probes covered 484 fields. All 246 differential tests
+(14,094 rows) and 11 shared tests passed on native O3, native ASan
+and UBSan, Pilot and Wasm. Standalone handoffs passed 14 tests per
+target and rejected 359 sampled edits. All 480 directed faults were
+refused. The cumulative sample rejected 2,702 of 2,800 changes.
+See the [survivors](mutation-survivors.tsv) for the 98 exceptions.
+
+Unmodified suites passed 508 render-core and 238 exact-game-2d cases
+including eight and two normally ignored tests, plus the selected post
+test. The [six packets](oracle/adapter/readbacks.json) matched all
+64,236 bytes. The [model mutation](oracle/adapter/model-mutation.json)
+was rejected while the positive draw test passed. Original tests
+rejected 291 skipped calls and 18 wrong answers. A direct probe
+rejected 19 skipped calls, some also covered by original cases.
+
+The [fallback frame](research.md#zero-base-instance-fallback-on-3214567e)
+took 53.54% longer and 31.97% longer on repeat (repeat 95% interval
++12.29% to +67.91%). The ordinary frame repeat took 22.61% longer.
+
+Keep shipping Rust. The lane excludes reviewers and remote commands.
+The Astra 6.3, Fable and Neon seats are open.
+
+## Before the device resource changes
 
 The [ranked list](SEAMS.tsv) covers all 43 source rows that were
 partial at the start of Update 6. The five highest-weight changes
@@ -25,7 +59,7 @@ The 11 complete rows cover 2,225 lines. The 42 partial rows cover
 16,025 lines. See [exports](EXPORTS.md), [consumer instructions](LEAD-NOTES.md)
 and [foreign contracts](NEEDS.md).
 
-The final [joined run](evidence.json) verified 366 functions on
+The earlier joined run verified 366 functions on
 each target. Lean approved 1,826 of 2,330 checks per target. The
 other 504 checks remain at runtime. The 98 import probes covered
 484 fields. The 241 differential tests used 14,082 input rows.
@@ -753,8 +787,8 @@ edits in total. This publication advances no integrated file status.
 
 ## Zero-base resource experiment
 
-The resource changes are under combined validation. The previous
-complete run above remains the integrated baseline. This run passed
+The combined run exercised all eleven zero-base entries and moved
+the 141-line file to complete. The group passed
 26 device tests per target and rejected 38 directed faults. The
 unchanged default suites passed 736 cases. The supplemental GPU
 comparison matched six packets totaling 64,236 bytes. The model

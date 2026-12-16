@@ -62,7 +62,7 @@
       "log": "log11"
     },
     {
-      "command": "node $CARGO_TARGET_DIR/render.Je0yyD4o/examples/exact3/game/render-core/storage/oracle/wasm.js",
+      "command": "node $CARGO_TARGET_DIR/render.M3HoaSNG/examples/exact3/game/render-core/storage/oracle/wasm.js",
       "exit": 0,
       "log": "log12"
     },
@@ -1922,7 +1922,7 @@
       "arms": 3
     },
     "3": {
-      "archive_sha256": "3efd71025bdc22265013dd7485c3c2048f9d4cfc5621f426ebb7f4d3be639165",
+      "archive_sha256": "d7fafb74267a7b4649f12d18027418aa2571b46d6e0040eacc9343ccfdcb92e3",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -1937,10 +1937,10 @@
       "exact_game_post_selected": 1,
       "cases": {
         "records::payload_run_tests": [
-          "first_run_counts_its_free_slot_conversion",
           "first_run_preserves_single_allocations_and_their_holes",
-          "seeded_repeated_conversion_is_refused",
+          "first_run_counts_its_free_slot_conversion",
           "payload_runs_use_the_lowest_contiguous_space_and_free_whole",
+          "seeded_repeated_conversion_is_refused",
           "seeded_repeated_hole_search_is_refused",
           "seeded_split_payload_run_is_refused",
           "seeded_unzeroed_payload_run_is_refused",

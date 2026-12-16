@@ -301,7 +301,7 @@
       }
     },
     "3": {
-      "archive_sha256": "3efd71025bdc22265013dd7485c3c2048f9d4cfc5621f426ebb7f4d3be639165",
+      "archive_sha256": "d7fafb74267a7b4649f12d18027418aa2571b46d6e0040eacc9343ccfdcb92e3",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -316,13 +316,13 @@
       "exact_game_post_selected": 1,
       "cases": {
         "keys": [
-          "a_registration_outside_the_table_is_refused_by_name",
           "a_keyed_session_creates_each_module_by_its_key",
+          "a_registration_outside_the_table_is_refused_by_name",
           "a_stale_row_is_refused_by_name",
-          "a_table_reads_back_as_written_and_refuses_disorder",
-          "seeded_text_for_keys_is_refused",
           "keys_are_installed_before_the_first_frame",
+          "a_table_reads_back_as_written_and_refuses_disorder",
           "text_with_no_selection_is_refused_with_how_to_declare_it",
+          "seeded_text_for_keys_is_refused",
           "the_pixel_clear_is_keyed_and_refused_by_name"
         ],
         "key_refusals": [
@@ -336,10 +336,10 @@
         ],
         "track_text": [
           "a_constant_expression_has_one_value_in_both_halves",
-          "every_literal_in_the_track_text_is_typed",
           "another_crates_definition_is_valid_text",
-          "seeded_a_definition_outside_the_shared_language_is_refused",
+          "every_literal_in_the_track_text_is_typed",
           "seeded_an_untyped_constant_expression_is_refused",
+          "seeded_a_definition_outside_the_shared_language_is_refused",
           "seeded_track_text_in_the_prelude_is_refused",
           "the_track_text_is_valid_after_the_prelude"
         ],

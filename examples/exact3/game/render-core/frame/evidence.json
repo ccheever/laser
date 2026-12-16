@@ -296,7 +296,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "3efd71025bdc22265013dd7485c3c2048f9d4cfc5621f426ebb7f4d3be639165",
+      "archive_sha256": "d7fafb74267a7b4649f12d18027418aa2571b46d6e0040eacc9343ccfdcb92e3",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -349,9 +349,9 @@
           "hostless::seeded_a_sync_that_uploads_the_pose_buffer_whole_is_refused",
           "hostless::seeded_an_instance_that_takes_an_entitys_slot_is_refused",
           "hostless::seeded_an_overlay_that_reaches_the_other_view_is_refused",
+          "hostless::two_runs_of_one_script_encode_the_same_frames_and_the_last_is_pinned",
           "hostless::a_sync_uploads_what_moved_and_a_world_at_rest_uploads_nothing_at_two_sizes",
-          "hostless::two_views_draw_one_world_from_their_own_cameras_with_their_own_overlays",
-          "hostless::two_runs_of_one_script_encode_the_same_frames_and_the_last_is_pinned"
+          "hostless::two_views_draw_one_world_from_their_own_cameras_with_their_own_overlays"
         ],
         "mesh": [
           "mesh::seeded_a_pass_that_tests_no_depth_is_refused",
@@ -374,8 +374,8 @@
           "scheduled_pass_builder_example"
         ],
         "steady_alloc": [
-          "changing_scope_membership_allocates_nothing_after_warmup",
           "a_world_allocates_its_identity_only_when_a_rig_first_reads_it",
+          "changing_scope_membership_allocates_nothing_after_warmup",
           "every_transform_changes_without_presentation_allocations",
           "fixture_tick_and_sync_allocate_nothing_after_warmup",
           "parented_movers_allocate_nothing_after_warmup",
@@ -388,27 +388,27 @@
           "seeded_allocating_resource_walk_is_refused",
           "seeded_an_identity_made_with_the_world_is_refused",
           "seeded_discarded_gather_scratch_is_refused_during_membership_changes",
-          "y_ordered_sprites_moving_in_y_allocate_nothing_after_warmup",
-          "tick_and_sync_sorts_allocate_nothing_after_warmup"
+          "tick_and_sync_sorts_allocate_nothing_after_warmup",
+          "y_ordered_sprites_moving_in_y_allocate_nothing_after_warmup"
         ],
         "steady_alloc_all": [
           "all_moving_steady_sync_allocates_nothing_after_warmup",
           "seeded_allocating_pose_sets_are_refused_in_all_moving_steady_sync"
         ],
         "docs": [
-          "render-core/src/adding.rs - adding (line 19) - compile fail",
           "render-core/src/adding.rs - adding (line 25) - compile fail",
+          "render-core/src/adding.rs - adding (line 19) - compile fail",
           "render-core/src/adding.rs - adding (line 31) - compile fail",
-          "render-core/src/lib.rs - (line 21)",
           "render-core/src/adding.rs - adding (line 8)",
-          "render-core/src/lib.rs - (line 50) - compile",
+          "render-core/src/lib.rs - (line 21)",
           "render-core/src/lib.rs - (line 42) - compile fail",
           "render-core/src/lib.rs - (line 61) - compile fail",
+          "render-core/src/lib.rs - (line 50) - compile",
           "render-core/src/lib.rs - (line 69) - compile",
-          "render-core/src/producer/sync.rs - producer::sync::Draw (line 223) - compile",
           "render-core/src/producer/sync.rs - producer::sync::Draw (line 217) - compile fail",
-          "render-core/src/schedule.rs - schedule::ScheduledPass (line 57) - compile",
-          "render-core/src/schedule.rs - schedule::ScheduledPass (line 51) - compile fail"
+          "render-core/src/schedule.rs - schedule::ScheduledPass (line 51) - compile fail",
+          "render-core/src/producer/sync.rs - producer::sync::Draw (line 223) - compile",
+          "render-core/src/schedule.rs - schedule::ScheduledPass (line 57) - compile"
         ],
         "measure": [
           "the_time_of_a_sync_and_of_a_frame_with_every_entity_moving",
