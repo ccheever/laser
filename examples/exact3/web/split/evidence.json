@@ -12,21 +12,21 @@
       "$TMPDIR/harvest",
       "$LASER build $TMPDIR/websplit.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebsplit.a",
       "$LASER build $TMPDIR/websplit.lsrk --release --lean --target=wasm32 -o $TMPDIR/websplit.wasm",
-      "python3 -B oracle/joined.py",
       "python3 -B oracle/joined.py"
     ],
     "source_audit": {
       "base": "007",
       "files": 9,
-      "declarations": 82,
+      "declarations": 88,
       "byte_comparisons": 17,
       "float32": 0,
       "signed_slices": 0,
       "fixed_arrays": 4
     },
-    "source_sha256": "3b719d8af3ea91f2b82827ccf67ed252e6c6eb3adda10e6004fe38dd53d503b7",
+    "source_sha256": "cebcf8ba402d467e25c0592d1ead12a6c4e9c1c2328b429ca18fe98c1ff70d5d",
     "implementation_sha256": {
       "arms.lsrk": "f21055513b3f43648ec70c823edd494d9b391c0346fa75f59b930083793aac63",
+      "bindings.lsrk": "325d19c31b53dc8eea06f06e7d8501479491c9b4ce3bdf610f9b409c4e697e04",
       "census.lsrk": "ab3852dd475289a156f69dd61890f5c98e1ec9c669a0bad05239844fb369aa40",
       "documents.lsrk": "106d9672ee556de0cba815ec4a5a6ec7d936ac9298301d3be83fade27d06a160",
       "files.lsrk": "c86d9ad0961b8d7f216da6df83ab8c23569ea9751f0bb1d8b707ccc8e62fc6e0",
@@ -37,12 +37,12 @@
       "selector.lsrk": "7f1987ea98d1dc5dc63bc9caf4f8ad7d5f069f6f8b44e7dd04a85116b647d723"
     },
     "native64": {
-      "approved": 2657,
-      "residual": 1690
+      "approved": 2736,
+      "residual": 1743
     },
     "wasm32": {
-      "approved": 2657,
-      "residual": 1690
+      "approved": 2736,
+      "residual": 1743
     },
     "joined": {
       "peer_groups": [
@@ -216,6 +216,7 @@
         "regions/scalar.lsrk",
         "regions/templates.lsrk",
         "split/arms.lsrk",
+        "split/bindings.lsrk",
         "split/census.lsrk",
         "split/documents.lsrk",
         "split/files.lsrk",
@@ -263,15 +264,15 @@
         "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
         "web_diag.lsrk": "a9695b9c6e21dc25a52f2de2a3806a88b009fcd4d1ab168d68c8df451e112037",
         "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
-        "webjoined.lsrk": "462ef8a0ef25e6d0344165739cc43c6bd197bba9627af419d94b074519a81469"
+        "webjoined.lsrk": "0e4e032a2b2ddf461fa2301f971eb78a16d819d34b6df293d3a40b2430134e78"
       },
       "native64": {
-        "approved": 16651,
-        "residual": 7676
+        "approved": 16738,
+        "residual": 7725
       },
       "wasm32": {
-        "approved": 16651,
-        "residual": 7676
+        "approved": 16738,
+        "residual": 7725
       },
       "public_functions": {
         "embed": 10,
@@ -286,256 +287,12 @@
         "hooks": 31,
         "surfaces": 22,
         "regions": 81,
-        "split": 21
+        "split": 23
       },
       "embed": {
         "calls": 189,
-        "bytes": 1696824
-      },
-      "revision": "b7bf5293ad"
-    },
-    "joined_before_merge": {
-      "peer_groups": [
-        "shared",
-        "active"
-      ],
-      "identical_vendor_declarations": 201,
-      "sources": [
-        "sanitize/vendor/base/ascii.lsrk",
-        "routing/vendor/route/routing_route.lsrk",
-        "regions/vendor/route/region_route.lsrk",
-        "chunks/vendor/base/codec.lsrk",
-        "sanitize/vendor/contract/shared.lsrk",
-        "sanitize/vendor/contract/url.lsrk",
-        "embed/route_embed.lsrk",
-        "embed/windows.lsrk",
-        "chunks/imports.lsrk",
-        "chunks/chunk_api.lsrk",
-        "chunks/chunk_policy.lsrk",
-        "chunks/chunk_documents.lsrk",
-        "chunks/chunk_js.lsrk",
-        "chunks/chunk_closure.lsrk",
-        "chunks/unicode.lsrk",
-        "chunks/chunk_diagnostic.lsrk",
-        "chunks/chunk_semantic.lsrk",
-        "sanitize/sanitize.lsrk",
-        "facts/vendor/base/006/text.lsrk",
-        "facts/vendor/plan/types.lsrk",
-        "facts/vendor/plan/entry.lsrk",
-        "facts/vendor/plan/reader.lsrk",
-        "facts/vendor/plan/writer.lsrk",
-        "facts/vendor/plan/code/layout.lsrk",
-        "facts/vendor/plan/code/decode.lsrk",
-        "facts/vendor/plan/values/slots.lsrk",
-        "facts/vendor/plan/values/scalar.lsrk",
-        "facts/vendor/plan/values/shared.lsrk",
-        "facts/vendor/plan/values/text.lsrk",
-        "facts/vendor/plan/values/value.lsrk",
-        "facts/baked_arms.lsrk",
-        "facts/plan.lsrk",
-        "facts/vendor/base/006/pull.lsrk",
-        "facts/vendor/base/006/json.lsrk",
-        "facts/list_maximum.lsrk",
-        "facts/list_hint.lsrk",
-        "facts/snapshot.lsrk",
-        "facts/address.lsrk",
-        "facts/payloads.lsrk",
-        "data/vendor/base/fields.lsrk",
-        "data/vendor/base/radix.lsrk",
-        "data/vendor/base/number.lsrk",
-        "data/vendor/plan/sources.lsrk",
-        "data/vendor/plan/values/page.lsrk",
-        "data/vendor/plan/values/fields.lsrk",
-        "data/vendor/plan/values/encode.lsrk",
-        "data/vendor/plan/values/shape.lsrk",
-        "data/vendor/active/resource_inputs.lsrk",
-        "data/count.lsrk",
-        "data/entry.lsrk",
-        "data/evaluate.lsrk",
-        "data/registry.lsrk",
-        "data/fold.lsrk",
-        "data/requests.lsrk",
-        "data/types_check.lsrk",
-        "data/protocol.lsrk",
-        "data/esm.lsrk",
-        "data/wire.lsrk",
-        "data/runtime.lsrk",
-        "data/arguments.lsrk",
-        "data/assets.lsrk",
-        "data/selection.lsrk",
-        "data/files.lsrk",
-        "routing/bytes.lsrk",
-        "routing/document.lsrk",
-        "routing/expressions.lsrk",
-        "routing/facts.lsrk",
-        "routing/gates.lsrk",
-        "routing/href.lsrk",
-        "routing/launch.lsrk",
-        "routing/names.lsrk",
-        "routing/navigation.lsrk",
-        "routing/publication.lsrk",
-        "routing/route_view.lsrk",
-        "routing/scripts.lsrk",
-        "routing/session.lsrk",
-        "routing/startup.lsrk",
-        "routing/tables.lsrk",
-        "routing/transport.lsrk",
-        "routing/url_rows.lsrk",
-        "pages/vendor/plan/debug.lsrk",
-        "pages/common.lsrk",
-        "pages/head.lsrk",
-        "pages/native_route.lsrk",
-        "pages/publication.lsrk",
-        "pages/root.lsrk",
-        "pages/route_table.lsrk",
-        "pages/rows.lsrk",
-        "pages/static_pages.lsrk",
-        "events/arguments.lsrk",
-        "events/bytes.lsrk",
-        "events/command_walk.lsrk",
-        "events/commands.lsrk",
-        "events/destructive.lsrk",
-        "events/diagnostic.lsrk",
-        "events/edits.lsrk",
-        "events/encoding.lsrk",
-        "events/event_view.lsrk",
-        "events/events.lsrk",
-        "events/focus.lsrk",
-        "events/focus_view.lsrk",
-        "events/ink_view.lsrk",
-        "events/policy.lsrk",
-        "events/press.lsrk",
-        "events/press_haptic.lsrk",
-        "events/press_rows.lsrk",
-        "events/runtime.lsrk",
-        "events/scheme.lsrk",
-        "events/selection.lsrk",
-        "events/shortcuts.lsrk",
-        "events/tooltip.lsrk",
-        "controls/a_boundary.lsrk",
-        "controls/admission.lsrk",
-        "controls/bootstrap.lsrk",
-        "controls/cold.lsrk",
-        "controls/decisions.lsrk",
-        "controls/facts.lsrk",
-        "controls/flags.lsrk",
-        "controls/fragments.lsrk",
-        "controls/gesture_values.lsrk",
-        "controls/needs.lsrk",
-        "controls/ordinary.lsrk",
-        "controls/reader.lsrk",
-        "controls/report.lsrk",
-        "controls/rows.lsrk",
-        "controls/text_writer.lsrk",
-        "controls/writer.lsrk",
-        "hooks/emission.lsrk",
-        "hooks/cold.lsrk",
-        "hooks/hooks.lsrk",
-        "hooks/shared.lsrk",
-        "hooks/restore.lsrk",
-        "hooks/rows.lsrk",
-        "hooks/plan.lsrk",
-        "hooks/project.lsrk",
-        "hooks/publication.lsrk",
-        "surfaces/assets.lsrk",
-        "surfaces/attach.lsrk",
-        "surfaces/files.lsrk",
-        "surfaces/hoist.lsrk",
-        "surfaces/module.lsrk",
-        "surfaces/publish.lsrk",
-        "surfaces/regions.lsrk",
-        "surfaces/stream.lsrk",
-        "surfaces/template.lsrk",
-        "regions/access.lsrk",
-        "regions/bytes.lsrk",
-        "regions/cold.lsrk",
-        "regions/continuation.lsrk",
-        "regions/drafts.lsrk",
-        "regions/eligibility.lsrk",
-        "regions/graph.lsrk",
-        "regions/literal.lsrk",
-        "regions/loader.lsrk",
-        "regions/loader_values.lsrk",
-        "regions/name_guards.lsrk",
-        "regions/scalar.lsrk",
-        "regions/templates.lsrk",
-        "split/arms.lsrk",
-        "split/census.lsrk",
-        "split/documents.lsrk",
-        "split/files.lsrk",
-        "split/initializer.lsrk",
-        "split/library.lsrk",
-        "split/publication.lsrk",
-        "split/runtime.lsrk",
-        "split/selector.lsrk",
-        "shared/plan_view.lsrk",
-        "active/vendor/markdown/offsets.lsrk",
-        "active/vendor/markdown/video.lsrk",
-        "active/vendor/markdown/unicode.lsrk",
-        "active/vendor/markdown/base.lsrk",
-        "active/vendor/markdown/block.lsrk",
-        "active/vendor/markdown/dest.lsrk",
-        "active/vendor/markdown/inline.lsrk",
-        "active/vendor/markdown/url.lsrk",
-        "active/vendor/markdown/segment.lsrk",
-        "active/vendor/markdown/style.lsrk",
-        "active/vendor/markdown/json.lsrk",
-        "active/vendor/markdown/atoms.lsrk",
-        "active/vendor/markdown/pieces.lsrk",
-        "active/vendor/markdown/wire.lsrk",
-        "active/live_reader.lsrk",
-        "active/templates.lsrk",
-        "active/auth.lsrk",
-        "active/runtime.lsrk",
-        "active/live_replies.lsrk",
-        "active/build.lsrk",
-        "active/walk.lsrk",
-        "active/active.lsrk",
-        "active/effects.lsrk",
-        "active/stage.lsrk",
-        "active/state/active_fields.lsrk",
-        "active/active_store.lsrk",
-        "active/control.lsrk",
-        "active/state/reply_fields.lsrk",
-        "active/reply_store.lsrk",
-        "active/writer.lsrk"
-      ],
-      "sha256": {
-        "checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
-        "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
-        "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
-        "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-        "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
-        "webjoined.lsrk": "f9c3752399236ebeb7f90d310cc752cdfe328bea2e9cfef463beb39f8a772a7d"
-      },
-      "native64": {
-        "approved": 16177,
-        "residual": 7564
-      },
-      "wasm32": {
-        "approved": 16177,
-        "residual": 7564
-      },
-      "public_functions": {
-        "embed": 10,
-        "chunks": 14,
-        "sanitize": 26,
-        "facts": 39,
-        "data": 58,
-        "routing": 57,
-        "pages": 62,
-        "events": 120,
-        "controls": 52,
-        "hooks": 31,
-        "surfaces": 11,
-        "regions": 80,
-        "split": 21
-      },
-      "embed": {
-        "calls": 189,
-        "bytes": 1650405
-      },
-      "revision": "0992de123b"
+        "bytes": 1702387
+      }
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -547,14 +304,16 @@
       "$TMPDIR/generate",
       "rustc --edition=2021 -O oracle/reads.rs -L $TMPDIR -lstatic=websplit -o $TMPDIR/reads",
       "$TMPDIR/reads",
+      "rustc --edition=2021 -O oracle/bindings_cases.rs -L $TMPDIR -lstatic=websplit -o $TMPDIR/bindings_cases",
+      "$TMPDIR/bindings_cases 1000000",
       "$LASER build $TMPDIR/replay.lsrk --lean --release --target=wasm32 --wasm-export laser_<each replay test> -o $TMPDIR/tests.wasm",
-      "node oracle/wasm_tests.mjs $TMPDIR/tests.wasm",
+      "node oracle/wasm_tests.mjs $TMPDIR/tests.wasm test_web_split_bindings",
       "python3 -B oracle/ranges.py",
-      "./oracle/audit.sh arms"
+      "./oracle/audit.sh bindings"
     ],
-    "replay_sha256": "620f452dbbedac8fafa09a5ec9d74479c7b105fad7d2958a51c9bd8189908dd1",
-    "complete_tests": 276,
-    "passed": 276,
+    "replay_sha256": "630065544626b6ad2d7626c911cec0567ac120123203d480a5a605040db934f4",
+    "complete_tests": 279,
+    "passed": 279,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -568,6 +327,14 @@
       "wrapper": 72429
     },
     "generated_readers": {
+      "bindings": {
+        "clear": 560953,
+        "collision": 140543,
+        "capacity": 72376,
+        "span": 72282,
+        "shape": 76923,
+        "overlap": 76923
+      },
       "share_input": {
         "skipped": 399774,
         "utf8": 192841,
@@ -618,11 +385,13 @@
         "identifier": 161941
       }
     },
-    "wasm_tests": 276,
+    "wasm_tests": 279,
     "bypass_command": "$LASER test $TMPDIR/bypass.lsrk --json",
     "bypass_witnesses": {
       "web_split_arms": "test_web_split_arm_shapes",
       "web_split_arm_source": "test_web_split_truncated_library",
+      "web_split_scope": "test_web_split_scope",
+      "web_split_bindings": "test_web_split_bindings",
       "web_split_census": "test_web_split_census_limits",
       "web_split_admitted": "test_web_split_route_counts",
       "web_split_chain": "test_web_split_chain",
@@ -655,9 +424,9 @@
           "test_web_split_boot_229",
           "test_web_split_boot_230"
         ],
-        "sha256": "ea6f7757b7539b56c0e2064c5117f2e08ee5f4c4d3dc166b6f4e3fc4369e14ef",
+        "sha256": "b5d96e415f64f31e055bd6326fed875ef6a0361e82b257d1c002b970f00549e1",
         "inputs": "206e12d5cee4617195f3b00eefef67e644f889f16cbbe055aa3169325cd91f56",
-        "retained": true
+        "retained": false
       },
       "a9": {
         "file": "documents.lsrk",
@@ -667,9 +436,9 @@
         "witnesses": [
           "test_web_split_shape_limits"
         ],
-        "sha256": "211cd845dc4da5b5b58929bc28c66449e7388daea292d44a7bf5dc5e5a1c7ba4",
+        "sha256": "56d9cf50551fda04014049d7059b878a207ec328252afb68fcf0e060b20b6435",
         "inputs": "206e12d5cee4617195f3b00eefef67e644f889f16cbbe055aa3169325cd91f56",
-        "retained": true
+        "retained": false
       },
       "m2": {
         "file": "documents.lsrk",
@@ -679,9 +448,9 @@
         "witnesses": [
           "test_web_split_chain_165"
         ],
-        "sha256": "b7aac16060fbb96b3d6d7ad29bec6277a036dcc766c80bc522c65418fe1baa55",
+        "sha256": "c987c8b1d0c74c284daa8147abde6332b66530d619e6de847e84bd22c3a9b16f",
         "inputs": "206e12d5cee4617195f3b00eefef67e644f889f16cbbe055aa3169325cd91f56",
-        "retained": true
+        "retained": false
       },
       "m3": {
         "file": "documents.lsrk",
@@ -692,9 +461,9 @@
           "test_web_split_admitted_177",
           "test_web_split_admitted_178"
         ],
-        "sha256": "36049b8dbd09d8e8568c4ad89f20bcc961482ffaf72e59dba459cf3a76880ddd",
+        "sha256": "131b9b97ca37e95a3038ead21d0004c80d58274297b6bf9770512c2f96635aff",
         "inputs": "206e12d5cee4617195f3b00eefef67e644f889f16cbbe055aa3169325cd91f56",
-        "retained": true
+        "retained": false
       },
       "m4": {
         "file": "arms.lsrk",
@@ -706,9 +475,9 @@
           "test_web_split_boot_222",
           "test_web_split_boot_224"
         ],
-        "sha256": "fcc727bd7f423dfe139c5238b76b13bd248ae9a36446b9334c47981f40c44a96",
+        "sha256": "fc7b924a54f1661ceeb5beb7311801585daf1ec1fb7794c6e6c3b29a69344401",
         "inputs": "206e12d5cee4617195f3b00eefef67e644f889f16cbbe055aa3169325cd91f56",
-        "retained": true
+        "retained": false
       },
       "empty_tab": {
         "file": "documents.lsrk",
@@ -718,9 +487,9 @@
         "witnesses": [
           "test_web_split_tab_217"
         ],
-        "sha256": "09d0bff5e3d27e1ac88ece1770333a6e29aee055904b89f4e3bbaa8416940db9",
+        "sha256": "a922d44cb06e1ea81d63621f0259877c8be363dad0d3888dbc20ef8d30359f14",
         "inputs": "206e12d5cee4617195f3b00eefef67e644f889f16cbbe055aa3169325cd91f56",
-        "retained": true
+        "retained": false
       },
       "last_template": {
         "file": "census.lsrk",
@@ -731,9 +500,9 @@
           "test_web_split_census_122",
           "test_web_split_census_123"
         ],
-        "sha256": "8ee7be3d0c2618ea3f6c799db6365559c8771a4415b2af62f92b724f1075235f",
+        "sha256": "f619b91d77668610d0ba4d45629d1204737a0de7ffaa538742b20c406735e7d6",
         "inputs": "206e12d5cee4617195f3b00eefef67e644f889f16cbbe055aa3169325cd91f56",
-        "retained": true
+        "retained": false
       },
       "last_import": {
         "file": "documents.lsrk",
@@ -755,9 +524,9 @@
           "test_web_split_boot_229",
           "test_web_split_boot_230"
         ],
-        "sha256": "60253eecbdb215710b49a6a73f0586e30f3b5c549a53687cfa23d8b046d0e463",
+        "sha256": "09c1aab53bb0d8837820e2cc1efe0bd55871390a0ed50b627b2c3b2615c80c8c",
         "inputs": "206e12d5cee4617195f3b00eefef67e644f889f16cbbe055aa3169325cd91f56",
-        "retained": true
+        "retained": false
       },
       "last_byte": {
         "file": "runtime.lsrk",
@@ -770,12 +539,13 @@
           "test_web_split_runtime_2",
           "test_web_split_runtime_3"
         ],
-        "sha256": "90014f4ba1003233cbf65e11850f04b4bd56bb68377075f11d4e4810a6561410",
+        "sha256": "80c8182f38b15094db87be4bd40619d7d614e44d3424db5577c87b480359c412",
         "inputs": "206e12d5cee4617195f3b00eefef67e644f889f16cbbe055aa3169325cd91f56",
-        "retained": true
+        "retained": false
       }
     },
     "retained_mutations": {
+      "arms.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "census.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "documents.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "files.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -785,13 +555,10 @@
       "runtime.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "selector.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2"
     },
-    "sample_hashes": {
-      "documents.lsrk": "1bc63f554cc0cb672a9b829c72b26b897d3e55b9389fc25ea9b1172d596c0b9d",
-      "arms.lsrk": "fcb438302abe58c6702d3329f4eafff56761488112b3754c58c57165e18ebea0"
-    },
+    "sample_hashes": {},
     "fresh_mutations": {
       "files": [
-        "arms"
+        "bindings"
       ],
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
     },
@@ -821,263 +588,91 @@
     ],
     "harvest": "cargo test --offline --locked -p exact-static-web --lib web_split_",
     "mutations": {
-      "documents.lsrk": [
+      "bindings.lsrk": [
         [
-          21,
-          "docs[at+1]>1 or docs[at+2]>1",
+          10,
+          "a.at!=b.at",
+          "false"
+        ],
+        [
+          10,
+          "a.at!=b.at",
           "true"
         ],
         [
-          26,
-          "==",
-          "!="
+          31,
+          "<",
+          "<="
         ],
         [
-          27,
-          "==",
-          "!="
+          33,
+          "<",
+          "<="
         ],
         [
-          27,
+          43,
+          "stmts[s]>=stmts[s+1] or (s>0 and stmts[s]<stmts[s-6])",
+          "true"
+        ],
+        [
+          43,
+          "stmts[s]>=stmts[s+1] or (s>0 and stmts[s]<stmts[s-6])",
+          "false"
+        ],
+        [
+          43,
           "and",
           "or"
         ],
         [
-          35,
-          "or",
-          "and"
+          45,
+          "p<size",
+          "false"
         ],
         [
-          35,
-          "or",
-          "and"
+          47,
+          "u.at>=stmts[s+1]",
+          "true"
         ],
         [
-          35,
+          47,
+          "u.at>=stmts[s+1]",
+          "false"
+        ],
+        [
+          47,
           ">=",
           ">"
         ],
         [
-          38,
-          "r>=parents.len",
-          "false"
-        ],
-        [
-          42,
-          "i==0 and fallback[route]==1",
-          "false"
-        ],
-        [
-          57,
-          "not",
-          "(removed)"
-        ],
-        [
-          59,
-          "not web_split_put(edit dst:, edit pos:, text: b\"[1].some(e=>globalThis.__exactLoaded.has(e[1]))\")",
-          "false"
-        ],
-        [
-          59,
-          "not",
-          "(removed)"
-        ],
-        [
-          65,
-          "base_validate(script)!=as_u64(script.len)",
-          "false"
-        ],
-        [
-          66,
-          "or",
-          "and"
-        ],
-        [
-          72,
-          "seed==1",
-          "false"
-        ],
-        [
-          74,
-          "not web_split_put(edit dst:, edit pos:, text: b\"}\")",
-          "true"
-        ],
-        [
-          80,
-          "row.start>store.len or row.count>store.len-row.start",
-          "true"
-        ],
-        [
-          86,
-          "written<0",
-          "false"
-        ],
-        [
-          95,
-          "rows.len%4!=0",
-          "true"
-        ],
-        [
-          98,
-          "not",
-          "(removed)"
-        ],
-        [
-          100,
-          "not web_split_put(edit dst:, edit pos:, text: b\"<script>{const s=document.currentScript,r=s.parentElement,\")",
-          "true"
-        ],
-        [
-          101,
-          "not",
-          "(removed)"
-        ],
-        [
-          104,
-          "<",
-          "<="
-        ],
-        [
-          107,
-          "not",
-          "(removed)"
-        ],
-        [
-          114,
-          "not web_split_quote(s: store.tail(rows[at]).take(rows[at+1]), edit dst:, edit pos:)",
-          "false"
-        ],
-        [
-          116,
-          "not",
-          "(removed)"
-        ],
-        [
-          116,
-          "not web_split_put(edit dst:, edit pos:, text: b\".catch(e=>{door.held?.splice(0);console.error(e)}),\")",
-          "false"
-        ],
-        [
-          116,
-          "not web_split_put(edit dst:, edit pos:, text: b\".catch(e=>{door.held?.splice(0);console.error(e)}),\")",
-          "true"
-        ],
-        [
-          117,
-          "not web_split_put(edit dst:, edit pos:, text: b\"door=e=>{if(!door.held||e.target.closest('a[href]'))return;\")",
-          "true"
-        ],
-        [
-          117,
-          "not",
-          "(removed)"
-        ],
-        [
-          117,
-          "not web_split_put(edit dst:, edit pos:, text: b\"door=e=>{if(!door.held||e.target.closest('a[href]'))return;\")",
-          "false"
-        ],
-        [
-          118,
-          "not web_split_put(edit dst:, edit pos:, text: b\"e.preventDefault();e.stopImmediatePropagation();door.held.push([e.target,door.values()]);open();};\")",
-          "true"
-        ],
-        [
-          120,
-          "not",
-          "(removed)"
-        ],
-        [
-          122,
-          "not",
-          "(removed)"
-        ],
-        [
-          148,
-          "routes.len%4!=0",
-          "true"
-        ],
-        [
-          156,
-          "id==WEB_SPLIT_NONE",
-          "false"
-        ],
-        [
-          156,
-          "==",
-          "!="
-        ],
-        [
-          159,
-          "or",
-          "and"
-        ],
-        [
-          160,
-          "not",
-          "(removed)"
-        ],
-        [
-          173,
-          "or",
-          "and"
-        ]
-      ],
-      "arms.lsrk": [
-        [
-          8,
-          "n<0",
-          "false"
-        ],
-        [
-          13,
-          "b==60 or b==62 or b==226",
-          "false"
-        ],
-        [
-          34,
-          "true",
-          "false"
-        ],
-        [
-          44,
-          "<",
-          "<="
-        ],
-        [
           49,
-          "==",
-          "!="
+          "u.at<stmts[s]",
+          "false"
         ],
         [
-          49,
+          68,
+          "rows[k+2]!=17 and rows[k+2]!=16",
+          "true"
+        ],
+        [
+          68,
           "and",
           "or"
         ],
         [
-          50,
-          "not",
-          "(removed)"
-        ],
-        [
-          50,
-          "not visit",
+          68,
+          "rows[k+2]!=17 and rows[k+2]!=16",
           "false"
         ],
         [
-          50,
-          "not visit",
-          "true"
-        ],
-        [
-          59,
-          "dispatch[d+2]!=id or dispatch[d+3]!=at",
-          "false"
+          68,
+          "!=",
+          "=="
         ],
         [
           69,
-          "<",
-          "<="
+          "not web_split_span(store:, start: rows[k], count: rows[k+1])",
+          "true"
         ],
         [
           71,
@@ -1085,154 +680,342 @@
           "!="
         ],
         [
-          78,
+          71,
+          "==",
+          "!="
+        ],
+        [
+          72,
+          "base_compare(a: key, b: b\"$v\")==0 or base_compare(a: key, b: b\"$l\")==0",
+          "true"
+        ],
+        [
+          72,
+          "==",
+          "!="
+        ],
+        [
+          72,
+          "==",
+          "!="
+        ],
+        [
+          81,
           "!=",
           "=="
+        ],
+        [
+          81,
+          "or",
+          "and"
+        ],
+        [
+          81,
+          "or",
+          "and"
         ],
         [
           83,
-          "stmts[p+4]-stmts[p+3]!=1",
-          "false"
+          "<",
+          "<="
+        ],
+        [
+          83,
+          "<",
+          "<="
         ],
         [
           85,
-          "==",
-          "!="
-        ],
-        [
-          88,
-          "true",
-          "false"
-        ],
-        [
-          98,
-          "==",
-          "!="
-        ],
-        [
-          99,
-          "==",
-          "!="
-        ],
-        [
-          105,
-          "next<end",
-          "false"
-        ],
-        [
-          126,
           "<",
           "<="
         ],
         [
-          137,
-          "!=",
-          "=="
-        ],
-        [
-          147,
-          "false",
+          86,
+          "not web_split_span(store:, start: rows[4*i], count: rows[4*i+1])",
           "true"
         ],
         [
-          153,
-          "comma",
-          "true"
-        ],
-        [
-          155,
-          "not web_split_name(store:, names:, id: i, edit dst:, edit pos:)",
-          "true"
-        ],
-        [
-          164,
-          "not",
-          "(removed)"
-        ],
-        [
-          173,
-          "not",
-          "(removed)"
-        ],
-        [
-          173,
-          "false",
-          "true"
-        ],
-        [
-          182,
-          "not web_split_put(edit dst:, edit pos:, text: WEB_SPLIT_LIB_HEAD)",
-          "true"
-        ],
-        [
-          183,
+          102,
           "<",
           "<="
         ],
         [
-          186,
-          "graph[g+3]!=0",
-          "true"
+          104,
+          ">",
+          ">="
         ],
         [
-          194,
-          "==",
-          "!="
-        ],
-        [
-          199,
-          "not",
-          "(removed)"
-        ],
-        [
-          211,
-          "valid!=0",
+          106,
+          "role<=16",
           "false"
         ],
         [
-          217,
-          "<",
-          "<="
+          106,
+          "<=",
+          "<"
         ],
         [
-          223,
+          107,
           "not",
           "(removed)"
         ],
         [
-          230,
-          "not",
-          "(removed)"
-        ],
-        [
-          235,
-          "<",
-          "<="
-        ],
-        [
-          237,
-          "not web_split_export(store:, names:, stmts:, refs:, route: i+1, edit graph:, edit mark:, edit dst:, edit pos:)",
+          108,
+          "role==17 or role==16",
           "true"
         ],
         [
-          248,
-          "library.len<=WEB_SPLIT_LIB_HEAD.len",
+          109,
+          "s>=symbols.len",
           "false"
+        ],
+        [
+          112,
+          "role==18",
+          "true"
+        ],
+        [
+          113,
+          ">=",
+          ">"
+        ],
+        [
+          125,
+          "result<0",
+          "true"
         ]
       ]
     },
     "equivalent_mutations": [
       {
-        "file": "arms.lsrk",
-        "line": "13",
-        "was": "==",
-        "became": "!=",
-        "sha256": "f21055513b3f43648ec70c823edd494d9b391c0346fa75f59b930083793aac63",
-        "change": "b==226 to b!=226",
-        "reason": "The opening JSON quote is byte 34, so the mutant always runs the escape pass. It can only change bytes on <, --> or a Unicode line separator, all of which already trigger that pass. Otherwise the copy has the same size, bytes and capacity status. The mutant does unnecessary work."
+        "file": "bindings.lsrk",
+        "line": "11",
+        "was": "<",
+        "became": "<=",
+        "sha256": "325d19c31b53dc8eea06f06e7d8501479491c9b4ce3bdf610f9b409c4e697e04",
+        "change": "return a.id<b.id to return a.id<=b.id",
+        "reason": "The branch requires unequal binding ids. Equality cannot change its result. Equal ids take the flags comparison instead."
       }
     ],
     "historical_mutations": {
+      "arms.lsrk": {
+        "signature": "fcb438302abe58c6702d3329f4eafff56761488112b3754c58c57165e18ebea0",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "implementation": "f21055513b3f43648ec70c823edd494d9b391c0346fa75f59b930083793aac63",
+          "tests": "fbf1715d0de148b9506a2186d829f9f0d38a2cd8af8e3d7eaaffc0dc09c4988d"
+        },
+        "results": [
+          [
+            8,
+            "n<0",
+            "false"
+          ],
+          [
+            13,
+            "b==60 or b==62 or b==226",
+            "false"
+          ],
+          [
+            34,
+            "true",
+            "false"
+          ],
+          [
+            44,
+            "<",
+            "<="
+          ],
+          [
+            49,
+            "==",
+            "!="
+          ],
+          [
+            49,
+            "and",
+            "or"
+          ],
+          [
+            50,
+            "not",
+            "(removed)"
+          ],
+          [
+            50,
+            "not visit",
+            "false"
+          ],
+          [
+            50,
+            "not visit",
+            "true"
+          ],
+          [
+            59,
+            "dispatch[d+2]!=id or dispatch[d+3]!=at",
+            "false"
+          ],
+          [
+            69,
+            "<",
+            "<="
+          ],
+          [
+            71,
+            "==",
+            "!="
+          ],
+          [
+            78,
+            "!=",
+            "=="
+          ],
+          [
+            83,
+            "stmts[p+4]-stmts[p+3]!=1",
+            "false"
+          ],
+          [
+            85,
+            "==",
+            "!="
+          ],
+          [
+            88,
+            "true",
+            "false"
+          ],
+          [
+            98,
+            "==",
+            "!="
+          ],
+          [
+            99,
+            "==",
+            "!="
+          ],
+          [
+            105,
+            "next<end",
+            "false"
+          ],
+          [
+            126,
+            "<",
+            "<="
+          ],
+          [
+            137,
+            "!=",
+            "=="
+          ],
+          [
+            147,
+            "false",
+            "true"
+          ],
+          [
+            153,
+            "comma",
+            "true"
+          ],
+          [
+            155,
+            "not web_split_name(store:, names:, id: i, edit dst:, edit pos:)",
+            "true"
+          ],
+          [
+            164,
+            "not",
+            "(removed)"
+          ],
+          [
+            173,
+            "not",
+            "(removed)"
+          ],
+          [
+            173,
+            "false",
+            "true"
+          ],
+          [
+            182,
+            "not web_split_put(edit dst:, edit pos:, text: WEB_SPLIT_LIB_HEAD)",
+            "true"
+          ],
+          [
+            183,
+            "<",
+            "<="
+          ],
+          [
+            186,
+            "graph[g+3]!=0",
+            "true"
+          ],
+          [
+            194,
+            "==",
+            "!="
+          ],
+          [
+            199,
+            "not",
+            "(removed)"
+          ],
+          [
+            211,
+            "valid!=0",
+            "false"
+          ],
+          [
+            217,
+            "<",
+            "<="
+          ],
+          [
+            223,
+            "not",
+            "(removed)"
+          ],
+          [
+            230,
+            "not",
+            "(removed)"
+          ],
+          [
+            235,
+            "<",
+            "<="
+          ],
+          [
+            237,
+            "not web_split_export(store:, names:, stmts:, refs:, route: i+1, edit graph:, edit mark:, edit dst:, edit pos:)",
+            "true"
+          ],
+          [
+            248,
+            "library.len<=WEB_SPLIT_LIB_HEAD.len",
+            "false"
+          ]
+        ],
+        "equivalent": [
+          {
+            "file": "arms.lsrk",
+            "line": "13",
+            "was": "==",
+            "became": "!=",
+            "sha256": "f21055513b3f43648ec70c823edd494d9b391c0346fa75f59b930083793aac63",
+            "change": "b==226 to b!=226",
+            "reason": "The opening JSON quote is byte 34, so the mutant always runs the escape pass. It can only change bytes on <, --> or a Unicode line separator, all of which already trigger that pass. Otherwise the copy has the same size, bytes and capacity status. The mutant does unnecessary work."
+          }
+        ],
+        "manifest_key": "356539eccc65c3e663cbf41000246327b010b22e3c0b6fecdbd1e545ded6c52e",
+        "historical": true
+      },
       "census.lsrk": {
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "signature": "f5f8fe850f3cfcfbf0acb3511b6653333ca0f8373538b38ca0410e37c5b7b945",
@@ -1283,6 +1066,223 @@
           "tests": "3dc0874ef5df7c333a2ea01dfe9fcf7483a9e57159877a58f1f81af401214f88"
         },
         "equivalent": [],
+        "historical": true
+      },
+      "documents.lsrk": {
+        "signature": "1bc63f554cc0cb672a9b829c72b26b897d3e55b9389fc25ea9b1172d596c0b9d",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "implementation": "106d9672ee556de0cba815ec4a5a6ec7d936ac9298301d3be83fade27d06a160",
+          "tests": "489f53868ee97c15b211351767cea84b4c876690e8c77fba9350db703f6bc9e4"
+        },
+        "results": [
+          [
+            21,
+            "docs[at+1]>1 or docs[at+2]>1",
+            "true"
+          ],
+          [
+            26,
+            "==",
+            "!="
+          ],
+          [
+            27,
+            "==",
+            "!="
+          ],
+          [
+            27,
+            "and",
+            "or"
+          ],
+          [
+            35,
+            "or",
+            "and"
+          ],
+          [
+            35,
+            "or",
+            "and"
+          ],
+          [
+            35,
+            ">=",
+            ">"
+          ],
+          [
+            38,
+            "r>=parents.len",
+            "false"
+          ],
+          [
+            42,
+            "i==0 and fallback[route]==1",
+            "false"
+          ],
+          [
+            57,
+            "not",
+            "(removed)"
+          ],
+          [
+            59,
+            "not web_split_put(edit dst:, edit pos:, text: b\"[1].some(e=>globalThis.__exactLoaded.has(e[1]))\")",
+            "false"
+          ],
+          [
+            59,
+            "not",
+            "(removed)"
+          ],
+          [
+            65,
+            "base_validate(script)!=as_u64(script.len)",
+            "false"
+          ],
+          [
+            66,
+            "or",
+            "and"
+          ],
+          [
+            72,
+            "seed==1",
+            "false"
+          ],
+          [
+            74,
+            "not web_split_put(edit dst:, edit pos:, text: b\"}\")",
+            "true"
+          ],
+          [
+            80,
+            "row.start>store.len or row.count>store.len-row.start",
+            "true"
+          ],
+          [
+            86,
+            "written<0",
+            "false"
+          ],
+          [
+            95,
+            "rows.len%4!=0",
+            "true"
+          ],
+          [
+            98,
+            "not",
+            "(removed)"
+          ],
+          [
+            100,
+            "not web_split_put(edit dst:, edit pos:, text: b\"<script>{const s=document.currentScript,r=s.parentElement,\")",
+            "true"
+          ],
+          [
+            101,
+            "not",
+            "(removed)"
+          ],
+          [
+            104,
+            "<",
+            "<="
+          ],
+          [
+            107,
+            "not",
+            "(removed)"
+          ],
+          [
+            114,
+            "not web_split_quote(s: store.tail(rows[at]).take(rows[at+1]), edit dst:, edit pos:)",
+            "false"
+          ],
+          [
+            116,
+            "not",
+            "(removed)"
+          ],
+          [
+            116,
+            "not web_split_put(edit dst:, edit pos:, text: b\".catch(e=>{door.held?.splice(0);console.error(e)}),\")",
+            "false"
+          ],
+          [
+            116,
+            "not web_split_put(edit dst:, edit pos:, text: b\".catch(e=>{door.held?.splice(0);console.error(e)}),\")",
+            "true"
+          ],
+          [
+            117,
+            "not web_split_put(edit dst:, edit pos:, text: b\"door=e=>{if(!door.held||e.target.closest('a[href]'))return;\")",
+            "true"
+          ],
+          [
+            117,
+            "not",
+            "(removed)"
+          ],
+          [
+            117,
+            "not web_split_put(edit dst:, edit pos:, text: b\"door=e=>{if(!door.held||e.target.closest('a[href]'))return;\")",
+            "false"
+          ],
+          [
+            118,
+            "not web_split_put(edit dst:, edit pos:, text: b\"e.preventDefault();e.stopImmediatePropagation();door.held.push([e.target,door.values()]);open();};\")",
+            "true"
+          ],
+          [
+            120,
+            "not",
+            "(removed)"
+          ],
+          [
+            122,
+            "not",
+            "(removed)"
+          ],
+          [
+            148,
+            "routes.len%4!=0",
+            "true"
+          ],
+          [
+            156,
+            "id==WEB_SPLIT_NONE",
+            "false"
+          ],
+          [
+            156,
+            "==",
+            "!="
+          ],
+          [
+            159,
+            "or",
+            "and"
+          ],
+          [
+            160,
+            "not",
+            "(removed)"
+          ],
+          [
+            173,
+            "or",
+            "and"
+          ]
+        ],
+        "equivalent": [],
+        "fast_refused": 40,
+        "full_attempted": 0,
+        "baseline_full_replay": "141049c25bfce86e1bbfb9f82de4b79b77700be5b12c6a83566b97049ee767b5",
+        "fast_staged": "135e22aac5a2802716e64d271f4e85146263205fa8d992974212c1b1b6c86ef0",
+        "manifest_key": "356539eccc65c3e663cbf41000246327b010b22e3c0b6fecdbd1e545ded6c52e",
         "historical": true
       },
       "files.lsrk": {
@@ -1536,7 +1536,7 @@
         "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib web_split_generated_ -- --nocapture",
         "code": 0,
         "suites": 1,
-        "passed": 2,
+        "passed": 3,
         "failed": 0,
         "ignored": 0,
         "cases": {
@@ -1576,7 +1576,7 @@
         "messages": {
           "cold_scroll_publications": "web/tests/delivery-cold-scroll.rs:28:5: assertion `left == right` failed"
         },
-        "output": "ARGO_TARGET_DIR/debug/build/exact-static-web/212601d4dce2012f/out/delivery_cold_scroll-212601d4dce2012f)\n\nrunning 1 test\ntest cold_scroll_publications ... FAILED\n\nfailures:\n\n---- cold_scroll_publications stdout ----\n\nthread 'cold_scroll_publications' (1060759028) panicked at web/tests/delivery-cold-scroll.rs:28:5:\nassertion `left == right` failed\n  left: 0\n right: 1\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    cold_scroll_publications\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p exact-static-web --test delivery-cold-scroll`\nerror: 1 target failed:\n    `-p exact-static-web --test delivery-cold-scroll`\n"
+        "output": "ARGO_TARGET_DIR/debug/build/exact-static-web/212601d4dce2012f/out/delivery_cold_scroll-212601d4dce2012f)\n\nrunning 1 test\ntest cold_scroll_publications ... FAILED\n\nfailures:\n\n---- cold_scroll_publications stdout ----\n\nthread 'cold_scroll_publications' (1071881792) panicked at web/tests/delivery-cold-scroll.rs:28:5:\nassertion `left == right` failed\n  left: 0\n right: 1\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    cold_scroll_publications\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p exact-static-web --test delivery-cold-scroll`\nerror: 1 target failed:\n    `-p exact-static-web --test delivery-cold-scroll`\n"
       },
       "dependent": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
@@ -1602,7 +1602,7 @@
           "routes_publication_awaits_named_lowering": "web/tests/routes/awaited.rs:12:85: missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder",
           "tabs::routes_tabs_script_cost": "web/tests/routes/tabs.rs:415:5: assertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize"
         },
-        "output": "search/index.html\",\"raw\":3355}]\nroutes source: 5944 lines\n\nthread 'tabs::routes_tabs_script_cost' (1060831017) panicked at web/tests/routes/tabs.rs:415:5:\nassertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize\n\n\nfailures:\n    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason\n    declared_split::declared_split_byte_record\n    keyboard::seeded_keyboard_hostless_comparison\n    routes_publication_awaits_named_lowering\n    tabs::routes_tabs_script_cost\n\ntest result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 39.20s\n\nerror: test failed, to rerun pass `-p exact-web-routes-check --test routes`\nerror: 1 target failed:\n    `-p exact-web-routes-check --test routes`\n"
+        "output": "search/index.html\",\"raw\":3355}]\nroutes source: 5944 lines\n\nthread 'tabs::routes_tabs_script_cost' (1071972787) panicked at web/tests/routes/tabs.rs:415:5:\nassertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize\n\n\nfailures:\n    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason\n    declared_split::declared_split_byte_record\n    keyboard::seeded_keyboard_hostless_comparison\n    routes_publication_awaits_named_lowering\n    tabs::routes_tabs_script_cost\n\ntest result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 42.47s\n\nerror: test failed, to rerun pass `-p exact-web-routes-check --test routes`\nerror: 1 target failed:\n    `-p exact-web-routes-check --test routes`\n"
       },
       "web": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
@@ -1659,8 +1659,8 @@
           "inherited_rows_awaiting_live_pin_projection_are_named",
           "changing_modes_refuse_incompatible_binding_shapes_by_name",
           "mode_delivery_is_selected_by_computed_pins_across_region_arms",
-          "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
           "repairs::total_pin_publications",
+          "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
           "static_mode_pins_fold_to_the_engines_css_without_release_script",
           "window::window_mode_script_bytes",
           "release_publications_keep_every_byte",
@@ -1704,8 +1704,8 @@
           "inherited_rows_awaiting_live_pin_projection_are_named": "web/tests/mode_pins.rs:1190:69: called `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"style.caret_color\\\": 1}\"",
           "changing_modes_refuse_incompatible_binding_shapes_by_name": "web/tests/mode_pins.rs:749:5: 0/false: exit=1 messages=[\"`not` was retired in Contract Slate v1 (LLP 1248): write `!`\", \"`color=\\\"ink\\\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) \u2014 `light-",
           "mode_delivery_is_selected_by_computed_pins_across_region_arms": "web/tests/mode_pins.rs:1000:5: selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b",
-          "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check": "web/tests/mode_pins.rs:111:40: called `Result::unwrap()` on an `Err` value: \"reader needs row-gap:4px; in  class=\\\"e0\\\"\"",
           "repairs::total_pin_publications": "web/tests/mode-pins/repairs.rs:108:5: total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510",
+          "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check": "web/tests/mode_pins.rs:111:40: called `Result::unwrap()` on an `Err` value: \"reader needs row-gap:4px; in  class=\\\"e0\\\"\"",
           "static_mode_pins_fold_to_the_engines_css_without_release_script": "web/tests/mode_pins.rs:90:40: called `Result::unwrap()` on an `Err` value: \"reader needs row-gap:8px; in  style=\\\"flex-direction:column;gap:8px;display:flex;\\\"\"",
           "window::window_mode_script_bytes": "web/tests/mode-pins/window.rs:120:5: window-mode script exceeds its Brotli allowance: [(\"static\", false, \"document\", 279, 271), (\"controls\", false, \"script\", 526, 524), (\"changing-pin\", false, \"document\", 513, 505)]",
           "release_publications_keep_every_byte": "web/tests/omitted.rs:228:5: list tracked inputs for apps/chronobounce",
@@ -1752,6 +1752,7 @@
             "web_split_admitted",
             "web_split_arm_source",
             "web_split_arms",
+            "web_split_bindings",
             "web_split_boot",
             "web_split_census",
             "web_split_chain",
@@ -1762,6 +1763,7 @@
             "web_split_open",
             "web_split_route_rows",
             "web_split_route_test",
+            "web_split_scope",
             "web_split_share_input",
             "web_split_styles"
           ],
@@ -1773,6 +1775,7 @@
             "web_split_admitted",
             "web_split_arm_source",
             "web_split_arms",
+            "web_split_bindings",
             "web_split_boot",
             "web_split_census",
             "web_split_chain",
@@ -1783,6 +1786,7 @@
             "web_split_open",
             "web_split_route_rows",
             "web_split_route_test",
+            "web_split_scope",
             "web_split_share_input",
             "web_split_styles"
           ],
@@ -1794,6 +1798,7 @@
             "web_split_admitted",
             "web_split_arm_source",
             "web_split_arms",
+            "web_split_bindings",
             "web_split_boot",
             "web_split_census",
             "web_split_chain",
@@ -1804,6 +1809,7 @@
             "web_split_open",
             "web_split_route_rows",
             "web_split_route_test",
+            "web_split_scope",
             "web_split_share_input",
             "web_split_styles"
           ],
@@ -1815,6 +1821,7 @@
             "web_split_admitted",
             "web_split_arm_source",
             "web_split_arms",
+            "web_split_bindings",
             "web_split_boot",
             "web_split_census",
             "web_split_chain",
@@ -1825,6 +1832,7 @@
             "web_split_open",
             "web_split_route_rows",
             "web_split_route_test",
+            "web_split_scope",
             "web_split_share_input",
             "web_split_styles"
           ],
@@ -1839,6 +1847,7 @@
             "web_split_admitted",
             "web_split_arm_source",
             "web_split_arms",
+            "web_split_bindings",
             "web_split_boot",
             "web_split_census",
             "web_split_chain",
@@ -1849,6 +1858,7 @@
             "web_split_open",
             "web_split_route_rows",
             "web_split_route_test",
+            "web_split_scope",
             "web_split_share_input",
             "web_split_styles"
           ],
@@ -1888,6 +1898,7 @@
             "web_split_admitted",
             "web_split_arm_source",
             "web_split_arms",
+            "web_split_bindings",
             "web_split_boot",
             "web_split_census",
             "web_split_chain",
@@ -1898,6 +1909,7 @@
             "web_split_open",
             "web_split_route_rows",
             "web_split_route_test",
+            "web_split_scope",
             "web_split_share_input",
             "web_split_styles"
           ],
@@ -1909,6 +1921,7 @@
             "web_split_admitted",
             "web_split_arm_source",
             "web_split_arms",
+            "web_split_bindings",
             "web_split_boot",
             "web_split_census",
             "web_split_chain",
@@ -1919,6 +1932,7 @@
             "web_split_open",
             "web_split_route_rows",
             "web_split_route_test",
+            "web_split_scope",
             "web_split_share_input",
             "web_split_styles"
           ],
@@ -1930,6 +1944,7 @@
             "web_split_admitted",
             "web_split_arm_source",
             "web_split_arms",
+            "web_split_bindings",
             "web_split_boot",
             "web_split_census",
             "web_split_chain",
@@ -1940,6 +1955,7 @@
             "web_split_open",
             "web_split_route_rows",
             "web_split_route_test",
+            "web_split_scope",
             "web_split_share_input",
             "web_split_styles",
             "web_split_tab"
@@ -1952,6 +1968,7 @@
             "web_split_admitted",
             "web_split_arm_source",
             "web_split_arms",
+            "web_split_bindings",
             "web_split_boot",
             "web_split_census",
             "web_split_chain",
@@ -1962,6 +1979,7 @@
             "web_split_open",
             "web_split_route_rows",
             "web_split_route_test",
+            "web_split_scope",
             "web_split_share_input",
             "web_split_styles"
           ],
@@ -1973,6 +1991,7 @@
             "web_split_admitted",
             "web_split_arm_source",
             "web_split_arms",
+            "web_split_bindings",
             "web_split_boot",
             "web_split_census",
             "web_split_chain",
@@ -1983,6 +2002,7 @@
             "web_split_open",
             "web_split_route_rows",
             "web_split_route_test",
+            "web_split_scope",
             "web_split_share_input",
             "web_split_styles"
           ],
@@ -1994,6 +2014,7 @@
             "web_split_admitted",
             "web_split_arm_source",
             "web_split_arms",
+            "web_split_bindings",
             "web_split_boot",
             "web_split_census",
             "web_split_chain",
@@ -2004,6 +2025,7 @@
             "web_split_open",
             "web_split_route_rows",
             "web_split_route_test",
+            "web_split_scope",
             "web_split_share_input",
             "web_split_styles"
           ]
@@ -2016,6 +2038,7 @@
           "web_split_admitted": "regions::data_split::tests::routed_data_apps_share_authenticated_modules",
           "web_split_arm_source": "regions::data_split::tests::routed_data_apps_share_authenticated_modules",
           "web_split_arms": "regions::data_split::tests::routed_data_apps_share_authenticated_modules",
+          "web_split_bindings": "regions::data_split::tests::routed_data_apps_share_authenticated_modules",
           "web_split_boot": "regions::data_split::tests::routed_data_apps_share_authenticated_modules",
           "web_split_census": "regions::data_split::tests::routed_data_apps_share_authenticated_modules",
           "web_split_chain": "regions::data_split::tests::routed_data_apps_share_authenticated_modules",
@@ -2028,6 +2051,7 @@
           "web_split_route_rows": "regions::data_split::tests::routed_data_apps_share_authenticated_modules",
           "web_split_route_test": "regions::data_split::tests::routed_data_apps_share_authenticated_modules",
           "web_split_runtime": "regions::data_split::adapter_loader",
+          "web_split_scope": "regions::data_split::tests::routed_data_apps_share_authenticated_modules",
           "web_split_share_input": "regions::data_split::tests::routed_data_apps_share_authenticated_modules",
           "web_split_styles": "regions::data_split::tests::routed_data_apps_share_authenticated_modules",
           "web_split_tab": "regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact"
@@ -2071,6 +2095,12 @@
           },
           "web_split_arms": {
             "entry": "data_arms::split",
+            "test": "regions::data_split::tests::routed_data_apps_share_authenticated_modules",
+            "returned_rust": true,
+            "rejected": true
+          },
+          "web_split_bindings": {
+            "entry": "data_library::share + data_arms::split",
             "test": "regions::data_split::tests::routed_data_apps_share_authenticated_modules",
             "returned_rust": true,
             "rejected": true
@@ -2147,6 +2177,12 @@
             "returned_rust": true,
             "rejected": true
           },
+          "web_split_scope": {
+            "entry": "data_library::share",
+            "test": "regions::data_split::tests::routed_data_apps_share_authenticated_modules",
+            "returned_rust": true,
+            "rejected": true
+          },
           "web_split_share_input": {
             "entry": "data_library::share",
             "test": "regions::data_split::tests::routed_data_apps_share_authenticated_modules",
@@ -2166,8 +2202,8 @@
             "rejected": true
           }
         },
-        "rust_substitution_count": 22,
-        "rust_substitutions_rejected": 22,
+        "rust_substitution_count": 24,
+        "rust_substitutions_rejected": 24,
         "adapter_limits": true
       },
       "sites": {
@@ -2240,7 +2276,7 @@
           "routes_publication_awaits_named_lowering": "web/tests/routes/awaited.rs:12:85: missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder",
           "tabs::routes_tabs_script_cost": "web/tests/routes/tabs.rs:415:5: assertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize"
         },
-        "output": "search/index.html\",\"raw\":3355}]\nroutes source: 5944 lines\n\nthread 'tabs::routes_tabs_script_cost' (1063039560) panicked at web/tests/routes/tabs.rs:415:5:\nassertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize\n\n\nfailures:\n    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason\n    declared_split::declared_split_byte_record\n    keyboard::seeded_keyboard_hostless_comparison\n    routes_publication_awaits_named_lowering\n    tabs::routes_tabs_script_cost\n\ntest result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 21.62s\n\nerror: test failed, to rerun pass `-p exact-web-routes-check --test routes`\nerror: 1 target failed:\n    `-p exact-web-routes-check --test routes`\n"
+        "output": "search/index.html\",\"raw\":3355}]\nroutes source: 5944 lines\n\nthread 'tabs::routes_tabs_script_cost' (1073796123) panicked at web/tests/routes/tabs.rs:415:5:\nassertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize\n\n\nfailures:\n    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason\n    declared_split::declared_split_byte_record\n    keyboard::seeded_keyboard_hostless_comparison\n    routes_publication_awaits_named_lowering\n    tabs::routes_tabs_script_cost\n\ntest result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 48.62s\n\nerror: test failed, to rerun pass `-p exact-web-routes-check --test routes`\nerror: 1 target failed:\n    `-p exact-web-routes-check --test routes`\n"
       },
       "scroll": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test delivery-cold-scroll",
@@ -2258,7 +2294,7 @@
         "messages": {
           "cold_scroll_publications": "web/tests/delivery-cold-scroll.rs:28:5: assertion `left == right` failed"
         },
-        "output": "ARGO_TARGET_DIR/debug/build/exact-static-web/212601d4dce2012f/out/delivery_cold_scroll-212601d4dce2012f)\n\nrunning 1 test\ntest cold_scroll_publications ... FAILED\n\nfailures:\n\n---- cold_scroll_publications stdout ----\n\nthread 'cold_scroll_publications' (1063050582) panicked at web/tests/delivery-cold-scroll.rs:28:5:\nassertion `left == right` failed\n  left: 0\n right: 1\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    cold_scroll_publications\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p exact-static-web --test delivery-cold-scroll`\nerror: 1 target failed:\n    `-p exact-static-web --test delivery-cold-scroll`\n"
+        "output": "ARGO_TARGET_DIR/debug/build/exact-static-web/212601d4dce2012f/out/delivery_cold_scroll-212601d4dce2012f)\n\nrunning 1 test\ntest cold_scroll_publications ... FAILED\n\nfailures:\n\n---- cold_scroll_publications stdout ----\n\nthread 'cold_scroll_publications' (1073811991) panicked at web/tests/delivery-cold-scroll.rs:28:5:\nassertion `left == right` failed\n  left: 0\n right: 1\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    cold_scroll_publications\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p exact-static-web --test delivery-cold-scroll`\nerror: 1 target failed:\n    `-p exact-static-web --test delivery-cold-scroll`\n"
       },
       "lib": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib",
@@ -2287,7 +2323,7 @@
           "snapshot_constant_data_preserves_delivery": "web/tests/authored_data.rs:1145:5: assertion `left == right` failed",
           "events_unchanged_pages_keep_all_main_artifacts": "web/tests/events.rs:317:5: apps/notes/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts"
         },
-        "output": "on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts\napps/web-fixture/tabs/search/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    events_unchanged_pages_keep_all_main_artifacts\n\ntest result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 15.75s\n\nerror: test failed, to rerun pass `-p exact-static-web --test events`\nerror: 2 targets failed:\n    `-p exact-static-web --test authored_data`\n    `-p exact-static-web --test events`\n"
+        "output": "on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts\napps/web-fixture/tabs/search/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    events_unchanged_pages_keep_all_main_artifacts\n\ntest result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 14.14s\n\nerror: test failed, to rerun pass `-p exact-static-web --test events`\nerror: 2 targets failed:\n    `-p exact-static-web --test authored_data`\n    `-p exact-static-web --test events`\n"
       },
       "requests": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test route_requests",
@@ -2305,7 +2341,7 @@
         "messages": {
           "publish_route_requests": "web/tests/route_requests.rs:292:5: $CARGO_TARGET_DIR/.tmpXXXXXX/site/control/development index.html raw: 52523 exceeds 51231"
         },
-        "output": "14661\n$CARGO_TARGET_DIR/.tmpXXXXXX/site/shared16/development index.html raw: 64060 exceeds 63509\n$CARGO_TARGET_DIR/.tmpXXXXXX/site/shared16/development routes/1.html raw: 64641 exceeds 64090\n$CARGO_TARGET_DIR/.tmpXXXXXX/site/controls/development routes/1.html raw: 70980 exceeds 70920\n$CARGO_TARGET_DIR/.tmpXXXXXX/site/controls/development routes/1.html brotli: 19011 exceeds 18969\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    publish_route_requests\n\ntest result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.03s\n\nerror: test failed, to rerun pass `-p exact-static-web --test route_requests`\nerror: 1 target failed:\n    `-p exact-static-web --test route_requests`\n"
+        "output": "14661\n$CARGO_TARGET_DIR/.tmpXXXXXX/site/shared16/development index.html raw: 64060 exceeds 63509\n$CARGO_TARGET_DIR/.tmpXXXXXX/site/shared16/development routes/1.html raw: 64641 exceeds 64090\n$CARGO_TARGET_DIR/.tmpXXXXXX/site/controls/development routes/1.html raw: 70980 exceeds 70920\n$CARGO_TARGET_DIR/.tmpXXXXXX/site/controls/development routes/1.html brotli: 19011 exceeds 18969\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    publish_route_requests\n\ntest result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.39s\n\nerror: test failed, to rerun pass `-p exact-static-web --test route_requests`\nerror: 1 target failed:\n    `-p exact-static-web --test route_requests`\n"
       },
       "web": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",

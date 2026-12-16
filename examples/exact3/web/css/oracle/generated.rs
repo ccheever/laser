@@ -5,7 +5,7 @@ mod file_map;
 fn main() {
     let mut seed=0xd7e08acdu32;
     let mut next=||{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed>>8};
-    let parts=["",r#""""#,r#""a""#,"null","\"\\n\"","\n\"a\"  ","\0","\"</script>\"",
+    let parts=["\r\"a\"\r","\r\"\\ud83d\\ude00\\\\\\r\" ","",r#""""#,r#""a""#,"null","\"\\n\"","\n\"a\"  ","\0","\"</script>\"",
         r#""\ud812\udf02""#,r#""\udfff""#,r#""\\""#,r#""\b\f""#,r#""\u2028""#,r#""-->""#,
         "λ","'hello'","\"\\u0000\"","\"x\\\"\"","\"\\u\"","[]","\" \"","\"\t\"","\"\\\\\\u003c\""];
     let markers=["\x1d","","\x1dH0\x1d","\x1dH+1\x1d","\x1dP02\x1d","\x1dQ0\x1d","\x1dJ1\x1d",

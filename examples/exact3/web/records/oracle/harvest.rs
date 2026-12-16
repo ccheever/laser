@@ -357,6 +357,30 @@ fn web_records_harvest() {
     }
     records_fixture::vectors(&mut cases);
     crate::plan::records_cases(&mut cases);
+    // F6. Exercise both neighbours of the exact catalogue ID.
+    for id in [
+        "contract-module-target-unsupporte",
+        "contract-module-target-unsupported",
+        "contract-module-target-unsupportedx",
+    ] {
+        let path = "//app/.x";
+        let error = contract::CompileError {
+            pass: "",
+            id: id.into(),
+            message: "/: ".into(),
+            span: contract_syntax::Span::at(2, 5, 3, 0),
+            file: Some(Path::new(path).into()),
+            related: Box::new([]),
+        };
+        let reply = d::compiler_refusal(error, &entry, Path::new("//app"));
+        cases.push(json!([
+            "compiler_id",
+            id,
+            path,
+            serde_json::to_string(&reply).unwrap()
+        ]));
+    }
+    crate::build_record::web_records_receipt::product_cases(&mut cases);
     std::fs::write(
         std::env::var("WEB_VECTORS").unwrap(),
         serde_json::to_vec(&cases).unwrap(),

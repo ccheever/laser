@@ -1,13 +1,41 @@
 file	line	class	was	became	result	seconds	source
-styled.lsrk	9	1	false	true	refused	6	if not words.push(data.len): return false
-styled.lsrk	10	1	not words.push(n)	false	refused	5	if not words.push(n): return false
-styled.lsrk	13	1	true	false	refused	6	return true
-styled.lsrk	30	1	false	true	refused	5	if not words.push(row[i]): return false
-styled.lsrk	31	1	not apple_text_css(edit data:, edit words:, pairs: row.tail(14).take(axis), axes: true)	false	refused	6	if not apple_text_css(edit data:, edit words:, pairs: row.tail(14).take(axis), axes: true): return false
-styled.lsrk	32	1	false	true	refused	4	if not apple_text_css(edit data:, edit words:, pairs: row.tail(14+axis).take(features), axes: false): return false
-styled.lsrk	35	1	not	(removed)	refused	6	if not words.push(row[i]): return false
-styled.lsrk	38	1	not	(removed)	refused	5	if not words.push(span.start): return false
-styled.lsrk	61	1	>	>=	refused	6	if words.len>rows.len or data.len>bytes.len or metrics.len<3: return false
-styled.lsrk	61	1	<	<=	refused	6	if words.len>rows.len or data.len>bytes.len or metrics.len<3: return false
-styled.lsrk	62	1	!=	==	refused	4	if request.paragraph>words.len or words.len-request.paragraph!=28: return false
-styled.lsrk	63	1	<	<=	refused	1	for i in 0..<words.len:
+styled.lsrk	9	1	false	true	refused	2	if not words.push(data.len): return false
+styled.lsrk	10	1	not words.push(n)	false	refused	2	if not words.push(n): return false
+styled.lsrk	10	1	not words.push(n)	true	refused	2	if not words.push(n): return false
+styled.lsrk	10	1	not	(removed)	refused	2	if not words.push(n): return false
+styled.lsrk	10	1	false	true	refused	2	if not words.push(n): return false
+styled.lsrk	11	1	<	<=	refused	0	for i in 0..<n:
+styled.lsrk	12	1	not data.push(css[i])	true	refused	2	if not data.push(css[i]): return false
+styled.lsrk	12	1	not	(removed)	refused	2	if not data.push(css[i]): return false
+styled.lsrk	13	1	true	false	refused	2	return true
+styled.lsrk	19	1	or	and	refused	2	if row.len<14 or row[12]>8 or row[13]>16: return false
+styled.lsrk	19	1	false	true	refused	2	if row.len<14 or row[12]>8 or row[13]>16: return false
+styled.lsrk	24	1	or	and	refused	2	if text.len!=0 or row.len!=end+12: return false
+styled.lsrk	24	1	text.len!=0 or row.len!=end+12	false	refused	2	if text.len!=0 or row.len!=end+12: return false
+styled.lsrk	27	1	or	and	refused	2	if row.len!=end or base_validate(text)!=as_u64(text.len): return false
+styled.lsrk	28	1	false	true	refused	2	if not apple_shared_measure_append(edit request:, edit spans:, edit bytes: data, text:): return false
+styled.lsrk	28	1	not apple_shared_measure_append(edit request:, edit spans:, edit bytes: data, text:)	true	refused	1	if not apple_shared_measure_append(edit request:, edit spans:, edit bytes: data, text:): return false
+styled.lsrk	30	1	false	true	refused	2	if not words.push(row[i]): return false
+styled.lsrk	30	1	not	(removed)	refused	2	if not words.push(row[i]): return false
+styled.lsrk	30	1	not words.push(row[i])	false	refused	2	if not words.push(row[i]): return false
+styled.lsrk	31	1	not apple_text_css(edit data:, edit words:, pairs: row.tail(14).take(axis), axes: true)	false	refused	2	if not apple_text_css(edit data:, edit words:, pairs: row.tail(14).take(axis), axes: true): return false
+styled.lsrk	31	1	not apple_text_css(edit data:, edit words:, pairs: row.tail(14).take(axis), axes: true)	true	refused	2	if not apple_text_css(edit data:, edit words:, pairs: row.tail(14).take(axis), axes: true): return false
+styled.lsrk	31	1	false	true	refused	2	if not apple_text_css(edit data:, edit words:, pairs: row.tail(14).take(axis), axes: true): return false
+styled.lsrk	31	1	true	false	refused	2	if not apple_text_css(edit data:, edit words:, pairs: row.tail(14).take(axis), axes: true): return false
+styled.lsrk	32	1	false	true	refused	3	if not apple_text_css(edit data:, edit words:, pairs: row.tail(14+axis).take(features), axes: false): return false
+styled.lsrk	33	1	strut	true	refused	2	if strut:
+styled.lsrk	35	1	not	(removed)	refused	2	if not words.push(row[i]): return false
+styled.lsrk	35	1	not words.push(row[i])	false	refused	2	if not words.push(row[i]): return false
+styled.lsrk	38	1	not	(removed)	refused	2	if not words.push(span.start): return false
+styled.lsrk	48	1	apple_text_row(edit request: next, edit spans:, edit data:, edit words:, text:, row:, strut:)	true	refused	1	if apple_text_row(edit request: next, edit spans:, edit data:, edit words:, text:, row:, strut:):
+styled.lsrk	48	1	apple_text_row(edit request: next, edit spans:, edit data:, edit words:, text:, row:, strut:)	false	refused	1	if apple_text_row(edit request: next, edit spans:, edit data:, edit words:, text:, row:, strut:):
+styled.lsrk	51	1	>	>=	refused	32	while spans.len>n:
+styled.lsrk	55	1	words.len>pos	false	refused	2	while words.len>pos:
+styled.lsrk	61	1	>	>=	refused	2	if words.len>rows.len or data.len>bytes.len or metrics.len<3: return false
+styled.lsrk	61	1	<	<=	refused	2	if words.len>rows.len or data.len>bytes.len or metrics.len<3: return false
+styled.lsrk	61	1	words.len>rows.len or data.len>bytes.len or metrics.len<3	false	refused	2	if words.len>rows.len or data.len>bytes.len or metrics.len<3: return false
+styled.lsrk	61	1	false	true	refused	2	if words.len>rows.len or data.len>bytes.len or metrics.len<3: return false
+styled.lsrk	61	1	>	>=	refused	2	if words.len>rows.len or data.len>bytes.len or metrics.len<3: return false
+styled.lsrk	62	1	!=	==	refused	2	if request.paragraph>words.len or words.len-request.paragraph!=28: return false
+styled.lsrk	62	1	request.paragraph>words.len or words.len-request.paragraph!=28	false	refused	2	if request.paragraph>words.len or words.len-request.paragraph!=28: return false
+styled.lsrk	63	1	<	<=	refused	0	for i in 0..<words.len:

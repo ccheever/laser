@@ -1,0 +1,59 @@
+// Ordinal handles carry both the slot number plus one and its generation.
+// A bound seat of a failed read may only be read again or retired.
+fn rc_sync_take(edit seats: Arena[RcSeatSlot], view: u32, token: u64) -> u64:
+	facets no_gc, fuel
+	var at=as_u32(token)
+	let generation=as_u32(token>>32)
+	var row=rc_seat_vacant()
+	if token==0:
+		at=seats.len
+		for i in 0..<seats.len:
+			let candidate=seats.at(i)
+			if candidate.phase!=0 and candidate.seat.view==view: return 0
+			if candidate.phase==0 and candidate.seat.generation!=0xffffffff and at==seats.len:
+				row=candidate
+				at=i
+	else:
+		if at==0 or at>seats.len: return 0
+		at-=1
+		row=seats.at(at)
+		if row.phase!=2 or row.seat.generation!=generation: return 0
+	let prior=row.seat.generation
+	if not rc_seat_take(edit row:,view:,generation: prior): return 0
+	if at==seats.len:
+		if not seats.push(row): return 0
+	else:
+		seats[at]=row
+	return (as_u64(row.seat.generation)<<32)|as_u64(at+1)
+
+fn rc_sync_publish(edit seats: Arena[RcSeatSlot], view: u32, token: u64, action: u32, serial,epoch: u64) -> bool:
+	let at=as_u32(token)
+	if at==0 or at>seats.len: return false
+	var row=seats.at(at-1)
+	if row.seat.view!=view: return false
+	if not rc_seat_publish(edit row:,generation: as_u32(token>>32),action:,serial:,epoch:): return false
+	seats[at-1]=row
+	return true
+
+fn rc_sync_visible(seats: Arena[RcSeatSlot], view: u32, token,serial: u64) -> bool:
+	let at=as_u32(token)
+	if at==0 or at>seats.len: return false
+	return rc_seat_visible(row: seats.at(at-1),view:,generation: as_u32(token>>32),serial:)
+
+fn rc_renderer_forget(edit seats: Arena[RcSeatSlot], view: u32, token: u64) -> bool:
+	let at=as_u32(token)
+	if at==0 or at>seats.len: return false
+	var row=seats.at(at-1)
+	if not rc_seat_forget(edit row:,view:,generation: as_u32(token>>32)): return false
+	seats[at-1]=row
+	return true
+
+fn rc_sync_post(edit hooks: RcPassHooks, lit,multi: bool) -> u32:
+	if hooks.post!=0: return 0
+	let tag=rc_post_install(edit hooks:,lit:,multi:)
+	return rc_post_actions(hooks:)
+
+fn rc_sync_layer(edit hooks: RcPassHooks, mips: bool) -> bool:
+	let old=hooks.layers
+	let next=rc_layer_install(edit hooks:,mips:)
+	return old!=next or mips

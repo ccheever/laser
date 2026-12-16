@@ -4,7 +4,8 @@ python3 - <<'PY'
 import os
 from pathlib import Path
 src=(Path(os.environ['OVERLAY'])/'markdown/src/lib.rs').read_text()
-for before,after,count in [('u32::MAX as usize','1024',4),('const PART: usize = 1 << 20;', 'const PART: usize = 23;',1)]:
+(Path(os.environ['D'])/'forced.rs').write_text(src.replace('u32::MAX as usize','16',1))
+for before,after,count in [('u32::MAX as usize','1024',1),('const PART: usize = 1 << 20;', 'const PART: usize = 23;',1)]:
     if src.count(before)!=count:raise ValueError(before)
     src=src.replace(before,after)
 (Path(os.environ['D'])/'narrow.rs').write_text(src)
@@ -21,3 +22,8 @@ for checks in yes no; do
         "$D/carry" "$checks"
     done
 done
+rustc --edition 2021 -O --crate-type rlib --crate-name port "$D/forced.rs" \
+    -L "native=$D/k" -lstatic=md -o "$D/libforced.rlib"
+rustc --edition 2021 -O oracle/paged_inputs.rs --extern stock="$(cat "$D/rlib")" \
+    --extern port="$D/libforced.rlib" -L "native=$D/k" -o "$D/paged_inputs"
+"$D/paged_inputs"

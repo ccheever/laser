@@ -1,0 +1,4 @@
+
+pub fn test_at_lists_short_metric_tables() -> bool:
+	var x: FixedArray[u64,35]=fixed_new()
+	return at_lists_counts(calls: x.as_slice().take(2), present: 7)==7 and at_lists_corpus(x.as_slice())==4096

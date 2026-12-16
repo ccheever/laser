@@ -1,0 +1,58 @@
+pub fn test_ses_cli_ticket_pages() -> bool:
+	var keys: FixedArray[u64,66]=fixed_new()
+	for i in 0..<66: keys[i]=127+128*as_u64(i)
+	var work: FixedArray[u64,6]=fixed_new()
+	work[0]=255
+	work[1]=8191
+	work[2]=255
+	work[3]=8319
+	work[4]=0
+	work[5]=18446744073709551615
+	var sel: FixedArray[u32,6]=fixed_new()
+	if ses_cli_filter(host: false,last: false,keys: keys.as_slice().take(64),work: work.as_slice(),edit selected: sel.as_mut_slice())!=0: return false
+	if sel[0]!=1 or sel[1]!=1 or sel[2]!=1 or sel[3]!=0 or sel[4]!=0 or sel[5]!=0: return false
+	if ses_cli_filter(host: false,last: true,keys: keys.as_slice().tail(64),work: work.as_slice(),edit selected: sel.as_mut_slice())!=4: return false
+	if sel[0]!=0 or sel[1]!=1 or sel[2]!=2 or sel[3]!=3: return false
+	var other: FixedArray[u32,6]=fixed_new()
+	if ses_cli_filter(host: true,last: true,keys: keys.as_slice(),work: work.as_slice(),edit selected: other.as_mut_slice())!=2: return false
+	if other[0]!=4 or other[1]!=5: return false
+	if ses_cli_capability(tickets: work.as_slice(),supplied: false,wanted: 0)!=0: return false
+	if ses_cli_capability(tickets: work.as_slice(),supplied: true,wanted: 255)!=1: return false
+	if ses_cli_capability(tickets: work.as_slice(),supplied: true,wanted: 0)!=5: return false
+	if ses_cli_capability(tickets: work.as_slice(),supplied: true,wanted: 18446744073709551615)!=6: return false
+	return ses_cli_capability(tickets: work.as_slice(),supplied: true,wanted: 256)==0
+
+pub fn test_ses_cli_scans() -> bool:
+	var turns: FixedArray[SesCliTurn,4]=fixed_new()
+	turns[0]=SesCliTurn(kind: 2,verdict: 1,ms: 7.5,ticket: 0)
+	turns[1]=SesCliTurn(kind: 3,verdict: 21,ms: 3.0,ticket: 9)
+	turns[2]=SesCliTurn(kind: 1,verdict: 0,ms: 2.0,ticket: 0)
+	turns[3]=SesCliTurn(kind: 1,verdict: 1,ms: 4.0,ticket: 0)
+	if ses_cli_fold(now: 6.0,rows: turns.as_slice())!=9.5: return false
+	if ses_cli_refusal(rows: turns.as_slice(),supplied: true,wanted: 9)!=1: return false
+	turns[0]=SesCliTurn(kind: 2,verdict: 0,ms: 7.5,ticket: 0)
+	return ses_cli_refusal(rows: turns.as_slice(),supplied: true,wanted: 9)==4
+
+pub fn test_ses_cli_bad_rows() -> bool:
+	var rows: FixedArray[SesCliFinding,5]=fixed_new()
+	var dst: FixedArray[u8,300]=fixed_new()
+	if ses_cli_losses(has_reason: false,unsaved: 1,refused: 2,unconfirmed: 0,within: 0,replies: 0,reason: b"",edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_losses(has_reason: true,unsaved: 0,refused: 0,unconfirmed: 0,within: 0,replies: 0,reason: b"\xff",edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_losses(has_reason: true,unsaved: 0,refused: 0,unconfirmed: 0,within: 0,replies: 0,reason: b"",edit rows: rows.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(0))!= -1: return false
+	return ses_cli_rule(name: b"\xff",edit dst: dst.as_mut_slice())== -2
+
+pub fn test_ses_cli_duplicate_slot() -> bool:
+	var keys: FixedArray[u64,3]=fixed_new()
+	keys[0]=255
+	keys[1]=255
+	keys[2]=127
+	var slots: FixedArray[SesCliSlot,128]=fixed_new()
+	if not ses_cli_index(keys: keys.as_slice(),edit slots: slots.as_mut_slice()): return false
+	let first=slots[127]
+	let second=slots[0]
+	let third=slots[1]
+	if first.key!=255 or second.key!=127 or third.occupied!=0: return false
+	var buf: FixedArray[u8,2]=fixed_new()
+	if ses_cli_detail(tag: 6,name: b"",detail: b"",edit dst: buf.as_mut_slice())!= -2: return false
+	if ses_cli_detail(tag: 1,name: b"\xff",detail: b"",edit dst: buf.as_mut_slice())!= -2: return false
+	return ses_cli_detail(tag: 4,name: b"",detail: b"\xff",edit dst: buf.as_mut_slice())== -2

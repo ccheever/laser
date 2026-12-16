@@ -1,7 +1,8 @@
 """Use the published production K. Only fixtures are generated here."""
 from adapter import list_directory
 from corpus import inputs, digest
-from frames import batches, suite
+from frames import batches, keyed, suite
+from fault_check import program as fixture
 from schema import imported_owner
 from trace import join
 
@@ -24,9 +25,32 @@ def replay(portable):
              if name.startswith('eager_lists::') for p in row['plans']}
     portable('plans', plans_code(plans), plans=len(plans), eager_plans=len(eager), replies=replies)
     blocks = batches(queries)
-    portable('windows', imported_owner(join()) + suite(blocks), queries=len(queries),
-             distinct=len({(args, reply) for _, args, reply in queries}),
+    raw = list(keyed())
+    blocks.extend(block for block, _, _ in raw)
+    calls = sum(n for _, _, n in raw)
+    portable('windows', imported_owner(join()) + suite(blocks), queries=len(queries)+calls,
+             projected_queries=len(queries), keyed_queries=calls,
+             keyed_nonzero_gap=sum(n for _, gap, n in raw if gap),
+             distinct_projected=len({(args, reply) for _, args, reply in queries}),
              largest=max(args[2] for _, args, _ in queries))
+
+
+def comparator(work, run, laser, records, review=False):
+    code = fixture(fast=review)
+    path = 'verify_fixture.lsrk'
+    (work / path).write_text(code)
+    run(2, laser, 'test', path, '--json', '--pilot-fuel', '200000000',
+        '--native-timeout-ms', '3600000', log='comparator.json', comparator=True)
+    assert records[-1]['tests'] == (23 if review else 34)
+    raw = imported_owner(join()) + suite([list(keyed())[3][0]])
+    refuse(work, run, laser, records, [
+        ('gap_sign', raw, 'total-f64_from_bits(s.gap)', 'total+f64_from_bits(s.gap)'),
+        ('hash_checked', raw, '*%16777619', '*16777619'),
+        ('pin_miss', raw, 'if present==0: return as_u64(CP_MISS)',
+         'if present<=1: return as_u64(CP_MISS)'),
+        ('no_compare', fixture(fast=True), 'if msg[i]!=data.read_u64_le(pos): return step*10+4+i',
+         'if false: return step*10+4+i'),
+    ])
 
 
 def mutations(work, run, laser, records):
@@ -50,6 +74,10 @@ def mutations(work, run, laser, records):
         ('status', geometry, 'not cp_index_finite(raw) or cp_index_port_status(viewport)!=0: return 2\n\tlet total=cp_size_index_total_height(edit s:, nodes:)\n\t// The clamp',
          'not cp_index_finite(raw) or cp_index_port_status(viewport)!=0: return 0\n\tlet total=cp_size_index_total_height(edit s:, nodes:)\n\t// The clamp')
     ]
+    refuse(work, run, laser, records, faults)
+
+
+def refuse(work, run, laser, records, faults):
     for name, program, needle, replacement in faults:
         assert program.count(needle) == 1, (name, program.count(needle))
         path = 'fault_' + name + '.lsrk'

@@ -36,18 +36,22 @@ def check():
     raw=run(*cmd,cwd=RUST,capture=True)
     bins={x["target"]["name"]:x["executable"] for x in map(json.loads,raw.splitlines()) if x.get("executable")}
     symbols={}
-    obj=out/"libtxn.a"
+    objects=[out/"libtxn.a"]
     commands=[" ".join(cmd)]
     if sys.platform.startswith("linux"):
         # Keep the normal archive for the Rust and ABI checks. ELF linkers
         # collect sections, so isolate each generated function and datum.
+        # Resolve calls into tree.c and the other generated modules
+        # from the very same build. The entry object precedes the
+        # archive so its unsectioned counterpart is never extracted.
         obj=out/"txn_sections.o"
+        objects.insert(0,obj)
         cc=["clang","-std=c11","-O3","-fno-strict-aliasing","-ffp-contract=off","-fno-fast-math","-ffunction-sections","-fdata-sections"]
         run(*cc,"-I",out,"-c",out/"txn.c","-o",obj)
         commands.append(" ".join(cc)+" -I . -c txn.c -o txn_sections.o")
     for name,flag in [("no_leaf","FIXED"),("seeded_leaf_storage","SEED"),("with_leaf","LEAF")]:
         strip="-Wl,-dead_strip" if sys.platform=="darwin" else "-Wl,--gc-sections"
-        run("clang","-O3","-ffp-contract=off","-I",out,here/"product.c","-D"+flag,obj,strip,"-lm","-o",out/name)
+        run("clang","-O3","-ffp-contract=off","-I",out,here/"product.c","-D"+flag,*objects,strip,"-lm","-o",out/name)
         text=run("nm","--defined-only",out/name,capture=True)
         (out/(name+".nm")).write_text(text)
         counts={label:sum(bool(re.search(pattern,line)) for line in text.splitlines())
@@ -58,7 +62,7 @@ def check():
     compared=compare(bins,{name:out/name for name in symbols})
     for name,c in symbols.items():
         assert c["entry"] and c["driver"] and not c["unrelated"] and (c["leaf"]>0)==(name!="no_leaf"),symbols
-    return dict(commands=commands+[f"clang -O3 -ffp-contract=off product.c {obj.name} {strip} -lm","nm --defined-only on three products"],symbols=symbols,paired_outputs=compared)
+    return dict(commands=commands+[f"clang -O3 -ffp-contract=off product.c {' '.join(p.name for p in objects)} {strip} -lm","nm --defined-only on three products"],symbols=symbols,paired_outputs=compared)
 
 def compare(*groups,env=None):
     for name,argc,x,y,*more in cases():

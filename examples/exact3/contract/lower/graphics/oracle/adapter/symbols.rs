@@ -63,7 +63,7 @@ fn actions(g: &Projection, cx: &LowerCx, op: u32, prior: bool) -> Vec<Action> {
             break count as usize;
         }
         assert!(bytes.len() <= (1024 + data.len() + g.text.len()) * 8 * g.refs.len());
-        bytes.resize(bytes.len() * 2, 0);
+        bytes.resize({ let n = bytes.len(); assert!(n < u32::MAX as usize, "graphics buffer at the u32 limit"); n.saturating_mul(2).max(1).min(u32::MAX as usize) }, 0);
     };
     dst[..n]
         .chunks_exact(5)

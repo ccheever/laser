@@ -1,0 +1,67 @@
+from "shared.lsrk" import GvQueue, GvFlight, GvRetired
+from "handle.lsrk" import GdHandles, GdHandleSlot, gd_handles_commit, gd_handles_cancel
+from "objects.lsrk" import GvObjectEntry, gv_objects_publish
+
+// Reserve the flight and worst-case retirement suffix before starting
+// queue work. The owner keeps the same exclusive loans through submit.
+// Table, pass cache and hazard overlays are private roots until commit.
+fn gv_queue_reserve(queue: GvQueue, t: GdHandles, pending: Slice[GvObjectEntry], flights: Slice[GvFlight], retired: Slice[GvRetired], state: Slice[u32]) -> u32:
+	facets fuel
+	if state.len<8: return 3
+	if state[7]>pending.len: return 3
+	if queue.generation!=t.generation or queue.generation==0 or state[6]!=0: return 4
+	if state[0]>3 or state[0]>flights.len: return 3
+	if state[0]<3 and state[0]==flights.len: return 3
+	if state[1]>retired.len or state[7]>retired.len-state[1]: return 3
+	if state[7]>4294967295-state[2]: return 3
+	for i in 0..<state[7]:
+		let row=pending[i]
+		if row.staged!=1 or row.generation!=queue.generation: return 4
+	return 0
+
+// state holds flight and retirement lengths, first staged object,
+// candidate object, pass and hazard roots, a consumed marker and pending count.
+// The caller discards an aborted suffix. On uncertain loss every staged
+// object stays rooted by the retirement list but has no public handle.
+fn gv_queue_commit(edit queue: GvQueue, edit t: GdHandles, edit slots: Slice[GdHandleSlot], edit pending: Slice[GvObjectEntry], edit flights: Slice[GvFlight], edit retired: Slice[GvRetired], edit state: Slice[u32], result: Slice[u64], status: u32) -> u32:
+	facets fuel
+	if state.len<8 or result.len<41: return 3
+	if state[7]>pending.len: return 3
+	if state[6]!=0 or result[2]!=4294967295: return 4
+	if queue.generation==0 or t.generation!=queue.generation or result[0]!=as_u64(queue.generation): return 4
+	if status!=0 and status!=2: return 4
+	let uncertain=result[25]!=0
+	let submitted=result[19]!=0 or uncertain
+	if (result[19]!=0 and status!=0) or (uncertain and status!=2): return 4
+	if submitted:
+		if state[0]>=3 or state[0]>=flights.len: return 3
+		if queue.serial==0xffffffffffffffff or result[34]!=queue.serial+1: return 4
+		if result[33]>4294967295 or result[29]>4294967295 or result[32]>4294967295: return 4
+		if result[30]>4294967295 or result[31]>4294967295: return 4
+	if uncertain:
+		if state[1]>retired.len or state[7]>retired.len-state[1] or state[7]>4294967295-state[2]: return 3
+	for i in 0..<state[7]:
+		let row=pending[i]
+		if row.staged!=1 or row.generation!=queue.generation: return 4
+	if status==0:
+		let _=gd_handles_commit(edit t:, edit rows: slots)
+		for i in 0..<state[7]:
+			var row=pending[i]
+			let _=gv_objects_publish(edit row:, generation: queue.generation)
+			pending[i]=row
+		queue.objects=state[3]
+		queue.passes=state[4]
+		if submitted: queue.hazards=state[5]
+	else:
+		let _=gd_handles_cancel(edit t:, edit rows: slots)
+	if submitted:
+		let flight=GvFlight(serial: result[34], submission: result[28], encoder: as_u32(result[33]), passes: as_u32(result[29]), held: as_u32(result[32]), transfers: as_u32(result[30]), timestamps: as_u32(result[31]))
+		flights[state[0]]=flight
+		state[0]+=1
+		queue.serial=flight.serial
+		if uncertain:
+			for i in 0..<state[7]:
+				retired[state[1]]=GvRetired(serial: flight.serial, object: state[2]+i)
+				state[1]+=1
+	state[6]=1
+	return 0

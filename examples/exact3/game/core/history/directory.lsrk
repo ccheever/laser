@@ -1,0 +1,40 @@
+// The queue owner lends one typed batch. Its pin is in state.pending.
+// Copy the directory to unused storage and publish its count only if
+// all checkpoint fields were successfully pinned.
+fn gc_history_hold_inputs(edit state: GcRootIndex, edit slots: Arena[GcRootSlot], edit pins: Slice[u64], source: GcSim, queue: GcPendingRows, rows: Slice[GcPendingRow], edit dest: GcPendingRows, edit spare: Slice[GcPendingRow]) -> GcRootId:
+	facets fuel
+	let bad=GcRootId(session: 0, generation: 0, slot: 0)
+	if queue.count!=0 and source.state.pending.generation==0: return bad
+	var src=queue
+	var staged=dest
+	if not gc_pending_copy_slice(edit src:, rows:, edit dest: staged, edit spare:, take: false): return bad
+	let id=gc_roots_hold(edit state:, edit slots:, edit pins:, source:)
+	if id.generation!=0: dest=staged
+	return id
+
+fn gc_history_trim_inputs(state: GcRootIndex, edit slots: Arena[GcRootSlot], id: GcRootId, rows: Slice[u8], through: u64) -> bool:
+	facets fuel
+	if not gc_roots_live(state:, edit slots:, id:): return false
+	var cp=slots.at(id.slot).value
+	if not gc_checkpoint_release_inputs(edit cp:, rows:, through:): return false
+	return gc_roots_window(state:, edit slots:, id:, trace: cp.trace)
+
+// The saved name authenticates a registered key. Close an interrupted
+// callback without committing its proposed state.
+fn gc_history_install_cap(edit gate: GcFactoryGate, key: GcFactoryKey, edit rows: Arena[GcCapability], name: Slice[u8], saved: GcCapabilityState, complete: bool) -> u32:
+	facets fuel
+	if saved.body!=key.body or not gc_factory_name(key:, name:): return 0
+	var loan=gc_factory_open(edit gate:, key:, edit rows:)
+	if loan.ticket==0: return 0
+	loan.word=saved.word
+	return gc_factory_close(edit gate:, loan:, edit rows:, commit: complete)
+
+// The caller holds the saved slot through the full restore. A
+// replacement set remains owned by held until all providers finish.
+fn gc_history_restore_set(state: GcRootIndex, edit slots: Arena[GcRootSlot], id: GcRootId, edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], owner: GcHandle, schema: u64, edit live: Arena[GcCaptureRow], capture: GcCaptureSet, edit saved: Arena[GcCaptureRow], edit moves: Arena[GcCaptureMove], edit held: GcCaptureSet, revision: u64) -> bool:
+	facets fuel
+	requires pool.used<=bytes.len
+	if not gc_roots_live(state:, edit slots:, id:): return false
+	let bound=slots.at(id.slot).value.state.resources
+	if owner.generation==0 or bound.slot!=owner.slot or bound.generation!=owner.generation: return false
+	return gc_captured_restore(edit pool:, edit cells:, edit bytes:, schema:, edit live:, capture:, edit saved:, edit moves:, edit held:, revision:)

@@ -1,0 +1,60 @@
+case	stock_and_adapter_panic
+a_score_of_three_digits_stays_clear_of_its_label	an adapter
+arrival_alone_draws_the_stationary_particle	called `Result::unwrap()` on an `Err` value: "no device"
+bell_pixels_are_read_from_the_native_device	a device for sparks
+builtin_advance_moves_text_and_number_alike	an adapter
+burst_is_one_counted_record_on_device	called `Result::unwrap()` on an `Err` value: "no device for the particle check"
+counters_share_the_labels_baseline_and_stay_inside_the_view	an adapter
+entity_and_instance_return_moves_and_look_only_changes_draw	a GPU adapter
+explicit_regions_and_short_lives_match_their_pixels	called `Result::unwrap()` on an `Err` value: "no device"
+fallback_contract::seeded_flushing_partial_squares_changes_the_midpoint	a device for rotation admission
+fallback_contract::tiny_rotations_draw_the_admitted_midpoint_on_the_gpu	a device for rotation admission
+kept_atlas_is_sampled_by_particle_and_sprite	called `Result::unwrap()` on an `Err` value: "no device"
+live_gpu_screen_hud_end_to_end_and_seeded_faults	the check passed a seeded failure: ()
+mesh_transfers::refused_tint_targets_keep_the_previous_frame	a device for the pixel check
+mesh_transfers::swapping_and_transferring_tint_targets_uses_the_complete_present	a device for the pixel check
+model_limit::the_last_model_draws_and_the_next_is_refused_before_mutation	a device for the pixel check
+numeric_fixture_rectangles_and_rows	an adapter
+passes::seeded_report_binding_validation_is_refused	report accepted the binding-validation seed: Ok(())
+pending_picture_reports_and_draws_the_sprite_placeholder	called `Result::unwrap()` on an `Err` value: "no device"
+render_lens::rebuilding_after_removal_uploads_only_live_records_and_order	a device for the pixel check
+render_lens::restored_overlays_settle_in_every_view_and_new_simulation	a device for the pixel check
+render_lens::same_tick_break_settles_the_previous_move	a device for the pixel check
+round2_mesh::seeded_last_part_bound_is_refused	the check passed a seeded failure: ()
+round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels	the check passed a seeded failure: ()
+round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused	the check passed a seeded failure: ()
+round3::seeded_preparation_before_schedule_or_batch_validation_is_refused	the check passed a seeded failure: ()
+schedule2::seeded_ignored_pass_names_are_refused	the check passed a seeded failure: ()
+schedule2::seeded_shared_depth_is_refused_by_both_schedules	the check passed a seeded failure: ()
+schedule2::seeded_third_camera_matrix_omission_is_refused	the check passed a seeded failure: ()
+seeded_additive_alpha_change_is_refused	the check passed a seeded failure: ()
+seeded_additive_replacement_is_refused	the check passed a seeded failure: ()
+seeded_bilinear_checker_is_refused_by_pixels	the check passed a seeded failure: ()
+seeded_camera_z_parallax_is_refused_by_checker_colours	the check passed a seeded failure: ()
+seeded_centered_counters_are_refused	an adapter
+seeded_display_density_is_refused	refused, but not because "admission": no device for shader parity
+seeded_explicit_frame_zero_is_refused	refused, but not because "particle surface": no device
+seeded_extent_scales_speed_is_refused	refused, but not because "float field": no device for shader parity
+seeded_fixed_digit_strip_is_refused_by_pixels	the check passed a seeded failure: ()
+seeded_fractional_density_is_refused	refused, but not because "admission": no device for shader parity
+seeded_later_clear_is_refused_by_two_pass_pixels	the check passed a seeded failure: ()
+seeded_lost_kept_atlas_anchor_is_refused	refused, but not because "particle surface": no device
+seeded_lost_particle_placeholder_is_refused	refused, but not because "particle surface": no device
+seeded_permanent_missing_picture_is_refused	refused, but not because "particle surface": no device
+seeded_physical_pose_comparison_is_refused_by_order_and_pixels	a GPU adapter
+seeded_picture_column_zero_is_refused	refused, but not because "particle surface": no device
+seeded_picture_frame_zero_is_refused	refused, but not because "birth count and frame": no device for shader parity
+seeded_producer_density_at_display_time_is_refused	refused, but not because "admission": no device for producer history
+seeded_quad_size_is_refused	refused, but not because "quad corners": no device
+seeded_radial_cap_metric_is_refused	the check passed a seeded failure: ()
+seeded_rim_writing_depth_is_refused	the check passed a seeded failure: ()
+seeded_separate_number_metrics_are_refused	an adapter
+seeded_shader_constant_is_refused	refused, but not because "float field": no device for shader parity
+seeded_soft_dot_without_opaque_center_is_refused	refused, but not because "particle surface": no device
+seeded_tenth_width_edge_is_refused	the check passed a seeded failure: ()
+seeded_tick_low_word_only_is_refused	refused, but not because "birth count and frame": no device for shader parity
+seeded_unwrapped_arc_is_refused	the check passed a seeded failure: ()
+seeded_zero_line_box_is_refused	the check passed a seeded failure: ()
+shader_means_the_table_on_device	called `Result::unwrap()` on an `Err` value: "no device for shader parity"
+shelf_ready::pictures::late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose	the pixel law needs an adapter
+soft_dot_and_animated_atlas_cells_match_their_pixels	called `Result::unwrap()` on an `Err` value: "no device"

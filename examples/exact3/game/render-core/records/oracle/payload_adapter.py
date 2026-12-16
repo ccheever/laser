@@ -12,16 +12,26 @@ def install(src):
     s=s[:i]+'''        self.free.give(index,1);
         self.rows.truncate(self.free.high() as usize);
 '''+s[j:]
-    s=s.replace('held: Vec<(u32, u32, Users)>,','held: Vec<(k::RcPayloadLease, Users)>,')
-    s=s.replace('id.len,held.0,held.1','id.len,held.0.generation,held.0.length')
-    s=s.replace('then_some(&mut held.2)','then_some(&mut held.1)')
+    s=s.replace('held: Vec<(u32, u32, Users)>,','held: Vec<k::RcPayloadLease>, users: Vec<Users>,')
+    s=s.replace('held: Vec::new(),','held: Vec::new(),users: Vec::new(),')
+    i=s.index('        let held = self.held.get_mut(id.index')
+    j=s.index('    /// One more than the highest payload',i)
+    s=s[:i]+'''        let raw=k::RcPayloadId{index:id.index,len:id.len,generation:id.generation,owner:id.owner,renderer:id.renderer};
+        if !k::rc_lease_named(&self.held,&raw).unwrap(){return None}
+        self.users.get_mut(id.index as usize)
+    }
+
+'''+s[j:]
     i=s.index('    pub fn allocate(&mut self, len:')
     j=s.index('        self.runs.give(id.index, id.len);',i)
     s=s[:i]+'''    fn issue(&mut self, index:u32, len:u32, owner:u32, renderer:u64) -> PayloadId {
-        let extent=k::rc_payload_extent(self.held.len() as u32,index,len).unwrap();
-        self.held.resize_with(extent as usize, || (k::rc_payload_vacant().unwrap(),Users::new()));
-        let generation=k::rc_payload_issue(&mut self.held[index as usize].0,len).unwrap();
-        PayloadId{index,len,generation,owner,renderer}
+        let held=self.held.len() as u32;
+        let extent=k::rc_payload_extent(held,index,len).unwrap() as usize;
+        self.held.resize(extent,Default::default());
+        self.users.resize_with(extent,Users::new);
+        let store=k::RcRecords{producer:owner,scope:0,epoch:renderer};
+        let id=k::rc_lease_issue(&mut self.held,held,index,len,store).unwrap();
+        PayloadId{index:id.index,len:id.len,generation:id.generation,owner:id.owner,renderer:id.renderer}
     }
     pub fn allocate(&mut self,len:u32,owner:u32,renderer:u64)->PayloadId {
         let index=self.runs.run(len);
@@ -33,9 +43,7 @@ def install(src):
         (id,self.mirror.set(index,bytes))
     }
     pub fn give(&mut self,id:PayloadId){
-        let held=&mut self.held[id.index as usize].0;
-        let next=k::rc_next_generation(held.generation).unwrap();
-        if !k::rc_payload_retire(held,next).unwrap(){crate::refusal::payload_generations();}
+        if !k::rc_lease_give(&mut self.held,id.index).unwrap(){crate::refusal::payload_generations();}
 '''+s[j:]
     assert 'self.free.pop_first()' not in s and 'KeySet' not in s
-    p.write_text(s)
+    p.write_text(s.replace('KeyMap, OrderedMap','KeyMap')+'\n#[cfg(all(test, not(debug_assertions)))] use exact_game_core::data::{KeySet,OrderedMap};\n')

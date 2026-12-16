@@ -59,12 +59,12 @@ assert {'argument_words','blob_history','owned_digest'}<=counts.keys()
 receipt["rung2"]["additional_commands"].append("oracle/owned.rs against stock Data")
 receipt['rung2']['generated']=counts
 skips=Path('skipped').read_text().splitlines()
-bake_entries=["gc_content_describe_request","gc_authoring_look_bake"]
+bake_entries=["gc_content_describe_request","gc_content_validate_bake"]
 queue_entries=["gc_content_offer","gc_content_latest","gc_content_take_due"]
-listing_entries=["gc_content_resource_sort","gc_content_list_entry","gc_content_eligible"]
+listing_entries=["gc_content_checked_tools","gc_content_description_shape","gc_content_build_intern","gc_content_build_export","gc_content_resource_sort","gc_content_list_entry","gc_content_eligible"]
 root_entries=["gc_content_setup_word","gc_content_owned_digest","gc_content_argument_words"]
-scope_entries=["gc_content_provider","gc_content_scope","gc_content_read_complete"]
-assert {"*","gc_content_registered","gc_content_ordinary",*root_entries,"gc_content_refusal",*scope_entries,"gc_history_apply_next","gc_content_part_next",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=29
+scope_entries=["gc_content_baked_scope","gc_content_provider","gc_content_scope","gc_content_read_complete"]
+assert {"*","gc_content_registered","gc_content_ordinary",*root_entries,"gc_content_refusal",*scope_entries,"gc_history_apply_next","gc_content_part_next","gc_content_decode_style",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=29
 installed=Path("adapter.entries").read_text().splitlines()
 replaced=Path("replaced").read_text().splitlines()
 assert installed==replaced==skips[1:] and installed==sorted(set(installed))
@@ -74,8 +74,10 @@ receipt['rung2']['command_edges']=len(edges)
 imports=json.loads(Path("imports.json").read_text())
 assert imports["ok"] and imports["passed"]==5
 bindings=json.loads(Path("bindings.json").read_text())
+published=json.loads(Path("published.json").read_text())
+assert published["ok"] and published["passed"]==9
 assert bindings["ok"] and bindings["passed"]>=1
-receipt['rung2']['import_checks']=imports["passed"]+bindings["passed"]
+receipt['rung2']['import_checks']=imports["passed"]+bindings["passed"]+published["passed"]
 receipt["rung2"]["additional_commands"].append("oracle/bindings.sh consuming shared game providers")
 receipt["rung2"]["additional_commands"].append("oracle/imports.sh consuming shared/arguments, payload, calls, argwire and registration")
 receipt['rung2']['checkpoint_cases']=int(Path("open.count").read_text())
@@ -167,6 +169,9 @@ for case in ["look_bake::finalized_assets_use_the_same_description_at_export_and
     assert all(entry in entries for entry in bake_entries), (case,entries)
     assert entries.index(bake_entries[0])<entries.index(bake_entries[1]), case
     bakes[case]=bake_entries
+baked="look_bake::two_games_with_the_same_type_and_key_draw_their_own_rows"
+assert all(entry in calls[baked] for entry in [*bake_entries, "gc_content_baked_scope"])
+bakes[baked]=[*bake_entries, "gc_content_baked_scope"]
 # Neither primary suite submits development commands to the parser.
 # Require actual dependent calls through the named Rust test threads.
 witnesses={}

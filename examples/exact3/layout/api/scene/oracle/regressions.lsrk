@@ -138,14 +138,16 @@ pub fn test_la_scene_reloan() -> bool:
 pub fn test_la_scene_request() -> bool:
 	facets fuel
 	let j=la_receipt_diff_job_new(base: 0, root: 1)
-	if la_scene_reserve(j:, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 1, patched: true)!=0: return false
-	if la_scene_reserve(j:, stack: 4, pending: 8, heap: 2, ops: 131, consumed: 1, patched: true)!=4294967558: return false
-	if la_scene_reserve(j:, stack: 4, pending: 7, heap: 2, ops: 132, consumed: 1, patched: true)!=8589934606: return false
-	if la_scene_reserve(j:, stack: 4, pending: 8, heap: 0, ops: 132, consumed: 1, patched: true)!=12884901890: return false
-	if la_scene_reserve(j:, stack: 3, pending: 8, heap: 2, ops: 132, consumed: 1, patched: true)!=17179869190: return false
-	if la_scene_reserve(j:, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 0, patched: true)!=21474836481: return false
-	if la_scene_more(which: 1, size: 2147483648, need: 4294967295)!=8589934591: return false
-	return la_scene_more(which: 1, size: 2147483648, need: 4294967296)==18446744073709551615
+	var meta: FixedArray[u64, 97]=fixed_new()
+	let m=meta.as_slice()
+	if la_scene_reserve(j:, meta: m, pool: 1025, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 1, patched: true)!=0: return false
+	if la_scene_reserve(j:, meta: m, pool: 1025, stack: 4, pending: 8, heap: 2, ops: 131, consumed: 1, patched: true)!=4294967558: return false
+	if la_scene_reserve(j:, meta: m, pool: 1025, stack: 4, pending: 7, heap: 2, ops: 132, consumed: 1, patched: true)!=8589934606: return false
+	if la_scene_reserve(j:, meta: m, pool: 1025, stack: 4, pending: 8, heap: 0, ops: 132, consumed: 1, patched: true)!=12884901890: return false
+	if la_scene_reserve(j:, meta: m, pool: 1025, stack: 3, pending: 8, heap: 2, ops: 132, consumed: 1, patched: true)!=17179869190: return false
+	if la_scene_reserve(j:, meta: m, pool: 1025, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 0, patched: true)!=21474836481: return false
+	if la_scene_more(which: 1, size: 2147483648, need: 4294967295, cap: 4294967295)!=8589934591: return false
+	return la_scene_more(which: 1, size: 2147483648, need: 4294967296, cap: 4294967295)==18446744073709551615
 
 pub fn test_la_scene_reuse_key() -> bool:
 	facets fuel
@@ -153,3 +155,59 @@ pub fn test_la_scene_reuse_key() -> bool:
 	var y: FixedArray[u64, 26]=fixed_new()
 	x[0]=1
 	return not la_interim_reuse(candidate: x.as_slice(), previous: y.as_slice())
+
+// Third audit, X5: the scene a panicking apply leaves keeps the Insert of
+// a new key made before the failing edit. Stock Rust (oracle/audit.rs,
+// unwind mode) leaves three records when the edit names an absent key and
+// two when it names a key this receipt removed.
+pub fn test_la_scene_unwind_insert() -> bool:
+	facets fuel
+	for case in 0..<2:
+		var state: FixedArray[u64, 4]=fixed_new()
+		var records: FixedArray[u64, 110]=fixed_new()
+		var map: FixedArray[u64, 10]=fixed_new()
+		var ops: FixedArray[u64, 66]=fixed_new()
+		state[0]=4294967299
+		state[1]=4294967299
+		state[2]=4294967300
+		state[3]=2
+		records[1]=4294967297
+		records[23]=4294967298
+		ops[0]=LA_SCENE_UPDATE
+		ops[1]=4294967298
+		ops[7]=21474836480
+		ops[22]=LA_SCENE_INSERT
+		ops[23]=4294967304
+		ops[25]=4294967297
+		ops[26]=4294967296
+		ops[28]=3
+		ops[29]=21474836480
+		ops[44]=LA_SCENE_REORDER
+		ops[45]=4294967305
+		ops[46]=9
+		ops[50]=9
+		if case==1:
+			ops[0]=LA_SCENE_REMOVE
+			ops[1]=4294967297
+			ops[7]=0
+			ops[44]=LA_SCENE_UPDATE
+			ops[45]=4294967297
+			ops[46]=0
+			ops[50]=0
+			ops[51]=21474836480
+		let status=la_apply_receipt(edit state: state.as_mut_slice(), edit records: records.as_mut_slice(), edit map: map.as_mut_slice(), ops: ops.as_slice())
+		if status!=2 or state[0]!=4294967299: return false
+		var found: u32=0
+		for i in 0..<as_u32(state[3]):
+			let at=i*22
+			if records[at+1]==4294967304:
+				if records[at+3]!=4294967297 or records[at+4]!=4294967296 or records[at+6]!=3 or records[at+7]!=21474836480: return false
+				found+=1
+			if records[at+1]==4294967298:
+				if records[at+7]!=as_u64(1-case)*21474836480: return false
+				found+=1
+			if records[at+1]==4294967297:
+				if case==1 or records[at+7]!=0: return false
+				found+=1
+		if found!=as_u32(state[3]) or state[3]!=as_u64(3-case): return false
+	return true

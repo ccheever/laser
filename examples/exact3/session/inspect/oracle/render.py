@@ -6,7 +6,7 @@ def lit(s):
     return 'b"'+''.join('\\x%02x' % c for c in s.encode())+'"'
 
 
-def replay():
+def replay(focus=None):
     cases=[]
     # The schema ships tests in its implementation modules. Keep these two
     # bodies in the replay so the session root counts and runs them on Wasm.
@@ -34,6 +34,8 @@ def replay():
     cases.extend(linked_cases())
     cases.append(Path("oracle/state.lsrk").read_text())
     for p in sorted(Path("oracle").glob("test*.lsrk")): cases.append(p.read_text())
+    for p in sorted(Path("oracle/edges").glob("*.lsrk")):
+        if focus is None or p.stem==focus: cases.append(p.read_text())
     return "\n".join(cases)
 
 

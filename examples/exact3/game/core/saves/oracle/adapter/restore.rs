@@ -107,7 +107,7 @@
                         if let Some(ids)=&bodies {
                             let loaded=k::gc_saves_loaded(ids,i as u32,raw).unwrap();
                             if loaded.status==0 {
-                                word=loaded.word.to_le_bytes();
+                                word=claim_word(schema,i,ids[i],capability.name(),loaded.word).to_le_bytes();
                                 payload=&word[..loaded.at as usize];
                             }
                         }

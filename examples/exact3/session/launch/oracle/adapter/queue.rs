@@ -37,18 +37,6 @@ impl<T> Parked<T> {
         self.payload[(id-1) as usize].take().unwrap()
     }
 
-    fn scan(&mut self, mut keep: impl FnMut(&mut k::SesLaunchSlot, &T) -> bool) {
-        let mut id = self.q.head;
-        while id != 0 {
-            let i = (id-1) as usize;
-            let next = self.rows[i].next;
-            if !keep(&mut self.rows[i], self.payload[i].as_ref().unwrap()) {
-                self.take(id);
-            }
-            id = next;
-        }
-    }
-
     fn pop(&mut self) -> Option<(u64,T)> {
         let id = self.q.head;
         let i = id.checked_sub(1)?;

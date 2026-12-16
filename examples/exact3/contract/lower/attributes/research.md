@@ -610,3 +610,107 @@ skips changed an answer or failed a probe. I checked the reference
 and control logs, skips, source hashes and compiler pins against
 evidence.json. The repository checks passed, including 22 cap tests,
 issue formatting and LLP references. No macOS host was available.
+
+## Independent audit follow-up on 3214567e49
+
+[The response](AUDIT-RESPONSE.md) maps each finding to a test. Original
+Rust observations precede adapter installation. The replacement modules
+are used in the stock suites. The two test-only reference modules run
+only in the subsequent differential test. Seeds and case data are in
+oracle/generated.rs. A differing tuple or a panic identifies the input
+by family and ordinal.
+
+The scroll summary retains the last value of each independent key.
+Only the latest flex shorthand can affect the final growth and basis.
+A later explicit longhand wins by stream position, except that shrink
+uses the last explicit value even when an intervening shorthand exists.
+Heights keep an initial witness for presence plus a non-auto witness
+when necessary. The first hidden overflow is sufficient. The second
+pass over a long CSS field makes the same decisions with a bounded
+ASCII representative. The decimal exponent and sticky digit follow
+the joined num_read_decimal and num_decimal_slow providers. Large
+child lists need the first and last nodes, first bare element and
+existence of a divider. Keeping these four in order also preserves the
+original span for the earliest failure. A separate sibling-list fold
+counts consecutive all-row subtrees without narrowing a list ID.
+
+The committed EventKind roster follows plan/tables/format.json in wire
+order. It has no generator dependency in the check. The original Rust
+oracle iterates EventKind::ALL and calls EventKind::from_name. The
+integrated version obtains the wire ID from cl_handlers_kind and checks
+the Plan row returned by cl_handlers_event. The adapter still asks
+the enclosing job to infer and compile arbitrary bound arguments.
+The selected builder prefix omits plan_builder_node_attached, which
+exists in the published Plan code. It takes the existing binding range,
+typed handler rows and argument ranges required for node publication.
+
+### Development failures and controls
+
+* The old wrapper failed on a bare rustc with FileNotFoundError. The
+  wrapper now searches PATH. Version checks run with the bare name.
+* The first candidate K scanner failed with "expected a function name
+  and return type" and LSR1003 for a read-only dst. It now returns the
+  lexer phase and uses separate edit annotations for both byte slices.
+* The first mutation pass left two shared edits, one table edit and
+  five scroll edits alive. Rust vectors for Boolean values, non-list
+  children, exact display and direction words, plus a two-record
+  capacity test closed every differing case. First and last lookup
+  are equivalent for existence alone.
+* An aliasing test initially held a slice across an edit (LSR1003).
+  Separate fact storage fixed it. A negative type-table test failed
+  with Native(4) because its single word violated the provider's
+  three-word header precondition. The fixed test supplies exactly the
+  header, leaving no type rows. A scratch trial initially replaced a
+  string containing import lines in already joined K, leaving it
+  unchanged. Requiring the actual joined block before replacement
+  reproduced all three intended failures.
+* The first handler sweep left five survivors. The empty argument row,
+  stale occurrence generation and absent literal's inner type now
+  have direct controls. Replaying each changed branch separately
+  failed the intended test. The next sample exposed two invalid fact
+  ranges and the upper search half of the lifted action table. Added
+  direct checks for all three and the short parameter-name buffer.
+  The remaining equivalent branches are in mutation-survivors.tsv.
+* Both runs of the first archive stopped with LSR0102, duplicate
+  function test_cl_attributes_handler_rejections at suite lines 8566
+  and 8845. The focused runner indexes declarations by name and thus
+  missed the duplicate. Renamed the new test handler_fact_ranges,
+  checked the entire suite (zero diagnostics) and repeated the affected
+  shared and handler samples with both declarations present.
+
+### Audit verification
+
+The clean group source was commit 07ad6380dd on top of 31a620780c.
+The independent K-only check passed 297 tests across optimized native,
+ASan/UBSan, Pilot and Wasm. Its production source, tests, both fault
+programs, portable source, Wasm, audit ledger and mutation input hashes
+matched the corresponding full-run files byte for byte. Lean approved
+3,252/4,825 sites and retained 1,573 checks. The existing base_shortest,
+rtLower and rtDecimal diagnostics remain.
+
+I varied the compiler pin input, parent prefix, parent types, base text,
+local vendored K, shared K, parent join script, two local scripts and a
+scroll observation in a scratch copy. Each of the ten changes invalidated
+the expected fingerprints. The single observation affected shared and
+scroll. Restoring all inputs reproduced every digest.
+
+The separate combined verification again failed, with 34,911/58,577
+sites certified, CERTIFY_FAILED, 141 failed function certificates and
+eight LSR0102 errors. The affected group callers are still cl_attrs_admit,
+cl_handlers_literal and cl_attributes_reads. The 636-file source
+contains the new table, scroll and handler functions. The same seven
+Plan and style functions remain absent. See NOTES.md for the request
+to the parent group.
+
+The full run with RUSTC unset checked the bare name and passed 205
+lowerer tests, three explicit operand-limit tests and 25 dependent
+tests. The respective execution traces covered 46, 20 and 12 distinct
+group exports. The two generated tests reached every table and scroll
+entry and agreed on a million inputs apiece, including 128,098 scroll
+refusals and 788,278 table refusals. The control matched all 1,689
+observations and a million geometry cases. All 65 skips failed and all
+60 earlier seeded changes and four audit edits were refused. Both
+checks retained the final 166 ledger entries, including 164 refusals
+and two equivalents. All 85 files in the read-only group were unchanged.
+I checked the compiler, source, test, vector and mutation hashes and the
+per-entry logs against evidence.json.

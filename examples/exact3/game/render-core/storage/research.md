@@ -433,3 +433,120 @@ diagnostics and all 33 storage cases to pass. Two pose endpoint
 readbacks actually ran. A binding bypass returns an error before a
 K call in a fresh test process. This tests that the call is required.
 The value comparisons and seeded wrong answers test the semantics.
+
+## Update 7 baseline after steering
+
+[observed] The merged compiler was already 3214567e. The whole unchanged
+group check ran again before editing. Both builds retained 782/871
+approvals, 55 storage and 36 key tests passed in all four configurations,
+and the 75 adapter witnesses reproduced. Stock and overlay each had
+732 passes, four matching pixel failures and ten ignores. The versioned
+sweep inputs matched. A separate 4096-case scratch probe of the baseline
+found six admission and six interpolation differences. The first used
+positive infinity for translation x. Rust produced 0xffc00000 for
+invalid arithmetic and K canonicalized the NaN to 0x7fc00000.
+
+## Scoped payloads and held ranges
+
+[observed] The pose adapter previously kept a generic Rust payload
+vector per AVL bucket and a second map for held tokens. K now maintains
+a sorted digest directory of live ids, uses a lower bound and compares
+scope and all canonical bytes on collisions. It edits typed key rows,
+retained byte loans, users, pending releases and the queue. Conversion
+to an external Owner happens on delivery. The identity contract in
+game/core/src/looks.rs is derived value equality. The reconstructed
+instance has equal canonical bytes and may have a different Rc address.
+The held range table is a Slice of the shared RcPoseRange record.
+K installs, looks up, compares and clears the token. Only the opaque
+records::Users object is supplied by the consumer at that index.
+
+[observed] A generated native oracle now checks one million cases per
+entry. It compiles the original private modules again without the
+adapter. Case i chooses a length from zero through 68, including all
+partial words and trailing bytes. The seed is 0x9e3779b9. Ordering
+covers entity and instance cases, scope differences, prefixes, equal
+bytes with different record slots, and last-byte differences. The
+probe compares raw encoded bytes and all ten decoded, admitted and
+interpolated words. Each of the 21 interpolation inputs receives each
+special value separately. The first implementation quieted a signaling
+scale NaN. Rust preserved 0xff87a777 in the scale, so K preserves it
+there. Arithmetic NaNs use the target sign for invalid operations or
+the input payload for propagation. No cross-target claim is made for
+simultaneous conflicting NaN payloads. Pose code has no f32 min/max
+tie decision. The game workspace checks overflow even in release.
+No private base snapshot or platform math routine was introduced.
+
+[observed] The original 16 unchanged automated subsets matched their
+recorded hashes. The changed endpoint file plus catalog and held tables
+used kmutate with at most 40 changes and two jobs per file. A fast
+Wasm run precedes the native three-arm fallback. New tests distinguish
+short grants, non-first lookups, metadata clear on removal and invalid
+collision positions. The held table refused all 40, the catalog 39 and
+the endpoint 35. The other six have individual equivalence arguments.
+The selected seed results were indexed from the verified pre-change
+run. The first refresh reran 19 changed inputs, including 11 new seeds.
+The stage uses the original vector replay for unchanged files and the
+expanded replay for the changed functions. Every stored input hash
+includes its compiler pin and the reachable K provider definitions.
+
+[observed] The first full run with changed successful results stopped
+at `AssertionError: ['rc_pose_cover']`. Suppressing allocation for
+identity rows left the tested frame unchanged. The native generation
+trace compares the same instrumented library with the unmodified
+private module. Forcing the cover mask to zero changes
+`stream 3955202841 1607946775` to `stream 1717212697 2429577806`.
+The gate requires this difference as well as equality on the clean
+run. It still requires a bypass witness from the original Rust tests
+for every binding, including cover.
+
+## Order publication and owner loans
+
+[observed] The pose run at 677b2ab74c passed 62 storage tests and 36
+shared tests in each configuration, with 840/941 Lean sites approved
+and 102 residual diagnostics. It verified 181 seeds across 51 controls,
+and 747 sampled changes with 686 refusals. Each of the 75 referenced
+bindings had a suppressed call and an independently changed result.
+
+[observed] The order directory already selected physical chunks. Rust
+still supplied their lengths from the observer projection and buffered
+a separate 512-slot array for the mirror. K now publishes lengths in a
+physical size table as it edits both disjoint RcOrderEntry slices. It
+also selects the retired payload id, stores owner tags and canonical
+bytes, and extracts and encodes the suffix. The Rust observer borrows
+a projection. In a test build the private span fixture can construct
+chunks without a live directory. The adapter then imports or reads its
+initial rows directly. Production reads keys, slots and sizes from the
+K loans. All 40 sampled changes to publication.lsrk were refused after
+testing empty suffixes, the full 512 entries and the first excess row.
+
+### Catalog measurements
+
+[observed] Five sets of 21 paired rounds at the same pin. Times are
+median ns for shipping Rust, matched Rust, section K, integrated K and
+duplicate shipping Rust. Changes are medians of paired percentages.
+The brackets cover the 2.5th and 97.5th percentiles over 10,000 median
+resamples with seed 401. Use `python3 oracle/summary.py catalog` on
+the five *-catalog.csv files and [memory samples](oracle/profile-catalog.csv).
+
+| Workload | Stock | Matched | Section | Integrated | Duplicate | Integrated vs stock % | Integrated vs matched % |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Mirror | 728774 | 287712 | 3622408 | 3774436 | 731618 | +417.58 [416.40,421.26] | +1217.72 [1202.88,1220.24] |
+| Order | 5819124 | 2220784 | 9317526 | 9750545 | 5862440 | +60.84 [57.58,65.58] | +322.31 [289.86,336.82] |
+| Fragmented | 1315785 | 264968 | 518328 | 511728 | 1317668 | −61.18 [−61.87,−60.70] | +90.62 [89.74,94.56] |
+| Settlement | 326621 | 321062 | 516486 | 1010406 | 523405 | +210.18 [166.98,215.70] | +215.85 [199.88,217.94] |
+| Owners | 4058281 | 4267515 | 4134657 | 4267206 | 4164982 | +3.69 [3.31,4.20] | −2.67 [−3.15,−2.38] |
+
+| Workload | Stock peak B | Matched peak B | Section peak B | Integrated peak B | Integrated calls |
+|---|---:|---:|---:|---:|---:|
+| Mirror | 2289664 | 2285568 | 2285568 | 2281472 | 130003 |
+| Order | 2596864 | 2580480 | 2670592 | 2662400 | 299102 |
+| Fragmented | 2486272 | 2457600 | 2482176 | 2465792 | 9216 |
+| Settlement | 2482176 | 2482176 | 2482176 | 2453504 | 11741 |
+| Owners | 2580480 | 2576384 | 2609152 | 2588672 | 138251 |
+
+[observed] List plus Chunks rises from 128 to 216 bytes, Entry is 48.
+Runs and Poses are (120,1592), (32,1592), (40,1600) and (40,1568).
+Mirror is 120 stock and 112 adapted with a 40-byte K descriptor.
+The duplicate settlement control differs by +62.03%. Its timings are
+noisy. Keep shipping Rust. Further work should measure the cost of the
+observer projection once consumers can borrow K rows directly.

@@ -1,0 +1,49 @@
+// Consume the classification from cp_session_initializer. First
+// pass allocates sources and may select carried values. Second pass
+// writes only the late cells, after questions are available.
+// Replies are zero for no result, a presence or failure bit for
+// providers, and the candidate status for request 9.
+pub fn cp_session_init_step(kind: u32, second, carry, seed: bool, phase, reply: u32) -> u32:
+	facets no_gc
+	if kind>4 or phase>12 or reply>2: return 19
+	if second and kind!=0 and kind!=4: return 19
+	if not second and kind==0: return 19
+	if phase!=9 and reply>1: return 19
+	if phase==0:
+		if reply!=0: return 19
+		if kind==0: return 0
+		if kind<=2:
+			if carry and seed: return 1
+			return kind+1
+		if kind==3: return 4
+		return 5
+	if phase==1:
+		if kind>2 or not carry or not seed or reply!=0: return 19
+		return kind+1
+	if phase==2 or phase==12:
+		if reply!=0: return 19
+		return 0
+	if phase==3 or phase==11:
+		if reply!=0: return 14
+		return 0
+	if phase==4:
+		if reply==0: return 13
+		return 8
+	if phase==5:
+		if reply==0: return 6
+		return 8
+	if phase==6 or phase==7:
+		if reply!=0: return 14
+		return phase+1
+	if phase==8:
+		if reply!=0: return 19
+		return 9
+	if phase==9:
+		if reply!=0:
+			if not second and reply==2: return 17
+			return 16
+		if second: return 12
+		if carry: return 10
+		return 11
+	if second or not carry or reply!=0: return 19
+	return 11

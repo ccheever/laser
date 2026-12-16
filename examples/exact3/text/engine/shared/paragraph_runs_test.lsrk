@@ -1,0 +1,62 @@
+from "shared.lsrk" import TeBalancePolicy, TePlaceRule, TeSpan, TeRun, TePlacedGlyph
+from "paragraph_runs.lsrk" import TeBalanceRequest, TeParagraphGlyph, te_balance_request, te_place_applies, te_paragraph_glyph_add, te_paragraph_position
+
+@export_abi
+fn test_te_corpus_rules() -> bool:
+	for i in 0..<21:
+		let r=TePlaceRule(tag: i)
+		if te_place_applies(r, i, true): return false
+		if not te_place_applies(r, i, false): return false
+		if not te_place_applies(r, 0xffffffff, true): return false
+		if not te_place_applies(r, i+1, true): return false
+	return not te_place_applies(TePlaceRule(tag: 21), 21, false)
+
+@export_abi
+fn test_te_corpus_balance() -> bool:
+	var q=TeBalanceRequest(select: 1, points: 0, first: 0, count: 0, width: 0, max_lines: 0)
+	var policy=TeBalancePolicy(select: 0, max_lines: 3)
+	var ends=TeSpan(start: 4, count: 3)
+	if not te_balance_request(policy:, candidates: 3, ends:, width: -7, edit request: q): return false
+	if q.select!=0 or q.points!=4 or q.first!=4 or q.count!=3 or q.width!= -7 or q.max_lines!=3: return false
+	if te_balance_request(policy:, candidates: 2, ends:, width: 1, edit request: q): return false
+	if te_balance_request(policy:, candidates: 0xffffffff, ends:, width: 1, edit request: q): return false
+	ends.count=4
+	if te_balance_request(policy:, candidates: 6, ends:, width: 1, edit request: q): return false
+	ends.count=1
+	if te_balance_request(policy:, candidates: 6, ends:, width: 1, edit request: q): return false
+	ends.count=2
+	ends.start=0xfffffffe
+	if te_balance_request(policy:, candidates: 6, ends:, width: 1, edit request: q): return false
+	if q.width!= -7: return false
+	ends.start=0xfffffffd
+	if not te_balance_request(policy:, candidates: 0xfffffffe, ends:, width: 7, edit request: q): return false
+	policy.select=0xffffffff
+	if te_balance_request(policy:, candidates: 2, ends:, width: 0, edit request: q): return false
+	return q.first==0xfffffffd and q.points==0xffffffff and q.count==2 and q.width==7
+
+@export_abi
+fn test_te_corpus_glyphs() -> bool:
+	var rows: Arena[TeParagraphGlyph]=arena_new(0)
+	var tiny: Arena[TeParagraphGlyph]=arena_new(1)
+	var run=TeRun(start: 3, end: 8, level: 126, script: 7, font_index: 2, font_size_bits: 0, style: 0)
+	var glyph=TePlacedGlyph(glyph: 7, source_start: 100, source_end: 3, font_index: 4, font_size_bits: 0x41480000, inline_pos: -64, baseline: 32)
+	if te_paragraph_glyph_add(edit rows: tiny, run:, placed: glyph, block: 11) or tiny.len!=0: return false
+	if not te_paragraph_glyph_add(edit rows:, run:, placed: glyph, block: 11): return false
+	if rows.len!=1: return false
+	let a=rows.at(0)
+	if a.inline_pos!= -64 or a.block!=11 or a.baseline!=32 or a.font!=4 or a.font_size_bits!=0x41480000: return false
+	if a.source_start!=100 or a.source_end!=3 or a.glyph!=7 or a.level!=126 or a.start!=3 or a.end!=8: return false
+	if te_paragraph_position(edit rows:, index: 1, inline_pos: 0, block: 0, baseline: 0): return false
+	if not te_paragraph_position(edit rows:, index: 0, inline_pos: 17, block: 9, baseline: -2): return false
+	run.level=127
+	if te_paragraph_glyph_add(edit rows:, run:, placed: glyph, block: 0): return false
+	run.level=1
+	run.start=8
+	if te_paragraph_glyph_add(edit rows:, run:, placed: glyph, block: 0): return false
+	run.start=9
+	if te_paragraph_glyph_add(edit rows:, run:, placed: glyph, block: 0): return false
+	run.start=1
+	glyph.glyph=0xffffffff
+	if te_paragraph_glyph_add(edit rows:, run:, placed: glyph, block: 0) or rows.len!=1: return false
+	let b=rows.at(0)
+	return b.inline_pos==17 and b.block==9 and b.baseline== -2 and b.glyph==7 and b.source_start==100

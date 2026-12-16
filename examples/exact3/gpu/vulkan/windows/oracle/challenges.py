@@ -39,3 +39,32 @@ def verify(g,scratch,entries):
         assert 'replacement '+entry in log and '1 failed' in log
         refused.append(entry)
     return refused
+
+def compare_source(source):
+    # A binding probe toggles one status bit *after* K. The same call is
+    # then repeated with the exact reference result substituted instead.
+    call='let code = bridge::$call(&mut actual).unwrap();'
+    assert source.count(call)==1
+    return source.replace(call,call+'''
+        if std::env::var("GV_PROBE").as_deref()==Ok(stringify!($call)) {
+            let (result,words)=if std::env::var_os("GV_REFERENCE").is_some(){
+                (status,&expected)
+            }else{(code,&actual)};
+            assert_eq!((result,words),(status^1,&expected),"substituted {}",stringify!($call));
+            std::process::exit(86);
+        }
+    ''')
+
+def verify_exports(g,scratch,entries):
+    import json
+    binary=next(m['executable'] for m in map(json.loads,(scratch/'cargo.log').read_text().split('\n\n')[0].splitlines()) if m.get('executable') and m['target']['name']=='gv_windows')
+    cases={}
+    for case,line in zip((scratch/'called').read_text().splitlines(),(scratch/'vectors').read_text().splitlines()):
+        cases.setdefault(json.loads(line)[0],case)
+    assert set(entries)==set(cases)
+    for entry in entries:
+        args=[binary,'--exact',cases[entry]]
+        g.run(args,'probe-'+entry,(86,),{'GV_PROBE':entry})
+        log=g.run(args,'substitute-'+entry,(101,),{'GV_PROBE':entry,'GV_REFERENCE':'1'})
+        assert 'substituted '+entry in log
+    return entries

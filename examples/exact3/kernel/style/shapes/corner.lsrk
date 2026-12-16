@@ -1,4 +1,6 @@
-from "types.lsrk" import KsSpan
+from "types.lsrk" import KsSpan, KsCorner, KsCornerShape, KsGrammar
+from "records.lsrk" import KsCornerKeyword
+from "api.lsrk" import ks_corner_linked, ks_css_link, ks_grammar_new
 
 // End of the trimmed UTF-8 slice, without allocating a folded copy.
 fn ks_shape_end(s: Slice[u8]) -> u32:
@@ -141,12 +143,26 @@ fn ks_corner_shape_css(values: Slice[u64],edit dst: Slice[u8]) -> i64:
 // A session starts linked on native and unlinked on the web. Linking
 // publishes the same grammar even when called more than once.
 @export_abi
+fn ks_corner_register(state: KsGrammar) -> KsGrammar:
+	var next=state
+	let changed=ks_css_link(group: 4,web: true,edit state: next)
+	return next
+
+@export_abi
 fn ks_corner_link() -> bool:
-	return true
+	let state=ks_grammar_new()
+	return ks_corner_register(state).flags!=state.flags
+
+@export_abi
+fn ks_corner_dispatch(state: KsGrammar,web: bool,s: Slice[u8],edit values: Slice[u64]) -> bool:
+	facets fuel
+	return ks_corner_linked(state:,web:,css: s,edit dst: values)==0
 
 @export_abi
 fn ks_corner_shape_parse(linked: bool,s: Slice[u8],edit values: Slice[u64]) -> bool:
-	return linked and ks_corner_shape_check(s:,edit values:)==0
+	var state=ks_grammar_new()
+	if linked: state=ks_corner_register(state)
+	return ks_corner_dispatch(state:,web: true,s:,edit values:)
 
 @export_abi
 fn ks_corner_shape_default(edit values: Slice[u64]) -> bool:
@@ -162,17 +178,39 @@ fn ks_corner_shape_is_round(values: Slice[u64]) -> bool:
 fn ks_corner_shape_is_apple_continuous(values: Slice[u64]) -> bool:
 	return ks_corner_shape_kind(values)==2
 
+// KsCornerShape refers to the four live entries in the supplied corner table.
+@export_abi
+fn ks_corner_view(values: Slice[u64]) -> KsCornerShape:
+	let invalid=KsCornerShape(tl: 0xffffffff,tr: 0xffffffff,br: 0xffffffff,bl: 0xffffffff)
+	if values.len<4: return invalid
+	for i in 0..<4:
+		if values[i]>KS_CORNER_APPLE: return invalid
+	return KsCornerShape(tl: 0,tr: 1,br: 2,bl: 3)
+
+@export_abi
+fn ks_corner_at(values: Slice[u64],index: u32) -> KsCorner:
+	if index>=4 or index>=values.len or values[index]>KS_CORNER_APPLE: return KsCorner(tag: 2,exponentBits: 0)
+	return KsCorner(tag: as_u32(values[index]>>32),exponentBits: as_u32(values[index]))
+
+// The spelling and code tables share source order. The two origins
+// are CSS Borders 4 and Exact LLP 1077.
+fn ks_corner_keyword(i: u32) -> KsCornerKeyword:
+	var source: u32=0
+	if i==6: source=1
+	return KsCornerKeyword(name: i,corner: i,origin: source)
+
 // Return the packed value. The two strings have a single NUL separator.
 @export_abi
 fn ks_corner_keywords(i: u32,edit dst: Slice[u8]) -> u64:
 	if i>=7: return KS_CORNER_BAD
-	let span=ks_corner_word(i)
+	let entry=ks_corner_keyword(i)
+	let span=ks_corner_word(entry.name)
 	var p=num_bytes(edit dst:,pos: 0,s: KS_CORNER_WORDS.tail(span.first).take(span.count))
 	p=num_byte(edit dst:,pos: p,c: 0)
-	if i==6: p=num_bytes(edit dst:,pos: p,s: b"exact LLP 1077")
+	if entry.origin==1: p=num_bytes(edit dst:,pos: p,s: b"exact LLP 1077")
 	else: p=num_bytes(edit dst:,pos: p,s: b"css CSS Borders 4")
 	if p>as_u64(dst.len): return KS_CORNER_BAD
-	return ks_corner_code(i)
+	return ks_corner_code(entry.corner)
 
 @export_abi
 fn ks_corner_error(code: u32,edit dst: Slice[u8]) -> i64:

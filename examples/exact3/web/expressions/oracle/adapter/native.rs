@@ -11,7 +11,7 @@
                         &mut scratch, &mut [0;2], &mut dst).unwrap();
                     if n == -9 { break; }
                     if n == -1 {
-                        capacity = capacity.checked_mul(2).unwrap();
+                        capacity = crate::expr_k::grow(capacity);
                         continue;
                     }
                     dst.truncate(n.try_into().unwrap());

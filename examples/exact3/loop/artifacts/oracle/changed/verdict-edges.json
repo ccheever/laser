@@ -1,0 +1,24 @@
+{
+  "inputs": {
+    "oracle/retest.py": "324bf9d5210e6c1d996922cfa2b6760afd634f4c6e17c67214674d40dc35945b",
+    "oracle/verdict_edges.js": "00ff2035bb1de2cd6fa4419cad8eb635f23e2d67f9582f8b23b39015a92efd02",
+    "oracle/changed/verdict.tsv": "f6dc3f0248f965edb50599de5ef79c97ac2a3e55755c033c8481379712538a0c"
+  },
+  "refused": [
+    [
+      52,
+      "<",
+      "<="
+    ],
+    [
+      91,
+      "size==LO_ARTIFACTS_ABSENT",
+      "false"
+    ],
+    [
+      95,
+      ">",
+      ">="
+    ]
+  ]
+}

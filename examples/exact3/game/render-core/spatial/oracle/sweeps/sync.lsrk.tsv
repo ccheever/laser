@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+sync.lsrk	8	1	s.len<7	true	refused	3	if s.len<7: return 7
+sync.lsrk	8	1	s.len<7	false	refused	3	if s.len<7: return 7
+sync.lsrk	10	1	phase==0	false	refused	3	if phase==0:
+sync.lsrk	10	1	phase==0	true	refused	2	if phase==0:
+sync.lsrk	15	1	!=	==	refused	3	if rows.len!=0: s[3]=old+%1
+sync.lsrk	16	1	phase==1	true	refused	3	else if phase==1:
+sync.lsrk	17	1	live	true	refused	4	if live:
+sync.lsrk	17	1	live	false	refused	3	if live:
+sync.lsrk	20	1	result!=old	false	refused	4	if result!=old: s[0]=2
+sync.lsrk	20	1	result!=old	true	refused	2	if result!=old: s[0]=2
+sync.lsrk	23	1	result>0xffffffffffffffff-s[4] or s[5]==0xffffffffffffffff	true	refused	3	if result>0xffffffffffffffff-s[4] or s[5]==0xffffffffffffffff: return 7
+sync.lsrk	23	1	result>0xffffffffffffffff-s[4] or s[5]==0xffffffffffffffff	false	refused	3	if result>0xffffffffffffffff-s[4] or s[5]==0xffffffffffffffff: return 7
+sync.lsrk	23	1	>	>=	refused	3	if result>0xffffffffffffffff-s[4] or s[5]==0xffffffffffffffff: return 7
+sync.lsrk	28	1	==	!=	refused	3	else if phase==4:
+sync.lsrk	28	1	phase==4	true	refused	4	else if phase==4:
+sync.lsrk	28	1	phase==4	false	refused	3	else if phase==4:
+sync.lsrk	30	1	==	!=	refused	3	else if phase==5:
+sync.lsrk	34	1	phase!=3 and phase!=6	false	refused	3	else if phase!=3 and phase!=6:
+sync.lsrk	34	1	phase!=3 and phase!=6	true	refused	3	else if phase!=3 and phase!=6:
+sync.lsrk	34	1	!=	==	refused	3	else if phase!=3 and phase!=6:
+sync.lsrk	39	1	<	<=	SURVIVED	5	if phase<4:
+sync.lsrk	39	1	phase<4	false	refused	2	if phase<4:
+sync.lsrk	48	1	>=	>	refused	3	if phase>=4: s[0]=5
+sync.lsrk	55	1	<	<=	refused	1	for i in at..<ids.len:
+sync.lsrk	57	1	batch	false	refused	3	if batch:
+sync.lsrk	68	1	at>ids.len or kind>4	true	refused	4	if at>ids.len or kind>4: return 0
+sync.lsrk	69	1	kind>=3	true	refused	3	if kind>=3:
+sync.lsrk	69	1	>=	>	refused	3	if kind>=3:
+sync.lsrk	71	1	==	!=	refused	5	if kind==2:
+sync.lsrk	71	1	kind==2	true	refused	3	if kind==2:
+sync.lsrk	72	1	==	!=	refused	3	if at==ids.len: return 0
+sync.lsrk	72	1	at==ids.len	false	refused	4	if at==ids.len: return 0
+sync.lsrk	73	1	ids[at]==0xffffffff or inside	true	refused	3	if ids[at]==0xffffffff or inside: return 1
+sync.lsrk	82	1	>	>=	refused	3	if now>1 or p.settle>1: return 3
+sync.lsrk	82	1	now>1 or p.settle>1	true	refused	3	if now>1 or p.settle>1: return 3
+sync.lsrk	82	1	now>1 or p.settle>1	false	refused	3	if now>1 or p.settle>1: return 3
+sync.lsrk	83	1	p.settle==0	false	refused	4	if p.settle==0: return 0
+sync.lsrk	83	1	p.settle==0	true	refused	4	if p.settle==0: return 0
+sync.lsrk	90	1	order.len==4	false	refused	2	if order.len==4:
+sync.lsrk	90	1	order.len==4	true	refused	2	if order.len==4:

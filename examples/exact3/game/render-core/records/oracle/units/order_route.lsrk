@@ -1,0 +1,23 @@
+// include ../shared/registered.lsrk
+// include ../shared/slots.lsrk
+from "registered.lsrk" import rc_registration_new, rc_registration_set
+from "slots.lsrk" import rc_slots_new, rc_slot_commit
+
+pub fn test_rc_order_route() -> bool:
+	var slots=rc_slots_new(renderer: 88)
+	var header=rc_registration_new(renderer: 88,owner: 0)
+	let plain=RcOrderMode(spatial: 0)
+	let spatial=RcOrderMode(spatial: 1)
+	if rc_order_route(slots:,header:,index: 0,observer: plain)!=0: return false
+	if not rc_slot_commit(edit table: slots,header:): return false
+	if rc_order_route(slots:,header:,index: 0,observer: plain)!=1: return false
+	if rc_order_route(slots:,header:,index: 0,observer: spatial)!=2: return false
+	if not rc_registration_set(edit row: header,field: 4,enabled: true): return false
+	if rc_order_route(slots:,header:,index: 0,observer: spatial)!=6: return false
+	if rc_order_route(slots:,header:,index: 0,observer: plain)!=5: return false
+	if rc_order_route(slots:,header:,index: 0,observer: RcOrderMode(spatial: 2))!=0: return false
+	header.owner=1
+	if rc_order_route(slots:,header:,index: 0,observer: spatial)!=0: return false
+	header.owner=0
+	header.renderer=87
+	return rc_order_route(slots:,header:,index: 0,observer: plain)==0

@@ -1,3 +1,1286 @@
+pub fn test_efs_create_route_0() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 5, count: 0, source: false, result: 0): return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 5, count: 0, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_1() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 5, count: 0, source: false, result: 0): return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 5, count: 0, source: false, result: 0)!=true: return false
+	if s.request!=3: return false
+	if efs_win_create(edit s:, op: 5, count: 0, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_2() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 5, count: 0, source: false, result: 0): return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 5, count: 0, source: false, result: 0)!=true: return false
+	if s.request!=3: return false
+	if efs_win_create(edit s:, op: 5, count: 0, source: false, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_create_route_3() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 5, count: 1, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 5, count: 1, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_4() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 5, count: 1, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 5, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 5, count: 1, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_5() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 5, count: 1, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 5, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 5, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=3: return false
+	if efs_win_create(edit s:, op: 5, count: 1, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_6() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 5, count: 1, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 5, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 5, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=3: return false
+	if efs_win_create(edit s:, op: 5, count: 1, source: false, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_create_route_7() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_8() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_9() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_10() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_11() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=3: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_12() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=3: return false
+	if efs_win_create(edit s:, op: 5, count: 3, source: false, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_create_route_13() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 10, count: 0, source: false, result: 0): return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 0, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_14() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 10, count: 0, source: false, result: 0): return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 0, source: false, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_create_route_15() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 10, count: 1, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 1, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_16() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 10, count: 1, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 1, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_17() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 10, count: 1, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=5: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 1, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_18() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 10, count: 1, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=5: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 1, source: false, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_create_route_19() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_20() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_21() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_22() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_23() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_24() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_25() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=5: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_26() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=5: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 10, count: 3, source: false, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_create_route_27() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 3, count: 0, source: false, result: 0): return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 0, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_28() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 3, count: 0, source: false, result: 0): return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 0, source: false, result: 0)!=false: return false
+	return s.request==0 and s.error==101
+
+pub fn test_efs_create_route_29() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 3, count: 1, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 1, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_30() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 3, count: 1, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 1, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_31() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 3, count: 1, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=6: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 1, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_32() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 3, count: 1, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=6: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 1, source: false, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_create_route_33() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_34() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_35() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_36() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_37() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_38() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_39() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=6: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_40() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=6: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 3, count: 3, source: false, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_create_route_41() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 1, count: 0, source: false, result: 0): return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 0, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_42() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 1, count: 0, source: false, result: 0): return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 0, source: false, result: 0)!=false: return false
+	return s.request==0 and s.error==101
+
+pub fn test_efs_create_route_43() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 1, count: 1, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 1, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_44() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 1, count: 1, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 1, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_45() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 1, count: 1, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=8: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 1, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_46() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 1, count: 1, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=8: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=10: return false
+	if efs_win_create(edit s:, op: 1, count: 1, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_47() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 1, count: 1, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=8: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 1, source: false, result: 0)!=true: return false
+	if s.request!=10: return false
+	if efs_win_create(edit s:, op: 1, count: 1, source: false, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_create_route_48() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_49() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_50() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_51() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_52() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_53() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_54() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=8: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_55() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=8: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=10: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_56() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=8: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=true: return false
+	if s.request!=10: return false
+	if efs_win_create(edit s:, op: 1, count: 3, source: false, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_create_route_57() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 0, source: true, result: 0): return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 0, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_58() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 0, source: true, result: 0): return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 0, source: true, result: 0)!=false: return false
+	return s.request==0 and s.error==101
+
+pub fn test_efs_create_route_59() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_60() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_61() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=7: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_62() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=7: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=8: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_63() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=7: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=8: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=9: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_64() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=7: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=8: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=9: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_create_route_65() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_66() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_67() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_68() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_69() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_70() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_71() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=7: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_72() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=7: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=8: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_73() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=7: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=8: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=9: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_74() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=7: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=8: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=9: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_create_route_75() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 0, source: true, result: 0): return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 0, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_76() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 0, source: true, result: 0): return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 0, source: true, result: 0)!=false: return false
+	return s.request==0 and s.error==101
+
+pub fn test_efs_create_route_77() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_78() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_79() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=7: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_80() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 0)!=true: return false
+	if s.request!=7: return false
+	if efs_win_create(edit s:, op: 9, count: 1, source: true, result: 102)!=false: return false
+	return s.request==0 and s.error==102
+
+pub fn test_efs_create_route_81() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_82() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_83() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_84() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_85() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_86() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_87() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=7: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_create_route_88() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if not efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0): return false
+	if s.request!=1: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=1: return false
+	if s.index!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=2: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=0: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=4: return false
+	if s.index!=1: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 0)!=true: return false
+	if s.request!=7: return false
+	if efs_win_create(edit s:, op: 9, count: 3, source: true, result: 102)!=false: return false
+	return s.request==0 and s.error==102
+
+pub fn test_efs_route_stale() -> bool:
+	var s=EfsWinStep(request: 11, error: 7, index: 0)
+	if efs_win_create(edit s:, op: 1, count: 0, source: false, result: 0): return false
+	return s.request==11 and s.error==7
+
 pub fn test_efs_dirs_stale_0() -> bool:
 	var s=EfsWinStep(request: 0, error: 5, index: 0)
 	var a: FixedArray[u64, 2]=fixed_new()

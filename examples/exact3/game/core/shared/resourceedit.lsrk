@@ -1,0 +1,93 @@
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_find, gc_payload_write
+from "capture_ops.lsrk" import GcHistoryResource
+from "capture.lsrk" import GcCaptureRow
+from "resourceedit_ops.lsrk" import GcResourceAccess, gc_resource_open, gc_resource_close, gc_resource_touch
+
+// One editor stays paired with each registered live slot through
+// replacements and restores. The owner's reader count and frozen
+// flag come from the same world and are stable while a writer lives.
+pub record GcResourceEditor:
+	kind: u64
+	body: u32
+	serial: u64
+	held: u64
+	written: bool
+
+pub record GcResourceMut:
+	slot: u32
+	ticket: u64
+	status: u32
+
+pub fn gc_edit_cell(kind: u64, body: u32) -> GcResourceEditor:
+	return GcResourceEditor(kind:, body:, serial: 0, held: 0, written: false)
+
+pub fn gc_edit_begin(edit editors: Arena[GcResourceEditor], edit live: Arena[GcCaptureRow], slot: u32, readers: u64, frozen: bool) -> GcResourceMut:
+	let bad=GcResourceMut(slot:, ticket: 0, status: 9)
+	if slot>=editors.len or slot>=live.len: return bad
+	var editor=editors.at(slot)
+	let row=live.at(slot)
+	if editor.kind!=row.item.root.kind or editor.body<1 or editor.body>3: return bad
+	let opened=gc_resource_open(holds: editor.held, write: true, frozen:, content: row.content, available: readers==0, present: row.item.root.generation!=0)
+	if opened.status!=0: return GcResourceMut(slot:, ticket: 0, status: opened.status)
+	if editor.serial==18446744073709551615: return bad
+	editor.serial+=1
+	editor.held=opened.holds
+	editor.written=false
+	editors[slot]=editor
+	return GcResourceMut(slot:, ticket: editor.serial, status: 0)
+
+fn gc_edit_matches(editor: GcResourceEditor, loan: GcResourceMut) -> bool:
+	return loan.status==0 and editor.held!=0 and editor.serial==loan.ticket
+
+pub fn gc_edit_end(edit editors: Arena[GcResourceEditor], loan: GcResourceMut) -> bool:
+	if loan.slot>=editors.len: return false
+	var editor=editors.at(loan.slot)
+	if not gc_edit_matches(editor:, loan:): return false
+	let closed=gc_resource_close(holds: editor.held, write: true)
+	if closed.status!=0: return false
+	editor.held=closed.holds
+	editors[loan.slot]=editor
+	return true
+
+// The caller names a typed element. The vector length cannot be
+// overwritten. Table retains raw f32 bits until canonical encoding.
+// On first access the stamp and cache change before a possible clone
+// failure, exactly as DerefMut does. A failed clone never grants a
+// second mutable dereference into the shared value.
+pub fn gc_edit_assign(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit editors: Arena[GcResourceEditor], edit live: Arena[GcCaptureRow], loan: GcResourceMut, revision: u64, index, bits: u32) -> bool:
+	facets fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	let slot=loan.slot
+	if slot>=editors.len or slot>=live.len: return false
+	var editor=editors.at(slot)
+	if not gc_edit_matches(editor:, loan:): return false
+	var row=live.at(slot)
+	var root=row.item.root
+	if root.kind!=editor.kind or row.content: return false
+	let cell=gc_payload_find(edit cells:, root:)
+	let touch=gc_resource_touch(written: editor.written, strong: cell.claims, weak: 0)
+	if touch==3: return false
+	var at: u32=0
+	var width: u32=1
+	if editor.body==3:
+		if cell.size!=1 or index!=0: return false
+	else:
+		if editor.body==1: width=4
+		if cell.size<4 or index>=(cell.size-4)/width: return false
+		at=4+index*width
+	if width==1 and bits>255: return false
+	if touch!=0:
+		editor.written=true
+		editors[slot]=editor
+		row.item.revision=revision
+		row.hashed=false
+		row.item.digest=0
+		live[slot]=row
+	for i in 0..<width:
+		if pool.used>pool.limit or pool.used>bytes.len: return false
+		let byte=as_u8((bits>>(8*i))&255)
+		if not gc_payload_write(edit pool:, edit cells:, edit bytes:, edit root:, index: at+i, value: byte): return false
+	row.item.root=root
+	live[slot]=row
+	return true

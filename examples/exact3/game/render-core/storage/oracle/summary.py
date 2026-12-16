@@ -1,6 +1,7 @@
 """Recompute paired elapsed changes and per-process memory from the raw CSV."""
 from pathlib import Path
 import csv
+import sys
 import random
 from statistics import median
 
@@ -12,12 +13,12 @@ def interval(rows, numerator, denominator):
     draws=sorted(median(rng.choices(change,k=len(rows))) for _ in range(10000))
     return f'{median(change):+.2f} [{draws[250]:+.2f}, {draws[9749]:+.2f}]'
 
-def summarize():
+def summarize(series="catalog"):
     arms=['shipping','matched','section','integrated']
-    with (base/'profile-claims.csv').open() as f:
+    with (base/f'profile-{series}.csv').open() as f:
         profile=list(csv.DictReader(f))
     for workload in ['mirror','order','fragmented','settlement','owners']:
-        with (base/(workload+'-claims.csv')).open() as f:
+        with (base/(workload+f'-{series}.csv')).open() as f:
             data=list(csv.reader(f))[1:]
         rows=[list(map(int,r[:8])) for r in data]
         assert [r[0] for r in rows]==list(range(21))
@@ -34,4 +35,4 @@ def summarize():
         print(*memory,calls)
 
 if __name__=='__main__':
-    summarize()
+    summarize(*sys.argv[1:])

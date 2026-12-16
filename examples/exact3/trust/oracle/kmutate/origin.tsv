@@ -1,0 +1,407 @@
+file	line	class	was	became	result	seconds	source
+origin.lsrk	4	1	>=	>	refused	9	return x>=48 and x<=57
+origin.lsrk	4	1	<=	<	refused	9	return x>=48 and x<=57
+origin.lsrk	4	1	and	or	refused	8	return x>=48 and x<=57
+origin.lsrk	4	3	48	47	SURVIVED	7	return x>=48 and x<=57
+origin.lsrk	4	3	57	56	refused	7	return x>=48 and x<=57
+origin.lsrk	4	3	48	49	refused	9	return x>=48 and x<=57
+origin.lsrk	4	3	57	58	refused	8	return x>=48 and x<=57
+origin.lsrk	8	2	|	&	refused	9	let y=x|32
+origin.lsrk	8	3	32	31	refused	11	let y=x|32
+origin.lsrk	8	3	32	33	refused	9	let y=x|32
+origin.lsrk	9	1	<=	<	refused	10	return y>=97 and y<=122
+origin.lsrk	9	1	and	or	refused	8	return y>=97 and y<=122
+origin.lsrk	9	1	>=	>	refused	7	return y>=97 and y<=122
+origin.lsrk	9	3	97	96	SURVIVED	8	return y>=97 and y<=122
+origin.lsrk	9	3	97	98	refused	8	return y>=97 and y<=122
+origin.lsrk	9	3	122	123	refused	11	return y>=97 and y<=122
+origin.lsrk	9	3	122	121	refused	9	return y>=97 and y<=122
+origin.lsrk	13	2	|	&	refused	8	let y=x|32
+origin.lsrk	13	3	32	31	refused	7	let y=x|32
+origin.lsrk	13	3	32	33	refused	10	let y=x|32
+origin.lsrk	14	1	<=	<	refused	9	return trust_digit(x:) or (y>=97 and y<=102)
+origin.lsrk	14	1	>=	>	refused	9	return trust_digit(x:) or (y>=97 and y<=102)
+origin.lsrk	14	1	and	or	refused	8	return trust_digit(x:) or (y>=97 and y<=102)
+origin.lsrk	14	1	or	and	refused	8	return trust_digit(x:) or (y>=97 and y<=102)
+origin.lsrk	14	3	102	101	refused	7	return trust_digit(x:) or (y>=97 and y<=102)
+origin.lsrk	14	3	97	96	SURVIVED	8	return trust_digit(x:) or (y>=97 and y<=102)
+origin.lsrk	14	3	102	103	refused	8	return trust_digit(x:) or (y>=97 and y<=102)
+origin.lsrk	14	3	97	98	refused	10	return trust_digit(x:) or (y>=97 and y<=102)
+origin.lsrk	19	1	<	<=	refused	0	for part in 0..<4:
+origin.lsrk	19	3	4	5	refused	8	for part in 0..<4:
+origin.lsrk	19	3	4	3	refused	10	for part in 0..<4:
+origin.lsrk	21	3	0	1	refused	8	var n: u32=0
+origin.lsrk	22	1	and	or	refused	8	while i<end and trust_digit(x: s[i]):
+origin.lsrk	22	1	<	<=	SURVIVED	8	while i<end and trust_digit(x: s[i]):
+origin.lsrk	22	1	i<end and trust_digit(x: s[i])	false	refused	7	while i<end and trust_digit(x: s[i]):
+origin.lsrk	23	2	-	+	refused	9	n=n*10+(as_u32(s[i])-48)
+origin.lsrk	23	2	+	-	refused	8	n=n*10+(as_u32(s[i])-48)
+origin.lsrk	23	3	48	47	refused	7	n=n*10+(as_u32(s[i])-48)
+origin.lsrk	23	3	10	11	refused	8	n=n*10+(as_u32(s[i])-48)
+origin.lsrk	23	3	10	9	refused	7	n=n*10+(as_u32(s[i])-48)
+origin.lsrk	23	3	48	49	refused	9	n=n*10+(as_u32(s[i])-48)
+origin.lsrk	24	1	n>255	false	refused	9	if n>255: return false
+origin.lsrk	24	1	n>255	true	refused	9	if n>255: return false
+origin.lsrk	24	1	>	>=	refused	8	if n>255: return false
+origin.lsrk	24	1	false	true	refused	8	if n>255: return false
+origin.lsrk	24	3	255	256	refused	7	if n>255: return false
+origin.lsrk	24	3	255	254	refused	7	if n>255: return false
+origin.lsrk	25	3	1	0	timeout	1200	i+=1
+origin.lsrk	25	3	1	2	refused	8	i+=1
+origin.lsrk	26	1	or	and	refused	9	if at==i or (s[at]==48 and i-at>1): return false
+origin.lsrk	26	1	false	true	refused	9	if at==i or (s[at]==48 and i-at>1): return false
+origin.lsrk	26	1	at==i or (s[at]==48 and i-at>1)	false	refused	8	if at==i or (s[at]==48 and i-at>1): return false
+origin.lsrk	26	1	==	!=	refused	8	if at==i or (s[at]==48 and i-at>1): return false
+origin.lsrk	26	1	and	or	refused	8	if at==i or (s[at]==48 and i-at>1): return false
+origin.lsrk	26	1	>	>=	refused	7	if at==i or (s[at]==48 and i-at>1): return false
+origin.lsrk	26	1	at==i or (s[at]==48 and i-at>1)	true	refused	10	if at==i or (s[at]==48 and i-at>1): return false
+origin.lsrk	26	1	==	!=	refused	8	if at==i or (s[at]==48 and i-at>1): return false
+origin.lsrk	26	2	-	+	refused	8	if at==i or (s[at]==48 and i-at>1): return false
+origin.lsrk	26	3	1	2	refused	8	if at==i or (s[at]==48 and i-at>1): return false
+origin.lsrk	26	3	48	47	refused	8	if at==i or (s[at]==48 and i-at>1): return false
+origin.lsrk	26	3	48	49	refused	9	if at==i or (s[at]==48 and i-at>1): return false
+origin.lsrk	26	3	1	0	refused	11	if at==i or (s[at]==48 and i-at>1): return false
+origin.lsrk	27	1	<	<=	refused	8	if part<3:
+origin.lsrk	27	1	part<3	true	refused	7	if part<3:
+origin.lsrk	27	1	part<3	false	refused	7	if part<3:
+origin.lsrk	27	3	3	4	refused	7	if part<3:
+origin.lsrk	27	3	3	2	refused	9	if part<3:
+origin.lsrk	28	1	or	and	SURVIVED	9	if i==end or s[i]!=46: return false
+origin.lsrk	28	1	!=	==	refused	9	if i==end or s[i]!=46: return false
+origin.lsrk	28	1	i==end or s[i]!=46	false	SURVIVED	8	if i==end or s[i]!=46: return false
+origin.lsrk	28	1	i==end or s[i]!=46	true	refused	8	if i==end or s[i]!=46: return false
+origin.lsrk	28	1	false	true	refused	7	if i==end or s[i]!=46: return false
+origin.lsrk	28	1	==	!=	refused	10	if i==end or s[i]!=46: return false
+origin.lsrk	28	3	46	47	refused	7	if i==end or s[i]!=46: return false
+origin.lsrk	28	3	46	45	refused	10	if i==end or s[i]!=46: return false
+origin.lsrk	29	3	1	0	refused	8	i+=1
+origin.lsrk	29	3	1	2	refused	8	i+=1
+origin.lsrk	30	1	==	!=	refused	9	return i==end
+origin.lsrk	35	3	0	1	refused	8	var words: u32=0
+origin.lsrk	36	1	false	true	refused	9	var gap=false
+origin.lsrk	37	1	==	!=	refused	8	if i==end: return false
+origin.lsrk	37	1	i==end	true	refused	8	if i==end: return false
+origin.lsrk	37	1	false	true	refused	8	if i==end: return false
+origin.lsrk	37	1	i==end	false	SURVIVED	8	if i==end: return false
+origin.lsrk	38	1	s[i]==58	true	refused	9	if s[i]==58:
+origin.lsrk	38	1	s[i]==58	false	refused	9	if s[i]==58:
+origin.lsrk	38	1	==	!=	refused	8	if s[i]==58:
+origin.lsrk	38	3	58	59	refused	7	if s[i]==58:
+origin.lsrk	38	3	58	57	refused	9	if s[i]==58:
+origin.lsrk	39	1	end-i<2 or s[i+1]!=58	false	refused	10	if end-i<2 or s[i+1]!=58: return false
+origin.lsrk	39	1	!=	==	refused	8	if end-i<2 or s[i+1]!=58: return false
+origin.lsrk	39	1	end-i<2 or s[i+1]!=58	true	refused	8	if end-i<2 or s[i+1]!=58: return false
+origin.lsrk	39	1	<	<=	refused	8	if end-i<2 or s[i+1]!=58: return false
+origin.lsrk	39	1	or	and	refused	7	if end-i<2 or s[i+1]!=58: return false
+origin.lsrk	39	1	false	true	refused	8	if end-i<2 or s[i+1]!=58: return false
+origin.lsrk	39	2	-	+	SURVIVED	7	if end-i<2 or s[i+1]!=58: return false
+origin.lsrk	39	2	+	-	refused	8	if end-i<2 or s[i+1]!=58: return false
+origin.lsrk	39	3	58	57	refused	7	if end-i<2 or s[i+1]!=58: return false
+origin.lsrk	39	3	2	1	SURVIVED	8	if end-i<2 or s[i+1]!=58: return false
+origin.lsrk	39	3	1	2	refused	9	if end-i<2 or s[i+1]!=58: return false
+origin.lsrk	39	3	58	59	refused	11	if end-i<2 or s[i+1]!=58: return false
+origin.lsrk	39	3	2	3	refused	9	if end-i<2 or s[i+1]!=58: return false
+origin.lsrk	39	3	1	0	refused	9	if end-i<2 or s[i+1]!=58: return false
+origin.lsrk	40	3	2	3	refused	10	i+=2
+origin.lsrk	40	3	2	1	refused	9	i+=2
+origin.lsrk	41	1	true	false	refused	7	gap=true
+origin.lsrk	42	1	i<end	false	refused	8	while i<end:
+origin.lsrk	42	1	<	<=	refused	8	while i<end:
+origin.lsrk	44	1	<	<=	SURVIVED	8	while i<end and trust_hexdigit(x: s[i]):
+origin.lsrk	44	1	and	or	refused	8	while i<end and trust_hexdigit(x: s[i]):
+origin.lsrk	44	1	i<end and trust_hexdigit(x: s[i])	false	refused	8	while i<end and trust_hexdigit(x: s[i]):
+origin.lsrk	45	3	1	2	refused	10	i+=1
+origin.lsrk	45	3	1	0	timeout	1200	i+=1
+origin.lsrk	46	1	i==at or i-at>4	true	refused	9	if i==at or i-at>4: return false
+origin.lsrk	46	1	or	and	refused	9	if i==at or i-at>4: return false
+origin.lsrk	46	1	>	>=	refused	9	if i==at or i-at>4: return false
+origin.lsrk	46	1	false	true	refused	9	if i==at or i-at>4: return false
+origin.lsrk	46	1	i==at or i-at>4	false	refused	8	if i==at or i-at>4: return false
+origin.lsrk	46	1	==	!=	refused	8	if i==at or i-at>4: return false
+origin.lsrk	46	2	-	+	refused	7	if i==at or i-at>4: return false
+origin.lsrk	46	3	4	5	refused	8	if i==at or i-at>4: return false
+origin.lsrk	46	3	4	3	refused	9	if i==at or i-at>4: return false
+origin.lsrk	47	1	<	<=	SURVIVED	8	if i<end and s[i]==46:
+origin.lsrk	47	1	i<end and s[i]==46	true	refused	8	if i<end and s[i]==46:
+origin.lsrk	47	1	and	or	refused	7	if i<end and s[i]==46:
+origin.lsrk	47	1	i<end and s[i]==46	false	refused	8	if i<end and s[i]==46:
+origin.lsrk	47	1	==	!=	refused	8	if i<end and s[i]==46:
+origin.lsrk	47	3	46	45	refused	7	if i<end and s[i]==46:
+origin.lsrk	47	3	46	47	refused	8	if i<end and s[i]==46:
+origin.lsrk	48	1	not trust_ipv4(s:,start: at,end:)	true	refused	9	if not trust_ipv4(s:,start: at,end:): return false
+origin.lsrk	48	1	not	(removed)	refused	7	if not trust_ipv4(s:,start: at,end:): return false
+origin.lsrk	48	1	not trust_ipv4(s:,start: at,end:)	false	refused	8	if not trust_ipv4(s:,start: at,end:): return false
+origin.lsrk	48	1	false	true	refused	7	if not trust_ipv4(s:,start: at,end:): return false
+origin.lsrk	49	3	2	3	refused	10	words+=2
+origin.lsrk	49	3	2	1	refused	9	words+=2
+origin.lsrk	51	3	1	2	refused	7	words+=1
+origin.lsrk	51	3	1	0	refused	9	words+=1
+origin.lsrk	52	1	i==end	false	refused	10	if i==end: break
+origin.lsrk	52	1	i==end	true	refused	8	if i==end: break
+origin.lsrk	52	1	==	!=	refused	8	if i==end: break
+origin.lsrk	53	1	s[i]!=58	true	refused	9	if s[i]!=58: return false
+origin.lsrk	53	1	!=	==	refused	9	if s[i]!=58: return false
+origin.lsrk	53	1	false	true	SURVIVED	9	if s[i]!=58: return false
+origin.lsrk	53	1	s[i]!=58	false	SURVIVED	8	if s[i]!=58: return false
+origin.lsrk	53	3	58	57	refused	7	if s[i]!=58: return false
+origin.lsrk	53	3	58	59	refused	10	if s[i]!=58: return false
+origin.lsrk	54	3	1	2	refused	8	i+=1
+origin.lsrk	54	3	1	0	refused	8	i+=1
+origin.lsrk	55	1	i==end	true	refused	10	if i==end: return false
+origin.lsrk	55	1	i==end	false	SURVIVED	9	if i==end: return false
+origin.lsrk	55	1	==	!=	refused	8	if i==end: return false
+origin.lsrk	55	1	false	true	refused	8	if i==end: return false
+origin.lsrk	56	1	==	!=	refused	8	if s[i]==58:
+origin.lsrk	56	1	s[i]==58	false	refused	8	if s[i]==58:
+origin.lsrk	56	1	s[i]==58	true	refused	8	if s[i]==58:
+origin.lsrk	56	3	58	57	refused	8	if s[i]==58:
+origin.lsrk	56	3	58	59	refused	10	if s[i]==58:
+origin.lsrk	57	1	gap	false	refused	9	if gap: return false
+origin.lsrk	57	1	gap	true	refused	8	if gap: return false
+origin.lsrk	57	1	false	true	refused	7	if gap: return false
+origin.lsrk	58	1	true	false	refused	9	gap=true
+origin.lsrk	59	3	1	0	refused	7	i+=1
+origin.lsrk	59	3	1	2	refused	9	i+=1
+origin.lsrk	60	1	gap	false	refused	9	if gap: return words<8
+origin.lsrk	60	1	<	<=	refused	8	if gap: return words<8
+origin.lsrk	60	1	gap	true	refused	7	if gap: return words<8
+origin.lsrk	60	3	8	7	refused	8	if gap: return words<8
+origin.lsrk	60	3	8	9	refused	7	if gap: return words<8
+origin.lsrk	61	1	==	!=	refused	8	return words==8
+origin.lsrk	61	3	8	7	refused	7	return words==8
+origin.lsrk	61	3	8	9	refused	10	return words==8
+origin.lsrk	66	1	==	!=	refused	9	if last>start and s[last-1]==46: last-=1
+origin.lsrk	66	1	last>start and s[last-1]==46	true	refused	9	if last>start and s[last-1]==46: last-=1
+origin.lsrk	66	1	>	>=	SURVIVED	8	if last>start and s[last-1]==46: last-=1
+origin.lsrk	66	1	last>start and s[last-1]==46	false	refused	8	if last>start and s[last-1]==46: last-=1
+origin.lsrk	66	1	and	or	refused	8	if last>start and s[last-1]==46: last-=1
+origin.lsrk	66	2	-	+	refused	8	if last>start and s[last-1]==46: last-=1
+origin.lsrk	66	3	46	45	refused	7	if last>start and s[last-1]==46: last-=1
+origin.lsrk	66	3	1	0	refused	7	if last>start and s[last-1]==46: last-=1
+origin.lsrk	66	3	1	2	refused	7	if last>start and s[last-1]==46: last-=1
+origin.lsrk	66	3	1	2	refused	11	if last>start and s[last-1]==46: last-=1
+origin.lsrk	66	3	46	47	refused	9	if last>start and s[last-1]==46: last-=1
+origin.lsrk	66	3	1	0	refused	8	if last>start and s[last-1]==46: last-=1
+origin.lsrk	67	1	last==start or last-start>253	false	refused	9	if last==start or last-start>253: return false
+origin.lsrk	67	1	or	and	refused	9	if last==start or last-start>253: return false
+origin.lsrk	67	1	last==start or last-start>253	true	refused	9	if last==start or last-start>253: return false
+origin.lsrk	67	1	==	!=	refused	9	if last==start or last-start>253: return false
+origin.lsrk	67	1	false	true	refused	9	if last==start or last-start>253: return false
+origin.lsrk	67	1	>	>=	refused	7	if last==start or last-start>253: return false
+origin.lsrk	67	2	-	+	refused	8	if last==start or last-start>253: return false
+origin.lsrk	67	3	253	252	refused	8	if last==start or last-start>253: return false
+origin.lsrk	67	3	253	254	refused	9	if last==start or last-start>253: return false
+origin.lsrk	68	3	0	1	refused	8	var count: u32=0
+origin.lsrk	69	1	<	<=	refused	0	for i in start..<last:
+origin.lsrk	71	1	==	!=	refused	9	if x==46:
+origin.lsrk	71	1	x==46	true	refused	8	if x==46:
+origin.lsrk	71	1	x==46	false	refused	8	if x==46:
+origin.lsrk	71	3	46	45	refused	8	if x==46:
+origin.lsrk	71	3	46	47	refused	8	if x==46:
+origin.lsrk	72	1	count==0 or s[i-1]==45	false	refused	9	if count==0 or s[i-1]==45: return false
+origin.lsrk	72	1	or	and	refused	10	if count==0 or s[i-1]==45: return false
+origin.lsrk	72	1	count==0 or s[i-1]==45	true	refused	10	if count==0 or s[i-1]==45: return false
+origin.lsrk	72	1	==	!=	refused	8	if count==0 or s[i-1]==45: return false
+origin.lsrk	72	1	false	true	refused	8	if count==0 or s[i-1]==45: return false
+origin.lsrk	72	1	==	!=	refused	8	if count==0 or s[i-1]==45: return false
+origin.lsrk	72	2	-	+	refused	7	if count==0 or s[i-1]==45: return false
+origin.lsrk	72	3	1	2	refused	8	if count==0 or s[i-1]==45: return false
+origin.lsrk	72	3	0	1	refused	9	if count==0 or s[i-1]==45: return false
+origin.lsrk	72	3	45	44	refused	10	if count==0 or s[i-1]==45: return false
+origin.lsrk	72	3	45	46	refused	9	if count==0 or s[i-1]==45: return false
+origin.lsrk	72	3	1	0	refused	8	if count==0 or s[i-1]==45: return false
+origin.lsrk	73	3	0	1	refused	10	count=0
+origin.lsrk	75	1	==	!=	refused	9	if x==45:
+origin.lsrk	75	1	x==45	false	refused	7	if x==45:
+origin.lsrk	75	1	x==45	true	refused	7	if x==45:
+origin.lsrk	75	3	45	46	refused	10	if x==45:
+origin.lsrk	75	3	45	44	refused	8	if x==45:
+origin.lsrk	76	1	==	!=	refused	9	if count==0: return false
+origin.lsrk	76	1	false	true	refused	8	if count==0: return false
+origin.lsrk	76	1	count==0	true	refused	8	if count==0: return false
+origin.lsrk	76	1	count==0	false	refused	8	if count==0: return false
+origin.lsrk	76	3	0	1	refused	7	if count==0: return false
+origin.lsrk	77	1	not trust_digit(x:) and not trust_alpha(x:)	false	refused	9	else if not trust_digit(x:) and not trust_alpha(x:): return false
+origin.lsrk	77	1	and	or	refused	9	else if not trust_digit(x:) and not trust_alpha(x:): return false
+origin.lsrk	77	1	not	(removed)	refused	9	else if not trust_digit(x:) and not trust_alpha(x:): return false
+origin.lsrk	77	1	not trust_digit(x:) and not trust_alpha(x:)	true	refused	8	else if not trust_digit(x:) and not trust_alpha(x:): return false
+origin.lsrk	77	1	false	true	refused	8	else if not trust_digit(x:) and not trust_alpha(x:): return false
+origin.lsrk	77	1	not	(removed)	refused	7	else if not trust_digit(x:) and not trust_alpha(x:): return false
+origin.lsrk	78	3	1	2	refused	10	count+=1
+origin.lsrk	78	3	1	0	refused	7	count+=1
+origin.lsrk	79	1	>	>=	refused	9	if count>63: return false
+origin.lsrk	79	1	count>63	false	refused	8	if count>63: return false
+origin.lsrk	79	1	false	true	refused	8	if count>63: return false
+origin.lsrk	79	1	count>63	true	refused	8	if count>63: return false
+origin.lsrk	79	3	63	62	refused	8	if count>63: return false
+origin.lsrk	79	3	63	64	refused	11	if count>63: return false
+origin.lsrk	80	1	>	>=	SURVIVED	8	return count>0 and s[last-1]!=45
+origin.lsrk	80	1	and	or	refused	8	return count>0 and s[last-1]!=45
+origin.lsrk	80	1	!=	==	refused	9	return count>0 and s[last-1]!=45
+origin.lsrk	80	2	-	+	refused	7	return count>0 and s[last-1]!=45
+origin.lsrk	80	3	1	2	refused	7	return count>0 and s[last-1]!=45
+origin.lsrk	80	3	0	1	refused	7	return count>0 and s[last-1]!=45
+origin.lsrk	80	3	45	46	refused	9	return count>0 and s[last-1]!=45
+origin.lsrk	80	3	45	44	refused	10	return count>0 and s[last-1]!=45
+origin.lsrk	80	3	1	0	refused	10	return count>0 and s[last-1]!=45
+origin.lsrk	85	1	need>2	false	refused	10	if need>2: return 255
+origin.lsrk	85	1	need>2	true	refused	8	if need>2: return 255
+origin.lsrk	85	1	>	>=	refused	8	if need>2: return 255
+origin.lsrk	85	3	255	256	refused	8	if need>2: return 255
+origin.lsrk	85	3	2	1	refused	10	if need>2: return 255
+origin.lsrk	85	3	255	254	refused	9	if need>2: return 255
+origin.lsrk	85	3	2	3	refused	9	if need>2: return 255
+origin.lsrk	88	1	<	<=	refused	0	for i in 0..<s.len:
+origin.lsrk	90	1	left>0	true	refused	9	if left>0:
+origin.lsrk	90	1	left>0	false	refused	10	if left>0:
+origin.lsrk	90	1	>	>=	refused	8	if left>0:
+origin.lsrk	90	3	0	1	refused	7	if left>0:
+origin.lsrk	91	1	not	(removed)	refused	8	if not trust_hexdigit(x:): return 255
+origin.lsrk	91	1	not trust_hexdigit(x:)	true	refused	7	if not trust_hexdigit(x:): return 255
+origin.lsrk	91	1	not trust_hexdigit(x:)	false	refused	8	if not trust_hexdigit(x:): return 255
+origin.lsrk	91	3	255	254	refused	9	if not trust_hexdigit(x:): return 255
+origin.lsrk	91	3	255	256	refused	9	if not trust_hexdigit(x:): return 255
+origin.lsrk	92	3	1	2	refused	10	left-=1
+origin.lsrk	92	3	1	0	refused	10	left-=1
+origin.lsrk	93	1	x==37	true	refused	9	else if x==37:
+origin.lsrk	93	1	==	!=	refused	9	else if x==37:
+origin.lsrk	93	1	x==37	false	refused	8	else if x==37:
+origin.lsrk	93	3	37	38	refused	8	else if x==37:
+origin.lsrk	93	3	37	36	refused	10	else if x==37:
+origin.lsrk	94	3	2	1	refused	9	left=2
+origin.lsrk	94	3	2	3	refused	8	left=2
+origin.lsrk	95	1	and	or	refused	8	else if not trust_digit(x:) and not trust_alpha(x:):
+origin.lsrk	95	1	not	(removed)	refused	8	else if not trust_digit(x:) and not trust_alpha(x:):
+origin.lsrk	95	1	not	(removed)	refused	8	else if not trust_digit(x:) and not trust_alpha(x:):
+origin.lsrk	95	1	not trust_digit(x:) and not trust_alpha(x:)	true	refused	8	else if not trust_digit(x:) and not trust_alpha(x:):
+origin.lsrk	95	1	not trust_digit(x:) and not trust_alpha(x:)	false	refused	8	else if not trust_digit(x:) and not trust_alpha(x:):
+origin.lsrk	96	1	false	true	refused	8	var found=false
+origin.lsrk	97	1	<	<=	refused	0	for j in 0..<punct.len:
+origin.lsrk	98	1	==	!=	refused	9	if punct[j]==x: found=true
+origin.lsrk	98	1	punct[j]==x	false	refused	9	if punct[j]==x: found=true
+origin.lsrk	98	1	true	false	refused	7	if punct[j]==x: found=true
+origin.lsrk	98	1	punct[j]==x	true	refused	8	if punct[j]==x: found=true
+origin.lsrk	99	1	not found	true	refused	9	if not found: return 255
+origin.lsrk	99	1	not	(removed)	refused	9	if not found: return 255
+origin.lsrk	99	1	not found	false	refused	7	if not found: return 255
+origin.lsrk	99	3	255	254	SURVIVED	9	if not found: return 255
+origin.lsrk	99	3	255	256	SURVIVED	10	if not found: return 255
+origin.lsrk	104	1	==	!=	refused	8	return trust_path_part(s: s.tail(start),need: 0)==0
+origin.lsrk	104	3	0	1	refused	8	return trust_path_part(s: s.tail(start),need: 0)==0
+origin.lsrk	104	3	0	1	refused	11	return trust_path_part(s: s.tail(start),need: 0)==0
+origin.lsrk	109	3	8	9	refused	8	var start: u32=8
+origin.lsrk	109	3	8	7	refused	8	var start: u32=8
+origin.lsrk	110	1	>=	>	SURVIVED	9	if s.len>=7 and s.eq_at(0,b"http://"):
+origin.lsrk	110	1	and	or	refused	8	if s.len>=7 and s.eq_at(0,b"http://"):
+origin.lsrk	110	1	s.len>=7 and s.eq_at(0,b"http://")	true	refused	8	if s.len>=7 and s.eq_at(0,b"http://"):
+origin.lsrk	110	1	s.len>=7 and s.eq_at(0,b"http://")	false	refused	8	if s.len>=7 and s.eq_at(0,b"http://"):
+origin.lsrk	110	3	7	8	SURVIVED	9	if s.len>=7 and s.eq_at(0,b"http://"):
+origin.lsrk	110	3	0	1	refused	8	if s.len>=7 and s.eq_at(0,b"http://"):
+origin.lsrk	110	3	7	6	SURVIVED	11	if s.len>=7 and s.eq_at(0,b"http://"):
+origin.lsrk	111	1	not	(removed)	refused	9	if not allow: return false
+origin.lsrk	111	1	not allow	false	refused	8	if not allow: return false
+origin.lsrk	111	1	not allow	true	refused	8	if not allow: return false
+origin.lsrk	111	1	false	true	refused	8	if not allow: return false
+origin.lsrk	112	3	7	8	refused	8	start=7
+origin.lsrk	112	3	7	6	refused	8	start=7
+origin.lsrk	113	1	or	and	refused	9	else if s.len<8 or not s.eq_at(0,b"https://"): return false
+origin.lsrk	113	1	s.len<8 or not s.eq_at(0,b"https://")	true	refused	8	else if s.len<8 or not s.eq_at(0,b"https://"): return false
+origin.lsrk	113	1	not	(removed)	refused	7	else if s.len<8 or not s.eq_at(0,b"https://"): return false
+origin.lsrk	113	1	false	true	refused	7	else if s.len<8 or not s.eq_at(0,b"https://"): return false
+origin.lsrk	113	1	<	<=	SURVIVED	8	else if s.len<8 or not s.eq_at(0,b"https://"): return false
+origin.lsrk	113	1	s.len<8 or not s.eq_at(0,b"https://")	false	refused	10	else if s.len<8 or not s.eq_at(0,b"https://"): return false
+origin.lsrk	113	3	0	1	refused	8	else if s.len<8 or not s.eq_at(0,b"https://"): return false
+origin.lsrk	113	3	8	7	refused	7	else if s.len<8 or not s.eq_at(0,b"https://"): return false
+origin.lsrk	113	3	8	9	SURVIVED	10	else if s.len<8 or not s.eq_at(0,b"https://"): return false
+origin.lsrk	116	1	false	true	refused	7	var port=false
+origin.lsrk	117	1	and	or	refused	9	while end<s.len and s[end]!=47:
+origin.lsrk	117	1	!=	==	refused	9	while end<s.len and s[end]!=47:
+origin.lsrk	117	1	<	<=	refused	7	while end<s.len and s[end]!=47:
+origin.lsrk	117	1	end<s.len and s[end]!=47	false	refused	8	while end<s.len and s[end]!=47:
+origin.lsrk	117	3	47	46	refused	8	while end<s.len and s[end]!=47:
+origin.lsrk	117	3	47	48	refused	9	while end<s.len and s[end]!=47:
+origin.lsrk	118	1	s[end]==58	true	refused	9	if s[end]==58:
+origin.lsrk	118	1	s[end]==58	false	refused	9	if s[end]==58:
+origin.lsrk	118	1	==	!=	refused	8	if s[end]==58:
+origin.lsrk	118	3	58	59	refused	8	if s[end]==58:
+origin.lsrk	118	3	58	57	refused	8	if s[end]==58:
+origin.lsrk	120	1	true	false	refused	9	port=true
+origin.lsrk	121	3	1	0	timeout	1200	end+=1
+origin.lsrk	121	3	1	2	refused	10	end+=1
+origin.lsrk	122	1	==	!=	refused	9	if end==start or not trust_path(s:,start: end): return false
+origin.lsrk	122	1	end==start or not trust_path(s:,start: end)	true	refused	8	if end==start or not trust_path(s:,start: end): return false
+origin.lsrk	122	1	not	(removed)	refused	8	if end==start or not trust_path(s:,start: end): return false
+origin.lsrk	122	1	false	true	refused	7	if end==start or not trust_path(s:,start: end): return false
+origin.lsrk	122	1	or	and	refused	7	if end==start or not trust_path(s:,start: end): return false
+origin.lsrk	122	1	end==start or not trust_path(s:,start: end)	false	refused	7	if end==start or not trust_path(s:,start: end): return false
+origin.lsrk	123	1	!=	==	refused	9	if s[end-1]!=93 and port:
+origin.lsrk	123	1	s[end-1]!=93 and port	true	refused	10	if s[end-1]!=93 and port:
+origin.lsrk	123	1	s[end-1]!=93 and port	false	refused	7	if s[end-1]!=93 and port:
+origin.lsrk	123	1	and	or	refused	8	if s[end-1]!=93 and port:
+origin.lsrk	123	2	-	+	refused	8	if s[end-1]!=93 and port:
+origin.lsrk	123	3	1	0	refused	8	if s[end-1]!=93 and port:
+origin.lsrk	123	3	93	94	refused	7	if s[end-1]!=93 and port:
+origin.lsrk	123	3	93	92	refused	8	if s[end-1]!=93 and port:
+origin.lsrk	123	3	1	2	refused	7	if s[end-1]!=93 and port:
+origin.lsrk	124	3	0	1	refused	7	var n: u32=0
+origin.lsrk	125	1	<	<=	refused	0	for i in colon+1..<end:
+origin.lsrk	125	2	+	-	refused	7	for i in colon+1..<end:
+origin.lsrk	126	1	not	(removed)	refused	9	if not trust_digit(x: s[i]): return false
+origin.lsrk	126	1	false	true	refused	8	if not trust_digit(x: s[i]): return false
+origin.lsrk	126	1	not trust_digit(x: s[i])	false	refused	8	if not trust_digit(x: s[i]): return false
+origin.lsrk	126	1	not trust_digit(x: s[i])	true	refused	8	if not trust_digit(x: s[i]): return false
+origin.lsrk	127	2	+	-	refused	7	n=n*10+(as_u32(s[i])-48)
+origin.lsrk	127	2	-	+	refused	8	n=n*10+(as_u32(s[i])-48)
+origin.lsrk	127	3	48	49	refused	7	n=n*10+(as_u32(s[i])-48)
+origin.lsrk	127	3	48	47	refused	10	n=n*10+(as_u32(s[i])-48)
+origin.lsrk	127	3	10	11	refused	10	n=n*10+(as_u32(s[i])-48)
+origin.lsrk	127	3	10	9	refused	8	n=n*10+(as_u32(s[i])-48)
+origin.lsrk	128	1	>	>=	refused	9	if n>65535: return false
+origin.lsrk	128	1	n>65535	true	refused	9	if n>65535: return false
+origin.lsrk	128	1	false	true	refused	8	if n>65535: return false
+origin.lsrk	128	1	n>65535	false	refused	8	if n>65535: return false
+origin.lsrk	128	3	65535	65536	refused	7	if n>65535: return false
+origin.lsrk	128	3	65535	65534	refused	7	if n>65535: return false
+origin.lsrk	129	1	n==0	false	refused	8	if n==0: return false
+origin.lsrk	129	1	false	true	refused	7	if n==0: return false
+origin.lsrk	129	1	n==0	true	refused	8	if n==0: return false
+origin.lsrk	129	1	==	!=	refused	8	if n==0: return false
+origin.lsrk	129	3	0	1	refused	9	if n==0: return false
+origin.lsrk	131	1	end==start	true	refused	8	if end==start: return false
+origin.lsrk	131	1	false	true	refused	8	if end==start: return false
+origin.lsrk	131	1	==	!=	refused	8	if end==start: return false
+origin.lsrk	131	1	end==start	false	SURVIVED	8	if end==start: return false
+origin.lsrk	132	1	start==7	true	refused	9	if start==7:
+origin.lsrk	132	1	start==7	false	refused	7	if start==7:
+origin.lsrk	132	1	==	!=	refused	8	if start==7:
+origin.lsrk	132	3	7	8	refused	9	if start==7:
+origin.lsrk	132	3	7	6	refused	8	if start==7:
+origin.lsrk	133	1	and	or	refused	9	return (end-start==9 and s.eq_at(start,b"127.0.0.1")) or (end-start==5 and s.eq_at(start,b"[::1]"))
+origin.lsrk	133	1	==	!=	refused	9	return (end-start==9 and s.eq_at(start,b"127.0.0.1")) or (end-start==5 and s.eq_at(start,b"[::1]"))
+origin.lsrk	133	1	and	or	refused	8	return (end-start==9 and s.eq_at(start,b"127.0.0.1")) or (end-start==5 and s.eq_at(start,b"[::1]"))
+origin.lsrk	133	1	or	and	refused	8	return (end-start==9 and s.eq_at(start,b"127.0.0.1")) or (end-start==5 and s.eq_at(start,b"[::1]"))
+origin.lsrk	133	1	==	!=	refused	7	return (end-start==9 and s.eq_at(start,b"127.0.0.1")) or (end-start==5 and s.eq_at(start,b"[::1]"))
+origin.lsrk	133	2	-	+	refused	10	return (end-start==9 and s.eq_at(start,b"127.0.0.1")) or (end-start==5 and s.eq_at(start,b"[::1]"))
+origin.lsrk	133	2	-	+	refused	8	return (end-start==9 and s.eq_at(start,b"127.0.0.1")) or (end-start==5 and s.eq_at(start,b"[::1]"))
+origin.lsrk	133	3	5	4	refused	7	return (end-start==9 and s.eq_at(start,b"127.0.0.1")) or (end-start==5 and s.eq_at(start,b"[::1]"))
+origin.lsrk	133	3	5	6	refused	8	return (end-start==9 and s.eq_at(start,b"127.0.0.1")) or (end-start==5 and s.eq_at(start,b"[::1]"))
+origin.lsrk	133	3	9	8	refused	8	return (end-start==9 and s.eq_at(start,b"127.0.0.1")) or (end-start==5 and s.eq_at(start,b"[::1]"))
+origin.lsrk	133	3	9	10	refused	8	return (end-start==9 and s.eq_at(start,b"127.0.0.1")) or (end-start==5 and s.eq_at(start,b"[::1]"))
+origin.lsrk	134	1	s[start]==91 and s[end-1]==93	true	refused	9	if s[start]==91 and s[end-1]==93:
+origin.lsrk	134	1	and	or	SURVIVED	8	if s[start]==91 and s[end-1]==93:
+origin.lsrk	134	1	s[start]==91 and s[end-1]==93	false	refused	8	if s[start]==91 and s[end-1]==93:
+origin.lsrk	134	1	==	!=	refused	7	if s[start]==91 and s[end-1]==93:
+origin.lsrk	134	1	==	!=	refused	9	if s[start]==91 and s[end-1]==93:
+origin.lsrk	134	2	-	+	refused	7	if s[start]==91 and s[end-1]==93:
+origin.lsrk	134	3	1	2	refused	7	if s[start]==91 and s[end-1]==93:
+origin.lsrk	134	3	91	92	refused	9	if s[start]==91 and s[end-1]==93:
+origin.lsrk	134	3	1	0	refused	8	if s[start]==91 and s[end-1]==93:
+origin.lsrk	134	3	93	92	refused	8	if s[start]==91 and s[end-1]==93:
+origin.lsrk	134	3	93	94	refused	10	if s[start]==91 and s[end-1]==93:
+origin.lsrk	134	3	91	90	refused	10	if s[start]==91 and s[end-1]==93:
+origin.lsrk	135	2	-	+	refused	7	return trust_ipv6(s:,start: start+1,end: end-1)
+origin.lsrk	135	2	+	-	refused	8	return trust_ipv6(s:,start: start+1,end: end-1)
+origin.lsrk	135	3	1	2	refused	7	return trust_ipv6(s:,start: start+1,end: end-1)
+origin.lsrk	135	3	1	0	refused	7	return trust_ipv6(s:,start: start+1,end: end-1)
+origin.lsrk	135	3	1	2	refused	11	return trust_ipv6(s:,start: start+1,end: end-1)
+origin.lsrk	135	3	1	0	refused	9	return trust_ipv6(s:,start: start+1,end: end-1)

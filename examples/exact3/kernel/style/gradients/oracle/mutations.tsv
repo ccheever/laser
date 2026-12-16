@@ -48,3 +48,31 @@ publishResolve	((as_u64(mode)+1)<<32)	((as_u64(mode)+2)<<32)
 publishBounds	if mode==2: return 17179869184	if mode==2: return 0
 publishSolid	points[1]=0x42c80000	points[1]=0x42c80001
 publishAverage	a: ks_grad_average(resolved)	a: 0
+link	return not web or linked	return not web and linked
+first	if ks_background_image_layers(count)==0	if ks_background_image_layers(count)!=0
+request	stage>=3	stage>=2
+append	points[at+i]=request[i+2]	points[at+i]=request[2]
+hex	b"0123456789abcdef"	b"0123456789abcdee"
+motion	raw>=32768	raw>32768
+pair	b"light-dark("	b"light-light("
+lost	if reference.len==0 and (tag==4 or tag==6)	if reference.len==1 and (tag==4 or tag==6)
+circleText	let circle=(v[4]&16)!=0	let circle=(v[4]&16)==0
+radialText	b" closest-side"	b" farthest-side"
+cornerText	b" right"	b" left"
+autoText	if unitTag!=2	if unitTag==2
+renderMethod	let n=color_interpolation_css(how: ks_grad_method(v[8])	let n=color_interpolation_css(how: ks_grad_method(1)
+aware	tag==4 and paired	tag==4 and not paired
+modern	(flags&4)!=0): return 9	(flags&4)!=0): return 1
+missing	row[at+4]>=256	row[at+4]>4096
+filter	or rows[i+1]!=0	or rows[i+1]==0
+sampleCount	for k in 1..<16:	for k in 1..<15:
+longer	how.hue!=1 and ks_grad_equal	how.hue==1 and ks_grad_equal
+previous	c.missing!=0 and prev<i	c.missing!=0 and prev>i
+suffix	ks_grad_at(dst[(count-1)*5])<1.0	ks_grad_at(dst[(count-1)*5])<0.0
+legacy	ks_grad_at(row[0])/100.0	ks_grad_at(row[0])/101.0
+readTag	if tag==6: status=2	if tag==6: status=1
+readLimit	if v[15]<=64:	if v[15]<64:
+readDeferred	position: v[17],color: status	position: 0,color: status
+readOffset	v[14]=v[14]+1	v[14]=v[14]+2
+readHeader	let list=s.tail(v[10])	let list=s.tail(v[10]+1)
+readHint	if v[17]==21: return 277	if v[17]==21: return 278

@@ -133,27 +133,27 @@
   "sha256": {
     "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
     "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-    "webjoined.lsrk": "574ae1ba38216e12aad4de57038e88b44b39928b72b803ae454e9c20cb12b56a"
+    "webjoined.lsrk": "0086378204e113762a4ef13f7acac2f8c135d6e636e8fa65c1e64563180b00ab"
   },
   "native64": {
-    "approved": 7185,
-    "residual": 3756
+    "approved": 7191,
+    "residual": 3760
   },
   "wasm32": {
-    "approved": 7185,
-    "residual": 3756
+    "approved": 7191,
+    "residual": 3760
   },
   "public_functions": {
     "embed": 10,
     "sanitize": 26,
     "facts": 39,
     "edits": 46,
-    "lower": 71,
+    "lower": 72,
     "expressions": 43
   },
   "embed": {
     "calls": 189,
-    "bytes": 750491
+    "bytes": 751681
   },
   "lower_roster": 63
 }

@@ -1,0 +1,43 @@
+// The bound API returns a row, so take this observation under the same
+// exclusive loan before editing. A shared ancestor detaches every node
+// along the rest of this path, including a formerly exclusive leaf.
+@export_abi
+pub fn gc_pages_loan_work(p: Slice[u64], h: u64, slot: u32) -> GcPagesBlock:
+	facets fuel
+	var r=gc_pages_block_at(p:, h:, slot:)
+	let a=gc_pages_root(p:, h:)
+	if a==0 or as_u64(slot)>p[a+2]: return r
+	if r.width==0:
+		r.width=as_u32(p[a+6])
+		if r.width!=64 and r.width!=512: return r
+		r.block=slot/r.width
+		r.row=slot%r.width
+		r.action=1
+		if r.row==0 and slot!=0:
+			r.action=2
+			return r
+	var node=as_u32(p[a+3])
+	while true:
+		let height=as_u32(p[node+1])
+		if p[node]!=1: r.action=3
+		if height==0: return r
+		r.spine+=1
+		if r.action==3: r.spine+=as_u32(p[node+2])
+		let at=gc_pages_digit(slot: r.block, height: height-1)
+		node=as_u32(p[node+7+2*at])
+	return r
+
+// Private roots never escape and their offsets stay unique until drop.
+// After rollover the shared clone still performs both ownership changes.
+@export_abi
+pub fn gc_pages_private_epoch(edit p: Slice[u64]) -> bool:
+	if p.len<4: return false
+	if p[3]==4294967295: p[3]=0
+	return true
+
+@export_abi
+pub fn gc_pages_extent(words, width: u32) -> u32:
+	if words<4 or (width!=64 and width!=512): return 0
+	let pages=(words-4)/72
+	if pages>2147483647/width: return 0
+	return pages*width

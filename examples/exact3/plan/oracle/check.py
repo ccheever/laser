@@ -217,6 +217,8 @@ def combined():
     build('all')
     verify('all','wasm32')
     run(1,laser,'build','all.lsrk','--target=wasm32','--release','--lean','-o','all.wasm')
+    # The shared records imported in place of the join, on wasm32 too.
+    run(1,laser,'build','imported.lsrk','--target=wasm32','--release','--lean','-o','imported.wasm')
     run(1,laser,'build','page_user.lsrk','--target=native64','--release','--lean','--static-lib','libpage.a','--emit-abi','pageabi')
     run(1,laser,'build','page_user.lsrk','--target=wasm32','--release','--lean','-o','page.wasm')
     # The published K modules (shared/): fresh, Lean-verified and tested
@@ -312,6 +314,7 @@ def main():
     assert set(generated)==required and min(generated.values())>=1_000_000
     run(2,'node',oracle/'wasm.js','read.wasm','entry.bin')
     run(2,'node',oracle/'wasm.js','all.wasm','entry.bin')
+    run(2,'node',oracle/'wasm.js','imported.wasm','entry.bin')
     run(2,'node',oracle/'read.js')
     writer = ['types','reader','writer','oracle/write_test']
     replay('write_vectors',writer,['write'])

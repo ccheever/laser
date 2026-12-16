@@ -7,14 +7,13 @@ fi
 : "${RUST_TREE:?}" "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
-python3 render/oracle/inputs.py
 case "${1:-}" in
     bench) exec python3 -u oracle/check.py bench ;;
     --group|"") ;;
     *) echo "usage: ./check.sh [--group|bench]" >&2; exit 2 ;;
 esac
 status=0
-python3 -u oracle/check.py --group || status=$?
+python3 -u render/oracle/stage.py || status=$?
 python3 -u render/oracle/cases.py || status=1
 python3 -u render/oracle/adapter/flow.py || status=1
 if [ "${1:-}" = --group ]; then

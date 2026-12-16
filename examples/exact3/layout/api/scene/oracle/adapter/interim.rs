@@ -49,10 +49,7 @@ where
             return Err(LayoutRefusal::UnsupportedSpace);
         }
         if let Some(id) = w::some(state[0]) {
-            assert!(
-                k::la_scene_live(&w::view(arena).0, id).unwrap(),
-                "unknown fragment"
-            );
+            assert!(w::live(arena, id), "unknown fragment");
             arena.retain(FragmentId(id))
         }
         Ok(Self {

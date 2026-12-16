@@ -187,3 +187,9 @@ pub fn test_ses_launch_suite() -> bool:
 	if not ses_launch_step(edit f:,status:2,resource:0,payload:0,expected:5): return false
 	if not ses_launch_step(edit f:,status:0,resource:3,payload:0,expected:7): return false
 	return s.plan==0 and s.source_map==0 and f.plan.tag==1
+
+pub fn test_ses_launch_compile_exact() -> bool:
+	if ses_launch_compile_status(b"lower-collection-por")!=1: return false
+	if ses_launch_compile_status(b"lower-collection-port")!=2: return false
+	if ses_launch_compile_status(b"lower-collection-port\x00")!=1: return false
+	return ses_launch_compile_status(b"lower-collection-port/retry")==1

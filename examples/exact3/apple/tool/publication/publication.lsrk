@@ -1,0 +1,178 @@
+from "text.lsrk" import base_find
+from "types.lsrk" import AtPublication, AtOutput, AtBuildAction
+
+// The lock slot moves once. The job's exclusive handle table, never
+// a reader of this exchange row, owns closing the file.
+pub fn at_publication_commit(edit output: AtOutput, product, build, app, manifest: u32) -> AtPublication:
+	let lock=output.lock
+	if product==0xffffffff or build==0xffffffff or app==0xffffffff or manifest==0xffffffff or lock==0xffffffff or output.path==0xffffffff:
+		return AtPublication(product: 0xffffffff, build: 0xffffffff, data_app: 0xffffffff, _output: 0xffffffff, manifest: 0xffffffff)
+	output.lock=0xffffffff
+	return AtPublication(product:, build:, data_app: app, _output: lock, manifest:)
+
+pub fn at_publication_drop_product(edit p: AtPublication) -> u32:
+	let lock=p._output
+	p._output=0xffffffff
+	return lock
+
+pub fn at_publication_product(p: AtPublication) -> u32:
+	if p._output==0xffffffff: return 0xffffffff
+	return p.product
+
+pub fn at_publication_build(p: AtPublication) -> u32:
+	if p._output==0xffffffff: return 0xffffffff
+	return p.build
+
+pub fn at_publication_manifest(p: AtPublication) -> u32:
+	if p._output==0xffffffff: return 0xffffffff
+	return p.manifest
+
+pub fn at_publication_audit(path: u32) -> AtBuildAction:
+	return AtBuildAction(tag: 2, payload: path)
+
+// Last completed operation -> next operation. Stop issuing requests
+// on failure. The lock is taken inside the stamp continuation.
+@export_abi
+pub fn at_publication_replace_in(previous, lock, data_app, session, output, source, compiler, input: u32, edit stamp: Slice[u32]) -> bool:
+	if stamp.len<7 or previous==0xffffffff or lock==0xffffffff or data_app==0xffffffff: return false
+	if session==0xffffffff or output==0xffffffff or source==0xffffffff: return false
+	stamp[0]=compiler
+	stamp[1]=session
+	stamp[2]=output
+	stamp[3]=source
+	stamp[4]=data_app
+	stamp[5]=previous
+	stamp[6]=input
+	return true
+
+@export_abi
+pub fn at_publication_claim(last: u32, ok: bool) -> u32:
+	if last>3: return 99
+	if not ok:
+		if last==3: return 4
+		return 90
+	if last==3: return 0
+	return last+1
+
+@export_abi
+pub fn at_publication_sources(last: u32, reference, simulator, marks, audit: bool) -> u32:
+	if last==0 and reference: return 1
+	if last==1: return 2
+	if last<3 and marks: return 3
+	if last<4 and audit:
+		if not simulator or not marks: return 90
+		return 4
+	return 0
+
+// String boundaries are end offsets. Binding pairs are raw kind and ID.
+@export_abi
+pub fn at_publication_scenes(windows, router: bool, pool: Slice[u8], ends, bindings: Slice[u32], prop, target: u32) -> bool:
+	if windows: return true
+	if router:
+		var pos: u32=0
+		for i in 0..<ends.len:
+			let end=ends[i]
+			if end<pos or end>pool.len: return false
+			if end-pos==10 and pool.eq_at(pos,b"openWindow"): return true
+			pos=end
+	for i in 0..<(bindings.len/2):
+		if bindings[2*i]==prop and bindings[2*i+1]==target: return true
+	return false
+
+// Artifact requests are executable, Info.plist, link.map, exists,
+// then the optional plan. The caller retains partial results privately.
+@export_abi
+pub fn at_outcome(last: u32, exists: bool) -> u32:
+	if last<4: return last+1
+	if last==4 and exists: return 5
+	return 0
+
+@export_abi
+pub fn at_publication_prepare(last: u32, present: bool) -> u32:
+	if last==0: return 1
+	if last==1:
+		if present: return 91
+		return 2
+	if last==2:
+		if present: return 4
+		return 3
+	if last==3 and present: return 4
+	if last==3 or last==4: return 5
+	return 0
+
+@export_abi
+pub fn at_publication_finalize(last: u32, simulator: bool) -> u32:
+	if last==2 and not simulator: return 5
+	if last<5: return last+1
+	return 0
+
+@export_abi
+pub fn at_publication_record(bytes: u64, ledger: Slice[u64], edit totals: Slice[u64]) -> bool:
+	if totals.len==0: return false
+	var sum_bytes: u64=0
+	for i in 0..<ledger.len: sum_bytes=sum_bytes+%ledger[i]
+	totals[0]=sum_bytes
+	return sum_bytes==bytes
+
+fn at_publication_lines(symbols: Slice[u8]) -> bool:
+	let suffix=b"_development_sites"
+	for i in 0..<symbols.len:
+		if symbols[i]!=95 or suffix.len>symbols.len-i: continue
+		if not symbols.eq_at(i,suffix): continue
+		let end=i+suffix.len
+		if end==symbols.len or symbols[end]==10: return true
+		if symbols.len-end>=2 and symbols[end]==13 and symbols[end+1]==10: return true
+	return false
+
+fn at_publication_contains(data, word: Slice[u8]) -> bool:
+	facets fuel
+	return base_find(s: data, needle: word, start: 0)>=0
+
+// Signed one-based position. Positive means present but forbidden.
+@export_abi
+pub fn at_publication_mismatch(found, want: Slice[u8]) -> i64:
+	if found.len!=want.len: return -4294967296
+	for i in 0..<found.len:
+		if found[i]!=want[i]:
+			if found[i]!=0: return as_i64(i)+1
+			return -as_i64(i)-1
+	return 0
+
+fn at_publication_bit(value: bool) -> u8:
+	if value: return 1
+	return 0
+
+@export_abi
+pub fn at_publication_markers(symbols, binary, sites: Slice[u8], flags: Slice[u8]) -> i64:
+	facets fuel
+	if flags.len!=8 or base_validate(symbols)!=as_u64(symbols.len) or base_validate(sites)!=as_u64(sites.len): return -99
+	for i in 0..<flags.len:
+		if flags[i]>1: return -99
+	var have: FixedArray[u8,11]=fixed_new()
+	var want: FixedArray[u8,11]=fixed_new()
+	let dev=flags[0]
+	let own=dev==1 and flags[1]==0
+	have[0]=at_publication_bit(at_publication_contains(data: symbols, word: b"exact_host_create"))
+	want[0]=flags[2]
+	have[1]=at_publication_bit(at_publication_contains(data: binary, word: b"--open-own-url"))
+	want[1]=dev
+	have[2]=at_publication_bit(at_publication_contains(data: binary, word: b"ownURL"))
+	want[2]=dev
+	have[3]=at_publication_bit(at_publication_contains(data: binary, word: b"org.exact.launch"))
+	want[3]=flags[3]
+	if dev==1: have[4]=at_publication_bit(at_publication_contains(data: symbols, word: sites))
+	else: have[4]=at_publication_bit(at_publication_lines(symbols))
+	want[4]=at_publication_bit(own)
+	have[5]=at_publication_bit(at_publication_contains(data: binary, word: b"accessibility automation entry unavailable"))
+	want[5]=flags[4]
+	have[6]=at_publication_bit(flags[1]==0 and at_publication_contains(data: symbols, word: b"revisionWork"))
+	want[6]=want[4]
+	have[7]=at_publication_bit(at_publication_contains(data: symbols, word: b"sceneDidBecomeActive"))
+	want[7]=dev
+	have[8]=at_publication_bit(at_publication_contains(data: binary, word: b"org.exact.skeleton"))
+	want[8]=flags[5]
+	have[9]=at_publication_bit(at_publication_contains(data: binary, word: b"exact-launch-mark"))
+	want[9]=flags[6]
+	have[10]=at_publication_bit(at_publication_contains(data: symbols, word: b"exact_snapshot_admits_canvas"))
+	want[10]=flags[7]
+	return at_publication_mismatch(found: have.as_slice(), want: want.as_slice())

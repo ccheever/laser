@@ -1,0 +1,48 @@
+pub fn test_link_paths_by_kind() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,6]=fixed_new()
+	var info: FixedArray[u32,3]=fixed_new()
+	var sizes: FixedArray[u32,6]=fixed_new()
+	sizes[0]=3
+	sizes[1]=7
+	sizes[2]=6
+	sizes[3]=19
+	sizes[4]=29
+	sizes[5]=3
+	let data: Slice[u8]=b"a.aB.swift.swiftTransportHost.swiftapple/swift/IbexCarrier.swiftz.a"
+	if not at_link_sources(mode: 2, sizes: sizes.as_slice(), data:, edit ids: ids.as_mut_slice(), edit info: info.as_mut_slice()): return false
+	if info[0]!=3 or info[1]!=6 or info[2]!=1: return false
+	if ids[0]!=1 or ids[1]!=3 or ids[2]!=4 or ids[3]!=0 or ids[4]!=2 or ids[5]!=5: return false
+	if not at_link_sources(mode: 1, sizes: sizes.as_slice(), data:, edit ids: ids.as_mut_slice(), edit info: info.as_mut_slice()): return false
+	if info[1]!=4 or ids[0]!=1 or ids[1]!=2 or ids[2]!=3 or ids[3]!=4: return false
+	if not at_link_sources(mode: 3, sizes: sizes.as_slice(), data:, edit ids: ids.as_mut_slice(), edit info: info.as_mut_slice()): return false
+	if info[1]!=5 or ids[4]!=5: return false
+	if not at_link_sources(mode: 0, sizes: sizes.as_slice(), data:, edit ids: ids.as_mut_slice(), edit info: info.as_mut_slice()): return false
+	if info[1]!=6 or ids[4]!=4: return false
+	if at_link_sources(mode: 4, sizes: sizes.as_slice(), data:, edit ids: ids.as_mut_slice(), edit info: info.as_mut_slice()): return false
+	if at_link_sources(mode: 0, sizes: sizes.as_slice(), data:, edit ids: ids.as_mut_slice().take_mut(5), edit info: info.as_mut_slice()): return false
+	if at_link_sources(mode: 0, sizes: sizes.as_slice(), data:, edit ids: ids.as_mut_slice(), edit info: info.as_mut_slice().take_mut(2)): return false
+	sizes[5]=2
+	if at_link_sources(mode: 0, sizes: sizes.as_slice(), data:, edit ids: ids.as_mut_slice(), edit info: info.as_mut_slice()): return false
+	sizes[5]=4294967295
+	return not at_link_sources(mode: 0, sizes: sizes.as_slice(), data:, edit ids: ids.as_mut_slice(), edit info: info.as_mut_slice())
+
+pub fn test_link_merge_plist() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,6]=fixed_new()
+	var sizes: FixedArray[u32,6]=fixed_new()
+	for i in 0..<6: sizes[i]=1
+	if at_link_plist(usage: true, split: 3, sizes: sizes.as_slice(), data: b"acebcf", edit ids: ids.as_mut_slice())!=5: return false
+	if ids[0]!=0 or ids[1]!=3 or ids[2]!=4 or ids[3]!=2 or ids[4]!=5: return false
+	if at_link_plist(usage: false, split: 2, sizes: sizes.as_slice(), data: b"aacbca", edit ids: ids.as_mut_slice())!=4: return false
+	if ids[0]!=0 or ids[1]!=1 or ids[2]!=2 or ids[3]!=3: return false
+	if at_link_plist(usage: true, split: 0, sizes: sizes.as_slice(), data: b"abcdef", edit ids: ids.as_mut_slice())!=6: return false
+	if at_link_plist(usage: true, split: 6, sizes: sizes.as_slice(), data: b"abcdef", edit ids: ids.as_mut_slice())!=6: return false
+	if at_link_plist(usage: true, split: 7, sizes: sizes.as_slice(), data: b"abcdef", edit ids: ids.as_mut_slice())!=-1: return false
+	if at_link_plist(usage: true, split: 2, sizes: sizes.as_slice(), data: b"abcdef", edit ids: ids.as_mut_slice().take_mut(5))!=-1: return false
+	if at_link_plist(usage: true, split: 3, sizes: sizes.as_slice(), data: b"abccef\x00", edit ids: ids.as_mut_slice())!=-1: return false
+	if at_link_plist(usage: true, split: 2, sizes: sizes.as_slice(), data: b"abccde", edit ids: ids.as_mut_slice())!=-1: return false
+	if at_link_plist(usage: true, split: 2, sizes: sizes.as_slice(), data: b"baacde", edit ids: ids.as_mut_slice())!=-1: return false
+	if at_link_plist(usage: false, split: 2, sizes: sizes.as_slice(), data: b"ab\xffcde", edit ids: ids.as_mut_slice())!=-1: return false
+	sizes[0]=4294967295
+	return at_link_plist(usage: false, split: 2, sizes: sizes.as_slice(), data: b"abcdef", edit ids: ids.as_mut_slice())==-1

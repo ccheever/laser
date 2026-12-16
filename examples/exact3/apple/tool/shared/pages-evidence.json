@@ -1,0 +1,443 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "seed": 1,
+    "limit": 40,
+    "files": {
+      "byte_pages.lsrk": "b7a20dd1da58b99d965e141b9d82865696c327d02d3c83db6fe9f6f57b61946d",
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "pages_tests.lsrk": "1309832988c40cd7726e6214b6601bb3963af7482b4f991a55c6e80be7ae058f",
+      "seam_once.py": "e7a7876a509defe1abdb87265bbc4cb5b885049affa4f411f8f9f9487a811c09",
+      "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "scripts": {
+      "environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+      "compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163"
+    }
+  },
+  "rows": [
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if handle==0xffffffff or length==0 or start>0xffffffffffffffff-as_u64(length): return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "handle==0xffffffff or length==0 or start>0xffffffffffffffff-as_u64(length)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if handle==0xffffffff or length==0 or start>0xffffffffffffffff-as_u64(length): return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if handle==0xffffffff or length==0 or start>0xffffffffffffffff-as_u64(length): return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if handle==0xffffffff or length==0 or start>0xffffffffffffffff-as_u64(length): return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if handle==0xffffffff or length==0 or start>0xffffffffffffffff-as_u64(length): return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if handle==0xffffffff or length==0 or start>0xffffffffffffffff-as_u64(length): return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if handle==0xffffffff or length==0 or start>0xffffffffffffffff-as_u64(length): return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "handle==0xffffffff or length==0 or start>0xffffffffffffffff-as_u64(length)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if handle==0xffffffff or length==0 or start>0xffffffffffffffff-as_u64(length): return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if pages.len==0:"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "pages.len==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if pages.len==0:"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "pages.len==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if pages.len==0:"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "start!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if start!=0: return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if start!=0: return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if start!=0: return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "start!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if start!=0: return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "prev.start>start or as_u64(prev.length)!=start-prev.start",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if prev.start>start or as_u64(prev.length)!=start-prev.start: return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "prev.start>start or as_u64(prev.length)!=start-prev.start",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if prev.start>start or as_u64(prev.length)!=start-prev.start: return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if prev.start>start or as_u64(prev.length)!=start-prev.start: return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "SURVIVED",
+      "seconds": "1",
+      "source": "if prev.start>start or as_u64(prev.length)!=start-prev.start: return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if prev.start>start or as_u64(prev.length)!=start-prev.start: return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if prev.start>start or as_u64(prev.length)!=start-prev.start: return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "15",
+      "class": "2",
+      "was": "-",
+      "became": "+",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if prev.start>start or as_u64(prev.length)!=start-prev.start: return false"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "low<high",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "while low<high:"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "while low<high:"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "24",
+      "class": "2",
+      "was": "+",
+      "became": "-",
+      "result": "refused",
+      "seconds": "0",
+      "source": "let mid=low+(high-low)/2"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "offset<row.start",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if offset<row.start: high=mid"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "offset<row.start",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if offset<row.start: high=mid"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if offset<row.start: high=mid"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "0",
+      "source": "else if offset-row.start>=as_u64(row.length): low=mid+1"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "offset-row.start>=as_u64(row.length)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "else if offset-row.start>=as_u64(row.length): low=mid+1"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "offset-row.start>=as_u64(row.length)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "else if offset-row.start>=as_u64(row.length): low=mid+1"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "27",
+      "class": "2",
+      "was": "-",
+      "became": "+",
+      "result": "refused",
+      "seconds": "0",
+      "source": "else if offset-row.start>=as_u64(row.length): low=mid+1"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "offset<page.start or offset-page.start>=as_u64(page.length)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if offset<page.start or offset-page.start>=as_u64(page.length): return 0"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if offset<page.start or offset-page.start>=as_u64(page.length): return 0"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "offset<page.start or offset-page.start>=as_u64(page.length)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if offset<page.start or offset-page.start>=as_u64(page.length): return 0"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "SURVIVED",
+      "seconds": "1",
+      "source": "if offset<page.start or offset-page.start>=as_u64(page.length): return 0"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if offset<page.start or offset-page.start>=as_u64(page.length): return 0"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "remaining<as_u64(available)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if remaining<as_u64(available): return as_u32(remaining)"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "seconds": "1",
+      "source": "if remaining<as_u64(available): return as_u32(remaining)"
+    },
+    {
+      "file": "shared/byte_pages.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "remaining<as_u64(available)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if remaining<as_u64(available): return as_u32(remaining)"
+    }
+  ],
+  "kmutate": {
+    "seeded": 40,
+    "refused": 37,
+    "equivalent": 3
+  },
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "files": {
+    "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+    "shared/byte_pages.lsrk": "b7a20dd1da58b99d965e141b9d82865696c327d02d3c83db6fe9f6f57b61946d",
+    "shared/pages_tests.lsrk": "1309832988c40cd7726e6214b6601bb3963af7482b4f991a55c6e80be7ae058f"
+  },
+  "native": 2,
+  "wasm": 2,
+  "wasm_lean": {
+    "approved": 6,
+    "residual": 8
+  },
+  "launcher": "783d94fbf01cebc6a3c8b4faf8c85c587e046ad2bbbea78c43d7fe821dcb3f4f"
+}

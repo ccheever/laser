@@ -1,0 +1,7 @@
+---- tokens::audit_pair_wire stdout ----
+
+thread 'tokens::audit_pair_wire' panicked at web/src/tokens.rs:1013:9:
+assertion `left == right` failed: pair_color discarded the challenged token decision
+  left: None
+ right: Some("The paired colour changes the scheme across documents; author it in Forma and reopen the page")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

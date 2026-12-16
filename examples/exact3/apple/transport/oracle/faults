@@ -12,3 +12,4 @@ if size<=8192: return 0 => if size<8192: return 0
 if src.len>dst.len: return false => if src.len>=dst.len: return false
 job.offset+=as_u64(n) => job.offset+=as_u64(n)-1
 x: as_u64(body[i]) => x: as_u64(body[0])
+at_member(index: 5,item: error => at_member(index: 4,item: error

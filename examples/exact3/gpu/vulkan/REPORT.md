@@ -6,24 +6,24 @@ The handoff was committed on its own in e22d8b9ea3. All 15 directories
 already exist. No further open group meets the directory-free takeover
 condition. There are now 32 [shared interfaces](EXPORTS.md). [Lead notes](LEAD-NOTES.md) map imports to each group.
 
-The production build passes in a clean integration checkout after
-applying the lane commits. The full check fails in **access** on macOS
-and **admission** on native arm64. See [the latest integration](#expanded-owners).
-Rung totals reflect the writers' ledgers. They do not certify the failing
-checks or native driver execution.
+The [production build](#integration-at-2eb275736a) passes after the
+lane changes are merged locally into 2eb275736a. The full check still
+fails in **admission**, **objects** and **commands**. Access now passes
+its portable checks. No supported Vulkan driver ran on this Mac.
+Coverage reflects the writers' ledgers and includes partial files.
 
 ## Coverage at Exact3 fa6a2bcc
 
 | Highest rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 68 | 28,166 | Untouched source and unreplayed suites |
+| 0 | 49 | 21,777 | Untouched source and unreplayed suites |
 | 1 only | 0 | 0 | No build-only claims |
-| 2 | 52 | 19,855 | 20 complete, 24 partial and 8 replayed |
+| 2 | 71 | 26,244 | 24 complete, 35 partial and 12 replayed |
 | 3 or 4 | 0 | 0 | No supported dependent execution or independent audit |
 | All | 120 | 48,021 | Every file is assigned exactly once |
 
-Complete source files total 4,174 lines and replayed tests total 2,492.
-The other 13,189 lines are the full sizes of partial files and include
+Complete source files total 4,590 lines and replayed tests total 4,819.
+The other 16,835 lines are the full sizes of partial files and include
 unported logic. The [aggregate](combined-evidence.json) reconciles
 the local ledgers. The [adapter ledger](adapter/coverage.csv) has five
 complete files (1,205 lines), two partial files (1,261 lines) and five
@@ -88,37 +88,38 @@ publication, cancellation and stale handles. They leave file coverage unchanged.
 | Group | Files at rung 2 / assigned | K tests per build | Original archive calls | Remaining dependency or limitation |
 |---|---:|---:|---:|---|
 | [core](coverage.csv) | 5 / 5 | 185 | — | Live Vulkan and dependent execution |
-| [workers](workers/coverage.csv) | 7 / 9 | 173 | — | Driver compiler, probe timing and prepared object lifetime |
-| [access](access/coverage.csv) | 7 / 9 | 156 | 1,254 | Submission overlay, staging belt and native queries |
-| [admission](admission/coverage.csv) | 5 / 6 | 347 | 3,482 | ValidationView, shader reflection and format discovery |
+| [workers](workers/coverage.csv) | 7 / 9 | 176 | — | Driver compiler, probe timing and prepared object lifetime |
+| [access](access/coverage.csv) | 7 / 9 | 160 | 1,292 | Submission overlay, staging belt and native queries |
+| [admission](admission/coverage.csv) | 5 / 6 | 415 | 4,077 | ValidationView, shader reflection and format discovery |
 | [adapter](adapter/coverage.csv) | 7 / 12 | 955 | 620 | Instance and device integration, physical qualification |
-| [objects](objects/coverage.csv) | 3 / 7 | 29 | 256 | Object commit and release, allocation, rendering and repair |
-| [commands](commands/coverage.csv) | 3 / 11 | 40 | 382 | Native encoder, full render and compute passes, readbacks |
-| [windows](windows/coverage.csv) | 4 / 9 | 18 | 178 | WSI queries, multi-format negotiation and actual presentation |
+| [objects](objects/coverage.csv) | 5 / 7 | 171 | 256 | Object commit and release, allocation, rendering and repair |
+| [commands](commands/coverage.csv) | 10 / 11 | 177 | 386 | Native encoder, full render and compute passes, readbacks |
+| [windows](windows/coverage.csv) | 9 / 9 | 218 | 178 | WSI queries, multi-format negotiation and actual presentation |
 | [clock](clock/coverage.csv) | 2 / 11 | 41 | 416 | Source startup, callbacks, worker joins and executor lifecycle |
-| [present](present/coverage.csv) | 1 / 6 | 12 | 7676 | Chain replacement, retirement, faults and physical timing |
+| [present](present/coverage.csv) | 1 / 6 | 12 | 7,676 | Chain replacement, retirement, faults and physical timing |
 | [queue](queue/coverage.csv) | 3 / 7 | 26 | 200 | Registration, full submission, generation recovery and shutdown |
-| [walk](walk/coverage.csv) | 1 / 6 | shared | — | In-memory sample replayed, physical walk outstanding |
+| [walk](walk/coverage.csv) | 6 / 6 | 44 | — | Model and sample replayed, physical walk outstanding |
 | [corpus](corpus/coverage.csv) | 0 / 6 | native only | — | Pinned validator and same-adapter pixel parity |
-| [processor](processor/coverage.csv) | 1 / 2 | 15 | 1134 | Host counters and the Rust record reader, writer and judge |
+| [processor](processor/coverage.csv) | 1 / 2 | 15 | 1,134 | Host counters and the Rust record reader, writer and judge |
 | [readings](readings/coverage.csv) | 3 / 14 | 20 | 192 | Qualified live devices, fixtures and saved-record judge |
 
-The 1,121 group tests, 67 [native result tests](adapter/native-evidence.json),
-829 new tests, 64 schema tests, 35 [shared tests](shared/evidence.json),
-103 [editable row tests](row-evidence.json) and two [device import tests](device-row-evidence.json)
-give **2,221 passing fixed tests on each of native O3, native ASan/UBSan, Pilot
-and Wasm32**. The [original Wasm replays](wasm-evidence.json) include
-the schema. The additional reports above record the new Wasm tests.
-The walk reuses present. The shared consumer also rejected 37 invalid
-contract arguments. The native corpus comparison covered 128 generated
-sequences with 447 frames and 13,432 commands.
+The [Wasm replay](wasm-evidence.json) covers 1,719 group tests and
+64 schema tests. The adapter adds 67 [native result tests](adapter/native-evidence.json)
+and 829 tests from the other suites, all included in its table row.
+Another 35 [shared tests](shared/evidence.json), 103 [editable row tests](row-evidence.json)
+and two [device import tests](device-row-evidence.json) bring the total to
+**2,819 fixed tests per build** on native O3, native ASan/UBSan, Pilot and
+Wasm32. Walk contributes only the 44 model tests. Its repeat of present
+is excluded. The shared consumer also rejected 37 invalid contract
+arguments. The native corpus comparison covered 128 generated sequences
+with 447 frames and 13,432 commands.
 
-The [uninstrumented archive check](linked-evidence.json) matched 15,790
-calls. Of 124 tests in those executables, 91 entered K and 33 ran as Rust
-controls. The table's archive column covers the original comparison
-and excludes the additional adapter suites. All seven portable presentation
-cases reached K. Only six of nine processor cases did, so that Rust test
-file stays untouched.
+The [archive check](linked-evidence.json) matched 16,427 native calls in
+11 harnesses. Of 133 Rust tests, 100 entered K and 33 ran as controls.
+The archive column excludes the 10,471 adapter comparisons and the
+2,745 extra object, command and window rows on each target. All seven
+portable presentation cases reached K. Only six of nine processor cases
+did, so that Rust test file stays untouched.
 
 Before the expanded owners landed, the [original campaigns](oracle/previous-sweeps.json) rejected 833 of
 840 changes with seven equivalents on 2f0700f0. The [shared campaigns](shared/sweeps.json)
@@ -142,9 +143,9 @@ stage and the full command passed their unchanged controls.
 
 Compiler 3214567e corresponds to Update 7. Base 006's active radix
 formatter matches 007 byte for byte. The [core build](evidence.json)
-had 197 of 273 sites approved by Lean and the worker run had 646 of
-728. Lean approved 3,121 of 4,758 joined sites on each target. That
-leaves 1,637 unapproved sites. The compiler separately reported 1,631
+had 197 of 273 sites approved by Lean and the worker run had 647 of
+729. Lean approved 5,019 of 7,703 joined sites on each target. That
+leaves 2,684 unapproved sites. The compiler separately reported 2,674
 emitted checks. The result renderer had 192 of 213 approved and the
 shared test consumer had 152 of 198 on Wasm. The separate imported
 array and device checks had 419 of 461 and 528 of 662 respectively on
@@ -153,10 +154,10 @@ both targets.
 * All 64 original exchange records, including 407 fields, passed through two sibling
   consumers on native O3, native ASan/UBSan and Pilot. The explicit
   native64 build passed as well. Every group can use the same schema.
-* All 185 core tests and 173 worker tests passed on each of those three
+* All 185 core tests and 176 worker tests passed on each of those three
   builds. The 7,301 core vectors cover 6,362 conversions, 228 timing
   operations, 218 slot operations and 493 profiles. Workers cover 387
-  batch steps, 16 join schedules, 437 cache cases, 212 launch observations
+  batch steps, 16 join schedules, 437 cache cases, 214 launch observations
   and 159 pipeline and cache-read observations.
 * The 59 original host tests passed on both workspaces. Four timing tests
   actually called K. The overlapping 20-test supplement passed on both
@@ -252,7 +253,11 @@ both targets.
   unchanged `npm run check` passed in 59.20 seconds with all 22 cap
   cases, issue formatting and the same reference totals.
 
-## Verification
+## Earlier verification
+
+The sections below through the worker manifest trial describe earlier
+revisions. See [the current integration](#integration-at-2eb275736a)
+for the expanded group results.
 
 Earlier checks passed at 03cc742837 in 11 minutes 36 seconds and after
 merging aa4e82d684 in 15 minutes 57 seconds. The schema import change
@@ -516,3 +521,73 @@ file or vector changed, so no new mutation campaign was required.
 After the other lane work finished, the unchanged repository gate
 passed in 32.44 seconds. All 22 budget cases, issue formatting and
 reference validation passed. No timeout was extended.
+
+## Integration at 2eb275736a
+
+The coordinator merged the earlier lead work in c18c32e65d. Workers
+also moved the four private K files to owner/. The unmodified integration
+checkout failed before either target ran.
+
+    workers/join.txt omits ['workers/owner/compiler.lsrk', 'workers/owner/compiler_owner.lsrk', 'workers/owner/handoff.lsrk', 'workers/owner/warm_queue.lsrk']
+
+The [reader](oracle/combined.py) in e6167f85d5 uses the new worker paths,
+the twelve entries in access/join.txt, both admission lists and the
+Windows surface alias. The clean build covers 104 production files in
+15 groups, 32 shared modules and the original schema. Lean approved
+5,019 of 7,703 sites on each target. The Wasm image is 321,395 bytes.
+The native session bindings are emitted separately during the full run.
+
+Two clean local clones of the integration branch failed at the worker
+inventory and then passed after a local fast-forward. No shared branch
+was modified. The first passed at e6167f85d5 in 12.77 seconds. The second
+passed at 65e029c743 in 14.49 seconds. Each used empty caches and made
+exactly two compiler calls. The checks rejected any Rust build, test
+or Node invocation. All [520 damaged source or report variants](research.md#production-sources-after-the-2eb275736a-merge)
+and one stale root digest were rejected in a separate check.
+
+The updated [seam inventory](SEAMS.tsv) includes the context loan for
+ffi/resources.rs, encoder dispatch for copies and encode, four surface
+consumers and four generation replay files. The decisions for all seven
+requesting groups are in [LEAD-NOTES.md](LEAD-NOTES.md). The upstream
+device reader and descriptor requests are in [NEEDS.md](NEEDS.md).
+The manifest's inactive copy of snapshot 001 stays byte-identical to
+the published peer.
+
+### Full check on Darwin arm64
+
+Twelve group checks passed. The lead retained all three group failures
+and separately checked the replays that finished before each exit.
+
+| Group | Exit | Reproduction and requested change |
+|---|---:|---|
+| [Admission](LEAD-NOTES.md#admission) | 101 | Generated viewport 3900 returned code 0 and wrote 1. Rust returned 22 and wrote 0. Test the signaling NaN and negative y with four ordered early returns. |
+| [Objects](LEAD-NOTES.md#objects) | 1 | At oracle/adapter/run.py line 125 neither Darwin workspace reached gv_objects_lazy. Both passed 59 tests. Report native qualification unavailable on this host and keep the symbol requirement on supported hosts. |
+| [Commands](LEAD-NOTES.md#commands) | 1 | The scratch build in oracle/graph.py raised FileNotFoundError for admission/owner.txt. Run the complete parent build and read the current provider digests. |
+
+Access now reports the unsupported macOS qualification separately.
+The 12 worker thread tests passed against the joined library. The Android
+library and two dependent interfaces passed metadata checks. No Android
+binary or live Vulkan driver ran. The shader bake still requires the
+pinned validator. Independent comparisons matched all 1,292 access and
+4,077 admission rows in the joined Wasm image. The additional archive
+checks matched 2,745 rows per target. See [the replay boundaries](research.md#what-the-larger-check-measures).
+
+The first full run took 518.75 seconds and stopped after the joined
+build and Wasm comparisons. Commit 65e029c743 preserves complete replay
+logs for the additional suites. The independent archive check passed
+in 61.40 seconds. All 39 targeted changes were refused. Admission source
+and command vectors changed, triggering five and three new targeted
+checks respectively. The other 31 used their verified records.
+
+The repository gate passed in 41.43 seconds. All 22 cap tests and issue
+format checks passed. The reference check found zero errors and no
+unchecked references across 2,549 references, 337 LLP documents and
+82,975 files.
+
+The rerun took 767.09 seconds. The combined runner completed all archive
+and Wasm comparisons and then exited 1 with the three group results
+above. The audit verified each passing writer's evidence hash, the
+coverage totals, all 306 local document links and the 2,819 tests per
+build. The final repository gate passed again in 46.30 seconds.
+The merge of 6af607bf61 changed compiler feedback only. The Vulkan
+tree, its providers and the pinned compiler were unchanged.

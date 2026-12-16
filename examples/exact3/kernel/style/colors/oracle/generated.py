@@ -7,8 +7,10 @@ def generated(cargo,ex,stage,env):
         data=cargo("stock","run","-p","exact-kernel-style","--example",p.stem,env=env)
     finally:
         p.unlink(missing_ok=True)
-    count,counts=data.split(' ',1)
+    count,linear,clips,counts=data.split(' ',3)
     n=int(count)
+    assert int(linear)>n and int(clips)>0
+    stage["float_bits"]=dict(linear=int(linear),clip=int(clips))
     good=json.loads(counts)
     names=["legacy","hex","wide","written","profiled"]
     assert n>=1000000 and len(good)==len(names) and all(0<a<n for a in good)

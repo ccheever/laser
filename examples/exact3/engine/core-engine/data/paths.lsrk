@@ -34,3 +34,15 @@ pub fn ce_data_host_commit(edit job: CeFactsUpdate, candidate, completion: u32) 
 	let op=ce_update_host_facts(page:false,observed:true,completion:)
 	if ce_facts_complete(edit job:,candidate:,operation:op)!=0: return op
 	return EA_COMMIT_REFUSED
+
+// A page update preserves all fields outside this sample. Compare the
+// four changing fields before asking the session (1) or plan (2).
+@export_abi
+pub fn ce_data_page_request(bits: u32, focused, hidden, persisted: bool, restores: u32, session: bool) -> u32:
+	var current: u32=8|(restores<<16)
+	if focused: current=current|1
+	if hidden: current=current|2
+	if persisted: current=current|4
+	if current==bits: return 0
+	if session: return 1
+	return 2

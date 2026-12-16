@@ -1,0 +1,37 @@
+// A bad intermediate file end cannot be masked by a later end
+// equal to the byte length. This log was never published by K.
+@export_abi
+fn test_ks_roles_site_order() -> bool:
+	var sites: FixedArray[u64,2]=fixed_new()
+	sites[0]=0x400000003
+	sites[1]=0x300000004
+	return ks_role_site_flags(sites: sites.as_slice(),files: b"abc",file: b"d",line: 7,available: true,debug: false)==0
+
+// The transferable image reserves both appearances for every u8
+// role and every platform. A full-size loan can be compacted to zero.
+@export_abi
+fn test_ks_roles_full_loan() -> bool:
+	var source: FixedArray[u32,2560]=fixed_new()
+	var payload: FixedArray[u64,2560]=fixed_new()
+	var old: FixedArray[u64,2560]=fixed_new()
+	var next: FixedArray[u64,1]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var tags: FixedArray[u32,1]=fixed_new()
+	var values: FixedArray[u64,1]=fixed_new()
+	let full=ks_style_roles_set_reported(keys: source.as_slice(),tags: source.as_slice(),bits: payload.as_slice(),changes: payload.as_slice().take(0),edit old: old.as_mut_slice(),edit next: next.as_mut_slice(),edit ids: ids.as_mut_slice(),edit kinds: tags.as_mut_slice(),edit values: values.as_mut_slice())
+	return full==0x100000000
+
+@export_abi
+fn test_ks_roles_published_columns() -> bool:
+	var source: FixedArray[u32,1]=fixed_new()
+	var payload: FixedArray[u64,1]=fixed_new()
+	var old: FixedArray[u64,1]=fixed_new()
+	var next: FixedArray[u64,1]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var tags: FixedArray[u32,1]=fixed_new()
+	var values: FixedArray[u64,1]=fixed_new()
+	payload[0]=0xffffffff
+	let absent=ks_style_roles_set_reported(keys: source.as_slice().take(0),tags: source.as_slice(),bits: payload.as_slice(),changes: payload.as_slice(),edit old: old.as_mut_slice(),edit next: next.as_mut_slice(),edit ids: ids.as_mut_slice(),edit kinds: tags.as_mut_slice(),edit values: values.as_mut_slice())
+	if absent!=0xffffffffffffffff: return false
+	let white=ks_style_roles_set_reported(keys: source.as_slice(),tags: source.as_slice(),bits: payload.as_slice(),changes: payload.as_slice(),edit old: old.as_mut_slice(),edit next: next.as_mut_slice(),edit ids: ids.as_mut_slice(),edit kinds: tags.as_mut_slice(),edit values: values.as_mut_slice())
+	return white==1 and values[0]==0xffffffff

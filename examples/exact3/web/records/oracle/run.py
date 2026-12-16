@@ -43,7 +43,7 @@ def harvest():
 
 from replay import tests
 import laser_test
-from join import stage as write_unit, dependencies, ir_hashes
+from join import stage as write_unit, dependencies, build_hashes
 
 def join():
     from join import join as assemble
@@ -59,6 +59,11 @@ def negative_controls(evidence,output=Path("evidence.json")):
     output.write_text(json.dumps(evidence,indent=2)+'\n')
 
 def finish(evidence,output):
+    native=evidence['native']
+    for key in ('generated_c_sha256','header_lsri'):
+        assert native[key]==native['rebuilt'][key]
+    assert native['generated_c_sha256']['records.lsrk']!=native['prefix_control']['generated_c_sha256']['records.lsrk']
+    assert native['archive_sha256']!=native['prefix_control']['archive_sha256']
     result=evidence['integration']
     import re
     # Match the complete source's public API and the joined ABI separately.
@@ -66,7 +71,7 @@ def finish(evidence,output):
     abi=evidence['negative_controls']
     assert entries==set(abi['rejected']) and len(entries)==abi['passed']
     carriers=result['carriers']
-    answers={'plan','table','inputs'}
+    answers={'plan','table','inputs','parts'}
     assert carriers['seams-marked']==dict.fromkeys(answers,'ok')
     assert carriers['seams-original']==dict.fromkeys(answers,'FAILED')
     if rust:
@@ -80,6 +85,7 @@ def finish(evidence,output):
     calls=result['provenance']['calls']
     assert calls['web_records_plan']>0 and calls['web_records_table']>0
     assert result['differential']['matched']['inputs']==1000000
+    assert result['differential']['matched']['diagnostic_parts']==1000000
     if not result['provenance']['all_cases_reached_k'] or any(
             item['exit'] for name,item in result.items() if name not in suites):
         raise SystemExit('Integration incomplete. See evidence and failure logs.')
@@ -91,18 +97,21 @@ def finish(evidence,output):
         if not gate['passed']:
             raise SystemExit('New failures relative to stock. See evidence.json.')
         if not gate['suites_passed']:
-            print('Package tests failed in both trees. No rung 3.')
+            print('Package suites have stock failures. No rung 3.')
 
 def main():
     run(['python3','../../base/refresh.py','vendor/base'])
     from join import integrated
     integrated()
+    from sweep_inputs import verify
+    sweeps=verify()
     if 'compare' in sys.argv:
         output=Path('evidence.json')
         data=json.loads(output.read_text())
         assert data['compiler']==os.environ['LASER_PIN'] and data['exact3']==os.environ['EXACT3_PIN']
         assert data['native']['joined_sha256']==hashlib.sha256(join().encode()).hexdigest()
         assert data['native']['shared_sha256']==dependencies()
+        assert data['sweeps']==sweeps
         assert 'exact-static-web' in data['integration']
         command='./check.sh compare'
         if command not in data['commands']: data['commands'].append(command)
@@ -169,19 +178,29 @@ def main():
     native['joined_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
     native['types_sha256']=hashlib.sha256(Path('../types.lsrk').read_bytes()).hexdigest()
     native['shared_sha256']=dependencies()
-    native['module_ir']=ir_hashes(work/'abi')
-    native['ir_hash']=native['module_ir'][src.name]
-    rebuilt=ir_hashes(other/'abi')
-    native['rebuilt_ir_hash']=rebuilt[src.name]
-    assert repeat['ok'] and native['module_ir']==rebuilt,repeat
+    native.update(build_hashes(work/'abi'))
+    rebuilt=native['rebuilt']=build_hashes(other/'abi')
+    assert repeat['ok'] and all(native[k]==rebuilt[k] for k in ('header_lsri','generated_c_sha256')),repeat
+    # F7. Build the auditor's one-line body change independently. A header
+    # collision must never count as a successful reproduction of the code.
+    from faults import audit_faults
+    before,after,tag=next(f for f in audit_faults if f[2]=='compiler_id')
+    mutant=work/'prefix'
+    mutant.mkdir(exist_ok=True)
+    assert join().count(before)==1
+    write_unit(mutant/src.name,join().replace(before,after))
+    run([laser,'build',mutant/src.name,'--release','--lean','--emit-abi',mutant/'abi','--static-lib',mutant/'librecords.a','--json'],capture=True)
+    changed=native['prefix_control']=build_hashes(mutant/'abi')
+    assert changed['generated_c_sha256'][src.name]!=native['generated_c_sha256'][src.name]
+    assert changed['archive_sha256']!=native['archive_sha256']
     print(native,flush=True)
     evidence = dict(compiler=os.environ["LASER_PIN"], exact3=os.environ["EXACT3_PIN"],
                     rustc=run(['rustc','--version'],capture=True).stdout.strip(),
-                    host=platform.platform(), commands=commands, native=native, audit_faults=audit, wasm=wasm, replay=arm, faults=[x[0] for x in faults], rejected_tests=len(failures), vectors=len(rows))
+                    host=platform.platform(), commands=commands, sweeps=sweeps, native=native, audit_faults=audit, wasm=wasm, replay=arm, faults=[x[0] for x in faults], rejected_tests=len(failures), vectors=len(rows))
     if replay_only:
         # Keep integration from the same binary when adding test-only cases.
         original=json.loads(Path('evidence.json').read_text())
-        for field in ('compiler','exact3','rustc','host','native','vectors'):
+        for field in ('compiler','exact3','rustc','host','native','vectors','sweeps'):
             assert evidence[field]==original[field],field
         original.update(audit_faults=audit,replay=arm,wasm=wasm,faults=evidence['faults'],rejected_tests=len(failures))
         original['commands'].extend(commands)

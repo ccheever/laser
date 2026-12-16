@@ -1,0 +1,465 @@
+// Swift assembly of build_at, from the registry selection through
+// TestIdentifiers. K decides every effect and its order: each provider
+// call, each source path, each header and registry append and the text
+// it appends. The caller performs exactly the pending effect and answers.
+//
+// The call replays from the start over the answers so far. The result
+// packs the pending payload length in bits 0..31, the status in 32..39
+// and the number of effects in 40..55. Status 0 is done, 1 asks the
+// caller to perform the last effect, 2 is a provider failure at the last
+// effect and 3 is the origin refusal with its message in the payload.
+// A short payload window returns the negative required size.
+//
+// Effects 200, 201 and 202 push a source, append to the header or append
+// to the registry. A path starting "@out/" is in the product directory.
+// Text "\x01q<n>" names the text effect n returned, with ".0" or ".1" for
+// a header and registry pair. "\x01InlineParagraph" and
+// "\x01WORKER_ENGINE_C_HEADER" name the Swift and C text their owners
+// publish. Provider effects use the numbers in oracle/assembly.rs.
+//
+// Inputs are the lattice context and flags, its host answer, and a word
+// with 0 worlds, 1 tier 2, 2 probe, 3 image field probe action, 4
+// account, 5 Canvas secure field, 6 owner enabled and 7 image events.
+record AtProductsSteps:
+	pos: u32
+	status: u32
+	len: u32
+	need: u32
+
+fn at_products_steps_bit(word: u64, i: u64) -> bool:
+	return ((word>>i)&1)!=0
+
+// Record one effect. Only the pending effect publishes its payload.
+fn at_products_steps_effect(answers: Slice[u32], edit requests: Slice[u32], edit payload: Slice[u8], edit q: AtProductsSteps, id, args: u32, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if q.status!=0: return 0
+	let p=q.pos
+	let slot=as_u64(p)*2
+	if slot+1<as_u64(requests.len):
+		requests[as_u32(slot)]=id
+		requests[as_u32(slot)+1]=args
+	q.pos=p+1
+	if p>=answers.len:
+		q.status=1
+		q.len=text.len
+		if text.len>payload.len: q.need=text.len
+		else:
+			for i in 0..<text.len: payload[i]=text[i]
+		return 0
+	return answers[p]
+
+fn at_products_steps_ask(answers: Slice[u32], edit requests: Slice[u32], edit payload: Slice[u8], edit q: AtProductsSteps, id, args: u32) -> u32:
+	facets no_gc, fuel
+	return at_products_steps_effect(answers:, edit requests:, edit payload:, edit q:, id:, args:, text: b"")
+
+fn at_products_steps_is(answers: Slice[u32], edit requests: Slice[u32], edit payload: Slice[u8], edit q: AtProductsSteps, id: u32) -> bool:
+	facets no_gc, fuel
+	return (at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id:, args: 0)&1)!=0
+
+// A provider whose answer has the top bit set failed. Stop there.
+fn at_products_steps_try(answers: Slice[u32], edit requests: Slice[u32], edit payload: Slice[u8], edit q: AtProductsSteps, id, args: u32) -> u32:
+	facets no_gc, fuel
+	let a=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id:, args:)
+	if q.status==0 and (a&0x80000000)!=0: q.status=2
+	return a
+
+fn at_products_steps_swift(answers: Slice[u32], edit requests: Slice[u32], edit payload: Slice[u8], edit q: AtProductsSteps, name: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	var line: FixedArray[u8,64]=fixed_new()
+	if name.len+18>line.len: return
+	var n=at_products_append(edit dst: line.as_mut_slice(), cursor: 0, bytes: b"apple/swift/")
+	n=at_products_append(edit dst: line.as_mut_slice(), cursor: n, bytes: name)
+	n=at_products_append(edit dst: line.as_mut_slice(), cursor: n, bytes: b".swift")
+	let _=at_products_steps_effect(answers:, edit requests:, edit payload:, edit q:, id: 200, args: 0, text: line.as_slice().take(n))
+
+fn at_products_steps_push(answers: Slice[u32], edit requests: Slice[u32], edit payload: Slice[u8], edit q: AtProductsSteps, path: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let _=at_products_steps_effect(answers:, edit requests:, edit payload:, edit q:, id: 200, args: 0, text: path)
+
+// Append the text effect `at` returned, or one part of its pair.
+fn at_products_steps_returned(answers: Slice[u32], edit requests: Slice[u32], edit payload: Slice[u8], edit q: AtProductsSteps, id, at, part: u32) -> unit:
+	facets no_gc, fuel
+	var line: FixedArray[u8,8]=fixed_new()
+	line[0]=1
+	line[1]=113
+	var n: u32=2
+	if at>=100: return
+	if at>=10:
+		line[n]=as_u8(48+(at/10))
+		n+=1
+	line[n]=as_u8(48+(at%10))
+	n+=1
+	if part<2:
+		line[n]=46
+		line[n+1]=as_u8(48+part)
+		n+=2
+	let _=at_products_steps_effect(answers:, edit requests:, edit payload:, edit q:, id:, args: 0, text: line.as_slice().take(n))
+
+fn at_products_steps_word(v: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var w: u32=0
+	for i in 0..<v.len:
+		if v[i]!=0 and i<32: w=w|(as_u32(1)<<as_u32(i))
+	return w
+
+@export_abi
+pub fn at_products_assembly(context, more: u32, flags: u64, hosts: u32, app: Slice[u8], answers: Slice[u32], edit requests: Slice[u32], edit payload: Slice[u8], edit outcome: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	let c=as_u64(context)
+	let m=as_u64(more)
+	let h=as_u64(hosts)
+	let resident=at_products_steps_bit(word: c, i: 0)
+	let development=at_products_steps_bit(word: c, i: 8)
+	let simulator=at_products_steps_bit(word: c, i: 9)
+	let fixtures=at_products_fixtures(app:, simulator:, development:, resident:)
+	if fixtures==0xffffffff: return -9223372036854775807
+	var q=AtProductsSteps(pos: 0, status: 0, len: 0, need: 0)
+	let dynamic_core=at_products_steps_bit(word: c, i: 1)
+	let canvas=at_products_steps_bit(word: c, i: 3)
+	let canvas_field_events=canvas and at_products_steps_bit(word: c, i: 5)
+	let origin=at_products_steps_bit(word: c, i: 6)
+	let core=at_products_steps_bit(word: c, i: 7)
+	let worlds=at_products_steps_bit(word: m, i: 0)
+	let tier2=at_products_steps_bit(word: m, i: 1)
+	let probe=at_products_steps_bit(word: m, i: 2)
+	let image_probe=at_products_steps_bit(word: m, i: 3)
+	let account=at_products_steps_bit(word: m, i: 4)
+	let secure_canvas=at_products_steps_bit(word: m, i: 5)
+	let owner_enabled=at_products_steps_bit(word: m, i: 6)
+	let events=at_products_steps_bit(word: m, i: 7)
+	let images=at_products_steps_bit(word: flags, i: 2)
+	let reloadable=at_products_steps_bit(word: flags, i: 4)
+	let accessibility=at_products_steps_bit(word: flags, i: 5)
+	let test_identifiers=at_products_steps_bit(word: flags, i: 6)
+	let visual_effects=at_products_steps_bit(word: flags, i: 7)
+	let snap=at_products_steps_bit(word: flags, i: 8)
+	let colour_scopes=at_products_steps_bit(word: flags, i: 11)
+	let scheme=at_products_steps_bit(word: flags, i: 12)
+	let scene_admission=at_products_steps_bit(word: flags, i: 13)
+	let hrefs=at_products_steps_bit(word: flags, i: 14)
+	let element_scroll=at_products_steps_bit(word: flags, i: 15)
+	let viewport=at_products_steps_bit(word: flags, i: 17)
+	let nav_chrome=at_products_steps_bit(word: flags, i: 20)
+	let companion=at_products_steps_bit(word: flags, i: 21)
+	let alerts=at_products_steps_bit(word: flags, i: 24)
+	let share=at_products_steps_bit(word: flags, i: 26)
+	let open_url=at_products_steps_bit(word: flags, i: 27)
+	let field_commands=at_products_steps_bit(word: flags, i: 28)
+	let field=at_products_steps_bit(word: flags, i: 29)
+	let field_policy=at_products_steps_bit(word: flags, i: 34)
+	let resident_submit=at_products_steps_bit(word: flags, i: 35)
+	let field_submit=at_products_steps_bit(word: flags, i: 36)
+	let authored_inert=at_products_steps_bit(word: flags, i: 39)
+	let field_keys=at_products_steps_bit(word: flags, i: 42)
+	let hover=at_products_steps_bit(word: flags, i: 43)
+	let gestures=at_products_steps_bit(word: flags, i: 45)
+	let layout_pan=at_products_steps_bit(word: flags, i: 46)
+	let gesture_commits=at_products_steps_bit(word: flags, i: 47)
+	let keys=at_products_steps_bit(word: flags, i: 49)
+	let native_hints=at_products_steps_bit(word: flags, i: 51)
+	let paragraphs=at_products_steps_bit(word: flags, i: 52)
+	let every_row=at_products_steps_bit(word: flags, i: 54)
+	let has_dialogs=at_products_steps_bit(word: flags, i: 55)
+	let video=at_products_steps_bit(word: h, i: 0)
+	let select_control=at_products_steps_bit(word: h, i: 2)
+	let slider=at_products_steps_bit(word: h, i: 3)
+	let switch_control=at_products_steps_bit(word: h, i: 4)
+	let date_picker=at_products_steps_bit(word: h, i: 5)
+	let material=at_products_steps_bit(word: h, i: 6)
+	let box_shadow=at_products_steps_bit(word: h, i: 7)
+	let uses_transform=at_products_steps_bit(word: h, i: 8)
+	let transform=at_products_steps_bit(word: h, i: 9)
+	let scroll_edge=at_products_steps_bit(word: h, i: 10)
+	let refresh=at_products_steps_bit(word: h, i: 11)
+	let motion=at_products_steps_bit(word: h, i: 12)
+	let native_tab_bar=at_products_steps_bit(word: h, i: 13)
+	// Registry: the origin envelope or the prebuilt one, then the pair.
+	var router=false
+	var at_registry=q.pos
+	if origin:
+		router=(at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 60, args: 0)&1)!=0
+	else:
+		let lists=resident or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 61)
+		var rows: FixedArray[u8,2]=fixed_new()
+		if every_row: rows[0]=1
+		if lists: rows[1]=1
+		at_registry=q.pos
+		router=(at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 62, args: at_products_steps_word(rows.as_slice()))&1)!=0
+	at_products_steps_returned(answers:, edit requests:, edit payload:, edit q:, id: 201, at: at_registry, part: 0)
+	at_products_steps_returned(answers:, edit requests:, edit payload:, edit q:, id: 202, at: at_registry, part: 1)
+	let navigation=router or dynamic_core
+	if owner_enabled and navigation: at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"ContentOwners")
+	var reg: FixedArray[u8,4]=fixed_new()
+	if navigation: reg[0]=1
+	if images: reg[1]=1
+	if native_hints: reg[2]=1
+	if scene_admission: reg[3]=1
+	let _=at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 63, args: at_products_steps_word(reg.as_slice()))
+	let multiple_scenes=at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 64)
+	let appearance=canvas or dynamic_core or colour_scopes or hover or material or box_shadow or transform or motion or native_tab_bar or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 65)
+	let plan_paints=at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 66)
+	let box_paint=plan_paints or reloadable or (fixtures&4)!=0
+	let routed_paint=navigation and (reloadable or plan_paints)
+	let text_styles=canvas or resident or dynamic_core or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 67) or at_products_steps_bit(word: flags, i: 53)
+	let typography=at_products_steps_bit(word: flags, i: 53) or canvas
+	var text: FixedArray[u8,3]=fixed_new()
+	if text_styles: text[0]=1
+	if typography: text[1]=1
+	if reloadable: text[2]=1
+	let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 68, args: at_products_steps_word(text.as_slice()))
+	if paragraphs: let _=at_products_steps_effect(answers:, edit requests:, edit payload:, edit q:, id: 202, args: 0, text: b"\x01InlineParagraph")
+	var request_catalogue=resident
+	if not resident:
+		let links=at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 69, args: 0)
+		request_catalogue=(links&3)!=0
+	let reports=reloadable or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 61)
+	let scroll=reloadable or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 71)
+	if origin and not (text_styles and (scroll or reports)) and q.status==0:
+		let message=b"origin qualification requires the captured styled scrolling constructor"
+		q.status=3
+		q.len=message.len
+		if message.len>payload.len: q.need=message.len
+		else:
+			for i in 0..<message.len: payload[i]=message[i]
+	let clock=reloadable or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 72)
+	let image_reports=companion and not resident and reports
+	// The captured inputs: present, clock and shown.
+	var selected=false
+	var selected_clock=false
+	var selected_shown=false
+	if not canvas:
+		if reloadable:
+			selected=true
+			selected_clock=true
+			selected_shown=true
+		else:
+			var plan: FixedArray[u8,4]=fixed_new()
+			if clock: plan[0]=1
+			if scroll or reports: plan[1]=1
+			if companion: plan[2]=1
+			if has_dialogs: plan[3]=1
+			let a=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 73, args: at_products_steps_word(plan.as_slice()))
+			selected=(a&1)!=0
+			selected_clock=selected and (a&2)!=0
+			selected_shown=selected and (a&4)!=0
+	let ibc=at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 74)
+	var enable: FixedArray[u8,13]=fixed_new()
+	if reports: enable[0]=1
+	if uses_transform: enable[1]=1
+	if clock: enable[2]=1
+	if core: enable[3]=1
+	if text_styles: enable[4]=1
+	if navigation: enable[5]=1
+	if native_hints and not uses_transform: enable[6]=1
+	if field: enable[7]=1
+	if ibc: enable[8]=1
+	if tier2: enable[9]=1
+	if worlds: enable[10]=1
+	if development: enable[11]=1
+	if simulator: enable[12]=1
+	let enabled=(at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 75, args: at_products_steps_word(enable.as_slice()))&1)!=0
+	let worker=enabled and not resident and not origin and not element_scroll and not canvas and not companion and not viewport and not alerts and not hrefs and not gestures and not video and not at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 76) and not events and not select_control and not slider and not switch_control and not date_picker and not share and not open_url and not material and not box_shadow and not scroll_edge and not refresh and not motion and not native_tab_bar and not hover and not visual_effects and not snap and not nav_chrome and not field_policy and not at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 48) and not at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 78) and not scene_admission and not has_dialogs and selected
+	if worker:
+		let _=at_products_steps_effect(answers:, edit requests:, edit payload:, edit q:, id: 201, args: 0, text: b"\x01WORKER_ENGINE_C_HEADER")
+		at_products_steps_push(answers:, edit requests:, edit payload:, edit q:, path: b"apple/worker/CoreTextMeasure.swift")
+	var sizes: FixedArray[u8,5]=fixed_new()
+	if images: sizes[0]=1
+	if selected: sizes[1]=1
+	if selected_clock: sizes[2]=1
+	if selected_shown: sizes[3]=1
+	if worker: sizes[4]=1
+	let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 79, args: at_products_steps_word(sizes.as_slice()))
+	var inputs: u32=0
+	if selected_clock: inputs=inputs|1
+	if selected_shown: inputs=inputs|2
+	if selected and not origin:
+		if worlds: let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 80, args: inputs)
+		var link: FixedArray[u8,10]=fixed_new()
+		if native_hints and not worker: link[0]=1
+		if reports: link[1]=1
+		if development: link[2]=1
+		if simulator: link[3]=1
+		if companion: link[4]=1
+		if accessibility: link[5]=1
+		if navigation: link[6]=1
+		if navigation and core: link[7]=1
+		if text_styles: link[8]=1
+		if worker: link[9]=1
+		let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 81, args: inputs|(at_products_steps_word(link.as_slice())<<2))
+	if authored_inert and not accessibility: at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"Accessibility")
+	if test_identifiers:
+		if origin: let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 82, args: 0)
+		else:
+			if selected:
+				var worked: u32=0
+				if worker: worked=4
+				let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 83, args: inputs|worked)
+	// The constructor name, then the dialog suffix its owner reports.
+	var create: FixedArray[u8,64]=fixed_new()
+	let made=at_products_create(resident:, selected:, companion:, styled: text_styles, scroll:, reports:, edit dst: create.as_mut_slice())
+	if made<0 or made>48: return -9223372036854775807
+	var length=as_u32(made)
+	if has_dialogs:
+		let suffix=at_products_steps_effect(answers:, edit requests:, edit payload:, edit q:, id: 84, args: 0, text: create.as_slice().take(length))
+		if suffix==1: length=at_products_append(edit dst: create.as_mut_slice(), cursor: length, bytes: b"_dialogs")
+		if suffix==2: length=at_products_append(edit dst: create.as_mut_slice(), cursor: length, bytes: b"_back_guards")
+	if (fixtures&8)!=0: at_products_steps_push(answers:, edit requests:, edit payload:, edit q:, path: b"apple/tool/tests/list/CapturedChecks.swift")
+	if (fixtures&16)!=0:
+		at_products_steps_push(answers:, edit requests:, edit payload:, edit q:, path: b"apple/tool/tests/list/ListChecks.swift")
+		let _=at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 85, args: 0)
+		let _=at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 86, args: 0)
+	if images and (fixtures&8192)!=0: at_products_steps_push(answers:, edit requests:, edit payload:, edit q:, path: b"apple/tool/tests/images/ProductChecks.swift")
+	if companion:
+		let at_api=q.pos
+		let _=at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 87, args: 0)
+		at_products_steps_returned(answers:, edit requests:, edit payload:, edit q:, id: 201, at: at_api, part: 0)
+		at_products_steps_returned(answers:, edit requests:, edit payload:, edit q:, id: 202, at: at_api, part: 1)
+	if images:
+		var load: u32=0
+		if events: load=1
+		let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 88, args: load)
+	var line: FixedArray[u8,512]=fixed_new()
+	let declared=at_products_declaration(resident:, selected:, origin:, worker:, styled: text_styles, create: create.as_slice().take(length), edit dst: line.as_mut_slice())
+	if declared<0 or declared>512: return -9223372036854775807
+	if declared>0: let _=at_products_steps_effect(answers:, edit requests:, edit payload:, edit q:, id: 201, args: 0, text: line.as_slice().take(as_u32(declared)))
+	if canvas: let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 89, args: 0)
+	else:
+		if origin:
+			var start: FixedArray[u8,4]=fixed_new()
+			if simulator: start[0]=1
+			if clock: start[1]=1
+			if probe: start[2]=1
+			if account: start[3]=1
+			let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 90, args: at_products_steps_word(start.as_slice()))
+		else:
+			if worker:
+				let _=at_products_steps_effect(answers:, edit requests:, edit payload:, edit q:, id: 202, args: 0, text: b"func createAppSession(_ b: UnsafePointer<UInt8>?, _ n: Int, _ id: UInt64, _ w: Float, _ h: Float, _ font: Float, _ openAtCreation: Bool = true) -> UnsafeMutableRawPointer? { exact_worker_create_styled_ctx_inputs(b, n, id, w, h, font, createWorkerCoreTextContext, dropWorkerCoreTextContext, measureWorkerCoreText, appLinks(openAtCreation)) }\x0a")
+			else:
+				var n=at_products_append(edit dst: line.as_mut_slice(), cursor: 0, bytes: create.as_slice().take(length))
+				line[n]=10
+				n+=1
+				if text_styles: n=at_products_append(edit dst: line.as_mut_slice(), cursor: n, bytes: b"measureStyledText")
+				else: n=at_products_append(edit dst: line.as_mut_slice(), cursor: n, bytes: b"measureText")
+				var held: u32=0
+				if resident: held=1
+				let at_session=q.pos
+				let _=at_products_steps_effect(answers:, edit requests:, edit payload:, edit q:, id: 91, args: held, text: line.as_slice().take(n))
+				at_products_steps_returned(answers:, edit requests:, edit payload:, edit q:, id: 202, at: at_session, part: 2)
+	let heading=navigation or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 92)
+	let button=reloadable or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 93)
+	let scroll_touch=scroll and (button or hrefs or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 94))
+	if reports:
+		at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"Reports")
+		at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"RowRecycle")
+	if clock: at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"Wake")
+	if button or field or select_control or colour_scopes or hrefs: at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"Control")
+	if button or material: at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"ButtonCaption")
+	if button: at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"Button")
+	var sharing: FixedArray[u8,8]=fixed_new()
+	if selected: sharing[0]=1
+	if selected_clock: sharing[1]=1
+	if selected_shown: sharing[2]=1
+	if field and field_commands: sharing[3]=1
+	if share: sharing[4]=1
+	if element_scroll: sharing[5]=1
+	if (scheme or reloadable) and not canvas and not origin: sharing[6]=1
+	if open_url: sharing[7]=1
+	let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 95, args: at_products_steps_word(sharing.as_slice()))
+	if field:
+		let completion=at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 96)
+		let autofocus=reloadable or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 97)
+		var secure=secure_canvas
+		if not canvas: secure=resident or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 98)
+		var entries: FixedArray[u8,12]=fixed_new()
+		if canvas: entries[0]=1
+		if selected: entries[1]=1
+		if selected_clock: entries[2]=1
+		if selected_shown: entries[3]=1
+		if companion: entries[4]=1
+		if field_submit: entries[5]=1
+		if completion: entries[6]=1
+		if field_commands: entries[7]=1
+		if autofocus: entries[8]=1
+		if simulator and image_probe: entries[9]=1
+		if secure: entries[10]=1
+		if (not origin and selected_shown) or canvas_field_events: entries[11]=1
+		var prefix: u32=0
+		if origin:
+			prefix=1
+			if account: prefix=2
+		let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 99, args: prefix|(at_products_steps_word(entries.as_slice())<<2))
+	if field_keys: at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"FieldKeys")
+	if hover: at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"Hover")
+	var installers: FixedArray[u8,7]=fixed_new()
+	if canvas: installers[0]=1
+	if resident_submit: installers[1]=1
+	if field_policy: installers[2]=1
+	if field_submit: installers[3]=1
+	if keys: installers[4]=1
+	if hover: installers[5]=1
+	if gesture_commits: installers[6]=1
+	let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 103, args: at_products_steps_word(installers.as_slice()))
+	if (fixtures&4096)!=0: at_products_steps_push(answers:, edit requests:, edit payload:, edit q:, path: b"apple/tool/tests/fields/Checks.swift")
+	if scroll_touch: at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"ScrollTouch")
+	if appearance: at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"Style")
+	if heading: at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"Heading")
+	if accessibility:
+		var scene: u32=0
+		if images: scene=1
+		let _=at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 104, args: scene)
+		at_products_steps_push(answers:, edit requests:, edit payload:, edit q:, path: b"@out/SceneAccessibility.swift")
+		at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"Accessibility")
+		if development and ((fixtures&2)!=0 or (resident and not canvas)):
+			at_products_steps_push(answers:, edit requests:, edit payload:, edit q:, path: b"apple/tool/tests/accessibility/Checks.swift")
+			at_products_steps_push(answers:, edit requests:, edit payload:, edit q:, path: b"apple/tool/tests/accessibility/Reference.swift")
+			at_products_steps_push(answers:, edit requests:, edit payload:, edit q:, path: b"apple/tool/tests/accessibility/Tree.swift")
+	if simulator and images and accessibility and not canvas: at_products_steps_push(answers:, edit requests:, edit payload:, edit q:, path: b"apple/tool/tests/images/MixedChecks.swift")
+	var bridges: FixedArray[u8,5]=fixed_new()
+	if gestures: bridges[0]=1
+	if layout_pan: bridges[1]=1
+	if reports: bridges[2]=1
+	if development: bridges[3]=1
+	if simulator: bridges[4]=1
+	let attached=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 105, args: at_products_steps_word(bridges.as_slice()))
+	let ibex=(attached&1)!=0
+	let row_raster=(attached&2)!=0
+	var carried: u32=0
+	if ibex: carried=1
+	let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 106, args: carried)
+	let delivery=(at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 107, args: 0)&1)!=0
+	let auth=(at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 108, args: 0)&1)!=0
+	if test_identifiers: at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"TestIdentifiers")
+	if q.need!=0: return 0-as_i64(q.need)
+	var result: FixedArray[u8,22]=fixed_new()
+	if navigation: result[0]=1
+	if multiple_scenes: result[1]=1
+	if appearance: result[2]=1
+	if box_paint: result[3]=1
+	if routed_paint: result[4]=1
+	if text_styles: result[5]=1
+	if typography: result[6]=1
+	if request_catalogue: result[7]=1
+	if reports: result[8]=1
+	if scroll: result[9]=1
+	if clock: result[10]=1
+	if image_reports: result[11]=1
+	if worker: result[12]=1
+	if selected: result[13]=1
+	if heading: result[14]=1
+	if button: result[15]=1
+	if scroll_touch: result[16]=1
+	if ibex: result[17]=1
+	if row_raster: result[18]=1
+	if delivery: result[19]=1
+	if auth: result[20]=1
+	if plan_paints: result[21]=1
+	var word=as_u64(at_products_steps_word(result.as_slice()))
+	if selected: word=word|(as_u64(1)<<32)
+	if selected_clock: word=word|(as_u64(1)<<33)
+	if selected_shown: word=word|(as_u64(1)<<34)
+	if outcome.len>0:
+		if q.status==0: outcome[0]=word
+		else: outcome[0]=0
+	var len=q.len
+	if q.status==0 or q.status==2: len=0
+	return as_i64(as_u64(len)|(as_u64(q.status)<<32)|(as_u64(q.pos)<<40))

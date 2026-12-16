@@ -12,9 +12,12 @@ pub fn ah_window_resize_window(x: Slice[u32],edit dst: Slice[u32]) -> u32:
 	let bar=f32_from_bits(x[5])
 	let keyboard=f32_from_bits(x[7])
 	let policy=x[8]
-	let safe=x[9]!=0
+	let safe=(x[9]&1)!=0
 	var bottom=bar
 	if policy<2: bottom=ah_wn_max(a:bar,b:keyboard)
+	// Rust max chooses positive zero on Arm when the signs differ.
+	if policy<2 and (x[9]&2)!=0 and bar==0.0 and keyboard==0.0:
+		bottom=f32_from_bits(x[5]&x[7])
 	for i in 2..<7: dst[i]=x[i]
 	if safe:
 		w=w-(f32_from_bits(x[6])+f32_from_bits(x[4]))

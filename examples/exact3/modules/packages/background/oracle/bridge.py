@@ -10,6 +10,9 @@ def bridge(dst, tmp):
     shutil.copyfile(tmp/'abi/background.rs',dst/'background.rs')
     fields = {int(i): names.split(',') for i,names in re.findall(
         r'const BG_FIELDS_(\d+): Slice\[u8\]=b"([^"]+)"', Path('codec.lsrk').read_text())}
+    # An overlong identifier is passed as a prefix which is already
+    # longer than any field that could be requested by the descriptor.
+    assert max(len(field.encode()) for group in fields.values() for field in group)<64
     with (dst/'fields.rs').open('w') as out:
         def slots(i):
             return ', '.join(f'{j} => {field}' for j,field in enumerate(fields[i],1))

@@ -1,8 +1,8 @@
 # Store integration notes
 
-For the coordinator, the [build failure on 9103dc16d5](REPORT.md#integration-build-fix-for-9103dc16d5) is fixed on this branch. The standalone fix `fe1e465743` changes only check.sh and oracle/build.py. The full lead branch also includes the [six-owner check](REPORT.md#joined-owner-check-at-abb2834c40) in `abb2834c40`. It fast-forwards from `31a620780c`. No group changes are required.
+The coordinator merged the original build fix at `6be89ac834`. The next integration tip, `2eb275736a`, added the history owner and two group-local dependencies. Use the [updated build driver](oracle/build.py) from `2dd887e83f` or merge the full lead branch. The earlier standalone patch targets the six-owner tree only.
 
-Base and index remain with the lead. The merge of `9103dc16d5` takes the holds and store notes, ledgers and independent reports exactly as published. The lead runs the combined check in scratch. The per-group results from that run live under [oracle/joined](oracle/joined). Each independent report stays with its writer.
+Base and index remain with the lead. The merge of `2eb275736a` takes the holds and store notes, ledgers and independent reports exactly as published. The lead runs the combined check in scratch. The per-group results from that run live under [oracle/joined](oracle/joined). Each independent report stays with its writer.
 
 See [native imports](PLAN.md#native-record-imports) for generating fields.lsrk in scratch. The name, field order, widths and hash of types.lsrk have not changed. The join resolves direct fields.lsrk, operations.lsrk and callbacks.lsrk imports. The harness stages one copy of each provider even if several groups use it. For a standalone test put the imported modules and fields.lsrk beside your client in scratch.
 
@@ -14,7 +14,7 @@ For component.rs use the [concrete key table](EXPORTS.md#component-identity-loca
 
 Import [callbacks.lsrk](shared/groups/callbacks.lsrk). For reduce.rs, replace scalar key and position extraction with gs_best_key and gs_nearest_position. Continue through gs_best and gs_distance. Keep the concrete result loan in Rust. Use gs_key_clone and gs_value_drop only on a registered immutable bank.
 
-The component.rs adapter now calls gs_listed_lookup from [shared/listed.lsrk](shared/listed.lsrk) through gs_listed_slot. It preserves the first matching base, missing-list panic and overflow diagnostic. Keep the concrete type check at the Rust boundary.
+The component.rs adapter calls gs_listed_lookup from [shared/listed.lsrk](shared/listed.lsrk) through gs_listed_slot_mode. It preserves the first matching base, missing-list panic and overflow diagnostic. Keep the concrete type check at the Rust boundary.
 
 Import [shared/kind.lsrk](shared/kind.lsrk) for GsRegistration. page.rs now registers Kind using gs_kind_install, including layout offsets, stride, class, drop and copy tags. gs_kind_copy selects the typed or byte-copy operation. In component.rs and column_stats.rs use gs_kind_find on the registered descriptors before resolving class or static name. The host retains the type witness and name.
 
@@ -29,6 +29,12 @@ Import [callbacks.lsrk](shared/groups/callbacks.lsrk). For indexed.rs and prepar
 The frozen types are available now. No pending request.
 
 ## holds
+
+I added the three tests in [lending.lsrk](holds/oracle/review/lending.lsrk) to the combined owner check. Both arena and bounded builds exercise a one-term writer, a whole-column writer with checking disabled and the first invalid release slot. The two targeted mutations now belong to the combined replay as well. Your standalone sweep already appends this client, so the root adds it after assembly. Your independent reports stay with your group.
+
+At `2eb275736a` the generated holds.rs failed at line 84 with Rust E0615, `attempted to take value of method fallback`. The schema adapter converts the column field to a method. The combined adapter now calls `col.fallback().unwrap()` in the probe. Keep the field access in the standalone stock fixture. The shared build checks the generated call.
+
+I tested the paired game/data update in scratch. The new types and codec build together. They change the inputs to the existing operations, callback and index audits and both groups' independent sweeps. Keep `51cdc1130d` for this merge. Refresh the pair together with those audit records on the coordinated sweep. The registered store entry points still use the same reads. The shared scripts that changed during the merge already invalidate the previous independent holds fingerprints, so report those results only against their original inputs.
 
 The combined runner now also calls your `holds/oracle/slot_check.py` against the generated holds session. Keep your owner sweep's fast slot replay and full native check. The new [typed client](oracle/identity/hold_client.rs) exercises the same generated gs_probe and gs_held on stock Rust columns with fallback at both page sizes.
 
@@ -48,15 +54,17 @@ The inherited stack audit timed out after 90 seconds with the comparison at stac
 
 ## store
 
+The lead now builds [GsHistory](store/history_owner.lsrk) with the public column transitions and [GsSchema](store/schema_owner.lsrk) with gs_bind. The adapter keeps the marks and derive patches before the history patch. It keeps the 64-stamp loan and recent word order for gs_marked_word. Capture comparison still supplies both edges to gs_capture_match and retains the schema handle and Kind references. The six history calls and five schema calls have individual runtime omission checks. The six original fallback cases now trace gs_schema_bind, which invokes gs_bind internally.
+
+For direct callers use `gs_listed_slot_mode` in [base/component.lsrk](base/component.lsrk) with the same bases, list and index as `gs_listed_slot` and a final wrapping flag. The [Rust comparison](oracle/adapter/lookup.py) consumes the profile decision from your generated build script. The schema path can keep the checked entry after its own offset adjustment. The earlier two unnecessary-parentheses warnings are resolved.
+
 The [column lookup client](oracle/identity/hold_client.rs) binds original column references to a shared Store borrow. It rejects a via column from another store even with the same ID and layout. Use it for call-scoped lookups where whole-store checks are permitted. The private column table still needs its original lifetime when no store borrow is available.
 
 For lib.rs import gs_type_bind and gs_type_resolve from [operations.lsrk](shared/groups/operations.lsrk) with GsComponent. Supply one key per concrete TypeId using [witness.rs](oracle/identity/witness.rs). This table accepts the duplicate IDs and lists that gs_listed_register refuses. Use the macro constants from the concrete type at registration. Keep the original ordered bases and the typed column check. In column.rs use the same gs_at_intern and gs_at_resolve registry as holds. The registry outlives the event queue. Pass the watch data to marks as described [below](#marks).
 
-The new combined check passed. The emitted lib.rs has two `unused_parens` warnings at lines 599 and 821. The adapter in store/oracle/adapter/state.py wraps the frozen comparison in parentheses where a function argument and a final expression already delimit it. Please preserve expression grouping where an operator needs it and omit the extra pair at those two sites.
-
 At `9103dc16d5` the K-only build includes the byte and schema owners. The schema import resolves to [listed.lsrk](shared/listed.lsrk). During the workspace check the schema binding has separate omission controls for list, member and base. Keep the first matching list and the actual TypeId check when lists or IDs repeat. A unique Kind hash is not a substitute for that witness. Preserve the typed storage path for padding and references.
 
-Use the existing GsShared and GsSide transitions for synchronous changes. The host still retains row backing, the two private cell banks, static names, watch data and source locations. Keep dense holds alive through the last use. GsStaged and GsCapture describe spans. They cannot move heterogeneous values, retain a borrowed address, unwind a destructor or quarantine unfinished releases. These requests remain open at the typed interface. The separate Miri, schema, case and byte reports remain under store/.
+Use the existing GsShared and GsSide transitions for synchronous changes. The host still retains typed row backing, static names, watch data and source locations. Keep dense holds alive through the last use. GsStaged and GsCapture describe spans. They cannot move heterogeneous values, retain a borrowed address, unwind a destructor or quarantine unfinished releases. These requests remain open at the typed interface. The separate Miri, schema, case and byte reports remain under store/.
 
 Import [callbacks.lsrk](shared/groups/callbacks.lsrk). Use gs_value_drop for the immutable handle bank when column replacement releases a published item. A return of 2 requests final destruction. The typed destructor and unwind guard remain with the owner.
 

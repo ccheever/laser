@@ -1,0 +1,154 @@
+from "display_update.lsrk" import GvDisplaySlot, gv_display_update_publish
+from "update_source.lsrk" import GvUpdateCallback, gv_update_source_post
+from "device_fault.lsrk" import GvQueuedFault, gv_device_fault_publish
+
+// A getter can stall. Keep this cursor local to the callback, outside the
+// sink lock. Only the final publication can commit a timeline observation.
+// at, length, preferred, has previous, phase, index, signed reply bits,
+// selected, expected, interval. Commands 1 deadline, 2 expected, 0 finish.
+@export_abi
+pub fn gv_clock_timeline(edit q: Slice[u64]) -> u32:
+	if q.len<10: return 3
+	let n=q[1]
+	let phase=q[4]
+	if phase==0:
+		q[7]=0
+		q[9]=0
+		if n==0: return 0
+		if q[2]<n:
+			q[5]=q[2]
+			q[4]=1
+		else:
+			q[5]=0
+			q[4]=2
+		return 1
+	let sign: u64=9223372036854775808
+	let value=q[6]
+	if phase==1 or phase==2:
+		if (value^sign)>(q[0]^sign):
+			q[4]=3
+			return 2
+		var i: u64=0
+		if phase==2: i=q[5]+1
+		if i==n: return 0
+		q[5]=i
+		q[4]=2
+		return 1
+	if phase==3:
+		if value>=sign: return 0
+		q[7]=1
+		q[8]=value
+		if q[3]!=0: return 0
+		var neighbor: u64=1
+		if q[5]!=0: neighbor=q[5]-1
+		if neighbor>=n: return 0
+		q[5]=neighbor
+		q[4]=4
+		return 2
+	if phase!=4: return 4
+	if value<sign:
+		if value>q[8]: q[9]=value-q[8]
+		else: q[9]=q[8]-value
+	return 0
+
+fn gv_clock_post(q: Slice[u64], posted: u32) -> bool:
+	var row=GvUpdateCallback(source: 0, run: q[0], request: 0, thread: q[1], untaken: as_u32(q[8]), terminal: as_u32(q[14]), posted:)
+	return gv_update_source_post(edit row:)
+
+fn gv_clock_restart(edit q: Slice[u64], now: u64) -> bool:
+	let resume=q[8]==4
+	q[8]=0
+	if resume:
+		q[0]=q[0]+%1
+		q[17]=0
+		q[18]=0
+		q[2]=now
+	return resume
+
+fn gv_clock_clear(edit q: Slice[u64]) -> u32:
+	q[9]=0
+	q[10]=0
+	q[11]=0
+	q[12]=0
+	return 0
+
+// Sink layout and operation codes are in README. Only a winning publisher
+// receives a wake. Stale requests must not touch last_display or history.
+@export_abi
+pub fn gv_sink_publish(edit q: Slice[u64]) -> u32:
+	if q.len<28: return 3
+	let op=q[21]
+	if op==0 or op==1:
+		var posted: u32=0
+		if op==1: posted=as_u32(q[26])
+		if not gv_clock_post(q:, posted:): return 0
+		q[27]=q[0]
+		if op==1: q[26]=1
+		return 1
+	if op==5 or op==6:
+		let wake=q[13]==0 or (op==6 and q[14]==0)
+		if op==6: q[14]=1
+		if q[13]==0: q[13]=q[22]
+		if wake and q[1]!=0: return 1
+		return 0
+	if op==7:
+		q[1]=0
+		q[8]=0
+		q[0]=q[0]+%1
+		q[17]=0
+		q[18]=0
+		return gv_clock_clear(edit q:)
+	if op==8:
+		if q[13]==0: return 0
+		var fault=GvQueuedFault(ordinal: q[13], serial: 0, submission: 0, command: 0, reason_start: 0, reason_count: 0, published: 0)
+		if gv_device_fault_publish(edit row: fault, through: 0):
+			q[27]=fault.ordinal
+			q[13]=0
+			return 1
+		return 0
+	if op==9:
+		if q[22]==0 or q[22]>4294967295: return 2
+		if q[6]!=q[22]:
+			q[6]=q[22]
+			q[7]=0
+		if q[9]!=0 and gv_clock_phase(has: q[4], last: q[5], rate: q[6], phase: q[7], target: q[11])==1000000000:
+			let _=gv_clock_clear(edit q:)
+			let now=q[23]
+			if gv_clock_restart(edit q:, now:): return 1
+		return 0
+	if op<2 or op>4: return 4
+	if q[22]!=q[0] or not gv_clock_post(q:, posted: 0): return 0
+	let at=q[23]
+	let target=q[24]
+	var period=q[25]
+	if at>q[3]: q[3]=at
+	let empty=q[9]==0
+	var advance=(q[4]==0 or target>q[5]) and (empty or target>q[11])
+	if op==3: advance=false
+	if op==4:
+		if q[26]==0:
+			q[17]=0
+			q[18]=0
+			advance=false
+		if q[15]!=0 and target<=q[16]: advance=false
+		if advance:
+			if q[17]!=0: period=target-q[18]
+			q[15]=1
+			q[16]=target
+			q[17]=1
+			q[18]=target
+			if period!=0: q[19]=period
+			period=q[19]
+	if advance and gv_clock_phase(has: q[4], last: q[5], rate: q[6], phase: q[7], target:)==1000000000: return 0
+	q[8]+=1
+	var wake=empty and q[8]==4
+	if advance:
+		var slot=GvDisplaySlot(source: 0, run: q[0], last_taken: q[5], taken: as_u32(q[4]), at: q[10], target: q[11], period: q[12], pending: as_u32(q[9]))
+		wake=gv_display_update_publish(edit row: slot, run: q[22], at:, target:, period:)
+		q[9]=as_u64(slot.pending)
+		q[10]=slot.at
+		q[11]=slot.target
+		q[12]=slot.period
+	if not wake: return 0
+	q[20]+=1
+	return 1

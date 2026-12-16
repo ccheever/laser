@@ -7,3 +7,58 @@ pub fn test_at_fields_short() -> bool:
 	if code!=-53 or dst[0]!=91 or job[0]!=0: return false
 	job[0]=7
 	return at_fields_xctest(edit job: job.as_mut_slice(), error: 0, root: b"", base: b"", test: b"", id: b"", swift: b"", report: b"", edit dst: dst.as_mut_slice())==-4294967296
+
+pub fn test_at_fields_error_precedence() -> bool:
+	facets fuel
+	var bad: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	dst[0]=123
+	if at_fields_xctest(edit job: bad.as_mut_slice(), error: 9, root: b"", base: b"", test: b"\xff", id: b"", swift: b"", report: b"", edit dst: dst.as_mut_slice())!=-4294967296: return false
+	var job: FixedArray[u32,2]=fixed_new()
+	if at_fields_xctest(edit job: job.as_mut_slice(), error: 0, root: b"", base: b"", test: b"\xff", id: b"", swift: b"", report: b"", edit dst: dst.as_mut_slice())!=-4294967296: return false
+	if at_fields_xctest(edit job: job.as_mut_slice(), error: 0, root: b"", base: b"", test: b"", id: b"\xff", swift: b"", report: b"", edit dst: dst.as_mut_slice())!=-4294967296: return false
+	if job[0]!=0 or job[1]!=0: return false
+	if at_fields_xctest(edit job: job.as_mut_slice(), error: 9, root: b"", base: b"", test: b"\xff", id: b"", swift: b"", report: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if at_fields_xctest(edit job: job.as_mut_slice(), error: 8, root: b"", base: b"", test: b"", id: b"", swift: b"", report: b"", edit dst: dst.as_mut_slice())!=-4294967296: return false
+	return job[0]==7 and job[1]==9 and dst[0]==123
+
+pub fn test_at_fields_repeat_log() -> bool:
+	facets fuel
+	var job: FixedArray[u32,2]=fixed_new()
+	job[0]=6
+	var dst: FixedArray[u8,14]=fixed_new()
+	dst[0]=8
+	if at_fields_xctest(edit job: job.as_mut_slice(), error: 0, root: b"", base: b"", test: b"", id: b"", swift: b"", report: b"\xff", edit dst: dst.as_mut_slice())!=-4294967296: return false
+	if at_fields_xctest(edit job: job.as_mut_slice(), error: 0, root: b"", base: b"", test: b"", id: b"", swift: b"", report: b"UIKIT FIELD a", edit dst: dst.as_mut_slice().tail_mut(1))!=-14: return false
+	if job[0]!=6 or dst[0]!=8 or dst[1]!=0: return false
+	if at_fields_xctest(edit job: job.as_mut_slice(), error: 0, root: b"", base: b"", test: b"", id: b"", swift: b"", report: b"UIKIT FIELD a", edit dst: dst.as_mut_slice())!=14: return false
+	return job[0]==7 and dst.as_slice().eq_at(0,b"UIKIT FIELD a\n")
+
+pub fn test_at_fields_root_limit() -> bool:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	if at_fields_request(n: 1, capacity: 6, root: b"ab", base: b"", test: b"", id: b"", swift: b"", report: b"", edit buf:): return false
+	if buf.len!=5: return false
+	if at_fields_piece(capacity: 4, edit buf:, s: b""): return false
+	if not at_fields_piece(capacity: 7, edit buf:, s: b"ab"): return false
+	return buf.len==7 and buf.at(6)==98
+
+fn at_fields_fragment_test(n, capacity: u32) -> bool:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	let complete=at_fields_request(n:, capacity:, root: b"ab", base: b"dir", test: b"name", id: b"id", swift: b"abc", report: b"", edit buf:)
+	return not complete and buf.len<=capacity
+
+fn at_fields_check_stage(stage: u32) -> bool:
+	facets fuel
+	var complete: Arena[u8]=arena_new(0)
+	if not at_fields_request(n: stage, capacity: 1024, root: b"ab", base: b"dir", test: b"name", id: b"id", swift: b"abc", report: b"", edit buf: complete): return false
+	for cap in 0..<complete.len:
+		if not at_fields_fragment_test(n: stage, capacity: cap): return false
+	return true
+
+pub fn test_at_fields_fragments() -> bool:
+	facets fuel
+	for stage in 0..<6:
+		if not at_fields_check_stage(stage: stage): return false
+	return true

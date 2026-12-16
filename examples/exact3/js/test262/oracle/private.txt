@@ -536,3 +536,106 @@ pub fn test_meta_stream_strict() -> bool:
 	r.stop=as_u64(s.len)
 	r.mode=20
 	return t262_page(edit r:,s:,cut:s.len)==3
+
+pub fn test_meta_limits() -> bool:
+	var rows: FixedArray[u32,6]=fixed_new()
+	var d: FixedArray[u8,1]=fixed_new()
+	if t262_workspace(2147483647)!=4294967294: return false
+	if t262_workspace(2147483649)!=4294967295: return false
+	if t262_retain(s:b"",edit rows:rows.as_mut_slice().take_mut(0),edit dst:d.as_mut_slice())!=-1: return false
+	rows[0]=4
+	if t262_retain(s:b"",edit rows:rows.as_mut_slice().take_mut(3),edit dst:d.as_mut_slice())!=-1: return false
+	rows[0]=3
+	if t262_retain(s:b"",edit rows:rows.as_mut_slice().take_mut(3),edit dst:d.as_mut_slice())!=0: return false
+	rows[3]=4
+	if t262_retain(s:b"z",edit rows:rows.as_mut_slice(),edit dst:d.as_mut_slice())!=-1: return false
+	rows[3]=3
+	rows[5]=2
+	if t262_retain(s:b"z",edit rows:rows.as_mut_slice(),edit dst:d.as_mut_slice())!=-1: return false
+	rows[5]=1
+	if t262_retain(s:b"z",edit rows:rows.as_mut_slice(),edit dst:d.as_mut_slice())!=1 or d[0]!=122: return false
+	rows[3]=1
+	if t262_retain(s:b"q",edit rows:rows.as_mut_slice(),edit dst:d.as_mut_slice())!=1 or d[0]!=113: return false
+	rows[0]=2
+	if t262_lookup(data:b"a",ends:rows.as_slice().take(1),name:b"a")!=4294967295: return false
+	return t262_meta_error(status:-6,phase:b"",edit dst:d.as_mut_slice())==4294967295
+
+pub fn test_bytes_bounds() -> bool:
+	var d: FixedArray[u8,20]=fixed_new()
+	if t262_at(s:b"ab",p:3,word:b""): return false
+	if not t262_at(s:b"ab",p:2,word:b""): return false
+	if t262_at(s:b"ab",p:1,word:b"bb"): return false
+	if not t262_at(s:b"ab",p:1,word:b"b"): return false
+	if t262_end(s:b"\x0d",p:0,lf:1)!=1: return false
+	if t262_end(s:b"\x0d\x0a",p:0,lf:1)!=0 or t262_end(s:b"\x0a",p:0,lf:0)!=0: return false
+	if t262_next(s:b"\x0a",lf:0)!=1 or t262_next(s:b"",lf:0)!=0: return false
+	if t262_put(edit dst:d.as_mut_slice(),pos:20,s:b"")!=20: return false
+	if t262_put(edit dst:d.as_mut_slice(),pos:21,s:b"")!=0xffffffff: return false
+	if t262_put(edit dst:d.as_mut_slice(),pos:19,s:b"ab")!=0xffffffff: return false
+	if t262_put(edit dst:d.as_mut_slice(),pos:19,s:b"a")!=20: return false
+	if t262_dec(edit dst:d.as_mut_slice(),pos:0,value:18446744073709551615)!=20: return false
+	if not d.as_slice().eq_at(0,b"18446744073709551615"): return false
+	if t262_dec(edit dst:d.as_mut_slice(),pos:19,value:0)!=20 or d[19]!=48: return false
+	return t262_dec(edit dst:d.as_mut_slice(),pos:19,value:10)==0xffffffff
+
+pub fn test_meta_tail() -> bool:
+	var rows: FixedArray[u32,6]=fixed_new()
+	var d: FixedArray[u8,64]=fixed_new()
+	if t262_parse(s:b"/*---flags:''---*/",edit rows:rows.as_mut_slice())!=6: return false
+	if rows[3]!=2 or rows[4]!=rows[5]: return false
+	if t262_parse(s:b"/*---flags:'x'---*/",edit rows:rows.as_mut_slice())!=6: return false
+	if rows[4]+1!=rows[5]: return false
+	if t262_meta_error(status:-5,phase:b"",edit dst:d.as_mut_slice())!=23: return false
+	if not d.as_slice().eq_at(0,b"negative without a type"): return false
+	return t262_meta_error(status:-6,phase:b"",edit dst:d.as_mut_slice())==0xffffffff
+
+pub fn test_meta_stream_transitions() -> bool:
+	if not t262_check_pages(b"/*---negative:\x0a  phase: resolutionX\x0a  type: E---*/"): return false
+	if not t262_check_pages(b"/*---negative:\x0a  phase: resolutiox\x0a  type: E---*/"): return false
+	if not t262_check_pages(b"/*---flags: onlyStrict\x0a - extra---*/"): return false
+	if not t262_check_pages(b"/*---flags: [raw]\x0a - extra---*/"): return false
+	return t262_check_pages(b"/*---flags:\x0a - raw\x0a - extra---*/")
+
+pub fn test_bytes_utf8_tail() -> bool:
+	if t262_right(s:b"x\xe3\x80\x80",lo:0,hi:4)!=1: return false
+	if t262_right(s:b"\xc2\xa0",lo:0,hi:2)!=0: return false
+	if t262_right(s:b"x\xe2\x80\x8b",lo:1,hi:4)!=4: return false
+	return t262_right(s:b"x\xc2\xa0",lo:1,hi:3)==1
+pub fn test_jobs_publish() -> bool:
+	var rows: FixedArray[T262Answer,2]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	if t262_finished(rows.as_slice()): return false
+	if t262_accept(edit rows:rows.as_mut_slice(),index:2,event:0,path:b"p",line:b"p\x09passed",edit dst:d.as_mut_slice())!=5: return false
+	if t262_accept(edit rows:rows.as_mut_slice(),index:1,event:4,path:b"",line:b"",edit dst:d.as_mut_slice())!=5: return false
+	if t262_accept(edit rows:rows.as_mut_slice(),index:1,event:0,path:b"p",line:b"p\x09refused\x09C\x09E",edit dst:d.as_mut_slice().take_mut(1))!=4: return false
+	if rows[1].state!=0: return false
+	if t262_accept(edit rows:rows.as_mut_slice(),index:1,event:0,path:b"p",line:b"p\x09refused\x09C\x09E",edit dst:d.as_mut_slice().take_mut(2))!=0: return false
+	if rows[1].state!=4 or rows[1].split!=1 or rows[1].used!=2: return false
+	if not d.as_slice().eq_at(0,b"CE") or t262_finished(rows.as_slice()): return false
+	if t262_accept(edit rows:rows.as_mut_slice(),index:1,event:1,path:b"",line:b"",edit dst:d.as_mut_slice())!=5: return false
+	if t262_accept(edit rows:rows.as_mut_slice(),index:0,event:1,path:b"",line:b"",edit dst:d.as_mut_slice())!=2: return false
+	if rows[0].state!=6 or rows[0].used!=0 or rows[1].state!=4: return false
+	return t262_finished(rows.as_slice())
+
+pub fn test_jobs_disconnect() -> bool:
+	var rows: FixedArray[T262Answer,1]=fixed_new()
+	var d: FixedArray[u8,11]=fixed_new()
+	if t262_accept(edit rows:rows.as_mut_slice(),index:0,event:3,path:b"",line:b"",edit dst:d.as_mut_slice())!=5: return false
+	if t262_accept(edit rows:rows.as_mut_slice(),index:0,event:2,path:b"",line:b"",edit dst:d.as_mut_slice())!=3: return false
+	if rows[0].state!=8 or t262_finished(rows.as_slice()): return false
+	if t262_accept(edit rows:rows.as_mut_slice(),index:0,event:3,path:b"",line:b"exit",edit dst:d.as_mut_slice().take_mut(10))!=4: return false
+	if rows[0].state!=8 or t262_finished(rows.as_slice()): return false
+	if t262_accept(edit rows:rows.as_mut_slice(),index:0,event:3,path:b"",line:b"exit",edit dst:d.as_mut_slice())!=0: return false
+	if rows[0].state!=5 or rows[0].split!=11 or rows[0].used!=11: return false
+	return d.as_slice().eq_at(0,b"crash: exit")
+
+pub fn test_jobs_boundaries() -> bool:
+	var rows: FixedArray[T262Answer,1]=fixed_new()
+	rows[0]=T262Answer(state:7,split:1,used:1)
+	if not t262_finished(rows.as_slice()): return false
+	rows[0]=T262Answer(state:8,split:1,used:1)
+	if t262_finished(rows.as_slice()): return false
+	rows[0]=T262Answer(state:1,split:2,used:1)
+	if t262_finished(rows.as_slice()): return false
+	rows[0]=T262Answer(state:1,split:1,used:2)
+	return t262_finished(rows.as_slice())

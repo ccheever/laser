@@ -234,7 +234,7 @@ def replay(name):
 def providers(name):
     if name=='readers':
         core=Path(os.environ.get('FRAMES_CORE',home.parent))
-        return [core/'shared'/(part+'.lsrk') for part in ('meter','versions','fetch','loan','effective')]
+        return [core/'shared'/(part+'.lsrk') for part in ('meter','versions','fetch','loan','effective','markcache','banks','depusers')]
     if name=='pair':
         core=Path(os.environ.get('FRAMES_CORE',home.parent))
         return [core/'shared'/(part+'.lsrk') for part in ('payload','instance')]

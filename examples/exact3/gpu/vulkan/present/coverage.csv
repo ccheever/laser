@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/vulkan/src/present.rs,1057,src,partial,2,present.lsrk,"K owns acquisition requests and queued and extent decisions. Rust still owns chain recreation, release and fault and timing delivery."
-gpu/vulkan/tests/support/surface_android.rs,1454,test,untouched,0,,"Android WSI fixtures need native callbacks, images and a working platform build."
-gpu/vulkan/tests/support/surface_fences.rs,429,test,untouched,0,,Fence suite requires native acquire and present completion.
-gpu/vulkan/tests/support/surface_recreation.rs,628,test,untouched,0,,Recreation tests need surface replacement and platform handles.
-gpu/vulkan/tests/support/surface_lifetimes.rs,466,test,untouched,0,,Lifetime suite requires actual device releases and image completion.
-gpu/vulkan/tests/support/surface_accounting.rs,63,test,untouched,0,,Accounting requires a complete physical surface trace.
+gpu/vulkan/src/present.rs,1057,src,partial,2,present.lsrk platform.lsrk frame.lsrk surface.lsrk effects.lsrk timing.lsrk faults.lsrk reason.lsrk picture.lsrk registry.lsrk batch.lsrk payload.lsrk,"K owns submission and retry decisions, native loss classification, surface lookup and installation, pictures, skips, fault payloads and publication order. Rust retains live generation storage, timing queues and native dispatch. Host calls include vkAcquireNextImageKHR, vkQueuePresentKHR and vkWaitForFences."
+gpu/vulkan/tests/support/surface_android.rs,1454,test,partial,2,platform.lsrk frame.lsrk,"K orders loader probes, skipped views and receipt lookups. Hidden and visible offscreen replies checked with occupied flights. Physical tests require vkCreateHeadlessSurfaceEXT and Vulkan synchronization validation."
+gpu/vulkan/tests/support/surface_fences.rs,429,test,partial,2,frame.lsrk effects.lsrk,Present results and paired-window closure retries replayed. Physical signal and reset ordering requires live vkWaitForFences and vkResetFences.
+gpu/vulkan/tests/support/surface_recreation.rs,628,test,partial,2,frame.lsrk surface.lsrk,Original resize schedule and retirement handles replayed. Window aliasing and pixel order still require live vkCreateSwapchainKHR and vkQueuePresentKHR.
+gpu/vulkan/tests/support/surface_lifetimes.rs,466,test,partial,2,surface.lsrk registry.lsrk,Surface map checked at every step of 40440 orders. Texture and descriptor lifetimes need vkQueueSubmit and native completion through the objects and queue owners.
+gpu/vulkan/tests/support/surface_accounting.rs,63,test,replayed,2,ownership.lsrk,All five test helpers called on scripted chain states including credit revocation and retired fences. No standalone tests.

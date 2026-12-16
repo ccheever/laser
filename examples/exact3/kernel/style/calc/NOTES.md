@@ -1,5 +1,21 @@
 ## For the lead
 
+The calculation module now supplies ks_calc_parse_dimension and
+ks_calc_parsed_dimension directly to the author entry. The reduced
+preorder pairs cross the ABI only when the carrier is Compare.
+The module still takes one Slice[u8]. For parse.rs and owner.rs we
+need a window reader with a u64 position, the token's absolute origin,
+a continuation for split CSS escapes, numbers and identifiers, and an
+end-of-input flag. A missing chunk must be distinguishable from EOF.
+Overflow of the ABI length currently refuses before the scan.
+
+At 2eb275736a storage/coverage.csv has only a header. The lead vendor
+command fails its assignment check with AssertionError: storage.
+For a local generation check I supplied the 12 matching root aggregate
+rows in a disposable copy. Please restore the storage ledger and refresh
+the aggregate in the lead checkout. The focused run imports the selected
+published declarations from shared/linked in the same flat order.
+
 Use SOURCES.txt in order with the parent's shared/types.lsrk,
 shared/records.lsrk, shared/comparison.lsrk, shared/props.lsrk,
 shared/environment.lsrk and linked dimension and value exports.
@@ -10,9 +26,18 @@ preorder pairs. A KsCalcNode borrows this arena, with first pointing
 at the first child and count giving the number of direct children.
 Advance across a child's entire subtree before reading its sibling.
 
+For environment, bridge::flattened(n) supplies the unresolved pairs
+and bridge::cell_tree(n, env) supplies a sampled copy. The latter
+uses ks_calc_environment_lookup and retains bit 32 on status 2. A
+defined zero remains distinct from a missing operand. Consumers can
+replace the old two-argument flattened call with cell_tree now.
+The lookup and substitution callbacks take borrowed data. An owned
+Rust Node projection is still needed for Comparison::node(), and
+Env::local_inset still delivers the strict diagnostic.
+
 These operations are still needed at the group boundary.
 
-* For mod.rs and wire.rs, expose a dynamic row conversion that takes
+* For mod.rs, expose a dynamic row conversion that takes
   StyleId, KsStyleValue, borrowed UTF-8, admits_auto and the link bits.
   It must return the actual KsRowValue and KsRelative entries or
   KsError. A Compare needs its held expression or exact authored key.
@@ -41,7 +66,12 @@ These operations are still needed at the group boundary.
 * parse.rs now runs reduction and canonical grid limits in the
   same K operation. The ordinary and font wire paths likewise
   finish canonical validation and select compact or font refusal
-  in K. The text wire path still needs the actual receiving row.
+  in K through ks_calc_canonical_reparse. For wire tag 9 the only
+  possible equal key is the same untrimmed authored substitution
+  and row. K checks that condition directly. It also requests the
+  temporary registrations made on rejection, including a comparison
+  tree returned by ks_calc_parse_dimension before a row refusal.
+  The adapter lends the schema's percentage flag and row ordinal.
   For substitute.rs the explicit Dimension::resolve and wide calls
   have been eliminated. K chooses the scalar, viewport, segment,
   comparison or fallback operation. A request to the text receiver

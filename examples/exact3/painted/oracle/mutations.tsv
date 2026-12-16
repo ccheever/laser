@@ -46,3 +46,4 @@ let endy=painted_max(x: bottom, y:, ordered:)	let endy=painted_max(x: y, y: bott
 if pa!=pb: return pa<pb	if false: return pa<pb
 if x!=x or x<y:	if x!=x or x<=y:
 if x!=x or x>y:	if x!=x or x>=y:
+order): return -4294967298	order): return -2

@@ -1,0 +1,47 @@
+// Borrow two sorted maps of item and node count pairs. A zero key
+// marks a missing map, count MAX marks a non-array. Each node has
+// an object bit and three interned property values, zero for absent.
+// The output is private until success (0) or property differences (9).
+// Head words hold item count and paired node count. Each subsequent
+// four-word bin holds mismatch count, first item and its two values.
+@export_abi
+pub fn at_lists_trees(a, av, b, bv: Slice[u32], edit report: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if a.len%2!=0 or b.len%2!=0 or report.len<2: return 10
+	if a.len!=0 and a[0]==0: return 1
+	if b.len!=0 and b[0]==0: return 2
+	if a.len!=b.len: return 3
+	for i in 0..<a.len/2:
+		let k=i*2
+		if a[k]!=b[k]: return 3
+		if k>0 and a[k-2]>=a[k]: return 10
+	for i in 0..<report.len: report[i]=0
+	var pos: u32=0
+	var result: u32=0
+	for i in 0..<a.len/2:
+		let k=i*2
+		let n=a[k+1]
+		if n==0xffffffff: return 4
+		if b[k+1]==0xffffffff: return 5
+		if n!=b[k+1]: return 6
+		if n>(report.len-2)/12: return 10
+		for j in 0..<n:
+			if av.len-pos<4 or bv.len-pos<4: return 10
+			if av[pos]==0: return 7
+			if bv[pos]==0: return 8
+			for prop in 0..<3:
+				let x=av[pos+1+prop]
+				let y=bv[pos+1+prop]
+				if x!=y:
+					let d=2+j*12+prop*4
+					if report[d]==0:
+						report[d+1]=a[k]
+						report[d+2]=x
+						report[d+3]=y
+					report[d]+=1
+					result=9
+			pos+=4
+	if pos!=av.len or pos!=bv.len: return 10
+	report[0]=a.len/2
+	report[1]=pos/4
+	return result

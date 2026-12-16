@@ -1,0 +1,19 @@
+pub fn test_efs_private_exhausted_prefix() -> bool:
+	facets no_gc, fuel
+	if efs_native_prefix(prefix: b"/a/",path: b"//.///"): return false
+	if not efs_native_prefix(prefix: b"/a/",path: b"//.///a"): return false
+	if not efs_native_prefix(prefix: b"//.///",path: b"/a/"): return false
+	return efs_protect(refused: 0,role: 1,links: 1,spelt: b"//.///",real: b"/x",prefix: b"/a/",actual: b"/z")==0
+
+// A left height excess of one is legal. The third descending key
+// makes it two and requires a rotation, without renumbering any row.
+pub fn test_efs_private_descending_guard() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,24]=fixed_new()
+	var text: FixedArray[u8,3]=fixed_new()
+	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"",path: b"c")!=3: return false
+	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"",path: b"b")!=10: return false
+	if rows[2]!=3 or rows[9]!=2 or rows[7]!=10: return false
+	if efs_guard_insert(edit rows: rows.as_mut_slice(),edit text: text.as_mut_slice(),role: b"",path: b"a")!=17: return false
+	if rows[2]!=10 or rows[16]!=2 or rows[14]!=17 or rows[15]!=3: return false
+	return rows[9]==1 and rows[23]==1 and rows[0]==3

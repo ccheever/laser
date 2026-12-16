@@ -28,21 +28,7 @@ def install_styles(state, directory, replace):
                         SELECT, id, &self.plan, paint_rows, turn, site, field, value.as_ref(),
 """)
     hooks = directory / "hooks.rs"
-    rewrite(hooks, "                if let Ok(lit) = crate::code::Scan::default().literal(p.code(b.expr)) {",
-            """                let literal = crate::code::Scan::default().literal(p.code(b.expr));
-                let field = rule.field(b.written);
-                let action = port::native::ffi::cp_style_replay(
-                    literal.is_ok(), matches!(rule.style(), Some(P::DISPLAY)),
-                    matches!(rule.style(), Some(P::GRID_COLUMNS)), field.is_some(),
-                    run.is_some(), self.state.as_ref().is_some(),
-                ).unwrap();
-                if action == 1 {
-                    let lit = literal.unwrap();""")
-    replace(hooks, "                } else if matches!(rule.style(), Some(P::GRID_COLUMNS | P::DISPLAY))",
-            "                    let body = lower(p.code(b.expr))?;", """                } else if action == 2 {
-                    let field = field.unwrap();
-                    let eval = run.unwrap();
-                    let state = self.state.as_ref().unwrap();
-""")
+    replace(hooks, "        for (slot, node_id, ctx) in &mounted_slots {", "        let baked = next_styles",
+            Path(__file__).with_name("design_scan_bridge.rs").read_text())
     replace(hooks, "        let baked = next_styles", "\n    }",
             Path(__file__).with_name("design_turn.rs").read_text().rstrip())

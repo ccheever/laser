@@ -1,0 +1,69 @@
+from "inspection.lsrk" import ce_image_nodes, ce_scrollable
+
+// node_at enumerates occupied slots in ascending slot order. Keep the
+// generation in every edge, including the roots. A stale sibling cannot
+// select a new occupant of the same slot.
+pub record CeOriginMount:
+	key:u64
+	first:u32
+	count:u32
+	kind:u32
+	number:u32
+
+fn ce_origin_find(rows:Slice[CeOriginMount], key:u64) -> u32:
+	facets fuel
+	var lo:u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let item=rows[mid].key
+		if item==key: return mid
+		if as_u32(item)<as_u32(key):
+			lo=mid+1
+		else:
+			hi=mid
+	return rows.len
+
+fn ce_origin_extend(edit stack:Arena[u64], batch:Slice[u64], capacity:u32) -> bool:
+	for i in 0..<batch.len:
+		if stack.len>=capacity or not stack.push(batch[batch.len-1-i]): return false
+	return true
+
+fn ce_origin_visit(rows:Slice[CeOriginMount], roots,edges:Slice[u64], accept:fn(u32) -> bool, edit dst:Slice[u32]) -> u64:
+	facets fuel
+	var stack:Arena[u64]=arena_new(0)
+	var visited:Arena[u8]=arena_new(0)
+	for i in 0..<rows.len:
+		if i>0 and as_u32(rows[i-1].key)>=as_u32(rows[i].key): return 8589934592
+		if not visited.push(0): return 4294967296
+	if not ce_origin_extend(edit stack:,batch:roots,capacity:rows.len): return 4294967296
+	var n:u32=0
+	while stack.len!=0:
+		let key=stack.at(stack.len-1)
+		stack.pop()
+		let pos=ce_origin_find(rows:,key:)
+		if pos==rows.len: continue
+		if visited.at(pos)!=0: return 8589934592
+		visited[pos]=1
+		let row=rows[pos]
+		if accept(row.kind):
+			if n==dst.len: return 4294967296
+			dst[n]=row.number
+			n+=1
+		if row.first>edges.len or row.count>edges.len-row.first: return 8589934592
+		if not ce_origin_extend(edit stack:,batch:edges.tail(row.first).take(row.count),capacity:rows.len): return 4294967296
+	return as_u64(n)
+
+fn ce_origin_is_image(kind:u32) -> bool:
+	return ce_image_nodes(declared:true,kind:)
+
+fn ce_origin_is_scroll(kind:u32) -> bool:
+	return ce_scrollable(declared:true,kind:)
+
+// High word is 1 on capacity refusal, 2 on a malformed reader. Only
+// publish the low word's prefix when the high word is zero.
+@export_abi
+pub fn ce_origin_preorder(rows:Slice[CeOriginMount], roots,edges:Slice[u64], images:bool, edit dst:Slice[u32]) -> u64:
+	facets fuel
+	if images: return ce_origin_visit(rows:,roots:,edges:,accept:ce_origin_is_image,edit dst:)
+	return ce_origin_visit(rows:,roots:,edges:,accept:ce_origin_is_scroll,edit dst:)

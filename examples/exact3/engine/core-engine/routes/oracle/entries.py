@@ -103,8 +103,11 @@ def controls(rust,tree,stage):
             finally:
                 write(path,normal)
         build_one()
-    finally:
+    except BaseException:
         write(build,initial)
+        raise
+    # Keep the guard installed for all subsequent Cargo builds. The next
+    # clean install regenerates the dependency before the next trial.
     assert refused['covered.covered']=='stock'
     print('Adapter build controls refused',len(refused),collections.Counter(refused.values()),flush=True)
     stage['entry_controls']=dict(command=' '.join(cmd),entries=len(refused),refused=refused)

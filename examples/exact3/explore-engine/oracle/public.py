@@ -12,6 +12,7 @@ def replay(work):
     libraries={v['target']['name']:path for v in artifacts for path in v['filenames'] if path.endswith('.rlib')}
     dirs=sorted({Path(path).parent for v in artifacts for path in v['filenames']
                  if path.endswith(('.rlib','.rmeta','.so','.dylib'))})
+    (work/'control-libs.json').write_text(json.dumps(libraries))
     args=work/'public.args'
     args.write_text(''.join('-Ldependency='+str(d)+'\n' for d in dirs))
     exe=work/'public'

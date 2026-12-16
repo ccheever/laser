@@ -3,16 +3,23 @@ pub fn fs_budget_default() -> FsBudget:
 	return FsBudget(branches: 16,horizon: 90,bytes: 2097152,samples: 8192,pages: 100000)
 
 @export_abi
-pub fn fs_plan(candidates,limit,horizon: u32,threads: u64) -> FsPlan:
-	var branches=candidates
+pub fn fs_plan(candidates: u64,limit,horizon: u32,threads: u64) -> FsPlan:
+	var branches=limit
 	var truncated: u32=0
-	if limit<candidates:
-		branches=limit
-		truncated=1
+	if candidates>as_u64(limit): truncated=1
+	else: branches=as_u32(candidates)
 	var workers=branches
 	if threads<as_u64(workers): workers=as_u32(threads)
 	if workers==0 and branches!=0: workers=1
 	return FsPlan(branches:,workers:,truncated:,ticks: as_u64(horizon)+1)
+
+// The first job of each worker is its own index. Compute subsequent
+// jobs in wide arithmetic, including the last stride past u32::MAX.
+@export_abi
+pub fn fs_next_job(index,workers,count: u32) -> u32:
+	let next=as_u64(index)+as_u64(workers)
+	if workers==0 or next>=as_u64(count): return 0xffffffff
+	return as_u32(next)
 
 fn fs_share(n: u64,count,index: u32) -> u64:
 	if count==0 or index>=count: return 0

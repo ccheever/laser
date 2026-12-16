@@ -1,0 +1,19 @@
+from "types.lsrk" import RcWriter
+from "writer.lsrk" import rc_writer_append, rc_writer_buffer
+
+// 0 command, 1 arena bytes, 2 buffer upload. The frame lends its live
+// prefixes and unpublished room. A failed fill preserves both prefixes.
+@export_abi
+pub fn rc_pixel_fill(edit writer: RcWriter, commands,operation: u32, src: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if writer.length>dst.len or writer.count>commands or operation>2: return 4294967296
+	if operation==0 and src.len!=0: return 4294967296
+	var offset: u64=0
+	if operation==2:
+		offset=rc_writer_buffer(edit writer:,command_limit: commands,byte_limit: dst.len,size: src.len)
+	else:
+		offset=rc_writer_append(edit writer:,command_limit: commands,byte_limit: dst.len,size: src.len,emit: operation==0,upload: false)
+	if offset==4294967296: return offset
+	for i in 0..<src.len:
+		dst[as_u32(offset)+i]=src[i]
+	return offset

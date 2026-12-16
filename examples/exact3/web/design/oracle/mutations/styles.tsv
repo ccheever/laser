@@ -1,11 +1,41 @@
 file	line	class	was	became	result	seconds	source
-styles.lsrk	33	1	<=	<	refused	13	return as_u64(used)+1+as_u64(a)+as_u64(b)<=as_u64(limit)
-styles.lsrk	37	1	!=	==	refused	212	if tag!=1 and tag!=2 and tag!=16 and tag!=32 and tag!=128: return false
-styles.lsrk	93	1	<	<=	refused	1	for j in r.start..<r.end:
-styles.lsrk	112	1	i<rows.len or j<meta.len	false	refused	13	while i<rows.len or j<meta.len:
-styles.lsrk	126	1	data.at(r.start+k)!=text[pos+k]	true	refused	20	if data.at(r.start+k)!=text[pos+k]: keys=false
-styles.lsrk	141	1	a<b	false	refused	15	if a<b:
-styles.lsrk	147	1	and	or	refused	12	if action==1 and sheets!=1: action=2
-styles.lsrk	154	1	or	and	refused	15	if rows.len!=0 or not web_design_style_valid(text:, meta:): return -11
-styles.lsrk	165	1	<	<=	refused	13	if web_design_style_search(data:, rows:, tag: 16, key:)<0:
-styles.lsrk	177	1	not	(removed)	refused	15	if not data.push(head[i]): return -11
+styles.lsrk	11	1	>=	>	refused	6	if i>=key.len: return 1
+styles.lsrk	13	1	byte<key[i]	false	refused	6	if byte<key[i]: return -1
+styles.lsrk	14	1	>	>=	refused	7	if byte>key[i]: return 1
+styles.lsrk	22	1	lo<hi	false	refused	6	while lo<hi:
+styles.lsrk	33	1	<=	<	refused	6	return as_u64(used)+1+as_u64(a)+as_u64(b)<=as_u64(limit)
+styles.lsrk	37	1	and	or	refused	5	if tag!=1 and tag!=2 and tag!=16 and tag!=32 and tag!=128: return false
+styles.lsrk	37	1	!=	==	refused	6	if tag!=1 and tag!=2 and tag!=16 and tag!=32 and tag!=128: return false
+styles.lsrk	38	1	false	true	refused	7	if not web_design_style_room(used: data.len, a: key.len, b: value.len, limit:): return false
+styles.lsrk	40	1	hit>=0	false	refused	5	if hit>=0: return false
+styles.lsrk	40	1	>=	>	refused	6	if hit>=0: return false
+styles.lsrk	43	1	not	(removed)	refused	5	if not data.push(tag): return false
+styles.lsrk	43	1	not data.push(tag)	false	refused	6	if not data.push(tag): return false
+styles.lsrk	50	1	false	true	refused	5	if not rows.push(r): return false
+styles.lsrk	68	1	tag!=1 and tag!=2 and tag!=16 and tag!=32 and tag!=128	false	refused	5	if tag!=1 and tag!=2 and tag!=16 and tag!=32 and tag!=128: return false
+styles.lsrk	68	1	false	true	refused	6	if tag!=1 and tag!=2 and tag!=16 and tag!=32 and tag!=128: return false
+styles.lsrk	78	1	<	<=	refused	0	for i in 0..<head.len:
+styles.lsrk	79	1	not	(removed)	refused	7	if not data.push(head[i]): return -11
+styles.lsrk	81	1	not data.push(scheme[i])	true	refused	5	if not data.push(scheme[i]): return -11
+styles.lsrk	98	1	or	and	refused	5	if text.len!=data.len or meta.len/2!=rows.len or meta.len%2!=0: return false
+styles.lsrk	98	1	!=	==	refused	5	if text.len!=data.len or meta.len/2!=rows.len or meta.len%2!=0: return false
+styles.lsrk	115	1	not same	true	refused	5	if not same: flags=64
+styles.lsrk	116	1	omitted	false	refused	7	if omitted: flags=flags|4
+styles.lsrk	116	1	omitted	true	refused	7	if omitted: flags=flags|4
+styles.lsrk	117	1	shadow	false	refused	7	if shadow: flags=flags|8
+styles.lsrk	123	1	or	and	refused	6	while i<rows.len or j<meta.len:
+styles.lsrk	141	1	false	true	refused	9	if data.at(r.body+k)!=text[pos+n+k]: equal=false
+styles.lsrk	143	1	b<a	true	refused	5	if b<a: tag=b
+styles.lsrk	143	1	b<a	false	refused	5	if b<a: tag=b
+styles.lsrk	146	1	not	(removed)	refused	9	if not keys:
+styles.lsrk	148	1	not equal and action==0	true	refused	6	else if not equal and action==0:
+styles.lsrk	158	1	and	or	refused	6	if action==1 and sheets!=1: action=2
+styles.lsrk	165	1	not	(removed)	refused	7	if rows.len!=0 or not web_design_style_valid(text:, meta:): return -11
+styles.lsrk	174	1	tag==128	false	refused	7	if tag==128:
+styles.lsrk	176	1	<	<=	refused	5	if web_design_style_search(data:, rows:, tag: 16, key:)<0:
+styles.lsrk	177	1	sheets>1	true	refused	6	if sheets>1: return -10
+styles.lsrk	180	1	not web_design_style_add(edit data:, edit rows:, tag:, key:, value: text.take(end).tail(body), limit: 0xffffffff)	true	refused	5	if not web_design_style_add(edit data:, edit rows:, tag:, key:, value: text.take(end).tail(body), limit: 0xffffffff): return -11
+styles.lsrk	182	1	==	!=	refused	6	if sheets==0: return -10
+styles.lsrk	183	1	not	(removed)	refused	8	if not changed: return 0
+styles.lsrk	184	1	sheets!=1	false	refused	6	if sheets!=1: return -10
+styles.lsrk	188	1	!=	==	refused	7	if data.at(r.start)!=128 or r.end!=text.len+1+(r.body-r.start-1): return -11

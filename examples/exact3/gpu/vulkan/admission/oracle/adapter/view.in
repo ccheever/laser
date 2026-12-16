@@ -1,0 +1,110 @@
+// Each invocation is synchronous. Give its local, immutable registry
+// generation 1. Resource handle generations are independent.
+fn binding_row(b:&Binding)->[u64;7]{
+    let (kind,id,generation,offset,bytes)=match b.resource {
+        BindingResource::Buffer(h,o,n)=>(0,h.index,h.generation,o,n),
+        BindingResource::Texture(h)=>(1,h.index,h.generation,0,0),
+        BindingResource::Sampler(h)=>(2,h.index,h.generation,0,0),
+    };
+    [b.binding as u64,kind,id as u64,generation as u64,offset,bytes,0]
+}
+
+pub(crate) fn required<'a>(mins:Option<&Minimums>,mut group:impl FnMut(u32)->Result<&'a [Binding],String>,
+                            width:usize)->Result<bool,String>{
+    let rows=mins.map_or(&[][..],|m|m.0.as_slice());
+    let mut q=vec![0,1,1,0,rows.len() as u64,0,0,0,1<<32,1,0,0,0,0,0,0,1];
+    let mut bindings=&[][..];
+    let mut error=None;
+    while let Some(&((g,b),size))=rows.get(q[3] as usize){
+        q[5..8].copy_from_slice(&[g as u64,b as u64,size]);
+        q[15]=q[3];
+        loop {
+            let code=crate::bridge::gv_admission_required(&mut q).unwrap();
+            q.truncate(17);
+            match code {
+                0=>{assert!(q[3]>q[15]);break},
+                1=>{
+                    match group(q[8] as u32){
+                        Ok(slice)=>bindings=slice,
+                        Err(e)=>{error=Some(e);q[11]=1;}
+                    }
+                    q[10]=bindings.len() as u64;
+                }
+                2=>{
+                    q[13]=q[12];
+                    for entry in bindings[q[12] as usize..].iter().take(width){
+                        q.extend(binding_row(entry));
+                    }
+                }
+                42=>return Ok(false),
+                255=>return Err(error.expect("invalid binding view")),
+                _=>panic!("invalid minimum page"),
+            }
+        }
+    }
+    Ok(true)
+}
+
+pub(crate) fn declaration(layout:&[BindingLayout],binding:u32,width:usize)->Result<BindingKind,String>{
+    let mut q=vec![1,1,0,layout.len() as u64,0,layout.len() as u64,1,0,binding as u64,0,0,0,0,0,0];
+    loop {
+        q.truncate(15);
+        q[7]=q[2];
+        for row in layout[q[7] as usize..].iter().take(width){
+            q.extend([row.binding as u64,row.kind as u64,0]);
+        }
+        match crate::bridge::gv_admission_declaration(&mut q).unwrap(){
+            0=>return Ok(layout[q[9] as usize].kind),
+            1=>return Err("validated binding".into()),
+            2=>continue,
+            _=>panic!("invalid layout view")
+        }
+    }
+}
+
+pub(crate) fn pass_size(colors:usize,depth:bool,size:Result<Size,String>,l:&vk::PhysicalDeviceLimits)->Result<Size,String>{
+    let (w,h,err)=match &size {Ok(s)=>(s.width,s.height,0),Err(_)=>(0,0,1)};
+    let mut q=[colors as u64,depth as u64,1,1,0,w as u64,h as u64,1,err,1,
+               l.max_color_attachments as u64,l.max_framebuffer_width as u64,l.max_framebuffer_height as u64,0,0];
+    match crate::bridge::gv_admission_pass(&mut q).unwrap(){
+        0|255=>size,
+        7=>Err("empty render pass; fix: attach color or depth".into()),
+        8=>Err("Vulkan render pass limit; fix: reduce the attachment count or dimensions".into()),
+        _=>panic!("invalid mip view")
+    }
+}
+
+pub(crate) fn viewport(v:&Viewport,l:&vk::PhysicalDeviceLimits)->bool{
+    let [a,b]=l.max_viewport_dimensions;
+    let [low,high]=l.viewport_bounds_range;
+    let mut q=[v.x.0,v.y.0,v.width.0,v.height.0,a,b,low.to_bits(),high.to_bits()].map(u64::from);
+    crate::bridge::gv_admission_viewport_check(&mut q).unwrap()==0
+}
+
+pub(crate) fn sample_page(q:&mut [u64;40],rows:&[Binding],mut get:impl FnMut(&Binding)->Result<(u64,u64),String>)->Result<(),String>{
+    q[0]=1;
+    q[3..7].copy_from_slice(&[1,1,rows.len() as u64,0]);
+    for (i,b) in rows.iter().enumerate(){
+        q[15]=i as u64;
+        q[7..11].copy_from_slice(&binding_row(b)[..4]);
+        let result=get(b);
+        q[11]=result.is_err() as u64;
+        let (fmt,flags)=result.as_ref().copied().unwrap_or_default();
+        q[12]=fmt;
+        q[13]=flags;
+        match crate::bridge::gv_admission_sampling(q).unwrap(){
+            0=>(),
+            255=>return Err(result.unwrap_err()),
+            _=>panic!("invalid binding row")
+        }
+    }
+    Ok(())
+}
+pub(crate) fn sampled(mut q:[u64;40])->Result<(),String>{
+    q[0]=0;
+    match crate::bridge::gv_admission_sampling(&mut q).unwrap(){
+        0=>Ok(()),
+        43=>Err(String::from_utf8(q[8..].iter().flat_map(|x|x.to_le_bytes()).take(q[0] as usize).collect()).unwrap()),
+        _=>panic!("invalid sample result")
+    }
+}

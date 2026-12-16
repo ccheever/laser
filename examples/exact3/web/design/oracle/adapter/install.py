@@ -90,7 +90,7 @@ def install(tree,dest):
                 'payload::timing(4,&[routes as u64,bytes as u64,stored as u64])')
     s=s.replace('serde_json::json!({"shifts":1,"sites":0})','payload::timing(5,&[])')
     assert 'serde_json::json!' not in s
-    for f in ['messages.rs','bridge.rs','table.rs','payload.rs']:
+    for f in ['messages.rs','bridge.rs','table.rs','payload.rs','pages.rs']:
         shutil.copyfile(here/f,dest/'web/src'/f)
     (dest/'web/src/tokens.rs').write_text(s)
     (dest/'web/src/lib.rs').touch()
@@ -120,9 +120,9 @@ def add_sources(dest):
             0=>None,1=>Some(&self.source),_=>self.imported.get(path).map(String::as_str)
         }''')
     replace('''if std::fs::read(path).ok().as_deref() != Some(before.as_bytes()) {''','''let bytes=std::fs::read(path).ok();
-            if !k::web_design_check_imports(true,bytes.is_some(),before.as_bytes(),bytes.as_deref().unwrap_or_default()).unwrap() {''')
+            if !import_equal(true,bytes.is_some(),before.as_bytes(),bytes.as_deref().unwrap_or_default()) {''')
     replace('if expected.is_some_and(|expected| expected != text) {',
-        'if !k::web_design_check_imports(expected.is_some(),true,expected.unwrap_or("").as_bytes(),text.as_bytes()).unwrap() {')
+        'if !import_equal(expected.is_some(),true,expected.unwrap_or("").as_bytes(),text.as_bytes()) {')
     start=s.index('        if let Some(checked) =\n')
     end=s.index('        let checked_plan',start)
     s=s[:start]+'''        if let Some(checked)=checked {
@@ -144,6 +144,15 @@ def add_sources(dest):
     replace('if contract::design_path(&entry).as_deref() != Some(path) {',
         'if k::web_design_selection(true,contract::design_path(&entry).as_deref()==Some(path),true).unwrap()==2 {')
     replace('if params.failed {','if k::web_design_selection(true,true,!params.failed).unwrap()==3 {')
+    s+='''
+fn import_equal(expected:bool,available:bool,before:&[u8],observed:&[u8])->bool {
+    let page=1<<26;
+    (0..before.len().max(observed.len()).max(1)).step_by(page).all(|at| {
+        let part=|s:&[u8]|at.min(s.len())..(at+page).min(s.len());
+        k::web_design_check_imports(expected,available,&before[part(before)],&observed[part(observed)]).unwrap()
+    })
+}
+'''
     shutil.copyfile(here/'overlay.rs',folder/'overlay.rs')
     p.write_text(s)
     # The edits group exports the corresponding K symbols in the same
@@ -159,6 +168,7 @@ def add_verdicts(dest):
     bridge=folder/'bridge.rs'
     s=bridge.read_text()
     for old,new in [
+        ('        seen.clone()','        seen.decisions()'),
         ('let w = installed.replay(&row, true);',
          '''let mut w = [0; 2];
                 assert_eq!(k::web_design_lookup(&installed.text, &installed.spans,
@@ -218,7 +228,7 @@ def add_imports(dest):
             }
         }
 ''')
-    splice('                let expected = if path ==', '                if !k::web_design_check_imports', '''                let entry=self.app.join("app.contract");
+    splice('                let expected = if path ==', '                if !import_equal', '''                let entry=self.app.join("app.contract");
                 let expected=if Some(path)==self.design_path.as_deref() && path!=entry {
                     Some(self.current.as_str())
                 } else {

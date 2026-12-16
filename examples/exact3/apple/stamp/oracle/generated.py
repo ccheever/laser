@@ -5,7 +5,7 @@ def compare(work,libs,deps,n=1_000_000):
     sources(work)
     args=['rustc','--edition=2021','-Cstrip=debuginfo','-O','-Ldependency='+str(work),*deps,'--extern',f'ast={work}/libast.rlib']
     more=[]
-    for name in 'rustix serde exact_core_link exact_scene exact_scene_images exact_session_host'.split():
+    for name in 'rustix exact_core_link exact_scene exact_scene_images exact_session_host'.split():
         more.extend(['--extern',f'{name}={libs[name]}'])
     from bypass import rust_fallbacks
     faults=rust_fallbacks(work,args,more)
@@ -18,4 +18,4 @@ def compare(work,libs,deps,n=1_000_000):
     report=json.loads(output[-1])
     assert report['build_panics']>0
     assert min(report['comparisons'].values())>=1_000_000
-    return dict(command=f'rustc -O oracle/generate.rs && generated {n}',rust_fallbacks=faults,**report)
+    return dict(command=f'rustc -O oracle/generate.rs && generated {n}',stock_entries=len(faults),rust_fallbacks=faults,**report)

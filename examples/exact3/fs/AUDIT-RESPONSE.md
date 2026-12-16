@@ -1,5 +1,107 @@
 # exact-fs independent audit response
 
+## Round 2 review at 31a620780c (compiler 3214567e)
+
+The verdict was VERIFIED WITH GAPS. Two findings (G1, G2) and two
+observations (X3, X5) follow. Every count below comes from one
+unedited `./check.sh` on Linux at c5c46d0dab, compiler 3214567e, which
+passed in 6 min 12 s. A clean `git archive` export also passed
+`./check.sh k` with RUST_TREE unset.
+
+### G1 · The adapter's bindings were not pinned
+
+Change. `oracle/adapter-bindings` lists the 119 bindings the adapter
+must call. `oracle/k-only-bindings` lists the 23 exported bindings
+that only K calls. Both files are committed, sorted and disjoint.
+`binding_contract()` in `oracle/run.py` checks the call sites in
+`oracle/adapter/*.rs` against the first list. It runs at the start of
+every mode except `k`, so `./check.sh adapter` and the whole check
+fail before any build. `individual()` also checks three sets against
+the committed lists, not against each other: the traced bindings, the
+replayed bindings and the bindings with no direct caller.
+
+Check. I applied the auditor's fault to a copy of `oracle/`:
+`is_known_folder` answers through Rust `strip_prefix` and never calls
+`efs_known`. `binding_contract()` refuses it with `adapter call sites:
+missing ['efs_known'], unexpected []`. The unedited check records
+`required_direct` (119) and `no_direct_adapter_call` (23) in
+evidence.json and refuses all 119 bindings one at a time.
+
+### G2 · The sweep reused results from older compilers
+
+Change. `oracle/sweep.py` now reuses a file's result only when the
+stored pin equals the running compiler (`LASER_PIN` or `K_PIN`) *and*
+the hash, recomputed with that pin, matches. `prepare()` asserts that
+the Pilot checkout it builds is the running compiler. The hash now also
+covers the full Pilot program for the file (shared declarations,
+regressions and committed vectors), `pilot.rs`, `sweep.py`, `audit.py`
+and `order`. The sweep follows the fleet rule: `--fast` first runs only
+the tests that reach the mutated file, the whole Pilot replay runs only
+on faults the fast stage accepts, and each file gets `--max 40` and
+`--jobs 2`.
+
+Check. The hash changed, so this run reswept all 15 files on
+3214567e. It seeded 600 faults, retained none, and every entry in
+`oracle/sweep-pins.json` names 3214567e. The 440 rows for the 11
+unchanged main files are byte-identical to the committed rows, which
+the auditor's fresh sweep also reproduced. They contain the same
+7 survivors, each recorded as equivalent. The four Windows files
+gained K since round 2, so their faults are new. They gave one
+survivor, `windows_fs.lsrk:34` (`s.index>=count` became `>`). It is
+equivalent: when the index equals the count, the next disjunct
+`count-s.index<=1` refuses. It is recorded in `mutation-survivors.tsv`.
+Totals: 600 seeded, 587 refused by tests, 5 invalid range syntax,
+8 recorded equivalents.
+
+### X3 · An exhausted path prefix survived the replay
+
+Change. `oracle/regressions/fs_roots.lsrk`,
+`test_efs_private_exhausted_prefix`, adds the auditor's pair to the K
+replay, with a case on each side of the guard. Prefix `/a/` against
+the exhausted path `//.///` is false. Against `//.///a` it is true.
+The reverse order is true, and `efs_protect` accepts the exhausted
+spelling. Mutation row `private_exhausted_prefix` (the X3 edit) is in
+`oracle/mutations.tsv`.
+
+Check. The replay now refuses X3 (the focused stage refused 122 of
+122 rows). `generated.rs` still refuses it too.
+
+### X5 · Only ascending insertion tested AVL balance
+
+Change. `test_efs_private_descending_guard` inserts `c`, `b`, `a`. The
+third key forces a right rotation, and the test asserts the new root,
+child links and heights. `oracle/grammar.rs` `growth()` also rebuilds
+the 2,000 to 16,000 entry trees in descending order. It asserts that
+every node is balanced within one and has height `1+max(children)`,
+and it records `descending_heights` in evidence.json (11, 12, 13, 14,
+the same as ascending). Mutation row `private_descending_guard`
+(the X5 edit) is in `oracle/mutations.tsv`.
+
+Check. The focused replay refuses X5. With X5 applied to a clean
+export, `./check.sh generated` fails at `grammar.rs:276`: the
+descending tree of 2,000 entries reaches height 12 where the
+ascending one has 11.
+
+### Other items in "What 31 reviews found most often"
+
+1. Controls for each entry: 119 bindings refused one at a time, and
+   142 main entry substitutions plus 12 Windows entry substitutions
+   refused.
+2. Vendored base: both files equal snapshot 007, the newest, and
+   `STALE-BASE.tsv` lists nothing for this directory.
+3. Limits: lock and guard growth saturates at u32::MAX. A single
+   ABI loan larger than u32 is still open for dispatch paths, lease
+   fields, grant tables and diagnostics. Only `normalize` is passed in
+   parts. See BLOCKERS.md. This is untested and is not claimed.
+5. No floating point in the K or in adapter decisions.
+6. and 7. G2 above. The stock suite passes 7 of 7.
+
+### Not done in this round
+
+No Windows host was available, so the four Windows rows stay partial
+at rung 1, with the new scripted suites noted in coverage.csv. The
+bench was not rerun. There is no dependent for rung 3.
+
 ## Refuted review of the 335a4d45 build
 
 The reference is Exact3 fa6a2bcc. This response covers D1–D4, N3,

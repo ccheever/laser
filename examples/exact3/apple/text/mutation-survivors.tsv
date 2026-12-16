@@ -5,3 +5,5 @@ measure.lsrk	47	>	>=	The threshold only changes at zero and both zero signs comp
 measure.lsrk	49	<=	<	The only differing branch assigns 200.0 to an existing 200.0.
 tier2.lsrk	11	>	>=	At exactly 2000.0 the input bits and upper clamp are both 0x44fa0000.
 bucket.lsrk	30	<	<=	The axis boundary 14+2*n is even. Only odd indices can be axis values, so equality cannot satisfy the conjunction.
+tier2.lsrk	47	>	>=	The only tie is the cursor 10.0 minus 10.0. This produces positive zero and both branches publish its zero bits.
+tier2.lsrk	132	<	<=	scene_encode_exgl returns a negative error or a size of at least the 12-byte header. A zero size cannot reach this branch.

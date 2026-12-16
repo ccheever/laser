@@ -1,4 +1,4 @@
-from "requests.lsrk" import CCHeld
+from "requests.lsrk" import CCHeld, CCSettlement
 // Each byte is a driver request. Open at root (o), detail (d), missing (m).
 // Press row 1/2, home or save (1,2,h,s), back (b), type (t,T).
 // Reply to list (l,x,D,?), detail (a,A,c), or fail (f,F,E).
@@ -144,3 +144,14 @@ pub fn cc_note(tag: u32, a,b,c,d: Slice[u8], number: u64, edit dst: Slice[u8]) -
 	p=ec_put(edit dst:, pos: p, s: c)
 	if tag>=8 and tag<=10: p=ec_put(edit dst:, pos: p, s: b" ")
 	return ec_put(edit dst:, pos: p, s: d)
+
+@export_abi
+pub fn cc_settle(success: bool, edit state: Slice[CCSettlement]) -> u32:
+	facets fuel
+	requires state.len==1
+	let step=cc_notes(step: state[0].step, count: state[0].takes, success:)
+	if step==1:
+		let n=state[0].takes+1
+		state[0].takes=n
+	state[0].step=step
+	return step

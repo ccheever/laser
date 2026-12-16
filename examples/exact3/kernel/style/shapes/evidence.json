@@ -176,41 +176,58 @@
     }
   },
   "rung1": {
-    "sha256": "a703957989123a97ba910adfd8856ca26852d35069c8b8f68ffde23d2472c4b6",
+    "sha256": "5e0a2f574b57745ae7a8865a66a03f5850e1745e2fbe51a855eb3a9291a61de2",
     "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-shapes/shapes.lsrk --lean --target=native64 --json",
       "$LASER verify $CARGO_TARGET_DIR/ks-shapes/shapes.lsrk --lean --target=wasm32 --json",
       "$LASER build $CARGO_TARGET_DIR/ks-shapes/shapes.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ks-shapes/abi --static-lib $CARGO_TARGET_DIR/ks-shapes/abi/libshapes.a --json",
       "$LASER build $CARGO_TARGET_DIR/ks-shapes/shapes.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-shapes/shapes.wasm --json",
-      "$LASER check $CARGO_TARGET_DIR/ks-shapes/style_join.lsrk --json"
+      "python3 -B shared/vendor.py $CARGO_TARGET_DIR/ks-shapes/published/api.lsrk entry_parsers effect_link",
+      "$LASER check $CARGO_TARGET_DIR/ks-shapes/style_join.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-shapes/published/api_probe.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/ks-shapes/published/api_probe.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-shapes/published/probe.wasm --json",
+      "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-shapes/published/probe.wasm"
     ],
     "native64": {
-      "approved": 713,
-      "residual": 412,
-      "functions": 160,
-      "verified": 91
+      "approved": 796,
+      "residual": 480,
+      "functions": 191,
+      "verified": 113
     },
     "wasm32": {
-      "approved": 713,
-      "residual": 412,
-      "functions": 160,
-      "verified": 91
+      "approved": 796,
+      "residual": 480,
+      "functions": 191,
+      "verified": 113
     },
     "artifacts": {
-      "shapes.wasm": "bd7f9c338cf291f4db41933faf6177aea87be61f1ef01572c159dfc07526967a",
-      "libshapes.a": "a1dad235156b995709551b93dbe259f272f3c0c66b8dd51684084bc55df76746"
+      "shapes.wasm": "19b952ec517d9903c9ac04d1d3c9a6f9526291956bfc09aca6375df645e43c2e",
+      "libshapes.a": "75bbcd657ece792972fe523d5539a63b9ef2366aa7c90e61a9fb5b7fc01fc827"
     },
     "style_join": {
-      "sha256": "a709b3f5c0310e85dea549dfbf37293728a0173ce028850ee89886430207f1bb",
+      "sha256": "c7909faf166445ba4bc8ccbbb62f2a4f4c6baccd3f732f82aa291d5ea669a677",
+      "omitted_empty_open_ledger": true,
       "ok": true
+    },
+    "callbacks": {
+      "sha256": "59b4496af2a3793c5c0aede7c3961eda56b3fef5f3306a88ed5034e48768a15a",
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 1,
+      "wasm": [
+        "laser_test_shapes_published_callbacks"
+      ]
     }
   },
   "rung2": {
     "commands": [
       "$LASER test $CARGO_TARGET_DIR/ks-shapes/replay.lsrk --json"
     ],
-    "passed": 68,
+    "passed": 74,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -231,6 +248,8 @@
       "test_ks_outline_float_edges",
       "test_ks_shapes_refusal_order",
       "test_ks_clip_retry_limits",
+      "test_ks_shape_shared_values",
+      "test_ks_shared_corner_session",
       "test_ks_shapes_0",
       "test_ks_shapes_24",
       "test_ks_shapes_48",
@@ -284,7 +303,11 @@
       "test_ks_shapes_1200",
       "test_ks_shapes_1224",
       "test_ks_shapes_1248",
-      "test_ks_clip_rule_and_same_url"
+      "test_ks_clip_rule_and_same_url",
+      "test_ks_clip_shared_dispatch",
+      "test_ks_inset_and_none_boundaries",
+      "test_ks_bad_byte_precedes_unclosed_function",
+      "test_ks_clip_span_boundaries"
     ],
     "refused": [
       "round",
@@ -326,13 +349,23 @@
       "command",
       "grow",
       "url",
-      "clip_equal"
+      "clip_equal",
+      "length_tag",
+      "radius_index",
+      "corner_order",
+      "corner_bits",
+      "corner_session",
+      "corner_source",
+      "effect_route",
+      "effect_link",
+      "command_offset",
+      "word_span"
     ],
-    "mutation_cache": "91ddc25dcc493022c94176977a2c87dd9e19a7d022f39f333d706caadf0b0f18",
+    "mutation_cache": "0dc4af24867d8e6c24e8b6f95b21f823e2b68211339ea8ec1532144657faf25e",
     "sweep": {
       "seeded": 160,
-      "refused": 154,
-      "equivalent": 6,
+      "refused": 158,
+      "equivalent": 2,
       "commands": [
         [
           "kmutate",
@@ -401,17 +434,89 @@
       ],
       "inputs": {
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "joined": "a703957989123a97ba910adfd8856ca26852d35069c8b8f68ffde23d2472c4b6",
-        "tests": "dcd579ab7a08185d4f3d6935cc6169e5789d5e3938b8db9e1f096aa738a78894",
-        "files": "80c75b77f7f398a3c1b4715888c65947230cc8c8bec59e0341d1f74ea37f6099",
+        "joined": "5e0a2f574b57745ae7a8865a66a03f5850e1745e2fbe51a855eb3a9291a61de2",
+        "tests": "66dd48fa63c85d306e8375d520eb22d9c1b07ea89de845432a4a22073a12a058",
+        "files": "f8fe9e47e4358ac4d6fd15acf7200a90f37fd1c4ea725edd432d0d18eaa42439",
         "clip": {
-          "clip_tests.lsrk": "6bb85c2585ba33f55c727922e7e97378b5a9018cb917b33564a582bd7fcbb38b",
+          "clip_tests.lsrk": "c5cd6ee7af5762c432f83c18ad7edeed5955009539c5656a8a7ced37d190da7c",
           "clip_replay.py": "a356377986455b114e1fbb6b713b5b40293d08f1908b513070e4af81e74001a0"
         },
         "controls": {
           "compiler.py": "9f6d16813ef66453c91c2e48269f5bddfa06a331574c290a17f3fb84c52da962",
-          "mutations.tsv": "13b3bde9e87506cec8167ed1241e22c840b505ca567f605781ac0f54785b80e3",
-          "sweep.py": "c20a3b8610abdb0891e39b75ef92d9c7ecf135541159e75ca5c547deac12d095"
+          "mutations.tsv": "102c91397b59596e364724f81640b517b649f5602d96e1c88d7706f54c25de1b",
+          "sweep.py": "819f63faf42ad7b595993da2ced0bc90075e6bef2b2f000b38e25c5db89d9078",
+          "guards.lsrk": "8f0b59bf93084e41428f45854515ad7ff01a91f0f388b3834eaddbe77b22246a"
+        }
+      },
+      "followup": {
+        "16": [
+          {
+            "column": 7,
+            "test": "test_ks_bad_byte_precedes_unclosed_function"
+          }
+        ],
+        "54": [
+          {
+            "column": 43,
+            "test": "test_ks_inset_and_none_boundaries"
+          }
+        ],
+        "69": [
+          {
+            "column": 23,
+            "test": "test_ks_inset_and_none_boundaries"
+          },
+          {
+            "column": 40,
+            "test": "test_ks_inset_and_none_boundaries"
+          }
+        ],
+        "143": [
+          {
+            "column": 28,
+            "test": "test_ks_clip_span_boundaries"
+          },
+          {
+            "column": 52,
+            "test": "test_ks_clip_span_boundaries"
+          }
+        ],
+        "158": [
+          {
+            "column": 5,
+            "test": "test_ks_clip_span_boundaries"
+          }
+        ]
+      },
+      "retained": {
+        "outline.lsrk": {
+          "source": "8ec311050dfa41709b4ac27e255a8b69bc52ef2871a8930f2d713c249fea59fe",
+          "inputs": {
+            "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "joined": "a703957989123a97ba910adfd8856ca26852d35069c8b8f68ffde23d2472c4b6",
+            "tests": "dcd579ab7a08185d4f3d6935cc6169e5789d5e3938b8db9e1f096aa738a78894",
+            "files": "80c75b77f7f398a3c1b4715888c65947230cc8c8bec59e0341d1f74ea37f6099",
+            "clip": {
+              "clip_tests.lsrk": "6bb85c2585ba33f55c727922e7e97378b5a9018cb917b33564a582bd7fcbb38b",
+              "clip_replay.py": "a356377986455b114e1fbb6b713b5b40293d08f1908b513070e4af81e74001a0"
+            },
+            "controls": {
+              "compiler.py": "9f6d16813ef66453c91c2e48269f5bddfa06a331574c290a17f3fb84c52da962",
+              "mutations.tsv": "13b3bde9e87506cec8167ed1241e22c840b505ca567f605781ac0f54785b80e3",
+              "sweep.py": "c20a3b8610abdb0891e39b75ef92d9c7ecf135541159e75ca5c547deac12d095"
+            }
+          },
+          "records": "ad9da0e790e3202fe1f0792b9a86d777b986cefa01b85100418446a6e4c7e6e3",
+          "controls": [
+            "limit",
+            "point",
+            "steps",
+            "cube",
+            "inner",
+            "axis",
+            "start",
+            "control"
+          ]
         }
       }
     }
@@ -433,7 +538,10 @@
     ],
     "commands": [
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-shapes/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-shapes/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-shapes/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-shapes/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-shapes/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example shapes",
-      "KS_SKIP_K=<each skipped_calls key> $CARGO_TARGET_DIR/integrated/release/examples/shapes",
+      "KS_SKIP_K=<each binding of shapes> $CARGO_TARGET_DIR/integrated/release/examples/shapes",
+      "KS_CHANGE=<each binding of shapes> $CARGO_TARGET_DIR/integrated/release/examples/shapes",
+      "KS_SKIP_K=<each binding of shape_constants> $CARGO_TARGET_DIR/ks-shapes/shape_constants",
+      "KS_CHANGE=<each binding of shape_constants> $CARGO_TARGET_DIR/ks-shapes/shape_constants",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-shapes/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-shapes/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-shapes/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-shapes/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-shapes/exact-kernel-style.trace cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-shapes/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style -- --nocapture",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-shapes/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-shapes/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-shapes/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-shapes/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-shapes/exact-svg-file.trace cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-shapes/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-svg-file -- --nocapture",
       "cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-shapes/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style -- --nocapture",
@@ -446,7 +554,11 @@
         "exit": 0,
         "output_changed": true
       },
-      "ks_clip_command": {
+      "ks_clip_command_at": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_clip_dispatch": {
         "exit": 0,
         "output_changed": true
       },
@@ -462,10 +574,6 @@
         "exit": 0,
         "output_changed": true
       },
-      "ks_clip_path_parse": {
-        "exit": 0,
-        "output_changed": true
-      },
       "ks_clip_path_rule": {
         "exit": 0,
         "output_changed": true
@@ -474,8 +582,24 @@
         "exit": 0,
         "output_changed": true
       },
+      "ks_clip_register": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_clip_word_span": {
+        "exit": 0,
+        "output_changed": true
+      },
       "ks_corner_apple_radius_limit": {
         "exit": 0,
+        "output_changed": true
+      },
+      "ks_corner_at": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_corner_dispatch": {
+        "exit": -6,
         "output_changed": true
       },
       "ks_corner_error": {
@@ -486,12 +610,12 @@
         "exit": 0,
         "output_changed": true
       },
-      "ks_corner_link": {
-        "exit": -6,
-        "output_changed": true
-      },
       "ks_corner_outline": {
         "exit": 0,
+        "output_changed": true
+      },
+      "ks_corner_register": {
+        "exit": -6,
         "output_changed": true
       },
       "ks_corner_shape_check": {
@@ -514,12 +638,16 @@
         "exit": -6,
         "output_changed": true
       },
-      "ks_corner_shape_parse": {
-        "exit": -6,
+      "ks_corner_view": {
+        "exit": 0,
         "output_changed": true
       },
       "ks_shape_equal": {
         "exit": -6,
+        "output_changed": true
+      },
+      "ks_shape_length_at": {
+        "exit": 0,
         "output_changed": true
       },
       "ks_shape_outside_css": {
@@ -537,16 +665,168 @@
       "ks_shape_outside_shape": {
         "exit": 0,
         "output_changed": true
+      },
+      "ks_shape_radius_at": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_corner_apple_extent": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_corner_apple_on_the_web": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_corner_keywords": {
+        "exit": 0,
+        "output_changed": true
+      }
+    },
+    "changed_answers": {
+      "ks_clip_capacity": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_clip_command_at": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_clip_dispatch": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_clip_equal": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_clip_path_commands": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_clip_path_css": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_clip_path_rule": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_clip_path_url": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_clip_register": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_clip_word_span": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_corner_apple_radius_limit": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_corner_at": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_corner_dispatch": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_corner_error": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_corner_inner_outline": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_corner_outline": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_corner_register": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_corner_shape_check": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_corner_shape_css": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_corner_shape_default": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_corner_shape_is_apple_continuous": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_corner_shape_is_round": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_corner_view": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_shape_equal": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_shape_length_at": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_shape_outside_css": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_shape_outside_is_none": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_shape_outside_parse": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_shape_outside_shape": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_shape_radius_at": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_corner_apple_extent": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_corner_apple_on_the_web": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_corner_keywords": {
+        "exit": 0,
+        "output_changed": true
       }
     },
     "bindings": {
       "exact-kernel-style": [
         "ks_clip_capacity",
+        "ks_clip_dispatch",
         "ks_clip_equal",
-        "ks_clip_path_commands",
         "ks_clip_path_css",
-        "ks_clip_path_parse",
         "ks_clip_path_rule",
+        "ks_clip_word_span",
+        "ks_corner_at",
+        "ks_corner_dispatch",
         "ks_corner_error",
         "ks_corner_inner_outline",
         "ks_corner_outline",
@@ -555,16 +835,18 @@
         "ks_corner_shape_default",
         "ks_corner_shape_is_apple_continuous",
         "ks_corner_shape_is_round",
-        "ks_corner_shape_parse",
+        "ks_corner_view",
         "ks_shape_equal",
         "ks_shape_outside_css",
         "ks_shape_outside_is_none",
         "ks_shape_outside_parse"
       ],
       "exact-svg-file": [
-        "ks_clip_path_commands",
-        "ks_clip_path_parse",
+        "ks_clip_dispatch",
+        "ks_clip_word_span",
+        "ks_corner_at",
         "ks_corner_shape_default",
+        "ks_corner_view",
         "ks_shape_outside_parse"
       ]
     },
@@ -578,7 +860,7 @@
     }
   },
   "wasm32": {
-    "module_bytes": 125872,
+    "module_bytes": 139508,
     "commands": [
       "$LASER build $CARGO_TARGET_DIR/ks-shapes/replay.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-shapes/replay.wasm --json",
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-shapes/replay.wasm"
@@ -598,6 +880,8 @@
       "laser_test_ks_outline_float_edges",
       "laser_test_ks_shapes_refusal_order",
       "laser_test_ks_clip_retry_limits",
+      "laser_test_ks_shape_shared_values",
+      "laser_test_ks_shared_corner_session",
       "laser_test_ks_shapes_0",
       "laser_test_ks_shapes_24",
       "laser_test_ks_shapes_48",
@@ -651,7 +935,11 @@
       "laser_test_ks_shapes_1200",
       "laser_test_ks_shapes_1224",
       "laser_test_ks_shapes_1248",
-      "laser_test_ks_clip_rule_and_same_url"
+      "laser_test_ks_clip_rule_and_same_url",
+      "laser_test_ks_clip_shared_dispatch",
+      "laser_test_ks_inset_and_none_boundaries",
+      "laser_test_ks_bad_byte_precedes_unclosed_function",
+      "laser_test_ks_clip_span_boundaries"
     ]
   },
   "crate_rung3": false,

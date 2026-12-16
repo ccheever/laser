@@ -58,18 +58,23 @@ pub fn test_ee_dispatch_after_end() -> bool:
 	return a==32 and b==33
 
 pub fn test_ee_bad_text_key_loan() -> bool:
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=2
+	ends[1]=4
 	var b: FixedArray[u8, 3]=fixed_new()
 	b[0]=99
-	if ee_state_key(inputs: b"", edit dst: b.as_mut_slice())!=0: return false
-	if ee_state_key(inputs: b"a\x00b\x00", edit dst: b.as_mut_slice().take_mut(2))!=3 or b[0]!=99: return false
-	if ee_state_key(inputs: b"a\x00b\x00", edit dst: b.as_mut_slice())!=3: return false
+	if ee_state_key(inputs: b"", ends: ends.as_slice(), edit dst: b.as_mut_slice())!=0: return false
+	if ee_state_key(inputs: b"a\x00b\x00", ends: ends.as_slice(), edit dst: b.as_mut_slice().take_mut(2))!=3 or b[0]!=99: return false
+	if ee_state_key(inputs: b"a\x00b\x00", ends: ends.as_slice(), edit dst: b.as_mut_slice())!=3: return false
 	return b.as_slice().eq_at(0,b"a\nb")
 
 pub fn test_ee_audit_key() -> bool:
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=4
 	var b: FixedArray[u8, 4]=fixed_new()
 	b[0]=99
-	if ee_state_key(inputs: b"abc", edit dst: b.as_mut_slice())!=0 or b[0]!=99: return false
-	return ee_state_key(inputs: b"abc\x00", edit dst: b.as_mut_slice())==3 and b.as_slice().eq_at(0,b"abc")
+	if ee_state_key(inputs: b"abc", ends: ends.as_slice(), edit dst: b.as_mut_slice())!=0 or b[0]!=99: return false
+	return ee_state_key(inputs: b"abc\x00", ends: ends.as_slice(), edit dst: b.as_mut_slice())==3 and b.as_slice().eq_at(0,b"abc")
 
 pub fn test_ee_audit_end() -> bool:
 	var r: FixedArray[u64, 1]=fixed_new()
@@ -346,7 +351,8 @@ pub fn test_ee_publication_history() -> bool:
 	if not ee_commit(edit cursor: cursor.as_mut_slice(), index: 0, verdict: 5): return false
 	if ee_commit(edit cursor: cursor.as_mut_slice(), index: 1, verdict: 7): return false
 	var buf: FixedArray[u8, 64]=fixed_new()
-	let n=ee_history(edit m: m.as_mut_slice(), cursor: cursor.as_slice(), key: true, edit inputs: buf.as_mut_slice(), edit dst: dst.as_mut_slice())
+	var ends: FixedArray[u32, 1]=fixed_new()
+	let n=ee_history(edit m: m.as_mut_slice(), cursor: cursor.as_slice(), key: true, edit ends: ends.as_mut_slice(), edit inputs: buf.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if n!=6 or m[69]!=5 or not dst.as_slice().eq_at(0,b"drain"): return false
 	let text=b"Engine issued no work for {6, 7}"
 	if ee_problem(missing: missing.as_slice(), edit dst: dst.as_mut_slice())!=text.len: return false
@@ -402,9 +408,10 @@ pub fn test_ee_audit_spans() -> bool:
 	if ee_replay_row(row: 2, edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	if ee_fixture_error(app: 1, detail: b"x", edit dst: dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0,b"RetiredReply: x"): return false
 	if ee_fixture_error(app: 10, detail: b"x", edit dst: dst.as_mut_slice())!=0: return false
+	var scratch: FixedArray[u8, 4096]=fixed_new()
 	let len=ee_source(app: 0, edit dst: dst.as_mut_slice().tail_mut(1))
-	if ee_source_span(app: 0, storage: dst.as_slice().take(len))!=0: return false
-	return ee_source_span(app: 0, storage: dst.as_slice().take(len+1))==4294967296+as_u64(len)
+	if ee_source_span(app: 0, storage: dst.as_slice().take(len), edit source: scratch.as_mut_slice())!=0: return false
+	return ee_source_span(app: 0, storage: dst.as_slice().take(len+1), edit source: scratch.as_mut_slice())==4294967296+as_u64(len)
 
 pub fn test_ee_audit_cursor() -> bool:
 	var h: FixedArray[u64, 15]=fixed_new()
@@ -458,3 +465,48 @@ pub fn test_ee_report_targets() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	if ee_reference_reason(code: 2, edit dst: dst.as_mut_slice())!=35: return false
 	return dst.as_slice().eq_at(0,b"oracle models running sessions only")
+
+pub fn test_ee_audit_wrap_counter() -> bool:
+	var m: FixedArray[u64, 96]=fixed_new()
+	if not ee_expect_new(edit m: m.as_mut_slice(), app: 0, policy: 0): return false
+	for i in 0..<19:
+		if not ee_action_taken(edit m: m.as_mut_slice(), action: 4): return false
+	if m[33]!=2222222222222222222: return false
+	return ee_action_taken(edit m: m.as_mut_slice(), action: 4) and m[33]==3775478148512670606
+
+pub fn test_ee_audit_wrap_serial() -> bool:
+	var m: FixedArray[u64, 111]=fixed_new()
+	if not ee_expect_new(edit m: m.as_mut_slice(), app: 5, policy: 0): return false
+	m[65]=9223372036854775807
+	if not ee_action_taken(edit m: m.as_mut_slice(), action: 0) or m[65]!=9223372036854775808: return false
+	m[65]=18446744073709551614
+	if not ee_action_taken(edit m: m.as_mut_slice(), action: 1) or m[65]!=18446744073709551615: return false
+	return ee_action_taken(edit m: m.as_mut_slice(), action: 0) and m[65]==0 and m[108]==0
+
+pub fn test_ee_source_loans() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	var tmp: FixedArray[u8, 4096]=fixed_new()
+	for app in 0..<10:
+		let n=ee_source(app:, edit dst: dst.as_mut_slice())
+		if n==0 or n>dst.as_slice().len: return false
+		if ee_source_span(app:, storage: dst.as_slice().take(n), edit source: tmp.as_mut_slice().take_mut(n-1))!=0: return false
+		if ee_source_span(app:, storage: dst.as_slice().take(n), edit source: tmp.as_mut_slice().take_mut(n))!=as_u64(n): return false
+		if ee_source_span(app:, storage: dst.as_slice().take(n-1), edit source: tmp.as_mut_slice())!=0: return false
+	if ee_source_span(app: 10, storage: dst.as_slice(), edit source: tmp.as_mut_slice())!=0: return false
+	for row in 0..<2:
+		if ee_catalogue(row:, field: 4, edit dst: dst.as_mut_slice())!=4294967294-row: return false
+	return ee_catalogue(row: 2, field: 0, edit dst: dst.as_mut_slice())==0
+
+pub fn test_ee_audit_key_nul() -> bool:
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var b: FixedArray[u8, 5]=fixed_new()
+	let s=b"a\x00b\x00c\x00"
+	ends[0]=4
+	ends[1]=6
+	if ee_state_key(inputs: s, ends: ends.as_slice(), edit dst: b.as_mut_slice())!=5 or not b.as_slice().eq_at(0,b"a\x00b\nc"): return false
+	ends[1]=4
+	if ee_state_key(inputs: s, ends: ends.as_slice(), edit dst: b.as_mut_slice())!=0: return false
+	ends[1]=5
+	if ee_state_key(inputs: s, ends: ends.as_slice(), edit dst: b.as_mut_slice())!=0: return false
+	return ee_state_key(inputs: s, ends: ends.as_slice().take(1), edit dst: b.as_mut_slice())==0

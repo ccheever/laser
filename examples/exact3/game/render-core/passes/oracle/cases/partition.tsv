@@ -1,0 +1,41 @@
+file	line	was	became	result
+partition.lsrk	15	false	true	refused
+partition.lsrk	15	slot>=headers.len	false	refused
+partition.lsrk	15	slot>=headers.len	true	refused
+partition.lsrk	15	>=	>	refused
+partition.lsrk	16	<	<=	refused
+partition.lsrk	16	+	-	refused
+partition.lsrk	17	not rows.push(headers[i])	true	refused
+partition.lsrk	17	false	true	refused
+partition.lsrk	17	not rows.push(headers[i])	false	refused
+partition.lsrk	17	not	(removed)	refused
+partition.lsrk	26	!=	==	refused
+partition.lsrk	26	or	and	refused
+partition.lsrk	26	!=	==	refused
+partition.lsrk	26	header.renderer!=renderer or header.owner!=producer	false	refused
+partition.lsrk	26	header.renderer!=renderer or header.owner!=producer	true	refused
+partition.lsrk	27	input.len>32 or ids.len<input.len	false	refused
+partition.lsrk	27	>	>=	refused
+partition.lsrk	27	input.len>32 or ids.len<input.len	true	refused
+partition.lsrk	27	<	<=	refused
+partition.lsrk	27	or	and	refused
+partition.lsrk	30	<	<=	refused
+partition.lsrk	32	>	>=	refused
+partition.lsrk	32	value.deferred>1 or value.indexed>1	false	refused
+partition.lsrk	32	value.deferred>1 or value.indexed>1	true	refused
+partition.lsrk	32	>	>=	refused
+partition.lsrk	32	or	and	refused
+partition.lsrk	33	not rc_plan_push(edit plan:,edit rows: rows.as_mut_slice(),value:,spans: value.span_count,clips: value.clip_count)	true	refused
+partition.lsrk	33	not	(removed)	refused
+partition.lsrk	33	not rc_plan_push(edit plan:,edit rows: rows.as_mut_slice(),value:,spans: value.span_count,clips: value.clip_count)	false	refused
+partition.lsrk	33	0xffffffff	0x100000000	refused
+partition.lsrk	35	<	<=	refused
+partition.lsrk	36	rows[i].deferred==0	false	refused
+partition.lsrk	36	rows[i].deferred==0	true	refused
+partition.lsrk	36	==	!=	refused
+partition.lsrk	38	1	0	refused
+partition.lsrk	38	1	2	refused
+partition.lsrk	40	<	<=	refused
+partition.lsrk	41	rows[i].deferred==1	true	refused
+partition.lsrk	41	==	!=	refused
+partition.lsrk	41	rows[i].deferred==1	false	refused

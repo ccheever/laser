@@ -95,3 +95,5 @@ def supplement(g):
     assert probe()==original
     assert len(original.splitlines())==7
     g["counts"]["probe_sessions"]=7
+    import runpy
+    runpy.run_path("oracle/probe_check.py")["compare"](g,libs,src,original)

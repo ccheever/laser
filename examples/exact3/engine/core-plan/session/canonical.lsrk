@@ -12,6 +12,16 @@ fn cp_session_emit(edit dst: Slice[u64], skip, cursor, bits: u64, width: u32) ->
 				dst[index]=dst[index]|(byte<<(as_u32(pos%8)*8))
 	return cursor+as_u64(width)
 
+// Return the next one-based slot to read, or zero when finished.
+// Both the graph loan and the byte emitter use this order. A seed
+// or router omission consumes its work item without borrowing a cell.
+pub fn cp_session_next_slot(count, start: u32, router, flags: u64) -> u64:
+	facets no_gc, fuel
+	if flags>7 or start>count or router>as_u64(count): return 0xffffffffffffffff
+	for i in start..<count:
+		if router!=as_u64(i)+1 and (i!=0 or (flags&2)==0): return as_u64(i)+1
+	return 0
+
 fn cp_session_canonical(s: CpSessionMeta, bytes: Slice[u8], ends: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if msg.len<4: return 8
@@ -42,15 +52,19 @@ fn cp_session_canonical(s: CpSessionMeta, bytes: Slice[u8], ends: Slice[u64], ed
 	if (flags&4)!=0:
 		if count==0: msg[1]=1
 		else: msg[1]=count+count*count
-	var start: u32=0
-	for i in 0..<ends.len:
+	var next: u32=0
+	while next<ends.len:
+		let pick=cp_session_next_slot(count: ends.len, start: next, router:, flags:)
+		if pick==0: break
+		next=as_u32(pick)
+		let i=next-1
+		var start: u32=0
+		if i!=0: start=as_u32(ends[i-1])
 		let stop=as_u32(ends[i])
-		if router!=as_u64(i)+1 and (i!=0 or (flags&2)==0):
-			cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: as_u64(i), width: 4)
-			cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: as_u64(stop-start), width: 8)
-			for j in start..<stop:
-				cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: as_u64(bytes[j]), width: 1)
-		start=stop
+		cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: as_u64(i), width: 4)
+		cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: as_u64(stop-start), width: 8)
+		for j in start..<stop:
+			cursor=cp_session_emit(edit dst: msg, skip:, cursor:, bits: as_u64(bytes[j]), width: 1)
 	msg[0]=cursor
 	return 0
 

@@ -25,7 +25,7 @@ fn plan_query(plan: &Plan, mode: u32, prop: u32, codes: &[Code]) -> (u32, Vec<u3
             &c.derives, &c.args, &c.pages, &c.resources, &c.init, &given,
             &mut roots, &mut ranges, &mut ends, &mut stack, &mut dst).unwrap();
         if n == -1 {
-            capacity = capacity.checked_mul(2).unwrap();
+            capacity = crate::expr_k::grow(capacity);
             continue;
         }
         let size = u32::try_from(n).expect("invalid plan");
@@ -57,7 +57,7 @@ pub(crate) fn guard_resource_turn(plan: &Plan, js: &mut String, runtime: String,
         let n = dataset_k::web_dataset_guard_runtime(runtime.as_bytes(), count, flags & 1 != 0,
             flags & 2 != 0, &mut vec![0; capacity], &mut vec![0; capacity], &mut dst).unwrap();
         if n == -1 {
-            capacity = capacity.checked_mul(2).unwrap();
+            capacity = crate::expr_k::grow(capacity);
             continue;
         }
         if n < 0 {

@@ -1,0 +1,12 @@
+from "queue_steps.lsrk" import gv_queue_close
+
+// A compile worker is still inside the driver when collection times out.
+pub fn test_gv_queue_worker_timeout() -> bool:
+	var q: FixedArray[u64,21]=fixed_new()
+	q[0]=1
+	q[9]=1
+	if gv_queue_close(edit q: q.as_mut_slice())!=1 or q[2]!=2817: return false
+	q[3]=1
+	q[4]=q[1]
+	q[5]=2
+	return gv_queue_close(edit q: q.as_mut_slice())==2 and q[9]==1 and q[20]==0

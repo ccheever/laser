@@ -50,7 +50,7 @@ wireCount	dst[0]=as_u8(tag)	dst[0]=as_u8(tag+1)
 encodeIndex	dst[5]=as_u8(id)	dst[5]=as_u8(id+1)
 encodeBits	as_u8(bits>>(8*i))	as_u8(bits>>(7*i))
 encodeRow	as_u8(row>>(8*i))	as_u8(row>>(8*i+1))
-short	if dst.len<n: return 0	if dst.len<=n: return 0
+short	if as_u64(writer.limit)<writer.needed: return 0	if as_u64(writer.limit)<=writer.needed: return 0
 wireFinite	(bits&0x7fffffff)>=0x7f800000	(bits&0x7fffffff)>0x7f800000
 wireOne	if scalar!=1.0	if scalar==1.0
 wireCap	if tag==5 and scalar<=0.0	if tag==5 and scalar<0.0
@@ -61,7 +61,7 @@ ordered	row<=prev	row<prev
 missing	(mask[row/64]>>(row%64))	(mask[row/64]>>(row%63))
 wireExpression	if tag==7 and (row==64 or row==69)	if tag==7 and (row==65 or row==69)
 wireUnit	ks_viewport_unit_all(index)==SC_NONE	ks_viewport_unit_all(index)!=SC_NONE
-wireEOF	if s.len-at<4: return 4	if s.len-at<=4: return 4
+wireEOF	if reader.limit-reader.pos<4: return 4	if reader.limit-reader.pos<=4: return 4
 weight	if v>65535: return SC_NONE	if v>=65535: return SC_NONE
 typeStyle	dst[0]==SC_NONE and sc_eq(a: word	dst[0]!=SC_NONE and sc_eq(a: word
 typeWeight	dst[2]==SC_NONE and ks_len_uint	dst[2]!=SC_NONE and ks_len_uint
@@ -100,3 +100,67 @@ typeRows	id>=64 and id<=67	id>=64 and id<67
 fallback	return not defined and ks_len_row(text)!=SC_NONE	return not defined or ks_len_row(text)!=SC_NONE
 shadowPrecision	if tag==3: n=num_float	if tag==9: n=num_float
 remOnly	sc_lower(units[0])==101 and sc_lower(s[n-1])	sc_lower(s[n-1])
+projectWeight	if id==65: field=fields.weight	if id==65: field=fields.style
+projectNumber	data[0]=v.bits	data[0]=v.bits^1
+stackRequest	request[0]=at	request[0]=0
+stackHash	pos: prefix,c: 35	pos: prefix,c: 36
+memberText	if kind==2: return num_bytes(edit dst:,pos: 0,s: b"system-ui")	if kind==2: return num_bytes(edit dst:,pos: 0,s: b"System-ui")
+emptyStack	if at==trim.b:	if at!=trim.b:
+metricSelect	number[0]=cell.number	number[0]=cell.number+1.0
+metricRole	if role!=0: return 4+role	if role!=0: return 4
+varying	not varies or not inherited	not varies and not inherited
+projectTrim	else if kind==2:	else if kind==42:
+terminal	if col==4: return 1	if col==4: return 0
+stretch	b"stretch of "	b"stretch "
+foldLimit	(value.aBits&0x7fffffff)>=0x4c000000	(value.aBits&0x7fffffff)>0x4c000000
+foldKind	if value.tag!=2 or (value.aBits	if value.tag==2 or (value.aBits
+advance	state[0]=remaining-1	state[0]=remaining-2
+pending	state[2]=dst[1]	state[2]=SC_NONE
+ready	dst[4]=held.valueBits	dst[4]=0
+fontPixel	if (bits>>31)!=0: return 0	if (bits>>31)==0: return 0
+initialRoot	tag:,id: index,root: 0x41800000	tag:,id: index,root: 0x41880000
+afterRead	if route==2 or route==3: return route	if route==2 or route==3: return 0
+fontZero	if tag==7 and sample>0.0: return sample	if tag==7 and sample>=0.0: return sample
+noteBits	state[0]|ks_len_bit(s)	state[0]^ks_len_bit(s)
+noteClear	state[0]=0	state[0]=1
+noteRetry	s.len>pool.len-used	s.len>=pool.len-used
+noteRole	role: (rows[p+5]&1)!=0	role: (rows[p+5]&1)==0
+scopeRestore	guard[3]=0	guard[3]=1
+scopeThread	thread: guard[1]	thread: thread
+replyMissing	if reply==1 and mode!=1	if reply==1 and mode==1
+stepRetry	if n>as_u64(dst.len): return 3	if n>=as_u64(dst.len): return 3
+stepToken	state[3]=as_u64(at+span[1])	state[3]=as_u64(at+span[0])
+wireState	state.len<3 or dst.len<6 or mask.len!=4	false
+wireOr	state.len<3 or dst.len<6 or mask.len!=4	state.len<3 or dst.len<6 and mask.len!=4
+wireLimit	remaining!=SC_NONE and remaining>256	remaining!=SC_NONE and remaining>=256
+wireLate	if fontReady: return 5	if false: return 5
+scaleNames	return sc_len(sc_group(b"scale"))	return sc_len(sc_group(b"scale"))+1
+queryDepth	phase<3 and accepted and depth<8	phase<3 and accepted and depth<=8
+queryRetry	if phase==1 and not accepted: return 2	if phase==1 and accepted: return 2
+queryAlias	if phase==4: return 4	if phase==4: return 0
+wireFirstOr	state.len<3 or dst.len<6 or mask.len!=4	state.len<3 and dst.len<6 or mask.len!=4
+identity	state[1]=pool.count	state[1]=pool.count+1
+projection	v.bits=f64_to_bits(f32_to_f64(px))	v.bits=0
+heightTag	KsLineHeight(tag: 1,valueBits: f32_to_bits(v[0]))	KsLineHeight(tag: 0,valueBits: f32_to_bits(v[0]))
+nameOrder	dst[i]=ids[i]	dst[i]=0
+references	if used<=dst.len:	if used<dst.len:
+shadowText	pos: 0,s: b"calc("	pos: 0,s: b"Calc("
+emptyStart	at!=0 or n!=0 or not num_utf8(s)	at!=0 and n!=0 or not num_utf8(s)
+emptyBytes	at!=0 or n!=0 or not num_utf8(s)	at!=0 or n!=0 and not num_utf8(s)
+replyBytes	if not num_utf8(value): return 0	if false: return 0
+terminalUnit	if column!=5: return ks_scale_substitute	if column==5: return ks_scale_substitute
+maxKind	rows[p+4]>6 or rows[p+5]>3	rows[p+4]>=6 or rows[p+5]>3
+maxFlags	rows[p+4]>6 or rows[p+5]>3	rows[p+4]>6 or rows[p+5]>=3
+readBounds	state[1]>as_u64(ends.len) or state[2]>as_u64(pool.len)	false
+queryOr	dst.len<2 or phase>4 or not num_utf8(s)	dst.len<2 and phase>4 or not num_utf8(s)
+queryUtf8	dst.len<2 or phase>4 or not num_utf8(s)	dst.len<2 or phase>4 and not num_utf8(s)
+storeBytes	pool[start+name.len+i]=value[i]	pool[start+name.len+i]=0
+storeCount	state[0]+=1	state[0]+=2
+storeLimit	end>as_u64(pool.len) or state[0]==	end>=as_u64(pool.len) or state[0]==
+measureEntry	return step.action-1	return step.action
+measureDepth	takes: 0x3ffc,depth:,edit reads:	takes: 0x3ffc,depth: 8,edit reads:
+readChild	state[0]=child.named	state[0]=0
+probe	if choice==2: return ks_role(b"-exact-separator")	if choice==2: return SC_NONE
+probeTag	rows[0]=ks_paint_row(tag: 2,id: role	rows[0]=ks_paint_row(tag: 0,id: role
+typedWeight	value.bits=part[0]	value.bits=0
+keyInput	ks_typeface_key(text: s,edit dst:)	ks_typeface_key(text: b"",edit dst:)

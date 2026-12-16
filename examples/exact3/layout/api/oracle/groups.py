@@ -408,7 +408,7 @@ def combined(evidence, check_groups=True, checkpoint=None, *, build_only=False):
     result["commands"].append("node oracle/accepted.mjs combined.wasm typed.bin")
     print("joined wasm32 accepted roots",result["accepted_roots"],flush=True)
     from seams import check as check_seams
-    result["shared"]=check_seams()
+    result["shared"]=check_seams(check_stock=check_groups)
     result["commands"].append("python3 -B oracle/seams.py")
     result["wasm"].update(probe)
     if checkpoint:

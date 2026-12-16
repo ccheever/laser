@@ -21,8 +21,8 @@ def groups():
             owner=Path(name)
             ledger=owner/"coverage.csv"
             if ledger.is_file():
-                with ledger.open() as table:
-                    assert sorted(assigned)==sorted(r["rust_path"] for r in csv.DictReader(table)), name
+                from style_ledger import assigned as read_assignment
+                read_assignment(row)
             elif row["state"]!="open":
                 raise ValueError(f"missing coverage for {name}")
             yield name

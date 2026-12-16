@@ -1,0 +1,68 @@
+from "operands.lsrk" import ct_operand_context, ct_operand_rule, ct_operand_error
+
+// Compare every type-tag pair in the order of the shipping checker.
+fn ct_operand_expected(op,a,b:u32) -> u32:
+	if op==13:
+		if a==3 or a==12: return a
+		return 17
+	if op==14:
+		if a==5 or a==12: return a
+		return 17
+	if a==12 or b==12:
+		if op<=4: return 12
+		return 5
+	let text_a=a==0 or a==4
+	let text_b=b==0 or b==4
+	let id=a==1 or b==1
+	if op==0:
+		if a==3 and b==3: return 3
+		if text_a and text_b: return 4
+		if text_a and (b==3 or b==5): return 18
+		if text_b and (a==3 or a==5): return 18
+		if id: return 14
+		return 19
+	if op<=4:
+		if id: return 15
+		if a!=3 or b!=3: return 20
+		return 3
+	if op<=6: return 13
+	if op<=10:
+		if id: return 16
+		if a==3 and b==3: return 5
+		if text_a and text_b: return 5
+		return 21
+	if a==5 and b==5: return 5
+	return 11+op
+
+pub fn test_ct_operand_rules() -> bool:
+	let contexts=b"\x01\x01\x01\x01\x01\x02\x02\x01\x01\x01\x01\x01\x01\x03\x03"
+	for op in 0..<15:
+		if ct_operand_context(op:)!=as_u32(contexts[op]): return false
+		for a in 0..<13:
+			for b in 0..<13:
+				if ct_operand_rule(op:,left: a,right: b)!=ct_operand_expected(op:,a:,b:): return false
+	if ct_operand_context(15)!=0: return false
+	if ct_operand_rule(op: 15,left: 0,right: 0)!=0: return false
+	if ct_operand_rule(op: 0,left: 13,right: 12)!=0: return false
+	return ct_operand_rule(op: 1,left: 5,right: 13)==0
+
+fn ct_operand_bytes(code,op:u32, expected:Slice[u8]) -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	for len in 0..<expected.len:
+		if ct_operand_error(code:,op:,a: b"X",b: b"Y",edit dst: dst.as_mut_slice().take_mut(len))!=4294967295: return false
+		if dst[0]!=0: return false
+	if ct_operand_error(code:,op:,a: b"X",b: b"Y",edit dst: dst.as_mut_slice().take_mut(expected.len))!=expected.len: return false
+	return dst.as_slice().eq_at(0,expected) and dst[expected.len]==0
+
+pub fn test_ct_operand_messages() -> bool:
+	if not ct_operand_bytes(code: 17,op: 13,expected: b"cannot apply `Neg` to `X`"): return false
+	if not ct_operand_bytes(code: 17,op: 14,expected: b"cannot apply `Not` to `X`"): return false
+	if not ct_operand_bytes(code: 18,op: 0,expected: b"`+` joins two strings, given `X` and `Y`: write a template, `` `Total: ${n}` `` for `\"Total: \" + n`"): return false
+	if not ct_operand_bytes(code: 19,op: 0,expected: b"`+` needs two numbers or two strings, given `X` and `Y`"): return false
+	if not ct_operand_bytes(code: 20,op: 1,expected: b"arithmetic needs numbers, given `X` and `Y`"): return false
+	if not ct_operand_bytes(code: 21,op: 7,expected: b"comparison needs two numbers or two strings, given `X` and `Y`"): return false
+	if not ct_operand_bytes(code: 22,op: 11,expected: b"`And` needs bools, given `X` and `Y`"): return false
+	if not ct_operand_bytes(code: 23,op: 12,expected: b"`Or` needs bools, given `X` and `Y`"): return false
+	var dst: FixedArray[u8,1]=fixed_new()
+	if ct_operand_error(code: 17,op: 12,a: b"",b: b"",edit dst: dst.as_mut_slice())!=0: return false
+	return ct_operand_error(code: 24,op: 0,a: b"",b: b"",edit dst: dst.as_mut_slice())==0

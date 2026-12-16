@@ -11,7 +11,7 @@ vendor/engine/stdlib/text.lsrk
 vendor/num/decimal.lsrk
 vendor/num/digits.lsrk
 vendor/num/records.lsrk
-vendor/num/text.lsrk
+vendor/num/display.lsrk
 vendor/num/writer.lsrk
 vendor/plan/code/bytecode.lsrk
 vendor/plan/code/decode.lsrk
@@ -38,3 +38,4 @@ walk.lsrk
 frames.lsrk
 paint.lsrk
 plan_inputs.lsrk
+chunk.lsrk

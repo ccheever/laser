@@ -1,0 +1,37 @@
+from "dispatch.lsrk" import lo_dispatch_step, lo_dispatch_processor, lo_dispatch_sampling, lo_dispatch_readings, lo_dispatch_setting
+
+fn test_lo_artifacts_hourly_initial() -> bool:
+	var state: FixedArray[u64,24]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	var input: FixedArray[u8,16]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	let op=lo_dispatch_step(action: 0,operation: 4,input: input.as_slice(),edit state: state.as_mut_slice(),edit bytes: dst.as_mut_slice(),reply: reply.as_slice().take(0))
+	return op==20 and state[1]==1 and state[4]==1
+
+fn lo_artifacts_processor_case(topology: Slice[u8],quiet,judged,succeeds: bool) -> bool:
+	facets fuel
+	var machine=lo_dispatch_processor(s: topology)
+	if not quiet: machine=2
+	var sample: FixedArray[u64,4]=fixed_new()
+	var logs: FixedArray[u64,1]=fixed_new()
+	if not lo_dispatch_sampling(linux: false,gate: true,class: machine,has_budget: true,budget: 500,linux_budgets: logs.as_slice().take(0),edit dst: sample.as_mut_slice()): return false
+	if quiet and sample[0]!=3: return false
+	if not quiet and sample[0]!=1: return false
+	if (sample[2]==1)!=judged or sample[1]!=1: return false
+	if judged and sample[3]!=500: return false
+	let n=as_u32(sample[0])
+	var rows: FixedArray[u64,18]=fixed_new()
+	var checks: FixedArray[u8,3]=fixed_new()
+	var result: FixedArray[u64,5]=fixed_new()
+	let message=b"fixture failure"
+	if not succeeds: logs[0]=as_u64(message.len)
+	for i in 0..<n:
+		if succeeds: rows[6*i]=1
+		if not succeeds: rows[6*i+2]=7
+		rows[6*i+4]=1
+		rows[6*i+5]=712
+		checks[i]=1
+	if not lo_dispatch_readings(w: rows.as_slice().take(6*n),logs: logs.as_slice(),text: message,diagnostic: b"",check: checks.as_slice().take(n),judged: sample[2]==1,budget: sample[3],unavailable: 0xffffffff,awaiting: false,requires_line: false,unchanged: true,edit result: result.as_mut_slice()): return false
+	if result[1]!=0 or result[2]!=712 or (result[3]==1)!=judged: return false
+	if judged or not succeeds: return result[0]==2
+	return result[0]==1

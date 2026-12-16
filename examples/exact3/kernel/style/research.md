@@ -2276,3 +2276,177 @@ Retiring a live payload failed nine cases. Of six initial survivors,
 the added index checks caught three. The other three are equivalent
 under the documented exclusive index contract. See mutation-survivors.tsv
 under shared for each proof.
+
+## Typed comparison in the joined adapter
+
+The combined scratch overlay projects all twenty inherited child
+fields and calls ks_style_props_typed_equality. The schema template
+still transports changed bits to ks_storage_delta. The StyleProps
+patch path uses the same loan for 13 matching RowValue variants.
+Unsupported variants keep the previous Rust fallback. The standalone
+group and the frozen record declarations are unchanged.
+
+With bindings from the clean 78d85939e5 native build, the generator's
+80 child pairs reproduced the stock vector bytes through the adapter.
+The generated schema contained twenty child calls. Substituting the
+default answer for the K equality call aborted the example at its
+first disagreed row with an assertion failure. The full root gate
+also compares the bytes and includes that example in the skipped-call
+audit. The typed field buffers are temporary Rust transport. The
+source objects and their lifetimes remain the group's responsibility.
+
+## Retained relative allocation
+
+The font_math selector uses storage's sorted merge, packs its raw
+factors in the field pool and pins comparison identities before
+publication. The storage and lengths codes for Em, Viewport and
+several text units differ from Rust declaration order. EXPORTS.md
+records both. A retained FontMath slot yields a 64-bit identity.
+The original input's loan position is no longer needed.
+
+Forty comparisons with Relative::copy cover two sorted sources, mask
+boundaries, removal on a selected absence, signed zero, infinity and
+NaN. K preserves the original factors bit for bit. The owner tests
+compare reference counts after publication and retirement, including
+refusal on a short scratch buffer and an unknown ID. The first Wasm
+client needed a separate validation helper to pass Lean's cutpoint
+check. All 43 cases passed native O3, ASan plus UBSan, Pilot and Node
+Wasm. Zeroing the factor failed all forty stock comparisons.
+The first sweep missed three faults. A full 256-row allocation with
+argument 255 caught two. One equivalent end guard remains.
+
+The isolated integrated run of the typed child adapter passed
+153 style and 30 dependent SVG tests with the unchanged suites.
+The negative comparison probe failed as expected.
+
+## Style ID and mask queries
+
+The field_ids selector reaches sc_style, sc_mask, sc_has, sc_set and
+sc_next in the existing schema snapshot. No schema file changed. The
+block filter uses the storage group's slot and width tables. Of 256
+slots, 128 are ordinary, 69 cold, 58 rare and one animation. The
+schema ordinary mask also includes the cold and rare slots, so its
+population is 255. The sole separate field is at bit 111.
+
+The Rust comparison reads the codec and five flags of all 256 IDs.
+It enumerates ten masks and checks all four block intersections in
+schema bit order. Native O3, ASan plus UBSan, Pilot and Wasm passed
+27 tests. Using the animation block's width everywhere failed eight.
+The initial sweep missed three redundant guard changes. The provider
+already checks sc_child bounds before indexing. Dropping the duplicate
+outer range check made its sentinel the single failure path. The
+new client also probes 0xfffffffe. It refused all forty faults.
+The Rust type and public schema import requests remain in NEEDS.md.
+
+The clean build at c7201725e6 passed in 58.21 seconds. The repository
+check passed in 33.39 seconds with 337 docs, 2,475 references and no
+errors.
+
+## Callback index verification
+
+Five earlier callback entries already had documented K providers
+but were missing from shared/callbacks.tsv. The index now lists all
+63 operations, including theme resolution, scale, computed node rows,
+control starts and resolved property installation. The joined check
+matches each published callback to one public function in its named
+selector. A scratch copy accepted the complete mapping and rejected
+a removed row, a duplicate row and an entry pointing to a missing
+function. The aggregate still matches the 80 paths in the group ledgers.
+
+The clean 1e3b39e8e9 joined build passed in 55.99 seconds. The
+repository check passed in 21.80 seconds across 337 documents and
+74,593 files with 2,475 references and no errors.
+
+## Ledger consistency after the last three group merges
+
+The published data index had 111 entries and 130 record links.
+Twenty-five totals still described the earlier handoff. Six totals
+in NEEDS.md also changed, including the completed substitution file.
+The refresh in oracle/style_ledger.py now takes those numbers from SEAMS.tsv
+after resolving paths against the individual group ledgers. The
+assignment, usage notes, record declarations and claim strengths
+are unchanged. An immediate repeat produced identical output.
+Simulated completions removed the finished file from both tables
+and required review of a provider losing its last caller. The check
+also refused a nonexistent record and an unrecognized index entry.
+
+All 122 vendored K files from schema, color, motion, num and svg-parse
+are byte-identical to the upstream copies at 31a620780c. The separate
+shared/oracle/consumers.py check replayed 244 role and admission cases
+and 96 CLI text cases on native O3, ASan plus UBSan, Pilot and Node
+Wasm. Lean approved 1,071 of 1,471 and 586 of 790 sites respectively.
+The three changed providers failed 37, 96 and 96 comparisons.
+
+## Combined timing at ead0dc7224
+
+The clean native and wasm32 Lean build took 35.89 seconds. A fresh
+`./check.sh bench` used the release production library without tracing.
+All seven outputs and the checksum of 4,200,000 matched the earlier
+run. See [baseline.json](baseline.json) for the raw measurements.
+Each sample covers 140,000 position-try parse, canonical display and
+drop operations after 7,000 warmups. These are median wall times and
+median peak process RSS across nine matched triples.
+
+| Path | Time (ms) | RSS (bytes) |
+|---|---:|---:|
+| Stock Rust | 15.305 | 2,228,224 |
+| Integrated K | 10.119 | 2,211,840 |
+| Repeated stock control | 15.301 | 2,228,224 |
+
+Per pair the median time change was −34.65% with a range from
+−41.44% to −24.86%. Repeating stock gave −1.63% with a range
+from −4.50% to +2.75%. The full verification job was active on the
+same host. These samples describe the fallback parser, its ABI and
+the returned Rust string. They cannot establish timing or memory
+parity for the rest of the style crate.
+
+## CLI loan at 2eb275736a
+
+The request for 632 lines of contract/cli is already served by
+[computed.lsrk](shared/linked/computed.lsrk). The published operation
+is unchanged since 024f582ee6. The 1,684 waiting lines include the
+local style tree. After the storage handoff the first consumer run
+stopped at `AssertionError: storage` during source selection. The
+writer had moved twelve ledger rows to the root. Matching those
+assignments there and keeping aggregate.csv separate restored imports.
+The same consumer command replayed all 96 CLI layout fixtures and
+244 lower fixtures on native O3, ASan plus UBSan, Pilot and Node
+Wasm. The two incorrect computed loans failed every CLI case. No
+change to caller sources, layout or producer operation was needed.
+
+The shape group completed three more files. Six published operations
+or records have no remaining waiting path. The parent now installs
+the storage continuation after the relative overlay and references
+the group's basis trials from the parent inventory. The num text
+provider was copied unchanged from the merged numeric crate.
+
+## Integration checks at 35e5e6c07e
+
+The archive passed `./check.sh build` in 53.03 seconds. The paired
+Rust overlay passed 153 style tests, 30 SVG tests and 80 inherited
+comparisons. Skipping typed equality failed on a changed pair. In the
+first additional setter experiment Cargo refused to change the stock
+lock file. Preparing the stock generator as in harvest() fixed the
+scratch setup. With offline locked builds, the 256 IDs and seven pixel
+values produced identical output for all 1,792 cases. Skipping the
+new storage resolver changed the output. The repository check passed
+22 capability cases, issue formatting and 2,549 references across
+337 documents.
+
+The new join invalidated the original script and vendor directory
+digests. The only change to the old sweep drivers was the assignment
+lookup in groups.py. The receipt now also covers style_ledger.py.
+The [comparison](shared/oracle/sweep-rechecks.tsv) names the previous
+and current receipt digests. All thirty originals verified in the
+clean ead0dc7224 tree. Twenty-two emitted API files matched byte for
+byte. The font_math difference was only comments and blank lines.
+These 23 retained the original trials. All clients, vectors, selector
+bodies, records, compiler digests and pins matched.
+
+Seven emitted K programs changed in executable code. Replaying those
+programs with kmutate --fast, two jobs and 40 faults each refused 273
+of 280 faults. The seven existing equivalences in insets, variables
+and scale recur at the same sites. The isolated programs reproduced
+the full selector bytes. Scale used the focused source builder. The
+unchanged programs passed first, and no fault timed out. Recomputing
+all thirty inputs and trial digests then showed zero differences.

@@ -11,9 +11,23 @@ fn compare(
     dirs: &[u8],
     a: Refusal,
 ) {
+    use std::os::unix::ffi::OsStringExt;
+    let mut reads = Vec::new();
     let b = driver::error_response(
-        kind, linux, file, general, display, dirs, "object", "missing",
+        kind, linux, general, display, "object", "missing", |key| {
+            reads.push(key.to_owned());
+            match key {
+                "SSL_CERT_FILE" => file.then(std::ffi::OsString::new),
+                "SSL_CERT_DIR" => Some(std::ffi::OsString::from_vec(dirs.to_vec())),
+                _ => panic!("unexpected variable {key}"),
+            }
+        },
     );
+    if a.reason.starts_with("object: this machine's TLS trust store did not load:") {
+        assert_eq!(reads, ["SSL_CERT_FILE", "SSL_CERT_DIR"]);
+    } else {
+        assert!(reads.is_empty());
+    }
     let tag = match a.code {
         "missing" => 3,
         "toolchain.origin-truncated" => 7,

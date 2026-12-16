@@ -1,0 +1,89 @@
+   Compiling exact-static-web v0.1.0 ($TMPDIR/stock/web)
+    Finished `test` profile [unoptimized] target(s) in 17.18s
+     Running tests/row-markup.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/2e882812330b7c52/out/row_markup-2e882812330b7c52)
+
+running 4 tests
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/saves.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/bfdaef8038d2d422/out/saves-bfdaef8038d2d422)
+
+running 17 tests
+test saves_hourly_distinct_histories ... ignored, Whole-product history audit runs hourly.
+test saves_hourly_engine_product ... ignored, The complete engine and web product runs hourly.
+
+test result: ok. 15 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 12.43s
+
+     Running tests/scope_publications.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/99dc35a65e47da39/out/scope_publications-99dc35a65e47da39)
+
+running 20 tests
+test action_fragment_publication ... ignored, driven by the Chromium pruning witnesses
+test app_publications ... ignored, driven by the publication scope check
+test cold_and_prunes_only_route_invariant_guards ... FAILED
+test helper_publications ... ignored, driven by the Chromium scope witnesses
+test route_encoder_publication ... ignored, driven by the Chromium pruning witnesses
+test scalar_cold_counter_selects_its_fixed_helper ... FAILED
+test scoped_guard_publication ... ignored, driven by the Chromium pruning witnesses
+test slot_handoff_publication ... ignored, driven by the Chromium pruning witnesses
+
+failures:
+
+---- cold_and_prunes_only_route_invariant_guards stdout ----
+
+thread 'cold_and_prunes_only_route_invariant_guards' (1073688938) panicked at web/tests/scope_publications.rs:103:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- scalar_cold_counter_selects_its_fixed_helper stdout ----
+
+thread 'scalar_cold_counter_selects_its_fixed_helper' (1073694511) panicked at web/tests/scope_publications.rs:103:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+
+
+failures:
+    cold_and_prunes_only_route_invariant_guards
+    scalar_cold_counter_selects_its_fixed_helper
+
+test result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 12.22s
+
+error: test failed, to rerun pass `-p exact-static-web --test scope_publications`
+     Running tests/shadow.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/a363685aa7db95e3/out/shadow-a363685aa7db95e3)
+
+running 19 tests
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.32s
+
+     Running tests/support/source_state-test.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/09512963916e376e/out/source_state-09512963916e376e)
+
+running 17 tests
+test constructor_state_matches_independent_runner_instances ... ignored, hourly: constructor state matches independent runner instances
+test dialog_commands_release_only_after_the_runner_accepts ... ignored, hourly: dialog commands release only after the runner accepts
+test initializer_activation_order_retention_and_retirement_match_engine ... ignored, hourly: initializer activation order retention and retirement match engine
+test item_resources_generated_scalar_keys_all_reach_the_comparison ... ignored, hourly: item resources generated scalar keys all reach the comparison
+test item_resources_keep_keys_while_arguments_and_membership_change ... ignored, hourly: item resources keep keys while arguments and membership change
+test item_resources_match_runner ... ignored, hourly: item resources match runner
+test item_resources_refresh_duplicates_and_single_key_share_the_row_mechanism ... ignored, hourly: item resources refresh duplicates and single key share the row mechanism
+test seeded_item_resource_comparison_refuses_identity_and_lifetime_defects ... ignored, hourly: seeded item resources comparison refuses identity and lifetime defects
+
+test result: ok. 9 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 2.92s
+
+     Running tests/sources.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/05c8b0d628833364/out/sources-05c8b0d628833364)
+
+running 13 tests
+test seeded_sources_decoders_are_refused ... ignored, hourly: seeded sources decoders are refused
+test seeded_sources_internal_turn_is_spent_without_retry ... ignored, hourly: seeded sources internal turn is spent without retry
+test sources_invalid_reply_matches_engine ... ignored, hourly: sources invalid reply matches engine
+test sources_pointer_matches_engine ... ignored, hourly: sources pointer matches engine
+test sources_record_refresh_matches_engine ... ignored, hourly: sources record refresh matches engine
+test sources_recorded_browser_matches_engine ... ignored, hourly: sources recorded browser matches engine
+test sources_table_matches_engine ... ignored, hourly: sources table matches engine
+test sources_without_mutations_match_engine ... ignored, hourly: sources without mutations match engine
+
+test result: ok. 5 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 0.79s
+
+error: 1 target failed:
+    `-p exact-static-web --test scope_publications`

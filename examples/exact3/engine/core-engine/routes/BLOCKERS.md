@@ -50,27 +50,19 @@ The generated fixture belongs to core-link. The pin and fixture stay
 unchanged. The full command remains in check.sh. A separate command
 runs the library and every integration target other than contract.
 
-## Shared join at 03cc742837
+## Shared join resolved at 31a620780c
 
-The routes, state and windows join passes with 72 inputs, 9,664
-lines and zero diagnostics. The all-group assembler reports a
-cross-group name collision before checking the source.
-
-```
-ValueError: CeProjection declared in types.lsrk and snapshot/mount.lsrk
-```
-
-The first declaration is a record. The second is the snapshot group's
-owner. The lead has the exact request in NOTES.md. The merged inventory
-now accepts the local_drag.rs classification and validates all six
-assigned paths.
+The former CeProjection collision is resolved by CeSnapshotMount.
+The routes, state and windows join passes with 75 inputs and 10,010
+lines. The full graph passes with 258 inputs and 41,519 lines. Both
+have zero diagnostics. The merged inventory validates all six paths.
 
 ## Service ownership
 
 The visit rows, inspector, pushed flags, fence accessors, cache and
 dialog flight all use the shared declarations. The shared span API
 removes the previous 883-line publication blocker. The lead's combined
-Rust bridge must run route_consumers after installing the transforms.
+Rust bridge runs route_consumers after installing the transforms.
 
 The call to record in routing.rs transfers a cause, verdict and writes
 to the engine. ce_turn_append accepts an already allocated API turn
@@ -90,7 +82,7 @@ A graph or whole provider input that exceeds one u32 extent requires
 a segmented provider interface. The growth tests exercise the
 arithmetic near u32::MAX. No multi-gigabyte scene was built.
 
-The reviewer stopped during integration after more than 40 minutes.
+The second review stopped during the native harvest after 34 minutes.
 K fault trials now overlap the stock Rust comparisons. The full
 command keeps the portable, native, development, dependent and
-negative-control builds. The clean rerun took 28 min 21 s on the shared machine.
+negative-control builds. The clean rerun took 18 min 4 s on the shared machine.

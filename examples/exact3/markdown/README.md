@@ -12,8 +12,9 @@ words for n source bytes, L line feeds and A argument bytes. The
 segment operations use 13 in place of 51. A single u32 index cannot
 address even the initial reservation for a 90 MB paragraph.
 
-When a retry would exceed 400 million words or the capacity refusal
-cannot supply a u32 minimum, the adapter switches to the
+[pg_initial and pg_retry](paged/runtime.lsrk) choose the first allocation
+and cap growth at u32::MAX. When a retry would exceed 400 million words
+or the capacity refusal cannot supply a u32 minimum, K selects the
 [wide K parser](wide/mw.lsrk). This threshold only chooses a storage
 layout. K retains the complete parse, including lookahead across lines.
 Directory entries, indices, loop bounds, allocation counts and result
@@ -58,13 +59,35 @@ also reports a carry so Rust can apply its active overflow policy.
 The whole-document plain path uses the end of the document independently
 of any explicit u32 range.
 
-The host still has a finite 128-bank workspace. If a dense request
-exhausts all those banks, the adapter returns an empty or default value
-through Reply::Refused. A failed host allocation can occur earlier.
-There is no equivalent size error in the stock API. The large wire tests
-exercise the real 4 GiB boundary. Dense document tests reach 256 MB,
-with the staged transport exercised separately at reduced bank widths.
-The panic for invalid replacement order matches stock Rust.
+### Continuing beyond 128 banks
+
+[pg_plan](paged/runtime.lsrk) chooses the route, word count, staging
+offsets, endpoints and mode. When a request outgrows the direct banks,
+K switches to a paged workspace. The host supplies a zeroed backing
+page of up to 1,048,576 words for each ordinal K requests. Only the
+active page and a 414-word continuation cross the ABI. K owns the
+first 128 directory words, instruction position, frames, operand stack
+and published result interval. pg_begin clears the continuation.
+pg_step returns 1 with the required page number in word 131 on a miss.
+Resume with the same continuation and page width. A return of 0 means
+word 132 holds the parser status. A short continuation or empty page
+returns 2. A PC beyond the program returns 3. The host copies the
+published byte interval only on success.
+
+[The generator](oracle/pages.py) lowers 189 reachable staged K functions
+to [18,666 instructions](paged/program.lsrk). Each workspace read or
+write can yield without losing the expression's operands. The generator
+checks stack heights at control-flow joins, sizes frames along the call
+graph and preserves short-circuit evaluation. Python parses the K subset
+during generation. The resulting program runs entirely in K. Common
+requests still use the compiled parser directly.
+
+No bank count selects an empty result. Dense analysis still needs host
+memory for the live pages and result, and the interpreter costs more per
+operation. The largest paired dense document was 256 MB. Actual 4 GiB
+wire calls exercise splitting. Tests use reduced widths to force page
+misses without allocating a multi-terabyte workspace. The panic for
+invalid replacement order matches stock Rust.
 
 ## Interface and ownership
 
@@ -73,11 +96,13 @@ K validates text, allocates rows and strings in a resettable word region,
 and retires the scratch rows together at return. K alone advances cursors and publishes
 the ordered result. The caller supplies raw storage, retains the source,
 and owns the published interval until reuse. Discard unpublished storage on
-failure and retry from the original input. There are no callbacks, suspended
-jobs or references into an earlier request.
+failure and retry from the original input. Page loans resume within one synchronous
+request. No reference survives into the next request.
 
 | Rust item | K counterpart and owner |
 |---|---|
+| Shared request storage | pg_initial, pg_grow, pg_retry and pg_plan choose loans. pg_begin and pg_step own execution across page changes |
+| Typed field encoding | pg_number, pg_schema and md_json_part emit decimal fields, configuration structure and escaped bytes |
 | BOLD, ITALIC, CODE, STRIKE, LINK, IMAGE, MARKER | MD_ constants with the same names and bit values, immutable |
 | Range {start,end}, new, caret, Default | md_range, md_caret, zero pair. Value endpoints belong to the enclosing row |
 | ParagraphKind {Body, Heading, Bullet, Ordered, Task, Rule, Fence, Code, Footnote, Table, Embed, Image, Video}, Paragraph | md_blocks owns start, end, content, wire kind, level or checked bit, code language, depth and quote |
@@ -132,11 +157,12 @@ with RUSTUP_TOOLCHAIN. The gate records rustc --version and hashes LASER.
 
 Use `./check.sh build` for standalone K verification and native bindings.
 It needs no RUST_TREE and writes a separate build.json. It produces
-md.c and md.rs plus the native static libraries and bindings for mw
-and mx. Link all three for the public adapter. Regenerate the checked-in
-wide modules after a canonical parser change with
-`python3 oracle/widen.py --write`. The gate compares all three files with
-freshly specialized K and records a digest for each joined program.
+md.c and md.rs plus the native static libraries and bindings for mw,
+mx and pg. Link all four for the public adapter. Regenerate the checked-in
+modules after a canonical parser change with
+`python3 oracle/widen.py --write` followed by
+`python3 oracle/pages.py --write`. The gate compares the generated files
+with freshly specialized K and records a digest for each joined program.
 The optional
 `./check.sh bench` is a single paired video-suffix workload.
 
@@ -201,7 +227,7 @@ in one source slice fit u32. The staged entry uses the full usize limit.
 
 A slice can contain at most u32::MAX elements. The host must be able to
 lend storage for intermediates and output. See the native size contract
-above for the retry and refusal rules. The original region can be reused
+above for the retry and promotion rules. The original region can be reused
 after consuming the result. Clear a wide region before using it again.
 
 The non-JSON values use decimal fields terminated by a colon. Strings
@@ -252,26 +278,42 @@ They cannot rule out every possible input-specific shortcut.
 
 The [staging probe](oracle/staged.sh) reduces the slice limit and the
 chunk size in a separate copy. It checks source, argument and both
-configuration fields across banks. The carry test runs all four
+configuration fields across banks. A second copy uses 16-word banks
+for a million generated wire styles, each with more than 16 source bytes.
+The typed generator compares scale and indent by bits and varies both
+fields on input to spoken, including signed zeroes, infinities, a NaN and
+the smallest positive subnormal. The carry test runs all four
 combinations of overflow checks and debug assertions. The [parity
 driver](oracle/parity.py) requires a complete JSON entry and a pass
 on all three arms for each expected test.
 
 The committed [fault corpus](oracle/vectors.bin.gz) is regenerated and
-compared after decompression. To reproduce the broader fault search use
-the same environment, a scratch TMPDIR and the following command per
-implementation module.
+compared after decompression. The [sweep verifier](oracle/sweeps.py)
+checks [input hashes](oracle/sweeps.json), the compiler and reference
+pins, the saved regression results and the exact failing vector for
+each of the 52 original seeds against fresh Rust. The [baseline](oracle/baseline-10.json)
+records those 52 refusals and all 96 saved edits before the paging change.
+This lets the normal gate verify the evidence without rebuilding every
+mutant. If an input changes, refresh the affected results under the
+matching compiler and review the ledger before publishing new hashes.
+The original wide and narrow sweep tables retain their historical pins.
+
+The [paging samples](oracle/page-mutations.tsv) use seed 10. With the
+lane environment loaded and TMPDIR in scratch, repeat for each changed
+file in paged/ using its own filename. Each command must first pass
+on the unmodified copy.
 
 ```sh
-kmutate inline.lsrk --root . --run 'python3 oracle/fault.py'
-kmutate wide/mw.lsrk --root . --run 'python3 oracle/wide_check.py mw'
-kmutate wide/mx.lsrk --root . --run 'python3 oracle/wide_check.py mx'
-kmutate wide/mp.lsrk --root . --run 'python3 oracle/wide_check.py mx'
+kmutate paged/runtime.lsrk --root . --seed 10 --max 40 --jobs 2 --timeout 400 \
+    --fast 'python3 oracle/page_check.py fast' \
+    --run 'python3 oracle/page_check.py full' --out "$TMPDIR/runtime.tsv"
 ```
 
-Each runner reads the working copy. The first checks Wasm with private
-guards. The other commands check native64 with disjoint banks. All use Lean
-and compare the stored vectors.
+The fast stage checks policy boundaries and 512 fixed calls. The full
+stage compares all 72,540 staged cases. The 46 video requests have a
+separate entry. The initial search rejected 74 edits. The new
+test_pg_short_frame rejects one more, leaving five equivalent sites.
+
 [Mutation counts](oracle/mutation-counts.tsv) describe the initial search.
 [Second sweep](oracle/mutation-counts-2.tsv) records seed 5 with 24 edits
 for entry, base and inline, and up to ten elsewhere.
@@ -294,10 +336,10 @@ operations are needed for the finite scale and indentation calculations.
 
 ## Scaffolding
 
-The oracle and check harness occupy 4,563 lines (4,541 under oracle
+The oracle and check harness occupy 5,221 lines (5,199 under oracle
 excluding adapter and data, plus 22 in check.sh). The adapter occupies
-1,050 lines including installation and integration scripts. The two root
+1,154 lines including installation and integration scripts. The two root
 K test files add 64 lines. Counts use newline bytes and exclude the
-compressed corpus and TSV data. None of these contribute to the source
+compressed corpus, JSON evidence and TSV data. None of these contribute to the source
 coverage count. See [the audit response](AUDIT-RESPONSE.md) for the
 new regressions and remaining resource limits.

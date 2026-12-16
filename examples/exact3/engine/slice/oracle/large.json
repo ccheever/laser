@@ -1,0 +1,11 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": "e5d0c4bd897e3d9f0f95a77ca536e8c51fdeb196efe742ca7eeac8bc9a5a6696",
+  "driver_sha256": "0e2e46a401386961cba5f9d8345b59e163ad7306bf2cb3f8ce61e844ca7e3c51",
+  "adapter_sha256": "580249a1faa375d7574d3e915ab0d768e37def27d82c6238790596f44ab1cdbe",
+  "command": "LANE_ABI=\"$out/slice.rs\" rustc --edition=2021 -O oracle/large.rs -Lnative=\"$out\" -lstatic=slice -o \"$out/large\"",
+  "run": "/usr/bin/time -l \"$out/large\"",
+  "stdout": "4294967309 input bytes, 4294967353 output bytes, all equal",
+  "time": "15.96 real        14.86 user         0.64 sys",
+  "rss_bytes": 8593817600
+}

@@ -20,7 +20,7 @@ warning: constant `LEAF` is never used
 
 warning: `exact-static-web` (lib) generated 3 warnings
    Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
-    Finished `test` profile [unoptimized] target(s) in 26.20s
+    Finished `test` profile [unoptimized] target(s) in 30.97s
      Running tests/draft.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/c9a1a6589bfb7409/out/draft-c9a1a6589bfb7409)
 
 running 3 tests
@@ -30,14 +30,15 @@ failures:
 
 ---- draft_is_emitted_before_publication stdout ----
 
-thread 'draft_is_emitted_before_publication' (1047610940) panicked at web/tests/draft.rs:42:13:
+thread 'draft_is_emitted_before_publication' (1073018935) panicked at web/tests/draft.rs:42:13:
 draft.raw = 7138: growth needs a recorded exception
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 failures:
     draft_is_emitted_before_publication
 
-test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
 
 error: test failed, to rerun pass `-p exact-static-web --test draft`
      Running tests/duo_lab_publication.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/d4d56132ad0c06e9/out/duo_lab_publication-d4d56132ad0c06e9)
@@ -52,7 +53,7 @@ failures:
 
 ---- a_literal_popover_fits_its_byte_ceiling stdout ----
 
-thread 'a_literal_popover_fits_its_byte_ceiling' (1047613673) panicked at web/tests/duo_lab_publication.rs:329:9:
+thread 'a_literal_popover_fits_its_byte_ceiling' (1073023697) panicked at web/tests/duo_lab_publication.rs:329:9:
 development: 36009 raw and 10228 Brotli bytes exceed the ceiling of 35717 and 10086
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -60,7 +61,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     a_literal_popover_fits_its_byte_ceiling
 
-test result: FAILED. 5 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: FAILED. 5 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
 error: test failed, to rerun pass `-p exact-static-web --test duo_lab_publication`
      Running tests/dynamic_controls.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b41032677d33c6de/out/dynamic_controls-b41032677d33c6de)
@@ -68,7 +69,7 @@ error: test failed, to rerun pass `-p exact-static-web --test duo_lab_publicatio
 running 2 tests
 test finite_and_keyed_control_targets_publish ... ignored, hourly: finite and keyed control targets publish
 
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.37s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
      Running tests/events.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/f157feafd626b77d/out/events-f157feafd626b77d)
 
@@ -82,7 +83,7 @@ failures:
 
 ---- events_unchanged_pages_keep_all_main_artifacts stdout ----
 
-thread 'events_unchanged_pages_keep_all_main_artifacts' (1047630226) panicked at web/tests/events.rs:317:5:
+thread 'events_unchanged_pages_keep_all_main_artifacts' (1073041593) panicked at web/tests/events.rs:317:5:
 apps/notes/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
 apps/notes/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
 apps/notes/regions/8MdiLojMMlY77Rp1tz19ri3df77LVlg_CTb0L0O0Jho.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
@@ -178,7 +179,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     events_unchanged_pages_keep_all_main_artifacts
 
-test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 15.64s
+test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 14.89s
 
 error: test failed, to rerun pass `-p exact-static-web --test events`
      Running tests/feed.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/83aac24156012f3d/out/feed-83aac24156012f3d)
@@ -196,7 +197,7 @@ feed.brotli = 5052
 feed.script = 16812
 feed.script_brotli = 4777
 
-thread 'feed_closure_and_handwritten_bytes' (1047641736) panicked at web/tests/feed.rs:69:5:
+thread 'feed_closure_and_handwritten_bytes' (1073056417) panicked at web/tests/feed.rs:69:5:
 feed.raw = 17901: growth needs a recorded exception
 feed.brotli = 5052: growth needs a recorded exception
 feed.script = 16812: growth needs a recorded exception
@@ -208,7 +209,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 
-thread 'seeded_feed_hostless_forced_refresh' (1047642000) panicked at web/tests/feed.rs:313:5:
+thread 'seeded_feed_hostless_forced_refresh' (1073056751) panicked at web/tests/feed.rs:313:5:
 feed hostless batches: [1]
 
 
@@ -216,7 +217,7 @@ failures:
     feed_closure_and_handwritten_bytes
     seeded_feed_hostless_forced_refresh
 
-test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.82s
+test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.85s
 
 error: test failed, to rerun pass `-p exact-static-web --test feed`
      Running tests/finite_values.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/51b94066f9048818/out/finite_values-51b94066f9048818)

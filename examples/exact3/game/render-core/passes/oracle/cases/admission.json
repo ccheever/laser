@@ -1,0 +1,18 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "files": {
+    "../types.lsrk": "aa03b4811e6f1109d80c5d7819b3ab17f24d35cdf233d6c7fa98db75ad318de8",
+    "../shared/registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
+    "../shared/contracts/reach.lsrk": "5b561e9dabc2723a25cd03dae6eb98a16c5c79c788a59b37f87aca601f10e395",
+    "../shared/contracts/passes.lsrk": "d0543805a29f68070aa10f37ae9bdc832f84e6e7ad557d6ee26888dafd1d0aab",
+    "batch.lsrk": "0b57fcd263c1d08c72a8b7030106e19fc6ed40b605acdf93ae8f166f116991d8",
+    "admission.lsrk": "8bd89d23e50bdf3c8364307cd1575ad49a4ba2ff697f758a18e125c447e9e2bd",
+    "oracle/cases/admission.lsrk": "1039d33a672bd6d861a69643794ba37b07a3e41183167afea85cf8015fae92f9",
+    "oracle/fault.py": "7280141878bbf77a75ea25d5ebcd566542275a53b186b36e5b78a333bcdf2649",
+    "oracle/run-wasm.js": "aa196b4682ce65bccae80ff6a04291886f92dda602d3cba98bc94655f1174690",
+    "oracle/cases/admission.tsv": "2eae33fbac869e5afcbb83b891a68c484f2a7fa2f227890311f1ec003d091542",
+    "oracle/seam_test.py": "fba53fb9afcfbe3d7bed7b569a840557fe5c414eb58774b3f7bab8e0add7791e",
+    "oracle/link.py": "f405e61875ff0223969a5442f26768f822c893200ff80c34fe56c969f3aee8ac",
+    "../oracle/join.py": "e3b76c8736555313e330c12b3bb8e83ecda9fc09b5aede84735bb7018604a40c"
+  }
+}

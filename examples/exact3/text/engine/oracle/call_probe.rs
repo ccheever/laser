@@ -98,3 +98,25 @@ fn te_witness_native() {
     }
     println!("TE_NATIVE {:?}",values);
 }
+
+#[cfg(test)]
+#[test]
+fn te_witness_native_parts() {
+    // A pop can empty the tail without retiring a full preceding page.
+    let mut parts = crate::work::Parts::<u32>::default();
+    assert_eq!(parts.last(), None);
+    for value in 0..257 {
+        parts.push(value);
+    }
+    assert_eq!(parts.last(), Some(&256));
+    *parts.last_mut().unwrap() = 700;
+    *parts.get_mut(255) = 600;
+    assert_eq!(parts.pop(), Some(700));
+    assert_eq!(parts.len(), 256);
+    assert_eq!(parts.last(), None);
+    assert_eq!(parts.last_mut(), None);
+    assert_eq!(parts.pop(), Some(600));
+    assert_eq!(parts.last(), Some(&254));
+    *parts.get_mut(0) = 500;
+    assert_eq!(parts.iter().next(), Some(&500));
+}

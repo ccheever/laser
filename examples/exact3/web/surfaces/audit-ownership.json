@@ -27,5 +27,11 @@
       "seconds": "544",
       "source": "if pos<source.len: pos+=1"
     }
-  ]
+  ],
+  "file_inputs": {
+    "brotli.lsrk": "39e4c573c6199a68de8ba2937cfe785c7d718606c01cdbe54d9b404232004625",
+    "module.lsrk": "f1fcc8a56f28d64ef0ab23c5fb41b68100d6d3449734394715f6c06033db9037",
+    "parts.lsrk": "5edcd994ab6973203964ee9f93dc07d95e4c14279abe869dcadd5fd54b41e881"
+  },
+  "file_inputs_note": "Stamped at the steer revision: git diff a70573c722 shows no change to these files, check.sh, vendor, linked or the shared inputs, at the same pins."
 }

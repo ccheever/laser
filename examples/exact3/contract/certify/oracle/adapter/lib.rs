@@ -12,7 +12,40 @@ pub struct CertifySession {
     cache: Vec<u8>,
     pub step_limit: usize,
 }
+// A K slice length is a u32, so loans double up to u32::MAX and no further.
+fn grow(n: usize) -> usize {
+    let limit = u32::MAX as usize;
+    assert!(n < limit, "K refused a loan of u32::MAX elements");
+    n.saturating_mul(2).min(limit)
+}
+// Rust's i128 arithmetic in the Farkas solver and bound inference panics
+// or wraps on overflow as this crate's overflow-checks setting says. K
+// answers with the panic; only then is the setting asked, once per process,
+// by the same overflow under catch_unwind with the panic hook silenced. A
+// wrapping build asks K again with request cell 78 set, where K wraps too.
+fn wraps() -> bool {
+    use std::hint::black_box;
+    static WRAPS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *WRAPS.get_or_init(|| {
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        let wrapped = std::panic::catch_unwind(|| black_box(black_box(i128::MAX) + black_box(1))).is_ok();
+        std::panic::set_hook(hook);
+        wrapped
+    })
+}
+fn overflowed(answer: &[u8]) -> bool {
+    answer.len() > 8
+        && answer[..4] == 0xFFFF_FFFEu32.to_le_bytes()
+        && matches!(
+            &answer[8..],
+            b"attempt to add with overflow"
+                | b"attempt to subtract with overflow"
+                | b"attempt to negate with overflow"
+        )
+}
 fn run(data: &[u8], cache: &mut Vec<u8>) -> Vec<u8> {
+    let mut data = data.to_vec();
     let mut cap = data.len().max(4096);
     loop {
         let mut output = vec![0; cap];
@@ -20,7 +53,7 @@ fn run(data: &[u8], cache: &mut Vec<u8>) -> Vec<u8> {
             cache.resize(cap, 0);
         }
         let n = bindings::cc_run(
-            data,
+            &data,
             &mut vec![0; cap],
             &mut vec![0; cap],
             &mut vec![0; cap],
@@ -32,12 +65,16 @@ fn run(data: &[u8], cache: &mut Vec<u8>) -> Vec<u8> {
         match n {
             // The session cache is full; K rebuilds its index for the new length.
             0xFFFF_FFFD => {
-                let grown = cache.len().checked_mul(2).unwrap();
+                let grown = grow(cache.len());
                 cache.resize(grown, 0);
             }
-            u32::MAX => cap = cap.checked_mul(2).unwrap(),
+            u32::MAX => cap = grow(cap),
             _ => {
                 output.truncate(n as usize);
+                if data[312] == 0 && overflowed(&output) && wraps() {
+                    data[312] = 1;
+                    continue;
+                }
                 return output;
             }
         }

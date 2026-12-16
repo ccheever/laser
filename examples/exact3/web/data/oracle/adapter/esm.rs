@@ -10,7 +10,7 @@ pub(crate) fn runtime(plan:&Plan)->String {
             }
         }
     }
-    let mut dst=vec![0;8192+6*(store.len()+module.asset_path.len())+128*spans.len()];
+    let mut dst=vec![0;(8192+6*(store.len()+module.asset_path.len())+128*spans.len()).min(u32::MAX as usize)];
     let n=k::web_data_runtime(module.asset_path.as_bytes(),&store,&spans,module.exports.len() as u32,
         module.local_imports,crate::resource::sources::keyed(plan),!plan.resource_pages.is_empty(),
         page_calls(plan),&mut dst).unwrap();
@@ -24,7 +24,7 @@ fn finish(mut dst:Vec<u8>,n:i64)->String {
 }
 
 pub(crate) fn wire(plan:&Plan,runtime:String,delivery:bool)->Result<String,String>{
-    let mut dst=vec![0;runtime.len()*2+512];
+    let mut dst=vec![0;(runtime.len()*2+512).min(u32::MAX as usize)];
     let mut detail=[0];
     let n=k::web_data_wire(runtime.as_bytes(),enabled(plan),delivery,crate::resource::sources::keyed(plan),
         !plan.resource_pages.is_empty(),crate::routes::repeat_page_gates(plan),&mut dst,&mut detail).unwrap();
@@ -37,7 +37,7 @@ pub(crate) fn wire(plan:&Plan,runtime:String,delivery:bool)->Result<String,Strin
 }
 
 pub(crate) fn wire_route_gates(head:String,repeat:bool)->String{
-    let mut dst=vec![0;head.len()+256];
+    let mut dst=vec![0;(head.len()+256).min(u32::MAX as usize)];
     let n=k::web_data_wire_route_gates(head.as_bytes(),repeat,&mut dst).unwrap();
     finish(dst,n)
 }

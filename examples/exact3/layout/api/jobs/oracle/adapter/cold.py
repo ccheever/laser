@@ -6,7 +6,6 @@ def install(s):
     s=s.replace("s.pass_serial.wrapping_add(1).max(1)","jobs_k::ffi::la_jobs_next_serial(s.pass_serial).unwrap()")
     s=s.replace("self.state.pass_serial.wrapping_add(1).max(1)","jobs_k::ffi::la_jobs_next_serial(self.state.pass_serial).unwrap()")
     s=s.replace("(mark.fragment == prev).then(|| mark.dirty_range())","mark.view(node,prev)")
-    s=s.replace("Option<&alloc::collections::BTreeSet<usize>>","Option<&[usize]>")
     s=s.replace("(mark.fragment == prev).then_some(&mark.overlays)","mark.view(node,prev).map(|_|mark.overlays.ordered())")
     s=inline(s)
     s=method(s,"can_memo_decline",body="""
@@ -42,6 +41,20 @@ def install(s):
             if action(0)==1 {""")
     s=s.replace("if let Some(sizes) = rec.intrinsic_sizes {","if action(1)==2 {let sizes=rec.intrinsic_sizes.unwrap();")
     s=s.replace("if rec.measure_unconstrained_block {","if action(2)==3 {")
+    s=method(s,"patched_fragment",body="""
+        let word=|id: Option<FragmentId>| id.map_or(0,|i| (1u64<<32)|u64::from(i.0));
+        let live=self.patched_live.and_then(|p|p.get(&node)).map(|v|v.0);
+        let accepted=self.caches.and_then(|c|c.observation(&node)).and_then(|o|o.accepted);
+        let result=jobs_k::ffi::la_jobs_patch_fragment(word(live),word(accepted)).unwrap();
+        (result!=0).then_some(FragmentId(result as u32))
+    """)
+    s=method(s,"prev_serial",body="""
+        let observed=self.caches.and_then(|c|c.observation(&node));
+        let serial=observed.map_or(0,|o|o.run_serial);
+        jobs_k::ffi::la_jobs_prev_serial(observed.is_some(),serial).unwrap().then_some(serial)
+    """)
+    s=method(s,"mark_transient_decline",body="self.transient(true);")
+    s=method(s,"take_transient_decline",body="self.transient(false)")
     s=method(s,"has_patched",body="""
         jobs_k::ffi::la_jobs_patched(self.any_patched,
             self.patched_live.is_some_and(|p|p.contains_key(&node)),
@@ -162,8 +175,8 @@ def inline(s):
 
 def sink(s):
     from pathlib import Path
-    s=s.replace("pub(crate) records: Vec<ColdObs>", "pub(crate) records: Vec<[u64;8]>")
-    s=s.replace("pub(crate) bookmarks: Vec<(NodeKey, FragmentId, u64)>", "pub(crate) bookmarks: Vec<[u64;3]>")
+    s=s.replace("pub(crate) records: Vec<ColdObs>", "pub(crate) records: ColdRows<8>")
+    s=s.replace("pub(crate) bookmarks: Vec<(NodeKey, FragmentId, u64)>", "pub(crate) bookmarks: ColdRows<3>")
     for name,body in (("reset","self.update(1,pass_serial);"),("clear","self.update(0,0);"),
                       ("take_counts","self.update(2,0)")):
         s=method(s,name,start=s.index("impl ColdObsSink"),body=body)

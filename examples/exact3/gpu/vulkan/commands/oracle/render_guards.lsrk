@@ -37,3 +37,22 @@ pub fn test_gv_commands_render_missing_set() -> bool:
 	if gv_commands_render(edit q:q.as_mut_slice())!=3: return false
 	q[17]=1
 	return gv_commands_render(edit q:q.as_mut_slice())==3
+
+pub fn test_gv_commands_bound_result() -> bool:
+	for i in 0..<2:
+		var q: FixedArray[u64,19]=fixed_new()
+		q[0]=12
+		let tag=as_u64(i)+15
+		for j in 0..<4:
+			var change: u32=1
+			if j==0: change=3
+			if j==1: change=0
+			let result=gv_commands_bound_result(edit q:q.as_mut_slice(), change:, tag:, a:2, b:3, c:5, d:7)
+			if j==0 or j==3:
+				if result!=3: return false
+			else if result!=0: return false
+			if j<2:
+				if q[1]!=0 or q[4]!=0 or q[5]!=0: return false
+			else:
+				if q[1]!=1 or q[4+i]!=1 or q[12]!=tag: return false
+	return true

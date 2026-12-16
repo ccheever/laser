@@ -14,17 +14,17 @@ pub fn test_gc_schema_session() -> bool:
 		src[i*8]=as_u8(40+i)
 		lengths[i+i/2*2]=8
 	for mode in 0..<3:
-		let r=gc_schema_session(bodies: bodies.as_slice(), lengths: lengths.as_slice(), src: src.as_slice().take(32), ticks: ticks.as_slice(), mode:, edit dst: dst.as_mut_slice(), edit seen: seen.as_mut_slice())
+		let r=gc_schema_session(bodies: bodies.as_slice(), lengths: lengths.as_slice(), src: src.as_slice().take(32), names: b"", ticks: ticks.as_slice(), mode:, edit dst: dst.as_mut_slice(), edit seen: seen.as_mut_slice())
 		if r.status!=0 or r.first!=42 or r.written!=32 or r.slot!=5 or r.pos!=8: return false
 		if not r.retired or r.hook!=mode or r.count!=2 or seen[1]!=91: return false
 		for i in 0..<4:
 			if dst[i*8]!=as_u8(43-i): return false
 	lengths[5]=9
-	let refused=gc_schema_session(bodies: bodies.as_slice(), lengths: lengths.as_slice(), src: src.as_slice(), ticks: ticks.as_slice(), mode: 0, edit dst: dst.as_mut_slice(), edit seen: seen.as_mut_slice())
+	let refused=gc_schema_session(bodies: bodies.as_slice(), lengths: lengths.as_slice(), src: src.as_slice(), names: b"", ticks: ticks.as_slice(), mode: 0, edit dst: dst.as_mut_slice(), edit seen: seen.as_mut_slice())
 	if refused.status!=2 or refused.pos!=8 or refused.at!=8 or refused.first!=2 or refused.slot!=5: return false
 	if dst[0]!=1 or dst[8]!=2 or dst[16]!=0 or dst[24]!=0: return false
 	bodies[0]=1
-	return gc_schema_session(bodies: bodies.as_slice(), lengths: lengths.as_slice(), src: src.as_slice(), ticks: ticks.as_slice(), mode: 0, edit dst: dst.as_mut_slice(), edit seen: seen.as_mut_slice()).status==3
+	return gc_schema_session(bodies: bodies.as_slice(), lengths: lengths.as_slice(), src: src.as_slice(), names: b"", ticks: ticks.as_slice(), mode: 0, edit dst: dst.as_mut_slice(), edit seen: seen.as_mut_slice()).status==3
 
 pub fn test_gc_schema_session_edges() -> bool:
 	facets no_gc, fuel
@@ -53,7 +53,7 @@ pub fn test_gc_schema_session_edges() -> bool:
 		let sample: Slice[u8]=b"abcdefgh"
 		var length: u32=8
 		if i==5: length=0
-		let r=gc_schema_session(bodies: bodies.as_slice(), lengths: sizes.as_slice().take(n), src: sample.take(length), ticks: ticks.as_slice(), mode: 0, edit dst: dst.as_mut_slice().take_mut(m), edit seen: seen.as_mut_slice())
+		let r=gc_schema_session(bodies: bodies.as_slice(), lengths: sizes.as_slice().take(n), src: sample.take(length), names: b"", ticks: ticks.as_slice(), mode: 0, edit dst: dst.as_mut_slice().take_mut(m), edit seen: seen.as_mut_slice())
 		if i==0:
 			if r.status!=0 or r.count!=0 or r.written!=8 or dst[7]!=104: return false
 		if i>=1 and i<=3:
@@ -62,4 +62,25 @@ pub fn test_gc_schema_session_edges() -> bool:
 			if r.status!=1 or r.slot!=0 or r.first!=1: return false
 		if i==5:
 			if r.status!=0 or r.count!=1 or r.first!=0: return false
+	return true
+
+pub fn test_gc_schema_factory_names() -> bool:
+	facets no_gc, fuel
+	var bodies: FixedArray[u32, 1]=fixed_new()
+	var sizes: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var seen: FixedArray[u64, 1]=fixed_new()
+	var ticks: FixedArray[u64, 1]=fixed_new()
+	bodies[0]=2
+	sizes[0]=8
+	let names: Slice[u8]=b"\x01b\x01a\x03b"
+	for i in 0..<4:
+		var n: u32=2
+		if i==3: n=3
+		var offset=i*2
+		if i==3: offset=0
+		let r=gc_schema_session(bodies: bodies.as_slice(), lengths: sizes.as_slice(), src: b"abcdefgh", names: names.tail(offset).take(n), ticks: ticks.as_slice(), mode: 0, edit dst: dst.as_mut_slice(), edit seen: seen.as_mut_slice())
+		if i==0:
+			if r.status!=0 or dst[7]!=104: return false
+		else if r.status!=3: return false
 	return true

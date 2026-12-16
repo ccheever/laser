@@ -11,24 +11,24 @@ entry in the owner column is still required on the adapter path.
 | Plan, Default, Clone, runs, build_cpu | plan, accumulate | K chooses build and documentation argv and folds execution statistics. Rust retains the plan, tools, executable snapshots, CPU charge and per-run environment. |
 | Plan::key, check_key | key | K parses, sorts assignments and serializes JSON. Rust suppresses the key on workspace mismatch. |
 | Plan::cacheable, for_command | parse | Rust checks documentation, clones snapshots, replaces args from K and zeros CPU. |
-| Plan::build | plan, package, script | K decides workspace admissibility, Cargo arguments, default member set, name and ID matching and exclusion. Rust supplies metadata, doctest target discovery, compiler artifact parsing, environment and snapshot acquisition. |
+| Plan::build | plan, metadata, products, diagnostic, script | K decodes Cargo JSON, selects packages and executables, writes headers, package variables and sorted tool JSON. Rust supplies commands, path lists, toolchain lookup and snapshot acquisition. |
 | Plan::execute | accumulate, documentation | K folds shared LoOutput rows, stops at timeout and filters JSON. Rust launches the snapshots, applies deadlines, retains the log and appends headers. |
 | option_values | option | K returns the subspan, next-word marker or absence. Rust steps through the caller's borrowed words. |
 | undeclared, shared_writer, guard_declared | policy | K decides three bits. Rust projects facts about the unit and its commands. |
 | Guard, new, directory, own_target | script, step (4) | K writes the private Cargo, wrapper and simulator programs and orders release. Rust owns the temporary directory, modes, PATH and target leases. |
-| inherited_target, shared_build_directory, native_cache, reserve_caches | cache | K classifies resources. Rust retains fields and sets the environment. |
-| prebuilt, publishes, shared_products, simulator, simctl_trace | Guard fields | Rust retains the product and trace paths. |
-| Guard::is_private_workspace_build, prepare | plan bit 32 | K decides private preparation. Rust invokes the plan or shell and publishes the tools JSON. |
-| Guard::counts, shell_command, shell, finish, Drop | counts, step (6, 4) | K reads audit lines, constructs shell argv and requests spawn and drain. Rust implements the separate shell_command entry, applies environment, supplies process results and owns the Drop latch. |
+| inherited_target, shared_build_directory, native_cache, reserve_caches | cache | K classifies resources. K emits guard variable settings and removals. Rust passes field values and calls Command. |
+| prebuilt, publishes, shared_products, simulator, simctl_trace | environment | K consumes LoGuard and joins lists and relative paths. Rust owns the OS objects. |
+| Guard::is_private_workspace_build, prepare | plan bit 32 | K decides private preparation and emits the tools JSON. Rust invokes the plan or shell and publishes the result. |
+| Guard::counts, shell_command, shell, finish, Drop | counts, environment, step (6, 4) | K reads audit lines, constructs shell argv and requests spawn and drain. Rust implements the separate shell_command entry, applies environment, supplies process results and owns the Drop latch. |
 | Step, joined, assignments, words, steps | steps | K builds an ordered token table including nested shell assignments. Rust materializes Step values. |
 | chained_bun_steps | chain | K quotes the commands and returns end offsets. |
-| Targets, Default, new, add | workspace, lookup | Rust projects raw target metadata. K resolves members, target names, kind conflicts and header fallbacks on demand. |
+| Targets, Default, new, add | workspace, lookup | Rust transports length-prefixed package rows. K indexes typed targets and resolves members, target names, kind conflicts and header fallbacks on demand. |
 | TestEvidence, Default, required, satisfied | rules, judge, evidence | K owns per-filter and per-harness progress, including exact matches, ignored runs and Bun summaries. |
-| needs_test_evidence, refuse_empty_tests | evidence, refusal | K decides evidence requirements and the verdict and emits the diagnostic. Rust preserves previous failure and applies the code and message. |
+| needs_test_evidence, refuse_empty_tests | evidence, publish | K preserves prior failure and emits the code, success and appended log. Rust copies bytes and fields to Output. |
 | libtest_count | count | K checks UTF-8, parses decimal summaries and supports checked and wrapping addition. |
-| Workspaces, check, shell_prepare, mismatched, Clone, Default, Debug, PartialEq | identify | K decides mismatch and field updates. Rust stores, displays and compares the optional roots. |
+| Workspaces, check, shell_prepare, mismatched, Clone, Default, Debug, PartialEq | identify, assign | K resolves sorted project IDs and decides mismatch and field updates. Rust stores, displays and compares the optional roots. |
 | relative_manifest | relative | K folds path components into loaned bytes. |
-| identify | step (3), identify | Rust supplies commands, sorted unique candidates and Git's listing. K normalizes, checks tracking and canonical paths, issues locate-project, decodes JSON and selects roots. |
+| identify | candidates, assign, step (3), extend | Rust supplies unit fields and Git's listing. K parses, sorts and deduplicates candidates, normalizes, checks tracking and canonical paths, issues locate-project, decodes JSON and selects roots. |
 | directory, reexported as workspace_directory | directory | K lends workspace and path spans to the shared lo_digest implementation. |
 
 ## Running the checks
@@ -47,15 +47,24 @@ The check regenerates Rust answers and compares the committed vectors.
 It builds native and Wasm with Lean, replays optimized, sanitizer and
 Pilot tests, runs the Wasm ABI, rejects seeded faults, checks a cached
 kmutate sample and substitutes an error at each generated binding in
-a separate contract test. A clean check runs both full group suites.
+a separate contract test. A final Rust probe checks count and time
+overflow under all four independent debug and overflow settings. A clean check runs both full group suites.
 The local core and summarize modes split that work when running the
 two suites separately. Summarize checks the installed adapter files,
 test sources, vectors, compiler and K hashes before reading the logs.
-Neither mode alone gives a clean run. The graph probe is separate from
+Neither mode alone gives a clean run.
+Both the full check and summarize repeat the worker and toolchain
+child cases with the observation variable restored. A separate set of
+12 three-arm cases uses the landed dispatch, process, storage and
+schedule modules. It reads processor and worker fixtures from the
+pinned test, tests recorded outputs and checks that each of the 14
+original cases reached the artifact bindings directly or in its child. The graph probe is separate from
 the lead's combined check. See NOTES.md for staging details.
 
 Use bash check.sh bench for paired release measurements of libtest_count.
-Keep shipping Rust. There is no dependent of exact-loop at this pin.
+After a build, export RUST_TREE and run python3 -B oracle/guard_bench/run.py
+for the 400-pass Command timing and allocation comparison. Pass 40 as an
+argument for the shorter baseline. Keep shipping Rust. There is no dependent of exact-loop at this pin.
 
 ## Projection details
 
@@ -81,20 +90,67 @@ unpublished until success. The effect protocol is in NOTES.md.
   tier rows in targets.lsrk and emits sorted name/ID pairs with an
   absent ID introducing each name, even when no unit uses it.
 
+* metadata reads Cargo JSON and framed specs. Values 0, 1 and 2 mean
+  empty, selected and selected with doctests. A JSON error stores
+  its cursor in the high word and code in the low word. diagnostic
+  renders its public message. products emits run count, binary count
+  and byte count. Each run has framed executable, working directory
+  and header fields, then key/value frames and an empty key. Sorted
+  binary pairs and one framed tools JSON object finish the output.
+
+## Generated comparisons and mutation records
+
+The default check runs a seeded million iterations against the pinned
+crate. The private Rust harness includes original Plan expressions
+from the scratch copy. JSON test construction and environment
+canonicalization belong only to the oracle. For a short development
+run after building, use bash check.sh generate 2000. The additional three-arm and Wasm checks cover
+128 products, 78 published outcomes, seven test-path calls, 90 catalog
+cases and 48 guard environments. For a shorter test of this group use
+bash check.sh ownership. The inventory mode compares every text input
+read by the tool audit and runs its three rejection fixtures.
+The contract probe derives entries from generated Rust bindings.
+The stock harness supplies scalar answers and the protocol supplies
+transport statuses. Omitting each call must fail, and returning a
+different successful value must also fail. A Rust answer substituted
+after the challenge passes ordinary equality and therefore fails the
+required sensitivity condition. A named-thread trace records direct
+calls in each original test. A worker without that name gives the
+test no credit.
+
+The historical sample is bound to oracle/sweep/order and original.json.
+For a changed file run python3 -B oracle/change.py sweep NAME
+with TMPDIR in scratch. Review the raw TSV and refresh oracle/changed/
+from the target. Products has follow-ups in edges.py and late.py.
+Use retest.py for verdict and environment_retest.py for environment.
+The latter checks all possible columns of the ambiguous operator. The ledger
+checks signatures and replays the unchanged program. Run the separate
+joined graph with python3 -B oracle/graph.py.
+
+## Additional projections
+
+* publish consumes a stream of package and target frames. The target
+  table stays private to K. The caller supplies the six LoOutput words,
+  unpublished text storage and scratch. Return 4 requests a larger
+  loan and 5 indicates invalid input. Success returns the suffix size.
+* candidates reads the shared unit catalog in batches, with a 28-word
+  projection per unit. It returns the sorted manifest spans and three
+  words per unit. assign takes the requested workspace resolutions in
+  that order and publishes the check and shell root IDs and flags.
+  extend loans a larger reply buffer before resumption.
+* environment reads the 19 fields in LoGuard order. Path fields may
+  contain arbitrary OS bytes. Text fields use spans and lists use
+  little-endian u32 lengths. Each returned operation is a key frame
+  followed by a value frame. An all-ones value length removes a key.
+* paths filters ordered regex spans using the source line, suffix and
+  fixture marker. The regex and filesystem inventory are test-local
+  Rust. The isolated examples, refusal fixtures and full inventory
+  comparison use the same Rust pattern.
+
 ## Source accounting
 
-The fourteen implementation files total 1,526 lines before vendoring.
-The Rust adapter fragments use 424 lines including the 35-line contract,
-with 147 lines of Python installation code. The separate Rust oracle and
-benchmark total 150 lines. Additional harness code includes 884 lines of
-Python, 67 lines of K protocol tests and 352 lines of JavaScript. These counts exclude
-compiler output and fixture data. No test or adapter code contributes
-to coverage.
-
-For a fresh bounded sweep, use python3 -B oracle/sweep.py from this
-directory with TMPDIR under the scratch target. Results go to
-$CARGO_TARGET_DIR/artifacts/sweep2. Inspect the unchanged-copy controls,
-all TSV files and the fingerprint before refreshing oracle/sweep.
-The default check verifies the signature and checks surviving faults
-with oracle/boundary.js and the length probe in oracle/capacity.py. Run the optional joined graph
-with python3 -B oracle/graph.py in the same environment.
+The 19 K files contain 2,308 lines before vendoring. The adapter uses
+638 Rust lines including controls and observation, plus 135 Python
+lines for installation. The oracle has 861 Rust lines, 1,723 Python
+lines, 629 JavaScript lines and 132 K lines. Counts exclude fixtures,
+vendored files, reproducers and generated bindings.

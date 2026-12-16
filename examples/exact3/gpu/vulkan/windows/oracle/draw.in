@@ -173,4 +173,59 @@ mod rendering {
             }
         }
     }
+    // PICTURE TYPES
+    type ReadbackId=u64;
+    use exact_gpu_device::Format;
+    type R=vk::Result;
+    mod ffi{pub(super) use super::PresentRotation;}
+    #[test]
+    fn picture_batch(){
+        for path in 0..3{
+            for (code,phase,completed) in [(0,0,6),(0,0,7),(-4,0,0),(-1,1,6),(2,0,0)]{
+                let log=Rc::new(RefCell::new(vec![]));
+                let cx=Rc::new(Context{raw:Driver(log.clone(),0),extensions:Extensions{rendering:(path==2).then(||Driver(log.clone(),1))},
+                    profile:Profile{rendering:if path==0{Path::Legacy}else{Path::Dynamic}}});
+                let mut d=PresentDrawer::new(&cx).unwrap();
+                let mut q=[99u64;143];
+                q[..35].copy_from_slice(&[5,110,120,130,140,1,2,3,4,5,0,0,10,2,code as u32 as u64,0,0,0,phase,0,0,0,0,0,0,0,0,0,0,0,0,7,completed,0,0]);
+                let mut batch=Presentation::default();
+                let mut borrowed=vec![];
+                for (i,id) in [17,4,17].into_iter().enumerate(){
+                    let p=35+i*36;
+                    let j=i as u64;
+                    let tag=if i==0 && path==2{10}else{9+j};
+                    q[p..p+25].copy_from_slice(&[id,9+j,tag,1,900+id,3,j,2-j,4,101+j,201+j,301+j,401+j,44,32+j,16,1,0,501+j,601+j,215-borrowed.len() as u64,145,149,0,if path==0{152}else{0}]);
+                    if batch.pictures.contains_key(&(id as u32)){continue}
+                    batch.order.push(id as u32);
+                    batch.pictures.insert(id as u32,Picture{image:vk::Image::from_raw(q[p+9]),view:Some(vk::ImageView::from_raw(q[p+10])),
+                        index:q[p+7] as u32,wait:vk::Semaphore::from_raw(q[p+11]),signal:vk::Semaphore::from_raw(q[p+12]),
+                        command:q[p+1] as u32,format:Format::Bgra8Unorm,extent:Size{width:q[p+14] as u32,height:16},rotation:PresentRotation::Deg90,readback:None});
+                }
+                let mut e=q;
+                if code!=0{super::wsi::observe(&mut e);}
+                e[33]=batch.order.len() as u64;
+                let mut used=std::collections::BTreeSet::new();
+                for i in 0..3{
+                    let p=35+36*i;
+                    let id=q[p] as u32;
+                    let pic=batch.pictures[&id];
+                    let order=batch.order.iter().position(|&v|v==id).unwrap();
+                    let take=pic.command==q[p+2] as u32 && used.insert(id);
+                    let submitted=used.contains(&id) && code==0;
+                    e[p+25..p+31].copy_from_slice(&[order as u64,order as u64,pic.index as u64,(!submitted) as u64,
+                        if submitted{7}else{4},used.contains(&id) as u64]);
+                    if !take{continue}
+                    let encoder=Encoder{cx:cx.clone(),cmd:vk::CommandBuffer::from_raw(q[p+18])};
+                    let hold=d.draw(&encoder,pic.image,vk::Format::R8G8B8A8_UNORM,pic.view.unwrap(),crate::convert::format(pic.format),pic.extent,pic.rotation).unwrap();
+                    q[p+20]=hold._set_lease.set.as_raw();e[p+20]=q[p+20];
+                    if (code!=0 && phase==0)||completed>=7{
+                        e[p+31..p+36].copy_from_slice(&[encoder.cmd.as_raw(),hold._set_lease.set.as_raw(),hold._src_view.raw.as_raw(),0,hold._framebuffer.as_ref().map_or(0,|f|f.raw.as_raw())]);
+                    }
+                    borrowed.push(hold);
+                }
+                e[34]=borrowed.len() as u64;
+                compare!(gv_windows_pictures,q,e,0);
+            }
+        }
+    }
 }

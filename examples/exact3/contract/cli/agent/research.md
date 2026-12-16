@@ -4,7 +4,7 @@
 **Status:** Draft
 **Systems:** Exact3, Language, Interop
 **Author:** Codex
-**Date:** 2026-12-15
+**Date:** 2026-12-16
 
 ## Measurement plan
 
@@ -56,8 +56,8 @@ approved 581 sites and retained 762 runtime checks. This excludes
 repeated dependencies in the library builds. No per-module approval
 count fell from the preceding group evidence. The native test driver
 reports every named test and all three arms. The ten suites also ran
-on Wasm. The oracle reproduced 302 original transcript rows including nine
-refused manifests, plus 21 unfilled web tuples from the lead. The four seeded sweeps each ran a million inputs.
+on Wasm. The oracle reproduced 329 Rust transcript rows including 11
+refused manifests, plus 23 direct web tuples. The four seeded sweeps each ran a million inputs.
 The face sweep checks canonical text, type spelling, signature and hash
 per input. The reader matched 490,066 errors, including 92,697 invalid
 UTF-8 inputs. The bytecode sweep included 129,016 sends. The manifest
@@ -91,7 +91,7 @@ against the staged cursor before publication, finds the typed name
 handle and checks digest presence. The typed row expires with its
 immutable source. Rust never selects tools from the original manifest.
 
-[observed] All 39 manifest tests and 21 direct tuple tests ran on
+[observed] All 41 manifest tests and 23 direct tuple tests ran on
 each target. The five extra controls skipped the transaction, replaced
 its result, changed one published tool, skipped the web call or
 replaced its returned tuple. All were caught. The first test helper
@@ -104,12 +104,19 @@ mutations. The first comparison with the old ledger reported
 audit_agent_manifest. The new sample moved the lookup check and
 changed which two comparisons survived. The signature word count
 is positive on success and the digest is always 64 bytes. The third
-mutation suppresses an unreachable missing-handle branch. The other
-11 K files keep their earlier measurements from 02b30ad327. Each
-historical digest was checked with the original dependency tree
-and the current test, vectors, command and compiler. The routes,
-schema and tool_schema samples imported the prior manifest writer.
-All three ran the normal replay with the new writer.
+mutation suppresses an unreachable missing-handle branch. The three
+samples with stale imports were replaced. The new runs rejected 39
+of 40 routes faults, all 40 schema faults and 38 of 40 tool_schema
+faults. The cases address digest type checks in the imported writer.
+
+[observed] A process can return Rust's answer outside the explicit
+probe modes. The comparison now observes the K transaction on each
+call. It checked 749,906 returned digests and 250,094 K refusal texts
+during the sweep. In that process a second call changed a byte on
+764 digests and 276 refusals. Every altered byte reached the adapter
+caller. The fixed vectors checked all 21 successes and 11 refusals
+both unmodified and with the change. Both processes rejected the
+probe-aware bypass and a real K call followed by Rust substitution.
 
 ## Timing and memory
 
@@ -124,10 +131,10 @@ medians can therefore differ in sign from the paired statistic.
 
 | Notes workload | Rust µs | K µs | Paired change | 95% interval | Median absolute Rust control | Median process peak MiB, Rust / K |
 |---|---:|---:|---:|---:|---:|---:|
-| First face digest | 4.30 | 3.24 | −25.6% | −26.7 to −24.7% | 1.0% | 9.02 / 9.09 |
-| Build manifest | 157.07 | 133.50 | −14.8% | −22.9 to +49.2% | 19.5% | 9.36 / 9.66 |
-| Public web manifest | 64.13 | 76.43 | +18.3% | +7.1 to +20.1% | 8.0% | 9.25 / 9.55 |
-| Build and project | 250.10 | 218.06 | −6.0% | −24.2 to +11.1% | 41.2% | 9.48 / 9.81 |
+| First face digest | 4.47 | 3.42 | −23.5% | −23.8 to −23.2% | 0.7% | 9.02 / 9.14 |
+| Build manifest | 156.84 | 136.34 | −12.9% | −13.5 to −12.1% | 1.3% | 9.45 / 9.53 |
+| Public web manifest | 63.17 | 77.57 | +23.0% | +21.1 to +24.3% | 1.7% | 9.30 / 9.45 |
+| Build and project | 222.18 | 214.15 | −4.8% | −7.4 to −3.1% | 13.6% | 9.58 / 9.73 |
 
 [observed] Each peak is the median of three child process high-water
 marks, including fixture compilation. It does not isolate allocation
@@ -138,7 +145,9 @@ result is unresolved and web projection regressed. Keep shipping Rust.
 [inferred] Profile web conversion and the double traversal for the
 digest in the separate integrated optimization pass. Prioritize
 measuring an all-K caller that retains the value tree through hashing.
-The noise control is already as large as the apparent build improvement.
+The integrated Rust control exceeds the paired improvement. The
+bootstrap interval measures resampling variation in these observed
+pairs. It cannot exclude the scheduling bias seen in the control.
 There is no evidence here for adopting the combined path.
 
 ## Integrated comparison
@@ -160,9 +169,10 @@ with a “should panic” suffix. A separate Cargo rebuild restored the
 unmodified Rust implementations before the second partitioned run.
 
 [observed] The v1 layout can address only one u32 range per loan. The
-adapter saturates growth at the final representable length. A single
-larger tree would need segmented access to preserve the full Rust input
-domain. The proposed transport extension is recorded in NOTES.md.
+adapter saturates growth at the final representable length. The record
+converters page text over multiple calls. The remaining operations
+need segmented access to preserve the full Rust input domain. See
+NOTES.md for the proposed transport extension.
 
 [observed] Each partitioned run had 1,819 passes, 107 failures, one
 ignore and one abort with no differences by name. Each full Contract
@@ -186,16 +196,27 @@ There is no platform min or max operation to emulate.
 when the final serialized prefix fits. Both initial estimates now use
 saturating arithmetic and clamp at the last representable length. Ten
 checks exercise the arithmetic without allocating GiB of data. The
-actual typed tree still has u32 offsets. The generated Rust binding for
-repro/loan.lsrk rejects a longer slice before entering K. A segmented
-protocol would require a shared interface change already noted for
-the lead. The limitation concerns inputs outside the v1 representation.
+typed directory still has u32 offsets. The generated Rust binding for
+repro/loan.lsrk rejects a longer slice before entering K.
 
-[observed] The new kmutate executable changed the previous cache key
-without changing the module under test. The archived samples keep
-their original hashes and provenance. The replay key checks the
-module-specific transcript, generated K test, staged imports including
-joined vendor code, runners and pins. The historical schema, tool_schema
-and routes samples still describe the earlier imported manifest. Their
-changed_imports fields make this visible. No faults were reseeded.
-The two future commands passed on unchanged scalar and arena fixtures.
+[observed] The five JSON writers route strings verbatim. Per-page
+offsets fit u32 even when the logical byte cursor exceeds that range.
+A layout call with empty strings obtains K's fixed keys. Each following
+call returns a page of dynamic keys and strings at the same ordinals.
+The adapter checks the node kinds, ends and fixed bytes, then joins
+the returned text before decoding. All 25 forced page comparisons
+passed, including a four-byte page with supplementary Unicode and
+nested empty keys. A separate 8,388,612-byte string crossed the 8 MiB
+production threshold. The experiment used no 4 GiB allocation.
+
+[inferred] Applying that strategy to the parser or hash would change
+results. Parsing needs lexical state and positions across pages.
+Canonical output needs cross-page key order and an incremental SHA
+state. The base implementation exposes a one-shot digest. A segmented
+transport and consumers are still needed for those larger trees.
+
+[observed] The original reuse logic attached a contemporary replay
+hash to tables computed with older imports. Each replacement now
+records and verifies individual inputs, the combined digest, tool and
+command, and table digest. See AUDIT-RESPONSE.md for the invalidation
+tests and mutation method.

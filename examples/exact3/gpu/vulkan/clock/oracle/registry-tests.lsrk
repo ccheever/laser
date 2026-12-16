@@ -1,0 +1,52 @@
+pub fn test_gv_clock_ordered_chains() -> bool:
+	facets fuel
+	var rows: FixedArray[u64,103]=fixed_new()
+	var q: FixedArray[u64,8]=fixed_new()
+	var reply: FixedArray[u64,11]=fixed_new()
+	if gv_clock_chain(edit rows: rows.as_mut_slice().take_mut(0), edit q: q.as_mut_slice(), edit reply: reply.as_mut_slice())!=3: return false
+	if gv_clock_chain(edit rows: rows.as_mut_slice(), edit q: q.as_mut_slice().take_mut(7), edit reply: reply.as_mut_slice())!=3: return false
+	rows[0]=4
+	if gv_clock_chain(edit rows: rows.as_mut_slice(), edit q: q.as_mut_slice(), edit reply: reply.as_mut_slice())!=4: return false
+	rows[0]=0
+	q[1]=4294967296
+	if gv_clock_chain(edit rows: rows.as_mut_slice(), edit q: q.as_mut_slice(), edit reply: reply.as_mut_slice())!=4: return false
+	q[1]=4294967295
+	for i in 0..<3:
+		q[0]=0
+		if i==1: q[1]=0
+		if i==2: q[1]=2
+		if gv_clock_chain(edit rows: rows.as_mut_slice(), edit q: q.as_mut_slice(), edit reply: reply.as_mut_slice())!=0 or q[7]!=0: return false
+		if rows[0]!=as_u64(i)+1: return false
+		if gv_clock_chain(edit rows: rows.as_mut_slice(), edit q: q.as_mut_slice(), edit reply: reply.as_mut_slice())!=0 or rows[0]!=as_u64(i)+1: return false
+		q[0]=1
+		q[2]=4
+		q[3]=1
+		q[4]=33+as_u64(i)
+		if gv_clock_chain(edit rows: rows.as_mut_slice(), edit q: q.as_mut_slice(), edit reply: reply.as_mut_slice())!=0 or q[7]!=1: return false
+	if rows[1]!=0 or rows[35]!=2 or rows[69]!=4294967295: return false
+	q[0]=0
+	q[1]=1
+	if gv_clock_chain(edit rows: rows.as_mut_slice(), edit q: q.as_mut_slice(), edit reply: reply.as_mut_slice())!=3 or rows[0]!=3: return false
+	q[0]=4
+	if gv_clock_chain(edit rows: rows.as_mut_slice(), edit q: q.as_mut_slice(), edit reply: reply.as_mut_slice())!=5: return false
+	q[0]=3
+	if gv_clock_chain(edit rows: rows.as_mut_slice(), edit q: q.as_mut_slice(), edit reply: reply.as_mut_slice())!=0 or q[1]!=2 or q[6]!=1 or q[7]!=1: return false
+	q[0]=2
+	if gv_clock_chain(edit rows: rows.as_mut_slice(), edit q: q.as_mut_slice(), edit reply: reply.as_mut_slice().take_mut(10))!=3 or rows[0]!=3: return false
+	if gv_clock_chain(edit rows: rows.as_mut_slice(), edit q: q.as_mut_slice(), edit reply: reply.as_mut_slice())!=1 or reply[1]!=35 or rows[0]!=2 or q[7]!=0: return false
+	q[0]=3
+	if gv_clock_chain(edit rows: rows.as_mut_slice(), edit q: q.as_mut_slice(), edit reply: reply.as_mut_slice())!=0 or q[1]!=4294967295: return false
+	q[0]=1
+	q[2]=8
+	q[5]=15
+	if gv_clock_chain(edit rows: rows.as_mut_slice(), edit q: q.as_mut_slice(), edit reply: reply.as_mut_slice())!=2 or reply[1]!=33 or reply[2]!=15 or q[7]!=0: return false
+	q[0]=3
+	q[1]=1
+	if gv_clock_chain(edit rows: rows.as_mut_slice(), edit q: q.as_mut_slice(), edit reply: reply.as_mut_slice())!=5: return false
+	q[1]=0
+	q[0]=4
+	if gv_clock_chain(edit rows: rows.as_mut_slice(), edit q: q.as_mut_slice(), edit reply: reply.as_mut_slice())!=0 or q[6]!=0 or q[7]!=1: return false
+	q[0]=5
+	if gv_clock_chain(edit rows: rows.as_mut_slice(), edit q: q.as_mut_slice(), edit reply: reply.as_mut_slice())!=4: return false
+	q[0]=2
+	return gv_clock_chain(edit rows: rows.as_mut_slice(), edit q: q.as_mut_slice(), edit reply: reply.as_mut_slice())==1 and reply[1]==34

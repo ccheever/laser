@@ -72,5 +72,5 @@ if __name__=="__main__":
     (work/"probes.jsonl").write_text(''.join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows))
     print(len(rows),"probe vectors",flush=True)
     result=compile_swift(work,rows)
-    Path("oracle/swift.json").write_text(json.dumps(result,indent=2)+"\n")
+    (Path(os.environ["TYPO_OUT"])/"swift.json").write_text(json.dumps(result,indent=2)+"\n")
     assert all(r["exit"]==0 for r in result.get("results",[]))

@@ -535,3 +535,30 @@ strings. The request test varies inherited rows, computed rows,
 font lists, component counts, provider errors and token responses.
 See [NOTES.md](NOTES.md#for-the-lead) for the remaining provider
 and lifetime requirements.
+
+## Second independent audit
+
+The controls oracle records both the diagnostic stream and the
+ordered attribute identities. Matching counts alone would miss the
+progress label, accent source and role order. The projection interns
+a Field span shared by the first of two different declarations so
+swapping the AccentColor entries also changes the serialized answer.
+The U+0085 vector needs JSONL splitting on LF, including in the
+mutation selector. A zero-width space does not split class names.
+
+The new font class entry takes name ends and expression kinds. K
+checks the complete descriptor before publishing a selection. The
+Rust comparison uses a callback on class::rows with empty declarations.
+No lookup, a rejection, one lookup and a pair are independently
+observable. The retained query also compares the resulting font rows
+after class shadowing, style replacement and conditional selection.
+
+A recorded mutation sample can go stale without a change to the
+implementation itself. The current digests include the untrimmed
+join as well as the actual test closure and selected records, with a
+separate digest for every TSV. For the two previously matching
+eight-fault samples (answers and checks), the new join changed but
+the selected K programs and input records remained byte-identical.
+The archive preserves those two additional digests. Earlier samples
+keep their original compiler identities. See REPORT.md for the
+current measured results.

@@ -36,11 +36,12 @@ together. The full check also compares the turn, intent and wake traces
 with Rust. After editing a shared K module
 run `python3 -B oracle/seams.py mutate windows`, substituting its stem.
 The check verifies saved sample inputs by SHA-256. Shared samples retain
-their original compiler pin. The joined gesture replay adds three tests and
-a bounded allocation check to the scratch copy. The gesture runner repeats
-the sweep if the inputs, compiler pin, seed or sample size change. Its
-fingerprint includes both added drivers. The [joined samples](oracle/gesture-sweeps.json)
-include the exact input and result hashes and all six original fault tables.
+their original compiler pin. The lead runs its extra gesture tests
+and bounded allocation probes in an independent scratch module. The
+[gesture samples](gestures/evidence.json) retain the group’s unmodified
+inputs. The check verifies the seed, compiler, per-file limit, fingerprints
+and raw results for all 176 faults. The [earlier joined samples](oracle/gesture-sweeps.json)
+document the previous 24-per-file experiment.
 
 ## Interface
 
@@ -217,8 +218,8 @@ the reference checkout.
   substituted archives stop the join before the native link. Run
   `python3 -B oracle/group_stage.py` separately to check those refusals
   against the saved group manifests. See the
-  [clean build results](build-evidence.json). Five copied dependencies
-  from aa4e82d684 differ from the current upstream tree. The runner
+  [clean build results](build-evidence.json). Six copied dependencies
+  from 31a620780c and aa4e82d684 differ from the current upstream tree. The runner
   [checks their release hashes](oracle/provider-pins.json) and stages
   matching snapshots for the affected groups in scratch.
 * `./check.sh differential` regenerates and compares the Rust answers,
@@ -269,7 +270,7 @@ the reference checkout.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 2,617 Python lines, 331 Rust vector lines,
+The root harness comprises 2,615 Python lines, 331 Rust vector lines,
 58 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 271 Rust adapter and projection lines, 142 private K test lines,
@@ -287,18 +288,18 @@ interpreter arms and the separate Wasm run use the same fixed inputs.
 
 | Group | K operations | Fixed comparisons | Seeded faults | Bypasses |
 | --- | --- | ---: | ---: | ---: |
-| [Snapshot](snapshot/README.md) | Forest, publication, cache state, geometry, accessible nodes and probes | 275 | 17 | 15 |
+| [Snapshot](snapshot/README.md) | Forest, publication, cache state, geometry, accessible nodes, catalogue and tiers | 285 | 26 | 17 |
 | [Text](text/README.md) | Offers, spans, cache guards, limits, viewport | 509 | 8 | 8 |
 | [Calls](calls/README.md) | Stream admission, provider routing, worker decisions | 155 | 7 | 7 |
 | [Contracts](contracts/README.md) | Ordered Swift filename exclusions | 126 | 3 | 1 |
-| [Canvas](canvas/README.md) | Command validity, backing policy, segment boundaries, input | 551 | 8 | 6 |
+| [Canvas](canvas/README.md) | Command validity, backing policy, segment boundaries, surface requests and preflight | 557 | 8 | 6 |
 | [Window](window/README.md) | Share word stream, UTF-8 admission, resize outcomes | 217 | 8 | 6 |
 | [Session](session/README.md) | URLs, keys, dispatch, verdicts and allocator requests | 621 | 15 | 14 |
 
 Snapshot runs 253 vectors plus private cases. Its result controls check
-changed and restored answers for 15 entries. The text total includes
+changed and restored answers for 17 entries. The text total includes
 359 scalar, 65 portable, one bucket, 26 wire and 58 ASCII cases. Canvas
-adds 211 extended cases to 340 scalar cases. The last two columns count
+adds 217 extended cases to 340 scalar cases. The last two columns count
 the primary seeded faults and bypasses. See the group reports for
 separate owner and substitution controls.
 
@@ -311,12 +312,12 @@ records the no-reference build after each change.
 Run python3 -B oracle/features.py calls or python3 -B oracle/features.py
 canvas here for the opt-in Cargo comparisons. The platform configuration
 and release archives are independent of the default Cargo run. The [gestures group](gestures/README.md)
-compares 191 adapted observations. The joined replay exercises 217 group
+compares 191 adapted observations. The joined replay exercises 221 group
 tests and three lead boundary cases on four backends. An additional Wasm
 client checks allocation failure and retry, failed cue storage and failed
-commit-row pushes. The lead limits the latter two probes to the store
-sample. The text and Canvas sample validators read the exact published
-lead driver in scratch. The regular replays run the current v2 driver.
+commit-row pushes. The text sample validator reads the original lead
+driver in scratch. The current Canvas sample and both regular replays
+use the v2 driver.
 [Driver selection](oracle/sample_driver.py) verifies both hashes.
 The combined check copies all independently maintained sources to
 scratch before running them and preserves each writer's ledger.

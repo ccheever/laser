@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
+# Resolve caller-relative paths before entering the source directory.
+for key in LASER LASER_LEAN_CHECK LASER_CACHE_DIR CARGO_TARGET_DIR RUST_TREE; do
+    value=${!key:-}
+    case "$value" in
+        ""|/*) continue ;;
+        *) if [[ "$key" == LASER || "$key" == LASER_LEAN_CHECK ]]; then
+               [[ "$value" == */* ]] || continue
+           fi
+           export "$key=$PWD/$value" ;;
+    esac
+done
 cd "$(dirname "$0")"
 export TMPDIR="${CARGO_TARGET_DIR:?}/apple-fields"
 mkdir -p "$TMPDIR"

@@ -1,0 +1,28 @@
+from "forma_inputs.lsrk" import forma_folds_timing
+
+// Only borrow a sealed header from cl_params_checked. Match declaration
+// ordinals with the provider's first-tuple timing cursor before returning
+// ranges into the same immutable answer buffer.
+@export_abi
+pub fn cl_motion_timing(answers: Slice[u8], h: u32, selected: Slice[u32], edit ranges: Slice[u32]) -> u32:
+  facets fuel
+  if h==0 or h>answers.len or answers.len-h<20 or answers.read_u32_le(h)>answers.len: return 0
+  if ranges.len%4!=0 or ranges.len/4!=selected.len: return 0
+  var cursor: u32=0
+  var token: u32=0
+  var p=h+20
+  for i in 0..<selected.len:
+    cursor=forma_folds_timing(data: answers, h:, after: cursor)
+    if cursor==0: return 0
+    while p<cursor:
+      if answers.read_u32_le(p+8)==0: token=token+1
+      p=answers.read_u32_le(p)
+    if token!=selected[i]: return 0
+    let name=cursor+28
+    let css=name+answers.read_u32_le(cursor+24)+4
+    ranges[4*i]=name
+    ranges[4*i+1]=css-4
+    ranges[4*i+2]=css
+    ranges[4*i+3]=answers.read_u32_le(cursor)
+  if forma_folds_timing(data: answers, h:, after: cursor)!=0: return 0
+  return 1

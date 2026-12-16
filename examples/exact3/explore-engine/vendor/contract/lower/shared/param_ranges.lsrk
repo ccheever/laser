@@ -1,0 +1,146 @@
+from "types.lsrk" import ClParamToken
+from "cli_params.lsrk" import ClCliFold
+
+// Each resolved line retains the declaration, range status and source
+// ordinal. Values are the base row and its whens, in written order.
+pub record ClParamLine:
+  generation: u64
+  index: u32
+  spec: ClCliFold
+  first: u32
+  count: u32
+  alone: bool
+
+pub record ClParamValue:
+  handle: u32
+  line: u32
+  col: u32
+
+// Seed marks with resolver hits and all authored param names. Edges
+// are (design token name, word read by a value or a when). Follow a
+// dependency through other tokens, including cycles with an exit.
+pub fn cl_range_reads(edges: Slice[u32], edit marks: Slice[u8]) -> bool:
+  facets fuel
+  if edges.len%2!=0: return false
+  for i in 0..<edges.len:
+    if edges[i]>=marks.len: return false
+  for pass in 0..<marks.len:
+    var changed=false
+    for i in 0..<edges.len/2:
+      let name=edges[2*i]
+      if marks[name]==0 and marks[edges[2*i+1]]!=0:
+        marks[name]=1
+        changed=true
+    if not changed: break
+  return true
+
+// Pass only resolved declarations. A present but invalid range also
+// participates in batching, retaining its earlier declaration error.
+pub fn cl_range_line(edit lines: Arena[ClParamLine], edit values: Arena[ClParamValue], generation: u64, index: u32, spec: ClCliFold, words, rows: Slice[u32], marks: Slice[u8]) -> bool:
+  facets fuel
+  requires index<4294967295
+  if lines.len!=0:
+    let prior=lines.at(lines.len-1)
+    if prior.generation!=generation or prior.index>=index: return false
+  if spec.status==3: return true
+  if spec.status>1 or rows.len==0 or rows.len%3!=0: return false
+  var alone=false
+  for i in 0..<words.len:
+    if words[i]>=marks.len: return false
+    if marks[words[i]]!=0: alone=true
+  let first=values.len
+  for i in 0..<rows.len/3:
+    let handle=rows[3*i]
+    if handle==0 or not values.push(ClParamValue(handle:, line: rows[3*i+1], col: rows[3*i+2])):
+      for j in first..<values.len: values.pop()
+      return false
+  let line=ClParamLine(generation:, index:, spec:, first:, count: rows.len/3, alone:)
+  if lines.push(line): return true
+  for j in first..<values.len: values.pop()
+  return false
+
+// Phase 0 handles dependent lines first. Phase 1 zips independent
+// lines by value ordinal. Phase 2 retries a failed batch separately.
+pub record ClRangeProbe:
+  generation: u64
+  serial: u64
+  phase: u32
+  line: u32
+  value: u32
+  pending: u32
+
+pub fn cl_range_begin(generation: u64) -> ClRangeProbe:
+  return ClRangeProbe(generation:, serial: 0, phase: 0, line: 0, value: 0, pending: 0)
+
+// The chosen prefix can go straight to forma_materialize. Owners are
+// ordinals in lines. The value ordinal stays fixed until the reply.
+pub fn cl_range_next(edit state: ClRangeProbe, lines: Arena[ClParamLine], values: Arena[ClParamValue], edit chosen: Slice[u32], edit owners: Slice[u32]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  if state.pending!=0 or state.phase==3: return none
+  if lines.len!=0 and lines.at(0).generation!=state.generation: return none
+  var phase=state.phase
+  var line=state.line
+  var value=state.value
+  var n: u32=0
+  // At most one transition from isolated or retry to joint work.
+  for pass in 0..<2:
+    for i in line..<lines.len:
+      let row=lines.at(i)
+      if row.alone!=(phase==0) or row.count<=value:
+        if phase==0: value=0
+        continue
+      if n>=chosen.len or n>=owners.len or row.first>values.len or value>=values.len-row.first: return none
+      chosen[n]=values.at(row.first+value).handle
+      owners[n]=i
+      n+=1
+      if phase!=1:
+        line=i
+        break
+    if n!=0: break
+    if phase==1:
+      state.phase=3
+      return 0
+    if phase==2: value+=1
+    phase=1
+    line=0
+  if n==0: return none
+  state.phase=phase
+  state.line=line
+  state.value=value
+  state.pending=n
+  state.serial+=1
+  return n
+
+// Failure of a singleton folded on its own is the checker's to report.
+// A failed joint fold always retries its individual lines in order.
+pub fn cl_range_reply(edit state: ClRangeProbe, generation, serial: u64, folded: bool) -> bool:
+  if state.generation!=generation or state.serial!=serial or state.pending==0: return false
+  if state.phase==0: state.value+=1
+  else if state.phase==1:
+    if folded: state.value+=1
+    else: state.phase=2
+  else: state.line+=1
+  state.pending=0
+  return true
+
+// Retain only range and unit diagnostics for written values. The probe
+// order differs from source order. Equal coordinates remain stable.
+pub record ClRangeError:
+  line: u32
+  col: u32
+  message: u32
+
+pub fn cl_range_error(edit errors: Arena[ClRangeError], value: ClParamValue, kind, message: u32) -> bool:
+  facets fuel
+  if kind!=1 and kind!=2: return true
+  let row=ClRangeError(line: value.line, col: value.col, message:)
+  var pos=errors.len
+  if message==4294967295 or not errors.push(row): return false
+  while pos!=0:
+    let prior=errors.at(pos-1)
+    if prior.line<row.line or (prior.line==row.line and prior.col<=row.col): break
+    errors[pos]=prior
+    pos-=1
+  errors[pos]=row
+  return true

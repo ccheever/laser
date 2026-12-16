@@ -1,4 +1,15 @@
 {
+  "base": "007",
+  "lower_checks": {
+    "rows": {
+      "passed": 4,
+      "sha256": "65f3ee5b1c78ba9083f02d727bfa2fa1931abae034f618d8d22fc024352a569b"
+    },
+    "params": {
+      "passed": 4,
+      "sha256": "cdef58a80b66bdbcdf45ea4a730b75894ed09763ec51b8751fd2a413f615cdf9"
+    }
+  },
   "design_tests": 64,
   "design_wasm_cases": 64,
   "design_sha256": "31523da4bb3360ee2838ed3191755d88d6cc38d15927970d91b72503ccb43e82",
@@ -9,26 +20,38 @@
       "command": "$LASER build forma_edit.lsrk --lean --release --static-lib libforma_edit.a",
       "exit": 0,
       "rung": 1,
-      "approved": 1655,
-      "residual": 948
+      "approved": 2425,
+      "residual": 1494
     },
     {
       "command": "$LASER test replay.lsrk",
       "exit": 0,
       "rung": 2,
-      "passed": 401
+      "passed": 438
     },
     {
       "command": "$LASER build wasm_tests.lsrk --target=wasm32 --lean --release --wasm-export laser_cli_fe_wasm -o tests.wasm",
       "exit": 0,
       "rung": 1,
-      "approved": 5455,
-      "residual": 1092
+      "approved": 6550,
+      "residual": 1650
     },
     {
       "command": "node wasm.js",
       "exit": 0,
       "rung": 2
+    },
+    {
+      "command": "$LASER test cli_rows_test.lsrk",
+      "exit": 0,
+      "rung": 2,
+      "passed": 4
+    },
+    {
+      "command": "$LASER test cli_params_test.lsrk",
+      "exit": 0,
+      "rung": 2,
+      "passed": 4
     },
     {
       "command": "$LASER build fe_design.lsrk --lean --release --emit-abi design-abi --static-lib libfe_design.a",
@@ -56,8 +79,8 @@
       "rung": 2
     }
   ],
-  "tests": 401,
-  "wasm_cases": 401,
-  "source_sha256": "f293c0c0ba69e15723a8c0c60addee461be4da915767135011015567af76a7a7",
-  "replay_sha256": "94efe151b8db9e1f50dd0aa0fbdb46fb4c7a531fe9c66ea5264e04a202d2e302"
+  "tests": 438,
+  "wasm_cases": 438,
+  "source_sha256": "e0ea733369f6cafcedf2d6dd93592dc9df42534fb796f745eb8660aaa29ca57d",
+  "replay_sha256": "6992a998415e97796aa913c87c4b73cd7ca7078055ac8a6768ed6cc5f76100eb"
 }

@@ -31,12 +31,12 @@ def digest_case(data, seed, digest, identity, session):
 
 def replay():
     source = Path('oracle/replay.lsrk').read_text()
-    for feature in ('startup','actor','scene','queue','streams','walk','identity','tail'):
+    for feature in ('startup','actor','scene','queue','streams','walk','identity','tail','index'):
         source += '\n'+Path('oracle/'+feature+'-tests.lsrk').read_text()
     for i, line in enumerate(Path('oracle/vectors.jsonl').read_text().splitlines()):
         kind, *args = json.loads(line)
         source += f'\npub fn test_ses_launch_{kind}_{i}() -> bool:\n'
-        source += {'end': end_case, 'digest': digest_case, 'launch': launch_case, 'scene': scene_case}[kind](*args)
+        source += {'end': end_case, 'digest': digest_case, 'launch': launch_case, 'scene': scene_case, 'replace': replace_case}[kind](*args)
     return source
 
 
@@ -68,3 +68,14 @@ def scene_case(node, prop, y, h, z, result):
     code = len(text.encode()) * (-1 if 'Err' in result else 1)
     return (f'\treturn ses_launch_scene_case(node:{node},property:{lit(prop)},y:{y},height:{h},z:{z},'
             f'expected:{lit(text)},code:{code})\n')
+
+
+def replace_case(order, answer):
+    return f"""	facets fuel
+	var rows:FixedArray[SesLaunchColour,2]=fixed_new()
+	rows[0]=SesLaunchColour(key:7,light:{order[0]})
+	rows[1]=SesLaunchColour(key:7,light:{order[1]})
+	var buffer:FixedArray[u8,9]=fixed_new()
+	if ses_launch_colour(rows:rows.as_slice(),node:7,edit dst:buffer.as_mut_slice())!=9: return false
+	return buffer.as_slice().eq_at(0,{lit(answer)})
+"""

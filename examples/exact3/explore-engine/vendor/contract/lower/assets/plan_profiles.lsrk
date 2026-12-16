@@ -1,0 +1,51 @@
+from "records.lsrk" import PlanTable, PlanStrId, PlanProfilesRow, PlanText
+from "rows.lsrk" import plan_rows_new
+from "tables.lsrk" import plan_profiles_append, plan_profiles_read
+
+// State contains one-based wide attribute ordinals, with zero for an
+// absent descriptor. Host string handles are local to one declaration:
+// 0 name, 1 source, 2 specified intent and 3 default intent.
+fn cl_assets_profile_intent(state: Slice[u64]) -> u32:
+  if state.len!=3 or state[0]>state[2] or state[1]>state[2]: return CL_NONE
+  if state[0]==0: return 0
+  if state[1]==0: return 3
+  return 2
+
+// On a wide loan keep all strings in the caller's pool. No byte offset
+// or attribute ordinal is narrowed to a Plan string ID.
+fn cl_assets_wide_profile(intent: u32, edit handles: Slice[u32]) -> u32:
+  facets fuel
+  if handles.len<3 or (intent!=2 and intent!=3): return CL_NONE
+  var t=plan_rows_new(PLAN_LAYOUT_PROFILES)
+  var cells: Arena[u64]=arena_new(0)
+  let row=PlanProfilesRow(name: PlanStrId(index: 0),src: PlanStrId(index: 1),intent: PlanStrId(index: intent))
+  if not plan_profiles_append(edit t:,edit cells:,data: b"",value: row,limit: 3): return CL_NONE
+  let saved=plan_profiles_read(t:,cells:,data: b"",id: 0)
+  handles[0]=saved.name.index
+  handles[1]=saved.src.index
+  handles[2]=saved.intent.index
+  return 1
+
+// Resolve an interned ID against the caller's original strings.
+// Equal spellings can share an ID. Compare the complete byte sequence,
+// including embedded zeroes, without truncating multibyte characters.
+fn cl_assets_profile_ref(id: PlanStrId, spans: Arena[PlanText], text: Arena[u8], name,src,written,fallback: Slice[u8]) -> u32:
+  facets fuel
+  if id.index>=spans.len: return CL_NONE
+  let part=spans.at(id.index)
+  if part.lent or part.offset>text.len or part.len>text.len-part.offset: return CL_NONE
+  var a=part.len==name.len
+  var b=part.len==src.len
+  var c=part.len==written.len
+  var d=part.len==fallback.len
+  for i in 0..<part.len:
+    let x=text.at(part.offset+i)
+    if a and name[i]!=x: a=false
+    if b and src[i]!=x: b=false
+    if c and written[i]!=x: c=false
+    if d and fallback[i]!=x: d=false
+  if a: return 0
+  if b: return 1
+  if c: return 2
+  if d: return 3
+  return CL_NONE

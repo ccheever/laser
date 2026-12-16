@@ -1,73 +1,145 @@
-[
-  {
-    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "source_reference": "9f3356383a3a0fa16bfe941089675deff604d235",
-    "unit": "11ee8cabc0b8ce1033d0c3f5af59f52231fdd06e0a46a415d608c93b9879176a",
-    "replay": "a32d0d13e4ad5cb56cdfd6d2b6dc38e9712401ab0724066764479f415e717f01",
-    "vectors": "99c1c4d8f7990248df4ef965f275c46d379177f973fe2409ccb72f310e5b7b8e",
-    "tests": "8501313fcf984a9eca82b3fa6374ed69dcb91c7335c6e028607193752fd1f775",
-    "vendors": "60251f370c8eaee3bbfe4d8283616ef469517c66584ec4539319e7822d5463b5",
-    "files": {
-      "faults.lsrk": {
-        "sha256": "2828e773624fb08462b73c52bb73004c4f14e9d4989ae753e4cc375f56748ce8",
-        "sample": 37,
-        "refused": 37
-      },
-      "catalog.lsrk": {
-        "sha256": "4dba23ebe6021b30bb9b8ba1972bbcbdfa940e2569eaf75f59fbc50f57a9a559",
-        "sample": 40,
-        "refused": 40
-      }
-    },
-    "identity": "2ff46812c554582a981f1d0bfd4526b0afccb5ed0f2294143d957200a9f12e14"
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "unit": "02bb060677bcb51e8b0e0310d70d841568a2b093904c4314a785f9b38650cde2",
+  "tests": "4a77496a5aa988baff0d1ec0ff3058ed9858d827761c8ba7f9d52ad41fc61957",
+  "vectors": "75b7f20c7157f487f1035aef36658a88f568bf08d9aa778bf1a1b962515c3030",
+  "replay": "e0b4eab3f5654ad1a6912e09ac18f8b038fb35201e8b792d0cbde5efb9c9ed27",
+  "dependencies": {
+    "values/oracle/sweep.py": "38c4fac66bd7c7871eb77855655afdfe288c7b2bcc55b02ddc805993b38e87aa",
+    "values/sources.order": "c6cc089a81ca34485e204edd78f79f1a44a2badfddf71ffc8f6e7442790c2039",
+    "oracle/schedule/wasm.js": "aa196b4682ce65bccae80ff6a04291886f92dda602d3cba98bc94655f1174690",
+    "oracle/group.py": "0fb1fa4c7e1ec967ca79b4c3365b30b63bb535c53cb13bbff8d330c688497596",
+    "oracle/providers.py": "d3536a10a45ed2cdb7ec2c162cc092c0e46d003130a497fb1f3f66e94cd9b9c7",
+    "oracle/join.py": "e3b76c8736555313e330c12b3bb8e83ecda9fc09b5aede84735bb7018604a40c",
+    "oracle/test_report.py": "db9796e2964995770006e1bb915a91125ba6b48ae29e30cf19f4693bdcd7bf14",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/game/core/base/chance.lsrk": "0a9e358bf941f32529b118073cc3b2222865d6fa50e056cca77b2f443e787399",
+    "vendor/game/core/base/lz.lsrk": "3581b434a6754b69029081cbfdf76e0f47490c247984c4f2acf4db6acc9370c4",
+    "vendor/game/core/base/lz_decode.lsrk": "3ae339c2d8095c62a5ee65e4d69dca54a19e53b2d78de22de9fe531f1b8da38d",
+    "vendor/game/core/base/roll_at.lsrk": "e8d4badcb43c2807fc216373c25ed017d6dce44bababd898cd5d019fae9014a7",
+    "vendor/game/core/base/sections.lsrk": "7684157754dc41d8a8c24f26083e86b08385a424e3ec55c1fadcf68197103688",
+    "vendor/game/core/base/world_chance.lsrk": "20673fc574ee35fa5687c82419a99d82d46c0433636a7dd3c31ea741685cd3cf",
+    "vendor/game/core/shared/instance.lsrk": "3407c613cbf6936c1aa61831eb0e0a538b1b0b9c499d1abadeb73cbcee09aa23",
+    "vendor/game/core/shared/payload.lsrk": "1ef58638be35e798a3a48a2960d994a198fae78427f61943268d1fa69a63ee90",
+    "vendor/game/core/types.lsrk": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
+    "vendor/game/data/codec.lsrk": "e378ac6e012bad87e7dbd66c61c0c9c22e54f281c31d49bcb06074347a957264",
+    "vendor/game/data/digest.lsrk": "817b8454b3398edf496fee86feea4fda75bb9551b1c23fea338b24085f70fb93",
+    "vendor/game/data/index.lsrk": "5ab9a19549f7b2a1c93c2670796275d06229406c919bcae8dd5acdceecc7e3f6",
+    "vendor/game/data/refusal.lsrk": "990307623c2e55a95b0d13e9f9ae434cc26bb8eb3b32809ce3eb5fbf4ee9322c",
+    "vendor/game/data/text.lsrk": "d04a5820e2021f95fb1168027b7934a5eeff6d194110ee751d3e48101d4c6f3f",
+    "vendor/game/data/types.lsrk": "bde6b93e53d4cec8309844f492ea743fcbdb4f7c584dc547fc24372481a0c8af",
+    "vendor/game/math/array.lsrk": "e18855614b735a63f4cef4cda0a123f9eb07e9c5eac4dd5ab7fbdb286cf4a1ba",
+    "vendor/game/math/data.lsrk": "19c14a96a467fdcc323e55abdd89b1aebeec1796561026691d434ab4809de648",
+    "vendor/game/math/mix.lsrk": "934b5d5ed0a2432a2a40acd90ad97115ce2b38f1e2a0fef72398b9507bec3ff2",
+    "vendor/game/math/power.lsrk": "ae274b73a941ab6c711acb7af22975eff2746ffe6295a057c6a195a8d35548f1",
+    "vendor/game/math/scalar.lsrk": "c6b8cd8b30e249b355dea5fc088e239494c7daca0b7bf0ea496b918c784c0885",
+    "vendor/game/math/shader_fns.lsrk": "fa9d5523943e66b112b9b07e893cdee95c09c3d0ab56c50041313b2fce64abd9",
+    "vendor/game/math/shaders/definitions.lsrk": "a9f7ef6652e81c89a21c70ba3a26139c8ed246b3c70b31a4ea59d87f291487cf",
+    "vendor/game/math/turn.lsrk": "1edca2662742d1acf1a92a758b993e710329e2a00ce8b87291b9b4baccb9e3bb",
+    "vendor/game/math/types.lsrk": "3fbd1610f2f1a0753ba7113e7e063c74baaaa2a2882b1056deb144a93f8c27c6",
+    "vendor/game/math/vector.lsrk": "783c0c3e7fd09c0344cf7a13319c6e4ba46dbaaa2da817ddfa8af68316d2974a",
+    "vendor/game/mesh/model.lsrk": "758b7430af5554890e9ed61faaba9dba6dfaf3380a7b3861e9792c7c0c5a9217",
+    "vendor/gpu/device/bindings.lsrk": "83805ed185ba3f4c11993a72868c568f3ff7548813302cc112f19c208404fa5e",
+    "vendor/gpu/device/commands.lsrk": "052bf926f0ed733369289af90f185ffb777ba3072685ddb6820900d82141c486",
+    "vendor/gpu/device/compute.lsrk": "7ec7670e040487502af6b95e2f5b61168f7a4019688799cc36f9a55686fd6c72",
+    "vendor/gpu/device/errors.lsrk": "b3f2db1ea31023b31eac4ac3ad16bc5b8d716d357358bb62b76f22fb0eda4850",
+    "vendor/gpu/device/frames.lsrk": "8d38756f3647a087e12f409cbc62bf93e20812d5ebe925db87e6e16f33c9199d",
+    "vendor/gpu/device/javascript.lsrk": "86aec60ec8e7eba64c90acbc8c43cabde3bb851dc5561e0fc60cbbe3aaf129bb",
+    "vendor/gpu/device/lifecycle.lsrk": "105bba0b70dda31928d1caea986ff345cb9b3369a14c40d0e8bc81defc06568f",
+    "vendor/gpu/device/pacing.lsrk": "95d5454122a8888568a98e239842f2013e1e3a271af3b396daff3b2c8cc8ef03",
+    "vendor/gpu/device/recorder.lsrk": "4e7f5bebbd624120c3a926df28c1f187ab8241a71ea51bb24bcaffd592b91655",
+    "vendor/gpu/device/render.lsrk": "dce52027a65f97fc4678ec0ba063c92049041ad27de74f06b058dd2dbaf12299",
+    "vendor/gpu/device/schema.lsrk": "ecca5036f4ba06fa24e15680e7b5ce5e119f291431e047d4e237c280ab040dad",
+    "vendor/gpu/device/shader.lsrk": "33a96110ceaf2c6630a19e3e1a7422f0d59893e862a9f3755ba6c22ed61b555b",
+    "vendor/gpu/device/table.lsrk": "04bcb40cfe13acda2680853a6c11f38a8c65b360cd379dec2a5702e1dcba46aa",
+    "vendor/gpu/device/types.lsrk": "5e30db6d7a3a269416c2e4a76638ade23e6c1d362ea603eb135eef68158e1027",
+    "vendor/gpu/device/validate.lsrk": "80b81cb9562591f6d1a1d5335cdf79b719eda3bdb789a9af778fbf8e9396eb4d",
+    "vendor/gpu/device/view.lsrk": "8eb3eab1cb3b1e27e9cc23dd203b2ab9a464ec80cd7b3f2d2446d620e69f0e94",
+    "vendor/gpu/device/wire.lsrk": "2b9943787ee8870b9236eb44956247e7077d7bbaece118cf11c2cf5dc7daf344",
+    "vendor/gpu/manifest/api.lsrk": "a8eb4f1e9566fc860ecaa24e0b608c0b36c885bfcfac1e5e7f6c9d6a1295459c",
+    "vendor/gpu/manifest/bytes.lsrk": "35a20222adb059bd1561ed66898299f90252950793bf40a39088025b2f1a0815",
+    "vendor/gpu/manifest/checksum.lsrk": "6704e3e56e77230df2e182dd758b14dcbde3af3eedd8cb7fb769e9540807e233",
+    "vendor/gpu/manifest/device.lsrk": "1766241a07269ab6d09ea17c4671b8609dd5e71f32580fdbfdeaa6b95590af97",
+    "vendor/gpu/manifest/digest.lsrk": "61a226249097f73234fb12822ecddfff3a13424209f2ce4594bc6f7cb6f4e74d",
+    "vendor/gpu/manifest/dxil.lsrk": "616acac43516b803c6949e547bd3f0c9c5cd6ff82672cb2bcfe5b08ef94e27cd",
+    "vendor/gpu/manifest/file.lsrk": "1c0df825c270aefafa074d266803345402470bab78dae94e93023f58e525e48a",
+    "vendor/gpu/manifest/hash.lsrk": "ffde9dec720eaa6b0a3917f20f8927daf907d8ae8fb474621175a865f639d083",
+    "vendor/gpu/manifest/identities.lsrk": "26399f7448c4b7f8ba2bfa81d96847512072ef6884ad1cf515e2e5af62dd6165",
+    "vendor/gpu/manifest/interfaces.lsrk": "2ce3f81fefebe956839c3cde692d54d739634d8b9f248d5285251841202890ed",
+    "vendor/gpu/manifest/library.lsrk": "71d29096ac4e9aa21190d5cee3cb2d2120a42f78e57605a57fd7134c5d08d9a5",
+    "vendor/gpu/manifest/metal.lsrk": "5494bb6be4bda162c17bf3ba47c33990589b11ad3a76a4cc4671771c02a5af4f",
+    "vendor/gpu/manifest/quote.lsrk": "ce867a07f46ef3795094044e0e5775e75ee4ab7c5dcaa87300ac40ae52507cbf",
+    "vendor/gpu/manifest/reader.lsrk": "63a5bd4d5b3a386d5aa41451d8f35d6a2714ca553da12782dc2967862a11d94e",
+    "vendor/gpu/manifest/records.lsrk": "0e3397b886abcb7cf317c48a099e09a60b62548c7ce9d6da757ecc75fabd70c4",
+    "vendor/gpu/manifest/tests.lsrk": "eec35c43f5c922cfd8cc395155ca9a68dd430065be6819fdce748e21e64bbf5f",
+    "vendor/gpu/manifest/types.lsrk": "d353b4dd7736197524ce5139f9996bc3d6798ac5022818d432a313cc430998b3",
+    "vendor/gpu/manifest/values.lsrk": "b56f364142fa9dd458c6b474a04fad25b7b9eb4d81b2fe00405a3f44189bc472",
+    "vendor/gpu/manifest/vendor/base/001/text.lsrk": "bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc",
+    "vendor/gpu/manifest/vendor/device/shader.lsrk": "33a96110ceaf2c6630a19e3e1a7422f0d59893e862a9f3755ba6c22ed61b555b",
+    "vendor/gpu/manifest/verify.lsrk": "0af039e6ca62d2317c47a07b5720e6f3622196d5a14288d28908cc7a124439af",
+    "vendor/gpu/manifest/vulkan.lsrk": "5ab572c63b6202df36a89e230cd3949ae0bfa9a9946ea69a55c3ed445f54ba7e",
+    "values/vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "values/vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee"
   },
-  {
-    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "source_reference": "6a5b0b62263f97428d515add26b56009fa9cbb15",
-    "unit": "da5f099ff7687e6ecb4b408cc2e46688a0c25bbd58882fd0fc15611940c4a73b",
-    "replay": "3e92f293459c46cccabc4ac9b7f8237832a226c740e2c6817eaaa1e70d323913",
-    "vectors": "99c1c4d8f7990248df4ef965f275c46d379177f973fe2409ccb72f310e5b7b8e",
-    "tests": "7136f2cb791f552069099a7c1039ffb506fb40ef56811236840695e7a9717a63",
-    "vendors": "60251f370c8eaee3bbfe4d8283616ef469517c66584ec4539319e7822d5463b5",
-    "files": {
-      "looks.lsrk": {
-        "sha256": "87eec3c0d90e59c0c81d372286b5d3f57fae53ad9332993825e97c943ee17b5d",
-        "sample": 40,
-        "refused": 40
-      }
+  "files": {
+    "faults.lsrk": {
+      "sha256": "c6f7e3f7ec4ab5b20cfc2e5e5991828ab37c8432568249da609f31b3e3098938",
+      "fast": "9e3d94fbde18294adaa374ac9bf626fa93251ce9f40ae600c3eb09614d48709a"
     },
-    "identity": "accc83789d7c6aafd31d2b16aa6ff7763adba4e756c3957c46bb853ab199c5df"
+    "catalog.lsrk": {
+      "sha256": "4dba23ebe6021b30bb9b8ba1972bbcbdfa940e2569eaf75f59fbc50f57a9a559",
+      "fast": "cbab0ff8455fc960b627003b3ec99faaf4e68554bb339a14bfef6d1839faba7a"
+    },
+    "looks.lsrk": {
+      "sha256": "87eec3c0d90e59c0c81d372286b5d3f57fae53ad9332993825e97c943ee17b5d",
+      "fast": "073c6d3b7fdb42dc4e5141c9f83a8afcde0fa81dfddde7fc1a8cdc7e70156328"
+    },
+    "refusal.lsrk": {
+      "sha256": "3ab6c51c8450986998e5bf3b5308bc17e0c2d4db197c9eb396b112434283a72d",
+      "fast": "742bb09358f93179175c2400d890f1822d1b7fe49d7a089b6726654974a43520"
+    },
+    "view.lsrk": {
+      "sha256": "dfe7106012a13a82bd9a16d4bb232933d42b2975f97d62fde71d0f8b42bcc320",
+      "fast": "835151f4d2922e655913da813af9272cadbce9d3f4630df721c059ccdaedecc7"
+    },
+    "project.lsrk": {
+      "sha256": "eec17ae6213bbb34c0e1a09b34f0ce4943f728acb65ad55254b616ea2afda166",
+      "fast": "b7f363bf23547c7d4118a84d3015c3d2238a4727d9d60968a0b443210c6343e7"
+    },
+    "mirrored.lsrk": {
+      "sha256": "86dd36b8eb96804c3acbdea52f181f0495e1e361c8a4c00270b40e88472739ca",
+      "fast": "15545c9159bb0ada150b139ed2e340a94ab8c5227b016173fd553783606264f3"
+    }
   },
-  {
-    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "source_reference": "58ef7901fce4c9ac43c55527548b05cba311f0a0",
-    "unit": "4bdd7689fb3b773f40d22b16325acb762633444fdaa3b6fd702efa1795d243a2",
-    "replay": "2ba60d8eb5b343c35e17ac703e68b9f36d4883d9dac8f557d8795d470f352fdb",
-    "vectors": "fd2252505226723edb71b07c73b9ca9a0c7e40d3a717bc01f5a3df5e14568c4a",
-    "tests": "17fb7ad17336f48b8d31658583bc70c4b0c9f0b08990ed671ba70274f7897f81",
-    "vendors": "fb003e3da686f70714595fd6f24f596f64162cc47ed14b7b61764916f4b8b1e6",
-    "files": {
-      "view.lsrk": {
-        "sha256": "dfe7106012a13a82bd9a16d4bb232933d42b2975f97d62fde71d0f8b42bcc320",
-        "sample": 40,
-        "refused": 40
-      },
-      "project.lsrk": {
-        "sha256": "eec17ae6213bbb34c0e1a09b34f0ce4943f728acb65ad55254b616ea2afda166",
-        "sample": 40,
-        "refused": 40
-      },
-      "mirrored.lsrk": {
-        "sha256": "86dd36b8eb96804c3acbdea52f181f0495e1e361c8a4c00270b40e88472739ca",
-        "sample": 17,
-        "refused": 17
-      },
-      "refusal.lsrk": {
-        "sha256": "3ab6c51c8450986998e5bf3b5308bc17e0c2d4db197c9eb396b112434283a72d",
-        "sample": 40,
-        "refused": 39
-      }
+  "counts": {
+    "faults.lsrk": {
+      "sample": 34,
+      "refused": 34
     },
-    "identity": "61dd07facef866f94998d24f5d330ea0dbdf1fc46632fba00e4f72bca051fa34"
-  }
-]
+    "catalog.lsrk": {
+      "sample": 40,
+      "refused": 40
+    },
+    "looks.lsrk": {
+      "sample": 40,
+      "refused": 40
+    },
+    "refusal.lsrk": {
+      "sample": 40,
+      "refused": 39
+    },
+    "view.lsrk": {
+      "sample": 40,
+      "refused": 40
+    },
+    "project.lsrk": {
+      "sample": 40,
+      "refused": 40
+    },
+    "mirrored.lsrk": {
+      "sample": 17,
+      "refused": 17
+    }
+  },
+  "sample_sha256": "e6c429b460dd6fc386f35b5c151d60de4430a6ca1c33f999dc67c02158b955a4"
+}

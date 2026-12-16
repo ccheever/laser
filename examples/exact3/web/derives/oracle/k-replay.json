@@ -7,14 +7,14 @@
       "$LASER build $TMPDIR/webderives.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebderives.a",
       "$LASER build $TMPDIR/webderives.lsrk --release --lean --target=wasm32 -o $TMPDIR/webderives.wasm"
     ],
-    "sha256": "1c957034f4282d60a7297b7846c18258fbbd59a61ce45d1ebe8b7f3ef4689cad",
+    "sha256": "cf3b29893a321670fa7dcd481d1a65e52216de9642d647801b19f5f8a01f77a3",
     "native": {
-      "approved": 636,
-      "residual": 405
+      "approved": 671,
+      "residual": 436
     },
     "wasm32": {
-      "approved": 636,
-      "residual": 405
+      "approved": 671,
+      "residual": 436
     }
   },
   "rung2": {
@@ -40,12 +40,13 @@
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "node oracle/wasm.mjs $TMPDIR/webderives.wasm",
       "node oracle/wasm.mjs $TMPDIR/webderives.wasm skip"
     ],
-    "refusal_calls": 65,
+    "refusal_calls": 68,
     "test_report_version": 2,
-    "passed": 692,
+    "passed": 695,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -68,10 +69,16 @@
       "if op==43 or op==44:",
       "if not address: value=frame",
       "if not address: value=frame",
+      "sensitive: 1-credential",
       "if prop>=2:",
       "if src==clean:"
     ],
-    "wasm_calls": 13190,
+    "sensitivity_controls": [
+      "test_web_derives_sensitive_659",
+      "test_web_derives_sensitive_661",
+      "test_web_derives_sensitive_662"
+    ],
+    "wasm_calls": 13447,
     "vectors": {
       "runtime": 4,
       "leaf": 131,
@@ -81,8 +88,8 @@
       "project": 16,
       "call": 22,
       "definition": 21,
-      "order": 4,
-      "sensitive": 6,
+      "order": 5,
+      "sensitive": 8,
       "resource": 24
     },
     "wasm_bypasses_refused": [
@@ -95,6 +102,7 @@
       "web_derives_enabled",
       "web_derives_excluded_indices",
       "web_derives_field",
+      "web_derives_field_part",
       "web_derives_first_sensitive",
       "web_derives_flat",
       "web_derives_hook_error",
@@ -129,15 +137,16 @@
       "node oracle/wasm.mjs $TMPDIR/combined/webjoined.wasm",
       "node oracle/linked.mjs $TMPDIR/combined/webjoined.wasm"
     ],
+    "sha256": "5827e1f56e6e66e8c69462b5b369f962e101b56ca346cd6baead9ec7f647a4fd",
     "native": {
-      "approved": 2409,
-      "residual": 1287
+      "approved": 2507,
+      "residual": 1395
     },
     "wasm32": {
-      "approved": 2409,
-      "residual": 1287
+      "approved": 2507,
+      "residual": 1395
     },
-    "wasm_calls": 13190,
+    "wasm_calls": 13447,
     "shared_calls": {
       "normal": 55,
       "omitted": [

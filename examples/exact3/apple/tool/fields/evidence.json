@@ -13,19 +13,19 @@
     },
     "sha256": "3ab3056e21052a1bf189338cb19e50cbd43332fb295a2119e407b408b01046f6"
   },
-  "sha256": "72d52ded3c6a3c9f82c12348928fd904ad368f35cff323f034d16dd3199cd156",
+  "sha256": "ba06a0547128cecde4826b7ae6fc88ab66ed8436801ddc0c53eba95146192d0c",
   "rung1": {
     "command": "laser build fields.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
-    "approved": 766,
-    "residual": 428
+    "approved": 806,
+    "residual": 433
   },
   "rung2": {
-    "vectors": 628,
+    "vectors": 660,
     "categories": {
       "budget": 102,
-      "xctest": 28,
+      "xctest": 56,
       "operations": 1,
-      "sample": 1,
+      "sample": 5,
       "product": 82,
       "states": 1,
       "names": 1,
@@ -43,22 +43,22 @@
     },
     "oracle": "./check.sh harvest",
     "rust_build": "cargo test --offline --locked -p exact-apple-tool --test fields --no-run --message-format=json",
-    "vectors_sha256": "ddfb6611bc730e800d1ddd40f0d303804a003181d13013c0257ddcf3d697eed6",
+    "vectors_sha256": "12dae89f69c2e346e6a6306c94046cc7ea67998393e993fcc8caa2e718006311",
     "command": "laser test suite.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 887,
+    "passed": 924,
     "wasm": {
       "command": "laser build portable.lsrk --release --lean --target=wasm32 -o fields.wasm",
-      "approved": 3470,
-      "residual": 450,
-      "passed": 887
+      "approved": 4111,
+      "residual": 464,
+      "passed": 924
     },
     "generated": {
-      "command": "rustc --edition=2021 -Awarnings -O generated.rs -L native=. -l static=fields -o generated && ./generated",
+      "command": "./check.sh generated",
       "seed": "519900030a11",
       "results": {
         "xctest": {
@@ -76,12 +76,59 @@
         "link_map": {
           "accepted": 202067,
           "refused": 797933
+        },
+        "traits": {
+          "accepted": 261706,
+          "refused": 738294
+        },
+        "identity": {
+          "accepted": 147353,
+          "refused": 852647
+        },
+        "checkpoint": {
+          "accepted": 515580,
+          "refused": 484420
+        },
+        "notes": {
+          "accepted": 368843,
+          "refused": 631157
+        },
+        "qualification": {
+          "accepted": 589719,
+          "refused": 410281
+        },
+        "product_text": {
+          "accepted": 285678,
+          "refused": 714322
+        },
+        "keyboard": {
+          "accepted": 400114,
+          "refused": 599886
+        },
+        "queue": {
+          "accepted": 99353,
+          "refused": 900647
         }
+      },
+      "budget": {
+        "tested": 102,
+        "panics": 4
       }
     },
     "mutations": {
       "command": "./check.sh audit",
       "files": 9,
+      "compiler_by_file": {
+        "budget.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "oracle/xctest.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "oracle/schema.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "oracle/device.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "oracle/notes.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "oracle/fields.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "oracle/probes.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "oracle/walk.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "oracle/diagnostics.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
       "equivalent": 1,
       "refused": 71
     },
@@ -114,11 +161,30 @@
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
       "host": "macOS-27.2.1-arm64-arm-64bit",
-      "sha256": "2eec20c7e2e3c17c190fc205b5a99bf6e35723e2bb234dc5094a064bf771af0f"
+      "sha256": "d80dc2e85b6d94ab7387f242462b9e6dc30c651cdb6ac004f4ac3e8522a36c80"
+    },
+    "bridge": {
+      "command": "./check.sh bridge",
+      "entries": [
+        "native_hints",
+        "native",
+        "literal_string"
+      ],
+      "bypasses_refused": [
+        "native_hints",
+        "native",
+        "literal_string"
+      ],
+      "wrong_answers_refused": [
+        "native_hints",
+        "native",
+        "literal_string"
+      ]
     }
   },
   "rung3": {
     "passed": false,
+    "fresh_cargo_suites": false,
     "reason": "Only selected providers linked. See integration.json for exclusions and failures.",
     "evidence": {
       "claimed": false,
@@ -155,16 +221,13 @@
         },
         "dependent": {
           "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
-          "exit": 101,
+          "exit": 0,
           "suites": 14,
-          "failures": [
-            "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
-          ],
-          "passed": 127,
-          "failed": 1,
+          "failures": [],
+          "passed": 128,
+          "failed": 0,
           "ignored": 77,
-          "filtered": 0,
-          "output": "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' panicked at host/macos/tests/navigation_insets.rs:60:5:\nmain/main.swift:2895: Precondition failed: only the resting offset is due"
+          "filtered": 0
         }
       },
       "linked": {
@@ -237,13 +300,16 @@
         },
         "native_hints": {
           "command": "cargo test --offline --locked -p exact-apple-tool --test fields_bridge -- --test-threads=1",
-          "exit": 0,
+          "exit": 101,
           "suites": 1,
-          "failures": [],
-          "passed": 1,
-          "failed": 0,
+          "failures": [
+            "check_field_bridge"
+          ],
+          "passed": 0,
+          "failed": 1,
           "ignored": 0,
           "filtered": 0,
+          "output": "thread 'check_field_bridge' panicked at apple/tool/tests/fields_bridge.rs:14:9:\nmissing K call to native_hints",
           "calls": {
             "native": 1,
             "literal_string": 2
@@ -252,13 +318,16 @@
         },
         "native": {
           "command": "cargo test --offline --locked -p exact-apple-tool --test fields_bridge -- --test-threads=1",
-          "exit": 0,
+          "exit": 101,
           "suites": 1,
-          "failures": [],
-          "passed": 1,
-          "failed": 0,
+          "failures": [
+            "check_field_bridge"
+          ],
+          "passed": 0,
+          "failed": 1,
           "ignored": 0,
           "filtered": 0,
+          "output": "thread 'check_field_bridge' panicked at apple/tool/tests/fields_bridge.rs:14:9:\nmissing K call to native",
           "calls": {
             "native_hints": 1,
             "literal_string": 2
@@ -267,13 +336,16 @@
         },
         "literal_string": {
           "command": "cargo test --offline --locked -p exact-apple-tool --test fields_bridge -- --test-threads=1",
-          "exit": 0,
+          "exit": 101,
           "suites": 1,
-          "failures": [],
-          "passed": 1,
-          "failed": 0,
+          "failures": [
+            "check_field_bridge"
+          ],
+          "passed": 0,
+          "failed": 1,
           "ignored": 0,
           "filtered": 0,
+          "output": "thread 'check_field_bridge' panicked at apple/tool/tests/fields_bridge.rs:14:9:\nmissing K call to literal_string",
           "calls": {
             "native_hints": 1,
             "native": 1
@@ -281,42 +353,74 @@
           "trace_accepted": false
         }
       },
-      "parity": false,
+      "challenges": {
+        "native_hints": {
+          "command": "cargo test --offline --locked -p exact-apple-tool --test fields_bridge -- --test-threads=1",
+          "exit": 101,
+          "suites": 1,
+          "failures": [
+            "check_field_bridge"
+          ],
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0,
+          "filtered": 0,
+          "output": "thread 'check_field_bridge' panicked at apple/tool/tests/fields_bridge.rs:5:5:\nunexpected native_hints answer",
+          "calls": {
+            "native_hints": 1
+          }
+        },
+        "native": {
+          "command": "cargo test --offline --locked -p exact-apple-tool --test fields_bridge -- --test-threads=1",
+          "exit": 101,
+          "suites": 1,
+          "failures": [
+            "check_field_bridge"
+          ],
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0,
+          "filtered": 0,
+          "output": "thread 'check_field_bridge' panicked at apple/tool/tests/fields_bridge.rs:6:5:\nunexpected native answer",
+          "calls": {
+            "native_hints": 1,
+            "native": 1
+          }
+        },
+        "literal_string": {
+          "command": "cargo test --offline --locked -p exact-apple-tool --test fields_bridge -- --test-threads=1",
+          "exit": 101,
+          "suites": 1,
+          "failures": [
+            "check_field_bridge"
+          ],
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0,
+          "filtered": 0,
+          "output": "thread 'check_field_bridge' panicked at apple/tool/tests/fields_bridge.rs:11:5:\nunexpected literal_string answer",
+          "calls": {
+            "native_hints": 1,
+            "native": 1,
+            "literal_string": 2
+          }
+        }
+      },
       "identity": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
         "host": "macOS-27.2.1-arm64-arm-64bit",
         "library": "ba2800ce9aa619a810f319c649dd3c13c342a7ecbbc99d7c4becd6da31dc8dea",
-        "adapter": "7fb33a646f5e5d450b040b7227f8a49fe208423f58b81988d86d31f10f1b1c32"
+        "adapter": "d66c67e8cc83c5afe30734e69d571f52ae1e23f5029c3c0d82b0dc2109675068"
       },
-      "isolated": {
-        "stock": {
-          "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --test-threads=1 --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
-          "exit": 0,
-          "suites": 1,
-          "failures": [],
-          "passed": 1,
-          "failed": 0,
-          "ignored": 0,
-          "filtered": 5
-        },
-        "linked": {
-          "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --test-threads=1 --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
-          "exit": 0,
-          "suites": 1,
-          "failures": [],
-          "passed": 1,
-          "failed": 0,
-          "ignored": 0,
-          "filtered": 5
-        }
-      },
+      "parity": true,
       "bypasses_refused": 3,
       "new_failures": {
         "targets": [],
         "lib": [],
         "dependent": []
-      }
+      },
+      "wrong_answers_refused": 3
     }
   }
 }

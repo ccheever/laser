@@ -1,0 +1,70 @@
+// Private to the pass group. The owner tag has a separate presence
+// bit because view zero and a global scope are distinct.
+pub record RcDeferredKey:
+	producer: u32
+	pipeline: u32
+	geometry: u32
+	first: u32
+	count: u32
+	base: i32
+	scope: u64
+	begin: u32
+	end: u32
+	revision: u64
+
+pub record RcMotion:
+	active: u8
+	tick: u64
+	phase: u32
+
+// Cache equality follows f32 equality, including equal signed zeros
+// and unequal NaNs. A stopped animation does not depend on the tick.
+@export_abi
+pub fn rc_order_matches(matrix,prior: Slice[u32], motion: RcMotion, tick: u64, phase: u32, saved,current: Slice[RcDeferredKey]) -> bool:
+	facets no_gc, fuel
+	if matrix.len!=16 or prior.len!=16 or saved.len!=current.len: return false
+	if motion.active>1: return false
+	if motion.active==1:
+		if motion.tick!=tick or f32_from_bits(motion.phase)!=f32_from_bits(phase): return false
+	for i in 0..<16:
+		if f32_from_bits(matrix[i])!=f32_from_bits(prior[i]): return false
+	for i in 0..<saved.len:
+		let a=saved[i]
+		let b=current[i]
+		if a.producer!=b.producer or a.pipeline!=b.pipeline or a.geometry!=b.geometry: return false
+		if a.first!=b.first or a.count!=b.count or a.base!=b.base: return false
+		if a.scope!=b.scope or a.begin!=b.begin or a.end!=b.end or a.revision!=b.revision: return false
+	return true
+
+// Check the entire producer run before changing any high-water mark.
+@export_abi
+pub fn rc_order_keep(edit high: Slice[u64], rows: Slice[RcDeferredKey]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		if rows[i].producer>=high.len: return false
+	for i in 0..<rows.len:
+		let row=rows[i]
+		if high[row.producer]<row.revision: high[row.producer]=row.revision
+	return true
+
+// A wrap invalidates all orders for that producer, including orders
+// found before its maximum. Do the global reset only after the walk.
+@export_abi
+pub fn rc_order_expired(high,now: Slice[u64], rows: Slice[RcDeferredKey]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		let p=rows[i].producer
+		if p>=high.len or p>=now.len or now[p]<high[p]: return true
+	return false
+
+@export_abi
+pub fn rc_order_wrap(edit high: Slice[u64], now: Slice[u64], reset,across,force: bool) -> bool:
+	facets no_gc, fuel
+	requires high.len<=now.len
+	if across: return false
+	var visit=force
+	for i in 0..<high.len:
+		if now[i]<high[i]:
+			visit=true
+			if reset: high[i]=now[i]
+	return visit

@@ -107,6 +107,8 @@ def overlay():
         }
     }
 """+text[insert:]
+    import directory_trace
+    text=directory_trace.instrument(text,work)
     ledger=runpy.run_path('store/oracle/ledger.py')
     (work/'host.rs').write_text(ledger['instrument'](text))
     ledger['capture'](work)
@@ -135,6 +137,7 @@ def overlay():
     assert stats and all(f=='0' for _,f,_ in stats)
     info['observe']=dict(passed=sum(int(n) for n,_,_ in stats),ignored=sum(int(n) for _,_,n in stats))
     print(info['observe'])
+    info['directory_trace']=directory_trace.observations(work)
     info['ledger_hits']=ledger['hits'](work)
     hits={name:0 for name in instrumented}
     for p in capture.iterdir():

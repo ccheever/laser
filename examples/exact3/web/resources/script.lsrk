@@ -1,7 +1,7 @@
 from "json.lsrk" import base_quote
 from "radix.lsrk" import base_hex_digit
 from "number.lsrk" import base_digits
-from "sanitize.lsrk" import web_escape_inline_script
+from "sanitize.lsrk" import web_escape_inline_script, web_escape_inline_script_part
 
 fn web_resources_put(edit dst: Slice[u8], edit pos: u32, s: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -246,3 +246,15 @@ pub fn web_resource_request_kind(params, args: u32, carried: u8, body: Slice[u8]
 	if params!=args: return -5
 	if carried==1 or body.len!=0: return 1
 	return 0
+
+// Transport slices end on UTF-8 boundaries. Carry the sanitizer's
+// trailing dash count across JSON string pieces, without interior quotes.
+@export_abi
+pub fn web_resource_quote_part(s: Slice[u8], first, last: u8, edit state: Slice[u32], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if first>1 or last>1: return -3
+	let n=base_quote(s:, edit dst: scratch)
+	if n<0: return n
+	let begin=1-as_u32(first)
+	let end=as_u32(n)-1+as_u32(last)
+	return web_escape_inline_script_part(raw: scratch.tail(begin).take(end-begin), last: 1, edit state:, edit dst:)

@@ -1,4 +1,10 @@
 {
+  "overflow": {
+    "debug=yes,overflow=yes": "panic",
+    "debug=yes,overflow=no": "wrap",
+    "debug=no,overflow=yes": "panic",
+    "debug=no,overflow=no": "wrap"
+  },
   "plan": {
     "tests": 4,
     "sha256": "a559fb31d4bb42e6b89ceb012ec313ebb8fa58652fec9ea26da17e8e821e289e",
@@ -42,6 +48,7 @@
       "eo_envelope",
       "eo_field_number",
       "eo_hash",
+      "eo_key_error",
       "eo_launch",
       "eo_layout",
       "eo_measure",
@@ -53,7 +60,9 @@
       "eo_set_places",
       "eo_shape_id",
       "eo_signed",
+      "eo_slots",
       "eo_store_cursor",
+      "eo_style_host",
       "eo_unbits",
       "eo_wall",
       "eo_window",
@@ -74,7 +83,7 @@
       "the_ordinary_core_refuses_a_collection_envelope"
     ]
   },
-  "successful_call_traces": 192,
+  "successful_call_traces": 193,
   "fixtures": {
     "notebook-origin-host": "Ok(Texts([\"a\"]))\n",
     "notebook-projected-host": "Ok(Texts([\"a\"]))\n",
@@ -91,19 +100,19 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
-    "approved": 406,
-    "sites": 670,
+    "approved": 411,
+    "sites": 675,
     "residual": 264,
-    "sha256": "76db884f7ab8fde773aeddb40f68fb35425543843a37fea3420ffd137d04694a",
+    "sha256": "5f1a951c84c94bc5770a48db00613d5f53e65972535fa8ac4634577cc574cfef",
     "wasm_tests": {
-      "approved": 3936,
-      "sites": 5164,
+      "approved": 3972,
+      "sites": 5200,
       "residual": 1228,
-      "tests": 549
+      "tests": 553
     },
     "wasm": {
-      "approved": 406,
-      "sites": 670,
+      "approved": 411,
+      "sites": 675,
       "residual": 264
     }
   },
@@ -116,7 +125,7 @@
       "dependent": 5,
       "ignored": 2
     },
-    "passed": 549,
+    "passed": 553,
     "mutations": [
       [
         "place+1",
@@ -287,8 +296,8 @@
         "route==2 and route==3"
       ],
       [
-        "return 4294967299",
-        "return 4294967298"
+        "return 0x8000000000000003",
+        "return 0x8000000000000002"
       ],
       [
         "if source: return 4",
@@ -384,6 +393,7 @@
       "engine/origin/src/styled.rs"
     ],
     "supplement": [
+      "ORACLE catalog [2781441385, 2434331789, 2781441385, 1, 3, 2, 1, 2, 2, 1, 0, 2, 0, 1, 2434331789, 0, 1, 1, 4, 0, 2, 1, 0, 3, 4, 0, 2434331789, 2781441384, 1, 3, 2, 1, 2, 2, 1, 0, 2, 0, 1, 2434331789, 0, 1, 1, 4, 0, 2, 1, 0, 3, 4, 0]",
       "ORACLE development [] false 19",
       "ORACLE normalized 16373 16383",
       "ORACLE normalized 16374 16384",
@@ -413,7 +423,7 @@
       ],
       "eo_bind": [
         "exact_engine_origin",
-        "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
+        "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
       ],
       "eo_bins": [
         "exact_engine_origin",
@@ -605,7 +615,7 @@
       ],
       "eo_row": [
         "exact_engine_origin",
-        "development_tests::a_changed_app_reply_retries_the_owed_collection_failure"
+        "served_outcome_tests::served_window_refusals_leave_the_read_capability_live"
       ],
       "eo_run": [
         "exact_engine_origin",
@@ -621,7 +631,7 @@
       ],
       "eo_select": [
         "exact_engine_origin",
-        "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
+        "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
       ],
       "eo_set_places": [
         "exact_engine_origin",
@@ -638,6 +648,10 @@
       "eo_signed": [
         "exact_engine_origin",
         "served_outcome_tests::served_window_refusals_leave_the_read_capability_live"
+      ],
+      "eo_slots": [
+        "exact_engine_origin",
+        "served_tests::a_source_with_a_kept_secret_is_refused_at_admission"
       ],
       "eo_source": [
         "exact_engine_origin",
@@ -781,6 +795,10 @@
         "eo_endpoints",
         "origin_endpoints"
       ],
+      "eo_slots": [
+        "eo_endpoints",
+        "origin_endpoints"
+      ],
       "eo_source": [
         "eo_endpoints",
         "origin_endpoints"
@@ -793,6 +811,58 @@
         "exact_engine_origin",
         "styled::tests::a_link_only_a_write_argument_needs_refuses_the_styled_selected_origin_engine"
       ]
+    },
+    "catalog_probe": {
+      "shape": 2781441385,
+      "renamed": 671872380,
+      "refused": [
+        "eo_catalog.id",
+        "eo_catalog.shape",
+        "eo_catalog.version",
+        "eo_catalog.fields",
+        "eo_catalog.primary_len",
+        "eo_catalog.primary",
+        "eo_catalog.secondary",
+        "eo_catalog.order_len",
+        "eo_catalog.projection",
+        "eo_catalog.descending",
+        "eo_catalog.second_projection",
+        "eo_catalog.source",
+        "eo_catalog.prefix",
+        "eo_catalog.holding",
+        "eo_catalog.field_0_number",
+        "eo_catalog.field_0_scalar",
+        "eo_catalog.field_0_nullable",
+        "eo_catalog.field_1_number",
+        "eo_catalog.field_1_scalar",
+        "eo_catalog.field_1_nullable",
+        "eo_catalog.field_2_number",
+        "eo_catalog.field_2_scalar",
+        "eo_catalog.field_2_nullable",
+        "eo_descriptor.id",
+        "eo_descriptor.shape",
+        "eo_descriptor.version",
+        "eo_descriptor.fields",
+        "eo_descriptor.primary_len",
+        "eo_descriptor.primary",
+        "eo_descriptor.secondary",
+        "eo_descriptor.order_len",
+        "eo_descriptor.projection",
+        "eo_descriptor.descending",
+        "eo_descriptor.second_projection",
+        "eo_descriptor.source",
+        "eo_descriptor.prefix",
+        "eo_descriptor.holding",
+        "eo_descriptor.field_0_number",
+        "eo_descriptor.field_0_scalar",
+        "eo_descriptor.field_0_nullable",
+        "eo_descriptor.field_1_number",
+        "eo_descriptor.field_1_scalar",
+        "eo_descriptor.field_1_nullable",
+        "eo_descriptor.field_2_number",
+        "eo_descriptor.field_2_scalar",
+        "eo_descriptor.field_2_nullable"
+      ]
     }
   },
   "commands": [
@@ -802,6 +872,38 @@
     },
     {
       "command": "$LASER build origin.lsrk --release --lean --emit-abi abi --static-lib liborigin.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Cdebug-assertions=yes -Coverflow-checks=yes ./oracle/overflow.rs -L . -lstatic=origin -o overflow",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/overflow",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Cdebug-assertions=yes -Coverflow-checks=no ./oracle/overflow.rs -L . -lstatic=origin -o overflow",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/overflow",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Cdebug-assertions=no -Coverflow-checks=yes ./oracle/overflow.rs -L . -lstatic=origin -o overflow",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/overflow",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Cdebug-assertions=no -Coverflow-checks=no ./oracle/overflow.rs -L . -lstatic=origin -o overflow",
+      "exit": 0
+    },
+    {
+      "command": "$WORK/overflow",
       "exit": 0
     },
     {

@@ -37,7 +37,7 @@ pub fn web_mutation_slots(reached: Slice[u32], slots: Slice[WebMutationWrite], c
 	if count>slots.len: return -3
 	if count!=0:
 		var buckets: Arena[WebMutationBucket]=arena_new(0)
-		if not web_mutation_write_index(writes: slots, count:, edit buckets:): return -1
+		if not web_mutation_write_index(writes: slots, count:, edit buckets:): return -46
 		n=web_mutation_put(edit dst:, pos: n, text: b",writes=[")
 		for i in 0..<reached.len:
 			if n<0: return n

@@ -1,0 +1,67 @@
+"""Check the exact compilation unit and command inputs for every cached sweep."""
+from pathlib import Path
+import csv
+import json
+from sweep import root, snapshot, digest, fragment, compiler_pin
+from owner_sweep import owner_inputs
+
+def verify(only=None):
+    directory=root/"oracle/sweeps"
+    paths,tests=snapshot()
+    results={}
+    for path in sorted(root.glob("*.lsrk")):
+        if only and path.stem not in only: continue
+        if path.name=="index.lsrk":
+            assert path.read_text().strip()=="pub record TeEditIndex:\n\tvalue: u32"
+            continue
+        result=directory/(path.stem+".tsv")
+        meta=json.loads(result.with_suffix(".json").read_bytes())
+        assert meta["file"]==path.name and meta["pin"]==compiler_pin()
+        assert meta["seed"]==29 and meta["limit"]==40
+        assert meta["results"]==digest(result.read_bytes()),path
+        if path.stem.endswith("_owner"):
+            _,command,inputs=owner_inputs(path.stem[:-6])
+            script="owner_sweep.py"
+            assert command==meta["command"],path
+        else:
+            script="sweep.py"
+            index=paths.index(path)
+            inputs={"prefix":("\n".join(fragment(p) for p in paths[:index])+"\n").encode(),
+                    "suffix":("\n"+"\n".join(fragment(p) for p in paths[index+1:])+"\n"+tests).encode(),
+                    path.name:path.read_bytes(),"wasm.mjs":(root.parent/"oracle/wasm.mjs").read_bytes()}
+        assert digest((root/"oracle"/script).read_bytes())==meta["script"],path
+        for key,value in inputs.items():
+            assert meta["sha256"][key]==digest(value),(path,key)
+        with result.open() as f:
+            rows=list(csv.DictReader(f,delimiter="\t"))
+        assert 0<len(rows)<=meta["limit"]
+        assert all(r["result"] in {"SURVIVED","refused","timeout"} for r in rows),path
+        timeouts=[int(r["line"]) for r in rows if r["result"]=="timeout"]
+        if timeouts:
+            assert path.name=="profile_owner.lsrk" and timeouts==[102]
+        results[path.name]=dict(seeded=len(rows),timeouts=timeouts,refused=sum(r["result"]=="refused" for r in rows),
+                                stamp=str(result.with_suffix(".json").relative_to(root)))
+    if not only:
+        info=json.loads((directory/"edges.json").read_bytes())
+        assert info["inputs"]==edge_inputs()
+        results["supplemental"]=info["result"]
+        from owner_edges import setup
+        for tag in ("source","cache","profile"):
+            stamp=json.loads((directory/(tag+"_edges.json")).read_bytes())
+            _,_,_,expected=setup(tag)
+            assert stamp["refused"]==len(expected["changes"])
+            expected["refused"]=stamp["refused"]
+            assert stamp==json.loads(json.dumps(expected)),tag
+            results[tag+"_owner.lsrk"]["supplemental"]=stamp["refused"]
+    return results
+
+def edge_inputs():
+    paths,_=snapshot()
+    checks=[root/"oracle/edges.py",root/"oracle/edges.lsrk",
+        root.parent/"oracle/test_report.py",root.parent/"oracle/run.py"]
+    return dict(pin=compiler_pin(),source=digest(("\n".join(fragment(p) for p in paths)+"\n").encode()),
+                checks={p.name:digest(p.read_bytes()) for p in checks})
+
+if __name__=="__main__":
+    import sys
+    print(verify(sys.argv[1:]))

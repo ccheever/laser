@@ -6,7 +6,7 @@ fn file_row(rows:&mut Vec<u8>,path:&str,content:&[u8]) {
     }
 }
 fn data_files(current:&[u8],incoming:&[u8])->Inputs {
-    let mut dst=vec![0;current.len()+incoming.len()];
+    let mut dst=vec![0;(current.len()+incoming.len()).min(u32::MAX as usize)];
     let n=k::web_data_files(current,incoming,&mut dst).unwrap();
     file_map::unflat(&dst[..usize::try_from(n).unwrap()])
 }

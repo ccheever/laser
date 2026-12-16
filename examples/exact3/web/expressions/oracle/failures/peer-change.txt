@@ -1,0 +1,9 @@
+During the first Round 2 check the integration branch changed num/text.lsrk.
+The sweep stopped when validating the next unchanged unit after page.lsrk.
+RuntimeError: kmutate: the command does not pass on the unchanged copy (exit 1 after 1 s); nothing was seeded
+
+After copying the new num text file in full, the lead assembly rejected it.
+ValueError: 1 conflicting declarations, first: expressions/vendor/num/text.lsrk: num_debug differs from edits/vendor/num/text.lsrk
+
+The display slice is now checked against the refreshed source and selected
+in both builds. The earlier mutation results were invalidated.

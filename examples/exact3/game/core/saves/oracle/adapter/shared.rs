@@ -140,3 +140,17 @@ fn typed_bytes<'a>(shape:&Shape,src:&'a [u8],dst:&'a mut [u8])->&'a [u8] {
     }
     src
 }
+
+// The registry lends the list key and the ordinal of each maker. The
+// named codec transports only a checked word or empty image. A custom
+// factory still constructs its own Rust object and owns its effects.
+fn claim_word(schema:&Schema,slot:usize,body:u32,name:&str,word:u64)->u64 {
+    use std::sync::atomic::{AtomicU64,Ordering};
+    static NEXT:AtomicU64=AtomicU64::new(1);
+    let list=schema.registration.capabilities[slot].0;
+    let key=crate::ks::GcFactoryKey{registration:slot as u64+1,body,listed:u32::from(list.is_some()),list:list.map_or(0,|x|x.0)};
+    let world=NEXT.fetch_add(1,Ordering::Relaxed);
+    let loan=crate::ks::gc_saves_claim(world,&key,name.as_bytes(),word).unwrap();
+    assert_eq!(loan.status,0);
+    loan.word
+}

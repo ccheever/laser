@@ -65,6 +65,29 @@
       },
       "sample": "3d0e7542573666a913d45a6a711656371bcce9df4025d144f9ec3269130e883a",
       "faults": 15
+    },
+    "shared/paragraph_runs": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "Darwin/arm64",
+        "vendor": "2923af99a34c9fafd34bc13c1b208584b7814bd4ec3c03cfc2f081120714e024",
+        "verifier": "758463e3eab33304d8725cafbf1d5edd93cf7828691a0f8b8ba5d3b9004f64b2",
+        "command": "$LASER test {} --target=native64 --native-timeout-ms 3600000 --json"
+      },
+      "files": {
+        "source": "f7ac07e34a0cbd72c68b66feb83909ef45cf03e973a7ca19207aee2e5573244e",
+        "paragraph_runs_test.lsrk": "12ec442c17474713f0ce8bef2c5882738bae5b62975718962a4a310ca4f0abf0",
+        "paragraph_runs.lsrk": "f7ac07e34a0cbd72c68b66feb83909ef45cf03e973a7ca19207aee2e5573244e",
+        "shared.lsrk": "2629930db772add5220f78b6e9ef71854e52c7aff0ce3e4db29a33b898ee92db"
+      },
+      "scripts": {
+        "oracle/mutate.py": "0fe67fcae7dce58385dc5dc83df91fafbd3e8cbf812bf7bde8a9a413f66c969b",
+        "oracle/fast_replay.py": "cf9fd6bd8b6fb3641569778ca97417cb6196c41a350e9c57de220272cd098f35",
+        "oracle/shared_mutate.py": "73212fc93b0029970ebded4e4f2880020ff94fd44756aaa722298b079e81001c"
+      },
+      "sample": "cf389e6cf2b06cdbfd83f77ca168ee1d7d1ffd44efa86a650b34ffa5843fd6ec",
+      "faults": 40
     }
   },
   "retained_inline": {

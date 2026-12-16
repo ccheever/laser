@@ -31,31 +31,19 @@ def bypasses():
 
 
 def install_visits(root, package):
-    # Flight replaces its entire module. Bind the shared store afterwards
-    # so a stock or an adapted flight can both publish the same loan.
+    # Flight already publishes and truncates its K-backed visit loan.
+    # Preserve that writer and ask K for the readable prefix at consumption.
     src = package / "src"
-    store = src / "ah_visits.rs"
-    store.write_bytes((root / "navigation/oracle/adapter/visits.rs").read_bytes())
-    for name, changes in {
-        "lib": [
-            ("snapshot_back_popped: Vec<u64>,", "snapshot_back_popped: ah_visits::PoppedVisits,"),
-            ("snapshot_back_popped: Vec::new(),", "snapshot_back_popped: ah_visits::PoppedVisits::default(),"),
-        ],
-        "flight": [
-            ("self.snapshot_back_popped = self.engine.back_popped_visits();",
-             "self.snapshot_back_popped.publish(&self.engine.back_popped_visits());"),
-            ("self.snapshot_back_popped.clear();", "self.snapshot_back_popped.publish(&[]);"),
-        ],
-        "delta": [("&self.snapshot_back_popped,", "self.snapshot_back_popped.view(),")],
-    }.items():
-        path = src / f"{name}.rs"
-        body = path.read_text()
-        for old, new in changes:
-            assert body.count(old) == 1, (name, old)
-            body = body.replace(old, new)
-        if name == "lib":
-            body += "\nmod ah_visits;\n"
-        path.write_text(body)
+    flight = (src / "flight.rs").read_text()
+    assert flight.count("k::ah_popped_publish(") == 1
+    assert "self.publish_visits(&self.engine.back_popped_visits());" in flight
+    assert "self.publish_visits(&[]);" in flight
+    delta = src / "delta.rs"
+    body = delta.read_text()
+    before = "&self.snapshot_back_popped,"
+    assert body.count(before) == 1
+    body = body.replace(before, "ah_visit_view(&self.snapshot_back_popped),")
+    delta.write_text(body + "\n" + (root / "navigation/oracle/adapter/visits.rs").read_text())
 
 
 VISIT_CALLS = ("ah_popped_publish", "ah_popped_view")
