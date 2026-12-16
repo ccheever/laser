@@ -93,7 +93,8 @@
       "inline/compare.lsrk",
       "inline/jobs.lsrk",
       "inline/seeds.lsrk",
-      "inline/tree.lsrk"
+      "inline/tree.lsrk",
+      "inline/selector.lsrk"
     ],
     "blocks": [
       "blocks/aligned_collapse.lsrk",
@@ -390,8 +391,8 @@
     "shared/visitors.lsrk",
     "shared/witnesses.lsrk"
   ],
-  "joined_sources": 152,
-  "sha256": "c272fe85818be18c3cc67f9e5dda2a8157fcad0c088ffa1b22f1cca6924761e6",
+  "joined_sources": 153,
+  "sha256": "2aaed0fe5511efbb95e100c60fd1395de7213f4f27f0455f51f51cca24106e37",
   "shared": {
     "records": [
       "LcSpan",
@@ -479,13 +480,13 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 8770,
-    "total": 11663,
+    "approved": 8773,
+    "total": 11666,
     "residual": 2893
   },
   "wasm32": {
-    "approved": 8770,
-    "total": 11663,
+    "approved": 8773,
+    "total": 11666,
     "residual": 2893
   },
   "commands": [

@@ -6,8 +6,7 @@ import shutil
 from pathlib import Path
 from check import OUT, LASER, build, run
 
-def probe():
-    work=OUT/'schema'
+def declarations(work):
     work.mkdir(exist_ok=True)
     src=Path('shared.lsrk')
     # Keep record identities intact. In particular, do not flatten the
@@ -29,8 +28,15 @@ def probe():
             owners[name]=str(path)
         imports.append('from "'+path.name+'" import '+', '.join(name for name,_ in found))
         rows.extend(found)
-    names=list(owners)
     fields={name:re.findall(r'^\t(\w+): (\w+)$',body,re.M) for name,body in rows}
+    return rows,imports,owners,fields
+
+
+def probe():
+    work=OUT/'schema'
+    src=Path('shared.lsrk')
+    rows,imports,owners,fields=declarations(work)
+    names=list(owners)
     helper=list(imports)
     app=[*imports,'from "roundtrip.lsrk" import '+', '.join('lc_pass_'+n for n in names),
          '@export_abi','pub fn lc_probe() -> u32:', '\tfacets no_gc']

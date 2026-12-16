@@ -31,15 +31,26 @@ selects the system linker for native tests.
   lifecycle test through generated Rust bindings.
 * `./check.sh` also regenerates the answers, requires byte equality, runs
   the stock and K-backed suites, compares child-process traces, challenges
-  individual behaviors and writes [evidence.json](evidence.json). An
-  upstream failure still makes the command exit unsuccessfully.
+  individual behaviors and writes [evidence.json](evidence.json). The
+  default compares counts, failing names, exit codes and diagnostics in
+  each suite. It rejects any mismatch or failed group check. Use
+  `./check.sh strict` to require green stock tests as well. Both modes
+  preserve the underlying failures and the rung 3 verdict.
 * `./check.sh bench` prints nine alternating optimized blocks for the
   64-box comparison, including adapter packing and a Rust repeat and writes [bench.json](bench.json).
-* The supplementary sample is `oracle/mutate.sh geometry ranges box_page
-  scroll_hosts measurements`. It runs kmutate on disposable copies with
-  seed 1186, 40 changes per file, one worker. Results go under
+* For a changed frame module, run e.g. `oracle/mutate.sh geometry`.
+  The fast stage replays only that module's recorded inputs. The wider
+  replay runs on survivors. Each kmutate pass uses seed 1186, one worker
+  and at most 40 faults per file. Results go under
   CARGO_TARGET_DIR/layout-corpus/audit. See mutation-survivors.tsv for
-  unchanged semantics. The gate uses separate deterministic faults.
+  unchanged semantics. For other groups use `oracle/sample.sh GROUP STEM` with one changed
+  module at a time. Inline and shared modules have their own launchers.
+  The [seeded index](oracle/seeded.json) binds the original deterministic
+  faults to the tested inputs, compiled source text, result digests,
+  compiler binary and both pins. The check always runs the positive
+  replays and live oracles. A cached refusal never replaces those checks.
+  The [selector record](inline/oracle/selector.json) includes the fast
+  command and fallback inputs. Earlier compiler samples are historical.
 
 * `./shared/check.sh` calls the [shared operations](EXPORTS.md) through
   sibling imports on three K arms and Wasm. `./shared/check.sh replay cases`
@@ -55,7 +66,9 @@ selects the system linker for native tests.
   the two protocol tests. [The evidence](providers.json) records all source
   digests and the native and Wasm builds.
 * `./check.sh joined` stages the sibling tests, probes the 28 frozen records and six shared operation records, then builds
-  the portable library in manifest order. The full command runs every
+  the portable library in manifest order. The [native owner
+  probe](shared/owner-imports.json) also checks each of the seven
+  publisher modules separately. The full command runs every
   landed group script and stores the aggregate in [combined.json](combined.json).
 * [Inline](inline/README.md) has a separate [coverage table](inline/coverage.csv)
   and [evidence](inline/evidence.json). Run `inline/check.sh` to regenerate
@@ -572,7 +585,7 @@ return ordered names and roots. Constants with data are immutable K tables.
 | `controls::inline::browser_matches_capture` | `lc_controls_inline_browser_matches_capture` | inline |
 | `controls::inline::browser_matches_capture_for` | `lc_controls_inline_browser_matches_capture_for` | inline |
 | `controls::inline::compare` | `lc_controls_inline_compare` | inline |
-| `controls::inline::control_digest` | `lc_controls_inline_control_digest` | inline |
+| `controls::inline::control_digest` | `lc_inline_digest_inputs`, `lc_control_digest_kind` | inline |
 | `controls::inline::compare_with_digest` | `lc_controls_inline_compare_with_digest` | inline |
 | `controls::inline::matches_kept` | `lc_controls_inline_matches_kept` | inline |
 | `controls::inline::matches_browser` | `lc_controls_inline_matches_browser` | inline |

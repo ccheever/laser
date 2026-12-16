@@ -71,6 +71,12 @@ independently exercises the private signed tape.
 | 14 | Places | 208 |
 | 15 | Direct mixed LTR, included in 2 | 8 |
 
+The host passes both page sources, the observation, the font and HTML to
+`lc_inline_digest_inputs`. K chooses the paragraph page and hashed font
+for paragraph-line-edges and places-at-text-edges. All other families use
+the browser page and observation. The selector consumes the original
+shared digest operation. Neither input pair outlives the call.
+
 K checks the row count, matches each name and digest, decides which
 comparisons to retain, and orders the diagnostic excerpts. The host
 borrows HTML, parses frames through captures and invokes the existing
@@ -90,7 +96,8 @@ checks the entire unpublished list before excluding names that already
 differ without a seed. The kept output uses the original name and
 difference bytes in control order.
 
-Run `oracle/mutations.sh` with one or more implementation stems for the
-supplementary kmutate sample. The standalone oracle regenerates its
+Run `oracle/mutations.sh selector` only when that module or its vectors
+change. Each trial replays the three fixed digest cases first. The fallback
+runs the complete inline replay. Other modules take their own stem. The standalone oracle regenerates its
 recordings in scratch and checks for byte identity. The parent command
 also exercises the release packages and the debug controls through Rust.

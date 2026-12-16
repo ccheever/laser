@@ -27,9 +27,26 @@ def report():
     assert sum(path == 'shared.lsrk' for path in records['owners'].values()) == 28
     assert all(('pub record ' + name + ':') in Path(path).read_text()
                for name, path in records['owners'].items())
+    owner = json.loads(Path('shared/owner-imports.json').read_text())
+    assert owner['compiler_pin']==joined['compiler_pin'] and owner['exact3_pin']==joined['exact3_pin']
+    assert owner['accepted']['shared.lsrk']['fields']==159
+    assert set(owner['accepted']).isdisjoint(owner['refused'])
+    published = {**owner['accepted'], **owner['refused']}
+    assert {n:p for p,r in published.items() for n in r['records']}==records['owners']
+    assert sum(v['fields'] for v in published.values())==records['fields']
+    for path in published:
+        assert owner['sources'][path]==hashlib.sha256(Path(path).read_bytes()).hexdigest()
     root = json.loads(Path('evidence.json').read_text())
-    assert root['rung3']['matched']
-    assert joined['lead_suite_exit'] == (0 if root['rung3']['passed'] else 3)
+    assert owner['compiler_sha256']==root['compiler_sha256']
+    stage = root['rung3']
+    assert stage['matched'] and stage['debug_inline']['stock']==stage['debug_inline']['adapter']
+    for suite in ('corpus','parity','debug_inline'):
+        stock, adapter = (stage[suite][k] for k in ('stock','adapter'))
+        assert stock['failures']==adapter['failures']
+        for result in (stock, adapter):
+            assert result['passed']>0 and result['failed']==len(result['failures'])
+            assert result['exit']==(101 if result['failed'] else 0)
+    assert joined['lead_suite_exit'] == (0 if stage['passed'] and not stage['debug_inline']['adapter']['exit'] else 3)
     check_interfaces(check=True)
     audit_pins(joined)
     audit_groups(groups, joined, root)
@@ -185,6 +202,10 @@ def audit_groups(groups, joined, root):
             assert result['failed'] == 0 and result['passed'] > 0, name
         assert wasm == tests[0]['passed'], name
         mutations = proof['mutations']
+        if name=='inline':
+            from seeded import selector_proof
+            assert proof['selection_tests']==3
+            mutations = {**mutations, **selector_proof()}
         assert mutations and all(change['failed'] > 0 for change in mutations.values()), name
         samples = table(base / 'oracle/mutation-sample.tsv')
         files = set()

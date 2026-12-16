@@ -18,7 +18,11 @@ names the producers for linking. The generator calls into ranges on scalar
 family ordinals. Plotting variety and scoring generated cases are consumers
 of ledger data in tests only. The ledger group owns the reduction and replay
 cycle. Engine and capture tests which need that cycle link after ledger.
-The inline group owns the paragraph digest used by its own comparison path.
+The inline group owns the paragraph digest used by its comparison path.
+Its adapter passes both page assets, observation bytes, font and HTML.
+Use lc_inline_digest_inputs to select the pair via shared/digests.lsrk.
+Stage shared.lsrk, digests.lsrk and selector.lsrk as siblings. For a
+single-source build, join them only once alongside inline/compare.lsrk.
 The equivalence group consumes other groups' case lists only in its tests.
 Use a local K producer only for a missing operation, name it in research.md
 and remove it at integration. A host-supplied final answer cannot stand in
@@ -75,6 +79,12 @@ The schema probe imports each source once alongside the unchanged dependencies
 from engine and the base table. No record name or layout changes. Parent
 paths are rejected, so copy the declarations into the scratch build
 directory as a sibling. Plain record imports do not require joining.
+For native owners, import the 28 frozen records directly. The
+[owner experiment](shared/owner-imports.json) checked all 159 fields
+on two independent instances. The six other record publishers include
+functions, which owner imports reject on 3214567e. Keep those operations
+in an ordinary K caller, or join the needed definitions into the owner
+in scratch. A native owner remains a separate build target.
 For a joined build use vendor definitions, shared.lsrk, selected
 groups in manifest order, replay last. Remove sibling imports only from the
 joined build copy. Never concatenate duplicate vendor definitions. Use lc_
@@ -158,5 +168,6 @@ join.txt, including needed vendors. One path per line, # for comments.
 The root automatically drops byte-identical copies. Owner modules and
 tests use the group's separate check. LEAD-NOTES.md carries decisions
 and integration failures. A finished implementation in GROUPS.tsv keeps
-the rung shown by coverage and evidence. The full crate gate can still
-fail on the pinned upstream list.
+the rung shown by coverage and evidence. The paired check requires identical named failures, counts, diagnostics
+and suite exit codes. Run `./check.sh strict` to additionally require the
+stock suites to pass. A stock failure still prevents a rung 3 claim.
