@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-js/prelude/src/lib.rs,42,src,untouched,0,,Admission is synchronous and stateless across sources.
+js/prelude/src/lib.rs,42,src,complete,1,port.lsrk,Four globals and first refusal from js/admit ja_resume. Tests pending.
 js/prelude/tests/seeded.rs,76,test,untouched,0,,Admission is synchronous and stateless across sources.
