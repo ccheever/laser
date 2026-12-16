@@ -79,6 +79,46 @@ native.lsrk	167	1	==	!=	refused	if completed==1: return nt_door(op: 0, dead:, qu
 native.lsrk	168	1	==	!=	refused	if completed==2: return 5
 native.lsrk	168	1	completed==2	true	refused	if completed==2: return 5
 native.lsrk	169	1	==	!=	refused	if completed==5: return 6
+stream.lsrk	6	1	>=	>	refused	requires state.len>=3
+stream.lsrk	12	1	!=	==	refused	if rank!=0:
+stream.lsrk	12	1	rank!=0	false	refused	if rank!=0:
+stream.lsrk	12	1	rank!=0	true	refused	if rank!=0:
+stream.lsrk	13	1	>	>=	SURVIVED	if end>as_u64(dst.len): return -1
+stream.lsrk	13	1	end>as_u64(dst.len)	true	refused	if end>as_u64(dst.len): return -1
+stream.lsrk	13	1	end>as_u64(dst.len)	false	refused	if end>as_u64(dst.len): return -1
+stream.lsrk	13	2	-	+	refused	if end>as_u64(dst.len): return -1
+stream.lsrk	16	1	p>dst.len	true	refused	if p>dst.len: return -1
+stream.lsrk	16	1	p>dst.len	false	refused	if p>dst.len: return -1
+stream.lsrk	16	1	>	>=	SURVIVED	if p>dst.len: return -1
+stream.lsrk	16	2	-	+	refused	if p>dst.len: return -1
+stream.lsrk	17	1	wake	false	refused	if wake:
+stream.lsrk	17	1	wake	true	refused	if wake:
+stream.lsrk	19	1	dst.len-p<2	true	refused	if dst.len-p<2: return -1
+stream.lsrk	19	1	<	<=	SURVIVED	if dst.len-p<2: return -1
+stream.lsrk	19	1	dst.len-p<2	false	refused	if dst.len-p<2: return -1
+stream.lsrk	19	2	-	+	refused	if dst.len-p<2: return -1
+stream.lsrk	22	1	flag	true	refused	if flag: dst[p]=1
+stream.lsrk	22	1	flag	false	refused	if flag: dst[p]=1
+stream.lsrk	23	1	has_url	false	refused	if has_url: dst[p+1]=1
+stream.lsrk	23	1	has_url	true	refused	if has_url: dst[p+1]=1
+stream.lsrk	23	2	+	-	refused	if has_url: dst[p+1]=1
+stream.lsrk	24	2	+	-	refused	p=nt_put(edit dst:, p: p+2, value: id)
+stream.lsrk	25	1	flag	true	refused	if flag: p=nt_put(edit dst:, p:, value: label)
+stream.lsrk	25	1	flag	false	refused	if flag: p=nt_put(edit dst:, p:, value: label)
+stream.lsrk	26	1	has_url	false	refused	if has_url: p=nt_put(edit dst:, p:, value: url)
+stream.lsrk	26	1	has_url	true	refused	if has_url: p=nt_put(edit dst:, p:, value: url)
+stream.lsrk	29	1	n<0	true	refused	if n<0: return n
+stream.lsrk	29	1	<	<=	SURVIVED	if n<0: return n
+stream.lsrk	29	1	n<0	false	refused	if n<0: return n
+stream.lsrk	30	2	+	-	refused	p=p+as_u32(n)
+stream.lsrk	32	1	written==NT_FULL	false	refused	if written==NT_FULL: return -1
+stream.lsrk	32	1	==	!=	refused	if written==NT_FULL: return -1
+stream.lsrk	32	1	written==NT_FULL	true	refused	if written==NT_FULL: return -1
+stream.lsrk	32	2	-	+	refused	if written==NT_FULL: return -1
+stream.lsrk	42	1	>=	>	refused	requires state.len>=3
+stream.lsrk	43	1	==	!=	refused	if nt_batch(edit state:, op: 34)==0: return 0
+stream.lsrk	43	1	nt_batch(edit state:, op: 34)==0	true	refused	if nt_batch(edit state:, op: 34)==0: return 0
+stream.lsrk	43	1	nt_batch(edit state:, op: 34)==0	false	refused	if nt_batch(edit state:, op: 34)==0: return 0
 table.lsrk	9	1	op==8	false	refused	if op==8: return 0
 table.lsrk	9	1	op==8	true	refused	if op==8: return 0
 table.lsrk	10	1	old.len==1 and old[0]==255	false	refused	if old.len==1 and old[0]==255:

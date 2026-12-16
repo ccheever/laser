@@ -1,0 +1,93 @@
+record JvIndex:
+	value: u64
+	ok: bool
+
+record JvNode:
+	raw: u32
+	link: u32
+	tag: u32
+	bits: u64
+	key: u32
+	size: u32
+	off: u32
+	count: u32
+	first: u32
+	last: u32
+	next: u32
+	parent: u32
+	start: u32
+	end: u32
+
+record JvCursor:
+	native: bool
+	at: u32
+	back: u32
+
+record JvType:
+	maximum: u32
+	tag: u32
+	elem: u32
+	first: u32
+	count: u32
+	height: u32
+
+record JvField:
+	name: u32
+	size: u32
+	ty: u32
+
+record JvFrame:
+	ty: u32
+	id: u32
+	index: u32
+	child: u32
+	field: u32
+
+record JvColumn:
+	name: u32
+	size: u32
+	kind: u32
+	offset: u32
+	nullable: bool
+
+record JvLayout:
+	stride: u32
+	mask: u64
+	schema: u64
+	options: u32
+
+record JvView:
+	count: u32
+	flags: u32
+	dir: u32
+	rows: u32
+	pool: u32
+	bytes: u32
+	units: u32
+	id: u64
+
+record JvCell:
+	bits: u64
+	start: u32
+	size: u32
+	null: bool
+
+record JvMeta:
+	key_hash: u64
+	row_rev: u64
+	flags: u32
+
+record JvRow:
+	hash: u64
+	ty: u32
+	at: u32
+	size: u32
+	count: u32
+	live: bool
+
+
+record JvSearch:
+	lo: u32
+	hi: u32
+	slot: u32
+	action: u32

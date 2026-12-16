@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+reflect.lsrk	6	1	false	true	refused	3	if dst.len<32 or base_validate(text)!=as_u64(text.len): return false
+reflect.lsrk	6	1	dst.len<32 or base_validate(text)!=as_u64(text.len)	false	refused	3	if dst.len<32 or base_validate(text)!=as_u64(text.len): return false
+reflect.lsrk	6	1	<	<=	refused	4	if dst.len<32 or base_validate(text)!=as_u64(text.len): return false
+reflect.lsrk	6	1	dst.len<32 or base_validate(text)!=as_u64(text.len)	true	refused	5	if dst.len<32 or base_validate(text)!=as_u64(text.len): return false
+reflect.lsrk	8	1	true	false	refused	5	return true
+reflect.lsrk	19	1	v[0]==1	true	refused	3	if v[0]==1: return size
+reflect.lsrk	20	1	v[0]==2	true	refused	3	if v[0]==2:
+reflect.lsrk	21	1	v[1]==1	false	refused	3	if v[1]==1: return size+1
+reflect.lsrk	24	1	!=	==	refused	3	if v[0]!=3: return 13
+reflect.lsrk	24	1	v[0]!=3	false	refused	4	if v[0]!=3: return 13
+reflect.lsrk	25	1	==	!=	refused	3	if v[2]==4:
+reflect.lsrk	25	1	v[2]==4	false	refused	6	if v[2]==4:
+reflect.lsrk	25	1	v[2]==4	true	refused	5	if v[2]==4:
+reflect.lsrk	26	1	!=	==	refused	3	if v[7]!=0: return 5
+reflect.lsrk	26	1	v[7]!=0	true	refused	5	if v[7]!=0: return 5
+reflect.lsrk	28	1	!=	==	refused	5	if v[3]!=1 or v[5]!=0: return 13
+reflect.lsrk	29	1	v[2]==1 and v[6]==2	false	refused	3	if v[2]==1 and v[6]==2:
+reflect.lsrk	29	1	==	!=	refused	4	if v[2]==1 and v[6]==2:
+reflect.lsrk	29	1	==	!=	refused	5	if v[2]==1 and v[6]==2:
+reflect.lsrk	30	1	!=	==	refused	4	if v[4]!=0: return 6
+reflect.lsrk	30	1	v[4]!=0	false	refused	5	if v[4]!=0: return 6
+reflect.lsrk	33	1	v[4]!=0	true	refused	3	if v[4]!=0: return 13
+reflect.lsrk	33	1	!=	==	refused	3	if v[4]!=0: return 13
+reflect.lsrk	33	1	v[4]!=0	false	refused	5	if v[4]!=0: return 13
+reflect.lsrk	34	1	==	!=	refused	7	if v[2]==1 and v[6]==1: return 12
+reflect.lsrk	35	1	v[2]==2	false	refused	3	if v[2]==2: return 4
+reflect.lsrk	35	1	==	!=	refused	5	if v[2]==2: return 4
+reflect.lsrk	36	1	==	!=	refused	3	if v[2]==3:
+reflect.lsrk	36	1	v[2]==3	false	refused	3	if v[2]==3:
+reflect.lsrk	38	1	v[1]!=2	false	refused	3	if v[1]!=2: return 13
+reflect.lsrk	39	1	==	!=	refused	5	if v[6]==31: return 8
+reflect.lsrk	39	1	v[6]==31	true	refused	6	if v[6]==31: return 8
+reflect.lsrk	40	1	v[6]==13	true	refused	5	if v[6]==13: return 9
+reflect.lsrk	41	1	v[6]==17	true	refused	3	if v[6]==17: return 10
+reflect.lsrk	41	1	v[6]==17	false	refused	4	if v[6]==17: return 10
+reflect.lsrk	47	1	format==4	false	refused	3	if format==4: return kind==1
+reflect.lsrk	47	1	format==4	true	refused	5	if format==4: return kind==1
+reflect.lsrk	48	1	==	!=	refused	5	return format<=5 and kind==2
+reflect.lsrk	53	1	base_validate(source)!=as_u64(source.len)	false	refused	3	if base_validate(source)!=as_u64(source.len): return GM_NONE
+reflect.lsrk	53	1	base_validate(source)!=as_u64(source.len)	true	refused	3	if base_validate(source)!=as_u64(source.len): return GM_NONE

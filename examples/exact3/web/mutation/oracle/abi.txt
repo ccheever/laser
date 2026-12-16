@@ -10,6 +10,7 @@ web_mutation_delivery
 web_mutation_digest
 web_mutation_emit
 web_mutation_error
+web_mutation_first_request
 web_mutation_flat_walk
 web_mutation_gate
 web_mutation_guard_gates
@@ -44,5 +45,6 @@ web_mutation_startup
 web_mutation_tables
 web_mutation_transaction
 web_mutation_unread_router
+web_mutation_view_walk
 web_mutation_walk
 web_mutation_wire

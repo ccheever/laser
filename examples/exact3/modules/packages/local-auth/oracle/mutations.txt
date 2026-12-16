@@ -19,3 +19,5 @@ if active: req[1]=1 => if active: req[1]=0
 if failed: return 30 => if failed: return 0
 strength>2 => strength>=2
 if phase==3: return 14 => if true: return 14
+if queued: return 10 => if queued and auth: return 10
+while i<reason.len: => while i+1<reason.len:

@@ -6,7 +6,7 @@
 //! table of keys links none of it.
 
 use crate::{k, Session};
-use exact_game_core::data::{self, DecodeError};
+use exact_game_core::data::DecodeError;
 use exact_game_core::{Player, PointerPhase, ViewId};
 use exact_game_session::{
     refusal, At, Bindings, DeviceEvent, GamepadAxis, GamepadButton, Held, Pad, PointerButton,
@@ -45,101 +45,167 @@ fn binding_effects<const WHEEL: bool>(
     }
 }
 
-#[inline(always)]
-fn admit<F>(s: &mut Session, apply: F) -> Result<(), Refusal>
-where
-    F: FnOnce(&mut exact_game_session::Session<()>) -> Result<(), Refusal> + 'static,
-{
-    let mut step = 0;
-    let mut stamp: Option<f64> = None;
+fn admit(s: &mut Session, d: k::WebDevice, bytes: Vec<u8>) -> u32 {
+    let bad = k::gw_signal(&d, &bytes).unwrap();
+    let mut stamp = None;
     let mut done = Ok(());
-    let mut action = Some(apply);
+    let mut payload = Some(bytes);
+    let mut step = 0;
     loop {
         step = k::gw_device(
             step,
-            true,
+            bad == 0,
             done.is_err(),
             stamp.is_some(),
             s.world().is_some(),
-            stamp.unwrap_or_default().to_bits(),
+            stamp.unwrap_or(0.0f64).to_bits(),
         )
         .unwrap();
         match step {
-            0 | 6 => return done,
+            0 | 6 => return s.done(done),
             1 => done = s.shared().healthy(),
             2 => stamp = s.take_stamp(),
-            3 => s.defer(stamp.unwrap(), Box::new(action.take().unwrap())),
-            4 => done = action.take().unwrap()(s.shared()),
+            3 => s.queue(
+                stamp.unwrap(),
+                Default::default(),
+                d,
+                payload.take().unwrap(),
+                None,
+            ),
+            4 => done = deliver(s.shared(), d, payload.take().unwrap()),
+            5 => {
+                s.take_stamp();
+                let what = match bad {
+                    1 if d.op == 1 => "a key's code",
+                    1 => "an action's name",
+                    2 => "a pointer button",
+                    3 => "a pointer's phase",
+                    4 => "a standard gamepad sample",
+                    _ => unreachable!(),
+                };
+                done = Err(refusal::decode_error(invalid(0, what)));
+            }
             _ => unreachable!(),
         }
     }
 }
 
-fn invalid_control(s: &mut Session, what: &'static str) -> Refusal {
-    if k::gw_device(0, false, false, false, false, 0).unwrap() == 5 {
-        s.take_stamp();
-    }
-    refusal::decode_error(invalid(0, what))
+fn button_at(code: u32) -> PointerButton {
+    use PointerButton::*;
+    [Left, Middle, Right, Back, Forward][code as usize]
 }
 
-fn text(s: &mut Session, what: &'static str) -> Result<String, Refusal> {
-    let bytes = std::mem::take(&mut s.bytes);
-    if !k::gd_utf8(&bytes).map_err(|_| refusal::alloc_failed())? {
-        return Err(invalid_control(s, what));
-    }
-    Ok(String::from_utf8(bytes).unwrap())
-}
-
-pub fn key(s: &mut Session, down: bool) -> u32 {
-    let done = text(s, "a key's code")
-        .and_then(|code| admit(s, move |sh| sh.device(DeviceEvent::Key(code, down))));
-    s.done(done)
-}
-
-fn pointer_button(s: &mut Session, code: u32) -> Result<PointerButton, Refusal> {
-    use PointerButton::{Back, Forward, Left, Middle, Right};
-    if !k::gw_control(0, code, 0).unwrap() {
-        return Err(invalid_control(s, "a pointer button"));
-    }
-    Ok([Left, Middle, Right, Back, Forward][code as usize])
-}
-
-pub fn button(s: &mut Session, button: u32, down: bool) -> u32 {
-    let done = pointer_button(s, button)
-        .and_then(|button| admit(s, move |sh| sh.device(DeviceEvent::Button(button, down))));
-    s.done(done)
-}
-
-pub fn pointer(s: &mut Session, at: [f64; 2], origin: [f64; 2], phase: u32) -> u32 {
+pub(super) fn deliver(
+    sh: &mut exact_game_session::Session<()>,
+    d: k::WebDevice,
+    bytes: Vec<u8>,
+) -> Result<(), Refusal> {
     use PointerPhase::{Cancel, Down, Move, Up};
-    let done = match k::gw_control(1, phase, 0)
-        .unwrap()
-        .then(|| &[Down, Move, Up, Cancel][phase as usize])
-    {
-        Some(&phase) => {
-            let at = At {
-                view: ViewId(0),
-                at,
-                origin,
-                ratio: 1.0,
-                phase,
-            };
-            admit(s, move |sh| sh.device(DeviceEvent::Pointer(at)))
-        }
-        None => Err(invalid_control(s, "a pointer's phase")),
-    };
-    s.done(done)
+    let flag = d.flag != 0;
+    let xy = [f64::from_bits(d.x), f64::from_bits(d.y)];
+    let zw = [f64::from_bits(d.z), f64::from_bits(d.w)];
+    match d.op {
+        1 => sh.device(DeviceEvent::Key(String::from_utf8(bytes).unwrap(), flag)),
+        2 => sh.device(DeviceEvent::Button(button_at(d.code), flag)),
+        3 => sh.device(DeviceEvent::Pointer(At {
+            view: ViewId(0),
+            at: xy,
+            origin: zw,
+            ratio: 1.0,
+            phase: [Down, Move, Up, Cancel][d.code as usize],
+        })),
+        4 => sh.device(DeviceEvent::Action(String::from_utf8(bytes).unwrap(), flag)),
+        5 => sh.device(DeviceEvent::Focus(flag)),
+        6 => sh.device(DeviceEvent::PointerLock(flag)),
+        7 => sh.device(DeviceEvent::Motion(xy)),
+        8 => sh.device(DeviceEvent::Wheel(xy)),
+        9 => sh.wheel_scaled(xy, zw),
+        10 => sh.canvas_wheel(xy, zw),
+        11 => sh.host_pad(d.index, Pad::Joined(Player(0))),
+        12 => sh.host_pad(d.index, Pad::Left),
+        13 => sh.host_pad(
+            d.index,
+            Pad::Button(GamepadButton::ALL[d.code as usize], flag),
+        ),
+        14 => sh.host_pad(
+            d.index,
+            Pad::standard_axis(
+                GamepadAxis::ALL[d.code as usize],
+                f32::from_bits(d.x as u32),
+            ),
+        ),
+        15 => sh.virtual_motion(xy),
+        _ => unreachable!(),
+    }
 }
-
+fn sample(op: u32, index: u32, code: u32, on: bool) -> k::WebDevice {
+    k::WebDevice {
+        op,
+        index,
+        code,
+        flag: on.into(),
+        ..Default::default()
+    }
+}
+fn pair(op: u32, code: u32, xy: [f64; 2], zw: [f64; 2]) -> k::WebDevice {
+    k::WebDevice {
+        op,
+        code,
+        x: xy[0].to_bits(),
+        y: xy[1].to_bits(),
+        z: zw[0].to_bits(),
+        w: zw[1].to_bits(),
+        ..Default::default()
+    }
+}
+pub fn key(s: &mut Session, down: bool) -> u32 {
+    let bytes = std::mem::take(&mut s.bytes);
+    admit(s, sample(1, 0, 0, down), bytes)
+}
+pub fn button(s: &mut Session, button: u32, down: bool) -> u32 {
+    admit(s, sample(2, 0, button, down), vec![])
+}
+pub fn pointer(s: &mut Session, at: [f64; 2], origin: [f64; 2], phase: u32) -> u32 {
+    admit(s, pair(3, phase, at, origin), vec![])
+}
 pub fn action(s: &mut Session, down: bool) -> u32 {
-    let done = text(s, "an action's name")
-        .and_then(|name| admit(s, move |sh| sh.device(DeviceEvent::Action(name, down))));
-    s.done(done)
+    let bytes = std::mem::take(&mut s.bytes);
+    admit(s, sample(4, 0, 0, down), bytes)
 }
-
 pub fn focus(s: &mut Session, focused: bool) -> u32 {
-    let done = admit(s, move |sh| sh.device(DeviceEvent::Focus(focused)));
-    s.done(done)
+    admit(s, sample(5, 0, 0, focused), vec![])
+}
+pub fn lock(s: &mut Session, on: bool) -> u32 {
+    admit(s, sample(6, 0, 0, on), vec![])
+}
+pub fn motion(s: &mut Session, delta: [f64; 2]) -> u32 {
+    admit(s, pair(7, 0, delta, [0.; 2]), vec![])
+}
+pub fn wheel(s: &mut Session, delta: [f64; 2]) -> u32 {
+    admit(s, pair(8, 0, delta, [0.; 2]), vec![])
+}
+pub fn wheel_scaled(s: &mut Session, delta: [f64; 2], factors: [f64; 2]) -> u32 {
+    admit(s, pair(9, 0, delta, factors), vec![])
+}
+pub fn canvas_wheel(s: &mut Session, delta: [f64; 2], factors: [f64; 2]) -> u32 {
+    admit(s, pair(10, 0, delta, factors), vec![])
+}
+pub fn pad_join(s: &mut Session, index: u32) -> u32 {
+    admit(s, sample(11, index, 0, false), vec![])
+}
+pub fn pad_leave(s: &mut Session, index: u32) -> u32 {
+    admit(s, sample(12, index, 0, false), vec![])
+}
+pub fn pad_button(s: &mut Session, index: u32, button: u32, down: bool) -> u32 {
+    admit(s, sample(13, index, button, down), vec![])
+}
+pub fn pad_axis(s: &mut Session, index: u32, axis: u32, value: f32) -> u32 {
+    let mut d = sample(14, index, axis, false);
+    d.x = value.to_bits().into();
+    admit(s, d, vec![])
+}
+pub fn virtual_motion(s: &mut Session, delta: [f64; 2]) -> u32 {
+    admit(s, pair(15, 0, delta, [0.; 2]), vec![])
 }
 
 pub fn rebind(s: &mut Session) -> u32 {
@@ -243,57 +309,6 @@ macro_rules! export_devices {
     };
 }
 
-pub fn lock(s: &mut Session, on: bool) -> u32 {
-    let done = admit(s, move |sh| sh.device(DeviceEvent::PointerLock(on)));
-    s.done(done)
-}
-pub fn motion(s: &mut Session, delta: [f64; 2]) -> u32 {
-    let done = admit(s, move |sh| sh.device(DeviceEvent::Motion(delta)));
-    s.done(done)
-}
-pub fn wheel(s: &mut Session, delta: [f64; 2]) -> u32 {
-    let done = admit(s, move |sh| sh.device(DeviceEvent::Wheel(delta)));
-    s.done(done)
-}
-
-pub fn wheel_scaled(s: &mut Session, delta: [f64; 2], factors: [f64; 2]) -> u32 {
-    let done = admit(s, move |sh| sh.wheel_scaled(delta, factors));
-    s.done(done)
-}
-
-pub fn canvas_wheel(s: &mut Session, delta: [f64; 2], factors: [f64; 2]) -> u32 {
-    let done = admit(s, move |sh| sh.canvas_wheel(delta, factors));
-    s.done(done)
-}
-
-pub fn pad_join(s: &mut Session, index: u32) -> u32 {
-    pad_sample(s, index, Some(Pad::Joined(Player(0))))
-}
-
-pub fn pad_leave(s: &mut Session, index: u32) -> u32 {
-    pad_sample(s, index, Some(Pad::Left))
-}
-
-pub fn pad_button(s: &mut Session, index: u32, button: u32, down: bool) -> u32 {
-    let sample = k::gw_control(2, button, 0)
-        .unwrap()
-        .then(|| Pad::Button(GamepadButton::ALL[button as usize], down));
-    pad_sample(s, index, sample)
-}
-
-pub fn pad_axis(s: &mut Session, index: u32, axis: u32, value: f32) -> u32 {
-    let sample = k::gw_control(3, axis, value.to_bits())
-        .unwrap()
-        .then(|| Pad::standard_axis(GamepadAxis::ALL[axis as usize], value));
-    pad_sample(s, index, sample)
-}
-
-fn pad_sample(s: &mut Session, index: u32, sample: Option<Pad>) -> u32 {
-    let sample = sample.ok_or_else(|| invalid_control(s, "a standard gamepad sample"));
-    let done = sample.and_then(|pad| admit(s, move |sh| sh.host_pad(index, pad)));
-    s.done(done)
-}
-
 #[derive(Clone, Default, exact_game_core::Data)]
 pub struct Physical {
     #[data(owned)]
@@ -307,42 +322,46 @@ pub struct Physical {
 }
 
 pub fn pad_resume(s: &mut Session) -> u32 {
-    let sample = data::decode::<Physical>(&s.bytes).map_err(refusal::decode_error);
-    let done = sample.and_then(|sample| {
+    let done = (|| {
+        let status = k::gw_sample(&s.bytes, 0, &mut []).map_err(|_| refusal::alloc_failed())?;
+        let n = status >> 8;
+        match status & 255 {
+            0 => {}
+            10 => {
+                s.take_stamp();
+                return Err(refusal::decode_error(invalid(0, "a pointer button")));
+            }
+            code => {
+                return Err(refusal::decode_error(crate::event::error(
+                    code as u32,
+                    n as usize,
+                    0,
+                )))
+            }
+        }
         let mut held = Vec::new();
-        let mut keys: Vec<_> = sample.keys.into_iter().map(Some).collect();
-        let mut actions: Vec<_> = sample.actions.into_iter().map(Some).collect();
-        let count = |n: usize| {
-            u32::try_from(k::gw_extent(n as u64, 0).unwrap()).map_err(|_| refusal::alloc_failed())
-        };
-        let sizes = [
-            count(keys.len())?,
-            count(actions.len())?,
-            count(sample.buttons.len())?,
-            count(sample.pads.len())?,
-        ];
-        for cursor in 0.. {
-            let req = k::gw_physical(cursor, sizes[0], sizes[1], sizes[2], sizes[3]).unwrap();
-            let i = (req >> 32) as usize;
-            match req as u32 {
-                1 => held.push(Held::Key(keys[i].take().unwrap())),
-                2 => held.push(Held::Action(actions[i].take().unwrap())),
-                3 => held.push(Held::Button(pointer_button(s, sample.buttons[i])?)),
-                4 => {
-                    let [index, bits] = sample.pads[i];
-                    held.push(Held::Pad(index, Player(0)));
-                    let mut buttons = [0; 17];
-                    let n = k::gw_buttons(bits, &mut buttons).unwrap();
-                    for &which in &buttons[..n as usize] {
-                        held.push(Held::PadButton(index, GamepadButton::ALL[which as usize]));
-                    }
-                }
-                5 => break,
-                _ => unreachable!(),
+        let mut rows = vec![k::WebControl::default(); n.min(1 << 24) as usize];
+        for start in (0..n).step_by(1 << 24) {
+            let count = (n - start).min(rows.len() as u64) as usize;
+            let batch = &mut rows[..count];
+            assert_eq!(k::gw_sample(&s.bytes, start, batch).unwrap(), status);
+            for r in batch {
+                let name = || {
+                    String::from_utf8(s.bytes[r.first as usize..][..r.second as usize].to_vec())
+                        .unwrap()
+                };
+                held.push(match r.op {
+                    1 => Held::Key(name()),
+                    2 => Held::Action(name()),
+                    3 => Held::Button(button_at(r.first)),
+                    4 => Held::Pad(r.first, Player(0)),
+                    5 => Held::PadButton(r.first, GamepadButton::ALL[r.second as usize]),
+                    _ => unreachable!(),
+                });
             }
         }
         s.shared().resume_physical(held)
-    });
+    })();
     s.done(done)
 }
 
@@ -366,9 +385,4 @@ macro_rules! export_virtual_controls {
             devices_virtual_motion(s, x: f64, y: f64) -> u32 = $crate::devices::virtual_motion(s, [x, y]);
         }
     };
-}
-
-pub fn virtual_motion(s: &mut Session, delta: [f64; 2]) -> u32 {
-    let done = admit(s, move |sh| sh.virtual_motion(delta));
-    s.done(done)
 }

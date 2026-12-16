@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+audio.lsrk	21	1	and	or	refused	1	return not s.stopped and not s.disabled and s.foreground and not s.opened and s.retry!=0
+audio.lsrk	31	1	false	true	refused	2	return GaAudio(reconnects: 0, failures: 0, backoff: ga_initial, retry: 0, foreground: false, started: false, opened: false, stopped: false, disabled: false, request: 0)
+audio.lsrk	31	1	false	true	refused	2	return GaAudio(reconnects: 0, failures: 0, backoff: ga_initial, retry: 0, foreground: false, started: false, opened: false, stopped: false, disabled: false, request: 0)
+audio.lsrk	31	1	false	true	refused	2	return GaAudio(reconnects: 0, failures: 0, backoff: ga_initial, retry: 0, foreground: false, started: false, opened: false, stopped: false, disabled: false, request: 0)
+audio.lsrk	37	1	a.stopped and op!=5	false	refused	1	if a.stopped and op!=5: return a
+audio.lsrk	37	1	and	or	refused	1	if a.stopped and op!=5: return a
+audio.lsrk	37	1	!=	==	refused	2	if a.stopped and op!=5: return a
+audio.lsrk	38	1	op==1 or op==2	true	refused	2	if op==1 or op==2:
+audio.lsrk	38	1	op==1 or op==2	false	refused	2	if op==1 or op==2:
+audio.lsrk	39	1	a.foreground==(op==2)	true	refused	2	if a.foreground==(op==2): return a
+audio.lsrk	41	1	not	(removed)	refused	2	if not a.foreground: a.request=2
+audio.lsrk	42	1	a.opened	false	refused	1	else if a.opened: a.request=3
+audio.lsrk	44	1	==	!=	refused	1	if op==3:
+audio.lsrk	45	1	a.disabled	false	refused	1	if a.disabled: return a
+audio.lsrk	53	1	step==1	false	refused	2	if step==1:
+audio.lsrk	53	1	==	!=	refused	1	if step==1:
+audio.lsrk	55	1	step==2	false	refused	2	else if step==2:
+audio.lsrk	56	1	a.started	true	refused	1	if a.started: a.request=7
+audio.lsrk	57	1	step==3	false	refused	1	else if step==3:
+audio.lsrk	59	1	step==4	false	refused	2	else if step==4:
+audio.lsrk	60	1	reply!=0	true	refused	2	if reply!=0: a.request=9
+audio.lsrk	61	1	step==5	false	refused	1	else if step==5:
+audio.lsrk	61	1	step==5	true	refused	2	else if step==5:
+audio.lsrk	62	1	reply==2	true	refused	2	if reply==2: a.disabled=true
+audio.lsrk	68	1	==	!=	refused	1	else if step==7:
+audio.lsrk	70	1	step==8	true	refused	2	else if step==8: a.request=11
+audio.lsrk	70	1	==	!=	refused	1	else if step==8: a.request=11
+audio.lsrk	72	1	step==10	true	refused	1	else if step==10:
+audio.lsrk	75	1	==	!=	refused	2	else if step==11:
+audio.lsrk	75	1	step==11	false	refused	1	else if step==11:
+audio.lsrk	75	1	step==11	true	refused	1	else if step==11:
+audio.lsrk	76	1	reply==0	true	refused	2	if reply==0: a.started=true
+audio.lsrk	76	1	reply==0	false	refused	2	if reply==0: a.started=true
+audio.lsrk	78	1	step==12	true	refused	1	else if step==12:
+audio.lsrk	84	1	a.foreground	true	refused	2	if a.foreground: a.request=5
+audio.lsrk	85	1	step==13	false	refused	1	else if step==13: return ga_failure(a)
+audio.lsrk	90	1	reply==0	true	refused	1	if reply==0:
+audio.lsrk	92	1	true	false	refused	1	a.opened=true
+audio.lsrk	96	1	step==18	false	refused	2	else if step==18: a.request=19
+audio.lsrk	97	1	step==19	true	refused	3	else if step==19: return ga_failure(a)

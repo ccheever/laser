@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -52,7 +53,7 @@ def run(*args, cwd=None, refuse=False, answer_fault=None):
     p = subprocess.run(args, env=child, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     evidence["commands"].append([label, p.returncode])
     if ((p.returncode != 0) != bool(refuse or answer_fault)
-            or (refuse and "FAIL test_" not in p.stdout+p.stderr)
+            or (refuse and p.returncode != 1)
             or (answer_fault and ("test answers ... FAILED" not in p.stdout
                                  or "assertion" not in p.stdout))):
         (work/"failure.log").write_text(label+"\n"+p.stdout+"\n"+p.stderr)
@@ -77,9 +78,17 @@ def stock():
 
 def test(code, vectors):
     file = work / "cases.lsrk"
-    file.write_text(code+"\n"+replay(vectors))
-    result = json.loads(run(laser,"test",file,"--json"))
+    file.write_text(native(code,work)+"\n"+replay(vectors))
+    result = json.loads(run(laser,"test",file,"--native-timeout-ms","3600000","--json"))
     assert result["ok"] and result["passed"] > 0, result
+    assert result["test_report_version"]==2 and not result["entry_errors"]
+    entry,=result["entries"]
+    assert entry["path"]==str(file) and entry["status"]=="complete",entry
+    expected=re.findall(r"^(?:pub )?fn (test_\w+)\(",file.read_text(),re.M)
+    assert not entry["imported_tests"] and not entry["error"]
+    assert len(expected)==result["passed"] and Counter(expected)==Counter(
+        t["name"] for t in entry["tests"] if t["status"]=="passed")
+    evidence["replay_entry"]=dict(version=2,status=entry["status"],tests=len(expected))
     return result["passed"]
 
 code = Path("vendor/base/codec.lsrk").read_text()+Path("vendor/base/radix.lsrk").read_text()+Path("vendor/base/table.lsrk").read_text()+Path("vendor/base/text.lsrk").read_text()+"\n"+"\n".join(f.read_text() for f in sorted(Path(".").glob("*.lsrk")))
@@ -102,7 +111,6 @@ if mode=="build":
 stock()
 env.pop("TERM_SKIP",None)
 if mode=="check" or mode=="record":
-    import re
     stock_log=cargo("test")
     evidence["reference_passed"]=sum(map(int,re.findall(r"test result: ok\. (\d+) passed",stock_log)))
     assert evidence["reference_passed"]
@@ -251,7 +259,6 @@ run(laser,"build",work/"cases.lsrk","--target=wasm32","--release","--lean","-o",
 evidence["wasm"] = int(run("node","oracle/wasm.js",work/"terminal.wasm"))
 assert evidence["wasm"]==count
 from adapter import adapt
-import re
 env["TERM_LIB"] = str(work)
 (crate/"examples/harvest.rs").unlink()
 adapt(crate, work)
@@ -303,7 +310,11 @@ for label,(old,new) in seeds.items():
     mutated = code.replace(target,target.replace(old,new))
     file = work/("fault_"+label+".lsrk")
     file.write_text(subset(mutated,vectors,name))
-    run(laser,"test",file,refuse=True)
+    fault=json.loads(run(laser,"test",file,"--native-timeout-ms","3600000","--json",refuse=True))
+    assert fault["test_report_version"]==2 and not fault["ok"] and fault["failed"]>0, label
+    entry,=fault["entries"]
+    assert not fault["entry_errors"] and entry["status"]=="complete" and entry["path"]==str(file),label
+    assert any(t["status"]=="failed" and t["name"].startswith("test_") for t in entry["tests"]),label
     evidence["rung2"]["mutations_refused"].append(label)
 (work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 print(evidence["rung1"],evidence["rung2"])
