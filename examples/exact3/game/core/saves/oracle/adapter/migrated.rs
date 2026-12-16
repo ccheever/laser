@@ -21,14 +21,14 @@
         caps.bytes(bytes);
     }
     let mut tags=vec![0;descriptors.len()/3];
-    let mut dst=vec![0;bytes.len()+256];
+    let mut dst=vec![0;save_capacity(bytes.len().saturating_add(256))];
     loop {
         let r=crate::ks::gc_saves_write(identity.logic,identity.content,p.hz,p.tick,p.seed,
             args_shape.as_bytes(),&arguments,&sealed,p.allocator,columns,&descriptors,
             &shapes,&values,&[],false,false,true,input.as_bytes(),
             p.messages,p.cues,p.digest,caps.as_bytes(),&mut tags,&mut dst).unwrap();
         if r.status==3 {
-            dst.resize(dst.len()*2,0);
+            dst.resize(save_grow(dst.len(),0)?,0);
             continue;
         }
         assert_eq!(r.status,0);

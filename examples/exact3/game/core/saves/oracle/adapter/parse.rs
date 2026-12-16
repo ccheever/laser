@@ -47,8 +47,8 @@
                     assert!(next>scratch.len());
                     scratch=Scratch::new(next);
                 }
-                12 => rows=Scratch::new(save_loan((usize::try_from(p.detail).unwrap() * 3).max(rows.len()*2))?),
-                13 => nodes=Scratch::new(save_loan(nodes.len()*2)?),
+                12 => rows=Scratch::new(save_grow(rows.len(),usize::try_from(p.detail).unwrap().saturating_mul(3))?),
+                13 => nodes=Scratch::new(save_grow(nodes.len(),0)?),
                 _ => break p,
             }
         };

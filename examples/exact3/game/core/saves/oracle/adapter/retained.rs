@@ -61,14 +61,14 @@
         let cues=crate::data::encode(&outbox.cues);
         let caps=self.save_caps();
         let mut tags=vec![0;entries.len()/3];
-        let mut dst=vec![0;values.as_bytes().len()+shapes.as_bytes().len()+256];
+        let mut dst=vec![0;save_capacity(values.as_bytes().len().saturating_add(shapes.as_bytes().len()).saturating_add(256))];
         loop {
             let result=k::gc_saves_write(self.identity.logic,self.identity.content,
                 schema.registration.hz,world.tick,world.seed,shape.as_bytes(),current,setup,allocator.as_bytes(),save_count(schema.saved.len()),&entries,
                 shapes.as_bytes(),values.as_bytes(),&omit,COMPRESS,content_bytes,false,&pending[..size as usize],
                 &messages,&cues,outbox.digest,&caps,&mut tags,&mut dst).unwrap();
             if result.status==3 {
-                dst.resize(dst.len()*2,0);
+                dst.resize(save_grow(dst.len(),0).expect("a save fits in 32 bits"),0);
                 continue;
             }
             assert_eq!(result.status,0);
