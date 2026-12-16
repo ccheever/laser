@@ -1,7 +1,7 @@
 file	line	class	was	became	result	seconds	source
-select.lsrk	46	1	not	(removed)	refused	4	if target.len<5 or not target.eq_at(0,b"node "): return SesInspectTarget(tag: 0, x: 0, y: 0)
-select.lsrk	50	1	base_compare(a: host, b: b"web")!=0	false	refused	5	if base_compare(a: host, b: b"web")!=0: return SesInspectTarget(tag: 5, x: 0, y: 0)
-select.lsrk	74	1	selected	true	refused	4	if selected: return 2
-select.lsrk	87	1	base_compare(a: host, b: b"ios")==0	false	refused	5	if base_compare(a: host, b: b"ios")==0: return 1
-select.lsrk	126	1	==	!=	refused	4	if tag==2: return host_stale(component: reason==1, file:, before: revision, after:, edit dst:)
-select.lsrk	130	1	has_id	false	refused	5	if has_id:
+select.lsrk	46	1	not	(removed)	refused	3	if target.len<5 or not target.eq_at(0,b"node "): return SesInspectTarget(tag: 0, x: 0, y: 0)
+select.lsrk	50	1	base_compare(a: host, b: b"web")!=0	false	refused	3	if base_compare(a: host, b: b"web")!=0: return SesInspectTarget(tag: 5, x: 0, y: 0)
+select.lsrk	74	1	selected	true	refused	3	if selected: return 2
+select.lsrk	87	1	base_compare(a: host, b: b"ios")==0	false	refused	3	if base_compare(a: host, b: b"ios")==0: return 1
+select.lsrk	126	1	==	!=	refused	3	if tag==2: return host_stale(component: reason==1, file:, before: revision, after:, edit dst:)
+select.lsrk	130	1	has_id	false	refused	3	if has_id:

@@ -1,7 +1,7 @@
 file	line	class	was	became	result	seconds	source
-style.lsrk	33	1	>	>=	refused	4	if start>end or end>source.len: return -3
-style.lsrk	34	1	start<source.len and (source[start]&192)==128	true	refused	5	if start<source.len and (source[start]&192)==128: return -3
-style.lsrk	127	1	==	!=	refused	4	else if tag==4:
-style.lsrk	130	1	tag==5	true	refused	4	else if tag==5:
-style.lsrk	146	1	result!=0	false	refused	5	if result!=0: return result
-style.lsrk	181	1	winner>n	true	refused	4	if winner>n: return false
+style.lsrk	33	1	>	>=	refused	3	if start>end or end>source.len: return -3
+style.lsrk	34	1	start<source.len and (source[start]&192)==128	true	refused	3	if start<source.len and (source[start]&192)==128: return -3
+style.lsrk	127	1	==	!=	refused	3	else if tag==4:
+style.lsrk	130	1	tag==5	true	refused	3	else if tag==5:
+style.lsrk	146	1	result!=0	false	refused	3	if result!=0: return result
+style.lsrk	181	1	winner>n	true	refused	3	if winner>n: return false

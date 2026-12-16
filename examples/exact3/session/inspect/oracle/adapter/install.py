@@ -144,7 +144,8 @@ def style(s):
 
 def prepare(tree,work,dest,run):
     work.mkdir(exist_ok=True)
-    for sub in ("session/src","session/tests","cli/tests/support"):
+    for sub in ("session/src","session/tests","cli/tests/support","apps/forma-starter",
+                "contract/cli/tests/fixtures/standard_modules","session/ios/tests/call-fixture"):
         shutil.copytree(tree/sub,work/sub,dirs_exist_ok=True)
     session=work/"session"
     src=session/"src"

@@ -93,3 +93,12 @@ The four assigned test files are compared byte for byte with the original.
 The helper and two additional fixtures have hardcoded temporary roots
 redirected to scratch. Keep the full package results separate from
 individual targets and ignored reruns. Each command records its own log.
+
+For a cross-group check, `./check.sh joined` calls the lead's assembler
+and runs only the inspection cases against that full production module
+on all targets. The result goes in joined.json. This uses a default Wasm
+stack. The root driver separately owns the all-group suite.
+
+The scaffolding includes 545 lines under oracle/adapter and 1,480 lines
+in the other Rust, Python, JavaScript and K harness files at this stage,
+excluding vectors and build products. None contributes to ported lines.

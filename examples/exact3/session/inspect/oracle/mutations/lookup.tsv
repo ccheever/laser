@@ -1,7 +1,7 @@
 file	line	class	was	became	result	seconds	source
-lookup.lsrk	10	1	host[i]==35	true	refused	4	if host[i]==35:
-lookup.lsrk	32	1	not	(removed)	refused	4	if not explicit and ses_inspect_family(host)==1: return 3
-lookup.lsrk	73	1	kind==2	false	refused	4	else if kind==2:
-lookup.lsrk	116	1	labeled==0	false	refused	4	else if labeled==0: ses_inspect_put(edit w:, edit dst:, s: b"absent")
-lookup.lsrk	134	1	nodes.len==0	true	refused	4	if nodes.len==0: ses_inspect_put(edit w:, edit dst:, s: b" is a declaration with no node mounted now")
+lookup.lsrk	10	1	host[i]==35	true	refused	2	if host[i]==35:
+lookup.lsrk	32	1	not	(removed)	refused	3	if not explicit and ses_inspect_family(host)==1: return 3
+lookup.lsrk	73	1	kind==2	false	refused	3	else if kind==2:
+lookup.lsrk	116	1	labeled==0	false	refused	3	else if labeled==0: ses_inspect_put(edit w:, edit dst:, s: b"absent")
+lookup.lsrk	134	1	nodes.len==0	true	refused	3	if nodes.len==0: ses_inspect_put(edit w:, edit dst:, s: b" is a declaration with no node mounted now")
 lookup.lsrk	135	1	r.pos<nodes.len	false	refused	4	while r.pos<nodes.len:
