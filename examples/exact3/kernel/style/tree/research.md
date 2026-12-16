@@ -222,7 +222,7 @@ still passed on native O3, ASan and UBSan, Pilot and Node. The Wasm
 proof retained 333 sites and approved 630. Eleven production sweeps
 covered 431 seeds. Eight equivalent changes are listed separately.
 
-## Joined check on 3214567e
+## Earlier joined check on 3214567e
 
 The tree run matched 41,000 fixed records across the joined library,
 including 741 for this group. All 1,764 tests passed on optimized
@@ -258,7 +258,11 @@ to the new single-argument calc projection. The local adapter drops the
 obsolete argument only in the temporary overlay. Both calls expect the
 input tree in preorder. No dependency source in the checkout changed.
 
-[observed] The tree previously made a cross-language round trip for
+[observed] An [early diagnostic](oracle/early-chain.json) before the
+retained projection had a 593.93% increase in paired median chain
+time. That run matched 741 examples but omitted the source digest.
+It prompted a closer look at calls across the boundary. The tree
+previously made a cross-language round trip for
 each ancestor and then re-read properties for each candidate. The
 new numeric row stores the masks, web and neutral candidates, typed
 font selectors and three child or parent predicates. The graph links
@@ -282,7 +286,92 @@ removing that colon.
 fallback workload and a 32-node chain. The latter builds, clones,
 walks and releases 1,000 trees per sample after 50 warmups. Each
 visit reads the inherited text color, source and author flag.
-[Raw timings and RSS](baseline.json) show a paired median of −32.95%
+[Raw timings and RSS](oracle/first-chain.json) show a paired median of −32.95%
 for the chain and −15.19% for fallback. Median chain RSS was 3 MiB
 for both processes. This includes the typed adapters. Scheduling
 noise and the narrow tree shape preclude a general performance claim.
+
+## Composition
+
+[observed] The first integrated projection run passed the 153 style
+and 30 SVG tests. All 30 adapter omissions and 240 targeted changes
+were detected. The initial resolve sweep exposed a case missing from
+the focused replay. Checking only set and written together let a
+reader confuse them. The replay now follows an explicit unset to
+the parent and compares the entire false result against zero.
+
+The new composition stage computes the whole inherited source
+snapshot in one K call. It uses shared/props.lsrk and clones the
+staging words into the output only on success. The typed clone
+retains its own written mask. The reference checks include an empty
+fallback and an inherited text color. Private checks exercise
+publication and rollback, all 256 requests at once, an overridden
+local row and a sparse document source. The first hand-built test
+file omitted the existing ks_tree_copy and got LSR0102. Including
+it through the regular source selection fixed the test build.
+
+For the second measurement the same chain also requests a computed
+style snapshot at each node, comparing the returned mask and color
+to the individual color read. Keep both runs separate. Neither
+controls for other writers' changes or machine load.
+
+[observed] In the [second benchmark](baseline.json) the chain took
+107.19 ms in stock Rust and 102.05 ms integrated, measured as separate
+medians. Median paired change was −0.86%. The second through eighth
+ordered changes spanned −14.91% to +2.68%. Repeating the stock binary
+as a control gave −0.75%, spanning −7.01% to +15.87% on the same rule.
+With nine independent continuous pairs those order statistics would
+give 96.1% coverage for a median. Shared load may correlate samples.
+Peak RSS medians were 3 MiB each. For CSS fallback the paired change
+was −13.01% (−41.14% to −11.00%), with peak RSS rising from 1.5 to
+2.25 MiB. That workload measures the joined library and exercises no
+tree traversal. The chain result leaves performance parity unresolved.
+
+[observed] The projection adds a fixed row, color tag and payload per
+node alongside the typed carriers. The plan uses 520 u64 words on
+each side of the ABI plus 256 local ID bytes in K. The output holds
+handles into live stores. It does not extend their lifetimes. Whole
+process RSS cannot isolate the cost of those arrays or count drops.
+
+[observed] The first composition sweep missed three meaningful changes.
+With an empty request the loop did no work, so a bad origin or truncated
+node buffer could pass unchecked. The new private test verifies refusal
+and an unchanged sentinel. A document source with no corresponding local
+row distinguishes the node-only mask guard. The final [sampled changes](oracle/sweep-results.tsv)
+on the three new modules caught 115 of 120 with no timeouts. The five
+remaining changes have [equivalence arguments](mutation-survivors.tsv).
+The earlier eleven modules retain their [historical counts](oracle/sweeps.tsv).
+These samples cover at most 40 changes per module. They are separate
+from the targeted negative tests.
+
+## Remaining ownership
+
+[observed] No private dependency copy was needed. The tree uses the
+joined color, property snapshot, environment and relative providers
+and the existing numeric and base snapshots. The local ID table and
+compacted child storage replace the original map and lists. The
+adapter owns backing allocations, constructs public choices, holds
+typed properties and optional payloads, and borrows StyleProps for
+the caller. It still calls the typed unit provider, synchronizes
+OnceLock cells, clones or drops registry holders and invokes the
+capturing reader. The private Debug output changes. A portable
+Slice has u32 length, bounding the two-word node store to at most
+2,147,483,647 nodes and the combined child store to u32::MAX words.
+No paging or larger-input equivalence has been demonstrated.
+
+## Replay verification
+
+[observed] The first combined composition check passed 63 native tests
+and then stopped with this output from the Wasm test build.
+
+```
+error: wasm32 Lean certify gate failed (795/1239 sites Lean-certified)
+tree_tests.test_ks_tree_compose_edges (function 170), declared on K line 2333: Lean cutpoint check failed. Function not proved. See loops on K lines 2344, 2345, 2349, 2382.
+```
+
+Moving the inner ordered scan into ks_tt_plan_rows kept both boundary
+checks and every ID assertion. The focused Wasm proof then approved
+819 of 1,240 sites. The production library was unchanged. The public
+session comparison also emits each value from the complete computed
+snapshot alongside the individually resolved row. This distinguishes
+two transfers that set the same mask but copy different values.

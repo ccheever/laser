@@ -9,6 +9,9 @@ fn chain(ops: &[StyleOp]) -> u64 {
     for n in copy.preorder_nodes() {
         let id = StyleId::TextColor;
         let ColorValue::Fixed(Color(raw)) = n.text_color() else { panic!() };
+        let copied = black_box(n.computed_style(StyleMask::of(id)));
+        assert!(copied.mask.has(id));
+        assert_eq!(copied.text_color, ColorValue::Fixed(Color(raw)));
         total += u64::from(raw) + u64::from(n.source_of(id).unwrap()) + u64::from(n.says(id));
     }
     total

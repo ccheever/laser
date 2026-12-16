@@ -30,6 +30,17 @@ fn ks_tt_compose_cases(s: Slice[u8]) -> bool:
 		pos+=8+v.read_u32_le(4)
 	return pos>0
 
+fn ks_tt_plan_rows(step: u32,plan: KsPropertySnapshot,data: Slice[u64]) -> bool:
+	facets fuel
+	var start: u32=0
+	if step==8: start=1
+	if plan.count!=256-start: return false
+	for i in 0..<plan.count:
+		let row=ks_tree_plan_next(plan:,data: data.take(520),first: i+start)
+		if row.tag!=1 or row.payload!=i+start or row.bits!=1: return false
+	if ks_tree_plan_next(plan:,data: data,first: 256).tag!=0: return false
+	return true
+
 @export_abi
 fn test_ks_tree_compose_edges() -> bool:
 	facets fuel
@@ -77,13 +88,7 @@ fn test_ks_tree_compose_edges() -> bool:
 			let font=ks_tree_plan_next(plan:,data: data.as_slice(),first: 0)
 			if plan.count!=1 or font.tag!=4 or font.payload!=64 or font.bits!=0: return false
 			continue
-		var start: u32=0
-		if step==8: start=1
-		if plan.count!=256-start: return false
-		for i in 0..<plan.count:
-			let row=ks_tree_plan_next(plan:,data: data.as_slice().take(520),first: i+start)
-			if row.tag!=1 or row.payload!=i+start or row.bits!=1: return false
-		if ks_tree_plan_next(plan:,data: data.as_slice(),first: 256).tag!=0: return false
+		if not ks_tt_plan_rows(step:,plan:,data: data.as_slice()): return false
 	return true
 
 // An empty selection never enters the ancestor walk. Validate the

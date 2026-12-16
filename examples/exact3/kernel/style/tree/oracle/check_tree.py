@@ -51,6 +51,9 @@ def workspace(key):
     if integrated:
         import adapter_compat
         adapter_compat.bridge(dest)
+        path = "kernel/style/src/style_tree.rs"
+        tests = (c.rust/path).read_text().split("#[cfg(test)]\nmod tests {", 1)[1]
+        assert tests in (dest/path).read_text()
     return dest/"kernel/style/examples"
 
 def example(key, env):
@@ -63,7 +66,7 @@ def example(key, env):
     c.stage["vectors"] = dict(count=len(data.splitlines()), sha256=hashlib.sha256(data.encode()).hexdigest())
     print(key, c.stage["vectors"], flush=True)
 
-def bypass(env):
+def bypass():
     import subprocess
     exe = c.target/"integrated/release/examples/tree"
     trace = work/"tree.calls"
@@ -86,6 +89,28 @@ def bypass(env):
     assert refused.keys()==required, required-refused.keys()
     return refused
 
+def tree_tests(env):
+    build = c.cargo("integrated","test","--no-run","-p","exact-kernel-style",
+                    "--lib","--message-format=json",env=env)
+    events = [json.loads(line) for line in build.splitlines() if line.startswith("{")]
+    exe, = [e["executable"] for e in events if e.get("executable")
+            and e["target"]["name"]=="exact_kernel_style" and e["profile"]["test"]]
+    names = [line.removesuffix(": test") for line in c.run(exe,"--list").splitlines()
+             if line.startswith("style_tree::tests::") and line.endswith(": test")]
+    assert len(names)==3, names
+    trace = work/"one-test.calls"
+    results = {}
+    for name in names:
+        key = "ks_tree_cache" if "::uikit_" in name else "ks_tree_project"
+        for skip in ("", key):
+            trace.write_text("")
+            out = c.run(exe,"--exact",name,rejected=bool(skip),
+                        env=dict(KS_TRACE_PATH=str(trace),KS_SKIP_K=skip))
+            assert key in trace.read_text().splitlines(), (name,key)
+            assert ("1 failed" if skip else "1 passed") in out, out
+        results[name] = key
+    return results
+
 def validate(ex, env):
     import faults, regressions
     c.stage = stage = report["rung2"]
@@ -104,7 +129,7 @@ def validate(ex, env):
     print("tree replay",len(names),flush=True)
     generated.generated(c.cargo,ex,stage,env)
     c.stage = integrated = report["rung3"]
-    integrated["skipped_calls"] = bypass(env)
+    integrated["skipped_calls"] = bypass()
     print("binding omissions",len(integrated["skipped_calls"]),flush=True)
     integrated["tree_sessions"] = sessions.compare(c.cargo,work,env)
     print("tree sessions",integrated["tree_sessions"],flush=True)
@@ -115,12 +140,16 @@ def validate(ex, env):
     calls = (c.target/"trace_exact-kernel-style").read_text().splitlines()
     integrated["tree_bindings"]=sorted({key for key in calls if key.startswith("ks_tree_")})
     assert {"ks_tree_apply","ks_tree_project","ks_tree_resolve"}<=set(calls)
+    integrated["tree_tests"] = tree_tests(env)
+    print("tree unit test omissions",integrated["tree_tests"],flush=True)
     integrated["dependent"]=regressions.dependent(c.cargo,c.run,work,env)
     print("suites",integrated["overlay"],flush=True)
     c.stage = stage
     stage["mutations"]=faults.validate(c)
     stage["refused"]=[name for item in stage["mutations"].values() for name in item["refused"]]
     print("targeted faults",len(stage["refused"]),flush=True)
+    import sweeps
+    stage["sweeps"]=sweeps.verify()
 
 def check():
     c.stage["base"] = snapshot.validate()

@@ -1,10 +1,18 @@
 # Style tree
 
-Run `./tree/check.sh` in the style directory with the parent
-[check environment](../README.md). This runs the joined library with
-the tree group's focused mutations. Run `./check.sh` to include the
-other mutation lists. See [NOTES](NOTES.md) for the graph protocol
-and [research](research.md) for the generator and failure probes.
+Run `./tree/check.sh` from the style directory with the parent
+[check environment](../README.md) and K_PIN. This checks the production
+join, the tree replays and mutations, the integrated Rust suite and
+exact-svg-file. The group uses the parent join and Cargo helpers directly.
+See [NOTES](NOTES.md) for two parent integration failures and the temporary
+adapter fix. The [group evidence](evidence.json) covers the tree row only.
+
+Run `./tree/check.sh build` for the native and Wasm libraries without
+Rust sources and `./tree/check.sh bench` for [paired samples](baseline.json).
+The latter uses GNU or BSD time. The normal check verifies sampled sweep
+records and reuses targeted results by input digest. For a fresh run of
+all targeted changes together, the coordinator uses
+`KS_JOINED_CHECK=1 ./tree/check.sh` in a disposable copy.
 
 One graph owns the node slots, ID table, child links and roots.
 The caller supplies empty buffers, extends them on request, retains
@@ -13,7 +21,7 @@ has its own copy of every buffer. Traversals own their stacks.
 A node view borrows its graph. The Rust boundary keeps the public
 types, physical allocations, property lists and style payloads. The
 [file](coverage.csv) is partial at rung 3. See the [joined results](evidence.json)
-and the [remaining limits](research.md#joined-check-on-3214567e).
+and the [remaining limits](research.md#remaining-ownership).
 
 | Rust surface | Implementation and limits |
 |---|---|
@@ -27,25 +35,28 @@ and the [remaining limits](research.md#joined-check-on-3214567e).
 | find_by_id, find_by_test_id, find_first_by_test_id | ks_tree_next, ks_tree_matches and ks_tree_match_step. Rust lends strings and collects the requested hits. |
 | select_choices, select_chosen | ks_tree_range, ks_tree_view, ks_tree_option, ks_tree_matches and ks_tree_selected. Rust builds Choice values from control and label queries. |
 | children, child_nodes | ks_tree_range and ks_tree_view. ks_tree_child advances a double-ended cursor. Rust forwards the iterator and panics with ks_tree_error on a missing child. |
-| source_of, starts, says, computed, computed_row | ks_tree_cascade chooses the source. ks_tree_start, ks_tree_scan, ks_tree_first_start and ks_tree_start_row select platform starts. ks_tree_named, ks_tree_font_slot and ks_tree_cache select named text, table, capacity and load inputs. ks_tree_initial publishes the initial rows. Rust materializes typed starts, reads the value or invokes the caller's closure. |
-| computed_style | ks_tree_copy and ks_tree_cascade choose inherited rows and sources. ks_tree_transfer checks the source and constructs the exact copy mask. Rust transfers the typed payload. |
-| color_scheme_dark, text_color, is_inline_run | ks_tree_scheme returns a presence and darkness code. Rust projects the typed color after source selection. ks_tree_inline checks both node kinds. |
+| source_of, starts, says, computed, computed_row | ks_tree_project retains per-node inputs. ks_tree_resolve walks the graph using ks_tree_cascade. ks_tree_start, ks_tree_scan, ks_tree_first_start and ks_tree_start_row select platform starts. ks_tree_named, ks_tree_font_slot and ks_tree_cache select named text, table, capacity and load inputs. ks_tree_initial publishes the initial rows. Rust materializes typed starts, reads the value or invokes the caller's closure. |
+| computed_style | ks_tree_compose uses ks_tree_copy and ks_tree_resolve to populate a snapshot. ks_tree_plan_next reads the transfers. ks_tree_transfer checks the source and constructs the exact copy mask. Rust transfers the typed payload. |
+| color_scheme_dark, text_color, is_inline_run | ks_tree_scheme returns a presence and darkness code. ks_tree_ink reads the selected packed color. Rust rebuilds the public enum. ks_tree_inline checks both node kinds. |
 
-The adapter uses 129 lines in graph.inc, 123 in tree.inc, 59 in
-cascade.inc, 152 in starts.inc, 70 in initial.inc, 36 in queries.inc,
-74 in document.inc, 109 in page.inc and a 51-line overlay script including inline
-replacements. The comparison uses 1,122 lines of Rust examples,
-33 shared input lines, 148 generated-comparison driver lines,
-14 Python generator lines, 714 K replay lines and a 44-line replay
-builder. The session comparison adds 174 Rust and 30 Python lines.
-These counts exclude vectors, generated bindings and shared parent
-harnesses. None of this scaffolding earns coverage.
+The 14 production K files total 849 lines. These separate counts
+exclude generated bindings, vectors, ledgers and shared parent harnesses.
+The scaffolding earns no coverage.
+
+| Scaffolding | Lines |
+|---|---:|
+| Rust adapter in eight .inc files | 768 |
+| Overlay and compatibility scripts | 58 |
+| Rust examples, grammar, sessions, benchmark and shared reference | 1,577 |
+| K replay including retained rows and composition | 1,080 |
+| Other Python checks, harnesses and replay builder | 423 |
+| Shell driver | 15 |
 
 The public session comparison runs in the rung 3 check. Seed
 `e711b8405136f3b9` covers 4,352 trees, six columns and every style
 ID. It compares all bytes emitted by both Rust clients and checks
 the count and final random state. The output includes authored and
-computed masks, inherited source, computed values, node choices,
+computed masks, inherited source, individual and snapshot values, node choices,
 the cloned font and the result of a capturing row reader.
 
 ## Interface for the retained cascade
@@ -57,7 +68,7 @@ the cloned font and the result of a capturing row reader.
 | StyleNodeRef::text_color | ks_tree_ink reads the selected packed color, including platform roles. The borrowed carriers retain all referenced registry entries. |
 
 The tree benchmark builds a chain, resolves inherited rows, clones the
-graph and drops both copies. Compare the same outputs on stock and
+graph, requests a computed style at each node and drops both copies. Compare the same outputs on stock and
 integrated release builds before timing. Report the paired median over
 nine alternating rounds with a stock control and peak process RSS.
 

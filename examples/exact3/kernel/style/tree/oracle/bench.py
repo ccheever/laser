@@ -1,10 +1,8 @@
 """Run the shared CSS benchmark plus a tree workload with native RSS measurement."""
 from pathlib import Path
 from statistics import median
-import json, os, re, shutil, subprocess, sys
+import re, shutil, subprocess, sys
 
-sys.path.insert(0, str(Path("oracle").resolve()))
-import check
 
 def measure(bins):
     expected = None
@@ -39,7 +37,7 @@ def benchmark(work, cargo, env, report):
             shutil.copy("tree/oracle/reference.inc", examples/"tree_reference.inc")
             cargo(variant, "build", "-p", "exact-kernel-style", "--example", name,
                   env=env if variant=="integrated" else None)
-            bins[variant] = check.target/variant/"release/examples"/name
+            bins[variant] = work.parent/variant/"release/examples"/name
         print(name, flush=True)
         report[name] = measure(bins)
 
