@@ -33,3 +33,8 @@ still dependency boundaries as listed in NEEDS.md.
   Contract provider is 3790. Refresh the checks vendor in its group.
   The job stage emits jobs_forma.lsrk with a private join of the
   unchanged Forma providers for grammar and name lookup.
+* With only jobs and shared in the lead's assembly the two archives
+  build. The replay with --wasm-ld-arg -zstack-size=1048576 fails with
+  `Wasm arena loans between modules exclude custom shims and linker arguments`.
+  Use the default linker for jobs and shared. That scratch run passed
+  80 jobs and 48 shared cases on all four arms.

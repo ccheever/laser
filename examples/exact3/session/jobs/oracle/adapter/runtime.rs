@@ -67,6 +67,16 @@ mod jobs_runtime {
         assert!(listed[1].stage_elapsed_ms > 0);
         handles.wake("after");
         let answer = reply.try_recv().unwrap();
+        eprintln!(
+            "ANSWER {:?}",
+            (
+                &info.url,
+                &listed[1].state,
+                &listed[1].stage,
+                answer.seq,
+                &answer.checkpoint
+            )
+        );
         assert_eq!((answer.seq, answer.checkpoint), (42, "done".into()));
         assert!(matches!(answer.result,Ok(Answer::OpenDone(v)) if v.text=="answer"));
     }

@@ -1,9 +1,9 @@
 # Jobs in the resident session
 
-**Type:** Research  
-**Status:** Draft  
-**Systems:** Exact3, Interop  
-**Author:** Codex  
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Interop
+**Author:** Codex
 **Date:** 2026-12-15
 
 Local study for [LLP 0042](../../../../llp/0042-parallel-exact3-port.research.md).
@@ -34,7 +34,7 @@ late verdicts. See [private checks](oracle/worker_tests.lsrk).
 on read. Copying a finished row over the next slot now exposes that
 fault. The two surviving comparison changes in the formatter cannot
 observe zero. See [the equivalences](mutation-survivors.tsv).
-The first seven interleaved pairs in bench.json gave a median K/Rust
+The first seven interleaved pairs before adding the paint capture gave a median K/Rust
 ratio of 0.285 with Rust/Rust ranging from 0.286 to 2.129. The process
 peaks were about 2.6 MB each. This noisy host-name baseline says
 nothing about copying the worker table or scheduling a thread.
@@ -76,3 +76,15 @@ explains each one. A mixed capture is outside this private contract.
 or change to the guarantees follows from this experiment. Measure
 the permit lock, index construction and re-resolution together on
 matched bursts before considering adoption.
+
+
+## Repeat measurement
+
+[observed] After the paint changes the seven pairs in
+[bench.json](bench.json) gave a median K/Rust time ratio of 0.345,
+ranging from 0.286 to 0.443. Rust/Rust ranged from 0.789 to 1.336.
+Peak process RSS was 2,572,288 to 2,588,672 bytes for K and 2,555,904
+to 2,572,288 bytes for Rust. Each arm accepted 562,500 of a million.
+This repeats one predicate over 16 inputs. The two runs cannot measure
+the incremental cost of the paint changes. A paired, optimized, end to
+end session workload and allocation measurements are still missing.

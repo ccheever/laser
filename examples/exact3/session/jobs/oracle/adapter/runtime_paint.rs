@@ -27,9 +27,9 @@ mod jobs_runtime {
         let first = post();
         std::fs::remove_file(path).unwrap();
         let second = post();
-        assert!(first.superseded());
-        assert!(!first.publish());
-        assert!(second.publish());
+        let result = (first.superseded(), first.publish(), second.publish());
+        eprintln!("ANSWER {result:?}");
+        assert_eq!(result, (true, false, true));
         q.barrier();
     }
 }

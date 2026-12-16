@@ -16,114 +16,114 @@
       "$LASER build $BUILD/jobs.lsrk --lean --release --target=wasm32 -o $BUILD/jobs.wasm"
     ],
     "native64": {
-      "approved": 148,
-      "residual": 119
+      "approved": 159,
+      "residual": 126
     },
     "wasm32": {
-      "approved": 148,
-      "residual": 119
+      "approved": 159,
+      "residual": 126
     }
   },
   "bench": {
     "commands": [
       "rustc --edition=2021 -O $BUILD/probe.rs -Lnative=$BUILD -lstatic=jobs -o $BUILD/probe",
-      "/usr/bin/time -l $BUILD/probe rust",
-      "/usr/bin/time -l $BUILD/probe k",
-      "/usr/bin/time -l $BUILD/probe rust",
-      "/usr/bin/time -l $BUILD/probe k",
-      "/usr/bin/time -l $BUILD/probe rust",
-      "/usr/bin/time -l $BUILD/probe rust",
-      "/usr/bin/time -l $BUILD/probe rust",
-      "/usr/bin/time -l $BUILD/probe k",
-      "/usr/bin/time -l $BUILD/probe rust",
-      "/usr/bin/time -l $BUILD/probe k",
-      "/usr/bin/time -l $BUILD/probe rust",
-      "/usr/bin/time -l $BUILD/probe rust",
-      "/usr/bin/time -l $BUILD/probe rust",
-      "/usr/bin/time -l $BUILD/probe k",
-      "/usr/bin/time -l $BUILD/probe rust",
-      "/usr/bin/time -l $BUILD/probe k",
-      "/usr/bin/time -l $BUILD/probe rust",
-      "/usr/bin/time -l $BUILD/probe rust",
-      "/usr/bin/time -l $BUILD/probe rust",
-      "/usr/bin/time -l $BUILD/probe k",
-      "/usr/bin/time -l $BUILD/probe rust"
+      "time -l $BUILD/probe rust",
+      "time -l $BUILD/probe k",
+      "time -l $BUILD/probe rust",
+      "time -l $BUILD/probe k",
+      "time -l $BUILD/probe rust",
+      "time -l $BUILD/probe rust",
+      "time -l $BUILD/probe rust",
+      "time -l $BUILD/probe k",
+      "time -l $BUILD/probe rust",
+      "time -l $BUILD/probe k",
+      "time -l $BUILD/probe rust",
+      "time -l $BUILD/probe rust",
+      "time -l $BUILD/probe rust",
+      "time -l $BUILD/probe k",
+      "time -l $BUILD/probe rust",
+      "time -l $BUILD/probe k",
+      "time -l $BUILD/probe rust",
+      "time -l $BUILD/probe rust",
+      "time -l $BUILD/probe rust",
+      "time -l $BUILD/probe k",
+      "time -l $BUILD/probe rust"
     ],
     "workload": "1,000,000 Unix host component validations over 16 paths",
     "pairs": [
       {
-        "rust_ns": 23774834,
-        "rust_peak_bytes": 2572288,
-        "valid": 562500,
-        "k_ns": 6865500,
-        "k_peak_bytes": 2605056,
-        "control_ns": 11454125,
-        "control_peak_bytes": 2588672
-      },
-      {
-        "k_ns": 7506541,
-        "k_peak_bytes": 2588672,
-        "valid": 562500,
-        "rust_ns": 9461125,
-        "rust_peak_bytes": 2572288,
-        "control_ns": 19103833,
-        "control_peak_bytes": 2588672
-      },
-      {
-        "rust_ns": 23085250,
-        "rust_peak_bytes": 2572288,
-        "valid": 562500,
-        "k_ns": 19435250,
-        "k_peak_bytes": 2588672,
-        "control_ns": 30099667,
-        "control_peak_bytes": 2572288
-      },
-      {
-        "k_ns": 2209417,
-        "k_peak_bytes": 2588672,
-        "valid": 562500,
-        "rust_ns": 25989292,
-        "rust_peak_bytes": 2572288,
-        "control_ns": 7442417,
-        "control_peak_bytes": 2572288
-      },
-      {
-        "rust_ns": 17905875,
-        "rust_peak_bytes": 2572288,
-        "valid": 562500,
-        "k_ns": 3195250,
-        "k_peak_bytes": 2588672,
-        "control_ns": 19109833,
-        "control_peak_bytes": 2572288
-      },
-      {
-        "k_ns": 5027584,
-        "k_peak_bytes": 2588672,
-        "valid": 562500,
-        "rust_ns": 17667666,
-        "rust_peak_bytes": 2572288,
-        "control_ns": 37617250,
-        "control_peak_bytes": 2572288
-      },
-      {
-        "rust_ns": 13179041,
+        "rust_ns": 6920042,
         "rust_peak_bytes": 2555904,
         "valid": 562500,
-        "k_ns": 2152667,
-        "k_peak_bytes": 2588672,
-        "control_ns": 22827959,
+        "k_ns": 2462375,
+        "k_peak_bytes": 2572288,
+        "control_ns": 9247750,
+        "control_peak_bytes": 2555904
+      },
+      {
+        "k_ns": 2420417,
+        "k_peak_bytes": 2572288,
+        "valid": 562500,
+        "rust_ns": 7875417,
+        "rust_peak_bytes": 2555904,
+        "control_ns": 7919916,
+        "control_peak_bytes": 2555904
+      },
+      {
+        "rust_ns": 7128375,
+        "rust_peak_bytes": 2572288,
+        "valid": 562500,
+        "k_ns": 3157959,
+        "k_peak_bytes": 2572288,
+        "control_ns": 7761083,
         "control_peak_bytes": 2572288
+      },
+      {
+        "k_ns": 2284083,
+        "k_peak_bytes": 2572288,
+        "valid": 562500,
+        "rust_ns": 6613875,
+        "rust_peak_bytes": 2555904,
+        "control_ns": 7294416,
+        "control_peak_bytes": 2555904
+      },
+      {
+        "rust_ns": 6993333,
+        "rust_peak_bytes": 2572288,
+        "valid": 562500,
+        "k_ns": 2785459,
+        "k_peak_bytes": 2588672,
+        "control_ns": 7255333,
+        "control_peak_bytes": 2572288
+      },
+      {
+        "k_ns": 2586292,
+        "k_peak_bytes": 2572288,
+        "valid": 562500,
+        "rust_ns": 9047167,
+        "rust_peak_bytes": 2555904,
+        "control_ns": 8129583,
+        "control_peak_bytes": 2555904
+      },
+      {
+        "rust_ns": 7720125,
+        "rust_peak_bytes": 2555904,
+        "valid": 562500,
+        "k_ns": 2236958,
+        "k_peak_bytes": 2572288,
+        "control_ns": 6088334,
+        "control_peak_bytes": 2555904
       }
     ],
     "k_over_rust_min_median_max": [
-      0.0850125890308978,
-      0.28456412974979267,
-      0.8418903845529072
+      0.28586760916428317,
+      0.34534716788569486,
+      0.44301246777842074
     ],
     "control_over_rust_min_median_max": [
-      0.28636474591150846,
-      1.303848431357685,
-      2.1291578638627198
+      0.7886315312252068,
+      1.0374642534539682,
+      1.336371946875467
     ]
   }
 }

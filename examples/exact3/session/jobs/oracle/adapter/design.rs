@@ -21,7 +21,7 @@ impl Capture {
     fn parse(path: &Path, text: &str) -> Option<Self> {
         let src = text.as_bytes();
         let cap = |n: usize| n.min(u32::MAX as usize);
-        let count = usize::try_from(k::ses_jobs_lines(src).unwrap()).ok()?;
+        let count = u32::try_from(k::ses_jobs_lines(src).unwrap()).ok()? as usize;
         let mut lines = vec![0; cap(6 * count)];
         let mut words = vec![0; cap(src.len() + 1)];
         let mut tmp = vec![0; cap(src.len().max(48))];

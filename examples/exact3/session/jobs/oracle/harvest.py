@@ -24,8 +24,8 @@ def prepare(target,dest):
         out.write("""
 pub fn jobs_vectors(dir:&std::path::Path) {
     handles::jobs_probe::sample(dir);
-    handles::jobs_probe::walk(dir);
     paint_requests::jobs_probe::sample(dir);
+    handles::jobs_probe::walk(dir);
 }
 """)
     shutil.copyfile("oracle/reference.rs",root/"examples/ses_jobs.rs")

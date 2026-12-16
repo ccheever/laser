@@ -39,16 +39,21 @@ def controls(run,tree,env,report):
     before={binding:binding.read_text()}
     injected,names=instrument(before[binding])
     checks=[]
-    try:
-        binding.write_text(injected)
+    tests=("handles::jobs_runtime::workers","paint_requests::jobs_runtime::paint")
+    def build(stock):
         for module,probe in [("handles","runtime"),("paint_requests","runtime_paint")]:
             path=session/"src"/(module+".rs")
-            before[path]=path.read_text()
-            path.write_text(before[path]+"\n"+Path("oracle/adapter",probe+".rs").read_text())
+            if path not in before:
+                before[path]=path.read_text()
+            pristine=Path(env["RUST_TREE"])/path.relative_to(tree)
+            src=pristine.read_text() if stock else before[path]
+            path.write_text(src+"\n"+Path("oracle/adapter",probe+".rs").read_text())
         out=run("cargo","test","--offline","--locked","-p","exact-session","--lib","--no-run",
                 "--message-format=json",cwd=tree,env=env)
         messages=[json.loads(line) for line in out.splitlines()]
         exe,=[m["executable"] for m in messages if m.get("executable") and m["target"]["name"]=="exact_session"]
+        return exe
+    try:
         def exercise(test,**flags):
             p=subprocess.run([exe,test,"--exact","--nocapture"],cwd=session,env={**env,**flags},
                              text=True,capture_output=True,timeout=180)
@@ -56,9 +61,19 @@ def controls(run,tree,env,report):
             if not flags:
                 assert p.returncode==0 and "1 passed;" in p.stdout,(test,p.stderr[-1200:])
             return p,called
+        def answer(test):
+            p,called=exercise(test)
+            reply,=re.findall(r"^ANSWER (.+)$",p.stderr,re.M)
+            return reply,called
+        exe=build(True)
+        expected={test:answer(test)[0] for test in tests}
+        report["original_answers"]=expected
+        binding.write_text(injected)
+        exe=build(False)
         cases={}
-        for test in ("handles::jobs_runtime::workers","paint_requests::jobs_runtime::paint"):
-            _,called=exercise(test)
+        for test in tests:
+            reply,called=answer(test)
+            assert reply==expected[test],(test,reply,expected[test])
             cases.update({symbol:test for symbol in called})
         assert set(cases)==set(names),set(names)^set(cases)
         for name in names:

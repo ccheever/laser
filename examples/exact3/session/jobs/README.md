@@ -13,23 +13,32 @@ actor send. The shared types in [the plan](../PLAN.md) stay unchanged.
 | Handles::wake, Drop | ses_handle_wake, ses_handle_message | Consume each sender once. Compact parked rows in insertion order. A result at the bound wins. |
 | Queue::offered, declaration | ses_paint_offer | Select direct web edits. Read or reuse the parsed design according to the host and predecessor lifetime. |
 | Ingress::send, barrier | ses_paint_record, ses_paint_barrier | Compare the full host and target, including optional test ID presence or resolved declaration path and byte span. A barrier drops the predecessor. |
-| Permit::change, publish, superseded | ses_paint_publish | Claim preparing once using a host atomic operation. Supersession cannot revoke a publishing permit. |
+| Permit::change, publish, superseded | ses_jobs_permit, ses_jobs_claim | Hold the cell lock through the generation check and writeback. Supersession cannot revoke a publishing permit. |
 
 The Rust bridge supplies clocks, backing loans, threads, stage files,
-channels, locks and the weak reference. It projects operations, work
-metadata, verdicts and refusal codes. Host record decoding, style
-literal validation, design path resolution and the Forma index remain
-outside the K slice. The iOS test requires a dedicated simulator.
+channels and locks. It projects operations, typed payloads, verdicts and
+refusal codes. Host record decoding, style literal validation, design
+path discovery and role enumeration still run in Rust. K parses the
+Forma bytes, builds the captured index and resolves names to spans.
+The iOS test creates and deletes dedicated simulators outside the lane.
 
 ## Verification
 
-Run the crate check for the unchanged session tests and dependent,
-including the separately ignored hourly web test. The standalone
-`./jobs/check.sh` builds both targets, regenerates 61 Rust observations,
-runs the portable cases, compares one million generated inputs,
-omits each of 15 bindings in turn and tries 28 seeded faults.
-`./jobs/check.sh replay` needs only the K sources and saved inputs.
-`./jobs/check.sh bench` alternates Rust and K on the same host names.
+Run `./check.sh` from this directory with the lane environment and
+`RUST_TREE` set to the Exact3 pin. It verifies and builds both targets,
+checks 68 observations from the stock bodies, runs generated comparisons,
+replays K, checks seeded and sampled mutations, then runs the unchanged
+session suite, exact-session-verify and the hourly browser case on each
+implementation. Only a separate test build adds probes to the modules
+and faults to the generated bindings. The scalar ses_paint_publish
+remains available to host_edits and has a direct ABI test.
+
+Use `./check.sh k-only` for both K targets or `./check.sh replay` for
+the three Laser test arms. The `portable` mode adds the native probe
+and mutation checks. The `bench` mode alternates Rust and K on the same
+host names. The harness has 1,209 lines of Rust and Python plus 256
+lines of K test sources. The adapter directory has 1,021 lines including
+fault probes. None count as ported source.
 
 The key and wait loans use u32 lengths. An incomplete output string
 publishes no bytes. The reserved empty-deadline value is u64::MAX
