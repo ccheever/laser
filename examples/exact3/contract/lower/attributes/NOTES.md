@@ -82,13 +82,27 @@ Rust keeps the private Span expression extent on the original span
 handle. Forward its source-local ID from cs_ast_span when installing
 the document index.
 
-For handlers expose a typed expression call on the current generation
+For handlers K maps raw Ty and option child tags to parameter classes.
+K records each inferred display range or failure in occurrence order.
+A closed scalar outside inline accounting can use a private one-body
+ClCheckedJob and ClValueScope after the sharing lookup. K emits
+the body and compares the admitted bytes before cl_checked_admit.
+The two calls use fresh stores. No identity survives between jobs.
+For general arguments expose a typed expression call on the current generation
 taking occurrence, scope, locals and assembler ID. It must return
 inference for diagnostic requests, or the compiled Code offset and
 length or first error on a compile request. See repro/handler_argument.lsrk.
 The action index accepts unordered name rows with parallel action IDs
 and lifted pairs in ascending action order. The loader owns the
 checked component and signature handles for the duration of a call.
+Please expose a handler publication operation taking EventKind,
+ActionsId and the complete ordered vector of Code ranges. cl_bind_push
+stores a property or style with one range. It cannot represent a
+multi-argument action or an empty argument vector. Also supply the
+shared-expression and inline budget decisions from that same job.
+The standalone adapter splits the scratch Plan builder at asm.finish
+to admit K bytes. With expressions installed first it reuses
+expressions_body. Use distinct Cargo targets for stock and joined Plan.
 
 The shared typed service accepts a checked occurrence with its
 type and builder identity. The missing producer is the live scoped

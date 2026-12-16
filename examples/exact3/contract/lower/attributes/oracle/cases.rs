@@ -651,7 +651,7 @@ pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
             };
             let selected = l.with_style_defaults(tag, Some(parent), &existing);
             assert!(selected.iter().all(|a| !a.written));
-            let ordinals: Vec<_> = selected.iter().map(|a| u8::try_from((a.span.line - 1)).unwrap()).collect();
+            let ordinals: Vec<_> = selected.iter().map(|a| u8::try_from(a.span.line - 1).unwrap()).collect();
             answer(
                 "defaults",
                 format!(
@@ -788,6 +788,7 @@ pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     transfer_prefix(l,scope);
     path_ops(l,scope);
     ordinary_rows(l,scope);
+    handler_literals(l,scope);
 }
 fn bytecode(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     use crate::match_view::{ArmBindingSource as Source, MatchSubject as Subject};

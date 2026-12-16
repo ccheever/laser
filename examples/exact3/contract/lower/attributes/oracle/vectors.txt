@@ -987,6 +987,17 @@ ordinary cl_attributes_ordinary_case(kind:0,id:44,offset:43,length:6,written:tru
 conversion cl_attrs_conversion(aria:false,text:false,key:false,ty:4)==0
 ordinary cl_attributes_ordinary_case(kind:0,id:224,offset:222,length:5,written:true)
 conversion cl_attrs_conversion(aria:true,text:false,key:false,ty:5)==1
+argument cl_attributes_argument(tag:3,lo:0,hi:0,offset:227,expected:b"\x01\x00(")
+argument cl_attributes_argument(tag:3,lo:1,hi:0,offset:187,expected:b"\x01\x01(")
+argument cl_attributes_argument(tag:4,lo:0,hi:0,offset:115,expected:b"\x03(")
+argument cl_attributes_argument(tag:1,lo:29,hi:0,offset:230,expected:b"\x02\x1d\x00\x00\x00(")
+argument cl_attributes_argument(tag:1,lo:8,hi:0,offset:2,expected:b"\x02\x08\x00\x00\x00(")
+argument cl_attributes_argument(tag:0,lo:0,hi:0,offset:236,expected:b"\x00\x00\x00\x00\x00\x00\x00\x00\x00(")
+argument cl_attributes_argument(tag:0,lo:1,hi:0,offset:246,expected:b"\x00\x01\x00\x00\x00\x00\x00\x00\x00(")
+argument cl_attributes_argument(tag:0,lo:0,hi:2147483648,offset:256,expected:b"\x00\x00\x00\x00\x00\x00\x00\x00\x80(")
+argument cl_attributes_argument(tag:0,lo:0,hi:1078263808,offset:266,expected:b"\x00\x00\x00\x00\x00\x00\x00E@(")
+argument cl_attributes_argument(tag:0,lo:0,hi:2146435072,offset:276,expected:b"\x00\x00\x00\x00\x00\x00\x00\xf0\x7f(")
+argument cl_attributes_argument(tag:0,lo:1,hi:2146959360,offset:286,expected:b"\x00\x01\x00\x00\x00\x00\x00\xf8\x7f(")
 meta cl_attributes_meta(header:b"",rows:b"\x0f\x00\x00\x00\x00\x00\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",n:0,back:4294967295)
 meta cl_attributes_meta(header:b"",rows:b"\x0f\x00\x00\x00\x00)\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx\x01\x06\x00\x00\x00\x05\x00\x00\x00scrollfirst\x01\x06\x00\x00\x00\x06\x00\x00\x00scrollsecond",n:3,back:4294967295)
 meta cl_attributes_meta(header:b"",rows:b"\x0f\x00\x00\x00\x00\x0f\x00\x00\x00\x00",fields:b"\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx\x01\x05\x00\x00\x00\x01\x00\x00\x00otherx",n:0,back:4294967295)

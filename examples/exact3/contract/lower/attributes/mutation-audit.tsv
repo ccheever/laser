@@ -31,14 +31,14 @@ attrs.lsrk	228	1	or	and	refused	2	if not cl_text(field) or list>2 or element>2: 
 attrs.lsrk	276	1	false	true	refused	3	let first=cl_attrs_guard(tag:,name:,second:false,module:native,svg:vector,only:,hint:,kind:,bits:,edit dst:)
 attrs.lsrk	324	1	queue.len<2 or queue[0]>(queue.len-2)/2 or queue[0]>7 or codes.len%2!=0	false	refused	2	if queue.len<2 or queue[0]>(queue.len-2)/2 or queue[0]>7 or codes.len%2!=0: return CL_NONE
 attrs.lsrk	374	1	not cl_messages_write(rows:messages,data:,generation:1,edit words:,edit bytes:)	false	refused	2	if not cl_messages_write(rows:messages,data:,generation:1,edit words:,edit bytes:): return CL_NONE
-handlers.lsrk	13	1	"cl_same(a:event,b:b""submit"") and cl_same(a:tag,b:b""textarea"")"	true	refused	1	"if cl_same(a:event,b:b""submit"") and cl_same(a:tag,b:b""textarea""):"
-handlers.lsrk	25	1	>	>=	refused	2	if not cl_text(event) or bound>params.len: return CL_TAGS_BAD
-handlers.lsrk	25	1	not	(removed)	refused	1	if not cl_text(event) or bound>params.len: return CL_TAGS_BAD
-handlers.lsrk	47	1	not	(removed)	refused	2	"if not typed: return cl_attributes_diag(p:0,fmt:b""lower-unknown-action\x00`\x01` is not a typed action prop"",a:name,b:b"""",c:b"""",edit dst:)"
-handlers.lsrk	122	1	or	and	refused	1	if slots[i]==0 or cl_tags_named(a:names,p:slots[i]-1,name:key): return i
-handlers.lsrk	159	1	props[2*i+1]>=types.len or (i>0 and props[2*i]<=props[2*i-2])	false	refused	1	if props[2*i+1]>=types.len or (i>0 and props[2*i]<=props[2*i-2]): return CL_TAGS_BAD
-handlers.lsrk	165	1	and	or	refused	2	if ai!=CL_NONE and ai>=actions: prop=cl_attributes_prop(props:,ai:)
-handlers.lsrk	178	1	arity==CL_NONE	false	refused	2	if arity==CL_NONE: return CL_TAGS_BAD
+handlers.lsrk	130	1	not cl_text(pool.tail(at).take(length))	false	refused	8	if not cl_text(pool.tail(at).take(length)): return false
+handlers.lsrk	135	1	==	!=	refused	5	if hit.inference==2:
+handlers.lsrk	179	1	props[mid*2]==ai	true	refused	5	if props[mid*2]==ai: return props[mid*2+1]
+handlers.lsrk	228	1	==	!=	refused	7	if arity==CL_NONE: return CL_TAGS_BAD
+handlers.lsrk	230	1	<	<=	refused	1	for i in 0..<count:
+handlers.lsrk	233	1	tag>12 or inner>12	true	refused	6	if tag>12 or inner>12: return CL_TAGS_BAD
+handlers.lsrk	254	1	and	or	refused	7	if locals>65535 or (tag!=0 and tag!=1 and tag!=3 and tag!=4): return CL_NONE
+handlers.lsrk	254	1	!=	==	refused	7	if locals>65535 or (tag!=0 and tag!=1 and tag!=3 and tag!=4): return CL_NONE
 routes.lsrk	37	1	"cl_attributes_word(a:,p:,word:b""idle"")"	false	refused	2	"if cl_attributes_word(a:,p:,word:b""idle""): activate=1"
 routes.lsrk	85	1	==	!=	refused	2	"return (place.tag==1 or place.tag==3) and cl_attributes_has(a:,name:b""navigationKey"") and not cl_attributes_has(a:,name:b""navigationBack"")"
 routes.lsrk	153	1	not cl_tags_valid(header) or rows.len%5!=0 or selected.len==0	true	refused	2	if not cl_tags_valid(header) or rows.len%5!=0 or selected.len==0: return CL_NONE
