@@ -1,6 +1,6 @@
 # Calling the visitors
 
-In the standalone build, join sources.txt after base 007 fields, text,
+In the standalone build, use oracle/library.py to join the sources after base 007 fields, text,
 radix and number. Stage the shared services and their unchanged
 syntax and types dependencies listed in oracle/library.py as siblings.
 Keep the imports before declarations. The parent join already includes
@@ -43,6 +43,12 @@ nine-word diagnostic. See the adapter for ID spellings. Drop the complete
 unpublished buffer on a trap. Retry a capacity refusal with fresh storage.
 
 ## For the lead
+
+The group copy of num/records.lsrk includes NumAction. The parent copy
+at 31a620780c predates it. The sole difference is that unused record.
+base.txt selects the parent copy once for the combined build. The
+standalone build uses the refreshed group copy immediately before
+num/decimal.lsrk. Please refresh the parent copy at the next vendor sync.
 
 No shared record changes requested. The dispatcher must supply unexpanded
 components to the three parts checks and the expanded root for the controls

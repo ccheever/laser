@@ -87,7 +87,7 @@ It writes evidence to `$CARGO_TARGET_DIR/lower_content/evidence.json`.
 A successful run preserves an existing tracked snapshot. When
 the parent removes that snapshot in its private stage, the check
 also puts a fresh copy there. The stage checks the pinned schema digest.
-A full checkout also checks both upstream schema copies. Record mode puts canonical.tsv and vectors.tsv in scratch as well. Only the
+A full checkout also checks both upstream schema copies and num/records.lsrk. Record mode puts canonical.tsv and vectors.tsv in scratch as well. Only the
 disposable copy receives interception functions or replacement bodies.
 Each recorded call contains a complete request and its ordered reply.
 Sorting and deduplicating whole calls removes parallel test scheduling
@@ -97,7 +97,7 @@ from the corpus. Within a call, repeats and order matter.
 |---|---|
 | `./check.sh` | Reharvest, compare with committed visitor and path vectors, run the checks below and the two Cargo suites, write evidence.json |
 | `./check.sh k` | Replay the committed corpus on three arms, build with Lean, run Wasm and the native ABI, reject K faults and skipped calls without the Rust checkout |
-| `./check.sh mutate` | With seed 813 sample ten faults each for contrast, SVG and text styles, five each for states and the sound walk and one for each other implementation file. The raw command exits nonzero for the documented equivalent mutation. |
+| `./check.sh mutate sound_walk.lsrk` | Sample a changed file with seed 813. Pilot stops on the first bad reply. Only survivors go to the three-arm check. With no filenames this visits all files. Documented equivalent mutations still give a nonzero exit. |
 | `./check.sh styles` | After a full build, compare seeded entry, lookup and ordered range operations with the original Rust TextStyles map |
 | `./check.sh bench` | Alternate the prepared path matchers and repeat Rust as a noise control. Columns are pair, implementation, calls, nanoseconds and hits |
 
@@ -136,4 +136,16 @@ the stock tests can miss. Its calls are recorded under additional_calls.
 The text generator compares sound masks, template compatibility and
 ARIA token selection against the pinned helpers on one million cases
 each. The color generator also checks the fill predicate on each case.
-See mutation-survivors.tsv for the equivalent fault in the style index.
+The overlay also logs each complete public warning list and each visitor
+result. The check compares multisets keyed by test and operation, retaining
+the order, spans, IDs and text inside each result. Each entry gets an
+isolated positive control and a second run that discards or alters its
+actual K return. The second run must fail an assertion or change the
+observed result. A caller returning the original Rust answer in both runs
+would fail this check.
+
+The archived kmutate rows are in oracle/km-sample.tsv. The driver checks
+oracle/sample.json against the compiler pin, shared and vendored sources,
+replay inputs and result ledgers. The Pilot runner builds offline from the
+Laser checkout for a new sweep. The ordinary check uses the recorded
+sample. See mutation-survivors.tsv for the two equivalent comparisons.

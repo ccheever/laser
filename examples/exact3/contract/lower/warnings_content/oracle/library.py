@@ -11,8 +11,9 @@ modules+=['shared/syntax_index.lsrk','vendor/contract/syntax/shared/document.lsr
 def join(work):
     parts=['vendor/base/'+s+'.lsrk' for s in ['fields','text','radix','number']]
     parts+=(root/'sources.txt').read_text().splitlines()
-    # The parent publishes schema/common via base.txt. Standalone
+    # The parent publishes records and schema/common via base.txt. Standalone
     # visitors use the byte-checked snapshot in this group.
+    parts.insert(parts.index("vendor/num/decimal.lsrk"),"vendor/num/records.lsrk")
     parts.insert(parts.index("vendor/kernel/style/vendor/kernel/schema/rom.lsrk")+1,
                  "vendor/kernel/style/vendor/kernel/schema/common.lsrk")
     lines=[]

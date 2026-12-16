@@ -9,35 +9,75 @@ contrast.lsrk	70	1	not	(removed)	refused	6	if not same: return cl_wc_white(a) an
 contrast.lsrk	87	1	t[p+20]==20	false	refused	7	else if t[p+20]==20:	3214567e49a7c269f30b969994aa3e2fde1541a2
 contrast.lsrk	87	1	t[p+20]==20	true	refused	8	else if t[p+20]==20:	3214567e49a7c269f30b969994aa3e2fde1541a2
 contrast.lsrk	91	1	true	false	refused	5	return true	3214567e49a7c269f30b969994aa3e2fde1541a2
-count_syntax.lsrk	19	1	tag==53 or tag==54 or tag==56	true	refused	27	if tag==53 or tag==54 or tag==56:	3214567e49a7c269f30b969994aa3e2fde1541a2
-count_walk.lsrk	128	1	and	or	refused	22	if op==54 and name==CL_WC_BAD:	3214567e49a7c269f30b969994aa3e2fde1541a2
-counts.lsrk	42	1	and	or	refused	28	if tag==61 and t[next+20]!=64: return t.read_u32_le(next)	3214567e49a7c269f30b969994aa3e2fde1541a2
-dispatch.lsrk	6	1	op==4	true	refused	32	if op==4: return cl_warnings_empty_state_in_list(t:,edit dst:)	3214567e49a7c269f30b969994aa3e2fde1541a2
-miswiring.lsrk	27	1	control==0	true	refused	8	if control==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
-names.lsrk	56	1	i>=svg_end	false	refused	4	if i>=svg_end: svg_end=t.read_u32_le(i)	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-parts.lsrk	24	1	not	(removed)	refused	9	if not cl_wc_part(t:,name:b"RoundButton",props:b"label tint press disabled testId"): return 0	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-roles.lsrk	89	1	i<t.len	false	refused	10	while i<t.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
-sound_walk.lsrk	40	1	<	<=	refused	7	while i<t.read_u32_le(x):	3214567e49a7c269f30b969994aa3e2fde1541a2
-sound_walk.lsrk	78	1	t[x+20]==20	true	refused	6	if t[x+20]==20:	3214567e49a7c269f30b969994aa3e2fde1541a2
-sound_walk.lsrk	123	1	==	!=	refused	6	var skip=t[i+20]==9	3214567e49a7c269f30b969994aa3e2fde1541a2
-sound_walk.lsrk	127	1	cl_wc_is(t:,p:i,name:t.tail(m+21).take(t.read_u32_le(m+12)))	false	refused	6	if cl_wc_is(t:,p:i,name:t.tail(m+21).take(t.read_u32_le(m+12))): skip=true	3214567e49a7c269f30b969994aa3e2fde1541a2
-sound_walk.lsrk	133	1	!=	==	refused	7	while p!=0 and n<CL_WC_FULL:	3214567e49a7c269f30b969994aa3e2fde1541a2
-sounds.lsrk	21	1	==	!=	refused	8	return (opened or at==last) and path.eq_at(last,chunk)	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-states.lsrk	6	1	and	or	refused	4	let link=active and (cl_wc_is(t:,p:p,name:b"link") or cl_wc_is(t:,p:p,name:b"button"))	3214567e49a7c269f30b969994aa3e2fde1541a2
-states.lsrk	16	1	==	!=	refused	9	if site==0 and sep!=CS_NONE and sep==state.len+1 and name.eq_at(1,state):	3214567e49a7c269f30b969994aa3e2fde1541a2
-states.lsrk	16	1	==	!=	refused	5	if site==0 and sep!=CS_NONE and sep==state.len+1 and name.eq_at(1,state):	3214567e49a7c269f30b969994aa3e2fde1541a2
-states.lsrk	17	1	not active or not cl_wc_eq(a:name.tail(sep+1),b:b"cursor")	true	refused	5	if not active or not cl_wc_eq(a:name.tail(sep+1),b:b"cursor"): site=a	3214567e49a7c269f30b969994aa3e2fde1541a2
-states.lsrk	36	1	==	!=	refused	6	if t[p+20]==1:	3214567e49a7c269f30b969994aa3e2fde1541a2
-svg.lsrk	34	1	<	<=	refused	1	for i in 0..<targets.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
-svg.lsrk	38	1	==	!=	refused	7	if slots.at(slot)==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
-svg.lsrk	46	1	false	true	refused	7	targets[first]=ClWcTarget(id:candidate.id,site:,valid:false)	3214567e49a7c269f30b969994aa3e2fde1541a2
-svg.lsrk	51	1	not	(removed)	refused	9	if not cl_wc_valid(t): return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
-svg.lsrk	51	1	not cl_wc_valid(t)	true	refused	5	if not cl_wc_valid(t): return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
-svg.lsrk	59	1	not	(removed)	refused	7	var conditional=not element	3214567e49a7c269f30b969994aa3e2fde1541a2
-svg.lsrk	60	1	stack.len!=0	false	refused	9	if stack.len!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
-svg.lsrk	79	1	id==0	false	refused	7	if id==0: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
-svg.lsrk	79	1	id==0	true	refused	5	if id==0: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
-svg.lsrk	85	1	href!=0 and t.read_u32_le(href+12)>0 and t[href+21]==35	true	refused	11	if href!=0 and t.read_u32_le(href+12)>0 and t[href+21]==35:	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_syntax.lsrk	19	1	tag==53 or tag==54 or tag==56	true	refused	1	if tag==53 or tag==54 or tag==56:	3214567e49a7c269f30b969994aa3e2fde1541a2
+count_walk.lsrk	128	1	and	or	refused	0	if op==54 and name==CL_WC_BAD:	3214567e49a7c269f30b969994aa3e2fde1541a2
+counts.lsrk	42	1	and	or	refused	1	if tag==61 and t[next+20]!=64: return t.read_u32_le(next)	3214567e49a7c269f30b969994aa3e2fde1541a2
+dispatch.lsrk	6	1	op==4	true	refused	1	if op==4: return cl_warnings_empty_state_in_list(t:,edit dst:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+miswiring.lsrk	27	1	control==0	true	refused	1	if control==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+miswiring.lsrk	35	1	!=	==	refused	1	else if content!=0 and control!=content:	3214567e49a7c269f30b969994aa3e2fde1541a2
+miswiring.lsrk	52	1	not cl_wc_name_mask(t:,x:,edit mask:)	false	refused	1	if not cl_wc_name_mask(t:,x:,edit mask:):	3214567e49a7c269f30b969994aa3e2fde1541a2
+miswiring.lsrk	127	1	and	or	refused	1	if not left and not right:	3214567e49a7c269f30b969994aa3e2fde1541a2
+miswiring.lsrk	142	1	t[x+20]!=25 or not cl_wc_is(t:,p:x,name:b"id")	true	refused	1	if t[x+20]!=25 or not cl_wc_is(t:,p:x,name:b"id"): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+miswiring.lsrk	167	1	t[i+20]!=1 or a==0	false	refused	1	if t[i+20]!=1 or a==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+miswiring.lsrk	171	1	declared<t.len and t.read_u32_le(a+8)==t.read_u32_le(declared+8)	true	refused	2	if declared<t.len and t.read_u32_le(a+8)==t.read_u32_le(declared+8): continue	3214567e49a7c269f30b969994aa3e2fde1541a2
+miswiring.lsrk	239	1	<=	<	refused	1	if not ((c>=97 and c<=122) or (c>=48 and c<=57) or c==45 or c==95): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+names.lsrk	8	1	!=	==	refused	1	else if t[i+20]!=21: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+names.lsrk	10	1	true	false	refused	1	return true	3214567e49a7c269f30b969994aa3e2fde1541a2
+names.lsrk	40	1	or	and	refused	2	if t[i+20]==2 or t[i+20]==3: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+names.lsrk	56	1	i>=svg_end	false	refused	1	if i>=svg_end: svg_end=t.read_u32_le(i)	3214567e49a7c269f30b969994aa3e2fde1541a2
+names.lsrk	72	1	x==0	true	refused	1	if x==0: return 4	3214567e49a7c269f30b969994aa3e2fde1541a2
+names.lsrk	92	1	cl_wc_word(s:role,list:b"button checkbox gridcell link menuitem menuitemcheckbox menuitemradio option radio switch tab treeitem")	false	refused	1	if cl_wc_word(s:role,list:b"button checkbox gridcell link menuitem menuitemcheckbox menuitemradio option radio switch tab treeitem"): return 11	3214567e49a7c269f30b969994aa3e2fde1541a2
+names.lsrk	103	1	==	!=	refused	1	if k==7: cl_wc_put(edit dst:,edit n:,s:b"radio button")	3214567e49a7c269f30b969994aa3e2fde1541a2
+names.lsrk	165	1	<	<=	SURVIVED	7	while i<t.len and n<CL_WC_FULL:	3214567e49a7c269f30b969994aa3e2fde1541a2
+parts.lsrk	14	1	or	and	refused	1	if next==t.read_u32_le(p) or t[next+20]!=12: return true	3214567e49a7c269f30b969994aa3e2fde1541a2
+parts.lsrk	23	1	not cl_wc_valid(t)	false	refused	1	if not cl_wc_valid(t): return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
+parts.lsrk	24	1	not	(removed)	refused	1	if not cl_wc_part(t:,name:b"RoundButton",props:b"label tint press disabled testId"): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+parts.lsrk	27	1	<	<=	refused	1	while p<t.len and n<CL_WC_FULL:	3214567e49a7c269f30b969994aa3e2fde1541a2
+parts.lsrk	57	1	false	true	refused	1	if value==0 or not cl_wc_word(s:t.tail(value+21).take(t.read_u32_le(value+12)),list:b"inset-grouped grouped plain"): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+parts.lsrk	61	1	!=	==	refused	1	if (t[a+20]==10 or t[a+20]==11) and cl_wc_is(t:,p:a,name:b"virtualized") and (x==t.read_u32_le(a) or t[x+20]!=29): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+parts.lsrk	84	1	and	or	refused	1	while p<t.len and n<CL_WC_FULL:	3214567e49a7c269f30b969994aa3e2fde1541a2
+parts.lsrk	98	1	p<t.len and n<CL_WC_FULL	false	refused	1	while p<t.len and n<CL_WC_FULL:	3214567e49a7c269f30b969994aa3e2fde1541a2
+roles.lsrk	89	1	i<t.len	false	refused	1	while i<t.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	11	1	cl_wc_media(t:,p:)	true	refused	2	if cl_wc_media(t:,p:):	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	16	1	t[a+20]<20	false	refused	1	if t[a+20]<20: x=cl_wc_first(t:,p:a)	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	16	1	<	<=	refused	1	if t[a+20]<20: x=cl_wc_first(t:,p:a)	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	17	1	==	!=	refused	2	if (t[x+20]==23 or t[x+20]==24) and not media.push(x): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	31	1	cl_wc_is(t:,p:i,name:pattern)	false	refused	1	else if cl_wc_is(t:,p:i,name:pattern): return true	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	33	1	false	true	refused	1	return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	50	1	not	(removed)	refused	2	if not interpolation and (kind==20 or kind==22):	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	54	1	not pattern.push(s[j])	false	refused	1	if not pattern.push(s[j]): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	82	1	t[x+20]==20	true	refused	1	if t[x+20]==20:	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	84	1	text.len<7 or not text.eq_at(0,b"assets/") or not cl_wc_wav(text)	true	refused	2	if text.len<7 or not text.eq_at(0,b"assets/") or not cl_wc_wav(text): return	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	85	1	or	and	refused	1	if cl_wc_declared(t:,pattern:text,built:false) or cl_wc_seen(t:,dst:,n:,p:x): return	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	95	1	t[x+20]==21 or t[x+20]==31	true	refused	1	else if t[x+20]==21 or t[x+20]==31:	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	95	1	t[x+20]==21 or t[x+20]==31	false	refused	2	else if t[x+20]==21 or t[x+20]==31:	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	97	1	not cl_wc_pattern(t:,x:,edit pattern:mask)	false	refused	1	if not cl_wc_pattern(t:,x:,edit pattern:mask):	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	101	1	not cl_wc_wav(pattern) or base_find(s:pattern,needle:b"assets/",start:0)<0	false	refused	1	if not cl_wc_wav(pattern) or base_find(s:pattern,needle:b"assets/",start:0)<0: return	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	101	1	or	and	refused	1	if not cl_wc_wav(pattern) or base_find(s:pattern,needle:b"assets/",start:0)<0: return	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	116	1	!=	==	refused	1	if t[parent+20]!=31: cl_wc_sound_path(t:,x:i,edit dst:,edit n:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	121	1	not cl_wc_valid(t)	true	refused	1	if not cl_wc_valid(t): return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	126	1	and	or	refused	1	while i<t.len and t[i+20]>=6:	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	126	1	i<t.len and t[i+20]>=6	false	refused	3	while i<t.len and t[i+20]>=6:	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	128	1	==	!=	refused	2	if t[i+20]==6 or t[i+20]==8:	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	131	1	cl_wc_is(t:,p:i,name:t.tail(m+21).take(t.read_u32_le(m+12)))	false	refused	1	if cl_wc_is(t:,p:i,name:t.tail(m+21).take(t.read_u32_le(m+12))): skip=true	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	142	1	and	or	refused	1	while a<t.read_u32_le(p) and t[a+20]>=10:	3214567e49a7c269f30b969994aa3e2fde1541a2
+sound_walk.lsrk	146	1	x<t.read_u32_le(a)	false	refused	1	if x<t.read_u32_le(a): cl_wc_sound_expr(t:,x:,edit dst:,edit n:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+sounds.lsrk	21	1	==	!=	refused	1	return (opened or at==last) and path.eq_at(last,chunk)	3214567e49a7c269f30b969994aa3e2fde1541a2
+states.lsrk	6	1	and	or	refused	1	let link=active and (cl_wc_is(t:,p:p,name:b"link") or cl_wc_is(t:,p:p,name:b"button"))	3214567e49a7c269f30b969994aa3e2fde1541a2
+states.lsrk	16	1	==	!=	refused	1	if site==0 and sep!=CS_NONE and sep==state.len+1 and name.eq_at(1,state):	3214567e49a7c269f30b969994aa3e2fde1541a2
+states.lsrk	16	1	==	!=	refused	0	if site==0 and sep!=CS_NONE and sep==state.len+1 and name.eq_at(1,state):	3214567e49a7c269f30b969994aa3e2fde1541a2
+states.lsrk	17	1	not active or not cl_wc_eq(a:name.tail(sep+1),b:b"cursor")	true	refused	1	if not active or not cl_wc_eq(a:name.tail(sep+1),b:b"cursor"): site=a	3214567e49a7c269f30b969994aa3e2fde1541a2
+states.lsrk	36	1	==	!=	refused	1	if t[p+20]==1:	3214567e49a7c269f30b969994aa3e2fde1541a2
+svg.lsrk	34	1	<	<=	refused	0	for i in 0..<targets.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+svg.lsrk	38	1	==	!=	refused	1	if slots.at(slot)==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+svg.lsrk	46	1	false	true	refused	0	targets[first]=ClWcTarget(id:candidate.id,site:,valid:false)	3214567e49a7c269f30b969994aa3e2fde1541a2
+svg.lsrk	51	1	not	(removed)	refused	1	if not cl_wc_valid(t): return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
+svg.lsrk	51	1	not cl_wc_valid(t)	true	refused	1	if not cl_wc_valid(t): return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
+svg.lsrk	59	1	not	(removed)	refused	1	var conditional=not element	3214567e49a7c269f30b969994aa3e2fde1541a2
+svg.lsrk	60	1	stack.len!=0	false	refused	0	if stack.len!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+svg.lsrk	79	1	id==0	false	refused	1	if id==0: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+svg.lsrk	79	1	id==0	true	refused	1	if id==0: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+svg.lsrk	85	1	href!=0 and t.read_u32_le(href+12)>0 and t[href+21]==35	true	refused	1	if href!=0 and t.read_u32_le(href+12)>0 and t[href+21]==35:	3214567e49a7c269f30b969994aa3e2fde1541a2
 text_styles.lsrk	6	1	>	>=	SURVIVED	4	if p>keys.len or keys.len-p<24: return false	3214567e49a7c269f30b969994aa3e2fde1541a2
 text_styles.lsrk	16	1	>	>=	refused	5	if x>y: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
 text_styles.lsrk	30	1	size>rows.len/2 or not cl_wc_style_key(keys:query,p:0)	false	refused	6	if size>rows.len/2 or not cl_wc_style_key(keys:query,p:0): return 0xffffffffffffffff	3214567e49a7c269f30b969994aa3e2fde1541a2
@@ -48,5 +88,5 @@ text_styles.lsrk	49	1	>=	>	refused	4	if size>=rows.len/2: return CL_WC_FULL	3214
 text_styles.lsrk	51	1	i>rank*2	false	refused	4	while i>rank*2:	3214567e49a7c269f30b969994aa3e2fde1541a2
 text_styles.lsrk	66	1	and	or	refused	7	if native>2 or parent>2 or (layout==0 and (native!=0 or font!=0 or parent!=0)): return CL_WC_BAD	3214567e49a7c269f30b969994aa3e2fde1541a2
 text_styles.lsrk	78	1	==	!=	refused	3	if field==1: return style.font	3214567e49a7c269f30b969994aa3e2fde1541a2
-tree.lsrk	123	1	or	and	refused	46	if n>=CL_WC_FULL-12 or n>dst.len or dst.len-n<12:	3214567e49a7c269f30b969994aa3e2fde1541a2
-wire_names.lsrk	23	1	a[i]==255 or b[j]==255	false	refused	45	if a[i]==255 or b[j]==255: return true	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+tree.lsrk	123	1	or	and	refused	1	if n>=CL_WC_FULL-12 or n>dst.len or dst.len-n<12:	3214567e49a7c269f30b969994aa3e2fde1541a2
+wire_names.lsrk	23	1	a[i]==255 or b[j]==255	false	refused	0	if a[i]==255 or b[j]==255: return true	3214567e49a7c269f30b969994aa3e2fde1541a2
