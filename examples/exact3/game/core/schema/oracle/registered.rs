@@ -20,6 +20,17 @@ mod supplied {
 }
 use exact_game_core::data::{self, DecodeError, Reader, Writer};
 
+// Dump the input on the first mismatch, including errors inside a binding.
+struct Input<T: std::fmt::Debug>(T);
+
+impl<T: std::fmt::Debug> Drop for Input<T> {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            eprintln!("input {:?}", self.0);
+        }
+    }
+}
+
 fn draw(seed: &mut u64) -> u64 {
     *seed ^= *seed << 13;
     *seed ^= *seed >> 7;
@@ -56,6 +67,7 @@ fn resources(seed: &mut u64) -> [usize; 3] {
             src[pos..pos + 4].copy_from_slice(&count.to_le_bytes());
         }
         let src = &src[..pos + (draw(seed) % 41) as usize];
+        let _case = Input((i, j, entry.id, pos, src));
         let mut reader = Reader::new(src);
         reader.take(pos).unwrap();
         let rust = (entry.decode)(&mut reader);
@@ -101,6 +113,7 @@ fn acquisitions(seed: &mut u64) -> [usize; 3] {
     };
     let mut counts = [0; 3];
     for _ in 0..50_000 {
+        let history_seed = *seed;
         let mut rec = Recorder {
             world: &world,
             active: Cell::new(false),
@@ -122,7 +135,7 @@ fn acquisitions(seed: &mut u64) -> [usize; 3] {
         let mut entries = [0u64; 60];
         let mut first = 0;
         let mut used = 0;
-        for _ in 0..20 {
+        for step in 0..20 {
             let slot = draw(seed) % 256;
             let tick = draw(seed) % 48;
             let key = draw(seed);
@@ -163,6 +176,8 @@ fn acquisitions(seed: &mut u64) -> [usize; 3] {
                 }
             };
             let (op, x, y, z) = request;
+            let _case = Input((history_seed, step, active, owned, rec.faults, request, first,
+                               spill, used, entries));
             let result = k::gc_schema_record(
                 active,
                 owned,
@@ -216,6 +231,30 @@ fn acquisitions(seed: &mut u64) -> [usize; 3] {
     counts
 }
 
+// The generated saves vary the header, lengths and order of resource IDs.
+// Refuse unrecognised diagnostics, including workspace errors.
+fn refusal(r: &k::GcSchemaSection) -> exact_game_core::LoadError {
+    use exact_game_core::LoadError;
+    let at = r.at as usize;
+    match r.code {
+        1 => LoadError::NotASave,
+        2 => LoadError::Version { saved: r.version },
+        3 => LoadError::Decode(DecodeError::End { at }),
+        4 => {
+            let what = match r.why {
+                2 => "a length within the bytes",
+                3 => "a count within the bytes",
+                9 => "a count whose entries fit in the remaining bytes",
+                10 => "resources in increasing id order; write each resource once in id order",
+                _ => panic!("unexpected reason {}", r.why),
+            };
+            LoadError::Decode(DecodeError::Invalid { at, what })
+        }
+        7 => LoadError::DuplicateResource { id: r.detail },
+        _ => panic!("unexpected refusal {}", r.code),
+    }
+}
+
 fn saves(seed: &mut u64) -> [usize; 3] {
     let mut counts = [0; 3];
     for i in 0..1_000_000 {
@@ -255,6 +294,7 @@ fn saves(seed: &mut u64) -> [usize; 3] {
         };
         let resource = i % 2 == 0;
         let id = if i % 5 == 1 { b } else { a };
+        let _case = Input((i, resource, id, src));
         let r = k::gc_schema_section(
             src,
             id,
@@ -269,6 +309,7 @@ fn saves(seed: &mut u64) -> [usize; 3] {
         .unwrap();
         match save_reader::Parsed::read(src) {
             Ok(p) => {
+                assert_eq!(r.version, p.version);
                 let (entries, values) = if resource {
                     (&p.resources, &p.resource_values)
                 } else {
@@ -289,8 +330,10 @@ fn saves(seed: &mut u64) -> [usize; 3] {
                     counts[1] += 1;
                 }
             }
-            Err(_) => {
-                assert!(r.code > 0 && r.code < 20);
+            Err(error) => {
+                let actual = refusal(&r);
+                assert_eq!(actual, error);
+                assert_eq!(actual.to_string(), error.to_string());
                 assert_eq!((r.start, r.length), (0, 0));
                 counts[2] += 1;
             }

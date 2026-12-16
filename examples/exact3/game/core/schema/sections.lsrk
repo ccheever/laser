@@ -3,6 +3,10 @@
 // The outbox digest is independent of the optional sealed content digest.
 record GcSchemaSection:
 	code: u32
+	at: u32
+	why: u32
+	detail: u64
+	version: u32
 	storage: u32
 	start: u32
 	length: u32
@@ -14,7 +18,7 @@ pub fn gc_schema_section(src: Slice[u8], id: u64, resource, sealed: bool, digest
 	facets no_gc, fuel
 	var entries: Arena[GcParsedEntry]=arena_new(0)
 	let p=gc_parsed_read(src:, scan: false, edit triples:, edit nodes:, edit entries:)
-	var r=GcSchemaSection(code: p.code, storage: 0, start: 0, length: 0, tick: 0, outbox: 0)
+	var r=GcSchemaSection(code: p.code, at: p.at, why: p.why, detail: p.detail, version: p.version, storage: 0, start: 0, length: 0, tick: 0, outbox: 0)
 	if p.code!=0: return r
 	r.code=20
 	let index=gc_parsed_find(p:, edit entries:, resource:, id:)

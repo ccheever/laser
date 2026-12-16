@@ -32,7 +32,7 @@ pub fn test_gc_schema_sections() -> bool:
 		let bytes: Slice[u8]=b"\x03\x04"
 		let r=gc_schema_section(src: GC_SCHEMA_SAVE_4.take(length), id:, resource:, sealed:, digest: 31, wire: bytes.tail(b-1).take(a), edit triples: triples.as_mut_slice().take_mut(n), edit nodes: nodes.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(m))
 		if i<3:
-			if r.code!=0 or r.tick!=15 or r.outbox!=123456: return false
+			if r.code!=0 or r.version!=4 or r.tick!=15 or r.outbox!=123456: return false
 			if i==0:
 				if r.storage!=0 or r.length!=3 or not GC_SCHEMA_SAVE_4.eq_at(r.start,b"\x09\x08\x07"): return false
 			else:
@@ -87,6 +87,6 @@ pub fn test_gc_schema_ordered_resources() -> bool:
 		if i==2: bytes[70]=28
 		let r=gc_schema_section(src: bytes.as_slice(), id: 91, resource: false, sealed: false, digest: 0, wire: b"\x0e\x03", edit triples: triples.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit dst: dst.as_mut_slice())
 		if i==0 and (r.code!=0 or r.length!=544 or dst[0]!=7): return false
-		if i==1 and r.code!=4: return false
-		if i==2 and r.code!=7: return false
+		if i==1 and (r.code!=4 or r.at!=90 or r.why!=10): return false
+		if i==2 and (r.code!=7 or r.detail!=28): return false
 	return true
