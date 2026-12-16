@@ -361,3 +361,24 @@ The membership sweep rejected all 36 candidates with zero timeouts.
 The retained hashes cover the assembled vector tests, their dependencies
 and compiler. The generated ABI still needs each borrowed table to fit
 a u32 slice. No claim is made for larger file generations.
+
+### Integrated results on 31a620780c
+
+The first Wasm attempt rejected the combined flag and pair comparison
+in cl_anatomy_test_membership at the Lean cutpoint. Separating the
+ordered pair check kept the full comparison. The linked harvest
+matched 2,467 rows. All 327 tests passed on each of the native,
+ASan/UBSan, Pilot and Wasm builds. The Wasm build approved 5,735 of
+7,485 sites. The 36 membership mutations were refused again after
+the helper change. All 26 fault families produced a failing test.
+The additional failing prefix prior belongs to a private regression.
+
+The overlay passed 205 contract-lower tests with three ignored, all 25
+exact-core-eval tests and 40 tests from three CLI modules. The rows_of
+trace counted 51, zero and 987 calls respectively. The dependent count
+alone cannot demonstrate anatomy coverage. The CLI tests separately
+refused a skip and a replaced answer for each of 18 adapter calls.
+The native run compared five million generated inputs across word,
+group, transform determinant, membership and parameter decisions and
+ran 15 storage probes. These totals do not establish the unconverted
+branches of the four source files. See NOTES.md for required inputs.
