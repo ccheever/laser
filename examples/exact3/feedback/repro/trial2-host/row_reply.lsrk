@@ -1,0 +1,6 @@
+// The same get with the borrowed RowValue reply the Rust seam returns.
+extern fn style_get(style: Slice[u32], id: u32) -> Slice[u32]
+pub fn kind(style: Slice[u32], id: u32) -> u32:
+	let row=style_get(style:, id:)
+	if row.len == 0: return 0
+	return row[0]
