@@ -44,55 +44,6 @@ impl Tape {
         );
         ids
     }
-    fn ty(&mut self, t: &Ty) {
-        match t {
-            Ty::Enum(v) => {
-                self.put(0);
-                self.strings(v)
-            }
-            Ty::Id(s, c) => {
-                self.put(1);
-                self.text(s);
-                self.put(*c as u32)
-            }
-            Ty::TaggedEnum(s) => {
-                self.put(2);
-                self.text(s)
-            }
-            Ty::Number => self.put(3),
-            Ty::String => self.put(4),
-            Ty::Bool => self.put(5),
-            Ty::Unit => self.put(6),
-            Ty::Option(v) => {
-                self.put(7);
-                self.ty(v)
-            }
-            Ty::List(v) => {
-                self.put(8);
-                self.ty(v)
-            }
-            Ty::BoundedList(v, n) => {
-                self.put(9);
-                self.put(*n);
-                self.ty(v)
-            }
-            Ty::Record(s) => {
-                self.put(10);
-                self.text(s)
-            }
-            Ty::Action(v) => {
-                self.put(11);
-                self.put(v.is_some() as _);
-                if let Some(items) = v {
-                    self.len(items.len());
-                    for t in items {
-                        self.ty(t);
-                    }
-                }
-            }
-            Ty::Unknown => self.put(12),
-        }
-    }
     fn surface(&mut self, t: &contract_syntax::TypeExpr) {
         use contract_syntax::TypeExpr::*;
         self.location(t.span());
@@ -338,5 +289,80 @@ impl Tape {
             self.put(a.written as _);
             self.expr(&a.value, 2);
         }
+    }
+}
+
+// Project the postorder children before their parent. References into
+// the spelling pool and type table are disjoint by Ty tag.
+#[derive(Default)]
+struct TypeRows {
+    rows: Vec<u32>,
+    items: Vec<u32>,
+    names: Tape,
+}
+impl TypeRows {
+    fn name(&mut self, n: &str) -> u32 {
+        self.names.text(n);
+        self.names.finish()
+    }
+    fn push(&mut self, t: &Ty) -> u32 {
+        let (tag, first, aux) = match t {
+            Ty::Enum(names) => {
+                for n in names {
+                    let id = self.name(n);
+                    self.items.push(id);
+                }
+                (0, 0, 0)
+            }
+            Ty::Id(s, c) => (1, self.name(s), *c as u32),
+            Ty::TaggedEnum(s) => (2, self.name(s), 0),
+            Ty::Number => (3, 0, 0),
+            Ty::String => (4, 0, 0),
+            Ty::Bool => (5, 0, 0),
+            Ty::Unit => (6, 0, 0),
+            Ty::Option(t) => (7, self.push(t), 0),
+            Ty::List(t) => (8, self.push(t), 0),
+            Ty::BoundedList(t, n) => (9, self.push(t), *n),
+            Ty::Record(s) => (10, self.name(s), 0),
+            Ty::Action(None) => (11, u32::MAX, 0),
+            Ty::Action(Some(v)) => {
+                let ids = v.iter().map(|t| self.push(t)).collect::<Vec<_>>();
+                self.items.extend(ids);
+                (11, 0, 0)
+            }
+            Ty::Unknown => (12, 0, 0),
+        };
+        let row = word(self.rows.len() / 4);
+        self.rows.extend([tag, first, aux, word(self.items.len())]);
+        row
+    }
+    fn ids(mut self) -> Vec<u32> {
+        let names = self.names.ids();
+        let mut start = 0;
+        for r in self.rows.chunks_exact_mut(4) {
+            let end = r[3] as usize;
+            match r[0] {
+                0 => {
+                    for item in &mut self.items[start..end] {
+                        *item = names[*item as usize];
+                    }
+                }
+                1 | 2 | 10 => r[1] = names[r[1] as usize],
+                _ => {}
+            }
+            start = end;
+        }
+        let mut out = vec![0; self.rows.len() / 4];
+        let count = k::cl_rows_types(
+            &self.rows,
+            &self.items,
+            &mut vec![0; self.rows.len() + 3],
+            &mut vec![0; self.items.len()],
+            &mut vec![0; self.items.len()],
+            &mut out,
+        )
+        .unwrap();
+        assert_eq!(count, word(out.len()));
+        out
     }
 }

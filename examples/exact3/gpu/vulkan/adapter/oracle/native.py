@@ -71,6 +71,9 @@ def replay(vectors):
     (s/'tests').write_text(tests)
     (s/'replay.lsrk').write_text((s/'render.lsrk').read_text()+'\n'+tests)
     result=json.loads(run([laser,'test','replay.lsrk','--json'],'test'))
+    sys.path.insert(0,str(root/'oracle'))
+    import laser_report
+    laser_report.check(result,'replay.lsrk')
     assert result["ok"] and result["passed"]==tests.count('pub fn test_') and len(result['arms'])==3
     run([laser,'build','replay.lsrk','--release','--lean','--target=wasm32'],'wasm')
     shutil.copyfile('oracle/wasm.cjs',s/'wasm.cjs')

@@ -15,7 +15,9 @@
         }
         fn nested(out:&mut String,tag:u32,values:&[u64],name:&str) {
             let mut buf=[0;320];
-            let n=tree_k::la_tree_state_nested(&mut buf,tag,values,name.as_bytes()).unwrap();
+            let mut large;
+            let buf=if name.len()>44 {large=vec![0;64+6*name.len()];&mut large[..]}else{&mut buf[..]};
+            let n=tree_k::la_tree_state_nested(buf,tag,values,name.as_bytes()).unwrap();
             assert!(n>0);
             out.push_str(core::str::from_utf8(&buf[..n as usize]).unwrap());
         }
@@ -64,12 +66,10 @@
                     let v=&n.unwrap().keyword_children;
                     nested(out,8,&[v.items.into(),v.unread.into()],"")
                 }
-                9=>match n.unwrap().refusal.as_deref() {
-                    None=>nested(out,9,&[0],""),
-                    Some(LayoutRefusal::UnsupportedWritingMode)=>nested(out,9,&[1],""),
-                    Some(LayoutRefusal::UnlinkedSolver(name))=>nested(out,9,&[2],name),
-                    _=>unreachable!()
-                },
+                9=>{
+                    let (kind,code,name)=refusal_parts(n.unwrap().refusal.as_deref());
+                    nested(out,kind,&[code],name)
+                }
                 10=>list(out,tag,n.unwrap().refusing_children.indices().map(|i|(i as u64,0))),
                 11=>{
                     let leaf=self.leaves.as_ref().and_then(|t|t.get(key));

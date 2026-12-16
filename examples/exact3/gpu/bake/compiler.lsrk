@@ -1,0 +1,111 @@
+// One request at a time. Job holds the operation, source index,
+// directory suffix and first failed operation. A canceled operation
+// uses an error completion. Cleanup cannot replace the first error.
+@export_abi
+pub fn gb_compile(edit job: Slice[u32], count, completion: u32) -> u32:
+	facets no_gc
+	if job.len!=4: return 10
+	let op=job[0]
+	var next: u32=10
+	if op==0:
+		next=1
+	else if op==1:
+		if completion==2 and job[2]!=4294967295:
+			job[2]+=1
+			next=1
+		else if completion!=0:
+			next=9
+		else:
+			next=2
+	else if op==7:
+		next=8
+		if job[3]!=0: next=9
+	else if op>=2 and op<=6:
+		if completion!=0:
+			job[3]=op
+			next=7
+		else if op==2:
+			next=3
+			if count==0: next=4
+		else if op==3 or op==6:
+			job[1]+=1
+			next=op
+			if op==6: next=5
+			if job[1]==count:
+				job[1]=0
+				next=op+1
+		else if op==4:
+			next=5
+			if count==0: next=7
+		else:
+			next=6
+	job[0]=next
+	return next
+
+fn gb_sdk(target: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if target==0: return gm_add(edit dst:, at:, text: b"macosx")
+	if target==1: return gm_add(edit dst:, at:, text: b"iphoneos")
+	if target==2: return gm_add(edit dst:, at:, text: b"iphonesimulator")
+	if target==3: return gm_add(edit dst:, at:, text: b"appletvos")
+	if target==4: return gm_add(edit dst:, at:, text: b"appletvsimulator")
+	if target==5: return gm_add(edit dst:, at:, text: b"xros")
+	return gm_add(edit dst:, at:, text: b"xrsimulator")
+
+fn gb_deployment(target: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if target==0: return gm_add(edit dst:, at:, text: b"-mmacosx-version-min=13.0")
+	if target==1: return gm_add(edit dst:, at:, text: b"-mios-version-min=16.0")
+	if target==2: return gm_add(edit dst:, at:, text: b"-mios-simulator-version-min=16.0")
+	if target==3: return gm_add(edit dst:, at:, text: b"-mtvos-version-min=16.0")
+	if target==4: return gm_add(edit dst:, at:, text: b"-mtvos-simulator-version-min=16.0")
+	if target==5: return gm_add(edit dst:, at:, text: b"--target=air64-apple-xros1.0")
+	return gm_add(edit dst:, at:, text: b"--target=air64-apple-xros1.0-simulator")
+
+fn gb_file(edit dst: Slice[u8], at, index: u32, extension: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=gm_add(edit dst:, at:, text: b"entry")
+	let m=gm_number(edit dst:, at: n, v: index)
+	return gm_add(edit dst:, at: m, text: extension)
+
+// Tool packets contain the SDK and an argv separated by NULs.
+@export_abi
+pub fn gb_command(op, target, mode, index, count: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if target>6 or mode>1: return GM_NONE
+	if op==3: return gb_file(edit dst:, at: 0, index:, extension: b".metal")
+	if op==6: return gb_file(edit dst:, at: 0, index:, extension: b".metallib")
+	if op==8:
+		if target==0: return gm_add(edit dst:, at: 0, text: b"13.0")
+		if target>=5: return gm_add(edit dst:, at: 0, text: b"1.0")
+		return gm_add(edit dst:, at: 0, text: b"16.0")
+	var n=gb_sdk(target:, edit dst:, at: 0)
+	if op==2: return gm_add(edit dst:, at: n, text: b"\x00metal\x00--version")
+	if op==5:
+		n=gm_add(edit dst:, at: n, text: b"\x00metallib\x00")
+		n=gb_file(edit dst:, at: n, index:, extension: b".air\x00-o\x00")
+		return gb_file(edit dst:, at: n, index:, extension: b".metallib")
+	if op!=4: return GM_NONE
+	if target==0:
+		n=gm_add(edit dst:, at: n, text: b"\x00metal\x00-std=macos-metal2.4\x00")
+	else:
+		n=gm_add(edit dst:, at: n, text: b"\x00metal\x00-std=ios-metal2.4\x00")
+	n=gb_deployment(target:, edit dst:, at: n)
+	n=gm_add(edit dst:, at: n, text: b"\x00-fpreserve-invariance")
+	if mode==1: n=gm_add(edit dst:, at: n, text: b"\x00-fno-fast-math")
+	n=gm_add(edit dst:, at: n, text: b"\x00-c")
+	for i in 0..<count:
+		if n==GM_NONE: return GM_NONE
+		n=gm_add(edit dst:, at: n, text: b"\x00")
+		n=gb_file(edit dst:, at: n, index: i, extension: b".metal")
+	return n
+
+@export_abi
+pub fn gb_version(text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if text.len==0: return GM_NONE
+	for i in 0..<text.len:
+		if text[i]==10:
+			if i>0 and text[i-1]==13: return i-1
+			return i
+	return text.len

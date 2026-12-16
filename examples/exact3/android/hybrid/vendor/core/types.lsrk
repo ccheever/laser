@@ -1,0 +1,485 @@
+// Fixed-width descriptors only. No entry grants authority without the owning table.
+// Handles are local u32 indexes. IDs from other crates stay in their own domains.
+// All tagged alternatives use Rust declaration order from zero unless specified.
+// Optional handles use 0 for absent and start at 1. Slot keys use generation high.
+pub record CeSpan:
+	first: u32
+	count: u32
+
+pub record CeHandle:
+	slot: u32
+	generation: u32
+
+pub record CeProgress:
+	status: u32
+	completed: u32
+	remaining: u32
+	published: u32
+
+pub record CeRequest:
+	serial: u64
+	epoch: u64
+	operation: u32
+	handle: u32
+	payload: u32
+	capacity: u32
+
+pub record CeCompletion:
+	serial: u64
+	epoch: u64
+	status: u32
+	handle: u32
+	count: u32
+	bytes: u64
+	payload: u32
+
+pub record CeSelection:
+	data: u8
+	edits: u8
+	routes: u8
+	select: u32
+	properties: u32
+
+pub record CeHostInputs:
+	viewport: u32
+	platform: u32
+	column: u32
+
+pub record CeCounters:
+	scene: u32
+	layout: u32
+	demand: u32
+
+pub record CeRowPairConfig:
+	collect: u32
+
+pub record CeEngine:
+	session_id: u64
+	plan: u32
+	links: u32
+	admitted: u32
+	session: u32
+	closed: u32
+	retired: u8
+	url: u32
+	queue: u32
+	fences: u32
+	receiver: u32
+	reply_epoch: u32
+	window: u32
+	host: u32
+	log: u32
+	timing: u32
+	view: u32
+	kept: u32
+	calls: u32
+	module_samples: u32
+	inspection: u32
+
+// QueuedInput.order is Arrival, Worker, Untimed, Replay. Clock mode is Default, Plain, Captured, Disabled.
+pub record CeQueuedInput:
+	arrival_ms: u64
+	event: u32
+	present: u8
+	secure: u8
+	captured: u8
+	wake: u32
+	arrival: u32
+	order: u32
+	worker_ms: u64
+
+pub record CePostedInputs:
+	items: u32
+	fences: u32
+	auth_epoch: u64
+
+pub record CeClockArm:
+	serial: u64
+	active: u8
+	selected: u8
+	mode: u8
+	uncaptured_live: u8
+	before_open: u32
+	last_arrival: u64
+	turn_sample: u64
+	present: u8
+
+pub record CeClockState:
+	clock: u32
+	boot_clock: u64
+	arm: u32
+
+pub record CeReceiver:
+	epoch: u32
+	captured: u8
+	refused: u32
+	held_text: u8
+	composing: u32
+
+pub record CeExternalHrefOutcome:
+	tag: u8
+	url: u32
+
+pub record CeWindowState:
+	viewport: u32
+	env: u32
+	rooted: u8
+	back_to_first_tab: u8
+	webpage_origin: u32
+	intents: u32
+	surface_messages: u32
+	app: u32
+	seen_auth_epoch: u64
+	is_primary: u8
+	local_app_scheme: u8
+	pending_commands: u32
+	resolved_commands: u32
+	in_flight: u32
+	points: u32
+	insets: u32
+	body: u32
+
+pub record CeBoxedEnv:
+	announced_keyboard: u32
+	preferences: u32
+	env: u32
+	font: u32
+
+pub record CeKeyboardPolicy:
+	tag: u8
+
+pub record CeHostConfig:
+	facts: u32
+	measure: u32
+	text_scale: u32
+	tier2_driver: u32
+	tier2_handle: u32
+	column: u32
+	image_intrinsics: u32
+	platform_dark: u8
+	native_button_sizing: u8
+	border_grid: u32
+
+pub record CeHostCommand:
+	tag: u8
+	target: u32
+	payload: u32
+
+pub record CeRevealPosition:
+	tag: u8
+	block: u8
+	inline_axis: u8
+	smooth: u8
+	offset: u32
+
+pub record CeRevealTarget:
+	tag: u8
+	element: u32
+	row: u64
+
+pub record CeShareRequest:
+	origin: u32
+	present: u8
+	title: u32
+	text: u32
+	url: u32
+	pictures: u32
+
+pub record CeSurfaceMessage:
+	target: u32
+	text: u32
+
+pub record CeKeptStore:
+	image: u32
+	dirty: u8
+	conditional: u32
+
+pub record CeCallMetrics:
+	refusals: u32
+	keep_finished: u8
+	settled: u32
+	ticket_visits: u32
+
+pub record CeTurnLog:
+	turns: u32
+	forgotten: u64
+	refused: u32
+	resize_refused: u32
+
+pub record CeReason:
+	tag: u8
+	payload: u32
+
+pub record CeActionRefusal:
+	action: u32
+	has_action: u8
+	error: u32
+	retry: u8
+	detail: u32
+
+pub record CeCapability:
+	record: u32
+	info: u32
+	stamp: u64
+
+pub record CeWindowWaker:
+	closed: u8
+	callback: u32
+
+pub record CeWindowRegistration:
+	session: u64
+	target_id: u32
+	waker: u32
+
+pub record CeExactApp:
+	plan: u32
+	auth_epoch: u64
+	app_scheme: u8
+	fence_url: u32
+	windows: u32
+
+pub record CeNavSnapshot:
+	schema_version: u32
+	plan_route_digest: u64
+	auth_epoch: u64
+	router: u32
+
+pub record CeLifecycle:
+	engine: u32
+	publisher: u32
+	records: u32
+	posted_viewport: u32
+
+// Publication descriptors refer to immutable bases or the current turn's private candidate.
+pub record CePublicationState:
+	scene: u32
+	generation: u32
+	sites: u32
+	numbers: u32
+	last: u32
+	entries: u32
+	covered: u32
+	covered_headers: u32
+	status: u32
+	held_epoch: u64
+	held_revision: u64
+	native_decision: u32
+	key_receiver_installed: u8
+	dialogs: u32
+	row_pairs: u32
+
+pub record CeSites:
+	authored: u32
+	clips: u32
+	repeated: u32
+	columns: u32
+	native: u32
+	presentation: u32
+	roots: u32
+	flags: u32
+	stacking_written: u32
+	plan: u32
+	unsupported_colours: u32
+
+pub record CeProjection:
+	tables: u32
+	rows: u32
+	keyed: u32
+	stacking_inputs: u32
+	navigation: u32
+	dialogs: u32
+
+pub record CeStaged:
+	dialog_updates: u32
+	items: u32
+	rows: u32
+	removals: u32
+
+pub record CePublisher:
+	session: u64
+	generation: u32
+	sequence: u64
+	held: u32
+	behind: u32
+	base: u32
+
+// Rows address the occupied visit prefix. Inspector addresses the seven
+// control words from ce_routes_index. Origin zero means a split placeholder.
+// Other origins are one-based indices into the tab-order URL loan.
+pub record CeRoutesVisit:
+	id: u64
+	origin: u32
+	route: u32
+	order: u32
+	column: u32
+	group: u32
+	presentation: u32
+	stack: u32
+	pushed: u32
+
+pub record CeRouteFence:
+	sequence: u64
+	present: u64
+	visit: u64
+
+pub record CeEntries:
+	rows: u32
+	inspector: u32
+
+pub record CeCovered:
+	slots: u32
+	headers: u32
+	moved: u32
+
+pub record CeDialogState:
+	open: u32
+	pending: u32
+	replay: u32
+
+pub record CeNavigation:
+	nodes: u32
+	order: u32
+
+// Stack flags bits 0..3 follow schema Own. Add bit 7 for explicit z, 8 for flex/grid children.
+pub record CeStackInput:
+	flags: u32
+	z: i32
+
+pub record CePaintOrder:
+	node: u32
+	rank: i64
+	isolated: u8
+	policy: u8
+
+pub record CeVectorNodeRow:
+	node: u32
+	site: u32
+	current_kind: u32
+	current_light: u32
+	current_dark: u32
+	fill_kind: u32
+	fill_light: u32
+	fill_dark: u32
+	stroke_kind: u32
+	stroke_light: u32
+	stroke_dark: u32
+
+pub record CeImageNodeRow:
+	node: u32
+	kind: u32
+	source: u32
+	fit: u32
+	extend: u32
+	tint: u32
+	tint_role: u32
+	symbol_rendering: u32
+	palette: u32
+	lazy: u8
+
+pub record CeDrawingCapability:
+	tag: u8
+	payload: u32
+
+pub record CeCoreDrawing:
+	engine: u32
+	records: u32
+	resources: u32
+	flight: u32
+
+pub record CeTerminalNodeMeta:
+	strings: u32
+	flags: u32
+	border_style: u32
+	opacity: u32
+	decoration: u8
+	slant: u8
+	white_space: u8
+	overflow: u8
+	content_bottom: u32
+
+pub record CeTerminalCompanion:
+	revision: u64
+	open_modals: u32
+	nodes: u32
+
+pub record CeInspectionState:
+	sites: u32
+	dev: u32
+
+pub record CeCanonicalCoreOptions:
+	seeds: u32
+
+pub record CeCanonicalCore:
+	bytes: u32
+	opaque: u32
+	boundary_violations: u32
+	work_items: u32
+	work_bytes: u64
+
+pub record CeCompiled:
+	directory: u32
+	manifest: u32
+	plan: u32
+	locations: u32
+	declarations: u32
+
+pub record CeDeclaration:
+	tag: u8
+
+pub record CePlace:
+	file: u32
+	line: u32
+	col: u32
+
+pub record CeDetail:
+	target: u32
+	handler: u32
+	old_values: u32
+	refusal: u32
+
+pub record CeExclusion:
+	site: u64
+	use_id: u32
+	caller: u32
+	region: u64
+	kind: u32
+	now: u32
+	reads: u32
+
+pub record CeSelectionMount:
+	mounted: u32
+	ancestor: u32
+
+pub record CePlanIndex:
+	children: u32
+	steps: u32
+	find: u32
+
+pub record CeDevStyleSnapshot:
+	plan: u32
+	tree: u32
+	roots: u32
+	views: u32
+	regions: u32
+	frames: u32
+	tokens: u32
+	collections: u32
+	reads: u32
+
+pub record CeSsrInstanceStep:
+	tag: u8
+	region: u32
+	payload: u32
+
+pub record CeSsrCollectionRow:
+	index: u32
+	root: u32
+
+pub record CeSsrCollection:
+	count: u32
+	rows: u32
+
+pub record CeSsrEvalOutcome:
+	value: u32
+	reads: u32
+

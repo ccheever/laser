@@ -84,8 +84,8 @@ pub fn web_instance_edit(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) ->
 	if op==2:
 		var first: Arena[u8]=arena_new(0)
 		var second: Arena[u8]=arena_new(0)
-		if not web_history_replace(edit buf: first, s: data, old: b"e=>{e.stopPropagation();", fresh: b"e=>{e.stopPropagation();turn(()=>{"): return -1
-		if not web_history_replace(edit buf: second, s: first.as_slice(), old: b"gates();render()}", fresh: b"})}"): return -1
+		if not web_history_replace(edit buf: first, s: data, old: WEB_HISTORY_SCRIPT_OLD_0, fresh: WEB_HISTORY_SCRIPT_NEW_0): return -1
+		if not web_history_replace(edit buf: second, s: first.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_1, fresh: WEB_HISTORY_SCRIPT_NEW_1): return -1
 		return web_history_add(edit dst:, pos: n, s: second.as_slice())
 	if op==4 or op==16:
 		if op==4: n=web_history_add(edit dst:, pos: n, s: b"s")
@@ -116,3 +116,8 @@ pub fn web_instance_edit(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) ->
 		n=web_history_add(edit dst:, pos: n, s: data)
 		return web_history_add(edit dst:, pos: n, s: b"}")
 	return -3
+
+const WEB_HISTORY_SCRIPT_OLD_0: Slice[u8]=b"e=>{e.stopPropagation();"
+const WEB_HISTORY_SCRIPT_NEW_0: Slice[u8]=b"e=>{e.stopPropagation();turn(()=>{"
+const WEB_HISTORY_SCRIPT_OLD_1: Slice[u8]=b"gates();render()}"
+const WEB_HISTORY_SCRIPT_NEW_1: Slice[u8]=b"})}"

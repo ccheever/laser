@@ -17,9 +17,10 @@ fn opening_lease(dir: &Path, create: bool) -> Result<Option<Lease>, Refusal> {
 }
 
 fn staged_header(dir: &Path, i: usize) -> Result<(), Refusal> {
-    let name = STAGED[i];
+    let bytes = sidecar(false, i as u32);
+    let name = bytes.text();
     if let Some(b) = header(&dir.join(name))? {
-        if !sq_k::sq_staged(&b, name == STAGED_JOURNAL).unwrap() {
+        if !sq_k::sq_staged(&b, i == 3).unwrap() {
             return Err(Refusal::NotAByteStore);
         }
     }
@@ -57,8 +58,8 @@ fn destroy_store(dir: &Path) -> Result<(), Refusal> {
                     return Ok(v.map_or(1 << 32, u64::from));
                 }
                 15 => leave_wal(&path)?,
-                16 => remove_files(dir, [STAGED[i]])?,
-                17 => remove_files(dir, [[WAL, SIDECARS[1], SIDECARS[2], FILE][i]])?,
+                16 => remove_file(dir, sidecar(false, i as u32).text())?,
+                17 => remove_file(dir, sidecar(true, i as u32).text())?,
                 18 => sync_directory(dir)?,
                 19 => lease.as_mut().unwrap().release()?,
                 _ => unreachable!(),
@@ -105,6 +106,7 @@ fn open_admitted(
         tests::opening::observe_stage(name);
         stage(name);
     };
+    let mut handle = sq_k::SqHandle::default();
     let mut s = [0u64; 16];
     s[0] = match mode {
         OpenMode::Shared => 0,
@@ -117,7 +119,7 @@ fn open_admitted(
     let path = dir.join(FILE);
     let (mut lease, mut db, mut reader, mut layout) = (None, None, None, None);
     let mut reserve = Some(reserve);
-    let mut parents = Vec::new().into_iter();
+    let mut parent_path = None;
     let mut page = 0;
     let (mut op, mut failure, mut answer) = (0, 0, 0);
     let mut last = None;
@@ -128,12 +130,10 @@ fn open_admitted(
             0 => {
                 return Ok(Some(Sqlite {
                     db: db.unwrap(),
-                    epoch: s[2],
-                    durability: Durability::Strict,
+                    handle,
                     failure: None,
-                    wal_limit: s[13],
-                    edit_limit: s[14],
-                    local_payload: s[15] as usize,
+                    #[cfg(test)]
+                    durability: Durability::Strict,
                     dir: dir.to_owned(),
                     lease: lease.unwrap(),
                 }))
@@ -141,8 +141,8 @@ fn open_admitted(
             1 => return Ok(None),
             2 => return Err(last.unwrap()),
             3 => return Err(published(last.unwrap())),
-            4 => return Err(damaged("database missing with a sidecar present")),
-            5 => return Err(damaged("the epoch cannot advance")),
+            4 => return Err(damaged(notice(40).text())),
+            5 => return Err(damaged(notice(42).text())),
             6 => return Err(Refusal::Busy),
             7 => {
                 return Err(Refusal::Superseded {
@@ -161,7 +161,7 @@ fn open_admitted(
                 }
                 12 | 14 | 33 => {
                     if op == 12 {
-                        stage("lease absent");
+                        stage(notice(1).text());
                     }
                     return path.try_exists().map(u64::from).map_err(io_refusal);
                 }
@@ -177,7 +177,7 @@ fn open_admitted(
                 }
                 19 => {
                     return dir
-                        .join(SIDECARS[i])
+                        .join(sidecar(true, i as u32).text())
                         .try_exists()
                         .map(u64::from)
                         .map_err(io_refusal)
@@ -196,35 +196,31 @@ fn open_admitted(
                 }
                 25 | 40 => {
                     if op == 40 {
-                        stage("removing staged name");
+                        stage(notice(5).text());
                     }
-                    remove_files(dir, [STAGED[i]])?;
+                    remove_file(dir, sidecar(false, i as u32).text())?;
                 }
                 26 => {
-                    parents = std::path::absolute(dir)
-                        .map_err(io_refusal)?
-                        .ancestors()
-                        .skip(1)
-                        .map(Path::to_owned)
-                        .collect::<Vec<_>>()
-                        .into_iter()
+                    parent_path = Some(std::path::absolute(dir).map_err(io_refusal)?);
                 }
                 27 => {
-                    let Some(parent) = parents.next() else {
+                    let path = parent_path.as_mut().unwrap();
+                    if !path.pop() {
                         return Ok(0);
-                    };
-                    let directory = open_directory(&parent);
+                    }
+                    let parent = path.as_path();
+                    let directory = open_directory(parent);
                     #[cfg(target_os = "android")]
                     if directory
                         .as_ref()
                         .is_err_and(|e| e.kind() == io::ErrorKind::PermissionDenied)
-                        && rustix::fs::access(&parent, rustix::fs::Access::WRITE_OK)
+                        && rustix::fs::access(parent, rustix::fs::Access::WRITE_OK)
                             == Err(rustix::io::Errno::ACCESS)
                     {
                         return Ok(0);
                     }
                     match directory.and_then(|f| f.sync_all()) {
-                        Ok(()) => stage("parent synced"),
+                        Ok(()) => stage(notice(2).text()),
                         #[cfg(not(target_os = "android"))]
                         Err(e) if e.kind() == io::ErrorKind::PermissionDenied => return Ok(0),
                         Err(e) => return Err(io_refusal(e)),
@@ -232,13 +228,16 @@ fn open_admitted(
                     return Ok(1);
                 }
                 28 => {
-                    let staged = connect(&dir.join(STAGED[0]), RW | OpenFlags::SQLITE_OPEN_CREATE)?;
+                    let staged = connect(
+                        &dir.join(sidecar(false, 0).text()),
+                        RW | OpenFlags::SQLITE_OPEN_CREATE,
+                    )?;
                     create(staged, dir, s[2], layout.take(), &stage)?;
                 }
                 29 => sync_published(dir)?,
                 30 | 41 => {
                     if op == 41 {
-                        stage("syncing directory");
+                        stage(notice(6).text());
                     }
                     sync_directory(dir)?;
                 }
@@ -247,13 +246,13 @@ fn open_admitted(
                 34 => db = Some(connect(&path, RW)?),
                 35 => {
                     let d = db.as_ref().unwrap();
-                    let a = scalar::<i32>(d, query_text(21))?;
-                    let v = scalar::<i32>(d, query_text(22))?;
+                    let a = scalar::<i32>(d, query_text(21).text())?;
+                    let v = scalar::<i32>(d, query_text(22).text())?;
                     check_format(a as u32, v as u32)?;
                 }
                 36 => check_schema(db.as_ref().unwrap())?,
                 37 => {
-                    page = scalar::<u32>(db.as_ref().unwrap(), query_text(23))?;
+                    page = scalar::<u32>(db.as_ref().unwrap(), query_text(23).text())?;
                     return Ok(page.into());
                 }
                 38 => {
@@ -262,35 +261,31 @@ fn open_admitted(
                     )
                 }
                 39 => {
-                    stage("reading recorded epoch");
+                    stage(notice(3).text());
                     let epoch = read_epoch(db.as_ref().unwrap())?.0;
-                    stage("recorded epoch read");
+                    stage(notice(4).text());
                     return Ok(epoch);
                 }
                 42 => {
-                    stage("selecting journal");
-                    set_journal(db.as_ref().unwrap(), query_text(20), "wal")?;
+                    assert!(sq_k::sq_attach(&mut handle, &s).unwrap());
+                    stage(notice(7).text());
+                    set_journal(db.as_ref().unwrap(), query_text(20).text(), "wal")?;
                 }
                 43 => {
-                    stage("admitting epoch write");
-                    let mut durability = Durability::Strict;
+                    stage(notice(8).text());
                     let mut sticky = None;
                     transact(
                         db.as_mut().unwrap(),
                         dir,
-                        s[2],
-                        s[13],
-                        s[14],
-                        s[15] as usize,
+                        &mut handle,
                         layout.as_ref(),
-                        &mut durability,
                         Durability::Strict,
                         &mut sticky,
                         true,
                         &stage,
                     )?;
                 }
-                44 => stage("returning handle"),
+                44 => stage(notice(12).text()),
                 _ => unreachable!(),
             }
             Ok(0)

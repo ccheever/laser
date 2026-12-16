@@ -27,12 +27,12 @@ The workload is 2,000 producers admitting 16 cloned models each, summing assigne
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 12.55 | 10.91–23.95 | 9984–10752 |
-| K | 32.92 | 25.99–62.77 | 9984–10752 |
+| Rust | 12.03 | 11.28–17.46 | 9984–11520 |
+| K | 31.44 | 29.64–43.15 | 10752–10752 |
 
 ## Recorded checks
 
-[Evidence](evidence.json) records 55 Rust comparisons in 5 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 5 WebAssembly groups. The suite rejected 58 source mutations. Lean approved 705 sites with 503 residual sites on each target, including the joined providers. Residual sites retain runtime checks. All 13 mesh tests and 71 Easel tests passed. The original cases include multi-view conflicts, fault injection, sharing at two sizes and invalid models.
+[Evidence](evidence.json) records 55 Rust comparisons in 5 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 5 WebAssembly groups. The suite rejected 58 source mutations. Lean approved 706 sites with 502 residual sites on each target, including the joined providers. Residual sites retain runtime checks. All 13 mesh tests and 71 Easel tests passed. The original cases include multi-view conflicts, fault injection, sharing at two sizes and invalid models.
 
 ## Generated comparisons
 

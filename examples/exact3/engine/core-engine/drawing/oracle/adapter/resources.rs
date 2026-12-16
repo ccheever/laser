@@ -23,9 +23,16 @@ impl Resources {
     pub(super) fn new(plan: &Plan, drawers: &[&str]) -> Self {
         let mut ledger = k::ledger::host::Session::new(1).unwrap();
         ledger.create(0).unwrap();
-        for word in &plan.strings {
-            assert!(ledger.register(0, word.as_bytes()).unwrap());
-        }
+        let mut pool = Vec::new();
+        let ends: Vec<_> = plan
+            .strings
+            .iter()
+            .map(|word| {
+                pool.extend_from_slice(word.as_bytes());
+                u32::try_from(pool.len()).unwrap()
+            })
+            .collect();
+        assert!(ledger.register(0, &pool, &ends).unwrap());
         let mut owner = Self {
             ledger: std::cell::RefCell::new(ledger),
             #[cfg(test)]

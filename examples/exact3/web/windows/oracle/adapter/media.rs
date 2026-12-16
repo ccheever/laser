@@ -1,6 +1,6 @@
     let mut after=vec![0;plan.nodes.len()*2];
-    for (i,node) in plan.nodes.iter().enumerate(){
-        if let Some(card)=parent(plan,node.parent,node.arm).filter(|p|cards.contains(p)){
+    for i in 0..plan.nodes.len(){
+        if let Some(card)=cards.card(i){
             after[2*i]=card.0+1;
             after[2*i+1]=crate::windows_k::flags(&[census.pointer.style(i as u32,StyleId::Display),census.pointer.marks(i as u32)]);
         }

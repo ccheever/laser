@@ -19,3 +19,5 @@ storage.lsrk
 diagnostic.lsrk
 capture.lsrk
 effects.lsrk
+vendor/session/types.lsrk
+replies.lsrk

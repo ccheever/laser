@@ -1,0 +1,53 @@
+from "types.lsrk" import FhLog, FhChained
+
+// stream and ids are loans from web. The chain row stays in K even
+// after its head was examined. Only a successful resume consumes it.
+pub record LogOwner:
+	log: FhLog
+	scan: FhChained
+
+pub fn log_blank(ids: u32, stream: u32) -> LogOwner:
+	let log=FhLog(ids:,stream:,physical: 4096,synced: 0,durable: 0,allocated: 0,fill_end: 0,fill_refused: 0,tail: 2,chain: 4294967295,session: 0,logical: 0,cut: 0)
+	let scan=FhChained(end: 0,zero: 0,fresh: 0,has_floor: 0,floor: 0,copied: 0,copy_start: 0,copy_end: 0)
+	return LogOwner(log:,scan:)
+
+pub fn log_loaded(edit owner: LogOwner, scan: FhChained, size: u64) -> bool:
+	if scan.end>size: return false
+	owner.scan=scan
+	owner.log.physical=scan.end
+	owner.log.synced=scan.end
+	owner.log.durable=scan.end
+	owner.log.allocated=size
+	owner.log.tail=0
+	owner.log.chain=0
+	return true
+
+pub fn log_resume(edit owner: LogOwner, stream: u32) -> bool:
+	if owner.log.tail!=0: return false
+	owner.log.tail=2
+	owner.log.stream=stream
+	owner.log.physical=owner.scan.end
+	owner.log.synced=owner.scan.end
+	owner.log.durable=owner.scan.end
+	owner.log.chain=4294967295
+	return true
+
+pub fn log_pending(edit owner: LogOwner, stream: u32, end: u64, session: u64, logical: u64) -> bool:
+	if end>18446744073709543423: return false
+	owner.log.tail=1
+	owner.log.chain=4294967295
+	owner.log.session=session
+	owner.log.logical=logical
+	owner.log.physical=end+8192
+	owner.log.stream=stream
+	return true
+
+// A witness barrier covers the current physical end. Settlement or a
+// floor advances both ends to the web stream's new position.
+pub fn log_barrier(edit owner: LogOwner, place: u64, witness: bool, success: bool) -> bool:
+	if not success: return false
+	if not witness:
+		owner.log.physical=place
+		owner.log.synced=place
+	owner.log.durable=owner.log.physical
+	return true
