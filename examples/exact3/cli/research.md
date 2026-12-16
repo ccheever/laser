@@ -885,3 +885,13 @@ The [dev study](dev/research.md) now includes the interactive and
 single-run controllers, the bundle reader and simulator selection.
 The device ranker comes from apple/tool/devices. Selection through
 the framed ABI is slower than the Rust call on four devices.
+
+## Provider joins
+
+The [dev study](dev/research.md) describes the Apple device modules
+now active in the CLI adapter and a separate four-case web handoff.
+The real web publication controller can consume a prepared table
+but lacks a producer for that table at the CLI boundary. Live web
+builds still use Rust. The Mac build and watch list are also Rust
+providers. No imitation of a successful device build is installed
+in the CLI.

@@ -145,3 +145,9 @@ installation probes, raising the device, launch command and log
 arguments go through the K provider. All four interactive provider
 tests also execute on the joined library with isolated temporary
 storage. They do not launch a real application or simulator.
+
+The default dev check also runs the publication handoff tests in
+oracle/web_peer.py. The upstream web sources and frozen descriptors
+are unchanged in vendor/web. These tests check handle ownership across
+retries and refusals. The live Rust web session remains the provider
+until it can lend actual prepared pages and return the build envelope.

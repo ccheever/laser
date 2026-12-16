@@ -291,3 +291,25 @@ the generated symbols to one library. Could a binding name an
 existing module containing the identical declared type? Reject
 layout-only matches and mismatched lifetimes. Compare link time,
 binary size and FFI calls against the current single-library join.
+
+## Web publication handoff
+
+The [provider comparison](web-peer.json) joins the real
+web/publication/entry.lsrk and tag.lsrk declarations with the complete
+xcli_publish controller. Use python3 -B dev/oracle/web_peer.py from
+the CLI root. Types come from the unchanged web/types.lsrk. Each test
+runs a successful publish, a second attempt, then a successful recovery.
+The middle attempt commits, refuses preparation, refuses output or
+cancels. Check exact cache transfer, rejection of premature and double
+close, and the two retained CLI generations. Four tests passed on all
+three backends and Wasm. Both targets verified 74 sites and kept seven
+runtime checks.
+
+The published WebPublication requests still require a settled compiler
+generation, prepared page and file handles, output receipts and asset
+storage. The current web implementation cannot create these from
+WebBuild. The comparison lends simulated handles. The live server
+continues to request a real build from the Rust DevSession. Its
+cache is private to web. Do not claim the comparison as an end-to-end
+replacement or use the u32 provider generation as the CLI's u64 count.
+See web/publication/NOTES.md in the upstream port.
