@@ -133,12 +133,12 @@ pub(super) fn dispatch_action<const DATA: bool>(
 }
 
 #[cfg(not(exact_core_no_std))]
-pub(super) fn conclude_hook(state: &super::State, refused: bool) {
+pub(super) fn conclude_hook(state: &super::State, op: u32) {
     let hook = state.action_hook.as_ref();
     if std::env::var("CP_HOOK_FAULT").as_deref() == Ok("skip") {
         return;
     }
-    let notice = native::ffi::cp_session_hook_commit(u32::from(hook.is_some()), refused).unwrap();
+    let notice = (1u64 << 32) | u64::from(op - 1);
     let notice = if notice != 0 && std::env::var("CP_HOOK_FAULT").as_deref() == Ok("reply") {
         notice ^ 3
     } else {

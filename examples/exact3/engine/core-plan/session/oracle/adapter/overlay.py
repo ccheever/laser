@@ -364,6 +364,8 @@ impl Session {
     install_state(state, directory, replace)
     from .before_overlay import install_before
     install_before(directory / "settlement.rs", replace)
+    replace(directory / "settlement.rs", "        if result.is_err() {\n            if let Some(prev) = pane_styles_before", "\n    }\n}",
+            Path(__file__).with_name("conclude.rs").read_text().rstrip())
     shutil.copyfile(Path(__file__).with_name("prepared_bridge.rs"), state.parent / "prepared_bridge.rs")
     replace(state, "    sites.names = prepared.names;", "\n}", '    include!("prepared_bridge.rs");')
     # include! resolves from the declaring file, even for modules

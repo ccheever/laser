@@ -200,3 +200,19 @@ pub fn test_cp_door_replies() -> bool:
 		if op==6 and next!=16: return false
 		if cp_session_door_reply(request: op, answer:, source: b"", edit cursor: c.as_mut_slice())!=8: return false
 	return c[3]==0
+
+fn cp_finish_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let m=as_u32(msg[1])
+	var ops: FixedArray[u32,9]=fixed_new()
+	let n=cp_session_conclude(selection: as_u32(msg[0]), host: (m&1)!=0, failed: (m&2)!=0, pane: (m&4)!=0, hook: (m&8)!=0, specific: (m&16)!=0, font: (m&32)!=0, size: (m&64)!=0, account: (m&128)!=0, book: (m&256)!=0, reset: (m&512)!=0, store: (m&1024)!=0, edit dst: ops.as_mut_slice())
+	msg[0]=as_u64(n)
+	for i in 0..<n: msg[i+1]=as_u64(ops[i])
+	return 0
+
+pub fn test_cp_conclude_no_space() -> bool:
+	facets no_gc
+	var ops: FixedArray[u32,8]=fixed_new()
+	ops[0]=99
+	let n=cp_session_conclude(selection: CP_LINKS_ROOT_FONT, host: true, failed: false, pane: true, hook: true, specific: false, font: true, size: true, account: true, book: true, reset: true, store: true, edit dst: ops.as_mut_slice())
+	return n==0 and ops[0]==99

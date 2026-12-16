@@ -198,6 +198,7 @@ fn main() {
     reply_order::cases();
     reply_door::cases();
     effect_cases::cases();
+    finish_cases::cases();
     named_root_turns();
     timer_views();
     inherited_timers();

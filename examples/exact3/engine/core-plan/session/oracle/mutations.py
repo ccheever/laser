@@ -929,3 +929,13 @@ EDITS.update({
     'door_route': ('cursor[2]=answer+13','cursor[2]=answer+12'),
     'door_account': ('if source.len==12 and source.eq_at(0,b"exactAccount")', 'if source.len>=12 and source.eq_at(0,b"exactAccount")'),
 })
+
+EDITS.update({
+    'finish_panes': ('if failed and pane:', 'if failed and not pane:'),
+    'finish_specific': ('if specific: dst[n]=4', 'if not specific: dst[n]=4'),
+    'finish_font': ('!=0 and font and size:', '!=0 and font:'),
+    'finish_book': ('if account and book:', 'if account:'),
+    'finish_reset': ('dst[n]=9+as_u32(reset)', 'dst[n]=9+as_u32(not reset)'),
+    'finish_install': ('dst[n+1]=11\n\tdst[n+2]=12', 'dst[n+1]=12\n\tdst[n+2]=11'),
+    'finish_store': ('if host and store:', 'if store:'),
+})

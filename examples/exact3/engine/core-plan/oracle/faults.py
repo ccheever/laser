@@ -298,3 +298,9 @@ def door_faults(work, dest, env, records):
              "state::door_tests::every_capability_entry_refuses_misuse_and_leaves_every_record",
              "CP_DOOR_FAULT", dict(skip="Err(MissingRouter)", reply="Err(Core(ResourceExhausted))"),
              location="state/door_tests.rs")
+
+
+def finish_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
+             "CP_FINISH_FAULT", dict(skip="Err` value: MissingRouter", reply="left: []"))

@@ -42,6 +42,29 @@ def fixtures(rust, work):
         Ok((route,account_landed.is_some()))
     }
 """)
+    # Keep the conditions and their order. Replace typed assignments
+    # and provider calls with recording operations in this stock probe.
+    finish = span("        if result.is_err() {\n            if let Some(prev) = pane_styles_before", "        Ok(self.rested(written))")
+    finish = finish[:finish.index("        let commit =")] + "        trace.push(12);\n" + finish[finish.index("        #[cfg(not(exact_core_no_std))]\n        if let Some(store) = &state.settings"):]
+    finish = finish[:finish.index("            for &id in &written")] + "            trace.push(13);\n        }\n"
+    for old, new in [
+        ("state.split_saved_styles = prev;", "trace.push(1);"),
+        ("#[cfg(not(exact_core_no_std))]\n        if let Some(hook) = &state.action_hook", "if host && let Some(_) = hook"),
+        ("hook.borrow_mut().commit_concluded(result.is_err());", "trace.push(if result.is_err() {3} else {2});"),
+        ("let (prepared, written)", "let (_, _)"),
+        ("const { SELECT & crate::ROOT_FONT != 0 }", "select & exact_core_plan::ROOT_FONT != 0"),
+        ("font.size = size;", "trace.push(6);"),
+        ("#[cfg(not(exact_core_no_std))]\n        {", "if host {"),
+        ("state.pending_direct_slots.clear();", "trace.push(7);"),
+        ("state.data.as_mut()", "book.as_mut()"),
+        ("data.note_account_answer(resource, &value);", "trace.push(8);"),
+        ("state.last_turn_reset = turn_did_reset;", "trace.push(if turn_did_reset {10} else {9});"),
+        ("state.settled_guard_resources = next_settled_guard_resources;", "trace.push(11);"),
+        ("#[cfg(not(exact_core_no_std))]\n        if let Some(store) = &state.settings", "if host && let Some(_) = store"),
+    ]:
+        assert finish.count(old)==1, old
+        finish=finish.replace(old,new)
+    (work / "finish_reference.rs").write_text("{\n"+finish+"        trace.push(14);\n        Ok(())\n}\n")
     def condition(prefix):
         return original.split(prefix,1)[1].split(" {\n",1)[0].strip()
     prepare = condition("if reads_changed || !locals")

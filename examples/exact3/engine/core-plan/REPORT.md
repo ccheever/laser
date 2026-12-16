@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 3,939 production K lines. The index handoff preserves 1,770
+with 3,977 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,574 production lines.
 Ten collaborator directories have landed through 03cc742837. The
@@ -1717,7 +1717,7 @@ Native three-arm and wasm32 passed 430/430 cases on the 13,806-vector
 suite. The 781 new cases use the pinned ActionIntents initializer.
 Wasm32 LEAN certified 7,848/10,722 sites. The updated adapter passed
 the separate metadata check. All seven writer mutations failed their
-native tests. The original package check for this change is pending.
+native tests. The original package results follow below.
 
 ## Integration at 12d59dd924 and join at 176a9e0db2
 
@@ -1757,3 +1757,22 @@ to the fixture list fixed the build. The new 972 traces use the
 pin's control flow with recording providers. The data book, turn
 and settlement staging remain partial. The integration and seven
 new mutation checks are pending.
+
+## Integration at 176a9e0db2
+
+The overlay matched all 13,806 vectors byte for byte and caught
+32/32 fault variants. Dropping the full writer response and removing
+its final entry both failed the original settings assertions. Both
+configurations passed 457 plan tests and failed only the census with
+the same hash. Each passed 25 cost tests and ignored six. One row
+and 10,000 rows held 154,313 and 81,683,068 bytes in the overlay.
+The pinned baseline was 149,038 and 81,677,684 bytes. Integration
+still reports `RuntimeError: 2 integration runs failed or diverged. See rung 3.`
+
+## Turn conclusion
+
+All 4,096 flag combinations were replayed in the session suite.
+Native three-arm and wasm32 passed 442/442 on 18,930 vectors.
+Wasm32 LEAN certified 7,959/10,869 sites. The updated adapter
+type-checked with rustc. Full integration and the seven new
+mutation checks are running. No coverage promotion.

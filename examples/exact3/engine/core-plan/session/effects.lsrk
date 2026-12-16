@@ -43,3 +43,41 @@ pub fn cp_session_install_order(selection: u32, data, lines, commands, timers, w
 		dst[count]=as_u32(request>>32)
 		count+=1
 	return count
+
+// A turn ends with either a refusal or a single installation.
+// Roll back pane styles before notifying the action hook. Root
+// settings observe only installed values. Stack space belongs to
+// this turn so a callback cannot consume a later turn's requests.
+pub fn cp_session_conclude(selection: u32, host, failed, pane, hook, specific, font, size, account, book, reset, store: bool, edit dst: Slice[u32]) -> u32:
+	facets no_gc
+	if dst.len<9: return 0
+	var n: u32=0
+	if failed and pane:
+		dst[n]=1
+		n+=1
+	let notice=cp_session_hook_commit(provider: as_u32(host and hook), refused: failed)
+	if notice!=0:
+		dst[n]=1+as_u32(notice)
+		n+=1
+	if failed:
+		dst[n]=5
+		if specific: dst[n]=4
+		return n+1
+	if (selection&CP_LINKS_ROOT_FONT)!=0 and font and size:
+		dst[n]=6
+		n+=1
+	if host:
+		dst[n]=7
+		n+=1
+		if account and book:
+			dst[n]=8
+			n+=1
+	dst[n]=9+as_u32(reset)
+	dst[n+1]=11
+	dst[n+2]=12
+	n+=3
+	if host and store:
+		dst[n]=13
+		n+=1
+	dst[n]=14
+	return n+1

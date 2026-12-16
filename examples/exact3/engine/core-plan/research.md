@@ -1988,3 +1988,15 @@ near matches for the case-sensitive account source. The adapter
 passes actual book loans, counts debug table visits and passes
 the original value to the K type checker. The book provider still
 owns the ticket and its reserved storage.
+
+## Turn conclusion
+
+The post-commit path uses nine stack words. A refusal restores
+the pane styles before the optional hook runs and stops before
+installation. If the operation supplied a more specific refusal
+it takes precedence. On success, pending writes are cleared before
+the account answer is supplied. The guard set and reset bit are
+published before installation. The settings cursor runs after the
+typed products have been installed. The oracle keeps the pin's
+branches and substitutes recording steps for assignments and
+provider calls, with separate flags for the font and staged size.

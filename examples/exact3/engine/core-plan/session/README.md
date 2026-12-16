@@ -1168,3 +1168,23 @@ Statuses 15 through 17 route the accepted answer to mutations,
 resources or members. Word 3 enables account publication after a
 successful turn. A failed answer obtains its type and skips value
 checking. It still needs a reservation.
+
+## Concluding the turn
+
+Pass the core verdict and the presence of the typed products to
+`cp_session_conclude` with nine words of stack storage. The reply
+is a sequence with exactly one terminal instruction. Operation 154
+replays every combination of the eleven flags with the root font
+selection on and off.
+
+| Request | Action |
+|---|---|
+| 1 | Restore prior pane styles |
+| 2, 3 | Notify the action hook of success or refusal |
+| 4, 5 | Return the specific refusal or the core verdict |
+| 6 | Install the staged root font size |
+| 7, 8 | Clear pending writes and publish the account answer |
+| 9, 10 | Clear or set the last reset bit |
+| 11, 12 | Publish guard resources and install the prepared turn |
+| 13 | Save changed persistent roots |
+| 14 | Rest and return the changed slots |
