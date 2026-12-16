@@ -1100,3 +1100,10 @@ tag pairs. The first result word counts the sorted output pairs.
 The native action path calls `cp_demand_map` with the original
 resource ids. The host converts its output back to the data provider's
 map. The compact op 81 remains available for u32 inputs.
+
+The op 50 and 121 read loans use the queue cursor in
+[EXPORTS.md](../EXPORTS.md). K decodes row boundaries and extracts
+the bytes. The Rust adapter retains a typed projection while a
+caller can still borrow a slice. A successful edit invalidates the
+projection. Commands with exceptional payloads preserve their loan
+id through delivery.

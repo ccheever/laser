@@ -636,3 +636,20 @@ arena can reference them. At `cp_pane_finish` pass the winning arena
 as live and the other as discarded. On refusal the backup becomes
 live and the edited arena becomes empty. On acceptance retain the
 edited arena. Release retired style loans after finish.
+
+## Journal and command loans
+
+Copy `shared/view_types.lsrk` and `shared/views.lsrk`. Keep the
+complete reply alive until the last read. Skip the one-word length
+for a full op 50 journal reply or the two-word size and count for
+a full op 121 command reply. Give `cp_view_next` the remaining
+words and a CpQueueView initialized by `cp_view_start`. Mode 0
+walks journal lines, 1 walks command names with arities and 2 walks
+complete commands. Status 1 publishes one row, 2 finishes and 0
+rejects malformed input without moving the cursor. The ABI form
+`cp_view_step` takes seven words starting with zero. Its outputs
+are next offset, name offset, name byte length, arity, exceptional
+loan id, wire offset and wire byte length. Offsets count words
+relative to the borrowed body. Call `cp_view_copy` with the exact
+byte length and chosen offset. A nonzero loan replaces the wire
+payload and stays valid until the owning queue releases it.

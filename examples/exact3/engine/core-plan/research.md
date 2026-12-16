@@ -1852,3 +1852,14 @@ ce_merge. Native generated cases put bits in the high word while
 keeping the low word zero or one. The replay includes the original
 25 tag pairs and a second 25 over the wide boundary. A separate
 reference uses Demand::merge in a Rust BTreeMap.
+
+## Queue reply views
+
+The journal and command APIs return typed borrowed slices. Reading
+the packed body only needs a K cursor with a checked next offset.
+Borrowed names and wire values use independent lengths so neither
+padding nor an exceptional value id becomes payload. The tests
+include a truncated command, an invalid pair of value sources and
+a name spanning two words. The session replay now reads actual
+CpSession replies for two ordinary lists and an exceptional loan.
+The caller still constructs Rust strings and Value lists.
