@@ -1,5 +1,5 @@
 """Replace isolated body regions in the scratch control. Never edit tests."""
-import hashlib, os, subprocess
+import hashlib, os, subprocess, sys
 from pathlib import Path
 
 work=Path.cwd()
@@ -8,8 +8,10 @@ assert (tree/'.cli-scratch-copy').is_file()
 source=Path(os.environ['RUST_TREE'])/'contract/cli/src/sources'
 dest=tree/'contract/cli/src/sources'
 here=Path(__file__).parent
+if len(sys.argv)==1:
+    (work/'combined.rs').write_text('include!("abi/imports.rs"); pub mod binding { include!("abi/binding.rs"); }')
 subprocess.run(['rustc','--edition=2024','-O','--crate-name','cli_k','--crate-type','rlib',
-                'abi/imports.rs','-L','native=.','-l','static=imports','-o','libcli_k.rlib'],check=True)
+                (sys.argv[1] if len(sys.argv)>1 else 'combined.rs'),'-L','native=.','-l','static=imports','-l','static=binding','-o','libcli_k.rlib'],check=True)
 digest=hashlib.sha256((work/'libcli_k.rlib').read_bytes()).hexdigest()
 
 def original(name):
@@ -41,7 +43,7 @@ s=cut(s,'        let mut first: HashMap','                    let message',"""
         let mut sources=vec![];
         for (name,_,span) in &flat {
             let next=pool.len() as u32;
-            names.push(*pool.entry(name).or_insert(next));
+            names.push(*pool.entry(name.as_str()).or_insert(next));
             sources.push(span.source_id);
         }
         let mut pair=[0;2];
@@ -68,6 +70,30 @@ s=cut(s,'        let mut listed = vec!',"    /// Each file's local",'''
 s=cut(s,'let action = own.contains','                    let error',"""if cli_k::cli_member_deferred(own.contains(&d.name),d.in_block,
                     component.contains(&d.name),d.if_action).unwrap(){
 """)
+s=s.replace('use contract_syntax::members::{declared, splice};','use contract_syntax::members::declared;')
+s=cut(s,'        let names = |skip:','        let outer = names(0);',"""
+        let mut ends=vec![];
+        let mut total=0;
+        for f in &files {total+=f.len(); ends.push(total.try_into().unwrap());}
+        let prop_ids:Vec<_>=props.iter().filter_map(|p|pool.get(p.as_str()).copied()).collect();
+        let name_ids=names;
+        let names=|skip:usize|->Vec<(String,bool)>{
+            let mut order=vec![0;flat.len()];
+            let n=cli_k::binding::cli_member_outer(skip as u32,&ends,&name_ids,&prop_ids,&mut order).unwrap();
+            order[..usize::try_from(n).unwrap()].iter().map(|&i|{
+                let (name,callable,_)=flat[i as usize];
+                (name.clone(),*callable)
+            }).collect()
+        };
+""")
+s=cut(s,'            let mut parts = parts.clone();','                let block = self.units',"""
+            let lines:Vec<_>=parts.iter().map(|p|p.line.try_into().unwrap()).collect();
+            let mut order=vec![0;parts.len()];
+            assert!(cli_k::binding::cli_splice_members(&lines,&mut order).unwrap());
+            for i in order {
+                let part=parts[i as usize];
+""")
+s=s.split('pub(crate) fn standalone_members')[0]+fragment('binding')
 save('members',s)
 
 s=original('helpers')

@@ -94,6 +94,8 @@ pub fn test_cli_import_helpers() -> bool:
 	if cli_described(path: b"p",names: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice().take_mut(18))!= -1: return false
 	if cli_described(path: b"\xff",names: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice())!= -2: return false
 	if cli_described(path: b"p",names: b"a\xff",ends: ends.as_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	ends[1]=1
+	if cli_described(path: b"p",names: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice())!= -2: return false
 	ends[1]=3
 	if cli_described(path: b"p",names: b"ab",ends: ends.as_slice(),edit dst: dst.as_mut_slice())!= -2: return false
 	ends[1]=0

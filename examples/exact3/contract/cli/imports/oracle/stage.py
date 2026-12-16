@@ -8,7 +8,7 @@ def stage(repo, work):
     assert text.read_bytes()==(latest/text.name).read_bytes()
     print('text.lsrk matches',latest.name)
     shutil.copyfile(text,work/text.name)
-    for item in ['shared.lsrk','shared/diagnostics.lsrk','shared/context.lsrk','paths/workspace_policy.lsrk']:
+    for item in ['shared/shared.lsrk','shared/diagnostics.lsrk','shared/context.lsrk','paths/workspace_policy.lsrk']:
         shutil.copyfile(repo.parent/item,work/Path(item).name)
     # The syntax group normally joins its whole compiler. Select the
     # exact declarations reached by cs_refusal in that group's order.

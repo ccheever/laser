@@ -30,7 +30,6 @@ def observe():
     compile_oracle()
     raw=run(2,'recovery',['./recovery'])
     vectors=oracle/'refused.tsv'
-    if '--capture' in sys.argv: vectors.write_text(raw)
     assert raw==vectors.read_text()
     evidence['rungs']['2'][-1]['vectors']=len(raw.splitlines())
     out=[]
@@ -53,7 +52,6 @@ def edits():
     run(2,'edit_build',['rustc','--edition=2024','-O','edits.rs','-L','native=.','-l','static=imports','-o','edits'])
     raw=run(2,'edits',['./edits'])
     path=oracle/'edits.tsv'
-    if '--capture' in sys.argv: path.write_text(raw)
     assert raw==path.read_text()
     evidence['rungs']['2'][-1]['vectors']=len(raw.splitlines())
     many=run(2,'random_edits',['./edits','--large'])
