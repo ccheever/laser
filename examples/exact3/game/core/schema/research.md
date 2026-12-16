@@ -829,3 +829,59 @@ The original six K implementation samples remain on 91ed8193.
 The 62 resource cases from 3214567e are unchanged. Only closed.lsrk
 and scalar.lsrk were swept for this change. The join's dependency
 finder now retains a named operation passed as a callback.
+
+### Verification and costs
+
+I checked clean exports of 2646e445dc and 5c47ae712f. Each export
+excluded live Content and Game Data. Both checks used the pinned
+wire input and the original Rust tests. I compared the core and
+Drift test trees byte for byte with the pin after both runs.
+
+| Build | Approved per target | Residual per target | Native replay | Wasm replay | Generated cases |
+|---|---:|---:|---:|---:|---:|
+| Registration and rebuild | 689 | 497 | 204/204 | 204/204 | 11 million |
+| With scalar arguments | 726 | 498 | 206/206 | 206/206 | 17 million |
+
+The native replays agreed on all three arms. Both exports reproduced
+170 vectors from the harvest, with 20 Rust cases passing and one
+ignored. Both passed 887 core cases with 19 ignored and all 16 Drift
+cases. The core join with both changes built for native64 and wasm32
+with 7,424 of 13,350 sites approved on each. Its Wasm exported all
+885 public functions. The direct imports passed seven native tests
+across three modules and each compiled for Wasm.
+
+Forcing the ignored outside warning in the integrated core binary
+failed again at core/tests/declarations.rs:348 with status 101.
+The actual file was core/src/warn.rs. The test expects the caller
+in core/tests/declarations.rs. This keeps the declarations row open.
+
+The nine samples in [oracle/bench.csv](oracle/bench.csv) measure
+128,000 Drift lookups per sample after construction. Their medians
+were 16.970 ms in Rust and 18.386 ms in K, with a median paired
+ratio of 1.082. The shared machine had high timing variance. Each
+checksum was 688,000. The K table borrowed 960 bytes and both
+lookup loops used zero heap scratch. This timing covers lookup
+only. It gives no estimate for registration or a full rebuild.
+
+The registry export checked both skipped calls and altered answers
+for 22 bindings. Adding scalar decode and encode brought the count
+to 24 including the separate closed payload probe. The simulation
+controls changed decoded 17 to 16 and the encoded bytes [37, 0, 0, 0]
+to an empty sequence. The catalog bind has its own control pair.
+The lookup baseline and these targeted probes do not establish
+a general implementation of arbitrary game callbacks.
+
+Both checks refused 160 targeted substitutions and eight Camp
+substitutions. Camp passed on the three native arms and Wasm with
+6,300 Pack comparisons and nine resources. The native trace matched
+1,581,318 bytes over 119 runs and seven snapshots. After reviewing
+the new survivor at closed.lsrk line 36, I repeated the sample and
+reproduced all 40 substitutions and outcomes. The two new samples
+contain 65 refusals and one equivalent change, with no timeouts.
+
+I regenerated the joined sources and replay, checked the five
+artifact hashes, both tool hashes and the shared imports, and
+reconciled [evidence.json](evidence.json) with the test logs.
+The group ledger accepted all 166 paths. The offline repository
+gate passed 22 size tests, issue formatting and 2,305 references
+in 337 LLP documents. These results are from Linux x86-64.
