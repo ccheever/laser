@@ -1,4 +1,4 @@
-import private, parity, observer, scalar, shared
+import private, parity, observer, scalar, shared, link
 from publications import projection
 from rows import rows
 from limits import limit
@@ -55,9 +55,7 @@ base=join(core,core/'base/join')
 data=(core/'base/data.join').read_text().splitlines()
 from base import wire_provider
 lib=base+join(core,core/'base/data.join')+wire_provider.source(core,False)
-lib+=''.join(shared.internal(core/'shared'/(part+'.lsrk'))+'\n'
-             for part in ('arguments','calls','registration','rebuild','argwire'))
-lib+=scalar.providers()+scalar.dispatch()+scalar.index()+scalar.codec()
+lib+=shared.joined(looks=True,meter=True)
 lib+=''.join(join(core/name,core/name/'join',data) for name in ('delivery','schema','motion','world','content','looks'))
 declared=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',lib,re.M)
 assert len(declared)==len(set(declared))
@@ -81,6 +79,7 @@ for target in ('native64','wasm32'):
             lean[target]=dict(approved=a,total=n,residual=n-a)
 print(lean,flush=True)
 if fingerprint()!=identity: raise RuntimeError('compiler changed during build')
+link.build(work)
 if mode=='build': sys.exit()
 # In addition to PLAN's flat join, check the imports and nested value
 # layouts through a real module boundary.
@@ -161,7 +160,7 @@ def test(body):
     (work/'testlooks.lsrk').write_text(body+replay)
     return parity.check(laser,work,'testlooks.lsrk')
 # ProbeScene additionally exercises the frame owner and its dependency recorder.
-replay_lib=base+scalar.providers()+scalar.dispatch()+scalar.index()+scalar.codec()+(core/'motion/sampling.lsrk').read_text()+'\n'+join(group,group/'join')
+replay_lib=base+link.provider()+scalar.providers()+scalar.dispatch()+scalar.index()+scalar.codec()+(core/'motion/sampling.lsrk').read_text()+'\n'+join(group,group/'join')
 replay_lib+=(core/"reads/recorder.lsrk").read_text()+"\n"
 replay_lib+="".join((core/"frames"/name).read_text()+"\n" for name in (core/"frames/join").read_text().splitlines() if name!="keys.lsrk")
 (work/'replay_lib.lsrk').write_text(replay_lib)

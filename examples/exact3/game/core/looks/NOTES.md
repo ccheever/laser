@@ -26,11 +26,15 @@ row root. Call gc_looks_restart_step on begin, clear and restore.
 
 ## For the lead
 
-At aa4e82d684 the aggregate provider check stops at shared/records.lsrk.
-Please refresh the Core copies of game/data/shared/records.lsrk and
-shapes_test.lsrk, values_test.lsrk and diagnostics_test.lsrk. The Data
-files add 49, 112, 73 and 63 lines respectively. The three implementation
-files shapes.lsrk, values.lsrk and diagnostics.lsrk compare equal.
+The shared projection now drives the Rows lifecycle. For src/looks.rs
+we need to tie gc_projection_copy to the original game payload claims.
+GcProjectionValue.value is a u64 key. It cannot loan a Published stored
+in an arbitrary LookValue or retain its Rc bytes and refusal by itself.
+A withdrawal needs its name before retire and a set needs its value
+from the committed Looks slot. The native bridge still performs those
+typed conversions. gc_projection_begin uses wrapping addition on old
+serials. A checked failure at MAX would need an explicit overflow
+status if a producer could advance past the last checked Looks serial.
 
 The transitive record probe now accepts the GcStatus dependency.
 The production and replay joins use the new Game Data prelude.
@@ -203,3 +207,14 @@ the byte position in the upper half and a reason in the lower half
 (1 short input, 2 invalid bool, 3 trailing bytes, 4 invalid layout).
 Discard detached storage on failure. Only the concrete implementations
 in the scratch Data crate supply these conversion hooks.
+
+## Projection lifetime
+
+link.lsrk uses shared/projection.lsrk through the lead's source join.
+oracle/link.py obtains the directory sibling from projection_provider
+and generates native owner methods that lend the same two roots and
+cell arenas to those K functions. A preparation copies the committed
+root. Foreign look IDs never request an erased withdrawal. Pending
+sets carry u64 slots and resolve after the Looks rows commit. Reservation
+allows at most one new name per pending operation. A new prepare drops
+the interrupted attempt. Seal accepts only a drained candidate.
