@@ -31,3 +31,6 @@ CARGO_TARGET_DIR and LASER_CACHE_DIR set. The planned benchmark for
 `bash check.sh bench` is a paired wall clock and peak RSS comparison
 of optimized Rust and K on the same failed-log excerpt, checking output
 bytes on every iteration and alternating order. No performance gate.
+
+First slice scaffolding has 35 Rust oracle lines and 114 Python driver
+lines. The adapter is separate from production K.
