@@ -114,6 +114,7 @@ reference. Run the default check last to retain its complete evidence.
 ```sh
 bash check.sh build
 bash check.sh differential
+python3 -B oracle/plan_bench.py
 bash check.sh bench
 bash check.sh integrated
 bash check.sh
@@ -125,7 +126,9 @@ laser test, checks the native ABI on generated inputs and replays
 the predicates on native and wasm32. With shared arena imports the Wasm
 linker requires its default stack. Nine large replay-only byte buffers
 use zeroed arenas of the same sizes. Each predicate gets an independent
-export whose name, return status and boolean result are checked. The two timing commands write
+export whose name, return status and boolean result are checked. The Plan benchmark uses the differential build before another release
+build can replace its Rust dependencies. It writes [binding samples](plan-baseline.txt).
+The two other timing commands write
 [section samples](baseline.txt) and [publication samples](publication.txt).
 The default checks the [mutation results](oracle/mutation-results.json).
 Run `bash check.sh seeds` for this step alone. Each file has a digest
@@ -173,7 +176,7 @@ arithmetic at the limit without allocating multi-gigabyte arrays. No
 claim covers Rust strings or flat maps beyond this address range.
 
 There are 2,603 lines of group production K, excluding vendor. The
-harness and check script have 2,964 lines and the adapter has 1,271,
+harness and check script have 3,026 lines and the adapter has 1,271,
 excluding generated bindings and vector data. Neither count earns
 port credit. The test files remain Rust. The direct replay does not
 simulate a full compiler, browser or publication. See [research](research.md)

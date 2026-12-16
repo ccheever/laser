@@ -656,3 +656,65 @@ WebFile store have only u32 extents and offsets.
 The earlier proposals on borrowed providers and retained owners still
 apply. This is the lane author's assessment. The brief excludes convening
 a panel. The supplied audit predates these changes.
+
+### Paired comparisons after the recorder audit
+
+[observed] The [two section runs](baseline.txt), [publication](publication.txt)
+and clean check used production digest
+`db447feffdba60e0188a23a37d2329a109b1520115d6c9b9da356e6375ae640a`.
+The earlier measurement rules apply. Ratios below are medians of eight
+pairs with percentile bootstrap intervals for that median, 20,000
+resamples in table order with seed 261215. Each control repeats Rust
+in the same pair. The load makes even those controls noisy.
+
+| Elapsed workload | K / optimized Rust | 95% interval | Range | Repeated Rust median |
+|---|---:|---:|---:|---:|
+| 2,000 scans with matched validation | 0.855 | 0.623–2.756 | 0.337–2.896 | 0.978 |
+| 2,200 owned patch rewrites | 1.468 | 0.804–2.186 | 0.791–2.230 | 1.000 |
+| Storefront and browser publication | 1.411 | 0.967–1.745 | 0.627–2.053 | 1.155 |
+
+[observed] Against the shipping scan with an existing valid str, K took
+1.369 times as long (1.025–2.308). Neither scan allocated heap workspace.
+The patch benchmark uses the shipping Rust body. Reusing K scratch
+and omitting conversion to an owned result gave 1.023 (0.402–2.116).
+K reserved up to 15,246 bytes in three drafts. The largest returned
+Rust string capacity was 4,674 bytes, excluding temporary allocations.
+
+[observed] Both warmups and all 24 timed publications matched the same
+39 file hashes. Median process peak RSS was 57,516,032 bytes for the
+mixed build and 57,016,320 for stock Rust. The paired ratio was 1.012
+(0.965–1.085), with respective maximum peaks of 63,864,832 and
+60,014,592 bytes. The mixed runner uses the uninstrumented binding.
+
+### Binding conversion cost
+
+[observed] A [separate trial](plan-baseline.txt) timed 50,000 queries
+per sample on a model with 64 list nodes and four properties apiece.
+It uses the pinned Rust predicate, the actual adapter body, and the
+K predicate with prebuilt input. The model has contiguous Vec fields
+and a direct binding lookup. It does not simulate the shipping Plan
+storage. The publication test above uses real Plans. The Rust control
+and adapter use the same model. The prebuilt arm excludes conversion.
+It runs last, after each alternating pair and Rust control. The table
+uses the same bootstrap with a fresh seed of 261215, resampling the
+adapter, control and prebuilt arms in order for each position.
+
+| First matching binding | Adapter / Rust | 95% interval | Repeated Rust | Prebuilt / Rust | Prebuilt 95% interval |
+|---|---:|---:|---:|---:|---:|
+| First | 784.075 | 440.261–1,343.195 | 0.909 | 1.305 | 0.975–8.872 |
+| Last | 13.529 | 7.972–15.584 | 1.018 | 0.859 | 0.686–1.303 |
+| No match | 8.949 | 6.967–15.755 | 1.108 | 0.895 | 0.730–2.476 |
+
+The column payload capacity was 1,536 bytes. The Rust query borrows
+the Plan directly and allocates no scratch. Its first-hit median was
+65 microseconds for the entire 50,000 calls, so the first ratio is
+particularly sensitive to scheduling. The adapter spent a median
+65 milliseconds on the same set. Early exit and allocation matter.
+Even the two long searches lack clear parity with prebuilt columns.
+
+[decision] Keep shipping Rust. For a separate optimization pass, profile
+the integrated build for actual call counts, Plan generations, match
+positions and the map conversions identified above. Try lending columns
+once per Plan or filling fixed-size batches on demand and rerun the
+affected section and integrated workloads. The time saved on a synthetic
+query does not predict its share of a real publication.

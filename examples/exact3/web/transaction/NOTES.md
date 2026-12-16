@@ -114,3 +114,12 @@ The 42-group scratch join at this revision and the 41-group control
 without transaction have identical lists of ten conflicts at assembly.
 The declarations are the same ten listed above. The group files and
 shared order outside transaction are unchanged by this lane.
+
+The recorder audit also identified a limit of the common interface.
+For fields above u32::MAX, please add a segmented byte owner with u64
+logical lengths and offsets, and a window operation returning a bounded
+slice with the owner's generation. The shared file map would have to
+retain segmented drafts through publication. Independent prefix calls
+on the two halves of a data-k attribute returned 15 bytes where the
+whole call returned three. A transaction reader needs state across
+these windows. See research.md, sub-RFC D.
