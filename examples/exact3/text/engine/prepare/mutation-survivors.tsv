@@ -6,3 +6,4 @@ glyphs.lsrk	41	The end seek starts at the projected start. With end at least sta
 widths.lsrk	70	The local fixed array always lends 8 values. te_measure_cell returns false only below length 8. The altered error return is unreachable.
 widths.lsrk	79	A nonzero limit equals the current position. At position zero the empty scan has neither previous text nor a previous space. After that position an inactive range has zero limit. The relaxed adjacency cannot extend any extra range.
 readers.lsrk	33	At cell == end the difference is zero. Both versions reject that case because zero is not greater than one. Both skip subtraction for cell > end.
+index_owner.lsrk	53	After both appends succeed, each atomic row has the newly allocated cell ID and tag 4. A failed append abandons the job. The fresh lookup therefore always resolves below atoms.len.

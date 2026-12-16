@@ -23,6 +23,8 @@ for mode in [WhiteSpace::Normal,WhiteSpace::PreWrap,WhiteSpace::BreakSpaces] {
         for (i,x) in p.prefix.iter().enumerate() {
             emit(&[x.to_bits() as u32,(x.to_bits()>>32) as u32,p.base_at(i) as u32,p.trim_start_at(i)as u32,p.trim_end_at(i)as u32]);
         }
+        for b in p.breaks.iter(){emit(&[b.byte,b.kind as u32]);}
+        for h in p.spaced_hyphens(){emit(&[h.width.to_bits()as u32,(h.width.to_bits()>>32)as u32]);}
         for r in p.break_space_items(){ emit(&[r.start as u32,r.end as u32]); }
         for (i,t) in p.tabs(){ emit(&[*i as u32,(t.interval.to_bits()>>32) as u32]); }
     }

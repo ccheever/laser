@@ -43,6 +43,8 @@ def controls(original, adapted, methods):
         a,b = method(original,name)
         body = adapted[i:j]
         entries = set(re.findall(r'engine_k::(te_\w+)\(',body))
+        entries.update('owner_'+owner+'_'+key for owner,key in
+                       re.findall(r'\b(\w+)_store\.(\w+)\(',body) if key!='create')
         assert entries,name
         covered.update(entries)
         stock = original[a:b]
@@ -64,6 +66,7 @@ def check(run, commands, staged, flags):
     outputs = {}
     originals = {}
     try:
+        expected.update(runpy.run_path(str(folder/'owners.py'))['instrument'](staged,originals))
         covered = set()
         for file, methods in [
             ('prepared.rs', ['new','base_at','allowed_with','after_hanging_space_with',

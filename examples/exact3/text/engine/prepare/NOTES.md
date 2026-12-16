@@ -1,25 +1,29 @@
 ## For the lead
 
-No edit to shared.lsrk requested. Please include shared/retirement,
-shared/prepared_refs and shared/shape_wait from the seam list when
-linking native.txt. The JS replay runner must refresh its Uint8Array
-after every call that can grow Wasm memory. The local runner does.
-The section runner uses a supplemental stock/adapted view trace because
-the default Rust tests never call Prepared::set_filter directly.
+### src/lines/prepare.rs
 
-The remaining integration needs an agreed session-wide mapping between
-typed layout objects and K IDs. In particular the pinned shaper, shared
-Rc identity, Items::drop and PreparedRef consumers must migrate together.
-The current selection group lacks the complete te_settings_admit entry.
+TePrepareIndex now holds real flow slots, levels, run ranges,
+cluster keys, safety words, atomic projections, break rows, ordered
+hyphens and a pending shape ticket through all three isolated await
+sites. The new owner dies with the unpublished future or at return.
+For publication, provide one session mapping TeCoreLease.core to the
+actual Rc, TeShapeWait.reply to the shaped run or failure, and both
+TeBreakEntry state IDs to the saved state pair. The current state
+IDs index one pair per break. The layout caller must map the same
+ticket to its pinned shaper and release or transfer its payload once.
+TeAtomicCell.vertical_align is an ID into the caller's typed alignment
+payloads. Box creation and nesting belong to the itemization producer.
+TeSchedule and TeReleasePage cannot themselves drop the captured
+collector. Its Items::drop sends Parts<Item> to the layout arena.
+Selection still needs te_settings_admit.
 
 The K session now additionally consumes shared/breaks.lsrk and
 shared/checkpoints.lsrk. It uses the core ID in the lease row as a
 table index. TePrepared.core is the corresponding lease slot. One
 session must keep that mapping stable until the final child release.
-The next integration needs te_settings_admit, te_itemize_steps and
-te_isolated_steps, plus the typed payload mapping. The bidi and CSS
-entry points are already available. The current session test consumes
-completed TeBreakEntry rows. Its owned arrays do not cross the Rust ABI.
+The itemize group now publishes te_itemize_steps and te_isolated_steps.
+The bidi and CSS entries are available. The table fixture consumes
+completed TeBreakEntry rows in a standalone session.
 
 TePrepareScan, TePrepareMeasure and TePrepareOutput are local to
 widths.lsrk. The adapter passes at most 32 initialized rows at once.
@@ -34,10 +38,13 @@ hyphens with te_hyphen_add and te_hyphen_find in shared/discretionary.
 The final joined caller can lend those arenas directly once all
 consumers share the paragraph session.
 
-The separate groups.inventory() check currently stops at src/bidi.rs.
-The bidi ledger uses physical counts 1014, 171, 697 for src/bidi.rs,
-src/bidi/sequence.rs and src/linebreak/css.rs. The shared inventory
-expects 1015, 172, 698 because it includes a terminal empty entry.
-Please reconcile that convention with the bidi owner. The four prepare
-rows match the shared inventory. Both joined targets build using the
-GROUPS.tsv order.
+### Shared join
+
+groups.inventory now accepts the physical line counts. At bc4cb65111
+groups.joined stops with the following diagnostic.
+
+    ValueError: production sources missing from joined program: ['itemize/buffer.lsrk']
+
+Please add buffer.lsrk to itemize/native.txt. Including that existing
+file in the scratch join produced both native64 and wasm32. The separate
+owner builds and the prepare group checks use the unmodified manifests.

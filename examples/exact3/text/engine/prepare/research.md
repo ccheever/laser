@@ -199,3 +199,28 @@ positions per query likely contribute to the reader regression. A
 profile with the joined K producer and borrowed row tables would test
 that hypothesis. The experiment establishes neither parity nor a
 reason to adopt this implementation. Keep the pinned Rust in service.
+
+## Preparation indexes with the published types
+
+The adapter now projects cell words, safety variants, cluster keys,
+runs, atomics and shape tickets into a per-job owner. K answers the
+contiguity and pure-RTL proofs and both sides of each trimmed safety
+query. Ordered break projection and the soft hyphen sum use the same
+job. The host retains payloads and converts the answers back to the
+existing Rust API. A job abandoned mid-append never publishes any rows.
+The 56 table vectors check copied break ordering. Direct owner tests
+cover reply mismatch and cancellation, invalid levels and cell offsets,
+all four safety encodings and chunk boundaries. Staging a dense second
+copy has a runtime cost. Once the caller can lend its original arrays
+across groups, measure eliminating the projection before adoption.
+
+The initial fixed-driver experiment failed to link mutated owner symbols.
+Discarded its apparent 40 rejections. After normalizing the symbol hash
+and checking the generated signatures, the sample rejected 38 mutations,
+left one equivalent guard and timed out on the inclusive search. A second
+full sample was interrupted during host tool stalls. The saved sample
+remains unchanged. The extra missing-tail case in oracle/tail_test.rs
+compiles and links the exact timed-out mutant separately. The unchanged
+program must return false. The mutant must reach that Rust test and
+report Trap. The combined check rejects 39 of 40. The original sample
+and the retry validator have separate hashes in tail-retry.json.

@@ -31,6 +31,16 @@ the additional shared arena modules.
 
 ## Friction
 
+The owner export rejects a negative floating initializer with
+"owner export requires literal initializers". TePrepareIndex uses
+the u64 negative-zero bits for the pending hyphen sum. A literal
+f64=-0.0 field would avoid conversion. Native host link names hash
+the implementation. Linking a fixed driver against a mutant directly
+reported "Undefined symbols for architecture arm64". The first sweep
+was discarded. The replacement checks identical generated signatures
+and normalizes only the implementation hash in generated C. A neutral
+edit must still pass. A stable symbol for a fixed ABI would avoid this.
+
 The drain count from head.next+1 left one counterexample in verify.
 Binding the field and checking it before increment removed it. A private
 bounded page count would ideally retain that bound after the loop.
@@ -54,8 +64,8 @@ environment.
 The bidi group publishes te_resolve and te_for_flow through its
 direction and CSS owners. The group-only comparison leaves that
 producer at its stock Rust API. The joined build includes its K
-functions. The selection and itemize manifests still lack
-te_settings_admit, te_itemize_steps and te_isolated_steps. The current
+functions. Itemize now supplies te_itemize_steps and te_isolated_steps.
+Selection still lacks te_settings_admit. The current
 Rust implementations borrow styles, shaping payloads and providers. This lane cannot add their
 public bodies to another group's directory. No stand-in callback can
 satisfy the ownership test. The K job gates the host poll and a separate
@@ -70,8 +80,7 @@ The blocking capability is preserving a caller-supplied, stateful Shaper
 and its collector loan across suspension, then transferring or dropping
 that same value. The static named operation in update 6 cannot capture or
 store an open host implementation. The session requires the layout owner's
-typed request/reply and release mapping. The three producer gaps above
-are integration dependencies of that handoff.
+typed request/reply and release mapping. Settings admission remains an integration dependency.
 
 Running `"$LASER" check repro/shaper.lsrk` on 3214567e gives
 

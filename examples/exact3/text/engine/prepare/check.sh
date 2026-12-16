@@ -29,4 +29,6 @@ fi
 if [[ "${1:-}" == tables ]]; then shift; exec python3 oracle/tables.py "$@"; fi
 if [[ "${1:-}" == widths || "${1:-}" == readers ]]; then exec python3 oracle/batch.py "$@"; fi
 if [[ "${1:-}" == sweep ]]; then exec python3 oracle/sweep.py; fi
-exec python3 oracle/check.py "$@"
+if [[ "${1:-}" == owner ]]; then shift; exec python3 oracle/owner_check.py "$@"; fi
+python3 oracle/check.py "$@"
+if [[ "${1:-full}" == full ]]; then python3 oracle/owner_check.py; fi
