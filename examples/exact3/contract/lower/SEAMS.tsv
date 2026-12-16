@@ -30,7 +30,7 @@ Lowerer::check_style and values::check_style_value	callback	contract/lower/src/a
 Lowerer class and inherited attribute filtering	callback	contract/lower/src/anatomy/slot.rs,contract/lower/src/components_frames.rs,contract/lower/src/theme/rows.rs,contract/lower/src/theme/scan.rs	3949	published
 LowerCx design scan and retained rows	storage	contract/lower/src/theme.rs,contract/lower/src/theme/retained.rs,contract/lower/src/theme/rows.rs,contract/lower/src/theme/scan.rs	3808	published
 Lowerer expression and statement scope walk	callback	contract/lower/src/expr.rs,contract/lower/src/match_view.rs,contract/lower/src/sharing.rs,contract/lower/src/warnings/counts.rs	3470	published
-Lowerer anatomy chain and control projections	payload	contract/lower/src/anatomy.rs,contract/lower/src/anatomy/library.rs,contract/lower/src/anatomy/platform.rs,contract/lower/src/anatomy/slot.rs	3197	open
+Lowerer anatomy chain and control projections	payload	contract/lower/src/anatomy.rs,contract/lower/src/anatomy/library.rs,contract/lower/src/anatomy/platform.rs,contract/lower/src/anatomy/slot.rs	3197	published
 LowerCx role and vocabulary lookup	map	contract/lower/src/part_colors.rs,contract/lower/src/theme.rs,contract/lower/src/theme/scan.rs,contract/lower/src/vocab.rs	3148	open
 LowerCx package bands and source remapping	map	contract/lower/src/theme.rs,contract/lower/src/theme/packages.rs,contract/lower/src/theme/scan.rs,contract/lower/src/theme/scheme.rs	3113	open
 Lowerer region, SVG and thunk publication	callback	contract/lower/src/components.rs,contract/lower/src/match_view.rs,contract/lower/src/sharing.rs	3092	open

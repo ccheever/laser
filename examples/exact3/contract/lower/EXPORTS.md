@@ -650,3 +650,28 @@ two document arenas live and unchanged while borrowing a revision.
    arena after committing. Use a new checked generation before checking
    an edited document again. Retire the borrowed index and outstanding
    visitors before releasing a document.
+
+## Anatomy projections
+
+Import ClControlPart and ClSlotChain from types. Use anatomy_store.lsrk
+with anatomy_ops.lsrk staged by oracle/shared.py stage_anatomy from
+the anatomy group's parts and snapshot modules.
+
+* cl_parts_register takes the declared part IDs, the group's authored
+  mark triples and the current declaration's group bits, one per group.
+  The caller also supplies the component, mark span, button identity
+  and whether earlier component diagnostics flagged this mark. Only
+  eligible parts enter the job's arena. Keep span equality IDs separate
+  from expression visit IDs.
+* cl_parts_decide takes an editable loan of the active library button
+  pairs in node, error order. A remaining count of 0xffffffff refuses
+  malformed input. Retain the returned prefix after swap removal. Emit
+  pending if present, then format conflict 1 (control drawn bare) or
+  2 (non-control drawn native) at the retained mark, using the instance's
+  actual reason. The first matching declaration wins.
+* cl_chains_project takes IR entry triples and token keys in anatomy's
+  snapshot format. Supply a component and ordered node range ID per
+  entry. It creates ClSlotChain rows in an empty arena. The high word
+  counts chains, the low word counts token/chain pairs. On all ones
+  discard both scratch slices. On success retain the index prefix for
+  cl_anatomy_slot_check_slots, including chains with no keys.

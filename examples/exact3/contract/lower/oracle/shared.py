@@ -43,6 +43,13 @@ def stage_scan(src, work):
     (work/'scan_ops.lsrk').write_text(reachable(import_records(text),['cl_theme_retained_scan']))
 
 
+def stage_anatomy(src, work):
+    text=library()+'\n'+'\n'.join(joined(src/'anatomy'/filename)
+                                   for filename in ('parts.lsrk','snapshot.lsrk'))
+    ops=['cl_anatomy_check','cl_button_part','cl_anatomy_slot_slot_chains_from_ir']
+    (work/'anatomy_ops.lsrk').write_text(reachable(import_records(text),ops))
+
+
 def stage_style_check(src, work):
     # Select just the values entry points used by the shared callback.
     from groups import sources, vendor_deps
@@ -65,6 +72,7 @@ def shared_checks(run, src, work, laser):
     stage_inherit(src,work)
     stage_scan(src,work)
     stage_style_check(src,work)
+    stage_anatomy(src,work)
     shutil.copyfile(src/'vendor/base/table.lsrk',work/'table.lsrk')
     shutil.copyfile(src/'vendor/base/text.lsrk',work/'text.lsrk')
     shutil.copyfile(src/'vendor/forma/types.lsrk',work/'forma_types.lsrk')

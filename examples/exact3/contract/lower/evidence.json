@@ -52490,6 +52490,20 @@
       "capacity_cases": 1,
       "timeout_seconds": 15,
       "command": "kmutate syntax_index.lsrk with all direct Wasm tests in syntax_index_test.lsrk, then oracle/service_faults.py syntax_index on surviving variants"
+    },
+    "anatomy_store": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "f3691dd887ffaddf7792bcc739081ebfec4bad8cb5399b8de113468b219a55f8",
+      "tests_sha256": "7ec3ff03e50dd397cf6c4308f92c08256a43a178cd2f53d70f549a7a57f878e5",
+      "seeded": 40,
+      "refused": 35,
+      "extra_refused": 5,
+      "equivalent": 0,
+      "timed_out": 0,
+      "guard_cases": 3,
+      "capacity_cases": 1,
+      "timeout_seconds": 15,
+      "command": "kmutate anatomy_store.lsrk with all direct Wasm tests in anatomy_store_test.lsrk, then oracle/service_faults.py anatomy_store on surviving variants"
     }
   },
   "foundation_3214567e": {

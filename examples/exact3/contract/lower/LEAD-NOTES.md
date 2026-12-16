@@ -1770,3 +1770,24 @@ Use the original sites for component frames and sharing. For attrs,
 handlers, routes and match_view read committed values via the authored
 node. Preserve expansion and instance identity in addition to the
 visit ID. These operations do not perform component expansion.
+
+## Anatomy projections
+
+### anatomy
+
+Import ClSlotChain and ClControlPart from types and the functions in
+[anatomy_store.lsrk](shared/anatomy_store.lsrk). Stage your real decisions
+as [anatomy_ops](EXPORTS.md#anatomy-projections). This replaces the
+temporary list of marked control declarations and the IR chain list.
+Use cl_parts_register after the component refusals have been selected.
+Pass the unmodified node span equality keys to library and platform.
+At each button use cl_parts_decide and keep the active prefix for the
+next instance. Feed the exact ordered node ranges and token names to
+cl_chains_project before checking a candidate slot snapshot.
+
+### elements
+
+Call cl_parts_decide with the instance's actual native decision. Emit
+a pending library error before the optional part diagnostic. Only the
+library error is consumed. A later instance may still mismatch the
+same authored declaration.
