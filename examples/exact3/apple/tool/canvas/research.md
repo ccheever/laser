@@ -95,3 +95,18 @@ and the successful rerun are both recorded. Samples have the test source
 hash used in each run. Later probes are additive. This small sample leaves
 untested faults. The live host traces and ignored UIKit cases are the
 largest remaining gaps.
+
+A second run with the final comparison executable is in
+benchmark-repeat.csv. Its medians for the same 2,000 calls were 11.145 ms
+for K, 2.297 ms for Rust and 2.870 ms for the control. Both runs point
+in the same direction on elapsed time and agree on the allocation counts.
+
+The final linked private probes matched on 117 recording and header
+rows, 21 compiled plans, 16 configuration combinations and 7 artifact
+streams. Four combinations of calls and undrawn generated matching
+Cargo.toml, Cargo.lock and link.rs bytes in the same directory. The
+unmodified and adapted builds also gave identical diagnostics on a
+missing data directory, a non-directory output and a private target
+blocked by a regular file. The final eight mutation receipts share the
+same 298-test input digest. The controls, selection and canvas graph
+checked 222 sources without duplicate declarations or diagnostics.

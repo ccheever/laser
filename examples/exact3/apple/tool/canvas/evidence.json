@@ -100,6 +100,31 @@
     "laser build wasm.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o canvas.wasm",
     "node wasm.js",
     "laser test negative.lsrk --json --pilot-fuel 200000000",
-    "rustc --version"
-  ]
+    "rustc --version",
+    "laser build canvas.lsrk --release --lean --static-lib libcanvas.a --emit-abi abi",
+    "cargo test --offline --locked -p exact-apple-tool --lib build::canvas:: -- --skip build::canvas::tests::",
+    "cargo test --offline --locked -p exact-apple-tool --lib build::canvas:: -- --skip build::canvas::tests::"
+  ],
+  "linked_oracle": {
+    "recording_and_header": 117,
+    "plans": 21,
+    "flags": 16,
+    "archives": 7,
+    "shim_files": 12,
+    "host_refusals": 3
+  },
+  "sampled_mutations": {
+    "command": "./check.sh mutate",
+    "seed": 17,
+    "refused": {
+      "header.lsrk": 3,
+      "recorded.lsrk": 3,
+      "plan.lsrk": 3,
+      "product.lsrk": 3,
+      "archive.lsrk": 3,
+      "shim.lsrk": 3,
+      "job.lsrk": 3,
+      "requests.lsrk": 3
+    }
+  }
 }
