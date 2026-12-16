@@ -100,3 +100,12 @@ The unmodified lead build with the current packages/order passed on
 with 656 exports. See joined-steer.json. The six-group subset built
 274 sources. The previous workaround is obsolete. The packages runner
 also refreshes its view after each Wasm call, including test_at_91.
+
+### Simulator tests
+
+The nine outstanding UI cases require an isolated CoreSimulator set
+that can create and own a device inside the lane. The current
+Simulator::fresh_named launcher selects the default set. Please
+provide the set-aware simulator owner and its AtSimulator loan when
+available. The plan comparisons use all nine inputs without launching
+the service. See repro/simulator.lsrk and repro/proof.json.
