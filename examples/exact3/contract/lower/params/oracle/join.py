@@ -4,7 +4,7 @@ import os, runpy, sys
 root = Path(__file__).resolve().parents[1]
 parts = (root/'sources.txt').read_text().splitlines()
 vendored = (root/'vendor.txt').read_text().splitlines()
-services = ['design','occurrences','expansion','classes','syntax_index','facts','source_map','cli_params','param_ranges']
+services = ['design','occurrences','expansion','classes','syntax_index','facts','source_map','cli_params','param_folded','param_ranges']
 contracts=['syntax/shared/document']+['types/shared/'+x for x in ['lexical','inferred','checked','checked_shapes','ternaries']]
 def body(standalone=False):
     files = vendored+parts if standalone else parts
@@ -63,7 +63,7 @@ def check_snapshots():
     return result
 
 def test_source():
-    return '\n'.join((root/'oracle'/name).read_text() for name in ['replay.lsrk','document_tests.lsrk','document_bounds.lsrk','provider_tests.lsrk','written_tests.lsrk','kernel_tests.lsrk'])
+    return '\n'.join((root/'oracle'/name).read_text() for name in ['replay.lsrk','document_tests.lsrk','document_bounds.lsrk','provider_tests.lsrk','written_tests.lsrk','service_tests.lsrk','kernel_tests.lsrk'])
 
 def stage_services(work):
     """Exercise the sibling imports as well as the lead's flattened production build."""
@@ -82,6 +82,10 @@ def stage_services(work):
     subprocess.run([sys.executable,'-B','-c',
                     'from pathlib import Path; from cli import stage_cli; import sys; stage_cli(Path("..").resolve(),Path(sys.argv[1]))',
                     str(work.resolve())],cwd=parent/'oracle',check=True)
+    (work/'checksum.lsrk').write_text((parent/'vendor/base/checksum.lsrk').read_text().replace('@export_abi\n',''))
+    # Use the same folding module as the consumer so the book is one type.
+    pf=work/'param_folded.lsrk'
+    pf.write_text(pf.read_text().replace('"folding.lsrk"', '"forma_inputs.lsrk"'))
     # Select only the location operations. The unband formatter also
     # brings in a second copy of the base text and cursor definitions.
     none=next(line for line in (parent/'foundation/bytes.lsrk').read_text().splitlines() if line.startswith('const CL_NONE:'))
@@ -125,7 +129,13 @@ def stage_services(work):
     for name in re.findall(r'^pub record (\w+):',fields,re.M):
         if re.search(r'\b'+name+r'\b',core):
             imports.add('from "fields.lsrk" import '+name)
-    for name in ['base_scalar','base_validate','base_whitespace']:
+    checksum=lead['joined'](parent/'vendor/base/checksum.lsrk').expandtabs(2)
+    assert core.count(checksum)==1
+    core=core.replace(checksum,'')
+    for name in ('base_fnv64','base_crc32'):
+        if name in core or any(name in s for s in consumers):
+            imports.add('from "checksum.lsrk" import '+name)
+    for name in ['base_scalar' ,'base_validate','base_whitespace']:
         core,n=re.subn(r'(?m)^@export_abi\npub fn '+name+r'\([^\n]*\n(?:[ \t][^\n]*\n|\n)*','',core)
         assert n==1,name
         imports.add('from "forma_parser.lsrk" import '+name)

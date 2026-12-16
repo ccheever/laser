@@ -1,0 +1,21 @@
+pub fn test_cl_params_override_sites() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,6]=fixed_new()
+  var ids: FixedArray[u32,6]=fixed_new()
+  var spans: FixedArray[u64,6]=fixed_new()
+  var result: FixedArray[u64,2]=fixed_new()
+  rows[1]=1
+  rows[2]=9
+  rows[3]=2
+  rows[4]=1
+  rows[5]=8
+  ids[1]=1
+  ids[2]=3
+  ids[3]=1
+  ids[4]=1
+  ids[5]=4
+  if not cl_params_sites(names: b"aba", overrides: rows.as_slice(), params: ids.as_slice(), written: CL_NONE, edit spans: spans.as_mut_slice(), edit result: result.as_mut_slice()): return false
+  if result[0]!=9 or result[1]!=0x100000004: return false
+  if not cl_params_sites(names: b"aba", overrides: rows.as_slice(), params: ids.as_slice(), written: 7, edit spans: spans.as_mut_slice(), edit result: result.as_mut_slice()): return false
+  if result[0]!=0x100000007 or result[1]!=result[0]: return false
+  return not cl_params_sites(names: b"aba", overrides: rows.as_slice().take(5), params: ids.as_slice(), written: 7, edit spans: spans.as_mut_slice(), edit result: result.as_mut_slice())

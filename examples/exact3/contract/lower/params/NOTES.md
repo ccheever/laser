@@ -9,6 +9,20 @@ Use the original numeric sources only once per aggregate.
 
 ## For the lead
 
+### Folded parameter checks at 2eb275736a
+
+The shared Folded tuple and icon index and first-override span map
+replace the private index and set_by. cl_params_sites retains the
+written site and eligibility bit. The published forma_check_probe
+now accepts binding and vocabulary packets. Our lowered Forma wire
+projects just names, values and locations, omitting when conditions,
+full dial and axis declarations, profile bodies and role vocabulary.
+To run that producer for all source inputs we need a retained full
+design loan including those fields and stand-in profile substitutions,
+plus exact typed length variants and the option diagnostics for
+folded_in. The current cl_params_checked call indexes an existing
+checked Folding. No credit claimed for producing those results.
+
 ### Linked assembly at 31a620780c
 
 The lead's assemble() now includes collections/session.lsrk and

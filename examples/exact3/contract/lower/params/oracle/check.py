@@ -261,6 +261,7 @@ if __name__=='__main__':
         ('if kind==2: return 1\n  if base_find(s: value', 'if kind==1: return 1\n  if base_find(s: value'),
     ])
     for before,after in [
+        ('result[i]=site\n', 'result[i]=0\n'),
         ('marks[key]=1\n        owner=CL_NONE', 'marks[key]=0\n        owner=CL_NONE'),
         ('return cl_params_resolver_resolve(data:, slots:, name:, edit meta:, edit dst:)', 'return 1'),
         (' and cl_params_resolver_names_a_param(data:, slots:, name:)', ' and false'),
@@ -279,7 +280,7 @@ if __name__=='__main__':
         ('ranges[4*i+2]=css','ranges[4*i+2]=name'),
         ('kinds[i]=kind\n        n=n+1','kinds[i]=0\n        n=n+1'),
         ('coords[start]=rows.read_u32_le(p+28)','coords[start]=0'),
-        ('if at==CL_NONE or slots[at]==0: return CL_NONE\n  return slots[at+3]', 'if at==CL_NONE or slots[at]==0: return CL_NONE\n  return CL_NONE'),
+        ('if rows[mid]==found: return mid','if rows[mid]==found: return CL_NONE'),
         ('values[i]=p\n    p=rows.read_u32_le(p)','values[i]=0\n    p=rows.read_u32_le(p)'),
         ('if cl_motion_is_row(name:):', 'if not cl_motion_is_row(name:):'),
         ('if action==3: i=i+1','if action==2: i=i+1'),

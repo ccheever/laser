@@ -26,6 +26,7 @@ def required(adapter):
 
 
 altered={
+    "cl_params_sites":"out_ret = false;",
     "cl_params_metadata":"out_ret = 0;",
     "cl_params_written":"out_ret = 0;",
     "cl_params_findings":"out_ret = 0;",

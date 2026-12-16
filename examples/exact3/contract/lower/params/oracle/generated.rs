@@ -911,6 +911,7 @@ mod storage {
     }
 }
 mod probes {
+    use super::{Span,params::ParamToken};
     use exact_forma as forma;
     include!(concat!(env!("CL_ADAPTER"), "/checked.rs"));
     include!(concat!(env!("CL_ADAPTER"), "/fold.rs"));
@@ -918,6 +919,12 @@ mod probes {
         let mut f=exact_forma::check("forma app\ntheme\n  app.fast = 7ms\n  app.slow = 8ms\n",&exact_forma::Vocab::default()).unwrap();
         f.tokens.push(f.tokens[0].clone());
         assert_eq!(motion_projection(&f),vec![("app.fast".into(),"7ms".into()),("app.slow".into(),"8ms".into()),("app.fast".into(),"7ms".into())]);
+        let t=crate::token("a#C","size");
+        let a=Span::at(11,1,1,1);
+        let b=Span::at(22,2,2,1);
+        let set=[(t.token.clone(),a),(t.token.clone(),b)];
+        assert_eq!(folded_sites(std::slice::from_ref(&t),&set,None),vec![(a,false)]);
+        assert_eq!(folded_sites(&[t],&set,Some(b)),vec![(b,true)]);
         let index=Folded::new(&f);
         assert_eq!(index.pick("app.fast",false),Some(0));
         assert_eq!(index.pick("app.slow",false),Some(1));

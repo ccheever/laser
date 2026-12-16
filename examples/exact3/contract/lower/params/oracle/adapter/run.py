@@ -45,6 +45,12 @@ def install(lower,tree,overlay,log=None):
     b=text.index("/// [`folded`] over",a)
     text=text[:a]+(adapter/'checked.rs').read_text()+'\n'+text[b:]
     text=text.replace('folding.tokens.get(t.token.as_str()).copied()', 'folding.token(t.token.as_str())').replace('folding.icons.contains(name)','folding.pick(name,true).is_some()').replace('folding.tokens.get(name)','folding.token(name)')
+    a=text.index('    let mut set_by:',text.index('pub fn folded_in('))
+    b=text.index('        let refuse =',a)
+    text=text[:a]+"""    for (t,(span,ranged)) in params.iter().zip(folded_sites(params,overridden,written)) {
+        let p=&t.param;
+"""+text[b:]
+    text=text.replace('        let ranged = written.is_some() || set.is_none();','')
     replaced.append('params::Folded and folded_in lookups')
     path.write_text(text.replace('#[cfg(test)]',(adapter/'file.rs').read_text()+'\n'+(adapter/'probe.rs').read_text()+'\n#[cfg(test)]',1))
     path.write_text(path.read_text().replace("mod rewrite;", "mod rewrite;\npub(crate) mod live {\n"+(adapter/"live.rs").read_text()+"\n}",1))
