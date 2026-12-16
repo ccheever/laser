@@ -83,6 +83,12 @@ fn measure() {
         },
     );
     graph::measure();
+    // Do not charge a different section for allocating the large fixture.
+    if let Ok(arm) = std::env::var("DERIVES_MEMORY") {
+        if !arm.starts_with("descending/") {
+            return;
+        }
+    }
     let descending = (0..40_000).rev().map(|x| format!("{x:05}")).collect::<Vec<_>>();
     let packed = descending.concat();
     let spans = (0..40_000).flat_map(|i| [i * 5, 5]).collect::<Vec<u32>>();

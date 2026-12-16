@@ -167,6 +167,38 @@ exited 143. The full suite and benchmarks started afresh on 335a4d45.
 The earlier leaf median was 2.743 times Rust. Every paired run on both pins favored Rust for that helper.
 The graph range on 335a4d45 crossed one.
 
+## Second audit, integrated revision 31a620780c
+
+[observed] The provider's own expression join now supplies the walk,
+plan entry and stdlib functions. A clean archive of the group and its
+dependencies with a separate Laser cache, no Rust tree and no lane root
+regenerated oracle/k-replay.json byte for byte. The core and joined
+replays each made 13,447 calls. The hash checker detected individual
+changes to eleven source or evidence files and to the compiler pin.
+
+[observed] The [second audit response](AUDIT-RESPONSE.md) describes
+the sampled edits and progress probe. In particular, the ordinary run
+verifies the full inputs of each current receipt. The earlier 4,042
+edits belong to 63eab31dde. I checked their hashes against that revision.
+The new sensitivity guard fails three test cases in the negative replay.
+
+[observed] The original insertion walk shifts one prefix per new
+minimum. Above 32 values the new implementation merges ordered runs,
+taking the left entry on equality and suppressing duplicates at output.
+It validates only the prefix preceding the first malformed span and
+tests that prefix against capacity before returning the refusal. A
+short output with a later bad span still returns the earlier capacity
+error. Two u32 arenas hold indices. For 40,000 entries their element
+payload totals 320,000 bytes before any unused capacity.
+
+[observed] Large sensitive and credential fields arrive in complete
+UTF-8 pieces with the unfinished token in a caller buffer. One million
+generator cases compare field parts against Rust, including invalid
+byte input tested in K. No test allocated four GiB. Leaf output and
+hook errors retry on short capacity and stop growing at u32::MAX.
+Overlong publication output or packed plan arrays would need a wider
+or streaming interface. The raw slice limit still applies to them.
+
 ## Timing and memory on 3214567e
 
 [observed] The [paired runs](baseline.csv) and [process peaks](baseline.json)
@@ -176,9 +208,18 @@ The final column is the median ratio for a repeat Rust run.
 
 | Section | K/Rust | K peak | Rust peak | Rust/Rust |
 |---|---|---:|---:|---:|
-| Derive cache runtime | 0.029 / 0.109 / 0.117 | 2785280 | 2883584 | 1.004 |
-| Leaf helper | 1.268 / 3.024 / 6.704 | 2785280 | 3506176 | 1.328 |
-| Two-store graph | 0.099 / 0.494 / 4.043 | 2768896 | 2834432 | 0.995 |
+| Derive cache runtime | 0.048 / 0.108 / 0.114 | 2768896 | 2899968 | 0.995 |
+| Leaf helper | 2.237 / 2.754 / 10.844 | 2768896 | 3424256 | 0.995 |
+| Two-store graph | 0.082 / 0.468 / 0.492 | 2768896 | 2834432 | 1.000 |
+| Descending inputs | 2.973 / 7.085 / 54.531 | 6012928 | 6422528 | 0.988 |
+
+[observed] The median of nine descending-list times was 2.665 ms
+in K and 0.360 ms in Rust. The median of the ratios differs from
+the ratio of these medians. Both start with the names in memory and
+return ordered borrowed strings. K starts with packed spans. The
+Rust comparator uses BTreeSet. The original reviewer's 2,489 ms is
+a separate measurement under different load. No paired speedup
+relative to that run is claimed.
 
 [observed] K loses every leaf pair. The fixed helper requires a 4096-byte
 scratch array plus the output. The reference uses String replacements.
@@ -222,24 +263,24 @@ and work cases on the real shop and saves plans, and 44 autofill
 classifications. Two private operations need test-only accessors.
 The original Rust sources are byte-identical prefixes before the
 test-only additions. Only this subset earns differential credit for
-the three partial sources. The other 577 inputs use isolated Rust
+the three partial sources. The other 580 inputs use isolated Rust
 functions and fixture types. Their agreement is useful for debugging
 but cannot establish full plan behavior.
 
-[observed] On 3214567e, 684 vectors and eight additional checks passed on
-optimized native, native with ASan and UBSan, and Pilot. Eighteen
+[observed] On 3214567e, 687 vectors and eight additional checks passed on
+optimized native, native with ASan and UBSan, and Pilot. Nineteen
 targeted faults failed on the relevant entries. See the [audit
 response](AUDIT-RESPONSE.md) for the distinction between the routine
 mutation check and the separate full enumeration of source edits.
-All 34 individual wasm bypasses broke replay assertions. The linked
+All 35 individual wasm bypasses broke replay assertions. The linked
 check separately requires each recorded test-to-export edge. An early
 probe confused the input and inputs names. Matching complete tokens
 removed that ambiguity.
 
 [observed] The [bypass run](oracle/bypass-cases.json) on 3214567e
-covered every observed test and function pair. All 182 lost the
-required call. In 73 runs libtest also failed. In 109 it passed. For
-the first test per entry, 24 of 41 failed libtest and 17 missed the
+covered every observed test and function pair. All 188 lost the
+required call. In 78 runs libtest also failed. In 110 it passed. For
+the first test per entry, 29 of 46 failed libtest and 17 missed the
 call alone. None of the observed Rust tests failed when skipping
 active_depends, active_numeric, address_attach, failure, flat,
 hook_error, leaf_reads, range, resources, standalone or transaction.
@@ -262,6 +303,8 @@ drive those inputs through K, comparing the runtime template, modal
 validators and definitions, and passive-list selections. The HTML for
 both modal modes and the initializer page and the runner JSON from the
 original fixtures agree byte for byte with an unmodified control.
+Two further probes compare long field classification and exercise
+four projected operations the assigned fixtures do not reach.
 The test files get replay credit only. This does not prove all three
 builds for these fixture paths.
 
@@ -327,8 +370,8 @@ ordinary suite. Do not add the columns across runs.
 
 | Cargo run | Passed | Failed | Ignored |
 |---|---:|---:|---:|
-| Assigned cases plus three probes | 20 | 0 | 0 |
-| Default library including three probes | 458 | 0 | 117 |
+| Assigned cases plus five probes | 22 | 0 | 0 |
+| Default library including five probes | 460 | 0 | 117 |
 | 86 integration targets | 584 | 44 | 133 |
 | Doctest | 1 | 0 | 0 |
 | Routes dependent | 86 | 5 | 21 |
@@ -368,17 +411,8 @@ and address owners must supply alternatives, captures and attachment
 application. [The handoff](NOTES.md) describes the current boundary. Recheck
 those interfaces before replacing the adapter's orchestration.
 
-[observed] On the 3214567e run the aggregate repository gate exceeded its 60-second budget.
-The terminal reported the following.
-
-```
-caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
-issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
-LLP references and metadata: spawnSync python3 ETIMEDOUT
-Gate exceeded its 60-second budget.
-4 check(s) failed in 60.09s.
-```
-
-The four commands run separately passed seven budget categories, 22 of
-22 regression tests, issue format, and the LLP validator with 337
-documents, 2,305 references, zero errors and zero unchecked references.
+[observed] The repository check exceeded its aggregate 60-second
+budget at the LLP validator (`spawnSync python3 ETIMEDOUT`, 60.04s).
+Running the four commands separately passed seven budget categories,
+22 regression tests, issue format and the LLP validator with 337
+documents, 2,475 references, zero errors and zero unchecked references.
