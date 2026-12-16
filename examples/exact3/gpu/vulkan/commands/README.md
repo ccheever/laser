@@ -17,7 +17,7 @@ objects and lends admitted command data through recording.
 | ffi/commands · Context::command_pool_info, begin, destroy_cached_commands, Encoder, cmd, cx, OwnedEncoder, commands, Drop | gv_commands_encoder, gv_commands_retire, gv_commands_session | K requests creation, allocation, reset, begin and release. A flight holds a submitted encoder through completion |
 | ffi/compute · Context::compute_pipeline, Encoder::bind_compute_pipeline, bind_compute_group, dispatch, dispatch_indirect | gv_commands_pipeline, gv_commands_compute | Publish success or destroy failed non-null pipeline. Dispatch borrows bound sets and native buffers |
 | ffi/encode · Encoder::barrier, zero_buffer, zero_image, start_pass, start_legacy_pass, end_pass, viewport, blend_constants, scissor, bind_pipeline, bind_set, bind_vertex, bind_index | gv_commands_native, gv_commands_render | K selects call and arguments from profile and pass. Host dispatch borrows the encoder |
-| ffi/copies · Encoder::copy_buffer, write_image, read_image, blit_window, copy_image, draw, draw_indexed, draw_indirect | gv_commands_native, gv_commands_render | K owns lowering and range arithmetic. Vulkan borrows region and draw arguments synchronously |
+| ffi/copies · Encoder::copy_buffer, write_image, read_image, blit_window, copy_image, draw, draw_indexed, draw_indirect | gv_commands_regions, gv_commands_native, gv_commands_render | K owns lowering and range arithmetic. Vulkan borrows region and draw arguments synchronously |
 | ffi/borrowed · VulkanDevice::submit_to_image, drain_images, Target, draw | gv_commands_borrowed, gv_commands_classify, gv_record_step | Queue keeps the destination view through retirement. Lender retains the image even on failure |
 | tests/support/draw_states · SHADER, WIDTH, DENSE, SPARSE, GROUPS, SMALL, launch_in, pipeline, group, vertices, instances, narrow, wide, draw, indexed, indirect, start, frame, launch, changes, Change, Invalid, name, change, pass, refusal, invalid | Rust fixture → gv_commands_render | Test owns the generated frames. Admission owns validation of invalid draws |
 | tests/support/tests · clear, ffi/borrowed/tests · source | Rust fixtures → gv_commands_frame, gv_commands_scopes, gv_commands_classify | Oracle owns the frame and the driver pixel check |
@@ -109,6 +109,15 @@ is for cleanup and diagnosis only. It must never be executed twice.
 | 1805 | Held view awaiting release, an internal suspension state |
 | 1806 | Free one command buffer in the shared pool |
 
+Copy requests carry family 7 to 11, profile, extension presence,
+region count, encoder and both handles. Words 7 to 16 return the
+operation, loader, layouts, filter, handles, region count and Vulkan
+structure type. Input rows start at 17 and outputs follow the input.
+Widths are 3 for buffers, 13 for buffer/image, 17 for image/image
+and 6 for blit. Each output begins with the region structure type.
+Legacy rows have type zero. Blits expand to two equal ten-word ends.
+The host supplies the native pointers during the call.
+
 A complete queue session takes mode, shared handle, family, generation,
 input end, event count and outstanding count. Seven-word rows carry
 action, loan index or flags, serial, failure point, pool reply, buffer
@@ -141,9 +150,9 @@ The K tests import the lead's slots, device geometry, view and encoder
 leases and the admission pass checks. No new dependency snapshot is
 maintained here. See [NOTES.md](NOTES.md) for missing connections.
 
-There are 1,290 production K lines. Scaffolding includes
-1,648 Rust fixture lines, 137 generator lines, 220 adapter lines,
-109 other Rust lines including the benchmark, 524 K guard lines,
-492 Python lines, 24 JavaScript lines and 26 shell lines.
+There are 1,370 production K lines. Scaffolding includes
+1,805 Rust fixture lines, 169 generator lines, 220 adapter lines,
+109 other Rust lines including the benchmark, 561 K guard lines,
+494 Python lines, 24 JavaScript lines and 26 shell lines.
 These counts exclude generated bindings, extractions, reproducers,
 vectors, saved reports and the parent harness.

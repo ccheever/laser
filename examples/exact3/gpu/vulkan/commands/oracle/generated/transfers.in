@@ -1,0 +1,11 @@
+#[test]
+fn generated_transfers(){
+    let mut seed=0x488a_785b;
+    for _ in 0..crate::trials(){
+        let x=crate::next(&mut seed);
+        let op=7+x%5;
+        let n=if op==7{((x>>16)%66) as usize}else{1};
+        transfer(op,(x>>8)&1,x&512!=0,n,x);
+    }
+    println!("generated transfers {}",crate::trials());
+}

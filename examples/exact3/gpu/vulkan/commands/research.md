@@ -253,3 +253,23 @@ The two controls each refused 19 substitutions. Mutation campaigns
 refused 552 of 560. See mutation-survivors.tsv for the rest.
 Lean approved 1,061 of 1,852 extended and 3,346 of 5,005 manifest sites.
 The stock and overlay suites retained the same outcomes.
+
+## Copy and draw payloads
+
+The copy path now owns typed buffer rows in a sixteen-element K array
+or a growable arena. The direct legacy path avoids the modern array.
+The original ffi/copies.rs calls feed a synchronous ash sink. It checks
+structure headers, null extension chains, handles, layouts and every
+region field including high offsets, signed coordinates and both blit
+ends. The deterministic cases cover lengths 0, 1, 16, 17 and 65.
+Generated draw arguments cover all four direct and indirect forms.
+The first invalid-family vector also had an invalid image count, so
+changing the family condition did not affect the result. A count of
+one isolates the intended rejection. The new sweep refused all 40.
+
+The full check measured 1,084 fixed vectors and 204 tests on
+each native arm and Wasm, plus 10,000,000 generated comparisons.
+The two controls each refused 20 substitutions. Mutation campaigns
+refused 592 of 600. See mutation-survivors.tsv for the rest.
+Lean approved 1,109 of 1,936 extended and 3,394 of 5,089 manifest sites.
+The stock and overlay suites retained the same outcomes.
