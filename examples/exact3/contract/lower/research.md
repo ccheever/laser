@@ -2150,3 +2150,23 @@ their fast stages. With the final fault runner, the same staged K
 and three successful controls, 22 of the other 24 variants failed.
 Two were the documented equivalents. No unchanged file was swept
 again. These 24 replays are included in the original totals.
+
+## Shared and combined validation
+
+The `./check.sh shared` run on 615 inputs passed 154 cases across
+43 modules per target, 118 contract refusals, 43 capacity probes,
+83 CLI cases and three linked style cases per target. The CLI
+consumer included 690 Rust comparisons, four Plan wire comparisons
+and three checked lower outputs. All 143 record layouts with 647
+fields passed on the three parity arms and Wasm. Three calls against
+the joined module passed. The verifier and both builds agreed on
+34,493 of 54,914 Lean sites with zero function cutpoint failures.
+The four production hashes matched the independent cold build.
+
+The 616-input source adds only shared/element_attrs.lsrk. The
+eight direct tests for file_tokens and element_attrs all passed
+together in a fresh staging directory, with two complete entries
+in the compiler's JSON test report. Both consumers also passed
+their separate release Wasm runs. The aggregate 615-input report
+predates the writer. The 534 stock tests and 25 Rust probes remain
+evidence for the earlier 612-input adapter.
