@@ -1,44 +1,4 @@
 file	line	class	was	became	result	seconds	source
-handoff.lsrk	4	1	not	(removed)	refused	2	if not gd_take(edit r:reader,limit:bytes.len,size:28): return 0
-handoff.lsrk	4	1	not gd_take(edit r:reader,limit:bytes.len,size:28)	false	refused	3	if not gd_take(edit r:reader,limit:bytes.len,size:28): return 0
-handoff.lsrk	4	1	not gd_take(edit r:reader,limit:bytes.len,size:28)	true	refused	2	if not gd_take(edit r:reader,limit:bytes.len,size:28): return 0
-handoff.lsrk	5	1	true	false	SURVIVED	2	return as_u64(gd_length(edit r:reader,src:bytes,count:true))
-handoff.lsrk	8	1	taken<held	true	refused	2	if taken<held: return 0
-handoff.lsrk	8	1	taken<held	false	refused	4	if taken<held: return 0
-handoff.lsrk	12	1	or	and	refused	2	if not backlog or arrived<=next or arrived-next<=2: return 1
-handoff.lsrk	12	1	or	and	refused	2	if not backlog or arrived<=next or arrived-next<=2: return 1
-handoff.lsrk	12	1	not backlog or arrived<=next or arrived-next<=2	false	refused	3	if not backlog or arrived<=next or arrived-next<=2: return 1
-handoff.lsrk	12	1	not	(removed)	refused	3	if not backlog or arrived<=next or arrived-next<=2: return 1
-handoff.lsrk	12	1	<=	<	SURVIVED	2	if not backlog or arrived<=next or arrived-next<=2: return 1
-handoff.lsrk	21	1	<	<=	refused	0	for i in 0..<dst.len:
-handoff.lsrk	23	1	true	false	refused	3	return true
-handoff.lsrk	24	1	channels==0 or stride==0	false	refused	2	if channels==0 or stride==0: return false
-handoff.lsrk	24	1	false	true	refused	3	if channels==0 or stride==0: return false
-handoff.lsrk	24	1	channels==0 or stride==0	true	refused	2	if channels==0 or stride==0: return false
-handoff.lsrk	24	1	==	!=	refused	2	if channels==0 or stride==0: return false
-handoff.lsrk	24	1	==	!=	refused	2	if channels==0 or stride==0: return false
-handoff.lsrk	26	1	frames>(planar.len/2)/stride	false	refused	2	if frames>(planar.len/2)/stride: return false
-handoff.lsrk	26	1	frames>(planar.len/2)/stride	true	refused	1	if frames>(planar.len/2)/stride: return false
-handoff.lsrk	26	1	false	true	refused	2	if frames>(planar.len/2)/stride: return false
-handoff.lsrk	26	1	>	>=	refused	2	if frames>(planar.len/2)/stride: return false
-handoff.lsrk	28	1	<	<=	refused	0	for i in 0..<frames:
-handoff.lsrk	32	1	swap	false	refused	2	if swap:
-handoff.lsrk	36	1	silent	true	refused	2	if silent:
-handoff.lsrk	36	1	silent	false	refused	3	if silent:
-handoff.lsrk	37	1	<	<=	refused	0	for j in 0..<channels:
-handoff.lsrk	39	1	==	!=	refused	2	else if channels==1:
-handoff.lsrk	39	1	channels==1	true	refused	2	else if channels==1:
-handoff.lsrk	39	1	channels==1	false	refused	2	else if channels==1:
-handoff.lsrk	44	1	<	<=	refused	0	for c in 2..<channels:
-handoff.lsrk	46	1	true	false	refused	2	return true
-handoff.lsrk	50	1	==	!=	refused	3	if group==0: return index
-handoff.lsrk	50	1	group==0	false	refused	3	if group==0: return index
-handoff.lsrk	50	1	group==0	true	refused	2	if group==0: return index
-handoff.lsrk	51	1	group==1	true	refused	2	if group==1: return 34+index
-handoff.lsrk	51	1	group==1	false	refused	2	if group==1: return 34+index
-handoff.lsrk	52	1	==	!=	refused	2	if group==2: return 40+index
-handoff.lsrk	52	1	group==2	true	refused	2	if group==2: return 40+index
-handoff.lsrk	52	1	group==2	false	refused	3	if group==2: return 40+index
 heard.lsrk	2	1	not	(removed)	refused	1	return not queued and retry==0 and not suspended
 heard.lsrk	2	1	==	!=	refused	1	return not queued and retry==0 and not suspended
 heard.lsrk	2	1	not	(removed)	refused	1	return not queued and retry==0 and not suspended
@@ -79,32 +39,6 @@ heard.lsrk	33	1	late	true	refused	1	if late: return tick+1
 heard.lsrk	33	1	late	false	refused	1	if late: return tick+1
 heard.lsrk	37	1	not	(removed)	refused	1	return suspended and not unsuspended
 heard.lsrk	37	1	and	or	refused	1	return suspended and not unsuspended
-ring.lsrk	4	1	==	!=	refused	1	if n==0: return 1
-ring.lsrk	4	1	n==0	true	refused	2	if n==0: return 1
-ring.lsrk	4	1	n==0	false	refused	1	if n==0: return 1
-ring.lsrk	4	3	1	2	refused	1	if n==0: return 1
-ring.lsrk	4	3	1	0	refused	1	if n==0: return 1
-ring.lsrk	4	3	0	1	refused	2	if n==0: return 1
-ring.lsrk	9	1	sent-taken==as_u64(cap)	false	refused	1	if sent-taken==as_u64(cap): return 0
-ring.lsrk	9	1	sent-taken==as_u64(cap)	true	refused	3	if sent-taken==as_u64(cap): return 0
-ring.lsrk	9	1	==	!=	refused	2	if sent-taken==as_u64(cap): return 0
-ring.lsrk	9	2	-	+	refused	1	if sent-taken==as_u64(cap): return 0
-ring.lsrk	9	3	0	1	refused	2	if sent-taken==as_u64(cap): return 0
-ring.lsrk	10	1	frees and alone	false	refused	1	if frees and alone: return 3
-ring.lsrk	10	1	and	or	refused	2	if frees and alone: return 3
-ring.lsrk	10	1	frees and alone	true	refused	1	if frees and alone: return 3
-ring.lsrk	10	3	3	4	refused	2	if frees and alone: return 3
-ring.lsrk	10	3	3	2	refused	1	if frees and alone: return 3
-ring.lsrk	11	1	waits	false	refused	1	if waits: return 2
-ring.lsrk	11	1	waits	true	refused	1	if waits: return 2
-ring.lsrk	11	3	2	3	refused	1	if waits: return 2
-ring.lsrk	11	3	2	1	refused	2	if waits: return 2
-ring.lsrk	12	3	1	2	refused	1	return 1
-ring.lsrk	12	3	1	0	refused	2	return 1
-ring.lsrk	18	1	!=	==	refused	1	return taken!=sent
-ring.lsrk	21	1	<	<=	refused	2	return previous<65536
-ring.lsrk	21	3	65536	65535	refused	1	return previous<65536
-ring.lsrk	21	3	65536	65537	refused	1	return previous<65536
 launch.lsrk	6	1	text.len<NS_WINDOW.len or size.len<2 or args.len<2	true	refused	1	if text.len<NS_WINDOW.len or size.len<2 or args.len<2: return 0
 launch.lsrk	6	1	<	<=	refused	1	if text.len<NS_WINDOW.len or size.len<2 or args.len<2: return 0
 launch.lsrk	6	1	or	and	refused	1	if text.len<NS_WINDOW.len or size.len<2 or args.len<2: return 0
@@ -379,52 +313,38 @@ platform.lsrk	27	3	5	4	refused	1	else if stage==5:
 platform.lsrk	32	1	stage==3	true	refused	1	if stage==3:
 platform.lsrk	32	1	==	!=	refused	1	if stage==3:
 platform.lsrk	32	1	stage==3	false	refused	1	if stage==3:
-block.lsrk	6	1	>	>=	refused	2	requires b.channels>0
-block.lsrk	8	3	1	0	refused	2	b.step=1
-block.lsrk	8	3	1	2	refused	2	b.step=1
-block.lsrk	9	1	ns_action(suspended:,unsuspended:forced)	false	refused	2	if ns_action(suspended:,unsuspended:forced): b.step=2
-block.lsrk	9	1	ns_action(suspended:,unsuspended:forced)	true	refused	2	if ns_action(suspended:,unsuspended:forced): b.step=2
-block.lsrk	9	3	2	1	refused	1	if ns_action(suspended:,unsuspended:forced): b.step=2
-block.lsrk	15	1	<=	<	refused	2	requires b.step>=1 and b.step<=7
-block.lsrk	15	1	>=	>	refused	1	requires b.step>=1 and b.step<=7
-block.lsrk	15	1	and	or	refused	3	requires b.step>=1 and b.step<=7
-block.lsrk	15	3	7	6	refused	1	requires b.step>=1 and b.step<=7
-block.lsrk	15	3	1	2	refused	2	requires b.step>=1 and b.step<=7
-block.lsrk	17	1	step==1	true	refused	2	if step==1:
-block.lsrk	17	1	==	!=	refused	1	if step==1:
-block.lsrk	17	1	step==1	false	refused	2	if step==1:
-block.lsrk	17	3	1	2	refused	2	if step==1:
-block.lsrk	18	1	has	true	refused	2	if has:
-block.lsrk	18	1	has	false	refused	2	if has:
-block.lsrk	24	1	step==3	false	refused	2	else if step==3:
-block.lsrk	24	1	==	!=	refused	2	else if step==3:
-block.lsrk	24	1	step==3	true	refused	1	else if step==3:
-block.lsrk	25	3	1	0	refused	1	b.step=1
-block.lsrk	26	1	step==4 or step==5	true	refused	2	else if step==4 or step==5:
-block.lsrk	26	1	or	and	refused	2	else if step==4 or step==5:
-block.lsrk	26	1	==	!=	refused	2	else if step==4 or step==5:
-block.lsrk	26	1	==	!=	refused	1	else if step==4 or step==5:
-block.lsrk	26	1	step==4 or step==5	false	refused	2	else if step==4 or step==5:
-block.lsrk	26	3	5	4	refused	1	else if step==4 or step==5:
-block.lsrk	27	1	step==4 and has and not dropped and not published	true	refused	2	if step==4 and has and not dropped and not published:
-block.lsrk	27	1	and	or	refused	2	if step==4 and has and not dropped and not published:
-block.lsrk	27	1	and	or	refused	2	if step==4 and has and not dropped and not published:
-block.lsrk	27	1	step==4 and has and not dropped and not published	false	refused	1	if step==4 and has and not dropped and not published:
-block.lsrk	27	1	not	(removed)	refused	2	if step==4 and has and not dropped and not published:
-block.lsrk	27	1	and	or	refused	2	if step==4 and has and not dropped and not published:
-block.lsrk	27	1	not	(removed)	refused	2	if step==4 and has and not dropped and not published:
-block.lsrk	27	1	==	!=	refused	2	if step==4 and has and not dropped and not published:
-block.lsrk	27	3	4	5	refused	1	if step==4 and has and not dropped and not published:
-block.lsrk	27	3	4	3	refused	1	if step==4 and has and not dropped and not published:
-block.lsrk	28	3	5	6	refused	1	b.step=5
-block.lsrk	31	3	6	7	refused	2	b.step=6
-block.lsrk	31	3	6	5	refused	2	b.step=6
+ring.lsrk	4	1	==	!=	refused	1	if n==0: return 1
+ring.lsrk	4	1	n==0	true	refused	1	if n==0: return 1
+ring.lsrk	4	1	n==0	false	refused	1	if n==0: return 1
+ring.lsrk	4	3	1	2	refused	1	if n==0: return 1
+ring.lsrk	4	3	1	0	refused	1	if n==0: return 1
+ring.lsrk	4	3	0	1	refused	1	if n==0: return 1
+ring.lsrk	9	1	sent-taken==cap	false	refused	1	if sent-taken==cap: return 0
+ring.lsrk	9	1	sent-taken==cap	true	refused	1	if sent-taken==cap: return 0
+ring.lsrk	9	1	==	!=	refused	1	if sent-taken==cap: return 0
+ring.lsrk	9	2	-	+	refused	1	if sent-taken==cap: return 0
+ring.lsrk	9	3	0	1	refused	1	if sent-taken==cap: return 0
+ring.lsrk	10	1	frees and alone	false	refused	1	if frees and alone: return 3
+ring.lsrk	10	1	and	or	refused	1	if frees and alone: return 3
+ring.lsrk	10	1	frees and alone	true	refused	1	if frees and alone: return 3
+ring.lsrk	10	3	3	4	refused	1	if frees and alone: return 3
+ring.lsrk	10	3	3	2	refused	1	if frees and alone: return 3
+ring.lsrk	11	1	waits	false	refused	1	if waits: return 2
+ring.lsrk	11	1	waits	true	refused	1	if waits: return 2
+ring.lsrk	11	3	2	3	refused	1	if waits: return 2
+ring.lsrk	11	3	2	1	refused	1	if waits: return 2
+ring.lsrk	12	3	1	2	refused	1	return 1
+ring.lsrk	12	3	1	0	refused	1	return 1
+ring.lsrk	18	1	!=	==	refused	1	return taken!=sent
+ring.lsrk	21	1	<	<=	refused	1	return previous<65536
+ring.lsrk	21	3	65536	65535	refused	1	return previous<65536
+ring.lsrk	21	3	65536	65537	refused	1	return previous<65536
 publish.lsrk	7	1	<=	<	refused	1	requires cap>0 and taken<=sent
 publish.lsrk	7	1	>	>=	refused	2	requires cap>0 and taken<=sent
-publish.lsrk	11	1	==	!=	refused	2	p.early=decision==2
+publish.lsrk	11	1	==	!=	refused	1	p.early=decision==2
 publish.lsrk	13	1	decision==0	false	refused	1	if decision==0: p.step=0
 publish.lsrk	13	1	decision==0	true	refused	1	if decision==0: p.step=0
-publish.lsrk	13	1	==	!=	refused	2	if decision==0: p.step=0
+publish.lsrk	13	1	==	!=	refused	1	if decision==0: p.step=0
 publish.lsrk	14	1	==	!=	refused	1	if decision==2: p.step=3
 publish.lsrk	14	1	decision==2	false	refused	1	if decision==2: p.step=3
 publish.lsrk	14	1	decision==2	true	refused	1	if decision==2: p.step=3
@@ -433,29 +353,128 @@ publish.lsrk	15	1	==	!=	refused	1	if decision==3: p.step=4
 publish.lsrk	15	1	decision==3	false	refused	1	if decision==3: p.step=4
 publish.lsrk	21	1	<=	<	refused	1	requires p.step<=5
 publish.lsrk	23	1	step==1	false	refused	1	if step==1:
-publish.lsrk	25	1	written	true	refused	2	if written:
-publish.lsrk	25	1	written	false	refused	2	if written:
+publish.lsrk	25	1	written	true	refused	1	if written:
+publish.lsrk	25	1	written	false	refused	1	if written:
 publish.lsrk	27	1	p.early	false	refused	1	if p.early: p.step=5
 publish.lsrk	28	1	==	!=	refused	1	else if step==2:
 publish.lsrk	30	1	p.early	true	refused	1	if p.early: p.step=1
 publish.lsrk	30	1	p.early	false	refused	1	if p.early: p.step=1
 publish.lsrk	31	1	step==3	false	refused	1	else if step==3:
-publish.lsrk	31	1	step==3	true	refused	2	else if step==3:
+publish.lsrk	31	1	step==3	true	refused	1	else if step==3:
 publish.lsrk	33	1	p.early	false	refused	1	if p.early: p.step=2
-publish.lsrk	34	1	step==4	true	refused	2	else if step==4:
+publish.lsrk	34	1	step==4	true	refused	1	else if step==4:
 publish.lsrk	34	1	step==4	false	refused	1	else if step==4:
 publish.lsrk	41	1	>	>=	refused	2	requires cap>0 and p.step<=4
-publish.lsrk	41	1	and	or	refused	2	requires cap>0 and p.step<=4
+publish.lsrk	41	1	and	or	refused	1	requires cap>0 and p.step<=4
 publish.lsrk	44	1	step==0	true	refused	1	if step==0:
 publish.lsrk	45	1	ns_recv(taken:,sent:)	false	refused	1	if ns_recv(taken:,sent:):
-publish.lsrk	45	1	ns_recv(taken:,sent:)	true	refused	2	if ns_recv(taken:,sent:):
+publish.lsrk	45	1	ns_recv(taken:,sent:)	true	refused	1	if ns_recv(taken:,sent:):
 publish.lsrk	49	1	==	!=	refused	1	else if step==1:
 publish.lsrk	49	1	step==1	true	refused	1	else if step==1:
-publish.lsrk	49	1	step==1	false	refused	2	else if step==1:
+publish.lsrk	49	1	step==1	false	refused	1	else if step==1:
 publish.lsrk	50	1	found	false	refused	1	if found: p.step=3
-publish.lsrk	50	1	found	true	refused	2	if found: p.step=3
+publish.lsrk	50	1	found	true	refused	1	if found: p.step=3
 publish.lsrk	51	1	waits	false	refused	1	else if waits: p.step=2
 publish.lsrk	52	1	step==2	true	refused	1	else if step==2:
 publish.lsrk	52	1	==	!=	refused	1	else if step==2:
 publish.lsrk	53	1	ns_spin(previous:spins)	false	refused	1	if ns_spin(previous:spins): p.step=1
 publish.lsrk	53	1	ns_spin(previous:spins)	true	refused	1	if ns_spin(previous:spins): p.step=1
+block.lsrk	6	1	>	>=	refused	1	requires b.channels>0
+block.lsrk	8	3	1	0	refused	2	b.step=1
+block.lsrk	8	3	1	2	refused	2	b.step=1
+block.lsrk	9	1	ns_action(suspended:,unsuspended:forced)	false	refused	1	if ns_action(suspended:,unsuspended:forced): b.step=2
+block.lsrk	9	1	ns_action(suspended:,unsuspended:forced)	true	refused	1	if ns_action(suspended:,unsuspended:forced): b.step=2
+block.lsrk	9	3	2	1	refused	1	if ns_action(suspended:,unsuspended:forced): b.step=2
+block.lsrk	15	1	<=	<	refused	1	requires b.step>=1 and b.step<=7
+block.lsrk	15	1	>=	>	refused	1	requires b.step>=1 and b.step<=7
+block.lsrk	15	1	and	or	refused	1	requires b.step>=1 and b.step<=7
+block.lsrk	15	3	7	6	refused	1	requires b.step>=1 and b.step<=7
+block.lsrk	15	3	1	2	refused	2	requires b.step>=1 and b.step<=7
+block.lsrk	17	1	step==1	true	refused	1	if step==1:
+block.lsrk	17	1	==	!=	refused	1	if step==1:
+block.lsrk	17	1	step==1	false	refused	1	if step==1:
+block.lsrk	17	3	1	2	refused	1	if step==1:
+block.lsrk	18	1	has	true	refused	1	if has:
+block.lsrk	18	1	has	false	refused	1	if has:
+block.lsrk	24	1	step==3	false	refused	1	else if step==3:
+block.lsrk	24	1	==	!=	refused	1	else if step==3:
+block.lsrk	24	1	step==3	true	refused	1	else if step==3:
+block.lsrk	25	3	1	0	refused	1	b.step=1
+block.lsrk	26	1	step==4 or step==5	true	refused	1	else if step==4 or step==5:
+block.lsrk	26	1	or	and	refused	1	else if step==4 or step==5:
+block.lsrk	26	1	==	!=	refused	1	else if step==4 or step==5:
+block.lsrk	26	1	==	!=	refused	1	else if step==4 or step==5:
+block.lsrk	26	1	step==4 or step==5	false	refused	1	else if step==4 or step==5:
+block.lsrk	26	3	5	4	refused	1	else if step==4 or step==5:
+block.lsrk	27	1	step==4 and has and not dropped and not published	true	refused	2	if step==4 and has and not dropped and not published:
+block.lsrk	27	1	and	or	refused	1	if step==4 and has and not dropped and not published:
+block.lsrk	27	1	and	or	refused	1	if step==4 and has and not dropped and not published:
+block.lsrk	27	1	step==4 and has and not dropped and not published	false	refused	1	if step==4 and has and not dropped and not published:
+block.lsrk	27	1	not	(removed)	refused	1	if step==4 and has and not dropped and not published:
+block.lsrk	27	1	and	or	refused	1	if step==4 and has and not dropped and not published:
+block.lsrk	27	1	not	(removed)	refused	1	if step==4 and has and not dropped and not published:
+block.lsrk	27	1	==	!=	refused	1	if step==4 and has and not dropped and not published:
+block.lsrk	27	3	4	5	refused	2	if step==4 and has and not dropped and not published:
+block.lsrk	27	3	4	3	refused	1	if step==4 and has and not dropped and not published:
+block.lsrk	28	3	5	6	refused	1	b.step=5
+block.lsrk	31	3	6	7	refused	2	b.step=6
+block.lsrk	31	3	6	5	refused	1	b.step=6
+handoff.lsrk	7	1	<	<=	SURVIVED	6	if size<32 or head.len<32: return 0
+handoff.lsrk	7	1	or	and	refused	3	if size<32 or head.len<32: return 0
+handoff.lsrk	7	1	<	<=	refused	3	if size<32 or head.len<32: return 0
+handoff.lsrk	7	1	size<32 or head.len<32	true	refused	2	if size<32 or head.len<32: return 0
+handoff.lsrk	11	1	count>size-32	false	refused	2	if count>size-32: return 0
+handoff.lsrk	15	1	taken<held	true	refused	3	if taken<held: return 0
+handoff.lsrk	15	1	<	<=	SURVIVED	6	if taken<held: return 0
+handoff.lsrk	19	1	or	and	refused	2	if not backlog or arrived<=next or arrived-next<=2: return 1
+handoff.lsrk	19	1	<=	<	SURVIVED	6	if not backlog or arrived<=next or arrived-next<=2: return 1
+handoff.lsrk	19	1	not	(removed)	refused	3	if not backlog or arrived<=next or arrived-next<=2: return 1
+handoff.lsrk	19	1	not backlog or arrived<=next or arrived-next<=2	false	refused	3	if not backlog or arrived<=next or arrived-next<=2: return 1
+handoff.lsrk	19	1	not backlog or arrived<=next or arrived-next<=2	true	refused	2	if not backlog or arrived<=next or arrived-next<=2: return 1
+handoff.lsrk	27	1	suspended	false	refused	3	if suspended:
+handoff.lsrk	31	1	or	and	refused	3	if channels==0 or stride==0: return false
+handoff.lsrk	31	1	channels==0 or stride==0	true	refused	3	if channels==0 or stride==0: return false
+handoff.lsrk	31	1	channels==0 or stride==0	false	refused	3	if channels==0 or stride==0: return false
+handoff.lsrk	33	1	>	>=	refused	2	if frames>(planar.len/2)/stride: return false
+handoff.lsrk	33	1	false	true	refused	3	if frames>(planar.len/2)/stride: return false
+handoff.lsrk	33	1	frames>(planar.len/2)/stride	false	refused	2	if frames>(planar.len/2)/stride: return false
+handoff.lsrk	41	1	or	and	refused	3	if channels==0 or stride==0 or offset>right.len: return false
+handoff.lsrk	41	1	>	>=	refused	2	if channels==0 or stride==0 or offset>right.len: return false
+handoff.lsrk	41	1	==	!=	refused	2	if channels==0 or stride==0 or offset>right.len: return false
+handoff.lsrk	41	1	==	!=	refused	3	if channels==0 or stride==0 or offset>right.len: return false
+handoff.lsrk	41	1	false	true	refused	3	if channels==0 or stride==0 or offset>right.len: return false
+handoff.lsrk	41	1	channels==0 or stride==0 or offset>right.len	false	refused	2	if channels==0 or stride==0 or offset>right.len: return false
+handoff.lsrk	43	1	frames>left.len/stride or frames>(right.len-offset)/stride	true	refused	2	if frames>left.len/stride or frames>(right.len-offset)/stride: return false
+handoff.lsrk	43	1	false	true	refused	2	if frames>left.len/stride or frames>(right.len-offset)/stride: return false
+handoff.lsrk	43	1	>	>=	refused	3	if frames>left.len/stride or frames>(right.len-offset)/stride: return false
+handoff.lsrk	48	1	swap	true	refused	2	if swap:
+handoff.lsrk	48	1	swap	false	refused	2	if swap:
+handoff.lsrk	52	1	silent	false	refused	2	if silent:
+handoff.lsrk	53	1	<	<=	refused	0	for j in 0..<channels:
+handoff.lsrk	55	1	channels==1	true	refused	2	else if channels==1:
+handoff.lsrk	55	1	==	!=	refused	2	else if channels==1:
+handoff.lsrk	60	1	<	<=	refused	0	for c in 2..<channels:
+handoff.lsrk	66	1	==	!=	refused	3	if group==0: return index
+handoff.lsrk	66	1	group==0	true	refused	2	if group==0: return index
+handoff.lsrk	67	1	group==1	false	refused	3	if group==1: return 34+index
+handoff.lsrk	67	1	group==1	true	refused	2	if group==1: return 34+index
+handoff.lsrk	68	1	group==2	true	refused	2	if group==2: return 40+index
+growth.lsrk	4	2	+	-	refused	1	let n=as_u64(current)*2+as_u64(increment)
+growth.lsrk	4	3	2	3	refused	2	let n=as_u64(current)*2+as_u64(increment)
+growth.lsrk	4	3	2	1	refused	1	let n=as_u64(current)*2+as_u64(increment)
+growth.lsrk	5	1	n>=4294967296	false	refused	2	if n>=4294967296: return 4294967295
+growth.lsrk	5	1	n>=4294967296	true	refused	1	if n>=4294967296: return 4294967295
+growth.lsrk	5	1	>=	>	refused	1	if n>=4294967296: return 4294967295
+growth.lsrk	5	3	4294967295	4294967294	refused	1	if n>=4294967296: return 4294967295
+growth.lsrk	5	3	4294967296	4294967297	refused	1	if n>=4294967296: return 4294967295
+growth.lsrk	5	3	4294967295	4294967296	refused	0	if n>=4294967296: return 4294967295
+growth.lsrk	5	3	4294967296	4294967295	SURVIVED	6	if n>=4294967296: return 4294967295
+growth.lsrk	11	1	current==limit	true	refused	2	if current==limit: return 0
+growth.lsrk	11	1	current==limit	false	refused	1	if current==limit: return 0
+growth.lsrk	11	1	==	!=	refused	1	if current==limit: return 0
+growth.lsrk	11	3	0	1	refused	1	if current==limit: return 0
+growth.lsrk	12	3	1	2	refused	1	let n=ns_growth(current:,increment:1)
+growth.lsrk	12	3	1	0	refused	1	let n=ns_growth(current:,increment:1)
+growth.lsrk	13	1	n>limit	true	refused	2	if n>limit: return limit
+growth.lsrk	13	1	n>limit	false	refused	1	if n>limit: return limit
+growth.lsrk	13	1	>	>=	SURVIVED	8	if n>limit: return limit
