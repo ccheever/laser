@@ -41,6 +41,8 @@ def mutations(code,tests,data):
         ('declaration replace','last[id]=i','last[id]=0','test_lc_observe_index'),
         ('stale event','state[0]!=job or state[1]!=sequence','state[0]!=job and state[1]!=sequence','test_lc_observe_session'),
         ('split utf8','!=as_u64(lengths[i])','==as_u64(lengths[i])','test_lc_observe_text'),
+        ('width declaration','kind: 5, tag: 3, a: as_i32(p)','kind: 5, tag: 2, a: as_i32(p)',case('percent',29,False)),
+        ('column banks','text[i-57]=at','text[i-57]=0','test_lc_computed_columns'),
         ('truncated fr','if cursor>=f.len: return -6','if cursor>f.len: return -6','test_lc_computed_track_edges'),
         ('label utf8','as_u64(label.len) or base_validate(a)','as_u64(label.len) and base_validate(a)','test_lc_observe_limits'),
     ]

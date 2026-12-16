@@ -1,5 +1,12 @@
 """Install forwarding bodies only in the scratch corpus crate."""
 from pathlib import Path
+import re
+
+def labels():
+    table=Path('computed/names.lsrk').read_text()
+    pairs=re.findall(r'if index==(\d+): return lcm_copy\(s: b"([a-z-]+)"',table)
+    assert [int(i) for i,_ in pairs]==list(range(76))
+    return [label for _,label in pairs]
 
 def replace(s,name,body):
     i=s.index('{',s.index('fn '+name+'('))
@@ -13,7 +20,7 @@ def adapter():
     decode=decode.replace('fn unpack(key:',"fn unpack(lent: Option<&'static str>, key:").replace('literal(x)', 'lent.unwrap_or_else(||literal(x))')
     decode=decode.replace('fn read(row:',"fn read(lent: Option<&'static str>, row:").replace('unpack(v[0]', 'unpack(lent,v[0]').replace('read(row, at)', 'read(lent,row, at)')
     body=''.join((root/f).read_text()+'\n' for f in ['fields.rs','adapter.rs','rows.rs'])
-    return body+'mod packed { use crate::property; '+pack+'}\nmod decode {'+decode+'}\n'
+    return 'const LABELS:&str="'+''.join(labels())+'";\n'+body+'mod packed { use crate::property; '+pack+'}\nmod decode {'+decode+'}\n'
 
 def install(src,original):
     from transport import transport
@@ -22,12 +29,8 @@ def install(src,original):
     main.write_text(main.read_text().replace('mod browser;', '#[cfg_attr(test, path="observed_browser.rs")] mod browser;')+'\n#[cfg(test)] mod lc_computed;\n')
     (src/'lc_computed.rs').write_text(adapter())
     s=(original/'computed.rs').read_text()
-    readers=',\n'.join(f'(|b,t| crate::lc_computed::row({i},b,t)) as Read' for i in range(72))
-    s=s[:s.index('fn length(')]+'''
-pub static ROWS: std::sync::LazyLock<Vec<(&'static str,Read)>> = std::sync::LazyLock::new(|| {
-    names().into_iter().zip(['''+readers+''']).collect()
-});
-''' +s[s.index('pub fn names('):]
+    readers=',\n'.join(f'("{label}", (|b,t| crate::lc_computed::row({i},b,t)) as Read)' for i,label in enumerate(labels()[:72]))
+    s=s[:s.index('fn length(')]+'pub const ROWS: &[(&str,Read)] = &['+readers+'];\n'+s[s.index('pub fn names('):]
     for name,call in {
         'names':'names()',
         'engine':'engine(style,text)',

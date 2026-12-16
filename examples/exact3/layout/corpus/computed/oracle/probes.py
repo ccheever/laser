@@ -12,9 +12,9 @@ def differential():
     arms=re.findall(r'^    compare!\(\s*(\w+),',read('probes'),re.M)
     assert entries==arms,(entries,arms)
     replacements={
-        'names':'dst[0]^=1','expand_repeats':'dst[0]^=1','agree':'out_ret=!out_ret',
+        'labels':'ends[0]-=1','expand_repeats':'dst[0]^=1','agree':'out_ret=!out_ret',
         'measurement':'dst[0]^=1','browser':'dst[0]^=1','browser_rows':'dst[0]^=1','disagreements':'dst[0]^=1',
-        'engine':'dst[0]^=1','row':'dst[0]^=1','percentage':'dst[1]^=1','percentage_failures':'dst[0]^=1',
+        'project':'dst[0]^=1','project_row':'dst[0]^=1','percentage':'dst[1]^=1','percentage_failures':'dst[0]^=1',
         'engine_rows':'out_ret=0','compare':'dst[0]^=1','declared':'dst[7]+=1',
         'control':'dst[6]+=1','direction_control':'dst[0]^=1',
         'controls':'dst[6]+=1','declarations':'out_ret=0','session':'out_ret=8'
@@ -22,6 +22,7 @@ def differential():
     assert len(entries)==len(replacements)
     binding=(OUT/'computed.rs').read_text()
     for entry,(name,change) in zip(entries,replacements.items()):
+        if name=='project_row': name='project'
         prefix='lc_observe_' if name in ['disagreements','engine_rows','compare','declared','control','direction_control','controls','declarations','session'] else 'lc_computed_'
         at=binding.index('    Ok(out_ret)',binding.index('pub fn '+prefix+name+'('))
         binding=binding[:at]+f'    if crate::poison("{entry}") {{ {change}; }}\n'+binding[at:]

@@ -108,18 +108,13 @@ fn vertical_words(v: VerticalAlign) -> Vec<u32> {
 }
 
 struct Fields {
-    boxes: Vec<u32>,
-    text: Vec<u32>,
     data: Vec<u32>,
     ratio: String,
 }
 
 fn pack(b: &BoxStyle, t: &TextStyle) -> Fields {
-    let mut boxes = Vec::new();
-    let mut text = Vec::new();
     let mut data = Vec::new();
-    let mut add = |bank: &mut Vec<u32>, v: &[u32]| {
-        bank.push(data.len().try_into().unwrap());
+    let mut add = |v: &[u32]| {
         data.push(v.len().try_into().unwrap());
         data.extend_from_slice(v);
     };
@@ -132,7 +127,7 @@ fn pack(b: &BoxStyle, t: &TextStyle) -> Fields {
         b.float as u32,
         b.clear as u32,
     ] {
-        add(&mut boxes, &[x]);
+        add(&[x]);
     }
     for v in b
         .size
@@ -142,13 +137,13 @@ fn pack(b: &BoxStyle, t: &TextStyle) -> Fields {
         .chain(b.margin)
         .chain(b.padding)
     {
-        add(&mut boxes, &length_words(v));
+        add(&length_words(v));
     }
     for v in [b.border.top, b.border.right, b.border.bottom, b.border.left] {
-        add(&mut boxes, &[v.raw() as u32]);
+        add(&[v.raw() as u32]);
     }
     for v in b.inset {
-        add(&mut boxes, &length_words(v));
+        add(&length_words(v));
     }
     for x in [
         b.overflow[0] as u32,
@@ -158,65 +153,53 @@ fn pack(b: &BoxStyle, t: &TextStyle) -> Fields {
         b.flex_grow.to_bits(),
         b.flex_shrink.to_bits(),
     ] {
-        add(&mut boxes, &[x]);
+        add(&[x]);
     }
-    add(&mut boxes, &length_words(b.flex_basis));
+    add(&length_words(b.flex_basis));
     for x in [
         b.order as u32,
         b.justify_content as u32,
         b.align_items as u32,
     ] {
-        add(&mut boxes, &[x]);
+        add(&[x]);
     }
     let grid = &b.grid_container;
-    add(&mut boxes, &alignment_words(grid.align_items));
-    add(&mut boxes, &[b.align_self as u32]);
-    add(&mut boxes, &alignment_words(b.grid_item.align_self));
-    add(&mut boxes, &[b.align_content as u32]);
-    add(&mut boxes, &alignment_words(grid.justify_items));
-    add(&mut boxes, &alignment_words(b.grid_item.justify_self));
+    add(&alignment_words(grid.align_items));
+    add(&[b.align_self as u32]);
+    add(&alignment_words(b.grid_item.align_self));
+    add(&[b.align_content as u32]);
+    add(&alignment_words(grid.justify_items));
+    add(&alignment_words(b.grid_item.justify_self));
     for v in b.gap {
-        add(&mut boxes, &length_words(v));
+        add(&length_words(v));
     }
     let ratio = b.aspect_ratio.map(|r| format!("{r:?}")).unwrap_or_default();
-    add(&mut boxes, &[]);
+    add(&[]);
     for (axis, list) in [&b.grid.columns, &b.grid.rows].into_iter().enumerate() {
-        add(
-            &mut boxes,
-            &template_words(list, grid.auto_repeat[axis].as_ref()),
-        );
+        add(&template_words(list, grid.auto_repeat[axis].as_ref()));
     }
     for list in &grid.auto_tracks {
-        add(&mut boxes, &template_words(list, None));
+        add(&template_words(list, None));
     }
-    add(
-        &mut boxes,
-        &[grid.auto_flow.axis as u32, grid.auto_flow.packing as u32],
-    );
+    add(&[grid.auto_flow.axis as u32, grid.auto_flow.packing as u32]);
     for line in b.grid_item.placement.into_iter().flatten() {
-        add(
-            &mut boxes,
-            &match line {
-                GridLine::Auto => [0, 0],
-                GridLine::Line(x) => [1, x as u32],
-                GridLine::Span(n) => [2, n],
-            },
-        );
+        add(&match line {
+            GridLine::Auto => [0, 0],
+            GridLine::Line(x) => [1, x as u32],
+            GridLine::Span(n) => [2, n],
+        });
     }
     for x in [
         t.unicode_bidi as u32,
         t.font.size.to_bits(),
         t.font.weight as u32,
     ] {
-        add(&mut text, &[x]);
+        add(&[x]);
     }
-    add(
-        &mut text,
-        &match t.used_line_height() {
-            None => [0, 0],
-            Some(u) => [1, u.raw() as u32],
-        },
-    );
+    add(&match t.used_line_height() {
+        None => [0, 0],
+        Some(u) => [1, u.raw() as u32],
+    });
     for x in [
         t.white_space as u32,
         t.text_align as u32,
@@ -229,13 +212,8 @@ fn pack(b: &BoxStyle, t: &TextStyle) -> Fields {
         t.word_break as u32,
         t.overflow_wrap as u32,
     ] {
-        add(&mut text, &[x]);
+        add(&[x]);
     }
-    add(&mut text, &vertical_words(t.vertical_align));
-    Fields {
-        boxes,
-        text,
-        data,
-        ratio,
-    }
+    add(&vertical_words(t.vertical_align));
+    Fields { data, ratio }
 }

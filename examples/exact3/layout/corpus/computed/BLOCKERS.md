@@ -28,7 +28,7 @@ validation. Fetching the assets or installing software is outside the brief.
 ## External data ownership
 
 The layout API owner exposes style holds and raw blocks. There is no live
-K projection of BoxStyle and TextStyle that supplies the two field banks
+K projection of BoxStyle and TextStyle that supplies the raw fields
 or reconstructs every private AuthoredPercentage from its words. See the
 corpus NEEDS.md and layout/api/EXPORTS.md. The overlay packs typed fields,
 asks the layout dependency for used_line_height, lends ratio Debug text
@@ -80,8 +80,8 @@ typed i32.
 
 Rust's ROWS uses function pointers and static strings. The portable K
 interface uses lc_read_columns and row IDs and never stores pointers.
-The overlay builds a lazy table of forwarding functions for the original
-tests. A public typed style view from the provider would also eliminate
+The overlay generates the original constant table of forwarding functions
+from K labels. Each invokes the K projection at runtime. A public typed style view from the provider would also eliminate
 the need to use named Debug fields for the hidden percentage words.
 
 ## Shared imports and limits
@@ -99,3 +99,15 @@ A 44-byte LcNode arena can hold 97,612,893 nodes in one such budget.
 The K walk checks the multiplication before allocating. A paged arena
 or a u64 byte budget would retain the full u32 ID range. See NOTES.md
 for the exact provider requests. No compiler files were changed.
+
+For computed.rs (489 lines), repro/reader_loan.lsrk with the lead's
+shared/readers.lsrk shows the remaining provider boundary. Join those
+two files in dependency order with the corpus oracle and run laser
+test. All three builds return the supplied width IDs 19 and 93. No
+typed field accompanies either ID. We still need the style fields,
+used line height and opaque percentage construction listed in NOTES.md.
+The adapter supplies them today. The sample shows a missing API and
+runs successfully. The compiler accepts the shared reader. Testing a file with a hyphen
+in its module name gave `invalid native K module name`. A symlink to
+the reader gave `expected a unique sibling file for readers.lsrk`.
+The underscored name and corpus join avoid both issues.

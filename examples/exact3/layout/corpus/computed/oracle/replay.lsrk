@@ -294,3 +294,48 @@ pub fn test_lc_observe_text() -> bool:
 	lengths[1]=1
 	if lc_observe_engine_rows(children: children.as_slice(), lengths: lengths.as_slice(), text: b"\xce\xa9", edit work: work.as_mut_slice(), edit order: order.as_mut_slice())!= -5: return false
 	return lc_observe_engine_rows(children: children.as_slice(), lengths: lengths.as_slice(), text: b"x", edit work: work.as_mut_slice(), edit order: order.as_mut_slice())== -2
+
+pub fn test_lc_computed_columns() -> bool:
+	facets fuel
+	var data: FixedArray[u32,145]=fixed_new()
+	for i in 0..<72:
+		data[i*2]=1
+	data[1]=2
+	data[115]=1
+	data[143]=2
+	var dst: FixedArray[u8,16]=fixed_new()
+	var ends: FixedArray[u32,76]=fixed_new()
+	var stack: FixedArray[u32,1]=fixed_new()
+	if lc_computed_project(row: 0, data: data.as_slice().take(144), debug: b"", edit stack: stack.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if not dst.as_slice().eq_at(0,b"block"): return false
+	if lc_computed_project(row: 4, data: data.as_slice().take(144), debug: b"", edit stack: stack.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if not dst.as_slice().eq_at(0,b"embed"): return false
+	if lc_computed_project(row: 71, data: data.as_slice().take(144), debug: b"", edit stack: stack.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if not dst.as_slice().eq_at(0,b"super"): return false
+	if lc_computed_project(row: 0, data: data.as_slice(), debug: b"", edit stack: stack.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!= -6: return false
+	if lc_computed_project(row: 0, data: data.as_slice().take(143), debug: b"", edit stack: stack.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!= -6: return false
+	if lc_computed_project(row: 0, data: data.as_slice().take(142), debug: b"", edit stack: stack.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!= -6: return false
+	if lc_computed_labels(data: b"", edit ends: ends.as_mut_slice().take_mut(75))!= -1: return false
+	return lc_computed_labels(data: b"bad", edit ends: ends.as_mut_slice())== -6
+
+fn lcm_check_names(tape, offsets: Slice[u8]) -> bool:
+	facets fuel
+	var ends: FixedArray[u32,76]=fixed_new()
+	if lc_computed_labels(data: tape, edit ends: ends.as_mut_slice())!=76: return false
+	for i in 0..<76:
+		if ends[i]!=offsets.read_u32_le(i*4): return false
+	return lc_computed_labels(data: tape.take(tape.len-1), edit ends: ends.as_mut_slice())== -6
+
+fn lcm_check_default(tape, expected, offsets: Slice[u8]) -> bool:
+	facets fuel
+	var fields: FixedArray[u32,512]=fixed_new()
+	var ends: FixedArray[u32,72]=fixed_new()
+	var stack: FixedArray[u32,128]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=tape.len/4
+	for i in 0..<n: fields[i]=tape.read_u32_le(i*4)
+	let got=lc_computed_project(row: 0xffffffff, data: fields.as_slice().take(n), debug: b"", edit stack: stack.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if got!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	for i in 0..<72:
+		if ends[i]!=offsets.read_u32_le(i*4): return false
+	return lc_computed_project(row: 0xffffffff, data: fields.as_slice().take(n), debug: b"", edit stack: stack.as_mut_slice(), edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(expected.len-1))== -1

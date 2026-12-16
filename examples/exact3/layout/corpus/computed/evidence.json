@@ -4,7 +4,7 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source_sha256": "7c4084a95005d28a532da3ac07f75445330d568e3fc8e1ff04520c545449ec31",
+  "source_sha256": "afc67a07f5db9356adb844f50b50a881e08154d40227b6f7c0bb489b05d94e04",
   "records": 1057,
   "commands": [
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
@@ -71,20 +71,20 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 1068,
+    "passed": 1071,
     "failed": 0
   },
   "native": {
-    "approved": 1230,
-    "total": 1692,
-    "residual": 462
+    "approved": 1252,
+    "total": 1724,
+    "residual": 472
   },
   "wasm32": {
-    "approved": 2569,
-    "total": 3069,
-    "residual": 500
+    "approved": 2629,
+    "total": 3154,
+    "residual": 525
   },
-  "wasm_tests": 1068,
+  "wasm_tests": 1071,
   "differential": {
     "agree_no_yes": [
       466451,
@@ -147,7 +147,7 @@
         "pilot"
       ],
       "passed": 0,
-      "failed": 34
+      "failed": 36
     },
     "cases": {
       "precision": {
@@ -342,17 +342,29 @@
         "witness": "test_lc_observe_text",
         "entry": "test_lc_fault_31"
       },
+      "width declaration": {
+        "was": "kind: 5, tag: 3, a: as_i32(p)",
+        "became": "kind: 5, tag: 2, a: as_i32(p)",
+        "witness": "test_lc_computed_231",
+        "entry": "test_lc_fault_32"
+      },
+      "column banks": {
+        "was": "text[i-57]=at",
+        "became": "text[i-57]=0",
+        "witness": "test_lc_computed_columns",
+        "entry": "test_lc_fault_33"
+      },
       "truncated fr": {
         "was": "if cursor>=f.len: return -6",
         "became": "if cursor>f.len: return -6",
         "witness": "test_lc_computed_track_edges",
-        "entry": "test_lc_fault_32"
+        "entry": "test_lc_fault_34"
       },
       "label utf8": {
         "was": "as_u64(label.len) or base_validate(a)",
         "became": "as_u64(label.len) and base_validate(a)",
         "witness": "test_lc_observe_limits",
-        "entry": "test_lc_fault_33"
+        "entry": "test_lc_fault_35"
       }
     }
   },
@@ -384,9 +396,9 @@
   "vector_sha256": "b5ed5c4d82597f568a4cf3663dffb0d6240931f25735897ee1d3c88bec00e0db",
   "rung3": {
     "native": {
-      "approved": 1646,
-      "total": 2325,
-      "residual": 679
+      "approved": 1668,
+      "total": 2357,
+      "residual": 689
     },
     "stock": {
       "exit": 101,

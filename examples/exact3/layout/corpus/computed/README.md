@@ -20,13 +20,13 @@ tree with the Wasm replay. The default is four per file, set by MUTATIONS.
 
 | Rust item | K entry | Responsibility |
 |---|---|---|
-| computed::ROWS and Read | lc_read_columns, lc_computed_row, lc_computed_field | K dispatches one of 72 readers. The host lends the box and text banks. Each duplicate name retains its own row. |
-| names | lc_computed_count, lc_computed_names | K owns the ordered names including four companion styles. The ABI caller retains returned strings. |
+| computed::ROWS and Read | lc_computed_project, lc_read_columns, lc_computed_row, lc_computed_field | K builds box and text banks from a borrowed tape and dispatches one of 72 readers. Each duplicate name retains its own row. |
+| names | lc_computed_count, lc_computed_names, lc_computed_labels | K owns the ordered names including four companion styles. The ABI caller retains returned strings. |
 | engine | lc_computed_engine | K writes all computed values, using a scratch stack for nested grid sizes. |
 | browser | lc_computed_browser_rows, lc_computed_browser, lc_read_style | K resolves optional companions, normalizes values and expands repeats in observation order. |
 | agree | lc_computed_agree | K scans UTF-8 words and compares numbers and units. |
 | percentage_failures | lc_computed_width_row, lc_computed_percentage_failures | K selects the width and checks storage and spelling. The caller invokes the writer and collects each ordered result. |
-| written_percentage, binary_fraction_percentage | lc_computed_percentage | K constructs the exact or binary width payload. The layout provider owns the remaining defaults. |
+| written_percentage, binary_fraction_percentage | lc_computed_percentage | K constructs the exact width via the shared property table or writes a binary fraction. The layout provider owns the remaining defaults. |
 | observe::engine_rows (private) | lc_observe_engine_rows | K schedules parent-before-child reads. The document provider computes styles. |
 | disagreements (private) | lc_observe_compare, lc_observe_disagreements | K compares the common prefix and writes ordered diagnostics. Browser I/O belongs to captures. |
 | declared, threshold (private) | lc_observe_declared, lc_observe_control, lc_observe_threshold | K constructs the authored and threshold trees. |
@@ -45,8 +45,10 @@ track stacks (-10). An engine status at or below -1000 encodes the failing
 length offset as -1000 minus status. Browser batches use the same encoding
 for a missing input index. Invalid observation shapes return -2.
 
-The 57 box and 15 text offsets index a tape of length-prefixed u32
-fields. Floats travel as bits and layout units as signed raw values.
+K derives 57 box and 15 text offsets from a tape of length-prefixed
+u32 fields. A row of u32::MAX requests all 72 values. K derives
+the 76 label spans over static bytes from names.lsrk at runtime.
+Floats travel as bits and layout units as signed raw values.
 The adapter supplies private layout fields via public methods and named
 Debug fields, keeps the static Rust callback lifetimes and translates
 K results to Rust values. The test overlay retains the original test
@@ -61,12 +63,12 @@ the shared oracle helpers and generating bindings:
 
 | Part | Lines |
 |---|---:|
-| Rust adapter, fields and rows | 615 |
-| Rust recording, probes and benchmark | 942 |
-| Python overlay, transport and integration | 158 |
-| Other Python drivers | 326 |
-| K replay helpers and boundary tests | 296 |
-| Shell gate and mutation driver | 30 |
+| Rust adapter, fields and rows | 584 |
+| Rust recording, probes and benchmark | 975 |
+| Python overlay, transport and integration | 161 |
+| Other Python drivers | 397 |
+| K replay helpers and boundary tests | 341 |
+| Shell gate and mutation driver | 31 |
 
 The production join uses [join.txt](join.txt). The full check compares
 each vendored K file with its owner by content. The lead can drop

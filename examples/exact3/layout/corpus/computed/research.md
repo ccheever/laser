@@ -14,7 +14,7 @@ property names for the lifetime of the static Rust callback table.
 The lead's [provider inventory](../NEEDS.md) describes the missing live
 style interface. The available layout API holds IDs and byte blocks.
 The typed transport in oracle/fields.rs packs the real BoxStyle and
-TextStyle into two banks and a word tape. The Rust dependency still
+TextStyle into a single word tape. The Rust dependency still
 answers used_line_height. The ratio's Debug spelling is the input the
 reference itself uses. The adapter also reads the private percentage
 words by name from Debug and uses the public parser to construct the
@@ -27,8 +27,8 @@ projection.lsrk and tracks.lsrk supply the subset of typed style reading
 absent from the shared layout API. The remaining corpus copies are styles'
 name table and engine overflow primitives. The group now imports the
 lead's reader table, nodes, properties, declarations, keys and session
-directly. The base table supplies the shared key map. The full gate compares them with their owners by
-content. The original Rust tests and JSON vector recorder stay in the
+directly. The base table supplies the shared key map. The full gate
+compares vendored files with their owners by content. The original Rust tests and JSON vector recorder stay in the
 harness. No production computation reads Rust sources at build time.
 
 ## How the read works
@@ -90,8 +90,8 @@ stopped at its missing pinned Ahem font prerequisite.
 The 1,057 observations include 195 typed fields, 24 decimal cases,
 30 percentage controls, 86 declaration trees, 76 scroll trees, three
 direction rules, 144 diagnostics and the string and numeric probes.
-Eleven additional K tests cover boundaries, ordering, misuse and failure.
-All 1,068 passed on optimized native, sanitizer, Pilot and Node Wasm.
+Fourteen additional K tests cover boundaries, ordering, misuse and failure.
+All 1,071 passed on optimized native, sanitizer, Pilot and Node Wasm.
 The native differential adds one million cases each for agreement,
 repeat expansion, browser values, aspect ratios, border measurements,
 binary percentages and UTF-8 suffix classification. Of 20,000 authored
@@ -102,7 +102,9 @@ nodes and 64 projected declaration samples.
 The native check corrupts one generated binding result at a time,
 requires that the changed value reach the public adapter call, then
 requires failure when the call substitutes the unmodified Rust answer.
-All 19 entries refused the bypass. The first control corruption changed
+All 19 entries refused the bypass. The session probe uses the spawn
+opcode as its expected value. Separate pipe comparisons check the
+provider against the original Browser on three actual replies. The first control corruption changed
 an unused payload and produced `assertion left != right failed: bypass
 control`. Targeting the display tag exercised a real output. An earlier
 declaration check stopped at `unknown fixed string` for the named grid
@@ -121,6 +123,10 @@ The [run index](oracle/mutation-runs.json) gives the compiler, source,
 joined code, compressed vectors and final test helper hashes by row
 gate. Earlier samples for unchanged files are retained. The final
 test helpers include assertions added between individual sweeps.
+The full gate audits the source and vector hashes for each sample.
+Only the final reader sweep has a matching set of driver, joined code,
+test and compiler hashes. The others are historical. The gate exercises
+all 36 targeted faults from source on every full invocation.
 The two [equivalent mutations](mutation-survivors.tsv) affect the
 maximum coefficient and the ordering of distinct keys.
 
@@ -128,11 +134,11 @@ The observation sweep also prompted short workspace checks, an empty
 payload at the exact end of a slice and the explicit session stop case.
 One out-of-range lookup mutant looped until interrupted. Filling unused
 directory entries with invalid IDs exposes that access immediately.
-The fresh rerun refused it. Lean retains 462 native and 500 Wasm checks.
+The fresh rerun refused it. Lean retains 472 native and 525 Wasm checks.
 
 The paired Cargo result in [the report](REPORT.md) blocks rung 3.
 The real consumer only includes the lead's box page. Joined native
-and Wasm builds used 157 distinct sources from 16 groups and imported
+and Wasm builds used 161 distinct sources from 16 groups and imported
 all 28 shared records. This proves link compatibility and record access.
 It cannot validate browser I/O or live layout provider behavior.
 
@@ -175,3 +181,25 @@ valid reply, invalid JSON and EOF. All three outcomes matched Rust.
 The first mock exited before the last request and could race a broken
 pipe against EOF. It now reads that request before exiting. None of
 these checks depends on Chrome. Pinned rendering still needs the font.
+
+
+## Shared computed readers
+
+The adapter packs raw fields in provider order. K derives both index
+banks, validates the requested input and delegates column assignment
+and border companion lookup to the shared readers. The Rust constant
+ROWS is a table of forwarding closures whose bodies always invoke K.
+The immutable labels come from names.lsrk. K verifies the backing bytes
+and produces their end offsets on each call to names. This removes
+both host caches. A complete default style and all 76 label offsets are
+checked against recorded Rust values. A truncated input ending just
+before the last length word now rejects the surviving guard mutation.
+
+The width writer inserts an LcProperty into the shared table, looks
+up its published value and computes the normalized decimal. Rust
+passes K's spelling to the public constructor and supplies defaults.
+The probes compare the raw bits of every binary result for all u16
+inputs. Additional style probes cover both zeros, subnormals,
+the largest positive finite value, infinities and NaN, including either
+term of a ratio. Rust and K compare rendered bytes or the original panic
+for these fields.

@@ -1,7 +1,9 @@
 # Computed group report
 
 Only layout/corpus/src/computed.rs and observe.rs are assigned here.
-Both compile exclusively in the test configuration. Both remain partial.
+Both compile exclusively in the test configuration. Both remain partial
+at rung 2. Neither row was raised. NOTES.md lists the missing operations
+for the lead.
 
 | Highest verified rung | Files | Rust lines |
 |---|---:|---:|
@@ -12,13 +14,14 @@ Both compile exclusively in the test configuration. Both remain partial.
 
 ## Work delivered
 
-K dispatches all 72 computed rows and four border companions. It
+K builds both field banks, resolves 76 labels and dispatches all 72
+computed rows and four border companions. It
 renders typed lengths, grid tracks, alignments, text and percentages,
 normalizes browser values, schedules parent reads, builds declaration
 and scroll controls and compares observations. It now owns property,
-node and declaration storage and directs browser session transitions. The adapter still
-packs live layout fields, converts private percentage words, manages
-the Rust callbacks and invokes Node::computed and Browser.
+node and declaration storage and directs browser session transitions.
+The adapter packs live layout fields, converts private percentage
+words, manages Rust callbacks and invokes Node::computed and Browser.
 
 The source, checks and evidence are under
 `examples/exact3/layout/corpus/computed/` on the lane branch.
@@ -29,24 +32,25 @@ fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f and rustc 1.100.1.
 ## Results
 
 * 1,057 regenerated reference records matched the committed vectors.
-  With eleven K boundary and misuse tests, all 1,068 passed on each of
+  With fourteen K boundary and misuse tests, all 1,071 passed on each of
   optimized native, ASan/UBSan, Pilot and Node Wasm.
-* Lean approved 1,230 of 1,692 native sites with 462 residual and
-  2,569 of 3,069 Wasm replay sites with 500 residual.
+* Lean approved 1,252 of 1,724 native sites with 472 residual and
+  2,629 of 3,154 Wasm replay sites with 525 residual.
 * Native grammar and numeric probes ran a million inputs in each of
   seven categories plus 20,000 authored decimals. The adapter agreed
   on 131,072 writer fields, 1,771 generated nodes, 64 projected
   declaration samples, 44 threshold trees, one million declaration
   maps and three child process reply cases.
-* The gate refused all 34 seeded K faults and 19 adapter bypasses.
-  The separate kmutate sample refused 42 of 44 faults, four sampled
-  per file. Two equivalent comparisons survived. The analysis
+* The gate refused all 36 seeded K faults and 19 adapter bypasses.
+  The six edited K files refused 23 of 24 sampled mutations. Across
+  all row runs, including six unchanged files with earlier samples,
+  46 of 48 were refused. Two equivalent comparisons survived. The analysis
   is in mutation-survivors.tsv and the sample is in oracle/mutation-sample.tsv.
-* Before this merge the lead's `./check.sh joined` passed on a scratch copy of the
-  corpus with 16 groups, 157 sources and 28 record imports. The lead's
+* The lead's `./check.sh joined` passed on a scratch copy of the
+  corpus with 16 groups, 161 sources and 28 record imports. The lead's
   files and previous evidence were left in place.
-* The pre-merge repository check passed all 22 caps tests, issue formatting
-  and validation of 2,305 references in 337 LLP documents and the
+* The repository check passed all 22 caps tests, issue formatting
+  and validation of 2,371 references in 337 LLP documents and the
   wider source tree. No reference was left unchecked.
 * Seven alternating agreement pairs after warmup measured a median
   20.55 ms for K and 17.89 ms for Rust per 35,000 calls. Both median

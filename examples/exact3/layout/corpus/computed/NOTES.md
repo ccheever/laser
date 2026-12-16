@@ -13,8 +13,11 @@ failed with LSR0102 for the unknown K function `base_map_bytes`.
   writing, display and text. Return 57 box and 15 text field payloads,
   default and inherited line height, the ratio's raw component bits and
   the three named AuthoredPercentage words. Include a constructor for the
-  inverse percentage conversion. The reader interface selects offsets
-  and companion IDs. It cannot supply or reconstruct the fields.
+  inverse percentage conversion. For computed.rs, K now
+  builds both banks and the label directory. The reader interface
+  only selects offsets and companion IDs. See repro/reader_loan.lsrk
+  for the two distinct width loans. For observe.rs the same provider
+  must compute the child style using its actual parent.
 * Browser I/O needs a lower-level provider for actual spawn, line write,
   line read, close and wait replies carrying job and sequence. The new
   controller supplies the order. The existing public Browser::computed

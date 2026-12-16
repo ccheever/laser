@@ -23,14 +23,18 @@ observe.lsrk	9	1	lc_computed_agree(a:, b:)	true	refused	23	if lc_computed_agree(
 observe.lsrk	42	1	work.len<count or order.len/2<count	false	refused	26	if work.len<count or order.len/2<count: return -1
 observe.lsrk	83	1	!=	==	refused	28	if left.len%72!=0 or right.len%72!=0: return -2
 observe.lsrk	94	1	>	>=	refused	25	if e<a or e>engine.len or f<b or f>browser.len: return -2
-percentage.lsrk	36	1	base_validate(debug)!=as_u64(debug.len) or base_validate(read)!=as_u64(read.len) or base_validate(browser)!=as_u64(browser.len)	true	refused	12	if base_validate(debug)!=as_u64(debug.len) or base_validate(read)!=as_u64(read.len) or base_validate(browser)!=as_u64(browser.len): return -5
-percentage.lsrk	41	1	false	true	refused	13	if wanted[i]!=width[i]: equal=false
-percentage.lsrk	46	1	not	(removed)	refused	12	if not base_append(s: b"field ", edit dst:, edit state: pos.as_mut_slice()): return -1
-percentage.lsrk	52	1	not base_append(s: b"reads ", edit dst:, edit state: pos.as_mut_slice())	false	refused	11	if not base_append(s: b"reads ", edit dst:, edit state: pos.as_mut_slice()): return -1
+percentage.lsrk	50	1	!=	==	refused	37	if width.len!=4 or lc_computed_percentage(p:, binary: false, edit dst: wanted.as_mut_slice())!=4: return -6
+percentage.lsrk	59	1	not base_append(s: debug, edit dst:, edit state: pos.as_mut_slice())	false	refused	20	if not base_append(s: debug, edit dst:, edit state: pos.as_mut_slice()): return -1
+percentage.lsrk	67	1	not base_append(s: browser, edit dst:, edit state: pos.as_mut_slice())	true	refused	24	if not base_append(s: browser, edit dst:, edit state: pos.as_mut_slice()): return -1
+percentage.lsrk	79	1	and	or	refused	19	if n==5 and name.as_slice().eq_at(0, b"width"): return i
 projection.lsrk	20	1	pos[1]!=0	false	refused	13	if pos[1]!=0: return -1
 projection.lsrk	59	1	tag==1 or (tag>1 and arg==1)	false	refused	12	if tag==1 or (tag>1 and arg==1):
 projection.lsrk	116	1	or	and	refused	14	if row==40 or row==42 or row==44 or row==45:
 projection.lsrk	120	1	row==53	false	refused	17	if row==53:
+readers_bridge.lsrk	14	1	or	and	refused	34	if at>=data.len or data[at]>=data.len-at: return -6
+readers_bridge.lsrk	15	1	i<57	true	refused	34	if i<57:
+readers_bridge.lsrk	37	1	span.count>data.len-at or not data.eq_at(span.first,buf.as_slice().take(span.count))	true	refused	29	if span.count>data.len-at or not data.eq_at(span.first,buf.as_slice().take(span.count)): return -6
+readers_bridge.lsrk	37	1	>	>=	refused	29	if span.count>data.len-at or not data.eq_at(span.first,buf.as_slice().take(span.count)): return -6
 rows.lsrk	6	1	!=	==	refused	14	if row>=72 or boxes.len!=57 or text.len!=15: return -6
 rows.lsrk	10	1	>=	>	refused	14	if p>=data.len or data[p]>=data.len-p: return -6
 rows.lsrk	42	1	n<0	false	refused	13	if n<0: return n

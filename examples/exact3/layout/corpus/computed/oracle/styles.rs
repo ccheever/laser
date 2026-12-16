@@ -4,8 +4,14 @@ fn record_styles() {
     let mut seen = std::collections::BTreeSet::new();
     let mut emit = |b: &BoxStyle, t: &TextStyle| {
         let bank = pack(b, t);
-        let mut boxes = bank.boxes.iter();
-        let mut texts = bank.text.iter();
+        let mut offsets = Vec::new();
+        let mut cursor = 0;
+        while cursor < bank.data.len() {
+            offsets.push(cursor);
+            cursor += bank.data[cursor] as usize + 1;
+        }
+        let mut boxes = offsets[..57].iter();
+        let mut texts = offsets[57..].iter();
         for (row, value) in engine(b, t).into_iter().enumerate() {
             let at = *(if row == 4 || row >= 58 {
                 texts.next()

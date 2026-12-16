@@ -16,4 +16,5 @@ if [[ ${1:-} == harvest ]]; then exec python3 -B computed/oracle/harvest.py; fi
 if [[ ${1:-} == integration ]]; then exec python3 -B computed/oracle/integrate.py; fi
 if [[ ${1:-} == probes ]]; then exec python3 -B computed/oracle/probes.py; fi
 if [[ ${1:-} == bench ]]; then exec python3 -B computed/oracle/bench.py; fi
-exec python3 -B computed/oracle/run.py "$@"
+python3 -B computed/oracle/run.py "$@"
+if [[ ${1:-full} == full ]]; then python3 -B computed/oracle/samples.py; fi

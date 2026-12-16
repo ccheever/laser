@@ -4,6 +4,24 @@ from source import *
 
 def suite(data):
     src=[(folder/'replay.lsrk').read_text()]
+    from itertools import accumulate
+    labels=[r[2] for r in data if r[0]=='name']
+    defaults=[r for r in data if r[0]=='field'][:72]
+    assert [r[1] for r in defaults]==list(range(72))
+    def ends(values):
+        return words(list(accumulate(len(v.encode()) for v in values)))
+    names=raw(''.join(labels))
+    src.append(f'pub fn test_lc_labels() -> bool:\n\tfacets fuel\n\treturn lcm_check_names(tape: {names}, offsets: {ends(labels)})\n')
+    order=[i for i in range(58) if i!=4]+[4]+list(range(58,72))
+    fields=[]
+    for i in order:
+        field=defaults[i][2]
+        fields.append(len(field))
+        fields.extend(field)
+    values=[r[-1] for r in defaults]
+    tape=words([x if x<2**31 else x-2**32 for x in fields])
+    default=raw(''.join(values))
+    src.append(f'pub fn test_lc_default() -> bool:\n\tfacets fuel\n\treturn lcm_check_default(tape: {tape}, expected: {default}, offsets: {ends(values)})\n')
     for i,(tag,*args) in enumerate(data):
         if tag in ['control','declared']:
             threshold,index,excess,cross,expected=args if tag=='control' else [False,0,0,False,args[0]]

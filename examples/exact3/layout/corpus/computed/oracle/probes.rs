@@ -124,6 +124,27 @@ pub fn style_cases() -> [usize; 4] {
         assert_eq!(a::compare("same", &rows, &rows), Vec::<String>::new());
         stats[2] += rows.len();
     }
+    for bits in [
+        0u32, 0x80000000, 0x7f800000, 0xff800000, 0x7fc04321, 1, 0x80000001, 0x7f7fffff,
+    ] {
+        let v = f32::from_bits(bits);
+        let mut b = BoxStyle::default();
+        let mut t = TextStyle::default();
+        b.flex_grow = v;
+        b.flex_shrink = v;
+        b.size = [LengthValue::Percent(v), LengthValue::Px(v)];
+        b.grid.columns = vec![GridTrackSize::Fr(v)];
+        t.font.size = v;
+        t.vertical_align = VerticalAlign::Length(LengthValue::Px(v));
+        assert_eq!(a::engine(&b, &t), c::engine(&b, &t), "float {bits:08x}");
+        for pair in [(v, 1.0), (1.0, v)] {
+            b.aspect_ratio = Some(AspectRatio::new(pair.0, pair.1));
+            assert_eq!(
+                c::probe_panic(|| a::row(48, &b, &t)),
+                c::probe_panic(|| c::ROWS[48].1(&b, &t))
+            );
+        }
+    }
     for p in 0..=u16::MAX {
         for binary in [true, false] {
             let style = if binary {
@@ -131,7 +152,13 @@ pub fn style_cases() -> [usize; 4] {
             } else {
                 c::written_percentage(p)
             };
-            assert_eq!(a::percentage(p, binary).size[0], style.size[0], "{p}");
+            let actual = a::percentage(p, binary).size[0];
+            assert_eq!(actual, style.size[0], "{p}");
+            if let (LengthValue::Percent(left), LengthValue::Percent(right)) =
+                (actual, style.size[0])
+            {
+                assert_eq!(left.to_bits(), right.to_bits(), "{p}");
+            }
             stats[3] += 1;
         }
     }

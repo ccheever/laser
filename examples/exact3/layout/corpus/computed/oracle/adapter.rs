@@ -1,15 +1,16 @@
 use crate::lc as k;
 
 pub fn names() -> Vec<&'static str> {
-    static NAMES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
-    NAMES
-        .get_or_init(|| {
-            (0..k::lc_computed_count().unwrap())
-                .map(|i| text(32, |dst| k::lc_computed_names(i, dst).unwrap()))
-                .collect()
-        })
+    let mut ends = [0u32; 76];
+    let count = k::lc_computed_labels(LABELS.as_bytes(), &mut ends).unwrap();
+    let mut start = 0;
+    ends[..usize::try_from(count).unwrap()]
         .iter()
-        .map(String::as_str)
+        .map(|&end| {
+            let name = &LABELS[start..end as usize];
+            start = end as usize;
+            name
+        })
         .collect()
 }
 
@@ -129,29 +130,15 @@ fn render(style: &BoxStyle, text: &TextStyle, index: Option<u32>) -> Vec<String>
     let mut ends = [0; 72];
     let mut buf = vec![0; 512];
     loop {
-        let n = if let Some(i) = index {
-            k::lc_computed_row(
-                i,
-                &f.boxes,
-                &f.text,
-                &f.data,
-                f.ratio.as_bytes(),
-                &mut stack,
-                &mut buf,
-            )
-            .unwrap()
-        } else {
-            k::lc_computed_engine(
-                &f.boxes,
-                &f.text,
-                &f.data,
-                f.ratio.as_bytes(),
-                &mut stack,
-                &mut ends,
-                &mut buf,
-            )
-            .unwrap()
-        };
+        let n = k::lc_computed_project(
+            index.unwrap_or(u32::MAX),
+            &f.data,
+            f.ratio.as_bytes(),
+            &mut stack,
+            &mut ends,
+            &mut buf,
+        )
+        .unwrap();
         match n {
             -1 => buf.resize(grow(buf.len()), 0),
             n if n <= -1000 => {
@@ -179,8 +166,12 @@ pub fn percentage(p: u16, binary: bool) -> BoxStyle {
     let mut style = BoxStyle::default();
     style.size[0] = match v[0] {
         2 => LengthValue::Percent(f32::from_bits(v[1])),
-        3 if v[1] == 0 => LengthValue::AuthoredPercent("0".parse().unwrap()),
-        3 => LengthValue::AuthoredPercent(format!("{}e{}", v[1], v[3] as i32 + 2).parse().unwrap()),
+        3 => {
+            let decimal = text(32, |dst| {
+                k::lc_computed_decimal(v[1], v[2], v[3] as i32, dst).unwrap()
+            });
+            LengthValue::AuthoredPercent(decimal.parse().unwrap())
+        }
         _ => unreachable!(),
     };
     style

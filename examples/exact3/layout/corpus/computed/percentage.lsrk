@@ -1,3 +1,6 @@
+from "shared.lsrk" import LcProperty
+from "properties.lsrk" import lc_prop_value, lc_prop_set, lc_prop_find
+
 // The percentage probe uses the same LengthValue payload as the width row.
 // Parsing an integer trims all trailing zeros, including the digit in "0".
 @export_abi
@@ -11,7 +14,16 @@ pub fn lc_computed_percentage(p: u32, binary: bool, edit dst: Slice[u32]) -> i64
 		dst[0]=2
 		dst[1]=f32_to_bits(f64_to_f32(i32_to_f64(as_i32(p)))/f32_from_bits(0x42c80000))
 	else:
-		var c=p
+		// Property::Width(Size::Percent(p)) uses kind 5, variant 3.
+		// Publish only the field that applying this declaration writes.
+		var rows: Arena[LcProperty]=arena_new(24)
+		let declaration=lc_prop_value(kind: 5, tag: 3, a: as_i32(p), b: 0)
+		if not lc_prop_set(edit rows:, value: declaration): return -1
+		let at=lc_prop_find(edit rows:, kind: 5)
+		if at==rows.len: return -6
+		let width=rows.at(at)
+		if width.kind!=5 or width.tag!=3: return -6
+		var c=as_u32(width.a)
 		var e: i32= -2
 		while c%10==0:
 			c=c/10
