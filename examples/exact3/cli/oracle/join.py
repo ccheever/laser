@@ -8,7 +8,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from records import probe
 
 root = Path(__file__).resolve().parents[1]
 
@@ -44,8 +43,7 @@ def stitch(work, rows, root=root):
         folder = root/item['group']
         files = order(folder)
         if not files:
-            if folder.exists():
-                pending.append(folder.name)
+            pending.append(folder.name)
             continue
         if item['group']=='dev':
             from module_schema import select
@@ -155,6 +153,8 @@ def stitch(work, rows, root=root):
 
 def build(work,rows,source=root):
     files, pending = stitch(work,rows,source)
+    if pending or not files:
+        raise RuntimeError('incomplete CLI join, missing sources for ' + ', '.join(pending or ['all groups']))
     result = dict(sources=files, pending=pending)
     for target, flags in [('native',['--emit-abi','abi','--static-lib','libjoined.a']),
                           ('wasm32',['--target=wasm32','--wasm-export','laser_xcli_word',
@@ -165,7 +165,8 @@ def build(work,rows,source=root):
             print(run.stdout[:3000],run.stderr[:1500],file=sys.stderr)
             raise RuntimeError('joined '+target+' build failed')
         data=json.loads(run.stdout)
-        assert data['ok'] and data['verification_mode']=='lean4'
+        if not data['ok'] or data['verification_mode']!='lean4':
+            raise RuntimeError('joined '+target+' build lacks Lean verification')
         result[target]=dict(approved=data['lean_approved'],residual=data['lean_total']-data['lean_approved'],
                             command=['$LASER',*command[1:]])
     return result
@@ -179,6 +180,16 @@ def inputs(folder):
 
 def main(mode):
     rows=groups()
+    if mode=='build':
+        with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR'],prefix='joined_') as tmp:
+            joined=build(Path(tmp),rows)
+        print('Joined',len(rows),'groups,',len(joined['sources']),'sources')
+        for target in ('native','wasm32'):
+            result=joined[target]
+            print(target,'Lean approved',result['approved'],'residual',result['residual'])
+        return 0
+
+    from records import probe
     report=dict(compiler=os.environ['K_PIN'],exact3=os.environ['EXACT3_PIN'],groups={})
     ok=True
     seen=set()
