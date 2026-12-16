@@ -1041,3 +1041,21 @@ pub fn test_sh_stream_limits() -> bool:
 	if sh_child(kind: 4,slot: 32,labels: labels.as_slice())!=32: return false
 	if sh_child(kind: 4,slot: SH_ABSENT,labels: labels.as_slice())!=77: return false
 	return sh_child(kind: 3,slot: 32,labels: labels.as_slice())==77
+
+pub fn test_sh_runtime_limits() -> bool:
+	var t: FixedArray[u32,2]=fixed_new()
+	var j: FixedArray[u32,9]=fixed_new()
+	var flags: FixedArray[u8,1]=fixed_new()
+	t[0]=65535
+	if sh_walk(done: 0,rc: 0,graph: true,visible: true,t: t.as_slice(),edit flags: flags.as_mut_slice(),edit j: j.as_mut_slice())!=0: return false
+	if flags[0]!=3 or j[4]!=256: return false
+	var entries: FixedArray[u64,4100]=fixed_new()
+	var dst: FixedArray[u8,18459]=fixed_new()
+	entries[4092]=456
+	entries[4096]=789
+	for count in 1023..<1026:
+		let status=sh_ledger_write(t: entries.as_slice().take(count*4),edit b: dst.as_mut_slice())
+		var n=count
+		if n==1025: n=1024
+		if status!=(as_u64(9+18*n)<<32) or dst.as_slice().read_u32_le(5)!=n: return false
+	return dst.as_slice().read_u64_le(18423)==456 and dst.as_slice().read_u64_le(18441)==0
