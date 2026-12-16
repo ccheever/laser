@@ -33,7 +33,11 @@ fn gc_history_capture_trace(n, later, opened, value, restored, count: u64) -> bo
 	if gc_history_install_cell(edit pages:, edit values:, item:, id: pages.len, row: 0, consumed: 4, cell:, owner: 1): return false
 	var rows: Arena[GcCapability]=arena_new(0)
 	if gc_history_cap_make(edit rows:, bodies: b"\x06\x04")!=2: return false
-	if not gc_capability_write(edit rows:, slot: 0, word: n): return false
+	let key=GcFactoryKey(registration: 4, body: 6, listed: 0, list: 0)
+	var gate=gc_factory_bind(key:, world: 1, slot: 0, edit rows:)
+	let snapshot=GcCapabilityState(body: 6, word: n)
+	if gc_history_install_cap(edit gate:, key:, edit rows:, name: b"double", saved: snapshot, complete: true)!=0: return false
+	if gc_history_install_cap(edit gate:, key:, edit rows:, name: b"tally", saved: snapshot, complete: true)!=1: return false
 	var saved: Arena[GcCapabilityState]=arena_new(0)
 	let denied=gc_history_take_caps(edit rows:, edit saved:, budget: 7)
 	if denied.status!=5 or denied.value!=8 or saved.len!=0: return false
@@ -52,6 +56,11 @@ fn gc_history_capture_trace(n, later, opened, value, restored, count: u64) -> bo
 	if gc_history_page_sum(state: live, edit links:, edit pages:, edit values:)!=later: return false
 	var fresh: Arena[GcCapability]=arena_new(0)
 	if not gc_history_open_caps(edit rows: fresh, edit saved:): return false
+	var opened_gate=gc_factory_bind(key:, world: 2, slot: 0, edit rows: fresh)
+	if opened_gate.world==gate.world or opened_gate.active!=0: return false
+	let attempt=GcCapabilityState(body: 6, word: n+3)
+	if gc_history_install_cap(edit gate: opened_gate, key:, edit rows: fresh, name: b"tally", saved: attempt, complete: false)!=2: return false
+	if opened_gate.active!=0: return false
 	var fork=gs_capture_pin(source: cp, edit links:, edit pages:, limit: 4)
 	if fork.held==0 or fresh.at(0).value!=value or fresh.at(1).body!=4: return false
 	if gc_history_page_sum(state: fork, edit links:, edit pages:, edit values:)!=opened: return false
