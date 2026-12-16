@@ -54,8 +54,8 @@ name from the valid empty string. No independent review was run.
 ## Declaration files
 
 [observed] The capture store uses the path group's cli_under on canonical
-paths. Five header words hold occupancy, byte high water, attempt count,
-pending operation and the current key length or hit ID. Each initialized
+paths. Six header words hold occupancy, byte high water, both halves
+of the attempt count, pending operation and the current key length or hit ID. Each initialized
 row uses four words. K stages the key before a read, validates UTF-8
 and commits the text and offsets only on success. A capacity retry
 reuses the reply. Rust keeps Arc handles for client pointer identity
@@ -190,7 +190,7 @@ The adapted run lacked that failure. Both retained the same four
 package failures. See oracle/before.json for the names and output.
 The pre-change evidence is kept separate from the new comparison.
 
-[observed] The final comparison had no change in named results.
+[observed] The pre-audit comparison had no change in named results.
 Contract had 2,273 passes, 118 failures and four ignored on each
 build. All 19 dependent tests passed in both. The 551 reference
 records include 88 new signature and traversal vectors and eight
@@ -208,5 +208,35 @@ recover which paths a real package references. In repro/lease.lsrk
 the static C library exposes an editable Arena[CliDeclarationFiles].
 The same build writes `// C only. No Rust ABI for cli_package_lease.`
 in the generated Rust file. The deployed capture adapter keeps
-scalar backing and Arc leases. The u32 attempt count and maximum
-loan sizes are known differences from an unbounded 64-bit caller.
+scalar backing and Arc leases. The earlier u32 attempt count and maximum
+loan sizes limited the original comparison.
+
+## Audit follow-up
+
+[observed] The old fixed vectors accepted the dropped closing checks in
+the option predicates and the missing target sort. The new vectors
+refuse all three. The native fault runner also refused J3 in the extra
+predicate stage and P2 on permission input 5140 (zero-based). The
+runner relinks the mutated archive before the original search path.
+It checks a million regenerated inputs against the original private
+Rust functions. A K test reads the resulting target table to verify
+compaction. The shared merge already keeps one row per decoded key.
+
+[observed] The original capture trace reached the low word limit and
+stopped with status 7. A new vector initializes the test-only counter
+in the original Rust DeclarationFiles at 4294967294. Two failed opens,
+a successful retry and a cache hit end at 4294967297. All three K
+arms failed the extended trace before the change. The new header
+retains a high word and rejects an old completion with an identical
+low word. The u64 limit is a protocol refusal. The boundary test
+sets the counter directly and does not issue billions of opens.
+
+[observed] The first clean audit invocation stopped during mutation
+testing. A store edit that substituted the byte cursor for the row
+count survived. The map test now puts sixteen nulls before the first
+object, making the two bounds observably different. Two permission
+edits kept visiting an edge or an empty stack indefinitely. I stopped
+that sweep and discarded the counts. The fixed Wasm check now also
+checks a visit bound on these small graphs. The original source is
+restored before the generated stage. Both stalled edits fail
+test_cli_perm_2 under this check.

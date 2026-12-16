@@ -45,6 +45,13 @@ def fingerprint(module,file,limit):
         ('shared',repo.parent/'shared.lsrk'),('paths',repo.parent/'paths/workspace_policy.lsrk'),
         ('wasm',repo.parent/'shared/oracle/wasm.js')]:
         inputs[name]=hashlib.sha256(path.read_bytes()).hexdigest()
+    if module=='files':
+        # The capture fallback relinks the full instrumented generator.
+        for name in ('capture_generate.rs','boundaries.rs','typed_generate.rs','readers.py',
+                     'capture.py','files_driver.rs','adapter/types.rs','adapter/trace.rs'):
+            inputs[name]=hashlib.sha256((oracle/name).read_bytes()).hexdigest()
+        for name in ('json_types','permissions','reader','typed','shapes','placed','providers','frames'):
+            inputs[name]=hashlib.sha256((work/(name+'.lsrk')).read_bytes()).hexdigest()
     if module=='typed':
         inputs['frames']=hashlib.sha256((repo/'frames.lsrk').read_bytes()).hexdigest()
     return hashlib.sha256(json.dumps(inputs,sort_keys=True).encode()).hexdigest()

@@ -6,9 +6,31 @@ import audit
 module=sys.argv[2]
 work=Path(os.environ['CLI_PACKAGE_WORK'])
 local=Path.cwd()
-if sys.argv[1]=='fast':
+def replay():
+    if module!='permissions':
+        return audit.copy()
+    # The tiny fixed graphs terminate in far fewer than 65536 visits.
+    # Check that property deterministically, even for an edit that
+    # loops forever on a single missing edge or an empty name stack.
+    # Only the Wasm replay is metered. Rejoin the original mutant for
+    # the native comparison, with no bound on its generated cases.
+    file=Path('permissions.lsrk')
+    source=file.read_text()
+    loop=next(line for line in source.splitlines() if line.startswith('\t\twhile '))
+    metered='\t\tvar visits: u32=0\n'+loop+"""
+			visits+=1
+			if visits>65536:
+				d[3]=3
+				return CLI_M_NONE"""
+    file.write_text(source.replace(loop,metered))
     try:
         audit.copy()
+    finally:
+        file.write_text(Path('prelude').read_text()+Path('store.lsrk').read_text()+'\n'+source)
+
+if sys.argv[1]=='fast':
+    try:
+        replay()
     except subprocess.TimeoutExpired:
         # A slow replay earns no refusal credit. Hand it to the native stage.
         Path('slow_replay').touch()
@@ -29,7 +51,7 @@ def stage(name,command,cwd=local):
 
 # --run is also invoked on the unchanged tree and on a fast-stage timeout.
 if not Path('replayed').is_file() and not Path('slow_replay').is_file():
-    audit.copy()
+    replay()
 
 stage('build',[os.environ['LASER'],'build',module+'.lsrk','--release','--lean',
                '--symbol-prefix','cli_packages_'+module+'_','--static-lib','lib'+module+'.a'])

@@ -37,8 +37,8 @@ at the pinned checkout. The named baseline is a batch of JSON type
 queries on identical UTF-8 strings. Compare optimized builds on paired
 wall times, checking the same answer count and recording peak RSS.
 
-The oracle has 2,815 lines of Rust, Python and K test templates.
-The scratch adapter has 783 lines of Rust and Python. Both counts
+The oracle has 3,173 lines of Rust, Python and K test templates.
+The scratch adapter has 784 lines of Rust and Python. Both counts
 exclude vectors, generated bindings, the shell entry and reproducers.
 None of the scaffolding earns coverage.
 
@@ -59,6 +59,18 @@ can therefore coexist with failing Cargo tests. The pin, join, shared
 inputs, vectors and generated tests identify each mutation result.
 A changed input invalidates reuse. The check compares surviving edits
 with the reviewed ledger.
+
+The updated sweeps run the Wasm replay first. For the tiny fixed
+permission graphs a test-only guard refuses a walk that takes over
+65,536 iterations from one root. The native run restores the original
+source of each mutant. For JSON and permissions
+(including the raw store), surviving mutants are rebuilt as native
+libraries. The JSON run first compares 100,000 predicates. Each
+remaining mutant sees the million relevant inputs from the normal
+generator. The check saves the seed before each type and permission
+case and recomputes Rust answers on replay. The seeds contain no
+answers. Capture faults that survive the fixed vectors use the full
+instrumented generator. An unchanged copy must pass each stage.
 
 ## Current boundaries
 
@@ -95,7 +107,10 @@ lease in each generated node. On capacity failure the caller retries
 from the original bytes. The capture protocol keeps published entries
 across calls, allows only one pending operation and reuses a read
 reply when the caller expands its backing. A new resolution starts
-with an empty store.
+with an empty store. The six u32 header words hold row count, byte
+cursor, low attempt word, pending effect, staged length or result ID,
+and high attempt word. Completions echo both attempt words as u64.
+The counter advances only when K requests an open.
 
 ## Typed inputs and integration
 

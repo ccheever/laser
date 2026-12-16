@@ -23,12 +23,13 @@ pub fn test_cli_perm_short() -> bool:
 // Inspect decoded map rows after a successful query. Both the first
 // requires map and the target table must hold exactly a,z. Repeated
 // keys in the former and repeated targets across rows are different.
+// Leading nulls put the map's row ID beyond the decoded text cursor.
 pub fn test_cli_perm_compacted_targets() -> bool:
 	facets fuel
 	var d: FixedArray[u64,512]=fixed_new()
 	var b: FixedArray[u8,128]=fixed_new()
 	var dst: FixedArray[u8,8]=fixed_new()
-	let src=b"[{\"requires\":{\"z\":[],\"a\":[],\"a\":[]}}, {\"requires\":{\"z\":[]}}]"
+	let src=b"[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,{\"requires\":{\"z\":[],\"a\":[],\"a\":[]}}, {\"requires\":{\"z\":[]}}]"
 	if cli_acyclic(src:, edit d: d.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	var found: u32=0
 	for i in 0..<as_u32(d[1]):
