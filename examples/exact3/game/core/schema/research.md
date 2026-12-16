@@ -1105,3 +1105,157 @@ whitespace. The full final replay included 25 tests that exercise
 retained.lsrk and its helpers. The independent paired run observed
 367849 different values, 167210 equal values and 464941 malformed
 pairs. Equality and malformed input both have no reported path.
+
+## Registered types and authored reads on 9103dc16d5
+
+### Registry
+
+The old kind adapter accepted an already calculated layout for
+a single saved run. The list adapter now gives K the Rust row
+stride and raw alignment, class, clone policy and drop flag.
+gc_column_kinds computes the numeric directory at the requested
+width and preserves list order. A changed K count reduced the
+first list from five columns to zero in the caller's observation.
+The host refuses a layout inconsistent with the typed operations.
+Construction of a typed Kind still invokes the factory. Neither
+TypeId nor the corresponding drop and copy functions are present
+in a GcColumnSpec.
+
+For Table, Blob and Seen, use the actual list position to choose
+the body and retain its ID through shape declaration and decoding.
+Check the entire wire before opening an empty payload root. Copy
+raw bytes when the owner needs the original NaN bits and perform
+a canonical encoding for persistence. The registration comparison
+also checks the tool form, item kind, field name, short name and
+declared name. Blob distinguishes the two type names. It is unsafe
+to infer a decoder from the wire for arbitrary registered types.
+
+The direct imports use the lead's data_module projection to name
+private shape helpers because the generated codec also defines
+GDReader. Both upstream sources stay unchanged. The production
+prelude now supplies the current Game Data number and diagnostic
+functions. The private checks continue to take the nonoverlapping
+wire bodies from their pinned snapshot.
+
+### Declarations
+
+The recorder overlay passes row reads with slot, entity index and
+generation. Explicit dependencies include both Look IDs. Each step
+uses the current scope's inline owner mask, spill and explicit
+triples, or the outside bank. Independent Before entries keep the
+earliest threshold for each bank and only accepted observations arm
+the wake hook. Up to 32 triples including the next slot fit in the
+adapter's stack storage. Larger banks use a temporary vector per
+step. Repeated conversion of long explicit lists can be expensive.
+
+The original ignored test at declarations.rs line 348 reported
+core/src/warn.rs. After the accepted resource read, the scratch
+overlay keeps the authored location beside the first outside
+observation of that key. The driver selects the site from the bank
+that triggered the rerun before replacing it on successful publish.
+Adding the site vector to every Dependencies value initially raised
+one retained scope to 1352 bytes against a 1344-byte bound. Keeping
+that vector only on the outside recorder reduced the same case to
+1256 bytes at both input sizes. The original size limit is unchanged.
+The warning now passes, and both skipping and changing the K result
+fail the unmodified test. Location pointers and publication are host
+operations. K does not own all checkpoint roots or paged comparison.
+
+### Data
+
+The Camp run planner now uses the layout selected by the K column
+directory. Each of seven snapshots is saved packed and with optional
+compression. The registered Fighter, Pack and Table shape wires come
+from the actual game. The typed parser selects a namespace, checks
+the header and lends either a slice of the original save or the
+expanded prefix of separate storage. For sealed entries it checks
+the external content digest. An outbox digest is a different field.
+
+A surviving mode mutation exposed an error in the first draft.
+The reference Parsed::read instantiates read_counted with SCAN
+false. SCAN true can admit a descending pair of distinct resource
+IDs. The final implementation uses the ordered path. The added
+test distinguishes descending from duplicated IDs and compares
+both bytes of an Option wire. Other cases include identical
+column and resource IDs, mismatched digest, short output and
+truncation. Two fixtures are unmodified Core Parsed input streams
+from oracle/base/parsed.rs, modes 1 and 4.
+
+For each Camp input the independent stock parser compares the
+storage mode and full value bytes. The K Table reader starts
+after the presence byte. It compares all floats to the world
+resource and returns the end cursor. This exercise cannot install
+the decoded game or reconstruct shared object identity.
+
+### New mutation and differential checks
+
+Only catalog, observations and sections were sampled again. The
+checks refused 37 of 40, 37 of 38 and 40 of 40 respectively with
+zero timeouts. The four surviving substitutions are documented
+in mutation-survivors.tsv. The combined historical ledger records
+615 refusals from 646 changes across 16 files. Each new sample
+was checked against the functions selected from its archived tree.
+
+The registered generator uses seed 0x5ca1ab1e1d5e1234. One million
+resource inputs produced 632646 successes, 210041 ends and 157313
+invalid counts. Fifty thousand scope histories with twenty steps
+each included 640437 appends without a wake and 103331 accepted
+wake observations. The other steps include inline and spilled
+mask changes and duplicates. One million generated saves found
+362290 selected sections, 40346 namespace misses and 597364
+parser refusals. The first projection checked acceptance and nonpublication for
+truncated and misordered saves but discarded the parser diagnostics.
+The revised section result carries version, offset, reason and
+detail. All 597364 generated errors matched the Rust variant,
+fields and displayed text. The generator reconstructs the error
+from the returned fields and rejects unknown reasons. Four extra
+mutations cover the new fields. These comparisons use pinned Rust
+bodies and the native library.
+
+### Verification of the registered integrations
+
+The production and test inputs are from 766a829240, after merging
+31a620780c. Both targets have 1892 approved and 1672 residual
+sites. All 170 harvested and 58 private checks passed under the
+three native builds and on Wasm. Ten direct imports contributed
+26 native cases and all ten built on Wasm. There were 29 changed
+outputs and 29 refused fallbacks in the adapter experiment.
+
+The joined provider gate failed on shared/lerp.lsrk and the
+resourcewire sweep was stale against shared/data_codec.lsrk.
+The independent joined build on the published copies verified
+9534 of 17280 sites on each target. Wasm exported 938 functions.
+The failures and requested provider changes remain in NOTES.md.
+
+The initial benchmark with the earlier section result measured
+1846622 ns in Rust and 3416659 ns in K at the median. With the
+updated section result the standard benchmark ran during parallel
+builds on the shared machine. Medians were 4696680 ns and
+9059339 ns, with a paired median ratio of 2.076. Sample times
+varied by more than a factor of four in Rust. Neither comparison
+isolates the effect of this change, which is outside the lookup
+loop. The samples measure only registered name lookups.
+
+Repeating the same optimized binary when this lane had finished
+building gave medians of 4981057 ns and 7436353 ns. The paired
+median K/Rust ratio was 1.311. All nine pairs in each run checked
+the same checksum of 688000 over 128000 lookups. The descriptor
+was 960 bytes and both lookup loops used zero scratch. These
+shared-host measurements are too variable to estimate a trend.
+
+The clean check passed 887 Core cases with 19 ignored and 16 Drift
+cases. The separate authored warning passed and both faults failed.
+The fixed checks rejected 180 changes and the Camp history rejected
+eight. The seven Camp snapshots yielded 42 sections including
+14 compact sections and 14 Table reads. The column comparison
+covered 119 runs, 33033 rows and 1581318 bytes. Three Gauge
+cases passed on native and Wasm.
+
+The generated totals were 23400130 grammar and codec comparisons,
+one million custom saved runs, one million session inputs, one
+million retained path pairs and the three million registered cases
+above. The 29400130 total excludes the paired scalar encodes.
+The retained path comparison still conflates malformed input and
+equality. The exact save projection covers neither migration nor
+live restoration. These checks do not establish full ownership
+of any of the three partial rows.
