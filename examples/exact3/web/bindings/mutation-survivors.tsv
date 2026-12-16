@@ -1,8 +1,6 @@
 file	line	class	was	became	reason
 answer.lsrk	31	1	or	and	The first operator at column 30 joins two length checks. Successful ce_drive results lie inside the supplied heap and only tag 1 has Bool layout, always two bytes. The independent tag check rejects every other result. The second operator is caught by Some(Unit).
 answer.lsrk	41	1	>	>=	At column 12 equality means a string starting at EOF. A positive size fails the remaining bound and an empty reply cannot decode a string. The second comparison is caught by an exact-fit string.
-constants.lsrk	104	1	or	and	Only successful stack values reach this guard. Each begins at a valid byte in the append-only heap and includes a tag, so ce_end is neither CE_BAD nor at or before the start.
-constants.lsrk	122	1	end==CE_BAD	false	Each memo index points at a complete returned value copied into the private arena before any dependent runs. The arena only appends. The encoded end cannot become invalid.
 print.lsrk	13	1	<	<=	base_display writes at least one byte for every bit pattern including zero and non-finite values. Failure is negative. An exact length of zero is unreachable.
 style.lsrk	29	1	<	<=	At EOF base_unit returns zero before any byte read. Returning false on that step is identical to falling out of the loop and returning false.
 versions.lsrk	13	1	<	<=	Equality has already returned the source-id comparison on line 12. The remaining result is strictly negative or positive.

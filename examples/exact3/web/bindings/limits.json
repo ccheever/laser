@@ -13,7 +13,7 @@
     "$LASER build $TMPDIR/limits/limits.lsrk --release --lean --target=wasm32 -o $TMPDIR/limits/limits.wasm",
     "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/limits/limits.wasm"
   ],
-  "sha256": "e5ce3a651de9c4139689286acc3d85183954f6002b94ca1e058272846c7acb18",
+  "sha256": "4fadf4f1899cc2a2d8cb4e1f27f020334d43c7623b05bfd1895047f0585ac350",
   "arms": [
     "native-o3",
     "native-asan-ubsan",
