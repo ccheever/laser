@@ -225,7 +225,7 @@ approved 4,201 sites with 779 residual on each target, against 3,794 and
 639 before. The larger join accounts for both numbers. All ten seeds failed
 at least one test. All 752,686 captured URL calls agreed on native, wasm32
 and the forced sanitizer build. Rung 3 holds: 22 of 22 crate tests and
-25 of 25 exact-core-eval tests. The 63 entity combinations agreed, and 16
+25 of 25 exact-core-eval tests. The 63 entity combinations agreed, and 15
 generated groups each compared at least a million calls.
 
 [observed] Per-entry K controls (review item 1). Of 43 public adapter

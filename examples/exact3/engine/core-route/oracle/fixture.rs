@@ -1,5 +1,11 @@
 use exact_plan::{builder::PlanBuilder, Code, TypeKind};
 pub fn fixture() -> PlanBuilder {
+    fixture_first(true)
+}
+
+// With a non-tab first route and two tabs after it, the first live row
+// carries tab contexts. Rust's not-found fallback must not inherit them.
+pub fn fixture_first(first_tab: bool) -> PlanBuilder {
     let mut b = PlanBuilder::default();
     let s = b.primitive(TypeKind::String);
     let n = b.primitive(TypeKind::Number);
@@ -21,7 +27,7 @@ pub fn fixture() -> PlanBuilder {
     let router = b.record("Router", &[("tab", s), ("tabs", tabs), ("next", n)]);
     let id = b.slot("nav", router, Code::default());
     b.set_router(id);
-    let first = b.route("home", "/", None, true, false);
+    let first = b.route("home", "/", None, first_tab, false);
     b.route("item", "/item/:id", Some(first), false, false);
     b.route("products", "/products", Some(first), false, false);
     b.query_param("category");
@@ -35,6 +41,11 @@ pub fn invalid_tables() -> Vec<(&'static str, PlanBuilder)> {
     let mut max_parent = fixture();
     max_parent.route("orphan", "/orphan", Some(RoutesId(u32::MAX)), false, false);
     let mut cases = vec![("orphan", orphan), ("max_parent", max_parent)];
+    let mut tab_contexts = fixture_first(false);
+    tab_contexts.route("left", "/left", None, true, false);
+    tab_contexts.route("right", "/right", None, true, false);
+    tab_contexts.route("lost", "/lost", None, false, true);
+    cases.push(("tab_contexts", tab_contexts));
     let mut order = fixture();
     order.route(
         "other",
