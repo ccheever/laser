@@ -4,6 +4,7 @@ use std::time::Instant;
 #[test]
 fn partition(){
     let mut p=readings::Profile::default();
+    p.check_readings();
     for i in 0..4{
         p.record(Instant::now(),"velocity",i,0,19);
         p.relax(Instant::now(),0,i,[19,19],true);

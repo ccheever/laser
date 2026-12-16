@@ -167,5 +167,31 @@ pub fn refusals() {
     let o = Orbit::new::<Aim>(ghost, lens, |a| (a.yaw, a.pitch));
     new(2, lens);
     rejected(2, &h, 153, &shift, "shift.x=inf", || o.reframe(&sim.world(), &far));
+    // The step that completes a transition publishes through the hook:
+    // DropMoving clears the destination's motion.
+    println!();
+    let mut busy = right;
+    busy.moving = true;
+    let mut r = Blend::between(FixedRig(left), FixedRig(busy), 1, Curve::Linear)
+        .seeded(CameraFault::DropMoving);
+    set(5, &[5, 1, 0, 1]);
+    set(8, &[25]);
+    row(1, &a, 16, 3, &[0]);
+    row(1, &[&a[..], &shot(busy)].concat(), 16, 3, &[1]);
+    row(1, &[&a[..], &shot(left)].concat(), 19, 183, &shot(r.step(&sim.world(), &at)));
+    // Non-uniform scales survive the state words between a transition's
+    // requests and are interpolated per axis.
+    println!();
+    let scaled = |x: f32, scale: Vec3| {
+        let mut s = ortho_at(x, 2.);
+        s.camera.pose.scale = scale;
+        s
+    };
+    let (from, to) = (scaled(0., Vec3::new(1., 2., 3.)), scaled(6., Vec3::new(3., 5., 7.)));
+    let mut r = Blend::between(FixedRig(from), FixedRig(to), 3, Curve::Linear);
+    set(5, &[5, 3, 0, 1]);
+    row(1, &a, 16, 3, &[0]);
+    row(1, &[&a[..], &shot(to)].concat(), 16, 3, &[1]);
+    answer(1, &[&a[..], &shot(from)].concat(), r.step(&sim.world(), &at));
     std::panic::set_hook(old);
 }

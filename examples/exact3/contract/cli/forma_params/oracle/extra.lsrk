@@ -1,0 +1,83 @@
+fn cli_fp_diag_case(b: Slice[u8], line, expected, col: u32, file: Slice[u8], present: bool, shown, message, located: Slice[u8]) -> bool:
+	facets fuel
+	var pos: FixedArray[u32,2]=fixed_new()
+	var path: FixedArray[u8,512]=fixed_new()
+	var text: FixedArray[u8,2048]=fixed_new()
+	var result: FixedArray[u8,4096]=fixed_new()
+	let n=cli_relocate(b:,line:,col: 42,edit pos: pos.as_mut_slice(),edit dst: path.as_mut_slice())
+	if pos[0]!=expected or pos[1]!=col: return false
+	if present:
+		if n!=as_i64(file.len) or not path.as_slice().eq_at(0,file): return false
+	else if n!=-4: return false
+	if cli_fp_unband(text: shown,edit dst: text.as_mut_slice())!=as_i64(message.len): return false
+	if not text.as_slice().eq_at(0,message): return false
+	let size=cli_located(file:,line: pos[0],col: pos[1],id: b"test",message:,edit dst: result.as_mut_slice())
+	return size==as_i64(located.len) and result.as_slice().eq_at(0,located)
+
+fn cli_fp_shown_case(data, message, expected: Slice[u8]) -> bool:
+	facets fuel
+	var slots: FixedArray[u32,200]=fixed_new()
+	var lengths: FixedArray[u32,20]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	let count=cli_fp_index(data:,edit slots: slots.as_mut_slice(),edit lengths: lengths.as_mut_slice())
+	if count>lengths.len: return false
+	let n=cli_app_params_shown(message:,data:,slots: slots.as_slice(),lengths: lengths.as_slice().take(count),edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+fn cli_fp_alias_case(b, expected: Slice[u8]) -> bool:
+	facets fuel
+	var ids: FixedArray[u32,20]=fixed_new()
+	let n=cli_aliases(b:,edit ids: ids.as_mut_slice())
+	if n!=as_i64(expected.len): return false
+	for i in 0..<expected.len:
+		let rows=b.read_u32_le(4)
+		let a=cli_fp_at(b:,list: rows,i: ids[i])
+		let e=cli_fp_at(b:,list: rows,i: as_u32(expected[i]))
+		if not cli_fp_same(b:,x: b.read_u32_le(a),y: b.read_u32_le(e)): return false
+	if expected.len!=0:
+		if cli_aliases(b:,edit ids: ids.as_mut_slice().take_mut(expected.len-1))!=-1: return false
+	return true
+
+@export_abi
+pub fn test_cli_fp_admission() -> bool:
+	if cli_params_of(read: 0,rooted: true,loaded: true)!=0: return false
+	if cli_params_of(read: 0,rooted: true,loaded: false)!=3: return false
+	if cli_params_of(read: 0,rooted: false,loaded: true)!=2: return false
+	if cli_params_of(read: 1,rooted: false,loaded: false)!=1: return false
+	if cli_params_of(read: 2,rooted: false,loaded: false)!=2: return false
+	if cli_params_of(read: 3,rooted: false,loaded: false)!=CLI_FP_NONE: return false
+	if not cli_fp_member(parts: 0,identity: true,listed: true): return false
+	if not cli_fp_member(parts: 1,identity: false,listed: false): return false
+	if cli_fp_member(parts: 0,identity: false,listed: true): return false
+	if cli_fp_member(parts: 0,identity: true,listed: false): return false
+	var a: FixedArray[u8,10]=fixed_new()
+	if cli_shown_index_fmt_debug(edit dst: a.as_mut_slice())!=10 or not a.as_slice().eq_at(0,b"ShownIndex"): return false
+	if cli_fp_unband(text: b"\xff",edit dst: a.as_mut_slice())!=-2: return false
+	if cli_fp_unband(text: b"01234567890",edit dst: a.as_mut_slice())!=-1: return false
+	if cli_located(file: b"\xff",line: 0,col: 1,id: b"x",message: b"",edit dst: a.as_mut_slice())!=-2: return false
+	if cli_located(file: b"",line: 0,col: 1,id: b"\xff",message: b"",edit dst: a.as_mut_slice())!=-2: return false
+	if cli_located(file: b"",line: 0,col: 1,id: b"x",message: b"\xff",edit dst: a.as_mut_slice())!=-2: return false
+	var empty: FixedArray[u32,1]=fixed_new()
+	if cli_relocate(b: b"",line: 0,col: 0,edit pos: empty.as_mut_slice(),edit dst: a.as_mut_slice())!=-1: return false
+	if cli_app_params_shown(message: b"\xff",data: b"",slots: empty.as_slice(),lengths: empty.as_slice(),edit dst: a.as_mut_slice())!=-2: return false
+	if cli_app_params_shown(message: b"01234567890",data: b"",slots: empty.as_slice(),lengths: empty.as_slice(),edit dst: a.as_mut_slice())!=-1: return false
+	return true
+
+@export_abi
+pub fn test_cli_fp_entry() -> bool:
+	facets fuel
+	var entries: Arena[CliAppParamEntry]=arena_new(0)
+	let row=CliAppParams(tokens: 4,library: 9,identities: 5,files: 3,paths: 8,failed: 1,packages: 6,inline_bit: 1,package_roots: 7,shown_index: 99)
+	if cli_params_of_in(edit entries:,path: 1,empty: 0,read: 0,rooted: true,loaded: true,candidate: row)!=0: return false
+	if entries.at(0).params.tokens!=4 or entries.at(0).params.failed!=0: return false
+	if cli_fp_attach_shown(edit entries:,index: 0,tokens: 4,table: 21)!=21: return false
+	if cli_fp_attach_shown(edit entries:,index: 0,tokens: 4,table: 22)!=21: return false
+	if cli_fp_attach_shown(edit entries:,index: 0,tokens: 3,table: 21)!=CLI_FP_NONE: return false
+	if cli_params_of_in(edit entries:,path: 1,empty: 0,read: 0,rooted: true,loaded: false,candidate: row)!=0: return false
+	if entries.at(0).params.package_roots!=7 or entries.at(0).params.tokens!=0 or entries.at(0).params.failed!=1: return false
+	if cli_params_of_in(edit entries:,path: 2,empty: 0,read: 1,rooted: true,loaded: true,candidate: row)!=1: return false
+	if entries.at(1).params.failed!=0 or entries.at(1).params.package_roots!=0: return false
+	if cli_params_of_in(edit entries:,path: CLI_FP_NONE,empty: 0,read: 1,rooted: false,loaded: false,candidate: row)!=CLI_FP_NONE: return false
+	if cli_params_of_in(edit entries:,path: 3,empty: CLI_FP_NONE,read: 1,rooted: false,loaded: false,candidate: row)!=CLI_FP_NONE: return false
+	if cli_params_of_in(edit entries:,path: 3,empty: 0,read: 3,rooted: false,loaded: false,candidate: row)!=CLI_FP_NONE: return false
+	return entries.len==2

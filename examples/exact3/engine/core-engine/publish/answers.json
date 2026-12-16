@@ -1,5 +1,5 @@
 {
-  "sha256": "48234fbb5079585f4174a9307e4144b1060d8cf3d85da5b70cba684af9212aaf",
+  "sha256": "2720097a0f5bb9591b8c6e88787d3d2264b7824c461e9b989fe6a40d9df62648",
   "cases": {
     "queue_settle": {
       "case": "publisher::tests::deltas_behind_fold_into_the_change_they_make",
@@ -11,6 +11,14 @@
     },
     "view_finish": {
       "case": "kept_tests::generated::a_move_with_an_insertion_and_reused_numbers_equal_the_comparison",
+      "when": "pair as u32 == 2",
+      "substitute": 1,
+      "control_exit": 0,
+      "mutant_exit": 101,
+      "observed_replacement": true
+    },
+    "view_header_update": {
+      "case": "publication_guards::published_headers_survive_scroll_and_reset",
       "when": "pair as u32 == 2",
       "substitute": 1,
       "control_exit": 0,

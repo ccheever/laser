@@ -16,6 +16,7 @@ def run(cmd, cwd=root, reject=False, **env):
     if cmd[0]=='rustc' and '--extern' in cmd:
         name='rustc --edition=2021 -O bench.rs --extern regex=$CARGO_REGEX $CARGO_DEP_PATHS -L. -lstatic=storage -o bench'
     if 'LO_STORAGE_DISABLE' in env: name='LO_STORAGE_DISABLE='+env['LO_STORAGE_DISABLE']+' '+name
+    if 'LO_STORAGE_ANSWER' in env: name='LO_STORAGE_ANSWER='+env['LO_STORAGE_ANSWER']+' '+name
     commands.append(name)
     print(commands[-1],flush=True)
     p = subprocess.run(cmd,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
@@ -68,8 +69,7 @@ def harvest():
 from vectors import tests,stage
 
 def check_k(folder,build_only=False):
-    stage(folder)
-    source = '\n'.join(Path(p).read_text() for p in Path('order').read_text().split())
+    source = sweep.source(folder)
     (folder/'storage.lsrk').write_text(source)
     builds={}
     for name,flags in [('native',['--emit-abi','abi','--static-lib','libstorage.a']),('wasm32',['--target=wasm32','-o','storage.wasm'])]:
@@ -77,7 +77,7 @@ def check_k(folder,build_only=False):
         assert r['ok'] and r['verification_mode']=='lean4'
         builds[name]=dict(approved=r['lean_approved'],residual=r['lean_total']-r['lean_approved'])
     if build_only: return builds
-    replay=Path('oracle/errors.lsrk').read_text()+'\n'+Path('oracle/replay.lsrk').read_text()+'\n'+'\n'.join(tests())
+    replay=sweep.extra_tests()+'\n'+Path('oracle/errors.lsrk').read_text()+'\n'+Path('oracle/replay.lsrk').read_text()+'\n'+'\n'.join(tests())
     def play(src, reject=False):
         (folder/'replay.lsrk').write_text(src+'\n'+replay+'\n')
         r=json.loads(run([laser,'test','replay.lsrk','--pilot-fuel','50000000','--json'],folder,reject))
@@ -116,16 +116,23 @@ def identity():
     return ev
 
 def full(ev):
+    run(['rustc','--edition=2021','-O','oracle/debug.rs','-o',work/'escape_table'])
+    assert run(['./escape_table'],work)==Path('debug_table.lsrk').read_text()
     ev['rung1'],ev['rung2']=check_k(work)
     ev['rung2']['sweep']=sweep.verify()
+    import watch
+    ev['rung2']['termination']=watch.verify()
     harvest()
     ev['vectors']=len(json.loads(data.read_text()))
     measure.compile_driver(tree,work,run)
     ev['rung2']['generated_sets']=int(run(['./bench','generate'],work))
     assert ev['rung2']['generated_sets']==1_000_000
     ref=integrate.original_cases(cargo,tree,run)
-    actual,dest,entries=integrate.adapter_cases(cargo,work,overlay,tree,run)
+    import planning
+    ev["loader"]=planning.build(work,run)
+    actual,dest,entries,calls=integrate.adapter_cases(cargo,work,overlay,tree,run)
     rejected=integrate.bypasses(dest,entries,cargo,run)
+    ev['planning']=planning.controls(cargo,integrate.profile,dest,run,calls,tree,overlay)
     ev['rung3']=integrate.evidence(ref,actual,rejected,tree,run)
     assert ev['inputs']==sweep.fingerprint()
     ev['passed']=True

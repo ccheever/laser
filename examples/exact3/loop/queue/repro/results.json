@@ -1,0 +1,61 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "laser test receipts.lsrk preview.lsrk landing.lsrk --json",
+  "result": {
+    "ok": true,
+    "passed": 3,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 20979.923,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "receipts.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_lo_queue_receipt_failure",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      },
+      {
+        "path": "preview.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_lo_queue_preview_failure",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      },
+      {
+        "path": "landing.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_lo_queue_cold_gate",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
+  }
+}

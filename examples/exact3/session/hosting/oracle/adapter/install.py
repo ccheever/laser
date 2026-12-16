@@ -102,7 +102,7 @@ path = "lib.rs"
            'let points=vec![PointReached::Observed(Reached::default())];')
     change('                journal,\n','                journal,\n                k_points: Points::new(initial,start),\n')
     between('            held.points[0].1 = held.reached()', '            held.attach_wake(', '''            held.points[0]=held.reached().map_err(failed)?.into();
-            held.k_points.points[0].released=u32::try_from(held.released.len()).unwrap();
+            held.k_points.points[0].released=held.released.len() as u64;
 ''')
     between('        match self.points[point].1 {','    fn observation(', '''        self.k_points.points[point].observation as usize
     }
@@ -119,20 +119,14 @@ path = "lib.rs"
         self.points.push(reached);
 ''')
     between('        match sent {\n            Sent::SecureType =>','        self.journal.push(sent);','')
-    change('            self.edits.push(AcceptedEdit {','''            let row=k::ses_hosting_edit_row(serial,self.k_points.events.len() as u32,
-                u32::try_from(self.edits.len()+1).unwrap(),matches!(source,Some(UndoEdit::Splice(_)))).unwrap();
-            self.k_points.edits.push(row);
-            self.edits.push(AcceptedEdit {''')
-    change('                point: self.journal.len() + 1,','                point: row.checkpoint as usize,')
-    change('                id: format!("host-{serial}"),','                id: format!("host-{}",row.serial),')
+    change('                previous: self.edits.last().and_then(|edit| edit.head),\n            });','''                previous: self.edits.last().and_then(|edit| edit.head),
+            });
+            let edit=self.edits.last().unwrap();
+            self.k_points.edits.push(k::ses_hosting_edit_row(edit.point as u64,false,false).unwrap());''')
+    change('        let journal = &self.journal[..n];','''        self.k_points.refresh_visits(&self.edits);
+        let journal = &self.journal[..n];''')
     between('        self.edits.retain(|edit| edit.point <= n);','    fn note_answers(','''
-
-        let keep=k::ses_host_rewind(&mut self.k_points.points,u32::try_from(n).unwrap(),&self.k_points.edits).unwrap();
-        self.edits.truncate(u32::try_from(keep).unwrap() as usize);
-        self.k_points.edits.truncate(self.edits.len());
-        self.k_points.events.truncate(n);
-        self.k_points.points.truncate(n+1);
-        self.k_points.cursors.truncate(n+1);
+        self.edits.truncate(self.k_points.rewind(n));
         self.journal.truncate(n);
     }
 
@@ -174,12 +168,19 @@ path = "lib.rs"
             _=>unreachable!(),
         };
 ''')
-    change('(api::parse_checkpoint(id).map(|c| c.0 as usize))','Some(k::ses_host_known(id.as_bytes(),held.journal.len() as u32).unwrap() as usize)')
+    change('(api::parse_checkpoint(id).map(|c| c.0 as usize))','(id.len()<=37).then(||k::ses_host_known(id.as_bytes(),held.journal.len() as u64).unwrap() as usize)')
     between('            let first = held.reads.partition_point','            let check = ReplayCheck {','''
-            let read_points=held.reads.iter().map(|r|r.0 as u32).collect::<Vec<_>>();
-            let range=k::ses_host_reads(&read_points,n as u32).unwrap();
-            let first=range.first as usize;
-            let end=first+range.count as usize;
+            let mut first=0;
+            let mut count=0;
+            // A page can end in the middle of repeated reads of one point.
+            for page in held.reads.chunks(PAGE) {
+                let points=page.iter().map(|r|r.0 as u64).collect::<Vec<_>>();
+                let range=k::ses_host_reads(&points,n as u64).unwrap();
+                first+=range.first as usize;
+                count+=range.count as usize;
+                if range.first as usize+(range.count as usize)<page.len(){break}
+            }
+            let end=first+count;
 ''')
     between('                let released = held.released.iter().any','            (Ok(Answered::Texts(texts)), Until::Shows','''
                 let released=held.released.iter().map(|c|c.ticket).collect::<Vec<_>>();
@@ -236,13 +237,17 @@ path = "lib.rs"
 ''')
     between('        if let Some(Err(message)) = known(held).map', '            let replay = held.host.calls().expect','''
         let target=known(held);
-        let route=k::ses_host_reopen(target.is_some(),false,held.replay.is_some(),matches!(held.host,Launched::InPlace(_)),
-            held.k_points.points.last().unwrap().first_secure,target.unwrap_or(0) as u32).unwrap();
+        let cut=held.k_points.points.last().unwrap().first_secure;
+        let wanted=target.unwrap_or(0) as u64;
+        let blocked=k::ses_host_barrier(cut.saturating_sub(1),wanted,cut!=0 && target.is_some()).unwrap();
+        let readiness=if blocked {Ok(())} else {held.ready()};
+        let route=k::ses_host_reopen(target.is_some(),readiness.is_err(),held.replay.is_some(),
+            matches!(held.host,Launched::InPlace(_)),cut,wanted).unwrap();
         if route==1 {
             self.sent+=1;
             return Err(not(held.ensure_replayable(target.unwrap()).unwrap_err()));
         }
-        held.ready()?;
+        if route==2 {return Err(readiness.unwrap_err())}
         let n=target.ok_or(Refused::new(Code::UnknownCheckpoint,message))?;
         self.sent+=1;
         let reached_at=held.reached_at(n);

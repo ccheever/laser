@@ -26,10 +26,14 @@ fn cp_index_measure(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit u
 	if row.bits!=msg[3] or row.measured!=s.epoch:
 		// note_row reads the old row even outside a checkpoint.
 		s.entries+=cost
-		if s.armed: s.rollback_work+=1+cp_index_restore_work(s.base)
 		let at=s.base+s.head+i
+		// note_row survives extent overflow. Undo storage refusal creates no debt.
+		let prior=s.rollback_work
+		if s.armed: s.rollback_work+=1+cp_index_restore_work(s.base)
 		if not cp_index_fits(edit s:, nodes:, at:, value: height): return 5
-		if not cp_index_save_path(s:, nodes:, edit undo:, at:): return 6
+		if not cp_index_save_path(s:, nodes:, edit undo:, at:):
+			s.rollback_work=prior
+			return 6
 		s.entries+=1
 		if f64_from_bits(row.bits)==0.0: s.zeros-=1
 		if height==0.0: s.zeros+=1
@@ -87,9 +91,13 @@ fn cp_index_spread(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit un
 			s.entries+=2*cp_index_row_charge(s:, i:)
 			let old=f64_from_bits(row.bits)
 			let h=cp_index_hi(a: old+part, b: 0.0)
+			// note_row survives extent overflow. Undo storage refusal creates no debt.
+			let prior=s.rollback_work
 			if s.armed: s.rollback_work+=1+cp_index_restore_work(s.base)
 			if not cp_index_fits(edit s:, nodes:, at:, value: h): return 5
-			if not cp_index_save_path(s:, nodes:, edit undo:, at:): return 6
+			if not cp_index_save_path(s:, nodes:, edit undo:, at:):
+				s.rollback_work=prior
+				return 6
 			s.entries+=1
 			if old==0.0: s.zeros-=1
 			if h==0.0: s.zeros+=1

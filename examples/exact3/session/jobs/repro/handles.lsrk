@@ -1,0 +1,10 @@
+// The reply must retain a variable number of diagnostics after the worker returns.
+pub record Finding:
+	code: u32
+
+pub record Verdict:
+	findings: Arena[Finding]
+
+@export_abi
+pub fn count(reply: Verdict) -> u32:
+	return reply.findings.len

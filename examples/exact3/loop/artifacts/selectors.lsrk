@@ -1,0 +1,140 @@
+// The first five tags match Rust's harness order. Zero denotes a filter.
+fn lo_artifacts_kind(s: Slice[u8]) -> u32:
+	if lo_artifacts_eq(a: s,b: b"--lib"): return 1
+	if lo_artifacts_eq(a: s,b: b"--bin"): return 2
+	if lo_artifacts_eq(a: s,b: b"--example"): return 3
+	if lo_artifacts_eq(a: s,b: b"--test"): return 4
+	if lo_artifacts_eq(a: s,b: b"--doc"): return 6
+	return 0
+
+fn lo_artifacts_in(s,list: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<list.len:
+		let start=i
+		while i<list.len and list[i]!=32: i+=1
+		if lo_artifacts_eq(a: s,b: list.tail(start).take(i-start)): return true
+		if i<list.len: i+=1
+	return false
+
+const LO_ARTIFACTS_FLAGS: Slice[u8]=b"-p --manifest-path --target-dir --message-format --artifact-dir --out-dir --package --exclude --test --bench --bin --example --features -F --target --profile --config -j --jobs --color"
+const LO_ARTIFACTS_LIBTEST: Slice[u8]=b"--skip --test-threads --format --logfile --shuffle-seed --color -Z"
+const LO_ARTIFACTS_SELECTORS: Slice[u8]=b"--lib --test --tests --bin --bins --example --examples --bench --benches --all-targets"
+
+record LoArtifactsNeed:
+	kind: u32
+	name: u64
+	seen: bool
+	current: bool
+
+record LoArtifactsRule:
+	required: bool
+	exact: bool
+	manifest: u64
+
+fn lo_artifacts_rules(data: Slice[u8],words: Slice[u64],blocking: bool,edit needs: Arena[LoArtifactsNeed]) -> LoArtifactsRule:
+	facets no_gc, fuel
+	var rule=LoArtifactsRule(required: false,exact: false,manifest: LO_ARTIFACTS_ABSENT)
+	let empty=rule
+	var split=words.len
+	var selector=false
+	for j in 0..<words.len:
+		let t=words[j]
+		let word=data.tail(as_u32(t>>32)).take(as_u32(t))
+		if lo_artifacts_eq(a: word,b: b"--no-run"): return empty
+		if not blocking and lo_artifacts_in(s: word,list: b"--list --help -h"): return empty
+		if split==words.len:
+			if lo_artifacts_eq(a: word,b: b"--"): split=j
+			let flag=word.take(lo_artifacts_find(s: word,pat: b"="))
+			if lo_artifacts_in(s: flag,list: LO_ARTIFACTS_SELECTORS): selector=true
+	var i: u32=0
+	while i<words.len:
+		let cargo=i<split
+		let t=words[i]
+		let word=data.tail(as_u32(t>>32)).take(as_u32(t))
+		i+=1
+		if i-1==split: continue
+		var kind: u32=0
+		var name=t
+		if word.len>0 and word[0]==45:
+			let p=lo_artifacts_find(s: word,pat: b"=")
+			let flag=word.take(p)
+			name=LO_ARTIFACTS_ABSENT
+			if p<word.len:
+				name=lo_artifacts_span(start: as_u32(t>>32)+p+1,n: word.len-p-1)
+			else if (cargo and i<split and lo_artifacts_in(s: flag,list: LO_ARTIFACTS_FLAGS)) or (not cargo and i<words.len and lo_artifacts_in(s: flag,list: LO_ARTIFACTS_LIBTEST)):
+				name=words[i]
+				i+=1
+			if not cargo:
+				if lo_artifacts_eq(a: flag,b: b"--exact"): rule.exact=true
+				if lo_artifacts_in(s: flag,list: b"--skip --ignored"): selector=true
+				continue
+			if lo_artifacts_eq(a: flag,b: b"--manifest-path"): rule.manifest=name
+			kind=lo_artifacts_kind(flag)
+			if kind==0: continue
+			if kind==1 or kind==6: name=LO_ARTIFACTS_ABSENT
+			if kind==6: selector=true
+		else:
+			rule.required=true
+		if not needs.push(LoArtifactsNeed(kind:,name:,seen: false,current: false)):
+			return LoArtifactsRule(required: false,exact: false,manifest: LO_ARTIFACTS_GROW)
+	if blocking and selector: rule.required=true
+	return rule
+
+fn lo_artifacts_trim_start(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<s.len:
+		let c=base_scalar(s:,at: i)
+		if not base_whitespace(as_u32(c)): break
+		i=as_u32(c>>32)
+	return i
+
+fn lo_artifacts_rfind(s,pat: Slice[u8]) -> u32:
+	if pat.len>s.len: return s.len
+	for i in 0..<s.len-pat.len+1:
+		let j=s.len-pat.len-i
+		if s.eq_at(j,pat): return j
+	return s.len
+
+fn lo_artifacts_normal(a,b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i] and not ((a[i]==45 or a[i]==95) and (b[i]==45 or b[i]==95)): return false
+	return true
+
+fn lo_artifacts_bun(log: Slice[u8],expected: u32) -> bool:
+	facets no_gc, fuel
+	if expected==0: return true
+	var at: u32=0
+	var pass=false
+	var summary=false
+	var heads: u32=0
+	while at<log.len:
+		let rest=log.tail(at)
+		let n=lo_artifacts_find(s: rest,pat: b"\n")
+		let raw=rest.take(n)
+		let text=raw.tail(lo_artifacts_trim_start(raw))
+		let line=text.take(lo_artifacts_trim_end(text))
+		at+=n
+		if at<log.len: at+=1
+		if expected>1 and lo_artifacts_prefix(a: line,b: b"bun test v") and line[line.len-1]==41:
+			if heads!=0 and not summary: return false
+			heads+=1
+			summary=false
+			pass=false
+			continue
+		if lo_artifacts_prefix(a: line,b: b"Ran "):
+			let body=line.tail(4)
+			let p=lo_artifacts_find(s: body,pat: b" ")
+			if p<body.len:
+				let num=lo_artifacts_decimal(body.take(p))
+				let kind=body.tail(p+1)
+				if num.valid and (lo_artifacts_prefix(a: kind,b: b"test across ") or lo_artifacts_prefix(a: kind,b: b"tests across ")): summary=pass
+		let i=lo_artifacts_find(s: line,pat: b" ")
+		let number=lo_artifacts_decimal(line.take(i))
+		if i==line.len or not number.valid:
+			pass=false
+		else if lo_artifacts_eq(a: line.tail(i+1),b: b"pass"):
+			pass=number.value>0
+	return summary and (expected==1 or heads>=expected)

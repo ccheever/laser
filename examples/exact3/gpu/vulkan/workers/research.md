@@ -395,7 +395,63 @@ above rung 2. Both corpus rows remain at rung 0.
 
 The first refresh of the baseline stopped while writing the bridge
 log with "OSError: [Errno 28] No space left on device". After removing
-superseded scratch executables, the seven fresh cache pairs in
-[baseline.json](baseline.json) gave median times of 376.56 ms for Rust
+superseded scratch executables, the seven cache pairs in
+the pre-audit baseline gave median times of 376.56 ms for Rust
 and 632.01 ms for K. Median process peak RSS was 3,076 KiB for Rust
 and 3,052 KiB for K. This workload includes the native length check.
+
+## Audit follow-up
+
+The clean Linux clone used the same compiler as the Darwin review.
+The first attempt at a hard-linked local clone crossed filesystems
+and failed with "Invalid cross-device link". A shared local clone with
+an independent sparse checkout worked. Its first build caught a missing
+hashlib import in the revised snapshot check. I restored the import
+and restarted from a clean checkout. The K-only run used a nonexistent
+RUST_TREE and empty, separate build and compiler cache directories.
+
+The retry regression failed on all three native test arms. The later
+attempt inherited the previous kit failure. Only the compiler knows
+whether a pipeline call lost the device. Clearing the launch bit after
+the pending and closing checks preserves that distinction. Two extra
+Rust captures cover the successful retry and the persistent compiler
+loss. The total is 214 launch observations and 1,393 overall.
+
+The first alternative for testing product reservation failure tried to
+assign a new arena to the owner. The compiler rejected it with LSR1005,
+"cannot overwrite an owned binding, move into a fresh binding". The
+production begin and a dedicated refusal test now call one reservation
+helper. A local arena in the test supplies a finite byte budget. The
+default product arena in the owner stays unbounded. The growth probe
+holds 1,025 live results and checks every handle twice. A control that
+restored the earlier 1,024-byte budget failed on ticket 11 at growth.in:8.
+
+The updated combined checker initially reported four workers units
+missing from join.txt. Those units form the standalone native compiler.
+I moved them into owner/ so each top-level production file participates
+in the portable join. With that corrected the current combined checker
+stopped at another group's manifest. The exact diagnostic follows.
+
+    admission/join.txt omits ['admission/image.lsrk', 'admission/maps.lsrk', 'admission/property.lsrk', 'admission/select.lsrk', 'admission/stream.lsrk']
+
+The current 31 shared tests ran independently on all four targets. For
+a separate compatibility check I exported the lead and other groups at
+5650b60823 and the updated workers at cb6871ea4b. The joined native
+archive had 1,486 of 1,798 sites approved and the wasm32 examples
+matched. The uninstrumented archive plus the current worker owner
+passed 12 thread, 13 cache and launch, three pipeline and meter, one
+launch adapter and four pipeline adapter tests. All capture comparisons
+matched. This result applies only to the stated combination.
+
+The clean-clone differential check returned zero. Stock and overlay
+each had 166 passing Vulkan tests, one missing-layer failure and 11
+ignored tests. The dependent passed 34 and ignored 13. Its explicit
+parity test and both corpus builds lacked the pinned validator.
+All ten mutation records passed the input checks on 3214567e. An
+independent negative check changed the pin in each record and all ten
+failed validation. The repository check also passed.
+
+The audit refresh of [baseline.json](baseline.json) includes seven
+pairs for 2,048 operations on 4,096-byte payloads. Median seal/open
+time was 242.19 ms for Rust and 299.48 ms for K. Process peak RSS medians
+were 3,088 KiB for both. The shared host remains noisy.

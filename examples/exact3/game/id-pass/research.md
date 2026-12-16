@@ -2,11 +2,13 @@
 
 ## Results
 
-All 134 differential vectors and 33 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The version 2 test report must include exactly the expected suite and cases with their individual statuses. The harness rejected 31 manually seeded mutations. The per-file kmutate runs rejected 335 of 347 changes (267 on `3214567e`, 80 on `9d7587d8`). See `oracle/kmutate.tsv` for the compiler on each row and `mutation-survivors.tsv` for the 12 survivors, including any contract changes outside valid caller inputs.
+All 134 differential vectors and 35 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The version 2 test report must include exactly the expected suite and cases with their individual statuses. The harness rejected 34 manually seeded mutations. The per-file kmutate runs rejected 335 of 347 changes (267 on `3214567e`, 80 on `9d7587d8`). See `oracle/kmutate.tsv` for the compiler on each row and `mutation-survivors.tsv` for the 12 survivors, including any contract changes outside valid caller inputs.
 
 Lean approved 461/923 sites on each of native64 and wasm32. The remaining 462 retain runtime checks. Both production targets built with RUST_TREE and KPORT unset.
 
 The reference and integrated id-pass suites each passed 8 tests. The integrated suite recorded 8 named test threads and 39 distinct K functions. The playtest suite passed 19 tests with 3 named K callers. There were 5,000,000 generated comparisons across 5 families. The checked run used Laser `3214567e`.
+
+The round 2 direct ABI checks supply inconsistent embedded lengths and inspect wrapped handles. Two separate copies of the GPU tests simulate device failure to verify which calls are still required before the device boundary.
 
 ## State and execution
 
@@ -39,15 +41,15 @@ The original dependency copies came from integration d45a2a5d. Base files were c
 
 ## Paired baseline
 
-In 11 paired runs of 100,000 `idp_encode_id` calls, the Rust median was 155,292 ns. K including the ABI took 208,875 ns (1.35 times Rust). Every checksum matched. Maximum resident size was 1,949,696 bytes for the combined process. The samples are in `oracle/bench.txt`. The machine was shared, so small timing differences are inconclusive.
+In 11 paired runs of 100,000 `idp_encode_id` calls, the Rust median was 156,041 ns. K including the ABI took 213,916 ns (1.37 times Rust). Every checksum matched. Maximum resident size was 1,966,080 bytes for the combined process. The samples are in `oracle/bench.txt`. The machine was shared, so small timing differences are inconclusive.
 
 A 256×256 region scan includes lookup, bin creation and ordering. Rust also materializes the public result vector. K returns bins. Registration and the comparisons are outside these timings.
 
 | IDs | Owners | Rust ns | K ns |
 |---:|---:|---:|---:|
-| 1 | 1 | 4739166 | 276167 |
-| 16 | 16 | 2183334 | 269542 |
-| 256 | 256 | 3840958 | 324833 |
-| 1000 | 1000 | 5348042 | 545417 |
-| 4096 | 4096 | 18244833 | 15564083 |
-| 1000 | 37 | 10375458 | 503833 |
+| 1 | 1 | 1363000 | 329167 |
+| 16 | 16 | 1988792 | 309834 |
+| 256 | 256 | 3815375 | 316417 |
+| 1000 | 1000 | 5046375 | 538333 |
+| 4096 | 4096 | 7413334 | 1799000 |
+| 1000 | 37 | 4222791 | 477042 |

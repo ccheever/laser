@@ -6,7 +6,8 @@ fn columns(r: &exact_scene::Revision) -> (Vec<u8>,Vec<u32>,Vec<u32>,Vec<u32>) {
     for word in [h.session,h.revision,h.base] { data.extend(word.to_le_bytes()); }
     let removed:Vec<_>=r.removals.iter().filter(|v| v.table==exact_scene::Table::Node as u32).collect();
     for word in [h.schema as u32,h.generation as u32,h.whole as u32,h.roots,
-        r.nodes.len() as u32,removed.len() as u32,r.children.len() as u32,0] {
+        u32::try_from(r.nodes.len()).expect("node count"),u32::try_from(removed.len()).expect("removal count"),
+        u32::try_from(r.children.len()).expect("child count"),0] {
         data.extend(word.to_le_bytes());
     }
     let mut rects=Vec::new();

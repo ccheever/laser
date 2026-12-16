@@ -17,13 +17,29 @@ faults={"sweep_regions":"false","seal":"Ok(Self::project_table(vec![0,0,3]))","s
         "cluster_intersects":"false","volume_moment":"None","query_core":"Convex::rounded(Vec::new(),0.)"}
 
 def install(src,skip=False):
+    if not skip: provider("geo_bank","geometry/oracle/bank.py").link()
     provider("convex_projection","convex/oracle/project.py").install(src)
     d=src/"geometry"
     provider("mesh_projection","mesh/oracle/integrate.py").install(d/"mesh.rs","group_bridge")
+    # Project one requested item for the remaining typed clients.
+    window=d/"mesh_window.rs"
+    win=window.read_text()
+    assert win.count("self.meshes.iter().map(|mesh| I::read(mesh))")==1
+    window.write_text(win.replace("self.meshes.iter().map(|mesh| I::read(mesh))",
+                                  "(0..self.count(2)).map(|i| I::read(&self.mesh(i)))"))
+    probe=d/"probe.rs"
+    if probe.is_file():
+        import re
+        code=probe.read_text()
+        for field,name in (("hulls","hull"),("meshes","mesh")):
+            code=re.sub(r"table\."+field+r"\[(\d+)\]", r"table."+name+r"(\1)",code)
+        probe.write_text(code)
     here=Path(__file__).resolve().parent/"adapter"
     def body(file):
         text=(here/(file+".rs")).read_text()
         if skip:
+            from routes import instrument
+            text=instrument(file,text)
             if file=="parts":
                 # Replace just mesh contact results, keeping other inputs live.
                 at=text.index("    poly::patch(result.patch)")
@@ -106,6 +122,7 @@ def generated(build,rust,run):
     import shutil
     args=rust()
     data=next(dep for dep in rust(True) if str(dep).startswith("exact_game_data="))
+    shutil.copyfile("geometry/oracle/retained/replay.rs",build/"replay.rs")
     shutil.copyfile("geometry/oracle/generate.rs",build/"generate.rs")
     run(*args,"--extern",data,"--extern","group_bridge=libgroup_bridge.rlib","generate.rs","-o","generate")
     totals=json.loads(run("./generate"))

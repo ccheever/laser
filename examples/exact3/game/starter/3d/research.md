@@ -17,17 +17,18 @@ One million mood transitions, cycling all four input tags. The table gives media
 
 ## Fault injection
 
-The full check runs the fixed edits in oracle/mutations.json. The separate kmutate runs in oracle/sweeps.tsv sampled each implementation file. No sample timed out. Use `kmutate FILE.lsrk --root . --run "python3 oracle/sweep.py FILE.lsrk"` to replay the relevant tests for one file. The sweep selects tests that reach that file and retains their transitive calls. See mutation-survivors.tsv for each equivalent edit.
+The full check runs the fixed edits in oracle/mutations.json. The separate kmutate runs in oracle/sweeps.tsv sampled each implementation file. No sample timed out. For a changed implementation or test, use `kmutate FILE.lsrk --root . --fast "python3 oracle/sweep.py FILE.lsrk" --run 'CARGO_TARGET_DIR=$(mktemp -d "$CARGO_TARGET_DIR/replay.XXXXXX") ./check.sh replay' --max 40 --jobs 2`. The sweep selects tests that reach that file and retains their transitive calls. See mutation-survivors.tsv for each equivalent edit.
 
 | Source | Seeded | Refused | Equivalent |
 |---|---:|---:|---:|
-| game.lsrk | 40 | 38 | 2 |
-| scene.lsrk | 40 | 38 | 2 |
 | assets.lsrk | 40 | 40 | 0 |
-| view.lsrk | 40 | 40 | 0 |
-| launch.lsrk | 22 | 22 | 0 |
+| draw.lsrk | 40 | 36 | 4 |
+| game.lsrk | 40 | 38 | 2 |
 | instances.lsrk | 40 | 38 | 2 |
-turn.lsrk had 38 refusals in 40 attempts. draw.lsrk had 36 refusals in 40 attempts. The original mutation observations used Laser 3214567e49a7c269f30b969994aa3e2fde1541a2.
+| launch.lsrk | 22 | 22 | 0 |
+| scene.lsrk | 40 | 38 | 2 |
+| turn.lsrk | 40 | 38 | 2 |
+| view.lsrk | 40 | 40 | 0 |
 
 The integrated run passed all 9 scenarios. Bypassing ct_turn failed 4. A separate generated comparison used 512 turns and 8,192 floating point cases including both zeros, both infinities, a subnormal and NaNs. Compare by bits except for NaN payloads, which are compared by class. The sweep checks invalid entry contracts separately from the 59 passing K and wasm tests. ABI observations detect an entirely missing entry during the observed run, without proving that every return value is used.
 
@@ -38,3 +39,9 @@ The first CtDraw adapter depended on the global scope running before the rover q
 The generated comparison now includes the two emissive solids and lamp gain across the 8,192 exposure cases. It checks both channel selections against arbitrary intermediate float bits as well. The K suite also tries short name, pose, glow and ID loans. The mutation sweep checks invalid cursor admission with a separate caller.
 
 The final suite passed 61 K tests on each build including wasm32. All nine original scenarios passed with the adapter. The disabled tick control failed four cases. The drive, schema and held run hashes agreed. Five fixed K mutations were rejected. The four sampled edits that survived the draw sweep all grew private scratch arrays without changing any element in use.
+
+## Independent audit rerun
+
+Linux with Laser `3214567e49a7c269f30b969994aa3e2fde1541a2` passed 61 K tests per arm including wasm32. Lean approved 904 sites and retained 140. The full check refused 5 fixed edits. [The audit response](AUDIT-RESPONSE.md) describes the additional comparisons and the work that remains. The paired measurements above are the earlier baseline.
+
+A successful ABI call alone missed a discarded result in the Android review. The harness therefore checks installed function bodies and compares behavior separately. In this crate every restored body compiled.

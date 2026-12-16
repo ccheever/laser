@@ -1,10 +1,10 @@
 {
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "integration": "03cc74283750b2001a8b4a514b5df1dc0ce1eae3",
+  "integration": "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
   "command": "web/oracle/join.py build in GROUPS.tsv order",
   "all": {
     "groups": 42,
-    "assembly": "ok"
+    "assembly": "10 conflicting declarations, first: bindings/vendor/engine/core-eval/vendor/route/codec.lsrk: rtQuoted differs from routing/vendor/route/routing_route.lsrk"
   },
   "seven": {
     "peer_groups": [
@@ -41,6 +41,8 @@
       "chunks/unicode.lsrk",
       "chunks/chunk_diagnostic.lsrk",
       "chunks/chunk_semantic.lsrk",
+      "chunks/vendor/base/digest.lsrk",
+      "chunks/chunk_stream.lsrk",
       "sanitize/sanitize.lsrk",
       "facts/vendor/base/006/text.lsrk",
       "facts/vendor/plan/types.lsrk",
@@ -112,21 +114,20 @@
       "shared/plan_view.lsrk"
     ],
     "sha256": {
-      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "f88560c0bb0074db78e4fa835402449adfe59d43ed1d075fc638a4ad1872a2ad"
+      "webjoined.lsrk": "2872cf29729769fb1e4c51562d8595c5ea8bb414341a72097e6c8bfcbf3ef9d5"
     },
     "native64": {
-      "approved": 6656,
-      "residual": 3522
+      "approved": 6931,
+      "residual": 3649
     },
     "wasm32": {
-      "approved": 6656,
-      "residual": 3522
+      "approved": 6931,
+      "residual": 3649
     },
     "public_functions": {
       "embed": 10,
-      "chunks": 14,
+      "chunks": 19,
       "sanitize": 26,
       "facts": 39,
       "images": 38,
@@ -135,7 +136,7 @@
     },
     "embed": {
       "calls": 189,
-      "bytes": 797485
+      "bytes": 814053
     }
   },
   "pair": {
@@ -152,10 +153,11 @@
       "chunks/chunk_closure.lsrk",
       "chunks/unicode.lsrk",
       "chunks/chunk_diagnostic.lsrk",
-      "chunks/chunk_semantic.lsrk"
+      "chunks/chunk_semantic.lsrk",
+      "chunks/vendor/base/digest.lsrk",
+      "chunks/chunk_stream.lsrk"
     ],
     "sha256": {
-      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
       "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
       "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
       "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
@@ -163,23 +165,23 @@
       "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
       "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "baa24bb266e4f473df6f84c3cccd27cbbd78cd458c279f0d75774d0bf015b7c3"
+      "webjoined.lsrk": "28c5c9460e60a87a1e3357d4fc1d2f66aca85e57e75f4020a089c2b485cd7452"
     },
     "native64": {
-      "approved": 1320,
-      "residual": 855
+      "approved": 1572,
+      "residual": 973
     },
     "wasm32": {
-      "approved": 1320,
-      "residual": 855
+      "approved": 1572,
+      "residual": 973
     },
     "public_functions": {
       "embed": 10,
-      "chunks": 14
+      "chunks": 19
     },
     "embed": {
       "calls": 189,
-      "bytes": 237112
+      "bytes": 252060
     },
     "command": "./check.sh joined"
   }

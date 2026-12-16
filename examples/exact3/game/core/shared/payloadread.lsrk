@@ -1,0 +1,82 @@
+from "data_codec.lsrk" import GDReader, gd_boundary, gd_inspect
+from "mail_ops.lsrk" import GcSpan
+
+// Payloads are ordinary Data readers with no evolution plan.
+// Position and errors are relative to the current section. A caught
+// error leaves the next operation free to use the advanced position.
+pub record GcPayloadCursor:
+	span: GcSpan
+	pos: u32
+
+pub fn gc_outread_begin(span: GcSpan) -> GcPayloadCursor:
+	return GcPayloadCursor(span:, pos: 0)
+
+// 0..10 are the Data scalar kinds, 11 takes size bytes, 12 and 13
+// read a length and count, 14 bytes, 15 str, 16 section, 17 finish.
+// For a successful byte read use span.first + pos - written.
+// The operation result carries the low bits in ty or length in written.
+pub fn gc_outread_read(src: Slice[u8], edit cursor: GcPayloadCursor, op: u32, size: u64) -> GDReader:
+	let p=cursor.span
+	if p.first>src.len or p.count>src.len-p.first or cursor.pos>p.count or op>17:
+		var bad=gd_boundary(src:, pos: 0, op: 0, size: 0)
+		bad.code=9
+		return bad
+	let bytes=src.tail(p.first).take(p.count)
+	if op<=10:
+		let value=gd_inspect(src: bytes, kind: op, pos: cursor.pos)
+		cursor.pos=value.pos
+		return value
+	let r=gd_boundary(src: bytes, pos: cursor.pos, op: op-11, size:)
+	cursor.pos=r.pos
+	return r
+
+pub fn gc_outread_child(src: Slice[u8], edit cursor: GcPayloadCursor, edit child: GcPayloadCursor) -> GDReader:
+	let r=gc_outread_read(src:, edit cursor:, op: 16, size: 0)
+	if r.code==0:
+		child=gc_outread_begin(span: GcSpan(first: cursor.span.first+r.pos-r.written, count: r.written))
+	return r
+
+// Concrete constructor for Delivery's Custom. A game supplies its
+// own sequence of reads and result type, with no shape or encode call.
+pub record GcCustomPayload:
+	tag: u8
+	integer: i32
+	body: GcSpan
+	name: GcSpan
+
+pub fn gc_outread_custom(src: Slice[u8], span: GcSpan, edit storage: Arena[u8], limit: u32, edit result: GcCustomPayload) -> GDReader:
+	facets fuel
+	var outer=gc_outread_begin(span:)
+	var r=gc_outread_read(src:, edit cursor: outer, op: 12, size: 0)
+	if r.code!=0: return r
+	let n=r.written
+	r=gc_outread_read(src:, edit cursor: outer, op: 11, size: as_u64(n))
+	if r.code!=0: return r
+	var tag: u8=0
+	if n!=0: tag=src[span.first+r.pos-n]
+	var child=gc_outread_begin(span:)
+	r=gc_outread_child(src:, edit cursor: outer, edit child:)
+	if r.code!=0: return r
+	let _=gc_outread_read(src:, edit cursor: child, op: 0, size: 0)
+	r=gc_outread_read(src:, edit cursor: child, op: 7, size: 0)
+	if r.code!=0: return r
+	let integer=as_i32(r.ty)
+	r=gc_outread_read(src:, edit cursor: child, op: 17, size: 0)
+	if r.code!=0: return r
+	let body=gc_outread_read(src:, edit cursor: outer, op: 14, size: 0)
+	if body.code!=0: return body
+	let name=gc_outread_read(src:, edit cursor: outer, op: 15, size: 0)
+	if name.code!=0: return name
+	r=gc_outread_read(src:, edit cursor: outer, op: 17, size: 0)
+	if r.code!=0: return r
+	let first=storage.len
+	let count=body.written+name.written
+	for i in 0..<count:
+		var at=body.pos-body.written+i
+		if i>=body.written: at=name.pos-name.written+(i-body.written)
+		if storage.len>=limit or not storage.push(src[span.first+at]):
+			for j in 0..<i: storage.pop()
+			r.code=8
+			return r
+	result=GcCustomPayload(tag:, integer:, body: GcSpan(first:, count: body.written), name: GcSpan(first: first+body.written, count: name.written))
+	return r

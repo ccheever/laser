@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+xml.lsrk	3	1	or	and	refused	1	if x==58 or x==95 or (x>=65 and x<=90) or (x>=97 and x<=122): return true
+xml.lsrk	4	1	x<192	true	refused	1	if x<192: return false
+xml.lsrk	5	1	x<=214 or (x>=216 and x<=246) or (x>=248 and x<=767)	false	refused	1	if x<=214 or (x>=216 and x<=246) or (x>=248 and x<=767): return true
+xml.lsrk	7	1	<=	<	refused	1	if x==8204 or x==8205 or (x>=8304 and x<=8591): return true
+xml.lsrk	7	1	==	!=	refused	1	if x==8204 or x==8205 or (x>=8304 and x<=8591): return true
+xml.lsrk	9	1	or	and	refused	1	if (x>=63744 and x<=64975) or (x>=65008 and x<=65533): return true
+xml.lsrk	15	1	p<s.len	false	refused	1	while p<s.len:
+xml.lsrk	20	1	or	and	refused	1	if not (x==45 or x==46 or (x>=48 and x<=57) or x==183 or (x>=768 and x<=879) or x==8255 or x==8256): return false
+xml.lsrk	27	1	svg_eq(s:,t: b"amp")	true	refused	1	if svg_eq(s:,t: b"amp"): return 38
+xml.lsrk	29	1	svg_eq(s:,t: b"apos")	false	refused	1	if svg_eq(s:,t: b"apos"): return 39
+xml.lsrk	43	1	x>1114111	false	refused	1	if x>1114111: return SVG_NONE
+xml.lsrk	91	1	q.open==SVG_NONE	true	refused	1	if q.open==SVG_NONE:
+xml.lsrk	107	1	s[i]==47	true	refused	1	if s[i]==47:
+xml.lsrk	107	1	s[i]==47	false	refused	1	if s[i]==47:
+xml.lsrk	108	1	==	!=	refused	1	if i+1==s.len or s[i+1]!=62: return 8
+xml.lsrk	124	1	!=	==	refused	1	if i==s.len or (s[i]!=34 and s[i]!=39): return 11
+xml.lsrk	133	1	!=	==	refused	1	if i<s.len and not svg_ascii_space(s[i]) and s[i]!=47 and s[i]!=62: return 13
+xml.lsrk	151	1	not svg_eq(s: s.tail(a).take(b-a),t: s.tail(c).take(d-c))	false	refused	1	if not svg_eq(s: s.tail(a).take(b-a),t: s.tail(c).take(d-c)): return 16
+xml.lsrk	164	1	i<0	false	refused	1	if i<0: return 17
+xml.lsrk	185	1	svg_trim(s: dst.take(q.used),i: start)!=q.used	false	refused	1	if svg_trim(s: dst.take(q.used),i: start)!=q.used: return 19
+xml.lsrk	185	1	svg_trim(s: dst.take(q.used),i: start)!=q.used	true	refused	1	if svg_trim(s: dst.take(q.used),i: start)!=q.used: return 19
+xml.lsrk	194	1	s[p]!=60	true	refused	1	if s[p]!=60: return svg_text(s:,cdata: false,edit q:,edit dst:,edit rows:)
+xml.lsrk	201	1	svg_at(s:,p:,t: b"<?")	false	refused	1	if svg_at(s:,p:,t: b"<?"):
+xml.lsrk	206	1	svg_at(s:,p:,t: b"<!DOCTYPE") or svg_at(s:,p:,t: b"<!doctype")	false	refused	1	if svg_at(s:,p:,t: b"<!DOCTYPE") or svg_at(s:,p:,t: b"<!doctype"):
+xml.lsrk	206	1	or	and	refused	1	if svg_at(s:,p:,t: b"<!DOCTYPE") or svg_at(s:,p:,t: b"<!doctype"):
+xml.lsrk	211	1	j!=end	false	refused	1	if j!=end:
+xml.lsrk	220	1	svg_at(s:,p:,t: b"</")	false	refused	1	if svg_at(s:,p:,t: b"</"): return svg_close(s:,edit q:,edit rows:)
+xml.lsrk	224	1	==	!=	refused	1	if rc==2: return num_bytes(edit dst:,pos: 0,s: b"invalid UTF-8")
+xml.lsrk	227	1	rc==6	false	refused	1	if rc==6: return num_bytes(edit dst:,pos: 0,s: b"a tag name is malformed")
+xml.lsrk	228	1	rc==14	true	refused	1	if rc==14: return num_bytes(edit dst:,pos: 0,s: b"an end tag is never closed")
+xml.lsrk	231	1	==	!=	refused	1	if rc==19: return num_bytes(edit dst:,pos: 0,s: b"text outside the root element")
+xml.lsrk	232	1	==	!=	refused	1	if rc==20: return num_bytes(edit dst:,pos: 0,s: b"a comment is never closed")
+xml.lsrk	235	1	rc==23	false	refused	1	if rc==23: return num_bytes(edit dst:,pos: 0,s: b"the DOCTYPE's internal subset is never closed")
+xml.lsrk	239	1	rc==4	true	refused	1	if rc==4:
+xml.lsrk	248	1	rc==8	true	refused	1	if rc==8: return num_bytes(edit dst:,pos: n,s: b": `/` is not followed by `>`")
+xml.lsrk	249	1	==	!=	refused	1	if rc==9: return num_bytes(edit dst:,pos: n,s: b" has a malformed attribute")
+xml.lsrk	267	1	mode==2	true	refused	1	if mode==2: return svg_decode(s:,start: 0,end: s.len,edit q:,edit dst:)
+xml.lsrk	278	1	==	!=	refused	1	if s[j]==10: q.line+=1
+xml.lsrk	279	1	q.open!=SVG_NONE	false	refused	1	if q.open!=SVG_NONE:
+xml.lsrk	279	1	q.open!=SVG_NONE	true	refused	1	if q.open!=SVG_NONE:

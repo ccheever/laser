@@ -47,7 +47,7 @@ def capture():
     with (crate/'src/tier.rs').open('a') as f: f.write((root/'defaults.rs').read_text())
     for tier in ['2d','3d']:
         src=game/'physics'/tier/'src'
-        for f in ['wire.rs','harvest.rs']: shutil.copyfile(root/f,src/f)
+        for f in ['wire.rs','harvest.rs','edges.rs']: shutil.copyfile(root/f,src/f)
         with (src/'lib.rs').open('a') as f: f.write('\nmod harvest;\n')
     for name in ['candidates.rs','contact_world.rs']:
         replace(name,'windows, Attempt','Attempt')

@@ -85,3 +85,17 @@ fn probe_id_and_prefix() {
     assert!(ev.verdict().is_none());
     assert_eq!(ev.reads().count(), 0);
 }
+
+#[test]
+fn hex_encode() {
+    let bytes = exact_operation::CommitReceipt([0xab; 32]).to_hex();
+    assert_eq!(&bytes, b"abababababababababababababababababababababababababababababababab");
+}
+
+#[test]
+fn hex_decode() {
+    let value = exact_operation::CommitReceipt::from_hex(
+        "ABabABabABabABabABabABabABabABabABabABabABabABabABabABabABabABab",
+    );
+    assert_eq!(value, Some(exact_operation::CommitReceipt([0xab; 32])));
+}

@@ -1,0 +1,120 @@
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote
+
+// Row zero stands for an absent member. End points at the next sibling.
+// Offsets for keys and strings address the decoded byte loan.
+record AtDevicesToken:
+	tag: u32
+	lo: u32
+	hi: u32
+	end: u32
+	bits: u64
+	raw_start: u32
+	raw_end: u32
+
+fn at_devices_parse(s: Slice[u8], edit text: Slice[u8], edit t: Arena[AtDevicesToken], edit cursor: u32) -> u32:
+	facets fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var parents: FixedArray[u32,128]=fixed_new()
+	var stop: FixedArray[u32,1]=fixed_new()
+	var n: u32=0
+	if not t.push(AtDevicesToken(tag: 0, lo: 0, hi: 0, end: 0, bits: 0, raw_start: 0, raw_end: 0)): return 36
+	while true:
+		let tag=base_pull(s:, edit state: st.as_mut_slice())
+		if tag==0 or tag>=16:
+			cursor=st[0]
+			return tag
+		if tag==2 or tag==4:
+			let index=parents[st[1]]
+			var parent=t.at(index)
+			parent.end=t.len
+			parent.raw_end=st[4]
+			t[index]=parent
+			continue
+		if tag==1 or tag==3: parents[st[1]-1]=t.len
+		let lo=n
+		if tag==5 or tag==6:
+			let size=base_unquote(s:, start: st[3], edit next: stop.as_mut_slice(), edit dst: text.tail_mut(n))
+			if size<0: return 36
+			n+=as_u32(size)
+		let bits=as_u64(st[5])|(as_u64(st[6])<<32)
+		let row=AtDevicesToken(tag:, lo:, hi: n, end: t.len+1, bits:, raw_start: st[3], raw_end: st[4])
+		if not t.push(row): return 36
+	return 36
+
+fn at_devices_eq(b: Slice[u8], token: AtDevicesToken, key: Slice[u8]) -> bool:
+	return (token.tag==5 or token.tag==6) and token.hi-token.lo==key.len and b.eq_at(token.lo,key)
+
+fn at_devices_member(b: Slice[u8], t: Arena[AtDevicesToken], parent: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	let row=t.at(parent)
+	if row.tag!=3: return 0
+	var i=parent+1
+	var found: u32=0
+	while i<row.end:
+		if at_devices_eq(b:, token: t.at(i), key:): found=i+1
+		i=t.at(i+1).end
+	return found
+
+fn at_devices_has(b: Slice[u8], t: Arena[AtDevicesToken], parent: u32, key, value: Slice[u8]) -> bool:
+	facets fuel
+	let id=at_devices_member(b:, t:, parent:, key:)
+	return at_devices_eq(b:, token: t.at(id), key: value)
+
+fn at_devices_contains(b: Slice[u8], t: Arena[AtDevicesToken], list: u32, value: Slice[u8]) -> bool:
+	facets fuel
+	let a=t.at(list)
+	if a.tag!=1: return false
+	var i=list+1
+	while i<a.end:
+		if at_devices_has(b:, t:, parent: i, key: b"identifier", value:): return true
+		i=t.at(i).end
+	return false
+
+fn at_devices_allocate(n: u32, edit storage: Arena[u8]) -> bool:
+	facets fuel
+	for i in 0..<n:
+		if not storage.push(0): return false
+	return true
+
+fn at_devices_result(code, n: u32) -> u64:
+	if n==at_devices_bad: return 0xffffffffffffffff
+	return (as_u64(code)<<32)|as_u64(n)
+
+// Display labels follow base 006 oracle/pull_cases.rs.
+fn at_devices_syntax(code, p: u32, edit d: Slice[u8]) -> u32:
+	if code==16: return at_devices_put(edit d:, p:, s: b"EOF while parsing a list")
+	if code==17: return at_devices_put(edit d:, p:, s: b"EOF while parsing an object")
+	if code==18: return at_devices_put(edit d:, p:, s: b"EOF while parsing a string")
+	if code==19: return at_devices_put(edit d:, p:, s: b"EOF while parsing a value")
+	if code==20: return at_devices_put(edit d:, p:, s: b"expected `:`")
+	if code==21: return at_devices_put(edit d:, p:, s: b"expected `,` or `]`")
+	if code==22: return at_devices_put(edit d:, p:, s: b"expected `,` or `}`")
+	if code==23: return at_devices_put(edit d:, p:, s: b"expected ident")
+	if code==24: return at_devices_put(edit d:, p:, s: b"expected value")
+	if code==25: return at_devices_put(edit d:, p:, s: b"invalid escape")
+	if code==26: return at_devices_put(edit d:, p:, s: b"invalid number")
+	if code==27: return at_devices_put(edit d:, p:, s: b"number out of range")
+	if code==28: return at_devices_put(edit d:, p:, s: b"invalid unicode code point")
+	if code==29: return at_devices_put(edit d:, p:, s: b"control character (\\u0000-\\u001F) found while parsing a string")
+	if code==30: return at_devices_put(edit d:, p:, s: b"key must be a string")
+	if code==31: return at_devices_put(edit d:, p:, s: b"lone leading surrogate in hex escape")
+	if code==32: return at_devices_put(edit d:, p:, s: b"trailing comma")
+	if code==33: return at_devices_put(edit d:, p:, s: b"trailing characters")
+	if code==34: return at_devices_put(edit d:, p:, s: b"unexpected end of hex escape")
+	if code==35: return at_devices_put(edit d:, p:, s: b"recursion limit exceeded")
+	return at_devices_bad
+
+fn at_devices_error(s: Slice[u8], code, cursor, start: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var line: u64=1
+	var offset: u32=0
+	for i in 0..<cursor:
+		if s[i]==10:
+			line+=1
+			offset=i+1
+	var p=at_devices_syntax(code:, p: start, edit d:)
+	p=at_devices_put(edit d:, p:, s: b" at line ")
+	p=at_devices_decimal(edit d:, p:, x: line)
+	p=at_devices_put(edit d:, p:, s: b" column ")
+	return at_devices_decimal(edit d:, p:, x: as_u64(cursor-offset))

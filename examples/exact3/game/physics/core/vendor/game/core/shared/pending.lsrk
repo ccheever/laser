@@ -1,0 +1,117 @@
+// The immutable event batch holds payloads. An owner copies the live
+// directory, with its generation, before mutating a checkpoint. Only
+// the active prefix participates in an input loan.
+pub record GcPendingRow:
+	tick: u64
+	player: u8
+	tag: u32
+	view: u32
+	contact: u32
+	payload: u64
+
+pub record GcPendingRows:
+	count: u32
+	limit: u32
+
+pub fn gc_pending_new(limit: u32) -> GcPendingRows:
+	return GcPendingRows(count: 0, limit:)
+
+pub fn gc_pending_at(state: GcPendingRows, edit rows: Arena[GcPendingRow], index: u32, edit row: GcPendingRow) -> bool:
+	requires state.count<=rows.len
+	if index>=state.count: return false
+	row=rows.at(index)
+	return true
+
+// Insertion may grow the backing arena. Replacement is always in
+// range. Use explicit edits for held moves to keep the loan scoped.
+pub fn gc_pending_edit(edit state: GcPendingRows, edit rows: Arena[GcPendingRow], index: u32, insert: bool, row: GcPendingRow) -> bool:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	if index>state.count or row.tag>7 or row.payload==0: return false
+	if insert:
+		if state.count>=state.limit: return false
+		if rows.len==state.count and not rows.push(row): return false
+		for offset in 0..<(state.count-index):
+			let i=state.count-offset
+			let prior=rows.at(i-1)
+			rows[i]=prior
+		state.count+=1
+	else if index==state.count: return false
+	rows[index]=row
+	return true
+
+pub fn gc_pending_remove(edit state: GcPendingRows, edit rows: Arena[GcPendingRow], index: u32) -> bool:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	if index>=state.count: return false
+	state.count-=1
+	for i in index..<state.count:
+		let next=rows.at(i+1)
+		rows[i]=next
+	return true
+
+pub fn gc_pending_clear(edit state: GcPendingRows) -> unit:
+	state.count=0
+
+// Copy to a distinct idle destination that borrows the same batch.
+// Taking the directory empties the source only after the copy succeeds.
+pub fn gc_pending_copy(edit src: GcPendingRows, edit rows: Arena[GcPendingRow], edit dest: GcPendingRows, edit spare: Arena[GcPendingRow], take: bool) -> bool:
+	facets no_gc, fuel
+	requires src.count<=rows.len
+	if dest.count!=0 or src.count>dest.limit: return false
+	for i in 0..<src.count:
+		let row=rows.at(i)
+		if i<spare.len:
+			spare[i]=row
+		else if not spare.push(row): return false
+	dest.count=src.count
+	if take: src.count=0
+	return true
+
+fn gc_pending_consume(edit held: GcPendingRows, edit moves: Arena[GcPendingRow], row: GcPendingRow) -> unit:
+	facets no_gc, fuel
+	requires held.count<=moves.len
+	if row.tag!=3 and row.tag!=7: return
+	var used: u32=0
+	for i in 0..<held.count:
+		let old=moves.at(i)
+		if old.tag==row.tag:
+			if old.tick==row.tick and old.player==row.player and old.view==row.view and (row.tag==3 or old.contact==row.contact): continue
+		moves[used]=old
+		used+=1
+	held.count=used
+
+// Return the number of earlier argument changes, or u32::MAX on
+// refusal. The queue stays sorted with equal ticks in arrival order.
+// Allocation happens before any held move is consumed.
+pub fn gc_pending_push(edit queue: GcPendingRows, edit rows: Arena[GcPendingRow], edit held: GcPendingRows, edit moves: Arena[GcPendingRow], row: GcPendingRow) -> u32:
+	facets no_gc, fuel
+	requires queue.count<=rows.len
+	requires held.count<=moves.len
+	var index: u32=0
+	var rank: u32=0
+	for i in 0..<queue.count:
+		let old=rows.at(i)
+		if old.tick>row.tick: break
+		index+=1
+		if old.tag==4: rank+=1
+	if not gc_pending_edit(edit state: queue, edit rows:, index:, insert: true, row:): return 4294967295
+	gc_pending_consume(edit held:, edit moves:, row:)
+	return rank
+
+// Replace the decoded Arguments payload at its ordered rank after the
+// event owner has stored a validated replacement in the same batch.
+pub fn gc_pending_argument(state: GcPendingRows, edit rows: Arena[GcPendingRow], rank: u32, payload: u64) -> bool:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	if payload==0: return false
+	var seen: u32=0
+	for i in 0..<state.count:
+		var row=rows.at(i)
+		if row.tag!=4: continue
+		if seen==rank:
+			row.payload=payload
+			rows[i]=row
+			return true
+		seen+=1
+	return false

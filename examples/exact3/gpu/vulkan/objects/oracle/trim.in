@@ -1,0 +1,35 @@
+mod eviction {
+    use std::collections::BTreeMap;
+    mod ffi {
+        pub trait Destroy {}
+        impl Destroy for () {}
+    }
+    type Entry<T> = (T, u64);
+    // stock eviction
+
+    #[test]
+    fn remove_in_serial_then_key_order() {
+        let mut seed = 43u64;
+        for n in [0, 1, 31, 32, 33, 34, 41, 64] {
+            for limit in [0, 1, 2, 7, u64::MAX] {
+                let mut q = vec![limit];
+                let mut map = BTreeMap::new();
+                for index in 1..=n {
+                    seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                    let serial = if index % 5 == 1 {
+                        u64::MAX
+                    } else {
+                        (seed >> 32) % 8
+                    };
+                    map.insert(index, ((), serial));
+                    q.push(serial);
+                }
+                let mut answer = q.clone();
+                let removed = evict(&mut map, limit);
+                answer[0] = removed.len() as u64;
+                answer[1..1 + removed.len()].copy_from_slice(&removed);
+                compare!(gv_objects_trim, q, answer, 0);
+            }
+        }
+    }
+}

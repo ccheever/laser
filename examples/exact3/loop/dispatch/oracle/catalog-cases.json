@@ -1,0 +1,25 @@
+{
+  "command": "cargo test --locked --offline -p exact-loop --lib -- hourly::platform_tests::a_linux_row_needs_its_own_processor_budget hourly::platform_tests::publisher_and_reader_need_the_same_hourly_platform hourly::tier_tests::a_blocking_daily_unit_is_refused --test-threads=1",
+  "builds": {
+    "native": {
+      "command": "laser build units.lsrk --release --lean --static-lib libunits.a --emit-abi abi --json",
+      "approved": 3149,
+      "residual": 3049
+    },
+    "wasm32": {
+      "command": "laser build units.lsrk --release --lean --target=wasm32 -o units.wasm --json",
+      "approved": 3149,
+      "residual": 3049
+    }
+  },
+  "passed": [
+    "hourly::platform_tests::a_linux_row_needs_its_own_processor_budget",
+    "hourly::platform_tests::publisher_and_reader_need_the_same_hourly_platform",
+    "hourly::tier_tests::a_blocking_daily_unit_is_refused"
+  ],
+  "refused": {
+    "hourly::platform_tests::a_linux_row_needs_its_own_processor_budget": "settings",
+    "hourly::platform_tests::publisher_and_reader_need_the_same_hourly_platform": "resources",
+    "hourly::tier_tests::a_blocking_daily_unit_is_refused": "definition"
+  }
+}

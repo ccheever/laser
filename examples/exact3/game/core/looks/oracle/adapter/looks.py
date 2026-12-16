@@ -6,6 +6,18 @@ def replace(s,signature,body):
     return s[:start]+'\n        '+body+s[end:]
 
 def route(s):
+    i=s.index("/// An optional look list's projection")
+    j=s.index('#[derive(Clone, Copy)]',i)
+    s=s[:i]+"pub(crate) type Projected = Box<crate::publish::Rows>;\n"+s[j:]
+    s=s.replace('p.state.begin(', 'p.begin(').replace('p.state.prepare()', 'p.prepare()')
+    s=s.replace('p.state.reserve()', 'p.reserve()').replace('projected.state.publish(', 'projected.publish(')
+    i=s.index('        if let Some(projected) = self.projection.as_mut().filter')
+    j=s.index('        self.pending.push(Logged',i)
+    s=s[:i]+"""        if let Some(projected) = self.projection.as_mut() {
+            projected.record(key.1, at.slot, change == Change::Removed,
+                             || self.rows.get(key).unwrap().value.as_any());
+        }
+"""+s[j:]
     s=replace(s,'pub fn ordered_ordinal(','''let Self::Instance {key,..}=self else { return None };
         let r=crate::gc::gc_owner_ordered_ordinal(true,key,channel.as_bytes()).unwrap();
         (r!=0).then_some(r as u32)''')

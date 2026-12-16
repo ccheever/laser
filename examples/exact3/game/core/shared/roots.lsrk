@@ -1,0 +1,109 @@
+from "root_ops.lsrk" import GcClock, GcIdentity, GcLifetime, GcHandle, GcSpan, GcCapture, GcCheckpoint, GcSim, GcHistoryRetirement, gc_history_nil, gc_history_empty, gc_history_retire, gc_history_next_release, gc_history_released, gc_sim_checkpoint, gc_checkpoint_open, gc_checkpoint_drop
+
+// The session lends its existing History pin table. Each live slot
+// owns one pin per populated capture field, including aliased roots.
+pub record GcRootId:
+	session: u64
+	generation: u64
+	slot: u32
+
+pub record GcRootSlot:
+	generation: u64
+	next: u32
+	value: GcCheckpoint
+
+pub record GcRootIndex:
+	session: u64
+	free: u32
+	count: u32
+	draining: bool
+	slot: u32
+	job: GcHistoryRetirement
+
+pub fn gc_roots_new(session: u64) -> GcRootIndex:
+	return GcRootIndex(session:, free: 4294967295, count: 0, draining: false, slot: 0, job: gc_history_retire(gc_history_empty()))
+
+pub fn gc_roots_live(state: GcRootIndex, edit slots: Arena[GcRootSlot], id: GcRootId) -> bool:
+	if id.session!=state.session or id.generation==0 or id.slot>=slots.len: return false
+	let cell=slots.at(id.slot)
+	return cell.generation==id.generation and cell.value.live
+
+// Reserve the directory row before acquiring any pins. A failed
+// capture leaves a reusable, unissued slot and the original pin counts.
+pub fn gc_roots_hold(edit state: GcRootIndex, edit slots: Arena[GcRootSlot], edit pins: Slice[u64], source: GcSim) -> GcRootId:
+	let bad=GcRootId(session: 0, generation: 0, slot: 0)
+	if state.session==0 or state.job.quarantined or state.count==4294967295: return bad
+	if state.free==4294967295:
+		let empty=GcCheckpoint(state: gc_history_empty(), presentation: GcLifetime(stamp: 0), view_edits: 0, trace: GcSpan(first: 0, count: 0), paused: false, live: false)
+		let spare=GcRootSlot(generation: 0, next: 4294967295, value: empty)
+		let at=slots.len
+		if not slots.push(spare): return bad
+		state.free=at
+	let at=state.free
+	if at>=slots.len: return bad
+	let old=slots.at(at)
+	if old.value.live or old.generation==18446744073709551615: return bad
+	let cp=gc_sim_checkpoint(edit pins:, s: source)
+	if not cp.live: return bad
+	let generation=old.generation+1
+	slots[at]=GcRootSlot(generation:, next: 4294967295, value: cp)
+	state.free=old.next
+	state.count+=1
+	return GcRootId(session: state.session, generation:, slot: at)
+
+pub fn gc_roots_open(state: GcRootIndex, edit slots: Arena[GcRootSlot], id: GcRootId, edit pins: Slice[u64], edit serial: u64, edit child: GcSim) -> u32:
+	if state.job.quarantined or not gc_roots_live(state:, edit slots:, id:): return 1
+	return gc_checkpoint_open(edit pins:, edit serial:, cp: slots.at(id.slot).value, edit child:)
+
+// Replace only the queue window after the Queue owner has validated
+// and released an enqueue prefix. A sibling retains its own window.
+pub fn gc_roots_window(state: GcRootIndex, edit slots: Arena[GcRootSlot], id: GcRootId, trace: GcSpan) -> bool:
+	if state.job.quarantined or not gc_roots_live(state:, edit slots:, id:): return false
+	var cell=slots.at(id.slot)
+	var cp=cell.value
+	let old=cp.trace
+	if trace.count>old.count or trace.first<old.first: return false
+	if trace.first-old.first!=old.count-trace.count: return false
+	cp.trace=trace
+	cell.value=cp
+	slots[id.slot]=cell
+	return true
+
+// Invalidate the handle before the first release. Only the provider
+// of the last pin gets a request. Advance after its acknowledgement.
+pub fn gc_roots_drop(edit state: GcRootIndex, edit slots: Arena[GcRootSlot], id: GcRootId) -> bool:
+	if state.draining or state.count==0 or not gc_roots_live(state:, edit slots:, id:): return false
+	var cell=slots.at(id.slot)
+	var cp=cell.value
+	state.job=gc_checkpoint_drop(edit cp:)
+	cell.value=cp
+	slots[id.slot]=cell
+	state.count-=1
+	state.draining=true
+	state.slot=id.slot
+	return true
+
+pub fn gc_roots_next(edit state: GcRootIndex, edit pins: Slice[u64]) -> GcHandle:
+	if not state.draining: return gc_history_nil()
+	var job=state.job
+	let h=gc_history_next_release(edit pins:, edit job:)
+	state.job=job
+	return h
+
+pub fn gc_roots_ack(edit state: GcRootIndex, edit pins: Slice[u64], h: GcHandle, ok: bool) -> bool:
+	if not state.draining: return false
+	var job=state.job
+	let accepted=gc_history_released(edit pins:, edit job:, h:, ok:)
+	state.job=job
+	return accepted
+
+pub fn gc_roots_finish(edit state: GcRootIndex, edit slots: Arena[GcRootSlot]) -> bool:
+	if not state.draining or state.job.quarantined or state.job.next!=13 or state.job.waiting.generation!=0: return false
+	if state.slot>=slots.len: return false
+	var cell=slots.at(state.slot)
+	if cell.generation!=18446744073709551615:
+		cell.next=state.free
+		slots[state.slot]=cell
+		state.free=state.slot
+	state.draining=false
+	return true

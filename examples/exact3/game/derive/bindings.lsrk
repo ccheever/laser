@@ -2,6 +2,15 @@
 // the member ordinals of an earlier look. Duplicate tracks are errors.
 @export_abi
 pub fn gdr_bind(paths: Slice[GdrPath], text: Slice[u8], edit output: Slice[GdrBinding]) -> u32:
+	return gdr_bind_rows(paths:, text:, interned: false, edit output:)
+
+// For a spelling pool larger than one ABI slice, start is the ordinal
+// of the first identical full spelling. The host asks gdr_path on chunks.
+@export_abi
+pub fn gdr_bind_keys(paths: Slice[GdrPath], edit output: Slice[GdrBinding]) -> u32:
+	return gdr_bind_rows(paths:, text: b"", interned: true, edit output:)
+
+fn gdr_bind_rows(paths: Slice[GdrPath], text: Slice[u8], interned: bool, edit output: Slice[GdrBinding]) -> u32:
 	if paths.len!=output.len: return 1
 	var columns: u32=0
 	var looks: u32=0
@@ -11,9 +20,14 @@ pub fn gdr_bind(paths: Slice[GdrPath], text: Slice[u8], edit output: Slice[GdrBi
 	for i in 0..<paths.len:
 		let p=paths[i]
 		let section=p.section
-		if p.start>text.len or p.size>text.len-p.start or section>7: return 1
+		if section>7: return 1
+		var start: u32=0
+		if not interned:
+			if p.start>text.len or p.size>text.len-p.start: return 1
+			start=p.start
+		else if p.size!=0 or p.start>i: return 1
 		if i>0 and paths[i-1].section>section: return 1
-		let name=text.tail(p.start).take(p.size)
+		let name=text.tail(start).take(p.size)
 		if not gd_utf8(name): return 1
 		var c=GdrComponent(code: 0, index: 0, category: gdr_class(section), engine: 0, tracked: 0, id: 0)
 		if gdr_engine(section): c.engine=1
@@ -34,7 +48,10 @@ pub fn gdr_bind(paths: Slice[GdrPath], text: Slice[u8], edit output: Slice[GdrBi
 				c.tracked=1
 			for j in 0..<i:
 				let prev=paths[j]
-				if prev.section<4 or prev.size!=p.size or not text.eq_at(prev.start,name): continue
+				if prev.section<4: continue
+				if interned:
+					if prev.start!=p.start: continue
+				else if prev.size!=p.size or not text.eq_at(prev.start,name): continue
 				let first=output[j]
 				c.code=2
 				if section==5:

@@ -83,3 +83,10 @@ delivery	bytes>1048576	bytes>=1048576
 delivery	c>102	c>103
 viewport	(cells&4294967295)==1	cells==1
 delivery	return pa_flag(tag==pa_development_linked())	return pa_flag(tag!=pa_development_linked())
+scans	if n<2: return pos	if n<3: return pos
+surface	var links: FixedArray[u32, 48]	var links: FixedArray[u32, 8]
+delivery	bytes>1048576	bytes>1048577
+viewport	cell%as_u64(cols)	cell%as_u64(rows)
+scans	if j+1<n and	if j+1<=n and
+surface	if cmp==0: return false	if false: return false
+surface	if top>32 or (node	if top>33 or (node

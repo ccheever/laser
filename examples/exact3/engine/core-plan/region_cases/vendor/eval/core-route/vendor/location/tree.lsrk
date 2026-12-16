@@ -39,6 +39,7 @@ fn loc_parse(edit a: Slice[u32], s: u32) -> u32:
     depth=loc_depth(a: a, v: parent)+1
     url=loc_val(a: a, e: link)
   if loc_failed(a): return 0
+  a[19]=nodes
   return loc_validate(edit a: a, nodes: nodes)
 
 fn loc_open(edit a: Slice[u32], s: u32, frag: bool) -> u32:
@@ -66,11 +67,18 @@ fn loc_encode_node(edit a: Slice[u32], v: u32) -> u32:
 fn loc_url(edit a: Slice[u32], nodes: u32, frag: bool) -> u32:
   facets no_gc, fuel
   if nodes==0 or loc_failed(a): return 0
-  var n=loc_len(a: a, s: nodes)
-  while n>0:
-    n-=1
-    if loc_encode_node(edit a: a, v: loc_byte(a: a, s: nodes, i: n))==0: return 0
+  // Finish children in ascending outlet order, including caller-supplied hooks.
   let root=loc_byte(a: a, s: nodes, i: 0)
+  var v=root
+  var next=loc_head(a: a, xs: loc_outlets(a: a, v: v))
+  while v!=0 and not loc_failed(a):
+    if next!=0:
+      v=loc_val(a: a, e: next)
+      next=loc_head(a: a, xs: loc_outlets(a: a, v: v))
+    else:
+      if loc_encode_node(edit a: a, v: v)==0: return 0
+      next=loc_next(a: a, e: loc_source(a: a, v: v))
+      v=loc_owner(a: a, v: v)
   if frag and loc_fragment(a: a, v: root)!=0:
     return loc_concat(edit a: a, s: loc_concat(edit a: a, s: loc_spelling(a: a, v: root), t: loc_lit(edit a: a, b: b"#")), t: loc_fragment(a: a, v: root))
   return loc_spelling(a: a, v: root)

@@ -1,0 +1,21 @@
+{
+  "args": [
+    "--exact",
+    "paint_edit::tests::seeded_unbound_theme_misses_a_published_shadow_reader"
+  ],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "results": {
+    "stock-web": {
+      "sha256": "f5af69fd485e98d4d30cecdf61ec450273be57fa62061925c17d0f9b80813d07",
+      "passed": 50,
+      "failed": 0
+    },
+    "web": {
+      "sha256": "708528814552efd2179f7412ae5e2d8384ebbaab089134ada22bd3fe0fdd4a5e",
+      "passed": 50,
+      "failed": 0
+    }
+  },
+  "note": "Direct isolated sandbox runs. Stock binary includes four filtered oracle tests. Linked binary runs the original library test."
+}

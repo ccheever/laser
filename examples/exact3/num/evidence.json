@@ -18,7 +18,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "vendored_base": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866  007/text.lsrk",
   "laser_sha256": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
-  "library_sha256": "baee92b5cc6be77a56b65ded25be4e2ee5d8249673602c1d34265b9d69fde3f5",
+  "library_sha256": "fd889a61e66145dc152c7045ad78932c366e30390fc9862da4ce54e1ff44df43",
   "command": "./check.sh",
   "rung": 3,
   "rungs": {
@@ -31,20 +31,21 @@
       ],
       "lean": {
         "native64": {
-          "approved": 337,
-          "total": 528,
-          "residual": 191
+          "approved": 358,
+          "total": 561,
+          "residual": 203
         },
         "wasm32": {
-          "approved": 337,
-          "total": 528,
-          "residual": 191
+          "approved": 358,
+          "total": 561,
+          "residual": 203
         }
       },
-      "wasm_bytes": 39486
+      "wasm_bytes": 42740
     },
     "2": {
       "commands": [
+        "python3 oracle/sweep.py",
         "bash oracle/stock.sh",
         "bash oracle/harvest.sh",
         "laser test literals.lsrk --target=native64 --json",
@@ -62,6 +63,11 @@
         },
         "custom": {
           "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        },
+        "debug_flags": {
+          "passed": 7,
           "failed": 0,
           "ignored": 0
         },
@@ -84,35 +90,25 @@
         ],
         "sha256": "dd3f8c4a9ab3ba34473780c9b628853da872c07ed848e61b6d899da7bb1640b6"
       },
-      "three_arm_literal_vectors": 149,
-      "literal_sha256": "042304b1ecf7554c374a0f0c9e20ecb7cdd53e2bcf43e0c286cfef4b6ef6ce69",
-      "direct_tests": 41,
-      "mutations_refused": 118,
-      "kmutate": {
-        "initial_laser_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-        "plan_sweep": {
-          "laser_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "files": [
-            "piece.lsrk",
-            "records.lsrk"
-          ],
-          "results": "oracle/plan-sweep.tsv",
-          "sha256": "f76fb024d0a753571a56ca83c4c62e43d6974c06cae30d4c5c883186ba2c8ca9",
-          "retested_and_refused": 3,
-          "sampled": 40,
-          "refused": 37
-        },
-        "initial_results": "oracle/kmutate.tsv",
-        "sha256": "88569966370f0c960a6fdea77931a9d056141d3e6b13ed4a4f4d210c5d9325db",
-        "sampled": 292,
-        "outcomes": {
-          "SURVIVED": 56,
-          "refused": 235,
-          "timeout": 1
-        },
-        "equivalent": 8,
-        "retested_and_refused": 49
+      "three_arm_literal_vectors": 206,
+      "literal_sha256": "a97ac09276e4597d1a0ea63a6484de3541f4632a126fd264cfc8f77e08438995",
+      "direct_tests": 43,
+      "mutations_refused": 128,
+      "text_sweep": {
+        "manifest": "oracle/text-sweep.json",
+        "manifest_sha256": "829518a4eb5599d8aa1de2e9b468571ae9622e3b9296c394e577c062810a46d3",
+        "sampled": 40,
+        "refused": 39,
+        "equivalent": 1
       },
+      "live_mutation_inputs": {
+        "oracle/mutate.py": "5f5f697160bc6c82bbb85cd90c1baf9a051744b26f1daeca1985202b67baacae",
+        "oracle/kmutate.tsv": "88569966370f0c960a6fdea77931a9d056141d3e6b13ed4a4f4d210c5d9325db",
+        "oracle/plan-sweep.tsv": "f76fb024d0a753571a56ca83c4c62e43d6974c06cae30d4c5c883186ba2c8ca9",
+        "mutation-survivors.tsv": "0bde4bbf51ce0f525590ea007f2b4ad3e6f17b97125db6b75b6d80fc2517456f",
+        "oracle/replay.mjs": "caf5d382d74b360a5d4f040548c41ce6f53c32ef287992be299bc8b738727801"
+      },
+      "mutation_program_sha256": "cf8088bbed4241148c8fe89f2bc1622c7c23981483db706d4942ab01a8d8505a",
       "mutations": {
         "original-1": "test_num_calendar",
         "original-2": "test_num_calendar",
@@ -180,6 +176,16 @@
         "error-style": "test_num_invalid_diagnostic",
         "error-align": "test_num_invalid_diagnostic",
         "error-scalar": "test_num_invalid_diagnostic",
+        "debug-precision": "test_num_oracle_149",
+        "debug-plus": "test_num_oracle_150",
+        "debug-width": "test_num_debug_options",
+        "debug-hex": "test_num_oracle_152",
+        "debug-zero": "test_num_oracle_153",
+        "debug-count": "test_num_debug_options",
+        "debug-indent": "test_num_debug_indent",
+        "debug-align": "test_num_debug_options",
+        "debug-scalar": "test_num_debug_options",
+        "debug-tail": "test_num_oracle_205",
         "sweep-27-date-39": "test_num_name_bounds",
         "sweep-40-date-50": "test_num_name_bounds",
         "sweep-48-decimal-66": "test_num_subtract_live_limbs",
@@ -216,7 +222,7 @@
         "sweep-192-piece-52": "test_num_oracle_138",
         "sweep-204-piece-80": "test_num_oracle_138",
         "sweep-205-piece-82": "test_num_oracle_139",
-        "sweep-208-text-18": "test_num_oracle_146",
+        "sweep-208-text-18": "test_num_debug_options",
         "sweep-225-text-84": "test_num_oracle_102",
         "sweep-228-text-85": "test_num_oracle_102",
         "sweep-233-text-103": "test_num_oracle_103",
@@ -226,7 +232,7 @@
         "sweep-254-writer-8": "test_num_prefix_bounds",
         "sweep-257-writer-18": "test_num_exact_blob",
         "sweep-259-writer-32": "test_num_oracle_142",
-        "sweep-260-writer-32": "test_num_oracle_141",
+        "sweep-260-writer-32": "test_num_debug_options",
         "sweep-268-writer-49": "test_num_invalid_modes_and_size",
         "sweep-272-writer-54": "test_num_invalid_modes_and_size",
         "plan-sweep-21": "test_num_piece_payload_edges",
@@ -234,7 +240,7 @@
         "plan-sweep-129": "test_num_plan_short_tail"
       },
       "native_and_wasm_vectors_each_normal_and_forced": 1837619,
-      "forced_checks_emitted": 422,
+      "forced_checks_emitted": 443,
       "native_additional": {
         "css_tuples": 20000,
         "basis_points": 20000,
@@ -243,6 +249,7 @@
         "debug": 80,
         "template_writes": 30000,
         "utf8": 131072,
+        "debug_fields": 6144,
         "float_writes": 10,
         "decimals": 2000000,
         "templates": 1000000,
@@ -264,11 +271,58 @@
         "color_edges": 2,
         "exact-num": 17,
         "custom": 8,
+        "debug_flags": 7,
         "limits": 1
       },
       "failed": 0,
       "ignored": 0,
       "adapter_probes": 116,
+      "result_changes_detected": 116,
+      "entries_checked": 41,
+      "entry_substitutions_refused": [
+        "Debug.Exponent",
+        "Debug.Fixed",
+        "Debug.ParseFloatError",
+        "Debug.Shortest",
+        "Debug.Shortest32",
+        "Debug.ShortestDebug",
+        "Display.Exponent",
+        "Display.Fixed",
+        "Display.ParseFloatError",
+        "Display.Shortest",
+        "Display.Shortest32",
+        "Piece.Rc",
+        "Piece.Shortest",
+        "Piece.Shortest32",
+        "Piece.String",
+        "Piece.bool",
+        "Piece.char",
+        "Piece.i32",
+        "Piece.i64",
+        "Piece.isize",
+        "Piece.ref",
+        "Piece.str",
+        "Piece.u16",
+        "Piece.u32",
+        "Piece.u64",
+        "Piece.u8",
+        "Piece.usize",
+        "civil",
+        "css_f32",
+        "css_f64",
+        "css_percent",
+        "fill",
+        "fill_into",
+        "is_css_number",
+        "js",
+        "parse_f32",
+        "parse_f64",
+        "push_js",
+        "push_text",
+        "roundtrip_basis_points",
+        "text"
+      ],
+      "fixed_debug_discard_refused": 1,
       "rust_bypasses_detected": 116,
       "dependent_sensitivity": [
         "fast-window decimal_window refused",

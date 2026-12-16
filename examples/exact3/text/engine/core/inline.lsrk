@@ -1,0 +1,34 @@
+// Private stack of live inline boxes. The host lends the backing store.
+// A short loan returns -2 before changing any row. The low word commits
+// the stack prefix and the high word requests an empty paint position
+// (1 for plain, 2 for decorated) immediately before a closing edge.
+pub record TeInlineOpen:
+	node: u32
+	generation: u32
+	decorated: u32
+	position: u64
+
+@export_abi
+pub fn te_inline_update(edit rows: Slice[TeInlineOpen], depth, tag, node, generation: u32, paint: bool, position: u64) -> i64:
+	facets no_gc, fuel
+	if depth>rows.len or tag==0 or tag>8: return -1
+	if tag==1:
+		if depth==rows.len: return -2
+		var decorated: u32=0
+		if not paint or (depth>0 and rows[depth-1].decorated!=0): decorated=1
+		rows[depth]=TeInlineOpen(node:, generation:, decorated:, position:)
+		return as_i64(depth)+1
+	if tag==2:
+		var at=depth
+		while at>0:
+			at-=1
+			let row=rows[at]
+			if row.node==node and row.generation==generation:
+				if position>0 and row.position==position-1:
+					return ((as_i64(row.decorated)+1)<<32)|as_i64(at)
+				return as_i64(at)
+	return as_i64(depth)
+
+@export_abi
+pub fn te_inline_place(kind: u32, outside: bool) -> bool:
+	return kind==4 and outside

@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+ceiling.lsrk	26	1	==	!=	refused	7	if v==0 and 20-n>=min_digits: break
+ceiling.lsrk	26	1	v==0 and 20-n>=min_digits	true	refused	8	if v==0 and 20-n>=min_digits: break
+ceiling.lsrk	46	1	==	!=	refused	9	if code==1:
+ceiling.lsrk	70	1	code==3	true	SURVIVED	7	if code==3:
+ceiling.lsrk	104	1	==	!=	SURVIVED	8	if winner==0: return 0

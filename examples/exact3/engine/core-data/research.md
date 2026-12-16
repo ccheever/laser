@@ -854,3 +854,136 @@ the scratch target path in a generated comment.
 The separate checks succeeded. The final combined npm run check passed
 in 52.96 seconds, including all 22 budget cases, the issue check and
 2,288 references with zero errors and zero unchecked.
+
+## Fourth audit, December 15
+
+[observed] The integration head was aa4e82d684. The independent
+review found no wrong answers in its 37 edge cases or its million
+generated images. It showed that the overlay could ignore a K result
+and still pass. In a second local reproduction the two repinned Rust
+callers ignored the altered order and both tests passed. That is now
+a failure of the gate. See AUDIT-RESPONSE.md for the full controls.
+
+### Kept image names
+
+The previous implementation re-read every preceding name. A valid
+sorted image now costs at most one comparison per adjacent pair.
+At the first decrease K finishes framing, then heap-orders offsets
+in the key column of the caller's index. Extracting equal maxima
+rejects a duplicate, including equal strings at different offsets.
+Distinct inputs get their key column back from the length prefixes.
+This takes O(n log n) comparisons in the disordered case, including
+equal-prefix costs within each comparison. It uses the existing five
+u32 words per entry and allocates nothing else for duplicate detection.
+Rejection need not restore scratch. The caller publishes no entry until
+the validation succeeds.
+
+[observed] The new comparison uses EXKP version 1 with eight-byte
+unknown names and nine-byte Number values. The two sizes occupy 220,008
+and 522,508 bytes. Both implementations reject every input. Rust can
+reject the first name against an empty Plan. K validates all framing
+before the first Plan lookup. This is a real remaining cost. The test
+preallocates 80,000 and 190,000 bytes of row scratch for K. It excludes
+Plan conversion, fixture construction and buffer allocation. One timing
+pair consists of a K call and the average of 256 Rust calls to resolve
+short timings. The order rotates. Each group drops a warmup pair.
+The audit's 418 ms and 77 ms are separate observations with different
+builds and machine load. They do not supply a paired speedup.
+
+### Correctness and ownership
+
+[observed] Live reservation, member permutation and directory setup
+propagate allocation refusal on fallible paths. The quota probe and the
+two adapter failure modes leave the ticket table readable. The owner
+headers, terminal buffers, snapshots, key cloning and several API paths
+that have no error channel still include infallible allocations.
+No general out-of-memory result or multi-gigabyte input equivalence
+is claimed. Ordinary byte slices use u32 lengths. Generated owner
+methods reject slices over i32::MAX. The global image cap is 512 KiB.
+
+[observed] The poll adapter previously always stopped a full sequence.
+At the boundary Rust's own arithmetic now supplies the checked panic.
+If overflow checks are off, action 3 selects the wrapping increment in K.
+The probes check both opposite combinations of debug assertions and
+overflow checks. Comparing only a successful timestamp would miss a
+change to the stored Value after a panic.
+
+[inferred] Update 7 can lend the index as an editable slice across
+the heap calls. This avoids a second buffer or hash collision policy.
+The proof still needs checks for recovered offsets. Explicit copying
+between public Rust values and K rows remains costly. A borrowed edit
+within K cannot supply a reference from an exported owner or invoke
+an arbitrary caller's Turn. I reran all ten negative examples in
+BLOCKERS.md and the positive private-operation control. The same limits
+hold. No new language change is proposed. See the existing target-sized integer RFC and the
+[arena budget experiment](arena-budget.rfc.md). The brief excludes reviewers and remote commands,
+so Astra 6.3, Fable and Neon seats remain open.
+
+
+### Release comparisons
+
+[observed] The clean archive 1299733d44 passed ./check.sh all. Pilot, sanitized
+native and optimized native each passed 352 tests. Wasm passed
+117 portable tests and 352 full tests. All 84 permanent edits
+were refused. The original and installed builds matched 38 fixed
+observations. The release comparison matched 21 million generated
+cases in 21 families with shared inputs. The overlay passed 10
+core-data and 32 core-fetch tests. Each of 112 bindings has an early
+return and a result or state control. The dependent only exercises
+cd_failure_new. Lean approved 2,655 sites in the data library with
+1,572 residual checks, 70 with 50 residual in the Book owner and
+136 with 63 residual in the directory. The standalone K archive built
+without Rust sources or lane variables.
+
+Each interval below is a 95% percentile bootstrap on the median
+of paired K/Rust time ratios, 10,000 resamples with seed 42. The
+first table shows median times for the nine pairs per image case.
+
+| Entries | Name order | Rust ns | K ns | K / shipping Rust |
+|---:|---|---:|---:|---:|
+| 4,000 | ascending | 10 | 79,000 | 7900.000 [6429.200, 8782.333] |
+| 4,000 | descending | 10 | 992,834 | 110314.889 [67383.400, 181569.444] |
+| 9,500 | ascending | 9 | 152,625 | 16958.333 [16930.556, 16981.556] |
+| 9,500 | descending | 9 | 1,669,666 | 185518.444 [184717.556, 591240.385] |
+
+The alternate arms use the wide-index Rust deadline tree, direct Rust
+Sample replacement and the sorted Rust ticket vector. The shipping
+arms use the original deadline module, Book and Data.target. The
+clock retains a 72-byte Rust entry. A deadline round uses 100,000
+updates and reads. At 64 and 4,096 leaves the two Rust trees occupy
+3,088 and 196,624 bytes each. K occupies 9,616 and 203,152 bytes.
+
+| Work per round | Pairs | K / shipping Rust | K / alternate Rust |
+|---|---:|---:|---:|
+| Poll, 200,000 beats | 15 | 1.641 [1.602, 1.712] | same baseline |
+| Deadlines, 64 leaves | 16 | 1.607 [1.527, 1.788] | 2.120 [1.914, 2.360] |
+| Deadlines, 4096 leaves | 16 | 1.483 [1.387, 1.582] | 1.805 [1.743, 2.095] |
+| Object, 2000 keys | 9 | 3.130 [3.042, 3.300] | same baseline |
+| Object, 20000 keys | 9 | 4.019 [1.803, 9.557] | same baseline |
+| Terminal, 20,000 replacements | 16 | 3.654 [3.445, 6.069] | 3.683 [3.464, 6.078] |
+| Lookups, 64 tickets | 15 | 1.364 [1.287, 1.553] | 2.129 [1.754, 2.808] |
+| Lookups, 4096 tickets | 15 | 2.603 [2.320, 3.643] | 2.399 [1.634, 3.633] |
+
+The terminal header occupies 64 bytes with the K handle,
+128 for the shipping path and 96 for the direct sample. The fixed
+owner layouts cost 6,512 bytes for CdBook and 4,336 for CdDirectory.
+The directory wrapper is 40 bytes. A K live row takes 104 bytes,
+the sorted vector uses 104 bytes per row and shipping map fields
+take 112 bytes per entry. The observed shipping capacities were
+112 and 7168. These numbers omit allocator overhead, control
+bytes, scratch serialization and peak RSS.
+
+[inferred] Keep Rust. These pairs do not establish parity. Directory
+measurements omit construction and removal. Integrated Book timing
+still needs callback execution, resource publication, family cloning
+and owner traffic in the same turn. Profile those costs separately.
+An early Plan lookup during framing could short-circuit unknown names.
+Check all valid, duplicate and late-invalid images again after any
+such change.
+
+[observed] The repository-wide npm run check reached its 60-second
+limit in the reference scan on both attempts (60.12 s and 60.01 s).
+The budgets, 22 cap tests and issue format checks passed. Running
+python3 -B ref-check separately verified 337 LLP documents and 2,371
+references in 66,342 files with zero errors or unchecked references.
+The clean crate check itself passed.

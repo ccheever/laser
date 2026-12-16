@@ -9,8 +9,8 @@ field limit	if field>=data:	if field>data:
 negation	tag: VM_NEGATE,	tag: VM_NEW_NUMBER,
 peek	if op!=VM_OP_JUMP_IF_NONE: stack.pop()	if op==VM_OP_JUMP_IF_NONE: stack.pop()
 jump limit	s.a>limit	s.a>=limit
-callback jump	s.a>as_u64(f.end)	s.a>=as_u64(f.end)
-callback start	a<as_u64(s.pos)	a<=as_u64(s.pos)
+callback jump	s.a>f.end	s.a>=f.end
+callback start	a<s.pos	a<=s.pos
 frame limit	a>=as_u64(locals.len)	a>as_u64(locals.len)
 underflow	count>as_u64(depth)	count>=as_u64(depth)
 native props	count: a*%2	count: a*%1
@@ -20,7 +20,7 @@ source	let source=s.b	let source=s.a
 charge	tag: VM_STEPS, a: 1	tag: VM_STEPS, a: 2
 first refusal	if f.next==0:	if f.next!=0:
 iteration	if f.next<f.len:	if f.next<=f.len:
-filter sharing	and n==f.len:	and n!=f.len:
+filter sharing	and as_u64(n)==f.len:	and as_u64(n)!=f.len:
 frame shape	stack.len-s.base!=1	stack.len-s.base!=0
 missing result	if reply==0: return vm_trap(edit io:, code: VM_NO_RESULT	if reply!=0: return vm_trap(edit io:, code: VM_NO_RESULT
 pagination	if op>=VM_OP_MORE_RESOURCE:	if op>VM_OP_MORE_RESOURCE:
@@ -30,3 +30,22 @@ borrowed pair	child: VM_ROOT_ITEM, y:	child: VM_CHILD, y:
 saved caller	caller_end=inner.caller	caller_end=s.base
 saved output	output_end=inner.first	output_end=kept.len
 number sign	tag: VM_NEW_NUMBER, a: ins.number	tag: VM_NEW_NUMBER, a: ins.number & 0x7fffffffffffffff
+audit field mask	let field=s.a&as_u64(65535)	let field=s.a&as_u64(32767)
+audit concat refusal	if reply==0: return vm_trap(edit io:, code: VM_TOO_LONG	if reply==2: return vm_trap(edit io:, code: VM_TOO_LONG
+audit checked multiply	count: a*%2	count: a*2
+audit trim boundary	while stack.len>mark:	while stack.len>mark+1:
+audit drop local	as_u64(locals.len)<=f.locals+%2	as_u64(locals.len)<f.locals+%2
+audit comparison opcode	num=op-VM_OP_LT+5	num=op-VM_OP_LT+4
+audit arity	code: VM_ARGUMENTS, pc: s.pc, detail: count	code: VM_ARGUMENTS, pc: s.pc, detail: as_u64(depth)
+audit map end	if s.a>reply:	if s.a>=reply:
+audit scope detail	detail: a&as_u64(65535)	detail: a
+audit rollback	vm_trim(edit stack:, mark: f.caller)	let depth=stack.len\n\t\tvm_trim(edit stack:, mark: depth)
+wide pc	let pc=(io[2]&0xffffffff00000000)|as_u64(ins.pc)	let pc=as_u64(ins.pc)
+wide pos	s.pos=io[1]	s.pos=as_u64(as_u32(io[1]))
+wide next	s.pos=io[8]	s.pos=as_u64(as_u32(io[8]))
+wide jump	s.pos=s.a	s.pos=as_u64(as_u32(s.a))
+wide callback	len: io[6], next: io[7]	len: as_u64(as_u32(io[6])), next: as_u64(as_u32(io[7]))
+live frame	io[10]=f.extent	io[10]=f.list
+live values	io[n]=kept.at(i)	io[n]=0
+live ancestor	io[n]=p.right	io[n]=p.left
+live left	io[n]=s.left	io[n]=s.right

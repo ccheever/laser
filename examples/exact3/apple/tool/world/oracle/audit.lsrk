@@ -1,0 +1,14 @@
+// Rust strings and framed markers are well-formed by construction.
+// A corrupt input loan must still be refused at the exported boundary.
+pub fn test_at_world_audit_loans() -> bool:
+	facets fuel
+	var d: FixedArray[u8,256]=fixed_new()
+	let bad: i64= -4294967296
+	if at_world_symbols(s: b"\xff",edit d: d.as_mut_slice())!=bad: return false
+	if at_world_audit(s: b"ok",ranges: b"",markers: b"\x01",edit d: d.as_mut_slice())!=bad: return false
+	if at_world_audit(s: b"ok",ranges: b"",markers: b"\x01\x00\x00\x00\xff",edit d: d.as_mut_slice())!=bad: return false
+	return at_world_audit(s: b"ok",ranges: b"",markers: b"\x00\x00\x00\x00",edit d: d.as_mut_slice())==0
+
+pub fn test_at_world_symbol_end() -> bool:
+	facets fuel
+	return at_world_symbol(b"00 ")==0 and at_world_symbol(b"00 T ")==5

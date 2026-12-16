@@ -1,16 +1,15 @@
 type Names = Vec<(String, (&'static str, Option<Shape>))>;
 #[derive(Default)]
 struct Registry {
-    keys: Vec<u8>,
-    ends: Vec<u32>,
     rows: Names,
     sorted: Vec<u32>,
 }
 
 fn path(owner: &str, id: u64, variant: bool) -> Result<String, String> {
-    let mut bytes = buffer(owner.len(), 24)?;
-    let n = k::gw_key(&mut bytes, owner.as_bytes(), id, variant).unwrap();
-    Ok(written(bytes, n))
+    let mut dst = [0; 32];
+    let prefix: &[u8] = if owner.is_empty() { b"" } else { b"@" };
+    let n = k::gw_key(&mut dst, prefix, id, variant).unwrap();
+    Ok(expanded(&dst[..n as usize], &[(owner, 0)]))
 }
 fn key(id: u64) -> String {
     path("", id, false).unwrap()
@@ -24,25 +23,19 @@ impl Registry {
         shape: Option<&Shape>,
     ) -> Result<(), String> {
         extent(self.rows.len(), 3)?;
-        let row = extent(self.rows.len(), 1)?;
-        let count = extent(self.sorted.len(), 0)?;
-        let end = extent(self.keys.len(), key.len())?;
-        extent(name.len(), 0)?;
-        self.keys.extend(key.as_bytes());
-        self.ends.push(end);
-        self.sorted.push(0);
-        let at = k::gw_index(&self.keys, &self.ends, &mut self.sorted, count, row).unwrap();
-        if at == u32::MAX {
+        let Some(at) = exact_game_web::wide::insert(&mut self.sorted, &key, |i| &self.rows[i].0)
+        else {
             self.rows.push((key, (name, shape.cloned())));
             return Ok(());
-        }
-        self.sorted.pop();
-        self.ends.pop();
-        self.keys.truncate(*self.ends.last().unwrap() as usize);
-        let (held, was) = &mut self.rows[at as usize - 1].1;
+        };
+        let (held, was) = &mut self.rows[at].1;
         match k::gw_collision(
-            held.as_bytes(),
-            name.as_bytes(),
+            b"",
+            if exact_game_web::wide::compare(held, name) == 0 {
+                b""
+            } else {
+                b"x"
+            },
             was.is_some(),
             shape.is_some(),
             was.as_ref() == shape,
@@ -50,19 +43,12 @@ impl Registry {
         .unwrap()
         {
             code @ (1 | 2) => {
-                let mut dst = buffer(
-                    extent(key.len(), held.len())? as usize,
-                    extent(name.len(), 128)? as usize,
-                )?;
-                let n = k::gw_clash(
-                    &mut dst,
-                    code,
-                    held.as_bytes(),
-                    name.as_bytes(),
-                    key.as_bytes(),
-                )
-                .unwrap();
-                return Err(written(dst, n));
+                let mut dst = [0; 192];
+                let n = k::gw_clash(&mut dst, code, b"@", b"%", b"~").unwrap();
+                return Err(expanded(
+                    &dst[..n as usize],
+                    &[(held, 0), (name, 0), (&key, 0)],
+                ));
             }
             3 => *was = shape.cloned(),
             _ => {}
@@ -82,7 +68,7 @@ impl Registry {
             let req = k::gw_visit(tag, count, cursor).unwrap();
             match req as u32 {
                 0 => break,
-                1 => match k::gw_declare(tag, name.as_bytes(), map.is_some()).unwrap() {
+                1 => match k::gw_declare(tag, prefix(name), map.is_some()).unwrap() {
                     0 => {}
                     1 => self.put(key(id), name, node.shape())?,
                     role @ (2 | 3) => {
@@ -151,7 +137,6 @@ impl<'a> Loan<'a> {
             _ => (0, "", 0),
         };
         extent(len, 2)?;
-        extent(name.len(), 0)?;
         Ok((tag, arg, id, name, extent(len, 0)?))
     }
     fn shape(self) -> Option<&'a Shape> {
@@ -173,10 +158,7 @@ impl<'a> Loan<'a> {
     }
 }
 fn sidecar(registration: &Registration, more: &[Shape]) -> Result<Names, String> {
-    let mut registry = Registry {
-        ends: vec![0],
-        ..Default::default()
-    };
+    let mut registry = Registry::default();
     for list in registration.lists().iter().copied().map(Some).chain([None]) {
         let (cols, looks, res) = list.map_or((0, 0, 0), |l| {
             (l.columns.len(), l.looks.len(), l.resources.len())

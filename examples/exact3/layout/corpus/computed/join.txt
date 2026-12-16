@@ -11,6 +11,8 @@ decimal.lsrk
 vendor/corpus/keywords.lsrk
 vendor/corpus/engine.lsrk
 tracks.lsrk
+vendor/layout/unit/types.lsrk
+vendor/layout/unit/lib.lsrk
 projection.lsrk
 percentage.lsrk
 controls.lsrk

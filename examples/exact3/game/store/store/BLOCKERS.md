@@ -1,6 +1,13 @@
 # Store group on 3214567e
 
-Run `"$LASER" check file.lsrk` on each snippet independently.
+Run `"$LASER" check repro/NAME.lsrk` independently on each file. Each row below has one principal missing capability. The counts are entire files held at partial, including K-backed operations, with the inventory count in parentheses.
+
+| Rust path | Lines held at partial | Missing capability | Reproducer |
+|---|---:|---|---|
+| game/store/src/lib.rs | 904 (905) | Move a downstream generic Bundle member into a typed page | [bundle](repro/bundle.lsrk) |
+| game/store/src/column.rs | 867 (868) | Keep a typed allocation pinned for the lifetime of an escaping row loan | [loan](repro/loan.lsrk) |
+
+The [hook](repro/hook.lsrk) example isolates the additional dispatch limit shared by both files. Private named functions can select a fixed K body. Component implementations and destructors are supplied by downstream Rust crates.
 
 ## Typed guards and slot lifetime
 
@@ -51,3 +58,5 @@ The valid-input replays cannot observe a loosened `requires row<stamps.len`. I w
 I wanted to use `from "listed.lsrk" import gs_listed_register` directly from the schema owner. The native build reported `owner dependencies must contain only public records and imports`. The owner check resolves the named imports against the published listing module in scratch. GsBase is imported from the unchanged fields module. Registered schema offsets do not supply concrete type authority. See NOTES.md for the remaining required operations.
 
 The merged portable library at compiler 3214567e has 484 approved and 169 residual sites per target. The pre-merge library had 487 and 169. These graphs have different functions. The new lead baseline without this lane's additions has 460 and 158. The group's standalone graph grew from 223 to 267 approved. No same-source loss was observed. Compare the lead's oracle/records.py graph with the prior one and see research.md before treating a change in the combined total as a compiler regression.
+
+The history prototype tried `return gs_update(edit dst: stamps.as_mut_slice(), row:, value:)` with an owner field `stamps: Arena[u64]`. The native owner build returned `LSR0107 unknown Arena method as_mut_slice`. I wanted an exclusive temporary view of the owned word range. I used indexed arena reads and writes, fixed local arrays for the portable transitions and a copied word for the marks reader. The remaining pinned-memory problem concerns actual component references.
