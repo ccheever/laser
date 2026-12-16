@@ -937,7 +937,9 @@
     ],
     "commands": [
       "ses_cli_not_saved",
-      "ses_cli_edits_not_saved"
+      "ses_cli_edits_not_saved",
+      "ses_cli_clock",
+      "ses_cli_clock_time"
     ]
   },
   "inputs": {
@@ -987,17 +989,17 @@
     "verdict.lsrk": "a8bbea549132e6afaa5a6cf122a0226cd826c1ebf0d16a0d7f376675249181a5",
     "visit.lsrk": "4588f557f5c3dc29b0cf38d265a354443ba303a457fb59384c5f3707f77fc97d"
   },
-  "sha256": "a9d38465f389e7b219bc37bdb760163dd8dd053355c8dc3d86cbc6fe3ff6fa80",
+  "sha256": "7ad2396dfeda0957a25b8669ffe473adedb9347452b8e2f295ef1be7fdfc61a9",
   "native64": {
-    "approved": 8949,
-    "residual": 5452
+    "approved": 8967,
+    "residual": 5454
   },
   "wasm32": {
-    "approved": 8949,
-    "residual": 5452
+    "approved": 8967,
+    "residual": 5454
   },
   "artifacts": {
-    "libsession.a": 1896302,
-    "session.wasm": 1556706
+    "libsession.a": 1897258,
+    "session.wasm": 1557477
   }
 }

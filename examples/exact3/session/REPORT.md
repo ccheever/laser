@@ -90,6 +90,10 @@ comparison completed. No file reached rung 3.
 
 ## Results
 
+* The eighteen-group clock build passed 4,640 tests each on native
+  O3, ASan/UBSan, Pilot and wasm32. The library has 8,967 Lean
+  approvals and 5,454 residual checks on each width. The replay
+  includes both additional close buffer assertions.
 * The clock and close build matched 98 captures and passed 102
   tests on native O3, ASan/UBSan, Pilot and wasm32. Lean approved
   78 sites and retained 24 runtime checks on each width. All 44

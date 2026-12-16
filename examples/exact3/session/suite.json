@@ -19,7 +19,7 @@
     "launch": 121,
     "driver": 264,
     "inspect": 198,
-    "commands": 42
+    "commands": 102
   },
   "commands": [
     "$LASER test suite.lsrk --pilot-fuel 300000000 --json",
@@ -868,7 +868,9 @@
     ],
     "commands": [
       "ses_cli_not_saved",
-      "ses_cli_edits_not_saved"
+      "ses_cli_edits_not_saved",
+      "ses_cli_clock",
+      "ses_cli_clock_time"
     ]
   },
   "inputs": {
@@ -918,16 +920,16 @@
     "verdict.lsrk": "a8bbea549132e6afaa5a6cf122a0226cd826c1ebf0d16a0d7f376675249181a5",
     "visit.lsrk": "4588f557f5c3dc29b0cf38d265a354443ba303a457fb59384c5f3707f77fc97d"
   },
-  "sha256": "a9d38465f389e7b219bc37bdb760163dd8dd053355c8dc3d86cbc6fe3ff6fa80",
+  "sha256": "7ad2396dfeda0957a25b8669ffe473adedb9347452b8e2f295ef1be7fdfc61a9",
   "shared": "5a974ae9121871e50ceebb3c5ad4b747b4ab48aa296f7d7dcd3daea7a603da7c",
-  "replay_sha256": "0295465ec090e66e4f8bc3186ccf41cfcbe7cb370b9a34d44d5b302bf6b97db8",
-  "group_passed": 4525,
+  "replay_sha256": "6c58a5c31bf072f012a961fc5305af1c3a17216451ee4c9031cf605772a6fe9f",
+  "group_passed": 4585,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "group_wasm": 4525,
-  "passed": 4580,
-  "wasm": 4580
+  "group_wasm": 4585,
+  "passed": 4640,
+  "wasm": 4640
 }
