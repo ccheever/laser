@@ -1,0 +1,52 @@
+// One candidate per step preserves first-match selection. Both names
+// are UTF-8 by construction at the Rust &str boundary.
+@export_abi
+pub fn ga_choose(name, candidate: Slice[u8], named: bool) -> bool:
+	if not named: return true
+	return name.len==candidate.len and candidate.eq_at(0,name)
+
+// Constructor requests and completion order. Only a successful completion
+// may consume the next one-shot operation.
+@export_abi
+pub fn ga_make(done: u32, assets,digest: bool) -> u32:
+	if done==0:
+		if assets: return 2
+		return 1
+	if done==1 or done==2:
+		if digest: return 3
+		return 4
+	if done==3: return 4
+	if done==4: return 5
+	if done==5: return 6
+	return 0
+
+@export_abi
+pub fn ga_host_facts(x,y,scale,left,top,right,bottom: f32) -> GaFacts:
+	return GaFacts(status: 0, x:, y:, scale:, top:, right:, bottom:, left:)
+
+@export_abi
+pub fn ga_pointer(x,y: f32) -> GaPoint:
+	return GaPoint(x: f32_to_f64(x), y: f32_to_f64(y), origin: 0.0, ratio: 1.0, view: 0)
+
+@export_abi
+pub fn ga_device(id: i32, removed: bool) -> u32:
+	if id<0 and not removed: return 0
+	return as_u32(id)
+
+@export_abi
+pub fn ga_axis(axis,bits: u32) -> u32:
+	return gs_pad_standard_axis(vertical: axis==1 or axis==3, bits:)
+
+// The ring owns the schedule. The host lends the slots for arbitrary
+// Copy values and clones only the handle.
+@export_abi
+pub fn ga_ring(capacity,written: u64) -> GaRing:
+	var cap=capacity
+	if cap==0: cap=1
+	var lost: u64=0
+	if written>cap: lost=written-cap
+	return GaRing(capacity: cap, slot: written%cap, lost:, overwrite: written>=cap)
+
+@export_abi
+pub fn ga_observe(commands,picture: bool) -> bool:
+	return commands or picture

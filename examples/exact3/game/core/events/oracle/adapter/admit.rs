@@ -22,18 +22,17 @@ impl Input {
         )
         .unwrap();
         assert_eq!(result.status, 0, "admit {result:?}");
-        let mut r = Reader::new(&dst[..result.length as usize]);
+        let out = &dst[..result.length as usize];
+        let mut r = Reader::new(out);
         self.tick = tick;
         self.pending.held = Vec::decode(&mut r).unwrap();
         *self.presses_mut() = Vec::decode(&mut r).unwrap();
         self.pending.contacts = Vec::decode(&mut r).unwrap();
-        self.anchors.primary = Vec::decode(&mut r).unwrap();
-        #[cfg(exact_game_two_contacts)]
-        {
-            self.anchors.slots = Vec::decode(&mut r).unwrap();
-        }
-        #[cfg(not(exact_game_two_contacts))]
-        assert_eq!(r.u32().unwrap(), 0);
+        // K reads its two anchor lists back into the rows it declares.
+        let at = r.position();
+        let (anchors, end) = Anchors::parse(out, at, 0, true).unwrap();
+        self.anchors = anchors;
+        r.take(end - at).unwrap();
         for edges in [&mut self.pressed, &mut self.released] {
             edges.clear();
             for _ in 0..r.len().unwrap() {

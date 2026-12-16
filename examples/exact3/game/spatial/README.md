@@ -2,7 +2,8 @@
 
 There are two paths. The native batch entry owns a complete index over
 projected rows for one call. The integrated view uses K for geometry,
-cells, membership, traversal and nearest selection over reusable loans. The table gives the correspondence, including interfaces still
+cells, membership, traversal, nearest selection and ray delivery over
+reusable loans. The table gives the correspondence, including interfaces still
 waiting for the engine. Function names use the prefix `game_space_`.
 See coverage.csv for the evidence and remaining work per file.
 
@@ -59,14 +60,17 @@ output and 11 invalid row or margin. Projection uses 12 for extent and
 ## Integrated view
 
 The engine lends component values and ordered entity handles. It retains
-the revision log, generic Reader borrows, the reverse entry locations
+the revision log, generic Reader borrows, entry and spot backing storage
 and authoritative save and rollback state. K chooses refresh, rebuild,
 reshape and move actions. It orders marked indices, handles duplicate
-rows, tests filters, and orders result pairs. Rust still orchestrates
-query callbacks, first-hit delivery and reverse membership updates.
+rows, tests filters, and orders result pairs. Rust still drives the
+shared query rounds and appends to the caller’s independent result lists.
 
 | Integrated operation | K entry and storage |
 |---|---|
+| Ray delivery | `contacts.lsrk` sorts borrowed SpaceContact rows by the total order of distance bits and then by entity ID. First-hit selection uses numeric equality, including opposite zero signs. `query.lsrk` clips each offer, narrows the point and distance and builds signed normals for both query paths. |
+| Occupied coordinates | `axis.lsrk` keeps sorted SpaceBin rows, requests more backing when necessary, maintains counts, compares axes and returns occupied bounds. It also repairs the reverse position of a displaced member. |
+| Capability | `capability.lsrk` selects refresh, snapshot, restore, invalidation and save actions. It applies debug seeds. Rust registers the engine resource, owns its borrows and executes the selected operation. |
 | Dense and sparse slots, key removal, row loan | `table.lsrk` chooses placement, growth, probe repair, order and relayout. Each place points to borrowed Members. |
 | Member runs, mask order, edit cost | `member_ops.lsrk` selects the insertion point, reuse, relocation and visitor spans. The private declarations stay visible to the original Rust tests. |
 | Range, fallback, ring, ray and jobs | `rounds.lsrk` clips and budgets a range, advances value cursors, orders jobs and selects which request reads a cell. |
@@ -135,7 +139,9 @@ The primary Rust suites run again with K bindings disabled. The count
 credits a normal pass only if the same executable and test then fail at a
 disabled binding. The graph control also returns default binding results
 to exercise the caller's error handling. The secondary adapter runs and
-two ignored steering tests are reported separately. The index still owns
+two ignored steering tests are reported separately. Five additional controls
+disable one entry at a time by returning its default value. The original
+brute-scan test must fail for each one. The index still owns
 debug counter accumulation and supplies member references. K decides the
 cell order, equality of queued and grouped keys, costs and pruning.
 
@@ -151,6 +157,23 @@ implementation file including the data and math modules. Set `MUTATION_SEED=3` f
 stems as arguments. Use `active` to sample the definitions selected by `oracle/base.py`. Captures, logs and compiler output stay in the target
 directory. See research.md for the sample size and interpretation.
 
+### Borrowed rows and caller-defined shapes
+
+`oracle/contacts.sh` imports the contact record and operations into a
+separate K module, checks the version 2 per-entry report and repeats
+those tests in the library join. The repeated names count once. Input
+keys include raw NaN payloads, both zero signs, subnormals and infinities.
+The delivery driver compares ordinary float results by bits and computed
+NaNs by class.
+
+`oracle/caller.sh` harvests the four original candidate cases. K reads
+the translation, scale, half extents and optional world matrix. It
+constructs each caller-defined ball or point and checks its ordered
+nearest results on both the candidate loan and a full scan. The two
+seeded runs compare through the first wrong answer, which the normal
+implementation must reject. This covers a closed reader projection.
+Generic downstream queries still need the engine.
+
 ### Nearest selection under the work bound
 
 The selection replay builds the full 1,000 or 64,000 rows in a K arena
@@ -164,6 +187,6 @@ counts. K repeats the ExactEach fault and checks that it exceeds the
 bound. This replay covers selection.rs. General batch callbacks and
 arbitrary edit histories remain partial.
 
-Scaffolding excluded from coverage totals includes 1,426 physical lines
-under oracle/adapter including patch context, and 4,636 other lines
+Scaffolding excluded from coverage totals includes 1,760 physical lines
+under oracle/adapter including patch context, and 5,141 other lines
 under oracle including generators, tests, launchers and mutation tables.

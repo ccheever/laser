@@ -28,7 +28,7 @@ scope of each claim. The other groups retain their Rust implementations
 during this check.
 
 * Lean approved 5 sites and retained 3 checks.
-* All three arms replayed 541 fixed and seeded vectors and 74 distinct observations. The generated comparison ran 1,000,000 inputs.
+* All three arms replayed 541 fixed and seeded vectors and 75 distinct observations. The generated comparison ran 1,000,000 inputs.
 * The check rejected 20 targeted changes and 7 skipped calls.
 * The independent kmutate sweep rejected 74 of 75 changes.
 * File-host passed 1007 tests and SQLite passed 56.

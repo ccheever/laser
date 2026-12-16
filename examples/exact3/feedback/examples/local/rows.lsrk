@@ -1,0 +1,11 @@
+pub record Span:
+	first: u32
+	count: u32
+pub record Entry:
+	span: Span
+	id: u32
+
+pub fn put(edit rows: Slice[Entry], i, id: u32) -> bool:
+	if i>=rows.len: return false
+	rows[i]=Entry(span: Span(first: i, count: 1), id:)
+	return true

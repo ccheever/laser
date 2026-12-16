@@ -72,18 +72,6 @@ record SvgTransform:
 	e: f32
 	f: f32
 
-record SvgDD:
-	h: f64
-	l: f64
-
-record SvgReduced:
-	q: u32
-	x: SvgDD
-
-record SvgTrig:
-	s: SvgDD
-	c: SvgDD
-
 record SvgBox:
 	x: f32
 	y: f32

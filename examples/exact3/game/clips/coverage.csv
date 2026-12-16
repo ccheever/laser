@@ -5,29 +5,29 @@ game/clips/examples/indexed_fixture.rs,12,example,partial,2,examples.lsrk,K enco
 game/clips/examples/indexed_run.rs,87,example,partial,2,indexed_run.lsrk indexed_fixture.lsrk examples.lsrk,K reads the embedded model and samples all 64 poses using the indexed provider. K schedules the CLI and computes the time per frame. The host still drives and formats the report.
 game/clips/examples/indexed_wasm.rs,8,example,partial,2,indexed_run.lsrk indexed_fixture.lsrk,K exports full model evaluation on Wasm through the checked status and output slot ABI. The plain three-argument symbol remains external.
 game/clips/src/blend.rs,426,src,partial,2,blend.lsrk wide.lsrk,"Winner, fade, weight quantization, two-word clock, rescaling, folding and clip mapping. Rust still traverses channels, world queries and markers."
-game/clips/src/clip.rs,708,src,partial,2,clip.lsrk curves.lsrk interpolation.lsrk,"Key checks, cubic bounds, frame packing, lookup and weighted mixing. Rust stores the draft and channels and runs the Data codec."
+game/clips/src/clip.rs,708,src,partial,2,draft_rows.lsrk draft.lsrk directory.lsrk clip.lsrk curves.lsrk interpolation.lsrk,"K orders markers stably and validates channels, names, complete key runs, cubic bounds, marker limits and roots. Rust retains owned drafts and Data encoding."
 game/clips/src/curves.rs,30,src,complete,3,curves.lsrk interpolation.lsrk,"K requests callback indices, selects held and interpolated values and blends up to three weighted samples. The adapter only carries requested records and flags."
 game/clips/src/frame.rs,155,src,partial,2,frame.lsrk,"K owns single-run and synchronized snapshot positions and the moving predicate. Rust captures the components, stores entries and iterates them."
 game/clips/src/interpolation.rs,22,src,complete,3,interpolation.lsrk,"Both readers call K for linear, cubic, quaternion and ignored-tangent paths. The Rust macro is absent from the adapter."
 game/clips/src/lib.rs,178,src,partial,2,lib.lsrk,Four component identifiers and storage roles. Rust registers the types and supplies development fault settings.
-game/clips/src/library.rs,377,src,partial,2,library.lsrk,"Name hashes, line and triangle selection and clamped weights. Rust stores, validates, sorts and serializes the library."
+game/clips/src/library.rs,377,src,partial,2,library.lsrk named.lsrk directory.lsrk space.lsrk,"K sorts both name directories, handles duplicates and collisions, searches ids and validates every space against the clip rows before evaluating weights. Rust retains shared Contents, typed diagnostics and Data encoding."
 game/clips/src/motion.rs,255,src,partial,3,motion.lsrk wide.lsrk,"K constructs, checks, evaluates and retargets springs. Canonical byte replay is independent. The adapter retains generic Data reflection and typed diagnostics."
-game/clips/src/play.rs,442,src,partial,2,play.lsrk,"Run folding, phase, marker order and refusal on short buffers. Rust retains root motion and world queries."
+game/clips/src/play.rs,442,src,partial,2,play.lsrk walk_rows.lsrk walk.lsrk,"K advances two-limb travel across seams and turns, requests marker ticks, schedules event delivery and accumulates root deltas. Rust supplies the dynamic event sink and invokes World queries and transforms."
 game/clips/src/refusal.rs,170,src,partial,2,refusal.lsrk,45 typed delivery signatures and ordered arguments including nested bodies and float bits. Rust still formats and raises errors.
-game/clips/src/sample.rs,151,src,partial,2,sample.lsrk wide.lsrk,Clamped sample and exact two-limb cursor. Rust owns Sampled views and dispatch.
-game/clips/tests/alloc.rs,118,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/clips/tests/blends.rs,409,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/clips/tests/bounds.rs,301,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/clips/tests/clips.rs,588,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/clips/tests/common/indexed.rs,203,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/src/sample.rs,151,src,partial,2,sample.lsrk wide.lsrk reader.lsrk draft_rows.lsrk,K now seeks and samples resident named channels from typed rows with the two-limb cursor. Rust holds borrowed Sampled views over multiple owned clips.
+game/clips/tests/alloc.rs,118,test,untouched,0,,Incomplete replay. Calls to the host allocator while the World advances.
+game/clips/tests/blends.rs,409,test,untouched,0,,Incomplete replay. Crossfade transitions on registered Playing and Fading rows.
+game/clips/tests/bounds.rs,301,test,untouched,0,,Incomplete replay. Decode malformed nested Clip data through its reflected reader.
+game/clips/tests/clips.rs,588,test,untouched,0,,Incomplete replay. Multi-clip sampling over retained channels and reference curves.
+game/clips/tests/common/indexed.rs,203,test,untouched,0,,Incomplete replay. Constructing the complete joint and track model in its asset record.
 game/clips/tests/common/key_forms.rs,140,test,replayed,2,curves.lsrk interpolation.lsrk,All 384 sampled prefix blends plus raw invalid and four-entry cases. Unmodified tests exercise the indexed bridge.
-game/clips/tests/common/mod.rs,342,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/clips/tests/common/table.rs,303,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/clips/tests/cost.rs,103,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/clips/tests/edges.rs,1292,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/clips/tests/frame.rs,120,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/clips/tests/indexed.rs,226,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/clips/tests/measure.rs,48,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/clips/tests/refusal_text.rs,150,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/clips/tests/release.rs,262,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/clips/tests/world.rs,352,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/clips/tests/common/mod.rs,342,test,untouched,0,,Incomplete replay. Setup and ticks for the game that owns these saved playback components.
+game/clips/tests/common/table.rs,303,test,untouched,0,,Incomplete replay. Generating every named sample for the table before the K word digest.
+game/clips/tests/cost.rs,103,test,untouched,0,,Incomplete replay. Host timing of steady ticks on an initialized simulation.
+game/clips/tests/edges.rs,1292,test,untouched,0,,"Generated blends, keys and springs cover float boundaries. Full replay still needs the World runs and the ignored threaded collision search."
+game/clips/tests/frame.rs,120,test,untouched,0,,Incomplete replay. Capturing world components into a frame for later sampling.
+game/clips/tests/indexed.rs,226,test,untouched,0,,Incomplete replay. Matching named and indexed representations for every generated hierarchy.
+game/clips/tests/measure.rs,48,test,replayed,2,reader.lsrk draft_rows.lsrk sample.lsrk curves.lsrk interpolation.lsrk,"Replay uses the original three-channel fixture, all cursor modes, times and five repetitions. K selects y and every returned sample is compared by bits. Instant stays on the host."
+game/clips/tests/refusal_text.rs,150,test,untouched,0,,Incomplete replay. Retained construction errors with their exact development display.
+game/clips/tests/release.rs,262,test,untouched,0,,Incomplete replay. Invoking rustc on release visibility probes and inspecting diagnostics.
+game/clips/tests/world.rs,352,test,untouched,0,,"Incomplete replay. Save, restore and subsequent events on an actual game simulation."

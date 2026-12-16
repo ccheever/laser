@@ -1,0 +1,152 @@
+record ClDiagnosticsBranch:
+  id: u32
+  depth: u32
+
+record ClDiagnosticsSite:
+  id: u32
+  paint: u32
+  first: u32
+  count: u32
+  token: u32
+
+// A match arm binding shadows a derive for the whole view match.
+// Expression scopes, in contrast, shadow it only in the bound operand.
+fn cl_diagnostics_shadow(d: Slice[u8], id: u32) -> bool:
+  facets no_gc, fuel
+  var i=id
+  while i>0:
+    let k=cl_wl_kind(d:, i:)
+    if k==81: return cl_diagnostics_find(d:, root: i, kind: 82, name: id)!=0
+    if k==63: return false
+    if k==5 and cl_wl_same(d:, i:, j: id): return true
+    if k==6:
+      var j=i+1
+      while j<cl_wl_end(d:, i:):
+        if cl_wl_kind(d:, i: j)==14 and cl_diagnostics_find(d:, root: j, kind: 15, name: id)!=0 and not cl_wl_is(d:, i: id, s: b"_"): return true
+        j=cl_wl_end(d:, i: j)
+    if cl_diagnostics_find(d:, root: i, kind: 15, name: id)!=0:
+      if k!=14 or cl_wl_kind(d:, i: cl_wl_up(d:, i:))!=6: return true
+    i=cl_wl_up(d:, i:)
+  return false
+
+fn cl_diagnostics_leaves(d: Slice[u8], attr: u32, edit named: Arena[u32], edit colours: Arena[ClDiagnosticsSwatch]) -> bool:
+  facets no_gc, fuel
+  let first=colours.len
+  var stack: Arena[ClDiagnosticsBranch]=arena_new(0)
+  if not stack.push(ClDiagnosticsBranch(id: cl_wl_val(d:, i: attr), depth: 4)): return false
+  while stack.len>0:
+    let top=stack.at(stack.len-1)
+    stack.pop()
+    let i=top.id
+    let depth=top.depth
+    let k=cl_wl_kind(d:, i:)
+    if k==31:
+      if not cl_diagnostics_swatches(d:, id: i, first:, template: false, edit named:, edit colours:): return false
+    else if k==44:
+      var j=i+1
+      while j<cl_wl_end(d:, i:):
+        if cl_wl_kind(d:, i: j)==45 and not cl_diagnostics_swatches(d:, id: j, first:, template: true, edit named:, edit colours:): return false
+        j=cl_wl_end(d:, i: j)
+    else if k==34 or k==35 or k==46:
+      if k!=46 and not stack.push(ClDiagnosticsBranch(id: cl_wl_child(d:, i:, k: 2), depth:)): return false
+      if not stack.push(ClDiagnosticsBranch(id: cl_wl_child(d:, i:, k: 1), depth:)): return false
+    else if k==39 or k==41:
+      if not stack.push(ClDiagnosticsBranch(id: cl_wl_val(d:, i:), depth:)): return false
+    else if depth>0 and (k==36 or (k==32 and not cl_diagnostics_shadow(d:, id: i))):
+      var kind: u32=63
+      if k==36: kind=81
+      let def=cl_diagnostics_find(d:, root: 0, kind:, name: i)
+      if def==0: continue
+      var body=def+1
+      while body<cl_wl_end(d:, i: def) and cl_wl_kind(d:, i: body)==82:
+        body=cl_wl_end(d:, i: body)
+      if body<cl_wl_end(d:, i: def) and not stack.push(ClDiagnosticsBranch(id: body, depth: depth-1)): return false
+  return true
+
+fn cl_diagnostics_site(d: Slice[u8], site: ClDiagnosticsSite, edit seen: Arena[ClWlKey], edit sites: Arena[ClDiagnosticsSite]) -> bool:
+  facets no_gc, fuel
+  let found=cl_wl_mark(d:, i: site.id, name: site.id, code: 3, edit seen:)
+  if found==1: return true
+  return found==0 and sites.push(site)
+
+fn cl_diagnostics_token(d: Slice[u8], id: u32, implicit: bool, named: Arena[u32], edit colours: Arena[ClDiagnosticsSwatch], edit seen: Arena[ClWlKey], edit sites: Arena[ClDiagnosticsSite]) -> bool:
+  facets no_gc, fuel
+  if implicit:
+    let role=cl_wl_sub(d:, i: id, kind: 97)
+    if role==0 or not cl_wl_in(d:, i: role, s: b"CanvasText|label|secondary-label|FieldText|Canvas|background|grouped-background|secondary-background|secondary-grouped-background|Field|separator|opaque-separator"): return true
+  else:
+    var found=false
+    for i in 0..<named.len:
+      var j=id+1
+      while j<cl_wl_end(d:, i: id):
+        if cl_wl_kind(d:, i: j)==96 and cl_wl_same(d:, i: j, j: named.at(i)): found=true
+        j=cl_wl_end(d:, i: j)
+    if not found: return true
+  let name=d.tail(cl_wl_start(d:, i: id)).take(cl_wl_len(d:, i: id))
+  var offset: u32=0
+  if cl_diagnostics_starts(s: name, prefix: b"-exact-"): offset=7
+  var i: u32=1
+  var value: u32=0
+  var token: u32=1
+  while i<cl_wl_end(d:, i: 0):
+    if cl_wl_kind(d:, i:)==98:
+      let exact=cl_wl_same(d:, i:, j: id)
+      if exact and cl_wl_x(d:, i:)!=0: token=2
+      if value==0 and (exact or cl_wl_is(d:, i:, s: name.tail(offset))): value=cl_wl_val(d:, i:)
+    i=cl_wl_end(d:, i:)
+  if value==0: return true
+  let lo=cl_wl_start(d:, i: value)
+  if not colours.push(ClDiagnosticsSwatch(lo:, hi: lo+cl_wl_len(d:, i: value), white: false)): return false
+  return cl_diagnostics_site(d:, site: ClDiagnosticsSite(id:, paint: 1, first: colours.len-1, count: 1, token:), edit seen:, edit sites:)
+
+fn cl_diagnostics_one_scheme(d: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var colours: Arena[ClDiagnosticsSwatch]=arena_new(0)
+  var sites: Arena[ClDiagnosticsSite]=arena_new(0)
+  var named: Arena[u32]=arena_new(0)
+  var seen: Arena[ClWlKey]=arena_new(0)
+  var accent: Arena[u32]=arena_new(0)
+  var rows: Arena[u32]=arena_new(0)
+  let size=cl_wl_end(d:, i: 0)
+  for i in 1..<size:
+    if cl_wl_kind(d:, i:)==94 and cl_wl_is(d:, i:, s: b"exactSurface"): return 0
+  for i in 1..<size:
+    if cl_wl_kind(d:, i:)==95 and not cl_diagnostics_token(d:, id: i, implicit: true, named:, edit colours:, edit seen:, edit sites:): return CL_NONE
+  if not accent.push(0): return CL_NONE
+  for i in 1..<size:
+    let k=cl_wl_kind(d:, i:)
+    var inherited=accent.at(cl_wl_up(d:, i:))
+    if (k==1 and cl_wl_is(d:, i:, s: b"svg")) or (k>=10 and k<=13): inherited=2
+    if inherited==2 or (k!=1 and k!=21):
+      if not accent.push(inherited): return CL_NONE
+      continue
+    var fill=cl_wl_raw(d:, i:, s: b"background-color")
+    if k==1:
+      rows.clear()
+      if cl_warnings_width_rows(d:, i:, edit r: rows)==CL_NONE: return CL_NONE
+      fill=cl_warnings_width_last(d:, r: rows, s: b"background-color")
+    if fill!=0: inherited=as_u32(cl_wl_y(d:, i: fill)!=0)
+    if not accent.push(inherited): return CL_NONE
+    var j=i+1
+    while j<cl_wl_end(d:, i:):
+      let id=j
+      j=cl_wl_end(d:, i: j)
+      if cl_wl_kind(d:, i: id)!=20: continue
+      let name=d.tail(cl_wl_start(d:, i: id)).take(cl_wl_len(d:, i: id))
+      if cl_wl_raw(d:, i:, s: name)!=id: continue
+      let paint=cl_diagnostics_paint(name)
+      if paint==0: continue
+      let first=colours.len
+      if not cl_diagnostics_leaves(d:, attr: id, edit named:, edit colours:): return CL_NONE
+      if colours.len==first: continue
+      if inherited==1 and cl_same(a: name, b: b"color"):
+        var white=true
+        for a in first..<colours.len:
+          if not colours.at(a).white: white=false
+        if white: continue
+      let site=ClDiagnosticsSite(id:, paint:, first:, count: colours.len-first, token: 0)
+      if not cl_diagnostics_site(d:, site:, edit seen:, edit sites:): return CL_NONE
+  for i in 1..<size:
+    if cl_wl_kind(d:, i:)==95 and not cl_diagnostics_token(d:, id: i, implicit: false, named:, edit colours:, edit seen:, edit sites:): return CL_NONE
+  return cl_diagnostics_render(d:, colours:, sites:, edit dst:)
+

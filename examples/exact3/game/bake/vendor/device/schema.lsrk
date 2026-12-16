@@ -1,0 +1,334 @@
+// One-based type ids. Field positions below are zero based.
+// gd_meta rows: mode, arity, table offset, native/web case counts, name.
+// gd_cases rows: wire tag, native only, arity, field offset, name.
+// gd_fields rows: type id, name. Names are length prefixed.
+const gd_u8: u32=1
+const gd_u32: u32=2
+const gd_i32: u32=3
+const gd_u64: u32=4
+const gd_bool: u32=5
+const gd_Scalar: u32=6
+const gd_BufferUsage: u32=7
+const gd_TextureUsage: u32=8
+const gd_Capabilities: u32=9
+const gd_String: u32=10
+const gd_ShaderKey: u32=11
+const gd_Handle: u32=12
+// index:u32, generation:u32
+const gd_Kind: u32=13
+const gd_Kind_Buffer: u32=0
+const gd_Kind_Texture: u32=1
+const gd_Kind_TextureView: u32=2
+const gd_Kind_Sampler: u32=3
+const gd_Kind_ShaderModule: u32=4
+const gd_Kind_BindGroupLayout: u32=5
+const gd_Kind_BindGroup: u32=6
+const gd_Kind_PipelineLayout: u32=7
+const gd_Kind_RenderPipeline: u32=8
+const gd_Kind_ComputePipeline: u32=9
+const gd_Capability: u32=14
+const gd_Capability_IndirectFirstInstance: u32=0
+const gd_Capability_MultiDrawIndirect: u32=1
+const gd_Capability_MultiDrawIndirectCount: u32=2
+const gd_Capability_TransientAttachments: u32=3
+const gd_Capability_ShaderF16: u32=4
+const gd_Capability_TextureCompressionAstc: u32=5
+const gd_Capability_TextureCompressionBc: u32=6
+const gd_Capability_TextureCompressionEtc2: u32=7
+const gd_Capability_TimestampQueries: u32=8
+const gd_Capability_FramebufferFetch: u32=9
+const gd_Capability_BaseInstance: u32=10
+const gd_Capability_SampleCountTwo: u32=11
+const gd_Format: u32=15
+const gd_Format_Rgba8Unorm: u32=0
+const gd_Format_Rgba8UnormSrgb: u32=1
+const gd_Format_Bgra8Unorm: u32=2
+const gd_Format_Bgra8UnormSrgb: u32=3
+const gd_Format_Depth32Float: u32=4
+const gd_Format_R8Unorm: u32=5
+const gd_Format_Rgba16Float: u32=6
+const gd_Format_Rg16Float: u32=7
+const gd_Format_R32Uint: u32=8
+const gd_Format_R32Float: u32=9
+const gd_Format_Astc4x4Unorm: u32=10
+const gd_Format_Astc4x4UnormSrgb: u32=11
+const gd_Format_Astc8x8Unorm: u32=12
+const gd_Format_Astc8x8UnormSrgb: u32=13
+const gd_Format_Bc7RgbaUnorm: u32=14
+const gd_Format_Bc7RgbaUnormSrgb: u32=15
+const gd_SampleCount: u32=16
+const gd_SampleCount_One: u32=1
+const gd_SampleCount_Two: u32=2
+const gd_SampleCount_Four: u32=4
+const gd_VertexStep: u32=17
+const gd_VertexStep_Vertex: u32=0
+const gd_VertexStep_Instance: u32=1
+const gd_VertexFormat: u32=18
+const gd_VertexFormat_Float32: u32=0
+const gd_VertexFormat_Float32x2: u32=1
+const gd_VertexFormat_Float32x3: u32=2
+const gd_VertexFormat_Float32x4: u32=3
+const gd_VertexFormat_Uint32: u32=4
+const gd_VertexFormat_Unorm8x4: u32=5
+const gd_Topology: u32=19
+const gd_Topology_PointList: u32=0
+const gd_Topology_LineList: u32=1
+const gd_Topology_LineStrip: u32=2
+const gd_Topology_TriangleList: u32=3
+const gd_Topology_TriangleStrip: u32=4
+const gd_Cull: u32=20
+const gd_Cull_None: u32=0
+const gd_Cull_Front: u32=1
+const gd_Cull_Back: u32=2
+const gd_FrontFace: u32=21
+const gd_FrontFace_Ccw: u32=0
+const gd_FrontFace_Cw: u32=1
+const gd_IndexFormat: u32=22
+const gd_IndexFormat_Uint16: u32=0
+const gd_IndexFormat_Uint32: u32=1
+const gd_Compare: u32=23
+const gd_Compare_Never: u32=0
+const gd_Compare_Less: u32=1
+const gd_Compare_Equal: u32=2
+const gd_Compare_LessEqual: u32=3
+const gd_Compare_Greater: u32=4
+const gd_Compare_NotEqual: u32=5
+const gd_Compare_GreaterEqual: u32=6
+const gd_Compare_Always: u32=7
+const gd_StencilOp: u32=24
+const gd_StencilOp_Keep: u32=0
+const gd_StencilOp_Zero: u32=1
+const gd_StencilOp_Replace: u32=2
+const gd_StencilOp_Invert: u32=3
+const gd_StencilOp_IncrementClamp: u32=4
+const gd_StencilOp_DecrementClamp: u32=5
+const gd_StencilOp_IncrementWrap: u32=6
+const gd_StencilOp_DecrementWrap: u32=7
+const gd_BlendFactor: u32=25
+const gd_BlendFactor_Zero: u32=0
+const gd_BlendFactor_One: u32=1
+const gd_BlendFactor_Src: u32=2
+const gd_BlendFactor_OneMinusSrc: u32=3
+const gd_BlendFactor_SrcAlpha: u32=4
+const gd_BlendFactor_OneMinusSrcAlpha: u32=5
+const gd_BlendFactor_Dst: u32=6
+const gd_BlendFactor_OneMinusDst: u32=7
+const gd_BlendFactor_DstAlpha: u32=8
+const gd_BlendFactor_OneMinusDstAlpha: u32=9
+const gd_BlendFactor_Constant: u32=10
+const gd_BlendFactor_OneMinusConstant: u32=11
+const gd_BlendOp: u32=26
+const gd_BlendOp_Add: u32=0
+const gd_BlendOp_Subtract: u32=1
+const gd_BlendOp_ReverseSubtract: u32=2
+const gd_BlendOp_Min: u32=3
+const gd_BlendOp_Max: u32=4
+const gd_AddressMode: u32=27
+const gd_AddressMode_ClampToEdge: u32=0
+const gd_AddressMode_Repeat: u32=1
+const gd_AddressMode_MirrorRepeat: u32=2
+const gd_Filter: u32=28
+const gd_Filter_Nearest: u32=0
+const gd_Filter_Linear: u32=1
+const gd_Stages: u32=29
+const gd_Stages_Vertex: u32=0
+const gd_Stages_Fragment: u32=1
+const gd_Stages_VertexFragment: u32=2
+const gd_Stages_Compute: u32=3
+const gd_BindingKind: u32=30
+const gd_BindingKind_Uniform: u32=0
+const gd_BindingKind_StorageRead: u32=1
+const gd_BindingKind_Texture: u32=2
+const gd_BindingKind_Sampler: u32=3
+const gd_BindingKind_DepthTexture: u32=4
+const gd_BindingKind_ComparisonSampler: u32=5
+const gd_BindingKind_TextureArray: u32=6
+const gd_BindingKind_StorageReadWrite: u32=7
+const gd_BindingKind_StorageTextureWriteRgba16Float: u32=8
+const gd_BindingKind_StorageTextureWriteR32Float: u32=9
+const gd_BindingKind_StorageTextureWriteRgba8Unorm: u32=10
+const gd_BindingKind_TextureUnfilterable: u32=11
+const gd_BindingKind_TextureUint: u32=12
+const gd_ColorLoad: u32=31
+const gd_ColorLoad_Load: u32=0
+const gd_ColorLoad_Clear: u32=1 // value:[Scalar;4]
+const gd_DepthLoad: u32=32
+const gd_DepthLoad_Load: u32=0
+const gd_DepthLoad_Clear: u32=1 // value:Scalar
+const gd_Store: u32=33
+const gd_Store_Store: u32=0
+const gd_Store_Discard: u32=1
+const gd_Size: u32=34
+// width:u32, height:u32
+const gd_ByteRange: u32=35
+// offset:u32, length:u32
+const gd_Span: u32=36
+// start:u32, end:u32
+const gd_BufferDesc: u32=37
+// size:u64, usage:BufferUsage
+const gd_TextureDesc: u32=38
+// size:Size, format:Format, usage:TextureUsage, samples:SampleCount, layers:u32
+const gd_SamplerDesc: u32=39
+// address:AddressMode, mag:Filter, min:Filter, mipmap:Filter, compare:Option<Compare>
+const gd_VertexAttribute: u32=40
+// format:VertexFormat, offset:u64, location:u32
+const gd_VertexLayout: u32=41
+// stride:u64, step:VertexStep, attributes:Vec<VertexAttribute>
+const gd_BlendComponent: u32=42
+// src:BlendFactor, dst:BlendFactor, operation:BlendOp
+const gd_BlendState: u32=43
+// color:BlendComponent, alpha:BlendComponent
+const gd_ColorTarget: u32=44
+// format:Format, blend:Option<BlendState>, write_mask:u32
+const gd_BlendConstant: u32=45
+// red:Scalar, green:Scalar, blue:Scalar, alpha:Scalar
+const gd_StencilFace: u32=46
+// compare:Compare, fail:StencilOp, depth_fail:StencilOp, pass:StencilOp
+const gd_StencilState: u32=47
+// front:StencilFace, back:StencilFace, read_mask:u32, write_mask:u32
+const gd_DepthState: u32=48
+// format:Format, write:bool, compare:Compare, stencil:StencilState, bias_constant:i32, bias_slope:Scalar
+const gd_BindingLayout: u32=49
+// binding:u32, visibility:Stages, kind:BindingKind
+const gd_BindingResource: u32=50
+const gd_BindingResource_Buffer: u32=0 // handle:Handle, offset:u64, size:u64
+const gd_BindingResource_Texture: u32=1 // view:Handle
+const gd_BindingResource_Sampler: u32=2 // handle:Handle
+const gd_Binding: u32=51
+// binding:u32, resource:BindingResource
+const gd_PipelineDesc: u32=52
+// layout:Handle, shader:Handle, vertex_entry:ByteRange, fragment_entry:Option<ByteRange>, vertices:Vec<VertexLayout>, targets:Vec<ColorTarget>, depth:Option<DepthState>, topology:Topology, strip_index:Option<IndexFormat>, samples:SampleCount, cull:Cull, front:FrontFace
+const gd_ComputePipelineDesc: u32=53
+// layout:Handle, shader:Handle, entry:ByteRange
+const gd_ComputePassDesc: u32=54
+// reads:Vec<Handle>, writes:Vec<Handle>, pass:u32
+const gd_ColorAttachment: u32=55
+// view:Handle, resolve:Option<Handle>, load:ColorLoad, store:Store
+const gd_DepthAttachment: u32=56
+// view:Handle, load:DepthLoad, store:Store
+const gd_PassDesc: u32=57
+// colors:Vec<ColorAttachment>, depth:Option<DepthAttachment>, reads:Vec<Handle>, pass:u32
+const gd_Viewport: u32=58
+// x:Scalar, y:Scalar, width:Scalar, height:Scalar, min_depth:Scalar, max_depth:Scalar
+const gd_Rect: u32=59
+// x:u32, y:u32, width:u32, height:u32
+const gd_AdapterIdentity: u32=60
+// backend:u32, vendor:u32, device:u32
+const gd_CompletedImage: u32=61
+// texture:Handle, adapter:AdapterIdentity, format:Format, size:Size, generation:u32, producer_completion:u64, consumer_release:u64
+const gd_Presentation: u32=62
+const gd_Presentation_Presented: u32=0 // at:u64
+const gd_Presentation_PresentSkipped: u32=1
+const gd_Presentation_NotReported: u32=2
+const gd_PresentTarget: u32=63
+const gd_PresentTarget_Surface: u32=0 // surface:u32, texture:Handle
+const gd_PresentTarget_SharedTexture: u32=1 // texture:Handle
+const gd_PresentTarget_CompletedImage: u32=2 // image:CompletedImage
+const gd_Command: u32=64
+const gd_Command_CreateBuffer: u32=0 // handle:Handle, desc:BufferDesc
+const gd_Command_CreateTexture: u32=1 // handle:Handle, desc:TextureDesc
+const gd_Command_CreateTextureView: u32=2 // handle:Handle, texture:Handle
+const gd_Command_CreateSampler: u32=3 // handle:Handle, desc:SamplerDesc
+const gd_Command_CreateShaderModule: u32=4 // handle:Handle, source:ByteRange, requires:Capabilities
+const gd_Command_CreateBindGroupLayout: u32=5 // handle:Handle, entries:Vec<BindingLayout>
+const gd_Command_CreateBindGroup: u32=6 // handle:Handle, layout:Handle, entries:Vec<Binding>
+const gd_Command_CreatePipelineLayout: u32=7 // handle:Handle, groups:Vec<Handle>
+const gd_Command_CreateRenderPipeline: u32=8 // handle:Handle, desc:PipelineDesc
+const gd_Command_Destroy: u32=9 // kind:Kind, handle:Handle
+const gd_Command_WriteBuffer: u32=10 // buffer:Handle, offset:u64, bytes:ByteRange
+const gd_Command_WriteTexture: u32=11 // texture:Handle, region:Rect, bytes:ByteRange, bytes_per_row:u32, layer:u32
+const gd_Command_BeginRenderPass: u32=12 // desc:PassDesc
+const gd_Command_SetPipeline: u32=13 // handle:Handle
+const gd_Command_SetBindGroup: u32=14 // index:u32, handle:Handle
+const gd_Command_SetVertexBuffer: u32=15 // slot:u32, buffer:Handle, offset:u64, size:u64
+const gd_Command_SetIndexBuffer: u32=16 // buffer:Handle, format:IndexFormat, offset:u64, size:u64
+const gd_Command_SetViewport: u32=17 // viewport:Viewport
+const gd_Command_SetScissor: u32=18 // rect:Rect
+const gd_Command_Draw: u32=19 // vertices:Span, instances:Span
+const gd_Command_DrawIndexed: u32=20 // indices:Span, base_vertex:i32, instances:Span
+const gd_Command_DrawIndirect: u32=21 // buffer:Handle, offset:u64
+const gd_Command_DrawIndexedIndirect: u32=22 // buffer:Handle, offset:u64
+const gd_Command_EndRenderPass: u32=23
+const gd_Command_ReadTexture: u32=24 // texture:Handle, into:u64
+const gd_Command_Present: u32=25 // target:PresentTarget
+const gd_Command_CreateMipTexture: u32=26 // handle:Handle, desc:TextureDesc, levels:u32
+const gd_Command_WriteTextureMip: u32=27 // texture:Handle, region:Rect, bytes:ByteRange, bytes_per_row:u32, layer:u32, mip:u32
+const gd_Command_CreateBakedShaderModule: u32=28 // handle:Handle, key:ShaderKey, requires:Capabilities
+const gd_Command_SetBlendConstant: u32=29 // constant:BlendConstant
+const gd_Command_CopyTexture: u32=30 // source:Handle, region:Rect, target:Handle, x:u32, y:u32
+const gd_Command_CreateComputePipeline: u32=31 // handle:Handle, desc:ComputePipelineDesc
+const gd_Command_BeginComputePass: u32=32 // desc:ComputePassDesc
+const gd_Command_SetComputePipeline: u32=33 // handle:Handle
+const gd_Command_SetComputeBindGroup: u32=34 // index:u32, handle:Handle
+const gd_Command_DispatchWorkgroups: u32=35 // x:u32, y:u32, z:u32
+const gd_Command_DispatchWorkgroupsIndirect: u32=36 // buffer:Handle, offset:u64
+const gd_Command_EndComputePass: u32=37
+const gd_Command_ReadBuffer: u32=38 // buffer:Handle, offset:u64, size:u64, into:u64
+const gd_Command_CreateTextureViewMip: u32=39 // handle:Handle, texture:Handle, base_mip:u32, mip_count:u32
+const gd_Command_CreateAnisotropicSampler: u32=40 // handle:Handle, desc:SamplerDesc, anisotropy:u8
+const gd_Frame: u32=65
+// commands:Vec<Command>, bytes:Vec<u8>
+const gd_Refusal: u32=66
+// command_index:u32, reason:String
+const gd_Reply: u32=67
+// submission:u64, generation:u32, body:ReplyBody
+const gd_ReplyBody: u32=68
+const gd_ReplyBody_Committed: u32=0
+const gd_ReplyBody_Fault: u32=1 // command_index:Option<u32>, reason:String
+const gd_ReplyBody_Readback: u32=2 // id:u64, width:u32, height:u32, format:Format, bytes:Vec<u8>
+const gd_ReplyBody_PipelineReady: u32=3 // handle:Handle
+const gd_ReplyBody_PassTime: u32=4 // pass:u32, nanos:Option<u64>
+const gd_ReplyBody_DeviceLost: u32=5 // generation:u32
+const gd_ReplyBody_Refused: u32=6 // refusal:Refusal
+const gd_ReplyBody_PresentSkipped: u32=7 // surface:u32
+const gd_ReplyBody_Presentation: u32=8 // outcome:Presentation
+const gd_ReplyBody_BufferReadback: u32=9 // id:u64, bytes:Vec<u8>
+const gd_VecReply: u32=69
+const gd_Scalar4: u32=70
+const gd_OptionCompare: u32=71
+const gd_VecVertexAttribute: u32=72
+const gd_OptionBlendState: u32=73
+const gd_OptionByteRange: u32=74
+const gd_VecVertexLayout: u32=75
+const gd_VecColorTarget: u32=76
+const gd_OptionDepthState: u32=77
+const gd_OptionIndexFormat: u32=78
+const gd_VecHandle: u32=79
+const gd_OptionHandle: u32=80
+const gd_VecColorAttachment: u32=81
+const gd_OptionDepthAttachment: u32=82
+const gd_VecBindingLayout: u32=83
+const gd_VecBinding: u32=84
+const gd_VecCommand: u32=85
+const gd_Vecu8: u32=86
+const gd_Optionu32: u32=87
+const gd_Optionu64: u32=88
+const gd_BufferUsage_COPY_SRC: u32=1
+const gd_BufferUsage_COPY_DST: u32=2
+const gd_BufferUsage_INDEX: u32=4
+const gd_BufferUsage_VERTEX: u32=8
+const gd_BufferUsage_UNIFORM: u32=16
+const gd_BufferUsage_STORAGE: u32=32
+const gd_BufferUsage_INDIRECT: u32=64
+const gd_TextureUsage_COPY_SRC: u32=1
+const gd_TextureUsage_COPY_DST: u32=2
+const gd_TextureUsage_TEXTURE_BINDING: u32=4
+const gd_TextureUsage_RENDER_ATTACHMENT: u32=8
+const gd_TextureUsage_TRANSIENT: u32=16
+const gd_TextureUsage_STORAGE_BINDING: u32=32
+const gd_Capabilities_INDIRECT_FIRST_INSTANCE: u32=1
+const gd_Capabilities_MULTI_DRAW_INDIRECT: u32=2
+const gd_Capabilities_MULTI_DRAW_INDIRECT_COUNT: u32=4
+const gd_Capabilities_TRANSIENT_ATTACHMENTS: u32=8
+const gd_Capabilities_SHADER_F16: u32=16
+const gd_Capabilities_TEXTURE_COMPRESSION_ASTC: u32=32
+const gd_Capabilities_TEXTURE_COMPRESSION_BC: u32=64
+const gd_Capabilities_TEXTURE_COMPRESSION_ETC2: u32=128
+const gd_Capabilities_TIMESTAMP_QUERIES: u32=256
+const gd_Capabilities_FRAMEBUFFER_FETCH: u32=512
+const gd_Capabilities_BASE_INSTANCE: u32=1024
+const gd_Capabilities_SAMPLE_COUNT_TWO: u32=2048
+const gd_meta: Slice[u8]=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x03\x00\x03\x00\x00\x00\x02\x00\x00\x00\x03\x00\x03\x00\x03\x00\x02\x00\x00\x00\x03\x00\x03\x00\x07\x00\x03\x00\x00\x00\x03\x00\x03\x00\x0b\x00\x04\x00\x00\x00\x02\x00\x02\x00\x0f\x00\x02\x00\x00\x00\x04\x00\x04\x00\x14\x00\x02\x00\x00\x00\x09\x00\x09\x00\x18\x00\x02\x00\x00\x00\x08\x00\x08\x00\x1c\x00\x02\x00\x00\x00\x0e\x00\x0e\x00 \x00\x0b\x00\x01\x00\x03\x00\x03\x00$\x00\x0a \x01\x00\x02\x00\x02\x00+\x00\x06\x02\x00\x00\x04\x00\x04\x00F\x00\x05\x0a\x00\x00\x0a\x00\x0a\x00\xc5\x00\x05\x0cF\x00\x0c\x00\x0c\x00\xa9\x01\x05\x10\x9a\x00\x10\x00\x10\x00~\x02\x05\x03\x0a\x01\x03\x00\x02\x00\x92\x02\x05\x02\x1f\x01\x02\x00\x02\x00\xae\x02\x05\x06-\x01\x06\x00\x06\x00\xef\x02\x05\x05W\x01\x05\x00\x05\x004\x03\x05\x03z\x01\x03\x00\x03\x00M\x03\x05\x02\x8f\x01\x02\x00\x02\x00Y\x03\x05\x02\x9d\x01\x02\x00\x02\x00q\x03\x05\x08\xab\x01\x08\x00\x08\x00\xbd\x03\x05\x08\xe3\x01\x08\x00\x08\x00\x18\x04\x05\x0c\x1b\x02\x0c\x00\x0c\x00\x99\x04\x05\x05o\x02\x05\x00\x05\x00\xca\x04\x05\x03\x92\x02\x03\x00\x03\x00\xf2\x04\x05\x02\xa7\x02\x02\x00\x02\x00\x0d\x05\x05\x04\xb5\x02\x04\x00\x04\x00;\x05\x05\x0d\xd1\x02\x0d\x00\x0d\x00\x1c\x06\x07\x02,\x03\x13\x00\x13\x009\x06\x07\x02:\x03\x06\x00\x06\x00T\x06\x05\x02H\x03\x02\x00\x02\x00l\x06\x06\x02\x0c\x00\x07\x00\x07\x00\x7f\x06\x06\x02\x12\x00\x07\x00\x07\x00\x92\x06\x06\x02\x18\x00\x07\x00\x07\x00\xa6\x06\x06\x02\x1e\x00\x0d\x00\x0d\x00\xb6\x06\x06\x05$\x00&\x00%\x00\xe2\x06\x06\x053\x00\x13\x00\x13\x00\x0d\x07\x06\x03B\x00\x0d\x00\x0d\x000\x07\x06\x03K\x00\x08\x00\x08\x00W\x07\x06\x03T\x00\x1e\x00\x1e\x00v\x07\x06\x02]\x00=\x00=\x00\x91\x07\x06\x03c\x00R\x00R\x00\xb4\x07\x06\x04l\x00\x11\x00\x11\x00\xd5\x07\x06\x04x\x00!\x00!\x00\x00\x08\x06\x04\x84\x00I\x00I\x00,\x08\x06\x06\x90\x00k\x00k\x00o\x08\x06\x03\xa2\x00\x15\x00\x15\x00\x92\x08\x07\x03V\x03\x15\x00\x15\x00\xd6\x08\x06\x02\xba\x00\x19\x00\x19\x00\xf7\x08\x06\x0c\xc0\x00\x98\x00\x97\x00h\x09\x06\x03\xe4\x00\x10\x00\x10\x00\x89\x09\x06\x03\xed\x00\x08\x00\x08\x00\xaf\x09\x06\x04\xf6\x00\x1f\x00\x1f\x00\xd7\x09\x06\x03\x02\x01\x0d\x00\x0d\x00\xf7\x09\x06\x04\x0b\x01\x16\x00\x16\x00\x1f\x0a\x06\x06\x17\x01\x19\x00\x19\x00M\x0a\x06\x04)\x01\x0d\x00\x0d\x00g\x0a\x06\x035\x01\x0a\x00\x0a\x00\x82\x0a\x06\x07>\x01/\x00/\x00\xde\x0a\x07\x03k\x03\x06\x00\x06\x00\x15\x0b\x07\x03\x80\x03=\x00=\x00e\x0b\x07)\x95\x03S\x03;\x03\x8b\x10\x06\x02\x82\x02\x05\x00\x05\x00\xa2\x10\x06\x02\x88\x02\x07\x00\x07\x00\xbd\x10\x06\x03\x8e\x02V\x00R\x00\xe0\x10\x07\x0a\xb4\x04O\x00K\x00\xc4\x11\x08\x00C\x00\x02\x00\x02\x00\xce\x11\x0a\x04\x06\x00\x11\x00\x11\x00\xd9\x11\x09\x00\x17\x00\x09\x00\x09\x00\xe4\x11\x08\x00(\x00\x02\x00\x02\x00\xf4\x11\x09\x00+\x00>\x00>\x00\x09\x12\x09\x00#\x00\x08\x00\x08\x00\x1c\x12\x08\x00)\x00\x02\x00\x02\x00.\x12\x08\x00,\x00\x02\x00\x02\x00@\x12\x09\x000\x00l\x00l\x00Q\x12\x09\x00\x16\x00\x03\x00\x03\x00d\x12\x08\x00\x0c\x00\x02\x00\x02\x00x\x12\x09\x00\x0c\x00\x05\x00\x05\x00\x84\x12\x08\x007\x00\x02\x00\x02\x00\x93\x12\x09\x008\x00\x0e\x00\x0e\x00\xa8\x12\x08\x001\x00\x02\x00\x02\x00\xc0\x12\x08\x003\x00\x02\x00\x02\x00\xd3\x12\x08\x00@\x00\x02\x00\x02\x00\xe0\x12\x08\x00\x01\x00\x02\x00\x02\x00\xed\x12\x09\x00\x02\x00\x04\x00\x04\x00\xf5\x12\x09\x00\x04\x00\x04\x00\x04\x00\x01\x13"
+const gd_fields: Slice[u8]=b"\x025\x00\x02;\x00F-\x06\x06H\x06\x02r\x06\x02x\x06\x02\x84\x06\x02\x8b\x06\x02\x9c\x06\x02\xa2\x06\x04\xab\x06\x07\xb0\x06\x22\xc1\x06\x0f\xc6\x06\x08\xcd\x06\x10\xd3\x06\x02\xdb\x06\x1b\xee\x06\x1c\xf6\x06\x1c\xfa\x06\x1c\xfe\x06G\x05\x07\x12\x19\x07\x04 \x07\x02'\x07\x04@\x07\x11G\x07HL\x07\x19d\x07\x19h\x07\x1al\x07*\x85\x07*\x8b\x07\x0f\x9c\x07I\xa3\x07\x02\xa9\x07\x06\xc0\x07\x06\xc4\x07\x06\xca\x07\x06\xcf\x07\x17\xe3\x07\x18\xeb\x07\x18\xf0\x07\x18\xfb\x07.\x0c\x08.\x12\x08\x02\x17\x08\x02!\x08\x0f9\x08\x05@\x08\x17F\x08/N\x08\x03V\x08\x06d\x08\x02z\x08\x1d\x82\x08\x1e\x8d\x08\x0c\xa0\x08\x04\xa7\x08\x04\xae\x08\x0c\xba\x08\x0c\xc7\x08\x02\xe6\x082\xee\x08\x0c\xff\x08\x0c\x06\x09#\x0d\x09J\x1a\x09K)\x09L2\x09M:\x09\x13@\x09NI\x09\x10U\x09\x14]\x09\x15b\x09\x0cu\x09\x0c|\x09#\x83\x09O\x9d\x09O\xa3\x09\x02\xaa\x09\x0c\xbf\x09P\xc4\x09\x1f\xcc\x09!\xd1\x09\x0c\xe7\x09 \xec\x09!\xf1\x09Q\x07\x0aR\x0e\x0aO\x14\x0a\x02\x1a\x0a\x06(\x0a\x06*\x0a\x06,\x0a\x062\x0a\x069\x0a\x06C\x0a\x02V\x0a\x02X\x0a\x02Z\x0a\x02`\x0a\x02l\x0a\x02t\x0a\x02{\x0a\x0c\x92\x0a<\x9a\x0a\x0f\xa2\x0a\x22\xa9\x0a\x02\xae\x0a\x04\xb9\x0a\x04\xcd\x0a\x04\xed\x0a\x02\x22\x0b\x0c*\x0b\x0c:\x0b=P\x0b\x0cs\x0b%z\x0b\x0c\x8c\x0b&\x93\x0b\x0c\xa6\x0b\x0c\xad\x0b\x0c\xc7\x0b'\xce\x0b\x0c\xe1\x0b#\xe8\x0b\x09\xef\x0b\x0c\x0b\x0cS\x12\x0c\x0c0\x0c\x0c7\x0cT>\x0c\x0cV\x0cO]\x0c\x0cy\x0c4\x80\x0c\x0d\x9a\x0c\x0c\x9f\x0c\x0c\xae\x0c\x04\xb5\x0c#\xbc\x0c\x0c\xce\x0c;\xd6\x0c#\xdd\x0c\x02\xe3\x0c\x02\xf1\x0c9\x04\x0d\x0c\x19\x0d\x02,\x0d\x0c2\x0d\x02F\x0d\x0cK\x0d\x04R\x0d\x04Y\x0d\x0cn\x0d\x16u\x0d\x04|\x0d\x04\x83\x0d:\x97\x0d;\xac\x0d$\xbc\x0d$\xc5\x0d$\xd4\x0d\x03\xdc\x0d$\xe8\x0d\x0c\xfe\x0d\x04\x05\x0e\x0c\x19\x0e\x04 \x0e\x0cI\x0e\x04Q\x0e?b\x0e\x0cq\x0e&x\x0e\x02}\x0e\x0c\x95\x0e;\x9d\x0e#\xa4\x0e\x02\xaa\x0e\x02\xb8\x0e\x02\xbe\x0e\x0c\xd2\x0e\x0b\xd9\x0e\x09\xdd\x0e-\xfe\x0e\x0c\x18\x0f;\x1f\x0f\x0c&\x0f\x02-\x0f\x02/\x0f\x0c=\x0f5D\x0f6_\x0f\x0cu\x0f\x02\x8f\x0f\x0c\x95\x0f\x02\xb0\x0f\x02\xb2\x0f\x02\xb4\x0f\x0c\xc9\x0f\x04\xd0\x0f\x0c\x01\x10\x04\x08\x10\x04\x0f\x10\x04\x14\x10\x0c$\x10\x0c+\x10\x023\x10\x02<\x10\x0c[\x10'b\x10\x01g\x10U\x93\x10V\x9c\x10\x02\xa8\x10\x0a\xb6\x10\x04\xc5\x10\x02\xd0\x10D\xdb\x10W\xf0\x10\x0a\xfe\x10\x04\x0b\x11\x02\x0e\x11\x02\x14\x11\x0f\x1b\x11V\x22\x11\x0c1\x11\x02F\x11XK\x11\x02Z\x11Bp\x11\x02\x80\x11>\x97\x11\x04\xac\x11V\xaf\x11"
+const gd_cases: Slice[u8]=b"\x00\x00\x00\x06\x00M\x00\x01\x00\x00\x06\x00T\x00\x02\x00\x00\x06\x00\x5c\x00\x03\x00\x00\x06\x00h\x00\x04\x00\x00\x06\x00p\x00\x05\x00\x00\x06\x00}\x00\x06\x00\x00\x06\x00\x8d\x00\x07\x00\x00\x06\x00\x97\x00\x08\x00\x00\x06\x00\xa6\x00\x09\x00\x00\x06\x00\xb5\x00\x00\x00\x00\x06\x00\xca\x00\x01\x00\x00\x06\x00\xe0\x00\x02\x00\x00\x06\x00\xf2\x00\x03\x00\x00\x06\x00\x09\x01\x04\x00\x00\x06\x00\x1e\x01\x05\x00\x00\x06\x00(\x01\x06\x00\x00\x06\x00?\x01\x07\x00\x00\x06\x00T\x01\x08\x00\x00\x06\x00k\x01\x09\x00\x00\x06\x00|\x01\x0a\x00\x00\x06\x00\x8d\x01\x0b\x00\x00\x06\x00\x9a\x01\x00\x00\x00\x06\x00\xb4\x01\x01\x00\x00\x06\x00\xbf\x01\x02\x00\x00\x06\x00\xce\x01\x03\x00\x00\x06\x00\xd9\x01\x04\x00\x00\x06\x00\xe8\x01\x05\x00\x00\x06\x00\xf5\x01\x06\x00\x00\x06\x00\xfd\x01\x07\x00\x00\x06\x00\x09\x02\x08\x00\x00\x06\x00\x13\x02\x09\x00\x00\x06\x00\x1b\x02\x0a\x00\x00\x06\x00$\x02\x0b\x00\x00\x06\x001\x02\x0c\x00\x00\x06\x00B\x02\x0d\x00\x00\x06\x00O\x02\x0e\x00\x00\x06\x00`\x02\x0f\x00\x00\x06\x00m\x02\x01\x00\x00\x06\x00\x85\x02\x02\x01\x00\x06\x00\x89\x02\x04\x00\x00\x06\x00\x8d\x02\x00\x00\x00\x06\x00\x9e\x02\x01\x00\x00\x06\x00\xa5\x02\x00\x00\x00\x06\x00\xb9\x02\x01\x00\x00\x06\x00\xc1\x02\x02\x00\x00\x06\x00\xcb\x02\x03\x00\x00\x06\x00\xd5\x02\x04\x00\x00\x06\x00\xdf\x02\x05\x00\x00\x06\x00\xe6\x02\x00\x00\x00\x06\x00\xfc\x02\x01\x00\x00\x06\x00\x06\x03\x02\x00\x00\x06\x00\x0f\x03\x03\x00\x00\x06\x00\x19\x03\x04\x00\x00\x06\x00&\x03\x00\x00\x00\x06\x00=\x03\x01\x00\x00\x06\x00B\x03\x02\x00\x00\x06\x00H\x03\x00\x00\x00\x06\x00R\x03\x01\x00\x00\x06\x00V\x03\x00\x00\x00\x06\x00c\x03\x01\x00\x00\x06\x00j\x03\x00\x00\x00\x06\x00}\x03\x01\x00\x00\x06\x00\x83\x03\x02\x00\x00\x06\x00\x88\x03\x03\x00\x00\x06\x00\x8e\x03\x04\x00\x00\x06\x00\x98\x03\x05\x00\x00\x06\x00\xa0\x03\x06\x00\x00\x06\x00\xa9\x03\x07\x00\x00\x06\x00\xb6\x03\x00\x00\x00\x06\x00\xc5\x03\x01\x00\x00\x06\x00\xca\x03\x02\x00\x00\x06\x00\xcf\x03\x03\x00\x00\x06\x00\xd7\x03\x04\x00\x00\x06\x00\xde\x03\x05\x00\x00\x06\x00\xed\x03\x06\x00\x00\x06\x00\xfc\x03\x07\x00\x00\x06\x00\x0a\x04\x00\x00\x00\x06\x00\x22\x04\x01\x00\x00\x06\x00'\x04\x02\x00\x00\x06\x00+\x04\x03\x00\x00\x06\x00/\x04\x04\x00\x00\x06\x00;\x04\x05\x00\x00\x06\x00D\x04\x06\x00\x00\x06\x00U\x04\x07\x00\x00\x06\x00Y\x04\x08\x00\x00\x06\x00e\x04\x09\x00\x00\x06\x00n\x04\x0a\x00\x00\x06\x00\x7f\x04\x0b\x00\x00\x06\x00\x88\x04\x00\x00\x00\x06\x00\xa5\x04\x01\x00\x00\x06\x00\xa9\x04\x02\x00\x00\x06\x00\xb2\x04\x03\x00\x00\x06\x00\xc2\x04\x04\x00\x00\x06\x00\xc6\x04\x00\x00\x00\x06\x00\xd2\x04\x01\x00\x00\x06\x00\xde\x04\x02\x00\x00\x06\x00\xe5\x04\x00\x00\x00\x06\x00\xfe\x04\x01\x00\x00\x06\x00\x06\x05\x00\x00\x00\x06\x00\x14\x05\x01\x00\x00\x06\x00\x1b\x05\x02\x00\x00\x06\x00$\x05\x03\x00\x00\x06\x003\x05\x00\x00\x00\x06\x00B\x05\x01\x00\x00\x06\x00J\x05\x02\x00\x00\x06\x00V\x05\x03\x00\x00\x06\x00^\x05\x04\x00\x00\x06\x00f\x05\x05\x00\x00\x06\x00s\x05\x06\x00\x00\x06\x00\x85\x05\x07\x00\x00\x06\x00\x92\x05\x08\x00\x00\x06\x00\xa3\x05\x09\x00\x00\x06\x00\xc2\x05\x0a\x00\x00\x06\x00\xde\x05\x0b\x00\x00\x06\x00\xfc\x05\x0c\x00\x00\x06\x00\x10\x06\x00\x00\x00\x06\x00(\x06\x01\x00\x01\x06\x003\x06\x00\x00\x00\x09\x00C\x06\x01\x00\x01\x09\x00N\x06\x00\x00\x00\x0c\x00^\x06\x01\x00\x00\x0c\x00d\x06\x00\x00\x03\xab\x00\xb3\x08\x01\x00\x01\xb4\x00\xbf\x08\x02\x00\x01\xb7\x00\xce\x08\x00\x00\x01S\x01\xf0\x0a\x01\x00\x00V\x01\xfa\x0a\x02\x00\x00V\x01\x09\x0b\x00\x00\x02V\x012\x0b\x01\x00\x01\x5c\x01B\x0b\x02\x00\x01_\x01V\x0b\x00\x00\x02b\x01\x7f\x0b\x01\x00\x02h\x01\x98\x0b\x02\x00\x02n\x01\xb5\x0b\x03\x00\x02t\x01\xd3\x0b\x04\x00\x03z\x01\xf8\x0b\x05\x00\x02\x83\x01\x1a\x0c\x06\x00\x03\x89\x01F\x0c\x07\x00\x02\x92\x01d\x0c\x08\x00\x02\x98\x01\x85\x0c\x09\x00\x02\x9e\x01\xa6\x0c\x0a\x00\x03\xa4\x01\xc2\x0c\x0b\x00\x05\xad\x01\xf7\x0c\x0c\x00\x01\xbc\x01\x09\x0d\x0d\x00\x01\xbf\x01 \x0d\x0e\x00\x02\xc2\x019\x0d\x0f\x00\x04\xc8\x01^\x0d\x10\x00\x04\xd4\x01\x88\x0d\x11\x00\x01\xe0\x01\xa0\x0d\x12\x00\x01\xe3\x01\xb1\x0d\x13\x00\x02\xe6\x01\xcf\x0d\x14\x00\x03\xec\x01\xf2\x0d\x15\x00\x02\xf5\x01\x0c\x0e\x16\x00\x02\xfb\x01'\x0e\x17\x00\x00\x01\x02;\x0e\x18\x00\x02\x01\x02V\x0e\x19\x00\x01\x07\x02i\x0e\x1a\x00\x03\x0a\x02\x84\x0e\x1b\x00\x06\x13\x02\xc2\x0e\x1c\x01\x03%\x02\xe6\x0e\x1d\x00\x01.\x02\x07\x0f\x1e\x00\x051\x021\x0f\x1f\x00\x02@\x02I\x0f \x00\x01F\x02d\x0f!\x00\x01I\x02|\x0f\x22\x00\x02L\x02\x9c\x0f#\x00\x03R\x02\xb6\x0f$\x00\x02[\x02\xd7\x0f%\x00\x00a\x02\xf2\x0f&\x00\x04a\x02\x19\x10'\x00\x04m\x02F\x10(\x00\x03y\x02r\x10\x00\x00\x00\x97\x02\xe6\x10\x01\x00\x02\x97\x02\x05\x11\x02\x00\x05\x9d\x02(\x11\x03\x00\x01\xac\x028\x11\x04\x00\x02\xaf\x02Q\x11\x05\x00\x01\xb5\x02e\x11\x06\x00\x01\xb8\x02x\x11\x07\x01\x01\xbb\x02\x88\x11\x08\x00\x01\xbe\x02\x9f\x11\x09\x00\x02\xc1\x02\xb5\x11"
+const gd_names: Slice[u8]=b"\x02u8\x03u32\x03i32\x03u64\x04bool\x03u32\x03u32\x03u32\x03u32\x06string\x09ShaderKey\x05index\x0ageneration\x06Handle\x06Buffer\x07Texture\x0bTextureView\x07Sampler\x0cShaderModule\x0fBindGroupLayout\x09BindGroup\x0ePipelineLayout\x0eRenderPipeline\x0fComputePipeline\x04Kind\x15IndirectFirstInstance\x11MultiDrawIndirect\x16MultiDrawIndirectCount\x14TransientAttachments\x09ShaderF16\x16TextureCompressionAstc\x14TextureCompressionBc\x16TextureCompressionEtc2\x10TimestampQueries\x10FramebufferFetch\x0cBaseInstance\x0eSampleCountTwo\x0aCapability\x0aRgba8Unorm\x0eRgba8UnormSrgb\x0aBgra8Unorm\x0eBgra8UnormSrgb\x0cDepth32Float\x07R8Unorm\x0bRgba16Float\x09Rg16Float\x07R32Uint\x08R32Float\x0cAstc4x4Unorm\x10Astc4x4UnormSrgb\x0cAstc8x8Unorm\x10Astc8x8UnormSrgb\x0cBc7RgbaUnorm\x10Bc7RgbaUnormSrgb\x06Format\x03One\x03Two\x04Four\x0bSampleCount\x06Vertex\x08Instance\x0aVertexStep\x07Float32\x09Float32x2\x09Float32x3\x09Float32x4\x06Uint32\x08Unorm8x4\x0cVertexFormat\x09PointList\x08LineList\x09LineStrip\x0cTriangleList\x0dTriangleStrip\x08Topology\x04None\x05Front\x04Back\x04Cull\x03Ccw\x02Cw\x09FrontFace\x06Uint16\x06Uint32\x0bIndexFormat\x05Never\x04Less\x05Equal\x09LessEqual\x07Greater\x08NotEqual\x0cGreaterEqual\x06Always\x07Compare\x04Keep\x04Zero\x07Replace\x06Invert\x0eIncrementClamp\x0eDecrementClamp\x0dIncrementWrap\x0dDecrementWrap\x09StencilOp\x04Zero\x03One\x03Src\x0bOneMinusSrc\x08SrcAlpha\x10OneMinusSrcAlpha\x03Dst\x0bOneMinusDst\x08DstAlpha\x10OneMinusDstAlpha\x08Constant\x10OneMinusConstant\x0bBlendFactor\x03Add\x08Subtract\x0fReverseSubtract\x03Min\x03Max\x07BlendOp\x0bClampToEdge\x06Repeat\x0cMirrorRepeat\x0bAddressMode\x07Nearest\x06Linear\x06Filter\x06Vertex\x08Fragment\x0eVertexFragment\x07Compute\x06Stages\x07Uniform\x0bStorageRead\x07Texture\x07Sampler\x0cDepthTexture\x11ComparisonSampler\x0cTextureArray\x10StorageReadWrite\x1eStorageTextureWriteRgba16Float\x1bStorageTextureWriteR32Float\x1dStorageTextureWriteRgba8Unorm\x13TextureUnfilterable\x0bTextureUint\x0bBindingKind\x04Load\x05value\x05Clear\x09ColorLoad\x04Load\x05value\x05Clear\x09DepthLoad\x05Store\x07Discard\x05Store\x05width\x06height\x04Size\x06offset\x06length\x09ByteRange\x05start\x03end\x04Span\x04size\x05usage\x0aBufferDesc\x04size\x06format\x05usage\x07samples\x06layers\x0bTextureDesc\x07address\x03mag\x03min\x06mipmap\x07compare\x0bSamplerDesc\x06format\x06offset\x08location\x0fVertexAttribute\x06stride\x04step\x0aattributes\x0cVertexLayout\x03src\x03dst\x09operation\x0eBlendComponent\x05color\x05alpha\x0aBlendState\x06format\x05blend\x0awrite_mask\x0bColorTarget\x03red\x05green\x04blue\x05alpha\x0dBlendConstant\x07compare\x04fail\x0adepth_fail\x04pass\x0bStencilFace\x05front\x04back\x09read_mask\x0awrite_mask\x0cStencilState\x06format\x05write\x07compare\x07stencil\x0dbias_constant\x0abias_slope\x0aDepthState\x07binding\x0avisibility\x04kind\x0dBindingLayout\x06handle\x06offset\x04size\x06Buffer\x04view\x07Texture\x06handle\x07Sampler\x0fBindingResource\x07binding\x08resource\x07Binding\x06layout\x06shader\x0cvertex_entry\x0efragment_entry\x08vertices\x07targets\x05depth\x08topology\x0bstrip_index\x07samples\x04cull\x05front\x0cPipelineDesc\x06layout\x06shader\x05entry\x13ComputePipelineDesc\x05reads\x06writes\x04pass\x0fComputePassDesc\x04view\x07resolve\x04load\x05store\x0fColorAttachment\x04view\x04load\x05store\x0fDepthAttachment\x06colors\x05depth\x05reads\x04pass\x08PassDesc\x01x\x01y\x05width\x06height\x09min_depth\x09max_depth\x08Viewport\x01x\x01y\x05width\x06height\x04Rect\x07backend\x06vendor\x06device\x0fAdapterIdentity\x07texture\x07adapter\x06format\x04size\x0ageneration\x13producer_completion\x10consumer_release\x0eCompletedImage\x02at\x09Presented\x0ePresentSkipped\x0bNotReported\x0cPresentation\x07surface\x07texture\x07Surface\x07texture\x0dSharedTexture\x05image\x0eCompletedImage\x0dPresentTarget\x06handle\x04desc\x0cCreateBuffer\x06handle\x04desc\x0dCreateTexture\x06handle\x07texture\x11CreateTextureView\x06handle\x04desc\x0dCreateSampler\x06handle\x06source\x08requires\x12CreateShaderModule\x06handle\x07entries\x15CreateBindGroupLayout\x06handle\x06layout\x07entries\x0fCreateBindGroup\x06handle\x06groups\x14CreatePipelineLayout\x06handle\x04desc\x14CreateRenderPipeline\x04kind\x06handle\x07Destroy\x06buffer\x06offset\x05bytes\x0bWriteBuffer\x07texture\x06region\x05bytes\x0dbytes_per_row\x05layer\x0cWriteTexture\x04desc\x0fBeginRenderPass\x06handle\x0bSetPipeline\x05index\x06handle\x0cSetBindGroup\x04slot\x06buffer\x06offset\x04size\x0fSetVertexBuffer\x06buffer\x06format\x06offset\x04size\x0eSetIndexBuffer\x08viewport\x0bSetViewport\x04rect\x0aSetScissor\x08vertices\x09instances\x04Draw\x07indices\x0bbase_vertex\x09instances\x0bDrawIndexed\x06buffer\x06offset\x0cDrawIndirect\x06buffer\x06offset\x13DrawIndexedIndirect\x0dEndRenderPass\x07texture\x04into\x0bReadTexture\x06target\x07Present\x06handle\x04desc\x06levels\x10CreateMipTexture\x07texture\x06region\x05bytes\x0dbytes_per_row\x05layer\x03mip\x0fWriteTextureMip\x06handle\x03key\x08requires\x17CreateBakedShaderModule\x08constant\x10SetBlendConstant\x06source\x06region\x06target\x01x\x01y\x0bCopyTexture\x06handle\x04desc\x15CreateComputePipeline\x04desc\x10BeginComputePass\x06handle\x12SetComputePipeline\x05index\x06handle\x13SetComputeBindGroup\x01x\x01y\x01z\x12DispatchWorkgroups\x06buffer\x06offset\x1aDispatchWorkgroupsIndirect\x0eEndComputePass\x06buffer\x06offset\x04size\x04into\x0aReadBuffer\x06handle\x07texture\x08base_mip\x09mip_count\x14CreateTextureViewMip\x06handle\x04desc\x0aanisotropy\x18CreateAnisotropicSampler\x07Command\x08commands\x05bytes\x05Frame\x0dcommand_index\x06reason\x07Refusal\x0asubmission\x0ageneration\x04body\x05Reply\x09Committed\x0dcommand_index\x06reason\x05Fault\x02id\x05width\x06height\x06format\x05bytes\x08Readback\x06handle\x0dPipelineReady\x04pass\x05nanos\x08PassTime\x0ageneration\x0aDeviceLost\x07refusal\x07Refused\x07surface\x0ePresentSkipped\x07outcome\x0cPresentation\x02id\x05bytes\x0eBufferReadback\x09ReplyBody\x0aVec<Reply>\x0a[Scalar;4]\x0fOption<Compare>\x14Vec<VertexAttribute>\x12Option<BlendState>\x11Option<ByteRange>\x11Vec<VertexLayout>\x10Vec<ColorTarget>\x12Option<DepthState>\x13Option<IndexFormat>\x0bVec<Handle>\x0eOption<Handle>\x14Vec<ColorAttachment>\x17Option<DepthAttachment>\x12Vec<BindingLayout>\x0cVec<Binding>\x0cVec<Command>\x07Vec<u8>\x0bOption<u32>\x0bOption<u64>"

@@ -145,21 +145,21 @@ pub fn emit() {
             bytes(&event.target_hash)
         );
     }
-    for (a, b) in [(2, 2), (1, 2), (1, 1), (0, 0)] {
+    for (a, b) in [(2, 2), (1, 2), (1, 1), (0, 1), (1, 0), (0, 0)] {
         for (index, kind) in [a, b].into_iter().enumerate() {
             let p = dir.join(format!("secrets.slot{index}.json"));
             if kind == 1 {
                 fs::write(&p, b"{torn-json").unwrap();
             }
             if kind == 0 {
-                fs::remove_file(p).unwrap();
+                if p.exists() { fs::remove_file(p).unwrap(); }
             }
         }
         let code = match fb.read(&key) {
             Ok(Some(v)) if v == "v2" => 0,
             Ok(Some(v)) if v == "v1" => 1,
             Ok(None) => 2,
-            Err(SecretStoreError::Corrupted { .. }) => 3,
+            Err(SecretStoreError::Corrupted { reason }) if reason == "both checksummed secret slots are corrupted" => 3,
             _ => panic!(),
         };
         println!("\tif sec_latest(a: {a},b: {b},first: 2,second: 1)!={code}: return false");

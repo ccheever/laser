@@ -1,4 +1,5 @@
 // Sanity check the initial states through the same imports the archive uses.
+from "requests.lsrk" import gm_clock_request
 from "counter.lsrk" import gm_counter_query
 from "probe.lsrk" import gm_probe_step
 from "feedback.lsrk" import gm_feedback_capacity
@@ -6,6 +7,8 @@ from "memory.lsrk" import gm_memory_begin
 from "sampling.lsrk" import gm_timestamp_resolve
 
 pub fn gm_reports_link() -> bool:
+	var clock: FixedArray[u64,3]=fixed_new()
+	if gm_clock_request(edit packet: clock.as_mut_slice())!=3 or clock[0]!=1: return false
 	var empty: FixedArray[u32, 2]=fixed_new()
 	if gm_counter_query(as_u64(gm_timestamp_resolve(empty.as_slice()))): return false
 	if gm_feedback_capacity()!=5 or gm_memory_begin()!=1: return false

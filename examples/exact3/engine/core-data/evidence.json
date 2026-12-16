@@ -1,20 +1,30 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "vendor": {
     "files": 178,
     "base_files": 7,
-    "snapshot": "006",
-    "manifest_sha256": "4f86af7db8c906a16cb2e2f8e854d06ceae7b2657d83d4d37628908f29c64dd2"
+    "snapshot": "007",
+    "manifest_sha256": "4d56bed03018976aa245f0d42b9b5dfa002b1dcfb6a0d0d694feae9c78ee8aa6"
   },
-  "source_sha256": "311308f22520ea6349ab2199c4a1b4401e553d038303586694a8c7c03e420102",
+  "source_sha256": "8b7acf478dcf243ed769d0e9a45046cc1d6b9284f37c85134320ca9613376efe",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "owner": {
-    "source_sha256": "453a46fe900e10e44b2ca8f2f36b02aa1a04ccf2908528e18edc000c2a811e33",
-    "approved": 41,
-    "residual": 30
+    "source_sha256": "511b041a6ddfbec6ad02b8b7228ce698ff37bb5b6fa8cd711ab1ee8eb509ccd8",
+    "approved": 70,
+    "residual": 50
+  },
+  "directory": {
+    "approved": 136,
+    "residual": 63,
+    "sources": {
+      "directory.lsrk": "71a39a5e706cfb563a8e41138e5df053847c13b7ff02836faa8ab706a8478246",
+      "index_types.lsrk": "b62f3a0aa3799a79ee856c1f224369fa6613e3601457bf8b3b53eb08f7a547e4"
+    },
+    "owner_sessions": 2,
+    "refusal_budget_bytes": 256
   },
   "rung1": {
     "commands": [
@@ -23,12 +33,16 @@
       "$LASER build $CARGO_TARGET_DIR/core-data-oracle/data.lsrk --release --lean --static-lib $CARGO_TARGET_DIR/core-data-oracle/libcd.a --emit-abi $CARGO_TARGET_DIR/core-data-oracle/bindings",
       "$LASER verify $CARGO_TARGET_DIR/core-data-oracle/owner.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/core-data-oracle/owner.lsrk --owner CdBook --release --lean --emit-abi $CARGO_TARGET_DIR/core-data-oracle/ownerabi --static-lib $CARGO_TARGET_DIR/core-data-oracle/libowner.a",
+      "$LASER verify directory.lsrk --lean --json",
+      "$LASER build directory.lsrk --owner CdDirectory --release --lean --emit-abi $CARGO_TARGET_DIR/core-data-oracle/indexabi --static-lib $CARGO_TARGET_DIR/core-data-oracle/libdirectory.a",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && rustc --edition=2021 $ROOT/oracle/directory.rs -L $CARGO_TARGET_DIR/core-data-oracle -lstatic=directory -o $CARGO_TARGET_DIR/core-data-oracle/dirtest",
+      "$CARGO_TARGET_DIR/core-data-oracle/dirtest",
       "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && rustc --edition=2021 $ROOT/oracle/session.rs -L $CARGO_TARGET_DIR/core-data-oracle -lstatic=owner -o $CARGO_TARGET_DIR/core-data-oracle/session",
       "$CARGO_TARGET_DIR/core-data-oracle/session"
     ],
     "owner_sessions": 2,
-    "approved": 2606,
-    "residual": 1495
+    "approved": 2646,
+    "residual": 1530
   },
   "bench": {
     "commands": [
@@ -53,11 +67,20 @@
     "floor_native_differences": 0,
     "max_ulp": 0
   },
+  "native_test_link": "xcrun clang with SDK linker",
   "rung2": {
     "commands": [
       "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo run --quiet --offline --locked -p exact-core-data --example core_vectors",
       "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked --quiet -p exact-core-data --lib -- --nocapture --test-threads=1",
-      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/replay.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/replay.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
@@ -133,14 +156,62 @@
       "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json"
     ],
-    "vectors_sha256": "2f970bbe8556e52b57ecd9f8322dfed645b1ed3b8915b739f9273b022828a061",
-    "passed": 336,
+    "vectors_sha256": "6845e9e05e85e10afc1347ced3da08499cbfce13fc5d784130bd8be8711974ac",
+    "passed": 344,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "mutations": [
+      [
+        "if dst.len<live.len: return CD_NONE",
+        "if dst.len+1<live.len: return CD_NONE",
+        2,
+        "cd_drain_live_tickets"
+      ],
+      [
+        "if rows.len%3!=0: return CD_NONE",
+        "if rows.len%3>1: return CD_NONE",
+        1,
+        "cd_extract_settled_resources"
+      ],
+      [
+        "if p==first: return CD_NONE",
+        "if p<first: return CD_NONE",
+        1,
+        "cd_json_number"
+      ],
+      [
+        "if a.at<b.at: return a",
+        "if a.at<=b.at: return a",
+        3,
+        "cd_earlier"
+      ],
+      [
+        "(low-56320)",
+        "(low-56319)",
+        2,
+        "cd_json_unit"
+      ],
+      [
+        "if c<32 or c==34: return CD_NONE",
+        "if c<31 or c==34: return CD_NONE",
+        1,
+        "cd_json_unit"
+      ],
+      [
+        "s[i]!=9 and s[i]!=13 and s[i]!=10",
+        "s[i]!=9 and s[i]!=12 and s[i]!=10",
+        2,
+        "cd_ws"
+      ],
+      [
+        "if high==CD_NONE or (high>=56320 and high<=57343): return CD_NONE",
+        "if high==CD_NONE: return CD_NONE",
+        2,
+        "cd_json_unit"
+      ],
       [
         "as_u64(s.len)>CD_KEPT_IMAGE_BYTES",
         "as_u64(s.len)>=CD_KEPT_IMAGE_BYTES",
@@ -492,7 +563,7 @@
       [
         "(rows[p]&63)!=32",
         "(rows[p]&63)!=33",
-        2,
+        3,
         "cd_extract_settled_resources"
       ],
       [
@@ -576,7 +647,7 @@
       [
         "a.tag<b.tag",
         "a.tag>b.tag",
-        2,
+        3,
         "cd_earlier"
       ],
       [
@@ -596,9 +667,487 @@
       "node oracle/wasm.js $CARGO_TARGET_DIR/core-data-oracle/replay.wasm all"
     ],
     "passed": 117,
-    "full_replay": 336
+    "full_replay": 344
   },
   "differential": {
+    "directory": [
+      {
+        "tickets": 64,
+        "round": 1,
+        "shipping_ns": 1525042,
+        "paired_ns": 1135667,
+        "k_ns": 1973708,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 112
+      },
+      {
+        "tickets": 64,
+        "round": 2,
+        "shipping_ns": 1518916,
+        "paired_ns": 1128750,
+        "k_ns": 2009292,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 112
+      },
+      {
+        "tickets": 64,
+        "round": 3,
+        "shipping_ns": 1518042,
+        "paired_ns": 1129000,
+        "k_ns": 2004417,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 112
+      },
+      {
+        "tickets": 64,
+        "round": 4,
+        "shipping_ns": 12415708,
+        "paired_ns": 1131458,
+        "k_ns": 2005166,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 112
+      },
+      {
+        "tickets": 64,
+        "round": 5,
+        "shipping_ns": 1079250,
+        "paired_ns": 708584,
+        "k_ns": 1504334,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 112
+      },
+      {
+        "tickets": 64,
+        "round": 6,
+        "shipping_ns": 1068209,
+        "paired_ns": 702292,
+        "k_ns": 1496583,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 112
+      },
+      {
+        "tickets": 64,
+        "round": 7,
+        "shipping_ns": 3542875,
+        "paired_ns": 708709,
+        "k_ns": 1497250,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 112
+      },
+      {
+        "tickets": 64,
+        "round": 8,
+        "shipping_ns": 1520334,
+        "paired_ns": 1127625,
+        "k_ns": 2002334,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 112
+      },
+      {
+        "tickets": 64,
+        "round": 9,
+        "shipping_ns": 1517708,
+        "paired_ns": 1124791,
+        "k_ns": 1975333,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 112
+      },
+      {
+        "tickets": 64,
+        "round": 10,
+        "shipping_ns": 1545208,
+        "paired_ns": 1125417,
+        "k_ns": 1985916,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 112
+      },
+      {
+        "tickets": 64,
+        "round": 11,
+        "shipping_ns": 1522208,
+        "paired_ns": 1128792,
+        "k_ns": 1994125,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 112
+      },
+      {
+        "tickets": 64,
+        "round": 12,
+        "shipping_ns": 1523625,
+        "paired_ns": 1125792,
+        "k_ns": 1958041,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 112
+      },
+      {
+        "tickets": 64,
+        "round": 13,
+        "shipping_ns": 1543667,
+        "paired_ns": 1125417,
+        "k_ns": 1968250,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 112
+      },
+      {
+        "tickets": 64,
+        "round": 14,
+        "shipping_ns": 1524167,
+        "paired_ns": 1130542,
+        "k_ns": 1981875,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 112
+      },
+      {
+        "tickets": 64,
+        "round": 15,
+        "shipping_ns": 1518625,
+        "paired_ns": 1127417,
+        "k_ns": 1965959,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 112
+      },
+      {
+        "tickets": 4096,
+        "round": 1,
+        "shipping_ns": 1332084,
+        "paired_ns": 1453000,
+        "k_ns": 2670084,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 7168
+      },
+      {
+        "tickets": 4096,
+        "round": 2,
+        "shipping_ns": 1941000,
+        "paired_ns": 2930875,
+        "k_ns": 2653625,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 7168
+      },
+      {
+        "tickets": 4096,
+        "round": 3,
+        "shipping_ns": 1978875,
+        "paired_ns": 2879833,
+        "k_ns": 5098208,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 7168
+      },
+      {
+        "tickets": 4096,
+        "round": 4,
+        "shipping_ns": 2127209,
+        "paired_ns": 2962417,
+        "k_ns": 4879833,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 7168
+      },
+      {
+        "tickets": 4096,
+        "round": 5,
+        "shipping_ns": 1734083,
+        "paired_ns": 1482416,
+        "k_ns": 4860666,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 7168
+      },
+      {
+        "tickets": 4096,
+        "round": 6,
+        "shipping_ns": 1242125,
+        "paired_ns": 1433500,
+        "k_ns": 2778375,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 7168
+      },
+      {
+        "tickets": 4096,
+        "round": 7,
+        "shipping_ns": 1955750,
+        "paired_ns": 1432917,
+        "k_ns": 4409000,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 7168
+      },
+      {
+        "tickets": 4096,
+        "round": 8,
+        "shipping_ns": 2068708,
+        "paired_ns": 1469708,
+        "k_ns": 4742584,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 7168
+      },
+      {
+        "tickets": 4096,
+        "round": 9,
+        "shipping_ns": 1251209,
+        "paired_ns": 1438250,
+        "k_ns": 2709292,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 7168
+      },
+      {
+        "tickets": 4096,
+        "round": 10,
+        "shipping_ns": 5024542,
+        "paired_ns": 1449666,
+        "k_ns": 8131167,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 7168
+      },
+      {
+        "tickets": 4096,
+        "round": 11,
+        "shipping_ns": 1881209,
+        "paired_ns": 1468291,
+        "k_ns": 4688584,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 7168
+      },
+      {
+        "tickets": 4096,
+        "round": 12,
+        "shipping_ns": 1240958,
+        "paired_ns": 1454917,
+        "k_ns": 2782916,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 7168
+      },
+      {
+        "tickets": 4096,
+        "round": 13,
+        "shipping_ns": 12498625,
+        "paired_ns": 11174250,
+        "k_ns": 9014250,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 7168
+      },
+      {
+        "tickets": 4096,
+        "round": 14,
+        "shipping_ns": 13278916,
+        "paired_ns": 3333917,
+        "k_ns": 15243209,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 7168
+      },
+      {
+        "tickets": 4096,
+        "round": 15,
+        "shipping_ns": 1995042,
+        "paired_ns": 2565875,
+        "k_ns": 2747667,
+        "k_header": 40,
+        "paired_row": 104,
+        "hash_entry": 112,
+        "hash_capacity": 7168
+      }
+    ],
+    "terminal_replace": [
+      {
+        "round": 1,
+        "shipping_ns": 696875,
+        "direct_ns": 993541,
+        "k_ns": 7867333,
+        "shipping_header": 128,
+        "k_header": 64,
+        "sample_header": 96
+      },
+      {
+        "round": 2,
+        "shipping_ns": 692625,
+        "direct_ns": 673583,
+        "k_ns": 14609250,
+        "shipping_header": 128,
+        "k_header": 64,
+        "sample_header": 96
+      },
+      {
+        "round": 3,
+        "shipping_ns": 691458,
+        "direct_ns": 677667,
+        "k_ns": 16066084,
+        "shipping_header": 128,
+        "k_header": 64,
+        "sample_header": 96
+      },
+      {
+        "round": 4,
+        "shipping_ns": 560542,
+        "direct_ns": 9343167,
+        "k_ns": 2434125,
+        "shipping_header": 128,
+        "k_header": 64,
+        "sample_header": 96
+      },
+      {
+        "round": 5,
+        "shipping_ns": 677542,
+        "direct_ns": 682542,
+        "k_ns": 2258958,
+        "shipping_header": 128,
+        "k_header": 64,
+        "sample_header": 96
+      },
+      {
+        "round": 6,
+        "shipping_ns": 681375,
+        "direct_ns": 682625,
+        "k_ns": 2351750,
+        "shipping_header": 128,
+        "k_header": 64,
+        "sample_header": 96
+      },
+      {
+        "round": 7,
+        "shipping_ns": 677916,
+        "direct_ns": 674834,
+        "k_ns": 2350542,
+        "shipping_header": 128,
+        "k_header": 64,
+        "sample_header": 96
+      },
+      {
+        "round": 8,
+        "shipping_ns": 676583,
+        "direct_ns": 676333,
+        "k_ns": 2351959,
+        "shipping_header": 128,
+        "k_header": 64,
+        "sample_header": 96
+      },
+      {
+        "round": 9,
+        "shipping_ns": 681458,
+        "direct_ns": 676542,
+        "k_ns": 2339959,
+        "shipping_header": 128,
+        "k_header": 64,
+        "sample_header": 96
+      },
+      {
+        "round": 10,
+        "shipping_ns": 676416,
+        "direct_ns": 676334,
+        "k_ns": 2337584,
+        "shipping_header": 128,
+        "k_header": 64,
+        "sample_header": 96
+      },
+      {
+        "round": 11,
+        "shipping_ns": 676875,
+        "direct_ns": 675667,
+        "k_ns": 2339750,
+        "shipping_header": 128,
+        "k_header": 64,
+        "sample_header": 96
+      },
+      {
+        "round": 12,
+        "shipping_ns": 677083,
+        "direct_ns": 675792,
+        "k_ns": 2340917,
+        "shipping_header": 128,
+        "k_header": 64,
+        "sample_header": 96
+      },
+      {
+        "round": 13,
+        "shipping_ns": 676292,
+        "direct_ns": 675084,
+        "k_ns": 2344500,
+        "shipping_header": 128,
+        "k_header": 64,
+        "sample_header": 96
+      },
+      {
+        "round": 14,
+        "shipping_ns": 678917,
+        "direct_ns": 682083,
+        "k_ns": 2341459,
+        "shipping_header": 128,
+        "k_header": 64,
+        "sample_header": 96
+      },
+      {
+        "round": 15,
+        "shipping_ns": 682292,
+        "direct_ns": 682125,
+        "k_ns": 2339792,
+        "shipping_header": 128,
+        "k_header": 64,
+        "sample_header": 96
+      },
+      {
+        "round": 16,
+        "shipping_ns": 676791,
+        "direct_ns": 4535167,
+        "k_ns": 4526791,
+        "shipping_header": 128,
+        "k_header": 64,
+        "sample_header": 96
+      }
+    ],
     "generated": {
       "object": {
         "inputs": 1000000,
@@ -644,6 +1193,14 @@
         "inputs": 1000000,
         "accepted": 570762
       },
+      "directory": {
+        "inputs": 1000000,
+        "accepted": 533812
+      },
+      "due_choice": {
+        "inputs": 1000000,
+        "accepted": 570940
+      },
       "literal": {
         "inputs": 1000000,
         "accepted": 601564
@@ -671,6 +1228,10 @@
       "collect": {
         "inputs": 1000000,
         "accepted": 717241
+      },
+      "clock": {
+        "inputs": 1000000,
+        "accepted": 251907
       }
     },
     "audit_edges": 38,
@@ -679,140 +1240,140 @@
         "keys": 2000,
         "bytes": 23781,
         "round": 0,
-        "rust_ns": 671958,
-        "k_ns": 791084
+        "rust_ns": 248833,
+        "k_ns": 828916
       },
       {
         "keys": 2000,
         "bytes": 23781,
         "round": 1,
-        "rust_ns": 251375,
-        "k_ns": 782958
+        "rust_ns": 255000,
+        "k_ns": 827208
       },
       {
         "keys": 2000,
         "bytes": 23781,
         "round": 2,
-        "rust_ns": 244834,
-        "k_ns": 770542
+        "rust_ns": 240583,
+        "k_ns": 2846625
       },
       {
         "keys": 2000,
         "bytes": 23781,
         "round": 3,
-        "rust_ns": 378208,
-        "k_ns": 995250
+        "rust_ns": 260625,
+        "k_ns": 7852584
       },
       {
         "keys": 2000,
         "bytes": 23781,
         "round": 4,
-        "rust_ns": 247792,
-        "k_ns": 814209
+        "rust_ns": 5388583,
+        "k_ns": 1174958
       },
       {
         "keys": 2000,
         "bytes": 23781,
         "round": 5,
-        "rust_ns": 258625,
-        "k_ns": 1132250
+        "rust_ns": 249750,
+        "k_ns": 2312875
       },
       {
         "keys": 2000,
         "bytes": 23781,
         "round": 6,
-        "rust_ns": 238250,
-        "k_ns": 896000
+        "rust_ns": 234875,
+        "k_ns": 731083
       },
       {
         "keys": 2000,
         "bytes": 23781,
         "round": 7,
-        "rust_ns": 262750,
-        "k_ns": 1105958
+        "rust_ns": 237667,
+        "k_ns": 4988250
       },
       {
         "keys": 2000,
         "bytes": 23781,
         "round": 8,
-        "rust_ns": 273708,
-        "k_ns": 1025625
+        "rust_ns": 774000,
+        "k_ns": 6566500
       },
       {
         "keys": 20000,
         "bytes": 277781,
         "round": 0,
-        "rust_ns": 2668958,
-        "k_ns": 12392666
+        "rust_ns": 2685875,
+        "k_ns": 10517833
       },
       {
         "keys": 20000,
         "bytes": 277781,
         "round": 1,
-        "rust_ns": 3230083,
-        "k_ns": 12758041
+        "rust_ns": 2390708,
+        "k_ns": 10124083
       },
       {
         "keys": 20000,
         "bytes": 277781,
         "round": 2,
-        "rust_ns": 3739500,
-        "k_ns": 12372209
+        "rust_ns": 2239875,
+        "k_ns": 20468542
       },
       {
         "keys": 20000,
         "bytes": 277781,
         "round": 3,
-        "rust_ns": 2716125,
-        "k_ns": 11334292
+        "rust_ns": 2466166,
+        "k_ns": 9437708
       },
       {
         "keys": 20000,
         "bytes": 277781,
         "round": 4,
-        "rust_ns": 3136459,
-        "k_ns": 13834625
+        "rust_ns": 2282875,
+        "k_ns": 16436959
       },
       {
         "keys": 20000,
         "bytes": 277781,
         "round": 5,
-        "rust_ns": 3473875,
-        "k_ns": 14311750
+        "rust_ns": 4580750,
+        "k_ns": 33982459
       },
       {
         "keys": 20000,
         "bytes": 277781,
         "round": 6,
-        "rust_ns": 2915708,
-        "k_ns": 12560041
+        "rust_ns": 9973167,
+        "k_ns": 14329125
       },
       {
         "keys": 20000,
         "bytes": 277781,
         "round": 7,
-        "rust_ns": 2723208,
-        "k_ns": 14983000
+        "rust_ns": 2705667,
+        "k_ns": 10514500
       },
       {
         "keys": 20000,
         "bytes": 277781,
         "round": 8,
-        "rust_ns": 3200792,
-        "k_ns": 15178792
+        "rust_ns": 5368042,
+        "k_ns": 25794167
       }
     ],
     "commands": [
       "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked -p exact-core-data --lib cd_path_ -- --nocapture --test-threads=1",
       "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked -p exact-core-data --lib cd_trace_charge_clone",
       "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked -p exact-core-data --lib cd_audit_ -- --nocapture --test-threads=1",
-      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && rustc --edition=2021 --crate-type=rlib --crate-name=cd_bridge $ROOT/oracle/adapter/bridge.rs -O -L $CARGO_TARGET_DIR/core-data-oracle -lstatic=cd -lstatic=owner -o $CARGO_TARGET_DIR/core-data-oracle/libcd_bridge.rlib",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && rustc --edition=2021 --crate-type=rlib --crate-name=cd_bridge $ROOT/oracle/adapter/bridge.rs -O -L $CARGO_TARGET_DIR/core-data-oracle -lstatic=cd -lstatic=owner -lstatic=directory -o $CARGO_TARGET_DIR/core-data-oracle/libcd_bridge.rlib",
       "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked --release -p exact-core-data --lib cd_generated_ -- --nocapture --test-threads=1"
     ]
   },
   "rung3": {
     "commands": [
-      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && rustc --edition=2021 --crate-type=rlib --crate-name=cd_bridge $ROOT/oracle/adapter/bridge.rs -O -L $CARGO_TARGET_DIR/core-data-oracle -lstatic=cd -lstatic=owner -o $CARGO_TARGET_DIR/core-data-oracle/libcd_bridge.rlib",
+      "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && rustc --edition=2021 --crate-type=rlib --crate-name=cd_bridge $ROOT/oracle/adapter/bridge.rs -O -L $CARGO_TARGET_DIR/core-data-oracle -lstatic=cd -lstatic=owner -lstatic=directory -o $CARGO_TARGET_DIR/core-data-oracle/libcd_bridge.rlib",
       "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked -p exact-core-data -- --show-output",
       "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked --no-run --lib -p exact-core-data --message-format=json",
       "env CD_SKIP_ENTRY=cd_adjust $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
@@ -827,16 +1388,34 @@
       "env CD_SKIP_ENTRY=cd_need_roots $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
       "env CD_SKIP_ENTRY=cd_page_decide $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
       "env CD_SKIP_ENTRY=cd_page_flags $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_page_transition $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
       "env CD_SKIP_ENTRY=cd_page_valid $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
       "env CD_SKIP_ENTRY=cd_parameter $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
       "env CD_SKIP_ENTRY=cd_release_count $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_release_view $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
       "env CD_SKIP_ENTRY=cd_same_type $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_schema_names $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_sort_cancelled $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
       "env CD_SKIP_ENTRY=cd_stand_in_fits $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=index_bind_plan $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=index_fetch_row $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=index_get_live $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=index_issue_order $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=index_put_live $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=index_reserve_live $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=index_signature $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=index_take_live $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_bytes $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_find_key $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
       "env CD_SKIP_ENTRY=owner_key_count $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
       "env CD_SKIP_ENTRY=owner_open $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_record_key $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_staged $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d --test-threads=1",
       "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked -p exact-core-fetch -- --show-output",
       "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked --no-run --lib -p exact-core-fetch --message-format=json",
       "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo run --quiet --offline --locked -p exact-core-data --example core_vectors",
+      "env CD_SKIP_ENTRY=cd_decode_for_account $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_extract_validators $CARGO_TARGET_DIR/debug/examples/core_vectors",
       "env CD_SKIP_ENTRY=cd_forbids_keep $CARGO_TARGET_DIR/debug/examples/core_vectors",
       "env CD_SKIP_ENTRY=cd_host_default_text $CARGO_TARGET_DIR/debug/examples/core_vectors",
       "env CD_SKIP_ENTRY=cd_host_is_host_resource $CARGO_TARGET_DIR/debug/examples/core_vectors",
@@ -844,6 +1423,8 @@
       "env CD_SKIP_ENTRY=cd_host_route $CARGO_TARGET_DIR/debug/examples/core_vectors",
       "env CD_SKIP_ENTRY=cd_host_shape $CARGO_TARGET_DIR/debug/examples/core_vectors",
       "env CD_SKIP_ENTRY=cd_host_surface_name $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_kept_append $CARGO_TARGET_DIR/debug/examples/core_vectors",
+      "env CD_SKIP_ENTRY=cd_kept_begin $CARGO_TARGET_DIR/debug/examples/core_vectors",
       "env CD_SKIP_ENTRY=cd_kept_declared $CARGO_TARGET_DIR/debug/examples/core_vectors",
       "env CD_SKIP_ENTRY=cd_length_index $CARGO_TARGET_DIR/debug/examples/core_vectors",
       "env CD_SKIP_ENTRY=cd_plan_reads_surface $CARGO_TARGET_DIR/debug/examples/core_vectors",
@@ -869,39 +1450,107 @@
       "env CD_ALTER_ENTRY=cd_account_seal $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
       "env CD_ALTER_ENTRY=cd_cell $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
       "env CD_ALTER_ENTRY=cd_conclude $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=cd_decode_for_account $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=cd_due_choice $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=cd_extract_validators $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
       "env CD_ALTER_ENTRY=cd_fetch_uses_secret $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
       "env CD_ALTER_ENTRY=cd_finite $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=cd_host_shape $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=cd_kept_append $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=cd_kept_begin $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
       "env CD_ALTER_ENTRY=cd_landing $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=cd_page_transition $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=cd_release_view $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=cd_schema_names $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=cd_sort_cancelled $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=cd_state $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=cd_sweep_swaps $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=cd_terminal_default $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=cd_terminal_dispatch $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=cd_valid_validator $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
       "env CD_ALTER_ENTRY=cd_within_steps $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
       "env CD_ALTER_ENTRY=cd_work_kind $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_assignments $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_bind_plan $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_copy_member $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_fetch_row $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_get_live $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_issue_order $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_live_at $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_live_ids $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_live_len $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_member_count $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_member_size $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_number_ticket $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_numbering_len $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_put_live $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_put_member $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_reserve_live $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_signature $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_sweep_members $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_take_live $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_ticket_pairs $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=index_visit_member $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=owner_first_at $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=owner_first_id $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=owner_first_kind $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=owner_link_terminal $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=owner_read_terminal $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=owner_replace_terminal $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=owner_sample_len $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=owner_staged $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=owner_terminal_contains $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=owner_terminal_count $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
+      "env CD_ALTER_ENTRY=owner_terminal_rows_copy $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --nocapture --test-threads=1",
       "env CD_SKIP_ENTRY=cd_account_cache $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
       "env CD_SKIP_ENTRY=cd_account_seal $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
       "env CD_SKIP_ENTRY=cd_cell $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
       "env CD_SKIP_ENTRY=cd_conclude $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_drain_live_tickets $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_due_choice $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
       "env CD_SKIP_ENTRY=cd_fetch_uses_secret $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
       "env CD_SKIP_ENTRY=cd_landing $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_order $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_poll_next $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_set_initial_terminal_surface $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_state $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=cd_sweep_swaps $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
       "env CD_SKIP_ENTRY=cd_within_steps $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
       "env CD_SKIP_ENTRY=cd_work_kind $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=index_assignments $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=index_copy_member $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=index_live_at $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=index_live_ids $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=index_live_len $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=index_member_count $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=index_member_size $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=index_number_ticket $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=index_numbering_len $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=index_put_member $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=index_sweep_members $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=index_ticket_pairs $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=index_visit_member $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_first_at $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_first_id $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_first_kind $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_link_terminal $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_read_terminal $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_replace_terminal $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_sample_len $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_set $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_terminal_contains $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_terminal_count $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
+      "env CD_SKIP_ENTRY=owner_terminal_rows_copy $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_path_ --test-threads=1",
       "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked -p exact-core-data --lib cd_trace_ -- --nocapture --test-threads=1",
       "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked --no-run --lib -p exact-core-data --message-format=json",
-      "env CD_SKIP_ENTRY=cd_drain_live_tickets $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
       "env CD_SKIP_ENTRY=cd_extract_settled_resources $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
-      "env CD_SKIP_ENTRY=cd_order $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
       "env CD_SKIP_ENTRY=cd_poll_find $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
-      "env CD_SKIP_ENTRY=cd_poll_next $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
       "env CD_SKIP_ENTRY=cd_queued_work_count $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
       "env CD_SKIP_ENTRY=cd_reload_flags $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
       "env CD_SKIP_ENTRY=cd_reload_snapshot $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
-      "env CD_SKIP_ENTRY=cd_set_initial_terminal_surface $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
       "env CD_SKIP_ENTRY=cd_viewport_from_env $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
       "env CD_SKIP_ENTRY=cd_viewport_from_points $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
-      "env CD_SKIP_ENTRY=owner_bytes $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
-      "env CD_SKIP_ENTRY=owner_find_key $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
-      "env CD_SKIP_ENTRY=owner_first_at $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
-      "env CD_SKIP_ENTRY=owner_first_kind $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
-      "env CD_SKIP_ENTRY=owner_record_key $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
       "env CD_SKIP_ENTRY=owner_region $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
-      "env CD_SKIP_ENTRY=owner_set $CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_trace_ --test-threads=1",
       "$CARGO_TARGET_DIR/debug/build/exact-core-data/b7b5551d3d74d26d/out/exact_core_data-b7b5551d3d74d26d cd_control_ --nocapture --test-threads=1",
       "ROOT=\"$PWD\" && cd \"$CARGO_TARGET_DIR/core-data-oracle/work\" && cargo test --offline --locked -p exact-core-data --lib cd_audit_ -- --nocapture --test-threads=1"
     ],
@@ -922,13 +1571,31 @@
       "cd_need_roots",
       "cd_page_decide",
       "cd_page_flags",
+      "cd_page_transition",
       "cd_page_valid",
       "cd_parameter",
       "cd_release_count",
+      "cd_release_view",
       "cd_same_type",
+      "cd_schema_names",
+      "cd_sort_cancelled",
       "cd_stand_in_fits",
+      "index_bind_plan",
+      "index_fetch_row",
+      "index_get_live",
+      "index_issue_order",
+      "index_put_live",
+      "index_reserve_live",
+      "index_signature",
+      "index_take_live",
+      "owner_bytes",
+      "owner_find_key",
       "owner_key_count",
       "owner_open",
+      "owner_record_key",
+      "owner_staged",
+      "cd_decode_for_account",
+      "cd_extract_validators",
       "cd_forbids_keep",
       "cd_host_default_text",
       "cd_host_is_host_resource",
@@ -936,6 +1603,8 @@
       "cd_host_route",
       "cd_host_shape",
       "cd_host_surface_name",
+      "cd_kept_append",
+      "cd_kept_begin",
       "cd_kept_declared",
       "cd_length_index",
       "cd_plan_reads_surface",
@@ -959,39 +1628,107 @@
       "cd_account_seal",
       "cd_cell",
       "cd_conclude",
+      "cd_drain_live_tickets",
+      "cd_due_choice",
       "cd_fetch_uses_secret",
       "cd_landing",
+      "cd_order",
+      "cd_poll_next",
+      "cd_set_initial_terminal_surface",
+      "cd_state",
+      "cd_sweep_swaps",
       "cd_within_steps",
       "cd_work_kind",
-      "cd_drain_live_tickets",
+      "index_assignments",
+      "index_copy_member",
+      "index_live_at",
+      "index_live_ids",
+      "index_live_len",
+      "index_member_count",
+      "index_member_size",
+      "index_number_ticket",
+      "index_numbering_len",
+      "index_put_member",
+      "index_sweep_members",
+      "index_ticket_pairs",
+      "index_visit_member",
+      "owner_first_at",
+      "owner_first_id",
+      "owner_first_kind",
+      "owner_link_terminal",
+      "owner_read_terminal",
+      "owner_replace_terminal",
+      "owner_sample_len",
+      "owner_set",
+      "owner_terminal_contains",
+      "owner_terminal_count",
+      "owner_terminal_rows_copy",
       "cd_extract_settled_resources",
-      "cd_order",
       "cd_poll_find",
-      "cd_poll_next",
       "cd_queued_work_count",
       "cd_reload_flags",
       "cd_reload_snapshot",
-      "cd_set_initial_terminal_surface",
       "cd_viewport_from_env",
       "cd_viewport_from_points",
-      "owner_bytes",
-      "owner_find_key",
-      "owner_first_at",
-      "owner_first_kind",
-      "owner_record_key",
-      "owner_region",
-      "owner_set"
+      "owner_region"
     ],
     "successful_answers_checked": [
       "cd_account_cache",
       "cd_account_seal",
       "cd_cell",
       "cd_conclude",
+      "cd_decode_for_account",
+      "cd_due_choice",
+      "cd_extract_validators",
       "cd_fetch_uses_secret",
       "cd_finite",
+      "cd_host_shape",
+      "cd_kept_append",
+      "cd_kept_begin",
       "cd_landing",
+      "cd_page_transition",
+      "cd_release_view",
+      "cd_schema_names",
+      "cd_sort_cancelled",
+      "cd_state",
+      "cd_sweep_swaps",
+      "cd_terminal_default",
+      "cd_terminal_dispatch",
+      "cd_valid_validator",
       "cd_within_steps",
-      "cd_work_kind"
+      "cd_work_kind",
+      "index_assignments",
+      "index_bind_plan",
+      "index_copy_member",
+      "index_fetch_row",
+      "index_get_live",
+      "index_issue_order",
+      "index_live_at",
+      "index_live_ids",
+      "index_live_len",
+      "index_member_count",
+      "index_member_size",
+      "index_number_ticket",
+      "index_numbering_len",
+      "index_put_live",
+      "index_put_member",
+      "index_reserve_live",
+      "index_signature",
+      "index_sweep_members",
+      "index_take_live",
+      "index_ticket_pairs",
+      "index_visit_member",
+      "owner_first_at",
+      "owner_first_id",
+      "owner_first_kind",
+      "owner_link_terminal",
+      "owner_read_terminal",
+      "owner_replace_terminal",
+      "owner_sample_len",
+      "owner_staged",
+      "owner_terminal_contains",
+      "owner_terminal_count",
+      "owner_terminal_rows_copy"
     ],
     "audit_edges": 38,
     "bindings_exercised": {
@@ -1008,18 +1745,36 @@
         "cd_need_roots",
         "cd_page_decide",
         "cd_page_flags",
+        "cd_page_transition",
         "cd_page_valid",
         "cd_parameter",
         "cd_release_count",
+        "cd_release_view",
         "cd_same_type",
+        "cd_schema_names",
+        "cd_sort_cancelled",
         "cd_stand_in_fits",
+        "index_bind_plan",
+        "index_fetch_row",
+        "index_get_live",
+        "index_issue_order",
+        "index_put_live",
+        "index_reserve_live",
+        "index_signature",
+        "index_take_live",
+        "owner_bytes",
+        "owner_find_key",
         "owner_key_count",
-        "owner_open"
+        "owner_open",
+        "owner_record_key",
+        "owner_staged"
       ],
       "exact-core-fetch": [
         "cd_failure_new"
       ],
       "public_examples": [
+        "cd_decode_for_account",
+        "cd_extract_validators",
         "cd_failure_new",
         "cd_finite",
         "cd_forbids_keep",
@@ -1029,6 +1784,8 @@
         "cd_host_route",
         "cd_host_shape",
         "cd_host_surface_name",
+        "cd_kept_append",
+        "cd_kept_begin",
         "cd_kept_declared",
         "cd_length_index",
         "cd_plan_reads_surface",
@@ -1041,6 +1798,7 @@
         "cd_request_key",
         "cd_resource_at",
         "cd_same_type",
+        "cd_schema_names",
         "cd_stand_in_fits",
         "cd_surface_slot",
         "cd_terminal_default",
@@ -1057,17 +1815,80 @@
         "cd_cache_project",
         "cd_cell",
         "cd_conclude",
+        "cd_decode_for_account",
+        "cd_drain_live_tickets",
+        "cd_due_choice",
+        "cd_extract_validators",
         "cd_fetch_uses_secret",
         "cd_finite",
+        "cd_first_invalid",
+        "cd_host_default_text",
+        "cd_host_is_host_resource",
+        "cd_host_shape",
+        "cd_kept_append",
+        "cd_kept_begin",
         "cd_landing",
         "cd_length_index",
+        "cd_need_roots",
+        "cd_order",
+        "cd_page_transition",
+        "cd_parameter",
+        "cd_poll_next",
+        "cd_release_view",
         "cd_resource_at",
+        "cd_same_type",
+        "cd_schema_names",
+        "cd_set_initial_terminal_surface",
+        "cd_sort_cancelled",
+        "cd_stand_in_fits",
+        "cd_state",
+        "cd_sweep_swaps",
+        "cd_terminal_default",
+        "cd_terminal_dispatch",
+        "cd_valid_validator",
         "cd_within_steps",
         "cd_work_kind",
-        "owner_open"
+        "index_assignments",
+        "index_bind_plan",
+        "index_copy_member",
+        "index_fetch_row",
+        "index_get_live",
+        "index_issue_order",
+        "index_live_at",
+        "index_live_ids",
+        "index_live_len",
+        "index_member_count",
+        "index_member_size",
+        "index_number_ticket",
+        "index_numbering_len",
+        "index_put_live",
+        "index_put_member",
+        "index_reserve_live",
+        "index_signature",
+        "index_sweep_members",
+        "index_take_live",
+        "index_ticket_pairs",
+        "index_visit_member",
+        "owner_bytes",
+        "owner_find_key",
+        "owner_first_at",
+        "owner_first_id",
+        "owner_first_kind",
+        "owner_link_terminal",
+        "owner_open",
+        "owner_read_terminal",
+        "owner_record_key",
+        "owner_replace_terminal",
+        "owner_sample_len",
+        "owner_set",
+        "owner_staged",
+        "owner_terminal_contains",
+        "owner_terminal_count",
+        "owner_terminal_rows_copy"
       ],
       "additional_probes": [
         "cd_drain_live_tickets",
+        "cd_due_choice",
         "cd_extract_settled_resources",
         "cd_need_roots",
         "cd_order",
@@ -1077,19 +1898,32 @@
         "cd_queued_work_count",
         "cd_reload_flags",
         "cd_reload_snapshot",
+        "cd_schema_names",
         "cd_set_initial_terminal_surface",
+        "cd_sweep_swaps",
         "cd_terminal_default",
         "cd_viewport_from_env",
         "cd_viewport_from_points",
+        "index_bind_plan",
+        "index_live_ids",
+        "index_live_len",
+        "index_signature",
         "owner_bytes",
         "owner_find_key",
         "owner_first_at",
+        "owner_first_id",
         "owner_first_kind",
         "owner_key_count",
+        "owner_link_terminal",
         "owner_open",
+        "owner_read_terminal",
         "owner_record_key",
         "owner_region",
-        "owner_set"
+        "owner_replace_terminal",
+        "owner_sample_len",
+        "owner_set",
+        "owner_terminal_count",
+        "owner_terminal_rows_copy"
       ],
       "binding_controls": [
         "cd_account_cache",
@@ -1100,20 +1934,81 @@
         "cd_landing",
         "cd_poll_event",
         "cd_project_page",
+        "cd_schema_names",
         "cd_within_steps",
         "cd_work_kind"
       ]
     },
     "required_by_file": {
+      "members.rs": [
+        "index_member_count",
+        "index_member_size",
+        "index_copy_member",
+        "index_visit_member",
+        "index_put_member",
+        "index_sweep_members",
+        "index_issue_order"
+      ],
+      "kept.rs": [
+        "cd_kept_begin",
+        "cd_kept_append",
+        "cd_decode_for_account",
+        "cd_extract_validators",
+        "cd_valid_validator"
+      ],
+      "pages.rs": [
+        "cd_page_transition",
+        "cd_page_valid",
+        "cd_page_decide",
+        "cd_page_flags"
+      ],
+      "pages/projection.rs": [
+        "cd_release_view",
+        "owner_record_key",
+        "owner_find_key",
+        "owner_bytes",
+        "cd_collect_projection",
+        "cd_cache_project"
+      ],
+      "book.rs": [
+        "cd_due_choice",
+        "cd_state",
+        "index_number_ticket",
+        "index_numbering_len",
+        "index_ticket_pairs"
+      ],
+      "lib.rs": [
+        "index_bind_plan",
+        "index_signature",
+        "index_fetch_row",
+        "index_assignments",
+        "index_reserve_live",
+        "index_put_live",
+        "index_get_live",
+        "index_take_live",
+        "index_live_len",
+        "index_live_ids",
+        "index_live_at"
+      ],
+      "mutations.rs": [
+        "owner_staged",
+        "cd_sort_cancelled",
+        "cd_conclude",
+        "cd_work_kind"
+      ],
       "mutations/due.rs": [
         "owner_open",
         "owner_set",
         "owner_first_at",
-        "owner_first_kind"
+        "owner_first_kind",
+        "owner_first_id"
       ],
       "members/sweeps.rs": [
         "cd_order",
-        "cd_need_roots"
+        "cd_need_roots",
+        "cd_sweep_swaps",
+        "index_bind_plan",
+        "index_signature"
       ],
       "polls.rs": [
         "cd_beat_after",
@@ -1131,9 +2026,20 @@
       ],
       "terminal_surface.rs": [
         "cd_terminal_dispatch",
-        "cd_terminal_default"
+        "cd_terminal_default",
+        "owner_link_terminal",
+        "owner_terminal_count",
+        "owner_terminal_rows_copy",
+        "owner_terminal_contains",
+        "owner_sample_len",
+        "owner_read_terminal",
+        "owner_replace_terminal"
       ],
       "viewport.rs": [
+        "cd_schema_names",
+        "owner_link_terminal",
+        "owner_terminal_rows_copy",
+        "owner_terminal_contains",
         "cd_viewport_dispatch",
         "cd_viewport_from_points",
         "cd_viewport_from_env",
@@ -1141,6 +2047,10 @@
         "cd_viewport_with_host_body"
       ],
       "host_facts.rs": [
+        "cd_schema_names",
+        "owner_link_terminal",
+        "owner_terminal_rows_copy",
+        "owner_terminal_contains",
         "cd_host_default_text",
         "cd_host_route",
         "cd_host_is_host_resource",

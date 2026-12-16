@@ -3,7 +3,8 @@
 // Supply the same single literal pair to lower, the field collector and
 // NativeProps. The assembler supplies the wire encoding and string ids.
 #[cfg(test)]
-pub(super) fn compare_paint(plan:&Plan,mut x:u64,limit:usize) {
+pub(super) fn compare_paint(plan:&Plan,mut x:u64,limit:usize)->[usize;2] {
+    let mut compared=[0;2];
     use exact_plan::{asm::Asm,builder::PlanBuilder};
     use expr_k as k;
     let mut builder=PlanBuilder::new(0,1);
@@ -89,7 +90,9 @@ pub(super) fn compare_paint(plan:&Plan,mut x:u64,limit:usize) {
                 let p=pair[0]as usize;
                 assert_eq!(&css[p..p+pair[1]as usize],rule.as_bytes(),"{index} {program} {key} {value:?}");
             }
+            compared[usize::from(program)]+=1;
         }
     }
     plan.facts.part_rules.borrow_mut().clear();
+    compared
 }

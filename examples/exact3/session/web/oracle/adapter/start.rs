@@ -98,7 +98,7 @@ impl Web {
             child,
             input,
             output,
-            pipe_failed: false, fields: [0;15],
+            pipe_failed: false, fields: [0;15], text:Vec::new(), payload:Default::default(),
             dir,
             design,
             launched_sources: sources.clone(),
@@ -121,7 +121,7 @@ impl Web {
         let ready = ready?;
         assert_eq!(request, 12);
         let port = host
-            .claim_port(ready["port"].as_u64())
+            .claim_port(sw_value(host.payload.port))
             .map_err(|e| format!("Web launch: {ready}; {e}"));
         request = k::sw_start(request, port.is_ok(), false, false).unwrap();
         host.leases.push(port?);

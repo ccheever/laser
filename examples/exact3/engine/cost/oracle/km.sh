@@ -3,6 +3,12 @@ set -eo pipefail
 cd "$(dirname "$0")/.."
 export TMPDIR="$CARGO_TARGET_DIR/ec-faults"
 mkdir -p "$TMPDIR"
+# An independent invocation needs a fresh rendering, even if the last
+# full check used a different crate, test set or target directory.
+export PYTHONDONTWRITEBYTECODE=1 EC_DIR="$TMPDIR/input"
+mkdir -p "$EC_DIR"
+grep -hv '^from ' $(cat modules) > "$EC_DIR/cost.lsrk"
+python3 oracle/replay.py
 if [[ $(uname) == Darwin ]]; then
     sdk=com.apple.pkg.CLTools_SDK_macOS_LMOS
     root=$(pkgutil --pkg-info "$sdk" | awk '/^location:/ {print $2}') || root=
@@ -12,6 +18,10 @@ fi
 for f in "$@"; do
     code=0
     report="$TMPDIR/$f.tsv"
+    if python3 oracle/sweeps.py reuse "$f"; then
+        cp "oracle/sweeps/$f.tsv" "$report"
+        continue
+    fi
     : > "$report"
     kmutate "$f" --jobs "${EC_JOBS:-2}" --root "$PWD" --run 'python3 oracle/faults.py '"$f" --out "$report" || code=$?
     if (( code != 0 )); then

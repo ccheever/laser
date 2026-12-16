@@ -177,3 +177,19 @@ Requests 1, 2 and 3 select block, positioned and offset. The K child
 turn already computes the offset directly. The new sibling is staged
 beside test.lsrk for import tests and joined before both groups for
 the native owner.
+
+### Adoption on 3214567e
+
+Both groups use [the published module](shared/alignment.lsrk). Position
+also includes it in its standalone replay because that replay imports
+flow alignment. The earlier recipe that required joining all edits was
+specific to older compilers. The owner still joins executable sources
+and the new sibling test imports the registration directly.
+
+The combined check at 25a52a3618 passed all twelve groups. The eleven
+focused flow tests made 1,754 dispatch calls. Five flow controls
+detected skipped or overwritten answers. [Flow evidence](flow/evidence.json)
+includes both new controls. The shared record passed all three K modes
+and both Wasm modes. The only ledger row still marked partial is the
+unrelated GNU link-map test. No row changed its formal status. Frame
+and flow together account for 2,434 existing lines.

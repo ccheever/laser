@@ -6,9 +6,13 @@ use crate::dt_ffi as k;
 fn lend(bytes: &mut Vec<u8>, mut op: impl FnMut(&mut [u8], u32) -> u32) {
     let used = u32::try_from(bytes.len()).unwrap();
     loop {
-        bytes.resize(bytes.capacity().max(16), 0);
+        bytes.resize(bytes.capacity().clamp(16, u32::MAX as usize), 0);
         match op(bytes, used) {
-            u32::MAX => bytes.reserve(1),
+            u32::MAX => {
+                assert!(bytes.len() < u32::MAX as usize);
+                let next=bytes.len().saturating_mul(2).min(u32::MAX as usize);
+                bytes.reserve_exact(next-bytes.len());
+            },
             n => {
                 assert!(n as usize <= bytes.len());
                 bytes.truncate(n as usize);
@@ -48,7 +52,7 @@ impl Gen<'_> {
         let mut used = u32::try_from(self.snapshots.len()).unwrap();
         let mut result = Vec::new();
         lend(&mut result, |dst,_| {
-            self.snapshots.resize(used as usize + dst.len(), 0);
+            self.snapshots.resize((used as usize).saturating_add(dst.len()).min(u32::MAX as usize), 0);
             let n = k::dt_gen_readable(&self.reads, &self.written, path.as_bytes(),
                 bypass, &mut self.snapshots, &mut used, dst).unwrap();
             n

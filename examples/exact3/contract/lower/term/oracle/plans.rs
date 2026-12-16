@@ -76,11 +76,56 @@ fn hex(b: &[u8]) -> String {
     s
 }
 
+fn encode(list: &[contract_lower::LowerError], w: &mut Vec<u8>) {
+    w.extend((projection::width(list.len())).to_le_bytes());
+    for err in list {
+        for n in [
+            err.span.line,
+            err.span.col,
+            err.span.end_col,
+            err.span.source_id,
+            projection::width(err.id.len()),
+            projection::width(err.message.len()),
+        ] {
+            w.extend(n.to_le_bytes());
+        }
+        w.extend(err.id.as_bytes());
+        w.extend(err.message.as_bytes());
+    }
+}
+// Lower with the compile path's diagnostics and keep its termination
+// warnings, which the compiler maps through the checked root.
+fn lower_warned(
+    checked: &contract_types::Checked,
+    a: &contract_analyze::Analysis,
+    capture: bool,
+) -> Result<(Plan, Option<contract_lower::Sites>, Vec<contract_lower::LowerError>), Vec<contract_lower::LowerError>> {
+    let mut warned = Vec::new();
+    let (plan, sites) = contract_lower::lower_all(
+        checked,
+        a,
+        None,
+        capture,
+        contract_lower::Profile::Web,
+        Some(&mut warned),
+    )?;
+    warned.retain(|w| w.id == "lower-termination-bound" || w.id == "unbounded-render-rows");
+    Ok((plan, sites, warned))
+}
 fn record(
     name: &str,
     plan: &Plan,
     mapped: Option<(&contract_lower::Sites, &contract_types::Checked)>,
     render: bool,
+) {
+    record_compiled(name, plan, mapped, render, None)
+}
+fn record_compiled(
+    name: &str,
+    plan: &Plan,
+    mapped: Option<(&contract_lower::Sites, &contract_types::Checked)>,
+    render: bool,
+    compiled: Option<(&contract_types::Checked, &[contract_lower::LowerError])>,
 ) {
     let sites = mapped.map(|m| m.0);
     let (p, text) = projection::project(plan);
@@ -111,25 +156,26 @@ fn record(
         warnings = plain.clone()
     }
     for list in [&plain, &warnings] {
-        w.extend((projection::width(list.len())).to_le_bytes());
-        for err in list {
-            for n in [
-                err.span.line,
-                err.span.col,
-                err.span.end_col,
-                err.span.source_id,
-                projection::width(err.id.len()),
-                projection::width(err.message.len()),
-            ] {
-                w.extend(n.to_le_bytes());
-            }
-            w.extend(err.id.as_bytes());
-            w.extend(err.message.as_bytes());
-        }
+        encode(list, &mut w);
     }
     let spans = projection::oracle_spans(mapped);
+    // A compiled contract adds the checked spans and the compile path's
+    // termination warnings.
+    let extra = match compiled {
+        Some((c, list)) => {
+            let mut w = vec![];
+            encode(list, &mut w);
+            let spans = projection::oracle_checked_spans(sites, c);
+            format!(
+                " {} {}",
+                hex(&spans.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<_>>()),
+                hex(&w)
+            )
+        }
+        None => String::new(),
+    };
     println!(
-        "{name} {} {} {} {} {} {} {}",
+        "{name} {} {} {} {} {} {} {}{extra}",
         if render { 1 } else { 2 },
         hex(&p.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<_>>()),
         hex(&text),
@@ -146,10 +192,13 @@ fn mapped(name: &str, src: &str) {
     let f = contract_syntax::parse(src).unwrap();
     let checked = contract_types::check(&f, contract_lower::tags::style).unwrap();
     let a = contract_analyze::check(&checked).unwrap();
-    let (plan, sites) =
-        contract_lower::lower_all(&checked, &a, None, true, contract_lower::Profile::Web, None)
-            .unwrap();
-    record(name, &plan, sites.as_ref().map(|s| (s, &checked)), true);
+    let (plan, sites, warned) = lower_warned(&checked, &a, true).unwrap();
+    record_compiled(name, &plan, sites.as_ref().map(|s| (s, &checked)), true, Some((&checked, &warned)));
+    // Without a source map the compiler maps through the checked root
+    // alone and reports every finding.
+    let (plan, sites, warned) = lower_warned(&checked, &a, false).unwrap();
+    assert!(sites.is_none());
+    record_compiled(&format!("{name}_unmapped"), &plan, None, true, Some((&checked, &warned)));
 }
 // Every contract source in the tree that lowers on its own, with its
 // source map: the applications first, then the corpora and test fixtures.
@@ -179,12 +228,16 @@ fn lowered(prefix: &str, root: &str, path: &std::path::Path) {
     let Ok(f) = contract_syntax::parse(&src) else { return };
     let Ok(checked) = contract_types::check(&f, contract_lower::tags::style) else { return };
     let Ok(a) = contract_analyze::check(&checked) else { return };
-    let Ok((plan, sites)) =
-        contract_lower::lower_all(&checked, &a, None, true, contract_lower::Profile::Web, None)
-    else {
+    let Ok((plan, sites, warned)) = lower_warned(&checked, &a, true) else {
         return;
     };
-    record(&format!("{prefix}{name}"), &plan, sites.as_ref().map(|s| (s, &checked)), true);
+    record_compiled(
+        &format!("{prefix}{name}"),
+        &plan,
+        sites.as_ref().map(|s| (s, &checked)),
+        true,
+        Some((&checked, &warned)),
+    );
 }
 fn apps() {
     let mut paths: Vec<_> = std::fs::read_dir("apps")

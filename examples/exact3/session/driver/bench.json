@@ -1,0 +1,123 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": {
+    "rung1": [
+      "$LASER --version",
+      "rustc --version",
+      "$LASER verify $BUILD/session.lsrk --lean --target=native64 --json",
+      "$LASER verify $BUILD/session.lsrk --lean --target=wasm32 --json",
+      "$LASER build $BUILD/session.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libsession.a",
+      "$LASER build $BUILD/session.lsrk --lean --release --target=wasm32 -o $BUILD/session.wasm"
+    ],
+    "rung2": [
+      "rustc --edition=2021 -O reference.rs",
+      "$BUILD/reference"
+    ],
+    "bench": [
+      "rustc -O --edition=2021 bench.rs -Lnative=. -lstatic=session",
+      "$BUILD/bench"
+    ]
+  },
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": {
+    "text.lsrk": "007",
+    "number.lsrk": "007",
+    "fields.lsrk": "007"
+  },
+  "rung1": {
+    "native64": {
+      "approved": 26,
+      "residual": 8
+    },
+    "wasm32": {
+      "approved": 26,
+      "residual": 8
+    }
+  },
+  "vectors": 40,
+  "bench": {
+    "workload": "layout point and gap",
+    "calls": 350000,
+    "input_bytes": 1680,
+    "extra_heap_bytes_per_call": [
+      0,
+      0
+    ],
+    "fields": [
+      "rust_ns",
+      "k_ns",
+      "rust_control_ns",
+      "checksum"
+    ],
+    "samples": [
+      [
+        681333,
+        866291,
+        698125,
+        160000
+      ],
+      [
+        674958,
+        883958,
+        675750,
+        160000
+      ],
+      [
+        676291,
+        918250,
+        792958,
+        160000
+      ],
+      [
+        11641291,
+        392500,
+        6877417,
+        160000
+      ],
+      [
+        297917,
+        406500,
+        326459,
+        160000
+      ],
+      [
+        326333,
+        26235375,
+        740125,
+        160000
+      ],
+      [
+        673459,
+        1126416,
+        673959,
+        160000
+      ],
+      [
+        677208,
+        884500,
+        669375,
+        160000
+      ],
+      [
+        667291,
+        882708,
+        28155208,
+        160000
+      ],
+      [
+        344375,
+        433708,
+        342625,
+        160000
+      ],
+      [
+        345042,
+        433167,
+        342875,
+        160000
+      ]
+    ]
+  }
+}

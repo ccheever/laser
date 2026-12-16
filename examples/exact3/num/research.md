@@ -246,3 +246,53 @@ matching shard receipts and ran the normal and forced binary
 replays again. All 37 direct tests and 149 literal vectors passed
 on the three arms. The live gate refused all 109 mutations, including
 the 49 retested after the exploratory run.
+
+## Compiler updates 6 and 7
+
+[observed] The unchanged export at e8e8008207 passed the complete check
+with compiler 3214567e. Both targets approved 326/514 sites, down from
+328/514 with dc92ac9b. At decimal.lsrk lines 93 and 94 the checked
+multiplications by 32 now precede the indexed limb reads. Both sites
+remain checked. The lane's reduced limb_bits program reproduces the
+residual. The base snapshot 007 refresh left the 32 selected lines
+of scalar decoding and validation unchanged.
+
+[observed] An exported operation taking a mutable byte slice and a
+function parameter is rejected with LSR0105. The compiler requires a
+private function and a concrete target. A downstream implementation of
+Piece need not be known when this library is compiled. Specialization
+cannot cover that open set.
+
+K now writes a table of NumAction records in a single call. Rust lends
+the row storage, retries a short table, and executes the requested
+String pushes and trait calls. The plan holds no pointer to a caller
+object. Rust no longer walks an argument iterator, counts holes, picks
+the next argument or decides whether one is available. Literal ranges
+also preserve separate pushes at escaped braces. Nine successive
+one-byte pushes and a single nine-byte push can lead to different
+capacities before a callback. The new external test compares the
+observed capacity with that from the separate pushes, then clears
+the actual String. Another hole with no argument follows.
+
+[observed] Native64 and wasm32 approve 337/528 sites in the expanded
+1,091-line library. The release Wasm library is 39,486 bytes. The table
+has at most one row per two input bytes plus a final row. The largest
+argument index is below the no-call sentinel. The two residual additions
+in num_plan increment the row count and skip a two-byte token. Only a
+matched pair can enter that branch. Both checks remain in the program.
+
+The two changed files passed their kmutate controls. The record module
+has no mutable expressions. Of 40 sampled changes in piece.lsrk, 37
+were refused immediately. Three survived the initial sweep. The new
+payload test distinguishes boolean value 2 and the largest legal
+binary32 payload. A one-row table for a single hole catches the final
+out-of-bounds tail write. All three now fail specific tests. The prior
+sweep and its compiler pin remain separate from this sample.
+
+A private copy of the generated bindings logs each completed native
+call. The initial observer link failed with "could not parse bitcode
+object file" on the reference rlib. Matching the differential driver's
+thin LTO settings fixed it. All 116 probes then matched the stock output
+and recorded the required K call. Linking those probes to the original
+Rust implementation in place of the adapter yielded the same answers
+and 116 missing calls. The harness requires exit code 3 in that control.
