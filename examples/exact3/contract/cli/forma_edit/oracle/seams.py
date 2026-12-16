@@ -38,14 +38,17 @@ def install():
     s=s.replace('        self.design_overlay = cx.design_overlay;', '''        let design=if cx.design_overlay.is_some(){0}else{u32::MAX};
         let published=crate::fe::cli_fe_scope_return(0,ids[2],design).unwrap();
         self.design_overlay=match published{1=>cx.design_overlay,4294967296=>None,_=>panic!("invalid K return scope")};''')
-    p.write_text(s+(ad/'scope.rs').read_text())
+    p.write_text(s+(ad/'keys.rs').read_text()+(ad/'scope.rs').read_text())
     p=src/'cx.rs'
     s=p.read_text()
     i=s.index('        let (_, previous)')
     j=s.index('\n    }',i)
     s=s[:i]+'''        let mut result=[0;3];
         let held=self.design_overlay.as_mut().expect("replay holds the current design text");
-        let replay=u32::from(held.0!=key);
+        let mut aliases=crate::session::FeKeys::default();
+        aliases.push(held.0.as_os_str().as_encoded_bytes(),0);
+        aliases.push(key.as_os_str().as_encoded_bytes(),1);
+        let replay=aliases.resolve(2,true,false)[1];
         assert_eq!(crate::fe::cli_fe_scope(&[],0,0,0,replay,0,&mut result),Ok(3),"replay holds the current design text");
         assert_eq!(result[1],1);
         held.1=text.into();'''+s[j:]

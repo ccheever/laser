@@ -105,7 +105,7 @@ pub fn parse(src: &str) -> Result<Design, Vec<Diagnostic>> {
         match code>>32 {
             0=>return Ok(design(bytes)),
             1=>return Err(diagnostics(bytes)),
-            2=>output.resize(output.len().checked_mul(2).unwrap(),0),
+            2=>output.resize(output.len().saturating_mul(2).min(u32::MAX as usize),0),
             _=>unreachable!(),
         }
     }
@@ -186,7 +186,7 @@ fn loan(f:impl Fn(&mut [u8])->u32)->Vec<u8>{
     loop{
         let n=f(&mut dst);
         if n!=u32::MAX{dst.truncate(n as usize);return dst}
-        dst.resize(dst.len().checked_mul(2).unwrap(),0);
+        dst.resize(dst.len().saturating_mul(2).min(u32::MAX as usize),0);
     }
 }
 fn events(a:&Design,b:&Design,c:Option<&Design>)->Vec<u8>{
@@ -201,9 +201,9 @@ fn events(a:&Design,b:&Design,c:Option<&Design>)->Vec<u8>{
             if c.is_none(){return dst}
             return loan(|out|k::forma_history_order(&dst,out).unwrap())
         }
-        work.resize(work.len()*2,0);
-        text.resize(text.len()*2,0);aux.resize(text.len(),0);
-        dst.resize(dst.len()*2,0)
+        work.resize(work.len().saturating_mul(2).min(u32::MAX as usize),0);
+        text.resize(text.len().saturating_mul(2).min(u32::MAX as usize),0);aux.resize(text.len(),0);
+        dst.resize(dst.len().saturating_mul(2).min(u32::MAX as usize),0)
     }
 }
 fn optional(v:&mut Row)->Option<String>{
