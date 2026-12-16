@@ -64,6 +64,7 @@ fn main(){
         'web_records_indexed':'web_records_indexed(b"a",&[0],1,1,1,2,&mut pos).unwrap() && pos==[0,1,1,1]',
         'web_records_binding':'web_records_binding(b"a",1,1,2,&mut pos).unwrap() && pos==[0,1,1,1]',
         'web_records_write_key':'web_records_write_key(1,2).unwrap()==4294967298',
+        'web_records_plan':'web_records_plan(&[0,u32::MAX,u32::MAX,0,0,0,0,0],&[],&[],&[],&[],0,&mut buf).unwrap()==2 && &buf[..2]==b"{}"',
         'web_records_site_css':'web_records_site_css(57).unwrap()',
     }
     for fn,condition in probes.items():

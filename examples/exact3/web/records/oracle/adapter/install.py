@@ -56,10 +56,17 @@ path = "lib.rs"
     replace('    use exact_kernel_style::StyleId::{BoxShadow','pub(crate) fn sites(', '''    k::web_records_site_css(id as u32).unwrap()
 }
 ''')
-    replace('            let mut site = serde_json::json!', '            let css =','')
-    replace('            if !css.is_empty()', '        })\n        .collect::<Result<Vec<_>', '''            let position = serde_json::to_vec(&at.position).unwrap();
+    shared=Path('../shared/adapter/plan_view.rs').resolve()
+    replace('    let mut sites = plan','            let at = table', """    let view = records_view::view(plan);
+    let ordinals = records_view::baked(plan.regions.len(),
+        plan.baked_arms().iter().map(|(r,&i)| (r.0 as usize,i)));
+    let mut sites = (0..plan.nodes.len()).map(|id| {
+            let css=crate::diagnostic::bytes(|dst| k::web_records_plan(
+                &view.nodes,&view.regions,&view.arms,&view.bindings,&ordinals,id as u32,dst));
+            if css.is_empty() {return Ok(serde_json::Value::Null);}
+""")
+    replace('            let mut site = serde_json::json!', '        })\n        .collect::<Result<Vec<_>', '''            let position = serde_json::to_vec(&at.position).unwrap();
             let origins = serde_json::to_vec(&style_origins(&table,plan,map,id)).unwrap();
-            let css = serde_json::to_vec(&css).unwrap();
             let data = crate::diagnostic::bytes(|dst| k::web_records_sites(
                 true,session_selection,id as u32,at.path.as_bytes(),&position,&origins,&css,
                 at.range[0].into(),at.range[1].into(),dst));
@@ -110,7 +117,8 @@ pub(crate) fn read_input(path:&Path,name:&str)->Result<Vec<u8>,Box<Diagnostic>>{
     p=p.replace('#[derive(Clone, Debug, Serialize, Deserialize)]',
                 '#[derive(Clone, Debug)]\n#[cfg_attr(test, derive(Deserialize))]')
     assert 'derive(Deserialize)' in p
-    path.write_text(p+'\n'+(directory/'table.rs').read_text())
+    import json
+    path.write_text(p+f'\n#[path={json.dumps(str(shared))}] mod records_view;\n'+(directory/'table.rs').read_text())
     publisher=src/'lib.rs'
     code=publisher.read_text()
     old='''serde_json::to_vec(&table)

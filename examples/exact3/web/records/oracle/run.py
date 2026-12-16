@@ -23,6 +23,10 @@ def harvest():
         shutil.rmtree(tree)
     shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
     src = tree/'web/src'
+    with (src/'plan.rs').open('a') as f:
+        f.write(Path('oracle/plan.rs').read_text())
+    with (src/'lib.rs').open('a') as f:
+        f.write(f'\n#[cfg(test)] #[path={json.dumps(str(Path("../shared/adapter/plan_view.rs").resolve()))}] mod records_view;\n')
     (src/'web_records_harvest.rs').write_text(Path('oracle/harvest.rs').read_text()+Path('oracle/fixtures.rs').read_text())
     shutil.copy("oracle/fields.rs", src/"web_records_fields.rs")
     with (src/'provenance.rs').open('a') as f:
@@ -39,6 +43,7 @@ def harvest():
 
 from replay import tests
 import laser_test
+from join import stage as write_unit, dependencies, ir_hashes
 
 def join():
     from join import join as assemble
@@ -91,6 +96,7 @@ def main():
         data=json.loads(output.read_text())
         assert data['compiler']==os.environ['LASER_PIN'] and data['exact3']==os.environ['EXACT3_PIN']
         assert data['native']['joined_sha256']==hashlib.sha256(join().encode()).hexdigest()
+        assert data['native']['shared_sha256']==dependencies()
         assert 'exact-static-web' in data['integration']
         command='./check.sh compare'
         if command not in data['commands']: data['commands'].append(command)
@@ -108,7 +114,7 @@ def main():
     if 'bench' in sys.argv:
         from bench import bench
         src = work/'records.lsrk'
-        src.write_text(join())
+        write_unit(src,join())
         run([laser,'build',src,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'librecords.a'])
         bench(run,rust,work)
         return
@@ -122,7 +128,7 @@ def main():
         harvest()
     rows = json.loads(Path('oracle/vectors.json').read_text())
     src = work/'records.lsrk'
-    src.write_text(join()+'\n'+tests(rows))
+    write_unit(src,join()+'\n'+tests(rows))
     arm=laser_test.report(run(laser_test.command(laser,src),capture=True,timeout=600),src)
     assert arm['ok']
     print('Laser replay',arm['passed'],arm['arms'],flush=True)
@@ -143,20 +149,25 @@ def main():
     print(str(failures)[:350])
     for _,_,tag in faults: assert 'test_web_records_'+tag in str(failures),tag
     audit=json.loads(run(['python3','-B','oracle/seeds.py','audit'],capture=True).stdout.splitlines()[-1])
-    src.write_text(join())
+    write_unit(src,join())
     native = json.loads(run([laser,'build',src,'--release','--lean','--emit-abi',work/'abi','--static-lib',work/'librecords.a','--json'], capture=True).stdout)
-    native = {k:native[k] for k in ['ir_hash','verification_mode','lean_approved','lean_total','ok']}
+    assert native['modules']==len(dependencies())+1
+    native = {k:native[k] for k in ['modules','verification_mode','lean_approved','lean_total','ok']}
     native['residual']=native['lean_total']-native['lean_approved']
     other=work/'rebuild'
     other.mkdir(exist_ok=True)
     again=other/src.name
-    again.write_text(join())
+    write_unit(again,join())
     assert again.read_bytes()==src.read_bytes()
     repeat=json.loads(run([laser,'build',again,'--release','--lean','--emit-abi',other/'abi','--static-lib',other/'librecords.a','--json'],capture=True).stdout)
     native['joined_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
     native['types_sha256']=hashlib.sha256(Path('../types.lsrk').read_bytes()).hexdigest()
-    native['rebuilt_ir_hash']=repeat['ir_hash']
-    assert native['ir_hash']==repeat['ir_hash'] and repeat['ok'],repeat
+    native['shared_sha256']=dependencies()
+    native['module_ir']=ir_hashes(work/'abi')
+    native['ir_hash']=native['module_ir'][src.name]
+    rebuilt=ir_hashes(other/'abi')
+    native['rebuilt_ir_hash']=rebuilt[src.name]
+    assert repeat['ok'] and native['module_ir']==rebuilt,repeat
     print(native,flush=True)
     evidence = dict(compiler=os.environ["LASER_PIN"], exact3=os.environ["EXACT3_PIN"],
                     rustc=run(['rustc','--version'],capture=True).stdout.strip(),

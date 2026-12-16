@@ -356,6 +356,7 @@ fn web_records_harvest() {
         cases.push(json!(["why", data, "x", why(dir.path(), "x").unwrap_err()]));
     }
     records_fixture::vectors(&mut cases);
+    crate::plan::records_cases(&mut cases);
     std::fs::write(
         std::env::var("WEB_VECTORS").unwrap(),
         serde_json::to_vec(&cases).unwrap(),

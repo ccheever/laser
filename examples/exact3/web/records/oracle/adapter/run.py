@@ -36,6 +36,15 @@ def observe(t):
     code=path.read_text()
     def trace(m):
         marker=''
+        needles={'web_records_plan':'box-shadow','web_records_table':'probe'}
+        if m[1] in needles:
+            marker="""
+    if out_ret>0 && std::env::var_os("WEB_RECORDS_ANSWER").is_some() {
+        let needle=b"%s";
+        if let Some(pos)=dst[..out_ret as usize].windows(needle.len()).position(|w| w==needle) {
+            dst[pos]=b'X';
+        }
+    }""" % needles[m[1]]
         if m[1] in ('web_records_refusal','web_records_compiler_refusal','web_usage'):
             marker="""
     if out_ret>=0 && std::env::var_os("WEB_RECORDS_MARK").is_some() {
@@ -50,7 +59,7 @@ def observe(t):
 
 def integration(work,rust,run,full=True):
     t=work/'reference'
-    for f in ('build_record.rs','provenance.rs','diagnostic.rs'):
+    for f in ('build_record.rs','provenance.rs','diagnostic.rs','lib.rs','plan.rs'):
         shutil.copy(rust/'web/src'/f,t/'web/src'/f)
     for f in ('web_records_harvest.rs','web_records_receipt.rs','web_records_fields.rs'):
         (t/'web/src'/f).unlink(missing_ok=True)
@@ -59,7 +68,7 @@ def integration(work,rust,run,full=True):
     trace.write_text('')
     env=dict(os.environ,NODE_OPTIONS='--require="'+str(Path('oracle/tempdir.cjs').resolve())+'"')
     prefix=['python3',str(Path('oracle/offline.py').resolve())] if sys.platform=='linux' else []
-    for key in ('WEB_RECORDS_MARK','WEB_RECORDS_SKIP','WEB_RECORDS_DISCARD','WEB_RECORDS_TRACE'):
+    for key in ('WEB_RECORDS_ANSWER','WEB_RECORDS_MARK','WEB_RECORDS_SKIP','WEB_RECORDS_DISCARD','WEB_RECORDS_TRACE'):
         env.pop(key,None)
     summary={}
     def invoke(tag,cmd,env):
@@ -124,6 +133,22 @@ def integration(work,rust,run,full=True):
         assert (p.returncode!=0)==discard
         if discard: assert text.count('discarded K diagnostic')==len(live.required)
         carriers[tag]=dict(results)
+    # Demand a marker from each installed answer. Without the marker
+    # every assertion must fail, even though the calls still occur.
+    for marked in (True,False):
+        tag='seams-marked' if marked else 'seams-original'
+        probe=dict(env,WEB_RECORDS_ANSWER='1') if marked else env
+        with (work/(tag+'.log')).open('w') as f:
+            p=run(prefix+test+['exact-static-web','--lib','web_records_answer_']+flags,
+                  t,stdout_file=f,stderr=subprocess.STDOUT,ok=False,env=probe)
+        text=(work/(tag+'.log')).read_text(errors='replace')
+        cases=re.findall(r'^test .*::web_records_answer_(\w+) \.\.\. (ok|FAILED)$',text,re.M)
+        names={'plan','table'}
+        assert set(cases)=={(name,'ok' if marked else 'FAILED') for name in names},text[-1200:]
+        assert (p.returncode==0)==marked
+        if not marked:
+            for name in names: assert f'lost K {name} answer' in text
+        carriers[tag]=dict(cases)
     invoke('large_refusal',test+['exact-static-web','--lib','web_records_large_refusal']+flags,env)
     assert summary['large_refusal']['exit']==0 and summary['large_refusal']['passed']==1
     print('Installed diagnostics',calls,carriers['rejected_rust_bypasses'],flush=True)

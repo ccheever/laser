@@ -1,6 +1,7 @@
 """Stage the same join for each independent kmutate copy."""
 from pathlib import Path
 import tempfile, os, shutil, subprocess, sys
+os.environ['WEB_RECORDS_SHARED']=str(Path('../shared').resolve())
 files=sorted(Path('.').glob('*.lsrk'))
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     root=Path(d)/'input'

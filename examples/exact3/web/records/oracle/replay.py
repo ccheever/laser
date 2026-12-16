@@ -92,6 +92,17 @@ def tests(rows):
             op,name,error,expected=args
             lines.append('\tvar m: FixedArray[u8,256]=fixed_new()')
             compare(f'web_records_input_error(op: {op},name: {q(name)},error: {q(error)},edit msg: m.as_mut_slice(),'+dst,expected)
+        elif tag=='plan':
+            nodes,regions,arms,bindings,baked,style,registry,expected=args
+            assert style==1
+            for key,words in zip(['nodes','regions','arms','bindings','baked'],[nodes,regions,arms,bindings,baked]):
+                lines.append(f'\tvar {key}: FixedArray[u32,{len(words)}]=fixed_new()')
+                for k,v in enumerate(words):
+                    if v:lines.append(f'\t{key}[{k}]={v}')
+            for j,css in enumerate(expected):
+                call='web_records_plan(nodes: nodes.as_slice(),regions: regions.as_slice(),arms: arms.as_slice(),bindings: bindings.as_slice(),baked: baked.as_slice(),site: '+str(j)+','+dst
+                if css is None:check(call+'!=0')
+                else:compare(call,css)
         elif tag=='css':
             bit,expected=args
             check(f'web_records_site_css(bit: {bit})!={bool_literal(expected)}')

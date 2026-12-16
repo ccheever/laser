@@ -10,12 +10,22 @@ base 007, cli/op, session/host and diag. Coalesce them once in the
 combined scratch unit as in oracle/join.py. Use a single copy of WebSpan
 from types.lsrk. No change to a shared declaration is needed.
 
-Publication still needs a source-map and selection-program handle with
-a generation shared by contract, styles, modes and expression lowering.
-The local site projection accepts candidate locations and the expression
-emitter accepts already lowered byte spans. Do not retain Rust references
-in a publication row. The site, receipt and diagnostics overlay is a test
-of the call boundary. Keep the shipping Rust implementations.
+The plan-view import now supplies baked-arm membership. K walks
+node parents, crosses regions and reads the binding rows in shared
+order. It emits the filtered CSS object. The scratch adapter imports
+shared/adapter/plan_view.rs by path. The provenance and Range writers
+already use base_quote and base_digits through the host writer.
+They retain struct declaration order.
+
+For provenance.rs the current view lacks contract node-to-source
+locations, theme and mode rows, selection keys, the typed selection
+program and its candidate, input, guard and read-set rows. To remove
+the remaining walk, please expose those tables indexed by node,
+style and mode tuple, plus the expression lowerer for a Code span
+and WebScope in the same generation. The original source map and
+selection program stay in the test host until those facts are available.
+K still tokenizes before typed validation, so nested error precedence
+also remains partial. No extension of a frozen record is required.
 
 The order file stages whole base modules except digest.
 linked/private.lsrk imports WebSpan, WebRequest and WebCompletion and

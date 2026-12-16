@@ -2,14 +2,14 @@
 from pathlib import Path
 import os,sys,subprocess,tempfile,shutil,json
 sys.path.insert(0,'oracle')
-from join import join
+from join import join,stage
 import laser_test
 folder=Path('repro')
 base=join(sorted(Path('.').glob('*.lsrk')))
 with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     unit=Path(d)/'visitors.lsrk'
     files=sorted(folder.glob('*.lsrk'))
-    unit.write_text(base+'\n'.join(path.read_text() for path in files))
+    stage(unit,base+'\n'.join(path.read_text() for path in files))
     if '--rust' in sys.argv:
         # Keep the private visitor declarations and reference checks
         # unmodified. The known directory tuple replaces volatile stat data.

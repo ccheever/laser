@@ -22,6 +22,8 @@ def add(tree):
     path=src/'provenance.rs'
     orig=path.read_text()
     path.write_text(orig+'\n#[cfg(test)] #[path="web_records_live.rs"] mod web_records_live;\n')
+    with path.open('a') as f:
+        f.write(Path('oracle/adapter/plan_tests.rs').read_text())
     return orig
 
 def finish(tree,orig,vectors):
