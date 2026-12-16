@@ -5,7 +5,7 @@
     };
     let mut numbers=vec![0;places.len()];
     let request=k::eo_write(tag,&places,&mut numbers).unwrap();
-    if cfg!(debug_assertions) && request>>31!=0 {panic!("attempt to add with overflow")}
+    if request>>31!=0 {signal_overflow()}
     let request=request&0x7fff_ffff;
     let key=|text:&String|vec![records::Value::Text(text.clone())];
     let row=|fields:&[Field]|Row{shape,version:request>>8,fields:fields.iter().map(port_value).collect()};

@@ -14,12 +14,20 @@ def body(module, signature, content):
 def install():
     base()
     shutil.copyfile('oracle/wire.rs',src/'wire.rs')
+    # A supplemental process can rename just the loan. The Rust plan stays
+    # unchanged, so returning its own digest instead of K's is observable.
+    replace('wire','    Ok(buf)','''    if std::env::var_os("EO_RENAME_LOAN").is_some() {
+        assert_eq!(&buf[32..37],b"items");
+        buf[32]=b'X';
+    }
+    Ok(buf)''')
     shutil.copyfile('oracle/adapter/catalog.rs',src/'catalog.rs')
     shutil.copyfile('oracle/adapter/build.rs',crate/'build.rs')
     replace('lib','mod catalog;','extern crate eo_k as k;\nmod wire;\nmod catalog;')
     replace('lib','pub const fn field_number','pub fn field_number')
+    with (src/'lib.rs').open('a') as out: out.write('\n'+Path('oracle/adapter/overflow.rs').read_text())
     body('lib','pub fn field_number','''    let number=k::eo_field_number(place).unwrap();
-    if cfg!(debug_assertions) && number==0 {panic!("attempt to add with overflow")}
+    if number==0 {signal_overflow()}
     number''')
     body('lib','fn row_fields(',Path('oracle/adapter/fields.rs').read_text())
     body('lib','fn set_places(',Path('oracle/adapter/sets.rs').read_text())

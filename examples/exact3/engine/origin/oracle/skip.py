@@ -41,7 +41,40 @@ def probe(work,record,stage):
                 challenged[entry]=[binary,name]
                 break
         assert entry in challenged,('successful K result ignored',entry)
-    return refused,challenged
+    payload=catalog_probe(work,stage,binaries['eo_endpoints'])
+    return refused,challenged,payload
+
+def catalog_probe(work,stage,exe):
+    import reach
+    reference=work/'observer-endpoints.log'
+    if work.name=='linked':reference=work.parent/'observer-endpoints.log'
+    expected,=[line for line in reference.read_text().splitlines() if line.startswith('ORACLE catalog ')]
+    file=work/'catalog-expected.txt'
+    file.write_text(expected)
+    def run(**changes):
+        return subprocess.run([exe,'--exact','origin_catalog_words','--nocapture'],cwd=stage/'engine/origin',
+            env=dict(os.environ,EO_OUT=str(work),**changes),stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,text=True,timeout=120)
+    clean=run(EO_EXPECT_CATALOG=str(file))
+    assert clean.returncode==0 and expected in clean.stdout,clean.stdout[-1400:]
+    # Independent of EO_WRONG. Only the input projection changes, never the plan.
+    renamed=run(EO_RENAME_LOAN='1')
+    assert renamed.returncode==0,renamed.stdout[-1400:]
+    def shape(text):
+        return int(re.search(r'ORACLE catalog \[(\d+),',text)[1])
+    before,after=shape(expected),shape(renamed.stdout)
+    assert before!=after,('discarded shape result',before,after)
+    failed=[]
+    for entry in ('eo_catalog','eo_descriptor'):
+        for index,word in enumerate(reach.catalog_words):
+            key=f'{entry}.{index}'
+            result=run(EO_CATALOG_WORD=key,EO_EXPECT_CATALOG=str(file))
+            reason={3:'catalog field count',13:'catalog holding'}.get(index,'catalog payload mismatch')
+            if entry=='eo_descriptor' and index==1:reason='shape did not follow the schema loan'
+            assert result.returncode and f'altered {key}' in result.stdout and reason in result.stdout,(
+                entry,word,result.stdout[-1000:])
+            failed.append(f'{entry}.{word}')
+    return dict(shape=before,renamed=after,refused=failed)
 
 def require(record,expected,source):
     # Only enforce host tests that the unmodified suite ran. This catches
