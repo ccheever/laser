@@ -90,7 +90,19 @@ were the final errors.
     Gate exceeded its 60-second budget.
     4 check(s) failed in 60.18s.
 
-Run separately, all four checks passed. Budgets covered seven
+A retry ended with the same three ETIMEDOUT messages and
+`4 check(s) failed in 60.06s.` Run separately, all four checks passed. Budgets covered seven
 categories and 22 of 22 cap tests passed. Issue format passed.
 The reference check found zero errors and zero unchecked references
 across 337 LLP documents, 2,307 references and 60,905 files.
+
+The final operator sample was rerun across all six files after the
+three extra checks for malformed text, exhausted operation serials and
+short programs. All 24 changes were rejected with no timeouts.
+
+The Cargo stages used separate copies of the pinned tree and a common
+build target. These stages ran separately from the portable check.
+The original and projected inputs and example matched a fresh extraction.
+Rebuilding the joined driver and checks library yielded the identical
+archive. Generated Rust differed only in a comment recording the
+scratch build path. Use the default check for a fresh sequential run.
