@@ -1,0 +1,31 @@
+// Include after shared.lsrk and text/lines.lsrk. The writer operates
+// on the caller's state. Tags match the text owner's LineGlyph stream.
+// 0 length, 1 byte slice, 2 usize, 3 i32 bits. Endpoints are always
+// native64 words, including when a Wasm client replays a native list.
+fn la_glyph_hash_with(g: LaLineGlyph, first,last: u32, edit state: Slice[u64], write: fn(edit state: Slice[u64], tag: u32, value: u64, bytes: Slice[u8]) -> bool) -> bool:
+	facets fuel
+	var words: FixedArray[u32, 13]=fixed_new()
+	if not la_line_glyph_stream(g:, first:, last:, edit dst: words.as_mut_slice()): return false
+	var bytes: FixedArray[u8, 24]=fixed_new()
+	for i in 0..<24:
+		bytes[i]=as_u8(words[1+i/4]>>((i%4)*8))
+	if not write(edit state:, tag: 0, value: as_u64(words[0]), bytes: b""): return false
+	if not write(edit state:, tag: 1, value: 0, bytes: bytes.as_slice()): return false
+	for i in 0..<2:
+		let value=as_u64(words[7+i*2])|(as_u64(words[8+i*2])<<32)
+		if not write(edit state:, tag: 2, value:, bytes: b""): return false
+	for i in 0..<2:
+		if not write(edit state:, tag: 3, value: as_u64(words[11+i]), bytes: b""): return false
+	return true
+
+fn la_glyph_fnv(edit state: Slice[u64], tag: u32, value: u64, bytes: Slice[u8]) -> bool:
+	facets fuel
+	if state.len==0 or tag>3: return false
+	var h=state[0]
+	if tag==1:
+		for i in 0..<bytes.len: h=la_line_byte(h:, x: as_u32(bytes[i]))
+	else:
+		h=la_line_word(h:, x: as_u32(value))
+		if tag!=3: h=la_line_word(h:, x: as_u32(value>>32))
+	state[0]=h
+	return true

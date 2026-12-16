@@ -1,0 +1,8 @@
+0	12345	ok
+1	1	mkdir
+2	12	temp
+3	1237	copy
+4	12347	launch
+5	1234567	refused
+6	1234567	The candidate did not relaunch: Ok(Closed)
+8	123	ok

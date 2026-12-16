@@ -1,0 +1,36 @@
+// Each emitter owns one context. IDs refer to immutable retained
+// tables. All ones denotes the absence of a table, including at root.
+pub record KsThemeContext:
+	thread: u64
+	table: u32
+	last: u64
+	top: u64
+
+pub record KsThemeBinding:
+	scope: KsThemeScope
+	parent: u64
+	token: u64
+
+pub fn ks_theme_new(thread: u64) -> KsThemeContext:
+	return KsThemeContext(thread:,table: 0xffffffff,last: 0,top: 0)
+
+pub fn ks_theme_find(context: KsThemeContext,thread: u64) -> u32:
+	if thread!=context.thread: return 0xffffffff
+	return context.table
+
+pub fn ks_theme_bind(edit context: KsThemeContext,thread: u64,table: u32) -> KsThemeBinding:
+	let saved=KsThemeScope(previous: context.table,thread: context.thread)
+	let parent=context.top
+	if thread!=context.thread or table==0xffffffff or context.last==0xffffffffffffffff:
+		return KsThemeBinding(scope: saved,parent:,token: 0)
+	context.last+=1
+	context.top=context.last
+	context.table=table
+	return KsThemeBinding(scope: saved,parent:,token: context.top)
+
+pub fn ks_theme_restore(edit context: KsThemeContext,thread: u64,binding: KsThemeBinding) -> bool:
+	if thread!=context.thread or binding.scope.thread!=thread: return false
+	if binding.token==0 or binding.token!=context.top: return false
+	context.table=binding.scope.previous
+	context.top=binding.parent
+	return true

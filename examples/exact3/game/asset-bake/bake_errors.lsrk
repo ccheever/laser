@@ -1,0 +1,168 @@
+// Sidecars without an asset must fail before parsing. For known files
+// choose whether to retain settings, load the sheet, or refuse this row.
+// Flags in order are pack, aseprite, grid, rectangles, filter and whole.
+@export_abi
+pub fn ab_import_action(kind,flags: u32, group: Slice[u8]) -> u32:
+	if kind==0: return 5
+	let code=ab_setting_for(kind:, pack:(flags&1)!=0, ase:(flags&2)!=0, grid:(flags&4)!=0, rects:(flags&8)!=0, filter:(flags&16)!=0, whole:(flags&32)!=0, group:)
+	if code!=0: return code
+	if (flags&2)!=0: return 16
+	return 17
+
+fn ab_sound_suffix(code: bool, edit dst: Slice[u8], p: u32) -> u32:
+	if code: return ab_text(edit dst:, pos:p, s:b" (a sound made in code)")
+	return p
+
+fn ab_clash(flags,line: u32, digest: u64, name,old,file: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var p=ab_text(edit dst:, pos:0, s:b"`")
+	p=ab_text(edit dst:, pos:p, s:name)
+	p=ab_text(edit dst:, pos:p, s:b"`")
+	p=ab_sound_suffix(code:(flags&1)!=0, edit dst:, p:)
+	p=ab_text(edit dst:, pos:p, s:b" and `")
+	p=ab_text(edit dst:, pos:p, s:old)
+	p=ab_text(edit dst:, pos:p, s:b"`")
+	p=ab_sound_suffix(code:(flags&2)!=0, edit dst:, p:)
+	p=ab_text(edit dst:, pos:p, s:b" (")
+	p=ab_text(edit dst:, pos:p, s:file)
+	p=ab_text(edit dst:, pos:p, s:b":")
+	p=ab_decimal(edit dst:, pos:p, value:line)
+	p=ab_text(edit dst:, pos:p, s:b") have one id, 0x")
+	return ab_put_id(id:digest, edit dst:, p:)
+
+fn ab_pool_text(code,filter: u32, pool,value: u64, group: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	if code==9:
+		p=ab_text(edit dst:, pos:0, s:b"a pool of ")
+		p=ab_long_decimal(edit dst:, p:, value:pool)
+	else:
+		p=ab_text(edit dst:, pos:0, s:b"group `")
+		p=ab_text(edit dst:, pos:p, s:group)
+		p=ab_text(edit dst:, pos:p, s:b"` takes ")
+		p=ab_long_decimal(edit dst:, p:, value:)
+	if code==9: p=ab_text(edit dst:, pos:p, s:b" layers for the ")
+	else: p=ab_text(edit dst:, pos:p, s:b" layers of the ")
+	if filter==0: p=ab_text(edit dst:, pos:p, s:b"nearest")
+	else: p=ab_text(edit dst:, pos:p, s:b"linear")
+	if code==9:
+		p=ab_text(edit dst:, pos:p, s:b" array is more than the ")
+		p=ab_long_decimal(edit dst:, p:, value:)
+		p=ab_text(edit dst:, pos:p, s:b" the game's targets allow (`limit ")
+		p=ab_long_decimal(edit dst:, p:, value:)
+	else:
+		p=ab_text(edit dst:, pos:p, s:b" array, more than its pool of ")
+		p=ab_long_decimal(edit dst:, p:, value:pool)
+		p=ab_text(edit dst:, pos:p, s:b" (`pool ")
+		p=ab_long_decimal(edit dst:, p:, value:pool)
+	return ab_text(edit dst:, pos:p, s:b"`)")
+
+fn ab_delivery_text(whole: bool, total,budget: u64, group,largest: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var p: u32=0
+	if whole: p=ab_text(edit dst:, pos:0, s:b"the whole")
+	else:
+		p=ab_text(edit dst:, pos:0, s:b"group `")
+		p=ab_text(edit dst:, pos:p, s:group)
+		p=ab_text(edit dst:, pos:p, s:b"`")
+	p=ab_text(edit dst:, pos:p, s:b" delivers ")
+	p=ab_long_decimal(edit dst:, p:, value:total)
+	p=ab_text(edit dst:, pos:p, s:b" bytes, over its budget of ")
+	p=ab_long_decimal(edit dst:, p:, value:budget)
+	p=ab_text(edit dst:, pos:p, s:b"; the largest records: ")
+	return ab_text(edit dst:, pos:p, s:largest)
+
+// Ends holds message and fix lengths and the source line. Return the
+// fault ID separately, including when two actions share a diagnostic.
+@export_abi
+pub fn ab_bake_issue(code,flags,line: u32, first,second: u64, name,arg,file: Slice[u8], edit msg: Slice[u8], edit fix: Slice[u8], edit ends: Slice[u32]) -> u32:
+	if ends.len<3 or fix.len<96 or as_u64(msg.len)<as_u64(name.len)+as_u64(arg.len)+as_u64(file.len)+192: return 0
+	ends[2]=0
+	if code==1:
+		ends[2]=line
+		ends[0]=ab_text(edit dst:msg, pos:0, s:b"`pack-pcm` applies only to WAV files")
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"remove `pack-pcm` from this file")
+		return 1
+	if code==2:
+		if flags==5: ends[0]=ab_text(edit dst:msg, pos:0, s:b"gives a model a picture's setting")
+		else: ends[0]=ab_text(edit dst:msg, pos:0, s:b"gives a sound a picture's setting")
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"remove the picture settings")
+		return 1
+	if code==3:
+		ends[0]=ab_text(edit dst:msg, pos:0, s:b"puts a sound in a group other than `start`; sounds are all in `start` in this version")
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"remove its `group` setting")
+		return 1
+	if code==4:
+		ends[0]=ab_text(edit dst:msg, pos:0, s:b"Aseprite supplies the picture rectangles")
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"keep one rectangle source")
+		return 1
+	if code==5:
+		var p=ab_text(edit dst:msg, pos:0, s:b"holds settings for `")
+		p=ab_text(edit dst:msg, pos:p, s:name)
+		ends[0]=ab_text(edit dst:msg, pos:p, s:b"`, which is not a picture or a sound here")
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"move the settings beside their file")
+		return 2
+	if code==6:
+		var p=ab_text(edit dst:msg, pos:0, s:b"model names missing PNG `")
+		p=ab_text(edit dst:msg, pos:p, s:name)
+		ends[0]=ab_text(edit dst:msg, pos:p, s:b"`")
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"export its PNG beside the model")
+		return 3
+	if code==7:
+		ends[0]=ab_text(edit dst:msg, pos:0, s:b"is not UTF-8 text")
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"save it as UTF-8")
+		return 4
+	if code==8:
+		ends[0]=ab_clash(flags:, line:, digest:first, name:, old:arg, file:, edit dst:msg)
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"rename one of them")
+		return 5
+	if code==9 or code==10:
+		ends[0]=ab_pool_text(code:, filter:flags, pool:first, value:second, group:name, edit dst:msg)
+		if code==9: ends[1]=ab_text(edit dst:fix, pos:0, s:b"write a smaller `pool`, or use fewer layers")
+		else: ends[1]=ab_text(edit dst:fix, pos:0, s:b"write a larger `pool` in the manifest, or move pictures to another group")
+		return 6
+	if code==11:
+		ends[0]=ab_text(edit dst:msg, pos:0, s:b"model picture layers exceed the target limit")
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"use fewer pictures or raise the manifest limit")
+		return 6
+	if code==12 or code==13:
+		ends[0]=ab_delivery_text(whole:code==12, total:first, budget:second, group:name, largest:arg, edit dst:msg)
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"make the largest records smaller, or raise the budget")
+		return 6
+	if code==14:
+		ends[0]=ab_text(edit dst:msg, pos:0, s:name)
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"export binary glTF (.glb) with PNG pictures")
+		return 7
+	return 0
+
+// A whole budget precedes all named ones. A group may occur more than
+// once. Report every failed row and leave the remaining slots alone.
+// The original display string is stripped repeatedly for lookup only.
+fn ab_delivery_key(costs: Slice[u64], groups: Slice[u32], names,key: Slice[u8], limit: u64, edit total: Slice[u64]) -> bool:
+	facets fuel
+	var a: u32=0
+	var b=key.len
+	while b-a>=7 and key.eq_at(a,b"group `"): a+=7
+	while b>a and key[b-1]==96: b-=1
+	return ab_over_budget(costs:, groups:, names:, group:key.tail(a).take(b-a), whole:false, budget:limit, unchecked:false, edit total:)
+
+@export_abi
+pub fn ab_deliveries(costs: Slice[u64], groups: Slice[u32], names,labels: Slice[u8], bounds: Slice[u32], limits: Slice[u64], whole,unchecked: bool, edit failures: Slice[u64]) -> u32:
+	if unchecked: return 0
+	let n=limits.len
+	if bounds.len<=n or failures.len/2<n or costs.len/4<4+groups.len/2: return GA_NONE
+	var found: u32=0
+	var total: FixedArray[u64,1]=fixed_new()
+	for i in 0..<n:
+		let a=bounds[i]
+		let b=bounds[i+1]
+		if b<a or b>labels.len: return GA_NONE
+		var over=false
+		var code: u64=13
+		if i==0 and whole:
+			code=12
+			over=ab_over_budget(costs:, groups:, names:, group:b"", whole:true, budget:limits[i], unchecked:false, edit total:total.as_mut_slice())
+		else:
+			over=ab_delivery_key(costs:, groups:, names:, key:labels.tail(a).take(b-a), limit:limits[i], edit total:total.as_mut_slice())
+		if over:
+			failures[found]=(code<<32)+as_u64(i)
+			failures[found+1]=total[0]
+			found+=2
+	return found

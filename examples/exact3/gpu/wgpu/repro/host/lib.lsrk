@@ -1,0 +1,4 @@
+// lib.rs installs a callback that outlives the call to open the device.
+record WgRegistration:
+	generation: u32
+	on_loss: fn(u32) -> bool

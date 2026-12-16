@@ -49,3 +49,11 @@
 [observed] The per-file sweep totals were 310 seeded, 274 refused immediately, 23 after added tests and 13 equivalent. Each file retains the compiler recorded in mutation-sweep.tsv. Base snapshot 007 matched. The driver in 4a4282029b adds a completion and path check on the single joined file in every laser test call. The K-only run and the fixed fault loop were checked again with this validation.
 
 [observed] Seven alternating release pairs for 200,000 SAF validations gave median Rust and K times of 4.474 and 117.345 ms. Median peak RSS was 1,982,464 and 1,982,464 bytes respectively. The host was shared.
+
+## Update 7 ownership follow-up
+
+[observed] All three remaining Serde derives were removed. The public policy, identity and entry traits now use K requests for ordered fields, duplicate checks and required keys. The typed calls into Serde stay in Rust. The new identity generator found an extra s in the one-field LinuxXdgPortal error. The committed oracle extracts the expectation from Rust and the new replay failed before the singular was fixed. The generator compares seven operations, one million inputs each, including errors. No public operation has a floating-point parameter.
+
+[observed] K now chooses the multipart frame and the reference slot to change after insertion. The adapter still stores immutable projections for get. A public K record cannot carry even a borrowed name slice. A numeric offset suffices for K lookup but cannot be returned as a Rust reference to an entry with owned String fields. A supplemental test warms two slots, inserts out of order and replaces an occupied number.
+
+[observed] Archive 4e9c7cceda passed 89 reference and 29 supplemental cases per arm on 3214567e. Lean approved 989 sites and retained 486 checks per target. All 37 fixed edits and all 40 sampled edits in visitor.lsrk were refused. The adapter passed two original, ten registry and three supplemental tests. All 19 watched operations detected missing calls and changed K answers. The separate discarded SAF result was refused. The seven-pair medians for 200,000 SAF checks were Rust 3.366 ms and K 86.168 ms, with peak RSS 1,982,464 and 1,982,464 bytes.

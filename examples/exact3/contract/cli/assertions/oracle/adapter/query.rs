@@ -60,7 +60,7 @@ pub fn why_path_json(path:&Path, query:&str, stdin_src:Option<&str>) -> serde_js
             8=>{
                 let f=file.as_ref().unwrap();
                 let srcs=sources.as_ref().unwrap();
-                let prov=ProvenanceCtx{sources:srcs,app_root:&root};
+                let prov=PathLoans::new(srcs,&root);
                 let checked=match contract_types::check_all(f,false,contract_lower::tags::style,None) {
                     Ok(c)=>Some(c),
                     Err(es)=>{
@@ -88,7 +88,7 @@ pub fn why_path_json(path:&Path, query:&str, stdin_src:Option<&str>) -> serde_js
                 flag=file.is_none();
             }
             12=>{
-                let prov=ProvenanceCtx{sources:sources.as_ref().unwrap(),app_root:&root};
+                let prov=PathLoans::new(sources.as_ref().unwrap(),&root);
                 matches.extend(collect_why_matches(file.as_ref().unwrap(),None,Some(&prov),query));
             }
             100=>return serde_json::json!({"query":query,"matches":matches}),

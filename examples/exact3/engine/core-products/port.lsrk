@@ -1,0 +1,29 @@
+// CASES holds UTF-8 Contract source with nonempty replacement fragments.
+// Publish only after validating every input and sizing the complete result.
+@export_abi
+pub fn cp_variant(source, fragment, replacement: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if fragment.len==0 or base_validate(source)!=as_u64(source.len) or base_validate(fragment)!=as_u64(fragment.len) or base_validate(replacement)!=as_u64(replacement.len): return 18446744073709551615
+	var size: u64=0
+	var cursor: u32=0
+	while cursor<source.len:
+		if fragment.len<=source.len-cursor and source.eq_at(cursor,fragment):
+			size+=as_u64(replacement.len)
+			cursor+=fragment.len
+		else:
+			size+=1
+			cursor+=1
+	if size>as_u64(dst.len): return size
+	var pos: u32=0
+	var index: u32=0
+	while index<source.len:
+		if fragment.len<=source.len-index and source.eq_at(index,fragment):
+			for i in 0..<replacement.len:
+				dst[pos]=replacement[i]
+				pos+=1
+			index+=fragment.len
+		else:
+			dst[pos]=source[index]
+			index+=1
+			pos+=1
+	return size

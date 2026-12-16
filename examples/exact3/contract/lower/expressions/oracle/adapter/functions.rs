@@ -9,11 +9,7 @@ pub(crate) struct Functions<'a> {
 
 impl<'a> Functions<'a> {
     pub(crate) fn new(declarations:&'a [contract_syntax::FnDecl], bodies:&'a [Expr])->Self {
-        let mut names=Vec::new();
-        let ends:Vec<_>=declarations.iter().map(|f|{
-            names.extend(f.name.as_bytes());
-            u32::try_from(names.len()).unwrap()
-        }).collect();
+        let (names,ends)=document::functions(declarations);
         let mut slots=vec![0;4*ends.len()];
         let mut entries=vec![0;4*ends.len()];
         let count=cl_ffi::cl_expr_function_index(1,&names,&ends,

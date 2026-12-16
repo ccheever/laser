@@ -24,7 +24,7 @@ pub(crate) fn reads<'a>(plan:&'a Plan)->&'a BTreeSet<String>{
 pub(crate) fn row(plan:&Plan,r:&ResourcesRow,offset:usize)->Result<String,String>{
     admit(plan,r)?;
     let (data,text)=inputs::row(plan,r,offset)?;
-    output(|d,s|k::web_wall_time_emit(&data,text.as_bytes(),d,s))
+    output(|d,s|k::web_wall_time_emit_wide((offset>>32) as u32,&data,text.as_bytes(),d,s))
 }
 pub(crate) fn sample(plan:&Plan)->String {
     let (data,text)=inputs::sample(plan,false);

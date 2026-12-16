@@ -9,7 +9,7 @@ env = os.environ
 laser = env['LASER']
 work = Path(tempfile.mkdtemp(dir=env['TMPDIR']))
 mode = (sys.argv[1:] or ['check'])[0]
-modules = ['platform','vendor/base/roots','clock','view','post','input','lifecycle','events','boundary','worker','coordination','deferred','handlers','queue','windows','publication','crossing','moves','contacts','planning','activity','storage']
+modules = ['platform','vendor/base/roots','clock','view','post','input','lifecycle','events','boundary','worker','coordination','deferred','handlers','queue','windows','publication','crossing','moves','contacts','planning','activity','storage','session']
 vectors = [Path('oracle/vectors.txt'),Path('oracle/state-vectors.txt')]
 records = []
 
@@ -29,11 +29,16 @@ def run(*args, cwd=None, native=False):
 def join(replay=False):
     for name in ['fields.lsrk','number.lsrk']:
         (work/name).write_bytes((Path('vendor/base')/name).read_bytes())
+    (work/'schema.lsrk').write_bytes(Path('schema.lsrk').read_bytes())
     files = [Path(m+'.lsrk') for m in modules]
     if replay:
-        files.extend([*vectors, Path('oracle/requests.lsrk')])
+        files.extend([*vectors, Path('oracle/requests.lsrk'),Path('oracle/loans.lsrk')])
     path = work / ('replay.lsrk' if replay else 'shell.lsrk')
     joined='\n'.join(f.read_text() for f in files)
+    imports=sorted(set(re.findall(r'(?m)^from "schema.lsrk" import (.+)$',joined)))
+    joined=re.sub(r'(?m)^from "schema.lsrk" import .+\n','',joined)
+    shared=sorted({name.strip() for group in imports for name in group.split(',')})
+    joined='from "schema.lsrk" import '+', '.join(shared)+'\n'+joined
     names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',joined)
     assert len(names)==len(set(names)), 'duplicate declaration'
     path.write_text(joined)
@@ -43,8 +48,8 @@ def selected(program,module):
     # Scope fault runs to the module's own replay groups. The baseline
     # always runs every test, including the wasm replay.
     if module!='platform':
-        program=program[program.index('// rust-lang/libm 0.2.16 hypot.rs'):]
-    groups = dict(activity='activity host_calls',storage='storage contacts_state move_rows',worker='worker',coordination='coordination',deferred='deferred latch',handlers='created report',queue='settled',publication='writer offer exchange',planning='planning',contacts='contacts tokens capacity',platform='message diagnostic thermal backoff',moves='links pointer_cases tail',windows='windows stage handoff',crossing='deadlines exchange frame',clock='clock requests', view='view view_loans density', post='post post_misuse haptic inbox_io post_growth',
+        program=program.splitlines()[0]+'\n'+program[program.index('// rust-lang/libm 0.2.16 hypot.rs'):]
+    groups = dict(session='session',activity='activity host_calls',storage='storage contacts_state move_rows',worker='worker',coordination='coordination',deferred='deferred latch',handlers='created report',queue='settled',publication='writer offer exchange',planning='planning',contacts='contacts tokens capacity',platform='message diagnostic thermal backoff',moves='links pointer_cases tail',windows='windows stage handoff',crossing='deadlines exchange frame',clock='clock requests', view='view view_loans density', post='post post_misuse haptic inbox_io post_growth',
         input='distance pad input_limits input_private pad_exact_loan', lifecycle='focus lifecycle lifecycle_private seed_loss history history_limits',
         events='events motion_requests moments', boundary='boundary routes registration extents motion_requests')
     wanted = set(groups[module].split())
@@ -62,12 +67,22 @@ def selected(program,module):
                 todo.append(name)
     return decl.sub(lambda m: m[0] if m[1] in needed else '',program)
 
+def report(data,program):
+    assert data['test_report_version']==2 and data['entry_errors']==0, data
+    entry,=data['entries']
+    assert Path(entry['path']).resolve()==program.resolve() and entry['status']=='complete',entry
+    assert len(entry['tests'])==data['passed']+data['failed']>0
+    assert all(t['status'] in ('passed','failed') for t in entry['tests'])
+    assert {t['name'] for t in entry['tests']}==set(re.findall(r'(?m)^(?:pub )?fn (test_\w+)\(',program.read_text()))
+    return data
+
 def test():
     program = join(True)
     if len(sys.argv)>2:
         program.write_text(selected(program.read_text(),sys.argv[2]))
     data = json.loads(run(laser,'test',program,'--json',native=True))
-    assert data['ok'] and data['passed'] and len(data['arms'])==3, data
+    report(data,program)
+    assert data['ok'] and data['failed']==0 and data['passed'] and len(data['arms'])==3, data
     return {k:data[k] for k in ('arms','passed','failed')}
 
 def build():
@@ -107,7 +122,7 @@ def faults():
         try:
             run(laser,'test',program,'--json',native=True)
         except subprocess.CalledProcessError as exc:
-            assert json.loads(exc.stdout)['failed']>0, row
+            assert exc.returncode==1 and report(json.loads(exc.stdout),program)['failed']>0, row
             tested += 1
         else:
             raise ValueError('surviving fault '+row)
@@ -172,7 +187,7 @@ def main():
         print(test())
         return
     if mode=='sample':
-        print(sampled(modules,work,run,False))
+        print(sampled(modules,work,run,False,join(True).read_text(),selected))
         return
     snapshots = verify_base()
     lean = build()
@@ -254,7 +269,7 @@ def main():
         return
     refused = faults()
     print('Directed faults refused',refused,flush=True)
-    sample = sampled(modules,work,run,True)
+    sample = sampled(modules,work,run,True,join(True).read_text(),selected)
     mixed = integrate(work,run)
     evidence = dict(metal=metal,audio_link=audio,public_contract=probes,generated=generated,kmutate_sample=sample,crate_rung3=False,vector_groups=answer.count('pub fn test_ash_'),hypot=(work/'abi/math.txt').read_text(),mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env.get('K_PIN') or env['LASER_PIN'], host=platform.platform(),
                     rustc=run('rustc','--version').strip(), rung1=lean, rung2=result, wasm=count,

@@ -14,7 +14,7 @@ def sha(data):
 
 def mutation_modules(work, group):
     # Keep the same witnesses when an operation moves to a sibling module.
-    names = {'catalog': ['catalog_history.lsrk'], 'origin': ['xtc_floor.lsrk', 'xtc_authenticated.lsrk']}
+    names = {'payload': ['xtc_entries.lsrk'], 'catalog': ['catalog_history.lsrk'], 'origin': ['xtc_floor.lsrk', 'xtc_authenticated.lsrk']}
     return {name: (work / name).read_text() for name in names.get(group, [])}
 
 

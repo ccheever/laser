@@ -1,0 +1,7 @@
+error[E0608]: cannot index into a value of type `exact_plan::Rows<NodesRow>`
+   --> web/src/shapes.rs:311:32
+    |
+311 |             let n = &plan.nodes[id as usize];
+    |                                ^^^^^^^^^^^^^
+
+records.lsrk: K line 4: shared type `PlanBytes` conflicts with a declaration in webjoined.lsrk

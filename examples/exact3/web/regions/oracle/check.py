@@ -71,6 +71,19 @@ def tests():
 
 def stage(d):
     shutil.copyfile(env.get("WEB_TYPES","../types.lsrk"),d/"types.lsrk")
+    peers=Path(env.get("REGIONS_PEERS",".."))
+    for name in ("plan_view","file_map"):
+        shutil.copy(peers/"shared"/(name+".lsrk"),d)
+    active=peers/"active"
+    plan=active/"vendor"/"plan"
+    walk=[plan/(name+".lsrk") for name in ("types","entry","reader","code/layout","code/decode")]
+    auth=(active/"auth.lsrk").read_text()
+    index=auth[auth.index("fn web_active_index("):].split("\n\n",1)[0]
+    # Keep validation in the same module as the plan reader for no_alloc.
+    text=(active/"vendor/base/text.lsrk").read_text()
+    validate=text[text.index("pub fn base_scalar("):text.index("// Case data")]
+    (d/"walk.lsrk").write_text(validate.replace("@export_abi\n","").replace("pub fn ","fn ")+"\n"+
+        index+"\n"+"\n".join(p.read_text() for p in [*walk,active/"walk.lsrk"]))
     for f in Path("vendor").glob("*/*.lsrk"):
         shutil.copy(f,d/'routing_bytes.lsrk' if f.parent.name=='routing' else d)
     policy=(d/"chunk_policy.lsrk").read_text()
@@ -80,6 +93,8 @@ def stage(d):
              'from "codec.lsrk" import base_decode64, base_encode64\n')
     (d/"chunk_policy.lsrk").write_text(imports+policy)
     src="\n".join(p.read_text() for p in sorted(Path(".").glob("*.lsrk")))
+    headers=re.findall(r"^from .*$",src,re.M)
+    src="\n".join(headers)+"\n"+re.sub(r"^from .*\n","",src,flags=re.M)
     # Duplicate declarations used to silently shadow earlier definitions.
     names=re.findall(r"^(?:pub )?(?:fn|record|sum|const) (\w+)",src,re.M)
     assert len(set(names))==len(names),[x for x in names if names.count(x)>1]
