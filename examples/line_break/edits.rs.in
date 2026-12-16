@@ -1,0 +1,306 @@
+#[test]
+fn line_break_lookahead_edits() {
+    let mut n = 0;
+    for gap in [
+        0, 1, 14, 15, 16, 17, 30, 31, 32, 33, 61, 62, 63, 64, 65, 126, 127, 128, 129, 254, 255, 256,
+    ] {
+        for (lead, old, new, trail) in [
+            ("$(.", "x", "2", ")"),
+            ("$(.", "2", "x", ")"),
+            ("x", "", "\u{301}", "abc"),
+            ("👩", "", "\u{200d}", "💻"),
+            ("🇨🇦🇺", "🇸", "", "🇲🇽"),
+            ("क", "", "्", "क"),
+            ("「", "x", "あ", "」"),
+        ] {
+            let before = "wrapped prefix ".repeat(20) + &"x".repeat(gap) + lead;
+            let input = before.clone() + old + trail + &" trailing words ".repeat(28);
+            check(
+                &input,
+                before.len()..before.len() + old.len(),
+                new,
+                TextStyle::default(),
+                None,
+            );
+            n += 1;
+        }
+    }
+    println!("{n} lookahead edits matched fresh lines");
+}
+
+// @ref LLP 0038#scanning-a-line — compare incremental reflow and a
+// fresh core when an edit changes trimming, joining or break positions.
+#[test]
+fn scan_edit_rebuilds_candidates() {
+    for white_space in [
+        WhiteSpace::PreWrap,
+        WhiteSpace::BreakSpaces,
+        WhiteSpace::Normal,
+    ] {
+        for count in [31, 32, 33, 257] {
+            let prefix = "x".repeat(count);
+            let input = format!("{prefix} y z  العربية {}", " tail".repeat(24));
+            for insert in ["    ", " العربية ", "\n", "\t", "กข"] {
+                check(
+                    &input,
+                    prefix.len()..prefix.len() + 1,
+                    insert,
+                    TextStyle {
+                        white_space,
+                        overflow_wrap: OverflowWrap::Anywhere,
+                        ..Default::default()
+                    },
+                    None,
+                );
+            }
+        }
+    }
+}
+
+// @ref LLP 0038#rejecting-a-split-grapheme — a real two-face reply,
+// reproducible without platform fonts. Inject other faults after a
+// successful request to exercise disposal of a partially built job.
+mod invalid_fallback {
+    use super::*;
+    use exact_text::{
+        edit::EditError,
+        items::Items,
+        lines::{Preparation, Prepared},
+    };
+    use std::{ops::Range, rc::Rc, task::Poll};
+
+    const ERROR: LayoutRefusal = LayoutRefusal::Leaf(LeafFailure::InvalidReply);
+    struct Host {
+        local: bool,
+        fail_at: usize,
+        shaped: usize,
+        requests: usize,
+        limit: usize,
+        split: bool,
+    }
+    impl Host {
+        fn new(local: bool) -> Self {
+            Self {
+                local,
+                fail_at: 0,
+                shaped: 0,
+                requests: 0,
+                limit: 4096,
+                split: false,
+            }
+        }
+    }
+    impl Shaper for Host {
+        fn shape(&mut self, req: &ShapeRequest<'_>) -> ShapedRun {
+            self.shaped += 1;
+            DeterministicShaper::default().shape(req)
+        }
+        fn metrics(&mut self, id: FontId) -> FontMetrics {
+            DeterministicShaper::default().metrics(id)
+        }
+        fn capabilities(&self) -> ShaperCapabilities {
+            DeterministicShaper::default().capabilities()
+        }
+        fn word_boundaries(&mut self, _: &str, _: Lang) -> Option<Segmentation> {
+            None
+        }
+        fn fallback_is_edit_local(&self) -> bool {
+            self.local
+        }
+        fn fallback_window_limit(&self) -> usize {
+            self.limit
+        }
+        fn fallback(
+            &mut self,
+            text: &str,
+            font: &FontStyle,
+            lang: Lang,
+        ) -> Vec<(Range<usize>, FontId)> {
+            self.requests += 1;
+            if self.requests == self.fail_at {
+                if self.split {
+                    assert_eq!(text, "क\u{301}");
+                    return vec![(0..3, FontId(7)), (3..5, FontId(8))];
+                }
+                return Vec::new();
+            }
+            DeterministicShaper::default().fallback(text, font, lang)
+        }
+    }
+
+    #[test]
+    fn refuses_core_text_split_and_late_window() {
+        let style = TextStyle::default();
+        for (s, fail, split) in [
+            ("क\u{301}".to_owned(), 1, true),
+            ("a".repeat(8193), 3, false),
+        ] {
+            let host = || Host {
+                fail_at: fail,
+                split,
+                ..Host::new(false)
+            };
+            let mut h = host();
+            assert_eq!(
+                Prepared::new(
+                    &Items::plain(&s),
+                    std::slice::from_ref(&style),
+                    settings(),
+                    &mut h
+                )
+                .err(),
+                Some(ERROR)
+            );
+            assert_eq!(h.requests, fail);
+            let arena = FragmentArena::default();
+            let mut prep = Preparation::new(
+                Items::plain(&s),
+                Rc::new(vec![style.clone()]),
+                settings(),
+                host(),
+                None,
+                &CalcTable::default(),
+                None,
+                arena.clone(),
+            )
+            .unwrap();
+            assert!(prep.step(&mut Budget::new(0)).is_pending());
+            let mut polls = 0;
+            loop {
+                polls += 1;
+                assert!(polls < 10000);
+                if let Poll::Ready(result) = prep.step(&mut Budget::new(1)) {
+                    assert_eq!(result.err(), Some(ERROR));
+                    break;
+                }
+            }
+            assert!(polls > 1);
+            drop(prep);
+            while arena.release_queue().drain(64) != 0 {}
+        }
+    }
+
+    #[test]
+    fn failed_edit_preserves_source_styles_cache_and_epoch() {
+        for local in [true, false] {
+            for styled in [false, true] {
+                let make = || {
+                    let mut h = Host::new(local);
+                    let s = "aébcdefgh lmno".to_owned() + &"q".repeat(64);
+                    if styled {
+                        let mut items = Items::default();
+                        items.push_text(&s[..3], 0, 0);
+                        items.push_text(&s[3..], 3, 1);
+                        let mut b = TextStyle::default();
+                        b.letter_spacing = LayoutUnit::from_raw(12);
+                        ParagraphState::with_items(
+                            s,
+                            &items,
+                            vec![TextStyle::default(), b],
+                            settings(),
+                            Epoch(4),
+                            &mut h,
+                            None,
+                        )
+                        .unwrap()
+                    } else {
+                        ParagraphState::new(
+                            s,
+                            TextStyle::default(),
+                            settings(),
+                            Epoch(4),
+                            &mut h,
+                            None,
+                        )
+                        .unwrap()
+                    }
+                };
+                for (range, insert) in [(1..1, "ab"), (1..5, ""), (1..5, "अbcd"), (1..51, "É")] {
+                    let mut p = make();
+                    let mut control = make();
+                    let mut bad = Host {
+                        fail_at: 1,
+                        ..Host::new(local)
+                    };
+                    let edit = EditReceipt {
+                        range,
+                        new_text: insert.into(),
+                        epoch: Epoch(5),
+                    };
+                    assert_eq!(p.apply(edit, &mut bad, None), Err(EditError::Layout(ERROR)));
+                    assert_eq!(p.epoch(), Epoch(4));
+                    assert_eq!(p.text(), control.text());
+                    assert_eq!(p.lines(), control.lines());
+                    let retry = EditReceipt {
+                        range: 1..3,
+                        new_text: "Q".into(),
+                        epoch: Epoch(5),
+                    };
+                    let expected = control
+                        .apply(retry.clone(), &mut Host::new(local), None)
+                        .unwrap();
+                    assert_eq!(
+                        p.apply(retry, &mut Host::new(local), None).unwrap(),
+                        expected
+                    );
+                    assert_eq!(p.text(), control.text());
+                    assert_eq!(p.lines(), control.lines());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn refused_after_provisional_layout() {
+        let text = "aa ".repeat(150);
+        let mut cfg = settings();
+        cfg.width = LayoutUnit::from_raw(160 * 64);
+        let make = |s, epoch| {
+            ParagraphState::new(
+                s,
+                TextStyle::default(),
+                cfg.clone(),
+                epoch,
+                &mut Host::new(true),
+                None,
+            )
+            .unwrap()
+        };
+        let edit = EditReceipt {
+            range: 0..0,
+            new_text: "aa ".into(),
+            epoch: Epoch(2),
+        };
+        let mut good = Host::new(true);
+        let mut control = make(text.clone(), Epoch(1));
+        let metrics = control.apply(edit.clone(), &mut good, None).unwrap();
+        let fresh = make(format!("aa {text}"), Epoch(2));
+        assert_eq!(control.lines(), fresh.lines());
+        assert!(good.requests >= 2, "requests {}", good.requests);
+        for fail_at in 1..=good.requests {
+            let mut p = make(text.clone(), Epoch(1));
+            let before = p.lines().to_vec();
+            let mut h = Host {
+                fail_at,
+                ..Host::new(true)
+            };
+            assert_eq!(
+                p.apply(edit.clone(), &mut h, None),
+                Err(EditError::Layout(ERROR))
+            );
+            assert_eq!(h.requests, fail_at);
+            if fail_at > 1 {
+                assert!(h.shaped > 0);
+            }
+            assert_eq!(p.text(), text);
+            assert_eq!(p.lines(), before);
+            assert_eq!(p.epoch(), Epoch(1));
+            assert_eq!(
+                p.apply(edit.clone(), &mut Host::new(true), None).unwrap(),
+                metrics
+            );
+            assert_eq!(p.lines(), fresh.lines());
+            assert_eq!(p.text(), fresh.text());
+        }
+    }
+}

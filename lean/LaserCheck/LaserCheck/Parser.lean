@@ -71,6 +71,215 @@ def parseSExp (input : String) : Option SExp :=
   | some (e, []) => some e
   | _ => none
 
+-- @ref LLP 0034.004#single-pass-witness-reading — avoid intermediate character and token lists.
+-- The equations above define the format. The compiler rewrite below requires
+-- equality for every input, including malformed text and trailing tokens.
+namespace WitnessReader
+
+-- Each open list stores its children in reverse order. Only the outermost
+-- expression can reach `done`, and any subsequent token makes the input invalid.
+private inductive Context where
+  | root
+  | frame (rev : List SExp) (outer : Context)
+
+private inductive State where
+  | pending (ctx : Context)
+  | done (e : SExp)
+  | failed
+
+@[inline] private def add : Context → SExp → State
+  | .root, e => .done e
+  | .frame rev outer, e => .pending (.frame (e :: rev) outer)
+
+@[inline] private def feed : State → String → State
+  | .pending ctx, token =>
+    if token == "(" then .pending (.frame [] ctx)
+    else if token == ")" then
+      match ctx with
+      | .root => .failed
+      | .frame rev outer => add outer (.list rev.reverse)
+    else add ctx (.atom token)
+  | _, _ => .failed
+
+private def finish : State → Option SExp
+  | .done e => some e
+  | _ => none
+
+private def read (ts : List String) (s : State) := finish (ts.foldl feed s)
+
+private theorem failed (ts : List String) : read ts .failed = none := by
+  induction ts with
+  | nil => rfl
+  | cons _ _ ih => exact ih
+
+-- Both recursive parsers consume at least one token on success. This keeps
+-- the remaining input shorter than both fuel bounds. Processing that prefix
+-- must leave exactly the state obtained by adding its value to the parent.
+private def ListOk (depth width : Nat) (ts : List String) (acc : List SExp) : Prop :=
+  ts.length < depth → ts.length < width →
+    match parseSExpAux.parseList depth width ts acc with
+    | some (es, rest) =>
+      rest.length < ts.length ∧ ∀ ctx, read ts (.pending (.frame acc ctx)) =
+        read rest (add ctx (.list es))
+    | none => ∀ ctx, read ts (.pending (.frame acc ctx)) = none
+
+-- A closing parenthesis is special. It fails at the root and ends a list
+-- inside a frame, so the failure case for a single expression excludes it.
+private def ExprOk (depth : Nat) (ts : List String) : Prop :=
+  ts.length < depth →
+    match parseSExpAux depth ts with
+    | some (e, rest) =>
+      rest.length < ts.length ∧ ∀ ctx, read ts (.pending ctx) = read rest (add ctx e)
+    | none => (∀ rest, ts ≠ ")" :: rest) → ∀ ctx, read ts (.pending ctx) = none
+
+private theorem expr_ok (fuel : Nat) (tokens : List String) : ExprOk fuel tokens := by
+  apply parseSExpAux.induct ListOk ExprOk
+  · intro _ _ _ _ h; omega
+  · intro d acc k rest _ _
+    rw [parseSExpAux.parseList]
+    exact ⟨by simp, fun _ => rfl⟩
+  · intro d acc k _ _
+    rw [parseSExpAux.parseList]
+    exact fun _ => rfl
+  · intro d ts acc k e rest parsed notClose notNil one more hd hk
+    specialize one hd
+    rw [parsed] at one
+    obtain ⟨shorter, same⟩ := one
+    specialize more (by omega) (by omega)
+    rw [parseSExpAux.parseList.eq_4 _ _ _ _ notClose notNil, parsed]
+    dsimp only
+    split at more
+    · exact ⟨Nat.lt_trans more.1 shorter,
+        fun ctx => (same (.frame acc ctx)).trans (more.2 ctx)⟩
+    · exact fun ctx => (same (.frame acc ctx)).trans (more ctx)
+  · intro d ts acc k parsed notClose notNil one hd _
+    specialize one hd
+    rw [parsed] at one
+    rw [parseSExpAux.parseList.eq_4 _ _ _ _ notClose notNil, parsed]
+    dsimp only
+    exact fun ctx => one notClose (.frame acc ctx)
+  · intro _ h; omega
+  · intro d _
+    rw [parseSExpAux]
+    exact fun _ _ => rfl
+  · intro d rest es tail parsed inside hd
+    have h : rest.length < d := by simpa using hd
+    specialize inside h h
+    rw [parsed] at inside
+    rw [parseSExpAux, parsed]
+    exact ⟨Nat.lt_trans inside.1 (by simp), inside.2⟩
+  · intro d rest parsed inside hd
+    have h : rest.length < d := by simpa using hd
+    specialize inside h h
+    rw [parsed] at inside
+    rw [parseSExpAux, parsed]
+    exact fun _ => inside
+  · intro d rest _
+    rw [parseSExpAux]
+    exact fun h => False.elim (h rest rfl)
+  · intro d a rest noOpen noClose _
+    rw [parseSExpAux.eq_5 _ _ _ noOpen noClose]
+    have h₁ : a ≠ "(" := noOpen
+    have h₂ : a ≠ ")" := noClose
+    exact ⟨by simp, fun ctx => by simp [read, feed, h₁, h₂]⟩
+
+private theorem parse_ok (ts : List String) :
+    read ts (.pending .root) =
+      match parseSExpAux (ts.length + 16) ts with
+      | some (e, []) => some e
+      | _ => none := by
+  have h := expr_ok (ts.length + 16) ts (by omega)
+  cases parsed : parseSExpAux (ts.length + 16) ts with
+  | none =>
+    rw [parsed] at h
+    by_cases close : ∃ r, ts = ")" :: r
+    · obtain ⟨r, rfl⟩ := close
+      exact failed r
+    · exact h (by simpa using close) .root
+  | some pair =>
+    obtain ⟨e, rest⟩ := pair
+    rw [parsed] at h
+    rw [h.2 .root]
+    cases rest with
+    | nil => rfl
+    | cons t ts => exact failed ts
+
+private structure Scan where
+  cur : String
+  quoted : Bool
+  acc : State
+
+@[inline] private def Scan.flush (s : Scan) : State :=
+  if s.cur.isEmpty then s.acc else feed s.acc s.cur
+
+-- Quoted tokens still go through feed, even when empty or equal to a
+-- parenthesis. At EOF flush has the same behavior as tokenize.go.
+@[inline] private def Scan.step (s : Scan) (c : Char) : Scan :=
+  if s.quoted then
+    if c == '"' then ⟨"", false, feed s.acc s.cur⟩
+    else ⟨s.cur.push c, true, s.acc⟩
+  else if c == '"' then ⟨"", true, s.flush⟩
+  else if c == '(' || c == ')' then ⟨"", false, feed s.flush (if c == '(' then "(" else ")")⟩
+  else if c == ' ' || c == '\n' || c == '\r' || c == '\t' then ⟨"", false, s.flush⟩
+  else ⟨s.cur.push c, false, s.acc⟩
+
+def scan (input : String) : Option SExp :=
+  finish (input.foldl Scan.step ⟨"", false, .pending .root⟩).flush
+
+private theorem scan_push (cur : List Char) (c : Char) :
+    (String.ofList cur.reverse).push c = String.ofList (c :: cur).reverse := by
+  rw [List.reverse_cons, String.ofList_append, String.push_eq_append]
+  rfl
+
+-- Interpret the tokenizer's reversed accumulator as the reader state after
+-- exactly those tokens. Only the proof needs this list.
+private def stack (acc : List String) := acc.reverse.foldl feed (.pending .root)
+
+private theorem stack_cons (t : String) (acc : List String) :
+    stack (t :: acc) = feed (stack acc) t := by
+  simp [stack]
+
+private theorem scan_flush (cur : List Char) (q : Bool) (acc : List String) :
+    (Scan.mk (String.ofList cur.reverse) q (stack acc)).flush =
+      stack (if cur.isEmpty then acc else String.ofList cur.reverse :: acc) := by
+  cases cur <;> simp [Scan.flush, String.isEmpty_iff, stack_cons]
+
+private theorem paren (c : Char) (h : (c == '(' || c == ')') = true) :
+    (if c == '(' then "(" else ")") = String.singleton c := by
+  simp at h
+  rcases h with rfl | rfl <;> rfl
+
+private theorem scan_eq (cs cur : List Char) (q : Bool) (acc : List String) :
+    (cs.foldl Scan.step ⟨String.ofList cur.reverse, q, stack acc⟩).flush =
+      (tokenize.go cs cur q acc).foldl feed (.pending .root) := by
+  induction cs generalizing cur q acc with
+  | nil =>
+    rw [List.foldl_nil, scan_flush, tokenize.go]
+    rfl
+  | cons c cs ih =>
+    rw [List.foldl_cons, tokenize.go]
+    simp only [Scan.step, scan_flush, scan_push]
+    have fresh (q : Bool) (acc : List String) :
+        (cs.foldl Scan.step ⟨"", q, stack acc⟩).flush =
+          (tokenize.go cs [] q acc).foldl feed (.pending .root) := ih [] q acc
+    split
+    · split <;> simp only [← stack_cons, ih, fresh]
+    · split
+      · simp only [fresh]
+      · split
+        · rename_i h
+          rw [paren c h, ← stack_cons, fresh]
+        · split <;> simp only [ih, fresh]
+
+private theorem scan_correct (input : String) : scan input = parseSExp input := by
+  rw [scan, String.foldl_eq_foldl_toList]
+  exact (congrArg finish (scan_eq input.toList [] false [])).trans (parse_ok (tokenize input))
+
+end WitnessReader
+-- Lean uses this proved equality when compiling calls to parseSExp.
+@[csimp] theorem parseSExp_eq_scan : parseSExp = WitnessReader.scan :=
+  funext fun input => (WitnessReader.scan_correct input).symm
+
 def parseNat : SExp → Option Nat
   | .atom s => s.toNat?
   | _ => none

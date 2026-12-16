@@ -21,12 +21,18 @@ use crate::lean_mask::LeanCheckMask;
 pub enum LeanRejectReason {
     /// Non-linear arithmetic, wrapping sub/mul, shift, or `sign_ext_bits` cast that `linearize_exact` refuses.
     NonlinearOrWrap,
+    /// A field projection without a stable scalar binding.
+    UntrackedField,
     /// `extract_proof_cert` could not derive the required linear goal from the surviving cutpoint facts.
     CertMissing,
     /// Loop/if cutpoint or `forCounted` side-condition (`bodyDoesNotWrite`/`endFits`) failed or dropped facts.
     CutpointFail,
     /// Recursive SCC or forward/cross-module callee rejected fail-closed by topological `allAcyclic`.
     RecursiveOrForwardCall,
+    DirectRecursion,
+    CallCycle,
+    FailedDependency,
+    Indeterminate,
     /// Conservative unmodeled operation (`CageLoad`, `CageStoreBarrier`, `MAX_PACK` overflow untracked var).
     ConservativeOp,
     /// Producer emitted a proof certificate, yet `Checker.lean` still rejected the site (producer/checker mismatch!).
@@ -37,9 +43,14 @@ impl LeanRejectReason {
     pub fn code(self) -> &'static str {
         match self {
             Self::NonlinearOrWrap => "LEAN_NONLINEAR_OR_WRAP",
+            Self::UntrackedField => "LEAN_UNTRACKED_FIELD",
             Self::CertMissing => "LEAN_CERT_MISSING",
             Self::CutpointFail => "LEAN_CUTPOINT_FAIL",
             Self::RecursiveOrForwardCall => "LEAN_RECURSIVE_OR_FORWARD_CALL",
+            Self::DirectRecursion => "LEAN_DIRECT_RECURSION",
+            Self::CallCycle => "LEAN_CALL_CYCLE",
+            Self::FailedDependency => "LEAN_FAILED_DEPENDENCY",
+            Self::Indeterminate => "LEAN_INDETERMINATE",
             Self::ConservativeOp => "LEAN_CONSERVATIVE_OP",
             Self::CheckerMismatch => "LEAN_CHECKER_MISMATCH",
         }
@@ -52,6 +63,8 @@ pub struct LeanSiteRecord {
     pub fn_id: u32,
     pub fn_name: String,
     pub site_id: u32,
+    /// Explicit K proof dependency, excluding self and opaque boundaries.
+    pub callee: Option<u32>,
     pub site_kind: &'static str,
     pub span: Span,
     /// Whether `witness.rs` emitted a certificate for this site.
@@ -80,10 +93,44 @@ pub struct LeanFnNote {
 pub struct WitnessDiagTable {
     pub sites: BTreeMap<(u32, u32), LeanSiteRecord>,
     pub fn_notes: Vec<LeanFnNote>,
+    /// Per function and source clause. Empty ranges represent unsupported clauses.
+    pub postconditions: BTreeMap<(u32, usize), std::ops::Range<usize>>,
     /// Functions attempted with projected `[0..index_vars)` cutpoint candidates (`LLP 0028.000` Step 13.0).
     pub projected: usize,
     /// Projected functions that fell back to full `[0..vmap.n())` cutpoint inference.
     pub retries: usize,
+}
+
+impl WitnessDiagTable {
+    pub fn clause_verdict(
+        &self,
+        mask: &LeanCheckMask,
+        id: u32,
+        clause: usize,
+    ) -> crate::ClauseVerdict {
+        use crate::ClauseVerdict::*;
+        let Some(goals) = self.postconditions.get(&(id, clause)) else {
+            return Unsupported;
+        };
+        if goals.is_empty() {
+            return Unsupported;
+        }
+        let Some(f) = mask
+            .fn_masks
+            .iter()
+            .find(|f| f.fn_id == id && f.cutpoints_ok)
+        else {
+            return Unproved;
+        };
+        if goals
+            .clone()
+            .all(|index| f.certified_ens.contains(&(index as u32)))
+        {
+            Proved
+        } else {
+            Unproved
+        }
+    }
 }
 
 /// Final reconciled `--lean` residual diagnostic surfaced to humans and `--json` consumers.
@@ -231,7 +278,23 @@ pub fn reconcile_lean_residuals(
         m
     };
 
-    // Track functions whose cutpoints failed (or had recursive SCC / cutpoint failure notes).
+    // @ref LLP 0043.029.001#failure-attribution — modWellFormed can
+    // reject every body before checking any individual dependency.
+    let ambiguous = module.closed_calls && !mask.fn_masks.iter().any(|m| m.cutpoints_ok);
+    let mut failed = BTreeMap::new();
+    let mut callers = BTreeSet::new();
+    if !ambiguous {
+        for (&key, rec) in &table.sites {
+            if let Some(id) = rec.callee
+                && fn_mask_map.get(&id).is_some_and(|fm| !fm.cutpoints_ok)
+                && let Some(callee) = module.functions.get(id as usize)
+                && callee.id.0 == id
+            {
+                failed.insert(key, callee);
+                callers.insert(key.0);
+            }
+        }
+    }
     let mut cutpoint_failed_fns: BTreeSet<u32> = BTreeSet::new();
     for f in &module.functions {
         let fm = fn_mask_map.get(&f.id.0).copied();
@@ -245,7 +308,7 @@ pub fn reconcile_lean_residuals(
                         fn_name: f.name.clone(),
                         site_id: None,
                         site_kind: match n.reason {
-                            LeanRejectReason::RecursiveOrForwardCall => "call_scc",
+                            LeanRejectReason::RecursiveOrForwardCall | LeanRejectReason::DirectRecursion => "call_scc",
                             _ => "loop_cutpoint",
                         },
                         span: n.span,
@@ -254,7 +317,18 @@ pub fn reconcile_lean_residuals(
                         hint: n.hint.clone(),
                     });
                 }
-            } else {
+            } else if ambiguous {
+                out.push(LeanResidualDiag {
+                    fn_id: f.id.0,
+                    fn_name: f.name.clone(),
+                    site_id: None,
+                    site_kind: "fn_cutpoint",
+                    span: f.span,
+                    reason: LeanRejectReason::Indeterminate,
+                    detail: "Lean accepted no functions. The reply cannot distinguish module rejection from individual failures.".into(),
+                    hint: "Check the module and any producer diagnostics before changing this function.".into(),
+                });
+            } else if !callers.contains(&f.id.0) {
                 out.push(LeanResidualDiag {
                     fn_id: f.id.0,
                     fn_name: f.name.clone(),
@@ -282,7 +356,23 @@ pub fn reconcile_lean_residuals(
             continue;
         }
         if cutpoint_failed_fns.contains(&fn_id) {
-            if let Some(reason) = rec.reason {
+            if let Some(callee) = failed.get(&(fn_id, site_id)) {
+                let mut detail = format!("`{}` calls `{}` (function {}), which failed Lean replay",
+                    rec.fn_name, callee.name, callee.id.0);
+                if rec.reason.is_some() {
+                    detail.push_str(&format!(". {}", rec.detail));
+                }
+                out.push(LeanResidualDiag {
+                    fn_id,
+                    fn_name: rec.fn_name.clone(),
+                    site_id: Some(site_id),
+                    site_kind: rec.site_kind,
+                    span: rec.span,
+                    reason: LeanRejectReason::FailedDependency,
+                    detail,
+                    hint: format!("Check `{}` first, then verify the caller again.", callee.name),
+                });
+            } else if let Some(reason) = rec.reason {
                 out.push(LeanResidualDiag {
                     fn_id,
                     fn_name: rec.fn_name.clone(),
@@ -293,12 +383,23 @@ pub fn reconcile_lean_residuals(
                     detail: rec.detail.clone(),
                     hint: rec.hint.clone(),
                 });
+            } else if (ambiguous && !notes_by_fn.contains_key(&fn_id)) || callers.contains(&fn_id) {
+                out.push(LeanResidualDiag {
+                    fn_id,
+                    fn_name: rec.fn_name.clone(),
+                    site_id: Some(site_id),
+                    site_kind: rec.site_kind,
+                    span: rec.span,
+                    reason: LeanRejectReason::Indeterminate,
+                    detail: format!("Lean revoked the verdict for `{}`. This site has no independent verdict.", rec.fn_name),
+                    hint: "Resolve the reported failures and verify again.".into(),
+                });
             } else {
                 let is_rec = notes_by_fn
                     .get(&fn_id)
                     .map(|ns| {
                         ns.iter()
-                            .any(|n| n.reason == LeanRejectReason::RecursiveOrForwardCall)
+                            .any(|n| matches!(n.reason, LeanRejectReason::RecursiveOrForwardCall | LeanRejectReason::DirectRecursion))
                     })
                     .unwrap_or(false);
                 out.push(LeanResidualDiag {
@@ -307,7 +408,9 @@ pub fn reconcile_lean_residuals(
                     site_id: Some(site_id),
                     site_kind: rec.site_kind,
                     span: rec.span,
-                    reason: if is_rec {
+                    reason: if is_rec && module.closed_calls {
+                        LeanRejectReason::DirectRecursion
+                    } else if is_rec {
                         LeanRejectReason::RecursiveOrForwardCall
                     } else {
                         LeanRejectReason::CutpointFail
@@ -315,12 +418,12 @@ pub fn reconcile_lean_residuals(
                     detail: if is_rec {
                         format!("site #{site_id} ({}) revoked because `{}` participates in a recursive call cycle", rec.site_kind, rec.fn_name)
                     } else {
-                        format!("site #{site_id} ({}) revoked because a loop/branch cutpoint in `{}` failed", rec.site_kind, rec.fn_name)
+                        format!("site #{site_id} ({}) has no approval after `{}` failed cutpoint validation", rec.site_kind, rec.fn_name)
                     },
                     hint: if is_rec {
                         "Eliminate direct/mutual recursion (use a bounded `for`/`while` loop) so Lean's acyclic call checker can certify sites.".into()
                     } else {
-                        "Strengthen the enclosing loop `invariant` so entry and back-edge Farkas certificates succeed.".into()
+                        "Check the function's cutpoint diagnostics before changing this site.".into()
                     },
                 });
             }

@@ -1,0 +1,141 @@
+
+// @ref LLP 0038#line-geometry — use exact 1/64 px units. Clamp the
+// scaled value before conversion. JS truncation wraps outside this range.
+fn raw_trunc(raw: f64) -> i32:
+	facets no_gc
+	if raw>=2147483647.0: return 2147483647
+	if raw<=-2147483648.0: return as_i32(2147483648)
+	return f64_to_js_i32(raw)
+
+fn unit_ceil(px: f64) -> i32:
+	facets no_gc
+	let raw=px*64.0
+	let n=raw_trunc(raw:)
+	if raw>i32_to_f64(n):
+		if n<2147483647: return n+1
+	return n
+
+fn unit_nearest(px: f64) -> i32:
+	facets no_gc
+	let raw=px*64.0
+	let n=raw_trunc(raw:)
+	// Compare the residual. Adding half first loses the predecessor of 0.5.
+	let rest=raw-i32_to_f64(n)
+	if rest>=0.5:
+		if n<2147483647: return n+1
+	if rest<=-0.5:
+		if n> -2147483648: return n-1
+	return n
+
+// A fitting line may extend one unit past its offer before quantization.
+// Clamp only that line. The reported offer itself rounds to nearest.
+fn used_units(used, width: f64) -> i32:
+	facets no_gc
+	let up=unit_ceil(px: used)
+	if within_offer(used:, width:):
+		var limit: i32=0
+		if width>0.0: limit=raw_trunc(raw: width*64.0)
+		if up>limit: return limit
+	return up
+
+record RangeGeometry:
+	used: i32
+	height: i32
+	baseline: i32
+	valid: u32
+
+@export_abi
+fn range_geometry(used, width, ascent, descent: f64) -> RangeGeometry:
+	facets no_gc
+	certify no_alloc, no_trap
+	let height=ascent+descent
+	// Width participates only in the fit comparison on this path.
+	if used!=used or height!=height:
+		return RangeGeometry(used: 0, height: 0, baseline: 0, valid: 0)
+	return RangeGeometry(used: used_units(used:, width:), height: unit_ceil(px: height), baseline: raw_trunc(raw: ascent*64.0), valid: 1)
+
+record PaintGeometry:
+	aligned: f64
+	used: i32
+	height: i32
+	baseline: i32
+	origin: i32
+	available: i32
+	scrollable: i32
+	valid: u32
+
+@export_abi
+fn paint_geometry(used, width, ascent, descent, origin, edge: f64, empty, justified: bool) -> PaintGeometry:
+	facets no_gc
+	certify no_alloc, no_trap
+	var above=ascent
+	var below=descent
+	if empty:
+		above=0.0
+		below=0.0
+	let box=range_geometry(used:, width:, ascent: above, descent: below)
+	let span=edge-origin
+	if box.valid==0 or origin!=origin or width!=width or (justified and span!=span):
+		return PaintGeometry(aligned: 0.0, used: 0, height: 0, baseline: 0, origin: 0, available: 0, scrollable: 0, valid: 0)
+	var scrollable=box.used
+	if justified: scrollable=raw_trunc(raw: span*64.0)
+	return PaintGeometry(aligned: origin, used: box.used, height: box.height, baseline: box.baseline, origin: raw_trunc(raw: origin*64.0), available: unit_nearest(px: width), scrollable:, valid: 1)
+
+record Placement:
+	aligned: f64
+	pen: f64
+	used: f64
+	share: f64
+	fits: u32
+
+// Exact3 preserves hanging space on forced and final lines. A justified
+// continuation reports the full width but keeps the original fit decision.
+@export_abi
+fn place_line(align, base: u32, terminal: bool, origin, used, width, excess, spaces: f64) -> Placement:
+	facets no_gc
+	certify no_alloc, no_trap
+	var hanging: f64=0.0
+	if excess>0.0: hanging=excess
+	var retained: f64=0.0
+	if terminal and width>used:
+		retained=width-used
+		if retained>hanging: retained=hanging
+	var spare=width-used-retained
+	if spare<-0.015625: spare=0.0
+	var share: f64=0.0
+	var advance=used
+	if align==ALIGN_JUSTIFY and !terminal and spare>0.0 and spaces>0.0:
+		share=spare/spaces
+		advance=width
+	var offset: f64=0.0
+	if align==ALIGN_CENTER: offset=spare*0.5
+	if align==ALIGN_RIGHT or (align==ALIGN_END and base==0): offset=spare
+	if base==1 and (align==ALIGN_START or (align==ALIGN_JUSTIFY and share==0.0)): offset=spare
+	let aligned=origin+offset
+	var pen=aligned
+	if base==1: pen=aligned-(hanging-retained)
+	var fits: u32=0
+	if within_offer(used:, width:): fits=1
+	return Placement(aligned:, pen:, used: advance, share:, fits:)
+
+// Only when paint already needs a logical advance before emission.
+// Keep the unrounded pen for glyph positions and the rounded box together.
+@export_abi
+fn cached_geometry(align, base: u32, origin, used, width, ascent, descent: f64) -> PaintGeometry:
+	facets no_gc
+	certify no_alloc, no_trap
+	let p=place_line(align:, base:, terminal: true, origin:, used:, width:, excess: 0.0, spaces: 0.0)
+	return paint_geometry(used:, width:, ascent:, descent:, origin: p.aligned, edge: 0.0, empty: false, justified: false)
+
+record PrefixWidth:
+	used: i32
+	exact: u32
+
+// The host must still check both shaping edges before using the result.
+@export_abi
+fn prefix_units(used, width, rounded: f64, sole: bool) -> PrefixWidth:
+	facets no_gc
+	certify no_alloc, no_trap
+	if !prefix_fit(used:, width:, rounded:, sole:):
+		return PrefixWidth(used: 0, exact: 0)
+	return PrefixWidth(used: used_units(used:, width:), exact: 1)

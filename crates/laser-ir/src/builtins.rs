@@ -24,6 +24,7 @@ const U8: Ty = Ty::Scalar(ScalarTy::U8);
 const U32: Ty = Ty::Scalar(ScalarTy::U32);
 const I32: Ty = Ty::Scalar(ScalarTy::I32);
 const U64: Ty = Ty::Scalar(ScalarTy::U64);
+const F32: Ty = Ty::Scalar(ScalarTy::F32);
 const F64: Ty = Ty::Scalar(ScalarTy::F64);
 const BOOL: Ty = Ty::Scalar(ScalarTy::Bool);
 const V128: Ty = Ty::V128U8;
@@ -42,6 +43,44 @@ pub const PURE_BUILTINS: &[PureBuiltinSpec] = &[
         params: &[U64],
         ret: U32,
         int_bounds: Some((0, 64)),
+    },
+    // @ref LLP 0027.000#summary — same inclusive bound for leading zeros, including zero input.
+    PureBuiltinSpec {
+        name: "clz32",
+        params: &[U32],
+        ret: U32,
+        int_bounds: Some((0, 32)),
+    },
+    PureBuiltinSpec {
+        name: "clz64",
+        params: &[U64],
+        ret: U32,
+        int_bounds: Some((0, 64)),
+    },
+    // @ref LLP 0043.043.004#arithmetic-argument — inclusive, even at all ones.
+    PureBuiltinSpec {
+        name: "popcnt32",
+        params: &[U32],
+        ret: U32,
+        int_bounds: Some((0, 32)),
+    },
+    PureBuiltinSpec {
+        name: "popcnt64",
+        params: &[U64],
+        ret: U32,
+        int_bounds: Some((0, 64)),
+    },
+    PureBuiltinSpec {
+        name: "f64_floor",
+        params: &[F64],
+        ret: F64,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "f64_trunc",
+        params: &[F64],
+        ret: F64,
+        int_bounds: None,
     },
     // Portable 128-bit SIMD pure value ops (`LLP 0027.000` Step 12.1 — zero Lean IR nodes!).
     PureBuiltinSpec {
@@ -183,6 +222,25 @@ pub const PURE_BUILTINS: &[PureBuiltinSpec] = &[
         ret: U32,
         int_bounds: None,
     },
+    // @ref LLP 0040.000#binary32 — bit observations canonicalize NaNs.
+    PureBuiltinSpec {
+        name: "f32_to_bits",
+        params: &[F32],
+        ret: U32,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "f32_from_bits",
+        params: &[U32],
+        ret: F32,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "f32_sqrt",
+        params: &[F32],
+        ret: F32,
+        int_bounds: None,
+    },
     // Existing IEEE-754 / JS numeric builtins (kept typed alongside the new intrinsics!).
     PureBuiltinSpec {
         name: "f64_to_bits",
@@ -202,6 +260,20 @@ pub const PURE_BUILTINS: &[PureBuiltinSpec] = &[
         ret: I32,
         int_bounds: None,
     },
+    // @ref LLP 0038.004#narrowing — round once at an explicit storage boundary.
+    PureBuiltinSpec {
+        name: "f64_to_f32",
+        params: &[F64],
+        ret: Ty::Scalar(ScalarTy::F32),
+        int_bounds: None,
+    },
+    // @ref LLP 0038.002#widening — keep existing f32 storage and add in f64.
+    PureBuiltinSpec {
+        name: "f32_to_f64",
+        params: &[Ty::Scalar(ScalarTy::F32)],
+        ret: F64,
+        int_bounds: None,
+    },
     PureBuiltinSpec {
         name: "i32_to_f64",
         params: &[I32],
@@ -211,6 +283,38 @@ pub const PURE_BUILTINS: &[PureBuiltinSpec] = &[
     PureBuiltinSpec {
         name: "u32_to_f64",
         params: &[U32],
+        ret: F64,
+        int_bounds: None,
+    },
+    // @ref LLP 0040.000#numeric-conversions — no inferred interval or precision claims.
+    PureBuiltinSpec {
+        name: "i64_to_f64",
+        params: &[Ty::Scalar(ScalarTy::I64)],
+        ret: F64,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "f64_to_i32_sat",
+        params: &[F64],
+        ret: I32,
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "f64_to_i64_sat",
+        params: &[F64],
+        ret: Ty::Scalar(ScalarTy::I64),
+        int_bounds: None,
+    },
+    PureBuiltinSpec {
+        name: "f64_round",
+        params: &[F64],
+        ret: F64,
+        int_bounds: None,
+    },
+    // @ref LLP 0038.010#square-root — binary64 only, no integer range fact.
+    PureBuiltinSpec {
+        name: "f64_sqrt",
+        params: &[F64],
         ret: F64,
         int_bounds: None,
     },
@@ -224,6 +328,17 @@ pub const PURE_BUILTINS: &[PureBuiltinSpec] = &[
 
 /// Look up a pure typed builtin by name.
 pub fn lookup_pure_builtin(name: &str) -> Option<&'static PureBuiltinSpec> {
+    // @ref LLP 0041.005#checked-windows — internal, total, no surface name.
+    if name == "$equal_bytes" {
+        const BYTES: Ty = Ty::Slice { elem: ScalarTy::U8, writable: false };
+        return Some(&PureBuiltinSpec {
+            name: "$equal_bytes", params: &[BYTES, BYTES], ret: BOOL, int_bounds: None,
+        });
+    }
+    lookup_source_builtin(name)
+}
+
+pub(crate) fn lookup_source_builtin(name: &str) -> Option<&'static PureBuiltinSpec> {
     PURE_BUILTINS.iter().find(|spec| spec.name == name)
 }
 

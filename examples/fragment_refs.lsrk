@@ -1,0 +1,48 @@
+// Count includes a queued final release. An acquire can arrive before drain.
+record Refs:
+	count: u32
+	queued: bool
+
+record Deferral:
+	next: Refs
+	accepted: bool
+	enqueue: bool
+
+record Completion:
+	next: Refs
+	accepted: bool
+	remove: bool
+
+@export_abi
+pub fn try_acquire(edit refs: Refs) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if refs.count<1: return false
+	if refs.count>=4294967295: return false
+	refs.count=refs.count+1
+	return true
+
+// Commit next only once any requested enqueue succeeds.
+@export_abi
+pub fn plan_release(refs: Refs) -> Deferral:
+	facets no_gc
+	certify no_alloc, no_trap
+	if refs.count>1:
+		let next=Refs(count: refs.count-1, queued: refs.queued)
+		return Deferral(next:, accepted: true, enqueue: false)
+	if refs.count==0 or refs.queued:
+		return Deferral(next: refs, accepted: false, enqueue: false)
+	return Deferral(next: Refs(count: 1, queued: true), accepted: true, enqueue: true)
+
+// A direct edge cannot spend the reference reserved for a deferred release.
+@export_abi
+pub fn plan_finish(refs: Refs, deferred: bool) -> Completion:
+	facets no_gc
+	certify no_alloc, no_trap
+	if refs.count==0 or (deferred and not refs.queued):
+		return Completion(next: refs, accepted: false, remove: false)
+	let queued=refs.queued and not deferred
+	if refs.count==1 and queued:
+		return Completion(next: refs, accepted: false, remove: false)
+	let next=Refs(count: refs.count-1, queued:)
+	return Completion(next:, accepted: true, remove: refs.count==1)

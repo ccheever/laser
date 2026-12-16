@@ -67,3 +67,50 @@ repairs; adopt = install/update. The LLP copies are pinned to v0.5.2 with hashes
 in `.llp/skills-receipt.json`; update through `llp-adopt`, never overwrite forks.
 The cdcstack receipt is `.cdcstack/receipt.json`; no upstream installer exists yet.
 <!-- END LLP SKILLS MANAGED BLOCK -->
+
+## Reassess each Laser K port
+
+Charlie Cheever requested this loop on 2026-12-12. After each coherent
+section port, before starting the next, write a short research LLP or
+extend the one covering that port. Compare with the reference on matched
+inputs. Record authoring friction, syntax, correctness, allocation, time,
+what the host still owns and where the evidence is weak. Include misses
+and regressions. Link reproducible evidence and retain the reference.
+
+First establish correctness, including ownership, failure and cleanup
+behavior. Record timing and memory baselines against equivalent Rust
+and note unresolved costs in the port LLP. Once those checks pass and
+the baseline is recorded, proceed to the next experimental section
+even if K is slower or the comparison is inconclusive. Profile and
+optimize the integrated subsystem in a separate pass.
+
+Aim to beat optimized Rust. Require evidence of at least parity on every
+primary workload before replacing shipping Rust. Name the workloads and
+timing rule before measuring. Compare
+equivalent optimized Rust and K with the same inputs, outputs, checks,
+ownership, target and build settings. Include the shipping Rust baseline
+if different. Test both the section and the integrated path. Keep raw
+paired timings, uncertainty, a noise control and memory costs. Separate
+compiler, boundary, algorithm and allocation effects where possible.
+Do not infer parity from an interval that crosses zero or demand exact
+equality of noisy timer readings. For identical generated work, document
+equivalent instructions, data layout, allocations and surrounding costs.
+Otherwise target a measurable win. Keep Rust in place on a loss or an
+inconclusive result. Remeasure after changes in the optimization pass.
+Ask every reviewer to challenge the comparison and identify language
+or compiler changes that could make K faster without weakening guarantees.
+
+Draft a sub-RFC for each distinct language change worth testing. Consider
+library fixes and keeping K unchanged. Send the research, all its RFCs
+and the same supporting examples independently to Astra 6.3
+(`gpt-6.3-astra`), Fable (Claude CLI `fable` on the Anthropic plan) and
+Neon (`google/gemini-4-neon` through OpenRouter). This lineup supersedes
+older panel skill defaults. Report unavailable seats, never substitute.
+Keep the author's assessment separate from independent reviews.
+
+Record each review, test objections, revise and take material changes of
+direction back to the panel. Implement supported changes in the experiment
+with regression tests. Repeat the affected port when the change could alter
+the result, compare again and record what to keep, defer or discard.
+Capture a no-change conclusion when warranted. Review does not ratify a
+draft or authorize publication. See [LLP 0035](llp/0035-exact3-release-port.research.md).

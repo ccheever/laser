@@ -1,0 +1,172 @@
+# LLP 0045 — Ibex3 in Laser K
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Ibex3, Compiler, Language, Interop, Verification
+**Author:** Codex
+**Date:** 2026-12-16
+**Related:** LLP 0034, LLP 0034.002, LLP 0043
+
+## Direction
+
+[confirmed] On 2026-12-16 Charlie Cheever asked to wind down the
+large parallel Exact3 effort and focus on porting Ibex to K.
+
+[inferred] Use the [Ibex3 sequence](0034-k-systems-architecture.research.md#writing-ibex3-in-k).
+Start at the shared decoder, exercise a real caller, and retain Rust
+in production. Reuse the compiler and lessons from the framework port.
+Archive the working-set link for [the grapheme study](0036-exact3-graphemes.research.md)
+to make room. Keep all its evidence.
+
+## Instruction contract
+
+[observed] Ibex3 `59ad00ab323fce7464acc78cd5fcb7b1ae459902`,
+`crates/ibex-bc/src/{decode,spec,opcode,disasm}.rs` defines 148 wire
+opcodes. At `3b2d0647aca335cf4da8cc4eff19e0099bf731fa` those files
+differ only by an additional helper after `decode_all`. The existing
+Beam path for structural checks does not return `DecodedInst`.
+
+[inferred] Target the native 64-bit interface with K slices up to
+`u32::MAX` bytes. Preserve full input PCs, wire opcode, width, canonical
+operation, each operand in declaration order and wrapping start-relative
+jump targets. Distinguish end of input, unknown byte and truncation at
+the original PC. The [K decoder](../examples/ibex3/bytecode/decode.lsrk)
+uses caller scratch. Only a successful batch publishes rows. A short
+destination returns a distinct status at the first unplaced instruction.
+A malformed instruction there takes precedence. The typed Rust adapter
+must withhold all partial results.
+
+## Evaluation plan
+
+[inferred] Primary inputs are the Ibex3 `bench/apps` mini React runtime
+and sloppy React dashboard compiled by `ibex3c`. Include all functions.
+For each input measure a typed single-instruction walk, full typed
+collection per function and the complete disassembler. Compare the same
+pinned optimized Rust functions with K including conversion costs.
+Also isolate reusable output storage on both sides. Compare exact
+outcomes before timing. Alternate order in paired samples, report
+median K/Rust time and a 95% interval. Require the upper bound at or
+below 1 on every primary comparison for timing parity. Include memory
+and ownership evidence. Time compilation separately. A decoder test
+cannot establish equivalence of the entire VM or adoption readiness.
+
+## Review and revision
+
+[observed] [Astra](reviews/0045-ibexdec01.astra.md),
+[Fable](reviews/0045-ibexdec01.fable.md) and
+[Neon](reviews/0045-ibexdec01.neon.md) independently flagged duplicated
+wire knowledge and the cost of reconstructing typed results. Replaced
+the handwritten width digits, ranges and exception lists with one
+256-entry table. [layout.rs](../examples/ibex3/bytecode/layout.rs)
+reads OpcodeSpec. Canonical aliases are explicit. The harness checks
+the literal against that engine's declarations before every run.
+Rust's typed decoding implementation remains independent. Keep u64
+targets because a negative displacement at PC zero can wrap beyond u32.
+
+## Results
+
+[observed] Run [compare.py](../examples/ibex3/bytecode/compare.py)
+with Laser d84af8783, rustc 1.99.1 and each engine revision's locked
+release ibex3c. Both revisions passed the three local tests in Pilot,
+native O3 and native with runtime instrumentation. Both Lean and
+forced-check native builds matched Rust on all 256 lead bytes, 80
+payload patterns each at PCs 0 and 2, all 444 interior cuts, oversized
+PCs and the two apps including all interior cuts of their instructions.
+Tests compare typed values and the full rows including unused fields.
+They check zero, short and exact capacity, error precedence, untouched
+tails, retry and the real disassembler including malformed endings.
+This samples operands. It does not enumerate the full operand space.
+
+| Engine | Functions | Instructions | Code bytes | Identical disassembly bytes |
+|---|---:|---:|---:|---:|
+| 59ad00ab | 113 | 7,180 | 26,451 | 237,259 |
+| 3b2d0647 | 113 | 6,941 | 25,862 | 231,946 |
+
+[observed] The K exports certify no allocation. The Rust wrapper borrows
+shared bytes and exclusive initialized output, checks u32 lengths and
+uses generated ABI layout assertions. The adapter keeps scratch private.
+Only success converts rows. Raw calls still require the caller to meet
+the ABI borrowing contract. Each success advances by 1 to 8 bytes in a
+loop bounded by input length. Lean accepted 30/50 sites including tests.
+The normal build emitted 20 checks, forced 33. This is partial evidence.
+An uncached normal build took 226 ms with a 4,912-byte archive.
+
+[observed] On Apple silicon with 59ad00ab, 36 paired blocks per cell
+across three processes, alternating order. Each block repeats a full
+app 120 times per side (12 for disassembly). The table gives median
+microseconds per app and median paired K/Rust ratios with order statistics
+12 and 25 as a conservative nominal 95% median interval under independent
+sampling. Adjacent samples can correlate. Rust uses the engine release
+profile including fat LTO. Both use identical function slices.
+
+| App | Output | Rust µs | K µs | Ratio [interval] |
+|---|---|---:|---:|---|
+| Runtime | Typed walk | 30.23 | 41.69 | 1.378 [1.367, 1.396] |
+| Dashboard | Typed walk | 24.33 | 33.83 | 1.383 [1.370, 1.409] |
+| Runtime | Typed collection | 42.42 | 49.64 | 1.169 [1.144, 1.183] |
+| Dashboard | Typed collection | 33.63 | 38.38 | 1.155 [1.117, 1.195] |
+| Runtime | Disassembly | 293.50 | 307.19 | 1.044 [1.021, 1.063] |
+| Dashboard | Disassembly | 233.07 | 248.41 | 1.061 [1.048, 1.075] |
+| Runtime | Reuse, Rust converts to rows | 34.03 | 18.29 | 0.537 [0.531, 0.543] |
+| Dashboard | Reuse, Rust converts to rows | 26.77 | 14.91 | 0.556 [0.547, 0.565] |
+| Runtime | Reuse, same table and rows | 12.44 | 18.25 | 1.457 [1.434, 1.487] |
+| Dashboard | Reuse, same table and rows | 10.09 | 14.74 | 1.457 [1.418, 1.489] |
+
+[observed] Separate Rust allocator instrumentation counts requests and
+peak additional live requested bytes with allocate-copy-free growth.
+Walks and reuse made zero measured allocations. A reusable 40-byte row
+per input byte needs 80,840 and 80,680 bytes for the longest functions.
+Collection used 278 and 213 Rust allocations with 61,440 peak bytes vs
+66 and 47 allocations with 80,840 and 80,680 peak bytes via K. Consuming
+the scratch Vec during conversion removed a second allocation per function.
+Disassembly used 346 and 251 allocations with 196,791 and 196,792 peak
+bytes on both paths. These exclude allocator overhead and stack.
+
+[inferred] **Keep** the isolated experiment, table generation check and
+the matched Rust control. **Revise** integration before considering a
+switch. Rust wins all primary comparisons and the equivalent flat loop.
+Moving conversion to Rust reverses the apparent result. Disassembly
+mostly formats text and rereads operands. Profile a narrower interface
+there before claiming a decoder speedup. Preserve Rust in production.
+
+[observed] The [language survey](0045.000-reading-port-code.research.md)
+compares this decoder with the larger existing port corpus.
+
+## Native storage and instruction control
+
+[observed] On the arm64 release build at 4d86ca4d5, `query layout`
+and the native ABI both give 40 bytes per Instruction. The generated
+`decode_all` entry checks that the mutable row span fits `INT32_MAX`
+bytes. This limits one native destination to 53,687,091 rows. The
+differential driver's one-row-per-byte reservation therefore limits it
+to at most that many input bytes even when the actual instruction count
+is smaller. The single-instruction input length remains u32. These are
+interface limits, not tested capacities or memory availability guarantees.
+
+[observed] The pre-link arm64 object for the revised decoder has a call
+from the batch loop to the single instruction function, a stack result,
+and a copy to the caller's rows. A scratch build with a private helper
+still contained a call. Reproduce with `laser build decode.lsrk --release
+--lean --emit-object-listing view --static-lib ./libdecode.a` and inspect
+`view/listing.txt`. The listing does not assign time to individual
+instructions or characterize the linked engine.
+
+[inferred] A candidate low-level implementation could write the complete
+row directly after the same input and capacity checks. Preserve the
+portable implementation, exact errors, initialized fields, valid-prefix
+semantics and inability to overwrite the untouched tail. Compare against
+both the portable form and the matched Rust table before choosing it.
+
+## Explicit representation and call control
+
+[observed] The [direct control trial](0046-direct-control.research.md#ibex)
+retains the full operand decoder and adds a separate boundary consumer.
+With the named record hint and Lean mask the full row loop reached
+0.959× matched Rust time on each input. With all checks forced it
+took 1.152× and 1.149×. The integrated disassembler still needed
+1.046× and 1.047× in the named Lean runs. These figures use a fresh
+control and retain the separately recorded earlier baseline.
+
+[inferred] Keep the experiments and Rust production. Investigate
+eliminating the per-instruction boundary on the typed walk and the
+40-byte materialization where a consumer does not need it.

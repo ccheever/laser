@@ -21,7 +21,7 @@ use laser_ir::*;
 use crate::emit_expr::c_zero_init;
 use crate::ffi::{
     c_param_ty, c_ty, collect_fixed_arrays, emit_c_header_with_prefix,
-    emit_rust_ffi_with_prefix, scalar_tag,
+    rust_bindings, scalar_tag,
 };
 use crate::param_passing::ParamPassing;
 use crate::rt_h::LASER_RT_H;
@@ -46,6 +46,10 @@ pub fn is_valid_symbol_prefix(pfx: &str) -> bool {
 pub struct EmitOptions {
     /// When `true` (Arm 2 ASan/UBSan oracle), ignore `unchecked = true` and emit EVERY check!
     pub force_all_checks: bool,
+    /// Experimental loop guards and bounded remainders. Never active in force or audit builds.
+    pub guard_loops: bool,
+    /// Independent experiment for nonnegative checked reductions.
+    pub guard_sums: bool,
     /// When `true` (Step 4.0 deletion-soundness oracle, `LLP 0018.000 §1.1`), every site that
     /// `verify_t1` marked `unchecked = true` emits an assertion returning
     /// `LASER_TRAP_UNSOUND_DELETION (99u)` if violated on valid inputs!
@@ -68,6 +72,8 @@ impl Default for EmitOptions {
     fn default() -> Self {
         Self {
             force_all_checks: false,
+            guard_loops: false,
+            guard_sums: false,
             audit_deleted_checks: false,
             static_internal: true,
             header_inline: false,
@@ -83,47 +89,146 @@ pub struct EmittedBundle {
     pub rust_ffi: String,
     pub checks_emitted: u32,
     pub checks_elided: u32,
+    pub guarded_checks: u32,
+    pub guarded_loops: u32,
+    pub bounded_remainders: u32,
+    pub guarded_sums: u32,
+    /// Site IDs validated by the trusted pair checker, separate from Lean.
+    pub validated_pairs: Vec<u32>,
+    /// Output store sites with a speculative fast loop and scalar fallback.
+    pub range_sites: Vec<u32>,
 }
 
 /// Emit ONLY the C11 source unit + check counts (skipping unused `.h`/`.rs` generation inside `SunfishCache`, `LLP 0025.000 Step 10.0`).
-pub fn emit_c_source_only(module: &IrModule, opts: EmitOptions) -> (String, u32, u32) {
-    let mut e = CEmitter {
-        module,
-        opts,
-        c: String::with_capacity(8192),
-        checks_emitted: 0,
-        checks_elided: 0,
-        tmp_id: 0,
-        fn_has_affine_locals: false,
-        fn_used_trap_label: false,
-        error_cleanup_map: BTreeMap::new(),
-        error_cleanup_order: Vec::new(),
-    };
+pub fn emit_c_source_only(module: &IrModule, opts: EmitOptions) -> Result<(String, u32, u32), String> {
+    let mut e = CEmitter::new(module, opts);
     e.emit_c_unit();
-    (e.c, e.checks_elided, e.checks_emitted)
+    e.check_bindings()?;
+    Ok((e.c, e.checks_elided, e.checks_emitted))
+}
+
+/// @ref LLP 0043.034.001#binding — keep the checked K functions
+/// private. The typed adapter alone supplies the context on entry.
+pub fn emit_host_body(module: &IrModule) -> Result<String, String> {
+    let mut emitter = CEmitter::new(module, EmitOptions {
+        force_all_checks: true,
+        symbol_prefix: "laserk_body_".into(),
+        ..Default::default()
+    });
+    emitter.script_context = true;
+    emitter.private_host = true;
+    emitter.bindings = Some(module.imported_fns.iter()
+        .map(|imp| (imp.name.as_str(), ImportAbi::Host)).collect());
+    emitter.emit_c_unit();
+    emitter.check_bindings()?;
+    Ok(emitter.c)
+}
+
+/// Fail before publishing C, headers, or bindings for an incomplete lowering.
+pub fn try_emit_module(module: &IrModule, opts: EmitOptions) -> Result<EmittedBundle, String> {
+    CEmitter::new(module, opts).try_finish(&[])
 }
 
 pub fn emit_module(module: &IrModule, opts: EmitOptions) -> EmittedBundle {
-    let pfx = opts.symbol_prefix.clone();
-    let (c_source, checks_elided, checks_emitted) = emit_c_source_only(module, opts);
-    let c_header = emit_c_header_with_prefix(module, &pfx);
-    let rust_ffi = emit_rust_ffi_with_prefix(module, &pfx);
-    EmittedBundle {
-        c_source,
-        c_header,
-        rust_ffi,
-        checks_emitted,
-        checks_elided,
+    CEmitter::new(module, opts).finish()
+}
+
+/// @ref LLP 0034.002#native-dependencies-of-script-kernels — both imported
+/// declarations and calls must use the provider's prefix. The bridge assigns
+/// disjoint prefixes after selecting its roots and resolving dependencies.
+pub fn emit_linked_kernel(
+    module: &IrModule,
+    prefixes: &BTreeMap<String, String>,
+) -> Result<EmittedBundle, String> {
+    let prefix = |name: &str| {
+        prefixes.get(name)
+            .filter(|s| is_valid_symbol_prefix(s))
+            .ok_or_else(|| format!("missing native kernel prefix for {name}"))
+    };
+    let opts = EmitOptions {
+        force_all_checks: true,
+        static_internal: true,
+        symbol_prefix: prefix(&module.name)?.clone(),
+        ..Default::default()
+    };
+    let mut e = CEmitter::new(module, opts);
+    e.emit_graph(prefixes, None)?;
+    Ok(e.bundle(&[]))
+}
+
+/// Experimental synchronous script caller. This context-bearing ABI is private
+/// to the bridge, so never pair it with an ordinary header or Rust wrapper.
+/// @ref LLP 0034.002#mixed-imports-in-k-callers — local functions take the
+/// session, but imported functions select their own ABI by module identity.
+pub fn emit_script_caller(
+    module: &IrModule,
+    script: &str,
+    prefixes: &BTreeMap<String, String>,
+) -> Result<String, String> {
+    let mut e = CEmitter::new(module, EmitOptions {
+        force_all_checks: true,
+        static_internal: true,
+        symbol_prefix: "laser_app_".into(),
+        ..Default::default()
+    });
+    e.script_context = true;
+    e.emit_graph(prefixes, Some(script))?;
+    Ok(e.c)
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum ImportAbi<'a> {
+    Native(&'a str),
+    Callback,
+    Host,
+}
+
+impl<'a> ImportAbi<'a> {
+    pub(crate) fn context(self) -> bool {
+        matches!(self, Self::Callback | Self::Host)
+    }
+    pub(crate) fn prefix(self) -> &'a str {
+        match self {
+            Self::Native(p) => p,
+            Self::Callback => "laser_app_",
+            Self::Host => "laserk_hook_",
+        }
     }
 }
 
 pub(crate) struct CEmitter<'a> {
+    pub(crate) uses_sqrt: bool,
+    pub(crate) uses_numeric: bool,
+    pub(crate) uses_portable_scalar: bool,
+    pub(crate) uses_remainder: bool,
+    pub(crate) paged: bool,
+    pub(crate) page_constructor: Option<FnId>,
+    pub(crate) script_context: bool,
+    private_host: bool,
+    pub(crate) unbound: Option<String>,
+    bindings: Option<BTreeMap<&'a str, ImportAbi<'a>>>,
     pub(crate) module: &'a IrModule,
+    pub(crate) asm_bodies: BTreeMap<String, crate::assembly::NativeBody>,
+    pub(crate) prefix_output: Option<(FnId, LocalId)>,
+    pub(crate) guard_ranges: bool,
+    pub(crate) range_sites: Vec<u32>,
+    pub(crate) inline_records: BTreeSet<FnId>,
     pub(crate) opts: EmitOptions,
     pub(crate) c: String,
     pub(crate) checks_emitted: u32,
     pub(crate) checks_elided: u32,
+    pub(crate) guarded_loops: u32,
+    pub(crate) bounded_remainders: u32,
+    pub(crate) guarded_sums: u32,
+    pub(crate) validated_pairs: Vec<u32>,
+    pub(crate) guarded_add: Option<u32>,
+    pub(crate) bounded_iv: Option<LocalId>,
+    pub(crate) guarded_checks: u32,
     pub(crate) tmp_id: u32,
+    pub(crate) inside_switch: bool,
+    pub(crate) loop_exit: Option<u32>,
+    pub(crate) loop_arenas: BTreeMap<LocalId, crate::arena_loop::LoopArena>,
+    pub(crate) guarded_indices: BTreeMap<u32, String>,
     pub(crate) fn_has_affine_locals: bool,
     pub(crate) fn_used_trap_label: bool,
     pub(crate) error_cleanup_map: BTreeMap<Vec<LocalId>, usize>,
@@ -131,6 +236,88 @@ pub(crate) struct CEmitter<'a> {
 }
 
 impl<'a> CEmitter<'a> {
+    fn emit_graph(
+        &mut self, prefixes: &'a BTreeMap<String, String>, script: Option<&str>,
+    ) -> Result<(), String> {
+        if script.is_some_and(|s| prefixes.contains_key(s)) {
+            return Err("script and kernel identities overlap".into());
+        }
+        // The lowered call target carries only the local name. Resolve it
+        // exactly once and reject ambiguous keys before emitting any code.
+        let mut bindings = BTreeMap::new();
+        for imp in &self.module.imported_fns {
+            let abi = if Some(imp.module.as_str()) == script {
+                ImportAbi::Callback
+            } else {
+                let p = prefixes.get(&imp.module)
+                    .filter(|s| is_valid_symbol_prefix(s))
+                    .ok_or_else(|| format!("missing native kernel prefix for {}", imp.module))?;
+                ImportAbi::Native(p)
+            };
+            if bindings.insert(imp.name.as_str(), abi).is_some() {
+                return Err(format!("ambiguous imported kernel function {}", imp.name));
+            }
+        }
+        self.bindings = Some(bindings);
+        self.emit_c_unit();
+        self.check_bindings()
+    }
+
+    fn check_bindings(&self) -> Result<(), String> {
+        match &self.unbound {
+            Some(error) => Err(error.clone()),
+            None => Ok(()),
+        }
+    }
+
+    pub(crate) fn import_abi(&self, name: &str) -> Option<ImportAbi<'_>> {
+        match &self.bindings {
+            Some(bound) => bound.get(name).copied(),
+            None => Some(ImportAbi::Native(&self.opts.symbol_prefix)),
+        }
+    }
+
+    pub(crate) fn new(module: &'a IrModule, opts: EmitOptions) -> Self {
+        Self {
+            module,
+            uses_sqrt: false,
+            uses_numeric: false,
+            uses_portable_scalar: false,
+            uses_remainder: false,
+            paged: false,
+            page_constructor: None,
+            script_context: false,
+            private_host: false,
+            bindings: None,
+            unbound: None,
+            asm_bodies: BTreeMap::new(),
+            prefix_output: None,
+            guard_ranges: false,
+            range_sites: Vec::new(),
+            inline_records: BTreeSet::new(),
+            opts,
+            c: String::with_capacity(8192),
+            checks_emitted: 0,
+            checks_elided: 0,
+            guarded_loops: 0,
+            bounded_remainders: 0,
+            guarded_sums: 0,
+            validated_pairs: Vec::new(),
+            guarded_add: None,
+            bounded_iv: None,
+            guarded_checks: 0,
+            tmp_id: 0,
+            inside_switch: false,
+            loop_exit: None,
+            loop_arenas: BTreeMap::new(),
+            guarded_indices: BTreeMap::new(),
+            fn_has_affine_locals: false,
+            fn_used_trap_label: false,
+            error_cleanup_map: BTreeMap::new(),
+            error_cleanup_order: Vec::new(),
+        }
+    }
+
     /// Emit a trap exit that cleans up live `AffineRaii` locals via `_laser_trap:` when present,
     /// or returns directly with zero overhead in functions without `Arena`/`Pool` locals.
     pub(crate) fn emit_trap_return(&mut self, code_expr: &str, _f: &IrFunction) -> String {
@@ -193,12 +380,48 @@ impl<'a> CEmitter<'a> {
         t
     }
 
-    fn emit_c_unit(&mut self) {
+    pub(crate) fn finish(mut self) -> EmittedBundle {
+        self.emit_c_unit();
+        self.bundle(&[])
+    }
+
+    pub(crate) fn try_finish(mut self, results: &[RecordId]) -> Result<EmittedBundle, String> {
+        self.emit_c_unit();
+        self.check_bindings()?;
+        Ok(self.bundle(results))
+    }
+
+    fn bundle(self, results: &[RecordId]) -> EmittedBundle {
+        let pfx = self.opts.symbol_prefix.clone();
+        let c_header = emit_c_header_with_prefix(self.module, &pfx);
+        let rust_ffi = rust_bindings(self.module, &pfx, results);
+        EmittedBundle {
+            c_source: self.c,
+            c_header,
+            rust_ffi,
+            checks_emitted: self.checks_emitted,
+            checks_elided: self.checks_elided,
+            guarded_checks: self.guarded_checks,
+            guarded_loops: self.guarded_loops,
+            bounded_remainders: self.bounded_remainders,
+            guarded_sums: self.guarded_sums,
+            validated_pairs: self.validated_pairs,
+            range_sites: self.range_sites,
+        }
+    }
+
+    pub(crate) fn emit_c_unit(&mut self) {
+        // @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration
+        // Validate both sides before any ABI query or type spelling.
+        if let Err(e) = self.module.validate_record_slots() {
+            self.unbound = Some(e);
+            return;
+        }
         let pfx = self.opts.symbol_prefix.clone();
         let pfx_upper = pfx.to_uppercase();
         let guard = format!(
-            "{pfx_upper}INLINE_{}_H",
-            self.module.name.replace('.', "_").to_uppercase()
+            "{pfx_upper}{}_H",
+            crate::ffi::module_tag("INLINE", &self.module.name).to_uppercase()
         );
         if self.opts.header_inline {
             let _ = writeln!(
@@ -213,6 +436,14 @@ impl<'a> CEmitter<'a> {
         } else {
             self.c.push_str(LASER_RT_H);
             self.c.push('\n');
+        }
+
+        crate::ffi::guard_width(&mut self.c, self.module);
+        let prelude_end = self.c.len();
+        if self.page_constructor.is_some() {
+            self.c.push_str(include_str!("pages.c.in"));
+        } else if self.paged {
+            self.c.push_str(crate::paged::VIEW);
         }
 
         // 0. Emit inline `FixedArray[T, N]` wrapper structs (`LLP 0016 §1.5`, zero heap alloc).
@@ -236,6 +467,11 @@ impl<'a> CEmitter<'a> {
             false,
         );
 
+        if !self.script_context && !self.opts.header_inline {
+            crate::ffi::outcome_aliases(&mut self.c, self.module, &pfx);
+            crate::ffi::imported_outcomes(&mut self.c, self.module, &pfx);
+        }
+
         // 2a. Emit module-scope ROM byte arrays (`LLP 0015.000 §1`, Fable Pass 2 #4):
         //     private `const` -> `static const uint8_t`, `pub const` -> non-static `const uint8_t`
         //     + `extern const uint8_t` in importing modules!
@@ -246,8 +482,8 @@ impl<'a> CEmitter<'a> {
                 let lits: Vec<String> = bs.iter().map(|b| format!("{b}u")).collect();
                 let _ = writeln!(
                     self.c,
-                    "{qual}const uint8_t {pfx}rom_{}_{}[{sz}] = {{{}}};",
-                    self.module.name.replace('.', "_"),
+                    "{qual}const uint8_t {pfx}{}_{}[{sz}] = {{{}}};",
+                    crate::ffi::module_tag("rom", &self.module.name),
                     c.name,
                     if lits.is_empty() { "0u".into() } else { lits.join(", ") }
                 );
@@ -257,8 +493,8 @@ impl<'a> CEmitter<'a> {
             let sz = (r.len as usize).max(1);
             let _ = writeln!(
                 self.c,
-                "extern const uint8_t {pfx}rom_{}_{}[{sz}];",
-                r.defining_mod.replace('.', "_"),
+                "extern const uint8_t {pfx}{}_{}[{sz}];",
+                crate::ffi::module_tag("rom", &r.defining_mod),
                 r.name
             );
         }
@@ -268,14 +504,30 @@ impl<'a> CEmitter<'a> {
 
         // 2b. Emit external prototypes for imported functions from sibling `.lsri` modules.
         for imp in &self.module.imported_fns {
-            let _ = write!(self.c, "extern uint32_t {pfx}{}(", imp.name);
-            let mut first = true;
+            let Some(abi) = self.import_abi(&imp.name) else {
+                self.unbound = Some(format!("unbound imported call {}", imp.name));
+                return;
+            };
+            let callback = abi.context();
+            let linkage = if matches!(abi, ImportAbi::Host) { "static" } else { "extern" };
+            let head = format!("{linkage} uint32_t {}{}(", abi.prefix(), imp.name);
+            self.c.push_str(&head);
+            if callback {
+                self.c.push_str("void *");
+            }
+            let mut first = !callback;
             for (pname, pmode, pty, _) in &imp.params {
                 if !first {
                     self.c.push_str(", ");
                 }
                 first = false;
-                let _ = write!(self.c, "{} {pname}", c_param_ty(*pty, *pmode, self.module));
+                let ty = c_param_ty(*pty, *pmode, self.module);
+                if self.script_context {
+                    self.c.push_str(&ty);
+                } else {
+                    self.c
+                        .push_str(&crate::names::prototype_arg(ty, pname, self.module));
+                }
             }
             if imp.ret_ty != Ty::Scalar(ScalarTy::Unit) {
                 if !first {
@@ -295,7 +547,8 @@ impl<'a> CEmitter<'a> {
 
         // 3. Emit forward prototypes for all functions (omitting private `test_*` in header-inline mode).
         for f in &self.module.functions {
-            if self.opts.header_inline && !f.export_abi && f.name.starts_with("test_") {
+            if self.page_constructor == Some(f.id) ||
+                (self.opts.header_inline && !f.export_abi && f.name.starts_with("test_")) {
                 continue;
             }
             self.emit_fn_sig(f);
@@ -305,34 +558,87 @@ impl<'a> CEmitter<'a> {
 
         // 4. Emit function definitions (matching prototype filter).
         for f in &self.module.functions {
-            if self.opts.header_inline && !f.export_abi && f.name.starts_with("test_") {
+            if self.page_constructor == Some(f.id) ||
+                (self.opts.header_inline && !f.export_abi && f.name.starts_with("test_")) {
                 continue;
             }
             self.emit_fn_def(f);
+        }
+        // @ref LLP 0038.010#square-root — only require the builtin when
+        // the emitted bodies use it, including filtered inline headers.
+        // @ref LLP 0040.000#numeric-conversions — keep unrelated modules
+        // and their shared freestanding runtime header byte-stable.
+        if self.uses_numeric {
+            self.c.insert_str(prelude_end, include_str!("numeric.c.in"));
+        }
+        if self.uses_portable_scalar {
+            self.c
+                .insert_str(prelude_end, include_str!("portable_scalar.c.in"));
+        }
+        if self.uses_remainder {
+            self.c
+                .insert_str(prelude_end, include_str!("remainder.c.in"));
+        }
+        if self.uses_sqrt {
+            self.c.insert_str(prelude_end, r#"#if !defined(__has_builtin)
+#error "floating-point square root requires Clang builtin detection"
+#elif !__has_builtin(__builtin_elementwise_sqrt)
+#error "floating-point square root requires Clang with __builtin_elementwise_sqrt"
+#endif
+"#);
         }
         if self.opts.header_inline {
             let _ = writeln!(self.c, "#endif /* {guard} */");
         }
     }
 
+    pub(crate) fn output_slot(&self, f: &IrFunction) -> Option<LocalId> {
+        self.prefix_output.filter(|(id, _)| *id == f.id).map(|(_, slot)| slot)
+    }
+
     fn emit_fn_sig(&mut self, f: &IrFunction) {
-        let linkage = if self.opts.header_inline {
+        // @ref LLP 0036.002#revised-trial-without-syntax — use the same hint
+        // on both declarations without touching the status or output arguments.
+        let linkage = if self.asm_bodies.get(&f.name).is_some_and(|body| body.block) {
+            // @ref LLP 0046.011#revision — keep one inspectable enclosing bridge.
+            if f.export_abi { "__attribute__((noinline)) " } else { "static __attribute__((noinline)) " }
+        } else if self.opts.header_inline
+            || (!f.export_abi && (self.asm_bodies.contains_key(&f.name)
+                || self.inline_records.contains(&f.id)))
+        {
             "static LASER_ALWAYS_INLINE "
-        } else if f.export_abi || !self.opts.static_internal {
+        } else if f.export_abi && self.inline_records.contains(&f.id) {
+            // @ref LLP 0046.010#revision — C inline linkage can drop the external definition.
+            "__attribute__((always_inline)) "
+        // @ref LLP 0041.004#conversions — a private cast relies on its
+        // checked caller, including with the Wasm export-all default.
+        } else if self.private_host {
+            "static "
+        } else if f.export_abi || (!self.opts.static_internal && self.module.pointer_width.is_none()) {
             ""
         } else {
             "static "
         };
         let pfx = &self.opts.symbol_prefix;
         let _ = write!(self.c, "{linkage}uint32_t {pfx}{}(", f.name);
-        let mut first = true;
+        if self.script_context {
+            self.c.push_str("void *laser_ctx");
+        }
+        let mut first = !self.script_context;
         for &pid in &f.params {
             if !first {
                 self.c.push_str(", ");
             }
             first = false;
             let l = &f.locals[pid.0 as usize];
-            let _ = write!(self.c, "{} l_{}", c_param_ty(l.ty, l.mode, self.module), l.id.0);
+            if self.output_slot(f) == Some(pid) {
+                let _ = write!(self.c, "{} laser_output", c_param_ty(l.ty, l.mode, self.module));
+            } else if self.paged && matches!(l.ty, Ty::Arena(_)) {
+                let qual = if l.mode == laser_syntax::ParamMode::In { "const " } else { "" };
+                let _ = write!(self.c, "{qual}LaserPageView *l_{}", l.id.0);
+            } else {
+                let _ = write!(self.c, "{} l_{}", c_param_ty(l.ty, l.mode, self.module), l.id.0);
+            }
         }
         if f.ret_ty != Ty::Scalar(ScalarTy::Unit) {
             if !first {
@@ -348,8 +654,30 @@ impl<'a> CEmitter<'a> {
     }
 
     fn emit_fn_def(&mut self, f: &IrFunction) {
+        if let Some(native) = self.asm_bodies.get(&f.name).cloned() {
+            self.c.push_str(&native.prelude);
+            if let Some(name) = native.reference {
+                let mut reference = f.clone();
+                reference.name = name;
+                reference.export_abi = false;
+                self.emit_fn_def(&reference);
+            }
+            self.emit_fn_sig(f);
+            self.c.push_str(" {\n");
+            self.c.push_str(&native.body);
+            self.c.push_str("}\n\n");
+            return;
+        }
         self.emit_fn_sig(f);
         self.c.push_str(" {\n");
+
+        // @ref LLP 0036.003#revised-boundary — ordinary code can only see
+        // a length. A missed alias or load cannot compile as a slice access.
+        if let Some(slot) = self.output_slot(f) {
+            let _ = writeln!(self.c, "    struct {{ uint32_t len; }} l_{} = {{laser_output.len}};", slot.0);
+            let _ = writeln!(self.c, "    (void)l_{};", slot.0);
+            self.c.push_str("    uint32_t laser_written = 0, laser_result = 0;\n");
+        }
 
         // Track live `AffineRaii` locals with droppable C storage (`Arena*`/`Pool`, directly or
         // nested inside `Record`/`Sum`) so trap exits clean them up cleanly!
@@ -371,13 +699,21 @@ impl<'a> CEmitter<'a> {
         // Buffer the function body so `_trap_code` is emitted ONLY if `_laser_trap:` is actually
         // referenced (zero `-Wunused-variable` warnings when Lean deletes all traps!), and emit
         // `(void)l_N;` for non-param locals that are never read (zero `-Wunused-but-set-variable`)!
-        let mut read_locals = BTreeSet::new();
-        collect_read_locals_stmts(&f.body, &mut read_locals);
-        for req in &f.requires {
-            collect_read_locals_expr(req, &mut read_locals);
-        }
+        let read_locals = f.runtime_reads();
 
         let outer_c = std::mem::take(&mut self.c);
+        // @ref LLP 0040.002.000#trial-contract — a foreign row loan is
+        // checked once on entry, before any output initialization.
+        let ordinary_rows = self.module.closed_calls
+            && f.params.iter().any(|p| match f.locals[p.0 as usize].ty {
+                Ty::RowEdit(_) => true,
+                Ty::SlabView(id) => self.module.record(id).layout_kind != LayoutKind::SlabIbslV1,
+                _ => false,
+            });
+        if f.export_abi && (self.opts.force_all_checks || ordinary_rows) {
+            self.emit_export_disjointness_checks(f);
+        }
+
         // Zero-initialize `out` Copy pointer params at function entry so partial/trap paths
         // never expose uninitialized bits (`LLP 0017.000 §1.1`).
         for &pid in &f.params {
@@ -387,11 +723,18 @@ impl<'a> CEmitter<'a> {
             }
         }
 
-        // Byte-range disjointness entry guard on `@export_abi` functions under `force_all_checks`
-        // (ASan/UBSan Arm 2 — verifying Class-1 C-caller byte-range non-aliasing across all
-        // mutable pointers & slices, while keeping `-O3` bodies pure `0 LASER_TRAP_*`!).
-        if f.export_abi && self.opts.force_all_checks {
-            self.emit_export_disjointness_checks(f);
+        // @ref LLP 0035.001#closed-outcomes — reject an unrecognized
+        // foreign tag before executing user statements or contracts.
+        if f.export_abi {
+            for &pid in &f.params {
+                let l = &f.locals[pid.0 as usize];
+                if let Ty::Sum(id) = l.ty && self.module.sum(id).is_fieldless() {
+                    let count = self.module.sum(id).variants.len();
+                    let access = if self.param_passing(pid, f).is_ptr() { "->" } else { "." };
+                    let tr = self.emit_trap_return("LASER_TRAP_CONTRACT", f);
+                    let _ = writeln!(self.c, "    if (l_{}{access}tag >= {count}u) {{ {tr} }}", pid.0);
+                }
+            }
         }
 
         // Entry `requires:` boundary checks (fail-closed, ISO C11 UB-free short-circuit lowering,
@@ -418,12 +761,21 @@ impl<'a> CEmitter<'a> {
             self.c.push_str("    uint32_t _error_code = LASER_OK;\n");
         }
 
+        // @ref LLP 0040.002.001#revised-trial — keep backing types
+        // local even when two generated inline headers share a caller.
+        let mut row_arrays = std::collections::BTreeSet::new();
         // Zero-initialize non-param locals (Alive2 `undef`-free rule!).
         for l in &f.locals {
             if l.is_param {
                 continue;
             }
             let ty_s = c_ty(l.ty, self.module);
+            if let Ty::FixedRows { row, len } = l.ty
+                && row_arrays.insert((row, len))
+            {
+                let elem = &self.module.record(row).name;
+                let _ = writeln!(self.c, "    {ty_s} {{ {elem} data[{len}]; }};");
+            }
             if ty_s == "void" {
                 continue;
             }
@@ -448,6 +800,11 @@ impl<'a> CEmitter<'a> {
         }
 
         self.c.push_str(&body_c);
+        if self.output_slot(f).is_some() {
+            self.c.push_str("    return LASER_TRAP_CONTRACT;\nlaser_publish:\n");
+            self.c.push_str("    if (laser_result != 0 && laser_result != laser_written) return LASER_TRAP_CONTRACT;\n");
+            self.c.push_str("    *out_ret = laser_result;\n    return LASER_OK;\n");
+        }
 
         if f.ret_ty == Ty::Scalar(ScalarTy::Unit) {
             self.c.push_str("    return LASER_OK;\n");
@@ -471,196 +828,4 @@ impl<'a> CEmitter<'a> {
         self.c.push_str("}\n\n");
     }
 
-}
-
-fn collect_read_locals_expr(e: &PureExpr, out: &mut BTreeSet<LocalId>) {
-    match e {
-        PureExpr::Local(lid, _, _) => {
-            out.insert(*lid);
-        }
-        PureExpr::SliceLen { slice, .. } => {
-            out.insert(*slice);
-        }
-        PureExpr::ContainerLen { container, .. } => {
-            out.insert(*container);
-        }
-        PureExpr::FieldGet { base, .. } => collect_read_locals_expr(base, out),
-        PureExpr::Cast { expr, .. } | PureExpr::Unary { expr, .. } => {
-            collect_read_locals_expr(expr, out);
-        }
-        PureExpr::Binary { lhs, rhs, .. } => {
-            collect_read_locals_expr(lhs, out);
-            collect_read_locals_expr(rhs, out);
-        }
-        PureExpr::RecordLit { fields, .. } | PureExpr::SumLit { fields, .. } => {
-            for fe in fields {
-                collect_read_locals_expr(fe, out);
-            }
-        }
-        PureExpr::WhenIs { scrutinee, body, .. } => {
-            collect_read_locals_expr(scrutinee, out);
-            collect_read_locals_expr(body, out);
-        }
-        PureExpr::Forall { guard, body, .. } => {
-            collect_read_locals_expr(guard, out);
-            collect_read_locals_expr(body, out);
-        }
-        PureExpr::ErrorWrap { inner, .. } => collect_read_locals_expr(inner, out),
-        PureExpr::Int(_, _, _)
-        | PureExpr::Float(_, _, _)
-        | PureExpr::Bool(_, _)
-        | PureExpr::Byte(_, _)
-        | PureExpr::ByteStr(_, _)
-        | PureExpr::RomRef { .. }
-        | PureExpr::ResultVal(_, _)
-        | PureExpr::FixedZero { .. }
-        | PureExpr::Hole { .. } => {}
-    }
-}
-
-fn collect_read_locals_stmts(stmts: &[IrStmt], out: &mut BTreeSet<LocalId>) {
-    for s in stmts {
-        match s {
-            IrStmt::Let { value, .. }
-            | IrStmt::Assign { value, .. }
-            | IrStmt::Give { value, .. }
-            | IrStmt::Fail { value, .. } => collect_read_locals_expr(value, out),
-            IrStmt::FieldAssign { base, value, .. } => {
-                out.insert(*base);
-                collect_read_locals_expr(value, out);
-            }
-            IrStmt::SliceLoad { slice, index, .. }
-            | IrStmt::SliceEqAt { slice, index, .. }
-            | IrStmt::SliceReadLe { slice, index, .. }
-            | IrStmt::V128LoadU { slice, index, .. } => {
-                out.insert(*slice);
-                collect_read_locals_expr(index, out);
-            }
-            IrStmt::SliceStore { slice, index, value, .. } => {
-                out.insert(*slice);
-                collect_read_locals_expr(index, out);
-                collect_read_locals_expr(value, out);
-            }
-            IrStmt::SliceTail { slice, off, .. } => {
-                out.insert(*slice);
-                collect_read_locals_expr(off, out);
-            }
-            IrStmt::SliceTake { slice, len, .. } => {
-                out.insert(*slice);
-                collect_read_locals_expr(len, out);
-            }
-            IrStmt::FixedAsSlice { array, .. } => {
-                out.insert(*array);
-            }
-            IrStmt::V128Or { lhs, rhs, .. } => {
-                collect_read_locals_expr(lhs, out);
-                collect_read_locals_expr(rhs, out);
-            }
-            IrStmt::V128AllAscii { val, .. } => collect_read_locals_expr(val, out),
-            IrStmt::ArenaNew { budget_bytes, .. } => collect_read_locals_expr(budget_bytes, out),
-            IrStmt::ArenaPush { arena, value, .. } => {
-                out.insert(*arena);
-                collect_read_locals_expr(value, out);
-            }
-            IrStmt::ArenaClear { arena, .. } => {
-                out.insert(*arena);
-            }
-            IrStmt::ArenaFill { arena, count, value, .. } => {
-                out.insert(*arena);
-                collect_read_locals_expr(count, out);
-                collect_read_locals_expr(value, out);
-            }
-            IrStmt::ArenaGet { arena, index, .. } => {
-                out.insert(*arena);
-                collect_read_locals_expr(index, out);
-            }
-            IrStmt::ArenaSet { arena, index, value, .. } => {
-                out.insert(*arena);
-                collect_read_locals_expr(index, out);
-                collect_read_locals_expr(value, out);
-            }
-            IrStmt::PoolNew { cap, .. } => collect_read_locals_expr(cap, out),
-            IrStmt::PoolInsert { pool, value, .. } => {
-                out.insert(*pool);
-                collect_read_locals_expr(value, out);
-            }
-            IrStmt::PoolGet { pool, handle, .. }
-            | IrStmt::PoolRemove { pool, handle, .. }
-            | IrStmt::PoolIsLive { pool, handle, .. } => {
-                out.insert(*pool);
-                collect_read_locals_expr(handle, out);
-            }
-            IrStmt::PoolUpdate { pool, handle, value, .. } => {
-                out.insert(*pool);
-                collect_read_locals_expr(handle, out);
-                collect_read_locals_expr(value, out);
-            }
-            IrStmt::CageLoad { cage, offset, .. } => {
-                out.insert(*cage);
-                collect_read_locals_expr(offset, out);
-            }
-            IrStmt::CageStoreBarrier { cage, offset, value, .. } => {
-                out.insert(*cage);
-                collect_read_locals_expr(offset, out);
-                collect_read_locals_expr(value, out);
-            }
-            IrStmt::Call { args, on_err_drops, .. }
-            | IrStmt::BuiltinCall { args, on_err_drops, .. } => {
-                for (_, a) in args {
-                    collect_read_locals_expr(a, out);
-                }
-                for d in on_err_drops {
-                    out.insert(*d);
-                }
-            }
-            IrStmt::Tailcall { args, .. } => {
-                for (_, a) in args {
-                    collect_read_locals_expr(a, out);
-                }
-            }
-            IrStmt::If { cond, then_body, else_body, .. } => {
-                collect_read_locals_expr(cond, out);
-                collect_read_locals_stmts(then_body, out);
-                collect_read_locals_stmts(else_body, out);
-            }
-            IrStmt::ForCounted { start, end, body, .. } => {
-                collect_read_locals_expr(start, out);
-                collect_read_locals_expr(end, out);
-                collect_read_locals_stmts(body, out);
-            }
-            IrStmt::While { cond, body, .. } => {
-                collect_read_locals_expr(cond, out);
-                collect_read_locals_stmts(body, out);
-            }
-            IrStmt::WithLock { root, init_call, body, .. } => {
-                out.insert(*root);
-                if let Some(ic) = init_call {
-                    collect_read_locals_stmts(std::slice::from_ref(ic.as_ref()), out);
-                }
-                collect_read_locals_stmts(body, out);
-            }
-            IrStmt::Match { scrutinee, arms, .. } => {
-                collect_read_locals_expr(scrutinee, out);
-                for a in arms {
-                    collect_read_locals_stmts(&a.body, out);
-                }
-            }
-            IrStmt::SwitchInt { scrutinee, arms, default, .. } => {
-                collect_read_locals_expr(scrutinee, out);
-                for a in arms {
-                    collect_read_locals_stmts(&a.body, out);
-                }
-                collect_read_locals_stmts(default, out);
-            }
-            IrStmt::Return { value, .. } => {
-                if let Some(v) = value {
-                    collect_read_locals_expr(v, out);
-                }
-            }
-            IrStmt::DropLocal { local, .. } => {
-                out.insert(*local);
-            }
-            IrStmt::Break(_) | IrStmt::Continue(_) => {}
-        }
-    }
 }

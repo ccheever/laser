@@ -1,0 +1,195 @@
+// @ref LLP 0035#incremental-line-hashing — the pinned 64-bit little-endian
+// Rust producer hashes the fields of a line in publication order. The hash
+// only chooses a candidate bucket. A match still needs full equality.
+record GlyphKey:
+	id: u32
+	cluster: u32
+	face: u32
+	advance: u32
+	x_offset: u32
+	y_offset: u32
+	start: u64
+	end: u64
+	x: u32
+	y: u32
+
+record LineHead:
+	glyphs: u64
+	first: u64
+	last: u64
+	start: u64
+	end: u64
+	x: u32
+	y: u32
+	height: u32
+	baseline: u32
+	used: u32
+	forced: u32
+	ranges: u64
+
+record TextKey:
+	scalar: u32
+	start: u64
+	end: u64
+	x: u32
+	y: u32
+	width: u32
+
+record LineTail:
+	present: u32
+	start: u64
+	end: u64
+	advance: u32
+	low: u32
+	high: u32
+	atomics: u64
+
+record AtomicKey:
+	index: u32
+	generation: u32
+	start: u64
+	end: u64
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+
+record Window:
+	stop: u64
+	left: u64
+
+// The producer may offer a partial line several times. Spend only the
+// unconsumed prefix. The exclusive stop is also the cursor for resumption.
+@export_abi
+pub fn line_window(at, end, budget: u64) -> Window:
+	facets no_gc
+	certify no_alloc, no_trap
+	if at>=end: return Window(stop: at, left: budget)
+	let available=end-at
+	if budget<available: return Window(stop: at+budget, left: 0)
+	return Window(stop: end, left: budget-available)
+
+const PRIME: u64=0x100000001b3
+// Each zero byte multiplies the accumulator by PRIME modulo 2^64.
+const ZERO2: u64=0x366000002e329
+const ZERO4: u64=0x9ffaac085635bc91
+const ZERO8: u64=0x1efac7090aef4a21
+
+fn octet(h, x: u64) -> u64:
+	facets no_gc
+	return (h^(x&255))*%PRIME
+
+// @ref LLP 0035.002#extracting-bytes-before-widening — keeping the
+// shifts at u32 let the tested ARM64 backend skip unused hash paths.
+fn word(h: u64, x: u32) -> u64:
+	facets no_gc
+	var z=h
+	for i in 0..<4:
+		z=(z^as_u64((x>>(i*%8))&255))*%PRIME
+	return z
+
+// Hash a zero-extended 16-bit value as four little-endian bytes.
+// The caller checks the high bits before using this shortcut.
+fn narrow_word(h, x: u64) -> u64:
+	facets no_gc
+	let z=octet(h:, x:)
+	return octet(h: z, x: x>>8)*%ZERO2
+
+fn wide(h, x: u64) -> u64:
+	facets no_gc
+	let z=word(h:, x: as_u32(x))
+	if x<=0xffffffff: return z*%ZERO4
+	return word(h: z, x: as_u32(x>>32))
+
+@export_abi
+pub fn line_glyph(h: u64, g: GlyphKey) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	// Hash for [u32; 6] starts with the little-endian usize length.
+	var z=(h^6)*%ZERO8
+	// @ref LLP 0035.002#passing-line-fields — source positions may
+	// exceed 16 bits even when the glyph and cluster still fit.
+	if (g.id|g.cluster)<=65535:
+		z=narrow_word(h: z, x: as_u64(g.id))
+		z=narrow_word(h: z, x: as_u64(g.cluster))
+	else:
+		z=word(h: z, x: g.id)
+		z=word(h: z, x: g.cluster)
+	z=word(h: z, x: g.face)
+	z=word(h: z, x: g.advance)
+	// Preserve -0 and NaN payloads.
+	if (g.x_offset|g.y_offset)==0:
+		z=z*%ZERO8
+	else:
+		z=word(h: z, x: g.x_offset)
+		z=word(h: z, x: g.y_offset)
+	if (g.start|g.end)<=65535:
+		z=narrow_word(h: z, x: g.start)*%ZERO4
+		z=narrow_word(h: z, x: g.end)*%ZERO4
+	else:
+		z=wide(h: z, x: g.start)
+		z=wide(h: z, x: g.end)
+	z=word(h: z, x: g.x)
+	return word(h: z, x: g.y)
+
+@export_abi
+pub fn line_head(h: u64, v: LineHead) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	var z=wide(h:, x: v.glyphs)
+	z=wide(h: z, x: v.first)
+	z=wide(h: z, x: v.last)
+	z=wide(h: z, x: v.start)
+	z=wide(h: z, x: v.end)
+	z=word(h: z, x: v.x)
+	z=word(h: z, x: v.y)
+	z=word(h: z, x: v.height)
+	z=word(h: z, x: v.baseline)
+	z=word(h: z, x: v.used)
+	z=octet(h: z, x: as_u64(v.forced))
+	return wide(h: z, x: v.ranges)
+
+@export_abi
+pub fn line_text(h: u64, v: TextKey) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	var z=word(h:, x: v.scalar)
+	z=wide(h: z, x: v.start)
+	z=wide(h: z, x: v.end)
+	z=word(h: z, x: v.x)
+	z=word(h: z, x: v.y)
+	return word(h: z, x: v.width)
+
+@export_abi
+pub fn line_tail(h: u64, v: LineTail) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	var z=wide(h:, x: as_u64(v.present))
+	if v.present!=0:
+		z=wide(h: z, x: v.start)
+		z=wide(h: z, x: v.end)
+		z=word(h: z, x: v.advance)
+	// The two-element inline extent is hashed as an array, including length.
+	z=wide(h: z, x: 2)
+	z=word(h: z, x: v.low)
+	z=word(h: z, x: v.high)
+	return wide(h: z, x: v.atomics)
+
+@export_abi
+pub fn line_atomic(h: u64, v: AtomicKey) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	var z=word(h:, x: v.index)
+	z=word(h: z, x: v.generation)
+	z=wide(h: z, x: v.start)
+	z=wide(h: z, x: v.end)
+	z=word(h: z, x: v.x)
+	z=word(h: z, x: v.y)
+	z=word(h: z, x: v.width)
+	return word(h: z, x: v.height)
+
+@export_abi
+pub fn line_finish(h, lines: u64) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	return wide(h:, x: lines)

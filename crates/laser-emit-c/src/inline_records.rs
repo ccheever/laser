@@ -1,0 +1,303 @@
+//! @ref LLP 0036.002#revised-trial-without-syntax — constrain duplication in
+//! this experiment. A hint changes neither the call ABI nor the check mask.
+use crate::emit::{CEmitter, EmitOptions, EmittedBundle};
+use laser_ir::*;
+
+pub fn emit_inline_records(module: &IrModule, opts: EmitOptions) -> (EmittedBundle, Vec<String>) {
+    let mut emitter = CEmitter::new(module, opts);
+    let names = apply(&mut emitter);
+    (emitter.finish(), names)
+}
+
+pub(crate) fn apply(emitter: &mut CEmitter<'_>) -> Vec<String> {
+    let module = emitter.module;
+    let mut names = Vec::new();
+    if emitter.opts.static_internal
+        && !emitter.opts.header_inline
+        && module.externs.is_empty()
+        && module.imported_fns.is_empty()
+        && !emitter.opts.guard_loops
+        && !emitter.opts.guard_sums
+    {
+        for id in select(module) {
+            emitter.inline_records.insert(id);
+            names.push(module.func(id).name.clone());
+        }
+    }
+    names
+}
+
+#[derive(Default)]
+struct Uses {
+    outside_loop: bool,
+    callers: Vec<FnId>,
+}
+
+// Count all incoming edges, even in helpers which could never be selected.
+// Any cycle involving a candidate has a non-root caller on an incoming edge.
+fn collect(stmts: &[IrStmt], caller: FnId, in_loop: bool, uses: &mut [Uses]) -> Option<()> {
+    use IrStmt::*;
+    for st in stmts {
+        match st {
+            Call { callee, .. } => {
+                let entry = uses.get_mut(callee.0 as usize)?;
+                entry.outside_loop |= !in_loop;
+                entry.callers.push(caller);
+            }
+            Tailcall { .. } => return None,
+            ForCounted { body, .. } | While { body, .. } => collect(body, caller, true, uses)?,
+            If {
+                then_body,
+                else_body,
+                ..
+            } => {
+                collect(then_body, caller, in_loop, uses)?;
+                collect(else_body, caller, in_loop, uses)?;
+            }
+            WithLock {
+                init_call, body, ..
+            } => {
+                if let Some(init) = init_call.as_deref() {
+                    collect(std::slice::from_ref(init), caller, in_loop, uses)?;
+                }
+                collect(body, caller, in_loop, uses)?;
+            }
+            Match { arms, .. } => {
+                for arm in arms {
+                    collect(&arm.body, caller, in_loop, uses)?;
+                }
+            }
+            SwitchInt { arms, default, .. } => {
+                for arm in arms {
+                    collect(&arm.body, caller, in_loop, uses)?;
+                }
+                collect(default, caller, in_loop, uses)?;
+            }
+            Let { .. }
+            | Assign { .. }
+            | FieldAssign { .. }
+            | SliceLoad { .. }
+            | SliceStore { .. }
+            | SliceEqAt { .. }
+            | SliceTail { .. }
+            | SliceTake { .. }
+            | FixedAsSlice { .. }
+            | ArenaAsSlice { .. }
+            | SliceReadLe { .. }
+            | V128LoadU { .. }
+            | V128Or { .. }
+            | V128AllAscii { .. }
+            | ArenaNew { .. }
+            | ArenaPush { .. }
+            | ArenaPop { .. }
+            | ArenaClear { .. }
+            | ArenaFill { .. }
+            | ArenaGet { .. }
+            | ArenaSet { .. }
+            | PoolNew { .. }
+            | PoolInsert { .. }
+            | PoolGet { .. }
+            | PoolUpdate { .. }
+            | PoolRemove { .. }
+            | PoolIsLive { .. }
+            | CageLoad { .. }
+            | CageStoreBarrier { .. }
+            | BuiltinCall { .. }
+            | Return { .. }
+            | Give { .. }
+            | Fail { .. }
+            | DropLocal { .. }
+            | Break(_)
+            | Continue(_) => {}
+        }
+    }
+    Some(())
+}
+
+fn incoming(m: &IrModule) -> Option<Vec<Uses>> {
+    let mut uses: Vec<_> = m.functions.iter().map(|_| Uses::default()).collect();
+    for f in &m.functions {
+        collect(&f.body, f.id, false, &mut uses)?;
+    }
+    Some(uses)
+}
+
+pub(crate) fn entry(m: &IrModule, id: FnId) -> bool {
+    incoming(m).is_some_and(|uses| uses[id.0 as usize].callers.is_empty())
+}
+
+fn select(m: &IrModule) -> Vec<FnId> {
+    let Some(uses) = incoming(m) else {
+        return vec![];
+    };
+    let mut sites = vec![0usize; uses.len()];
+    let mut candidates = Vec::new();
+    for f in &m.functions {
+        let entry = &uses[f.id.0 as usize];
+        if entry.outside_loop
+            || !(1..=2).contains(&entry.callers.len())
+            || !entry.callers.iter().all(|&id| {
+                id != f.id && m.func(id).export_abi && uses[id.0 as usize].callers.is_empty()
+            })
+            || !small_helper(m, f)
+        {
+            continue;
+        }
+        for id in &entry.callers {
+            sites[id.0 as usize] += 1;
+        }
+        candidates.push(f.id);
+    }
+    // Reject all contributors instead of making declaration order significant.
+    candidates.retain(|id| {
+        uses[id.0 as usize]
+            .callers
+            .iter()
+            .all(|c| sites[c.0 as usize] <= 2)
+    });
+    candidates
+}
+
+// @ref LLP 0036.002#limits-fixed-before-the-compiler-comparison — cap IR work,
+// including nested expressions. A single return can contain a large tree.
+fn small_helper(m: &IrModule, f: &IrFunction) -> bool {
+    let small = |r| {
+        let record = m.record(r);
+        record.ownership == OwnershipKind::Copy && record.size <= 16
+    };
+    !f.export_abi
+        && !f.is_pub
+        && f.facets.no_gc
+        && !f.facets.may_gc
+        && !f.facets.raw
+        && !f.facets.must_tail
+        && f.facets.fail_sum.is_none()
+        && f.requires.is_empty()
+        && f.ensures.is_empty()
+        && matches!(f.ret_ty, Ty::Record(r) if small(r))
+        && f.locals.len() <= 48
+        && f.locals.iter().all(|l| match l.ty {
+            Ty::Record(r) => small(r),
+            Ty::Scalar(_)
+            | Ty::Slice {
+                writable: false, ..
+            } => true,
+            _ => false,
+        })
+        && Budget {
+            stmts: 64,
+            exprs: 256,
+            calls: 1,
+        }
+        .block(m, &f.body)
+        .is_some()
+}
+
+struct Budget {
+    stmts: usize,
+    exprs: usize,
+    calls: usize,
+}
+
+impl Budget {
+    fn block(&mut self, m: &IrModule, body: &[IrStmt]) -> Option<()> {
+        self.stmts = self.stmts.checked_sub(body.len())?;
+        for stmt in body {
+            match stmt {
+                IrStmt::Let { value, .. }
+                | IrStmt::Assign { value, .. }
+                | IrStmt::Return {
+                    value: Some(value), ..
+                } => self.expr(value)?,
+                IrStmt::SliceLoad { index, .. } => self.expr(index)?,
+                IrStmt::If {
+                    cond,
+                    then_body,
+                    else_body,
+                    ..
+                } => {
+                    self.expr(cond)?;
+                    self.block(m, then_body)?;
+                    self.block(m, else_body)?;
+                }
+                IrStmt::Call { callee, args, .. } => {
+                    self.calls = self.calls.checked_sub(1)?;
+                    let target = m.func(*callee);
+                    if !matches!(target.ret_ty, Ty::Scalar(_)) || !target.requires.is_empty() {
+                        return None;
+                    }
+                    for (_, arg) in args {
+                        self.expr(arg)?;
+                    }
+                }
+                _ => return None,
+            }
+        }
+        Some(())
+    }
+
+    fn expr(&mut self, expr: &PureExpr) -> Option<()> {
+        use PureExpr::*;
+        self.exprs = self.exprs.checked_sub(1)?;
+        match expr {
+            Int(..) | Float(..) | Bool(..) | Byte(..) | Local(..) | SliceLen { .. } => {}
+            Cast { expr, .. } | Unary { expr, .. } | FieldGet { base: expr, .. } => {
+                self.expr(expr)?
+            }
+            Binary { lhs, rhs, .. } => {
+                self.expr(lhs)?;
+                self.expr(rhs)?;
+            }
+            RecordLit { fields, .. } => {
+                for field in fields {
+                    self.expr(field)?;
+                }
+            }
+            _ => return None,
+        }
+        Some(())
+    }
+}
+
+// @ref LLP 0046.010#revision — leave check masks and public linkage alone.
+// A name selects every direct site in this module. Prove the selected
+// function cannot reach itself by traversing the reverse call graph.
+pub fn emit_named_record(
+    m: &IrModule, name: &str, opts: EmitOptions,
+) -> Result<EmittedBundle, String> {
+    if m.has_errors() || !opts.static_internal || opts.header_inline || opts.guard_sums
+        || opts.guard_loops || !m.externs.is_empty() || !m.imported_fns.is_empty()
+        || !m.imported_roms.is_empty()
+    {
+        return Err("named inlining requires an ordinary standalone module".into());
+    }
+    let f = m.functions.iter().find(|f| f.name == name)
+        .ok_or_else(|| format!("no record function {name}"))?;
+    let Ty::Record(id) = f.ret_ty else { return Err("expected a record return".into()); };
+    let r = m.record(id);
+    if !f.requires.is_empty() || !f.ensures.is_empty() || f.locals.len() > 256
+        || f.facets.must_tail || r.ownership != OwnershipKind::Copy || !(1..=64).contains(&r.size)
+        || !r.fields.iter().all(|field| matches!(field.ty, Ty::Scalar(t)
+            if !matches!(t, ScalarTy::Usize(_) | ScalarTy::Unit)))
+    {
+        return Err("expected an ordinary function returning a fixed scalar record up to 64 bytes".into());
+    }
+    let uses = incoming(m).ok_or("cannot analyze tail calls for named inlining")?;
+    let mut stack = uses[f.id.0 as usize].callers.clone();
+    if !(1..=8).contains(&stack.len()) {
+        return Err("named inlining requires one to eight local calls".into());
+    }
+    let mut seen = vec![false; uses.len()];
+    while let Some(caller) = stack.pop() {
+        if caller == f.id { return Err("recursive inline request".into()); }
+        let i = caller.0 as usize;
+        if !seen[i] {
+            seen[i] = true;
+            stack.extend_from_slice(&uses[i].callers);
+        }
+    }
+    let mut emitter = CEmitter::new(m, opts);
+    emitter.inline_records.insert(f.id);
+    emitter.c.push_str("#if !defined(__clang__) && !defined(__GNUC__)\n#error Named record inlining needs always_inline support\n#endif\n");
+    emitter.try_finish(&[])
+}

@@ -1,0 +1,272 @@
+// @ref LLP 0038#ordering-bidirectional-lines — independent Rust steps
+// are the oracle for both paid work and the order visible at completion.
+fn compare(
+    p: &Paragraph,
+    range: Range<usize>,
+    flags: u32,
+    hyphen: Option<(usize, u8)>,
+    places: usize,
+    cut: usize,
+) -> usize {
+    let make = || {
+        let mut job = VisualOrder::new(range.clone(), p.base, hyphen)
+            .with_trailing_places(places)
+            .with_kept_spaces(flags & 1 != 0);
+        if flags & 2 != 0 {
+            job = job.with_paint_positions(flags & 4 != 0);
+        }
+        job
+    };
+    let mut oracle = make();
+    let mut new = make().batched(p);
+    let mut steps = 0;
+    loop {
+        let total = if cut == 1 || steps == 0 {
+            cut
+        } else {
+            1 + (cut + steps * 17) % 128
+        };
+        let mut left = total - 1;
+        let done = new.advance(p, &mut left);
+        assert!(left < total);
+        let paid = total - left;
+        for i in 1..=paid {
+            assert_eq!(oracle.step(p), i == paid && done.is_some());
+        }
+        steps += paid;
+        if let Some(table) = done {
+            assert_eq!(table.expand(), oracle.result);
+            return steps;
+        }
+        let LineWalk::Local {
+            state, words, mode, ..
+        } = &new
+        else {
+            panic!("expected K")
+        };
+        let cursor = state.cursor as usize;
+        match oracle.phase {
+            VisualPhase::Reset => {
+                assert_eq!(state.phase, ORDER_RESET);
+                assert_eq!(cursor + oracle.cursor, range.len());
+                assert_eq!(state.reset != 0, oracle.reset);
+                if mode & ORDER_COMPACT == 0 {
+                    assert!(words.len() >= oracle.result.levels.len());
+                }
+                for (word, level) in words.iter().zip(&oracle.result.levels) {
+                    assert_eq!(*word >> 32, level.map_or(0, |v| u64::from(v) + 1));
+                }
+                if let Some((i, _)) = oracle.seek {
+                    assert_eq!(state.seek as usize, range.end - 1 - i);
+                }
+                continue;
+            }
+            VisualPhase::Gather => assert_eq!(state.phase, ORDER_GATHER),
+            VisualPhase::FindRun => assert_eq!(state.phase, ORDER_FIND),
+            VisualPhase::ExtendRun { start } => {
+                assert_eq!((state.phase, state.left as usize), (ORDER_EXTEND, start));
+            }
+            VisualPhase::ReverseRun { left, right, next } => {
+                assert_eq!(state.phase, ORDER_REVERSE);
+                assert_eq!(
+                    (state.left as usize, state.right as usize, cursor),
+                    (left, right, next)
+                );
+            }
+        }
+        assert_eq!(cursor, oracle.cursor);
+        assert_eq!(state.highest, oracle.level as u32);
+        assert_eq!(state.lowest, oracle.lowest_odd as u32);
+        assert_eq!(state.placed as usize, oracle.result.order.len());
+        if mode & ORDER_IDENTITY != 0 {
+            assert!(words.is_empty());
+            continue;
+        }
+        for (slot, &index) in words.iter().zip(&oracle.result.order) {
+            assert_eq!(*slot as u32 as usize + range.start, index);
+        }
+    }
+}
+
+#[test]
+fn every_order_phase_resumes_with_the_same_paid_work() {
+    let mut seed = 0x7265_7665u32;
+    let mut draw = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        seed
+    };
+    let mut transitions = 0;
+    for case in 0..1024 {
+        let n = draw() as usize % 73;
+        let mut p = Paragraph {
+            base: (case % 2) as u8,
+            original: vec![],
+            classes: vec![],
+            levels: vec![],
+            checkpoints: vec![],
+        };
+        for _ in 0..n + 5 {
+            p.original
+                .push([L, R, WS, S, B, LRI, RLI, FSI, PDI, BN][draw() as usize % 10]);
+            let v = draw() % 15;
+            p.levels.push((v < 9).then_some(v as u8));
+        }
+        let hyphen = (case % 3 != 0).then(|| (draw() as usize % (n + 4), (draw() % 8) as u8));
+        let places = draw() as usize % (n + 5);
+        let flags = (case / 2) % 8;
+        let n1 = compare(&p, 3..n + 3, flags, hyphen, places, 1);
+        let n2 = compare(
+            &p,
+            3..n + 3,
+            flags,
+            hyphen,
+            places,
+            draw() as usize % 128 + 1,
+        );
+        assert_eq!(n1, n2);
+        transitions += n1;
+    }
+    println!("1024 order cases, {transitions} reference transitions per schedule");
+}
+
+#[test]
+fn removed_cells_seek_across_windows_and_hyphens_keep_original_context() {
+    for n in [1, 126, 127, 128, 129, 255, 256, 257, 4096] {
+        let text = format!("א{}x", "\u{ad}".repeat(n));
+        let p = resolve(&text, Some(0));
+        for flags in [0, 2, 6] {
+            for hyphen in [None, Some((n / 2 + 1, 1))] {
+                compare(&p, 0..n + 2, flags, hyphen, n + 2, 127);
+            }
+        }
+    }
+}
+
+#[test]
+fn compact_order_retains_the_full_range_and_budget() {
+    let p = Paragraph {
+        base: 0,
+        original: vec![],
+        classes: vec![],
+        levels: vec![],
+        checkpoints: vec![],
+    };
+    for n in [0, 1, 126, 127, 128, 129, 256] {
+        let start = usize::MAX - n;
+        assert_eq!(
+            compare(&p, start..usize::MAX, 2, None, usize::MAX, 1),
+            n + 2
+        );
+        compare(
+            &p,
+            start..usize::MAX,
+            2,
+            Some((start, 255)),
+            usize::MAX,
+            127,
+        );
+    }
+    #[cfg(target_pointer_width = "64")]
+    assert!(matches!(
+        VisualOrder::new(0..u32::MAX as usize + 1, 0, None).batched(&p),
+        LineWalk::Wide(_)
+    ));
+}
+
+#[test]
+fn bad_permutations_and_incomplete_reset_are_refused() {
+    let mut state = OrderStep {
+        phase: ORDER_FIND,
+        placed: 1,
+        highest: 1,
+        lowest: 1,
+        ..OrderStep::default()
+    };
+    assert_eq!(
+        laser_line::order_line(&[state], &mut [9], 1).unwrap().paid,
+        0
+    );
+    assert_eq!(laser_line::order_line(&[], &mut [], 1).unwrap().paid, 0);
+    assert_eq!(
+        laser_line::order_line(&[state], &mut [0], 0).unwrap().paid,
+        0
+    );
+    state.phase = ORDER_REVERSE;
+    state.right = 2;
+    assert_eq!(
+        laser_line::order_line(&[state], &mut [0], 1).unwrap().paid,
+        0
+    );
+    state = OrderStep::default();
+    assert_eq!(
+        laser_line::reset_order(&[state], &mut [], 5, 1, 1)
+            .unwrap()
+            .paid,
+        0
+    );
+    let mut scratch = [1];
+    assert_eq!(
+        laser_line::reset_order(&[state], &mut scratch, 5, 1, 2)
+            .unwrap()
+            .paid,
+        0
+    );
+    assert_eq!(scratch, [1 << 32]);
+}
+
+#[test]
+fn maximum_even_level_preserves_order_without_an_odd_run() {
+    // UAX #9 I2 and L2. Level 126 is reachable and even.
+    let text = "\u{202b}".repeat(63) + "AB" + &"\u{202c}".repeat(63);
+    let p = resolve(&text, Some(0));
+    assert_eq!(&p.levels[63..65], &[Some(126); 2]);
+    assert_eq!(p.line(63..65).order, [63, 64]);
+    for flags in [0, 2, 6] {
+        compare(&p, 63..65, flags, None, 65, 1);
+    }
+    // Force the full-width fallback at a tractable size.
+    let mut wide = LineWalk::Wide(Box::new(VisualOrder::new(63..65, 0, None)));
+    for tick in 1..=6 {
+        let mut rest = 0;
+        let row = wide.advance(&p, &mut rest);
+        assert_eq!(row.is_some(), tick == 6);
+        if let Some(row) = row {
+            assert_eq!(row.expand(), p.line(63..65));
+        }
+    }
+}
+
+#[test]
+fn removed_first_cell_has_no_earlier_position_to_seek() {
+    let p = resolve("\u{ad}א\u{ad}x", Some(0));
+    assert_eq!(p.levels, [None, Some(1), None, Some(0)]);
+    compare(&p, 0..4, 2, None, 4, 1);
+}
+
+#[test]
+fn refused_gather_cannot_publish_or_resume_after_a_partial_write() {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+    let p = resolve("ab", Some(0));
+    let mut walk = LineWalk::Local {
+        start: 0,
+        size: 2,
+        mode: 1,
+        places: 2,
+        hyphen: None,
+        state: OrderStep {
+            phase: ORDER_GATHER,
+            placed: 1,
+            lowest: ORDER_NO_ODD,
+            ..OrderStep::default()
+        },
+        words: vec![(1 << 32) | 8, (1 << 32) | 9],
+    };
+    for _ in 0..2 {
+        assert!(catch_unwind(AssertUnwindSafe(|| walk.advance(&p, &mut 2))).is_err());
+        let LineWalk::Local { state, words, .. } = &walk else {
+            unreachable!()
+        };
+        assert_eq!(state.phase, ORDER_DONE);
+        assert_eq!(words[1], 1 << 32);
+    }
+}

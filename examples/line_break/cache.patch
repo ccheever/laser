@@ -1,0 +1,256 @@
+--- a/text/engine/src/shaping.rs
++++ b/text/engine/src/shaping.rs
+@@ -420,47 +420,9 @@
+     Heap(Box<[u64]>),
+ }
+
++include!("cache.rs.in");
++
+ impl SafeBits {
+-    fn from_run(utb: Option<&[bool]>, utc: Option<&[bool]>, cluster_count: usize) -> Self {
+-        let (Some(b), Some(c)) = (utb, utc) else {
+-            return Self::AllUnsafe;
+-        };
+-        let n = cluster_count.min(b.len()).min(c.len());
+-        if n == 0 {
+-            return Self::AllUnsafe;
+-        }
+-        let mut all_safe = n == cluster_count;
+-        let mut any_safe = false;
+-        for i in 0..n {
+-            let safe = !b[i] && !c[i];
+-            all_safe &= safe;
+-            any_safe |= safe;
+-        }
+-        if !any_safe {
+-            return Self::AllUnsafe;
+-        }
+-        if all_safe {
+-            return Self::AllSafe;
+-        }
+-        if n <= 64 {
+-            let mut word = 0u64;
+-            for i in 0..n {
+-                if !b[i] && !c[i] {
+-                    word |= 1u64 << i;
+-                }
+-            }
+-            Self::Inline(word)
+-        } else {
+-            let mut words = vec![0u64; n.div_ceil(64)];
+-            for i in 0..n {
+-                if !b[i] && !c[i] {
+-                    words[i >> 6] |= 1u64 << (i & 63);
+-                }
+-            }
+-            Self::Heap(words.into_boxed_slice())
+-        }
+-    }
+-
+     #[inline]
+     pub fn is_safe(&self, idx: usize) -> bool {
+         match self {
+@@ -501,36 +463,8 @@
+         cached
+     }
+     pub(crate) async fn build(run: Run, shaped: ShapedRun, work: &mut crate::work::Work) -> Self {
+-        // Shaping replies are monotone in run direction. For LTR runs whose
+-        // glyphs have strictly ascending cluster offsets, omit the duplicate
+-        // cluster table completely and binary-search `glyphs` directly.
+         let n = shaped.glyphs.len();
+-        let rtl = run.level.0 & 1 != 0;
+-        let clusters = if !rtl && {
+-            let mut strictly_ascending = true;
+-            for i in 1..n {
+-                charge!(work);
+-                if shaped.glyphs[i].cluster <= shaped.glyphs[i - 1].cluster {
+-                    strictly_ascending = false;
+-                    break;
+-                }
+-            }
+-            strictly_ascending
+-        } {
+-            None
+-        } else {
+-            let mut v = Vec::with_capacity(n + 1);
+-            for i in 0..n {
+-                charge!(work);
+-                let at = if rtl { n - 1 - i } else { i };
+-                let byte = shaped.glyphs[at].cluster;
+-                if v.last() != Some(&byte) {
+-                    v.push(byte);
+-                }
+-            }
+-            v.push(run.bytes.end as u32);
+-            Some(v.into_boxed_slice())
+-        };
++        let clusters = Self::offsets(&shaped.glyphs, &run, work).await;
+         let cluster_count = match &clusters {
+             None => n,
+             Some(c) => c.len().saturating_sub(1),
+@@ -552,12 +486,15 @@
+         self.safe = SafeBits::AllUnsafe;
+     }
+     pub fn cluster_start(&self, byte: usize) -> usize {
++        if self.clusters.is_none() && byte >= self.run.bytes.end {
++            return self.run.bytes.end;
++        }
+         let key = byte as u32;
++        if let Some(hit) = self.lookup(key) {
++            return hit.start as usize;
++        }
+         match &self.clusters {
+             None => {
+-                if byte >= self.run.bytes.end {
+-                    return self.run.bytes.end;
+-                }
+                 let pos = self.glyphs.partition_point(|g| g.cluster <= key);
+                 pos.checked_sub(1)
+                     .map_or(self.run.bytes.start, |i| self.glyphs[i].cluster as usize)
+@@ -573,6 +510,9 @@
+             return true;
+         }
+         let key = byte as u32;
++        if let Some(hit) = self.lookup(key) {
++            return hit.found && self.safe.is_safe(hit.index as usize);
++        }
+         let idx = match &self.clusters {
+             None => self.glyphs.binary_search_by_key(&key, |g| g.cluster).ok(),
+             Some(clusters) => clusters.binary_search(&key).ok(),
+@@ -617,47 +557,54 @@
+         edges: Edges,
+         caps: ShaperCapabilities,
+     ) -> LineSource {
+-        let whole = joining == Joining::WholeRun && (edges.join_start || edges.join_end);
+         let left_safe = range.start == self.run.bytes.start
+             || caps.unsafe_to_break && caps.unsafe_to_concat && self.safe_at(range.start);
+         let right_safe = range.end == self.run.bytes.end
+             || caps.unsafe_to_break && caps.unsafe_to_concat && self.safe_at(range.end);
+-        if !edges.hyphen
+-            && (left_safe || whole && edges.join_start)
+-            && (right_safe || whole && edges.join_end)
+-            && (whole || !edges.join_start && !edges.join_end)
+-        {
+-            return LineSource::Cached(self.glyph_range(range));
+-        }
+-        if whole {
+-            // Keep the ordinary edge isolated even when the opposite edge joins.
+-            let start = if edges.join_start {
+-                self.run.bytes.start
++        // @ref LLP 0038#paired-glyph-searches — one loan covers both
++        // decisions. A wider public run passes no rows and uses only
++        // the policy, with the original usize search on reuse.
++        let wide = self.glyphs.len() > u32::MAX as usize;
++        let plan = laser_line::cache_plan(
++            if wide { &[] } else { &self.glyphs },
++            laser_line::CacheEdges {
++                left_safe,
++                right_safe,
++                join_start: edges.join_start,
++                join_end: edges.join_end,
++                whole_run: joining == Joining::WholeRun,
++                hyphen: edges.hyphen,
++            },
++            self.run.level.0 & 1 != 0,
++            range.start as u64,
++            range.end as u64,
++        )
++        .unwrap();
++        if plan.reuse {
++            debug_assert!(plan.valid, "unexpected glyph search guard");
++            return LineSource::Cached(if wide || !plan.valid {
++                self.glyph_range(range)
+             } else {
+-                range.start
+-            };
+-            let end = if edges.join_end {
+-                self.run.bytes.end
+-            } else {
+-                range.end
+-            };
+-            return LineSource::Shape(IsolatedShape::new(
+-                &self.run,
+-                style,
+-                start..end,
+-                range,
+-                Edges {
+-                    hyphen: edges.hyphen,
+-                    ..Default::default()
+-                },
+-            ));
++                plan.first as usize..plan.stop as usize
++            });
++        }
++        let mut target = range.clone();
++        if plan.extend_start {
++            target.start = self.run.bytes.start;
++        }
++        if plan.extend_end {
++            target.end = self.run.bytes.end;
+         }
+         LineSource::Shape(IsolatedShape::new(
+             &self.run,
+             style,
+-            range.clone(),
++            target,
+             range,
+-            edges,
++            Edges {
++                join_start: plan.virtual_start,
++                join_end: plan.virtual_end,
++                hyphen: edges.hyphen,
++            },
+         ))
+     }
+ }
+--- a/text/engine/src/lines/prepare.rs
++++ b/text/engine/src/lines/prepare.rs
+@@ -377,6 +377,7 @@
+         };
+         let mut run_cell_cursor = 0usize;
+         let mut has_joining_runs = false;
++        let mut every_cut = false;
+         let is_ascii_flow = flow.text.len() == cells;
+         for run in &mut itemization.runs {
+             charge!(work);
+@@ -502,7 +503,10 @@
+             run.font = shaped.font;
+             let m = shaper.metrics(shaped.font);
+             metrics.push(m);
+-            let cached = CachedRun::build(run.clone(), shaped, work).await;
++            // Keep the decision local to this preparation, across no edits.
++            let (cached, dense) =
++                CachedRun::build_for_flow(run.clone(), shaped, work, flow.text.len()).await;
++            every_cut = dense;
+             run_payload_bytes = run_payload_bytes
+                 .saturating_add(cached.glyphs.len() * core::mem::size_of::<Glyph>())
+                 .saturating_add(cached.clusters.as_ref().map_or(0, |c| c.len() * 4))
+@@ -676,6 +680,10 @@
+         };
+         let start_safe =
+             simple_header && (flow.cells.is_empty() || check_break_safe(0, &trim_end, &trim_start));
++        // @ref LLP 0038#certifying-every-cut — both trimmed positions
++        // are cuts in this flow. Only use the result for a single run.
++        let skip_cuts = start_safe && runs.len() == 1 && every_cut;
++        let inspect_cuts = !skip_cuts && !flow.cells.is_empty();
+         let mut all_breaks_prefix_exact = start_safe && !has_joining_runs;
+         let mut soft_breaks_prefix_exact = start_safe;
+         let plain = tabs.is_empty()
+@@ -694,7 +702,7 @@
+             let mut break_states = Vec::with_capacity(raw_breaks.len());
+             for b in raw_breaks {
+                 charge!(work);
+-                if !flow.cells.is_empty() {
++                if inspect_cuts {
+                     if b.kind != BreakKind::Emergency {
+                         if soft_breaks_prefix_exact {
+                             let ok = check_break_safe(b.byte, &trim_end, &trim_start);
+@@ -718,7 +726,7 @@
+         } else {
+             for b in raw_breaks {
+                 charge!(work);
+-                if !flow.cells.is_empty() {
++                if inspect_cuts {
+                     if b.kind != BreakKind::Emergency {
+                         if soft_breaks_prefix_exact {
+                             let ok = check_break_safe(b.byte, &trim_end, &trim_start);

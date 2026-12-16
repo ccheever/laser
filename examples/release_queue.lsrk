@@ -1,0 +1,77 @@
+// Exact3 deferred releases. A nonzero tag identifies the kind of work.
+// IDs use all 32 bits. Zero is reserved for an empty take.
+// @ref LLP 0034.000#where-this-grows — backing blocks belong to this owner.
+const NONE: u32=4294967295
+
+record Task:
+	work: u64
+	prev: u32
+	next: u32
+
+record Ends:
+	first: u32
+	last: u32
+
+// Unlink the front. Move the physical last slot into the hole so pop()
+// can retire the final storage block without moving a run of queued work.
+fn unlink(edit tasks: Arena[Task], edit ends: Ends) -> u64:
+	facets no_gc
+	certify no_alloc
+	let hole=ends.first
+	let item=tasks.at(hole)
+	ends.first=item.next
+	if item.next==NONE:
+		ends.last=NONE
+	else:
+		var front=tasks.at(item.next)
+		front.prev=NONE
+		tasks[item.next]=front
+	let last=tasks.len-1
+	if hole!=last:
+		let moved=tasks.at(last)
+		if moved.prev==NONE:
+			ends.first=hole
+		else:
+			var left=tasks.at(moved.prev)
+			left.next=hole
+			tasks[moved.prev]=left
+		if moved.next==NONE:
+			ends.last=hole
+		else:
+			var right=tasks.at(moved.next)
+			right.prev=hole
+			tasks[moved.next]=right
+		tasks[hole]=moved
+	let removed=tasks.pop()
+	return item.work
+
+owner Pending:
+	tasks: Arena[Task]=arena_new(0)
+	ends: Ends=Ends(first: 4294967295, last: 4294967295)
+
+	fn size() -> u32:
+		facets no_gc
+		certify no_alloc
+		return tasks.len
+
+	fn append(tag, id: u32) -> bool:
+		facets no_gc
+		if tag==0: return false
+		let work=(as_u64(tag)<<32)|as_u64(id)
+		let index=tasks.len
+		let item=Task(work:, prev: ends.last, next: NONE)
+		if not tasks.push(item): return false
+		if ends.last==NONE:
+			ends.first=index
+		else:
+			var tail=tasks.at(ends.last)
+			tail.next=index
+			tasks[ends.last]=tail
+		ends.last=index
+		return true
+
+	fn take() -> u64:
+		facets no_gc
+		certify no_alloc
+		if tasks.len==0: return 0
+		return unlink(edit tasks:, edit ends:)

@@ -1,0 +1,183 @@
+// @ref LLP 0038#itemization-job — all borrows end at each native
+// return. A suspended task holds the reply and its numeric cursor.
+use super::*;
+use crate::work::{Parts, Work};
+use laser_line::ItemJob;
+
+macro_rules! paragraph_words {
+    ($($name:ident = $value:literal;)*) => {
+        $(pub(super) const $name:u32 = $value;)*
+    };
+}
+include!("itemizer_words.rs.in");
+
+pub(super) fn step(j: &mut ItemJob, event: u32, [a, b, c]: [usize; 3], rows: &mut [u32]) {
+    let next = laser_line::item_step(j, event, a as u64, b as u64, c as u64, rows)
+        .expect("itemization step");
+    assert_ne!(next, ITEM_INVALID, "invalid itemization transition");
+    assert_eq!(next, j.phase);
+}
+
+pub(super) fn begin(n: usize, base: u8) -> ItemJob {
+    let mut j = ItemJob::default();
+    step(&mut j, ITEM_BEGIN, [n, base as usize, 0], &mut []);
+    assert_eq!(j.phase, ITEM_SCRIPTS);
+    j
+}
+
+pub(super) async fn collect(
+    flow: &Flow,
+    styles: &[TextStyle],
+    bidi: &Paragraph,
+    bounds: &[usize],
+    shaper: &mut dyn Shaper,
+    work: &mut Work,
+) -> Result<Itemization, exact_layout::LayoutRefusal> {
+    let mut j = begin(flow.cells.len(), bidi.base);
+    let (scripts, committed_through) = script_scan::codes(flow, work).await;
+    step(&mut j, ITEM_SCRIPTS, [scripts.len(), 0, 0], &mut []);
+    assert_eq!(j.phase, ITEM_EDGES);
+    let (edges, splits, boxes, contexts) = inline_edges::project(flow, work).await;
+    step(&mut j, ITEM_EDGES, [0; 3], &mut []);
+    let mut rows = shaping::Rows::start(bidi, work).await;
+    let mut runs = Parts::default();
+    while j.phase != ITEM_DONE {
+        rows.next(&mut j, flow, styles, bidi, &splits, work).await;
+        assert_eq!(j.phase, ITEM_SPAN);
+        let first = j.first as usize;
+        let style = flow.style(first);
+        let run = Run {
+            bytes: flow.byte(first)..flow.byte(j.stop as usize),
+            level: BidiLevel(j.level as u8),
+            font: styles[style].font.font,
+            script: script_scan::name(scripts[first]),
+            style,
+        };
+        fonts(
+            &mut j,
+            &mut rows.data,
+            flow,
+            &scripts,
+            bounds,
+            run,
+            &styles[style],
+            shaper,
+            &mut runs,
+            work,
+        )
+        .await?;
+    }
+    Ok(Itemization {
+        runs: runs.gather(work).await,
+        committed_through,
+        edges,
+        boxes,
+        contexts,
+    })
+}
+
+mod replies {
+    include!("replies.rs.in");
+}
+
+// A font response stays alive until its final accepted cell.
+// Re-enter K only with work available and no outstanding native loan.
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn fonts(
+    j: &mut ItemJob,
+    rows: &mut [u32],
+    flow: &Flow,
+    scripts: &[u8],
+    paragraph_bounds: &[usize],
+    run: Run,
+    style: &TextStyle,
+    shaper: &mut dyn Shaper,
+    runs: &mut Parts<Run>,
+    work: &mut Work,
+) -> Result<(), exact_layout::LayoutRefusal> {
+    let base = run.bytes.start;
+    let text = &flow.text[run.bytes.clone()];
+    let scalars = (j.stop as usize) - (j.first as usize);
+    let limit = shaper
+        .fallback_window_limit()
+        .min(exact_layout::FALLBACK_BYTES_PER_POLL);
+    step(j, ITEM_SPAN, [text.len(), limit, 0], &mut []);
+    let mut bounds = None;
+    let mut replies = Vec::new();
+    loop {
+        let at = j.at as usize;
+        match j.phase {
+            ITEM_CUT => {
+                if bounds.is_none() {
+                    bounds =
+                        Some(run_boundaries(paragraph_bounds, base, text, scalars, work).await);
+                }
+                let (table, origin) = bounds.as_ref().unwrap();
+                let index = table.partition_point(|&x| x <= origin + j.target as usize);
+                let left = table[index - 1] - origin;
+                let right = table[index] - origin;
+                let width = text[at..].chars().next().unwrap().len_utf8();
+                step(j, ITEM_CUT, [left, right, width], &mut []);
+            }
+            ITEM_REQUEST | ITEM_BOUNDS | ITEM_REPLY | ITEM_EMIT => {
+                if j.phase == ITEM_REQUEST {
+                    if work.can_wait_for_shaping {
+                        crate::work::checkpoint().await;
+                    }
+                    let target = base + at..base + j.target as usize;
+                    replies = shaper.fallback_window(&flow.text, target, &style.font, style.lang);
+                    if replies.len() != 1 {
+                        step(j, ITEM_REQUEST, [replies.len(), 0, 0], &mut []);
+                        continue;
+                    }
+                    // A short singleton still needs a real boundary. Otherwise
+                    // the missing-boundary sentinel would report a split even
+                    // when the reply ends between two complete graphemes.
+                    if replies[0].0.end < j.target as usize - at && bounds.is_none() {
+                        bounds =
+                            Some(run_boundaries(paragraph_bounds, base, text, scalars, work).await);
+                    }
+                }
+                if j.phase == ITEM_BOUNDS {
+                    bounds =
+                        Some(run_boundaries(paragraph_bounds, base, text, scalars, work).await);
+                }
+                charge!(work);
+                replies::consume(
+                    j,
+                    rows,
+                    flow,
+                    scripts,
+                    bounds.as_ref(),
+                    &run,
+                    &replies,
+                    runs,
+                    work,
+                );
+                if matches!(j.phase, ITEM_CUT | ITEM_REQUEST) {
+                    replies = Vec::new();
+                }
+            }
+            ITEM_ROWS | ITEM_SPAN | ITEM_DONE => return Ok(()),
+            ITEM_UNAVAILABLE => {
+                return Err(exact_layout::LayoutRefusal::Leaf(
+                    exact_layout::LeafFailure::Unavailable,
+                ));
+            }
+            // @ref LLP 0038#rejecting-a-split-grapheme — the shaper can
+            // return invalid ranges even for valid text. Discard this job.
+            ITEM_RANGE | ITEM_SPLIT | ITEM_SHORT => {
+                return Err(exact_layout::LayoutRefusal::Leaf(
+                    exact_layout::LeafFailure::InvalidReply,
+                ));
+            }
+            _ => unreachable!("expected a font action"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    include!("itemizer_tests.rs.in");
+}

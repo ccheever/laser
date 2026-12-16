@@ -1,0 +1,312 @@
+use core::{
+    future::Future,
+    task::{Context, Poll, Waker},
+};
+
+fn run<T>(future: impl Future<Output = T>, cut: usize) -> Option<(T, usize)> {
+    let mut task = core::pin::pin!(future);
+    let mut cx = Context::from_waker(Waker::noop());
+    for i in 1..=cut {
+        if let Poll::Ready(result) = task.as_mut().poll(&mut cx) {
+            return Some((result, i));
+        }
+    }
+    None
+}
+
+// Independently build the previous lists from the original characters.
+// An absent level can carry unrelated level bits before X9 is applied.
+fn compare(text: &str, base: u8, emit: bool, every: usize) {
+    let chars: Vec<_> = text.chars().collect();
+    let original: Vec<_> = chars.iter().copied().map(bidi_class).collect();
+    let resolved: Vec<_> = original
+        .iter()
+        .map(|&c| if c == AL { R } else { c })
+        .collect();
+    let implicit: Vec<_> = (0..chars.len()).map(|i| (i % 127) as u8).collect();
+    let hit = |i: usize| emit && i % every == 0 && matches!(original[i], L | R | AL);
+    let pairs: Vec<_> = text
+        .char_indices()
+        .enumerate()
+        .filter_map(|(i, (byte, ch))| hit(i).then_some((i, byte + ch.len_utf8())))
+        .collect();
+    let cells = if emit {
+        chars
+            .iter()
+            .enumerate()
+            .map(|(i, &ch)| cell(original[i], ch, hit(i)))
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let narrow = Plan::Bytes(Markers {
+        cells,
+        points: pairs.len(),
+    });
+    let wide = Plan::Wide(pairs.clone());
+    let expected: Vec<_> = pairs
+        .iter()
+        .map(|&(i, byte)| Checkpoint {
+            byte,
+            base,
+            strong: original[i],
+            level: implicit[i],
+            resolved: resolved[i],
+        })
+        .collect();
+    let visible: Vec<_> = implicit
+        .iter()
+        .zip(&original)
+        .map(|(&l, &c)| (!removed(c)).then_some(l))
+        .collect();
+    for plan in [&narrow, &wide] {
+        assert_eq!(plan.pairs(), pairs);
+        for seed in 0..=256 {
+            let mut work = Work::default();
+            work.can_wait_for_shaping = seed < 256;
+            assert!(!work.due_chunk(seed % 256));
+            let task = finish(
+                base, &chars, &original, &resolved, &implicit, plan, &mut work,
+            );
+            let ((levels, points), polls) = run(task, 1000).unwrap();
+            assert_eq!(levels, visible);
+            assert_eq!(points, expected);
+            let charges = seed + chars.len() + pairs.len();
+            if seed < 256 {
+                assert_eq!(
+                    (polls, work.sequence_room() as usize),
+                    (1 + charges / 256, 255 - charges % 256)
+                );
+            } else {
+                assert_eq!(polls, 1);
+            }
+        }
+    }
+}
+
+#[test]
+fn output_charges_and_classes() {
+    for s in [
+        "",
+        "ت",
+        "𝒜aב",
+        "\u{202a}\u{202b}\u{202d}\u{202e}\u{202c}\u{ad}\u{2066}\u{2067}\u{2068}\u{2069}",
+    ] {
+        compare(s, 0, true, 1);
+    }
+    let s = "𝒜".repeat(256) + "Aבت" + &"aב\u{202b}𝒜\u{202c}ت.\u{ad}🇯🇵".repeat(57);
+    for k in [1, 2, 127, 255, 256, 257] {
+        compare(&s, 1, true, k);
+    }
+    compare(&s, 0, false, 1);
+}
+
+#[test]
+fn output_full_width_and_relative_end() {
+    let n = 256;
+    let plan = Plan::Bytes(Markers {
+        cells: vec![cell(L, '𝒜', true); n],
+        points: n,
+    });
+    let start = usize::MAX - 1024;
+    let mut out = Output {
+        levels: vec![],
+        checkpoints: vec![],
+        byte: start,
+    };
+    assert_eq!(
+        out.mixed(1, &plan, &['𝒜'; 256], &[L; 256], &[L; 256], &[126; 256]),
+        n
+    );
+    assert_eq!(out.byte, usize::MAX);
+    for (i, c) in out.checkpoints.iter().enumerate() {
+        assert_eq!(c.byte, start + 4 * (i + 1));
+        assert_eq!((c.strong, c.resolved, c.level, c.base), (L, L, 126, 1));
+    }
+}
+
+#[test]
+fn output_every_class_and_level() {
+    let mut levels = [0; 127];
+    let mut rows = [0; 127];
+    let input = core::array::from_fn::<_, 127, _>(|i| i as u8);
+    for &c in &left::CLASSES {
+        let classes = [c as u8; 127];
+        assert!(laser_line::publish_levels(&classes, &input, &mut levels).unwrap());
+        let result = laser_line::publish_mixed(&classes, &classes, &input, 1, &mut rows).unwrap();
+        assert_eq!((result.span, result.points), (127, 0));
+        for i in 0..127 {
+            let v = if removed(c) { 128 } else { i as u8 };
+            assert_eq!((rows[i], levels[i]), (u32::from(v), v));
+        }
+    }
+}
+
+#[test]
+fn output_cancel_all_boundaries() {
+    let n = 769;
+    let chars = vec!['𝒜'; n];
+    let classes = vec![L; n];
+    let implicit = vec![2; n];
+    let plan = Plan::Bytes(Markers {
+        cells: vec![cell(L, '𝒜', true); n],
+        points: n,
+    });
+    for seed in [0, 1, 127, 254, 255] {
+        let polls = 1 + (seed + 2 * n) / 256;
+        for cut in 0..=polls {
+            let mut work = Work::scheduled(Default::default());
+            assert!(!work.due_chunk(seed));
+            let result = run(
+                finish(0, &chars, &classes, &classes, &implicit, &plan, &mut work),
+                cut,
+            );
+            assert_eq!(result.is_some(), cut == polls);
+        }
+    }
+}
+
+#[test]
+fn output_checkpoint_fields_and_class_codes() {
+    for (i, &c) in left::CLASSES.iter().enumerate() {
+        assert_eq!(c as usize, i);
+    }
+    let chars = ['a', 'ב', 'ت', '𝒜'];
+    let original = [L, R, AL, L];
+    let plan = Plan::Bytes(Markers {
+        cells: chars
+            .iter()
+            .zip(original)
+            .map(|(&ch, c)| cell(c, ch, true))
+            .collect(),
+        points: 4,
+    });
+    for base in [0, 1] {
+        for &class in &left::CLASSES {
+            for value in 0..=126 {
+                let mut out = Output {
+                    levels: Vec::new(),
+                    checkpoints: Vec::new(),
+                    byte: 0,
+                };
+                out.mixed(base, &plan, &chars, &original, &[class; 4], &[value; 4]);
+                assert_eq!(out.levels, [Some(value); 4]);
+                assert_eq!(out.checkpoints.len(), 4);
+                for (j, &byte) in [1, 3, 5, 9].iter().enumerate() {
+                    assert_eq!(
+                        out.checkpoints[j],
+                        Checkpoint {
+                            byte,
+                            base,
+                            strong: original[j],
+                            level: value,
+                            resolved: class
+                        }
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn output_sparse_cut_with_wide_indices() {
+    let n = 1025;
+    let chars = vec!['𝒜'; n];
+    let classes = vec![L; n];
+    let implicit = vec![2; n];
+    for at in [0, 1, 127, 128, 255, 256, 257, 511, 512, 1024] {
+        let mut cells = vec![cell(L, '𝒜', false); n];
+        cells[at] |= POINT;
+        for plan in [
+            Plan::Wide(vec![(at, 4 * (at + 1))]),
+            Plan::Bytes(Markers { cells, points: 1 }),
+        ] {
+            for seed in [0, 1, 127, 128, 254, 255] {
+                let polls = 1 + (seed + n + 1) / 256;
+                for cut in 0..=polls {
+                    let mut work = Work::scheduled(Default::default());
+                    assert!(!work.due_chunk(seed));
+                    let result = run(
+                        finish(0, &chars, &classes, &classes, &implicit, &plan, &mut work),
+                        cut,
+                    );
+                    assert_eq!(result.is_some(), cut == polls);
+                    if let Some(((levels, points), _)) = result {
+                        assert_eq!(points.len(), 1);
+                        assert_eq!(points[0].byte, 4 * (at + 1));
+                        assert_eq!(levels, vec![Some(2); n]);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+#[should_panic(expected = "paragraph extent")]
+fn output_absolute_overflow_refuses() {
+    let mut out = Output {
+        levels: vec![],
+        checkpoints: vec![],
+        byte: usize::MAX - 3,
+    };
+    let plan = Plan::Bytes(Markers {
+        cells: vec![cell(L, '𝒜', true)],
+        points: 1,
+    });
+    out.mixed(0, &plan, &['𝒜'], &[L], &[L], &[0]);
+}
+
+#[test]
+#[should_panic]
+fn output_rejects_partial_prefix() {
+    let plan = Plan::Bytes(Markers {
+        cells: vec![cell(L, 'a', true), cell(ON, '.', true)],
+        points: 2,
+    });
+    let mut out = Output {
+        levels: vec![],
+        checkpoints: vec![],
+        byte: 0,
+    };
+    out.mixed(1, &plan, &['a', '.'], &[L, ON], &[L, L], &[2, 1]);
+}
+
+#[test]
+#[should_panic]
+fn output_test_oracle_rejects_undercount() {
+    let plan = Plan::Bytes(Markers {
+        cells: vec![cell(L, 'a', true)],
+        points: 0,
+    });
+    plan.pairs();
+}
+
+#[test]
+fn output_window_is_maximal() {
+    let mut marks = Markers::new(1024);
+    for i in 0..1024 {
+        marks.push(L, 'a', i % 127 == 0);
+    }
+    let plan = Plan::Bytes(marks);
+    let wide = Plan::Wide(plan.pairs());
+    for at in 0..255 {
+        for room in 2..=255 {
+            let first = (at + 126) / 127;
+            let width = plan.fit(at, first, room, room);
+            assert!(width > 0 && width <= room);
+            assert_eq!(width, wide.fit(at, first, room, room));
+            let spent = width + (at + width + 126) / 127 - first;
+            assert!(spent <= room && spent + 1 + usize::from((at + width) % 127 == 0) > room);
+        }
+    }
+    let tail = Plan::Wide(vec![(0, usize::MAX)]);
+    let mut out = Output {
+        levels: vec![],
+        checkpoints: vec![],
+        byte: usize::MAX - 4,
+    };
+    out.mixed(0, &tail, &['𝒜'], &[L], &[L], &[126]);
+    assert_eq!(out.checkpoints[0].byte, usize::MAX);
+}

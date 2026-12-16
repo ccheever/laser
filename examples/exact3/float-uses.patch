@@ -1,0 +1,60 @@
+--- a/layout/unit/floats.toml
++++ b/layout/unit/floats.toml
+@@ -146,19 +146,18 @@
+
+ ["layout/api/src/shaper.rs"]
+ class = "advance"
+-reason = "The shaping boundary: glyph advances and offsets, font metrics and a font instance's size are the shaper's floats (LLP 1186 §1.3), and the deterministic shaper derives its metrics from its em."
++reason = "Generated Glyph retains three f32 fields outside this Rust inventory. The shaping boundary includes glyph advances and offsets, font metrics and a font instance's size are the shaper's floats (LLP 1186 §1.3), and the deterministic shaper derives its metrics from its em."
+ "DeterministicShaper" = "stored 1"
+ "FontId" = "named 1, call 1, constant 1"
+ "FontMetrics" = "stored 7"
+-"Glyph" = "stored 3"
+ "accepts_font" = "call 4"
+ "accepts_glyph" = "call 3, field 3"
+ "at_size" = "named 1, local 1, call 1"
+ "clone" = "call 1, field 1"
+ "default" = "constant 1"
+-"eq" = "comparison 10, field 20"
++"eq" = "comparison 7, field 14"
+ "fallback" = "call 1, field 1"
+-"fmt" = "field 11"
++"fmt" = "field 8"
+ "is_valid" = "comparison 1, call 3, constant 1"
+ "metrics" = "arithmetic 5, constant 7, field 5"
+ "shape" = "call 2, constant 2, field 2"
+@@ -232,9 +231,9 @@
+ class = "shape"
+ reason = "A shape's excluded interval is rounded outward to whole units, down at its start and up at its end, and a band edge up; an image's alpha rows are scanned a pixel at a time."
+ "block_edges" = "local 11, arithmetic 16, cast 2, call 27, constant 1"
+-"free_inline_segments" = "local 8, arithmetic 2, comparison 1, cast 2, call 8, constant 3"
++"rust_free_inline_segments" = "local 8, arithmetic 2, comparison 1, cast 2, call 8, constant 3"
+ "impl" = "named 11"
+-"next_band_y" = "local 1, cast 1, call 1"
++"rust_next_band_y" = "local 1, cast 1, call 1"
+ "project" = "local 10, arithmetic 16, comparison 2, cast 7, call 26, constant 2, field 4"
+
+ ["layout/shapes/src/polygon.rs"]
+@@ -244,11 +243,20 @@
+ "crossing" = "named 3, local 2, arithmetic 5, comparison 2, cast 8, call 8, field 9"
+ "dx" = "named 1, arithmetic 1, field 2"
+ "dy" = "named 1, arithmetic 1, field 2"
+-"impl" = "named 2"
++"impl" = "named 5"
+ "new" = "local 4, comparison 2, call 4"
+-"project" = "named 1, local 20, arithmetic 6, comparison 9, call 34, constant 3, field 11"
++"project" = "named 1, local 9, arithmetic 1, comparison 1, call 11, constant 2, field 1"
+ "reach" = "named 6, local 9, arithmetic 8, call 15, constant 4, field 4"
++"slabs" = "named 1, local 16, arithmetic 5, comparison 8, call 26, constant 1, field 10"
+ "x" = "named 2, local 1, arithmetic 4, call 2, field 2"
++
++["layout/shapes/src/query.rs"]
++class = "shape"
++reason = "Band queries project curved and polygon edges in raw units before rounding outward. The host passes corners and bands across the generated boundary and keeps a Rust fallback."
++"corners" = "call 8"
++"free_inline_segments" = "call 4"
++"next_band_y" = "local 2, arithmetic 4, call 19, constant 1"
++"project" = "named 1, local 11, arithmetic 5, comparison 1, call 32, constant 4, field 4"
+
+ ["layout/api/src/incremental.rs"]
+ class = "style"

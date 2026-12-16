@@ -1,0 +1,7 @@
+pub fn count(data: Slice[u8], needle: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var hits: u32=0
+	for i in 0..<data.len:
+		if as_u32(data[i])==needle: hits+=1
+	return hits

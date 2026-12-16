@@ -1,0 +1,93 @@
+
+// @ref LLP 0038#ordered-script-selection — keep the order of the
+// earlier list. Its first surviving choice resolves a tied run.
+record ScriptStep:
+	choices: u32
+	ends: u32
+	committed: u32
+
+fn script_has(pool: Slice[u8], begin, n, key: u32) -> bool:
+	facets no_gc, fuel
+	if begin>16383 or n>SCR_LIMIT: return false
+	for j in 0..<n:
+		if j>=SCR_LIMIT: return false
+		let pos=begin+j
+		if pos>=pool.len: return false
+		if as_u32(pool[pos])==key: return true
+	return false
+
+// Return the new size, with bit 8 if the old run closed. An
+// intersection can only shrink, so the write never leads the read.
+fn script_step(n, row: u32, edit active: Slice[u8], pool: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let value=row&SCR_BYTE
+	let offset=row>>SCR_OFFSET_SHIFT
+	let multi=(row&SCR_MULTI)!=0
+	if value==0 or offset>16383 or active.len!=SCR_LIMIT or n>SCR_LIMIT: return 0
+	if multi:
+		if value<2 or value>SCR_LIMIT or offset+value>pool.len: return 0
+		for j in 0..<value:
+			if j>=SCR_LIMIT: return 0
+			let pos=offset+j
+			if pos>=pool.len: return 0
+			let id=as_u32(pool[pos])
+			if id==0 or id>SCR_LAST: return 0
+	else:
+		if offset!=0 or value>SCR_LAST: return 0
+	var kept=0
+	for j in 0..<n:
+		if j>=active.len: return 0
+		let key=as_u32(active[j])
+		var matches=key==value
+		if multi: matches=script_has(pool:, begin: offset, n: value, key:)
+		if matches:
+			if kept>=active.len or kept>=SCR_LIMIT: return 0
+			active[kept]=as_u8(key)
+			kept+=1
+	if kept!=0: return kept
+	var closed=0
+	if n!=0: closed=SCR_CLOSED
+	if not multi:
+		if active.len==0: return 0
+		active[0]=as_u8(value)
+		return closed|1
+	for j in 0..<value:
+		if j>=active.len or j>=SCR_LIMIT: return 0
+		let pos=offset+j
+		if pos>=pool.len: return 0
+		active[j]=pool[pos]
+	return closed|value
+
+// An ordinary row holds a single ID. A list row has SCR_MULTI,
+// a count in the low byte and a pool offset above bit 9. Return
+// closed runs as (exclusive local end << 8) | chosen script.
+// On SCR_BAD discard both edited slices, including earlier output.
+@export_abi
+fn choose_scripts(choices: u32, edit active: Slice[u8], pool: Slice[u8], edit rows: Slice[u32]) -> ScriptStep:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=ScriptStep(choices: 0, ends: SCR_BAD, committed: 0)
+	if active.len!=SCR_LIMIT or pool.len>256 or rows.len>SCR_WINDOW or choices>SCR_LIMIT: return bad
+	for k in 0..<choices:
+		if k>=active.len: return bad
+		let id=as_u32(active[k])
+		if id==0 or id>SCR_LAST: return bad
+	var n=choices
+	var ends=0
+	var committed=0
+	for i in 0..<rows.len:
+		let row=rows[i]
+		if row==0: continue
+		if i>=SCR_WINDOW: return bad
+		if (row&SCR_COMMIT)!=0: committed=i+1
+		if active.len==0: return bad
+		let first=as_u32(active[0])
+		if n==1 and (row==first or row==(SCR_COMMIT|first)): continue
+		let change=script_step(n:, row:, edit active:, pool:)
+		if change==0: return bad
+		n=change&SCR_BYTE
+		if (change&SCR_CLOSED)!=0:
+			if ends>=rows.len or ends>=SCR_WINDOW: return bad
+			rows[ends]=(i<<SCR_END_SHIFT)|first
+			ends+=1
+	return ScriptStep(choices: n, ends:, committed:)

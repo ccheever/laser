@@ -1,0 +1,347 @@
+// @ref LLP 0038#returning-to-paragraph-bytes — compare the complete
+// record, including the partially converted prefix after cancellation.
+mod output_tests {
+    use super::*;
+    use super::{dictionary_tests::Dictionary, paint_tests::sample};
+    use crate::work::{Work, finish};
+    use core::{
+        future::Future,
+        pin::pin,
+        task::{Context, Waker},
+    };
+
+    fn projection(text: &str) -> (BreakInput, Vec<usize>) {
+        let f = sample(text);
+        let s = [TextStyle::default(), TextStyle::default()];
+        let old = finish(prior_project_break_input(
+            &f,
+            &s,
+            true,
+            &mut Work::default(),
+        ));
+        let new = finish(project_break_input(&f, &s, true, &mut Work::default()));
+        assert_eq!(old.visible, new.visible);
+        assert_eq!(old.original, new.original.bytes());
+        (new, old.original)
+    }
+
+    fn records(data: Vec<usize>) -> Vec<Segmentation> {
+        [vec![], data, vec![0, 0, usize::MAX], vec![]]
+            .into_iter()
+            .enumerate()
+            .map(|(i, boundaries)| Segmentation {
+                provider: format!("provider-{i}"),
+                version: format!("v{i}"),
+                boundaries,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn output_all_bytes() {
+        let mut count = 0;
+        for text in [
+            "".into(),
+            "@~_@@".into(),
+            "@a_b@@".into(),
+            "@ก@é_🙂~漢_@".into(),
+            ("_ข@é🙂x".repeat(256) + "@"),
+            ("_ข@é🙂x".repeat(256) + "@a@"),
+            ("a@".repeat(1025) + "@"),
+        ] {
+            let (p, old) = projection(&text);
+            let len = p.visible.text.len();
+            let count_before = p.visible.cells.len();
+            assert_eq!(
+                !p.visible.break_indices().is_empty(),
+                count_before > 1024 && len != count_before
+            );
+            let bytes: Vec<_> = (0..=len + 1)
+                .chain((0..=len).rev())
+                .chain([usize::MAX, 0, len, 0, 0])
+                .collect();
+            let mut got = records(bytes);
+            let mut expected = got.clone();
+            for record in &mut expected {
+                for b in &mut record.boundaries {
+                    *b = old[p.visible.index(*b)];
+                    count += 1;
+                }
+            }
+            finish(restore_words(
+                &p.visible,
+                &p.original,
+                &mut got,
+                &mut Work::default(),
+            ));
+            assert_eq!(got, expected);
+        }
+        println!("{count} projected byte comparisons");
+    }
+
+    #[test]
+    fn output_wide() {
+        // Simulate the last scalar of a paragraph whose length no longer
+        // fits in a u32. Never allocate a 4 GiB test fixture.
+        let max = u64::from(u32::MAX);
+        let rows = [3, (max - 6) << 32 | (max - 3), (max - 3) << 32 | max];
+        let mut bytes = [
+            0,
+            1,
+            max - 6,
+            max - 5,
+            max - 3,
+            max - 2,
+            max,
+            max + 1,
+            u64::MAX,
+        ];
+        assert_eq!(
+            laser_line::restore_offsets(&rows, &[], max + 4, &mut bytes).unwrap(),
+            9
+        );
+        assert_eq!(
+            bytes,
+            [
+                3,
+                max - 3,
+                max - 3,
+                max,
+                max,
+                max + 4,
+                max + 4,
+                max + 4,
+                max + 4
+            ]
+        );
+        let mut dense = [0, 1, 2, 3, 4, 5, max + 1, u64::MAX];
+        assert_eq!(
+            laser_line::restore_offsets(&[7, 8, 9], &[0, 1, 2, 2, 3], max + 2, &mut dense).unwrap(),
+            8
+        );
+        assert_eq!(dense, [7, 8, 9, 9, max + 2, max + 2, max + 2, max + 2]);
+        assert_eq!(
+            laser_line::restore_offsets(&[], &[], 0, &mut []).unwrap(),
+            0
+        );
+        assert_eq!(
+            laser_line::terminal(1, max, max + 1).unwrap(),
+            FROM_LOOKAHEAD
+        );
+        assert_eq!(
+            laser_line::terminal(1, max + 1, max).unwrap(),
+            ALREADY_COMPLETE
+        );
+    }
+
+    #[test]
+    fn output_schedules() {
+        let mut cancellations = 0;
+        let mut schedules = 0;
+        for text in ["_กa@ข_🙂_".repeat(20), "_กa@ข_🙂_".repeat(257)] {
+            let (p, old) = projection(&text);
+            let bytes = (0..541)
+                .map(|i| (13 * i) % (p.visible.text.len() + 1))
+                .collect::<Vec<_>>();
+            let run = |prior: bool, seed, stop| {
+                let arena = exact_layout::FragmentArena::default();
+                let mut w = Work::scheduled(arena.clone());
+                for _ in 0..seed {
+                    assert!(!w.due());
+                }
+                let mut out = records(bytes.clone());
+                let mut polls = 0;
+                let done = {
+                    let mut future = pin!(async {
+                        if prior {
+                            for seg in &mut out {
+                                charge!(&mut w);
+                                for b in &mut seg.boundaries {
+                                    charge!(&mut w);
+                                    *b = old[p.visible.index(*b)];
+                                }
+                            }
+                        } else {
+                            restore_words(&p.visible, &p.original, &mut out, &mut w).await;
+                        }
+                    });
+                    let mut cx = Context::from_waker(Waker::noop());
+                    loop {
+                        if polls == stop {
+                            break false;
+                        }
+                        polls += 1;
+                        if future.as_mut().poll(&mut cx).is_ready() {
+                            break true;
+                        }
+                    }
+                };
+                assert!(arena.release_queue().is_empty());
+                let remaining = (1..=256).find(|_| w.due()).unwrap();
+                (done, polls, remaining, out)
+            };
+            for seed in 0..256 {
+                let expected = run(true, seed, usize::MAX);
+                assert_eq!(run(false, seed, usize::MAX), expected, "seed {seed}");
+                schedules += 1;
+                for stop in 0..expected.1 {
+                    assert_eq!(
+                        run(false, seed, stop),
+                        run(true, seed, stop),
+                        "seed {seed} stop {stop}"
+                    );
+                    cancellations += 1;
+                }
+            }
+        }
+        println!("{schedules} output schedules with {cancellations} cancellations");
+    }
+
+    #[test]
+    fn output_terminal() {
+        let entry = opportunities("🇨", Default::default()).last().unwrap().state;
+        let prior = opportunities("1,2", Default::default())
+            .last()
+            .unwrap()
+            .state;
+        let after = opportunities("a", Default::default()).last().unwrap().state;
+        assert!(entry != prior && prior != after && entry != after);
+        for end in [0, 8] {
+            for last in [None, Some(0), Some(7), Some(8), Some(9)] {
+                for kind in [
+                    BreakKind::Forced,
+                    BreakKind::Soft,
+                    BreakKind::Emergency,
+                    BreakKind::End,
+                ] {
+                    let mut got = last
+                        .into_iter()
+                        .map(|byte| CssBreak {
+                            byte,
+                            kind,
+                            state: prior,
+                            after_lookahead: after,
+                        })
+                        .collect::<Vec<_>>();
+                    let mut expected = got.clone();
+                    if last.is_none_or(|b| b < end) {
+                        let state = if last.is_none() { entry } else { after };
+                        expected.push(CssBreak {
+                            byte: end,
+                            kind: BreakKind::End,
+                            state,
+                            after_lookahead: state,
+                        });
+                    }
+                    finish_breaks(&mut got, entry, end);
+                    assert_eq!(got, expected);
+                    finish_breaks(&mut got, prior, end);
+                    assert_eq!(got, expected);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn output_public() {
+        for text in [
+            "",
+            "ascii",
+            "ก",
+            "𑜀",
+            "🙂é東",
+            "abcก",
+            "🙂\u{11700}🙂",
+            "ก\nก",
+            "é🙂漢xกa\u{11700}",
+        ] {
+            for lang in [Lang(0), Lang(7), Lang(8), Lang(u32::MAX)] {
+                for limit in 4..=12 {
+                    assert_eq!(
+                        scan_parts(text, lang, limit),
+                        text.chars().any(|c| line_break_class(c) == SA)
+                    );
+                }
+                let mut expected = Dictionary::default();
+                let mut got = Dictionary::default();
+                let config = CssLineBreakConfig {
+                    lang,
+                    ..Default::default()
+                };
+                assert_eq!(
+                    css_breaks(text, config, &mut got),
+                    prior_css_breaks(text, config, &mut expected)
+                );
+                assert_eq!(got.calls, expected.calls);
+            }
+        }
+    }
+
+    #[test]
+    fn output_abi_limit() {
+        for text in ["@กข_ค🙂".to_owned(), "@ก_🙂@".repeat(513)] {
+            let (p, old) = projection(&text);
+            let rows = p.original.rows.len();
+            let dense = p.visible.break_indices().len();
+            // One run crosses only the row limit, the other only the dense limit.
+            let limit = if dense == 0 { rows - 1 } else { rows };
+            assert_ne!(rows > limit, dense > limit);
+            let data = [
+                0,
+                1,
+                2,
+                3,
+                4,
+                p.visible.text.len() - 1,
+                p.visible.text.len(),
+                usize::MAX,
+            ];
+            let expected = data.map(|b| old[p.visible.index(b)]);
+            for max in [limit, rows.max(dense), u32::MAX as usize] {
+                let mut got = data;
+                p.original.restore(&p.visible, &mut got, max);
+                assert_eq!(got, expected);
+            }
+        }
+    }
+
+    #[test]
+    fn output_lower_bound() {
+        // Every length, including odd sizes. End is distinct from every row.
+        let mut count = 0usize;
+        for n in 0..=1024 {
+            let rows: Vec<_> = (0..n as u64)
+                .map(|i| ((3 * i) << 32) | (i * 5 + 2))
+                .collect();
+            let mut data: Vec<u64> = (0..=3 * n as u64 + 1).collect();
+            let end = (n * 5 + 17) as u64;
+            for chunk in data.chunks_mut(OUTPUT_WINDOW) {
+                assert_eq!(
+                    laser_line::restore_offsets(&rows, &[], end, chunk).unwrap() as usize,
+                    chunk.len()
+                );
+            }
+            for (byte, got) in data.into_iter().enumerate() {
+                let i = byte.div_ceil(3);
+                assert_eq!(
+                    got,
+                    if i < n { (5 * i + 2) as u64 } else { end },
+                    "length {n} byte {byte}"
+                );
+                count += 1;
+            }
+        }
+        // A short loop cap can pass the normal small-flow cases. Exercise
+        // the generic K slice with a larger unindexed set directly.
+        let n = 131_073u64;
+        let rows: Vec<u64> = (0..n).map(|i| (i << 32) | i).collect();
+        let mut data = [0, 1, 2, 3, n / 2 - 1, n / 2, n - 2, n - 1, n, u64::MAX];
+        let expected = data.map(|b| b.min(n));
+        assert_eq!(
+            laser_line::restore_offsets(&rows, &[], n, &mut data).unwrap(),
+            10
+        );
+        assert_eq!(data, expected);
+        println!("{count} lower bound comparisons");
+    }
+}

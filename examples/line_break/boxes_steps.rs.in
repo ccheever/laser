@@ -1,0 +1,428 @@
+use super::*;
+use crate::items::ItemKind;
+
+fn nested(direction: Direction, culled: bool) -> Prepared {
+    boxed(direction, culled, 25, "W אבג 世")
+}
+
+fn boxed(direction: Direction, culled: bool, depth: u32, text: &str) -> Prepared {
+    let mut items = Items::default();
+    let node = |index| NodeKey {
+        index,
+        generation: 2,
+    };
+    for index in 0..depth {
+        items.push(
+            ItemKind::InlineBoxStart {
+                node: node(index),
+                direction,
+                continuation: false,
+                padding_start: LayoutUnit::from_raw(9 + index as i32),
+                border_start: LayoutUnit::from_raw(4),
+                margin_start: LayoutUnit::from_raw(-13),
+                vertical_align: if depth == 7 {
+                    VerticalAlign::Super
+                } else {
+                    VerticalAlign::Baseline
+                },
+                paint_only: culled && index % 3 == 1,
+            },
+            0..0,
+            0,
+        );
+    }
+    items.push_text(text, 0, 0);
+    for index in (0..depth).rev() {
+        items.push(
+            ItemKind::InlineBoxEnd {
+                node: node(index),
+                padding_end: LayoutUnit::from_raw(23),
+                border_end: LayoutUnit::from_raw(8),
+                margin_end: LayoutUnit::from_raw(-61),
+            },
+            text.len()..text.len(),
+            0,
+        );
+    }
+    Prepared::new(
+        &items,
+        &[TextStyle {
+            letter_spacing: LayoutUnit::from_raw(1),
+            ..Default::default()
+        }],
+        Settings {
+            direction,
+            ..Default::default()
+        },
+        &mut DeterministicShaper { em: 8.75 },
+    )
+    .unwrap()
+}
+
+fn walk_ancestors(p: &Prepared, first_window: usize, bound: usize) -> (Line, usize, usize, usize) {
+    let mut job = PaintJob::new(
+        p.as_ref(),
+        0,
+        p.breaks.last().unwrap(),
+        LayoutUnit::ZERO,
+        0.,
+        2000.,
+    );
+    let mut shaper = DeterministicShaper { em: 8.75 };
+    let mut spent = 0;
+    while !matches!(job.phase, Phase::EmitBox { .. }) {
+        if !job.find_ends(p.as_ref()) {
+            assert_ne!(job.step(p.as_ref(), &mut shaper), Poll::Ready(true));
+        }
+        spent += 1;
+        assert!(spent < 5000);
+    }
+    let mut left = first_window;
+    loop {
+        assert!(!job.find_ends(p.as_ref()));
+        let before = left;
+        left -= 1;
+        let finished = job.step_batch(p.as_ref(), &mut shaper, &mut left);
+        spent += before - left;
+        assert!(spent < 10000);
+        assert_ne!(finished, Poll::Pending);
+        if finished == Poll::Ready(true) {
+            break;
+        }
+        if left == 0 {
+            left = bound;
+        }
+    }
+    let (line, _) = job.finish(p.as_ref());
+    (line, spent, job.piece_steps, job.alignment_lookups)
+}
+
+#[test]
+fn a_credit_can_end_after_any_of_twenty_five_ancestors() {
+    for direction in [Direction::Ltr, Direction::Rtl] {
+        for culled in [false, true] {
+            let p = nested(direction, culled);
+            let reference = walk_ancestors(&p, 1, 1);
+            assert!(reference.0.pieces.len() >= 25);
+            assert_eq!(reference.3, 25);
+            for cut in 1..=26 {
+                assert_eq!(walk_ancestors(&p, cut, STEPS_PER_CHARGE), reference);
+            }
+        }
+    }
+}
+
+fn check_observations(p: &Prepared, window: usize) {
+    let mut job = PaintJob::new(
+        p.as_ref(),
+        0,
+        p.breaks.last().unwrap(),
+        LayoutUnit::ZERO,
+        0.,
+        2000.,
+    );
+    let mut shaper = DeterministicShaper { em: 8.75 };
+    let boxes = &p.itemization.boxes;
+    let mut visited = 0;
+    while !matches!(job.phase, Phase::Attach) {
+        let Phase::ObserveBox { cell, .. } = job.phase else {
+            assert_eq!(job.step(p.as_ref(), &mut shaper), Poll::Ready(false));
+            continue;
+        };
+        let mut left = window - 1;
+        assert_eq!(
+            job.step_batch(p.as_ref(), &mut shaper, &mut left),
+            Poll::Ready(false)
+        );
+        visited += window - left;
+        let slot = &job.slots[cell - job.start];
+        let mut key = slot.member.unwrap().get() - 1;
+        let mut index = p.itemization.context(cell).unwrap();
+        let mut opening = None;
+        loop {
+            assert_eq!(job.pieces.index(key), index);
+            let bx = &boxes[index];
+            if !bx.culled && bx.cells.start.max(job.start) == cell {
+                opening = core::num::NonZeroUsize::new(index + 1);
+            }
+            // The link above the suspended child can still be unresolved.
+            if let Phase::ObserveBox {
+                child,
+                index: pending,
+                ..
+            } = job.phase
+            {
+                if child == key {
+                    assert_eq!(bx.parent, Some(pending));
+                    break;
+                }
+            }
+            key = job.pieces.checked_parent(boxes, key);
+            if let Some(parent) = bx.parent {
+                index = parent;
+            } else {
+                assert!(matches!(job.phase, Phase::Observe));
+                assert_eq!(key, u32::MAX);
+                break;
+            }
+        }
+        assert_eq!(slot.opening_box, opening);
+    }
+    let mut expected = 0;
+    for i in 0..job.order.len() {
+        let cell = job.order.get(i).unwrap();
+        let mut cursor = p.itemization.context(cell);
+        let mut key = job.slots[cell - job.start].member.map(|v| v.get() - 1);
+        while let Some(index) = cursor {
+            assert_eq!(job.pieces.index(key.unwrap()), index);
+            key = Some(job.pieces.checked_parent(boxes, key.unwrap()));
+            cursor = boxes[index].parent;
+            expected += 1;
+        }
+        assert_eq!(key.unwrap_or(u32::MAX), u32::MAX);
+    }
+    assert_eq!(visited, expected);
+    assert!(expected > 0);
+}
+
+#[test]
+fn preserve_innermost_and_outermost_opening_across_windows() {
+    let mut p = nested(Direction::Ltr, false);
+    // Two windows with eligible openings, then nine outer culled boxes.
+    let core = alloc::rc::Rc::get_mut(&mut p.core).unwrap();
+    for bx in &mut core.itemization.boxes[..9] {
+        bx.culled = true;
+    }
+    for window in 1..=9 {
+        check_observations(&p, window);
+    }
+}
+
+#[test]
+fn fresh_child_can_resume_into_an_existing_parent() {
+    let mut items = Items::default();
+    for (index, start, end) in [(0, 0, None), (1, 0, Some(1)), (2, 1, Some(2))] {
+        items.push(
+            ItemKind::InlineBoxStart {
+                node: NodeKey {
+                    index,
+                    generation: 4,
+                },
+                direction: Direction::Ltr,
+                continuation: index == 2,
+                padding_start: LayoutUnit::ZERO,
+                border_start: LayoutUnit::ZERO,
+                margin_start: LayoutUnit::ZERO,
+                vertical_align: VerticalAlign::Baseline,
+                paint_only: false,
+            },
+            start..start,
+            0,
+        );
+        if let Some(end) = end {
+            items.push_text("A", start, 0);
+            items.push(
+                ItemKind::InlineBoxEnd {
+                    node: NodeKey {
+                        index,
+                        generation: 4,
+                    },
+                    padding_end: LayoutUnit::ZERO,
+                    border_end: LayoutUnit::ZERO,
+                    margin_end: LayoutUnit::ZERO,
+                },
+                end..end,
+                0,
+            );
+        }
+    }
+    items.push(
+        ItemKind::InlineBoxEnd {
+            node: NodeKey {
+                index: 0,
+                generation: 4,
+            },
+            padding_end: LayoutUnit::ZERO,
+            border_end: LayoutUnit::ZERO,
+            margin_end: LayoutUnit::ZERO,
+        },
+        2..2,
+        0,
+    );
+    let p = Prepared::new(
+        &items,
+        &[TextStyle::default()],
+        Settings::default(),
+        &mut DeterministicShaper { em: 8.75 },
+    )
+    .unwrap();
+    assert_eq!(p.itemization.context(0), Some(1));
+    assert_eq!(p.itemization.context(1), Some(2));
+    let mut shaper = DeterministicShaper { em: 8.75 };
+    let mut fast = cells::tests::before_emit(&p, &mut shaper);
+    let mut slow = cells::tests::before_emit(&p, &mut shaper);
+    for row in 1..=2 {
+        let mut left = 127;
+        fast.steps += 1;
+        assert_eq!(
+            fast.step_batch(p.as_ref(), &mut shaper, &mut left),
+            Poll::Ready(false)
+        );
+        assert_eq!(fast.visual_cursor, row);
+        assert_eq!(left, 123);
+        for _ in left..128 {
+            slow.steps += 1;
+            assert_eq!(slow.step(p.as_ref(), &mut shaper), Poll::Ready(false));
+        }
+        cells::tests::compare_at_cut(&fast, &slow);
+    }
+    for window in 1..=3 {
+        check_observations(&p, window);
+    }
+}
+
+#[test]
+fn repeating_a_full_observation_window_keeps_the_graph_and_output() {
+    let p = nested(Direction::Ltr, true);
+    let run = |duplicate| {
+        let mut job = PaintJob::new(
+            p.as_ref(),
+            0,
+            p.breaks.last().unwrap(),
+            LayoutUnit::ZERO,
+            0.,
+            2000.,
+        );
+        let mut shaper = DeterministicShaper { em: 8.75 };
+        while !matches!(job.phase, Phase::ObserveBox { .. }) {
+            assert_eq!(job.step(p.as_ref(), &mut shaper), Poll::Ready(false));
+        }
+        if duplicate {
+            let Phase::ObserveBox { cell, index, child, depth } = job.phase else {
+                unreachable!()
+            };
+            let mut left = 7;
+            assert_eq!(
+                job.step_batch(p.as_ref(), &mut shaper, &mut left),
+                Poll::Ready(false)
+            );
+            assert_eq!(left, 0);
+            job.phase = Phase::ObserveBox { cell, index, child, depth };
+        }
+        loop {
+            let mut budget = Budget::new(1);
+            if let Poll::Ready((line, _)) = job.poll(p.as_ref(), &mut shaper, &mut budget) {
+                break (line, job.piece_steps);
+            }
+        }
+    };
+    let (normal, steps) = run(false);
+    let (duplicated, more) = run(true);
+    assert_eq!(duplicated, normal);
+    assert_eq!(more, steps + 8);
+}
+
+#[test]
+fn boxed_runs_preserve_every_visual_cut_and_final_fragments() {
+    for depth in [1, 2, 4, 7, 8, 9] {
+        for (direction, culled, text) in [
+            (Direction::Ltr, false, "abcdefghijk"),
+            (Direction::Rtl, true, "W אבג 世abcd"),
+            (Direction::Ltr, true, "ab\u{ad}c\tde אבג"),
+        ] {
+            let p = boxed(direction, culled, depth, text);
+            let mut shaper = DeterministicShaper { em: 8.75 };
+            for cut in 1..=96 {
+                let mut fast = cells::tests::before_emit(&p, &mut shaper);
+                let mut slow = cells::tests::before_emit(&p, &mut shaper);
+                if direction == Direction::Rtl {
+                    for job in [&mut fast, &mut slow] {
+                        job.leading_end = 3;
+                        job.justification_edges = Some([24.25, 78.875]);
+                        let i = job.order.get(1).unwrap();
+                        job.selection_extension = Some((
+                            LineSelectionExtension {
+                                source: p.flow.source(i),
+                                advance: LayoutUnit::from_raw(-33),
+                            },
+                            LayoutUnit::ZERO,
+                        ));
+                    }
+                }
+                // Exercise a trimmed slot and a spill between complete rows.
+                if culled && direction == Direction::Ltr {
+                    for job in [&mut fast, &mut slow] {
+                        job.slots[1].glyphs.clear();
+                        let glyphs = &mut job.slots[0].glyphs;
+                        glyphs.push(glyphs[0]);
+                        let reused = &mut job.slots[3].glyphs;
+                        let first = reused[0];
+                        reused.push(first);
+                        reused.clear();
+                        reused.push(first);
+                    }
+                }
+                let mut left = cut;
+                for _ in 0..1000 {
+                    let before = left;
+                    left -= 1;
+                    fast.steps += 1;
+                    let done = fast.step_batch(p.as_ref(), &mut shaper, &mut left);
+                    if !culled && fast.steps == before - left && cut == 96 {
+                        let count = if depth <= 8 { 8 } else { 1 };
+                        assert_eq!(fast.visual_cursor, count, "depth {depth}");
+                    }
+                    let mut reference = Poll::Ready(false);
+                    for _ in left..before {
+                        assert_eq!(reference, Poll::Ready(false));
+                        slow.steps += 1;
+                        reference = slow.step(p.as_ref(), &mut shaper);
+                    }
+                    assert_eq!(done, reference);
+                    assert_ne!(done, Poll::Pending);
+                    cells::tests::compare_at_cut(&fast, &slow);
+                    assert_eq!(fast.piece_steps, slow.piece_steps);
+                    assert_eq!(fast.alignment_lookups, slow.alignment_lookups);
+                    if done == Poll::Ready(true) {
+                        break;
+                    }
+                    if left == 0 {
+                        left = STEPS_PER_CHARGE;
+                    }
+                }
+                assert!(matches!(fast.phase, Phase::Cleanup) && fast.slots.is_empty());
+                assert_eq!(fast.finish(p.as_ref()), slow.finish(p.as_ref()));
+            }
+        }
+    }
+}
+
+#[test]
+fn dropping_a_partly_painted_run_retires_the_same_work() {
+    let p = boxed(Direction::Ltr, true, 2, "abcdefghijklmnopqrst");
+    for cut in 1..=100 {
+        let abandon = |batch| {
+            let arena = exact_layout::FragmentArena::default();
+            let mut shaper = DeterministicShaper { em: 8.75 };
+            let mut job = cells::tests::before_emit(&p, &mut shaper);
+            job.releases = Some(arena.clone());
+            let mut left = cut;
+            while left != 0 {
+                left -= 1;
+                let r = if batch {
+                    job.step_batch(p.as_ref(), &mut shaper, &mut left)
+                } else {
+                    job.step(p.as_ref(), &mut shaper)
+                };
+                assert_eq!(r, Poll::Ready(false));
+            }
+            drop(job);
+            let mut queue = arena.release_queue();
+            let steps = queue.drain(1000);
+            assert!(steps > 0 && queue.is_empty());
+            assert_eq!(queue.drain(1), 0);
+            steps
+        };
+        assert_eq!(abandon(true), abandon(false));
+    }
+}

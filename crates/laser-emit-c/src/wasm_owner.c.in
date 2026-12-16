@@ -1,0 +1,75 @@
+/* @ref LLP 0043.033.001#state-machine
+ * One private state per instance. Only offsets into the exchange
+ * allocation may be passed by the cooperative host. */
+static @State *@session;
+static uint8_t *@exchange;
+static uint32_t @capacity;
+_Static_assert(sizeof(void *) == 4 && _Alignof(@State) <= 16, "wasm32 session layout");
+
+uint32_t $begin(uint32_t count) {
+    if (@session) return 2;
+    size_t bytes = @size(count);
+    if (!bytes || bytes > INT32_MAX) return 3;
+    @State *s = laserrt_alloc(bytes);
+    if (!s) return 4;
+    memset(s, 0, bytes);
+    @begin(s, count);
+    @session = s;
+    return 0;
+}
+
+uint32_t $create(uint32_t i) {
+    if (!@session) return 1;
+    if (@session->poisoned) return 5;
+    return @create(@session, i);
+}
+
+uint32_t $destroy(uint32_t i) {
+    return @session ? @destroy(@session, i) : 1;
+}
+
+uint32_t $restart(void) {
+    if (!@session) return 1;
+    @clear(@session);
+    @begin(@session, @session->count);
+    return 0;
+}
+
+uint32_t $end(void) {
+    if (@session) {
+        @clear(@session);
+        if (@exchange) laserrt_release(@exchange);
+        laserrt_release(@session);
+        @session = NULL;
+        @exchange = NULL;
+        @capacity = 0;
+    }
+    return 0;
+}
+
+uint32_t $reserve(uint32_t n) {
+    if (!@session) return 1;
+    if (@session->poisoned) return 5;
+    if (n > INT32_MAX) return 3;
+    if (n <= @capacity) return 0;
+    size_t available;
+    uint8_t *p = laserrt_resize(@exchange, @capacity, n, n, &available);
+    if (!p) return 4;
+    memset(p + @capacity, 0, n - @capacity);
+    @exchange = p;
+    @capacity = n;
+    return 0;
+}
+
+uint32_t $base(void) { return (uintptr_t)@exchange; }
+
+/* @ref LLP 0043.033.002#checked-exchange
+ * Validate spans before computing pointers, including empty slices.
+ * The result is nonempty, so any call forming pointers has storage. */
+static inline bool @span(uint32_t at, uint32_t n, uint32_t stride, uint32_t align) {
+    return at % align == 0 && at <= @capacity && n <= (@capacity - at) / stride;
+}
+
+static inline bool @apart(uint32_t a, uint32_t an, uint32_t b, uint32_t bn) {
+    return an == 0 || bn == 0 || a + an <= b || b + bn <= a;
+}

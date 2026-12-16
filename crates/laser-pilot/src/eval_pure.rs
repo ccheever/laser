@@ -6,6 +6,34 @@ use laser_syntax::{BinOp, UnaryOp};
 
 use crate::{ExecOutcome, PilotState, PilotTrap, Val};
 
+// @ref LLP 0043.025.010#construction — use the executing module's
+// tags at every level. The row shape check bounds construction depth.
+pub(super) fn default_val_for_ty(module: &IrModule, ty: Ty) -> Val {
+    match ty {
+        Ty::Scalar(ScalarTy::Bool) => Val::Bool(false),
+        Ty::Scalar(ScalarTy::F32 | ScalarTy::F64) => Val::Float(0.0),
+        Ty::Scalar(ScalarTy::Unit) => Val::Unit,
+        Ty::Scalar(_) => Val::Int(0),
+        Ty::Record(rid) => {
+            let r = module.record(rid);
+            Val::Record(
+                rid,
+                r.fields.iter().map(|f| default_val_for_ty(module, f.ty)).collect(),
+            )
+        }
+        Ty::FixedArray { elem, len } => {
+            if elem == ScalarTy::U8 {
+                Val::Bytes(vec![0u8; len as usize])
+            } else {
+                Val::Slice(vec![default_val_for_ty(module, Ty::Scalar(elem)); len as usize])
+            }
+        }
+        Ty::V128U8 => Val::V128([0u8; 16]),
+        Ty::V256U8 => Val::V256([0u8; 32]),
+        _ => Val::Unit,
+    }
+}
+
 pub(crate) fn check_int_bounds(val: i128, ty: Ty) -> Result<i128, PilotTrap> {
     if let Ty::Scalar(s) = ty {
         if let Some((lo, hi)) = s.bounds() {
@@ -20,11 +48,11 @@ pub(crate) fn check_int_bounds(val: i128, ty: Ty) -> Result<i128, PilotTrap> {
 }
 
 pub(crate) fn wrap_int(val: i128, ty: Ty) -> i128 {
-    match ty {
+    match ty.representation() {
         Ty::Scalar(ScalarTy::U8) => (val as u8) as i128,
         Ty::Scalar(ScalarTy::U32) => (val as u32) as i128,
         Ty::Scalar(ScalarTy::I32) => (val as i32) as i128,
-        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => (val as u64) as i128,
+        Ty::Scalar(ScalarTy::U64) => (val as u64) as i128,
         Ty::Scalar(ScalarTy::I64) => (val as i64) as i128,
         _ => val,
     }
@@ -71,7 +99,7 @@ pub(crate) fn eval_binop(op: BinOp, lv: Val, rv: Val, ty: Ty) -> Result<Val, Pil
             BinOp::BitOr => Ok(Val::Int(wrap_int(a | b, ty))),
             BinOp::BitXor => Ok(Val::Int(wrap_int(a ^ b, ty))),
             BinOp::Shl => {
-                let (mask, ua) = match ty {
+                let (mask, ua) = match ty.representation() {
                     Ty::Scalar(ScalarTy::U8) => (7u32, (a as u8) as u64),
                     Ty::Scalar(ScalarTy::U32 | ScalarTy::I32) => (31u32, (a as u32) as u64),
                     _ => (63u32, a as u64),
@@ -80,7 +108,7 @@ pub(crate) fn eval_binop(op: BinOp, lv: Val, rv: Val, ty: Ty) -> Result<Val, Pil
                 Ok(Val::Int(wrap_int((ua.wrapping_shl(sh)) as i128, ty)))
             }
             BinOp::Shr => {
-                let (mask, ua) = match ty {
+                let (mask, ua) = match ty.representation() {
                     Ty::Scalar(ScalarTy::U8) => (7u32, (a as u8) as u64),
                     Ty::Scalar(ScalarTy::U32 | ScalarTy::I32) => (31u32, (a as u32) as u64),
                     _ => (63u32, a as u64),
@@ -90,6 +118,19 @@ pub(crate) fn eval_binop(op: BinOp, lv: Val, rv: Val, ty: Ty) -> Result<Val, Pil
             }
             _ => Err(PilotTrap::Unsupported(format!("int op {op:?}"))),
         },
+        // @ref LLP 0038.004#narrowing — Val stores both widths as f64.
+        // Round each binary32 result before its next use.
+        (Val::Float(a), Val::Float(b)) if ty == Ty::Scalar(ScalarTy::F32) => {
+            let (x, y) = (a as f32, b as f32);
+            let value = match op {
+                BinOp::Add => x + y,
+                BinOp::Sub => x - y,
+                BinOp::Mul => x * y,
+                BinOp::Div => x / y,
+                _ => return Err(PilotTrap::Unsupported(format!("float op {op:?}"))),
+            };
+            Ok(Val::Float(f64::from(value)))
+        }
         (Val::Float(a), Val::Float(b)) => match op {
             BinOp::Add => Ok(Val::Float(a + b)),
             BinOp::Sub => Ok(Val::Float(a - b)),
@@ -104,6 +145,9 @@ pub(crate) fn eval_binop(op: BinOp, lv: Val, rv: Val, ty: Ty) -> Result<Val, Pil
             _ => Err(PilotTrap::Unsupported(format!("float op {op:?}"))),
         },
         (Val::Bool(a), Val::Bool(b)) => match op {
+            BinOp::BitAnd => Ok(Val::Bool(a & b)),
+            BinOp::BitOr => Ok(Val::Bool(a | b)),
+            BinOp::BitXor => Ok(Val::Bool(a ^ b)),
             BinOp::Eq => Ok(Val::Bool(a == b)),
             BinOp::Ne => Ok(Val::Bool(a != b)),
             _ => Err(PilotTrap::Unsupported(format!("bool op {op:?}"))),
@@ -146,6 +190,7 @@ pub(crate) fn eval_pure_expr_with_site(
         PureExpr::Local(lid, _, _) => Ok(env[lid.0 as usize].clone()),
         PureExpr::ResultVal(_, _) => Ok(result_val.cloned().unwrap_or(Val::Unit)),
         PureExpr::SliceLen { slice, .. } => match &env[slice.0 as usize] {
+            Val::View(v) => Ok(Val::Int(v.len() as i128)),
             Val::Slice(v) => Ok(Val::Int(v.len() as i128)),
             Val::Bytes(b) => Ok(Val::Int(b.len() as i128)),
             _ => Ok(Val::Int(0)),
@@ -162,6 +207,8 @@ pub(crate) fn eval_pure_expr_with_site(
             ..
         } => {
             let n = match eval_pure_expr_with_site(module, expr, f, env, None, trap_site)? {
+                // Mirror the native conversion of C11 _Bool to an integer.
+                Val::Bool(v) if *sign_ext_bits == 0 => i128::from(v),
                 Val::Int(n) => n,
                 other => return Err(PilotTrap::Unsupported(format!("expected int, got {other:?}"))),
             };
@@ -170,11 +217,11 @@ pub(crate) fn eval_pure_expr_with_site(
             } else if *sign_ext_bits == 16 {
                 ((n as u16) as i16) as i128
             } else {
-                match to {
+                match to.representation() {
                     ScalarTy::U8 => (n as u8) as i128,
                     ScalarTy::U32 => (n as u32) as i128,
                     ScalarTy::I32 => (n as i32) as i128,
-                    ScalarTy::U64 | ScalarTy::Usize => (n as u64) as i128,
+                    ScalarTy::U64 => (n as u64) as i128,
                     ScalarTy::I64 => (n as i64) as i128,
                     _ => n,
                 }
@@ -211,15 +258,11 @@ pub(crate) fn eval_pure_expr_with_site(
             Ok(Val::Sum(*sum, *variant, vs))
         }
         PureExpr::FixedZero { elem, len, .. } => {
-            if *elem == ScalarTy::U8 {
+            if *elem == Ty::Scalar(ScalarTy::U8) {
                 Ok(Val::Bytes(vec![0u8; *len as usize]))
             } else {
-                let zero = match elem {
-                    ScalarTy::Bool => Val::Bool(false),
-                    ScalarTy::F32 | ScalarTy::F64 => Val::Float(0.0),
-                    _ => Val::Int(0),
-                };
-                Ok(Val::Slice(vec![zero; *len as usize]))
+                let value = default_val_for_ty(module, *elem);
+                Ok(Val::Slice(vec![value; *len as usize]))
             }
         }
         PureExpr::Unary {
@@ -238,11 +281,11 @@ pub(crate) fn eval_pure_expr_with_site(
                 }),
                 (UnaryOp::Neg, Val::Float(x)) => Ok(Val::Float(-x)),
                 (UnaryOp::BitNot, Val::Int(n)) => {
-                    let res = match ty {
+                    let res = match ty.representation() {
                         Ty::Scalar(ScalarTy::U8) => (!(n as u8)) as i128,
                         Ty::Scalar(ScalarTy::U32) => (!(n as u32)) as i128,
                         Ty::Scalar(ScalarTy::I32) => (!(n as i32)) as i128,
-                        Ty::Scalar(ScalarTy::U64 | ScalarTy::Usize) => (!(n as u64)) as i128,
+                        Ty::Scalar(ScalarTy::U64) => (!(n as u64)) as i128,
                         Ty::Scalar(ScalarTy::I64) => (!(n as i64)) as i128,
                         _ => !n,
                     };
@@ -297,12 +340,8 @@ pub(crate) fn eval_pure_expr_with_site(
             if let Val::Sum(_, tag, fields) = sv {
                 if tag == *variant {
                     let mut env2 = env.to_vec();
-                    for (i, (bname, _)) in bindings.iter().enumerate() {
-                        if let Some(l) = f.locals.iter().rev().find(|l| l.name == *bname) {
-                            if let Some(fv) = fields.get(i) {
-                                env2[l.id.0 as usize] = fv.clone();
-                            }
-                        }
+                    for ((id, _), value) in bindings.iter().zip(fields) {
+                        env2[id.0 as usize] = value;
                     }
                     return eval_pure_expr_with_site(
                         module, body, f, &env2, result_val, trap_site,

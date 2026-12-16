@@ -1,0 +1,384 @@
+fn checked(row: RectSource) -> laser_line::InlineRect {
+    laser_line::publish_rect(&[row]).unwrap()
+}
+
+#[test]
+fn rectangle_edges_follow_child_and_cursor_follows_parent() {
+    let points = [
+        f64::NEG_INFINITY,
+        -1e130,
+        -33554432.,
+        -1.999,
+        -0.016,
+        -0.,
+        f64::from_bits(1),
+        0.015625,
+        1.998,
+        33554431.99,
+        1e130,
+        f64::INFINITY,
+    ];
+    for &left in &points {
+        for &right in &points {
+            for kind in [
+                RECT_OWN,
+                RECT_EMPTY,
+                RECT_CHILD,
+                RECT_TEXT,
+                RECT_ATOMIC,
+                RECT_MISSING,
+            ] {
+                for present in 0..4 {
+                    for part in 0..=2 {
+                        let pos = if kind == RECT_CHILD { 2 - part } else { part };
+                        let row = RectSource {
+                            left,
+                            right,
+                            kind,
+                            present,
+                            position: pos,
+                            final_position: 2,
+                            part,
+                            last_part: 2,
+                            style: 1 << 36,
+                            run_style: u64::MAX,
+                            baseline: -88,
+                            run_baseline: 97,
+                            atomic_x: 9,
+                            atomic_width: -14,
+                            top: -29,
+                            height: 41,
+                            removed: 0,
+                        };
+                        let r = checked(row);
+                        let x = unit(left, Rounding::Trunc);
+                        let width = (unit(right, Rounding::Trunc) - x).max(LayoutUnit::ZERO);
+                        assert_eq!(r.next, if pos == 2 { 0 } else { pos + 1 });
+                        let border = matches!(kind, RECT_OWN | RECT_EMPTY | RECT_CHILD);
+                        assert_eq!(
+                            r.edges & RECT_LEFT != 0,
+                            border && part == 0 && present & RECT_LEFT != 0
+                        );
+                        assert_eq!(
+                            r.edges & RECT_RIGHT != 0,
+                            border && part == 2 && present & RECT_RIGHT != 0
+                        );
+                        assert_eq!(r.edges & !3, 0);
+                        let from_run = matches!(kind, RECT_ATOMIC | RECT_MISSING);
+                        assert_eq!(
+                            (r.style, r.baseline),
+                            if from_run {
+                                (u64::MAX, 97)
+                            } else {
+                                (1 << 36, -88)
+                            }
+                        );
+                        if kind == RECT_ATOMIC {
+                            assert_eq!(
+                                (r.kind, r.x, r.width, r.top, r.height),
+                                (RECT_ATOMIC, 9, -14, -29, 41)
+                            );
+                        } else {
+                            assert_eq!(
+                                (r.kind, r.x, r.width, r.top, r.height),
+                                (
+                                    if kind == RECT_CHILD {
+                                        RECT_CHILD
+                                    } else {
+                                        RECT_OWN
+                                    },
+                                    x.raw(),
+                                    width.raw(),
+                                    0,
+                                    0
+                                )
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn removed_and_invalid_rectangles_are_distinct() {
+    let normal = RectSource {
+        kind: RECT_OWN,
+        ..RectSource::default()
+    };
+    assert_eq!(laser_line::publish_rect(&[]).unwrap().kind, 0);
+    assert_eq!(laser_line::publish_rect(&[normal; 2]).unwrap().kind, 0);
+    for row in [
+        RectSource { kind: 0, ..normal },
+        RectSource {
+            kind: RECT_SKIP,
+            ..normal
+        },
+        RectSource {
+            kind: RECT_CHILD,
+            part: 1,
+            ..normal
+        },
+        RectSource {
+            position: 1,
+            ..normal
+        },
+        RectSource {
+            present: 4,
+            ..normal
+        },
+        RectSource {
+            last_part: 1,
+            ..normal
+        },
+        RectSource {
+            left: f64::NAN,
+            ..normal
+        },
+        RectSource {
+            kind: RECT_ATOMIC,
+            right: f64::NAN,
+            ..normal
+        },
+    ] {
+        assert_eq!(checked(row).kind, 0);
+    }
+    let removed = RectSource {
+        kind: RECT_EMPTY,
+        removed: 1,
+        left: f64::NAN,
+        ..normal
+    };
+    assert_eq!(checked(removed).kind, RECT_SKIP);
+    let last = RectSource {
+        kind: RECT_TEXT,
+        position: u64::MAX - 1,
+        final_position: u64::MAX,
+        ..normal
+    };
+    assert_eq!(checked(last).next, u64::MAX);
+    assert_eq!(
+        checked(RectSource {
+            position: u64::MAX,
+            ..last
+        })
+        .next,
+        0
+    );
+}
+
+fn sample_box(index: u32, culled: bool) -> InlineBox {
+    InlineBox {
+        parent: None,
+        node: NodeKey {
+            index,
+            generation: 3,
+        },
+        align: exact_layout::VerticalAlign::Baseline,
+        style: 9,
+        direction: Direction::Ltr,
+        cells: 0..1,
+        boundaries: [true, true],
+        edges: [InlineEdge::default(); 2],
+        culled,
+    }
+}
+
+fn member_piece(box_index: usize, removed: bool) -> Piece {
+    Piece {
+        box_index,
+        has_content: !removed,
+        removed,
+        present: [true, true],
+        left: 1.,
+        right: 2.,
+        baseline: LayoutUnit::from_raw(-83),
+        fragments: vec![],
+        fragment: None,
+        runs: vec![],
+        descendant_fragments: HashSet::new(),
+        last_visual: usize::MAX,
+    }
+}
+
+#[test]
+fn skipped_members_do_not_recurse_or_charge_extra_steps() {
+    let boxes = [sample_box(9, true), sample_box(10, false)];
+    let mut p = Pieces::default();
+    for _ in 0..32768 {
+        p.members.push(member_piece(0, true));
+    }
+    p.members.push(member_piece(1, false));
+    let r = p.next(&boxes, &[]).unwrap();
+    assert_eq!(
+        (r.node, r.edges, r.width.raw()),
+        (boxes[1].node, [true, true], 64)
+    );
+    assert!(p.next(&boxes, &[]).is_none());
+}
+
+#[test]
+fn first_matching_atomic_uses_generation_and_missing_keeps_run_geometry() {
+    let boxes = [sample_box(1, true)];
+    let target = NodeKey {
+        index: 9,
+        generation: 22,
+    };
+    let unit = LayoutUnit::from_raw;
+    let make = |generation, x| PlacedAtomic {
+        node: NodeKey {
+            generation,
+            ..target
+        },
+        source: 0..1,
+        inline: unit(x),
+        top: unit(19),
+        size: LayoutSize {
+            width: unit(20),
+            height: unit(35),
+        },
+    };
+    let atomics = [make(21, 111), make(22, 222), make(22, 333)];
+    for count in [1, 3] {
+        let mut p = Pieces::default();
+        let mut piece = member_piece(0, false);
+        piece.runs.push(Run {
+            item: 0,
+            leaf: Leaf::Atomic(target),
+            level: None,
+            left: 3.,
+            right: 5.,
+            baseline: unit(77),
+            style: 42,
+        });
+        p.members.push(piece);
+        let r = p.next(&boxes, &atomics[..count]).unwrap();
+        assert_eq!(
+            (r.style, r.baseline, r.edges, r.extent_of),
+            (42, unit(77), [false, false], None)
+        );
+        assert_eq!(
+            (r.inline.raw(), r.width.raw(), r.atomic),
+            if count == 1 {
+                (192, 128, None)
+            } else {
+                (222, 20, Some([unit(19), unit(35)]))
+            }
+        );
+        assert!(p.next(&boxes, &[]).is_none());
+    }
+}
+
+#[test]
+fn dense_children_keep_identity_across_growth_and_stable_sort() {
+    let mut boxes = vec![
+        sample_box(0, true),
+        sample_box(1, false),
+        sample_box(2, false),
+    ];
+    boxes[2].style = 432;
+    boxes[1].cells = 2..3;
+    boxes[2].cells = 2..3;
+    let mut p = Pieces::default();
+    // Members 0,1,2 are paragraph boxes 2,1,0.
+    let mut child = member_piece(2, false);
+    child.fragments.push([1., 2.]);
+    child.fragment = Some([0., 0.5]);
+    p.members.push(child);
+    p.members.push(member_piece(1, false));
+    p.members.push(member_piece(0, false));
+    p.indices.extend([(2, 0), (1, 1), (0, 2)]);
+    let child_key = 0;
+    let sibling_key = 1;
+    for (i, leaf) in [
+        Leaf::Box(sibling_key, 0),
+        Leaf::Box(child_key, 0),
+        Leaf::Box(child_key, 1),
+        Leaf::Box(child_key, 0),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        p.leaf(2, Some(leaf), 7, None, [7., 8.], i + 1, LayoutUnit::ZERO, 0);
+    }
+    assert_eq!(p.members[2].runs.len(), 3);
+    for i in 3..1024 {
+        boxes.push(sample_box(i as u32, false));
+        p.members.push(member_piece(i, false));
+    }
+    p.cursor = (2, 0);
+    for (ordinal, (index, x, width, edges)) in [
+        (2, 0, 32, [false, true]),
+        (1, 64, 64, [true, true]),
+        (2, 64, 64, [true, false]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let r = p.next(&boxes, &[]).unwrap();
+        assert_eq!(r.node, boxes[0].node);
+        assert_eq!(
+            (r.extent_of, r.style, r.baseline),
+            (
+                Some(boxes[index].node),
+                boxes[index].style,
+                LayoutUnit::from_raw(-83)
+            )
+        );
+        assert_eq!((r.inline.raw(), r.width.raw(), r.edges), (x, width, edges));
+        assert_eq!(
+            p.cursor,
+            if ordinal == 2 {
+                (3, 0)
+            } else {
+                (2, ordinal + 1)
+            }
+        );
+    }
+}
+
+#[test]
+fn neighbors_of_unit_thresholds_saturate_after_truncation() {
+    for t in [
+        1.0_f64 / 64.,
+        -1. / 64.,
+        33554432.,
+        -33554432.,
+        i32::MAX as f64 / 64.,
+    ] {
+        for left in [t.next_down(), t, t.next_up()] {
+            for right in [0., left.next_up(), left.next_down(), f64::MAX] {
+                let r = checked(RectSource {
+                    left,
+                    right,
+                    kind: RECT_OWN,
+                    ..RectSource::default()
+                });
+                let x = unit(left, Rounding::Trunc);
+                let w = (unit(right, Rounding::Trunc) - x).max(LayoutUnit::ZERO);
+                assert_eq!((r.kind, r.x, r.width), (RECT_OWN, x.raw(), w.raw()));
+            }
+        }
+    }
+}
+
+#[test]
+fn culled_walk_cannot_create_owned_fragments() {
+    let mut p = Pieces::default();
+    p.members.push(member_piece(0, true));
+    p.nodes.push(LineBox {
+        parent: u32::MAX,
+        culled: 1,
+        ..LineBox::default()
+    });
+    p.adjacent.push(0);
+    for visual in 1..=16 {
+        let path = p.path(0, 0, visual, None, false, true, [0., 3.], 1);
+        path.place(&mut p, 0, Some(LayoutUnit::ZERO));
+        assert!(p.members[0].fragments.is_empty());
+        assert!(p.members[0].fragment.is_none());
+    }
+    p.members[0].left = f64::NAN;
+    assert!(p.next(&[sample_box(1, true)], &[]).is_none());
+}

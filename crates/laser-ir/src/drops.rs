@@ -72,12 +72,24 @@ fn rewrite_block(
     live: &mut Vec<LocalId>,
     loop_scope_depth: &[usize],
 ) -> Vec<IrStmt> {
+    rewrite_with_guard(stmts, locals, defs, live, loop_scope_depth, &mut 0)
+}
+
+fn rewrite_with_guard(
+    stmts: Vec<IrStmt>,
+    locals: &mut Vec<LocalDecl>,
+    defs: TypeDefs<'_>,
+    live: &mut Vec<LocalId>,
+    loop_scope_depth: &[usize],
+    guard_len: &mut usize,
+) -> Vec<IrStmt> {
     // A transfer can replace an outer owner with a newly scoped binding
     // without changing the stack length. Track identity across that move.
     let outer = live.clone();
     let mut out = Vec::with_capacity(stmts.len() + 4);
 
-    for stmt in stmts {
+    let boundary = *guard_len;
+    for (index, stmt) in stmts.into_iter().enumerate() {
         match stmt {
             IrStmt::ArenaNew {
                 dst,
@@ -373,6 +385,7 @@ fn rewrite_block(
             }
             IrStmt::While {
                 cond,
+                mut guard_len,
                 invariants,
                 decreases,
                 body,
@@ -381,9 +394,11 @@ fn rewrite_block(
                 let mut depths = loop_scope_depth.to_vec();
                 depths.push(live.len());
                 let mut body_live = live.clone();
-                let new_body = rewrite_block(body, locals, defs, &mut body_live, &depths);
+                let new_body =
+                    rewrite_with_guard(body, locals, defs, &mut body_live, &depths, &mut guard_len);
                 out.push(IrStmt::While {
                     cond,
+                    guard_len,
                     invariants,
                     decreases,
                     body: new_body,
@@ -433,6 +448,8 @@ fn rewrite_block(
                             is_mut: false,
                             is_param: false,
                             is_project: false,
+                            is_temp: true,
+                            field_snapshot: false,
                             mode: ParamMode::In,
                             span,
                         });
@@ -503,6 +520,9 @@ fn rewrite_block(
             }
             other => out.push(other),
         }
+        if index + 1 == boundary {
+            *guard_len = out.len();
+        }
     }
 
     if !block_terminates(&out) {
@@ -560,13 +580,14 @@ fn stmt_span(s: &IrStmt) -> Span {
         | IrStmt::SliceTail { span, .. }
         | IrStmt::SliceTake { span, .. }
         | IrStmt::FixedAsSlice { span, .. }
+        | IrStmt::ArenaAsSlice { span, .. }
         | IrStmt::SliceReadLe { span, .. }
         | IrStmt::V128LoadU { span, .. }
         | IrStmt::V128Or { span, .. }
         | IrStmt::V128AllAscii { span, .. }
         | IrStmt::ArenaNew { span, .. }
         | IrStmt::ArenaPush { span, .. }
-        | IrStmt::ArenaClear { span, .. }
+        | IrStmt::ArenaPop { span, .. } | IrStmt::ArenaClear { span, .. }
         | IrStmt::ArenaFill { span, .. }
         | IrStmt::ArenaGet { span, .. }
         | IrStmt::ArenaSet { span, .. }

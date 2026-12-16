@@ -108,7 +108,7 @@ fn assign_stmts(stmts: &mut [IrStmt], next_site: &mut u32) {
             | IrStmt::Fail { value, .. }
             | IrStmt::ArenaPush { value, .. }
             | IrStmt::PoolInsert { value, .. } => assign_expr(value, next_site),
-            IrStmt::ArenaClear { .. } => {}
+            IrStmt::ArenaPop { .. } | IrStmt::ArenaClear { .. } => {}
             IrStmt::ArenaFill { count, value, .. } => {
                 assign_expr(count, next_site);
                 assign_expr(value, next_site);
@@ -254,7 +254,8 @@ fn assign_stmts(stmts: &mut [IrStmt], next_site: &mut u32) {
                 }
                 assign_stmts(default, next_site);
             }
-            IrStmt::FixedAsSlice { .. }
+            IrStmt::ArenaAsSlice { .. }
+            | IrStmt::FixedAsSlice { .. }
             | IrStmt::DropLocal { .. }
             | IrStmt::Break(_)
             | IrStmt::Continue(_) => {}
@@ -337,7 +338,7 @@ fn collect_stmts(stmts: &[IrStmt], out: &mut Vec<u32>) {
             | IrStmt::Fail { value, .. }
             | IrStmt::ArenaPush { value, .. }
             | IrStmt::PoolInsert { value, .. } => collect_expr(value, out),
-            IrStmt::ArenaClear { .. } => {}
+            IrStmt::ArenaPop { .. } | IrStmt::ArenaClear { .. } => {}
             IrStmt::ArenaFill { count, value, .. } => {
                 collect_expr(count, out);
                 collect_expr(value, out);
@@ -472,7 +473,8 @@ fn collect_stmts(stmts: &[IrStmt], out: &mut Vec<u32>) {
                 }
                 collect_stmts(default, out);
             }
-            IrStmt::FixedAsSlice { .. }
+            IrStmt::ArenaAsSlice { .. }
+            | IrStmt::FixedAsSlice { .. }
             | IrStmt::DropLocal { .. }
             | IrStmt::Break(_)
             | IrStmt::Continue(_) => {}

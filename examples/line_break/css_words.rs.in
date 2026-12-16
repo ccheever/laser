@@ -1,0 +1,43 @@
+// @ref LLP 0038#css-break-kinds — one set of wire values for Rust and K.
+css_words! {
+    // @ref LLP 0038#walking-cluster-boundaries — low 10 bits hold
+    // history. Each count fits in a byte. Bit 15 tags a valid word.
+    NO_SCALAR = 1114112;
+    INVALID_EDGE = 5;
+    WALK_LIMIT = 32;
+    WALK_WAITING = 1024;
+    WALK_TOKENS = 16;
+    WALK_EDGES = 24;
+    WALK_VALID = 32768;
+
+    SKIP_BREAK = 0;
+    SOFT_BREAK = 1;
+    FORCED_BREAK = 2;
+    EMERGENCY_BREAK = 3;
+    END_BREAK = 4;
+
+    // Policy and context are separate arguments. Neither is a decision word.
+    NO_WRAP = 1;
+    BREAK_SPACES = 2;
+    ANYWHERE = 4;
+    TAILORED = 8;
+    LOOSE = 16;
+    STRICT = 32;
+    KEEP_ALL = 64;
+    BREAK_ALL = 128;
+    EMERGENCY = 256;
+
+    UAX = 1;
+    DICTIONARY = 2;
+
+    // @ref LLP 0038#language-runs — continue this language or finish its run.
+    SA_CLEAR = 0;
+    SA_PENDING = 1;
+    SKIP_DICTIONARY = 2;
+    ASK_DICTIONARY = 3;
+
+    // @ref LLP 0038#returning-to-paragraph-bytes — terminal action.
+    ALREADY_COMPLETE = 0;
+    FROM_ENTRY = 1;
+    FROM_LOOKAHEAD = 2;
+}

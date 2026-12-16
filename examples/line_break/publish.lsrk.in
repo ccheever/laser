@@ -1,0 +1,57 @@
+
+// @ref LLP 0038#mixed-paragraph-output — exclude X9 controls by
+// original class even if an earlier pass has changed the type.
+// Implicit levels are at most 126. The high bit means removed.
+fn visible_level(c, level: u32) -> u32:
+	facets no_gc
+	if c==BC_LRE or c==BC_RLE or c==BC_LRO or c==BC_RLO or c==BC_PDF or c==BC_BN: return 128
+	return level
+
+// A caller with no checkpoints only needs the visible levels.
+@export_abi
+fn publish_levels(original, implicit: Slice[u8], edit outbuf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if original.len>256 or original.len!=implicit.len or original.len!=outbuf.len: return false
+	for i in 0..<original.len:
+		let c=as_u32(original[i])
+		if i>=implicit.len or i>=outbuf.len: return false
+		let level=as_u32(implicit[i])
+		if c>BC_WS or level>126: return false
+		outbuf[i]=as_u8(visible_level(c:, level:))
+	return true
+
+record Published:
+	span: u32
+	points: u32
+
+// One plan byte per scalar. Class in bits 0..4, UTF-8 length minus
+// one in 5..6 and restart eligibility in 7. Each output carries the
+// visible level. Only checkpoint rows carry a nonzero byte end.
+@export_abi
+fn publish_mixed(plan, resolved, implicit: Slice[u8], base: u32, edit rows: Slice[u32]) -> Published:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=Published(span: 0, points: 0)
+	if base>1 or plan.len==0 or plan.len>256: return bad
+	if plan.len!=resolved.len or plan.len!=implicit.len or plan.len!=rows.len: return bad
+	var span=0
+	var points=0
+	for i in 0..<plan.len:
+		if i>=resolved.len or i>=implicit.len or i>=rows.len: return bad
+		let item=as_u32(plan[i])
+		let c=item&31
+		let level=as_u32(implicit[i])
+		if c>BC_WS or level>126: return bad
+		let extra=(item>>5)&3
+		if span>1020 or extra>3: return bad
+		span+=1+extra
+		var word=visible_level(c:, level:)
+		if (item&128)!=0:
+			if c!=BC_L and c!=BC_R and c!=BC_AL: return bad
+			let next=as_u32(resolved[i])
+			if next>BC_WS or points>=256: return bad
+			points+=1
+			word=word|(c<<8)|(next<<13)|(base<<18)|(span<<19)
+		rows[i]=word
+	return Published(span:, points:)

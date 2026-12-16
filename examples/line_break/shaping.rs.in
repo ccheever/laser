@@ -1,0 +1,219 @@
+// @ref LLP 0038#shaping-run-boundaries — stage one bounded
+// window. No shape request can retain the exclusive native loan.
+use super::{Flow, Paragraph, TextStyle, same_metrics, special};
+use crate::work::Work;
+
+const WINDOW: usize = 64;
+
+pub(super) struct Rows {
+    edges: Edges,
+    pub(super) data: [u32; WINDOW],
+}
+impl Default for Rows {
+    fn default() -> Self {
+        Self {
+            edges: Edges::default(),
+            data: [0; WINDOW],
+        }
+    }
+}
+
+#[cfg(test)]
+fn compact(carry: u32, rows: &mut [u32]) -> laser_line::ShapeStarts {
+    laser_line::shaping_starts(carry, rows).expect("shaping window")
+}
+
+macro_rules! paragraph_words {
+    ($($name:ident = $value:literal;)*) => {
+        $(#[allow(dead_code)] const $name:u32 = $value;)*
+    };
+}
+include!("shaping_words.rs.in");
+const _: () = assert!(SHAPE_FLAGS == SHAPE_EDGE | SHAPE_METRICS | SHAPE_ISOLATE);
+const _: () = assert!(SHAPE_INVALID > SHAPE_LIMIT && SHAPE_LIMIT >= WINDOW as u32);
+
+// Ignore coincident box edges together. A long stack of empty boxes
+// must not take a linear walk on one cell's charge.
+#[derive(Default)]
+struct Edges(usize);
+impl Edges {
+    #[inline]
+    fn split(&mut self, splits: &[usize], byte: usize) -> bool {
+        let tail = &splits[self.0..];
+        if tail.first().is_none_or(|&x| x > byte) {
+            return false;
+        }
+        let n = tail.partition_point(|&x| x <= byte);
+        self.0 += n;
+        tail[n - 1] == byte
+    }
+}
+
+// The first bad cell remains unread. If it would start a new run,
+// its predecessor can still refuse before that bad input is needed.
+#[cold]
+fn before_fault(
+    flow: &Flow,
+    styles: &[TextStyle],
+    bidi: &Paragraph,
+    at: usize,
+    open: Option<(usize, u8)>,
+) {
+    if let Some((from, level)) = open {
+        if special(&flow.cells[from])
+            || special(&flow.cells[at])
+            || (!bidi.levels.is_empty()
+                && bidi
+                    .levels
+                    .get(at)
+                    .expect("missing directional level")
+                    .unwrap_or(level)
+                    != level)
+        {
+            return;
+        }
+    }
+    assert!(flow.style(at) < styles.len(), "invalid style");
+    panic!("missing directional level")
+}
+
+// Equality of the five metric fields is transitive. A NaN fails
+// even self-comparison, so an equal style index alone cannot join.
+fn pack(
+    rows: &mut [u32],
+    start: usize,
+    flow: &Flow,
+    styles: &[TextStyle],
+    levels: &[Option<u8>],
+    splits: &[usize],
+    edges: &mut Edges,
+) -> usize {
+    let indices = flow.shaping_styles();
+    let n = if levels.is_empty() {
+        rows.len()
+    } else {
+        rows.len().min(levels.len().saturating_sub(start))
+    };
+    let cells = &flow.cells[start..start + n];
+    if indices.is_empty() && splits.is_empty() {
+        let Some(style) = styles.first() else {
+            return 0;
+        };
+        let flags = if same_metrics(style, style) {
+            0
+        } else {
+            SHAPE_METRICS
+        };
+        for (j, (row, cell)) in rows[..n].iter_mut().zip(cells).enumerate() {
+            let level = if levels.is_empty() {
+                None
+            } else {
+                levels[start + j]
+            };
+            *row = level.map_or(SHAPE_INHERIT, u32::from)
+                | (u32::from(special(cell)) * SHAPE_ISOLATE)
+                | flags;
+        }
+        return n;
+    }
+    for (j, cell) in cells.iter().enumerate() {
+        let i = start + j;
+        let level = if levels.is_empty() { None } else { levels[i] };
+        let index = if indices.is_empty() {
+            0
+        } else {
+            let Some(&s) = indices.get(i) else {
+                return j;
+            };
+            s as usize
+        };
+        let Some(style) = styles.get(index) else {
+            return j;
+        };
+        let changed = i != 0 && !same_metrics(&styles[flow.style(i - 1)], style);
+        let edge = edges.split(splits, cell.byte());
+        rows[j] = level.map_or(SHAPE_INHERIT, u32::from)
+            | (u32::from(special(cell)) * SHAPE_ISOLATE)
+            | (u32::from(changed) * SHAPE_METRICS)
+            | (u32::from(edge) * SHAPE_EDGE);
+    }
+    n
+}
+
+// @ref LLP 0038#scheduling-the-itemizer — preserve every wrap of
+// Exact3's step counter, including one on the final charge.
+async fn pay(work: &mut Work, mut n: usize) {
+    while n != 0 {
+        let take = n.min(work.uninterrupted().saturating_add(1));
+        n -= take;
+        if work.due_chunk(take) {
+            crate::work::checkpoint().await;
+        }
+    }
+}
+
+impl Rows {
+    pub(super) async fn start(bidi: &Paragraph, work: &mut Work) -> Self {
+        // Resolving an explicit level still costs one logical step.
+        // K folds it into the row scan without a second level array.
+        if work.can_wait_for_shaping {
+            pay(work, bidi.levels.len()).await;
+        }
+        Self::default()
+    }
+
+    // Enter once after the edges or a completed span. A font reply
+    // can expose another span or an open tail from the same window.
+    pub(super) async fn next(
+        &mut self,
+        j: &mut laser_line::ItemJob,
+        flow: &Flow,
+        styles: &[TextStyle],
+        bidi: &Paragraph,
+        splits: &[usize],
+        work: &mut Work,
+    ) {
+        // The previous service used compacted starts. It prepaid no
+        // shaping step. A fresh row request below pays its first step
+        // before reading input, so only that path subtracts one.
+        if work.can_wait_for_shaping && j.charge != 0 {
+            pay(work, j.charge as usize).await;
+        }
+        while j.phase == super::itemizer::ITEM_ROWS {
+            charge!(work);
+            let at = j.scanned as usize;
+            let n = (flow.cells.len() - at)
+                .min(WINDOW)
+                .min(work.uninterrupted().saturating_add(1));
+            let n = pack(
+                &mut self.data[..n],
+                at,
+                flow,
+                styles,
+                &bidi.levels,
+                splits,
+                &mut self.edges,
+            );
+            if n == 0 {
+                let open = (j.head < j.scanned).then_some((j.head as usize, j.pending as u8));
+                before_fault(flow, styles, bidi, at, open);
+            }
+            super::itemizer::step(
+                j,
+                super::itemizer::ITEM_ROWS,
+                [usize::from(n == 0), 0, 0],
+                &mut self.data[..n],
+            );
+            // Lookahead stays private until its turn after fallback.
+            let paid = j.charge as usize;
+            assert!((1..=n.max(1)).contains(&paid));
+            assert!(!work.due_chunk(paid - 1));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    include!("shaping_tests.rs.in");
+}

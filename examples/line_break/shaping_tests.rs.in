@@ -1,0 +1,415 @@
+use crate::items::ItemKind;
+use core::future::Future;
+use core::ops::Range;
+use core::task::{Context, Poll, Waker};
+
+#[test]
+fn shaping_all_transitions() {
+    for previous in 0..512 {
+        for flags in 0..8 {
+            for input in [0, 1, 2, 126, 128, 255, 256, previous & 255] {
+                let mut words = [0xcafe, (flags << 9) + input, 0xfade];
+                let next = compact(previous, &mut words[1..2]);
+                let before = previous % 256;
+                let level = if input == 256 { before } else { input };
+                let cut = previous >= 256 || flags != 0 || level != before;
+                assert_eq!(next.carry, level + (flags % 2) * 256);
+                assert_eq!(next.count, u32::from(cut));
+                if cut {
+                    assert_eq!(words[1], level);
+                }
+                assert_eq!((words[0], words[2]), (0xcafe, 0xfade));
+            }
+        }
+    }
+}
+
+#[test]
+fn shaping_bad_window_and_late_refusal() {
+    assert_eq!(compact(1, &mut []).carry, 1);
+    assert_eq!(compact(512, &mut []).count, 129);
+    assert_eq!(compact(0, &mut [0; 129]).count, 129);
+    for bad in [257, 511, 4096, u32::MAX] {
+        let mut rows = [512 | 7; 128];
+        rows[127] = bad;
+        assert_eq!(compact(0, &mut rows).count, 129);
+        assert_eq!(rows[126], 126 << 8 | 7);
+    }
+}
+
+// Recompute levels first, then compare each candidate against the
+// head of its run, as in Exact3 c412b1a3 itemize_steps.
+fn reference(
+    flow: &Flow,
+    styles: &[TextStyle],
+    bidi: &Paragraph,
+    splits: &[usize],
+) -> Vec<(Range<usize>, u8)> {
+    let mut previous = bidi.base;
+    let mut result: Vec<(Range<usize>, u8)> = Vec::new();
+    for (i, cell) in flow.cells.iter().enumerate() {
+        let level = bidi.levels.get(i).copied().flatten().unwrap_or(previous);
+        previous = level;
+        if let Some((run, first)) = result.last_mut() {
+            let j = run.start;
+            if !special(&flow.cells[j])
+                && !special(cell)
+                && *first == level
+                && same_metrics(&styles[flow.style(j)], &styles[flow.style(i)])
+                && !splits.contains(&cell.byte())
+            {
+                run.end += 1;
+                continue;
+            }
+        }
+        result.push((i..i + 1, level));
+    }
+    result
+}
+
+async fn collect(
+    flow: &Flow,
+    styles: &[TextStyle],
+    bidi: &Paragraph,
+    splits: &[usize],
+    work: &mut Work,
+) -> Vec<(Range<usize>, u8)> {
+    use super::super::itemizer::*;
+    let mut j = begin(flow.cells.len(), bidi.base);
+    let mut rows = Rows::start(bidi, work).await;
+    step(&mut j, ITEM_SCRIPTS, [flow.cells.len(), 0, 0], &mut []);
+    step(&mut j, ITEM_EDGES, [0; 3], &mut []);
+    let mut result = vec![];
+    loop {
+        rows.next(&mut j, flow, styles, bidi, splits, work).await;
+        match j.phase {
+            ITEM_SPAN => {
+                result.push((j.first as usize..j.stop as usize, j.level as u8));
+                // Skip the font service for the isolated shaping test.
+                j.phase = ITEM_EDGES;
+                step(&mut j, ITEM_EDGES, [0; 3], &mut rows.data);
+            }
+            ITEM_DONE => break,
+            _ => unreachable!(),
+        }
+    }
+    result
+}
+
+fn generated(n: usize) -> (Flow, Vec<TextStyle>, Paragraph, Vec<usize>) {
+    let mut flow = Flow::with_capacity(4 * n, n);
+    let mut styles = vec![TextStyle::default(); 5];
+    styles[1].font.size = 19.;
+    styles[2].font.size = f32::NAN;
+    styles[3].font.size = -0.;
+    styles[4].font.size = 0.;
+    let mut splits = Vec::new();
+    let mut levels = Vec::new();
+    let mut seed = 17u32;
+    for i in 0..n {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let (ch, kind) = match seed >> 27 {
+            0 => ('\t', ItemKind::Tab),
+            1 => ('\n', ItemKind::ForcedBreak),
+            2 => ('\u{ad}', ItemKind::SoftHyphen),
+            3 | 4 => (
+                '\u{fffc}',
+                ItemKind::EmptyInline {
+                    decorated: seed & 1 != 0,
+                },
+            ),
+            5 => ('🦉', ItemKind::Text),
+            _ => ('a', ItemKind::Text),
+        };
+        let byte = flow.text.len();
+        if seed % 29 == 0 {
+            splits.extend([byte, byte]);
+        }
+        let style = if seed % 7 < 4 { 0 } else { (seed % 5) as usize };
+        flow.push_raw(ch, byte..byte + ch.len_utf8(), style, kind);
+        levels.push((i % 129 < 106 && i > 2).then_some((seed >> 17) as u8 % 4));
+    }
+    flow.finish_indices();
+    let mut bidi = crate::bidi::resolve("", Some(1));
+    bidi.levels = levels;
+    (flow, styles, bidi, splits)
+}
+
+#[test]
+fn shaping_every_charge_and_pending_drop() {
+    let (flow, styles, mut bidi, splits) = generated(769);
+    for flat in [false, true] {
+        if flat {
+            bidi.levels.clear();
+        }
+        let expected = reference(&flow, &styles, &bidi, &splits);
+        for seed in 0..256 {
+            // One step per explicit level, one per cell, and the
+            // comparison with the next run's first cell at each cut.
+            let charges = seed + bidi.levels.len() + flow.cells.len() + expected.len() - 1;
+            let pending = charges / 256;
+            for stop in 0..=pending {
+                let mut work = Work::scheduled(Default::default());
+                assert!(!work.due_chunk(seed));
+                {
+                    let mut job =
+                        core::pin::pin!(collect(&flow, &styles, &bidi, &splits, &mut work));
+                    let mut cx = Context::from_waker(Waker::noop());
+                    for _ in 0..stop {
+                        assert!(job.as_mut().poll(&mut cx).is_pending());
+                    }
+                    if stop == pending {
+                        let Poll::Ready(got) = job.as_mut().poll(&mut cx) else {
+                            panic!("extra suspension")
+                        };
+                        assert_eq!(got, expected);
+                    }
+                }
+                if stop == pending {
+                    assert_eq!(work.uninterrupted(), 255 - charges % 256);
+                }
+            }
+        }
+    }
+}
+
+// The total can be right even if a later run borrows an earlier
+// one's credit. Check both the poll and the balance at every cut.
+#[test]
+fn shaping_pays_through_each_boundary_before_service() {
+    use super::super::itemizer::*;
+    let (flow, styles, mut bidi, splits) = generated(257);
+    for flat in [false, true] {
+        if flat {
+            bidi.levels.clear();
+        }
+        let expected = reference(&flow, &styles, &bidi, &splits);
+        for seed in 0..256 {
+            let poll = core::cell::Cell::new(0);
+            let mut work = Work::scheduled(Default::default());
+            assert!(!work.due_chunk(seed));
+            let mut job = core::pin::pin!(async {
+                let mut j = begin(flow.cells.len(), bidi.base);
+                step(&mut j, ITEM_SCRIPTS, [flow.cells.len(), 0, 0], &mut []);
+                step(&mut j, ITEM_EDGES, [0; 3], &mut []);
+                let mut rows = Rows::start(&bidi, &mut work).await;
+                let mut steps = seed + bidi.levels.len();
+                for (index, (span, level)) in expected.iter().enumerate() {
+                    rows.next(&mut j, &flow, &styles, &bidi, &splits, &mut work)
+                        .await;
+                    assert_eq!(j.phase, ITEM_SPAN);
+                    assert_eq!(j.first as usize..j.stop as usize, *span);
+                    assert_eq!(j.level as u8, *level);
+                    steps += span.len() + usize::from(span.end < flow.cells.len());
+                    assert_eq!(poll.get(), steps / 256 + index);
+                    assert_eq!(work.uninterrupted(), 255 - steps % 256);
+
+                    // Stand in for one request, a reply and its cells.
+                    crate::work::checkpoint().await;
+                    for _ in 0..=span.len() {
+                        charge!(work);
+                        steps += 1;
+                    }
+                    j.phase = ITEM_EDGES;
+                    step(&mut j, ITEM_EDGES, [0; 3], &mut rows.data);
+                }
+                assert_eq!((j.phase, j.charge), (ITEM_DONE, 0));
+                assert_eq!(poll.get(), steps / 256 + expected.len());
+            });
+            let mut cx = Context::from_waker(Waker::noop());
+            while job.as_mut().poll(&mut cx).is_pending() {
+                poll.set(poll.get() + 1);
+                assert!(poll.get() < 1024);
+            }
+        }
+    }
+}
+
+#[test]
+fn shaping_joins_across_windows_and_inherits() {
+    for n in [0, 1, 127, 128, 129, 255, 256, 257, 1025] {
+        let flow = Flow::from_plain_text(&"a".repeat(n));
+        let mut bidi = crate::bidi::resolve("", Some(1));
+        bidi.levels = vec![None; n];
+        for i in [0, 127, 128, 129, 256, 511] {
+            if i < n {
+                bidi.levels[i] = Some(i as u8);
+            }
+        }
+        let splits = [128, 128, 385, 513];
+        for size in [16., f32::NAN] {
+            let mut style = TextStyle::default();
+            style.font.size = size;
+            let styles = [style];
+            let mut work = Work::default();
+            let got = crate::work::finish(collect(&flow, &styles, &bidi, &splits, &mut work));
+            assert_eq!(got, reference(&flow, &styles, &bidi, &splits));
+        }
+    }
+}
+// The first cell is longer than the shaper will accept.
+// A later style or level error must not preempt this refusal.
+#[derive(Default)]
+struct Refuse;
+impl exact_layout::Shaper for Refuse {
+    fn fallback_window_limit(&self) -> usize {
+        1
+    }
+    fn fallback(
+        &mut self,
+        _: &str,
+        _: &exact_layout::FontStyle,
+        _: exact_layout::Lang,
+    ) -> Vec<(Range<usize>, exact_layout::FontId)> {
+        panic!("unexpected request")
+    }
+    fn shape(&mut self, _: &exact_layout::ShapeRequest<'_>) -> exact_layout::ShapedRun {
+        unreachable!()
+    }
+    fn metrics(&mut self, _: exact_layout::FontId) -> exact_layout::FontMetrics {
+        unreachable!()
+    }
+    fn word_boundaries(
+        &mut self,
+        _: &str,
+        _: exact_layout::Lang,
+    ) -> Option<exact_layout::Segmentation> {
+        unreachable!()
+    }
+    fn capabilities(&self) -> exact_layout::ShaperCapabilities {
+        unreachable!()
+    }
+}
+#[test]
+fn shaping_refuses_before_a_later_fault() {
+    for (damaged, special, short) in [
+        (2, false, false),
+        (2, false, true),
+        (1, true, false),
+        (1, true, true),
+        (1, false, false),
+    ] {
+        let mut flow = Flow::with_capacity(32, 3);
+        flow.push_raw('🦉', 0..4, 0, ItemKind::Text);
+        flow.push_raw(
+            'b',
+            4..5,
+            usize::from(!short && damaged == 1),
+            if special {
+                ItemKind::Tab
+            } else {
+                ItemKind::Text
+            },
+        );
+        flow.push_raw(
+            'c',
+            5..6,
+            usize::from(!short && damaged == 2),
+            ItemKind::Text,
+        );
+        flow.finish_indices();
+        let mut bidi = crate::bidi::resolve("", Some(0));
+        bidi.levels = vec![Some(0), Some(1), Some(1)];
+        if short {
+            bidi.levels.truncate(damaged);
+        }
+        let error = crate::itemize::itemize(&flow, &[TextStyle::default()], &bidi, &mut Refuse);
+        assert!(matches!(
+            error,
+            Err(exact_layout::LayoutRefusal::Leaf(
+                exact_layout::LeafFailure::Unavailable
+            ))
+        ));
+    }
+}
+
+#[test]
+fn shaping_defers_only_errors_after_an_actual_boundary() {
+    for n in 1..=257 {
+        for short in [false, true] {
+            for isolated in [false, true] {
+                let mut flow = Flow::with_capacity(n + 4, n + 1);
+                flow.push_raw('🦉', 0..4, 0, ItemKind::Text);
+                for i in 1..n {
+                    flow.push_raw('a', i + 3..i + 4, 0, ItemKind::Text);
+                }
+                let kind = if isolated {
+                    ItemKind::Tab
+                } else {
+                    ItemKind::Text
+                };
+                flow.push_raw('b', n + 3..n + 4, usize::from(!short), kind);
+                flow.finish_indices();
+                let mut bidi = crate::bidi::resolve("", Some(0));
+                bidi.levels = vec![Some(0); n];
+                if !short {
+                    bidi.levels.push(Some(1));
+                }
+                if !isolated && short {
+                    // The candidate needs its missing level before the old run can close.
+                    continue;
+                }
+                assert!(matches!(
+                    crate::itemize::itemize(&flow, &[TextStyle::default()], &bidi, &mut Refuse),
+                    Err(exact_layout::LayoutRefusal::Leaf(
+                        exact_layout::LeafFailure::Unavailable
+                    ))
+                ));
+            }
+        }
+    }
+}
+
+#[test]
+#[should_panic(expected = "invalid style")]
+fn shaping_invalid_style_cannot_create_a_boundary() {
+    let mut flow = Flow::with_capacity(5, 2);
+    flow.push_raw('🦉', 0..4, 0, ItemKind::Text);
+    flow.push_raw('a', 4..5, 1, ItemKind::Text);
+    flow.finish_indices();
+    let bidi = crate::bidi::resolve("", Some(0));
+    let _ = crate::itemize::itemize(&flow, &[TextStyle::default()], &bidi, &mut Refuse);
+}
+
+#[test]
+#[should_panic(expected = "missing directional level")]
+fn shaping_short_levels_cannot_create_a_boundary() {
+    let flow = Flow::from_plain_text("🦉a");
+    let mut bidi = crate::bidi::resolve("", Some(0));
+    bidi.levels = vec![Some(0)];
+    let _ = crate::itemize::itemize(&flow, &[TextStyle::default()], &bidi, &mut Refuse);
+}
+
+// A suspended service can be cancelled. Never debit the rest of a
+// buffered span until after the yielding charge has resumed.
+#[test]
+fn shaping_cancellation_stops_at_the_wrap() {
+    use super::super::itemizer::*;
+    let flow = Flow::from_plain_text("abcdefghijklmnop");
+    let mut bidi = crate::bidi::resolve(&flow.text, Some(0));
+    bidi.levels = vec![Some(0); 16];
+    bidi.levels[3..9].fill(Some(1));
+    let styles = [TextStyle::default()];
+    for room in 0..7 {
+        let mut work = Work::scheduled(Default::default());
+        let mut j = begin(flow.cells.len(), bidi.base);
+        step(&mut j, ITEM_SCRIPTS, [flow.cells.len(), 0, 0], &mut []);
+        step(&mut j, ITEM_EDGES, [0; 3], &mut []);
+        let mut rows = crate::work::finish(Rows::start(&bidi, &mut work));
+        crate::work::finish(rows.next(&mut j, &flow, &styles, &bidi, &[], &mut work));
+        assert_eq!((j.phase, j.stop), (ITEM_SPAN, 3));
+
+        // Simulate fallback leaving fewer credits than the next span needs.
+        assert!(!work.due_chunk(work.uninterrupted() - room));
+        j.phase = ITEM_EDGES;
+        step(&mut j, ITEM_EDGES, [0; 3], &mut rows.data);
+        assert_eq!((j.phase, j.first, j.stop, j.charge), (ITEM_SPAN, 3, 9, 7));
+        {
+            let mut next =
+                core::pin::pin!(rows.next(&mut j, &flow, &styles, &bidi, &[], &mut work));
+            let mut cx = Context::from_waker(Waker::noop());
+            assert!(next.as_mut().poll(&mut cx).is_pending());
+        }
+        assert_eq!(work.uninterrupted(), 255);
+    }
+}

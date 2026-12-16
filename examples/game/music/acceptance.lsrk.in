@@ -1,0 +1,60 @@
+
+// @ref LLP 0040.001#streaming-music — port the queue laws in
+// game/music/tests/music.rs. The two queued blocks have identical
+// constant PCM, so the test can encode one block and reuse its samples.
+fn playback_case(pcm_frames: Slice[f32], frame: u64, first, second: u32, expected_missed: u64, expected_used: u32) -> bool:
+	facets no_gc
+	var tags_storage: FixedArray[u64, 2]=fixed_new()
+	var dest: FixedArray[f32, 4]=fixed_new()
+	let tags: MutSlice[u64]=tags_storage.as_mut_slice()
+	let dst: MutSlice[f32]=dest.as_mut_slice()
+	var q=game_music_seek(q: game_music_new(), frame:, total: 4096)
+	if game_music_tail(q:, generation: 1, capacity: 2, stale_fault: false)!=94: return false
+	let a=game_music_tail(q:, generation: q.generation, capacity: 2, stale_fault: false)
+	q=game_music_commit(q:, edit tags:, tail: a, block: first, frames: 1024)
+	if second!=0xffffffff:
+		let b=game_music_tail(q:, generation: q.generation, capacity: 2, stale_fault: false)
+		q=game_music_commit(q:, edit tags:, tail: b, block: second, frames: 1024)
+	if q.error!=0: return false
+	let one: f32=1.0
+	let fourth: f32=0.25
+	let zero: f32=0.0
+	q=game_music_render(q:, tags:, pcm: pcm_frames, edit dst:, frames: 2, gain: one, start: 0, end: 4096)
+	if q.error!=0 or q.missed!=expected_missed or q.used!=expected_used: return false
+	if dst.len<4: return false
+	if expected_missed>0:
+		if dst[0]!=zero or dst[1]!=zero: return false
+	else if dst[0]<=fourth or dst[1]<=fourth: return false
+	if expected_missed==2: return dst[2]==zero and dst[3]==zero
+	return dst[2]>fourth and dst[3]>fourth
+
+pub fn main(data: Slice[u8]) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	var raw: FixedArray[f32, 2048]=fixed_new()
+	var encoded: FixedArray[u8, 1031]=fixed_new()
+	var samples: FixedArray[f32, 4096]=fixed_new()
+	let half: f32=0.5
+	for i in 0..<2048:
+		raw[i]=half
+	let block: MutSlice[u8]=encoded.as_mut_slice()
+	let dst: MutSlice[f32]=samples.as_mut_slice()
+	let state=game_music_encode(src: raw.as_slice(), edit dst: block, channels: 2, state: 0xffff)
+	if state==0xffffffff: return 1
+	if game_music_decode(src: block, edit dst:, channels: 2, valid: 1024)!=0: return 2
+	if dst.len<4096: return 3
+	for j in 0..<2048:
+		dst[j+2048]=dst[j]
+	if not playback_case(pcm_frames: dst, frame: 2047, first: 2, second: 3, expected_missed: 1, expected_used: 2): return 4
+	if not playback_case(pcm_frames: dst, frame: 4095, first: 0, second: 0xffffffff, expected_missed: 1, expected_used: 1): return 5
+	if not playback_case(pcm_frames: dst, frame: 0, first: 1, second: 2, expected_missed: 2, expected_used: 2): return 6
+	if not playback_case(pcm_frames: dst, frame: 0, first: 3, second: 0, expected_missed: 0, expected_used: 1): return 7
+	let huge: u64=0x40000000000
+	let h=game_music_meta(channels: 2, rate: 48000, bar: 1024, total: huge, start: 0, end: huge)
+	if h.error!=6: return 8
+	if game_music_offset(index: 0xfffffffe, channels: 2, size: 4164)!=0: return 9
+	var sum: u32=0
+	for i in 0..<120:
+		sum=sum+%game_music_tick(tick: as_u64(i), rate: 44100, hz: 120)
+	if sum!=44100: return 10
+	return 0

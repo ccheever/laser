@@ -1,0 +1,10 @@
+// The host supplies valid UTF-8. Every lead byte contributes one code unit,
+// plus a second for a four-byte sequence.
+@export_abi
+pub fn utf16_len(text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var units: u32=0
+	for i in 0..<text.len:
+		let b=text[i]
+		units+=as_u32(b<128 or b>=192)+as_u32(b>=240)
+	return units

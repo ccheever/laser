@@ -1,0 +1,23 @@
+fn swap(x: u64) -> u64:
+	unsafe asm arm64 "rev {out}, {x}"
+	unsafe asm x86_64 "mov {x}, {out}" "bswap {out}"
+	facets no_gc, fuel
+	var word=x
+	var result: u64=0
+	for i in 0..<8:
+		result=(result<<8)|(word&255)
+		word=word>>8
+	return result
+
+@export_abi
+pub fn swap_bytes(x: u64) -> u64:
+	facets no_gc, fuel
+	return swap(x: x)
+
+@export_abi
+pub fn mix(x, y: u32) -> u32:
+	unsafe asm arm64 "eor {tmp}, {x}, {y}" "ror {out}, {tmp}, 7" "add {out}, {out}, {x}"
+	unsafe asm x86_64 "mov {x}, {tmp}" "xor {y}, {tmp}" "mov {tmp}, {out}" "ror 7, {out}" "add {x}, {out}"
+	facets no_gc
+	let v=x^y
+	return ((v>>7)|(v<<25))+%x

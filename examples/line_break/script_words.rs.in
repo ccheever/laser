@@ -1,0 +1,21 @@
+// @ref LLP 0038#ordered-script-selection — zero is neutral. A script
+// ID is the pinned enum discriminant plus one.
+paragraph_words! {
+    SCR_SCALAR = 2097151;
+    SCR_LIMIT = 23;
+    SCR_LAST = 176;
+    SCR_BYTE = 255;
+    SCR_OFFSET_SHIFT = 10;
+    SCR_END_SHIFT = 8;
+    SCR_CLOSED = 256;
+    SCR_COMMIT = 256;
+    SCR_MULTI = 512;
+    SCR_WINDOW = 128;
+    SCR_BAD = 129;
+    SCR_KEYS = 65;
+    SCR_PART = 256;
+    SCR_ADVANCE = 0;
+    SCR_GROW = 1;
+    SCR_PREVIOUS = 2;
+    SCR_HISTORY = 3;
+}

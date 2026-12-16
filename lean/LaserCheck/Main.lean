@@ -1,5 +1,6 @@
 -- CLI entrypoint for `laser-lean-check` (`LLP 0018.000 §1.3`, `LLP 0019.000 §1.1`, `LLP 0020.000 §1.3`):
 --   laser-lean-check <file.lsrw>                                       -> prints JSON CheckMask (exit 0)
+--   laser-lean-check --check-batch <file.lsrw> ...                    -> exact inputs each followed by a JSON CheckMask
 --   laser-lean-check <file.lsrw> --emit-kernel <o.lean>                -> emits exact `by decide` Lean replay file
 --   laser-lean-check <file.lsrw> --eval <fnId> <arg0> ...              -> executes `Semantics.lean` (defaultOracle)
 --   laser-lean-check <file.lsrw> --eval-trace <trace> <fnId> <args...> -> executes `Semantics.lean` replaying Pilot trace!
@@ -91,6 +92,18 @@ def runEval (mod : ModIr) (oracle : Oracle) (expectedSteps? : Option Nat)
 
 def main (args : List String) : IO UInt32 := do
   match args with
+  -- @ref LLP 0034.004#bounded-replay — bind each mask to the exact string parsed here.
+  | "--check-batch" :: first :: rest =>
+      for path in first :: rest do
+        let content ← IO.FS.readFile path
+        match parseLsrw content with
+        | none =>
+            IO.eprintln s!"laser-lean-check: failed to parse .lsrw file `{path}`"
+            return 2
+        | some (mod, wit) =>
+            IO.println content
+            IO.println (formatMaskJson (checkModuleMask mod wit))
+      return 0
   | [path] =>
       let content ← IO.FS.readFile path
       match parseLsrw content with
@@ -153,5 +166,5 @@ def main (args : List String) : IO UInt32 := do
           IO.eprintln "laser-lean-check: invalid --eval arguments"
           return 2
   | _ =>
-      IO.eprintln "usage: laser-lean-check <file.lsrw> [--emit-kernel <out.lean> | --eval <fnId> <args...> | --eval-trace <trace> <fnId> <args...> | --eval-trace-batch <batch.txt>]"
+      IO.eprintln "usage: laser-lean-check --check-batch <files...> | laser-lean-check <file.lsrw> [--emit-kernel <out.lean> | --eval <fnId> <args...> | --eval-trace <trace> <fnId> <args...> | --eval-trace-batch <batch.txt>]"
       return 2

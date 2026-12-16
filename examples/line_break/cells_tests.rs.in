@@ -1,0 +1,698 @@
+use super::*;
+use exact_layout::Rounding::{NearestAway, Trunc};
+
+fn position(rows: &[VisualCell], before: VisualEnd) -> (VisualEnd, Vec<i32>, Vec<i32>, Vec<f32>) {
+    let mut o = vec![123; rows.len()];
+    let mut b = o.clone();
+    let mut w = vec![0.; rows.len()];
+    let mut starts = vec![0.; rows.len()];
+    let mut ends = vec![0.; rows.len()];
+    let result = laser_line::place_cells(
+        rows,
+        &mut o,
+        &mut b,
+        &mut w,
+        &mut starts,
+        &mut ends,
+        before.x,
+        before.gap,
+        before.low,
+        before.high,
+        before.hanging != 0,
+    )
+    .unwrap();
+    if result.valid == 1 {
+        let mut x = before.x;
+        for (i, c) in rows.iter().enumerate() {
+            let start = x + c.before;
+            let end = if c.snapped != 0 {
+                c.edge
+            } else {
+                start + (c.advance + c.expansion - c.left - c.right)
+            };
+            assert_eq!(starts[i].to_bits(), start.to_bits());
+            assert_eq!(ends[i].to_bits(), end.to_bits());
+            x = end + c.after;
+        }
+    }
+    (result, o, b, w)
+}
+
+#[test]
+fn split_visual_windows_keep_both_pens_and_the_final_text_range() {
+    for n in 1..=8 {
+        for snapped in [false, true] {
+            let mut rows: Vec<_> = (0..n)
+                .map(|i| VisualCell {
+                    offset: -0.015625 + i as f64 / 512.,
+                    before: -0.041,
+                    after: 0.125,
+                    advance: 9.53,
+                    expansion: 0.148,
+                    left: 0.5,
+                    right: 0.03125,
+                    glyph: 10.003,
+                    single: 1,
+                    hanging: (i % 2 == 1).into(),
+                    edge: -1.5 + i as f64 * 7.103,
+                    snapped: (snapped && i % 3 == 1).into(),
+                    ..Default::default()
+                })
+                .collect();
+            rows[n - 1] = VisualCell {
+                text: 1,
+                empty: 1,
+                before: 0.0078125,
+                after: -0.032,
+                advance: -1.0078125,
+                left: 0.25,
+                right: 0.125,
+                snapped: snapped.into(),
+                edge: 20.71875,
+                hanging: 1,
+                ..Default::default()
+            };
+            let state = VisualEnd {
+                x: -0.091,
+                gap: -0.015625,
+                ..Default::default()
+            };
+            let (r, o, b, w) = position(&rows, state);
+            assert_eq!(r.valid, 1);
+            let mut x = state.x;
+            let mut gap = state.gap;
+            let mut bounds: Option<[f64; 2]> = None;
+            for (i, c) in rows.iter().enumerate() {
+                let start = x + c.before;
+                let content = c.advance + c.expansion - c.left - c.right;
+                let end = if c.snapped != 0 {
+                    c.edge
+                } else {
+                    start + content
+                };
+                let origin = unit(start, Trunc);
+                assert_eq!(o[i], origin.raw());
+                assert_eq!(b[i], unit(c.offset, Trunc).raw());
+                if c.hanging != 0 {
+                    let [a, b] = bounds.get_or_insert([start, end]);
+                    *a = a.min(start);
+                    *b = b.max(end);
+                }
+                x = end + c.after;
+                if c.text != 0 {
+                    assert_eq!(r.start.to_bits(), start.to_bits());
+                    assert_eq!(r.end.to_bits(), end.to_bits());
+                    assert_eq!(r.text_gap, unit(gap + c.before, NearestAway).raw());
+                    assert_eq!(r.text_advance, unit(content, NearestAway).raw());
+                    assert_eq!(r.text_width, (unit(end, Trunc) - origin).raw());
+                    gap = c.after;
+                } else {
+                    let limit = if c.snapped != 0 {
+                        c.edge
+                    } else {
+                        start + f64::from(c.glyph) + c.expansion
+                    };
+                    let advance = (unit(limit, Trunc) - origin).to_f64() as f32;
+                    assert_eq!(w[i].to_bits(), advance.to_bits());
+                    gap = x - origin.to_f64() - f64::from(advance);
+                }
+            }
+            assert_eq!(r.x.to_bits(), x.to_bits());
+            assert_eq!(r.gap.to_bits(), gap.to_bits());
+            assert_eq!(r.hanging, 1);
+            assert_eq!([r.low, r.high], bounds.unwrap());
+            for split in 1..n {
+                let (mid, _, _, _) = position(&rows[..split], state);
+                let (after, origins, baselines, widths) = position(&rows[split..], mid);
+                assert_eq!(r, after);
+                assert_eq!(origins, o[split..]);
+                assert_eq!(baselines, b[split..]);
+                assert_eq!(widths, w[split..]);
+            }
+        }
+    }
+}
+
+#[test]
+fn deferred_glyphs_keep_the_gap_but_empty_slots_accumulate_it() {
+    let pen = VisualEnd {
+        x: 5.,
+        gap: 0.75,
+        ..Default::default()
+    };
+    let mut row = VisualCell {
+        before: 1.,
+        advance: 11.,
+        left: 3.,
+        right: 4.,
+        after: -0.5,
+        atomic: 1,
+        ..Default::default()
+    };
+    for empty in [0, 1] {
+        row.empty = empty;
+        let (r, o, _, _) = position(&[row], pen);
+        assert_eq!((r.valid, r.start, r.end, r.x), (1, 6., 10., 9.5));
+        assert_eq!(o, [384]);
+        assert_eq!(r.gap, if empty == 1 { 5.25 } else { 0.75 });
+    }
+}
+
+#[test]
+fn only_required_coordinates_must_be_defined() {
+    let mut row = VisualCell {
+        glyph: f32::NAN,
+        single: 1,
+        advance: 2.,
+        ..Default::default()
+    };
+    let p = VisualEnd::default();
+    let (r, _, _, _) = position(&[row], p);
+    assert!(r.valid == 1 && r.gap.is_nan());
+    let t = VisualCell {
+        text: 1,
+        ..Default::default()
+    };
+    assert_eq!(position(&[row, t], p).0.valid, 0);
+    row.snapped = 1;
+    row.edge = 16777217. / 64.;
+    let (r, _, _, w) = position(&[row], p);
+    assert_eq!(w, [262144.]);
+    assert_eq!(r.gap, 0.015625);
+    let q = VisualCell {
+        text: 1,
+        snapped: 1,
+        edge: 1e100,
+        ..Default::default()
+    };
+    assert_eq!(
+        position(&[q], VisualEnd { x: -1e100, ..p }).0.text_width,
+        i32::MAX
+    );
+}
+
+#[test]
+fn malformed_visual_prefixes_and_output_lengths_fail() {
+    let p = VisualEnd::default();
+    let c = VisualCell::default();
+    assert_eq!(position(&[], p).0.valid, 0);
+    assert_eq!(position(&[c, c], p).0.valid, 0);
+    for bad in [
+        VisualCell {
+            single: 1,
+            atomic: 1,
+            ..c
+        },
+        VisualCell {
+            single: 1,
+            text: 1,
+            ..c
+        },
+        VisualCell {
+            single: 1,
+            empty: 1,
+            ..c
+        },
+        VisualCell {
+            offset: f64::NAN,
+            ..c
+        },
+    ] {
+        assert_eq!(position(&[bad], p).0.valid, 0);
+    }
+    let mut origins = [77];
+    let mut baselines = [99];
+    let r = laser_line::place_cells(
+        &[c],
+        &mut origins,
+        &mut baselines,
+        &mut [],
+        &mut [0.],
+        &mut [0.],
+        0.,
+        0.,
+        0.,
+        0.,
+        false,
+    )
+    .unwrap();
+    assert_eq!(r.valid, 0);
+    assert_eq!((origins, baselines), ([77], [99]));
+}
+
+pub(in super::super) fn before_emit(p: &Prepared, shaper: &mut dyn Shaper) -> PaintJob {
+    let mut job = PaintJob::new(
+        p.as_ref(),
+        0,
+        p.breaks.last().unwrap(),
+        LayoutUnit::ZERO,
+        -0.515625,
+        1000.,
+    );
+    for _ in 0..10000 {
+        if matches!(job.phase, Phase::Emit) {
+            assert!(job.ends.is_none());
+            return job;
+        }
+        if !job.find_ends(p.as_ref()) {
+            assert_ne!(job.step(p.as_ref(), shaper), Poll::Ready(true));
+        }
+    }
+    panic!("did not enter general emission");
+}
+
+pub(in super::super) fn compare_at_cut(a: &PaintJob, b: &PaintJob) {
+    let pending = |phase: &Phase| match *phase {
+        Phase::EmitBox {
+            cell,
+            member,
+            baseline,
+            interval,
+            inline,
+            content,
+            visual,
+            up,
+            piece_level,
+            range_end,
+        } => Some((
+            cell,
+            member,
+            baseline,
+            interval.map(f64::to_bits),
+            inline.to_bits(),
+            content.map(f64::to_bits),
+            visual,
+            up,
+            piece_level,
+            range_end.map(f64::to_bits),
+        )),
+        _ => None,
+    };
+    assert_eq!(pending(&a.phase), pending(&b.phase));
+    a.pieces.check_publication(&b.pieces);
+    assert_eq!(a.placed_pieces, b.placed_pieces);
+    assert_eq!(a.visual_cursor, b.visual_cursor);
+    assert_eq!(a.steps, b.steps);
+    assert_eq!(a.x.to_bits(), b.x.to_bits());
+    assert_eq!(a.pen_gap.to_bits(), b.pen_gap.to_bits());
+    assert_eq!(a.hanging, b.hanging);
+    assert_eq!(a.glyphs, b.glyphs);
+    assert_eq!(a.text_ranges, b.text_ranges);
+    assert_eq!(a.atomics, b.atomics);
+    assert_eq!(a.justification_corrections, b.justification_corrections);
+    assert_eq!(a.slots.len(), b.slots.len());
+    for (l, r) in a.slots.iter().zip(&b.slots) {
+        assert_eq!(&*l.glyphs, &*r.glyphs);
+        assert_eq!(l.source_end, r.source_end);
+    }
+    assert_eq!(
+        core::mem::discriminant(&a.phase),
+        core::mem::discriminant(&b.phase)
+    );
+    if let Phase::EmitGlyphs {
+        glyphs,
+        inline,
+        source,
+        gap_after,
+        ..
+    } = &a.phase
+    {
+        let Phase::EmitGlyphs {
+            glyphs: g,
+            inline: x,
+            source: s,
+            gap_after: d,
+            ..
+        } = &b.phase
+        else {
+            unreachable!()
+        };
+        assert_eq!(glyphs.as_slice(), g.as_slice());
+        assert_eq!(source, s);
+        assert_eq!(inline.to_bits(), x.to_bits());
+        assert_eq!(gap_after.to_bits(), d.to_bits());
+    }
+}
+
+#[test]
+fn every_visual_cut_matches_one_step_at_a_time() {
+    let mut shaper = DeterministicShaper { em: 10.103 };
+    for prefix in 7..=9 {
+        for tail in ["plain", "tab", "empty", "pair", "box"] {
+            let mut items = Items::default();
+            items.push_text(&"a".repeat(prefix), 0, 0);
+            let node = NodeKey {
+                index: 11,
+                generation: 2,
+            };
+            if tail == "box" {
+                items.push(
+                    ItemKind::InlineBoxStart {
+                        node,
+                        direction: Direction::Ltr,
+                        continuation: false,
+                        padding_start: LayoutUnit::from_raw(7),
+                        border_start: LayoutUnit::ZERO,
+                        margin_start: LayoutUnit::ZERO,
+                        vertical_align: VerticalAlign::Baseline,
+                        paint_only: false,
+                    },
+                    prefix..prefix,
+                    0,
+                );
+            }
+            items.push_text(if tail == "tab" { "\t" } else { "b" }, prefix, 0);
+            if tail == "box" {
+                items.push(
+                    ItemKind::InlineBoxEnd {
+                        node,
+                        padding_end: LayoutUnit::from_raw(13),
+                        border_end: LayoutUnit::ZERO,
+                        margin_end: LayoutUnit::ZERO,
+                    },
+                    prefix + 1..prefix + 1,
+                    0,
+                );
+            }
+            items.push_text("cdefghij", prefix + 1, 0);
+            let p = Prepared::new(
+                &items,
+                &[TextStyle {
+                    letter_spacing: LayoutUnit::from_raw(1),
+                    white_space: WhiteSpace::PreWrap,
+                    ..Default::default()
+                }],
+                Settings::default(),
+                &mut shaper,
+            )
+            .unwrap();
+            for cut in 1..=32 {
+                let mut fast = before_emit(&p, &mut shaper);
+                let mut slow = before_emit(&p, &mut shaper);
+                for job in [&mut fast, &mut slow] {
+                    let i = job.order.get(prefix).unwrap();
+                    let glyphs = &mut job.slots[i - job.start].glyphs;
+                    if tail == "empty" {
+                        glyphs.clear();
+                    }
+                    if tail == "pair" {
+                        glyphs.push(Glyph {
+                            advance: 0.125,
+                            ..glyphs[0]
+                        });
+                    }
+                    if tail == "tab" {
+                        assert!(p.flow.cells[i].is_tab());
+                    }
+                    if tail == "box" {
+                        assert!(p.itemization.context(i).is_some());
+                    }
+                }
+                let mut left = cut;
+                while left != 0 {
+                    let before = left;
+                    left -= 1;
+                    fast.steps += 1;
+                    assert!(!fast.find_ends(p.as_ref()));
+                    assert_eq!(
+                        fast.step_batch(p.as_ref(), &mut shaper, &mut left),
+                        Poll::Ready(false)
+                    );
+                    for _ in left..before {
+                        slow.steps += 1;
+                        assert!(!slow.find_ends(p.as_ref()));
+                        assert_eq!(slow.step(p.as_ref(), &mut shaper), Poll::Ready(false));
+                    }
+                    compare_at_cut(&fast, &slow);
+                }
+                if cut == 24 && tail == "plain" {
+                    assert_eq!(fast.glyphs.len(), 8);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn rejected_window_keeps_the_cursor_and_pending_glyphs() {
+    let mut shaper = DeterministicShaper { em: 9.103 };
+    let p = Prepared::new(
+        &Items::plain("abcdef"),
+        &[TextStyle {
+            letter_spacing: LayoutUnit::from_raw(1),
+            ..Default::default()
+        }],
+        Settings::default(),
+        &mut shaper,
+    )
+    .unwrap();
+    let mut job = before_emit(&p, &mut shaper);
+    let bad = job.order.get(if WINDOW > 1 { 1 } else { 0 }).unwrap();
+    job.slots[bad - job.start].visual_edges[0] = f64::NAN;
+    let mut left = 31;
+    let before = job.x.to_bits();
+    let failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        job.start_emit(p.as_ref(), &mut left)
+    }));
+    assert!(failed.is_err());
+    assert_eq!(job.visual_cursor, 0);
+    assert_eq!(job.steps, 0);
+    assert_eq!(left, 31);
+    assert_eq!(job.x.to_bits(), before);
+    assert!(job.glyphs.is_empty());
+    assert!(job.slots.iter().all(|s| s.glyphs.len() == 1));
+}
+
+#[test]
+fn clipped_sources_follow_logical_bytes_across_visual_windows() {
+    let mut shaper = DeterministicShaper { em: 9.103 };
+    for prefix in 7..=9 {
+        let mut items = Items::default();
+        items.push_text(&"a".repeat(prefix), 100, 0);
+        items.push_text("\u{ad}", 400, 0);
+        items.push_text("bcdefghij", 800, 0);
+        let p = Prepared::new(
+            &items,
+            &[TextStyle::default()],
+            Settings::default(),
+            &mut shaper,
+        )
+        .unwrap();
+        let view = p.as_ref();
+        let h = view.flow.index(prefix + 2) - 1;
+        assert!(view.flow.cells[h].is_soft_hyphen());
+        assert_eq!(view.flow.source_start(h), 400);
+        for reverse in [false, true] {
+            for show in [false, true] {
+                let mut job = before_emit(&p, &mut shaper);
+                // Build the post-shaping case directly. The preceding
+                // cluster covers the hyphen despite a gap in the map.
+                job.hyphen_end = show.then_some(view.flow.byte(h + 1));
+                let mut logical: Vec<_> = (0..job.slots.len()).collect();
+                if reverse {
+                    logical.reverse();
+                }
+                job.order = bidi::LineTable::Wide(bidi::VisualLine {
+                    order: logical.clone(),
+                    levels: vec![Some(0); logical.len()],
+                });
+                let sample = job.slots[0].glyphs[0];
+                for (i, slot) in job.slots.iter_mut().enumerate() {
+                    slot.glyphs = slot_glyphs::Stored::One(sample);
+                    slot.source_end = view.flow.source_end(i);
+                }
+                job.slots[h - 1].source_end = view.flow.source_end(h);
+                // An edge exactly at the eighth visual cell tests the
+                // lookahead when the following row is in another batch.
+                job.leading_end = if reverse { job.order.len() - 8 } else { 8 };
+                job.justification_edges = Some([65.25, 171.75]);
+                let mut slow = before_emit(&p, &mut shaper);
+                slow.hyphen_end = job.hyphen_end;
+                slow.order = job.order.clone();
+                slow.slots = job.slots.clone();
+                slow.justification_edges = job.justification_edges;
+                slow.leading_end = job.leading_end;
+                let mut left = 127;
+                while job.visual_cursor < job.order.len() {
+                    let before = left;
+                    left -= 1;
+                    job.steps += 1;
+                    assert_eq!(
+                        job.step_batch(view, &mut shaper, &mut left),
+                        Poll::Ready(false)
+                    );
+                    for _ in left..before {
+                        slow.steps += 1;
+                        assert_eq!(slow.step(view, &mut shaper), Poll::Ready(false));
+                    }
+                    compare_at_cut(&job, &slow);
+                }
+                assert_eq!(job.justification_corrections, 2);
+                assert_eq!(job.glyphs.len(), job.order.len());
+                for (&i, g) in logical.iter().zip(&job.glyphs) {
+                    let end = if i == h - 1 {
+                        if show { 400 } else { view.flow.source_end(h) }
+                    } else {
+                        view.flow.source_end(i)
+                    };
+                    assert_eq!(g.source, view.flow.source_start(i)..end);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn nearest_ties_and_hanging_zero_quantize_like_layout_units() {
+    for half in [-0.5f64 / 64., 0.5 / 64.] {
+        for x in [
+            half.next_down(),
+            half,
+            half.next_up(),
+            f64::from(f32::from_bits(1)),
+            0.,
+            -0.,
+        ] {
+            let c = VisualCell {
+                advance: x,
+                text: 1,
+                expansion: -0.,
+                hanging: 1,
+                ..Default::default()
+            };
+            let (r, _, _, _) = position(
+                &[c],
+                VisualEnd {
+                    x: -0.,
+                    gap: x,
+                    hanging: 1,
+                    low: 0.,
+                    high: -0.,
+                    ..Default::default()
+                },
+            );
+            assert_eq!(r.valid, 1);
+            assert_eq!(r.text_advance, unit(x, NearestAway).raw());
+            assert_eq!(r.text_gap, unit(x, NearestAway).raw());
+            assert_eq!(unit(r.low, Trunc), LayoutUnit::ZERO);
+            assert_eq!(unit(r.high, Trunc), LayoutUnit::ZERO);
+        }
+    }
+}
+
+#[test]
+fn inline_and_vector_slots_publish_the_gap_on_the_same_step() {
+    let mut shaper = DeterministicShaper { em: 9.103 };
+    let p = Prepared::new(
+        &Items::plain("abcd"),
+        &[TextStyle {
+            letter_spacing: LayoutUnit::from_raw(1),
+            ..Default::default()
+        }],
+        Settings::default(),
+        &mut shaper,
+    )
+    .unwrap();
+    for n in [0, 1, 2, 3, 16, 17] {
+        // Abandon both jobs at every cut, including the pause after the
+        // last glyph but before the separate exhaustion step.
+        for cut in 0..=n + 1 {
+            let mut batch = before_emit(&p, &mut shaper);
+            let mut scalar = before_emit(&p, &mut shaper);
+            let i = batch.order.get(0).unwrap();
+            let sample = batch.slots[i - batch.start].glyphs[0];
+            let rows = vec![sample; n];
+            for job in [&mut batch, &mut scalar] {
+                job.pen_gap = 99.;
+                job.slots[i - job.start].glyphs.clear();
+            }
+            batch.slots[i - batch.start].glyphs.extend_from_slice(&rows);
+            scalar.slots[i - scalar.start].glyphs = slot_glyphs::Stored::Many(rows);
+            for job in [&mut batch, &mut scalar] {
+                job.emit_glyphs(p.as_ref(), i, LayoutUnit::ZERO, -0.25, Some(4.75));
+            }
+            compare_at_cut(&batch, &scalar);
+            if n == 0 {
+                assert!(matches!(batch.phase, Phase::Emit));
+                continue;
+            }
+            let mut left = cut;
+            while left > 0 {
+                let before = left;
+                left -= 1;
+                batch.steps += 1;
+                assert_eq!(
+                    batch.step_batch(p.as_ref(), &mut shaper, &mut left),
+                    Poll::Ready(false)
+                );
+                for _ in left..before {
+                    scalar.steps += 1;
+                    assert_eq!(scalar.step(p.as_ref(), &mut shaper), Poll::Ready(false));
+                }
+                compare_at_cut(&batch, &scalar);
+            }
+            assert_eq!(batch.glyphs.len(), cut.min(n));
+            for (a, b) in batch.glyphs.iter().zip(&scalar.glyphs) {
+                assert_eq!(a.glyph.advance.to_bits(), b.glyph.advance.to_bits());
+            }
+            if cut <= n {
+                assert!(matches!(batch.phase, Phase::EmitGlyphs { .. }));
+                assert_eq!(batch.pen_gap, 99.);
+            } else {
+                assert!(matches!(batch.phase, Phase::Emit));
+                assert_ne!(batch.pen_gap, 99.);
+            }
+        }
+    }
+}
+
+#[test]
+fn both_unrounded_outputs_must_cover_exactly_the_window() {
+    for (left, right) in [(0, 1), (2, 1), (1, 0), (1, 2)] {
+        let mut starts = [13.; 2];
+        let mut ends = [17.; 2];
+        let result = laser_line::place_cells(
+            &[VisualCell::default()],
+            &mut [0],
+            &mut [0],
+            &mut [0.],
+            &mut starts[..left],
+            &mut ends[..right],
+            0.,
+            0.,
+            0.,
+            0.,
+            false,
+        )
+        .unwrap();
+        assert_eq!(result.valid, 0);
+        assert_eq!(starts, [13.; 2]);
+        assert_eq!(ends, [17.; 2]);
+    }
+}
+
+#[test]
+fn glyphless_boxes_require_both_edges_even_in_a_late_row() {
+    let row = VisualCell {
+        boxed: 1,
+        empty: 1,
+        ..Default::default()
+    };
+    for bad in [
+        VisualCell {
+            before: f64::NAN,
+            ..row
+        },
+        VisualCell {
+            advance: f64::NAN,
+            ..row
+        },
+    ] {
+        let lead = VisualCell {
+            boxed: 1,
+            single: 1,
+            ..Default::default()
+        };
+        assert_eq!(position(&[lead, bad], VisualEnd::default()).0.valid, 0);
+    }
+}

@@ -1,0 +1,922 @@
+// K adaptation of the Target D bit-parallel algorithm from Beam cb0d3ba4.
+// @ref LLP 0033#1-summary — Myers handles up to 1024 bytes in fixed storage.
+// The input alphabet is bytes. The result counts edits to bytes, not graphemes.
+// As in levenshtein.lsrk, UINT32_MAX signals allocation or unsupported length.
+// The slower fallback keeps one row for the shorter input.
+
+fn wf_arena(s1: Slice[u8], s2: Slice[u8]) -> u32:
+  facets fuel, no_gc
+  certify bounds_eliminated, no_trap
+  let m: u32 = s1.len
+  let n: u32 = s2.len
+  if m == 0:
+    return n
+  if n == 0:
+    return m
+  var row: Arena[u32] = arena_new(0)
+  if not row.fill(m, 0):
+    return 4294967295
+  if row.len != m:
+    return 4294967295
+  var k: u32 = 0
+  while k < m:
+    invariant k <= m
+    row[k] = k +% 1
+    k = k + 1
+  var i: u32 = 0
+  while i < n:
+    invariant i <= n
+    let c2: u8 = s2[i]
+    var diag: u32 = i
+    var left: u32 = i +% 1
+    var j: u32 = 0
+    while j < m:
+      invariant j <= m
+      let c1: u8 = s1[j]
+      let up: u32 = row.get(j)
+      var best: u32 = up +% 1
+      var sub: u32 = diag
+      if c1 != c2:
+        sub = diag +% 1
+      if sub < best:
+        best = sub
+      let ins: u32 = left +% 1
+      if ins < best:
+        best = ins
+      diag = up
+      left = best
+      row[j] = best
+      j = j + 1
+    i = i + 1
+  return row.get(m - 1)
+
+// Build the equality mask directly from a 32-byte register.
+fn myers_reg_le32(s1: Slice[u8], s2: Slice[u8]) -> u32:
+  facets fuel, no_gc
+  certify no_alloc, bounds_eliminated, no_trap
+  requires (s1.len >= 1) and (s1.len <= 32)
+  let m: u32 = s1.len
+  let n: u32 = s2.len
+  var pad: FixedArray[u8, 32] = fixed_new()
+  var k: u32 = 0
+  while k < m:
+    invariant k <= m
+    pad[k] = s1[k]
+    k = k + 1
+  let va: v256 = v256_load_u(pad.as_slice(), 0)
+  var mask: u32 = ~ as_u32(0)
+  if m < 32:
+    mask = (as_u32(1) << m) -% 1
+  var pv: u32 = ~ as_u32(0)
+  var mv: u32 = 0
+  var score: u32 = m
+  let shift_hb: u32 = m -% 1
+  var j: u32 = 0
+  while j < n:
+    invariant j <= n
+    let vb: v256 = v256_splat_u8(s2[j])
+    let eq: u32 = v256_movemask_msb(v256_cmpeq_u8(va, vb)) & mask
+    let xv: u32 = eq | mv
+    let xh: u32 = (((eq & pv) +% pv) ^ pv) | eq
+    var ph: u32 = mv | (~(xh | pv))
+    var mh: u32 = pv & xh
+    score = score +% ((ph >> shift_hb) & as_u32(1)) -% ((mh >> shift_hb) & as_u32(1))
+    ph = (ph << 1) | as_u32(1)
+    mh = mh << 1
+    pv = mh | (~(xv | ph))
+    mv = ph & xv
+    j = j + 1
+  return score
+
+// Combine the low and high 32-bit masks in one u64.
+fn myers_reg_le64(s1: Slice[u8], s2: Slice[u8]) -> u32:
+  facets fuel, no_gc
+  certify no_alloc, bounds_eliminated, no_trap
+  requires (s1.len >= 33) and (s1.len <= 64)
+  let m: u32 = s1.len
+  let n: u32 = s2.len
+  let va0: v256 = v256_load_u(s1, 0)
+  var pad1: FixedArray[u8, 32] = fixed_new()
+  var k: u32 = 32
+  while k < m:
+    invariant (k >= 32) and (k <= m)
+    pad1[k - 32] = s1[k]
+    k = k + 1
+  let va1: v256 = v256_load_u(pad1.as_slice(), 0)
+  var mask: u64 = ~ as_u64(0)
+  if m < 64:
+    mask = (as_u64(1) << m) -% as_u64(1)
+  var pv: u64 = ~ as_u64(0)
+  var mv: u64 = 0
+  var score: u32 = m
+  let shift_hb: u32 = m -% 1
+  var j: u32 = 0
+  while j < n:
+    invariant j <= n
+    let vb: v256 = v256_splat_u8(s2[j])
+    let lo: u64 = as_u64(v256_movemask_msb(v256_cmpeq_u8(va0, vb)))
+    let hi: u64 = as_u64(v256_movemask_msb(v256_cmpeq_u8(va1, vb)))
+    let eq: u64 = (lo | (hi << 32)) & mask
+    let xv: u64 = eq | mv
+    let xh: u64 = (((eq & pv) +% pv) ^ pv) | eq
+    var ph: u64 = mv | (~(xh | pv))
+    var mh: u64 = pv & xh
+    score = score +% as_u32((ph >> shift_hb) & as_u64(1)) -% as_u32((mh >> shift_hb) & as_u64(1))
+    ph = (ph << 1) | as_u64(1)
+    mh = mh << 1
+    pv = mh | (~(xv | ph))
+    mv = ph & xv
+    j = j + 1
+  return score
+
+// Carry the insertion and deletion bits into the second word.
+fn myers_reg_le128(s1: Slice[u8], s2: Slice[u8]) -> u32:
+  facets fuel, no_gc
+  certify no_alloc, bounds_eliminated, no_trap
+  requires (s1.len >= 65) and (s1.len <= 128) and (s2.len >= 1)
+  let m: u32 = s1.len
+  let n: u32 = s2.len
+  let va0_lo: v256 = v256_load_u(s1, 0)
+  let va0_hi: v256 = v256_load_u(s1, 32)
+  var pad1: FixedArray[u8, 64] = fixed_new()
+  var k: u32 = 64
+  while k < m:
+    invariant (k >= 64) and (k <= m)
+    pad1[k - 64] = s1[k]
+    k = k + 1
+  let p1s: Slice[u8] = pad1.as_slice()
+  let va1_lo: v256 = v256_load_u(p1s, 0)
+  let va1_hi: v256 = v256_load_u(p1s, 32)
+  let blen1: u32 = m - 64
+  var mask1: u64 = ~ as_u64(0)
+  if blen1 < 64:
+    mask1 = (as_u64(1) << blen1) -% as_u64(1)
+  let shift_hb: u32 = blen1 -% 1
+  var pv0: u64 = ~ as_u64(0)
+  var mv0: u64 = 0
+  var pv1: u64 = ~ as_u64(0)
+  var mv1: u64 = 0
+  var score: u32 = m
+  var vb_prev: v256 = v256_splat_u8(s2[0])
+  let eq0i: u64 = as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_lo, vb_prev))) | (as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_hi, vb_prev))) << 32)
+  let xv0i: u64 = eq0i | mv0
+  let xh0i: u64 = (((eq0i & pv0) +% pv0) ^ pv0) | eq0i
+  var ph0i: u64 = mv0 | (~(xh0i | pv0))
+  var mh0i: u64 = pv0 & xh0i
+  var c0p: u64 = ph0i >> 63
+  var c0m: u64 = mh0i >> 63
+  ph0i = (ph0i << 1) | as_u64(1)
+  mh0i = mh0i << 1
+  pv0 = mh0i | (~(xv0i | ph0i))
+  mv0 = ph0i & xv0i
+  var j: u32 = 1
+  while j < n:
+    invariant (j >= 1) and (j <= n)
+    let eq1: u64 = (as_u64(v256_movemask_msb(v256_cmpeq_u8(va1_lo, vb_prev))) | (as_u64(v256_movemask_msb(v256_cmpeq_u8(va1_hi, vb_prev))) << 32)) & mask1
+    let xv1: u64 = eq1 | mv1
+    let eq1_mh: u64 = eq1 | c0m
+    let xh1: u64 = (((eq1_mh & pv1) +% pv1) ^ pv1) | eq1_mh
+    var ph1: u64 = mv1 | (~(xh1 | pv1))
+    var mh1: u64 = pv1 & xh1
+    score = score +% as_u32((ph1 >> shift_hb) & as_u64(1)) -% as_u32((mh1 >> shift_hb) & as_u64(1))
+    ph1 = (ph1 << 1) | c0p
+    mh1 = (mh1 << 1) | c0m
+    pv1 = mh1 | (~(xv1 | ph1))
+    mv1 = ph1 & xv1
+    vb_prev = v256_splat_u8(s2[j])
+    let eq0: u64 = as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_lo, vb_prev))) | (as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_hi, vb_prev))) << 32)
+    let xv0: u64 = eq0 | mv0
+    let xh0: u64 = (((eq0 & pv0) +% pv0) ^ pv0) | eq0
+    var ph0: u64 = mv0 | (~(xh0 | pv0))
+    var mh0: u64 = pv0 & xh0
+    c0p = ph0 >> 63
+    c0m = mh0 >> 63
+    ph0 = (ph0 << 1) | as_u64(1)
+    mh0 = mh0 << 1
+    pv0 = mh0 | (~(xv0 | ph0))
+    mv0 = ph0 & xv0
+    j = j + 1
+  let eq1e: u64 = (as_u64(v256_movemask_msb(v256_cmpeq_u8(va1_lo, vb_prev))) | (as_u64(v256_movemask_msb(v256_cmpeq_u8(va1_hi, vb_prev))) << 32)) & mask1
+  let eq1mhe: u64 = eq1e | c0m
+  let xh1e: u64 = (((eq1mhe & pv1) +% pv1) ^ pv1) | eq1mhe
+  let ph1e: u64 = mv1 | (~(xh1e | pv1))
+  let mh1e: u64 = pv1 & xh1e
+  score = score +% as_u32((ph1e >> shift_hb) & as_u64(1)) -% as_u32((mh1e >> shift_hb) & as_u64(1))
+  return score
+
+// Advance two words per pass. Pack both carries for each column in hc.
+fn myers_reg_wave2_first(s1: Slice[u8], s2: Slice[u8], edit hc: FixedArray[u8, 64]) -> unit:
+  facets fuel, no_gc
+  certify no_alloc, bounds_eliminated, no_trap
+  requires (s1.len >= 128) and (s2.len >= 1) and (s2.len <= 64)
+  let n: u32 = s2.len
+  let va0_lo: v256 = v256_load_u(s1, 0)
+  let va0_hi: v256 = v256_load_u(s1, 32)
+  let va1_lo: v256 = v256_load_u(s1, 64)
+  let va1_hi: v256 = v256_load_u(s1, 96)
+  var pv0: u64 = ~ as_u64(0)
+  var mv0: u64 = 0
+  var pv1: u64 = ~ as_u64(0)
+  var mv1: u64 = 0
+  var vb_prev: v256 = v256_splat_u8(s2[0])
+  let eq0i: u64 = as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_lo, vb_prev))) | (as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_hi, vb_prev))) << 32)
+  let xv0i: u64 = eq0i | mv0
+  let xh0i: u64 = (((eq0i & pv0) +% pv0) ^ pv0) | eq0i
+  var ph0i: u64 = mv0 | (~(xh0i | pv0))
+  var mh0i: u64 = pv0 & xh0i
+  var c0p: u64 = ph0i >> 63
+  var c0m: u64 = mh0i >> 63
+  ph0i = (ph0i << 1) | as_u64(1)
+  mh0i = mh0i << 1
+  pv0 = mh0i | (~(xv0i | ph0i))
+  mv0 = ph0i & xv0i
+  var j: u32 = 1
+  while j < n:
+    invariant (j >= 1) and (j <= n)
+    let jm1: u32 = j - 1
+    let eq1: u64 = as_u64(v256_movemask_msb(v256_cmpeq_u8(va1_lo, vb_prev))) | (as_u64(v256_movemask_msb(v256_cmpeq_u8(va1_hi, vb_prev))) << 32)
+    let xv1: u64 = eq1 | mv1
+    let eq1_mh: u64 = eq1 | c0m
+    let xh1: u64 = (((eq1_mh & pv1) +% pv1) ^ pv1) | eq1_mh
+    var ph1: u64 = mv1 | (~(xh1 | pv1))
+    var mh1: u64 = pv1 & xh1
+    hc[jm1] = as_u8(ph1 >> 63) | (as_u8(mh1 >> 63) << 1)
+    ph1 = (ph1 << 1) | c0p
+    mh1 = (mh1 << 1) | c0m
+    pv1 = mh1 | (~(xv1 | ph1))
+    mv1 = ph1 & xv1
+    vb_prev = v256_splat_u8(s2[j])
+    let eq0: u64 = as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_lo, vb_prev))) | (as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_hi, vb_prev))) << 32)
+    let xv0: u64 = eq0 | mv0
+    let xh0: u64 = (((eq0 & pv0) +% pv0) ^ pv0) | eq0
+    var ph0: u64 = mv0 | (~(xh0 | pv0))
+    var mh0: u64 = pv0 & xh0
+    c0p = ph0 >> 63
+    c0m = mh0 >> 63
+    ph0 = (ph0 << 1) | as_u64(1)
+    mh0 = mh0 << 1
+    pv0 = mh0 | (~(xv0 | ph0))
+    mv0 = ph0 & xv0
+    j = j + 1
+  let nm1: u32 = n - 1
+  let eq1e: u64 = as_u64(v256_movemask_msb(v256_cmpeq_u8(va1_lo, vb_prev))) | (as_u64(v256_movemask_msb(v256_cmpeq_u8(va1_hi, vb_prev))) << 32)
+  let eq1mhe: u64 = eq1e | c0m
+  let xh1e: u64 = (((eq1mhe & pv1) +% pv1) ^ pv1) | eq1mhe
+  let ph1e: u64 = mv1 | (~(xh1e | pv1))
+  let mh1e: u64 = pv1 & xh1e
+  hc[nm1] = as_u8(ph1e >> 63) | (as_u8(mh1e >> 63) << 1)
+  return
+
+// Consume and replace hc for the next pair of words.
+fn myers_reg_wave2_mid(s1: Slice[u8], s2: Slice[u8], base: u32, edit hc: FixedArray[u8, 64]) -> unit:
+  facets fuel, no_gc
+  certify no_alloc, bounds_eliminated, no_trap
+  requires (base + 128 <= s1.len) and (s1.len <= 1024) and (s2.len >= 1) and (s2.len <= 64)
+  let n: u32 = s2.len
+  let va0_lo: v256 = v256_load_u(s1, base)
+  let va0_hi: v256 = v256_load_u(s1, base + 32)
+  let va1_lo: v256 = v256_load_u(s1, base + 64)
+  let va1_hi: v256 = v256_load_u(s1, base + 96)
+  var pv0: u64 = ~ as_u64(0)
+  var mv0: u64 = 0
+  var pv1: u64 = ~ as_u64(0)
+  var mv1: u64 = 0
+  let h0: u64 = as_u64(hc[0])
+  let ph_in0: u64 = h0 & as_u64(1)
+  let mh_in0: u64 = h0 >> 1
+  var vb_prev: v256 = v256_splat_u8(s2[0])
+  let eq0i: u64 = as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_lo, vb_prev))) | (as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_hi, vb_prev))) << 32)
+  let xv0i: u64 = eq0i | mv0
+  let e0mhi: u64 = eq0i | mh_in0
+  let xh0i: u64 = (((e0mhi & pv0) +% pv0) ^ pv0) | e0mhi
+  var ph0i: u64 = mv0 | (~(xh0i | pv0))
+  var mh0i: u64 = pv0 & xh0i
+  var c0p: u64 = ph0i >> 63
+  var c0m: u64 = mh0i >> 63
+  ph0i = (ph0i << 1) | ph_in0
+  mh0i = (mh0i << 1) | mh_in0
+  pv0 = mh0i | (~(xv0i | ph0i))
+  mv0 = ph0i & xv0i
+  var j: u32 = 1
+  while j < n:
+    invariant (j >= 1) and (j <= n)
+    let jm1: u32 = j - 1
+    let hj: u64 = as_u64(hc[j])
+    let ph_inj: u64 = hj & as_u64(1)
+    let mh_inj: u64 = hj >> 1
+    let eq1: u64 = as_u64(v256_movemask_msb(v256_cmpeq_u8(va1_lo, vb_prev))) | (as_u64(v256_movemask_msb(v256_cmpeq_u8(va1_hi, vb_prev))) << 32)
+    let xv1: u64 = eq1 | mv1
+    let eq1_mh: u64 = eq1 | c0m
+    let xh1: u64 = (((eq1_mh & pv1) +% pv1) ^ pv1) | eq1_mh
+    var ph1: u64 = mv1 | (~(xh1 | pv1))
+    var mh1: u64 = pv1 & xh1
+    hc[jm1] = as_u8(ph1 >> 63) | (as_u8(mh1 >> 63) << 1)
+    ph1 = (ph1 << 1) | c0p
+    mh1 = (mh1 << 1) | c0m
+    pv1 = mh1 | (~(xv1 | ph1))
+    mv1 = ph1 & xv1
+    vb_prev = v256_splat_u8(s2[j])
+    let eq0: u64 = as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_lo, vb_prev))) | (as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_hi, vb_prev))) << 32)
+    let xv0: u64 = eq0 | mv0
+    let eq0_mh: u64 = eq0 | mh_inj
+    let xh0: u64 = (((eq0_mh & pv0) +% pv0) ^ pv0) | eq0_mh
+    var ph0: u64 = mv0 | (~(xh0 | pv0))
+    var mh0: u64 = pv0 & xh0
+    c0p = ph0 >> 63
+    c0m = mh0 >> 63
+    ph0 = (ph0 << 1) | ph_inj
+    mh0 = (mh0 << 1) | mh_inj
+    pv0 = mh0 | (~(xv0 | ph0))
+    mv0 = ph0 & xv0
+    j = j + 1
+  let nm1: u32 = n - 1
+  let eq1e: u64 = as_u64(v256_movemask_msb(v256_cmpeq_u8(va1_lo, vb_prev))) | (as_u64(v256_movemask_msb(v256_cmpeq_u8(va1_hi, vb_prev))) << 32)
+  let eq1mhe: u64 = eq1e | c0m
+  let xh1e: u64 = (((eq1mhe & pv1) +% pv1) ^ pv1) | eq1mhe
+  let ph1e: u64 = mv1 | (~(xh1e | pv1))
+  let mh1e: u64 = pv1 & xh1e
+  hc[nm1] = as_u8(ph1e >> 63) | (as_u8(mh1e >> 63) << 1)
+  return
+
+// The last pair may end partway through the high word.
+fn myers_reg_wave2_last2(s1: Slice[u8], s2: Slice[u8], base: u32, hc: FixedArray[u8, 64]) -> u32:
+  facets fuel, no_gc
+  certify no_alloc, bounds_eliminated, no_trap
+  requires (base + 65 <= s1.len) and (s1.len <= 1024) and (s2.len >= 1) and (s2.len <= 64)
+  let m: u32 = s1.len
+  let n: u32 = s2.len
+  let mid: u32 = base + 64
+  let blen1: u32 = m - mid
+  var mask1: u64 = ~ as_u64(0)
+  if blen1 < 64:
+    mask1 = (as_u64(1) << blen1) -% as_u64(1)
+  let shift_hb: u32 = blen1 -% 1
+  let va0_lo: v256 = v256_load_u(s1, base)
+  let va0_hi: v256 = v256_load_u(s1, base + 32)
+  var pad1: FixedArray[u8, 64] = fixed_new()
+  var r1: u32 = mid
+  var dst1: u32 = 0
+  while (r1 < m) and (dst1 < 64):
+    invariant (r1 <= m) and (dst1 <= 64)
+    pad1[dst1] = s1[r1]
+    r1 = r1 + 1
+    dst1 = dst1 + 1
+  let p1s: Slice[u8] = pad1.as_slice()
+  let va1_lo: v256 = v256_load_u(p1s, 0)
+  let va1_hi: v256 = v256_load_u(p1s, 32)
+  var pv0: u64 = ~ as_u64(0)
+  var mv0: u64 = 0
+  var pv1: u64 = ~ as_u64(0)
+  var mv1: u64 = 0
+  var score: u32 = m
+  let h0: u64 = as_u64(hc[0])
+  let ph_in0: u64 = h0 & as_u64(1)
+  let mh_in0: u64 = h0 >> 1
+  var vb_prev: v256 = v256_splat_u8(s2[0])
+  let eq0i: u64 = as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_lo, vb_prev))) | (as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_hi, vb_prev))) << 32)
+  let xv0i: u64 = eq0i | mv0
+  let e0mhi: u64 = eq0i | mh_in0
+  let xh0i: u64 = (((e0mhi & pv0) +% pv0) ^ pv0) | e0mhi
+  var ph0i: u64 = mv0 | (~(xh0i | pv0))
+  var mh0i: u64 = pv0 & xh0i
+  var c0p: u64 = ph0i >> 63
+  var c0m: u64 = mh0i >> 63
+  ph0i = (ph0i << 1) | ph_in0
+  mh0i = (mh0i << 1) | mh_in0
+  pv0 = mh0i | (~(xv0i | ph0i))
+  mv0 = ph0i & xv0i
+  var j: u32 = 1
+  while j < n:
+    invariant (j >= 1) and (j <= n)
+    let hj: u64 = as_u64(hc[j])
+    let ph_inj: u64 = hj & as_u64(1)
+    let mh_inj: u64 = hj >> 1
+    let eq1: u64 = (as_u64(v256_movemask_msb(v256_cmpeq_u8(va1_lo, vb_prev))) | (as_u64(v256_movemask_msb(v256_cmpeq_u8(va1_hi, vb_prev))) << 32)) & mask1
+    let xv1: u64 = eq1 | mv1
+    let eq1_mh: u64 = eq1 | c0m
+    let xh1: u64 = (((eq1_mh & pv1) +% pv1) ^ pv1) | eq1_mh
+    var ph1: u64 = mv1 | (~(xh1 | pv1))
+    var mh1: u64 = pv1 & xh1
+    score = score +% as_u32((ph1 >> shift_hb) & as_u64(1)) -% as_u32((mh1 >> shift_hb) & as_u64(1))
+    ph1 = (ph1 << 1) | c0p
+    mh1 = (mh1 << 1) | c0m
+    pv1 = mh1 | (~(xv1 | ph1))
+    mv1 = ph1 & xv1
+    vb_prev = v256_splat_u8(s2[j])
+    let eq0: u64 = as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_lo, vb_prev))) | (as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_hi, vb_prev))) << 32)
+    let xv0: u64 = eq0 | mv0
+    let eq0_mh: u64 = eq0 | mh_inj
+    let xh0: u64 = (((eq0_mh & pv0) +% pv0) ^ pv0) | eq0_mh
+    var ph0: u64 = mv0 | (~(xh0 | pv0))
+    var mh0: u64 = pv0 & xh0
+    c0p = ph0 >> 63
+    c0m = mh0 >> 63
+    ph0 = (ph0 << 1) | ph_inj
+    mh0 = (mh0 << 1) | mh_inj
+    pv0 = mh0 | (~(xv0 | ph0))
+    mv0 = ph0 & xv0
+    j = j + 1
+  let eq1e: u64 = (as_u64(v256_movemask_msb(v256_cmpeq_u8(va1_lo, vb_prev))) | (as_u64(v256_movemask_msb(v256_cmpeq_u8(va1_hi, vb_prev))) << 32)) & mask1
+  let eq1mhe: u64 = eq1e | c0m
+  let xh1e: u64 = (((eq1mhe & pv1) +% pv1) ^ pv1) | eq1mhe
+  let ph1e: u64 = mv1 | (~(xh1e | pv1))
+  let mh1e: u64 = pv1 & xh1e
+  score = score +% as_u32((ph1e >> shift_hb) & as_u64(1)) -% as_u32((mh1e >> shift_hb) & as_u64(1))
+  return score
+
+// One word remains. Count changes at the last live bit.
+fn myers_reg_wave2_last1(s1: Slice[u8], s2: Slice[u8], base: u32, hc: FixedArray[u8, 64]) -> u32:
+  facets fuel, no_gc
+  certify no_alloc, bounds_eliminated, no_trap
+  requires (base < s1.len) and (s1.len <= 1024) and (s2.len <= 64)
+  let m: u32 = s1.len
+  let n: u32 = s2.len
+  let blen: u32 = m - base
+  var mask0: u64 = ~ as_u64(0)
+  if blen < 64:
+    mask0 = (as_u64(1) << blen) -% as_u64(1)
+  let shift_hb: u32 = blen -% 1
+  var pad0: FixedArray[u8, 64] = fixed_new()
+  var r0: u32 = base
+  var dst0: u32 = 0
+  while (r0 < m) and (dst0 < 64):
+    invariant (r0 <= m) and (dst0 <= 64)
+    pad0[dst0] = s1[r0]
+    r0 = r0 + 1
+    dst0 = dst0 + 1
+  let p0s: Slice[u8] = pad0.as_slice()
+  let va0_lo: v256 = v256_load_u(p0s, 0)
+  let va0_hi: v256 = v256_load_u(p0s, 32)
+  var pv: u64 = ~ as_u64(0)
+  var mv: u64 = 0
+  var score: u32 = m
+  var j: u32 = 0
+  while j < n:
+    invariant j <= n
+    let vb: v256 = v256_splat_u8(s2[j])
+    let eq: u64 = (as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_lo, vb))) | (as_u64(v256_movemask_msb(v256_cmpeq_u8(va0_hi, vb))) << 32)) & mask0
+    let h: u64 = as_u64(hc[j])
+    let ph_in: u64 = h & as_u64(1)
+    let mh_in: u64 = h >> 1
+    let xv: u64 = eq | mv
+    let eq_mh: u64 = eq | mh_in
+    let xh: u64 = (((eq_mh & pv) +% pv) ^ pv) | eq_mh
+    var ph: u64 = mv | (~(xh | pv))
+    var mh: u64 = pv & xh
+    score = score +% as_u32((ph >> shift_hb) & as_u64(1)) -% as_u32((mh >> shift_hb) & as_u64(1))
+    ph = (ph << 1) | ph_in
+    mh = (mh << 1) | mh_in
+    pv = mh | (~(xv | ph))
+    mv = ph & xv
+    j = j + 1
+  return score
+
+fn myers_reg_wave2_1024(s1: Slice[u8], s2: Slice[u8]) -> u32:
+  facets fuel, no_gc
+  certify no_alloc, bounds_eliminated, no_trap
+  requires (s1.len >= 129) and (s1.len <= 1024) and (s2.len >= 1) and (s2.len <= 64)
+  let m: u32 = s1.len
+  var hc: FixedArray[u8, 64] = fixed_new()
+  let first = myers_reg_wave2_first(s1: s1, s2: s2, edit hc: hc)
+  var base: u32 = 128
+  let lim128: u32 = m - 128
+  while base < lim128:
+    invariant base <= m - 1
+    let middle = myers_reg_wave2_mid(s1: s1, s2: s2, base: base, edit hc: hc)
+    base = base + 128
+  if base + 64 < m:
+    return myers_reg_wave2_last2(s1: s1, s2: s2, base: base, hc: hc)
+  return myers_reg_wave2_last1(s1: s1, s2: s2, base: base, hc: hc)
+
+// For many columns, build the byte lookup table once per word.
+fn myers_tab_le128(s1: Slice[u8], s2: Slice[u8]) -> u32:
+  facets fuel, no_gc
+  certify no_alloc, bounds_eliminated, no_trap
+  requires (s1.len >= 65) and (s1.len <= 128) and (s2.len >= 1)
+  let m: u32 = s1.len
+  let n: u32 = s2.len
+  var peq0: FixedArray[u64, 256] = fixed_new()
+  var peq1: FixedArray[u64, 256] = fixed_new()
+  var k0: u32 = 0
+  while k0 < 64:
+    invariant k0 <= 64
+    let b: u8 = s1[k0]
+    peq0[b] = peq0[b] | (as_u64(1) << k0)
+    k0 = k0 + 1
+  var k1: u32 = 64
+  while k1 < m:
+    invariant k1 <= m
+    let b: u8 = s1[k1]
+    peq1[b] = peq1[b] | (as_u64(1) << (k1 -% 64))
+    k1 = k1 + 1
+  var pv0: u64 = ~ as_u64(0)
+  var mv0: u64 = 0
+  var pv1: u64 = ~ as_u64(0)
+  var mv1: u64 = 0
+  var score: u32 = m
+  let shift_hb: u32 = m -% 65
+  let b0: u8 = s2[0]
+  let eq0i: u64 = peq0[b0]
+  let xv0i: u64 = eq0i | mv0
+  let xh0i: u64 = (((eq0i & pv0) +% pv0) ^ pv0) | eq0i
+  var ph0i: u64 = mv0 | (~(xh0i | pv0))
+  var mh0i: u64 = pv0 & xh0i
+  var c0p: u64 = ph0i >> 63
+  var c0m: u64 = mh0i >> 63
+  ph0i = (ph0i << 1) | as_u64(1)
+  mh0i = mh0i << 1
+  pv0 = mh0i | (~(xv0i | ph0i))
+  mv0 = ph0i & xv0i
+  var j: u32 = 1
+  while j < n:
+    invariant (j >= 1) and (j <= n)
+    let b1: u8 = s2[j - 1]
+    let eq1: u64 = peq1[b1]
+    let xv1: u64 = eq1 | mv1
+    let eq1_mh: u64 = eq1 | c0m
+    let xh1: u64 = (((eq1_mh & pv1) +% pv1) ^ pv1) | eq1_mh
+    var ph1: u64 = mv1 | (~(xh1 | pv1))
+    var mh1: u64 = pv1 & xh1
+    score = score +% as_u32((ph1 >> shift_hb) & as_u64(1)) -% as_u32((mh1 >> shift_hb) & as_u64(1))
+    ph1 = (ph1 << 1) | c0p
+    mh1 = (mh1 << 1) | c0m
+    pv1 = mh1 | (~(xv1 | ph1))
+    mv1 = ph1 & xv1
+    let bj: u8 = s2[j]
+    let eq0: u64 = peq0[bj]
+    let xv0: u64 = eq0 | mv0
+    let xh0: u64 = (((eq0 & pv0) +% pv0) ^ pv0) | eq0
+    var ph0: u64 = mv0 | (~(xh0 | pv0))
+    var mh0: u64 = pv0 & xh0
+    c0p = ph0 >> 63
+    c0m = mh0 >> 63
+    ph0 = (ph0 << 1) | as_u64(1)
+    mh0 = mh0 << 1
+    pv0 = mh0 | (~(xv0 | ph0))
+    mv0 = ph0 & xv0
+    j = j + 1
+  let blast: u8 = s2[n - 1]
+  let eq1e: u64 = peq1[blast]
+  let eq1mhe: u64 = eq1e | c0m
+  let xh1e: u64 = (((eq1mhe & pv1) +% pv1) ^ pv1) | eq1mhe
+  let ph1e: u64 = mv1 | (~(xh1e | pv1))
+  let mh1e: u64 = pv1 & xh1e
+  score = score +% as_u32((ph1e >> shift_hb) & as_u64(1)) -% as_u32((mh1e >> shift_hb) & as_u64(1))
+  return score
+
+// Initialize the table for the first pair and pass carries through hc.
+fn myers_tab_wave2_first(s1: Slice[u8], s2: Slice[u8], edit peq0: FixedArray[u64, 256], edit peq1: FixedArray[u64, 256], edit hc: FixedArray[u8, 1024]) -> unit:
+  facets fuel, no_gc
+  certify no_alloc, bounds_eliminated, no_trap
+  requires (s1.len >= 128) and (s2.len >= 1) and (s2.len <= 1024)
+  let n: u32 = s2.len
+  var r: u32 = 0
+  while r < 64:
+    invariant r <= 64
+    let bit: u64 = as_u64(1) << r
+    let c0: u8 = s1[r]
+    peq0[c0] = peq0[c0] | bit
+    let c1: u8 = s1[r + 64]
+    peq1[c1] = peq1[c1] | bit
+    r = r + 1
+  var pv0: u64 = ~ as_u64(0)
+  var mv0: u64 = 0
+  var pv1: u64 = ~ as_u64(0)
+  var mv1: u64 = 0
+  let b0: u8 = s2[0]
+  let eq0i: u64 = peq0[b0]
+  let xv0i: u64 = eq0i | mv0
+  let xh0i: u64 = (((eq0i & pv0) +% pv0) ^ pv0) | eq0i
+  var ph0i: u64 = mv0 | (~(xh0i | pv0))
+  var mh0i: u64 = pv0 & xh0i
+  var c0p: u64 = ph0i >> 63
+  var c0m: u64 = mh0i >> 63
+  ph0i = (ph0i << 1) | as_u64(1)
+  mh0i = mh0i << 1
+  pv0 = mh0i | (~(xv0i | ph0i))
+  mv0 = ph0i & xv0i
+  var j: u32 = 1
+  while j < n:
+    invariant (j >= 1) and (j <= n)
+    let jm1: u32 = j - 1
+    let b1: u8 = s2[jm1]
+    let eq1: u64 = peq1[b1]
+    let xv1: u64 = eq1 | mv1
+    let eq1_mh: u64 = eq1 | c0m
+    let xh1: u64 = (((eq1_mh & pv1) +% pv1) ^ pv1) | eq1_mh
+    var ph1: u64 = mv1 | (~(xh1 | pv1))
+    var mh1: u64 = pv1 & xh1
+    hc[jm1] = as_u8(ph1 >> 63) | (as_u8(mh1 >> 63) << 1)
+    ph1 = (ph1 << 1) | c0p
+    mh1 = (mh1 << 1) | c0m
+    pv1 = mh1 | (~(xv1 | ph1))
+    mv1 = ph1 & xv1
+    let bj: u8 = s2[j]
+    let eq0: u64 = peq0[bj]
+    let xv0: u64 = eq0 | mv0
+    let xh0: u64 = (((eq0 & pv0) +% pv0) ^ pv0) | eq0
+    var ph0: u64 = mv0 | (~(xh0 | pv0))
+    var mh0: u64 = pv0 & xh0
+    c0p = ph0 >> 63
+    c0m = mh0 >> 63
+    ph0 = (ph0 << 1) | as_u64(1)
+    mh0 = mh0 << 1
+    pv0 = mh0 | (~(xv0 | ph0))
+    mv0 = ph0 & xv0
+    j = j + 1
+  let nm1: u32 = n - 1
+  let blast: u8 = s2[nm1]
+  let eq1e: u64 = peq1[blast]
+  let eq1mhe: u64 = eq1e | c0m
+  let xh1e: u64 = (((eq1mhe & pv1) +% pv1) ^ pv1) | eq1mhe
+  let ph1e: u64 = mv1 | (~(xh1e | pv1))
+  let mh1e: u64 = pv1 & xh1e
+  hc[nm1] = as_u8(ph1e >> 63) | (as_u8(mh1e >> 63) << 1)
+  var cr: u32 = 0
+  while cr < 64:
+    invariant cr <= 64
+    let cc0: u8 = s1[cr]
+    peq0[cc0] = 0
+    let cc1: u8 = s1[cr + 64]
+    peq1[cc1] = 0
+    cr = cr + 1
+  return
+
+// Reuse the two tables and erase only the entries set in this pass.
+fn myers_tab_wave2_mid(s1: Slice[u8], s2: Slice[u8], base: u32, edit peq0: FixedArray[u64, 256], edit peq1: FixedArray[u64, 256], edit hc: FixedArray[u8, 1024]) -> unit:
+  facets fuel, no_gc
+  certify no_alloc, bounds_eliminated, no_trap
+  requires (base + 128 <= s1.len) and (s1.len <= 1024) and (s2.len >= 1) and (s2.len <= 1024)
+  let n: u32 = s2.len
+  let mid: u32 = base + 64
+  let end: u32 = base + 128
+  var r0: u32 = base
+  var bp0: u32 = 0
+  while r0 < mid:
+    invariant r0 <= mid
+    let c0: u8 = s1[r0]
+    peq0[c0] = peq0[c0] | (as_u64(1) << bp0)
+    r0 = r0 + 1
+    bp0 = bp0 +% 1
+  var r1: u32 = mid
+  var bp1: u32 = 0
+  while r1 < end:
+    invariant r1 <= end
+    let c1: u8 = s1[r1]
+    peq1[c1] = peq1[c1] | (as_u64(1) << bp1)
+    r1 = r1 + 1
+    bp1 = bp1 +% 1
+  var pv0: u64 = ~ as_u64(0)
+  var mv0: u64 = 0
+  var pv1: u64 = ~ as_u64(0)
+  var mv1: u64 = 0
+  let h0: u64 = as_u64(hc[0])
+  let ph_in0: u64 = h0 & as_u64(1)
+  let mh_in0: u64 = h0 >> 1
+  let b0: u8 = s2[0]
+  let eq0i: u64 = peq0[b0]
+  let xv0i: u64 = eq0i | mv0
+  let e0mhi: u64 = eq0i | mh_in0
+  let xh0i: u64 = (((e0mhi & pv0) +% pv0) ^ pv0) | e0mhi
+  var ph0i: u64 = mv0 | (~(xh0i | pv0))
+  var mh0i: u64 = pv0 & xh0i
+  var c0p: u64 = ph0i >> 63
+  var c0m: u64 = mh0i >> 63
+  ph0i = (ph0i << 1) | ph_in0
+  mh0i = (mh0i << 1) | mh_in0
+  pv0 = mh0i | (~(xv0i | ph0i))
+  mv0 = ph0i & xv0i
+  var j: u32 = 1
+  while j < n:
+    invariant (j >= 1) and (j <= n)
+    let jm1: u32 = j - 1
+    let hj: u64 = as_u64(hc[j])
+    let ph_inj: u64 = hj & as_u64(1)
+    let mh_inj: u64 = hj >> 1
+    let b1: u8 = s2[jm1]
+    let eq1: u64 = peq1[b1]
+    let xv1: u64 = eq1 | mv1
+    let eq1_mh: u64 = eq1 | c0m
+    let xh1: u64 = (((eq1_mh & pv1) +% pv1) ^ pv1) | eq1_mh
+    var ph1: u64 = mv1 | (~(xh1 | pv1))
+    var mh1: u64 = pv1 & xh1
+    hc[jm1] = as_u8(ph1 >> 63) | (as_u8(mh1 >> 63) << 1)
+    ph1 = (ph1 << 1) | c0p
+    mh1 = (mh1 << 1) | c0m
+    pv1 = mh1 | (~(xv1 | ph1))
+    mv1 = ph1 & xv1
+    let bj: u8 = s2[j]
+    let eq0: u64 = peq0[bj]
+    let xv0: u64 = eq0 | mv0
+    let eq0_mh: u64 = eq0 | mh_inj
+    let xh0: u64 = (((eq0_mh & pv0) +% pv0) ^ pv0) | eq0_mh
+    var ph0: u64 = mv0 | (~(xh0 | pv0))
+    var mh0: u64 = pv0 & xh0
+    c0p = ph0 >> 63
+    c0m = mh0 >> 63
+    ph0 = (ph0 << 1) | ph_inj
+    mh0 = (mh0 << 1) | mh_inj
+    pv0 = mh0 | (~(xv0 | ph0))
+    mv0 = ph0 & xv0
+    j = j + 1
+  let nm1: u32 = n - 1
+  let blast: u8 = s2[nm1]
+  let eq1e: u64 = peq1[blast]
+  let eq1mhe: u64 = eq1e | c0m
+  let xh1e: u64 = (((eq1mhe & pv1) +% pv1) ^ pv1) | eq1mhe
+  let ph1e: u64 = mv1 | (~(xh1e | pv1))
+  let mh1e: u64 = pv1 & xh1e
+  hc[nm1] = as_u8(ph1e >> 63) | (as_u8(mh1e >> 63) << 1)
+  var cr0: u32 = base
+  while cr0 < mid:
+    invariant cr0 <= mid
+    let cc0: u8 = s1[cr0]
+    peq0[cc0] = 0
+    cr0 = cr0 + 1
+  var cr1: u32 = mid
+  while cr1 < end:
+    invariant cr1 <= end
+    let cc1: u8 = s1[cr1]
+    peq1[cc1] = 0
+    cr1 = cr1 + 1
+  return
+
+fn myers_tab_wave2_last2(s1: Slice[u8], s2: Slice[u8], base: u32, edit peq0: FixedArray[u64, 256], edit peq1: FixedArray[u64, 256], hc: FixedArray[u8, 1024]) -> u32:
+  facets fuel, no_gc
+  certify no_alloc, bounds_eliminated, no_trap
+  requires (base + 65 <= s1.len) and (s1.len <= 1024) and (s2.len >= 1) and (s2.len <= 1024)
+  let m: u32 = s1.len
+  let n: u32 = s2.len
+  let mid: u32 = base + 64
+  let blen1: u32 = m - mid
+  let shift_hb: u32 = blen1 -% 1
+  var r0: u32 = base
+  var bp0: u32 = 0
+  while r0 < mid:
+    invariant r0 <= mid
+    let c0: u8 = s1[r0]
+    peq0[c0] = peq0[c0] | (as_u64(1) << bp0)
+    r0 = r0 + 1
+    bp0 = bp0 +% 1
+  var r1: u32 = mid
+  var bp1: u32 = 0
+  while r1 < m:
+    invariant r1 <= m
+    let c1: u8 = s1[r1]
+    peq1[c1] = peq1[c1] | (as_u64(1) << bp1)
+    r1 = r1 + 1
+    bp1 = bp1 +% 1
+  var pv0: u64 = ~ as_u64(0)
+  var mv0: u64 = 0
+  var pv1: u64 = ~ as_u64(0)
+  var mv1: u64 = 0
+  var score: u32 = m
+  let h0: u64 = as_u64(hc[0])
+  let ph_in0: u64 = h0 & as_u64(1)
+  let mh_in0: u64 = h0 >> 1
+  let b0: u8 = s2[0]
+  let eq0i: u64 = peq0[b0]
+  let xv0i: u64 = eq0i | mv0
+  let e0mhi: u64 = eq0i | mh_in0
+  let xh0i: u64 = (((e0mhi & pv0) +% pv0) ^ pv0) | e0mhi
+  var ph0i: u64 = mv0 | (~(xh0i | pv0))
+  var mh0i: u64 = pv0 & xh0i
+  var c0p: u64 = ph0i >> 63
+  var c0m: u64 = mh0i >> 63
+  ph0i = (ph0i << 1) | ph_in0
+  mh0i = (mh0i << 1) | mh_in0
+  pv0 = mh0i | (~(xv0i | ph0i))
+  mv0 = ph0i & xv0i
+  var j: u32 = 1
+  while j < n:
+    invariant (j >= 1) and (j <= n)
+    let jm1: u32 = j - 1
+    let hj: u64 = as_u64(hc[j])
+    let ph_inj: u64 = hj & as_u64(1)
+    let mh_inj: u64 = hj >> 1
+    let b1: u8 = s2[jm1]
+    let eq1: u64 = peq1[b1]
+    let xv1: u64 = eq1 | mv1
+    let eq1_mh: u64 = eq1 | c0m
+    let xh1: u64 = (((eq1_mh & pv1) +% pv1) ^ pv1) | eq1_mh
+    var ph1: u64 = mv1 | (~(xh1 | pv1))
+    var mh1: u64 = pv1 & xh1
+    score = score +% as_u32((ph1 >> shift_hb) & as_u64(1)) -% as_u32((mh1 >> shift_hb) & as_u64(1))
+    ph1 = (ph1 << 1) | c0p
+    mh1 = (mh1 << 1) | c0m
+    pv1 = mh1 | (~(xv1 | ph1))
+    mv1 = ph1 & xv1
+    let bj: u8 = s2[j]
+    let eq0: u64 = peq0[bj]
+    let xv0: u64 = eq0 | mv0
+    let eq0_mh: u64 = eq0 | mh_inj
+    let xh0: u64 = (((eq0_mh & pv0) +% pv0) ^ pv0) | eq0_mh
+    var ph0: u64 = mv0 | (~(xh0 | pv0))
+    var mh0: u64 = pv0 & xh0
+    c0p = ph0 >> 63
+    c0m = mh0 >> 63
+    ph0 = (ph0 << 1) | ph_inj
+    mh0 = (mh0 << 1) | mh_inj
+    pv0 = mh0 | (~(xv0 | ph0))
+    mv0 = ph0 & xv0
+    j = j + 1
+  let blast: u8 = s2[n - 1]
+  let eq1e: u64 = peq1[blast]
+  let eq1mhe: u64 = eq1e | c0m
+  let xh1e: u64 = (((eq1mhe & pv1) +% pv1) ^ pv1) | eq1mhe
+  let ph1e: u64 = mv1 | (~(xh1e | pv1))
+  let mh1e: u64 = pv1 & xh1e
+  score = score +% as_u32((ph1e >> shift_hb) & as_u64(1)) -% as_u32((mh1e >> shift_hb) & as_u64(1))
+  return score
+
+fn myers_tab_wave2_last1(s1: Slice[u8], s2: Slice[u8], base: u32, edit peq0: FixedArray[u64, 256], hc: FixedArray[u8, 1024]) -> u32:
+  facets fuel, no_gc
+  certify no_alloc, bounds_eliminated, no_trap
+  requires (base < s1.len) and (s1.len <= 1024) and (s2.len <= 1024)
+  let m: u32 = s1.len
+  let n: u32 = s2.len
+  let blk_len: u32 = m - base
+  let shift_hb: u32 = blk_len -% 1
+  var idx: u32 = base
+  var bp: u32 = 0
+  while idx < m:
+    invariant idx <= m
+    let ch: u8 = s1[idx]
+    peq0[ch] = peq0[ch] | (as_u64(1) << bp)
+    idx = idx + 1
+    bp = bp +% 1
+  var pv: u64 = ~ as_u64(0)
+  var mv: u64 = 0
+  var score: u32 = m
+  var j: u32 = 0
+  while j < n:
+    invariant j <= n
+    let ch2: u8 = s2[j]
+    let eq: u64 = peq0[ch2]
+    let h: u64 = as_u64(hc[j])
+    let ph_in: u64 = h & as_u64(1)
+    let mh_in: u64 = h >> 1
+    let xv: u64 = eq | mv
+    let eq_mh: u64 = eq | mh_in
+    let xh: u64 = (((eq_mh & pv) +% pv) ^ pv) | eq_mh
+    var ph: u64 = mv | (~(xh | pv))
+    var mh: u64 = pv & xh
+    score = score +% as_u32((ph >> shift_hb) & as_u64(1)) -% as_u32((mh >> shift_hb) & as_u64(1))
+    ph = (ph << 1) | ph_in
+    mh = (mh << 1) | mh_in
+    pv = mh | (~(xv | ph))
+    mv = ph & xv
+    j = j + 1
+  return score
+
+fn myers_tab_wave2_1024(s1: Slice[u8], s2: Slice[u8]) -> u32:
+  facets fuel, no_gc
+  certify no_alloc, bounds_eliminated, no_trap
+  requires (s1.len >= 129) and (s1.len <= 1024) and (s2.len >= 1) and (s2.len <= 1024)
+  let m: u32 = s1.len
+  var peq0: FixedArray[u64, 256] = fixed_new()
+  var peq1: FixedArray[u64, 256] = fixed_new()
+  var hc: FixedArray[u8, 1024] = fixed_new()
+  let first = myers_tab_wave2_first(s1: s1, s2: s2, edit peq0: peq0, edit peq1: peq1, edit hc: hc)
+  var base: u32 = 128
+  let lim128: u32 = m - 128
+  while base < lim128:
+    invariant base <= m - 1
+    let middle = myers_tab_wave2_mid(s1: s1, s2: s2, base: base, edit peq0: peq0, edit peq1: peq1, edit hc: hc)
+    base = base + 128
+  if base + 64 < m:
+    return myers_tab_wave2_last2(s1: s1, s2: s2, base: base, edit peq0: peq0, edit peq1: peq1, hc: hc)
+  return myers_tab_wave2_last1(s1: s1, s2: s2, base: base, edit peq0: peq0, hc: hc)
+
+// Use register masks for short columns and lookup tables for longer ones.
+fn myers_long_rows(rows: Slice[u8], cols: Slice[u8]) -> u32:
+  facets fuel, no_gc
+  certify bounds_eliminated, no_trap
+  requires (rows.len >= cols.len) and (cols.len >= 1)
+  if rows.len <= 32:
+    return myers_reg_le32(s1: rows, s2: cols)
+  if rows.len <= 64:
+    return myers_reg_le64(s1: rows, s2: cols)
+  if rows.len <= 128:
+    if cols.len <= 64:
+      return myers_reg_le128(s1: rows, s2: cols)
+    return myers_tab_le128(s1: rows, s2: cols)
+  if rows.len <= 1024:
+    if cols.len <= 64:
+      return myers_reg_wave2_1024(s1: rows, s2: cols)
+    if cols.len <= 1024:
+      return myers_tab_wave2_1024(s1: rows, s2: cols)
+  return wf_arena(s1: cols, s2: rows)
+
+@export_abi
+pub fn levenshtein_distance(a: Slice[u8], b: Slice[u8]) -> u32:
+  facets fuel, no_gc
+  certify bounds_eliminated, no_trap
+  if a.len >= 2147483647 or b.len >= 2147483647: return 4294967295
+  if a.len == 0:
+    return b.len
+  if b.len == 0:
+    return a.len
+  if a.len >= b.len:
+    return myers_long_rows(rows: a, cols: b)
+  return myers_long_rows(rows: b, cols: a)

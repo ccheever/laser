@@ -3,8 +3,6 @@
 //!
 //! @ref LLP 0029.000#summary — Step 14.0a witness_expr.rs split
 
-use std::collections::BTreeMap;
-
 use laser_ir::*;
 use laser_syntax::{BinOp, UnaryOp};
 
@@ -14,9 +12,70 @@ use crate::lean_diag::{format_lin_ineq, summarize_hyps, LeanRejectReason};
 use crate::lean_mask::{binop_tag_lean, scalar_tag_lean};
 use crate::witness::{FnWitnessBuilder, LinExprLocal};
 
+// @ref LLP 0038.001#opaque-results — evaluate nested sites first, then
+// consume the result from the oracle. AND with zero discards the first
+// value. OR with that zero preserves every bit of the second.
+fn opaque_after(inner: &str, ty: &str) -> String {
+    format!("(bin _ bor (bin _ band {inner} (lit 0 {ty}) {ty}) (opaque {ty}) {ty})")
+}
+
 impl<'a> FnWitnessBuilder<'a> {
+    pub(crate) fn explain_operand(&self, expr: &PureExpr) -> (LeanRejectReason, String, &'static str) {
+        if let PureExpr::Local(id, _, _) = expr {
+            let local = &self.f.locals[id.0 as usize];
+            if self.vmap.omitted_store_indices.contains(id) {
+                return (
+                    LeanRejectReason::ConservativeOp,
+                    format!("no proof slot for the saved store index at the {}-variable limit", crate::domain_ops::MAX_PACK),
+                    "Extract the guarded stores into a smaller helper.",
+                );
+            }
+            if local.field_snapshot && !self.vmap.local_var.contains_key(id) {
+                return (
+                    LeanRejectReason::UntrackedField,
+                    format!("no free proof slot for `{}`", local.name),
+                    "Reduce the number of scalar locals or extract a small guarded helper.",
+                );
+            }
+            if local.ty.is_int()
+                && !local.is_temp
+                && !self.vmap.local_var.contains_key(id)
+                && self.vmap.n() == crate::domain_ops::MAX_PACK
+            {
+                return (
+                    LeanRejectReason::ConservativeOp,
+                    format!(
+                        "no proof slot for `{}` at the {}-variable limit",
+                        local.name,
+                        crate::domain_ops::MAX_PACK
+                    ),
+                    "Extract the guarded access into a smaller helper.",
+                );
+            }
+        }
+        let (reason, detail, hint) = Self::explain_non_linear_expr(expr);
+        if let PureExpr::FieldGet { base, record, field_idx, .. } = expr {
+            if let PureExpr::Local(id, _, _) = **base {
+                let root = &self.f.locals[id.0 as usize].name;
+                let field = &self.records[record.0 as usize].fields[*field_idx as usize].name;
+                return (reason, format!("field `{root}.{field}` has no tracked scalar value at this read"), hint);
+            }
+        }
+        (reason, detail.into(), hint)
+    }
+
     pub(crate) fn explain_non_linear_expr(e: &PureExpr) -> (LeanRejectReason, &'static str, &'static str) {
         match e {
+            PureExpr::FieldGet { .. } => (
+                LeanRejectReason::UntrackedField,
+                "this record field read has no tracked scalar value",
+                // @ref LLP 0034.007#paired-field-guards — keep short-circuit order explicit.
+                concat!(
+                    "Bind the field to a local after the last possible write or call. Guard and use that same local. ",
+                    "For a bound from another field of the same record, compare the fields first in `and` or `or` ",
+                    "only if both tests can safely run in either order.",
+                ),
+            ),
             PureExpr::Binary { op: BinOp::WrapSub, .. } => (
                 LeanRejectReason::NonlinearOrWrap,
                 "wrapping subtraction (`-%`) is non-linear in Lean CheckIr",
@@ -117,6 +176,19 @@ impl<'a> FnWitnessBuilder<'a> {
         }
     }
 
+    // @ref LLP 0035.002#checked-strides — only the site's two bounds
+    // gain a certificate. Keep products opaque in subsequent hypotheses.
+    fn scaled_variable(&self, lhs: &PureExpr, rhs: &PureExpr) -> Option<LinExprLocal> {
+        let a = self.linearize_exact(lhs)?;
+        let b = self.linearize_exact(rhs)?;
+        let (scale, var) = if a.terms.is_empty() { (a, b) } else { (b, a) };
+        let &[(id, 1)] = var.terms.as_slice() else { return None };
+        if !scale.terms.is_empty() || var.c != 0 || scale.c.unsigned_abs() > u32::MAX as u128 {
+            return None;
+        }
+        Some(LinExprLocal { terms: vec![(id, scale.c)], c: 0 })
+    }
+
     pub(crate) fn linearize_exact(&self, e: &PureExpr) -> Option<LinExprLocal> {
         match e {
             PureExpr::Int(n, _, _) => Some(LinExprLocal { terms: vec![], c: *n }),
@@ -145,6 +217,25 @@ impl<'a> FnWitnessBuilder<'a> {
             }
             _ => None,
         }
+    }
+
+    // @ref LLP 0043.015.002#one-check-site — keep the cast in CheckIR.
+    // Only the sum obligation may use this bounded source as its value.
+    fn sum_operand(&self, hyps: &[LinIneq], e: &PureExpr) -> Option<LinExprLocal> {
+        if let PureExpr::Cast {
+            expr,
+            to: ScalarTy::U64,
+            sign_ext_bits: 0,
+            ..
+        } = e
+        {
+            if matches!(**expr, PureExpr::Local(_, Ty::Scalar(ScalarTy::U32), _))
+                && self.expr_value_fits_ty(hyps, ScalarTy::U32, expr)
+            {
+                return self.linearize_exact(expr);
+            }
+        }
+        self.linearize_exact(e)
     }
 
     /// Mirrors `Checker.lean`'s `exprValueFitsTy hyps dstTy e` exactly so `apply_assign_hyps`
@@ -247,6 +338,9 @@ impl<'a> FnWitnessBuilder<'a> {
                 format!("(lit {n} {st})")
             }
             PureExpr::Byte(b, _) => format!("(lit {b} u8)"),
+            // @ref LLP 0034.011#range-proof — match the 0/1 result of comparisons.
+            // Literal returns have no oracle effect, even on a refusal path.
+            PureExpr::Bool(b, _) => format!("(lit {} u32)", u8::from(*b)),
             PureExpr::Local(lid, ty, _) => {
                 if let Some(&v) = self.vmap.local_var.get(lid) {
                     let st = match ty { Ty::Scalar(s) => scalar_tag_lean(*s), _ => "u32" };
@@ -277,7 +371,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     // every nested trap `SiteId` inside `expr` for 1-to-1 bijection!
                     if expr_has_trap_site(expr) {
                         let inner = self.ser_cexpr(expr, hyps);
-                        format!("(bin _ band (bin _ band {inner} (lit 0 {st}) {st}) (opaque {st}) {st})")
+                        opaque_after(&inner, st)
                     } else {
                         format!("(opaque {st})")
                     }
@@ -340,15 +434,28 @@ impl<'a> FnWitnessBuilder<'a> {
                 let is_trap = matches!(op, BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Rem) && ty.is_int();
                 if is_trap {
                     let sid = *site_id;
-                    if matches!(op, BinOp::Add | BinOp::Sub) {
-                        if let (Some(a), Some(b), Some((tlo, thi))) =
-                            (self.linearize_exact(lhs), self.linearize_exact(rhs), st.bounds())
-                        {
-                            let s = if *op == BinOp::Add { a.add(&b) } else { a.sub(&b) };
+                    let product = if *op == BinOp::Mul {
+                        self.scaled_variable(lhs, rhs)
+                    } else {
+                        None
+                    };
+                    if matches!(op, BinOp::Add | BinOp::Sub) || product.is_some() {
+                        let value = product.or_else(|| {
+                            if *op == BinOp::Add && st == ScalarTy::U64 {
+                                Some(
+                                    self.sum_operand(hyps, lhs)?
+                                        .add(&self.sum_operand(hyps, rhs)?),
+                                )
+                            } else {
+                                self.linearize_exact(e)
+                            }
+                        });
+                        if let (Some(s), Some((tlo, thi))) = (value, st.bounds()) {
                             let g_lo = LinExprLocal::mk_le(&LinExprLocal { terms: vec![], c: tlo }, &s, 0);
                             let g_hi = LinExprLocal::mk_le(&s, &LinExprLocal { terms: vec![], c: thi }, 0);
                             let p1 = extract_proof_cert(hyps, &g_lo);
                             let p2 = extract_proof_cert(hyps, &g_hi);
+                            let missing = if p1.is_none() { &g_lo } else { &g_hi };
                             if let (Some(p1), Some(p2)) = (p1, p2) {
                                 self.site_certs.push((sid, vec![p1, p2]));
                                 self.record_site_diag(
@@ -357,7 +464,6 @@ impl<'a> FnWitnessBuilder<'a> {
                                     String::new(),
                                 );
                             } else {
-                                let missing = if extract_proof_cert(hyps, &g_lo).is_none() { &g_lo } else { &g_hi };
                                 let goal_s = format_lin_ineq(missing, &self.vmap, &self.local_names);
                                 let facts_s = summarize_hyps(hyps, &self.vmap, &self.local_names, 6);
                                 let (reason, hint) = if let Some(ref gh) = self.nonlinear_guard_hint {
@@ -365,7 +471,7 @@ impl<'a> FnWitnessBuilder<'a> {
                                 } else {
                                     (
                                         LeanRejectReason::CertMissing,
-                                        format!("Add a `requires:`, `invariant`, or branch guard establishing `{goal_s}` (or use wrapping `+%`/`-%` if wraparound is intended)."),
+                                        format!("Add a `requires:`, `invariant`, or branch guard establishing `{goal_s}`."),
                                     )
                                 };
                                 self.record_site_diag(
@@ -376,10 +482,10 @@ impl<'a> FnWitnessBuilder<'a> {
                             }
                         } else {
                             let bad = if self.linearize_exact(lhs).is_none() { lhs } else { rhs };
-                            let (reason, why, hint) = Self::explain_non_linear_expr(bad);
+                            let (reason, why, hint) = self.explain_operand(bad);
                             self.record_site_diag(
                                 sid, "arith_overflow", *span, false, Some(reason),
-                                why.into(), hint.into(),
+                                why, hint.into(),
                             );
                         }
                     } else if matches!(op, BinOp::Div | BinOp::Rem) && !st.is_signed() {
@@ -426,7 +532,7 @@ impl<'a> FnWitnessBuilder<'a> {
                         let (kind, msg, hint) = if matches!(op, BinOp::Mul) {
                             (
                                 "arith_overflow",
-                                "checked integer multiplication (`*`) is non-linear in Lean CheckIr",
+                                "this product is outside the supported constant-times-scalar form",
                                 "Use wrapping `*%` if intentional or keep runtime overflow check.",
                             )
                         } else {
@@ -450,7 +556,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 let st = match e.ty() { Ty::Scalar(s) => scalar_tag_lean(s), _ => "u32" };
                 if expr_has_trap_site(base) {
                     let bs = self.ser_cexpr(base, hyps);
-                    format!("(bin _ band (bin _ band {bs} (lit 0 {st}) {st}) (opaque {st}) {st})")
+                    opaque_after(&bs, st)
                 } else {
                     format!("(opaque {st})")
                 }
@@ -467,7 +573,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     }
                 }
                 match acc {
-                    Some(a) => format!("(bin _ band (bin _ band {a} (lit 0 u32) u32) (opaque u32) u32)"),
+                    Some(a) => opaque_after(&a, "u32"),
                     None => "(opaque u32)".into(),
                 }
             }
@@ -475,7 +581,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 let st = match e.ty() { Ty::Scalar(s) => scalar_tag_lean(s), _ => "u32" };
                 if expr_has_trap_site(expr) {
                     let es = self.ser_cexpr(expr, hyps);
-                    format!("(bin _ band (bin _ band {es} (lit 0 {st}) {st}) (opaque {st}) {st})")
+                    opaque_after(&es, st)
                 } else {
                     format!("(opaque {st})")
                 }
@@ -483,7 +589,7 @@ impl<'a> FnWitnessBuilder<'a> {
             PureExpr::ErrorWrap { inner, .. } => {
                 if expr_has_trap_site(inner) {
                     let es = self.ser_cexpr(inner, hyps);
-                    format!("(bin _ band (bin _ band {es} (lit 0 u32) u32) (opaque u32) u32)")
+                    opaque_after(&es, "u32")
                 } else {
                     "(opaque u32)".into()
                 }
@@ -500,7 +606,7 @@ impl<'a> FnWitnessBuilder<'a> {
                     }
                 }
                 match acc {
-                    Some(a) => format!("(bin _ band (bin _ band {a} (lit 0 u32) u32) (opaque u32) u32)"),
+                    Some(a) => opaque_after(&a, "u32"),
                     None => "(opaque u32)".into(),
                 }
             }
@@ -516,12 +622,11 @@ impl<'a> FnWitnessBuilder<'a> {
                     }
                 }
                 match acc {
-                    Some(a) => format!("(bin _ band (bin _ band {a} (lit 0 u32) u32) (opaque u32) u32)"),
+                    Some(a) => opaque_after(&a, "u32"),
                     None => "(opaque u32)".into(),
                 }
             }
             PureExpr::Float(_, _, _)
-            | PureExpr::Bool(_, _)
             | PureExpr::ByteStr(_, _)
             | PureExpr::RomRef { .. }
             | PureExpr::ResultVal(_, _)
@@ -657,7 +762,7 @@ impl<'a> FnWitnessBuilder<'a> {
     pub(crate) fn cond_to_hyps_in(&self, c: &PureExpr, want_true: bool, hyps: &[LinIneq]) -> Vec<LinIneq> {
         match (c, want_true) {
             (PureExpr::Bool(b, _), wt) => {
-                if *b == wt { vec![] } else { vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }] }
+                if *b == wt { vec![] } else { vec![LinIneq::from_terms([], -1)] }
             }
             (PureExpr::Unary { op: UnaryOp::Not, expr, .. }, wt) => self.cond_to_hyps_in(expr, !wt, hyps),
             (PureExpr::Binary { op: BinOp::And, lhs, rhs, .. }, true) => {
@@ -699,10 +804,117 @@ impl<'a> FnWitnessBuilder<'a> {
         }
     }
 
+    // Dropping an unsupported conjunct is conservative for an assumption,
+    // but would prove only part of a promised result. Preserve the whole
+    // clause or report it as unsupported. Checked arithmetic inside the
+    // specification must also stay in range, even in a tautology.
+    pub(crate) fn contract_goals(&self, c: &PureExpr, positive: bool) -> Option<Vec<LinIneq>> {
+        match (c, positive) {
+            (PureExpr::Bool(b, _), want) => Some(vec![LinIneq::from_terms([], if *b == want { 0 } else { -1 })]),
+            (
+                PureExpr::Unary {
+                    op: UnaryOp::Not,
+                    expr,
+                    ..
+                },
+                want,
+            ) => self.contract_goals(expr, !want),
+            (
+                PureExpr::Binary {
+                    op: BinOp::And,
+                    lhs,
+                    rhs,
+                    ..
+                },
+                true,
+            )
+            | (
+                PureExpr::Binary {
+                    op: BinOp::Or,
+                    lhs,
+                    rhs,
+                    ..
+                },
+                false,
+            ) => {
+                let mut goals = self.contract_goals(lhs, positive)?;
+                goals.extend(self.contract_goals(rhs, positive)?);
+                Some(goals)
+            }
+            (
+                PureExpr::Binary {
+                    op: BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge,
+                    lhs,
+                    rhs,
+                    ..
+                },
+                _,
+            )
+            | (
+                PureExpr::Binary {
+                    op: BinOp::Eq,
+                    lhs,
+                    rhs,
+                    ..
+                },
+                true,
+            )
+            | (
+                PureExpr::Binary {
+                    op: BinOp::Ne,
+                    lhs,
+                    rhs,
+                    ..
+                },
+                false,
+            ) => {
+                let mut goals = self.cond_to_hyps(c, positive);
+                if goals.is_empty() {
+                    return None;
+                }
+                self.contract_ranges(lhs, &mut goals)?;
+                self.contract_ranges(rhs, &mut goals)?;
+                Some(goals)
+            }
+            _ => None,
+        }
+    }
+
+    fn contract_ranges(&self, e: &PureExpr, goals: &mut Vec<LinIneq>) -> Option<()> {
+        if !e.ty().is_int() {
+            return None;
+        }
+        match e {
+            PureExpr::Int(..)
+            | PureExpr::Byte(..)
+            | PureExpr::Local(..)
+            | PureExpr::ResultVal(..)
+            | PureExpr::SliceLen { .. }
+            | PureExpr::ContainerLen { .. } => {}
+            PureExpr::Binary {
+                op: BinOp::Add | BinOp::Sub,
+                lhs,
+                rhs,
+                ty: Ty::Scalar(ty),
+                ..
+            } => {
+                self.contract_ranges(lhs, goals)?;
+                self.contract_ranges(rhs, goals)?;
+                let (lo, hi) = ty.bounds()?;
+                let value = self.linearize_exact(e)?;
+                let literal = |c| LinExprLocal { terms: vec![], c };
+                goals.push(LinExprLocal::mk_le(&literal(lo), &value, 0));
+                goals.push(LinExprLocal::mk_le(&value, &literal(hi), 0));
+            }
+            _ => return None,
+        }
+        Some(())
+    }
+
     pub(crate) fn cond_to_hyps(&self, c: &PureExpr, want_true: bool) -> Vec<LinIneq> {
         match (c, want_true) {
             (PureExpr::Bool(b, _), wt) => {
-                if *b == wt { vec![] } else { vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }] }
+                if *b == wt { vec![] } else { vec![LinIneq::from_terms([], -1)] }
             }
             (PureExpr::Unary { op: UnaryOp::Not, expr, .. }, wt) => self.cond_to_hyps(expr, !wt),
             (PureExpr::Binary { op: BinOp::And, lhs, rhs, .. }, true) => {

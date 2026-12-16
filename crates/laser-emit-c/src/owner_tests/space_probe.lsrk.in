@@ -1,0 +1,24 @@
+	// No holds change here. A lookup miss still returns a usable key.
+	fn probe(raw, deps: Slice[u64], edit words: Slice[u64], edit tag: Slice[u64]) -> u64:
+		facets no_gc, fuel
+		certify no_alloc
+		if raw.len!=9 or deps.len!=7 or words.len!=9 or tag.len!=1: return INVALID_PROBE
+		if deps[6]>4294967295: return INVALID_PROBE
+		let space=unpack_space(data: raw)
+		let needs=Needs(inline_percent: deps[0], inline_calc: deps[1], block_percent: deps[2], block_calc: deps[3], available_block: deps[4], clearance: deps[5], hints: as_u32(deps[6]))
+		let key=space_key(space:, needs:)
+		let v=key.value
+		words[0]=v.flags_exclusion
+		words[1]=v.token_clearance
+		words[2]=v.available
+		words[3]=v.fixed
+		words[4]=v.basis
+		words[5]=v.margin
+		words[6]=v.origin
+		words[7]=v.fragment
+		words[8]=v.env
+		tag[0]=key.hash
+		let slot=find(buckets:, entries:, mask:, hash: key.hash, value: v)
+		if slot==NONE: return as_u64(NONE)
+		let item=entries.at(slot)
+		return as_u64(item.id)

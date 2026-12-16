@@ -21,6 +21,10 @@ pub struct LocalDecl {
     pub is_mut: bool,
     pub is_param: bool,
     pub is_project: bool,
+    /// @ref LLP 0041.005#checked-windows — a spelling cannot end a named loan.
+    pub is_temp: bool,
+    /// A compiler-generated integer field read uses only spare proof slots.
+    pub field_snapshot: bool,
     pub mode: ParamMode,
     pub span: Span,
 }
@@ -106,7 +110,7 @@ pub enum PureExpr {
         scrutinee: Box<PureExpr>,
         sum: SumId,
         variant: u32,
-        bindings: Vec<(String, Ty)>,
+        bindings: Vec<(LocalId, Ty)>,
         body: Box<PureExpr>,
         span: Span,
     },
@@ -119,7 +123,7 @@ pub enum PureExpr {
     },
     /// Zero-initialized inline fixed array `fixed_new()` (`FixedArray[T, N]`).
     FixedZero {
-        elem: ScalarTy,
+        elem: Ty,
         len: u32,
         span: Span,
     },
@@ -161,9 +165,10 @@ impl PureExpr {
             Self::Cast { to, .. } => Ty::Scalar(*to),
             Self::RecordLit { record, .. } => Ty::Record(*record),
             Self::SumLit { sum, .. } => Ty::Sum(*sum),
-            Self::FixedZero { elem, len, .. } => Ty::FixedArray {
-                elem: *elem,
-                len: *len,
+            Self::FixedZero { elem, len, .. } => match *elem {
+                Ty::Scalar(elem) => Ty::FixedArray { elem, len: *len },
+                Ty::Record(row) => Ty::FixedRows { row, len: *len },
+                _ => Ty::Hole,
             },
             Self::Hole { expected, .. } => *expected,
             Self::ErrorWrap { .. } => Ty::Hole,
@@ -214,6 +219,9 @@ pub enum IrStmt {
         base: LocalId,
         record: RecordId,
         field_idx: u32,
+        /// Further (parent type, field index) pairs in traversal order.
+        /// Ownership checks conservatively lock the first field.
+        nested: Vec<(RecordId, u32)>,
         value: PureExpr,
         span: Span,
     },
@@ -265,10 +273,19 @@ pub enum IrStmt {
         site_id: u32,
         span: Span,
     },
+    /// @ref LLP 0041.007#scope — loan of the current initialized byte prefix.
+    ArenaAsSlice {
+        dst: LocalId,
+        arena: LocalId,
+        writable: bool,
+        span: Span,
+    },
     /// `dst = fixed_arr.as_slice()` / `fixed_arr.as_mut_slice()`: zero-check lexical view (`dst.len == N`).
     FixedAsSlice {
         dst: LocalId,
         array: LocalId,
+        /// @ref LLP 0043.014#execution-and-proof — ordinal in the root record.
+        field: Option<u32>,
         writable: bool,
         span: Span,
     },
@@ -320,6 +337,12 @@ pub enum IrStmt {
         dst: Option<LocalId>,
         arena: LocalId,
         value: PureExpr,
+        span: Span,
+    },
+    /// Remove the last Copy element if present. The result reports whether one existed.
+    ArenaPop {
+        dst: LocalId,
+        arena: LocalId,
         span: Span,
     },
     /// Reset `arena.len = 0` while retaining allocated capacity (`LLP 0029.000` Step 14.0b).
@@ -448,6 +471,9 @@ pub enum IrStmt {
     },
     While {
         cond: PureExpr,
+        /// For a lowered condition, the body prefix through the exit
+        /// branch. Pilot checks invariants only when this guard passes.
+        guard_len: usize,
         invariants: Vec<PureExpr>,
         decreases: Option<PureExpr>,
         body: Vec<IrStmt>,
@@ -524,6 +550,8 @@ pub struct IrIntArm {
 /// immediates; ROM byte slices emit a single module-scope `const uint8_t[]` symbol!
 #[derive(Clone, Debug)]
 pub enum ConstVal {
+    F32(u32),
+    F64(u64),
     Int(i128),
     Bool(bool),
     Byte(u8),
@@ -548,8 +576,16 @@ pub struct ImportedRomMeta {
 }
 
 #[derive(Clone, Debug)]
+pub struct OperationOrigin {
+    pub template: String,
+    pub target: String,
+}
+
+#[derive(Clone, Debug)]
 pub struct IrFunction {
     pub id: FnId,
+    /// Static K specialization only. Ordinary and synthesized functions use None.
+    pub operation: Option<Box<OperationOrigin>>,
     pub name: String,
     pub is_pub: bool,
     pub export_abi: bool,
@@ -581,6 +617,10 @@ pub struct ImportedFnMeta {
 /// Complete checked `TypedIR` module produced by total elaboration (`laser-ir`).
 #[derive(Clone, Debug)]
 pub struct IrModule {
+    /// K modules permit declared imports and typed operations only.
+    pub closed_calls: bool,
+    /// Concrete only when this module actually depends on the target.
+    pub pointer_width: Option<crate::PointerWidth>,
     pub name: String,
     pub source: String,
     pub consts: Vec<ConstDef>,
@@ -599,6 +639,138 @@ impl IrModule {
         self.diagnostics
             .iter()
             .any(|d| d.severity == crate::types::Severity::Error)
+    }
+
+    pub fn validate_record_slots(&self) -> Result<(), String> {
+        crate::shared_records::validate(self)?;
+        self.validate_k_statements()?;
+        let check = |ty| {
+            if let Ty::Record(id) = ty {
+                if RecordDef::resolved(&self.records, id).is_none() {
+                    return Err(format!("{}: unresolved record layout {}", self.name, id.0));
+                }
+            }
+            Ok(())
+        };
+        for f in &self.functions {
+            check(f.ret_ty)?;
+            for l in &f.locals {
+                check(l.ty)?;
+            }
+        }
+        for f in &self.imported_fns {
+            check(f.ret_ty)?;
+            for (_, _, ty, _) in &f.params {
+                check(*ty)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// @ref LLP 0043.012#second-revision — typed K matches reach the same
+    /// coverage and binding checks at the proof and emission boundaries.
+    pub fn validate_k_matches(&self) -> Result<(), String> {
+        self.validate_k_statements()
+    }
+
+    /// @ref LLP 0043.014#execution-and-proof — recheck projections
+    /// before serializing proofs and before selecting compiled artifacts.
+    pub fn validate_k_statements(&self) -> Result<(), String> {
+        // @ref LLP 0046.012#revision — revalidate the request and all
+        // private placement restrictions at proof and artifact boundaries.
+        if self.records.iter().any(|r| !r.matches_layout_request()
+            || (r.has_fixed_field() && r.align > 8 && !r.natural_fixed_layout())) {
+            return Err(format!("{}: record layout differs from request", self.name));
+        }
+        if self.records.iter().any(|r| r.layout_request.is_some() && r.has_fixed_field()) {
+            let mut diags = vec![];
+            crate::fixed_fields::check(self, &mut diags);
+            if !self.closed_calls || !diags.is_empty() {
+                return Err(format!("{}: explicit scratch requires private K storage", self.name));
+            }
+        }
+        if !self.closed_calls {
+            return Ok(());
+        }
+        for r in &self.records {
+            if r.has_fixed_field() && !r.natural_fixed_layout() {
+                return Err(format!("{}: invalid fixed record layout for {}",self.name,r.name));
+            }
+        }
+        for f in &self.functions {
+            let invalid = || format!("{}: invalid K match in {}", self.name, f.name);
+            let mut work = vec![&f.body];
+            let mut bound = std::collections::BTreeSet::new();
+            while let Some(body) = work.pop() {
+                for stmt in body {
+                    match stmt {
+                        IrStmt::FixedAsSlice { .. }
+                            if stmt.fixed_view_len(&f.locals, &self.records).is_none() =>
+                        {
+                            return Err(format!(
+                                "{}: invalid fixed field projection in {}",
+                                self.name, f.name
+                            ));
+                        }
+                        IrStmt::If {
+                            then_body,
+                            else_body,
+                            ..
+                        } => work.extend([then_body, else_body]),
+                        IrStmt::While { body, .. }
+                        | IrStmt::ForCounted { body, .. }
+                        | IrStmt::WithLock { body, .. } => work.push(body),
+                        IrStmt::SwitchInt { arms, default, .. } => {
+                            work.push(default);
+                            work.extend(arms.iter().map(|a| &a.body));
+                        }
+                        IrStmt::Match {
+                            scrutinee,
+                            sum,
+                            arms,
+                            ..
+                        } => {
+                            let def = self.sums.get(sum.0 as usize).ok_or_else(invalid)?;
+                            if def.id != *sum
+                                || scrutinee.ty() != Ty::Sum(*sum)
+                                || arms.is_empty()
+                                || arms.len() != def.variants.len()
+                            {
+                                return Err(invalid());
+                            }
+                            let mut seen = vec![false; arms.len()];
+                            for arm in arms {
+                                let tag = arm.variant.ok_or_else(invalid)? as usize;
+                                let variant = def.variants.get(tag).ok_or_else(invalid)?;
+                                if variant.tag as usize != tag
+                                    || seen[tag]
+                                    || variant.fields.len() != arm.bindings.len()
+                                {
+                                    return Err(invalid());
+                                }
+                                seen[tag] = true;
+                                for (id, (_, ty)) in arm.bindings.iter().zip(&variant.fields) {
+                                    let l = f.locals.get(id.0 as usize).ok_or_else(invalid)?;
+                                    if l.id != *id
+                                        || l.ty != *ty
+                                        || l.is_mut
+                                        || l.is_param
+                                        || l.is_temp
+                                        || l.span.start != arm.span.start
+                                        || !bound.insert(*id)
+                                    {
+                                        return Err(invalid());
+                                    }
+                                }
+                                work.push(&arm.body);
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     pub fn record(&self, id: RecordId) -> &RecordDef {

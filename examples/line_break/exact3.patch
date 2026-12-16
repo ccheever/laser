@@ -1,0 +1,327 @@
+--- a/text/engine/src/linebreak.rs
++++ b/text/engine/src/linebreak.rs
+@@ -4,5 +4,5 @@
+ use crate::no_std_prelude::*;
+ use exact_text_tables::{
+-    east_asian_width, is_extended_pictographic, is_mn_or_mc, is_pi_or_pf, is_unassigned_cn,
+-    line_break_class, EastAsianWidth as Width, LineBreakClass as C,
++    LineBreakClass as C,
++    // The scalar CSS oracle imports width and class functions only for tests.
+ };
+@@ -25,4 +25,7 @@
+ ];
+
++#[cfg(test)]
++use exact_text_tables::{east_asian_width, EastAsianWidth as Width, line_break_class, is_extended_pictographic, is_pi_or_pf, is_unassigned_cn, is_mn_or_mc};
++#[cfg(test)]
+ impl Token {
+     #[inline]
+@@ -61,4 +64,5 @@
+     matches!(c, BK | CR | LF | NL)
+ }
++#[cfg(test)]
+ fn push_token(
+     out_last: Option<&mut (usize, Token)>,
+@@ -98,5 +102,6 @@
+     ))
+ }
+-async fn tokens(
++#[cfg(test)]
++async fn original_tokens(
+     text: &str,
+     strict: impl Fn(usize) -> bool,
+@@ -121,6 +126,10 @@
+     out.gather(work).await
+ }
++include!("adapter.rs.in");
++#[cfg(test)]
++mod line_oracle {
++use super::*;
+ #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+-pub struct BreakState {
++pub struct OriginalState {
+     last: Option<Token>,
+     before: Option<Token>,
+@@ -131,5 +140,5 @@
+     ri_odd: bool,
+ }
+-impl BreakState {
++impl OriginalState {
+     fn push(&mut self, t: Token) {
+         let c = t.class;
+@@ -269,4 +278,6 @@
+     }
+ }
++include!("checks.rs.in");
++}
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+ pub struct Opportunity {
+@@ -280,12 +291,10 @@
+     let tokens = crate::work::finish(tokens(text, |_| true, &mut Default::default()));
+     let mut out = vec![];
++    let mut decisions = Decisions::new();
+     for (i, &(byte, t)) in tokens.iter().enumerate() {
+-        if state.allows(
+-            t,
+-            tokens.get(i + 1).map(|p| p.1),
+-            tokens.get(i + 2).map(|p| p.1),
+-        ) {
++        let word = decisions.at(&tokens, i, state);
++        if word & ALLOW != 0 {
+             let mut after_lookahead = state;
+-            after_lookahead.push(t);
++            after_lookahead.push(t, word);
+             out.push(Opportunity {
+                 after_lookahead,
+@@ -295,5 +304,5 @@
+             });
+         }
+-        state.push(t);
++        state.push(t, word);
+     }
+     out.push(Opportunity {
+--- a/text/engine/src/linebreak/css.rs
++++ b/text/engine/src/linebreak/css.rs
+@@ -6,5 +6,5 @@
+     grapheme,
+     items::Flow,
+-    whitespace::{self, wraps},
++    whitespace,
+ };
+ use exact_layout::{
+@@ -48,4 +48,20 @@
+     pub state: BreakState,
+ }
++include!("../output.rs.in");
++#[cfg(test)]
++include!("../output_tests.rs.in");
++#[cfg(test)]
++fn prior_css_breaks(
++    text: &str,
++    config: CssLineBreakConfig,
++    shaper: &mut dyn Shaper,
++) -> Vec<CssBreak> {
++    let words = if text.chars().any(|c| line_break_class(c) == SA) {
++        shaper.word_boundaries(text, config.lang)
++    } else {
++        None
++    };
++    tailored(text, config, words.as_ref().map_or(&[], |w| &w.boundaries))
++}
+ pub fn css_breaks(
+     text: &str,
+@@ -53,5 +69,5 @@
+     shaper: &mut dyn Shaper,
+ ) -> Vec<CssBreak> {
+-    let words = if text.chars().any(|c| line_break_class(c) == SA) {
++    let words = if needs_dictionary(text, config.lang) {
+         shaper.word_boundaries(text, config.lang)
+     } else {
+@@ -81,5 +97,4 @@
+     let clusters = grapheme::boundary_steps(&visible.text, visible.cells.len(), work).await;
+     let (found, mut words) = breaks_in_flow(&visible, styles, shaper, &clusters, state, work).await;
+-    let map = |byte| original[visible.index(byte)];
+     let hanging = if places { &hanging[..] } else { &[] };
+     let mut breaks = restore_breaks(
+@@ -95,20 +110,6 @@
+     .await
+     .breaks;
+-    for segmentation in &mut words {
+-        charge!(work);
+-        for byte in &mut segmentation.boundaries {
+-            charge!(work);
+-            *byte = map(*byte);
+-        }
+-    }
+-    if breaks.last().is_none_or(|b| b.byte < flow.text.len()) {
+-        let state = breaks.last().map_or(state, |b| b.after_lookahead);
+-        breaks.push(CssBreak {
+-            byte: flow.text.len(),
+-            kind: BreakKind::End,
+-            after_lookahead: state,
+-            state,
+-        });
+-    }
++    restore_words(&visible, &original, &mut words, work).await;
++    finish_breaks(&mut breaks, state, flow.text.len());
+     (breaks, words)
+ }
+@@ -122,10 +123,15 @@
+ }
+
++include!("../paint.rs.in");
++#[cfg(test)]
++include!("../paint_tests.rs.in");
++
+ /// Each break of the projected text takes its byte in `flow`. The cells
+ /// left out before a break are read once, to find the places among them.
+ /// `hanging` holds the bytes of the places that follow a hanging space
+ /// inside a run of them, in order: each is a wrap opportunity of its own.
++#[cfg(test)]
+ #[inline(always)]
+-async fn restore_breaks(
++async fn prior_restore_breaks(
+     found: Vec<CssBreak>,
+     visible: &Flow,
+@@ -260,7 +266,7 @@
+ }
+
+-struct BreakInput {
++struct BreakInput<T = Positions> {
+     visible: Flow,
+-    original: Vec<usize>,
++    original: T,
+     /// The byte of each place that follows a hanging space with white
+     /// space after it: the line may end before the place, the space
+@@ -272,10 +278,11 @@
+ }
+
+-async fn project_break_input(
++#[cfg(test)]
++async fn prior_project_break_input(
+     flow: &Flow,
+     styles: &[TextStyle],
+     newline: bool,
+     work: &mut crate::work::Work,
+-) -> BreakInput {
++) -> BreakInput<Vec<usize>> {
+     // Empty inline boxes and out-of-flow places need a paint position and
+     // occupy no character in line breaking. Keep the original byte for each
+@@ -296,4 +303,5 @@
+         {
+             input.cells_visited += 1;
++            work.projected_cells = ci + 1;
+         }
+         if !cell.is_outside_line_breaking() {
+@@ -464,12 +472,15 @@
+ }
+
+-async fn breaks_in_flow(
++include!("../dictionary.rs.in");
++#[cfg(test)]
++include!("../dictionary_tests.rs.in");
++
++#[cfg(test)]
++async fn prior_language_runs(
+     flow: &Flow,
+     styles: &[TextStyle],
+     shaper: &mut dyn Shaper,
+-    clusters: &[usize],
+-    state: BreakState,
+     work: &mut crate::work::Work,
+-) -> (Vec<CssBreak>, Vec<Segmentation>) {
++) -> (Vec<usize>, Vec<Segmentation>) {
+     let mut recorded = vec![];
+     let mut words = vec![];
+@@ -504,4 +515,16 @@
+         }
+     }
++    (words, recorded)
++}
++
++async fn breaks_in_flow(
++    flow: &Flow,
++    styles: &[TextStyle],
++    shaper: &mut dyn Shaper,
++    clusters: &[usize],
++    state: BreakState,
++    work: &mut crate::work::Work,
++) -> (Vec<CssBreak>, Vec<Segmentation>) {
++    let (words, recorded) = language_runs(flow, styles, shaper, work).await;
+     let single_config = (styles.len() == 1).then(|| CssLineBreakConfig::from(&styles[0]));
+     let config = |byte| {
+@@ -524,5 +547,9 @@
+     ))
+ }
+-async fn tailored_from(
++include!("../tailor.rs.in");
++#[cfg(test)]
++include!("../tailor_tests.rs.in");
++#[cfg(test)]
++async fn prior_tailored_from(
+     text: &str,
+     at: impl Fn(usize) -> CssLineBreakConfig,
+@@ -538,4 +565,5 @@
+     )
+     .await;
++    let mut decisions = Decisions::new();
+     let mut out_parts = crate::work::Parts::default();
+     let mut out_sync: Vec<CssBreak> = if !work.can_wait_for_shaping {
+@@ -549,5 +577,5 @@
+         while tokens.get(i).is_some_and(|p| p.0 < byte) {
+             charge!(work);
+-            state.push(tokens[i].1);
++            state.push(tokens[i].1, decisions.at(&tokens, i, state));
+             i += 1
+         }
+@@ -563,5 +591,5 @@
+         } else if byte == text.len() {
+             BreakKind::End
+-        } else if !wraps(config.white_space) {
++        } else if !whitespace::wraps(config.white_space) {
+             continue;
+         } else {
+@@ -573,11 +601,5 @@
+             };
+             let right = tokens.get(i).filter(|&&(pos, _)| pos == byte).map(|p| p.1);
+-            let uax = right.is_some_and(|t| {
+-                state.allows(
+-                    t,
+-                    tokens.get(i + 1).map(|p| p.1),
+-                    tokens.get(i + 2).map(|p| p.1),
+-                )
+-            });
++            let uax = right.is_some() && decisions.at(&tokens, i, state) & ALLOW != 0;
+             let word = |c| matches!(c, AL | AI | HL | NU | ID | CJ | JL | JV | JT | H2 | H3 | SA);
+             let soft = if mandatory(b) {
+@@ -636,5 +658,5 @@
+         if let Some(&(offset, t)) = tokens.get(i) {
+             if offset == byte {
+-                after_lookahead.push(t)
++                after_lookahead.push(t, decisions.at(&tokens, i, state))
+             }
+         }
+@@ -658,4 +680,5 @@
+ }
+
++#[cfg(test)]
+ fn css_line_break_override(
+     config: CssLineBreakConfig,
+--- a/text/engine/src/work.rs
++++ b/text/engine/src/work.rs
+@@ -14,4 +14,6 @@
+ pub(crate) struct Work {
+     steps: u8,
++    #[cfg(test)]
++    pub(crate) projected_cells: usize,
+     pub(crate) can_wait_for_shaping: bool,
+     pub(crate) releases: Option<exact_layout::FragmentArena>,
+@@ -34,4 +36,15 @@
+         self.steps = self.steps.wrapping_add(1);
+         self.steps == 0
++    }
++
++    // @ref LLP 0038#language-runs — at most this many additional
++    // charges can be consumed together without passing a yield.
++    #[inline]
++    pub(crate) fn uninterrupted(&self) -> usize {
++        if self.can_wait_for_shaping {
++            usize::from(u8::MAX - self.steps)
++        } else {
++            usize::MAX
++        }
+     }
+
+--- a/text/engine/src/items.rs
++++ b/text/engine/src/items.rs
+@@ -732,4 +732,10 @@
+         }
+     }
++    // @ref LLP 0038#returning-to-paragraph-bytes — reuse the same
++    // optional forward-rounded lookup when publishing dictionary offsets.
++    pub(crate) fn break_indices(&self) -> &[u32] {
++        &self.indices
++    }
++
+     #[inline]
+     pub fn index(&self, byte: usize) -> usize {

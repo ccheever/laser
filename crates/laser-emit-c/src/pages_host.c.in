@@ -1,0 +1,29 @@
+
+typedef struct { uint32_t len, blocks, first_capacity, directory_capacity; } @PageStats;
+
+uint32_t @stats(const @State *s, uint32_t i, uint32_t field, @PageStats *out) {
+    if (i >= s->count) return 3;
+    if (s->poisoned) return 5;
+    const @Slot *slot = &s->slots[i];
+    if (!slot->ready) return 1;
+    const LaserPageView *a;
+    switch (field) {
+$CASES        default: return 3;
+    }
+    *out = (@PageStats){a->len, laser_page_count(a), a->first, a->table ? a->table->capacity : 0};
+    return 0;
+}
+
+uint64_t @remaining(const @State *s) {
+    const @Slot *slot = &s->slots[0];
+    if (!slot->ready) return 0;
+    uint64_t n = 0;
+$COUNTS    return n;
+}
+
+bool @release(@State *s, uint32_t i) {
+    if (i >= s->count || !s->slots[i].ready) return false;
+    @Slot *slot = &s->slots[i];
+$STEPS    slot->ready = false;
+    return false;
+}

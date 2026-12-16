@@ -26,8 +26,8 @@ impl<'a> PilotState<'a> {
                 let idx = self.eval_int_traced(index, f, env)?;
                 let w = *width as i128;
                 let op_name = if *width == 32 { "v256_load_u" } else { "v128_load_u" };
-                let out_val = match &env[slice.0 as usize] {
-                    Val::Bytes(b) => {
+                let out_val = match env[slice.0 as usize].bytes() {
+                    Some(b) => {
                         let end = idx.checked_add(w).unwrap_or(i128::MAX);
                         if idx < 0 || end > b.len() as i128 {
                             self.last_trap_site = Some(*site_id);
@@ -112,16 +112,16 @@ impl<'a> PilotState<'a> {
                         elem_bytes,
                     } => {
                         let next_len = items.len() + 1;
-                        if next_len > (i32::MAX as usize)
-                            || (*budget_bytes != 0 && next_len * *elem_bytes > *budget_bytes)
-                        {
-                            new_arena_len = Some(items.len() as i128);
-                            false
-                        } else {
+                        let ok = next_len <= i32::MAX as usize
+                            && next_len.checked_mul(*elem_bytes).is_some_and(|need| {
+                                *budget_bytes == 0 || need <= *budget_bytes
+                            })
+                            && items.try_reserve(1).is_ok();
+                        if ok {
                             items.push(v);
-                            new_arena_len = Some(items.len() as i128);
-                            true
                         }
+                        new_arena_len = Some(items.len() as i128);
+                        ok
                     }
                     _ => false,
                 };
@@ -133,6 +133,17 @@ impl<'a> PilotState<'a> {
                 if let Some(d) = dst {
                     env[d.0 as usize] = Val::Bool(ok);
                 }
+                Ok(true)
+            }
+            IrStmt::ArenaPop { dst, arena, .. } => {
+                let (ok, len) = match &mut env[arena.0 as usize] {
+                    Val::Arena { items, .. } => (items.pop().is_some(), items.len()),
+                    _ => return Ok(false),
+                };
+                if self.is_tracked_len(f, *arena) {
+                    self.record_int(len as i128);
+                }
+                env[dst.0 as usize] = Val::Bool(ok);
                 Ok(true)
             }
             IrStmt::ArenaClear { arena, .. } => {
@@ -385,8 +396,11 @@ impl<'a> PilotState<'a> {
                             && slots[idx as usize].is_some()
                         {
                             slots[idx as usize] = None;
-                            gens[idx as usize] = gens[idx as usize].wrapping_add(1).max(1);
-                            free_stack.push(idx);
+                            // Match laser_pool_remove. Recycling at MAX would revive a prior handle.
+                            if let Some(next) = generation.checked_add(1) {
+                                gens[idx as usize] = next;
+                                free_stack.push(idx);
+                            }
                             *len -= 1;
                             true
                         } else {

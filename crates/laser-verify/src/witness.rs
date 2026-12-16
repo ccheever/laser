@@ -52,30 +52,31 @@ impl LinExprLocal {
     }
     pub(crate) fn mk_le(a: &Self, b: &Self, off: i128) -> LinIneq {
         let d = a.sub(b);
-        let mut combined: BTreeMap<usize, i128> = BTreeMap::new();
-        for (v, k) in d.terms {
-            let e = combined.entry(v).or_insert(0);
-            *e += k;
-            if *e == 0 {
-                combined.remove(&v);
-            }
-        }
-        LinIneq {
-            coeffs: combined,
-            rhs: off - d.c,
-        }
+        LinIneq::from_terms(d.terms, off - d.c)
     }
 }
 
 pub(crate) struct CalleeMeta {
+    pub(crate) k: bool,
+    pub(crate) serialized: bool,
     pub(crate) params: Vec<LocalId>,
     pub(crate) len_max_by_idx: Vec<(usize, i128)>,
     pub(crate) requires: Vec<PureExpr>,
     pub(crate) has_ensures: bool,
+    pub(crate) result_hint: Option<crate::witness_ctrl::ResultHint>,
+    // Set only once we have encoded all the callee's entry obligations.
+    pub(crate) requires_complete: bool,
+}
+
+impl CalleeMeta {
+    pub(crate) fn earlier(&self, callee: FnId, caller: FnId) -> bool {
+        if self.k { self.serialized } else { callee.0 < caller.0 }
+    }
 }
 
 #[derive(Clone)]
 pub(crate) struct FnWitnessBuilder<'a> {
+    pub(crate) records: &'a [RecordDef],
     pub(crate) f: &'a IrFunction,
     pub(crate) vmap: VarMap,
     /// Prefix of `VarMap` variables included in inferred cutpoint candidates (`index_vars` during
@@ -83,6 +84,8 @@ pub(crate) struct FnWitnessBuilder<'a> {
     pub(crate) cut_vars: usize,
     /// Set when any Lean `exprValueFitsTy` / contract / loop requirement needs full variable ranges.
     pub(crate) needs_full_ranges: bool,
+    pub(crate) missing_bounds: Vec<LinIneq>,
+    pub(crate) preferred_bounds: Vec<LinIneq>,
     pub(crate) next_cut: u32,
     /// Next fresh `VarId` for untracked locals (past `vmap.n()` and param dummies) so a `VarMap`
     /// miss (`MAX_PACK > 32`) NEVER aliases `VarId 0` or shares one sentinel across two locals!
@@ -92,7 +95,10 @@ pub(crate) struct FnWitnessBuilder<'a> {
     pub(crate) cutpoints: Vec<(u32, Vec<LinIneq>)>,
     pub(crate) site_certs: Vec<(u32, Vec<ProofCert>)>,
     pub(crate) cut_certs: Vec<((u32, u32), Vec<ProofCert>)>,
-    pub(crate) ens_certs: Vec<(u32, Vec<ProofCert>)>,
+    pub(crate) ens_goals: Vec<LinIneq>,
+    // One row per return. Keep failures to distinguish incomplete promises
+    // from goals with different proof certificates on different paths.
+    pub(crate) ens_certs: Vec<Vec<Option<ProofCert>>>,
     pub(crate) wrap_certs: Vec<(u32, (ProofCert, ProofCert))>,
     pub(crate) callee_meta: &'a BTreeMap<FnId, CalleeMeta>,
     pub(crate) local_names: BTreeMap<LocalId, String>,
@@ -163,6 +169,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 fn_id: self.f.id.0,
                 fn_name: self.f.name.clone(),
                 site_id: sid,
+                callee: None,
                 site_kind,
                 span,
                 cert_emitted,
@@ -260,6 +267,9 @@ impl<'a> FnWitnessBuilder<'a> {
         }
         let mut out = drop_var(dst, hyps);
         out.extend(base);
+        if let Some(bound) = self.stride_bound(hyps, dst, ty, rhs) {
+            out.push(bound);
+        }
         out
     }
 
@@ -326,6 +336,7 @@ impl<'a> FnWitnessBuilder<'a> {
             };
             let p1 = extract_proof_cert(hyps, &g_lo);
             let p2 = extract_proof_cert(hyps, &g_hi);
+            let missing = if p2.is_none() { &g_hi } else { &g_lo };
             if let (Some(p1), Some(p2)) = (p1, p2) {
                 self.site_certs.push((sid, vec![p1, p2]));
                 self.record_site_diag(
@@ -334,7 +345,6 @@ impl<'a> FnWitnessBuilder<'a> {
                     String::new(),
                 );
             } else {
-                let missing = if extract_proof_cert(hyps, &g_hi).is_none() { &g_hi } else { &g_lo };
                 let goal_s = format_lin_ineq(missing, &self.vmap, &self.local_names);
                 let facts_s = summarize_hyps(hyps, &self.vmap, &self.local_names, 6);
                 let (reason, hint) = if let Some(ref gh) = self.nonlinear_guard_hint {
@@ -352,7 +362,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 );
             }
         } else {
-            let (reason, why, hint) = Self::explain_non_linear_expr(idx);
+            let (reason, why, hint) = self.explain_operand(idx);
             let final_hint = if let Some(ref gh) = self.nonlinear_guard_hint {
                 format!("{hint} (enclosing guard note: {gh})")
             } else {
@@ -360,7 +370,7 @@ impl<'a> FnWitnessBuilder<'a> {
             };
             self.record_site_diag(
                 sid, site_kind, span, false, Some(reason),
-                why.into(), final_hint,
+                why, final_hint,
             );
         }
     }
@@ -375,7 +385,7 @@ impl<'a> FnWitnessBuilder<'a> {
 
     pub(crate) fn extract_cut_invs_prefix(oct: &ClosedOctagon, vars: usize) -> Vec<LinIneq> {
         if oct.is_bottom() {
-            return vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }];
+            return vec![LinIneq::from_terms([], -1)];
         }
         let n = vars.min(oct.vars());
         let bounds: Vec<(Option<i128>, Option<i128>)> = (0..n).map(|i| oct.bounds(i)).collect();
@@ -447,6 +457,7 @@ impl<'a> FnWitnessBuilder<'a> {
         for inv in &self.active_user_invs {
             add(inv.clone());
         }
+        self.prefer_loop_bounds(&mut out);
         out
     }
 
@@ -515,7 +526,10 @@ impl<'a> FnWitnessBuilder<'a> {
         mut oct: ClosedOctagon,
         tag: u32,
         diag_table: &mut WitnessDiagTable,
-    ) -> (Self, Vec<String>) {
+    ) -> (Self, Vec<String>, bool) {
+        // Mirror Checker.hypsUnreachable. A value function that might
+        // fall through cannot export a result to the next function.
+        let exits = |hs: &[LinIneq]| hs.iter().any(|h| h.coeffs.is_empty() && h.rhs < 0);
         if self.fn_can_project() {
             diag_table.projected += 1;
             let mut projected = self.clone();
@@ -527,21 +541,22 @@ impl<'a> FnWitnessBuilder<'a> {
                 !site.cert_emitted
                     && !matches!(
                         site.reason,
-                        Some(LeanRejectReason::ConservativeOp | LeanRejectReason::RecursiveOrForwardCall)
+                        Some(LeanRejectReason::ConservativeOp | LeanRejectReason::RecursiveOrForwardCall
+                            | LeanRejectReason::CallCycle | LeanRejectReason::DirectRecursion)
                     )
             });
             if !missing && !projected.needs_full_ranges && projected.diag_notes.is_empty() {
-                return (projected, body);
+                return (projected, body, exits(&p_hyps));
             }
             diag_table.retries += 1;
         }
         let body = self.ser_stmts(&self.f.body, &mut hyps, &mut oct, None, None, None, tag);
-        (self, body)
+        (self, body, exits(&hyps))
     }
 
     pub(crate) fn local_len_range(&self, lid: LocalId) -> (i128, i128) {
         match self.f.locals[lid.0 as usize].ty {
-            Ty::FixedArray { len, .. } => (len as i128, len as i128),
+            Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } => (len as i128, len as i128),
             Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => (0, i32::MAX as i128),
             _ => (0, u32::MAX as i128),
         }
@@ -582,20 +597,11 @@ pub struct FnTraceSchedule {
 
 /// Compute the exact per-function `FnTraceSchedule` matching `build_module_lsrw`.
 pub fn build_module_trace_schedules(module: &IrModule) -> BTreeMap<FnId, FnTraceSchedule> {
-    module
-        .functions
-        .iter()
-        .map(|f| {
-            let vmap = VarMap::build(f);
-            (
-                f.id,
-                FnTraceSchedule {
-                    tracked_locals: vmap.local_var.keys().copied().collect(),
-                    tracked_lens: vmap.len_var.keys().copied().collect(),
-                },
-            )
-        })
-        .collect()
+    // The pack now depends on which earlier helpers have complete
+    // return witnesses. Record the producer's actual choices for Pilot.
+    let mut schedules = BTreeMap::new();
+    serialize_module(module, "", "", Some(&mut schedules));
+    schedules
 }
 
 /// Serialize `module` + synthesized cutpoint witnesses into canonical `.lsrw v1` S-expression text.
@@ -613,7 +619,25 @@ pub fn build_module_lsrw_with_diags(
     ir_hash: &str,
     spec_hash: &str,
 ) -> (String, u32, WitnessDiagTable) {
-    let callee_meta: BTreeMap<FnId, CalleeMeta> = module
+    serialize_module(module, ir_hash, spec_hash, None)
+}
+
+fn serialize_module(
+    module: &IrModule,
+    ir_hash: &str,
+    spec_hash: &str,
+    mut schedules: Option<&mut BTreeMap<FnId, FnTraceSchedule>>,
+) -> (String, u32, WitnessDiagTable) {
+    if module.validate_k_statements().is_err() {
+        // No valid witness can be serialized for an ill-formed match or projection.
+        return (String::new(), 0, WitnessDiagTable::default());
+    }
+    // @ref LLP 0043.029.000#dependency-order — the same walk packs
+    // trace variables and emits both parallel lists with original IDs.
+    let Ok(order) = crate::proof_order::positions(module) else {
+        return (String::new(), 0, WitnessDiagTable::default());
+    };
+    let mut callee_meta: BTreeMap<FnId, CalleeMeta> = module
         .functions
         .iter()
         .map(|f| {
@@ -621,11 +645,11 @@ pub fn build_module_lsrw_with_diags(
             for (idx, &pid) in f.params.iter().enumerate() {
                 let ty = f.locals[pid.0 as usize].ty;
                 let max_len = match ty {
-                    Ty::FixedArray { len, .. } => Some(len as i128),
+                    Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } => Some(len as i128),
                     Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => {
                         Some(i32::MAX as i128)
                     }
-                    Ty::Slice { .. } | Ty::SlabView(_) => Some(u32::MAX as i128),
+                    Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_) => Some(u32::MAX as i128),
                     _ => None,
                 };
                 if let Some(ml) = max_len {
@@ -635,10 +659,14 @@ pub fn build_module_lsrw_with_diags(
             (
                 f.id,
                 CalleeMeta {
+                    k: module.closed_calls,
+                    serialized: false,
                     params: f.params.clone(),
                     len_max_by_idx,
                     requires: f.requires.clone(),
                     has_ensures: !f.ensures.is_empty(),
+                    result_hint: None,
+                    requires_complete: false,
                 },
             )
         })
@@ -653,8 +681,123 @@ pub fn build_module_lsrw_with_diags(
     let mut fn_wits = Vec::new();
     let mut diag_table = WitnessDiagTable::default();
 
-    for f in &module.functions {
-        let vmap = VarMap::build(f);
+    for i in order {
+        let f = &module.functions[i];
+        let vmap = VarMap::pack(f, |id| {
+            callee_meta.get(&id).is_some_and(|m| m.earlier(id, f.id) && m.result_hint.is_some())
+        });
+        if let Some(schedule) = &mut schedules {
+            schedule.insert(f.id, FnTraceSchedule {
+                tracked_locals: vmap.local_var.keys().copied().collect(),
+                tracked_lens: vmap.len_var.keys().copied().collect(),
+            });
+        }
+        let lower = |vars, bounds, diags: &mut WitnessDiagTable| {
+            FnWitnessBuilder::lower_function(f, &module.records, vars, &callee_meta, bounds, diags)
+        };
+        let mut trial = lower(vmap, Vec::new(), &mut diag_table);
+        // @ref LLP 0043.023#selective-retry — a failed endpoint check
+        // clears the whole mask in checkFnMask. Pay for a fresh builder
+        // only then. Keep the same variable IDs and the original contract
+        // mapping. The independent Lean replay decides every approval.
+        if !trial.builder.missing_bounds.is_empty() {
+            let bounds = std::mem::take(&mut trial.builder.missing_bounds);
+            let next = lower(trial.builder.vmap.clone(), bounds, &mut WitnessDiagTable::default());
+            if next.builder.missing_bounds.is_empty() && next.builder.diag_notes.iter().all(|note| {
+                trial.builder.diag_notes.iter().any(|old| old.span == note.span && old.detail == note.detail)
+            }) {
+                trial = next;
+            }
+        }
+        let FunctionWitness { builder: b, ir, complete, exits } = trial;
+        fn_irs.push(ir);
+        let cuts_s: Vec<String> = b
+            .cutpoints
+            .iter()
+            .map(|(cid, invs)| {
+                let is: Vec<String> = invs.iter().map(fmt_ineq).collect();
+                format!("({cid} ({}))", is.join(" "))
+            })
+            .collect();
+        let scs_s: Vec<String> = b
+            .site_certs
+            .iter()
+            .map(|(sid, cs)| {
+                let css: Vec<String> = cs.iter().map(fmt_cert).collect();
+                format!("({sid} ({}))", css.join(" "))
+            })
+            .collect();
+        let ccs_s: Vec<String> = b
+            .cut_certs
+            .iter()
+            .map(|((cid, edge), cs)| {
+                let css: Vec<String> = cs.iter().map(fmt_cert).collect();
+                format!("({cid} {edge} ({}))", css.join(" "))
+            })
+            .collect();
+        // Loop synthesis may roll back a suffix of witnesses. Group the
+        // surviving alternatives by goal only after that process finishes.
+        let mut alternatives = BTreeMap::<u32, BTreeSet<String>>::new();
+        for row in &b.ens_certs {
+            for (ei, proof) in row.iter().enumerate() {
+                if let Some(pf) = proof {
+                    alternatives.entry(ei as u32).or_default().insert(fmt_cert(pf));
+                }
+            }
+        }
+        let ecs_s: Vec<String> = alternatives.into_iter()
+            .map(|(ei, proofs)| format!("({ei} ({}))", proofs.into_iter().collect::<Vec<_>>().join(" ")))
+            .collect();
+        let wcs_s: Vec<String> = b
+            .wrap_certs
+            .iter()
+            .map(|(tg, (p1, p2))| format!("({tg} {} {})", fmt_cert(p1), fmt_cert(p2)))
+            .collect();
+        fn_wits.push(format!(
+            "(fw {} ({}) ({}) ({}) ({}) ({}))",
+            f.id.0,
+            cuts_s.join(" "),
+            scs_s.join(" "),
+            ccs_s.join(" "),
+            ecs_s.join(" "),
+            wcs_s.join(" "),
+        ));
+        let result_hint = if complete && exits { b.result_hint() } else { None };
+        for (sid, rec) in b.diag_sites {
+            diag_table.sites.insert((f.id.0, sid), rec);
+        }
+        diag_table.fn_notes.extend(b.diag_notes);
+        let meta = callee_meta.get_mut(&f.id).unwrap();
+        meta.serialized = true;
+        meta.requires_complete = complete;
+        meta.result_hint = result_hint;
+    }
+
+    let lsrw = format!(
+        "(lsrw_v1 \"{}\" \"{ir_hash}\" \"{spec_hash}\" ({}) ({}))\n",
+        module.name,
+        fn_irs.join(" "),
+        fn_wits.join(" "),
+    );
+    (lsrw, total_sites, diag_table)
+}
+
+struct FunctionWitness<'a> {
+    builder: FnWitnessBuilder<'a>,
+    ir: String,
+    complete: bool,
+    exits: bool,
+}
+
+impl<'a> FnWitnessBuilder<'a> {
+    fn lower_function(
+        f: &'a IrFunction,
+        records: &'a [RecordDef],
+        vmap: VarMap,
+        callee_meta: &'a BTreeMap<FnId, CalleeMeta>,
+        preferred_bounds: Vec<LinIneq>,
+        diag_table: &mut WitnessDiagTable,
+    ) -> FunctionWitness<'a> {
         let mut next_dummy_var = vmap.n() + 1;
         let mut oct = ClosedOctagon::top(vmap.n());
         let mut entry_hyps = Vec::new();
@@ -692,14 +835,14 @@ pub fn build_module_lsrw_with_diags(
             let l = &f.locals[pid.0 as usize];
             if let Some(&lv) = vmap.len_var.get(&pid) {
                 let max_len = match l.ty {
-                    Ty::FixedArray { len, .. } => len as i128,
+                    Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } => len as i128,
                     Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => {
                         i32::MAX as i128
                     }
                     _ => u32::MAX as i128,
                 };
                 lparams_s.push(format!("({lv} {max_len})"));
-                if let Ty::FixedArray { len, .. } = l.ty {
+                if let Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } = l.ty {
                     oct.add_range(lv, len as i128, len as i128);
                 } else {
                     oct.add_range(lv, 0, max_len);
@@ -714,10 +857,11 @@ pub fn build_module_lsrw_with_diags(
         let local_names: BTreeMap<LocalId, String> = f
             .locals
             .iter()
-            .map(|l| (l.id, l.name.clone()))
+            .map(|l| (l.id, vmap.display_name(l).to_owned()))
             .collect();
         let cut_vars = vmap.n();
-        let b = FnWitnessBuilder {
+        let mut b = FnWitnessBuilder {
+            records,
             f,
             vmap,
             cut_vars,
@@ -729,33 +873,48 @@ pub fn build_module_lsrw_with_diags(
             cutpoints: Vec::new(),
             site_certs: Vec::new(),
             cut_certs: Vec::new(),
+            ens_goals: Vec::new(),
             ens_certs: Vec::new(),
             wrap_certs: Vec::new(),
-            callee_meta: &callee_meta,
+            callee_meta,
             local_names,
             diag_sites: BTreeMap::new(),
             diag_notes: Vec::new(),
+            missing_bounds: Vec::new(),
+            preferred_bounds,
             nonlinear_guard_hint: None,
             builtin_tmp_bounds: BTreeMap::new(),
             active_user_invs: Vec::new(),
         };
         let mut reqs_s = Vec::new();
+        let mut complete = true;
         for req in &f.requires {
-            for h in b.cond_to_hyps(req, true) {
+            // A weaker entry assumption is conservative inside this body,
+            // but must never be enough to discharge an incoming call.
+            let goals = b.contract_goals(req, true).unwrap_or_else(|| {
+                complete = false;
+                b.cond_to_hyps(req, true)
+            });
+            for h in goals {
                 reqs_s.push(fmt_ineq(&h));
                 entry_hyps.push(h);
             }
         }
-        let mut enss_s = Vec::new();
-        for ens in &f.ensures {
-            for h in b.cond_to_hyps(ens, true) {
-                enss_s.push(fmt_ineq(&h));
+        // @ref LLP 0018.000#11-step-40--closing-both-verifier-bug-classes--compiler-seams-structurally — a
+        // source equality has multiple CheckIr goals. Use the same indices at
+        // returns and when attributing the checked results to a source clause.
+        for (index, ens) in f.ensures.iter().enumerate() {
+            let start = b.ens_goals.len();
+            if let Some(goals) = b.contract_goals(ens, true) {
+                b.ens_goals.extend(goals);
             }
+            diag_table.postconditions.insert((f.id.0, index), start..b.ens_goals.len());
         }
+        let enss_s: Vec<_> = b.ens_goals.iter().map(fmt_ineq).collect();
 
         let mut body_stmts = Vec::new();
         for l in &f.locals {
-            if let Ty::FixedArray { len, .. } = l.ty {
+            if let Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } = l.ty {
                 if let Some(&lv) = b.vmap.len_var.get(&l.id) {
                     oct.add_range(lv, len as i128, len as i128);
                     body_stmts.push(format!("(flen {lv} {len})"));
@@ -766,7 +925,7 @@ pub fn build_module_lsrw_with_diags(
             }
         }
         let init_tag = (body_stmts.len() as u32) * 100;
-        let (b, body) = b.serialize_body(entry_hyps, oct, init_tag, &mut diag_table);
+        let (b, body, exits) = b.serialize_body(entry_hyps, oct, init_tag, diag_table);
         body_stmts.extend(body);
 
         let ret_ty_s = match f.ret_ty {
@@ -774,7 +933,7 @@ pub fn build_module_lsrw_with_diags(
             _ => "_",
         };
         let rv_s = b.vmap.result_var.map(|v| v.to_string()).unwrap_or_else(|| "_".into());
-        fn_irs.push(format!(
+        let ir = format!(
             "(fn \"{}\" {} ({}) ({}) {ret_ty_s} {rv_s} ({}) ({}) ({}))",
             f.name,
             f.id.0,
@@ -783,67 +942,9 @@ pub fn build_module_lsrw_with_diags(
             reqs_s.join(" "),
             enss_s.join(" "),
             body_stmts.join(" "),
-        ));
-
-        let cuts_s: Vec<String> = b
-            .cutpoints
-            .iter()
-            .map(|(cid, invs)| {
-                let is: Vec<String> = invs.iter().map(fmt_ineq).collect();
-                format!("({cid} ({}))", is.join(" "))
-            })
-            .collect();
-        let scs_s: Vec<String> = b
-            .site_certs
-            .iter()
-            .map(|(sid, cs)| {
-                let css: Vec<String> = cs.iter().map(fmt_cert).collect();
-                format!("({sid} ({}))", css.join(" "))
-            })
-            .collect();
-        let ccs_s: Vec<String> = b
-            .cut_certs
-            .iter()
-            .map(|((cid, edge), cs)| {
-                let css: Vec<String> = cs.iter().map(fmt_cert).collect();
-                format!("({cid} {edge} ({}))", css.join(" "))
-            })
-            .collect();
-        let ecs_s: Vec<String> = b
-            .ens_certs
-            .iter()
-            .map(|(ei, cs)| {
-                let css: Vec<String> = cs.iter().map(fmt_cert).collect();
-                format!("({ei} ({}))", css.join(" "))
-            })
-            .collect();
-        let wcs_s: Vec<String> = b
-            .wrap_certs
-            .iter()
-            .map(|(tg, (p1, p2))| format!("({tg} {} {})", fmt_cert(p1), fmt_cert(p2)))
-            .collect();
-        fn_wits.push(format!(
-            "(fw {} ({}) ({}) ({}) ({}) ({}))",
-            f.id.0,
-            cuts_s.join(" "),
-            scs_s.join(" "),
-            ccs_s.join(" "),
-            ecs_s.join(" "),
-            wcs_s.join(" "),
-        ));
-        for (sid, rec) in b.diag_sites {
-            diag_table.sites.insert((f.id.0, sid), rec);
-        }
-        diag_table.fn_notes.extend(b.diag_notes);
+        );
+        FunctionWitness { builder: b, ir, complete, exits }
     }
-
-    let lsrw = format!(
-        "(lsrw_v1 \"{}\" \"{ir_hash}\" \"{spec_hash}\" ({}) ({}))\n",
-        module.name,
-        fn_irs.join(" "),
-        fn_wits.join(" "),
-    );
-    (lsrw, total_sites, diag_table)
 }
 
 #[cfg(test)]

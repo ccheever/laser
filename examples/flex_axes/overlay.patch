@@ -1,0 +1,807 @@
+--- a/layout/flex/src/alignment.rs
++++ b/layout/flex/src/alignment.rs
+@@ -3,130 +3,314 @@
+ use crate::no_std_prelude::*;
+ use exact_layout::*;
+
++// @ref LLP 0040#flex-axes — translate CSS names explicitly. The order
++// of Rust enum variants is independent of K's packing decisions.
+ #[derive(Clone, Copy)]
+-pub(crate) enum Packing {
+-    Start,
+-    End,
+-    /// Centered; on a reversed axis the floored half is measured from the
+-    /// end, where a non-reversed line starts (the pinned browser's
+-    /// flex-alignment controls, positive and negative free space).
+-    Center(bool),
+-    Between(bool),
+-    Around(bool),
+-    Evenly(bool),
++pub(crate) struct Packing {
++    tag: u32,
++    reverse: bool,
+ }
+
+ impl Packing {
++    fn from_css(kind: u32, reverse: bool) -> Self {
++        let tag = laser_flex_axes::axis_pack(kind, reverse).expect("flex packing");
++        Self { tag, reverse }
++    }
++
+     pub fn justify(j: JustifyContent, reverse: bool) -> Self {
+-        match j {
+-            JustifyContent::FlexEnd => Self::End,
+-            JustifyContent::Start if reverse => Self::End,
+-            JustifyContent::End if !reverse => Self::End,
+-            JustifyContent::Center => Self::Center(reverse),
+-            JustifyContent::SpaceBetween => Self::Between(reverse),
+-            JustifyContent::SpaceAround => Self::Around(reverse),
+-            JustifyContent::SpaceEvenly => Self::Evenly(reverse),
+-            _ => Self::Start,
+-        }
++        use JustifyContent::*;
++        let kind = match j {
++            Normal | FlexStart | Stretch => 0,
++            FlexEnd => 1,
++            Start => 2,
++            End => 3,
++            Center => 4,
++            SpaceBetween => 5,
++            SpaceAround => 6,
++            SpaceEvenly => 7,
++        };
++        Self::from_css(kind, reverse)
+     }
++
+     pub fn lines(a: AlignContent, reverse: bool) -> Self {
+-        match a {
+-            AlignContent::FlexEnd => Self::End,
+-            AlignContent::Start if reverse => Self::End,
+-            AlignContent::End if !reverse => Self::End,
+-            AlignContent::Center => Self::Center(reverse),
+-            AlignContent::SpaceBetween => Self::Between(reverse),
+-            AlignContent::SpaceAround => Self::Around(reverse),
+-            AlignContent::SpaceEvenly => Self::Evenly(reverse),
+-            AlignContent::LastBaseline if !reverse => Self::End,
+-            _ => Self::Start,
+-        }
++        use AlignContent::*;
++        let kind = match a {
++            Normal | FlexStart | Stretch | Baseline => 0,
++            FlexEnd => 1,
++            Start => 2,
++            End => 3,
++            Center => 4,
++            SpaceBetween => 5,
++            SpaceAround => 6,
++            SpaceEvenly => 7,
++            LastBaseline => 8,
++        };
++        Self::from_css(kind, reverse)
+     }
++
+     pub fn before(self, index: usize, count: usize, free: i64) -> i64 {
+-        match self {
+-            Self::Start => 0,
+-            Self::End => free,
+-            Self::Center(false) => free / 2,
+-            Self::Center(true) => free - free / 2,
+-            Self::Between(reverse) if free > 0 && count > 1 => {
+-                spaced_offset(free, 0, count - 1, index, count, reverse)
+-            }
+-            Self::Around(reverse) if free > 0 => spaced_offset(
+-                free,
+-                free / (2 * count as i64),
+-                count,
+-                index,
+-                count,
+-                reverse,
+-            ),
+-            Self::Evenly(reverse) if free > 0 => spaced_offset(
+-                free,
+-                free / (count as i64 + 1),
+-                count + 1,
+-                index,
+-                count,
+-                reverse,
+-            ),
+-            Self::Around(true) | Self::Evenly(true) => free,
+-            _ => 0,
+-        }
++        laser_flex_axes::axis_before(self.tag, self.reverse, index as u64, count as u64, free)
++            .expect("flex offset")
+     }
+-    /// The sole item in the static-position rectangle (CSS Flexbox 1 §4.1).
+-    /// The centre and the side the container's writing ends on are resolved
+-    /// by the containing block, in the space it leaves around the position.
++
+     pub fn static_alignment(self, flex_reverse: bool, reverse: bool) -> StaticAlignment {
+         use StaticAlignment::*;
+-        let end = matches!(self, Self::End);
+-        match self {
+-            Self::Center(_) | Self::Around(_) | Self::Evenly(_) => SpaceCenter,
+-            _ if end != flex_reverse => SpaceEnd,
+-            _ if end != reverse => Far,
+-            _ => Near,
++        match laser_flex_axes::axis_static(self.tag, flex_reverse, reverse)
++            .expect("flex static alignment")
++        {
++            0 => SpaceCenter,
++            1 => SpaceEnd,
++            2 => Far,
++            3 => Near,
++            _ => unreachable!("static alignment tag"),
+         }
+     }
+ }
+
+-/// The nearest raw prefix of equal shares, with ties toward the next unit.
+-/// The boundary counts refer to logical order, including on a reversed axis.
+ pub(crate) fn share_prefix(free: i64, index: usize, count: usize, reverse: bool) -> i64 {
+-    let prefix = |i: usize| {
+-        let count = count as i128;
+-        ((2 * i128::from(free) * i as i128 + count) / (2 * count)) as i64
+-    };
+-    if reverse {
+-        free - prefix(count - index)
+-    } else {
+-        prefix(index)
+-    }
++    laser_flex_axes::axis_prefix(free, index as u64, count as u64, reverse)
++        .expect("flex share prefix")
+ }
+
+-fn spaced_offset(
+-    free: i64,
+-    start: i64,
+-    buckets: usize,
+-    index: usize,
+-    count: usize,
+-    reverse: bool,
+-) -> i64 {
+-    let logical_index = if reverse { count - 1 - index } else { index };
+-    let offset = start + share_prefix(free, logical_index, buckets, false);
+-    if reverse {
+-        free - offset
+-    } else {
+-        offset
+-    }
+-}
+ pub(crate) fn cross_packing(a: AlignItems, reverse: bool) -> Packing {
+-    match a {
+-        AlignItems::FlexEnd => Packing::End,
+-        AlignItems::Start if reverse => Packing::End,
+-        AlignItems::End if !reverse => Packing::End,
+-        AlignItems::Center => Packing::Center(reverse),
+-        AlignItems::LastBaseline if !reverse => Packing::End,
+-        AlignItems::LastBaseline => Packing::Start,
+-        _ => Packing::Start,
+-    }
++    use AlignItems::*;
++    let kind = match a {
++        Normal | Stretch | FlexStart | Baseline => 0,
++        FlexEnd => 1,
++        Start => 2,
++        End => 3,
++        Center => 4,
++        LastBaseline => 8,
++    };
++    Packing::from_css(kind, reverse)
+ }
++
+ pub(crate) fn cross_offset(a: AlignItems, reverse: bool, free: i64) -> i64 {
+     cross_packing(a, reverse).before(0, 1, free)
+ }
++
++#[cfg(test)]
++mod axis_tests {
++    use super::*;
++    use laser_flex_axes::{
++        axis_prefix, flex_axes, flex_edges, flex_point, flex_stretch, LaserError,
++    };
++
++    fn prefix(free: i64, i: u64, n: u64) -> i64 {
++        let d = i128::from(n);
++        ((2 * i128::from(free) * i128::from(i) + d) / (2 * d)) as i64
++    }
++
++    #[test]
++    fn logical_prefixes_match_signed_wide_arithmetic() {
++        let space = [
++            i64::MIN,
++            i64::MIN + 1,
++            -47,
++            -9,
++            -4,
++            -1,
++            0,
++            1,
++            4,
++            9,
++            47,
++            i64::MAX - 1,
++            i64::MAX,
++        ];
++        for count in (1..=64).chain([u32::MAX as u64, (1 << 32), (1 << 32) + 1, (1 << 62) - 1]) {
++            for index in [0, 1, count / 2, count - 1, count] {
++                for free in space {
++                    assert_eq!(
++                        axis_prefix(free, index, count, false).unwrap(),
++                        prefix(free, index, count)
++                    );
++                    assert_eq!(
++                        axis_prefix(free, index, count, true).unwrap(),
++                        free - prefix(free, count - index, count)
++                    );
++                }
++            }
++        }
++        assert_eq!(axis_prefix(1, 1, 2, false).unwrap(), 1);
++        assert_eq!(axis_prefix(1, 1, 2, true).unwrap(), 0);
++        assert_eq!(
++            axis_prefix(17, 0, 0, false),
++            Err(LaserError::ContractViolation)
++        );
++        assert_eq!(
++            axis_prefix(17, 4, 3, true),
++            Err(LaserError::ContractViolation)
++        );
++        assert_eq!(
++            laser_flex_axes::axis_before(6, false, 2, 2, 17),
++            Err(LaserError::ContractViolation)
++        );
++        assert_eq!(
++            laser_flex_axes::axis_before(7, true, 0, u64::MAX, 17),
++            Err(LaserError::ContractViolation)
++        );
++        assert_eq!(
++            flex_axes(4, false, false, false),
++            Err(LaserError::ContractViolation)
++        );
++        assert_eq!(
++            axis_prefix(i64::MAX, u64::MAX, u64::MAX, false).unwrap(),
++            i64::MAX
++        );
++        assert_eq!(
++            axis_prefix(i64::MIN, u64::MAX, u64::MAX, false).unwrap(),
++            i64::MIN + 1
++        );
++    }
++
++    #[test]
++    fn line_spacing_and_reversal_follow_logical_rounding() {
++        use JustifyContent::*;
++        for kind in [
++            Normal,
++            FlexStart,
++            FlexEnd,
++            Stretch,
++            Start,
++            End,
++            Center,
++            SpaceBetween,
++            SpaceAround,
++            SpaceEvenly,
++        ] {
++            for rev in [false, true] {
++                let p = Packing::justify(kind, rev);
++                for free in [i64::MIN, -31, -1, 0, 1, 2, 3, 11, 47, i64::MAX] {
++                    for n in 1..=17 {
++                        for i in 0..n {
++                            let at = if rev { n - 1 - i } else { i };
++                            let offset = |start: i64, d: usize| {
++                                let a = start + prefix(free, at as u64, d as u64);
++                                if rev {
++                                    free - a
++                                } else {
++                                    a
++                                }
++                            };
++                            let wanted = match kind {
++                                FlexEnd => free,
++                                Start if rev => free,
++                                End if !rev => free,
++                                Center => {
++                                    if rev {
++                                        free - free / 2
++                                    } else {
++                                        free / 2
++                                    }
++                                }
++                                SpaceBetween if free > 0 && n > 1 => offset(0, n - 1),
++                                SpaceAround if free > 0 => offset(free / (2 * n as i64), n),
++                                SpaceEvenly if free > 0 => offset(free / (n as i64 + 1), n + 1),
++                                SpaceAround | SpaceEvenly if rev => free,
++                                _ => 0,
++                            };
++                            assert_eq!(p.before(i, n, free), wanted);
++                        }
++                    }
++                }
++                let centered = matches!(kind, Center | SpaceAround | SpaceEvenly);
++                let end =
++                    matches!(kind, FlexEnd) || (kind == Start && rev) || (kind == End && !rev);
++                for direction in [false, true] {
++                    for physical in [false, true] {
++                        use StaticAlignment::*;
++                        let expected = if centered {
++                            SpaceCenter
++                        } else if end != direction {
++                            SpaceEnd
++                        } else if end != physical {
++                            Far
++                        } else {
++                            Near
++                        };
++                        assert_eq!(p.static_alignment(direction, physical), expected);
++                    }
++                }
++            }
++        }
++        for reverse in [false, true] {
++            let last = if reverse { 0 } else { 11 };
++            assert_eq!(
++                Packing::lines(AlignContent::LastBaseline, reverse).before(0, 1, 11),
++                last
++            );
++            assert_eq!(cross_offset(AlignItems::LastBaseline, reverse, 11), last);
++            assert_eq!(cross_offset(AlignItems::Baseline, reverse, 11), 0);
++        }
++    }
++
++    #[test]
++    fn writing_modes_stretch_and_physical_offsets_are_independent() {
++        for bits in 0u32..64 {
++            let [a, b, c, d, e, f] = [0, 1, 2, 3, 4, 5].map(|n| (bits & (1u32 << n)) != 0);
++            assert_eq!(
++                flex_stretch(a, b, c, d, e, f).unwrap(),
++                f || a && b && !c && !d && !e
++            );
++            let direction = bits & 3;
++            let main = usize::from(direction >= 2);
++            let mut reverse = [c; 2];
++            reverse[main] = a;
++            let axes = flex_axes(direction, c, d, e).unwrap();
++            assert_eq!(axes.main as usize, main);
++            assert_eq!([axes.flex_inline, axes.flex_block], reverse);
++            assert_eq!(
++                [axes.reverse_inline, axes.reverse_block],
++                [reverse[0] ^ d, reverse[1] ^ e]
++            );
++            for pos in [-9_000_000_000i64, -1, 0, 7, 9_000_000_000] {
++                let point = flex_point(pos, -pos, 13, 17, 50, 60, 7, 11, 31, 33, d, e, f).unwrap();
++                let inline = if d { 50 - pos - 13 } else { pos };
++                let block = if e { 60 + pos - 17 } else { -pos };
++                let clamp = |n: i64| n.clamp(i32::MIN as i64, i32::MAX as i64) as i32;
++                assert_eq!(point.x, clamp(if f { block } else { inline } + 7 + 31));
++                assert_eq!(point.y, clamp(if f { inline } else { block } + 11 + 33));
++            }
++        }
++        // The first subtraction would overflow if we evaluated from the left.
++        assert_eq!(
++            flex_point(i64::MIN, 0, 1, 0, 0, 0, 0, 0, 0, 0, true, false, false)
++                .unwrap()
++                .x,
++            i32::MAX
++        );
++        assert_eq!(
++            flex_point(i64::MAX, 0, 0, 0, 0, 0, 1, 0, -1, 0, false, false, false)
++                .unwrap()
++                .x,
++            i32::MAX
++        );
++        assert_eq!(
++            flex_point(i64::MIN, 0, 0, 0, 0, 0, 0, 0, 0, 0, true, false, false),
++            Err(LaserError::OverflowTrap)
++        );
++        assert_eq!(
++            flex_point(0, i64::MAX, 0, 0, 0, 0, 1, 0, 0, 0, false, false, true),
++            Err(LaserError::OverflowTrap)
++        );
++    }
++
++    #[test]
++    fn padding_and_borders_saturate_after_each_addition() {
++        let mut seed = 17u64;
++        let mut next = || {
++            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
++            (seed >> 32) as i32
++        };
++        for _ in 0..4096 {
++            let [t, r, b, l, bt, br, bb, bl] = [(); 8].map(|_| next());
++            let x = l.saturating_add(r).saturating_add(bl).saturating_add(br);
++            let y = t.saturating_add(b).saturating_add(bt).saturating_add(bb);
++            for vertical in [false, true] {
++                let pair = flex_edges(t, r, b, l, bt, br, bb, bl, vertical).unwrap();
++                assert_eq!([pair.x, pair.y], if vertical { [y, x] } else { [x, y] });
++            }
++        }
++    }
++}
+--- a/layout/flex/src/geometry.rs
++++ b/layout/flex/src/geometry.rs
+@@ -39,10 +39,6 @@
+     }
+ }
+
+-pub(crate) fn side_array(s: LayoutSides) -> [U; 4] {
+-    [s.top, s.right, s.bottom, s.left]
+-}
+-
+ pub(crate) fn outer(v: [U; 4]) -> LayoutSides {
+     LayoutSides {
+         top: v[0],
+@@ -107,18 +103,19 @@
+         } else {
+             s.border
+         };
+-        let edges = if s.writing.mode == WritingMode::HorizontalTb {
+-            [
+-                padding[3] + padding[1] + padding_edge.left + padding_edge.right,
+-                padding[0] + padding[2] + padding_edge.top + padding_edge.bottom,
+-            ]
+-        } else {
+-            let border = side_array(padding_edge);
+-            [0, 1].map(|axis| {
+-                let [a, b] = axis_sides(axis, s.writing);
+-                padding[a] + padding[b] + border[a] + border[b]
+-            })
+-        };
++        let pair = laser_flex_axes::flex_edges(
++            padding[0].raw(),
++            padding[1].raw(),
++            padding[2].raw(),
++            padding[3].raw(),
++            padding_edge.top.raw(),
++            padding_edge.right.raw(),
++            padding_edge.bottom.raw(),
++            padding_edge.left.raw(),
++            vertical(s.writing),
++        )
++        .expect("flex edges");
++        let edges = [U::from_raw(pair.x), U::from_raw(pair.y)];
+         let gutters = if include_gutter {
+             [0, 1].map(|axis| s.gutter_extent(axis))
+         } else {
+@@ -275,20 +272,22 @@
+                 }
+             }
+         }
+-        let main = usize::from(matches!(
+-            s.flex_direction,
+-            FlexDirection::Column | FlexDirection::ColumnReverse
+-        ));
+-        let mut flex_reverse = [false; 2];
+-        flex_reverse[main] = matches!(
+-            s.flex_direction,
+-            FlexDirection::RowReverse | FlexDirection::ColumnReverse
+-        );
+-        flex_reverse[1 - main] = s.flex_wrap == FlexWrap::WrapReverse;
+-        let reverse = [
+-            flex_reverse[0] ^ (s.writing.direction == Direction::Rtl),
+-            flex_reverse[1] ^ (s.writing.mode == WritingMode::VerticalRl),
+-        ];
++        let direction = match s.flex_direction {
++            FlexDirection::Row => 0,
++            FlexDirection::RowReverse => 1,
++            FlexDirection::Column => 2,
++            FlexDirection::ColumnReverse => 3,
++        };
++        let axes = laser_flex_axes::flex_axes(
++            direction,
++            s.flex_wrap == FlexWrap::WrapReverse,
++            s.writing.direction == Direction::Rtl,
++            s.writing.mode == WritingMode::VerticalRl,
++        )
++        .expect("flex axis plan");
++        let main = axes.main as usize;
++        let flex_reverse = [axes.flex_inline, axes.flex_block];
++        let reverse = [axes.reverse_inline, axes.reverse_block];
+         // The style table indexes gaps by the logical axis in which space is inserted.
+         let gap = resolve_lengths(
+             s.gap,
+@@ -350,22 +349,34 @@
+         }
+         sides
+     }
+-    pub fn point(&self, pos: [i64; 2], child: [U; 2], inner: [U; 2]) -> LayoutPoint {
+-        let p = side_array(self.metrics.padding);
+-        let b = side_array(self.metrics.border);
+-        let coords = [0, 1].map(|a| {
+-            let start = axis_sides(a, self.writing)[0];
+-            let v = if self.reverse[a] {
+-                i64::from(inner[a].raw()) - pos[a] - i64::from(child[a].raw())
+-            } else {
+-                pos[a]
+-            };
+-            unit(v + i64::from(p[start].raw()) + i64::from(b[start].raw()))
+-        });
+-        LayoutPoint {
+-            x: coords[physical(0, self.writing)],
+-            y: coords[physical(1, self.writing)],
+-        }
++    pub fn point(
++        &self,
++        pos: [i64; 2],
++        child: [U; 2],
++        inner: [U; 2],
++    ) -> Result<LayoutPoint, UnitDiagnostic> {
++        let padding = self.metrics.padding;
++        let border = self.metrics.border;
++        let point = laser_flex_axes::flex_point(
++            pos[0],
++            pos[1],
++            child[0].raw(),
++            child[1].raw(),
++            inner[0].raw(),
++            inner[1].raw(),
++            padding.left.raw(),
++            padding.top.raw(),
++            border.left.raw(),
++            border.top.raw(),
++            self.reverse[0],
++            self.reverse[1],
++            vertical(self.writing),
++        )
++        .map_err(|_| UnitDiagnostic::Saturated)?;
++        Ok(LayoutPoint {
++            x: U::from_raw(point.x),
++            y: U::from_raw(point.y),
++        })
+     }
+     pub fn physical_reverse(&self) -> [bool; 2] {
+         [0, 1].map(|axis| self.reverse[physical(axis, self.writing)])
+@@ -391,14 +402,17 @@
+ /// item. An automatic cross margin takes precedence over stretching.
+ pub fn cross_alignment(parent: &BoxStyle, item: &BoxStyle, cross: usize) -> (AlignItems, bool) {
+     let alignment = align(parent, item);
+-    let stretches = matches!(alignment, AlignItems::Stretch | AlignItems::Normal)
+-        && item.size[cross] == LengthValue::Auto
+-        && item.flex_item_keywords.preferred(cross).is_none()
+-        && axis_sides(cross, item.writing)
+-            .iter()
+-            .all(|&i| item.margin[i] != LengthValue::Auto);
+-    // Explicit stretch fills the flex line regardless of self-alignment.
+-    (alignment, stretches || item.size[cross].is_stretch())
++    let [near, far] = axis_sides(cross, item.writing);
++    let stretches = laser_flex_axes::flex_stretch(
++        matches!(alignment, AlignItems::Stretch | AlignItems::Normal),
++        item.size[cross] == LengthValue::Auto,
++        item.flex_item_keywords.preferred(cross).is_some(),
++        item.margin[near] == LengthValue::Auto,
++        item.margin[far] == LengthValue::Auto,
++        item.size[cross].is_stretch(),
++    )
++    .expect("cross alignment");
++    (alignment, stretches)
+ }
+
+ pub(crate) fn solver(s: &BoxStyle) -> Solver {
+--- a/layout/flex/src/layout.rs
++++ b/layout/flex/src/layout.rs
+@@ -676,27 +676,28 @@
+             cross_offset(item.align, c.flex_reverse[b], free_cross)
+         };
+         pos[b] = self.line_offset + i64::from(item.margin[before].raw()) + delta;
+-        let flow_offset = c.point(pos, size, self.inner());
++        #[cfg(all(test, not(exact_core_no_std)))]
++        if placement_tests::observe(item.node, id, owned, ctx.arena, self.placed.len()) {
++            pos[0] = i64::MAX;
++        }
++        let reject = |error| placement_failure(ctx.arena, id, owned, error);
++        let flow_offset = c.point(pos, size, self.inner()).map_err(reject)?;
+         let mut offset = flow_offset;
+         if item.relative {
+             let style = style.unwrap();
+-            let shift = match relative_offset(
+-                style.inset,
++            let inset = style.inset;
++            #[cfg(all(test, not(exact_core_no_std)))]
++            let inset = placement_tests::inset(item.node, inset);
++            let shift = relative_offset(
++                inset,
+                 [
+                     Some(self.inner()[0]),
+                     c.definite[1].then_some(self.inner()[1]),
+                 ],
+                 c.writing,
+                 ctx.tree.calc_table(),
+-            ) {
+-                Ok(shift) => shift,
+-                Err(error) => {
+-                    if owned {
+-                        ctx.arena.release(id);
+-                    }
+-                    return Err(error);
+-                }
+-            };
++            )
++            .map_err(reject)?;
+             offset.x = offset.x + shift.x;
+             offset.y = offset.y + shift.y;
+         }
+@@ -1448,3 +1449,41 @@
+         FrameStep::Ask(question)
+     }
+ }
++
++// Before insertion into self.placed, an error must release the reference
++// transferred by take_final. The runner still owns a child answer.
++fn placement_failure(
++    arena: &FragmentArena,
++    id: FragmentId,
++    owned: bool,
++    error: UnitDiagnostic,
++) -> UnitDiagnostic {
++    if owned {
++        arena.release(id);
++    }
++    error
++}
++
++#[cfg(test)]
++#[test]
++fn a_failed_placement_releases_only_the_transferred_child() {
++    let arena = FragmentArena::default();
++    for owned in [false, true] {
++        let id = arena.insert(Fragment::default());
++        let error = placement_failure(&arena, id, owned, UnitDiagnostic::Saturated);
++        assert_eq!(error, UnitDiagnostic::Saturated);
++        arena.release_queue().drain(16);
++        assert_eq!(arena.contains(id), !owned);
++        if !owned {
++            arena.release(id);
++            arena.release_queue().drain(16);
++        }
++        assert_eq!(arena.fragment_count(), 0);
++    }
++}
++
++// Force failures only inside a test thread, at the final operation on the
++// second sibling. The frame and its reference transfers remain real.
++#[cfg(all(test, not(exact_core_no_std)))]
++#[path = "../tests/support/flex_placement_failure.rs"]
++mod placement_tests;
+--- /dev/null
++++ b/layout/flex/tests/support/flex_placement_failure.rs
+@@ -0,0 +1,140 @@
++use super::*;
++use std::cell::Cell;
++
++#[derive(Clone, Copy)]
++struct Probe {
++    child: NodeKey,
++    coordinate: bool,
++    observed: Option<(FragmentId, bool)>,
++}
++
++thread_local! {
++    static PROBE: Cell<Option<Probe>>=const{Cell::new(None)};
++}
++
++pub(super) fn observe(
++    node: NodeKey,
++    id: FragmentId,
++    owned: bool,
++    arena: &FragmentArena,
++    prior: usize,
++) -> bool {
++    PROBE.with(|cell| {
++        let Some(mut probe) = cell.get() else {
++            return false;
++        };
++        if node != probe.child {
++            return false;
++        }
++        assert_eq!(prior, 1);
++        assert!(probe.observed.is_none());
++        arena.retain(id);
++        probe.observed = Some((id, owned));
++        cell.set(Some(probe));
++        probe.coordinate
++    })
++}
++pub(super) fn inset(node: NodeKey, normal: [LengthValue; 4]) -> [LengthValue; 4] {
++    if PROBE.with(|cell| cell.get().is_some_and(|p| p.child == node && !p.coordinate)) {
++        [LengthValue::Percent(f32::INFINITY); 4]
++    } else {
++        normal
++    }
++}
++
++fn drive(owned: bool, coordinate: bool) {
++    let mut tree = SimpleTree::default();
++    let root = tree.insert(
++        None,
++        BoxStyle {
++            display: Display::Flex,
++            size: [
++                LengthValue::Px(100.),
++                if owned {
++                    LengthValue::Auto
++                } else {
++                    LengthValue::Px(24.)
++                },
++            ],
++            padding: [LengthValue::Px(1.); 4],
++            ..Default::default()
++        },
++    );
++    let mut item = BoxStyle {
++        display: Display::Flex,
++        flex_basis: LengthValue::Px(10.),
++        size: [LengthValue::Auto, LengthValue::Px(9.)],
++        min_size: [LengthValue::Px(0.); 2],
++        ..Default::default()
++    };
++    tree.insert(Some(root), item.clone());
++    let child = tree.insert(Some(root), item.clone());
++    tree.insert(Some(root), item.clone());
++    let mut registry = SolverRegistry::new(|_, _| Err(LayoutRefusal::UnlinkedSolver("block")));
++    registry.flex = crate::general_flex_factory;
++    let releases = LayoutReleases::default();
++    let mut job = releases.job(1, 1, tree, registry);
++    let start = |job: &mut LayoutJob| {
++        job.start(root, ConstraintSpace::default(), Solver::Flex)
++            .unwrap()
++    };
++    start(&mut job);
++    let Poll::Done(old) = job.step(&mut Budget::new(u32::MAX)) else {
++        panic!("initial layout")
++    };
++    let before = canonicalize_fragment_tree(job.arena(), old.root);
++    item.position = Position::Relative;
++    item.inset[3] = LengthValue::Px(1.);
++    item.flex_basis = LengthValue::Px(19.);
++    assert_eq!(
++        job.write(move |t| t.set_style(child, item)),
++        WriteDisposition::Applied
++    );
++    PROBE.with(|cell| {
++        cell.set(Some(Probe {
++            child,
++            coordinate,
++            observed: None,
++        }))
++    });
++    start(&mut job);
++    let refusal = loop {
++        match job.step(&mut Budget::new(1)) {
++            Poll::Yielded => assert_eq!(job.accepted_root(), Some(old.root)),
++            Poll::Refused(e) => break e,
++            _ => panic!("partial layout published"),
++        }
++    };
++    let (id, transferred) = PROBE.with(|cell| cell.take().unwrap().observed.unwrap());
++    assert_eq!(transferred, owned);
++    assert_eq!(
++        refusal,
++        LayoutRefusal::InvalidLength(if coordinate {
++            UnitDiagnostic::Saturated
++        } else {
++            UnitDiagnostic::NanInput
++        })
++    );
++    job.cancel();
++    while job.drain_releases(1) != 0 {}
++    assert_eq!(job.accepted_root(), Some(old.root));
++    assert_eq!(before, canonicalize_fragment_tree(job.arena(), old.root));
++    let arena = job.arena().clone();
++    assert!(arena.contains(id));
++    drop(job);
++    while !releases.step(&mut Budget::new(1)) {}
++    assert!(arena.contains(id));
++    assert_eq!(arena.fragment_count(), 1);
++    arena.release(id);
++    while arena.release_queue().drain(1) != 0 {}
++    assert_eq!(arena.fragment_count(), 0);
++}
++
++#[test]
++fn failure_after_a_sibling_keeps_publication_and_balances_child_references() {
++    for owned in [true, false] {
++        for coordinate in [true, false] {
++            drive(owned, coordinate);
++        }
++    }
++}

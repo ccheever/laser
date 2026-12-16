@@ -1,0 +1,67 @@
+-- Manual semantics for the ten observed encodings and one negative control.
+-- The decoder mapping and the ABI are trusted. No claim about general Arm hardware.
+namespace ExtentLeaf
+def modulus : Int := 18446744073709551616
+structure Registers where
+  x0 : Int
+  x1 : Int
+  x2 : Int
+  x3 : Int
+  x8 : Int
+  x9 : Int
+  x10 : Int
+  hs : Bool
+  ls : Bool
+  output : Option Int
+
+-- Assume x4 designates one writable result byte. Represent only that write.
+-- CMP/SUBS HS means unsigned >=, LS means unsigned <=.
+def step (s : Registers) : Nat → Option Registers
+  | 0xeb00005f => some {s with hs := decide (s.x2 ≥ s.x0), ls := decide (s.x2 ≤ s.x0)}
+  | 0xd1000468 => some {s with x8 := (s.x3 - 1) % modulus}
+  | 0x2a1f03e0 => some {s with x0 := 0}
+  | 0x1a9f37e9 => some {s with x9 := if s.hs then 1 else 0}
+  | 0xeb02002a => some {s with x10 := (s.x1 - s.x2) % modulus,
+                               hs := decide (s.x1 ≥ s.x2), ls := decide (s.x1 ≤ s.x2)}
+  | 0x1a8993e9 => some {s with x9 := if s.ls then 0 else s.x9 % 4294967296}
+  | 0xeb0a011f => some {s with hs := decide (s.x8 ≥ s.x10), ls := decide (s.x8 ≤ s.x10)}
+  | 0x1a8923e8 => some {s with x8 := if s.hs then 0 else s.x9 % 4294967296}
+  -- Negative control for changing the last conditional select from HS to LO.
+  | 0x1a8933e8 => some {s with x8 := if s.hs then s.x9 % 4294967296 else 0}
+  | 0x39000088 => some {s with output := some (s.x8 % 256)}
+  | _ => none
+
+def run (s : Registers) : List Nat → Option (Int × Option Int)
+  | [] => none
+  | w :: tail =>
+    if w = 0xd65f03c0 then
+      if tail.isEmpty then some (s.x0,s.output) else none
+    else (step s w).bind fun t => run t tail
+
+def program : List Nat := [0xeb00005f, 0xd1000468, 0x2a1f03e0, 0x1a9f37e9, 0xeb02002a, 0x1a8993e9, 0xeb0a011f, 0x1a8923e8, 0x39000088, 0xd65f03c0]
+
+set_option maxRecDepth 2048 in
+theorem leaf_correct (s : Registers)
+    (_a : 0 ≤ s.x0 ∧ s.x0 < modulus) (b : 0 ≤ s.x1 ∧ s.x1 < modulus)
+    (c : 0 ≤ s.x2 ∧ s.x2 < modulus) (d : 0 ≤ s.x3 ∧ s.x3 < modulus) :
+    run s program = some (0, some (extentSpec s.x0 s.x1 s.x2 s.x3)) := by
+  simp [program, run, step, Option.bind, extentSpec, modulus]
+  unfold modulus at *
+  repeat' split
+  all_goals first | rfl | omega
+
+#print axioms leaf_correct
+end ExtentLeaf
+
+-- @ref LLP 0034.011#instruction-model — compare the full flat text with
+-- the word list used by the theorem. The ELF loader remains outside the model.
+def main (args : List String) : IO Unit := do
+  let [file] := args | throw (IO.userError "expected a flat Arm64 .text file")
+  let actual ← IO.FS.readBinFile file
+  let mut expected := ByteArray.empty
+  for word in ExtentLeaf.program do
+    for shift in [0,8,16,24] do
+      expected := expected.push ((word >>> shift).toUInt8)
+  unless actual == expected do
+    throw (IO.userError "different code, no matching proof")
+  IO.println "All bytes match the modeled instruction sequence."

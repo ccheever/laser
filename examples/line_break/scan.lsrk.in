@@ -1,0 +1,164 @@
+
+// @ref LLP 0038#scanning-a-line — the walker needs a summary. A job
+// needs the previous choices too, in two 32-bit masks for later refits.
+record LineScan:
+	next: u32
+	spent: u32
+	flags: u32
+	regular: u32
+	emergency: u32
+	selected: u32
+	count: u32
+	used: f64
+
+@export_abi
+fn scan_line(mode, credit, leading, start: u32, origin, width: f64, rows: Slice[u64], prefix: Slice[f64]) -> LineScan:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let invalid=LineScan(next: 0, spent: 0, flags: 0, regular: 0, emergency: 0, selected: 0, count: 0, used: 0.0)
+	if start>=prefix.len or mode>31: return invalid
+	let paid=(mode&SCAN_PAID)!=0
+	let filter=mode&3
+	if filter==3: return invalid
+	if paid and rows.len>32: return invalid
+	let base=prefix[start]
+	var previous=(mode&SCAN_PREVIOUS)!=0
+	var flags=SCAN_OK
+	var next: u32=0
+	var spent: u32=0
+	var regular: u32=0
+	var emergency: u32=0
+	var selected: u32=0
+	var count: u32=0
+	var used: f64=0.0
+	for i in 0..<rows.len:
+		let row=rows[i]
+		let word=as_u32(row&as_u64(0xffffffff))
+		var kind=word&3
+		let optional=kind==FIT_SOFT or kind==FIT_EMERGENCY
+		if filter==SCAN_MAX and optional:
+			next=i+1
+			continue
+		if filter==SCAN_MIN and kind==FIT_EMERGENCY:
+			if (word&SCAN_MIN_SOFT)==0:
+				next=i+1
+				continue
+			kind=FIT_SOFT
+		// Filtering precedes the charge. Leading and joining exclusions
+		// follow it, even on a turn that spends its last unit here.
+		if paid and spent==credit: break
+		next=i+1
+		spent=spent+%1
+		if optional and (row>>32)<=as_u64(leading): continue
+		if (mode&SCAN_WHOLE)!=0 and (word&SCAN_JOIN_BLOCKED)!=0: continue
+		var cell=word>>4
+		if cell<start: cell=start
+		if cell>=prefix.len: return invalid
+		let advance=(origin+(prefix[cell]-base))-origin
+		let fits=within_offer(used: advance, width:)
+		if !fits and previous:
+			flags=flags|SCAN_DONE
+			break
+		let fallback=kind==FIT_EMERGENCY
+		if paid:
+			let bit: u32=1<<(i&31)
+			if fallback:
+				emergency=emergency|bit
+			else:
+				regular=regular|bit
+		if !fallback and (flags&SCAN_REGULAR)==0:
+			if count!=0: flags=flags|SCAN_EARLIER
+			flags=flags|SCAN_REGULAR
+			count=0
+		if !fallback or (flags&SCAN_REGULAR)==0:
+			selected=i
+			used=advance
+			count=count+%1
+		previous=true
+		if !fits or !optional:
+			if !fits and kind==FIT_FORCED: flags=flags|SCAN_NEWLINE_QUERY
+			flags=flags|SCAN_DONE
+			break
+	return LineScan(next:, spent:, flags:, regular:, emergency:, selected:, count:, used:)
+
+// @ref LLP 0038#measuring-mixed-lines — the plain scan above keeps
+// its direct loop. Only mixed rows need an unpaid tab frontier and
+// detail markers. The exported wrapper limits paid calls to 32 rows.
+fn mixed_rows(mode, credit, leading, start: u32, origin, width: f64, rows: Slice[u64], prefix: Slice[f64], base, x: f64, tab: u32) -> LineScan:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let invalid=LineScan(next: 0, spent: 0, flags: 0, regular: 0, emergency: 0, selected: 0, count: 0, used: 0.0)
+	let paid=(mode&SCAN_PAID)!=0
+	let filter=mode&3
+	var previous=(mode&SCAN_PREVIOUS)!=0
+	var flags=SCAN_OK
+	var next: u32=0
+	var spent: u32=0
+	var regular: u32=0
+	var emergency: u32=0
+	var selected: u32=0
+	var count: u32=0
+	var used: f64=0.0
+	for i in 0..<rows.len:
+		let row=rows[i]
+		let word=as_u32(row&as_u64(0xffffffff))
+		var kind=word&3
+		let optional=kind==FIT_SOFT or kind==FIT_EMERGENCY
+		if filter==SCAN_MAX and optional:
+			next=i+1
+			continue
+		if filter==SCAN_MIN and kind==FIT_EMERGENCY:
+			if (word&SCAN_MIN_SOFT)==0:
+				next=i+1
+				continue
+			kind=FIT_SOFT
+		// Filtering precedes the charge. Leading and joining exclusions
+		// follow it, even on a turn that spends its last unit here.
+		if paid and spent==credit: break
+		let skip=(optional and (row>>32)<=as_u64(leading)) or ((mode&SCAN_WHOLE)!=0 and (word&SCAN_JOIN_BLOCKED)!=0)
+		var cell=word>>4
+		if cell<start: cell=start
+		if !skip and (cell==SCAN_LAST_CELL or cell>tab):
+			flags=flags|SCAN_DETAIL
+			break
+		next=i+1
+		spent=spent+%1
+		if skip: continue
+		if cell>=prefix.len: return invalid
+		// Retain the edge addition for signed zero, as in measured_fit.
+		let edge_free=x+(prefix[cell]-base)+0.0
+		let advance=edge_free-origin
+		let fits=within_offer(used: advance, width:)
+		if !fits and previous:
+			flags=flags|SCAN_DONE
+			break
+		let fallback=kind==FIT_EMERGENCY
+		if paid:
+			let bit: u32=1<<(i&31)
+			if fallback:
+				emergency=emergency|bit
+			else:
+				regular=regular|bit
+		if !fallback and (flags&SCAN_REGULAR)==0:
+			if count!=0: flags=flags|SCAN_EARLIER
+			flags=flags|SCAN_REGULAR
+			count=0
+		if !fallback or (flags&SCAN_REGULAR)==0:
+			selected=i
+			used=advance
+			count=count+%1
+		previous=true
+		if !fits or !optional:
+			if !fits and kind==FIT_FORCED: flags=flags|SCAN_NEWLINE_QUERY
+			flags=flags|SCAN_DONE
+			break
+	return LineScan(next:, spent:, flags:, regular:, emergency:, selected:, count:, used:)
+
+// @ref LLP 0038#measuring-mixed-lines — only the next preserved tab
+// matters until the host advances it. Stop before charging a detail row.
+@export_abi
+fn scan_mixed(mode, credit, leading, start: u32, origin, width: f64, rows: Slice[u64], prefix: Slice[f64], settled: u32, x: f64, tab: u32) -> LineScan:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if mode>31 or (mode&3)==3 or ((mode&SCAN_PAID)!=0 and rows.len>32) or start>=prefix.len or settled>=prefix.len or settled<start or tab<settled: return LineScan(next: 0, spent: 0, flags: 0, regular: 0, emergency: 0, selected: 0, count: 0, used: 0.0)
+	return mixed_rows(mode:, credit:, leading:, start:, origin:, width:, rows:, prefix:, base: prefix[settled], x:, tab:)

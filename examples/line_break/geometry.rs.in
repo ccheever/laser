@@ -1,0 +1,125 @@
+// @ref LLP 0038#line-geometry — Rust owns the line and supplies the
+// selected font extents. Only completed scalar measurements cross.
+use super::{BreakKind, LayoutUnit, TextAlign};
+use laser_line::{PaintGeometry, Placement, RangeGeometry};
+macro_rules! paragraph_words {
+    ($($name:ident = $value:literal;)*) => {$(const $name: u32 = $value;)*};
+}
+include!("geometry_words.rs.in");
+const _: () = assert!(exact_layout::LayoutUnit::SCALE == 64);
+const _: () = assert!(exact_layout::FIT_ALLOWANCE == 0.015625);
+
+pub(super) fn measure(used: f64, width: f64, ascent: f64, descent: f64) -> RangeGeometry {
+    let m = laser_line::range_geometry(used, width, ascent, descent).expect("line metrics");
+    assert_eq!(m.valid, 1, "defined layout length");
+    m
+}
+
+pub(super) fn paint(
+    used: f64,
+    width: f64,
+    ascent: f64,
+    descent: f64,
+    origin: f64,
+    end: Option<f64>,
+    empty: bool,
+) -> PaintGeometry {
+    let m = laser_line::paint_geometry(
+        used,
+        width,
+        ascent,
+        descent,
+        origin,
+        end.unwrap_or(0.),
+        empty,
+        end.is_some(),
+    )
+    .expect("line geometry");
+    assert_eq!(m.valid, 1, "defined layout length");
+    m
+}
+
+pub(super) fn place(
+    align: TextAlign,
+    base: u8,
+    terminal: bool,
+    origin: f64,
+    used: f64,
+    width: f64,
+    excess: f64,
+    spaces: usize,
+) -> Placement {
+    let code = alignment(align);
+    laser_line::place_line(
+        code,
+        u32::from(base),
+        terminal,
+        origin,
+        used,
+        width,
+        excess,
+        spaces as f64,
+    )
+    .expect("line placement")
+}
+
+fn alignment(align: TextAlign) -> u32 {
+    match align {
+        TextAlign::Left => ALIGN_LEFT,
+        TextAlign::Right => ALIGN_RIGHT,
+        TextAlign::Center => ALIGN_CENTER,
+        TextAlign::Start => ALIGN_START,
+        TextAlign::End => ALIGN_END,
+        TextAlign::Justify => ALIGN_JUSTIFY,
+    }
+}
+
+pub(super) fn terminal(kind: BreakKind) -> bool {
+    match kind {
+        BreakKind::Forced | BreakKind::End => true,
+        BreakKind::Soft | BreakKind::Emergency => false,
+    }
+}
+
+pub(super) fn cached(
+    align: TextAlign,
+    base: u8,
+    origin: f64,
+    used: f64,
+    width: f64,
+    ascent: f64,
+    descent: f64,
+) -> PaintGeometry {
+    let m = laser_line::cached_geometry(
+        alignment(align),
+        u32::from(base),
+        origin,
+        used,
+        width,
+        ascent,
+        descent,
+    )
+    .expect("cached geometry");
+    assert_eq!(m.valid, 1, "defined layout length");
+    m
+}
+
+pub(super) fn vertical(ascent: f64, descent: f64) -> (LayoutUnit, LayoutUnit) {
+    let m = measure(0., 0., ascent, descent);
+    (
+        LayoutUnit::from_raw(m.height),
+        LayoutUnit::from_raw(m.baseline),
+    )
+}
+
+pub(super) fn prefix(used: f64, width: f64, rounded: f64, sole: bool) -> Option<LayoutUnit> {
+    let p = laser_line::prefix_units(used, width, rounded, sole).expect("prefix geometry");
+    (p.exact == 1).then_some(LayoutUnit::from_raw(p.used))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use exact_layout::{LayoutUnit, Rounding, fits};
+    include!("geometry_tests.rs.in");
+}

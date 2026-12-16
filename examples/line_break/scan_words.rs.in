@@ -1,0 +1,21 @@
+// @ref LLP 0038#scanning-a-line — the low two bits are FIT_* kinds.
+// The byte is the high word. The remaining 28 bits hold the trimmed cell.
+paragraph_words! {
+    SCAN_MIN_SOFT = 4;
+    SCAN_JOIN_BLOCKED = 8;
+    SCAN_LAST_CELL = 268435455;
+
+    SCAN_LAYOUT = 0;
+    SCAN_MIN = 1;
+    SCAN_MAX = 2;
+    SCAN_WHOLE = 4;
+    SCAN_PAID = 8;
+    SCAN_PREVIOUS = 16;
+
+    SCAN_OK = 1;
+    SCAN_DONE = 2;
+    SCAN_NEWLINE_QUERY = 4;
+    SCAN_REGULAR = 8;
+    SCAN_EARLIER = 16;
+    SCAN_DETAIL = 32;
+}

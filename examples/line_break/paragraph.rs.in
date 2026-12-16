@@ -1,0 +1,215 @@
+// @ref LLP 0038#paragraph-widths-and-trimming — retain only the real
+// paragraph columns over a suspension. Scratch belongs to append's frame.
+macro_rules! paragraph_words {
+    ($($name:ident = $value:literal;)*) => {$(const $name: u32 = $value;)*};
+}
+include!("paragraph_words.rs.in");
+const BLOCK: usize = PARAGRAPH_BATCH as usize;
+
+struct WidthPlan {
+    prefix: Vec<f64>,
+    edge_prefix: Vec<f64>,
+    removed_edge_prefix: Vec<f64>,
+    trim_end: Vec<u32>,
+    trim_start: Vec<u32>,
+    break_space_items: Vec<Range<usize>>,
+    flags: u32,
+}
+
+fn space_mode(style: &TextStyle) -> u32 {
+    match style.white_space {
+        WhiteSpace::Normal | WhiteSpace::Nowrap | WhiteSpace::PreLine => COLLAPSE_SPACES,
+        WhiteSpace::Pre => PRESERVE_SPACES,
+        WhiteSpace::PreWrap => HANG_SPACES,
+        WhiteSpace::BreakSpaces => BREAK_EACH,
+    }
+}
+
+fn facts(flow: &Flow, bidi: &bidi::Paragraph, i: usize, mode: u32) -> u32 {
+    let c = flow.cells[i];
+    let mut cell = match c.ch() {
+        ' ' => ASCII_SPACE,
+        '\t' => TAB_CELL,
+        '\u{ad}' => SHY_SCALAR,
+        _ => 0,
+    };
+    if c.is_text() {
+        cell |= TEXT_CELL;
+        if mode == BREAK_EACH
+            && i > 0
+            && flow.cells[i - 1].is_text()
+            && flow.style(i - 1) == flow.style(i)
+            && bidi.level(i - 1) == bidi.level(i)
+        {
+            cell |= SAME_LEVEL_TEXT;
+        }
+    } else if c.is_forced_break() {
+        cell |= FORCED_CELL;
+        if i > 0 && flow.cells[i - 1].ch() == ' ' && flow.same_text_item(i - 1, i) {
+            cell |= SPACE_IN_ITEM;
+        }
+    } else if c.is_empty_inline() {
+        if c.is_undecorated_empty() {
+            cell |= EMPTY_PLAIN;
+        } else if !flow.source(i).is_empty()
+            && flow.opening_decorations_at(c.byte()).last() == Some(false)
+        {
+            cell |= EMPTY_COLLAPSED;
+        }
+    } else if c.is_place() {
+        cell |= FLOATING_PLACE;
+    }
+    cell
+}
+
+// Extend a previously reserved column only through the paid block. The
+// last value from the previous block is the first entry of the next loan.
+fn extend_prefix<T: Default>(column: &mut Vec<T>, range: Range<usize>) -> &mut [T] {
+    if column.is_empty() {
+        return &mut [];
+    }
+    debug_assert_eq!(column.len(), range.start + 1);
+    column.resize_with(range.end + 1, T::default);
+    &mut column[range.start..=range.end]
+}
+
+impl WidthPlan {
+    async fn new(flow: &Flow, decorated: bool, work: &mut crate::work::Work) -> Self {
+        let n = flow.cells.len();
+        fn started<T: Default>(n: usize) -> Vec<T> {
+            let mut v = Vec::with_capacity(n + 1);
+            v.push(T::default());
+            v
+        }
+        let inline = n <= 1024 && !decorated && !flow.has_place && !flow.has_paint_positions;
+        Self {
+            prefix: started(n),
+            edge_prefix: if decorated { started(n) } else { Vec::new() },
+            removed_edge_prefix: if decorated { started(n) } else { Vec::new() },
+            trim_end: if inline { Vec::new() } else { started(n) },
+            trim_start: if inline {
+                Vec::new()
+            } else {
+                crate::work::filled(work, 0, n + 1).await
+            },
+            break_space_items: Vec::new(),
+            flags: 0,
+        }
+    }
+
+    // The caller has charged the first cell and completed any shaping
+    // it needs. A language change can keep the same spacing. Run
+    // continuity still depends on the original style and bidi level.
+    fn append(
+        &mut self,
+        flow: &Flow,
+        bidi: &bidi::Paragraph,
+        styles: &[TextStyle],
+        settings: &Settings,
+        advances: &[f64],
+        edge_width: &[(f64, f64)],
+        work: &mut crate::work::Work,
+    ) {
+        let first = self.prefix.len() - 1;
+        let style_id = flow.style(first);
+        let style = &styles[style_id];
+        let mode = space_mode(style);
+        let credit = 1 + work.uninterrupted().min(BLOCK - 1);
+        let mut cells = [0; BLOCK];
+        let mut left = [0.; BLOCK];
+        let mut right = [0.; BLOCK];
+        let mut n = 0;
+        for i in first..flow.cells.len().min(first.saturating_add(credit)) {
+            if i != first {
+                if flow.cells[i].is_soft_hyphen() {
+                    break;
+                }
+                let id = flow.style(i);
+                if id != style_id {
+                    let other = &styles[id];
+                    if other.letter_spacing != style.letter_spacing
+                        || other.word_spacing != style.word_spacing
+                        || space_mode(other) != mode
+                    {
+                        break;
+                    }
+                }
+            }
+            cells[n] = facts(flow, bidi, i, mode);
+            if !edge_width.is_empty() {
+                (left[n], right[n]) = edge_width[i];
+            }
+            n += 1;
+        }
+        assert!(!work.due_chunk(n - 1));
+        let end = first + n;
+        let edges = if edge_width.is_empty() { 0 } else { n };
+        let starts = if self.trim_start.is_empty() {
+            &mut [][..]
+        } else {
+            &mut self.trim_start[first..end]
+        };
+        let flags = laser_line::measure_cells(
+            u32::try_from(end).expect("paragraph cell count"),
+            mode,
+            self.flags & OPEN_ITEM,
+            settings.applies(PlaceRule::LeadingTrim),
+            style.letter_spacing.to_f64(),
+            style.word_spacing.to_f64(),
+            &advances[first..end],
+            &left[..edges],
+            &right[..edges],
+            &mut cells[..n],
+            extend_prefix(&mut self.prefix, first..end),
+            extend_prefix(&mut self.edge_prefix, first..end),
+            extend_prefix(&mut self.removed_edge_prefix, first..end),
+            extend_prefix(&mut self.trim_end, first..end),
+            starts,
+        )
+        .expect("K width calculation");
+        assert_ne!(flags & WIDTHS_READY, 0);
+        self.flags = (self.flags & !OPEN_ITEM) | flags;
+        if flags & ITEM_ACTIONS != 0 {
+            for (slot, &action) in cells[..n].iter().enumerate() {
+                let i = first + slot;
+                match action {
+                    NO_ITEM => {}
+                    BEGIN_ITEM => self.break_space_items.push(i..i + 1),
+                    EXTEND_ITEM => {
+                        let prev = self
+                            .break_space_items
+                            .last_mut()
+                            .expect("missing break-spaces item");
+                        assert_eq!(prev.end, i);
+                        prev.end = i + 1;
+                    }
+                    _ => panic!("invalid K item action"),
+                }
+            }
+        }
+    }
+
+    async fn resolve(&mut self, work: &mut crate::work::Work) {
+        if self.trim_start.is_empty() {
+            return;
+        }
+        if self.flags & END_TRIMS == 0 {
+            self.trim_end = Vec::new();
+        }
+        let mut end = self.trim_start.len() - 1;
+        self.trim_start[end] = u32::try_from(end).expect("paragraph cell count");
+        while end > 0 {
+            charge!(work);
+            let n = end.min(1 + work.uninterrupted().min(BLOCK - 1));
+            assert!(!work.due_chunk(n - 1));
+            let count =
+                laser_line::resolve_leading(end as u32, &mut self.trim_start[end - n..=end])
+                    .expect("K leading trim");
+            assert_eq!(count as usize, n);
+            end -= n;
+        }
+        if self.flags & START_TRIMS == 0 {
+            self.trim_start = Vec::new();
+        }
+    }
+}

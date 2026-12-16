@@ -1,0 +1,170 @@
+
+// @ref LLP 0038#explicit-embedding-levels — while unmatched, the high
+// word links to an earlier isolate. A match replaces it with a forward
+// link to the PDI. Both are one-based. Zero means no link.
+record IsolateScan:
+	at: u32
+	link: u32
+	first: u32
+
+@export_abi
+fn scan_isolates(state: SlabView[IsolateScan], edit words: Slice[u64], budget: u32) -> IsolateScan:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if state.len!=1: return IsolateScan(at: 0, link: 0, first: 0)
+	let s=state.at(0)
+	var at=s.at
+	var link=s.link
+	var first=s.first
+	let keep=as_u64(0xffffffff)
+	for tick in 0..<budget:
+		if at>=words.len: break
+		if link>at: return IsolateScan(at: 0, link: 0, first: 0)
+		let word=words[at]
+		let c=as_u32(word&as_u64(31))
+		if c==BC_FSI or c==BC_LRI or c==BC_RLI:
+			words[at]=(word&keep)|(as_u64(link)<<32)
+			link=at+1
+		else if c==BC_PDI:
+			if link!=0:
+				let slot=link-1
+				if slot>=words.len: return IsolateScan(at: 0, link: 0, first: 0)
+				let head=words[slot]
+				words[slot]=(head&keep)|(as_u64(at+1)<<32)
+				link=as_u32(head>>32)
+		else if c==BC_L or c==BC_R or c==BC_AL:
+			var side=EMB_RIGHT
+			if c==BC_L: side=EMB_LEFT
+			if link==0:
+				if first==0: first=side
+			else:
+				let slot=link-1
+				if slot>=words.len: return IsolateScan(at: 0, link: 0, first: 0)
+				let head=words[slot]
+				if (head&as_u64(96))==0: words[slot]=head|as_u64(side)
+		at=at+1
+	return IsolateScan(at:, link:, first:)
+
+// X1-X8. The override bits and the back link for PDI live in the
+// status stack. A valid isolate pop jumps over intervening embeddings.
+record EmbedStep:
+	at: u32
+	depth: u32
+	anchor: u32
+	excess: u32
+	spill: u32
+	brackets: u32
+
+fn embed_bad() -> EmbedStep:
+	facets no_gc
+	return EmbedStep(at: 0, depth: 0, anchor: 0, excess: 0, spill: 0, brackets: 0)
+
+fn apply_direction(status, c: u32) -> u32:
+	facets no_gc
+	if (status&EMB_RLO)!=0: return BC_R
+	if (status&EMB_LRO)!=0: return BC_L
+	return c
+
+fn embed_count(n: u32) -> u32:
+	facets no_gc
+	if n>=63: return 64
+	return n+1
+
+fn embed_restore(stack: Slice[u32], slot: u32) -> u32:
+	facets no_gc
+	if slot>=stack.len: return 0xffffffff
+	return stack[slot]
+
+fn embed_slot(n: u32) -> u32:
+	facets no_gc
+	if n>=63: return EMB_SPACE
+	return EMB_STACK+n
+
+@export_abi
+fn embed_levels(state: SlabView[EmbedStep], edit words: Slice[u64], edit stack: Slice[u32], base, budget: u32, emit: bool) -> EmbedStep:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if state.len!=1 or stack.len!=EMB_SPACE or base>1: return embed_bad()
+	let s=state.at(0)
+	var at=s.at
+	var depth=s.depth
+	var anchor=s.anchor
+	var excess=s.excess
+	var spill=s.spill
+	var brackets=s.brackets
+	if brackets>64: return embed_bad()
+	for tick in 0..<budget:
+		if at>=words.len: break
+		if depth>=EMB_STACK or anchor>depth: return embed_bad()
+		if depth>=stack.len: return embed_bad()
+		let top=stack[depth]
+		var level=top&127
+		let word=words[at]
+		let low=as_u32(word&as_u64(0xffffffff))
+		let c=low&31
+		var resolved=c
+		let iso=c==BC_FSI or c==BC_LRI or c==BC_RLI
+		if iso or c==BC_RLE or c==BC_LRE or c==BC_RLO or c==BC_LRO:
+			if iso: resolved=apply_direction(status: top, c:)
+			if level>125: return embed_bad()
+			var next=(level+2)&254
+			if c==BC_RLE or c==BC_RLO or c==BC_RLI or (c==BC_FSI and (low&EMB_RIGHT)!=0):
+				next=(level+1)|1
+			if next<=125 and excess==0 and spill==0:
+				if depth>=125: return embed_bad()
+				depth=depth+1
+				var status=next
+				if iso:
+					status=status|EMB_ISOLATE|(anchor<<10)
+					anchor=depth
+				else if c==BC_RLO: status=status|EMB_RLO
+				else if c==BC_LRO: status=status|EMB_LRO
+				if depth>=stack.len: return embed_bad()
+				stack[depth]=status
+			else if iso:
+				if excess>=words.len: return embed_bad()
+				excess=excess+1
+			else if excess==0:
+				if spill>=words.len: return embed_bad()
+				spill=spill+1
+		else if c==BC_PDI:
+			if excess>0:
+				excess=excess-1
+			else if anchor>0:
+				if anchor>=stack.len: return embed_bad()
+				spill=0
+				depth=anchor-1
+				anchor=stack[anchor]>>10
+			let restored=embed_restore(stack,depth)
+			if restored==0xffffffff: return embed_bad()
+			level=restored&127
+			resolved=apply_direction(status: restored, c:)
+		else if c==BC_PDF:
+			if excess==0:
+				if spill>0: spill=spill-1
+				else if depth>0 and (top&EMB_ISOLATE)==0: depth=depth-1
+		else if c==BC_B: level=base
+		else if c!=BC_BN: resolved=apply_direction(status: top, c:)
+		if emit and brackets<64 and depth==0 and excess==0 and spill==0:
+			let key=low&0x1fffff00
+			if (low&EMB_OPEN)!=0:
+				if brackets<63:
+					let pos=embed_slot(brackets)
+					if pos>=stack.len: return embed_bad()
+					stack[pos]=key
+				brackets=embed_count(brackets)
+			else if (low&EMB_CLOSE)!=0:
+				var j=brackets
+				for probe in 0..<63:
+					if j==0: break
+					j=j-1
+					if j>=63: return embed_bad()
+					let pos=EMB_STACK+j
+					if pos>=stack.len: return embed_bad()
+					if stack[pos]==key:
+						brackets=j
+						break
+			if brackets==0 and (c==BC_L or c==BC_R or c==BC_AL): resolved=resolved|EMB_RESTART
+		words[at]=((word>>32)<<32)|as_u64(resolved|(level<<8)|(c<<16))
+		at=at+1
+	return EmbedStep(at:, depth:, anchor:, excess:, spill:, brackets:)

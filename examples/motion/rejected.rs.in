@@ -1,0 +1,16 @@
+// @ref LLP 0040#motion-values — negative controls for a disposable
+// compile-fail build of motion/src/easing.rs with motion enabled.
+#[allow(dead_code)]
+fn cannot_escape_pairs(easing:&Easing){
+    let mut escaped=None;
+    easing.with_curve(|_,stops|escaped=Some(stops));
+    std::hint::black_box(escaped);
+}
+
+#[allow(dead_code)]
+fn cannot_overlap_output(){
+    let mut buffer=[0u8;40];
+    let text=&mut buffer[..30];
+    let _=laser_motion::motion_canvas(0,1.,&mut buffer[1..]);
+    std::hint::black_box(text);
+}

@@ -1,0 +1,292 @@
+--- a/text/engine/src/lines/paint.rs
++++ b/text/engine/src/lines/paint.rs
+@@ -369,7 +369,7 @@
+     }
+
+     // @ref LLP 0038#general-glyph-emission — one step is already charged.
+-    // Cell and glyph windows may consume more within the current credit.
++    // Cell, box and glyph windows may consume more within the current credit.
+     fn step_batch(
+         &mut self,
+         p: PreparedRef<'_>,
+@@ -550,97 +550,112 @@
+                 piece_level,
+                 range_end,
+             } => {
+-                let bx = &p.itemization.boxes[*index];
++                // @ref LLP 0038#inline-boxes — each visited ancestor costs
++                // one step. The first step was charged by the caller.
+                 let c = p.flow.cells[*cell];
+-                let empty = up.is_none() && c.is_empty_inline();
+                 let trimmed = !(self.first..self.ink_end).contains(cell);
+-                let leaf = *up.get_or_insert(if c.is_forced_break() {
+-                    // A preserved newline is a zero-width rectangle of its own.
+-                    Some(Leaf::Tab(*index))
+-                } else if trimmed {
+-                    None
+-                } else if c.is_atomic() {
+-                    Some(Leaf::Atomic(p.flow.atomic(*cell).unwrap().node))
+-                } else if c.is_tab() {
+-                    Some(Leaf::Tab(*index))
+-                } else if c.is_bidi_control() || c.is_empty_inline() {
+-                    None
+-                } else {
+-                    Some(Leaf::Text(*index))
+-                });
+-                let sets = self.pieces.sets_baseline(*index, *cell);
++                let i = *cell - self.start;
++                debug_assert!(self.ends.is_none());
++                let path = self.pieces.path(
++                    &p.itemization.boxes,
++                    *index,
++                    *cell,
++                    *visual,
++                    self.slots[i].opening_box,
++                    self.order_levels[i].is_some_and(|level| level % 2 != 0),
++                    !trimmed && !(c.is_bidi_control() || c.is_forced_break()),
++                    *interval,
++                    *remaining + 1,
++                );
++                *remaining -= path.count - 1;
+                 #[cfg(test)]
+-                let sets = sets || self.lookup_every_cell;
+-                let piece_baseline = sets.then(|| {
++                {
++                    self.steps += path.count - 1;
++                    self.piece_steps += path.count - 1;
++                }
++                // No yield or interval read during publication. Each row
++                // has a distinct piece and borrows end before mutation.
++                *interval = path.outer;
++                for j in 0..path.count {
++                    let bx = &p.itemization.boxes[*index];
++                    let empty = up.is_none() && c.is_empty_inline();
++                    let leaf = *up.get_or_insert(if c.is_forced_break() {
++                        // A preserved newline is a zero-width rectangle of its own.
++                        Some(Leaf::Tab(*index))
++                    } else if trimmed {
++                        None
++                    } else if c.is_atomic() {
++                        Some(Leaf::Atomic(p.flow.atomic(*cell).unwrap().node))
++                    } else if c.is_tab() {
++                        Some(Leaf::Tab(*index))
++                    } else if c.is_bidi_control() || c.is_empty_inline() {
++                        None
++                    } else {
++                        Some(Leaf::Text(*index))
++                    });
++                    let sets = path.sets_baseline(j);
+                     #[cfg(test)]
+-                    {
+-                        self.alignment_lookups += 1;
+-                    }
+-                    self.alignment.as_ref().map_or(*baseline, |a| {
+-                        unit(self.ascent + a.box_offset(*index), Rounding::Trunc)
+-                    })
+-                });
+-                self.pieces.place(*index, *cell, piece_baseline, interval);
+-                if !bx.culled && !trimmed && !(c.is_bidi_control() || c.is_forced_break()) {
+-                    let i = *cell - self.start;
+-                    // The opener travels beside the next cell. Its level
+-                    // puts it on that cell's visual left or right.
+-                    let opening = self.slots[i]
+-                        .opening_box
+-                        .is_some_and(|box_index| box_index < *index);
+-                    let rtl = self.order_levels[i].is_some_and(|level| level % 2 != 0);
+-                    let boundary = [opening && !rtl, opening && rtl];
+-                    self.pieces
+-                        .fragment(*index, *cell, *visual, boundary, *interval);
+-                }
+-                if bx.culled && !empty {
+-                    let style = p.flow.style(*cell);
+-                    let level = *piece_level;
+-                    let item = self.slots[*cell - self.start].text_item;
+-                    let discretionary = c.is_soft_hyphen()
+-                        && matches!(leaf, Some(Leaf::Text(_)))
+-                        && p.settings.applies(PlaceRule::DiscretionaryPiece);
+-                    if discretionary && self.hyphen_end == Some(p.flow.byte(*cell + 1)) {
+-                        let level = self.order_levels[*cell - self.start];
+-                        let rtl = level.is_some_and(|level| level % 2 != 0);
+-                        let position = content[usize::from(rtl)];
+-                        let mut parts = [(leaf, [position; 2]), (Some(Leaf::Hyphen), *content)];
+-                        if rtl {
+-                            parts.reverse();
++                    let sets = sets || self.lookup_every_cell;
++                    let piece_baseline = sets.then(|| {
++                        #[cfg(test)]
++                        {
++                            self.alignment_lookups += 1;
+                         }
+-                        for (leaf, interval) in parts {
++                        self.alignment.as_ref().map_or(*baseline, |a| {
++                            unit(self.ascent + a.box_offset(*index), Rounding::Trunc)
++                        })
++                    });
++                    path.place(&mut self.pieces, j, *visual, piece_baseline);
++                    if bx.culled && !empty {
++                        let style = p.flow.style(*cell);
++                        let level = *piece_level;
++                        let item = self.slots[*cell - self.start].text_item;
++                        let discretionary = c.is_soft_hyphen()
++                            && matches!(leaf, Some(Leaf::Text(_)))
++                            && p.settings.applies(PlaceRule::DiscretionaryPiece);
++                        if discretionary && self.hyphen_end == Some(p.flow.byte(*cell + 1)) {
++                            let level = self.order_levels[*cell - self.start];
++                            let rtl = level.is_some_and(|level| level % 2 != 0);
++                            let position = content[usize::from(rtl)];
++                            let mut parts = [(leaf, [position; 2]), (Some(Leaf::Hyphen), *content)];
++                            if rtl {
++                                parts.reverse();
++                            }
++                            for (leaf, interval) in parts {
++                                self.pieces.leaf(
++                                    *index, leaf, item, level, interval, *visual, *baseline, style,
++                                );
++                            }
++                        } else {
++                            // An untaken soft hyphen has a zero-width position in
++                            // its text fragment, including at a change of level.
++                            let spaced = discretionary
++                                && self.b.kind == BreakKind::Soft
++                                && hyphen::hidden_piece(p, *cell, self.start, self.end);
++                            let leaf = if spaced { None } else { leaf };
++                            let level = if discretionary {
++                                self.order_levels[*cell - self.start]
++                            } else {
++                                level
++                            };
+                             self.pieces.leaf(
+-                                *index, leaf, item, level, interval, *visual, *baseline, style,
++                                *index, leaf, item, level, *content, *visual, *baseline, style,
+                             );
+                         }
++                    }
++                    // Each owned fragment is also a rectangle of each culled
++                    // box around it. An empty box has one rectangle of its own.
++                    if empty || !bx.culled {
++                        *up = Some(Some(path.descendant(&self.pieces, j)));
++                    }
++                    if let Some(parent) = bx.parent {
++                        *index = parent;
+                     } else {
+-                        // An untaken soft hyphen has a zero-width position in
+-                        // its text fragment, including at a change of level.
+-                        let spaced = discretionary
+-                            && self.b.kind == BreakKind::Soft
+-                            && hyphen::hidden_piece(p, *cell, self.start, self.end);
+-                        let leaf = if spaced { None } else { leaf };
+-                        let level = if discretionary {
+-                            self.order_levels[*cell - self.start]
+-                        } else {
+-                            level
+-                        };
+-                        self.pieces.leaf(
+-                            *index, leaf, item, level, *content, *visual, *baseline, style,
+-                        );
++                        let (cell, baseline, inline, range_end) =
++                            (*cell, *baseline, *inline, *range_end);
++                        self.emit_glyphs(p, cell, baseline, inline, range_end);
++                        break;
+                     }
+-                }
+-                // Each owned fragment is also a rectangle of each culled
+-                // box around it. An empty box has one rectangle of its own.
+-                if empty || !bx.culled {
+-                    *up = Some(Some(self.pieces.descendant(*index)));
+-                }
+-                if let Some(parent) = bx.parent {
+-                    *index = parent;
+-                } else {
+-                    let (cell, baseline, inline, range_end) =
+-                        (*cell, *baseline, *inline, *range_end);
+-                    self.emit_glyphs(p, cell, baseline, inline, range_end);
+                 }
+             }
+             Phase::EmitPieces => {
+@@ -1142,6 +1157,10 @@
+ }
+
+ #[cfg(test)]
++mod box_steps {
++    include!("../boxes_steps.rs.in");
++}
++#[cfg(test)]
+ mod tests;
+
+ fn has_text_range(flow: &Flow, i: usize, settings: &Settings) -> bool {
+--- a/text/engine/src/lines/pieces.rs
++++ b/text/engine/src/lines/pieces.rs
+@@ -148,67 +148,6 @@
+             (piece.first, piece.edges[0].advance()),
+             (piece.last, piece.edges[1].advance()),
+         ])
+-    }
+-
+-    /// Whether the cell sets the box's piece baseline: one alignment lookup
+-    /// a piece.
+-    pub(super) fn sets_baseline(&self, index: usize, cell: usize) -> bool {
+-        self.members[self.indices[&index]].first == cell
+-    }
+-
+-    /// A descendant's margin lies inside its ancestor's piece.
+-    pub(super) fn place(
+-        &mut self,
+-        index: usize,
+-        cell: usize,
+-        baseline: Option<LayoutUnit>,
+-        interval: &mut [f64; 2],
+-    ) {
+-        let piece = &mut self.members[self.indices[&index]];
+-        if piece.first == cell {
+-            piece.left = interval[0] - piece.edges[0].decoration.to_f64();
+-            piece.baseline = baseline.unwrap_or_default();
+-            interval[0] = piece.left - piece.edges[0].margin.to_f64();
+-        }
+-        if piece.last == cell {
+-            piece.right = interval[1] + piece.edges[1].decoration.to_f64();
+-            interval[1] = piece.right + piece.edges[1].margin.to_f64();
+-        }
+-    }
+-
+-    /// Keep boxes on either side of reordered content in separate rectangles.
+-    /// An ancestor's opening placeholder belongs to that ancestor.
+-    pub(super) fn fragment(
+-        &mut self,
+-        index: usize,
+-        cell: usize,
+-        visual: usize,
+-        [before, after]: [bool; 2],
+-        interval: [f64; 2],
+-    ) {
+-        let piece = &mut self.members[self.indices[&index]];
+-        let [left, right] = [
+-            if cell == piece.first {
+-                piece.left
+-            } else {
+-                interval[0]
+-            },
+-            if cell == piece.last {
+-                piece.right
+-            } else {
+-                interval[1]
+-            },
+-        ];
+-        if visual == piece.next_visual && !before {
+-            piece.fragment.as_mut().unwrap()[1] = right;
+-        } else if let Some(previous) = piece.fragment.replace([left, right]) {
+-            piece.fragments.push(previous);
+-        }
+-        piece.next_visual = if after { 0 } else { visual + 1 };
+-    }
+-
+-    pub(super) fn descendant(&self, index: usize) -> Leaf {
+-        Leaf::Box(index, self.members[self.indices[&index]].fragments.len())
+     }
+
+     /// One cell of a culled box, at visual position `visual`: it extends
+@@ -364,3 +303,5 @@
+         })
+     }
+ }
++
++include!("../boxes.rs.in");

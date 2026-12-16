@@ -1,0 +1,776 @@
+--- a/layout/columns/src/lib.rs
++++ b/layout/columns/src/lib.rs
+@@ -10,6 +10,26 @@
+ mod scope;
+
+ use cut::Resume;
++use laser_columns as k;
++
++fn native(err: k::LaserError) -> LayoutRefusal {
++    // CSS space errors are independent of an unexpected native failure.
++    use k::LaserError::*;
++    LayoutRefusal::UnsupportedFragmentation(match err {
++        BoundsTrap => "column kernel bounds trap",
++        OverflowTrap => "column kernel arithmetic trap",
++        DivZeroTrap => "column kernel division trap",
++        ContractViolation => "column kernel contract violation",
++        FuelExhausted => "column kernel exhausted its fuel",
++        Fail(_) => "column kernel failure",
++        UnknownStatus(_) => "column kernel unknown status",
++    })
++}
++
++enum RowHeight {
++    Ready(U),
++    Search(balance::Balancer),
++}
+ use exact_layout::*;
+ use exact_layout_block::BlockMetrics;
+
+@@ -62,9 +82,11 @@
+ }
+
+ struct Tracks {
++    // Columns::start rejects indefinite inline sizes before creating Tracks.
++    inline: U,
+     width: U,
+-    count: i64,
+-    advance: i64,
++    count: u32,
++    advance: u64,
+ }
+
+ impl Tracks {
+@@ -73,31 +95,42 @@
+         gaps: impl Fn(i64) -> i64,
+         style: ColumnStyle,
+     ) -> Result<Self, LayoutRefusal> {
+-        let gap = gaps(1);
+-        let inline = i64::from(inline.raw());
+-        let preferred = style.width.map(|width| i64::from(width.raw()));
+-        let authored_count = style.count.map(|count| i64::from(count.get()));
+-        let count = match (preferred, authored_count) {
+-            (Some(width), count) if width >= 0 => {
+-                let fit = ((inline + gap) / (width.max(64) + gap)).max(1);
+-                count.map_or(fit, |n| n.min(fit))
+-            }
+-            (None, Some(count)) => count,
+-            _ => return Err(LayoutRefusal::UnsupportedSpace),
+-        };
+-        let remaining = (inline - gaps(count - 1)).max(0);
++        let gap = |n| i32::try_from(gaps(n)).map_err(|_| LayoutRefusal::UnsupportedSpace);
++        let count = k::column_count(
++            inline.raw(),
++            gap(1)?,
++            style.width.unwrap_or_default().raw(),
++            style.width.is_some(),
++            style.count.map_or(0, |n| u32::from(n.get())),
++        )
++        .map_err(native)?;
++        if count == 0 {
++            return Err(LayoutRefusal::UnsupportedSpace);
++        }
++        let n = i64::from(count);
++        let t = k::column_tracks(inline.raw(), gap(n - 1)?, gap(n)?, count).map_err(native)?;
++        if t.count == 0 {
++            return Err(LayoutRefusal::UnsupportedSpace);
++        }
+         Ok(Self {
+-            width: unit(remaining / count),
++            inline,
++            width: U::from_raw(t.width),
+             count,
+-            advance: remaining + gaps(count),
++            advance: t.advance,
+         })
+     }
+-
+-    fn offset(&self, index: u32) -> U {
+-        let numerator = i128::from(self.advance) * i128::from(index);
+-        let count = i128::from(self.count);
+-        unit(i64::try_from((numerator + count / 2) / count).unwrap_or(i64::MAX))
++    fn data(&self) -> k::ColumnTracks {
++        k::ColumnTracks {
++            width: self.width.raw(),
++            count: self.count,
++            advance: self.advance,
++        }
+     }
++    fn offset(&self, index: u32) -> Result<U, LayoutRefusal> {
++        k::column_offset(self.data(), index)
++            .map(U::from_raw)
++            .map_err(native)
++    }
+ }
+
+ fn unit(raw: i64) -> U {
+@@ -378,7 +411,7 @@
+         content: &Fragment,
+         segment: &std::ops::Range<usize>,
+         start: &Resume,
+-    ) -> Result<U, balance::Balancer> {
++    ) -> Result<RowHeight, LayoutRefusal> {
+         let style = ctx.tree.style(ctx.node);
+         let end = content
+             .children
+@@ -413,35 +446,37 @@
+             })
+             .max();
+         let Some(end) = end else {
+-            return Ok(ZERO);
++            return Ok(RowHeight::Ready(ZERO));
+         };
+-        let natural = (end - start.start()).max(ZERO);
+-        let cap = self.metrics.clamp(1, U::MAX) - self.metrics.edges[1] - self.row;
+-        let remaining = self.metrics.inner(1).map(|inner| inner - self.row);
+-        let last = self.segment + 1 == self.segments.len();
+-        let pixel = U::from_raw(64);
+-        // A sequentially filled last row with an automatic height is as
+-        // tall as its content, under a pixel as well; a definite height
+-        // gets columns of at least a pixel, so content always advances.
+-        if style.column_style().fill == ColumnFill::Auto && last {
+-            self.sequential_extent =
+-                (remaining.is_none() || alignment_divisor(style) != 0).then_some(ZERO);
+-            return Ok(match remaining {
+-                Some(remaining) => remaining.max(pixel),
+-                None if natural < pixel => natural,
+-                None => natural.min(cap).max(pixel),
+-            });
++        let inner = self.metrics.inner(1);
++        let row = k::column_row(
++            start.start().raw(),
++            end.raw(),
++            self.metrics.clamp(1, U::MAX).raw(),
++            self.metrics.edges[1].raw(),
++            self.row.raw(),
++            inner.unwrap_or_default().raw(),
++            inner.is_some(),
++            style.column_style().fill == ColumnFill::Auto
++                && self.segment + 1 == self.segments.len(),
++            alignment_divisor(style) != 0,
++        )
++        .map_err(native)?;
++        if style.column_style().fill == ColumnFill::Auto && self.segment + 1 == self.segments.len()
++        {
++            self.sequential_extent = row.track_extent.then_some(ZERO);
+         }
+-        if natural == ZERO {
+-            return Ok(ZERO);
++        let height = U::from_raw(row.height);
++        if !row.balance {
++            return Ok(RowHeight::Ready(height));
+         }
+-        Err(balance::Balancer::new(
++        Ok(RowHeight::Search(balance::Balancer::new(
+             segment.clone(),
+             start.clone(),
+             end,
+-            remaining.unwrap_or(cap).max(pixel),
++            height,
+             self.tracks.as_ref().unwrap().count,
+-        ))
++        )?))
+     }
+
+     /// Starts the current row: its first continuation and block size.
+@@ -456,8 +491,9 @@
+             },
+         };
+         match self.row_block_size(ctx, &content, &segment, &start) {
+-            Ok(block) => self.begin_columns(ctx, block, start),
+-            Err(balancer) => {
++            Err(reason) => FrameStep::Refuse(reason),
++            Ok(RowHeight::Ready(block)) => self.begin_columns(ctx, block, start),
++            Ok(RowHeight::Search(balancer)) => {
+                 self.balancer = Some(balancer);
+                 self.phase = Phase::Balance;
+                 FrameStep::Continue
+@@ -507,24 +543,30 @@
+     fn end_row(&mut self, ctx: &StepContext<'_>, _budget: &mut Budget) -> FrameStep {
+         let style = ctx.tree.style(ctx.node);
+         let divisor = alignment_divisor(style);
+-        let used = self
+-            .sequential_extent
+-            .take()
+-            .filter(|_| {
+-                if self.metrics.inner(1).is_some() {
+-                    self.column == 0
+-                } else {
+-                    self.column > 0 || divisor != 0
+-                }
+-            })
+-            .map_or(self.available_block, |extent| {
+-                extent.min(self.available_block)
+-            });
++        let extent = self.sequential_extent.take();
++        let used = match k::column_used(
++            self.available_block.raw(),
++            extent.unwrap_or_default().raw(),
++            extent.is_some(),
++            self.metrics.inner(1).is_some(),
++            divisor != 0,
++            self.column,
++        ) {
++            Ok(raw) => U::from_raw(raw),
++            Err(err) => return FrameStep::Refuse(native(err)),
++        };
+         let shift = if divisor == 0 {
+             ZERO
+         } else {
+-            let space = self.metrics.used(1, used) - self.metrics.edges[1];
+-            U::from_raw((space - used).max(ZERO).raw() / divisor)
++            match k::column_shift(
++                self.metrics.used(1, used).raw(),
++                self.metrics.edges[1].raw(),
++                used.raw(),
++                divisor,
++            ) {
++                Ok(raw) => U::from_raw(raw),
++                Err(err) => return FrameStep::Refuse(native(err)),
++            }
+         };
+         if !self.placed_containers.is_empty() {
+             if let Err(reason) = self.positioned_in_flow(ctx, shift, used, _budget) {
+@@ -544,9 +586,11 @@
+             self.row = self.row + shift;
+         }
+         let tracks = self.tracks.as_ref().unwrap();
+-        if self.metrics.definite[1] && i64::from(self.column) >= tracks.count && tracks.width > ZERO
+-        {
+-            let origin = self.position(ctx.tree.style(ctx.node));
++        if self.metrics.definite[1] && self.column >= tracks.count && tracks.width > ZERO {
++            let origin = match self.position(ctx.tree.style(ctx.node)) {
++                Ok(p) => p,
++                Err(e) => return FrameStep::Refuse(e),
++            };
+             #[cfg(debug_assertions)]
+             let before = self.scroll.visits();
+             self.scroll.include(
+@@ -567,7 +611,10 @@
+             // End padding follows the last anonymous column. A box wider
+             // than its track contributes only its visible overflow.
+             self.scroll.include_flow(
+-                self.position(style),
++                match self.position(style) {
++                    Ok(p) => p,
++                    Err(e) => return FrameStep::Refuse(e),
++                },
+                 LayoutSize {
+                     width: tracks.width,
+                     height: if self.segments.len() > 1 {
+@@ -602,7 +649,7 @@
+                 "a column spanner that is not a block, flex or grid container",
+             ));
+         }
+-        let inline = self.metrics.inner(0).unwrap();
++        let inline = self.tracks.as_ref().unwrap().inline;
+         let space = ConstraintSpace {
+             available: [Available::Definite(inline), Available::MaxContent],
+             percent_basis: [Some(inline), None],
+@@ -631,7 +678,7 @@
+         };
+         let fragment = ctx.arena.get(id);
+         let spanner = ctx.tree.style(fragment.node);
+-        let inline = self.metrics.inner(0).unwrap();
++        let inline = self.tracks.as_ref().unwrap().inline;
+         let margin =
+             match exact_layout_block::sides(spanner.margin, Some(inline), ctx.tree.calc_table()) {
+                 Ok(margin) => margin,
+@@ -655,17 +702,22 @@
+         self.start_row(ctx)
+     }
+
+-    fn position(&self, style: &BoxStyle) -> LayoutPoint {
+-        let tracks = self.tracks.as_ref().unwrap();
+-        let advance = tracks.offset(self.column);
+-        let x = match style.writing.direction {
+-            Direction::Ltr => advance,
+-            Direction::Rtl => self.metrics.inner(0).unwrap() - tracks.width - advance,
+-        };
+-        LayoutPoint {
+-            x: x + self.metrics.start.x,
+-            y: self.metrics.start.y + self.row,
+-        }
++    fn position(&self, style: &BoxStyle) -> Result<LayoutPoint, LayoutRefusal> {
++        let t = self.tracks.as_ref().unwrap();
++        let p = k::column_position(
++            t.data(),
++            self.column,
++            style.writing.direction == Direction::Rtl,
++            t.inline.raw(),
++            self.metrics.start.x.raw(),
++            self.metrics.start.y.raw(),
++            self.row.raw(),
++        )
++        .map_err(native)?;
++        Ok(LayoutPoint {
++            x: U::from_raw(p.x),
++            y: U::from_raw(p.y),
++        })
+     }
+
+     fn place(
+@@ -834,10 +886,13 @@
+                     0
+                 };
+                 let start = self.record.get(column).map_or(ZERO, |r| r.start);
+-                let step = tracks.offset(column as u32);
++                let step = match tracks.offset(column as u32) {
++                    Ok(step) => step,
++                    Err(e) => return FrameStep::Refuse(e),
++                };
+                 let x = match style.writing.direction {
+                     Direction::Ltr => step,
+-                    Direction::Rtl => self.metrics.inner(0).unwrap() - tracks.width - step,
++                    Direction::Rtl => tracks.inline - tracks.width - step,
+                 };
+                 e.static_position.x = e.static_position.x + origin.x + x;
+                 e.static_position.y = y + origin.y + row_origin - start;
+@@ -910,11 +965,14 @@
+         }
+         let width = self.tracks.as_ref().unwrap().width;
+         if width == ZERO && self.column != 0 {
+-            let last = self.position(style);
++            let last = match self.position(style) {
++                Ok(p) => p,
++                Err(e) => return FrameStep::Refuse(e),
++            };
+             let first = self.metrics.start.x
+                 + match style.writing.direction {
+                     Direction::Ltr => ZERO,
+-                    Direction::Rtl => self.metrics.inner(0).unwrap(),
++                    Direction::Rtl => self.tracks.as_ref().unwrap().inline,
+                 };
+             let x = first.min(last.x);
+             self.scroll.include(
+@@ -993,7 +1051,12 @@
+             budget.layout_work.column_retained += column.pieces.len() as u32;
+         }
+         let _ = &budget;
+-        let position = self.position(ctx.tree.style(ctx.node));
++        // A retained record owns the pieces. A copy of the IDs only
++        // acquires references in place(), after positioning succeeds.
++        let position = match self.position(ctx.tree.style(ctx.node)) {
++            Ok(p) => p,
++            Err(e) => return Some(FrameStep::Refuse(e)),
++        };
+         for child in &column.pieces {
+             self.place(ctx, position, *child, budget);
+         }
+@@ -1112,7 +1175,13 @@
+                     budget.layout_work.column_answers += 1;
+                     budget.layout_work.column_placements += column.children.len() as u32;
+                 }
+-                let position = self.position(style);
++                let position = match self.position(style) {
++                    Ok(p) => p,
++                    Err(e) => {
++                        column.release(&ctx.arena);
++                        return FrameStep::Refuse(e);
++                    }
++                };
+                 for child in &column.children {
+                     self.place(ctx, position, *child, budget);
+                 }
+--- a/layout/columns/src/balance.rs
++++ b/layout/columns/src/balance.rs
+@@ -1,48 +1,19 @@
+-//! The balanced column block size of a row (Multicol 1 §7.1), searched one
+-//! cut a step so the layout budget charges and checkpoints every cut.
+-//!
+-//! The runs between forced breaks are found first, each from one cut at an
+-//! unbounded height; the count limits implicit breaks only, so each run
+-//! takes a column of its own whatever the count. The implicit breaks the
+-//! count leaves go, one at a time, to the run whose columns are tallest;
+-//! the tallest column after that, at least the tallest piece no break
+-//! enters and at least 1 px, is the first height tried. A height fits when
+-//! the row's content ends within the column count and no column ended at a
+-//! break that violates a break-avoidance or line rule; otherwise it grows
+-//! by the least shortage, as the browser's balancer stretches. At the
+-//! height left the search ends with that height (the content overflows into
+-//! more columns, or a violation stands because no taller column exists).
+-//! A search that has not fitted after `MAX_PASSES` heights is refused.
++//! @ref LLP 0040#column-layout — one cut per step. The search, including
++//! the pass limit, owns no continuations or fragment references in K.
+ use super::*;
+
+-/// The most heights one row's search tries before it refuses.
+-pub const MAX_PASSES: u32 = 64;
++const RUNS: u32 = 0;
++const SEED: u32 = 1;
++const PROBE: u32 = 2;
++const DONE: u32 = 3;
++const REFUSED: u32 = 4;
+
+-enum Stage {
+-    /// Finding the runs between forced breaks, from `at`.
+-    Runs {
+-        at: Option<Resume>,
+-        runs: Vec<(i64, i64)>,
+-    },
+-    /// Trying `low` for the column `column` of the row, from `at`.
+-    Probe {
+-        count: i64,
+-        low: U,
+-        passes: u32,
+-        at: Resume,
+-        column: i64,
+-        least: Option<U>,
+-        violated: bool,
+-    },
+-}
+-
+ pub struct Balancer {
+     segment: std::ops::Range<usize>,
+     start: Resume,
+-    end: U,
+-    maximum: U,
+-    count: i64,
+-    stage: Stage,
++    at: Option<Resume>,
++    lengths: Vec<i32>,
++    search: k::ColumnBalance,
+ }
+
+ impl Balancer {
+@@ -51,168 +22,116 @@
+         start: Resume,
+         end: U,
+         maximum: U,
+-        count: i64,
+-    ) -> Self {
+-        let at = Some(start.clone());
+-        Self {
++        count: u32,
++    ) -> Result<Self, LayoutRefusal> {
++        let search = k::column_begin(start.start().raw(), end.raw(), maximum.raw(), count)
++            .map_err(native)?;
++        if search.stage != RUNS {
++            return Err(LayoutRefusal::UnsupportedFragmentation(
++                "invalid column search state",
++            ));
++        }
++        Ok(Self {
+             segment,
++            at: Some(start.clone()),
+             start,
+-            end,
+-            maximum,
+-            count,
+-            stage: Stage::Runs {
+-                at,
+-                runs: Vec::new(),
+-            },
+-        }
++            lengths: Vec::new(),
++            search,
++        })
+     }
+
+     pub fn start(self) -> Resume {
+         self.start
+     }
+
+-    /// One cut of the search; the block size once it is known.
+     pub fn step(
+         &mut self,
+         ctx: &StepContext<'_>,
+         content: &Fragment,
+     ) -> Result<Option<U>, LayoutRefusal> {
+-        let pixel = U::from_raw(64);
+-        match &mut self.stage {
+-            Stage::Runs { at, runs } => {
+-                if let Some(from) = at.take() {
+-                    let column = cut::column_in(
+-                        ctx,
+-                        content,
+-                        &from,
+-                        U::MAX,
+-                        self.segment.clone(),
+-                        cut::CutPurpose::Balance,
+-                    )?;
+-                    let next = column.next.clone();
+-                    column.release(&ctx.arena);
+-                    let run_end = next.as_ref().map_or(self.end, Resume::start);
+-                    runs.push((i64::from((run_end - from.start()).max(ZERO).raw()), 1));
+-                    *at = next;
+-                    return Ok(None);
+-                }
+-                let runs = std::mem::take(runs);
+-                self.first_height(ctx, content, runs, pixel)
+-            }
+-            Stage::Probe {
+-                count,
+-                low,
+-                passes,
+-                at,
+-                column,
+-                least,
+-                violated,
+-            } => {
++        let s = &mut self.search;
++        match s.stage {
++            RUNS | PROBE => {
++                let from = self.at.as_ref().ok_or(LayoutRefusal::UnsupportedSpace)?;
++                let height = if s.stage == RUNS {
++                    U::MAX
++                } else {
++                    U::from_raw(s.low)
++                };
+                 let cut = cut::column_in(
+                     ctx,
+                     content,
+-                    at,
+-                    *low,
++                    from,
++                    height,
+                     self.segment.clone(),
+                     cut::CutPurpose::Balance,
+                 )?;
+                 let next = cut.next.clone();
+-                if let Some(shortage) = cut.shortage {
+-                    *least = Some(least.map_or(shortage, |l| l.min(shortage)));
+-                }
+-                *violated |= cut.violates && next.is_some();
++                let shortage = cut.shortage;
++                let violates = cut.violates;
+                 cut.release(&ctx.arena);
+-                *column += 1;
+-                let finished = next.is_none();
+-                if let Some(next) = next {
+-                    *at = next;
+-                }
+-                if !finished && *column < *count {
+-                    return Ok(None);
+-                }
+-                if finished && !*violated {
+-                    return Ok(Some(*low));
+-                }
+-                match *least {
+-                    Some(shortage) if *low + shortage < self.maximum => {
+-                        *passes += 1;
+-                        if *passes >= MAX_PASSES {
+-                            return Err(LayoutRefusal::UnsupportedFragmentation(
+-                                "column balancing that does not settle",
+-                            ));
+-                        }
+-                        *low = *low + shortage;
+-                        *at = self.start.clone();
+-                        *column = 0;
+-                        *least = None;
+-                        *violated = false;
+-                        Ok(None)
++                if s.stage == RUNS {
++                    let stop = next.as_ref().map_or(s.end, |v| v.start().raw());
++                    let run = k::column_run(s, from.start().raw(), stop, next.is_some())
++                        .map_err(native)?;
++                    if run.save {
++                        self.lengths.push(run.height);
+                     }
+-                    // No taller column fits under the height left: the row
+-                    // takes it, or the whole run's height if that is less.
+-                    _ => {
+-                        let natural = (self.end - self.start.start()).max(*low);
+-                        Ok(Some(self.maximum.min(natural)))
++                    self.at = next;
++                } else {
++                    let stage = k::column_probe(
++                        s,
++                        next.is_some(),
++                        violates,
++                        shortage.is_some(),
++                        shortage.unwrap_or_default().raw(),
++                    )
++                    .map_err(native)?;
++                    if stage == PROBE {
++                        self.at = if s.restart {
++                            Some(self.start.clone())
++                        } else {
++                            next
++                        };
+                     }
+                 }
+             }
+-        }
+-    }
+-
+-    fn first_height(
+-        &mut self,
+-        ctx: &StepContext<'_>,
+-        content: &Fragment,
+-        mut runs: Vec<(i64, i64)>,
+-        pixel: U,
+-    ) -> Result<Option<U>, LayoutRefusal> {
+-        let count = self.count.max(runs.len() as i64);
+-        let tallest_share = |runs: &[(i64, i64)]| {
+-            (0..runs.len())
+-                .max_by_key(|&i| (runs[i].0 + runs[i].1 - 1) / runs[i].1)
+-                .unwrap()
+-        };
+-        for _ in runs.len() as i64..count {
+-            let i = tallest_share(&runs);
+-            runs[i].1 += 1;
+-        }
+-        let i = tallest_share(&runs);
+-        let share = unit((runs[i].0 + runs[i].1 - 1) / runs[i].1);
+-        let tallest = cut::tallest_unbreakable(ctx, content, self.segment.clone())?;
+-        let mut low = share.max(tallest).max(pixel);
+-        if self.segment == (0..1) {
+-            if let Some(child) = cut::leading::leaf(ctx, content) {
+-                let margin = child.offset.y;
+-                if margin >= low {
+-                    let height = i64::from(ctx.arena.get(child.fragment).size.height.raw());
+-                    // Each empty trial lacks the complete first box. Skip
+-                    // equally spaced trial heights until its border starts inside.
+-                    low = if height == 0 {
+-                        margin
+-                    } else {
+-                        let first = low.max(unit(height));
+-                        if first > margin {
+-                            first
+-                        } else {
+-                            let trials = i64::from((margin - first).raw()) / height + 1;
+-                            first + unit(trials * height)
+-                        }
+-                    };
++            SEED => {
++                let tallest = cut::tallest_unbreakable(ctx, content, self.segment.clone())?;
++                let leading = (self.segment == (0..1))
++                    .then(|| cut::leading::leaf(ctx, content))
++                    .flatten();
++                let (margin, height) = leading.map_or((0, 0), |c| {
++                    (
++                        c.offset.y.raw(),
++                        ctx.arena.get(c.fragment).size.height.raw(),
++                    )
++                });
++                let lengths = std::mem::take(&mut self.lengths);
++                let stage = k::column_seed(
++                    s,
++                    &lengths,
++                    tallest.raw(),
++                    margin,
++                    height,
++                    leading.is_some(),
++                )
++                .map_err(native)?;
++                if stage == PROBE {
++                    self.at = Some(self.start.clone());
+                 }
+             }
++            _ => {}
+         }
+-        if low >= self.maximum {
+-            return Ok(Some(self.maximum));
++        match s.stage {
++            RUNS | SEED | PROBE => Ok(None),
++            DONE => Ok(Some(U::from_raw(s.low))),
++            REFUSED => Err(LayoutRefusal::UnsupportedFragmentation(
++                "column balancing that does not settle",
++            )),
++            _ => Err(LayoutRefusal::UnsupportedFragmentation(
++                "invalid column search state",
++            )),
+         }
+-        self.stage = Stage::Probe {
+-            count,
+-            low,
+-            passes: 0,
+-            at: self.start.clone(),
+-            column: 0,
+-            least: None,
+-            violated: false,
+-        };
+-        Ok(None)
+     }
+ }
+--- a/layout/columns/src/intrinsic.rs
++++ b/layout/columns/src/intrinsic.rs
+@@ -8,7 +8,7 @@
+ //! column, with the gaps. An automatic count is one column; a percentage gap
+ //! is zero. The container's own size, bounds and edges apply after, as for
+ //! any block.
+-use crate::{unit, Gap, ZERO};
++use crate::{Gap, ZERO, k, native};
+ use exact_layout::*;
+ use exact_layout_block::BlockMetrics;
+
+@@ -48,24 +48,23 @@
+             BlockMetrics::new(style, &space, calc).map_err(LayoutRefusal::InvalidLength)?;
+         // The content answer carries the container's edges and nothing else.
+         let edges = metrics.edges[0];
+-        let [min, max] = [content.min_content, content.max_content]
+-            .map(|v| i64::from((v - edges).max(ZERO).raw()));
+         let columns = style.column_style();
+-        let count = i64::from(columns.count.map_or(1, |n| n.get()));
++        let count = u32::from(columns.count.map_or(1, |n| n.get()));
+         let font = ctx.tree.text_style(ctx.node).font.size;
+-        let gaps = Gap::new(columns.gap, font, ZERO, calc)?.sum(count - 1);
+-        let width = columns.width.map(|w| i64::from(w.raw()));
+-        let min = match width {
+-            Some(width) => min.min(width),
+-            None => min.saturating_mul(count).saturating_add(gaps),
+-        };
+-        let max = max
+-            .max(width.unwrap_or(0))
+-            .saturating_mul(count)
+-            .saturating_add(gaps);
++        let gaps = Gap::new(columns.gap, font, ZERO, calc)?.sum(i64::from(count) - 1);
++        let limits = k::column_intrinsic(
++            content.min_content.raw(),
++            content.max_content.raw(),
++            edges.raw(),
++            columns.width.unwrap_or_default().raw(),
++            i32::try_from(gaps).map_err(|_| LayoutRefusal::UnsupportedSpace)?,
++            columns.width.is_some(),
++            count,
++        )
++        .map_err(native)?;
+         Ok(metrics.inline_contribution(MinMaxSizes {
+-            min_content: unit(min),
+-            max_content: unit(max.max(min)),
++            min_content: LayoutUnit::from_raw(limits.minimum),
++            max_content: LayoutUnit::from_raw(limits.maximum),
+         }))
+     }
+ }
+--- a/layout/columns/src/positioned_flow.rs
++++ b/layout/columns/src/positioned_flow.rs
+@@ -44,14 +44,14 @@
+ }
+
+ impl Columns {
+-    fn track_x(&self, column: u32, direction: Direction) -> U {
++    fn track_x(&self, column: u32, direction: Direction) -> Result<U, LayoutRefusal> {
+         let tracks = self.tracks.as_ref().unwrap();
+-        let advance = tracks.offset(column);
+-        self.metrics.start.x
++        let advance = tracks.offset(column)?;
++        Ok(self.metrics.start.x
+             + match direction {
+                 Direction::Ltr => advance,
+-                Direction::Rtl => self.metrics.inner(0).unwrap() - tracks.width - advance,
+-            }
++                Direction::Rtl => tracks.inline - tracks.width - advance,
++            })
+     }
+
+     fn flow_band(&self, top: U, _budget: &mut Budget) -> (u32, U, U) {
+@@ -136,7 +136,7 @@
+                     }
+                     let offset = LayoutPoint {
+                         x: child.offset.x
+-                            + (self.track_x(k, direction) - self.track_x(original, direction)),
++                            + (self.track_x(k, direction)? - self.track_x(original, direction)?),
+                         y: start - band - py + inner_shift - shift,
+                     };
+                     let height = (bottom.min(end) - start).max(ZERO);
+@@ -196,7 +196,7 @@
+                     children.push(PlacedChild { fragment, offset });
+                     if k > self.column {
+                         let place = LayoutPoint {
+-                            x: self.track_x(k, direction),
++                            x: self.track_x(k, direction)?,
+                             y: self.metrics.start.y + self.row + inner_shift - shift,
+                         };
+                         self.scroll.include(

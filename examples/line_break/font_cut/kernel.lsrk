@@ -1,0 +1,34 @@
+// @ref LLP 0038#rejecting-a-split-grapheme — text is one valid UTF-8
+// request. The caller checks that first follows the preceding reply.
+// boundary is the first grapheme boundary at or after stop. A whole
+// request may also cover the inspected prefix of an oversized cluster.
+record FontSpan:
+	first: u32
+	stop: u32
+	boundary: u32
+
+record CutDecision:
+	range_ok: bool
+	boundary_ok: bool
+
+@export_abi
+pub fn font_cut(text: Slice[u8], span: FontSpan) -> CutDecision:
+	facets no_gc
+	certify no_alloc, no_trap
+	let invalid=CutDecision(range_ok: false, boundary_ok: false)
+	let stop=span.stop
+	if span.first>=stop: return invalid
+	if stop<text.len:
+		if (as_u32(text[stop])&192)==128: return invalid
+		return CutDecision(range_ok: true, boundary_ok: span.boundary==stop)
+	if stop>text.len: return invalid
+	return CutDecision(range_ok: true, boundary_ok: true)
+
+pub fn main(text: Slice[u8], first, stop, boundary: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let span=FontSpan(first:, stop:, boundary:)
+	let answer=font_cut(text:, span:)
+	if not answer.range_ok: return 1
+	if not answer.boundary_ok: return 2
+	return 0

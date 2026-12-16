@@ -253,6 +253,36 @@ def checkRangeObl (hyps : List LinIneq) (idx : CExpr) (width : Int) (lenVar : Va
       | none => false
   | _, _ => false
 
+-- @ref LLP 0035.002#checked-strides — approve only the multiplication
+-- site. Do not add product facts to later assignments or wrapping operations.
+def scaledProduct? (a b : LinExpr) : Option LinExpr :=
+  if a.terms = [] then
+    some { terms := b.terms.map (fun (v, c) => (v, a.c * c)), c := a.c * b.c }
+  else if b.terms = [] then
+    some { terms := a.terms.map (fun (v, c) => (v, b.c * c)), c := b.c * a.c }
+  else none
+
+def checkScaledProduct (hyps : List LinIneq) (ty : ScalarTy) (a b : LinExpr)
+    (certs : List ProofCert) : Bool :=
+  match scaledProduct? a b, certs with
+  | some p, [lo, hi] =>
+      checkCert hyps (mkLe { terms := [], c := ty.minVal } p 0) lo &&
+      checkCert hyps (mkLe p { terms := [], c := ty.maxVal } 0) hi
+  | _, _ => false
+
+-- @ref LLP 0043.015.002#one-check-site — look through one widening
+-- only where the current hypotheses bound the value before conversion.
+def sumOperand (hyps : List LinIneq) (ty : ScalarTy) (e : CExpr) : Option LinExpr :=
+  match ty, e with
+  | .u64, .cast (.var x .u32) .u64 =>
+      if exprValueFitsTy hyps .u32 (.var x .u32) then linearizeExact (.var x .u32) else none
+  | _, _ => linearizeExact e
+
+def siteOperand (hyps : List LinIneq) (op : BinOp) (ty : ScalarTy) (e : CExpr) : Option LinExpr :=
+  match op with
+  | .add => sumOperand hyps ty e
+  | _ => linearizeExact e
+
 /-- Check arithmetic expression sites (returning newly approved `SiteId`s). -/
 def checkExprSites (hyps : List LinIneq) (w : FnWitness) : CExpr → List SiteId
   | .lit _ _ | .var _ _ | .opaque _ => []
@@ -269,7 +299,7 @@ def checkExprSites (hyps : List LinIneq) (w : FnWitness) : CExpr → List SiteId
       | _, _, _ => sub
   | .bin siteOpt op l r ty =>
       let sub := checkExprSites hyps w l ++ checkExprSites hyps w r
-      match siteOpt, op, linearizeExact l, linearizeExact r with
+      match siteOpt, op, siteOperand hyps op ty l, siteOperand hyps op ty r with
       | some sid, .add, some a, some b =>
           let s := LinExpr.add a b
           match lookupSiteCerts w sid with
@@ -286,6 +316,8 @@ def checkExprSites (hyps : List LinIneq) (w : FnWitness) : CExpr → List SiteId
               let gHi := mkLe s { terms := [], c := ty.maxVal } 0
               if checkCert hyps gLo loPf && checkCert hyps gHi hiPf then sid :: sub else sub
           | _ => sub
+      | some sid, .mul, some a, some b =>
+          if checkScaledProduct hyps ty a b (lookupSiteCerts w sid) then sid :: sub else sub
       | some sid, .div, _, some b =>
           match ty.isSigned, lookupSiteCerts w sid with
           | false, [posPf] =>
@@ -324,6 +356,24 @@ def shiftVarInIneq (v : VarId) (delta : Int) (ineq : LinIneq) : LinIneq :=
   if cv == 0 then ineq
   else { terms := ineq.terms, rhs := ineq.rhs + cv * delta }
 
+-- @ref LLP 0035.002#complete-rows — a normally evaluated quotient bounds
+-- the number of complete rows even when there is a partial row at the end.
+-- Keep only the upper bound. These facts never approve the expression itself.
+def strideHyps (hyps : List LinIneq) (dst : VarId) (ty : ScalarTy) (rhs : CExpr) :
+    List LinIneq :=
+  match ty, rhs with
+  | .u32, .bin _ op (.var src .u32) (.lit d .u32) .u32 =>
+      if src ≠ dst ∧ 1 < d ∧ d ≤ ScalarTy.u32.maxVal ∧
+          exprValueFitsTy hyps .u32 (.var src .u32) = true then
+        match op with
+        | .div => [{ terms := [(dst, d), (src, -1)], rhs := 0 }]
+        | .mul => [{ terms := [(dst, 1), (src, -d)], rhs := 0 }]
+        -- @ref LLP 0043.015.003#after-a-successful-assignment — normal path only.
+        | .rem => [{ terms := [(dst, 1)], rhs := d - 1 }]
+        | _ => []
+      else []
+  | _, _ => []
+
 def applyAssignHyps (hyps : List LinIneq) (w : FnWitness) (dst : VarId) (ty : ScalarTy)
     (rhs : CExpr) (tag : Nat) : List LinIneq :=
   let base := varRangeHyps dst ty
@@ -338,7 +388,7 @@ def applyAssignHyps (hyps : List LinIneq) (w : FnWitness) (dst : VarId) (ty : Sc
       else
         dropVar dst hyps ++ base
   | none =>
-      dropVar dst hyps ++ base
+      dropVar dst hyps ++ base ++ strideHyps hyps dst ty rhs
 
 /-- Substitute callee param `VarId`s with linear actual args — strictly rejecting ANY non-zero
     variable in `ineq.terms` not present in `params` (closing `Fable Pass 1 #2` variable leak!)
@@ -581,7 +631,9 @@ def checkOneStmt (callees : List (FnIr × List Nat)) (fn : FnIr) (w : FnWitness)
         else
           ensAlive.filter (fun ei =>
             match fn.ensures[ei]?, w.ensCerts.find? (fun p => p.1 == ei) with
-            | some goal, some (_, [pf]) => checkCert retHyps goal pf
+            -- Each return must establish this goal under its own hypotheses.
+            -- Different exits may require different certificates.
+            | some goal, some (_, proofs) => proofs.any (checkCert retHyps goal)
             | _, _ => false)
       { cutsOk := true, postHyps := [{ terms := [], rhs := -1 }], sites := es, ensOk := keptEns }
   | .breakStmt =>

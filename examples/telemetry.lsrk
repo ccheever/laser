@@ -1,0 +1,42 @@
+record Counter:
+	last_rx: u32
+	last_tx: u32
+	priority: u32
+
+sum Channel:
+	Loopback
+	Forward
+	Offline
+
+fn classify(rx, tx: u32) -> Channel:
+	facets no_gc
+	certify no_alloc, no_trap
+	if rx>=2 or tx>=2: return Channel.Offline
+	if rx==tx: return Channel.Loopback
+	return Channel.Forward
+
+fn update_channels(edit counters: Arena[Counter], rx, tx, tick: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	let channel=classify(rx:, tx:)
+	match channel:
+		Channel.Offline: return false
+		Channel.Loopback:
+			counters[rx].last_rx=tick
+			counters[rx].last_tx=tick
+			return true
+		Channel.Forward:
+			counters[rx].last_rx=tick
+			counters[tx].last_tx=tick
+			return true
+
+pub fn test_telemetry() -> bool:
+	facets no_gc
+	var counters: Arena[Counter]=arena_new(0)
+	if not counters.fill(2, Counter(last_rx: 0, last_tx: 0, priority: 9)): return false
+	if not update_channels(edit counters:, rx: 0, tx: 0, tick: 17): return false
+	if not update_channels(edit counters:, rx: 1, tx: 0, tick: 23): return false
+	if update_channels(edit counters:, rx: 1, tx: 2, tick: 41): return false
+	let a=counters.at(0)
+	let b=counters.at(1)
+	return a.last_rx==17 and a.last_tx==23 and b.last_rx==23 and b.last_tx==0 and a.priority==9 and b.priority==9

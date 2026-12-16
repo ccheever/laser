@@ -1,0 +1,81 @@
+
+// @ref LLP 0038#reusing-title-text — skip only bytes 32 to 127 with
+// isolated spaces. Compare the neighboring byte at each lane, including
+// the lane just outside the block. Non-ASCII always stays in the window.
+fn normal_stable(block, neighbor: v128) -> bool:
+	facets no_gc
+	let space=v128_splat_u8(32)
+	let pairs=v128_and(v128_cmpeq_u8(block, space), v128_cmpeq_u8(neighbor, space))
+	let controls=v128_le_u8(block, v128_splat_u8(31))
+	return v128_all_ascii(v128_or(block, v128_or(pairs, controls)))
+
+record NormalWindow:
+	begin: u32
+	stop: u32
+
+@export_abi
+fn normal_window(text: Slice[u8]) -> NormalWindow:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let full=NormalWindow(begin: 0, stop: text.len)
+	if text.len<17: return full
+	let groups=(text.len-1)/16
+	var lo=0
+	var hi=text.len
+	if text[0]!=32:
+		for i in 0..<groups:
+			if lo>=text.len or text.len-lo<17: break
+			let block=v128_load_u(text, lo)
+			let next=v128_load_u(text, lo+1)
+			if not normal_stable(block:, neighbor: next): break
+			lo+=16
+	if text[text.len-1]!=32:
+		for i in 0..<groups:
+			if hi>text.len or hi<17 or hi<=lo or hi-lo<17: break
+			let block=v128_load_u(text, hi-16)
+			let prev=v128_load_u(text, hi-17)
+			if not normal_stable(block:, neighbor: prev): break
+			hi-=16
+	if hi<=lo: return full
+	// Retain a visible ASCII anchor on either side. Keeping exactly
+	// two bytes would make an isolated space at the cut look trimmable.
+	if lo>=2 and lo<=text.len:
+		lo-=1
+		if text[lo]==32: lo-=1
+	if hi<text.len:
+		let space=text[hi]==32
+		hi+=1
+		if space and hi<text.len: hi+=1
+	return NormalWindow(begin: lo, stop: hi)
+
+// @ref LLP 0038#resuming-after-an-edit — find the next unchanged
+// interior run. Keep a visible byte in each neighboring piece so both
+// can be normalized independently. (len, len) means write the rest.
+record NormalGap:
+	begin: u32
+	stop: u32
+
+@export_abi
+fn normal_gap(text: Slice[u8]) -> NormalGap:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let rest=NormalGap(begin: text.len, stop: text.len)
+	if text.len<128: return rest
+	var start=16
+	var end=16
+	let groups=(text.len-1)/16
+	for i in 0..<groups:
+		if end>=text.len or text.len-end<17: break
+		let block=v128_load_u(text, end)
+		let next=v128_load_u(text, end+1)
+		if not normal_stable(block:, neighbor: next):
+			if start<=end and end-start>=64: break
+			start=end+16
+		end+=16
+	if end>text.len or start>=end or end-start<64: return rest
+	let right=end-1
+	var lo=start+1
+	if text[start]==32: lo+=1
+	var hi=right
+	if text[right]==32: hi-=1
+	return NormalGap(begin: lo, stop: hi)

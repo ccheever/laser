@@ -1,0 +1,189 @@
+
+// @ref LLP 0038#batched-font-replies — request-relative bytes
+// lo and hi, the successor grapheme boundary at or after hi,
+// and a cell lookup with its round-trip span-relative byte.
+// An endpoint outside the request uses a high sentinel.
+slab FontAnswer:
+	lo: u32
+	hi: u32
+	boundary: u32
+	until: u64
+	back: u64
+	font: u64
+
+record ReplyProgress:
+	paid: u32
+	cells: u32
+	count: u32
+
+fn invalid_answer(edit j: ItemJob) -> ReplyProgress:
+	facets no_gc
+	j.phase=ITEM_INVALID
+	return ReplyProgress(paid: 0, cells: 0, count: 0)
+
+// Strict UTF-8 comes from the paragraph. A continuation byte
+// cannot begin a scalar. A complete request already ends at a
+// known boundary or at the inspected prefix of a long grapheme.
+fn accept_answer(edit j: ItemJob, answer: FontAnswer, text: Slice[u8], previous: u64) -> u32:
+	facets no_gc
+	let lo=answer.lo
+	let hi=answer.hi
+	if as_u64(lo)!=j.consumed: return ITEM_RANGE
+	let span=FontSpan(first: lo, stop: hi, boundary: answer.boundary)
+	let cut=font_cut(text:, span:)
+	if not cut.range_ok: return ITEM_RANGE
+	if not cut.boundary_ok: return ITEM_SPLIT
+	let at=j.at
+	if at>ITEM_MAX: return ITEM_INVALID
+	let size=as_u64(hi)
+	if size>ITEM_MAX: return ITEM_INVALID
+	var through=at+size
+	if hi==text.len: through=j.resume
+	if through==j.length:
+		j.until=j.stop
+	else:
+		if answer.back!=through or answer.until>=j.stop: return ITEM_INVALID
+		j.until=answer.until
+	if j.until<=j.cell: return ITEM_INVALID
+	j.consumed=size
+	if at==0 or lo!=0 or answer.font!=previous: j.prior=256
+	return ITEM_EMIT
+
+record RunEnd:
+	stop: u32
+	count: u32
+
+// Each descriptor is a batch-relative start in bits 16..31,
+// a reply slot in 9..12, an extension bit in 8 and a script ID.
+// The first descriptor always starts at zero. Output exhaustion
+// stops before the first unreported change.
+fn describe_runs(codes: Slice[u8], edit runs: Slice[u32], begin, end, slot, prior, count: u32) -> RunEnd:
+	facets no_gc, fuel
+	let none=RunEnd(stop: begin, count:)
+	if begin>=end or end>codes.len or end>4096 or slot>=16 or count>=runs.len: return none
+	var last=as_u32(codes[begin])
+	let tag=slot<<9
+	var first=last|tag|(begin<<16)
+	if prior==last: first=first|256
+	runs[count]=first
+	if count>=64: return none
+	var written=count+1
+	// Skip a uniform prefix and scan the suffix in the same call.
+	var skip=begin
+	if begin==0 and end==codes.len and end>=64:
+		let uniform=fallback_uniform(codes:)
+		if uniform>=64 and uniform<=end: skip=uniform
+	let base=skip
+	if base>end or base>4096: return none
+	let blocks=(end-base)/8
+	if blocks>512: return none
+	for g in 0..<blocks:
+		if g>=512 or base>4096: return none
+		let offset=g*8
+		if offset>4096: return none
+		let pos=base+offset
+		if pos>codes.len or codes.len-pos<8: return none
+		let word=codes.read_u64_le(pos)
+		var bits=fallback_octet(word:, prior: as_u64(last))
+		for k in 0..<8:
+			if bits==0: break
+			let lane=ctz64(bits)
+			if lane>=8 or pos>=4096: return none
+			let index=pos+lane
+			if written>=runs.len or written>=64: return RunEnd(stop: index, count: written)
+			let code=as_u32((word>>(as_u64(lane)<<3))&as_u64(255))
+			runs[written]=(index<<16)|tag|code
+			written+=1
+			bits=bits&(bits-%1)
+		last=as_u32(word>>56)
+	let span=blocks*8
+	if span>4096: return none
+	let tail=base+span
+	if tail>end or tail>4096: return none
+	for i in tail..<end:
+		if i>=codes.len or i>=4096: return none
+		let code=as_u32(codes[i])
+		if code!=last:
+			if written>=runs.len or written>=64: return RunEnd(stop: i, count: written)
+			runs[written]=(i<<16)|tag|code
+			written+=1
+			last=code
+
+	return RunEnd(stop: end, count: written)
+
+fn finish_answer(edit j: ItemJob, rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let remaining=j.remaining
+	if remaining<1: return ITEM_INVALID
+	j.remaining=remaining-1
+	if j.remaining!=0: return ITEM_REPLY
+	let target=j.target
+	let at=j.at
+	if target<at: return ITEM_INVALID
+	if j.consumed!=target-at: return ITEM_SHORT
+	if j.resume<=at or j.resume>j.length: return ITEM_INVALID
+	j.at=j.resume
+	if j.at<j.length: return item_request(edit j:)
+	if j.cell!=j.stop: return ITEM_INVALID
+	return item_span(edit j:, rows:)
+
+// Up to 16 replies, 4096 cells and 64 output descriptors.
+// A reply charge can be the final unit in a poll. In that case
+// the same first slot returns next time with ITEM_EMIT and the
+// validation is neither repeated nor charged a second time.
+@export_abi
+fn answer_batch(edit j: ItemJob, rows: Slice[u32], text, codes: Slice[u8], answers: SlabView[FontAnswer], previous: u64, credit: u32, edit runs: Slice[u32]) -> ReplyProgress:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if credit==0 or credit>4097 or runs.len==0 or runs.len>64: return invalid_answer(edit j:)
+	if answers.len==0 or answers.len>16 or codes.len>4096 or text.len>4096: return invalid_answer(edit j:)
+	let begin=j.at
+	let target=j.target
+	if target<=begin: return invalid_answer(edit j:)
+	if as_u64(text.len)!=target-begin: return invalid_answer(edit j:)
+	if j.phase==ITEM_REQUEST:
+		if answers.len!=1: return invalid_answer(edit j:)
+		j.remaining=1
+		j.phase=ITEM_REPLY
+	if j.phase==ITEM_BOUNDS: j.phase=ITEM_REPLY
+	if j.phase!=ITEM_REPLY and j.phase!=ITEM_EMIT: return invalid_answer(edit j:)
+	if as_u64(answers.len)>j.remaining: return invalid_answer(edit j:)
+	var paid=0
+	var cells=0
+	var count=0
+	for slot in 0..<answers.len:
+		if slot>=answers.len or slot>=16: return invalid_answer(edit j:)
+		if paid>=credit or count>=runs.len: break
+		if j.phase==ITEM_REPLY:
+			if paid>=4097: return invalid_answer(edit j:)
+			paid+=1
+			let verdict=accept_answer(edit j:, answer: answers[slot], text:, previous:)
+			j.phase=verdict
+			if verdict!=ITEM_EMIT or paid>=credit: break
+		let cell=j.cell
+		let until=j.until
+		if cell>=until or until>j.stop: return invalid_answer(edit j:)
+		if cells>=codes.len or paid>=credit: break
+		var take=codes.len-cells
+		let room=credit-paid
+		if room<take: take=room
+		let left=until-cell
+		if left<as_u64(take): take=as_u32(left)
+		if cells>4096 or take>4096: return invalid_answer(edit j:)
+		let part=describe_runs(codes:, edit runs:, begin: cells, end: cells+take, slot:, prior: j.prior, count:)
+		let stop=part.stop
+		if stop<=cells or stop>codes.len or stop>4096: return invalid_answer(edit j:)
+		let used=stop-cells
+		let delta=as_u64(used)
+		if cell>ITEM_MAX or delta>ITEM_MAX: return invalid_answer(edit j:)
+		j.cell=cell+delta
+		j.prior=as_u32(codes[stop-1])
+		if paid>=4097 or used>4096: return invalid_answer(edit j:)
+		paid+=used
+		cells=stop
+		count=part.count
+		if j.cell<until: break
+		let next=finish_answer(edit j:, rows:)
+		j.phase=next
+		if next!=ITEM_REPLY: break
+	return ReplyProgress(paid:, cells:, count:)

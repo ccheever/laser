@@ -1,0 +1,148 @@
+// @ref LLP 0038#constructing-directional-runs — X9 removes controls
+// before comparing levels. The embedding output keeps the original
+// class at bit 16, even when an override changed the resolved class.
+record RunScan:
+	at: u32
+	count: u32
+	level: u32
+
+fn run_bad() -> RunScan:
+	facets no_gc
+	return RunScan(at: 0, count: 0, level: 0)
+
+@export_abi
+fn active_indices(state: SlabView[RunScan], words: Slice[u64], edit active: Slice[u32], budget: u32) -> RunScan:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if state.len!=1: return run_bad()
+	let s=state.at(0)
+	var at=s.at
+	var count=s.count
+	if count>at: return run_bad()
+	for tick in 0..<budget:
+		if at>=words.len: break
+		let c=as_u32((words[at]>>16)&as_u64(31))
+		if c!=BC_LRE and c!=BC_RLE and c!=BC_LRO and c!=BC_RLO and c!=BC_PDF and c!=BC_BN:
+			if count>=active.len: return run_bad()
+			active[count]=at
+			count=count+1
+		at=at+1
+	return RunScan(at:, count:, level: 0)
+
+// Only PDI can be a forward destination. It has no outgoing link,
+// so reuse its high half to index the containing run. The low half
+// of each run is an exclusive end in the active list.
+@export_abi
+fn level_runs(state: SlabView[RunScan], edit words: Slice[u64], active: Slice[u32], edit ends: Slice[u64], budget: u32) -> RunScan:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if state.len!=1: return run_bad()
+	let s=state.at(0)
+	var at=s.at
+	var count=s.count
+	var level=s.level
+	if count>at: return run_bad()
+	for tick in 0..<budget:
+		if at>=active.len: break
+		let i=active[at]
+		if i>=words.len: return run_bad()
+		let word=words[i]
+		let low=as_u32(word&as_u64(0xffffffff))
+		let next=(low>>8)&255
+		if count==0 or next!=level:
+			if count>=ends.len: return run_bad()
+			count=count+1
+			level=next
+		if count==0: return run_bad()
+		let run=count-1
+		if run>=ends.len: return run_bad()
+		at=at+1
+		ends[run]=as_u64(at)
+		if ((low>>16)&31)==BC_PDI: words[i]=as_u64(low)|(as_u64(run)<<32)
+	return RunScan(at:, count:, level:)
+
+// Charge each ordinal once and each visit once. A visit can jump
+// past an inner sequence. Walk unvisited ordinals in source order.
+record RunOrder:
+	at: u32
+	next: u32
+	count: u32
+	paid: u32
+
+fn order_bad() -> RunOrder:
+	facets no_gc
+	return RunOrder(at: 0, next: 0, count: 0, paid: 0)
+
+fn run_level(words: Slice[u64], active: Slice[u32], j: u32) -> u32:
+	facets no_gc
+	if j>=active.len: return 256
+	let i=active[j]
+	if i>=words.len: return 256
+	return as_u32((words[i]>>8)&as_u64(255))
+
+@export_abi
+fn order_runs(state: SlabView[RunOrder], words: Slice[u64], active: Slice[u32], edit ends, edit plan: Slice[u64], base, budget: u32) -> RunOrder:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if state.len!=1 or base>1: return order_bad()
+	let s=state.at(0)
+	var at=s.at
+	var next=s.next
+	var count=s.count
+	var paid=0
+	let stop=0xffffffff
+	let mask=as_u64(0xffffffff)
+	for tick in 0..<budget:
+		if next==stop:
+			if at>=ends.len: break
+			if (ends[at]>>32)==0: next=at
+			at=at+1
+		else:
+			let run=next
+			if run>=ends.len or count>=plan.len: return order_bad()
+			let tail=ends[run]
+			if (tail>>32)!=0: return order_bad()
+			let end=as_u32(tail&mask)
+			if end==0 or end>active.len: return order_bad()
+			ends[run]=tail|(as_u64(1)<<32)
+			let last=active[end-1]
+			if last>=words.len: return order_bad()
+			let word=words[last]
+			let low=as_u32(word&mask)
+			let c=(low>>16)&31
+			let iso=c==BC_FSI or c==BC_LRI or c==BC_RLI
+			let level=(low>>8)&255
+			var flags=0
+			if run<at:
+				var prev=base
+				if run>0:
+					let begin=as_u32(ends[run-1]&mask)
+					if begin==0 or begin>=end: return order_bad()
+					prev=run_level(words,active,begin-1)
+					if prev>255: return order_bad()
+				if level>prev: prev=level
+				flags=1
+				if (prev&1)!=0: flags=2
+				if run==0 and level==base: flags=flags|4
+			next=stop
+			let link=as_u32(word>>32)
+			if iso and link>last+1:
+				let pos=link-1
+				if pos>=words.len: return order_bad()
+				let target=words[pos]
+				if as_u32((target>>16)&as_u64(31))!=BC_PDI: return order_bad()
+				let id=as_u32(target>>32)
+				if id<=run or id>=ends.len: return order_bad()
+				if (ends[id]>>32)==0: next=id
+			if next==stop:
+				var after=base
+				if end<active.len and not iso:
+					after=run_level(words,active,end)
+					if after>255: return order_bad()
+				if level>after: after=level
+				if (after&1)==0: flags=flags|8
+				else: flags=flags|16
+			plan[count]=(as_u64(run)<<32)|as_u64(flags)
+			count=count+1
+		paid=tick+1
+	return RunOrder(at:, next:, count:, paid:)

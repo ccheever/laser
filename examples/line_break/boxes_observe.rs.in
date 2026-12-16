@@ -1,0 +1,268 @@
+// @ref LLP 0038#observing-inline-boxes — the cursor holds only indices.
+// Each ancestor costs one step, including the first one after a yield.
+use laser_line::BoxVisit;
+
+include!("boxes_observe_words.rs.in");
+
+pub(super) struct Observation {
+    pub(super) count: usize,
+    pub(super) first: core::num::NonZeroU32,
+    pub(super) last: u32,
+    pub(super) opening: Option<core::num::NonZeroUsize>,
+    pub(super) next: Option<usize>,
+}
+
+impl Pieces {
+    fn visit(&self, bx: &InlineBox, index: usize, key: u32) -> BoxVisit {
+        let mut flags = u32::from(bx.boundaries[0]) * VISIT_START
+            | u32::from(bx.boundaries[1]) * VISIT_END
+            | u32::from(bx.direction == Direction::Rtl) * VISIT_RTL
+            | u32::from(bx.culled) * VISIT_CULLED;
+        if key != u32::MAX {
+            let piece = &self.members[key as usize];
+            flags |= VISIT_SEEN
+                | u32::from(piece.has_content) * VISIT_CONTENT
+                | u32::from(piece.removed) * VISIT_REMOVED;
+        }
+        BoxVisit {
+            index: index as u64,
+            begin: bx.cells.start as u64,
+            end: bx.cells.end as u64,
+            end_decoration: bx.edges[1].decoration.raw(),
+            end_margin: bx.edges[1].margin.raw(),
+            flags,
+        }
+    }
+
+    fn insert_member(&mut self, bx: &InlineBox, index: usize, action: u32) -> u32 {
+        let key = member(self.members.len()).get() - 1;
+        let present = [action & OBS_LEFT != 0, action & OBS_RIGHT != 0];
+        let mut edges = bx.edges;
+        if action & OBS_REVERSE != 0 {
+            edges.reverse();
+        }
+        for i in 0..2 {
+            if !present[i] {
+                edges[i] = InlineEdge::default();
+            }
+        }
+        self.indices.insert(index, self.members.len());
+        self.nodes.push(LineBox {
+            index: index as u64,
+            parent: u32::MAX,
+            culled: bx.culled.into(),
+            left: edges[0].decoration.raw(),
+            right: edges[1].decoration.raw(),
+            margin_left: edges[0].margin.raw(),
+            margin_right: edges[1].margin.raw(),
+            ..LineBox::default()
+        });
+        self.adjacent.push(0);
+        self.members.push(Piece {
+            box_index: index,
+            has_content: false,
+            removed: false,
+            present,
+            left: 0.,
+            right: 0.,
+            baseline: LayoutUnit::ZERO,
+            fragments: Vec::new(),
+            fragment: None,
+            runs: Vec::new(),
+            descendant_fragments: HashSet::new(),
+            last_visual: usize::MAX,
+        });
+        key
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn observe(
+        &mut self,
+        p: PreparedRef<'_>,
+        index: usize,
+        child: u32,
+        cell: usize,
+        line: Range<usize>,
+        ink: bool,
+        steps: usize,
+    ) -> Observation {
+        // @ref LLP 0038#revisiting-inline-boxes — the first key at a
+        // suspension may still be unknown. Only installed links are stable.
+        let key = self.lookup(index, child);
+        let c = p.flow.cells[cell];
+        if key == u32::MAX || self.nodes[key as usize].last == u64::MAX || c.is_forced_break() {
+            return self.observe_window(p, index, child, key, cell, line, ink, steps);
+        }
+        debug_assert!(line.contains(&cell));
+        let budget = steps.min(super::paint::STEPS_PER_CHARGE) as u32;
+        let result = laser_line::revisit_boxes(
+            &self.nodes,
+            &mut self.adjacent,
+            key,
+            cell as u64,
+            budget,
+            ink && !c.is_bidi_control(),
+        )
+        .expect("disjoint member columns");
+        assert!((1..=budget).contains(&result.count), "invalid revisit");
+        // Links are installed only from the exact paragraph parent.
+        // A decreasing index alone would not detect a skipped ancestor.
+        #[cfg(debug_assertions)]
+        {
+            let mut current = key;
+            for step in 0..result.count {
+                let row = self.nodes[current as usize];
+                let parent = p.itemization.boxes[self.index(current)].parent;
+                if row.parent != u32::MAX {
+                    debug_assert_eq!(parent, Some(self.index(row.parent)), "wrong parent");
+                }
+                if step + 1 == result.count {
+                    debug_assert_eq!(current, result.last);
+                }
+                current = row.parent;
+            }
+        }
+        let outer = self.index(result.last);
+        let next = p.itemization.boxes[outer].parent;
+        assert!(
+            next.is_none_or(|parent| parent < outer),
+            "invalid box ancestry"
+        );
+        if child != u32::MAX {
+            self.nodes[child as usize].parent = key;
+        }
+        Observation {
+            count: result.count as usize,
+            first: member(key as usize),
+            last: result.last,
+            opening: (result.opening != u32::MAX)
+                .then(|| core::num::NonZeroUsize::new(self.index(result.opening) + 1).unwrap()),
+            next,
+        }
+    }
+
+    fn lookup(&self, index: usize, child: u32) -> u32 {
+        if child != u32::MAX {
+            let cached = self.nodes[child as usize].parent;
+            if cached != u32::MAX {
+                debug_assert_eq!(self.index(cached), index);
+                return cached;
+            }
+        }
+        self.indices.get(&index).map_or(u32::MAX, |&k| k as u32)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn observe_window(
+        &mut self,
+        p: PreparedRef<'_>,
+        index: usize,
+        mut child: u32,
+        mut key: u32,
+        cell: usize,
+        line: Range<usize>,
+        ink: bool,
+        steps: usize,
+    ) -> Observation {
+        let boxes = &p.itemization.boxes;
+        let c = p.flow.cells[cell];
+        let mut rows = [BoxVisit::default(); BOX_WINDOW];
+        let mut keys = [u32::MAX; BOX_WINDOW];
+        let mut actions = [0; BOX_WINDOW];
+        let mut count = 0;
+        let mut next = Some(index);
+        // Existing links are stable for the whole line. A new member
+        // may still have a known parent, so fall back to the map.
+        while count < steps.min(BOX_WINDOW) {
+            let Some(index) = next else { break };
+            let bx = &boxes[index];
+            if count != 0 {
+                key = self.lookup(index, key);
+            }
+            rows[count] = self.visit(bx, index, key);
+            keys[count] = key;
+            count += 1;
+            next = bx.parent;
+            assert!(
+                next.is_none_or(|parent| parent < index),
+                "invalid box ancestry"
+            );
+        }
+        let valid = laser_line::observe_boxes(
+            &rows[..count],
+            &mut actions[..count],
+            cell as u64,
+            line.start as u64,
+            line.end as u64,
+            c.is_forced_break(),
+            ink && !c.is_bidi_control(),
+            c.ch() == ' ',
+            p.settings.applies(PlaceRule::CollapsedBox),
+        )
+        .expect("bounded observation window");
+        assert!(valid, "invalid observation window");
+
+        let mut opening = None;
+        for i in 0..count {
+            let index = rows[i].index as usize;
+            let action = actions[i];
+            if keys[i] == u32::MAX {
+                keys[i] = self.insert_member(&boxes[index], index, action);
+            }
+            let k = keys[i] as usize;
+            if child != u32::MAX {
+                self.nodes[child as usize].parent = keys[i];
+            }
+            child = keys[i];
+            let piece = &mut self.members[k];
+            piece.has_content = action & OBS_CONTENT != 0;
+            piece.removed = action & OBS_REMOVED != 0;
+            if action & OBS_FIRST != 0 {
+                self.nodes[k].first = cell as u64;
+            }
+            if action & OBS_LAST != 0 {
+                self.adjacent[k] = cell as u64;
+            }
+            // Content is sticky. Once present, a member cannot be
+            // removed. The opening depends only on the box and line.
+            debug_assert!(!piece.has_content || !piece.removed);
+            self.nodes[k].last = if piece.has_content {
+                rows[i].begin.max(line.start as u64)
+            } else {
+                u64::MAX
+            };
+            if action & OBS_OPEN != 0 {
+                opening = core::num::NonZeroUsize::new(index + 1);
+            }
+        }
+        Observation {
+            count,
+            first: member(keys[0] as usize),
+            last: child,
+            opening,
+            next,
+        }
+    }
+}
+
+#[cfg(test)]
+mod observation_tests {
+    use super::*;
+    include!("boxes_observe_tests.rs.in");
+}
+
+#[cfg(test)]
+impl Pieces {
+    pub(super) fn checked_parent(&self, boxes: &[InlineBox], key: u32) -> u32 {
+        let index = self.index(key);
+        assert_eq!(self.indices[&index], key as usize);
+        let row = &self.nodes[key as usize];
+        assert_eq!(row.index, index as u64);
+        let parent = boxes[index].parent;
+        assert_eq!(
+            row.parent,
+            parent.map_or(u32::MAX, |p| self.indices[&p] as u32)
+        );
+        row.parent
+    }
+}

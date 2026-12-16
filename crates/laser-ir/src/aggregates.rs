@@ -26,13 +26,62 @@ pub struct TypeDefs<'a> {
 }
 
 impl TypeDefs<'_> {
+    // @ref LLP 0034.002#checking-mixed-programs — a record index is local
+    // to one elaboration. It cannot tell the caller which type to supply.
+    pub(crate) fn spelling(self, ty: Ty) -> String {
+        let scalar = |s: ScalarTy| match s {
+            ScalarTy::Usize(_) => "usize".into(),
+            _ => format!("{s:?}").to_ascii_lowercase(),
+        };
+        let record = |r: RecordId| {
+            self.records.get(r.0 as usize).map_or("?", |v| v.name.as_str())
+        };
+        match ty {
+            Ty::Scalar(s) => scalar(s),
+            Ty::Record(r) => record(r).into(),
+            Ty::Sum(s) => self.sums.get(s.0 as usize).map_or("?", |v| v.name.as_str()).into(),
+            Ty::Slice { elem, writable } => {
+                let name = if writable { "MutSlice" } else { "Slice" };
+                format!("{name}[{}]", scalar(elem))
+            }
+            Ty::View { target, mutable } => {
+                let name = if mutable { "MutView" } else { "View" };
+                format!("{name}[{}]", record(target))
+            }
+            Ty::RowEdit(r) => format!("Slice[{}]", record(r)),
+            Ty::SlabView(r) => format!("SlabView[{}]", record(r)),
+            Ty::FrameBuffer(s) => format!("FrameBuffer[{}]", scalar(s)),
+            Ty::Arena(r) => format!("Arena[{}]", record(r)),
+            Ty::ArenaScalar(s) => format!("Arena[{}]", scalar(s)),
+            Ty::ArenaHandle(r) => format!("Arena[Handle[{}]]", record(r)),
+            Ty::Handle(r) => format!("Handle[{}]", record(r)),
+            Ty::Pool(r) => format!("Pool[{}]", record(r)),
+            Ty::Ptr32(r) => format!("Ptr32[{}]", record(r)),
+            Ty::RootSlot(r) => format!("RootSlot[{}]", record(r)),
+            Ty::FixedRows { row, len } => format!("FixedArray[{}, {len}]", record(row)),
+            Ty::FixedArray { elem, len } => format!("FixedArray[{}, {len}]", scalar(elem)),
+            Ty::OwnByteBuf => "Own[ByteBuf]".into(),
+            Ty::V128U8 => "v128".into(),
+            Ty::V256U8 => "v256".into(),
+            Ty::Hole => "~".into(),
+            Ty::Cage | Ty::IbexRealm | Ty::ViewBundle | Ty::SharedBytes
+            | Ty::HostArenaLease | Ty::AllocCap => format!("{ty:?}"),
+        }
+    }
+
+    // Separate the payload from its owner. Even an arena of Copy values
+    // owns its backing. Looking up a payload never traverses that edge.
+    pub(crate) fn record_ownership(self, r: RecordId) -> OwnershipKind {
+        self.records.get(r.0 as usize).map_or(OwnershipKind::Copy, |r| r.ownership)
+    }
+
     /// Single authoritative ownership resolution across scalars, containers, records, and sums.
     pub fn ownership(self, ty: Ty) -> OwnershipKind {
         use OwnershipKind::*;
         match ty {
-            Ty::Record(r) => self.records.get(r.0 as usize).map_or(Copy, |r| r.ownership),
+            Ty::Record(r) => self.record_ownership(r),
             Ty::Sum(s) => self.sums.get(s.0 as usize).map_or(Copy, |s| s.ownership),
-            Ty::Arena(r) | Ty::Pool(r) => self.ownership(Ty::Record(r)).max(AffineRaii),
+            Ty::Arena(r) | Ty::Pool(r) => self.record_ownership(r).max(AffineRaii),
             Ty::FrameBuffer(_) | Ty::HostArenaLease => LinearProtocol,
             Ty::OwnByteBuf | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) => AffineRaii,
             _ => Copy,
@@ -66,9 +115,8 @@ impl TypeDefs<'_> {
     /// hardcoded 64-bit `_Static_assert(sizeof(T) == N)` would break 32-bit / `wasm32` targets!
     pub fn has_target_dependent_size(self, ty: Ty) -> bool {
         match ty {
-            Ty::Scalar(ScalarTy::Usize)
-            | Ty::Slice { .. }
-            | Ty::SlabView(_)
+            Ty::Slice { .. }
+            | Ty::SlabView(_) | Ty::RowEdit(_)
             | Ty::SharedBytes
             | Ty::Arena(_)
             | Ty::ArenaScalar(_)
@@ -155,8 +203,14 @@ pub(crate) fn resolve_aggregates(
                 let (fields, size, align) = solve_record_layout_defs(&fields, defs, r.layout_kind);
                 let r = &mut records[id.0 as usize];
                 r.fields = fields;
-                r.size = size;
-                r.align = align;
+                // @ref LLP 0046.012#revision — record alignment affects stride
+                // before a dependent type, function or proof sees the layout.
+                r.align = r.scratch_alignment(align);
+                r.size = if r.align == align {
+                    size
+                } else {
+                    size.checked_add(r.align - 1).map(|n| n & !(r.align - 1)).unwrap_or(u32::MAX)
+                };
             }
             Aggregate::Sum(id) => {
                 let mut payload = 0u32;

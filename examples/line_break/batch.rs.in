@@ -1,0 +1,158 @@
+// @ref LLP 0038#batching-short-sequences — gather a prefix of
+// whole sequences. All loans end before the caller can suspend.
+macro_rules! paragraph_words {
+    ($($name:ident = $value:literal;)*) => {$(const $name:u32=$value;)*};
+}
+include!("batch_words.rs.in");
+
+impl Groups {
+    pub(super) async fn resolve(
+        &mut self,
+        types: &mut [C],
+        original: &[C],
+        chars: &[char],
+        levels: &[u8],
+        implicit: &mut [u8],
+        restart: Option<C>,
+        work: &mut Work,
+    ) {
+        let mut cells = Vec::new();
+        while !self.plan.as_slice().is_empty() {
+            if (self.ends.len() > 1 || self.active.len() <= BATCH_LENGTH as usize)
+                && self.batch(
+                    &mut cells, types, original, chars, levels, implicit, restart, work,
+                )
+            {
+                continue;
+            }
+            let edges = self.next(restart, work).await.expect("pending sequence");
+            sequence::apply(
+                &self.seq, types, original, chars, levels, implicit, edges, work,
+            )
+            .await;
+        }
+    }
+
+    // True means the driver can try another batch. False means
+    // the next pending sequence needs the general resolver, even if
+    // we just completed an earlier prefix.
+    fn batch(
+        &mut self,
+        cells: &mut Vec<u64>,
+        types: &mut [C],
+        original: &[C],
+        chars: &[char],
+        levels: &[u8],
+        implicit: &mut [u8],
+        restart: Option<C>,
+        work: &mut Work,
+    ) -> bool {
+        // At most one range copy credit per index, one pack, six
+        // full visits, one separator and two extra run visits.
+        let limit = (work.sequence_room() as usize / 11).min(BATCH_CELLS as usize);
+        if limit == 0 {
+            return false;
+        }
+        self.seq.clear();
+        cells.clear();
+        let mut done = 0;
+        let mut take = 0;
+        let mut fixed = 0;
+        let mut initial = L;
+        let mut parity = 0;
+        let mut fallback = false;
+        'gather: for (at, &item) in self.plan.as_slice().iter().enumerate() {
+            let run = (item >> 32) as usize;
+            let start = if run == 0 {
+                0
+            } else {
+                self.ends[run - 1] as u32 as usize
+            };
+            let end = self.ends[run] as u32 as usize;
+            assert!(start < end);
+            let size = end - start;
+            if size > BATCH_LENGTH as usize - (cells.len() - done) {
+                fallback = true;
+                break;
+            }
+            if size > limit - cells.len() {
+                break;
+            }
+            if cells.len() == done {
+                initial = match item & 3 {
+                    1 => L,
+                    2 => R,
+                    _ => panic!("missing batch start"),
+                };
+                if item & 4 != 0 {
+                    initial = restart.unwrap_or(initial);
+                }
+                if !matches!(initial, L | R | AL) {
+                    break;
+                }
+                parity = levels[self.active[start] as usize] & 1;
+            }
+            if cells.capacity() == 0 {
+                let cap = if work.can_wait_for_shaping {
+                    255 / 11
+                } else {
+                    BATCH_CELLS as usize
+                };
+                cells.reserve_exact(self.active.len().min(cap));
+            }
+            for &idx in &self.active[start..end] {
+                let i = idx as usize;
+                if levels[i] & 1 != parity {
+                    fallback = true;
+                    break 'gather;
+                }
+                let word = sequence::pack(types[i], original[i], chars[i], levels[i]);
+                if sequence::has_bracket(word) {
+                    fallback = true;
+                    break 'gather;
+                }
+                cells.push(word);
+                self.seq.push(i);
+            }
+            let eos = match item & 24 {
+                0 => continue,
+                8 => L,
+                16 => R,
+                _ => panic!("invalid batch end"),
+            };
+            let len = cells.len() - done;
+            cells[done] |= ((len as u64) << 8) | ((initial as u64) << 16) | ((eos as u64) << 21);
+            fixed += 6 * len + len.saturating_sub(2);
+            done = cells.len();
+            take = at + 1;
+        }
+        if done == 0 {
+            return false;
+        }
+        // The last candidate may be incomplete. Its indices are
+        // discarded and its runs remain available to the regular path.
+        cells.truncate(done);
+        self.seq.truncate(done);
+        let result = laser_line::sequence_batch(cells).expect("batch buffers");
+        assert!((1..=BATCH_LIMIT).contains(&result));
+        let extra = (result - 1) as usize;
+        assert!(extra <= 2 * done);
+        // Every admitted range is nonempty and shorter than PART.
+        let used = take + done + fixed + extra;
+        assert!(used <= work.sequence_room() as usize);
+        assert!(!work.due_chunk(used));
+        self.plan.nth(take - 1).expect("batch plan prefix");
+        for (&i, &word) in self.seq.iter().zip(cells.iter()) {
+            let (c, delta) = sequence::unpack(word);
+            types[i] = c;
+            implicit[i] += delta;
+        }
+        !fallback
+    }
+}
+
+#[cfg(test)]
+mod batch_tests {
+    use super::*;
+    include!("batch_tests.rs.in");
+}

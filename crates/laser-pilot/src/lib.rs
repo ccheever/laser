@@ -11,7 +11,10 @@
 mod eval_builtins;
 mod eval_pure;
 mod exec_containers;
+mod slice_views;
 mod trace_sched;
+use slice_views::SliceRef;
+pub use slice_views::SliceView;
 
 use std::collections::BTreeMap;
 
@@ -30,6 +33,8 @@ pub enum Val {
     Sum(SumId, u32, Vec<Val>),
     Slice(Vec<Val>),
     Bytes(Vec<u8>),
+    /// Internal shared backing for checked slices.
+    View(SliceView),
     /// Tier-2 `Arena[T]` model (`items`, `budget_bytes`, `elem_bytes`).
     Arena {
         items: Vec<Val>,
@@ -90,8 +95,16 @@ pub struct PilotState<'a> {
     pub(crate) last_trap_site: Option<u32>,
 }
 
-/// Mutable view alias provenance (`derived_local -> (root_local, byte/elem offset, len)`).
-pub(crate) type ViewAliasMap = BTreeMap<LocalId, (LocalId, usize, usize)>;
+// @ref LLP 0043.014#execution-and-proof — a window points to its
+// immediate parent. Only the final edge can project a record field.
+#[derive(Clone, Copy)]
+pub(crate) struct ViewParent {
+    parent: LocalId,
+    field: Option<u32>,
+    offset: usize,
+    len: usize,
+}
+pub(crate) type ViewAliasMap = BTreeMap<LocalId, ViewParent>;
 
 impl<'a> PilotState<'a> {
     pub fn new(module: &'a IrModule, fuel_budget: u64) -> Self {
@@ -164,7 +177,14 @@ impl<'a> PilotState<'a> {
         let Some(f) = self.module.functions.iter().find(|f| f.name == fn_name) else {
             return ExecOutcome::Trap(PilotTrap::Unsupported(format!("unknown fn `{fn_name}`")));
         };
-        self.eval_fn_in_module(self.module, f.id, args)
+        let mut outcome = self.eval_fn_in_module(self.module, f.id, args);
+        for arg in args {
+            arg.make_owned();
+        }
+        if let ExecOutcome::Return(v) | ExecOutcome::Fail(v) = &mut outcome {
+            v.make_owned();
+        }
+        outcome
     }
 
     pub(crate) fn eval_fn_id(&mut self, fn_id: FnId, args: &mut [Val]) -> ExecOutcome {
@@ -177,6 +197,19 @@ impl<'a> PilotState<'a> {
         fn_id: FnId,
         args: &mut [Val],
     ) -> ExecOutcome {
+        self.run_frame(cur_mod, fn_id, args, &[])
+    }
+
+    // @ref LLP 0041#pilot-test-costs — the caller is suspended while
+    // these whole locals occupy their parameter slots. A trap unwinds
+    // the entire chain. The public entry always uses private copies.
+    fn run_frame(
+        &mut self,
+        cur_mod: &'a IrModule,
+        fn_id: FnId,
+        args: &mut [Val],
+        borrowed: &[(usize, LocalId)],
+    ) -> ExecOutcome {
         let prev_mod = self.module;
         self.module = cur_mod;
         let f = &cur_mod.functions[fn_id.0 as usize];
@@ -185,9 +218,11 @@ impl<'a> PilotState<'a> {
         for (i, &pid) in f.params.iter().enumerate() {
             let l = &f.locals[pid.0 as usize];
             if l.mode == laser_syntax::ParamMode::Out
-                && !matches!(l.ty, Ty::Slice { .. } | Ty::SlabView(_))
+                && !matches!(l.ty, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_))
             {
-                env[pid.0 as usize] = self.default_val_for_ty(l.ty);
+                env[pid.0 as usize] = eval_pure::default_val_for_ty(self.module, l.ty);
+            } else if borrowed.iter().any(|&(slot, _)| slot == i) {
+                env[pid.0 as usize] = std::mem::replace(&mut args[i], Val::Unit);
             } else if let Some(a) = args.get(i) {
                 env[pid.0 as usize] = a.clone();
             }
@@ -220,19 +255,6 @@ impl<'a> PilotState<'a> {
             Err(t) => ExecOutcome::Trap(t),
         };
 
-        // Write back ONLY `out`/`inout` params on non-trap exits (step-terminal trap semantics,
-        // `LLP 0017.000 §1.1`).
-        if !matches!(res, ExecOutcome::Trap(_)) {
-            for (i, &pid) in f.params.iter().enumerate() {
-                let mode = f.locals[pid.0 as usize].mode;
-                if matches!(mode, laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out)
-                    && i < args.len()
-                {
-                    args[i] = env[pid.0 as usize].clone();
-                }
-            }
-        }
-
         // Check every `ensures:` postcondition unconditionally on normal returns!
         if let ExecOutcome::Return(ref rv) = res {
             for ens in &f.ensures {
@@ -253,28 +275,23 @@ impl<'a> PilotState<'a> {
                 }
             }
         }
+        // Postcondition failure also counts as a trap. Delay all
+        // writeback until the postconditions have succeeded.
+        if !matches!(res, ExecOutcome::Trap(_)) {
+            for (i, &pid) in f.params.iter().enumerate() {
+                let mode = f.locals[pid.0 as usize].mode;
+                if i < args.len()
+                    && (matches!(
+                        mode,
+                        laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out
+                    ) || borrowed.iter().any(|&(slot, _)| slot == i))
+                {
+                    args[i] = std::mem::replace(&mut env[pid.0 as usize], Val::Unit);
+                }
+            }
+        }
         self.module = prev_mod;
         res
-    }
-
-    /// Write back mutations from a derived mutable view `view_lid` into its ancestor chain in `env`.
-    pub(crate) fn sync_view_to_root(view_lid: LocalId, env: &mut [Val], aliases: &ViewAliasMap) {
-        let mut cur = view_lid;
-        while let Some(&(parent, off, len)) = aliases.get(&cur) {
-            let child_val = env[cur.0 as usize].clone();
-            match (&mut env[parent.0 as usize], child_val) {
-                (Val::Bytes(pb), Val::Bytes(cb)) if off + len <= pb.len() && cb.len() == len => {
-                    pb[off..off + len].copy_from_slice(&cb);
-                }
-                (Val::Slice(pv), Val::Slice(cv)) if off + len <= pv.len() && cv.len() == len => {
-                    for (i, item) in cv.into_iter().enumerate() {
-                        pv[off + i] = item;
-                    }
-                }
-                _ => break,
-            }
-            cur = parent;
-        }
     }
 
     pub(crate) fn charge_fuel(&mut self) -> Result<(), PilotTrap> {
@@ -295,6 +312,9 @@ impl<'a> PilotState<'a> {
         for s in stmts {
             match s {
                 IrStmt::Let { dst, value, .. } | IrStmt::Assign { dst, value, .. } => {
+                    if let PureExpr::Local(id, Ty::Slice { .. }, _) = value {
+                        env[id.0 as usize].share();
+                    }
                     let tracked_dst = self.is_tracked_local(f, *dst);
                     let tracked_len_dst = self.is_tracked_len(f, *dst);
                     let val = if self.trace.is_some()
@@ -317,6 +337,7 @@ impl<'a> PilotState<'a> {
                         };
                         if emits_havoc {
                             let n = match &val {
+                                Val::View(v) => v.len() as i128,
                                 Val::Bytes(b) => b.len() as i128,
                                 Val::Slice(v) => v.len() as i128,
                                 Val::Arena { items, .. } => items.len() as i128,
@@ -332,11 +353,20 @@ impl<'a> PilotState<'a> {
                             aliases.insert(*dst, alias);
                         } else {
                             let slen = match &env[dst.0 as usize] {
+                                Val::View(v) => v.len(),
                                 Val::Bytes(b) => b.len(),
                                 Val::Slice(v) => v.len(),
                                 _ => 0,
                             };
-                            aliases.insert(*dst, (*src, 0, slen));
+                            aliases.insert(
+                                *dst,
+                                ViewParent {
+                                    parent: *src,
+                                    field: None,
+                                    offset: 0,
+                                    len: slen,
+                                },
+                            );
                         }
                     } else {
                         aliases.remove(dst);
@@ -345,6 +375,7 @@ impl<'a> PilotState<'a> {
                 IrStmt::FieldAssign {
                     base,
                     field_idx,
+                    nested,
                     value,
                     ..
                 } => {
@@ -353,11 +384,18 @@ impl<'a> PilotState<'a> {
                     } else {
                         self.eval_pure(value, f, env, None)?
                     };
-                    if let Val::Record(_, fields) = &mut env[base.0 as usize] {
-                        if let Some(slot) = fields.get_mut(*field_idx as usize) {
-                            *slot = v;
-                        }
+                    let mut slot = &mut env[base.0 as usize];
+                    for &index in std::iter::once(field_idx).chain(nested.iter().map(|(_, i)| i)) {
+                        let Val::Record(_, fields) = slot else {
+                            return Err(PilotTrap::Unsupported(
+                                "field assignment requires a record".into(),
+                            ));
+                        };
+                        slot = fields
+                            .get_mut(index as usize)
+                            .ok_or_else(|| PilotTrap::Unsupported("invalid field path".into()))?;
                     }
+                    *slot = v;
                 }
                 IrStmt::SliceLoad {
                     dst,
@@ -368,18 +406,31 @@ impl<'a> PilotState<'a> {
                 } => {
                     // ALWAYS check bounds regardless of `unchecked` flag!
                     let idx = self.eval_int_traced(index, f, env)?;
-                    let val = match &env[slice.0 as usize] {
-                        Val::Slice(v) => {
-                            if idx < 0 || (idx as usize) >= v.len() {
+                    let val = match env[slice.0 as usize].slice() {
+                        Some(SliceRef::Values(v)) => {
+                            if idx < 0 || idx >= v.len() as i128 {
                                 self.last_trap_site = Some(*site_id);
                                 return Err(PilotTrap::Bounds {
                                     detail: format!("slice.at({idx}) out of bounds (len={})", v.len()),
                                 });
                             }
-                            v[idx as usize].clone()
+                            let mut item = v[idx as usize].clone();
+                            // @ref LLP 0043.025.003#across-a-call — translate a
+                            // loaded copy directly from its original module.
+                            if let Val::View(view) = &env[slice.0 as usize]
+                                && let Some((home, row)) = view.row_origin
+                            {
+                                let origin = self.program_modules.and_then(|ms| ms.get(home))
+                                    .ok_or_else(|| PilotTrap::Unsupported("missing row origin".into()))?;
+                                eval_builtins::cross_record(
+                                    &mut item, origin, Ty::Record(row),
+                                    self.module, f.locals[dst.0 as usize].ty,
+                                )?;
+                            }
+                            item
                         }
-                        Val::Bytes(b) => {
-                            if idx < 0 || (idx as usize) >= b.len() {
+                        Some(SliceRef::Bytes(b)) => {
+                            if idx < 0 || idx >= b.len() as i128 {
                                 self.last_trap_site = Some(*site_id);
                                 return Err(PilotTrap::Bounds {
                                     detail: format!("bytes.at({idx}) out of bounds (len={})", b.len()),
@@ -387,8 +438,8 @@ impl<'a> PilotState<'a> {
                             }
                             Val::Int(b[idx as usize] as i128)
                         }
-                        other => {
-                            return Err(PilotTrap::Unsupported(format!("slice load on {other:?}")));
+                        None => {
+                            return Err(PilotTrap::Unsupported("slice load on a non-slice".into()));
                         }
                     };
                     if self.is_tracked_local(f, *dst) {
@@ -406,14 +457,15 @@ impl<'a> PilotState<'a> {
                     ..
                 } => {
                     let idx = self.eval_int_traced(index, f, env)?;
+                    env[slice.0 as usize].make_owned();
                     match &env[slice.0 as usize] {
-                        Val::Slice(arr) if idx < 0 || (idx as usize) >= arr.len() => {
+                        Val::Slice(arr) if idx < 0 || idx >= arr.len() as i128 => {
                             self.last_trap_site = Some(*site_id);
                             return Err(PilotTrap::Bounds {
                                 detail: format!("slice.set({idx}) out of bounds (len={})", arr.len()),
                             });
                         }
-                        Val::Bytes(arr) if idx < 0 || (idx as usize) >= arr.len() => {
+                        Val::Bytes(arr) if idx < 0 || idx >= arr.len() as i128 => {
                             self.last_trap_site = Some(*site_id);
                             return Err(PilotTrap::Bounds {
                                 detail: format!("bytes.set({idx}) out of bounds (len={})", arr.len()),
@@ -438,7 +490,7 @@ impl<'a> PilotState<'a> {
                         }
                         _ => unreachable!(),
                     }
-                    Self::sync_view_to_root(*slice, env, aliases);
+                    slice_views::writeback(*slice, f, env, aliases, Some(idx as usize))?;
                 }
                 IrStmt::SliceTail {
                     dst,
@@ -447,73 +499,59 @@ impl<'a> PilotState<'a> {
                     writable,
                     site_id,
                     ..
-                } => {
-                    let o = self.eval_int_traced(off, f, env)?;
-                    let (sub, new_len) = match &env[slice.0 as usize] {
-                        Val::Bytes(b) => {
-                            if o < 0 || (o as usize) > b.len() {
-                                self.last_trap_site = Some(*site_id);
-                                return Err(PilotTrap::Bounds {
-                                    detail: format!("slice.tail({o}) out of bounds (len={})", b.len()),
-                                });
-                            }
-                            let sl = b[o as usize..].to_vec();
-                            let nl = sl.len();
-                            (Val::Bytes(sl), nl)
-                        }
-                        Val::Slice(v) => {
-                            if o < 0 || (o as usize) > v.len() {
-                                self.last_trap_site = Some(*site_id);
-                                return Err(PilotTrap::Bounds {
-                                    detail: format!("slice.tail({o}) out of bounds (len={})", v.len()),
-                                });
-                            }
-                            let sl = v[o as usize..].to_vec();
-                            let nl = sl.len();
-                            (Val::Slice(sl), nl)
-                        }
-                        other => return Err(PilotTrap::Unsupported(format!("slice.tail on {other:?}"))),
-                    };
-                    env[dst.0 as usize] = sub;
-                    if *writable {
-                        aliases.insert(*dst, (*slice, o as usize, new_len));
-                    } else {
-                        aliases.remove(dst);
-                    }
                 }
-                IrStmt::SliceTake {
+                | IrStmt::SliceTake {
                     dst,
                     slice,
-                    len,
+                    len: off,
                     writable,
                     site_id,
                     ..
                 } => {
-                    let l = self.eval_int_traced(len, f, env)?;
-                    let sub = match &env[slice.0 as usize] {
-                        Val::Bytes(b) => {
-                            if l < 0 || (l as usize) > b.len() {
-                                self.last_trap_site = Some(*site_id);
-                                return Err(PilotTrap::Bounds {
-                                    detail: format!("slice.take({l}) out of bounds (len={})", b.len()),
-                                });
-                            }
-                            Val::Bytes(b[..l as usize].to_vec())
-                        }
-                        Val::Slice(v) => {
-                            if l < 0 || (l as usize) > v.len() {
-                                self.last_trap_site = Some(*site_id);
-                                return Err(PilotTrap::Bounds {
-                                    detail: format!("slice.take({l}) out of bounds (len={})", v.len()),
-                                });
-                            }
-                            Val::Slice(v[..l as usize].to_vec())
-                        }
-                        other => return Err(PilotTrap::Unsupported(format!("slice.take on {other:?}"))),
-                    };
-                    env[dst.0 as usize] = sub;
+                    let at = self.eval_int_traced(off, f, env)?;
+                    let tail = matches!(s, IrStmt::SliceTail { .. });
+                    let value = env[slice.0 as usize].window(at, tail).map_err(|t| {
+                        self.last_trap_site = Some(*site_id);
+                        t
+                    })?;
                     if *writable {
-                        aliases.insert(*dst, (*slice, 0, l as usize));
+                        let len = value.slice().unwrap().len();
+                        aliases.insert(
+                            *dst,
+                            ViewParent {
+                                parent: *slice,
+                                field: None,
+                                offset: if tail { at as usize } else { 0 },
+                                len,
+                            },
+                        );
+                    } else {
+                        aliases.remove(dst);
+                    }
+                    env[dst.0 as usize] = value;
+                }
+                IrStmt::ArenaAsSlice {
+                    dst,
+                    arena,
+                    writable,
+                    ..
+                } => {
+                    let bytes = env[arena.0 as usize].arena_bytes()?;
+                    let len = bytes.len();
+                    if self.is_tracked_len(f, *dst) && !self.is_tracked_len(f, *arena) {
+                        self.record_int(len as i128);
+                    }
+                    env[dst.0 as usize] = Val::Bytes(bytes);
+                    if *writable {
+                        aliases.insert(
+                            *dst,
+                            ViewParent {
+                                parent: *arena,
+                                field: None,
+                                offset: 0,
+                                len,
+                            },
+                        );
                     } else {
                         aliases.remove(dst);
                     }
@@ -521,18 +559,38 @@ impl<'a> PilotState<'a> {
                 IrStmt::FixedAsSlice {
                     dst,
                     array,
+                    field,
                     writable,
                     ..
                 } => {
-                    let v = env[array.0 as usize].clone();
-                    let len = match &v {
-                        Val::Bytes(b) => b.len(),
-                        Val::Slice(s) => s.len(),
-                        _ => 0,
-                    };
-                    env[dst.0 as usize] = v;
+                    let invalid =
+                        || PilotTrap::Unsupported("invalid fixed array projection".into());
+                    let len = s
+                        .fixed_view_len(&f.locals, &self.module.records)
+                        .ok_or_else(invalid)? as usize;
+                    let value = slice_views::project(&mut env[array.0 as usize], *field)?;
+                    if value.slice().is_none_or(|v| v.len() != len) {
+                        return Err(invalid());
+                    }
+                    // @ref LLP 0043.025.011#after-review — row edits cross
+                    // modules as owned buffers. A previous shared loan may
+                    // still have a snapshot. Only writeback updates the root.
+                    value.share();
+                    let mut view = value.clone();
+                    if *writable && matches!(f.locals[dst.0 as usize].ty, Ty::RowEdit(_)) {
+                        view.make_owned();
+                    }
+                    env[dst.0 as usize] = view;
                     if *writable {
-                        aliases.insert(*dst, (*array, 0, len));
+                        aliases.insert(
+                            *dst,
+                            ViewParent {
+                                parent: *array,
+                                field: *field,
+                                offset: 0,
+                                len,
+                            },
+                        );
                     } else {
                         aliases.remove(dst);
                     }
@@ -546,8 +604,8 @@ impl<'a> PilotState<'a> {
                     ..
                 } => {
                     let idx = self.eval_int_traced(index, f, env)?;
-                    let eq = match &env[slice.0 as usize] {
-                        Val::Bytes(b) => {
+                    let eq = match env[slice.0 as usize].bytes() {
+                        Some(b) => {
                             let end = idx.checked_add(needle.len() as i128).unwrap_or(i128::MAX);
                             if idx < 0 || end > b.len() as i128 {
                                 self.last_trap_site = Some(*site_id);
@@ -561,7 +619,7 @@ impl<'a> PilotState<'a> {
                             }
                             &b[idx as usize..end as usize] == needle.as_slice()
                         }
-                        _ => false,
+                        _ => return Err(PilotTrap::Unsupported("eq_at requires bytes".into())),
                     };
                     env[dst.0 as usize] = Val::Bool(eq);
                 }
@@ -613,14 +671,25 @@ impl<'a> PilotState<'a> {
                 }
                 IrStmt::While {
                     cond,
+                    guard_len,
                     invariants,
                     body,
                     ..
                 } => {
+                    // @ref LLP 0041#invariants-on-dynamic-loops — evaluate
+                    // dynamic reads once and skip the check on a false guard.
+                    let (guard, body) = body.split_at(*guard_len);
                     loop {
                         let b = self.eval_cond_traced(cond, f, env)?;
                         if !b {
                             break;
+                        }
+                        if !guard.is_empty() {
+                            match self.exec_stmts(guard, f, env, aliases)? {
+                                Flow::Next => {}
+                                Flow::Break => break,
+                                other => return Ok(other),
+                            }
                         }
                         self.charge_fuel()?;
                         for inv in invariants {
@@ -650,29 +719,59 @@ impl<'a> PilotState<'a> {
                     other => return Ok(other),
                 },
                 IrStmt::Match {
-                    scrutinee, arms, ..
+                    scrutinee,
+                    sum,
+                    arms,
+                    ..
                 } => {
-                    let sv = self.eval_pure(scrutinee, f, env, None)?;
-                    for arm in arms {
-                        let matched = match (&sv, arm.variant) {
-                            (_, None) => true,
-                            (Val::Sum(_, tag, fields), Some(vt)) if *tag == vt => {
-                                for (i, &bid) in arm.bindings.iter().enumerate() {
-                                    if let Some(fv) = fields.get(i) {
-                                        env[bid.0 as usize] = fv.clone();
-                                    }
-                                }
-                                true
-                            }
-                            _ => false,
-                        };
-                        if matched {
-                            let flow = self.exec_stmts(&arm.body, f, env, aliases)?;
-                            if !matches!(flow, Flow::Next) {
-                                return Ok(flow);
-                            }
-                            break;
+                    // @ref LLP 0043.012#second-revision — same invalid-tag trap as
+                    // the C switch, and one oracle choice per tested arm.
+                    let sv = if self.trace.is_some() && trace_sched::expr_has_trap_site(scrutinee) {
+                        self.eval_pure_traced(scrutinee, f, env)?
+                    } else {
+                        self.eval_pure(scrutinee, f, env, None)?
+                    };
+                    let invalid = || PilotTrap::ContractViolation {
+                        kind: "match",
+                        detail: "invalid sum value or missing case".into(),
+                    };
+                    let Val::Sum(id, tag, fields) = sv else {
+                        return Err(invalid());
+                    };
+                    // Beam module-local IDs can be renumbered across an import.
+                    if self.module.closed_calls && id != *sum {
+                        return Err(invalid());
+                    }
+                    let arm = arms
+                        .iter()
+                        .find(|arm| {
+                            let matched = arm.variant.is_none_or(|expected| expected == tag);
+                            self.record_bool(matched);
+                            matched
+                        })
+                        .ok_or_else(invalid)?;
+                    if arm.variant.is_some() {
+                        let variant = self
+                            .module
+                            .sum(*sum)
+                            .variants
+                            .get(tag as usize)
+                            .ok_or_else(invalid)?;
+                        if fields.len() != variant.fields.len() || arm.bindings.len() > fields.len()
+                        {
+                            return Err(invalid());
                         }
+                    }
+                    for (&bid, field) in arm.bindings.iter().zip(fields) {
+                        let slot = env.get_mut(bid.0 as usize).ok_or_else(invalid)?;
+                        if self.trace.is_some() && self.is_tracked_local(f, bid) {
+                            self.record_int(Self::val_to_trace_int(&field));
+                        }
+                        *slot = field;
+                    }
+                    let flow = self.exec_stmts(&arm.body, f, env, aliases)?;
+                    if !matches!(flow, Flow::Next) {
+                        return Ok(flow);
                     }
                 }
                 IrStmt::SwitchInt {
@@ -783,8 +882,8 @@ impl<'a> PilotState<'a> {
                 } => {
                     let idx = self.eval_int_traced(index, f, env)?;
                     let w = *width as i128;
-                    let val = match &env[slice.0 as usize] {
-                        Val::Bytes(b) => {
+                    let val = match env[slice.0 as usize].bytes() {
+                        Some(b) => {
                             let end = idx.checked_add(w).unwrap_or(i128::MAX);
                             if idx < 0 || end > b.len() as i128 {
                                 self.last_trap_site = Some(*site_id);
@@ -823,7 +922,7 @@ impl<'a> PilotState<'a> {
                 | IrStmt::V128AllAscii { .. }
                 | IrStmt::ArenaNew { .. }
                 | IrStmt::ArenaPush { .. }
-                | IrStmt::ArenaClear { .. }
+                | IrStmt::ArenaPop { .. } | IrStmt::ArenaClear { .. }
                 | IrStmt::ArenaFill { .. }
                 | IrStmt::ArenaGet { .. }
                 | IrStmt::ArenaSet { .. }
@@ -844,32 +943,6 @@ impl<'a> PilotState<'a> {
             }
         }
         Ok(Flow::Next)
-    }
-
-    fn default_val_for_ty(&self, ty: Ty) -> Val {
-        match ty {
-            Ty::Scalar(ScalarTy::Bool) => Val::Bool(false),
-            Ty::Scalar(ScalarTy::F32 | ScalarTy::F64) => Val::Float(0.0),
-            Ty::Scalar(ScalarTy::Unit) => Val::Unit,
-            Ty::Scalar(_) => Val::Int(0),
-            Ty::Record(rid) => {
-                let r = self.module.record(rid);
-                Val::Record(
-                    rid,
-                    r.fields.iter().map(|f| self.default_val_for_ty(f.ty)).collect(),
-                )
-            }
-            Ty::FixedArray { elem, len } => {
-                if elem == ScalarTy::U8 {
-                    Val::Bytes(vec![0u8; len as usize])
-                } else {
-                    Val::Slice(vec![self.default_val_for_ty(Ty::Scalar(elem)); len as usize])
-                }
-            }
-            Ty::V128U8 => Val::V128([0u8; 16]),
-            Ty::V256U8 => Val::V256([0u8; 32]),
-            _ => Val::Unit,
-        }
     }
 
     pub(crate) fn eval_int(&mut self, expr: &PureExpr, f: &IrFunction, env: &[Val]) -> Result<i128, PilotTrap> {

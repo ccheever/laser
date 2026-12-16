@@ -1,0 +1,6 @@
+from "lines.lsrk" import breaks, trailing
+
+pub fn main(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	return breaks(data:)+trailing(data:)

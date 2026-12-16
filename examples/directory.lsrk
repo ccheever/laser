@@ -1,0 +1,363 @@
+// Exact3 layout/api/src/pages.rs, PageIndex. The owner holds plain slots.
+// Build with --owner Directory --paged for bounded tail reclamation.
+// @ref LLP 0034.000#where-this-grows — the provider owns every block.
+const NONE: u32=4294967295
+const LEAF: u32=128
+
+record Link:
+	hi: u64
+	lo: u64
+	parent: u32
+	shift: u32
+	left: u32
+	right: u32
+
+record Tree:
+	root: u32
+	entries: u32
+
+fn side(hi, lo: u64, bit: u32) -> bool:
+	facets no_gc
+	if bit<64: return ((lo>>bit)&as_u64(1))!=0
+	return ((hi>>(bit&63))&as_u64(1))!=0
+
+// Stop just above a new split or at a leaf. A path tests at most 128 bits.
+fn descend(nodes: Arena[Link], root: u32, hi, lo: u64, stop: u32) -> u32:
+	facets no_gc, fuel
+	var p=root
+	for i in 0..<128:
+		let node=nodes.at(p)
+		if node.shift==LEAF or node.shift<stop: return p
+		p=node.left
+		if side(hi: hi, lo: lo, bit: node.shift): p=node.right
+	return p
+
+fn locate(nodes: Arena[Link], root: u32, hi, lo: u64) -> u32:
+	facets no_gc, fuel
+	if root==NONE: return NONE
+	let p=descend(nodes: nodes, root: root, hi: hi, lo: lo, stop: 0)
+	let node=nodes.at(p)
+	if node.hi==hi and node.lo==lo: return p
+	return NONE
+
+fn lookup(nodes: Arena[Link], root: u32, hi, lo: u64) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	let p=locate(nodes: nodes, root: root, hi: hi, lo: lo)
+	if p==NONE: return NONE
+	let leaf=nodes.at(p)
+	return leaf.left
+
+fn update(edit nodes: Arena[Link], root: u32, hi, lo: u64, slot: u32) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if slot==NONE: return false
+	let p=locate(nodes: nodes, root: root, hi: hi, lo: lo)
+	if p==NONE: return false
+	var leaf=nodes.at(p)
+	leaf.left=slot
+	nodes[p]=leaf
+	return true
+
+fn reparent(edit nodes: Arena[Link], index, parent: u32) -> bool:
+	facets no_gc
+	var child=nodes.at(index)
+	child.parent=parent
+	nodes[index]=child
+	return true
+
+fn redirect(edit nodes: Arena[Link], root, parent, old, fresh: u32) -> u32:
+	facets no_gc
+	if parent==NONE: return fresh
+	var branch=nodes.at(parent)
+	if branch.left==old:
+		branch.left=fresh
+	else:
+		branch.right=fresh
+	nodes[parent]=branch
+	return root
+
+// The caller reserves capacity first. Refuse duplicates and a full loan
+// before changing a single link. A leaf holds its slot in the left field.
+fn insert(edit nodes: Arena[Link], edit tree: Tree, hi, lo: u64, slot: u32) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if slot==NONE: return false
+	let next=tree.entries
+	if next>=nodes.len: return false
+	if tree.root==NONE:
+		nodes[0]=Link(hi: hi, lo: lo, parent: NONE, shift: LEAF, left: slot, right: NONE)
+		tree=Tree(root: 0, entries: 1)
+		return true
+	if nodes.len-next<2: return false
+	let at=descend(nodes: nodes, root: tree.root, hi: hi, lo: lo, stop: 0)
+	let found=nodes.at(at)
+	if hi==found.hi and lo==found.lo: return false
+	var bit: u32=0
+	if hi!=found.hi:
+		bit=127-clz64(hi^found.hi)
+	else:
+		bit=63-clz64(lo^found.lo)
+	let p=descend(nodes: nodes, root: tree.root, hi: hi, lo: lo, stop: bit)
+	let child=nodes.at(p)
+	let parent=child.parent
+	let branch=next+1
+	var left=next
+	var right=p
+	if side(hi: hi, lo: lo, bit: bit):
+		left=p
+		right=next
+	nodes[next]=Link(hi: hi, lo: lo, parent: branch, shift: LEAF, left: slot, right: NONE)
+	nodes[branch]=Link(hi: 0, lo: 0, parent: parent, shift: bit, left: left, right: right)
+	let changed=reparent(edit nodes: nodes, index: p, parent: branch)
+	let root=redirect(edit nodes: nodes, root: tree.root, parent: parent, old: p, fresh: branch)
+	tree=Tree(root: root, entries: next+2)
+	return true
+
+fn compact(edit nodes: Arena[Link], root, last, dead: u32) -> u32:
+	facets no_gc
+	if last==dead: return root
+	let moved=nodes.at(last)
+	nodes[dead]=moved
+	if moved.shift!=LEAF:
+		let a=reparent(edit nodes: nodes, index: moved.left, parent: dead)
+		let b=reparent(edit nodes: nodes, index: moved.right, parent: dead)
+	return redirect(edit nodes: nodes, root: root, parent: moved.parent, old: last, fresh: dead)
+
+fn remove(edit nodes: Arena[Link], edit tree: Tree, hi, lo: u64) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	let p=locate(nodes: nodes, root: tree.root, hi: hi, lo: lo)
+	if p==NONE: return false
+	let leaf=nodes.at(p)
+	let parent=leaf.parent
+	if parent==NONE:
+		tree=Tree(root: NONE, entries: 0)
+		return true
+	let branch=nodes.at(parent)
+	var sibling=branch.left
+	if sibling==p: sibling=branch.right
+	let changed=reparent(edit nodes: nodes, index: sibling, parent: branch.parent)
+	let root=redirect(edit nodes: nodes, root: tree.root, parent: branch.parent, old: parent, fresh: sibling)
+	// Moving the tail must never move the other dead node.
+	var high=p
+	var low=parent
+	if high<low:
+		high=parent
+		low=p
+	let first=compact(edit nodes: nodes, root: root, last: tree.entries-1, dead: high)
+	let second=compact(edit nodes: nodes, root: first, last: tree.entries-2, dead: low)
+	tree=Tree(root: second, entries: tree.entries-2)
+	return true
+
+// The active window starts on a block boundary. Its 64 descriptors form
+// a ring. A completely drained interior block gives up its physical cells.
+record Window:
+	base: u64
+	end: u64
+
+record Chunk:
+	block: u32
+	live: u32
+
+record Cell:
+	slot: u32
+
+fn ring(number: u64) -> u32:
+	facets no_gc
+	return as_u32((number>>8)&as_u64(63))
+
+fn offset(number: u64) -> u32:
+	facets no_gc
+	return as_u32(number&as_u64(255))
+
+fn trim(edit links: Arena[Link], size: u32) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	while links.len>size:
+		invariant links.len>=size
+		links.pop()
+	return true
+
+// Make every allocation before changing any live link. One leaf starts
+// the tree. Each later insertion adds a leaf and a branch.
+fn reserve(edit links: Arena[Link], count: u32) -> bool:
+	facets no_gc, fuel
+	let start=links.len
+	if count==0: return true
+	if count>256: return false
+	var needed=count*2
+	if start==0: needed=needed-1
+	let empty=Link(hi: 0, lo: 0, parent: NONE, shift: LEAF, left: NONE, right: NONE)
+	for i in 0..<needed:
+		if not links.push(empty):
+			let reset=trim(edit links: links, size: start)
+			return false
+	return true
+
+fn skip_empty(chunks: Arena[Chunk], start, end: u64) -> u64:
+	facets no_gc, fuel
+	var base=start
+	for i in 0..<64:
+		if base>=end: return base
+		let c=chunks.at(ring(number: base))
+		if c.block!=NONE: return base
+		base+=256
+	return base
+
+// Reuse the first block as the new tail. Its ring position stays the same.
+// The sparse keys and the dense window are disjoint by construction.
+fn demote(edit links: Arena[Link], edit tree: Tree, edit chunks: Arena[Chunk], edit cells: Arena[Cell], edit w: Window, slot: u32) -> bool:
+	facets no_gc, fuel
+	let index=ring(number: w.base)
+	let front=chunks.at(index)
+	if not reserve(edit links: links, count: front.live): return false
+	let start=front.block*256
+	for i in 0..<256:
+		let cell=cells.at(start+i)
+		if cell.slot!=NONE:
+			let saved=insert(edit nodes: links, edit tree: tree, hi: 0, lo: w.base+as_u64(i), slot: cell.slot)
+			cells[start+i]=Cell(slot: NONE)
+	cells[start]=Cell(slot: slot)
+	chunks[index]=Chunk(block: front.block, live: 1)
+	let next=skip_empty(chunks: chunks, start: w.base+256, end: w.end)
+	w=Window(base: next, end: w.end+1)
+	return true
+
+// The very first block grows from four cells. After it fills, every
+// physical block has 256 initialized cells so holes can be compacted.
+fn place(edit chunks: Arena[Chunk], edit cells: Arena[Cell], number: u64, slot: u32, append: bool) -> bool:
+	facets no_gc, fuel
+	let index=ring(number: number)
+	let old=chunks.len
+	while chunks.len<=index:
+		invariant chunks.len<=64
+		if not chunks.push(Chunk(block: NONE, live: 0)): return false
+	let chunk=chunks.at(index)
+	var block=chunk.block
+	if block==NONE:
+		let start=cells.len
+		block=start/256
+		var need: u32=256
+		if start==0 and append: need=1
+		for i in 0..<need:
+			if not cells.push(Cell(slot: NONE)):
+				while cells.len>start:
+					invariant cells.len>=start
+					cells.pop()
+				while chunks.len>old:
+					invariant chunks.len>=old
+					chunks.pop()
+				return false
+	let at=block*256+offset(number: number)
+	if at==cells.len:
+		if not cells.push(Cell(slot: slot)): return false
+	else:
+		let prev=cells.at(at)
+		if prev.slot!=NONE: return false
+		cells[at]=Cell(slot: slot)
+	chunks[index]=Chunk(block: block, live: chunk.live+1)
+	return true
+
+// Move only slot numbers. Payloads stay put. The metadata scan is bounded
+// by the number of dense blocks even when the sparse index is very large.
+fn release_block(edit chunks: Arena[Chunk], edit cells: Arena[Cell], index, block: u32) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	let last=cells.len/256-1
+	if block!=last:
+		for i in 0..<chunks.len:
+			let moved=chunks.at(i)
+			if moved.block==last:
+				chunks[i]=Chunk(block: block, live: moved.live)
+				break
+		for i in 0..<256:
+			let v=cells.at(last*256+i)
+			cells[block*256+i]=v
+	for i in 0..<256:
+		cells.pop()
+	chunks[index]=Chunk(block: NONE, live: 0)
+	return true
+
+owner Directory:
+	links: Arena[Link]=arena_new(0)
+	chunks: Arena[Chunk]=arena_new(0)
+	cells: Arena[Cell]=arena_new(0)
+	tree: Tree=Tree(root: 4294967295, entries: 0)
+	w: Window=Window(base: 0, end: 0)
+
+	fn get(hi: u64, lo: u64) -> u32:
+		facets no_gc, fuel
+		certify no_alloc
+		if hi==0 and lo>=w.base and lo<w.end:
+			// Block zero cannot move until removing it advances the window.
+			if w.base==0 and lo<256:
+				let first_cell=cells.at(as_u32(lo))
+				return first_cell.slot
+			let c=chunks.at(ring(number: lo))
+			if c.block==NONE: return NONE
+			let cell=cells.at(c.block*256+offset(number: lo))
+			return cell.slot
+		return lookup(nodes: links, root: tree.root, hi: hi, lo: lo)
+
+	fn put(hi: u64, lo: u64, slot: u32) -> bool:
+		facets no_gc, fuel
+		if slot==NONE: return false
+		if hi==0 and lo>=w.base and lo<w.end:
+			return place(edit chunks: chunks, edit cells: cells, number: lo, slot: slot, append: false)
+		if hi==0 and lo==w.end and lo<18446744073709551615:
+			if tree.root!=NONE:
+				let found=lookup(nodes: links, root: tree.root, hi: hi, lo: lo)
+				if found!=NONE: return false
+			if w.end-w.base==16384:
+				return demote(edit links: links, edit tree: tree, edit chunks: chunks, edit cells: cells, edit w: w, slot: slot)
+			if not place(edit chunks: chunks, edit cells: cells, number: lo, slot: slot, append: true): return false
+			w.end=w.end+1
+			return true
+		if not reserve(edit links: links, count: 1): return false
+		let added=insert(edit nodes: links, edit tree: tree, hi: hi, lo: lo, slot: slot)
+		if not added:
+			let reset=trim(edit links: links, size: tree.entries)
+		return added
+
+	fn replace(hi: u64, lo: u64, slot: u32) -> bool:
+		facets no_gc, fuel
+		certify no_alloc
+		if slot==NONE: return false
+		if hi==0 and lo>=w.base and lo<w.end:
+			let c=chunks.at(ring(number: lo))
+			if c.block==NONE: return false
+			let i=c.block*256+offset(number: lo)
+			let prev=cells.at(i)
+			if prev.slot==NONE: return false
+			cells[i]=Cell(slot: slot)
+			return true
+		return update(edit nodes: links, root: tree.root, hi: hi, lo: lo, slot: slot)
+
+	fn erase(hi: u64, lo: u64) -> bool:
+		facets no_gc, fuel
+		certify no_alloc
+		if hi==0 and lo>=w.base and lo<w.end:
+			let i=ring(number: lo)
+			let c=chunks.at(i)
+			if c.block==NONE: return false
+			let at=c.block*256+offset(number: lo)
+			let v=cells.at(at)
+			if v.slot==NONE: return false
+			cells[at]=Cell(slot: NONE)
+			if c.live==1 and (lo>>8)<(w.end>>8):
+				let dropped=release_block(edit chunks: chunks, edit cells: cells, index: i, block: c.block)
+				w.base=skip_empty(chunks: chunks, start: w.base, end: w.end)
+			else:
+				chunks[i]=Chunk(block: c.block, live: c.live-1)
+			return true
+		if not remove(edit nodes: links, edit tree: tree, hi: hi, lo: lo): return false
+		return trim(edit links: links, size: tree.entries)
+
+	fn first() -> u64:
+		facets no_gc
+		return w.base>>8
+
+	fn end_page() -> u64:
+		facets no_gc
+		return w.end

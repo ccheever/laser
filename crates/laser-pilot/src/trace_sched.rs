@@ -60,7 +60,7 @@ impl<'a> PilotState<'a> {
                 .unwrap_or(false);
         }
         let l = &f.locals[lid.0 as usize];
-        l.ty.is_int() && !l.name.starts_with("__t")
+        l.ty.is_int() && !l.is_temp
     }
 
     pub(crate) fn is_tracked_len(&self, f: &IrFunction, lid: LocalId) -> bool {
@@ -73,13 +73,14 @@ impl<'a> PilotState<'a> {
         matches!(
             f.locals[lid.0 as usize].ty,
             Ty::Slice { .. }
-                | Ty::SlabView(_)
+                | Ty::SlabView(_) | Ty::RowEdit(_)
                 | Ty::FrameBuffer(_)
                 | Ty::Arena(_)
                 | Ty::ArenaScalar(_)
                 | Ty::ArenaHandle(_)
                 | Ty::Pool(_)
                 | Ty::FixedArray { .. }
+                | Ty::FixedRows { .. }
         )
     }
 
@@ -88,6 +89,7 @@ impl<'a> PilotState<'a> {
             Val::Int(n) => *n,
             Val::Bool(b) => if *b { 1 } else { 0 },
             Val::Float(x) => x.to_bits() as i128,
+            Val::View(v) => v.len() as i128,
             Val::Bytes(b) => b.len() as i128,
             Val::Slice(s) => s.len() as i128,
             Val::Arena { items, .. } => items.len() as i128,

@@ -1,0 +1,87 @@
+// @ref LLP 0038#general-glyph-emission — all loans expire before
+// advancing the owning iterator. Consume only the current charge.
+#[cfg(test)]
+use super::Glyph;
+use super::{FontId, LayoutUnit, PlacedGlyph};
+#[cfg(exact_core_no_std)]
+use crate::no_std_prelude::*;
+use core::ops::Range;
+
+pub(super) const WINDOW: usize = 16;
+
+pub(super) struct SlotOutput<'a> {
+    pub glyphs: &'a mut super::slot_glyphs::Pending,
+    pub source: &'a Range<usize>,
+    pub font: FontId,
+    pub baseline: LayoutUnit,
+    pub expansion: f64,
+    pub edge: Option<f64>,
+}
+
+impl SlotOutput<'_> {
+    pub(super) fn append(
+        self,
+        out: &mut Vec<PlacedGlyph>,
+        pen: &mut f64,
+        gap_after: &mut f64,
+        x: f64,
+        steps: usize,
+    ) -> usize {
+        let n = self.glyphs.len().min(steps).min(WINDOW);
+        let finish = n == self.glyphs.len();
+        let mut positions = [0; WINDOW];
+        let value = laser_line::emit_glyphs(
+            &self.glyphs.as_slice()[..n],
+            &mut positions[..n],
+            *pen,
+            self.expansion,
+            self.edge.unwrap_or(0.),
+            x,
+            self.edge.is_some(),
+            finish,
+        )
+        .expect("bounded slot and disjoint scratch");
+        assert_eq!(value.valid, 1, "undefined slot position or corrected end");
+        for &position in &positions[..n] {
+            let mut glyph = self.glyphs.next().expect("borrowed prefix");
+            if self.glyphs.len() == 0 {
+                glyph.advance = value.advance;
+                *gap_after = value.gap;
+            }
+            out.push(PlacedGlyph {
+                glyph,
+                source: self.source.clone(),
+                font: self.font,
+                baseline: self.baseline,
+                inline: LayoutUnit::from_raw(position),
+            });
+        }
+        *pen = value.pen;
+        n
+    }
+}
+
+pub(super) fn edges(
+    pen: f64,
+    available: f64,
+    leading: f64,
+    share: f64,
+    count: usize,
+    split: bool,
+    rtl: bool,
+) -> [f64; 2] {
+    let s = laser_line::snap_edges(pen, available, leading, share, count as f64, split, rtl)
+        .expect("scalar justification");
+    assert_eq!(s.valid, 1, "undefined justification width");
+    [s.first, s.end]
+}
+
+pub(super) fn clip(at: usize, hyphen: usize, source: usize, end: usize) -> usize {
+    laser_line::clip_hyphen(at as u64, hyphen as u64, source as u64, end as u64)
+        .expect("scalar source bounds") as usize
+}
+
+#[cfg(test)]
+mod tests {
+    include!("emission_tests.rs.in");
+}

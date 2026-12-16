@@ -1,0 +1,263 @@
+// @ref LLP 0040#flex-distribution — a credit covers one row or one
+// pass boundary, even when the row is frozen. No loan survives a pause.
+const INITIAL: u32=0
+const WEIGHTS: u32=1
+const SHARES: u32=2
+const FREEZE: u32=3
+const DONE: u32=4
+
+record FlexRound:
+	index: u64
+	capacity: i64
+	initial: i64
+	free: i64
+	remaining: i64
+	violations: i64
+	factors: f64
+	weights: f64
+	active: u64
+	phase: u32
+	growing: u32
+
+record FlexTarget:
+	through: f64
+	sign: i32
+	base: i32
+	low: i32
+	high: i32
+	grow: f32
+	shrink: f32
+	size: i32
+	frozen: u32
+
+// @ref LLP 0038.002#widening — preserve subnormals. Only positive
+// infinity is clipped to the largest finite binary32 factor.
+@export_abi
+fn flex_factor(v: f32) -> f64:
+	facets no_gc
+	let n=f32_to_f64(v)
+	if not (n>0.0): return 0.0
+	let limit=f64_from_bits(0x47efffffe0000000)
+	if n>limit: return limit
+	return n
+
+@export_abi
+fn flex_clamp(raw: i64, low, high: i32) -> i32:
+	facets no_gc
+	var n=raw
+	if n>as_i64(high): n=as_i64(high)
+	if n<as_i64(low): n=as_i64(low)
+	if n<0: return 0
+	return as_i32(n)
+
+// Multiply by the rounded ratio. Reassociating this product or
+// subtracting the weights already served changes half-unit ties.
+@export_abi
+fn flex_share(remaining: i64, weight, through: f64) -> i64:
+	facets no_gc
+	if weight==0.0: return 0
+	let ratio=weight/through
+	return f64_to_i64_sat(f64_round(i64_to_f64(remaining)*ratio))
+
+@export_abi
+fn flex_start(capacity: i64, growing: bool) -> FlexRound:
+	facets no_gc
+	var grow: u32=0
+	if growing: grow=1
+	return FlexRound(index: 0, capacity:, initial: capacity, free: 0, remaining: 0, violations: 0, factors: 0.0, weights: 0.0, active: 0, phase: INITIAL, growing: grow)
+
+fn flex_weight(t: FlexTarget, growing: bool) -> f64:
+	facets no_gc
+	if growing: return flex_factor(v: t.grow)
+	if t.base<=0: return 0.0
+	return flex_factor(v: t.shrink)*i32_to_f64(t.base)
+
+// Match the optimized solver's signed abs comparison. The single
+// unrepresentable magnitude remains MIN on that path. Checked Rust
+// panics on this outlier. Keep overflow checks on the actual sums.
+fn release_abs(n: i64) -> i64:
+	facets no_gc
+	if n>=0: return n
+	return as_i64(0)-%n
+
+@export_abi
+fn flex_boundary(edit s: FlexRound, count: u64) -> u32:
+	facets no_gc
+	certify no_alloc
+	// Zero rejects the request, one continues and two completes.
+	if s.index!=count or s.phase>FREEZE or s.growing>1 or s.active>count: return 0
+	s.index=0
+	if s.phase==WEIGHTS:
+		if s.active==0 or count==0:
+			s.phase=DONE
+			return 2
+		if s.factors<1.0:
+			let part=f64_to_i64_sat(i64_to_f64(s.initial)*s.factors)
+			if release_abs(n: part)<release_abs(n: s.free): s.free=part
+		s.remaining=s.free
+		s.phase=SHARES
+		s.index=count-1
+		return 1
+	if s.phase==SHARES:
+		if s.violations==0:
+			s.phase=DONE
+			return 2
+		s.phase=FREEZE
+		return 1
+	s.phase=WEIGHTS
+	s.weights=0.0
+	s.free=s.capacity
+	s.factors=0.0
+	s.violations=0
+	s.active=0
+	return 1
+
+// A failed native call has no portable output. Report anticipated
+// arithmetic failures as ordinary results. Comparisons below use the
+// signs of both inputs and of the wrapped result, including MIN.
+fn bad_sub(left, right, result: i64) -> bool:
+	facets no_gc
+	certify no_trap
+	return (left<0)!=(right<0) and (left<0)!=(result<0)
+
+fn bad_add(left, right, result: i64) -> bool:
+	facets no_gc
+	certify no_trap
+	return (left<0)==(right<0) and (left<0)!=(result<0)
+
+// The cursor points at the next physical row, or count at each
+// boundary. Only SHARES visits the rows in reverse order.
+fn advance(edit s: FlexRound, edit t: FlexTarget, count: u64, preset: bool) -> u32:
+	facets no_gc
+	certify no_alloc
+	if s.index>=count or s.phase>FREEZE or s.growing>1 or s.active>count: return 0
+	if s.phase==SHARES:
+		var next=count
+		if s.index!=0: next=s.index-1
+		if t.frozen==0:
+			// No edit until every checked integer result for this credit
+			// is available. The caller discards a rejected job.
+			let share=flex_share(remaining: s.remaining, weight: flex_weight(t:, growing: s.growing!=0), through: t.through)
+			let remaining=s.remaining-%share
+			if bad_sub(left: s.remaining, right: share, result: remaining): return 3
+			let raw=as_i64(t.base)+%share
+			if bad_add(left: as_i64(t.base), right: share, result: raw): return 3
+			let size=flex_clamp(raw:, low: t.low, high: t.high)
+			let diff=as_i64(size)-%raw
+			if bad_sub(left: as_i64(size), right: raw, result: diff): return 3
+			let total=s.violations+%diff
+			if bad_add(left: s.violations, right: diff, result: total): return 3
+			s.remaining=remaining
+			t.size=size
+			t.sign=0
+			if diff>0: t.sign=1
+			if diff<0: t.sign=-1
+			s.violations=total
+		s.index=next
+		return 1
+	let next=s.index+1
+	if s.phase==FREEZE:
+		let v=t.sign
+		if (v>0 and s.violations>0) or (v<0 and s.violations<0): t.frozen=1
+		s.index=next
+		return 1
+	var value=t.shrink
+	if s.growing!=0: value=t.grow
+	let f=flex_factor(v: value)
+	if s.phase==INITIAL:
+		// A synchronous inline item already has its hypothetical size
+		// after edge subtraction. General targets use the content floor.
+		var hyp=t.size
+		if not preset: hyp=flex_clamp(raw: as_i64(t.base), low: t.low, high: t.high)
+		var frozen: u32=0
+		var size=t.base
+		if f==0.0 or (s.growing!=0 and t.base>hyp) or (s.growing==0 and t.base<hyp):
+			frozen=1
+			size=hyp
+		let next_free=s.initial-%as_i64(size)
+		if bad_sub(left: s.initial, right: as_i64(size), result: next_free): return 3
+		s.initial=next_free
+		t.size=size
+		t.frozen=frozen
+		s.index=next
+		return 1
+	if t.frozen!=0:
+		let next_free=s.free-%as_i64(t.size)
+		if bad_sub(left: s.free, right: as_i64(t.size), result: next_free): return 3
+		s.free=next_free
+	else:
+		if s.active>=count: return 0
+		let active=s.active+1
+		let next_free=s.free-%as_i64(t.base)
+		if bad_sub(left: s.free, right: as_i64(t.base), result: next_free): return 3
+		s.free=next_free
+		s.active=active
+		s.factors=s.factors+f
+		s.weights=s.weights+flex_weight(t:, growing: s.growing!=0)
+		t.through=s.weights
+	s.index=next
+	return 1
+
+@export_abi
+fn flex_step(edit s: FlexRound, edit t: FlexTarget, count: u64, preset: bool) -> bool:
+	facets no_gc
+	certify no_alloc
+	return advance(edit s:, edit t:, count:, preset:)==1
+
+record FlexStack:
+	index: u64
+	remaining: i64
+
+@export_abi
+fn flex_stack(capacity, total: i64, count: u64) -> FlexStack:
+	facets no_gc
+	var free=capacity-total
+	if free<0: free=0
+	return FlexStack(index: count, remaining: free)
+
+// An admitted stack has no clamping passes. Its index names the end
+// of the unserved prefix in CSS order.
+@export_abi
+fn flex_pop(edit stack: FlexStack, base: i32, grow: f32, through: f64) -> i32:
+	facets no_gc
+	if stack.index==0: return 0
+	let next=stack.index-1
+	let share=flex_share(remaining: stack.remaining, weight: flex_factor(v: grow), through:)
+	let size=flex_clamp(raw: as_i64(base)+share, low: 0, high: 2147483647)
+	stack.remaining=stack.remaining-share
+	stack.index=next
+	return size
+
+record FlexProgress:
+	paid: u32
+
+// Only a general line has contiguous FlexTarget rows. A synchronous
+// inline line uses flex_step with its own hypothetical input.
+// Charge before each attempt, as in the frame. Status 0 means
+// invalid state and 3 means overflow. Only normal returns carry
+// meaningful progress. A native trap invalidates every output.
+// The owner must refuse the whole job. Status 1 pauses and 2 finishes.
+@export_abi
+fn flex_run(edit s: FlexRound, edit rows: Slice[FlexTarget], credit: u32, edit progress: FlexProgress) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	progress.paid=0
+	let count=as_u64(rows.len)
+	if s.index>count or s.active>count or s.growing>1: return 0
+	if s.phase==DONE and s.index==0: return 2
+	if s.phase>FREEZE: return 0
+	for i in 0..<credit:
+		progress.paid=i+1
+		let next=s.index
+		if next==count:
+			let status=flex_boundary(edit s:, count:)
+			if status!=1: return status
+		else:
+			if next>=count: return 0
+			let index=as_u32(next)
+			if index>=rows.len: return 0
+			var row=rows[index]
+			let status=advance(edit s:, edit t: row, count:, preset: false)
+			if status!=1: return status
+			rows[index]=row
+	return 1

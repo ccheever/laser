@@ -1,0 +1,198 @@
+// @ref LLP 0038#styled-paragraph-edits — a piece has four u64 words.
+// Source bytes [start, stop), style index and marker. Zero marker means
+// text. The low two marker bits distinguish open, close and other.
+// Only the owner interprets the payload index in the remaining bits.
+const STYLE_OPEN: u64=1
+const STYLE_CLOSE: u64=2
+const STYLE_LIMIT: u64=9223372036854775807
+
+record StyleSplit:
+	first: u32
+	cut: u32
+	end: u32
+	style: u64
+
+// Among edges exactly at the insertion, choose the earliest deepest
+// gap. Downward steps before the first upward step count too.
+fn style_split(pieces: Slice[u64], at: u64) -> StyleSplit:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	var split=StyleSplit(first: 0, cut: 0, end: 0, style: 0)
+	// Bias by the number of rows so a run beginning with closes
+	// cannot underflow. At most that many opens can follow.
+	var depth=pieces.len>>2
+	var best=depth
+	let n=pieces.len>>2
+	for i in 0..<n:
+		let p=i*%4
+		if p>=pieces.len or pieces.len-p<4: break
+		let kind=pieces[p+3]&3
+		if pieces[p]!=at or pieces[p+1]!=at or (kind!=STYLE_OPEN and kind!=STYLE_CLOSE):
+			if split.end!=0: break
+			continue
+		if split.end==0:
+			split.first=p
+			split.cut=p
+			split.style=pieces[p+2]
+		split.end=p+4
+		if kind==STYLE_OPEN: depth=depth+%1
+		else: depth=depth-%1
+		if depth>best:
+			best=depth
+			split.cut=p+4
+			split.style=pieces[p+2]
+	return split
+
+fn style_put(edit output: Slice[u64], pos: u32, start, stop, style, marker: u64) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if pos>=output.len or output.len-pos<4: return false
+	output[pos]=start
+	output[pos+1]=stop
+	output[pos+2]=style
+	output[pos+3]=marker
+	return true
+
+// Counting and writing must agree even for unordered source ranges.
+const STYLE_DROP: u32=0
+const STYLE_LEFT: u32=1
+const STYLE_RIGHT: u32=2
+const STYLE_PIN: u32=3
+const STYLE_CUT: u32=4
+
+fn style_action(p: u32, a, b, marker, start, stop: u64, split: StyleSplit) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if p>=split.first and p<split.end:
+		if p<split.cut: return STYLE_LEFT
+		return STYLE_PIN
+	let kind=marker&3
+	if b<=start and not (a==start and kind==STYLE_CLOSE): return STYLE_LEFT
+	if a>=stop: return STYLE_RIGHT
+	if marker==0: return STYLE_CUT
+	if kind==STYLE_OPEN or kind==STYLE_CLOSE: return STYLE_PIN
+	return STYLE_DROP
+
+record StyleChange:
+	words: u32
+	ok: bool
+
+// Keep the committed pieces read-only. Count the left side before
+// writing so the two stable subsequences can land directly in order.
+// An overlapping source can split more than one piece. A short loan
+// returns the exact size to retry. No partial output is publishable.
+@export_abi
+fn style_edit(pieces: Slice[u64], payloads, size, start, stop, inserted: u64, edit output: Slice[u64]) -> StyleChange:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=StyleChange(words: 0, ok: false)
+	if start>stop or stop>size or size>STYLE_LIMIT: return bad
+	if inserted>STYLE_LIMIT-%(size-%(stop-%start)): return bad
+	if (pieces.len&3)!=0 or pieces.len>2147483640: return bad
+	let finish=start+%inserted
+	var split=StyleSplit(first: 0, cut: 0, end: 0, style: 0)
+	if start==stop: split=style_split(pieces:, at: start)
+	let n=pieces.len>>2
+	var before=0
+	var after=0
+	var inherit: u64=0
+	for i in 0..<n:
+		let p=i*%4
+		if p>=pieces.len or pieces.len-p<4: return bad
+		let a=pieces[p]
+		let b=pieces[p+1]
+		let style=pieces[p+2]
+		let marker=pieces[p+3]
+		if a>b or b>size or (marker!=0 and ((marker&3)==0 or (marker>>2)>=payloads)): return bad
+		let action=style_action(p:, a:, b:, marker:, start:, stop:, split:)
+		if action==STYLE_LEFT:
+			before=before+%4
+			inherit=style
+		else if action==STYLE_RIGHT:
+			if a==start and marker==0: inherit=style
+			after=after+%4
+		else if action==STYLE_CUT:
+			if a<=start: inherit=style
+			if a<start: before=before+%4
+			if b>stop: after=after+%4
+		else if action==STYLE_PIN:
+			after=after+%4
+	if split.end!=0: inherit=split.style
+	var middle=before
+	if inserted!=0: middle=middle+%4
+	let total=middle+%after
+	if total>output.len: return StyleChange(words: total, ok: false)
+	if inserted!=0:
+		if not style_put(edit output: output, pos: before, start:, stop: finish, style: inherit, marker: 0): return bad
+	var left=0
+	var right=middle
+	for i in 0..<n:
+		let p=i*%4
+		if p>=pieces.len or pieces.len-p<4: return bad
+		let a=pieces[p]
+		let b=pieces[p+1]
+		let style=pieces[p+2]
+		let marker=pieces[p+3]
+		let action=style_action(p:, a:, b:, marker:, start:, stop:, split:)
+		if action==STYLE_LEFT:
+			if not style_put(edit output: output, pos: left, start: a, stop: b, style:, marker:): return bad
+			left=left+%4
+		else if action==STYLE_RIGHT:
+			if not style_put(edit output: output, pos: right, start: finish+%(a-%stop), stop: finish+%(b-%stop), style:, marker:): return bad
+			right=right+%4
+		else if action==STYLE_CUT:
+			if a<start:
+				if not style_put(edit output: output, pos: left, start: a, stop: start, style:, marker:): return bad
+				left=left+%4
+			if b>stop:
+				if not style_put(edit output: output, pos: right, start: finish, stop: finish+%(b-%stop), style:, marker:): return bad
+				right=right+%4
+		else if action==STYLE_PIN:
+			if not style_put(edit output: output, pos: right, start: finish, stop: finish, style:, marker:): return bad
+			right=right+%4
+	if left!=before or right!=total: return bad
+	return StyleChange(words: total, ok: true)
+
+record StylePage:
+	next: u32
+	words: u32
+	ok: bool
+
+// Ends belong to the preceding window and starts to the following
+// window. At either paragraph edge keep the external markers too.
+@export_abi
+fn style_window(pieces: Slice[u64], payloads, size, start, stop: u64, cursor: u32, edit output: Slice[u64]) -> StylePage:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=StylePage(next: 0, words: 0, ok: false)
+	if start>stop or stop>size or cursor>pieces.len or output.len<4: return bad
+	if (cursor&3)!=0 or (pieces.len&3)!=0: return bad
+	var used=0
+	let from=cursor>>2
+	let n=pieces.len>>2
+	let final_slot=output.len-4
+	for i in from..<n:
+		let p=i*%4
+		if p>=pieces.len or pieces.len-p<4: return bad
+		if used>final_slot:
+			if used>output.len: return bad
+			return StylePage(next: p, words: used, ok: true)
+		var a=pieces[p]
+		var b=pieces[p+1]
+		let style=pieces[p+2]
+		let marker=pieces[p+3]
+		if a>b or b>size or (marker!=0 and ((marker&3)==0 or (marker>>2)>=payloads)): return bad
+		if marker!=0:
+			let close=(marker&3)==STYLE_CLOSE
+			if a<start or a>stop: continue
+			if a==start and start>0 and close: continue
+			if a==stop and stop<size and not close: continue
+			if b>stop: b=stop
+		else:
+			if a<start: a=start
+			if b>stop: b=stop
+			if a>=b: continue
+		if not style_put(edit output: output, pos: used, start: a-%start, stop: b-%start, style:, marker:): return bad
+		used=used+%4
+	if used>output.len: return bad
+	return StylePage(next: pieces.len, words: used, ok: true)

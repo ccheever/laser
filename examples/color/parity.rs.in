@@ -1,0 +1,395 @@
+// @ref LLP 0040#color-values — run this same witness once with the
+// untouched crate and once with the overlay, then compare stdout.
+use exact_color::*;
+use std::io::{self, BufRead};
+
+const SPACES: [Space; 18] = [
+    Space::Srgb,
+    Space::SrgbLinear,
+    Space::DisplayP3,
+    Space::DisplayP3Linear,
+    Space::A98Rgb,
+    Space::ProphotoRgb,
+    Space::Rec2020,
+    Space::XyzD50,
+    Space::XyzD65,
+    Space::Lab,
+    Space::Lch,
+    Space::Oklab,
+    Space::Oklch,
+    Space::Rec2100Pq,
+    Space::Rec2100Hlg,
+    Space::Rec2100Linear,
+    Space::Hsl,
+    Space::Hwb,
+];
+const MIX: [MixSpace; 15] = [
+    MixSpace::Srgb,
+    MixSpace::SrgbLinear,
+    MixSpace::DisplayP3,
+    MixSpace::DisplayP3Linear,
+    MixSpace::A98Rgb,
+    MixSpace::ProphotoRgb,
+    MixSpace::Rec2020,
+    MixSpace::XyzD50,
+    MixSpace::XyzD65,
+    MixSpace::Lab,
+    MixSpace::Lch,
+    MixSpace::Oklab,
+    MixSpace::Oklch,
+    MixSpace::Hsl,
+    MixSpace::Hwb,
+];
+const METHODS: [HueMethod; 4] = [
+    HueMethod::Shorter,
+    HueMethod::Longer,
+    HueMethod::Increasing,
+    HueMethod::Decreasing,
+];
+
+fn bits(v: f64) -> u64 {
+    if v.is_nan() {
+        f64::NAN.to_bits()
+    } else {
+        v.to_bits()
+    }
+}
+fn triple(v: [f64; 3]) -> [u64; 3] {
+    v.map(bits)
+}
+fn pixel(c: Rgba8) -> (u8, u8, u8, u64) {
+    (c.r, c.g, c.b, bits(c.a))
+}
+
+fn read(s: &str) {
+    let p = parse(s);
+    let a = match p {
+        Some(Parsed::Legacy(_, w) | Parsed::Wide(w)) => Some((triple(w.c), bits(w.alpha), w.css())),
+        _ => None,
+    };
+    println!(
+        "parse {s:?} {p:?} {a:?} {:?} {:?}",
+        refusal(s),
+        parse_profiled(s)
+    );
+}
+
+fn wide(s: &str) -> Wide {
+    match parse(s).unwrap() {
+        Parsed::Legacy(_, w) | Parsed::Wide(w) => w,
+        Parsed::Current => panic!("{s}"),
+    }
+}
+
+// Keep these fixtures independent of arbitrary robustness inputs below.
+// Missing components must actually be written as none and hold +0.
+fn parsed_mix_cases() {
+    let ends: [Wide; 16] = std::array::from_fn(|mask| {
+        let [h, s, l, a] = std::array::from_fn(|i| {
+            if mask & (1 << i) != 0 {
+                "none"
+            } else {
+                ["43", "100%", "50%", ".7"][i]
+            }
+        });
+        let w = wide(&format!("hsl({h} {s} {l} / {a})"));
+        assert_eq!(w.missing, [1, 2, 4, 8].map(|bit| mask & bit != 0));
+        for (i, x) in w.c.into_iter().chain([w.alpha]).enumerate() {
+            if w.missing[i] {
+                assert_eq!(x.to_bits(), 0);
+            }
+        }
+        w
+    });
+    for hue in METHODS {
+        for space in MIX {
+            for (i, a) in ends.iter().enumerate() {
+                for (j, b) in ends.iter().enumerate() {
+                    let (v, alpha) = mix(a, b, 0.375, Interpolation { space, hue });
+                    println!(
+                        "masked {hue:?} {space:?} {i} {j} {:?} {:x}",
+                        triple(v),
+                        bits(alpha)
+                    );
+                }
+            }
+        }
+        let none = wide("hsl(none 100% 50%)");
+        let zero = wide("hsl(0 100% 50%)");
+        let how = Interpolation {
+            space: MixSpace::Hsl,
+            hue,
+        };
+        for (i, (a, b)) in [(none, none), (none, zero), (zero, none), (zero, zero)]
+            .into_iter()
+            .enumerate()
+        {
+            let (v, alpha) = mix(&a, &b, 0.5, how);
+            println!("zero-hue {hue:?} {i} {:?} {:x}", triple(v), bits(alpha));
+        }
+        for h in [180f64, -180., 180. + 1e-6, -180. - 1e-6] {
+            for near in [h.next_down(), h, h.next_up()] {
+                for written in [false, true] {
+                    println!(
+                        "turn {hue:?} {near} {written} {:x}",
+                        bits(hue_arc(0., near, hue, written))
+                    );
+                }
+            }
+        }
+        for c in [1e-6f64.next_down(), 1e-6, 1e-6f64.next_up()] {
+            let a = Wide::new(Space::SrgbLinear, [c / 12.92, 0., 0.], 1.);
+            for space in [MixSpace::Hsl, MixSpace::Hwb] {
+                let (v, alpha) = mix(&a, &ends[0], 0.5, Interpolation { space, hue });
+                println!(
+                    "near-gray {space:?} {hue:?} {c} {:?} {:x}",
+                    triple(v),
+                    bits(alpha)
+                );
+            }
+        }
+    }
+    // Shipping behavior is the comparison, including its rounding at t=1.
+    for alpha in [0., 2f64.powi(-55), 1.] {
+        let a = Wide::new(Space::SrgbLinear, [0.; 3], 1.);
+        let b = Wide::new(Space::SrgbLinear, [1., 0., 0.], alpha);
+        for t in [0., 0f64.next_up(), 0.5, 1f64.next_down(), 1.] {
+            for (x, y) in [(&a, &b), (&b, &a)] {
+                let (v, opacity) = mix(
+                    x,
+                    y,
+                    t,
+                    Interpolation {
+                        space: MixSpace::SrgbLinear,
+                        hue: HueMethod::Shorter,
+                    },
+                );
+                println!(
+                    "ends {:x} {:x} {:x} {:?} {:x}",
+                    bits(x.alpha),
+                    bits(y.alpha),
+                    bits(t),
+                    triple(v),
+                    bits(opacity)
+                );
+            }
+        }
+    }
+}
+
+fn main() {
+    parsed_mix_cases();
+    let mut state = 0xd37eda22ab4d3u64;
+    let mut random = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+    for name in include_str!("names.txt").lines() {
+        read(name);
+        read(&name.to_ascii_uppercase());
+        read(&format!("{name}x"));
+        read(&format!("{}\0", name));
+    }
+    for h in [
+        "000", "0123", "fedcba", "AaBcDe0F", "1", "12345", "0000g0", "🟩", "00红000",
+    ] {
+        read(&format!("#{h}"));
+    }
+    for name in [
+        "rgb", "rgba", "Hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color",
+    ] {
+        for prefix in [
+            "",
+            "srgb ",
+            "Display-P3 ",
+            "--Ä/foo ",
+            "--Rec709 ",
+            "xyz ",
+            "rec2100-HLG ",
+        ] {
+            for comp in [
+                "none",
+                "0",
+                "-0",
+                "+0.2",
+                "2.5e2",
+                "88%",
+                ".75",
+                "1.",
+                "2E-4",
+                "+5deg",
+                "7rad",
+                "5grad",
+                "2turn",
+                "1.4.2",
+                "nan",
+                "8\u{a0}",
+                "1e500",
+                "1e-330",
+                "1.7976931348623157e308",
+                "5e-324",
+                "1.4e308turn",
+            ] {
+                for fmt in [
+                    format!("{comp} 10% 55% / 23%"),
+                    format!("20 0 {comp}"),
+                    format!("20 0 0/{comp}"),
+                    format!("20 0 {comp} 2 / 0.9"),
+                    format!("25% , 20%, {comp}, 10%"),
+                    format!("1, 2,3,{comp}"),
+                    format!("90.\t{comp} ,6"),
+                ] {
+                    read(&format!(" \t{name}({prefix}{fmt})\r"));
+                }
+            }
+        }
+    }
+    for name in SPACES
+        .map(Space::name)
+        .into_iter()
+        .chain(["xyz", "rgba", "hsla", "nope"])
+    {
+        for method in ["shorter", "LONGER", "increasing", "DECREASING", "wrong"] {
+            for end in ["", "hue", "HUE", "other"] {
+                let r = Interpolation::parse(&["In", name, method, end]);
+                println!(
+                    "interpolation {name} {method} {end} {r:?} {:?}",
+                    r.map(|(x, _)| x.css())
+                );
+            }
+        }
+    }
+    let edge = [
+        -0.,
+        0.,
+        0.04045,
+        0.0031308,
+        16. / 512.,
+        1. / 512.,
+        0.018053968510807,
+        0.018053968510807 * 4.5,
+        0.75,
+        0.5,
+        1.,
+        -1.,
+        100.,
+        359.9999999,
+        180.,
+        -180.,
+        1e-6,
+        1e-100,
+        1e20,
+        1e308,
+        f64::MIN_POSITIVE,
+        f64::from_bits(1),
+        f64::MAX,
+        f64::NAN,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+    ];
+    for i in 0..1024 {
+        let mut channel = |offset: usize| {
+            if i < edge.len() * 3 {
+                let x = edge[(i / 3 + offset) % edge.len()];
+                match i % 3 {
+                    0 => x.next_down(),
+                    1 => x,
+                    _ => x.next_up(),
+                }
+            } else {
+                (random() as i64 as f64) / (i64::MAX as f64) * 1.75
+            }
+        };
+        let t = [channel(0), channel(2), channel(7)];
+        let a = channel(18);
+        for space in SPACES {
+            let w = Wide::new(space, t, a);
+            println!(
+                "space {i} {space:?} {t:?} {a:?} {:?} {} {:?} {:?} {:?}",
+                triple(w.linear_srgb()),
+                w.in_srgb(),
+                pixel(w.srgb8()),
+                pixel(w.display_p3_8()),
+                rec2100_from_linear_srgb(space, t).map(triple)
+            );
+        }
+        for space in MIX {
+            println!(
+                "convert {i} {space:?} {t:?} {:?} {:?}",
+                triple(space.from_linear_srgb(t)),
+                triple(space.to_linear_srgb(t))
+            );
+        }
+        for method in METHODS {
+            for written in [true, false] {
+                println!(
+                    "arc {i} {method:?} {written} {:?}",
+                    bits(hue_arc(t[0], t[1], method, written))
+                );
+            }
+        }
+        println!(
+            "transfer {i} {:?} {:?} {:?}",
+            bits(srgb_to_linear(t[0])),
+            bits(linear_to_srgb(t[0])),
+            triple(linear_to_oklab(t))
+        );
+    }
+    for i in 0..16384 {
+        let c = Rgba8 {
+            r: random() as u8,
+            g: random() as u8,
+            b: random() as u8,
+            a: random() as f64 / u64::MAX as f64,
+        };
+        println!(
+            "pixel {i} {:?} {:?}",
+            pixel(srgb8_to_p3(c)),
+            pixel(p3_8_to_srgb(c))
+        );
+    }
+    // Deliberately allow nonzero missing payloads as robustness cases.
+    for i in 0..32768 {
+        let space = MIX[i % 15];
+        let hue = METHODS[i % 4];
+        let mut end = |mask: usize| {
+            let source = if random() & 3 == 0 {
+                space.own()
+            } else {
+                SPACES[random() as usize % 18]
+            };
+            let mut v = || (random() as i64 as f64) / (i64::MAX as f64);
+            let mut c = [v() * 1.6, v(), v()];
+            if matches!(source, Space::Lch | Space::Oklch) {
+                c[2] *= 360.;
+            }
+            if matches!(source, Space::Hsl | Space::Hwb) {
+                c = [360. * v(), 100. * v(), 100. * v()];
+            }
+            Wide {
+                space: source,
+                c,
+                alpha: v().abs(),
+                missing: [1, 2, 4, 8].map(|b| mask & b != 0),
+            }
+        };
+        let a = end(i / 4);
+        let b = end(i / 64);
+        let (v, alpha) = mix(
+            &a,
+            &b,
+            (random() as f64) / (u64::MAX as f64),
+            Interpolation { space, hue },
+        );
+        println!(
+            "mix {i} {space:?} {hue:?} {:?} {:x}",
+            triple(v),
+            bits(alpha)
+        );
+    }
+    for s in io::stdin().lock().lines() {
+        read(&s.unwrap());
+    }
+}

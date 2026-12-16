@@ -9,7 +9,8 @@ use std::path::Path;
 
 use laser_syntax::{Item, ParamMode, Span};
 
-use crate::elaborate::elaborate_source_with_imports;
+use crate::elaborate::elaborate_module;
+use laser_syntax::compact::SourceMap;
 use crate::ir::{ConstVal, IrModule};
 use crate::types::{CertifySet, Diagnostic, FacetSet, LayoutKind, Severity, Ty};
 
@@ -18,6 +19,9 @@ use crate::types::{CertifySet, Diagnostic, FacetSet, LayoutKind, Severity, Ty};
 pub struct ModuleInterface {
     pub name: String,
     pub record_names: Vec<String>,
+    /// Record slots usable in native K signatures, including imported
+    /// declarations that are deliberately absent from the export table.
+    pub native_slots: Option<BTreeMap<crate::RecordId, ExportedRecord>>,
     pub sum_names: Vec<String>,
     pub consts: BTreeMap<String, ExportedConst>,
     pub records: BTreeMap<String, ExportedRecord>,
@@ -35,12 +39,44 @@ pub struct ExportedConst {
 
 #[derive(Clone, Debug)]
 pub struct ExportedRecord {
+    pub defining_mod: String,
+    pub offsets: Vec<u32>,
     pub name: String,
     pub layout_kind: LayoutKind,
+    pub layout_request: Option<Vec<u32>>,
     pub export_abi: bool,
     pub fields: Vec<(String, Ty)>,
     pub size: u32,
     pub align: u32,
+}
+
+impl ExportedRecord {
+    pub(crate) fn from_def(module: &str, r: &crate::RecordDef) -> Self {
+        Self {
+            defining_mod: r.defining_mod.as_deref().unwrap_or(module).to_string(),
+            name: r.name.clone(),
+            layout_kind: r.layout_kind,
+            layout_request: r.layout_request.clone(),
+            export_abi: r.export_abi,
+            fields: r.fields.iter().map(|f| (f.name.clone(), f.ty)).collect(),
+            offsets: r.fields.iter().map(|f| f.offset).collect(),
+            size: r.size,
+            align: r.align,
+        }
+    }
+
+    // The importing module gives its private copy no ABI visibility.
+    // Visibility is checked on the original edge, outside type identity.
+    pub(crate) fn same_declaration(&self, other: &Self) -> bool {
+        self.defining_mod == other.defining_mod
+            && self.name == other.name
+            && self.layout_kind == other.layout_kind
+            && self.layout_request == other.layout_request
+            && self.fields == other.fields
+            && self.offsets == other.offsets
+            && self.size == other.size
+            && self.align == other.align
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -63,6 +99,8 @@ pub struct ExportedFn {
 /// Complete multi-module elaborated program in strict topological order (deps before dependents).
 #[derive(Clone, Debug)]
 pub struct ProgramIr {
+    /// Original K coordinates, kept outside semantic hashes. Empty for Beam.
+    pub k_sources: BTreeMap<String, SourceMap>,
     pub modules: Vec<IrModule>,
     /// For each module index, its direct imported dependency module names.
     pub direct_deps: Vec<Vec<String>>,
@@ -99,17 +137,9 @@ pub fn extract_interface(m: &IrModule) -> ModuleInterface {
     }
     for r in &m.records {
         if r.is_pub || r.export_abi {
-            iface.records.insert(
-                r.name.clone(),
-                ExportedRecord {
-                    name: r.name.clone(),
-                    layout_kind: r.layout_kind,
-                    export_abi: r.export_abi,
-                    fields: r.fields.iter().map(|f| (f.name.clone(), f.ty)).collect(),
-                    size: r.size,
-                    align: r.align,
-                },
-            );
+            iface
+                .records
+                .insert(r.name.clone(), ExportedRecord::from_def(&m.name, r));
         }
     }
     for s in &m.sums {
@@ -196,6 +226,9 @@ pub fn load_program_from_disk_with_std(
     entry_file: &Path,
     std_dir: Option<&Path>,
 ) -> Result<ProgramIr, String> {
+    if entry_file.extension().is_some_and(|e| e == "lsrk") {
+        return crate::load_k_program(entry_file);
+    }
     let base_dir = entry_file.parent().unwrap_or_else(|| Path::new("."));
     let entry_name = entry_file
         .file_stem()
@@ -278,6 +311,14 @@ pub fn load_program_dir_with_std(dir: &Path, std_dir: Option<&Path>) -> Result<P
             }
         }
     }
+    // @ref LLP 0038.000#object-identity — a successful zero-module build
+    // can mask accidentally giving the Beam loader a K source directory.
+    if sources.is_empty() {
+        return Err(format!(
+            "no readable .lsr modules in {}. For Laser K, pass a .lsrk entry file",
+            dir.display()
+        ));
+    }
     while let Some(mod_name) = queue.pop() {
         if sources.contains_key(&mod_name) {
             continue;
@@ -317,13 +358,11 @@ pub fn load_program_dir_with_std(dir: &Path, std_dir: Option<&Path>) -> Result<P
 /// checking for import cycles (`LSR0201`), missing exported symbols (`LSR0203`), and unused
 /// imports (`LSR0202`).
 pub fn elaborate_program(sources: &BTreeMap<String, String>) -> ProgramIr {
-    let mut diags = Vec::new();
-    let mut parsed_deps: BTreeMap<String, Vec<(String, Vec<String>, Span)>> = BTreeMap::new();
-
+    let mut parsed_deps = BTreeMap::new();
     for (name, src) in sources {
-        let p = laser_syntax::parse(src);
+        let tree = laser_syntax::parse(src).ast;
         let mut deps = Vec::new();
-        for item in &p.ast.items {
+        for item in &tree.items {
             if let Item::Use(u) = item {
                 let dep = u.path.join(".");
                 // Virtual `std.seam` is omitted unless backed by a real source module in `sources`.
@@ -335,6 +374,21 @@ pub fn elaborate_program(sources: &BTreeMap<String, String>) -> ProgramIr {
         parsed_deps.insert(name.clone(), deps);
     }
 
+    elaborate_sources(sources, BTreeMap::new(), parsed_deps, 1, false, None)
+}
+
+type Dependencies = BTreeMap<String, Vec<(String, Vec<String>, Span)>>;
+
+pub(crate) fn elaborate_sources(
+    sources: &BTreeMap<String, String>,
+    k_sources: BTreeMap<String, SourceMap>,
+    parsed_deps: Dependencies,
+    workers: usize,
+    native_records: bool,
+    host: Option<&crate::k_program::HostScope>,
+) -> ProgramIr {
+    let k = !k_sources.is_empty();
+    let mut diags = Vec::new();
     // Topological sort (DFS 3-color cycle detection: 0=unvisited, 1=visiting, 2=done).
     let mut color: BTreeMap<String, u8> = BTreeMap::new();
     let mut stack: Vec<String> = Vec::new();
@@ -342,12 +396,13 @@ pub fn elaborate_program(sources: &BTreeMap<String, String>) -> ProgramIr {
 
     fn dfs(
         node: &str,
-        parsed_deps: &BTreeMap<String, Vec<(String, Vec<String>, Span)>>,
+        parsed_deps: &Dependencies,
         sources: &BTreeMap<String, String>,
         color: &mut BTreeMap<String, u8>,
         stack: &mut Vec<String>,
         topo: &mut Vec<String>,
         diags: &mut Vec<Diagnostic>,
+        maps: &BTreeMap<String, SourceMap>,
     ) {
         color.insert(node.to_string(), 1);
         stack.push(node.to_string());
@@ -364,7 +419,7 @@ pub fn elaborate_program(sources: &BTreeMap<String, String>) -> ProgramIr {
                     continue;
                 }
                 match color.get(dep).copied().unwrap_or(0) {
-                    0 => dfs(dep, parsed_deps, sources, color, stack, topo, diags),
+                    0 => dfs(dep, parsed_deps, sources, color, stack, topo, diags, maps),
                     1 => {
                         let cycle_start = stack.iter().position(|s| s == dep).unwrap_or(0);
                         let mut chain: Vec<&str> =
@@ -375,7 +430,9 @@ pub fn elaborate_program(sources: &BTreeMap<String, String>) -> ProgramIr {
                             severity: Severity::Error,
                             span: *sp,
                             message: format!(
-                                "cyclic module import detected: {} (Laser v2 requires a strict acyclic module DAG)",
+                                "{}cyclic module import detected: {} (Laser v2 requires a strict acyclic module DAG)",
+                                maps.get(node).and_then(|m| m.origin(*sp)).map_or_else(String::new,
+                                    |o| format!("{node}.lsrk: K line {}: ", o.line)),
                                 chain.join(" -> ")
                             ),
                             hint: Some("Extract shared types into a lower leaf module.".into()),
@@ -392,72 +449,181 @@ pub fn elaborate_program(sources: &BTreeMap<String, String>) -> ProgramIr {
 
     for name in sources.keys() {
         if color.get(name).copied().unwrap_or(0) == 0 {
-            dfs(name, &parsed_deps, sources, &mut color, &mut stack, &mut topo, &mut diags);
+            dfs(name, &parsed_deps, sources, &mut color, &mut stack, &mut topo, &mut diags, &k_sources);
         }
     }
 
-    // Elaborate each module in topological order using ONLY imported `.lsri` interfaces!
-    let mut interfaces: BTreeMap<String, ModuleInterface> = BTreeMap::new();
-    let mut modules = Vec::new();
-    let mut direct_deps = Vec::new();
+    // @ref LLP 0034.004#parallel-source-processing — compute against
+    // immutable dependency interfaces. Keep DFS order for diagnostics,
+    // cycles and object publication regardless of the shape of each wave.
+    let mut interfaces = BTreeMap::<String, ModuleInterface>::new();
+    let mut results: Vec<(usize, IrModule, Vec<String>, Vec<Diagnostic>)> = Vec::with_capacity(topo.len());
+    let parallel = k && diags.is_empty() && workers > 1 && topo.len() >= 8;
+    let groups = dependency_groups(&topo, &parsed_deps, parallel);
+    for group in groups {
+        let ready = crate::k_program::map_ready(&group, workers, |&index| {
+            let name = &topo[index];
+            let (ir, dep_names, global) = elaborate_one(
+                name,
+                &sources[name],
+                &parsed_deps,
+                &interfaces,
+                k,
+                host,
+                |dep, sym| {
+                    results
+                        .iter()
+                        .find(|(_, m, ..)| m.name == dep)
+                        .and_then(|(_, m, ..)| crate::k_program::exclusion(m, sym, native_records))
+                },
+            );
+            let iface = if k {
+                crate::k_program::interface(&ir, native_records)
+            } else {
+                extract_interface(&ir)
+            };
+            (index, ir, dep_names, iface, global)
+        });
+        for (index, ir, deps, iface, errors) in ready {
+            interfaces.insert(ir.name.clone(), iface);
+            results.push((index, ir, deps, errors));
+        }
+    }
+    results.sort_unstable_by_key(|r| r.0);
+    let mut modules = Vec::with_capacity(results.len());
+    let mut direct_deps = Vec::with_capacity(results.len());
+    for (_, ir, deps, errors) in results {
+        modules.push(ir);
+        direct_deps.push(deps);
+        diags.extend(errors);
+    }
+    ProgramIr { k_sources, modules, direct_deps, diagnostics: diags }
+}
 
-    for name in topo {
-        let src = &sources[&name];
-        let mut imported_ifaces: Vec<(ModuleInterface, Vec<String>, Span)> = Vec::new();
-        let mut dep_names = Vec::new();
-        if let Some(deps) = parsed_deps.get(&name) {
-            for (dep, syms, sp) in deps {
-                if let Some(iface) = interfaces.get(dep) {
-                    dep_names.push(dep.clone());
-                    // Verify every explicitly listed symbol is actually exported by `dep`!
-                    for sym in syms {
-                        let exists = iface.consts.contains_key(sym)
-                            || iface.records.contains_key(sym)
-                            || iface.sums.contains_key(sym)
-                            || iface.functions.contains_key(sym);
-                        if !exists {
-                            diags.push(Diagnostic {
+fn dependency_groups(topo: &[String], deps: &Dependencies, parallel: bool) -> Vec<Vec<usize>> {
+    if !parallel {
+        return (0..topo.len()).map(|i| vec![i]).collect();
+    }
+    let mut depths = BTreeMap::<&str, usize>::new();
+    let mut groups: Vec<Vec<usize>> = Vec::new();
+    for (i, name) in topo.iter().enumerate() {
+        let depth = deps[name].iter().map(|(dep, ..)| depths[dep.as_str()] + 1).max().unwrap_or(0);
+        if depth == groups.len() {
+            groups.push(Vec::new());
+        }
+        groups[depth].push(i);
+        depths.insert(name, depth);
+    }
+    groups
+}
+
+fn elaborate_one(
+    name: &str,
+    src: &str,
+    parsed_deps: &Dependencies,
+    interfaces: &BTreeMap<String, ModuleInterface>,
+    k: bool,
+    host: Option<&crate::k_program::HostScope>,
+    exclusion: impl Fn(&str, &str) -> Option<String>,
+) -> (IrModule, Vec<String>, Vec<Diagnostic>) {
+    let mut imported_ifaces: Vec<(ModuleInterface, Vec<String>, Span)> = Vec::new();
+    let mut dep_names = Vec::new();
+    let mut import_errors = Vec::new();
+    if let Some(deps) = parsed_deps.get(name) {
+        for (dep, syms, sp) in deps {
+            if let Some(iface) = interfaces.get(dep) {
+                dep_names.push(dep.clone());
+                // Verify every explicitly listed symbol is actually exported by `dep`!
+                let mut admitted = Vec::new();
+                for sym in syms {
+                    let exists = iface.consts.contains_key(sym)
+                        || iface.records.contains_key(sym)
+                        || iface.sums.contains_key(sym)
+                        || iface.functions.contains_key(sym);
+                    if exists || !k {
+                        admitted.push(sym.clone());
+                    }
+                    if !exists {
+                        // @ref LLP 0041.002#import-failures — rejected names
+                        // are never admitted, so cannot also be unused.
+                        if let Some(why) = k.then(|| exclusion(dep, sym)).flatten() {
+                            import_errors.push(Diagnostic {
                                 code: "LSR0203",
                                 severity: Severity::Error,
                                 span: *sp,
-                                message: format!("module `{dep}` does not export public symbol `{sym}`"),
-                                hint: Some("Mark the symbol `pub` in the defining module.".into()),
+                                message: format!("public symbol {dep}.{sym} cannot be imported into K because {why}"),
+                                hint: Some("Keep the call in its defining module or expose a scalar result with scalar or slice arguments.".into()),
                             });
+                            continue;
                         }
+                        import_errors.push(Diagnostic {
+                            code: "LSR0203",
+                            severity: Severity::Error,
+                            span: *sp,
+                            message: format!("module `{dep}` does not export public symbol `{sym}`"),
+                            hint: Some(if k {
+                                "Import a pub function with scalar or slice parameters and a scalar result.".into()
+                            } else {
+                                "Mark the symbol `pub` in the defining module.".into()
+                            }),
+                        });
                     }
-                    imported_ifaces.push((iface.clone(), syms.clone(), *sp));
                 }
+                imported_ifaces.push((iface.clone(), admitted, *sp));
             }
         }
-
-        let (mut ir, used_imports) = elaborate_source_with_imports(&name, src, &imported_ifaces);
-        // Go rule: unused explicit imports are compile errors (`LSR0202`)!
-        let used_set: BTreeSet<&str> = used_imports.iter().map(String::as_str).collect();
-        for (iface, syms, sp) in &imported_ifaces {
-            for sym in syms {
-                if !used_set.contains(sym.as_str()) {
-                    ir.diagnostics.push(Diagnostic {
-                        code: "LSR0202",
-                        severity: Severity::Error,
-                        span: *sp,
-                        message: format!(
-                            "unused import `{sym}` from module `{}` (Go/Roc hygiene rule)",
-                            iface.name
-                        ),
-                        hint: Some(format!("Remove `{sym}` from `use {}.{{...}}`.", iface.name)),
-                    });
-                }
+    }
+    // @ref LLP 0043.041.001#disjoint-bindings — the sibling graph
+    // has the target width but only its entry sees operation names.
+    let root = host.filter(|scope| scope.entry == name);
+    if let Some(scope) = root {
+        let names = scope.operations.iter().map(|(n, _)| n.clone()).collect();
+        imported_ifaces.push((scope.provider.clone(), names, Span::default()));
+    }
+    let (mut ir, used_imports) = match host {
+        Some(scope) => crate::elaborate_k(name, src, &imported_ifaces, scope.width),
+        None => elaborate_module(name, src, &imported_ifaces, k),
+    };
+    if k {
+        ir.diagnostics.append(&mut import_errors);
+    }
+    if let Some(scope) = root {
+        // Host declarations have no generated span. Report their
+        // original line directly, outside the sibling source map.
+        imported_ifaces.pop();
+        for (op, line) in &scope.operations {
+            if !used_imports.contains(op) {
+                import_errors.push(Diagnostic {
+                    code: "LSR0202",
+                    severity: Severity::Error,
+                    span: Span::default(),
+                    message: format!("{name}.lsrk:{line}: unused host operation {op}"),
+                    hint: None,
+                });
             }
         }
-        let iface = extract_interface(&ir);
-        interfaces.insert(name.clone(), iface);
-        modules.push(ir);
-        direct_deps.push(dep_names);
     }
-
-    ProgramIr {
-        modules,
-        direct_deps,
-        diagnostics: diags,
+    // Go rule: unused explicit imports are compile errors (`LSR0202`)!
+    let used_set: BTreeSet<&str> = used_imports.iter().map(String::as_str).collect();
+    for (iface, syms, sp) in &imported_ifaces {
+        for sym in syms {
+            if !used_set.contains(sym.as_str()) {
+                ir.diagnostics.push(Diagnostic {
+                    code: "LSR0202",
+                    severity: Severity::Error,
+                    span: *sp,
+                    message: format!(
+                        "unused import `{sym}` from module `{}` (Go/Roc hygiene rule)",
+                        iface.name
+                    ),
+                    hint: Some(if k {
+                        format!("Remove `{sym}` from the import of {}.lsrk.", iface.name)
+                    } else {
+                        format!("Remove `{sym}` from `use {}.{{...}}`.", iface.name)
+                    }),
+                });
+            }
+        }
     }
+    (ir, dep_names, import_errors)
 }

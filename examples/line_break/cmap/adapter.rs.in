@@ -1,0 +1,63 @@
+// @ref LLP 0038#font-coverage-cache — only construct cold. Never reuse
+// the derived state with a replacement table, even of the same length.
+use crate::ffi::{CGGlyph, CfData};
+
+pub(crate) struct CharacterMap {
+    data: CfData,
+    state: laser_cmap::Coverage,
+}
+
+impl CharacterMap {
+    // The generated Default has both readiness flags clear. Only K
+    // writes them. There is no API to swap just the retained bytes.
+    pub(crate) fn cold(data: CfData) -> Self {
+        Self { data, state: laser_cmap::Coverage::default() }
+    }
+
+    pub(crate) fn ascii(&mut self) -> Option<[u64; 2]> {
+        // A warm read needs neither a CFData borrow nor an ABI call.
+        let cached = &self.state;
+        if cached.has_mask {
+            return cached.valid.then_some([cached.low, cached.high]);
+        }
+        let m = laser_cmap::coverage_mask(&mut self.state, self.data.bytes()).ok()?;
+        m.valid.then_some([m.low, m.high])
+    }
+
+    pub(crate) fn covers(&mut self, ch: char) -> bool {
+        laser_cmap::coverage_glyph(&mut self.state, self.data.bytes(), ch as u32)
+            .is_ok_and(|id| id != 0 && id <= u16::MAX as u32)
+    }
+}
+
+#[cfg(test)]
+fn ordered(data: &[u8]) -> u32 {
+    laser_cmap::cmap_order(data).unwrap_or(0)
+}
+
+fn lookup(data: &[u8], cp: u32, order: u32) -> Option<CGGlyph> {
+    let n = laser_cmap::cmap_gid(data, cp, order).ok()?;
+    CGGlyph::try_from(n).ok().filter(|&id| id != 0)
+}
+
+pub(crate) fn cmap_gid(data: &[u8], cp: u32) -> Option<CGGlyph> {
+    lookup(data, cp, 0)
+}
+
+#[cfg(test)]
+fn mask(data: &[u8]) -> Option<[u64; 2]> {
+    let m = laser_cmap::cmap_ascii(data).ok()?;
+    m.valid.then_some([m.low, m.high])
+}
+
+pub(crate) fn printable(text: &str, bits: [u64; 2]) -> bool {
+    laser_cmap::cmap_covers(text.as_bytes(), bits[0], bits[1]).unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{rust_gid, rust_mask};
+    use super::*;
+
+    include!("cmap_tests.rs.in");
+}

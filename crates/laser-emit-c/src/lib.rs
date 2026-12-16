@@ -2,10 +2,38 @@
 //!
 //! @ref LLP 0011.000#6-c11-codegen-portable-simd--runtime-contract — laser-emit-c
 
+mod arena_loop;
+mod assembly;
+mod machine;
+#[cfg(test)]
+mod assembly_tests;
+pub use assembly::emit_assembly;
+mod bounded_rem;
+mod checked_pair;
+mod guard_loop;
+mod guard_sum;
+mod output_prefix;
+mod output_range;
+pub use output_prefix::{emit_checked_output_prefix, emit_output_prefix, emit_output_prefix_located, OutputError};
+mod inline_records;
+#[cfg(test)]
+mod inline_records_tests;
+pub use inline_records::{emit_inline_records, emit_named_record};
+#[cfg(test)]
+mod guard_sum_tests;
+#[cfg(test)]
+mod guard_loop_tests;
 pub mod cc_driver;
 pub mod emit;
 mod emit_expr;
 mod emit_stmt;
+mod names;
+mod owner;
+mod wasm_owner;
+pub use wasm_owner::{WasmOwner, emit_wasm_owner};
+mod paged;
+pub use paged::emit_checked_pages;
+pub use owner::{emit_owner, emit_paged_owner};
 pub mod ffi;
 pub mod param_passing;
 pub mod rt_h;
@@ -14,10 +42,24 @@ pub mod wasm;
 #[cfg(test)]
 mod builtin_simd_tests;
 #[cfg(test)]
+mod mask_trace_tests;
+#[cfg(test)]
 mod cleanup_tests;
+#[cfg(test)]
+mod storage_tests;
+#[cfg(test)]
+mod owner_tests;
+#[cfg(test)]
+mod sqrt_tests;
+#[cfg(test)]
+mod binary32_tests;
+#[cfg(test)]
+mod conversion_tests;
+#[cfg(test)]
+mod row_tests;
 
-pub use cc_driver::{compile_c_to_executable, compile_c_to_object, link_objects_with_c_driver};
-pub use emit::{emit_c_source_only, emit_module, is_valid_symbol_prefix, EmitOptions, EmittedBundle};
+pub use cc_driver::{compile_c_to_executable, compile_c_to_object, compile_c_to_thin_lto, link_objects_with_c_driver};
+pub use emit::{emit_c_source_only, emit_module, try_emit_module, is_valid_symbol_prefix, EmitOptions, EmittedBundle};
 pub use ffi::{emit_c_header, emit_c_header_with_prefix, emit_rust_ffi, emit_rust_ffi_with_prefix};
 pub use param_passing::{c_param_passing, ParamPassing};
 pub use rt_h::LASER_RT_H;
@@ -32,6 +74,260 @@ mod tests {
     use laser_ir::elaborate_source;
     use laser_verify::verify_module;
     use std::process::Command;
+
+    // @ref LLP 0038.003#row-contract — C, Pilot and the safe Rust wrapper
+    // use the same stride. Advancing by 24 bytes would miss the second row.
+    #[test]
+    fn natural_rows_widen_stored_and_literal_floats() {
+        use laser_pilot::{ExecOutcome, PilotState, Val};
+        let mut m = elaborate_source("rows", r#"
+record Sample {
+  id: u32
+  value: f32
+  x: f32
+  y: f32
+  key: u32
+}
+@export_abi
+pub fn pick(in rows: SlabView[Sample]) -> f64 {
+  if rows.len < 2 { return 0.0 }
+  let row = rows.at(1)
+  return f32_to_f64(row.value)
+}
+@export_abi
+pub fn rounded() -> f64 {
+  return f32_to_f64(16777217.0)
+}
+"#);
+        assert!(!m.has_errors(), "{:?}", m.diagnostics);
+        verify_module(&mut m);
+        let id = m.records[0].id;
+        let sample = |v| Val::Record(id, vec![
+            Val::Int(1), Val::Float(v), Val::Float(0.), Val::Float(0.), Val::Int(7),
+        ]);
+        let mut pilot = PilotState::new(&m, 1000);
+        let mut rows = [Val::Slice(vec![sample(0.), sample(-0.0)])];
+        let ExecOutcome::Return(Val::Float(v)) = pilot.eval_fn("pick", &mut rows) else {
+            panic!("expected the second row");
+        };
+        assert_eq!(v.to_bits(), (-0.0f64).to_bits());
+        assert_eq!(pilot.eval_fn("rounded", &mut []), ExecOutcome::Return(Val::Float(16777216.)));
+        let mut driver = String::from(r#"
+#include <math.h>
+_Static_assert(sizeof(Sample) == 20, "row stride");
+int main(void) {
+    Sample data[2] = {{0}, {0}};
+    SlabView_Sample rows = { data, 2 };
+    double x;
+    uint32_t input;
+    uint64_t out;
+"#);
+        for bits in [
+            0, 0x80000000, 1, 0x80000001, 0x007fffff, 0x00800000, 0x3f7fffff, 0x3f800001,
+            0x7f7fffff, 0xff7fffff, 0x7f800000, 0xff800000, 0x7fc00007,
+        ] {
+            let expect = f64::from(f32::from_bits(bits));
+            let mut args = [Val::Slice(vec![sample(0.), sample(expect)])];
+            let ExecOutcome::Return(Val::Float(got)) = pilot.eval_fn("pick", &mut args) else {
+                panic!("missing float");
+            };
+            driver.push_str(&format!("input = {bits}u; memcpy(&data[1].value, &input, 4);\n"));
+            driver.push_str("if (laser_pick(rows, &x)) return 1;\n");
+            if expect.is_nan() {
+                assert!(got.is_nan());
+                driver.push_str("if (!isnan(x)) return 2;\n");
+            } else {
+                assert_eq!(got.to_bits(), expect.to_bits());
+                driver.push_str(&format!("memcpy(&out, &x, 8); if (out != {}ull) return 3;\n", expect.to_bits()));
+            }
+        }
+        driver.push_str("return laser_rounded(&x) || x != 16777216.;\n}\n");
+        for force in [false, true] {
+            let out = emit_module(&m, EmitOptions { force_all_checks: force, ..Default::default() });
+            assert!(out.rust_ffi.contains("rows: &[Sample]"));
+            assert!(out.c_header.contains("const Sample *ptr;"));
+            assert!(!out.c_header.contains("SAMPLE_IBSL_STRIDE"));
+            let path = std::env::temp_dir().join(format!("laser-rows-{}-{force}", std::process::id()));
+            let c = format!("{}{driver}", out.c_source);
+            compile_c_to_executable(&c, &path, if force { "-O0" } else { "-O3" }, force).unwrap();
+            let status = Command::new(&path).status().unwrap();
+            std::fs::remove_file(path).unwrap();
+            assert!(status.success(), "{status:?}");
+        }
+    }
+
+    // @ref LLP 0038.004#narrowing — saturating integer pixel units can
+    // lie on a binary32 midpoint. Check the entire conversion boundary too.
+    #[test]
+    fn explicit_narrowing_matches_stored_single_precision() {
+        use laser_pilot::{ExecOutcome, PilotState, Val};
+        let mut m = elaborate_source(
+            "precision",
+            r#"
+@export_abi
+pub fn narrow(in value: f64) -> f32 {
+  f64_to_f32(value)
+  return f64_to_f32(value)
+}
+@export_abi
+pub fn roundtrip(in value: f64) -> f64 {
+  return f32_to_f64(f64_to_f32(value))
+}
+@export_abi
+pub fn twice(in x: f64, in y: f64) -> f32 {
+  return f64_to_f32(x) + f64_to_f32(y) + f64_to_f32(y)
+}
+@export_abi
+pub fn subtract(in x: f64, in y: f64) -> f32 {
+  return f64_to_f32(x) - f64_to_f32(y)
+}
+@export_abi
+pub fn product(in x: f64, in y: f64) -> f32 {
+  return f64_to_f32(x) * f64_to_f32(y)
+}
+@export_abi
+pub fn quotient(in x: f64, in y: f64) -> f32 {
+  return f64_to_f32(x) / f64_to_f32(y)
+}
+"#,
+        );
+        assert!(!m.has_errors(), "{:?}", m.diagnostics);
+        verify_module(&mut m);
+        let mut pilot = PilotState::new(&m, 10000);
+        let mut inputs = vec![
+            0.,
+            f64::from_bits(1),
+            f64::MAX,
+            f64::INFINITY,
+            f64::NAN,
+            f64::from_bits(0x7ff0_0000_0000_0001),
+        ];
+        for x in [
+            2f64.powi(-150),
+            3. * 2f64.powi(-150),
+            f64::from(f32::MIN_POSITIVE) - 2f64.powi(-150),
+            1. + 2f64.powi(-24),
+            1. + 3. * 2f64.powi(-24),
+            16777217.,
+            2147483647. / 64.,
+            f64::from(f32::MAX),
+            2f64.powi(128) - 2f64.powi(103),
+        ] {
+            inputs.extend([x.next_down(), x, x.next_up()]);
+        }
+        let mut driver = String::from(
+            r#"
+#include <math.h>
+int main(void) {
+    double x, back;
+    volatile uint64_t supplied;
+    float result;
+    uint64_t in;
+    uint32_t bits;
+"#,
+        );
+        // Pilot stores both widths in a double. Each binary32 operation
+        // must round before the next one, even within the same expression.
+        for (name, x, y, expected) in [
+            ("twice", 16777216., 1., 16777216f32),
+            ("subtract", -16777216., 1., -16777216f32),
+            ("product", 4097., 4097., 16785408f32),
+            ("quotient", 1., 3., f32::from_bits(0x3eaa_aaab)),
+        ] {
+            let ExecOutcome::Return(Val::Float(got)) =
+                pilot.eval_fn(name, &mut [Val::Float(x), Val::Float(y)])
+            else {
+                panic!("missing {name}");
+            };
+            assert_eq!(got, f64::from(expected), "{name}");
+            driver.push_str(&format!(
+                "if (laser_{name}({x}, {y}, &result)) return 4;\nmemcpy(&bits, &result, 4);\nif (bits != {}u) return 5;\n",
+                expected.to_bits()
+            ));
+        }
+        for n in inputs.into_iter().flat_map(|v| [v, -v]) {
+            // Independent encodings for ties, underflow, signed zero and overflow.
+            let sign = (n.to_bits() >> 32) as u32 & 0x8000_0000;
+            let expected = match n.abs().to_bits() {
+                0 | 0x3690_0000_0000_0000 => f32::from_bits(sign),
+                0x3690_0000_0000_0001 => f32::from_bits(sign | 1),
+                0x36a8_0000_0000_0000 => f32::from_bits(sign | 2),
+                0x3ff0_0000_1000_0000 => f32::from_bits(sign | 0x3f80_0000),
+                0x3ff0_0000_3000_0000 => f32::from_bits(sign | 0x3f80_0002),
+                0x47ef_ffff_efff_ffff => f32::from_bits(sign | 0x7f7f_ffff),
+                0x47ef_ffff_f000_0000 => f32::from_bits(sign | 0x7f80_0000),
+                _ => n as f32,
+            };
+            let expected_wide = f64::from(expected);
+            for name in ["narrow", "roundtrip"] {
+                let ExecOutcome::Return(Val::Float(got)) =
+                    pilot.eval_fn(name, &mut [Val::Float(n)])
+                else {
+                    panic!("missing {name}");
+                };
+                if n.is_nan() {
+                    assert!(got.is_nan());
+                } else {
+                    assert_eq!(got.to_bits(), expected_wide.to_bits());
+                }
+            }
+            driver.push_str(&format!(
+                "supplied = {}ull; in = supplied; memcpy(&x, &in, 8);\n",
+                n.to_bits()
+            ));
+            driver
+                .push_str("if (laser_narrow(x, &result) || laser_roundtrip(x, &back)) return 1;\n");
+            if n.is_nan() {
+                driver.push_str("if (!isnan(result) || !isnan(back)) return 2;\n");
+            } else {
+                driver.push_str("memcpy(&bits, &result, 4); memcpy(&in, &back, 8);\n");
+                driver.push_str(&format!(
+                    "if (bits != {}u || in != {}ull) return 3;\n",
+                    expected.to_bits(),
+                    expected_wide.to_bits()
+                ));
+            }
+        }
+        driver.push_str("return 0;\n}\n");
+        for (force, opt) in [(false, "-O3"), (true, "-O3"), (true, "-O0")] {
+            let out = emit_module(
+                &m,
+                EmitOptions {
+                    force_all_checks: force,
+                    ..Default::default()
+                },
+            );
+            let path =
+                std::env::temp_dir().join(format!("laser-narrow-{}-{force}", std::process::id()));
+            let c = format!("{}{driver}", out.c_source);
+            compile_c_to_executable(&c, &path, opt, force).unwrap();
+            let status = Command::new(&path).status().unwrap();
+            std::fs::remove_file(path).unwrap();
+            assert!(status.success(), "{status:?}");
+        }
+    }
+
+    #[test]
+    fn row_views_and_float_conversion_reject_wrong_types() {
+        for (source, code) in [
+            ("pub fn bad(in x: f32) -> f32 { return f64_to_f32(x) }", "LSR0105"),
+            ("pub fn bad() -> f32 { return f64_to_f32() }", "LSR0106"),
+            ("pub fn bad(in x: f64) -> f32 { return f64_to_f32(x,x) }", "LSR0106"),
+            ("pub fn bad() -> f64 { return f32_to_f64(400000000000000000000000000000000000000.0) }", "LSR0105"),
+            ("pub fn bad() -> f64 { return f32_to_f64() }", "LSR0106"),
+            ("record R { a: u32 }\nrecord Keep { view: SlabView[R] }", "LSR1001"),
+            ("record R { a: u32 }\npub fn bad(in rows: SlabView[R]) -> SlabView[R] { return rows }", "LSR1002"),
+            ("pub fn bad(in n: f64) -> f64 { return f32_to_f64(n) }", "LSR0105"),
+            ("pub fn bad(in n: f32) -> f64 { return f32_to_f64(n, n) }", "LSR0106"),
+            ("record R { owner: Arena[u32] }\npub fn bad(in rows: SlabView[R]) -> u32 { return rows.len }", "LSR1003"),
+            ("record R { a: u32 }\npub fn bad(inout rows: SlabView[R]) -> u32 { return rows.len }", "LSR1003"),
+            ("record A { a: u32 }\nrecord R { inner: A }\npub fn bad(in rows: SlabView[R]) -> u32 { return rows.len }", "LSR1003"),
+        ] {
+            let m = elaborate_source("bad", source);
+            assert!(m.diagnostics.iter().any(|d| d.code == code), "{source}: {:?}", m.diagnostics);
+        }
+    }
+
 
     #[test]
     fn emits_zero_check_o3_and_ubsan_binaries_matching_pilot() {
@@ -879,3 +1175,6 @@ fn bad_mut_from_let() -> u32 {
         );
     }
 }
+
+#[cfg(test)]
+mod constant_tests;

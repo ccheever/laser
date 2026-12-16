@@ -1,0 +1,49 @@
+
+// @ref LLP 0038#borrowing-item-groups — each end is relative to
+// the start of this loan. The host retains source ranges and styles.
+record WhiteHeader:
+	end: u32
+	tag: u32
+	mode: u32
+
+// Finish every supplied item or reject the entire batch. On zero,
+// discard scratch. The caller can retry with the original job.
+@export_abi
+fn white_headers(edit job: WhiteGather, text: Slice[u8], items: SlabView[WhiteHeader], places: bool, edit words: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	ensures result<=WS_BATCH
+	if items.len==0 or items.len>WS_BATCH: return 0
+	if text.len==0 or text.len>WS_BATCH or words.len<text.len: return 0
+	var at=0
+	var count=0
+	var part=0
+	var leaf=job.leaf
+	var last=job.last
+	for i in 0..<text.len:
+		if at==text.len: break
+		if part>=items.len or i>=WS_BATCH: return 0
+		let item=items.at(part)
+		let stop=item.end
+		if stop<=at or stop>text.len: return 0
+		if item.tag>WS_PLACE or item.mode==0 or item.mode>WS_KEEP: return 0
+		let scalar=left_decode(text:, i: at)
+		let size=scalar.size
+		if size==0 or size>4 or size>stop-at: return 0
+		at+=size
+		if item.tag>=WS_ATOM and (scalar.code!=0xfffc or at!=stop): return 0
+		if i>=words.len: return 0
+		words[i]=(as_u64(at)<<32)|as_u64((item.tag<<24)|scalar.code)
+		count=i+1
+		if job.opened!=0 and leaf==0:
+			leaf=white_blank(cp: scalar.code, mode: item.mode)
+		if at==stop:
+			if part>=WS_BATCH: return 0
+			part+=1
+			if not white_transparent(tag: item.tag, places:):
+				last=white_blank(cp: scalar.code, mode: item.mode)
+				if item.tag==WS_BREAK: last=0
+	if at!=text.len or part!=items.len or count>WS_BATCH: return 0
+	job.leaf=leaf
+	job.last=last
+	return count

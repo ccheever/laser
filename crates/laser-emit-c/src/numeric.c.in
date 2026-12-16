@@ -1,0 +1,48 @@
+#ifndef LASER_NUMERIC_HELPERS
+#define LASER_NUMERIC_HELPERS
+/* @ref LLP 0040.000#binary32 — use u32 for payload-preserving transport. */
+static inline uint32_t laser_f32_to_bits(float v) {
+    _Static_assert(sizeof(float) == sizeof(uint32_t), "f32 requires binary32 storage");
+    if (LASER_UNLIKELY(v != v)) return UINT32_C(0x7fc00000);
+    uint32_t bits;
+    LASER_BIT_COPY(&bits, &v, sizeof(bits));
+    return bits;
+}
+static inline float laser_f32_from_bits(uint32_t bits) {
+    float v;
+    LASER_BIT_COPY(&v, &bits, sizeof(v));
+    return v;
+}
+
+/* @ref LLP 0040.000#numeric-conversions — exclude every nonrepresentable
+ * value before the C cast. INT64_MAX is not representable in binary64. */
+static inline int64_t laser_f64_to_i64_sat(double x) {
+    if (x != x) return 0;
+    if (x >= 0x1p63) return INT64_MAX;
+    if (x <= -0x1p63) return INT64_MIN;
+    return (int64_t)x;
+}
+static inline int32_t laser_f64_to_i32_sat(double x) {
+    if (x != x) return 0;
+    if (x >= 0x1p31) return INT32_MAX;
+    if (x <= -0x1p31) return INT32_MIN;
+    return (int32_t)x;
+}
+static inline double laser_f64_round(double x) {
+#if defined(__clang__) && defined(__aarch64__) && !defined(LASER_PORTABLE_ROUND)
+    return __builtin_round(x);
+#else
+    /* Preserve the sign of zero. Round the magnitude by adding a
+     * half-unit to the significand before clearing fractional bits. */
+    uint64_t bits = laser_f64_to_bits(x);
+    unsigned exp = (unsigned)(bits >> 52u) & 2047u;
+    if (exp >= 1075u) return x;
+    if (exp < 1023u) {
+        uint64_t sign = bits & (UINT64_C(1) << 63);
+        return laser_f64_from_bits(sign | (exp == 1022u ? UINT64_C(0x3ff0000000000000) : 0));
+    }
+    uint64_t unit = UINT64_C(1) << (1075u - exp);
+    return laser_f64_from_bits((bits + (unit >> 1u)) & ~(unit - 1u));
+#endif
+}
+#endif

@@ -1,0 +1,31 @@
+
+// @ref LLP 0038#shaping-run-boundaries — the carry holds the
+// effective level and a forced start after an isolated cell.
+// The first cell always starts a run, even after removed text.
+record ShapeStarts:
+	count: u32
+	carry: u32
+
+// Input bits 0..7 hold the level. Bit 8 means inherit, bit 9
+// isolates a cell, bit 10 changes metrics and bit 11 splits at
+// a decorated edge. Output stores (local start << 8) | level.
+@export_abi
+fn shaping_starts(carry: u32, edit rows: Slice[u32]) -> ShapeStarts:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=ShapeStarts(count: SHAPE_INVALID, carry: 0)
+	if carry>SHAPE_STATE or rows.len>SHAPE_LIMIT: return bad
+	var prev=carry
+	var count=0
+	for i in 0..<rows.len:
+		let cell=rows[i]
+		if cell>SHAPE_ROW or (cell&SHAPE_STATE)>SHAPE_INHERIT: return bad
+		let preceding=prev&SHAPE_LEVEL
+		var level=cell&SHAPE_LEVEL
+		if (cell&SHAPE_INHERIT)!=0: level=preceding
+		if (prev&SHAPE_FORCE)!=0 or (cell&SHAPE_FLAGS)!=0 or level!=preceding:
+			if count>=rows.len or count>=SHAPE_LIMIT: return bad
+			rows[count]=(i<<8)|level
+			count+=1
+		prev=level|((cell&SHAPE_ISOLATE)>>1)
+	return ShapeStarts(count:, carry: prev)

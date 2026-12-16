@@ -1,0 +1,191 @@
+
+// @ref LLP 0038#itemization-job — retain positions, never borrows.
+// The host keeps the compacted rows unchanged until ITEM_ROWS,
+// and keeps the same text, styles and script codes throughout.
+// Rust slices, including the text and cell arrays, fit in isize.
+const ITEM_MAX: u64=0x7fffffffffffffff
+// first, stop, cell and until are absolute cell indices.
+// at, target and resume are span-relative byte positions.
+// consumed counts bytes in the current request.
+// prior is a script code, or 256 to force a new output run.
+record ItemJob:
+	total: u64
+	scanned: u64
+	window: u64
+	head: u64
+	first: u64
+	stop: u64
+	cell: u64
+	until: u64
+	length: u64
+	limit: u64
+	at: u64
+	target: u64
+	resume: u64
+	consumed: u64
+	remaining: u64
+	phase: u32
+	carry: u32
+	unread: u32
+	count: u32
+	pending: u32
+	level: u32
+	prior: u32
+	// Shaping charges before the next service, independent of font work.
+	charge: u32
+
+// @ref LLP 0038#scheduling-the-itemizer — only the part of this
+// window through the first excluded cell precedes a font call.
+// That cell also starts the next run and is charged again there.
+// Take one compacted start as lookahead. If the last run is
+// incomplete, retain it across as many row windows as needed.
+fn item_span(edit j: ItemJob, rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let scanned=j.scanned
+	let window=j.window
+	if scanned>j.total or window>scanned: return ITEM_INVALID
+	var unpaid=j.head
+	if unpaid<window: unpaid=window
+	if unpaid>scanned: return ITEM_INVALID
+	let count=j.count
+	let begin=j.unread
+	if count>rows.len or begin>count or count>64: return ITEM_INVALID
+	for i in begin..<count:
+		if i>=rows.len: return ITEM_INVALID
+		let word=rows[i]
+		let delta=as_u64(word>>8)
+		if window>scanned: return ITEM_INVALID
+		if delta>=scanned-window: return ITEM_INVALID
+		if window>ITEM_MAX or delta>ITEM_MAX: return ITEM_INVALID
+		let pos=window+delta
+		let start=j.head
+		j.unread=i+1
+		j.level=j.pending
+		j.pending=word&255
+		j.head=pos
+		if pos!=as_u64(0):
+			if pos<=start or pos<unpaid: return ITEM_INVALID
+			let used=pos-unpaid
+			if used>=64: return ITEM_INVALID
+			j.charge=as_u32(used+1)
+			j.first=start
+			j.stop=pos
+			return ITEM_SPAN
+	let tail=scanned-unpaid
+	if tail>64: return ITEM_INVALID
+	j.charge=as_u32(tail)
+	if scanned<j.total: return ITEM_ROWS
+	if j.head<j.total:
+		j.level=j.pending
+		j.first=j.head
+		j.stop=j.total
+		j.head=j.total
+		return ITEM_SPAN
+	return ITEM_DONE
+
+// All bytes here are relative to a shaping span. Only a font
+// reply's pair of endpoints is relative to the current request.
+fn item_request(edit j: ItemJob) -> u32:
+	facets no_gc
+	let at=j.at
+	let length=j.length
+	let limit=j.limit
+	if at>=length: return ITEM_INVALID
+	j.consumed=as_u64(0)
+	if length-at>limit:
+		if at>ITEM_MAX or limit>ITEM_MAX: return ITEM_INVALID
+		j.target=at+limit
+		return ITEM_CUT
+	j.target=length
+	j.resume=length
+	return ITEM_REQUEST
+
+fn item_cut(edit j: ItemJob, left, right, width: u64) -> u32:
+	facets no_gc
+	let at=j.at
+	let length=j.length
+	if left<at or left>j.target or j.target>=length or right<=j.target: return ITEM_INVALID
+	if left>at:
+		j.target=left
+		j.resume=left
+		return ITEM_REQUEST
+	// A single grapheme may exceed the entire font budget.
+	if width==as_u64(0) or width>as_u64(4): return ITEM_INVALID
+	if width>j.limit: return ITEM_UNAVAILABLE
+	if at>=length: return ITEM_INVALID
+	if width>length-at: return ITEM_INVALID
+	if at>ITEM_MAX or width>ITEM_MAX: return ITEM_INVALID
+	j.target=at+width
+	if right<=j.target: return ITEM_INVALID
+	j.resume=right
+	if right>length: j.resume=length
+	return ITEM_REQUEST
+
+fn item_advance(edit j: ItemJob, a, b, c: u64, edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let total=j.total
+	let scanned=j.scanned
+	if j.phase==ITEM_BEGIN:
+		if a>ITEM_MAX or b>as_u64(255): return ITEM_INVALID
+		j.total=a
+		j.carry=as_u32(b)|SHAPE_FORCE
+		return ITEM_SCRIPTS
+	if j.phase==ITEM_SCRIPTS:
+		if a!=total: return ITEM_INVALID
+		return ITEM_EDGES
+	if j.phase==ITEM_EDGES: return item_span(edit j:, rows:)
+	if j.phase==ITEM_ROWS:
+		let n=as_u64(rows.len)
+		if scanned>=total: return ITEM_INVALID
+		if n>total-scanned or rows.len>64: return ITEM_INVALID
+		if rows.len==0:
+			// A bad following cell cannot preempt a preceding refusal.
+			if a!=as_u64(1) or j.head>=scanned: return ITEM_INVALID
+			j.first=j.head
+			j.stop=scanned
+			j.charge=1
+			j.level=j.pending
+			j.head=scanned
+			return ITEM_SPAN
+		let starts=shaping_starts(carry: j.carry, edit rows:)
+		if starts.count>rows.len or (scanned==as_u64(0) and starts.count==0): return ITEM_INVALID
+		j.window=scanned
+		if scanned>ITEM_MAX or n>ITEM_MAX: return ITEM_INVALID
+		j.scanned=scanned+n
+		j.count=starts.count
+		j.unread=0
+		j.carry=starts.carry
+		return item_span(edit j:, rows:)
+	if j.phase==ITEM_SPAN:
+		if a>ITEM_MAX or a==as_u64(0) or j.first>=j.stop or j.stop>total: return ITEM_INVALID
+		j.length=a
+		j.limit=b
+		j.at=as_u64(0)
+		j.cell=j.first
+		return item_request(edit j:)
+	if j.phase==ITEM_CUT: return item_cut(edit j:, left: a, right: b, width: c)
+	if j.phase==ITEM_REQUEST:
+		if a==as_u64(0): return ITEM_SHORT
+		if a==as_u64(1): return ITEM_INVALID
+		j.remaining=a
+		if j.length<=j.limit: return ITEM_BOUNDS
+		return ITEM_REPLY
+	return ITEM_INVALID
+
+// Payload (a, b, c) by service. Unused values are zero.
+// BEGIN (cells, base), SCRIPTS (count), ROWS (precedes fault),
+// SPAN (bytes, limit), CUT (left, right, scalar width),
+// REQUEST (zero or multiple replies). Use answer_batch for
+// singletons and all subsequent reply and emission work.
+// Supply exactly the requested event. The private caller initializes
+// with zeroes and discards the job on error or cancellation.
+@export_abi
+fn item_step(edit j: ItemJob, event: u32, a, b, c: u64, edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if event!=j.phase:
+		j.phase=ITEM_INVALID
+		return ITEM_INVALID
+	let next=item_advance(edit j:, a:, b:, c:, edit rows:)
+	j.phase=next
+	return next

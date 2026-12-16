@@ -1,0 +1,30 @@
+--- a/num/src/lib.rs
++++ b/num/src/lib.rs
+@@ -157,9 +157,26 @@
+
+ /// More significant digits than a halfway point between two adjacent
+-/// doubles can have (767); the rest only decide a tie (std keeps 768).
++/// doubles can have (768). Further digits can only decide a tie.
+ const MAX_DIGITS: usize = 800;
+
+ fn parse(s: &[u8], f: &Format) -> Result<u64, ParseFloatError> {
++    // @ref LLP 0040#decimal-input — numeric bits cross once. Preserve
++    // the unbounded Rust API when a descriptor cannot hold the input.
++    if s.len() > u32::MAX as usize {
++        return rust_parse(s, f);
++    }
++    let Ok(parsed) = laser_decimal::read_decimal(s, f.p == F32.p) else {
++        return rust_parse(s, f);
++    };
++    match parsed.status {
++        0 => Ok(parsed.bits),
++        1 => Err(ParseFloatError { kind: FloatErrorKind::Empty }),
++        2 => Err(ParseFloatError { kind: FloatErrorKind::Invalid }),
++        _ => rust_parse(s, f),
++    }
++}
++
++fn rust_parse(s: &[u8], f: &Format) -> Result<u64, ParseFloatError> {
+     let invalid = ParseFloatError {
+         kind: FloatErrorKind::Invalid,
+     };

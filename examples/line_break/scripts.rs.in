@@ -1,0 +1,209 @@
+// @ref LLP 0038#borrowed-script-cells — K owns matching, script
+// intersections and credit. Storage stays in the suspended task.
+use super::*;
+use crate::work::Work;
+use laser_line::ScriptJob;
+#[cfg(test)]
+use laser_line::ScriptStep;
+
+macro_rules! paragraph_words {
+    ($($name:ident = $value:literal;)*) => {
+        $(#[allow(dead_code)] const $name:u32 = $value;)*
+    };
+}
+include!("script_words.rs.in");
+const _: () = {
+    assert!(SCR_BAD > SCR_WINDOW);
+    assert!(SCR_SCALAR == laser_line::TEXT_CELL_MASK);
+    assert!(Script::Inherited as u32 == SCR_LAST);
+    assert!(Script::Common as u32 >= SCR_LAST);
+    assert!(Script::Unknown as u32 >= SCR_LAST);
+};
+
+#[cfg(test)]
+fn id(s: Script) -> u8 {
+    assert!(specific(s));
+    s as u8 + 1
+}
+
+#[cfg(test)]
+fn choose(n: u32, active: &mut [u8], pool: &[u8], rows: &mut [u32]) -> ScriptStep {
+    laser_line::choose_scripts(n, active, pool, rows).expect("script scan")
+}
+
+#[cfg(test)]
+fn check_step(step: &ScriptStep, count: usize) {
+    assert_ne!(step.ends, SCR_BAD, "invalid script window");
+    assert!(
+        count > 0
+            && step.ends as usize <= count
+            && step.choices <= SCR_LIMIT
+            && step.committed as usize <= count
+    );
+}
+
+#[derive(Default)]
+struct State {
+    job: ScriptJob,
+    active: [u8; SCR_LIMIT as usize],
+    heads: Vec<u64>,
+    full: Vec<Vec<u64>>,
+    page: Vec<u64>,
+    committed: usize,
+}
+
+const PAGE: usize = 3 * SCR_PART as usize;
+impl State {
+    // A full part becomes chargeable for disposal only when a new
+    // part is requested. An empty last part can still be present.
+    fn grow(&mut self, key: usize) {
+        if key > self.heads.len() {
+            assert!(key <= SCR_KEYS as usize);
+            self.heads
+                .resize(if key <= 3 { 3 } else { SCR_KEYS as usize }, 0);
+            if self.job.slots as usize * 3 < self.page.len() {
+                return;
+            }
+        }
+        assert_eq!(self.job.slots as usize * 3, self.page.len());
+        if self.page.len() == PAGE {
+            self.full.push(core::mem::take(&mut self.page));
+            self.job.slots = 0;
+        }
+        self.page.resize((2 * self.page.len()).clamp(12, PAGE), 0);
+    }
+
+    fn scan<const HISTORY: usize>(&mut self, flow: &Flow, out: &mut [u8], credit: usize) -> usize {
+        let mut lookup = None;
+        let mut paid = 0;
+        let at = self.job.at as usize;
+        let end = at + (flow.cells.len() - at).min(SCR_WINDOW as usize).min(credit);
+        let mut base = at;
+        loop {
+            let start = self.job.start as usize;
+            let lo = lookup
+                .take()
+                .unwrap_or_else(|| start.saturating_sub(HISTORY));
+            let hi = lo.saturating_add(HISTORY).min(start);
+            // Only a closed run that began before this window needs
+            // a fill outside the output loan. Its ID is step.prefix.
+            let (old, window) = out.split_at_mut(base);
+            let source = &flow.cells[base..end];
+            let step = laser_line::script_window(
+                &mut self.job,
+                &mut self.active,
+                source,
+                &mut window[..end - base],
+                &mut self.heads,
+                &mut self.page,
+                lo as u64,
+                &old[lo..hi],
+                (credit - paid) as u32,
+            )
+            .expect("script scan");
+            assert_ne!(step.event, SCR_BAD, "invalid script window");
+            let next = self.job.at as usize;
+            paid += step.paid as usize;
+            assert!(paid <= credit && base <= next && next <= end);
+            assert!(step.committed as usize <= next - base);
+            let settled = self.job.start as usize;
+            assert!(start <= settled && settled <= next);
+            if step.prefix != 0 {
+                assert!(start < base && base <= settled && step.prefix <= SCR_LAST);
+                old[start..base].fill(step.prefix as u8);
+            } else {
+                assert!(start == base || start == settled);
+            }
+            if step.committed != 0 {
+                self.committed = flow.byte(base + step.committed as usize);
+            }
+            match step.event {
+                SCR_ADVANCE => {
+                    assert!(paid > 0);
+                    return paid;
+                }
+                SCR_GROW => self.grow(step.lookup as usize),
+                SCR_PREVIOUS => {
+                    assert_eq!(self.job.slots, 0);
+                    self.page = self.full.pop().expect("missing script page");
+                    self.job.slots = SCR_PART;
+                }
+                SCR_HISTORY => {
+                    let cell = step.lookup as usize;
+                    assert!(cell < start && !(lo..hi).contains(&cell));
+                    lookup = Some(cell);
+                }
+                _ => panic!("unexpected script request"),
+            }
+            assert!(paid < credit && next < end);
+            base = next;
+        }
+    }
+}
+
+#[test]
+fn scripts_stack_retries_on_short_history_loans() {
+    // Force the same reborrowing path as a very wide paragraph,
+    // including pop chains that run across two previous pages.
+    let text = format!("a(א([श【{}א】a)א)0", "[".repeat(515));
+    let flow = Flow::from_plain_text(&text);
+    let expected = super::tests::searched(&flow, false);
+    for credit in [1, 2, 7, 64, 127, 128, 256] {
+        let mut state = State::default();
+        let mut out = vec![0; flow.cells.len()];
+        let mut paid = 0;
+        while state.job.at < out.len() as u64 {
+            paid += state.scan::<1>(&flow, &mut out, credit);
+            assert!(paid <= out.len() + 516);
+        }
+        assert_eq!(paid, out.len() + 516);
+        assert_eq!(state.job.depth, 0);
+        out[state.job.start as usize..].fill(state.active[0]);
+        assert_eq!(
+            (
+                out.into_iter().map(name).collect::<Vec<_>>(),
+                state.committed
+            ),
+            expected
+        );
+    }
+}
+
+pub(super) fn name(code: u8) -> Script {
+    if code == 0 {
+        Script::Common
+    } else {
+        exact_text_tables::selected_script(code)
+    }
+}
+
+#[cfg(test)]
+pub(super) async fn resolve(flow: &Flow, work: &mut Work) -> (Vec<Script>, usize) {
+    let (raw, committed) = codes(flow, work).await;
+    (raw.into_iter().map(name).collect(), committed)
+}
+
+pub(super) async fn codes(flow: &Flow, work: &mut Work) -> (Vec<u8>, usize) {
+    let mut out = crate::work::filled(work, 0, flow.cells.len()).await;
+    let mut state = State::default();
+    while state.job.at < flow.cells.len() as u64 {
+        charge!(work);
+        let credit = work.uninterrupted().saturating_add(1).min(256);
+        let paid = state.scan::<{ u32::MAX as usize }>(flow, &mut out, credit);
+        assert!(!work.due_chunk(paid - 1));
+    }
+    for page in state.full {
+        charge!(work);
+        drop(page);
+    }
+    if state.job.choices != 0 {
+        out[state.job.start as usize..].fill(state.active[0]);
+    }
+    (out, state.committed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    include!("scripts_tests.rs.in");
+}

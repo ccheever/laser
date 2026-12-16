@@ -1,0 +1,159 @@
+// @ref LLP 0038#painting-boxed-text — keep a singleton in the slot.
+// Only the owning representation changes when the second glyph arrives.
+// The consumer can borrow a prefix until its next mutation or suspension.
+use super::Glyph;
+use alloc::{vec, vec::Vec};
+
+#[derive(Default, Clone)]
+pub(super) enum Group<T> {
+    #[default]
+    Empty,
+    One(Glyph),
+    Many(T),
+}
+
+pub(super) type Stored = Group<Vec<Glyph>>;
+pub(super) type Pending = Group<vec::IntoIter<Glyph>>;
+
+impl Stored {
+    pub(super) fn push(&mut self, glyph: Glyph) {
+        match self {
+            Self::Empty => *self = Self::One(glyph),
+            Self::One(first) => *self = Self::Many(vec![*first, glyph]),
+            Self::Many(list) => list.push(glyph),
+        }
+    }
+
+    pub(super) fn extend_from_slice(&mut self, more: &[Glyph]) {
+        match (&mut *self, more) {
+            (_, []) => (),
+            (Self::Many(list), _) => list.extend_from_slice(more),
+            (_, [glyph]) => self.push(*glyph),
+            _ => {
+                let mut list = Vec::with_capacity(self.len() + more.len());
+                list.extend_from_slice(self);
+                list.extend_from_slice(more);
+                *self = Self::Many(list);
+            }
+        }
+    }
+
+    pub(super) fn clear(&mut self) {
+        // Preserve the old vector's capacity and release point on a
+        // trimmed slot, including one about to receive hyphen glyphs.
+        match self {
+            Self::Many(list) => list.clear(),
+            _ => *self = Self::Empty,
+        }
+    }
+}
+
+impl core::ops::Deref for Stored {
+    type Target = [Glyph];
+
+    fn deref(&self) -> &[Glyph] {
+        match self {
+            Self::Empty => &[],
+            Self::One(g) => core::slice::from_ref(g),
+            Self::Many(list) => list,
+        }
+    }
+}
+
+impl IntoIterator for Stored {
+    type Item = Glyph;
+    type IntoIter = Pending;
+
+    fn into_iter(self) -> Pending {
+        match self {
+            Self::Empty => Pending::Empty,
+            Self::One(g) => Pending::One(g),
+            Self::Many(list) => Pending::Many(list.into_iter()),
+        }
+    }
+}
+
+impl Pending {
+    pub(super) fn as_slice(&self) -> &[Glyph] {
+        match self {
+            Self::Empty => &[],
+            Self::One(g) => core::slice::from_ref(g),
+            Self::Many(iter) => iter.as_slice(),
+        }
+    }
+}
+
+impl Iterator for Pending {
+    type Item = Glyph;
+
+    fn next(&mut self) -> Option<Glyph> {
+        match self {
+            Self::Empty => None,
+            Self::One(g) => {
+                let value = *g;
+                *self = Self::Empty;
+                Some(value)
+            }
+            Self::Many(iter) => iter.next(),
+        }
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let n = self.as_slice().len();
+        (n, Some(n))
+    }
+}
+
+impl ExactSizeIterator for Pending {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn glyph(id: u32) -> Glyph {
+        Glyph {
+            id,
+            cluster: id,
+            advance: 1.25,
+            x_offset: 0.,
+            y_offset: 0.,
+        }
+    }
+
+    #[test]
+    fn glyph_prefix_survives_promotion_and_every_pause() {
+        let rows: Vec<_> = (0..40).map(glyph).collect();
+        for n in 0..=rows.len() {
+            for split in 0..=n {
+                let mut stored = Stored::default();
+                for g in &rows[..split] {
+                    stored.push(*g);
+                }
+                stored.extend_from_slice(&rows[split..n]);
+                assert_eq!(&*stored, &rows[..n]);
+                if n == 1 {
+                    assert!(matches!(stored, Stored::One(_)));
+                }
+                let mut pending = stored.into_iter();
+                for start in 0..=n {
+                    assert_eq!(pending.len(), n - start);
+                    assert_eq!(pending.as_slice(), &rows[start..n]);
+                    assert_eq!(pending.next(), rows[..n].get(start).copied());
+                }
+                assert!(pending.next().is_none());
+            }
+        }
+    }
+
+    #[test]
+    fn trimming_keeps_spill_until_replacement_is_emitted() {
+        let mut stored = Stored::default();
+        stored.extend_from_slice(&[glyph(0), glyph(1), glyph(2)]);
+        let before = stored.as_ptr();
+        stored.clear();
+        assert!(stored.is_empty());
+        stored.extend_from_slice(&[glyph(3)]);
+        assert_eq!(stored.as_ptr(), before);
+        assert_eq!(stored.into_iter().collect::<Vec<_>>(), [glyph(3)]);
+    }
+}

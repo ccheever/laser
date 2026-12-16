@@ -1,0 +1,147 @@
+// A frame owns the pending measurements. A row outlives a frame.
+// Each saved measurement names the row generation that issued it.
+record Row:
+	height: u32
+	ticket: u32
+
+record Pending:
+	row: Handle[Row]
+	spent: bool
+
+fn issue(edit rows: Pool[Row], edit jobs: Arena[Pending], key: Handle[Row], capacity: u32) -> u32:
+	facets no_gc
+	if not rows.is_live(key): return 3
+	if jobs.len>=capacity: return 5
+	let saved=jobs.push(Pending(row: key, spent: false))
+	if not saved: return 5
+	let row=rows.get(key)
+	rows.update(key, Row(height: row.height, ticket: jobs.len))
+	return 1
+
+fn deliver(edit rows: Pool[Row], edit jobs: Arena[Pending], epoch, frame, index, measured: u32) -> u32:
+	facets no_gc
+	// Never inspect a recycled arena slot through an old frame token.
+	if frame!=epoch: return 2
+	if index>=jobs.len: return 6
+	let old=jobs.at(index)
+	if old.spent: return 4
+	if not rows.is_live(old.row): return 3
+	let row=rows.get(old.row)
+	if row.ticket!=index+1: return 7
+	jobs[index]=Pending(row: old.row, spent: true)
+	rows.update(old.row, Row(height: measured, ticket: row.ticket))
+	return 1
+
+// At least one operand is an i32 scrollport coordinate. At magnitudes
+// above 2^33, the final i32 coordinate or span is already saturated,
+// even after accounting for both origin and width. Guard before subtracting.
+fn delta(a, b: i64) -> i64:
+	facets no_gc
+	if a>8589934592: return 8589934592
+	if a<-8589934592: return-8589934592
+	if b>8589934592: return-8589934592
+	if b<-8589934592: return 8589934592
+	return a-%b
+
+fn unit(n: i64) -> i32:
+	facets no_gc
+	if n>2147483647: return 2147483647
+	if n<-2147483648: return as_i32(2147483648)
+	return as_i32(n)
+
+fn offset(origin: i32, low: i64, reverse: bool) -> i64:
+	facets no_gc
+	if reverse and low<as_i64(origin): return delta(a: low, b: as_i64(origin))
+	return 0
+
+fn extent(origin, span: i32, high, start: i64, reverse: bool) -> i32:
+	facets no_gc
+	if reverse: return unit(n: delta(a: as_i64(span), b: start))
+	let end=delta(a: high, b: as_i64(origin))
+	if end>as_i64(span): return unit(n: end)
+	return span
+
+@export_abi
+pub fn scroll_finish(xlo, ylo, xhi, yhi: i64, x, y, width, height: i32, rx, ry: bool, edit rect: Slice[i32]) -> bool:
+	facets no_gc
+	certify no_alloc, bounds_eliminated, no_trap
+	if rect.len!=4: return false
+	let left=offset(origin: x, low: xlo, reverse: rx)
+	let top=offset(origin: y, low: ylo, reverse: ry)
+	let w=extent(origin: x, span: width, high: xhi, start: left, reverse: rx)
+	let h=extent(origin: y, span: height, high: yhi, start: top, reverse: ry)
+	// An empty result on either axis falls back to the entire scrollport.
+	if w<=0 or h<=0:
+		rect[0]=0
+		rect[1]=0
+		rect[2]=width
+		rect[3]=height
+		return true
+	rect[0]=unit(n: left)
+	rect[1]=unit(n: top)
+	rect[2]=w
+	rect[3]=h
+	return true
+
+// Each operation and its result occupy four u32s. The host owns only I/O.
+// 1 request, 2 deliver(frame,index,height), 3 reset, 4 remove, 5 insert(height).
+@export_abi
+pub fn replay(ops: Slice[u32], capacity, first: u32, edit trace: Slice[u32], edit rect: Slice[i32]) -> u32:
+	facets no_gc, fuel
+	if ops.len!=trace.len: return 0
+	if rect.len!=4 or ops.len%4!=0: return 0
+	if capacity>256 or first==0: return 0
+	var rows: Pool[Row]=pool_new(2)
+	var jobs: Arena[Pending]=arena_new(4096)
+	let sibling=rows.insert(Row(height: 17, ticket: 0))
+	var key=rows.insert(Row(height: 32, ticket: 0))
+	if not rows.is_live(sibling) or not rows.is_live(key): return 0
+	// Materialize the entire frame budget before admitting any commands.
+	let ready=jobs.fill(capacity, Pending(row: key, spent: true))
+	if not ready: return 0
+	jobs.clear()
+	var epoch=first
+	var i: u32=0
+	while i<ops.len:
+		invariant i<=ops.len
+		invariant i<=trace.len
+		if ops.len-i<4 or trace.len-i<4: return 0
+		let op=ops[i]
+		let a=ops[i+1]
+		let b=ops[i+2]
+		let c=ops[i+3]
+		var status: u32=9
+		if op==1:
+			status=issue(edit rows: rows, edit jobs: jobs, key: key, capacity: capacity)
+		if op==2:
+			status=deliver(edit rows: rows, edit jobs: jobs, epoch: epoch, frame: a, index: b, measured: c)
+		if op==3:
+			status=8
+			if epoch<4294967295:
+				jobs.clear()
+				epoch+=1
+				status=1
+		if op==4:
+			status=3
+			if rows.remove(key): status=1
+		if op==5:
+			status=5
+			let next=rows.insert(Row(height: a, ticket: 0))
+			if rows.is_live(next):
+				key=next
+				status=1
+		let neighbor=rows.get(sibling)
+		if neighbor.height!=17 or neighbor.ticket!=0: return 0
+		var height: u32=0
+		if rows.is_live(key):
+			let live=rows.get(key)
+			height=live.height
+		let end=as_i64(height)+%as_i64(neighbor.height)
+		let wrote=scroll_finish(xlo: 0, ylo: 0, xhi: 320, yhi: end, x: 0, y: 0, width: 320, height: 40, rx: false, ry: false, edit rect: rect)
+		if not wrote: return 0
+		trace[i]=status
+		trace[i+1]=epoch
+		trace[i+2]=jobs.len
+		trace[i+3]=height
+		i+=4
+	return 1

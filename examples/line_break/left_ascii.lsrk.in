@@ -1,0 +1,48 @@
+
+// @ref LLP 0038#left-to-right-paragraphs — ASCII control exceptions
+// are tab, vertical tab, form feed and unit separator. DEL is BN.
+fn left_byte(b: u8) -> bool:
+	facets no_gc
+	return (b>=31 and b<=126) or b==9 or b==11 or b==12
+
+@export_abi
+fn left_ascii(text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if text.len>256: return false
+	let groups=text.len/8
+	if groups>32: return false
+	let rest=groups*8
+	for g in 0..<groups:
+		let first=g*8
+		if text.len-first<8: return false
+		let x=text.read_u64_le(first)
+		// The first byte below 32 borrows. DEL carries into its
+		// own high bit. The original high bits reject non-ASCII.
+		let bits=x|(x-%0x2020202020202020)|(x+%0x0101010101010101)
+		if (bits&0x8080808080808080)!=0:
+			for j in 0..<8:
+				if not left_byte(b: text[first+j]): return false
+	for tail in rest..<text.len:
+		if not left_byte(b: text[tail]): return false
+	return true
+
+// The first page is the ASCII prefix. Return zero on refusal,
+// one for left-to-right input, two for a general paragraph.
+@export_abi
+fn left_bytes(text, page: Slice[u8], edit outbuf: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if text.len>256 or page.len!=128 or outbuf.len<text.len: return 0
+	var status=1
+	for i in 0..<text.len:
+		let b=as_u32(text[i])
+		if b>=page.len: return 0
+		let entry=as_u32(page[b])
+		if entry==0: return 0
+		var c=entry-1
+		if entry>=32: c=BC_ON
+		if c==BC_BN or c==BC_B: status=2
+		if i>=outbuf.len: return 0
+		outbuf[i]=as_u8(c)
+	return status

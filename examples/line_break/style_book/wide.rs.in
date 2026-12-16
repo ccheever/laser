@@ -1,0 +1,25 @@
+impl StyledSource {
+    pub(super) fn from_book(words: &[u64], markers: &[ItemKind]) -> Self {
+        let pieces = words
+            .chunks_exact(4)
+            .map(|row| Piece {
+                source: row[0] as usize..row[1] as usize,
+                style: row[2] as usize,
+                marker: (row[3] != 0).then(|| markers[(row[3] >> 2) as usize].clone()),
+            })
+            .collect();
+        Self { pieces }
+    }
+}
+
+#[cfg(test)]
+impl StyledSource {
+    pub(super) fn assert_same(&self, other: &Self) {
+        assert_eq!(self.pieces.len(), other.pieces.len());
+        for (a, b) in self.pieces.iter().zip(&other.pieces) {
+            assert_eq!(a.source, b.source);
+            assert_eq!(a.style, b.style);
+            assert_eq!(a.marker, b.marker);
+        }
+    }
+}

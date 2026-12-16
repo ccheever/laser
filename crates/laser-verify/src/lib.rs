@@ -4,14 +4,20 @@
 //! @ref LLP 0011.000#5-verification-engine-spec-verify_t0-verify_t1-verify_t2--anti-reward-hacking — verify crate
 
 pub mod cert_extract;
+mod capacity;
+mod checked_module;
+pub use checked_module::CheckedModule;
 pub mod contracts;
 pub mod domain_ops;
 pub mod farkas;
 pub mod lean_diag;
 pub mod lean_mask;
 pub mod octagon;
+mod proof_order;
 pub mod spec_audit;
+mod stride;
 mod verify_expr;
+mod flow;
 pub mod verify_t1;
 pub mod witness;
 mod witness_ctrl;
@@ -44,6 +50,46 @@ pub use witness::{
 mod tests {
     use super::*;
     use laser_ir::elaborate_source;
+
+    #[test]
+    fn borrowed_growth_survives_calls_and_lean_masking() {
+        let src = r#"fn append(inout data: Arena[u32], in value: u32) -> bool
+  facets: no_gc
+{
+  let ok: bool = data.push(value)
+  return ok
+}
+pub fn wrapper(inout data: Arena[u32], in value: u32) -> bool
+  facets: no_gc
+  certify: no_alloc
+{
+  let ok: bool = append(inout data: data, value: value)
+  return ok
+}
+"#;
+        for (body, allowed) in [(src.to_owned(), false), (src.replace("data.push(value)", "true"), true)] {
+            let mut m = elaborate_source("growth", &body);
+            assert!(!m.has_errors(), "{:?}", m.diagnostics);
+            let rep = verify_module(&mut m);
+            assert!(rep.repair_queue.is_empty());
+            assert!(rep.functions[0].certify_ok); // Private helper makes no claim.
+            assert_eq!(rep.functions[0].certified_no_alloc, allowed);
+            assert_eq!(rep.functions[1].certify_ok, allowed);
+            assert_eq!(rep.certify_ok, allowed);
+            let mask = LeanCheckMask {
+                total_sites: build_module_lsrw(&m, "ir", "spec").1,
+                approved_sites: 0,
+                fn_masks: m.functions.iter().map(|f| LeanFnMask {
+                    fn_id: f.id.0,
+                    cutpoints_ok: true,
+                    approved_sites: vec![],
+                    certified_ens: vec![],
+                }).collect(),
+            };
+            apply_lean_mask_fail_closed(&mut m, &mask).unwrap();
+            assert_eq!(evaluate_post_mask_certify(&m, &mask), allowed);
+        }
+    }
 
     #[test]
     fn proves_zero_interior_checks_on_slab_scan() {

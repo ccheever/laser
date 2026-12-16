@@ -1,0 +1,143 @@
+//! @ref LLP 0036.005#revised-trial — borrow the exact masked IR, witness
+//! ranges and verdict together. Only the configured Lean checker (trusted)
+//! can supply the mask. The caller provides a fresh private scratch file.
+use crate::{
+    ClauseVerdict, LeanCheckMask, WitnessDiagTable, lean_mask::apply_lean_mask_counted,
+    build_module_lsrw_with_diags,
+    contracts::{CertificationFailure, strict_failures},
+    run_lean_check,
+};
+use laser_ir::{IrFunction, IrModule};
+use std::path::Path;
+
+pub struct CheckedModule<'a> {
+    module: &'a IrModule,
+    table: WitnessDiagTable,
+    mask: LeanCheckMask,
+    failures: Vec<CertificationFailure>,
+}
+
+impl<'a> CheckedModule<'a> {
+    pub fn check(
+        module: &'a mut IrModule,
+        bin: &Path,
+        file: &Path,
+        ir_hash: &str,
+        spec_hash: &str,
+    ) -> Result<Self, String> {
+        let (witness, total, table) = build_module_lsrw_with_diags(module, ir_hash, spec_hash);
+        std::fs::write(file, witness).map_err(|e| e.to_string())?;
+        // @ref LLP 0041.004#artifact-identity — a target-sized owner
+        // needs the exact echoed witness, even with zero approved sites.
+        let mask = if module.pointer_width.is_some() {
+            crate::lean_mask::replay_sized(module, bin, file, ir_hash, spec_hash)?
+        } else {
+            let mask = run_lean_check(bin, file, total, None)?;
+            apply_lean_mask_counted(module, &mask)?;
+            mask
+        };
+        let failures = strict_failures(module, &mask);
+        Ok(Self {
+            module,
+            table,
+            mask,
+            failures,
+        })
+    }
+
+    pub fn module(&self) -> &'a IrModule {
+        self.module
+    }
+    pub fn mask(&self) -> &LeanCheckMask {
+        &self.mask
+    }
+    pub fn failures(&self) -> &[CertificationFailure] {
+        &self.failures
+    }
+
+    /// An explanation on failure. A source clause index is zero-based.
+    pub fn check_results(&self, f: &IrFunction) -> Result<(), (Option<usize>, String)> {
+        if !self.failures.is_empty() || !self.module.functions.iter().any(|x| std::ptr::eq(x, f)) {
+            return Err((
+                None,
+                "expected a certified function from this module".into(),
+            ));
+        }
+        check_coverage(&self.table, &self.mask, f.id.0, f.ensures.len())
+    }
+}
+
+fn check_coverage(
+    table: &WitnessDiagTable,
+    mask: &LeanCheckMask,
+    id: u32,
+    count: usize,
+) -> Result<(), (Option<usize>, String)> {
+    let invalid = || {
+        (
+            None,
+            "incomplete or inconsistent Lean result coverage".into(),
+        )
+    };
+    let mut end = 0;
+    for i in 0..count {
+        let status = table.clause_verdict(mask, id, i);
+        if status != ClauseVerdict::Proved {
+            return Err((Some(i), format!("ensures #{} is {status:?}", i + 1)));
+        }
+        let range = &table.postconditions[&(id, i)];
+        if range.start != end || range.is_empty() {
+            return Err(invalid());
+        }
+        end = range.end;
+    }
+    let mut matches = mask.fn_masks.iter().filter(|f| f.fn_id == id);
+    let row = matches.next().ok_or_else(invalid)?;
+    let mut indices = row.certified_ens.clone();
+    indices.sort_unstable();
+    if matches.next().is_some()
+        || !row.cutpoints_ok
+        || indices.into_iter().map(|i| i as usize).ne(0..end)
+    {
+        return Err(invalid());
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::LeanFnMask;
+
+    #[test]
+    fn equality_needs_both_halves_once_on_the_right_function() {
+        let mut table = WitnessDiagTable::default();
+        table.postconditions.insert((7, 0), 0..2);
+        let row = LeanFnMask {
+            fn_id: 7,
+            cutpoints_ok: true,
+            approved_sites: vec![],
+            certified_ens: vec![1, 0],
+        };
+        let mut m = LeanCheckMask {
+            fn_masks: vec![row.clone()],
+            total_sites: 0,
+            approved_sites: 0,
+        };
+        assert!(check_coverage(&table, &m, 7, 1).is_ok());
+        assert!(check_coverage(&table, &m, 7, 2).is_err());
+        assert!(check_coverage(&table, &m, 8, 1).is_err());
+        m.fn_masks.push(row.clone());
+        assert!(check_coverage(&table, &m, 7, 1).is_err());
+        m.fn_masks.pop();
+        m.fn_masks[0].cutpoints_ok = false;
+        assert!(check_coverage(&table, &m, 7, 1).is_err());
+        m.fn_masks[0] = row;
+        for ids in [vec![0], vec![1], vec![0, 1, 2], vec![0, 0, 1], vec![]] {
+            m.fn_masks[0].certified_ens = ids;
+            assert!(check_coverage(&table, &m, 7, 1).is_err());
+        }
+        table.postconditions.insert((7, 0), 0..0);
+        assert!(check_coverage(&table, &m, 7, 1).is_err());
+    }
+}

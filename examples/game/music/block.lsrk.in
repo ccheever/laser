@@ -1,0 +1,13 @@
+
+// Verify a raw EXM1 block independently of the Rust queue.
+pub fn main(data: Slice[u8], channels: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	var stereo_block: FixedArray[f32, 2048]=fixed_new()
+	let samples: MutSlice[f32]=stereo_block.as_mut_slice()
+	let result=game_music_decode(src: data, edit dst: samples, channels:, valid: 1024)
+	if result!=0: return result
+	var hash: u32=2166136261
+	for i in 0..<samples.len:
+		hash=(hash^f32_to_bits(samples[i]))*%16777619
+	return hash

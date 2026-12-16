@@ -1,0 +1,43 @@
+--- a/text/engine/src/edit.rs
++++ b/text/engine/src/edit.rs
+@@ -9,12 +9,18 @@
+     lines::{BalancePolicy, Exclusions, Line, Prepared, Settings},
+     shaping,
+ };
+-mod source;
++mod source {
++    include!("edit/source.rs");
++    include!("style_book/wide.rs.in");
++}
++mod style_book {
++    include!("style_book/adapter.rs.in");
++}
+ use alloc::rc::Rc;
+ use core::{ops::Range, task::Poll};
+ use exact_layout::*;
+ use exact_text_tables::{bidi_class, script, BidiClass, Script as UcdScript};
+-use source::StyledSource;
++use style_book::StyledSource;
+
+ #[derive(Clone, Debug)]
+ pub struct EditReceipt {
+@@ -402,7 +408,7 @@
+         // @ref LLP 0038#rejecting-a-split-grapheme — an edit-local
+         // shaper can still fail. Keep the old style pieces until commit.
+         // In-place edits need only the bytes they replace for rollback.
+-        let styled = self.styled.as_ref().map(|s| s.edited(&edit));
++        let styled = self.styled.as_mut().map(|s| s.edited(&edit, self.text.len()));
+         let mut next = staged.then(|| self.text.clone());
+         let mut short = [0u8; 32];
+         let mut long = String::new();
+@@ -573,7 +579,9 @@
+         if let Some(text) = next {
+             self.text = text;
+         }
+-        self.styled = styled;
++        if let Some(update) = styled {
++            update.commit();
++        }
+         self.environment = revision;
+         self.epoch = edit.epoch;
+         self.had_exclusions = exclusions.is_some();

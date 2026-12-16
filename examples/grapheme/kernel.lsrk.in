@@ -1,0 +1,244 @@
+// @ref LLP 0036#one-call-per-string — synchronous byte offsets in Exact3.
+// Unicode property byte = class | (Indic << 5) | (pictographic << 7).
+// The build adds private table bytes and class names from exact-text-tables.
+const START: u32=31
+
+record History:
+	last: u32
+	odd: bool
+	linker: bool
+	pict: bool
+	joined: bool
+
+record Transition:
+	history: History
+	boundary: bool
+	ok: bool
+
+fn initial() -> History:
+	facets no_gc
+	return History(last: START, odd: false, linker: false, pict: false, joined: false)
+
+fn control(c: u32) -> bool:
+	facets no_gc
+	return c==CONTROL or c==CR or c==LF
+
+fn breaks(s: History, c, indic: u32, pict: bool) -> bool:
+	facets no_gc
+	let p=s.last
+	if p==START: return true
+	if p==CR and c==LF: return false
+	if control(c: p) or control(c:): return true
+	if p==L and (c==L or c==V or c==LV or c==LVT): return false
+	if (p==LV or p==V) and (c==V or c==T): return false
+	if (p==LVT or p==T) and c==T: return false
+	if c==EXTEND or c==ZWJ or c==SPACING or p==PREPEND: return false
+	if s.linker and indic==CONSONANT: return false
+	if s.joined and pict: return false
+	if p==RI and c==RI: return not s.odd
+	return true
+
+fn advance(s: History, flags: u32) -> Transition:
+	facets no_gc
+	let c=flags&31
+	let indic=(flags>>5)&3
+	let pict=flags>=128
+	let boundary=breaks(s:, c:, indic:, pict:)
+	let odd=c==RI and not s.odd
+	let linker=indic==LINKER or (indic==INDIC_EXTEND and s.linker)
+	let joined=s.pict and c==ZWJ
+	let keep=pict or (c==EXTEND and s.pict)
+	let history=History(last: c, odd:, linker:, pict: keep, joined:)
+	return Transition(history:, boundary:, ok: true)
+
+record Scalar:
+	code: u32
+	size: u32
+
+// Reject malformed, overlong, surrogate and out-of-range sequences.
+fn decode(text: Slice[u8], i: u32) -> Scalar:
+	facets no_gc
+	let bad=Scalar(code: 0, size: 0)
+	let a=as_u32(text[i])
+	if a<128: return Scalar(code: a, size: 1)
+	if a<194 or a>244 or text.len-i<2: return bad
+	let b=as_u32(text[i+1])
+	if (b&192)!=128: return bad
+	if a<224: return Scalar(code: ((a&31)<<6)|(b&63), size: 2)
+	if text.len-i<3: return bad
+	let c=as_u32(text[i+2])
+	if (c&192)!=128: return bad
+	let tail=((b&63)<<6)|(c&63)
+	if a<240:
+		let cp=((a&15)<<12)|tail
+		if cp<2048 or (cp>=55296 and cp<=57343): return bad
+		return Scalar(code: cp, size: 3)
+	if text.len-i<4: return bad
+	let d=as_u32(text[i+3])
+	if (d&192)!=128: return bad
+	let cp=((a&7)<<18)|(tail<<6)|(d&63)
+	if cp<65536 or cp>1114111: return bad
+	return Scalar(code: cp, size: 4)
+
+fn property(code: u32) -> u32:
+	facets no_gc
+	let page=as_u32(TABLE[code>>8])
+	return as_u32(TABLE[DIRECTORY+(page<<8)+(code&255)])
+
+// Validate before writing. If any high bit is set, the general scan
+// may produce fewer boundaries and the unused suffix must stay untouched.
+fn all_ascii(text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var bits: u64=0
+	let blocks=text.len/8
+	for g in 0..<blocks:
+		bits=bits|text.read_u64_le(g*8)
+	if (bits&0x8080808080808080)!=0: return false
+	for i in blocks*8..<text.len:
+		if text[i]>=128: return false
+	return true
+
+// Each write advances one prefix. On failure discard the prefix.
+// A successful result includes the end offset even for an empty string.
+@export_abi
+fn boundaries(text: Slice[u8], edit offsets: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	ensures result<=offsets.len
+	var n: u32=0
+	if offsets.len==0: return 0
+	if text.len>=32 and offsets.len>text.len and all_ascii(text:):
+		let groups=text.len/8
+		for g in 0..<groups:
+			let start=g*8
+			if offsets.len-n<8 or text.len-start<8: return 0
+			let x=text.read_u64_le(start)^0x0a0a0a0a0a0a0a0a
+			let lf=(x-%0x0101010101010101)&(~x)&0x8080808080808080
+			if lf==0:
+				for j in 0..<8:
+					offsets[n]=as_u64(start+j)
+					n+=1
+			else:
+				for j in 0..<8:
+					let k=start+j
+					if text[k]==10 and k>0 and text[k-1]==13: continue
+					offsets[n]=as_u64(k)
+					n+=1
+		for k in groups*8..<text.len:
+			if text[k]==10 and k>0 and text[k-1]==13: continue
+			offsets[n]=as_u64(k)
+			n+=1
+		offsets[n]=as_u64(text.len)
+		n+=1
+		return n
+	var s=initial()
+	var i: u32=0
+	while i<text.len:
+		let scalar=decode(text:, i:)
+		if scalar.size==0: return 0
+		let flags=property(code: scalar.code)
+		let step=advance(s:, flags:)
+		s=step.history
+		if step.boundary:
+			if n>=offsets.len-1: return 0
+			offsets[n]=as_u64(i)
+			n+=1
+		i+=scalar.size
+	offsets[n]=as_u64(i)
+	n+=1
+	return n
+
+// A script gets the endpoint count without materializing the vector.
+pub fn count(text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if text.len==4294967295: return 0
+	var s=initial()
+	var i: u32=0
+	var n: u32=1
+	while i<text.len:
+		let scalar=decode(text:, i:)
+		if scalar.size==0: return 0
+		let flags=property(code: scalar.code)
+		let step=advance(s:, flags:)
+		s=step.history
+		n+=as_u32(step.boundary)
+		i+=scalar.size
+	return n
+
+// @ref LLP 0036#from-the-synchronous-writer-to-scheduled-calls
+// Keep only byte position and Unicode history between loans.
+record Batch:
+	history: History
+	bytes_consumed: u32
+	used: u32
+	written: u32
+	ok: bool
+
+@export_abi
+fn first() -> History:
+	facets no_gc
+	certify no_alloc
+	return initial()
+
+// The native single-character API takes a Unicode scalar.
+@export_abi
+fn step_scalar(s: History, code: u32) -> Transition:
+	facets no_gc
+	certify no_alloc
+	if code>1114111 or (code>=55296 and code<=57343):
+		return Transition(history: s, boundary: false, ok: false)
+	return advance(s:, flags: property(code:))
+
+// Consume up to quota scalars and emit only their starts. The caller
+// appends the single terminal offset at end of input. No lookahead.
+// A successful batch can write nothing. Only consumed bytes are checked.
+// On refusal the output may be dirty. Retry from the original history.
+@export_abi
+fn resume(text: Slice[u8], base: u64, quota: u32, history: History, edit offsets: Slice[u64]) -> Batch:
+	facets no_gc, fuel
+	certify no_alloc
+	let bad=Batch(history:, bytes_consumed: 0, used: 0, written: 0, ok: false)
+	if quota==0 or quota>256: return bad
+	var s=history
+	var i: u32=0
+	var used: u32=0
+	var n: u32=0
+	// Validate this bounded window before taking the ASCII shortcut.
+	// PREPEND can suppress the first split. Leave that case to advance.
+	if text.len>=8 and text.len<=quota and history.last!=PREPEND and offsets.len>=text.len and all_ascii(text:):
+		let groups=text.len/8
+		for g in 0..<groups:
+			let start=g*8
+			let x=text.read_u64_le(start)^0x0a0a0a0a0a0a0a0a
+			let lf=(x-%0x0101010101010101)&(~x)&0x8080808080808080
+			if lf==0:
+				for j in 0..<8:
+					offsets[n]=base+as_u64(start+j)
+					n+=1
+			else:
+				for j in 0..<8:
+					let k=start+j
+					if text[k]==10 and ((k==0 and history.last==CR) or (k>0 and text[k-1]==13)): continue
+					offsets[n]=base+as_u64(k)
+					n+=1
+		for k in groups*8..<text.len:
+			if text[k]==10 and text[k-1]==13: continue
+			offsets[n]=base+as_u64(k)
+			n+=1
+		let last=property(code: as_u32(text[text.len-1]))&31
+		let after=History(last:, odd: false, linker: false, pict: false, joined: false)
+		return Batch(history: after, bytes_consumed: text.len, used: text.len, written: n, ok: true)
+	while i<text.len and used<quota:
+		let scalar=decode(text:, i:)
+		if scalar.size==0: return bad
+		let flags=property(code: scalar.code)
+		let step=advance(s:, flags:)
+		s=step.history
+		if step.boundary:
+			if n>=offsets.len: return bad
+			offsets[n]=base+as_u64(i)
+			n+=1
+		i+=scalar.size
+		used+=1
+	return Batch(history: s, bytes_consumed: i, used:, written: n, ok: true)

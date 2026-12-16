@@ -1,0 +1,95 @@
+/* Private storage for a single paged owner. A pointer table is immutable below
+ * its lower half while the larger table is live. Keep its predecessor so
+ * shrinking needs no allocation, even during rollback after a failed push. */
+typedef struct LaserPageTable {
+    struct LaserPageTable *smaller;
+    uint32_t capacity;
+    uint8_t *block[];
+} LaserPageTable;
+
+typedef struct {
+    LaserPageTable *table;
+    uint32_t len;
+    uint32_t first;
+} LaserPageView;
+
+static LASER_ALWAYS_INLINE uint32_t laser_page_count(const LaserPageView *a) {
+    return (a->len + 255u) >> 8;
+}
+
+static LASER_ALWAYS_INLINE uint8_t *laser_page_slot(const LaserPageView *a, uint32_t i, size_t stride) {
+    return a->table->block[i >> 8] + (i & 255u) * stride;
+}
+
+static LASER_NOINLINE bool laser_page_grow(LaserPageView *a, size_t stride) {
+    uint32_t n = laser_page_count(a);
+    size_t bytes;
+    if (a->len && a->len < 256u) {
+        uint32_t cap = a->first * 2u;
+        if (!laser_mul_size_ok(cap, stride, &bytes)) return false;
+        uint8_t *p = (uint8_t *)malloc(bytes);
+        if (!p) return false;
+        memcpy(p, a->table->block[0], a->len * stride);
+        free(a->table->block[0]);
+        a->table->block[0] = p;
+        a->first = cap;
+        return true;
+    }
+    uint32_t cap = n == 0u ? 4u : 256u;
+    if (!laser_mul_size_ok(cap, stride, &bytes)) return false;
+    uint8_t *p = (uint8_t *)malloc(bytes);
+    if (!p) return false;
+    if (!a->table || n == a->table->capacity) {
+        /* n <= ceil(INT32_MAX / 256). Check the byte size on narrow hosts. */
+        uint32_t slots = n == 0u ? 4u : n * 2u;
+        if (!laser_mul_size_ok(slots, sizeof(uint8_t *), &bytes) ||
+            bytes > SIZE_MAX - sizeof(LaserPageTable)) {
+            free(p);
+            return false;
+        }
+        LaserPageTable *t = (LaserPageTable *)malloc(sizeof(*t) + bytes);
+        if (!t) {
+            free(p);
+            return false;
+        }
+        t->smaller = a->table;
+        t->capacity = slots;
+        if (n) memcpy(t->block, a->table->block, n * sizeof(uint8_t *));
+        a->table = t;
+    }
+    a->table->block[n] = p;
+    if (!n) a->first = cap;
+    return true;
+}
+
+static LASER_ALWAYS_INLINE bool laser_page_push(LaserPageView *a, const void *elem, size_t stride) {
+    if (a->len >= (uint32_t)INT32_MAX) return false;
+    if (((a->len & 255u) == 0u || a->len == a->first) && !laser_page_grow(a, stride)) return false;
+    memcpy(laser_page_slot(a, a->len, stride), elem, stride);
+    a->len++;
+    return true;
+}
+
+/* A retirement step releases one block and at most one pointer table. */
+static inline void laser_page_release(LaserPageView *a) {
+    uint32_t n = laser_page_count(a) - 1u;
+    LaserPageTable *t = a->table;
+    free(t->block[n]);
+    a->len = n * 256u;
+    if (!n || (t->smaller && n == t->smaller->capacity)) {
+        a->table = t->smaller;
+        free(t);
+    }
+    if (!n) a->first = 0;
+}
+
+static inline bool laser_page_pop(LaserPageView *a) {
+    if (!a->len) return false;
+    if ((a->len & 255u) == 1u) laser_page_release(a);
+    else a->len--;
+    return true;
+}
+
+static inline void laser_page_drop(LaserPageView *a) {
+    while (a->len) laser_page_release(a);
+}

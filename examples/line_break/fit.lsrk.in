@@ -1,0 +1,87 @@
+
+// @ref LLP 0038#choosing-a-line-break — one decision for the scheduled
+// job and the glyphless walker. Exact3 allows one sixty-fourth of a pixel.
+fn within_offer(used, width: f64) -> bool:
+	facets no_gc
+	return used<=width+0.015625
+
+// A previous choice wins immediately. Otherwise let hanging spaces
+// continue past a place, or split a forced pair before the newline.
+@export_abi
+fn overfull(kind: u32, previous, hanging, wrap: bool) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	ensures result<=FIT_NEWLINE
+	if kind>FIT_END: return FIT_INVALID
+	if previous: return FIT_STOP
+	if hanging: return FIT_SKIP
+	if kind==FIT_FORCED and wrap: return FIT_NEWLINE
+	if kind==FIT_EMERGENCY: return FIT_LAST_FALLBACK
+	return FIT_LAST
+
+record Fit:
+	action: u32
+	used: f64
+
+// On the plain path rounding the origin away early can change a fit.
+// For tabs and inline edges, through already includes the settled work.
+// Inspect asks the caller for exceptional layout facts on first overflow.
+fn decide_fit(kind: u32, previous, plain: bool, used, width: f64) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	ensures result<=FIT_INSPECT
+	if within_offer(used:, width:):
+		if kind==FIT_EMERGENCY: return FIT_FALLBACK
+		if kind==FIT_SOFT: return FIT_NEXT
+		return FIT_LAST
+	if previous: return FIT_STOP
+	if plain and kind!=FIT_FORCED:
+		return overfull(kind:, previous:, hanging: false, wrap: false)
+	return FIT_INSPECT
+
+@export_abi
+fn fit_candidate(kind: u32, previous, plain: bool, origin, base, through, width: f64) -> Fit:
+	facets no_gc
+	certify no_alloc, no_trap
+	if kind>FIT_END: return Fit(action: FIT_INVALID, used: 0.0)
+	var used=through
+	if plain: used=(origin+(through-base))-origin
+	let action=decide_fit(kind:, previous:, plain:, used:, width:)
+	return Fit(action:, used:)
+
+// A lone over-wide candidate still makes progress. Earlier emergency
+// choices forbid this shortcut even if there is just one regular choice.
+@export_abi
+fn reusable_line(used, width: f64, sole: bool) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return within_offer(used:, width:) or sole
+
+fn apart(delta: f64) -> bool:
+	facets no_gc
+	return delta>0.0000001 or delta<0.0-0.0000001
+
+@export_abi
+fn prefix_fit(used, width, rounded: f64, sole: bool) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if !apart(delta: used*64.0-rounded): return false
+	if !apart(delta: used-width): return false
+	return reusable_line(used:, width:, sole:)
+
+// @ref LLP 0038#measuring-mixed-lines — a discretionary ending is an
+// alternative offer. Its origin is subtracted before the prefix delta.
+@export_abi
+fn measured_fit(kind: u32, previous: bool, width, origin, x, base, through, edge_end, edge_start, removed_end, removed_start: f64, discretionary: bool, at_hyphen, extra: f64) -> Fit:
+	facets no_gc
+	certify no_alloc, no_trap
+	if kind>FIT_END: return Fit(action: FIT_INVALID, used: 0.0)
+	let edges=(edge_end-edge_start)-(removed_end-removed_start)
+	var used=x+(through-base)+edges-origin
+	if discretionary:
+		let other=x-origin+(at_hyphen-base)+extra
+		// max(-0, +0) is +0 here. Adding equal zeros also preserves -0 for two negative zeros.
+		if other==0.0 and used==0.0: used=used+other
+		if other>used or used!=used: used=other
+	let action=decide_fit(kind:, previous:, plain: false, used:, width:)
+	return Fit(action:, used:)

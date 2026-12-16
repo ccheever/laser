@@ -1,0 +1,288 @@
+fn compare(text: &str, pure: bool, emit: bool, brief: bool, seed: usize, scheduled: bool) {
+    use core::{
+        future::Future,
+        task::{Context, Poll, Waker},
+    };
+    fn drive(f: impl Future<Output = Input>) -> (Input, usize) {
+        let mut f = core::pin::pin!(f);
+        let mut cx = Context::from_waker(Waker::noop());
+        for i in 1..=100_000 {
+            if let Poll::Ready(output) = f.as_mut().poll(&mut cx) {
+                return (output, i);
+            }
+        }
+        panic!("pending");
+    }
+    let mut a = Work::default();
+    let mut b = Work::default();
+    for w in [&mut a, &mut b] {
+        w.can_wait_for_shaping = scheduled;
+        assert!(!w.due_chunk(seed));
+    }
+    let actual = drive(read(text, pure, emit, brief, &mut a));
+    let reference = drive(previous(text, pure, emit, brief, &mut b));
+    assert_eq!(
+        actual, reference,
+        "seed={seed} pure={pure} emit={emit} brief={brief}"
+    );
+    assert_eq!(a.sequence_room(), b.sequence_room());
+}
+
+#[test]
+fn left_scalar_table_and_pair_identity() {
+    let mut keys = [None; 256];
+    let mut brackets = 0;
+    let mut seen = 0;
+    let mut block = String::new();
+    for c in char::MIN..=char::MAX {
+        let index = c as usize;
+        let tag = TABLE[4352 + 256 * TABLE[index >> 8] as usize + (index & 255)] as usize;
+        let class = bidi_class(c);
+        if let Some((pair, kind)) = bidi_bracket(c) {
+            assert_eq!(class, ON);
+            assert!(tag >= 32);
+            let closing = kind == BidiBracketType::Close;
+            assert_eq!(tag % 2, closing as usize);
+            let key = canonical(if closing { c } else { pair });
+            let item = tag | 1;
+            if let Some(before) = keys[item] {
+                assert_eq!(before, key);
+            } else {
+                assert!(!keys.contains(&Some(key)));
+                keys[item] = Some(key);
+            }
+            brackets += 1;
+        } else {
+            assert_eq!(tag, 1 + class as usize);
+        }
+        block.push(c);
+        seen += 1;
+        if seen % 256 == 0 {
+            compare(&block, true, true, false, 0, false);
+            block.clear();
+        }
+    }
+    assert!(block.is_empty());
+    assert_eq!((seen, brackets), (1_112_064, 130));
+}
+
+#[test]
+fn left_brackets_marks_and_all_starting_charges() {
+    let mut inputs = vec![
+        "".to_owned(),
+        "A\u{301}\u{302}".repeat(106),
+        "\u{301}aא".to_owned(),
+    ];
+    for n in [0, 1, 63, 64, 255, 256, 257, 511, 512, 513] {
+        for unit in ["a", "𝒜"] {
+            let prefix = unit.repeat(n);
+            inputs.push(format!("{prefix}b(c]d)e"));
+            inputs.push(format!("{prefix}〈X〉Y〈Z〉Q"));
+            inputs.push(format!("{prefix}אa"));
+            inputs.push(format!("{prefix}\u{301}A"));
+        }
+    }
+    for n in [62, 63, 64, 65] {
+        inputs.push(format!(
+            "{}{}{}Q",
+            "(".repeat(n),
+            "a".repeat(512),
+            ")".repeat(n)
+        ));
+        inputs.push(format!(
+            "{}{}{}Q",
+            "〈".repeat(n),
+            "ß".repeat(512),
+            "〉".repeat(n)
+        ));
+    }
+    // The closing character must search all 63 slots. The first
+    // unmatched opener and its close are in different input windows.
+    for (open, close) in [("(", ")"), ("〈", "〉")] {
+        let text = format!("{open}{}{}{close}Z", "[".repeat(62), "a".repeat(4096));
+        for seed in [0, 1, 129, 254, 255] {
+            compare(&text, true, true, false, seed, true);
+            let mut work = Work::scheduled(Default::default());
+            assert!(!work.due_chunk(seed));
+            let Input::Ready(p) = crate::work::finish(read(&text, true, true, false, &mut work))
+            else {
+                panic!("expected a left-to-right paragraph");
+            };
+            assert_eq!(p.checkpoints.len(), 1);
+            assert_eq!(p.checkpoints[0].byte, text.len());
+        }
+    }
+    for text in &inputs {
+        for seed in 0..256 {
+            compare(text, true, true, false, seed, true);
+            compare(text, true, false, true, seed, true);
+        }
+    }
+}
+
+#[test]
+fn left_mixed_restarts_and_compact_modes() {
+    let mut seed = 86419u64;
+    let mut draw = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (seed >> 32) as usize
+    };
+    let sets = [
+        "abc .45+-$_()[]{}\t/!",
+        "xyβé𝒜牛😀「」〈〉〈〉가。",
+        "xבت\u{301}\u{ad}\u{061c}\u{202a}\u{2066}\u{2069}\n",
+        "A\u{301}Z！",
+    ];
+    for i in 0..2048 {
+        let chars: Vec<_> = sets[draw() % sets.len()].chars().collect();
+        let text: String = (0..draw() % 720)
+            .map(|_| chars[draw() % chars.len()])
+            .collect();
+        let pure = i & 4 == 0;
+        let emit = i & 2 == 0;
+        let brief = i & 1 == 0;
+        compare(&text, pure, emit, brief, draw() % 256, true);
+        compare(&text, pure, emit, brief, 0, false);
+    }
+}
+
+#[test]
+fn left_ascii_all_lanes_and_tails() {
+    let mut data = [b'a'; 256];
+    for n in [1, 7, 8, 9, 15, 16, 17, 248, 249, 255, 256] {
+        for i in 0..n {
+            for b in 0u8..=255 {
+                data[i] = b;
+                let ok = b < 128
+                    && matches!(ASCII_BIDI[b as usize], L | EN | ES | ET | CS | WS | ON | S);
+                assert_eq!(laser_line::left_ascii(&data[..n]), Ok(ok), "{n} {i} {b}");
+                data[i] = b'a';
+            }
+        }
+    }
+    for a in 0u8..=255 {
+        for b in 0u8..=255 {
+            data[4] = a;
+            data[5] = b;
+            let ok = [a, b].iter().all(|&v| {
+                v < 128 && matches!(ASCII_BIDI[v as usize], L | EN | ES | ET | CS | WS | ON | S)
+            });
+            assert_eq!(laser_line::left_ascii(&data[..8]), Ok(ok));
+        }
+    }
+    for b in 0u8..128 {
+        let mut out = [0; 1];
+        let s = laser_line::left_bytes(&[b], &TABLE[4352..4480], &mut out).unwrap();
+        let original = ASCII_BIDI[b as usize];
+        assert_eq!(CLASSES[out[0] as usize], original);
+        assert_eq!(
+            s,
+            if matches!(original, L | EN | ES | ET | CS | WS | ON | S) {
+                1
+            } else {
+                2
+            }
+        );
+        let mut text = ".".repeat(255);
+        text.push(b as char);
+        text.push_str("tail");
+        compare(&text, true, false, true, 1, true);
+        compare(&text, true, true, false, 255, true);
+    }
+}
+
+#[test]
+fn left_digits_at_highest_even_level() {
+    let text = "\u{202b}".repeat(63) + "12" + &"\u{202c}".repeat(63);
+    let p = resolve(&text, Some(0));
+    assert_eq!(&p.levels[63..65], &[Some(126); 2]);
+    assert_eq!(p.line(63..65).order, [63, 64]);
+}
+
+#[test]
+fn restart_exclusions_cross_unaligned_windows() {
+    for n in [
+        0, 1, 62, 63, 64, 127, 191, 254, 255, 256, 257, 510, 511, 512,
+    ] {
+        for (letter, open, close) in [("a", "(", ")"), ("𝒜", "〈", "〉")] {
+            let text = format!(
+                "{}{open}{}{close}Z{open}abc{close}z",
+                letter.repeat(n),
+                letter.repeat(385)
+            );
+            for seed in 0..256 {
+                compare(&text, true, true, false, seed, true);
+            }
+            compare(&text, true, true, false, 0, false);
+            let mut w = Work::scheduled(Default::default());
+            let Input::Ready(p) = crate::work::finish(read(&text, true, true, false, &mut w))
+            else {
+                panic!("left")
+            };
+            assert_eq!(p.checkpoints.len(), n + 2);
+            assert_eq!(p.checkpoints.last().unwrap().byte, text.len());
+            for c in ["א", "\n", "\u{301}"] {
+                let late = format!("{text}{}{c}tail", ".".repeat(512));
+                for seed in [0, 1, 127, 255] {
+                    compare(&late, true, true, false, seed, true);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn restart_blocks_survive_gaps_and_overflow() {
+    let mut plan = Restarts::new();
+    for i in [0, 1, 63, 64, 129, 4095, 4096] {
+        plan.hide(i, 4097);
+    }
+    assert_eq!(plan.first, (0, 3 | (1u64 << 63)));
+    assert_eq!(plan.hidden, [(1, 1), (2, 2), (63, 1u64 << 63), (64, 1)]);
+    let text = format!(
+        "({}){}[{}]{}{}{}{}abc",
+        "b".repeat(64),
+        ".".repeat(16385),
+        "E".repeat(63),
+        "X".repeat(120),
+        "(".repeat(64),
+        "𝒜".repeat(65),
+        ")".repeat(64)
+    );
+    for seed in [0, 1, 63, 64, 127, 191, 248, 255] {
+        compare(&text, true, true, false, seed, true);
+    }
+    let Input::Ready(p) = crate::work::finish(read(&text, true, true, false, &mut Work::default()))
+    else {
+        panic!("left")
+    };
+    assert_eq!(p.checkpoints.len(), 120);
+}
+
+#[test]
+fn restart_overflow_then_mixed_or_early_drop() {
+    let mut plan = Restarts::new();
+    plan.hide(4095, 65537);
+    assert_eq!(plan.hidden.capacity(), 0);
+    for prefix in [0, 7, 64, 191, 255, 383] {
+        for letter in ["a", "𝒜"] {
+            let text = format!(
+                "{}{}{}{}{}",
+                letter.repeat(prefix),
+                "(".repeat(64),
+                letter.repeat(520),
+                ")".repeat(64),
+                letter.repeat(260)
+            );
+            for seed in 0..256 {
+                compare(&text, true, true, false, seed, true);
+            }
+            compare(&text, true, true, false, 0, false);
+            for suffix in ["א", "\nend"] {
+                for seed in [1, 63, 255] {
+                    compare(&format!("{text}{suffix}"), true, true, false, seed, true);
+                }
+            }
+        }
+    }
+}

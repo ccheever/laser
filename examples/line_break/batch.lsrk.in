@@ -1,0 +1,148 @@
+
+// @ref LLP 0038#batching-short-sequences — accept complete sequences
+// without bracket candidates. Charge the omitted N0 scan and the
+// outer visits to ET and neutral runs just like the general path.
+fn batch_delta(c, odd: u32) -> u32:
+	facets no_gc
+	if c==BC_R:
+		if odd==0: return c|256
+		return c
+	if c==BC_L:
+		if odd!=0: return c|256
+		return c
+	if odd!=0: return c|256
+	return c|512
+
+fn batch_weak(edit cells: Slice[u64], begin, end, initial, paid_in: u32) -> u32:
+	facets no_gc, fuel
+	if end<=begin or end>cells.len: return 0
+	let n=end-begin
+	let mask=as_u64(SEQ_CLASS)
+	var paid=paid_in
+	// W1–W3. Keep the pre-W2 class for a following mark.
+	var prev=initial
+	var strong=initial
+	for i in begin..<end:
+		if i>=cells.len: return 0
+		let word=cells[i]
+		if (word&as_u64(SEQ_OPEN|SEQ_CLOSE))!=0: return 0
+		var c=as_u32(word&mask)
+		if c==BC_NSM:
+			c=prev
+			if prev==BC_LRI or prev==BC_RLI or prev==BC_FSI or prev==BC_PDI: c=BC_ON
+		prev=c
+		if c==BC_EN and strong==BC_AL: c=BC_AN
+		if c==BC_L or c==BC_R or c==BC_AL: strong=c
+		if c==BC_AL: c=BC_R
+		cells[i]=as_u64(c)
+	// W4 precedes W5. A terminator that turns into a number
+	// must not help an adjacent separator become a number.
+	if n>2:
+		for i in begin..<end:
+			if i>=cells.len: return 0
+			if i>begin and i+1<end:
+				if i+1>=cells.len: return 0
+				let left=cells[i-1]
+				let c=as_u32(cells[i]&mask)
+				if left==cells[i+1]:
+					if left==as_u64(BC_EN) and (c==BC_ES or c==BC_CS): cells[i]=left
+					if left==as_u64(BC_AN) and c==BC_CS: cells[i]=left
+	// W5. Mark just the begin terminator. W6 propagates EN.
+	var head=begin
+	for i in begin..<end:
+		if i>=cells.len: return 0
+		if cells[i]==as_u64(BC_ET):
+			if i==begin or (i>0 and cells[i-1]!=as_u64(BC_ET)):
+				head=i
+				if paid>=BATCH_LIMIT: return 0
+				paid=paid+1
+			if i+1==end or (i+1<cells.len and cells[i+1]!=as_u64(BC_ET)):
+				if head>=cells.len: return 0
+				if (head>begin and cells[head-1]==as_u64(BC_EN)) or (i+1<end and i+1<cells.len and cells[i+1]==as_u64(BC_EN)):
+					cells[head]=as_u64(BC_EN)
+	return paid
+
+fn batch_finish(edit cells: Slice[u64], begin, end, initial, odd, eos, paid_in: u32) -> u32:
+	facets no_gc, fuel
+	if end<=begin or end>cells.len: return 0
+	let mask=as_u64(SEQ_CLASS)
+	var paid=paid_in
+	var head=begin
+	var embed=BC_L
+	if odd!=0: embed=BC_R
+	// W6–W7, N1–N2. Preserve the preceding direction for
+	// neutrals separately from the strong class used by W7.
+	var prev=SEQ_CLASS
+	var strong=seq_strong(initial)
+	var before=strong
+	var span=false
+	for i in begin..<end:
+		if i>=cells.len: return 0
+		var c=as_u32(cells[i]&mask)
+		if c==BC_ET and prev==BC_EN: c=BC_EN
+		prev=c
+		if c==BC_ET or c==BC_CS or c==BC_ES: c=BC_ON
+		else if c==BC_EN and strong==BC_L: c=BC_L
+		else if c==BC_L or c==BC_R: strong=c
+		if seq_neutral(c):
+			if not span:
+				if paid>=BATCH_LIMIT: return 0
+				paid=paid+1
+				head=i
+				span=true
+			cells[i]=as_u64(BC_ON)
+		else:
+			if c!=BC_L and c!=BC_R and c!=BC_EN and c!=BC_AN: return 0
+			let after=seq_strong(c)
+			if span:
+				if head>=cells.len: return 0
+				var side=embed
+				if before==after: side=before
+				cells[head]=as_u64(side)
+				span=false
+			before=after
+			cells[i]=as_u64(c)
+	if span:
+		if head>=cells.len: return 0
+		var side=embed
+		if before==eos: side=before
+		cells[head]=as_u64(side)
+	// I1–I2. All cells in one sequence have the same parity.
+	prev=embed
+	for i in begin..<end:
+		if i>=cells.len: return 0
+		var c=as_u32(cells[i]&mask)
+		if c==BC_ON: c=prev
+		prev=c
+		cells[i]=as_u64(batch_delta(c:, odd:))
+	return paid
+
+@export_abi
+fn sequence_batch(edit cells: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if cells.len>BATCH_CELLS: return 0
+	var first=0
+	// Return one plus the variable part. Zero refuses the whole job.
+	// Rust accounts for the fixed visits from each admitted length.
+	var paid=1
+	for segment in 0..<BATCH_CELLS:
+		if first>=cells.len: break
+		let header=as_u32(cells[first]&as_u64(0xffffffff))
+		let n=(header>>8)&255
+		if n==0 or n>BATCH_LENGTH or first>BATCH_CELLS: return 0
+		let begin=first
+		let end=begin+n
+		if end<=begin or end>cells.len: return 0
+		let initial=(header>>16)&31
+		let eos=(header>>21)&31
+		let odd=header&SEQ_ODD
+		if initial!=BC_L and initial!=BC_R and initial!=BC_AL: return 0
+		if eos!=BC_L and eos!=BC_R: return 0
+		paid=batch_weak(edit cells:, begin:, end:, initial:, paid_in: paid)
+		if paid==0: return 0
+		paid=batch_finish(edit cells:, begin:, end:, initial:, odd:, eos:, paid_in: paid)
+		if paid==0: return 0
+		first=end
+	if first!=cells.len: return 0
+	return paid

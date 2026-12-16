@@ -33,9 +33,14 @@ static inline int laser_memcmp_impl(const void *a, const void *b, size_t n) {
     return 0;
 }
 #ifdef __wasm__
-__attribute__((weak)) void *memcpy(void *dst, const void *src, size_t n) { return laser_memcpy_impl(dst, src, n); }
-__attribute__((weak)) void *memset(void *dst, int c, size_t n) { return laser_memset_impl(dst, c, n); }
-__attribute__((weak)) int memcmp(const void *a, const void *b, size_t n) { return laser_memcmp_impl(a, b, n); }
+#ifdef LASER_WASM_STORAGE
+#define LASER_MEM_LINK __attribute__((weak,visibility("hidden")))
+#else
+#define LASER_MEM_LINK __attribute__((weak))
+#endif
+LASER_MEM_LINK void *memcpy(void *dst, const void *src, size_t n) { return laser_memcpy_impl(dst, src, n); }
+LASER_MEM_LINK void *memset(void *dst, int c, size_t n) { return laser_memset_impl(dst, c, n); }
+LASER_MEM_LINK int memcmp(const void *a, const void *b, size_t n) { return laser_memcmp_impl(a, b, n); }
 #else
 #define memcpy laser_memcpy_impl
 #define memset laser_memset_impl
@@ -66,14 +71,20 @@ __attribute__((weak)) int memcmp(const void *a, const void *b, size_t n) { retur
 #define LASER_FAIL          6u
 #define LASER_TRAP_UNSOUND_DELETION 99u
 
+typedef struct { const bool     *ptr; uint32_t len; } LaserSliceBool;
+typedef struct { bool           *ptr; uint32_t len; } LaserMutSliceBool;
 typedef struct { const uint8_t  *ptr; uint32_t len; } LaserSliceU8;
 typedef struct { uint8_t        *ptr; uint32_t len; } LaserMutSliceU8;
 typedef struct { const uint32_t *ptr; uint32_t len; } LaserSliceU32;
 typedef struct { uint32_t       *ptr; uint32_t len; } LaserMutSliceU32;
 typedef struct { const int32_t  *ptr; uint32_t len; } LaserSliceI32;
 typedef struct { int32_t        *ptr; uint32_t len; } LaserMutSliceI32;
+typedef struct { const int64_t  *ptr; uint32_t len; } LaserSliceI64;
+typedef struct { int64_t        *ptr; uint32_t len; } LaserMutSliceI64;
 typedef struct { const uint64_t *ptr; uint32_t len; } LaserSliceU64;
 typedef struct { uint64_t       *ptr; uint32_t len; } LaserMutSliceU64;
+typedef struct { const float    *ptr; uint32_t len; } LaserSliceF32;
+typedef struct { float          *ptr; uint32_t len; } LaserMutSliceF32;
 typedef struct { const double   *ptr; uint32_t len; } LaserSliceF64;
 typedef struct { double         *ptr; uint32_t len; } LaserMutSliceF64;
 
@@ -229,8 +240,21 @@ static inline uint32_t laser_u64_sub_checked(uint64_t a, uint64_t b, uint64_t *o
     return LASER_OK;
 }
 static inline uint32_t laser_u64_mul_checked(uint64_t a, uint64_t b, uint64_t *out) {
+#if defined(__wasm32__) && defined(LASER_FREESTANDING)
+    /* @ref LLP 0041#exact3-correctness-reports — LLVM lowers the usual
+     * quotient test to __multi3 on Wasm. Two nonzero high halves cannot
+     * fit. Otherwise one cross product is zero and the other plus carry
+     * fits in 64 bits, even with all low bits set. */
+    uint64_t ah = a >> 32, bh = b >> 32;
+    if (ah && bh) return LASER_TRAP_OVERFLOW;
+    uint64_t lo = (uint64_t)(uint32_t)a * (uint32_t)b;
+    uint64_t hi = ah * (uint32_t)b + bh * (uint32_t)a + (lo >> 32);
+    if (hi > UINT32_MAX) return LASER_TRAP_OVERFLOW;
+    *out = (hi << 32) | (uint32_t)lo;
+#else
     if (a != 0u && b > UINT64_MAX / a) return LASER_TRAP_OVERFLOW;
     *out = a * b;
+#endif
     return LASER_OK;
 }
 static inline uint32_t laser_u64_div_checked(uint64_t a, uint64_t b, uint64_t *out) {
@@ -307,15 +331,30 @@ static inline bool laser_ranges_disjoint(
 #ifndef LASER_FREESTANDING
 #include <math.h>
 #endif
+/* @ref LLP 0044.007#four-copies — keep the fixed width visible even
+ * under -ffreestanding. No other memory calls use this spelling. */
+#if defined(__wasm__) && defined(LASER_FREESTANDING) && defined(__clang__) && !defined(__CPROVER__) && defined(__has_builtin)
+#  if __has_builtin(__builtin_memcpy)
+#    define LASER_BIT_COPY __builtin_memcpy
+#  endif
+#endif
+#ifndef LASER_BIT_COPY
+#  define LASER_BIT_COPY memcpy
+#endif
+#ifdef __cplusplus
+static_assert(sizeof(double) == sizeof(uint64_t), "f64 requires binary64 storage");
+#else
+_Static_assert(sizeof(double) == sizeof(uint64_t), "f64 requires binary64 storage");
+#endif
 static inline uint64_t laser_f64_to_bits(double v) {
     if (LASER_UNLIKELY(v != v)) return UINT64_C(0x7ff8000000000000);
     uint64_t bits = 0u;
-    memcpy(&bits, &v, sizeof(bits));
+    LASER_BIT_COPY(&bits, &v, sizeof(bits));
     return bits;
 }
 static inline double laser_f64_from_bits(uint64_t bits) {
     double v = 0.0;
-    memcpy(&v, &bits, sizeof(v));
+    LASER_BIT_COPY(&v, &bits, sizeof(v));
     return v;
 }
 /* Compile-time ARMv8.3-A FEAT_JSCVT (FJCVTZS) availability (`LLP 0024.000 Step 9.0`). */
@@ -413,6 +452,27 @@ static inline uint64_t laser_read_u64_le(const uint8_t *ptr, uint32_t off) {
     return v;
 }
 
+/* Total leading-zero counts. The zero guard is required before C's clz builtins. */
+static LASER_ALWAYS_INLINE uint32_t laser_clz32(uint32_t x) {
+    if (x == 0u) return 32u;
+#if !defined(LASER_FORCE_SCALAR_CLZ) && (defined(__GNUC__) || defined(__clang__)) && __SIZEOF_INT__ == 4 && __CHAR_BIT__ == 8
+    return (uint32_t)__builtin_clz(x);
+#else
+    uint32_t n = 0u;
+    while ((x & UINT32_C(0x80000000)) == 0u) { n++; x <<= 1; }
+    return n;
+#endif
+}
+static LASER_ALWAYS_INLINE uint32_t laser_clz64(uint64_t x) {
+    if (x == 0u) return 64u;
+#if !defined(LASER_FORCE_SCALAR_CLZ) && (defined(__GNUC__) || defined(__clang__)) && __SIZEOF_LONG_LONG__ == 8 && __CHAR_BIT__ == 8
+    return (uint32_t)__builtin_clzll(x);
+#else
+    uint32_t hi = (uint32_t)(x >> 32);
+    return hi == 0u ? 32u + laser_clz32((uint32_t)x) : laser_clz32(hi);
+#endif
+}
+
 /* Total, UB-free trailing-zero bit-scan intrinsics (`LLP 0027.000` Step 12.0c):
  * `ctz32(0) == 32`, `ctz64(0) == 64` across GCC, Clang, and portable ISO C11 fallback. */
 static LASER_ALWAYS_INLINE uint32_t laser_ctz32(uint32_t x) {
@@ -496,7 +556,8 @@ static LASER_ALWAYS_INLINE uint32_t laser_v128_first_msb_u8(LaserV128 v) {
 static LASER_ALWAYS_INLINE uint32_t laser_v128_movemask_msb(LaserV128 v) {
     return (uint32_t)_mm_movemask_epi8(v);
 }
-#elif !defined(LASER_FORCE_SCALAR_V128) && (defined(__ARM_NEON) || defined(__aarch64__)) && \
+/* @ref LLP 0034.011#freestanding-arm64 — AArch64 can target general registers only. */
+#elif !defined(LASER_FORCE_SCALAR_V128) && defined(__ARM_NEON) && \
       (!defined(__BYTE_ORDER__) || (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__))
 #include <arm_neon.h>
 typedef uint8x16_t LaserV128;
@@ -854,10 +915,149 @@ static LASER_ALWAYS_INLINE uint32_t laser_v256_movemask_msb(LaserV256 v) {
  * Tier-2 Layout-Descriptor Generics Runtime (`LLP 0011 §3.2`, `LLP 0013.000`,
  * `LLP 0013.006`): single-compiled chunked `Arena` + generational `Pool`!
  * Compiled ONCE per program regardless of how many distinct element types T use them.
- * Gated out under `LASER_FREESTANDING` (`--target=wasm32`, `LLP 0019.000 §1.4`).
+ * @ref LLP 0041.006#rules-for-the-storage-trial — no host allocation imports.
  * ============================================================================ */
-#ifndef LASER_FREESTANDING
+#if !defined(LASER_FREESTANDING) || defined(LASER_WASM_STORAGE)
+#ifdef LASER_WASM_STORAGE
+/* @ref LLP 0041.006#rules-for-the-storage-trial
+ * One unshared memory. Each span consists only of pages that this
+ * instance appended. A host may grow its own pages between calls. */
+typedef struct LaserrtSpan LaserrtSpan;
+typedef struct LaserrtBlock LaserrtBlock;
+struct LaserrtSpan {
+    LaserrtSpan *older;
+    LaserrtBlock *top;
+    uintptr_t cursor, end;
+};
+struct LaserrtBlock {
+    LaserrtSpan *span;
+    LaserrtBlock *previous;
+    uint32_t bytes, live;
+};
+_Static_assert(sizeof(LaserrtSpan) == 16 && sizeof(LaserrtBlock) == 16, "wasm32 storage headers");
+__attribute__((weak,visibility("hidden"))) LaserrtSpan *laserrt_spans;
+
+static bool laserrt_append(uint64_t extra, uintptr_t *start, uintptr_t *end) {
+    uint64_t pages = (extra + 65535u) >> 16;
+    uint32_t before = __builtin_wasm_memory_size(0);
+    if (!before || before + pages > 65535u) return false;
+    size_t previous = __builtin_wasm_memory_grow(0, (size_t)pages);
+    if (previous == SIZE_MAX) return false;
+    *start = previous << 16;
+    *end = (previous + (uint32_t)pages) << 16;
+    return true;
+}
+
+static void laserrt_release(void *p) {
+    LaserrtBlock *block = (LaserrtBlock *)((uintptr_t)p - sizeof(LaserrtBlock));
+    LaserrtSpan *span = block->span;
+    block->live = 0;
+    while (span->top && !span->top->live) {
+        span->cursor = (uintptr_t)span->top;
+        span->top = span->top->previous;
+    }
+}
+
+/* Extra room may be used on an exact-length retry after speculative
+ * growth failed. The caller still clamps capacity to its element budget. */
+static size_t laserrt_fit(uintptr_t at, uintptr_t end, size_t want, size_t limit) {
+    size_t room = end - at;
+    if (room < want) return 0;
+    return room < limit ? room : limit;
+}
+
+static LASER_NOINLINE void *laserrt_reserve(size_t bytes, size_t limit, size_t *available) {
+    if (!bytes || bytes > SIZE_MAX - 15u || limit < bytes) return NULL;
+    size_t need = (bytes + 15u) & ~(size_t)15u;
+    size_t max = limit > SIZE_MAX - 15u ? need : (limit + 15u) & ~(size_t)15u;
+    LaserrtSpan *span = laserrt_spans;
+    for (; span; span = span->older) {
+        if (span->end - span->cursor >= (uint64_t)need + sizeof(LaserrtBlock)) break;
+    }
+    if (!span) {
+        /* A non-top release must not ratchet up memory consumption in
+         * a loop replacing one of two live owners. Reuse pinned holes. */
+        for (LaserrtSpan *s = laserrt_spans; s; s = s->older) {
+            for (LaserrtBlock *b = s->top; b; b = b->previous) {
+                if (!b->live && b->bytes >= need) {
+                    b->live = 1;
+                    *available = b->bytes;
+                    return (void *)((uintptr_t)b + sizeof(*b));
+                }
+            }
+        }
+        uintptr_t start, end;
+        span = laserrt_spans;
+        uint64_t total = (uint64_t)need + sizeof(LaserrtBlock);
+        if (span && ((uint64_t)__builtin_wasm_memory_size(0) << 16) == span->end) {
+            if (!laserrt_append(total - (span->end - span->cursor), &start, &end)) return NULL;
+            span->end = end;
+        } else {
+            if (!laserrt_append(total + sizeof(*span), &start, &end)) return NULL;
+            span = (LaserrtSpan *)start;
+            *span = (LaserrtSpan){laserrt_spans, NULL, start + sizeof(*span), end};
+            laserrt_spans = span;
+        }
+    }
+    LaserrtBlock *b = (LaserrtBlock *)span->cursor;
+    uintptr_t at = span->cursor + sizeof(*b);
+    size_t size = laserrt_fit(at, span->end, need, max);
+    *b = (LaserrtBlock){span, span->top, size, 1};
+    span->top = b;
+    span->cursor = at + size;
+    *available = size;
+    return (void *)at;
+}
+
+static void *laserrt_alloc(size_t bytes) {
+    size_t available;
+    return laserrt_reserve(bytes, bytes, &available);
+}
+
+static LASER_NOINLINE void *laserrt_resize(void *p, size_t used, size_t bytes,
+                                          size_t limit, size_t *available) {
+    if (!p) return laserrt_reserve(bytes, limit, available);
+    LaserrtBlock *b = (LaserrtBlock *)((uintptr_t)p - sizeof(*b));
+    if (bytes <= b->bytes) {
+        *available = b->bytes;
+        return p;
+    }
+    LaserrtSpan *span = b->span;
+    if (span->top == b && bytes <= SIZE_MAX - 15u) {
+        size_t need = (bytes + 15u) & ~(size_t)15u;
+        size_t room = span->end - (uintptr_t)p;
+        if (need > room && ((uint64_t)__builtin_wasm_memory_size(0) << 16) == span->end) {
+            uintptr_t start, end;
+            if (laserrt_append(need - room, &start, &end)) span->end = end;
+        }
+        size_t max = limit > SIZE_MAX - 15u ? need : (limit + 15u) & ~(size_t)15u;
+        size_t size = laserrt_fit((uintptr_t)p, span->end, need, max);
+        if (size) {
+            span->cursor = (uintptr_t)p + size;
+            *available = b->bytes = size;
+            return p;
+        }
+    }
+    void *next = laserrt_reserve(bytes, limit, available);
+    if (next) {
+        memcpy(next, p, used);
+        laserrt_release(p);
+    }
+    return next;
+}
+
+#else
 #include <stdlib.h>
+static inline void *laserrt_alloc(size_t bytes) { return malloc(bytes); }
+static inline void laserrt_release(void *p) { free(p); }
+static inline void *laserrt_resize(void *p, size_t used, size_t bytes,
+                                   size_t limit, size_t *available) {
+    (void)used;
+    (void)limit;
+    *available = bytes;
+    return p ? realloc(p, bytes) : malloc(bytes);
+}
+#endif
 
 typedef void (*LaserDropFn)(void *elem);
 
@@ -877,10 +1077,15 @@ typedef struct {
     _Alignas(16) uint8_t inline_buf[1024]; /* zero-malloc movable SBO (no self-pointer!) */
 } LaserArena;
 
+/* C sizeof includes tail padding. Reject layouts that would disagree
+ * with the typed paths, including unsupported alignment. */
+static inline uint32_t laserrt_stride(LaserLayoutDesc desc, uint32_t max_align) {
+    uint32_t al = desc.elem_align;
+    if (!al || al > max_align || (al & (al - 1u)) || (desc.elem_size & (al - 1u))) return 0u;
+    return desc.elem_size;
+}
 static inline uint32_t laser_arena_stride(LaserLayoutDesc desc) {
-    uint32_t sz = desc.elem_size == 0u ? 1u : desc.elem_size;
-    uint32_t al = desc.elem_align == 0u ? 1u : desc.elem_align;
-    return (sz + al - 1u) & ~(al - 1u);
+    return laserrt_stride(desc, 16u);
 }
 
 static LASER_ALWAYS_INLINE uint8_t *laser_arena_buf(LaserArena *a) {
@@ -895,32 +1100,43 @@ static inline void laser_arena_init(LaserArena *a, LaserLayoutDesc desc, size_t 
     uint32_t stride = laser_arena_stride(desc);
     a->data = NULL; /* SBO active (relocatable across C struct moves!) */
     a->len = 0u;
-    a->cap = stride <= sizeof(a->inline_buf) ? (uint32_t)(sizeof(a->inline_buf) / stride) : 0u;
+    /* @ref LLP 0041#native-port-repairs — bound capacity once so all push fast paths agree. */
+    size_t bytes = sizeof(a->inline_buf);
+    if (budget != 0u && budget < bytes) bytes = budget;
+    a->cap = stride ? (uint32_t)(bytes / stride) : 0u;
     a->bytes_budget = budget;
     a->bytes_used = 0u;
 }
 
 static LASER_NOINLINE void *laser_arena_push_slow(LaserArena *a, const void *elem, uint32_t sz, uint32_t stride) {
     /* Enforce runtime invariant `len <= INT32_MAX` matching Tier-1 seeding (`LLP 0015.001 §1`). */
-    if (a->len >= (uint32_t)INT32_MAX) return NULL;
+    if (a->len >= (uint32_t)INT32_MAX || !stride ||
+        stride != laser_arena_stride(a->desc) || sz != stride) return NULL;
     uint32_t new_cap = a->cap < 64u ? 64u : (a->cap <= (uint32_t)INT32_MAX / 2u ? a->cap * 2u : (uint32_t)INT32_MAX);
+    /* Speculative growth must not refuse the last affordable element. */
+    size_t limit = (a->bytes_budget != 0u ? a->bytes_budget : SIZE_MAX) / (size_t)stride;
+    if (limit < new_cap) new_cap = (uint32_t)limit;
     if (new_cap <= a->len) return NULL;
     size_t alloc_sz = 0u;
     if (!laser_mul_size_ok((size_t)new_cap, (size_t)stride, &alloc_sz)) return NULL;
-    if (a->bytes_budget != 0u && alloc_sz > a->bytes_budget) {
-        return NULL; /* budget-capped OOM! */
-    }
-    uint8_t *next = NULL;
-    if (a->data == NULL) {
-        next = (uint8_t *)malloc(alloc_sz);
-        if (next == NULL) return NULL;
-        if (a->len > 0u) {
-            memcpy(next, a->inline_buf, (size_t)a->len * (size_t)stride);
+    size_t used = (size_t)a->len * stride;
+    size_t available = 0;
+    uint8_t *next = (uint8_t *)laserrt_resize(a->data, used, alloc_sz, alloc_sz, &available);
+#ifdef LASER_WASM_STORAGE
+    /* The native owner API exposes allocation refusal to callers.
+     * Only the bounded Wasm backend can retry within a partial page. */
+    if (!next && new_cap > a->len + 1u) {
+        /* One exact retry. Reuse spare aligned bytes without ever
+         * increasing the nominal element budget. */
+        next = (uint8_t *)laserrt_resize(a->data, used, used + stride, alloc_sz, &available);
+        if (next && available < alloc_sz) {
+            new_cap = (uint32_t)(available / stride);
+            alloc_sz = (size_t)new_cap * stride;
         }
-    } else {
-        next = (uint8_t *)realloc(a->data, alloc_sz);
-        if (next == NULL) return NULL;
     }
+#endif
+    if (!next) return NULL;
+    if (!a->data && used) memcpy(next, a->inline_buf, used);
     a->data = next;
     a->cap = new_cap;
     a->bytes_used = alloc_sz;
@@ -996,7 +1212,7 @@ static LASER_NOINLINE void laser_arena_drop_slow(LaserArena *a) {
         }
     }
     if (a->data != NULL) {
-        free(a->data);
+        laserrt_release(a->data);
     }
 }
 
@@ -1026,7 +1242,7 @@ static LASER_ALWAYS_INLINE void laser_arena_clear(LaserArena *a) {
  * Enforces `INT32_MAX`, `n * sz` overflow, and unified `bytes_budget` BEFORE checking SBO `cap`,
  * never copies dead prior elements, and leaves `a` 100% untouched on any failure. */
 static LASER_NOINLINE bool laser_arena_fill_grow(LaserArena *a, uint32_t n, uint32_t sz, size_t need_bytes) {
-    uint8_t *next = (uint8_t *)malloc(need_bytes);
+    uint8_t *next = (uint8_t *)laserrt_alloc(need_bytes);
     if (next == NULL) return false;
     if (a->desc.drop_fn != NULL && a->len > 0u) {
         uint8_t *old_base = laser_arena_buf(a);
@@ -1035,7 +1251,7 @@ static LASER_NOINLINE bool laser_arena_fill_grow(LaserArena *a, uint32_t n, uint
         }
     }
     if (a->data != NULL) {
-        free(a->data);
+        laserrt_release(a->data);
     }
     a->data = next;
     a->cap = n;
@@ -1045,7 +1261,7 @@ static LASER_NOINLINE bool laser_arena_fill_grow(LaserArena *a, uint32_t n, uint
 }
 
 static LASER_ALWAYS_INLINE bool laser_arena_fill_prepare(LaserArena *a, uint32_t n, uint32_t sz) {
-    if (LASER_UNLIKELY(n > (uint32_t)INT32_MAX)) return false;
+    if (LASER_UNLIKELY(!sz || sz != laser_arena_stride(a->desc) || n > (uint32_t)INT32_MAX)) return false;
     size_t need_bytes = 0u;
     if (LASER_UNLIKELY(!laser_mul_size_ok((size_t)n, (size_t)sz, &need_bytes))) return false;
     if (LASER_UNLIKELY(a->bytes_budget != 0u && need_bytes > a->bytes_budget)) return false;
@@ -1134,63 +1350,38 @@ static LASER_ALWAYS_INLINE uint8_t *laser_pool_base(LaserPool *p) {
     return p->heap_block != NULL ? p->heap_block : p->inline_buf;
 }
 
-static LASER_NOINLINE bool laser_pool_init_heap(LaserPool *p, size_t total, size_t live_bytes) {
-    uint8_t *block = (uint8_t *)malloc(total ? total : 1u);
-    if (!block) {
-        p->heap_block = NULL;
-        p->cap = 0u;
-        return false;
+static LASER_ALWAYS_INLINE bool laser_pool_init(LaserPool *p, LaserLayoutDesc desc, uint32_t cap) {
+    /* Publish a canonical empty Pool on every failure, including layout
+     * refusal. Do not clear the inline bytes until their use is known. */
+    p->desc = desc;
+    p->heap_block = NULL;
+    p->off_gens = p->off_free = p->off_live = 0;
+    p->free_top = p->bump_next = p->cap = p->len = 0;
+    uint32_t stride = laserrt_stride(desc, 8u);
+    if (!stride || cap > (uint32_t)INT32_MAX) return false;
+    if (!cap) return true;
+
+    /* With cap <= INT32_MAX and stride <= UINT32_MAX, all sums fit
+     * in u64. Narrow only after checking the full coalesced extent. */
+    uint64_t gens = ((uint64_t)cap * stride + 7u) & ~UINT64_C(7);
+    uint64_t free_stack = gens + (uint64_t)cap * 4u;
+    uint64_t live = free_stack + (uint64_t)cap * 4u;
+    uint64_t total = live + cap;
+    if (total > SIZE_MAX) return false;
+    if (total > LASER_POOL_SBO_BYTES) {
+        p->heap_block = (uint8_t *)laserrt_alloc((size_t)total);
+        if (!p->heap_block) return false;
     }
-    p->heap_block = block;
-    memset(block + p->off_live, 0, live_bytes);
+    p->off_gens = (size_t)gens;
+    p->off_free = (size_t)free_stack;
+    p->off_live = (size_t)live;
+    memset(laser_pool_base(p) + p->off_live, 0, cap);
+    p->cap = cap;
     return true;
 }
 
-static LASER_ALWAYS_INLINE bool laser_pool_init(LaserPool *p, LaserLayoutDesc desc, uint32_t cap) {
-    /* Enforce runtime invariant `cap <= INT32_MAX` matching Tier-1 seeding (`LLP 0015.001 §1`). */
-    if (LASER_UNLIKELY(cap > (uint32_t)INT32_MAX)) {
-        p->heap_block = NULL;
-        p->cap = 0u;
-        p->len = 0u;
-        return false;
-    }
-    p->desc = desc;
-    p->cap = cap;
-    p->len = 0u;
-    p->free_top = 0u;
-    p->bump_next = 0u;
-    uint32_t sz = desc.elem_size ? desc.elem_size : 1u;
-    size_t data_bytes = 0u;
-    size_t gens_bytes = 0u;
-    size_t live_bytes = 0u;
-    size_t free_bytes = 0u;
-    size_t n = cap ? (size_t)cap : 1u;
-    if (LASER_UNLIKELY(
-            !laser_mul_size_ok(n, (size_t)sz, &data_bytes)
-            || !laser_mul_size_ok(n, sizeof(uint32_t), &gens_bytes)
-            || !laser_mul_size_ok(n, 1u, &live_bytes)
-            || !laser_mul_size_ok(n, sizeof(uint32_t), &free_bytes))) {
-        p->heap_block = NULL;
-        p->cap = 0u;
-        return false;
-    }
-    /* Single coalesced layout (data + gens + free_stack + live), 8B-aligned; movable SBO <= 2 KiB! */
-    size_t off_gens = (data_bytes + 7u) & ~(size_t)7u;
-    size_t off_free = off_gens + gens_bytes;
-    size_t off_live = off_free + free_bytes;
-    size_t total = off_live + live_bytes;
-    p->off_gens = off_gens;
-    p->off_free = off_free;
-    p->off_live = off_live;
-    if (LASER_LIKELY(total <= LASER_POOL_SBO_BYTES)) {
-        p->heap_block = NULL;
-        memset(p->inline_buf + off_live, 0, live_bytes);
-        return true;
-    }
-    return laser_pool_init_heap(p, total, live_bytes);
-}
-
 static LASER_ALWAYS_INLINE bool laser_pool_insert(LaserPool *p, const void *elem, LaserHandle *out_h) {
+    if (LASER_UNLIKELY(!p->cap)) return false;
     uint8_t *base = laser_pool_base(p);
     uint32_t *gens = (uint32_t *)(base + p->off_gens);
     uint32_t *free_stack = (uint32_t *)(base + p->off_free);
@@ -1214,6 +1405,7 @@ static LASER_ALWAYS_INLINE bool laser_pool_insert(LaserPool *p, const void *elem
 }
 
 static LASER_ALWAYS_INLINE void *laser_pool_get_mut(LaserPool *p, LaserHandle h) {
+    if (LASER_UNLIKELY(!p->cap)) return NULL;
     uint8_t *base = laser_pool_base(p);
     uint32_t *gens = (uint32_t *)(base + p->off_gens);
     uint8_t *live = base + p->off_live;
@@ -1223,6 +1415,7 @@ static LASER_ALWAYS_INLINE void *laser_pool_get_mut(LaserPool *p, LaserHandle h)
 }
 
 static inline bool laser_pool_remove(LaserPool *p, LaserHandle h) {
+    if (LASER_UNLIKELY(!p->cap)) return false;
     uint8_t *base = laser_pool_base(p);
     uint32_t *gens = (uint32_t *)(base + p->off_gens);
     uint32_t *free_stack = (uint32_t *)(base + p->off_free);
@@ -1233,9 +1426,12 @@ static inline bool laser_pool_remove(LaserPool *p, LaserHandle h) {
         p->desc.drop_fn(base + (size_t)h.idx * (size_t)sz);
     }
     live[h.idx] = 0u;
-    gens[h.idx] += 1u;
-    if (gens[h.idx] == 0u) gens[h.idx] = 1u;
-    free_stack[p->free_top++] = h.idx;
+    /* Handles may outlive removal. Never issue the same (index, generation)
+       twice within this pool, even if this costs the last available slot. */
+    if (gens[h.idx] != UINT32_MAX) {
+        gens[h.idx] += 1u;
+        free_stack[p->free_top++] = h.idx;
+    }
     p->len -= 1u;
     return true;
 }
@@ -1250,7 +1446,7 @@ static LASER_NOINLINE void laser_pool_drop_slow(LaserPool *p) {
         }
     }
     if (p->heap_block != NULL) {
-        free(p->heap_block); /* single coalesced block owns data + gens + free_stack + live! */
+        laserrt_release(p->heap_block); /* single coalesced block owns data + gens + free_stack + live! */
     }
 }
 
@@ -1265,5 +1461,5 @@ static LASER_ALWAYS_INLINE void laser_pool_drop(LaserPool *p) {
     p->free_top = 0u;
 }
 
-#endif /* !LASER_FREESTANDING */
+#endif /* hosted or LASER_WASM_STORAGE */
 #endif /* LASER_RT_H */

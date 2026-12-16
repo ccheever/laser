@@ -1,0 +1,257 @@
+--- a/spatial/src/shape.rs
++++ b/spatial/src/shape.rs
+@@ -7,8 +7,8 @@
+ //! arm64, x86-64 and wasm32. The square root is computed in integers, and is
+ //! the one IEEE rounding gives ([`root`]).
+
+-use crate::search::SLACK;
+ use exact_game_core::math::{Pose, Vec3};
++use game_k::shape as k;
+
+ /// An axis-aligned box, by its least and its greatest corner. A point is a box
+ /// whose corners are equal.
+@@ -43,34 +43,22 @@
+     axes(|i| f64::from(v[i]))
+ }
+
+-/// The columns of a pose's rotation and scale, as [`Quat::rotate`] turns each
+-/// axis, in `f64`.
+-///
+-/// [`Quat::rotate`]: exact_game_core::math::Quat::rotate
+-fn turned(pose: &Pose) -> [Wide; 3] {
+-    let q = pose.rotation;
+-    let (v, w, s) = (widen([q.x, q.y, q.z]), f64::from(q.w), wide(pose.scale));
+-    // `k` times the cross product: by 2 or 1, so exactly what scaling it after gives.
+-    let cross = |a: Wide, b: Wide, k: f64| {
+-        axes(|i| k * (a[(i + 1) % 3] * b[(i + 2) % 3] - a[(i + 2) % 3] * b[(i + 1) % 3]))
+-    };
+-    axes(|j| {
+-        let e = axes(|i| f64::from(u8::from(i == j)));
+-        let t = cross(v, e, 2.0);
+-        let c = cross(v, t, 1.0);
+-        axes(|i| (e[i] + w * t[i] + c[i]) * s[j])
+-    })
++pub(crate) fn wide3([x, y, z]: Wide) -> k::Wide3 {
++    k::Wide3 { x, y, z }
+ }
+-
+-/// An `f64` as an `f32`: the nearest, or rounded up (`Some(true)`) or down.
+-fn toward(x: f64, up: Option<bool>) -> f32 {
+-    let f = x as f32;
+-    match up {
+-        Some(true) if f64::from(f) < x => f.next_up(),
+-        Some(false) if f64::from(f) > x => f.next_down(),
+-        _ => f,
++pub(crate) fn point(v: Vec3) -> k::Point3 {
++    k::Point3 {
++        x: v.x,
++        y: v.y,
++        z: v.z,
+     }
+ }
++pub(crate) fn triple([x, y, z]: [f32; 3]) -> k::Point3 {
++    k::Point3 { x, y, z }
++}
++fn vector(p: k::Point3) -> Vec3 {
++    Vec3::new(p.x, p.y, p.z)
++}
+
+ /// The largest magnitude among a vector's coordinates.
+ pub(crate) fn magnitude(v: Wide) -> f64 {
+@@ -89,43 +77,14 @@
+ /// in integers, so the estimate's bits never reach the answer: a host whose
+ /// estimate is off by a unit or two costs a step more, and gives the same root.
+ pub(crate) fn root(x: f64) -> f64 {
+-    if x == 0.0 {
+-        return 0.0;
+-    }
+-    let bits = x.to_bits();
+-    let (exponent, significand) = (
+-        ((bits >> 52) & 0x7ff) as i32 - 1075,
+-        bits & ((1 << 52) - 1) | 1 << 52,
+-    );
+-    let shift = 52 + (exponent & 1);
+-    let n = u128::from(significand) << shift;
+-    let m = significand as f64 * f64::from_bits((shift as u64 + 1023) << 52);
+-    // The root is below 2^54: through `u64`, the conversions are the host's.
+-    let mut r = u128::from(m.sqrt() as u64);
+-    while r * r > n {
+-        r -= 1;
+-    }
+-    while (r + 1) * (r + 1) <= n {
+-        r += 1;
+-    }
+-    if n - r * r > r {
+-        r += 1;
+-    }
+-    let half = (exponent - shift) / 2;
+-    r as u64 as f64 * f64::from_bits(((half + 1023) as u64) << 52)
++    k::game_space_root(x).unwrap()
+ }
+
+ /// A direction at length one, divided by its largest component first so that
+ /// no square of it overflows or underflows; `None` for a zero direction.
+ pub(crate) fn unit(direction: Vec3) -> Option<Wide> {
+-    let d = wide(direction);
+-    let big = magnitude(d);
+-    if big == 0.0 {
+-        return None;
+-    }
+-    let s = axes(|i| d[i] / big);
+-    let length = root(s[0] * s[0] + s[1] * s[1] + s[2] * s[2]);
+-    Some(axes(|i| s[i] / length))
++    let p = k::game_space_unit(point(direction)).unwrap();
++    (p.x != 0.0 || p.y != 0.0 || p.z != 0.0).then_some([p.x, p.y, p.z])
+ }
+
+ /// Where a ray along `d` is inside the box from `lo` to `hi` within `max` of
+@@ -138,25 +97,16 @@
+     d: Wide,
+     max: f64,
+ ) -> Option<(f64, f64, Option<usize>)> {
+-    let (mut enter, mut exit, mut face) = (0.0f64, max, None);
+-    for i in 0..3 {
+-        if d[i] == 0.0 {
+-            if o[i] < lo[i] || o[i] > hi[i] {
+-                return None;
+-            }
+-            continue;
+-        }
+-        let (a, b) = ((lo[i] - o[i]) / d[i], (hi[i] - o[i]) / d[i]);
+-        let (near, far) = if a <= b { (a, b) } else { (b, a) };
+-        if near > enter {
+-            (enter, face) = (near, Some(i));
+-        }
+-        exit = exit.min(far);
+-        if enter > exit {
+-            return None;
+-        }
+-    }
+-    Some((enter, exit, face))
++    let r = k::game_space_clip(
++        &wide3(lo),
++        &wide3(hi),
++        &wide3(o),
++        &wide3(d),
++        max,
++        cfg!(target_arch = "wasm32"),
++    )
++    .unwrap();
++    (r.face != 4).then_some((r.enter, r.exit, (r.face < 3).then_some(r.face as usize)))
+ }
+
+ /// The squares of the distances from a point to the nearest point of the box
+@@ -164,39 +114,15 @@
+ /// its seed, which overflows and underflows.
+ #[inline]
+ pub(crate) fn reach(lo: &[f32; 3], hi: &[f32; 3], p: Wide, narrow: bool) -> (f64, f64) {
+-    let (mut near, mut far) = (0.0f64, 0.0f64);
+-    for i in 0..3 {
+-        if narrow {
+-            let (q, lo, hi) = (p[i] as f32, lo[i], hi[i]);
+-            let gap = if q < lo { lo - q } else { (q - hi).max(0.0) };
+-            let span = (q - lo).abs().max((hi - q).abs());
+-            near = (near as f32 + gap * gap) as f64;
+-            far = (far as f32 + span * span) as f64;
+-            continue;
+-        }
+-        let (lo, hi) = (f64::from(lo[i]), f64::from(hi[i]));
+-        let gap = (lo - p[i]).max(p[i] - hi).max(0.0);
+-        let span = (p[i] - lo).abs().max((hi - p[i]).abs());
+-        near += gap * gap;
+-        far += span * span;
+-    }
+-    (near, far)
++    let pair = k::game_space_reach(triple(*lo), triple(*hi), &wide3(p), narrow).unwrap();
++    (pair.near, pair.far)
+ }
+
+ /// The square of the distance from a point to the nearest point of the box
+ /// from `lo` to `hi`, as [`reach`] gives it.
+ #[inline]
+ pub(crate) fn gap(lo: &[f32; 3], hi: &[f32; 3], p: Wide, narrow: bool) -> f64 {
+-    if narrow {
+-        return reach(lo, hi, p, true).0;
+-    }
+-    let along = |i: usize| {
+-        (f64::from(lo[i]) - p[i])
+-            .max(p[i] - f64::from(hi[i]))
+-            .max(0.0)
+-    };
+-    let (x, y, z) = (along(0), along(1), along(2));
+-    x * x + y * y + z * z
++    k::game_space_gap(triple(*lo), triple(*hi), &wide3(p), narrow).unwrap()
+ }
+
+ /// The least box of `f32` corners outside which no box meets the ball of
+@@ -207,10 +133,8 @@
+ /// box does not meet is refused without the test. Under its seed (`tight`),
+ /// the box has no margin and is rounded inward.
+ pub(crate) fn ball(c: Wide, radius: f64, tight: bool) -> ([f32; 3], [f32; 3]) {
+-    let margin = (magnitude(c) + radius) * SLACK * f64::from(u8::from(!tight));
+-    let lo = axes(|i| toward(c[i] - radius - margin, Some(tight)));
+-    let hi = axes(|i| toward(c[i] + radius + margin, Some(!tight)));
+-    (lo, hi)
++    let b = k::game_space_ball(&wide3(c), radius, tight).unwrap();
++    ([b.lo.x, b.lo.y, b.lo.z], [b.hi.x, b.hi.y, b.hi.z])
+ }
+
+ /// Whether two boxes, by their corners, share a point; touching faces share
+@@ -265,28 +189,37 @@
+         half: Vec3,
+         round: Round,
+     ) -> Aabb {
+-        let p = pose.translation;
+-        let (columns, t) = match matrix {
+-            Some(m) => (axes(|j| axes(|i| f64::from(m[j][i]))), m[3]),
+-            None => (turned(pose), [p.x, p.y, p.z, 1.0]),
++        let mode = match round {
++            Round::Outward => 0,
++            Round::Nearest => 1,
++            Round::Padded => 2,
+         };
+-        let (o, h) = (wide(offset), wide(half));
+-        let (mut min, mut max) = ([0.0f32; 3], [0.0f32; 3]);
+-        let side = |up| (round != Round::Nearest).then_some(up);
+-        for i in 0..3 {
+-            let (t, part) = (f64::from(t[i]), |v: Wide, j: usize| columns[j][i] * v[j]);
+-            let moved = (0..3).map(|j| part(o, j)).sum::<f64>();
+-            let at = if offset == Vec3::ZERO { t } else { t + moved };
+-            let reach = (0..3).map(|j| part(h, j).abs()).sum::<f64>();
+-            let pad = match round {
+-                Round::Padded => (at.abs() + reach) * SLACK,
+-                _ => 0.0,
+-            };
+-            min[i] = toward(at - reach - pad, side(false));
+-            max[i] = toward(at + reach + pad, side(true));
++        let b = if let Some(m) = matrix {
++            let col = |j: usize| triple([m[j][0], m[j][1], m[j][2]]);
++            k::game_space_matrix(
++                col(3),
++                col(0),
++                col(1),
++                col(2),
++                point(offset),
++                point(half),
++                mode,
++            )
++        } else {
++            let q = pose.rotation;
++            k::game_space_pose(
++                point(pose.translation),
++                triple([q.x, q.y, q.z]),
++                q.w,
++                point(pose.scale),
++                point(offset),
++                point(half),
++                mode,
++            )
+         }
++        .unwrap();
+         Aabb {
+-            min: Vec3::new(min[0], min[1], min[2]),
+-            max: Vec3::new(max[0], max[1], max[2]),
++            min: vector(b.lo),
++            max: vector(b.hi),
+         }
+     }

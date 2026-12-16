@@ -557,11 +557,19 @@ pub fn arena_push_havoc(in x: u32) -> u32
 }
 "#;
     let ap_ir = elaborate_source("ap_mut", arena_push_src);
-    let (ap_lsrw, ap_sites) = build_module_lsrw(&ap_ir, "ir_ap", "spec_ap");
+    let (ap_lsrw, ap_sites, table) =
+        laser_verify::build_module_lsrw_with_diags(&ap_ir, "ir_ap", "spec_ap");
     let p10 = tmp.join("mut10.lsrw");
     std::fs::write(&p10, &ap_lsrw).unwrap();
     let m10 = run_lean_check(&lean_check, &p10, ap_sites, None).unwrap();
-    assert!(m10.fn_masks[0].certified_ens.is_empty(), "Mut 10 (ArenaPush must havoc a.len!) must NOT certify a.len == 0");
+    // The nonnegative length still proves result >= 0. The stale upper
+    // bound result <= 0 and therefore the equality must both fail.
+    assert_eq!(m10.fn_masks[0].certified_ens, [1]);
+    assert_eq!(
+        table.clause_verdict(&m10, ap_ir.functions[0].id.0, 0),
+        laser_verify::ClauseVerdict::Unproved,
+        "Mut 10 (ArenaPush must havoc a.len!) must NOT certify a.len == 0"
+    );
 
     // 4. Verify Sunfish `v5` post-verify `ir_hash` cold + warm Edge-2 replay!
     let sf_cache = laser_sunfish::SunfishCache::open_at(tmp.join("sf_v5"), 32 * 1024 * 1024).unwrap();
@@ -581,6 +589,27 @@ pub fn arena_push_havoc(in x: u32) -> u32
     assert_eq!(a_cold.ir_hash, a_warm.ir_hash);
     assert_eq!(a_cold.obj_hash, a_warm.obj_hash);
     assert_eq!(mk_warm.approved_sites, mk_warm.total_sites);
+
+    // @ref LLP 0035.002#checked-strides — keep the trace and mask, but
+    // replace the file at the immutable blob path with incorrect contents.
+    let bytes = std::fs::read(&a_cold.obj_path).unwrap();
+    std::fs::remove_file(&a_cold.obj_path).unwrap();
+    std::fs::write(&a_cold.obj_path, b"truncated").unwrap();
+    let rebuild = || {
+        let mut module = elaborate_source("slab_v5", &slab_src);
+        sf_cache.build_module_object_lean(&mut module, &[], "-O3", false, &lean_check).unwrap().0
+    };
+    let repaired = rebuild();
+    assert!(!repaired.cache_hit);
+    assert_eq!(std::fs::read(&repaired.obj_path).unwrap(), bytes);
+    assert!(rebuild().cache_hit);
+    let trace = std::fs::read_dir(tmp.join("sf_v5/traces")).unwrap().next().unwrap().unwrap().path();
+    let line = std::fs::read_to_string(&trace).unwrap();
+    let mut fields: Vec<_> = line.split(':').collect();
+    fields[4] = "invalid";
+    std::fs::write(trace, fields.join(":")).unwrap();
+    assert!(!rebuild().cache_hit);
+    assert!(rebuild().cache_hit);
 
     let _ = std::fs::remove_dir_all(&tmp);
 }
@@ -644,11 +673,17 @@ fn step_50_bigstep_soundness_verifiers_and_trace_replay_4th_arm() {
         }
     }
 
-    // 2. Axiom audit (`#print axioms checkModuleMask_bigstep_sound`) == standard 3 axioms ONLY!
+    // @ref LLP 0034.004#single-pass-witness-reading — include the compiled reader's equality proof.
+    // Both the checker and the parser rewrite may depend only on the standard three axioms.
     let axiom_file = tmp.join("AxiomAudit.lean");
     std::fs::write(
         &axiom_file,
-        "import LaserCheck.ModuleSoundness\n#print axioms LaserCheck.checkModuleMask_bigstep_sound\n#print axioms LaserCheck.checkModuleMask_fail_closed\n",
+        concat!(
+            "import LaserCheck.ModuleSoundness\nimport LaserCheck.Parser\n",
+            "#print axioms LaserCheck.checkModuleMask_bigstep_sound\n",
+            "#print axioms LaserCheck.checkModuleMask_fail_closed\n",
+            "#print axioms LaserCheck.parseSExp_eq_scan\n",
+        ),
     )
     .unwrap();
     let aout = Command::new(bin_dir.join("lean"))
@@ -658,10 +693,10 @@ fn step_50_bigstep_soundness_verifiers_and_trace_replay_4th_arm() {
         .expect("run lean axiom audit");
     assert!(aout.status.success(), "axiom audit failed: {}", String::from_utf8_lossy(&aout.stderr));
     let astdout = String::from_utf8_lossy(&aout.stdout);
-    assert!(
-        astdout.contains("'LaserCheck.checkModuleMask_bigstep_sound' depends on axioms: [propext, Classical.choice, Quot.sound]"),
-        "unexpected axioms on checkModuleMask_bigstep_sound:\n{astdout}"
-    );
+    for name in ["checkModuleMask_bigstep_sound", "parseSExp_eq_scan"] {
+        let expected = format!("'LaserCheck.{name}' depends on axioms: [propext, Classical.choice, Quot.sound]");
+        assert!(astdout.lines().any(|line| line == expected), "unexpected axioms on {name}:\n{astdout}");
+    }
     assert!(
         !astdout.contains("sorryAx") && !astdout.contains("ofReduceBool"),
         "forbidden axiom detected:\n{astdout}"

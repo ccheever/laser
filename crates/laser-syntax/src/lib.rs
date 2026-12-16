@@ -3,6 +3,7 @@
 //! @ref LLP 0011.000#2-locked-canonical-beam-grammar-ll1-lossless-cst — Beam syntax
 
 pub mod ast;
+pub mod compact;
 pub mod fmt;
 pub mod lexer;
 pub mod parser;
@@ -109,7 +110,7 @@ fn bad(in a: u32, in b: u32) -> bool {
         // 1. Adversarial comment torture test: file header, doc comment, trailing comments on
         //    items/fields/variants/params/clauses/invariants/stmts/match arms, comments inside
         //    2-param list and call args, empty block comment, hex literals, b'\0', b'\xff', EOF!
-        let torture = r#"// File header comment   
+        let torture = concat!("// File header comment   ", r#"
 // @ref LLP 0032.000#1-summary — torture test
 
 // Doc comment on const
@@ -171,7 +172,7 @@ pub fn demo(
     // dangling match comment
   }
 }
-// EOF comment without trailing newline"#;
+// EOF comment without trailing newline"#);
 
         let f1 = format_source(torture).expect("torture fmt1");
         let f2 = format_source(&f1).expect("torture fmt2");

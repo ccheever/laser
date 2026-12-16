@@ -1,0 +1,291 @@
+// @ref LLP 0038#isolating-run-sequences — compare the full resolved
+// classes, level increments, and charge count, including skipped cells.
+use crate::work::Work;
+use core::future::Future;
+use core::task::{Context, Poll, Waker};
+
+fn drive(f: impl Future<Output = ()>) -> usize {
+    let mut f = core::pin::pin!(f);
+    let mut ctx = Context::from_waker(Waker::noop());
+    let mut polls = 0;
+    loop {
+        polls += 1;
+        if let Poll::Ready(()) = f.as_mut().poll(&mut ctx) {
+            return polls;
+        }
+        assert!(polls < 100000);
+    }
+}
+
+fn check(text: &str, seed: usize, initial: C, eos: C) -> usize {
+    check_input(text, seed, initial, eos, true)
+}
+
+fn check_input(text: &str, seed: usize, initial: C, eos: C, overrides: bool) -> usize {
+    let chars: Vec<char> = text.chars().flat_map(|c| [c, 'x']).collect();
+    let orig: Vec<C> = chars.iter().copied().map(bidi_class).collect();
+    let seq: Vec<_> = (0..chars.len())
+        .step_by(2)
+        .filter(|&i| !removed(orig[i]))
+        .collect();
+    let levels = vec![(seed % 126) as u8; chars.len()];
+    let mut input = orig.clone();
+    for (i, &at) in seq.iter().enumerate() {
+        if overrides && (i + seed) % 11 == 0 {
+            input[at] = if i % 2 == 0 { L } else { R };
+        }
+    }
+    let run = |native: bool, scheduled: bool| {
+        let mut types = input.clone();
+        let mut implicit = levels.clone();
+        let mut w = Work::default();
+        w.can_wait_for_shaping = scheduled;
+        assert!(!w.due_chunk(seed % 256));
+        let polls = if native {
+            drive(apply(
+                &seq,
+                &mut types,
+                &orig,
+                &chars,
+                &levels,
+                &mut implicit,
+                (eos, initial),
+                &mut w,
+            ))
+        } else if seq.is_empty() {
+            1
+        } else {
+            drive(reference(
+                &seq,
+                &mut types,
+                &orig,
+                &chars,
+                &levels,
+                &mut implicit,
+                (eos, initial),
+                &mut w,
+            ))
+        };
+        (types, implicit, polls, w.sequence_room())
+    };
+    let expected = run(false, true);
+    let got = run(true, true);
+    assert_eq!(got, expected, "{seed} {initial:?} {eos:?} {text:?}");
+    let direct = run(true, false);
+    assert_eq!((&direct.0, &direct.1), (&expected.0, &expected.1));
+    if seq.is_empty() || !matches!(initial, L | R | AL) || !matches!(eos, L | R) {
+        return 0;
+    }
+    let mut words: Vec<_> = seq
+        .iter()
+        .map(|&i| pack(input[i], orig[i], chars[i], levels[i]))
+        .collect();
+    let mut state = SeqStep {
+        phase: SEQ_WEAK,
+        prev: initial as u32,
+        strong: initial as u32,
+        ..SeqStep::default()
+    };
+    let mut ticks = 0;
+    while state.phase != SEQ_DONE {
+        state = advance(state, &mut words, initial, direction(levels[0]), eos, 1);
+        ticks += 1;
+        assert!(ticks <= seq.len() * 150 + 32);
+    }
+    for (&i, &v) in seq.iter().zip(&words) {
+        assert_eq!(unpack(v), (expected.0[i], expected.1[i] - levels[i]));
+    }
+    let work = (expected.2 - 1) * 256 + 255 - expected.3 as usize - (seed % 256);
+    assert_eq!(work, seq.len() + ticks, "charge mismatch for {text:?}");
+    ticks
+}
+
+#[test]
+fn sequence_matches_sparse_indices_overrides_and_poll_counts() {
+    let alphabet: Vec<char> =
+        "אتA($%+2)[]{}〈\u{232a}\u{301}\u{65f}\u{661}-., \t\n\u{2067}\u{2069}\u{202b}\u{ad}"
+            .chars()
+            .collect();
+    let mut state = 391703u32;
+    let mut draw = || {
+        state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+        state as usize
+    };
+    let mut ticks = 0;
+    for seed in 0..2048 {
+        let n = draw() % 131;
+        let text: String = (0..n).map(|_| alphabet[draw() % alphabet.len()]).collect();
+        ticks += check(&text, seed, [AL, L, R][seed % 3], [L, R][seed / 3 % 2]);
+    }
+    println!("2048 sparse sequences, {ticks} single transitions");
+}
+
+#[test]
+fn sequence_runs_brackets_isolates_and_synthetic_restart() {
+    for seed in [1, 62, 63, 64, 127, 254, 255, 4096] {
+        for text in [
+            format!("א{}4", "$".repeat(seed)),
+            format!("4{}a", "$".repeat(seed)),
+            format!("a{}א", " ".repeat(seed)),
+            format!("א({}a){}", "\u{301}".repeat(seed), "\u{301}".repeat(seed)),
+            format!("א([]){}a{}א", "(".repeat(seed), ")".repeat(seed)),
+            format!("א()\u{301}(a){}", "\u{301}".repeat(seed)),
+            format!("א{}\u{2329}ab〉א", "[({)]}".repeat(seed)),
+        ] {
+            check(&text, seed, R, L);
+        }
+    }
+    check("1א", 255, ON, R);
+}
+
+#[test]
+fn sequence_bracket_limit_clears_an_earlier_pair() {
+    for depth in [62, 63, 64] {
+        // A suffix after the overflow distinguishes early exit from
+        // continuing the scan with a cleared stack.
+        let text = format!("א(א)a{}xyz", "(".repeat(depth));
+        check_input(&text, 0, L, L, false);
+        let mut cells: Vec<_> = text
+            .chars()
+            .map(|ch| {
+                let c = bidi_class(ch);
+                pack(c, c, ch, 0)
+            })
+            .collect();
+        let mut s = SeqStep {
+            phase: SEQ_BRACKETS,
+            ..Default::default()
+        };
+        s = advance(s, &mut cells, L, L, L, 500);
+        if depth == 64 {
+            assert_eq!((s.phase, s.pairs, s.paid), (SEQ_NEUTRAL, 0, 69));
+        } else {
+            assert_eq!(
+                (s.phase, s.pairs, s.paid),
+                (SEQ_BEFORE, 1, cells.len() as u32)
+            );
+        }
+        while s.phase != SEQ_DONE {
+            s = advance(s, &mut cells, L, L, L, 500);
+        }
+        assert_eq!(unpack(cells[3]).0, if depth == 64 { L } else { R });
+    }
+    for text in ["א(́א)́a", "א〈א〉a", "א〈א〉a", "a([א)]ב", "א[({א]a"] {
+        check_input(text, 0, L, L, false);
+    }
+}
+
+#[test]
+fn sequence_every_starting_credit_across_long_runs() {
+    let text = format!("א(́א)́3{}2a{}ב", "$".repeat(256), " ".repeat(257));
+    for seed in 0..256 {
+        check_input(&text, seed, L, R, false);
+    }
+    check_input(
+        &format!("א{}2{}ב", "$".repeat(4096), " ".repeat(4096)),
+        0,
+        R,
+        L,
+        false,
+    );
+}
+
+#[test]
+fn sequence_cancel_discards_partial_output() {
+    let chars: Vec<_> = "א([۱۲])".repeat(80).chars().collect();
+    let orig: Vec<_> = chars.iter().copied().map(bidi_class).collect();
+    let seq: Vec<_> = (0..chars.len()).collect();
+    let levels = vec![1; chars.len()];
+    let mut expected = orig.clone();
+    let mut deltas = levels.clone();
+    let mut work = Work::default();
+    work.can_wait_for_shaping = true;
+    let polls = drive(reference(
+        &seq,
+        &mut expected,
+        &orig,
+        &chars,
+        &levels,
+        &mut deltas,
+        (R, R),
+        &mut work,
+    ));
+    let mut partial = 0;
+    for cut in 0..polls {
+        let mut types = orig.clone();
+        let mut implicit = levels.clone();
+        let mut work = Work::default();
+        work.can_wait_for_shaping = true;
+        {
+            let mut f = core::pin::pin!(apply(
+                &seq,
+                &mut types,
+                &orig,
+                &chars,
+                &levels,
+                &mut implicit,
+                (R, R),
+                &mut work
+            ));
+            let mut ctx = Context::from_waker(Waker::noop());
+            for _ in 0..cut {
+                assert!(f.as_mut().poll(&mut ctx).is_pending());
+            }
+        }
+        // Only the paragraph's private buffers can contain partial output.
+        let count = (0..seq.len())
+            .rfind(|&i| (types[i], implicit[i]) != (orig[i], levels[i]))
+            .map_or(0, |i| i + 1);
+        assert_eq!(&types[..count], &expected[..count]);
+        assert_eq!(&implicit[..count], &deltas[..count]);
+        if count > 0 && count < seq.len() {
+            partial += 1;
+        }
+    }
+    assert!(partial > 0);
+    println!("sequence cancel at {polls} cuts, {partial} partial prefixes");
+
+    // A host failure after a scatter has begun must discard the paragraph.
+    let mut saved = None;
+    let failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let mut types = orig.clone();
+        let mut truncated = vec![1; chars.len() / 2];
+        drive(apply(
+            &seq,
+            &mut types,
+            &orig,
+            &chars,
+            &levels,
+            &mut truncated,
+            (R, R),
+            &mut Work::default(),
+        ));
+        saved = Some((types, truncated));
+    }));
+    assert!(failed.is_err() && saved.is_none());
+}
+
+#[test]
+fn sequence_class_and_edge_contract() {
+    let mut brackets = 0;
+    for ch in char::MIN..=char::MAX {
+        if bidi_bracket(ch).is_some() {
+            assert_eq!(bidi_class(ch), ON);
+            brackets += 1;
+        }
+    }
+    assert!(brackets > 0);
+    println!("all {brackets} bracket characters are ON");
+    let classes = [
+        AL, AN, B, BN, CS, EN, ES, ET, FSI, L, LRE, LRI, LRO, NSM, ON, PDF, PDI, R, RLE, RLI, RLO,
+        S, WS,
+    ];
+    for (i, c) in classes.into_iter().enumerate() {
+        assert_eq!(c as usize, i);
+        check_input("א(א)  ", 255, L, c, false);
+        check_input("  3א  ", 255, c, R, false);
+    }
+    for c in ['\u{2066}', '\u{2067}', '\u{2068}'] {
+        check_input(&format!("a{c}́(א)\u{2069}́3"), 0, L, R, false);
+    }
+}

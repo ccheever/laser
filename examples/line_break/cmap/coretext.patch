@@ -1,0 +1,149 @@
+--- a/text/coretext/src/certify.rs
++++ b/text/coretext/src/certify.rs
+@@ -6,7 +6,15 @@
+ //! active rule, or truncated table fails closed to `FaceSafety::Unsafe`.
+ use crate::ffi::{CGGlyph, CtFont};
+ mod tables;
+-use tables::{parse_kern, parse_layout_table, u16_be, u32_be};
++use tables::{parse_kern, parse_layout_table};
++#[cfg(test)]
++use tables::{u16_be, u32_be};
++
++mod cmap {
++    include!("cmap.rs.in");
++}
++use cmap::cmap_gid;
++pub(crate) use cmap::{CharacterMap, printable};
+
+ /// Compact glyph-ID bitset recording every glyph referenced by any multi-glyph
+ /// shaping lookup in `kern`, `GPOS`, or `GSUB`.
+@@ -372,7 +380,8 @@
+
+ /// Looks up the glyph ID of Unicode scalar `cp` from a font's `cmap` table
+ /// (Unicode BMP format 4 or full-repertoire format 12).
+-pub(crate) fn cmap_gid(data: &[u8], cp: u32) -> Option<CGGlyph> {
++#[cfg(test)]
++fn rust_gid(data: &[u8], cp: u32) -> Option<CGGlyph> {
+     let num_tables = u16_be(data, 2)? as usize;
+     for i in 0..num_tables {
+         let rec = 4 + i * 8;
+@@ -437,7 +446,8 @@
+
+ /// Builds a 128-bit coverage mask of printable ASCII bytes (`0x20..=0x7E`)
+ /// mapped to a non-zero glyph ID in a Unicode `cmap` format 4 or format 12 table.
+-pub(crate) fn cmap_ascii_mask(data: &[u8]) -> Option<[u64; 2]> {
++#[cfg(test)]
++fn rust_mask(data: &[u8]) -> Option<[u64; 2]> {
+     let num_tables = u16_be(data, 2)? as usize;
+     for i in 0..num_tables {
+         let rec = 4 + i * 8;
+--- a/text/coretext/src/fonts.rs
++++ b/text/coretext/src/fonts.rs
+@@ -2,7 +2,7 @@
+ //! and a CSS pixel size, and a face Core Text substitutes joins the catalogue
+ //! by its PostScript name.
+ use crate::{
+-    certify::{cmap_ascii_mask, cmap_gid, FaceCert},
++    certify::{CharacterMap, FaceCert, printable},
+     ffi::*,
+ };
+ use exact_layout::{FontId, FontMetrics, Lang};
+@@ -14,10 +14,16 @@
+     font: CtFont,
+     /// Cached OpenType table certification & glyph overhang flags for this face.
+     cert: Option<FaceCert>,
+-    /// Lazily fetched raw `cmap` table bytes retained via Core Foundation handle.
+-    cmap: Option<Option<CfData>>,
+-    /// Lazily parsed 128-bit coverage mask for printable ASCII (`0x20..=0x7E`).
+-    ascii_cmap: Option<Option<[u64; 2]>>,
++    /// Cold, missing, or a retained table with its own derived state.
++    cmap: Option<Option<CharacterMap>>,
++}
++
++impl Face {
++    fn character_map(&mut self) -> Option<&mut CharacterMap> {
++        self.cmap
++            .get_or_insert_with(|| self.font.table(*b"cmap").map(CharacterMap::cold))
++            .as_mut()
++    }
+ }
+
+ /// One bundled font face declared on a custom family (`LLP 1019`, `Wave 5a B6`).
+@@ -79,7 +85,6 @@
+                 font,
+                 cert: None,
+                 cmap: None,
+-                ascii_cmap: None,
+             }],
+             emphasized_face: None,
+             generic_faces: [None; 16],
+@@ -352,7 +357,6 @@
+             f0.font = sys;
+             f0.cert = None;
+             f0.cmap = None;
+-            f0.ascii_cmap = None;
+         }
+         if let Some(emp_idx) = self.emphasized_face {
+             if let Some(fe) = self.faces.get_mut(emp_idx as usize) {
+@@ -361,7 +365,6 @@
+                 fe.font = emp;
+                 fe.cert = None;
+                 fe.cmap = None;
+-                fe.ascii_cmap = None;
+             }
+         }
+     }
+@@ -409,13 +412,7 @@
+     pub(crate) fn ascii_cmap_mask(&mut self, id: FontId) -> Option<[u64; 2]> {
+         let id = self.concrete_id(id);
+         let face = self.faces.get_mut(id.0 as usize)?;
+-        if let Some(mask) = face.ascii_cmap {
+-            return mask;
+-        }
+-        let data = face.cmap.get_or_insert_with(|| face.font.table(*b"cmap"));
+-        let mask = data.as_ref().and_then(|d| cmap_ascii_mask(d.bytes()));
+-        face.ascii_cmap = Some(mask);
+-        mask
++        face.character_map()?.ascii()
+     }
+     /// Returns `true` when `ch` maps to a non-zero glyph ID in `id`'s `cmap` table.
+     pub(crate) fn covers_char(&mut self, id: FontId, ch: char) -> bool {
+@@ -423,10 +420,7 @@
+         let Some(face) = self.faces.get_mut(id.0 as usize) else {
+             return false;
+         };
+-        let data = face.cmap.get_or_insert_with(|| face.font.table(*b"cmap"));
+-        data.as_ref()
+-            .and_then(|d| cmap_gid(d.bytes(), ch as u32))
+-            .is_some()
++        face.character_map().is_some_and(|map| map.covers(ch))
+     }
+     /// Returns `true` when every byte of `text` is printable ASCII (`0x20..=0x7E`)
+     /// and mapped to a non-zero glyph ID in the face's OpenType `cmap` table.
+@@ -434,10 +428,7 @@
+         let Some(mask) = self.ascii_cmap_mask(id) else {
+             return false;
+         };
+-        text.bytes().all(|b| {
+-            (0x20..=0x7E).contains(&b)
+-                && (mask[(b as usize) >> 6] & (1u64 << ((b as usize) & 63))) != 0
+-        })
++        printable(text, mask)
+     }
+     /// The catalogue id of a font Core Text reports for a run. The
+     /// catalogue retains it.
+@@ -463,7 +454,6 @@
+             font,
+             cert: None,
+             cmap: None,
+-            ascii_cmap: None,
+         });
+         FontId(self.faces.len() as u32 - 1)
+     }
+@@ -496,3 +486,6 @@
+         metrics
+     }
+ }
++
++#[cfg(test)]
++include!("catalogue.rs.in");

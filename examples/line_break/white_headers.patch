@@ -1,0 +1,25 @@
+--- a/text/engine/src/work.rs
++++ b/text/engine/src/work.rs
+@@ -156,6 +156,10 @@
+         }
+         self.last.push(value);
+     }
++    // @ref LLP 0038#borrowing-item-groups — keep each part borrowed.
++    pub(crate) fn parts(&self) -> impl Iterator<Item = &[T]> {
++        self.full.iter().map(Vec::as_slice).chain(core::iter::once(self.last.as_slice()))
++    }
+     pub(crate) fn iter(&self) -> impl Iterator<Item = &T> {
+         self.full.iter().flatten().chain(&self.last)
+     }
+--- a/text/engine/src/items.rs
++++ b/text/engine/src/items.rs
+@@ -198,6 +198,9 @@
+         self.contiguous
+             .get_or_init(|| self.iter().cloned().collect())
+     }
++    pub(crate) fn parts(&self) -> impl Iterator<Item = &[Item]> {
++        self.items.parts()
++    }
+     pub(crate) fn iter(&self) -> impl Iterator<Item = &Item> {
+         self.items.iter()
+     }

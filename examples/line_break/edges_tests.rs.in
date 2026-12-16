@@ -1,0 +1,391 @@
+use crate::items::Item;
+use crate::work::finish;
+use core::{
+    future::Future,
+    task::{Context, Poll, Waker},
+};
+
+// Reference uses two distinct Vecs, no linked stack.
+fn check_all(input: &[u64]) {
+    let mut opens = vec![];
+    let mut active = 0;
+    let mut count = 0;
+    let mut want = input.to_vec();
+    for (i, &v) in input.iter().enumerate() {
+        let mut bit = v & 1;
+        if v >= 2 {
+            count += 1;
+            let prev = opens.last().map_or(0, |&(idx, _)| idx + 1);
+            opens.push((i, active));
+            bit |= (active as u64) << 32 | (1u64 << 63);
+            active = count;
+            bit |= (prev as u64) << 1;
+        } else if let Some((j, parent)) = opens.pop() {
+            active = parent;
+            bit |= want[j] & 1;
+            want[j] |= bit;
+        }
+        want[i] = if v >= 2 {
+            bit
+        } else {
+            (active as u64) << 32 | bit
+        };
+    }
+    let top = opens.last().map_or(0, |&(i, _)| i + 1);
+    let cuts = want.iter().filter(|w| **w & 1 != 0).count();
+    for cut in 0..=input.len() {
+        for first in 0..=cut {
+            let mut rows = [u64::MAX; 10];
+            let n = input.len();
+            rows[1..=n].copy_from_slice(input);
+            let prefix = advance(&mut rows[1..1 + first], 0, EdgePlan::default());
+            let st = advance(&mut rows[1..1 + cut], first as u32, prefix);
+            let end = advance(&mut rows[1..1 + n], cut as u32, st);
+            assert_eq!(&rows[1..1 + n], want);
+            assert_eq!(end.active as usize, active);
+            assert_eq!(
+                (end.top as usize, end.boxes as usize, end.splits as usize),
+                (top, count, cuts)
+            );
+            assert_eq!((rows[0], rows[n + 1]), (u64::MAX, u64::MAX));
+        }
+    }
+}
+
+#[test]
+fn edge_all_events_through_eight() {
+    let mut row = [0; 8];
+    for n in 0..=8 {
+        for v in 0..1usize << (2 * n) {
+            for (i, r) in row[..n].iter_mut().enumerate() {
+                *r = ((v >> (2 * i)) & 3) as u64;
+            }
+            check_all(&row[..n]);
+        }
+    }
+}
+
+#[test]
+fn edge_invalid_prefix_and_partial_refusal() {
+    let bad = u32::MAX;
+    let init = EdgePlan::default();
+    for (top, boxes, splits) in [(2, 0, 0), (0, 2, 0), (0, 0, 2)] {
+        let mut rows = [0u64; 2];
+        assert_eq!(
+            advance(
+                &mut rows,
+                1,
+                EdgePlan {
+                    top,
+                    active: 0,
+                    boxes,
+                    splits
+                }
+            )
+            .top,
+            bad
+        );
+    }
+    assert_eq!(advance(&mut [], 1, init).top, bad);
+    let mut wrong = [2, 0];
+    assert_eq!(
+        advance(
+            &mut wrong,
+            1,
+            EdgePlan {
+                top: 1,
+                active: 1,
+                boxes: 1,
+                splits: 0
+            }
+        )
+        .top,
+        bad
+    );
+    let mut rows = [2, 3, 0, 99];
+    assert_eq!(advance(&mut rows, 0, init).top, bad);
+    // Consumers must discard a mutated prefix on error.
+    assert_eq!(
+        rows,
+        [
+            1u64 << 63,
+            (1u64 << 63) | (1u64 << 32) | 3,
+            (1u64 << 32) | 1,
+            99
+        ]
+    );
+}
+
+fn event(raw: u8, byte: usize, id: u32) -> Item {
+    let node = NodeKey {
+        index: id,
+        generation: 2,
+    };
+    let z = LayoutUnit::ZERO;
+    let (p, b, m) = match raw >> 2 {
+        1 => (LayoutUnit::from_raw(19), z, LayoutUnit::from_raw(-19)),
+        2 => (LayoutUnit::MIN, LayoutUnit::MIN, LayoutUnit::MAX),
+        3 => (LayoutUnit::MAX, LayoutUnit::MAX, LayoutUnit::MIN),
+        _ => (z, z, z),
+    };
+    let kind = match raw & 3 {
+        0 => ItemKind::InlineBoxEnd {
+            node,
+            padding_end: p,
+            border_end: b,
+            margin_end: m,
+        },
+        1 | 2 => ItemKind::InlineBoxStart {
+            node,
+            padding_start: p,
+            border_start: b,
+            margin_start: m,
+            continuation: id % 3 == 0,
+            direction: if id % 2 == 0 {
+                Direction::Ltr
+            } else {
+                Direction::Rtl
+            },
+            paint_only: id % 5 == 0,
+            vertical_align: if raw & 3 == 2 {
+                VerticalAlign::Super
+            } else {
+                VerticalAlign::Baseline
+            },
+        },
+        _ => ItemKind::Tab,
+    };
+    Item {
+        kind,
+        bytes: byte..byte,
+        source: byte..byte,
+        style: id as usize % 3,
+    }
+}
+
+fn sync(flow: &Flow) -> Projection {
+    let result = finish(project(flow, &mut Work::default()));
+    assert_eq!(result, finish(project_with(flow, &mut Work::default(), 0)));
+    result
+}
+
+#[test]
+fn edge_cancelled_width_and_saturation() {
+    let mut flow = Flow::from_plain_text("a🦉日b");
+    flow.edges = vec![
+        event(1, 1, 1),
+        event(9, 5, 2),
+        event(12, 5, 7),
+        event(4, 8, 8),
+    ];
+    let (edges, splits, boxes, contexts) = sync(&flow);
+    assert_eq!(splits, [1, 5, 5, 8]);
+    assert_eq!(contexts, [None, Some(0), Some(0), None]);
+    assert_eq!(boxes[1].cells, 2..2);
+    assert_eq!(boxes[1].parent, Some(0));
+    assert_eq!(boxes[1].edges[0].decoration, LayoutUnit::MIN);
+    assert_eq!(boxes[1].edges[1].decoration, LayoutUnit::MAX);
+    assert!(edges[1].width < 0. && edges[2].width > 0.);
+    assert_eq!(edges[3].width, 0.);
+    assert!(edges[0].split && edges[3].split);
+}
+
+#[test]
+fn edge_unmatched_ignored_and_repeated() {
+    let mut flow = Flow::from_plain_text("abc");
+    for row in [
+        &[0, 4, 0][..],
+        &[3, 3, 3],
+        &[1, 1, 2],
+        &[1, 3, 2, 0, 0],
+        &[0, 1, 2, 0, 0, 0],
+        &[1, 1, 4, 1, 0, 0],
+    ] {
+        flow.edges = row
+            .iter()
+            .enumerate()
+            .map(|(i, &code)| event(code, i.min(2), 2))
+            .collect();
+        let (_, _, boxes, contexts) = sync(&flow);
+        if boxes.is_empty() {
+            assert!(contexts.is_empty())
+        }
+    }
+}
+
+fn nested(n: usize) -> Flow {
+    let mut flow = Flow::from_plain_text(&"日".repeat(1025));
+    for i in 0..n {
+        flow.edges.push(event(1, 0, i as u32));
+    }
+    flow.edges.push(event(3, 3, 100));
+    for i in (0..n).rev() {
+        flow.edges
+            .push(event(if i % 3 == 0 { 4 } else { 0 }, 3072, i as u32));
+    }
+    flow
+}
+
+#[test]
+fn edge_deep_at_window_boundaries() {
+    for n in [0, 1, 2, 255, 256, 257, 4095, 4096, 4097, 16385] {
+        let flow = nested(n);
+        let (edges, splits, boxes, contexts) = sync(&flow);
+        assert_eq!(boxes.len(), n);
+        assert_eq!(splits.len(), n.div_ceil(3) * 2);
+        for i in 0..n {
+            assert_eq!(edges[i].split, i % 3 == 0);
+            assert_eq!(boxes[i].parent, i.checked_sub(1));
+            assert_eq!(boxes[i].cells, 0..1024);
+        }
+        if n > 0 {
+            assert_eq!(contexts[1023], Some(n - 1));
+            assert_eq!(contexts[1024], None);
+        }
+    }
+}
+
+fn drive(flow: &Flow, seed: usize, limit: usize, cut: usize) -> Option<(Projection, usize, usize)> {
+    let mut work = Work::scheduled(Default::default());
+    assert!(!work.due_chunk(seed));
+    let mut polls = 0;
+    let result = {
+        let mut task = std::pin::pin!(project_with(flow, &mut work, limit));
+        let mut cx = Context::from_waker(Waker::noop());
+        loop {
+            if polls == cut {
+                return None;
+            }
+            polls += 1;
+            if let Poll::Ready(out) = task.as_mut().poll(&mut cx) {
+                break out;
+            }
+        }
+    };
+    let mut next = 1;
+    while !work.due() {
+        next += 1;
+    }
+    Some((result, polls, next))
+}
+#[test]
+fn edge_scheduling_and_drop() {
+    let mut cancelled = 0;
+    for n in [0, 1, 127, 128, 255, 256, 257] {
+        let flow = nested(n);
+        for seed in 0..256 {
+            let want = drive(&flow, seed, 0, 100).unwrap();
+            let got = drive(&flow, seed, usize::MAX, 100).unwrap();
+            assert_eq!(got, want);
+            if n == 257 {
+                for cut in 0..got.1 {
+                    assert!(drive(&flow, seed, usize::MAX, cut).is_none());
+                    cancelled += 1;
+                }
+            }
+        }
+    }
+    println!("{cancelled} edge cancellations");
+}
+#[test]
+fn edge_resumed_prefix_guards() {
+    let bad = u32::MAX;
+    let fake = EdgePlan {
+        top: 1,
+        active: 1,
+        boxes: 1,
+        splits: 0,
+    };
+    // A closer cannot stand in for an opening row.
+    assert_eq!(advance(&mut [0, 1], 1, fake).top, bad);
+    for opener in [(1u64 << 63) | 2, (1u64 << 63) | (1u64 << 32)] {
+        assert_eq!(advance(&mut [opener, 0], 1, fake).top, bad);
+    }
+    // A fabricated but well-formed prefix is indistinguishable
+    // from real input. Only the producing task can resume.
+    let mut plausible = [1u64 << 63, 1];
+    assert_eq!(advance(&mut plausible, 1, fake).splits, 2);
+    let mut raw = [0u64, 3, 0, 0];
+    let st = advance(&mut raw[..2], 0, EdgePlan::default());
+    // Corrupt the link to an unmatched closing slot.
+    raw[1] |= 2 | (1u64 << 32);
+    assert_eq!(advance(&mut raw, 2, st).top, bad);
+}
+
+#[test]
+fn edge_random_multicut() {
+    let mut seed = 97427u32;
+    let mut rand = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        seed >> 8
+    };
+    for n in [0, 1, 31, 255, 256, 4096, 4097, 8201] {
+        for _ in 0..32 {
+            let mut rows: Vec<_> = (0..n).map(|_| u64::from(rand() & 3)).collect();
+            let mut all = rows.clone();
+            let end = advance(&mut all, 0, EdgePlan::default());
+            assert_ne!(end.top, u32::MAX);
+            let mut step = EdgePlan::default();
+            let mut start = 0;
+            while start < n {
+                let stop = n.min(start + 1 + (rand() % 257) as usize);
+                step = advance(&mut rows[..stop], start as u32, step);
+                assert_ne!(step.top, u32::MAX);
+                start = stop;
+            }
+            assert_eq!(rows, all);
+            assert_eq!(
+                (step.top, step.active, step.boxes, step.splits),
+                (end.top, end.active, end.boxes, end.splits)
+            );
+        }
+    }
+}
+
+#[test]
+fn edge_ignored_windows_and_wide_cutover() {
+    for n in [255, 256, 257, 4095, 4096, 4097, 8200] {
+        let mut flow = Flow::from_plain_text("xyz");
+        flow.edges.push(event(1, 1, 3));
+        flow.edges.extend((0..n).map(|_| event(3, 1, 0)));
+        flow.edges.push(event(4, 2, 3));
+        let want = sync(&flow);
+        assert_eq!(want.1, [1, 2]);
+        assert_eq!(want.3, [None, Some(0), None]);
+        for seed in [0, 1, 254, 255] {
+            let len = flow.edges.len();
+            let reference = drive(&flow, seed, 0, 160).unwrap();
+            for limit in [len - 1, len, len + 1] {
+                assert_eq!(drive(&flow, seed, limit, 160).unwrap(), reference);
+            }
+        }
+    }
+}
+
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn edge_usize_offsets_never_narrowed() {
+    let mut flow = Flow::from_plain_text("a");
+    // A synthetic out-of-text event. Flow clamps the cell index.
+    let beyond = u32::MAX as usize + 17;
+    flow.edges = vec![event(1, beyond, 1), event(4, beyond + 2, 1)];
+    let got = sync(&flow);
+    assert_eq!(got.1, [beyond, beyond + 2]);
+    assert_eq!(got.2[0].cells, 1..1);
+}
+
+#[test]
+fn edge_unclosed_across_pauses() {
+    let mut f = nested(513);
+    f.edges.truncate(513);
+    let result = sync(&f);
+    assert_eq!(result.2[512].boundaries, [true, false]);
+    assert_eq!(result.3.last(), Some(&Some(512)));
+    for seed in [0, 1, 254, 255] {
+        let control = drive(&f, seed, 0, 100).unwrap();
+        assert_eq!(drive(&f, seed, usize::MAX, 100).unwrap(), control);
+        for cut in 0..control.1 {
+            assert!(drive(&f, seed, usize::MAX, cut).is_none());
+        }
+    }
+}

@@ -1,0 +1,213 @@
+--- a/text/engine/src/lines/paint/fast.rs
++++ b/text/engine/src/lines/paint/fast.rs
+@@ -52,7 +52,8 @@
+         return None;
+     };
+     let base = p.base_at(start);
+-    if base > 1
++    if p.flow.text.len() > u32::MAX as usize
++        || base > 1
+         || !p.itemization.boxes.is_empty()
+         || !p.tabs().is_empty()
+         || !p.edge_prefix().is_empty()
+@@ -284,7 +285,6 @@
+             self.steps += (self.end - self.start).min(STEPS_PER_CHARGE).max(1);
+         }
+         let style = &p.styles[0];
+-        let cells = &p.flow.cells;
+         let ink_end = slice.ink_end;
+         let base = slice.base;
+         let mut single_buf = [(0usize, 0..0)];
+@@ -316,98 +316,26 @@
+         };
+         let mut glyphs = Vec::with_capacity(total_glyphs);
+         let mut pen = aligned;
+-        if base == 0 {
+-            let mut ci = self.first;
+-            for (r_idx, indices) in slices {
+-                let cache = &p.runs[*r_idx];
+-                let font = cache.font;
+-                let run_glyphs = &cache.glyphs[indices.clone()];
+-                let mut positions = glyphs::Positions::new(run_glyphs, pen);
+-                let seg_end_byte = cache.run.bytes.end.min(p.flow.byte(ink_end));
+-                let mut seg_cell_end = ci;
+-                while seg_cell_end < ink_end && cells[seg_cell_end].byte() < seg_end_byte {
+-                    seg_cell_end += 1;
+-                }
+-                let mut gi = 0usize;
+-                while gi < run_glyphs.len() {
+-                    let cl = run_glyphs[gi].cluster;
+-                    let cl_byte = cl as usize;
+-                    while ci < seg_cell_end && cells[ci].byte() < cl_byte {
+-                        ci += 1;
+-                    }
+-                    let mut g_end = gi + 1;
+-                    while g_end < run_glyphs.len() && run_glyphs[g_end].cluster == cl {
+-                        g_end += 1;
+-                    }
+-                    let source_end = if g_end < run_glyphs.len() {
+-                        let next_byte = run_glyphs[g_end].cluster as usize;
+-                        let mut next_ci = ci + 1;
+-                        while next_ci < seg_cell_end && cells[next_ci].byte() < next_byte {
+-                            next_ci += 1;
+-                        }
+-                        p.flow.source_end(next_ci - 1)
+-                    } else {
+-                        p.flow.source_end(seg_cell_end - 1)
+-                    };
+-                    let source = p.flow.source_start(ci)..source_end;
+-                    for glyph in &run_glyphs[gi..g_end] {
+-                        glyphs.push(PlacedGlyph {
+-                            glyph: glyph.clone(),
+-                            source: source.clone(),
+-                            font,
+-                            inline: positions.next(),
+-                            baseline,
+-                        });
+-                    }
+-                    gi = g_end;
+-                }
+-                pen = positions.finish();
+-                ci = seg_cell_end;
+-            }
+-        } else {
+-            let mut seg_cell_end = ink_end;
+-            let first_byte = p.flow.byte(self.first);
+-            for (r_idx, indices) in slices.iter().rev() {
+-                let cache = &p.runs[*r_idx];
+-                let font = cache.font;
+-                let run_glyphs = &cache.glyphs[indices.clone()];
+-                let mut positions = glyphs::Positions::new(run_glyphs, pen);
+-                let seg_start_byte = cache.run.bytes.start.max(first_byte);
+-                let mut seg_cell_start = seg_cell_end;
+-                while seg_cell_start > self.first
+-                    && cells[seg_cell_start - 1].byte() >= seg_start_byte
+-                {
+-                    seg_cell_start -= 1;
+-                }
+-                let mut cluster_end = seg_cell_end;
+-                let mut ci = seg_cell_end;
+-                let mut gi = 0usize;
+-                while gi < run_glyphs.len() {
+-                    let cl = run_glyphs[gi].cluster;
+-                    let cl_byte = cl as usize;
+-                    while ci > seg_cell_start && cells[ci - 1].byte() >= cl_byte {
+-                        ci -= 1;
+-                    }
+-                    let mut g_end = gi + 1;
+-                    while g_end < run_glyphs.len() && run_glyphs[g_end].cluster == cl {
+-                        g_end += 1;
+-                    }
+-                    let source = p.flow.source_start(ci)..p.flow.source_end(cluster_end - 1);
+-                    for glyph in &run_glyphs[gi..g_end] {
+-                        glyphs.push(PlacedGlyph {
+-                            glyph: glyph.clone(),
+-                            source: source.clone(),
+-                            font,
+-                            inline: positions.next(),
+-                            baseline,
+-                        });
+-                    }
+-                    cluster_end = ci;
+-                    gi = g_end;
+-                }
+-                pen = positions.finish();
+-                seg_cell_end = seg_cell_start;
+-            }
++        // @ref LLP 0038#cached-source-ranges — the eligibility check proved
++        // full coverage and a common direction. Visit runs in visual order.
++        let first = p.flow.byte(self.first);
++        let last = p.flow.byte(ink_end);
++        for i in 0..slices.len() {
++            let index = if base == 0 { i } else { slices.len() - 1 - i };
++            let (r_idx, indices) = &slices[index];
++            let cache = &p.runs[*r_idx];
++            let lo = cache.run.bytes.start.max(first);
++            let hi = cache.run.bytes.end.min(last);
++            let run = glyphs::Run {
++                rows: &cache.glyphs[indices.clone()],
++                text: p.flow.text.as_bytes(),
++                sources: p.flow.glyph_sources(lo, hi),
++                bytes: lo as u32..hi as u32,
++                rtl: base == 1,
++                font: cache.font,
++                baseline,
++            };
++            pen = run.append(&mut glyphs, pen);
+         }
+         let (used, m) = precomputed_used.unwrap_or_else(|| {
+             let used = pen - self.origin;
+--- a/text/engine/src/items.rs
++++ b/text/engine/src/items.rs
+@@ -454,7 +454,7 @@
+     pub edges: Vec<Item>,
+     /// Optional per-cell `(source_start, source_end)` pairs; empty when every
+     /// cell maps 1-to-1 to `cell.byte()..cell.byte() + cell.ch().len_utf8()`.
+-    sources: Vec<(u32, u32)>,
++    sources: Vec<laser_line::SourceRange>,
+     /// Optional per-cell style indices; empty when every cell uses style `0`.
+     cell_styles: Vec<u32>,
+     atomics: Vec<(u32, AtomicCell)>,
+@@ -555,13 +555,16 @@
+                     .reserve(self.cells.capacity().max(self.cells.len() + 1));
+                 for &prev in &self.cells {
+                     let b = prev.byte;
+-                    self.sources.push((b, b + prev.ch().len_utf8() as u32));
++                    self.sources.push(laser_line::SourceRange {
++                        start: b,
++                        end: b + prev.ch().len_utf8() as u32,
++                    });
+                 }
+             }
+-            self.sources.push((
+-                u32::try_from(source.start).expect("source exceeds u32 byte range"),
+-                u32::try_from(source.end).expect("source exceeds u32 byte range"),
+-            ));
++            self.sources.push(laser_line::SourceRange {
++                start: u32::try_from(source.start).expect("source exceeds u32 byte range"),
++                end: u32::try_from(source.end).expect("source exceeds u32 byte range"),
++            });
+         }
+         if !self.cell_styles.is_empty() || style != 0 {
+             if self.cell_styles.is_empty() {
+@@ -613,12 +616,21 @@
+         }
+     }
+
++    // @ref LLP 0038#cached-source-ranges — an empty slice means identity.
++    pub(crate) fn glyph_sources(&self, lo: usize, hi: usize) -> &[laser_line::SourceRange] {
++        if self.sources.is_empty() {
++            &[]
++        } else {
++            &self.sources[self.index(lo)..self.index(hi)]
++        }
++    }
++
+     #[inline(always)]
+     pub fn source_start(&self, i: usize) -> usize {
+         if self.sources.is_empty() {
+             self.cells[i].byte()
+         } else {
+-            self.sources[i].0 as usize
++            self.sources[i].start as usize
+         }
+     }
+
+@@ -628,7 +640,7 @@
+             let c = self.cells[i];
+             c.byte() + c.ch().len_utf8()
+         } else {
+-            self.sources[i].1 as usize
++            self.sources[i].end as usize
+         }
+     }
+
+@@ -639,7 +651,7 @@
+             let b = c.byte();
+             b..b + c.ch().len_utf8()
+         } else {
+-            let (s, e) = self.sources[i];
++            let laser_line::SourceRange { start: s, end: e } = self.sources[i];
+             s as usize..e as usize
+         }
+     }

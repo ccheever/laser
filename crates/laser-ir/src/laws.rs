@@ -14,6 +14,7 @@ use laser_syntax::{ParamMode, Span};
 use crate::aggregates::TypeDefs;
 use crate::ir::*;
 use crate::laws_audit::*;
+use crate::loan_ends::Groups;
 use crate::moves::{check_live, reject, transfer};
 use crate::types::*;
 
@@ -26,6 +27,9 @@ pub(crate) enum LockKind {
 #[derive(Clone, Debug)]
 pub(crate) struct ActiveLock {
     pub(crate) root: LocalId,
+    /// The local that owns this derived view. A path alone cannot identify
+    /// a loan when two readers borrow the same parent.
+    pub(crate) view: Option<LocalId>,
     pub(crate) field: Option<u32>,
     pub(crate) kind: LockKind,
     pub(crate) span: Span,
@@ -48,9 +52,22 @@ impl ActiveLock {
 }
 
 /// Run Tier-0 ownership (Laws 1–6), `no_gc` privilege cap, and BMS `forall` linting over `module`.
+/// Raw IR need not retain source statement boundaries. This entry
+/// conservatively retains lexical locks. K elaboration uses check_grouped
+/// before any rewriting pass, with the original source statement groups.
 pub fn check_tier0(module: &mut IrModule) {
+    check_grouped(module, &BTreeMap::new(), None);
+}
+
+pub(crate) fn check_grouped(
+    module: &mut IrModule,
+    groups: &BTreeMap<FnId, Groups>,
+    k_end: Option<u32>,
+) {
     let mut diags = Vec::new();
     check_record_privilege_rules(module, &mut diags);
+    crate::row_loans::check(module, &mut diags);
+    crate::fixed_fields::check(module, &mut diags);
 
     let fn_metas: Vec<(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)> = module
         .functions
@@ -77,7 +94,8 @@ pub fn check_tier0(module: &mut IrModule) {
     );
     let defs = module.type_defs();
     for f in &module.functions {
-        check_fn_laws(f, defs, &fn_metas, &externs, &mut diags);
+        let k = k_end.is_some_and(|end| f.header_span.start < end);
+        check_fn_laws(f, groups.get(&f.id), defs, &fn_metas, &externs, k, &mut diags);
         for req in &f.requires {
             lint_bms_expr(req, &mut diags);
         }
@@ -92,6 +110,7 @@ pub fn check_tier0(module: &mut IrModule) {
 
 /// Law 1a / Osvald Rule 1: no `FirstClass` record or sum may store any `SecondClass*` view.
 fn check_record_privilege_rules(module: &IrModule, diags: &mut Vec<Diagnostic>) {
+    const STORAGE_HINT: &str = "Keep the storage separate. For a slice, store an offset and length as integers, then check them against the original storage when borrowing again.";
     for r in &module.records {
         for f in &r.fields {
             if f.ty.privilege() != Privilege::FirstClass {
@@ -103,7 +122,7 @@ fn check_record_privilege_rules(module: &IrModule, diags: &mut Vec<Diagnostic>) 
                         "record `{}` field `{}` stores a second-class view type (violates Law 1/2)",
                         r.name, f.name
                     ),
-                    hint: Some("Store a value `Span` cursor or `Handle[T]` instead of a view.".into()),
+                    hint: Some(STORAGE_HINT.into()),
                 });
             }
         }
@@ -120,7 +139,7 @@ fn check_record_privilege_rules(module: &IrModule, diags: &mut Vec<Diagnostic>) 
                             "sum `{}.{}` field `{}` stores a second-class view type (violates Law 1/2)",
                             s.name, v.name, fname
                         ),
-                        hint: Some("Store a value `Span` cursor or `Handle[T]` instead of a view.".into()),
+                        hint: Some(STORAGE_HINT.into()),
                     });
                 }
             }
@@ -130,9 +149,11 @@ fn check_record_privilege_rules(module: &IrModule, diags: &mut Vec<Diagnostic>) 
 
 fn check_fn_laws(
     f: &IrFunction,
+    groups: Option<&Groups>,
     defs: TypeDefs<'_>,
     fn_metas: &[(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)],
     externs: &[(String, FacetSet)],
+    k: bool,
     diags: &mut Vec<Diagnostic>,
 ) {
     // Law 1a: returning a View/MutView requires EXACTLY ONE `project` parameter.
@@ -143,15 +164,23 @@ fn check_fn_laws(
         .count();
     if f.ret_ty.privilege() != Privilege::FirstClass {
         if project_count != 1 {
+            // @ref LLP 0043.043.000#revised-scope — only Beam can spell project.
+            let (message, hint) = if k && matches!(f.ret_ty, Ty::Slice { .. }) {
+                (format!("K function `{}` cannot return a borrowed slice", f.name),
+                 "For an input slice, return integer bounds and use `data.tail(start).take(length)` in the caller. Use a byte literal where it is consumed, or fill a caller-supplied `edit` slice.")
+            } else if k {
+                (format!("K function `{}` cannot return a borrowed view", f.name),
+                 "Keep the storage in the caller and return indices or a copy of the values.")
+            } else {
+                (format!("function `{}` returns a second-class view without exactly one `project` root parameter (found {project_count}; Law 1a)", f.name),
+                 "Mark exactly one `in`/`inout` parameter `project`, or return a value `Span`/`Handle[T]`.")
+            };
             diags.push(Diagnostic {
                 code: "LSR1002",
                 severity: Severity::Error,
                 span: f.header_span,
-                message: format!(
-                    "function `{}` returns a second-class view without exactly one `project` root parameter (found {project_count}; Law 1a)",
-                    f.name
-                ),
-                hint: Some("Mark exactly one `in`/`inout` parameter `project`, or return a value `Span`/`Handle[T]`.".into()),
+                message,
+                hint: Some(hint.into()),
             });
         }
     } else if project_count > 0 {
@@ -168,7 +197,6 @@ fn check_fn_laws(
     }
 
     let mut locks: Vec<ActiveLock> = Vec::new();
-    let mut view_parent: BTreeMap<LocalId, LocalId> = BTreeMap::new();
     let mut live_linear: BTreeSet<LocalId> = BTreeSet::new();
     let mut live_affine: BTreeSet<LocalId> = BTreeSet::new();
     let mut live_cage_ptrs: BTreeSet<LocalId> = BTreeSet::new();
@@ -210,12 +238,12 @@ fn check_fn_laws(
 
     check_stmts(
         f,
+        groups,
         defs,
         &f.body,
         fn_metas,
         externs,
         &mut locks,
-        &mut view_parent,
         &mut live_linear,
         &mut live_affine,
         &mut live_cage_ptrs,
@@ -250,12 +278,12 @@ fn check_fn_laws(
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn check_stmts(
     f: &IrFunction,
+    groups: Option<&Groups>,
     defs: TypeDefs<'_>,
     stmts: &[IrStmt],
     fn_metas: &[(String, FacetSet, Vec<(ParamMode, Ty)>, Ty)],
     externs: &[(String, FacetSet)],
     locks: &mut Vec<ActiveLock>,
-    view_parent: &mut BTreeMap<LocalId, LocalId>,
     live_linear: &mut BTreeSet<LocalId>,
     live_affine: &mut BTreeSet<LocalId>,
     live_cage_ptrs: &mut BTreeSet<LocalId>,
@@ -263,10 +291,12 @@ pub(crate) fn check_stmts(
     diags: &mut Vec<Diagnostic>,
 ) {
     let lock_base = locks.len();
-    for stmt in stmts {
+    let mut ends = Groups::schedule(groups, &f.locals, stmts);
+    for (index, stmt) in stmts.iter().enumerate() {
         // Container use-after-move & non-Copy element check (`ArenaClear`/`ArenaFill` included!).
         match stmt {
             IrStmt::ArenaPush { arena: id, span, .. }
+            | IrStmt::ArenaPop { arena: id, span, .. }
             | IrStmt::ArenaClear { arena: id, span }
             | IrStmt::ArenaFill { arena: id, span, .. }
             | IrStmt::ArenaGet { arena: id, span, .. }
@@ -280,7 +310,7 @@ pub(crate) fn check_stmts(
                 // Current element access copies by value; copying owned elements would leak or
                 // duplicate storage because `LaserArena`/`LaserPool` set `drop_fn == NULL`.
                 if let Ty::Arena(r) | Ty::Pool(r) = f.locals[id.0 as usize].ty {
-                    if defs.ownership(Ty::Record(r)) != OwnershipKind::Copy {
+                    if defs.record_ownership(r) != OwnershipKind::Copy {
                         reject(
                             diags,
                             *span,
@@ -294,8 +324,15 @@ pub(crate) fn check_stmts(
         match stmt {
             IrStmt::Let { dst, value, span } => {
                 transfer(f, defs, value, locks, live_linear, live_affine, diags);
+                if let PureExpr::SliceLen { slice, .. } = value {
+                    release_temp_view(f, *slice, locks, lock_base);
+                }
                 let l = &f.locals[dst.0 as usize];
-                if l.is_mut && matches!(l.ty, Ty::Slice { .. } | Ty::SlabView(_)) {
+                // An editable row is a parameter or a direct call temporary.
+                if matches!(l.ty, Ty::RowEdit(_)) {
+                    reject(diags, *span, "cannot bind a second name for an editable row slice");
+                }
+                if l.is_mut && matches!(l.ty, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_)) {
                     diags.push(Diagnostic {
                         code: "LSR1013",
                         severity: Severity::Error,
@@ -308,9 +345,25 @@ pub(crate) fn check_stmts(
                     });
                 }
                 if let PureExpr::Local(src, sty, _) = value {
-                    if matches!(sty, Ty::Slice { .. } | Ty::SlabView(_)) {
+                    if matches!(sty, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_)) {
+                        if matches!(sty, Ty::SlabView(_))
+                            && !f.locals[src.0 as usize].is_temp
+                            && locks.iter().any(|loan| {
+                                loan.view == Some(*src)
+                                    && matches!(
+                                        f.locals[loan.root.0 as usize].ty,
+                                        Ty::FixedRows { .. }
+                                    )
+                            })
+                        {
+                            reject(
+                                diags,
+                                *span,
+                                "cannot copy a named view of a local record array",
+                            );
+                        }
                         if matches!(sty, Ty::Slice { writable: true, .. })
-                            && !f.locals[src.0 as usize].name.starts_with("__t")
+                            && !f.locals[src.0 as usize].is_temp
                         {
                             diags.push(Diagnostic {
                                 code: "LSR1003",
@@ -322,13 +375,10 @@ pub(crate) fn check_stmts(
                                 ),
                                 hint: Some("Derive a lexically scoped child view with `.tail_mut()` / `.take_mut()`.".into()),
                             });
-                        } else if f.locals[src.0 as usize].name.starts_with("__t") {
-                            if let Some(p) = view_parent.get(src).copied() {
-                                view_parent.insert(*dst, p);
+                        } else if f.locals[src.0 as usize].is_temp {
+                            if let Some(loan) = locks.iter_mut().find(|l| l.view == Some(*src)) {
+                                loan.view = Some(*dst);
                             }
-                        } else {
-                            let root = view_parent.get(src).copied().unwrap_or(*src);
-                            view_parent.insert(*dst, root);
                         }
                     }
                 }
@@ -355,6 +405,7 @@ pub(crate) fn check_stmts(
             } => {
                 check_expr_reads(f, defs, off, locks, live_linear, live_affine, *span, diags);
                 let lock = ActiveLock {
+                    view: Some(*dst),
                     root: *slice,
                     field: None,
                     kind: if *writable { LockKind::Exclusive } else { LockKind::Shared },
@@ -362,7 +413,6 @@ pub(crate) fn check_stmts(
                 };
                 check_lock_conflict(f, lock.clone(), locks, diags);
                 locks.push(lock);
-                view_parent.insert(*dst, *slice);
             }
             IrStmt::SliceTake {
                 dst,
@@ -374,14 +424,52 @@ pub(crate) fn check_stmts(
             } => {
                 check_expr_reads(f, defs, len, locks, live_linear, live_affine, *span, diags);
                 let lock = ActiveLock {
+                    view: Some(*dst),
                     root: *slice,
+                    field: None,
+                    kind: if *writable {
+                        LockKind::Exclusive
+                    } else {
+                        LockKind::Shared
+                    },
+                    span: *span,
+                };
+                check_lock_conflict(f, lock.clone(), locks, diags);
+                locks.push(lock);
+            }
+            // @ref LLP 0041.007#scope — a loan prevents even a move of
+            // the inline buffer. Reborrows keep this root lock alive.
+            IrStmt::ArenaAsSlice {
+                dst,
+                arena,
+                writable,
+                span,
+            } => {
+                let owner = &f.locals[arena.0 as usize];
+                check_live(f, defs, *arena, *span, live_linear, live_affine, diags);
+                if owner.is_param || owner.is_temp || (*writable && !owner.is_mut) {
+                    diags.push(Diagnostic {
+                        code: "LSR1003",
+                        severity: Severity::Error,
+                        span: *span,
+                        message: if *writable {
+                            "as_mut_slice requires a local var of type Arena[u8]"
+                        } else {
+                            "as_slice requires a local owner of type Arena[u8]"
+                        }
+                        .into(),
+                        hint: None,
+                    });
+                }
+                let lock = ActiveLock {
+                    view: Some(*dst),
+                    root: *arena,
                     field: None,
                     kind: if *writable { LockKind::Exclusive } else { LockKind::Shared },
                     span: *span,
                 };
                 check_lock_conflict(f, lock.clone(), locks, diags);
                 locks.push(lock);
-                view_parent.insert(*dst, *slice);
             }
             IrStmt::FixedAsSlice {
                 dst,
@@ -415,6 +503,7 @@ pub(crate) fn check_stmts(
                     });
                 }
                 let lock = ActiveLock {
+                    view: Some(*dst),
                     root: *array,
                     field: None,
                     kind: if *writable { LockKind::Exclusive } else { LockKind::Shared },
@@ -422,7 +511,6 @@ pub(crate) fn check_stmts(
                 };
                 check_lock_conflict(f, lock.clone(), locks, diags);
                 locks.push(lock);
-                view_parent.insert(*dst, *array);
             }
             IrStmt::Assign { dst, value, span } => {
                 check_expr_reads(f, defs, value, locks, live_linear, live_affine, *span, diags);
@@ -436,7 +524,7 @@ pub(crate) fn check_stmts(
                         "cannot overwrite an owned binding, move into a fresh binding",
                     );
                 }
-                if matches!(dl.ty, Ty::Slice { .. } | Ty::SlabView(_)) {
+                if matches!(dl.ty, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_)) {
                     diags.push(Diagnostic {
                         code: if dl.is_param { "LSR1010" } else { "LSR1013" },
                         severity: Severity::Error,
@@ -451,6 +539,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *dst,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -479,6 +568,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *base,
                         field: Some(*field_idx),
                         kind: LockKind::Exclusive,
@@ -495,6 +585,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *slice,
                         field: None,
                         kind: LockKind::Shared,
@@ -503,6 +594,7 @@ pub(crate) fn check_stmts(
                     locks,
                     diags,
                 );
+                release_temp_view(f, *slice, locks, lock_base);
             }
             IrStmt::SliceStore {
                 slice,
@@ -516,6 +608,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *slice,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -524,6 +617,7 @@ pub(crate) fn check_stmts(
                     locks,
                     diags,
                 );
+                release_temp_view(f, *slice, locks, lock_base);
             }
             IrStmt::SliceEqAt {
                 slice, index, span, ..
@@ -538,6 +632,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *slice,
                         field: None,
                         kind: LockKind::Shared,
@@ -546,6 +641,7 @@ pub(crate) fn check_stmts(
                     locks,
                     diags,
                 );
+                release_temp_view(f, *slice, locks, lock_base);
             }
             IrStmt::V128Or { lhs, rhs, span, .. } => {
                 check_expr_reads(f, defs, lhs, locks, live_linear, live_affine, *span, diags);
@@ -576,7 +672,7 @@ pub(crate) fn check_stmts(
                 };
                 if !valid {
                     reject(diags, *span, "allocator requires a matching Arena or Pool type");
-                } else if matches!(ty, Ty::Arena(r) | Ty::Pool(r) if defs.ownership(Ty::Record(r)) != OwnershipKind::Copy)
+                } else if matches!(ty, Ty::Arena(r) | Ty::Pool(r) if defs.record_ownership(r) != OwnershipKind::Copy)
                 {
                     // `LaserArena` / `LaserPool` currently emit `drop_fn == NULL`, so constructing
                     // a container of non-`Copy` (`AffineRaii` or `LinearProtocol`) records would
@@ -599,6 +695,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *arena,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -608,14 +705,15 @@ pub(crate) fn check_stmts(
                     diags,
                 );
             }
-            IrStmt::ArenaClear { arena, span } => {
+            IrStmt::ArenaPop { arena, span, .. } | IrStmt::ArenaClear { arena, span } => {
+                let field = if matches!(stmt, IrStmt::ArenaPop { .. }) { "pop" } else { "clear" };
                 let loc = &f.locals[arena.0 as usize];
                 if (loc.is_param && loc.mode == ParamMode::In) || (!loc.is_param && !loc.is_mut) {
                     diags.push(Diagnostic {
                         code: "LSR1003",
                         severity: Severity::Error,
                         span: *span,
-                        message: format!("cannot `.clear()` on read-only `Arena` `{}`", loc.name),
+                        message: format!("cannot `.{field}()` on read-only `Arena` `{}`", loc.name),
                         hint: Some("Declare the arena with `var` or pass it as `inout`.".into()),
                     });
                 }
@@ -624,13 +722,14 @@ pub(crate) fn check_stmts(
                         code: "LSR1006",
                         severity: Severity::Error,
                         span: *span,
-                        message: format!("cannot `.clear()` linear protocol `Arena` `{}`", loc.name),
+                        message: format!("cannot `.{field}()` linear protocol `Arena` `{}`", loc.name),
                         hint: Some("Linear protocol elements must be explicitly consumed.".into()),
                     });
                 }
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *arena,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -662,6 +761,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *arena,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -678,6 +778,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *arena,
                         field: None,
                         kind: LockKind::Shared,
@@ -699,6 +800,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *arena,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -715,6 +817,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *pool,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -734,6 +837,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *pool,
                         field: None,
                         kind: LockKind::Shared,
@@ -754,6 +858,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *pool,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -770,6 +875,7 @@ pub(crate) fn check_stmts(
                 check_lock_conflict(
                     f,
                     ActiveLock {
+                        view: None,
                         root: *pool,
                         field: None,
                         kind: LockKind::Exclusive,
@@ -861,7 +967,7 @@ pub(crate) fn check_stmts(
                     .map(|l| l.ty.privilege() == Privilege::FirstClass)
                     .unwrap_or(true)
                 {
-                    release_temp_arg_view_locks(f, args, locks, view_parent);
+                    release_temp_arg_view_locks(f, args, locks, lock_base);
                 }
             }
             IrStmt::BuiltinCall {
@@ -910,7 +1016,7 @@ pub(crate) fn check_stmts(
                     .map(|l| l.ty.privilege() == Privilege::FirstClass)
                     .unwrap_or(true)
                 {
-                    release_temp_arg_view_locks(f, args, locks, view_parent);
+                    release_temp_arg_view_locks(f, args, locks, lock_base);
                 }
             }
             IrStmt::Tailcall {
@@ -979,11 +1085,11 @@ pub(crate) fn check_stmts(
                 crate::laws_ctrl::check_ctrl_stmt(
                     stmt,
                     f,
+                    groups,
                     defs,
                     fn_metas,
                     externs,
                     locks,
-                    view_parent,
                     live_linear,
                     live_affine,
                     live_cage_ptrs,
@@ -995,36 +1101,28 @@ pub(crate) fn check_stmts(
         if stmt_terminates(stmt) {
             break;
         }
+        ends.release(index + 1, &f.locals, locks, lock_base);
     }
     locks.truncate(lock_base);
 }
 
-/// Pop locks owned solely by unnamed `__t*` temporary slice views passed directly into a
-/// first-class-returning call (e.g. `validate(arr.as_slice())`), since the temp cannot be
-/// referenced again after the call completes (`LLP 0017.001`).
+/// @ref LLP 0041.005#checked-windows — follow the exact chain of unnamed
+/// reborrows, stopping at a named binding or a root without a view loan.
+fn release_temp_view(f: &IrFunction, view: LocalId, locks: &mut Vec<ActiveLock>, floor: usize) {
+    if f.locals[view.0 as usize].is_temp {
+        crate::loan_ends::release_chain(&f.locals, locks, floor, view);
+    }
+}
+
 fn release_temp_arg_view_locks(
     f: &IrFunction,
     args: &[(ParamMode, PureExpr)],
     locks: &mut Vec<ActiveLock>,
-    view_parent: &mut BTreeMap<LocalId, LocalId>,
+    floor: usize,
 ) {
     for (_, arg) in args {
-        if let PureExpr::Local(lid, ty, _) = arg {
-            if matches!(ty, Ty::Slice { .. } | Ty::SlabView(_))
-                && f.locals[lid.0 as usize].name.starts_with("__t")
-            {
-                let mut cur = *lid;
-                while let Some(parent) = view_parent.remove(&cur) {
-                    if let Some(pos) = locks.iter().rposition(|l| l.root == parent) {
-                        locks.remove(pos);
-                    }
-                    if f.locals[parent.0 as usize].name.starts_with("__t") {
-                        cur = parent;
-                    } else {
-                        break;
-                    }
-                }
-            }
+        if let PureExpr::Local(id, Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_), _) = arg {
+            release_temp_view(f, *id, locks, floor);
         }
     }
 }

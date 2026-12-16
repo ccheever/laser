@@ -1,0 +1,124 @@
+// @ref LLP 0038#script-bracket-stack — generate the same Unicode facts
+// that Exact3 exposes, including the order of script extensions. Page
+// numbers and bracket keys have meaning only in this table revision.
+fn script_table(src: &mut String) {
+    use exact_text_tables::{BidiBracketType, Script, bidi_bracket, script, script_extensions};
+    use std::collections::BTreeMap;
+    fn specific(s: Script) -> bool {
+        !matches!(s, Script::Common | Script::Unknown | Script::Inherited)
+    }
+    fn bytes(src: &mut String, name: &str, data: &[u8]) {
+        write!(src, "const {name}: Slice[u8]=b\"").unwrap();
+        for b in data {
+            write!(src, "\\x{b:02x}").unwrap();
+        }
+        writeln!(src, "\"").unwrap();
+    }
+    mod constants {
+        macro_rules! paragraph_words {
+        ($($name:ident = $value:literal;)*) => {
+            $(#[allow(dead_code)] pub(super) const $name:u32 = $value;)*
+        };
+    }
+        include!("script_words.rs.in");
+    }
+    use constants::*;
+    assert_eq!(Script::Inherited as u32, SCR_LAST);
+    let mut closers = BTreeMap::new();
+    for ch in char::MIN..=char::MAX {
+        if let Some((_, BidiBracketType::Close)) = bidi_bracket(ch) {
+            closers.insert(ch, closers.len() as u32 + 1);
+        }
+    }
+    assert_eq!(closers.len(), SCR_KEYS as usize);
+    assert_eq!([closers[&')'], closers[&']'], closers[&'}']], [1, 2, 3]);
+    let mut options = Vec::new();
+    let mut groups = BTreeMap::new();
+    let mut special = Vec::new();
+    let mut offsets = Vec::new();
+    let mut directory = Vec::new();
+    let mut pages = Vec::new();
+    let mut seen = BTreeMap::new();
+    for hi in 0..0x110000 / 128 {
+        let mut page = [0u32; 128];
+        for lo in 0..128 {
+            let Some(ch) = char::from_u32(hi * 128 + lo) else {
+                continue;
+            };
+            let mut ids = script_extensions(ch)
+                .iter()
+                .copied()
+                .filter(|&s| specific(s))
+                .map(|s| s as u8 + 1);
+            let mut word = match (ids.next(), ids.next()) {
+                (None, _) => 0,
+                (Some(s), None) => u32::from(s),
+                (Some(a), Some(b)) => {
+                    let mut list = vec![a, b];
+                    list.extend(ids);
+                    let next = SCR_MULTI
+                        | ((options.len() as u32) << SCR_OFFSET_SHIFT)
+                        | list.len() as u32;
+                    *groups.entry(list.clone()).or_insert_with(|| {
+                        options.extend_from_slice(&list);
+                        next
+                    })
+                }
+            };
+            if specific(script(ch)) {
+                assert_ne!(word, 0);
+                word |= SCR_COMMIT;
+            }
+            if let Some((other, kind)) = bidi_bracket(ch) {
+                word |= match kind {
+                    BidiBracketType::Open => closers[&other] << 24,
+                    BidiBracketType::Close => (closers[&ch] << 24) | (1 << 31),
+                };
+            }
+            if ch.is_ascii() {
+                assert_eq!(word >> 24 != 0, b"()[]{}".contains(&(ch as u8)));
+                if word >> 24 == 0 {
+                    let latin = Script::Latin as u32 + 1;
+                    assert_eq!(
+                        word,
+                        if ch.is_ascii_alphabetic() {
+                            latin | 256
+                        } else {
+                            0
+                        }
+                    );
+                }
+            }
+            page[lo as usize] = word;
+        }
+        // One byte per scalar. Ordinary scripts imply commitment. Index
+        // rarer values relative to this page, preserving extension order.
+        let id = *seen.entry(page).or_insert_with(|| {
+            let n = u8::try_from(pages.len() / 128).unwrap();
+            let mut local = BTreeMap::new();
+            offsets.extend_from_slice(&u16::try_from(special.len() / 4).unwrap().to_le_bytes());
+            for word in page {
+                pages.push(match word {
+                    0 => 0,
+                    _ if word > SCR_COMMIT && word <= SCR_COMMIT + SCR_LAST => word as u8,
+                    _ => {
+                        let code = u8::try_from(local.len() + SCR_LAST as usize + 1).unwrap();
+                        *local.entry(word).or_insert_with(|| {
+                            special.extend_from_slice(&word.to_le_bytes());
+                            code
+                        })
+                    }
+                });
+            }
+            n
+        });
+        directory.push(id);
+    }
+    assert!(options.len() < 16384);
+    writeln!(src, "const SCR_LATIN: u32={}", Script::Latin as u32 + 1).unwrap();
+    bytes(src, "SCR_OFFSETS", &offsets);
+    bytes(src, "SCR_INDEX", &directory);
+    bytes(src, "SCR_PAGES", &pages);
+    bytes(src, "SCR_SPECIAL", &special);
+    bytes(src, "SCR_OPTIONS", &options);
+}

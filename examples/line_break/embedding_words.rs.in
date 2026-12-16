@@ -1,0 +1,14 @@
+// @ref LLP 0038#explicit-embedding-levels — class, first-strong direction,
+// restart flag and bracket data share the low word until the level pass.
+paragraph_words! {
+    EMB_LEFT = 32;
+    EMB_RIGHT = 64;
+    EMB_RESTART = 128;
+    EMB_OPEN = 536870912;
+    EMB_CLOSE = 1073741824;
+    EMB_RLO = 128;
+    EMB_LRO = 256;
+    EMB_ISOLATE = 512;
+    EMB_STACK = 126;
+    EMB_SPACE = 189;
+}

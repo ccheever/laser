@@ -1,0 +1,1335 @@
+// @ref LLP 0040#color-values — these tags follow Space. A channel is
+// extended binary64 throughout, including signed zeros and HDR values.
+const SRGB: u32=0
+const LINEAR: u32=1
+const P3: u32=2
+const P3_LINEAR: u32=3
+const A98: u32=4
+const PROPHOTO: u32=5
+const REC2020: u32=6
+const XYZ50: u32=7
+const XYZ65: u32=8
+const LAB: u32=9
+const LCH: u32=10
+const OKLAB: u32=11
+const OKLCH: u32=12
+const PQ: u32=13
+const HLG: u32=14
+const HDR_LINEAR: u32=15
+const HSL: u32=16
+const HWB: u32=17
+
+record Triple:
+	x: f64
+	y: f64
+	z: f64
+
+fn magnitude(v: f64) -> f64:
+	facets no_gc
+	return f64_from_bits(f64_to_bits(v)&0x7fffffffffffffff)
+
+fn sign_of(v: f64) -> u32:
+	facets no_gc
+	return as_u32(f64_to_bits(v)>>63)
+
+fn signed_value(v: f64, sign: u32) -> f64:
+	facets no_gc
+	return f64_from_bits((f64_to_bits(v)&0x7fffffffffffffff)|(as_u64(sign)<<63))
+
+// Arm64 Rust min/max ignore one NaN and select -0 for min or +0
+// for max on opposite zero signs. Equal nonzero values share bits.
+fn smaller(a,b: f64) -> f64:
+	facets no_gc
+	if a==b: return f64_from_bits(f64_to_bits(a)|f64_to_bits(b))
+	if b<a or a!=a: return b
+	return a
+
+fn larger(a,b: f64) -> f64:
+	facets no_gc
+	if a==b: return f64_from_bits(f64_to_bits(a)&f64_to_bits(b))
+	if b>a or a!=a: return b
+	return a
+
+fn clamp(v,lo,hi: f64) -> f64:
+	facets no_gc
+	if v<lo: return lo
+	if v>hi: return hi
+	return v
+
+fn minimum(t: Triple) -> f64:
+	facets no_gc
+	return smaller(a: smaller(a: t.x,b: t.y),b: t.z)
+
+fn maximum(t: Triple) -> f64:
+	facets no_gc
+	return larger(a: larger(a: t.x,b: t.y),b: t.z)
+
+fn wrap(v,period: f64) -> f64:
+	facets no_gc
+	let rem=f64_fmod(v,period)
+	if rem<0.0: return rem+period
+	return rem
+
+fn hsl_channel(h,s,l,n: f64) -> f64:
+	facets no_gc
+	let k=f64_fmod(n+h/30.0,12.0)
+	let a=s*smaller(a: l,b: 1.0-l)
+	return l-a*clamp(v: smaller(a: k-3.0,b: 9.0-k),lo: -1.0,hi: 1.0)
+
+fn hsl_rgb(hue,s,l: f64) -> Triple:
+	facets no_gc
+	let h=wrap(v: hue,period: 360.0)
+	return Triple(x: hsl_channel(h:,s:,l:,n: 0.0),y: hsl_channel(h:,s:,l:,n: 8.0),z: hsl_channel(h:,s:,l:,n: 4.0))
+
+fn hwb_rgb(h,w,b: f64) -> Triple:
+	facets no_gc
+	if w+b>=1.0:
+		let g=w/(w+b)
+		return Triple(x: g,y: g,z: g)
+	let t=hsl_rgb(hue: h,s: 1.0,l: 0.5)
+	let f=1.0-w-b
+	return Triple(x: t.x*f+w,y: t.y*f+w,z: t.z*f+w)
+
+fn rgb_hue(t: Triple,hi,d: f64) -> f64:
+	facets no_gc
+	if d==0.0: return 0.0
+	if hi==t.x: return 60.0*wrap(v: (t.y-t.z)/d,period: 6.0)
+	if hi==t.y: return 60.0*((t.z-t.x)/d+2.0)
+	return 60.0*((t.x-t.y)/d+4.0)
+
+fn rgb_cylinder(t: Triple,space: u32) -> Triple:
+	facets no_gc
+	let hi=maximum(t:)
+	let lo=minimum(t:)
+	let d=hi-lo
+	let h=rgb_hue(t:,hi:,d:)
+	if space==HWB: return Triple(x: h,y: lo*100.0,z: (1.0-hi)*100.0)
+	let l=(hi+lo)/2.0
+	var s=0.0
+	if d!=0.0 and l!=0.0 and l!=1.0: s=d/(1.0-magnitude(v: 2.0*l-1.0))
+	if s<0.0: return Triple(x: wrap(v: h+180.0,period: 360.0),y: -s*100.0,z: l*100.0)
+	return Triple(x: h,y: s*100.0,z: l*100.0)
+
+// Matrix constants and their inverses keep the Rust order of
+// operations. Never compose adjacent transforms during compilation.
+fn linear_srgb_to_p3(t: Triple) -> Triple:
+	facets no_gc
+	let x=0.8224619687143622*t.x+0.17753803128563764*t.y+0.0*t.z
+	let y=0.033194198850961525*t.x+0.966805801149038*t.y+0.0*t.z
+	let z=0.01708263072111999*t.x+0.07239744066396336*t.y+0.9105199286149165*t.z
+	return Triple(x:,y:,z:)
+
+fn linear_p3_to_srgb(t: Triple) -> Triple:
+	facets no_gc
+	let x=1.22494017628056*t.x-0.22494017628055996*t.y+0.0*t.z
+	let y=-0.04205695470968818*t.x+1.0420569547096883*t.y+0.0*t.z
+	let z=-0.01963755459033439*t.x-0.0786360455506318*t.y+1.0982736001409665*t.z
+	return Triple(x:,y:,z:)
+
+fn xyz_to_srgb(t: Triple) -> Triple:
+	facets no_gc
+	let x=3.2409699419045226*t.x-1.537383177570094*t.y-0.4986107602930034*t.z
+	let y=-0.9692436362808796*t.x+1.8759675015077202*t.y+0.04155505740717559*t.z
+	let z=0.05563007969699366*t.x-0.20397695888897652*t.y+1.0569715142428786*t.z
+	return Triple(x:,y:,z:)
+
+fn inverse_xyz_to_srgb(t: Triple) -> Triple:
+	facets no_gc
+	let x=0.41239079926595934*t.x+0.357584339383878*t.y+0.18048078840183424*t.z
+	let y=0.21263900587151027*t.x+0.7151686787677561*t.y+0.07219231536073371*t.z
+	let z=0.01933081871559181*t.x+0.11919477979462595*t.y+0.9505321522496607*t.z
+	return Triple(x:,y:,z:)
+
+fn d50_to_d65(t: Triple) -> Triple:
+	facets no_gc
+	let x=0.955473421488075*t.x-0.02309845494876471*t.y+0.06325924320057072*t.z
+	let y=-0.0283697093338637*t.x+1.0099953980813041*t.y+0.021041441191917323*t.z
+	let z=0.012314014864481998*t.x-0.020507649298898964*t.y+1.330365926242124*t.z
+	return Triple(x:,y:,z:)
+
+fn p3_to_xyz(t: Triple) -> Triple:
+	facets no_gc
+	let x=0.4865709486482162*t.x+0.26566769316909306*t.y+0.1982172852343625*t.z
+	let y=0.2289745640697488*t.x+0.6917385218365064*t.y+0.079286914093745*t.z
+	let z=0.0*t.x+0.04511338185890264*t.y+1.043944368900976*t.z
+	return Triple(x:,y:,z:)
+
+fn inverse_p3_to_xyz(t: Triple) -> Triple:
+	facets no_gc
+	let x=2.493496911941425*t.x-0.9313836179191237*t.y-0.4027107844507168*t.z
+	let y=-0.8294889695615747*t.x+1.7626640603183459*t.y+0.023624685841943584*t.z
+	let z=0.03584583024378436*t.x-0.07617238926804176*t.y+0.9568845240076871*t.z
+	return Triple(x:,y:,z:)
+
+fn a98_to_xyz(t: Triple) -> Triple:
+	facets no_gc
+	let x=0.5766690429101305*t.x+0.1855582379065463*t.y+0.1882286462349947*t.z
+	let y=0.29734497525053605*t.x+0.6273635662554661*t.y+0.0752914584939978*t.z
+	let z=0.02703136138641234*t.x+0.07068885253582723*t.y+0.9913375368376388*t.z
+	return Triple(x:,y:,z:)
+
+fn inverse_a98_to_xyz(t: Triple) -> Triple:
+	facets no_gc
+	let x=2.0415879038107465*t.x-0.5650069742788597*t.y-0.3447313507783296*t.z
+	let y=-0.9692436362808796*t.x+1.8759675015077202*t.y+0.04155505740717573*t.z
+	let z=0.013444280632031149*t.x-0.11836239223101837*t.y+1.0151749943912054*t.z
+	return Triple(x:,y:,z:)
+
+fn prophoto_to_xyz_d50(t: Triple) -> Triple:
+	facets no_gc
+	let x=0.7977666449006423*t.x+0.13518129740053308*t.y+0.0313477341283922*t.z
+	let y=0.2880748288194013*t.x+0.711835234241873*t.y+8.993693872564e-05*t.z
+	let z=0.0*t.x+0.0*t.y+0.8251046025104602*t.z
+	return Triple(x:,y:,z:)
+
+fn inverse_prophoto_to_xyz_d50(t: Triple) -> Triple:
+	facets no_gc
+	let x=1.3457868816471585*t.x-0.25557208737979464*t.y-0.051101864975545266*t.z
+	let y=-0.544630705124902*t.x+1.508247742845147*t.y+0.020527447436421407*t.z
+	let z=0.0*t.x+0.0*t.y+1.2119675456389454*t.z
+	return Triple(x:,y:,z:)
+
+fn rec2020_to_xyz(t: Triple) -> Triple:
+	facets no_gc
+	let x=0.6369580483012914*t.x+0.14461690358620832*t.y+0.1688809751641721*t.z
+	let y=0.2627002120112671*t.x+0.6779980715188708*t.y+0.05930171646986196*t.z
+	let z=0.0*t.x+0.028072693049087428*t.y+1.060985057710791*t.z
+	return Triple(x:,y:,z:)
+
+fn inverse_rec2020_to_xyz(t: Triple) -> Triple:
+	facets no_gc
+	let x=1.7166511879712671*t.x-0.3556707837763923*t.y-0.2533662813736597*t.z
+	let y=-0.6666843518324891*t.x+1.6164812366349393*t.y+0.015768545813911145*t.z
+	let z=0.017639857445310863*t.x-0.04277061325780853*t.y+0.9421031212354736*t.z
+	return Triple(x:,y:,z:)
+
+fn d65_to_d50(t: Triple) -> Triple:
+	facets no_gc
+	let x=1.0479297925449969*t.x+0.022946870601609652*t.y-0.05019226628920524*t.z
+	let y=0.02962780877005599*t.x+0.9904344267538799*t.y-0.017073799063418826*t.z
+	let z=-0.009243040646204504*t.x+0.015055191490298152*t.y+0.7518742814281371*t.z
+	return Triple(x:,y:,z:)
+
+fn cube(v: f64) -> f64:
+	facets no_gc
+	return v*v*v
+
+fn lab_inverse(v: f64) -> f64:
+	facets no_gc
+	let q=cube(v:)
+	if q>216.0/24389.0: return q
+	return (116.0*v-16.0)/(24389.0/27.0)
+
+fn from_lab(t: Triple) -> Triple:
+	facets no_gc
+	let f=(t.x+16.0)/116.0
+	let x=lab_inverse(v: t.y/500.0+f)
+	let z=lab_inverse(v: f-t.z/200.0)
+	let k=24389.0/27.0
+	var y=t.x/k
+	if t.x>k*(216.0/24389.0): y=cube(v: f)
+	let d=Triple(x: x*0.3457/0.3585,y:,z: z*(1.0-0.3457-0.3585)/0.3585)
+	return xyz_to_srgb(t: d50_to_d65(t: d))
+
+fn from_oklab(t: Triple) -> Triple:
+	facets no_gc
+	let l=cube(v: t.x+0.3963377774*t.y+0.2158037573*t.z)
+	let m=cube(v: t.x-0.1055613458*t.y-0.0638541728*t.z)
+	let s=cube(v: t.x-0.0894841775*t.y-1.2914855480*t.z)
+	let x=4.0767416621*l-3.3077115913*m+0.2309699292*s
+	let y= -1.2684380046*l+2.6097574011*m-0.3413193965*s
+	let z= -0.0041960863*l-0.7034186147*m+1.7076147010*s
+	return Triple(x:,y:,z:)
+
+fn to_lms(t: Triple) -> Triple:
+	facets no_gc
+	let x=0.4122214708*t.x+0.5363325363*t.y+0.0514459929*t.z
+	let y=0.2119034982*t.x+0.6806995451*t.y+0.1073969566*t.z
+	let z=0.0883024619*t.x+0.2817188376*t.y+0.6299787005*t.z
+	return Triple(x:,y:,z:)
+
+fn to_oklab(t: Triple) -> Triple:
+	facets no_gc
+	let x=0.2104542553*t.x+0.7936177850*t.y-0.0040720468*t.z
+	let y=1.9779984951*t.x-2.4285922050*t.y+0.4505937099*t.z
+	let z=0.0259040371*t.x+0.7827717662*t.y-0.8086757660*t.z
+	return Triple(x:,y:,z:)
+
+// The adapter applies one operation to the indicated lanes with
+// Exact3's pinned libm. Zero op is terminal. A transfer takes at most
+// two replies (PQ, and conversion from linear light to polar Lab).
+const POWER: u32=1
+const CBRT: u32=2
+const EXP: u32=3
+const LOG: u32=4
+const ANGLE: u32=5
+const SINCOS: u32=6
+
+record ColorStep:
+	x: f64
+	y: f64
+	z: f64
+	param: f64
+	op: u32
+	mask: u32
+	signs: u32
+	phase: u32
+
+fn stage(t: Triple,param: f64,op,mask,signs,phase: u32) -> ColorStep:
+	facets no_gc
+	return ColorStep(x: t.x,y: t.y,z: t.z,param:,op:,mask:,signs:,phase:)
+
+fn done(t: Triple) -> ColorStep:
+	facets no_gc
+	return stage(t:,param: 0.0,op: 0,mask: 0,signs: 0,phase: 0)
+
+record Lane:
+	v: f64
+	pending: u32
+
+fn ready(v: f64) -> Lane:
+	facets no_gc
+	return Lane(v:,pending: 0)
+
+fn request(v: f64) -> Lane:
+	facets no_gc
+	return Lane(v:,pending: 1)
+
+// An encoder phase adds 32 to the space. Three distinct final
+// phases finish two-step transfers without a host-side CSS switch.
+const ENCODE: u32=32
+const DEC_PQ_END: u32=64
+const ENC_PQ_END: u32=65
+const ANGLE_END: u32=66
+
+fn transfer_input(c: f64,phase: u32) -> Lane:
+	facets no_gc
+	let a=magnitude(v: c)
+	if phase==SRGB or phase==P3 or phase==HSL or phase==HWB:
+		if a<=0.04045: return ready(v: a/12.92)
+		return request(v: (a+0.055)/1.055)
+	if phase==SRGB+ENCODE or phase==P3+ENCODE or phase==HSL+ENCODE or phase==HWB+ENCODE:
+		if a<=0.0031308: return ready(v: 12.92*a)
+		return request(v: a)
+	if phase==PROPHOTO:
+		if a<=16.0/512.0: return ready(v: a/16.0)
+		return request(v: a)
+	if phase==PROPHOTO+ENCODE:
+		if a<1.0/512.0: return ready(v: a*16.0)
+		return request(v: a)
+	if phase==REC2020:
+		if a<0.018053968510807*4.5: return ready(v: a/4.5)
+		return request(v: (a+1.09929682680944-1.0)/1.09929682680944)
+	if phase==REC2020+ENCODE:
+		if a<0.018053968510807: return ready(v: 4.5*a)
+		return request(v: a)
+	if phase==PQ: return request(v: larger(a: c,b: 0.0))
+	if phase==PQ+ENCODE: return request(v: larger(a: c*203.0/10000.0,b: 0.0))
+	if phase==DEC_PQ_END:
+		let n=larger(a: c-3424.0/4096.0,b: 0.0)
+		return request(v: n/(2413.0/4096.0*32.0-2392.0/4096.0*32.0*c))
+	if phase==ENC_PQ_END:
+		return request(v: (3424.0/4096.0+2413.0/4096.0*32.0*c)/(1.0+2392.0/4096.0*32.0*c))
+	if phase==HLG:
+		if a<=0.5: return ready(v: a*a/3.0)
+		return request(v: (a-0.55991073)/0.17883277)
+	// hlg_linear(0.75) as rounded by libm 0.2.16.
+	if phase==HLG+ENCODE:
+		let scene=a*0.264962559786400154
+		if scene<=1.0/12.0: return ready(v: f64_sqrt(3.0*scene))
+		return request(v: 12.0*scene-0.28466892)
+	if phase==LAB+ENCODE or phase==LCH+ENCODE:
+		if c>216.0/24389.0: return request(v: c)
+		return ready(v: ((24389.0/27.0)*c+16.0)/116.0)
+	return request(v: a)
+
+fn exponent(phase: u32) -> f64:
+	facets no_gc
+	if phase==A98: return 563.0/256.0
+	if phase==A98+ENCODE: return 256.0/563.0
+	if phase==PROPHOTO: return 1.8
+	if phase==PROPHOTO+ENCODE: return 1.0/1.8
+	if phase==REC2020: return 1.0/0.45
+	if phase==REC2020+ENCODE: return 0.45
+	if phase==PQ: return 1.0/(2523.0/4096.0*128.0)
+	if phase==PQ+ENCODE: return 2610.0/16384.0
+	if phase==DEC_PQ_END: return 1.0/(2610.0/16384.0)
+	if phase==ENC_PQ_END: return 2523.0/4096.0*128.0
+	if phase<ENCODE: return 2.4
+	return 1.0/2.4
+
+fn transfer(t: Triple,phase: u32) -> ColorStep:
+	facets no_gc
+	let x=transfer_input(c: t.x,phase:)
+	let y=transfer_input(c: t.y,phase:)
+	let z=transfer_input(c: t.z,phase:)
+	let mask=x.pending|(y.pending<<1)|(z.pending<<2)
+	let signs=sign_of(v: t.x)|(sign_of(v: t.y)<<1)|(sign_of(v: t.z)<<2)
+	var op=POWER
+	if phase==HLG: op=EXP
+	if phase==HLG+ENCODE: op=LOG
+	if phase==LAB+ENCODE or phase==LCH+ENCODE: op=CBRT
+	return stage(t: Triple(x: x.v,y: y.v,z: z.v),param: exponent(phase:),op:,mask:,signs:,phase:)
+
+fn transfer_output(v: f64,phase,sign: u32,pending: bool) -> f64:
+	facets no_gc
+	var a=v
+	if pending:
+		if phase==SRGB+ENCODE or phase==P3+ENCODE or phase==HSL+ENCODE or phase==HWB+ENCODE: a=1.055*v-0.055
+		if phase==REC2020+ENCODE: a=1.09929682680944*v-(1.09929682680944-1.0)
+		if phase==HLG: a=(v+0.28466892)/12.0
+		if phase==HLG+ENCODE: a=0.17883277*v+0.55991073
+	if phase==HLG: a=a/0.264962559786400154
+	return signed_value(v: a,sign:)
+
+@export_abi
+fn color_convert(t: Triple,space: u32,encode: bool) -> ColorStep:
+	facets no_gc
+	certify no_alloc, no_trap
+	if space==LINEAR: return done(t:)
+	if not encode:
+		if space==P3_LINEAR: return done(t: xyz_to_srgb(t: p3_to_xyz(t:)))
+		if space==XYZ65: return done(t: xyz_to_srgb(t:))
+		if space==XYZ50: return done(t: xyz_to_srgb(t: d50_to_d65(t:)))
+		if space==LAB: return done(t: from_lab(t:))
+		if space==OKLAB: return done(t: from_oklab(t:))
+		if space==LCH or space==OKLCH:
+			return stage(t:,param: t.z*0.017453292519943295,op: SINCOS,mask: 0,signs: 0,phase: space)
+		if space==HDR_LINEAR: return done(t: xyz_to_srgb(t: rec2020_to_xyz(t:)))
+		if space==HSL: return transfer(t: hsl_rgb(hue: t.x,s: t.y/100.0,l: t.z/100.0),phase: space)
+		if space==HWB: return transfer(t: hwb_rgb(h: t.x,w: t.y/100.0,b: t.z/100.0),phase: space)
+		return transfer(t:,phase: space)
+	let phase=space+%ENCODE
+	if space==OKLAB or space==OKLCH: return stage(t: to_lms(t:),param: 0.0,op: CBRT,mask: 7,signs: 0,phase:)
+	if space==SRGB or space==HSL or space==HWB: return transfer(t:,phase:)
+	let xyz=inverse_xyz_to_srgb(t:)
+	if space==XYZ65: return done(t: xyz)
+	if space==P3_LINEAR: return done(t: inverse_p3_to_xyz(t: xyz))
+	if space==P3: return transfer(t: inverse_p3_to_xyz(t: xyz),phase:)
+	if space==A98: return transfer(t: inverse_a98_to_xyz(t: xyz),phase:)
+	if space==HDR_LINEAR: return done(t: inverse_rec2020_to_xyz(t: xyz))
+	if space==PQ or space==HLG or space==REC2020: return transfer(t: inverse_rec2020_to_xyz(t: xyz),phase:)
+	let d=d65_to_d50(t: xyz)
+	if space==XYZ50: return done(t: d)
+	if space==PROPHOTO: return transfer(t: inverse_prophoto_to_xyz_d50(t: d),phase:)
+	let w=Triple(x: d.x/(0.3457/0.3585),y: d.y,z: d.z/((1.0-0.3457-0.3585)/0.3585))
+	return transfer(t: w,phase:)
+
+@export_abi
+fn color_resume(step: ColorStep,v: Triple) -> ColorStep:
+	facets no_gc
+	certify no_alloc, no_trap
+	let phase=step.phase
+	if phase==LCH or phase==OKLCH:
+		let lab=Triple(x: step.x,y: step.y*v.x,z: step.y*v.y)
+		if phase==LCH: return done(t: from_lab(t: lab))
+		return done(t: from_oklab(t: lab))
+	if phase==ANGLE_END:
+		let chroma=f64_sqrt(step.y*step.y+step.z*step.z)
+		return done(t: Triple(x: step.x,y: chroma,z: wrap(v: v.x*57.29577951308232,period: 360.0)))
+	if step.op==CBRT:
+		var lab=Triple(x: 116.0*v.y-16.0,y: 500.0*(v.x-v.y),z: 200.0*(v.y-v.z))
+		if phase==OKLAB+ENCODE or phase==OKLCH+ENCODE: lab=to_oklab(t: v)
+		if phase==OKLCH+ENCODE or phase==LCH+ENCODE: return stage(t: lab,param: 0.0,op: ANGLE,mask: 0,signs: 0,phase: ANGLE_END)
+		return done(t: lab)
+	if phase==PQ: return transfer(t: v,phase: DEC_PQ_END)
+	if phase==PQ+ENCODE: return transfer(t: v,phase: ENC_PQ_END)
+	if phase==DEC_PQ_END:
+		let l=Triple(x: 10000.0*v.x/203.0,y: 10000.0*v.y/203.0,z: 10000.0*v.z/203.0)
+		return stage(t: xyz_to_srgb(t: rec2020_to_xyz(t: l)),param: 10000.0*v.x,op: 0,mask: 0,signs: 0,phase: 0)
+	if phase==ENC_PQ_END: return done(t: v)
+	let x=transfer_output(v: v.x,phase:,sign: step.signs,pending: (step.mask&1)!=0)
+	let y=transfer_output(v: v.y,phase:,sign: step.signs>>1,pending: (step.mask&2)!=0)
+	let z=transfer_output(v: v.z,phase:,sign: step.signs>>2,pending: (step.mask&4)!=0)
+	let t=Triple(x:,y:,z:)
+	if phase==P3: return done(t: xyz_to_srgb(t: p3_to_xyz(t:)))
+	if phase==A98: return done(t: xyz_to_srgb(t: a98_to_xyz(t:)))
+	if phase==PROPHOTO: return done(t: xyz_to_srgb(t: d50_to_d65(t: prophoto_to_xyz_d50(t:))))
+	if phase==REC2020 or phase==HLG: return done(t: xyz_to_srgb(t: rec2020_to_xyz(t:)))
+	if phase==HSL+ENCODE or phase==HWB+ENCODE:
+		let d=maximum(t:)-minimum(t:)
+		return stage(t: rgb_cylinder(t:,space: phase-%ENCODE),param: d,op: 0,mask: 0,signs: 0,phase: 0)
+	return done(t:)
+
+@export_abi
+fn color_gamut(t: Triple) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return t.x>= -0.0001 and t.x<=1.0001 and t.y>= -0.0001 and t.y<=1.0001 and t.z>= -0.0001 and t.z<=1.0001
+
+fn byte(v: f64) -> u32:
+	facets no_gc
+	return as_u32(f64_to_i32_sat(f64_round(clamp(v:,lo: 0.0,hi: 255.0))))
+
+fn pack(t: Triple) -> u32:
+	facets no_gc
+	return (byte(v: t.x)<<16)|(byte(v: t.y)<<8)|byte(v: t.z)
+
+@export_abi
+fn color_encode(t: Triple,to_p3: bool) -> ColorStep:
+	facets no_gc
+	certify no_alloc, no_trap
+	if to_p3: return transfer(t: linear_srgb_to_p3(t:),phase: ENCODE+SRGB)
+	return transfer(t:,phase: ENCODE+SRGB)
+
+record ColorPixel:
+	alpha: f64
+	rgb: u32
+
+@export_abi
+fn color_pixel(t: Triple,alpha: f64,from_p3: bool) -> ColorPixel:
+	facets no_gc
+	certify no_alloc, no_trap
+	var a=f64_round(alpha*255.0)/255.0
+	if from_p3: a=alpha
+	let rgb=pack(t: Triple(x: clamp(v: t.x,lo: 0.0,hi: 1.0)*255.0,y: clamp(v: t.y,lo: 0.0,hi: 1.0)*255.0,z: clamp(v: t.z,lo: 0.0,hi: 1.0)*255.0))
+	return ColorPixel(alpha: a,rgb:)
+
+@export_abi
+fn color_from_p3(t: Triple) -> Triple:
+	facets no_gc
+	certify no_alloc, no_trap
+	return linear_p3_to_srgb(t:)
+
+// The corresponding bits are R G B L C H a b W K. Missing alpha
+// crosses every conversion. Whiteness and blackness are HWB-only.
+record ColorEndpoint:
+	x: f64
+	y: f64
+	z: f64
+	alpha: f64
+	chroma: f64
+	source: u32
+	missing: u32
+
+record MixedColor:
+	x: f64
+	y: f64
+	z: f64
+	alpha: f64
+
+fn kind(space,index: u32) -> u32:
+	facets no_gc
+	if space==LAB or space==OKLAB:
+		if index==0: return 8
+		if index==1: return 64
+		return 128
+	if space==LCH or space==OKLCH:
+		if index==0: return 8
+		if index==1: return 16
+		return 32
+	if space==HSL:
+		if index==0: return 32
+		if index==1: return 16
+		return 8
+	if space==HWB:
+		if index==0: return 32
+		if index==1: return 256
+		return 512
+	if index==0: return 1
+	if index==1: return 2
+	return 4
+
+fn carried(e: ColorEndpoint,space: u32) -> u32:
+	facets no_gc
+	if e.source==space: return e.missing
+	var kinds=0
+	var missing=e.missing&8
+	for i in 0..<3:
+		if (e.missing&(1<<i))!=0: kinds=kinds|kind(space: e.source,index: i)
+	for j in 0..<3:
+		if (kinds&kind(space:,index: j))!=0: missing=missing|(1<<j)
+	if space==HSL or space==HWB:
+		if magnitude(v: e.chroma)<0.000001: missing=missing|1
+	if space==LCH or space==OKLCH:
+		if magnitude(v: e.y)<0.000001: missing=missing|4
+	return missing
+
+@export_abi
+fn color_hue(h1,h2: f64,method: u32,written: bool) -> f64:
+	facets no_gc
+	certify no_alloc, no_trap
+	var d=h2-h1
+	if not written and magnitude(v: magnitude(v: d)-180.0)<0.000001:
+		d=signed_value(v: 180.0,sign: sign_of(v: d))
+	if method==0:
+		if d>180.0: return h2-360.0
+		if d< -180.0: return h2+360.0
+	if method==1:
+		if d>0.0 and d<180.0: return h2-360.0
+		if d> -180.0 and d<=0.0: return h2+360.0
+	if method==2 and d<0.0: return h2+360.0
+	if method==3 and d>0.0: return h2-360.0
+	return h2
+
+fn fill(v,other: f64,missing,prior,bit: u32) -> f64:
+	facets no_gc
+	if (missing&bit)==0: return v
+	if (prior&bit)==0: return other
+	return 0.0
+
+fn blend(x,y,aa,ba,alpha,t: f64,method: u32,written,hue: bool) -> f64:
+	facets no_gc
+	if hue:
+		let h=color_hue(h1: x,h2: y,method:,written:)
+		return wrap(v: x+(h-x)*t,period: 360.0)
+	let p=x*aa
+	let v=p+(y*ba-p)*t
+	if alpha>0.0: return v/alpha
+	return v
+
+@export_abi
+fn color_mix(a,b: ColorEndpoint,t: f64,space,method: u32) -> MixedColor:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let m=carried(e: a,space:)
+	let n=carried(e: b,space:)
+	let aa=fill(v: a.alpha,other: b.alpha,missing: m,prior: n,bit: 8)
+	let ba=fill(v: b.alpha,other: a.alpha,missing: n,prior: m,bit: 8)
+	let alpha=aa+(ba-aa)*t
+	let written=a.source==space and b.source==space
+	let ax=fill(v: a.x,other: b.x,missing: m,prior: n,bit: 1)
+	let bx=fill(v: b.x,other: a.x,missing: n,prior: m,bit: 1)
+	let ay=fill(v: a.y,other: b.y,missing: m,prior: n,bit: 2)
+	let by=fill(v: b.y,other: a.y,missing: n,prior: m,bit: 2)
+	let az=fill(v: a.z,other: b.z,missing: m,prior: n,bit: 4)
+	let bz=fill(v: b.z,other: a.z,missing: n,prior: m,bit: 4)
+	let x=blend(x: ax,y: bx,aa:,ba:,alpha:,t:,method:,written:,hue: space==HSL or space==HWB)
+	let y=blend(x: ay,y: by,aa:,ba:,alpha:,t:,method:,written:,hue: false)
+	let z=blend(x: az,y: bz,aa:,ba:,alpha:,t:,method:,written:,hue: space==LCH or space==OKLCH)
+	return MixedColor(x:,y:,z:,alpha:)
+
+// Compare the full spelling after dispatch, including the length.
+// Literal data is embedded once. CSS names fold only ASCII capitals.
+fn lower(b: u32) -> u32:
+	facets no_gc
+	if b>=65 and b<=90: return b+32
+	return b
+
+fn spells(s: Slice[u8],lo,hi: u32,word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if hi>s.len or lo>hi: return false
+	if hi-lo!=word.len: return false
+	for i in 0..<word.len:
+		let p=lo+%i
+		if p>=s.len: return false
+		if lower(b: as_u32(s[p]))!=as_u32(word[i]): return false
+	return true
+
+// The high byte distinguishes a valid black keyword from no match.
+fn named(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=s.len
+	if n>20: return 0
+	var h=0
+	for i in 0..<s.len:
+		h=(h*%33)^lower(b: as_u32(s[i]))
+	if h==0x17d1ec3c and spells(s:,lo: 0,hi: n,word: b"aliceblue"): return 0x01f0f8ff
+	if h==0xfb6f1b34 and spells(s:,lo: 0,hi: n,word: b"antiquewhite"): return 0x01faebd7
+	if h==0x0036fb44 and spells(s:,lo: 0,hi: n,word: b"aqua"): return 0x0100ffff
+	if h==0x5b8bcf38 and spells(s:,lo: 0,hi: n,word: b"aquamarine"): return 0x017fffd4
+	if h==0x071d6579 and spells(s:,lo: 0,hi: n,word: b"azure"): return 0x01f0ffff
+	if h==0x07025d6c and spells(s:,lo: 0,hi: n,word: b"beige"): return 0x01f5f5dc
+	if h==0xe7975dd9 and spells(s:,lo: 0,hi: n,word: b"bisque"): return 0x01ffe4c4
+	if h==0x07071a47 and spells(s:,lo: 0,hi: n,word: b"black"): return 0x01000000
+	if h==0xcb4e49ae and spells(s:,lo: 0,hi: n,word: b"blanchedalmond"): return 0x01ffebcd
+	if h==0x0036863e and spells(s:,lo: 0,hi: n,word: b"blue"): return 0x010000ff
+	if h==0x6463aeb3 and spells(s:,lo: 0,hi: n,word: b"blueviolet"): return 0x018a2be2
+	if h==0x07065b86 and spells(s:,lo: 0,hi: n,word: b"brown"): return 0x01a52a2a
+	if h==0xe305dd83 and spells(s:,lo: 0,hi: n,word: b"burlywood"): return 0x01deb887
+	if h==0xa430d7c9 and spells(s:,lo: 0,hi: n,word: b"cadetblue"): return 0x015f9ea0
+	if h==0xc2e874d8 and spells(s:,lo: 0,hi: n,word: b"chartreuse"): return 0x017fff00
+	if h==0xc97ce714 and spells(s:,lo: 0,hi: n,word: b"chocolate"): return 0x01d2691e
+	if h==0x06f3be33 and spells(s:,lo: 0,hi: n,word: b"coral"): return 0x01ff7f50
+	if h==0x8333f00b and spells(s:,lo: 0,hi: n,word: b"cornflowerblue"): return 0x016495ed
+	if h==0xed2a618d and spells(s:,lo: 0,hi: n,word: b"cornsilk"): return 0x01fff8dc
+	if h==0x991249a7 and spells(s:,lo: 0,hi: n,word: b"crimson"): return 0x01dc143c
+	if h==0x00361695 and spells(s:,lo: 0,hi: n,word: b"cyan"): return 0x0100ffff
+	if h==0x3007d262 and spells(s:,lo: 0,hi: n,word: b"darkblue"): return 0x0100008b
+	if h==0x300b61c9 and spells(s:,lo: 0,hi: n,word: b"darkcyan"): return 0x01008b8b
+	if h==0xcfb213ae and spells(s:,lo: 0,hi: n,word: b"darkgoldenrod"): return 0x01b8860b
+	if h==0x30095591 and spells(s:,lo: 0,hi: n,word: b"darkgray"): return 0x01a9a9a9
+	if h==0x31341747 and spells(s:,lo: 0,hi: n,word: b"darkgreen"): return 0x01006400
+	if h==0x30095615 and spells(s:,lo: 0,hi: n,word: b"darkgrey"): return 0x01a9a9a9
+	if h==0x30f7c4dc and spells(s:,lo: 0,hi: n,word: b"darkkhaki"): return 0x01bdb76b
+	if h==0x45ec95e9 and spells(s:,lo: 0,hi: n,word: b"darkmagenta"): return 0x018b008b
+	if h==0xa5f070de and spells(s:,lo: 0,hi: n,word: b"darkolivegreen"): return 0x01556b2f
+	if h==0x450bc92c and spells(s:,lo: 0,hi: n,word: b"darkorange"): return 0x01ff8c00
+	if h==0x450ef927 and spells(s:,lo: 0,hi: n,word: b"darkorchid"): return 0x019932cc
+	if h==0x37c1ea0f and spells(s:,lo: 0,hi: n,word: b"darkred"): return 0x018b0000
+	if h==0x3cc4d24e and spells(s:,lo: 0,hi: n,word: b"darksalmon"): return 0x01e9967a
+	if h==0x665d1830 and spells(s:,lo: 0,hi: n,word: b"darkseagreen"): return 0x018fbc8f
+	if h==0xe45e8e8d and spells(s:,lo: 0,hi: n,word: b"darkslateblue"): return 0x01483d8b
+	if h==0xe45c877e and spells(s:,lo: 0,hi: n,word: b"darkslategray"): return 0x012f4f4f
+	if h==0xe45c86fa and spells(s:,lo: 0,hi: n,word: b"darkslategrey"): return 0x012f4f4f
+	if h==0xe4e918fb and spells(s:,lo: 0,hi: n,word: b"darkturquoise"): return 0x0100ced1
+	if h==0x22e0f6d1 and spells(s:,lo: 0,hi: n,word: b"darkviolet"): return 0x019400d3
+	if h==0xd57d0e68 and spells(s:,lo: 0,hi: n,word: b"deeppink"): return 0x01ff1493
+	if h==0xbc39308b and spells(s:,lo: 0,hi: n,word: b"deepskyblue"): return 0x0100bfff
+	if h==0x481ae88d and spells(s:,lo: 0,hi: n,word: b"dimgray"): return 0x01696969
+	if h==0x481ae809 and spells(s:,lo: 0,hi: n,word: b"dimgrey"): return 0x01696969
+	if h==0x281b0041 and spells(s:,lo: 0,hi: n,word: b"dodgerblue"): return 0x011e90ff
+	if h==0x30726609 and spells(s:,lo: 0,hi: n,word: b"firebrick"): return 0x01b22222
+	if h==0x8bd886bd and spells(s:,lo: 0,hi: n,word: b"floralwhite"): return 0x01fffaf0
+	if h==0x71dafd02 and spells(s:,lo: 0,hi: n,word: b"forestgreen"): return 0x01228b22
+	if h==0x16ac4ae3 and spells(s:,lo: 0,hi: n,word: b"fuchsia"): return 0x01ff00ff
+	if h==0x439bc0c2 and spells(s:,lo: 0,hi: n,word: b"gainsboro"): return 0x01dcdcdc
+	if h==0x4c49bd00 and spells(s:,lo: 0,hi: n,word: b"ghostwhite"): return 0x01f8f8ff
+	if h==0x0037faa0 and spells(s:,lo: 0,hi: n,word: b"gold"): return 0x01ffd700
+	if h==0x5be87672 and spells(s:,lo: 0,hi: n,word: b"goldenrod"): return 0x01daa520
+	if h==0x00382a4d and spells(s:,lo: 0,hi: n,word: b"gray"): return 0x01808080
+	if h==0x073d641b and spells(s:,lo: 0,hi: n,word: b"green"): return 0x01008000
+	if h==0x832a4b9f and spells(s:,lo: 0,hi: n,word: b"greenyellow"): return 0x01adff2f
+	if h==0x003829c9 and spells(s:,lo: 0,hi: n,word: b"grey"): return 0x01808080
+	if h==0xf714ab43 and spells(s:,lo: 0,hi: n,word: b"honeydew"): return 0x01f0fff0
+	if h==0x5d35554f and spells(s:,lo: 0,hi: n,word: b"hotpink"): return 0x01ff69b4
+	if h==0xa6ab6336 and spells(s:,lo: 0,hi: n,word: b"indianred"): return 0x01cd5c5c
+	if h==0xfb80a602 and spells(s:,lo: 0,hi: n,word: b"indigo"): return 0x014b0082
+	if h==0x07abfc7b and spells(s:,lo: 0,hi: n,word: b"ivory"): return 0x01fffff0
+	if h==0x077be780 and spells(s:,lo: 0,hi: n,word: b"khaki"): return 0x01f0e68c
+	if h==0x88db65e3 and spells(s:,lo: 0,hi: n,word: b"lavender"): return 0x01e6e6fa
+	if h==0xf1d2fc43 and spells(s:,lo: 0,hi: n,word: b"lavenderblush"): return 0x01fff0f5
+	if h==0xcae567af and spells(s:,lo: 0,hi: n,word: b"lawngreen"): return 0x017cfc00
+	if h==0xbe411386 and spells(s:,lo: 0,hi: n,word: b"lemonchiffon"): return 0x01fffacd
+	if h==0xc4d32ee0 and spells(s:,lo: 0,hi: n,word: b"lightblue"): return 0x01add8e6
+	if h==0x5fb3baad and spells(s:,lo: 0,hi: n,word: b"lightcoral"): return 0x01f08080
+	if h==0xc4d69d4b and spells(s:,lo: 0,hi: n,word: b"lightcyan"): return 0x01e0ffff
+	if h==0x00fa2568 and spells(s:,lo: 0,hi: n,word: b"lightgoldenrodyellow"): return 0x01fafad2
+	if h==0xc4d4a213 and spells(s:,lo: 0,hi: n,word: b"lightgray"): return 0x01d3d3d3
+	if h==0x5f68f385 and spells(s:,lo: 0,hi: n,word: b"lightgreen"): return 0x0190ee90
+	if h==0xc4d4a297 and spells(s:,lo: 0,hi: n,word: b"lightgrey"): return 0x01d3d3d3
+	if h==0xc4cdb002 and spells(s:,lo: 0,hi: n,word: b"lightpink"): return 0x01ffb6c1
+	if h==0x314cf64c and spells(s:,lo: 0,hi: n,word: b"lightsalmon"): return 0x01ffa07a
+	if h==0x9dc25432 and spells(s:,lo: 0,hi: n,word: b"lightseagreen"): return 0x0120b2aa
+	if h==0x58680d21 and spells(s:,lo: 0,hi: n,word: b"lightskyblue"): return 0x0187cefa
+	if h==0xf99be3bc and spells(s:,lo: 0,hi: n,word: b"lightslategray"): return 0x01778899
+	if h==0xf99be338 and spells(s:,lo: 0,hi: n,word: b"lightslategrey"): return 0x01778899
+	if h==0x190531ab and spells(s:,lo: 0,hi: n,word: b"lightsteelblue"): return 0x01b0c4de
+	if h==0x1a03e85a and spells(s:,lo: 0,hi: n,word: b"lightyellow"): return 0x01ffffe0
+	if h==0x0039872d and spells(s:,lo: 0,hi: n,word: b"lime"): return 0x0100ff00
+	if h==0x5a997396 and spells(s:,lo: 0,hi: n,word: b"limegreen"): return 0x0132cd32
+	if h==0x076a81e0 and spells(s:,lo: 0,hi: n,word: b"linen"): return 0x01faf0e6
+	if h==0x9d16ecb5 and spells(s:,lo: 0,hi: n,word: b"magenta"): return 0x01ff00ff
+	if h==0x04cddc90 and spells(s:,lo: 0,hi: n,word: b"maroon"): return 0x01800000
+	if h==0x835cf265 and spells(s:,lo: 0,hi: n,word: b"mediumaquamarine"): return 0x0166cdaa
+	if h==0xefdf9ae3 and spells(s:,lo: 0,hi: n,word: b"mediumblue"): return 0x010000cd
+	if h==0x4bb7e2a6 and spells(s:,lo: 0,hi: n,word: b"mediumorchid"): return 0x01ba55d3
+	if h==0x34eacfd3 and spells(s:,lo: 0,hi: n,word: b"mediumpurple"): return 0x019370db
+	if h==0x76ce60b1 and spells(s:,lo: 0,hi: n,word: b"mediumseagreen"): return 0x013cb371
+	if h==0x2b8b2eec and spells(s:,lo: 0,hi: n,word: b"mediumslateblue"): return 0x017b68ee
+	if h==0x2184ccb7 and spells(s:,lo: 0,hi: n,word: b"mediumspringgreen"): return 0x0100fa9a
+	if h==0x037c191a and spells(s:,lo: 0,hi: n,word: b"mediumturquoise"): return 0x0148d1cc
+	if h==0x1218cbc3 and spells(s:,lo: 0,hi: n,word: b"mediumvioletred"): return 0x01c71585
+	if h==0x05f4d8e2 and spells(s:,lo: 0,hi: n,word: b"midnightblue"): return 0x01191970
+	if h==0xb09347a6 and spells(s:,lo: 0,hi: n,word: b"mintcream"): return 0x01f5fffa
+	if h==0xa83ce8b1 and spells(s:,lo: 0,hi: n,word: b"mistyrose"): return 0x01ffe4e1
+	if h==0x68a76857 and spells(s:,lo: 0,hi: n,word: b"moccasin"): return 0x01ffe4b5
+	if h==0xd6ba399a and spells(s:,lo: 0,hi: n,word: b"navajowhite"): return 0x01ffdead
+	if h==0x003ce300 and spells(s:,lo: 0,hi: n,word: b"navy"): return 0x01000080
+	if h==0x00e12b8c and spells(s:,lo: 0,hi: n,word: b"oldlace"): return 0x01fdf5e6
+	if h==0x07c23bb9 and spells(s:,lo: 0,hi: n,word: b"olive"): return 0x01808000
+	if h==0x516b5e4c and spells(s:,lo: 0,hi: n,word: b"olivedrab"): return 0x016b8e23
+	if h==0x019536f0 and spells(s:,lo: 0,hi: n,word: b"orange"): return 0x01ffa500
+	if h==0x339339e3 and spells(s:,lo: 0,hi: n,word: b"orangered"): return 0x01ff4500
+	if h==0x019427fb and spells(s:,lo: 0,hi: n,word: b"orchid"): return 0x01da70d6
+	if h==0x4a6e0eea and spells(s:,lo: 0,hi: n,word: b"palegoldenrod"): return 0x01eee8aa
+	if h==0xa098b283 and spells(s:,lo: 0,hi: n,word: b"palegreen"): return 0x0198fb98
+	if h==0x5fa9323f and spells(s:,lo: 0,hi: n,word: b"paleturquoise"): return 0x01afeeee
+	if h==0xb16faf66 and spells(s:,lo: 0,hi: n,word: b"palevioletred"): return 0x01db7093
+	if h==0x4479ca3e and spells(s:,lo: 0,hi: n,word: b"papayawhip"): return 0x01ffefd5
+	if h==0x10f3f33a and spells(s:,lo: 0,hi: n,word: b"peachpuff"): return 0x01ffdab9
+	if h==0x003be9d2 and spells(s:,lo: 0,hi: n,word: b"peru"): return 0x01cd853f
+	if h==0x003bfc5c and spells(s:,lo: 0,hi: n,word: b"pink"): return 0x01ffc0cb
+	if h==0x003c0f64 and spells(s:,lo: 0,hi: n,word: b"plum"): return 0x01dda0dd
+	if h==0x450e6225 and spells(s:,lo: 0,hi: n,word: b"powderblue"): return 0x01b0e0e6
+	if h==0xfdcd3c4e and spells(s:,lo: 0,hi: n,word: b"purple"): return 0x01800080
+	if h==0x1dd0ad1f and spells(s:,lo: 0,hi: n,word: b"rebeccapurple"): return 0x01663399
+	if h==0x0001e9d3 and spells(s:,lo: 0,hi: n,word: b"red"): return 0x01ff0000
+	if h==0xff238fd1 and spells(s:,lo: 0,hi: n,word: b"rosybrown"): return 0x01bc8f8f
+	if h==0x15bd8657 and spells(s:,lo: 0,hi: n,word: b"royalblue"): return 0x014169e1
+	if h==0xc05f045d and spells(s:,lo: 0,hi: n,word: b"saddlebrown"): return 0x018b4513
+	if h==0x09bd5e12 and spells(s:,lo: 0,hi: n,word: b"salmon"): return 0x01fa8072
+	if h==0x056e2227 and spells(s:,lo: 0,hi: n,word: b"sandybrown"): return 0x01f4a460
+	if h==0x848567ec and spells(s:,lo: 0,hi: n,word: b"seagreen"): return 0x012e8b57
+	if h==0x83b60f09 and spells(s:,lo: 0,hi: n,word: b"seashell"): return 0x01fff5ee
+	if h==0x0a49275e and spells(s:,lo: 0,hi: n,word: b"sienna"): return 0x01a0522d
+	if h==0x0a452497 and spells(s:,lo: 0,hi: n,word: b"silver"): return 0x01c0c0c0
+	if h==0x55dbe23f and spells(s:,lo: 0,hi: n,word: b"skyblue"): return 0x0187ceeb
+	if h==0x92acde51 and spells(s:,lo: 0,hi: n,word: b"slateblue"): return 0x016a5acd
+	if h==0x92abbe22 and spells(s:,lo: 0,hi: n,word: b"slategray"): return 0x01708090
+	if h==0x92abbea6 and spells(s:,lo: 0,hi: n,word: b"slategrey"): return 0x01708090
+	if h==0x003eac05 and spells(s:,lo: 0,hi: n,word: b"snow"): return 0x01fffafa
+	if h==0x725fc90a and spells(s:,lo: 0,hi: n,word: b"springgreen"): return 0x0100ff7f
+	if h==0x6e72e635 and spells(s:,lo: 0,hi: n,word: b"steelblue"): return 0x014682b4
+	if h==0x0001e15b and spells(s:,lo: 0,hi: n,word: b"tan"): return 0x01d2b48c
+	if h==0x003dfabc and spells(s:,lo: 0,hi: n,word: b"teal"): return 0x01008080
+	if h==0x1a9548db and spells(s:,lo: 0,hi: n,word: b"thistle"): return 0x01d8bfd8
+	if h==0x081407ac and spells(s:,lo: 0,hi: n,word: b"tomato"): return 0x01ff6347
+	if h==0xdae261a7 and spells(s:,lo: 0,hi: n,word: b"turquoise"): return 0x0140e0d0
+	if h==0x162fa78d and spells(s:,lo: 0,hi: n,word: b"violet"): return 0x01ee82ee
+	if h==0x085dc24f and spells(s:,lo: 0,hi: n,word: b"wheat"): return 0x01f5deb3
+	if h==0x085daee7 and spells(s:,lo: 0,hi: n,word: b"white"): return 0x01ffffff
+	if h==0xc5ace738 and spells(s:,lo: 0,hi: n,word: b"whitesmoke"): return 0x01f5f5f5
+	if h==0x21063284 and spells(s:,lo: 0,hi: n,word: b"yellow"): return 0x01ffff00
+	if h==0x914b261f and spells(s:,lo: 0,hi: n,word: b"yellowgreen"): return 0x019acd32
+	return 0
+
+fn digit(b: u32) -> bool:
+	facets no_gc
+	return b>=48 and b<=57
+
+// Zero is failure. Bit 32 distinguishes #0000 from invalid text.
+// The high bytes are R, G, B and the last byte is unrounded alpha.
+@export_abi
+fn color_keyword(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let n=s.len
+	if s.len==0: return 0
+	if as_u32(s[0])!=35:
+		if spells(s:,lo: 0,hi: n,word: b"currentcolor"): return 0x200000000
+		if spells(s:,lo: 0,hi: n,word: b"transparent"): return 0x100000000
+		let rgb=named(s:)
+		if rgb==0: return 0
+		return (as_u64(rgb)<<8)|255
+	if n!=4 and n!=5 and n!=7 and n!=9: return 0
+	var rgba: u64=1
+	for i in 1..<s.len:
+		let b=lower(b: as_u32(s[i]))
+		var d=0
+		if b>=48 and b<=57: d=b-48
+		else if b>=97 and b<=102: d=b-87
+		else: return 0
+		rgba=(rgba<<4)|as_u64(d)
+		if n<6: rgba=(rgba<<4)|as_u64(d)
+	if n==4 or n==7: rgba=(rgba<<8)|255
+	return rgba
+
+// CSS Syntax 3, number DFA. A decimal point requires a following digit,
+// including when the exponent has no sign. The host rounds valid decimal
+// spans with exact_num and rejects overflow.
+fn scans(s: Slice[u8],lo,hi: u32) -> bool:
+	facets no_gc, fuel
+	if hi>s.len or lo>=hi: return false
+	var state=0
+	for i in lo..<hi:
+		if i>=s.len: return false
+		let b=as_u32(s[i])
+		if digit(b:):
+			if state<=2: state=2
+			else if state<=4: state=4
+			else: state=7
+		else if b==43 or b==45:
+			if state==0: state=1
+			else if state==5: state=6
+			else: return false
+		else if b==46 and state<=2: state=3
+		else if (b==69 or b==101) and (state==2 or state==4): state=5
+		else: return false
+	return state==2 or state==4 or state==7
+
+@export_abi
+fn color_number(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	return scans(s:,lo: 0,hi: s.len)
+
+const NUMBER: u32=1
+const PERCENT: u32=2
+const DEG: u32=3
+const GRAD: u32=4
+const RAD: u32=5
+const TURN: u32=6
+const MISSING: u32=7
+const PROFILE: u32=18
+const INVALID: u32=19
+
+// Half-open byte spans are packed as (start << 32) | end. Zero means
+// no conversion is needed. Three bits per slot hold unit or missing.
+// A failed parse has no live spans. The input remains borrowed by Rust.
+record ColorFields:
+	x: u64
+	y: u64
+	z: u64
+	w: u64
+	alpha: u64
+	profile: u64
+	space: u32
+	units: u32
+	count: u32
+	legacy: u32
+
+fn invalid_fields() -> ColorFields:
+	facets no_gc
+	return ColorFields(x: 0,y: 0,z: 0,w: 0,alpha: 0,profile: 0,space: INVALID,units: 0,count: 0,legacy: 0)
+
+fn keyword_space(s: Slice[u8],lo,hi: u32) -> u32:
+	facets no_gc, fuel
+	if spells(s:,lo:,hi:,word: b"srgb"): return SRGB
+	if spells(s:,lo:,hi:,word: b"srgb-linear"): return LINEAR
+	if spells(s:,lo:,hi:,word: b"display-p3"): return P3
+	if spells(s:,lo:,hi:,word: b"display-p3-linear"): return P3_LINEAR
+	if spells(s:,lo:,hi:,word: b"a98-rgb"): return A98
+	if spells(s:,lo:,hi:,word: b"prophoto-rgb"): return PROPHOTO
+	if spells(s:,lo:,hi:,word: b"rec2020"): return REC2020
+	if spells(s:,lo:,hi:,word: b"xyz-d50"): return XYZ50
+	if spells(s:,lo:,hi:,word: b"xyz-d65") or spells(s:,lo:,hi:,word: b"xyz"): return XYZ65
+	if spells(s:,lo:,hi:,word: b"rec2100-pq"): return PQ
+	if spells(s:,lo:,hi:,word: b"rec2100-hlg"): return HLG
+	if spells(s:,lo:,hi:,word: b"rec2100-linear"): return HDR_LINEAR
+	return INVALID
+
+fn function_space(s: Slice[u8],hi: u32) -> u32:
+	facets no_gc, fuel
+	if spells(s:,lo: 0,hi:,word: b"lab"): return LAB
+	if spells(s:,lo: 0,hi:,word: b"lch"): return LCH
+	if spells(s:,lo: 0,hi:,word: b"oklab"): return OKLAB
+	if spells(s:,lo: 0,hi:,word: b"oklch"): return OKLCH
+	if spells(s:,lo: 0,hi:,word: b"hsl") or spells(s:,lo: 0,hi:,word: b"hsla"): return HSL
+	if spells(s:,lo: 0,hi:,word: b"hwb"): return HWB
+	if spells(s:,lo: 0,hi:,word: b"rgb") or spells(s:,lo: 0,hi:,word: b"rgba"): return SRGB
+	return INVALID
+
+fn space_byte(b: u32) -> bool:
+	facets no_gc
+	return b==32 or b==9 or b==10 or b==13 or b==12
+
+fn skip(s: Slice[u8],lo,hi: u32) -> u32:
+	facets no_gc, fuel
+	for i in lo..<s.len:
+		if i>=hi: return hi
+		if not space_byte(b: as_u32(s[i])): return i
+	return hi
+
+fn stop(s: Slice[u8],lo,hi: u32,profile: bool) -> u32:
+	facets no_gc, fuel
+	for i in lo..<s.len:
+		if i>=hi: return hi
+		let b=as_u32(s[i])
+		if space_byte(b:): return i
+		if not profile and (b==44 or b==47): return i
+	return hi
+
+fn span(lo,hi: u32) -> u64:
+	facets no_gc
+	return (as_u64(lo)<<32)|as_u64(hi)
+
+fn token(edit fields: ColorFields,s: Slice[u8],lo,hi,slot: u32,comma: bool) -> bool:
+	facets no_gc, fuel
+	if hi<=lo or hi>s.len or slot>4: return false
+	let n=hi-lo
+	var unit=NUMBER
+	var end=hi
+	var bits: u64=0
+	if spells(s:,lo:,hi:,word: b"none"):
+		if comma: return false
+		unit=MISSING
+	else:
+		if as_u32(s[hi-1])==37:
+			unit=PERCENT
+			end=hi-1
+		else if n>=4 and spells(s:,lo: hi-%4,hi:,word: b"grad"):
+			unit=GRAD
+			end=hi-%4
+		else if n>=4 and spells(s:,lo: hi-%4,hi:,word: b"turn"):
+			unit=TURN
+			end=hi-%4
+		else if n>=3 and spells(s:,lo: hi-%3,hi:,word: b"deg"):
+			unit=DEG
+			end=hi-%3
+		else if n>=3 and spells(s:,lo: hi-%3,hi:,word: b"rad"):
+			unit=RAD
+			end=hi-%3
+		if not scans(s:,lo:,hi: end): return false
+		bits=span(lo:,hi: end)
+	if unit>=DEG and unit<=TURN:
+		let hue=(slot==0 and (fields.space==HSL or fields.space==HWB)) or (slot==2 and (fields.space==LCH or fields.space==OKLCH))
+		if not hue: return false
+	if slot==0: fields.x=bits
+	if slot==1: fields.y=bits
+	if slot==2: fields.z=bits
+	if slot==3: fields.w=bits
+	if slot==4: fields.alpha=bits
+	fields.units=fields.units|(unit<<(slot*%3))
+	return true
+
+@export_abi
+fn color_fields(s: Slice[u8]) -> ColorFields:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=invalid_fields()
+	if s.len<4: return bad
+	let hi=s.len-1
+	if as_u32(s[hi])!=41: return bad
+	var open=hi
+	var comma=false
+	for i in 0..<s.len:
+		if as_u32(s[i])==40 and open==hi: open=i
+		if as_u32(s[i])==44: comma=true
+	if open>=hi: return bad
+	var at=skip(s:,lo: open+%1,hi:)
+	var f=invalid_fields()
+	if spells(s:,lo: 0,hi: open,word: b"color"):
+		if comma: return bad
+		let end=stop(s:,lo: at,hi:,profile: true)
+		if end>=hi: return bad
+		if end>at and end-%at>=2 and spells(s:,lo: at,hi: at+%2,word: b"--"):
+			f.space=PROFILE
+			f.profile=span(lo: at,hi: end)
+		else:
+			f.space=keyword_space(s:,lo: at,hi: end)
+		at=skip(s:,lo: end,hi:)
+	else:
+		f.space=function_space(s:,hi: open)
+		if f.space==SRGB or f.space==HSL or f.space==HWB: f.legacy=1
+		if comma and (f.legacy==0 or f.space==HWB): return bad
+	if f.space==INVALID: return bad
+	if at>=hi: return bad
+	for slot in 0..<4:
+		let end=stop(s:,lo: at,hi:,profile: false)
+		if not token(edit fields: f,s:,lo: at,hi: end,slot:,comma:): return bad
+		f.count=slot+1
+		at=skip(s:,lo: end,hi:)
+		if at>=hi: break
+		if at>=s.len: return bad
+		let b=as_u32(s[at])
+		if comma:
+			if b!=44: return bad
+			at=skip(s:,lo: at+%1,hi:)
+			if slot==2:
+				if not token(edit fields: f,s:,lo: at,hi: stop(s:,lo: at,hi:,profile: false),slot: 4,comma:): return bad
+				at=skip(s:,lo: stop(s:,lo: at,hi:,profile: false),hi:)
+				break
+		else if b==47:
+			at=skip(s:,lo: at+%1,hi:)
+			let a=stop(s:,lo: at,hi:,profile: false)
+			if not token(edit fields: f,s:,lo: at,hi: a,slot: 4,comma:): return bad
+			at=skip(s:,lo: a,hi:)
+			break
+	if at!=hi: return bad
+	if f.space==PROFILE: return f
+	if f.count!=3: return bad
+	let x=f.units&7
+	let y=(f.units>>3)&7
+	let z=(f.units>>6)&7
+	if (f.space==LCH or f.space==OKLCH) and z==PERCENT: return bad
+	if (f.space==HSL or f.space==HWB) and x==PERCENT: return bad
+	if comma:
+		if f.space==SRGB and (x!=y or x!=z): return bad
+		if f.space==HSL and (y!=PERCENT or z!=PERCENT): return bad
+	return f
+
+record ColorValue:
+	x: f64
+	y: f64
+	z: f64
+	w: f64
+	alpha: f64
+	missing: u32
+	rgb: u32
+
+fn scaled(v: f64,unit: u32,reference: f64) -> f64:
+	facets no_gc
+	if unit==PERCENT: return v/100.0*reference
+	if unit==GRAD: return v*0.9
+	if unit==RAD: return v*57.29577951308232
+	if unit==TURN: return v*360.0
+	return v
+
+fn rgb_value(v: f64,unit: u32) -> f64:
+	facets no_gc
+	if unit==PERCENT: return clamp(v: v*255.0/100.0,lo: 0.0,hi: 255.0)
+	return clamp(v:,lo: 0.0,hi: 255.0)
+
+@export_abi
+fn color_value(f: ColorFields,x,y,z,w,a: f64) -> ColorValue:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let u=f.units&7
+	let v=(f.units>>3)&7
+	let t=(f.units>>6)&7
+	let q=(f.units>>12)&7
+	var alpha=1.0
+	if q!=0: alpha=clamp(v: scaled(v: a,unit: q,reference: 1.0),lo: 0.0,hi: 1.0)
+	var missing=0
+	if u==MISSING: missing=missing|1
+	if v==MISSING: missing=missing|2
+	if t==MISSING: missing=missing|4
+	if q==MISSING: missing=missing|8
+	if f.legacy!=0 and f.space==SRGB:
+		let r=rgb_value(v: x,unit: u)
+		let g=rgb_value(v: y,unit: v)
+		let b=rgb_value(v: z,unit: t)
+		let rgb=pack(t: Triple(x: r,y: g,z: b))
+		return ColorValue(x: r/255.0,y: g/255.0,z: b/255.0,w: 0.0,alpha:,missing:,rgb:)
+	if f.space==HSL or f.space==HWB:
+		let h=scaled(v: x,unit: u,reference: 1.0)
+		var top=1.0
+		if f.space==HWB: top=f64_from_bits(0x7ff0000000000000)
+		let s=clamp(v: y/100.0,lo: 0.0,hi: top)
+		let l=clamp(v: z/100.0,lo: 0.0,hi: top)
+		var c=Triple(x: 0.0,y: 0.0,z: 0.0)
+		if f.space==HSL: c=hsl_rgb(hue: h,s:,l:)
+		else: c=hwb_rgb(h:,w: s,b: l)
+		let rgb=pack(t: Triple(x: c.x*255.0,y: c.y*255.0,z: c.z*255.0))
+		return ColorValue(x: wrap(v: h,period: 360.0),y: s*100.0,z: l*100.0,w: 0.0,alpha:,missing:,rgb:)
+	var xr=1.0
+	var yr=1.0
+	var zr=1.0
+	if f.space==LAB or f.space==LCH:
+		xr=100.0
+		yr=125.0
+		zr=125.0
+		if f.space==LCH: yr=150.0
+	if f.space==OKLAB or f.space==OKLCH:
+		yr=0.4
+		zr=0.4
+	var first=scaled(v: x,unit: u,reference: xr)
+	var second=scaled(v: y,unit: v,reference: yr)
+	var third=scaled(v: z,unit: t,reference: zr)
+	let last=scaled(v: w,unit: (f.units>>9)&7,reference: 1.0)
+	if f.space>=LAB and f.space<=OKLCH: first=clamp(v: first,lo: 0.0,hi: xr)
+	if f.space==LCH or f.space==OKLCH:
+		// Chroma uses Rust's max(0.0), which maps -0 to +0 on arm64.
+		// A clamp would preserve the sign, as it does for lightness.
+		second=larger(a: second,b: 0.0)
+		third=wrap(v: third,period: 360.0)
+	return ColorValue(x: first,y: second,z: third,w: last,alpha:,missing:,rgb: 0)
+
+@export_abi
+fn color_interpolation(first,space,method,last: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if not spells(s: first,lo: 0,hi: first.len,word: b"in"): return 0
+	var number=keyword_space(s: space,lo: 0,hi: space.len)
+	if number==INVALID:
+		number=function_space(s: space,hi: space.len)
+		if number==SRGB or number==INVALID: return 0
+		if number==HSL and space.len!=3: return 0
+	if number>=PQ and number<=HDR_LINEAR: return 0
+	let polar=number==LCH or number==OKLCH or number==HSL or number==HWB
+	if not polar or not spells(s: last,lo: 0,hi: last.len,word: b"hue"): return number|512
+	let n=method.len
+	if spells(s: method,lo: 0,hi: n,word: b"shorter"): return number|1024
+	if spells(s: method,lo: 0,hi: n,word: b"longer"): return number|1024|32
+	if spells(s: method,lo: 0,hi: n,word: b"increasing"): return number|1024|64
+	if spells(s: method,lo: 0,hi: n,word: b"decreasing"): return number|1024|96
+	return 0
+
+// Serializers receive decimal text produced by exact_num. A count of
+// zero rejects the private buffer. Never publish a partial string.
+const FULL: u32=0xffffffff
+
+fn copy_range(s: Slice[u8],lo,hi: u32,edit output: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	if hi>s.len or hi<lo: return FULL
+	var p=at
+	for i in lo..<hi:
+		if p>=output.len or i>=s.len: return FULL
+		output[p]=s[i]
+		p=p+1
+	return p
+
+fn put(s: Slice[u8],edit output: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	return copy_range(s:,lo: 0,hi: s.len,edit output:,at:)
+
+fn put_value(s: Slice[u8],missing,bit: u32,pct: bool,edit output: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	if (missing&bit)!=0: return put(s: b"none",edit output:,at:)
+	let end=put(s:,edit output:,at:)
+	if pct: return put(s: b"%",edit output:,at: end)
+	return end
+
+@export_abi
+fn color_css(space,missing: u32,alpha: f64,name,x,y,z,a: Slice[u8],edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let pct=space==HSL or space==HWB
+	let function=pct or (space>=LAB and space<=OKLCH)
+	var at=0
+	if not function: at=put(s: b"color(",edit output:,at:)
+	at=put(s: name,edit output:,at:)
+	if function: at=put(s: b"(",edit output:,at:)
+	else: at=put(s: b" ",edit output:,at:)
+	at=put_value(s: x,missing:,bit: 1,pct: false,edit output:,at:)
+	at=put(s: b" ",edit output:,at:)
+	at=put_value(s: y,missing:,bit: 2,pct:,edit output:,at:)
+	at=put(s: b" ",edit output:,at:)
+	at=put_value(s: z,missing:,bit: 4,pct:,edit output:,at:)
+	if alpha<1.0 or (missing&8)!=0:
+		at=put(s: b" / ",edit output:,at:)
+		at=put_value(s: a,missing:,bit: 8,pct: false,edit output:,at:)
+	at=put(s: b")",edit output:,at:)
+	if at==FULL: return 0
+	return at
+
+@export_abi
+fn color_interpolation_css(name: Slice[u8],hue: u32,edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	var at=put(s: b"in ",edit output:,at: 0)
+	at=put(s: name,edit output:,at:)
+	if hue==1: at=put(s: b" longer hue",edit output:,at:)
+	if hue==2: at=put(s: b" increasing hue",edit output:,at:)
+	if hue==3: at=put(s: b" decreasing hue",edit output:,at:)
+	if at==FULL or hue>3: return 0
+	return at
+
+fn end_trim(s: Slice[u8],lo,hi: u32) -> u32:
+	facets no_gc, fuel
+	var end=hi
+	for i in lo..<hi:
+		if end<=lo or end>s.len: break
+		if not space_byte(b: as_u32(s[end-1])): break
+		end=end-1
+	return end
+
+// Malformed numbers can be mended only when the entire numeric
+// spelling has at most one exponent and no interior sign outside it.
+fn malformed(s: Slice[u8],lo,hi: u32) -> u32:
+	facets no_gc, fuel
+	if hi<=lo or hi>s.len: return lo
+	var end=hi
+	let n=hi-lo
+	if as_u32(s[hi-1])==37: end=hi-1
+	else if n>=4 and spells(s:,lo: hi-%4,hi:,word: b"grad"): end=hi-%4
+	else if n>=4 and spells(s:,lo: hi-%4,hi:,word: b"turn"): end=hi-%4
+	else if n>=3 and spells(s:,lo: hi-%3,hi:,word: b"deg"): end=hi-%3
+	else if n>=3 and spells(s:,lo: hi-%3,hi:,word: b"rad"): end=hi-%3
+	if end<=lo: return lo
+	var first=true
+	var exp=false
+	var sign=true
+	for i in lo..<end:
+		if i>=s.len: return lo
+		let b=as_u32(s[i])
+		if sign and (b==43 or b==45):
+			sign=false
+			continue
+		if first and not digit(b:) and b!=46: return lo
+		first=false
+		sign=false
+		if b==101 or b==69:
+			if exp: return lo
+			exp=true
+			sign=true
+		else if not digit(b:) and b!=46: return lo
+	if first or scans(s:,lo:,hi: end): return lo
+	return end
+
+fn issue(kind,count: u32) -> u64:
+	facets no_gc
+	if count==FULL: return 0
+	return span(lo: kind,hi: count)
+
+fn replace_numbers(body: Slice[u8],edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at=0
+	var start=0
+	var copied=0
+	for i in 0..<body.len:
+		let b=as_u32(body[i])
+		if b==44 or b==47 or b==32 or b==9 or b==10:
+			let end=malformed(s: body,lo: start,hi: i)
+			if end>start:
+				at=copy_range(s: body,lo: copied,hi: start,edit output:,at:)
+				at=put(s: b"0",edit output:,at:)
+				copied=end
+			start=i+1
+	let end=malformed(s: body,lo: start,hi: body.len)
+	if end>start:
+		at=copy_range(s: body,lo: copied,hi: start,edit output:,at:)
+		at=put(s: b"0",edit output:,at:)
+		copied=end
+	if copied==0: return 0
+	return copy_range(s: body,lo: copied,hi: body.len,edit output:,at:)
+
+fn repair_slash(body: Slice[u8],color: bool,edit output: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var count=0
+	var last=0
+	var gap=true
+	for i in 0..<body.len:
+		let b=as_u32(body[i])
+		if b==47: return 0
+		if space_byte(b:):
+			gap=true
+			continue
+		if gap:
+			count=count+%1
+			last=i
+			gap=false
+	if color and count!=5: return 0
+	if not color and count!=4: return 0
+	var at=copy_range(s: body,lo: 0,hi: last,edit output:,at: 0)
+	at=put(s: b"/ ",edit output:,at:)
+	at=copy_range(s: body,lo: last,hi: body.len,edit output:,at:)
+	return issue(kind: 3,count: at)
+
+fn repair_commas(body: Slice[u8],space,commas: u32,edit output: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var lo=0
+	var missing=false
+	var pct=0
+	var at=0
+	// A nonempty function's body is shorter than its input by at
+	// least two parentheses, so the end sentinel fits.
+	if body.len>4294967294: return 0
+	let limit=body.len+1
+	for i in 0..<limit:
+		if i<body.len and as_u32(body[i])!=44: continue
+		let start=skip(s: body,lo:,hi: i)
+		let end=end_trim(s: body,lo: start,hi: i)
+		if spells(s: body,lo: start,hi: end,word: b"none"): missing=true
+		if at<3 and end>start and end<=body.len:
+			if as_u32(body[end-1])==37: pct=pct|(1<<at)
+		lo=i+%1
+		at=at+%1
+	var kind=4
+	if space==SRGB or space==HSL:
+		if missing: kind=5
+		else if commas<2: return 0
+		else if space==SRGB and pct!=0 and pct!=7: return issue(kind: 6,count: 0)
+		else if space==HSL and (pct&6)!=6: kind=7
+		else: return 0
+	lo=0
+	at=0
+	var slot=0
+	for j in 0..<limit:
+		if j<body.len and as_u32(body[j])!=44: continue
+		let begin=skip(s: body,lo:,hi: j)
+		let stop_at=end_trim(s: body,lo: begin,hi: j)
+		if slot!=0:
+			if kind==7: at=put(s: b", ",edit output:,at:)
+			else if slot==3 and commas==3: at=put(s: b" / ",edit output:,at:)
+			else: at=put(s: b" ",edit output:,at:)
+		at=copy_range(s: body,lo: begin,hi: stop_at,edit output:,at:)
+		if kind==7 and (slot==1 or slot==2) and (pct&(1<<slot))==0:
+			at=put(s: b"%",edit output:,at:)
+		slot=slot+%1
+		lo=j+%1
+	return issue(kind:,count: at)
+
+// A diagnostic is conditional on parsing the entire repaired function.
+// The numeric serializer in the host owns the mixed RGB-percent spelling.
+@export_abi
+fn color_repair(name,body: Slice[u8],edit output: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let end=end_trim(s: name,lo: 0,hi: name.len)
+	let color=spells(s: name,lo: 0,hi: end,word: b"color")
+	let space=function_space(s: name,hi: end)
+	if not color and space==INVALID: return 0
+	if end!=name.len: return issue(kind: 1,count: 0)
+	if color:
+		let first=skip(s: body,lo: 0,hi: body.len)
+		if body.len>=2 and first<=body.len-%2:
+			if spells(s: body,lo: first,hi: first+%2,word: b"--"): return 0
+	let repaired=replace_numbers(body:,edit output:)
+	if repaired!=0: return issue(kind: 2,count: repaired)
+	var commas=0
+	for i in 0..<body.len:
+		if as_u32(body[i])==44: commas=commas+%1
+	if commas==0: return repair_slash(body:,color:,edit output:)
+	return repair_commas(body:,space:,commas:,edit output:)

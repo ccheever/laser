@@ -6,7 +6,7 @@
 //! @ref LLP 0018.000#11-step-40--closing-both-verifier-bug-classes--compiler-seams-structurally — exhaustive trap audit & contracts
 
 use laser_ir::*;
-use laser_syntax::{BinOp, UnaryOp};
+use laser_syntax::{BinOp, Span, UnaryOp};
 
 /// Explicit per-clause verification verdict (`LLP 0018.000 §1.1` — never silently mark unproved
 /// or unsupported clauses as `PROVED`!).
@@ -203,8 +203,7 @@ pub(crate) fn is_octagonal_contract_expr(expr: &PureExpr) -> bool {
 pub(crate) fn unfold_when_is_for_return(
     ens: &PureExpr,
     ret_val: Option<&PureExpr>,
-    locals: &[LocalDecl],
-    record_defs: &std::collections::BTreeMap<LocalId, PureExpr>,
+    record_defs: &std::collections::BTreeMap<LocalId, std::rc::Rc<PureExpr>>,
 ) -> Option<Option<PureExpr>> {
     let PureExpr::WhenIs {
         scrutinee,
@@ -222,7 +221,7 @@ pub(crate) fn unfold_when_is_for_return(
     }
     let rv = ret_val?;
     let resolved = match rv {
-        PureExpr::Local(lid, _, _) => record_defs.get(lid)?,
+        PureExpr::Local(lid, _, _) => record_defs.get(lid)?.as_ref(),
         other => other,
     };
     let PureExpr::SumLit {
@@ -244,50 +243,30 @@ pub(crate) fn unfold_when_is_for_return(
     if bindings.len() != rfields.len() {
         return None;
     }
-    let mut env: std::collections::BTreeMap<LocalId, PureExpr> = record_defs.clone();
-    // Look up locals by name for `WhenIs` pattern bindings, handling BOTH `Local` and `ByteStr`
-    // (because `lower_contract_expr` resolves bound vars in `WhenIs` to either `Local` or `ByteStr`)!
-    let mut name_env: std::collections::BTreeMap<String, PureExpr> = std::collections::BTreeMap::new();
-    for ((bname, _), fexpr) in bindings.iter().zip(rfields.iter()) {
-        let resolved_f = match fexpr {
-            PureExpr::Local(lid, _, _) => record_defs.get(lid).cloned().unwrap_or_else(|| fexpr.clone()),
-            other => other.clone(),
-        };
-        name_env.insert(bname.clone(), resolved_f.clone());
-        for l in locals {
-            if &l.name == bname {
-                env.insert(l.id, resolved_f.clone());
-            }
-        }
+    let mut env: std::collections::BTreeMap<LocalId, PureExpr> =
+        record_defs.iter().map(|(&k, v)| (k, (**v).clone())).collect();
+    for ((id, _), field) in bindings.iter().zip(rfields) {
+        env.insert(*id, field.clone());
     }
-    subst_record_fields(body, &env, &name_env).map(Some)
+    subst_record_fields(body, &env).map(Some)
 }
 
 fn subst_record_fields(
     expr: &PureExpr,
     env: &std::collections::BTreeMap<LocalId, PureExpr>,
-    name_env: &std::collections::BTreeMap<String, PureExpr>,
 ) -> Option<PureExpr> {
     match expr {
         PureExpr::Local(lid, _, _) => {
             if let Some(sub) = env.get(lid) {
-                return subst_record_fields(sub, env, name_env);
-            }
-            Some(expr.clone())
-        }
-        PureExpr::ByteStr(bs, _) => {
-            if let Ok(s) = std::str::from_utf8(bs) {
-                if let Some(sub) = name_env.get(s) {
-                    return subst_record_fields(sub, env, name_env);
-                }
+                return subst_record_fields(sub, env);
             }
             Some(expr.clone())
         }
         PureExpr::FieldGet { base, field_idx, .. } => {
-            let b_sub = subst_record_fields(base, env, name_env)?;
+            let b_sub = subst_record_fields(base, env)?;
             if let PureExpr::RecordLit { fields, .. } = b_sub {
                 let f = fields.get(*field_idx as usize)?;
-                subst_record_fields(f, env, name_env)
+                subst_record_fields(f, env)
             } else {
                 None
             }
@@ -295,14 +274,14 @@ fn subst_record_fields(
         PureExpr::RecordLit { record, fields, span } => {
             let mut nf = Vec::with_capacity(fields.len());
             for fe in fields {
-                nf.push(subst_record_fields(fe, env, name_env)?);
+                nf.push(subst_record_fields(fe, env)?);
             }
             Some(PureExpr::RecordLit { record: *record, fields: nf, span: *span })
         }
         PureExpr::Binary { op, lhs, rhs, ty, unchecked, site_id, span } => Some(PureExpr::Binary {
             op: *op,
-            lhs: Box::new(subst_record_fields(lhs, env, name_env)?),
-            rhs: Box::new(subst_record_fields(rhs, env, name_env)?),
+            lhs: Box::new(subst_record_fields(lhs, env)?),
+            rhs: Box::new(subst_record_fields(rhs, env)?),
             ty: *ty,
             unchecked: *unchecked,
             site_id: *site_id,
@@ -310,7 +289,7 @@ fn subst_record_fields(
         }),
         PureExpr::Unary { op, expr: inner, ty, unchecked, site_id, span } => Some(PureExpr::Unary {
             op: *op,
-            expr: Box::new(subst_record_fields(inner, env, name_env)?),
+            expr: Box::new(subst_record_fields(inner, env)?),
             ty: *ty,
             unchecked: *unchecked,
             site_id: *site_id,
@@ -332,17 +311,46 @@ pub struct IrEffectSummary {
     pub local_calls: Vec<FnId>,
     pub imp_calls: Vec<String>,
     pub has_alloc: bool,
+    pub allocation: Option<(Span, &'static str)>,
+    pub may_release: bool,
+    pub opaque_call: bool,
+    pub import_sites: Vec<Span>,
     pub has_unchecked_trap_site: bool,
 }
 
 pub fn scan_fn_effects_exhaustive(f: &IrFunction, module: &IrModule) -> IrEffectSummary {
+    visit_fn_effects(f, module, &mut |_, _| {})
+}
+
+// @ref LLP 0043.044.000#source-of-each-finding — use the same exhaustive
+// scan for the first witness and every additional direct memory effect.
+#[derive(Clone, Copy, Debug)]
+pub enum MemoryEffect<'a> {
+    Call(FnId),
+    Import(&'a str),
+    Allocate(&'static str),
+    Grow(&'static str),
+    Release(&'static str),
+    Opaque(&'static str),
+}
+
+pub fn visit_fn_effects(
+    f: &IrFunction,
+    module: &IrModule,
+    visit: &mut impl FnMut(Span, MemoryEffect<'_>),
+) -> IrEffectSummary {
     let mut sum = IrEffectSummary {
         local_calls: Vec::new(),
         imp_calls: Vec::new(),
         has_alloc: false,
+        allocation: None,
+        may_release: false,
+        opaque_call: false,
+        import_sites: Vec::new(),
         has_unchecked_trap_site: false,
     };
-    scan_stmts_exhaustive(&f.body, module, &mut sum);
+    scan_stmts_exhaustive(&f.body, module, &mut sum, visit);
+    sum.has_alloc = sum.allocation.is_some();
     sum
 }
 
@@ -351,6 +359,39 @@ pub fn scan_fn_effects_exhaustive(f: &IrFunction, module: &IrModule) -> IrEffect
 /// Never hardcodes `certify_ok = true` — inspects EVERY remaining `unchecked == false` trap site,
 /// allocation statement, and transitive local/imported callee effect!
 pub fn evaluate_post_mask_certify(module: &IrModule, mask: &crate::lean_mask::LeanCheckMask) -> bool {
+    failed_claims(module, mask).is_empty()
+}
+
+// @ref LLP 0037.001#revised-trial — one verdict for the CLI, cache and
+// boolean callers. Source coordinates belong to the caller, outside the IR.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum CertificationFailure {
+    Claim { id: u32, function: String, claim: &'static str },
+    Cutpoint(u32),
+    Incomplete,
+}
+
+impl CertificationFailure {
+    pub fn message(&self) -> String {
+        match self {
+            Self::Claim { function, claim, .. } => format!("{function} failed certify {claim}"),
+            Self::Cutpoint(id) => format!("function {id} failed Lean cutpoint check"),
+            Self::Incomplete => "incomplete Lean verdict".into(),
+        }
+    }
+}
+
+// Usually dense. Require the identity even on that fast path.
+fn function_position(m: &IrModule, id: FnId) -> Option<usize> {
+    let i = id.0 as usize;
+    if m.functions.get(i).is_some_and(|f| f.id == id) {
+        Some(i)
+    } else {
+        m.functions.iter().position(|f| f.id == id)
+    }
+}
+
+fn failed_claims(module: &IrModule, mask: &crate::LeanCheckMask) -> Vec<CertificationFailure> {
     let n = module.functions.len();
     let mut trans_no_trap = Vec::with_capacity(n);
     let mut trans_no_alloc = Vec::with_capacity(n);
@@ -369,7 +410,11 @@ pub fn evaluate_post_mask_certify(module: &IrModule, mask: &crate::lean_mask::Le
         trans_no_trap.push(cut_ok && !eff.has_unchecked_trap_site);
         trans_no_alloc.push(!eff.has_alloc);
         fn_local_bounds_ok.push(cut_ok && !has_bounds_trap);
-        local_calls.push(eff.local_calls);
+        let Some(callees) = eff.local_calls.into_iter()
+            .map(|id| function_position(module, id)).collect::<Option<Vec<_>>>() else {
+            return vec![CertificationFailure::Incomplete];
+        };
+        local_calls.push(callees);
         imp_calls.push(eff.imp_calls);
     }
 
@@ -393,8 +438,7 @@ pub fn evaluate_post_mask_certify(module: &IrModule, mask: &crate::lean_mask::Le
     while changed {
         changed = false;
         for i in 0..n {
-            for &cid in &local_calls[i] {
-                let ci = cid.0 as usize;
+            for &ci in &local_calls[i] {
                 if trans_no_trap[i] && !trans_no_trap[ci] {
                     trans_no_trap[i] = false;
                     changed = true;
@@ -406,28 +450,46 @@ pub fn evaluate_post_mask_certify(module: &IrModule, mask: &crate::lean_mask::Le
             }
         }
     }
+    let mut errors = Vec::new();
     for (i, f) in module.functions.iter().enumerate() {
         let c = f.certify;
-        if c.no_alloc && !trans_no_alloc[i] {
-            return false;
-        }
-        if c.bounds_eliminated && !fn_local_bounds_ok[i] {
-            return false;
-        }
-        if c.no_trap && !trans_no_trap[i] {
-            return false;
+        for (name, failed) in [
+            ("no_alloc", c.no_alloc && !trans_no_alloc[i]),
+            ("bounds_eliminated", c.bounds_eliminated && !fn_local_bounds_ok[i]),
+            ("no_trap", c.no_trap && !trans_no_trap[i]),
+        ] {
+            if failed {
+                errors.push(CertificationFailure::Claim {
+                    id: f.id.0, function: f.name.clone(), claim: name,
+                });
+            }
         }
     }
-    true
+    errors
 }
 
-/// Strict post-mask Lean certification gate (`LLP 0034.000` Step 19.0):
-/// requires BOTH every declared `certify:` obligation (`no_alloc`, `bounds_eliminated`, `no_trap`)
-/// AND every function's Lean cutpoints/acyclicity check (`cutpoints_ok`) to pass!
+/// Report exactly the obligations that failed on the IR being emitted.
+/// Call after apply_lean_mask_fail_closed has checked function and site identity.
+pub fn strict_failures(module: &IrModule, mask: &crate::LeanCheckMask) -> Vec<CertificationFailure> {
+    let mut errors = failed_claims(module, mask);
+    if mask.fn_masks.len() != module.functions.len() {
+        errors.push(CertificationFailure::Incomplete);
+    }
+    for fm in &mask.fn_masks {
+        if !fm.cutpoints_ok {
+            errors.push(CertificationFailure::Cutpoint(fm.fn_id));
+        }
+    }
+    errors
+}
+
+pub fn strict_certification_errors(module: &IrModule, mask: &crate::LeanCheckMask) -> Vec<String> {
+    strict_failures(module, mask).iter().map(CertificationFailure::message).collect()
+}
+
+/// Phase 19 requires every declared obligation and every function's cutpoints.
 pub fn evaluate_post_mask_certify_strict(module: &IrModule, mask: &crate::LeanCheckMask) -> bool {
-    evaluate_post_mask_certify(module, mask)
-        && mask.fn_masks.len() == module.functions.len()
-        && mask.fn_masks.iter().all(|fm| fm.cutpoints_ok)
+    strict_failures(module, mask).is_empty()
 }
 
 fn has_remaining_bounds_check(stmts: &[IrStmt]) -> bool {
@@ -483,11 +545,13 @@ fn has_remaining_bounds_check(stmts: &[IrStmt]) -> bool {
             IrStmt::Let { .. }
             | IrStmt::Assign { .. }
             | IrStmt::FieldAssign { .. }
+            | IrStmt::ArenaAsSlice { .. }
             | IrStmt::FixedAsSlice { .. }
             | IrStmt::V128Or { .. }
             | IrStmt::V128AllAscii { .. }
             | IrStmt::ArenaNew { .. }
             | IrStmt::ArenaPush { .. }
+            | IrStmt::ArenaPop { .. }
             | IrStmt::ArenaClear { .. }
             | IrStmt::ArenaFill { .. }
             | IrStmt::PoolNew { .. }
@@ -580,7 +644,12 @@ fn scan_pure_traps_exhaustive(expr: &PureExpr, sum: &mut IrEffectSummary) {
     }
 }
 
-fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffectSummary) {
+fn scan_stmts_exhaustive(
+    stmts: &[IrStmt],
+    module: &IrModule,
+    sum: &mut IrEffectSummary,
+    visit: &mut impl FnMut(Span, MemoryEffect<'_>),
+) {
     for s in stmts {
         match s {
             IrStmt::Let { value, .. }
@@ -643,8 +712,8 @@ fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffect
                     sum.has_unchecked_trap_site = true;
                 }
             }
-            IrStmt::FixedAsSlice { .. }
-            | IrStmt::DropLocal { .. }
+            IrStmt::ArenaAsSlice { .. }
+            | IrStmt::FixedAsSlice { .. }
             | IrStmt::Break(_)
             | IrStmt::Continue(_) => {}
             IrStmt::V128Or { lhs, rhs, .. } => {
@@ -652,19 +721,38 @@ fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffect
                 scan_pure_traps_exhaustive(rhs, sum);
             }
             IrStmt::V128AllAscii { val, .. } => scan_pure_traps_exhaustive(val, sum),
-            IrStmt::ArenaNew { budget_bytes, .. } => {
-                sum.has_alloc = true;
+            IrStmt::ArenaNew { budget_bytes, span, .. } => {
+                visit(*span, MemoryEffect::Allocate("Arena.new"));
+                sum.allocation.get_or_insert((*span, "Arena.new"));
                 scan_pure_traps_exhaustive(budget_bytes, sum);
             }
-            IrStmt::ArenaPush { value, .. } => scan_pure_traps_exhaustive(value, sum),
+            IrStmt::ArenaPush { value, span, .. } => {
+                // @ref LLP 0018.000#summary — laser_arena_push can grow even borrowed
+                // storage. A failed malloc or realloc also counts as an allocation attempt.
+                visit(*span, MemoryEffect::Grow("Arena.push"));
+                sum.allocation.get_or_insert((*span, "Arena.push"));
+                sum.may_release = true; // realloc may release the old backing.
+                scan_pure_traps_exhaustive(value, sum);
+            }
             IrStmt::ArenaClear { .. } => {}
-            IrStmt::ArenaFill { count, value, .. } => {
-                sum.has_alloc = true;
+            IrStmt::ArenaPop { span, .. } => {
+                visit(*span, MemoryEffect::Release("Arena.pop"));
+                sum.may_release = true;
+            }
+            IrStmt::DropLocal { span, .. } => {
+                visit(*span, MemoryEffect::Release("drop"));
+                sum.may_release = true;
+            }
+            IrStmt::ArenaFill { count, value, span, .. } => {
+                visit(*span, MemoryEffect::Grow("Arena.fill"));
+                sum.allocation.get_or_insert((*span, "Arena.fill"));
+                sum.may_release = true; // laser_arena_fill_grow frees the old backing.
                 scan_pure_traps_exhaustive(count, sum);
                 scan_pure_traps_exhaustive(value, sum);
             }
-            IrStmt::PoolNew { cap, .. } => {
-                sum.has_alloc = true;
+            IrStmt::PoolNew { cap, span, .. } => {
+                visit(*span, MemoryEffect::Allocate("Pool.new"));
+                sum.allocation.get_or_insert((*span, "Pool.new"));
                 scan_pure_traps_exhaustive(cap, sum);
             }
             IrStmt::PoolInsert { value, .. } => scan_pure_traps_exhaustive(value, sum),
@@ -702,40 +790,76 @@ fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffect
             }
             IrStmt::Call {
                 callee,
+                span,
                 args,
                 requires_unchecked,
+                on_err_drops,
                 ..
             } => {
+                if !on_err_drops.is_empty() {
+                    visit(*span, MemoryEffect::Release("drop on error"));
+                    sum.may_release = true;
+                }
                 for (_, a) in args {
                     scan_pure_traps_exhaustive(a, sum);
                 }
                 if !sum.local_calls.contains(callee) {
+                    visit(*span, MemoryEffect::Call(*callee));
                     sum.local_calls.push(*callee);
                 }
-                let cf = module.func(*callee);
-                if !cf.requires.is_empty() && !*requires_unchecked {
+                if function_position(module, *callee)
+                    .is_none_or(|i| !module.functions[i].requires.is_empty()) && !*requires_unchecked
+                {
                     sum.has_unchecked_trap_site = true;
                 }
             }
             IrStmt::BuiltinCall {
                 name,
+                span,
                 args,
                 requires_unchecked,
+                on_err_drops,
                 ..
             } => {
+                if !on_err_drops.is_empty() {
+                    visit(*span, MemoryEffect::Release("drop on error"));
+                    sum.may_release = true;
+                }
                 for (_, a) in args {
                     scan_pure_traps_exhaustive(a, sum);
                 }
                 if let Some(target) = name.strip_prefix("__modcall_") {
+                    visit(*span, MemoryEffect::Import(target));
                     sum.imp_calls.push(target.to_string());
+                    sum.import_sites.push(*span);
                     if let Some(im) = module.imported_fns.iter().find(|im| im.name == target) {
                         if !im.requires.is_empty() && !*requires_unchecked {
                             sum.has_unchecked_trap_site = true;
                         }
                     }
+                } else if lookup_pure_builtin(name).is_none() {
+                    // @ref LLP 0034.001#representation — an opaque provider
+                    // has no checked upper bound on resource effects.
+                    sum.opaque_call = true;
+                    sum.may_release = true;
+                    visit(*span, MemoryEffect::Opaque("unknown provider"));
+                    sum.allocation.get_or_insert((*span, "unknown provider"));
                 }
             }
-            IrStmt::Tailcall { args, .. } => {
+            IrStmt::Tailcall { callee_id, args, span, .. } => {
+                if let Some(id) = callee_id {
+                    if !sum.local_calls.contains(id) {
+                        visit(*span, MemoryEffect::Call(*id));
+                        sum.local_calls.push(*id);
+                    }
+                    sum.has_unchecked_trap_site |= function_position(module, *id)
+                        .is_none_or(|i| !module.functions[i].requires.is_empty());
+                } else {
+                    sum.opaque_call = true;
+                    sum.may_release = true;
+                    visit(*span, MemoryEffect::Opaque("unknown provider"));
+                    sum.allocation.get_or_insert((*span, "unknown provider"));
+                }
                 for (_, a) in args {
                     scan_pure_traps_exhaustive(a, sum);
                 }
@@ -747,34 +871,34 @@ fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffect
                 ..
             } => {
                 scan_pure_traps_exhaustive(cond, sum);
-                scan_stmts_exhaustive(then_body, module, sum);
-                scan_stmts_exhaustive(else_body, module, sum);
+                scan_stmts_exhaustive(then_body, module, sum, visit);
+                scan_stmts_exhaustive(else_body, module, sum, visit);
             }
             IrStmt::ForCounted {
                 start, end, body, ..
             } => {
                 scan_pure_traps_exhaustive(start, sum);
                 scan_pure_traps_exhaustive(end, sum);
-                scan_stmts_exhaustive(body, module, sum);
+                scan_stmts_exhaustive(body, module, sum, visit);
             }
             IrStmt::While { cond, body, .. } => {
                 scan_pure_traps_exhaustive(cond, sum);
-                scan_stmts_exhaustive(body, module, sum);
+                scan_stmts_exhaustive(body, module, sum, visit);
             }
             IrStmt::WithLock {
                 init_call, body, ..
             } => {
                 if let Some(ic) = init_call {
-                    scan_stmts_exhaustive(std::slice::from_ref(ic.as_ref()), module, sum);
+                    scan_stmts_exhaustive(std::slice::from_ref(ic.as_ref()), module, sum, visit);
                 }
-                scan_stmts_exhaustive(body, module, sum);
+                scan_stmts_exhaustive(body, module, sum, visit);
             }
             IrStmt::Match {
                 scrutinee, arms, ..
             } => {
                 scan_pure_traps_exhaustive(scrutinee, sum);
                 for a in arms {
-                    scan_stmts_exhaustive(&a.body, module, sum);
+                    scan_stmts_exhaustive(&a.body, module, sum, visit);
                 }
             }
             IrStmt::SwitchInt {
@@ -785,9 +909,9 @@ fn scan_stmts_exhaustive(stmts: &[IrStmt], module: &IrModule, sum: &mut IrEffect
             } => {
                 scan_pure_traps_exhaustive(scrutinee, sum);
                 for a in arms {
-                    scan_stmts_exhaustive(&a.body, module, sum);
+                    scan_stmts_exhaustive(&a.body, module, sum, visit);
                 }
-                scan_stmts_exhaustive(default, module, sum);
+                scan_stmts_exhaustive(default, module, sum, visit);
             }
         }
     }

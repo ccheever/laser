@@ -1,0 +1,357 @@
+// @ref LLP 0040#column-layout — one credit asks for at most one cut.
+// The host keeps FragmentIds, continuations and decimal gap resolution.
+// Geometry uses signed 1/64 px units and saturates at every LayoutUnit
+// operator, before consuming the result of a preceding subtraction.
+const PX: i32=64
+const HIGHEST: i32=2147483647
+const LOWEST: i32=-2147483648
+
+fn smaller(a,b: i32) -> i32:
+	facets no_gc
+	if a<b: return a
+	return b
+
+fn larger(a,b: i32) -> i32:
+	facets no_gc
+	if a>b: return a
+	return b
+
+fn clamp(n: i64) -> i32:
+	facets no_gc
+	if n>2147483647: return HIGHEST
+	if n<-2147483648: return LOWEST
+	return as_i32(n)
+
+fn plus(a,b: i32) -> i32:
+	facets no_gc
+	return clamp(n: as_i64(a)+%as_i64(b))
+
+fn minus(a,b: i32) -> i32:
+	facets no_gc
+	return clamp(n: as_i64(a)-%as_i64(b))
+
+// A zero authored count requests auto. Zero as the result refuses.
+// The host resolves the sum of count gaps separately from count-1 gaps.
+@export_abi
+fn column_count(inline,gap,width: i32, has_width: bool, authored: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if gap<0 or authored>65535: return 0
+	if not has_width: return authored
+	if width<0: return 0
+	let total=as_i64(inline)+%as_i64(gap)
+	if total<=0: return 1
+	let step=as_u64(larger(a: width,b: PX))+%as_u64(gap)
+	if step==0: return 0
+	let fits=as_u32(as_u64(total)/step)
+	if fits==0: return 1
+	if authored>0 and authored<fits: return authored
+	return fits
+
+record ColumnTracks:
+	width: i32
+	count: u32
+	advance: u64
+
+@export_abi
+fn column_tracks(inline,inside,all: i32, count: u32) -> ColumnTracks:
+	facets no_gc
+	certify no_alloc, no_trap
+	if count==0 or inside<0 or all<0: return ColumnTracks(width: 0,count: 0,advance: 0)
+	let available=larger(a: 0,b: minus(a: inline,b: inside))
+	let width=as_u32(available)/count
+	return ColumnTracks(width: as_i32(width),count:,advance: as_u64(available)+%as_u64(all))
+
+// At most two positive i32 values make the advance. Its product with a
+// u32 index plus half a u32 count still fits u64. Divide before clamping.
+@export_abi
+fn column_offset(tracks: ColumnTracks, index: u32) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let n=as_u64(tracks.count)
+	if n==0 or tracks.advance>4294967294: return HIGHEST
+	let offset=(tracks.advance*%as_u64(index)+%(n>>1))/n
+	if offset>2147483647: return HIGHEST
+	return as_i32(offset)
+
+record ColumnPoint:
+	x: i32
+	y: i32
+
+@export_abi
+fn column_position(tracks: ColumnTracks, index: u32, rtl: bool, inline,x,y,row: i32) -> ColumnPoint:
+	facets no_gc
+	certify no_alloc, no_trap
+	var advance=column_offset(tracks:,index:)
+	if rtl: advance=minus(a: minus(a: inline,b: tracks.width),b: advance)
+	return ColumnPoint(x: plus(a: x,b: advance),y: plus(a: y,b: row))
+
+record ColumnIntrinsic:
+	minimum: i32
+	maximum: i32
+
+@export_abi
+fn column_intrinsic(minimum,maximum,edges,width,gaps: i32, has_width: bool, count: u32) -> ColumnIntrinsic:
+	facets no_gc
+	certify no_alloc, no_trap
+	let a=larger(a: 0,b: minus(a: minimum,b: edges))
+	var b=larger(a: 0,b: minus(a: maximum,b: edges))
+	var low=clamp(n: as_i64(a)*%as_i64(count)+%as_i64(gaps))
+	if has_width:
+		low=smaller(a:,b: width)
+		b=larger(a: b,b: width)
+	let high=clamp(n: as_i64(b)*%as_i64(count)+%as_i64(gaps))
+	return ColumnIntrinsic(minimum: low,maximum: larger(a: low,b: high))
+
+record ColumnRow:
+	height: i32
+	balance: bool
+	track_extent: bool
+
+@export_abi
+fn column_row(start,end,outer,edges,row,inner: i32, definite,sequential,aligned: bool) -> ColumnRow:
+	facets no_gc
+	certify no_alloc, no_trap
+	let natural=larger(a: 0,b: minus(a: end,b: start))
+	let cap=minus(a: minus(a: outer,b: edges),b: row)
+	var available=cap
+	if definite: available=minus(a: inner,b: row)
+	if sequential:
+		var height=larger(a: available,b: PX)
+		if not definite:
+			height=natural
+			if natural>=PX: height=larger(a: PX,b: smaller(a: natural,b: cap))
+		return ColumnRow(height:,balance: false,track_extent: not definite or aligned)
+	if natural==0: return ColumnRow(height: 0,balance: false,track_extent: false)
+	return ColumnRow(height: larger(a: available,b: PX),balance: true,track_extent: false)
+
+@export_abi
+fn column_used(available,extent: i32, tracked,definite,aligned: bool, column: u32) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if not tracked: return available
+	if definite and column>0: return available
+	if not definite and column==0 and not aligned: return available
+	return smaller(a: extent,b: available)
+
+@export_abi
+fn column_shift(space,edges,used,divisor: i32) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if divisor<=0: return 0
+	let d=as_u32(divisor)
+	if d==0: return 0
+	let free=minus(a: minus(a: space,b: edges),b: used)
+	if free<=0: return 0
+	return as_i32(as_u32(free)/d)
+
+// The run pass cuts once at unbounded height per forced run.
+// The probe pass cuts once at the current trial height per credit.
+// Only a restart rewinds the host's continuation.
+const RUNS: u32=0
+const SEED: u32=1
+const PROBE: u32=2
+const DONE: u32=3
+const REFUSED: u32=4
+const INVALID: u32=5
+const MAX_PASSES: u32=64
+
+record ColumnBalance:
+	count: u64
+	runs: u64
+	column: u64
+	start: i32
+	end: i32
+	maximum: i32
+	peak: i32
+	low: i32
+	least: i32
+	passes: u32
+	stage: u32
+	has_least: bool
+	violated: bool
+	restart: bool
+
+@export_abi
+fn column_begin(start,end,maximum: i32, count: u32) -> ColumnBalance:
+	facets no_gc
+	certify no_alloc, no_trap
+	var stage=RUNS
+	if count==0 or maximum<PX: stage=INVALID
+	return ColumnBalance(count: as_u64(count),runs: 0,column: 0,start:,end:,maximum:,peak: 0,low: 0,least: 0,passes: 0,stage:,has_least: false,violated: false,restart: false)
+
+record ColumnRun:
+	height: i32
+	save: bool
+
+// A forced run consumes at least one column. Once runs outnumber
+// authored columns, only their maximum can affect the trial height.
+@export_abi
+fn column_run(edit s: ColumnBalance, first,last: i32, more: bool) -> ColumnRun:
+	facets no_gc
+	certify no_alloc, no_trap
+	if s.stage!=RUNS or s.count==0 or s.count>4294967295 or s.runs==18446744073709551615:
+		s.stage=INVALID
+		return ColumnRun(height: 0,save: false)
+	let height=larger(a: 0,b: minus(a: last,b: first))
+	s.peak=larger(a: s.peak,b: height)
+	s.runs=s.runs+%1
+	if not more: s.stage=SEED
+	return ColumnRun(height:,save: s.runs<s.count)
+
+// For a candidate height H, a run of length R needs
+// max(1,ceil(R/H)) columns. With a shorter run already below H,
+// the stock tallest-first split never assigns it another column
+// while any run still exceeds H. Thus the least feasible H is its
+// final tallest share, independent of which tied run splits first.
+fn feasible(runs: Slice[i32], count: u64, height: u32) -> bool:
+	facets no_gc, fuel
+	if height==0: return false
+	var needed: u64=0
+	for i in 0..<runs.len:
+		let raw=runs[i]
+		needed=needed+%1
+		if raw>0: needed=needed+%as_u64((as_u32(raw)-%1)/height)
+		if needed>count: return false
+	return true
+
+// For two positive runs, a/i decreases as b/(count-i) increases.
+// The two allocations adjoining their crossing minimize the maximum,
+// even after rounding upward. On each side only the larger share matters.
+fn pair_share(a,b: i32, count: u64) -> i32:
+	facets no_gc
+	let peak=larger(a:,b:)
+	if peak<=0: return 0
+	if count<=2: return peak
+	let rest=count-%1
+	if rest==0: return peak
+	if a<=0 or b<=0: return as_i32((as_u64(peak)-%1)/rest+%1)
+	let sum=as_u64(a)+%as_u64(b)
+	if sum==0: return peak
+	let left=(as_u64(a)*%count)/sum
+	if left==0: return as_i32((as_u64(b)-%1)/rest+%1)
+	let high=as_i32((as_u64(a)-%1)/left+%1)
+	let right=rest-%left
+	if right==0: return high
+	let low=as_i32((as_u64(b)-%1)/right+%1)
+	return smaller(a: high,b: low)
+
+fn packed_peak(runs: Slice[i32]) -> i32:
+	facets no_gc, fuel
+	var peak: i32=0
+	for i in 0..<runs.len:
+		if runs[i]<0: return -1
+		peak=larger(a: peak,b: runs[i])
+	return peak
+
+fn share(runs: Slice[i32], count: u64, peak: i32) -> i32:
+	facets no_gc, fuel
+	if peak<=0: return 0
+	if count==0: return peak
+	if as_u64(runs.len)>=count: return peak
+	if runs.len==1: return as_i32((as_u64(peak)-%1)/count+%1)
+	if runs.len==2 and count<=4294967295:
+		return pair_share(a: runs[0],b: runs[1],count:)
+	var lo: u32=1
+	var hi=as_u32(peak)
+	for step in 0..<31:
+		if lo>=hi: break
+		let mid=lo+%((hi-%lo)>>1)
+		if feasible(runs:,count:,height: mid):
+			hi=mid
+		else:
+			lo=mid+%1
+	return as_i32(lo)
+
+@export_abi
+fn column_share(runs: Slice[i32], count: u64) -> i32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	return share(runs:,count:,peak: packed_peak(runs:))
+
+// Skip the equally spaced trials that would not enter a leading box.
+// Retain sequential saturation in the host units at each addition.
+fn leading(low,margin,height: i32) -> i32:
+	facets no_gc
+	if margin<low: return low
+	if height==0: return margin
+	let first=larger(a: low,b: height)
+	if first>margin: return first
+	let delta=as_u64(minus(a: margin,b: first))
+	var size=as_i64(height)
+	if size<0: size=as_i64(0)-%size
+	let d=as_u64(size)
+	if d==0: return margin
+	let steps=as_i64(delta/d)
+	var trials=steps+%1
+	if height<0: trials=as_i64(1)-%steps
+	return plus(a: first,b: clamp(n: trials*%as_i64(height)))
+
+@export_abi
+fn column_seed(edit s: ColumnBalance, lengths: Slice[i32], tallest,margin,height: i32, has_leading: bool) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if s.stage!=SEED or s.runs==0 or s.count==0 or s.count>4294967295:
+		s.stage=INVALID
+		return INVALID
+	// The last and subsequent forced runs only contribute to the peak.
+	let n=as_u64(lengths.len)
+	var saved=s.runs
+	if saved>=s.count: saved=s.count-%1
+	if n!=saved:
+		s.stage=INVALID
+		return INVALID
+	let seen=packed_peak(runs: lengths)
+	if seen<0 or seen>s.peak or (s.runs<s.count and seen!=s.peak):
+		s.stage=INVALID
+		return INVALID
+	var initial=s.peak
+	if s.runs<s.count:
+		initial=share(runs: lengths,count: s.count,peak: seen)
+	else:
+		s.count=s.runs
+	var low=larger(a: larger(a: initial,b: tallest),b: PX)
+	if has_leading: low=leading(low:,margin:,height:)
+	if low>=s.maximum:
+		s.low=s.maximum
+		s.stage=DONE
+	else:
+		s.low=low
+		s.stage=PROBE
+	return s.stage
+
+@export_abi
+fn column_probe(edit s: ColumnBalance, more,violates,has_shortage: bool, shortage: i32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if s.stage==DONE or s.stage==REFUSED: return s.stage
+	if s.stage!=PROBE or s.count==0 or s.column>=s.count or s.passes>=MAX_PASSES:
+		s.stage=INVALID
+		return INVALID
+	s.restart=false
+	if has_shortage:
+		if not s.has_least or shortage<s.least: s.least=shortage
+		s.has_least=true
+	if more and violates: s.violated=true
+	s.column=s.column+%1
+	if more and s.column<s.count: return PROBE
+	if not more and not s.violated:
+		s.stage=DONE
+		return DONE
+	let next=plus(a: s.low,b: s.least)
+	if s.has_least and next<s.maximum:
+		s.passes=s.passes+%1
+		if s.passes>=MAX_PASSES:
+			s.stage=REFUSED
+			return REFUSED
+		s.low=next
+		s.restart=true
+		s.column=0
+		s.has_least=false
+		s.least=0
+		s.violated=false
+		return PROBE
+	let natural=larger(a: minus(a: s.end,b: s.start),b: s.low)
+	s.low=smaller(a: s.maximum,b: natural)
+	s.stage=DONE
+	return DONE

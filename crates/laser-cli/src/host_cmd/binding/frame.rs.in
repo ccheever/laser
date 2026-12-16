@@ -1,0 +1,75 @@
+// @ref LLP 0043.034.001#exact-interface — a frame lives on the
+// entry stack only. Its first failure is consumed after returning from C.
+use std::cell::{Cell, RefCell, UnsafeCell};
+use std::ffi::c_void;
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Error<E> {
+    Host(E),
+    Trap(u32),
+}
+
+struct Frame<'a, H: Host> {
+    host: UnsafeCell<&'a mut H>,
+    active: Cell<bool>,
+    error: RefCell<Option<H::Error>>,
+    panic: RefCell<Option<Box<dyn std::any::Any + Send>>>,
+}
+
+impl<'a, H: Host> Frame<'a, H> {
+    fn new(host: &'a mut H) -> Self {
+        Self {
+            host: UnsafeCell::new(host),
+            active: Cell::new(false),
+            error: RefCell::new(Option::None),
+            panic: RefCell::new(Option::None),
+        }
+    }
+
+    // SAFETY: only our matched stack table can invoke this trampoline.
+    // C is synchronous and single threaded. It retains neither pointer.
+    // The output points to a typed local disjoint from the frame.
+    unsafe fn invoke<T: Copy>(
+        data: *const c_void,
+        out: *mut T,
+        f: impl FnOnce(&mut H) -> Result<T, H::Error>,
+    ) -> u32 {
+        let frame = unsafe { &*data.cast::<Self>() };
+        if frame.active.replace(true) {
+            return 101;
+        }
+        let answer = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            // The guard excludes another mutable borrow of this frame.
+            f(unsafe { &mut **frame.host.get() })
+        }));
+        match answer {
+            Result::Ok(Result::Ok(value)) => {
+                unsafe { out.write(value) };
+                frame.active.set(false);
+                0
+            }
+            Result::Ok(Result::Err(e)) => {
+                *frame.error.borrow_mut() = Option::Some(e);
+                101
+            }
+            Result::Err(payload) => {
+                *frame.panic.borrow_mut() = Option::Some(payload);
+                101
+            }
+        }
+    }
+
+    fn finish<T>(self, status: u32, value: T) -> Result<T, Error<H::Error>> {
+        if let Option::Some(p) = self.panic.into_inner() {
+            std::panic::resume_unwind(p)
+        }
+        if let Option::Some(e) = self.error.into_inner() {
+            return Result::Err(Error::Host(e));
+        }
+        if status == 0 {
+            Result::Ok(value)
+        } else {
+            Result::Err(Error::Trap(status))
+        }
+    }
+}

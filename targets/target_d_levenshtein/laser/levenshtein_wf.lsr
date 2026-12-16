@@ -1,7 +1,7 @@
 // Target D: Ben Dicken (`bddicken/languages`) Levenshtein Distance Benchmark — Strict Classic
 // Wagner-Fischer (4-Row Vertically Tiled, Critical-Path-Shortened `O(min(m, n))` DP) in Beam.
 //
-// Zero `unsafe`, zero pre-allocated memory across calls, arbitrary string lengths (`Arena[u32]`
+// Zero `unsafe`, zero pre-allocated memory across calls, lengths below 2147483647 (`Arena[u32]`
 // fallback above 1,024 bytes), `100.0%` Lean 4 certified (`0` runtime bounds/overflow checks).
 //
 // Why this beats idiomatic C (`gcc -O3`), C++ (`g++ -O3 -Ofast -march=native`), and Rust (`-O3` LTO)
@@ -28,11 +28,12 @@ fn wf_arena(in s1: Slice[u8], in s2: Slice[u8]) -> u32
     return m
   }
   var row: Arena[u32] = arena_new(0)
+  // As in K, reserve U32_MAX for an unavailable result.
   if !row.fill(m, 0) {
-    return 0
+    return 4294967295
   }
   if row.len != m {
-    return 0
+    return 4294967295
   }
   var k: u32 = 0
   while k < m {
@@ -346,6 +347,9 @@ pub fn levenshtein_wf(in a: Slice[u8], in b: Slice[u8]) -> u32
   facets: fuel, no_gc
   certify: bounds_eliminated, no_trap
 {
+  if (a.len >= 2147483647) || (b.len >= 2147483647) {
+    return 4294967295
+  }
   if a.len == 0 {
     return b.len
   }

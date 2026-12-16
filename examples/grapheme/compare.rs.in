@@ -1,0 +1,208 @@
+use exact_text_tables::{grapheme_break_class, indic_conjunct_break, is_extended_pictographic};
+use laser_clusters as k;
+use std::collections::BTreeMap;
+mod oracle {
+    include!("state.rs");
+}
+
+fn check(t: &str, q: usize) {
+    let mut r = oracle::GraphemeState::default();
+    let mut s = k::first().unwrap();
+    let mut answer = vec![];
+    for (i, c) in t.char_indices() {
+        let step = k::step_scalar(s, c as u32).unwrap();
+        assert!(step.ok);
+        s = step.history;
+        assert_eq!(step.boundary, r.advance(c));
+        if step.boundary {
+            answer.push(i as u64)
+        }
+    }
+    answer.push(t.len() as u64);
+    assert_eq!(k::count(t.as_bytes()).unwrap() as usize, answer.len());
+    let mut one = vec![99; answer.len()];
+    assert_eq!(
+        k::boundaries(t.as_bytes(), &mut one).unwrap() as usize,
+        answer.len()
+    );
+    assert_eq!(one, answer);
+    let mut h = k::first().unwrap();
+    let mut at = 0;
+    let mut count = 0;
+    loop {
+        let window = &t.as_bytes()[at..(at + if t.is_ascii() { q } else { 4 * q }).min(t.len())];
+        let mut slots = [u64::MAX; 259];
+        let b = k::resume(window, at as u64, q as u32, h, &mut slots[1..258]).unwrap();
+        let end = at + b.bytes_consumed as usize;
+        let n = b.written as usize;
+        assert!(b.ok && end <= t.len() && n <= q);
+        assert_eq!(t[at..end].chars().count(), b.used as usize);
+        assert!(b.used <= q as u32 && (end == t.len() || b.used as usize == q));
+        assert_eq!(slots[0], u64::MAX);
+        assert!(slots[n + 1..].iter().all(|&v| v == u64::MAX));
+        assert_eq!(&slots[1..1 + n], &answer[count..count + n]);
+        // Exact capacity must succeed, even for a zero-output continuation.
+        let mut dst = [0; 257];
+        assert_eq!(
+            k::resume(window, at as u64, q as u32, h, &mut dst[..n]),
+            Ok(b)
+        );
+        if n != 0 {
+            let error = k::resume(window, at as u64, q as u32, h, &mut dst[..n - 1]).unwrap();
+            assert!(
+                !error.ok
+                    && error.written == 0
+                    && error.used == 0
+                    && error.bytes_consumed == 0
+                    && error.history == h
+            );
+        }
+        count += n;
+        h = b.history;
+        at = end;
+        if end == t.len() {
+            break;
+        }
+    }
+    assert_eq!(count + 1, answer.len());
+    assert_eq!(s, h);
+}
+fn main() {
+    let mut classes = BTreeMap::new();
+    let mut t = String::new();
+    let mut chars = 0;
+    for cp in 0..=0x10ffff {
+        if let Some(c) = char::from_u32(cp) {
+            classes.insert(
+                (
+                    grapheme_break_class(c) as u8,
+                    indic_conjunct_break(c) as u8,
+                    is_extended_pictographic(c),
+                ),
+                c,
+            );
+            chars += 1;
+            t.push(c);
+            if chars % 4096 == 0 {
+                check(&t, 255);
+                t.clear();
+            }
+        }
+    }
+    check(&t, 256);
+    assert_eq!((chars, classes.len()), (1112064, 19));
+    println!("{chars} Unicode scalars");
+    let mut seq = 0;
+    for &a in classes.values() {
+        for &b in classes.values() {
+            for &c in classes.values() {
+                for &d in classes.values() {
+                    t.clear();
+                    t.extend([a, b, c, d]);
+                    check(&t, 1);
+                    seq += 1;
+                }
+            }
+        }
+    }
+    println!("{seq} four-property sequences split every scalar");
+    let mut seed = 73361u32;
+    let mut next = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        seed as usize
+    };
+    let cases: Vec<_> = classes
+        .values()
+        .copied()
+        .chain("a\r\n👩\u{200d}💻 क्\u{300}🇵🇭".chars())
+        .collect();
+    for _ in 0..20000 {
+        t.clear();
+        for _ in 0..next() % 480 {
+            t.push(cases[next() % cases.len()]);
+        }
+        check(&t, 1 + next() % 256);
+    }
+    for n in 1..=256 {
+        check(&"🕺".repeat(n * 2 + 1), n);
+        check(&format!("{}\r\n", "x".repeat(n - 1)), n);
+    }
+    println!("20000 strings, all quotas on four-byte scalars and CRLF");
+    let h = k::first().unwrap();
+    let mut dst = [877; 8];
+    for code in 0..65536 {
+        let v = (code as u16).to_le_bytes();
+        let good = std::str::from_utf8(&v).is_ok();
+        assert_eq!(k::resume(&v, 0, 2, h, &mut dst).unwrap().ok, good);
+    }
+    for input in [
+        &b"\xed\xa0\x80"[..],
+        b"\xf4\x90\x80\x80",
+        b"\xe0\x80\x80",
+        b"\xf0\x80\x80\x80",
+        b"\xf0\x9f\x8e",
+    ] {
+        assert!(!k::resume(input, 0, 4, h, &mut dst).unwrap().ok);
+    }
+    for q in [0, 257, u32::MAX] {
+        assert!(!k::resume(b"a", 0, q, h, &mut dst).unwrap().ok)
+    }
+    assert!(k::resume(b"ab", u64::MAX, 2, h, &mut dst).is_err());
+    assert!(k::resume(b"a\xff", 0, 1, h, &mut dst).unwrap().ok);
+    assert!(!k::resume(b"a\xff", 0, 2, h, &mut dst).unwrap().ok);
+    assert!(!k::step_scalar(h, 0xd800).unwrap().ok);
+    assert!(!k::step_scalar(h, 0x110000).unwrap().ok);
+    for c in (0u8..128).map(|u| u as char) {
+        check(&format!("{}\r\n{c}", "\r\nabcdef".repeat(32)), 256);
+        check(&format!("{}{}", "\u{600}", c.to_string().repeat(66)), 1);
+        let mut state = k::step_scalar(h, 0x600).unwrap().history;
+        let t = c.to_string().repeat(16);
+        let mut offsets = [u64::MAX; 16];
+        let b = k::resume(t.as_bytes(), 0, 16, state, &mut offsets).unwrap();
+        let mut n = 0;
+        for i in 0..16 {
+            let step = k::step_scalar(state, c as u32).unwrap();
+            state = step.history;
+            if step.boundary {
+                assert_eq!(offsets[n], i);
+                n += 1
+            }
+        }
+        assert!(b.ok && b.history == state && b.written as usize == n);
+    }
+    // @ref LLP 0036#unicode-18-linker-rule — GB9c no longer needs an
+    // earlier consonant. Test the offsets independently of the Rust oracle.
+    for (text, expected) in [
+        ("\u{94d}क", &[0, 6][..]),
+        ("a\u{94d}क", &[0, 7]),
+        ("\u{94d}\u{308}क", &[0, 8]),
+        ("\u{94d}\u{94d}क", &[0, 9]),
+        ("a\u{308}क", &[0, 3, 6]),
+        ("\u{94d}aक", &[0, 3, 4, 7]),
+        ("\u{94d}\rक", &[0, 3, 4, 7]),
+    ] {
+        for q in 1..=text.chars().count() {
+            check(text, q);
+        }
+        let mut sample = [u64::MAX; 4];
+        let n = k::boundaries(text.as_bytes(), &mut sample).unwrap() as usize;
+        assert_eq!(&sample[..n], expected, "{text:?}");
+    }
+    println!("Unicode 18 linker joins, extensions and resets passed");
+    for c in (0u8..128).map(char::from) {
+        let mut text = c.to_string().repeat(17);
+        text.push_str("\r\n");
+        check(&text, 9);
+        check(&text, 19);
+    }
+    let prep = k::step_scalar(h, 0x600).unwrap().history;
+    let a = k::step_scalar(h, 97).unwrap();
+    let b = k::step_scalar(prep, 97).unwrap();
+    assert!(a.boundary && !b.boundary && a.history == b.history);
+    let high = 1u64 << 37;
+    assert!(k::resume(b"ab", high, 2, h, &mut dst).unwrap().ok);
+    assert_eq!(&dst[..2], &[high, high + 1]);
+    println!(
+        "65536 byte pairs, malformed sequences, invalid quotas and 64-bit offset extremes passed"
+    );
+}

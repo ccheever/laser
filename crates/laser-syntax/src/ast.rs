@@ -84,6 +84,21 @@ pub enum Item {
     Error(Span),
 }
 
+impl Item {
+    pub fn span(&self) -> Span {
+        match self {
+            Item::Use(d) => d.span,
+            Item::Record(d) => d.span,
+            Item::Sum(d) => d.span,
+            Item::TypeAlias(d) => d.span,
+            Item::Extern(d) => d.span,
+            Item::Const(d) => d.span,
+            Item::Fn(d) => d.span,
+            Item::Error(span) => *span,
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct UseDecl {
     pub path: Vec<String>,

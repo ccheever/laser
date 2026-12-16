@@ -1,0 +1,77 @@
+
+// @ref LLP 0038#left-to-right-paragraphs — entries 1..23 encode the
+// pinned class plus one. From 32 onward, each even/odd pair identifies
+// an opening and closing bracket with the same canonical close.
+fn left_decode(text: Slice[u8], i: u32) -> Scalar:
+	facets no_gc
+	if i<text.len:
+		let b=as_u32(text[i])
+		if b<128: return Scalar(code: b, size: 1)
+	return decode(text:, i:)
+
+fn left_entry(code: u32, data: Slice[u8]) -> u32:
+	facets no_gc
+	if code<128:
+		let pos=4352+code
+		if pos>=data.len: return 0
+		return as_u32(data[pos])
+	return class_entry(code:, data:)
+
+fn left_class(entry: u32) -> u32:
+	facets no_gc
+	if entry>=32: return BC_ON
+	if entry==0 or entry>23: return 31
+	return entry-1
+
+fn left_ok(c: u32) -> bool:
+	facets no_gc
+	return c==BC_L or c==BC_EN or c==BC_ES or c==BC_ET or c==BC_CS or c==BC_WS or c==BC_ON or c==BC_S
+
+record LeftInput:
+	bytes: u32
+	count: u32
+	mixed: u32
+
+// Empty rows request the compact predicate. Only this form may accept
+// a combining mark. A rejected Unicode probe includes the first failure
+// in its charge. ASCII is charged by whole chunks before the loan.
+@export_abi
+fn left_input(text, data: Slice[u8], budget: u32, edit rows: Slice[u32]) -> LeftInput:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=LeftInput(bytes: 0, count: 0, mixed: 1)
+	if budget>256 or text.len>1024: return bad
+	if rows.len!=0 and rows.len<budget: return bad
+	var at=0
+	var count=0
+	var mixed=0
+	for i in 0..<budget:
+		if at>=text.len: break
+		let s=left_decode(text:, i: at)
+		let size=s.size
+		if size==0: return bad
+		if size>text.len-at: return bad
+		if size>4: return bad
+		let c=left_class(entry: left_entry(code: s.code, data:))
+		if c==31: return bad
+		at+=size
+		count=i+1
+		if rows.len==0:
+			if c!=BC_NSM and not left_ok(c:): return LeftInput(bytes: at, count:, mixed: 1)
+		else:
+			if i>=rows.len: return bad
+			rows[i]=(s.code<<8)|c
+			if not left_ok(c:): mixed=1
+	return LeftInput(bytes: at, count:, mixed:)
+
+// An unmatched close changes nothing. A match discards the opener
+// and all intervening opens. Depth 64 suppresses all later restarts.
+fn left_close(stack: Slice[u8], depth, key: u32) -> u32:
+	facets no_gc, fuel
+	var slot=depth
+	for j in 0..<63:
+		if slot==0: break
+		slot=slot-1
+		if slot>=stack.len: return 65
+		if as_u32(stack[slot])==key: return slot
+	return depth

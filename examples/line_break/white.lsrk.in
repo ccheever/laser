@@ -1,0 +1,133 @@
+
+// @ref LLP 0038#whitespace-and-text-cells — the low word of
+// each decision is the tagged scalar or WS_DROP. The high word
+// ends its raw input span. Include dropped runs to preserve the
+// source cursor and inline edge order in the host.
+record WhiteRow:
+	lo: u64
+	hi: u64
+	style: u64
+	word: u32
+	mode: u32
+
+record WhiteJob:
+	start: u32
+	at: u32
+	segment: u32
+	visible: u32
+	previous: u32
+	adjacent: u32
+	last_space: u32
+
+record WhiteStep:
+	paid: u32
+	count: u32
+	fault: u32
+
+@export_abi
+fn white_clean(text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	var space=false
+	for i in 0..<text.len:
+		let b=as_u32(text[i])
+		if b==9 or b==10 or b==13 or (b==32 and space): return false
+		space=b==32
+	return true
+
+fn white_transparent(tag: u32, places: bool) -> bool:
+	facets no_gc
+	return tag==WS_EMPTY or tag==WS_PAINT or tag==WS_BIDI or (places and tag==WS_PLACE)
+
+fn white_next(rows: SlabView[WhiteRow], at: u32, places: bool) -> u32:
+	facets no_gc, fuel
+	for i in at..<rows.len:
+		let row=rows.at(i)
+		if not white_transparent(tag: row.word>>24, places:): return i
+	return rows.len
+
+// Only committed output contributes to adjacency. An empty inline
+// with a nonempty source is the placeholder for collapsed box text.
+fn white_finish(edit job: WhiteJob, rows: SlabView[WhiteRow], first: WhiteRow, word: u32, collapse, places: bool) -> u32:
+	facets no_gc, fuel
+	var value=word
+	if collapse:
+		let line=first.mode==WS_LINE
+		if job.segment!=0 or line:
+			// A public directional control can itself contain a
+			// newline. Reuse the next visible row across all such runs.
+			if job.visible<job.at:
+				let following=white_next(rows:, at: job.at, places:)
+				job.visible=following
+			var next=0
+			let pos=job.visible
+			if pos<rows.len:
+				let following=rows.at(pos)
+				next=following.word&SCR_SCALAR
+			if job.segment!=0 and (job.previous==0x200b or next==0x200b): return WS_DROP
+			if line and (job.previous==10 or next==10 or next==13): return WS_DROP
+		if job.adjacent!=0 and job.last_space==0: return WS_DROP
+		value=32
+	let tag=value>>24
+	let cp=value&SCR_SCALAR
+	job.last_space=0
+	if cp==32: job.last_space=1
+	if (tag==WS_EMPTY or tag==WS_PAINT) and first.lo<first.hi:
+		job.adjacent=1
+	else if not white_transparent(tag:, places:):
+		job.previous=cp
+		job.adjacent=0
+		if cp==32 and first.mode!=WS_KEEP: job.adjacent=1
+	return value
+
+// A charge buys a first row (including CRLF) or one probe in
+// an open run, even a failed probe. Edges within the run wait
+// for its decision. Resume with the same rows and place policy.
+@export_abi
+fn white_step(edit job: WhiteJob, rows: SlabView[WhiteRow], edge, credit: u32, places: bool, edit output: Slice[u64]) -> WhiteStep:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=WhiteStep(paid: 0, count: 0, fault: 1)
+	if output.len==0 or output.len>WS_BATCH or credit==0 or credit>256: return bad
+	if job.visible>rows.len or job.start>job.at or job.at>=rows.len or edge>rows.len or job.start>=edge: return bad
+	var step=WhiteStep(paid: 0, count: 0, fault: 0)
+	for unit in 0..<credit:
+		let base=job.start
+		let i=job.at
+		if base>=edge or step.count>=output.len: break
+		if base>=rows.len or i>=rows.len or base>i or unit>=256: return bad
+		let first=rows.at(base)
+		let row=rows.at(i)
+		if row.mode==0:
+			step.fault=2
+			break
+		let cp=row.word&SCR_SCALAR
+		var value=first.word
+		var collapse=true
+		step.paid=unit+1
+		if base==i:
+			job.at=i+1
+			job.segment=0
+			if cp==13:
+				let j=job.at
+				if j<rows.len:
+					let second=rows.at(j)
+					if (second.word&SCR_SCALAR)==10: job.at=j+1
+				value=(value&0xff000000)|10
+			let ch=value&SCR_SCALAR
+			if ch==10: job.segment=1
+			collapse=first.mode!=WS_KEEP and (ch==32 or ch==9 or (ch==10 and first.mode!=WS_LINE))
+			if collapse and job.at<rows.len: continue
+		else:
+			let line=cp==10 or cp==13
+			if first.mode==row.mode and (cp==32 or cp==9 or (line and first.mode!=WS_LINE)):
+				if line: job.segment=1
+				job.at=i+1
+				if job.at<rows.len: continue
+		let result=white_finish(edit job:, rows:, first:, word: value, collapse:, places:)
+		let n=step.count
+		if n>=output.len or n>=WS_BATCH: return bad
+		output[n]=(as_u64(job.at)<<32)|as_u64(result)
+		step.count=n+1
+		job.start=job.at
+	return step

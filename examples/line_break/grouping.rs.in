@@ -1,0 +1,148 @@
+// @ref LLP 0038#constructing-directional-runs — finish all visits
+// before lending the sequence scratch to the following resolver.
+use super::*;
+use crate::work::{PART, Work};
+use laser_line::{RunOrder, RunScan};
+
+pub(super) struct Groups {
+    active: Vec<u32>,
+    ends: Vec<u64>,
+    plan: alloc::vec::IntoIter<u64>,
+    pub seq: Vec<usize>,
+}
+
+impl Groups {
+    pub(super) async fn next(&mut self, restart: Option<C>, work: &mut Work) -> Option<(C, C)> {
+        let first = self.plan.next()?;
+        let sos = match first & 3 {
+            1 => L,
+            2 => R,
+            _ => panic!("missing sequence start"),
+        };
+        let strong = if first & 4 != 0 {
+            restart.unwrap_or(sos)
+        } else {
+            sos
+        };
+        self.seq.clear();
+        let mut item = first;
+        loop {
+            let run = (item >> 32) as usize;
+            let start = if run == 0 {
+                0
+            } else {
+                self.ends[run - 1] as u32 as usize
+            };
+            let end = self.ends[run] as u32 as usize;
+            assert!(start < end);
+            for part in self.active[start..end].chunks(PART) {
+                charge!(work);
+                self.seq.extend(part.iter().map(|&i| i as usize));
+            }
+            match item & 24 {
+                8 => return Some((L, strong)),
+                16 => return Some((R, strong)),
+                0 => item = self.plan.next().expect("unterminated sequence"),
+                _ => panic!("invalid sequence end"),
+            }
+        }
+    }
+}
+
+pub(super) async fn build(words: &mut [u64], base: u8, work: &mut Work) -> Groups {
+    // Reuse the old full-length run_at fill credits for active.
+    let mut active = crate::work::filled(work, 0u32, words.len()).await;
+    let mut scan = RunScan::default();
+    while (scan.at as usize) < words.len() {
+        let paid = if work.sequence_room() == 0 {
+            charge!(work);
+            1
+        } else {
+            0
+        };
+        let budget = work.sequence_room() + paid;
+        let next = laser_line::active_indices(&[scan], words, &mut active, budget)
+            .expect("active index buffers");
+        let used = next
+            .at
+            .checked_sub(scan.at)
+            .expect("monotone active cursor");
+        assert!(
+            (1..=budget).contains(&used)
+                && next.count <= next.at
+                && next.at as usize <= words.len()
+        );
+        assert!(!work.due_chunk((used - paid) as usize));
+        scan = next;
+    }
+    active.truncate(scan.count as usize);
+    let mut ends = Vec::with_capacity(active.len());
+    let mut scan = RunScan::default();
+    while (scan.at as usize) < active.len() {
+        let paid = if work.sequence_room() == 0 {
+            charge!(work);
+            1
+        } else {
+            0
+        };
+        let budget = work.sequence_room() + paid;
+        // Each paid scalar can open at most one new run.
+        let end = active
+            .len()
+            .min((scan.at as usize).saturating_add(budget as usize));
+        ends.resize(end, 0);
+        let next = laser_line::level_runs(&[scan], words, &active, &mut ends, budget)
+            .expect("level run buffers");
+        let used = next.at.checked_sub(scan.at).expect("monotone run cursor");
+        assert!((1..=budget).contains(&used) && next.count <= next.at && next.at as usize == end);
+        assert!(!work.due_chunk((used - paid) as usize));
+        scan = next;
+    }
+    ends.truncate(scan.count as usize);
+    let mut plan = crate::work::filled(work, 0u64, ends.len()).await;
+    let mut order = RunOrder {
+        next: u32::MAX,
+        ..RunOrder::default()
+    };
+    while (order.at as usize) < ends.len() || order.next != u32::MAX {
+        let paid = if work.sequence_room() == 0 {
+            charge!(work);
+            1
+        } else {
+            0
+        };
+        let budget = work.sequence_room() + paid;
+        let next = laser_line::order_runs(
+            &[order],
+            words,
+            &active,
+            &mut ends,
+            &mut plan,
+            base.into(),
+            budget,
+        )
+        .expect("run order buffers");
+        assert!((1..=budget).contains(&next.paid));
+        assert!(next.at as usize <= ends.len() && next.count as usize <= plan.len());
+        assert_eq!(
+            u64::from(next.at) + u64::from(next.count),
+            u64::from(order.at) + u64::from(order.count) + u64::from(next.paid)
+        );
+        assert!(!work.due_chunk((next.paid - paid) as usize));
+        order = next;
+    }
+    assert_eq!(order.count as usize, plan.len());
+    Groups {
+        seq: Vec::with_capacity(active.len()),
+        active,
+        ends,
+        plan: plan.into_iter(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    include!("grouping_tests.rs.in");
+}
+include!("batch.rs.in");

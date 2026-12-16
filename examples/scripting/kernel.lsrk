@@ -1,0 +1,13 @@
+@export_abi
+pub fn count_byte(data: Slice[u8], needle: u32) -> u32:
+	facets no_gc, fuel
+	requires needle<256
+	var count: u32=0
+	for i in 0..<data.len:
+		count+=as_u32(as_u32(data[i])==needle)
+	return count
+
+@export_abi
+pub fn field_bits(value: u32) -> u32:
+	facets no_gc
+	return 32-clz32(value)

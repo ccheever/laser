@@ -1,0 +1,157 @@
+--- a/text/engine/src/lines/paint.rs
++++ b/text/engine/src/lines/paint.rs
+@@ -5,6 +5,9 @@
+ use crate::no_std_prelude::*;
+ use crate::shaping::{Edges, IsolatedShape, LineSource};
+ use core::ops::Range;
++mod emission {
++    include!("../emission.rs.in");
++}
+ mod alignment;
+ mod ends;
+ pub(super) mod fast;
+@@ -86,6 +89,7 @@
+         inline: f64,
+         font: FontId,
+         expansion: f64,
++        gap_after: f64,
+         range_end: Option<f64>,
+     },
+ }
+@@ -336,7 +340,9 @@
+             }
+         }
+         while budget.charge(1) {
+-            for _ in 0..STEPS_PER_CHARGE {
++            let mut remaining = STEPS_PER_CHARGE;
++            while remaining != 0 {
++                remaining -= 1;
+                 #[cfg(test)]
+                 {
+                     self.steps += 1;
+@@ -344,7 +350,7 @@
+                 if self.find_ends(p) {
+                     continue;
+                 }
+-                match self.step(p, shaper) {
++                match self.step_batch(p, shaper, &mut remaining) {
+                     Poll::Ready(true) => return Poll::Ready(self.finish(p)),
+                     Poll::Ready(false) => (),
+                     Poll::Pending => return Poll::Pending,
+@@ -354,8 +360,19 @@
+         Poll::Pending
+     }
+
+-    /// Each step visits one cell, glyph, or visual-order entry, or starts a shaping request.
++    #[cfg(test)]
+     fn step(&mut self, p: PreparedRef<'_>, shaper: &mut dyn Shaper) -> Poll<bool> {
++        self.step_batch(p, shaper, &mut 0)
++    }
++
++    // @ref LLP 0038#general-glyph-emission — one step is already charged.
++    // Only the glyph phase may consume more, never beyond the current credit.
++    fn step_batch(
++        &mut self,
++        p: PreparedRef<'_>,
++        shaper: &mut dyn Shaper,
++        remaining: &mut usize,
++    ) -> Poll<bool> {
+         #[cfg(test)]
+         if matches!(
+             self.phase,
+@@ -639,28 +656,30 @@
+                 inline,
+                 font,
+                 expansion,
++                gap_after,
+                 range_end,
+             } => {
+-                if let Some(mut glyph) = glyphs.next() {
+-                    let advance = f64::from(glyph.advance);
+-                    let origin = unit(*inline, Rounding::Trunc);
+-                    let end = *inline + advance + *expansion;
+-                    if glyphs.len() == 0 && (*expansion != 0. || range_end.is_some()) {
+-                        let end = range_end.unwrap_or(end);
+-                        glyph.advance = (unit(end, Rounding::Trunc) - origin).to_f64() as f32;
++                if glyphs.len() == 0 {
++                    // Preserve the separate exhaustion step, even across polls.
++                    self.pen_gap = *gap_after;
++                    self.phase = Phase::Emit;
++                } else {
++                    let output = emission::SlotOutput {
++                        glyphs,
++                        source,
++                        font: *font,
++                        baseline: *baseline,
++                        expansion: *expansion,
++                        edge: *range_end,
++                    };
++                    let n = output.append(
++                        &mut self.glyphs, inline, gap_after, self.x, *remaining + 1,
++                    );
++                    *remaining -= n - 1;
++                    #[cfg(test)]
++                    {
++                        self.steps += n - 1;
+                     }
+-                    self.glyphs.push(PlacedGlyph {
+-                        glyph,
+-                        source: source.clone(),
+-                        font: *font,
+-                        inline: origin,
+-                        baseline: *baseline,
+-                    });
+-                    *inline += advance;
+-                } else {
+-                    let last = self.glyphs.last().expect("emitted glyph");
+-                    self.pen_gap = self.x - last.inline.to_f64() - f64::from(last.glyph.advance);
+-                    self.phase = Phase::Emit;
+                 }
+             }
+         }
+@@ -957,19 +976,10 @@
+             let leading_count = (self.first..self.leading_end)
+                 .filter(|&i| self.justifiable_space(p, i))
+                 .count();
+-            let leading = if self.leading_end < self.fit_end {
+-                self.leading_width + self.share * leading_count as f64
+-            } else {
+-                0.
+-            };
+-            let other = self.available - leading;
+-            let widths = if base == 1 {
+-                [other, leading]
+-            } else {
+-                [leading, other]
+-            };
+-            let [first, last] = widths.map(|v| unit(v, Rounding::Ceil).to_f64());
+-            self.justification_edges = Some([self.x + first, self.x + first + last]);
++            self.justification_edges = Some(emission::edges(
++                self.x, self.available, self.leading_width, self.share, leading_count,
++                self.leading_end < self.fit_end, base == 1,
++            ));
+         }
+         self.phase = Phase::Visual(
+             bidi::VisualOrder::new(
+@@ -1139,9 +1149,10 @@
+             if let Some(end) = self.hyphen_end {
+                 let h_idx = p.flow.index(end) - 1;
+                 let hyphen = p.flow.cells[h_idx];
+-                if p.flow.cells[i].byte() < hyphen.byte() {
+-                    slot.source_end = slot.source_end.min(p.flow.source_start(h_idx));
+-                }
++                slot.source_end = emission::clip(
++                    p.flow.cells[i].byte(), hyphen.byte(), p.flow.source_start(h_idx),
++                    slot.source_end,
++                );
+             }
+             Phase::EmitGlyphs {
+                 glyphs: core::mem::take(&mut slot.glyphs).into_iter(),
+@@ -1150,6 +1161,7 @@
+                 inline,
+                 font: slot.font,
+                 expansion,
++                gap_after: 0.,
+                 range_end,
+             }
+         };

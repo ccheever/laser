@@ -1,0 +1,615 @@
+// @ref LLP 0038#state-and-lookahead — Exact3's resolved line-break tokens.
+// A token is a class (zero for absent), plus properties of the original
+// scalar. Rust retains byte offsets and exact characters at edit checkpoints.
+const CLASS: u32=63
+const ZWJ_END: u32=64
+const EAST: u32=128
+const OPEN_QUOTE: u32=256
+const CLOSE_QUOTE: u32=512
+const DOTTED: u32=1024
+const UNASSIGNED_PICT: u32=2048
+
+// Summary after consuming a token. Low six bits hold the non-space class.
+// ALLOW describes the boundary BEFORE that same token and is not history.
+const INITIAL_QUOTE: u32=64
+const NUMERIC: u32=128
+const NUMERIC_CLOSE: u32=256
+const RI_ODD: u32=512
+const HISTORY: u32=1023
+const ALLOW: u32=4096
+
+fn mandatory(c: u32) -> bool:
+	facets no_gc
+	return c==BK or c==CR or c==LF or c==NL
+
+fn letter(c: u32) -> bool:
+	facets no_gc
+	return c==AL or c==HL
+
+fn aksara(t: u32) -> bool:
+	facets no_gc
+	let c=t&CLASS
+	return c==AK or c==AS or (t&DOTTED)!=0
+
+fn hangul(c: u32) -> bool:
+	facets no_gc
+	return c==JL or c==JV or c==JT or c==H2 or c==H3
+
+fn prefix(c: u32) -> bool:
+	facets no_gc
+	return c==0 or mandatory(c:) or c==OP or c==QU or c==GL or c==SP or c==ZW
+
+fn closing_context(c: u32) -> bool:
+	facets no_gc
+	if c==0 or mandatory(c:): return true
+	if c==SP or c==GL or c==WJ or c==CL or c==QU: return true
+	return c==CP or c==EX or c==IS or c==SY or c==ZW
+
+// transition handles spaces before either non-space helper runs.
+fn advance_nonspace(last, flags, t: u32) -> u32:
+	facets no_gc
+	let c=t&CLASS
+	var result_flags=c
+	if (t&OPEN_QUOTE)!=0 and prefix(c: last&CLASS):
+		result_flags=result_flags|INITIAL_QUOTE
+	if (flags&NUMERIC)!=0 and (c==CL or c==CP):
+		result_flags=result_flags|NUMERIC_CLOSE
+	if c==NU or ((flags&NUMERIC)!=0 and (c==SY or c==IS)):
+		result_flags=result_flags|NUMERIC
+	if c==RI and (flags&RI_ODD)==0:
+		result_flags=result_flags|RI_ODD
+	return result_flags
+
+fn allows_nonspace(earlier, last, flags, right, following, third: u32) -> bool:
+	facets no_gc
+	let a=last&CLASS
+	let b=right&CLASS
+	let p=earlier&CLASS
+	let n=following&CLASS
+	let nonspace=flags&CLASS
+	if a==0 or (a==CR and b==LF): return false
+	if mandatory(c: a): return true
+	if mandatory(c: b) or b==ZW: return false
+	if nonspace==ZW: return true
+	if (last&ZWJ_END)!=0 or a==WJ or b==WJ or a==GL: return false
+	if b==GL and a!=SP and a!=HY and a!=HH: return false
+	if b==CL or b==CP or b==EX or b==SY: return false
+	if nonspace==OP or (flags&INITIAL_QUOTE)!=0: return false
+	if b==QU and (right&CLOSE_QUOTE)!=0 and closing_context(c: n): return false
+	if a==SP and b==IS and n==NU: return true
+	if b==IS or ((nonspace==CL or nonspace==CP) and b==NS): return false
+	if nonspace==B2 and b==B2: return false
+	if a==SP: return true
+	if b==QU and ((right&OPEN_QUOTE)==0 or (last&EAST)==0 or (following&EAST)==0): return false
+	if a==QU and ((last&CLOSE_QUOTE)==0 or (right&EAST)==0 or (earlier&EAST)==0): return false
+	if a==CB or b==CB: return true
+	if (a==HY or a==HH) and letter(c: b):
+		if p==0 or mandatory(c: p) or p==SP or p==ZW or p==CB or p==GL: return false
+	if b==BA or b==HH or b==HY or b==NS or b==IN or a==BB: return false
+	if p==HL and (a==HY or a==HH) and b!=HL: return false
+	if a==SY and b==HL: return false
+	if letter(c: a) and (b==NU or b==PR or b==PO or letter(c: b)): return false
+	if (a==NU or a==PR or a==PO) and letter(c: b): return false
+	if a==PR and (b==ID or b==EB or b==EM): return false
+	if (a==ID or a==EB or a==EM) and b==PO: return false
+	if (flags&(NUMERIC|NUMERIC_CLOSE))!=0 and (b==PO or b==PR): return false
+	if b==NU and ((flags&NUMERIC)!=0 or a==HY or a==IS or a==PO or a==PR): return false
+	if (a==PO or a==PR) and b==OP and (n==NU or (n==IS and (third&CLASS)==NU)): return false
+	if a==JL and (b==JL or b==JV or b==H2 or b==H3): return false
+	if (a==JV or a==H2) and (b==JV or b==JT): return false
+	if (a==JT or a==H3) and b==JT: return false
+	if (b==PO and hangul(c: a)) or (a==PR and hangul(c: b)): return false
+	if a==AP and aksara(t: right): return false
+	if aksara(t: last) and (b==VF or b==VI): return false
+	if a==VI and aksara(t: earlier) and (b==AK or (right&DOTTED)!=0): return false
+	if aksara(t: last) and aksara(t: right) and n==VF: return false
+	if a==IS and letter(c: b): return false
+	if (letter(c: a) or a==NU) and b==OP and (right&EAST)==0: return false
+	if a==CP and (last&EAST)==0 and (letter(c: b) or b==NU): return false
+	if (flags&RI_ODD)!=0 and b==RI: return false
+	return not (b==EM and (a==EB or (last&UNASSIGNED_PICT)!=0))
+
+// @ref LLP 0038#fast-transitions — the word encodes both the break
+// decision and the next history. Only mandatory breaks precede a space.
+fn transition(earlier, last, flags, right, following, third: u32) -> u32:
+	facets no_gc
+	// A plain zero-width space starts its own history. An ordinary
+	// space carries the previous class and initial quote through.
+	if (right&CLASS)==SP or right==ZW:
+		var kept=flags&(CLASS|INITIAL_QUOTE)
+		if right==ZW: kept=ZW
+		if mandatory(c: last&CLASS): return kept|ALLOW
+		return kept
+	// Check whole descriptors. A final joiner or opening quote can change
+	// the result. Matching letter history excludes exceptions across spaces.
+	if letter(c: right):
+		if flags==right:
+			if last==right: return right
+			if last==SP: return right|ALLOW
+		if last==ZW and flags==ZW: return right|ALLOW
+	// @ref LLP 0038#repeated-tokens-and-spaces — two identical
+	// descriptors can still join when dotted circles precede a virama.
+	if last==right and (right&(ZWJ_END|OPEN_QUOTE|DOTTED))==0:
+		let b=right&CLASS
+		if (flags&(CLASS|INITIAL_QUOTE))==b:
+			if b==ID or b==H2 or b==H3 or b==EB: return b|ALLOW
+			if b==RI:
+				if (flags&RI_ODD)!=0: return RI
+				return RI|RI_ODD|ALLOW
+			if b==NU and (flags&NUMERIC)!=0: return NU|NUMERIC
+	// A plain space before these classes permits a break unless
+	// opening punctuation or an initial quote reaches across the gap.
+	if last==SP and (flags&INITIAL_QUOTE)==0 and (flags&CLASS)!=OP and (right&OPEN_QUOTE)==0:
+		let b=right&CLASS
+		if b==AL or b==HL or b==ID or b==EB or b==EM: return b|ALLOW
+		if b==H2 or b==H3 or b==JL or b==JV or b==JT: return b|ALLOW
+		if b==AK or b==AS or b==PR or b==PO: return b|ALLOW
+	let after=advance_nonspace(last:, flags:, t: right)
+	if allows_nonspace(earlier:, last:, flags:, right:, following:, third:): return after|ALLOW
+	return after
+
+// @ref LLP 0038#rolling-lookahead — the first two descriptors arrive by
+// value. Each slot supplies the token two positions ahead (zero at EOF)
+// and receives exactly one decision. No indexed lookahead or short window.
+@export_abi
+fn decide(before, previous, summary, first, second: u32, edit words: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	ensures result==words.len
+	var earlier=before
+	var last=previous
+	var flags=summary
+	var right=first
+	var following=second
+	for i in 0..<words.len:
+		let third=words[i]
+		let decision=transition(earlier:, last:, flags:, right:, following:, third:)
+		flags=decision&HISTORY
+		words[i]=decision
+		earlier=last
+		last=right
+		right=following
+		following=third
+	return words.len
+
+// @ref LLP 0038#resolving-tokens-across-windows — classes are one-based.
+// The host supplies Mn/Mc for SA and strictness for CJ in the same bit.
+// Output zero class attaches to the preceding token, including across calls.
+// An unattached mark becomes AL with a replacement character (LB10).
+const CONTEXT: u32=128
+const REPLACE: u32=128
+
+fn token_action(prior, word: u32) -> u32:
+	facets no_gc
+	let raw=word&CLASS
+	if raw==AI or raw==SG or raw==XX: return AL
+	if raw==CJ:
+		if (word&CONTEXT)!=0: return NS
+		return ID
+	if raw==SA and (word&CONTEXT)==0: return AL
+	if raw!=SA and raw!=CM and raw!=ZWJ: return raw
+	var flag: u32=0
+	if raw==ZWJ: flag=ZWJ_END
+	if prior!=0 and prior!=SP and prior!=ZW and not mandatory(c: prior): return flag
+	return AL|REPLACE|flag
+
+@export_abi
+fn resolve(previous: u32, edit words: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	ensures result==words.len
+	var prior=previous
+	for i in 0..<words.len:
+		let action=token_action(prior:, word: words[i])
+		words[i]=action
+		if (action&CLASS)!=0: prior=action&CLASS
+	return words.len
+
+// @ref LLP 0038#css-break-kinds — raw scalar classes and resolved tokens
+// can differ. Only a raw zero on the right means end of text.
+// The generator shares result codes, policy and context with the host.
+fn css_word(c: u32) -> bool:
+	facets no_gc
+	return letter(c:) or c==AI or c==NU or c==ID or c==CJ or hangul(c:) or c==SA
+
+fn ascii_alnum(ch: u32) -> bool:
+	facets no_gc
+	return (48<=ch and ch<=57) or (65<=ch and ch<=90) or (97<=ch and ch<=122)
+
+const AFTER_TAB: u32=4
+const AFTER_ALNUM: u32=8
+const LEFT_CJK: u32=16
+const RIGHT_WIDE: u32=32
+
+fn css_soft(a, b, last, right, before, after, policy, context: u32) -> bool:
+	facets no_gc
+	let space=before==32 or before==9
+	if (policy&ANYWHERE)!=0 or ((policy&BREAK_SPACES)!=0 and space): return true
+	if after==32 or after==9 or (before==0xad and after==0xad): return false
+	if space or before==0xad: return true
+	let split=(policy&BREAK_ALL)!=0
+	if a==SA and b==SA and not split: return (context&DICTIONARY)!=0
+	if (policy&(KEEP_ALL|BREAK_ALL))!=0 and css_word(c: last) and css_word(c: b): return split
+	if (last==HY or last==HH) and (context&AFTER_TAB)!=0 and letter(c: right): return false
+	if (policy&TAILORED)!=0:
+		let loose=(policy&LOOSE)!=0
+		let cjk=(context&LEFT_CJK)!=0
+		// 〜 ゠ and the two hyphens ‐ –
+		if after==0x301c or after==0x30a0: return cjk and (policy&STRICT)==0
+		if after==0x2010 or after==0x2013: return loose and (a==ID or (split and css_word(c: a)))
+		// Iteration marks 々 〻 ゝ ゞ ヽ ヾ
+		if after==0x3005 or after==0x303b or after==0x309d or after==0x309e or after==0x30fd or after==0x30fe: return loose
+		// ・ ： ； ･ ‼ ⁇ ⁈ ⁉ ！ ？
+		if after==0x30fb or after==0xff1a or after==0xff1b or after==0xff65: return loose and cjk
+		if after==0x203c or (0x2047<=after and after<=0x2049) or after==0xff01 or after==0xff1f: return loose and cjk
+		if a==IN and b==IN: return loose
+		if b==PO and (context&RIGHT_WIDE)!=0: return loose and cjk
+	if before==47 and ascii_alnum(ch: after): return false
+	if after==62 and 33<=before and before<=126 and not ascii_alnum(ch: before): return false
+	if before==45 and 48<=after and after<=57: return (context&AFTER_ALNUM)!=0
+	return (context&UAX)!=0
+
+@export_abi
+fn tailor(a, b, last, right, before, after, policy, context: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	ensures result<=4
+	if mandatory(c: a): return FORCED_BREAK
+	if b==0: return END_BREAK
+	if (policy&NO_WRAP)!=0 or mandatory(c: b): return SKIP_BREAK
+	if css_soft(a:, b:, last:, right:, before:, after:, policy:, context:): return SOFT_BREAK
+	if (policy&EMERGENCY)!=0: return EMERGENCY_BREAK
+	return SKIP_BREAK
+
+// @ref LLP 0038#paint-positions — prior describes the caller's saved place
+// and the last visible cell. The result is a single action for this cell.
+@export_abi
+fn project_cell(prior, cell: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	ensures result<=3
+	let pending=(prior&PENDING_PLACE)!=0
+	if (cell&PLACE)!=0:
+		if pending: return OMIT_CELL
+		return SAVE_PLACE
+	if (cell&EMPTY_BOX)!=0: return OMIT_CELL
+	if not pending or (prior&BLANK)==0: return COPY_CELL
+	if (prior&PRE_WRAP)!=0 and (cell&BLANK)!=0: return HANG_SPACE
+	if (prior&(PRE_WRAP|PRESERVE_EACH))!=0 and (cell&(NEWLINE|BEFORE_NEWLINE))==(NEWLINE|BEFORE_NEWLINE):
+		return HANG_SPACE
+	return COPY_CELL
+
+// Only literal spaces can continue a run here. A tab starts text.
+@export_abi
+fn follow_text(prior, cell: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	ensures result<=1
+	if (cell&TEXT_NEWLINE)!=0: return 0
+	if prior!=0 or (cell&LITERAL_SPACE)==0 or (cell&DECORATED)!=0: return 1
+	return 0
+
+// The first qualifying place after an empty inline owns the middle
+// position. A separated group can require a break on the left as well.
+@export_abi
+fn gap_cell(prior, cell, kind, flags: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let state=prior&(SEEN_PLACE|SEEN_EMPTY|MARKED|SPLIT_GROUP)
+	if (cell&PLACE)==0: return state|SEEN_EMPTY
+	if (state&SEEN_EMPTY)==0 or (state&MARKED)!=0: return state|SEEN_PLACE
+	if (state&SEEN_PLACE)==0: return state|SEEN_PLACE|MARKED
+	if kind==SOFT_BREAK and (flags&SEPARATED)!=0: return state|MARKED|SPLIT_GROUP
+	return state
+
+@export_abi
+fn restore_gap(kind, gap, flags: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	ensures result>=1
+	ensures result<=6
+	if kind==FORCED_BREAK: return LEFT_ONLY
+	if (flags&BOTH_SIDES)==0 or (flags&LEFT_EXISTS)==0 or (gap&SEEN_PLACE)==0: return RIGHT_ONLY
+	if kind==END_BREAK and (flags&LEFT_WRAPS)==0: return RIGHT_ONLY
+	if (gap&MARKED)==0: return LEFT_RIGHT
+	let spaces=CHECK_SPACES|FOLLOWS_TEXT|LEFT_PRESERVED_SPACE|RIGHT_SPACE
+	let between=(flags&spaces)==spaces and ((flags&OPENS_INLINE)==0 or (flags&RESUMES_OUTER)!=0)
+	let split=(gap&SPLIT_GROUP)!=0
+	if (kind==SOFT_BREAK or (flags&KEEP_END)==0) and not between:
+		if split: return LEFT_MARK
+		return MARK_ONLY
+	if (kind==SOFT_BREAK or kind==END_BREAK) and not split: return MARK_RIGHT
+	return LEFT_RIGHT
+
+// @ref LLP 0038#language-runs — valid UTF-8 disambiguates the last
+// three or four bytes. The build writes one mask per prefix in each
+// range, with zero masks for gaps. Other prefixes have no page.
+fn sa_member(tail: u32) -> bool:
+	facets no_gc
+	let masks=SA_MASKS
+	let pos=sa_page(tail:)<<3
+	if masks.len<8: return false
+	if pos>masks.len-8: return false
+	let mask=masks.read_u64_le(pos)
+	return ((mask>>as_u64(tail&63))&1)!=0
+
+// @ref LLP 0038#language-runs — the host lends a nonempty, paid,
+// scalar-aligned UTF-8 span. Only the dictionary bit survives a refill.
+// Exact3's pinned SA scalars have three or four bytes. A three-byte
+// prefix starts with a lead byte so it cannot alias a four-byte suffix.
+fn contains_sa(text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<text.len:
+		let lead=as_u32(text[i])
+		if lead!=0xe0 and lead!=0xe1 and lead!=0xea and lead!=0xf0: continue
+		if text.len-i<3: return false
+		var tail=(lead<<16)|(as_u32(text[i+1])<<8)|as_u32(text[i+2])
+		if lead==0xf0:
+			if text.len-i<4: return false
+			tail=(tail<<8)|as_u32(text[i+3])
+		if sa_member(tail:): return true
+	return false
+
+@export_abi
+fn dictionary_step(text: Slice[u8], prior, lang, following, eof: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	ensures result<=3
+	let need=prior==SA_PENDING or contains_sa(text:)
+	if eof==0 and lang==following:
+		if need: return SA_PENDING
+		return SA_CLEAR
+	if need: return ASK_DICTIONARY
+	return SKIP_DICTIONARY
+
+// @ref LLP 0038#returning-to-paragraph-bytes — a provider may repeat
+// offsets, skip cells or supply an interior byte. Find the first visible
+// start at or after the byte. The optional dense index has the same rule.
+fn projected_cell(rows: Slice[u64], dense: Slice[u32], byte: u64) -> u32:
+	facets no_gc, fuel
+	if dense.len!=0:
+		if byte>=as_u64(dense.len): return rows.len
+		let i=as_u32(byte)
+		if i>=dense.len: return rows.len
+		return dense[i]
+	// Keep base+width <= rows.len. Each step removes half the
+	// candidates, independent of the comparison result. The high
+	// endpoint can be the answer even after the last comparison.
+	var base: u32=0
+	var width=rows.len
+	for step in 0..<32:
+		if width<=1: break
+		let half=width>>1
+		let mid=base+%half
+		if mid>=rows.len: return rows.len
+		if (rows[mid]>>32)<byte: base=mid
+		width=width-%half
+	if base>=rows.len: return rows.len
+	if (rows[base]>>32)<byte: return base+1
+	return base
+
+// @ref LLP 0038#returning-to-paragraph-bytes — only cell starts fit
+// the two 32-bit halves. The paragraph end and incoming offsets are wide.
+@export_abi
+fn restore_offsets(rows: Slice[u64], dense: Slice[u32], end: u64, edit offsets: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	ensures result==offsets.len
+	for i in 0..<offsets.len:
+		let at=projected_cell(rows:, dense:, byte: offsets[i])
+		if at<rows.len:
+			offsets[i]=rows[at]&4294967295
+		else:
+			offsets[i]=end
+	return offsets.len
+
+// @ref LLP 0038#returning-to-paragraph-bytes — the terminal copy must
+// resume from the final lookahead, even when a forced break precedes it.
+@export_abi
+fn terminal(present: u32, last, end: u64) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	ensures result<=2
+	if present==0: return FROM_ENTRY
+	if last<end: return FROM_LOOKAHEAD
+	return ALREADY_COMPLETE
+
+// @ref LLP 0038#paint-windows — one bit per cell, low bit first.
+// The carry means we still need the first place since the last
+// visible cell. Text generates a carry (1+1), an empty box passes
+// it along (1+0), and a place records it in the sum (0+0).
+@export_abi
+fn project_events(places, empty, pending: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	// XOR keeps the complements explicit in CheckIr. Unary ~ becomes opaque.
+	let visible=(places|empty)^0xffffffff
+	let sum=(places^0xffffffff)+%visible+%as_u32(pending==0)
+	return visible|(sum&places)
+
+// @ref LLP 0038#paid-gap-windows — low bits hold the state. Higher
+// bits select at most one place within this paid window. Only a first
+// place, first empty, and first subsequent place can change the state.
+@export_abi
+fn gap_window(prior, places, empty, kind, flags: u32) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	var state=prior
+	// For disjoint masks, negation clears earlier places, keeps later
+	// places, and gives zero if there is no empty box.
+	let tail=places&(0-%empty)
+	if tail!=places: state=gap_cell(prior: state, cell: PLACE, kind:, flags:)
+	if empty!=0: state=gap_cell(prior: state, cell: EMPTY_BOX, kind:, flags:)
+	if tail!=0: state=gap_cell(prior: state, cell: PLACE, kind:, flags:)
+	if ((prior^state)&MARKED)==0: return as_u64(state)
+	var candidates=tail
+	if (prior&SEEN_EMPTY)!=0: candidates=places
+	let first=candidates&(0-%candidates)
+	return (as_u64(first)<<4)|as_u64(state)
+
+// @ref LLP 0038#direct-tokens — zero and high bits are never queried.
+// Only these raw classes can need replacement, attachment or context.
+@export_abi
+fn special_classes() -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	let one=as_u64(1)
+	let aliases=(one<<as_u64(AI))|(one<<as_u64(SG))|(one<<as_u64(XX))
+	let dependent=(one<<as_u64(SA))|(one<<as_u64(CJ))
+	return aliases|dependent|(one<<as_u64(CM))|(one<<as_u64(ZWJ))
+
+// @ref LLP 0036#one-call-per-string — use the same strict UTF-8 rules.
+record Scalar:
+	code: u32
+	size: u32
+
+// Reject malformed, overlong, surrogate and out-of-range sequences.
+fn decode(text: Slice[u8], i: u32) -> Scalar:
+	facets no_gc
+	let bad=Scalar(code: 0, size: 0)
+	if i>=text.len: return bad
+	let a=as_u32(text[i])
+	if a<128: return Scalar(code: a, size: 1)
+	if a<194 or a>244 or text.len-i<2: return bad
+	let b=as_u32(text[i+1])
+	if (b&192)!=128: return bad
+	if a<224: return Scalar(code: ((a&31)<<6)|(b&63), size: 2)
+	if text.len-i<3: return bad
+	let c=as_u32(text[i+2])
+	if (c&192)!=128: return bad
+	let tail=((b&63)<<6)|(c&63)
+	if a<240:
+		let cp=((a&15)<<12)|tail
+		if cp<2048 or (cp>=55296 and cp<=57343): return bad
+		return Scalar(code: cp, size: 3)
+	if text.len-i<4: return bad
+	let d=as_u32(text[i+3])
+	if (d&192)!=128: return bad
+	let cp=((a&7)<<18)|(tail<<6)|(d&63)
+	if cp<65536 or cp>1114111: return bad
+	return Scalar(code: cp, size: 4)
+
+// @ref LLP 0038#classifying-the-input — CSS and K share a read-only
+// table generated from the pinned Unicode classes and SA mark flags.
+fn class_entry(code: u32, data: Slice[u8]) -> u32:
+	facets no_gc
+	let block=code>>8
+	if block>=4352: return 0
+	if data.len<4352: return 0
+	let page=as_u32(data[block])
+	let slot=(page<<8)|(code&255)
+	if slot>=65536: return 0
+	let index=4352+slot
+	if index>=data.len: return 0
+	return as_u32(data[index])
+
+// Bit 6 belongs to the table, never a token descriptor. CONTEXT is
+// overloaded only for mutually exclusive classes.
+const CJK_SCRIPT: u32=64
+
+fn valid_entry(entry: u32) -> bool:
+	facets no_gc
+	let raw=entry&CLASS
+	if raw==0 or raw>ZWJ: return false
+	return (entry&CONTEXT)==0 or raw==SA or raw==PO
+
+// Each row contains the ordinary action, an optional strict alternative
+// and the original scalar. Both CJ outcomes accept subsequent attachments.
+// Process only the requested prefix, with a loan of at most 256 bytes.
+// On invalid input discard the entire prefix, even if some rows were written.
+@export_abi
+fn scan_classes(previous: u32, text, data: Slice[u8], edit rows: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	ensures result<=rows.len
+	if text.len>256: return 0
+	var prior=previous
+	var i: u32=0
+	for j in 0..<rows.len:
+		if i>=text.len: return j
+		let scalar=decode(text:, i:)
+		let size=scalar.size
+		if size==0: return 0
+		if size>text.len-i: return 0
+		if size>4: return 0
+		i+=size
+		let entry=class_entry(code: scalar.code, data:)
+		if not valid_entry(entry:): return 0
+		let action=token_action(prior:, word: entry)
+		var strict: u32=0
+		if (entry&CLASS)==CJ: strict=token_action(prior:, word: entry|CONTEXT)
+		rows[j]=as_u64(action)|(as_u64(strict)<<8)|(as_u64(scalar.code)<<16)
+		if (action&CLASS)!=0: prior=action&CLASS
+	return rows.len
+
+// @ref LLP 0038#walking-cluster-boundaries — charge a cluster first,
+// then each token strictly before it. A token at the boundary is peeked,
+// never consumed, even if we save both edit states. A charged cluster
+// can outlive this call when several tokens precede the same boundary.
+@export_abi
+fn walk_clusters(before, previous, cursor, credit: u32, starts: Slice[u64], facts: Slice[u32], edit cuts: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if credit==0 or credit>WALK_LIMIT: return 0
+	if cuts.len==0 or cuts.len>WALK_LIMIT: return 0
+	// The caller pads descriptor lookahead with absent tokens at EOF.
+	if facts.len<WALK_LIMIT+3: return 0
+	var earlier=before
+	var last=previous
+	var flags=cursor&HISTORY
+	var waiting=(cursor&WALK_WAITING)!=0
+	var i: u32=0
+	var j: u32=0
+	var peek: u32=0
+	for step in 0..<credit:
+		if j>=cuts.len: break
+		let byte=cuts[j]
+		if i>=WALK_LIMIT: return 0
+		if waiting:
+			if i>=starts.len: return 0
+			if starts[i]>=byte: return 0
+			if peek==0:
+				peek=transition(earlier:, last:, flags:, right: facts[i], following: facts[i+1], third: facts[i+2])
+			flags=peek&HISTORY
+			earlier=last
+			last=facts[i]
+			peek=0
+			i+=1
+		waiting=false
+		if i<starts.len:
+			if starts[i]<byte:
+				waiting=true
+				continue
+		// In the high half the valid bit distinguishes a real zero
+		// decision (e.g. a leading space) from a missing right token.
+		var right: u32=0
+		if i<starts.len:
+			if starts[i]==byte:
+				if i>WALK_LIMIT: return 0
+				if peek==0:
+					peek=transition(earlier:, last:, flags:, right: facts[i], following: facts[i+1], third: facts[i+2])
+				right=peek|WALK_VALID
+		cuts[j]=(as_u64(right)<<32)|as_u64((i<<WALK_TOKENS)|flags)
+		j+=1
+	if waiting: flags=flags|WALK_WAITING
+	return WALK_VALID|(j<<WALK_EDGES)|(i<<WALK_TOKENS)|flags
+
+// @ref LLP 0038#walking-cluster-boundaries — a missing right token
+// can still have a raw right scalar. U+0000 is never an end sentinel.
+@export_abi
+fn edge_kind(before, after, leading, earlier, last, right, policy, evidence: u32, data: Slice[u8]) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	ensures result<=5
+	let left=class_entry(code: before, data:)
+	if not valid_entry(entry: left): return INVALID_EDGE
+	var next: u32=0
+	if after!=NO_SCALAR:
+		next=class_entry(code: after, data:)
+		if not valid_entry(entry: next): return INVALID_EDGE
+	var context=evidence&(UAX|DICTIONARY)
+	if earlier==9: context=context|AFTER_TAB
+	if before==45 and ascii_alnum(ch: leading): context=context|AFTER_ALNUM
+	if (left&CJK_SCRIPT)!=0: context=context|LEFT_CJK
+	if (next&CLASS)==PO and (next&CONTEXT)!=0: context=context|RIGHT_WIDE
+	return tailor(a: left&CLASS, b: next&CLASS, last:, right:, before:, after:, policy:, context:)

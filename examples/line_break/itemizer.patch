@@ -1,0 +1,293 @@
+--- a/text/engine/src/itemize.rs
++++ b/text/engine/src/itemize.rs
+@@ -209,52 +209,15 @@
+     shaper: &mut dyn Shaper,
+     work: &mut crate::work::Work,
+ ) -> Result<Itemization, exact_layout::LayoutRefusal> {
+-    let (scripts, committed_through) = script_scan::codes(flow, work).await;
+-    let (edges,splits,boxes,contexts) = inline_edges::project(flow,work).await;
+-    let mut runs = crate::work::Parts::default();
+-    // @ref LLP 0038#shaping-run-boundaries — K supplies maximal
+-    // spans before script and font fallback split them further.
+-    let mut cursor = shaping::Cursor::new(bidi.base);
+-    while let Some((span, effective)) = cursor.next(flow, styles, bidi, &splits, work).await {
+-        let start = span.start;
+-        let i = span.end;
+-        let c = &flow.cells[start];
+-        let c_style = flow.style(start);
+-        let style = &styles[c_style];
+-        let level = BidiLevel(effective);
+-        let bytes = c.byte()..flow.byte(i);
+-        fallback_runs(
+-            flow,
+-            &scripts,
+-            start..i,
+-            bounds,
+-            Run {
+-                bytes,
+-                level,
+-                font: style.font.font,
+-                script: script_scan::name(scripts[start]),
+-                style: c_style,
+-            },
+-            style,
+-            shaper,
+-            &mut runs,
+-            work,
+-        )
+-        .await?;
+-    }
+-    Ok(Itemization {
+-        runs: runs.gather(work).await,
+-        committed_through,
+-        edges,
+-        boxes,
+-        contexts,
+-    })
+-}
+-
+-/// Own the fallback cursor in the preparation task. A reply is read before
+-/// the next target is posted, so only one window's reply is retained here.
+-/// Coalesces font fallback across consecutive same-(style, level) script runs
+-/// and splits each returned `(range, font)` back into uniform-script `Run`s.
++    itemizer::collect(flow,styles,bidi,bounds,shaper,work).await
++}
++
++mod itemizer {
++    include!("itemizer.rs.in");
++}
++
++// Feed an isolated span through the same job as the full paragraph.
++#[cfg(test)]
+ #[allow(clippy::too_many_arguments)]
+ async fn fallback_runs(
+     flow: &Flow,
+@@ -267,110 +230,12 @@
+     runs: &mut crate::work::Parts<Run>,
+     work: &mut crate::work::Work,
+ ) -> Result<(), exact_layout::LayoutRefusal> {
+-    let paragraph = &flow.text;
+-    let text = &paragraph[run.bytes.clone()];
+-    let scalars = cells.len();
+-    let limit = shaper
+-        .fallback_window_limit()
+-        .min(exact_layout::FALLBACK_BYTES_PER_POLL);
+-    let mut bounds = None;
+-    if text.len() > limit {
+-        bounds = Some(run_boundaries(paragraph_bounds, run.bytes.start, text, scalars, work).await);
+-    }
+-    let mut cell_cursor = cells.start;
+-    let mut at = 0;
+-    while at < text.len() {
+-        let (target_end, next) = if text.len() - at > limit {
+-            let (bounds, origin) = bounds.as_ref().unwrap();
+-            let after = bounds.partition_point(|&byte| byte <= origin + at + limit);
+-            let end = bounds[after - 1] - origin;
+-            if end == at {
+-                // A grapheme can outgrow a window. Select its font using its
+-                // first scalar and keep the whole grapheme in that font.
+-                let scalar_end = at + text[at..].chars().next().unwrap().len_utf8();
+-                if scalar_end - at > limit {
+-                    return Err(exact_layout::LayoutRefusal::Leaf(
+-                        exact_layout::LeafFailure::Unavailable,
+-                    ));
+-                }
+-                (scalar_end, (bounds[after] - origin).min(text.len()))
+-            } else {
+-                (end, end)
+-            }
+-        } else {
+-            (text.len(), text.len())
+-        };
+-        if work.can_wait_for_shaping {
+-            crate::work::checkpoint().await;
+-        }
+-        let target = run.bytes.start + at..run.bytes.start + target_end;
+-        let fonts = shaper.fallback_window(paragraph, target, &style.font, style.lang);
+-        if fonts.len() > 1 && bounds.is_none() {
+-            bounds =
+-                Some(run_boundaries(paragraph_bounds, run.bytes.start, text, scalars, work).await);
+-        }
+-        let mut consumed = 0;
+-        for (range, font) in fonts {
+-            charge!(work);
+-            assert!(
+-                range.start == consumed
+-                    && range.start < range.end
+-                    && range.end <= target_end - at
+-                    && text.is_char_boundary(at + range.end),
+-                "invalid fallback range"
+-            );
+-            let start = at + range.start;
+-            let end = at + range.end;
+-            assert!(
+-                end == text.len()
+-                    || (end == target_end && end != next)
+-                    || bounds.as_ref().is_some_and(|(bounds, origin)| {
+-                        bounds.binary_search(&(origin + end)).is_ok()
+-                    }),
+-                "fallback split a grapheme"
+-            );
+-            consumed = range.end;
+-            let end = if end == target_end { next } else { end };
+-            let abs_start = run.bytes.start + start;
+-            let abs_end = run.bytes.start + end;
+-            let stitch_first = at != 0 && range.start == 0;
+-            // @ref LLP 0038#font-fallback-runs — validated replies are
+-            // contiguous. The final piece can include a grapheme tail.
+-            assert_eq!(flow.byte(cell_cursor), abs_start);
+-            let until = if abs_end == run.bytes.end {
+-                cells.end
+-            } else {
+-                flow.index(abs_end)
+-            };
+-            assert!(cell_cursor < until && until <= cells.end);
+-            assert_eq!(flow.byte(until), abs_end);
+-            let mut prior = fallback::NEW_RUN;
+-            if stitch_first && runs.last().is_some_and(|p| p.font == font) {
+-                prior = u32::from(scripts[cell_cursor - 1]);
+-            }
+-            while cell_cursor < until {
+-                charge!(work);
+-                // The host may choose a font for an arbitrarily long
+-                // grapheme after inspecting just its first scalar.
+-                let available = (until - cell_cursor)
+-                    .min(4096)
+-                    .min(work.uninterrupted().saturating_add(1));
+-                let n = fallback::append(
+-                    flow, scripts, cell_cursor..cell_cursor + available, prior, &run, font, runs,
+-                );
+-                let crossed = work.due_chunk(n - 1);
+-                assert!(!crossed);
+-                let stop = cell_cursor + n;
+-                prior = u32::from(scripts[stop - 1]);
+-                cell_cursor = stop;
+-            }
+-        }
+-        assert_eq!(
+-            at + consumed,
+-            target_end,
+-            "font fallback left text uncovered"
+-        );
+-        at = next;
+-    }
++    let mut job = laser_line::ItemJob {
++        total: cells.end as u64, scanned: cells.end as u64,
++        head: cells.end as u64, first: cells.start as u64, stop: cells.end as u64,
++        phase: itemizer::ITEM_SPAN, ..Default::default()
++    };
++    itemizer::fonts(&mut job,&mut [],flow,scripts,paragraph_bounds,run,style,shaper,runs,work).await?;
++    assert_eq!(job.phase,itemizer::ITEM_DONE);
+     Ok(())
+ }
+--- a/text/engine/src/edit/source.rs
++++ b/text/engine/src/edit/source.rs
+@@ -41,14 +41,14 @@
+         }
+         Self { pieces }
+     }
+-    pub fn apply(&mut self, e: &EditReceipt) {
++    pub fn edited(&self, e: &EditReceipt) -> Self {
+         let finish = e.range.start + e.new_text.len();
+         let delta = finish as isize - e.range.end as isize;
+         let mut before = vec![];
+         let mut after = vec![];
+         let mut inherited = None;
+         let split = self.insertion_split(e);
+-        for (j, mut p) in self.pieces.drain(..).enumerate() {
++        for (j, mut p) in self.pieces.iter().cloned().enumerate() {
+             let r = p.source.clone();
+             if let Some((first, cut, end, _)) = split {
+                 if (first..end).contains(&j) {
+@@ -110,7 +110,7 @@
+             })
+         }
+         before.append(&mut after);
+-        self.pieces = before;
++        Self { pieces: before }
+     }
+     /// Where an insertion lands among the box edges at its offset: at the
+     /// deepest point of the run of edges there, the earliest of equals, so
+--- a/text/engine/src/edit.rs
++++ b/text/engine/src/edit.rs
+@@ -399,14 +399,26 @@
+         };
+         let seed = self.cache.get(begin).and_then(|c| c.restart.clone());
+         let delta = edit.new_text.len() as isize - edit.range.len() as isize;
+-        let mut next = staged.then(|| (self.text.clone(), self.styled.clone()));
+-        let (text, styled) = match &mut next {
+-            Some((text, styled)) => (text, styled),
+-            None => (&mut self.text, &mut self.styled),
++        // @ref LLP 0038#rejecting-a-split-grapheme — an edit-local
++        // shaper can still fail. Keep the old style pieces until commit.
++        // In-place edits need only the bytes they replace for rollback.
++        let styled = self.styled.as_ref().map(|s| s.edited(&edit));
++        let mut next = staged.then(|| self.text.clone());
++        let mut short = [0u8; 32];
++        let mut long = String::new();
++        let removed = if staged {
++            None
++        } else {
++            let old = &self.text[edit.range.clone()];
++            Some(if old.len() <= short.len() {
++                short[..old.len()].copy_from_slice(old.as_bytes());
++                &short[..old.len()]
++            } else {
++                long.push_str(old);
++                long.as_bytes()
++            })
+         };
+-        if let Some(rich) = styled {
+-            rich.apply(&edit)
+-        }
++        let text = next.as_mut().unwrap_or(&mut self.text);
+         text.replace_range(edit.range.clone(), &edit.new_text);
+         let new_end = edit.range.start + edit.new_text.len();
+         let suffix = self.lines.partition_point(|l| l.source.start <= dirty_end);
+@@ -458,16 +470,22 @@
+             } else {
+                 Items::plain(slice)
+             };
+-            let p = Rc::new(
+-                Prepared::prepare_editable(
+-                    &items,
+-                    &self.styles,
+-                    self.settings.clone(),
+-                    &mut counted,
+-                    seed.as_ref().map(|s| (&s.bidi, s.breaker)),
+-                )
+-                .map_err(EditError::Layout)?,
+-            );
++            let p = match Prepared::prepare_editable(
++                &items,
++                &self.styles,
++                self.settings.clone(),
++                &mut counted,
++                seed.as_ref().map(|s| (&s.bidi, s.breaker)),
++            ) {
++                Ok(p) => Rc::new(p),
++                Err(error) => {
++                    if let Some(old) = removed {
++                        let prior = core::str::from_utf8(old).expect("saved UTF-8 source");
++                        text.replace_range(edit.range.start..new_end, prior);
++                    }
++                    return Err(EditError::Layout(error));
++                }
++            };
+             let mut job = p.synchronous_job();
+             job.block = block;
+             job.continuation = begin > 0;
+@@ -552,10 +570,10 @@
+             self.cache.splice(begin..stop, next_cache);
+             break;
+         }
+-        if let Some((text, styled)) = next {
++        if let Some(text) = next {
+             self.text = text;
+-            self.styled = styled;
+-        }
++        }
++        self.styled = styled;
+         self.environment = revision;
+         self.epoch = edit.epoch;
+         self.had_exclusions = exclusions.is_some();

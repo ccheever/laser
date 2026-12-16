@@ -22,9 +22,9 @@ use crate::farkas::LinIneq;
 pub(crate) fn scalar_tag_lean(s: ScalarTy) -> &'static str {
     match s {
         ScalarTy::U8 => "u8",
-        ScalarTy::U32 => "u32",
+        ScalarTy::U32 | ScalarTy::Usize(laser_ir::PointerWidth::W32) => "u32",
         ScalarTy::I32 => "i32",
-        ScalarTy::U64 | ScalarTy::Usize => "u64",
+        ScalarTy::U64 | ScalarTy::Usize(laser_ir::PointerWidth::W64) => "u64",
         ScalarTy::I64 => "i64",
         _ => "u32",
     }
@@ -63,6 +63,9 @@ pub(crate) fn fmt_ineq(h: &LinIneq) -> String {
         }
         let _ = write!(s, "({v} {c})");
     }
+    for &v in &h.cancelled {
+        let _ = write!(s, " ({v} 1) ({v} -1)");
+    }
     let _ = write!(s, ") {})", h.rhs);
     s
 }
@@ -89,7 +92,7 @@ pub(crate) fn fmt_cert(c: &ProofCert) -> String {
 }
 
 pub(crate) fn mentions_var(v: usize, h: &LinIneq) -> bool {
-    h.coeffs.get(&v).copied().unwrap_or(0) != 0
+    h.coeffs.contains_key(&v) || h.cancelled.contains(&v)
 }
 
 pub(crate) fn drop_var(v: usize, hyps: &[LinIneq]) -> Vec<LinIneq> {
@@ -103,6 +106,7 @@ pub(crate) fn shift_var_in_ineq(v: usize, delta: i128, h: &LinIneq) -> LinIneq {
     } else {
         LinIneq {
             coeffs: h.coeffs.clone(),
+            cancelled: h.cancelled.clone(),
             rhs: h.rhs.saturating_add(cv.saturating_mul(delta)),
         }
     }
@@ -146,6 +150,7 @@ pub struct LeanFnMask {
 /// Complete module verdict returned by `laser-lean-check`.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LeanCheckMask {
+    /// Wire order, which may differ from IR order. Identify rows by `fn_id`.
     pub fn_masks: Vec<LeanFnMask>,
     pub total_sites: u32,
     pub approved_sites: u32,
@@ -153,7 +158,7 @@ pub struct LeanCheckMask {
 
 /// Locate the compiled `laser-lean-check` binary.
 ///
-/// **Fail-closed `LASER_LEAN_CHECK` contract (`LLP 0034.000` Step 19.0):**
+/// **Fail-closed `LASER_LEAN_CHECK` contract (`Beam cb0d3ba4 Phase 19` Step 19.0):**
 /// When `LASER_LEAN_CHECK` is present in the environment, it is strictly authoritative:
 /// if it is empty or does not point to an existing regular file, return `None` immediately
 /// without silently falling through to sibling/`PATH`/`$HOME`/ancestor binaries!
@@ -201,51 +206,56 @@ pub fn find_lean_check_bin() -> Option<PathBuf> {
 }
 
 /// Parse the JSON output of `laser-lean-check` cleanly with zero external crates.
+// Consume the exact wire format of formatMaskJson in lean/LaserCheck/Main.lean.
+// Skipping unrecognized fragments can turn a truncated reply into an approval.
 fn parse_mask_json(json: &str, total_sites: u32) -> Result<LeanCheckMask, String> {
-    let mut masks = Vec::new();
-    let mut approved_total = 0u32;
-    let mut rest = json;
-    while let Some(pos) = rest.find("\"fn_id\":") {
-        rest = &rest[pos + 8..];
-        let fn_id = parse_leading_u32(rest).ok_or("bad fn_id")?;
-        let cut_pos = rest.find("\"cutpoints_ok\":").ok_or("missing cutpoints_ok")?;
-        let cutpoints_ok = rest[cut_pos + 15..].trim_start().starts_with("true");
-        let app_pos = rest.find("\"approved_sites\":[").ok_or("missing approved_sites")?;
-        let app_tail = &rest[app_pos + 18..];
-        let app_end = app_tail.find(']').ok_or("unclosed approved_sites")?;
-        let approved_sites = parse_u32_csv(&app_tail[..app_end]);
-        approved_total += approved_sites.len() as u32;
-        let ens_pos = rest.find("\"certified_ens\":[").ok_or("missing certified_ens")?;
-        let ens_tail = &rest[ens_pos + 17..];
-        let ens_end = ens_tail.find(']').ok_or("unclosed certified_ens")?;
-        let certified_ens = parse_u32_csv(&ens_tail[..ens_end]);
-        masks.push(LeanFnMask {
-            fn_id,
-            cutpoints_ok,
-            approved_sites,
-            certified_ens,
-        });
-        rest = &ens_tail[ens_end + 1..];
+    fn number(s: &str) -> Result<u32, String> {
+        if !s.bytes().all(|b| b.is_ascii_digit()) || (s.starts_with('0') && s.len() > 1) {
+            return Err("invalid Lean index".into());
+        }
+        s.parse().map_err(|_| "invalid Lean index".into())
+    }
+    fn indices(s: &str) -> Result<Vec<u32>, String> {
+        if s.is_empty() {
+            return Ok(vec![]);
+        }
+        s.split(',').map(number).collect()
+    }
+    let bad = "invalid laser-lean-check response";
+    let body = json
+        .trim()
+        .strip_prefix(r#"{"fn_masks":["#)
+        .and_then(|s| s.strip_suffix("]}"))
+        .ok_or(bad)?;
+    let mut fn_masks = Vec::new();
+    let mut approved_sites = 0u32;
+    if !body.is_empty() {
+        let items = body
+            .strip_prefix('{')
+            .and_then(|s| s.strip_suffix('}'))
+            .ok_or(bad)?;
+        for item in items.split("},{") {
+            let rest = item.strip_prefix(r#""fn_id":"#).ok_or(bad)?;
+            let (id, rest) = rest.split_once(r#","cutpoints_ok":"#).ok_or(bad)?;
+            let (ok, rest) = rest.split_once(r#","approved_sites":["#).ok_or(bad)?;
+            let (sites, rest) = rest.split_once(r#"],"certified_ens":["#).ok_or(bad)?;
+            let mask = LeanFnMask {
+                fn_id: number(id)?,
+                cutpoints_ok: ok.parse().map_err(|_| bad)?,
+                approved_sites: indices(sites)?,
+                certified_ens: indices(rest.strip_suffix(']').ok_or(bad)?)?,
+            };
+            approved_sites = approved_sites
+                .checked_add(u32::try_from(mask.approved_sites.len()).map_err(|_| bad)?)
+                .ok_or(bad)?;
+            fn_masks.push(mask);
+        }
     }
     Ok(LeanCheckMask {
-        fn_masks: masks,
+        fn_masks,
         total_sites,
-        approved_sites: approved_total,
+        approved_sites,
     })
-}
-
-fn parse_leading_u32(s: &str) -> Option<u32> {
-    let trimmed = s.trim_start();
-    let end = trimmed
-        .find(|c: char| !c.is_ascii_digit())
-        .unwrap_or(trimmed.len());
-    trimmed[..end].parse::<u32>().ok()
-}
-
-fn parse_u32_csv(s: &str) -> Vec<u32> {
-    s.split(',')
-        .filter_map(|part| part.trim().parse::<u32>().ok())
-        .collect()
 }
 
 /// Run `laser-lean-check` on `lsrw_path` (optionally also emitting a `--emit-kernel` `.lean` file!).
@@ -260,6 +270,11 @@ pub fn run_lean_check(
     if let Some(ko) = emit_kernel_out {
         cmd.arg("--emit-kernel").arg(ko);
     }
+    let stdout = checker_stdout(cmd)?;
+    parse_mask_json(&stdout, total_sites)
+}
+
+fn checker_stdout(mut cmd: Command) -> Result<String, String> {
     let out = cmd
         .output()
         .map_err(|e| format!("failed to spawn laser-lean-check: {e}"))?;
@@ -270,8 +285,78 @@ pub fn run_lean_check(
             String::from_utf8_lossy(&out.stderr)
         ));
     }
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    parse_mask_json(&stdout, total_sites)
+    String::from_utf8(out.stdout).map_err(|_| "invalid laser-lean-check output encoding".into())
+}
+
+/// @ref LLP 0034.004#bounded-replay — an intrinsic SiteId is unique only inside its
+/// module. Match the actual input consumed by Lean, including the proof and IR,
+/// before accepting the corresponding JSON. A failed process has no usable prefix.
+pub struct LeanInput {
+    pub path: PathBuf,
+    pub witness: String,
+    pub total_sites: u32,
+}
+
+pub fn run_lean_batch(bin: &Path, inputs: &[LeanInput]) -> Result<Vec<LeanCheckMask>, String> {
+    if inputs.is_empty() {
+        return Err("empty Lean batch".into());
+    }
+    let mut cmd = Command::new(bin);
+    cmd.arg("--check-batch").args(inputs.iter().map(|i| &i.path));
+    parse_batch(&checker_stdout(cmd)?, inputs)
+}
+
+fn parse_batch(mut reply: &str, inputs: &[LeanInput]) -> Result<Vec<LeanCheckMask>, String> {
+    let mut masks = Vec::with_capacity(inputs.len());
+    for (idx, input) in inputs.iter().enumerate() {
+        // No delimiter search inside a witness. Its full bytes and extent are known.
+        let (json, rest) = reply
+            .strip_prefix(input.witness.as_str())
+            .and_then(|s| s.strip_prefix('\n'))
+            .and_then(|s| s.split_once('\n'))
+            .ok_or_else(|| format!("missing or mismatched Lean batch input {idx}"))?;
+        if json.trim() != json {
+            return Err(format!("malformed Lean batch mask {idx}"));
+        }
+        masks.push(parse_mask_json(json, input.total_sites)?);
+        reply = rest;
+    }
+    if !reply.is_empty() {
+        return Err("unexpected bytes after Lean batch".into());
+    }
+    Ok(masks)
+}
+
+/// @ref LLP 0041.004#artifact-identity — site numbers repeat at each
+/// width. Only accept a reply echoing this exact module's fresh witness.
+/// No detached verdict can cross the gap between checking and application.
+pub fn replay_sized(
+    module: &mut IrModule,
+    bin: &Path,
+    path: &Path,
+    ir_hash: &str,
+    spec_hash: &str,
+) -> Result<LeanCheckMask, String> {
+    replay_sized_with_counts(module, bin, path, ir_hash, spec_hash).map(|(mask, _)| mask)
+}
+
+/// Count sites in the same walk that applies the witness-bound verdict.
+pub fn replay_sized_with_counts(
+    module: &mut IrModule,
+    bin: &Path,
+    path: &Path,
+    ir_hash: &str,
+    spec_hash: &str,
+) -> Result<(LeanCheckMask, Vec<LeanFunctionCounts>), String> {
+    if module.pointer_width.is_none() || module.has_errors() {
+        return Err("expected an elaborated target-sized module".into());
+    }
+    let (witness, total_sites) = crate::build_module_lsrw(module, ir_hash, spec_hash);
+    let input = LeanInput { path: path.into(), witness, total_sites };
+    let mut masks = run_lean_batch(bin, &[input])?;
+    let mask = masks.pop().ok_or("missing single-module mask")?;
+    let counts = apply_sites(module, &mask)?;
+    Ok((mask, counts))
 }
 
 /// Fail-closed mask application using module-unique intrinsic `SiteId`s (`LLP 0019.000 §1.1 Stage 5.0a`):
@@ -282,24 +367,98 @@ pub fn run_lean_check(
 ///    flag to `false` (fail-closed!).
 /// 3. Never approves `CageLoad`, `CageStoreBarrier`, or `BuiltinCall` (conservative runtime-checked).
 pub fn apply_lean_mask_fail_closed(module: &mut IrModule, mask: &LeanCheckMask) -> Result<(), String> {
-    let mut seen_sites = BTreeSet::new();
-    for f in &mut module.functions {
-        let approved: BTreeSet<u32> = mask
-            .fn_masks
-            .iter()
-            .find(|fm| fm.fn_id == f.id.0 && fm.cutpoints_ok)
-            .map(|fm| fm.approved_sites.iter().copied().collect())
-            .unwrap_or_default();
-        apply_stmts_mask(&mut f.body, &approved, &mut seen_sites)?;
+    if module.pointer_width.is_some() {
+        return Err("target-sized code requires witness-bound replay".into());
     }
-    if seen_sites.len() as u32 != mask.total_sites {
+    // Existing detached callers can permute the functions and masks
+    // independently. Identify them by ID without interpreting wire order.
+    apply_by_id(module, mask).map(drop)
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct LeanFunctionCounts {
+    pub fn_id: u32,
+    pub cutpoints_ok: bool,
+    pub approved_sites: u32,
+    pub total_sites: u32,
+}
+
+pub fn apply_lean_mask_counted(
+    module: &mut IrModule,
+    mask: &LeanCheckMask,
+) -> Result<Vec<LeanFunctionCounts>, String> {
+    if module.pointer_width.is_some() {
+        return Err("target-sized code requires witness-bound replay".into());
+    }
+    apply_sites(module, mask)
+}
+
+// @ref LLP 0043.029.001#replay-identity — even a zero-site row must
+// match the sent order. Apply by original ID only after checking every row.
+fn apply_sites(module: &mut IrModule, mask: &LeanCheckMask) -> Result<Vec<LeanFunctionCounts>, String> {
+    if module.functions.len() != mask.fn_masks.len() {
+        return Err("Lean function count mismatch".into());
+    }
+    let order = crate::proof_order::positions(module)?;
+    for (i, fm) in order.into_iter().zip(&mask.fn_masks) {
+        let f = &module.functions[i];
+        if f.id.0 as usize != i || fm.fn_id != f.id.0 {
+            return Err(format!("Lean function identity mismatch at {}", f.name));
+        }
+    }
+    apply_by_id(module, mask)
+}
+
+fn apply_by_id(module: &mut IrModule, mask: &LeanCheckMask) -> Result<Vec<LeanFunctionCounts>, String> {
+    let mut by_id = std::collections::BTreeMap::new();
+    for fm in &mask.fn_masks {
+        if by_id.insert(fm.fn_id, fm).is_some() {
+            return Err(format!("duplicate Lean function {}", fm.fn_id));
+        }
+    }
+    let mut pending = Vec::new();
+    let mut counts = Vec::with_capacity(module.functions.len());
+    let mut seen_sites = BTreeSet::new();
+    let mut approvals = 0usize;
+    for f in &mut module.functions {
+        let fm = by_id.remove(&f.id.0).ok_or_else(|| format!("missing Lean function {}", f.name))?;
+        let approved: BTreeSet<_> = fm.approved_sites.iter().copied().collect();
+        if approved.len() != fm.approved_sites.len() || (!fm.cutpoints_ok && !approved.is_empty()) {
+            return Err(format!("invalid Lean site approvals for {}", f.name));
+        }
+        let mut owned = BTreeSet::new();
+        apply_stmts_mask(&mut f.body, &approved, &mut owned, &mut pending)?;
+        if !approved.is_subset(&owned) {
+            return Err(format!("Lean approved a site outside {}", f.name));
+        }
+        approvals += approved.len();
+        counts.push(LeanFunctionCounts {
+            fn_id: fm.fn_id,
+            cutpoints_ok: fm.cutpoints_ok,
+            approved_sites: approved.len() as u32,
+            total_sites: owned.len() as u32,
+        });
+        for site in owned {
+            record_site(site, &mut seen_sites)?;
+        }
+    }
+    if !by_id.is_empty() {
+        return Err("unexpected Lean function".into());
+    }
+    if approvals != mask.approved_sites as usize {
+        return Err("Lean approval count mismatch".into());
+    }
+    if seen_sites.len() != mask.total_sites as usize {
         return Err(format!(
             "SiteId bijection mismatch between CheckIr ({}) and IrModule ({})",
             mask.total_sites,
             seen_sites.len()
         ));
     }
-    Ok(())
+    for (flag, value) in pending {
+        *flag = value;
+    }
+    Ok(counts)
 }
 
 fn record_site(site_id: u32, seen: &mut BTreeSet<u32>) -> Result<(), String> {
@@ -309,54 +468,55 @@ fn record_site(site_id: u32, seen: &mut BTreeSet<u32>) -> Result<(), String> {
     Ok(())
 }
 
-fn apply_expr_mask(
-    e: &mut PureExpr,
+fn apply_expr_mask<'a>(
+    e: &'a mut PureExpr,
     approved: &BTreeSet<u32>,
     seen: &mut BTreeSet<u32>,
+    pending: &mut Vec<(&'a mut bool, bool)>,
 ) -> Result<(), String> {
     match e {
-        PureExpr::Cast { expr, .. } => apply_expr_mask(expr, approved, seen),
+        PureExpr::Cast { expr, .. } => apply_expr_mask(expr, approved, seen, pending),
         PureExpr::Unary { op: UnaryOp::Neg, expr, ty, unchecked, site_id, .. } => {
-            apply_expr_mask(expr, approved, seen)?;
+            apply_expr_mask(expr, approved, seen, pending)?;
             if matches!(ty, Ty::Scalar(ScalarTy::I32 | ScalarTy::I64)) {
                 record_site(*site_id, seen)?;
-                *unchecked = approved.contains(site_id);
+                pending.push((unchecked, approved.contains(site_id)));
             } else {
-                *unchecked = false;
+                pending.push((unchecked, false));
             }
             Ok(())
         }
         PureExpr::Unary { expr, unchecked, .. } => {
-            *unchecked = false;
-            apply_expr_mask(expr, approved, seen)
+            pending.push((unchecked, false));
+            apply_expr_mask(expr, approved, seen, pending)
         }
         PureExpr::Binary { op, lhs, rhs, ty, unchecked, site_id, .. } => {
-            apply_expr_mask(lhs, approved, seen)?;
-            apply_expr_mask(rhs, approved, seen)?;
+            apply_expr_mask(lhs, approved, seen, pending)?;
+            apply_expr_mask(rhs, approved, seen, pending)?;
             if matches!(op, BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Rem) && ty.is_int() {
                 record_site(*site_id, seen)?;
-                *unchecked = approved.contains(site_id);
+                pending.push((unchecked, approved.contains(site_id)));
             } else {
-                *unchecked = false;
+                pending.push((unchecked, false));
             }
             Ok(())
         }
-        PureExpr::FieldGet { base, .. } => apply_expr_mask(base, approved, seen),
+        PureExpr::FieldGet { base, .. } => apply_expr_mask(base, approved, seen, pending),
         PureExpr::RecordLit { fields, .. } | PureExpr::SumLit { fields, .. } => {
             for fe in fields {
-                apply_expr_mask(fe, approved, seen)?;
+                apply_expr_mask(fe, approved, seen, pending)?;
             }
             Ok(())
         }
         PureExpr::WhenIs { scrutinee, body, .. } => {
-            apply_expr_mask(scrutinee, approved, seen)?;
-            apply_expr_mask(body, approved, seen)
+            apply_expr_mask(scrutinee, approved, seen, pending)?;
+            apply_expr_mask(body, approved, seen, pending)
         }
         PureExpr::Forall { guard, body, .. } => {
-            apply_expr_mask(guard, approved, seen)?;
-            apply_expr_mask(body, approved, seen)
+            apply_expr_mask(guard, approved, seen, pending)?;
+            apply_expr_mask(body, approved, seen, pending)
         }
-        PureExpr::ErrorWrap { inner, .. } => apply_expr_mask(inner, approved, seen),
+        PureExpr::ErrorWrap { inner, .. } => apply_expr_mask(inner, approved, seen, pending),
         PureExpr::Int(_, _, _)
         | PureExpr::Float(_, _, _)
         | PureExpr::Bool(_, _)
@@ -372,10 +532,11 @@ fn apply_expr_mask(
     }
 }
 
-fn apply_stmts_mask(
-    stmts: &mut [IrStmt],
+fn apply_stmts_mask<'a>(
+    stmts: &'a mut [IrStmt],
     approved: &BTreeSet<u32>,
     seen: &mut BTreeSet<u32>,
+    pending: &mut Vec<(&'a mut bool, bool)>,
 ) -> Result<(), String> {
     for s in stmts {
         match s {
@@ -386,12 +547,12 @@ fn apply_stmts_mask(
             | IrStmt::Fail { value, .. }
             | IrStmt::ArenaPush { value, .. }
             | IrStmt::PoolInsert { value, .. } => {
-                apply_expr_mask(value, approved, seen)?;
+                apply_expr_mask(value, approved, seen, pending)?;
             }
-            IrStmt::ArenaClear { .. } => {}
+            IrStmt::ArenaPop { .. } | IrStmt::ArenaClear { .. } => {}
             IrStmt::ArenaFill { count, value, .. } => {
-                apply_expr_mask(count, approved, seen)?;
-                apply_expr_mask(value, approved, seen)?;
+                apply_expr_mask(count, approved, seen, pending)?;
+                apply_expr_mask(value, approved, seen, pending)?;
             }
             IrStmt::SliceLoad { index, unchecked, site_id, .. }
             | IrStmt::SliceEqAt { index, unchecked, site_id, .. }
@@ -399,112 +560,294 @@ fn apply_stmts_mask(
             | IrStmt::V128LoadU { index, unchecked, site_id, .. }
             | IrStmt::ArenaGet { index, unchecked, site_id, .. } => {
                 record_site(*site_id, seen)?;
-                apply_expr_mask(index, approved, seen)?;
-                *unchecked = approved.contains(site_id);
+                apply_expr_mask(index, approved, seen, pending)?;
+                pending.push((unchecked, approved.contains(site_id)));
             }
             IrStmt::SliceStore { index, value, unchecked, site_id, .. }
             | IrStmt::ArenaSet { index, value, unchecked, site_id, .. } => {
                 record_site(*site_id, seen)?;
-                apply_expr_mask(index, approved, seen)?;
-                apply_expr_mask(value, approved, seen)?;
-                *unchecked = approved.contains(site_id);
+                apply_expr_mask(index, approved, seen, pending)?;
+                apply_expr_mask(value, approved, seen, pending)?;
+                pending.push((unchecked, approved.contains(site_id)));
             }
             IrStmt::SliceTail { off, unchecked, site_id, .. } => {
                 record_site(*site_id, seen)?;
-                apply_expr_mask(off, approved, seen)?;
-                *unchecked = approved.contains(site_id);
+                apply_expr_mask(off, approved, seen, pending)?;
+                pending.push((unchecked, approved.contains(site_id)));
             }
             IrStmt::SliceTake { len, unchecked, site_id, .. } => {
                 record_site(*site_id, seen)?;
-                apply_expr_mask(len, approved, seen)?;
-                *unchecked = approved.contains(site_id);
+                apply_expr_mask(len, approved, seen, pending)?;
+                pending.push((unchecked, approved.contains(site_id)));
             }
             IrStmt::CageLoad { offset, unchecked, site_id, .. } => {
+                if approved.contains(site_id) {
+                    return Err(format!("Lean approved runtime-only site {site_id}"));
+                }
                 record_site(*site_id, seen)?;
-                apply_expr_mask(offset, approved, seen)?;
-                *unchecked = false;
+                apply_expr_mask(offset, approved, seen, pending)?;
+                pending.push((unchecked, false));
             }
             IrStmt::CageStoreBarrier { offset, value, unchecked, site_id, .. } => {
+                if approved.contains(site_id) {
+                    return Err(format!("Lean approved runtime-only site {site_id}"));
+                }
                 record_site(*site_id, seen)?;
-                apply_expr_mask(offset, approved, seen)?;
-                apply_expr_mask(value, approved, seen)?;
-                *unchecked = false;
+                apply_expr_mask(offset, approved, seen, pending)?;
+                apply_expr_mask(value, approved, seen, pending)?;
+                pending.push((unchecked, false));
             }
             IrStmt::Call { args, requires_unchecked, site_id, .. } => {
                 record_site(*site_id, seen)?;
                 for (_, a) in args {
-                    apply_expr_mask(a, approved, seen)?;
+                    apply_expr_mask(a, approved, seen, pending)?;
                 }
-                *requires_unchecked = approved.contains(site_id);
+                pending.push((requires_unchecked, approved.contains(site_id)));
             }
             IrStmt::BuiltinCall { args, requires_unchecked, .. } => {
                 for (_, a) in args {
-                    apply_expr_mask(a, approved, seen)?;
+                    apply_expr_mask(a, approved, seen, pending)?;
                 }
-                *requires_unchecked = false;
+                pending.push((requires_unchecked, false));
             }
             IrStmt::Tailcall { args, .. } => {
                 for (_, a) in args {
-                    apply_expr_mask(a, approved, seen)?;
+                    apply_expr_mask(a, approved, seen, pending)?;
                 }
             }
             IrStmt::Return { value, .. } => {
                 if let Some(v) = value {
-                    apply_expr_mask(v, approved, seen)?;
+                    apply_expr_mask(v, approved, seen, pending)?;
                 }
             }
             IrStmt::If { cond, then_body, else_body, .. } => {
-                apply_expr_mask(cond, approved, seen)?;
-                apply_stmts_mask(then_body, approved, seen)?;
-                apply_stmts_mask(else_body, approved, seen)?;
+                apply_expr_mask(cond, approved, seen, pending)?;
+                apply_stmts_mask(then_body, approved, seen, pending)?;
+                apply_stmts_mask(else_body, approved, seen, pending)?;
             }
             IrStmt::ForCounted { start, end, body, .. } => {
-                apply_expr_mask(start, approved, seen)?;
-                apply_expr_mask(end, approved, seen)?;
-                apply_stmts_mask(body, approved, seen)?;
+                apply_expr_mask(start, approved, seen, pending)?;
+                apply_expr_mask(end, approved, seen, pending)?;
+                apply_stmts_mask(body, approved, seen, pending)?;
             }
             IrStmt::While { cond, body, .. } => {
-                apply_expr_mask(cond, approved, seen)?;
-                apply_stmts_mask(body, approved, seen)?;
+                apply_expr_mask(cond, approved, seen, pending)?;
+                apply_stmts_mask(body, approved, seen, pending)?;
             }
             IrStmt::WithLock { init_call, body, .. } => {
                 if let Some(ic) = init_call {
-                    apply_stmts_mask(std::slice::from_mut(ic.as_mut()), approved, seen)?;
+                    apply_stmts_mask(std::slice::from_mut(ic.as_mut()), approved, seen, pending)?;
                 }
-                apply_stmts_mask(body, approved, seen)?;
+                apply_stmts_mask(body, approved, seen, pending)?;
             }
             IrStmt::Match { scrutinee, arms, .. } => {
-                apply_expr_mask(scrutinee, approved, seen)?;
+                apply_expr_mask(scrutinee, approved, seen, pending)?;
                 for arm in arms {
-                    apply_stmts_mask(&mut arm.body, approved, seen)?;
+                    apply_stmts_mask(&mut arm.body, approved, seen, pending)?;
                 }
             }
             IrStmt::SwitchInt { scrutinee, arms, default, .. } => {
-                apply_expr_mask(scrutinee, approved, seen)?;
+                apply_expr_mask(scrutinee, approved, seen, pending)?;
                 for arm in arms {
-                    apply_stmts_mask(&mut arm.body, approved, seen)?;
+                    apply_stmts_mask(&mut arm.body, approved, seen, pending)?;
                 }
-                apply_stmts_mask(default, approved, seen)?;
+                apply_stmts_mask(default, approved, seen, pending)?;
             }
             IrStmt::V128Or { lhs, rhs, .. } => {
-                apply_expr_mask(lhs, approved, seen)?;
-                apply_expr_mask(rhs, approved, seen)?;
+                apply_expr_mask(lhs, approved, seen, pending)?;
+                apply_expr_mask(rhs, approved, seen, pending)?;
             }
-            IrStmt::V128AllAscii { val, .. } => apply_expr_mask(val, approved, seen)?,
-            IrStmt::ArenaNew { budget_bytes, .. } => apply_expr_mask(budget_bytes, approved, seen)?,
-            IrStmt::PoolNew { cap, .. } => apply_expr_mask(cap, approved, seen)?,
+            IrStmt::V128AllAscii { val, .. } => apply_expr_mask(val, approved, seen, pending)?,
+            IrStmt::ArenaNew { budget_bytes, .. } => apply_expr_mask(budget_bytes, approved, seen, pending)?,
+            IrStmt::PoolNew { cap, .. } => apply_expr_mask(cap, approved, seen, pending)?,
             IrStmt::PoolGet { handle, .. }
             | IrStmt::PoolRemove { handle, .. }
-            | IrStmt::PoolIsLive { handle, .. } => apply_expr_mask(handle, approved, seen)?,
+            | IrStmt::PoolIsLive { handle, .. } => apply_expr_mask(handle, approved, seen, pending)?,
             IrStmt::PoolUpdate { handle, value, .. } => {
-                apply_expr_mask(handle, approved, seen)?;
-                apply_expr_mask(value, approved, seen)?;
+                apply_expr_mask(handle, approved, seen, pending)?;
+                apply_expr_mask(value, approved, seen, pending)?;
             }
-            IrStmt::FixedAsSlice { .. }
+            IrStmt::ArenaAsSlice { .. }
+            | IrStmt::FixedAsSlice { .. }
             | IrStmt::DropLocal { .. }
             | IrStmt::Break(_)
             | IrStmt::Continue(_) => {}
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn batch_requires_exact_ordered_inputs_and_complete_masks() {
+        let inputs = ["mod a\nproof 1\n", "mod b\nproof 2\n"].map(|s| LeanInput {
+            path: PathBuf::new(),
+            witness: s.into(),
+            total_sites: 1,
+        });
+        let mask = r#"{"fn_masks":[{"fn_id":0,"cutpoints_ok":true,"approved_sites":[0],"certified_ens":[]}]}"#;
+        let a = format!("{}\n{mask}\n", inputs[0].witness);
+        let b = format!("{}\n{}\n", inputs[1].witness, mask.replace("[0]", "[]"));
+        let good = format!("{a}{b}");
+        let masks = parse_batch(&good, &inputs).unwrap();
+        assert_eq!(masks.len(), 2);
+        assert_eq!((masks[0].approved_sites, masks[1].approved_sites), (1, 0));
+        for n in 0..good.len() {
+            assert!(parse_batch(&good[..n], &inputs).is_err());
+        }
+        for bad in [
+            format!("{b}{a}"),
+            format!("{a}{a}"),
+            format!("{good}{b}"),
+            format!("{good}\n"),
+            good.replace("proof 1", "proof 2"),
+            good.replace("[0]", "[0,]"),
+            good.replace("true", "true "),
+            format!("{a}{}\n", mask),
+        ] {
+            assert!(parse_batch(&bad, &inputs).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn all_negative_reply_alone_cannot_diagnose_an_independent_loop() {
+        let beam = laser_syntax::compact::lower(
+            "fn a(x:u32)->u32:\n  return x\nfn b(x:u32)->u32:\n  return x\n",
+        ).unwrap();
+        let mut m = elaborate_k("independent", &beam, &[], None).0;
+        assert!(!m.has_errors(), "{:?}", m.diagnostics);
+        let (_, total_sites, table) = crate::build_module_lsrw_with_diags(&m, "x", "y");
+        let mask = LeanCheckMask {
+            fn_masks: (0..2).map(|fn_id| LeanFnMask {
+                fn_id, cutpoints_ok: false, approved_sites: vec![], certified_ens: vec![],
+            }).collect(),
+            total_sites,
+            approved_sites: 0,
+        };
+        apply_lean_mask_counted(&mut m, &mask).unwrap();
+        let diags = crate::lean_diag::reconcile_lean_residuals(&m, &table, &mask);
+        assert_eq!(diags.len(), 2);
+        assert!(diags.iter().all(|d| d.reason == crate::LeanRejectReason::Indeterminate));
+    }
+
+    #[test]
+    fn fresh_k_reply_checks_even_zero_site_rows_before_applying() {
+        let beam = laser_syntax::compact::lower(
+            "pub fn first(n:u32)->u32:\n  return last(n)\nfn middle()->u32:\n  return 1\nfn last(n:u32)->u32:\n  return n\n",
+        ).unwrap();
+        let mut m = elaborate_k("calls", &beam, &[], None).0;
+        assert!(!m.has_errors(), "{:?}", m.diagnostics);
+        let order = crate::proof_order::positions(&m).unwrap();
+        assert!(order.iter().position(|i| *i == 2) < order.iter().position(|i| *i == 0));
+        let mut reply = LeanCheckMask {
+            fn_masks: order.iter().map(|&i| LeanFnMask {
+                fn_id: i as u32, cutpoints_ok: true, certified_ens: vec![],
+                approved_sites: if i == 0 { vec![0] } else { vec![] },
+            }).collect(),
+            total_sites: 1,
+            approved_sites: 1,
+        };
+        let counts = apply_lean_mask_counted(&mut m, &reply).unwrap();
+        assert_eq!(counts[0].fn_id, 0);
+        assert_eq!(counts[0].approved_sites, 1);
+        let before = format!("{:?}", m.functions);
+        let zeros: Vec<_> = order.iter().enumerate().filter(|&(_, &i)| i != 0).map(|(p, _)| p).collect();
+        let mut bad = reply.clone();
+        bad.fn_masks.swap(zeros[0], zeros[1]);
+        assert!(apply_lean_mask_counted(&mut m, &bad).is_err());
+        assert_eq!(before, format!("{:?}", m.functions));
+        apply_lean_mask_fail_closed(&mut m.clone(), &bad).unwrap();
+        bad = reply.clone();
+        bad.fn_masks[zeros[1]].approved_sites.push(0);
+        bad.approved_sites += 1;
+        assert!(apply_lean_mask_counted(&mut m, &bad).is_err());
+        assert_eq!(before, format!("{:?}", m.functions));
+        for row in &mut reply.fn_masks {
+            row.approved_sites.clear();
+            row.cutpoints_ok = false;
+        }
+        reply.approved_sites = 0;
+        apply_lean_mask_counted(&mut m, &reply).unwrap();
+        assert_ne!(before, format!("{:?}", m.functions));
+        let mut invalid = m.clone();
+        invalid.functions[2].id = FnId(1);
+        assert!(crate::proof_order::positions(&invalid).is_err());
+        m.functions.pop();
+        assert!(crate::proof_order::positions(&m).is_err());
+    }
+
+    #[test]
+    fn reject_partial_or_misassigned_lean_verdicts() {
+        let item = r#"{"fn_id":0,"cutpoints_ok":true,"approved_sites":[0],"certified_ens":[]}"#;
+        let good = format!(
+            r#"{{"fn_masks":[{item},{}]}}"#,
+            item.replace("id\":0", "id\":1").replace("[0]", "[]")
+        );
+        for bad in [
+            format!("{good} extra"),
+            good.replace("[0]", "[0,]"),
+            good.replace("[0]", "[+0]"),
+            good.replace("[0]", "[01]"),
+            good.replace("true", "truee"),
+            good.replace("[]", "[4294967296]"),
+            good.replace("],\"certified_ens\":[", ""),
+        ] {
+            assert!(parse_mask_json(&bad, 1).is_err(), "{bad}");
+        }
+        let mut m = elaborate_source("m", "pub fn a(in n: u32) -> u32\n{\n  return n-1\n}\npub fn b(in n: u32) -> u32\n{\n  return n\n}\n");
+        assert!(!m.has_errors(), "{:?}", m.diagnostics);
+        let mask = parse_mask_json(&good, 1).unwrap();
+        let baseline = format!("{:?}", m.functions);
+        let mut late = mask.clone();
+        late.fn_masks[1].approved_sites.push(0);
+        late.approved_sites += 1;
+        assert!(apply_sites(&mut m, &late).is_err());
+        assert_eq!(baseline, format!("{:?}", m.functions));
+        late = mask.clone();
+        late.approved_sites = 0;
+        assert!(apply_sites(&mut m, &late).is_err());
+        assert_eq!(baseline, format!("{:?}", m.functions));
+        late.fn_masks[0].approved_sites.clear();
+        late.fn_masks[0].cutpoints_ok = false;
+        late.fn_masks.swap(0, 1);
+        assert!(apply_sites(&mut m, &late).is_err());
+        let counts = apply_lean_mask_counted(&mut m, &mask).unwrap();
+        assert_eq!(counts, [
+            LeanFunctionCounts { fn_id: 0, cutpoints_ok: true, approved_sites: 1, total_sites: 1 },
+            LeanFunctionCounts { fn_id: 1, cutpoints_ok: true, approved_sites: 0, total_sites: 0 },
+        ]);
+        assert_ne!(baseline, format!("{:?}", m.functions));
+        for bad in [
+            good.replace("id\":1", "id\":0"),
+            good.replace("true", "false"),
+            good.replace("[0]", "[0,0]"),
+            good.replace("[0]", "[1]"),
+            format!(r#"{{"fn_masks":[{item}]}}"#),
+        ] {
+            let mask = parse_mask_json(&bad, 1).unwrap();
+            assert!(
+                apply_lean_mask_fail_closed(&mut m.clone(), &mask).is_err(),
+                "{bad}"
+            );
+        }
+        let span = m.functions[0].span;
+        let offset = PureExpr::Int(0, Ty::Scalar(ScalarTy::U32), span);
+        for stmt in [
+            IrStmt::CageLoad { dst: LocalId(0), cage: LocalId(0), offset: offset.clone(), unchecked: false, site_id: 0, span },
+            IrStmt::CageStoreBarrier { cage: LocalId(0), offset: offset.clone(), value: PureExpr::Int(1, Ty::Scalar(ScalarTy::U64), span), unchecked: false, site_id: 0, span },
+        ] {
+            let mut runtime = m.clone();
+            runtime.functions[0].body = vec![stmt];
+            let before = format!("{:?}", runtime.functions);
+            assert!(apply_lean_mask_counted(&mut runtime, &mask).is_err());
+            assert_eq!(before, format!("{:?}", runtime.functions));
+        }
+        let mut swapped = mask;
+        swapped.fn_masks[0].fn_id = 1;
+        swapped.fn_masks[1].fn_id = 0;
+        assert!(apply_lean_mask_fail_closed(&mut m, &swapped).is_err());
+    }
 }

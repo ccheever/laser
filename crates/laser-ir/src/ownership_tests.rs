@@ -141,6 +141,7 @@ fn rejected_linear_and_affine_ownership_transfers() {
         "var a: Arena[u32] = arena_new(4096)\nlet b = Bag(a, 1)\nreturn b.tag",
         "var a: Arena[u32] = arena_new(4096)\nlet b = Bag(move a, 1)\nlet n = a.len\nreturn n +% b.tag",
         "var a: Arena[u32] = arena_new(4096)\nlet b = Bag(move a, 1)\na.clear()\nreturn b.tag",
+        "var a: Arena[u32] = arena_new(4096)\nlet b = Bag(move a, 1)\nlet used = a.pop()\nreturn b.tag",
         "var a: Arena[u32] = arena_new(4096)\nlet b = Bag(move a, 1)\nlet _ok = a.fill(4, 1)\nreturn b.tag",
         "var a: Arena[u32] = arena_new(4096)\nlet b = Bag(move a, 1)\nlet x = consume_bag(move b)\nreturn x +% b.tag",
         "var a: Arena[u32] = arena_new(4096)\nlet b = Bag(move a, 1)\nlet d1 = b.data\nlet d2 = b.data\nreturn d1.len +% d2.len",
@@ -319,4 +320,43 @@ fn f(move a: Action, in x: Other) -> u32 facets: fail[E] {
             m.modules[1].diagnostics
         );
     }
+}
+
+#[test]
+fn arena_payload_ownership_is_distinct_from_its_backing() {
+    // Exercise both payload queries in laws.rs, including optimized builds.
+    let src = r#"
+record Item {
+  id: u32
+  age: i32
+}
+pub fn put(in value: u32) -> bool
+  facets: no_gc
+{
+  var items: Arena[Item] = arena_new(0)
+  let ok: bool = items.push(Item(id: value, age: 0))
+  return ok
+}"#;
+    let m=valid(src);
+    let id=m.records[0].id;
+    assert_eq!(m.type_defs().ownership(Ty::Record(id)), OwnershipKind::Copy);
+    assert_eq!(m.type_defs().ownership(Ty::Arena(id)), OwnershipKind::AffineRaii);
+    assert_eq!(m.type_defs().ownership(Ty::Pool(id)), OwnershipKind::AffineRaii);
+    valid("record Item { n: u32 }\nfn count() -> u32 { var buf: Pool[Item] = pool_new(8)\nreturn buf.len }");
+}
+
+#[test]
+fn pop_requires_a_mutable_arena_and_exact_method_signature() {
+    rejects(
+        "fn bad(in a: Arena[u32]) -> bool { return a.pop() }",
+        "LSR1003",
+    );
+    rejects(
+        "fn bad(inout a: Arena[u32]) -> bool { return a.pop(1) }",
+        "LSR0107",
+    );
+    rejects(
+        "fn bad(inout a: Arena[u32]) -> bool { return a.popp() }",
+        "LSR0107",
+    );
 }

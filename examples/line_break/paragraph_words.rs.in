@@ -1,0 +1,31 @@
+// @ref LLP 0038#paragraph-widths-and-trimming — the caller supplies
+// immutable cell facts. K overwrites each fact with one run action.
+paragraph_words! {
+    PARAGRAPH_BATCH = 64;
+    TEXT_CELL = 1;
+    ASCII_SPACE = 2;
+    TAB_CELL = 4;
+    FORCED_CELL = 8;
+    EMPTY_PLAIN = 16;
+    EMPTY_COLLAPSED = 32;
+    FLOATING_PLACE = 64;
+    SAME_LEVEL_TEXT = 128;
+    SPACE_IN_ITEM = 256;
+    SHY_SCALAR = 512;
+
+    COLLAPSE_SPACES = 0;
+    PRESERVE_SPACES = 1;
+    HANG_SPACES = 2;
+    BREAK_EACH = 3;
+
+    NO_ITEM = 0;
+    BEGIN_ITEM = 1;
+    EXTEND_ITEM = 2;
+
+    OPEN_ITEM = 1;
+    NONTRIVIAL_TEXT = 2;
+    END_TRIMS = 4;
+    START_TRIMS = 8;
+    ITEM_ACTIONS = 16;
+    WIDTHS_READY = 32;
+}

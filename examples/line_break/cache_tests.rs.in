@@ -1,0 +1,608 @@
+use crate::work::Work;
+
+fn sample(keys: &[u32], rtl: bool) -> (Run, ShapedRun) {
+    let font = FontId(3);
+    let run = Run {
+        bytes: 3..600,
+        level: BidiLevel(rtl as u8),
+        script: exact_text_tables::Script::Latin,
+        font,
+        style: 0,
+    };
+    let shaped = ShapedRun {
+        glyphs: keys
+            .iter()
+            .map(|&cluster| Glyph {
+                id: cluster,
+                cluster,
+                advance: 1.,
+                x_offset: 0.,
+                y_offset: 0.,
+            })
+            .collect(),
+        font,
+        unsafe_to_break: Some((0..keys.len()).map(|i| i % 3 == 0).collect()),
+        unsafe_to_concat: Some((0..keys.len()).map(|i| i % 5 == 0).collect()),
+    };
+    (run, shaped)
+}
+
+#[test]
+fn cut_masks_keep_storage_and_missing_flags() {
+    for n in [0, 1, 63, 64, 65, 127, 128, 129, 255, 256, 257, 513] {
+        for (x, y) in [(n, n), (n + 1, n), (n, n + 1), (n / 2, n), (n, n / 2)] {
+            for pos in 0..=n {
+                for init in [false, true] {
+                    let b: Vec<_> = (0..x).map(|i| init != (i == pos)).collect();
+                    let c: Vec<_> = (0..y).map(|i| i + 1 == pos).collect();
+                    let bits = SafeBits::from_run(Some(&b), Some(&c), n);
+                    let safe = |i: usize| i < n.min(x).min(y) && !b[i] && !c[i];
+                    if !(0..n).any(safe) {
+                        assert_eq!(bits, SafeBits::AllUnsafe);
+                    } else if (0..n).all(safe) {
+                        assert_eq!(bits, SafeBits::AllSafe);
+                    } else if n.min(x).min(y) <= 64 {
+                        assert!(matches!(bits, SafeBits::Inline(_)));
+                    } else {
+                        assert!(
+                            matches!(&bits, SafeBits::Heap(v) if v.len()==n.min(x).min(y).div_ceil(64))
+                        );
+                    }
+                    for i in 0..n + 64 {
+                        assert_eq!(bits.is_safe(i), safe(i) || bits == SafeBits::AllSafe);
+                    }
+                    assert_eq!(SafeBits::from_run(None, Some(&c), n), SafeBits::AllUnsafe);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn direct_and_indexed_lookups() {
+    for rtl in [false, true] {
+        for keys in [
+            &[][..],
+            &[3],
+            &[3, 5, 7, 16],
+            &[3, 3, 7, 7, 8],
+            &[8, 5, 8, 4],
+            &[u32::MAX, 0, u32::MAX],
+        ] {
+            let mut sorted = keys.to_vec();
+            sorted.sort_unstable();
+            sorted.dedup();
+            let mut order = keys.to_vec();
+            if rtl {
+                order.reverse();
+            }
+            let (run, shaped) = sample(&order, rtl);
+            let mut c = CachedRun::new(run, shaped);
+            let direct = !rtl && sorted == order;
+            if direct {
+                assert!(c.clusters.is_none());
+            } else {
+                sorted.push(600);
+                assert_eq!(c.clusters.as_deref(), Some(&sorted[..]));
+            }
+            for p in (0..21).chain([598, 599, 600, 602, u32::MAX as usize, usize::MAX]) {
+                let k = p as u32;
+                let i = sorted.partition_point(|&x| x <= k);
+                let prev = if direct && p >= 600 {
+                    600
+                } else if i == 0 {
+                    3
+                } else {
+                    sorted[i - 1] as usize
+                };
+                assert_eq!(c.cluster_start(p), prev);
+                let safe =
+                    p == 3 || p == 600 || sorted.binary_search(&k).is_ok_and(|i| c.safe.is_safe(i));
+                assert_eq!(c.safe_at(p), safe);
+                let end = p.saturating_add(5);
+                let expected = if rtl {
+                    order.partition_point(|&x| x as usize >= end)
+                        ..order.partition_point(|&x| x as usize >= p)
+                } else {
+                    order.partition_point(|&x| (x as usize) < p)
+                        ..order.partition_point(|&x| (x as usize) < end)
+                };
+                assert_eq!(c.glyph_range(p..end), expected);
+                assert_eq!(from_plan(&c, p, end), expected);
+            }
+            c.clear_safety();
+            assert!(c.safe_at(3) && c.safe_at(600) && !c.safe_at(5));
+        }
+    }
+}
+
+#[test]
+fn reuse_or_isolate() {
+    for rtl in [false, true] {
+        let keys = if rtl {
+            [8, 6, 6, 5, 3]
+        } else {
+            [3, 5, 6, 6, 8]
+        };
+        let (run, shaped) = sample(&keys, rtl);
+        let c = CachedRun::new(run, shaped);
+        for m in 0..64 {
+            let edges = Edges {
+                join_start: m & 1 != 0,
+                join_end: m & 2 != 0,
+                hyphen: m & 4 != 0,
+            };
+            let joining = if m & 8 != 0 {
+                Joining::WholeRun
+            } else {
+                Joining::VirtualJoiner
+            };
+            let caps = ShaperCapabilities {
+                unsafe_to_break: m & 16 != 0,
+                unsafe_to_concat: m & 32 != 0,
+                ..Default::default()
+            };
+            for range in [3..600, 3..8, 5..600, 5..6, 6..7, 4..8, 4..7, 5..5] {
+                let whole = m & 8 != 0 && m & 3 != 0;
+                let safe = |p| m & 48 == 48 && matches!(p, 5 | 6);
+                let reuse = m & 4 == 0
+                    && (whole || m & 3 == 0)
+                    && (range.start == 3 || safe(range.start) || whole && m & 1 != 0)
+                    && (range.end == 600 || safe(range.end) || whole && m & 2 != 0);
+                match c.line_source(&TextStyle::default(), range.clone(), joining, edges, caps) {
+                    LineSource::Cached(span) => {
+                        assert!(reuse);
+                        let want: Vec<_> = keys
+                            .iter()
+                            .copied()
+                            .filter(|&k| range.contains(&(k as usize)))
+                            .collect();
+                        assert_eq!(
+                            c.glyphs[span].iter().map(|g| g.cluster).collect::<Vec<_>>(),
+                            want
+                        );
+                    }
+                    LineSource::Shape(s) => {
+                        assert!(!reuse);
+                        assert_eq!(s.selected, range);
+                        assert_eq!(
+                            s.target.start,
+                            if whole && m & 1 != 0 { 3 } else { range.start }
+                        );
+                        assert_eq!(
+                            s.target.end,
+                            if whole && m & 2 != 0 { 600 } else { range.end }
+                        );
+                        assert_eq!(s.edges.hyphen, edges.hyphen);
+                        assert_eq!(s.edges.join_start, !whole && m & 1 != 0);
+                        assert_eq!(s.edges.join_end, !whole && m & 2 != 0);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn charged_prefix_and_cancellation() {
+    use core::{
+        future::Future,
+        pin::pin,
+        task::{Context, Poll, Waker},
+    };
+    for (rtl, duplicate) in [
+        (false, 0),
+        (false, 1),
+        (false, 255),
+        (false, 256),
+        (false, 257),
+        (false, 512),
+        (true, 256),
+    ] {
+        let mut keys: Vec<_> = (3..516).collect();
+        if duplicate != 0 {
+            keys[duplicate] = keys[duplicate - 1];
+        }
+        if rtl {
+            keys.reverse();
+        }
+        let n = keys.len();
+        let cost = if rtl {
+            n
+        } else if duplicate == 0 {
+            n - 1
+        } else {
+            duplicate + n
+        };
+        let (run, shaped) = sample(&keys, rtl);
+        let expected = CachedRun::new(run.clone(), shaped.clone());
+        let mut cx = Context::from_waker(Waker::noop());
+        for seed in 0..256 {
+            let total = seed + cost;
+            // Drop at *every* yield, including the last, then run a separate
+            // instance to completion after that same last yield.
+            for attempt in 0..=total / 256 + 1 {
+                let cut = attempt.min(total / 256);
+                let finish = attempt > total / 256;
+                let mut work = Work::scheduled(Default::default());
+                assert!(!work.due_chunk(seed));
+                {
+                    let mut job = pin!(CachedRun::build(run.clone(), shaped.clone(), &mut work));
+                    for _ in 0..cut {
+                        assert!(job.as_mut().poll(&mut cx).is_pending());
+                    }
+                    if finish {
+                        let Poll::Ready(value) = job.as_mut().poll(&mut cx) else {
+                            panic!()
+                        };
+                        assert_eq!(value, expected);
+                    }
+                }
+                let paid = if finish {
+                    total % 256
+                } else if cut == 0 {
+                    seed
+                } else {
+                    0
+                };
+                assert_eq!(work.uninterrupted(), 255 - paid);
+            }
+        }
+    }
+}
+
+#[test]
+fn synchronous_window_edges() {
+    for n in [4095usize, 4096, 4097, 4098, 8194] {
+        for duplicate in [0, 1, 4096, 4097, n - 1] {
+            if duplicate >= n {
+                continue;
+            }
+            let mut keys: Vec<_> = (3..n as u32 + 3).collect();
+            if duplicate != 0 {
+                keys[duplicate] = keys[duplicate - 1];
+            }
+            let (mut run, shaped) = sample(&keys, false);
+            run.bytes.end = n + 3;
+            let c = CachedRun::new(run, shaped);
+            if duplicate == 0 {
+                assert!(c.clusters.is_none());
+            } else {
+                keys.dedup();
+                keys.push(n as u32 + 3);
+                assert_eq!(c.clusters.as_deref(), Some(keys.as_slice()));
+            }
+        }
+    }
+}
+
+#[test]
+fn every_cut_requires_fresh_strict_safe_coverage() {
+    let check = |keys: &[u32], bytes: usize, rtl: bool, kind: u8, expected: bool| {
+        let (mut run, mut shaped) = sample(keys, rtl);
+        run.bytes = if kind == 1 { 1..bytes } else { 0..bytes };
+        if kind == 2 {
+            run.script = exact_text_tables::Script::Arabic;
+        }
+        shaped.unsafe_to_break = Some(vec![false; keys.len()]);
+        shaped.unsafe_to_concat = Some(vec![false; keys.len()]);
+        if kind == 3 {
+            shaped.unsafe_to_break = None;
+        }
+        if kind == 4 {
+            shaped.unsafe_to_concat.as_mut().unwrap().pop();
+        }
+        if kind == 5 {
+            shaped.unsafe_to_break.as_mut().unwrap()[0] = true;
+        }
+        let (c, allow) = crate::work::finish(CachedRun::build_for_flow(
+            run,
+            shaped,
+            &mut Work::default(),
+            bytes,
+        ));
+        assert_eq!(allow, expected);
+        if allow {
+            for i in 0..=bytes {
+                assert!(c.safe_at(i));
+                assert_eq!(c.cluster_start(i), i);
+            }
+        }
+    };
+    for n in [1, 2, 63, 64, 65, 255, 256, 257, 4096, 4097, 8193] {
+        let mut keys: Vec<_> = (0..n as u32).collect();
+        check(&keys, n, false, 0, true);
+        for kind in 1..=5 {
+            check(&keys, n, false, kind, false);
+        }
+        check(&keys, n, true, 0, false);
+        check(&keys, n + 1, false, 0, false);
+        if n > 1 {
+            keys[n - 1] = n as u32;
+            check(&keys, n, false, 0, false);
+            keys[n - 1] = n as u32 - 1;
+            keys[n / 2] = keys[n / 2 - 1];
+            check(&keys, n, false, 0, false);
+        }
+    }
+    // Comparisons on both sides of a 4,096-pair window seam.
+    for i in [4095, 4096, 4097] {
+        for back in [1, 2] {
+            let mut keys: Vec<u32> = (0..8193).collect();
+            keys[i] -= back;
+            check(&keys, 8193, false, 0, false);
+        }
+    }
+    check(&[], 0, false, 0, false);
+    check(&[1, 2, 3], 3, false, 0, false);
+    check(&[0, 2, 1, 3], 4, false, 0, false);
+    check(&[0, 2, 2, 3], 4, false, 0, false);
+    check(&[0, 1, 2], usize::MAX, false, 0, false);
+}
+
+#[test]
+fn public_mutation_cannot_reuse_the_preparation_decision() {
+    let (mut run, mut shaped) = sample(&[0, 1, 2, 3], false);
+    run.bytes = 0..4;
+    shaped.unsafe_to_break = Some(vec![false; 4]);
+    shaped.unsafe_to_concat = Some(vec![false; 4]);
+    let (mut c, dense) = crate::work::finish(CachedRun::build_for_flow(
+        run,
+        shaped,
+        &mut Work::default(),
+        4,
+    ));
+    assert!(dense && c.safe_at(1));
+    c.glyphs[1].cluster = 2;
+    // The endpoints still look dense. No shortcut survives on CachedRun.
+    assert!(laser_line::cache_dense_bounds(&c.glyphs, 4).unwrap());
+    assert!(!c.safe_at(1));
+}
+
+// The wide Rust path retains the original probe schedule. A full
+// requested byte range does not imply every public glyph belongs to it.
+fn from_plan(c: &CachedRun, lo: usize, hi: usize) -> Range<usize> {
+    let plan = laser_line::cache_plan(
+        &c.glyphs,
+        laser_line::CacheEdges {
+            left_safe: true,
+            right_safe: true,
+            ..Default::default()
+        },
+        c.run.level.0 & 1 != 0,
+        lo as u64,
+        hi as u64,
+    )
+    .unwrap();
+    assert!(plan.valid && plan.reuse);
+    plan.first as usize..plan.stop as usize
+}
+
+#[test]
+fn paired_matches_both_rust_probes() {
+    for n in 0..=8 {
+        // Each row is before, inside or after the query in any order.
+        for mut pattern in 0..3usize.pow(n) {
+            let keys: Vec<_> = (0..n)
+                .map(|_| {
+                    let k = [2, 4, 600][pattern % 3];
+                    pattern /= 3;
+                    k
+                })
+                .collect();
+            for rtl in [false, true] {
+                let (run, shaped) = sample(&keys, rtl);
+                let c = CachedRun::new(run, shaped);
+                let expected = c.glyph_range(3..600);
+                assert_eq!(from_plan(&c, 3, 600), expected);
+                let LineSource::Cached(got) = c.line_source(
+                    &TextStyle::default(),
+                    3..600,
+                    Joining::WholeRun,
+                    Edges::default(),
+                    ShaperCapabilities::default(),
+                ) else {
+                    panic!("whole range should reuse");
+                };
+                assert_eq!(got, expected);
+            }
+        }
+    }
+    for n in [9, 15, 16, 17, 31, 32, 33, 127, 128, 129, 4095, 4096, 4097] {
+        let mut keys: Vec<_> = (0..n).map(|i| i / 3).collect();
+        for rtl in [false, true] {
+            if rtl {
+                keys.reverse();
+            }
+            let (run, shaped) = sample(&keys, rtl);
+            let c = CachedRun::new(run, shaped);
+            for lo in [0, 1, 7, 15, 64, 1365, u32::MAX as usize, usize::MAX] {
+                for hi in [0, lo, lo.saturating_add(1), usize::MAX] {
+                    assert_eq!(from_plan(&c, lo, hi), c.glyph_range(lo..hi));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn mutated_rows_and_isolation_do_not_trust_past_order() {
+    let mut seed = 317u32;
+    for n in [0, 1, 2, 3, 9, 17, 63, 257, 4097] {
+        let (run, shaped) = sample(&(0..n).collect::<Vec<_>>(), false);
+        let mut c = CachedRun::new(run, shaped);
+        for rtl in [false, true] {
+            c.run.level = BidiLevel(rtl as u8);
+            for row in &mut c.glyphs {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                row.cluster = match seed % 7 {
+                    0 => u32::MAX,
+                    1 => 600,
+                    _ => seed % 811,
+                };
+            }
+            for lo in [0, 3, 257, 600, u32::MAX as usize, usize::MAX] {
+                for hi in [0, 2, 3, 600, 801, usize::MAX] {
+                    assert_eq!(from_plan(&c, lo, hi), c.glyph_range(lo..hi));
+                }
+            }
+            // A hyphen requires shaping regardless of the storage or order.
+            let plan = laser_line::cache_plan(
+                &c.glyphs,
+                laser_line::CacheEdges {
+                    left_safe: true,
+                    right_safe: true,
+                    hyphen: true,
+                    join_end: true,
+                    whole_run: true,
+                    ..Default::default()
+                },
+                rtl,
+                3,
+                600,
+            )
+            .unwrap();
+            assert!(plan.valid && !plan.reuse && !plan.extend_start && plan.extend_end);
+            assert!(!plan.virtual_start && !plan.virtual_end);
+            assert_eq!((plan.first, plan.stop), (0, 0));
+        }
+    }
+}
+// @ref LLP 0038#paired-cut-checks — compare each bit with the original
+// Rust lookup, including clusters mutated after preparation.
+#[test]
+fn paired_cuts_follow_both_independent_lookups() {
+    let mut keys: Vec<u32> = (4..134).collect();
+    keys.push(u32::MAX);
+    let points = [
+        0,
+        3,
+        4,
+        5,
+        6,
+        67,
+        68,
+        131,
+        132,
+        133,
+        134,
+        600,
+        u32::MAX as usize,
+        usize::MAX,
+        (u32::MAX as usize).wrapping_add(5),
+    ];
+    for rows in [
+        &[][..],
+        &[4][..],
+        &[4, 4, 5, 5, 5],
+        &[6, 5, 4],
+        &[5, 4, 6, 4, 5],
+        &keys[..],
+    ] {
+        for rtl in [false, true] {
+            let (run, shaped) = sample(rows, rtl);
+            let mut c = CachedRun::new(run, shaped);
+            for bits in [
+                SafeBits::AllSafe,
+                SafeBits::AllUnsafe,
+                SafeBits::Inline(0x800000000000000a),
+                SafeBits::Heap(Box::new([])),
+                SafeBits::Heap(Box::new([u64::MAX])),
+                SafeBits::Heap(Box::new([1 << 63, 1 | (1 << 63), 5])),
+            ] {
+                c.safe = bits;
+                let (words, all): (&[u64], bool) = match &c.safe {
+                    SafeBits::AllSafe => (&[], true),
+                    SafeBits::AllUnsafe => (&[], false),
+                    SafeBits::Inline(w) => (core::slice::from_ref(w), false),
+                    SafeBits::Heap(w) => (w, false),
+                };
+                let exact = |byte| {
+                    rows.binary_search_by_key(&byte, |&k| k)
+                        .is_ok_and(|i| c.safe.is_safe(i))
+                };
+                for left in points {
+                    for right in points {
+                        let pair = laser_line::cache_cuts(
+                            &c.glyphs,
+                            words,
+                            all,
+                            left as u32,
+                            right as u32,
+                        )
+                        .unwrap();
+                        assert!(pair.valid);
+                        assert_eq!(
+                            (pair.left, pair.right),
+                            (exact(left as u32), exact(right as u32))
+                        );
+                    }
+                }
+                for table in [None, Some(vec![6, 5, 4, 4, 6, u32::MAX].into_boxed_slice())] {
+                    c.clusters = table;
+                    let safe = |byte: usize| {
+                        if byte == 3 || byte == 600 {
+                            return true;
+                        }
+                        let idx = match &c.clusters {
+                            None => c.glyphs.binary_search_by_key(&(byte as u32), |g| g.cluster),
+                            Some(keys) => keys.binary_search(&(byte as u32)),
+                        };
+                        idx.is_ok_and(|i| c.safe.is_safe(i))
+                    };
+                    for flags in 0..4 {
+                        let caps = ShaperCapabilities {
+                            unsafe_to_break: flags & 1 != 0,
+                            unsafe_to_concat: flags & 2 != 0,
+                            ..Default::default()
+                        };
+                        for left in points {
+                            for right in points {
+                                assert_eq!(
+                                    c.cut_safety(&(left..right), caps),
+                                    (
+                                        left == 3 || flags == 3 && safe(left),
+                                        right == 600 || flags == 3 && safe(right),
+                                    )
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn all_short_rows_and_masks_follow_the_pinned_probe_schedule() {
+    // In particular [4,5,4] at key 4 selects row zero on the pinned toolchain.
+    // A future change to Rust binary_search on duplicates merits reassessment.
+    for n in 0..=5 {
+        for mut code in 0..3usize.pow(n) {
+            let keys: Vec<_> = (0..n)
+                .map(|_| {
+                    let key = 4 + (code % 3) as u32;
+                    code /= 3;
+                    key
+                })
+                .collect();
+            let (_, shaped) = sample(&keys, false);
+            for bits in 0..(1_u64 << n) {
+                let answer = |key| {
+                    keys.binary_search_by_key(&key, |&k| k)
+                        .is_ok_and(|i| bits & (1 << i) != 0)
+                };
+                for left in 3..=7 {
+                    for right in 3..=7 {
+                        let result =
+                            laser_line::cache_cuts(&shaped.glyphs, &[bits], false, left, right)
+                                .unwrap();
+                        assert!(result.valid);
+                        assert_eq!((result.left, result.right), (answer(left), answer(right)));
+                    }
+                }
+            }
+        }
+    }
+}

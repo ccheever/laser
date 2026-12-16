@@ -1,0 +1,151 @@
+// @ref LLP 0038#isolating-run-sequences — Rust owns the paragraph.
+// Each K call borrows only the current sequence and a copy of its cursor.
+use laser_line::SeqStep;
+macro_rules! paragraph_words {
+    ($($name:ident = $value:literal;)*) => {
+        $(#[allow(dead_code)] const $name:u32 = $value;)*
+    };
+}
+include!("sequence_words.rs.in");
+
+pub(super) fn pack(c: C, original: C, ch: char, level: u8) -> u64 {
+    let mut value = c as u32 | u32::from(level & 1) * SEQ_ODD;
+    if original == NSM {
+        value |= SEQ_MARK;
+    }
+    if c == ON {
+        if let Some((partner, kind)) = bidi_bracket(ch) {
+            value |= match kind {
+                BidiBracketType::Open => (canonical(partner) as u32) << 8 | SEQ_OPEN,
+                BidiBracketType::Close => (canonical(ch) as u32) << 8 | SEQ_CLOSE,
+            };
+        }
+    }
+    u64::from(value)
+}
+
+pub(super) fn unpack(word: u64) -> (C, u8) {
+    let class = match word as u8 {
+        v if v == L as u8 => L,
+        v if v == R as u8 => R,
+        v if v == AN as u8 => AN,
+        v if v == EN as u8 => EN,
+        _ => panic!("unresolved bidi class"),
+    };
+    assert!(word >> 8 <= 2);
+    (class, (word >> 8) as u8)
+}
+
+fn advance(s: SeqStep, words: &mut [u64], initial: C, embed: C, eos: C, budget: u32) -> SeqStep {
+    let state = &[s];
+    let initial = initial as u32;
+    let step = match s.phase {
+        SEQ_WEAK..=SEQ_DIGITS => laser_line::sequence_weak(state, words, initial, budget),
+        SEQ_BRACKETS => laser_line::sequence_pairs(state, words, initial, budget),
+        SEQ_BEFORE..=SEQ_SPAN => {
+            laser_line::sequence_context(state, words, initial, embed as u32, eos as u32, budget)
+        }
+        SEQ_OUTPUT => laser_line::sequence_output(state, words, budget),
+        _ => panic!("invalid sequence phase"),
+    }
+    .expect("sequence fits in the borrowed column");
+    assert!((1..=budget).contains(&step.paid), "invalid sequence prefix");
+    step
+}
+
+pub(super) async fn apply(
+    seq: &[usize],
+    types: &mut [C],
+    original: &[C],
+    chars: &[char],
+    levels: &[u8],
+    implicit: &mut [u8],
+    (eos, initial): (C, C),
+    work: &mut crate::work::Work,
+) {
+    let Some(&first) = seq.first() else { return };
+    let level = levels[first];
+    // The caller skips X9 controls and gives each scalar its original
+    // class or an L/R override. Keep the reference path for wide lists
+    // and synthetic edges outside the paragraph resolver's contract.
+    if u32::try_from(seq.len()).is_err() || !matches!(initial, L | R | AL) || !matches!(eos, L | R)
+    {
+        return reference(
+            seq,
+            types,
+            original,
+            chars,
+            levels,
+            implicit,
+            (eos, initial),
+            work,
+        )
+        .await;
+    }
+    let mut words = crate::work::collect(
+        work,
+        seq.iter()
+            .map(|&i| pack(types[i], original[i], chars[i], levels[i])),
+    )
+    .await;
+    let mut state = SeqStep {
+        phase: SEQ_WEAK,
+        prev: initial as u32,
+        strong: initial as u32,
+        ..SeqStep::default()
+    };
+    while state.phase != SEQ_DONE {
+        // charge! suspends just before every 256th transition. When
+        // that transition is next, prepay it and yield before borrowing.
+        let mut paid = 0;
+        if work.sequence_room() == 0 {
+            charge!(work);
+            paid = 1;
+        }
+        let budget = work.sequence_room() + paid;
+        let next = advance(state, &mut words, initial, direction(level), eos, budget);
+        assert!(!work.due_chunk((next.paid - paid) as usize));
+        if state.phase == SEQ_OUTPUT {
+            assert_eq!(next.at - state.at, next.paid);
+            let range = state.at as usize..next.at as usize;
+            for (&i, &word) in seq[range.clone()].iter().zip(&words[range]) {
+                let (c, delta) = unpack(word);
+                types[i] = c;
+                implicit[i] += delta;
+            }
+        }
+        state = next;
+    }
+}
+
+pub(super) async fn reference(
+    seq: &[usize],
+    types: &mut [C],
+    original: &[C],
+    chars: &[char],
+    levels: &[u8],
+    implicit: &mut [u8],
+    edges: (C, C),
+    work: &mut crate::work::Work,
+) {
+    let classes = resolve(seq, types, original, chars, levels[seq[0]], edges, work).await;
+    for (&i, c) in seq.iter().zip(classes) {
+        charge!(work);
+        types[i] = c;
+        implicit[i] += match (levels[i] & 1, c) {
+            (0, R) | (1, L | EN | AN) => 1,
+            (0, EN | AN) => 2,
+            _ => 0,
+        }
+    }
+}
+
+#[cfg(test)]
+mod sequence_tests {
+    use super::*;
+    include!("sequence_tests.rs.in");
+}
+
+pub(super) fn has_bracket(word: u64) -> bool {
+    word & u64::from(SEQ_OPEN | SEQ_CLOSE) != 0
+}

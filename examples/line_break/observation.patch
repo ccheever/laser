@@ -1,0 +1,207 @@
+--- a/text/engine/src/lines/pieces.rs
++++ b/text/engine/src/lines/pieces.rs
+@@ -85,78 +85,6 @@
+         arena.retire_list(core::mem::take(&mut self.members));
+     }
+
+-    pub(super) fn observe(
+-        &mut self,
+-        p: PreparedRef<'_>,
+-        index: usize,
+-        cell: usize,
+-        line: Range<usize>,
+-        has_content: bool,
+-    ) -> core::num::NonZeroU32 {
+-        // White space the line removed: a space outside its painted cells.
+-        let bx = &p.itemization.boxes[index];
+-        // A space trimmed from a whole box leaves its empty rectangle.
+-        let only_space = bx.cells.len() == 1 && p.settings.applies(PlaceRule::CollapsedBox);
+-        let removed = !has_content && p.flow.cells[cell].ch() == ' ' && !only_space;
+-        if let Some(&i) = self.indices.get(&index) {
+-            let piece = &mut self.members[i];
+-            piece.removed &= removed;
+-            if has_content {
+-                if !piece.has_content {
+-                    self.nodes[i].first = cell as u64;
+-                    piece.has_content = true;
+-                }
+-                self.nodes[i].last = cell as u64;
+-            }
+-            return member(i);
+-        }
+-        let mut present = [
+-            bx.boundaries[0] && line.contains(&bx.cells.start),
+-            bx.boundaries[1] && line.contains(&bx.cells.end.saturating_sub(1)),
+-        ];
+-        let mut edges = bx.edges;
+-        if bx.direction == Direction::Rtl {
+-            present.reverse();
+-            edges.reverse();
+-        }
+-        let edges: [InlineEdge; 2] = core::array::from_fn(|i| {
+-            if present[i] {
+-                edges[i]
+-            } else {
+-                InlineEdge::default()
+-            }
+-        });
+-        let key = member(self.members.len());
+-        self.indices.insert(index, self.members.len());
+-        self.nodes.push(LineBox {
+-            index: index as u64,
+-            first: cell as u64,
+-            last: cell as u64,
+-            parent: u32::MAX,
+-            culled: bx.culled.into(),
+-            left: edges[0].decoration.raw(),
+-            right: edges[1].decoration.raw(),
+-            margin_left: edges[0].margin.raw(),
+-            margin_right: edges[1].margin.raw(),
+-        });
+-        self.adjacent.push(0);
+-        self.members.push(Piece {
+-            box_index: index,
+-            has_content,
+-            removed,
+-            present,
+-            left: 0.,
+-            right: 0.,
+-            baseline: LayoutUnit::ZERO,
+-            fragments: Vec::new(),
+-            fragment: None,
+-            runs: Vec::new(),
+-            descendant_fragments: HashSet::new(),
+-            last_visual: usize::MAX,
+-        });
+-        key
+-    }
+-
+     /// One cell of a culled box, at visual position `visual`: it extends
+     /// the box's last run when that run has the same source and ended at
+     /// the cell before, and starts a run otherwise. A cell with no leaf
+@@ -202,3 +130,4 @@
+
+ include!("../boxes.rs.in");
+ include!("../boxes_rect.rs.in");
++include!("../boxes_observe.rs.in");
+--- a/text/engine/src/lines/paint.rs
++++ b/text/engine/src/lines/paint.rs
+@@ -63,6 +63,7 @@
+     Visual(bidi::VisualOrder),
+     Observe,
+     ObserveBox {
++        child: u32,
+         cell: usize,
+         index: usize,
+     },
+@@ -366,6 +367,10 @@
+
+     #[cfg(test)]
+     fn step(&mut self, p: PreparedRef<'_>, shaper: &mut dyn Shaper) -> Poll<bool> {
++        // Direct test callers must pay for line ends just as poll does.
++        if self.find_ends(p) {
++            return Poll::Ready(false);
++        }
+         self.step_batch(p, shaper, &mut 0)
+     }
+
+@@ -494,39 +499,55 @@
+                 if let Some(&cell) = self.order.get(self.visual_cursor) {
+                     self.visual_cursor += 1;
+                     if let Some(index) = p.itemization.context(cell) {
+-                        self.phase = Phase::ObserveBox { cell, index };
++                        self.phase = Phase::ObserveBox { child: u32::MAX, cell, index };
+                     }
+                 } else {
+                     self.visual_cursor = 0;
+                     self.phase = Phase::Attach;
+                 }
+             }
+-            Phase::ObserveBox { cell, index } => {
+-                let bx = &p.itemization.boxes[*index];
+-                let c = p.flow.cells[*cell];
+-                let has_content = if c.is_forced_break() {
+-                    *cell + 1 == bx.cells.end && bx.edges[1].advance() != 0.
+-                } else {
+-                    (self.first..self.ink_end).contains(cell) && !c.is_bidi_control()
+-                };
+-                if !bx.culled && bx.cells.start.max(self.start) == *cell {
+-                    self.slots[*cell - self.start].opening_box = core::num::NonZeroUsize::new(*index + 1);
+-                }
+-                // Observe visits the innermost member first.
+-                let key = self.pieces.observe(p, *index, *cell, self.start..self.end, has_content);
+-                self.slots[*cell - self.start].member.get_or_insert(key);
+-                if let Some(parent) = bx.parent {
++            Phase::ObserveBox { cell, index, child } => {
++                // @ref LLP 0038#observing-inline-boxes — resume with the last
++                // child's line key. A panic poisons the cursor. Drop the job.
++                let first = core::mem::replace(index, usize::MAX);
++                assert_ne!(first, usize::MAX, "interrupted observation");
++                let part = self.pieces.observe(
++                    p,
++                    first,
++                    *child,
++                    *cell,
++                    self.start..self.end,
++                    (self.first..self.ink_end).contains(cell),
++                    *remaining + 1,
++                );
++                *remaining -= part.count - 1;
++                #[cfg(test)]
++                {
++                    self.steps += part.count - 1;
++                    self.piece_steps += part.count - 1;
++                }
++                let slot = &mut self.slots[*cell - self.start];
++                slot.member.get_or_insert(part.first);
++                if part.opening.is_some() {
++                    slot.opening_box = part.opening;
++                }
++                if let Some(parent) = part.next {
++                    *child = part.last;
+                     *index = parent;
+                 } else {
+                     self.phase = Phase::Observe;
+                 }
+             }
+             Phase::Attach => {
+-                if let Some(edges) = self.pieces.attachment(&p.itemization.boxes, self.visual_cursor) {
++                // @ref LLP 0038#revisiting-inline-boxes — restoring a member
++                // consumes its saved end. Never replay a partial attachment.
++                let cursor = core::mem::replace(&mut self.visual_cursor, usize::MAX);
++                assert_ne!(cursor, usize::MAX, "interrupted attachment");
++                if let Some(edges) = self.pieces.attachment(cursor) {
+                     for (side, (cell, advance)) in edges.into_iter().enumerate() {
+                         self.slots[cell - self.start].visual_edges[side] += advance;
+                     }
+-                    self.visual_cursor += 1;
++                    self.visual_cursor = cursor + 1;
+                 } else {
+                     self.visual_cursor = 0;
+                     self.phase = Phase::Emit;
+--- a/text/engine/src/lines/paint/tests.rs
++++ b/text/engine/src/lines/paint/tests.rs
+@@ -154,9 +154,9 @@
+                 let started = std::time::Instant::now();
+                 loop {
+                     if seed {
+-                        if let Phase::ObserveBox { cell, index } = job.phase {
++                        if let Phase::ObserveBox { cell, index, child } = job.phase {
+                             assert_eq!(job.step(p.as_ref(), &mut shaper), Poll::Ready(false));
+-                            job.phase = Phase::ObserveBox { cell, index };
++                            job.phase = Phase::ObserveBox { cell, index, child };
+                         }
+                     }
+                     if job.step(p.as_ref(), &mut shaper) == Poll::Ready(true) {
+@@ -237,9 +237,9 @@
+             if duplicate_observation {
+                 // Repeat the real observation at every ancestry link.
+                 while !matches!(job.phase, Phase::Attach) {
+-                    if let Phase::ObserveBox { cell, index } = job.phase {
++                    if let Phase::ObserveBox { cell, index, child } = job.phase {
+                         assert_eq!(job.step(p.as_ref(), &mut shaper), Poll::Ready(false));
+-                        job.phase = Phase::ObserveBox { cell, index };
++                        job.phase = Phase::ObserveBox { cell, index, child };
+                     }
+                     assert_eq!(job.step(p.as_ref(), &mut shaper), Poll::Ready(false));
+                 }

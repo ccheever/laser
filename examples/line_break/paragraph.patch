@@ -1,0 +1,161 @@
+--- a/text/engine/src/lines/prepare.rs
++++ b/text/engine/src/lines/prepare.rs
+@@ -541,38 +541,12 @@
+                 edge_width[i - 1].1 += e.width
+             }
+         }
+-        // A list of one more than the cells, its room taken once and its first entry set.
+-        fn started<T>(first: T, cells: usize) -> Vec<T> {
+-            let mut list = Vec::with_capacity(cells + 1);
+-            list.push(first);
+-            list
+-        }
+-        let mut prefix = started(0., cells);
+-        let mut break_space_items: Vec<Range<usize>> = Vec::new();
+-        let (mut edge_prefix, mut removed_edge_prefix) = if !has_edges {
+-            (Vec::new(), Vec::new())
+-        } else {
+-            (started(0., cells), started(0., cells))
+-        };
+-        let inline_trims =
+-            cells <= 1024 && !has_edges && !flow.has_place && !flow.has_paint_positions;
+-        let mut trim_end = if inline_trims {
+-            Vec::new()
+-        } else {
+-            started(0u32, cells)
+-        };
+-        let mut trim_end_identity = true;
+-        let mut trim_start = if inline_trims {
+-            Vec::new()
+-        } else {
+-            crate::work::filled(work, 0u32, cells + 1).await
+-        };
+-        let mut all_text_no_shy = true;
+-        for (i, &c) in flow.cells.iter().enumerate() {
++        let mut plan = WidthPlan::new(&flow, has_edges, work).await;
++        while plan.prefix.len() <= cells {
+             charge!(work);
+-            all_text_no_shy &= c.is_text() && c.ch() != '\u{ad}';
++            let i = plan.prefix.len() - 1;
++            let c = flow.cells[i];
+             let c_style = flow.style(i);
+-            let ew = if has_edges { edge_width[i] } else { (0., 0.) };
+             if c.is_soft_hyphen()
+                 && settings.applies(PlaceRule::HyphenBeforeSpace)
+                 && whitespace::wraps(styles[c_style].white_space)
+@@ -607,99 +581,14 @@
+                     });
+                 }
+             }
+-            advances[i] += ew.0 + ew.1;
+-            if let Some(&previous) = edge_prefix.last() {
+-                edge_prefix.push(previous + ew.0 + ew.1);
+-                // At a soft wrap, the edges on a collapsible space the line
+-                // removes take no part in its fit: a box closed after such a
+-                // space may overflow (the pinned browser's closing-edge
+-                // controls). At a forced break or the paragraph's end they do.
+-                let removed = c.ch() == ' '
+-                    && whitespace::phase_two(styles[c_style].white_space)
+-                        == whitespace::Trailing::Remove;
+-                let previous = removed_edge_prefix.last().copied().unwrap_or_default();
+-                removed_edge_prefix.push(previous + if removed { ew.0 + ew.1 } else { 0. });
+-            }
+-            if c.is_text() {
+-                if styles[c_style].white_space == WhiteSpace::BreakSpaces {
+-                    match break_space_items.last_mut() {
+-                        Some(run)
+-                            if run.end == i
+-                                && flow.cells[i - 1].is_text()
+-                                && flow.style(i - 1) == c_style
+-                                && merged.level(i - 1) == merged.level(i) =>
+-                        {
+-                            run.end += 1
+-                        }
+-                        _ => break_space_items.push(i..i + 1),
+-                    }
+-                }
+-                advances[i] += styles[c_style].letter_spacing.to_f64();
+-                if c.ch() == ' ' {
+-                    advances[i] += styles[c_style].word_spacing.to_f64()
+-                }
+-            }
+-            // A forced ending in the same text item terminates that item.
+-            // A separate forced ending leaves the space's soft break intact.
+-            if c.is_forced_break()
+-                && i > 0
+-                && flow.cells[i - 1].ch() == ' '
+-                && flow.same_text_item(i - 1, i)
+-            {
+-                if let Some(item) = break_space_items.last_mut().filter(|item| item.end == i) {
+-                    item.end += 1;
+-                }
+-            }
+-            prefix.push(prefix[i] + advances[i]);
+-            if !inline_trims {
+-                let trailing = whitespace::phase_two(styles[c_style].white_space);
+-                let space = matches!(c.ch(), ' ' | '\t');
+-                // A preserved space hangs even when it carries a box's edge; the
+-                // edge is still measured after it (CSS Text 3 §4.1.3).
+-                // The border around a blank leaf establishes line height, while
+-                // the collapsed leaf still lets a preceding trailing space trim.
+-                let trim = (c.is_empty_inline()
+-                    && (c.is_undecorated_empty()
+-                        || !flow.source(i).is_empty()
+-                            && flow.opening_decorations_at(c.byte()).last() == Some(false)))
+-                    || (space && trailing != whitespace::Trailing::Keep)
+-                    || (ew == (0., 0.) && c.is_forced_break());
+-                let te = if trim { trim_end[i] } else { (i + 1) as u32 };
+-                if te != (i + 1) as u32 {
+-                    trim_end_identity = false;
+-                }
+-                trim_end.push(te);
+-            }
+-        }
+-        if !inline_trims {
+-            if trim_end_identity {
+-                trim_end = Vec::new();
+-            }
+-            trim_start[flow.cells.len()] = flow.cells.len() as u32;
+-            let mut trim_start_identity = true;
+-            // A line's leading collapsible spaces are removed past any
+-            // out-of-flow place before or among them: the place is no content
+-            // of the line, and its own style is not read.
+-            for (i, &c) in flow.cells.iter().enumerate().rev() {
+-                charge!(work);
+-                let ew = if has_edges { edge_width[i] } else { (0., 0.) };
+-                let space =
+-                    c.ch() == ' ' && whitespace::collapses(styles[flow.style(i)].white_space);
+-                let place = c.is_place() && settings.applies(PlaceRule::LeadingTrim);
+-                let ts = if (space || place) && ew == (0., 0.) {
+-                    trim_start[i + 1]
+-                } else {
+-                    i as u32
+-                };
+-                if ts != i as u32 {
+-                    trim_start_identity = false;
+-                }
+-                trim_start[i] = ts;
+-            }
+-            if trim_start_identity {
+-                trim_start = Vec::new();
+-            }
+-        }
++            plan.append(&flow, &merged, styles, &settings, &advances, &edge_width, work);
++        }
++        plan.resolve(work).await;
++        let WidthPlan {
++            prefix, edge_prefix, removed_edge_prefix, trim_end, trim_start,
++            break_space_items, flags,
++        } = plan;
++        let all_text_no_shy = flags & NONTRIVIAL_TEXT == 0;
+         let shaper_caps = shaper.capabilities();
+         let runs_contiguous_same_level = !runs.is_empty()
+             && runs.first().is_some_and(|r| r.run.bytes.start == 0)
+@@ -904,3 +793,7 @@
+         })
+     }
+ }
++
++include!("../paragraph.rs.in");
++#[cfg(test)]
++include!("../paragraph_tests.rs.in");

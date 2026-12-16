@@ -5,18 +5,34 @@
 
 pub mod aggregates;
 pub mod builtins;
+mod constants;
+mod sizes;
+mod operations;
 mod constructors;
 pub mod drops;
 pub mod elaborate;
+mod byte_window;
 mod elaborate_calls;
 mod elaborate_expr;
 mod elaborate_stmt;
+mod field_edits;
+mod field_reads;
+mod fixed_fields;
 pub mod ir;
 pub mod laws;
 mod laws_audit;
 mod laws_ctrl;
+mod k_program;
+mod shared_records;
+pub use k_program::{k_interface, load_k_host, load_k_kernel_graph, load_k_owner, load_k_program, native_k_interface};
 pub mod module_graph;
+mod local_reads;
+mod loan_ends;
+mod loop_writes;
+pub use loop_writes::{visit_loop_writes, visit_operand_writes};
 mod moves;
+mod row_loans;
+mod sequence;
 pub mod site_ids;
 pub mod types;
 
@@ -26,7 +42,7 @@ mod ownership_tests;
 pub use aggregates::{Aggregate, TypeDefs};
 pub use builtins::{lookup_pure_builtin, pure_builtin_int_bounds, PureBuiltinSpec, PURE_BUILTINS};
 pub use drops::insert_explicit_drops;
-pub use elaborate::{elaborate_source, elaborate_source_with_imports};
+pub use elaborate::{elaborate_for_width, elaborate_joined_k, elaborate_k, elaborate_source, elaborate_source_with_imports};
 pub use ir::*;
 pub use laws::check_tier0;
 pub use laws_audit::summarize_locks_map;
@@ -41,6 +57,62 @@ pub use types::*;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // @ref LLP 0034.007#mixed-integer-widths — contracts and runtime
+    // comparisons must send the same widths to the verifier.
+    #[test]
+    fn integer_operands_agree_in_contracts_and_bodies() {
+        let src = r#"fn f(in x: u64, in k: u32) -> u64
+  requires: ((0 | x) == x)
+  ensures: (result == (x | 0))
+{
+  let y = (0) | x
+  let z = (1 | (2 | x)) >> k
+  return (~0 & y) | (z & 0)
+}
+"#;
+        let m = elaborate_source("width", src);
+        assert!(!m.has_errors(), "{:?}", m.diagnostics);
+        let f = &m.functions[0];
+        let u64_ty = Ty::Scalar(ScalarTy::U64);
+        for expr in [&f.requires[0], &f.ensures[0]] {
+            let PureExpr::Binary { lhs, rhs, .. } = expr else {
+                panic!("{expr:?}")
+            };
+            assert_eq!((lhs.ty(), rhs.ty()), (u64_ty, u64_ty));
+            let nested = if matches!(**lhs, PureExpr::Binary { .. }) {
+                lhs
+            } else {
+                rhs
+            };
+            let PureExpr::Binary { lhs, rhs, .. } = &**nested else {
+                panic!("{nested:?}")
+            };
+            assert_eq!((lhs.ty(), rhs.ty()), (u64_ty, u64_ty));
+        }
+        for bad in [
+            src.replace("0 | x", "k | x"),
+            src.replace("result == (x | 0)", "result == k"),
+            src.replace("x | 0", "x | k"),
+            src.replace("(0) | x", "(1 + 2) | x"),
+            src.replace("(0) | x", "x | k"),
+            src.replace("(0) | x", "k | x"),
+            src.replace("(0) | x", "k | 4294967296"),
+            src.replace("0 | x", "(-1 | as_i32(k)) | x"),
+            src.replace("let y = (0) | x", "var y = x\n  y += k"),
+            format!(
+                "const SMALL: u32 = 0\n{}",
+                src.replace("(0) | x", "SMALL | x")
+            ),
+        ] {
+            let m = elaborate_source("bad", &bad);
+            assert!(
+                m.diagnostics.iter().any(|d| d.code == "LSR0105"),
+                "{bad}\n{:?}",
+                m.diagnostics
+            );
+        }
+    }
 
     #[test]
     fn accepts_valid_slab_scan_and_computes_ibsl_layout() {
@@ -337,3 +409,38 @@ fn ok_arena_across_try(in x: u32) -> u32
         assert!(has_err_drop, "expected explicit on_err_drops on try Call in TypedIR!");
     }
 }
+
+#[cfg(test)]
+mod fixed_arrays {
+    use super::*;
+
+    #[test]
+    fn fixed_length_and_read_only_storage_are_enforced() {
+        let source = "const SIZE: u64 = 10000\nfn f() -> u32 {\n  var a: FixedArray[u32, SIZE] = fixed_new()\n  a.set(1, 3)\n  return a.at(1)\n}\n";
+        let check = |s: &str| elaborate_source("array", s);
+        let valid = check(source);
+        assert!(!valid.has_errors(), "{:?}", valid.diagnostics);
+        for size in ["0", "1048577", "4294967297"] {
+            let m = check(&source.replace("10000", size));
+            assert!(
+                m.diagnostics.iter().any(|d| d.code == "LSR0102"),
+                "{size} {:?}", m.diagnostics
+            );
+        }
+        let wrong = check(&source.replace("[u32, SIZE]", "[Slice[u32], SIZE]"));
+        assert!(wrong.diagnostics.iter().any(|d| d.code == "LSR0102"));
+        for stmt in ["a.set(1, 3)", "let view = a.as_mut_slice()"] {
+            let m = check(&source.replace("var a", "let a").replace("a.set(1, 3)", stmt));
+            assert!(
+                m.diagnostics.iter().any(|d| d.code == "LSR1003"),
+                "{stmt} {:?}", m.diagnostics
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod constant_tests;
+
+#[cfg(test)]
+mod operation_tests;

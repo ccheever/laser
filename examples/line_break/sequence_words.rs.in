@@ -1,0 +1,24 @@
+// @ref LLP 0038#isolating-run-sequences — one record survives a pause.
+// Low byte = current class, original NSM and bracket flags. Bits 8–28
+// are the canonical closing character, bit 29 the original level parity.
+paragraph_words! {
+    SEQ_WEAK = 1;
+    SEQ_SEPARATORS = 2;
+    SEQ_TERMINATORS = 3;
+    SEQ_ET_RUN = 4;
+    SEQ_DIGITS = 5;
+    SEQ_BRACKETS = 6;
+    SEQ_BEFORE = 7;
+    SEQ_INSIDE = 8;
+    SEQ_LEFT_MARKS = 9;
+    SEQ_RIGHT_MARKS = 10;
+    SEQ_NEUTRAL = 11;
+    SEQ_SPAN = 12;
+    SEQ_OUTPUT = 13;
+    SEQ_DONE = 14;
+    SEQ_CLASS = 31;
+    SEQ_MARK = 32;
+    SEQ_OPEN = 64;
+    SEQ_CLOSE = 128;
+    SEQ_ODD = 536870912;
+}

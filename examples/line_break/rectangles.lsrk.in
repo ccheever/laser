@@ -1,0 +1,79 @@
+
+// @ref LLP 0038#publishing-inline-rectangles — a child can have a
+// different fragment ordinal from its position in the parent's runs.
+record RectSource:
+	left: f64
+	right: f64
+	position: u64
+	final_position: u64
+	part: u64
+	last_part: u64
+	style: u64
+	run_style: u64
+	baseline: i32
+	run_baseline: i32
+	atomic_x: i32
+	atomic_width: i32
+	top: i32
+	height: i32
+	kind: u32
+	present: u32
+	removed: u32
+
+record InlineRect:
+	next: u64
+	style: u64
+	x: i32
+	width: i32
+	baseline: i32
+	top: i32
+	height: i32
+	edges: u32
+	kind: u32
+
+// Exactly one ordered candidate per call. Zero next means advance to
+// the following member. A removed empty member emits no rectangle.
+@export_abi
+fn publish_rect(rows: SlabView[RectSource]) -> InlineRect:
+	facets no_gc
+	certify no_alloc, no_trap
+	let zero: u64=0
+	let bad=InlineRect(next: zero, style: zero, x: 0, width: 0, baseline: 0, top: 0, height: 0, edges: 0, kind: 0)
+	if rows.len!=1: return bad
+	let r=rows.at(0)
+	if r.kind<RECT_OWN or r.kind>RECT_MISSING: return bad
+	if r.position>r.final_position: return bad
+	let own=r.kind==RECT_OWN or r.kind==RECT_EMPTY
+	if own and (r.part!=r.position or r.last_part!=r.final_position): return bad
+	if own or r.kind==RECT_CHILD:
+		if r.part>r.last_part or r.present>3: return bad
+	if r.kind==RECT_EMPTY and r.removed!=0:
+		if r.final_position!=zero: return bad
+		return InlineRect(next: zero, style: zero, x: 0, width: 0, baseline: 0, top: 0, height: 0, edges: 0, kind: RECT_SKIP)
+	if r.left!=r.left or r.right!=r.right: return bad
+	var next=zero
+	if r.position<r.final_position: next=r.position+1
+	var x=raw_trunc(raw: r.left*64.0)
+	let end=raw_trunc(raw: r.right*64.0)
+	var width: i32=0
+	if end>x: width=raw_trunc(raw: i32_to_f64(end)-i32_to_f64(x))
+	var edges: u32=0
+	if own or r.kind==RECT_CHILD:
+		if r.part==zero: edges=r.present&RECT_LEFT
+		if r.part==r.last_part: edges=edges|(r.present&RECT_RIGHT)
+	var style=r.style
+	var baseline=r.baseline
+	var top: i32=0
+	var height: i32=0
+	var kind=RECT_OWN
+	if r.kind==RECT_CHILD: kind=RECT_CHILD
+	if r.kind==RECT_MISSING or r.kind==RECT_ATOMIC:
+		style=r.run_style
+		baseline=r.run_baseline
+	if r.kind==RECT_ATOMIC:
+		kind=RECT_ATOMIC
+		x=r.atomic_x
+		width=r.atomic_width
+		top=r.top
+		height=r.height
+	return InlineRect(next:, style:, x:, width:, baseline:, top:, height:, edges:, kind:)

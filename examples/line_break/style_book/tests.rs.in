@@ -1,0 +1,280 @@
+use exact_layout::{Direction, Epoch, LayoutUnit, NodeKey, VerticalAlign};
+
+fn edge(items: &mut Items, i: usize, id: u32, open: bool) {
+    let node = NodeKey {
+        index: id,
+        generation: 1,
+    };
+    let kind = if open {
+        ItemKind::InlineBoxStart {
+            node,
+            direction: Direction::Ltr,
+            continuation: false,
+            padding_start: LayoutUnit::ZERO,
+            border_start: LayoutUnit::ZERO,
+            margin_start: LayoutUnit::ZERO,
+            vertical_align: VerticalAlign::Baseline,
+            paint_only: false,
+        }
+    } else {
+        ItemKind::InlineBoxEnd {
+            node,
+            padding_end: LayoutUnit::ZERO,
+            border_end: LayoutUnit::ZERO,
+            margin_end: LayoutUnit::ZERO,
+        }
+    };
+    items.push(kind, i..i, id as usize);
+}
+
+fn compare(w: &Wide, items: Items, text: &str, range: Range<usize>) {
+    let mut expected = Items::default();
+    w.window(&mut expected, text, range);
+    assert_eq!(items.text(), expected.text());
+    assert_eq!(items.items(), expected.items());
+}
+
+fn assert_live(book: &StyledSource, expected: &Wide, text: &str) {
+    match &book.live {
+        Pieces::Indexed { words, markers } => {
+            expected.assert_same(&Wide::from_book(words, markers))
+        }
+        Pieces::Wide(w) => expected.assert_same(w),
+    }
+    let mut out = Items::default();
+    book.window(&mut out, text, 0..text.len());
+    compare(expected, out, text, 0..text.len());
+}
+
+fn exercise(mut text: String, items: Items, rounds: usize, mut seed: u64) {
+    let mut control = Wide::new(&text, &items);
+    let mut live = StyledSource::new(&text, &items);
+    assert_live(&live, &control, &text);
+    for step in 1..=rounds {
+        let mut pick = |bound: usize| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            ((seed >> 32) as usize) % bound
+        };
+        let cuts = |s: &str| {
+            s.char_indices()
+                .map(|(i, _)| i)
+                .chain([s.len()])
+                .collect::<Vec<_>>()
+        };
+        let old = cuts(&text);
+        let a = pick(old.len());
+        let b = a + if step % 3 == 0 {
+            pick(old.len() - a)
+        } else {
+            0
+        };
+        let edits = [
+            "",
+            "x",
+            "abc",
+            "\t",
+            "β",
+            "🙂",
+            "אב",
+            "\u{301}",
+            "\n",
+            "हिन्दी",
+        ];
+        let edit = EditReceipt {
+            range: old[a]..old[b],
+            new_text: edits[pick(edits.len())].into(),
+            epoch: Epoch(step as u64),
+        };
+        let expected = control.edited(&edit);
+        let mut next = text.clone();
+        next.replace_range(edit.range.clone(), &edit.new_text);
+        let update = live.edited(&edit, text.len());
+        let Pieces::Indexed { markers, .. } = &update.owner.live else {
+            panic!("small case")
+        };
+        expected.assert_same(&Wide::from_book(&update.owner.spare, markers));
+        let edges = cuts(&next);
+        for _ in 0..4 {
+            let l = pick(edges.len());
+            let r = l + pick(edges.len() - l);
+            let range = edges[l]..edges[r];
+            let mut out = Items::default();
+            update.window(&mut out, &next, range.clone());
+            compare(&expected, out, &next, range);
+        }
+        if step % 5 != 0 {
+            update.commit();
+            control = expected;
+            text = next;
+        } else {
+            drop(update);
+        }
+        assert_live(&live, &control, &text);
+    }
+}
+
+#[test]
+fn staged_pieces_and_windows_match_the_rust_owner() {
+    for n in [0, 1, 7, 8, 15, 16, 31, 32, 33, 64, 129] {
+        let mut items = Items::default();
+        let mut text = String::new();
+        edge(&mut items, 0, 1, true);
+        for i in 0..n {
+            let id = 2 + i;
+            edge(&mut items, text.len(), id, true);
+            let word = ["", "日", "abc", "\t", "e\u{301}", "\u{202e}", "🙂"][(i % 7) as usize];
+            items.push_text(word, text.len(), usize::MAX - i as usize);
+            text.push_str(word);
+            edge(&mut items, text.len(), id, false);
+        }
+        items.push(ItemKind::ForcedBreak, text.len()..text.len(), 12);
+        edge(&mut items, text.len(), 1, false);
+        exercise(text, items, 80, n as u64 + 113);
+    }
+}
+
+#[test]
+fn overlapping_ranges_retry_without_touching_the_commit() {
+    let mut items = Items::default();
+    for style in 0..12 {
+        items.push_text("abc", 0, style);
+    }
+    let mut book = StyledSource::new("abc", &items);
+    let old = Wide::new("abc", &items);
+    let edit = EditReceipt {
+        range: 1..1,
+        new_text: "日".into(),
+        epoch: Epoch(1),
+    };
+    let update = book.edited(&edit, 3);
+    assert_eq!(update.owner.spare.len(), 25 * 4);
+    drop(update);
+    assert_live(&book, &old, "abc");
+    book.edited(&edit, 3).commit();
+    assert_live(&book, &old.edited(&edit), "a日bc");
+}
+
+#[test]
+fn rejects_invalid_ranges_and_short_loans() {
+    let pieces = [0, 3, u64::MAX, 0];
+    let mut guard = [99; 14];
+    for len in 0..12 {
+        let r = laser_styles::style_edit(&pieces, 0, 3, 1, 1, 2, &mut guard[1..1 + len]).unwrap();
+        assert!(!r.ok);
+        assert_eq!(r.words, 12);
+        assert_eq!(guard, [99; 14]);
+    }
+    let good = laser_styles::style_edit(&pieces, 0, 3, 1, 1, 2, &mut guard[1..13]).unwrap();
+    assert!(good.ok);
+    assert_eq!((guard[0], guard[13]), (99, 99));
+    for len in 0..4 {
+        assert!(
+            !laser_styles::style_window(&pieces, 0, 3, 0, 3, 0, &mut guard[..len])
+                .unwrap()
+                .ok
+        );
+    }
+    for at in [1, 2, 3, 8, u32::MAX] {
+        assert!(
+            !laser_styles::style_window(&pieces, 0, 3, 0, 3, at, &mut guard)
+                .unwrap()
+                .ok
+        );
+    }
+    for (a, b, n) in [(2, 1, 0), (0, 4, 0), (0, 0, u64::MAX)] {
+        assert!(
+            !laser_styles::style_edit(&pieces, 0, 3, a, b, n, &mut guard)
+                .unwrap()
+                .ok
+        );
+    }
+    for input in [
+        &pieces[..3],
+        &[3, 2, 0, 0],
+        &[0, 4, 0, 0],
+        &[0, 1, 0, 4],
+        &[0, 1, 0, 3],
+    ] {
+        assert!(
+            !laser_styles::style_edit(input, 0, 3, 0, 0, 0, &mut guard)
+                .unwrap()
+                .ok
+        );
+        assert!(
+            !laser_styles::style_window(input, 0, 3, 0, 3, 0, &mut guard)
+                .unwrap()
+                .ok
+        );
+    }
+}
+
+#[test]
+fn abandoned_edits_and_wide_fallback_keep_payload_identity() {
+    let mut items = Items::default();
+    for i in 0..80 {
+        items.push(
+            ItemKind::AtomicInline {
+                node: NodeKey {
+                    index: i as u32,
+                    generation: 3,
+                },
+                width: LayoutUnit::from_raw(i as i32),
+                height: LayoutUnit::ZERO,
+                baseline: LayoutUnit::ZERO,
+                vertical_align: VerticalAlign::Baseline,
+                out_of_flow: i % 2 == 0,
+            },
+            i..i + 1,
+            i,
+        );
+    }
+    let text = "?".repeat(80);
+    let original = Wide::new(&text, &items);
+    let mut indexed = StyledSource::new(&text, &items);
+    let mut wide = StyledSource {
+        live: Pieces::Wide(Wide::new(&text, &items)),
+        spare: Vec::new(),
+    };
+    for book in [&mut indexed, &mut wide] {
+        for end in [3, 72, 19, 80] {
+            let edit = EditReceipt {
+                range: 2..end,
+                new_text: "word".repeat(48),
+                epoch: Epoch(4),
+            };
+            drop(book.edited(&edit, text.len()));
+            book.spare.fill(u64::MAX);
+            assert_live(book, &original, &text);
+        }
+        let edit = EditReceipt {
+            range: 1..79,
+            new_text: "".into(),
+            epoch: Epoch(4),
+        };
+        let next = original.edited(&edit);
+        let update = book.edited(&edit, text.len());
+        let mut out = Items::default();
+        update.window(&mut out, "??", 0..2);
+        compare(&next, out, "??", 0..2);
+        update.commit();
+        assert_live(book, &next, "??");
+    }
+}
+
+#[test]
+fn exactly_full_and_one_more_page() {
+    for count in [31, 32, 33, 63, 64, 65] {
+        let mut items = Items::default();
+        let s = "x".repeat(count);
+        for i in 0..count {
+            items.push_text("x", i, i);
+        }
+        let saved = Wide::new(&s, &items);
+        let indexed = StyledSource::new(&s, &items);
+        for span in [0..count, 0..count - 1, 1..count, 1..1] {
+            let mut out = Items::default();
+            indexed.window(&mut out, &s, span.clone());
+            compare(&saved, out, &s, span);
+        }
+    }
+}

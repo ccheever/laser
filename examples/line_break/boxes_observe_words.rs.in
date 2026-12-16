@@ -1,0 +1,20 @@
+// @ref LLP 0038#observing-inline-boxes — input facts and output updates
+// are separate words. The adapter and the generator share each constant.
+paragraph_words! {
+    VISIT_START = 1;
+    VISIT_END = 2;
+    VISIT_RTL = 4;
+    VISIT_CULLED = 8;
+    VISIT_SEEN = 16;
+    VISIT_CONTENT = 32;
+    VISIT_REMOVED = 64;
+
+    OBS_CONTENT = 1;
+    OBS_REMOVED = 2;
+    OBS_FIRST = 4;
+    OBS_LAST = 8;
+    OBS_LEFT = 16;
+    OBS_RIGHT = 32;
+    OBS_REVERSE = 64;
+    OBS_OPEN = 128;
+}

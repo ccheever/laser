@@ -549,6 +549,59 @@ theorem evalExpr_linearizeForAssign {o o' : Oracle} {ρ : Env} {hyps : List LinI
       | _ => exact hLinearCase hLin
   | _ => exact hLinearCase hLin
 
+-- @ref LLP 0035.002#complete-rows — use the source range in the actual
+-- hypotheses. A variable's syntactic type alone does not constrain the Env.
+theorem strideHyps_sound {o o' : Oracle} {ρ : Env} {hyps : List LinIneq}
+    {dst : VarId} {ty : ScalarTy} {rhs : CExpr} {v : Int}
+    (hHyps : hypsHold ρ hyps) (hEval : evalExpr o ρ rhs = .ok v o') :
+    hypsHold (envUpdate ρ dst (wrapTy ty v)) (strideHyps hyps dst ty rhs) := by
+  unfold strideHyps
+  split
+  · rename_i site op src d
+    split
+    · rename_i hp
+      obtain ⟨hne, hd, _, hfits⟩ := hp
+      have hx : 0 ≤ ρ src :=
+        (exprValueFitsTy_sound (o := o) (o' := o) (v := ρ src) hHyps hfits rfl).1
+      have hneq : (src == dst) = false := by simp [hne]
+      have hty : ScalarTy.u32.minVal ≤ v ∧ v ≤ ScalarTy.u32.maxVal :=
+        exprValueFitsTy_sound hHyps (by cases op <;> rfl) hEval
+      have hw := wrapTy_in_range .u32 v hty.1 hty.2
+      split
+      · simp only [evalExpr, show (d == 0) = false from by simp; omega, Bool.false_eq_true,
+          ↓reduceIte] at hEval
+        split at hEval
+        · simp only [EvalRes.ok.injEq] at hEval
+          have heq := hEval.1
+          rw [Int.tdiv_eq_ediv_of_nonneg hx] at heq
+          have hsum := Int.mul_ediv_add_emod (ρ src) d
+          rw [heq] at hsum
+          have hrem := Int.emod_nonneg (ρ src) (by omega : d ≠ 0)
+          simp [hypsHold, LinIneq.holds, evalTerms, envUpdate, hw, hneq]
+          omega
+        · contradiction
+      · simp only [evalExpr] at hEval
+        split at hEval
+        · simp only [EvalRes.ok.injEq] at hEval
+          have heq := hEval.1
+          rw [Int.mul_comm] at heq
+          simp [hypsHold, LinIneq.holds, evalTerms, envUpdate, hw, hneq, Int.neg_mul, heq]
+          omega
+        · contradiction
+      · simp only [evalExpr, show (d == 0) = false from by simp; omega, Bool.false_eq_true,
+          ScalarTy.isSigned, Bool.false_and, ↓reduceIte] at hEval
+        split at hEval
+        · simp only [EvalRes.ok.injEq] at hEval
+          have heq := hEval.1
+          rw [Int.tmod_eq_emod_of_nonneg hx] at heq
+          have bound := Int.emod_lt_of_pos (ρ src) (by omega : 0 < d)
+          simp [hypsHold, LinIneq.holds, evalTerms, envUpdate, hw]
+          omega
+        · contradiction
+      · exact hypsHold_nil _
+    · exact hypsHold_nil _
+  · exact hypsHold_nil _
+
 /-- Unconditional soundness of `applyAssignHyps` (ZERO `hWrapEq` side assumption!). -/
 theorem applyAssignHyps_sound {o o' : Oracle} {ρ : Env} {hyps : List LinIneq} {w : FnWitness}
     {dst : VarId} {ty : ScalarTy} {rhs : CExpr} {tag : Nat} {v : Int}
@@ -557,8 +610,10 @@ theorem applyAssignHyps_sound {o o' : Oracle} {ρ : Env} {hyps : List LinIneq} {
   simp only [applyAssignHyps]
   cases hLin : linearizeForAssign hyps w.wrapCerts tag ty rhs with
   | none =>
-      exact hypsHold_append (dropVar_preserved ρ dst (wrapTy ty v) hyps hHyps)
-        (varRangeHyps_holds ρ dst ty v)
+      exact hypsHold_append
+        (hypsHold_append (dropVar_preserved ρ dst (wrapTy ty v) hyps hHyps)
+          (varRangeHyps_holds ρ dst ty v))
+        (strideHyps_sound hHyps hEval)
   | some le =>
       have ⟨hvEq, hwEq⟩ := evalExpr_linearizeForAssign hHyps hLin hEval
       simp only []

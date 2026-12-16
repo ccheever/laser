@@ -1,0 +1,185 @@
+--- a/text/engine/src/bidi.rs
++++ b/text/engine/src/bidi.rs
+@@ -62,6 +62,7 @@
+     pub checkpoints: Vec<Checkpoint>,
+ }
+ #[derive(Debug, PartialEq, Eq)]
++#[cfg_attr(test, derive(Clone))]
+ pub struct VisualLine {
+     pub levels: Vec<Option<u8>>,
+     pub order: Vec<usize>,
+@@ -96,11 +97,16 @@
+         self.line_with_base(range, self.base)
+     }
+     pub fn line_with_base(&self, range: Range<usize>, base: u8) -> VisualLine {
+-        let mut job = VisualOrder::new(range, base, None);
+-        while !job.step(self) {}
+-        job.result
+-    }
+-}
++        let mut job = VisualOrder::new(range, base, None).batched(self);
++        loop {
++            if let Some(line) = job.advance(self, &mut 127) {
++                return line.expand();
++            }
++        }
++    }
++}
++
++include!("order.rs.in");
+
+ enum VisualPhase {
+     Reset,
+@@ -157,7 +163,8 @@
+             reset: true,
+             keep_spaces: false,
+             level: 0,
+-            lowest_odd: 126,
++            // UAX #9 I2 allows level 126. L2 needs a sentinel above it.
++            lowest_odd: 127,
+             phase: VisualPhase::Reset,
+             cursor: len,
+             paint_positions: false,
+@@ -169,8 +176,8 @@
+             #[cfg(test)]
+             whole_seek: false,
+             result: VisualLine {
+-                levels: Vec::with_capacity(len),
+-                order: Vec::with_capacity(len),
++                levels: Vec::new(),
++                order: Vec::new(),
+             },
+         }
+     }
+--- a/text/engine/src/lines/paint.rs
++++ b/text/engine/src/lines/paint.rs
+@@ -60,7 +60,7 @@
+     Metrics,
+     Align,
+     Width,
+-    Visual(bidi::VisualOrder),
++    Visual(bidi::LineWalk),
+     Observe,
+     ObserveBox {
+         child: u32,
+@@ -150,8 +150,7 @@
+     leading_width: f64,
+     justification_edges: Option<[f64; 2]>,
+     aligned: f64,
+-    order: Vec<usize>,
+-    order_levels: Vec<Option<u8>>,
++    order: bidi::LineTable,
+     visual_cursor: usize,
+     pieces: Pieces,
+     placed_pieces: Vec<PlacedInline>,
+@@ -295,7 +294,6 @@
+             justification_edges: None,
+             aligned: origin,
+             order: Default::default(),
+-            order_levels: Vec::new(),
+             visual_cursor: 0,
+             pieces: Pieces::default(),
+             placed_pieces: Vec::new(),
+@@ -485,18 +483,24 @@
+             Phase::Width if self.cursor < self.slots.len() => self.place_width(p),
+             Phase::Width => self.start_visual(p),
+             Phase::Visual(order) => {
+-                if order.step(&p.bidi) {
+-                    self.order = core::mem::take(&mut order.result.order);
++                // @ref LLP 0038#ordering-bidirectional-lines — the first
++                // transition is paid. Only charge the rest of this prefix.
++                #[cfg(test)]
++                let before = *remaining;
++                let result = order.advance(&p.bidi, remaining);
++                #[cfg(test)]
++                { self.steps += before - *remaining; }
++                if let Some(table) = result {
++                    self.order = table;
+                     self.phase = if p.itemization.boxes.is_empty() {
+                         Phase::Emit
+                     } else {
+-                        self.order_levels = core::mem::take(&mut order.result.levels);
+                         Phase::Observe
+                     };
+                 }
+             }
+             Phase::Observe => {
+-                if let Some(&cell) = self.order.get(self.visual_cursor) {
++                if let Some(cell) = self.order.get(self.visual_cursor) {
+                     self.visual_cursor += 1;
+                     if let Some(index) = p.itemization.context(cell) {
+                         self.phase = Phase::ObserveBox { child: u32::MAX, cell, index };
+@@ -588,7 +592,7 @@
+                     *cell,
+                     *visual,
+                     self.slots[i].opening_box,
+-                    self.order_levels[i].is_some_and(|level| level % 2 != 0),
++                    self.order.level(i).is_some_and(|level| level % 2 != 0),
+                     !trimmed && !(c.is_bidi_control() || c.is_forced_break()),
+                     *interval,
+                     *remaining + 1,
+@@ -642,7 +646,7 @@
+                             && matches!(leaf, Some(Leaf::Text(_)))
+                             && p.settings.applies(PlaceRule::DiscretionaryPiece);
+                         if discretionary && self.hyphen_end == Some(p.flow.byte(*cell + 1)) {
+-                            let level = self.order_levels[*cell - self.start];
++                            let level = self.order.level(*cell - self.start);
+                             let rtl = level.is_some_and(|level| level % 2 != 0);
+                             let position = content[usize::from(rtl)];
+                             let mut parts = [(leaf, [position; 2]), (Some(Leaf::Hyphen), *content)];
+@@ -662,7 +666,7 @@
+                                 && hyphen::hidden_piece(p, *cell, self.start, self.end);
+                             let leaf = if spaced { None } else { leaf };
+                             let level = if discretionary {
+-                                self.order_levels[*cell - self.start]
++                                self.order.level(*cell - self.start)
+                             } else {
+                                 level
+                             };
+@@ -1048,7 +1052,7 @@
+                 } else {
+                     self.end
+                 },
+-            ),
++            ).batched(&p.bidi),
+         );
+     }
+
+@@ -1073,7 +1077,7 @@
+         if leading {
+             Some(u8::MAX - 1)
+         } else if hanging && self.selection_extension.is_some() {
+-            self.order_levels[cell - self.start]
++            self.order.level(cell - self.start)
+         } else if hanging {
+             Some(u8::MAX)
+         } else if c.ch() == ' '
+@@ -1083,7 +1087,7 @@
+                 _ => false,
+             }
+         {
+-            self.order_levels[cell - self.start]
++            self.order.level(cell - self.start)
+         } else {
+             p.bidi.level(cell)
+         }
+@@ -1139,7 +1143,7 @@
+         let edges = self.justification_edges?;
+         match self.order.get(next_visual) {
+             None => Some(edges[1]),
+-            Some(&next) if (cell < self.leading_end) != (next < self.leading_end) => Some(edges[0]),
++            Some(next) if (cell < self.leading_end) != (next < self.leading_end) => Some(edges[0]),
+             _ => None,
+         }
+     }
+--- a/text/engine/src/lines/paint/tests.rs
++++ b/text/engine/src/lines/paint/tests.rs
+@@ -43,7 +43,7 @@
+                     let began = std::time::Instant::now();
+                     loop {
+                         if seed && matches!(job.phase, Phase::Emit) {
+-                            if let Some(&cell) = job.order.get(job.visual_cursor) {
++                            if let Some(cell) = job.order.get(job.visual_cursor) {
+                                 job.visual_cursor += 1;
+                                 job.justification_corrections +=
+                                     usize::from(job.justification_end(cell).is_some());

@@ -1,0 +1,35 @@
+
+-- @ref LLP 0034.011#range-proof — this file follows the generated --emit-kernel module.
+-- State the end mathematically, so accepting an overflowing end would refute the theorem.
+def extentSpec (lo hi start size : Int) : Int :=
+  if lo ≤ start ∧ 0 < size ∧ start + size ≤ hi then 1 else 0
+
+theorem extent_correct (ρ : Env) (o : Oracle)
+    (words : ∀ i < 4, 0 ≤ ρ i ∧ ρ i ≤ 18446744073709551615) :
+    match checkedMod.functions with
+    | [f] => evalStmts [f] 3 o ρ f.body =
+        .ret (some (extentSpec (ρ 0) (ρ 1) (ρ 2) (ρ 3))) o ρ
+    | _ => False := by
+  have lo := words 0 (by decide)
+  have hi := words 1 (by decide)
+  have start := words 2 (by decide)
+  have size := words 3 (by decide)
+  by_cases a : ρ 2 < ρ 0
+  · have h : extentSpec (ρ 0) (ρ 1) (ρ 2) (ρ 3) = 0 := by unfold extentSpec; split <;> omega
+    simp [checkedMod, evalStmts, evalOneStmt, evalExpr, evalCond, a, h]
+  by_cases b : ρ 1 ≤ ρ 2
+  · have h : extentSpec (ρ 0) (ρ 1) (ρ 2) (ρ 3) = 0 := by unfold extentSpec; split <;> omega
+    simp [checkedMod, evalStmts, evalOneStmt, evalExpr, evalCond, a, b, h]
+  by_cases c : ρ 3 ≤ 0
+  · have h : extentSpec (ρ 0) (ρ 1) (ρ 2) (ρ 3) = 0 := by unfold extentSpec; split <;> omega
+    simp [checkedMod, evalStmts, evalOneStmt, evalExpr, evalCond, a, b, c, h]
+  have fits : inBounds .u64 (ρ 1 - ρ 2) = true := by
+    simp [inBounds, ScalarTy.minVal, ScalarTy.maxVal]
+    refine ⟨by omega, decide_eq_true ?_⟩
+    omega
+  have h : extentSpec (ρ 0) (ρ 1) (ρ 2) (ρ 3) = (if ρ 3 ≤ ρ 1 - ρ 2 then 1 else 0) := by
+    unfold extentSpec
+    split <;> split <;> omega
+  simp [checkedMod, evalStmts, evalOneStmt, evalExpr, evalCond, a, b, c, h, fits]
+
+#print axioms extent_correct

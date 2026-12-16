@@ -16,6 +16,7 @@ use crate::domain_ops::{
     expr_as_var, line_starts, offset_to_line, reseed_var_type_bounds, VarMap,
 };
 use crate::farkas::FarkasCert;
+use crate::flow::Flow;
 use crate::octagon::{ClosedOctagon, UnclosedOctagon};
 
 /// AutoVerus-style priority classes (`type -> bounds/overflow -> loop-entry -> preservation -> post`).
@@ -103,7 +104,13 @@ pub fn verify_module(module: &mut IrModule) -> VerifyReport {
 
     // Pass 1: run per-function Tier-1 verification (updating `unchecked` & `requires_unchecked`).
     for f in &mut module.functions {
-        let rep = verify_function(f, &local_callee_reqs, &imp_callee_reqs, &src_lines);
+        let rep = verify_function(
+            f,
+            &module.records,
+            &local_callee_reqs,
+            &imp_callee_reqs,
+            &src_lines,
+        );
         reports.push(rep);
     }
 
@@ -219,9 +226,12 @@ pub fn verify_module(module: &mut IrModule) -> VerifyReport {
 }
 
 pub(crate) struct FnVerifier<'a> {
+    records: &'a [RecordDef],
     pub(crate) fn_name: String,
     pub(crate) locals: &'a [LocalDecl],
     pub(crate) ensures: &'a [PureExpr],
+    unfolding: bool,
+    speculative: bool,
     pub(crate) local_callee_reqs: &'a [(Vec<LocalId>, Vec<PureExpr>)],
     pub(crate) imp_callee_reqs: &'a BTreeMap<String, (Vec<LocalId>, Vec<PureExpr>)>,
     pub(crate) vmap: VarMap,
@@ -232,17 +242,11 @@ pub(crate) struct FnVerifier<'a> {
     pub(crate) residuals: Vec<ResidualObligation>,
     pub(crate) ensures_verdicts: Vec<ClauseVerdict>,
     pub(crate) facts_by_line: BTreeMap<u32, Vec<String>>,
-    /// Maps local `RecordLit`/`SumLit` bindings for sound `WhenIs` postcondition unfolding (`LLP 0018.000 §1.4`).
-    pub(crate) record_defs: BTreeMap<LocalId, PureExpr>,
-    /// Linear multi-variable invariants proved alongside the Octagon (e.g. `path_off + path_len <= pos`).
-    pub(crate) extra_lin_invs: Vec<crate::farkas::LinIneq>,
-    /// Tight `(lo, hi)` bounds for untracked `__tN` temporaries produced by bounded pure builtins
-    /// (`ctz32`, `ctz64`, `v128_first_msb_u8`) so `let x = ctz64(m)` propagates `[0, 64]` to `x`!
-    pub(crate) builtin_tmp_bounds: BTreeMap<LocalId, (i128, i128)>,
 }
 
 fn verify_function(
     f: &mut IrFunction,
+    records: &[RecordDef],
     local_callee_reqs: &[(Vec<LocalId>, Vec<PureExpr>)],
     imp_callee_reqs: &BTreeMap<String, (Vec<LocalId>, Vec<PureExpr>)>,
     src_lines: &[u32],
@@ -263,7 +267,9 @@ fn verify_function(
         }
         if let Some(&lv) = vmap.len_var.get(&pid) {
             match l.ty {
-                Ty::FixedArray { len, .. } => oct.add_range(lv, len as i128, len as i128),
+                Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } => {
+                    oct.add_range(lv, len as i128, len as i128)
+                }
                 Ty::Arena(_) | Ty::ArenaScalar(_) | Ty::ArenaHandle(_) | Ty::Pool(_) => {
                     oct.add_range(lv, 0, i32::MAX as i128);
                 }
@@ -273,7 +279,7 @@ fn verify_function(
     }
     // Seed exact compile-time lengths for all local `FixedArray[T, N]` variables!
     for l in &f.locals {
-        if let Ty::FixedArray { len, .. } = l.ty {
+        if let Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. } = l.ty {
             if let Some(&lv) = vmap.len_var.get(&l.id) {
                 oct.add_range(lv, len as i128, len as i128);
             }
@@ -298,9 +304,12 @@ fn verify_function(
         .collect();
 
     let mut verifier = FnVerifier {
+        records,
         fn_name: f.name.clone(),
         locals: &f.locals,
         ensures: &f.ensures,
+        unfolding: f.ensures.iter().any(|e| matches!(e, PureExpr::WhenIs { .. })),
+        speculative: false,
         local_callee_reqs,
         imp_callee_reqs,
         vmap,
@@ -311,9 +320,6 @@ fn verify_function(
         residuals: Vec::new(),
         ensures_verdicts: init_verdicts,
         facts_by_line: BTreeMap::new(),
-        record_defs: BTreeMap::new(),
-        extra_lin_invs: Vec::new(),
-        builtin_tmp_bounds: BTreeMap::new(),
     };
 
     // Flag any non-octagonal `ensures:` clauses honestly as `Unsupported` (`LLP 0018.000 §1.1`)!
@@ -331,11 +337,12 @@ fn verify_function(
         }
     }
 
-    verifier.exec_stmts(&mut f.body, &mut oct);
+    let mut state = Flow::new(oct);
+    verifier.exec_stmts_flow(&mut f.body, &mut state, &mut Vec::new(), &mut Vec::new());
 
     // For void functions reaching fallthrough, check any octagonal `ensures:` here too!
-    if !oct.is_bottom() && !verifier.ensures.is_empty() {
-        verifier.check_ensures_at_exit(None, &oct, f.span);
+    if !state.oct.is_bottom() && !verifier.ensures.is_empty() {
+        verifier.check_ensures_at_exit(None, &state.facts, &state.oct, f.span);
     }
 
     let all_deleted = verifier.residuals.is_empty();
@@ -362,24 +369,49 @@ fn verify_function(
 
 impl<'a> FnVerifier<'a> {
     fn record_line(&mut self, span: Span, oct: &ClosedOctagon) {
+        if self.speculative {
+            return;
+        }
         let line = offset_to_line(self.src_lines, span.start);
         self.facts_by_line.insert(line, self.vmap.format_facts(oct));
     }
 
-    fn exec_stmts(&mut self, stmts: &mut [IrStmt], oct: &mut ClosedOctagon) {
-        let mut breaks = Vec::new();
+    // @ref LLP 0043.012.002#revision — speculative transfers contribute
+    // only to the back edge. The final pass owns the IR and diagnostics.
+    fn back_edge(&mut self, body: &[IrStmt], mut state: Flow) -> Flow {
+        let counts = (self.checks_total, self.checks_deleted);
+        let saved_res = self.residuals.len();
+        let saved_certs = self.farkas_certs.len();
+        let previous = std::mem::replace(&mut self.speculative, true);
         let mut continues = Vec::new();
-        self.exec_stmts_flow(stmts, oct, &mut breaks, &mut continues);
+        self.exec_stmts_flow(&mut body.to_vec(), &mut state, &mut Vec::new(), &mut continues);
+        (self.checks_total, self.checks_deleted) = counts;
+        self.residuals.truncate(saved_res);
+        self.farkas_certs.truncate(saved_certs);
+        self.speculative = previous;
+        for edge in continues {
+            state = state.join(edge, self);
+        }
+        state
+    }
+
+    fn fresh_binding(&self, state: &mut Flow, id: LocalId) {
+        state.facts.forget(id, &self.vmap);
+        if let Some(&v) = self.vmap.local_var.get(&id).or_else(|| self.vmap.len_var.get(&id)) {
+            state.oct.forget(v);
+            reseed_var_type_bounds(&mut state.oct, v, self.locals, &self.vmap);
+        }
     }
 
     fn exec_stmts_flow(
         &mut self,
         stmts: &mut [IrStmt],
-        oct: &mut ClosedOctagon,
-        break_states: &mut Vec<ClosedOctagon>,
-        cont_states: &mut Vec<ClosedOctagon>,
+        state: &mut Flow,
+        break_states: &mut Vec<Flow>,
+        cont_states: &mut Vec<Flow>,
     ) {
         for s in stmts.iter_mut() {
+            let Flow { oct, facts } = state;
             if oct.is_bottom() {
                 break;
             }
@@ -387,25 +419,27 @@ impl<'a> FnVerifier<'a> {
                 IrStmt::Let { dst, value, span } | IrStmt::Assign { dst, value, span } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(value, oct);
-                    if matches!(value, PureExpr::RecordLit { .. } | PureExpr::SumLit { .. }) {
-                        self.record_defs.insert(*dst, value.clone());
+                    if self.unfolding {
+                        facts.bind(*dst, value);
                     } else {
-                        self.record_defs.remove(dst);
+                        facts.bounds.remove(dst);
                     }
                     if let Some(&v) = self.vmap.local_var.get(dst) {
                         self.apply_var_assign(v, value, oct);
-                        self.update_extra_lin_assign(v, value, oct);
+                        self.update_extra_lin_assign(facts, v, value);
                         if let PureExpr::Local(src, _, _) = value {
-                            if let Some(&(lo, hi)) = self.builtin_tmp_bounds.get(src) {
+                            if let Some(&(lo, hi)) = facts.bounds.get(src) {
                                 oct.add_range(v, lo, hi);
                             }
                         }
                     }
-                    self.builtin_tmp_bounds.remove(dst);
                     // Seed exact constant length for `Slice[u8]` locals initialized from a ROM
                     // byte slice (`const OPCODE_ROM: Slice[u8] = b"..."`), `ByteStr` literal,
                     // or another `Slice` local (e.g. `let t = rx.tail(off)` -> temp local copy)!
                     if let Some(&lv) = self.vmap.len_var.get(dst) {
+                        facts.forget(*dst, &self.vmap);
+                        oct.forget(lv);
+                        reseed_var_type_bounds(oct, lv, self.locals, &self.vmap);
                         match value {
                             PureExpr::RomRef { len, .. } => {
                                 oct.forget(lv);
@@ -478,7 +512,8 @@ impl<'a> FnVerifier<'a> {
                 } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(index, oct);
-                    let width = needle.len().max(1) as i128;
+                    // @ref LLP 0041.005#checked-windows — zero width proves no readable byte.
+                    let width = needle.len() as i128;
                     if self.prove_in_bounds(*slice, index, width, oct, *span, "slice.eq_at") {
                         *unchecked = true;
                     }
@@ -545,10 +580,25 @@ impl<'a> FnVerifier<'a> {
                         }
                     }
                 }
-                IrStmt::FixedAsSlice { dst, array, span, .. } => {
+                IrStmt::ArenaAsSlice {
+                    dst, arena, span, ..
+                } => {
                     self.record_line(*span, oct);
-                    if let (Ty::FixedArray { len, .. }, Some(&dlv)) =
-                        (self.locals[array.0 as usize].ty, self.vmap.len_var.get(dst))
+                    if let Some(&dlv) = self.vmap.len_var.get(dst) {
+                        oct.forget(dlv);
+                        if let Some(&slv) = self.vmap.len_var.get(arena) {
+                            oct.add_diff(dlv, slv, 0);
+                            oct.add_diff(slv, dlv, 0);
+                        } else {
+                            oct.add_range(dlv, 0, u32::MAX as i128);
+                        }
+                    }
+                }
+                IrStmt::FixedAsSlice { dst, span, .. } => {
+                    self.record_line(*span, oct);
+                    let var = self.vmap.len_var.get(dst);
+                    if let (Some(len), Some(&dlv)) =
+                        (s.fixed_view_len(self.locals, self.records), var)
                     {
                         oct.forget(dlv);
                         oct.add_range(dlv, len as i128, len as i128);
@@ -616,6 +666,13 @@ impl<'a> FnVerifier<'a> {
                     if let Some(&lv) = self.vmap.len_var.get(arena) {
                         oct.forget(lv);
                         // Runtime invariant (`rt_h.rs`): `LaserArena.len <= INT32_MAX`!
+                        oct.add_range(lv, 0, i32::MAX as i128);
+                    }
+                }
+                IrStmt::ArenaPop { arena, span, .. } => {
+                    self.record_line(*span, oct);
+                    if let Some(&lv) = self.vmap.len_var.get(arena) {
+                        oct.forget(lv);
                         oct.add_range(lv, 0, i32::MAX as i128);
                     }
                 }
@@ -723,7 +780,7 @@ impl<'a> FnVerifier<'a> {
                                 self.checks_total += 1;
                                 let proved = subst_contract_args(req, cparams, args)
                                     .is_some_and(|sub| {
-                                        is_octagonal_contract_expr(&sub) && self.entails_cond(oct, &sub)
+                                        is_octagonal_contract_expr(&sub) && self.entails_cond(oct, facts, &sub)
                                     });
                                 if proved {
                                     self.checks_deleted += 1;
@@ -743,7 +800,7 @@ impl<'a> FnVerifier<'a> {
                             *requires_unchecked = all_ok;
                         }
                     }
-                    self.havoc_call_outputs(args, *dst, oct);
+                    self.havoc_call_outputs(args, *dst, facts, oct);
                 }
                 IrStmt::BuiltinCall {
                     dst,
@@ -767,7 +824,7 @@ impl<'a> FnVerifier<'a> {
                                     self.checks_total += 1;
                                     let proved = subst_contract_args(req, cparams, args)
                                         .is_some_and(|sub| {
-                                            is_octagonal_contract_expr(&sub) && self.entails_cond(oct, &sub)
+                                            is_octagonal_contract_expr(&sub) && self.entails_cond(oct, facts, &sub)
                                         });
                                     if proved {
                                         self.checks_deleted += 1;
@@ -792,13 +849,13 @@ impl<'a> FnVerifier<'a> {
                     } else {
                         *requires_unchecked = true;
                     }
-                    self.havoc_call_outputs(args, *dst, oct);
+                    self.havoc_call_outputs(args, *dst, facts, oct);
                     if let (Some(d), Some((lo, hi))) = (*dst, pure_builtin_int_bounds(name)) {
                         if let Some(&v) = self.vmap.local_var.get(&d) {
                             oct.forget(v);
                             oct.add_range(v, lo, hi);
                         } else {
-                            self.builtin_tmp_bounds.insert(d, (lo, hi));
+                            facts.bounds.insert(d, (lo, hi));
                         }
                     }
                 }
@@ -807,7 +864,7 @@ impl<'a> FnVerifier<'a> {
                     for (_, a) in args.iter_mut() {
                         self.check_pure_expr(a, oct);
                     }
-                    *oct = ClosedOctagon::bottom(self.vmap.n());
+                    *oct = ClosedOctagon::bottom(oct.vars());
                 }
                 IrStmt::If {
                     cond,
@@ -817,44 +874,12 @@ impl<'a> FnVerifier<'a> {
                 } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(cond, oct);
-                    let saved_lin = self.extra_lin_invs.clone();
-                    let saved_rec = self.record_defs.clone();
-                    let mut then_oct = oct.clone();
-                    let mut else_oct = oct.clone();
-                    assume_cond(&mut then_oct, cond, true, &self.vmap);
-                    assume_cond(&mut else_oct, cond, false, &self.vmap);
-                    self.exec_stmts_flow(then_body, &mut then_oct, break_states, cont_states);
-                    let then_lin = self.extra_lin_invs.clone();
-                    self.extra_lin_invs = saved_lin;
-                    self.record_defs = saved_rec.clone();
-                    self.exec_stmts_flow(else_body, &mut else_oct, break_states, cont_states);
-                    let else_lin = self.extra_lin_invs.clone();
-                    // Join `extra_lin_invs`: keep any invariant (including weakened `+1` shift candidates
-                    // like `path_off + path_len <= pos + 1`!) entailed by BOTH reachable branches!
-                    let mut candidates: Vec<crate::farkas::LinIneq> = Vec::new();
-                    for inv in then_lin.iter().chain(else_lin.iter()) {
-                        if !candidates.contains(inv) {
-                            candidates.push(inv.clone());
-                        }
-                        let mut relaxed = inv.clone();
-                        relaxed.rhs = relaxed.rhs.saturating_add(1);
-                        if !candidates.contains(&relaxed) {
-                            candidates.push(relaxed);
-                        }
-                    }
-                    let mut joined_lin = Vec::new();
-                    for inv in candidates {
-                        let ok_t = then_oct.is_bottom()
-                            || self.entails_lin_ineq(&then_oct, &then_lin, &inv);
-                        let ok_e = else_oct.is_bottom()
-                            || self.entails_lin_ineq(&else_oct, &else_lin, &inv);
-                        if ok_t && ok_e && !joined_lin.contains(&inv) {
-                            joined_lin.push(inv);
-                        }
-                    }
-                    self.extra_lin_invs = joined_lin;
-                    self.record_defs = saved_rec;
-                    *oct = then_oct.join(&else_oct);
+                    let mut yes = state.clone();
+                    assume_cond(&mut yes.oct, cond, true, &self.vmap);
+                    assume_cond(&mut state.oct, cond, false, &self.vmap);
+                    self.exec_stmts_flow(then_body, &mut yes, break_states, cont_states);
+                    self.exec_stmts_flow(else_body, state, break_states, cont_states);
+                    *state = yes.join(state.clone(), self);
                 }
                 IrStmt::ForCounted {
                     iv,
@@ -868,11 +893,29 @@ impl<'a> FnVerifier<'a> {
                     self.check_pure_expr(start, oct);
                     self.check_pure_expr(end, oct);
                     let modified_vars = collect_modified_vars(body, &self.vmap);
+                    let mut stable = facts.clone();
+                    stable.forget_writes(body, &self.vmap);
+                    stable.forget(*iv, &self.vmap);
                     let Some(&iv_v) = self.vmap.local_var.get(iv) else {
+                        // Any iteration, including zero trips, can reach exit.
                         for &mv in &modified_vars {
                             oct.forget(mv);
+                            reseed_var_type_bounds(oct, mv, self.locals, &self.vmap);
                         }
-                        self.exec_stmts(body, oct);
+                        *facts = stable;
+                        let mut any = state.clone();
+                        self.exec_stmts_flow(body, &mut any, &mut Vec::new(), &mut Vec::new());
+                        for inv in invariants {
+                            self.residuals.push(ResidualObligation {
+                                fn_name: self.fn_name.clone(),
+                                priority: FailurePriority::LoopPreservation,
+                                kind: "loop_invariant_preservation",
+                                span: inv.span(),
+                                detail: "no proof slot for the induction variable".into(),
+                                known_facts: self.vmap.format_facts(&state.oct),
+                                hint: "Reduce the number of tracked values in this function.".into(),
+                            });
+                        }
                         continue;
                     };
 
@@ -883,7 +926,7 @@ impl<'a> FnVerifier<'a> {
                     // Check invariants hold on loop entry (`LoopEntry` priority!).
                     let mut entry_valid: Vec<usize> = Vec::new();
                     for (idx, inv) in invariants.iter().enumerate() {
-                        if self.entails_cond(&entry, inv) {
+                        if self.entails_cond(&entry, facts, inv) {
                             entry_valid.push(idx);
                         } else {
                             self.residuals.push(ResidualObligation {
@@ -903,29 +946,16 @@ impl<'a> FnVerifier<'a> {
                     let mut widened = UnclosedOctagon::from_closed(entry.clone());
                     let mut loop_head = entry.clone();
                     let mut converged = false;
-                    let mut loop_breaks: Vec<ClosedOctagon> = Vec::new();
                     for iter in 0..8 {
                         let mut body_state = loop_head.clone();
                         assume_lt_expr(&mut body_state, iv_v, end, &self.vmap);
-                        let mut dry = body.clone();
-                        let saved_tot = self.checks_total;
-                        let saved_del = self.checks_deleted;
-                        let saved_res = self.residuals.len();
-                        let mut iter_breaks = Vec::new();
-                        let mut iter_conts = Vec::new();
-                        self.exec_stmts_flow(&mut dry, &mut body_state, &mut iter_breaks, &mut iter_conts);
-                        self.checks_total = saved_tot;
-                        self.checks_deleted = saved_del;
-                        self.residuals.truncate(saved_res);
-
-                        for cs in iter_conts {
-                            body_state = body_state.join(&cs);
-                        }
+                        let mut body_state = self.back_edge(body, Flow {
+                            oct: body_state, facts: stable.clone(),
+                        }).oct;
                         body_state.assign_increment(iv_v, 1);
                         let joined = loop_head.join(&body_state);
                         if joined.is_included_in(&loop_head) {
                             converged = true;
-                            loop_breaks = iter_breaks;
                             break;
                         }
                         if iter < 2 {
@@ -961,34 +991,21 @@ impl<'a> FnVerifier<'a> {
 
                     // Jointly-inductive preservation fixed point (`LLP 0018.000 §1.1`, Astra Pass 2 #1):
                     // drop any failing invariant and re-check the surviving set until jointly inductive!
-                    let saved_outer_lin = self.extra_lin_invs.clone();
                     let mut surviving = entry_valid;
                     while !surviving.is_empty() {
                         let mut check_oct = loop_head.clone();
                         assume_lt_expr(&mut check_oct, iv_v, end, &self.vmap);
-                        self.extra_lin_invs.clear();
+                        let mut assumed = stable.clone();
                         for &ii in &surviving {
                             assume_cond(&mut check_oct, &invariants[ii], true, &self.vmap);
-                            self.collect_extra_lin_cond(&invariants[ii]);
+                            self.collect_extra_lin_cond(&mut assumed, &invariants[ii]);
                         }
-                        let mut dry = body.clone();
-                        let saved_tot = self.checks_total;
-                        let saved_del = self.checks_deleted;
-                        let saved_res = self.residuals.len();
-                        let mut br = Vec::new();
-                        let mut cn = Vec::new();
-                        self.exec_stmts_flow(&mut dry, &mut check_oct, &mut br, &mut cn);
-                        self.checks_total = saved_tot;
-                        self.checks_deleted = saved_del;
-                        self.residuals.truncate(saved_res);
-                        for cs in cn {
-                            check_oct = check_oct.join(&cs);
-                        }
-                        check_oct.assign_increment(iv_v, 1);
-                        self.shift_extra_lin(iv_v, 1);
+                        let mut back = self.back_edge(body, Flow { oct: check_oct, facts: assumed });
+                        back.oct.assign_increment(iv_v, 1);
+                        back.facts.shift(iv_v, 1);
                         let mut next_surv = Vec::new();
                         for &ii in &surviving {
-                            if self.entails_cond(&check_oct, &invariants[ii]) {
+                            if self.entails_cond(&back.oct, &back.facts, &invariants[ii]) {
                                 next_surv.push(ii);
                             } else {
                                 self.residuals.push(ResidualObligation {
@@ -997,7 +1014,7 @@ impl<'a> FnVerifier<'a> {
                                     kind: "loop_invariant_preservation",
                                     span: invariants[ii].span(),
                                     detail: "loop invariant not preserved at back-edge".into(),
-                                    known_facts: self.vmap.format_facts(&check_oct),
+                                    known_facts: self.vmap.format_facts(&back.oct),
                                     hint: "Strengthen invariant or check counter increment.".into(),
                                 });
                             }
@@ -1009,30 +1026,26 @@ impl<'a> FnVerifier<'a> {
                     }
 
                     // Final check pass on real `body` — ONLY assumes jointly-inductive `surviving` invariants!
-                    self.extra_lin_invs.clear();
+                    let mut head = Flow { oct: loop_head, facts: stable };
                     for &ii in &surviving {
-                        assume_cond(&mut loop_head, &invariants[ii], true, &self.vmap);
-                        self.collect_extra_lin_cond(&invariants[ii]);
+                        assume_cond(&mut head.oct, &invariants[ii], true, &self.vmap);
+                        self.collect_extra_lin_cond(&mut head.facts, &invariants[ii]);
                     }
-                    let mut body_oct = loop_head.clone();
-                    assume_lt_expr(&mut body_oct, iv_v, end, &self.vmap);
+                    let mut iter = head.clone();
+                    assume_lt_expr(&mut iter.oct, iv_v, end, &self.vmap);
                     let mut final_breaks = Vec::new();
-                    let mut final_conts = Vec::new();
-                    self.exec_stmts_flow(body, &mut body_oct, &mut final_breaks, &mut final_conts);
-                    loop_breaks.extend(final_breaks);
-                    self.extra_lin_invs = saved_outer_lin;
+                    self.exec_stmts_flow(body, &mut iter, &mut final_breaks, &mut Vec::new());
 
                     // Sound loop exit state = normal exit (`iv >= end`) JOIN all `break` states!
-                    let mut normal_exit = loop_head;
                     if let Some(ev) = expr_as_var(end, &self.vmap) {
-                        normal_exit.add_diff(ev, iv_v, 0);
+                        head.oct.add_diff(ev, iv_v, 0);
                     } else if let Some((Some(elo), _)) = eval_interval(end, oct, &self.vmap) {
-                        normal_exit.add_lower(iv_v, elo);
+                        head.oct.add_lower(iv_v, elo);
                     }
-                    for bs in loop_breaks {
-                        normal_exit = normal_exit.join(&bs);
+                    for edge in final_breaks {
+                        head = head.join(edge, self);
                     }
-                    *oct = normal_exit;
+                    *state = head;
                 }
                 IrStmt::While {
                     cond,
@@ -1040,6 +1053,7 @@ impl<'a> FnVerifier<'a> {
                     decreases,
                     body,
                     span,
+                    ..
                 } => {
                     self.record_line(*span, oct);
                     let modified_vars = collect_modified_vars(body, &self.vmap);
@@ -1047,7 +1061,7 @@ impl<'a> FnVerifier<'a> {
                     // Check invariants on entry (`LoopEntry`).
                     let mut entry_valid: Vec<usize> = Vec::new();
                     for (idx, inv) in invariants.iter().enumerate() {
-                        if self.entails_cond(oct, inv) {
+                        if self.entails_cond(oct, facts, inv) {
                             entry_valid.push(idx);
                         } else {
                             self.residuals.push(ResidualObligation {
@@ -1062,6 +1076,8 @@ impl<'a> FnVerifier<'a> {
                         }
                     }
 
+                    let mut stable = facts.clone();
+                    stable.forget_writes(body, &self.vmap);
                     // Sound widening fixpoint for `while` loops — NEVER assumes unproved invariants!
                     let entry = oct.clone();
                     let mut widened = UnclosedOctagon::from_closed(entry.clone());
@@ -1070,19 +1086,9 @@ impl<'a> FnVerifier<'a> {
                     for iter in 0..8 {
                         let mut body_state = loop_head.clone();
                         assume_cond(&mut body_state, cond, true, &self.vmap);
-                        let mut dry = body.clone();
-                        let saved_tot = self.checks_total;
-                        let saved_del = self.checks_deleted;
-                        let saved_res = self.residuals.len();
-                        let mut br = Vec::new();
-                        let mut cn = Vec::new();
-                        self.exec_stmts_flow(&mut dry, &mut body_state, &mut br, &mut cn);
-                        self.checks_total = saved_tot;
-                        self.checks_deleted = saved_del;
-                        self.residuals.truncate(saved_res);
-                        for cs in cn {
-                            body_state = body_state.join(&cs);
-                        }
+                        let body_state = self.back_edge(body, Flow {
+                            oct: body_state, facts: stable.clone(),
+                        }).oct;
                         let joined = loop_head.join(&body_state);
                         if joined.is_included_in(&loop_head) {
                             converged = true;
@@ -1109,25 +1115,15 @@ impl<'a> FnVerifier<'a> {
                     while !surviving.is_empty() {
                         let mut check_oct = loop_head.clone();
                         assume_cond(&mut check_oct, cond, true, &self.vmap);
+                        let mut assumed = stable.clone();
                         for &ii in &surviving {
                             assume_cond(&mut check_oct, &invariants[ii], true, &self.vmap);
+                            self.collect_extra_lin_cond(&mut assumed, &invariants[ii]);
                         }
-                        let mut dry = body.clone();
-                        let saved_tot = self.checks_total;
-                        let saved_del = self.checks_deleted;
-                        let saved_res = self.residuals.len();
-                        let mut br = Vec::new();
-                        let mut cn = Vec::new();
-                        self.exec_stmts_flow(&mut dry, &mut check_oct, &mut br, &mut cn);
-                        self.checks_total = saved_tot;
-                        self.checks_deleted = saved_del;
-                        self.residuals.truncate(saved_res);
-                        for cs in cn {
-                            check_oct = check_oct.join(&cs);
-                        }
+                        let back = self.back_edge(body, Flow { oct: check_oct, facts: assumed });
                         let mut next_surv = Vec::new();
                         for &ii in &surviving {
-                            if self.entails_cond(&check_oct, &invariants[ii]) {
+                            if self.entails_cond(&back.oct, &back.facts, &invariants[ii]) {
                                 next_surv.push(ii);
                             } else {
                                 self.residuals.push(ResidualObligation {
@@ -1136,7 +1132,7 @@ impl<'a> FnVerifier<'a> {
                                     kind: "loop_invariant_preservation",
                                     span: invariants[ii].span(),
                                     detail: "while invariant not preserved at back-edge".into(),
-                                    known_facts: self.vmap.format_facts(&check_oct),
+                                    known_facts: self.vmap.format_facts(&back.oct),
                                     hint: "Ensure the loop body preserves the invariant on every iteration.".into(),
                                 });
                             }
@@ -1148,10 +1144,11 @@ impl<'a> FnVerifier<'a> {
                     }
                     for &ii in &surviving {
                         assume_cond(&mut loop_head, &invariants[ii], true, &self.vmap);
+                        self.collect_extra_lin_cond(&mut stable, &invariants[ii]);
                     }
 
                     // Verify `decreases:` termination measure when present (`m >= 0` & strictly decreases)!
-                    if let Some(dec) = decreases {
+                    if !self.speculative && let Some(dec) = decreases {
                         let nonneg = eval_interval(dec, &loop_head, &self.vmap)
                             .and_then(|(lo, _)| lo)
                             .is_some_and(|lo| lo >= 0);
@@ -1159,29 +1156,12 @@ impl<'a> FnVerifier<'a> {
                         if nonneg {
                             if let Some((dv, _)) = eval_var_plus_const(dec, &self.vmap) {
                                 // Check that `body` strictly decreases `dv` by comparing before/after!
-                                let mut dec_before = loop_head.clone();
-                                assume_cond(&mut dec_before, cond, true, &self.vmap);
-                                let before_hi = dec_before.bounds(dv).1;
-                                let mut dry = body.clone();
-                                let saved_tot = self.checks_total;
-                                let saved_del = self.checks_deleted;
-                                let saved_res = self.residuals.len();
-                                let mut br = Vec::new();
-                                let mut cn = Vec::new();
-                                self.exec_stmts_flow(&mut dry, &mut dec_before, &mut br, &mut cn);
-                                self.checks_total = saved_tot;
-                                self.checks_deleted = saved_del;
-                                self.residuals.truncate(saved_res);
-                                for cs in cn {
-                                    dec_before = dec_before.join(&cs);
-                                }
-                                // Check direct monotonic decrease (`after_hi < before_hi` or simple decrement stmt).
-                                let after_hi = dec_before.bounds(dv).1;
-                                if let (Some(bh), Some(ah)) = (before_hi, after_hi) {
-                                    if ah < bh {
-                                        dec_ok = true;
-                                    }
-                                }
+                                let old = loop_head.vars();
+                                let mut before = loop_head.with_snapshot(dv);
+                                assume_cond(&mut before, cond, true, &self.vmap);
+                                let after = self.back_edge(body, Flow { oct: before, facts: stable.clone() });
+                                dec_ok = after.oct.is_bottom()
+                                    || after.oct.diff_upper(dv, old).is_some_and(|d| d < 0);
                             }
                         }
                         if !dec_ok {
@@ -1199,21 +1179,27 @@ impl<'a> FnVerifier<'a> {
 
                     // Verify `cond` at the converged `loop_head` and run final body pass.
                     self.check_pure_expr(cond, &loop_head);
-                    let mut body_oct = loop_head.clone();
-                    assume_cond(&mut body_oct, cond, true, &self.vmap);
+                    let mut exit = Flow { oct: loop_head, facts: stable };
+                    let mut iter = exit.clone();
+                    assume_cond(&mut iter.oct, cond, true, &self.vmap);
                     let mut final_breaks = Vec::new();
-                    let mut final_conts = Vec::new();
-                    self.exec_stmts_flow(body, &mut body_oct, &mut final_breaks, &mut final_conts);
-                    let mut exit = loop_head;
-                    assume_cond(&mut exit, cond, false, &self.vmap);
-                    for bs in final_breaks {
-                        exit = exit.join(&bs);
+                    self.exec_stmts_flow(body, &mut iter, &mut final_breaks, &mut Vec::new());
+                    assume_cond(&mut exit.oct, cond, false, &self.vmap);
+                    for edge in final_breaks {
+                        exit = exit.join(edge, self);
                     }
-                    *oct = exit;
+                    *state = exit;
                 }
-                IrStmt::WithLock { body, span, .. } => {
+                IrStmt::WithLock { binding, init_call, out_dst, body, span, .. } => {
                     self.record_line(*span, oct);
-                    self.exec_stmts_flow(body, oct, break_states, cont_states);
+                    self.fresh_binding(state, *binding);
+                    if let Some(init) = init_call {
+                        self.exec_stmts_flow(std::slice::from_mut(init.as_mut()), state, break_states, cont_states);
+                    }
+                    self.exec_stmts_flow(body, state, break_states, cont_states);
+                    if let Some(id) = out_dst {
+                        self.fresh_binding(state, *id);
+                    }
                 }
                 IrStmt::Match {
                     scrutinee,
@@ -1223,13 +1209,17 @@ impl<'a> FnVerifier<'a> {
                 } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(scrutinee, oct);
-                    let mut exit = ClosedOctagon::bottom(self.vmap.n());
+                    let mut exit = Flow::new(ClosedOctagon::bottom(oct.vars()));
                     for arm in arms.iter_mut() {
-                        let mut ao = oct.clone();
+                        let mut ao = state.clone();
+                        // @ref LLP 0043.012#fresh-facts — an arm can be revisited with another value.
+                        for id in &arm.bindings {
+                            self.fresh_binding(&mut ao, *id);
+                        }
                         self.exec_stmts_flow(&mut arm.body, &mut ao, break_states, cont_states);
-                        exit = exit.join(&ao);
+                        exit = exit.join(ao, self);
                     }
-                    *oct = exit;
+                    *state = exit;
                 }
                 IrStmt::SwitchInt {
                     scrutinee,
@@ -1239,28 +1229,30 @@ impl<'a> FnVerifier<'a> {
                 } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(scrutinee, oct);
-                    let mut exit = ClosedOctagon::bottom(self.vmap.n());
+                    let mut exit = Flow::new(ClosedOctagon::bottom(oct.vars()));
                     let sv = expr_as_var(scrutinee, &self.vmap);
                     for arm in arms.iter_mut() {
-                        let mut ao = oct.clone();
+                        let mut ao = state.clone();
                         if let (Some(v), [val]) = (sv, arm.values.as_slice()) {
-                            ao.add_range(v, *val, *val);
+                            ao.oct.add_range(v, *val, *val);
                         }
                         self.exec_stmts_flow(&mut arm.body, &mut ao, break_states, cont_states);
-                        exit = exit.join(&ao);
+                        exit = exit.join(ao, self);
                     }
-                    let mut def_o = oct.clone();
+                    let mut def_o = state.clone();
                     self.exec_stmts_flow(default, &mut def_o, break_states, cont_states);
-                    exit = exit.join(&def_o);
-                    *oct = exit;
+                    exit = exit.join(def_o, self);
+                    *state = exit;
                 }
                 IrStmt::Return { value, span } => {
                     self.record_line(*span, oct);
                     if let Some(v) = value {
                         self.check_pure_expr(v, oct);
                     }
-                    self.check_ensures_at_exit(value.as_ref(), oct, *span);
-                    *oct = ClosedOctagon::bottom(self.vmap.n());
+                    if !self.speculative {
+                        self.check_ensures_at_exit(value.as_ref(), facts, oct, *span);
+                    }
+                    *oct = ClosedOctagon::bottom(oct.vars());
                 }
                 IrStmt::Give { value, span } => {
                     self.record_line(*span, oct);
@@ -1269,21 +1261,29 @@ impl<'a> FnVerifier<'a> {
                 IrStmt::Fail { value, span } => {
                     self.record_line(*span, oct);
                     self.check_pure_expr(value, oct);
-                    *oct = ClosedOctagon::bottom(self.vmap.n());
+                    *oct = ClosedOctagon::bottom(oct.vars());
                 }
                 IrStmt::DropLocal { span, .. } => {
                     self.record_line(*span, oct);
                 }
                 IrStmt::Break(_) => {
-                    break_states.push(oct.clone());
-                    *oct = ClosedOctagon::bottom(self.vmap.n());
+                    break_states.push(state.clone());
+                    state.oct = ClosedOctagon::bottom(state.oct.vars());
                 }
                 IrStmt::Continue(_) => {
-                    cont_states.push(oct.clone());
-                    *oct = ClosedOctagon::bottom(self.vmap.n());
+                    cont_states.push(state.clone());
+                    state.oct = ClosedOctagon::bottom(state.oct.vars());
                 }
+            }
+            // Structured transfers, assignments and calls already updated
+            // the complete state. Other writes invalidate old dependencies.
+            match s {
+                IrStmt::If { .. } | IrStmt::ForCounted { .. } | IrStmt::While { .. }
+                | IrStmt::WithLock { .. } | IrStmt::Match { .. } | IrStmt::SwitchInt { .. }
+                | IrStmt::Let { .. } | IrStmt::Assign { .. }
+                | IrStmt::Call { .. } | IrStmt::BuiltinCall { .. } => {}
+                _ => state.facts.forget_writes(std::slice::from_ref(s), &self.vmap),
             }
         }
     }
 }
-

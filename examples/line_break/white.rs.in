@@ -1,0 +1,331 @@
+// @ref LLP 0038#whitespace-and-text-cells — raw source and style
+// stay wide until a row is published. K returns tagged scalars in
+// source order. Only the host owns fonts, edges and atomic payloads.
+use laser_line::{CellTag, WhiteGather, WhiteJob, WhiteRead, WhiteRow};
+
+macro_rules! paragraph_words {
+    ($($name:ident = $value:literal;)*) => {
+        $(const $name:u32 = $value;)*
+    };
+}
+include!("white_words.rs.in");
+const _: () = {
+    assert!(CellTag::ForcedBreak as u32 == WS_BREAK);
+    assert!(CellTag::Tab as u32 == WS_TAB);
+    assert!(CellTag::SoftHyphen as u32 == WS_SOFT);
+    assert!(CellTag::Text as u32 == 0);
+    assert!(CellTag::EmptyInlinePlain as u32 == WS_EMPTY);
+    assert!(CellTag::EmptyInlineDecorated as u32 == WS_PAINT);
+    assert!(CellTag::BidiControl as u32 == WS_BIDI);
+    assert!(CellTag::AtomicInline as u32 == WS_ATOM);
+    assert!(CellTag::AtomicPlace as u32 == WS_PLACE);
+};
+
+fn space_mode(style: &TextStyle) -> u32 {
+    match style.white_space {
+        WhiteSpace::Normal => WS_NORMAL,
+        WhiteSpace::Nowrap => WS_NOWRAP,
+        WhiteSpace::PreLine => WS_LINE,
+        WhiteSpace::Pre | WhiteSpace::PreWrap | WhiteSpace::BreakSpaces => WS_KEEP,
+    }
+}
+
+// @ref LLP 0038#preparing-raw-text — the K loans and scratch end on
+// return. Only the caller owns rows across a checkpoint.
+fn gather(
+    job: &mut WhiteGather,
+    raw: &mut Vec<WhiteRow>,
+    text: &[u8],
+    item: &Item,
+    offset: usize,
+    mode: u32,
+    places: bool,
+    credit: usize,
+) -> WhiteRead {
+    let tag = item.kind.cell_tag();
+    let bytes = &text[offset..];
+    // A tab or a style boundary can leave just one scalar.
+    // Avoid initializing the large buffer for each short item.
+    let mut small;
+    let mut full;
+    let words: &mut [u64] = if bytes.len() <= 8 {
+        small = [0; 8];
+        &mut small
+    } else {
+        full = [0; WS_BATCH as usize];
+        &mut full
+    };
+    let limit = credit.min(bytes.len()).min(words.len());
+    // Each scalar takes at most four bytes. Even if the byte loan
+    // ends partway through a later scalar, K stops before that one.
+    let window = &bytes[..bytes.len().min(4 * limit)];
+    let read = laser_line::white_read(job, window, tag as u32, mode, places, &mut words[..limit])
+        .expect("raw text");
+    assert!(read.count > 0 && read.count as usize <= limit);
+    let mut start = 0;
+    for &entry in &words[..read.count as usize] {
+        let end = (entry >> 32) as usize;
+        assert!(start < end && end <= window.len());
+        let source = if tag == CellTag::Text {
+            item.source.start + offset + start..item.source.start + offset + end
+        } else {
+            item.source.clone()
+        };
+        raw.push(WhiteRow {
+            lo: source.start as u64,
+            hi: source.end as u64,
+            style: item.style as u64,
+            word: entry as u32,
+            mode,
+        });
+        start = end;
+    }
+    assert_eq!(start, read.bytes as usize);
+    read
+}
+
+fn box_edge(job: &mut WhiteGather, raw: &mut Vec<WhiteRow>, item: &Item, boxes: bool) {
+    let (node, opening, paint) = match item.kind {
+        ItemKind::InlineBoxStart {
+            node, paint_only, ..
+        } => (node, true, paint_only),
+        ItemKind::InlineBoxEnd { node, .. } => (node, false, false),
+        _ => unreachable!("only box edges have empty byte ranges"),
+    };
+    let key = u64::from(node.index) | (u64::from(node.generation) << 32);
+    let word = laser_line::white_edge(job, key, raw.len() as u32, opening, paint, boxes)
+        .expect("box edge");
+    assert_ne!(word, 0, "invalid style");
+    if word != WS_DROP {
+        let at = job.mark as usize;
+        raw[at].word = word;
+        raw[at].hi = item.source.end as u64;
+        raw.truncate(at + 1);
+    }
+}
+
+include!("white_stream.rs.in");
+include!("white_headers.rs.in");
+
+struct Collapse {
+    job: WhiteJob,
+    places: bool,
+    // Rewrite each raw index to its output index in the final
+    // allocation. No second sparse storage for references.
+    atoms: Vec<(u32, AtomicCell)>,
+    next_atom: usize,
+}
+
+impl Collapse {
+    fn apply(&mut self, flow: &mut Flow, raw: &[WhiteRow], edge: usize, credit: u32) -> u32 {
+        // This scratch stays on the synchronous stack. All borrows
+        // and output edits end before the next checkpoint.
+        let mut decisions = [0; WS_BATCH as usize];
+        let mut at = self.job.start as usize;
+        let step = laser_line::white_step(
+            &mut self.job,
+            raw,
+            edge as u32,
+            credit,
+            self.places,
+            &mut decisions,
+        )
+        .expect("white space");
+        assert_ne!(step.fault, 1, "invalid whitespace state");
+        for &decision in &decisions[..step.count as usize] {
+            let end = (decision >> 32) as usize;
+            assert!(at < end && end <= raw.len());
+            let row = &raw[at];
+            let word = decision as u32;
+            if word != WS_DROP {
+                let source = row.lo as usize..raw[end - 1].hi as usize;
+                let style = row.style as usize;
+                let (cell, ch) = laser_line::collapsed_cell(flow.text.len(), word);
+                if cell.is_atomic() {
+                    let (index, payload) = &mut self.atoms[self.next_atom];
+                    assert_eq!(*index as usize, at);
+                    assert_eq!(cell.is_place(), payload.out_of_flow);
+                    *index = flow.cells.len() as u32;
+                    self.next_atom += 1;
+                }
+                flow.push_cell(cell, ch, source, style);
+            }
+            at = end;
+        }
+        assert_eq!(step.fault, 0, "invalid style");
+        assert_eq!(at, self.job.start as usize);
+        assert!(at <= self.job.at as usize && self.job.at as usize <= raw.len());
+        assert!(step.paid > 0 && step.paid <= credit);
+        step.paid
+    }
+}
+
+pub(crate) async fn collapsed(
+    items: &Items,
+    styles: &[TextStyle],
+    places: bool,
+    boxes: bool,
+    work: &mut crate::work::Work,
+) -> Flow {
+    if items.text().len() > u32::MAX as usize {
+        return alloc::boxed::Box::pin(wide_collapse(items, styles, places, boxes, work)).await;
+    }
+    if !work.can_wait_for_shaping {
+        let mut iter = items.iter();
+        if let (Some(first), None) = (iter.next(), iter.next()) {
+            if first.kind == ItemKind::Text
+                && first.style == 0
+                && first.source == first.bytes
+                && first.bytes.start == 0
+            {
+                let s = &items.text()[first.bytes.clone()];
+                if laser_line::white_clean(s.as_bytes()).expect("plain text") {
+                    return Flow::from_plain_text(s);
+                }
+            }
+        }
+    }
+    let mut raw: Vec<WhiteRow> = Vec::with_capacity(items.text().len());
+    let mut edges = vec![];
+    let mut atoms = vec![];
+    let mut may_fail = false;
+    if let Some(input) = TextInput::from_items(items, styles) {
+        let mut offset = 0;
+        let mut phase = WS_NEW_ITEM;
+        while offset < items.text().len() {
+            let room = work.uninterrupted();
+            let prepaid = usize::from(room == 0);
+            if prepaid != 0 {
+                charge!(work);
+            }
+            let credit = if prepaid == 1 {
+                256
+            } else {
+                room.min(256) as u32
+            };
+            let step = input.read(items.text(), offset, phase, credit, &mut raw);
+            offset += step.bytes as usize;
+            phase = step.phase;
+            let due = work.due_chunk(step.paid as usize - prepaid);
+            assert!(!due);
+        }
+    } else {
+        let mut gatherer = WhiteGather::default();
+        for mut part in items.parts() {
+            while let Some((item, tail)) = part.split_first() {
+                let room = work.uninterrupted();
+                if part.len() > 1
+                    && room >= 4
+                    && !item.bytes.is_empty()
+                    && !part[1].bytes.is_empty()
+                    && part[1].bytes.end - item.bytes.start <= (room - 2).min(WS_BATCH as usize)
+                {
+                    if let Some((used, paid)) = gather_group(
+                        &mut gatherer,
+                        &mut raw,
+                        &mut atoms,
+                        items.text(),
+                        part,
+                        styles,
+                        places,
+                        room,
+                    ) {
+                        assert!(!work.due_chunk(paid));
+                        part = &part[used..];
+                        continue;
+                    }
+                }
+                part = tail;
+                charge!(work);
+                if item.bytes.is_empty() {
+                    may_fail |= u32::try_from(item.source.end).is_err();
+                    box_edge(&mut gatherer, &mut raw, item, boxes);
+                    edges.push((raw.len(), item.clone()));
+                    continue;
+                }
+                if let Some(payload) = item.kind.atomic_payload() {
+                    atoms.push((raw.len() as u32, payload));
+                }
+                // Defer invalid-style failure until the original lookup point.
+                // In particular, a CRLF consumes its second row without a lookup.
+                let mode = styles.get(item.style).map_or(0, space_mode);
+                may_fail |= mode == 0
+                    || u32::try_from(item.style).is_err()
+                    || u32::try_from(item.source.start).is_err()
+                    || u32::try_from(item.source.end).is_err();
+                let text = items.text()[item.bytes.clone()].as_bytes();
+                let mut offset = 0;
+                while offset < text.len() {
+                    let room = work.uninterrupted();
+                    let prepaid = usize::from(room == 0);
+                    if prepaid != 0 {
+                        charge!(work);
+                    }
+                    let credit = if prepaid == 1 { 256 } else { room };
+                    let read = gather(
+                        &mut gatherer,
+                        &mut raw,
+                        text,
+                        item,
+                        offset,
+                        mode,
+                        places,
+                        credit,
+                    );
+                    offset += read.bytes as usize;
+                    let due = work.due_chunk(read.count as usize - prepaid);
+                    assert!(!due);
+                }
+            }
+        }
+    }
+    let mut flow = Flow::with_capacity(items.text().len(), raw.len());
+    let mut edges = edges.into_iter().peekable();
+    let mut state = Collapse {
+        job: WhiteJob::default(),
+        places,
+        atoms,
+        next_atom: 0,
+    };
+    loop {
+        let at = state.job.start as usize;
+        while let Some((_, mut edge)) = edges.next_if(|(index, _)| *index <= at) {
+            charge!(work);
+            edge.bytes = flow.text.len()..flow.text.len();
+            flow.edges.push(edge);
+        }
+        if at == raw.len() {
+            break;
+        }
+        let edge = edges.peek().map_or(raw.len(), |(i, _)| *i);
+        // On exceptional input a style lookup or source conversion
+        // may panic. Charge each step before the operation, in order.
+        if may_fail {
+            charge!(work);
+            state.apply(&mut flow, &raw, edge, 1);
+            continue;
+        }
+        let room = work.uninterrupted();
+        let prepaid = u32::from(room == 0);
+        if prepaid != 0 {
+            charge!(work);
+        }
+        let credit = if prepaid == 1 {
+            256
+        } else {
+            room.min(256) as u32
+        };
+        let paid = state.apply(&mut flow, &raw, edge, credit);
+        assert!(!work.due_chunk((paid - prepaid) as usize));
+    }
+    assert_eq!(state.atoms.len(), state.next_atom);
+    flow.finish_atoms(state.atoms);
+    flow.finish_indices();
+    flow
+}
+
+#[cfg(test)]
+mod white_tests {
+    use super::*;
+    include!("white_tests.rs.in");
+}

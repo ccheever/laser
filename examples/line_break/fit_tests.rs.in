@@ -1,0 +1,295 @@
+// @ref LLP 0038#choosing-a-line-break — compare the shipping rule on
+// the same f64 values, including increments which disappear at the origin.
+#[test]
+fn fit_rounding_and_first_overflow() {
+    let prepared = Prepared::new(
+        &Items::plain("ab"),
+        &[TextStyle::default()],
+        Settings::default(),
+        &mut DeterministicShaper::default(),
+    )
+    .unwrap();
+    let p = prepared.as_ref();
+    let values: [f64; 13] = [
+        -1024.,
+        -1.,
+        -0.,
+        0.,
+        1e-7,
+        0.015625,
+        0.1,
+        1.,
+        9.125,
+        17.,
+        1e6,
+        9007199254740992.,
+        f64::MIN_POSITIVE,
+    ];
+    let mut cases = 0;
+    for plain in [false, true] {
+        for origin in [-0.125, 0., 0.3, 9007199254740992.] {
+            for base in values {
+                for through in values {
+                    let used = if plain {
+                        (origin + (through - base)) - origin
+                    } else {
+                        through
+                    };
+                    let threshold = used - FIT_ALLOWANCE;
+                    for width in [threshold.next_down(), threshold, threshold.next_up(), 0.] {
+                        for previous in [false, true] {
+                            for kind in [
+                                BreakKind::Soft,
+                                BreakKind::Forced,
+                                BreakKind::Emergency,
+                                BreakKind::End,
+                            ] {
+                                let b = BreakPoint::new(2, kind);
+                                let advance = if plain {
+                                    Advance::Prefix {
+                                        origin,
+                                        base,
+                                        through,
+                                    }
+                                } else {
+                                    Advance::Settled(through)
+                                };
+                                let (action, value) =
+                                    classify_candidate(p, 0, 2, b, advance, width, previous, None);
+                                let reference = reference_candidate(
+                                    p,
+                                    0,
+                                    2,
+                                    b,
+                                    used,
+                                    width,
+                                    previous,
+                                    fits(used, width),
+                                );
+                                assert_eq!(value.to_bits(), used.to_bits());
+                                assert_eq!(observe(action), observe(reference));
+                                cases += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(cases, 43264);
+}
+
+#[test]
+fn fit_exception_order_and_bad_kinds() {
+    for kind in [FIT_SOFT, FIT_FORCED, FIT_EMERGENCY, FIT_END] {
+        for previous in [false, true] {
+            for hanging in [false, true] {
+                for wrap in [false, true] {
+                    let expected = match (previous, hanging, kind, wrap) {
+                        (true, ..) => FIT_STOP,
+                        (_, true, ..) => FIT_SKIP,
+                        (_, _, FIT_FORCED, true) => FIT_NEWLINE,
+                        (_, _, FIT_EMERGENCY, _) => FIT_LAST_FALLBACK,
+                        _ => FIT_LAST,
+                    };
+                    assert_eq!(
+                        laser_line::overfull(kind, previous, hanging, wrap).unwrap(),
+                        expected
+                    );
+                }
+            }
+        }
+    }
+    for kind in [4, u32::MAX] {
+        let fit = laser_line::fit_candidate(kind, false, true, 0., 0., 1., 1.).unwrap();
+        assert_eq!((fit.action, fit.used), (FIT_INVALID, 0.));
+    }
+    assert_eq!(
+        laser_line::overfull(4, false, true, false).unwrap(),
+        FIT_INVALID
+    );
+}
+
+#[test]
+fn fit_prefix_tolerances_and_earlier_candidates() {
+    for scale in [1., 64.] {
+        for delta in [
+            1e-7_f64.next_down(),
+            1e-7,
+            1e-7_f64.next_up(),
+            0.,
+            0.015625,
+            0.03125,
+        ] {
+            for whole in [-1., 0., 1., 4000.] {
+                for sign in [-1., 1.] {
+                    let used = whole + sign * delta / scale;
+                    let scaled = used * 64_f64;
+                    let rounded = scaled.round();
+                    for width in [whole, 0., 0.1, used - FIT_ALLOWANCE, used, used + 100.] {
+                        for sole in [false, true] {
+                            let reuse = fits(used, width) || sole;
+                            let ok = (scaled - rounded).abs() > 1e-7
+                                && (used - width).abs() > 1e-7
+                                && reuse;
+                            assert_eq!(
+                                laser_line::prefix_fit(used, width, rounded, sole).unwrap(),
+                                ok
+                            );
+                            assert_eq!(
+                                laser_line::reusable_line(used, width, sole).unwrap(),
+                                reuse
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// A space whose bidi level differs from the last glyph can leave the
+// closing inline margin entirely outside the measured text. A following
+// atomic box forces the edge to participate in the fit test.
+#[test]
+fn fit_closing_edge_changes_an_apparent_fit() {
+    let node = NodeKey {
+        index: 9,
+        generation: 0,
+    };
+    let zero = LayoutUnit::ZERO;
+    let mut items = Items::default();
+    items.push(
+        ItemKind::InlineBoxStart {
+            node,
+            direction: Direction::Ltr,
+            continuation: false,
+            padding_start: zero,
+            border_start: zero,
+            margin_start: zero,
+            vertical_align: VerticalAlign::Baseline,
+            paint_only: false,
+        },
+        0..0,
+        0,
+    );
+    let text = "A אב ";
+    let at = text.len();
+    items.push_text(text, 0, 0);
+    items.push(
+        ItemKind::InlineBoxEnd {
+            node,
+            padding_end: zero,
+            border_end: zero,
+            margin_end: LayoutUnit::from_raw(128),
+        },
+        at..at,
+        0,
+    );
+    items.push(
+        ItemKind::AtomicInline {
+            node: NodeKey {
+                index: 10,
+                generation: 0,
+            },
+            width: zero,
+            height: zero,
+            baseline: zero,
+            vertical_align: VerticalAlign::Baseline,
+            out_of_flow: false,
+        },
+        at..at + 1,
+        0,
+    );
+    let prepared = Prepared::new(
+        &items,
+        &[TextStyle::default()],
+        Settings::default(),
+        &mut DeterministicShaper::default(),
+    )
+    .unwrap();
+    let p = prepared.as_ref();
+    let end = p.flow.cells.iter().position(|c| c.is_atomic()).unwrap();
+    assert_eq!(p.trim_end_at(end), end - 1);
+    assert_ne!(p.bidi.level(end - 1), p.bidi.level(end - 2));
+    let b = BreakPoint::new(p.flow.byte(end), BreakKind::Soft);
+    let used = Measure::new(p, 0, 0.)
+        .through(p, end, true, &mut Budget::new(u32::MAX))
+        .unwrap();
+    let through = used + (p.prefix[end] - p.prefix[end - 1]);
+    let width = through - p.edge_width_at(end - 1).1;
+    assert!(fits(used, width));
+    assert!(closing_edge_overflows_before_atomic(
+        p,
+        end,
+        used,
+        width + FIT_ALLOWANCE
+    ));
+    for previous in [false, true] {
+        let decide =
+            |w| classify_candidate(p, 0, end, b, Advance::Settled(used), w, previous, None).0;
+        assert!(matches!(
+            decide(through),
+            CandidateAction::Push {
+                emergency: false,
+                stop: false,
+                wrap_newline: false
+            }
+        ));
+        match (previous, decide(width)) {
+            (true, CandidateAction::Stop) => (),
+            (
+                false,
+                CandidateAction::Push {
+                    emergency: false,
+                    stop: true,
+                    wrap_newline: false,
+                },
+            ) => (),
+            _ => panic!("closing margin did not reject the apparent fit"),
+        }
+    }
+}
+
+// Pinned Exact3 c412b1a3, text/engine/src/lines.rs, with just the name
+// and visibility changed. This file is included only when testing.
+fn reference_candidate(
+    p: PreparedRef<'_>,
+    start: usize,
+    end: usize,
+    b: BreakPoint,
+    used: f64,
+    width: f64,
+    has_any: bool,
+    fits_line: bool,
+) -> CandidateAction {
+    if !fits_line && has_any {
+        return CandidateAction::Stop;
+    }
+    if !fits_line && p.after_hanging_space_with(end, p.settings) {
+        return CandidateAction::Skip;
+    }
+    let emergency = b.kind == BreakKind::Emergency;
+    let stop = !fits_line || matches!(b.kind, BreakKind::Forced | BreakKind::End);
+    let wrap_newline = stop
+        && !fits_line
+        && b.kind == BreakKind::Forced
+        && wrap_before_newline(p, start, end, used, width);
+    CandidateAction::Push {
+        emergency,
+        stop,
+        wrap_newline,
+    }
+}
+
+fn observe(action: CandidateAction) -> (u8, bool, bool, bool) {
+    match action {
+        CandidateAction::Skip => (0, false, false, false),
+        CandidateAction::Stop => (1, false, false, false),
+        CandidateAction::Push {
+            emergency,
+            stop,
+            wrap_newline,
+        } => (2, emergency, stop, wrap_newline),
+    }
+}

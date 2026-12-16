@@ -2,7 +2,7 @@
 // Wagner-Fischer (64 DP Rows per `u64` + Portable `v256_movemask_msb` Register-Resident Peq +
 // 2-Block Staggered Wavefront ILP + Long-as-Rows / Short-as-Columns `O(min(m, n))` Space).
 //
-// Zero `unsafe`, zero pre-allocated memory across calls, arbitrary string lengths (`Arena[u32]`
+// Zero `unsafe`, zero pre-allocated memory across calls, lengths below 2147483647 (`Arena[u32]`
 // fallback above 1,024 bytes), arbitrary byte alphabet `0x00..0xFF`, `100.0%` Lean 4 certified
 // (`0` runtime bounds/overflow checks emitted).
 //
@@ -1027,6 +1027,9 @@ pub fn levenshtein_distance(in a: Slice[u8], in b: Slice[u8]) -> u32
   facets: fuel, no_gc
   certify: bounds_eliminated, no_trap
 {
+  if (a.len >= 2147483647) || (b.len >= 2147483647) {
+    return 4294967295
+  }
   if a.len == 0 {
     return b.len
   }

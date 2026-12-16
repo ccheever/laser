@@ -1,0 +1,112 @@
+#[cfg(exact_core_no_std)]
+use crate::no_std_prelude::*;
+// @ref LLP 0036#from-the-synchronous-writer-to-scheduled-calls
+// Experimental replacement for the body of Exact3's grapheme.rs. The
+// scheduler owns the budget. The generated Rust binding owns no storage.
+use laser_clusters as k;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GraphemeState(k::History);
+
+// The generated mirror contains only integer and boolean fields.
+impl Eq for GraphemeState {}
+
+impl Default for GraphemeState {
+    fn default() -> Self {
+        Self(k::first().expect("initial grapheme history"))
+    }
+}
+
+impl GraphemeState {
+    pub fn advance(&mut self, ch: char) -> bool {
+        let step = k::step_scalar(self.0, ch as u32).expect("Unicode scalar");
+        assert!(step.ok);
+        self.0 = step.history;
+        step.boundary
+    }
+}
+
+pub fn boundaries(text: &str) -> Vec<usize> {
+    if text.len() >= u32::MAX as usize {
+        return crate::work::finish(boundary_steps(text, 0, &mut Default::default()));
+    }
+    let limit = if text.len() >= 32 && text.is_ascii() {
+        text.len() + 1
+    } else {
+        text.chars().count() + 1
+    };
+    let mut out = Vec::with_capacity(limit);
+    let n = k::boundaries_append(text.as_bytes(), &mut out, limit).expect("K prefix");
+    assert!(n > 0 && n == out.len());
+    out.into_iter().map(|x| x as usize).collect()
+}
+
+pub(crate) async fn boundary_steps(
+    text: &str,
+    scalars: usize,
+    work: &mut crate::work::Work,
+) -> Vec<usize> {
+    let bytes = text.as_bytes();
+    let ascii = bytes.is_ascii();
+    let capacity = if ascii { bytes.len() } else { scalars.min(bytes.len()) };
+    let mut out = Vec::with_capacity(capacity + 1);
+    let mut history = k::first().expect("initial grapheme history");
+    let mut at = 0;
+    let mut written = 0;
+    while at < bytes.len() {
+        let remaining = bytes.len() - at;
+        let mut prepaid = 0;
+        let quota = if ascii {
+            let size = remaining.min(256);
+            if work.due_chunk(size) {
+                crate::work::checkpoint().await;
+            }
+            size
+        } else if work.can_wait_for_shaping {
+            // The scalar that wraps the budget has been charged but is
+            // processed only after the caller resumes the future.
+            if work.uninterrupted() == 0 {
+                assert!(work.due());
+                crate::work::checkpoint().await;
+                prepaid = 1;
+            }
+            work.uninterrupted() + prepaid
+        } else {
+            256
+        };
+        // At most four bytes per scalar. At the quota, unread bytes may
+        // include a partial next scalar. No borrow crosses an await.
+        let max_bytes = if ascii { quota } else { 4 * quota };
+        let window = &bytes[at..at + remaining.min(max_bytes)];
+        let take = quota.min(remaining);
+        let end = (written + take).min(out.capacity());
+        let scan = |slots: &mut [u64]| {
+            k::resume(window, at as u64, quota as u32, history, slots).expect("bounded scan")
+        };
+        // Reuse the initialized tail. A short hint can force one retry.
+        // No partial write ever becomes part of the accepted prefix.
+        if end > out.len() {
+            out.resize(end, 0);
+        }
+        let mut batch = scan(&mut out[written..end]);
+        if !batch.ok && end < written + take {
+            out.resize(written + take, 0);
+            batch = scan(&mut out[written..]);
+        }
+        let used = batch.used as usize;
+        let next = batch.bytes_consumed as usize;
+        let count = batch.written as usize;
+        assert!(batch.ok && used <= quota && (1..=window.len()).contains(&next));
+        assert!(next == remaining || used == quota);
+        assert!(count <= used && count <= out.len() - written);
+        if !ascii {
+            assert!(used >= prepaid && !work.due_chunk(used - prepaid));
+        }
+        written += count;
+        at += next;
+        history = batch.history;
+    }
+    out.truncate(written);
+    out.push(at as u64);
+    out.into_iter().map(|x| x as usize).collect()
+}

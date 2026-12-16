@@ -1,0 +1,480 @@
+// @ref LLP 0038#css-break-kinds — compare the previous CSS loop with the
+// scalar export on the same tokens, including both edit checkpoint states.
+#[test]
+fn css_policy_matrix() {
+    use crate::work::finish;
+    let mut samples = vec![
+        String::new(),
+        "abcd\0x-9 9-3 é-4 -1 -42 A/> !> /> /a /1 \t-a \t‐A \t-א".to_owned(),
+        "กขคง ก้ข 中文かなぁ カタカナ ……… %％ € °℃ ‰".to_owned(),
+        "a  \tb\u{ad}\u{ad}c\u{ad}. \r\n \u{2028}\u{2029}\n".to_owned(),
+        "ab\u{301}\u{200d}א\u{ad}ש אב12-1 한ᆯ 한글 🇺🇸👩‍👩‍👧‍👦".to_owned(),
+        "x\u{200b}\u{301}a\t\u{200d}\n\u{301}◆\u{fe0f}a".to_owned(),
+        " \n".to_owned(),
+    ];
+    for prefix in ['a', '中', 'あ', 'ア', 'ก'] {
+        let mut s = String::new();
+        for ch in "〜゠‐–々〻ゝゞヽヾ・：；･‼⁇⁈⁉！？％".chars() {
+            s.extend([prefix, ch, ' ']);
+        }
+        samples.push(s);
+    }
+    let mut styles = Vec::new();
+    for white_space in [
+        WhiteSpace::Normal,
+        WhiteSpace::Nowrap,
+        WhiteSpace::Pre,
+        WhiteSpace::PreWrap,
+        WhiteSpace::PreLine,
+        WhiteSpace::BreakSpaces,
+    ] {
+        for line_break in [
+            LineBreak::Auto,
+            LineBreak::Loose,
+            LineBreak::Normal,
+            LineBreak::Strict,
+            LineBreak::Anywhere,
+        ] {
+            for word_break in [
+                WordBreak::Normal,
+                WordBreak::BreakAll,
+                WordBreak::KeepAll,
+                WordBreak::BreakWord,
+            ] {
+                for overflow_wrap in [
+                    OverflowWrap::Normal,
+                    OverflowWrap::BreakWord,
+                    OverflowWrap::Anywhere,
+                ] {
+                    styles.push(CssLineBreakConfig {
+                        white_space,
+                        line_break,
+                        word_break,
+                        overflow_wrap,
+                        ..Default::default()
+                    });
+                }
+            }
+        }
+    }
+    assert_eq!(styles.len(), 360);
+    let mut count = 0;
+    for s in &samples {
+        let clusters = grapheme::boundaries(s);
+        let words: Vec<usize> = clusters.iter().copied().step_by(2).collect();
+        for &style in &styles {
+            for hints in [&[][..], words.as_slice()] {
+                let expected = finish(prior_tailored_from(
+                    s,
+                    |_| style,
+                    &clusters,
+                    hints,
+                    Default::default(),
+                    &mut Default::default(),
+                ));
+                let got = tailored(s, style, hints);
+                assert_eq!(got, expected, "{s:?} {style:?} {hints:?}");
+                count += 1;
+            }
+        }
+    }
+    println!("{count} CSS vectors over 360 styles with and without word hints");
+}
+
+#[test]
+fn css_suspension_and_history() {
+    use core::{
+        cell::RefCell,
+        future::Future,
+        pin::pin,
+        task::{Context, Poll, Waker},
+    };
+    let text = "ぁぁa-8\t-aก้ข กขคง…漢・字ぁ \u{ad}\u{ad}x /a\u{200d}\r\n".repeat(15);
+    let clusters = grapheme::boundaries(&text);
+    let words: Vec<usize> = clusters.iter().copied().step_by(3).collect();
+    let run = |start: BreakState, seed: usize, stop: usize, old: bool| {
+        let arena = exact_layout::FragmentArena::default();
+        let mut work = crate::work::Work::scheduled(arena.clone());
+        for _ in 0..seed {
+            assert!(!work.due());
+        }
+        let calls = RefCell::new(Vec::new());
+        let at = |byte| {
+            let mut trace = calls.borrow_mut();
+            trace.push(byte);
+            let n = trace.len() + byte;
+            CssLineBreakConfig {
+                white_space: [
+                    WhiteSpace::Normal,
+                    WhiteSpace::Nowrap,
+                    WhiteSpace::BreakSpaces,
+                ][n % 3],
+                line_break: [
+                    LineBreak::Strict,
+                    LineBreak::Loose,
+                    LineBreak::Normal,
+                    LineBreak::Anywhere,
+                    LineBreak::Auto,
+                ][n % 5],
+                word_break: [
+                    WordBreak::Normal,
+                    WordBreak::BreakAll,
+                    WordBreak::KeepAll,
+                    WordBreak::BreakWord,
+                ][n % 4],
+                ..Default::default()
+            }
+        };
+        let mut polls = 0;
+        let mut cx = Context::from_waker(Waker::noop());
+        let result = {
+            let mut f = pin!(async {
+                if old {
+                    prior_tailored_from(&text, at, &clusters, &words, start, &mut work).await
+                } else {
+                    tailored_from(&text, at, &clusters, &words, start, &mut work).await
+                }
+            });
+            loop {
+                if polls == stop {
+                    break None;
+                }
+                match f.as_mut().poll(&mut cx) {
+                    Poll::Pending => polls += 1,
+                    Poll::Ready(v) => break Some(v),
+                }
+            }
+        };
+        assert!(arena.release_queue().is_empty());
+        let remaining = (1..=256).find(|_| work.due()).unwrap();
+        (result, calls.into_inner(), polls, remaining)
+    };
+    let mut cancelled = 0;
+    for prefix in ["", "\t-", "🇨", "“  ", "1,234)"] {
+        let start = opportunities(prefix, Default::default())
+            .last()
+            .unwrap()
+            .state;
+        for seed in 0..256 {
+            let expected = run(start, seed, usize::MAX, true);
+            assert_eq!(run(start, seed, usize::MAX, false), expected);
+            for stop in 0..=expected.2 {
+                assert_eq!(
+                    run(start, seed, stop, false),
+                    run(start, seed, stop, true),
+                    "{prefix:?} seed {seed} stop {stop}"
+                );
+                cancelled += 1;
+            }
+        }
+    }
+    println!("1280 CSS histories and {cancelled} cancellations");
+}
+
+#[test]
+fn css_absorbed_mark_is_not_end_of_text() {
+    // Deliberately supply a scalar boundary inside a grapheme to exercise
+    // the contract of the private loop when the next token is absent here.
+    let text = "a\u{301}b";
+    let clusters = [0, 1, 3, 4];
+    let at = |_| CssLineBreakConfig {
+        line_break: LineBreak::Anywhere,
+        ..Default::default()
+    };
+    let got = crate::work::finish(tailored_from(
+        text,
+        at,
+        &clusters,
+        &[],
+        Default::default(),
+        &mut Default::default(),
+    ));
+    let expected = crate::work::finish(prior_tailored_from(
+        text,
+        at,
+        &clusters,
+        &[],
+        Default::default(),
+        &mut Default::default(),
+    ));
+    assert_eq!(got, expected);
+    assert_eq!(got.len(), 3);
+    assert_eq!((got[0].byte, got[0].kind), (1, BreakKind::Soft));
+    assert_eq!(got[0].state, got[0].after_lookahead);
+    assert_eq!(got[0].state, got[1].state);
+    assert_eq!((got[2].byte, got[2].kind), (4, BreakKind::End));
+}
+
+#[test]
+fn css_top_precedence() {
+    // Exercise every bit pattern, including conflicting flags. These are
+    // executable checks. The verifier accepts the range but cannot prove
+    // the conditional postconditions yet.
+    let mut count = 0;
+    for a in CLASSES {
+        for next in core::iter::once(None).chain(CLASSES.map(Some)) {
+            let left = a as u32 + 1;
+            let right = next.map_or(0, |b| b as u32 + 1);
+            for policy in 0..512 {
+                let context = (left ^ right ^ policy) & 63;
+                let result =
+                    laser_line::tailor(left, right, left, right, 65, 66, policy, context).unwrap();
+                if mandatory(a) {
+                    assert_eq!(result, FORCED_BREAK);
+                } else if next.is_none() {
+                    assert_eq!(result, END_BREAK);
+                } else if policy & NO_WRAP != 0 || next.is_some_and(mandatory) {
+                    assert_eq!(result, SKIP_BREAK);
+                } else {
+                    assert!(matches!(result, SKIP_BREAK | SOFT_BREAK | EMERGENCY_BREAK));
+                    if result == EMERGENCY_BREAK {
+                        assert_ne!(policy & EMERGENCY, 0);
+                    }
+                }
+                count += 1;
+            }
+        }
+    }
+    println!("{count} CSS precedence checks");
+}
+
+#[test]
+fn class_scan_css() {
+    for c in (0..0x110000).filter_map(char::from_u32) {
+        use exact_text_tables::{Script, script};
+        let class = line_break_class(c);
+        let cp = c as usize;
+        let page = LINE_CLASSES[cp >> 8] as usize;
+        let entry = LINE_CLASSES[4352 + (page << 8) + (cp & 255)];
+        let cjk = matches!(script(c), Script::Han | Script::Hiragana | Script::Katakana);
+        let bit = match class {
+            SA => is_mn_or_mc(c),
+            PO => matches!(east_asian_width(c), Width::A | Width::W | Width::F),
+            _ => false,
+        };
+        assert_eq!(css_class(c), class, "{c:?}");
+        assert_eq!(entry & 63, class as u8 + 1);
+        assert_eq!(entry & 64 != 0, cjk);
+        assert_eq!(entry & 128 != 0, bit);
+    }
+}
+
+// @ref LLP 0038#walking-cluster-boundaries — one charged cluster spans
+// more than one batch and more than one suspension even at full credit.
+#[test]
+fn walk_long_cluster() {
+    let text = "👩\u{200d}".repeat(513) + "👩\0a";
+    let cuts = grapheme::boundaries(&text);
+    assert_eq!(cuts.len(), 4);
+    let run = |seed: usize, old: bool| {
+        let mut work = crate::work::Work::scheduled(Default::default());
+        for _ in 0..seed {
+            assert!(!work.due());
+        }
+        let calls = core::cell::RefCell::new(Vec::new());
+        let at = |byte| {
+            calls.borrow_mut().push(byte);
+            CssLineBreakConfig {
+                line_break: LineBreak::Anywhere,
+                ..Default::default()
+            }
+        };
+        let result = crate::work::finish(async {
+            if old {
+                prior_tailored_from(&text, at, &cuts, &[], Default::default(), &mut work).await
+            } else {
+                tailored_from(&text, at, &cuts, &[], Default::default(), &mut work).await
+            }
+        });
+        (
+            result,
+            calls.into_inner(),
+            (1..=256).find(|_| work.due()).unwrap(),
+        )
+    };
+    for seed in 0..256 {
+        let expected = run(seed, true);
+        assert_eq!(expected.0.len(), 3);
+        assert_eq!(run(seed, false), expected);
+    }
+}
+
+#[test]
+fn walk_bad_shapes_and_sentinels() {
+    let facts = [0; LIMIT + 3];
+    let invalid = |cursor, credit, starts: &[u64], facts: &[u32], cuts: &mut [u64]| {
+        assert_eq!(
+            laser_line::walk_clusters(0, 0, cursor, credit, starts, facts, cuts).unwrap(),
+            0
+        );
+    };
+    invalid(0, 0, &[], &facts, &mut [1]);
+    invalid(0, WALK_LIMIT + 1, &[], &facts, &mut [1]);
+    invalid(0, 1, &[], &facts, &mut []);
+    invalid(0, 1, &[], &facts, &mut [1; LIMIT + 1]);
+    invalid(0, 1, &[], &facts[1..], &mut [1]);
+    invalid(WALK_WAITING, 1, &[], &facts, &mut [1]);
+    invalid(WALK_WAITING, 1, &[1], &facts, &mut [1]);
+    let kind =
+        |a, b, data: &[u8]| laser_line::edge_kind(a, b, 0, 0, 0, 0, ANYWHERE, 0, data).unwrap();
+    assert_eq!(kind(65, 0, LINE_CLASSES), SOFT_BREAK);
+    assert_eq!(kind(65, NO_SCALAR, LINE_CLASSES), END_BREAK);
+    assert_eq!(kind(NO_SCALAR, 65, LINE_CLASSES), INVALID_EDGE);
+    assert_eq!(kind(65, u32::MAX, LINE_CLASSES), INVALID_EDGE);
+    assert_eq!(kind(65, 66, &LINE_CLASSES[..4352]), INVALID_EDGE);
+}
+
+// No CJ characters, so every style call happens during the boundary walk.
+// A panic must leave the work counter exactly at the failing callback.
+#[test]
+fn walk_callback_unwind() {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+    let text = "a b-1\t👩\u{200d}👩".repeat(50);
+    let cuts = grapheme::boundaries(&text);
+    for seed in [0, 1, 31, 127, 223, 254, 255] {
+        for stop in [0, 1, 14, 15, 16, 31, 32, 127, cuts.len() - 2] {
+            let run = |old: bool| {
+                let mut work = crate::work::Work::scheduled(Default::default());
+                assert!(!work.due_chunk(seed));
+                let calls = core::cell::Cell::new(0usize);
+                let at = |byte: usize| {
+                    if calls.get() == stop {
+                        std::panic::panic_any(byte)
+                    }
+                    calls.set(calls.get() + 1);
+                    CssLineBreakConfig {
+                        line_break: LineBreak::Anywhere,
+                        ..Default::default()
+                    }
+                };
+                let failure = catch_unwind(AssertUnwindSafe(|| {
+                    if old {
+                        crate::work::finish(prior_tailored_from(
+                            &text,
+                            at,
+                            &cuts,
+                            &[],
+                            Default::default(),
+                            &mut work,
+                        ))
+                    } else {
+                        crate::work::finish(tailored_from(
+                            &text,
+                            at,
+                            &cuts,
+                            &[],
+                            Default::default(),
+                            &mut work,
+                        ))
+                    }
+                }))
+                .unwrap_err();
+                (*failure.downcast::<usize>().unwrap(), work.uninterrupted())
+            };
+            assert_eq!(run(false), run(true));
+        }
+    }
+}
+
+#[test]
+fn walk_paid_boundary_and_zero_decision() {
+    let sp = SP as u32 + 1;
+    let mut facts = [0; LIMIT + 3];
+    facts[0] = sp;
+    facts[1] = sp;
+    // A charge with no token advance produces no row. Resuming pays
+    // for one token, then finds an equal right token with decision zero.
+    let mut cuts = [1];
+    let run = |cursor, cuts: &mut [u64]| {
+        laser_line::walk_clusters(0, 0, cursor, 1, &[0, 1], &facts, cuts).unwrap()
+    };
+    assert_eq!(run(0, &mut cuts), WALK_VALID | WALK_WAITING);
+    assert_eq!(cuts, [1]);
+    assert_eq!(
+        run(WALK_WAITING, &mut cuts),
+        WALK_VALID | (1 << WALK_TOKENS) | (1 << WALK_EDGES)
+    );
+    assert_eq!(cuts, [u64::from(WALK_VALID) << 32 | 1 << WALK_TOKENS]);
+}
+
+// Derive each row from ranks in the original sequences, independently
+// of the step-by-step K merge. The decision oracle uses the block API.
+#[test]
+fn walk_small_merges() {
+    let mut trials = 0;
+    for token_mask in 0..32 {
+        let offsets: Vec<u64> = (0..5).filter(|&i| token_mask & (1 << i) != 0).collect();
+        let mut facts = [0; LIMIT + 3];
+        for (i, class) in [SP, RI, RI, OP, NU]
+            .into_iter()
+            .take(offsets.len())
+            .enumerate()
+        {
+            facts[i] = class as u32 + 1;
+        }
+        let mut decisions = facts[2..2 + offsets.len()].to_vec();
+        laser_line::decide(0, 0, 0, facts[0], facts[1], &mut decisions).unwrap();
+        let history = |n: usize| {
+            if n == 0 {
+                0
+            } else {
+                decisions[n - 1] & HISTORY
+            }
+        };
+        for cut_mask in 1..32 {
+            let cuts: Vec<u64> = (1..=5)
+                .filter(|&i| cut_mask & (1 << (i - 1)) != 0)
+                .collect();
+            for carry in 0..=usize::from(offsets.first().is_some_and(|&o| o < cuts[0])) {
+                for credit in 1..=LIMIT {
+                    let mut actual = cuts.clone();
+                    let start = if carry == 0 { 0 } else { WALK_WAITING };
+                    let result = laser_line::walk_clusters(
+                        0,
+                        0,
+                        start,
+                        credit as u32,
+                        &offsets,
+                        &facts,
+                        &mut actual,
+                    )
+                    .unwrap();
+                    let mut expected = cuts.clone();
+                    let mut taken = 0;
+                    let mut done = 0;
+                    let mut pending = 0;
+                    for (j, &cut) in cuts.iter().enumerate() {
+                        let rank = offsets.partition_point(|&o| o < cut);
+                        let paid = credit + carry;
+                        if paid <= j + taken {
+                            break;
+                        }
+                        taken = rank.min(paid - j - 1);
+                        if taken < rank {
+                            pending = WALK_WAITING;
+                            break;
+                        }
+                        let peek = if offsets.get(rank) == Some(&cut) {
+                            decisions[rank] | WALK_VALID
+                        } else {
+                            0
+                        };
+                        expected[j] = (u64::from(peek) << 32)
+                            | ((rank as u64) << WALK_TOKENS)
+                            | u64::from(history(rank));
+                        done += 1;
+                    }
+                    let word = WALK_VALID
+                        | pending
+                        | history(taken)
+                        | ((taken as u32) << WALK_TOKENS)
+                        | (done << WALK_EDGES);
+                    assert_eq!(result, word);
+                    assert_eq!(actual, expected);
+                    trials += 1;
+                }
+            }
+        }
+    }
+    println!("{trials} boundary merge comparisons");
+}

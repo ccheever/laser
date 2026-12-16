@@ -58,7 +58,7 @@ pub fn unguarded_ctz(in bytes: Slice[u8], in m: u64) -> u8
         let _ = fs::remove_dir_all(&dir_n);
     }
 
-    // 3. Positive 100%-Lean module exercising ALL 12 new builtins (`ctz32`, `ctz64`, 10 `v128_*`),
+    // 3. Positive 100%-Lean module exercising the four scalar scans and the 10 vector builtins,
     //    verified with Pilot == -O3 C == -O0 ASan/UBSan == Forced-Scalar C == Lean 4th-arm `--eval-trace`!
     let pos_src = r#"
 pub fn test_ctz32(in x: u32) -> u32
@@ -81,6 +81,29 @@ pub fn test_ctz_bounded_index(in buf: Slice[u8], in m: u64) -> u8
   requires: buf.len >= 65
 {
   let idx: u32 = ctz64(m)
+  return buf.at(idx)
+}
+
+pub fn test_clz32(in x: u32) -> u32
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  return clz32(x)
+}
+
+pub fn test_clz64(in x: u64) -> u32
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+{
+  return clz64(x)
+}
+
+pub fn test_clz_bounded_index(in buf: Slice[u8], in m: u64) -> u8
+  facets: no_gc
+  certify: no_alloc, bounds_eliminated, no_trap
+  requires: buf.len >= 65
+{
+  let idx: u32 = clz64(m)
   return buf.at(idx)
 }
 
@@ -268,6 +291,19 @@ pub fn test_v128_first_msb_arbitrary(in buf: Slice[u8]) -> u32
         ));
     }
 
+    for x in [0u64, u64::MAX].into_iter().chain((0..64).map(|n| 1u64 << n)) {
+        for (width, value, want) in [
+            (32, u64::from(x as u32), (x as u32).leading_zeros()),
+            (64, x, x.leading_zeros()),
+        ] {
+            let name = format!("test_clz{width}");
+            assert_eq!(pilot.eval_fn(&name, &mut [Val::Int(value.into())]), ExecOutcome::Return(Val::Int(want.into())));
+            driver.push_str(&format!(
+                "    {{ uint32_t r = 0; if (laser_{name}(UINT{width}_C({value}), &r) != 0u || r != {want}u) return 93; }}\n"
+            ));
+        }
+    }
+
     // All 256 byte values tested in `test_v128_find_json` across lanes, plus arbitrary MSB (0x80..0xFF vs 0x01..0x7F)!
     driver.push_str(
         r#"    for (uint32_t b = 0u; b < 256u; b++) {
@@ -333,7 +369,7 @@ pub fn test_v128_first_msb_arbitrary(in buf: Slice[u8]) -> u32
             "o3_scalar",
             "-O3",
             false,
-            "#define LASER_FORCE_SCALAR_CTZ 1\n#define LASER_FORCE_SCALAR_V128 1\n",
+            "#define LASER_FORCE_SCALAR_CLZ 1\n#define LASER_FORCE_SCALAR_CTZ 1\n#define LASER_FORCE_SCALAR_V128 1\n",
         ),
     ] {
         let emitted = emit_module(

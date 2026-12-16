@@ -7,6 +7,7 @@ use laser_ir::*;
 use laser_syntax::{BinOp, Span};
 
 use crate::contracts::ClauseVerdict;
+use crate::flow::Facts;
 use crate::domain_ops::{
     assume_cond, eval_interval, eval_linear_form, eval_var_plus_const, expr_as_var,
     reseed_var_type_bounds,
@@ -330,6 +331,7 @@ impl<'a> FnVerifier<'a> {
         &self,
         args: &[(laser_syntax::ParamMode, PureExpr)],
         dst: Option<LocalId>,
+        facts: &mut Facts,
         oct: &mut ClosedOctagon,
     ) {
         for (mode, a) in args {
@@ -340,6 +342,7 @@ impl<'a> FnVerifier<'a> {
                     | laser_syntax::ParamMode::Move
             ) {
                 if let PureExpr::Local(lid, _, _) = a {
+                    facts.forget(*lid, &self.vmap);
                     if let Some(&v) = self.vmap.local_var.get(lid) {
                         oct.forget(v);
                         reseed_var_type_bounds(oct, v, self.locals, &self.vmap);
@@ -352,6 +355,7 @@ impl<'a> FnVerifier<'a> {
             }
         }
         if let Some(d) = dst {
+            facts.forget(d, &self.vmap);
             if let Some(&v) = self.vmap.local_var.get(&d) {
                 oct.forget(v);
                 reseed_var_type_bounds(oct, v, self.locals, &self.vmap);
@@ -366,6 +370,7 @@ impl<'a> FnVerifier<'a> {
     pub(crate) fn check_ensures_at_exit(
         &mut self,
         ret_val: Option<&PureExpr>,
+        facts: &Facts,
         oct: &ClosedOctagon,
         span: Span,
     ) {
@@ -381,13 +386,13 @@ impl<'a> FnVerifier<'a> {
                 continue;
             }
             let ok = if matches!(ens, PureExpr::WhenIs { .. }) {
-                match crate::contracts::unfold_when_is_for_return(ens, ret_val, self.locals, &self.record_defs) {
+                match crate::contracts::unfold_when_is_for_return(ens, ret_val, &facts.defs) {
                     Some(None) => true, // Different sum variant returned -> vacuously holds!
-                    Some(Some(unfolded)) => self.entails_cond(&exit_oct, &unfolded),
+                    Some(Some(unfolded)) => self.entails_cond(&exit_oct, facts, &unfolded),
                     None => false, // Non-literal return -> fail closed!
                 }
             } else {
-                self.entails_cond(&exit_oct, ens)
+                self.entails_cond(&exit_oct, facts, ens)
             };
             if !ok {
                 self.ensures_verdicts[ei] = ClauseVerdict::Unproved;
@@ -404,16 +409,16 @@ impl<'a> FnVerifier<'a> {
         }
     }
 
-    pub(crate) fn collect_extra_lin_cond(&mut self, cond: &PureExpr) {
+    pub(crate) fn collect_extra_lin_cond(&self, facts: &mut Facts, cond: &PureExpr) {
         match cond {
             PureExpr::Binary { op: BinOp::And, lhs, rhs, .. } => {
-                self.collect_extra_lin_cond(lhs);
-                self.collect_extra_lin_cond(rhs);
+                self.collect_extra_lin_cond(facts, lhs);
+                self.collect_extra_lin_cond(facts, rhs);
             }
             _ => {
                 if let Some(ineq) = self.cond_as_lin_ineq(cond) {
-                    if ineq.coeffs.len() > 2 && !self.extra_lin_invs.contains(&ineq) {
-                        self.extra_lin_invs.push(ineq);
+                    if ineq.coeffs.len() > 2 && !facts.linear.contains(&ineq) {
+                        facts.linear.push(ineq);
                     }
                 }
             }
@@ -437,38 +442,26 @@ impl<'a> FnVerifier<'a> {
         }
     }
 
-    pub(crate) fn shift_extra_lin(&mut self, v: usize, delta: i128) {
-        for h in &mut self.extra_lin_invs {
-            if let Some(&cv) = h.coeffs.get(&v) {
-                h.rhs = h.rhs.saturating_add(cv.saturating_mul(delta));
-            }
-        }
-    }
-
-    pub(crate) fn update_extra_lin_assign(&mut self, dst: usize, rhs: &PureExpr, oct: &ClosedOctagon) {
+    pub(crate) fn update_extra_lin_assign(&self, facts: &mut Facts, dst: usize, rhs: &PureExpr) {
         if let Some((v, c)) = eval_var_plus_const(rhs, &self.vmap) {
             if v == dst {
-                self.shift_extra_lin(dst, c);
+                facts.shift(dst, c);
                 return;
             }
         }
         // Drop any multi-var invariant mentioning `dst`, and synthesize exact equality if `rhs`
         // is a linear expression not mentioning `dst` (e.g. `path_len = pos - path_off` -> `path_off + path_len <= pos`)!
-        self.extra_lin_invs.retain(|h| h.coeffs.get(&dst).copied().unwrap_or(0) == 0);
+        facts.linear.retain(|h| h.coeffs.get(&dst).copied().unwrap_or(0) == 0);
         if let Some((terms, c)) = eval_linear_form(rhs, &self.vmap) {
             if terms.len() >= 2 && terms.iter().all(|&(u, k)| u != dst || k == 0) {
                 let mut t1 = vec![(dst, 1)];
                 for &(u, k) in &terms { t1.push((u, -k)); }
                 let eq_le = LinIneq::from_terms(t1, c);
                 if eq_le.coeffs.len() > 2 {
-                    self.extra_lin_invs.push(eq_le);
+                    facts.linear.push(eq_le);
                 }
             }
         }
-        // Also: if `dst` is set to a constant `k` (e.g. `path_len = 0`), preserve any 2-var
-        // `other - pos <= d` bound lifted to 3-var `other + dst - pos <= d + k`? No, that's already
-        // entailed directly from `oct` (`path_off <= pos + 1` + `path_len <= 0` => `path_off + path_len <= pos + 1`)!
-        let _ = oct;
     }
 
     pub(crate) fn entails_lin_ineq(
@@ -486,14 +479,14 @@ impl<'a> FnVerifier<'a> {
             || prove_farkas(&hyps, goal).is_some()
     }
 
-    pub(crate) fn entails_cond(&self, oct: &ClosedOctagon, cond: &PureExpr) -> bool {
+    pub(crate) fn entails_cond(&self, oct: &ClosedOctagon, facts: &Facts, cond: &PureExpr) -> bool {
         match cond {
             PureExpr::Binary {
                 op: BinOp::And,
                 lhs,
                 rhs,
                 ..
-            } => self.entails_cond(oct, lhs) && self.entails_cond(oct, rhs),
+            } => self.entails_cond(oct, facts, lhs) && self.entails_cond(oct, facts, rhs),
             _ => {
                 let mut neg = oct.clone();
                 assume_cond(&mut neg, cond, false, &self.vmap);
@@ -501,7 +494,7 @@ impl<'a> FnVerifier<'a> {
                     return true;
                 }
                 if let Some(goal) = self.cond_as_lin_ineq(cond) {
-                    return self.entails_lin_ineq(oct, &self.extra_lin_invs, &goal);
+                    return self.entails_lin_ineq(oct, &facts.linear, &goal);
                 }
                 false
             }

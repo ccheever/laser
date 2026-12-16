@@ -1,0 +1,160 @@
+--- a/text/engine/src/shaping.rs
++++ b/text/engine/src/shaping.rs
+@@ -549,6 +549,27 @@
+         }
+     }
+
++    // @ref LLP 0038#intrinsic-run-widths — the width and paint
++    // paths must agree on whether each cut can reuse the cached run.
++    #[inline(always)]
++    pub(crate) fn cache_edges(
++        &self,
++        range: &Range<usize>,
++        joining: Joining,
++        edges: Edges,
++        caps: ShaperCapabilities,
++    ) -> laser_line::CacheEdges {
++        let (left_safe, right_safe) = self.cut_safety(range, caps);
++        laser_line::CacheEdges {
++            left_safe,
++            right_safe,
++            join_start: edges.join_start,
++            join_end: edges.join_end,
++            whole_run: joining == Joining::WholeRun,
++            hyphen: edges.hyphen,
++        }
++    }
++
+     pub(crate) fn line_source(
+         &self,
+         style: &TextStyle,
+@@ -557,24 +577,13 @@
+         edges: Edges,
+         caps: ShaperCapabilities,
+     ) -> LineSource {
+-        let left_safe = range.start == self.run.bytes.start
+-            || caps.unsafe_to_break && caps.unsafe_to_concat && self.safe_at(range.start);
+-        let right_safe = range.end == self.run.bytes.end
+-            || caps.unsafe_to_break && caps.unsafe_to_concat && self.safe_at(range.end);
+         // @ref LLP 0038#paired-glyph-searches — one loan covers both
+         // decisions. A wider public run passes no rows and uses only
+         // the policy, with the original usize search on reuse.
+         let wide = self.glyphs.len() > u32::MAX as usize;
+         let plan = laser_line::cache_plan(
+             if wide { &[] } else { &self.glyphs },
+-            laser_line::CacheEdges {
+-                left_safe,
+-                right_safe,
+-                join_start: edges.join_start,
+-                join_end: edges.join_end,
+-                whole_run: joining == Joining::WholeRun,
+-                hyphen: edges.hyphen,
+-            },
++            self.cache_edges(&range, joining, edges, caps),
+             self.run.level.0 & 1 != 0,
+             range.start as u64,
+             range.end as u64,
+--- a/text/engine/src/lines.rs
++++ b/text/engine/src/lines.rs
+@@ -21,6 +21,9 @@
+ mod hyphen;
+ use hyphen::SpacedHyphen;
+ mod paint;
++mod intrinsic {
++    include!("intrinsic.rs.in");
++}
+ mod geometry {
+     include!("geometry.rs.in");
+ }
+@@ -406,77 +409,23 @@
+                 join_end: joining && joined(range.end),
+                 hyphen: false,
+             };
+-            let shaping::LineSource::Cached(indices) = cache.line_source(
+-                &self.styles[cache.run.style],
++            let seg_end = run_end.min(fit_end);
++            let cells = if run_start < seg_end {
++                &self.flow.cells[run_start..seg_end]
++            } else {
++                &[]
++            };
++            x = intrinsic::Segment {
++                cache,
++                style: &self.styles[cache.run.style],
+                 range,
+-                self.settings.joining,
++                joining: self.settings.joining,
+                 edges,
+                 caps,
+-            ) else {
+-                return None;
+-            };
+-            let seg_end = run_end.min(fit_end);
+-            if run_start >= seg_end {
+-                continue;
+-            }
+-            let glyphs = &cache.glyphs[indices];
+-            let style = &self.styles[cache.run.style];
+-            let has_spacing =
+-                style.letter_spacing != LayoutUnit::ZERO || style.word_spacing != LayoutUnit::ZERO;
+-            let ltr = cache.run.level.0 & 1 == 0;
+-            if ltr {
+-                let mut g_idx = 0usize;
+-                for i in run_start..seg_end {
+-                    let cell = self.flow.cells[i];
+-                    let mut adv = 0.;
+-                    while let Some(g) = glyphs.get(g_idx) {
+-                        if g.cluster as usize == cell.byte() {
+-                            adv += f64::from(g.advance);
+-                            g_idx += 1;
+-                        } else {
+-                            break;
+-                        }
+-                    }
+-                    if has_spacing && cell.is_text() {
+-                        adv += style.letter_spacing.to_f64();
+-                        if cell.ch() == ' ' {
+-                            adv += style.word_spacing.to_f64();
+-                        }
+-                    }
+-                    x += adv;
+-                }
+-                if glyphs
+-                    .get(g_idx)
+-                    .is_some_and(|g| (g.cluster as usize) < fit_end_byte)
+-                {
+-                    return None;
+-                }
+-            } else {
+-                let mut g_idx = glyphs.len();
+-                for i in run_start..seg_end {
+-                    let cell = self.flow.cells[i];
+-                    let mut adv = 0.;
+-                    while g_idx > 0 {
+-                        let g = &glyphs[g_idx - 1];
+-                        if g.cluster as usize == cell.byte() {
+-                            adv += f64::from(g.advance);
+-                            g_idx -= 1;
+-                        } else {
+-                            break;
+-                        }
+-                    }
+-                    if has_spacing && cell.is_text() {
+-                        adv += style.letter_spacing.to_f64();
+-                        if cell.ch() == ' ' {
+-                            adv += style.word_spacing.to_f64();
+-                        }
+-                    }
+-                    x += adv;
+-                }
+-                if g_idx > 0 && (glyphs[g_idx - 1].cluster as usize) < fit_end_byte {
+-                    return None;
+-                }
+-            }
++                cells,
++                fit: fit_end_byte,
++            }
++            .measure(x)?;
+         }
+         Some(x - indent)
+     }

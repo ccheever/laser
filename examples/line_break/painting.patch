@@ -1,0 +1,41 @@
+--- a/text/engine/src/lines/paint.rs
++++ b/text/engine/src/lines/paint.rs
+@@ -17,6 +17,10 @@
+ use alignment::{Alignment, Attachment, Extent};
+ use ends::Ends;
+
++mod slot_glyphs {
++    include!("../slot_glyphs.rs.in");
++}
++
+ #[derive(Default, Clone)]
+ struct Slot {
+     /// First cell contributed by this text object on the line.
+@@ -25,7 +29,7 @@
+     visual_edges: [f64; 2],
+     opening_box: Option<core::num::NonZeroUsize>,
+     member: Option<core::num::NonZeroU32>,
+-    glyphs: Vec<Glyph>,
++    glyphs: slot_glyphs::Stored,
+     font: FontId,
+     source_end: usize,
+     extent: Extent,
+@@ -88,7 +92,7 @@
+     EmitPieces,
+     Cleanup,
+     EmitGlyphs {
+-        glyphs: alloc::vec::IntoIter<Glyph>,
++        glyphs: slot_glyphs::Pending,
+         source: Range<usize>,
+         baseline: LayoutUnit,
+         inline: f64,
+@@ -463,6 +467,9 @@
+         self.step_for(p, shaper, remaining, Output::Line)
+     }
+
++    // @ref LLP 0038#painting-boxed-text — specialize line and width
++    // dispatch in the caller while keeping one set of step charges.
++    #[inline(always)]
+     fn step_for(
+         &mut self,
+         p: PreparedRef<'_>,

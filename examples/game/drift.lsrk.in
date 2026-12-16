@@ -1,0 +1,6 @@
+from "game.lsrk" import game_drift_projection
+
+pub fn main(data: Slice[u8], ticks: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	return game_drift_projection(ticks:)

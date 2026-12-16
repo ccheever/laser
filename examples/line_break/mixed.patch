@@ -1,0 +1,255 @@
+--- a/text/engine/src/lines/prepare.rs
++++ b/text/engine/src/lines/prepare.rs
+@@ -687,6 +687,7 @@
+         let pack = |b| scan_row(
+             b, encoding, &flow, &owned_styles, &trim_end,
+             if has_joining_runs { &runs } else { &[] },
++            !edge_prefix.is_empty(), &spaced_hyphens,
+         );
+         let mut breaks = Vec::with_capacity(raw_breaks.len());
+         let edit = if editable {
+--- a/text/engine/src/lines/prepared.rs
++++ b/text/engine/src/lines/prepared.rs
+@@ -153,11 +153,7 @@
+     }
+
+     pub(super) fn spaced_hyphen(&self, start: usize, end: usize) -> Option<&SpacedHyphen> {
+-        let hyphens = self.spaced_hyphens();
+-        let at = hyphens.partition_point(|h| h.end < end);
+-        hyphens.get(at).filter(|h| {
+-            start <= h.cell && (h.cell + 1 < end || end == self.flow.cells.len() && h.end == end)
+-        })
++        hyphen_for(self.spaced_hyphens(), self.flow.cells.len(), start, end)
+     }
+
+     /// Where the content of a line ends that a forced break or the
+--- a/text/engine/src/lines.rs
++++ b/text/engine/src/lines.rs
+@@ -694,6 +694,16 @@
+         soft: bool,
+         budget: &mut Budget,
+     ) -> Option<f64> {
++        self.detail(p, end, soft, budget).map(|d| d.fit(FIT_END, false, 0.).used)
++    }
++
++    fn detail(
++        &mut self,
++        p: PreparedRef<'_>,
++        end: usize,
++        soft: bool,
++        budget: &mut Budget,
++    ) -> Option<Detail> {
+         let mut fit_end = p.trim_end_at(end).max(self.start).min(end);
+         if !soft {
+             fit_end = p.before_ending_places(self.start, fit_end);
+@@ -712,26 +722,17 @@
+             self.settled = i + 1;
+             self.next_tab += 1;
+         }
+-        let edge_prefix = p.edge_prefix();
+-        let removed_edge_prefix = p.removed_edge_prefix();
+-        let edges = edge_prefix
+-            .get(end)
+-            .map_or(0., |after| after - edge_prefix[fit_end])
+-            - if soft {
+-                removed_edge_prefix
+-                    .get(end)
+-                    .map_or(0., |after| after - removed_edge_prefix[fit_end])
+-            } else {
+-                0.
+-            };
+-        let used = self.x + (p.prefix[fit_end] - p.prefix[self.settled]) + edges - self.origin;
+-        // The breaker's word offer includes the possible discretionary ending.
+-        // An earlier word can wrap on that offer even if the settled line
+-        // removes the space and leaves its soft hyphen invisible.
+-        Some(match p.spaced_hyphen(self.start, end) {
+-            Some(h) => used
+-                .max(self.x - self.origin + (p.prefix[h.cell] - p.prefix[self.settled]) + h.width),
+-            None => used,
++        let pair = |values: &[f64]| {
++            values.get(end).map_or((0., 0.), |&v| (v, values[fit_end]))
++        };
++        Some(Detail {
++            origin: self.origin,
++            x: self.x,
++            base: p.prefix[self.settled],
++            through: p.prefix[fit_end],
++            edges: pair(p.edge_prefix()),
++            removed: if soft { pair(p.removed_edge_prefix()) } else { (0., 0.) },
++            hyphen: p.spaced_hyphen(self.start, end).map(|h| (p.prefix[h.cell], h.width)),
+         })
+     }
+ }
+@@ -941,7 +942,7 @@
+             });
+         }
+         let scan = self.scan.as_mut().unwrap();
+-        let plain_measure = p.breaks.encoding != BreakEncoding::General;
++        let plain_measure = matches!(p.breaks.encoding, BreakEncoding::Wide | BreakEncoding::Packed);
+         let wrap_newline = if p.breaks.packed() {
+             let Poll::Ready(wrap) = scheduled_scan(p, self.start, scan, budget) else {
+                 return Poll::Pending;
+@@ -950,12 +951,46 @@
+         } else {
+             let prefix_start = p.prefix[scan.measure.start];
+             loop {
++                // @ref LLP 0038#measuring-mixed-lines — on a tab yield the
++                // current candidate is already charged. Resume its measure.
++                let mixed = p.breaks.encoding == BreakEncoding::Mixed && !scan.measuring;
++                if mixed && budget.remaining == 0 {
++                    scan.next = p.next_filtered_break(scan.next, p.filter);
++                    return Poll::Pending;
++                }
++                if mixed && !detail_first(p, &scan.measure, scan.next) {
++                    let base = scan.next;
++                    let previous = !scan.regular.is_empty() || !scan.emergency.is_empty();
++                    let batch = mixed_span(
++                        p, &scan.measure, scan.leading, scan.width, base,
++                        previous, Some(budget.remaining),
++                    );
++                    assert!(budget.charge(batch.spent));
++                    save_choices(batch.regular, base, p.breaks.len(), &mut scan.regular);
++                    save_choices(batch.emergency, base, p.breaks.len(), &mut scan.emergency);
++                    scan.next += batch.next as usize;
++                    if batch.flags & SCAN_DONE != 0 {
++                        break batch.flags & SCAN_NEWLINE_QUERY != 0 && {
++                            let end = p.flow.index(p.breaks.at(base + batch.selected as usize).byte());
++                            wrap_before_newline(p, self.start, end, batch.used, scan.width)
++                        };
++                    }
++                    if batch.flags & SCAN_DETAIL == 0 {
++                        assert!(batch.next != 0);
++                        continue;
++                    }
++                    // The returned masks exclude this row. Charge it below.
++                }
+                 let raw_b = p.breaks.at(scan.next);
+                 let Some(b) = p.filter_break(raw_b, p.filter) else {
+                     scan.next += 1;
+                     continue;
+                 };
+-                let end = walk::advance_cell(&p.flow, &mut scan.cell_cursor, b.byte());
++                let end = if p.breaks.encoding == BreakEncoding::Mixed {
++                    p.flow.index(b.byte())
++                } else {
++                    walk::advance_cell(&p.flow, &mut scan.cell_cursor, b.byte())
++                };
+                 let i = scan.next;
+                 if !scan.measuring {
+                     if !budget.charge(1) {
+@@ -978,10 +1013,10 @@
+                         through: p.prefix[fit_end],
+                     }
+                 } else {
+-                    let Some(u) = scan.measure.through(p, end, soft, budget) else {
++                    let Some(u) = scan.measure.detail(p, end, soft, budget) else {
+                         return Poll::Pending;
+                     };
+-                    Advance::Settled(u)
++                    Advance::Detailed(u)
+                 };
+                 scan.measuring = false;
+                 scan.next += 1;
+--- a/text/engine/src/lines/walk.rs
++++ b/text/engine/src/lines/walk.rs
+@@ -110,7 +110,7 @@
+     let mut cell_cursor = start;
+     let mut measure = Measure::new(p, start, origin);
+     let mut budget = Budget::new(u32::MAX);
+-    let plain_measure = p.breaks.encoding != BreakEncoding::General;
++    let plain_measure = matches!(p.breaks.encoding, BreakEncoding::Wide | BreakEncoding::Packed);
+     let measure_start = measure.start;
+     if p.breaks.packed() {
+         let result = laser_line::scan_line(
+@@ -131,23 +131,56 @@
+         };
+     }
+     let prefix_start = p.prefix[measure_start];
+-    let mut first_reg = None;
++    let mut has_earlier = false;
+     let mut last_reg = None;
+     let mut last_reg_end = start;
+     let mut reg_count = 0usize;
+     let mut last_reg_used = 0.0f64;
+-    let mut first_emg = None;
+     let mut last_emg = None;
+     let mut last_emg_end = start;
+     let mut emg_count = 0usize;
+     let mut last_emg_used = 0.0f64;
+     let wrap_newline = loop {
++        // A summary drops emergency choices after the first regular
++        // choice. Merge only the winning class from each completed span.
++        if p.breaks.encoding == BreakEncoding::Mixed && !detail_first(p, &measure, next) {
++            let batch = mixed_span(
++                p, &measure, leading, width, next, reg_count != 0 || emg_count != 0, None,
++            );
++            if batch.count != 0 {
++                let i = next + batch.selected as usize;
++                if batch.flags & SCAN_REGULAR != 0 {
++                    if reg_count == 0 {
++                        has_earlier = emg_count != 0 || batch.flags & SCAN_EARLIER != 0;
++                    }
++                    last_reg = Some(i);
++                    last_reg_end = p.flow.index(p.breaks.at(i).byte());
++                    reg_count += batch.count as usize;
++                    last_reg_used = batch.used;
++                } else if reg_count == 0 {
++                    last_emg = Some(i);
++                    last_emg_end = p.flow.index(p.breaks.at(i).byte());
++                    emg_count += batch.count as usize;
++                    last_emg_used = batch.used;
++                }
++            }
++            next += batch.next as usize;
++            if batch.flags & SCAN_DONE != 0 {
++                break batch.flags & SCAN_NEWLINE_QUERY != 0
++                    && wrap_before_newline(p, start, last_reg_end, batch.used, width);
++            }
++            assert!(batch.flags & SCAN_DETAIL != 0);
++        }
+         let raw_b = p.breaks.at(next);
+         let Some(b) = p.filter_break(raw_b, p.filter) else {
+             next += 1;
+             continue;
+         };
+-        let end = advance_cell(&p.flow, &mut cell_cursor, b.byte());
++        let end = if p.breaks.encoding == BreakEncoding::Mixed {
++            p.flow.index(b.byte())
++        } else {
++            advance_cell(&p.flow, &mut cell_cursor, b.byte())
++        };
+         let i = next;
+         if (end <= leading && matches!(b.kind, BreakKind::Emergency | BreakKind::Soft))
+             || !p.allowed_with(&b, p.settings.joining)
+@@ -160,7 +193,7 @@
+             let fit_end = p.trim_end_at(end).max(measure_start).min(end);
+             Advance::Prefix { origin, base: prefix_start, through: p.prefix[fit_end] }
+         } else {
+-            Advance::Settled(measure.through(p, end, soft, &mut budget).expect("unlimited budget"))
++            Advance::Detailed(measure.detail(p, end, soft, &mut budget).expect("unlimited budget"))
+         };
+         next += 1;
+         let (action, used) = classify_candidate(
+@@ -177,13 +210,12 @@
+                 wrap_newline,
+             } => {
+                 if emergency {
+-                    first_emg.get_or_insert(i);
+                     last_emg = Some(i);
+                     last_emg_end = end;
+                     emg_count += 1;
+                     last_emg_used = used;
+                 } else {
+-                    first_reg.get_or_insert(i);
++                    if reg_count == 0 { has_earlier = emg_count != 0; }
+                     last_reg = Some(i);
+                     last_reg_end = end;
+                     reg_count += 1;
+@@ -196,7 +228,6 @@
+         }
+     };
+     if let Some(last_idx) = last_reg {
+-        let has_earlier = first_emg.is_some_and(|e| e < first_reg.unwrap());
+         ScanSummary {
+             last_idx,
+             last_end: last_reg_end,

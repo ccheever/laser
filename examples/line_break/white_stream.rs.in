@@ -1,0 +1,58 @@
+// @ref LLP 0038#reading-across-text-items — one continuous source
+// span, one valid style. The work grant can stop after an item header.
+struct TextInput {
+    source: usize,
+    style: usize,
+    mode: u32,
+}
+
+impl TextInput {
+    fn from_items(items: &Items, styles: &[TextStyle]) -> Option<Self> {
+        let (source, style) = items.text_origin()?;
+        let mode = space_mode(styles.get(style)?);
+        Some(Self {
+            source,
+            style,
+            mode,
+        })
+    }
+
+    fn read(
+        &self,
+        text: &str,
+        offset: usize,
+        phase: u32,
+        credit: u32,
+        raw: &mut Vec<WhiteRow>,
+    ) -> laser_line::WhiteStream {
+        let mut words = [0; WS_BATCH as usize];
+        let bytes = &text.as_bytes()[offset..];
+        let window = &bytes[..bytes.len().min(4 * words.len())];
+        let step =
+            laser_line::white_stream(window, phase, credit, &mut words).expect("text stream");
+        assert!(step.paid > 0 && step.paid <= credit && step.phase <= WS_HEADER_PAID);
+        assert!(step.count <= step.paid);
+        if step.phase == WS_IN_TEXT {
+            assert!(step.count > 0);
+        }
+        if step.count == 0 {
+            assert!(step.bytes == 0 && step.phase == WS_HEADER_PAID && phase != WS_HEADER_PAID && step.paid == 1);
+        }
+        let base = self.source + offset;
+        let mut start = 0;
+        for &word in &words[..step.count as usize] {
+            let end = (word >> 32) as usize;
+            assert!(start < end && end <= window.len());
+            raw.push(WhiteRow {
+                lo: (base + start) as u64,
+                hi: (base + end) as u64,
+                style: self.style as u64,
+                word: word as u32,
+                mode: self.mode,
+            });
+            start = end;
+        }
+        assert_eq!(start, step.bytes as usize);
+        step
+    }
+}

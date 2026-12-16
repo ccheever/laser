@@ -50,16 +50,41 @@ pub enum ScalarTy {
     U32,
     I64,
     U64,
-    Usize,
+    Usize(PointerWidth),
     F32,
     F64,
 }
 
+// @ref LLP 0041.004#one-decision-before-verification — never use
+// the compiler host's word size when interpreting a target program.
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
+pub enum PointerWidth {
+    W32,
+    W64,
+}
+
+impl PointerWidth {
+    pub const fn bits(self) -> u32 {
+        match self {
+            Self::W32 => 32,
+            Self::W64 => 64,
+        }
+    }
+}
+
 impl ScalarTy {
+    pub const fn representation(self) -> Self {
+        match self {
+            Self::Usize(PointerWidth::W32) => Self::U32,
+            Self::Usize(PointerWidth::W64) => Self::U64,
+            other => other,
+        }
+    }
+
     pub const fn is_int(self) -> bool {
         matches!(
             self,
-            Self::U8 | Self::I32 | Self::U32 | Self::I64 | Self::U64 | Self::Usize
+            Self::U8 | Self::I32 | Self::U32 | Self::I64 | Self::U64 | Self::Usize(_)
         )
     }
 
@@ -71,9 +96,9 @@ impl ScalarTy {
         match self {
             Self::U8 => Some((0, 255)),
             Self::I32 => Some((i32::MIN as i128, i32::MAX as i128)),
-            Self::U32 => Some((0, u32::MAX as i128)),
+            Self::U32 | Self::Usize(PointerWidth::W32) => Some((0, u32::MAX as i128)),
             Self::I64 => Some((i64::MIN as i128, i64::MAX as i128)),
-            Self::U64 | Self::Usize => Some((0, u64::MAX as i128)),
+            Self::U64 | Self::Usize(PointerWidth::W64) => Some((0, u64::MAX as i128)),
             _ => None,
         }
     }
@@ -82,8 +107,8 @@ impl ScalarTy {
         match self {
             Self::Unit => (0, 1),
             Self::Bool | Self::U8 => (1, 1),
-            Self::I32 | Self::U32 | Self::F32 => (4, 4),
-            Self::I64 | Self::U64 | Self::Usize | Self::F64 => (8, 8),
+            Self::I32 | Self::U32 | Self::Usize(PointerWidth::W32) | Self::F32 => (4, 4),
+            Self::I64 | Self::U64 | Self::Usize(PointerWidth::W64) | Self::F64 => (8, 8),
         }
     }
 }
@@ -97,6 +122,8 @@ pub enum Ty {
     Slice { elem: ScalarTy, writable: bool },
     /// Read-only `IBSL v1` `TypedSlab` view over a `slab` record.
     SlabView(RecordId),
+    /// @ref LLP 0040.002#editable-records — an exclusive initialized row buffer.
+    RowEdit(RecordId),
     /// Single-root lexical view of a record (`View[T]` or `MutView[T]`).
     View { target: RecordId, mutable: bool },
     /// Linear single-writer `FrameBuffer[elem]` (Law 4).
@@ -133,6 +160,11 @@ pub enum Ty {
     V256U8,
     /// Inline fixed-size scalar array `FixedArray[T, N]` (`LLP 0016 §1.5`, zero heap alloc).
     FixedArray { elem: ScalarTy, len: u32 },
+    /// @ref LLP 0040.002.001#revised-trial — backing local, never a parameter.
+    FixedRows {
+        row: RecordId,
+        len: u32,
+    },
     /// Strictly `SecondClassExclusive` bundle of views (`LLP 0013.000` Trap A).
     ViewBundle,
     /// Hazelnut gradual hole type (`~` consistent with every type for total elaboration).
@@ -140,13 +172,34 @@ pub enum Ty {
 }
 
 impl Ty {
+    /// @ref LLP 0043.025.002#imported-declarations — identity dependencies
+    /// of shared K signatures. Eligibility still requires a checked layout.
+    pub fn k_record_dependency(self) -> Option<RecordId> {
+        match self {
+            Self::Record(r) | Self::Arena(r) | Self::SlabView(r) | Self::RowEdit(r) => Some(r),
+            _ => None,
+        }
+    }
+
+    pub const fn representation(self) -> Self {
+        match self {
+            Self::Scalar(s) => Self::Scalar(s.representation()),
+            other => other,
+        }
+    }
+
+    pub const fn is_size(self) -> bool {
+        matches!(self, Self::Scalar(ScalarTy::Usize(_)))
+    }
+
     pub const fn privilege(self) -> Privilege {
         match self {
             Self::Slice { writable: false, .. }
             | Self::SlabView(_)
             | Self::View { mutable: false, .. }
             | Self::Cage => Privilege::SecondClassShared,
-            Self::Slice { writable: true, .. }
+            Self::RowEdit(_)
+            | Self::Slice { writable: true, .. }
             | Self::View { mutable: true, .. }
             | Self::Ptr32(_)
             | Self::ViewBundle => Privilege::SecondClassExclusive,
@@ -267,16 +320,35 @@ impl FieldLayout {
 
 #[derive(Clone, Debug)]
 pub struct RecordDef {
+    /// Original sibling for a direct native K import. The local copy
+    /// stays private even when a public function mentions it.
+    pub defining_mod: Option<String>,
     pub ownership: OwnershipKind,
     pub id: RecordId,
     pub name: String,
     pub is_pub: bool,
     pub export_abi: bool,
     pub layout_kind: LayoutKind,
+    /// Requested size, alignment and every field offset in declaration order.
+    pub layout_request: Option<Vec<u32>>,
     pub fields: Vec<FieldLayout>,
     pub size: u32,
     pub align: u32,
     pub span: Span,
+}
+
+impl RecordDef {
+    // @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration
+    // A nonempty record awaiting layout cannot select the small-record ABI.
+    pub fn resolved(records: &[Self], id: RecordId) -> Option<&Self> {
+        records
+            .get(id.0 as usize)
+            .filter(|r| r.id == id && r.align != 0 && (r.size != 0 || r.fields.is_empty()))
+    }
+
+    pub fn origin<'a>(&'a self, module_name: &'a str) -> &'a str {
+        self.defining_mod.as_deref().unwrap_or(module_name)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -296,6 +368,17 @@ pub struct SumDef {
     pub is_pub: bool,
     pub variants: Vec<VariantDef>,
     pub span: Span,
+}
+
+impl SumDef {
+    /// @ref LLP 0035.001#closed-outcomes — a tag alone must describe
+    /// every value. Only dense, declaration-ordered tags use this ABI.
+    pub fn is_fieldless(&self) -> bool {
+        !self.variants.is_empty()
+            && self.variants.iter().enumerate().all(|(i, v)| {
+                v.fields.is_empty() && v.tag as usize == i
+            })
+    }
 }
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Default)]
@@ -378,11 +461,15 @@ pub fn ty_size_align(ty: Ty, records: &[RecordDef]) -> (u32, u32) {
         Ty::Ptr32(_) | Ty::RootSlot(_) => (4, 4),
         Ty::V128U8 => (16, 16),
         Ty::V256U8 => (32, 16),
+        Ty::FixedRows { row, len } => {
+            let (size, align) = ty_size_align(Ty::Record(row), records);
+            (size.saturating_mul(len), align)
+        }
         Ty::FixedArray { elem, len } => {
             let (sz, al) = elem.size_align();
             (sz.saturating_mul(len.max(1)), al)
         }
-        Ty::Slice { .. } | Ty::SlabView(_) | Ty::SharedBytes => (16, 8), // 2-word (ptr, len)
+        Ty::Slice { .. } | Ty::SlabView(_) | Ty::RowEdit(_) | Ty::SharedBytes => (16, 8), // 2-word (ptr, len)
         _ => (8, 8),
     }
 }

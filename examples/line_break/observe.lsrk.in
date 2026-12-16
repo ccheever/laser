@@ -1,0 +1,57 @@
+
+// @ref LLP 0038#observing-inline-boxes — a cell visits its innermost
+// box first. First and last follow visual order, even in an RTL run.
+record BoxVisit:
+	index: u64
+	begin: u64
+	end: u64
+	end_decoration: i32
+	end_margin: i32
+	flags: u32
+
+// Failure can leave a prefix of actions. Apply only a successful window.
+@export_abi
+fn observe_boxes(rows: SlabView[BoxVisit], edit actions: Slice[u32], cell, start, limit: u64, forced, ink, space, collapse: bool) -> bool:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let n=rows.len
+	if n==0 or n!=actions.len or cell<start or cell>=limit: return false
+	let zero: u64=0
+	var child=zero
+	for i in 0..<n:
+		let r=rows.at(i)
+		let index=r.index
+		if i!=0 and index>=child: return false
+		child=index
+		let f=r.flags
+		let fresh=(f&VISIT_SEEN)==0
+		let prior=(f&VISIT_CONTENT)!=0
+		let begin=r.begin
+		let stop=r.end
+		var last=zero
+		if stop>0: last=stop-1
+		var content=ink
+		if forced:
+			// Test the logical end even if clipping removes the edge.
+			content=stop!=zero and last==cell and i32_to_f64(r.end_decoration)+i32_to_f64(r.end_margin)!=0.0
+		var action: u32=0
+		if content or prior: action=action|OBS_CONTENT
+		let only_space=collapse and stop!=zero and begin==last
+		if space and not content and not only_space and (fresh or (f&VISIT_REMOVED)!=0):
+			action=action|OBS_REMOVED
+		if fresh or (content and not prior): action=action|OBS_FIRST
+		if fresh or content: action=action|OBS_LAST
+		if (f&VISIT_CULLED)==0 and (begin==cell or (begin<start and cell==start)):
+			action=action|OBS_OPEN
+		if fresh:
+			let a=(f&VISIT_START)!=0 and begin>=start and begin<limit
+			let b=(f&VISIT_END)!=0 and last>=start and last<limit
+			if (f&VISIT_RTL)!=0:
+				action=action|OBS_REVERSE
+				if a: action=action|OBS_RIGHT
+				if b: action=action|OBS_LEFT
+			else:
+				if a: action=action|OBS_LEFT
+				if b: action=action|OBS_RIGHT
+		actions[i]=action
+	return true

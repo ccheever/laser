@@ -1,0 +1,9 @@
+// Portable, zero-safe count. Leave the choice of scalar or SIMD to the optimizer.
+@export_abi
+pub fn widths(src: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<src.len:
+		let value=src[i]
+		let zeros=clz32(value)
+		dst[i]=32-zeros
+	return src.len

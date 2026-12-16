@@ -1,0 +1,10 @@
+// @ref LLP 0036.004#revised-trial — caller retains the reusable allocation.
+// Initial representative of each body before joining contact islands.
+@export_abi
+fn roots(edit dst: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  ensures result==dst.len
+  for j in 0..<dst.len:
+    dst[j]=as_u64(j)
+  return dst.len

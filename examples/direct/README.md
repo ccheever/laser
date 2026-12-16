@@ -1,0 +1,72 @@
+# Direct control in Laser K
+
+[LLP 0046](../../llp/0046-direct-control.research.md) describes the
+tradeoffs and the measurements. These are experimental, standalone modules.
+
+## Try it
+
+From the repository root, with a release build and the Lean checker available,
+
+```sh
+target/release/laser query layout examples/direct/scratch.lsrk Work --json
+target/release/laser test examples/direct/scratch.lsrk
+target/release/laser query machine examples/direct/bits.lsrk population --json
+target/release/laser test examples/direct/bits.lsrk
+python3 examples/direct/compare.py
+python3 examples/direct/compare.py --block
+```
+
+The linked experiments require Darwin Arm64, Clang, LLVM objdump,
+Rust and Python 3. They link fresh Rust executables, check the code,
+exercise independent Rust results, report nanoseconds per 262,144
+16-byte calls and run negative controls. The block driver constructs
+a second K source in its temporary directory using the same portable
+functions. Rust uses the same status, input and out-pointer interface.
+Inlining or batching in a real Rust program can change the cost.
+Add `--check-levels` to either Python command to also rebuild the
+emitted C with Clang at O0 and O2 and repeat the linked and Rust
+correctness checks. These extra builds are excluded from timing.
+
+## Storage
+
+`record Work size 128 align 64:` requires every field to specify
+`at OFFSET`. Fixed scalars follow the natural declaration order.
+Private records with fixed numeric arrays additionally accept raised
+alignment of 16, 32 or 64 bytes on supported native Clang targets.
+Named gap fields are real initialized data. Private scratch stays within
+the existing 4096-byte record limit and cannot be exported. Each
+materialized object has the specified alignment. Arbitrary slices into
+it need their own alignment analysis.
+
+## Instructions
+
+```text
+unsafe asm arm64 fixed "rev x0, x0" "ret" words 0xdac00c00 0xd65f03c0
+unsafe asm arm64 block "rev x0, x0" words 0xdac00c00
+```
+
+Choose one line immediately below a matching function signature. The
+first form has a private leaf ending in `ret`. The second places the
+sequence in its C bridge. Optional word pins cover the full sequence.
+Use at most 64 instructions. `query machine` shows the expected words.
+
+- Scalar parameters are one to six u64s in x0 onward. Return u64 in x0.
+  Use x0 through x15. The permitted operations are `rev`, `rbit`, `clz`,
+  `add`, `sub`, `mul`, `and`, `orr` and `eor`.
+- A single immutable byte slice can supply a 16-byte read. Its base in
+  x0 is only available to `ldr qN, [x0]`. The portable body must first
+  read little-endian words at offsets 0 and 8. On short input the bridge
+  returns the bounds status without publishing a result.
+- Use v0 through v7 for `cnt` on 16 bytes, `addv` to a low byte and
+  `umov` from a defined byte to a zero-extended w register. Arithmetic
+  equivalence remains the author's responsibility.
+- Keep portable operations total. Use wrapping arithmetic, bitwise
+  expressions and constant u64 shifts. Simple literal counting loops
+  may run up to 64 iterations. No calls or contracts in the reference.
+
+Pilot and normal builds retain the portable implementation. Native
+selection is explicit. `--check-asm` compares on each call. `--asm`
+trusts the implementation. Both require a standalone module without
+certification. The Python comparison driver adds a separate offline
+linked check. A successful standalone build or query does not establish
+linked identity, semantic equivalence or a machine proof.

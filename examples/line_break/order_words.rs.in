@@ -1,0 +1,22 @@
+// @ref LLP 0038#ordering-bidirectional-lines — share the wire values.
+// Levels encode None as zero and Some(l) as l+1, including Some(255).
+paragraph_words! {
+    ORDER_RESET = 0;
+    ORDER_GATHER = 1;
+    ORDER_FIND = 2;
+    ORDER_EXTEND = 3;
+    ORDER_REVERSE = 4;
+    ORDER_DONE = 5;
+    ORDER_NO_ODD = 127;
+    ORDER_LEVEL = 511;
+    ORDER_SEPARATOR = 512;
+    ORDER_SPACING = 1024;
+    ORDER_SPACE = 2048;
+    ORDER_BEFORE = 4096;
+    ORDER_HYPHEN_SHIFT = 16;
+    ORDER_PAINT = 512;
+    ORDER_NEXT = 1024;
+    ORDER_KEEP = 2048;
+    ORDER_COMPACT = 4096;
+    ORDER_IDENTITY = 8192;
+}

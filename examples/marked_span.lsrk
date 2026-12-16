@@ -1,0 +1,30 @@
+// One Exact3 game-store page holds eight 64-bit words.
+// Return the smallest half-open interval containing the marked rows.
+record Span:
+	start: u32
+	end: u32
+
+fn leading(x: u64) -> u64:
+	unsafe asm arm64 "clz {out}, {x}"
+	facets no_gc
+	return as_u64(clz64(x))
+
+fn trailing(x: u64) -> u64:
+	unsafe asm arm64 "rbit {tmp}, {x}" "clz {out}, {tmp}"
+	facets no_gc
+	return as_u64(ctz64(x))
+
+@export_abi
+pub fn marked_span(words: Slice[u64]) -> Span:
+	facets no_gc, fuel
+	requires words.len==8
+	for i in 0..<8:
+		let lo=words[i]
+		if lo!=0:
+			let left=as_u32(trailing(x: lo))
+			for j in 0..<8:
+				let hi=words[7-j]
+				if hi!=0:
+					let right=as_u32(leading(x: hi))
+					return Span(start:(i*64)+left, end:(512-(j*64))-right)
+	return Span(start: 0, end: 0)

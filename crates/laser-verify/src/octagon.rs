@@ -85,6 +85,21 @@ impl UnclosedOctagon {
 }
 
 impl ClosedOctagon {
+    /// @ref LLP 0043.012.002#revision — retain the old measure across a
+    /// speculative body pass. The added dimension never escapes the pass.
+    pub(crate) fn with_snapshot(&self, var: usize) -> Self {
+        if self.bottom {
+            return Self::bottom(self.n + 1);
+        }
+        let mut copy = Self::top(self.n + 1);
+        let width = 2 * self.n;
+        for (src, dst) in self.m.chunks(width).zip(copy.m.chunks_mut(width + 2)) {
+            dst[..width].copy_from_slice(src);
+        }
+        copy.add_eq_offset(self.n, var, 0);
+        copy
+    }
+
     pub fn top(n: usize) -> Self {
         let dim = 2 * n;
         let mut m = vec![INF; dim * dim];

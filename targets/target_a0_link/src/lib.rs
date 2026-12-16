@@ -85,7 +85,6 @@ mod tests {
                 "build",
                 manifest_dir.join("a0_kernel.lsr").to_str().unwrap(),
                 "--release",
-                "--lean",
                 "--emit-abi",
                 tmp.to_str().unwrap(),
             ])
@@ -93,31 +92,13 @@ mod tests {
             .expect("run laserc freshness check");
         assert!(st.success(), "laserc build failed");
 
-        fn strip_provenance_banner(s: &str) -> &str {
-            if s.starts_with("/* @generated") {
-                s.find("*/\n").map(|i| &s[i + 3..]).unwrap_or(s)
-            } else if s.starts_with("// @generated") {
-                let mut rest = s;
-                while rest.starts_with("// ") {
-                    rest = match rest.find('\n') {
-                        Some(i) => &rest[i + 1..],
-                        None => "",
-                    };
-                }
-                rest
-            } else {
-                s
-            }
-        }
-
         for fname in ["a0_kernel.c", "a0_kernel.h", "a0_kernel.rs", "laser_rt.h"] {
             let committed = std::fs::read_to_string(manifest_dir.join("generated").join(fname))
                 .expect("read committed");
             let fresh = std::fs::read_to_string(tmp.join(fname)).expect("read fresh");
             assert_eq!(
-                strip_provenance_banner(&committed),
-                strip_provenance_banner(&fresh),
-                "stale generated artifact `generated/{fname}` — re-run `laser build --release --lean --emit-abi`"
+                committed, fresh,
+                "stale generated artifact `generated/{fname}` — re-run `laser build --emit-abi`"
             );
         }
         let _ = std::fs::remove_dir_all(&tmp);

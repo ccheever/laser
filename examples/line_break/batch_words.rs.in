@@ -1,0 +1,7 @@
+// @ref LLP 0038#batching-short-sequences — one header per sequence.
+// One plus at most two extra run credits per input cell.
+paragraph_words! {
+    BATCH_CELLS = 256;
+    BATCH_LENGTH = 64;
+    BATCH_LIMIT = 513;
+}

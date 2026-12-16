@@ -1,0 +1,732 @@
+// @ref LLP 0038#paint-positions — exercise every symbolic placement against
+// the previous Rust loops, including their two different checkpoint states.
+mod paint_tests {
+    use super::*;
+    use crate::items::{Item, ItemKind};
+    use crate::work::{Work, finish};
+    use exact_layout::{Direction, LayoutUnit, NodeKey, VerticalAlign};
+
+    pub(super) fn sample(text: &str) -> Flow {
+        let mut flow = Flow::default();
+        for (i, ch) in text.chars().enumerate() {
+            let (ch, kind) = match ch {
+                '@' | '*' => (
+                    '\u{fffc}',
+                    ItemKind::AtomicInline {
+                        node: NodeKey {
+                            index: i as u32,
+                            generation: 1,
+                        },
+                        width: LayoutUnit::ZERO,
+                        height: LayoutUnit::ZERO,
+                        baseline: LayoutUnit::ZERO,
+                        vertical_align: VerticalAlign::Baseline,
+                        out_of_flow: ch == '@',
+                    },
+                ),
+                '_' | '~' => (
+                    '\u{2060}',
+                    ItemKind::EmptyInline {
+                        decorated: ch == '~',
+                    },
+                ),
+                '\t' => (ch, ItemKind::Tab),
+                '\n' => (ch, ItemKind::ForcedBreak),
+                _ => (ch, ItemKind::Text),
+            };
+            flow.push_raw(
+                ch,
+                3 * i + 1..3 * i + 3,
+                usize::from(ch == ' ' || ch == '\t'),
+                kind,
+            );
+        }
+        flow.finish_indices();
+        flow
+    }
+
+    fn edge(f: &mut Flow, i: usize, open: bool) {
+        let byte = f.byte(i);
+        let node = NodeKey::default();
+        let z = LayoutUnit::ZERO;
+        let kind = if open {
+            ItemKind::InlineBoxStart {
+                node,
+                direction: Direction::Ltr,
+                continuation: false,
+                padding_start: z,
+                border_start: z,
+                margin_start: z,
+                vertical_align: VerticalAlign::Baseline,
+                paint_only: false,
+            }
+        } else {
+            ItemKind::InlineBoxEnd {
+                node,
+                padding_end: z,
+                border_end: z,
+                margin_end: z,
+            }
+        };
+        f.edges.push(Item {
+            kind,
+            bytes: byte..byte,
+            source: 0..0,
+            style: 1,
+        });
+    }
+
+    fn styles(mode: WhiteSpace) -> [TextStyle; 2] {
+        [
+            TextStyle::default(),
+            TextStyle {
+                white_space: mode,
+                ..Default::default()
+            },
+        ]
+    }
+
+    fn projected(flow: &Flow, styles: &[TextStyle], newline: bool) -> BreakInput {
+        for c in &flow.cells {
+            assert_eq!(
+                c.is_outside_line_breaking(),
+                c.is_place() || c.is_empty_inline()
+            );
+        }
+        let a = finish(prior_project_break_input(
+            flow,
+            styles,
+            newline,
+            &mut Work::default(),
+        ));
+        let b = finish(project_break_input(
+            flow,
+            styles,
+            newline,
+            &mut Work::default(),
+        ));
+        assert_eq!(a.visible, b.visible);
+        assert_eq!(a.original, b.original.bytes());
+        assert_eq!(a.hanging, b.hanging);
+        assert_eq!(a.cells_visited, b.cells_visited);
+        b
+    }
+
+    #[test]
+    fn paint_matrix() {
+        let state = opportunities("🇨", Default::default()).last().unwrap().state;
+        let after_lookahead = opportunities("1,234)", Default::default())
+            .last()
+            .unwrap()
+            .state;
+        assert_ne!(state, after_lookahead);
+        let mut count = 0;
+        for (prefix, suffix) in [
+            ("", ""),
+            ("✈ ", " "),
+            (" ", " "),
+            ("\t", "\n"),
+            ("a\n ", " "),
+            ("*", "é"),
+        ] {
+            for mask in 1u32..32 {
+                let gap: String = (0..mask.ilog2())
+                    .map(|bit| if mask & (1 << bit) != 0 { '@' } else { '_' })
+                    .collect();
+                let mut f = sample(&format!("{prefix}{gap}{suffix}"));
+                for (i, ch) in prefix.chars().chain(gap.chars()).enumerate() {
+                    if ch == ' ' || ch == '@' {
+                        edge(&mut f, i, true);
+                    }
+                }
+                if mask % 3 == 0 {
+                    edge(&mut f, prefix.chars().count() + gap.len(), false);
+                }
+                for mode in [
+                    WhiteSpace::Normal,
+                    WhiteSpace::PreWrap,
+                    WhiteSpace::BreakSpaces,
+                    WhiteSpace::Nowrap,
+                ] {
+                    let styles = styles(mode);
+                    for newline in [false, true] {
+                        let p = projected(&f, &styles, newline);
+                        let byte = p.visible.byte(prefix.chars().count());
+                        for kind in [
+                            BreakKind::End,
+                            BreakKind::Emergency,
+                            BreakKind::Soft,
+                            BreakKind::Forced,
+                        ] {
+                            let b = CssBreak {
+                                byte,
+                                kind,
+                                state,
+                                after_lookahead,
+                            };
+                            for bits in 0..16 {
+                                let flags = [1, 2, 4, 8].map(|i| i & bits != 0);
+                                let hanging = if flags[0] { p.hanging.as_slice() } else { &[] };
+                                let old = finish(prior_restore_breaks(
+                                    vec![b],
+                                    &p.visible,
+                                    &p.original.bytes(),
+                                    &f,
+                                    &styles,
+                                    hanging,
+                                    flags,
+                                    &mut Work::default(),
+                                ));
+                                let new = finish(restore_breaks(
+                                    vec![b],
+                                    &p.visible,
+                                    &p.original,
+                                    &f,
+                                    &styles,
+                                    hanging,
+                                    flags,
+                                    &mut Work::default(),
+                                ));
+                                assert_eq!(
+                                    new.breaks, old.breaks,
+                                    "{prefix:?} {gap} {suffix:?} {mode:?} {kind:?} {bits}"
+                                );
+                                assert_eq!(new.cells_read, old.cells_read);
+                                count += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        println!("{count} restoration comparisons");
+    }
+
+    #[test]
+    fn paint_cancellation() {
+        cancellation_schedules(&("漢 @~@  en\t@@\n*กขa\u{301} ".repeat(110) + "@@_@"), None);
+    }
+
+    #[test]
+    fn gap_window_cancellation() {
+        cancellation_schedules(
+            &("漢 @ ".to_owned() + &"_".repeat(259) + "@_@@" + &"@".repeat(251) + " x"),
+            Some((3, 514)),
+        );
+    }
+
+    fn cancellation_schedules(text: &str, gap: Option<(usize, usize)>) {
+        use core::{
+            future::Future,
+            pin::pin,
+            task::{Context, Poll, Waker},
+        };
+        let f = sample(text);
+        let styles = styles(WhiteSpace::PreWrap);
+        let p = projected(&f, &styles, true);
+        assert!(!p.hanging.is_empty());
+        let found = if let Some((at, _)) = gap {
+            // Pin the opportunity to the omitted run. Tailoring can
+            // otherwise place it after the next visible space.
+            vec![CssBreak {
+                byte: p.visible.byte(at),
+                kind: BreakKind::Soft,
+                state: BreakState::default(),
+                after_lookahead: BreakState::default(),
+            }]
+        } else {
+            assert!(p.visible.cells.len() > 1024);
+            tailored(&p.visible.text, (&styles[1]).into(), &[])
+        };
+        let run = |old: bool, seed: usize, stop: usize| {
+            let arena = exact_layout::FragmentArena::default();
+            let mut w = Work::scheduled(arena.clone());
+            for _ in 0..seed {
+                assert!(!w.due());
+            }
+            let mut polls = 0;
+            let mut stage = 0;
+            let result = {
+                let mut future = pin!(async {
+                    if old {
+                        let p = prior_project_break_input(&f, &styles, true, &mut w).await;
+                        stage = 1;
+                        let b = prior_restore_breaks(
+                            found.clone(),
+                            &p.visible,
+                            &p.original,
+                            &f,
+                            &styles,
+                            &p.hanging,
+                            [true; 4],
+                            &mut w,
+                        )
+                        .await;
+                        (p.visible, p.hanging, p.original, b.breaks, b.cells_read)
+                    } else {
+                        let p = project_break_input(&f, &styles, true, &mut w).await;
+                        stage = 1;
+                        let b = restore_breaks(
+                            found.clone(),
+                            &p.visible,
+                            &p.original,
+                            &f,
+                            &styles,
+                            &p.hanging,
+                            [true; 4],
+                            &mut w,
+                        )
+                        .await;
+                        (
+                            p.visible,
+                            p.hanging,
+                            p.original.bytes(),
+                            b.breaks,
+                            b.cells_read,
+                        )
+                    }
+                });
+                let mut cx = Context::from_waker(Waker::noop());
+                loop {
+                    if polls == stop {
+                        break None;
+                    }
+                    match future.as_mut().poll(&mut cx) {
+                        Poll::Pending => polls += 1,
+                        Poll::Ready(value) => break Some(value),
+                    }
+                }
+            };
+            assert!(arena.release_queue().is_empty());
+            let remaining = (1..=256).find(|_| w.due()).unwrap();
+            let paid = if stage != 0 {
+                f.cells.len()
+            } else if polls == 0 {
+                0
+            } else {
+                // The suspending cell is charged but has not been read.
+                polls * 256 - seed - 1
+            };
+            assert_eq!(w.projected_cells, paid);
+            (result, polls, stage, remaining, w.projected_cells)
+        };
+        let mut cancellations = 0;
+        for seed in 0..256 {
+            let expected = run(true, seed, usize::MAX);
+            if let Some((_, count)) = gap {
+                assert_eq!(expected.0.as_ref().unwrap().4, count);
+            }
+            assert_eq!(run(false, seed, usize::MAX), expected);
+            for stop in 0..=expected.1 {
+                assert_eq!(run(false, seed, stop), run(true, seed, stop));
+                cancellations += 1;
+            }
+        }
+        println!("256 paint schedules with {cancellations} cancellations");
+    }
+
+    #[test]
+    fn paint_dictionary_offsets() {
+        use exact_layout::{
+            DeterministicShaper, FontId, FontMetrics, FontStyle, ShapeRequest, ShapedRun,
+            ShaperCapabilities,
+        };
+        struct Dictionary(Vec<(String, Lang)>);
+        impl Shaper for Dictionary {
+            fn shape(&mut self, _: &ShapeRequest<'_>) -> ShapedRun {
+                unreachable!()
+            }
+            fn metrics(&mut self, _: FontId) -> FontMetrics {
+                unreachable!()
+            }
+            fn fallback(
+                &mut self,
+                _: &str,
+                _: &FontStyle,
+                _: Lang,
+            ) -> Vec<(core::ops::Range<usize>, FontId)> {
+                unreachable!()
+            }
+            fn capabilities(&self) -> ShaperCapabilities {
+                DeterministicShaper::default().capabilities()
+            }
+            fn word_boundaries(&mut self, text: &str, lang: Lang) -> Option<Segmentation> {
+                self.0.push((text.to_owned(), lang));
+                Some(Segmentation {
+                    boundaries: text
+                        .char_indices()
+                        .map(|(b, _)| b)
+                        .chain([text.len()])
+                        .collect(),
+                    provider: "dictionary".into(),
+                    version: "v1".into(),
+                })
+            }
+        }
+        let mut shaper = Dictionary(Vec::new());
+        let mut styles = styles(WhiteSpace::PreWrap);
+        styles[1].lang = Lang(1);
+        let f = sample("@ก_@ขค @ก@ข~");
+        let (breaks, words) = finish(for_flow(
+            &f,
+            &styles,
+            &mut shaper,
+            &grapheme::boundaries(&f.text),
+            BreakState::default(),
+            [true; 5],
+            &mut Work::default(),
+        ));
+        assert_eq!(
+            shaper.0,
+            [("กขค".to_owned(), Lang(0)), ("กข".to_owned(), Lang(0))]
+        );
+        assert_eq!(words.len(), 2);
+        assert_eq!(words[0].boundaries, [3, 12, 15, 18]);
+        assert_eq!(words[1].boundaries, [22, 28, 34]);
+        assert_eq!(breaks.last().unwrap().byte, 34);
+        assert!(breaks.iter().all(|b| f.text.is_char_boundary(b.byte)));
+    }
+
+    #[test]
+    fn paint_consecutive_opportunities() {
+        let styles = styles(WhiteSpace::BreakSpaces);
+        let mut f = sample(" _@ _@ ");
+        let before = opportunities("🇨", Default::default()).last().unwrap().state;
+        let after = opportunities("1,2", Default::default())
+            .last()
+            .unwrap()
+            .state;
+        assert_ne!(before, after);
+        let first = CssBreak {
+            byte: 1,
+            kind: BreakKind::Soft,
+            state: before,
+            after_lookahead: after,
+        };
+        let second = CssBreak {
+            byte: 2,
+            kind: BreakKind::Soft,
+            state: after,
+            after_lookahead: before,
+        };
+        let at = |byte, b: CssBreak| CssBreak { byte, ..b };
+        for decorated in [false, true] {
+            if decorated {
+                edge(&mut f, 0, true);
+                let ItemKind::InlineBoxStart { padding_start, .. } = &mut f.edges[0].kind else {
+                    unreachable!()
+                };
+                *padding_start = LayoutUnit::from_raw(64);
+            }
+            let p = projected(&f, &styles, true);
+            let got = finish(restore_breaks(
+                vec![first, second],
+                &p.visible,
+                &p.original,
+                &f,
+                &styles,
+                &p.hanging,
+                [true; 4],
+                &mut Work::default(),
+            ));
+            let expected = if decorated {
+                vec![at(4, first), at(7, first), at(11, second), at(14, second)]
+            } else {
+                vec![at(4, first), at(11, second)]
+            };
+            assert_eq!(got.breaks, expected);
+        }
+    }
+
+    // @ref LLP 0038#paid-gap-windows — compare every returned bit with
+    // the scalar machine, including the first place that acquired a mark.
+    #[test]
+    fn gap_window_matches_steps() {
+        let mut cases = 0;
+        let mut check = |n: u32, places: u32| {
+            let empty = (u32::MAX >> (32 - n)) ^ places;
+            for prior in 0..16 {
+                for kind in [SOFT_BREAK, EMERGENCY_BREAK, END_BREAK] {
+                    for flags in [0, wrap_fact::SEPARATED.0] {
+                        let mut state = prior;
+                        let mut first = 0;
+                        for i in 0..n {
+                            let bit = 1 << i;
+                            let cell = if places & bit != 0 {
+                                cell_fact::PLACE
+                            } else {
+                                cell_fact::EMPTY_BOX
+                            };
+                            let next = laser_line::gap_cell(state, cell.0, kind, flags).unwrap();
+                            if (state ^ next) & gap_state::MARKED.0 != 0 {
+                                assert_eq!(first, 0);
+                                first = bit;
+                            }
+                            state = next;
+                        }
+                        let expected = (u64::from(first) << 4) | u64::from(state);
+                        let got =
+                            laser_line::gap_window(prior, places, empty, kind, flags).unwrap();
+                        // A new mark may select only a place from this window.
+                        assert_eq!((got >> 4) & !u64::from(places), 0);
+                        assert_eq!(got, expected, "{n} {places:x} {prior} {kind} {flags}");
+                        cases += 1;
+                    }
+                }
+            }
+        };
+        for n in 1..=10 {
+            for p in 0..1 << n {
+                check(n, p);
+            }
+        }
+        let mut seed = 1u32;
+        for n in 11..=32 {
+            let valid = u32::MAX >> (32 - n);
+            for i in 0..n {
+                check(n, 1 << i);
+                check(n, valid ^ (1 << i));
+            }
+            for _ in 0..64 {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                check(n, seed & valid);
+            }
+        }
+        println!("{cases} gap transitions");
+    }
+
+    #[test]
+    fn paint_action_invariants() {
+        use cell_fact::{BLANK, EMPTY_BOX, PENDING_PLACE, PLACE};
+        // Include conflicting bit sets. No wire result may need a missing
+        // middle position or a hanging offset which was never saved.
+        for prior in 0..256 {
+            for cell in 0..128 {
+                let action = laser_line::project_cell(prior, cell).unwrap();
+                match project_action::Word(action) {
+                    project_action::OMIT_CELL => assert_ne!(cell & (PLACE | EMPTY_BOX).0, 0),
+                    project_action::SAVE_PLACE => {
+                        assert_ne!(cell & PLACE.0, 0);
+                        assert_eq!(prior & PENDING_PLACE.0, 0);
+                    }
+                    project_action::COPY_CELL => assert_eq!(cell & (PLACE | EMPTY_BOX).0, 0),
+                    project_action::HANG_SPACE => {
+                        assert_eq!(prior & (PENDING_PLACE | BLANK).0, (PENDING_PLACE | BLANK).0);
+                        assert_eq!(cell & (PLACE | EMPTY_BOX).0, 0);
+                    }
+                    _ => panic!("invalid projection action"),
+                }
+            }
+        }
+        let mut seen = [false; 7];
+        for kind in [FORCED_BREAK, SOFT_BREAK, END_BREAK, EMERGENCY_BREAK] {
+            for gap in 0..16 {
+                for flags in (0..32768).step_by(16) {
+                    let plan = laser_line::restore_gap(kind, gap, flags).unwrap();
+                    assert!((1..=6).contains(&plan));
+                    seen[plan as usize] = true;
+                    if matches!(
+                        position::Word(plan),
+                        position::MARK_ONLY | position::MARK_RIGHT | position::LEFT_MARK
+                    ) {
+                        assert_ne!(gap & gap_state::MARKED.0, 0);
+                    }
+                    if kind == FORCED_BREAK {
+                        assert_eq!(plan, position::LEFT_ONLY.0);
+                    }
+                }
+            }
+        }
+        assert!(seen[1..].iter().all(|&v| v));
+        println!("32768 projection inputs and 131072 restoration inputs");
+    }
+
+    #[test]
+    fn differing_styles() {
+        let options = [
+            WhiteSpace::PreWrap,
+            WhiteSpace::BreakSpaces,
+            WhiteSpace::Normal,
+            WhiteSpace::Pre,
+            WhiteSpace::PreLine,
+            WhiteSpace::Nowrap,
+        ];
+        let mut count = 0;
+        for left in options {
+            for right in options {
+                for a in [' ', '\t', 'a'] {
+                    for b in [' ', '\t', '\n', 'b'] {
+                        let mut f = Flow::default();
+                        for (i, ch) in [a, '@', b].into_iter().enumerate() {
+                            let kind = match ch {
+                                '@' => sample("@").cell_kind(0),
+                                '\t' => ItemKind::Tab,
+                                '\n' => ItemKind::ForcedBreak,
+                                _ => ItemKind::Text,
+                            };
+                            f.push_raw(
+                                if ch == '@' { '\u{fffc}' } else { ch },
+                                i..i + 1,
+                                usize::from(i == 2),
+                                kind,
+                            );
+                        }
+                        f.finish_indices();
+                        let mut styles = styles(right);
+                        styles[0].white_space = left;
+                        for newline in [false, true] {
+                            projected(&f, &styles, newline);
+                            count += 1;
+                        }
+                    }
+                }
+            }
+        }
+        println!("{count} mixed style and cell pairs");
+    }
+
+    // @ref LLP 0038#paint-windows — check the generated ABI on full masks
+    // independently of the model. A visible cell and a saved place both
+    // need visits, even when either is at the high bit.
+    #[test]
+    fn paint_events() {
+        let check = |places: u32, empty: u32, entry: u32| {
+            let mut pending = entry != 0;
+            let mut expected = 0;
+            let mut scalar = 0;
+            let mut saved = pending;
+            for i in 0..32 {
+                let bit = 1u32 << i;
+                let facts = flag(places & bit != 0, cell_fact::PLACE)
+                    | flag(empty & bit != 0, cell_fact::EMPTY_BOX);
+                let prior = flag(saved, cell_fact::PENDING_PLACE);
+                let step = laser_line::project_cell(prior.0, facts.0).unwrap();
+                match project_action::Word(step) {
+                    project_action::COPY_CELL => saved = false,
+                    project_action::SAVE_PLACE => saved = true,
+                    project_action::OMIT_CELL => {}
+                    _ => panic!("unexpected action without whitespace"),
+                }
+                if step != project_action::OMIT_CELL.0 {
+                    scalar |= bit;
+                }
+                if places & bit != 0 {
+                    if !pending {
+                        expected |= bit;
+                    }
+                    pending = true;
+                } else if empty & bit == 0 {
+                    expected |= bit;
+                    pending = false;
+                }
+            }
+            assert_eq!((saved, scalar), (pending, expected));
+            let got = laser_line::project_events(places, empty, entry).unwrap();
+            assert_eq!(
+                got, expected,
+                "places {places:x}, empty {empty:x}, saved {entry}"
+            );
+        };
+        for entry in [0, 1, u32::MAX] {
+            for places in [0, 1, 1 << 31, 0x55555555, 0xaaaaaaaa, u32::MAX] {
+                for empty in [0, !places, 1, 0x7fffffff, u32::MAX] {
+                    check(places, empty, entry);
+                }
+            }
+            for mut pattern in 0..3u32.pow(9) {
+                let (mut places, mut empty) = (0, 0);
+                for i in 0..9 {
+                    match pattern % 3 {
+                        1 => places |= 1 << i,
+                        2 => empty |= 1 << i,
+                        _ => {}
+                    }
+                    pattern /= 3;
+                }
+                check(places, empty, entry);
+                check(places << 23, empty << 23 | 0x7fffff, entry);
+            }
+        }
+    }
+
+    // A place separated from the preceding blank by empty boxes can be
+    // in a different window from both the blank and the next visible cell.
+    #[test]
+    fn paint_window_edges() {
+        let styles = styles(WhiteSpace::PreWrap);
+        for n in 0..=65 {
+            for gap in [0, 1, 30, 31, 32, 33, 64, 255, 256] {
+                let before = "ก".repeat(n) + " \t~";
+                let text = before.clone() + "@" + &"_".repeat(gap) + "@_@ \n";
+                let f = sample(&text);
+                let reference = projected(&f, &styles, true);
+                assert_eq!(reference.hanging, [f.byte(before.chars().count())]);
+                for seed in [0, 1, 31, 222, 223, 224, 253, 254, 255] {
+                    let arena = exact_layout::FragmentArena::default();
+                    let mut w = Work::scheduled(arena);
+                    for _ in 0..seed {
+                        assert!(!w.due());
+                    }
+                    let got = finish(project_break_input(&f, &styles, true, &mut w));
+                    assert_eq!(got.hanging, reference.hanging);
+                    assert_eq!(got.visible, reference.visible);
+                    assert_eq!(got.original.bytes(), reference.original.bytes());
+                    assert_eq!(got.cells_visited, f.cells.len());
+                    assert_eq!(w.uninterrupted(), 255 - ((seed + f.cells.len()) & 255));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn paint_partitions() {
+        let f = sample(&("漢 *@~_@ \t@_\n ก".repeat(4) + " @" + &"_".repeat(64) + "@\t@ \n@"));
+        let mut count = 0;
+        for mode in [
+            WhiteSpace::Normal,
+            WhiteSpace::PreWrap,
+            WhiteSpace::BreakSpaces,
+            WhiteSpace::Pre,
+            WhiteSpace::PreLine,
+            WhiteSpace::Nowrap,
+        ] {
+            let mut styles = styles(mode);
+            styles[0].white_space = WhiteSpace::PreWrap;
+            for newline in [false, true] {
+                let reference = projected(&f, &styles, newline);
+                for first in 1..=32 {
+                    for width in 1..=32 {
+                        let mut got = BreakInput {
+                            visible: Flow::with_capacity(f.text.len(), f.cells.len()),
+                            original: Positions::new(&f),
+                            hanging: Vec::new(),
+                            cells_visited: 0,
+                        };
+                        let mut place = None;
+                        let mut begin = 0;
+                        while begin < f.cells.len() {
+                            let size = if begin == 0 { first } else { width };
+                            let end = (begin + size).min(f.cells.len());
+                            project_window(
+                                &mut got,
+                                &f,
+                                begin..end,
+                                &mut place,
+                                &styles,
+                                flag(newline, cell_fact::BEFORE_NEWLINE),
+                            );
+                            begin = end;
+                        }
+                        got.visible.finish_indices();
+                        assert_eq!(place, Some(f.byte(f.cells.len() - 1)));
+                        assert_eq!(got.hanging, reference.hanging);
+                        assert_eq!(got.original.bytes(), reference.original.bytes());
+                        assert_eq!(got.visible, reference.visible);
+                        count += 1;
+                    }
+                }
+            }
+        }
+        println!("{count} partition comparisons");
+    }
+}

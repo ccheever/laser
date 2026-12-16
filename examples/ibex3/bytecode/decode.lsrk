@@ -1,0 +1,257 @@
+// @ref LLP 0045#instruction-contract — Ibex3 IBC v2, 64-bit host.
+// One little-endian word per possible byte. Bits 0..3 give length (0
+// means unassigned), 4..7 give layout, 8..15 give canonical opcode.
+// layout.rs derives this literal from OpcodeSpec. compare.py checks it.
+const TABLE: Slice[u8]=
+  b"\x02\x00\x01\x01\x03\x02\x02\x03\x02\x04\x02\x05\x02\x06\x02\x07"  // 00..07
+  b"\x23\x08\x96\x09\x54\x0a\x96\x0b\x02\x0c\x02\x0d\x00\x00\x00\x00"  // 08..0f
+  b"\x04\x10\x04\x11\x04\x12\x04\x13\x04\x14\x04\x15\x04\x16\x04\x17"  // 10..17
+  b"\x04\x18\x03\x19\x04\x1a\x04\x1b\x04\x1c\x03\x1d\x04\x1e\x04\x1f"  // 18..1f
+  b"\x04\x20\x03\x21\x03\x22\x34\x23\x34\x24\x04\x25\x04\x26\x04\x27"  // 20..27
+  b"\x04\x28\x04\x29\x04\x2a\x04\x2b\x04\x2c\x04\x2d\x04\x2e\x04\x2f"  // 28..2f
+  b"\xb3\x30\xc5\x31\xb4\x32\xb4\x33\xb5\x34\xb5\x35\xb5\x36\xb5\x37"  // 30..37
+  b"\xb5\x38\xb5\x39\xe5\x3a\xe5\x3b\x00\x00\x00\x00\x00\x00\x00\x00"  // 38..3f
+  b"\x03\x40\x54\x41\x66\x42\x66\x43\x55\x44\x55\x45\x04\x46\x04\x47"  // 40..47
+  b"\x54\x48\x54\x49\x03\x4a\x03\x4b\x04\x4c\x04\x4d\x65\x4e\x04\x4f"  // 48..4f
+  b"\x55\x50\x04\x51\x03\x52\x03\x53\x03\x54\x03\x55\x04\x56\x04\x57"  // 50..57
+  b"\x56\x58\x55\x59\x03\x5a\x04\x5b\x05\x5c\x06\x5d\x66\x5e\x03\x5f"  // 58..5f
+  b"\x02\x60\x04\x61\x04\x62\x65\x63\x77\x64\x88\x65\x00\x00\x00\x00"  // 60..67
+  b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"  // 68..6f
+  b"\x12\x08\x44\x09\x03\x0b\x54\x0b\xa2\x30\xa3\x32\xa3\x33\xa4\x34"  // 70..77
+  b"\xa4\x35\xa4\x36\xa4\x37\xa4\x38\xa4\x39\xd4\x3a\xd4\x3b\x05\x42"  // 78..7f
+  b"\x05\x43\x04\x44\x04\x45\x05\x5e\x06\x64\x07\x65\x03\x41\x03\x49"  // 80..87
+  b"\x03\x48\x54\x50\x03\x50\x04\x50\x04\x59\x04\x8d\xb5\x8e\xa4\x8e"  // 88..8f
+  b"\x54\x90\x03\x90\x03\x92\xb6\x93\xa5\x93\x03\x95\x02\x96\x04\x97"  // 90..97
+  b"\x65\x97\x04\x99\x65\x99\xb4\x9b\xa3\x9b\xb4\x9d\xa3\x9d\x04\x9f"  // 98..9f
+  b"\x05\xa0\x06\xa1\x05\xa2\x34\xa3\x00\x00\x00\x00\x00\x00\x00\x00"  // a0..a7
+  b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"  // a8..af
+  b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"  // b0..b7
+  b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"  // b8..bf
+  b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"  // c0..c7
+  b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"  // c8..cf
+  b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"  // d0..d7
+  b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"  // d8..df
+  b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"  // e0..e7
+  b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"  // e8..ef
+  b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"  // f0..f7
+  b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"  // f8..ff
+const ONE: u32=1
+const B_I8: u32=2
+const C_I8: u32=3
+const B_I16: u32=4
+const B_U16: u32=5
+const C_U16: u32=6
+const D_U16: u32=7
+const E_U16: u32=8
+const B_WORD: u32=9
+const REL8: u32=10
+const REL16: u32=11
+const REL32: u32=12
+const CMP_REL8: u32=13
+const CMP_REL16: u32=14
+
+const END: u8=1
+const UNKNOWN: u8=2
+const TRUNCATED: u8=3
+const FULL: u8=4
+
+// a..f follow DecodedOp declaration order with the target separated.
+// Signed immediates occupy all 32 bits of their slot. Absent slots are zero.
+record Instruction size 40 align 8:
+  pc: u64 at 0
+  target: u64 at 8
+  b: u32 at 16
+  c: u32 at 20
+  d: u32 at 24
+  e: u32 at 28
+  a: u8 at 32
+  f: u8 at 33
+  status: u8 at 34
+  width: u8 at 35
+  wire: u8 at 36
+  op: u8 at 37
+
+record Batch size 12 align 4:
+  pc: u32 at 0
+  count: u32 at 4
+  status: u8 at 8
+  wire: u8 at 9
+
+fn signed(raw, sign: u32) -> u32:
+  return (raw^sign)-%sign
+
+// Offset relative to the start, including backward jumps past zero.
+fn relative(pc: u64, raw, sign: u32) -> u64:
+  return (pc+%as_u64(raw^sign))-%as_u64(sign)
+
+@export_abi
+pub fn decode_inst(code: Slice[u8], pc: u64) -> Instruction:
+  facets no_gc
+  certify no_alloc
+  var r=Instruction(pc:,target:0,b:0,c:0,d:0,e:0,a:0,f:0,status:END,width:0,wire:0,op:0)
+  if pc>=as_u64(code.len): return r
+  let start=as_u32(pc)
+  let wire=code[start]
+  r.wire=wire
+  r.status=UNKNOWN
+  let desc=TABLE.read_u16_le(as_u32(wire)<<1)
+  let n=desc&15
+  if n==0: return r
+  r.status=TRUNCATED
+  if n>code.len-start: return r
+
+  let bytes=code.tail(start).take(n)
+  r.status=0
+  r.width=as_u8(n)
+  r.op=as_u8(desc>>8)
+  let shape=(desc>>4)&15
+
+  // Each branch ends in a signed displacement. The prefix contains
+  // zero to three registers, or a register and a signed comparison.
+  if shape>=REL8:
+    var at:u32=1
+    if shape in (REL8, CMP_REL8):
+      at=n-1
+      r.target=relative(pc:,raw:as_u32(bytes[at]),sign:128)
+    else if shape in (REL16, CMP_REL16):
+      at=n-2
+      r.target=relative(pc:,raw:bytes.read_u16_le(at),sign:32768)
+    else:
+      r.target=relative(pc:,raw:bytes.read_u32_le(1),sign:0x80000000)
+    if at>=2: r.a=bytes[1]
+    if at>=3: r.b=as_u32(bytes[2])
+    if shape in (CMP_REL8, CMP_REL16): r.b=signed(raw:r.b,sign:128)
+    if at==4: r.c=as_u32(bytes[3])
+    return r
+
+  if n==1: return r
+  r.a=bytes[1]
+  if shape==ONE: r.b=1
+  if n==2: return r
+
+  // Most operands take one byte. A wide operand moves only its suffix.
+  if shape==B_WORD:
+    r.b=bytes.read_u32_le(2)
+    return r
+  if shape in (B_U16, B_I16):
+    r.b=bytes.read_u16_le(2)
+    if shape==B_I16: r.b=signed(raw:r.b,sign:32768)
+    if n>=5: r.c=as_u32(bytes[4])
+    if n>=6: r.d=as_u32(bytes[5])
+    return r
+
+  r.b=as_u32(bytes[2])
+  if shape==B_I8: r.b=signed(raw:r.b,sign:128)
+  if n==3: return r
+  if shape==C_U16:
+    r.c=bytes.read_u16_le(3)
+    if n==6: r.d=as_u32(bytes[5])
+    return r
+
+  r.c=as_u32(bytes[3])
+  if shape==C_I8: r.c=signed(raw:r.c,sign:128)
+  if n==4: return r
+  if shape==D_U16:
+    r.d=bytes.read_u16_le(4)
+    r.e=as_u32(bytes[6])
+    return r
+  r.d=as_u32(bytes[4])
+  if n==5: return r
+  if shape==E_U16:
+    r.e=bytes.read_u16_le(5)
+    r.f=bytes[7]
+    return r
+  r.e=as_u32(bytes[5])
+  if n==7: r.f=bytes[6]
+  return r
+
+// Only a successful Batch publishes a prefix. On failure, count is zero
+// and prior writes remain scratch. FULL names the first unplaced row.
+@export_abi
+pub fn decode_all(code: Slice[u8], edit rows: Slice[Instruction]) -> Batch:
+  facets no_gc, fuel
+  certify no_alloc
+  var pc:u32=0
+  var count:u32=0
+  for i in 0..<code.len:
+    if pc==code.len: break
+    let r=decode_inst(code:,pc:as_u64(pc))
+    if r.status!=0: return Batch(pc:,count:0,status:r.status,wire:r.wire)
+    if count==rows.len: return Batch(pc:,count:0,status:FULL,wire:r.wire)
+    rows[count]=r
+    pc+=as_u32(r.width)
+    count+=1
+  return Batch(pc:,count:,status:0,wire:0)
+
+record Boundary size 16 align 4:
+  pc: u32 at 0
+  count: u32 at 4
+  written: u32 at 8
+  status: u8 at 12
+  wire: u8 at 13
+
+// @ref LLP 0046.008#proposal — clients that need only instruction boundaries.
+// A failed fill leaves earlier PCs in initialized scratch and commits none.
+@export_abi
+pub fn count_insts(code: Slice[u8]) -> Boundary:
+  facets no_gc, fuel
+  certify no_alloc
+  var pc:u32=0
+  var count:u32=0
+  for i in 0..<code.len:
+    if pc==code.len: break
+    let wire=code[pc]
+    let n=TABLE.read_u16_le(as_u32(wire)<<1)&15
+    if n==0: return Boundary(pc:,written:0,count:0,status:UNKNOWN,wire:)
+    if n>code.len-pc: return Boundary(pc:,written:0,count:0,status:TRUNCATED,wire:)
+    pc+=n
+    count+=1
+  return Boundary(pc:,written:0,count:,status:0,wire:0)
+
+@export_abi
+pub fn decode_pcs(code: Slice[u8], edit pcs: Slice[u32]) -> Boundary:
+  facets no_gc, fuel
+  certify no_alloc
+  var pc:u32=0
+  var count:u32=0
+  for i in 0..<code.len:
+    if pc==code.len: break
+    let wire=code[pc]
+    let n=TABLE.read_u16_le(as_u32(wire)<<1)&15
+    if n==0: return Boundary(pc:,written:count,count:0,status:UNKNOWN,wire:)
+    if n>code.len-pc: return Boundary(pc:,written:count,count:0,status:TRUNCATED,wire:)
+    if count==pcs.len: return Boundary(pc:,written:count,count:0,status:FULL,wire:)
+    pcs[count]=pc
+    pc+=n
+    count+=1
+  return Boundary(pc:,written:count,count:,status:0,wire:0)
+
+pub fn test_boundaries() -> bool:
+  var pcs:FixedArray[u32,2]=fixed_new()
+  let code=b"\x70\x02\x01"
+  let size=count_insts(code:)
+  let result=decode_pcs(code:,edit pcs:pcs.as_mut_slice())
+  return result.status==0 and size.count==2 and result.count==2 and pcs[1]==2
+
+pub fn test_operands() -> bool:
+  let wide=decode_inst(code:b"\x65\x01\x02\x03\x04\x78\x56\x07",pc:0)
+  if wide.status!=0 or wide.e!=0x5678 or wide.f!=7: return false
+  let short=decode_inst(code:b"\x71\x01\x00\x80",pc:0)
+  if short.op!=9 or short.b!=0xffff8000: return false
+  let back=decode_inst(code:b"\x01\x7d\x01\xff\xfe",pc:1)
+  return back.op==0x3a and back.b==0xffffffff and back.target==0xffffffffffffffff
+
+pub fn test_errors() -> bool:
+  let end=decode_inst(code:b"\x01",pc:0x100000000)
+  let bad=decode_inst(code:b"\x01\xff",pc:1)
+  let cut=decode_inst(code:b"\x01\x09\x01\x00",pc:1)
+  return end.status==END and bad.status==UNKNOWN and bad.wire==255 and cut.status==TRUNCATED and cut.pc==1 and cut.wire==9
+
+pub fn test_batch() -> bool:
+  var rows:FixedArray[Instruction,2]=fixed_new()
+  let ok=decode_all(code:b"\x01\x70\x02",edit rows:rows.as_mut_slice())
+  if ok.count!=2 or ok.pc!=3 or rows[1].b!=1: return false
+  let full=decode_all(code:b"\x01\x01\x01",edit rows:rows.as_mut_slice())
+  if full.status!=FULL or full.pc!=2 or full.count!=0: return false
+  let truncated=decode_all(code:b"\x01\x01\x74",edit rows:rows.as_mut_slice())
+  return truncated.status==TRUNCATED and truncated.count==0 and truncated.pc==2

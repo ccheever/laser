@@ -1,0 +1,163 @@
+// @ref LLP 0038#refitting-a-shaped-line — keep the previous three
+// attempts as an independent oracle. Widths need not be monotone.
+#[test]
+fn refit_every_small_paint_sequence() {
+    enum Old {
+        Last,
+        Probe(usize, usize),
+        Best(usize),
+    }
+    let mut paths = 0;
+    let mut actions = [0_usize; 7];
+    for count in 1..=10 {
+        for earlier in 0..=6 {
+            for bits in 0..1_usize << (count + earlier) {
+                let mut attempt = Old::Last;
+                let mut choices = count;
+                let mut backup = earlier;
+                let mut saved = None;
+                let mut next = Attempt::last(count);
+                let mut seen = 0;
+                loop {
+                    let i = match attempt {
+                        Old::Last => choices - 1,
+                        Old::Probe(lo, hi) => lo + (hi - lo) / 2,
+                        Old::Best(i) => i,
+                    };
+                    assert_eq!(next.index, i);
+                    assert!(i < choices);
+                    let bit = 1 << (i + if backup != earlier { count } else { 0 });
+                    assert_eq!(seen & bit, 0, "repeated paint");
+                    seen |= bit;
+                    let used = if bits & bit != 0 {
+                        FIT_ALLOWANCE
+                    } else {
+                        FIT_ALLOWANCE.next_up()
+                    };
+                    let fit = fits(used, 0.);
+                    let step = laser_line::refit_line(
+                        choices as u64,
+                        backup as u64,
+                        next.low,
+                        next.high,
+                        used,
+                        0.,
+                    )
+                    .unwrap();
+                    actions[step.action as usize] += 1;
+                    match attempt {
+                        Old::Last if !fit && choices > 1 => {
+                            assert_eq!(step.action, REFIT_RETRY);
+                            attempt = if choices == 2 {
+                                Old::Best(0)
+                            } else {
+                                Old::Probe(0, choices - 1)
+                            };
+                        }
+                        Old::Probe(lo, hi) => {
+                            if fit {
+                                saved = Some(i);
+                            }
+                            let (lo, hi) = if fit { (i, hi) } else { (lo, i) };
+                            if lo + 1 == hi && saved == Some(lo) {
+                                assert_eq!(step.index, lo as u64);
+                                assert_eq!(step.action, if fit { REFIT_WIN } else { REFIT_REUSE });
+                                break;
+                            }
+                            assert_eq!(step.action, if fit { REFIT_SAVE } else { REFIT_RETRY });
+                            attempt = if lo + 1 < hi {
+                                Old::Probe(lo, hi)
+                            } else {
+                                Old::Best(lo)
+                            };
+                        }
+                        _ if !fit && backup != 0 => {
+                            assert_eq!(step.action, REFIT_SWITCH);
+                            choices = backup;
+                            backup = 0;
+                            saved = None;
+                            attempt = if choices == 1 {
+                                Old::Best(0)
+                            } else {
+                                Old::Probe(0, choices)
+                            };
+                        }
+                        _ => {
+                            assert_eq!(step.action, REFIT_EMIT);
+                            break;
+                        }
+                    }
+                    next = Attempt {
+                        low: step.low,
+                        high: step.high,
+                        index: step.index as usize,
+                    };
+                }
+                paths += 1;
+            }
+        }
+    }
+    assert_eq!(paths, 259842);
+    assert_eq!(actions[0], 0);
+    assert!(actions[1..].iter().all(|&n| n != 0));
+    println!("{paths} refit paths, actions {actions:?}");
+}
+
+#[test]
+fn refit_bounds_and_rounding() {
+    let max = u64::MAX;
+    let call = |n, e, l, h, used| laser_line::refit_line(n, e, l, h, used, 0.).unwrap();
+    for (n, l, h) in [
+        (0, 0, 0),
+        (1, 0, 2),
+        (3, 1, 0),
+        (3, 2, 1),
+        (4, 2, 2),
+        (4, 3, 4),
+        (4, max, 3),
+    ] {
+        assert_eq!(call(n, 0, l, h, 0.).action, REFIT_INVALID);
+    }
+    for width in [-100., -0.015625, 0., 100., 9_007_199_254_740_992.] {
+        let bound = width + FIT_ALLOWANCE;
+        for used in [
+            bound.next_down(),
+            bound,
+            bound.next_up(),
+            f64::NAN,
+            f64::INFINITY,
+        ] {
+            let step = laser_line::refit_line(max, 0, 0, 0, used, width).unwrap();
+            assert_eq!(
+                step.action,
+                if fits(used, width) {
+                    REFIT_EMIT
+                } else {
+                    REFIT_RETRY
+                }
+            );
+        }
+    }
+    let first = call(max, 0, 0, 0, 1.);
+    assert_eq!((first.high, first.index), (max - 1, (max - 1) / 2));
+    let switch = call(1, max, 0, 0, 1.);
+    assert_eq!(
+        (switch.action, switch.high, switch.index),
+        (REFIT_SWITCH, max, max / 2)
+    );
+    for span in [2, 3, 4, 5, 6, 31, 32, 33, 1 << 32, 1 << 63, max] {
+        let lo = max - span;
+        let mid = lo + span / 2;
+        for used in [0., 1.] {
+            let step = call(max, 0, lo, max, used);
+            if used == 0. && max - mid == 1 {
+                assert_eq!((step.action, step.index), (REFIT_WIN, mid));
+            } else if used != 0. && mid - lo == 1 {
+                assert_eq!((step.action, step.index), (REFIT_REUSE, lo));
+            } else {
+                let (l, h) = if used == 0. { (mid, max) } else { (lo, mid) };
+                assert_eq!((step.low, step.high, step.index), (l, h, l + (h - l) / 2));
+            }
+        }
+    }
+}

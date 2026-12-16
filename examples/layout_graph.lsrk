@@ -1,0 +1,1012 @@
+// Exact3 layout lifetimes. A single owner commits a hold with both
+// of its edges and orders dependent releases with host work.
+// @ref LLP 0035#layout-lifetime-graph — reserve before changing a hold.
+const NONE: u32=4294967295
+
+record Space:
+	flags_exclusion: u64
+	token_clearance: u64
+	available: u64
+	fixed: u64
+	basis: u64
+	margin: u64
+	origin: u64
+	fragment: u64
+	env: u64
+
+record Entry:
+	value: Space
+	hash: u64
+	id: u32
+	refs: u32
+	next_id: u32
+	next_value: u32
+
+record Bucket:
+	by_value: u32
+	by_id: u32
+	recent: u32
+
+// @ref LLP 0035#preparing-and-looking-up-a-constraint-together — compare
+// the canonical value directly, independently of any caller output buffer.
+fn unpack_space(data: Slice[u64]) -> Space:
+	facets no_gc
+	requires data.len==9
+	certify no_alloc
+	return Space(flags_exclusion: data[0], token_clearance: data[1], available: data[2], fixed: data[3], basis: data[4], margin: data[5], origin: data[6], fragment: data[7], env: data[8])
+
+fn equal(item: Entry, hash: u64, value: Space) -> bool:
+	facets no_gc
+	certify no_alloc
+	if item.hash!=hash: return false
+	let v=item.value
+	if v.flags_exclusion!=value.flags_exclusion or v.env!=value.env: return false
+	if v.available!=value.available or v.fixed!=value.fixed or v.basis!=value.basis: return false
+	if v.token_clearance!=value.token_clearance or v.margin!=value.margin: return false
+	return v.origin==value.origin and v.fragment==value.fragment
+
+fn find(buckets: Arena[Bucket], entries: Arena[Entry], mask: u32, hash: u64, value: Space) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if mask==0: return NONE
+	let index=as_u32(hash)
+	let cache=buckets.at(index&63)
+	if cache.recent!=NONE:
+		let hot=entries.at(cache.recent)
+		if equal(item: hot, hash:, value:): return cache.recent
+	let b=buckets.at(index&mask)
+	var p=b.by_value
+	while p!=NONE:
+		let item=entries.at(p)
+		if equal(item:, hash:, value:): return p
+		p=item.next_value
+	return NONE
+
+fn locate(buckets: Arena[Bucket], entries: Arena[Entry], mask, id: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if mask==0: return NONE
+	let b=buckets.at(id&mask)
+	var p=b.by_id
+	while p!=NONE:
+		let item=entries.at(p)
+		if item.id==id: return p
+		p=item.next_id
+	return NONE
+
+fn index_slot(edit buckets: Arena[Bucket], edit entries: Arena[Entry], mask, slot: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	var item=entries.at(slot)
+	let a=item.id&mask
+	let b=as_u32(item.hash)&mask
+	var ids=buckets.at(a)
+	item.next_id=ids.by_id
+	ids.by_id=slot
+	buckets[a]=ids
+	// Both keys can address the same bucket.
+	var values=buckets.at(b)
+	item.next_value=values.by_value
+	values.by_value=slot
+	buckets[b]=values
+	entries[slot]=item
+	return true
+
+fn grow(edit buckets: Arena[Bucket], edit entries: Arena[Entry], n: u32) -> bool:
+	facets no_gc, fuel
+	let empty=Bucket(by_value: NONE, by_id: NONE, recent: NONE)
+	// An unpublished suffix may survive refusal. Leave the live prefix
+	// untouched until the whole replacement is available.
+	while buckets.len<n:
+		if not buckets.push(empty): return false
+	for i in 0..<n:
+		buckets[i]=empty
+	let count=entries.len
+	let mask=n-1
+	for i in 0..<count:
+		let item=entries.at(i)
+		if item.refs!=0:
+			let ok=index_slot(edit buckets:, edit entries:, mask:, slot: i)
+	return true
+
+fn unlink(edit buckets: Arena[Bucket], edit entries: Arena[Entry], mask, slot, spare: u32) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	var item=entries.at(slot)
+	let c=as_u32(item.hash)&63
+	var cache=buckets.at(c)
+	if cache.recent==slot:
+		cache.recent=NONE
+		buckets[c]=cache
+	let a=item.id&mask
+	var ids=buckets.at(a)
+	if ids.by_id==slot:
+		ids.by_id=item.next_id
+		buckets[a]=ids
+	else:
+		var p=ids.by_id
+		while p!=NONE:
+			var left=entries.at(p)
+			if left.next_id==slot:
+				left.next_id=item.next_id
+				entries[p]=left
+				break
+			p=left.next_id
+	// Reload both heads and predecessors after unlinking from the ID list.
+	let b=as_u32(item.hash)&mask
+	var values=buckets.at(b)
+	if values.by_value==slot:
+		values.by_value=item.next_value
+		buckets[b]=values
+	else:
+		var q=values.by_value
+		while q!=NONE:
+			var prior=entries.at(q)
+			if prior.next_value==slot:
+				prior.next_value=item.next_value
+				entries[q]=prior
+				break
+			q=prior.next_value
+	item.refs=0
+	item.next_id=spare
+	entries[slot]=item
+	return true
+
+// Break tokens and encoded exclusion rectangles have distinct ID spaces.
+record BlobBucket:
+	by_id: u32
+	by_value: u32
+
+record Token:
+	refs: u64
+	first: u64
+	id: u32
+	hash: u32
+	length: u32
+	head: u32
+	tail: u32
+	next_id: u32
+	next_value: u32
+
+record Word:
+	bits: u64
+	next: u32
+
+record Free:
+	token: u32
+	word: u32
+	spare: u32
+
+// Match the low 32 bits of the Exact3 byte-vector hash on little endian.
+// The digest only selects candidates. Equality always checks the full value.
+fn mix(h, word: u64) -> u64:
+	facets no_gc
+	certify no_alloc
+	return (((h<<5)|(h>>59))^word)*%0x517cc1b727220a95
+
+fn digest(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	var h=mix(h: 0, word: as_u64(data.len))
+	let n=data.len/8
+	for i in 0..<n:
+		let word=data.read_u64_le(i*8)
+		h=mix(h:, word:)
+	for i in n*8..<data.len:
+		h=mix(h:, word: as_u64(data[i]))
+	let x=(h^(h>>30))*%0xbf58476d1ce4e5b9
+	let y=(x^(x>>27))*%0x94d049bb133111eb
+	return as_u32(y^(y>>31))
+
+fn pack(data: Slice[u8], start: u32) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	if data.len-start>=8: return data.read_u64_le(start)
+	var bits: u64=0
+	for i in start..<data.len:
+		bits=bits|(as_u64(data[i])<<((i-start)*8))
+	return bits
+
+fn unpack(edit outbuf: Slice[u8], start, end: u32, bits: u64) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	for j in 0..<8:
+		if start+j>=end: break
+		outbuf[start+j]=as_u8(bits>>(j*8))
+	return true
+
+fn by_id(buckets: Arena[BlobBucket], tokens: Arena[Token], size, id: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if size==0: return NONE
+	let bucket=buckets.at(id%size)
+	var p=bucket.by_id
+	while p!=NONE:
+		let item=tokens.at(p)
+		if item.id==id: return p
+		p=item.next_id
+	return NONE
+
+fn same(words: Arena[Word], item: Token, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if item.length!=data.len: return false
+	if item.first!=pack(data:, start: 0): return false
+	var p=item.head
+	var pos: u32=8
+	while p!=NONE:
+		let w=words.at(p)
+		if w.bits!=pack(data:, start: pos): return false
+		pos+=8
+		p=w.next
+	return true
+
+fn link(edit buckets: Arena[BlobBucket], edit tokens: Arena[Token], size, slot: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	var item=tokens.at(slot)
+	let a=item.id%size
+	let b=item.hash%size
+	var ids=buckets.at(a)
+	item.next_id=ids.by_id
+	ids.by_id=slot
+	buckets[a]=ids
+	// Reload after writing. Both indexes can share the same bucket.
+	var values=buckets.at(b)
+	item.next_value=values.by_value
+	values.by_value=slot
+	buckets[b]=values
+	tokens[slot]=item
+	return true
+
+fn grow_blobs(edit buckets: Arena[BlobBucket], edit tokens: Arena[Token], target: u32) -> bool:
+	facets no_gc, fuel
+	let empty=BlobBucket(by_id: NONE, by_value: NONE)
+	// Failed growth can leave a spare suffix outside the published size.
+	while buckets.len<target:
+		if not buckets.push(empty): return false
+	for i in 0..<target:
+		buckets[i]=empty
+	let count=tokens.len
+	for i in 0..<count:
+		let item=tokens.at(i)
+		if item.refs!=0:
+			let linked=link(edit buckets:, edit tokens:, size: target, slot: i)
+	return true
+
+fn reserve(edit words: Arena[Word], edit free: Free, count: u32) -> bool:
+	facets no_gc, fuel
+	while free.spare<count:
+		let p=words.len
+		if not words.push(Word(bits: 0, next: free.word)): return false
+		free.word=p
+		free.spare=free.spare+1
+	return true
+
+fn unlink_blob(edit buckets: Arena[BlobBucket], edit tokens: Arena[Token], size, slot: u32) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	let item=tokens.at(slot)
+	let a=item.id%size
+	let b=item.hash%size
+	var ids=buckets.at(a)
+	if ids.by_id==slot:
+		ids.by_id=item.next_id
+		buckets[a]=ids
+	else:
+		var p=ids.by_id
+		while p!=NONE:
+			var prev=tokens.at(p)
+			if prev.next_id==slot:
+				prev.next_id=item.next_id
+				tokens[p]=prev
+				break
+			p=prev.next_id
+	var values=buckets.at(b)
+	if values.by_value==slot:
+		values.by_value=item.next_value
+		buckets[b]=values
+	else:
+		var q=values.by_value
+		while q!=NONE:
+			var prior=tokens.at(q)
+			if prior.next_value==slot:
+				prior.next_value=item.next_value
+				tokens[q]=prior
+				break
+			q=prior.next_value
+	return true
+
+record Domain:
+	size: u32
+	next: u32
+	live: u32
+
+fn blob_intern(edit buckets: Arena[BlobBucket], edit tokens: Arena[Token], edit words: Arena[Word], edit free: Free, edit domain: Domain, data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if data.len>2147483647: return NONE
+	let hash=digest(data:)
+	if domain.size!=0:
+		let bucket=buckets.at(hash%domain.size)
+		var p=bucket.by_value
+		while p!=NONE:
+			var prior=tokens.at(p)
+			if prior.hash==hash and same(words:, item: prior, data:):
+				if prior.refs==18446744073709551615: return NONE
+				prior.refs=prior.refs+1
+				tokens[p]=prior
+				return prior.id
+			p=prior.next_value
+	if domain.next==NONE: return NONE
+	if domain.live>=domain.size and domain.size<1073741824:
+		var target=domain.size*2
+		if target==0: target=16
+		if not grow_blobs(edit buckets:, edit tokens:, target:): return NONE
+		domain.size=target
+	var extra: u32=0
+	if data.len!=0: extra=(data.len-1)/8
+	if not reserve(edit words:, edit free:, count: extra): return NONE
+	var item=Token(refs: 1, first: pack(data:, start: 0), id: domain.next, hash:, length: data.len, head: NONE, tail: NONE, next_id: NONE, next_value: NONE)
+	var slot=free.token
+	if slot==NONE:
+		slot=tokens.len
+		if not tokens.push(item): return NONE
+	else:
+		let old=tokens.at(slot)
+		free.token=old.next_id
+	// No operation below can refuse. Prepend words from the end.
+	for i in 0..<extra:
+		let at=free.word
+		let spare=words.at(at)
+		free.word=spare.next
+		free.spare=free.spare-1
+		if i==0: item.tail=at
+		let bits=pack(data:, start: (extra-i)*8)
+		words[at]=Word(bits:, next: item.head)
+		item.head=at
+	tokens[slot]=item
+	let linked=link(edit buckets:, edit tokens:, size: domain.size, slot:)
+	domain.next=domain.next+1
+	domain.live=domain.live+1
+	return item.id
+
+fn blob_length(buckets: Arena[BlobBucket], tokens: Arena[Token], domain: Domain, id: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	let slot=by_id(buckets:, tokens:, size: domain.size, id:)
+	if slot==NONE: return NONE
+	let item=tokens.at(slot)
+	return item.length
+
+fn blob_copy_bytes(buckets: Arena[BlobBucket], tokens: Arena[Token], words: Arena[Word], domain: Domain, id: u32, edit outbuf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	let slot=by_id(buckets:, tokens:, size: domain.size, id:)
+	if slot==NONE: return false
+	let item=tokens.at(slot)
+	if item.length>outbuf.len: return false
+	let first_ok=unpack(edit outbuf:, start: 0, end: item.length, bits: item.first)
+	var p=item.head
+	var start: u32=8
+	while p!=NONE:
+		let w=words.at(p)
+		let wrote=unpack(edit outbuf:, start:, end: item.length, bits: w.bits)
+		p=w.next
+		start+=8
+	return true
+
+fn blob_release(edit buckets: Arena[BlobBucket], edit tokens: Arena[Token], edit words: Arena[Word], edit free: Free, edit domain: Domain, id: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	let slot=by_id(buckets:, tokens:, size: domain.size, id:)
+	if slot==NONE: return 0
+	var item=tokens.at(slot)
+	item.refs=item.refs-1
+	if item.refs!=0:
+		tokens[slot]=item
+		return 1
+	let removed=unlink_blob(edit buckets:, edit tokens:, size: domain.size, slot:)
+	if item.tail!=NONE:
+		var last=words.at(item.tail)
+		last.next=free.word
+		words[item.tail]=last
+		free.word=item.head
+		free.spare=free.spare+(item.length-1)/8
+	item.next_id=free.token
+	tokens[slot]=item
+	free.token=slot
+	domain.live=domain.live-1
+	return 2
+
+// Resolve and check every requested ID before changing any reference.
+record Pair:
+	ex: u32
+	br: u32
+	ok: bool
+
+fn can_hold(tokens: Arena[Token], slot: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	if slot==NONE: return false
+	let item=tokens.at(slot)
+	return item.refs!=18446744073709551615
+
+fn add_hold(edit tokens: Arena[Token], slot: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	var item=tokens.at(slot)
+	item.refs+=1
+	tokens[slot]=item
+	return true
+
+fn prepare(ex_buckets: Arena[BlobBucket], ex_tokens: Arena[Token], ex_index: Domain, br_buckets: Arena[BlobBucket], br_tokens: Arena[Token], br_index: Domain, a, b: u64) -> Pair:
+	facets no_gc, fuel
+	certify no_alloc
+	var pair=Pair(ex: NONE, br: NONE, ok: false)
+	if (a&1)!=0:
+		let e=by_id(buckets: ex_buckets, tokens: ex_tokens, size: ex_index.size, id: as_u32(a>>32))
+		if not can_hold(tokens: ex_tokens, slot: e): return pair
+		pair.ex=e
+	if (a&2)!=0:
+		let t=by_id(buckets: br_buckets, tokens: br_tokens, size: br_index.size, id: as_u32(b))
+		if not can_hold(tokens: br_tokens, slot: t): return pair
+		pair.br=t
+	pair.ok=true
+	return pair
+
+fn acquire(edit ex_tokens: Arena[Token], edit br_tokens: Arena[Token], pair: Pair) -> bool:
+	facets no_gc
+	certify no_alloc
+	if pair.ex!=NONE:
+		let first=add_hold(edit tokens: ex_tokens, slot: pair.ex)
+	if pair.br!=NONE:
+		let second=add_hold(edit tokens: br_tokens, slot: pair.br)
+	return true
+
+// @ref LLP 0035#packed-release-ring — keep both cursors in live storage.
+// Each run has a link word and 31 payload words. Only the first word is
+// interpreted as links, never as an ID or a callback marker.
+record Cell:
+	work: u64
+
+record Queue:
+	head: u32
+	tail: u32
+	count: u32
+	capacity: u32
+
+fn links(before, after: u32) -> Cell:
+	facets no_gc
+	return Cell(work: (as_u64(before)<<32)|as_u64(after))
+
+fn run_base(p: u32) -> u32:
+	facets no_gc
+	return p-(p&31)
+
+fn next_cell(cells: Arena[Cell], p: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if (p&31)!=31: return p+1
+	let run=cells.at(p-31)
+	return as_u32(run.work)+1
+
+// Grow with at most seven vacant words. Insert a run before the
+// reader, splitting its wrapped prefix. Until all words fit, the old
+// ring is untouched. Roll back even a partially initialized new run.
+fn grow_ring(edit cells: Arena[Cell], edit queue: Queue) -> bool:
+	facets no_gc, fuel
+	let base=cells.len
+	for i in 0..<32:
+		if not cells.push(Cell(work: 0)):
+			while cells.len>base:
+				cells.pop()
+			return false
+	if base==0:
+		queue=Queue(head: 1, tail: 1, count: 0, capacity: 31)
+		return true
+	let head=run_base(p: queue.head)
+	let front=cells.at(head)
+	let prev=as_u32(front.work>>32)
+	let back=cells.at(prev)
+	cells[base]=links(before: prev, after: head)
+	if prev==head:
+		cells[head]=links(before: base, after: base)
+	else:
+		cells[head]=links(before: base, after: as_u32(front.work))
+		cells[prev]=links(before: as_u32(back.work>>32), after: base)
+	let n=queue.head&31
+	for i in 1..<n:
+		let v=cells.at(head+i)
+		cells[base+i]=v
+	if run_base(p: queue.tail)==head and queue.tail<=queue.head:
+		queue.tail=base+(queue.tail&31)
+	queue.capacity+=31
+	return true
+
+fn enqueue(edit cells: Arena[Cell], edit queue: Queue, tag, id: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	let p=queue.tail
+	cells[p]=Cell(work: (as_u64(tag)<<32)|as_u64(id))
+	queue.tail=next_cell(cells:, p:)
+	queue.count+=1
+	return true
+
+// At least 62 vacant words put a whole empty run just before the
+// reader, even when both cursors are in the middle of runs.
+// Move at most one physical run, then let pop retire tail storage.
+fn trim(edit cells: Arena[Cell], edit queue: Queue) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	let after=run_base(p: queue.head)
+	let front=cells.at(after)
+	let hole=as_u32(front.work>>32)
+	let empty=cells.at(hole)
+	let before=as_u32(empty.work>>32)
+	let back=cells.at(before)
+	if before==after:
+		cells[after]=links(before: after, after:)
+	else:
+		cells[before]=links(before: as_u32(back.work>>32), after:)
+		cells[after]=links(before:, after: as_u32(front.work))
+	let last=cells.len-32
+	if last!=hole:
+		let moved=cells.at(last)
+		let prev=as_u32(moved.work>>32)
+		let follow=as_u32(moved.work)
+		if prev==last:
+			cells[hole]=links(before: hole, after: hole)
+		else:
+			let left=cells.at(prev)
+			cells[prev]=links(before: as_u32(left.work>>32), after: hole)
+			// When two runs remain, both neighbors are the same run.
+			let right=cells.at(follow)
+			cells[follow]=links(before: hole, after: as_u32(right.work))
+			cells[hole]=moved
+		for i in 1..<32:
+			let v=cells.at(last+i)
+			cells[hole+i]=v
+		if run_base(p: queue.head)==last: queue.head=hole+(queue.head&31)
+		if run_base(p: queue.tail)==last: queue.tail=hole+(queue.tail&31)
+	for i in 0..<32:
+		cells.pop()
+	queue.capacity-=31
+	return true
+
+fn consume(edit cells: Arena[Cell], edit queue: Queue) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	queue.head=next_cell(cells:, p: queue.head)
+	queue.count-=1
+	if queue.capacity-queue.count>=62:
+		return trim(edit cells:, edit queue:)
+	return true
+
+
+record Claim:
+	id: u32
+	count: u32
+	tickets: u32
+
+// A queued reference is already spoken for. Multiple edges can name the
+// same target. Check their full multiplicity before taking any tickets.
+fn available(claims: Arena[Claim], key: u64, n: u32) -> bool:
+	facets no_gc
+	certify no_alloc
+	let slot=as_u32(key>>32)
+	if slot>=claims.len: return false
+	let row=claims.at(slot)
+	if row.id!=as_u32(key) or row.count<=row.tickets: return false
+	return row.count-row.tickets>=n
+
+fn ticket(edit claims: Arena[Claim], key: u64) -> bool:
+	facets no_gc
+	certify no_alloc
+	let slot=as_u32(key>>32)
+	var row=claims.at(slot)
+	row.tickets+=1
+	claims[slot]=row
+	return true
+
+
+owner LayoutGraph:
+	claims: Arena[Claim]=arena_new(0)
+	fragment_next: u32=0
+	fragment_free: u32=4294967295
+	buckets: Arena[Bucket]=arena_new(0)
+	entries: Arena[Entry]=arena_new(0)
+	mask: u32=0
+	free: u32=4294967295
+	next: u32=0
+	live: u32=0
+	ex_buckets: Arena[BlobBucket]=arena_new(0)
+	ex_tokens: Arena[Token]=arena_new(0)
+	ex_words: Arena[Word]=arena_new(0)
+	ex_free: Free=Free(token: 4294967295, word: 4294967295, spare: 0)
+	ex_index: Domain=Domain(size: 0, next: 0, live: 0)
+	br_buckets: Arena[BlobBucket]=arena_new(0)
+	br_tokens: Arena[Token]=arena_new(0)
+	br_words: Arena[Word]=arena_new(0)
+	br_free: Free=Free(token: 4294967295, word: 4294967295, spare: 0)
+	br_index: Domain=Domain(size: 0, next: 0, live: 0)
+	cells: Arena[Cell]=arena_new(0)
+	queue: Queue=Queue(head: 0, tail: 0, count: 0, capacity: 0)
+
+	fn exclusion_intern(data: Slice[u8]) -> u32:
+		facets no_gc, fuel
+		return blob_intern(edit buckets: ex_buckets, edit tokens: ex_tokens, edit words: ex_words, edit free: ex_free, edit domain: ex_index, data:)
+
+	fn exclusion_length(id: u32) -> u32:
+		facets no_gc, fuel
+		certify no_alloc
+		return blob_length(buckets: ex_buckets, tokens: ex_tokens, domain: ex_index, id:)
+
+	fn exclusion_read(id: u32, edit outbuf: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		certify no_alloc
+		return blob_copy_bytes(buckets: ex_buckets, tokens: ex_tokens, words: ex_words, domain: ex_index, id:, edit outbuf:)
+
+	fn exclusion_retain(id: u32) -> bool:
+		facets no_gc, fuel
+		certify no_alloc
+		let p=by_id(buckets: ex_buckets, tokens: ex_tokens, size: ex_index.size, id:)
+		if not can_hold(tokens: ex_tokens, slot: p): return false
+		return add_hold(edit tokens: ex_tokens, slot: p)
+
+	fn exclusion_release(id: u32) -> u32:
+		facets no_gc, fuel
+		certify no_alloc
+		return blob_release(edit buckets: ex_buckets, edit tokens: ex_tokens, edit words: ex_words, edit free: ex_free, edit domain: ex_index, id:)
+
+	fn token_intern(data: Slice[u8]) -> u32:
+		facets no_gc, fuel
+		return blob_intern(edit buckets: br_buckets, edit tokens: br_tokens, edit words: br_words, edit free: br_free, edit domain: br_index, data:)
+
+	fn token_length(id: u32) -> u32:
+		facets no_gc, fuel
+		certify no_alloc
+		return blob_length(buckets: br_buckets, tokens: br_tokens, domain: br_index, id:)
+
+	fn token_read(id: u32, edit outbuf: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		certify no_alloc
+		return blob_copy_bytes(buckets: br_buckets, tokens: br_tokens, words: br_words, domain: br_index, id:, edit outbuf:)
+
+	fn token_retain(id: u32) -> bool:
+		facets no_gc, fuel
+		certify no_alloc
+		let p=by_id(buckets: br_buckets, tokens: br_tokens, size: br_index.size, id:)
+		if not can_hold(tokens: br_tokens, slot: p): return false
+		return add_hold(edit tokens: br_tokens, slot: p)
+
+	fn token_release(id: u32) -> u32:
+		facets no_gc, fuel
+		certify no_alloc
+		return blob_release(edit buckets: br_buckets, edit tokens: br_tokens, edit words: br_words, edit free: br_free, edit domain: br_index, id:)
+
+	fn count() -> u32:
+		facets no_gc
+		certify no_alloc
+		return live
+
+	fn lookup(hash: u64, data: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		certify no_alloc
+		if data.len!=9: return NONE
+		let value=unpack_space(data:)
+		let slot=find(buckets:, entries:, mask:, hash:, value:)
+		if slot==NONE: return NONE
+		let item=entries.at(slot)
+		return item.id
+
+	fn read(id: u32, edit data: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		certify no_alloc
+		if data.len!=9: return false
+		let slot=locate(buckets:, entries:, mask:, id:)
+		if slot==NONE: return false
+		let item=entries.at(slot)
+		let v=item.value
+		data[0]=v.flags_exclusion
+		data[1]=v.token_clearance
+		data[2]=v.available
+		data[3]=v.fixed
+		data[4]=v.basis
+		data[5]=v.margin
+		data[6]=v.origin
+		data[7]=v.fragment
+		data[8]=v.env
+		return true
+
+	fn intern(hash: u64, data: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if data.len!=9: return NONE
+		let pair=prepare(ex_buckets:, ex_tokens:, ex_index:, br_buckets:, br_tokens:, br_index:, a: data[0], b: data[1])
+		if not pair.ok: return NONE
+		let value=unpack_space(data:)
+		var slot=find(buckets:, entries:, mask:, hash:, value:)
+		var id=next
+		if slot!=NONE:
+			var old=entries.at(slot)
+			if old.refs==NONE: return NONE
+			old.refs+=1
+			entries[slot]=old
+			id=old.id
+		else:
+			if next==NONE: return NONE
+			if mask==0 or (live>mask and mask<1073741823):
+				var n: u32=64
+				if mask!=0: n=(mask+1)*2
+				if not grow(edit buckets:, edit entries:, n:): return NONE
+				mask=n-1
+			let item=Entry(value:, hash:, id:, refs: 1, next_id: NONE, next_value: NONE)
+			slot=free
+			if slot==NONE:
+				slot=entries.len
+				if not entries.push(item): return NONE
+			else:
+				let retired=entries.at(slot)
+				free=retired.next_id
+				entries[slot]=item
+			let ok=index_slot(edit buckets:, edit entries:, mask:, slot:)
+			next+=1
+			live+=1
+		let c=as_u32(hash)&63
+		var cache=buckets.at(c)
+		cache.recent=slot
+		buckets[c]=cache
+		let held=acquire(edit ex_tokens:, edit br_tokens:, pair:)
+		return id
+
+	fn retain(id: u32) -> bool:
+		facets no_gc, fuel
+		certify no_alloc
+		let slot=locate(buckets:, entries:, mask:, id:)
+		if slot==NONE: return false
+		let item=entries.at(slot)
+		if item.refs==NONE: return false
+		let v=item.value
+		let refs=item.refs+1
+		// @ref LLP 0035#retaining-a-space-without-edges — the two link bits
+		// are independent of the other space flags. Both must be absent.
+		if (v.flags_exclusion&3)==0:
+			entries[slot].refs=refs
+			return true
+		let pair=prepare(ex_buckets:, ex_tokens:, ex_index:, br_buckets:, br_tokens:, br_index:, a: v.flags_exclusion, b: v.token_clearance)
+		if not pair.ok: return false
+		entries[slot].refs=refs
+		return acquire(edit ex_tokens:, edit br_tokens:, pair:)
+
+	// @ref LLP 0035#fragment-reference-owner — IDs are never reused.
+	// A free slot has count zero and uses id as its next link.
+	fn fragment_new() -> u64:
+		facets no_gc
+		let id=fragment_next
+		if id==NONE: return 18446744073709551615
+		var slot=fragment_free
+		let fresh=Claim(id:, count: 1, tickets: 0)
+		if slot==NONE:
+			slot=claims.len
+			if not claims.push(fresh): return 18446744073709551615
+		else:
+			let old=claims.at(slot)
+			fragment_free=old.id
+			claims[slot]=fresh
+		fragment_next+=1
+		return (as_u64(slot)<<32)|as_u64(id)
+
+	fn fragment_count(id, slot: u32) -> u32:
+		facets no_gc
+		certify no_alloc
+		if slot>=claims.len: return 0
+		let item=claims.at(slot)
+		if id!=item.id: return 0
+		return item.count
+
+	fn fragment_retain(id, slot: u32) -> bool:
+		facets no_gc
+		certify no_alloc
+		if slot>=claims.len: return false
+		var item=claims.at(slot)
+		if id!=item.id or item.count==0 or item.count==NONE: return false
+		item.count+=1
+		claims[slot]=item
+		return true
+
+	// A pending final release is a live hold. It survives reacquisition.
+	fn fragment_release(id, slot: u32) -> bool:
+		facets no_gc, fuel
+		if slot>=claims.len: return false
+		var item=claims.at(slot)
+		if id!=item.id or item.count<=item.tickets: return false
+		if item.count==1:
+			if queue.capacity==queue.count:
+				if not grow_ring(edit cells:, edit queue:): return false
+			let job=enqueue(edit cells:, edit queue:, tag: 8, id:)
+			item.tickets=1
+		else:
+			item.count-=1
+		claims[slot]=item
+		return true
+
+	// Cache replacement can publish two frame edges and a victim.
+	fn reserve_cache(jobs: u32) -> bool:
+		facets no_gc, fuel
+		if jobs>3: return false
+		if queue.capacity-queue.count>=jobs: return true
+		return grow_ring(edit cells:, edit queue:)
+
+	fn chunk_start(key: u64) -> bool:
+		facets no_gc, fuel
+		if not available(claims:, key:, n: 1): return false
+		if queue.capacity==queue.count:
+			if not grow_ring(edit cells:, edit queue:): return false
+		let taken=ticket(edit claims:, key:)
+		return enqueue(edit cells:, edit queue:, tag: 10, id: as_u32(key))
+
+	// origin 8 is the pending final release, 9 an inline edge, 10 a chunk.
+	// flags 1,2,4 name exclusion, token, lines. 8 transfers a child list.
+	// 16 publishes the next chunk cursor before this child's successors.
+	// A borrowed description names the currently held outgoing references.
+	// The adapter ensures their identity. No descriptor survives the call.
+	// Return 0 for invalid, 1 for still live, 2 for retired, 3 for refusal.
+	fn fragment_finish(id, slot, origin, space, flags, exclusion, token, line: u32, following: u64, children: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if slot>=claims.len or flags>31 or children.len>4: return 0
+		if (flags&8)!=0 and children.len!=0: return 0
+		var item=claims.at(slot)
+		if item.id!=id or item.count==0: return 0
+		if origin<8 or origin>10 or queue.count==0: return 0
+		let more=(flags&16)!=0
+		if more and origin!=10: return 0
+		let front=cells.at(queue.head)
+		if as_u32(front.work>>32)!=origin or as_u32(front.work)!=id: return 0
+		if item.tickets==0: return 0
+		if more and not available(claims:, key: following, n: 1): return 0
+		if item.count>1:
+			let consumed=consume(edit cells:, edit queue:)
+			item.count-=1
+			item.tickets-=1
+			claims[slot]=item
+			if more:
+				let held=ticket(edit claims:, key: following)
+				let cursor=enqueue(edit cells:, edit queue:, tag: 10, id: as_u32(following))
+			return 1
+		for i in 0..<children.len:
+			let child=children[i]
+			var n: u32=1
+			if more and following==child: n+=1
+			for j in 0..<i:
+				if children[j]==child: n+=1
+			if not available(claims:, key: child, n:): return 0
+		let need=((flags>>4)&1)+(flags&1)+((flags>>1)&1)+((flags>>2)&1)+((flags>>3)&1)+children.len
+		if queue.capacity-queue.count<need:
+			if not grow_ring(edit cells:, edit queue:): return 3
+		let consumed=consume(edit cells:, edit queue:)
+		if more:
+			let held=ticket(edit claims:, key: following)
+			let cursor=enqueue(edit cells:, edit queue:, tag: 10, id: as_u32(following))
+		claims[slot]=Claim(id: fragment_free, count: 0, tickets: 0)
+		fragment_free=slot
+		let root=enqueue(edit cells:, edit queue:, tag: 1, id: space)
+		if (flags&1)!=0:
+			let a=enqueue(edit cells:, edit queue:, tag: 2, id: exclusion)
+		if (flags&2)!=0:
+			let b=enqueue(edit cells:, edit queue:, tag: 3, id: token)
+		if (flags&4)!=0:
+			let c=enqueue(edit cells:, edit queue:, tag: 5, id: line)
+		if (flags&8)!=0:
+			let d=enqueue(edit cells:, edit queue:, tag: 6, id: 0)
+		for i in 0..<children.len:
+			let key=children[i]
+			let held=ticket(edit claims:, key:)
+			let child=enqueue(edit cells:, edit queue:, tag: 9, id: as_u32(key))
+		return 2
+
+	fn pending() -> u32:
+		facets no_gc
+		certify no_alloc
+		return queue.count
+
+	// Private adapter transfers one owned hold or host payload to the FIFO.
+	// The caller is responsible for owning the hold it transfers.
+	fn append(tag, id: u32) -> bool:
+		facets no_gc, fuel
+		if tag<1 or tag>6: return false
+		if queue.capacity==queue.count:
+			if not grow_ring(edit cells:, edit queue:): return false
+		return enqueue(edit cells:, edit queue:, tag:, id:)
+
+	// Direct release requires limit 1. Otherwise consume a bounded prefix
+	// of internal work OR dispatch one host task. A completed prefix never
+	// crosses an opaque callback or hides the next failing operation.
+	// Low statuses: empty 0, one step 1, invalid 2, capacity 3.
+	// High tags 4..6 are host work. Tag 7 carries an internal step count.
+	fn advance(direct: bool, id, limit: u32) -> u64:
+		facets no_gc, fuel
+		if direct and limit!=1: return 2
+		if limit>256: return 2
+		var done: u32=0
+		while done<limit:
+			var target=id
+			var tag: u32=1
+			if not direct:
+				if queue.count==0: break
+				let front=cells.at(queue.head)
+				target=as_u32(front.work)
+				tag=as_u32(front.work>>32)
+				if tag>=4:
+					if done!=0: break
+					// Fragment jobs remain at the head until finish commits.
+					if tag>=8: return front.work
+					let popped=consume(edit cells:, edit queue:)
+					return front.work
+			if tag==1:
+				let slot=locate(buckets:, entries:, mask:, id: target)
+				if slot==NONE:
+					if done!=0: break
+					return 2
+				let item=entries.at(slot)
+				let v=item.value
+				let flags=as_u32(v.flags_exclusion)
+				// @ref LLP 0035#repeated-space-releases — skip lookups only
+				// for identical edge-free jobs before the last reference.
+				if not direct and (flags&3)==0 and item.refs>1:
+					let packed=(as_u64(1)<<32)|as_u64(target)
+					var span=32-(queue.head&31)
+					if span>limit-done: span=limit-done
+					if span>queue.count: span=queue.count
+					if span>=item.refs: span=item.refs-1
+					// Only the final consume may follow a link or move a run.
+					let spare=queue.capacity-queue.count
+					if spare>=61: span=1
+					else:
+						if span>62-spare: span=62-spare
+					var take: u32=1
+					while take<span:
+						let other=cells.at(queue.head+take)
+						if other.work!=packed: break
+						take+=1
+					let skipped=take-1
+					queue.head+=skipped
+					queue.count-=skipped
+					let last=consume(edit cells:, edit queue:)
+					let refs=item.refs-take
+					entries[slot].refs=refs
+					done+=take
+					continue
+				var need=(flags&1)+((flags>>1)&1)
+				// Credit the current cell before reserving. It stays linked
+				// until all fallible preparation has succeeded.
+				if not direct and need!=0: need-=1
+				if queue.capacity-queue.count<need:
+					if done!=0: break
+					if not grow_ring(edit cells:, edit queue:): return 3
+				if not direct:
+					let parent=consume(edit cells:, edit queue:)
+				if item.refs==1:
+					let removed=unlink(edit buckets:, edit entries:, mask:, slot:, spare: free)
+					free=slot
+					live-=1
+				else:
+					let refs=item.refs-1
+					entries[slot].refs=refs
+				if (flags&1)!=0:
+					let first=enqueue(edit cells:, edit queue:, tag: 2, id: as_u32(v.flags_exclusion>>32))
+				if (flags&2)!=0:
+					let second=enqueue(edit cells:, edit queue:, tag: 3, id: as_u32(v.token_clearance))
+			else:
+				if tag==2:
+					let e=blob_release(edit buckets: ex_buckets, edit tokens: ex_tokens, edit words: ex_words, edit free: ex_free, edit domain: ex_index, id: target)
+					if e==0:
+						if done!=0: break
+						return 2
+				else:
+					let t=blob_release(edit buckets: br_buckets, edit tokens: br_tokens, edit words: br_words, edit free: br_free, edit domain: br_index, id: target)
+					if t==0:
+						if done!=0: break
+						return 2
+				let child=consume(edit cells:, edit queue:)
+			done+=1
+		if done<2: return as_u64(done)
+		return (as_u64(7)<<32)|as_u64(done)

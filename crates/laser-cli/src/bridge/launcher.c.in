@@ -1,0 +1,108 @@
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <inttypes.h>
+#include <string.h>
+
+#if defined(__APPLE__) || defined(__unix__)
+#include <unistd.h>
+#include <errno.h>
+// A pipe writer can wait for the reply before sending another line. read()
+// accepts a short chunk immediately. Keep the unconsumed tail for the next turn.
+static int laser_program_chunk(uint8_t *dest, size_t room, size_t *used) {
+    static uint8_t chunk[16384];
+    static size_t pos, end;
+    if (pos == end) {
+        ssize_t n;
+        do { n = read(STDIN_FILENO, chunk, sizeof chunk); } while (n < 0 && errno == EINTR);
+        if (n <= 0) return n < 0 ? -1 : 0;
+        pos = 0;
+        end = (size_t)n;
+    }
+    size_t available = end - pos;
+    size_t take = available < room ? available : room;
+    const uint8_t *lf = memchr(chunk + pos, '\n', take);
+    if (lf) take = (size_t)(lf - (chunk + pos));
+    memcpy(dest, chunk + pos, take);
+    pos += take + (lf != NULL);
+    *used += take;
+    return lf ? 1 : 2;
+}
+#else
+static int laser_program_chunk(uint8_t *dest, size_t room, size_t *used) {
+    int ch = fgetc(stdin);
+    if (ch == EOF) return ferror(stdin) ? -1 : 0;
+    if (ch == '\n') return 1;
+    *dest = (uint8_t)ch;
+    ++*used;
+    return 2;
+}
+#endif
+
+static int laser_program_error(const char *message) {
+    fprintf(stderr, "%s\n", message);
+    return 1;
+}
+
+int main(int argc, char **argv) {
+    const size_t limit = 64u * 1024u * 1024u;
+    const int lines = argc > 1 && strcmp(argv[1], "--lines") == 0;
+    if (lines && !HAS_DATA) return laser_program_error("--lines requires a byte parameter");
+    if (argc != ARG_COUNT + 1 + lines) return laser_program_error("wrong number of u32 arguments");
+    uint32_t values[8] = {0};
+    for (int i = 0; i < ARG_COUNT; ++i) {
+        const char *p = argv[i + 1 + lines];
+        if (!*p) return laser_program_error("invalid u32 argument");
+        while (*p) {
+            uint32_t d = (uint32_t)(*p++ - '0');
+            if (d > 9 || values[i] > (UINT32_MAX - d) / 10u)
+                return laser_program_error("invalid u32 argument");
+            values[i] = values[i] * 10u + d;
+        }
+    }
+    size_t cap = HAS_DATA ? 4096u : 0u;
+    uint8_t *buf = HAS_DATA ? malloc(cap) : NULL;
+    if (HAS_DATA && !buf) return laser_program_error("input allocation failed");
+    int code = 0;
+    do {
+        size_t n = 0;
+        if (HAS_DATA) {
+            while (n <= limit) {
+                if (n == cap) {
+                    size_t next = cap < limit ? 2u * cap : limit + 1u;
+                    uint8_t *more = realloc(buf, next);
+                    if (!more) {code = laser_program_error("input allocation failed"); goto done;}
+                    cap = next;
+                    buf = more;
+                }
+                if (lines) {
+                    int state = laser_program_chunk(buf+n, cap-n, &n);
+                    if (state < 0) {code = laser_program_error("input failed"); goto done;}
+                    if (!state && !n) goto done;
+                    if (state != 2) break;
+                } else {
+                    size_t count = fread(buf+n, 1, cap-n, stdin);
+                    if (!count) break;
+                    n += count;
+                }
+            }
+            if (!lines && ferror(stdin)) {code = laser_program_error("input failed");break;}
+            if (n > limit) {code = laser_program_error("input exceeds 64 MiB");break;}
+        }
+        LaserSliceU8 data = {buf, (uint32_t)n};
+        uint32_t result = 0;
+        uint32_t status = ENTRY_CALL;
+        if (status) {
+            fprintf(stderr, "entry failed: Native(%" PRIu32 ")\n", status);
+            code = 1;
+            break;
+        }
+        if (printf("%" PRIu32 "\n", result) < 0 || fflush(stdout)) {
+            code = laser_program_error("output failed");
+            break;
+        }
+    } while (lines);
+done:
+    free(buf);
+    return code;
+}

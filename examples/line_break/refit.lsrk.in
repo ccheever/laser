@@ -1,0 +1,37 @@
+
+// @ref LLP 0038#refitting-a-shaped-line — indexes address the current
+// choice list. Keep the winning Line and any suspended paint in the host.
+record RefitStep:
+	action: u32
+	low: u64
+	high: u64
+	index: u64
+
+// The first paint uses the last choice (high=0). A range of one
+// paints choice zero. In a larger range a positive low names the
+// saved line. The upper bound is exclusive, even after a failed probe.
+@export_abi
+fn refit_line(choices, earlier, low, high: u64, used, width: f64) -> RefitStep:
+	facets no_gc
+	certify no_alloc, no_trap
+	let invalid=RefitStep(action: REFIT_INVALID, low: 0, high: 0, index: 0)
+	if choices==0 or high>choices: return invalid
+	let fits=within_offer(used:, width:)
+	if high<=1:
+		if low!=0: return invalid
+		if !fits and high==0 and choices>1:
+			let limit=choices-%1
+			return RefitStep(action: REFIT_RETRY, low: 0, high: limit, index: limit>>1)
+		if !fits and earlier>0:
+			return RefitStep(action: REFIT_SWITCH, low: 0, high: earlier, index: earlier>>1)
+		return RefitStep(action: REFIT_EMIT, low: 0, high: 0, index: 0)
+	if low>=high or high-%low<2: return invalid
+	// Halve the distance before adding to stay in range even at u64::MAX.
+	let mid=low+%((high-%low)>>1)
+	if fits:
+		if high-%mid==1:
+			return RefitStep(action: REFIT_WIN, low: 0, high: 0, index: mid)
+		return RefitStep(action: REFIT_SAVE, low: mid, high:, index: mid+%((high-%mid)>>1))
+	if mid-%low==1 and low!=0:
+		return RefitStep(action: REFIT_REUSE, low: 0, high: 0, index: low)
+	return RefitStep(action: REFIT_RETRY, low:, high: mid, index: low+%((mid-%low)>>1))

@@ -1,0 +1,266 @@
+// @ref LLP 0038#visual-cells — count both glyph and exhaustion before
+// taking a singleton out of the normal resumable path.
+use super::*;
+use laser_line::{VisualCell, VisualEnd};
+
+const WINDOW: usize = 8;
+
+impl Slot {
+    // The chosen hyphen owns its source even if shaping merged it with
+    // the preceding cluster. Clip on both paths before publishing glyphs.
+    pub(super) fn clip_source(&mut self, p: PreparedRef<'_>, i: usize, hyphen_end: Option<usize>) {
+        if let Some(end) = hyphen_end {
+            let h = p.flow.index(end) - 1;
+            self.source_end = emission::clip(
+                p.flow.cells[i].byte(),
+                p.flow.cells[h].byte(),
+                p.flow.source_start(h),
+                self.source_end,
+            );
+        }
+    }
+}
+
+impl PaintJob {
+    fn visual_cell(
+        &self,
+        p: PreparedRef<'_>,
+        i: usize,
+        next: usize,
+        can_finish: bool,
+    ) -> VisualCell {
+        let slot = &self.slots[i - self.start];
+        let cell = p.flow.cells[i];
+        let edge = self.edge_after(i, next);
+        let (left, right) = p.edge_width_at(i);
+        let text = has_text_range(&p.flow, i, &p.settings);
+        debug_assert_eq!(
+            slot.member.map(|m| self.pieces.index(m.get() - 1)),
+            p.itemization.context(i)
+        );
+        let single = can_finish && slot.glyphs.len() == 1 && !text && !cell.is_atomic();
+        let hanging = (self.fit_end..self.ink_end).contains(&i)
+            && (cell.ch() == ' ' || cell.is_tab() && p.settings.applies(PlaceRule::TabRange));
+        VisualCell {
+            offset: self.ascent
+                + self
+                    .alignment
+                    .as_ref()
+                    .map_or(0., |a| a.offset(slot.attachment)),
+            before: slot.visual_edges[0],
+            after: slot.visual_edges[1],
+            advance: slot.advance,
+            expansion: self.expansion(p, i),
+            left,
+            right,
+            edge: edge.unwrap_or(0.),
+            glyph: if single { slot.glyphs[0].advance } else { 0. },
+            snapped: edge.is_some().into(),
+            hanging: hanging.into(),
+            text: text.into(),
+            atomic: cell.is_atomic().into(),
+            empty: slot.glyphs.is_empty().into(),
+            single: single.into(),
+            boxed: slot.member.is_some().into(),
+        }
+    }
+
+    pub(super) fn start_emit(&mut self, p: PreparedRef<'_>, remaining: &mut usize) {
+        let first = self.visual_cursor;
+        // A later row can reject the whole batch. Advance only a local
+        // cursor until all conversions succeed.
+        let mut next = first;
+        let mut steps = *remaining + 1;
+        // @ref LLP 0038#shared-box-runs — all complete cells share
+        // the same path. A scalar tail may suspend anywhere on it.
+        let slot = &self.slots[self.order.get(first).unwrap() - self.start];
+        let group = slot.member;
+        let depth = usize::from(slot.path_depth);
+        let whole = (1..=super::super::pieces::BOX_WINDOW).contains(&depth);
+        let mut input = [VisualCell::default(); WINDOW];
+        for row in &mut input {
+            let Some(i) = self.order.get(next) else {
+                break;
+            };
+            let member = self.slots[i - self.start].member;
+            if group.is_some() && member != group {
+                break;
+            }
+            next += 1;
+            let complete = match member {
+                Some(_) => group.is_some() && whole && steps >= 3 + depth,
+                None => steps >= 3,
+            };
+            *row = self.visual_cell(p, i, next, complete);
+            steps -= 1;
+            if row.single == 0 {
+                break;
+            }
+            steps -= 2 + depth;
+            if steps == 0 {
+                break;
+            }
+        }
+        let n = next - first;
+        let mut origins = [0; WINDOW];
+        let mut baselines = [0; WINDOW];
+        let mut widths = [0.; WINDOW];
+        let mut starts = [0.; WINDOW];
+        let mut ends = [0.; WINDOW];
+        let [low, high] = self.hanging.unwrap_or_default();
+        let result = laser_line::place_cells(
+            &input[..n],
+            &mut origins[..n],
+            &mut baselines[..n],
+            &mut widths[..n],
+            &mut starts[..n],
+            &mut ends[..n],
+            self.x,
+            self.pen_gap,
+            low,
+            high,
+            self.hanging.is_some(),
+        )
+        .expect("bounded visual rows and separate outputs");
+        assert_eq!(result.valid, 1, "undefined cell position or text range");
+        #[cfg(test)]
+        {
+            self.steps += *remaining - steps;
+            self.justification_corrections +=
+                input[..n].iter().filter(|row| row.snapped != 0).count();
+        }
+        // A later panic can leave the pen ahead of published fragments.
+        // Only a completed window or a successful tail can resume.
+        self.phase = Phase::Publishing;
+        *remaining = steps;
+        self.x = result.x;
+        self.pen_gap = result.gap;
+        self.hanging = (result.hanging != 0).then_some([result.low, result.high]);
+
+        // No outstanding K loans. Each complete singleton releases its
+        // vector in the same credit as the original iterator exhaustion.
+        for j in 0..n {
+            let i = self.order.get(first + j).unwrap();
+            self.visual_cursor = first + j + 1;
+            let baseline = LayoutUnit::from_raw(baselines[j]);
+            let inline = LayoutUnit::from_raw(origins[j]);
+            if input[j].single == 0 {
+                debug_assert_eq!(j + 1, n);
+                self.start_tail(p, i, baseline, inline, &input[j], &result);
+                return;
+            }
+            if let Some(link) = group {
+                let edge = (input[j].snapped != 0).then_some(input[j].edge);
+                self.begin_box(p, i, link, baseline, [starts[j], ends[j]], edge);
+                assert_eq!(self.visit_boxes(p, depth, true), depth);
+                #[cfg(test)]
+                {
+                    self.piece_steps += depth;
+                }
+            }
+            let slot = &mut self.slots[i - self.start];
+            slot.clip_source(p, i, self.hyphen_end);
+            // A trimmed vector can own just one glyph. Keep its buffer
+            // alive through the push, as in the two separate steps.
+            let stored = core::mem::take(&mut slot.glyphs);
+            let mut glyph = stored[0];
+            glyph.advance = widths[j];
+            self.glyphs.push(PlacedGlyph {
+                glyph,
+                source: p.flow.source_start(i)..slot.source_end,
+                font: slot.font,
+                inline,
+                baseline,
+            });
+            drop(stored);
+        }
+        self.phase = Phase::Emit;
+    }
+
+    fn start_tail(
+        &mut self,
+        p: PreparedRef<'_>,
+        i: usize,
+        baseline: LayoutUnit,
+        left: LayoutUnit,
+        row: &VisualCell,
+        result: &VisualEnd,
+    ) {
+        let cell = p.flow.cells[i];
+        if row.atomic != 0 {
+            let a = p.flow.atomic(i).unwrap();
+            self.atomics.push(PlacedAtomic {
+                node: a.node,
+                source: p.flow.source(i),
+                inline: left,
+                top: baseline.sub(a.baseline),
+                size: LayoutSize {
+                    width: a.width,
+                    height: a.height,
+                },
+            });
+        }
+        if row.text != 0 {
+            self.text_ranges.push(PlacedTextRange {
+                byte: cell.byte(),
+                glyphs_before: self.glyphs.len(),
+                gap: LayoutUnit::from_raw(result.text_gap),
+                advance: LayoutUnit::from_raw(result.text_advance),
+                range: LineTextRange {
+                    character: cell.ch(),
+                    source: p.flow.source(i),
+                    position: LayoutPoint {
+                        x: left,
+                        y: baseline,
+                    },
+                    width: LayoutUnit::from_raw(result.text_width),
+                },
+            });
+        }
+        let range_end = (row.snapped != 0).then_some(row.edge);
+        let inline = result.start;
+        let end = result.end;
+        if let Some(link) = self.slots[i - self.start].member {
+            self.begin_box(p, i, link, baseline, [inline, end], range_end);
+        } else {
+            self.emit_glyphs(p, i, baseline, inline, range_end);
+        }
+    }
+
+    fn begin_box(
+        &mut self,
+        p: PreparedRef<'_>,
+        i: usize,
+        link: core::num::NonZeroU32,
+        baseline: LayoutUnit,
+        [inline, end]: [f64; 2],
+        range_end: Option<f64>,
+    ) {
+        let cell = p.flow.cells[i];
+        let member = link.get() - 1;
+        let index = self.pieces.index(member);
+        let extra = self
+            .selection_extension
+            .as_ref()
+            .filter(|(extent, _)| p.flow.source_end(i) == extent.source.end && cell.is_text())
+            .map_or(0., |(extent, _)| extent.advance.to_f64());
+        let bounds = [inline + extra.min(0.), end + extra.max(0.)];
+        self.phase = Phase::EmitBox {
+            cell: i,
+            member,
+            baseline,
+            interval: bounds,
+            inline,
+            content: bounds,
+            visual: self.visual_cursor,
+            up: None,
+            piece_level: self.piece_level(p, i, p.itemization.boxes[index].cells.end),
+            range_end,
+        };
+    }
+}
+
+#[cfg(test)]
+pub(super) mod tests {
+    include!("cells_tests.rs.in");
+}

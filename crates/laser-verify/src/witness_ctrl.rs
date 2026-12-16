@@ -3,6 +3,8 @@
 //!
 //! @ref LLP 0030.000#summary — Step 15.0 witness_ctrl.rs split
 
+use std::collections::BTreeMap;
+
 use laser_ir::*;
 use laser_syntax::{BinOp, ParamMode, Span};
 
@@ -18,7 +20,97 @@ use crate::lean_mask::{
 use crate::octagon::{ClosedOctagon, UnclosedOctagon};
 use crate::witness::{FnWitnessBuilder, LinExprLocal};
 
+// @ref LLP 0034.007#source-contract-verdicts — these are proof candidates,
+// never declarations to trust. The existing Lean call rule checks the entire
+// post-call cut against only the callee goals it has already certified.
+pub(crate) struct ResultHint {
+    result: usize,
+    params: BTreeMap<usize, (usize, ScalarTy)>,
+    goals: Vec<LinIneq>,
+}
+
 impl<'a> FnWitnessBuilder<'a> {
+    // @ref LLP 0043.024#retry-evidence — the shared certificate cites
+    // positions. Both branches or all loop edges still have to prove each
+    // candidate. Keep stronger facts in their original relative order.
+    pub(crate) fn prefer_loop_bounds(&self, facts: &mut Vec<LinIneq>) {
+        if !self.preferred_bounds.is_empty() {
+            facts.retain(|h| !self.preferred_bounds.contains(h));
+            facts.splice(..0, self.preferred_bounds.iter().cloned());
+        }
+    }
+
+    pub(crate) fn result_hint(&self) -> Option<ResultHint> {
+        let result = self.vmap.result_var?;
+        // Fail and tail calls lower to (ret _) and invalidate all return
+        // guarantees. Exclude incomplete control flow and mutable inputs.
+        if self.f.facets.raw || self.f.facets.fail_sum.is_some()
+            || !self.diag_notes.is_empty()
+            || !self.ens_goals.iter().any(|g| g.coeffs.contains_key(&result))
+            || self.ens_certs.is_empty()
+            || self.ens_certs.iter().flatten().any(Option::is_none)
+        {
+            return None;
+        }
+        let mut params = BTreeMap::new();
+        for (i, id) in self.f.params.iter().enumerate() {
+            let local = &self.f.locals[id.0 as usize];
+            if local.mode != ParamMode::In {
+                return None;
+            }
+            if let (Some(&v), Ty::Scalar(ty)) = (self.vmap.local_var.get(id), local.ty) {
+                params.insert(v, (i, ty));
+            } else if let Some(&v) = self.vmap.len_var.get(id) {
+                params.insert(v, (i, ScalarTy::U32));
+            }
+        }
+        if collect_modified_vars(&self.f.body, &self.vmap).iter().any(|v| params.contains_key(v)) {
+            return None;
+        }
+        Some(ResultHint { result, params, goals: self.ens_goals.clone() })
+    }
+
+    // Translate the exact serialized goals in order. A caller and callee
+    // can assign entirely different variable numbers to the same parameter.
+    fn call_facts(
+        &self, hint: &ResultHint, dst: usize, args: &[(ParamMode, PureExpr)], hyps: &[LinIneq],
+    ) -> Option<Vec<LinIneq>> {
+        if args.iter().any(|(mode, a)| *mode != ParamMode::In || self.expr_mentions_var(a, dst)) {
+            return None;
+        }
+        let mut facts = Vec::new();
+        for goal in &hint.goals {
+            let mut terms = Vec::new();
+            let mut rhs = goal.rhs;
+            for (&v, &k) in &goal.coeffs {
+                if v == hint.result {
+                    terms.push((dst, k));
+                    continue;
+                }
+                let &(i, ty) = hint.params.get(&v)?;
+                let (_, arg) = args.get(i)?;
+                let len;
+                let value = match arg {
+                    PureExpr::Local(id, _, span) if self.vmap.len_var.contains_key(id) => {
+                        len = PureExpr::SliceLen { slice: *id, span: *span };
+                        &len
+                    }
+                    other => other,
+                };
+                if !self.expr_value_fits_ty(hyps, ty, value) {
+                    return None;
+                }
+                let actual = self.linearize_exact(value)?;
+                rhs = rhs.checked_sub(k.checked_mul(actual.c)?)?;
+                for (var, coef) in actual.terms {
+                    terms.push((var, k.checked_mul(coef)?));
+                }
+            }
+            facts.push(LinIneq::from_terms(terms, rhs));
+        }
+        Some(facts)
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn ser_for_counted(
         &mut self,
@@ -37,6 +129,45 @@ impl<'a> FnWitnessBuilder<'a> {
         self.needs_full_ranges = true;
         let (iv_v, iv_tracked) = self.resolve_iv_var(iv);
         let iv_ty = match self.f.locals[iv.0 as usize].ty { Ty::Scalar(sc) => sc, _ => ScalarTy::U32 };
+        // @ref LLP 0043.023#selective-retry — mirror the direct range
+        // test at loop entry, before assignment to the new binder.
+        let endpoint = match end {
+            PureExpr::Local(id, ..) => Some((*id, "")),
+            PureExpr::SliceLen { slice, .. } => Some((*slice, ".len")),
+            PureExpr::ContainerLen { container, .. } => Some((*container, ".len")),
+            _ => None,
+        };
+        // @ref LLP 0043.029.001#ambiguous-replies — these untracked
+        // endpoints serialize as opaque. Even without a checker verdict
+        // we know they cannot meet forCounted's exact endpoint rule.
+        let opaque_end = matches!(end, PureExpr::FieldGet { .. })
+            || (endpoint.is_some() && expr_as_var(end, &self.vmap).is_none());
+        if opaque_end && self.callee_meta.get(&self.f.id).is_some_and(|m| m.k)
+        {
+            self.record_fn_note(
+                span,
+                LeanRejectReason::CutpointFail,
+                "the counted loop endpoint has no tracked proof variable".into(),
+                "Bind the endpoint to a tracked scalar or isolate the loop in a helper.".into(),
+            );
+        }
+        if let Some((id, suffix)) = endpoint
+            && let Some(v) = expr_as_var(end, &self.vmap)
+            && !self.expr_value_fits_ty(hyps, iv_ty, end)
+        {
+            for h in var_range_hyps(v, iv_ty) {
+                if !self.missing_bounds.contains(&h) {
+                    self.missing_bounds.push(h);
+                }
+            }
+            let name = self.vmap.display_name(&self.f.locals[id.0 as usize]);
+            self.record_fn_note(
+                span,
+                LeanRejectReason::CutpointFail,
+                format!("counted loop entry lacks a direct range proof for endpoint `{name}{suffix}`"),
+                "Check the endpoint bounds on each incoming path, including early exits.".into(),
+            );
+        }
         let ss = self.ser_cexpr(start, hyps);
         let es = self.ser_cexpr(end, hyps);
         let hcut = self.alloc_cut();
@@ -55,6 +186,35 @@ impl<'a> FnWitnessBuilder<'a> {
         };
         let mut head_invs = self.extract_cut_invs(&loop_oct);
         let mut prove_entry = Prover::new(&entry_hyps);
+        let mut capacities = Vec::new();
+        self.propose_capacity(&mut capacities, &entry_hyps);
+        let previous = self.preferred_bounds.len();
+        let counter = if iv_tracked && iv_ty == ScalarTy::U32 && !capacities.is_empty() {
+            self.output_bound(iv_v, start, end, body, &capacities, &mut prove_entry)
+        } else {
+            None
+        };
+        // @ref LLP 0043.025.009#revised-limits — an early continue
+        // and a later one must be able to cite the same positions.
+        if let Some((bound, projected)) = &counter {
+            // The first continue can precede any join. The strict loop
+            // guard then has no common position with later jumps. Try
+            // the weaker exit bound at the head as well, by induction.
+            for h in std::iter::once(bound).chain(projected).chain(&capacities) {
+                if !self.preferred_bounds.contains(h) {
+                    self.preferred_bounds.push(h.clone());
+                }
+            }
+        }
+        self.prefer_loop_bounds(&mut head_invs);
+        crate::stride::propose_bounds(&mut head_invs, &entry_hyps);
+        if counter.is_none() {
+            for h in capacities {
+                if !head_invs.contains(&h) {
+                    head_invs.push(h);
+                }
+            }
+        }
         let mut dropped_user_invs = Vec::new();
         let mut user_loop_invs = Vec::new();
         for inv_expr in invariants {
@@ -70,6 +230,21 @@ impl<'a> FnWitnessBuilder<'a> {
             }
         }
         head_invs.retain(|inv| prove_entry.prove(inv).is_some());
+        // @ref LLP 0043.015.001#narrow-the-search — a tighter octagon
+        // bound may itself fail on entry. Preserve the ceiling for a later
+        // loop only as an ordinary candidate, still checked on every edge.
+        for (&id, &v) in &self.vmap.len_var {
+            let bounds = |h: &LinIneq| {
+                h.coeffs.len() == 1 && h.coeffs.get(&v) == Some(&1) && h.rhs <= i128::from(u32::MAX)
+            };
+            if matches!(self.f.locals[id.0 as usize].ty, Ty::Slice { .. })
+                && !loop_oct.is_bottom()
+                && entry_hyps.iter().any(bounds)
+                && !head_invs.iter().any(bounds)
+            {
+                head_invs.push(LinIneq::from_terms([(v, 1)], i128::from(u32::MAX)));
+            }
+        }
         if !dropped_user_invs.is_empty() {
             self.record_fn_note(
                 span,
@@ -92,6 +267,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 }
             }
         }
+        let declared = self.active_user_invs.len();
         let guard_expr = PureExpr::Binary {
             op: BinOp::Lt,
             lhs: Box::new(PureExpr::Local(iv, Ty::Scalar(iv_ty), start.span())),
@@ -101,7 +277,11 @@ impl<'a> FnWitnessBuilder<'a> {
             site_id: 0,
             span: start.span(),
         };
-        let guard_hyps = self.cond_to_hyps(&guard_expr, true);
+        // @ref LLP 0043.022#use-the-serialized-binder — the checker sees
+        // the loop's binder even if ordinary reads of iv are opaque.
+        let binder = LinExprLocal { terms: vec![(iv_v, 1)], c: 0 };
+        let limit = self.linearize_exact(end);
+        let guard = limit.as_ref().map(|e| LinExprLocal::mk_le(&binder, e, -1));
 
         let mut kept_head = head_invs;
         let mut saved_break_hyps = Vec::new();
@@ -112,10 +292,17 @@ impl<'a> FnWitnessBuilder<'a> {
                 self.cut_certs.len(), self.ens_certs.len(), self.wrap_certs.len(),
                 self.diag_notes.len(),
             );
+            let missing = self.missing_bounds.len();
             saved_break_hyps.clear();
             saved_cont_hyps.clear();
             let mut body_hyps = kept_head.clone();
-            body_hyps.extend(guard_hyps.clone());
+            body_hyps.extend(guard.clone());
+            // Forget abandoned trials before serializing the body again.
+            // A join following an increment may need the weaker form.
+            self.active_user_invs.truncate(declared);
+            if let Some((bound, _)) = &counter && kept_head.contains(bound) {
+                self.active_user_invs.push(shift_var_in_ineq(iv_v, -1, bound));
+            }
             let mut body_oct = loop_oct.clone();
             assume_cond(&mut body_oct, &guard_expr, true, &self.vmap);
             let bs = self.ser_stmts_with_exits(
@@ -143,7 +330,12 @@ impl<'a> FnWitnessBuilder<'a> {
             self.site_certs.truncate(sct0); self.cut_certs.truncate(cct0);
             self.ens_certs.truncate(ec0); self.wrap_certs.truncate(wc0);
             self.diag_notes.truncate(dn0);
+            self.missing_bounds.truncate(missing);
             kept_head = next_kept;
+            if counter.is_some() {
+                let proposed = self.preferred_bounds.split_off(previous);
+                self.preferred_bounds.extend(proposed.into_iter().filter(|h| kept_head.contains(h)));
+            }
         };
         self.active_user_invs.truncate(prev_user_invs_len);
         for inv_expr in invariants {
@@ -158,13 +350,17 @@ impl<'a> FnWitnessBuilder<'a> {
                 }
             }
         }
+        self.preferred_bounds.truncate(previous);
+        let projected = counter.and_then(|(bound, exit)| {
+            exit.filter(|h| kept_head.contains(&bound) && !kept_head.contains(h))
+        });
         let mut norm_exit = kept_head.clone();
-        norm_exit.extend(self.cond_to_hyps(&guard_expr, false));
+        norm_exit.extend(limit.as_ref().map(|e| LinExprLocal::mk_le(e, &binder, 0)));
         let mut exit_invs = Vec::new();
         let mut c_exit = Vec::new();
         let mut prove_exit = Prover::new(&norm_exit);
         let mut prove_breaks: Vec<Prover<'_>> = saved_break_hyps.iter().map(|bh| Prover::new(bh)).collect();
-        for inv in &kept_head {
+        for inv in kept_head.iter().chain(&projected) {
             if let Some(pn) = prove_exit.prove(inv) {
                 if prove_breaks.iter_mut().all(|pb| pb.prove(inv).is_some()) {
                     exit_invs.push(inv.clone()); c_exit.push(pn);
@@ -223,6 +419,7 @@ impl<'a> FnWitnessBuilder<'a> {
         self.detect_nonlinear_guard(cond);
         let loop_oct = self.compute_while_head_oct(oct, cond, invariants, body);
         let mut head_invs = self.cut_candidates(&loop_oct);
+        crate::stride::propose_bounds(&mut head_invs, hyps);
         let mut prove_entry = Prover::new(hyps);
         let mut dropped_entry_invs = Vec::new();
         let mut user_loop_invs = Vec::new();
@@ -264,6 +461,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 self.cut_certs.len(), self.ens_certs.len(), self.wrap_certs.len(),
                 self.diag_notes.len(),
             );
+            let missing = self.missing_bounds.len();
             saved_break_hyps.clear();
             saved_cont_hyps.clear();
             cs = self.ser_cond(cond, &kept_head);
@@ -294,6 +492,7 @@ impl<'a> FnWitnessBuilder<'a> {
             self.site_certs.truncate(sct0); self.cut_certs.truncate(cct0);
             self.ens_certs.truncate(ec0); self.wrap_certs.truncate(wc0);
             self.diag_notes.truncate(dn0);
+            self.missing_bounds.truncate(missing);
             kept_head = next_kept;
         };
         self.active_user_invs.truncate(prev_user_invs_len);
@@ -383,19 +582,24 @@ impl<'a> FnWitnessBuilder<'a> {
                 self.ser_cexpr(a, hyps)
             })
             .collect();
-        let mut callee_is_known = self.callee_meta.contains_key(&callee);
+        // @ref LLP 0034.007#source-contract-verdicts — an empty list of
+        // goals can mean an unsupported precondition, not unconditional
+        // permission to call. Keep such a site opaque and runtime checked.
+        // @ref LLP 0043.029.000#cycles — only a previously serialized
+        // K function may be referenced, even with an empty contract.
+        let target = self.callee_meta.get(&callee);
+        let k = target.is_some_and(|m| m.k);
+        let earlier = target.is_some_and(|m| m.earlier(callee, self.f.id));
+        let callee_is_known = earlier && target.is_some_and(|m| m.requires_complete);
+        let mut entry_proved = false;
         let mut missing_call_goal: Option<String> = None;
-        if let Some(meta) = self.callee_meta.get(&callee) {
+        if let Some(meta) = target {
             // Mirror `Checker.lean:358,394-404,540-554` (`substIneq` + `calleeLenParamGoals`):
             // callees with contracts OR constrained container params (`Arena`/`Pool`/`FixedArray`)
             // check argument range hyps in Lean!
             self.needs_full_ranges |= !meta.requires.is_empty()
                 || meta.has_ensures
                 || meta.len_max_by_idx.iter().any(|&(_, ml)| ml < u32::MAX as i128);
-            // Also check that `callee` appears BEFORE `self.f` in topological order!
-            if callee.0 >= self.f.id.0 {
-                callee_is_known = false;
-            }
             let mut req_certs = Vec::new();
             let mut all_ok = true;
             // 1. Prove `calleeLenParamGoals` (for any `maxLen < u32::MAX`) FIRST!
@@ -428,7 +632,10 @@ impl<'a> FnWitnessBuilder<'a> {
             // 2. Prove substituted callee `requires:`!
             for req in &meta.requires {
                 if let Some(sub) = crate::contracts::subst_contract_args(req, &meta.params, args) {
-                    let goals = self.cond_to_hyps(&sub, true);
+                    let Some(goals) = self.contract_goals(&sub, true) else {
+                        all_ok = false;
+                        continue;
+                    };
                     for g in goals {
                         if let Some(pf) = extract_proof_cert(hyps, &g) {
                             req_certs.push(pf);
@@ -444,6 +651,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 }
             }
             if callee_is_known && all_ok {
+                entry_proved = true;
                 self.site_certs.push((sid, req_certs));
                 self.record_site_diag(
                     sid, "call_requires", span, true, None,
@@ -461,18 +669,32 @@ impl<'a> FnWitnessBuilder<'a> {
         }
         if !callee_is_known {
             if callee == self.f.id {
+                let reason = if k { LeanRejectReason::DirectRecursion }
+                    else { LeanRejectReason::RecursiveOrForwardCall };
                 self.record_fn_note(
                     span,
-                    LeanRejectReason::RecursiveOrForwardCall,
+                    reason,
                     format!("function `{}` makes a direct recursive call (rejected fail-closed by Lean acyclic call checker)", self.f.name),
                     "Rewrite recursion as a bounded `for`/`while` loop so Lean can certify sites.".into(),
                 );
                 self.record_site_diag(
-                    sid, "call_requires", span, false, Some(LeanRejectReason::RecursiveOrForwardCall),
+                    sid, "call_requires", span, false, Some(reason),
                     format!("recursive call in `{}` rejected fail-closed by Lean acyclic checker", self.f.name),
                     "Eliminate recursion (use a bounded loop) so Lean can certify this function.".into(),
                 );
-            } else if self.callee_meta.contains_key(&callee) {
+            } else if earlier {
+                self.record_site_diag(
+                    sid, "call_requires", span, false, Some(LeanRejectReason::ConservativeOp),
+                    "callee precondition is outside the exact linear fragment".into(),
+                    "Keep the runtime check or express the precondition as linear comparisons.".into(),
+                );
+            } else if k {
+                self.record_site_diag(
+                    sid, "call_requires", span, false, Some(LeanRejectReason::CallCycle),
+                    format!("call from `{}` to function {} stays checked inside a mutual cycle", self.f.name, callee.0),
+                    "Keep the runtime check or break the mutual call cycle.".into(),
+                );
+            } else if target.is_some() {
                 self.record_site_diag(
                     sid, "call_requires", span, false, Some(LeanRejectReason::RecursiveOrForwardCall),
                     "forward intra-module call (callee declared after caller) is conservative in Lean topological order".into(),
@@ -543,11 +765,24 @@ impl<'a> FnWitnessBuilder<'a> {
                 "_".into()
             }
         } else { "_".into() };
+        if entry_proved {
+            if let (Some(&dv), Some(hint)) = (
+                dst.and_then(|id| self.vmap.local_var.get(&id)),
+                self.callee_meta[&callee].result_hint.as_ref(),
+            ) {
+                if let Some(facts) = self.call_facts(hint, dv, args, &after_hyps) {
+                    after_hyps.extend(facts);
+                }
+            }
+        }
         let post_certs = self.prove_goals(&after_hyps, &after_hyps);
         self.cutpoints.push((pcut, after_hyps.clone()));
         self.cut_certs.push(((pcut, 0), post_certs));
         *hyps = after_hyps;
         if callee_is_known {
+            if k && let Some(site) = self.diag_sites.get_mut(&sid) {
+                site.callee = Some(callee.0);
+            }
             out.push(format!(
                 "(call {sid} {} ({}) {dst_s} ({}) {pcut})",
                 callee.0,
@@ -564,7 +799,7 @@ impl<'a> FnWitnessBuilder<'a> {
                 havocs.join(" ")
             ));
         } else {
-            // Cross-module / forward callee: emit unprovable conservative check at `sid`
+            // Opaque boundary: emit unprovable conservative check at `sid`
             // + evaluate args + havoc dst/mut vars!
             out.push(format!("(chk {sid} (opaque u32) 1 0 false)"));
             for (_, a) in args {
@@ -575,7 +810,7 @@ impl<'a> FnWitnessBuilder<'a> {
             }
         }
         if let Some(d) = dst {
-            if let (Ty::FixedArray { len, .. }, Some(&dlv)) =
+            if let (Ty::FixedArray { len, .. } | Ty::FixedRows { len, .. }, Some(&dlv)) =
                 (self.f.locals[d.0 as usize].ty, self.vmap.len_var.get(&d))
             {
                 out.push(format!("(flen {dlv} {len})"));

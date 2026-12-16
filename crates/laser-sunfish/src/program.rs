@@ -15,7 +15,7 @@ use std::thread;
 use laser_ir::{IrModule, ProgramIr};
 use laser_verify::LeanCheckMask;
 
-use crate::{blake3_hex, BuildArtifact, BuildPolicy, CachePartition, SunfishCache};
+use crate::{blake3_hex, BuildArtifact, BuildPolicy, CachePartition, Replayed, SunfishCache};
 
 pub(crate) struct ModuleInputs {
     pub(crate) interface: String,
@@ -27,9 +27,14 @@ pub(crate) fn interfaces(program: &ProgramIr) -> Result<Vec<ModuleInputs>, Strin
     if program.modules.len() != program.direct_deps.len() {
         return Err("missing module dependency list".into());
     }
+    let k = !program.k_sources.is_empty();
+    if k && (program.has_errors() || program.k_sources.len() != program.modules.len()) {
+        return Err("expected an error-free native K graph".into());
+    }
     let mut known = BTreeMap::<String, String>::new();
     let mut inputs = Vec::with_capacity(program.modules.len());
     for (m, imports) in program.modules.iter().zip(&program.direct_deps) {
+        m.validate_record_slots()?;
         let mut deps = Vec::with_capacity(imports.len());
         for name in imports {
             let hash = known
@@ -39,6 +44,16 @@ pub(crate) fn interfaces(program: &ProgramIr) -> Result<Vec<ModuleInputs>, Strin
         }
         deps.sort();
         deps.dedup();
+        if k {
+            // @ref LLP 0034.004#native-k-modules — a language dependency
+            // cannot collide with an import. Include it even for leaf objects.
+            deps.push(("@language".into(), "native-k-v1".into()));
+            if let Some(d) = laser_verify::audit_spec_vacuity(m).first() {
+                let line = program.k_sources.get(&m.name).and_then(|map| map.origin(d.span))
+                    .map_or(0, |o| o.line);
+                return Err(format!("{}.lsrk: K line {line}: [{}] {}", m.name, d.code, d.message));
+            }
+        }
         let interface = blake3_hex(&SunfishCache::compute_lsri_bytes(m));
         if known.insert(m.name.clone(), interface.clone()).is_some() {
             return Err(format!("duplicate module `{}`", m.name));
@@ -95,6 +110,27 @@ pub(crate) fn run_jobs<I: Send, O: Send>(
         .collect()
 }
 
+// The opt-in Tier-1 path also checks K provider promises on object hits.
+fn check_tier1_contracts(module: &IrModule) -> Result<(), String> {
+    if module.functions.iter().all(|f| f.ensures.is_empty() && f.certify.is_empty()) {
+        return Ok(());
+    }
+    let report = laser_verify::verify_module(&mut module.clone());
+    if !report.certify_ok {
+        return Err(format!("{}.lsrk: Tier-1 certify gate failed", module.name));
+    }
+    for (fi, f) in module.functions.iter().enumerate() {
+        for i in 0..f.ensures.len() {
+            if report.functions.get(fi).and_then(|r| r.ensures_verdicts.get(i))
+                != Some(&laser_verify::ClauseVerdict::Proved)
+            {
+                return Err(format!("{}.lsrk: {} failed ensures #{}", module.name, f.name, i + 1));
+            }
+        }
+    }
+    Ok(())
+}
+
 impl SunfishCache {
     fn build_modules<T: Send>(
         &self,
@@ -102,15 +138,26 @@ impl SunfishCache {
         extract_hashes: impl Fn(&T) -> (String, String),
         build: impl Fn(&mut IrModule, &[(String, String)]) -> Result<T, String> + Sync,
     ) -> Result<Vec<T>, String> {
+        self.with_interfaces(program, extract_hashes, |modules, inputs| {
+            let jobs = modules.iter_mut().zip(inputs).collect();
+            run_jobs(jobs, parallelism(), |(module, input)| {
+                build(module, &input.deps)
+            })
+        })
+    }
+
+    fn with_interfaces<T>(
+        &self,
+        program: &mut ProgramIr,
+        extract_hashes: impl Fn(&T) -> (String, String),
+        build: impl FnOnce(&mut [IrModule], &[ModuleInputs]) -> Result<Vec<T>, String>,
+    ) -> Result<Vec<T>, String> {
         let inputs = interfaces(program)?;
         let mut protected = BTreeSet::new();
         for inp in &inputs {
             protected.insert(inp.interface.clone());
         }
-        let jobs: Vec<_> = program.modules.iter_mut().zip(inputs).collect();
-        let results = run_jobs(jobs, parallelism(), |(module, input)| {
-            build(module, &input.deps)
-        });
+        let results = build(&mut program.modules, &inputs);
         if let Ok(ref items) = results {
             for item in items {
                 let (lsri_h, obj_h) = extract_hashes(item);
@@ -141,16 +188,31 @@ impl SunfishCache {
         sanitize: bool,
         symbol_prefix: &str,
     ) -> Result<Vec<BuildArtifact>, String> {
+        self.build_program_with_prefix_and_policy(
+            program, opt_flag, sanitize, symbol_prefix, BuildPolicy::default(),
+        )
+    }
+
+    pub fn build_program_with_prefix_and_policy(
+        &self,
+        program: &mut ProgramIr,
+        opt_flag: &str,
+        sanitize: bool,
+        symbol_prefix: &str,
+        policy: BuildPolicy,
+    ) -> Result<Vec<BuildArtifact>, String> {
+        let k = !program.k_sources.is_empty();
         self.build_modules(
             program,
             |a: &BuildArtifact| (a.lsri_hash.clone(), a.obj_hash.clone()),
             |m, deps| {
+                if k { check_tier1_contracts(m)?; }
                 self.build_object_no_evict(
                     m,
                     deps,
                     opt_flag,
                     sanitize,
-                    BuildPolicy::default(),
+                    policy,
                     symbol_prefix,
                 )
             },
@@ -167,6 +229,41 @@ impl SunfishCache {
         lean_bin: &Path,
         symbol_prefix: &str,
     ) -> Result<Vec<(BuildArtifact, LeanCheckMask)>, String> {
+        self.build_program_lean_with_prefix_and_policy(
+            program, opt_flag, sanitize, lean_bin, symbol_prefix, BuildPolicy::default(),
+        )
+    }
+
+    /// @ref LLP 0034.004#native-k-modules — check the same interfaces and
+    /// witnesses as a native executable, without looking up or emitting objects.
+    pub fn check_program_lean(
+        &self,
+        program: &mut ProgramIr,
+        bin: &Path,
+    ) -> Result<Vec<LeanCheckMask>, String> {
+        let k = !program.k_sources.is_empty();
+        let inputs = interfaces(program)?;
+        let jobs = program.modules.iter_mut().zip(&inputs).collect();
+        let result = run_jobs(jobs, parallelism(), |(m, input)| {
+            let (_, request, clauses) = self.prepare_replay(m, &input.deps, k)?;
+            let mask = laser_verify::run_lean_check(bin, &request.path, request.total_sites, None)?;
+            Self::apply_replay(m, &mask, BuildPolicy::default(), clauses)?;
+            Ok(mask)
+        });
+        self.enforce_lru_budget(CachePartition::Core)?;
+        result
+    }
+
+    pub fn build_program_lean_with_prefix_and_policy(
+        &self,
+        program: &mut ProgramIr,
+        opt_flag: &str,
+        sanitize: bool,
+        lean_bin: &Path,
+        symbol_prefix: &str,
+        policy: BuildPolicy,
+    ) -> Result<Vec<(BuildArtifact, LeanCheckMask)>, String> {
+        let k = !program.k_sources.is_empty();
         self.build_modules(
             program,
             |(a, _): &(BuildArtifact, LeanCheckMask)| (a.lsri_hash.clone(), a.obj_hash.clone()),
@@ -177,12 +274,120 @@ impl SunfishCache {
                     opt_flag,
                     sanitize,
                     lean_bin,
-                    BuildPolicy::default(),
+                    policy,
                     false,
                     symbol_prefix,
+                    k,
+                    None,
                 )
             },
         )
+    }
+
+    /// @ref LLP 0034.004#bounded-replay — opt-in transport for multi-module builds.
+    /// Keep replay and object work in separate phases. No object hit is consumed or
+    /// trace published until the entire program has passed the usual replay gates.
+    pub fn build_program_lean_batched(
+        &self,
+        program: &mut ProgramIr,
+        opt_flag: &str,
+        sanitize: bool,
+        lean_bin: &Path,
+        symbol_prefix: &str,
+        policy: BuildPolicy,
+    ) -> Result<Vec<(BuildArtifact, LeanCheckMask)>, String> {
+        self.build_program_lean_with_replay(
+            program, opt_flag, sanitize, lean_bin, symbol_prefix, policy, Some(8),
+        )
+    }
+
+    // @ref LLP 0034.004#parallel-source-processing — the explicit budget
+    // applies only to independent proof batches. Keep the same group
+    // boundaries, object pool, error ordering and post-join cache sweep.
+    pub const MAX_REPLAY_WORKERS: usize = 24;
+
+    pub fn build_program_lean_with_replay(
+        &self,
+        program: &mut ProgramIr,
+        opt_flag: &str,
+        sanitize: bool,
+        lean_bin: &Path,
+        symbol_prefix: &str,
+        policy: BuildPolicy,
+        batch_workers: Option<usize>,
+    ) -> Result<Vec<(BuildArtifact, LeanCheckMask)>, String> {
+        let Some(limit) = batch_workers else {
+            return self.build_program_lean_with_prefix_and_policy(
+                program, opt_flag, sanitize, lean_bin, symbol_prefix, policy,
+            );
+        };
+        if !(1..=Self::MAX_REPLAY_WORKERS).contains(&limit) {
+            return Err(format!("expected 1 to {} Lean replay workers", Self::MAX_REPLAY_WORKERS));
+        }
+        let replay_workers = thread::available_parallelism().map_or(1, usize::from).min(limit);
+        let k = !program.k_sources.is_empty();
+        self.with_interfaces(
+            program,
+            |(a, _): &(BuildArtifact, LeanCheckMask)| (a.lsri_hash.clone(), a.obj_hash.clone()),
+            |modules, inputs| {
+                let workers = parallelism();
+                let width = (modules.len() / workers).clamp(2, 8);
+                let groups = modules
+                    .chunks_mut(width)
+                    .zip(inputs.chunks(width))
+                    .collect();
+                let checked = run_jobs(groups, replay_workers, |(group, deps)| {
+                    self.replay_group(group, deps, lean_bin, policy, k)
+                })?;
+                let jobs = checked.into_iter().flatten().collect();
+                run_jobs(jobs, workers, |replay| {
+                    self.replayed_object(replay, opt_flag, sanitize, policy, false, symbol_prefix)
+                })
+            },
+        )
+    }
+
+    fn replay_group<'a>(
+        &self,
+        modules: &'a mut [IrModule],
+        inputs: &'a [ModuleInputs],
+        lean_bin: &Path,
+        policy: BuildPolicy,
+        k: bool,
+    ) -> Result<Vec<Replayed<'a>>, String> {
+        let mut checked = Vec::with_capacity(modules.len());
+        let mut jobs = modules.iter_mut().zip(inputs).peekable();
+        while jobs.peek().is_some() {
+            let mut batch = Vec::new();
+            let mut pending = Vec::new();
+            let mut bytes = 0;
+            for (module, input) in jobs.by_ref() {
+                let (lsri_hash, request, clauses) = self.prepare_replay(module, &input.deps, k)?;
+                bytes += request.witness.len();
+                batch.push(request);
+                pending.push((module, &input.deps, lsri_hash, clauses));
+                // Release witness strings after roughly 1 MiB plus at most one module.
+                if bytes >= 1 << 20 {
+                    break;
+                }
+            }
+            let masks = laser_verify::lean_mask::run_lean_batch(lean_bin, &batch).map_err(|e| {
+                let names: Vec<_> = pending.iter().map(|(m, ..)| m.name.as_str()).collect();
+                format!("Lean batch [{}]: {e}", names.join(", "))
+            })?;
+            for ((module, deps, lsri_hash, clauses), mask) in pending.into_iter().zip(masks) {
+                let certify_ok = Self::apply_replay(module, &mask, policy, clauses)
+                    .map_err(|e| format!("{}: {e}", module.name))?;
+                checked.push(Replayed {
+                    module,
+                    deps,
+                    lsri_hash,
+                    mask,
+                    certify_ok,
+                });
+            }
+        }
+        Ok(checked)
     }
 }
 
@@ -192,6 +397,77 @@ mod tests {
     use laser_ir::{elaborate_program, elaborate_source};
     use std::fs;
     use std::path::PathBuf;
+
+    #[test]
+    fn batch_matches_individual_masks_and_never_reuses_a_prior_verdict() {
+        let dir = std::env::temp_dir().join(format!("sunfish batch {}", crate::now_nanos()));
+        let checker = laser_verify::find_lean_check_bin().unwrap();
+        let cache = SunfishCache::open_at(dir.clone(), 64 << 20).unwrap();
+        // Same shape and same local site numbers, different proof results.
+        let program = |certify: bool| {
+            let mut sources = BTreeMap::new();
+            for i in 0..9 {
+                let check = if i % 2 == 0 {
+                    "if b.len > 0 { return b.at(0) } return 0"
+                } else {
+                    "return b.at(0)"
+                };
+                let contract = if i == 7 && certify {
+                    "  certify: no_trap\n"
+                } else {
+                    ""
+                };
+                sources.insert(format!("m{i}"), format!(
+                    "pub fn read_{i}(in b: Slice[u8]) -> u8\n  facets: no_gc\n{contract}{{\n  {check}\n}}\n"
+                ));
+            }
+            let prog = elaborate_program(&sources);
+            assert!(!prog.has_errors(), "{:?}", prog.diagnostics);
+            prog
+        };
+        let default = BuildPolicy::default();
+        let batch = |certify, policy, bin: &Path| {
+            cache.build_program_lean_batched(
+                &mut program(certify),
+                "-O0",
+                false,
+                bin,
+                "test_",
+                policy,
+            )
+        };
+        let err = batch(true, default, &checker).unwrap_err();
+        assert!(err.contains("m7") && err.contains("certify"), "{err}");
+        assert_eq!(fs::read_dir(dir.join("traces")).unwrap().count(), 0);
+        let cold = batch(false, default, &checker).unwrap();
+        assert_eq!(cold.len(), 9);
+        assert!(cold.iter().all(|(a, _)| !a.cache_hit));
+        assert_ne!(cold[0].1.approved_sites, cold[1].1.approved_sites);
+        let reference = cache
+            .build_program_lean_with_prefix(&mut program(false), "-O0", false, &checker, "test_")
+            .unwrap();
+        assert_eq!(reference.len(), cold.len());
+        for ((a, ma), (b, mb)) in cold.iter().zip(&reference) {
+            assert!(b.cache_hit);
+            assert_eq!(a.module_name, b.module_name);
+            assert_eq!(a.ir_hash, b.ir_hash);
+            assert_eq!(a.obj_hash, b.obj_hash);
+            assert_eq!(ma, mb);
+        }
+        assert!(batch(false, default, &dir.join("missing")).is_err());
+        let permissive = BuildPolicy {
+            allow_residuals: true,
+            ..default
+        };
+        for hit in [false, true] {
+            let allowed = batch(true, permissive, &checker).unwrap();
+            let (a, _) = allowed.iter().find(|(a, _)| a.module_name == "m7").unwrap();
+            assert!(!a.certify_ok);
+            assert_eq!(a.cache_hit, hit);
+        }
+        assert!(batch(true, default, &checker).unwrap_err().contains("m7"));
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn step_110_completion_order_cannot_reorder_modules_or_errors() {

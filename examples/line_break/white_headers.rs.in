@@ -1,0 +1,93 @@
+// @ref LLP 0038#borrowing-item-groups — one existing part at a time.
+// Bytes bound scalar charges from above. Admit only complete items
+// that fit before the next suspension, even for all-ASCII text.
+fn gather_group(
+    job: &mut WhiteGather,
+    raw: &mut Vec<WhiteRow>,
+    atoms: &mut Vec<(u32, AtomicCell)>,
+    text: &str,
+    items: &[Item],
+    styles: &[TextStyle],
+    places: bool,
+    credit: usize,
+) -> Option<(usize, usize)> {
+    use laser_line::WhiteHeader;
+    let first = items.first()?.bytes.start;
+    let mut headers = [WhiteHeader::default(); WS_BATCH as usize];
+    let mut used = 0;
+    let mut len = 0;
+    for (item, head) in items.iter().zip(&mut headers) {
+        debug_assert_eq!(item.bytes.start, first + len);
+        let end = item.bytes.end - first;
+        if item.bytes.is_empty() || end > WS_BATCH as usize || end + used + 1 > credit {
+            break;
+        }
+        // Keep box ordering and deferred style or source errors on
+        // the original path. An explicit control need not be a bidi scalar.
+        let tag = item.kind.cell_tag() as u32;
+        if item.style > u32::MAX as usize
+            || item.source.start > u32::MAX as usize
+            || item.source.end > u32::MAX as usize
+        {
+            break;
+        }
+        debug_assert!(text.is_char_boundary(item.bytes.end));
+        debug_assert!(tag != 0 || item.source.len() == item.bytes.len());
+        let Some(style) = styles.get(item.style) else {
+            break;
+        };
+        *head = WhiteHeader {
+            end: end as u32,
+            tag,
+            mode: space_mode(style),
+        };
+        len = end;
+        used += 1;
+    }
+    if used < 2 {
+        return None;
+    }
+    let input = &text[first..first + len];
+    let headers = &headers[..used];
+    let mut words = [0; WS_BATCH as usize];
+    let count = laser_line::white_headers(job, input.as_bytes(), headers, places, &mut words[..len])
+        .expect("item group") as usize;
+    assert!(count >= used && count <= len);
+    let mut part = 0;
+    let mut start = 0;
+    for &word in &words[..count] {
+        let end = (word >> 32) as usize;
+        let header = headers[part];
+        assert!(start < end && end <= header.end as usize);
+        let item = &items[part];
+        let span = if header.tag == 0 {
+            let base = item.source.start;
+            let before = item.bytes.start - first;
+            base + (start - before)..base + (end - before)
+        } else {
+            item.source.clone()
+        };
+        if header.tag >= WS_ATOM {
+            // One object replacement character per atomic item. An
+            // inline box with an atom cannot fold to an empty leaf.
+            assert_eq!(end, header.end as usize);
+            atoms.push((
+                raw.len() as u32,
+                item.kind.atomic_payload().expect("atomic item"),
+            ));
+        }
+        raw.push(WhiteRow {
+            lo: span.start as u64,
+            hi: span.end as u64,
+            style: item.style as u64,
+            word: word as u32,
+            mode: header.mode,
+        });
+        if end == header.end as usize {
+            part += 1;
+        }
+        start = end;
+    }
+    assert_eq!(part, used);
+    Some((used, used + count))
+}

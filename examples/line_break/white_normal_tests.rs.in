@@ -1,0 +1,349 @@
+use alloc::{borrow::Cow, string::String};
+
+fn check(text: &str) {
+    let reference = reference_normal(text);
+    let native = normal_native(text, u32::MAX).expect("unexpected fallback");
+    assert_eq!(native, reference, "{text:?}");
+    assert_eq!(collapse_normal(text), native);
+    assert_eq!(
+        matches!(reference, Cow::Borrowed(_)),
+        matches!(native, Cow::Borrowed(_))
+    );
+    if let Cow::Borrowed(s) = native {
+        assert!(core::ptr::eq(text, s));
+    }
+    let again = normal_native(native.as_ref(), u32::MAX).unwrap();
+    assert!(matches!(again, Cow::Borrowed(s) if core::ptr::eq(native.as_ref(),s)));
+    let mut scratch = alloc::vec![0xa5; text.len() + 2];
+    let result = laser_line::normal_write(text.as_bytes(), &mut scratch[1..]).unwrap();
+    let count = result.count as usize;
+    assert!(result.ok && count <= text.len());
+    assert_eq!(&scratch[1..1 + count], reference.as_bytes());
+    assert_eq!(scratch[0], 0xa5);
+    assert!(scratch[1 + count..].iter().all(|&b| b == 0xa5));
+}
+
+#[test]
+fn short_combinations() {
+    fn visit(s: &mut String, remaining: usize) {
+        check(s);
+        if remaining > 0 {
+            let n = s.len();
+            for ch in "a \r\n\t\u{61c}\u{2068}\u{200b}\u{b}🦉".chars() {
+                s.push(ch);
+                visit(s, remaining - 1);
+                s.truncate(n);
+            }
+        }
+    }
+    visit(&mut String::new(), 5);
+}
+
+#[test]
+fn every_scalar_and_control_edges() {
+    let mut all = String::new();
+    for ch in (0..=0x10ffff).filter_map(char::from_u32) {
+        all.push(ch);
+        if ch as u32 % 257 == 0 {
+            all.push_str(" \r\u{202c}\n\u{200b} \u{61c}\t");
+        }
+    }
+    check(&all);
+    for c in "\u{202a}\u{202b}\u{202c}\u{202d}\u{202e}\u{2066}\u{2067}\u{2068}\u{2069}\u{200e}\u{200f}\u{61c}".chars() {
+        for edge in ["", " ", "\r\n", "\u{200b}", "a", "\u{a0}", "\u{85}", "\u{2029}"] {
+            check(&alloc::format!("{c}{edge}{c} \n{c}\r {c}{edge}{c}"));
+            check(&alloc::format!("a {c}{c}{edge}b"));
+        }
+    }
+    check(&" \t\u{61c}\u{2066}\r\n".repeat(65537));
+    check(&"東京\u{200b} 💼".repeat(65537));
+}
+
+#[test]
+fn capacity_and_width() {
+    for text in ["x", "  \r\n ", "X\u{200f}\tY", "a\u{2067} b"] {
+        let mut dst = alloc::vec![0xa5; text.len() - 1];
+        let result = laser_line::normal_write(text.as_bytes(), &mut dst).unwrap();
+        assert!(!result.ok && result.count == 0);
+        assert!(dst.iter().all(|&b| b == 0xa5));
+        assert!(normal_native(text, dst.len() as u32).is_none());
+        assert_eq!(
+            normal_native(text, text.len() as u32).unwrap(),
+            reference_normal(text)
+        );
+    }
+}
+
+#[test]
+fn transparent_boundaries() {
+    let plain = "a \u{2065} b";
+    assert!(matches!(collapse_normal(plain),Cow::Borrowed(s) if core::ptr::eq(plain,s)));
+    assert_eq!(collapse_normal("a \u{2066} b"), "a \u{2066}b");
+    assert_eq!(
+        collapse_normal("a \u{2066}\r\n\u{200b}b"),
+        "a\u{2066}\u{200b}b"
+    );
+
+    // Give each scalar a fresh clean decision. A single aggregate can
+    // take the dirty exit before reaching most of the code points.
+    let mut input = String::from("a ");
+    for ch in (0..=0x10ffff).filter_map(char::from_u32) {
+        input.truncate(2);
+        input.push(ch);
+        input.push_str(" b");
+        check(&input);
+    }
+}
+
+#[test]
+fn long_combinations() {
+    let alphabet = [
+        ' ', '\t', '\n', '\r', '\u{61c}', '\u{2065}', '\u{2066}', '\u{200e}', '\u{200b}',
+        '\u{2029}', '\0', 'é', 'a', '字', '🦉',
+    ];
+    let mut seed = 0xb1d1_2026_u32;
+    for length in 1..=2048 {
+        let mut text = String::new();
+        for _ in 0..length {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            text.push(alphabet[(seed >> 16) as usize % alphabet.len()]);
+        }
+        check(&text);
+    }
+}
+
+// @ref LLP 0038#reusing-title-text — compare the cuts independently
+// of the Rust threshold, native writer and fallback.
+fn check_window(text: &str) -> (usize, usize) {
+    let bounds = laser_line::normal_window(text.as_bytes()).unwrap();
+    let start = bounds.begin as usize;
+    let end = bounds.stop as usize;
+    let middle = &text[start..end];
+    let clean = |s: &str| s.bytes().all(|b| (32..128).contains(&b)) && !s.contains("  ");
+    assert!(clean(&text[..start]) && clean(&text[end..]));
+    if start != 0 {
+        assert!(!text.starts_with(' '));
+        assert!((33..128).contains(&text.as_bytes()[start]));
+    }
+    if end != text.len() {
+        assert!(!text.ends_with(' '));
+        assert!((33..128).contains(&text.as_bytes()[end - 1]));
+    }
+    let expected = reference_normal(text);
+    let part = reference_normal(middle);
+    assert_eq!(
+        matches!(expected, Cow::Borrowed(_)),
+        matches!(part, Cow::Borrowed(_))
+    );
+    assert_eq!(
+        expected,
+        alloc::format!("{}{}{}", &text[..start], part, &text[end..])
+    );
+    check(text);
+    (start, end)
+}
+
+#[test]
+fn both_cuts_keep_their_context() {
+    for n in 0..=96 {
+        for ch in [
+            "", " ", "  ", "\t", "\r\n", "\u{a0}", "\u{2066}", "\u{200b}", " a", "a ",
+        ] {
+            check_window(&alloc::format!("{}{ch}", "x".repeat(n)));
+            check_window(&alloc::format!("{ch}{}", "x".repeat(n)));
+        }
+    }
+    for a in 31..=48 {
+        for b in 31..=48 {
+            for left in ["x", " ", " x", "x "] {
+                for right in ["y", " ", " y", "y "] {
+                    for mid in [
+                        "a",
+                        "  ",
+                        "\t",
+                        "\r\n",
+                        "\u{200e} \u{2067} \u{61c}",
+                        "\u{200b}\r\u{2068}",
+                        "\u{2067}\n\u{200b}",
+                        "🦉",
+                        "\u{2029}",
+                    ] {
+                        check_window(&alloc::format!(
+                            "{}{left}{mid}{right}{}",
+                            "x".repeat(a),
+                            "y".repeat(b)
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    let (start, end) = check_window(&alloc::format!(
+        "{}\t{}",
+        "x".repeat(2048),
+        "y".repeat(2048)
+    ));
+    assert!(start >= 2030 && end <= 2067);
+    let (start, end) = check_window(&("x".repeat(4096) + " "));
+    assert!(start >= 4078 && end == 4097);
+}
+
+#[test]
+fn adjacent_spaces_in_every_lane() {
+    for i in 0..=96 {
+        for (first, second) in [(32, 32), (9, 32), (32, 13), (127, 32), (0, 11), (31, 32)] {
+            let mut bytes = [b'x'; 98];
+            bytes[i] = first;
+            bytes[i + 1] = second;
+            check_window(core::str::from_utf8(&bytes).unwrap());
+        }
+    }
+}
+
+#[test]
+fn guard_characters_and_long_transparent_runs() {
+    let marks = "\u{2067}\u{061c}".repeat(17);
+    for l in 32..48 {
+        for r in 32..48 {
+            let p = "x".repeat(l);
+            let q = "y".repeat(r);
+            check_window(&alloc::format!("{p} \u{2067}\r\u{200b} {q}"));
+            check_window(&alloc::format!("{p} {marks}\r\n{marks}\u{200b} {q}"));
+            check_window(&alloc::format!("{p}\u{200b}{marks} \r{marks}\n {q}"));
+            check_window(&alloc::format!("{p}\u{7f} \u{200e}\t \u{7f}{q}"));
+        }
+    }
+    for n in [1, 61, 62, 63] {
+        let middle = "\t".repeat(n);
+        let s = alloc::format!("{}{middle}{}", "a".repeat(64), "z".repeat(64));
+        let (a, b) = check_window(&s);
+        assert_eq!(b - a, n + 2);
+    }
+}
+
+#[test]
+fn sparse_changes_with_moving_cuts() {
+    // A uniform mix of Unicode scalars rarely leaves a whole ASCII
+    // block intact. Here both cuts must move, for every length mod 16.
+    let mut seed = 0xda7a_0038_u32;
+    let mut next = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        (seed >> 16) as usize
+    };
+    for n in 128..=511 {
+        for _ in 0..16 {
+            let mut bytes = alloc::vec![b'x'; n];
+            for i in (2..n - 2).step_by(3) {
+                if next() % 4 == 0 {
+                    bytes[i] = b' ';
+                }
+            }
+            let a = 20 + next() % (n / 2 - 24);
+            let b = n / 2 + next() % (n / 2 - 24);
+            bytes[a] = b'\t';
+            bytes[b] = b'\r';
+            let marks = ["\u{2067}", "\u{200b}", "\u{61c}", "🦉", "\n"];
+            let mark = marks[next() % marks.len()].as_bytes();
+            bytes[b + 1..b + 1 + mark.len()].copy_from_slice(mark);
+            let text = core::str::from_utf8(&bytes).unwrap();
+            let (l, r) = check_window(text);
+            assert!(0 < l && l < a && b < r && r < n);
+        }
+    }
+}
+
+// @ref LLP 0038#resuming-after-an-edit — compare the split itself
+// independently of both the writer and the public fallback.
+fn check_gaps(text: &str) -> usize {
+    let mut result = String::new();
+    let mut rest = text;
+    let mut splits = 0;
+    loop {
+        let gap = laser_line::normal_gap(rest.as_bytes()).unwrap();
+        let a = gap.begin as usize;
+        let b = gap.stop as usize;
+        if (a, b) == (rest.len(), rest.len()) {
+            result.push_str(&reference_normal(rest));
+            break;
+        }
+        assert!(a > 0 && a < b && b < rest.len());
+        assert!(b - a >= 60);
+        let context = &rest[a - 1..=b];
+        assert!(context.bytes().all(|v| (32..128).contains(&v)));
+        assert!(!context.starts_with(' ') && !context.ends_with(' '));
+        assert!(!context.contains("  "));
+        result.push_str(&reference_normal(&rest[..a]));
+        result.push_str(&rest[a..b]);
+        rest = &rest[b..];
+        splits += 1;
+    }
+    assert_eq!(result, reference_normal(text));
+    check(text);
+    splits
+}
+
+#[test]
+fn gap_edges_and_anchors() {
+    for n in 0..=160 {
+        let text = "x".repeat(n);
+        assert_eq!(check_gaps(&text), usize::from(n >= 128));
+    }
+    for left in 0..16 {
+        for right in 0..16 {
+            let x = "x".repeat(left);
+            let y = "y".repeat(right);
+            for marker in ["\t", "  ", "\r\n", " \u{2067}\r\u{200b}", "\u{61c}\n", "字"] {
+                for n in [31, 32, 33, 40, 64, 97] {
+                    for gap in ["z ".repeat(n), " z".repeat(n)] {
+                        check_gaps(&alloc::format!(
+                            "x{x}{marker}{gap}{marker}{y} \u{2069}  end"
+                        ));
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn repeated_gaps_and_dense_tails() {
+    let mut s = String::from("\t");
+    for i in 0..128 {
+        s.push_str(&"a ".repeat(64 + i % 16));
+        s.push_str(if i % 2 == 0 {
+            "\u{61c}\t\u{2069}"
+        } else {
+            "\u{200b}\r\n"
+        });
+    }
+    assert!(check_gaps(&s) >= 120);
+    let wide = " 💡 \t\u{2068}\r\n".repeat(97);
+    for count in [1, 16, 63, 64, 65, 128] {
+        let a = "x".repeat(count);
+        check_gaps(&alloc::format!("{a}{wide}{s}{wide}{s}{a}"));
+    }
+    let spread = "x".repeat(128) + "\t" + &"z".repeat(3840) + "\t" + &"w".repeat(128);
+    assert_eq!(check_gaps(&spread), 3);
+}
+
+#[test]
+fn late_edits_after_clean_gaps() {
+    // Force the borrowed decision to pass through many non-ASCII
+    // regions. A final edit must copy every prior clean piece once.
+    let mut clean = String::from("É");
+    for i in 0..48 {
+        clean.push_str(&"x ".repeat(68 + i % 16));
+        clean.push_str(if i % 2 == 0 { "字" } else { "🦉" });
+        assert!(check_gaps(&clean) > 0);
+        assert!(matches!(normal_native(&clean, u32::MAX),
+            Some(Cow::Borrowed(s)) if core::ptr::eq(s,clean.as_str())));
+        for suffix in ["\tword", "  ", " \u{061c}\r\u{200b}", "\u{200b}\nZ"] {
+            let text = alloc::format!("{clean}{suffix}");
+            check_gaps(&text);
+            assert!(matches!(
+                normal_native(&text, u32::MAX),
+                Some(Cow::Owned(_))
+            ));
+        }
+    }
+}

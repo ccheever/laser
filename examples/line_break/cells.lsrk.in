@@ -1,0 +1,104 @@
+
+// @ref LLP 0038#visual-cells — a slot's measured width may differ
+// from its glyph's advance. Keep the two until the final correction.
+record VisualCell:
+	offset: f64
+	before: f64
+	after: f64
+	advance: f64
+	expansion: f64
+	left: f64
+	right: f64
+	edge: f64
+	glyph: f32
+	snapped: u32
+	hanging: u32
+	text: u32
+	atomic: u32
+	empty: u32
+	single: u32
+	boxed: u32
+
+record VisualEnd:
+	x: f64
+	gap: f64
+	low: f64
+	high: f64
+	start: f64
+	end: f64
+	hanging: u32
+	text_gap: i32
+	text_advance: i32
+	text_width: i32
+	valid: u32
+
+// All but the last cell must be complete singletons. Only the last
+// may produce a text range or suspend for a box or more glyphs.
+// On failure the entire private output window must be discarded.
+// @ref LLP 0038#shared-box-runs — preserve the unrounded bounds
+// of each cell for fragment publication in visual order.
+@export_abi
+fn place_cells(rows: SlabView[VisualCell], edit origins, edit baselines: Slice[i32], edit widths: Slice[f32], edit starts, edit ends: Slice[f64], x, gap, low, high: f64, hanging: bool) -> VisualEnd:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=VisualEnd(x: 0.0, gap: 0.0, low: 0.0, high: 0.0, start: 0.0, end: 0.0, hanging: 0, text_gap: 0, text_advance: 0, text_width: 0, valid: 0)
+	let n=rows.len
+	if n==0 or origins.len!=n or baselines.len!=n or widths.len!=n: return bad
+	if starts.len!=n or ends.len!=n: return bad
+	var pen=x
+	var carry=gap
+	var lo=low
+	var hi=high
+	var active: u32=0
+	if hanging: active=1
+	var start: f64=0.0
+	var end: f64=0.0
+	var text_gap: i32=0
+	var text_advance: i32=0
+	var text_width: i32=0
+	for i in 0..<n:
+		let c=rows.at(i)
+		if i!=n-1 and c.single==0: return bad
+		if c.single!=0 and (c.text!=0 or c.atomic!=0 or c.empty!=0): return bad
+		if c.offset!=c.offset: return bad
+		baselines[i]=raw_trunc(raw: c.offset*64.0)
+		start=pen+c.before
+		let content=c.advance+c.expansion-c.left-c.right
+		end=start+content
+		if c.snapped!=0: end=c.edge
+		// Even a glyphless box publishes both bounds as fragment geometry.
+		if c.boxed!=0 and (start!=start or end!=end): return bad
+		starts[i]=start
+		ends[i]=end
+		if c.hanging!=0:
+			if active==0:
+				lo=start
+				hi=end
+				active=1
+			if start<lo or lo!=lo: lo=start
+			if end>hi or hi!=hi: hi=end
+		var origin: i32=0
+		if c.single!=0 or c.atomic!=0 or c.text!=0:
+			if start!=start: return bad
+			origin=raw_trunc(raw: start*64.0)
+		origins[i]=origin
+		pen=end+c.after
+		var stored=c.glyph
+		if c.text!=0:
+			let delta=carry+c.before
+			if delta!=delta or content!=content or end!=end: return bad
+			text_gap=unit_nearest(px: delta)
+			text_advance=unit_nearest(px: content)
+			text_width=raw_trunc(raw: i32_to_f64(raw_trunc(raw: end*64.0))-i32_to_f64(origin))
+			carry=c.after
+		if c.text==0 and c.empty!=0:
+			carry=carry+(c.before+content+c.after)
+		if c.single!=0:
+			if c.snapped!=0 or c.expansion!=0.0:
+				var limit=start+f32_to_f64(c.glyph)+c.expansion
+				if c.snapped!=0: limit=c.edge
+				if limit!=limit: return bad
+				stored=corrected_advance(limit:, origin:)
+			carry=pen-i32_to_f64(origin)*0.015625-f32_to_f64(stored)
+		widths[i]=stored
+	return VisualEnd(x: pen, gap: carry, low: lo, high: hi, start:, end:, hanging: active, text_gap:, text_advance:, text_width:, valid: 1)

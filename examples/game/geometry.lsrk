@@ -1,0 +1,409 @@
+// @ref LLP 0040.001#geometry — use a typed local for each f32 constant.
+// Preserve the order of the products, including the vector dot's +0.
+record GameV2:
+	x: f32
+	y: f32
+
+record GameV3:
+	x: f32
+	y: f32
+	z: f32
+
+record GameQuat:
+	x: f32
+	y: f32
+	z: f32
+	w: f32
+
+record GamePose:
+	t: GameV3
+	q: GameQuat
+	s: GameV3
+
+@export_abi
+pub fn game_sqrt(x: f32) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	return f32_sqrt(x)
+
+fn finite(x: f32) -> bool:
+	facets no_gc
+	return (f32_to_bits(x)&0x7f800000)!=0x7f800000
+
+fn valid_length(x: f32) -> bool:
+	facets no_gc
+	let zero: f32=0.0
+	return x>zero and finite(x:)
+
+@export_abi
+pub fn game_lerp(a, b, t: f32) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let zero: f32=0.0
+	let one: f32=1.0
+	if t==zero: return a
+	if t==one: return b
+	let far: f32=1.0e38
+	if a<=-far or a>=far or b<=-far or b>=far:
+		let half: f32=0.5
+		let two: f32=2.0
+		let low=a*half
+		return (low+(b*half-low)*t)*two
+	return a+(b-a)*t
+
+fn weight(t: f32) -> u32:
+	facets no_gc
+	let zero: f32=0.0
+	let one: f32=1.0
+	if t>=one: return 256
+	if not (t>zero): return 0
+	let full: f32=256.0
+	let half: f32=0.5
+	return as_u32(f64_to_i32_sat(f32_to_f64(t*full+half)))
+
+@export_abi
+pub fn game_channel(a, b: u8, t: f32) -> u8:
+	facets no_gc
+	certify no_alloc, no_trap
+	let w=weight(t:)
+	let left=as_u32(a)*%(as_u32(256)-%w)
+	let right=as_u32(b)*%w
+	return as_u8((left+%right+%128)>>8)
+
+@export_abi
+pub fn game_colour(a, b: u32, t: f32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let w=weight(t:)
+	var result: u32=0
+	for i in 0..<4:
+		let k=i*%8
+		let left=((a>>k)&255)*%(as_u32(256)-%w)
+		let right=((b>>k)&255)*%w
+		result=result|(((left+%right+%128)>>8)<<k)
+	return result
+
+@export_abi
+pub fn game_v2_add(a, b: GameV2) -> GameV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameV2(x: a.x+b.x, y: a.y+b.y)
+
+@export_abi
+pub fn game_v2_sub(a, b: GameV2) -> GameV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameV2(x: a.x-b.x, y: a.y-b.y)
+
+@export_abi
+pub fn game_v2_mul(a, b: GameV2) -> GameV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameV2(x: a.x*b.x, y: a.y*b.y)
+
+@export_abi
+pub fn game_v2_scale(a: GameV2, k: f32) -> GameV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameV2(x: a.x*k, y: a.y*k)
+
+@export_abi
+pub fn game_v2_div(a: GameV2, k: f32) -> GameV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameV2(x: a.x/k, y: a.y/k)
+
+@export_abi
+pub fn game_v2_neg(a: GameV2) -> GameV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameV2(x: -a.x, y: -a.y)
+
+@export_abi
+pub fn game_v2_lerp(a, b: GameV2, t: f32) -> GameV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameV2(x: game_lerp(a: a.x, b: b.x, t:), y: game_lerp(a: a.y, b: b.y, t:))
+
+@export_abi
+pub fn game_v2_dot(a, b: GameV2) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let zero: f32=0.0
+	return zero+a.x*b.x+a.y*b.y
+
+@export_abi
+pub fn game_v2_length(a: GameV2) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	return game_sqrt(x: game_v2_dot(a:, b: a))
+
+@export_abi
+pub fn game_v2_unit(a: GameV2) -> GameV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	let k=game_v2_length(a:)
+	if valid_length(x: k): return game_v2_div(a:, k:)
+	let zero: f32=0.0
+	return GameV2(x: zero, y: zero)
+
+@export_abi
+pub fn game_v3_add(a, b: GameV3) -> GameV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameV3(x: a.x+b.x, y: a.y+b.y, z: a.z+b.z)
+
+@export_abi
+pub fn game_v3_sub(a, b: GameV3) -> GameV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameV3(x: a.x-b.x, y: a.y-b.y, z: a.z-b.z)
+
+@export_abi
+pub fn game_v3_mul(a, b: GameV3) -> GameV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameV3(x: a.x*b.x, y: a.y*b.y, z: a.z*b.z)
+
+@export_abi
+pub fn game_v3_scale(a: GameV3, k: f32) -> GameV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameV3(x: a.x*k, y: a.y*k, z: a.z*k)
+
+@export_abi
+pub fn game_v3_div(a: GameV3, k: f32) -> GameV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameV3(x: a.x/k, y: a.y/k, z: a.z/k)
+
+@export_abi
+pub fn game_v3_neg(a: GameV3) -> GameV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameV3(x: -a.x, y: -a.y, z: -a.z)
+
+@export_abi
+pub fn game_v3_lerp(a, b: GameV3, t: f32) -> GameV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameV3(x: game_lerp(a: a.x, b: b.x, t:), y: game_lerp(a: a.y, b: b.y, t:), z: game_lerp(a: a.z, b: b.z, t:))
+
+@export_abi
+pub fn game_v3_dot(a, b: GameV3) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let zero: f32=0.0
+	return zero+a.x*b.x+a.y*b.y+a.z*b.z
+
+@export_abi
+pub fn game_v3_length(a: GameV3) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	return game_sqrt(x: game_v3_dot(a:, b: a))
+
+@export_abi
+pub fn game_v3_unit(a: GameV3) -> GameV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	let k=game_v3_length(a:)
+	if valid_length(x: k): return game_v3_div(a:, k:)
+	let zero: f32=0.0
+	return GameV3(x: zero, y: zero, z: zero)
+
+@export_abi
+pub fn game_v2_rotate(a: GameV2, sine, cosine: f32) -> GameV2:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameV2(x: a.x*cosine-a.y*sine, y: a.x*sine+a.y*cosine)
+
+@export_abi
+pub fn game_cross(a, b: GameV3) -> GameV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameV3(x: a.y*b.z-a.z*b.y, y: a.z*b.x-a.x*b.z, z: a.x*b.y-a.y*b.x)
+
+@export_abi
+pub fn game_axis(axis: GameV3, sine, cosine: f32) -> GameQuat:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameQuat(x: axis.x*sine, y: axis.y*sine, z: axis.z*sine, w: cosine)
+
+@export_abi
+pub fn game_q_dot(a, b: GameQuat) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	return a.x*b.x+a.y*b.y+a.z*b.z+a.w*b.w
+
+@export_abi
+pub fn game_q_length(q: GameQuat) -> f32:
+	facets no_gc
+	certify no_alloc, no_trap
+	return game_sqrt(x: game_q_dot(a: q, b: q))
+
+fn identity() -> GameQuat:
+	facets no_gc
+	let zero: f32=0.0
+	let one: f32=1.0
+	return GameQuat(x: zero, y: zero, z: zero, w: one)
+
+fn keeps(square: f32) -> bool:
+	facets no_gc
+	let one: f32=1.0
+	let band: f32=0.00001
+	let delta=square-one
+	return delta<=band and delta>=-band
+
+@export_abi
+pub fn game_q_normalize(q: GameQuat) -> GameQuat:
+	facets no_gc
+	certify no_alloc, no_trap
+	let length=game_q_length(q:)
+	if not valid_length(x: length): return identity()
+	let one: f32=1.0
+	let k=one/length
+	return GameQuat(x: q.x*k, y: q.y*k, z: q.z*k, w: q.w*k)
+
+@export_abi
+pub fn game_q_unit(q: GameQuat) -> GameQuat:
+	facets no_gc
+	certify no_alloc, no_trap
+	let square=game_q_dot(a: q, b: q)
+	if keeps(square:): return q
+	let minimum: f32=1.1754943508222875e-38
+	if square<minimum: return identity()
+	return game_q_normalize(q:)
+
+@export_abi
+pub fn game_q_inverse(q: GameQuat) -> GameQuat:
+	facets no_gc
+	certify no_alloc, no_trap
+	return GameQuat(x: -q.x, y: -q.y, z: -q.z, w: q.w)
+
+@export_abi
+pub fn game_q_rotate(q: GameQuat, v: GameV3) -> GameV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	let axis=GameV3(x: q.x, y: q.y, z: q.z)
+	let two: f32=2.0
+	let t=game_v3_scale(a: game_cross(a: axis, b: v), k: two)
+	let u=game_v3_add(a: v, b: game_v3_scale(a: t, k: q.w))
+	return game_v3_add(a: u, b: game_cross(a: axis, b: t))
+
+@export_abi
+pub fn game_q_mul(a, b: GameQuat) -> GameQuat:
+	facets no_gc
+	certify no_alloc, no_trap
+	let x=a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y
+	let y=a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x
+	let z=a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w
+	let w=a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z
+	return GameQuat(x:, y:, z:, w:)
+
+@export_abi
+pub fn game_q_mix(a, b: GameQuat, t: f32, nearer: bool) -> GameQuat:
+	facets no_gc
+	certify no_alloc, no_trap
+	let zero: f32=0.0
+	var sign: f32=1.0
+	if nearer and game_q_dot(a:, b:)<zero: sign=-sign
+	let x=game_lerp(a: a.x, b: b.x*sign, t:)
+	let y=game_lerp(a: a.y, b: b.y*sign, t:)
+	let z=game_lerp(a: a.z, b: b.z*sign, t:)
+	let w=game_lerp(a: a.w, b: b.w*sign, t:)
+	return game_q_normalize(q: GameQuat(x:, y:, z:, w:))
+
+@export_abi
+pub fn game_columns(x, y, z: GameV3) -> GameQuat:
+	facets no_gc
+	certify no_alloc, no_trap
+	let zero: f32=0.0
+	let one: f32=1.0
+	let two: f32=2.0
+	let quarter: f32=0.25
+	let trace=x.x+y.y+z.z
+	if trace>zero:
+		let s=game_sqrt(x: trace+one)*two
+		return game_q_normalize(q: GameQuat(x: (y.z-z.y)/s, y: (z.x-x.z)/s, z: (x.y-y.x)/s, w: quarter*s))
+	if x.x>y.y and x.x>z.z:
+		let s=game_sqrt(x: one+x.x-y.y-z.z)*two
+		return game_q_normalize(q: GameQuat(x: quarter*s, y: (y.x+x.y)/s, z: (z.x+x.z)/s, w: (y.z-z.y)/s))
+	if y.y>z.z:
+		let s=game_sqrt(x: one+y.y-x.x-z.z)*two
+		return game_q_normalize(q: GameQuat(x: (y.x+x.y)/s, y: quarter*s, z: (z.y+y.z)/s, w: (z.x-x.z)/s))
+	let k=game_sqrt(x: one+z.z-x.x-y.y)*two
+	return game_q_normalize(q: GameQuat(x: (z.x+x.z)/k, y: (z.y+y.z)/k, z: quarter*k, w: (x.y-y.x)/k))
+
+@export_abi
+pub fn game_transform(p: GamePose, point: GameV3) -> GameV3:
+	facets no_gc
+	certify no_alloc, no_trap
+	let scaled=game_v3_mul(a: point, b: p.s)
+	return game_v3_add(a: game_q_rotate(q: p.q, v: scaled), b: p.t)
+
+@export_abi
+pub fn game_compose(a, b: GamePose) -> GamePose:
+	facets no_gc
+	certify no_alloc, no_trap
+	let t=game_transform(p: a, point: b.t)
+	let q=game_q_mul(a: a.q, b: b.q)
+	let s=game_v3_mul(a: a.s, b: b.s)
+	return GamePose(t:, q:, s:)
+
+fn ordinary(x: f32) -> bool:
+	facets no_gc
+	return f32_to_bits(x)!=0x80000000
+
+fn finite3(a: GameV3) -> bool:
+	facets no_gc
+	return finite(x: a.x) and finite(x: a.y) and finite(x: a.z)
+
+fn keeps_root(p: GamePose) -> bool:
+	facets no_gc
+	let q=p.q
+	if not (finite3(a: p.t) and finite3(a: p.s)): return false
+	if not (ordinary(x: q.x) and ordinary(x: q.y) and ordinary(x: q.z) and ordinary(x: q.w)): return false
+	return keeps(square: game_q_dot(a: q, b: q))
+
+@export_abi
+pub fn game_keeps_bits(p: GamePose) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return keeps_root(p:) and ordinary(x: p.t.x) and ordinary(x: p.t.y) and ordinary(x: p.t.z)
+
+@export_abi
+pub fn game_admitted(p: GamePose) -> GamePose:
+	facets no_gc
+	certify no_alloc, no_trap
+	let zero: f32=0.0
+	let one: f32=1.0
+	let origin=GameV3(x: zero, y: zero, z: zero)
+	if keeps_root(p:):
+		return GamePose(t: game_v3_add(a: p.t, b: origin), q: p.q, s: p.s)
+	let root=GamePose(t: origin, q: identity(), s: GameV3(x: one, y: one, z: one))
+	return game_compose(a: root, b: GamePose(t: p.t, q: game_q_unit(q: p.q), s: p.s))
+
+@export_abi
+pub fn game_between(a, b: GamePose, phase: f32, changed, nearer: bool) -> GamePose:
+	facets no_gc
+	certify no_alloc, no_trap
+	let next=game_q_unit(q: b.q)
+	if changed: return GamePose(t: b.t, q: next, s: b.s)
+	let previous=game_q_unit(q: a.q)
+	let cosine=game_q_dot(a: previous, b: next)
+	let half: f32=0.5
+	var q=next
+	if cosine>=half or cosine<=-half:
+		q=game_q_mix(a: previous, b: next, t: phase, nearer:)
+	let t=game_v3_lerp(a: a.t, b: b.t, t: phase)
+	let s=game_v3_lerp(a: a.s, b: b.s, t: phase)
+	return GamePose(t:, q:, s:)
+
+@export_abi
+pub fn game_pose_lerp(a, b: GamePose, phase: f32) -> GamePose:
+	facets no_gc
+	certify no_alloc, no_trap
+	let t=game_v3_lerp(a: a.t, b: b.t, t: phase)
+	let q=game_q_mix(a: a.q, b: b.q, t: phase, nearer: true)
+	let s=game_v3_lerp(a: a.s, b: b.s, t: phase)
+	return GamePose(t:, q:, s:)

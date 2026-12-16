@@ -1,0 +1,224 @@
+// @ref LLP 0038#ordering-bidirectional-lines — the painter owns the
+// buffer across pauses. K borrows it only for the current paid prefix.
+use laser_line::OrderStep;
+macro_rules! paragraph_words {
+    ($($name:ident = $value:literal;)*) => {
+        $(#[allow(dead_code)] const $name:u32 = $value;)*
+    };
+}
+include!("order_words.rs.in");
+
+#[cfg_attr(test, derive(Clone))]
+pub(crate) enum LineTable {
+    Uniform {
+        start: usize,
+        count: usize,
+    },
+    Packed {
+        start: usize,
+        count: usize,
+        words: Vec<u64>,
+    },
+    Wide(VisualLine),
+}
+
+impl Default for LineTable {
+    fn default() -> Self {
+        Self::Uniform { start: 0, count: 0 }
+    }
+}
+impl LineTable {
+    pub(crate) fn len(&self) -> usize {
+        match self {
+            Self::Uniform { count, .. } | Self::Packed { count, .. } => *count,
+            Self::Wide(v) => v.order.len(),
+        }
+    }
+    pub(crate) fn get(&self, i: usize) -> Option<usize> {
+        match self {
+            Self::Uniform { start, count } => (i < *count).then(|| start + i),
+            Self::Packed {
+                start,
+                count,
+                words,
+            } => (i < *count).then(|| start + words[i] as u32 as usize),
+            Self::Wide(v) => v.order.get(i).copied(),
+        }
+    }
+    pub(crate) fn level(&self, i: usize) -> Option<u8> {
+        match self {
+            Self::Uniform { count, .. } => (i < *count).then_some(0),
+            Self::Packed { words, .. } => {
+                let code = words[words.len() - 1 - i] >> 32;
+                (code != 0).then(|| (code - 1) as u8)
+            }
+            Self::Wide(v) => v.levels[i],
+        }
+    }
+    fn expand(self) -> VisualLine {
+        let n = match self {
+            Self::Uniform { count, .. } => count,
+            Self::Packed { ref words, .. } => words.len(),
+            Self::Wide(line) => return line,
+        };
+        VisualLine {
+            levels: (0..n).map(|i| self.level(i)).collect(),
+            order: (0..self.len()).map(|i| self.get(i).unwrap()).collect(),
+        }
+    }
+}
+
+pub(crate) enum LineWalk {
+    Local {
+        start: usize,
+        size: u32,
+        mode: u32,
+        places: usize,
+        hyphen: Option<(usize, u8)>,
+        state: OrderStep,
+        words: Vec<u64>,
+    },
+    Wide(Box<VisualOrder>),
+}
+
+impl VisualOrder {
+    pub(crate) fn batched(self, paragraph: &Paragraph) -> LineWalk {
+        let Ok(size) = u32::try_from(self.range.len()) else {
+            // Public paragraph indices have the full host width.
+            return LineWalk::Wide(Box::new(self));
+        };
+        let mut mode = u32::from(self.base) + 1;
+        if self.paint_positions {
+            mode |= ORDER_PAINT;
+        }
+        if self.beside_next {
+            mode |= ORDER_NEXT;
+        }
+        if self.keep_spaces {
+            mode |= ORDER_KEEP;
+        }
+        let hyphen = self.hyphen.filter(|(i, _)| self.range.contains(i));
+        let mut words = Vec::new();
+        if paragraph.levels.is_empty() && self.base == 0 {
+            mode |= ORDER_COMPACT;
+            if let Some((index, level)) = hyphen {
+                // Same one-step initialization as the compact reference.
+                words.resize(size as usize, 1u64 << 32);
+                words[self.range.end - 1 - index] = (u64::from(level) + 1) << 32;
+            } else {
+                mode |= ORDER_IDENTITY;
+            }
+        } else {
+            words.reserve_exact(size as usize);
+        }
+        LineWalk::Local {
+            start: self.range.start,
+            size,
+            mode,
+            hyphen,
+            places: self.places,
+            words,
+            state: OrderStep {
+                reset: 1,
+                lowest: ORDER_NO_ODD,
+                ..OrderStep::default()
+            },
+        }
+    }
+}
+
+fn order_input(p: &Paragraph, i: usize, places: usize, hyphen: Option<(usize, u8)>) -> u64 {
+    let raw = p.levels[i].map_or(0, |level| u32::from(level) + 1);
+    let mark = hyphen
+        .filter(|&(at, _)| at == i)
+        .map_or(0, |(_, level)| u32::from(level) + 1);
+    let flags = match p.original.get(i) {
+        Some(B | S) => ORDER_SEPARATOR,
+        Some(WS) => ORDER_SPACING | ORDER_SPACE,
+        Some(FSI | LRI | RLI | PDI) => ORDER_SPACING,
+        _ => 0,
+    };
+    u64::from(raw | (mark << ORDER_HYPHEN_SHIFT) | flags | (u32::from(i < places) * ORDER_BEFORE))
+}
+
+impl LineWalk {
+    // The caller has charged the first transition. Never borrow past
+    // this call. Drop a job whose next state was refused.
+    pub(crate) fn advance(&mut self, p: &Paragraph, remaining: &mut usize) -> Option<LineTable> {
+        let Self::Local {
+            start,
+            size,
+            mode,
+            places,
+            hyphen,
+            state,
+            words,
+        } = self
+        else {
+            let Self::Wide(job) = self else {
+                unreachable!()
+            };
+            if !job.step(p) {
+                return None;
+            }
+            return Some(LineTable::Wide(VisualLine {
+                levels: core::mem::take(&mut job.result.levels),
+                order: core::mem::take(&mut job.result.order),
+            }));
+        };
+        let budget = (*remaining).min(127) as u32 + 1;
+        let prev = core::mem::replace(
+            state,
+            OrderStep {
+                phase: ORDER_DONE,
+                ..OrderStep::default()
+            },
+        );
+        let next = if prev.phase == ORDER_RESET || *mode & ORDER_IDENTITY != 0 {
+            if *mode & ORDER_COMPACT == 0 {
+                // Each reset consumes one cell or extends a backward
+                // search by one. The first probe can read its neighbor.
+                let stop = prev
+                    .cursor
+                    .max(prev.seek)
+                    .saturating_add(budget + 1)
+                    .min(*size);
+                while words.len() < stop as usize {
+                    let i = *start + (*size as usize - 1 - words.len());
+                    words.push(order_input(p, i, *places, *hyphen));
+                }
+            }
+            laser_line::reset_order(&[prev], words, *size, *mode, budget)
+        } else {
+            assert_eq!(words.len(), *size as usize);
+            laser_line::order_line(&[prev], words, budget)
+        }
+        .expect("line columns fit the ABI");
+        assert!((1..=budget).contains(&next.paid), "invalid order prefix");
+        *remaining -= next.paid as usize - 1;
+        *state = next;
+        if next.phase != ORDER_DONE {
+            return None;
+        }
+        let count = next.placed as usize;
+        assert!(next.placed <= *size && (*mode & ORDER_PAINT == 0 || next.placed == *size));
+        if *mode & ORDER_IDENTITY != 0 {
+            Some(LineTable::Uniform {
+                start: *start,
+                count,
+            })
+        } else {
+            Some(LineTable::Packed {
+                start: *start,
+                count,
+                words: core::mem::take(words),
+            })
+        }
+    }
+}
+
+#[cfg(test)]
+mod order_tests {
+    use super::*;
+    include!("order_tests.rs.in");
+}

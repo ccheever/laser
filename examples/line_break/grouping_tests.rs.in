@@ -1,0 +1,267 @@
+// @ref LLP 0038#constructing-directional-runs — preserve the complete
+// sequence transcript and every work credit before resolving classes.
+use core::future::Future;
+use core::task::{Context, Poll, Waker};
+
+type Transcript = Vec<(Vec<usize>, C, C)>;
+
+async fn reference(
+    original: &[C],
+    levels: &[u8],
+    mate: &embedding::Links,
+    base: u8,
+    restart: Option<C>,
+    work: &mut Work,
+) -> Transcript {
+    let mut rows = vec![];
+    let n = original.len();
+    let mut active = Vec::with_capacity(n);
+    for (i, &c) in original.iter().enumerate() {
+        charge!(work);
+        if !removed(c) {
+            active.push(i);
+        }
+    }
+    let mut runs: Vec<Range<usize>> = Vec::with_capacity(active.len());
+    let mut run_at = crate::work::filled(work, 0, n).await;
+    for (j, &i) in active.iter().enumerate() {
+        charge!(work);
+        if j == 0 || levels[i] != levels[active[j - 1]] {
+            runs.push(j..j + 1)
+        } else {
+            runs.last_mut().unwrap().end = j + 1
+        }
+        run_at[i] = runs.len() - 1;
+    }
+    let mut visited = crate::work::filled(work, false, runs.len()).await;
+    // The runs of one sequence are disjoint from every other's, so one list holds each
+    // in turn.
+    let mut seq = Vec::with_capacity(active.len());
+    for k in 0..runs.len() {
+        charge!(work);
+        if visited[k] {
+            continue;
+        }
+        seq.clear();
+        let mut run = k;
+        let start = runs[k].start;
+        let initial = active[start];
+        let sos = direction(levels[initial].max(if start > 0 {
+            levels[active[start - 1]]
+        } else {
+            base
+        }));
+        let end = loop {
+            charge!(work);
+            visited[run] = true;
+            let r = runs[run].clone();
+            crate::work::extend(work, &mut seq, &active[r.clone()]).await;
+            let last = active[r.end - 1];
+            if let Some(next) = mate.get(last) {
+                let j = run_at[next];
+                if !visited[j] {
+                    run = j;
+                    continue;
+                }
+            }
+            break r.end;
+        };
+        let last = *seq.last().unwrap();
+        let eos = direction(
+            levels[last].max(if end < active.len() && !isolate(original[last]) {
+                levels[active[end]]
+            } else {
+                base
+            }),
+        );
+        let strong = if start == 0 && levels[initial] == base {
+            restart.unwrap_or(sos)
+        } else {
+            sos
+        };
+        rows.push((seq.clone(), eos, strong));
+    }
+    rows
+}
+
+fn drive(seed: usize, f: impl Future<Output = Transcript>) -> (usize, Transcript) {
+    let mut cx = Context::from_waker(Waker::noop());
+    let mut f = core::pin::pin!(f);
+    for i in 0..100000 {
+        if let Poll::Ready(v) = f.as_mut().poll(&mut cx) {
+            return (i, v);
+        }
+    }
+    panic!("no progress from {seed}")
+}
+
+fn check(text: &str, requested: Option<u8>, restart: Option<C>, seed: usize) {
+    let chars: Vec<_> = text.chars().collect();
+    let original: Vec<_> = chars.iter().copied().map(bidi_class).collect();
+    let e = crate::work::finish(embedding::apply(
+        &chars,
+        &original,
+        requested,
+        true,
+        &mut Work::default(),
+    ));
+    let mut work = Work::default();
+    work.can_wait_for_shaping = true;
+    assert!(!work.due_chunk(seed));
+    let want = drive(
+        seed,
+        reference(&original, &e.levels, &e.mate, e.base, restart, &mut work),
+    );
+    let room = work.sequence_room();
+    let embedding::Links::Packed(mut words) = e.mate else {
+        unreachable!()
+    };
+    for scheduled in [true, false] {
+        let mut work = Work::default();
+        work.can_wait_for_shaping = scheduled;
+        assert!(!work.due_chunk(seed));
+        let actual = drive(seed, async {
+            let mut rows = vec![];
+            let mut groups = build(&mut words, e.base, &mut work).await;
+            while let Some((eos, strong)) = groups.next(restart, &mut work).await {
+                rows.push((groups.seq.clone(), eos, strong))
+            }
+            rows
+        });
+        assert_eq!(want.1, actual.1, "{text:?} {requested:?} {seed}");
+        if scheduled {
+            assert_eq!((want.0, room), (actual.0, work.sequence_room()))
+        } else {
+            assert_eq!(actual.0, 0)
+        }
+    }
+}
+
+#[test]
+fn directional_runs_random_controls_and_restarts() {
+    let alphabet:Vec<_>="aבت1 .\u{301}\u{ad}\t\n()\u{202a}\u{202b}\u{202c}\u{202d}\u{202e}\u{2066}\u{2067}\u{2068}\u{2069}".chars().collect();
+    let mut state = 0x39ba1175u32;
+    let mut pick = || {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        state as usize
+    };
+    let mut n = 0;
+    for i in 0..4096 {
+        let size = pick() % 385;
+        let text: String = (0..size)
+            .map(|_| alphabet[pick() % alphabet.len()])
+            .collect();
+        check(
+            &text,
+            [Some(0), Some(1), None][i % 3],
+            [None, Some(AL), Some(R), Some(L)][pick() % 4],
+            i % 256,
+        );
+        n += size;
+    }
+    println!("4096 run transcripts, {n} scalars");
+}
+
+#[test]
+fn directional_runs_gaps_chains_and_overflow() {
+    for n in [0, 1, 62, 125, 126, 255, 256, 257, 4097] {
+        for text in [
+            "\u{ad}\u{202a}\u{202c}".repeat(n),
+            format!("{}א{}a", "\u{2068}".repeat(n), "\u{2069}".repeat(n)),
+            "a\u{2067}א\u{2069}.".repeat(n),
+            format!("\u{202e}א{}\u{2068}", "t".repeat(n)),
+        ] {
+            check(&text, Some(0), Some(AL), 255);
+            check(&text, Some(1), None, 0);
+        }
+    }
+}
+
+#[test]
+fn overflowing_isolates_share_a_visited_target() {
+    // At 125 neither RLI can raise the level, but B resets its own
+    // level to the base. Both PDIs then occupy one level-125 run.
+    let text = format!(
+        "{}\u{2067}\n\u{2067}\n\u{2069}\u{2069}",
+        "\u{202b}".repeat(63)
+    );
+    let chars: Vec<_> = text.chars().collect();
+    let original: Vec<_> = chars.iter().copied().map(bidi_class).collect();
+    let work = &mut Work::default();
+    let e = crate::work::finish(embedding::apply(&chars, &original, Some(0), true, work));
+    assert_eq!(&e.levels[63..], &[125, 0, 125, 0, 125, 125]);
+    assert_eq!((e.mate.get(63), e.mate.get(65)), (Some(68), Some(67)));
+    let embedding::Links::Packed(mut words) = e.mate else {
+        unreachable!()
+    };
+    let mut groups = crate::work::finish(build(&mut words, 0, work));
+    let mut lists = vec![];
+    while crate::work::finish(groups.next(None, work)).is_some() {
+        lists.push(groups.seq.clone());
+    }
+    assert_eq!(lists, vec![vec![63, 67, 68], vec![64], vec![65], vec![66]]);
+    for seed in 0..256 {
+        check(&text, Some(0), Some(AL), seed)
+    }
+}
+
+#[test]
+fn cancel_between_selection_and_visit_or_during_a_chain() {
+    let text = "a\u{2067}א\u{2069}\u{2067}ب\u{2069}";
+    let chars: Vec<_> = text.chars().collect();
+    let original: Vec<_> = chars.iter().copied().map(bidi_class).collect();
+    // One active fill, seven filter and seven level steps, one plan
+    // fill. Then select the first run and visit three linked runs.
+    for steps in [17, 18, 19] {
+        let mut work = Work::default();
+        let e = crate::work::finish(embedding::apply(
+            &chars,
+            &original,
+            Some(0),
+            true,
+            &mut work,
+        ));
+        let embedding::Links::Packed(mut words) = e.mate else {
+            unreachable!()
+        };
+        work.can_wait_for_shaping = true;
+        assert!(!work.due_chunk(255 - steps));
+        let mut cx = Context::from_waker(Waker::noop());
+        {
+            let mut job = core::pin::pin!(build(&mut words, 0, &mut work));
+            assert!(job.as_mut().poll(&mut cx).is_pending());
+        }
+        assert_eq!(work.sequence_room(), 255);
+        // Discard private buffers, then start again from fresh embedding output.
+        drop(words);
+        check(text, Some(0), None, 255 - steps);
+    }
+}
+
+#[test]
+fn original_isolate_and_pdi_survive_direction_overrides() {
+    for (override_char, class) in [('\u{202d}', L), ('\u{202e}', R)] {
+        for (open, kind) in [('\u{2066}', LRI), ('\u{2067}', RLI), ('\u{2068}', FSI)] {
+            let text = format!("{override_char}a{open}א\u{2069}x\u{202c}");
+            let chars: Vec<_> = text.chars().collect();
+            let original: Vec<_> = chars.iter().copied().map(bidi_class).collect();
+            let work = &mut Work::default();
+            let e = crate::work::finish(embedding::apply(&chars, &original, Some(0), true, work));
+            assert_eq!((e.types[2], e.types[4]), (class, class));
+            let embedding::Links::Packed(mut words) = e.mate else {
+                unreachable!()
+            };
+            assert_eq!((words[2] >> 16) & 31, kind as u64);
+            assert_eq!((words[4] >> 16) & 31, PDI as u64);
+            let mut g = crate::work::finish(build(&mut words, e.base, work));
+            assert!(crate::work::finish(g.next(None, work)).is_some());
+            assert_eq!(g.seq, [1, 2, 4, 5]);
+            assert!(crate::work::finish(g.next(None, work)).is_some());
+            assert_eq!(g.seq, [3]);
+            assert_eq!(crate::work::finish(g.next(None, work)), None);
+            check(&text, Some(0), Some(R), 254);
+        }
+    }
+}

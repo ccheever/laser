@@ -1,0 +1,708 @@
+// @ref LLP 0040#grid-placement — retain resumable work, source ordering
+// and physical row-major occupancy even under transposed auto placement.
+// Tracks and spans fit u32. Explicit coordinates are signed line numbers.
+// Widen before combining, including negative lines and implicit tracks.
+const LINE: u32=1
+const SPAN: u32=2
+const BOTH: u32=0
+const LOCKED: u32=1
+const AUTO: u32=2
+const REFUSE: u32=3
+const CLEAR: u32=4
+const PROBE: u32=5
+const MARK: u32=6
+const PLACED: u32=7
+const READ_WORD: u32=8
+const WRITE_MORE: u32=9
+const CELLS: u32=64
+const MAX_TRACKS: u64=4096
+
+record GridEdge:
+	kind: u32
+	value: i64
+
+record GridAxis:
+	start: i64
+	stop: i64
+	span: i64
+	has_start: bool
+	has_stop: bool
+
+fn smaller(a,b: i64) -> i64:
+	facets no_gc
+	if a<b: return a
+	return b
+
+fn larger(a,b: i64) -> i64:
+	facets no_gc
+	if a>b: return a
+	return b
+
+fn coordinate(edge: GridEdge, tracks: i64) -> i64:
+	facets no_gc
+	if edge.kind==SPAN: return larger(a: 1,b: edge.value)
+	if edge.kind!=LINE: return 1
+	if edge.value<0: return tracks+%1+%edge.value
+	return edge.value-%1
+
+// has_start and has_stop refer to positioned edges. For in-flow layout
+// either definite edge fixes the computed start, even at equal lines.
+@export_abi
+fn grid_axis(a,b: GridEdge, tracks: i64) -> GridAxis:
+	facets no_gc
+	certify no_alloc, no_trap
+	let x=coordinate(edge: a, tracks:)
+	let y=coordinate(edge: b, tracks:)
+	if a.kind==LINE and b.kind==LINE:
+		let start=smaller(a: x,b: y)
+		let stop=larger(a: x,b: y)
+		return GridAxis(start:, stop:, span: larger(a: 1,b: stop-%start), has_start: true, has_stop: x!=y)
+	if a.kind==LINE:
+		return GridAxis(start: x, stop: x+%y, span: y, has_start: true, has_stop: b.kind==SPAN)
+	if b.kind==LINE:
+		return GridAxis(start: y-%x, stop: y, span: x, has_start: a.kind==SPAN, has_stop: true)
+	var span=y
+	if a.kind==SPAN: span=x
+	return GridAxis(start: 0, stop: 0, span:, has_start: false, has_stop: false)
+
+@export_abi
+fn grid_position(a,b: GridEdge, tracks,first,last: i64) -> GridAxis:
+	facets no_gc
+	certify no_alloc, no_trap
+	var axis=grid_axis(a:,b:,tracks:)
+	if axis.start<first or axis.start>last: axis.has_start=false
+	if axis.stop<first or axis.stop>last: axis.has_stop=false
+	return axis
+
+record GridState:
+	left: i64
+	top: i64
+	right: i64
+	bottom: i64
+	maximum: i64
+	locked: i64
+	auto_span: i64
+	cx: i64
+	cy: i64
+	column: bool
+	dense: bool
+
+fn fits(first,stop,start,span,maximum: i64) -> bool:
+	facets no_gc
+	if span<0 or span>maximum: return false
+	let tail=start+%span
+	if tail<start: return false
+	let size=larger(a: stop,b: tail)-%smaller(a: first,b: start)
+	return size>=0 and size<=maximum
+
+@export_abi
+fn grid_admit(columns,rows,limit: u64) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return columns<=limit and rows<=limit and limit<=4294967295
+
+@export_abi
+fn grid_group(column,dx,dy: bool) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if dx and dy: return BOTH
+	if (column and dx) or (not column and dy): return LOCKED
+	return AUTO
+
+@export_abi
+fn grid_gather(edit s: GridState, x,y: GridAxis) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	let dx=x.has_start or x.has_stop
+	let dy=y.has_start or y.has_stop
+	if x.span>s.maximum: return false
+	if dx and not fits(first: s.left,stop: s.right,start: x.start,span: x.span,maximum: s.maximum): return false
+	if dx:
+		s.left=smaller(a: s.left,b: x.start)
+		s.right=larger(a: s.right,b: x.start+%x.span)
+	else:
+		if not s.column: s.auto_span=larger(a: s.auto_span,b: x.span)
+	// Shipping traversal commits x before discovering a refusal on y.
+	if dx and dy and not s.column: s.locked=smaller(a: s.locked,b: x.start)
+	if y.span>s.maximum: return false
+	if dy and not fits(first: s.top,stop: s.bottom,start: y.start,span: y.span,maximum: s.maximum): return false
+	if dy:
+		s.top=smaller(a: s.top,b: y.start)
+		s.bottom=larger(a: s.bottom,b: y.start+%y.span)
+	else:
+		if s.column: s.auto_span=larger(a: s.auto_span,b: y.span)
+	if dx and dy and s.column: s.locked=smaller(a: s.locked,b: y.start)
+	return true
+
+@export_abi
+fn grid_sort(first_order: i32, zero_pending: bool) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	return first_order>=0 and zero_pending
+
+@export_abi
+fn grid_next_group(edit s: GridState, group: u32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if group==BOTH: return LOCKED
+	if group==AUTO: return CLEAR
+	if group!=LOCKED: return REFUSE
+	if s.column:
+		if not fits(first: s.top,stop: s.bottom,start: s.top,span: s.auto_span,maximum: s.maximum): return REFUSE
+		s.bottom=larger(a: s.bottom,b: s.top+%s.auto_span)
+	else:
+		if not fits(first: s.left,stop: s.right,start: s.left,span: s.auto_span,maximum: s.maximum): return REFUSE
+		s.right=larger(a: s.right,b: s.left+%s.auto_span)
+	s.cx=s.left
+	s.cy=s.top
+	return AUTO
+
+record GridPoint:
+	x: i64
+	y: i64
+	action: u32
+
+@export_abi
+fn grid_begin(s: GridState, group: u32, nx,ny: i64, fixed,need_marks,has_saved: bool, saved_x,saved_y: i64) -> GridPoint:
+	facets no_gc
+	certify no_alloc, no_trap
+	if group==BOTH:
+		if need_marks: return GridPoint(x: nx,y: ny,action: MARK)
+		return GridPoint(x: nx,y: ny,action: PLACED)
+	if group==LOCKED:
+		var minor=s.locked
+		if not s.dense and has_saved: minor=saved_x
+		if s.column: return GridPoint(x: nx,y: minor,action: PROBE)
+		return GridPoint(x: minor,y: ny,action: PROBE)
+	var x=s.cx
+	var y=s.cy
+	if s.dense:
+		if has_saved: return GridPoint(x: saved_x,y: saved_y,action: PROBE)
+		x=s.left
+		y=s.top
+	if fixed:
+		if s.column:
+			if ny<y: x=x+%1
+			y=ny
+		else:
+			if nx<x: y=y+%1
+			x=nx
+	return GridPoint(x:,y:,action: PROBE)
+
+record GridWalk:
+	sx: i64
+	sy: i64
+	x: i64
+	y: i64
+	width: i64
+	height: i64
+	paid: u32
+	auto_flow: bool
+	fixed: bool
+
+record GridWord:
+	row: u64
+	block: u64
+	mask: u64
+	action: u32
+
+fn valid_walk(w: GridWalk, left,top: i64) -> bool:
+	facets no_gc
+	if w.sx<left or w.sy<top or w.paid>=CELLS: return false
+	if w.width<1 or w.height<1 or w.width>4294967295 or w.height>4294967295: return false
+	if w.x<w.sx or w.x>=w.sx+%w.width: return false
+	return w.y>=w.sy and w.y<w.sy+%w.height
+
+fn advance(edit w: GridWalk) -> bool:
+	facets no_gc
+	w.x=w.x+%1
+	if w.x==w.sx+%w.width:
+		w.x=w.sx
+		w.y=w.y+%1
+	return w.y==w.sy+%w.height
+
+fn restart(edit w: GridWalk) -> bool:
+	facets no_gc
+	w.x=w.sx
+	w.y=w.sy
+	return true
+
+fn status(action: u32) -> GridWord:
+	facets no_gc
+	return GridWord(row: 0,block: 0,mask: 0,action:)
+
+// The host lends the dense first word of each row. A sparse read
+// suspends before paying for the cell. Retrying with that word never
+// recharges earlier cells, including a partial candidate across credits.
+@export_abi
+fn grid_probe(edit w: GridWalk, s: GridState, narrow: Slice[u64], prior: GridWord) -> GridWord:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if not valid_walk(w:,left: s.left,top: s.top): return status(action: REFUSE)
+	for i in 0..<CELLS:
+		if w.paid>=CELLS: return status(action: PROBE)
+		if w.auto_flow:
+			if s.column and w.sy+%w.height>s.bottom:
+				w.sx=w.sx+%1
+				w.sy=s.top
+				let reset=restart(edit w:)
+			if not s.column and w.sx+%w.width>s.right:
+				w.sy=w.sy+%1
+				w.sx=s.left
+				let reset=restart(edit w:)
+		if w.x==w.sx and w.y==w.sy:
+			if not fits(first: s.left,stop: s.right,start: w.sx,span: w.width,maximum: s.maximum): return status(action: REFUSE)
+			if not fits(first: s.top,stop: s.bottom,start: w.sy,span: w.height,maximum: s.maximum): return status(action: REFUSE)
+		let row=as_u64(w.y-%s.top)
+		let column=as_u64(w.x-%s.left)
+		let block=column>>6
+		var bits: u64=0
+		if block==0:
+			if row<=4294967295:
+				let index=as_u32(row)
+				if index<narrow.len: bits=narrow[index]
+		else:
+			if prior.row!=row or prior.block!=block:
+				return GridWord(row:,block:,mask: 0,action: READ_WORD)
+			bits=prior.mask
+		w.paid=w.paid+%1
+		if (bits&(as_u64(1)<<(column&63)))!=0:
+			let major=w.auto_flow and w.fixed
+			if major==s.column:
+				w.sx=w.sx+%1
+			else:
+				w.sy=w.sy+%1
+			let reset=restart(edit w:)
+		else:
+			if advance(edit w:): return status(action: MARK)
+	return status(action: PROBE)
+
+// Return one sparse or narrow OR mask at a time, respecting the same
+// 64 logical cells per credit even when several rows share the charge.
+@export_abi
+fn grid_mark(edit w: GridWalk, left,top,limit: i64) -> GridWord:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if not valid_walk(w:,left:,top:) or limit<1 or limit>4294967295: return status(action: REFUSE)
+	if not fits(first: left,stop: left,start: w.sx,span: w.width,maximum: limit): return status(action: REFUSE)
+	if not fits(first: top,stop: top,start: w.sy,span: w.height,maximum: limit): return status(action: REFUSE)
+	let row=as_u64(w.y-%top)
+	let block=as_u64(w.x-%left)>>6
+	var mask: u64=0
+	for i in 0..<CELLS:
+		if w.paid>=CELLS: return GridWord(row:,block:,mask:,action: MARK)
+		let column=as_u64(w.x-%left)
+		if as_u64(w.y-%top)!=row or (column>>6)!=block:
+			return GridWord(row:,block:,mask:,action: WRITE_MORE)
+		mask=mask|(as_u64(1)<<(column&63))
+		w.paid=w.paid+%1
+		if advance(edit w:): return GridWord(row:,block:,mask:,action: PLACED)
+	return GridWord(row:,block:,mask:,action: MARK)
+
+record GridFinish:
+	stop_x: i64
+	stop_y: i64
+	x: i64
+	y: i64
+	action: u32
+
+@export_abi
+fn grid_finish(edit s: GridState, group: u32, fixed: bool, x,y,width,height: i64) -> GridFinish:
+	facets no_gc
+	certify no_alloc, no_trap
+	var next=GridFinish(stop_x: x+%width,stop_y: y+%height,x:,y:,action: REFUSE)
+	if not fits(first: s.left,stop: s.right,start: x,span: width,maximum: s.maximum): return next
+	if not fits(first: s.top,stop: s.bottom,start: y,span: height,maximum: s.maximum): return next
+	s.right=larger(a: s.right,b: next.stop_x)
+	s.bottom=larger(a: s.bottom,b: next.stop_y)
+	next.action=BOTH
+	if group==LOCKED and not s.dense: next.action=LOCKED
+	if group==AUTO:
+		if s.dense:
+			next.action=AUTO
+			if fixed==s.column:
+				next.x=next.stop_x
+			else:
+				next.y=next.stop_y
+		else:
+			s.cx=x
+			s.cy=y
+	return next
+
+@export_abi
+fn grid_lock(row,prior,start,span,major_end: i64) -> GridPoint:
+	facets no_gc
+	certify no_alloc, no_trap
+	let x=larger(a: prior,b: start+%span)
+	let y=row+%1
+	if y==major_end: return GridPoint(x:,y:,action: BOTH)
+	return GridPoint(x:,y:,action: LOCKED)
+
+record GridDrain:
+	words: u32
+	locks: u32
+	dense: u32
+	done: bool
+
+fn take(count: u64, left: u32) -> u32:
+	facets no_gc
+	if count>as_u64(left): return left
+	return as_u32(count)
+
+// Empty detection consumes a cell too, including when exactly
+// 64 entries were removed and completion needs another credit.
+@export_abi
+fn grid_drain(words,locks,dense: u64) -> GridDrain:
+	facets no_gc
+	certify no_alloc, no_trap
+	let a=take(count: words,left: CELLS)
+	let b=take(count: locks,left: CELLS-%a)
+	let c=take(count: dense,left: CELLS-%a-%b)
+	return GridDrain(words: a,locks: b,dense: c,done: a+%b+%c<CELLS)
+
+// Resolve one track per credit. A minimum constraint rounds up. A ceiling
+// rounds down. Gaps and CSS lengths are resolved by the host before paying.
+// A repeated track has a floor of one CSS pixel (64 raw units).
+const UNSUPPORTED: u32=0
+const SINGLE: u32=1
+const FIXED_WIDTH: u32=2
+const REPEAT_WIDTH: u32=4
+const COUNT: u32=5
+const DONE: u32=6
+
+record GridRepeat:
+	explicit_size: i64
+	repeat_size: i64
+	index: u64
+	expanded: u64
+	copies: u64
+
+record GridMeasure:
+	action: u32
+	index: u64
+	limit: i32
+	ceiling: bool
+
+@export_abi
+fn grid_measure(at,fixed,tracks,index: u64, has_basis: bool, basis,minimum,maximum: i32) -> GridMeasure:
+	facets no_gc
+	certify no_alloc, no_trap
+	var r=GridMeasure(action: UNSUPPORTED,index: 0,limit: minimum,ceiling: false)
+	if at>fixed or tracks==0: return r
+	if fixed>MAX_TRACKS or tracks>MAX_TRACKS-%fixed:
+		r.action=REFUSE
+		return r
+	if has_basis:
+		r.ceiling=true
+		r.limit=basis
+	else:
+		if maximum!=2147483647:
+			r.ceiling=true
+			r.limit=maximum
+		else:
+			if minimum==0:
+				r.action=SINGLE
+				return r
+	r.index=index
+	r.action=FIXED_WIDTH
+	if index>=fixed:
+		r.index=index-%fixed
+		r.action=REPEAT_WIDTH
+		if r.index>=tracks: r.action=COUNT
+	return r
+
+// Shared by template name expansion and the automatic repeat counter.
+// Reject oversized counts before multiplying a host-supplied count.
+@export_abi
+fn grid_expand(fixed,tracks,copies: u64) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	if fixed>MAX_TRACKS or tracks==0 or copies==0: return 0
+	if copies>(MAX_TRACKS-%fixed)/tracks: return 0
+	return copies*%tracks
+
+@export_abi
+fn grid_repeat(edit plan: GridRepeat, request: GridMeasure, fixed,tracks: u64, pixels: i64, gap_raw: i32) -> u32:
+	facets no_gc
+	certify no_alloc, no_trap
+	let gap=larger(a: as_i64(gap_raw),b: 0)
+	if request.action==FIXED_WIDTH:
+		plan.explicit_size=plan.explicit_size+%pixels+%gap
+		plan.index=plan.index+%1
+		return FIXED_WIDTH
+	if request.action==REPEAT_WIDTH:
+		plan.repeat_size=plan.repeat_size+%larger(a: pixels,b: 64)+%gap
+		plan.index=plan.index+%1
+		return REPEAT_WIDTH
+	var copies: u64=1
+	if request.action==COUNT:
+		let free=as_i64(request.limit)+%gap-%plan.explicit_size
+		if plan.repeat_size<=0: return UNSUPPORTED
+		if free>plan.repeat_size:
+			let width=as_u64(plan.repeat_size)
+			if width==0: return UNSUPPORTED
+			var amount=as_u64(free)
+			if not request.ceiling: amount=amount+%width-%1
+			copies=amount/width
+	else:
+		if request.action!=SINGLE: return UNSUPPORTED
+	let expanded=grid_expand(fixed:,tracks:,copies:)
+	if expanded==0: return REFUSE
+	plan.expanded=expanded
+	plan.copies=copies
+	return DONE
+
+record GridTrack:
+	repeated: bool
+	index: u64
+
+@export_abi
+fn grid_track(number: i64, at,expanded,tracks: u64) -> GridTrack:
+	facets no_gc
+	certify no_alloc, no_trap
+	if number<0: return GridTrack(repeated: false,index: 18446744073709551615)
+	let index=as_u64(number)
+	if index<at or tracks==0: return GridTrack(repeated: false,index:)
+	let offset=index-%at
+	if offset<expanded: return GridTrack(repeated: true,index: offset%tracks)
+	return GridTrack(repeated: false,index: index-%expanded)
+
+// Named lines use one-based indices, leaving zero as a refusal.
+// Preserve the source i32 checks even when an intermediate overflow
+// could have cancelled against a negative anchor in widened arithmetic.
+const MIN_LINE: i64=-2147483648
+const MAX_LINE: i64=2147483647
+
+@export_abi
+fn grid_nth(lines: Slice[i32], nth,tracks: i32, unknown: bool) -> i32:
+	facets no_gc
+	certify no_alloc, no_trap
+	if nth==0 or nth==-2147483648: return 0
+	var count=as_i64(nth)
+	if count<0: count=as_i64(0)-%count
+	let wanted=as_u32(count)
+	if wanted>0 and wanted<=lines.len:
+		var at=wanted-%1
+		if nth<0: at=lines.len-%wanted
+		if at<lines.len: return lines[at]
+		return 0
+	if not unknown: return 0
+	let line=as_i64(tracks)+%1+%count-%as_i64(lines.len)
+	if line<=0 or line>MAX_LINE: return 0
+	if nth<0: return as_i32(as_i64(0)-%line)
+	return as_i32(line)
+
+fn distance(start,stop: i64) -> i32:
+	facets no_gc
+	let span=stop-%start
+	if span<=0 or span>MAX_LINE: return 0
+	return as_i32(span)
+
+@export_abi
+fn grid_span(lines: Slice[i32], anchor,count,tracks: i32, forward: bool) -> i32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if count<=0: return 0
+	let implicit=as_i64(tracks)+%2
+	var start=as_i64(anchor)
+	if anchor<=0:
+		if implicit>MAX_LINE: return 0
+		start=implicit+%start
+	var left=as_i64(count)
+	for j in 0..<lines.len:
+		var index=j
+		if not forward: index=lines.len-%1-%j
+		if index>=lines.len: return 0
+		let stop=as_i64(lines[index])
+		if (forward and stop>start) or (not forward and stop<start):
+			left=left-%1
+			if left==0:
+				if forward: return distance(start:,stop:)
+				return distance(start: stop,stop: start)
+	if forward:
+		let last=larger(a: implicit,b: start+%1)+%left-%1
+		if last>MAX_LINE: return 0
+		return distance(start:,stop: last)
+	let first=smaller(a: 0,b: start-%1)-%left+%1
+	if first<MIN_LINE: return 0
+	return distance(start: first,stop: start)
+
+// Tokenizing the UTF-8 strings, recognizing built-in words and
+// parsing the decimal integers use the host's existing primitives.
+// The custom identifier grammar and edge grammar are checked here.
+@export_abi
+fn grid_identifier(text: Slice[u8], initial: bool) -> bool:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	var first=initial
+	for i in 0..<text.len:
+		let ch=as_u32(text[i])
+		if not initial or i!=0 or ch!=45:
+			let alpha=(ch>=65 and ch<=90) or (ch>=97 and ch<=122)
+			let digit=ch>=48 and ch<=57
+			if not alpha and ch!=95 and ch!=45 and (first or not digit): return false
+			first=false
+	return not first
+
+// Tokens are empty, auto, span, a number or a name. Parsed edges
+// carry a one-based name slot, zero for no lookup. A plain identifier
+// prefers the area's implicit edge. An explicit nth occurrence does not.
+const NUMBER: u32=3
+const NAME: u32=4
+const INVALID: u32=5
+const AREA: u32=6
+const NTH: u32=7
+const NAMED_SPAN: u32=8
+
+record GridRaw:
+	kind: u32
+	slot: u32
+	count: i64
+
+fn raw(kind: u32, slot: u32, count: i64) -> GridRaw:
+	facets no_gc
+	return GridRaw(kind:,slot:,count:)
+
+fn bad_edge() -> GridRaw:
+	facets no_gc
+	return raw(kind: INVALID,slot: 0,count: 0)
+
+fn span_token(a: GridEdge, slot: u32) -> GridRaw:
+	facets no_gc
+	if a.kind==NAME: return raw(kind: NAMED_SPAN,slot:,count: 1)
+	if a.kind==NUMBER and a.value>0 and a.value<=4294967295:
+		return raw(kind: SPAN,slot: 0,count: a.value)
+	return bad_edge()
+
+fn named(a,b: GridEdge, slot: u32, span: bool) -> GridRaw:
+	facets no_gc
+	if a.kind!=NUMBER or b.kind!=NAME: return bad_edge()
+	if a.value==0 or a.value>MAX_LINE or a.value<MIN_LINE: return bad_edge()
+	if not span: return raw(kind: NTH,slot:,count: a.value)
+	if a.value<0: return bad_edge()
+	return raw(kind: NAMED_SPAN,slot:,count: a.value)
+
+@export_abi
+fn grid_parse(a,b,c: GridEdge) -> GridRaw:
+	facets no_gc
+	certify no_alloc, no_trap
+	if c.kind!=0:
+		if a.kind!=SPAN: return bad_edge()
+		if b.kind==NAME: return named(a: c,b:,slot: 2,span: true)
+		return named(a: b,b: c,slot: 3,span: true)
+	if b.kind==0:
+		if a.kind==1: return raw(kind: 0,slot: 0,count: 0)
+		if a.kind==NAME: return raw(kind: AREA,slot: 1,count: 1)
+		if a.kind==NUMBER and a.value!=0 and a.value>=MIN_LINE and a.value<=MAX_LINE:
+			return raw(kind: LINE,slot: 0,count: a.value)
+		return bad_edge()
+	if a.kind==SPAN: return span_token(a: b,slot: 2)
+	if b.kind==SPAN: return span_token(a:,slot: 1)
+	if a.kind==NAME: return named(a: b,b: a,slot: 1,span: false)
+	return named(a:,b:,slot: 2,span: false)
+
+fn definite(edge: GridRaw, lines: Slice[i32], area,tracks: i32, unknown: bool) -> GridRaw:
+	facets no_gc
+	if edge.kind!=AREA and edge.kind!=NTH: return edge
+	var line=area
+	if edge.kind!=AREA or area==0:
+		line=grid_nth(lines:,nth: as_i32(edge.count),tracks:,unknown:)
+	if line==0: return bad_edge()
+	return raw(kind: LINE,slot: 0,count: as_i64(line))
+
+fn span_against(edge,other: GridRaw, lines: Slice[i32], tracks: i32, forward: bool) -> GridRaw:
+	facets no_gc, fuel
+	if edge.kind!=NAMED_SPAN: return edge
+	if other.kind==0: return raw(kind: SPAN,slot: 0,count: 1)
+	if other.kind!=LINE: return bad_edge()
+	let n=grid_span(lines:,anchor: as_i32(other.count),count: as_i32(edge.count),tracks:,forward:)
+	if n==0: return bad_edge()
+	return raw(kind: SPAN,slot: 0,count: as_i64(n))
+
+record GridPair:
+	left: u32
+	right: u32
+	a: i64
+	b: i64
+
+// The adapter round-trips a parse result to look up the borrowed
+// lists. Check that result again before any narrowing conversion.
+fn valid_edge(edge: GridRaw) -> bool:
+	facets no_gc
+	let v=edge.count
+	if edge.slot==0:
+		if edge.kind==0: return v==0
+		if edge.kind==LINE: return v>=MIN_LINE and v<=MAX_LINE and v!=0
+		return edge.kind==SPAN and v>=1 and v<=4294967295
+	if edge.slot>3 or v<MIN_LINE or v>MAX_LINE or v==0: return false
+	if edge.kind==AREA: return edge.slot==1 and v==1
+	if edge.kind==NAMED_SPAN: return v>0
+	return edge.kind==NTH
+
+@export_abi
+fn grid_pair(a,b: GridRaw, start,stop: Slice[i32], first,last,tracks: i32, unknown: bool) -> GridPair:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if not valid_edge(edge: a) or not valid_edge(edge: b):
+		return GridPair(left: INVALID,right: INVALID,a: 0,b: 0)
+	let x=definite(edge: a,lines: start,area: first,tracks:,unknown:)
+	var y=definite(edge: b,lines: stop,area: last,tracks:,unknown:)
+	if (x.kind==SPAN or x.kind==NAMED_SPAN) and (y.kind==SPAN or y.kind==NAMED_SPAN):
+		y=raw(kind: 0,slot: 0,count: 0)
+	let lo=span_against(edge: x,other: y,lines: start,tracks:,forward: false)
+	let hi=span_against(edge: y,other: x,lines: stop,tracks:,forward: true)
+	return GridPair(left: lo.kind,right: hi.kind,a: lo.count,b: hi.count)
+
+// Host strings can exceed one ABI view. ASCII delimiters are always
+// UTF-8 boundaries. A split inside a multibyte scalar is transparent.
+record GridToken:
+	level: u64
+	end: u32
+	valid: bool
+
+@export_abi
+fn grid_token(text: Slice[u8], repeated: bool, depth: u64) -> GridToken:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	var level=depth
+	let invalid=GridToken(level: 0,end: 0,valid: false)
+	for i in 0..<text.len:
+		let c=as_u32(text[i])
+		if c==40: level=level+%1
+		if c==41:
+			if level==0: return invalid
+			level=level-%1
+		if (c==91 or c==93) and level>0 and not repeated: return invalid
+		if level==0:
+			if c==91 or c==9 or c==10 or c==13 or c==12 or c==32:
+				return GridToken(level: 0,end: i,valid: true)
+			if c==93: return invalid
+	return GridToken(level:,end: text.len,valid: true)
+
+record GridArea:
+	r0: u64
+	r1: u64
+	c0: u64
+	c1: u64
+	count: u64
+
+@export_abi
+fn grid_enclose(edit a: GridArea, row,col: u64) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if row>=2147483646 or col>=2147483646: return false
+	if a.count==0 or row<a.r0: a.r0=row
+	if a.count==0 or col<a.c0: a.c0=col
+	if row>=a.r1: a.r1=row+%1
+	if col>=a.c1: a.c1=col+%1
+	a.count=a.count+%1
+	return true
+
+// Every named cell increments count once. A hole or foreign name
+// in the bounding box makes count strictly smaller than its area.
+@export_abi
+fn grid_rectangle(a: GridArea) -> bool:
+	facets no_gc
+	certify no_alloc, no_trap
+	if a.r1<=a.r0 or a.c1<=a.c0 or a.r1>2147483646 or a.c1>2147483646: return false
+	return (a.r1-%a.r0)*%(a.c1-%a.c0)==a.count

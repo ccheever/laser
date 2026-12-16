@@ -1,0 +1,106 @@
+// @ref LLP 0038#balanced-line-selection — index rows by the number of
+// opportunities left after reserving one for every line. In row k
+// (one-based), a pair names start k-1+prior and end k+cell.
+const BALANCE_EXP: u64=0x7ff0000000000000
+const BALANCE_BAD: u32=0xffffffff
+
+record BalancePage:
+	cell: u32
+	prior: u32
+	credit: u32
+	count: u32
+	ok: bool
+
+// One charge covers 256 transitions, including unreachable starts.
+// Measurements may pause. The host must finish this page, in order,
+// before using the returned cursor to request another one.
+@export_abi
+fn balance_plan(previous: Slice[f64], columns, cell, prior, credit: u32, edit pairs: Slice[u64]) -> BalancePage:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	let bad=BalancePage(cell: 0, prior: 0, credit: 0, count: 0, ok: false)
+	if cell>=columns or prior>cell or credit==0 or credit>256 or pairs.len==0: return bad
+	if previous.len>columns: return bad
+	var c=cell
+	var p=prior
+	var left=credit
+	var n=0
+	for step in 0..<credit:
+		if left==0 or c>=columns or n>=pairs.len: break
+		if p>c: return bad
+		if p>=previous.len:
+			// The owner omits the unreachable tail of the last row.
+			// Pay for the gap even if this charge ends inside it.
+			let skip=(c-p)+1
+			if skip>left:
+				p=p+left
+				left=0
+				break
+			left=left-skip
+		else:
+			if (f64_to_bits(previous[p])&BALANCE_EXP)!=BALANCE_EXP:
+				pairs[n]=(as_u64(c)<<32)|as_u64(p)
+				n+=1
+			left-=1
+			if p<c:
+				p=p+1
+				continue
+		c=c+1
+		p=0
+	return BalancePage(cell: c, prior: p, credit: left, count: n, ok: true)
+
+// Strict improvement preserves the first parent on ties. An
+// indivisible line may overflow the offer. Report the end of the
+// improved prefix (zero if unchanged), or BALANCE_BAD on rejection.
+// Only the host owns the maximum of these extents for the whole row.
+@export_abi
+fn balance_score(previous: Slice[f64], width, allowance: f64, pairs: Slice[u64], measured: Slice[f64], edit current: Slice[f64], edit parents: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if pairs.len!=measured.len or current.len!=parents.len: return BALANCE_BAD
+	if current.len==BALANCE_BAD: return BALANCE_BAD
+	var extent=0
+	for i in 0..<pairs.len:
+		let pair=pairs[i]
+		let c=as_u32(pair>>32)
+		let p=as_u32(pair&0xffffffff)
+		if p>c or p>=previous.len or c>=current.len: return BALANCE_BAD
+		if c>=0xfffffffe: return BALANCE_BAD
+		let high=c+1
+		let used=measured[i]
+		if p==c or used<=width+allowance:
+			let slack=width-used
+			let cost=previous[p]+slack*slack
+			if cost<current[c]:
+				current[c]=cost
+				parents[c]=p
+				if c>=extent: extent=high
+	return extent
+
+// For a finite final cost, reconstruct all ends in order. A parent
+// is the preceding row's column. Check the chain ends at the seed.
+@export_abi
+fn balance_trace(parents: Slice[u32], columns: u32, edit ends: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	if columns==0 or ends.len==0 or columns>BALANCE_BAD-ends.len: return false
+	var row=parents.len
+	var at=columns-1
+	for i in 0..<ends.len:
+		if row<columns or at>=columns: return false
+		let offset=columns-at
+		if row<offset: return false
+		let slot=row-offset
+		row-=columns
+		if slot>=parents.len: return false
+		let parent=parents[slot]
+		if parent>at: return false
+		let line=ends.len-i
+		if line==0: return false
+		let target=line-1
+		if target>=ends.len: return false
+		let end=line+%at
+		if end<line: return false
+		ends[target]=end
+		at=parent
+	return row==0 and at==0
