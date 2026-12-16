@@ -105,6 +105,9 @@ def run(args, cwd=root, env=None, reject=False):
 
 def build(path):
     (path/'base.lsrk').write_text(base_source)
+    # Fault builds compile single module sources that import these by name.
+    for module in ['text.lsrk','number.lsrk','fields.lsrk']:
+        shutil.copy(shared.with_name(module),path)
     shutil.copy('../types.lsrk',path)
     shutil.copy('../shared/unit_catalog.lsrk',path)
     shutil.copy('../shared/unit_load.lsrk',path)

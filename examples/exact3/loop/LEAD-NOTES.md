@@ -92,6 +92,48 @@ the adapter" to K-built rows. process.rs (850 lines) and
 process_tests.rs (315) stay partial until the child group guards and
 the interrupt registrations (the next two process seams) are in K too.
 
+### Seams: child group guards, blocking environment, interrupts (open)
+
+These are the next two rows of SEAMS.tsv, and both are yours. The lead
+has published nothing new for them because the frozen records already
+exist and your K already uses them.
+
+* `LoBlockingEnvironment` (path and toolchain words) is built in
+  launch.lsrk. `lo_process_environment` writes the edits and
+  `lo_process_scrubbed` is in policy.lsrk.
+* `LoInterrupts` is driven by `lo_process_subscription`.
+* The watch and reaper machines are in watch.lsrk and reap.lsrk.
+
+What keeps process.rs partial is the Rust that still holds each object
+and orders its release:
+
+* `BlockingEnvironment { path, toolchain }`: two OsStrings passed by
+  reference to units.rs, gate.rs and game_scope.rs. Only `apply` and
+  `shell` read them.
+* `Group(Child, armed, Option<Watch>)` and `Watch { watcher, writer,
+  record }`: their `Drop` impls kill the group, wait, poll for five
+  seconds, then remove or keep the record.
+* `Interrupts(flag, [SigId])`: its `Drop` unregisters the tokens.
+
+The change that would free them:
+
+1. Hold the resolved PATH and toolchain bytes in your request text and
+   pass the `LoBlockingEnvironment` words, not the OsStrings. `apply`
+   then becomes one `lo_process_environment` call plus `env`/`env_remove`
+   for each edit K writes. Units, gate and game scope keep
+   `Option<&BlockingEnvironment>` as an opaque handle, so nothing changes
+   for them.
+2. Make each `Drop` ask K for the next effect, in the order K already
+   uses in the run machine (slot 4 watch, slot 5 candidate). The OS
+   calls (kill, wait, unregister) stay host effects, as PORTING.md
+   allows.
+3. Add bypasses that skip the K order in each `Drop`.
+   `reap_child_groups_verifies_identity_and_propagates_timeout` and the
+   interrupt cases must fail under them (R9/R10).
+
+If a shared record would help, for example a guard row that units or
+hourly reads, ask in NEEDS.md and the lead will publish it with tests.
+
 ## Artifacts
 
 hourly/artifacts.rs `execute` folds each test executable's Output into
