@@ -3,8 +3,8 @@
 The lead's group supplied the starting oracle, shared declarations and
 release manifest. The group still uses that driver. The eight release
 files join in [manifest order](join.txt) with the clipboard and schema
-providers, base 007 and the lead's diagnostics. No shared type changes
-are needed. The launch, loader, plan decoder and value library have
+providers, base 007 and the lead's diagnostics. The current checks use the
+published types unchanged. The launch, loader, plan decoder and value library have
 separate symbol prefixes. Their build inputs live under vendor/loader.
 
 The group check builds the release with flight and session for the
@@ -37,3 +37,13 @@ u32 reserve and an output cursor for revocations followed by admitted
 frames in ticket order. The existing five-word header and eight-word
 slots need an explicit way to address the next segment. Keep admission
 and a consumed continuation stable between segment reads.
+
+The shared packet store now backs the started queue and the shared
+abort and exchange APIs drive dispatch. A single AhPacketBank caps
+aggregate waiting payloads at u32::MAX bytes. To represent larger
+Rust queues, please expose segmented packet ranges, incremental append
+and read, and a retirement cursor keyed by the original ID. The
+ordered loan table also needs an explicit replace result at rollover
+when an ID is still occupied. The transport currently reserves zero
+as the exhausted status. A separate status and a build-selected
+overflow policy would permit zero as a live ID.

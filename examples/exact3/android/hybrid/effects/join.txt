@@ -1,3 +1,9 @@
+../shared/packets.lsrk
+../shared/packets_api.lsrk
+../shared/aborted.lsrk
+../shared/aborted_api.lsrk
+../shared/exchanges.lsrk
+../shared/exchanges_api.lsrk
 ../shared/clock.lsrk
 ../shared/clock_api.lsrk
 ../shared/arm.lsrk

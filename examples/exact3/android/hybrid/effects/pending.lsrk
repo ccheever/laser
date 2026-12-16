@@ -1,8 +1,7 @@
 from "types.lsrk" import AhPendingHttp
 
-// A pending request lives in two session loans. Allocate the exact
-// sizes on a short return, before the transport assigns an ID. The
-// directory holds a header for the request and a span per header field.
+// Materialize one packet into the public spans after dispatch.
+// This projection is temporary. The shared packet bank owns the queue.
 @export_abi
 pub fn ah_http_store(method, url: Slice[u8], sizes: Slice[u64], headers, body: Slice[u8], edit index: Slice[u32], edit bytes: Slice[u8]) -> i32:
 	facets fuel
@@ -38,3 +37,18 @@ pub fn ah_http_store(method, url: Slice[u8], sizes: Slice[u64], headers, body: S
 	let _=ms_put(edit dst: bytes,edit n: p,v: headers)
 	let _=ms_put(edit dst: bytes,edit n: p,v: body)
 	return 1
+
+// A packet read lends the range of lengths and its contiguous payload.
+@export_abi
+pub fn ah_http_unpack(lengths: Slice[u64],src: Slice[u8],edit index: Slice[u32],edit bytes: Slice[u8]) -> i32:
+	facets fuel
+	if lengths.len<4 or lengths.len%2!=0: return -2
+	if lengths[2]!=as_u64((lengths.len-4)/2): return -2
+	if lengths[0]>as_u64(src.len): return -2
+	let m=as_u32(lengths[0])
+	if lengths[1]>as_u64(src.len-m): return -2
+	let u=as_u32(lengths[1])
+	let last=lengths[lengths.len-1]
+	if last>as_u64(src.len-m-u): return -2
+	let end=src.len-as_u32(last)
+	return ah_http_store(method: src.take(m),url: src.tail(m).take(u),sizes: lengths.tail(3).take(lengths.len-4),headers: src.tail(m+u).take(end-m-u),body: src.tail(end),edit index:,edit bytes:)
