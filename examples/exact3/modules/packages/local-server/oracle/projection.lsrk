@@ -23,6 +23,7 @@ pub fn test_ls_rule() -> bool:
 	var packed: FixedArray[u8,4]=fixed_new()
 	if ls_rule(port: 1, path: b"/long", nonce: b"", edit words: words.as_mut_slice(), edit data: packed.as_mut_slice()): return false
 	if ls_rule(port: 1, path: b"/cb", nonce: b"ab", edit words: words.as_mut_slice(), edit data: packed.as_mut_slice()): return false
+	if not ls_rule(port: 1, path: b"/abc", nonce: b"", edit words: words.as_mut_slice(), edit data: packed.as_mut_slice()): return false
 	var short: FixedArray[u32,1]=fixed_new()
 	if ls_rule(port: 1, path: b"/", nonce: b"", edit words: short.as_mut_slice(), edit data: packed.as_mut_slice()): return false
 	if not ls_rule(port: 8123, path: b"/cb", nonce: b"n", edit words: words.as_mut_slice(), edit data: packed.as_mut_slice()): return false
