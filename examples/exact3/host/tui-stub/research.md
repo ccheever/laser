@@ -515,3 +515,14 @@ original and adapted reload modules against Ibex and matched the full
 harvest. It also checked a removed listener, two replays of the same
 generation, a repeated settlement and thrown callbacks in each role.
 The visible effect sequence was 1234 and all three errors were logged.
+
+### Setup
+
+boot.lsrk selects the hot module, roots, field construction, optional
+attachment to an existing global TUI object and the session publication
+point. Timer installations use the shared timer hook tags. A separate
+command updates the staging flag even if no hot context exists. The
+visible-only path never touches that flag. Four additional tests and
+40 mutations passed on the same live differential baseline. The first
+test expression mixed a shift and inequality. LSR0010 required explicit
+parentheses around the shift.
