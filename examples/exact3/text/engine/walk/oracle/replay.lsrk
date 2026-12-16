@@ -66,3 +66,75 @@ fn te_check_advance(row: Slice[u8]) -> bool:
 		if answer!=4294967297+as_u64(cursor): return false
 		cursor+=1
 	return false
+
+fn te_walk_read_unit(row: Slice[u8], pos: u32) -> i32:
+	return as_i32(te_signed(row.read_u32_le(pos)))
+
+fn te_walk_read_line(row: Slice[u8]) -> TeLineRange:
+	let used=te_walk_read_unit(row:, pos: 24)
+	let height=te_walk_read_unit(row:, pos: 28)
+	let baseline=te_walk_read_unit(row:, pos: 32)
+	return TeLineRange(cell_start: row.read_u32_le(0), cell_end: row.read_u32_le(4), byte_start: row.read_u32_le(8), byte_end: row.read_u32_le(12), source_start: row.read_u32_le(16), source_end: row.read_u32_le(20), used:, height:, baseline:, forced: as_u8(row.read_u32_le(36)), next: row.read_u32_le(40))
+
+fn te_walk_same(a, b: TeLineRange) -> bool:
+	if a.cell_start!=b.cell_start or a.cell_end!=b.cell_end or a.next!=b.next: return false
+	if a.byte_start!=b.byte_start or a.byte_end!=b.byte_end: return false
+	if a.source_start!=b.source_start or a.source_end!=b.source_end: return false
+	return a.used==b.used and a.height==b.height and a.baseline==b.baseline and a.forced==b.forced
+
+fn te_walk_signature(j: TeWalkJob) -> u32:
+	var v=j.start
+	v=v*%31+%j.index
+	v=v*%31+%j.cell
+	v=v*%31+%j.byte
+	v=v*%31+%j.kind
+	v=v*%31+%j.soft
+	v=v*%31+%j.fit
+	v=v*%31+%j.measure
+	v=v*%31+%j.run
+	v=v*%31+%j.first_byte
+	v=v*%31+%j.last_byte
+	v=v*%31+%j.continuation
+	v=v*%31+%j.previous
+	v=v*%31+%j.run_hint
+	return v*%31+%j.hint
+
+fn te_check_driver(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let mode=row.read_u32_le(0)
+	let shaper=row.read_u32_le(4)!=0
+	let cursor=TeLineCursor(cell: row.read_u32_le(8))
+	let offer=TeLineOffer(width: te_walk_read_unit(row:, pos: 12), indent: te_walk_read_unit(row:, pos: 16), filter: row.read_u32_le(20))
+	let h=TeWalkInput(cells: row.read_u32_le(24), bytes: row.read_u32_le(28), breaks: row.read_u32_le(32), runs: row.read_u32_le(36), metrics: row.read_u32_le(40), tabs: row.read_u32_le(44), edges: row.read_u32_le(48), hyphens: row.read_u32_le(52), places: row.read_u32_le(56), boxes: row.read_u32_le(60), header: row.read_u32_le(64), soft_safe: row.read_u32_le(68))
+	var j=te_prepared_core_walk_line_ranges(h:, shaper:)
+	if mode==0: j=te_prepared_core_next_line_exact(h:, cursor:)
+	if mode==1: j=te_prepared_core_next_line_fast(h:, cursor:)
+	if mode==3: j=te_prepared_core_measure_block(h:, shaper:)
+	if j.mode!=mode or j.shaper!=as_u32(shaper): return false
+	var q: FixedArray[u64,12]=fixed_new()
+	var line=te_walk_read_line(row)
+	var metrics=TeTextBlockMetrics(line_count: 0, height: 0, max_line_width: 0)
+	var written: u32=92
+	let end=written+row.read_u32_le(88)*4
+	var i=end
+	var serial: u64=0
+	while i<row.len:
+		let msg=row.tail(i)
+		let phase=msg.read_u32_le(4)
+		let a=msg.read_u32_le(8)
+		if j.phase!=phase or j.serial!=serial or te_walk_signature(j)!=msg.read_u32_le(0): return false
+		if f64_to_bits(j.origin)!=msg.read_u64_le(24) or f64_to_bits(j.width)!=msg.read_u64_le(32) or f64_to_bits(j.used)!=msg.read_u64_le(40): return false
+		let r=TeWalkReply(phase:, serial:, a:, b: msg.read_u32_le(12), c: msg.read_u32_le(16), d: msg.read_u32_le(20), x: f64_from_bits(msg.read_u64_le(48)), y: f64_from_bits(msg.read_u64_le(56)))
+		i+=64
+		if (phase==27 and a==1) or ((phase==28 or phase==29) and a==0):
+			line=te_walk_read_line(row.tail(i))
+			i+=44
+		let status=te_walk_step(edit j:, h:, offer:, r:, edit q: q.as_mut_slice(), edit line:, edit metrics:)
+		if status.tag>=3 or status.detail!=j.phase or status.written!=metrics.line_count: return false
+		if (status.tag==0)!=(j.phase==0 or j.phase==2): return false
+		if j.phase==2 or (mode<2 and j.phase==0 and metrics.line_count==1):
+			if written>=end or not te_walk_same(a: line, b: te_walk_read_line(row.tail(written))): return false
+			written+=44
+		serial+=1
+	if j.phase!=0 or i!=row.len or written!=end or j.estimated!=row.read_u32_le(72): return false
+	return metrics.line_count==row.read_u32_le(76) and metrics.height==te_walk_read_unit(row:, pos: 80) and metrics.max_line_width==te_walk_read_unit(row:, pos: 84)

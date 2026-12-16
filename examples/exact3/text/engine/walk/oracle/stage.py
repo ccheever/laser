@@ -1,9 +1,17 @@
 from pathlib import Path
 import struct
+import runpy
 folder=Path(__file__).parent
-support=["vendor/base/007/libm/integral.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk"]
-probes={"advance":"lines/walk.rs","width":"lines/walk.rs"}
-bypassed=["ASCII and multi-byte cell advancement","Regular and emergency candidate state, prefix rounding guard and exact tight width probe sequence"]
+support=["vendor/base/007/libm/integral.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk",
+         "vendor/base/007/libm/remainder.lsrk", "shared.lsrk", "shared/flow.lsrk",
+         ]
+dependencies = ("prepare", "paint", "selection")
+for group in dependencies:
+    for name in (folder.parents[1]/group/"join.txt").read_text().splitlines():
+        if name and not name.startswith("#"):
+            support.append(group+"/"+name)
+probes={"driver":"lines/walk.rs","advance":"lines/walk.rs","width":"lines/walk.rs"}
+bypassed=["ASCII and multi-byte cell advancement","Scan, prefix edges and extents, exact and fast single lines, refit polling, publication, block metrics and tight widths"]
 mutations=[]
 def observe(engine):
     p=engine/"lines/walk.rs"
@@ -25,7 +33,8 @@ def observe(engine):
     guard=s[s.index("                let scaled = used *"):s.index("                    && line_edge_safe(first_byte")]
     guard=guard[:guard.index("                #[cfg")]+guard[guard.index("                let rounded = libm"):guard.index("                let first_byte")]+guard[guard.index("                let ulp_safe ="):]
     guard=guard.replace("let ulp_safe = ","").replace("summary.","")
-    p.write_text(s+"""
+    p.with_name("replies.bin").write_bytes((folder/"vectors/replies.bin").read_bytes())
+    p.write_text(s+(folder/"tape.rs").read_text()+"""
 std::thread_local! {
     static TE_ACTIONS:std::cell::RefCell<Vec<u32>>=Default::default();
     static TE_PROBES:std::cell::RefCell<Vec<u32>>=Default::default();
@@ -49,15 +58,16 @@ def platform_error(base):
     return dict(operation="prefix round",libm="0.2.16",inputs=count,different=changed,max_output_ulp=maximum)
 
 def stage(engine):
+    # The lead's joint stage has already installed these producers.
+    if "engine_k::te_filter_break" not in (engine/"lines/prepared.rs").read_text():
+        for group in dependencies:
+            runpy.run_path(str(folder.parents[1]/group/"oracle/stage.py"))["stage"](engine)
     path=engine/"lines/walk.rs"
     s=path.read_text()
-    s=s[:s.index("    let cells = &flow.cells;")]+(folder/"adapter/advance.rs").read_text()+s[s.index("/// Zero-alloc"):]
-    s=s[:s.index("    let mut first_reg =")]+"    let mut q=[0u64;12];\n    loop {\n"+s[s.index("        let raw_b = p.breaks[next]"):]
-    s=s[:s.index("        let has_any =")]+(folder/"adapter/scan.rs").read_text()+s[s.index("\n#[inline]\nfn scan_summary("):]
-    s=s[:s.index("                let scaled = used *")]+s[s.index("                let first_byte = self.flow.byte(first);",s.index("                let scaled = used *")):]
-    s=s[:s.index("                let ulp_safe =")]+"""                let ulp_safe=engine_k::te_prefix_safe(used,width,first<fit_end,summary.choice_count==1,summary.has_earlier).unwrap()
-"""+s[s.index("                    && line_edge_safe(first_byte"):]
-    path.write_text(s[:s.index("        if self.flow.cells.is_empty()",s.index("    pub fn tight_width_exact("))]+(folder/"adapter/solver.rs").read_text())
+    head=s[:s.index("impl<T> WalkOutcome")]
+    marker=s[s.index("/// Returned by"):s.index("struct ScanSummary")]
+    advance=s[s.index("#[inline(always)]\npub(super) fn advance_cell"):s.index("    let cells = &flow.cells;")]
+    path.write_text(head+marker+advance+(folder/"adapter/advance.rs").read_text()+(folder/"adapter/walk.rs").read_text())
 
 mutations=[
     ("multibyte","offset>=target","offset>target"),
