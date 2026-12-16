@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-geometry.lsrk	4	1	tag<4	false	refused	1	if tag<4: return as_u64(tag+1)*4
-geometry.lsrk	4	1	<	<=	refused	1	if tag<4: return as_u64(tag+1)*4
-geometry.lsrk	5	1	tag<=5	true	refused	1	if tag<=5: return 4
-geometry.lsrk	10	1	stride==0 or bytes==0 or bytes%stride!=0	true	refused	1	if stride==0 or bytes==0 or bytes%stride!=0: return 0
+geometry.lsrk	5	1	<=	<	refused	1	if tag<=5: return 4
 geometry.lsrk	10	1	!=	==	refused	1	if stride==0 or bytes==0 or bytes%stride!=0: return 0
-geometry.lsrk	10	1	or	and	refused	1	if stride==0 or bytes==0 or bytes%stride!=0: return 0
-geometry.lsrk	10	1	or	and	refused	1	if stride==0 or bytes==0 or bytes%stride!=0: return 0
-geometry.lsrk	19	1	width==0	false	refused	1	if width==0: return 5
-geometry.lsrk	20	1	or	and	refused	1	if first>elements or values.len>elements-first: return 3
-geometry.lsrk	23	1	<	<=	refused	0	for i in 0..<values.len:
-geometry.lsrk	26	1	>=	>	refused	1	if high>=count: return detail|1
-geometry.lsrk	26	1	high>=count	false	refused	1	if high>=count: return detail|1
-geometry.lsrk	27	1	==	!=	refused	1	if high>65535 or width==4: return detail|4
-geometry.lsrk	34	1	width==4	true	refused	1	if width==4: return (as_u64(first)<<32)|as_u64(end)
-geometry.lsrk	34	1	width==4	false	refused	1	if width==4: return (as_u64(first)<<32)|as_u64(end)
-geometry.lsrk	34	1	==	!=	refused	1	if width==4: return (as_u64(first)<<32)|as_u64(end)
-geometry.lsrk	49	1	width==0	true	refused	1	if width==0:
-geometry.lsrk	49	1	==	!=	refused	2	if width==0:
-geometry.lsrk	51	1	end==0	true	refused	1	if end==0: return 0
-geometry.lsrk	51	1	end==0	false	refused	1	if end==0: return 0
-geometry.lsrk	53	1	(width!=2 and width!=4) or n>data.len/width	true	refused	1	if (width!=2 and width!=4) or n>data.len/width: return 0xffffffffffffffff
-geometry.lsrk	53	1	>	>=	refused	1	if (width!=2 and width!=4) or n>data.len/width: return 0xffffffffffffffff
-geometry.lsrk	58	1	<	<=	SURVIVED	1	if x<lo: lo=x
-geometry.lsrk	58	1	x<lo	true	refused	2	if x<lo: lo=x
-geometry.lsrk	59	1	x>hi	true	refused	1	if x>hi: hi=x
-geometry.lsrk	59	1	x>hi	false	refused	1	if x>hi: hi=x
-geometry.lsrk	67	1	and	or	refused	1	if width!=2 and width!=4: return false
-geometry.lsrk	68	1	or	and	refused	1	if offset>dst.len/width or values.len>dst.len/width-offset: return false
-geometry.lsrk	68	1	offset>dst.len/width or values.len>dst.len/width-offset	true	refused	1	if offset>dst.len/width or values.len>dst.len/width-offset: return false
-geometry.lsrk	68	1	false	true	refused	2	if offset>dst.len/width or values.len>dst.len/width-offset: return false
-geometry.lsrk	69	1	old.len!=0	false	refused	1	if old.len!=0:
-geometry.lsrk	70	1	width!=4 or old.len%2!=0 or old.len>dst.len/2	false	refused	1	if width!=4 or old.len%2!=0 or old.len>dst.len/2: return false
-geometry.lsrk	70	1	!=	==	refused	2	if width!=4 or old.len%2!=0 or old.len>dst.len/2: return false
-geometry.lsrk	70	1	or	and	refused	2	if width!=4 or old.len%2!=0 or old.len>dst.len/2: return false
-geometry.lsrk	70	1	width!=4 or old.len%2!=0 or old.len>dst.len/2	true	refused	1	if width!=4 or old.len%2!=0 or old.len>dst.len/2: return false
-geometry.lsrk	72	1	<	<=	refused	0	for j in 0..<n:
-geometry.lsrk	77	1	<	<=	refused	0	for i in 0..<values.len:
-geometry.lsrk	82	1	==	!=	refused	1	if width==4:
-geometry.lsrk	82	1	width==4	false	refused	1	if width==4:
-geometry.lsrk	85	1	true	false	refused	1	return true
+geometry.lsrk	10	1	or	and	refused	2	if stride==0 or bytes==0 or bytes%stride!=0: return 0
+geometry.lsrk	13	1	bytes>0xffffffff	true	refused	1	if bytes>0xffffffff: return 0xffffffffffffffff
+geometry.lsrk	22	1	width!=2 and width!=4	false	refused	1	if width!=2 and width!=4: return 5
+geometry.lsrk	22	1	!=	==	refused	1	if width!=2 and width!=4: return 5
+geometry.lsrk	23	1	first>elements or values.len>elements-first	false	refused	1	if first>elements or values.len>elements-first: return 3
+geometry.lsrk	23	1	or	and	refused	1	if first>elements or values.len>elements-first: return 3
+geometry.lsrk	23	1	>	>=	refused	1	if first>elements or values.len>elements-first: return 3
+geometry.lsrk	24	1	values.len==0	true	refused	1	if values.len==0: return 0
+geometry.lsrk	27	1	>	>=	SURVIVED	4	if values[i]>high: high=values[i]
+geometry.lsrk	29	1	high>=count	false	refused	1	if high>=count: return detail|1
+geometry.lsrk	29	1	high>=count	true	refused	1	if high>=count: return detail|1
+geometry.lsrk	30	1	high>65535 or width==4	false	refused	1	if high>65535 or width==4: return detail|4
+geometry.lsrk	30	1	>	>=	refused	4	if high>65535 or width==4: return detail|4
+geometry.lsrk	36	1	!=	==	refused	1	if width!=2 and width!=4: return 0xffffffffffffffff
+geometry.lsrk	36	1	width!=2 and width!=4	true	refused	1	if width!=2 and width!=4: return 0xffffffffffffffff
+geometry.lsrk	37	1	n>0xffffffff-first	true	refused	1	if n>0xffffffff-first: return 0xffffffffffffffff
+geometry.lsrk	39	1	==	!=	refused	1	if width==4: return (as_u64(first)<<32)|as_u64(end)
+geometry.lsrk	40	1	==	!=	refused	1	if end==0xffffffff: return 0xffffffffffffffff
+geometry.lsrk	45	1	width!=2 and width!=4	true	refused	1	if width!=2 and width!=4: return 0xffffffffffffffff
+geometry.lsrk	45	1	!=	==	refused	1	if width!=2 and width!=4: return 0xffffffffffffffff
+geometry.lsrk	47	1	>	>=	refused	1	if size>0xfffffffc: return 0xffffffffffffffff
+geometry.lsrk	47	1	size>0xfffffffc	false	refused	1	if size>0xfffffffc: return 0xffffffffffffffff
+geometry.lsrk	47	1	size>0xfffffffc	true	refused	3	if size>0xfffffffc: return 0xffffffffffffffff
+geometry.lsrk	51	1	width==4	true	refused	1	if width==4: return data.read_u32_le(at)
+geometry.lsrk	51	1	width==4	false	refused	3	if width==4: return data.read_u32_le(at)
+geometry.lsrk	51	1	==	!=	refused	1	if width==4: return data.read_u32_le(at)
+geometry.lsrk	57	1	>	>=	refused	2	if n>0xffffffff-first: return 0xffffffffffffffff
+geometry.lsrk	58	1	width==0	true	refused	3	if width==0:
+geometry.lsrk	62	1	(width!=2 and width!=4) or n>data.len/width	false	refused	2	if (width!=2 and width!=4) or n>data.len/width: return 0xffffffffffffffff
+geometry.lsrk	68	1	>	>=	SURVIVED	3	if x>hi: hi=x
+geometry.lsrk	76	1	!=	==	refused	1	if width!=2 and width!=4: return false
+geometry.lsrk	77	1	>	>=	refused	1	if offset>dst.len/width or values.len>dst.len/width-offset: return false
+geometry.lsrk	77	1	offset>dst.len/width or values.len>dst.len/width-offset	true	refused	1	if offset>dst.len/width or values.len>dst.len/width-offset: return false
+geometry.lsrk	78	1	old.len!=0	true	refused	1	if old.len!=0:
+geometry.lsrk	79	1	!=	==	refused	1	if width!=4 or old.len%2!=0 or old.len>dst.len/2: return false
+geometry.lsrk	79	1	width!=4 or old.len%2!=0 or old.len>dst.len/2	true	refused	2	if width!=4 or old.len%2!=0 or old.len>dst.len/2: return false
+geometry.lsrk	91	1	width==4	false	refused	1	if width==4:
+geometry.lsrk	91	1	==	!=	refused	1	if width==4:

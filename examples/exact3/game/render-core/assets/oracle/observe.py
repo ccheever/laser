@@ -8,6 +8,10 @@ import subprocess
 # Keep the status successful. Bound sizes so faults cannot request a
 # huge allocation or accidentally turn a host loop into a busy wait.
 changes = {
+    'rc_assets_route':'u64::MAX',
+    'rc_assets_catalog':'u64::MAX',
+    'rc_assets_lookup':'u32::MAX',
+    'rc_assets_fill':'false',
     'rc_attribute':'0',
     'rc_vertex_count':'0',
     'rc_index_plan':'5',
@@ -43,7 +47,8 @@ changes = {
 def install(root):
     import bypass
     entries=set()
-    for file in (root/'assets/sources.order').read_text().split():
+    import adopt
+    for file in set((root/'assets/sources.order').read_text().split()).union(adopt.units):
         entries.update(re.findall(r'@export_abi\npub fn (\w+)',(root/'assets'/file).read_text()))
     assert entries==changes.keys(), entries.symmetric_difference(changes)
     bypass.replacements.update({k:'out_ret='+v+';' for k,v in changes.items()})
@@ -53,7 +58,11 @@ def verify(work,game,exe,unit,routes,witnesses):
     detected={}
     for entry,first in sorted(witnesses.items()):
         choices=[first]+[case for _,case in sorted(routes.get(entry,[])) if case!=first]
-        for case in choices:
+        # Most tests only create a session. Prefer the case that starts
+        # tracking with two seated views, then try all remaining routes.
+        if entry=='rc_assets_tracking':
+            choices.sort(key=lambda name: not name.startswith('schedule2::a_multisampled_frame_examines_'))
+        for case in dict.fromkeys(choices):
             single=entry=='rc_assets_cache'
             probe=[exe,'--exact',case,'--test-threads=1']
             if single: probe=[unit,case]

@@ -1,9 +1,10 @@
 {
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "prefix": "08ffa7bbda803d53786592ec910d8d197b1076d1fb53a7df7edb25d2b3ba8bda",
-  "tests": "5e64980e7a21e46d3674acbb0bac8e55a5f134dc5f5e42f9fc5a432f0f82aaf8",
+  "prefix": "ced4f904b625771dd385f7489f93a25522274e6f9a977cd64482dac5de18fc6e",
+  "tests": "34c549707747a11a522dc662a9862aea5838b45aa943ef67a9783d85a5f3ed2f",
   "source": "bfe521a1e5466fe21e4ada981b81cc3847e8e9da2b204956aab667460850bc94",
-  "command": "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix > tests.lsrk && sed \"/^from /d\" cache.lsrk >> tests.lsrk && cat suffix >> tests.lsrk && \"$LASER\" build tests.lsrk --target=wasm32 --lean -o tests.wasm && node wasm.js",
+  "command": "if [ -n \"$CHECK_ENV\" ]; then . \"$CHECK_ENV\"; fi; cat prefix > tests.lsrk && sed \"/^from /d\" cache.lsrk >> tests.lsrk && cat suffix >> tests.lsrk && \"$LASER\" build tests.lsrk --target=wasm32 --lean -o tests.wasm && node wasm.js",
   "runner": "aa196b4682ce65bccae80ff6a04291886f92dda602d3cba98bc94655f1174690",
-  "result": "fd077827421b5f3cf1772ade781777b7db68b015b5f45249802a31009d91fdf3"
+  "full": "if [ -n \"$CHECK_ENV\" ]; then . \"$CHECK_ENV\"; fi; cat prefix > tests.lsrk && sed \"/^from /d\" cache.lsrk >> tests.lsrk && cat suffix >> tests.lsrk && \"$LASER\" build tests.lsrk --target=wasm32 --lean -o tests.wasm && node wasm.js && \"$LASER\" test tests.lsrk --json --native-timeout-ms 3600000",
+  "result": "d4c5ea049910661b7e3e998c13bc4542a4372ce69137f9054dc4735b436f6a62"
 }

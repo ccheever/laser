@@ -1,0 +1,39 @@
+from "types.lsrk" import RcWriter
+from "writer.lsrk" import rc_writer_append
+from "passes.lsrk" import RcPassHooks, rc_pass_hooks, rc_layer_install
+from "registered.lsrk" import RcRegistrationState
+from "catalog.lsrk" import rc_assets_registered
+
+// Zero leaves the current pointer untouched, including a mip pointer
+// installed before this producer. The provider selects both new tags.
+@export_abi
+pub fn rc_assets_hooks(installed,mips: bool) -> u32:
+	var hooks: RcPassHooks=rc_pass_hooks()
+	let tag=rc_layer_install(edit hooks:,mips:)
+	if installed and tag==1: return 0
+	return tag
+
+pub fn rc_assets_reserve(edit writer: RcWriter, size: u32) -> bool:
+	let offset=rc_writer_append(edit writer:,command_limit: 0xffffffff,byte_limit: 0xffffffff,size:,emit: true,upload: true)
+	return offset!=4294967296
+
+// Name equality is computed by rc_assets_name on each borrowed string.
+// Keep the positions in slot order. Return the unique matching array
+// only after checking the committed slot count and every live header.
+@export_abi
+pub fn rc_assets_route(headers: Slice[RcRegistrationState], counts: Slice[u32], matches: Slice[u8], slots: u32, renderer: u64) -> u64:
+	if slots!=headers.len or slots!=counts.len: return 0xffffffffffffffff
+	if not rc_assets_registered(headers:,renderer:,budget: 0): return 0xffffffffffffffff
+	var selected: u64=0xffffffffffffffff
+	var at: u32=0
+	for slot in 0..<slots:
+		let n=counts[slot]
+		if n>matches.len-at: return 0xffffffffffffffff
+		for index in 0..<n:
+			let hit=matches[at+index]
+			if hit!=0:
+				if hit!=1 or selected!=0xffffffffffffffff: return 0xffffffffffffffff
+				selected=(as_u64(slot)<<32)|as_u64(index)
+		at+=n
+	if at!=matches.len: return 0xffffffffffffffff
+	return selected

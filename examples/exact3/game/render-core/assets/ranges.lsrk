@@ -1,0 +1,50 @@
+from "types.lsrk" import RcGeometry, RcGeometryId
+from "reach.lsrk" import RcReach, RcReachTable, rc_reach_add, rc_reach_find, rc_reach_clear
+from "index.lsrk" import rc_index_new, rc_index_need
+
+// Each private geometry loan owns four inline entries and one AVL.
+// On a hit tree.old holds the pair. A miss returns one for the inline
+// table or the required number of AVL words. MAX means refusal.
+fn rc_assets_owns(table: RcReachTable, id: RcGeometryId) -> bool:
+	return table.id.index==id.index and table.id.owner==id.owner and table.id.renderer==id.renderer
+
+@export_abi
+pub fn rc_assets_lookup(table: RcReachTable, rows: Slice[RcReach], edit tree: GDTree, edit nodes: Slice[u64], geometry: RcGeometry, id: RcGeometryId, first, count: u32) -> u32:
+	if table.used>rows.len or rows.len!=4 or tree.used>nodes.len: return 0xffffffff
+	if not rc_assets_owns(table:,id:): return 0xffffffff
+	if first>geometry.elements or count>geometry.elements-first: return 0xffffffff
+	let at=rc_reach_find(table:,rows:,first:,count:)
+	// Conservative upper bound on the inline search.
+	tree.comparisons+=as_u64(table.used)
+	if at<table.used:
+		let row=rows[at]
+		tree.old=(as_u64(row.low)<<32)|as_u64(row.high)
+		return 0
+	if table.used<rows.len: return 1
+	let key=gd_pack(kind: 3,a: as_u64(first),b: as_u64(count))
+	var result: FixedArray[u64,1]=fixed_new()
+	tree=gd_op(tree:,edit nodes:,edit result: result.as_mut_slice(),op: 2,key:,value: 0)
+	if tree.found: return 0
+	return as_u32(rc_index_need(t: tree)>>32)
+
+// Only fill a miss under the same exclusive loan. Clear both prefixes
+// before the first byte of an admitted index write.
+@export_abi
+pub fn rc_assets_fill(edit table: RcReachTable, edit rows: Slice[RcReach], edit tree: GDTree, edit nodes: Slice[u64], geometry: RcGeometry, id: RcGeometryId, first, count: u32, pair: u64, clear: bool) -> bool:
+	if table.used>rows.len or rows.len!=4 or tree.used>nodes.len: return false
+	if clear:
+		if not rc_reach_clear(edit table:,id:): return false
+		tree=rc_index_new()
+		return true
+	if not rc_assets_owns(table:,id:): return false
+	if first>geometry.elements or count>geometry.elements-first: return false
+	if table.used<rows.len:
+		let value=RcReach(first:,count:,low: as_u32(pair>>32),high: as_u32(pair))
+		tree.moves+=as_u64(table.used)
+		tree.comparisons+=as_u64(table.used)
+		return rc_reach_add(edit table:,edit rows:,geometry:,value:)
+	if as_u32(rc_index_need(t: tree)>>32)>nodes.len: return false
+	let key=gd_pack(kind: 3,a: as_u64(first),b: as_u64(count))
+	var result: FixedArray[u64,1]=fixed_new()
+	tree=gd_op(tree:,edit nodes:,edit result: result.as_mut_slice(),op: 0,key:,value: pair)
+	return tree.code==0

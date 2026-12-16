@@ -126,14 +126,14 @@ and registration. Keep the optimized packing comparison separate.
 
 ## Paired measurements at 3214567e
 
-[observed] The packing triples in packing-current.csv have medians
+[observed] The packing triples in packing-before-dispatch.csv have medians
 of 9.160 ms stock, 5.317 ms K and 0.239 ms checked specialized Rust.
 The paired K changes are −42.3% [−62.4%, −41.9%] and +1,979.0%
 [+1,821.5%, +2,291.3%]. Both Rust arms and K received the same input
 and produced digest 4543511953642580211. The section uses a 16 KiB
 source and 16 KiB reusable destination, with no per-call buffer growth.
 
-[observed] upload-current.csv has medians of 262,750 ns stock,
+[observed] upload-before-dispatch.csv has medians of 262,750 ns stock,
 345,167 ns combined K and 263,083 ns stock control for 2,048
 operations. K took 30.3% longer [2.6%, 41.6%]. The Rust repeat
 changed by −6.5% [−22.4%, 0.4%]. All 63 timed invocations produced
@@ -262,3 +262,102 @@ Rust observation and deliberately hide a bad K answer with that
 observation. The check caught every substitution. The first combined
 run was interrupted. A fresh combined run after merging the storage
 changes passed both suites and the controls for all 30 exports.
+
+## Shared geometry ownership
+
+Each indexed geometry gets a private loan with a four-row RcReach
+prefix. Later distinct keys enter the existing AVL. The prefix never
+grows, so its search has a fixed upper bound and the descending
+insertion tests still count work. Counters charge every possible
+inline comparison and shift. We checked zero-length tails, invalid
+ids, exact and short loans, repeated lookup and clearing both parts.
+In a million generated Rust comparisons 168,236 were hits and 7,846
+steps rewrote an index. A million registration catalogs also matched.
+The catalog copies the real slot headers into a temporary arena to
+call rc_registration_find. It checks all owners before expansion.
+
+The native cache driver rotates shipping Geometry::reach, the
+adapter including K calls and a Rust control using four sorted
+inline entries and KeyMap overflow. All use the same packed Mirror
+and 65,536 descending queries per trial. After three warmups, take
+21 paired ratios and resample their medians 10,000 times with seed
+439. This is a local cache baseline. It excludes renderer scheduling
+and creation of the original geometry. See reach-before-dispatch.csv.
+
+| Keys | K time versus stock, 95% interval | K time versus inline Rust, 95% interval |
+|---:|---:|---:|
+| 4 | +161.2% [+160.2%, +161.4%] | +213.3% [+213.0%, +213.4%] |
+| 4,096 | +13.5% [+9.0%, +30.8%] | +17.3% [+12.3%, +28.6%] |
+
+Stock's release KeyMap header uses 112 bytes. Both inline versions
+use 184 bytes. K reserved no node buffer with four keys and 196,608
+bytes with 4,096. Rust's private dynamic allocations were not measured.
+The K advantage of fewer AVL descents did not pay for a cross-language
+call on each hit. Profile batches of lookups separately. Retain Rust.
+
+### RFC candidate for shared reads of an edited record slice
+
+Allow a synchronous read-only loan of an edited record slice when
+the borrower cannot store it or call back into an editor. Reject
+simultaneous mutation while the read is live. Test overlapping
+borrows and escaping references before measuring the cost of a
+combined cache call. The current split keeps exclusive ownership
+in Rust across lookup and fill. See repro/reach-read.lsrk.
+
+## Published layer dispatch
+
+The assets integration join uses the published rc_layer_install and
+rc_writer_append. The original ABI stays fixed. An existing hook
+receives no replacement on a later plain declaration. The writer
+records the upload only in the provisional job until the copy and
+typed command succeed. The terminal u32 count and u64 charge are
+tested together. Hooks, writer and routing share a 40-edit sweep.
+
+Each lookup receives the committed count from SlotRoutes::next,
+the registration headers, array counts and one byte per K name
+comparison. The shared guard rejects wrong owner or renderer
+before returning an array. K also refuses mismatched prefixes,
+invalid match bytes and ambiguous names. The comparison vector costs
+one byte per array plus 20 bytes of input per slot for the header
+and count before allocator capacity. The registration guard builds
+an additional temporary K arena with 16 bytes per slot. Measure the
+cost of this extra work with the Pool fixture. A retained index
+under a single shared registration owner would avoid these copies.
+
+The host remains responsible for typed commands, external handles,
+the actual producer loan and invoking the selected function. Device
+generation cannot replace the independent renderer write epoch.
+The registry's deadline and arrival callbacks do not convey a
+borrow of pixels. Keep the row partial and the Rust path shipping.
+
+
+## Paired rerun with the published providers
+
+All rows use the same protocol and seeds as the earlier trials.
+The percentages are paired median time changes and bootstrap 95%
+intervals. The three times are independent medians in microseconds.
+The final upload control repeats shipping Rust. It measures noise
+and provides no separate equivalent implementation of the new
+registration snapshot.
+
+| Workload | Stock | K | Control | K vs stock | K vs optimized control or stock repeat vs stock |
+|---|---:|---:|---:|---:|---:|
+| Pack | 9,162 | 5,313 | 244 | −45.7% [−57.7%, −42.0%] | +1,817.9% [+1,447.1%, +1,854.3%] |
+| Four keys | 331 | 880 | 272 | +162.2% [+155.6%, +171.1%] | +221.8% [+213.1%, +233.5%] |
+| 4,096 keys | 1,549 | 2,354 | 1,800 | +53.6% [+49.5%, +54.8%] | +31.7% [+30.9%, +50.6%] |
+| Mip upload | 267 | 579 | 272 | +120.1% [+102.2%, +134.0%] | +3.0% [−1.1%, +16.3%] |
+
+The new samples are packing-current.csv, reach-current.csv and
+upload-current.csv. Each retains the digest and order for 21 triples.
+The queue capacities, cache headers and K node capacities matched
+the earlier runs. Each upload still published 16 bytes from 168
+retained producer bytes. This benchmark includes the temporary
+match, count, header and registration arena allocations. A separate
+profile should distinguish those costs from repeated ABI calls.
+A slower integrated result alone cannot establish their relative
+contributions. Keep Rust for all three workloads.
+
+The final generated comparison also draws a route on every step.
+This changes the seeded sequence to 170,398 cache hits and 7,859
+rewrites in a million cases. It agreed with shipping range results
+and the reference dense catalog on each step.

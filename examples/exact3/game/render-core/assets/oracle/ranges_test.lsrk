@@ -1,0 +1,74 @@
+pub fn test_rc_assets_ranges() -> bool:
+	let id=RcGeometryId(index: 6,owner: 4,renderer: 7)
+	var table=rc_reach_table(id:)
+	var small: FixedArray[RcReach,4]=fixed_new()
+	var words: FixedArray[u64,48]=fixed_new()
+	var tree=rc_index_new()
+	let g=RcGeometry(layout: 0,vertices: 0,indices: 0,elements: 12,arrival: 0,reaches: 0)
+	for i in 0..<12:
+		let first=11-i
+		let count=i+1
+		let pair=(as_u64(first)<<32)|as_u64(i)
+		let need=rc_assets_lookup(table:,rows: small.as_slice(),edit tree:,edit nodes: words.as_mut_slice(),geometry: g,id:,first:,count:)
+		if i<4:
+			if need!=1: return false
+		else:
+			if need!=(i-3)*6: return false
+		if not rc_assets_fill(edit table:,edit rows: small.as_mut_slice(),edit tree:,edit nodes: words.as_mut_slice(),geometry: g,id:,first:,count:,pair:,clear: false): return false
+		if i<4 and table.used!=i+1: return false
+		if i>=4 and table.used!=4: return false
+	for first in 0..<12:
+		let count=12-first
+		if rc_assets_lookup(table:,rows: small.as_slice(),edit tree:,edit nodes: words.as_mut_slice(),geometry: g,id:,first:,count:)!=0: return false
+		if tree.old!=((as_u64(first)<<32)|as_u64(11-first)): return false
+	if tree.moves<6 or tree.comparisons<32 or tree.len!=8: return false
+	if not rc_assets_fill(edit table:,edit rows: small.as_mut_slice(),edit tree:,edit nodes: words.as_mut_slice(),geometry: g,id:,first: 0,count: 0,pair: 0,clear: true): return false
+	return table.used==0 and tree.len==0 and tree.used==0 and tree.comparisons==0 and tree.moves==0
+
+pub fn test_rc_assets_range_refusals() -> bool:
+	let id=RcGeometryId(index: 5,owner: 2,renderer: 7)
+	var table=rc_reach_table(id:)
+	var small: FixedArray[RcReach,4]=fixed_new()
+	var words: FixedArray[u64,1]=fixed_new()
+	var tree=rc_index_new()
+	let g=RcGeometry(layout: 0,vertices: 0,indices: 0,elements: 4,arrival: 0,reaches: 0)
+	for i in 0..<8:
+		var first: u32=0
+		var count: u32=1
+		var other=id
+		table.used=0
+		tree.used=0
+		if i==0: other.index+=1
+		if i==1: other.renderer+=1
+		if i==2: other.owner+=1
+		if i==3: first=5
+		if i==4: count=5
+		if i==5: table.used=5
+		if i==6: tree.used=2
+		if i==7:
+			first=4
+			count=0xffffffff
+		if rc_assets_lookup(table:,rows: small.as_slice(),edit tree:,edit nodes: words.as_mut_slice(),geometry: g,id: other,first:,count:)!=0xffffffff: return false
+		if rc_assets_fill(edit table:,edit rows: small.as_mut_slice(),edit tree:,edit nodes: words.as_mut_slice(),geometry: g,id: other,first:,count:,pair: 0,clear: false): return false
+		if i<3 and rc_assets_fill(edit table:,edit rows: small.as_mut_slice(),edit tree:,edit nodes: words.as_mut_slice(),geometry: g,id: other,first:,count:,pair: 0,clear: true): return false
+	table.used=4
+	return not rc_assets_fill(edit table:,edit rows: small.as_mut_slice(),edit tree:,edit nodes: words.as_mut_slice(),geometry: g,id:,first: 4,count: 0,pair: 1,clear: false)
+
+pub fn test_rc_assets_range_edges() -> bool:
+	let id=RcGeometryId(index: 5,owner: 2,renderer: 7)
+	var table=rc_reach_table(id:)
+	var small: FixedArray[RcReach,4]=fixed_new()
+	var short: FixedArray[RcReach,3]=fixed_new()
+	var words: FixedArray[u64,1]=fixed_new()
+	var tree=rc_index_new()
+	let g=RcGeometry(layout: 0,vertices: 0,indices: 0,elements: 4,arrival: 0,reaches: 0)
+	if rc_assets_lookup(table:,rows: small.as_slice(),edit tree:,edit nodes: words.as_mut_slice(),geometry: g,id:,first: 4,count: 0)!=1: return false
+	if rc_assets_fill(edit table:,edit rows: short.as_mut_slice(),edit tree:,edit nodes: words.as_mut_slice(),geometry: g,id:,first: 4,count: 0,pair: 0,clear: false): return false
+	if not rc_assets_fill(edit table:,edit rows: small.as_mut_slice(),edit tree:,edit nodes: words.as_mut_slice(),geometry: g,id:,first: 4,count: 0,pair: 0xffffffff00000000,clear: false): return false
+	if rc_assets_lookup(table:,rows: small.as_slice(),edit tree:,edit nodes: words.as_mut_slice(),geometry: g,id:,first: 4,count: 0)!=0: return false
+	if tree.old!=0xffffffff00000000: return false
+	table.used=5
+	if rc_assets_fill(edit table:,edit rows: small.as_mut_slice(),edit tree:,edit nodes: words.as_mut_slice(),geometry: g,id:,first: 0,count: 4,pair: 1,clear: true): return false
+	table.used=4
+	if rc_assets_fill(edit table:,edit rows: small.as_mut_slice(),edit tree:,edit nodes: words.as_mut_slice(),geometry: g,id:,first: 0,count: 4,pair: 1,clear: false): return false
+	return tree.code==0 and tree.used==0

@@ -50,7 +50,7 @@ impl GeometryViews for WorldViews {
         now.clear();
         for plan in planned.iter().flatten() {
             for batch in &plan.batches {
-                Self::draw(&mut now, plan.producer as u32, batch.geometry, batch.emits(), batch.scope.is_some());
+                Self::draw(&mut now, u32::try_from(plan.producer).unwrap(), batch.geometry, batch.emits(), batch.scope.is_some());
             }
         }
         self.publish(view, &now, false, rebuild, keep, counters);

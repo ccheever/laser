@@ -12,8 +12,8 @@
                 3 => drawn.extend_from_slice(saved.unwrap()),
                 4 => {
                     for (p, slot) in self.slots.iter().enumerate() {
-                        for g in 0..slot.registered.geometry.len() {
-                            WorldViews::draw(&mut drawn, p as u32, g as u32, true, false);
+                        for g in 0..u32::try_from(slot.registered.geometry.len()).unwrap() {
+                            WorldViews::draw(&mut drawn, u32::try_from(p).unwrap(), g, true, false);
                         }
                     }
                 }

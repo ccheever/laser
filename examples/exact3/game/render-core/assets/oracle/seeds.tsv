@@ -51,3 +51,5 @@ world_edit	world.ops+=as_u64(event&3)	world.ops+=as_u64(event&1)
 window_base	let base=start+y*stride	let base=start
 upload_mode	if mips and w.mip!=0	if mips and w.mip==0
 upload_publish	job.room=job.remaining	job.room=job.room
+mirror_limit	bytes>0xffffffff	bytes>=0xffffffff
+index_loan	size>0xfffffffc	size>=0xfffffffc

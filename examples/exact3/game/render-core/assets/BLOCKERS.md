@@ -6,7 +6,7 @@ The combined join rejects a ledger using newline counts with
 `AssertionError: game/render-core/src/faults.rs`. Check both counts
 against the Rust input and convert the copied ledgers in scratch.
 The shared contracts for reach, writer and mip choice exist but are
-absent from both joins. See assets/NOTES.md for the requested change.
+absent from the lead manifests. The assets check resolves them in scratch. See assets/NOTES.md for the requested change.
 
 ## Friction with mutable queue prefixes
 
@@ -137,3 +137,11 @@ The adapter reproduces Rust's profile-specific overflow behavior on
 an epoch wrap and retains the registration's actual function pointers.
 The dispatch decision for a mip upload is in K. The registration's
 old length field now gives a dead-code warning. It belongs to producer.
+
+## Friction with a shared read inside an edit
+
+The combined cache originally tried to read and insert through one
+edit loan. The minimal shape in repro/reach-read.lsrk passes a row
+slice to a pure lookup. I wanted a temporary read before the write.
+The compiler gave LSR0105 on the mutable record slice. The adapter
+now holds the exclusive loan across separate K lookup and fill calls.
