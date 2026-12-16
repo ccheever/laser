@@ -795,3 +795,11 @@ arms. Each target approved 11 sites with two residuals. The shared
 solver body sweep rejected 32 of 33 changes. The remaining bound is
 repeated by `p3_body_edit`. The two solver projection files rejected
 all 23 gather and 36 sweep changes. No timeouts occurred.
+
+## Derived.holds, Derived.movers, Derived.neighbors.include, Derived.reread, Derived.retry publication
+
+`shared/worklists.lsrk` covers Derived.holds (2,155 lines), Derived.movers (2,155 lines), Derived.neighbors.include (2,155 lines), Derived.reread (2,155 lines), Derived.retry (2,155 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 5 sites and retained 2.
+Wasm rejected 2 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.

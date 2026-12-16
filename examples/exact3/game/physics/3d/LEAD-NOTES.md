@@ -938,3 +938,18 @@ backing store length before reading.
 In `src/geometry/source_mesh.rs` (157), start source enumeration
 at the same cluster root and restrict every subtree end to the
 validated node count.
+
+## Derived work lists
+
+### broad
+
+In `src/broadphase.rs` (1,092), use `shared/worklists.lsrk` and
+one arena of `P3WorkId` per list. Store both entity words in holds.
+Movers, reread and retry use generation zero. Pass the frontier
+mark for the other body to mode 2 of `p3_neighbor`.
+
+### step
+
+In `src/step.rs` (1,063), keep the retry snapshot alive across
+refusal. Reuse its storage only after accepting the revision.
+Use `p3_work_find` with the current generation to check holds.

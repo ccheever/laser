@@ -373,3 +373,18 @@ The `Shapes3D.hulls` directory uses `P3ShapeSpan` kind 1. The
 contains `nodes` live preorder entries of eight words each.
 The first six words are the bounds, followed by exclusive subtree
 end and triangle id. A missing triangle uses 0xffffffff.
+
+## Refresh, retry and neighbor selection
+
+Import `P3WorkId` from `shared/worklists.lsrk`. Keep a separate
+arena per list, sorted by physical index then generation.
+
+| Operation | Contract |
+|---|---|
+| `p3_work_id(index, generation)` | Retain both u32 words. Supply zero generation for a physical index. |
+| `p3_work_add(edit rows, id)` | Insert in order. Duplicates succeed without allocating. False leaves the list unchanged. |
+| `p3_work_find(rows, id)` | Return the exact slot or the length. |
+| `p3_work_drop(edit rows, index)` | Remove every generation at the index and return the count. |
+| `p3_work_snapshot(src, edit dst)` | Require an empty distinct destination. On refusal it remains empty and the source stays live. |
+| `p3_work_clear(edit rows)` | Release all entries and return the previous length. |
+| `p3_neighbor(mode, id, other, marked)` | Mode 0 accepts all, 1 accepts larger indices, 2 also accepts unmarked indices. Other modes fail the precondition. |
