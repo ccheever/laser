@@ -2712,3 +2712,26 @@ For staged.rs and tests/dense.rs use gc_column_kind when creating a
 column and gc_column_kinds when reconstructing a list. Recompute the
 layout at the requested width. Consume only the successful prefix,
 including when reusing a larger directory.
+
+## December 16 · Update 7 group checks
+
+### Looks and Views
+
+Use oracle/imports.py with the names in PLAN.md. The probe now
+includes each dependency when checking a declaration in isolation.
+GcSettings and GcPresentReport import directly. GcProgress still needs
+the joined GcStatus declaration. Keep the lens, camera and shot chain
+in the join because GcLensKind is a sum. The frozen layouts stand.
+
+### Pages
+
+The new WORKAROUNDS.md item 7 covers the stock failure above.
+pages/oracle/adapter/check.sh currently touches integration.failed
+for any failed test and pages/check.sh rejects that marker. Compare
+the exact failed test names in paired stock and integrated executions
+for each package, profile and test binary. Keep the original assertion
+and both logs. Fail on any difference, build error, missing test or
+incomplete run. At the pinned revision the observed release difference
+from a clean run is cow_paging_020::column_copy_stats_and_audit
+in the suite on both sides, with 0 observed and 16 expected. The
+debug execution must still check the copy counts.
