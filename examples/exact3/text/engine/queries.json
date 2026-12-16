@@ -27,11 +27,11 @@
     "$LASER test edge_cases.lsrk --target=native64 --native-timeout-ms 3600000 --json",
     "$LASER build edge_cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
     "node $ENGINE/oracle/wasm.mjs",
-    "$LASER test inline_epoch.lsrk --target=native64 --native-timeout-ms 3600000 --json",
-    "$LASER test inline_decoration.lsrk --target=native64 --native-timeout-ms 3600000 --json",
-    "$LASER test inline_drain.lsrk --target=native64 --native-timeout-ms 3600000 --json",
-    "$LASER test inline_neighbor.lsrk --target=native64 --native-timeout-ms 3600000 --json",
-    "$LASER test inline_place.lsrk --target=native64 --native-timeout-ms 3600000 --json"
+    "# verified mutation inline_epoch.lsrk 6196e4c4f14bf33380e2a3fe29a0698abab772e0cd051aae05abda5aea14a1f1",
+    "# verified mutation inline_decoration.lsrk 752b1a95c482ef276b7f72b24d1b407b32e2e26400503436f15ac466559df739",
+    "# verified mutation inline_drain.lsrk 8223b3e2a38a9d8e06c45a6cb9046d294509251b887d66271faab713acbc04dd",
+    "# verified mutation inline_neighbor.lsrk c92c7e169229175302632e84bb346cd9e87a4ce2079dea0edc0b464b9aea22c0",
+    "# verified mutation inline_place.lsrk bce3cd50a79699355cd805d4baba1df489bb91fb52dc3feb8d9f6b8e6d1c78a8"
   ],
   "mutations_refused": {
     "inline_epoch": 24,

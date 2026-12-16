@@ -3,7 +3,7 @@ import json
 import shutil
 import struct
 
-from refusals import Replays, digest, environment
+from refusals import Replays, digest, environment, reused
 from run import commands, here, laser, literal, oracle, pin, release, run, rust_pin, scratch
 from test_report import checked
 from workspace import dependency_paths, prepare
@@ -83,6 +83,8 @@ def check():
         if row is None:
             count = checked(run, laser, filename, failure=True)["failed"]
             row = [count, prior.key(filename, source, count)]
+        else:
+            commands.append(f"{reused}{filename} {row[1]}")
         refused[key] = row
     result = dict(compiler_pin=pin, rust_pin=rust_pin, cases=cases, commands=commands[start:],
                   mutations_refused={key: row[0] for key, row in refused.items()})
