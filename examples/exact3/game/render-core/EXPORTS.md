@@ -737,3 +737,47 @@ default. The producer and requested names are immutable UTF-8
 loans to rc_hint_order. Consume low nibbles first. Zero ends the
 walk. One asks rc_lazy_hint for preferred entries and two for the
 rest. Neither call consumes a pending layout or shader.
+
+## Resident shader keys
+
+The keys, producer, sync and device groups can use
+[shared/contracts/key_sessions.lsrk](shared/contracts/key_sessions.lsrk).
+This is a tested handoff. The Rust renderer still owns the live store.
+Keep `keyed::PreparedKeys` published until the consumer switches.
+
+For a standalone build stage the sibling modules with
+`from contracts import stage` from the root oracle directory, then
+call `stage(folder)` on a fresh directory. This stages the frozen
+types, registered and slots, and a key_codec.lsrk with the exact
+keys/ and vendor functions. In the production join the validator
+is already present in keys/prepared.lsrk. Do not add a second codec.
+
+* Each committed slot has one RcShaderRegistration. The producer
+  owns name, original source, assembled current text and all named
+  part bytes in a single immutable text buffer. The named range
+  selects descriptors in the parts array. Each descriptor indexes
+  that same text buffer. RcSelection selects a word range and the
+  registered name id. rc_shader_read checks route membership,
+  renderer, owner, flags and the ranges before publishing a row.
+  Only read the selection when selected is one. A recorded registration
+  can have no selection. An empty selection still has selected equal
+  to one. Read header selector zero for this registration's timing.
+  Release the loan before the producer, text or word store changes.
+* The renderer creates an RcKeySession with rc_key_session. Pass the
+  current device made_any to rc_prepare_keys before preparation.
+  Keep eager and pixel in sync with the device and renderer. The
+  pixel-clear table row is optional regardless of pixel membership.
+* Use rc_renderer_prepare_shader_keys to obtain the stamp and image.
+  Protect that pair from edits until consumed. After the outside
+  device accepts the manifest, lend the live RcSlotTable, the stamp,
+  the exact valid image prefix, the session and disjoint resident
+  capacity to rc_key_install. It checks the live identity, count,
+  encoding, pixel key and byte extents before any write. The renderer
+  grants exclusive access during publication. On refusal both session
+  and resident bytes remain unchanged. Discard a consumed stamp.
+* Read the canonical table through table_end. Use rc_key_at with
+  the installed session, slot number and valid byte count. Zero
+  means missing. Borrow 32 bytes at a nonzero offset. Device pixel
+  lookups use pixel_key with the same convention. Stop all reads
+  before the next installation. Bytes beyond table_end + 32 times
+  slots are spare capacity, including after a shorter replacement.

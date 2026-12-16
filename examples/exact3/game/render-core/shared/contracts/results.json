@@ -22,6 +22,9 @@
     "instance_slots_test.lsrk": "49550cb1a10c49dcddaff2745bd77f2c85a3d4e3e422f65e9d6796fe7991ae50",
     "issuer.lsrk": "fbeca8275a006480db3aaf6234e64d6b141384ed4609b1704a7caea73e23e70e",
     "issuer_test.lsrk": "5bc92c1e16089a81c6cca4c26265c1813160a36a3b9fd5993f0bd69ca672d5dd",
+    "key_codec.lsrk": "ff5381726e8e3047e69312be94ecced918eadb6f4122688dcf7ac2905f1b803e",
+    "key_sessions.lsrk": "1905b9a6fd5d566ed8e905159f7e2e20f79373266713b8203de05664009efbfe",
+    "key_sessions_test.lsrk": "45bf44b1c5ff82c0f035b156a0d619a0956e1f33129f789d08201b176e10dcc2",
     "observer.lsrk": "cf53ec5ca6e5b2531d0842b95a5931cd6473e9ab53fde611f36718a716955e7d",
     "observer_test.lsrk": "e601a1e7bab71a100f54c820b3b344e0b8008422ee44ad904c729902397e64dc",
     "order_cache.lsrk": "4a2f7991012d7b3e42b985de5398cdb0e03281c8c3dda36c5b9ff962fcb54049",
@@ -47,6 +50,7 @@
     "reach_test.lsrk": "362a369b1dad20de61bb2fc55a8a4eed9fe6890f3d341fa35f55fbd7634ff2c6",
     "receipt_sink.lsrk": "e80325a42c3f4fcc58fac3724b15d277a601ad31dfa1b12976dfd89865a8bd13",
     "receipt_sink_test.lsrk": "110d5a27dc93db4edec9a629be9fb936618b4d870607d49f0c0814cbcff17d09",
+    "registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
     "registration.lsrk": "44630426a3b5ec05fbb51aec648d540bc81c6578945bef5fe4973c261317fbfd",
     "registration_test.lsrk": "447caafdab938823bcbb4269eb4a1a58bc5dd2fb3689fb473b873045b37f0dd2",
     "resources.lsrk": "a12ce2995e0d684716f6d92458378d2404dd3ed1b378d255ac2ac7f5e78b92b2",
@@ -67,6 +71,7 @@
     "shader_table_test.lsrk": "2ec55c06d1826a83be30ebb930cfe0d8e5cc8acb78621e6bfe6ff2816b992224",
     "shelf_tokens.lsrk": "fcd40d5ae643b2e9dba0225cb6e3bec17046c60b87b5f12e1ff3619e1f16f07b",
     "shelf_tokens_test.lsrk": "5d6a1cc50708cf71c03126d30daf95cede36cf96f1fa673f0c6995f4125f6839",
+    "slots.lsrk": "7d30106fc91d7417652643272ec006da4506cab715c01048870dcf3f678caba1",
     "spatial_work.lsrk": "59ae6f6e1fe9211af9847030012b1f0bc98c9763c449734c86ad3de490fdc990",
     "spatial_work_test.lsrk": "974b2e04183bcb7e20d2bd74b87c6c9c5e9eaa1dc3c48cf5fcc893777537ff60",
     "sync_rows.lsrk": "65ab9c33b9fcfb010d99a8a4bb6d806f1f1f5cc9c118411c95e2bd00ec8f79a6",
@@ -77,7 +82,7 @@
     "writer.lsrk": "a90e54f4d50c37d38b5c45d8c683367a0d24259c2f1e3cc696399762333e2932",
     "writer_test.lsrk": "6ea6f4bcc60a33f34dff3d8c67df55a008fab33d07c550819611e43f8359ed1a"
   },
-  "sampled": 1420,
+  "sampled": 1460,
   "tests": {
     "attachments_test.lsrk": {
       "native": 2,
@@ -148,6 +153,13 @@
       "native_arms": 3,
       "wasm_approved": 8,
       "wasm_total": 13
+    },
+    "key_sessions_test.lsrk": {
+      "native": 4,
+      "wasm": 4,
+      "native_arms": 3,
+      "wasm_approved": 108,
+      "wasm_total": 177
     },
     "observer_test.lsrk": {
       "native": 3,

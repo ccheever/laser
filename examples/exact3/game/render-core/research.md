@@ -1679,3 +1679,28 @@ native and Wasm clients accepted 98 copies and checked 484 fields and
 196 short calls on each target. Lean approved all 392 sites. These
 functions need no concatenation. Keep the tests separate from the
 production join. No performance or coverage claim changes.
+
+## Registration loans and shader installation
+
+The earlier shared table tested ids. keys/prepared.lsrk publishes a
+canonical byte prefix and a suffix in registration order. The new
+[session](shared/contracts/key_sessions.lsrk) reuses that validator
+and keeps exactly one resident copy. The slot and pixel keys are
+loans on that copy. The prefix is T bytes and N slots add 32N bytes.
+The immutable prepared image and the destination coexist during
+installation. With exact capacity the two buffers use 2(T + 32N)
+bytes. The live GPU and Rust producer storage have not switched.
+Keep the published state and the existing Rust comparison.
+
+The tests install two keys and one optional pixel key, then a shorter
+table without that key. Eleven classes of malformed and stale calls
+include a foreign renderer whose own prepared stamp matches its route
+table. The output must retain the entire old installation on refusal.
+The initial mutation sweep missed a span beginning exactly at the
+end of the store and a lookup in spare capacity one slot after the
+last producer. The second sweep refused all 40 changes in the fast
+stage. Rerun with `python3 oracle/key_contract.py "$NEW_WORK"` after
+changing these K files or vectors. The normal check compares the
+receipt, including the staged key codec, against the current sources.
+A stale-vector control failed as expected. No shared declarations
+changed. This handoff does not change production performance claims.

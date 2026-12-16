@@ -36,8 +36,11 @@ def audit_seams(rows, combined, joined):
     assert handoff['sampled']==inventory()
     lib=Path('shared/contracts')
     assert (lib/'types.lsrk').read_bytes()==Path('types.lsrk').read_bytes()
-    assert handoff['sources']=={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+    from key_contract import modules
+    hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
         for folder in (lib,Path('vendor/game/core/shared')) for p in folder.glob('*.lsrk')}
+    hashes.update({key:hashlib.sha256(data).hexdigest() for key,data in modules().items()})
+    assert handoff['sources']==hashes
     assert set(handoff['tests'])=={p.name for p in lib.glob('*_test.lsrk')}
     for result in handoff['tests'].values():
         assert result['native']==result['wasm']>0 and result['native_arms']==3

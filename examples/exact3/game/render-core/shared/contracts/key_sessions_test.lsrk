@@ -1,0 +1,153 @@
+from "registered.lsrk" import RcRegistrationState
+from "slots.lsrk" import RcSlotTable
+from "types.lsrk" import RcSpan, RcSelection, RcPreparedKeys
+from "key_codec.lsrk" import rc_renderer_prepare_shader_keys
+from "key_sessions.lsrk" import RcShaderRegistration, RcKeySession, rc_shader_read, rc_key_session, rc_key_install, rc_key_at
+
+fn rc_test_registration(owner: u32) -> RcShaderRegistration:
+	let header=RcRegistrationState(renderer: 9,owner:,flags: 1)
+	let name=RcSpan(first: 0,count: 2)
+	let source=RcSpan(first: 4,count: 2)
+	let current=RcSpan(first: 3,count: 3)
+	let selection=RcSelection(name: 7,words: 1,count: 1)
+	return RcShaderRegistration(header:,name:,source:,current:,recorded: 1,selected: 1,selection:,named: RcSpan(first: 1,count: 1),pixel: 1)
+
+fn rc_test_read(routes: RcSlotTable, slot: u32, rows: Slice[RcShaderRegistration], edit dest: RcShaderRegistration) -> bool:
+	facets no_gc, fuel
+	var parts: FixedArray[RcSpan,2]=fixed_new()
+	parts[0]=RcSpan(first: 0xffffffff,count: 2)
+	parts[1]=RcSpan(first: 2,count: 4)
+	var words: FixedArray[u32,2]=fixed_new()
+	words[1]=77
+	return rc_shader_read(routes:,slot:,rows:,text: b"abcdef",words: words.as_slice(),parts: parts.as_slice(),edit dest:)
+
+pub fn test_rc_key_loan() -> bool:
+	facets no_gc, fuel
+	var routes=RcSlotTable(renderer: 9,slots: 2,used: 0,external: 0)
+	var rows: FixedArray[RcShaderRegistration,2]=fixed_new()
+	var dest=rc_test_registration(8)
+	var r=rc_test_registration(1)
+	rows[1]=r
+	if not rc_test_read(routes:,slot: 1,rows: rows.as_slice(),edit dest:): return false
+	if dest.name.count!=2 or dest.header.flags!=1 or dest.source.first!=4 or dest.named.first!=1 or dest.current.count!=3 or dest.pixel!=1: return false
+	if dest.selection.name!=7 or dest.selection.words!=1 or dest.selection.count!=1 or dest.recorded!=1: return false
+	r.named=RcSpan(first: 2,count: 0)
+	r.source=RcSpan(first: 6,count: 0)
+	r.selection=RcSelection(name: 7,words: 2,count: 0)
+	rows[1]=r
+	if not rc_test_read(routes:,slot: 1,rows: rows.as_slice(),edit dest:) or dest.selected!=1 or dest.selection.count!=0: return false
+	r.selected=0
+	rows[1]=r
+	if not rc_test_read(routes:,slot: 1,rows: rows.as_slice(),edit dest:) or dest.selected!=0: return false
+	r.recorded=0
+	rows[1]=r
+	if not rc_test_read(routes:,slot: 1,rows: rows.as_slice(),edit dest:) or dest.recorded!=0: return false
+	routes.slots=1
+	if rc_test_read(routes:,slot: 1,rows: rows.as_slice(),edit dest:): return false
+	routes.slots=3
+	if rc_test_read(routes:,slot: 2,rows: rows.as_slice(),edit dest:): return false
+	return dest.header.owner==1 and dest.selected==0
+
+pub fn test_rc_key_loan_refusals() -> bool:
+	facets no_gc, fuel
+	let routes=RcSlotTable(renderer: 9,slots: 2,used: 0,external: 0)
+	var rows: FixedArray[RcShaderRegistration,2]=fixed_new()
+	var dest=rc_test_registration(8)
+	for i in 0..<16:
+		var r=rc_test_registration(1)
+		if i==0: r.header=RcRegistrationState(renderer: 7,owner: 1,flags: 0)
+		if i==1: r.header=RcRegistrationState(renderer: 9,owner: 0,flags: 0)
+		if i==2: r.header=RcRegistrationState(renderer: 9,owner: 1,flags: 32)
+		if i==3: r.recorded=2
+		if i==4: r.recorded=0
+		if i==5: r.selected=2
+		if i==6: r.pixel=2
+		if i==7: r.name=RcSpan(first: 7,count: 0)
+		if i==8: r.source=RcSpan(first: 4,count: 3)
+		if i==9: r.current=RcSpan(first: 1,count: 0xffffffff)
+		if i==10: r.selection=RcSelection(name: 7,words: 3,count: 0)
+		if i==11: r.selection=RcSelection(name: 7,words: 1,count: 2)
+		if i==12: r.named=RcSpan(first: 2,count: 1)
+		if i==13: r.named=RcSpan(first: 0,count: 1)
+		if i==14: r.named=RcSpan(first: 0,count: 2)
+		if i==15: r.named=RcSpan(first: 0xffffffff,count: 1)
+		rows[1]=r
+		if rc_test_read(routes:,slot: 1,rows: rows.as_slice(),edit dest:): return false
+		if dest.header.owner!=8: return false
+	return true
+
+const RC_TEST_TABLE: Slice[u8]=b"EXGSKEY1\x01\x00\x00\x00\x0b\x00\x00\x00pixel-clear\x00\x00\x00\x0012345678ABCDEFGHabcdefgh87654321abcdefgh"
+const RC_TEST_ANSWERS: Slice[u8]=b"\x00\x00\x00\x00AAAAAAAAaaaaaaaaxxxxxxxx88888888\x00\x00\x00\x00BBBBBBBBbbbbbbbbyyyyyyyy99999999"
+const RC_TEST_EMPTY: Slice[u8]=b"EXGSKEY1\x00\x00\x00\x00"
+
+pub fn test_rc_resident_keys() -> bool:
+	facets no_gc, fuel
+	var routes=RcSlotTable(renderer: 9,slots: 2,used: 0,external: 0)
+	var session=rc_key_session(renderer: 9,made_any: false,eager: true,pixel: false)
+	var prepared=RcPreparedKeys(renderer: 0,slots: 0,keys: 0,found: 0,pixel: 0)
+	var image: FixedArray[u8,135]=fixed_new()
+	var resident: FixedArray[u8,136]=fixed_new()
+	resident[135]=99
+	if session.made_any or not session.eager or session.pixel or session.slots!=0 or session.table_end!=0 or session.pixel_key!=0: return false
+	if rc_renderer_prepare_shader_keys(renderer: 9,slots: 2,table: RC_TEST_TABLE,answers: RC_TEST_ANSWERS,edit state: prepared,edit dst: image.as_mut_slice())!=135: return false
+	if not rc_key_install(routes:,prepared:,image: image.as_slice(),edit session:,edit resident: resident.as_mut_slice()): return false
+	if session.slots!=2 or session.table_end!=71 or session.pixel_key!=31 or session.renderer!=9: return false
+	if resident[31]!=49 or resident[71]!=65 or resident[103]!=66 or resident[135]!=99: return false
+	for i in 0..<135:
+		if resident[i]!=image[i]: return false
+	if rc_key_at(session:,slot: 0,used: 135)!=71 or rc_key_at(session:,slot: 1,used: 135)!=103: return false
+	if rc_key_at(session:,slot: 2,used: 135)!=0 or rc_key_at(session:,slot: 1,used: 134)!=0: return false
+	if rc_key_at(session:,slot: 2,used: 167)!=0: return false
+	if rc_key_at(session:,slot: 0xffffffff,used: 0xffffffff)!=0: return false
+	session.pixel=true
+	session.made_any=true
+	if rc_renderer_prepare_shader_keys(renderer: 9,slots: 2,table: RC_TEST_EMPTY,answers: RC_TEST_ANSWERS,edit state: prepared,edit dst: image.as_mut_slice())!=76: return false
+	if not rc_key_install(routes:,prepared:,image: image.as_slice().take(76),edit session:,edit resident: resident.as_mut_slice().take_mut(76)): return false
+	if session.table_end!=12 or session.pixel_key!=0 or not session.eager or not session.pixel or not session.made_any: return false
+	if rc_key_at(session:,slot: 0,used: 44)!=12 or resident[12]!=65: return false
+	session.table_end=11
+	if rc_key_at(session:,slot: 0,used: 44)!=0: return false
+	session.table_end=0xfffffff0
+	if rc_key_at(session:,slot: 1,used: 0xffffffff)!=0: return false
+	return true
+
+pub fn test_rc_stale_install() -> bool:
+	facets no_gc, fuel
+	var session=rc_key_session(renderer: 9,made_any: true,eager: false,pixel: true)
+	var resident: FixedArray[u8,135]=fixed_new()
+	var image: FixedArray[u8,135]=fixed_new()
+	var prepared=RcPreparedKeys(renderer: 9,slots: 0,keys: 0,found: 12,pixel: 0)
+	var routes=RcSlotTable(renderer: 9,slots: 0,used: 0,external: 0)
+	if not rc_key_install(routes:,prepared:,image: RC_TEST_EMPTY,edit session:,edit resident: resident.as_mut_slice()): return false
+	if session.table_end!=12 or not session.made_any or session.eager or not session.pixel: return false
+	if rc_renderer_prepare_shader_keys(renderer: 9,slots: 2,table: RC_TEST_TABLE,answers: RC_TEST_ANSWERS,edit state: prepared,edit dst: image.as_mut_slice())!=135: return false
+	for i in 0..<13:
+		var p=prepared
+		routes=RcSlotTable(renderer: 9,slots: 2,used: 0,external: 0)
+		var len: u32=135
+		var cap: u32=135
+		if i==0: routes.slots=3
+		if i==1: routes.slots=0x100000002
+		if i==2: routes.renderer=7
+		if i==3: p.renderer=8
+		if i==4: p.keys=1
+		if i==5: p.found=70
+		if i==6: p.found=136
+		if i==7: p.pixel=0
+		if i==8: len=134
+		if i==9: cap=134
+		if i==10:
+			routes.renderer=7
+			p.renderer=7
+		if i==11:
+			routes.slots=1
+			p.slots=1
+		if i==12: image[0]=0
+		if rc_key_install(routes:,prepared: p,image: image.as_slice().take(len),edit session:,edit resident: resident.as_mut_slice().take_mut(cap)): return false
+		if session.table_end!=12 or session.slots!=0 or session.pixel_key!=0 or session.renderer!=9: return false
+		for j in 0..<135:
+			if j<12:
+				if resident[j]!=RC_TEST_EMPTY[j]: return false
+			else:
+				if resident[j]!=0: return false
+	return true

@@ -1419,3 +1419,43 @@ public_api.lsrk	34	2	1	refused
 public_api.lsrk	34	2	3	refused
 public_api.lsrk	35	0	1	refused
 public_api.lsrk	46	0	1	refused
+key_sessions.lsrk	20	<=	<	refused
+key_sessions.lsrk	20	and	or	refused
+key_sessions.lsrk	26	as_u64(slot)>=routes.slots or slot>=rows.len	false	refused
+key_sessions.lsrk	26	>=	>	refused
+key_sessions.lsrk	26	as_u64(slot)>=routes.slots or slot>=rows.len	true	refused
+key_sessions.lsrk	26	or	and	refused
+key_sessions.lsrk	26	false	true	refused
+key_sessions.lsrk	28	!=	==	refused
+key_sessions.lsrk	28	r.header.renderer!=routes.renderer or r.header.owner!=slot or r.header.flags>31	true	refused
+key_sessions.lsrk	28	or	and	refused
+key_sessions.lsrk	29	false	true	refused
+key_sessions.lsrk	29	>	>=	refused
+key_sessions.lsrk	30	not rc_key_fits(span: r.name,limit: text.len)	true	refused
+key_sessions.lsrk	31	not rc_key_fits(span: r.source,limit: text.len)	false	refused
+key_sessions.lsrk	32	false	true	refused
+key_sessions.lsrk	34	>	>=	refused
+key_sessions.lsrk	35	not rc_key_fits(span: r.named,limit: parts.len)	true	refused
+key_sessions.lsrk	35	not rc_key_fits(span: r.named,limit: parts.len)	false	refused
+key_sessions.lsrk	35	false	true	refused
+key_sessions.lsrk	36	<	<=	refused
+key_sessions.lsrk	37	not rc_key_fits(span: parts[r.named.first+i],limit: text.len)	true	refused
+key_sessions.lsrk	37	not rc_key_fits(span: parts[r.named.first+i],limit: text.len)	false	refused
+key_sessions.lsrk	37	not	(removed)	refused
+key_sessions.lsrk	39	true	false	refused
+key_sessions.lsrk	60	!=	==	refused
+key_sessions.lsrk	60	session.renderer!=routes.renderer or routes.slots!=as_u64(prepared.slots)	false	refused
+key_sessions.lsrk	61	>	>=	refused
+key_sessions.lsrk	61	or	and	refused
+key_sessions.lsrk	61	false	true	refused
+key_sessions.lsrk	62	false	true	refused
+key_sessions.lsrk	62	not rc_renderer_commit_shader_keys(renderer: routes.renderer,slots: prepared.slots,state: prepared,image:,edit dst: resident.take_mut(image.len).tail_mut(prepared.found))	false	refused
+key_sessions.lsrk	62	not rc_renderer_commit_shader_keys(renderer: routes.renderer,slots: prepared.slots,state: prepared,image:,edit dst: resident.take_mut(image.len).tail_mut(prepared.found))	true	refused
+key_sessions.lsrk	63	<	<=	refused
+key_sessions.lsrk	68	true	false	refused
+key_sessions.lsrk	72	slot>=session.slots or session.table_end<12	false	refused
+key_sessions.lsrk	72	slot>=session.slots or session.table_end<12	true	refused
+key_sessions.lsrk	72	>=	>	refused
+key_sessions.lsrk	74	at+32>as_u64(used)	false	refused
+key_sessions.lsrk	74	>	>=	refused
+key_sessions.lsrk	74	at+32>as_u64(used)	true	refused

@@ -51,8 +51,11 @@ report in a group directory.
   ASan with UBSan, Pilot and Wasm. The suite refused all 618
   directed changes. The sampled runs rejected 3,525 of 3,629 edits.
   The [survivor ledger](mutation-survivors.tsv) explains the 104
-  exceptions. Separate contracts passed 82 tests per target with
-  records of 1,420 rejected changes.
+  exceptions. Separate contracts passed 86 tests per target with
+  records of 1,460 rejected changes. The new sibling copy checks
+  and contracts ran separately against the same schema. The first
+  key-session sweep missed two edits to inclusive bounds. The
+  corrected vectors refused all 40 edits in the fast stage.
 * The original default suites passed 500 render-core and 236
   exact-game-2d tests. Separate runs passed all eight and two
   normally ignored cases, one selected post case and two selected

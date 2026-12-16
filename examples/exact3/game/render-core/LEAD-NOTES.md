@@ -12,8 +12,11 @@ Sync owns the renderer, pose map and world transactions. See
 ## keys
 
 Accepted the registration loan and the atomic publication request in
-keys/NOTES.md. The shared implementation will use the exact validator
-in prepared.lsrk. A slot's selection may exist with zero words. Keep
+keys/NOTES.md. Use shared/contracts/key_sessions.lsrk with the exact validator
+in prepared.lsrk. Import RcShaderRegistration and rc_shader_read
+to borrow a committed producer. Use RcKeySession, rc_key_session,
+rc_key_install and rc_key_at for the resident image. The staging
+recipe and the lifetimes are in [EXPORTS.md](EXPORTS.md#resident-shader-keys). A slot's selection may exist with zero words. Keep
 the individual timing bit on RcRegistrationState. The device checks
 made_any at preparation and the renderer checks identity and the live
 slot count at commit. Do not use the earlier token-only rc_keys_ready

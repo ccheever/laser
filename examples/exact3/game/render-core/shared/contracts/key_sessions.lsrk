@@ -1,0 +1,75 @@
+from "registered.lsrk" import RcRegistrationState
+from "slots.lsrk" import RcSlotTable
+from "types.lsrk" import RcSpan, RcSelection, RcPreparedKeys
+from "key_codec.lsrk" import rc_renderer_commit_shader_keys
+
+// One descriptor per committed producer. All byte ranges use the same
+// renderer-owned text buffer. named indexes a separate array of spans.
+pub record RcShaderRegistration:
+	header: RcRegistrationState
+	name: RcSpan
+	source: RcSpan
+	current: RcSpan
+	recorded: u32
+	selected: u32
+	selection: RcSelection
+	named: RcSpan
+	pixel: u32
+
+fn rc_key_fits(span: RcSpan, limit: u32) -> bool:
+	return span.first<=limit and span.count<=limit-span.first
+
+// A present empty selection is different from no selection. The timing
+// flag in the returned header is the producer's own registration bit.
+pub fn rc_shader_read(routes: RcSlotTable, slot: u32, rows: Slice[RcShaderRegistration], text: Slice[u8], words: Slice[u32], parts: Slice[RcSpan], edit dest: RcShaderRegistration) -> bool:
+	facets no_gc, fuel
+	if as_u64(slot)>=routes.slots or slot>=rows.len: return false
+	let r=rows[slot]
+	if r.header.renderer!=routes.renderer or r.header.owner!=slot or r.header.flags>31: return false
+	if r.recorded>1 or r.selected>r.recorded or r.pixel>1: return false
+	if not rc_key_fits(span: r.name,limit: text.len): return false
+	if not rc_key_fits(span: r.source,limit: text.len): return false
+	if not rc_key_fits(span: r.current,limit: text.len): return false
+	if r.selected==1:
+		if r.selection.words>words.len or r.selection.count>words.len-r.selection.words: return false
+	if not rc_key_fits(span: r.named,limit: parts.len): return false
+	for i in 0..<r.named.count:
+		if not rc_key_fits(span: parts[r.named.first+i],limit: text.len): return false
+	dest=r
+	return true
+
+// Renderer owns the installation. Device and slot lookups borrow byte
+// ranges in it. The optional pixel key lives inside the canonical prefix.
+pub record RcKeySession:
+	renderer: u64
+	made_any: bool
+	eager: bool
+	pixel: bool
+	slots: u32
+	table_end: u32
+	pixel_key: u32
+
+pub fn rc_key_session(renderer: u64, made_any,eager,pixel: bool) -> RcKeySession:
+	return RcKeySession(renderer:,made_any:,eager:,pixel:,slots: 0,table_end: 0,pixel_key: 0)
+
+// The caller lends the immutable result of preparation and disjoint
+// resident storage. The keys validator checks the whole encoding before
+// its first write. After that copy only infallible prefix stores remain.
+pub fn rc_key_install(routes: RcSlotTable, prepared: RcPreparedKeys, image: Slice[u8], edit session: RcKeySession, edit resident: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if session.renderer!=routes.renderer or routes.slots!=as_u64(prepared.slots): return false
+	if prepared.found>image.len or image.len>resident.len: return false
+	if not rc_renderer_commit_shader_keys(renderer: routes.renderer,slots: prepared.slots,state: prepared,image:,edit dst: resident.take_mut(image.len).tail_mut(prepared.found)): return false
+	for i in 0..<prepared.found:
+		resident[i]=image[i]
+	session.table_end=prepared.found
+	session.slots=prepared.slots
+	session.pixel_key=prepared.pixel
+	return true
+
+// Offset zero means absent. Each present key is exactly 32 bytes.
+pub fn rc_key_at(session: RcKeySession, slot,used: u32) -> u32:
+	if slot>=session.slots or session.table_end<12: return 0
+	let at=as_u64(session.table_end)+as_u64(slot)*32
+	if at+32>as_u64(used): return 0
+	return as_u32(at)
