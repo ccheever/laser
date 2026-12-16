@@ -426,3 +426,12 @@ every output Rust does without handing the integers back.
 `seeded_pump_at_once_while_in_flight_is_refused`, call only test-local
 laws and the fixture carrier. They have no rung, because rung 3 needs a
 Cargo dependent and none exists at the pin.
+
+[observed] One `./check.sh bench` run under 3214567e is in
+[update7-benchmark.json](oracle/update7-benchmark.json). It used the dev
+profile at opt-level 3 on a shared, loaded machine. Deadline K/Rust was
+1.445 (95% 1.324–1.610) and the combined codecs 0.463 (0.434–0.475).
+The repeat control on the deadline spread from 0.398 to 1.054, so that
+workload's timings are noise-dominated. Under 9d7587d8 the release
+profile with thin LTO reversed the codec result to 2.383. This run does
+not change the decision to keep Rust.
