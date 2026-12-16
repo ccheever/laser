@@ -1,12 +1,9 @@
 use super::*;
 use laser_style as k;
-pub(super) struct ParsedTracks {
-    pub(super) tracks: Vec<GridTrackComponent>,
-    pub(super) line_names: Vec<Vec<String>>,
-}
-fn breadth(e: u64, data: &GridRead, canonical: bool) -> Option<GridTrack> {
+fn breadth(e: u64, data: &GridRead, canonical: bool, tape: &mut Tape) -> Option<GridTrack> {
     let bits = (e >> 32) as u32;
     let x = f32::from_bits(bits);
+    if e as u32 !=7 {tape.events.push(e);}
     Some(match e as u32 {
         1 => GridTrack::Points(x),
         2 => GridTrack::Percent(x),
@@ -14,7 +11,11 @@ fn breadth(e: u64, data: &GridRead, canonical: bool) -> Option<GridTrack> {
         4 => GridTrack::Auto,
         5 => GridTrack::MinContent,
         6 => GridTrack::MaxContent,
-        7 => GridTrack::Calc(super::super::calc::grid_projection(&data.calculation(bits as usize, canonical)?)),
+        7 => {
+            let c=super::super::calc::grid_projection(&data.calculation(bits as usize, canonical)?);
+            tape.calculation(&c);
+            GridTrack::Calc(c)
+        },
         8 => GridTrack::FitContent(GridFitContent::Points(x)),
         9 => GridTrack::FitContent(GridFitContent::Percent(x)),
         _ => unreachable!(),
@@ -43,16 +44,20 @@ fn max(n: GridTrack) -> GridTrackMax {
         _ => unreachable!(),
     }
 }
-pub(super) fn tracks(text: &str, canonical: bool) -> Option<ParsedTracks> {
+pub(super) fn tracks(text: &str, canonical: bool) -> Option<GridTracks> {
     let input = GridRead::parse(text)?;
     let mut it = input.events.iter().copied();
-    let mut tracks = vec![];
-    let mut line_names = vec![vec![]];
+    let mut tape=Tape::default();
+    let count=input.shape[0] as u32 as usize;
+    let mut tracks = Vec::with_capacity(count);
+    let mut line_names = vec![vec![]; count+1];
     let mut repeat: Option<GridRepeat> = None;
     while let Some(e) = it.next() {
+        let slot=(input.shape[input.events.len()-it.len()-1]>>32) as usize;
         let value = (e >> 32) as usize;
         match e as u32 {
             11 => {
+                tape.events.push(e);
                 let count = match value {
                     65536 => GridRepeatCount::AutoFill,
                     65537 => GridRepeatCount::AutoFit,
@@ -60,40 +65,45 @@ pub(super) fn tracks(text: &str, canonical: bool) -> Option<ParsedTracks> {
                 };
                 repeat = Some(GridRepeat {
                     count,
-                    tracks: vec![],
-                    line_names: vec![vec![]],
+                    tracks: Vec::with_capacity(slot),
+                    line_names: vec![vec![];slot+1],
                 });
             }
             12 => {
+                tape.events.push(e);
                 tracks.push(GridTrackComponent::Repeat(repeat.take().unwrap()));
-                line_names.push(vec![]);
+
             }
             13 => {
+                tape.payload(13,input.text(value),0);
                 let names = if let Some(r) = &mut repeat {
                     &mut r.line_names
                 } else {
                     &mut line_names
                 };
-                names.last_mut().unwrap().push(input.text(value).to_owned());
+                names[slot].push(input.text(value).to_owned());
             }
             tag => {
                 let item = if tag == 10 {
+                    tape.events.push(e);
                     GridTrack::MinMax(
-                        min(breadth(it.next().unwrap(), &input, canonical)?),
-                        max(breadth(it.next().unwrap(), &input, canonical)?),
+                        min(breadth(it.next().unwrap(), &input, canonical, &mut tape)?),
+                        max(breadth(it.next().unwrap(), &input, canonical, &mut tape)?),
                     )
                 } else {
-                    breadth(e, &input, canonical)?
+                    breadth(e, &input, canonical, &mut tape)?
                 };
                 if let Some(r) = &mut repeat {
                     r.tracks.push(item);
-                    r.line_names.push(vec![]);
+
                 } else {
                     tracks.push(GridTrackComponent::Single(item));
-                    line_names.push(vec![])
+
                 }
             }
         }
     }
-    Some(ParsedTracks { tracks, line_names })
+    let (css,info)=tape.finish();
+    let value=GridTracks{components:tracks,line_names,css,info};
+    value.is_valid().then_some(value)
 }

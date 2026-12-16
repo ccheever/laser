@@ -10,17 +10,19 @@ def install(root,integrated):
     h=host.read_text()
     if '#[path="style/k_grid.rs"]' not in h:
         host.write_text(h.replace('pub mod grid;', '#[path="style/k_grid.rs"] pub mod grid;'))
+    none="code(s,2)" if integrated else 'u32::from(parse_css_idents(s).is_some_and(|a|a.len()==1 && a[0].eq_ignore_ascii_case("none")))'
     with p.open("a") as out:
         out.write("""
 #[doc(hidden)]
 pub fn ks_words(s:&str)->[u32;3] {
     [check_auto_flow(s).map_or(0,|e|e as u32+1), check_justify_items(s).map_or(0,|e|e as u32+1),
-     u32::from(parse_css_idents(s).is_some_and(|a|a.len()==1 && a[0].eq_ignore_ascii_case("none")))]
+     %s]
 }
 #[doc(hidden)]
 pub fn ks_ident(s:&str)->(bool,String){(valid_grid_ident(s),css_ident(s))}
-""")
+"""%none)
     ex=root/'examples'
+    (ex/"grid_construct.inc").write_text(Path(__file__).with_name("construct.inc").read_text())
     ex.mkdir(exist_ok=True)
     (ex/'grid_admit.inc').write_text(Path(__file__).with_name('admit.inc').read_text())
     (ex/'grid_lex.inc').write_text(Path(__file__).with_name('lex.inc').read_text())

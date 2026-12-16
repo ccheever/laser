@@ -80,7 +80,7 @@ def skipped():
     positive = run(exe,env=dict(KS_TRACE_PATH=str(trace)))
     assert positive == (here/"vectors.txt").read_text()
     called = set(trace.read_text().splitlines())
-    sources = ["edges.rs","decode.inc","overlay.py","admit.inc"]
+    sources = ["edges.rs","decode.inc","overlay.py","admit.inc","snapshot.inc","rows.inc"]
     required = set(re.findall(r"(?:k|laser_style)::(ks_(?:style_)?grid_\w+)\(", "\n".join((here/f).read_text() for f in sources)))
     assert required and required <= called, required-called
     refused = []
@@ -89,6 +89,42 @@ def skipped():
         assert proc.returncode or proc.stdout!=positive, key
         refused.append(key)
     return refused
+
+
+def benchmark(env):
+    binaries={}
+    for folder,flags in (("stock",None),("integrated",env)):
+        shutil.copy(here/"bench.rs",work/folder/"kernel/style/examples/grid_bench.rs")
+        cargo(folder,"build","-p","exact-kernel-style","--example","grid_bench",env=flags)
+        binaries[folder]=target/folder/"release/examples/grid_bench"
+    def one(key):
+        mac=platform.system()=="Darwin"
+        cmd=[shutil.which("time")]+(["-l"] if mac else ["-v"])+[binaries.get(key,binaries["stock"])]
+        result=subprocess.run(cmd,capture_output=True,text=True,check=True)
+        *answers,last=result.stdout.splitlines()
+        ns,checksum,calls=map(int,last.split())
+        if mac:
+            peak=int(re.search(r"(\d+)\s+maximum resident set size",result.stderr)[1])
+        else:
+            peak=1024*int(re.search(r"Maximum resident set size \(kbytes\):\s*(\d+)",result.stderr)[1])
+        return (answers,checksum,calls),dict(ns=ns,peak_rss_bytes=peak)
+    expected,_=one("stock")
+    assert one("integrated")[0]==expected
+    samples=[]
+    for i in range(9):
+        order=["stock","integrated","control"]
+        if i%2: order.reverse()
+        sample={}
+        for key in order:
+            result,sample[key]=one(key)
+            assert result==expected
+        print(sample,flush=True)
+        samples.append(sample)
+    report.update(workload="GridTracks parse, CSS, storage, validity and drop",samples=samples,
+                  outputs=expected[0],checksum=expected[1],calls=expected[2],warmup=expected[2]//10)
+    for key in ("integrated","control"):
+        report[key+"_paired_change_pct"]=statistics.median(
+            100*(s[key]["ns"]/s["stock"]["ns"]-1) for s in samples)
 
 
 def check():
@@ -146,7 +182,10 @@ def check():
     assert third["stock"]==third["overlay"]
     third["skipped_calls"] = skipped()
     lead.stage = stage
-    stage.update(writers.mutation_pass(here,body,fixture,run,laser,lead.arms,work))
+    import controls
+    stage["refused"]=controls.mutations(lead,body,fixture)
+    stage["cursor_controls"]=run("python3","-B","grid/extra/progress.py").splitlines()
+    stage["sweeps"]=controls.verify_sweeps()
     print("Refused",len(stage["refused"]),"mutations and",len(third["skipped_calls"]),"binding skips",flush=True)
 
 

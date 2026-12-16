@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-kernel/style/src/style/grid.rs,1221,src,partial,3,grid/names.lsrk grid/placement.lsrk grid/keywords.lsrk grid/limits.lsrk,K owns placement syntax and CSS and line checks and flow and alignment and parsed repeat limits and scalar output. Rust retains track list punctuation and typed revalidation and storage and linking and row codec dispatch.
+kernel/style/src/style/grid.rs,1221,src,partial,3,grid/names.lsrk grid/placement.lsrk grid/keywords.lsrk grid/limits.lsrk grid/snapshot.lsrk grid/rows.lsrk,K placement and existing limits integrated. K snapshot and row operations pending expanded rerun. Host retains Rust projection and web link lifetime.
 kernel/style/src/style/grid/parse.rs,219,src,partial,3,grid/scan.lsrk grid/tracks.lsrk grid/limits.lsrk,K scans UTF-8 and parses lists with calc requests. Rust projects the public types. Expanded path pending integrated rerun.

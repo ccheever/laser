@@ -80,3 +80,13 @@ for opaque nested math. Numeric tokens accumulate whole and fractional
 parts separately with the published libm power operation, divide a
 percentage before binary32 narrowing, and preserve the sign bit on zero.
 The original cssparser lexer remains an oracle-only input source.
+
+[observed] The first optimized release comparison used identical
+50,000-call workloads and 5,000 warmup calls per process. Median paired
+change was +30.5% with a +8.4% Rust control. The timed call includes
+allocation, the native binding, public projection, canonical output and
+destruction. The later layout index changes that cost. Keep shipping
+Rust in place. A first direct layout test supplied 20 token slots for
+22 tokens, and a deep calculation supplied 96 raw words where the K
+reader requested growth. Retrying with 24 slots and 256 words respectively
+returned the expected shape, depth refusal and canonical simplification.

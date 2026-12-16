@@ -3,6 +3,7 @@
 struct GridRead {
     events: Vec<u64>,
     spans: Vec<u64>,
+    shape: Vec<u64>,
     bytes: Vec<u8>,
 }
 fn grow_grid(n: usize) -> usize {
@@ -14,17 +15,18 @@ impl GridRead {
     fn parse(s: &str) -> Option<Self> {
         let mut n = 24;
         loop {
+            let mut shape=vec![0;n];
             let mut events = vec![0; n];
             let mut spans = vec![0; n];
             let mut bytes = vec![0; n.saturating_mul(4).min(u32::MAX as usize)];
-            let count = k::ks_grid_tracks_parse(s.as_bytes(), &mut vec![0; n], &mut spans,
+            let count = k::ks_grid_tracks_parse(s.as_bytes(), &mut shape, &mut spans,
                                                  &mut bytes, &mut events).unwrap();
             match count {
                 0 => return None,
                 u32::MAX => n = grow_grid(n),
                 _ => {
                     events.truncate(count as usize);
-                    return Some(Self { events, spans, bytes });
+                    return Some(Self { events, spans, shape, bytes });
                 }
             }
         }

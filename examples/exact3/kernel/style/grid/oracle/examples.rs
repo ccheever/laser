@@ -126,6 +126,8 @@ fn tracks(s: &str) {
     }
 }
 fn main() {
+    constructed();
+    row_cases();
     for s in include_str!("grid_cases.inc").lines() {
         let s = if s == "<space>" { " " } else { s };
         place(s);
@@ -310,3 +312,4 @@ fn raw_only(s:&str) {
         ]);
     }
 }
+include!("grid_construct.inc");
