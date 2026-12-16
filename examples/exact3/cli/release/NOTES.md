@@ -48,3 +48,11 @@ shared page descriptor would hold a u64 logical start and total,
 a u32 payload offset and length and a u32 final-page marker. The
 producer must retain its handle through the final acknowledgement.
 No private definition of this shared type has been added.
+
+For update.rs the shared XcliProviderSuccess now reaches
+xcli_provider_commit for every step from 5 through 12. Please add
+a segmented result and display protocol for a catalog whose combined
+bytes exceed u32::MAX. Each range needs a page identity and offset
+and a total u64 length. The destination must keep pages alive through
+Outcome conversion. Signed fetch, verification and installation
+remain exact_toolchain provider calls.

@@ -241,8 +241,8 @@ classification, resolved pack and product until the last call. Apple
 stamp owns its classification and publication. A retry on a short loan
 keeps the same completion. No signing or publication runs twice.
 
-The oracle has 7,084 lines of Rust, Python and JS outside adapter/,
-619 lines of K test helpers and 2,137 lines of Rust adapters. These
+The oracle has 7,122 lines of Rust, Python and JS outside adapter/,
+656 lines of K test helpers and 2,136 lines of Rust adapters. These
 are scaffolding. The ledger counts only the original Rust paths.
 Run from this directory with RUST_TREE set to the pinned workspace and
 the compiler and scratch variables described in PORTING.md.
@@ -297,6 +297,11 @@ counts, writes the optional version only when present and shortens
 each displayed hash to twelve Unicode scalar values. It publishes
 JSON and display offsets through the same record for steps 7 to 12.
 Short calls keep the committed cursors intact for retry.
+
+provider_commit.lsrk checks both length prefixes and the matching
+request step. It publishes offsets into the borrowed packet and
+sets the completion and warning together. The adapter constructs
+the destination Outcome once after the last K decision.
 
 ### Borrowed symbol locations
 

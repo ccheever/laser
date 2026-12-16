@@ -28,9 +28,9 @@ run is `./check.sh bench`. The base files matched snapshot 007.
 
 ## Checks
 
-* Lean approved 8,449 sites with 4,611 residuals on each of native and
-  Wasm. All 3,275 tests passed on native O3, native ASan/UBSan and
-  Pilot. The Wasm replay made 23,070 calls.
+* Lean approved 8,466 sites with 4,611 residuals on each of native and
+  Wasm. All 3,283 tests passed on native O3, native ASan/UBSan and
+  Pilot. The Wasm replay made 23,214 calls.
 * Nine generated comparisons used a million inputs apiece for
   verification commands, offline updates, revision paths, build
   options, builder stderr, push, symbols, verified catalogs and build
@@ -41,12 +41,12 @@ run is `./check.sh bench`. The base files matched snapshot 007.
   The Update writer matched 21 Rust results. The 104 update handler
   comparisons and four original local requests also passed.
 * Changing K replies affected exactly 15 iOS, 20 macOS, six update
-  success, ten catalog and 24 update selection cases. Returning the
+  success, ten catalog, 16 publication and 24 update selection cases. Returning the
   Rust answer after calling K suppressed every change.
-* The controls discovered 43 distinct adapter bindings. All 43 skips
-  and all 43 wrong returns caused a comparison failure or changed
+* The controls discovered 44 distinct adapter bindings. All 44 skips
+  and all 44 wrong returns caused a comparison failure or changed
   output. Separate tests detected Rust-answer substitution for all
-  43 entries, including the five above. For each of the other 38,
+  44 entries, including the 6 above. For each of the other 38,
   the same altered operand or result was visible through the public
   operation until the driver substituted its stock Rust answer.
   These tests select one entry per process using private probe
@@ -54,10 +54,10 @@ run is `./check.sh bench`. The base files matched snapshot 007.
 * All 238 targeted K mutations were refused across eight groups.
   The harness verified the compiler, reachable declarations, scripts,
   imported files and test hashes before reusing their results.
-* The five transfer consumers refused 185 of 185 kmutate variants using
+* The transfer sweeps refused 223 of 225 kmutate variants using
   the fast stage. The three earlier sweeps are unchanged. All 40 iOS,
   39 macOS and 38 update publication changes were refused. The
-  [three survivors](mutation-survivors.tsv) have equivalent behavior
+  [5 survivors](mutation-survivors.tsv) have equivalent behavior
   on the documented inputs. Historical sweeps in inherited files
   describe earlier builds. Only the checks in evidence.json are
   claimed for this build.
@@ -156,6 +156,17 @@ ValueError: substring not found
 
 The control now locates the session borrow. Skipping or replacing
 selection still affected exactly six of the 48 results.
+
+The provider publication comparison detected all 16 affected cases.
+The focused adapter build initially reported Rust E0308 at update.rs:178.
+The generated binding accepts XcliProviderSuccess by value. Removing
+the extra borrow fixed the call. All 104 cases and 5,000 generated
+catalogs then matched. Both boundary survivors in provider_commit
+return false before publishing either field.
+
+The full check after ops/update.rs recorded 3,283 tests,
+23,214 Wasm calls and 44 adapter controls. Both targets reported
+8,466 approvals and 4,611 residual sites.
 
 ## Timing and memory
 

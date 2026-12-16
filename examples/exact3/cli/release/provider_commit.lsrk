@@ -1,0 +1,23 @@
+from "cli_transfers.lsrk" import XcliProviderSuccess
+
+// A writer has produced one framed result and one framed display.
+// Publish both byte ranges and the provider completion together.
+// A retry or a stale response must not consume the pending operation.
+@export_abi
+pub fn xcli_provider_commit(step: u32, reply: XcliProviderSuccess, packet: Slice[u8], edit info: Slice[u32], edit span: Slice[u32]) -> bool:
+	requires info.len==9
+	requires span.len==3
+	if step<5 or step>12 or reply.step!=step or info[6]!=0: return false
+	if reply.head_age_warning>1 or (step>6 and reply.head_age_warning!=0): return false
+	let first=reply.result
+	let second=reply.text
+	if first==0 or first>packet.len or packet.len-first<4: return false
+	if second<first+4 or second>packet.len or packet.len-second<4: return false
+	if packet.read_u32_le(first)!=second-first-4: return false
+	if packet.read_u32_le(second)!=packet.len-second-4: return false
+	span[0]=first+4
+	span[1]=second
+	span[2]=second+4
+	info[6]=1
+	info[7]=reply.head_age_warning
+	return true

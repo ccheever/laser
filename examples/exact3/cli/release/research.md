@@ -983,3 +983,23 @@ new manifest also pins the reached declarations, imports, all vendor
 inputs, scripts, vectors and recorded results. A changed dependency
 invalidates reuse. The macOS packaging sweep still selects its
 original dependency subset independently of the new admission tests.
+
+## Provider completion
+
+[ownership] The adapter formerly retained a Rust Outcome through a
+second K call and copied the head warning bit itself. The writers now
+lend the completed packet and their XcliProviderSuccess to K.
+xcli_provider_commit verifies the pending step, both lengths and the
+warning domain. It sets both completion words and the three offsets
+only on success. The original caller receives an Outcome once after
+K selects a warning or an ordinary return. OS environment inputs are
+presence bits, so length narrowing cannot turn a nonempty path into
+an empty one.
+
+[observed] The focused comparison matched 104 requests and 5,000
+catalogs. Changing the committed text affected the six successful
+updates and ten successful catalog requests. Returning the original
+Rust outcome after K suppressed all 16. The fast sweep refused 38 of
+40 variants. With exactly four bytes after the first offset the
+second length cannot fit. With zero bytes the first cannot fit.
+Those equalities explain both survivors in mutation-survivors.tsv.

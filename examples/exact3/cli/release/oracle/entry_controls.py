@@ -25,6 +25,7 @@ DRIVERS = {
 # For calls that mutate state, perturb the observed record as well as
 # the return value. No alternate call may request more space forever.
 FAULT = {
+    'xcli_provider_commit': 'return Ok(false);',
     'xcli_migration_open': 'walk[0]=0; return Ok(false);',
     'xcli_files_begin': 'return Ok(XcliMigrationFiles{count:0,used:1});',
     'xcli_files_select': 'return Ok(Default::default());',

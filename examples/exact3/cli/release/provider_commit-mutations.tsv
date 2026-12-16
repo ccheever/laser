@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+provider_commit.lsrk	8	1	==	!=	refused	1	requires info.len==9
+provider_commit.lsrk	9	1	==	!=	refused	1	requires span.len==3
+provider_commit.lsrk	10	1	>	>=	refused	1	if step<5 or step>12 or reply.step!=step or info[6]!=0: return false
+provider_commit.lsrk	10	1	or	and	refused	1	if step<5 or step>12 or reply.step!=step or info[6]!=0: return false
+provider_commit.lsrk	10	1	step<5 or step>12 or reply.step!=step or info[6]!=0	false	refused	1	if step<5 or step>12 or reply.step!=step or info[6]!=0: return false
+provider_commit.lsrk	10	1	false	true	refused	1	if step<5 or step>12 or reply.step!=step or info[6]!=0: return false
+provider_commit.lsrk	10	1	!=	==	refused	1	if step<5 or step>12 or reply.step!=step or info[6]!=0: return false
+provider_commit.lsrk	10	1	or	and	refused	1	if step<5 or step>12 or reply.step!=step or info[6]!=0: return false
+provider_commit.lsrk	10	1	step<5 or step>12 or reply.step!=step or info[6]!=0	true	refused	1	if step<5 or step>12 or reply.step!=step or info[6]!=0: return false
+provider_commit.lsrk	10	1	or	and	refused	1	if step<5 or step>12 or reply.step!=step or info[6]!=0: return false
+provider_commit.lsrk	11	1	!=	==	refused	1	if reply.head_age_warning>1 or (step>6 and reply.head_age_warning!=0): return false
+provider_commit.lsrk	11	1	and	or	refused	1	if reply.head_age_warning>1 or (step>6 and reply.head_age_warning!=0): return false
+provider_commit.lsrk	11	1	or	and	refused	1	if reply.head_age_warning>1 or (step>6 and reply.head_age_warning!=0): return false
+provider_commit.lsrk	11	1	>	>=	refused	1	if reply.head_age_warning>1 or (step>6 and reply.head_age_warning!=0): return false
+provider_commit.lsrk	11	1	reply.head_age_warning>1 or (step>6 and reply.head_age_warning!=0)	true	refused	1	if reply.head_age_warning>1 or (step>6 and reply.head_age_warning!=0): return false
+provider_commit.lsrk	11	1	>	>=	refused	1	if reply.head_age_warning>1 or (step>6 and reply.head_age_warning!=0): return false
+provider_commit.lsrk	11	1	false	true	refused	1	if reply.head_age_warning>1 or (step>6 and reply.head_age_warning!=0): return false
+provider_commit.lsrk	14	1	==	!=	refused	1	if first==0 or first>packet.len or packet.len-first<4: return false
+provider_commit.lsrk	14	1	<	<=	SURVIVED	1	if first==0 or first>packet.len or packet.len-first<4: return false
+provider_commit.lsrk	14	1	or	and	refused	1	if first==0 or first>packet.len or packet.len-first<4: return false
+provider_commit.lsrk	14	1	>	>=	SURVIVED	2	if first==0 or first>packet.len or packet.len-first<4: return false
+provider_commit.lsrk	14	1	first==0 or first>packet.len or packet.len-first<4	true	refused	1	if first==0 or first>packet.len or packet.len-first<4: return false
+provider_commit.lsrk	14	1	false	true	refused	1	if first==0 or first>packet.len or packet.len-first<4: return false
+provider_commit.lsrk	14	1	or	and	refused	1	if first==0 or first>packet.len or packet.len-first<4: return false
+provider_commit.lsrk	14	1	first==0 or first>packet.len or packet.len-first<4	false	refused	1	if first==0 or first>packet.len or packet.len-first<4: return false
+provider_commit.lsrk	15	1	or	and	refused	1	if second<first+4 or second>packet.len or packet.len-second<4: return false
+provider_commit.lsrk	15	1	<	<=	refused	1	if second<first+4 or second>packet.len or packet.len-second<4: return false
+provider_commit.lsrk	15	1	<	<=	refused	1	if second<first+4 or second>packet.len or packet.len-second<4: return false
+provider_commit.lsrk	15	1	second<first+4 or second>packet.len or packet.len-second<4	false	refused	1	if second<first+4 or second>packet.len or packet.len-second<4: return false
+provider_commit.lsrk	15	1	second<first+4 or second>packet.len or packet.len-second<4	true	refused	1	if second<first+4 or second>packet.len or packet.len-second<4: return false
+provider_commit.lsrk	15	1	or	and	refused	1	if second<first+4 or second>packet.len or packet.len-second<4: return false
+provider_commit.lsrk	15	1	false	true	refused	1	if second<first+4 or second>packet.len or packet.len-second<4: return false
+provider_commit.lsrk	16	1	packet.read_u32_le(first)!=second-first-4	false	refused	1	if packet.read_u32_le(first)!=second-first-4: return false
+provider_commit.lsrk	16	1	packet.read_u32_le(first)!=second-first-4	true	refused	1	if packet.read_u32_le(first)!=second-first-4: return false
+provider_commit.lsrk	16	1	!=	==	refused	1	if packet.read_u32_le(first)!=second-first-4: return false
+provider_commit.lsrk	16	1	false	true	refused	1	if packet.read_u32_le(first)!=second-first-4: return false
+provider_commit.lsrk	17	1	false	true	refused	1	if packet.read_u32_le(second)!=packet.len-second-4: return false
+provider_commit.lsrk	17	1	packet.read_u32_le(second)!=packet.len-second-4	false	refused	1	if packet.read_u32_le(second)!=packet.len-second-4: return false
+provider_commit.lsrk	17	1	packet.read_u32_le(second)!=packet.len-second-4	true	refused	1	if packet.read_u32_le(second)!=packet.len-second-4: return false
+provider_commit.lsrk	23	1	true	false	refused	1	return true

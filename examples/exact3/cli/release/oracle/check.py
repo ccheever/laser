@@ -80,7 +80,7 @@ if mode!='bench':
         '--wasm-export','laser_xcli_build_sdk','--wasm-export','laser_xcli_setup_probe','--wasm-export','laser_xcli_signing_unavailable',
         '--wasm-export','laser_xcli_push_receipt','--wasm-export','laser_xcli_push_pair',
         '--wasm-export','laser_xcli_push','--wasm-export','laser_xcli_symbolicate',
-        '--wasm-export','laser_xcli_migration_open','--wasm-export','laser_xcli_files_begin','--wasm-export','laser_xcli_files_push',
+        '--wasm-export','laser_xcli_provider_commit','--wasm-export','laser_xcli_migration_open','--wasm-export','laser_xcli_files_begin','--wasm-export','laser_xcli_files_push',
         '--wasm-export','laser_xcli_files_select','--wasm-export','laser_xcli_symbols','--wasm-export','laser_xcli_migrate','--json'))
     assert data['ok'] and data['verification_mode']=='lean4'
     report['wasm32']=dict(approved=data['lean_approved'],residual=data['lean_total']-data['lean_approved'],

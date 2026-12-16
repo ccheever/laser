@@ -1,0 +1,37 @@
+fn xcli_provider_check(step: u32,payload: Slice[u8],second,warn: u32) -> bool:
+	var info: FixedArray[u32,9]=fixed_new()
+	var span: FixedArray[u32,3]=fixed_new()
+	var row=XcliProviderSuccess(step:,result: 4,text: second,head_age_warning: warn)
+	if xcli_provider_commit(step: 0,reply: row,packet: payload,edit info: info.as_mut_slice(),edit span: span.as_mut_slice()): return false
+	if not xcli_provider_commit(step:,reply: row,packet: payload,edit info: info.as_mut_slice(),edit span: span.as_mut_slice()): return false
+	if span[0]!=8 or span[1]!=second or span[2]!=second+4 or info[6]!=1 or info[7]!=warn: return false
+	return not xcli_provider_commit(step:,reply: row,packet: payload,edit info: info.as_mut_slice(),edit span: span.as_mut_slice())
+
+pub fn test_xcli_provider_steps() -> bool:
+	let packet=b"0000\x02\x00\x00\x00{}\x01\x00\x00\x00x"
+	return xcli_provider_check(step: 5,payload: packet,second: 10,warn: 1) and xcli_provider_check(step: 6,payload: packet,second: 10,warn: 1)
+
+fn xcli_commit_refuses(step,first,second,warn: u32,packet: Slice[u8]) -> bool:
+	var info: FixedArray[u32,9]=fixed_new()
+	var span: FixedArray[u32,3]=fixed_new()
+	info[7]=9
+	let row=XcliProviderSuccess(step:,result: first,text: second,head_age_warning: warn)
+	if xcli_provider_commit(step:,reply: row,packet:,edit info: info.as_mut_slice(),edit span: span.as_mut_slice()): return false
+	return info[6]==0 and info[7]==9 and span[0]==0 and span[1]==0 and span[2]==0
+
+pub fn test_xcli_provider_bounds() -> bool:
+	let d=b"0000\x00\x00\x00\x00\x00\x00\x00\x00"
+	if not xcli_provider_check(step: 5,payload: d,second: 8,warn: 0): return false
+	if not xcli_provider_check(step: 12,payload: d,second: 8,warn: 0): return false
+	if not xcli_commit_refuses(step: 4,first: 4,second: 8,warn: 0,packet: d): return false
+	if not xcli_commit_refuses(step: 13,first: 4,second: 8,warn: 0,packet: d): return false
+	if not xcli_commit_refuses(step: 7,first: 4,second: 8,warn: 1,packet: d): return false
+	if not xcli_commit_refuses(step: 5,first: 4,second: 8,warn: 2,packet: d): return false
+	if not xcli_commit_refuses(step: 5,first: 0,second: 4,warn: 0,packet: d.tail(4)): return false
+	if not xcli_commit_refuses(step: 5,first: 4294967295,second: 8,warn: 0,packet: d): return false
+	if not xcli_commit_refuses(step: 5,first: 9,second: 8,warn: 0,packet: d): return false
+	if not xcli_commit_refuses(step: 5,first: 4,second: 7,warn: 0,packet: d): return false
+	if not xcli_commit_refuses(step: 5,first: 4,second: 4294967295,warn: 0,packet: d): return false
+	if not xcli_commit_refuses(step: 5,first: 4,second: 9,warn: 0,packet: d): return false
+	if not xcli_commit_refuses(step: 5,first: 3,second: 8,warn: 0,packet: d): return false
+	return xcli_commit_refuses(step: 5,first: 4,second: 8,warn: 0,packet: b"0000\x00\x00\x00\x00\x01\x00\x00\x00")

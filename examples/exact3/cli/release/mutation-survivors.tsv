@@ -2,3 +2,5 @@ file	line	was	became	reason
 macos.lsrk	97	n==0	false	The typed host is one of Target::tag's four values. tc_host accepts the constant macos target and returns LocalXcode or the fixed setup.macos-requires-xcode refusal. Both are nonempty and shorter than the 1024-byte private reply. The guard protects against a changed toolchain API.
 success.lsrk	38	>	>=	When p equals the loan length there is no room for the next four-byte length. Both return -1 before publishing reply.
 success.lsrk	38	<	<=	With exactly four bytes left the length fits but the toolchain writer receives zero bytes and returns 0. Both return -1 with reply unchanged. Unpublished scratch is discarded.
+provider_commit.lsrk	14	<	<=	With exactly four bytes after the first offset, the display offset is at least the end of the loan. The next guard rejects the missing four-byte display header before any state is written.
+provider_commit.lsrk	14	>	>=	An offset equal to the loan length leaves zero bytes. The adjacent length check returns false with the same untouched spans and completion fields.

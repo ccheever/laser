@@ -12,7 +12,7 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_record_append --wasm-export laser_xcli_lookup --wasm-export laser_xcli_catalog_append --wasm-export laser_xcli_session_step --wasm-export laser_xcli_archive_advance --wasm-export laser_xcli_archive_site --wasm-export laser_xcli_update_success --wasm-export laser_xcli_macos --wasm-export laser_xcli_ios --wasm-export laser_xcli_replay --wasm-export laser_xcli_verify --wasm-export laser_xcli_wait --wasm-export laser_xcli_update --wasm-export laser_xcli_android_stderr --wasm-export laser_xcli_android_begin --wasm-export laser_xcli_android_packet --wasm-export laser_xcli_android_reply --wasm-export laser_xcli_sign_choice --wasm-export laser_xcli_sign_action --wasm-export laser_xcli_step_line --wasm-export laser_xcli_step_finish --wasm-export laser_xcli_revision --wasm-export laser_xcli_why --wasm-export laser_xcli_why_result --wasm-export laser_xcli_setup --wasm-export laser_xcli_host_pack --wasm-export laser_xcli_build --wasm-export laser_xcli_web_measure --wasm-export laser_xcli_build_sdk --wasm-export laser_xcli_setup_probe --wasm-export laser_xcli_signing_unavailable --wasm-export laser_xcli_push_receipt --wasm-export laser_xcli_push_pair --wasm-export laser_xcli_push --wasm-export laser_xcli_symbolicate --wasm-export laser_xcli_migration_open --wasm-export laser_xcli_files_begin --wasm-export laser_xcli_files_push --wasm-export laser_xcli_files_select --wasm-export laser_xcli_symbols --wasm-export laser_xcli_migrate --json",
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_record_append --wasm-export laser_xcli_lookup --wasm-export laser_xcli_catalog_append --wasm-export laser_xcli_session_step --wasm-export laser_xcli_archive_advance --wasm-export laser_xcli_archive_site --wasm-export laser_xcli_update_success --wasm-export laser_xcli_macos --wasm-export laser_xcli_ios --wasm-export laser_xcli_replay --wasm-export laser_xcli_verify --wasm-export laser_xcli_wait --wasm-export laser_xcli_update --wasm-export laser_xcli_android_stderr --wasm-export laser_xcli_android_begin --wasm-export laser_xcli_android_packet --wasm-export laser_xcli_android_reply --wasm-export laser_xcli_sign_choice --wasm-export laser_xcli_sign_action --wasm-export laser_xcli_step_line --wasm-export laser_xcli_step_finish --wasm-export laser_xcli_revision --wasm-export laser_xcli_why --wasm-export laser_xcli_why_result --wasm-export laser_xcli_setup --wasm-export laser_xcli_host_pack --wasm-export laser_xcli_build --wasm-export laser_xcli_web_measure --wasm-export laser_xcli_build_sdk --wasm-export laser_xcli_setup_probe --wasm-export laser_xcli_signing_unavailable --wasm-export laser_xcli_push_receipt --wasm-export laser_xcli_push_pair --wasm-export laser_xcli_push --wasm-export laser_xcli_symbolicate --wasm-export laser_xcli_provider_commit --wasm-export laser_xcli_migration_open --wasm-export laser_xcli_files_begin --wasm-export laser_xcli_files_push --wasm-export laser_xcli_files_select --wasm-export laser_xcli_symbols --wasm-export laser_xcli_migrate --json",
       "exit": 0
     },
     {
@@ -197,6 +197,22 @@
     },
     {
       "cmd": "$WORK/xcli_catalog_append_bypass",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/probe.rs @flags --cfg typed -L . -lstatic=manual -o xcli_provider_commit_changed",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/xcli_provider_commit_changed",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/probe.rs @flags --cfg typed -L . -lstatic=manual --cfg bypass -o xcli_provider_commit_bypass",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/xcli_provider_commit_bypass",
       "exit": 0
     },
     {
@@ -577,13 +593,13 @@
     "catalog/vendor/toml/reader.lsrk": "../base/snapshot/007/toml/reader.lsrk"
   },
   "lean": {
-    "approved": 8449,
+    "approved": 8466,
     "residual": 4611,
     "modules": 33
   },
   "tests": {
     "ok": true,
-    "passed": 3275,
+    "passed": 3283,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -593,14 +609,14 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 25515.502,
+    "elapsed_ms": 36096.611,
     "test_report_version": 2,
     "entry_errors": 0
   },
   "wasm32": {
-    "approved": 8449,
+    "approved": 8466,
     "residual": 4611,
-    "calls": 23070
+    "calls": 23214
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "entry_controls": {
@@ -672,6 +688,12 @@
       "bypass_refused": true
     },
     "xcli_catalog_append": {
+      "driver": "kupdate",
+      "skip": "rejected",
+      "replace": "rejected",
+      "bypass_refused": true
+    },
+    "xcli_provider_commit": {
       "driver": "kupdate",
       "skip": "rejected",
       "replace": "rejected",
@@ -942,6 +964,11 @@
     },
     "xcli_catalog_append": {
       "changes": 10,
+      "trials": 104,
+      "bypass_refused": true
+    },
+    "xcli_provider_commit": {
+      "changes": 16,
       "trials": 104,
       "bypass_refused": true
     },
@@ -2816,6 +2843,28 @@
     "table": "44879512baa33bc969b0dc358b5b54a3d726e402f9afd67f39ac766a040143b6",
     "refused": 25,
     "equivalent": []
+  },
+  "provider_commit_mutations": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "f24133a3822f0b8027c8720f2466b55493a0abf109647afc37c10dea41e2d350",
+    "fast": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 provider_commit.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 provider_commit.lsrk >> check.lsrk && cat fast >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+    "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 provider_commit.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 provider_commit.lsrk >> check.lsrk && cat vectors >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+    "table": "3439ae8874c831da4dad059171c725fe0d259bf55c5d2e72b8f640761088bd64",
+    "refused": 38,
+    "equivalent": [
+      [
+        "provider_commit.lsrk",
+        "14",
+        "<",
+        "<="
+      ],
+      [
+        "provider_commit.lsrk",
+        "14",
+        ">",
+        ">="
+      ]
+    ]
   },
   "sweeps": {
     "ios": {

@@ -414,6 +414,19 @@ for (const [, , rows] of fs.readFileSync('mac.jsonl','utf8').trim().split('\n').
         verify(dst=>k.laser_xcli_macos(slice(0,info.length),...args,dst,base+128),packet)
     }
 }
+function publication(step,reply,index,n,off,warning){
+    mem.fill(0,at(11),at(11)+36)
+    const commit=size=> {
+        call(k.laser_xcli_provider_commit(step,reply,slice(index,size),slice(11,9),slice(12,3),base+128))
+        return mem[base+128]
+    }
+    assert.equal(commit(n-1),0)
+    assert.equal(mem.readUInt32LE(at(11)+24),0)
+    assert.equal(commit(n),1)
+    assert.deepEqual([...new Uint32Array(mem.buffer,at(12),3)],[8,off,off+4])
+    assert.deepEqual([...new Uint32Array(mem.buffer,at(11)+24,2)],[1,warning])
+    assert.equal(commit(n),0)
+}
 for (const [status,doc,text] of fs.readFileSync('success.jsonl','utf8').trim().split('\n').map(s=>JSON.parse(s))) {
     const u=JSON.parse(doc)
     const number=key=>BigInt(doc.match(new RegExp('"'+key+'":([0-9]+)'))[1])
@@ -430,6 +443,7 @@ for (const [status,doc,text] of fs.readFileSync('success.jsonl','utf8').trim().s
         const n=callWith(edge)
         assert.equal(n,start+4+Buffer.byteLength(text))
         assert.deepEqual([0,4,8,12].map(i=>mem.readUInt32LE(reply+i)),[step,4,start,Number(u.head_age_warning)])
+        publication(step,reply,9,n,start,Number(u.head_age_warning))
         assert.equal(mem.toString('utf8',at(9)+8,at(9)+start),doc)
         assert.equal(mem.toString('utf8',at(9)+start+4,at(9)+n),text)
     }
@@ -464,6 +478,7 @@ for (const [step,parts,doc,text] of JSON.parse(fs.readFileSync('catalog.json')))
         assert.equal(mem.readUInt32LE(reply),op===3?step:0)
     }
     const off=mem.readUInt32LE(reply+8)
+    publication(step,reply,6,mem.readUInt32LE(at(0)),off,0)
     assert.equal(mem.toString('utf8',at(6)+8,at(6)+off),doc)
     assert.equal(mem.toString('utf8',at(6)+off+4,at(6)+mem.readUInt32LE(at(0))),text)
 }
