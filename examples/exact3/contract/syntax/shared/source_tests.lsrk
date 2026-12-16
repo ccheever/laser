@@ -144,6 +144,7 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
   if status!=0: return status
   summary[28]=cs_probe_lines(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), types: types.as_slice(), bytes: bytes.as_slice(), edit output:)
   if summary[28]>output.len-512: return 41
+  summary[18]=cs_probe_tasks(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), bytes: bytes.as_slice())
   summary[23]=cs_probe_margins(names:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), bytes: bytes.as_slice())
   summary[22]=cs_probe_styles(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice(), bytes: bytes.as_slice())
   summary[21]=cs_probe_keyframes(b:, edit right:, payload:, spans: spans.as_slice(), items: items.as_slice())
@@ -595,3 +596,50 @@ fn test_cs_read_element_margin() -> bool:
   let src=b"component A:\n  view:\n    text margin=-8 user\n"
   let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==0 and s[3]==1 and s[23]==2206469383
+
+fn cs_probe_tasks(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  let list=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 26))
+  var hash: u32=0
+  for i in spans[2*list]..<spans[2*list+1]:
+    let comp=right.at(items[i])
+    let tasks=as_u32(payload[comp.start+11])
+    for j in spans[2*tasks]..<spans[2*tasks+1]:
+      let task=right.at(items[j])
+      let kind=as_u32(payload[task.start+1])
+      hash=hash*%257+%(kind+1)
+      for k in 2..<4:
+        hash=hash*%257
+        if payload[task.start+k]!=4294967295: hash=hash+%1
+      let timer=right.at(as_u32(payload[task.start+4]))
+      let label=as_u32(payload[task.start])
+      let action=as_u32(payload[timer.start+1])
+      for k in spans[2*label]..<spans[2*label+1]:
+        hash=hash*%257+%as_u32(bytes[k])
+      for k in spans[2*action]..<spans[2*action+1]:
+        hash=hash*%257+%as_u32(bytes[k])
+      let ms=right.at(as_u32(payload[timer.start]))
+      if ms.tag==0:
+        let bits=payload[ms.start]
+        hash=hash*%257+%as_u32(bits)
+        hash=hash*%257+%as_u32(bits>>32)
+      let options=as_u32(payload[task.start+5])
+      hash=hash*%257+%(spans[2*options+1]-spans[2*options])
+      for k in spans[2*options]..<spans[2*options+1]:
+        let option=right.at(items[k])
+        let name=as_u32(payload[option.start])
+        for h in spans[2*name]..<spans[2*name+1]:
+          hash=hash*%257+%as_u32(bytes[h])
+        let at=right.at(as_u32(payload[option.start+2]))
+        hash=hash*%257+%as_u32(payload[at.start+1])
+  return hash
+
+fn test_cs_read_task() -> bool:
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component A:\n  task t mount:\n    every(frame, tick)\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=0 or s[18]!=2106514978: return false
+  let bad=b"component A:\n  task t mount:\n    after(frame, tick)\n"
+  if cs_probe_small(src: bad, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=1: return false
+  return s[0]==3 and s[1]==11 and sink.as_slice().eq_at(0,b"contract-task-body")

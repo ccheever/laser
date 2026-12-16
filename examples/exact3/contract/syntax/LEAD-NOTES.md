@@ -895,3 +895,19 @@ contributes migration spelling. A skipped view section does not.
 The File reader accepts positional values after named attributes,
 platform names, bare autofocus and empty props, inject or provide
 sections. It reports unquoted lengths and retired else-if syntax.
+
+## Task schedules in the File reader
+
+### decl
+
+cs_source_task drives cs_p_task and cs_decl_more_task. Request 4 uses
+cs_p_parse_duration_expr with a fresh expression log boundary. Gate,
+key and option expressions use request 1. Keep the saved header and
+option tail offsets for subsequent expressions.
+
+### parse_cases
+
+Use cs_source_read for mount, gated and keyed task headers and
+every, after, frame and change entries. The schedule kind is the
+scalar in field 1 of type 52. Row 183 holds the duration expression,
+action spelling and timer keyword span. Options are type 184 triples.

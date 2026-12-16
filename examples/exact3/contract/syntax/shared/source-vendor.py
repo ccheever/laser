@@ -10,7 +10,7 @@ body = syntax(out, ("lex", "tree", "members", "walk", "cursor", "expr",
                     "decl", "view", "steps", "normalize"))
 body += (shared/"attribute.lsrk").read_text()
 for part in ("calls", "duplicates", "functions", "slate", "members", "nodes",
-             "routes", "resources", "endpoints", "keyframes", "styles", "kernel"):
+             "routes", "resources", "endpoints", "tasks", "keyframes", "styles", "kernel"):
     body += (shared/f"source_{part}.lsrk").read_text()
 module(out/"grammar.lsrk", body, {"cs_source_kernel", "cs_normalize_merged"})
 for name in ["document.lsrk", "source.lsrk"]:

@@ -2419,3 +2419,28 @@ full 421 Wasm source projections matched, including multiline and
 CRLF spelling, Unicode, disabled declarations and invalid syntax.
 The two wider runs agreed. 91 comparisons matched and the remaining
 13 requests stopped at 10 components and three collections.
+
+## Component tasks
+
+The preceding source revision b9a266b312 passed 11 tests on all
+three arms. All 476 native trace entries matched Wasm byte for byte.
+All three new sampled member changes were rejected. A separate
+source_nodes mutation broke HTML tag selection without changing
+the counts in the earlier projection. It needs a spelling comparison.
+The combined snapshot passed all 73 assembly mutations and started
+the tree group after the 24 positive tests.
+
+The component reader now supplies the task grammar with expression
+and duration children. Gate, key, option and duration replies occupy
+the same disjoint scratch loan as the resource continuation. At the
+first option the parent snapshots its existing name and option lists.
+Copy root and mark before lending the mutable frame. The first draft
+read both from the active mutable loan and the compiler rejected that
+alias with LSR1003. The second draft wrote a type 53 node reference
+into the schedule field. The independent Rust comparison caught six
+differences, including 3124646051 versus 1301575333 for every(frame).
+The schema marks this field 224, a scalar ordinal. Storing and reading
+the ordinal directly fixed all six cases. The projection checks the
+kind, gate and key presence, action and task names, both halves of
+numeric durations, option count, names and columns. All 437 source
+comparisons passed after the correction.

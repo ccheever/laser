@@ -192,7 +192,7 @@ fn main() {
                 );
             }
             Ok(f) => println!(
-                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
+                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
                 f.names.extents.len(),
                 f.names.names.len(),
                 f.names.sources.len(),
@@ -288,6 +288,40 @@ fn main() {
                     hash
                 },
                 f.timelines.len(),
+                {
+                    use contract_syntax::{Expr, TaskKind};
+                    let mut hash = 0u32;
+                    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+                    for component in &f.components {
+                        for task in &component.tasks {
+                            add(match task.kind {
+                                TaskKind::Every => 1,
+                                TaskKind::After => 2,
+                                TaskKind::Frame => 3,
+                                TaskKind::Change => 4,
+                            });
+                            add(task.gate.is_some() as u32);
+                            add(task.key.is_some() as u32);
+                            for name in [&task.name, &task.timer.1] {
+                                for byte in name.bytes() {
+                                    add(byte as u32);
+                                }
+                            }
+                            if let Expr::Number(n, _) = task.timer.0 {
+                                add(n.to_bits() as u32);
+                                add((n.to_bits() >> 32) as u32);
+                            }
+                            add(task.options.len() as u32);
+                            for (name, _, span) in &task.options {
+                                for byte in name.bytes() {
+                                    add(byte as u32);
+                                }
+                                add(span.col);
+                            }
+                        }
+                    }
+                    hash
+                },
                 f.fns.len(),
                 f.tests.len(),
                 f.launch.len(),
