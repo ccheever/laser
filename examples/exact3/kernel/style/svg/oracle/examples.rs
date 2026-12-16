@@ -278,6 +278,7 @@ fn main() {
     origin_values();
     filter_values();
     paint_values();
+    geometry_values();
 }
 
 fn viewport_cases() {
@@ -617,4 +618,96 @@ fn paint_values() {
         &[],
         &[DashArray::MAX as u32, u32::from_le_bytes([a, b, c, 0])],
     );
+}
+fn geometry_values() {
+    use exact_kernel_style::{NodeType, StyleProps};
+    let env = Env::default();
+    let vp = Viewport {
+        width: 80.,
+        height: 60.,
+        env: &env,
+    };
+    let mut style = StyleProps::default();
+    style.x = D::Points(3.);
+    style.y = D::Percent(10.);
+    style.width = D::Percent(75.);
+    style.height = D::Points(20.);
+    style.cx = D::Percent(50.);
+    style.cy = D::Points(15.);
+    style.r = D::Percent(10.);
+    style.ry = D::Points(4.);
+    let mut props = PropList::new();
+    for (id, value) in [
+        (PropId::X1, "10%"),
+        (PropId::Y1, "bad"),
+        (PropId::X2, "5"),
+        (PropId::Y2, "25%"),
+    ] {
+        props.set(id, value.into());
+    }
+    for (node, text, rx, tag, used) in [
+        (NodeType::SvgPath, "M2 3 L4 5 L", D::Auto, 0, None),
+        (NodeType::SvgPath, "L2 3", D::Auto, 0, None),
+        (NodeType::SvgPolygon, "", D::Auto, 0, None),
+        (NodeType::SvgPolygon, "1,2", D::Auto, 0, None),
+        (NodeType::SvgPolyline, "1,2", D::Auto, 0, None),
+        (NodeType::SvgPolyline, "1,2 5,6", D::Auto, 0, None),
+        (NodeType::SvgPolygon, "1,2 5,6 7,8", D::Auto, 0, None),
+        (NodeType::SvgCircle, "", D::Auto, 0, None),
+        (NodeType::SvgLine, "", D::Auto, 0, None),
+        (NodeType::SvgRect, "", D::Auto, 0, None),
+        (NodeType::SvgRect, "", D::Points(-1.), 2, Some(-1.)),
+        (NodeType::SvgRect, "", D::Calc(0., -2.), 4, Some(-2.)),
+        (NodeType::SvgRect, "", D::Percent(25.), 3, Some(20.)),
+        (NodeType::SvgEllipse, "", D::Points(-1.), 2, Some(-1.)),
+        (NodeType::SvgEllipse, "", D::Calc(0., -2.), 4, Some(-2.)),
+        (NodeType::SvgEllipse, "", D::Points(0.), 2, Some(0.)),
+        (
+            NodeType::SvgEllipse,
+            "",
+            D::parse_calc("min(10%, 12px)").unwrap(),
+            9,
+            Some(8.),
+        ),
+        (NodeType::Svg, "", D::Auto, 0, None),
+        (NodeType::SvgViewport, "", D::Auto, 0, None),
+    ] {
+        style.rx = rx;
+        props.set(PropId::D, text.into());
+        props.set(PropId::Points, text.into());
+        let mut words = vec![
+            node as u32,
+            tag,
+            used.is_some() as u32,
+            (used.unwrap_or_default() as f32).to_bits(),
+            vp.d(style.r.clone()).to_bits(),
+        ];
+        words.extend(shape_words(geometry(node, &props, &style, vp)));
+        emit(24, text, "", &[], &words);
+    }
+    for text in ["", "M0 0 L3 4 Z", "M0 0 C0 1 1 1 1 0"] {
+        let path = parse_d(text);
+        let mut props = PropList::new();
+        for authored in [
+            None,
+            Some(0.),
+            Some(-1.),
+            Some(2.),
+            Some(1.25),
+            Some(f64::INFINITY),
+            Some(f64::NAN),
+        ] {
+            if let Some(v) = authored {
+                props.set(PropId::PathLength, PropValue::Float(v));
+            }
+            let raw = authored.unwrap_or_default().to_bits();
+            let mut words = vec![
+                raw as u32,
+                (raw >> 32) as u32,
+                dash_scale(&path, &props).to_bits(),
+            ];
+            words.extend(shape_words(Some(path.clone())));
+            emit(25, text, "", &[], &words);
+        }
+    }
 }

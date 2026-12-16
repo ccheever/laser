@@ -8,3 +8,4 @@ viewport.lsrk
 origin_value.lsrk
 filter_text.lsrk
 paint_value.lsrk
+geometry.lsrk

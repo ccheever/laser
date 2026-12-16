@@ -6,3 +6,4 @@ shape.lsrk	31	not left and not right becomes false	With both radii absent both l
 shape.lsrk	40	> becomes >=	At equality ry is already the half height. Either sign of zero chooses the same sharp rectangle and never contributes to its coordinates.
 path.lsrk	8	result.segments==0 becomes false	The provider requires a move as the first command and that move emits a segment. With zero segments the command count is zero too. Packing both zero counts returns zero.
 origin_value.lsrk	16	> becomes >= or 9 becomes 8	The previous branch already returns true when tag is 9. All remaining tags have the same ordering against either bound.
+paint_value.lsrk	41	unused 0 becomes 1 (two sites)	For a fixed color the shared packing routine reads only channel a. Changing either inactive channel leaves the returned tag and RGBA bits identical.

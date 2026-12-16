@@ -135,3 +135,15 @@ present empty marker differ. The appearance service is invoked only
 after K selects the receiver. The filter writer sweep found a malformed
 tail accepted when the six-word stride guard was removed. A new probe
 checks one complete row plus a dangling word.
+
+## Node geometry
+
+[observed] Stock Rust produced 2,063 vectors and all 100 K tests
+passed. K requests the exact source fields in evaluation order and
+resolves optional radii after substitution. A literal negative radius
+becomes absent. A negative calculation becomes zero. The optional K
+snapshot query uses the comparison pool and existing calculation
+evaluator. The overlay borrows the style owner's Dimension methods.
+The SVG provider adapter files for transform and view box are copied
+from the Exact3 svg-parse group. The shared provider selector pulls
+whole declarations from the style vendor snapshot.

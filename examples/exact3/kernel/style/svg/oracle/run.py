@@ -22,12 +22,12 @@ def code(bench=False):
     body=source([base+"text",base+"libm/integral","types","words","ratio","style_viewport"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
     body+=runpy.run_path(str(root/"shapes/oracle/provider.py"))["providers"](source)
     from schema import provider as schema
-    body+=source(["shared/color","colors/color_parse"])
+    body+=source(["shared/records","shared/comparison","shared/color","colors/color_parse"])
     body+=schema()+source(["shared/linked/dimension","rows/style","calc/value"])
     body+=runpy.run_path(str(here/"provider.py"))["providers"](source)
     main=source(["svg/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
     if bench: main+=source(["position_try"])
-    return focus(body+main,main,tests())
+    return focus(body+main,main,tests()+" "+runpy.run_path(str(here/"inputs.py"))["roots"])
 
 if __name__=='__main__' and sys.argv[1:]==['--joined']:
     sys.argv.pop()

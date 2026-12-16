@@ -157,7 +157,7 @@ pub fn filters(s: &str) -> Option<FilterList> {
         if n != u32::MAX - 1 {
             break n as usize;
         }
-        data.resize(data.len() * 2, 0)
+        grow(&mut data)
     };
     let mut v = Vec::with_capacity(n);
     for r in data[..n * 6].chunks_exact(6) {
@@ -213,7 +213,7 @@ pub fn shape(
     }
     Some(segments(&data[..n as usize * 7]))
 }
-fn segments(data: &[u32]) -> Path {
+pub(super) fn segments(data: &[u32]) -> Path {
     Path(
         data.chunks_exact(7)
             .map(|r| {
@@ -240,8 +240,8 @@ pub fn motion(s: &str) -> Option<exact_motion::PathValue> {
         if n != u32::MAX {
             break n as usize;
         }
-        rows.resize(rows.len() * 2, 0);
-        cmds.resize(cmds.len() * 2, 0);
+        grow(&mut rows);
+        grow(&mut cmds);
     };
     Some(exact_motion::PathValue(
         cmds[..9 * n]
@@ -274,8 +274,8 @@ pub fn path(s: &str, whole: bool) -> (Path, Vec<usize>) {
         if n != u64::MAX {
             break n;
         }
-        rows.resize(rows.len() * 2, 0);
-        cmds.resize(cmds.len() * 2, 0);
+        grow(&mut rows);
+        grow(&mut cmds);
     };
     (
         segments(&rows[..7 * n as u32 as usize]),
@@ -292,7 +292,7 @@ pub fn points(s: &str) -> Vec<(f32, f32)> {
         if n != u32::MAX {
             break n as usize;
         }
-        data.resize(data.len() * 2, 0);
+        grow(&mut data);
     };
     data[..n * 2]
         .chunks_exact(2)
@@ -320,4 +320,9 @@ pub fn axis(x: u64) -> D {
         2 => D::Percent(v),
         _ => unreachable!(),
     }
+}
+pub(super) fn grow(words: &mut Vec<u32>) {
+    let size = words.len().saturating_mul(2).min(u32::MAX as usize);
+    assert!(size > words.len(), "SVG storage exhausted");
+    words.resize(size, 0);
 }

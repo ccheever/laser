@@ -21,6 +21,17 @@ def apply(dest):
     import re
     def constant(file,name):
         return re.search(r'^const '+name+r': u32=(.+)$',(here.parent/(file+'.lsrk')).read_text(),re.M)[1]
+    # Keep provider types identical for downstream Rust users. Only
+    # the disposable svg-parse projection changes, never the reference.
+    dep=dest/'svg-parse/src'
+    affine=(here.parent.parent/'vendor/svg-parse/affine.lsrk').read_text()
+    identity=re.search(r'return SvgAffine\((.*?),ok: true\)',affine)[1]
+    values=','.join(pair.split(':')[1] for pair in identity.split(','))
+    max_count=constant('../vendor/svg-parse/transform','SVG_MAX')
+    with (dep/'lib.rs').open('a') as f:
+        f.write('\nuse laser_style as k;\nmod constants { pub const IDENTITY:[f32;6]=['+values+'];pub const MAX:usize='+max_count+';}\n')
+    for name in ['transform','view_box']:
+        (dep/(name+'.rs')).write_text((here/'adapter'/(name+'.inc')).read_text())
     trans=root/'transform.rs'
     adapter=(here/'adapter/origin.inc').read_text()
     trans.write_text(trans.read_text().split('impl Default')[0]+adapter.replace('SVG_ZERO_BITS',constant('origin_value','KS_TRANSFORM_ORIGIN_SVG')))
@@ -61,7 +72,11 @@ def apply(dest):
         ('impl FilterList','is_finite','laser_style::ks_filter_list_is_finite().unwrap()'),
     ])
     forward('path',[('','parse_d_motion','super::bridge::motion(d)')])
+    (root/'geometry.rs').write_text((here/'adapter/geometry.inc').read_text())
+    with (root/'mod.rs').open('a') as f: f.write('mod geometry;\n')
     forward('shape',[
+        ('','geometry','super::geometry::path(node_type,props,style,vp)'),
+        ('','dash_scale','super::geometry::scale(path,props)'),
         ('','ellipse','super::bridge::shape(false,cx,cy,0.,0.,rx,ry)'),
         ('','circle','super::bridge::shape(false,cx,cy,0.,0.,Some(r),Some(r))'),
         ('','rect','super::bridge::shape(true,x,y,w,h,rx,ry)'),

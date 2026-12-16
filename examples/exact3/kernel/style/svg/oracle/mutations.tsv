@@ -92,3 +92,9 @@ marker_absent	return 0x100000000|as_u64(size)	return as_u64(size)
 plain_color	if authored.tag==7:	if authored.tag==6:
 filter_tail	if rows.len%6!=0: return 0	if false: return 0
 axis_tag	if d.tag>9 or not svg_valid	if d.tag>10 or not svg_valid
+shape_line	kind: 2,x:,y:,edit rows:)	kind: 1,x:,y:,edit rows:)
+polygon_one	n==1 and node==16	n==1 and node==17
+dash_scale	/7)/authored	/7)*authored
+radius_clamp	tag==4 or tag==5 or tag==7 or tag==9	tag==5 or tag==7 or tag==9
+radius_substitution	stage==0 and tag==9	stage==1 and tag==9
+geometry_query	if v.key==0: return 0	if v.key!=0: return 0
