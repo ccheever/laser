@@ -21,5 +21,44 @@ def check(run, commands, staged, flags):
             example.unlink()
     assert len(traces[0])==18 and traces[0]==traces[1]
     observed={p.name for p in (scratch/"called").iterdir()}
-    verify({"te_edit_cache_balance","te_edit_cache_policy"},observed)
-    return dict(transactions=len(traces[0]),sha256=hashlib.sha256("\n".join(traces[0]).encode()).hexdigest())
+    extra={"te_edit_cache_balance","te_edit_cache_policy"}
+    verify(extra,observed)
+    for symbol in extra:
+        try:
+            verify(extra,observed-{symbol})
+        except RuntimeError:
+            continue
+        raise AssertionError(symbol)
+    import runpy
+    compiled=runpy.run_path(str(Path(__file__).with_name("controls.py")))["controls"](run,staged)
+    return dict(early_returns=compiled,receipts=receipt_trace(run,staged,flags),missing_return_refused=sorted(extra),transactions=len(traces[0]),sha256=hashlib.sha256("\n".join(traces[0]).encode()).hexdigest())
+
+def receipt_trace(run,staged,flags):
+    from collections import Counter
+    import gzip
+    result=[]
+    hook=Path(__file__).with_name("trace.rs").read_text()
+    for work in [scratch/"stock",staged]:
+        p=work/"text/engine/src/edit.rs"
+        original=p.read_text()
+        trace=work/"receipts"
+        if trace.exists(): trace.unlink()
+        try:
+            name="    pub fn apply_in_environment("
+            assert original.count(name)==1
+            p.write_text(original.replace(name,hook+"    fn te_checked_edit("))
+            env=dict(os.environ,TE_TRACE=str(trace),**(flags if work==staged else {}))
+            log=run("cargo","test","--locked","--offline","-p","exact-text",
+                "--test","inline_edits","--test","streaming_edits","--",
+                "--include-ignored","--test-threads=1",env=env,cwd=work)
+            assert "4 passed; 0 failed" in log and "7 passed; 0 failed" in log
+            result.append(trace.read_bytes())
+        finally:
+            p.write_text(original)
+    assert result[0]==result[1]
+    cases=Counter(line.split("\t")[0] for line in result[0].decode().splitlines())
+    assert sum(cases.values())>=9000
+    recorded=Path(__file__).with_name("vectors")/"receipts.tsv.gz"
+    (scratch/recorded.name).write_bytes(gzip.compress(result[0],mtime=0))
+    assert gzip.decompress(recorded.read_bytes())==result[0]
+    return dict(cases=dict(cases),total=sum(cases.values()),sha256=hashlib.sha256(result[0]).hexdigest())
