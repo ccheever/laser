@@ -167,3 +167,5 @@ returns	if as_u64(copied)!=t.end-t.start: return 2	if false: return 2
 notices	if not live: return 0	if live: return 0
 notices	if kind==2:	if kind==3:
 notices	if n==0: return 0xffffffff	if n!=0: return 0xffffffff
+releases	receipt: as_u32(h[2+n-i])	receipt: as_u32(h[3+i])
+releases	if completed: s[29+i]=1	if completed: s[29+i]=0

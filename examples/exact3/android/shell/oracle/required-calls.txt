@@ -69,6 +69,7 @@ ash_move_store
 ash_needs_help
 ash_negative
 ash_new_pointer
+ash_observe_end
 ash_occupied
 ash_offer
 ash_order
@@ -98,6 +99,7 @@ ash_reclaim
 ash_record
 ash_refresh
 ash_register
+ash_releases
 ash_repeat
 ash_report
 ash_resize

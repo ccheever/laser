@@ -138,3 +138,38 @@ pub fn test_ash_notices() -> bool:
 	if not ash_match_reason(got: buf.as_slice(), wanted: b"The Android frame thread ended before startup. Reopen the Activity.", n: n11): return false
 	if ash_thermal_error(kind: 5, code: 0, edit dst: buf.as_mut_slice().take_mut(66))!=0xffffffff: return false
 	return true
+
+pub fn test_ash_releases() -> bool:
+	facets fuel
+	var h: FixedArray[u64,7]=fixed_new()
+	var rows: FixedArray[AshRelease,4]=fixed_new()
+	var one: FixedArray[AshRelease,1]=fixed_new()
+	if ash_releases(h: h.as_slice().take(6), edit rows: rows.as_mut_slice())!=5: return false
+	if ash_releases(h: h.as_slice(), edit rows: rows.as_mut_slice())!=0: return false
+	h[2]=5
+	if ash_releases(h: h.as_slice(), edit rows: rows.as_mut_slice())!=5: return false
+	h[2]=4
+	h[3]=2
+	h[4]=4
+	h[5]=3
+	if ash_releases(h: h.as_slice(), edit rows: one.as_mut_slice())!=5: return false
+	if ash_releases(h: h.as_slice(), edit rows: rows.as_mut_slice())!=5 or rows[0].owner!=0: return false
+	h[6]=5
+	if ash_releases(h: h.as_slice(), edit rows: rows.as_mut_slice())!=5: return false
+	h[6]=1
+	if ash_releases(h: h.as_slice(), edit rows: one.as_mut_slice())!=5: return false
+	if ash_releases(h: h.as_slice(), edit rows: rows.as_mut_slice())!=4: return false
+	for j in 0..<4:
+		if as_u64(rows[j].owner)!=h[3+j] or as_u64(rows[j].receipt)!=h[6-j]: return false
+	h[2]=1
+	if ash_releases(h: h.as_slice(), edit rows: one.as_mut_slice())!=1 or one[0].receipt!=2: return false
+	var s: FixedArray[u64,34]=fixed_new()
+	if ash_observe_end(edit s: s.as_mut_slice().take_mut(33), i: 1, present: true, at: 31, completed: true): return false
+	if ash_observe_end(edit s: s.as_mut_slice(), i: 0, present: true, at: 31, completed: true): return false
+	if ash_observe_end(edit s: s.as_mut_slice(), i: 5, present: true, at: 31, completed: true): return false
+	if not ash_observe_end(edit s: s.as_mut_slice(), i: 4, present: true, at: 31, completed: true): return false
+	if s[25]!=1 or s[29]!=31 or s[33]!=1: return false
+	if not ash_observe_end(edit s: s.as_mut_slice(), i: 4, present: false, at: 31, completed: false): return false
+	if s[25]!=0 or s[29]!=0 or s[33]!=0: return false
+	if not ash_observe_end(edit s: s.as_mut_slice(), i: 1, present: true, at: 7, completed: false): return false
+	return s[22]==1 and s[26]==7 and s[30]==0

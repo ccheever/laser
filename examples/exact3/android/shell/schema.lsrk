@@ -25,3 +25,7 @@ pub record AshEvent:
 pub record AshTransfer:
 	start: u64
 	end: u64
+
+pub record AshRelease:
+	owner: u32
+	receipt: u32
