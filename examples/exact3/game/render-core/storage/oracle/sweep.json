@@ -113,7 +113,13 @@
       "tried": 40,
       "refused": 40,
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+    },
+    "publication.lsrk": {
+      "inputs": "8cb3cf43856cbd180dac1a702a420325b9f652de8a4d79f9e5afc82b659d34be",
+      "tried": 40,
+      "refused": 40,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
     }
   },
-  "sha256": "82b9b245e3022ce257391fad634a4b75b6494069748e90ae389391a533e59c56"
+  "sha256": "078dc411a7220ae2a1723544b43688ebca8250168e1a9c7199b4ca8942dc571d"
 }

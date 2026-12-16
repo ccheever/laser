@@ -47,7 +47,7 @@ and external objects. See [the boundary probes](BLOCKERS.md).
 | Chunks::take, give, high | rc_chunks_take, rc_chunks_give | K owns the live map and high water. |
 | Observer::install, touch, changed, moved, spatial, spatial_mut | rc_list_insert, rc_list_remove, rc_list_rekey events | K issues the touch requests. The consumer supplies the observer and optional spatial loans. Other trait defaults are inert. |
 | List::len, planning_work, bucket, position | rc_order_seek, rc_order_probe, rc_order_position, edit header | K selects the bucket and slot, publishes length and probe charges. |
-| List::insert, remove, rekey | rc_list_insert, rc_list_remove, rc_list_rekey, rc_order_sides, rc_order_rows, rc_order_directory, rc_order_payload | K edits directory and row loans before observer delivery. |
+| List::insert, remove, rekey | rc_list_insert, rc_list_remove, rc_list_rekey, rc_order_sides, rc_storage_edit, rc_order_directory, rc_order_payload, rc_storage_publish | K edits directory and row loans before observer delivery. |
 | List::iter, prefixes, spans | rc_order_walk, rc_list_query, rc_list_answer | K owns the cursor. The caller collects borrowed results. |
 | Scope, ScopeKey, ViewKey, PackKey | rc_scope_pack, rc_scope_unpack | K encodes optional and plain view ids. |
 | INSTANCE, POSE_BYTES, encode, encode_run, decode, mix | rc_instance_slot, rc_pose_encode, rc_pose_decode, rc_pose_mix | K owns the high bit and 40-byte little-endian layout. |
@@ -83,6 +83,9 @@ rc_order_directory edits the live directory and recycles physical ids.
 rc_order_payload selects an owner id from the inactive suffix.
 rc_order_rows performs the move, split, join or in-place key change
 on two disjoint editable RcOrderEntry loans and returns prefix lengths.
+rc_storage_edit publishes the new sizes in a K table by backing id.
+rc_storage_keep writes the owner tag, namespace and canonical bytes.
+rc_storage_publish emits the mirror bytes from those K rows.
 The adapter projects the changed suffix into Rust Entry values for
 bucket and Observer::touch, lends neighbours for rekey and transports
 one contiguous mirror write per changed suffix.
@@ -162,10 +165,10 @@ Use `./check.sh bench` for uninstrumented paired times.
 
 | Source | Lines |
 |---|---:|
-| Rust adapter | 1425 |
+| Rust adapter | 1495 |
 | Rust oracle and benchmark sources | 1290 |
-| K replay | 1469 |
-| Driver and scripts | 1245 |
+| K replay | 1519 |
+| Driver and scripts | 1251 |
 
 ## Pending instance owners
 
@@ -213,7 +216,7 @@ mode omits Cargo integration and the final ledger check.
 | `./check.sh sweep` | Rerun kmutate on changed inputs and check the equivalence ledger |
 | `./check.sh bench` | Five release workloads with paired elapsed samples |
 | `./check.sh profile` | Separate per-arm peak memory and K call counts |
-| `python3 oracle/summary.py` | Summarize the committed claims samples |
+| `python3 oracle/summary.py` | Summarize the committed catalog samples |
 
 The sibling replay imports the lead's shared/contracts/instance_rows.lsrk
 and game-core payload provider unchanged. It compares retained keys with

@@ -112,7 +112,7 @@
       "log": "log21"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-name rc_storage_a81b7c8ea0da393b --crate-type=rlib $work/witness.rs -Lnative=$work -lstatic=storage -o $CARGO_TARGET_DIR/storage-ffi/librc_storage_a81b7c8ea0da393b.rlib",
+      "command": "rustc --edition=2021 -O --crate-name rc_storage_8256962edf9b6e53 --crate-type=rlib $work/witness.rs -Lnative=$work -lstatic=storage -o $CARGO_TARGET_DIR/storage-ffi/librc_storage_8256962edf9b6e53.rlib",
       "exit": 0,
       "log": "log22"
     },
@@ -132,10 +132,10 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rungs": {
     "1": {
-      "total_fns": 162,
-      "verified_fns": 136,
-      "lean_total_sites": 941,
-      "lean_approved_sites": 840,
+      "total_fns": 165,
+      "verified_fns": 137,
+      "lean_total_sites": 954,
+      "lean_approved_sites": 847,
       "lean_residuals": [
         {
           "fn": "gm_tan",
@@ -1347,13 +1347,91 @@
           "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
         },
         {
-          "fn": "rc_storage_find",
-          "loc": "line 3178:3 (84597..84617)",
+          "fn": "rc_storage_edit",
+          "loc": "line 3157:2 (83850..83893)",
           "span": [
-            84597,
-            84617
+            83850,
+            83893
+          ],
+          "site_id": 900,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-sizes.len + j <= -1` from cutpoint facts: -sizes.len + i <= -1, verb - retired <= 7, sizes.len >= 1, left.len >= 0, right.len >= 0, i >= 0",
+          "hint": "Establish `-sizes.len + j <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "rc_storage_publish",
+          "loc": "line 3174:3 (84555..84582)",
+          "span": [
+            84555,
+            84582
+          ],
+          "site_id": 902,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `first - i <= 0` from cutpoint facts: -used + i <= -1, rows.len >= 0, dst.len >= 0, slots.len >= 512, slots.len <= 512, used >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `first - i <= 0`."
+        },
+        {
+          "fn": "rc_storage_publish",
+          "loc": "line 3174:3 (84555..84582)",
+          "span": [
+            84555,
+            84582
+          ],
+          "site_id": 903,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-rows.len + i <= -1` from cutpoint facts: -used + i <= -1, first - i + __t2 <= 0, -first + i - __t2 <= 0, rows.len >= 0, dst.len >= 0, slots.len >= 512",
+          "hint": "Establish `-rows.len + i <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "rc_storage_publish",
+          "loc": "line 3174:3 (84555..84582)",
+          "span": [
+            84555,
+            84582
+          ],
+          "site_id": 904,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-slots.len + __t2 <= -1` from cutpoint facts: -used + i <= -1, first - i + __t2 <= 0, -first + i - __t2 <= 0, -rows.len + i <= -1, rows.len >= 0, dst.len >= 0",
+          "hint": "Establish `-slots.len + __t2 <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "rc_storage_publish",
+          "loc": "line 3175:2 (84584..84657)",
+          "span": [
+            84584,
+            84657
+          ],
+          "site_id": 905,
+          "site_kind": "slice_take",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-__t3.len + used - first <= 0` from cutpoint facts: rows.len >= 0, dst.len >= 0, slots.len >= 512, slots.len <= 512, used >= 0, first >= 0",
+          "hint": "Establish `-__t3.len + used - first <= 0` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "rc_storage_publish",
+          "loc": "line 3175:2 (84584..84657)",
+          "span": [
+            84584,
+            84657
           ],
           "site_id": 906,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-used + first <= 0` from cutpoint facts: rows.len >= 0, dst.len >= 0, slots.len >= 512, slots.len <= 512, used >= 0, first >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `-used + first <= 0`."
+        },
+        {
+          "fn": "rc_storage_find",
+          "loc": "line 3223:3 (86316..86336)",
+          "span": [
+            86316,
+            86336
+          ],
+          "site_id": 919,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "multiplicative/divisive expression is non-linear in Lean CheckIr",
@@ -1361,12 +1439,12 @@
         },
         {
           "fn": "rc_storage_find",
-          "loc": "line 3179:3 (84620..84668)",
+          "loc": "line 3224:3 (86339..86387)",
           "span": [
-            84620,
-            84668
+            86339,
+            86387
           ],
-          "site_id": 907,
+          "site_id": 920,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `-directory.len + mid <= -1` from cutpoint facts: -directory.len + hi <= 0, lo - hi <= -1, directory.len >= 0, digest >= 0, lo >= 0, hi >= 0",
@@ -1374,12 +1452,12 @@
         },
         {
           "fn": "rc_storage_use",
-          "loc": "line 3215:2 (86148..86166)",
+          "loc": "line 3260:2 (87867..87885)",
           "span": [
-            86148,
-            86166
+            87867,
+            87885
           ],
-          "site_id": 922,
+          "site_id": 935,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "cannot prove `-rows.len + id <= 0` from cutpoint facts: -directory.len + at <= -1, rows.len >= 0, directory.len >= 1, at >= 0, id >= 1, id >= 0",
@@ -1387,12 +1465,12 @@
         },
         {
           "fn": "rc_storage_use",
-          "loc": "line 3221:3 (86361..86375)",
+          "loc": "line 3266:3 (88080..88094)",
           "span": [
-            86361,
-            86375
+            88080,
+            88094
           ],
-          "site_id": 925,
+          "site_id": 938,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "cannot prove `-rows.len + id <= 0` from cutpoint facts: -directory.len + at <= -1, rows.len >= 0, directory.len >= 1, at >= 0, id >= 1, next >= 0",
@@ -1400,12 +1478,12 @@
         },
         {
           "fn": "rc_storage_use",
-          "loc": "line 3228:2 (86619..86653)",
+          "loc": "line 3273:2 (88338..88372)",
           "span": [
-            86619,
-            86653
+            88338,
+            88372
           ],
-          "site_id": 932,
+          "site_id": 945,
           "site_kind": "arith_overflow",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "integer cast is not directly linearized in Lean CheckIr",
@@ -1413,12 +1491,12 @@
         },
         {
           "fn": "rc_storage_range",
-          "loc": "line 3243:2 (87112..87146)",
+          "loc": "line 3288:2 (88831..88865)",
           "span": [
-            87112,
-            87146
+            88831,
+            88865
           ],
-          "site_id": 934,
+          "site_id": 947,
           "site_kind": "div_zero",
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "operand range hyp missing for `0 <= 5` in cutpoint facts: nodes.len >= 0, ranges.len >= 0, need >= 0",
@@ -1426,12 +1504,12 @@
         },
         {
           "fn": "rc_storage_range",
-          "loc": "line 3248:3 (87296..87323)",
+          "loc": "line 3293:3 (89015..89042)",
           "span": [
-            87296,
-            87323
+            89015,
+            89042
           ],
-          "site_id": 936,
+          "site_id": 949,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "cannot prove `-ranges.len + at <= -1` from cutpoint facts: nodes.len >= 0, ranges.len >= 0, need >= 0, at >= 0",
@@ -1439,12 +1517,12 @@
         },
         {
           "fn": "rc_storage_range",
-          "loc": "line 3249:3 (87326..87406)",
+          "loc": "line 3294:3 (89045..89125)",
           "span": [
-            87326,
-            87406
+            89045,
+            89125
           ],
-          "site_id": 937,
+          "site_id": 950,
           "site_kind": "bounds_check",
           "reason_code": "LEAN_NONLINEAR_OR_WRAP",
           "detail": "cannot prove `-ranges.len + at <= -1` from cutpoint facts: nodes.len >= 0, ranges.len >= 0, need >= 0, at >= 0",
@@ -1452,10 +1530,10 @@
         },
         {
           "fn": "rc_storage_find",
-          "loc": "line 3175:2 (84533..84545)",
+          "loc": "line 3220:2 (86252..86264)",
           "span": [
-            84533,
-            84545
+            86252,
+            86264
           ],
           "site_id": null,
           "site_kind": "loop_cutpoint",
@@ -1499,18 +1577,18 @@
       "generation_frames": 512,
       "scoped_owner_rounds": 32,
       "scoped_owner_operations": 4032,
-      "mutations": 181,
-      "seed_digest": "b43bb0b348c2e49397bbed2fa7e19d831264283f8f384513d0a7a38a7fd1bfc0",
+      "mutations": 186,
+      "seed_digest": "35b0b811f463e221208af16b42fc9869e76e549db984ba0fc6a32bbc0c5c6ddf",
       "sweep": {
-        "tried": 747,
-        "refused": 686,
+        "tried": 787,
+        "refused": 726,
         "equivalent": 61,
-        "files": 19,
-        "sha256": "82b9b245e3022ce257391fad634a4b75b6494069748e90ae389391a533e59c56"
+        "files": 20,
+        "sha256": "078dc411a7220ae2a1723544b43688ebca8250168e1a9c7199b4ca8942dc571d"
       },
       "instance_comparisons": 36,
-      "wasm": 62,
-      "native": 62,
+      "wasm": 64,
+      "native": 64,
       "arms": 3
     },
     "3": {
@@ -1586,7 +1664,7 @@
         ]
       },
       "pose_ends_readback": 2,
-      "archive_sha256": "44dbd7c4fff2dbba80f14bcd6cd5564c473e0526d0d6d9e7d28fe4ef86debc42",
+      "archive_sha256": "60f5c572153fe49814a8f321c06ef9a3eef4d3a4bab82204516d9b0d8c67df38",
       "refused_bypasses": {
         "rc_chunks_give": "records_clip_lifecycle_and_refusal_codes",
         "rc_chunks_take": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
@@ -1611,13 +1689,11 @@
         "rc_mirror_truncate": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_mirror_upload": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_mirror_uploaded": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_order_bytes": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_order_cmp": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_order_directory": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_order_payload": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_order_position": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_order_probe": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_order_rows": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_order_seek": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_order_walk": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_owner_bucket": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
@@ -1646,8 +1722,10 @@
         "rc_storage_candidate": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_storage_compare": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_storage_drop": "records_clip_lifecycle_and_refusal_codes",
+        "rc_storage_edit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_storage_find": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_storage_keep": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_storage_publish": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_storage_use": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_list_rekey": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_mirror_count": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
@@ -1689,13 +1767,11 @@
         "rc_mirror_truncate": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_mirror_upload": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_mirror_uploaded": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_order_bytes": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_order_cmp": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_order_directory": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_order_payload": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_order_position": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_order_probe": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_order_rows": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_order_seek": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_order_walk": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_owner_bucket": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
@@ -1719,8 +1795,10 @@
         "rc_storage_candidate": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_storage_compare": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_storage_drop": "records_clip_lifecycle_and_refusal_codes",
+        "rc_storage_edit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_storage_find": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_storage_keep": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_storage_publish": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_storage_use": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_list_rekey": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
         "rc_mirror_count": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",

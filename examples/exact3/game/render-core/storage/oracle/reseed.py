@@ -10,6 +10,11 @@ from per_seed import cases,here
 import seeds
 
 edits=seeds.edits+[
+    ('order_width','sizes[i]=as_u32(result>>32)','sizes[i]=n'),
+    ('order_drop','retired=left[at].owner','retired=left[at].slot'),
+    ('order_join','if verb==9: first=n','if verb==9: first=0'),
+    ('order_suffix','slots[i-first]=rows[i].slot','slots[i-first]=rows[i].owner'),
+    ('order_full','return used<=512 and used<=capacity','return used<512 and used<=capacity'),
     ('invalid_sign','if negative: return 0xffc00000','if negative: return 0x7fc00000'),
     ('scale_payload','dst[i]=src[i]\n\treturn true','dst[i]=0x7fc00000\n\treturn true'),
     ('mix_payload','raw=phase|0x400000','raw=0x7fc00000'),

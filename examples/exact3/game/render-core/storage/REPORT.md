@@ -24,10 +24,10 @@ The latest run has four such failures outside the assignment.
 * **mirror.rs** covers dirty interval packing, consolidation, checked
   backing requests, gap fill, writes, replay and upload commit. Maximum
   backing is u32::MAX bytes. No claim is made for larger native vectors.
-* **order.rs** now has K directory edits, row moves on real RcOrderEntry
-  slices, split, join, rekey and payload id reuse. K selects the probe,
-  work and change sequence. The adapter still retains live owners and
-  projects entries for borrowed Rust observers.
+* **order.rs** stores typed rows, owner key bytes and live prefix
+  lengths in K. K also selects probes, moves rows, retires payloads
+  and emits the mirror suffix. Rust projects the original Entry type
+  for List::bucket and Observer::touch. This keeps the row partial.
 * **poses.rs** now stores canonical key bytes, typed claims, digest
   directory, notification FIFO, free list and held range tokens in K.
   Rust materializes an Owner on delivery and lends records::Users and
@@ -45,11 +45,11 @@ the Rust reference.
 
 | Check | Result |
 |---|---|
-| Storage release, native and Wasm | Built both. Lean approved 840/941, 102 residual diagnostics |
+| Storage release, native and Wasm | Built both. Lean approved 847/954, 108 residual diagnostics |
 | Generated | 1,000,000 each against unmodified decode, encode, admit, mix and order comparison, including special float words |
-| Differential | 876 rows and five native trace summaries. 62 storage tests and 36 retained-key tests passed on each of O3, ASan/UBSan, Pilot and Wasm |
-| Selected changes | 181/181 refused with 51 distinct control subsets |
-| kmutate | 19 files, 747 attempted, 686 refused and 61 individual equivalence arguments in mutation-survivors.tsv |
+| Differential | 876 rows and five native trace summaries. 64 storage tests and 36 retained-key tests passed on each of O3, ASan/UBSan, Pilot and Wasm |
+| Selected changes | 186/186 refused with 52 distinct control subsets |
+| kmutate | 20 files, 787 attempted, 726 refused and 61 individual equivalence arguments in mutation-survivors.tsv |
 | Assigned Rust tests | 33/33 passed including both pose device readbacks on SwiftShader |
 | Adapter calls | 75/75 referenced K bindings observed, suppressed and perturbed independently. Cover perturbation caught by generation trace |
 | exact-game-render-core | Stock and overlay each had 496 passed, 4 failed and 8 ignored |
@@ -60,17 +60,17 @@ the Rust reference.
 The group directory contains coverage.csv, evidence.json, the mutation
 records, raw benchmark CSVs and research.md. Run `./check.sh` there
 with the environment sourced. The two suite logs are in the scratch
-work directory identified by `scratch/steer-pose-final.log` on this lane.
+work directory identified by `scratch/steer-order.log` on this lane.
 
 ## Measurements
 
-The pre-catalog baseline covers five workloads that completed 21 paired rounds each. Integrated K elapsed
-changes versus shipping Rust were +379.87% for mirror, +37.59% for
-order, −68.20% for fragmentation, +136.10% for settlement and +41.30%
-for owners. All five lost to the comparable optimized Rust path.
-Settlement's duplicate control differed by +60.95%. Treat its timing
-as noisy. Integrated process peaks ranged from 2,273,280 to 2,605,056
-bytes in separate instrumented runs. Keep shipping Rust.
+The catalog series contains 21 paired rounds for each of five workloads.
+Integrated K elapsed changes versus shipping Rust were +417.58% for
+mirror, +60.84% for order, −61.18% for fragmentation, +210.18% for
+settlement and +3.69% for owners. Only owners beat matched Rust,
+by 2.67%. Settlement's duplicate control differed by +62.03%.
+Integrated process peaks ranged from 2,281,472 to 2,662,400 bytes
+in separate instrumented runs. Keep shipping Rust.
 
 ## Blockers and handoff
 

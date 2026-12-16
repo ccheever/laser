@@ -1,3 +1,53 @@
+pub fn test_rc_storage_publish_limits() -> bool:
+	facets no_gc, fuel
+	if not rc_storage_suffix(used: 512,first: 512,capacity: 512): return false
+	if not rc_storage_suffix(used: 512,first: 0,capacity: 513): return false
+	if rc_storage_suffix(used: 513,first: 0,capacity: 513): return false
+	if rc_storage_suffix(used: 511,first: 512,capacity: 512): return false
+	if rc_storage_suffix(used: 512,first: 0,capacity: 511): return false
+	var a: FixedArray[RcOrderEntry,1]=fixed_new()
+	var b: FixedArray[RcOrderEntry,1]=fixed_new()
+	var n: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	n[0]=2
+	let x=RcOrderEntry(sort: 1,owner: 5,part: 1,slot: 3)
+	if rc_storage_edit(edit sizes: n.as_mut_slice(),edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),i: 0,j: 0,verb: 7,at: 1,value: x)!=0xffffffffffffffff: return false
+	if not rc_storage_publish(edit rows: a.as_mut_slice(),used: 1,first: 1,edit dst: dst.as_mut_slice().take_mut(0)): return false
+	return rc_storage_publish(edit rows: a.as_mut_slice(),used: 1,first: 0,edit dst: dst.as_mut_slice())
+
+pub fn test_rc_storage_published_rows() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[RcOrderEntry,4]=fixed_new()
+	var b: FixedArray[RcOrderEntry,4]=fixed_new()
+	var n: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	let bad: u64=0xffffffffffffffff
+	var x=RcOrderEntry(sort: 1,owner: 5,part: 1,slot: 0x8899aabb)
+	for i in 0..<3:
+		x.slot=0x8899aabb+i
+		x.owner=5+i
+		let r=rc_storage_edit(edit sizes: n.as_mut_slice(),edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),i: 0,j: 0,verb: 3,at: i,value: x)
+		if r!=((as_u64(i)<<32)|0xffffffff) or n[0]!=i+1: return false
+	if not rc_storage_publish(edit rows: a.as_mut_slice(),used: 3,first: 1,edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=0xbc or dst[1]!=0xaa or dst[2]!=0x99 or dst[3]!=0x88 or dst[4]!=0xbd: return false
+	if rc_storage_publish(edit rows: a.as_mut_slice(),used: 3,first: 4,edit dst: dst.as_mut_slice()): return false
+	if rc_storage_publish(edit rows: a.as_mut_slice(),used: 5,first: 3,edit dst: dst.as_mut_slice()): return false
+	if rc_storage_publish(edit rows: a.as_mut_slice(),used: 2,first: 2,edit dst: dst.as_mut_slice()): return false
+	if rc_storage_edit(edit sizes: n.as_mut_slice(),edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),i: 0,j: 1,verb: 2,at: 1,value: x)!=0x1ffffffff: return false
+	if n[0]!=1 or n[1]!=2 or b[0].owner!=6: return false
+	if rc_storage_edit(edit sizes: n.as_mut_slice(),edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),i: 0,j: 1,verb: 9,at: 0,value: x)!=0x1ffffffff: return false
+	if n[0]!=3 or n[1]!=0 or a[2].owner!=7: return false
+	if rc_storage_edit(edit sizes: n.as_mut_slice(),edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),i: 0,j: 1,verb: 7,at: 1,value: x)!=0x100000006: return false
+	if n[0]!=2 or a[1].owner!=7: return false
+	if rc_storage_edit(edit sizes: n.as_mut_slice(),edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),i: 0,j: 1,verb: 7,at: 2,value: x)!=bad: return false
+	if rc_storage_edit(edit sizes: n.as_mut_slice(),edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),i: 2,j: 1,verb: 7,at: 1,value: x)!=bad: return false
+	if rc_storage_edit(edit sizes: n.as_mut_slice(),edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),i: 0,j: 2,verb: 9,at: 0,value: x)!=bad: return false
+	if rc_storage_edit(edit sizes: n.as_mut_slice(),edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),i: 0,j: 0,verb: 2,at: 0,value: x)!=bad: return false
+	if rc_storage_edit(edit sizes: n.as_mut_slice(),edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),i: 0,j: 0,verb: 10,at: 2,value: x)!=bad: return false
+	x.owner=0xffffffff
+	a[1]=x
+	return rc_storage_edit(edit sizes: n.as_mut_slice(),edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),i: 0,j: 1,verb: 7,at: 1,value: x)==bad and n[0]==2
+
 pub fn test_rc_storage_nan_words() -> bool:
 	facets no_gc, fuel
 	var a: FixedArray[u32,10]=fixed_new()

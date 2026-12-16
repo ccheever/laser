@@ -666,6 +666,46 @@ rows.lsrk	79	1	n+m>512 or n+m>left.len	true	refused	1	if n+m>512 or n+m>left.len
 rows.lsrk	79	1	>	>=	refused	1	if n+m>512 or n+m>left.len: return 0xffffffffffffffff
 rows.lsrk	79	1	n+m>512 or n+m>left.len	false	refused	1	if n+m>512 or n+m>left.len: return 0xffffffffffffffff
 rows.lsrk	79	1	>	>=	refused	1	if n+m>512 or n+m>left.len: return 0xffffffffffffffff
+publication.lsrk	11	1	i>=sizes.len	true	refused	1	if i>=sizes.len: return 0xffffffffffffffff
+publication.lsrk	11	1	i>=sizes.len	false	refused	1	if i>=sizes.len: return 0xffffffffffffffff
+publication.lsrk	11	1	>=	>	refused	1	if i>=sizes.len: return 0xffffffffffffffff
+publication.lsrk	12	1	==	!=	refused	1	let pair=verb==2 or verb==9
+publication.lsrk	12	1	==	!=	refused	1	let pair=verb==2 or verb==9
+publication.lsrk	12	1	or	and	refused	1	let pair=verb==2 or verb==9
+publication.lsrk	15	1	pair	false	refused	1	if pair:
+publication.lsrk	15	1	pair	true	refused	1	if pair:
+publication.lsrk	16	1	==	!=	refused	1	if i==j or j>=sizes.len: return 0xffffffffffffffff
+publication.lsrk	16	1	>=	>	refused	1	if i==j or j>=sizes.len: return 0xffffffffffffffff
+publication.lsrk	16	1	or	and	refused	1	if i==j or j>=sizes.len: return 0xffffffffffffffff
+publication.lsrk	16	1	i==j or j>=sizes.len	false	refused	1	if i==j or j>=sizes.len: return 0xffffffffffffffff
+publication.lsrk	16	1	i==j or j>=sizes.len	true	refused	1	if i==j or j>=sizes.len: return 0xffffffffffffffff
+publication.lsrk	19	1	verb==7	false	refused	1	if verb==7:
+publication.lsrk	19	1	verb==7	true	refused	1	if verb==7:
+publication.lsrk	19	1	==	!=	refused	1	if verb==7:
+publication.lsrk	20	1	at>=left.len	false	refused	1	if at>=left.len: return 0xffffffffffffffff
+publication.lsrk	20	1	>=	>	refused	1	if at>=left.len: return 0xffffffffffffffff
+publication.lsrk	20	1	at>=left.len	true	refused	1	if at>=left.len: return 0xffffffffffffffff
+publication.lsrk	22	1	retired==0xffffffff	true	refused	1	if retired==0xffffffff: return 0xffffffffffffffff
+publication.lsrk	22	1	retired==0xffffffff	false	refused	1	if retired==0xffffffff: return 0xffffffffffffffff
+publication.lsrk	22	1	==	!=	refused	1	if retired==0xffffffff: return 0xffffffffffffffff
+publication.lsrk	24	1	result==0xffffffffffffffff	true	refused	1	if result==0xffffffffffffffff: return result
+publication.lsrk	24	1	==	!=	refused	1	if result==0xffffffffffffffff: return result
+publication.lsrk	24	1	result==0xffffffffffffffff	false	refused	1	if result==0xffffffffffffffff: return result
+publication.lsrk	26	1	pair	true	refused	1	if pair: sizes[j]=as_u32(result&0xffffffff)
+publication.lsrk	26	1	pair	false	refused	1	if pair: sizes[j]=as_u32(result&0xffffffff)
+publication.lsrk	28	1	verb==9	false	refused	1	if verb==9: first=n
+publication.lsrk	28	1	==	!=	refused	1	if verb==9: first=n
+publication.lsrk	28	1	verb==9	true	refused	1	if verb==9: first=n
+publication.lsrk	32	1	<=	<	refused	1	return used<=512 and used<=capacity and first<=used
+publication.lsrk	32	1	and	or	refused	1	return used<=512 and used<=capacity and first<=used
+publication.lsrk	32	1	and	or	refused	1	return used<=512 and used<=capacity and first<=used
+publication.lsrk	32	1	<=	<	refused	1	return used<=512 and used<=capacity and first<=used
+publication.lsrk	32	1	<=	<	refused	1	return used<=512 and used<=capacity and first<=used
+publication.lsrk	40	1	not rc_storage_suffix(used:,first:,capacity: rows.len)	true	refused	1	if not rc_storage_suffix(used:,first:,capacity: rows.len): return false
+publication.lsrk	40	1	not	(removed)	refused	1	if not rc_storage_suffix(used:,first:,capacity: rows.len): return false
+publication.lsrk	40	1	not rc_storage_suffix(used:,first:,capacity: rows.len)	false	refused	1	if not rc_storage_suffix(used:,first:,capacity: rows.len): return false
+publication.lsrk	40	1	false	true	refused	1	if not rc_storage_suffix(used:,first:,capacity: rows.len): return false
+publication.lsrk	42	1	<	<=	refused	0	for i in first..<used:
 catalog.lsrk	17	1	or	and	refused	1	if at>=names.len or held.len!=key.len or kind>1: return false
 catalog.lsrk	17	1	or	and	refused	1	if at>=names.len or held.len!=key.len or kind>1: return false
 catalog.lsrk	17	1	>=	>	refused	1	if at>=names.len or held.len!=key.len or kind>1: return false
