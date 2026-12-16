@@ -1,4 +1,5 @@
 """Regenerate observations explicitly. The gate only compares."""
+import toolchain
 from group import compile_oracle, run, lzma
 from source import folder, modules, support, read
 

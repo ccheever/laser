@@ -4,6 +4,7 @@ fn main() {
     ledger::reads();
     ledger::observations();
     ledger::summaries();
+    ledger::recovered();
     representatives::documents();
     reduce::cluster_vectors();
     for (i, s) in ledger::STRATA.into_iter().enumerate() {

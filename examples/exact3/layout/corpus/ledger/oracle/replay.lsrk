@@ -303,3 +303,51 @@ pub fn test_lc_reduce_single_x() -> bool:
 	let v=empty.as_slice().take(0)
 	let n=lc_reduce_edits(children: v, simpler: v, target: 0, text: b"X", edit edits: output.as_mut_slice())
 	return n==6 and output[0]==6 and output[3]==7
+pub fn test_lc_reduce_promotion() -> bool:
+	facets fuel
+	var nodes: FixedArray[i32, 24]=fixed_new()
+	nodes[8]=1
+	nodes[16]=2
+	var ids: FixedArray[u32, 3]=fixed_new()
+	ids[1]=1
+	ids[2]=2
+	var change: FixedArray[u32, 4]=fixed_new()
+	change[1]=2
+	var out_nodes: FixedArray[i32, 24]=fixed_new()
+	var kept: FixedArray[u32, 3]=fixed_new()
+	var props: FixedArray[i32, 6]=fixed_new()
+	var payload: FixedArray[i32, 5]=fixed_new()
+	var bytes: FixedArray[u8, 8]=fixed_new()
+	let empty=nodes.as_slice().take(0)
+	let n=lc_reduce_candidate(nodes: nodes.as_slice(), p: empty, x: empty, text: b"", ids: ids.as_slice(), change: change.as_slice(), edit out_nodes: out_nodes.as_mut_slice(), edit props: props.as_mut_slice(), edit payload: payload.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit kept: kept.as_mut_slice())
+	if n!=2 or out_nodes[8]!=1 or kept[1]!=2: return false
+	var score: FixedArray[u32, 4]=fixed_new()
+	var stack: FixedArray[i32, 4]=fixed_new()
+	var html: FixedArray[u8, 128]=fixed_new()
+	var witness: FixedArray[u32, 3]=fixed_new()
+	for i in 0..<3: witness[i]=2
+	let ok=lc_reduce_assess(nodes: out_nodes.as_slice().take(16), p: empty, x: empty, text: b"", ids: kept.as_slice().take(2), witness: witness.as_slice(), edit stack: stack.as_mut_slice(), edit html: html.as_mut_slice(), edit score: score.as_mut_slice())
+	return ok==1 and score[0]==2 and score[1]==0 and score[2]==0 and score[3]==48
+
+pub fn test_lc_reduce_order() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 24]=fixed_new()
+	var order: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<4:
+		rows[6*i]=1
+		rows[6*i+4]=i
+		rows[6*i+5]=i+1
+	rows[0]=2
+	rows[18]=3
+	let n=lc_reduce_order(current: rows.as_slice().take(4), rows: rows.as_slice(), identity: b"abbc", edit order: order.as_mut_slice())
+	return n==2 and order[0]==1 and order[1]==0
+
+fn lc_ledger_test_recovery(corpus, count: u32, doc, digest, tape: Slice[u8], expected: i32) -> bool:
+	facets fuel
+	var frames: FixedArray[i32, 2048]=fixed_new()
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var buf: FixedArray[u8, 512]=fixed_new()
+	var work: FixedArray[u8, 1024]=fixed_new()
+	if not lc_ledger_unpack(s: tape, edit dst: frames.as_mut_slice()): return false
+	ends[0]=tape.len/4
+	return lc_ledger_recoverable(corpus:, count:, document: doc, digest:, frames: frames.as_slice(), ends: ends.as_slice(), edit buf: buf.as_mut_slice(), edit scratch: work.as_mut_slice())==expected

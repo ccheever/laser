@@ -14,6 +14,7 @@ def install(src,original):
     (src/'lc_ledger.rs').write_text(read('adapter')+bridge['bridge']()+Path('styles/oracle/pack.rs').read_text())
     s=(original/'ledger.rs').read_text()
     for name,call in {
+        'recoverable':'crate::lc_ledger::recoverable(corpus,stored)',
         'scored':'crate::lc_ledger::score(corpus,document,expected,reading,true,None)',
         'scored_by':'crate::lc_ledger::score(corpus,document,expected,reading,true,Some(digest))',
         'matched_seeds':'crate::lc_ledger::matched(corpus,set,ledger)',
@@ -37,6 +38,7 @@ def install(src,original):
     for name in ['reduce','shape']:
         (src/(name+'.reference')).write_bytes((original/(name+'.rs')).read_bytes())
         s=s.replace('include_str!("'+name+'.rs")','include_str!("'+name+'.reference")')
+    s=replace(s,'score','let [a,b,c,d]=crate::lc_ledger::score_tree(document); (a as usize,b as usize,c as usize,d as usize)')
     s=replace(s,'change','''let delta=crate::lc::lc_reduce_change(d.edge.as_bytes(),d.expected.is_some()&&d.actual.is_some(),d.expected.unwrap_or_default(),d.actual.unwrap_or_default()).unwrap();
     if delta==0x100000000 {Change::Presence(d.expected,d.actual)} else {Change::Delta(delta)}''')
     s=replace(s,'alignment_in_scope','''let props:Vec<_>=node.properties.iter().map(|p|p.kind() as i32).collect();
@@ -51,7 +53,7 @@ def install(src,original):
     (src/'representatives.rs').write_text(s[:i]+'''            let recomputed=first.map(|d|crate::shape::key(&document,d)).unwrap_or_default();
             crate::lc_ledger::verdict(engine,&frames,difference,text.as_deref(),key,&recomputed)
 '''+s[s.index('        })();',i):])
-    with (src/'lc_ledger.rs').open('a') as f: f.write('\n'+read('binding'))
+    with (src/'lc_ledger.rs').open('a') as f: f.write('\n'+read('binding')+read('recovery'))
     p=src/'reduce.rs'
     s=replace(p.read_text(),'binding','''let captures=read_data(&corpus.file("development.frames"))?;
     crate::lc_ledger::binding(ledger,&REDUCER.concat(),&read_data(RULES)?,&captures)''')

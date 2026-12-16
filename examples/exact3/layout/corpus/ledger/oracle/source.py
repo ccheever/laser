@@ -1,4 +1,3 @@
-import toolchain
 from pathlib import Path
 import os
 folder=Path('ledger/oracle')
@@ -37,22 +36,16 @@ pub fn verdict(engine:&str,frames:&str,difference:&str,text:Option<String>,key:&
 import runpy
 bridge=runpy.run_path('ledger/oracle/score_source.py')['bridge']
 tape=bridge().split('use crate::')[0]+'use geometry::{Difference,Frame,Frames};'
-modules={'ledger.rs':read('record')+read('score_cases')+read('summary_cases'),'representatives.rs':lambda s:representatives(s)+read('html_cases')}
+modules={'ledger.rs':read('record')+read('score_cases')+read('summary_cases')+read('recovery_cases'),'representatives.rs':lambda s:representatives(s)+read('html_cases')}
 support=tape+pack+'\n'+dry()
 
 def candidates(s):
-    i=s.index('        if node.children.len() > 1 {',s.index('fn collect_candidates'))
-    j=s.index('\n    }\n    let current = score',i)
-    return s[:i]+'''        for op in choices(node,target){
-            edit(&|n| apply(n,op));
-        }'''+s[j:]+'\n'+read('edits')
-
-def probe(s):
     i=s.index('fn collect_candidates(')
     j=s.index('\n}',i)+2
-    added=candidates(s[i:j].replace('fn collect_candidates','fn collect_candidates'))
-    added=added.replace('fn collect_candidates','fn from_k').replace('alignment_in_scope(node, parent)','scope_from_k(node, parent)')
-    return s+'\n'+added+'\n'+read('candidate_probe')
+    return s[:i]+read('collect')+s[j:]+'\n'+read('edits')
+
+def probe(s):
+    return s+'\n'+read('collect').replace('fn collect_candidates','fn from_k')+read('edits')+read('candidate_probe')
 
 native_modules={**modules,'representatives.rs':lambda s:representatives(s)+read('html_cases').split('pub fn documents')[0],'ledger.rs':read('record'),'reduce.rs':probe}
 

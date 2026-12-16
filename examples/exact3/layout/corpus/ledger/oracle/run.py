@@ -1,3 +1,4 @@
+import toolchain
 from group import *
 from source import *
 
@@ -8,7 +9,10 @@ def suite(data):
     src=[(folder/'replay.lsrk').read_text()]
     for i,(tag,*args) in enumerate(data):
         calls=[]
-        if tag=='html':
+        if tag=='recover':
+            corpus,count,doc,digest,tape,expected=args
+            calls.append(f'lc_ledger_test_recovery(corpus: {corpus}, count: {count}, doc: {raw(doc)}, digest: {raw(digest)}, tape: {words(tape)}, expected: {expected})')
+        elif tag=='html':
             html,err,n,p,text=args
             calls.append(f'lc_representatives_test_html(s: {raw(html)}, err: {raw(err)}, n: {words(n)}, p: {words(p)}, text: {raw(bytes(text))})')
         elif tag=='binding':
@@ -56,13 +60,17 @@ def suite(data):
 def extra():
     adapter=read('adapter').replace('let mut t = Tree::default();','if std::env::args().len()>1{return String::new()}let mut t = Tree::default();')
     assert 'args().len()' in adapter
-    exe=compile_oracle('ledger_native',dry()+'mod adapter {'+adapter+pack+bridge()+'}\n'+read('native')+read('grammar'),native_modules,['ledger'])
+    exe=compile_oracle('ledger_native',dry()+'use adapter as lc_ledger; mod adapter {'+adapter+pack+bridge()+'}\n'+read('native')+read('grammar'),native_modules,['ledger'])
     stats=json.loads(run(exe))
     assert b'shape bypass' in run(exe,'skip',failure=True)
     stats['bypass_refused']=True
     return stats
 
 faults={
+    'recover':('as_u32(frames[first])==count','as_u32(frames[first])!=count'),
+    'promotion':('if op==2: span[1]=first+1','if op==1: span[1]=first+1'),
+    'score':('score[0]=ids.len','score[0]=ids.len+1'),
+    'rank':('return a[i]>b[i]', 'return a[i]<b[i]'),
     'refresh':('if r.expected!=0:', 'if r.expected==0:'),
     'verify':('op==4 and not failed', 'op==4 and failed'),
     'dimension':('d[0]>65535','d[0]>65536'),
@@ -103,6 +111,8 @@ def challenge():
 
 if sys.argv[1:]==['definitions']:
     pass
+elif sys.argv[1:]==['native']:
+    print(extra())
 elif sys.argv[1:]==['mutants']:
     challenge()
 else:

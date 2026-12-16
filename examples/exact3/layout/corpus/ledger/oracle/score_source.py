@@ -8,7 +8,7 @@ def bridge():
         geo[geo.index('const EDGES'):geo.index('impl fmt::Display')]+
         geo[geo.index('fn tape('):geo.index('pub fn compare(')].replace('fn difference(', 'fn difference_from_words(')+
         Path('ledger/oracle/score.rs').read_text()+
-        '\nmod convert {'+unpack+'}\n'+Path('ledger/oracle/html.rs').read_text())
+        '\nmod convert {'+unpack+'}\n'+Path('ledger/oracle/html.rs').read_text()+Path('ledger/oracle/candidates.rs').read_text())
 
 def replace_methods(s):
     for name,body in [('row','crate::lc_ledger::row(self)'),('index','crate::lc_ledger::index(self)'),

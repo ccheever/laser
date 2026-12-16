@@ -34,12 +34,30 @@ pub fn parse(
         return Err(String::from_utf8(dst).unwrap());
     }
     assert!(count > 0, "invalid parse result {count}: {html:?}");
+    Ok(restore(
+        &nodes[..count as usize * 8],
+        &props,
+        &extra,
+        &bytes,
+        &vec![0; count as usize],
+    ))
+}
+
+fn restore(
+    nodes: &[i32],
+    props: &[i32],
+    extra: &[i32],
+    bytes: &[u8],
+    ids: &[u32],
+) -> document::Node {
     let mut children: Vec<(i32, document::Node)> = vec![];
-    for row in nodes[..count as usize * 8].chunks_exact(8).rev() {
+    for (id, row) in nodes.chunks_exact(8).enumerate().rev() {
         let mut node = document::Node {
+            reduction_id: ids[id] as usize,
             element: match row[1] {
                 0 => document::Element::Div,
                 1 => document::Element::Span,
+                2 => document::Element::Button,
                 3 => document::Element::image(row[2] as u16, row[3] as u16),
                 _ => unreachable!(),
             },
@@ -64,5 +82,5 @@ pub fn parse(
         children.push((row[0], node));
     }
     assert_eq!(children.len(), 1);
-    Ok(children.pop().unwrap().1)
+    children.pop().unwrap().1
 }
