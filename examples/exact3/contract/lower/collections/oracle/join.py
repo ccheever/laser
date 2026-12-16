@@ -94,8 +94,9 @@ def stage(work):
                  'facts','syntax_index','scope_walk','checked_job','admission'):
         shutil.copyfile(lower/'shared'/(name+'.lsrk'),work/(name+'.lsrk'))
     # In a separate module pub functions acquire native symbols. Give
-    # these two already-exported roots private names in their siblings.
+    # these overlapping roots private names in their siblings.
     for key,files in [('base_validate',('text','messages')),
+                      ('cl_put',('collection_ops','collection_args')),
                       ('cl_col_refusal',('collection_ops','collection_args'))]:
         for name in files:
             path=work/(name+'.lsrk')
