@@ -61,6 +61,11 @@ def shared_results():
     report = json.loads((root / 'evidence.json').read_text())
     assert report['mode'] == 'seams' and report['passed']
     graph = report['combined']
+    import combined
+    order = []
+    current = combined.assemble(combined.manifest(), order)
+    assert graph['order'] == order, 'Joined input order has changed'
+    assert hashlib.sha256(current.encode()).hexdigest() == graph['sha256'], 'Joined source has changed'
     import shared_sweeps
     sweeps = shared_sweeps.verify()
     assert graph['sweeps'] == sweeps

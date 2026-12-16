@@ -368,7 +368,8 @@ on native64 and wasm32 and exercise the shared modules as siblings.
 It writes [shared/evidence.json](shared/evidence.json). This mode leaves
 the full result and its integration failures in evidence.json intact.
 Run `python3 -B oracle/seams.py` afterward to compare this evidence with
-the production file hashes, the mutation reports, the public names in
+the current join order and digest, module and test hashes, mutation
+reports, the public names in
 [EXPORTS.md](EXPORTS.md) and the waiting paths in [SEAMS.tsv](SEAMS.tsv).
 For a changed shared module, run `shared/mutations.sh NAME`. It
 runs the sibling Wasm tests first, then the full module check on

@@ -133,6 +133,18 @@ notes. Only the two fresh sweeps have verified input hashes.
 value cases. The repository check passed all 22 policy checks and
 verified 2,371 references in 337 LLP documents.
 
+[The joined Rust check](shared/integration-evidence.json) used
+the archive from this same build. All 551 trace rows matched through
+16 adapters, including a drawing resource session. The dependent
+passed 41 worker tests. The library passed 89 original cases and
+four adapter probes. Four originals remained ignored. The stock and
+adapted contract targets both exited 101 at
+core-link/tests/fixtures/body.expr line 1 with E0063, missing
+Links.clipboard. This blocks rung 3. Regenerating that external file
+in scratch added only `clipboard: None,`. The diagnostic then passed
+330 engine tests with six ignored. The two fixture hashes match both
+independent contract configurations.
+
 ### First 255-input integration before the provider refresh
 
 The snapshot owner, route entries, clocks and publication now use
@@ -151,14 +163,6 @@ equivalent byte comparison is in mutation-survivors.tsv. Both
 reports include compiler, script, dependency, test and result hashes.
 The other 22 shared sweeps are historical.
 
-[The joined trace](shared/integration-evidence.json) matched 551 rows
-and opened the drawing resource owner. All 41 worker tests passed.
-The library passed 89 original cases and four adapter probes with
-four originals ignored. The separate scratch diagnostic passed 330
-tests with six ignored after adding only the clipboard field. The stock and adapted
-contract targets still fail at core-link/tests/fixtures/body.expr
-line 1 with E0063, missing Links.clipboard. This blocks rung 3.
-
 The first full run on the 253-input snapshot passed the shared
 stage, then stopped during state. The journal replay had passed
 48 tests when a negative control reported “create test directory:
@@ -167,7 +171,10 @@ with errno 28 and the root report was empty. The concurrent 255-input
 shared check also stopped during a sibling build in Clang after
 the production graph succeeded. These interrupted runs establish
 no aggregate pass. The retry passed the shared stage and the state journal
-checks, then continued through the standalone groups.
+checks. State passed 41 worker tests and 89 library tests with
+four ignored. Its stock gate failed on E0063. The regenerated
+contract diagnostic passed 78 tests. Windows passed its 144 K
+replays. The full standalone group command has not passed.
 
 ### Previous checks at 03cc742837
 
