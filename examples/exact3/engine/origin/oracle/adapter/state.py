@@ -10,8 +10,8 @@ def span(module, first, last, replacement):
 
 def door():
     span('lib','#[derive(Clone, Copy)]\nstruct Issued','struct Pending',Path('oracle/adapter/door.rs').read_text()+'\n')
-    replace('lib','next: FIRST_TICKET,\n                issued: BTreeMap::new(),','log: Vec::new(),')
-    span('lib','        let read = self\n            .door','        let answer = self.answer', '        let read=k::eo_read(self.door.page(capability.ticket),k::eo_local(capability.ticket).unwrap()).unwrap();\n')
+    replace('lib','next: FIRST_TICKET,\n                issued: BTreeMap::new(),','book: Default::default(), log: Vec::new(),')
+    span('lib','        let read = self\n            .door','        let answer = self.answer', '        let read=k::eo_read(self.door.page(capability.ticket),capability.ticket).unwrap();\n')
     span('lib','        let ticket = self.door.next;', '        CollectionCapability {','''        let ticket=self.door.reserve(kind as u32+1,op,read);
         let (info, stamp) = self.door.epoch.issue_for_owner(self.session, ticket, OWNER);
 ''')

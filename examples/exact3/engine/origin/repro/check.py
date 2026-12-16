@@ -24,7 +24,10 @@ for fn in ('plan_codec_header','plan_collection_plan_encode','plan_collection_pl
     print(fn,'available. See check.sh plan for the replay.')
 for name in ('lib','hook','links','served','arena','paged'):
     data=Path('repro',name+'.lsrk').read_text()
-    if name in ('lib','served'):
+    if name=='lib':
+        assert {'ce_new_origin','ce_apply_origin_writes'}<=definitions
+        print('CoreEngine origin policy available. Probing a live rollback operation.')
+    if name=='served':
         requested=re.search(r'return (\w+)\(',data)[1]
         print(requested,'declared in vendor',requested in definitions)
     if name=='paged':

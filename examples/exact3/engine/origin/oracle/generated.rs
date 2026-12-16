@@ -109,14 +109,15 @@ fn wide_inputs(){
     for i in 0..16000 {
         assert_eq!(k::eo_executable(&keys,&heads,&links,i*256,7).unwrap(),1+u64::from(i));
     }
-    let mut pages=vec![vec![0;1281];3];
+    let mut book=k::EoDoor::default();
+    let mut pages=vec![vec![k::EoIssued::default();k::eo_ticket_capacity().unwrap() as usize];3];
     for i in 0..768 {
         let page=i/256;
-        let local=k::eo_mint(&mut pages[page],3,0,0,i as u64).unwrap();
-        let t=k::eo_global(page as u64,local).unwrap();
+        assert_eq!(k::eo_reservation(book).unwrap(),page as u64);
+        let t=k::eo_mint(&mut book,&mut pages[page],page as u64,3,0,0,i as u64).unwrap();
         assert_eq!(t,(1<<48)+i as u64);
         let at=k::eo_ticket_page(t).unwrap() as usize;
-        assert_eq!(k::eo_read(&pages[at],k::eo_local(t).unwrap()).unwrap(),i as u64);
+        assert_eq!(k::eo_read(&pages[at],t).unwrap(),i as u64);
     }
 }
 
@@ -227,7 +228,7 @@ fn main() {
         same!(k::eo_unbits(r as u32).unwrap(),c.bits() as u32);
         same!(k::eo_bits(c.wall,c.elapsed,c.wake).unwrap(),c.bits() as u32);
         same!(k::eo_clocks(c.wall,c.elapsed,c.wake).unwrap(),ClockEntries{elapsed:c.elapsed||c.wake,..c}.bits() as u32);
-        let f=match i%32 {0=>-0.,1=>f64::NAN,2=>f64::INFINITY,3=>9_007_199_254_740_991.,4=>9_007_199_254_740_992.,_=>f64::from_bits(r)};
+        let f=match i%32 {0=>-0.,1=>f64::NAN,2=>f64::INFINITY,3=>9_007_199_254_740_991.,4=>9_007_199_254_740_992.,5=>f64::NEG_INFINITY,6=>f64::from_bits(1),7=>0.,8=>-f64::from_bits(1),_=>f64::from_bits(r)};
         same!(k::eo_launch(f).unwrap().to_bits(),if (0.0..=9_007_199_254_740_991.).contains(&f){f.to_bits()}else{0});
         same!(k::eo_signed(r as i64).unwrap(),(r as i64 as f64).to_bits());
         let at=(r>>16) as usize%9;

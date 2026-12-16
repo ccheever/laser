@@ -169,8 +169,9 @@ def generate(trace, which=None):
         elif tag=='admit':
             kind,cap,answer,op,has,equal,want=x
             counter=7 if equal=='true' else 8
-            s+=f'''	var log: FixedArray[u64, 6]=fixed_new()
-	let t=eo_mint(edit log: log.as_mut_slice(), kind: {kind}, epoch: 3, counter: 7, read: 0)
+            s+=f'''	var book=EoDoor(issued: 0)
+	var log: FixedArray[EoIssued, 1]=fixed_new()
+	let t=eo_mint(edit book:, edit log: log.as_mut_slice(), page: 0, kind: {kind}, epoch: 3, counter: 7, read: 0)
 	return eo_admit(log: log.as_slice(), ticket: t, owner: 1, kind: {cap}, answer: {answer}, has_op: {has}, epoch: 3, counter: {counter})=={want}
 '''
         elif tag=='style':
