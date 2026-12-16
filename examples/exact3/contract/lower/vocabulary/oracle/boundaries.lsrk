@@ -268,3 +268,21 @@ pub fn test_cl_vocabulary_messages() -> bool:
       if size!=want.len or not dst.as_slice().eq_at(0,want): return false
     else if size!=CL_NONE: return false
   return true
+
+pub fn test_cl_vocabulary_hosts_forest() -> bool:
+  facets fuel
+  var widths: FixedArray[u32,5]=fixed_new()
+  widths[0]=2
+  widths[1]=1
+  var nodes: FixedArray[u32,25]=fixed_new()
+  if cl_style_hosts_parents(roots: 1, widths: widths.as_slice(), edit nodes: nodes.as_mut_slice()): return false
+  if cl_style_hosts_parents(roots: 3, widths: widths.as_slice(), edit nodes: nodes.as_mut_slice()): return false
+  if not cl_style_hosts_parents(roots: 2, widths: widths.as_slice(), edit nodes: nodes.as_mut_slice()): return false
+  if nodes[0]!=CL_NONE or nodes[5]!=0 or nodes[10]!=1 or nodes[15]!=0 or nodes[20]!=CL_NONE: return false
+  nodes[7]=3
+  var scopes: FixedArray[u8,5]=fixed_new()
+  var empty: FixedArray[u32,1]=fixed_new()
+  var cols: FixedArray[u32,6]=fixed_new()
+  let blank=empty.as_slice().take(0)
+  let count=cl_style_hosts_tree(text: b"svg", nodes: nodes.as_slice(), attrs: blank, exprs: blank, spans: blank, columns: cols.as_slice(), edit scopes: scopes.as_mut_slice(), edit found: empty.as_mut_slice())
+  return count==0 and scopes.as_slice().eq_at(0,b"\x00\x01\x01\x00\x00")

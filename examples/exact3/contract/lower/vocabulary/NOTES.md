@@ -160,3 +160,12 @@ The synthetic Boolean attribute uses cs_attr_read and cs_expr_read.
 Still needed are unknown_tag and unknown_attr providers taking this
 attribute and a native module predicate. The Rust-facing tag conversion
 also needs a descriptor materializer for the K ordinals.
+
+### View projection
+
+cl_style_hosts_parents derives the parent words from a checked
+ClViewRow forest. The standalone adapter lends raw preorder widths
+from Node::walk. Supply class-expanded Rows::of in declaration order
+and icons::shipped descriptions in target order. cl_view_next
+has no class or host payload. The empty-tag branch rows concatenate
+child lists since each inherits the same SVG scope.

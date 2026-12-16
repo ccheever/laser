@@ -24,9 +24,9 @@ pub(crate) fn undrawn(
     let mut spans = Vec::new();
     let mut coordinates = Vec::new();
     let mut exprs = Vec::new();
-    let mut todo: Vec<_> = view.iter().rev().map(|v| (u32::MAX, v)).collect();
-    while let Some((parent, node)) = todo.pop() {
-        let id = u32::try_from(nodes.len() / 5).unwrap();
+    let mut widths = Vec::new();
+    for node in Node::walk(view) {
+        widths.push(u32::try_from(node.child_lists().map(|v| v.len()).sum::<usize>()).unwrap());
         let first = u32::try_from(attrs.len() / 7).unwrap();
         let tag = if let Node::Element {
             tag, attrs: given, ..
@@ -62,12 +62,16 @@ pub(crate) fn undrawn(
         } else {
             ""
         };
-        nodes.push(parent);
+        nodes.push(u32::MAX);
         nodes.extend(push(&mut text, tag));
         nodes.extend([first, u32::try_from(attrs.len() / 7).unwrap() - first]);
-        let children: Vec<_> = node.child_lists().flatten().collect();
-        todo.extend(children.into_iter().rev().map(|v| (id, v)));
     }
+    assert!(cl_ffi::cl_style_hosts_parents(
+        u32::try_from(view.len()).unwrap(),
+        &widths,
+        &mut nodes
+    )
+    .unwrap());
     let mut scopes = vec![0; nodes.len() / 5];
     let mut groups = vec![0; 11 * 256 * 5];
     let mut warnings = vec![0; 3 * 256 * 5];
