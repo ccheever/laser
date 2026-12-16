@@ -1,0 +1,27 @@
+fn ah_case(r, f, m: u32, nodes: Slice[u8], expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let missing=ah_missing(resources:r,fetches:f,mutations:m,nodes:)
+	let n=ah_message(code:missing,edit dst:dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_ah_flow() -> bool:
+	facets fuel
+	for i in 0..<7:
+		if ah_step(stage:i,android:true,supplied:true,success:true,missing:0)!=i+1: return false
+		if ah_step(stage:i,android:true,supplied:true,success:false,missing:0)!=8: return false
+	if ah_step(stage:0,android:false,supplied:true,success:true,missing:0)!=0: return false
+	if ah_step(stage:1,android:true,supplied:false,success:true,missing:0)!=9: return false
+	if ah_step(stage:5,android:true,supplied:true,success:true,missing:3)!=10: return false
+	if ah_step(stage:6,android:true,supplied:false,success:true,missing:0)!=11: return false
+	return ah_step(stage:7,android:true,supplied:true,success:true,missing:0)==0
+
+pub fn test_ah_watch() -> bool:
+	facets fuel
+	return ah_watch(b"") and ah_watch(b"name") and not ah_watch(b"\xff") and not ah_watch(b"p\x0a") and not ah_watch(b"\x0dp")
+
+fn ah_hash(data, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if ah_digest(data:,edit dst:dst.as_mut_slice().take_mut(63)): return false
+	return ah_digest(data:,edit dst:dst.as_mut_slice()) and dst.as_slice().eq_at(0,expected)

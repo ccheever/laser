@@ -123,6 +123,7 @@ fn wire() {
     let mut seed = 301;
     let mut stream = Vec::new();
     let mut refused = 0;
+    let mut lower_codes = [0usize; 7];
     let mut cases = 0;
     for i in 0..COUNT {
         stream.clear();
@@ -202,11 +203,42 @@ fn wire() {
                     );
                 }
             }
-            Err(_) => assert_ne!(code >> 32, 0, "lower {stream:x?}"),
+            Err(e) => {
+                // R6: the refusal K reports is the one Rust reports, code and value.
+                let (want_code, want_value) = lower_refusal(&e);
+                assert_eq!(code >> 32, want_code, "lower {stream:x?} {e}");
+                if let Some(v) = want_value {
+                    assert_eq!(code as u32 as u64, v, "lower {stream:x?} {e}");
+                }
+                lower_codes[want_code as usize] += 1;
+            }
         }
         cases += 1;
     }
-    println!("wire {cases} inputs each for instruction, lower, linked_body and UTF-8, {refused} link refusals");
+    assert!(lower_codes[1..].iter().all(|&n| n > 0), "every lower refusal reached: {lower_codes:?}");
+    println!("wire {cases} inputs each for instruction, lower, linked_body and UTF-8, {refused} link refusals, lower refusals by code {lower_codes:?}");
+}
+
+/// The K lower result code (and value, where the text carries one) for a Rust
+/// `lower` error: 1 Malformed at pc, 2 roster operand, 3 stdlib name,
+/// 4 send operand range, 5 backward jump at pc, 6 invalid jump target.
+fn lower_refusal(e: &str) -> (u64, Option<u64>) {
+    let number = |rest: &str| Some(rest.parse::<u64>().unwrap_or_else(|_| panic!("lower error {e}")));
+    if let Some(rest) = e.strip_prefix("Malformed { pc: ").and_then(|r| r.strip_suffix(" }")) {
+        (1, number(rest))
+    } else if e == "invalid roster operand" {
+        (2, None)
+    } else if e.starts_with("stdlib.") {
+        (3, None)
+    } else if e == "send.operand-range" {
+        (4, None)
+    } else if let Some(rest) = e.strip_prefix("backward jump at ") {
+        (5, number(rest))
+    } else if let Some(rest) = e.strip_prefix("invalid jump target ") {
+        (6, number(rest))
+    } else {
+        panic!("unclassified lower error {e}")
+    }
 }
 
 struct Host;

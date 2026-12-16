@@ -1,0 +1,13 @@
+fn wf_case(s: Slice[u8], argc: u32, string_arg: bool, t: Slice[u8], expected: u64, msg: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let actual=wf_query(source:s,argc:,string_arg:,text:t,edit dst:dst.as_mut_slice().take_mut(msg.len))
+	return actual==expected and dst.as_slice().eq_at(0,msg)
+
+pub fn test_wf_invalid() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	if wf_query(source:b"xx",argc:0,string_arg:false,text:b"",edit dst:dst.as_mut_slice())!=17179869186 or dst[0]!=0: return false
+	if wf_query(source:b"\xff",argc:0,string_arg:false,text:b"",edit dst:dst.as_mut_slice())!=12884901888: return false
+	if wf_query(source:b"countLetters",argc:1,string_arg:true,text:b"\xff",edit dst:dst.as_mut_slice())!=12884901888: return false
+	return wf_export(op:1,session:1,ptr:0,size:0)==0 and wf_export(op:0,session:0,ptr:0,size:0)==12

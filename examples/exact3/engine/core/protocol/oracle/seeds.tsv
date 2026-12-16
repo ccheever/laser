@@ -71,3 +71,32 @@ schedules	s.refuse=false	s.refuse=true
 admission	if debug: return d.reads	if true: return d.reads
 abort	valid: read.present	valid: true
 abort	result.refused=true	result.refused=false
+log	if tag==CORE_UNDO_META or tag==CORE_UNDO_NODE or tag==CORE_UNDO_LAYOUT: return CORE_MARK_COLUMN	if tag==CORE_UNDO_META or tag==CORE_UNDO_NODE: return CORE_MARK_COLUMN
+log	if tag==CORE_UNDO_HEADS: at=3	if tag==CORE_UNDO_HEADS: at=6
+log	if tag==CORE_UNDO_KEYED: at=6	if tag==CORE_UNDO_KEYED: at=3
+log	if class==CORE_MARK_COLUMN: return written and core_journal_write_stamp(edit words: mark, at: 0, s: stamp)	if class==CORE_MARK_COLUMN: return written
+log	if class==CORE_MARK_COLUMN or class==CORE_MARK_CARRIED: previous=core_journal_read_stamp(words: mark, at: 0)	if class==CORE_MARK_COLUMN or class==CORE_MARK_CARRIED: previous=core_journal_read_stamp(words: state, at: 0)
+log	if not core_journal_write_stamp(edit words: state, at: 3, s: u.previous): return CORE_UNDO_INVALID	if not core_journal_write_stamp(edit words: state, at: 6, s: u.previous): return CORE_UNDO_INVALID
+log	if not core_journal_write_stamp(edit words: mark, at: 0, s: u.previous): return CORE_UNDO_INVALID	if false: return CORE_UNDO_INVALID
+log	if tag==CORE_UNDO_HEADS: return core_journal_fresh(a: stamp, b: core_journal_read_stamp(words: state, at: 3))	if tag==CORE_UNDO_HEADS: return true
+log	state[2]=watermark	state[2]=previous
+log	s: core_journal_stamp(turn:, watermark: 0))	s: core_journal_stamp(turn:, watermark: 1))
+log	watermark: words[at+2])	watermark: words[at+1])
+log	stored_mark: as_u64(b.watermark))	stored_mark: as_u64(a.watermark))
+log	return turn!=stored_turn or mark!=stored_mark	return turn!=stored_turn
+log	if budget<remaining: return budget	if budget<remaining: return remaining
+log	words[at+1]=as_u32(s.turn.value>>32)	words[at+1]=as_u32(s.turn.value)
+paged	return (pages-1)*page+last	return pages*page+last
+paged	return pages==0 or last==page	return pages==0
+paged	return pages>1 and last==0	return pages>0 and last==0
+paged	if length%page!=0: n+=1	if length%page==0: n+=1
+paged	if held<keep: return held	if held<keep: return keep
+paged	if pages>1: before=(pages-1)*page	if pages>1: before=pages*page
+pages	if n==0: return 1	if n==0: return 0
+pages	return completed<length	return completed<=length
+pages	step[1]=0	step[1]=1
+resets	if length-target<=budget: return target	if length-target<=budget: return length
+resets	return length-budget	return length-budget+1
+resets	if rest>0: rest-=1	if rest>1: rest-=1
+resets	if batches<=keep or budget==0:	if batches<keep or budget==0:
+resets	if budget>0: return 0	if budget>1: return 0

@@ -3,7 +3,7 @@ import json, os, subprocess, sys
 from pathlib import Path
 
 sys.path.insert(0, "oracle")
-import audit, deps
+import audit, deps, results
 
 api=Path("vendor/js/api")
 types=(api/"types.lsrk").read_text()
@@ -25,5 +25,15 @@ p=subprocess.run([os.environ["LASER"],"test",out,"--json"],capture_output=True,t
 if p.returncode:
     sys.exit(p.stderr+p.stdout)
 v=json.loads(p.stdout)
+results.complete(v,out)
 assert v["ok"] and v["passed"]==body.count("pub fn test_ibx_") and len(tests)==14
 print(v["passed"],"boundary witnesses",v["arms"])
+
+rows = Path("repro/limits/label_rows.lsrk")
+p = subprocess.run([os.environ["LASER"], "test", rows, "--json"], capture_output=True, text=True)
+if p.returncode:
+    sys.exit(p.stderr + p.stdout)
+v = json.loads(p.stdout)
+results.complete(v, rows)
+assert v["ok"] and v["passed"] == 1
+print("fixed record loan", v["passed"], v["arms"])

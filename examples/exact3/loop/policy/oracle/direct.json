@@ -1,0 +1,18 @@
+{
+  "command": "cargo test --offline --locked -p exact-loop --lib -- --exact checks::tests::format::a_thread_the_machine_refuses_leaves_its_files_to_the_calling_thread --test-threads=1",
+  "path_prefix": "dirname of rustup which cargo",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "stock": {
+    "exit": 101,
+    "cases": {
+      "checks::tests::format::a_thread_the_machine_refuses_leaves_its_files_to_the_calling_thread": "FAILED"
+    }
+  },
+  "adapter": {
+    "exit": 101,
+    "cases": {
+      "checks::tests::format::a_thread_the_machine_refuses_leaves_its_files_to_the_calling_thread": "FAILED"
+    }
+  }
+}

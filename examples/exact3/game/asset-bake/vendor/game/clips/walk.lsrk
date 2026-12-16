@@ -1,0 +1,106 @@
+from "walk_rows.lsrk" import GcxWalk, GcxEmit, GcxDelta
+
+// A step publishes a stretch and the state at which to resume. Exact
+// landings stay on the near side unless Once is finished.
+@export_abi
+pub fn gcx_walk(pos, low, high: u64, back, crossed, recross: bool) -> GcxWalk:
+	return GcxWalk(pos:, low:, high:, back:, crossed:, fresh: not crossed or recross, start: pos, finish: pos, up: false, include_start: false, include_end: false, seam: false, active: low!=0 or high!=0)
+
+@export_abi
+pub fn gcx_stretch(walk: GcxWalk, end: u64, mode: u32, ahead, seam_twice: bool) -> GcxWalk:
+	requires end>0 and walk.pos<=end and mode<=2
+	var w=walk
+	if not w.active: return w
+	w.start=w.pos
+	w.up=ahead!=w.back
+	w.include_start=w.fresh
+	if w.seam:
+		w.seam=false
+		w.finish=w.pos
+		w.include_end=true
+		return w
+	var room=w.pos
+	if w.up: room=end-w.pos
+	let reaches=w.high!=0 or w.low>room or (w.low==room and mode==0)
+	var distance=w.low
+	if reaches: distance=room
+	if w.up:
+		w.finish=w.pos+distance
+	else:
+		w.finish=w.pos-distance
+	w.pos=w.finish
+	w.include_end=reaches
+	w.crossed=false
+	if not reaches or mode==0:
+		w.active=false
+		w.low=0
+		w.high=0
+		w.crossed=reaches
+		return w
+	if w.low<room: w.high-=1
+	w.low=w.low-%room
+	w.fresh=mode==1
+	if mode==1:
+		w.pos=end
+		if w.up: w.pos=0
+		w.seam=seam_twice
+	else:
+		w.back=not w.back
+	return w
+
+// Requests 0 and 1 seek the first and past indices. Request 2 delivers
+// one marker. Request 3 completes the stretch. No marker cache is needed.
+fn gcx_send(e: GcxEmit, up: bool) -> GcxEmit:
+	var next=e
+	if e.first>=e.past:
+		next.action=3
+		return next
+	next.action=2
+	if up:
+		next.index=e.first
+		next.first+=1
+	else:
+		next.past-=1
+		next.index=next.past
+	return next
+
+@export_abi
+pub fn gcx_emit_begin(n: u32) -> GcxEmit:
+	var action: u32=0
+	if n==0: action=3
+	return GcxEmit(low: 0, high: n, first: 0, past: 0, index: n/2, action:)
+
+@export_abi
+pub fn gcx_emit_next(e: GcxEmit, w: GcxWalk, n, tick: u32) -> GcxEmit:
+	if e.action==3: return e
+	if e.action==2: return gcx_send(e:, up: w.up)
+	let lower=e.action==0
+	var at=w.start
+	var include=w.include_start
+	if lower!=w.up:
+		at=w.finish
+		include=w.include_end
+	let pos=as_u64(tick)<<16
+	var next=e
+	if pos<at or (pos==at and lower!=include):
+		next.low=e.index+1
+	else:
+		next.high=e.index
+	if next.low==next.high:
+		if not lower:
+			next.past=next.low
+			return gcx_send(e: next, up: w.up)
+		next.first=next.low
+		next.action=1
+		next.low=0
+		next.high=n
+	next.index=next.low+(next.high-next.low)/2
+	return next
+
+@export_abi
+pub fn gcx_root_delta(sum, a, b: GcxDelta, skip_wrap: bool) -> GcxDelta:
+	let x=b.x-a.x
+	let y=b.y-a.y
+	let z=b.z-a.z
+	if skip_wrap: return GcxDelta(x:, y:, z:)
+	return GcxDelta(x: sum.x+x, y: sum.y+y, z: sum.z+z)

@@ -61,7 +61,7 @@ plan. No borrowed pointer may survive a yield.
 | `plan_uses_open_window` | `cl_queries, cl_command` | Plan scan owns decisions and site order. |
 | `plan_uses_color_scheme` | `cl_plan_uses_color_scheme` | Plan scan owns decisions and site order. |
 | `plan_uses_accent_color` | `cl_plan_uses_accent_color` | Plan scan owns decisions and site order. |
-| `plan_uses_colour_roles` | `cl_plan_uses_colour_roles` (planned) | Plan scan owns decisions and site order. |
+| `plan_uses_colour_roles` | `cl_border_roles` (partial) | K owns side overrides and inherited colour policy. Rust expands and proves closed outcomes. |
 | `plan_uses_dialogs` | `cl_queries` | Plan scan owns decisions and site order. |
 | `plan_uses_video` | `cl_plan_uses_video` | Plan scan owns decisions and site order. |
 | `plan_uses_native_views` | `cl_plan_uses_native_views` | Plan scan owns decisions and site order. |
@@ -94,13 +94,17 @@ plan. No borrowed pointer may survive a yield.
 | `plan_tier2_text_promotions` | `cl_plan_tier2_text_promotions` | K owns subtree exclusion and core plan produces promotions. |
 | `plan_needs_tier2_text` | `cl_plan_needs_tier2_text` | K owns subtree exclusion and core plan produces promotions. |
 | tier2 | tier2.lsrk | The root promotion queries also appear under tier2. |
-| build_math_table, math_dimension, lower_dimension, resolve_math | `cl_table`, `cl_lower_dimension`, `cl_axis`, `cl_eval_font_ops` (partial) | K controls interning and leaf lowering. Rust holds the mutex, opaque trees, general evaluator and table builder. |
-| parse_style | `cl_box_lower`, `cl_grid_placement`, `cl_returns` and paint helpers (partial) | Rust still resolves columns, themes, roles and kernel declarations. |
+| build_math_table, math_dimension, lower_dimension, resolve_math | `cl_dimension_store`, `cl_lower_dimension`, `cl_axis`, `cl_eval_font_ops` (partial) | K controls interning and leaf lowering. Rust holds the mutex, opaque trees, general evaluator and table builder. |
+| parse_style | `cl_box_lower`, `cl_grid_placement`, `cl_returns`, `cl_padding_step`, `cl_easing` and paint helpers (partial) | Rust still resolves columns, themes, roles and kernel declarations. |
 | tier2_carried_style, Tier2Promotion, format_tier2_promotion_diagnostic (also under tier2) | cp_tier2_carried_style, CpTier2Promotion, cp_format_tier2_promotion_diagnostic | Core plan reexports. |
 | dialog_commands_required, needs_tier2_text, tier2_text_promotions | cp_dialog_commands_required, cp_needs_tier2_text, cp_tier2_text_promotions | Core plan reexports. |
 | is_literal | plan_is_literal | Plan bytecode owns value policy. |
 | CLI main (private) | `cl_step` and `cl_message` | K orders requests and writes diagnostics. Host provides I/O, plan decoding and calls requested library APIs. |
 
+
+The common emitter also calls `cl_fetch_link` to produce resource
+selectors. The layout and Tier 2 adapters convert returned bytes to
+static Rust literals. Neither keeps an interning cache.
 
 ## Calling convention
 
@@ -124,13 +128,32 @@ The caller discards all unpublished output on a trap.
 * `cl_box_lower` takes six words (property, kind, two payloads,
   relative unit and relative bits), enum text and authored text. It
   writes two result words. Tag 40 requests the dimension interner.
-  `cl_table` takes a zeroed three-word state and five-word dimension
-  projections. Requests 1 through 5 acquire, read, append, clone and
-  release. Zero completes with the one-based ID in state word 2.
-* `cl_grid_configure` takes template IDs, a terminal flag, the last
-  parse result, three zeroed state words and an order slot per ID.
-  Actions select pass-through, parse, normal or terminal install, or
-  refusal. Indices refer to the original loan even after replacement.
+  `cl_dimension_store` takes a zeroed three-word state, a five-word
+  key, a five-word reply and an initially two-word zeroed store. Lend
+  the store only under the mutex. Requests 1 through 6 acquire, compare
+  an opaque tree, retain a tree, decode a result, release and resize
+  to reply word 0. Zero completes with the one-based ID in state word 2.
+  The first two store words count rows and opaque owners. K chooses
+  each five-word slot and compares signed zero numerically.
+* `cl_fetch_link` takes fetch, failure and page facts plus resource IDs.
+  Lend an order slot per ID. K deduplicates by decimal spelling, writes
+  the link and returns its byte length. Retry a short byte loan on
+  UINT32_MAX. One less indicates a short order loan.
+* `cl_padding_step` takes a style ID, code and three zeroed words.
+  On 1, parse string state[1] and reply 1 for Math, 2 for Inset or 0
+  otherwise. On 2, apply the pending declaration and reply 1 on success.
+  Zero completes and 3 refuses. Never replay a completed callback.
+* `cl_border_roles` accepts authored edits for one node. See the
+  [shared records](border_types.lsrk) for the bit layout. `cl_easing`
+  accepts four raw binary64 words for cubic easing, writes four binary32
+  words on success and returns the variant or UINT32_MAX.
+* `cl_grid_step` takes IDs, a terminal flag, four zeroed state words,
+  an order slot per ID, offsets and words. On action 1, parse the raw
+  value at state[0]. Supply the success flag and canonical bytes on
+  the next call. On 6, grow to state[3] words and repeat that completion.
+  Actions 0, 2, 3 and 4 select pass-through, normal or terminal install
+  and refusal. Indices refer to the original loan after replacement.
+  The controller uses `cl_grid_configure` and `cl_template_append`.
   `cl_template_append` takes canonical CSS and its requested index.
   Lend an initially empty word buffer and one more zeroed offset than
   template IDs. K appends five words per track and publishes the next
@@ -200,8 +223,8 @@ the other files. With no arguments it explicitly sweeps every file.
 The gate also runs seven named regressions on every invocation. See [research](research.md)
 for the mixed boundary, failure details and performance results.
 
-Scaffolding totals 6,376 physical lines, including 5,084 in the test
-harness and check script, 332 in shared projections and 960 in
+Scaffolding totals 7,241 physical lines, including 5,729 in the test
+harness and check script, 332 in shared projections and 1,180 in
 `oracle/adapter`. Unchanged vendor Rust helpers add 290 lines. These
 counts exclude vectors, result tables, generated bindings and vendored
-K. The 27 local implementation files contain 1,747 K lines.
+K. The 33 local implementations and one shared record file contain 1,978 K lines.

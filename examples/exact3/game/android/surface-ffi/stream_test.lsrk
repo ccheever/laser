@@ -1,0 +1,18 @@
+pub fn test_stream_status() -> bool:
+	var a=AsStream(pending:0,failure:0,rate:0,code:0)
+	if as_drive(edit job:a,rc:1,present:false)!=1 or a.pending!=1: return false
+	if as_drive(edit job:a,rc:0,present:true)!=2: return false
+	if as_drive(edit job:a,rc: -2,present:true)!=3 or a.code!= -2: return false
+	if as_drive(edit job:a,rc: -3,present:false)!=7 or a.code!= -2: return false
+	if as_drive(edit job:a,rc:0,present:false)!=8 or a.failure!=2 or a.code!= -2: return false
+	a=AsStream(pending:4,failure:0,rate:0,code:0)
+	if as_drive(edit job:a,rc:48000,present:true)!=5 or a.rate!=48000 or a.code!=0: return false
+	if as_drive(edit job:a,rc:0,present:false)!=6: return false
+	if as_drive(edit job:a,rc: -1,present:false)!=7 or a.rate!=48000 or a.code!=0: return false
+	if as_drive(edit job:a,rc:0,present:false)!=8: return false
+	return as_drive(edit job:a,rc:0,present:false)==8
+
+pub fn test_stream_notice() -> bool:
+	if as_notify(action:0,previous:false) or as_notify(action:0,previous:true): return false
+	if not as_notify(action:1,previous:false) or as_notify(action:1,previous:true): return false
+	return as_notify(action:2,previous:false) and as_notify(action:2,previous:true)

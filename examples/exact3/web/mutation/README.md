@@ -107,35 +107,53 @@ publication outside these functions still enter the upstream Rust owners.
   The combined artifact builds with Lean for both targets. The joined
   test checks every declared test by name, including the two mutation
   checks for ordering and activation.
+* `./check.sh differential` runs the same suite, compares failures by
+  name and requires matching ordered hourly reports and histories.
+  It can pass when both stock and linked tests have the same failures.
+  The default command still reports those failures. To compare the
+  recorded results alone, run `python3 -B oracle/differential.py`.
+* `./check.sh substitution` builds a separate copy with switches for
+  each changed Rust function and each generated K return. It runs all
+  focused tests before trying the switches individually.
 * `./check.sh resume` reruns the suites. It reuses the seeded mutation
   sample when the Rust pin, assembled source, cases, mutation runner,
-  orders, shared types and TSV digests agree. A compiler-only update
-  retains the original sample pin. The initial Update 6
-  sample was collected by file. On Update 7 the three changed
+  orders, shared types, vendor files, compiler pin and TSV digests agree.
+  Update 6 samples are archived separately. On Update 7 the three changed
   implementations were swept with the new controls. Each clean trial
   must be complete. The runner records whether a changed file failed
   replay or failed to compile. Invalidated runs receive no credit.
   With MUTATION_REQUIRE_SAMPLE=1 a mismatched sample stops resume
-  before a full sweep can start. The evidence records each file, vector and sample
-  hash. Resume also accepts a recorded untouched history run only when
+  before a full sweep can start. The evidence records each file, vector
+  and sample hash. Resume also accepts a recorded untouched history run only when
   its pin, fixture, test sources, log, alias and range digests match.
-  A regular run always seeds new faults and reruns both history tests.
+  The default run also verifies matching sweep inputs before reuse.
+  It runs both history tests fresh. Explicit mutate requests a new sweep.
 
 The linked manifest tracks completed ABI calls by entry and test.
 The bypass check reruns one linked test per observed entry and requires
 that exact test to fail before the selected FFI call. A missing return
 also fails the manifest comparison, including an otherwise passing
-Rust-only answer. The alternate test target and the adapter are
+Rust-only answer. In a separate control build each original Rust body
+is restored individually. The case must pass while its call trace must
+fail verification. A further control discards each generated return
+after K ran and requires the affected case to fail.
+The alternate test target and the adapter are
 scaffolding and do not contribute ported lines.
+
+Run `python3 -B oracle/repeats.py` with the lane environment and
+TMPDIR set to the check directory after both Cargo suites to compare
+the two intermittent assertions. This uses both original test binaries
+and alternates execution order. The repeats in oracle/repeats.json
+supplement the original integration result.
 
 ## Scaffolding and test scope
 
-The adapter has 486 physical source lines in 10 files, including 258
+The adapter has 497 physical source lines in 10 files, including 269
 lines of Python for scratch instrumentation. The rest of oracle has
-3,335 source lines across 55 Rust, Python, JavaScript and K files.
+3,954 source lines across 60 Rust, Python, JavaScript and K files.
 These counts exclude fixture data, output, the shell launcher and
-generated bindings. The 17 production K files in this group contain
-1,220 lines excluding vendor. No harness, adapter or vendor lines
+generated bindings. The 18 production K files in this group contain
+1,422 lines excluding vendor. No harness, adapter or vendor lines
 contribute to the reference file sizes in coverage.csv.
 
 The mount vectors preserve all four altered templates and use

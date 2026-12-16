@@ -289,8 +289,10 @@ fn cp_session_active(edit s: CpSessionMeta, edit roots: Arena[CpSessionNumber], 
 		return 0
 	let pc=msg[1]
 	let id=s.active-1
-	msg[1]=id
-	msg[2]=pc
+	// A hook receives a usize pc. Preserve the high bits in the
+	// same bitwise union as the native image, even for synthetic sites.
+	msg[1]=id|(pc>>32)
+	msg[2]=pc&0xffffffff
 	let status=cp_session_direct(edit roots:, op: 39, edit msg:)
 	if status!=0: return status
 	msg[0]=1

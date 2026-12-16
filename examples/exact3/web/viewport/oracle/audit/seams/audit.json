@@ -1,0 +1,204 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": "6a5b76ca3ac58f08cf83b45ff7be928306d4ed0b1d58ff9b7f7afc62ede68b8c",
+  "tests_sha256": "5bdd432794e901fb12888bb0e47e1ad0456120c63e0806602cbc91f7dc15a95f",
+  "private": 52,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "trials": {
+    "viewport_actions.lsrk": 40,
+    "rows.lsrk": 40,
+    "viewport_visibility.lsrk": 40,
+    "viewport_lists.lsrk": 40
+  },
+  "retested": [
+    [
+      "rows.lsrk",
+      "127",
+      "<",
+      "<=",
+      8,
+      "equivalent"
+    ],
+    [
+      "viewport_visibility.lsrk",
+      "14",
+      "<",
+      "<=",
+      5,
+      "refused"
+    ],
+    [
+      "viewport_visibility.lsrk",
+      "43",
+      "unsafe",
+      "false",
+      6,
+      "refused"
+    ],
+    [
+      "viewport_visibility.lsrk",
+      "62",
+      "==",
+      "!=",
+      17,
+      "refused"
+    ],
+    [
+      "viewport_visibility.lsrk",
+      "69",
+      "<=",
+      "<",
+      15,
+      "refused"
+    ],
+    [
+      "viewport_visibility.lsrk",
+      "69",
+      "choices[i]<=8",
+      "true",
+      5,
+      "refused"
+    ],
+    [
+      "viewport_visibility.lsrk",
+      "90",
+      "or",
+      "and",
+      20,
+      "refused"
+    ],
+    [
+      "viewport_visibility.lsrk",
+      "90",
+      "or",
+      "and",
+      42,
+      "refused"
+    ],
+    [
+      "viewport_visibility.lsrk",
+      "101",
+      "r!=0",
+      "false",
+      4,
+      "refused"
+    ],
+    [
+      "viewport_lists.lsrk",
+      "8",
+      "or",
+      "and",
+      16,
+      "refused"
+    ],
+    [
+      "viewport_lists.lsrk",
+      "8",
+      "or",
+      "and",
+      33,
+      "refused"
+    ],
+    [
+      "viewport_lists.lsrk",
+      "11",
+      "!=",
+      "==",
+      9,
+      "refused"
+    ],
+    [
+      "viewport_lists.lsrk",
+      "11",
+      "!=",
+      "==",
+      32,
+      "refused"
+    ]
+  ],
+  "wasm": {
+    "calls": 1071,
+    "names": 198,
+    "bytes": 360659,
+    "private": 52
+  },
+  "historical_review": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "review": [
+      [
+        "topology.lsrk",
+        253,
+        "b\"null\"",
+        "b\"undefined\"",
+        "refused"
+      ],
+      [
+        "topology.lsrk",
+        213,
+        "i<2",
+        "i<=2",
+        "refused"
+      ],
+      [
+        "topology.lsrk",
+        163,
+        "row[3]==0",
+        "row[3]==1",
+        "refused"
+      ],
+      [
+        "topology.lsrk",
+        141,
+        "op>5",
+        "op>6",
+        "refused"
+      ],
+      [
+        "viewport_fields.lsrk",
+        6,
+        "name.len==",
+        "name.len>=",
+        "refused"
+      ],
+      [
+        "viewport_fields.lsrk",
+        7,
+        "name.len==",
+        "name.len>=",
+        "refused"
+      ],
+      [
+        "viewport_fields.lsrk",
+        8,
+        "name.len==",
+        "name.len>=",
+        "refused"
+      ],
+      [
+        "viewport_fields.lsrk",
+        9,
+        "name.len==",
+        "name.len>=",
+        "refused"
+      ],
+      [
+        "viewport_fields.lsrk",
+        10,
+        "name.len==",
+        "name.len>=",
+        "refused"
+      ],
+      [
+        "viewport_fields.lsrk",
+        11,
+        "name.len==",
+        "name.len>=",
+        "refused"
+      ]
+    ]
+  }
+}

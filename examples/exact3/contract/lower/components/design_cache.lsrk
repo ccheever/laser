@@ -1,0 +1,80 @@
+from "forma_types.lsrk" import FormaDesign, FormaFolding, FormaKind
+from "design.lsrk" import ClDesignState, cl_design_note
+from "theme.lsrk" import ClThemeStore, cl_theme_begin, cl_theme_add, cl_theme_count, cl_theme_value
+from "types.lsrk" import ClThemeEntry
+
+// One lint check per admission. Source flags distinguish application,
+// package and inline theme loans. Motion's fold is a different request.
+// Operation 0 asks, 1 submits the checked loan, 2 records absence.
+// State is generation, flags, phase, family count and checked design ID.
+// Phase 1 requests the provider, 2 is absent, 3 is ready.
+@export_abi
+pub fn cl_components_fold(generation, flags, op: u32, header, tokens, css: Slice[u32], edit state, edit selected: Slice[u32]) -> u32:
+  facets fuel
+  if generation==0 or generation==CL_NONE or flags>7 or state.len<5: return CL_NONE
+  var source=CL_NONE
+  var packages=CL_NONE
+  var theme=CL_NONE
+  if (flags&1)!=0: source=0
+  if (flags&2)!=0: packages=0
+  if (flags&4)!=0: theme=0
+  let job=cl_design_note(generation: as_u64(generation),design: source,packages:,theme:)
+  if state[2]==0:
+    if op!=0: return CL_NONE
+    state[0]=generation
+    state[1]=as_u32(job.source.design!=CL_NONE)+2*as_u32(job.source.packages!=CL_NONE)+4*as_u32(job.source.theme!=CL_NONE)
+    state[2]=1
+    state[3]=0
+    state[4]=CL_NONE
+    return 1
+  if state[0]!=generation or state[1]!=flags: return CL_NONE
+  if state[2]==2 or state[2]==3:
+    if op!=0: return CL_NONE
+    return state[2]
+  if state[2]!=1: return CL_NONE
+  if op==2:
+    state[2]=2
+    return 2
+  if op!=1 or header.len!=15 or tokens.len%3!=0: return CL_NONE
+  // One materialized design and one checked answer. All handles are
+  // local to this provider loan. Token tuples are contiguous in css.
+  let design=FormaDesign(name: header[0],axes: header[1],dials: header[2],tokens: header[3],exports: header[4],icons: header[5],components: header[6],params: header[7])
+  let fold=FormaFolding(design: header[8],tokens: header[9],icons: header[10],tuples: header[11],warnings: header[12],fallbacks: header[13],dials: header[14])
+  if fold.design!=0 or fold.tokens!=0 or design.tokens==CL_NONE or fold.tuples==CL_NONE: return CL_NONE
+  var store=cl_theme_begin(generation: job.generation)
+  var rows: Arena[ClThemeEntry]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  var latest: Arena[u32]=arena_new(0)
+  let count=tokens.len/3
+  for i in 0..<count:
+    if not latest.push(CL_NONE): return CL_NONE
+  var start: u32=0
+  for i in 0..<count:
+    let tag=tokens[3*i+1]
+    let name=tokens[3*i]
+    let end=tokens[3*i+2]
+    if name>=count or tag>8 or end<=start or end>css.len: return CL_NONE
+    if end-start!=fold.tuples or css[start]==CL_NONE: return CL_NONE
+    let id=cl_theme_add(edit store:,edit rows:,edit values:,generation: job.generation,inherited: false,name:,role: CL_NONE,value: css[start],kind: FormaKind(tag: tag),span: i,tuples: css.tail(start).take(end-start))
+    if id==CL_NONE: return CL_NONE
+    if tag==8: latest[name]=id
+    start=end
+  if start!=css.len: return CL_NONE
+  var n: u32=0
+  var used: u32=0
+  for i in 0..<rows.len:
+    let row=rows.at(i)
+    if latest.at(row.name)!=i: continue
+    let size=cl_theme_count(store:,rows:,values:,generation: job.generation,id: i)
+    if selected.len-used<2 or size>selected.len-used-2: return CL_NONE
+    selected[used]=i
+    selected[used+1]=size
+    used+=2
+    for j in 0..<size:
+      selected[used]=cl_theme_value(store:,rows:,values:,generation: job.generation,id: i,mode: j)
+      used+=1
+    n+=1
+  state[2]=3
+  state[3]=n
+  state[4]=fold.design
+  return 3

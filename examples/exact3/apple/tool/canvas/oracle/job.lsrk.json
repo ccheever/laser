@@ -1,0 +1,15 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "file": "job.lsrk",
+  "sha256": "fa526957aeff511f62049c3a32716f85999d42b530d62d32250f5b87bc034142",
+  "replay": "afa5417ff5b41bdfac59207583a0bd78238f891b1e87958d512fe630da055da1",
+  "limit": 3,
+  "exit": 0,
+  "summary": "kmutate: job.lsrk: 167 possible faults, trying 3; unchanged copy passed in 15 s\nkmutate: job.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "rows": [
+    "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+    "job.lsrk\t10\t1\t==\t!=\trefused\t12\trequires state.len==6",
+    "job.lsrk\t22\t1\t==\t!=\trefused\t13\tif state[0]!=generation or state[1]!=sequence or state[2]!=action or action==0 or action>15: return 0xffffffff",
+    "job.lsrk\t47\t1\t==\t!=\trefused\t12\tif action==12: pos=num_bytes(edit dst:, pos:, s: b\"stage the Canvas product archive: \")"
+  ]
+}

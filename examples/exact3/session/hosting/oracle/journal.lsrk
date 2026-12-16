@@ -1,0 +1,46 @@
+@export_abi
+pub fn test_ses_host_journal_edges() -> bool:
+	if ses_host_event(tag: 0,verb: 3,disposition: 0,answer: 3,verdict: 0,opened: false)!=0: return false
+	if ses_host_event(tag: 0,verb: 3,disposition: 0,answer: 3,verdict: 0,opened: true)!=1: return false
+	if ses_host_event(tag: 2,verb: 5,disposition: 1,answer: 4,verdict: 0,opened: false)!=0: return false
+	if ses_host_event(tag: 0,verb: 5,disposition: 1,answer: 3,verdict: 0,opened: true)!=0: return false
+	if ses_host_replayed(tag: 5,expected: 15,disposition: 0,answer: 12,verdict: 0)!=0: return false
+	if ses_host_replayed(tag: 5,expected: 0,disposition: 1,answer: 12,verdict: 0)!=1: return false
+	if ses_host_replayed(tag: 5,expected: 0,disposition: 0,answer: 4294967295,verdict: 0)!=0: return false
+	if ses_host_replayed(tag: 1,expected: 0,disposition: 1,answer: 4,verdict: 0)!=0: return false
+	if ses_hosting_reply(disposition: 0,answer: 12,verdict: 0)!=15: return false
+	if ses_hosting_reply(disposition: 0,answer: 13,verdict: 0)!=21: return false
+	if ses_host_replay_record(tag: 5,position: 0,released: 0)!=2: return false
+	if ses_host_replay_record(tag: 5,position: 0,released: 1)!=1: return false
+	if ses_host_replay_record(tag: 5,position: 1,released: 1)!=2: return false
+	if ses_host_replay_record(tag: 0,position: 0,released: 0)!=0: return false
+	if ses_host_replay_record(tag: 2,position: 0,released: 0)!=0: return false
+	if ses_host_replay_record(tag: 4,position: 0,released: 0)!=0: return false
+	if ses_host_replay_record(tag: 1,position: 0,released: 0)!=3: return false
+	if ses_host_replay_record(tag: 6,position: 0,released: 0)!=4: return false
+	if ses_host_replay_record(tag: 3,position: 0,released: 0)!=5: return false
+	return ses_host_replay_record(tag: 7,position: 0,released: 0)==5
+
+@export_abi
+pub fn test_ses_host_payloads() -> bool:
+	if ses_host_audit(entry: b"secret",sample: b"secret"): return false
+	if ses_host_audit(entry: b"xsecret",sample: b"secret"): return false
+	if ses_host_audit(entry: b"secretx",sample: b"secret"): return false
+	if ses_host_audit(entry: b"",sample: b""): return false
+	if not ses_host_audit(entry: b"sec",sample: b"secret"): return false
+	if not ses_host_audit(entry: b"SecureType",sample: b"secret"): return false
+	var dst: FixedArray[u8,160]=fixed_new()
+	if ses_host_digest_input(tag: 1,debug: b"secret",edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,b"SecureType"): return false
+	if ses_host_digest_input(tag: 3,debug: b"test",edit dst: dst.as_mut_slice())!=11: return false
+	if not dst.as_slice().eq_at(0,b"reopen test"): return false
+	if ses_host_digest_input(tag: 7,debug: b"None",edit dst: dst.as_mut_slice())!=14: return false
+	if not dst.as_slice().eq_at(0,b"selection None"): return false
+	if ses_host_digest_input(tag: 6,debug: b"Carrier",edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"Carrier"): return false
+	let secure=b"replay event 2 is secure field input and cannot be replayed; reopen a checkpoint before it"
+	if ses_host_index_error(kind: 0,index: 2,edit dst: dst.as_mut_slice())!=as_i64(secure.len): return false
+	if not dst.as_slice().eq_at(0,secure): return false
+	let missing=b"the host released no request 16"
+	if ses_host_index_error(kind: 1,index: 16,edit dst: dst.as_mut_slice())!=as_i64(missing.len): return false
+	return dst.as_slice().eq_at(0,missing)

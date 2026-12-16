@@ -10,4 +10,4 @@ cmp hash-seed.txt "$here/hash-seed.txt"
 python3 "$here/vectors.py"
 "$LASER" test hash_test.lsrk --target=native64 | tee hash-tests.log
 "$LASER" build hash_driver.lsrk --lean --release --target=wasm32 -o hash.wasm
-python3 "$here/mutate.py" | tee hash-mutants.log
+python3 "$here/../sweep.py" "$here/mutate.py" -- hash_test.lsrk "$here/check.sh" | tee hash-mutants.log

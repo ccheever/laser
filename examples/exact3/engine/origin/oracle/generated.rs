@@ -95,28 +95,38 @@ fn wide_inputs(){
         seen.insert(text.clone());
         set.insert(text);
     }
-    assert_eq!(seen.count,set.len()+6);
-    assert!(seen.bins.iter().map(Vec::len).max().unwrap()<32);
+    assert_eq!(seen.frames.len(),set.len()+6);
+    assert!(seen.rows.iter().map(|row|{
+        let mut p=row.head;
+        let mut n=0;
+        while p!=0 {p=seen.rows[p as usize-1].link; n+=1}
+        n
+    }).max().unwrap()<32);
     for t in set {assert!(seen.contains(&t))}
-    let mut keys=vec![0;16000];
-    let mut heads=vec![0;16000];
-    let mut links=vec![0;16000];
+    let sites:Vec<_>=(0..16000).flat_map(|i|[k::EoRange{offset:i*256,size:7};2]).collect();
+    let mut rows=vec![k::EoSite::default();sites.len()];
+    assert_eq!(k::eo_prepare(&sites,&mut rows).unwrap(),16000);
+    assert!(k::eo_prepare(&sites,&mut rows[..16000]).is_err());
+    assert_eq!(k::eo_prepare(&[],&mut []).unwrap(),0);
+    assert_eq!(k::eo_executable(&[],1,7).unwrap(),(1<<63)|1);
     for i in 0..16000 {
-        let offset=i*256;
-        assert_eq!(k::eo_prepare(&mut keys,&mut heads,&mut links,i,offset,7).unwrap(),2);
-        assert_eq!(k::eo_prepare(&mut keys,&mut heads,&mut links,i+1,offset,7).unwrap(),1);
+        assert_eq!(k::eo_executable(&rows,i*256,7).unwrap(),1+u64::from(i));
+        assert_eq!(rows[i as usize].code.offset,i*256);
     }
-    for i in 0..16000 {
-        assert_eq!(k::eo_executable(&keys,&heads,&links,i*256,7).unwrap(),1+u64::from(i));
-    }
-    let mut pages=vec![vec![0;1281];3];
+    let mut last=k::EoDoor{issued:u64::MAX-(1<<48)};
+    let mut tail=vec![k::EoIssued::default();256];
+    assert_eq!(k::eo_mint(&mut last,&mut tail,0xfffeffffffffff,3,0,0,41).unwrap(),u64::MAX);
+    assert_eq!(k::eo_read(&tail,u64::MAX).unwrap(),41);
+    assert_eq!(k::eo_mint(&mut last,&mut tail,0xffff0000000000,3,0,0,42).unwrap(),0);
+    let mut book=k::EoDoor::default();
+    let mut pages=vec![vec![k::EoIssued::default();k::eo_ticket_capacity().unwrap() as usize];3];
     for i in 0..768 {
         let page=i/256;
-        let local=k::eo_mint(&mut pages[page],3,0,0,i as u64).unwrap();
-        let t=k::eo_global(page as u64,local).unwrap();
+        assert_eq!(k::eo_reservation(book).unwrap(),page as u64);
+        let t=k::eo_mint(&mut book,&mut pages[page],page as u64,3,0,0,i as u64).unwrap();
         assert_eq!(t,(1<<48)+i as u64);
         let at=k::eo_ticket_page(t).unwrap() as usize;
-        assert_eq!(k::eo_read(&pages[at],k::eo_local(t).unwrap()).unwrap(),i as u64);
+        assert_eq!(k::eo_read(&pages[at],t).unwrap(),i as u64);
     }
 }
 
@@ -201,6 +211,11 @@ fn main() {
             _=>{}
         }
         macro_rules! same {($actual:expr,$expected:expr)=>{assert_eq!($actual,$expected,"{} input {i} rng {start:#x} bytes {bytes:?}",stringify!($actual))}}
+        let mask=if i<256 {i} else {r as u32};
+        let slots=k::eo_bind(mask).unwrap();
+        same!((slots.mapped,slots.window,slots.ranked),(mask&1,mask>>1&1,mask>>2&1));
+        same!(slots.projected,match mask&40 {8=>1,40=>2,_=>0});
+        same!(slots.paging,match mask&80 {16=>1,80=>2,_=>0});
         let scheme=if r&1==0 {"http"} else {"https"};
         let host=["","a","a:","[::1]:","a:80","x@y:","a:9","127.0.0.1:"][i as usize%8];
         let control=["","\t","\r","\n","\r\n","\t\t","\t\r","\n\t"][i as usize/8%8];
@@ -227,7 +242,19 @@ fn main() {
         same!(k::eo_unbits(r as u32).unwrap(),c.bits() as u32);
         same!(k::eo_bits(c.wall,c.elapsed,c.wake).unwrap(),c.bits() as u32);
         same!(k::eo_clocks(c.wall,c.elapsed,c.wake).unwrap(),ClockEntries{elapsed:c.elapsed||c.wake,..c}.bits() as u32);
-        let f=match i%32 {0=>-0.,1=>f64::NAN,2=>f64::INFINITY,3=>9_007_199_254_740_991.,4=>9_007_199_254_740_992.,_=>f64::from_bits(r)};
+        // Offered width and font size travel as raw f32 bit patterns.
+        let float_bits=|n:u32,other:u32|match n%16 {
+            0=>0,1=>0x80000000,2=>0x7f800000,3=>0xff800000,4=>0x7fc01234,5=>1,6=>0x80000001,_=>other
+        };
+        let raw=float_bits(i,r as u32);
+        let font=float_bits(i+3,(r>>32) as u32);
+        let offer=i/16%3;
+        let width=match offer {1=>0,2=>f32::INFINITY.to_bits(),_=>raw};
+        let fonts=[font];
+        let sizes=if i%31==0 {&fonts[..0]} else {&fonts[..]};
+        let expected_font=sizes.first().copied().unwrap_or(16f32.to_bits());
+        same!(k::eo_measure(sizes,offer,raw).unwrap(),u64::from(width)<<32|u64::from(expected_font));
+        let f=match i%32 {0=>-0.,1=>f64::NAN,2=>f64::INFINITY,3=>9_007_199_254_740_991.,4=>9_007_199_254_740_992.,5=>f64::NEG_INFINITY,6=>f64::from_bits(1),7=>0.,8=>-f64::from_bits(1),_=>f64::from_bits(r)};
         same!(k::eo_launch(f).unwrap().to_bits(),if (0.0..=9_007_199_254_740_991.).contains(&f){f.to_bits()}else{0});
         same!(k::eo_signed(r as i64).unwrap(),(r as i64 as f64).to_bits());
         let at=(r>>16) as usize%9;

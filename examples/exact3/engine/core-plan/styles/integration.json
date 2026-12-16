@@ -1,0 +1,186 @@
+{
+  "source_sha256": "4b533f6cd1d16d24b5634df4ffea79030e08c03633ccb8471796efd5abc57f22",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build styles.lsrk --release --lean --emit-abi abi --static-lib abi/libstyles.a",
+        "exit": 0,
+        "approved": 752,
+        "residual": 624
+      }
+    ],
+    "2": [],
+    "3": [
+      {
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-core-plan -- --test-threads=1",
+        "arm": "stock",
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "diagnostic": "thread '<unnamed>' (1398245) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (1398242) panicked at engine/core-plan/tests/census.rs:355:10:\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:",
+        "ignored": 0
+      },
+      {
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-core-cost -- --test-threads=1",
+        "arm": "stock",
+        "exit": 0,
+        "passed": 35,
+        "failed": 0,
+        "failures": [],
+        "ignored": 17
+      },
+      {
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-core-plan -- --test-threads=1",
+        "arm": "adapted",
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "diagnostic": "thread '<unnamed>' (2470421) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (2470420) panicked at engine/core-plan/tests/census.rs:355:10:\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
+      },
+      {
+        "command": "cargo test --locked --offline --no-fail-fast -p exact-core-cost -- --test-threads=1",
+        "arm": "adapted",
+        "exit": 0,
+        "passed": 35,
+        "failed": 0,
+        "ignored": 17,
+        "failures": []
+      }
+    ]
+  },
+  "census": {
+    "stock": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+    "adapted": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904"
+  },
+  "matches_stock": true,
+  "integration_ok": false,
+  "controls": {
+    "cp_styles_skips_table": {
+      "test": "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
+      "refused": true
+    },
+    "cp_fixed_scalar": {
+      "test": "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
+      "refused": true
+    },
+    "cp_styles_readers": {
+      "test": "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
+      "refused": true
+    },
+    "cp_mount_order": {
+      "test": "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
+      "refused": true
+    },
+    "cp_any_token": {
+      "test": "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
+      "refused": true
+    },
+    "cp_styles_scene": {
+      "test": "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
+      "refused": true
+    },
+    "cp_themed": {
+      "test": "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
+      "refused": true
+    },
+    "cp_field_publish": {
+      "test": "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
+      "refused": true
+    },
+    "cp_field_repeated": {
+      "test": "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+      "refused": true
+    },
+    "cp_styles_prepare_request": {
+      "test": "state::component_work_tests::stateless_slot_fills_keep_direct_style_updates_for_keyed_leaves",
+      "refused": true
+    },
+    "cp_fixed_literal": {
+      "test": "state::component_work_tests::stateless_slot_fills_keep_direct_style_updates_for_keyed_leaves",
+      "refused": true
+    },
+    "cp_bind_selected_style": {
+      "test": "state::component_work_tests::stateless_slot_fills_keep_direct_style_updates_for_keyed_leaves",
+      "refused": true
+    },
+    "cp_open_style_supported": {
+      "test": "state::list::revealed_tests::late_row_heights_preserve_the_reading_row_in_the_native_placement",
+      "refused": true
+    },
+    "cp_bound_style_publish": {
+      "test": "state::list::revealed_tests::virtual_window_keeps_the_top_and_visible_row_when_padding_changes",
+      "refused": true
+    },
+    "cp_colour": {
+      "test": "state::work_tests::one_computed_colour_edit_is_bounded_across_publication_attempts",
+      "refused": true
+    },
+    "cp_themed_full": {
+      "test": "tabs::tests::a_panel_opened_in_a_kept_list_reads_the_local_written_on_that_turn",
+      "refused": true
+    },
+    "cp_styles_href": {
+      "test": "tests::each_schema_property_reaches_its_wire_disposition",
+      "refused": true
+    },
+    "cp_styles_environment": {
+      "test": "tests::schema_entries_have_one_disposition_and_no_stale_positive_rows",
+      "refused": true
+    },
+    "cp_styles_display_word": {
+      "test": "a_container_calls_its_selected_solver_and_propagates_a_refusal",
+      "refused": true
+    },
+    "cp_solvers": {
+      "test": "a_container_calls_its_selected_solver_and_propagates_a_refusal",
+      "refused": true
+    },
+    "cp_family": {
+      "test": "bound_display::bound_block_display_accepts_explicit_static_flow",
+      "refused": true
+    },
+    "cp_styles_font_new": {
+      "test": "root_font_command_tracks_the_host_and_rejects_invalid_values",
+      "refused": true
+    },
+    "cp_styles_commands": {
+      "test": "root_font_command_tracks_the_host_and_rejects_invalid_values",
+      "refused": true
+    },
+    "cp_styles_effective": {
+      "test": "root_font_command_tracks_the_host_and_rejects_invalid_values",
+      "refused": true
+    },
+    "cp_field_valid_level": {
+      "test": "the_measured_plans_are_admitted_as_the_readings_say",
+      "refused": true
+    }
+  },
+  "not_exercised": [
+    "cp_field_diagnostic",
+    "cp_field_dialog",
+    "cp_field_number",
+    "cp_math_px",
+    "cp_session_port_observation",
+    "cp_session_relink_columns",
+    "cp_styles_column_units",
+    "cp_styles_fit_content",
+    "cp_styles_pane_apply",
+    "cp_styles_stack",
+    "cp_styles_translate_parts"
+  ],
+  "adapter_entries": 36,
+  "bypasses_refused": 25,
+  "parity_ok": true
+}

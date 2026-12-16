@@ -268,3 +268,18 @@ pub fn test_gc_read_subtree_end() -> bool:
 	let last=gc_read_changed_subtrees(pose: 7, membership: 8, links: 9, step: 3)
 	let past=gc_read_changed_subtrees(pose: 7, membership: 8, links: 9, step: 4)
 	return last.tag==5 and past.tag==11 and past.a==0 and past.b==0
+
+pub fn test_gc_read_finish_cases() -> bool:
+	return gc_read_finish_cases()
+
+pub fn test_gc_read_zero_owner_cases() -> bool:
+	return gc_read_zero_owner_cases()
+
+pub fn test_gc_read_identity_cases() -> bool:
+	return gc_read_identity_cases()
+
+pub fn test_gc_read_lookup_cases() -> bool:
+	return gc_read_lookup_cases()
+
+pub fn test_gc_read_status_cases() -> bool:
+	return gc_read_status_cases()

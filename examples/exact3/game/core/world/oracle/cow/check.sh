@@ -20,4 +20,4 @@ rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 "$work/native.
 cd "$work"
 ./native | tee native-replay.log
 node "$here/wasm.mjs" | tee wasm.log
-python3 "$here/mutate.py" | tee mutations.log
+python3 "$here/../sweep.py" "$here/mutate.py" -- tests.lsrk "$here/check.sh" | tee mutations.log

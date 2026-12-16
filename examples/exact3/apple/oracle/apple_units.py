@@ -7,7 +7,7 @@ def groups(root):
         for row in csv.DictReader(f,delimiter='\t'):
             name=row['group']
             path=root/name/'oracle/unit.py'
-            if row['state'] in ('lead','done') and path.is_file():
+            if path.is_file():
                 yield name,runpy.run_path(str(path))
 
 def restore(source,root,tree):

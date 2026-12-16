@@ -1,0 +1,132 @@
+// Only primitive JSON literals survive the view-property type check.
+// Re-emit the reader's value so lexical differences disappear before export.
+fn ms_prop_literal(v: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let start=n
+	if not ms_open(tag: 1, edit dst:, edit n:): return false
+	if v[0]==34:
+		if not ms_put(edit dst:, edit n:, v: b"\x22"): return false
+		var i: u32=1
+		while i<v.len-1:
+			let unit=base_unit(s: v, at: i)
+			let next=base_escape(edit dst:, at: n, x: as_u32(unit)-1)
+			if next<0: return false
+			n=as_u32(next)
+			i=as_u32(unit>>32)
+		if not ms_put(edit dst:, edit n:, v: b"\x22"): return false
+	else if v[0]==45 or ms_digit(v[0]):
+		var words: FixedArray[u32,8]=fixed_new()
+		let k=base_read_number(s: v, start: 0, edit state: words.as_mut_slice())
+		let bits=as_u64(words[5])|(as_u64(words[6])<<32)
+		var size: i64=0
+		if k==11:
+			size=base_display(bits:, single: false, json: true, edit dst: dst.tail_mut(n))
+		else:
+			size=base_digits(bits:, is_signed: k==10, edit dst: dst.tail_mut(n))
+		if size<0: return false
+		n+=as_u32(size)
+	else:
+		if not ms_put(edit dst:, edit n:, v:): return false
+	let done=ms_close(edit dst:, start:, n:)
+	return true
+
+fn ms_named_next(s: Slice[u8], tag: u8, prev: u32) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var best=MS_NONE
+	while p<s.len:
+		if s[p+4]==tag:
+			if prev==MS_NONE or ms_cmp(s:, a: p+5, b: prev+5)>0:
+				if best==MS_NONE or ms_cmp(s:, a: p+5, b: best+5)<0: best=p
+		p=ms_next(s:, p:)
+	return best
+
+fn ms_defaults_view_map(s: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let root=n
+	if not ms_open(tag: 6, edit dst:, edit n:): return false
+	var row=ms_named_next(s:, tag: 20, prev: MS_NONE)
+	while row!=MS_NONE:
+		let first=ms_next(s:, p: row)
+		var end=first
+		while end<s.len:
+			let k=s[end+4]
+			if k!=11 and k!=18 and k!=19 and k!=39: break
+			end=ms_next(s:, p: end)
+		if end>first:
+			let pair=n
+			if not ms_open(tag: 7, edit dst:, edit n:): return false
+			if not ms_copy_row(s:, p: row+5, edit dst:, edit n:): return false
+			let props=n
+			if not ms_open(tag: 6, edit dst:, edit n:): return false
+			let members=s.tail(first).take(end-first)
+			var p=ms_named_next(s: members, tag: 39, prev: MS_NONE)
+			while p!=MS_NONE:
+				let node=n
+				if not ms_copy_row(s: members, p:, edit dst:, edit n:): return false
+				dst[node+4]=7
+				p=ms_named_next(s: members, tag: 39, prev: p)
+			let done=ms_close(edit dst:, start: props, n:)
+			let ready=ms_close(edit dst:, start: pair, n:)
+		row=ms_named_next(s:, tag: 20, prev: row)
+	let sealed=ms_close(edit dst:, start: root, n:)
+	return true
+
+fn ms_contract_token(s: Slice[u8], start: u32, msg: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: msg): return -1
+	return ms_token_suffix(s:, start:, edit dst:, edit n:)
+
+fn ms_token_suffix(s: Slice[u8], start: u32, edit dst: Slice[u8], edit n: u32) -> i64:
+	facets no_gc, fuel
+	if start>=s.len:
+		if not ms_put(edit dst:, edit n:, v: b"end of file"): return -1
+	else if s[start]==34:
+		if not ms_put(edit dst:, edit n:, v: b"a string"): return -1
+	else if ms_digit(s[start]):
+		var i=start
+		while i<s.len and ms_digit(s[i]): i+=1
+		if not ms_put(edit dst:, edit n:, v: b"number "): return -1
+		if not ms_put(edit dst:, edit n:, v: s.tail(start).take(i-start)): return -1
+	else:
+		var i=ms_contract_name(s:, at: start)
+		if i==start: i=as_u32(base_scalar(s:, at: start)>>32)
+		if s[start]>=127 or (s[start]<32 and not cs_space(s[start])):
+			n=0
+			if not ms_put(edit dst:, edit n:, v: b"unexpected "): return -1
+		if not ms_put(edit dst:, edit n:, v: b"\x60"): return -1
+		if not ms_put(edit dst:, edit n:, v: s.tail(start).take(i-start)): return -1
+		if not ms_put(edit dst:, edit n:, v: b"\x60"): return -1
+	return -3-as_i64(n)
+
+fn ms_type_tail(v, owner: Slice[u8], at: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if v.len-at>=2 and v.eq_at(at,b"//"): return ms_parse_fail(msg: b"expected \x60}\x60, found end of file", edit dst:)
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: b"expected \x60,\x60, newline, or \x60}\x60 after field in \x60type "): return -1
+	if not ms_put(edit dst:, edit n:, v: owner): return -1
+	if not ms_put(edit dst:, edit n:, v: b"\x60, found "): return -1
+	return ms_token_suffix(s: v, start: at, edit dst:, edit n:)
+
+fn ms_prefix_check(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var line: u32=0
+	var p: u32=0
+	var bad: u32=0
+	while p<s.len:
+		line+=1
+		let end=ms_char(s:, i: p, c: 10)
+		let raw=s.tail(p).take(end-p)
+		let row=raw.take(ms_rtrim(s: raw, i: raw.len))
+		if ms_is_text(a: row, b: b"module:"):
+			if bad==0: return 0
+			var n: u32=0
+			if not ms_put(edit dst:, edit n:, v: b"line "): return -1
+			if not ms_dec(edit dst:, edit n:, value: as_u64(bad)): return -1
+			if not ms_put(edit dst:, edit n:, v: b": expected a type or use declaration"): return -1
+			return -3-as_i64(n)
+		if bad==0 and row.len!=0 and row[0]!=32 and row[0]!=125:
+			if not ((row.len>=2 and row.eq_at(0,b"//")) or (row.len>=4 and row.eq_at(0,b"use ")) or (row.len>=5 and row.eq_at(0,b"type "))): bad=line
+		p=end+1
+	return ms_parse_fail(msg: b"expected a module: block", edit dst:)

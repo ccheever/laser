@@ -20,7 +20,7 @@ use bindings::ffi;
 
 use exact_collection::{Engine, PreparedOpen};
 pub use exact_collection::{OriginLinks, ProjectedOrigin};
-use exact_collection_api::origin::{check_catalog, StoreWhy};
+use exact_collection_api::origin::{StoreWhy, check_catalog};
 use exact_collection_api::{CollectionId, Descriptor, SourceId};
 use exact_collection_door::{
     CollectionOp, CollectionReply, CollectionWork, EditDelivery, EditReply, OriginPort,
@@ -561,12 +561,12 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
                 23 => {
                     break CollectionReply::Replaced(Err(ReplaceRefusal::Store(
                         exact_collection_api::Refusal::WrongPage,
-                    )))
+                    )));
                 }
                 24 => {
                     break CollectionReply::Replaced(Err(ReplaceRefusal::Store(
                         exact_collection_api::Refusal::Exhausted,
-                    )))
+                    )));
                 }
                 25 => break refused(&op, OriginRefusal::Store(StoreWhy::RetryWhenAvailable)),
                 26 => break refused(&op, OriginRefusal::Store(StoreWhy::ReopenStore)),
@@ -613,8 +613,7 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
                     self.state[6] = 1;
                 }
             }
-            action =
-                ffi::pw_dispatch(&mut self.state, event, why, if more { 1 } else { seq }).unwrap();
+            action = dispatch(&mut self.state, event, why, if more { 1 } else { seq });
             #[cfg(test)]
             {
                 if seed == tests::Seed::SharedCount {
@@ -853,8 +852,34 @@ fn failure(why: &exact_collection_api::Refusal) -> u32 {
         _ => 9,
     }
 }
+fn dispatch(state: &mut [u64; 24], event: u32, why: u32, value: u64) -> u32 {
+    // Rust increments grants with ordinary arithmetic. On the carry path
+    // publish only after this profile's overflow check has succeeded.
+    if state[10] == u64::MAX {
+        let mut next = *state;
+        let action = ffi::pw_dispatch(&mut next, event, why, value).unwrap();
+        if next[10] == 0 {
+            let _ = state[10] + 1;
+        }
+        *state = next;
+        return action;
+    }
+    ffi::pw_dispatch(state, event, why, value).unwrap()
+}
+
 fn same(a: &str, b: &str) -> bool {
-    ffi::pw_same(a.as_bytes(), b.as_bytes()).unwrap_or(false)
+    let (mut a, mut b) = (a.as_bytes(), b.as_bytes());
+    loop {
+        let (x, xs) = a.split_at(a.len().min(65536));
+        let (y, ys) = b.split_at(b.len().min(65536));
+        if !ffi::pw_same(x, y).unwrap() {
+            return false;
+        }
+        if xs.is_empty() && ys.is_empty() {
+            return true;
+        }
+        (a, b) = (xs, ys);
+    }
 }
 fn admit(op: &CollectionOp, paged: bool) -> Result<SlotKind, Refused> {
     let limit = match op {
