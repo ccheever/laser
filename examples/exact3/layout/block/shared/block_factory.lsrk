@@ -1,0 +1,172 @@
+from "shared.lsrk" import LbBlockFrame, LbMeasuredBlockFrame, LbFramePolicy, LbClampFrame, LbButtonFrame, LbBlockRule
+from "alignment.lsrk" import LbAlignmentDispatch, lb_alignment_for
+from "factories.lsrk" import LaFactoryBinding, LaFactoryCall, la_factory_binding, la_factory_store, la_factory_answer
+from "frames.lsrk" import LaFramePayload
+
+// The registry owns these service rows. The frame copies the policy so
+// later registration changes cannot change an outstanding question.
+pub record LbRegistration:
+	policy: LbFramePolicy
+	clamp_sizes: u32
+	debug: u32
+
+// Button is absent, present (no fit), or present (fit). A tree with
+// clamp_sizes wraps even those blocks whose own line limit is zero.
+pub record LbBlockRequest:
+	button: u32
+	lines: u32
+	available: u32
+	inline_size: i32
+	fragmented: u32
+	fixed_inline: u32
+	fixed_block: u32
+
+pub record LbBlockInstance:
+	input: LaFramePayload
+	block: LbBlockFrame
+	flow: LbMeasuredBlockFrame
+	policy: LbFramePolicy
+	clamp: LbClampFrame
+	button: LbButtonFrame
+	request: LbBlockRequest
+	max_content: i32
+	min_content: i32
+	fitted: i32
+
+pub fn lb_block_request() -> LbBlockRequest:
+	return LbBlockRequest(button: 0, lines: 0, available: 2, inline_size: 0, fragmented: 0, fixed_inline: 0, fixed_block: 0)
+
+// Operations 1..3 are BlockFrame's new, without_places, without_inline.
+// Operations 4..6 are measured, with alignment, with alignment and export.
+pub fn lb_block_registration(operation: u32) -> LbRegistration:
+	requires operation>=1 and operation<=6
+	let rules=lb_alignment_for(factory: operation)
+	var p=LbFramePolicy(inline_mode: 0, places: 0, alignment: as_u8(rules.tag), export_all_oof: 0, measured: 0, bands: 0xffffffff, balance: 0xffffffff, font_services: 0xffffffff, omitted: 0)
+	if operation<=2: p.inline_mode=1
+	if operation==1: p.places=1
+	if operation>=4: p.measured=1
+	if operation==6: p.export_all_oof=1
+	return LbRegistration(policy: p, clamp_sizes: 0xffffffff, debug: 0)
+
+// The corpus supplies the font service and optional balance policy.
+// Omission is explicitly opt-in for debug comparison jobs only.
+pub fn lb_corpus_registration(font,balance,clamp_sizes: u32, aligned,debug: bool) -> LbRegistration:
+	var r=lb_block_registration(1)
+	r.policy.font_services=font
+	r.policy.balance=balance
+	r.clamp_sizes=clamp_sizes
+	if aligned: r.policy.alignment=1
+	if debug: r.debug=1
+	return r
+
+// BlockRule uses Rust discriminants. The owner kernels use compact
+// codes 1..19 for unit variants and 32+PlaceRule for the payload.
+pub fn lb_rule_code(rule: LbBlockRule) -> u32:
+	if rule.tag>19: return 0
+	if rule.tag<15: return rule.tag+1
+	if rule.tag>15: return rule.tag
+	if rule.place>20: return 0
+	return 32+rule.place
+
+pub fn lb_block_omit(edit registration: LbRegistration, present: bool, rule: LbBlockRule) -> bool:
+	var code: u32=0
+	if present:
+		code=lb_rule_code(rule:)
+		if registration.debug!=1 or code==0: return false
+	registration.policy.omitted=code
+	return true
+
+pub fn lb_block_enabled(policy: LbFramePolicy, rule: LbBlockRule) -> bool:
+	let code=lb_rule_code(rule:)
+	return code!=0 and code!=policy.omitted
+
+// Operation 7 is the configured corpus closure. Its service indexes
+// registrations. Other operations carry no captured service.
+pub fn lb_register_factory(edit providers: Arena[LaFactoryBinding], handle,operation,service: u32) -> bool:
+	if operation==0 or operation>7: return false
+	return la_factory_store(edit providers:, handle:, target: la_factory_binding(operation:, service:))
+
+fn lb_fresh_flow(slot,kind,space: u32) -> LbMeasuredBlockFrame:
+	let none: u32=0xffffffff
+	return LbMeasuredBlockFrame(policy: slot, held: none, kind:, space:, metrics: none, phase: 0, intrinsic_node: none, intrinsic_generation: 0, index: 0, inline_run_index: 0, after_block: 0, child: none, paragraph: none, arena: none, children: none, extras: none, cursor: 0, leading_positive: 0, leading_negative: 0, resolved_leading: 0, pending_positive: 0, pending_negative: 0, cleared_end_margin: 0, adjoins: 0, separate: 0, has_content: 0, preceding_block: 0, own_text: 0, width: 0, height: 0, baselines: none, intrinsics: none, float_left: 0, float_right: 0, float_run_peak: 0, lines: none, overflow: none, independent: 0, debug_work: none)
+
+fn lb_first_button(slot,kind,service: u32, request: LbBlockRequest) -> LbButtonFrame:
+	var b=LbButtonFrame(inner: 0xffffffff, kind:, make_frame: service, pass: 1, available: request.available, widths: 0xffffffff, checked: 0, allow_clamped_labels: 0)
+	if request.button==0: return b
+	b.inner=slot
+	b.widths=slot
+	if kind!=2 and request.button==2 and request.fragmented==0 and request.fixed_inline==0 and request.available==0:
+		b.pass=0
+		b.available=2
+	return b
+
+fn lb_first_clamp(slot,kind,service,sizes: u32, request: LbBlockRequest) -> LbClampFrame:
+	var c=LbClampFrame(inner: 0xffffffff, kind:, lines: 0, sizes:, make_frame: service, pass: 0, search: 0xffffffff, natural: 0xffffffff, end: 0, room: 0, path: 0xffffffff)
+	if sizes!=0xffffffff:
+		c.inner=slot
+		if kind!=2 and request.fixed_block==0: c.lines=request.lines
+	return c
+
+// The caller owns the job arena. A zero continuation means unbound
+// in layout_job. Store slot+1 there, keeping zero a valid arena index.
+// Flex/grid buttons retain their own solver in input for delegation.
+pub fn lb_create_frame(edit call: LaFactoryCall, registrations: Arena[LbRegistration], request: LbBlockRequest, edit frames: Arena[LbBlockInstance]) -> bool:
+	let f=call.frame
+	let op=call.target.operation
+	let service=call.target.service
+	if call.target.present!=1 or f.kind>2 or op==0 or op>7: return false
+	if call.stage!=1 and call.stage!=2: return false
+	if request.button>2 or request.available>2 or request.fragmented>1 or request.fixed_inline>1 or request.fixed_block>1: return false
+	var r=lb_block_registration(1)
+	var q=request
+	if op==7:
+		if call.stage!=1 or service>=registrations.len: return false
+		if f.solver>2 or (f.solver!=0 and q.button==0): return la_factory_answer(edit call:, tag: 0, value: 0)
+		r=registrations.at(service)
+		if r.debug!=1: r.policy.omitted=0
+		if f.solver!=0: r.clamp_sizes=0xffffffff
+	else:
+		if f.solver!=0: return false
+		r=lb_block_registration(operation: op)
+		q.button=0
+		q.lines=0
+	let slot=frames.len
+	if slot==0xffffffff: return false
+	let button=lb_first_button(slot:, kind: f.kind, service:, request: q)
+	var kind=f.kind
+	if button.pass==0: kind=0
+	let clamp=lb_first_clamp(slot:, kind:, service:, sizes: r.clamp_sizes, request: q)
+	let block=LbBlockFrame(flow: slot, generation: as_u32(f.node>>32), text_checkpoint: 0xffffffff)
+	var space=f.space
+	if kind==2: space=f.intrinsic
+	let flow=lb_fresh_flow(slot:, kind:, space:)
+	let instance=LbBlockInstance(input: f, block:, flow:, policy: r.policy, clamp:, button:, request: q, max_content: 0, min_content: 0, fitted: 0)
+	if not frames.push(instance): return false
+	return la_factory_answer(edit call:, tag: 1, value: slot+1)
+
+// A measuring answer is consumed by the wrapper. The caller releases
+// that fragment and offers the rebuilt inner frame on the next step.
+pub fn lb_button_measured(edit instance: LbBlockInstance, width: i32) -> bool:
+	var b=instance.button
+	if b.inner==0xffffffff or b.pass!=0 or width<0: return false
+	let offer=instance.request.inline_size
+	if b.available==2: instance.max_content=width
+	else: instance.min_content=width
+	if b.available==2 and width>offer:
+		b.available=1
+	else:
+		if b.available==2: instance.min_content=width
+		var fitted=offer
+		if instance.max_content<fitted: fitted=instance.max_content
+		if instance.min_content>fitted: fitted=instance.min_content
+		instance.fitted=fitted
+		b.pass=1
+		b.available=0
+	var kind: u32=0
+	if b.pass==1: kind=b.kind
+	let slot=instance.block.flow
+	instance.button=b
+	instance.clamp=lb_first_clamp(slot:, kind:, service: b.make_frame, sizes: instance.clamp.sizes, request: instance.request)
+	instance.flow=lb_fresh_flow(slot:, kind:, space: instance.input.space)
+	instance.block.text_checkpoint=0xffffffff
+	return true
