@@ -1,6 +1,7 @@
 at_selection_literal_string
 cp_bytecode
 mac_accepted
+mac_archive_names
 mac_bundle_id
 mac_component
 mac_digest_step
@@ -17,6 +18,7 @@ mac_launch_session
 mac_launch_valid
 mac_links
 mac_manifest
+mac_no_std
 mac_opacity
 mac_options
 mac_plist

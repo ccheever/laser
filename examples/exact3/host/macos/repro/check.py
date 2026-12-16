@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory() as work:
     proc.check_returncode()
     assert completed(json.loads(proc.stdout),program)['passed']==len(paths)
 for file,provider,name in [('admit','engine/core-link','emit_appkit'),('calls','js/ts-build','build_with_hoisted_packages'),
-        ('build','contract/cli','compile_path_ported_for_target'),('select','apple/tool','uses_no_std')]:
+        ('build','contract/cli','compile_path_ported_for_target'),('select','apple/tool','captured_inputs_for_plan')]:
     root=Path('../..')/provider
     exports=[]
     for f in root.rglob('*.lsrk'):

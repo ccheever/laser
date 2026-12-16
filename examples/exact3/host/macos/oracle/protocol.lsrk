@@ -744,3 +744,69 @@ pub fn test_mac_build_header() -> bool:
 	if mac_cache_part(tag:4,data:b"",edit state:st.as_mut_slice(),edit dst:dst.as_mut_slice())!=2: return false
 	if mac_sha256(data:b"v\x00r\x00m\x00t\x00p",edit dst:expected.as_mut_slice())!=64: return false
 	return dst.as_slice().eq_at(0,expected.as_slice())
+
+pub fn test_mac_select_archive() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	for i in 0..<256:
+		let n=mac_archive_names(captured:(i&1)!=0,clock:(i&2)!=0,scroll:(i&4)!=0,hover:(i&8)!=0,pointer:(i&16)!=0,keys:(i&32)!=0,dialogs:(i&64)!=0,transport:(i&128)!=0,vectors:true,admission:true,hints:true,typography:true,images:true,edit dst:dst.as_mut_slice())
+		if i%2==0:
+			if i<128:
+				if not dst.as_slice().eq_at(0,b"session\x00"): return false
+			else:
+				if not dst.as_slice().eq_at(0,b"transport\x00"): return false
+		else:
+			if i%128==1:
+				if not dst.as_slice().eq_at(0,b"shown\x00"): return false
+			else:
+				if not dst.as_slice().eq_at(0,b"inputs\x00"): return false
+		let suffix=b"rust-vectors-admission-images"
+		if not dst.as_slice().eq_at(as_u32(n)-suffix.len,suffix): return false
+	var flags: FixedArray[u8,10]=fixed_new()
+	if not mac_no_std(flags:flags.as_slice(),catalogue:b"rust",piece:b"session"): return false
+	for i in 0..<10:
+		flags[i]=1
+		if mac_no_std(flags:flags.as_slice(),catalogue:b"rust",piece:b"session"): return false
+		flags[i]=0
+	if mac_no_std(flags:b"",catalogue:b"rust",piece:b"session"): return false
+	if mac_no_std(flags:flags.as_slice(),catalogue:b"rustx",piece:b"session"): return false
+	if mac_no_std(flags:flags.as_slice(),catalogue:b"rust",piece:b"sessionx"): return false
+	if mac_no_std(flags:flags.as_slice(),catalogue:b"Rust",piece:b"session"): return false
+	return not mac_no_std(flags:flags.as_slice(),catalogue:b"rust",piece:b"Session")
+
+pub fn test_mac_select_catalogue() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:false,hints:false,typography:false,images:false,edit dst:dst.as_mut_slice())!=12 or not dst.as_slice().eq_at(0,b"session\x00rust"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:false,hints:false,typography:false,images:false,edit dst:dst.as_mut_slice())!=20 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:true,hints:false,typography:false,images:false,edit dst:dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"session\x00rust-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:true,hints:false,typography:false,images:false,edit dst:dst.as_mut_slice())!=30 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:false,hints:true,typography:false,images:false,edit dst:dst.as_mut_slice())!=19 or not dst.as_slice().eq_at(0,b"session\x00rust-native"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:false,hints:true,typography:false,images:false,edit dst:dst.as_mut_slice())!=27 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-native"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:true,hints:true,typography:false,images:false,edit dst:dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"session\x00rust-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:true,hints:true,typography:false,images:false,edit dst:dst.as_mut_slice())!=30 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:false,hints:false,typography:true,images:false,edit dst:dst.as_mut_slice())!=23 or not dst.as_slice().eq_at(0,b"session\x00rust-typography"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:false,hints:false,typography:true,images:false,edit dst:dst.as_mut_slice())!=31 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-typography"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:true,hints:false,typography:true,images:false,edit dst:dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"session\x00rust-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:true,hints:false,typography:true,images:false,edit dst:dst.as_mut_slice())!=30 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:false,hints:true,typography:true,images:false,edit dst:dst.as_mut_slice())!=19 or not dst.as_slice().eq_at(0,b"session\x00rust-native"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:false,hints:true,typography:true,images:false,edit dst:dst.as_mut_slice())!=27 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-native"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:true,hints:true,typography:true,images:false,edit dst:dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"session\x00rust-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:true,hints:true,typography:true,images:false,edit dst:dst.as_mut_slice())!=30 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:false,hints:false,typography:false,images:true,edit dst:dst.as_mut_slice())!=12 or not dst.as_slice().eq_at(0,b"session\x00rust"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:false,hints:false,typography:false,images:true,edit dst:dst.as_mut_slice())!=27 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-images"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:true,hints:false,typography:false,images:true,edit dst:dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"session\x00rust-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:true,hints:false,typography:false,images:true,edit dst:dst.as_mut_slice())!=37 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-admission-images"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:false,hints:true,typography:false,images:true,edit dst:dst.as_mut_slice())!=19 or not dst.as_slice().eq_at(0,b"session\x00rust-native"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:false,hints:true,typography:false,images:true,edit dst:dst.as_mut_slice())!=34 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-native-images"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:true,hints:true,typography:false,images:true,edit dst:dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"session\x00rust-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:true,hints:true,typography:false,images:true,edit dst:dst.as_mut_slice())!=37 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-admission-images"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:false,hints:false,typography:true,images:true,edit dst:dst.as_mut_slice())!=23 or not dst.as_slice().eq_at(0,b"session\x00rust-typography"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:false,hints:false,typography:true,images:true,edit dst:dst.as_mut_slice())!=38 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-typography-images"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:true,hints:false,typography:true,images:true,edit dst:dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"session\x00rust-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:true,hints:false,typography:true,images:true,edit dst:dst.as_mut_slice())!=37 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-admission-images"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:false,hints:true,typography:true,images:true,edit dst:dst.as_mut_slice())!=19 or not dst.as_slice().eq_at(0,b"session\x00rust-native"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:false,hints:true,typography:true,images:true,edit dst:dst.as_mut_slice())!=34 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-native-images"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:true,hints:true,typography:true,images:true,edit dst:dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"session\x00rust-admission"): return false
+	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:true,hints:true,typography:true,images:true,edit dst:dst.as_mut_slice())!=37 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-admission-images"): return false
+	return true

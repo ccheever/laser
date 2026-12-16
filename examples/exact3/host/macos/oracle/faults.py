@@ -109,6 +109,9 @@ def build_probe(work, rust, args, run):
         for name in names.split():
             start=text.index('fn '+name+'(')
             refs.append(text[start:text.index('\n}',start)+2])
+    select_text=(src/'select.rs').read_text()
+    arm=select_text[select_text.index('    let piece = match captured'):select_text.index('    let catalogue = scene_catalogue')]
+    refs.append("fn stock_archive_piece(captured:Option<exact_apple_tool::build::CapturedInputs>, scroll:bool, hover:bool, pointer:bool, field_keys:bool, dialog_commands:bool, transport:bool)->&'static str {"+arm+'piece}')
     piece='selected.archive_plan.piece == "inputs"'
     assert piece in (src/'links.rs').read_text()
     refs.append('fn stock_piece(selected:&select::SelectedPlan)->bool{'+piece+'}')

@@ -206,6 +206,17 @@ use crate::adapter::worker_font_weights;
     p=src/'select.rs'
     replace(p,'fn plan_uses_form_controls(', '/// Select the single staticlib',
             open('oracle/adapter/features.rs').read())
+    replace(p,'    let piece = match captured', '    let development = !release;', '''    let names=crate::adapter::render(|out|crate::adapter::k::mac_archive_names(
+        captured.is_some(), captured.is_some_and(|c| c.clock),scroll,hover,pointer,field_keys,dialog_commands,
+        transport,vectors,scene_admission,native_hints,typography,images,out));
+    let (piece,catalogue)=names.split_once(char::from(0)).unwrap();
+    let catalogue=catalogue.to_owned();
+''')
+    replace(p,'    let no_std = archive_plan.uses_no_std();','    // Every selected entry', '''    let a=&archive_plan;
+    let no_std=crate::adapter::k::mac_no_std(&[a.development,a.host_requires_std,a.images,a.worlds,
+        a.tier2,a.gestures,a.ibex_carrier,a.app_modules,a.clipboard_writer,a.mac_store.is_some()].map(u8::from),
+        a.catalogue.as_bytes(),a.piece.as_bytes()).unwrap();
+''')
     data=p.read_text()
     for before,after in [
         ('    let vectors = selection::native', '    let (columns, flags) = node_features(plan);\n    let vectors = selection::native'),

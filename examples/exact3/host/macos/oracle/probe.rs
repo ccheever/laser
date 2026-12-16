@@ -127,6 +127,26 @@ fn answers() {
     let mut selected = select::select_for_plan(&plan, &config, true);
     assert_eq!(selected.worker_engine, k::mac_worker(config.worker_engine, true, true, false, true, false).unwrap());
     assert_eq!(selected.worker_font_weights, adapter::worker_font_weights(&plan));
+    for bits in 0u32..8192 {
+        let flag=|j:u32| bits & (1<<j)!=0;
+        let captured=flag(0).then_some(exact_apple_tool::build::CapturedInputs{clock:flag(1),shown:true});
+        let expected=stock_archive_piece(captured,flag(2),flag(3),flag(4),flag(5),flag(6),flag(7));
+        let catalogue=exact_apple_tool::build::scene_catalogue(flag(8),flag(9),flag(10),flag(11),flag(12));
+        let actual=render(|out| k::mac_archive_names(flag(0),flag(1),flag(2),flag(3),flag(4),flag(5),flag(6),
+            flag(7),flag(8),flag(9),flag(10),flag(11),flag(12),out));
+        assert_eq!(actual,format!("{expected}\0{catalogue}"),"{bits}");
+    }
+    for bits in 0u32..4096 {
+        let flag=|j:u32| bits & (1<<j)!=0;
+        let a=&mut selected.archive_plan;
+        [a.development,a.host_requires_std,a.images,a.worlds,a.tier2,a.gestures,a.ibex_carrier,
+            a.app_modules,a.clipboard_writer]=std::array::from_fn(|i|flag(i as u32));
+        a.mac_store=flag(9).then(||"store.rs".into());
+        a.catalogue=if flag(10) {"rust-native"} else {"rust"}.into();
+        a.piece=if flag(11) {"shown"} else {"session"}.into();
+        let flags:[u8;10]=std::array::from_fn(|i|u8::from(flag(i as u32)));
+        assert_eq!(a.uses_no_std(),k::mac_no_std(&flags,a.catalogue.as_bytes(),a.piece.as_bytes()).unwrap(),"{bits}");
+    }
     for piece in ["inputs", "session"] {
         selected.archive_plan.piece = piece.into();
         assert_eq!(stock_piece(&selected), k::mac_input_piece(piece.as_bytes()).unwrap());
