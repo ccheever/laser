@@ -95,3 +95,9 @@ storage/winwrite.lsrk	56	1	==	!=	refused	2	if j[12]==0: return xtc_winwrite_segm
 storage/winwrite.lsrk	57	1	==	!=	refused	2	if j[12]==1:
 storage/winwrite.lsrk	73	1	op==7	true	refused	2	if op==7:
 storage/winwrite.lsrk	85	1	op==3	false	refused	2	if op==3:
+storage/locations.lsrk	9	1	>	>=	refused	2	if header.len!=2 or header[0]>ends.len or header[1]>bytes.len: return false
+storage/locations.lsrk	9	1	header.len!=2 or header[0]>ends.len or header[1]>bytes.len	false	refused	2	if header.len!=2 or header[0]>ends.len or header[1]>bytes.len: return false
+storage/locations.lsrk	21	1	header.len!=2 or header[0]>ends.len or span.len!=2	false	refused	2	if header.len!=2 or header[0]>ends.len or span.len!=2: return 0xffffffff
+storage/locations.lsrk	21	1	or	and	refused	2	if header.len!=2 or header[0]>ends.len or span.len!=2: return 0xffffffff
+storage/locations.lsrk	21	1	header.len!=2 or header[0]>ends.len or span.len!=2	true	refused	2	if header.len!=2 or header[0]>ends.len or span.len!=2: return 0xffffffff
+storage/locations.lsrk	24	1	p.path==0	false	refused	2	if p.path==0: return 0xffffffff

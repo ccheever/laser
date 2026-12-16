@@ -1,0 +1,73 @@
+// Local and placed frames and change observations use key. The body
+// arena uses root. Both keys include their generation. A child keeps
+// its own masks, material, rolling arm and bounds even on a shared root.
+pub record P3ProxyRow:
+	key: u64
+	root: u64
+	present: u32
+	on: u32
+	touches: u32
+	friction: f32
+	restitution: f32
+	rolling: f32
+	core_reach: f32
+	lo_x: f32
+	lo_y: f32
+	lo_z: f32
+	hi_x: f32
+	hi_y: f32
+	hi_z: f32
+
+pub fn p3_proxy_create(loan: P3ProxyRow) -> P3ProxyRow:
+	requires loan.present<=1
+	var row=loan
+	if loan.present==0:
+		row.on=0
+		row.touches=0
+	return row
+
+pub fn p3_proxy_find(rows: Arena[P3ProxyRow], key: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.key==key: return i
+	return rows.len
+
+pub fn p3_proxy_store(edit rows: Arena[P3ProxyRow], loan: P3ProxyRow) -> bool:
+	facets fuel
+	requires loan.present<=1
+	let row=p3_proxy_create(loan:)
+	let slot=p3_proxy_find(rows:, key: row.key)
+	if slot==rows.len: return rows.push(row)
+	rows[slot]=row
+	return true
+
+// A prediction may change the bound only for the same child and root.
+pub fn p3_proxy_bound(edit rows: Arena[P3ProxyRow], slot: u32, prediction: P3ProxyRow) -> bool:
+	requires slot<rows.len
+	var row=rows.at(slot)
+	if row.key!=prediction.key or row.root!=prediction.root: return false
+	row.lo_x=prediction.lo_x
+	row.lo_y=prediction.lo_y
+	row.lo_z=prediction.lo_z
+	row.hi_x=prediction.hi_x
+	row.hi_y=prediction.hi_y
+	row.hi_z=prediction.hi_z
+	rows[slot]=row
+	return true
+
+fn p3_proxy_finite(value: f32) -> bool:
+	return (f32_to_bits(value)&0x7f800000)!=0x7f800000
+
+// Keep the Rust order of validation, including its two different
+// failures for a nonfinite friction and a nonfinite restitution.
+pub fn p3_proxy_material(friction, restitution: f32) -> u32:
+	if not p3_proxy_finite(friction): return 1
+	if not (friction>=0.0 and restitution>=0.0 and restitution<=1.0): return 2
+	return 0
+
+pub fn p3_proxy_rolling(present: bool, arm: f32) -> u32:
+	if not present and arm!=0.0: return 3
+	if not p3_proxy_finite(arm): return 1
+	if arm<0.0: return 4
+	return 0

@@ -1,0 +1,21 @@
+fn gs_replay_registry(data: Slice[u8]) -> bool:
+	let count=data.len/52
+	for i in 0..<count:
+		let at=i*52
+		let rows=data.read_u32_le(at)
+		let stride=as_u64(data.read_u32_le(at+4))
+		let alignment=as_u64(data.read_u32_le(at+8))
+		let id=data.read_u64_le(at+12)
+		let owned=data.read_u32_le(at+20)
+		let drops=data.read_u32_le(at+24)
+		let saved=data.read_u32_le(at+28)
+		var layout: FixedArray[u64, 3]=fixed_new()
+		if not gs_page_layout(rows:, stride:, alignment:, ceiling: 9223372036854775807, edit result: layout.as_mut_slice()): return false
+		let item=gs_register(id:, stride:, rows:, class: 1-saved, owned:, drops:, codec: saved, layout: layout.as_slice())
+		if item.rows!=rows or item.id!=data.read_u64_le(at+32) or item.class!=data.read_u32_le(at+40): return false
+		if gs_page_bytes(rows: item.rows, stride: item.stride)!=as_u64(data.read_u32_le(at+44)): return false
+		if item.codec!=data.read_u32_le(at+48) or item.drops!=drops: return false
+		if gs_transfer(item:)!=owned+1: return false
+		if item.offset!=layout[1] or item.size!=layout[2] or item.alignment!=layout[0]: return false
+		if gs_register(id:, stride:, rows:, class: 1-saved, owned:, drops:, codec: saved, layout: layout.as_slice().take(1)).rows!=0: return false
+	return count>0

@@ -1812,3 +1812,25 @@ test every_test_file_is_registered ... FAILED
 error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under “Pinned Bun”, then run this command again
 test result: FAILED. 317 passed; 1 failed; 42 ignored; 0 measured; 0 filtered out; finished in 59.57s
 ```
+
+## Provider and compiler changes during verification
+
+The 15:24 merge added new core and render-core modules and changed
+game-math's gm_exact_lerp, which is reachable from the 3D join.
+The 383 provider files in 909cbbf41b are unchanged copies. Snapshot
+007 remains current. The earlier checks ran on 350 providers.
+
+The lane compiler changed during those checks. The combined check
+with the playback index finished its child tests at 15:33 and exited
+1. The producer child correctly refused to join the earlier receipts.
+
+```text
+producer compiler pin 3214567e49a7c269f30b969994aa3e2fde1541a2 differs from joined pin 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+```
+
+The two-record check built its native library before the switch and
+ran Wasm and mutation steps across the switch. I stopped that run
+at the last mutation batch and stopped the first provider refresh
+during clusters. Both exited 143. Neither establishes a pass. The
+replacement checks use the compiler merged at e8e8008207, the same
+provider manifest and the same base snapshot for each revision.

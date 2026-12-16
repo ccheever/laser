@@ -11,6 +11,12 @@ pub fn web_tab_emit(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if m[1]==1:
 		n=web_history_add(edit dst:, pos: n, s: b"(()=>{const h=document.getElementById(")
 		n=web_history_quote(edit dst:, pos: n, s: data, inline_js: true)
+	return web_history_tab_tail(m:, edit dst:, pos: n)
+
+fn web_history_tab_tail(m: Slice[u32], edit dst: Slice[u8], pos: i64) -> i64:
+	facets no_gc, fuel
+	var n=pos
+	if m[1]==1:
 		n=web_history_add(edit dst:, pos: n, s: b");const r=document.currentScript?h:h?.shadowRoot;if(!r||h.hasAttribute('data-exact-tabs'))return;h.setAttribute('data-exact-tabs','');r.")
 	else:
 		n=web_history_add(edit dst:, pos: n, s: b"document.")

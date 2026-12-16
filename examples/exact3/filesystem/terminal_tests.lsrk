@@ -1,0 +1,20 @@
+pub fn test_fs_terminal() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 512]=fixed_new()
+	let b=buf.as_mut_slice()
+	let eof=fs_terminal(code: 10002, event: 19, line: 12, column: 0, message: b"EOF", edit b:)
+	if eof.err!=0 or eof.pid!=0 or eof.detail!=1 or eof.b!=33 or eof.d!=23: return false
+	if not b.eq_at(eof.a,b"Error(\"EOF\", line: 12, column: 0)") or not b.eq_at(eof.c,b"EOF at line 12 column 0"): return false
+	let bad=fs_terminal(code: 10002, event: 20, line: 2, column: 89, message: b"\\", edit b:)
+	if bad.err!=0 or bad.detail!=2 or not b.eq_at(bad.a,b"Error(\"\\\\\", line: 2, column: 89)"): return false
+	let large=fs_terminal(code: 10001, event: 0, line: 0, column: 0, message: b"", edit b:)
+	if large.err!=0 or large.detail!=0 or large.b!=23 or not b.eq_at(large.a,b"invalid request (10001)"): return false
+	let other=fs_terminal(code: 10048, event: 0, line: 0, column: 0, message: b"x", edit b:)
+	if other.err!=0 or other.detail!=0 or other.b!=1 or b[other.a]!=120: return false
+	var tiny: FixedArray[u8, 15]=fixed_new()
+	let grow=fs_terminal(code: 10002, event: 20, line: 1, column: 1, message: b"diagnostic", edit b: tiny.as_mut_slice())
+	if grow.err!=FS_MORE or grow.op!=1 or grow.a!=23: return false
+	let short=fs_terminal(code: 10002, event: 20, line: 1, column: 1, message: b"x", edit b: tiny.as_mut_slice())
+	if short.err!=FS_MORE or short.op!=1 or short.a!=20: return false
+	let full=fs_terminal(code: 10001, event: 0, line: 0, column: 0, message: b"", edit b: tiny.as_mut_slice())
+	return full.err==FS_MORE and full.op==1 and full.a==25
