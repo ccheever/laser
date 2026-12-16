@@ -157,8 +157,17 @@ providers, thread primitives, OS handles and gate JSON decoding. See
 
 ## Reproduction
 
-Run from this directory after sourcing the port environment. Supply
-LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, K_PIN, EXACT3_PIN,
+Run from this directory after sourcing the port environment.
+For the fleet's joined build, use `./check.sh build`. It needs Python,
+LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and the native and Wasm build
+tools. It assembles the production files once and builds the native
+static library and wasm32 module with Lean. It runs no tests or Rust
+commands. Temporary output goes under CARGO_TARGET_DIR/dt/tmp when
+set, with LASER_CACHE_DIR/dt/tmp as the fallback. The build returns
+nonzero if either target fails and leaves the checkout unchanged.
+
+For the full comparison supply LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, K_PIN, EXACT3_PIN,
 CARGO_TARGET_DIR and RUST_TREE pointing to the pinned Exact3 tree.
 Use the pinned Rust toolchain, the populated offline registry, Python 3.9 or later,
 clang, wasm-ld, Node, Bun and the semantics project's Lean toolchain.
@@ -248,8 +257,8 @@ The ten groups have 3,406 K implementation lines. The shared modules
 add 2,616 implementation lines, 2,249 K test lines and the unchanged
 292-line schema. The unchanged vendor sources total 8,572 K lines.
 Excluded root scaffolding includes 425 Rust adapter and control lines, another
-946 Rust lines under oracle, 1,953 Python, 270 K, 32 JavaScript
-and 32 shell lines.
+946 Rust lines under oracle, 2,029 Python, 270 K, 32 JavaScript
+and 38 shell lines.
 The Python scripts handle staging, oracle extraction, comparisons,
 publication checks and accounting. See the [generator](generate/README.md)
 for the read and navigation harnesses. Generated bindings and vector data are excluded.

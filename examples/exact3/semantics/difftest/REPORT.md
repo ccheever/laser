@@ -96,6 +96,16 @@ The remaining change retains a seventh tag byte. Only exact lengths
 of four or six can affect the result. See [the boundary tests and
 survivor analysis](validation/research.md).
 
+## Production build
+
+The new `./check.sh build` compiles the joined K with Lean for native
+and wasm32. It skips tests and Rust. Both clean-clone runs took 12
+seconds each. The integration clone used aa4e82d684f with only the
+two-file build patch. The lane clone used 3fa04f96f6. Each produced
+the same source hash as its own joined check. The [study](research.md)
+records the separate counts, cache setup and failure controls.
+No group requested a shared layout change.
+
 ## Direct checks
 
 Run `./check.sh` after sourcing the port environment. The check regenerates

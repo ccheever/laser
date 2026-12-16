@@ -478,3 +478,45 @@ exploratory sweeps remain tied to their original source revisions.
 To check that changed inputs and corrupt results invalidate reuse, run
 `TMPDIR="$CARGO_TARGET_DIR/dt/tmp" python3 -B oracle/test_sweeps.py`
 after creating that scratch directory.
+
+### Production build and module imports at 3214567e
+
+The earlier launcher treated `build` as a group. The new branch
+dispatches before the Rust tree lookup and skips both test probes.
+The joined build still runs those probes. Both paths use the same
+assembler and require a successful Lean report and a nonempty file
+for each target. The [driver regression tests](oracle/test_build.py)
+substitute a compiler only to inspect command dispatch and failure
+propagation. Run them with
+`TMPDIR="$CARGO_TARGET_DIR/dt/tmp" python3 -B oracle/test_build.py`.
+
+I verified the real compiler in two clean local sparse clones, each
+with only this crate checked out and a separate empty Laser cache.
+The first clone used aa4e82d684f plus only the build driver change
+from 3fa04f96f6. The second used the lane at 3fa04f96f6. Neither had
+RUST_TREE, EXACT3_BASE, LANE_ROOT, CARGO_TARGET_DIR or either pin
+variable set. A recording launcher forwarded only Laser builds to
+the compiler. Cargo, rustc and Node were set to fail if invoked.
+Both clones stayed clean. The source hash in each pair of commands
+matched that checkout's joined.json.
+
+| Tree | Elapsed for both builds | Approved per target | Residual per target |
+|---|---:|---:|---:|
+| Integration with the driver patch | 12 s | 2,155 | 1,610 |
+| Lane with streaming categories | 12 s | 2,156 | 1,632 |
+
+No implementation or vector changed for this mode. The four lead
+sweep receipts included the root launcher in their input list. The
+only edit to that launcher inserted the early build branch. Removing
+it reproduced the previous bytes exactly. I checked the old receipt
+hashes and the remaining inputs, retained the old launcher and receipt
+hashes under `launcher_update` and updated the launcher fingerprint.
+The recorded failures are unchanged. Neither check re-seeded them.
+
+Both targets still reject private records, constants and functions,
+public sums and owners at module boundaries. The previous nested
+numeric record and borrowed arena examples now build. An additional
+round trip preserved all 32 bits of a nested field. A borrowed
+arena reported lengths zero and one across a push. Both examples
+passed the native, sanitizer, Pilot and Wasm replays. The 42 existing
+record names and their 194 fields remain unchanged.
