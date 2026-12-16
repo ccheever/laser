@@ -93,3 +93,23 @@ All 48 expected responses across eight case families changed exactly.
 The other 130 remained equal. See probe.json. The one additional
 private refusal test ran after integration on identical production K.
 evidence.json preserves both runs and the integrated failures.
+
+## Device comparison
+
+./check.sh products restored the original Rust bodies for the same
+two device tests. Both implementations passed Notes and failed the
+same Hello routing assertion. All 16 bundle file SHA-256 values matched
+across all four builds. The stripped engine and core sizes were
+4,996,264 and 1,650,696 bytes for Hello, 5,592,096 and 4,313,848 for
+Notes. products.json preserves both results. This check ran in one
+scratch checkout and cannot establish checkout independence.
+
+## Repository checks
+
+npm run check exceeded the unchanged 60-second gate. The first and
+last runs printed "LLP references and metadata: spawnSync python3
+ETIMEDOUT". One intervening run exhausted the budget during the
+initial caps scan. The final run passed all seven budget categories,
+22/22 checker tests and issue formatting. The separate python3 -B
+ref-check run reported 337 LLP documents, 2,479 references, zero
+errors and zero unchecked references. The combined gate remains red.

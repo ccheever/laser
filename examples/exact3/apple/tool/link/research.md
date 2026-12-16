@@ -242,3 +242,13 @@ layout. The exact-macos dependent passed 128 tests and ignored 77 over
 lead. The simulator guard build separately failed before linking on
 the catalogue stamp. The two checkout tests separately failed at
 git rev-parse HEAD. There is no proof of independent-checkout parity.
+
+[observed] ./check.sh products repeated both tests after restoring
+the Rust files and checking their bytes. The two Hello and two Notes
+bundles matched on all 16 file hashes, bundle sizes and executable
+sizes, including both copies of each engine's plan. Stock repeated
+the routing failure at the same line and passed Notes. The command
+exits nonzero on that assertion. products.json records both outcomes.
+This comparison uses one scratch checkout and reuses build caches.
+Neither the test durations nor the four file matches establish timing
+parity. No adoption.

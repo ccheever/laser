@@ -1,0 +1,119 @@
+{
+  "source_sha256": "f23b2bb034e473ac79c35bd3d459eb4199822dbbd8c6fd49c49f86d9473f8cf5",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "linked": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --test product_paths -- --test-threads=1 --ignored on_the_core_",
+    "status": 101,
+    "suites": 1,
+    "passed": 1,
+    "failed": 1,
+    "ignored": 0,
+    "output": "---- hello_on_the_core_meets_the_device_budget stdout ----\nC8 org.exact.skeleton.hello-core-seed.release: 4996264 B stripped\ncrate                 owned    inlined named only\ncssparser             12940          0       2144\nserde_json            14860         76       7528\nexact_motion          14804       3064       1416\nstd                   48857       6464      10896\naddr2line             10012      23540       2908\ngimli                 30480          0       3008\nobject                 2260       3952        144\nrustc_demangle        16684        676       3184\ntotal                150897      37772      31228\ncontribution of css-parser: cssparser holds 12940 B\ncontribution of json-parser: serde_json holds 14860 B\ncontribution of motion: exact_motion holds 14804 B\ncontribution of std: std holds 48857 B\ncontribution of symbolizer: addr2line holds 10012 B\ncontribution of symbolizer: gimli holds 30480 B\ncontribution of symbolizer: object holds 2260 B\ncontribution of symbolizer: rustc_demangle holds 16684 B\ncontribution of json-parser: symbols instantiated over serde_json's functions hold 76 B\ncontribution of motion: symbols instantiated over exact_motion's functions hold 3064 B\ncontribution of std: symbols instantiated over std's functions hold 6464 B\ncontribution of symbolizer: symbols instantiated over addr2line's functions hold 23540 B\ncontribution of symbolizer: symbols instantiated over object's functions hold 3952 B\ncontribution of symbolizer: symbols instantiated over rustc_demangle's functions hold 676 B\nsentinel of copied-engine: _exact_links_ in 2 live symbols\nsentinel of symbolizer: 3std9panicking12default_hook in 1 live symbols\nsentinel of json-parser: 10serde_json2de in 31 live symbols\nsentinel of css-parser: 9cssparser6parser in 26 live symbols\nnamed only, not charged, css-parser: symbols naming cssparser's types hold 2144 B\nnamed only, not charged, json-parser: symbols naming serde_json's types hold 7528 B\nnamed only, not charged, motion: symbols naming exact_motion's types hold 1416 B\nnamed only, not charged, std: symbols naming std's types hold 10896 B\nnamed only, not charged, symbolizer: symbols naming addr2line's types hold 2908 B\nnamed only, not charged, symbolizer: symbols naming gimli's types hold 3008 B\nnamed only, not charged, symbolizer: symbols naming object's types hold 144 B\nnamed only, not charged, symbolizer: symbols naming rustc_demangle's types hold 3184 B\nC8 org.exact.skeleton.hello-core.release: 1650696 B stripped\ncrate                 owned    inlined named only\ntotal                     0          0          0\n\n\n\nthread 'hello_on_the_core_meets_the_device_budget' (1069948731) panicked at apple/tool/tests/product_paths.rs:654:9:\nthe current engine's link holds no routing\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    hello_on_the_core_meets_the_device_budget\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 1149.20s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test product_paths`\n",
+    "failures": [
+      "hello_on_the_core_meets_the_device_budget"
+    ]
+  },
+  "stock": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --test product_paths -- --test-threads=1 --ignored on_the_core_",
+    "status": 101,
+    "suites": 1,
+    "passed": 1,
+    "failed": 1,
+    "ignored": 0,
+    "output": "---- hello_on_the_core_meets_the_device_budget stdout ----\nC8 org.exact.skeleton.hello-core-seed.release: 4996264 B stripped\ncrate                 owned    inlined named only\ncssparser             12940          0       2144\nserde_json            14860         76       7528\nexact_motion          14804       3064       1416\nstd                   48857       6464      10896\naddr2line             10012      23540       2908\ngimli                 30480          0       3008\nobject                 2260       3952        144\nrustc_demangle        16684        676       3184\ntotal                150897      37772      31228\ncontribution of css-parser: cssparser holds 12940 B\ncontribution of json-parser: serde_json holds 14860 B\ncontribution of motion: exact_motion holds 14804 B\ncontribution of std: std holds 48857 B\ncontribution of symbolizer: addr2line holds 10012 B\ncontribution of symbolizer: gimli holds 30480 B\ncontribution of symbolizer: object holds 2260 B\ncontribution of symbolizer: rustc_demangle holds 16684 B\ncontribution of json-parser: symbols instantiated over serde_json's functions hold 76 B\ncontribution of motion: symbols instantiated over exact_motion's functions hold 3064 B\ncontribution of std: symbols instantiated over std's functions hold 6464 B\ncontribution of symbolizer: symbols instantiated over addr2line's functions hold 23540 B\ncontribution of symbolizer: symbols instantiated over object's functions hold 3952 B\ncontribution of symbolizer: symbols instantiated over rustc_demangle's functions hold 676 B\nsentinel of copied-engine: _exact_links_ in 2 live symbols\nsentinel of symbolizer: 3std9panicking12default_hook in 1 live symbols\nsentinel of json-parser: 10serde_json2de in 31 live symbols\nsentinel of css-parser: 9cssparser6parser in 26 live symbols\nnamed only, not charged, css-parser: symbols naming cssparser's types hold 2144 B\nnamed only, not charged, json-parser: symbols naming serde_json's types hold 7528 B\nnamed only, not charged, motion: symbols naming exact_motion's types hold 1416 B\nnamed only, not charged, std: symbols naming std's types hold 10896 B\nnamed only, not charged, symbolizer: symbols naming addr2line's types hold 2908 B\nnamed only, not charged, symbolizer: symbols naming gimli's types hold 3008 B\nnamed only, not charged, symbolizer: symbols naming object's types hold 144 B\nnamed only, not charged, symbolizer: symbols naming rustc_demangle's types hold 3184 B\nC8 org.exact.skeleton.hello-core.release: 1650696 B stripped\ncrate                 owned    inlined named only\ntotal                     0          0          0\n\n\n\nthread 'hello_on_the_core_meets_the_device_budget' (1072167235) panicked at apple/tool/tests/product_paths.rs:654:9:\nthe current engine's link holds no routing\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    hello_on_the_core_meets_the_device_budget\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 76.85s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test product_paths`\n",
+    "failures": [
+      "hello_on_the_core_meets_the_device_budget"
+    ]
+  },
+  "adapter_products": {
+    "device-hello-core-release": {
+      "executable_bytes": 1650696,
+      "bundle_bytes": 1652218,
+      "files": {
+        "Hello": "1ef0aa5bfebabfdc501d7c16f6e28806116bbcd1622e587ad26d431cc39838ee",
+        "Info.plist": "0fd2ba50d7a141a0f99d02f806df0d07d0764d9b7620f6a3cbbbb1cb65ffbf90",
+        "hello.plan": "0237bb994bf9905905bec3a70bebff495e070177ad3e38b432d5c6bc9e291984"
+      }
+    },
+    "device-hello-core-seed-release": {
+      "executable_bytes": 4996264,
+      "bundle_bytes": 4997796,
+      "files": {
+        "Hello": "a83566f4c71812a0f8b4ce77d0924eaa7987316c9dadaabc9e81f999712fdafa",
+        "Info.plist": "793fe41f901be4af27cd0e18704f73cefd3c44c4fff349825dc480e3031cc564",
+        "hello.plan": "0237bb994bf9905905bec3a70bebff495e070177ad3e38b432d5c6bc9e291984"
+      }
+    },
+    "device-notes-core-release": {
+      "executable_bytes": 4313848,
+      "bundle_bytes": 4321468,
+      "files": {
+        "Hello": "ece2e0f8fbff181b6d084a63f422c05dd8c67700a3575820b71c5f60fda0cc15",
+        "Info.plist": "b828cbf512121905ec77df48e08962cf2d1801c7b86b24374157275d99576c94",
+        "fixtures.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "hello.plan": "c43f15d35aa318745a980cd08997948345ebf3bafc58f32f919092b7dd7475d7",
+        "launch.exls": "b6c38a9ebe3525bc19d866880f11e2fd9305e2d21dd1c2a52bc3615933e568ad"
+      }
+    },
+    "device-notes-core-seed-release": {
+      "executable_bytes": 5592096,
+      "bundle_bytes": 5599726,
+      "files": {
+        "Hello": "76b6ec417d9636794e98055b67a6118418e3dd611f38bab278297def88842138",
+        "Info.plist": "ec5a4f9ec07fed85f1cd74b341367ee34ebf2c01222deba7fcba953feae99fbe",
+        "fixtures.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "hello.plan": "c43f15d35aa318745a980cd08997948345ebf3bafc58f32f919092b7dd7475d7",
+        "launch.exls": "b6c38a9ebe3525bc19d866880f11e2fd9305e2d21dd1c2a52bc3615933e568ad"
+      }
+    }
+  },
+  "rust_products": {
+    "device-hello-core-release": {
+      "executable_bytes": 1650696,
+      "bundle_bytes": 1652218,
+      "files": {
+        "Hello": "1ef0aa5bfebabfdc501d7c16f6e28806116bbcd1622e587ad26d431cc39838ee",
+        "Info.plist": "0fd2ba50d7a141a0f99d02f806df0d07d0764d9b7620f6a3cbbbb1cb65ffbf90",
+        "hello.plan": "0237bb994bf9905905bec3a70bebff495e070177ad3e38b432d5c6bc9e291984"
+      }
+    },
+    "device-hello-core-seed-release": {
+      "executable_bytes": 4996264,
+      "bundle_bytes": 4997796,
+      "files": {
+        "Hello": "a83566f4c71812a0f8b4ce77d0924eaa7987316c9dadaabc9e81f999712fdafa",
+        "Info.plist": "793fe41f901be4af27cd0e18704f73cefd3c44c4fff349825dc480e3031cc564",
+        "hello.plan": "0237bb994bf9905905bec3a70bebff495e070177ad3e38b432d5c6bc9e291984"
+      }
+    },
+    "device-notes-core-release": {
+      "executable_bytes": 4313848,
+      "bundle_bytes": 4321468,
+      "files": {
+        "Hello": "ece2e0f8fbff181b6d084a63f422c05dd8c67700a3575820b71c5f60fda0cc15",
+        "Info.plist": "b828cbf512121905ec77df48e08962cf2d1801c7b86b24374157275d99576c94",
+        "fixtures.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "hello.plan": "c43f15d35aa318745a980cd08997948345ebf3bafc58f32f919092b7dd7475d7",
+        "launch.exls": "b6c38a9ebe3525bc19d866880f11e2fd9305e2d21dd1c2a52bc3615933e568ad"
+      }
+    },
+    "device-notes-core-seed-release": {
+      "executable_bytes": 5592096,
+      "bundle_bytes": 5599726,
+      "files": {
+        "Hello": "76b6ec417d9636794e98055b67a6118418e3dd611f38bab278297def88842138",
+        "Info.plist": "ec5a4f9ec07fed85f1cd74b341367ee34ebf2c01222deba7fcba953feae99fbe",
+        "fixtures.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "hello.plan": "c43f15d35aa318745a980cd08997948345ebf3bafc58f32f919092b7dd7475d7",
+        "launch.exls": "b6c38a9ebe3525bc19d866880f11e2fd9305e2d21dd1c2a52bc3615933e568ad"
+      }
+    }
+  },
+  "identical": {
+    "device-hello-core-release": true,
+    "device-hello-core-seed-release": true,
+    "device-notes-core-release": true,
+    "device-notes-core-seed-release": true
+  }
+}
