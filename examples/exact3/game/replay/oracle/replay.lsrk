@@ -300,6 +300,16 @@ fn gr_check_cause(row: Slice[u8]) -> bool:
 
 fn gr_check_token(row: Slice[u8]) -> bool:
 	var small: FixedArray[u8, 64]=fixed_new()
+	// Decode the original spelling before any canonical encoding.
+	if row[0]==2:
+		let size=row.read_u32_le(5)
+		let text=row.tail(9+size)
+		let token=gr_unescape(edit dst: small.as_mut_slice(), data: text, name: false)
+		if token.code!=row.read_u32_le(1): return false
+		if token.code!=0: return true
+		return token.written==size and base_compare(a: small.as_slice().take(size), b: row.tail(9).take(size))==0
+	if row[0]==3:
+		return gr_frame_count(row.tail(5))==row.read_u32_le(1)
 	let bad=gr_unescape(edit dst: small.as_mut_slice(), data: b"%ff", name: true)
 	if bad.code!=954 or bad.at!=0 or bad.written!=1: return false
 	let bad2=gr_unescape(edit dst: small.as_mut_slice(), data: b"A%e2%82x", name: true)

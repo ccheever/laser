@@ -175,3 +175,5 @@ inspection	p.detail=p.detail*3	p.detail=p.detail*2
 inspection	if p.code==10:	if p.code!=10:
 inspection	if p.why==9:	if p.why==8:
 inspection	if p.why==760 or p.why==761:	if p.why==760 and p.why==761:
+token	if data[i]==43: hi=0	if false: hi=0
+token	at=end+3	at=end+2

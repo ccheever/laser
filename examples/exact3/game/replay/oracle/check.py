@@ -190,15 +190,24 @@ def mutations(body,replay,tests,wasm):
         family,old,new=line.split('\t')
         assert body.count(old)==1,old
         mutant=s/'mutant.lsrk'
-        seeded=reachable(body.replace(old,new)+replay,"gr_check_"+family)
-        mutant.write_text(seeded+tests[family])
+        changed=body.replace(old,new)+replay
+        full=old in ('if data[i]==43: hi=0', 'at=end+3')
+        if full:
+            mutant.write_text(changed+''.join(tests.values()))
+        else:
+            mutant.write_text(reachable(changed,'gr_check_'+family)+tests[family])
         result=parity(mutant,negative=True)
         assert any(name.startswith('test_gr_'+family+'_') and status=='failed'
                    for name,status in result.items()), result
+        if full:
+            assert result.keys()==evidence['parity'].keys()
+            evidence.setdefault('audit_mutations',{})[old]=dict(
+                batches=len(result), failures=[k for k,v in result.items() if v=='failed'])
         killed.append(line)
         next(item for item in reversed(log) if item['cmd'].endswith('/mutant.lsrk'))['rejected']=line
     evidence['rungs'][2]=dict(vectors=sum(evidence['vectors'].values()),mutants=killed,wasm=wasm.strip(),
                               tests=sum(t.count('pub fn test_') for t in tests.values()))
+    assert set(evidence['audit_mutations'])=={'if data[i]==43: hi=0','at=end+3'}
     print('mutations refused',len(killed),flush=True)
 if __name__=='__main__':
     try:

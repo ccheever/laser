@@ -41,6 +41,8 @@ def generated(s, r, src, run, deps, evidence):
     assert {'gr_next', 'gr_line', 'gr_text_span', 'gr_part', 'gr_payload', 'gr_saved', 'gr_pack_event'} <= called
     evidence['generated_exports'] = sorted(called)
     print(evidence['generated'], flush=True)
+    from adapter.plus import check_plus
+    check_plus(s, r, run, deps, evidence)
 
 
 def skipped(s, replay, evidence):

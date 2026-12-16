@@ -147,3 +147,54 @@ fn checkpoint_lines() {
         .any(|s| s.starts_with("checkpoint ")));
     lines(&c);
 }
+
+// Preserve noncanonical spellings. A to_text round trip normalizes
+// leading plus signs before the K decoder can see them.
+fn text_edges(legacy: &[u8]) {
+    let lines = Capsule::decode(legacy).unwrap().to_text().unwrap();
+    let original = lines.lines().find(|l| l.starts_with("arguments ")).unwrap();
+    for spelling in [
+        "0b000000", "+b000000", "0b0000+0", "+B+0+0+0", "b+000000", "++000000", "+g000000", "+",
+    ] {
+        let input = lines.replacen(original, &format!("arguments {spelling}"), 1);
+        let mut w = exact_game_data::Writer::new();
+        w.u8(2);
+        match Capsule::from_text(&input) {
+            Ok(c) => {
+                w.u32(0);
+                w.bytes(&c.header().initial_arguments);
+            }
+            Err(e) => {
+                w.u32(e.code()[1..].parse().unwrap());
+                w.bytes(&[]);
+            }
+        }
+        w.raw(spelling.as_bytes());
+        vector("token", w.as_bytes());
+    }
+    // This is the count in text::frame before individual events are
+    // decoded. Two matches cannot share a space.
+    for body in [
+        "",
+        "a",
+        " ; ",
+        "a ; b",
+        "a ; ; b",
+        "a ;  ; b",
+        "a ; ; ; b",
+        "a ; ",
+        " ; b",
+        "a ;b",
+        "a; b",
+    ] {
+        let mut w = exact_game_data::Writer::new();
+        w.u8(3);
+        w.u32(if body.is_empty() {
+            0
+        } else {
+            body.matches(" ; ").count() as u32 + 1
+        });
+        w.raw(body.as_bytes());
+        vector("token", w.as_bytes());
+    }
+}
