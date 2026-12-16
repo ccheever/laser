@@ -56,7 +56,7 @@ fn with_dial_range(
     let step = range.step.as_deref();
     let flags = step.is_some() as u8 + 2 * limits.is_some() as u8 + 4 * prior.is_some() as u8;
     let mut dst = vec![0; source.len() + range.bounds.len() + step.unwrap_or("").len() + 12];
-    let n = k::web_design_range(
+    let mut run = |signal| k::web_design_range_mode(
         source.as_bytes(),
         old.as_bytes(),
         value.as_bytes(),
@@ -69,9 +69,16 @@ fn with_dial_range(
         flags,
         line as u32,
         col as u32,
+        signal,
         &mut dst,
     )
     .unwrap();
+    let mut n = run(true);
+    if n == -18 {
+        // overflow-checks is independent of debug-assertions.
+        let _ = std::hint::black_box(0usize) - 1;
+        n = run(false);
+    }
     if n < 0 {
         return Err(message(n, kind, name));
     }
