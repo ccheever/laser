@@ -1,4 +1,4 @@
-file	seeded	refused	timeout	survived	equivalent	refused_by_cursor_probe
+file	seeded	refused	timeout	survived	equivalent	refused_by_additional_probe
 names.lsrk	40	40	0	0	0	0
 placement.lsrk	40	39	1	0	0	1
 keywords.lsrk	40	40	0	0	0	0
@@ -6,4 +6,5 @@ tracks.lsrk	40	38	0	2	2	0
 limits.lsrk	40	40	0	0	0	0
 scan.lsrk	40	37	0	3	3	0
 snapshot.lsrk	40	40	0	0	0	0
-rows.lsrk	40	38	0	2	2	0
+rows.lsrk	40	33	0	7	3	4
+store.lsrk	40	40	0	0	0	0

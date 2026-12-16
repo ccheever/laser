@@ -21,17 +21,8 @@ def tests():
     return text
 
 def code(full=False):
-    from focus import focus
-    import re
-    def source(files):
-        return '\n'.join(re.sub('^from .* import .*$', '', (root/(p+'.lsrk')).read_text(), flags=re.M) for p in files)+'\n'
-    base="vendor/base/snapshot/007/"
-    body=source([base+"text",base+"radix",base+"libm/integral",base+"libm/cube",base+"libm/power","shared/records","shared/comparison","shared/types","shared/linked/dimension","shared/environment","shared/props","shared/linked/value","words","ratio","style_viewport","environment/env"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
-    calc=source(["calc/"+p[:-5] for p in (root/'calc/SOURCES.txt').read_text().splitlines()])
-    main=source(["grid/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
-    if full:
-        return focus(body+calc+main,calc+main,'')
-    return focus(body+calc+main,main,tests())
+    import runpy
+    return runpy.run_path(str(here/'linkage.py'))['build'](full, '' if full else tests())
 
 def integrated():
     return code(True)

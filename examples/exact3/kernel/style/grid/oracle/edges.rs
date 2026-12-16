@@ -12,7 +12,7 @@ fn packed(v: &GridLine) -> (u32, u32, &str) {
     }
 }
 fn code(s: &str, mode: u32) -> u32 {
-    k::ks_grid_words(s.as_bytes(), mode, &mut vec![0; s.len() * 3 + 3]).unwrap()
+    k::ks_grid_words(s.as_bytes(), mode, &mut vec![0; s.len().saturating_mul(3).saturating_add(3).min(u32::MAX as usize)]).unwrap()
 }
 fn check_auto_flow(s: &str) -> Option<GridAutoFlow> {
     GridAutoFlow::from_wire(code(s, 0).checked_sub(1)? as u8)
@@ -24,9 +24,9 @@ fn valid_grid_ident(s: &str) -> bool {
     k::ks_grid_ident(s.as_bytes()).unwrap()
 }
 fn placement_tokens(text: &str) -> Option<(GridLine, GridLine)> {
-    let mut data = vec![0; text.len() * 3 + 3];
+    let mut data = vec![0; text.len().saturating_mul(3).saturating_add(3).min(u32::MAX as usize)];
     let mut v = [0; 8];
-    if !k::ks_grid_placement(text.as_bytes(), &mut data, &mut v).unwrap() {
+    if !k::ks_grid_read_placement(text.as_bytes(), &mut data, &mut v).unwrap() {
         return None;
     }
     let one = |i: usize| {
@@ -78,6 +78,6 @@ impl GridPlacement {
     pub fn is_valid(&self)->bool{
         let (a,x,first)=packed(&self.start);
         let (b,y,last)=packed(&self.end);
-        k::ks_grid_placement_is_valid(a,x,b,y,first.as_bytes(),last.as_bytes()).unwrap()
+        k::ks_grid_pair(a,x,b,y,first.as_bytes(),last.as_bytes(),&mut [Default::default();2]).unwrap().valid!=0
     }
 }

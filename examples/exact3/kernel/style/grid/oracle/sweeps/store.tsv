@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+grid/store.lsrk	23	1	tag==3	true	refused	3	if tag==3: return 0
+grid/store.lsrk	24	1	tag==7	true	refused	2	if tag==7: return 3
+grid/store.lsrk	24	1	tag==7	false	refused	3	if tag==7: return 3
+grid/store.lsrk	25	1	tag>=8	false	refused	5	if tag>=8: return 7
+grid/store.lsrk	25	1	tag>=8	true	refused	3	if tag>=8: return 7
+grid/store.lsrk	31	1	minimum	false	refused	2	if minimum: ordinal-=1
+grid/store.lsrk	48	1	i<events.len	false	refused	2	while i<events.len:
+grid/store.lsrk	52	1	tag==11	false	refused	3	else if tag==11:
+grid/store.lsrk	54	1	==	!=	refused	2	if inside or n==0 or n>65537: return size
+grid/store.lsrk	54	1	inside or n==0 or n>65537	false	refused	3	if inside or n==0 or n>65537: return size
+grid/store.lsrk	63	1	tag==0 or tag>10	true	refused	2	if tag==0 or tag>10: return size
+grid/store.lsrk	63	1	==	!=	refused	3	if tag==0 or tag>10: return size
+grid/store.lsrk	63	1	>	>=	refused	3	if tag==0 or tag>10: return size
+grid/store.lsrk	64	1	==	!=	refused	2	if tag==10:
+grid/store.lsrk	64	1	tag==10	false	refused	3	if tag==10:
+grid/store.lsrk	68	1	or	and	refused	2	if lo==0 or lo>7 or lo==3 or hi==0 or hi>7: return size
+grid/store.lsrk	71	1	not inside	true	refused	2	if not inside: header.components+=1
+grid/store.lsrk	73	1	inside or (size.names!=0 and header.components==0)	false	refused	2	if inside or (size.names!=0 and header.components==0): return size
+grid/store.lsrk	73	1	inside or (size.names!=0 and header.components==0)	true	refused	3	if inside or (size.names!=0 and header.components==0): return size
+grid/store.lsrk	74	1	==	!=	refused	3	if size.tracks+2*size.repeats==0xffffffff: return size
+grid/store.lsrk	75	1	or	and	refused	2	if header.components!=0 or not emptyDefault:
+grid/store.lsrk	75	1	header.components!=0 or not emptyDefault	true	refused	3	if header.components!=0 or not emptyDefault:
+grid/store.lsrk	84	1	n>=65536	true	refused	2	if n>=65536: count=KsGridRepeatCount(tag: n-65535,amount: 0)
+grid/store.lsrk	96	1	!=	==	refused	2	return width!=0 and width<=0xffffffff
+grid/store.lsrk	113	1	css.len<header.css	true	refused	2	if css.len<header.css: return size
+grid/store.lsrk	114	1	components.len<header.components	true	refused	2	if components.len<header.components: return size
+grid/store.lsrk	115	1	<	<=	refused	3	if tracks.len<size.tracks: return size
+grid/store.lsrk	117	1	fragments.len<size.repeats or lines.len<size.lines or names.len<size.names	false	refused	2	if fragments.len<size.repeats or lines.len<size.lines or names.len<size.names: return size
+grid/store.lsrk	117	1	or	and	refused	2	if fragments.len<size.repeats or lines.len<size.lines or names.len<size.names: return size
+grid/store.lsrk	129	1	i<events.len	false	refused	3	while i<events.len:
+grid/store.lsrk	134	1	==	!=	refused	2	if tag==13:
+grid/store.lsrk	139	1	tag==11	true	refused	2	else if tag==11:
+grid/store.lsrk	139	1	==	!=	refused	3	else if tag==11:
+grid/store.lsrk	152	1	false	true	refused	3	inside=false
+grid/store.lsrk	159	1	==	!=	refused	2	if tag==10:
+grid/store.lsrk	164	1	false	true	refused	3	bounds[pair+1]=ks_grid_bound(e: events[i+1],minimum: false)
+grid/store.lsrk	167	1	==	!=	refused	3	else if tag==7:
+grid/store.lsrk	170	1	or	and	refused	5	else if tag==8 or tag==9: row.maximum=tag-8
+grid/store.lsrk	170	1	tag==8 or tag==9	true	refused	3	else if tag==8 or tag==9: row.maximum=tag-8
+grid/store.lsrk	170	1	tag==8 or tag==9	false	refused	6	else if tag==8 or tag==9: row.maximum=tag-8

@@ -1,0 +1,181 @@
+from "types.lsrk" import KsGridBreadth, KsGridTrack, KsGridRepeatCount, KsGridRepeat, KsGridTrackComponent, KsGridTracks, KsSpan
+pub record KsGridTable:
+	// The header describes initialized prefixes on success, required extents
+	// on retry. A fragment borrows its own contiguous tracks and boundaries.
+	status: u32
+	state: KsGridTracks
+	tracks: u32
+	breadths: u32
+	repeats: u32
+	lines: u32
+	names: u32
+	storage: u32
+	rem: u32
+
+pub record KsGridFragment:
+	row: KsGridRepeat
+	count: KsGridRepeatCount
+	width: u32
+
+// Events retain the parser's wire tags. Rows use the exact enum order
+// of GridTrack and GridTrackMax. Minimums omit the leading Fr case.
+fn ks_grid_row_tag(tag: u32) -> u32:
+	if tag==3: return 0
+	if tag==7: return 3
+	if tag>=8: return 7
+	return tag
+
+fn ks_grid_bound(e: u64,minimum: bool) -> KsGridBreadth:
+	let tag=as_u32(e)
+	var ordinal=ks_grid_row_tag(tag)
+	if minimum: ordinal-=1
+	var bits=as_u32(e>>32)
+	var key: u32=0xffffffff
+	if tag==7:
+		key=bits
+		bits=0
+	return KsGridBreadth(tag: ordinal,valueBits: bits,comparison: key)
+
+// Only admitted parser events or encoded public constructor variants
+// reach the publisher. Check lengths and variants before the first edit.
+fn ks_grid_measure(events: Slice[u64],emptyDefault: bool) -> KsGridTable:
+	facets fuel
+	var header=KsGridTracks(components: 0,lineNames: 0,css: 0,finite: 0,valid: 0)
+	var size=KsGridTable(status: 2,state: header,tracks: 0,breadths: 0,repeats: 0,lines: 0,names: 0,storage: 0,rem: 0)
+	var inside=false
+	var start: u32=0
+	var i: u32=0
+	while i<events.len:
+		let tag=as_u32(events[i])
+		i+=1
+		if tag==13: size.names+=1
+		else if tag==11:
+			let n=as_u32(events[i-1]>>32)
+			if inside or n==0 or n>65537: return size
+			inside=true
+			start=size.tracks
+			size.repeats+=1
+			header.components+=1
+		else if tag==12:
+			if not inside or size.tracks==start: return size
+			inside=false
+		else:
+			if tag==0 or tag>10: return size
+			if tag==10:
+				if events.len-i<2: return size
+				let lo=as_u32(events[i])
+				let hi=as_u32(events[i+1])
+				if lo==0 or lo>7 or lo==3 or hi==0 or hi>7: return size
+				size.breadths+=2
+				i+=2
+			if not inside: header.components+=1
+			size.tracks+=1
+	if inside or (size.names!=0 and header.components==0): return size
+	if size.tracks+2*size.repeats==0xffffffff: return size
+	if header.components!=0 or not emptyDefault:
+		header.lineNames=header.components+1
+		size.lines=size.tracks+2*size.repeats+1
+	size.state=header
+	size.status=1
+	return size
+
+fn ks_grid_fragment(n,first,line,index: u32) -> KsGridFragment:
+	var count=KsGridRepeatCount(tag: 0,amount: n)
+	if n>=65536: count=KsGridRepeatCount(tag: n-65535,amount: 0)
+	let row=KsGridRepeat(repetitions: index,tracks: first,lineNames: line)
+	return KsGridFragment(row:,count:,width: 0)
+
+fn ks_grid_attach(edit lines: Slice[KsSpan],line,index: u32) -> unit:
+	requires line<lines.len
+	var range=lines[line]
+	if range.count==0: range.first=index
+	range.count+=1
+	lines[line]=range
+
+fn ks_grid_css_size(width: u64) -> bool:
+	return width!=0 and width<=0xffffffff
+
+// The first call may supply empty loans. CSS writes only to scratch.
+// On status one discard the scratch prefix and retry with exact sizes.
+// On success the typed arrays no longer depend on events or flags.
+@export_abi
+fn ks_grid_store(events,spans: Slice[u64],data: Slice[u8],flags: Slice[u32],emptyDefault: bool,edit components: Slice[KsGridTrackComponent],edit tracks: Slice[KsGridTrack],edit bounds: Slice[KsGridBreadth],edit fragments: Slice[KsGridFragment],edit lines: Slice[KsSpan],edit names: Slice[KsSpan],edit css: Slice[u8]) -> KsGridTable:
+	facets fuel
+	var size=ks_grid_measure(events:,emptyDefault:)
+	if size.status==2: return size
+	var header=size.state
+	let width=ks_grid_tracks_css(events:,spans:,data:,edit dst: css)
+	if not ks_grid_css_size(width):
+		size.status=2
+		return size
+	header.css=as_u32(width)
+	size.state=header
+	if css.len<header.css: return size
+	if components.len<header.components: return size
+	if tracks.len<size.tracks: return size
+	if bounds.len<size.breadths: return size
+	if fragments.len<size.repeats or lines.len<size.lines or names.len<size.names: return size
+	for j in 0..<size.lines:
+		lines[j]=KsSpan(first: 0,count: 0)
+	var i: u32=0
+	var outer: u32=0
+	var single: u32=0
+	var pair: u32=0
+	var group: u32=0
+	var boundary: u32=0
+	var nested=header.lineNames
+	var name: u32=0
+	var inside=false
+	while i<events.len:
+		let e=events[i]
+		let tag=as_u32(e)
+		let value=as_u32(e>>32)
+		i+=1
+		if tag==13:
+			let span=spans[value]
+			names[name]=KsSpan(first: as_u32(span),count: as_u32(span>>32))
+			ks_grid_attach(edit lines:,line: boundary,index: name)
+			name+=1
+		else if tag==11:
+			components[outer]=KsGridTrackComponent(tag: 1,payload: group)
+			outer+=1
+			fragments[group]=ks_grid_fragment(n: value,first: single,line: nested,index: group)
+			boundary=nested
+			inside=true
+		else if tag==12:
+			var item=fragments[group]
+			item.width=single-item.row.tracks
+			fragments[group]=item
+			group+=1
+			nested=boundary+1
+			boundary=outer
+			inside=false
+		else:
+			if not inside:
+				components[outer]=KsGridTrackComponent(tag: 0,payload: single)
+				outer+=1
+			let none: u32=0xffffffff
+			var row=KsGridTrack(tag: ks_grid_row_tag(tag),valueBits: value,comparison: none,minimum: none,maximum: none)
+			if tag==10:
+				row.tag=8
+				row.minimum=pair
+				row.maximum=pair+1
+				bounds[pair]=ks_grid_bound(e: events[i],minimum: true)
+				bounds[pair+1]=ks_grid_bound(e: events[i+1],minimum: false)
+				pair+=2
+				i+=2
+			else if tag==7:
+				row.comparison=value
+				row.valueBits=0
+			else if tag==8 or tag==9: row.maximum=tag-8
+			tracks[single]=row
+			single+=1
+			boundary+=1
+	let meta=ks_grid_tracks_from_tracks(events:,flags:)
+	header.finite=as_u32(meta)&1
+	header.valid=as_u32(meta>>1)&1
+	size.storage=as_u32(meta>>32)
+	size.rem=as_u32(meta>>2)&1
+	size.state=header
+	size.status=0
+	return size

@@ -39,9 +39,9 @@ fn test_ks_grid_all_masks() -> bool:
 		var after: u32=0
 		for j in 0..<6:
 			if (i&(1<<j))!=0:
-				after=ks_grid_next(links:,mask: as_u64(i)<<36,after:)
+				after=ks_grid_advance(links:,mask: as_u64(i)<<36,after:)
 				if after!=j+1 or ks_grid_route(links:,id: 36+j)!=after: return false
-		if ks_grid_next(links:,mask: as_u64(i)<<36,after:)!=0: return false
+		if ks_grid_advance(links:,mask: as_u64(i)<<36,after:)!=0: return false
 	for j in 0..<256:
 		let a=ks_grid_enum(op: 1,value: j)
 		let b=ks_grid_enum(op: 6,value: j)

@@ -1,17 +1,36 @@
 ## For the lead
 
-No new shared declarations in this group. The integration requests
-below concern the shared ledger, wide buffers and the session. Include
+Grid now imports shared types, props, storage and linked APIs. Include
 grid/oracle/provider.py after shapes for the remaining power helpers.
 
-Bind the bit returned by ks_style_grid_link to the style session.
-ks_grid_route and ks_grid_next return one-based operations for IDs 36
-through 41. Zero ends iteration and 0xffffffff signals an unlinked
-codec. ks_grid_enum validates the ordinal for operations one and six.
-Storage and wire must supply value reads, slot publication, byte
-transport and error propagation. The group exercises the native
-always-linked path. Web admission needs the session's persisted link
-word and the web snapshot through clone and release.
+* For grid.rs (1,221 lines), ks_grid_property uses ks_props_set and
+  ks_style_props_row_projection to project one selected column. Please
+  publish a session-owned snapshot with typed retain, clone, replace
+  and release for the grid handles in ordinary, cold and rare storage.
+  KsRows records a range and a reference count. It cannot keep the
+  associated bytes or nested component, name and comparison arrays
+  alive. A native caller borrowing components needs a stable projected
+  array for the full borrow. ks_grid_store fills the shared typed
+  records but native GridTracks still retains the public projection.
+* Bind ks_style_grid_link to a web session through clone and release.
+  ks_grid_route and ks_grid_advance return one-based operations for IDs
+  36 through 41. Zero ends iteration and 0xffffffff on advance signals
+  an unlinked codec. Native sessions are always linked.
+* ks_grid_read_field and ks_grid_write_field handle one selected field.
+  ks_grid_check_encode refuses strings over 16 MiB. Rust Writer accepts
+  them and only Reader imposes this limit. Please support a split
+  prefix and body write in the shared API. The grid extension returns
+  status 8, consumed 4 and value equal to the text length. Keep the
+  cursor and destination in the shared session across windows.
+* The shared StyleValue store supplies raw fields. Generic validation
+  defers grid values or rejects valid flow keyword lists. Keep the
+  grid grammar dispatch and support CSS conversion of all f64 inputs
+  on the four composite IDs. The two enum setters require text.
+* For both files (1,440 lines), supply a segmented UTF-8 and payload
+  API with u64 offsets, final-window indication and calc continuations.
+  A name, comment, escape, number or expression can cross a boundary.
+  Grid and calc currently accept a single u32 slice per loan. There is
+  no Rust fallback for a larger window.
 
 ## Placement
 
@@ -61,18 +80,10 @@ using its returned byte count.
 
 ## Integration
 
-The parent build stops at oracle/shared.py:70 with
-`KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
-The environment ledger marks cells.rs complete, but SEAMS.tsv still
-lists it as waiting on StyleValue. Recompute the waiting sets, sizes
-and sort order from partial rows and shared/consumers.tsv, including
-the 1221 and 219 line counts from the lane brief. The group uses the
-same workspace, toolchain, generator setup and calc overlay independently.
+At 2eb275736a shared/vendor.py stops in oracle/groups.py on
+`AssertionError: storage`. The storage group coverage file has only
+its header. Restore the assigned rows so the lead join can proceed.
+The focused checker calls the lead production assembler for the paths
+in GROUPS.tsv order and selects the grid and calc declarations and
+their dependencies without validating the other groups' ledgers.
 Use ./check.sh joined build to reproduce the parent build.
-
-The new scanner accepts one source window and produces token, span,
-data and event scratch. For inputs or retained text beyond u32::MAX,
-please provide a shared continuation API for calc input and segmented
-UTF-8, including a final-window indication and u64 offsets. The existing
-KsGridTracks fields work as local handles. A Rust client borrowing
-nested Vec and Comparison values still needs a stable projection.

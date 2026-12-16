@@ -64,7 +64,7 @@ fn ks_grid_wire_case(s,t: Slice[u8],links,a: u32) -> bool:
 	var after: u32=0
 	var pos: u32=0
 	for j in 0..<7:
-		let op=ks_grid_next(links:,mask: as_u64(a)<<36,after:)
+		let op=ks_grid_advance(links:,mask: as_u64(a)<<36,after:)
 		if op==0: return pos==t.len
 		if op<=after or op>6: return false
 		if ks_grid_route(links:,id: 35+op)!=op: return false
@@ -110,9 +110,9 @@ fn ks_grid_constructed(mode: u32,s,t,w: Slice[u8]) -> bool:
 fn test_ks_grid_links() -> bool:
 	let linked=ks_style_grid_link(6)
 	if linked!=7 or ks_style_grid_link(linked)!=7: return false
-	if ks_grid_route(links: 0,id: 36)!=0 or ks_grid_next(links: 2,mask: 0,after: 0)!=0xffffffff: return false
+	if ks_grid_route(links: 0,id: 36)!=0 or ks_grid_advance(links: 2,mask: 0,after: 0)!=0xffffffff: return false
 	if ks_grid_route(links: linked,id: 35)!=0 or ks_grid_route(links: linked,id: 42)!=0: return false
-	if ks_grid_next(links: linked,mask: 0xfffffc0fffffffff,after: 0)!=0: return false
+	if ks_grid_advance(links: linked,mask: 0xfffffc0fffffffff,after: 0)!=0: return false
 	if ks_grid_enum(op: 3,value: 1)!=0: return false
 	if not ks_grid_placement_is_valid(a: 2,x: 0,b: 3,y: 1,first: b"a",last: b""): return false
 	return not ks_grid_placement_is_valid(a: 0,x: 0,b: 3,y: 0,first: b"",last: b"")

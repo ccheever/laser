@@ -6,3 +6,4 @@ limits.lsrk
 scan.lsrk
 snapshot.lsrk
 rows.lsrk
+store.lsrk

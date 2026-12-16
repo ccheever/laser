@@ -223,3 +223,23 @@ for arch in ['native64', 'wasm32']:
     print(arch, c.stage[arch])
 PY
 ```
+
+## Shared grid rows on 3214567e
+
+The grid.rs check passed with 1,567 approved sites and 998 residual
+checks per target. The fixed 1,862 answers matched. The 504 main,
+68 field and 84 table tests ran on optimized native, ASan plus UBSan,
+Pilot and Node Wasm. All seven generated entry points, field decode,
+field encode and typed snapshot comparison ran one million cases
+each, plus 72 typed boundary cases. The generated oracle also checks
+16 MiB and one byte more, signed zeros, subnormal values, infinities
+and NaNs. Both builds passed 153 style and 30 dependent tests each.
+All 18 binding skips, 18 substituted answers and 70 targeted edits
+were detected. The two new sweeps refused 73 of 80 changes directly.
+Four more failed independent Wasm probes. Three produced equivalent
+results. Earlier seven sweeps retain their original inputs and results.
+
+The native caller still keeps a Vec of public enum values to satisfy
+borrowed slices. K sizes and fills each typed table and projects the
+selected style column. The session, typed payload lifetime and wide
+text requirements in NOTES.md keep this file partial at rung 3.
