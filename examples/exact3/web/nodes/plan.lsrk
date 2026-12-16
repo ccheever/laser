@@ -1,0 +1,24 @@
+from "plan_view.lsrk" import web_view_binding, web_view_literal, web_view_none
+
+// Use absolute indices in the shared tables. A miss is the plan sentinel.
+@export_abi
+pub fn web_nodes_binding(nodes, bindings: Slice[u32], site, id: u32) -> u32:
+	return web_view_binding(nodes:, bindings:, site:, kind: 0, id:)
+
+@export_abi
+pub fn web_nodes_string(nodes, bindings: Slice[u32], code: Slice[u8], site, id: u32) -> u32:
+	let b=web_nodes_binding(nodes:, bindings:, site:, id:)
+	return web_view_literal(bindings:, code:, b:)
+
+// hatch_word receives a Code span without an owning node.
+@export_abi
+pub fn web_nodes_hatch_word(code: Slice[u8], offset, length: u32) -> u32:
+	var row: FixedArray[u32,5]=fixed_new()
+	row[2]=offset
+	row[3]=length
+	return web_view_literal(bindings: row.as_slice(), code:, b: 0)
+
+@export_abi
+pub fn web_nodes_loading_at(nodes, bindings: Slice[u32], site: u32, priority: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let index=web_nodes_binding(nodes:, bindings:, site:, id: WEB_NODES_P_LOADING)
+	return web_nodes_loading(explicit: index!=web_view_none(), priority:, edit dst:)

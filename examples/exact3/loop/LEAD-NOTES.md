@@ -155,6 +155,52 @@ The keys and hits words of lo_selection_inputs then go away. No row is
 freed by this alone: units.rs still waits on the table load, owner map
 and artifact keys.
 
+### Seam: unit table load (published)
+
+Import `from "unit_load.lsrk" import` the functions you call. EXPORTS.md
+lists the contract. K now owns which declaration files the load reads,
+in which order, every refusal of the listing and its message. The host
+keeps only `symlink_metadata` and `read_to_string`. In units.rs:
+
+| K | Rust it replaces |
+|---|---|
+| lo_load_entries(listing, text, dir, list) | the `entries` BTreeSet in toml_files (visible.range, map_while, first component, the directory itself) |
+| host stat of each entry: 0 NotFound, 1 file, 2 directory, 3 other | `symlink_metadata(...).file_type()`; any other error stays the host's `{file}: {e}` |
+| lo_load_keep(entries, text, dir, kinds, keep) | the kind checks and `files.extend(toml.then_some(file))`; code 1 and 2 are the two `Err` lines |
+| lo_load_unit(path) | `file_unit(&file).filter(...)` in read_declarations; 0xffffffff is the name error |
+| lo_load_message(code, file, dst) | the four `format!` refusals: 1 and 2 above, 3 the unit name, 4 `disappeared` |
+
+Project the visible set (declaration_paths, already a BTreeSet) as a
+count followed by one span per path into one text, in set order. Keep
+the entries list as words and index it with the keep result. Read the
+kept files in that order. `copied` uses the same two calls with
+dir `copied`; its missing files read as empty text, so code 4 is only
+for unit files. Rows waiting: units.rs and units/reader_tests.rs. The
+two reader tests load the real tables through Units::load, so once the
+adapter routes toml_files and the name filter through these calls they
+exercise the seam end to end.
+
+### Seam: owner map (published)
+
+Import `from "unit_owner.lsrk" import lo_owner_build, lo_owner_find`.
+EXPORTS.md lists the contract. K now builds the map from the package
+projection and owns the table; the host keeps its words. In units.rs:
+
+| K | Rust it replaces |
+|---|---|
+| lo_owner_build(pairs, text, slots) | `owner_by_directory: HashMap<String, String>` and its `packages.iter().map(...).collect()` in load_with |
+| lo_owner_find(path, pairs, text, slots) | the body of Units::owner: the path, its ancestors from `rmatch_indices('/')`, the root, `owner_by_directory.get`, and one path_checks count per directory |
+
+Project the packages once, in BTreeMap (name) order: directory span,
+then name span. Keep the three buffers in Units (the units adapter's
+LoOwnerMap in units/oracle/owner_adapter.rs is the pattern) and read
+the owner's name from K's name span. Other callers of Units::owner
+(receipt.rs, checks/format.rs, checks/declared.rs, legacy_tests.rs) need
+no change: they keep calling Units::owner. No row is freed by this
+alone: units.rs still waits on artifact keys and the process output
+rows, and game_scope.rs on the shell steps parser, Scope acquisition
+and cargo metadata.
+
 ## Receipts
 
 The named timing controls are published in shared/unit_controls.lsrk
@@ -202,3 +248,17 @@ Lean certify no_alloc fails across imports of the vendored TOML
 modules. The combined graph therefore stages one base.lsrk made of
 vendor/base fields, number and text plus the six vendor/toml modules.
 Keep importing the original file names. The driver rewrites them.
+
+## Compiler update 7
+
+The compiler and checker now use 3214567e. `laser test` runs every file
+it is given and reports each as an entry. A file with no `test_`
+function, or a `test_` function with parameters, is now an entry error
+that leaves `failed` at 0: require exit 0, `ok`, `entry_errors` 0 and
+every entry `complete` (shared/check.sh, units/oracle/check.py,
+oracle/check.py and oracle/joined.py do). A local `FixedArray` of a
+record that nests records, or of one imported from another file, now
+works and can be lent for editing, which lifts the Update 6 limit
+above. The shared projections stay as they are: a published record's
+layout does not change. A `u64` shift count of 64 or more is taken
+modulo 64 on every arm (BLOCKERS.md).

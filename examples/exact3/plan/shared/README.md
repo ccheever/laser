@@ -6,20 +6,24 @@ consumer imports from these files instead of joining the lead's sources.
 
 | File | Holds | Source |
 |---|---|---|
-| records.lsrk | 79 `pub record`s: PlanBytes, PlanTable, PlanRowsIter and every row record with the records it nests | types.lsrk, same names and layouts |
+| records.lsrk | 108 `pub record`s: PlanBytes, PlanTable, PlanRowsIter and every row record with the records it nests | types.lsrk, same names and layouts |
 | rows.lsrk | 13 public functions over one table's rows | schema/wire.lsrk and schema/rows.lsrk |
 | tables.lsrk | for each of the 60 tables: plan_<t>_new, _lent, _read, _append, _replace | generated/typed.lsrk, plus new and lent |
 | rows_test.lsrk | five tests in a separate, importing module | written here |
 | tables_test.lsrk | a round trip of every table in a separate, importing module | publish.py |
-| plan.lsrk | one plan opened, edited, validated and encoded (the functions of plan_api.lsrk.in) | plan_api.lsrk.in plus every production function, constant and group record it reaches (codec, semantics, schema, values, code, texts) |
-| builder.lsrk | PlanBuilder and Asm: 92 builder and 41 Asm functions, value constructors and plan_builder_save (147 public) | builder_api.lsrk.in plus the builder, code, values, codec, semantics and schema functions it reaches |
+| plan.lsrk | one plan opened, edited, validated and encoded, its package lookups, code walks and collection envelope (24 public, plan_api.lsrk.in) | plan_api.lsrk.in plus every production function, constant and group record it reaches (codec, semantics, schema, values, code, texts, collection) |
+| builder.lsrk | PlanBuilder and Asm: 92 builder and 41 Asm functions, value constructors, staged-bindings attach and plan_builder_save (149 public) | builder_api.lsrk.in plus the builder, code, values, codec, semantics and schema functions it reaches |
 | values.lsrk | Value, Str and Items in a caller-owned value store (53 public) | values_api.lsrk.in plus the values functions it reaches |
-| oracle/plan_fixture.rs | Rust oracle printing plan_test.lsrk's tests | written here |
+| stdlib.lsrk | Stdlib signatures by wire index and the source classes (16 public) | stdlib_api.lsrk.in, tables generated from schema/inputs/format.json.gz, and semantics/sources.lsrk |
+| oracle/plan_fixture.rs | Rust oracle printing plan_test.lsrk's plan tests | written here |
+| oracle/collection_fixture.rs, oracle/collection.lsrk | Rust oracle printing plan_test.lsrk's collection tests, and the K comparators they call | written here |
+| oracle/code_fixture.rs, oracle/package_fixture.rs | Rust oracles printing plan_test.lsrk's code and package tests | written here |
 | oracle/builder_fixture.rs | Rust oracle printing builder_test.lsrk's tests | written here |
 | oracle/value_fixture.rs | Rust oracle printing values_test.lsrk's tests | written here |
+| oracle/stdlib_fixture.rs | Rust oracle printing stdlib_test.lsrk's tests | written here |
 
 `publish.py` writes records.lsrk, rows.lsrk, tables.lsrk,
-tables_test.lsrk, plan.lsrk, builder.lsrk, values.lsrk and the record
+tables_test.lsrk, plan.lsrk, builder.lsrk, values.lsrk, stdlib.lsrk and the record
 table of ../EXPORTS.md from
 their sources, so the published modules run the same text as the joined
 build. Do not edit them by hand. `publish.py --check` fails on a stale
@@ -98,6 +102,9 @@ holds one in caller-owned K storage:
 | `plan.set_tool_face(i, json)` | `plan_edit_tool_face(…, i, json)` |
 | `plan.validate()` | `plan_admit(view.header, tables, cells, spans, owned, data, bytes, code, edit scratch)` |
 | `plan.encode()` | `plan_save(view.header, tables, cells, spans, owned, data, bytes, code, edit dst)` |
+| `plan.package_extensions()` | `plan_packages_by_extension(tables, cells, spans, owned, data, edit dst)`: extension \| package<<32 string IDs in extension order |
+| `plan.view_named(tag)` | `plan_view_by_tag(tables, cells, spans, owned, data, tag)`: the views row, or PLAN_NONE |
+| `plan.is_component_region(r)` | `plan_region_is_component(tables, cells, data, r)` |
 
 The opened tables lend from data until an edit copies the one it
 changes into cells. Strings added by edits go to owned; `plan_pool(spans)`
@@ -111,6 +118,76 @@ edits in Rust. It prints plan_test.lsrk, whose three tests open Rust's
 bytes, read the tool, module and hatch rows and strings, make the same
 edits, and must match Rust's validation answer and encoded bytes byte
 for byte; refused edits and a truncated plan must refuse as Rust does.
+
+## Collection plans
+
+contract/lower wraps a finished plan and its collection declaration as
+`CollectionPlan::from_plan(plan, declaration)`, or `from_plan_paged`
+and `from_plan_account` for paged and account collections. plan.lsrk
+publishes the three over an opened plan:
+
+| Rust | K |
+|---|---|
+| `Declaration { name, shape, key, authority, order, region, pitch, pending, current, failure, sites, entities, served }` | `PlanDeclaration`: name, order, entity and pointer texts are spans of the caller's source; sites, entities and served select rows of the caller's sites, texts and parts arenas |
+| `encode_origin_order(key, field, descending)` | `plan_collection_origin_order(key, field, descending, edit dst)` |
+| `CollectionPlan::from_plan(plan, declaration)` | `plan_collection_save(view.header, tables, cells, spans, owned, data, bytes, code, source, d, sites, edit work, parts, texts, edit body, edit scratch, edit map, edit dst, edit opened) -> PlanCollectionError` |
+| `CollectionPlan::from_plan_paged(plan, declaration, &paging)` | `plan_collection_save_paged(…, texts, paging, paging_text, edit body, edit scratch, edit map, edit dst, edit pagings, edit opened)` |
+| `CollectionPlan::from_plan_account(plan, declaration, &AccountPartition::keep_sealed())` | `plan_collection_save_account(…, texts, PlanAccountPartition(policy: 0), edit body, edit scratch, edit map, edit dst, edit opened)` |
+| `error.to_string()` | `plan_collection_display(e, source, resource, a, b, c, edit dst)` |
+
+body, scratch and map are caller workspace (Arena[u64] and Arena[u32]
+lend no mutable slice, BLOCKERS.md). A short one answers tag 1 with
+PLAN_CAPACITY, table 0, 1 or 2, x needed and y supplied; retry with x.
+
+oracle/collection_fixture.rs builds tests/collection.rs's Notes plans
+(origin, served, list maximum) and declaration, then applies 31 cases:
+eight accepted (the origin, two projected orders, served, reply order,
+list maximum, an added hatch, a Set site), two plan errors (terminal
+surface, snapshot entry) and 21 named refusals reaching 13 reasons
+(name, authority, order, pitch, shape, key, region, action, statement,
+argument, result slot, status slot, source). Each K test opens Rust's
+bytes, builds the same declaration and must give from_plan's envelope
+byte for byte, its projected order and the declaration in opened, or
+its tag, reason, nested error and Display text with dst and opened
+unchanged. Two more tests check the workspace answers (each short
+buffer's selector and exact size, not one less) and
+encode_origin_order. A hatch added after opening and a snapshot entry
+set in the header are made in K, as Rust makes them in memory.
+
+Eighteen more cases wrap the same plans. Twelve are paged: Link and body
+cursor paging over the served plan and over one whose rows sit at
+`/items` of the reply, with zero, 1,000 and 1,001 pages, a cursor
+inside the rows, an invalid query name, an origin declaration and a
+declaration refused before paging. Four are accepted. Six are account
+cases: the origin plan with an `exactAccount` resource (accepted),
+without it, with a field outside the projection, with a fetch from
+`exactSignIn` (whose Display quotes the source name), a served
+declaration and an empty name. Each must also leave pagings and opened
+as Rust's answer implies.
+
+## Code
+
+contract/cli reads bytecode for cached derives and dependency walks.
+plan.lsrk reads it from an opened plan's code pool,
+`code=data.tail(view.code.offset).take(view.code.len)`:
+
+| Rust | K |
+|---|---|
+| `plan.code(c)` | `plan_code_checked(code, c)` then `code.tail(c.offset).take(c.len)`; false where Rust panics |
+| `bytecode::instructions(body)` | `var r=plan_code_cursor()`, then `plan_code_next(edit r, body)` until op 255; `plan_code_failed(r)` is an Err item, whose pc that last answer carries |
+| (derives for the two below) | `plan_code_derives(tables, cells, data, edit rows) -> words`, five per derive; pass `rows.take(words)` |
+| `plan.read_code(body)` | `plan_code_read(rows, code, body)`: the derive to read, PLAN_NONE for no alias |
+| `transitive_instructions(&plan, body)` | `plan_code_dependencies(rows, code, body, edit result)`; an Err item is an op 255 entry at its pc |
+
+oracle/code_fixture.rs builds a plan with a settled derive, an
+unsettled one, an unsettled alias of it, a derive loading both and an
+action whose body is the alias. For every code range the plan names
+(Plan::each_code) the test must give Rust's instructions, read_code
+target and owner, and transitive instructions. Ranges outside the pool
+must be refused, a projection whose alias target lies outside the pool
+gives 4294967294 and a refused walk, and five malformed bodies (cut,
+unknown opcode, empty, a LoadDerive missing its operand, one byte) must
+stop at Rust's DecodeError pc in both walks.
 
 ## Building a plan
 
@@ -128,7 +205,7 @@ operation the ones it uses.
 | `b.code(a)` | `plan_asm_finish(edit state, edit body, labels, patches)`, then `plan_builder_code(edit code, edit bodies, edit links, body) -> PlanCode` |
 | `b.str(s)`, `b.primitive(k)`, `b.record(name, fields)`, … | `plan_builder_str`, `plan_builder_primitive`, `plan_builder_record` (field names as spans of data), … |
 | `b.constant(&v)`, `b.data(&v)` | `plan_value_*` constructors, then `plan_builder_constant` or `plan_builder_data` |
-| `b.node(…, bindings, handlers, surface)` | `plan_builder_node(…, items, events, exprs, surface)`; `plan_builder_bindings` alone appends bindings and returns their PlanRange |
+| `b.node(…, bindings, handlers, surface)` | `plan_builder_node(…, items, events, exprs, surface)`; `plan_builder_bindings` alone appends bindings and returns their PlanRange. Bindings staged in the caller's own table: `plan_builder_attach_bindings(…, staged, staged_cells, data, part)`, then `plan_builder_node_attached(…, bindings, events, exprs, surface)` |
 | `b.finish()` then `plan.encode()` | `plan_builder_save(…, edit scratch, edit dst) -> PlanError` |
 
 A refusal is PLAN_NONE for an ID, a PlanCode or PlanRange whose offset
@@ -138,8 +215,11 @@ not match its opcode, a finish after finish), K refuses.
 oracle/builder_fixture.rs prints three tests. One drives one body
 through all 41 Asm methods, with Rust's bytes and positions and a
 refused operand. One builds tests/format.rs's sample plan, extended by
-option, capped list, string enum, data, no_data and a theme token,
-comparing every ID, code and data range with Rust's and the saved
+option, capped list, string enum, data, no_data, a theme token and a
+node whose two bindings K stages in its own table and attaches (after
+refused attaches of a part past the table and a node over a range past
+the bindings), comparing every ID, code and data range with Rust's and
+the saved
 bytes with `finish().encode()`. It saves first with a one-word scratch
 (PLAN_CAPACITY, builder unfinished) and resumes the result with
 from_plan. The third finishes a plan with a dangling router and must
@@ -174,6 +254,35 @@ The last checks refusals: truncated bytes give Rust's error, and
 budgets one below Rust's least node and text budgets are exhausted
 where Rust returns None.
 
+oracle/package_fixture.rs serves apple/tool's local selection. It
+builds a plan whose modules, module event and views repeat extensions
+under local/ and remote packages. The test must read every module and
+view row's strings as Rust does and give Rust's package_extensions and
+view_named, before and after K adds two views with owned strings. A
+second plan, with a When region and a component definition's Each
+region, must give Rust's is_component_region for every region.
+
+## Standard library
+
+contract/types resolves calls against Stdlib. stdlib.lsrk holds
+format.json's stdlib list (generated by publish.py from
+schema/inputs/format.json.gz) and answers by wire index:
+
+| Rust | K |
+|---|---|
+| `Stdlib::from_name(name)`, `f.name()`, `Stdlib::ALL.len()` | `plan_stdlib_from_name(name)` (PLAN_NONE for None), `plan_stdlib_name(f)`, `plan_stdlib_count()` |
+| `f.params()`, `f.returns()` | `plan_stdlib_param_count(f)`, `plan_stdlib_param(f, i)`, `plan_stdlib_result(f)`: spans of `plan_stdlib_text`'s text |
+| `f.localized()`, `f.arity()`, `f.min_arity()` | `plan_stdlib_locale(f)`, `plan_stdlib_call_arity(f)`, `plan_stdlib_call_min_arity(f)` |
+| `f.defaults()`, `f.omitted(given)` | `plan_stdlib_default_count(f)`, `plan_stdlib_default(f, i)`, `plan_stdlib_omitted_defaults(f, given)` (a range of defaults) |
+| `runner_owned_source`, `is_account_source`, `host_owned_source` | `plan_source_runner_owned`, `plan_source_account`, `plan_source_host_owned` |
+
+oracle/stdlib_fixture.rs prints two tests. The first walks all 63
+entries and must give Rust's answer to every query above, omitted for
+every given up to two past the arity, from_name for each name and for
+near misses (a letter short, one extra, upper case), and refusals for
+an absent index. The second classifies every runner-owned and account
+source and near misses as Rust does.
+
 ## Check
 
 `./shared/check.sh` (also run by the combined check) checks freshness,
@@ -189,12 +298,14 @@ table; append, replace and lent each return true and false. The
 combined check skips every tenth table (SHARED_SKIPS=sample). Run
 `./shared/check.sh` alone for all 60.
 
-The check then verifies plan.lsrk and builder.lsrk with Lean on both
+The check then verifies plan.lsrk, builder.lsrk, values.lsrk and
+stdlib.lsrk with Lean on both
 targets, builds the Rust oracles against the release exact-plan, and
-runs plan_test.lsrk (3 tests), builder_test.lsrk (5) and
-values_test.lsrk (15) on the three native arms and on wasm32. It skips
-each public function of plan.lsrk (9 functions, 14 skips), builder.lsrk
-(147, 273) and values.lsrk (53, 76) by every constant answer;
+runs plan_test.lsrk (57 tests), builder_test.lsrk (5),
+values_test.lsrk (15) and stdlib_test.lsrk (2) on the three native arms
+and on wasm32. It skips each public function of plan.lsrk (24
+functions, 39 skips), builder.lsrk (149, 276), values.lsrk (53, 76) and
+stdlib.lsrk (16, 27) by every constant answer, after any certify clause;
 each skip must fail the wasm32 run of its module's tests. A constructor
 whose whole body returns the skipped answer (plan_asm_new and
 plan_builder_empty, returning all-zero records) cannot be told apart and

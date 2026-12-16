@@ -20,7 +20,7 @@ The Rust control was 0.618 ms. Combined peak RSS was 12,296 KiB.
 baseline.json contains all seven raw triples. The shared machine and
 isolated helper make the comparison unsuitable as a whole-page estimate.
 
-The expressions group borrows base snapshot 006 validation unchanged.
+The expressions group borrows base snapshot 007 validation unchanged.
 Until the events group has a compatible K hook, web_expressions_hook
 implements the portion of events::replace_once this writer uses.
 The initial standalone replay uses exact Rust bodies with fixed flags.
@@ -42,7 +42,7 @@ The K join uses the unchanged num decimal and shortest digit implementations
 for ECMAScript output and exact-plan's operators, reader and literal formatter.
 Numeric records stay local. WebSpan comes from the lead's imported types.
 To preserve plan_utf8's no_alloc contract we join base_scalar and
-base_validate from snapshot 006 in the same translation unit.
+base_validate from snapshot 007 in the same translation unit.
 
 ## Reader and lexical scope
 
@@ -89,7 +89,7 @@ The field writer validates literal keys, handles option omission, emits
 native spreads and defers nonconstant checks to the same JS helper as
 Rust. Callers supply successfully admitted paint rules. We have local
 copies of the data-name predicates until projection exposes a compatible
-entry point. JSON and inline script escaping reuse base 006 scalar
+entry point. JSON and inline script escaping reuse base 007 scalar
 validation and escape routines. Constant folding decodes a string map,
 sorts by UTF-8 key and replaces duplicate values. The sorted array can
 move a quadratic number of entries. Malformed maps request live lowering.

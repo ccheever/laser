@@ -1,73 +1,83 @@
 {
   "command": "oracle/mutate.sh",
   "seed": 1,
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "files": {
     "bound.lsrk": {
       "sha256": "18962e139cac3489c903cbe9fee202aa31a6c81e8474a689f3595aa35f1b4e1e",
       "sampled": 40,
       "refused": 37,
-      "equivalent": 3
+      "equivalent": 3,
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     },
     "failure.lsrk": {
       "sha256": "8c7159bbc1a5bc994a8e3ad5ab98c7dc908ef3a6f666912956eb590e9c080351",
       "sampled": 40,
       "refused": 40,
-      "equivalent": 0
+      "equivalent": 0,
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     },
     "fields.lsrk": {
       "sha256": "a224bac56c173cf2b1a3b6ac32c70b6c2154d92115776ecb24fa32bc30f175b8",
       "sampled": 40,
       "refused": 38,
-      "equivalent": 2
+      "equivalent": 2,
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     },
     "library.lsrk": {
       "sha256": "bc53a6e9ce482689b569b852864d7867f1b7890cd64c9e497f1eac145e600eed",
       "sampled": 40,
       "refused": 40,
-      "equivalent": 0
+      "equivalent": 0,
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     },
     "link.lsrk": {
       "sha256": "94689be716f684b9d2e0c72a765f12ddd698610c3fee90b60eaa0ff60531f6b7",
       "sampled": 40,
       "refused": 40,
-      "equivalent": 0
+      "equivalent": 0,
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     },
     "listed.lsrk": {
       "sha256": "755421977ebea3b9aa9c2fa5555e3140ee188ec8e2a1a962394058622a63e972",
       "sampled": 40,
       "refused": 39,
-      "equivalent": 1
+      "equivalent": 1,
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     },
     "paged.lsrk": {
       "sha256": "089b55222f8ac5bb0022035262ab9d27615b37211464efe503f7d9a1d2196e5f",
       "sampled": 40,
       "refused": 40,
-      "equivalent": 0
+      "equivalent": 0,
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     },
     "request.lsrk": {
       "sha256": "09c8884aafe9929a1846b0acd776d0edf52fbed48fbe8d45b3377968c968341a",
       "sampled": 40,
       "refused": 34,
-      "equivalent": 6
+      "equivalent": 6,
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     },
     "select.lsrk": {
       "sha256": "5b2eca00f638f00b1b9068d99afccc7b14e2bc8aac6d36c6eb90be3fbd17be86",
       "sampled": 40,
       "refused": 40,
-      "equivalent": 0
+      "equivalent": 0,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
     },
     "types.lsrk": {
       "sha256": "2ac9182bc94b46e89f4f459eaa18c4ee22cf303042b287c1a237337d478c44c5",
       "sampled": 40,
       "refused": 40,
-      "equivalent": 0
+      "equivalent": 0,
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     },
     "url.lsrk": {
       "sha256": "855bf6ec050f9f84d10815f8e6e93f1ef9fef3dc145fcf6d679dc59fc5b08912",
       "sampled": 40,
       "refused": 36,
-      "equivalent": 4
+      "equivalent": 4,
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
     }
   },
   "sampled": 440,

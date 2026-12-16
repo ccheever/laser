@@ -1,0 +1,50 @@
+// The projection supplies syntax in preorder with exclusive subtree
+// ends. K schedules scope creation and release, property obligations
+// and postorder calls. A view block is one child even when empty.
+fn ct_fa_open(kind,ordinal: u32) -> u32:
+	if kind==1:
+		if ordinal==1: return 1
+		if ordinal==2: return 2
+	if ordinal==1 and kind==2: return 3
+	if ordinal==1 and kind==3: return 4
+	if ordinal!=0 and kind==4: return 5
+	if kind==5: return 6
+	if ordinal==2 and kind==6: return 7
+	return 0
+
+fn ct_fa_send(n,op,row,child: u32,edit dst: Slice[u8]) -> u32:
+	let j=ct_ca_selector(n:,k: op,edit dst:)
+	let k=ct_ca_selector(n: j,k: row,edit dst:)
+	return ct_ca_selector(n: k,k: child,edit dst:)
+
+@export_abi
+pub fn ct_facts_visit(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let rows=p.len/2
+	if h.len/2<rows: return 0xffffffffffffffff
+	var depth: u32=0
+	var pos: u32=0
+	for i in 0..<rows:
+		if depth!=0:
+			let parent=h[depth-2]
+			let ordinal=h[depth-1]
+			let op=ct_fa_open(kind: p[2*parent],ordinal:)
+			if op!=0: pos=ct_fa_send(n: pos,op:,row: parent,child: ordinal,edit dst:)
+		h[depth]=i
+		h[depth+1]=0
+		depth+=2
+		while depth!=0:
+			let row=h[depth-2]
+			if p[2*row+1]!=i+1: break
+			let kind=p[2*row]
+			if kind==8 or kind==9: pos=ct_fa_send(n: pos,op: kind+2,row:,child: 0,edit dst:)
+			depth-=2
+			if depth==0: continue
+			let parent=h[depth-2]
+			let tag=p[2*parent]
+			let ordinal=h[depth-1]
+			if tag==7 and p[2*parent+1]>i+1:
+				pos=ct_fa_send(n: pos,op: 9,row: parent,child: ordinal,edit dst:)
+			if ct_fa_open(kind: tag,ordinal:)!=0:
+				pos=ct_fa_send(n: pos,op: 8,row: parent,child: ordinal,edit dst:)
+			h[depth-1]=ordinal+1
+	return ct_ag_result(code: 0,n: pos)

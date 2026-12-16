@@ -1,0 +1,27 @@
+from "types.lsrk" import FhResolution
+
+// Copy out the class during publication. A failing barrier or witness
+// restores the same layout token and indices for another attempt.
+pub record PendingClass:
+	valid: u32
+	busy: u32
+	pair: FhResolution
+
+pub fn resolve_class(newest: u32, oldest: u32, layout: u32) -> PendingClass:
+	requires newest<4 and oldest<4
+	return PendingClass(valid: 1,busy: 0,pair: FhResolution(newest:,oldest:,layout:))
+
+pub fn resolve_take(edit s: PendingClass, spare: u32, rests_on_first: bool) -> u32:
+	requires spare<4
+	if s.valid==0 or s.busy!=0: return 4294967295
+	s.valid=0
+	if rests_on_first: return 4294967295
+	s.busy=1
+	if s.pair.newest==s.pair.oldest: return spare
+	return s.pair.newest
+
+pub fn resolve_complete(edit s: PendingClass, success: bool) -> bool:
+	if s.busy==0: return false
+	s.busy=0
+	if not success: s.valid=1
+	return true

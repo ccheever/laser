@@ -1,0 +1,18 @@
+from "types.lsrk" import FhDirectory
+
+pub fn directory_new(options: u32, config: u32, unguarded: bool) -> FhDirectory:
+	var guard: u32=1
+	if unguarded: guard=0
+	return FhDirectory(partition_lo: 0,partition_hi: 0,options:,config:,guarded: guard,draws: 0,descriptors: 32,descriptor_seed: 0,exhaustion: 4294967295,trace: 4294967295)
+
+pub fn directory_configure(edit d: FhDirectory, options: u32, config: u32) -> bool:
+	requires options!=4294967295 and config!=4294967295
+	d.options=options
+	d.config=config
+	return true
+
+// Select web construction. Format two uses native options and disables
+// the web commit slice limit. The tokens stay with their providers.
+pub fn directory_native(format: u32) -> bool:
+	requires format==1 or format==2
+	return format==2

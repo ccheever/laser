@@ -128,9 +128,10 @@ fn ca_arg_type(x: Slice[u8], c,arg: u32, edit d: Slice[u8], pos: u32) -> u32:
 			node=first
 		else:
 			break
+	let value=ca_view_value(x:, c:, arg: node)
 	var end=p
-	if ca_tag(x:, i: node)==CA_IDENT: end=ca_loop_type(x:, c:, arg: node, edit d:, pos: p)
-	if end==p: end=ca_arg_leaf(x:, c:, arg: node, edit d:, pos: p)
+	if ca_tag(x:, i: value)==CA_IDENT: end=ca_loop_type(x:, c:, arg: value, edit d:, pos: p)
+	if end==p: end=ca_arg_leaf(x:, c:, arg: value, edit d:, pos: p)
 	if end>d.len: return CA_FULL
 	if node==0 or (end-p==6 and d.eq_at(p,b"<type>")): return ca_text(edit d:, p: pos, s: b"<type>")
 	while node!=arg:

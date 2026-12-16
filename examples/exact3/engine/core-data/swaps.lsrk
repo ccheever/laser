@@ -1,0 +1,14 @@
+// Translate resource order into swaps on the opaque payloads. The
+// scratch IDs track the elements moved by earlier swaps.
+@export_abi
+pub fn cd_sweep_swaps(edit current: Slice[u32], edit order: Slice[u32]) -> bool:
+	if current.len!=order.len: return false
+	for i in 0..<order.len:
+		var j=i
+		while j<current.len and current[j]!=order[i]: j+=1
+		if j==current.len: return false
+		let old=current[i]
+		current[i]=order[i]
+		current[j]=old
+		order[i]=j
+	return true

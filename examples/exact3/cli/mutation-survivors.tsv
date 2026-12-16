@@ -31,3 +31,19 @@ shared/step_output.lsrk	27	8	7	Every selector accepts 7 and 8. Whether the predi
 shared/step_output.lsrk	31	<	<=	Legal calls stop before field 8. These relaxations only affect out-of-contract inputs.
 shared/step_output.lsrk	31	8	9	Legal calls stop before field 8. These relaxations only affect out-of-contract inputs.
 release/step.lsrk	12	6	7	At most five fields precede the line request. That request always returns from the function by iteration six.
+shared/android_staging.lsrk	22	and	or	Valid completion steps are 1 through 8 inclusive. Both predicates hold on every legal call. The change only weakens requires outside that domain.
+release/android.lsrk	17	and	or	Valid completion steps are 1 through 8 inclusive. Both predicates hold on every legal call. The change only weakens requires outside that domain.
+shared/admission_sites.lsrk	29	<	<=	The enclosing if requires the row field to differ from tag. The two comparisons agree for every such input.
+shared/admission_sites.lsrk	32	<	<=	The enclosing if requires the row field to differ from a. The two comparisons agree for every such input.
+admission/guidance.lsrk	9	512	513	The longest possible mac_guidance output is 194 bytes. It fits all three capacities.
+admission/guidance.lsrk	9	512	511	The longest possible mac_guidance output is 194 bytes. It fits all three capacities.
+admission/guidance.lsrk	11	>	>=	The ten mac_guidance responses have length at most 194. Absence returns zero. Invalid input returns u64::MAX. The thresholds all agree.
+admission/guidance.lsrk	11	512	511	The ten mac_guidance responses have length at most 194. Absence returns zero. Invalid input returns u64::MAX. The thresholds all agree.
+admission/guidance.lsrk	11	512	513	The ten mac_guidance responses have length at most 194. Absence returns zero. Invalid input returns u64::MAX. The thresholds all agree.
+admission/guidance.lsrk	12	2	3	mac_guidance returns no bytes or one of ten valid key and hint pairs. An invalid UTF-8 loan is rejected before this branch.
+admission/guidance.lsrk	12	2	1	mac_guidance returns no bytes or one of ten valid key and hint pairs. An invalid UTF-8 loan is rejected before this branch.
+admission/guidance.lsrk	13	s.request==0	false	After completion the request is 0 or 2. A zero request has both offsets zero, so falling through returns 0 and copies no bytes. A comparison with 1 also falls through.
+admission/guidance.lsrk	13	0	1	After completion the request is 0 or 2. A zero request has both offsets zero, so falling through returns 0 and copies no bytes. A comparison with 1 also falls through.
+shared/fix_file.lsrk	36	>	>=	At equality the remaining size is zero. The next disjunct already rejects every suffix shorter than eight bytes.
+shared/fix_asked.lsrk	35	<	<=	At four bytes the quotient is zero and every unsigned index fails the second condition.
+shared/fix_asked.lsrk	53	<	<=	A validated identity contains at least its four-byte length. With four bytes free for the level the second condition already refuses the edit.

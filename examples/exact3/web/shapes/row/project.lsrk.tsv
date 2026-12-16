@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+project.lsrk	8	1	<	<=	refused	0	for i in 0..<path.len:
+project.lsrk	9	1	plan_value_tag(value)!=7	true	refused	2	if plan_value_tag(value)!=7: return 1
+project.lsrk	11	1	path[i]>=span.len	false	refused	2	if path[i]>=span.len: return 2
+project.lsrk	17	1	false	true	SURVIVED	2	if not dst.push(69): return false
+project.lsrk	17	1	not dst.push(69)	true	refused	2	if not dst.push(69): return false
+project.lsrk	18	1	==	!=	refused	2	if code==1: return web_shapes_append(edit dst:, s: b"Baked row Markdown needs the declared record")
+project.lsrk	19	1	code==2	true	refused	2	if code==2: return web_shapes_append(edit dst:, s: b"Baked row Markdown needs the declared field")
+project.lsrk	26	1	not dst.push(s[i])	false	refused	2	if not dst.push(s[i]): return false
+project.lsrk	36	1	not path.push(root) or not indices.push(0)	false	refused	2	if not path.push(root) or not indices.push(0): return false
+project.lsrk	36	1	false	true	SURVIVED	2	if not path.push(root) or not indices.push(0): return false
+project.lsrk	37	1	>	>=	refused	2	while path.len>0:
+project.lsrk	37	1	path.len>0	false	refused	2	while path.len>0:
+project.lsrk	42	1	tag<5 or (tag==5 and span.len==0)	false	refused	2	if tag<5 or (tag==5 and span.len==0):
+project.lsrk	42	1	<	<=	SURVIVED	3	if tag<5 or (tag==5 and span.len==0):
+project.lsrk	42	1	and	or	SURVIVED	2	if tag<5 or (tag==5 and span.len==0):
+project.lsrk	43	1	tag==0 and v.payload==0x8000000000000000	true	refused	2	if tag==0 and v.payload==0x8000000000000000:
+project.lsrk	44	1	not	(removed)	refused	2	if not web_shapes_append(edit dst:, s: b"-0"): return false
+project.lsrk	44	1	not web_shapes_append(edit dst:, s: b"-0")	true	refused	2	if not web_shapes_append(edit dst:, s: b"-0"): return false
+project.lsrk	51	1	false	true	SURVIVED	2	if index>0 and not dst.push(44): return false
+project.lsrk	51	1	>	>=	refused	2	if index>0 and not dst.push(44): return false
+project.lsrk	53	1	not	(removed)	refused	2	if not path.push(cells.at(span.start+index)) or not indices.push(0): return false
+project.lsrk	53	1	or	and	refused	2	if not path.push(cells.at(span.start+index)) or not indices.push(0): return false
+project.lsrk	55	1	tag>=6 and not dst.push(93)	false	refused	2	if tag>=6 and not dst.push(93): return false
+project.lsrk	55	1	false	true	SURVIVED	2	if tag>=6 and not dst.push(93): return false
+project.lsrk	55	1	not	(removed)	refused	2	if tag>=6 and not dst.push(93): return false
+project.lsrk	73	1	failure!=0	false	refused	2	if failure!=0: return web_shapes_project_error(edit dst:, code: failure)
+project.lsrk	83	1	false	true	SURVIVED	2	if not web_shapes_append(edit dst:, s: b"S\x00\x00\x00\x00"): return false
+project.lsrk	83	1	not	(removed)	refused	2	if not web_shapes_append(edit dst:, s: b"S\x00\x00\x00\x00"): return false
+project.lsrk	83	1	not web_shapes_append(edit dst:, s: b"S\x00\x00\x00\x00")	true	refused	2	if not web_shapes_append(edit dst:, s: b"S\x00\x00\x00\x00"): return false
+project.lsrk	88	1	bad!=0	true	refused	2	if bad!=0: return web_shapes_project_error(edit dst:, code: bad)
+project.lsrk	90	1	not	(removed)	refused	2	if not web_shapes_append(edit dst:, s: b"K\x00\x00\x00\x00"): return false
+project.lsrk	91	1	not web_shapes_key(slots:, cells:, root: id, edit dst:)	false	refused	2	if not web_shapes_key(slots:, cells:, root: id, edit dst:): return false
+project.lsrk	91	1	not	(removed)	refused	2	if not web_shapes_key(slots:, cells:, root: id, edit dst:): return false
+project.lsrk	98	1	<	<=	refused	2	if paths.len<2 or paths[0]<2 or paths[0]>paths[1] or paths[1]>paths.len: return -3
+project.lsrk	98	1	>	>=	refused	2	if paths.len<2 or paths[0]<2 or paths[0]>paths[1] or paths[1]>paths.len: return -3
+project.lsrk	98	1	or	and	refused	2	if paths.len<2 or paths[0]<2 or paths[0]>paths[1] or paths[1]>paths.len: return -3
+project.lsrk	98	1	paths.len<2 or paths[0]<2 or paths[0]>paths[1] or paths[1]>paths.len	true	refused	2	if paths.len<2 or paths[0]<2 or paths[0]>paths[1] or paths[1]>paths.len: return -3
+project.lsrk	98	1	or	and	refused	2	if paths.len<2 or paths[0]<2 or paths[0]>paths[1] or paths[1]>paths.len: return -3
+project.lsrk	111	1	or	and	SURVIVED	2	if reader.error.tag!=17 or reader.pos<9 or reader.pos>wire.len: return -2
+project.lsrk	121	1	>	>=	refused	2	if dst.len>d.len: return -1

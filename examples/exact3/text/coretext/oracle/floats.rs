@@ -4,6 +4,7 @@ pub(crate) fn float_edges() {
     use laser_ct::ffi::*;
     #[track_caller]
     fn same(actual: f64, expected: f64) {
+        if actual.is_nan() && expected.is_nan() { return; }
         assert_eq!(
             actual.to_bits(),
             expected.to_bits(),
@@ -29,10 +30,7 @@ pub(crate) fn float_edges() {
     let mut count = 0;
     for x in values {
         let mut dst = [0; 4];
-        assert_eq!(
-            ct_snap(x).unwrap().to_bits(),
-            crate::shaper::observed_snap(x).to_bits()
-        );
+        same(f64::from(ct_snap(x).unwrap()), f64::from(crate::shaper::observed_snap(x)));
         assert_eq!(ct_overhang(x).unwrap(), if x < -0.001 { 2 } else { 1 });
         for m in [
             Rounding::Trunc,

@@ -17,3 +17,4 @@ inventory.lsrk	46	io.err!=0	false	fs_file closes failed acquisitions and returns
 shared/fs_directory.lsrk	32	>	>=	At u32::MAX the exact conversion and the saturated bound both return 4294967295.
 shared/fs_directory.lsrk	127	>	>=	At equality the span has no room for payload before the table. The following size check rejects zero and every positive size without publishing an offset.
 terminal.lsrk	19	io.err!=0	false	On label allocation failure fs_text returns offset zero and a sticky error. fs_len(0) is zero, every later allocation is suppressed, and the final success guard leaves the same error and requested growth intact.
+shared/fs_pins.lsrk	99	sep!=0	true	With no separator the extra slash lands at row.data, the first byte of a validated nonempty leaf. The capacity check includes that byte and fs_pin_copy overwrites it before publication. With a separator the store is identical.

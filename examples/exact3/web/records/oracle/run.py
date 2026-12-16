@@ -38,6 +38,7 @@ def harvest():
     assert json.loads(vec.read_bytes()) == json.loads(Path('oracle/vectors.json').read_bytes())
 
 from replay import tests
+import laser_test
 
 def join():
     from join import join as assemble
@@ -83,8 +84,9 @@ def main():
     rows = json.loads(Path('oracle/vectors.json').read_text())
     src = work/'records.lsrk'
     src.write_text(join()+'\n'+tests(rows))
-    arm = json.loads(run([laser,'test',src,'--json'],capture=True).stdout)
-    print(arm)
+    arm=laser_test.report(run(laser_test.command(laser,src),capture=True,timeout=600),src)
+    assert arm['ok']
+    print('Laser replay',arm['passed'],arm['arms'],flush=True)
     wasm = json.loads(run([laser,'build',src,'--release','--lean','--target=wasm32','-o',work/'records.wasm','--json'],capture=True).stdout)
     wasm.pop('out')
     wasm['passed'] = int(run(['node','oracle/wasm.js',work/'records.wasm'],capture=True).stdout)
@@ -96,9 +98,9 @@ def main():
         assert before in broken,before
         broken=broken.replace(before,after,1)
     bad.write_text(broken)
-    reject = run([laser,'test',bad,'--json'],capture=True,ok=False)
-    assert reject.returncode and json.loads(reject.stdout)['failed']>0
-    failures=json.loads(reject.stdout)['failures']
+    reject=run(laser_test.command(laser,bad),capture=True,timeout=600,ok=False)
+    failures=laser_test.report(reject,bad)['failures']
+    assert reject.returncode==1 and failures
     print(str(failures)[:350])
     for _,_,tag in faults: assert 'test_web_records_'+tag in str(failures),tag
     audit=json.loads(run(['python3','-B','oracle/seeds.py','audit'],capture=True).stdout.splitlines()[-1])

@@ -1,0 +1,56 @@
+from "rows.lsrk" import WebHost, WebPacket
+
+// Reserve a refusal slot even for a short payload. A rejected row may
+// wait for the next packet and must never be charged or retried twice.
+@export_abi
+pub fn gw_store(edit rows: Slice[WebHost], edit pool: Slice[u8], used: u32, kind: u8, name, data: Slice[u8]) -> u64:
+	facets fuel
+	var width=data.len
+	if width<17: width=17
+	let need=as_u64(used)+as_u64(name.len)+as_u64(width)
+	if need>as_u64(pool.len) or rows.len==0: return need
+	let payload=gd_copy(edit dst: pool, at: used, src: name)
+	let _=gd_copy(edit dst: pool, at: payload, src: data)
+	rows[rows.len-1]=WebHost(kind:, name: used, length: name.len, payload:, size: data.len)
+	return need
+
+// One call owns queue progress, map edits, pending refusals, aggregate
+// credit, retry indices and the packet length. Rows are created by
+// gw_store. The host loans the names needed by the publication reader.
+@export_abi
+pub fn gw_drain(edit rows: Slice[WebHost], edit pool: Slice[u8], edit map: Slice[u8], edit retry: Slice[u32], edit state: WebPacket, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if retry.len<rows.len or state.held>map.len: return false
+	var used: u32=4
+	state.retry=0
+	state.count=0
+	for i in 0..<rows.len:
+		var r=rows[i]
+		if r.name>pool.len or r.length>pool.len-r.name: return false
+		if r.payload>pool.len or r.size>pool.len-r.payload: return false
+		let old=gw_held(edit map:, used: state.held, name: pool.tail(r.name).take(r.length), op: 1, size: 0)
+		let plan=gw_packet(kind: r.kind, name: r.length, size: r.size, previous: old, held: state.credit, used:)
+		if plan==0xffffffffffffffff: return false
+		let flags=as_u32(plan)
+		if (flags&3)!=0:
+			r.kind=gw_commit(kind: r.kind, flags:)
+			let size=gw_reject(edit dst: pool.tail_mut(r.payload), flags:, name: r.length, size: r.size, previous: old, held: state.credit)
+			if size==GW_BAD: return false
+			r.size=size
+			rows[i]=r
+		if (flags&1)!=0:
+			retry[state.retry]=i
+			state.retry+=1
+		if (flags&256)!=0: break
+		if (flags&512)!=0: state.wake=1
+		state.credit=as_u32(plan>>32)
+		let name=pool.tail(r.name).take(r.length)
+		if r.kind==0 or r.kind==3:
+			let end=gw_held(edit map:, used: state.held, name:, op: as_u32(r.kind), size: r.size)
+			if end==GW_BAD: return false
+			state.held=end
+		used=gw_row(edit dst:, used:, count: i, kind: r.kind, name:, data: pool.tail(r.payload).take(r.size))
+		if used==GW_BAD: return false
+		state.count=i+1
+	state.used=as_u32(gw_room(which: 3, used:, n: state.count))
+	return true

@@ -416,6 +416,45 @@ grid.lsrk	148	1	group>(4096-n)/copies or group>(dst.len/5-n)/copies	false	refuse
 grid.lsrk	148	1	>	>=	refused	if group>(4096-n)/copies or group>(dst.len/5-n)/copies: return 0xffffffff
 grid.lsrk	149	1	<	<=	refused	for i in 1..<copies:
 grid.lsrk	154	1	not cl_grid_one(s: word, mode: 0, edit dst: dst.tail_mut(n*5))	false	refused	if not cl_grid_one(s: word, mode: 0, edit dst: dst.tail_mut(n*5)): return 0xffffffff
+template_store.lsrk	7	1	>=	>	SURVIVED	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	1	or	and	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	1	free>=20480 or used>=0xffffffff-20480	true	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	1	>=	>	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	1	free>=20480 or used>=0xffffffff-20480	false	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	2	-	+	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	3	0xffffffff	0x100000000	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	3	20480	20481	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	3	20480	20481	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	3	20480	20479	SURVIVED	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	3	20480	20479	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	7	3	0xffffffff	0xfffffffe	refused	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+template_store.lsrk	8	2	+	-	refused	return used+20480
+template_store.lsrk	8	3	20480	20481	refused	return used+20480
+template_store.lsrk	8	3	20480	20479	refused	return used+20480
+template_store.lsrk	13	1	ends.len<2 or index>=ends.len-1	true	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	1	>=	>	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	1	or	and	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	1	ends.len<2 or index>=ends.len-1	false	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	1	<	<=	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	2	-	+	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	3	1	2	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	3	2	1	SURVIVED	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	3	1	0	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	13	3	2	3	refused	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+template_store.lsrk	15	1	>	>=	refused	if used>words.len: return CP_DISPLAY_NONE
+template_store.lsrk	15	1	used>words.len	true	refused	if used>words.len: return CP_DISPLAY_NONE
+template_store.lsrk	15	1	used>words.len	false	refused	if used>words.len: return CP_DISPLAY_NONE
+template_store.lsrk	17	1	==	!=	refused	if n==CP_DISPLAY_NONE:
+template_store.lsrk	17	1	n==CP_DISPLAY_NONE	true	refused	if n==CP_DISPLAY_NONE:
+template_store.lsrk	17	1	n==CP_DISPLAY_NONE	false	refused	if n==CP_DISPLAY_NONE:
+template_store.lsrk	18	2	-	+	refused	return cl_template_capacity(used:,free: words.len-used)
+template_store.lsrk	19	2	+	-	refused	ends[index+1]=used+5*n
+template_store.lsrk	19	2	+	-	refused	ends[index+1]=used+5*n
+template_store.lsrk	19	3	1	0	refused	ends[index+1]=used+5*n
+template_store.lsrk	19	3	5	4	refused	ends[index+1]=used+5*n
+template_store.lsrk	19	3	1	2	refused	ends[index+1]=used+5*n
+template_store.lsrk	19	3	5	6	refused	ends[index+1]=used+5*n
+template_store.lsrk	20	3	0	1	refused	return 0
 math.lsrk	6	1	tag==0	false	refused	"if tag==0: return cp_display_append(edit dst:, pos: 0, s: b""Op::Auto"")"
 math.lsrk	6	1	tag==0	true	refused	"if tag==0: return cp_display_append(edit dst:, pos: 0, s: b""Op::Auto"")"
 math.lsrk	13	1	tag==7	true	refused	"if tag==7: return cp_display_append(edit dst:, pos: 0, s: b""Op::Viewport"")"

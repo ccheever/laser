@@ -137,3 +137,20 @@ pub fn ce_take_posted_events(base:u64, index:u32, fences:Slice[u64]) -> bool:
 @export_abi
 pub fn ce_restore_posted_events(index,count:u32) -> bool:
 	return index<count
+
+// Rows are borrowed in queue order. Resolve a raw field against the
+// current reader once. A captured or observed field carries its own ID.
+pub record CeOriginEvent:
+	tag:u32
+	node:u32
+	generation:u32
+	kind:u32
+
+@export_abi
+pub fn ce_origin_pending(rows:Slice[CeOriginEvent], target,wanted:u32, resolved:bool, live:u32) -> bool:
+	for i in 0..<rows.len:
+		let e=rows[i]
+		var generation=e.generation
+		if e.tag==2: generation=live
+		if ce_field_edit_queued(tag:e.tag,node:e.node,generation:,kind:e.kind,target:,wanted:,resolved:): return true
+	return false

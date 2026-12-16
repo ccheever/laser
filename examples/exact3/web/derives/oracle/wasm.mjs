@@ -91,11 +91,18 @@ for(const line of readFileSync('oracle/vectors.tsv','utf8').trimEnd().split('\n'
     }
 }
 audit(call,assert)
+guards(call,assert)
+leafGuards(call,assert)
+tables(call,assert)
+edges(call,assert)
 boundaries(call,assert)
 }
+import {guards,leafGuards} from './guards.mjs'
 import {audit} from './audit.mjs'
 import {boundaries} from './extra.mjs'
-replay()
+import {refusal} from './refusal.mjs'
+if(process.argv[3]==='refusal')refusal(call,assert)
+else replay()
 if(process.argv[3]==='skip'){
     const refused=[]
     for(const symbol of Object.keys(k).filter(s=>s.startsWith('laser_web_'))){
@@ -105,3 +112,5 @@ if(process.argv[3]==='skip'){
     }
     console.log(JSON.stringify(refused.sort()))
 }else console.log(calls)
+import {tables} from './tables.mjs'
+import {edges} from './edges.mjs'

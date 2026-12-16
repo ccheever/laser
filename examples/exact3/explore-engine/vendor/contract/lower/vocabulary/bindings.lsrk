@@ -1,0 +1,314 @@
+// Authored attributes are seven words: name and literal ranges, kind
+// (opaque, string, number), written flag, and provider reply. Values
+// for numeric literals are formatted by the expression provider.
+// Replies are 0 refused, 1 accepted and 2 an unresolved request.
+fn cl_dataset_owner(tag, text, required: Slice[u8], attrs: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if not cl_same(a: tag, b: b"input"): return false
+  for i in 0..<attrs.len/7:
+    let p=i*7
+    if attrs[p+4]!=1: continue
+    if not cl_same(a: text.take(attrs[p+1]).tail(attrs[p]), b: b"type"): continue
+    if cl_same(a: text.take(attrs[p+3]).tail(attrs[p+2]), b: required): return true
+  return false
+
+fn cl_dataset_validate(text: Slice[u8], attrs: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if attrs.len%7!=0: return false
+  for i in 0..<attrs.len/7:
+    let p=i*7
+    if attrs[p]>attrs[p+1] or attrs[p+1]>text.len: return false
+    if attrs[p+2]>attrs[p+3] or attrs[p+3]>text.len: return false
+    if not cl_text(text.take(attrs[p+1]).tail(attrs[p])): return false
+    if not cl_text(text.take(attrs[p+3]).tail(attrs[p+2])): return false
+    if attrs[p+4]>2 or attrs[p+5]>1 or attrs[p+6]>2: return false
+  return true
+
+fn cl_dataset_paint(tag, text, name, literal: Slice[u8], attrs: Slice[u32], kind, reply: u32) -> u32:
+  facets no_gc, fuel
+  if cl_part_colors_declaration(name)!=CL_NONE:
+    if reply==2: return 12
+    if reply==0: return 6
+    return 0
+  let swatch=name.len>=15 and name.eq_at(0,b"::color-swatch ")
+  let slider=base_find(s: name, needle: b"::slider-", start: 0)>=0
+  var owner=cl_same(a: tag, b: b"dialog")
+  if swatch: owner=cl_dataset_owner(tag:, text:, required: b"color", attrs:)
+  if slider: owner=cl_dataset_owner(tag:, text:, required: b"range", attrs:)
+  let index=cl_vocab_lookup(table: CL_DATASET_PAINT_PARTS, stride: 3, column: 0, key: name)
+  if owner and index!=CL_NONE and (kind==1 or (kind==2 and (swatch or slider))):
+    var property: FixedArray[u8,32]=fixed_new()
+    let n=cl_vocab_field(table: CL_DATASET_PAINT_PARTS, index: index*3+2, edit dst: property.as_mut_slice())
+    let key=property.as_slice().take(n)
+    if reply==2 and (cl_same(a: key, b: b"box-shadow") or cl_same(a: key, b: b"transition")): return 12
+    if cl_dataset_part_value(property: key, value: literal, shadow_ok: reply==1, transition_ok: reply==1): return 0
+  if name.len>=12 and name.eq_at(0,b"::selection "): return 7
+  if slider: return 8
+  if swatch: return 9
+  return 10
+
+// status 0 publishes selected ordinals and (diagnostic code, ordinal)
+// pairs. 3 requests the provider at meta[2]. A retry has private outputs.
+@export_abi
+pub fn cl_dataset_data_row(tag, text: Slice[u8], module_tag: bool, attrs: Slice[u32], edit words: Slice[u32], edit errors: Slice[u32], edit meta: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(tag) or not cl_dataset_validate(text:, attrs:): return 5
+  let n=attrs.len/7
+  if words.len<n or errors.len/2<n+1 or meta.len<3: return 2
+  var used: u32=0
+  var bad: u32=0
+  var gesture=CL_NONE
+  let head=cl_same(a: tag, b: b"head")
+  for pass in 0..<4:
+    for i in 0..<n:
+      let p=i*7
+      let name=text.take(attrs[p+1]).tail(attrs[p])
+      let value=text.take(attrs[p+3]).tail(attrs[p+2])
+      let kind=attrs[p+4]
+      let reply=attrs[p+6]
+      var code: u32=0
+      if pass==0:
+        if not cl_same(a: name, b: b"hatch"): continue
+        if module_tag: code=1
+        else if kind!=1: code=3
+        else if not cl_dataset_is_word(value): code=2
+      else if pass==1:
+        if not cl_same(a: name, b: b"gesture"): continue
+        if head: code=4
+        else if kind==1 and reply==2: code=12
+        else if kind==1 and reply==0: code=5
+        else: gesture=i
+      else if pass==2:
+        if cl_dataset_word(name)==CL_NONE: continue
+      else:
+        if not cl_dataset_paint_part(name): continue
+        code=cl_dataset_paint(tag:, text:, name:, literal: value, attrs:, kind:, reply:)
+      if code==12:
+        meta[2]=i
+        return 3
+      if code!=0:
+        errors[bad*2]=code
+        errors[bad*2+1]=i
+        bad+=1
+      else if pass>=2:
+        words[used]=i
+        used+=1
+      if pass<2: break
+  if gesture!=CL_NONE:
+    words[used]=gesture
+    used+=1
+  meta[2]=0
+  if used>0:
+    meta[2]=1
+    if head:
+      errors[bad*2]=11
+      errors[bad*2+1]=words[0]
+      bad+=1
+      used=0
+  meta[0]=used
+  meta[1]=bad
+  return 0
+
+fn cl_dataset_key(name: Slice[u8], at: u32, edit keys: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: name, b: b"gesture"): return cl_put(edit dst: keys, pos: at, part: b"exact-gesture")
+  let paint=cl_vocab_lookup(table: CL_DATASET_PAINT_PARTS, stride: 3, column: 0, key: name)
+  let colors=cl_part_colors_declaration(name)
+  if paint==CL_NONE and colors==CL_NONE:
+    if cl_dataset_word(name)==CL_NONE: return CL_NONE
+    return cl_put(edit dst: keys, pos: at, part: name.tail(5))
+  var tmp: FixedArray[u8,64]=fixed_new()
+  var size: u32=0
+  if paint!=CL_NONE:
+    size=cl_vocab_field(table: CL_DATASET_PAINT_PARTS, index: paint*3+1, edit dst: tmp.as_mut_slice())
+  else:
+    size=cl_vocab_field(table: CL_PART_COLORS_COLORS, index: colors*3+1, edit dst: tmp.as_mut_slice())
+  return cl_put(edit dst: keys, pos: at, part: tmp.as_slice().take(size))
+
+// A merge pass reads a private snapshot. Offsets refer to the caller's
+// single key buffer. Equal keys keep input order until the final fold.
+record ClDatasetKey:
+  first: u32
+  end: u32
+  attr: u32
+
+fn cl_dataset_merge(keys: Slice[u8], rows: Arena[ClDatasetKey], gap: u32, edit order: Slice[u32]) -> unit:
+  facets no_gc, fuel
+  var base: u32=0
+  while base<rows.len:
+    var mid=base+gap
+    if mid>rows.len: mid=rows.len
+    var limit=mid+gap
+    if limit>rows.len: limit=rows.len
+    var left=base
+    var right=mid
+    var pos=base
+    while pos<limit:
+      var use_right=left==mid
+      if left<mid and right<limit:
+        let x=rows.at(left)
+        let y=rows.at(right)
+        use_right=base_compare(a: keys.take(x.end).tail(x.first), b: keys.take(y.end).tail(y.first))>0
+      var source=left
+      if use_right:
+        source=right
+        right+=1
+      else: left+=1
+      let row=rows.at(source)
+      order[3*pos]=row.first
+      order[3*pos+1]=row.end
+      order[3*pos+2]=row.attr
+      pos+=1
+    base=limit
+
+fn cl_dataset_order(keys: Slice[u8], n: u32, edit order: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var rows: Arena[ClDatasetKey]=arena_new(0)
+  var gap: u32=1
+  while gap<n:
+    rows.clear()
+    for i in 0..<n:
+      let p=i*3
+      if not rows.push(ClDatasetKey(first: order[p], end: order[p+1], attr: order[p+2])): return CL_NONE
+    cl_dataset_merge(keys:, rows:, gap:, edit order:)
+    gap=gap*2
+  var count: u32=0
+  for i in 0..<n:
+    let p=i*3
+    if count>0:
+      let prev=(count-1)*3
+      let cmp=base_compare(a: keys.take(order[prev+1]).tail(order[prev]), b: keys.take(order[p+1]).tail(order[p]))
+      if cmp==0:
+        order[prev+2]=order[p+2]
+        continue
+    order[count*3]=order[p]
+    order[count*3+1]=order[p+1]
+    order[count*3+2]=order[p+2]
+    count+=1
+  return count
+
+// Resume a pending expression without rescanning or sorting the row.
+// A caller may only resume the current request in its own generation.
+@export_abi
+pub fn cl_dataset_binding_resume(order: Slice[u32], reply: u32, edit meta: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if meta.len<4: return 2
+  if meta[0]>order.len/3 or meta[3]>=meta[0] or reply==0 or reply>12: return 5
+  if order[meta[3]*3+2]!=meta[2]: return 5
+  if reply>10:
+    meta[3]=reply
+    return 1
+  meta[3]+=1
+  if meta[3]==meta[0]: return 0
+  meta[2]=order[meta[3]*3+2]
+  return 3
+
+// Sort before asking for expressions. Last declaration wins for a repeated
+// key. The written flag covers all selected rows, including overwritten ones.
+// Each triple is [key start, key end, attr ID]. Expression replies indexed
+// by attr are 0 pending, 1..5 scalar, 6..10 optional scalar, 11 invalid,
+// 12 compile error. A request identifies the next key in assembly order.
+@export_abi
+pub fn cl_dataset_bindings(text: Slice[u8], attrs, words, replies: Slice[u32], edit keys: Slice[u8], edit order: Slice[u32], edit meta: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_dataset_validate(text:, attrs:): return 5
+  if meta.len<4 or order.len/3<words.len: return 2
+  var count: u32=0
+  var cursor: u32=0
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  // This synchronous projection lends one ordered attribute slice and
+  // one lexical scope. Repeated source IDs are separate visits.
+  let generation=as_u64(attrs.len)<<32|as_u64(text.len)
+  var written: u32=0
+  for i in 0..<words.len:
+    let id=words[i]
+    if id>=attrs.len/7: return 5
+    let a=id*7
+    let name=text.take(attrs[a+1]).tail(attrs[a])
+    if attrs[a+5]!=0: written=1
+    if cl_dataset_word(name)!=CL_NONE:
+      let word=name.tail(5)
+      if not cl_dataset_is_word(word) or cl_dataset_reserved(word):
+        meta[2]=id
+        meta[3]=1
+        return 1
+    else if not cl_same(a: name, b: b"gesture") and cl_part_colors_declaration(name)==CL_NONE:
+      if cl_vocab_lookup(table: CL_DATASET_PAINT_PARTS, stride: 3, column: 0, key: name)==CL_NONE: return 5
+    let end=cl_dataset_key(name:, at: cursor, edit keys:)
+    if end==CL_NONE: return 2
+    order[i*3]=cursor
+    order[i*3+1]=end
+    let visit=cl_occ_add(edit rows: visits, generation:, node: id, parent: CL_NONE, scope: 0)
+    if visit==CL_NONE: return 2
+    order[i*3+2]=visit
+    cursor=end
+  count=cl_dataset_order(keys:, n: words.len, edit order:)
+  if count==CL_NONE: return 2
+  for i in 0..<count:
+    let at=i*3+2
+    let visit=cl_occ_find(rows: visits, generation:, scope: 0, id: order[at])
+    if visit==CL_NONE: return 5
+    order[at]=visits.at(visit).node
+  meta[0]=count
+  meta[1]=written
+  for i in 0..<count:
+    let id=order[i*3+2]
+    meta[2]=id
+    meta[3]=i
+    if id>=replies.len or replies[id]==0: return 3
+    if replies[id]>12: return 5
+    if replies[id]>10:
+      meta[3]=replies[id]
+      return 1
+  return 0
+
+// Diagnostic output is the stable ID, NUL and UTF-8 message. Code 6
+// forwards a failed TextColor request intact and needs no formatting.
+fn cl_dataset_diagnostic(prefix, value, suffix: Slice[u8], edit dst: Slice[u8]) -> u32:
+  let start=cl_put(edit dst:, pos: 0, part: prefix)
+  let p=cl_put(edit dst:, pos: start, part: value)
+  return cl_put(edit dst:, pos: p, part: suffix)
+
+@export_abi
+pub fn cl_dataset_message(code: u32, tag, name, literal, reason: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(literal) or not cl_text(reason) or not cl_text(tag): return CL_NONE
+  if code==1:
+    return cl_dataset_diagnostic(prefix: b"lower-hatch-module\x00\x60", value: tag, suffix: b"\x60 is a module view, already the module's own: it takes no \x60hatch\x60", edit dst:)
+  if code==2:
+    return cl_dataset_diagnostic(prefix: b"lower-hatch-word\x00\x60hatch=\x22", value: literal, suffix: b"\x22\x60 is not a word: lowercase words of letters and digits joined by \x60-\x60", edit dst:)
+  if code==3:
+    return cl_put(edit dst:, pos: 0, part: b"lower-hatch-value\x00\x60hatch\x60 takes a literal word, never a binding: the build decides which nodes leave the fast path")
+  if code==4:
+    return cl_put(edit dst:, pos: 0, part: b"lower-attr-tag\x00\x60head\x60 takes no \x60gesture\x60 declaration")
+  if code==5:
+    return cl_dataset_diagnostic(prefix: b"lower-gesture-spec\x00\x60gesture\x60 declaration refused: ", value: reason, suffix: b"", edit dst:)
+  if code==7:
+    return cl_put(edit dst:, pos: 0, part: b"lower-attr-tag\x00Use color or background-color in ::selection.")
+  if code==8:
+    return cl_put(edit dst:, pos: 0, part: b"lower-attr-tag\x00Use a range input with a literal track height, thumb width, thumb box-shadow, thumb transition on box-shadow or part background-color.")
+  if code==9:
+    return cl_put(edit dst:, pos: 0, part: b"lower-attr-tag\x00Use literal border-width or border-radius in whole pixels on an input type=\x22color\x22 ::color-swatch.")
+  if code==10:
+    return cl_put(edit dst:, pos: 0, part: b"lower-attr-tag\x00A dialog's \x60::backdrop\x60 accepts literal \x60background-color\x60 (#RRGGBB or #RRGGBBAA) and \x60backdrop-filter\x60 (blur from 0px to 64px).")
+  if code==11:
+    var p=cl_put(edit dst:, pos: 0, part: b"lower-attr-tag\x00\x60head\x60 takes only ")
+    let data=CL_TAGS_HEAD_FIELDS
+    var i: u32=0
+    while i<data.len:
+      let n=as_u32(data[i])
+      if i!=0: p=cl_put(edit dst:, pos: p, part: b", ")
+      p=cl_put(edit dst:, pos: p, part: data.tail(i+1).take(n))
+      i+=n+1
+    p=cl_put(edit dst:, pos: p, part: b"; \x60")
+    p=cl_put(edit dst:, pos: p, part: name)
+    return cl_put(edit dst:, pos: p, part: b"\x60 is not one")
+  if code==12:
+    return cl_dataset_diagnostic(prefix: b"lower-data-value\x00\x60", value: name, suffix: b"\x60 is a string, number or bool, or an option of one", edit dst:)
+  return CL_NONE
+
+// Parsers supply the count and the first transition's property and
+// timing tags. K enforces the one-shadow rule and applies CSS safety.
+@export_abi
+pub fn cl_dataset_motion(count: u32, box_shadow, easing: bool) -> bool:
+  return count==1 and box_shadow and easing

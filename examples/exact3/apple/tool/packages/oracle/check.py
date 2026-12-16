@@ -131,6 +131,15 @@ def bench():
     Path("baseline.json").write_text(json.dumps(dict(columns=['K','Rust reserved','Rust shipping','Rust repeat'],units=['ns','bytes emitted','peak capacity'],samples=rows,ratios=ratios,compiler=evidence['compiler'],rustc=evidence['rustc']),indent=2)+'\n')
 
 def main():
+    base=Path('../../../base/snapshot')
+    if mode!=['replay']:
+        latest=max(x for x in base.iterdir() if x.is_dir() and x.name.isdigit())
+        snapshots={}
+        for f in sorted(Path("vendor/base").rglob("*.lsrk")):
+            assert f.read_bytes()==(latest/f.name).read_bytes(),f
+            snapshots[str(f)]=latest.name
+        print('Base snapshot',snapshots,flush=True)
+        evidence['base']=snapshots
     source="\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())
     source=re.sub(r"^from .*$","",source,flags=re.M)
     (work/'packages.lsrk').write_text(source)
@@ -138,6 +147,7 @@ def main():
     evidence["compiler_sha256"]=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     evidence["source_sha256"]=hashlib.sha256(source.encode()).hexdigest()
     vectors=Path("oracle/vectors.tsv").read_bytes()+Path("oracle/images.tsv").read_bytes()+Path("oracle/stage.tsv").read_bytes()+Path("oracle/driver.tsv").read_bytes()+Path("oracle/paths.tsv").read_bytes()
+    vectors+=Path("oracle/ownership.tsv").read_bytes()
     evidence["vectors_sha256"]=hashlib.sha256(vectors).hexdigest()
     evidence['compiler']=run([laser,'--version']).strip()
     evidence['rustc']=run(['rustc','--version']).strip()
@@ -150,6 +160,14 @@ def main():
         if mode==['bench']: return bench()
         run(['rustc','--edition=2021','-O','reference.rs'])
         assert Path('oracle/vectors.tsv').read_text().startswith(run(['./reference']))
+        from ownership import generate
+        generate(work)
+        run(['rustc','--edition=2021','-O','ownership.rs','-L','.','-lstatic=packages'])
+        assert Path("oracle/ownership.tsv").read_text()==run(['./ownership'])
+        generated=run(['./ownership','compare'])
+        print(generated,flush=True)
+        evidence['generated']={k:int(n) for k,n in (line.split() for line in generated.splitlines())}
+        assert all(v>=1000000 for v in evidence['generated'].values()) and evidence['generated']
         from interfaces import extract_driver, extract_stage
         extract_driver(work)
         run(['rustc','--edition=2021','-O','driver.rs'])
@@ -179,6 +197,16 @@ def main():
     tests.append(Path('oracle/refusals.lsrk').read_text())
     tests.append(Path("oracle/loans.lsrk").read_text())
     names+=["private"]*3
+    tests.append(Path("oracle/provider_bounds.lsrk").read_text())
+    names.append("private")
+    tests.append(Path("oracle/native_bounds.lsrk").read_text())
+    names.append("private")
+    tests.append(Path("oracle/image_bounds.lsrk").read_text())
+    names.append("private")
+    tests.append(Path("oracle/command_bounds.lsrk").read_text())
+    names.append("private")
+    tests.append(Path("oracle/sdk_bounds.lsrk").read_text())
+    names.append("private")
     evidence["vectors"]={n:names.count(n) for n in sorted(set(names)) if n!="private"}
     replay=chr(10).join(tests)
     (work/'test.lsrk').write_text(source+'\n'+replay)
@@ -221,5 +249,10 @@ def main():
     Path("evidence.json" if not mode else work/"differential.json").write_text(json.dumps(evidence,indent=2)+'\n')
 
     if any(x['exit'] for x in evidence.get('integration',[])): raise SystemExit(1)
+    if not mode:
+        import tracking, fixture_plans
+        evidence["fixture_plans"]=fixture_plans.verify(integration)
+        evidence['adapter']=tracking.verify(integration)
+        Path("evidence.json").write_text(json.dumps(evidence,indent=2)+'\n')
 
 main()

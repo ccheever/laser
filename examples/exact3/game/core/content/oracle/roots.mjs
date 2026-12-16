@@ -12,9 +12,41 @@ function span(offset,ptr,n){
     memory().writeUInt32LE(n,ret+offset+4)
     return ret+offset
 }
-let pairs=0,blobs=0,histories=0
+let pairs=0,blobs=0,histories=0,ordinary=0,registered=0
 for(const line of readFileSync("vectors","utf8").split("\n")){
     const [op,...fields]=line.split(" ")
+    if(op==="registered"){
+        const [name,shape,hz,,...installed]=fields
+        memory().write(name,data,"hex")
+        installed.forEach((v,i)=>memory().writeBigUInt64LE(BigInt(v),data+128+8*i))
+        const bind=()=>k.laser_gc_content_registered(span(32,data,name.length/2),span(40,data+128,8),
+            span(48,data+192,4),span(56,data+224,32),ret)
+        assert.equal(bind(),0)
+        assert.equal(memory().readUInt32LE(ret),shape.length/2)
+        assert.equal(memory().subarray(data+224,data+224+shape.length/2).toString("hex"),shape)
+        const settings=[BigInt(hz),512n,BigInt(installed[0]),BigInt(installed[4])]
+        settings.forEach((v,i)=>assert.equal(memory().readBigUInt64LE(data+192+8*i),v))
+        memory()[data+160]^=1
+        assert.equal(bind(),0)
+        assert.equal(memory().readUInt32LE(ret),0)
+        registered+=2
+    }
+    if(op==="ordinary"){
+        const [first,changed,hex,...words]=fields
+        const n=hex.length/2
+        memory().write(first,data,"hex")
+        memory().write(changed,data+4,"hex")
+        assert.equal(k.laser_gc_content_setup_word(span(32,data,4),span(40,data+8,4),ret),0)
+        assert.equal(memory()[ret],1)
+        assert.equal(memory().subarray(data+8,data+12).toString("hex"),first)
+        assert.equal(k.laser_gc_content_ordinary(span(32,data+8,4),span(40,data+4,4),
+            span(48,data+16,n),span(56,data+128,words.length),ret),0)
+        assert.equal(memory().readUInt32LE(ret),1)
+        assert.equal(memory().subarray(data+16,data+16+n).toString("hex"),hex)
+        assert.equal(words.length,48)
+        words.forEach((v,i)=>assert.equal(memory().readBigUInt64LE(data+128+8*i),BigInt(v)))
+        ordinary++
+    }
     if(op==="loaded"){
         const current=Number(fields[0])
         memory().writeUInt32LE(1,data)
@@ -51,5 +83,5 @@ for(const line of readFileSync("vectors","utf8").split("\n")){
         blobs++
     }
 }
-assert(pairs>=3 && blobs>=10 && histories>=8)
-console.log(pairs+2*blobs+histories)
+assert(pairs>=3 && blobs>=10 && histories>=8 && ordinary===4 && registered===2)
+console.log(pairs+2*blobs+histories+2*ordinary+registered)

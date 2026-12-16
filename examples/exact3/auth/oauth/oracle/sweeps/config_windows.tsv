@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+config_windows.lsrk	9	1	>	>=	refused	5	if size>4294967295: return 0
+config_windows.lsrk	9	1	size>4294967295	true	refused	5	if size>4294967295: return 0
+config_windows.lsrk	9	1	size>4294967295	false	refused	6	if size>4294967295: return 0
+config_windows.lsrk	15	1	role>3	false	refused	5	if role>3: return 0
+config_windows.lsrk	15	1	>	>=	refused	5	if role>3: return 0
+config_windows.lsrk	15	1	role>3	true	refused	5	if role>3: return 0
+config_windows.lsrk	17	1	n==0	true	refused	4	if n==0: return 0
+config_windows.lsrk	17	1	n==0	false	SURVIVED	5	if n==0: return 0
+config_windows.lsrk	17	1	==	!=	refused	6	if n==0: return 0
+config_windows.lsrk	20	1	role!=3	true	refused	4	if role!=3:
+config_windows.lsrk	20	1	!=	==	refused	5	if role!=3:
+config_windows.lsrk	20	1	role!=3	false	refused	5	if role!=3:
+config_windows.lsrk	23	1	role!=0	false	refused	5	if role!=0:
+config_windows.lsrk	23	1	!=	==	refused	6	if role!=0:
+config_windows.lsrk	23	1	role!=0	true	refused	6	if role!=0:
+config_windows.lsrk	26	1	i<s.len	false	refused	5	while i<s.len:
+config_windows.lsrk	26	1	<	<=	refused	5	while i<s.len:
+config_windows.lsrk	29	1	==	!=	refused	4	if count==0: continue
+config_windows.lsrk	29	1	count==0	false	refused	5	if count==0: continue
+config_windows.lsrk	29	1	count==0	true	refused	5	if count==0: continue
+config_windows.lsrk	32	1	>	>=	SURVIVED	4	if rows>size: size=rows
+config_windows.lsrk	32	1	rows>size	true	refused	5	if rows>size: size=rows
+config_windows.lsrk	32	1	rows>size	false	refused	4	if rows>size: size=rows
+config_windows.lsrk	38	1	role>3	true	refused	4	if role>3: return false
+config_windows.lsrk	38	1	role>3	false	refused	6	if role>3: return false
+config_windows.lsrk	38	1	>	>=	refused	6	if role>3: return false
+config_windows.lsrk	38	1	false	true	refused	6	if role>3: return false
+config_windows.lsrk	40	1	==	!=	refused	4	if n==0: return false
+config_windows.lsrk	40	1	n==0	true	refused	5	if n==0: return false
+config_windows.lsrk	40	1	n==0	false	refused	6	if n==0: return false
+config_windows.lsrk	40	1	false	true	refused	5	if n==0: return false
+config_windows.lsrk	41	1	role==3	false	SURVIVED	5	if role==3: return true
+config_windows.lsrk	41	1	true	false	refused	5	if role==3: return true
+config_windows.lsrk	41	1	==	!=	refused	6	if role==3: return true
+config_windows.lsrk	41	1	role==3	true	refused	5	if role==3: return true
+config_windows.lsrk	44	1	auth[0]==91	true	refused	5	if auth[0]==91: return true
+config_windows.lsrk	44	1	auth[0]==91	false	refused	5	if auth[0]==91: return true
+config_windows.lsrk	44	1	true	false	refused	5	if auth[0]==91: return true
+config_windows.lsrk	44	1	==	!=	refused	4	if auth[0]==91: return true
+config_windows.lsrk	46	1	!=	==	refused	4	return oa_special_host(s: host,edit decoded:,edit mapped:,edit dst: tmp)!=0

@@ -1,8 +1,9 @@
 // Batch slots are pairs of byte handles. Zero means delete or missing.
 // An ordered field index keeps only matching puts from this collection.
 fn ca_field_key(edit h: Slice[u64], record, number: u32) -> u32:
+	if h[record]>4294967291: return ca_fail(edit h:, code: CA_LENGTH)
 	let n=as_u32(h[record])
-	if n<7 or n>CA_NONE-4: return ca_fail(edit h:, code: CA_LENGTH)
+	if n<7: return ca_error(edit h:, code: CA_INDEX, a: n, b: 6, c: 0)
 	let p=ca_reserve(edit h:, n: n+4)
 	if p==0: return 0
 	let copied=ca_append(edit h:, dst: p, offset: 0, src: record, desc: false)
@@ -57,6 +58,7 @@ fn ca_apart_puts(edit h: Slice[u64], c, record: u32, puts: CaMap) -> u32:
 	return keys
 
 fn ca_summary(edit h: Slice[u64], slot, bytes: u32) -> u32:
+	if h[bytes]>4294967295: return ca_fail(edit h:, code: CA_LENGTH)
 	let p=ca_alloc(edit h:, n: 4)
 	if p==0: return 0
 	let n=as_u32(h[bytes])
@@ -264,7 +266,11 @@ fn ca_fill_row(edit h: Slice[u64], c, body, sums, values: u32, edit cursor: u32)
 			continue
 		if bytes==0 or body==0: return false
 		let v=ca_fill(edit h:, scalar: as_u32(h[f+1]), sum: as_u32(h[sums+1+j]), bytes:)
-		if v==0 or as_u64(i)>=h[as_u32(h[body+2])]: return false
+		if v==0: return false
+		let size=as_u32(h[as_u32(h[body+2])])
+		if i>=size:
+			let bad=ca_error(edit h:, code: CA_INDEX, a: size, b: i, c: 0)
+			return false
 		h[as_u32(h[body+2])+1+i]=as_u64(v)
 		j+=1
 	return as_u64(j)==h[sums]
@@ -288,6 +294,10 @@ fn ca_complete(edit h: Slice[u64], c, body, sums, puts, old, held: u32) -> u32:
 			if v==0: return 2
 		else:
 			if old==0 or not ca_contains_summary(h:, held:, sum:): return 0
+			let previous=as_u32(h[as_u32(h[old+2])])
+			if i>=previous: return ca_error(edit h:, code: CA_INDEX, a: previous, b: i, c: 0)
 			v=as_u32(h[as_u32(h[old+2])+1+i])
+		let size=as_u32(h[as_u32(h[body+2])])
+		if i>=size: return ca_error(edit h:, code: CA_INDEX, a: size, b: i, c: 0)
 		h[as_u32(h[body+2])+1+i]=as_u64(v)
 	return 1
