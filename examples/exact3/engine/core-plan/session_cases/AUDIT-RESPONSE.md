@@ -63,21 +63,21 @@ Both check modes seed the following edits in the joined source. Each
 requires a complete failing Laser test report. Compilation failure
 or invalidation cannot satisfy these controls.
 
-| Audit | Stage | Recorded seed | Decisive observation |
-|---|---|---|---|
-| M1 | clock | signed_zero | −0 advance from −0 gives +0 |
-| M2 | clock | finite_mask | Nonfinite deltas refuse without publication |
-| M3 | bounds | action_order | Unknown action precedes arity |
-| M4 | turns | both_tasks | Both tasks produce 3 |
-| M5 | turns | paginated | Active pages without pagination produce 5 |
-| M6 | turns | spend_boundary | Verdict 2 spends nothing |
-| M7 | turns | parent_width | ABI node 255 is valid and 256 refuses |
-| M8 | turns | parent_end | The final byte may end a literal |
-| M9 | turns | sample_tie | A signed zero tie adopts the sampled bits |
-| M10 | turns | mount_bit | STATEFUL and its adjacent bit differ |
-| M11 | turns | render_either | Either hit or outer is enough |
-| M12 | store | slot_limit | Exact slot capacity fits |
-| M13 | turns | sample_max | MAX is accepted and MAX + 1 is ignored |
+| Audit | Stage | Recorded seed | Failed / run | Decisive observation |
+|---|---|---|---:|---|
+| M1 | clock | signed_zero | 1 / 5 | −0 advance from −0 gives +0 |
+| M2 | clock | finite_mask | 1 / 5 | Nonfinite deltas refuse without publication |
+| M3 | bounds | action_order | 1 / 1 | Unknown action precedes arity |
+| M4 | turns | both_tasks | 1 / 93 | Both tasks produce 3 |
+| M5 | turns | paginated | 1 / 93 | Active pages without pagination produce 5 |
+| M6 | turns | spend_boundary | 2 / 93 | Verdict 2 spends nothing |
+| M7 | turns | parent_width | 1 / 93 | ABI node 255 is valid and 256 refuses |
+| M8 | turns | parent_end | 2 / 93 | The final byte may end a literal |
+| M9 | turns | sample_tie | 1 / 93 | A signed zero tie adopts the sampled bits |
+| M10 | turns | mount_bit | 1 / 93 | STATEFUL and its adjacent bit differ |
+| M11 | turns | render_either | 52 / 93 | Either hit or outer is enough |
+| M12 | store | slot_limit | 1 / 1 | Exact slot capacity fits |
+| M13 | turns | sample_max | 1 / 93 | MAX is accepted and MAX + 1 is ignored |
 
 The timer_bit and region_callbacks seeds separately check the selection
 mask and callback result. These tests run here without relying on the

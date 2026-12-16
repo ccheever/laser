@@ -37,9 +37,14 @@ verification would have saved a build. No compiler change is required.
 The route-font providers landed at the latest integration. All four
 variants now run through K. See AUDIT-RESPONSE.md for the Rust inputs.
 
-The remaining case only measures the Rust layout of MountedRegion and
-Prepared on 64-bit targets. It has no call to a K body. Both Rust runs
-pass the size assertions. No synthetic K layout is assumed.
+The remaining test measures the Rust layout of MountedRegion and
+Prepared on 64-bit targets. The Rust types in state.rs at lines 64 and
+1000 contain the live instances, trees, boxed programs and candidate
+payloads. The K counterparts in types.lsrk at lines 349 and 570 carry
+provider handles. Their storage cannot establish the two size_of results
+for the Rust types. The unmodified Rust tests check 344 and 328 bytes
+in debug builds, or 328 and 312 in release. This lane runs the debug
+assertions in both package comparisons. The test has no K call.
 
 ## Repository checks
 

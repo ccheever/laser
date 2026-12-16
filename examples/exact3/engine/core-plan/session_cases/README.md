@@ -9,7 +9,7 @@ or the provider listed. See the [plan](../PLAN.md) for the owner ABI.
 |---|---|---|
 | tests/state.rs | cp_session_launchable, cp_session_mount, cp_session_advance, cp_session_values | CpSession owns the clock and staged intents. Rust observes the published graph and revision after refusal and retry. |
 | tests/events.rs | cp_session_preflight, cp_session_candidate, CpSession 16 and 17 | K selects arguments and stages time. Rust lends event values, runs remaining expressions and retains the earlier reader. |
-| tests/routes.rs | cp_session_guard_writes, cp_session_url, CpSession journal, cr_router | K selects writes and journal order. Eval owns router identity, K checks guard calls, names and binding gaps. Rust supplies parsed style alternatives. |
+| tests/routes.rs | cp_session_guard_writes, cp_session_url, CpSession journal, cr_router | K selects writes and journal order. Eval owns router identity. K checks guard calls, names and binding gaps. Rust supplies parsed style alternatives. |
 | src/state/settings_tests.rs | cp_settings_start, cp_settings_next, cp_settings_answer | CpSession retains the cursor. The test store owns its read and write log. Save follows acceptance. |
 | src/state/budget_tests.rs | cp_session_region and mounted region operations | Session selects work. Region providers charge rows in document order and the turn owns rollback. |
 | src/state/component_work_tests.rs | session/components.lsrk and cp_mounted_instances | K selects component contexts. The graph retains frames and counters. |

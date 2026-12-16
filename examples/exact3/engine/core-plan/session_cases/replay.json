@@ -9,14 +9,14 @@
         "command": "$LASER verify clock.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 59,
+        "lean_approved": 65,
         "lean_residual": 2
       },
       {
         "command": "$LASER build clock.lsrk --release --lean --target=wasm32 -o clock.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 59,
+        "lean_approved": 65,
         "lean_residual": 2
       },
       {
@@ -48,32 +48,46 @@
         "lean_residual": 10
       },
       {
+        "command": "$LASER verify font.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 52,
+        "lean_residual": 4
+      },
+      {
+        "command": "$LASER build font.lsrk --release --lean --target=wasm32 -o font.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 52,
+        "lean_residual": 4
+      },
+      {
         "command": "$LASER verify forged.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 3850,
-        "lean_residual": 664
+        "lean_approved": 4241,
+        "lean_residual": 792
       },
       {
         "command": "$LASER build forged.lsrk --release --lean --target=wasm32 -o forged.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 3850,
-        "lean_residual": 664
+        "lean_approved": 4241,
+        "lean_residual": 792
       },
       {
         "command": "$LASER verify turns.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 575,
-        "lean_residual": 189
+        "lean_approved": 993,
+        "lean_residual": 240
       },
       {
         "command": "$LASER build turns.lsrk --release --lean --target=wasm32 -o turns.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 575,
-        "lean_residual": 189
+        "lean_approved": 993,
+        "lean_residual": 240
       },
       {
         "command": "$LASER build write.lsrk --lean --release --emit-abi write_abi --static-lib write_abi/libwrite.a",
@@ -115,23 +129,43 @@
         "command": "$LASER test clock.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 0,
-        "passed": 4,
-        "tests": 4,
+        "passed": 5,
+        "tests": 5,
         "test_report_version": 2
       },
       {
-        "command": "node $PLAN/oracle/wasm.js clock.wasm --suite clock.lsrk 4",
+        "command": "node $PLAN/oracle/wasm.js clock.wasm --suite clock.lsrk 5",
         "cwd": "$BUILD",
         "exit": 0,
+        "passed": 5,
+        "tests": 5
+      },
+      {
+        "command": "$LASER test signed_zero.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
         "passed": 4,
-        "tests": 4
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "signed_zero",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test finite_mask.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 4,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "finite_mask",
+        "mutation_refused": true
       },
       {
         "command": "$LASER test limit.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 2,
-        "tests": 4,
+        "passed": 3,
+        "tests": 5,
         "test_report_version": 2,
         "seed": "limit",
         "mutation_refused": true
@@ -141,7 +175,7 @@
         "cwd": "$BUILD",
         "exit": 1,
         "passed": 3,
-        "tests": 4,
+        "tests": 5,
         "test_report_version": 2,
         "seed": "finite",
         "mutation_refused": true
@@ -151,7 +185,7 @@
         "cwd": "$BUILD",
         "exit": 1,
         "passed": 0,
-        "tests": 4,
+        "tests": 5,
         "test_report_version": 2,
         "seed": "bypass",
         "mutation_refused": true
@@ -161,7 +195,7 @@
         "cwd": "$BUILD",
         "exit": 1,
         "passed": 3,
-        "tests": 4,
+        "tests": 5,
         "test_report_version": 2,
         "seed": "negative",
         "mutation_refused": true
@@ -180,6 +214,16 @@
         "exit": 0,
         "passed": 1,
         "tests": 1
+      },
+      {
+        "command": "$LASER test action_order.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 0,
+        "tests": 1,
+        "test_report_version": 2,
+        "seed": "action_order",
+        "mutation_refused": true
       },
       {
         "command": "$LASER test message_space.lsrk --json --native-timeout-ms 3600000",
@@ -277,6 +321,16 @@
         "tests": 1
       },
       {
+        "command": "$LASER test slot_limit.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 0,
+        "tests": 1,
+        "test_report_version": 2,
+        "seed": "slot_limit",
+        "mutation_refused": true
+      },
+      {
         "command": "$LASER test uncommitted.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
@@ -304,6 +358,61 @@
         "tests": 1,
         "test_report_version": 2,
         "seed": "nonpersistent",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test font.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "passed": 4,
+        "tests": 4,
+        "test_report_version": 2
+      },
+      {
+        "command": "node $PLAN/oracle/wasm.js font.wasm --suite font.lsrk 4",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "passed": 4,
+        "tests": 4
+      },
+      {
+        "command": "$LASER test guard_calls.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 0,
+        "tests": 4,
+        "test_report_version": 2,
+        "seed": "guard_calls",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test named_alternative.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 4,
+        "test_report_version": 2,
+        "seed": "named_alternative",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test style_reply.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 0,
+        "tests": 4,
+        "test_report_version": 2,
+        "seed": "style_reply",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test missing_style.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 2,
+        "tests": 4,
+        "test_report_version": 2,
+        "seed": "missing_style",
         "mutation_refused": true
       },
       {
@@ -345,23 +454,133 @@
         "command": "$LASER test turns.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 0,
-        "passed": 85,
-        "tests": 85,
+        "passed": 93,
+        "tests": 93,
         "test_report_version": 2
       },
       {
-        "command": "node $PLAN/oracle/wasm.js turns.wasm --suite turns.lsrk 85",
+        "command": "node $PLAN/oracle/wasm.js turns.wasm --suite turns.lsrk 93",
         "cwd": "$BUILD",
         "exit": 0,
-        "passed": 85,
-        "tests": 85
+        "passed": 93,
+        "tests": 93
+      },
+      {
+        "command": "$LASER test mount_bit.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 92,
+        "tests": 93,
+        "test_report_version": 2,
+        "seed": "mount_bit",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test timer_bit.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 92,
+        "tests": 93,
+        "test_report_version": 2,
+        "seed": "timer_bit",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test both_tasks.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 92,
+        "tests": 93,
+        "test_report_version": 2,
+        "seed": "both_tasks",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test paginated.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 92,
+        "tests": 93,
+        "test_report_version": 2,
+        "seed": "paginated",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test region_callbacks.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 39,
+        "tests": 93,
+        "test_report_version": 2,
+        "seed": "region_callbacks",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test parent_width.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 92,
+        "tests": 93,
+        "test_report_version": 2,
+        "seed": "parent_width",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test parent_end.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 91,
+        "tests": 93,
+        "test_report_version": 2,
+        "seed": "parent_end",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test sample_max.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 92,
+        "tests": 93,
+        "test_report_version": 2,
+        "seed": "sample_max",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test sample_tie.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 92,
+        "tests": 93,
+        "test_report_version": 2,
+        "seed": "sample_tie",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test spend_boundary.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 91,
+        "tests": 93,
+        "test_report_version": 2,
+        "seed": "spend_boundary",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test render_either.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 41,
+        "tests": 93,
+        "test_report_version": 2,
+        "seed": "render_either",
+        "mutation_refused": true
       },
       {
         "command": "$LASER test text_limit.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 84,
-        "tests": 85,
+        "passed": 92,
+        "tests": 93,
         "test_report_version": 2,
         "seed": "text_limit",
         "mutation_refused": true
@@ -370,8 +589,8 @@
         "command": "$LASER test write_kind.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 84,
-        "tests": 85,
+        "passed": 92,
+        "tests": 93,
         "test_report_version": 2,
         "seed": "write_kind",
         "mutation_refused": true
@@ -380,8 +599,8 @@
         "command": "$LASER test mount.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 84,
-        "tests": 85,
+        "passed": 91,
+        "tests": 93,
         "test_report_version": 2,
         "seed": "mount",
         "mutation_refused": true
@@ -390,8 +609,8 @@
         "command": "$LASER test arity.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 9,
-        "tests": 85,
+        "passed": 17,
+        "tests": 93,
         "test_report_version": 2,
         "seed": "arity",
         "mutation_refused": true
@@ -400,8 +619,8 @@
         "command": "$LASER test region.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 77,
-        "tests": 85,
+        "passed": 84,
+        "tests": 93,
         "test_report_version": 2,
         "seed": "region",
         "mutation_refused": true
@@ -410,8 +629,8 @@
         "command": "$LASER test render.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 41,
-        "tests": 85,
+        "passed": 48,
+        "tests": 93,
         "test_report_version": 2,
         "seed": "render",
         "mutation_refused": true
@@ -420,8 +639,8 @@
         "command": "$LASER test spend.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 78,
-        "tests": 85,
+        "passed": 86,
+        "tests": 93,
         "test_report_version": 2,
         "seed": "spend",
         "mutation_refused": true
@@ -430,8 +649,8 @@
         "command": "$LASER test prepare.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 54,
-        "tests": 85,
+        "passed": 61,
+        "tests": 93,
         "test_report_version": 2,
         "seed": "prepare",
         "mutation_refused": true
@@ -440,8 +659,8 @@
         "command": "$LASER test effects.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 13,
-        "tests": 85,
+        "passed": 20,
+        "tests": 93,
         "test_report_version": 2,
         "seed": "effects",
         "mutation_refused": true
@@ -450,8 +669,8 @@
         "command": "$LASER test typed.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 81,
-        "tests": 85,
+        "passed": 89,
+        "tests": 93,
         "test_report_version": 2,
         "seed": "typed",
         "mutation_refused": true
@@ -460,8 +679,8 @@
         "command": "$LASER test sample.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 81,
-        "tests": 85,
+        "passed": 88,
+        "tests": 93,
         "test_report_version": 2,
         "seed": "sample",
         "mutation_refused": true
@@ -470,13 +689,51 @@
         "command": "$LASER test parent.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 1,
-        "passed": 84,
-        "tests": 85,
+        "passed": 92,
+        "tests": 93,
         "test_report_version": 2,
         "seed": "parent",
         "mutation_refused": true
       }
     ],
     "3": []
+  },
+  "base": {
+    "snapshot": "007",
+    "files": {
+      "vendor/base/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+      "vendor/base/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "vendor/base/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+      "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+      "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "vendor/base/libm/binary.lsrk": "bd91c260bb30e0abb27e8a892a40cfa0931a762e3779b4b9ef7a593418ed6144",
+      "vendor/base/libm/cube.lsrk": "b0dcd6984cf9c8d6a96d9b22198a676ba76404f12b74de3ed4a693b36986693c",
+      "vendor/base/libm/elementary.lsrk": "aa93d28e55523a3a98f04075c9ffcc24d0afdfced6d662c9d7de9b2bf6cfbce7",
+      "vendor/base/libm/fused.lsrk": "ac45d59cd5a49d1d02407f7f9c7d0b43be79c4203c8a1d91100c59a6c2f335de",
+      "vendor/base/libm/integral.lsrk": "7ccb5fd3de2311315ced634a72fb13065927b571d2387c868ba661c5d41a8caa",
+      "vendor/base/libm/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+      "vendor/base/libm/logarithm.lsrk": "e10efc62537b4dcd1dcff75daba64ef7c7e5b83f3bcff8fbae207a8031436df0",
+      "vendor/base/libm/power.lsrk": "7e96842d2aa9c56f4d76c47fcfb5cfa3dd773a37283bebbd60345f846441af41",
+      "vendor/base/libm/remainder.lsrk": "ca7e19ee403f832959c0e69dd432005350dd345b96b8745080f66a9565c45e6f",
+      "vendor/base/libm/roots.lsrk": "33f15f4b17fc806176494a2dc40c905723da370db325e027439c548f43a42876",
+      "vendor/base/libm/selection.lsrk": "21a0ae04f7717453bbeda9fcfb419152a50a994d80298061fd8445eb15e43b72",
+      "vendor/base/libm/single.lsrk": "0a2e65368135a83af9c547987be6bc90761ee61eac42ba2bb647ac5bac477a9a",
+      "vendor/base/libm/trig.lsrk": "0be6a8e77d534166b0d3e27d7a9d870d46d698223650bda6b66e6a350d446283",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/order.lsrk": "e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155",
+      "vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/vector.lsrk": "c34048a48be86b695fb114e2f7d3dc3f0c598147befe4b224f17a297e0092523",
+      "session_cases/vendor/engine/core-route/vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    }
+  },
+  "mutation_sweeps": {
+    "manifest_sha256": "6a0f1d88e211dddd501f2f0d92e84cc329444476d26e16c4c8ab24dbe9763018",
+    "attempted": 89,
+    "survived": 21
   }
 }
