@@ -60,7 +60,7 @@ comparison records, viewport, word and environment providers. The
 group's own production files are separate from all scaffolding.
 The Rust adapter uses 681 lines in bridge.rs, owner.rs and four
 include files. The Rust observer, fixed and generated examples and
-benchmark use 1317 lines. The Python harness uses 464 lines including
+benchmark use 1366 lines. The Python harness uses 471 lines including
 overlay.py with its inline Rust forwarding code. The K replay templates
 use 640 lines. The optional arithmetic check adds 114 Rust lines and
 16 Python lines. These counts exclude generated artifacts and the

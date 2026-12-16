@@ -57,8 +57,15 @@ pub fn parsed(s: &str) -> Option<Node> {
     parse::tree(s)
 }
 pub fn decision(s: &str) -> u64 {
+    reason(parse::parse(s))
+}
+pub fn owner_decision(s: &str, check_owner: bool) -> u64 {
+    let found = if check_owner { owner::substitutes(s) } else { parse::substitutes(s) };
+    reason(found.map(|yes| (!yes).then_some(())))
+}
+fn reason<T>(outcome: Result<Option<T>, Refused>) -> u64 {
     use parse::refusal::*;
-    match parse::parse(s) {
+    match outcome {
         Ok(Some(_)) => 0,
         Ok(None) => 64,
         Err(Refused::Env(e)) => 33 + e as u64,
@@ -203,6 +210,7 @@ pub fn snapshot(n: &Node) -> Option<f64> {
 pub fn mode(s: &str, mode: u32) -> Option<Vec<u8>> {
     let c = match mode {
         1 => parse::grid(s, false),
+        7 => parse::grid(s, true),
         2 => parse::font_length(s, StyleId::FontSize),
         6 => parse::font_length(s, StyleId::LineHeight),
         _ => return None,

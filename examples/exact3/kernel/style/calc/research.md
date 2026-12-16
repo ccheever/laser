@@ -237,3 +237,26 @@ See baseline.json for individual samples and commands.
 serde_core with “No space left on device (os error 28)”. Cargo
 returned 101. Cleaning the two finished benchmark targets with
 cargo clean freed the disposable outputs before retrying.
+
+[observed] The optional numerical retry passed after the cleanup.
+At seed 58121077 the current release returned a number for 944,056
+of a million expressions, matching Rust. A million binary32 narrowing
+decisions and a million literals also matched.
+
+[observed] The larger seed run compared 16 families, each on one
+million generated inputs. Both ordinary and canonical grid accepted
+63,157 cases from the generated expression grammar. Canonical grid
+checks author limits after reduction. It uses wire limits in the
+first pass. Both typed owner modes accepted 428,236 cases. A mixed
+stream of owner bindings and env declarations selected substitution
+473,630 times. Both the pure declaration check and the combined
+owner decision compare exact refusal ordinals, including the
+difference between a comparison refusal and an environment refusal.
+The 16 counts measure families. Some families share input strings.
+
+[observed] Local replacements for cssparser are tokens.lsrk,
+terms.lsrk, parse.lsrk and substitute.lsrk. The K-backed index
+uses index.lsrk in place of the two Rust maps. CSS number parsing
+and printing use the lead's unchanged vendor/num files and the
+same snapshot 007 as the parent. There is no new external package.
+The production check joins these files without harvesting Rust.

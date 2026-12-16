@@ -49,7 +49,7 @@ impl Gen {
 }
 fn main() {
     let mut g = Gen(497053);
-    let mut yes = [0; 14];
+    let mut yes = [0; 16];
     let n = 1_000_000;
     let mut b = vec![];
     let mut dst = vec![0; 128];
@@ -169,8 +169,8 @@ fn main() {
         }
     }
     expressions(n, &mut yes[4..]);
-    declarations(n, &mut yes[8..]);
-    admissions(n, &mut yes[13..]);
+    declarations(n, &mut yes[9..]);
+    admissions(n, &mut yes[15..]);
     println!("{n} {yes:?}");
 }
 
@@ -213,22 +213,41 @@ fn expressions(n: usize, totals: &mut [usize]) {
         };
         let rc = k::ks_calc_parse(s.as_bytes(), 5, true, true, &mut raw).unwrap();
         assert_eq!(rc as u32 as u64, q::decision(&s), "decision {i}: {s}");
-        for (index, mode) in [0, 1, 2, 6].into_iter().enumerate() {
-            let rc = k::ks_calc_parse(s.as_bytes(), mode, mode != 0, true, &mut raw).unwrap();
+        for (index, mode) in [0, 1, 2, 6, 7].into_iter().enumerate() {
+            // The canonical grid entry uses wire limits before reduction
+            // and then checks author limits on the reduced tree.
+            let canonical = mode == 7;
+            let parser = if canonical { 1 } else { mode };
+            let rc = k::ks_calc_parse(
+                s.as_bytes(),
+                parser,
+                mode != 0 && !canonical,
+                true,
+                &mut raw,
+            )
+            .unwrap();
+            assert_ne!(rc, u32::MAX as u64, "capacity {mode}, case {i}: {s}");
             let expected = if mode == 0 {
                 q::parsed(&s).map(|n| q::wire(&n))
             } else {
                 q::mode(&s, mode)
             };
-            assert_eq!(
-                rc >> 32 != 0,
-                expected.is_some(),
-                "mode {mode}, case {i}: {s}"
-            );
+            let mut count = 0;
+            if rc >> 32 != 0 {
+                count = k::ks_calc_simplify(&raw[..2 * (rc >> 32) as usize], &mut work, &mut tree)
+                    .unwrap();
+                assert!(
+                    count > 0 && count != u32::MAX,
+                    "reduce {mode}, case {i}: {s}"
+                );
+                if canonical
+                    && !k::ks_calc_limits(&tree[..2 * count as usize], &mut [0; 128]).unwrap()
+                {
+                    count = 0;
+                }
+            }
+            assert_eq!(count != 0, expected.is_some(), "mode {mode}, case {i}: {s}");
             if let Some(expected) = expected {
-                let count =
-                    k::ks_calc_simplify(&raw[..2 * (rc >> 32) as usize], &mut work, &mut tree)
-                        .unwrap();
                 let size =
                     k::ks_calc_write(&tree[..2 * count as usize], &mut work, &mut bytes).unwrap();
                 assert_eq!(
@@ -324,13 +343,35 @@ fn declarations(n: usize, totals: &mut [usize]) {
             _ => format!("env({name}, {part})"),
         };
         let b = arg.as_bytes();
-        let fallback = match k::ks_calc_fallback(b, true).unwrap() {
-            0 => Some(false),
-            64 => Some(true),
-            _ => None,
+        let fallback = k::ks_calc_fallback(b, true).unwrap();
+        assert_eq!(
+            fallback as u64,
+            q::owner_decision(&arg, false),
+            "fallback {i}: {arg:?}"
+        );
+        totals[2] += usize::from(fallback == 64);
+        // Mix typed bindings and plain declarations, preserving the
+        // original public refusal category on the early return path.
+        let text = if i % 2 == 0 { &s } else { &arg };
+        let rc = k::ks_calc_fallback(text.as_bytes(), true).unwrap();
+        let decision = match rc {
+            0 | 64 => {
+                let mut action = k::ks_calc_substitutes(rc == 64, false, false).unwrap();
+                if action == 2 {
+                    action =
+                        k::ks_calc_substitutes(false, true, owner(text, true).is_some()).unwrap();
+                }
+                assert!(action <= 1, "owner action {i}: {text:?}");
+                action * 64
+            }
+            error => error,
         };
-        assert_eq!(fallback, q::substitution(&arg).0, "fallback {i}: {arg:?}");
-        totals[2] += usize::from(fallback == Some(true));
+        assert_eq!(
+            decision as u64,
+            q::owner_decision(text, true),
+            "owner decision {i}: {text:?}"
+        );
+        totals[5] += usize::from(decision == 64);
         let rc = k::ks_calc_substitute(b, true, &[1, 1, 0, 0], &mut frames, &mut dst).unwrap();
         assert!(rc >> 32 <= 1, "substitute capacity {i}: {arg:?}");
         let actual =

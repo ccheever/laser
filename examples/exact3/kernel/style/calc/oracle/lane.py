@@ -117,13 +117,20 @@ def skips():
     seen = set(trace.read_text().splitlines())
     required = set(re.findall(r"(?:k|laser_style)::(ks_\w+)\(", "".join(
         (here/name).read_text() for name in ("bridge.rs","overlay.py","owner.rs","parse.inc","intern.inc","substitute.inc","wire.inc"))))
-    refused=[]
+    assert positive == (here/"vectors.txt").read_text()
+    outcomes = {}
     for name in sorted(seen):
-        r=subprocess.run([exe],env=dict(os.environ,KS_SKIP_K=name),capture_output=True,timeout=35)
-        if r.returncode or r.stdout.decode()!=positive:
-            refused.append(name)
-    c.stage["skipped_calls"]=refused
-    assert seen.union(required)==set(refused),sorted(seen.union(required)-set(refused))
+        trace.write_text("")
+        opts = dict(os.environ, KS_SKIP_K=name, KS_TRACE_PATH=str(trace))
+        r = subprocess.run([exe], env=opts, capture_output=True, timeout=35)
+        assert name in trace.read_text().splitlines(), name
+        outcomes[name] = dict(exit=r.returncode, output_changed=r.stdout != positive.encode())
+    refused = sorted(name for name, result in outcomes.items()
+                     if result["exit"] or result["output_changed"])
+    c.stage["skip_results"] = outcomes
+    c.stage["skipped_calls"] = refused
+    assert seen.union(required) == set(refused), sorted(seen.union(required)-set(refused))
+    print("skipped bindings refused", len(refused), flush=True)
 
 
 def timing(env):
