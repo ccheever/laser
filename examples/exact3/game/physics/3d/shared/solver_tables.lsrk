@@ -1,0 +1,76 @@
+// Compact columns in gathered body order. Endpoint and pose tables
+// grow together. Velocities and poses are updated independently.
+pub record P3VelocitySlot:
+	x: f32
+	y: f32
+	z: f32
+	wx: f32
+	wy: f32
+	wz: f32
+
+pub record P3PoseSlot:
+	x: f32
+	y: f32
+	z: f32
+	qx: f32
+	qy: f32
+	qz: f32
+	qw: f32
+
+pub fn p3_motion_append(edit velocities: Arena[P3VelocitySlot], edit poses: Arena[P3PoseSlot], velocity: P3VelocitySlot, pose: P3PoseSlot) -> bool:
+	requires velocities.len==poses.len
+	if not velocities.push(velocity): return false
+	if not poses.push(pose):
+		velocities.pop()
+		return false
+	return true
+
+pub fn p3_motion_velocity(edit velocities: Arena[P3VelocitySlot], index: u32, velocity: P3VelocitySlot) -> bool:
+	requires index<velocities.len
+	velocities[index]=velocity
+	return true
+
+pub fn p3_motion_pose(edit poses: Arena[P3PoseSlot], index: u32, pose: P3PoseSlot) -> bool:
+	requires index<poses.len
+	poses[index]=pose
+	return true
+
+// As in solver/order.lsrk, the sign bit is already flipped when
+// the order row is read from the comparison-key scratch buffer.
+pub record P3RowOrder:
+	island: u32
+	has_joint: u32
+	bucket: u32
+	low: u64
+	high: u64
+	parts: u64
+	joint: u64
+	source: u32
+
+fn p3_order_pair(words: Slice[u32], at: u32) -> u64:
+	return (as_u64(words[at])<<32)|as_u64(words[at+1])
+
+pub fn p3_order_append(edit order: Arena[P3RowOrder], words: Slice[u32], index: u32) -> bool:
+	if index>=words.len/12: return false
+	let start=index*12
+	let row=words[start+11]
+	if row>=words.len/12 or words[start+1]>1: return false
+	return order.push(P3RowOrder(island: words[start], has_joint: words[start+1], bucket: words[start+2]^0x80000000, low: p3_order_pair(words:, at: start+3), high: p3_order_pair(words:, at: start+5), parts: p3_order_pair(words:, at: start+7), joint: p3_order_pair(words:, at: start+9), source: row))
+
+// PcBatches owns colouring and retained-byte charges. Each range
+// returned by pc_batch_range addresses the same solve-order array.
+pub record P3BatchSpan:
+	start: u32
+	end: u32
+
+pub fn p3_batch_range_append(edit ranges: Arena[P3BatchSpan], span: u64, rows: u32) -> bool:
+	let start=as_u32(span>>32)
+	let end=as_u32(span&0xffffffff)
+	var next: u32=0
+	if ranges.len>0: next=ranges.at(ranges.len-1).end
+	if next!=start or end<=start or end>rows: return false
+	return ranges.push(P3BatchSpan(start:, end:))
+
+pub fn p3_batch_complete(ranges: Arena[P3BatchSpan], rows: u32) -> bool:
+	if ranges.len==0: return rows==0
+	return ranges.at(ranges.len-1).end==rows

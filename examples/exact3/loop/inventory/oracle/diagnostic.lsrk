@@ -1,0 +1,10 @@
+pub fn test_lo_inventory_format_error_guards() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,256]=fixed_new()
+	if lo_inventory_format_error(tag:4,file:b"",message:b"",display:b"",edit dst:b.as_mut_slice())!=0: return false
+	if lo_inventory_format_error(tag:1,file:b"\xff",message:b"",display:b"",edit dst:b.as_mut_slice())!=0: return false
+	if lo_inventory_format_error(tag:1,file:b"",message:b"\xff",display:b"",edit dst:b.as_mut_slice())!=0: return false
+	if lo_inventory_format_error(tag:1,file:b"",message:b"",display:b"\xff",edit dst:b.as_mut_slice())!=0: return false
+	let a=lo_inventory_format_error(tag:1,file:b"",message:b"unknown field ",display:b" \n",edit dst:b.as_mut_slice())
+	let c=lo_inventory_format_error(tag:1,file:b"",message:b"unknown variant ",display:b"",edit dst:b.as_mut_slice())
+	return a==c and a>100 and b[15]==10

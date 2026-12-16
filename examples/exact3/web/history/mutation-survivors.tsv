@@ -1,6 +1,45 @@
 file	line	was	became	reason
 settings_shape.lsrk	115	tag>=6	true	The extra push is a leaf of kind 2 or 8. The ABI already checks that leaves have zero children and end at p+5. The frame pops immediately with no required fields and cannot reach the eight-frame bound.
-tab_keys.lsrk	75	<	<=	A walk of count parent edges already reaches zero or revisits an ancestor. An additional iteration breaks at zero or repeats an idempotent mark. The walk has no other output.
+tab_keys.lsrk	81	<	<=	A walk of count parent edges already reaches zero or revisits an ancestor. An additional iteration breaks at zero or repeats an idempotent mark. The walk has no other output.
 route_split_cold.lsrk	24	<	<=	base_display writes at least one byte on success for every f64 including zero and nonfinite values. Output exhaustion is negative. There is no zero return.
 route_split.lsrk	44	<	<=	Only the equal-width case changes the branch. The assigned integer already equals min_px and no other state is changed.
 route_split.lsrk	55	n<0	false	Route spans are already validated. Only capacity failure (-1) reaches this guard. At u32::MAX the following base_padded cannot fit 16 bytes in any u32-sized destination and returns -1 before writing. The intervening hash is pure.
+wide.lsrk	10	k<0	false	Unreachable. web_history_part refuses dst.len<8 before any wide call, so both header words fit. script_parts calls progress with size 0, where a failed word gives k=-1 and k+size is the same -1.
+wide.lsrk	10	<	<=	k is the header end (8) or -1. It is never 0.
+wide.lsrk	30	used<marker.len	false	Unreachable. A part that is not the last has at least 32 bytes, and its valid prefix loses at most 3 bytes to a cut scalar, so used>=29>19.
+wide.lsrk	30	<	<=	Unreachable for the same reason. used>=29, never 19.
+wide.lsrk	32	>	>=	s is the validated prefix, so s[0] is never a continuation byte and the loop stops at 0 either way.
+wide.lsrk	34	<	<=	n is at least the 8-byte header or negative. It is never 0.
+wide.lsrk	50	<	<=	n is at least the 8-byte header or negative. It is never 0.
+wide.lsrk	58	as_u64(i)>=6*as_u64(s.len)+2	false	Scratch sizing only. Without the bound the quote buffer takes dst.len bytes instead of at most 6*len+2. base_quote writes the same bytes and returns the same length.
+wide.lsrk	58	>=	>	Scratch sizing only. The buffer gains one unused byte.
+wide.lsrk	64	<	<=	n is at least the 8-byte header or negative. It is never 0.
+wide.lsrk	71	<	<=	The escaped piece is never empty. A first part keeps its opening quote, a last part its closing quote, and any other part has at least 29 valid bytes.
+wide.lsrk	74	<	<=	n is at least the 8-byte header or negative. It is never 0.
+web_keep.lsrk	41	false	true	Unreachable. The scratch arena starts at size 0 with no budget, so push fails only when the allocator itself fails. No input selects that branch.
+web_keep.lsrk	59	prefix<0	false	A negative prefix is -1 from a short destination. The final web_history_add receives it as pos and returns it unchanged, after replacements that only fill scratch arenas.
+web_keep.lsrk	59	<	<=	web_web_keep_emit always writes its constant prefix, so a successful prefix is never 0.
+bytes.lsrk	41	s.len>view.len	false	A shortcut only. Without it the scratch buffer is sized from view.len, base_quote cannot fit the quoted text (at least s.len+2 bytes), and line 50 returns the same -1.
+bytes.lsrk	41	>	>=	When s.len equals view.len the quoted text (s.len+2 bytes or more) cannot fit either, so the early -1 equals the later one.
+bytes.lsrk	45	as_u64(i)>=maxlen	false	Scratch sizing only. The quote buffer takes view.len bytes instead of at most 6*len+2. base_quote writes the same bytes and returns the same length.
+bytes.lsrk	45	>=	>	Scratch sizing only. The buffer gains one unused byte.
+bytes.lsrk	48	true	true	kmutate replaced the literal condition true with true. The program is unchanged.
+bytes.lsrk	100	false	true	Unreachable. The scratch arena starts at size 0 with no budget, so push fails only when the allocator itself fails.
+bytes.lsrk	109	<	<=	At start==s.len the extra pass finds an empty line, appends nothing and breaks at edge==s.len.
+bytes.lsrk	114	stop>start and s[stop-1]<=32	false	Every text given to web_history_lines is assembled from K string constants (route_kept.lsrk lines 40-55 and 100-116, route_split.lsrk 120-181). In no selection of arms does a line end in a byte <=32 before its newline, so there is nothing to trim at the end.
+bytes.lsrk	114	<=	<	Same constants. No line ends in a space, so the two comparisons agree on every byte the loop sees.
+bytes.lsrk	117	edge==s.len	false	Without the break, start becomes s.len+1 and the while test ends the loop with the same output.
+route_instances.lsrk	11	>	>=	The needle is validated UTF-8, so s[0] is never a continuation byte and the loop stops at 0 either way.
+route_instances.lsrk	39	<	<=	The cursor only bounds the scan. Skipping one byte past the end ends both loops, and the output is taken from start, which this branch does not move.
+bytes.lsrk	38	<	<=	base_quote writes both quotation marks on success, so it returns -1, -2 or at least 2 and never 0.
+bytes.lsrk	50	<	<=	base_quote writes both quotation marks on success, so it returns -1, -2 or at least 2 and never 0.
+bytes.lsrk	53	<	<=	The escaper copies a quoted JSON string of at least two bytes, so it returns -1 or at least 2 and never 0.
+bytes.lsrk	57	>=	>	At at==m.len the second test m.len-at<2 is already true, so both forms return false there; beyond m.len both refuse.
+route_window.lsrk	130	size<0	false	The route words were validated by web_history_routes before the call and the digest buffer holds the 16 hex bytes, so the hash fails only if the arena cannot grow.
+route_window.lsrk	130	<	<=	web_window_hash returns -1, -2, -3 or 16 and never 0.
+route_window.lsrk	133	false	true	The resizable flag is read only in the stride-5 branch; the policy map uses stride 2 and continues before that branch.
+route_window.lsrk	135	false	true	The resizable flag is read only in the stride-5 branch; the identity-query map uses stride 7 and takes the other branch.
+tab_keys.lsrk	46	m.len%3!=0	false	web_tab_select pushes exactly three words per family row or returns -1, so the arena length is always a multiple of three.
+tab_keys.lsrk	89	true	false	The caller discards the result of web_history_mark (let _=), so its return value has no effect.
+tab_keys.lsrk	53	>	>=	The surviving site is the mask or key bound, not the parent bound that test_web_tab_select_9500 refuses. web_tab_select builds the mask from the bits 1, 2 and 4 and the key flag as 0 or 1, so neither bound can hold.
+tab_keys.lsrk	53	or	and	The surviving site is the mask or key bound, not the parent bound that test_web_tab_select_9500 refuses. web_tab_select builds the mask from the bits 1, 2 and 4 and the key flag as 0 or 1, so neither bound can hold.

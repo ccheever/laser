@@ -79,3 +79,13 @@ pub fn apple_canvas_post(verdict: u32) -> u32:
 @export_abi
 pub fn apple_canvas_wrap(mode: u32) -> bool:
 	return mode!=1 and mode!=2
+
+// Return bits for success, ran, settle and record, respectively.
+// Wire verdicts extend the post codes with Accepted, Idle and CommitRefused.
+@export_abi
+pub fn apple_canvas_run_native(verdict: u32) -> u32:
+	if verdict==4: return 15
+	if verdict==5: return 9
+	if verdict==6: return 12
+	if verdict==0 or verdict==2 or verdict==3: return 1
+	return 8

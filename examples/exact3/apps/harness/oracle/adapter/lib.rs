@@ -1,5 +1,5 @@
 mod limits;
-use limits::width;
+use limits::{grow, width};
 mod k {
     include!(env!("APP_BINDINGS"));
 }
@@ -99,7 +99,7 @@ pub fn markdown_to_blocks(s: &str) -> Vec<Block> {
             let n =
                 k::ha_blocks(tag, label.as_bytes(), body.as_bytes(), &mut b).unwrap();
             if n == 0 {
-                b.resize(width(b.len() * 2) as usize, 0);
+                b.resize(grow(b.len()) as usize, 0);
                 continue;
             }
             result.extend_from_slice(&b[1..n as usize - 1]);
@@ -133,6 +133,36 @@ struct Store {
     bytes: Vec<u8>,
     queue: Vec<u8>,
     toast: Vec<u8>,
+}
+impl Store {
+    // The loans for one K call: what the session holds (header and entry
+    // rows, log bytes, toast and queue bytes, as K counts them) plus room
+    // for this call that doubles only while K refuses for want of it. The
+    // session keeps nothing else, so its memory follows what it holds, not
+    // how many calls it has seen (audit F5).
+    fn lend(&self, cap: usize, extra: usize) -> Store {
+        let keep = |v: &[u8], used: u32, room: usize| {
+            let used = (used as usize).min(v.len());
+            let mut x = Vec::with_capacity(used + room);
+            x.extend_from_slice(&v[..used]);
+            x.resize(width((used + room).min(u32::MAX as usize)) as usize, 0);
+            x
+        };
+        let rows = (24 + 6 * self.m[1] as usize).min(self.m.len());
+        let words = (rows.max(30) + 12 * cap).min(u32::MAX as usize);
+        let mut m = Vec::with_capacity(words);
+        m.extend_from_slice(&self.m[..rows]);
+        m.resize(width(words) as usize, 0);
+        Store {
+            m,
+            bytes: keep(&self.bytes, self.m[0], cap.saturating_mul(4096 + extra)),
+            queue: keep(&self.queue, self.m[18], cap.saturating_mul(512)),
+            toast: keep(&self.toast, self.m[15], cap.saturating_mul(512 + extra)),
+        }
+    }
+    fn held(&self) -> usize {
+        4 * self.m.capacity() + self.bytes.capacity() + self.queue.capacity() + self.toast.capacity()
+    }
 }
 struct Session {
     store: Store,
@@ -181,7 +211,7 @@ impl Session {
             if n > 0 {
                 return read(&mut &b[..n as usize]);
             }
-            b.resize(width(b.len() * 2) as usize, 0)
+            b.resize(grow(b.len()) as usize, 0)
         }
     }
     fn advance(&mut self, printed: &str, seq: i64, kind: &str, a: &str, arg: &str, notice: bool) {
@@ -194,11 +224,7 @@ impl Session {
         };
         let mut cap = 1;
         let mut next = loop {
-            let mut v = self.store.clone();
-            v.m.resize(width(v.m.len() * cap) as usize, 0);
-            v.bytes.resize(width(v.bytes.len() * cap) as usize, 0);
-            v.toast.resize(width(v.toast.len() * cap) as usize, 0);
-            v.queue.resize(width(v.queue.len() * cap) as usize, 0);
+            let mut v = self.store.lend(cap, s.len() + arg.len() + printed.len());
             if k::ha_session(
                 &mut v.m,
                 &mut v.bytes,
@@ -216,6 +242,7 @@ impl Session {
             {
                 break v;
             }
+            assert!(cap < 1 << 32, "K refused the largest session loans");
             cap *= 2
         };
         if next.m[16] != 0 {
@@ -240,12 +267,7 @@ impl Session {
             // bytes. Retry the completion with larger loans, as above.
             let mut cap = 1;
             next = loop {
-                let mut v = next.clone();
-                v.m.resize(width(v.m.len() * cap) as usize, 0);
-                v.bytes
-                    .resize(width(v.bytes.len() * cap + msg.len() + 64) as usize, 0);
-                v.toast
-                    .resize(width(v.toast.len() * cap + msg.len() + 64) as usize, 0);
+                let mut v = next.lend(cap, msg.len());
                 if k::ha_complete(
                     &mut v.m,
                     &mut v.bytes,
@@ -259,6 +281,8 @@ impl Session {
                 {
                     break v;
                 }
+                // Past 2^32 every loan is already u32::MAX long.
+                assert!(cap < 1 << 32, "K refused the largest session loans");
                 cap *= 2
             };
         }
@@ -322,7 +346,7 @@ impl HarnessData {
             loop {
                 let n = k::ha_models(&s.store.m, &mut b).unwrap();
                 if n == 0 {
-                    b.resize(width(b.len() * 2) as usize, 0);
+                    b.resize(grow(b.len()) as usize, 0);
                     continue;
                 }
                 let Value::List(entries) = read(&mut &b[..n as usize]) else {
@@ -356,5 +380,32 @@ impl CallHandler for HarnessData {
     }
     fn poll_changed(&mut self) -> bool {
         self.access(1, |s| k::ha_poll(&mut s.store.m).unwrap())
+    }
+}
+#[cfg(test)]
+mod loans {
+    use super::*;
+    // Audit F5: after many host completions the session must hold what Rust's
+    // SessionState holds here (one entry and one toast), not loans that grew
+    // with each completion. 4,096 key removals, each a host write and a K
+    // completion, must leave the loans no larger than after 16.
+    #[test]
+    fn session_loans_stay_bounded() {
+        let dir = std::env::temp_dir().join(format!("harness-loans-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut h = HarnessData::new(Options { config_dir: Some(dir.clone()), cwd: "/w".into() });
+        let mut held = vec![];
+        for seq in 1..=4096 {
+            let args = ["inline", "", ""].map(Value::str).into_iter()
+                .chain([Value::Number(seq as f64)])
+                .chain(["setKey", "openai", ""].map(Value::str))
+                .collect::<Vec<_>>();
+            h.call("session", &args).unwrap();
+            if seq == 16 || seq == 4096 {
+                held.push(h.inner.lock().unwrap().store.held());
+            }
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(held[1] <= held[0], "session loans grew from {} to {} bytes", held[0], held[1]);
     }
 }

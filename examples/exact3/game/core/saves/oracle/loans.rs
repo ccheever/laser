@@ -16,6 +16,8 @@ fn names(r: &mut Rng) -> (Vec<&'static str>, Vec<k::GcSavesName>, Vec<u8>) {
 }
 
 pub fn compare() {
+    fragments();
+    shared();
     providers();
     staging();
     descriptions();
@@ -398,4 +400,155 @@ fn providers() {
     for (name,ok) in ["scalar_bytes","scalar","registered","members","events"].into_iter().zip(counts) {
         println!("{name} 1000000 {ok} {}",1_000_000-ok);
     }
+}
+
+fn shared() {
+    use exact_game_core::data::{Reader,Shape,Wire,Writer};
+    let mut r=Rng(super::SEED+7);
+    let mut hits=[0;7];
+    for _ in 0..1_000_000 {
+        let seed=r.0;
+        let mut ids=[1,2,3,4,5,6];
+        for i in 1..6 {ids.swap(i,r.pick((i+1) as u32) as usize);}
+        let mut values=[0;6];
+        for x in &mut values {*x=r.next();}
+        let mut expected=Writer::new();
+        for (i,key) in [(1,"a"),(2,"b"),(5,"double"),(6,"tally")] {
+            expected.str(key);
+            expected.bytes(&values[ids.iter().position(|&b|b==i).unwrap()].to_le_bytes());
+        }
+        let mut dst=[0;77];
+        let room=if r.pick(4)==0 {r.pick(77) as usize} else {77};
+        let n=k::gc_saves_hooks(&ids,&values,&mut dst[..room]).unwrap();
+        if room==77 {
+            assert_eq!(n,77,"{seed}");
+            assert_eq!(&dst[..],expected.as_bytes(),"{seed}");
+            hits[0]+=1;
+        } else {assert_eq!(n,u32::MAX,"{seed}");}
+
+        let slot=r.pick(6);
+        let b=ids[slot as usize];
+        let mut bytes=[0;9];
+        bytes[..8].copy_from_slice(&r.next().to_le_bytes());
+        let size=match r.pick(4) {0=>0,1=>8,_=>r.pick(10) as usize};
+        let raw=&bytes[..size];
+        let mut reader=Reader::new(raw);
+        let saved=if b==3 || b==4 {Ok(0)} else {reader.u64()};
+        let result=saved.and_then(|v|reader.finish().map(|_|v));
+        let got=k::gc_saves_loaded(&ids,slot,raw).unwrap();
+        let wanted=match result {
+            Ok(x)=>{hits[1]+=1;(0,size as u32,x)},
+            Err(super::DecodeError::End{at})=>(1,at as u32,0),
+            Err(super::DecodeError::Invalid{at,..})=>(2,at as u32,0),
+            _=>unreachable!(),
+        };
+        assert_eq!((got.status,got.at,got.word),wanted,"{seed}");
+        let frozen=r.pick(2)==1;
+        let tick=r.next();
+        let seen=k::gc_saves_observe(&ids,slot,frozen,tick).unwrap();
+        let want=if frozen && b==4 {hits[2]+=1;(0,1,tick)} else {(3,0,0)};
+        assert_eq!((seen.status,seen.at,seen.word),want,"{seed}");
+
+        let tag=r.pick(4)+1;
+        let stride=[0,1,1,4,8][tag as usize];
+        let rows=if frozen {512} else {64};
+        let mut frame=Writer::new();
+        frame.u32(1);
+        frame.u32(r.pick(2048));
+        frame.u32(1);
+        frame.raw(&bytes[..stride]);
+        let valid=tag!=2 || bytes[0]<2;
+        let mut out=[0;20];
+        let raw=frame.as_bytes();
+        let accepted=k::gc_saves_column(seed,rows,tag,raw,&mut out[..raw.len()]).unwrap();
+        assert_eq!(accepted,valid,"{seed}");
+        if accepted {hits[3]+=1;assert_eq!(raw,&out[..raw.len()],"{seed}");}
+
+        let mut old=Writer::new();
+        let mut now=Writer::new();
+        let field=r.pick(256);
+        let other=if r.pick(3)==0 {field+1} else {field};
+        for (w,f) in [(&mut old,field),(&mut now,other)] {
+            w.u8(15); w.u64(seed); w.u32(1); w.u32(f); w.u8([0,1,0,3,4][tag as usize]);
+        }
+        let a=Shape::decode(&mut Reader::new(old.as_bytes())).unwrap();
+        let c=Shape::decode(&mut Reader::new(now.as_bytes())).unwrap();
+        let mut wire=Wire::default();
+        let mut plan=[0;2];
+        let p=k::gc_saves_wire(seed,old.as_bytes(),now.as_bytes(),&[],&[],&[],&mut plan).unwrap();
+        match a.evolved(&c,seed,&mut wire) {
+            Ok(())=>{hits[4]+=1;assert_eq!((p.code,p.planned),(0,0),"{seed}");}
+            Err(super::DecodeError::UnknownField{ty,tag})=>assert_eq!((p.code,p.ty,p.tag),(3,ty,tag),"{seed}"),
+            _=>unreachable!(),
+        }
+        let mut candidate=[0;8];
+        let n=k::gc_saves_convert(old.as_bytes(),now.as_bytes(),&[],&bytes[..stride],&mut candidate).unwrap();
+        let mut canonical=Writer::new();
+        let status=a.convert(&c,&mut Reader::new(&bytes[..stride]),&[],
+            &mut exact_game_core::data::Bytes::Write(&mut canonical),&mut Vec::new());
+        assert_eq!(n!=u32::MAX,status.is_ok(),"convert {seed}");
+        if status.is_ok() {
+            hits[6]+=1;
+            assert_eq!(&candidate[..n as usize],canonical.as_bytes(),"convert {seed}");
+        }
+        let raw=&bytes[..stride];
+        let status=k::gc_saves_typed(old.as_bytes(),raw,&mut out[..stride]).unwrap();
+        let mut src=Reader::new(raw);
+        let mut canonical=Writer::new();
+        let expected=match tag {
+            1=>src.u8().map(|x|canonical.u8(x)),
+            2=>src.bool().map(|x|canonical.bool(x)),
+            3=>src.u32().map(|x|canonical.u32(x)),
+            _=>src.u64().map(|x|canonical.u64(x)),
+        };
+        assert_eq!(status,if expected.is_ok() {0} else {2},"{seed}");
+        if status==0 {hits[5]+=1;assert_eq!(&out[..stride],canonical.as_bytes(),"{seed}");}
+    }
+    for (name,ok) in ["hooks","loaded","observe","column","wire","typed","convert"].into_iter().zip(hits) {
+        println!("{name} 1000000 {ok} {}",1_000_000-ok);
+    }
+}
+
+fn fragments() {
+    use exact_game_core::data::{DecodeError::*,refusal::{Argument,Refusal}};
+    let mut r=Rng(super::SEED+8);
+    let mut ok=0;
+    for _ in 0..1_000_000 {
+        let seed=r.0;
+        let error=r.pick(8);
+        let at=r.next() as u32;
+        let why=r.next() as u32;
+        let tag=r.next() as u32;
+        let ty=r.next();
+        let short=r.pick(5)==0;
+        let mut dst=[0;256];
+        let size=if short {1} else {256};
+        let what="a named value";
+        let args=[k::GcSavesDetail{tag:1,bits:ty,first:0,size:0},
+                  k::GcSavesDetail{tag:3,bits:0,first:0,size:what.len() as u32}];
+        let f=k::gc_saves_fragment(3,error,at,why,tag,ty,b"E0492",what.as_bytes(),b"load",
+            &args,what.as_bytes(),&mut dst[..size]).unwrap();
+        if short {assert!(f.status>1 && f.status!=u32::MAX,"{seed}");continue}
+        assert_eq!((f.status,f.site,f.depth),(0,3,4),"{seed}");
+        assert_eq!(&dst[f.path as usize..][..4],b"load");
+        let text=match error {
+            0=>{
+                let mut receipt=vec![];
+                let expected=Refusal{code:"E0492",arguments:vec![Argument::Unsigned(ty),Argument::Text(what)]};
+                expected.write(|bytes|{receipt.extend_from_slice(bytes); Ok::<_,()>(())}).unwrap();
+                assert_eq!(&dst[f.receipt as usize..][..f.length as usize],&receipt[1..],"{seed}");
+                what.to_owned()
+            }
+            1=>End{at:at as usize}.to_string(),
+            2=>Invalid{at:at as usize,what}.to_string(),
+            3=>UnknownField{ty,tag}.to_string(),
+            4=>MissingField{ty,tag}.to_string(),
+            5=>UnknownVariant{ty,tag}.to_string(),
+            6=>TooLong{capacity:at as usize,len:why as usize}.to_string(),
+            _=>Reshaped{ty}.to_string(),
+        };
+        assert_eq!(&dst[f.text as usize..][..f.size as usize],text.as_bytes(),"{seed}");
+        ok+=1;
+    }
+    println!("fragment 1000000 {ok} {}",1_000_000-ok);
 }

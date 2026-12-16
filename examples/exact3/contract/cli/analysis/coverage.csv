@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/build_advice.rs,237,src,untouched,0,,analysis
-contract/cli/src/collection.rs,127,src,untouched,0,,analysis
-contract/cli/src/lowered.rs,898,src,untouched,0,,analysis
-contract/cli/src/termination.rs,302,src,untouched,0,,analysis
-contract/cli/tests/collection_checks.rs,231,test,untouched,0,,analysis
-contract/cli/tests/collection_port.rs,178,test,untouched,0,,analysis
-contract/cli/tests/it/collection_bounds.rs,364,test,untouched,0,,analysis
-contract/cli/tests/ported.rs,384,test,untouched,0,,analysis
-contract/cli/tests/termination_coverage.rs,594,test,untouched,0,,analysis
+contract/cli/src/build_advice.rs,236,src,partial,2,analysis/build_advice.lsrk,Advice pass selection and stable warning publication. Rust materializes findings and diagnostics.
+contract/cli/src/collection.rs,126,src,partial,2,analysis/collection.lsrk,Publication selection and result store and exact refusal. Rust provides compilation and owns external payloads.
+contract/cli/src/lowered.rs,897,src,partial,2,analysis/lowered.lsrk,Pass choices and view order. Rust still materializes diagnostics and plan updates.
+contract/cli/src/termination.rs,301,src,partial,2,analysis/termination.lsrk analysis/placement.lsrk,Bounds aggregation and retry ordering. Check and entry walk remain Rust.
+contract/cli/tests/collection_checks.rs,230,test,replayed,0,analysis/oracle/adapter/install.py analysis/collection.lsrk analysis/lowered.lsrk,All 3 cases reached K and passed. Whole-suite gate failed.
+contract/cli/tests/collection_port.rs,177,test,replayed,0,analysis/oracle/adapter/install.py analysis/collection.lsrk analysis/lowered.lsrk,All 5 cases reached K and passed. Whole-suite gate failed.
+contract/cli/tests/it/collection_bounds.rs,363,test,replayed,0,analysis/oracle/adapter/install.py analysis/lowered.lsrk,All 14 cases reached K and passed. Whole-suite gate failed.
+contract/cli/tests/ported.rs,383,test,replayed,0,analysis/oracle/adapter/install.py analysis/collection.lsrk analysis/lowered.lsrk,All 9 reached K. Same 2 plan-byte failures as stock. Whole-suite gate failed.
+contract/cli/tests/termination_coverage.rs,593,test,replayed,0,analysis/oracle/adapter/install.py analysis/termination.lsrk analysis/placement.lsrk analysis/lowered.lsrk,All 12 cases reached K and passed. Whole-suite gate failed.

@@ -23,7 +23,7 @@ def cases(s,r,target,run):
 
 def check(s,r,target,run,test,e,laser):
     tests=cases(s,r,target,run)
-    base=Path('vendor/base/006/text.lsrk').read_text()
+    base=Path('vendor/base/007/text.lsrk').read_text()
     glyph=Path("glyph.lsrk").read_text()
     src=base+"\n"+glyph
     k=s/"exgl.lsrk"

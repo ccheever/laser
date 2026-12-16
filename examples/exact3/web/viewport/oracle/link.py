@@ -26,16 +26,16 @@ def install(work,root,capture):
         out.parent.mkdir(parents=True,exist_ok=True)
         if not out.exists() or out.read_text()!=code: out.write_text(code)
     def src(name): return (original/'src'/name).read_text()
-    bridge=read('bridge.rs')+read('facts.rs')
+    bridge=read('bridge.rs')+read('parts.rs')+read('facts.rs')
     if capture: bridge=bridge.replace('    // TRACE',read('trace.rs'))
-    else: bridge=bridge.replace(', oracle:impl FnOnce()->Result<String,String>','')
+    else: bridge=bridge.replace(', oracle:impl FnOnce()->Result<String,String>','').replace('&[],oracle)','&[])')
     if not capture:
         from dependencies import analysis_module
         analysis_module(write)
         bridge=bridge.replace('viewport_reads::{Reads,Constant}', 'viewport_reads::Constant')
         bridge+='\npub mod analysis;\npub use analysis::viewport_reads::Reads;\n'
-    shape=Path('oracle/vendor/web/shapes/bridge.rs').read_text()
-    write('src/vp/shape.rs','use super::k::producers as k;\n'+shape[shape.index('pub fn emit'):])
+    shape=Path('../shapes/oracle/adapter/bridge.rs').read_text()
+    write('src/vp/shape.rs','use super::k::producers as k;\n'+shape[shape.index('fn indirect('):])
     bridge+='\npub mod shape;\n'
     if not capture:
         timers=Path('../timers/oracle/adapter')
@@ -104,7 +104,7 @@ def install(work,root,capture):
     if not capture:
         code=code[:code.index('    pub(super) fn named')]+'''
     pub(super) fn named(name:&str)->Option<Self>{
-        Self::ALL.get(usize::try_from(vp::k::web_viewport_field(name.as_bytes()).unwrap()).ok()?).copied()
+        Self::ALL.get(usize::try_from(vp::field(name)).ok()?).copied()
     }
 }
 '''

@@ -13,8 +13,12 @@ fn la_txn_sample_row(edit m: Slice[u64], edit h: Slice[u64]) -> bool:
 	m[38]=1
 	m[39]=2
 	m[40]=4
-	var data: FixedArray[u32, 10]=fixed_new()
-	return la_tree_prepare_fields(edit m:, edit h:, index: 0, generation: 3, data: data.as_slice(), text: b"x", version: 19)
+	var data: FixedArray[u32, 14]=fixed_new()
+	data[10]=34
+	data[11]=2
+	data[12]=2
+	data[13]=4
+	return la_tree_prepare_fields(edit m:, edit h:, index: 0, generation: 3, data: data.as_slice(), text: b"x", version: 19, epoch: 11, style_epoch: 5)
 
 pub fn test_la_txn_discard_fields() -> bool:
 	facets fuel

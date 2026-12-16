@@ -8,4 +8,10 @@ case "${1:-}" in
   build|replay) ;;
   *) export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?set RUST_TREE}}" ;;
 esac
+if [ "$#" -eq 0 ]; then
+  python3 -B oracle/check.py differential
+  python3 -B oracle/check.py probes
+  python3 -B oracle/check.py integration
+  exec python3 -B oracle/results.py
+fi
 exec python3 -B oracle/check.py "$@"

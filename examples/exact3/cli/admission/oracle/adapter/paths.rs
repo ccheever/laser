@@ -49,35 +49,3 @@ pub(super) fn rel_display(cwd: &Path, file: &str) -> String {
         }
     }
 }
-
-fn span_to_range(
-    cwd: &Path,
-    sources: &BTreeMap<&Path, &str>,
-    file: &Path,
-    span: contract_syntax::Span,
-) -> Option<(String, Range)> {
-    let source = sources.get(file)?;
-    let mut bytes = [0; 16];
-    let n = k::xcli_admit_span(
-        source.as_bytes(),
-        span.line,
-        span.col,
-        span.end_col,
-        &mut bytes,
-    )
-    .unwrap();
-    if n == 0 {
-        return None;
-    }
-    assert_eq!(n, 16);
-    let mut r = Reader(&bytes);
-    let label = rel_display(cwd, &file.to_string_lossy());
-    let range = Range {
-        file: label.clone(),
-        start: r.num(),
-        end: r.num(),
-        line: r.num(),
-        column: r.num(),
-    };
-    Some((label, range))
-}

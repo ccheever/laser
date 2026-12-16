@@ -12,7 +12,7 @@ def suite(row):
         "types":"path", "wasm_runtime":"velocity",
         "color_css":"color", "animation_schedule":"animation", "engine_index":"engine",
         "engine_first_frame":"engine_clock", "engine_schedule":"engine_clock",
-        "engine_timeline":"engine_animate", "engine_path":"engine_played",
+        "engine_timeline":"engine_animate", "timeline_rows":"engine_animate", "clock_rows":"engine_clock", "engine_path":"engine_played",
         "gesture_mod":"gesture_types", "gesture_arena_step":"gesture_arena_mod",
         "gesture_reorder_a11y":"gesture_reorder_mod", "gesture_reorder_helpers":"gesture_reorder_mod",
     }
@@ -26,6 +26,8 @@ def isolate(case):
     parts=[]
     functions={}
     for path in Path("join").read_text().splitlines()+["replay"]:
+        if path.startswith("shared/") and "test_motion_"+Path(path).stem+"(" not in case:
+            continue
         code=case if path=="replay" else Path(path).read_text()
         starts=list(re.finditer(r"^(?:@export_abi\n)?(?:pub )?(fn|const|record|sum) (\w+)",code,re.M))
         parts.append((path,None,code[:starts[0].start()]))

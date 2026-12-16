@@ -5,6 +5,7 @@ from workspace import method
 def install(src):
     from runpy import run_path
     tree=Path(__file__).resolve().parents[3]/"tree/oracle/adapter"
+    stock=(src/"style/undo.rs").read_text()
     run_path(str(tree/"directory.py"))["install"](src,tree,method)
     run_path(str(tree/"holds.py"))["install"](src,tree)
     # Keep the producer's live typed views and writes. Replace its
@@ -15,7 +16,7 @@ def install(src):
     s=s[:s.index("    fn capture_fields(")]+s[s.index("    fn unlink_field("):]
     s=s.replace("        self.detach_views(k);", """        self.directory[24+k.index as usize*56+18]=self.node(k).children.len() as u64;
         self.detach_views(k);""")
-    path.write_text(s.replace("tree_k::","txn_k::"))
+    path.write_text(s.replace("tree_k::","txn_k::").replace("tree_count(i+1)","u32::try_from(i+1).unwrap()"))
     path=src/"style/state.rs"
     path.write_text(path.read_text().replace("self.free);","self.free_keys());"))
     with (src/"style/order.rs").open("a") as f:
@@ -31,16 +32,35 @@ impl Ordinal {
 }
 """)
     path=src/"style/undo.rs"
-    s=path.read_text().split("pub(crate) struct NodeFieldsSnapshot {")[0]
+    # directory.py also installs a standalone removal adapter. Keep
+    # the transaction producer and its own K journal for this suffix.
+    marker="    pub(crate) fn remove_one_capturing("
+    s=path.read_text().split(marker)[0]+stock[stock.index(marker):stock.index("pub(crate) struct NodeFieldsSnapshot {")]
+    s=s.replace("        self.free.push(k.index);\n","")
+    s=s.replace("fn snapshot_fields(&mut self, k: NodeKey)", "fn snapshot_fields(&mut self, k: NodeKey, transaction:u64, ordinal:u64)")
     s=method(s,"snapshot_fields",body="""
         self.journal_leaves();
-        let member = self.leaves.as_mut().is_some_and(|table| table.save(k));
-        self.txn_row(k, member, true);
-        let mut ticket = [txn_k::LaFieldSave::default()];
-        assert!(txn_k::la_txn_capture_fields(&self.directory, &mut self.heap.borrow_mut().words,
-            k.index, k.generation, &mut ticket).unwrap());
-        NodeFieldsSnapshot { ticket, owner: self.heap.clone(),
-            refusal: self.node(k).refusal.as_deref().copied() }
+        let member=self.leaves.as_ref().is_some_and(|t|t.get(k).is_some());
+        self.txn_row(k,member,false);
+        // A field save reserves the current depth. A removal has
+        // already pushed its source when it projects the directory.
+        let row=24+56*k.index as usize;
+        if self.directory[row+12]==2 {
+            self.directory[row+13]=self.leaves.as_ref().unwrap().txn_depth().into();
+        }
+        let mut ticket=[txn_k::LaFieldSave::default()];
+        let mut leaf=[txn_k::LaLeafSave::default()];
+        let mut tickets=[txn_k::LaNodeTicket::default()];
+        let mut empty=[0u64];
+        let mut refs=[0u32];
+        let (stack,counts)=match self.leaves.as_mut() {
+            Some(t)=>t.txn_reserve(k),
+            None=>(&mut empty[..],&mut refs[..]),
+        };
+        assert!(txn_k::la_txn_journal_push(&self.directory,&mut self.heap.borrow_mut().words,
+            k.index,k.generation,transaction,ordinal,stack,counts,&mut ticket,&mut leaf,&mut tickets).unwrap());
+        NodeFieldsSnapshot { ticket, leaf, tickets, transaction, ordinal, owner:self.heap.clone(),
+            refusal:self.node(k).refusal.as_deref().copied() }
     """)
     start=s.index("        if let Some(table)",s.index("fn restore_fields"))
     s=s[:start]+"""
@@ -105,12 +125,30 @@ impl Ordinal {
         }
         self.bump_natural_gen();
     """)
+    s=s.replace("pub(crate) struct AncestorUndo {","pub(crate) struct AncestorUndo { txn_saved: Option<Box<[u64;32]>>,")
+    s=s.replace("self.bitmap.is_some()","self.txn_saved.is_some() || self.bitmap.is_some()",1)
+    s=change_walk(s)
+    s+=Path(__file__).with_name("ancestors.rs").read_text()
     # The source index is the depth already assigned by the K leaf provider.
     leaf=src/"leaf.rs"
     leaf.write_text(leaf.read_text().replace("pub(crate) trait LeafTable {",
-        "pub(crate) trait LeafTable { fn txn_source(&self)->u64 {0}"))
+        """pub(crate) trait LeafTable {
+            fn txn_source(&self)->u64 {0}
+            fn txn_depth(&self)->u32 {0}
+            fn txn_reserve(&mut self,_:NodeKey)->(&mut [u64],&mut [u32]) {unreachable!()}"""))
     s+=(tree/"leaf.rs").read_text().replace("impl crate::leaf::LeafTable for JournalLeaves {",
         """impl crate::leaf::LeafTable for JournalLeaves {
+    fn txn_depth(&self)->u32 {self.stack[0].try_into().unwrap()}
+    fn txn_reserve(&mut self,k:NodeKey)->(&mut [u64],&mut [u32]) {
+        let i=self.stack[0] as usize;
+        if self.stack.len()<5+4*i {
+            self.stack.resize(5+4*i,0);
+            self.refs.resize(i+2,0);
+            self.views.push(None);
+        }
+        self.views[i]=self.provider.get(k).flatten().cloned();
+        (&mut self.stack,&mut self.refs)
+    }
     fn txn_source(&self)->u64 {
         let depth=self.stack[0] as usize;
         self.stack[4*depth-1]
@@ -118,5 +156,15 @@ impl Ordinal {
     path.write_text(s.replace("tree_k::","txn_k::")+Path(__file__).with_name("nodes.rs").read_text())
     path=src/"incremental.rs"
     s=path.read_text().replace("removed.index)", "removed.index())").replace("let key = removed.key;","let key = removed.key();")
+    s=s.replace("pub(crate) struct TxnState {","pub(crate) struct TxnState { txn_token: Option<Box<u8>>,")
+    s=s.replace("self.state.txn.active = true;", "self.state.txn.txn_token=Some(Box::new(0)); self.state.txn.active = true;")
+    s=s.replace("self.tree.snapshot_fields(key)", "self.tree.snapshot_fields(key,core::ptr::from_ref(self.state.txn.txn_token.as_deref().unwrap()).addr() as u64,self.state.txn.undo.len() as u64)")
     start=s.index("            self.state.caches.remove(&key);",s.index("fn txn_remove_step"))
     path.write_text(s[:start]+"            removed.txn_discard();\n"+s[start:])
+    path=src/"incremental/state.rs"
+    path.write_text(path.read_text().replace("let TxnState {","let TxnState { txn_token: _,"))
+
+def change_walk(s):
+    a=s.index("            && tree.advance_deps(&mut self.deps, left)")
+    b=s.index("\n    }",a)
+    return s[:a]+"            && self.txn_propagate(tree,left)"+s[b:]

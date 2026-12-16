@@ -1,0 +1,244 @@
+// Format a declaration-order name list for the exceptional paths only.
+fn cs_in_list_names(edit a: Slice[u64], names: u32, assignment: bool) -> u32:
+  let result=cs_norm_text(edit a:, s: b"")
+  for i in 0..<cs_norm_len(a:, x: names):
+    if i!=0: cs_norm_extend(edit a:, x: result, y: cs_norm_text(edit a:, s: b", "))
+    cs_norm_push(edit a:, x: result, value: 96)
+    cs_norm_extend(edit a:, x: result, y: cs_norm_get(a:, x: names, i:))
+    if assignment: cs_norm_extend(edit a:, x: result, y: cs_norm_text(edit a:, s: b" = \xe2\x80\xa6"))
+    cs_norm_push(edit a:, x: result, value: 96)
+  return result
+
+fn cs_in_lookup_component(edit a: Slice[u64], file,name,path,depth,errors,sp: u32) -> u32:
+  if depth>32:
+    let msg=cs_in_message(edit a:, fmt: b"component `\x01` nests too deeply (a cycle?)", first: name, second: 0, third: 0)
+    cs_in_refuse(edit a:, errors:, code: b"syntax-inline-depth", message: msg, span: sp, by_span: false)
+    return CS_NONE
+  let components=cs_norm_get(a:, x: file, i: 26)
+  var index: u32=CS_NONE
+  for i in 0..<cs_norm_len(a:, x: components):
+    if cs_norm_eq(a:, x: cs_in_first(a:, x: cs_norm_get(a:, x: components, i:)), y: name):
+      index=i
+      break
+  if index==CS_NONE:
+    let labels=cs_norm_ls0(edit a:)
+    for i in 0..<cs_norm_len(a:, x: components): cs_norm_push(edit a:, x: labels, value: cs_in_first(a:, x: cs_norm_get(a:, x: components, i:)))
+    var choices=cs_norm_text(edit a:, s: b"no components are declared")
+    if cs_norm_len(a:, x: labels)!=0: choices=cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"declared components: "), y: cs_in_list_names(edit a:, names: labels, assignment: false))
+    let msg=cs_in_message(edit a:, fmt: b"unknown component `\x01`; \x02", first: name, second: choices, third: 0)
+    cs_in_refuse(edit a:, errors:, code: b"syntax-unknown-component", message: msg, span: sp, by_span: false)
+    return CS_NONE
+  for i in 0..<cs_norm_len(a:, x: path):
+    if not cs_norm_eq(a:, x: cs_norm_get(a:, x: path, i:), y: name): continue
+    let through=cs_norm_ls0(edit a:)
+    for j in i+1..<cs_norm_len(a:, x: path): cs_norm_push(edit a:, x: through, value: cs_norm_get(a:, x: path, i: j))
+    var via: u32=0
+    if cs_norm_len(a:, x: through)>0: via=cs_in_message(edit a:, fmt: b" (through \x01)", first: cs_in_list_names(edit a:, names: through, assignment: false), second: 0, third: 0)
+    let msg=cs_in_message(edit a:, fmt: b"component `\x01` uses itself\x02: a component cannot recurse (LLP 1017.002); draw a tree's levels as rows of a `for` over its flattened list", first: name, second: via, third: 0)
+    cs_in_refuse(edit a:, errors:, code: b"syntax-inline-depth", message: msg, span: sp, by_span: false)
+    return CS_NONE
+  return index
+
+// Input contains file, path, expansion depth, discarded slots and
+// site depth. A zero result refuses this use, preserving diagnostics.
+fn cs_in_preflight(edit a: Slice[u64], node,input,errors: u32) -> u32:
+  let file=cs_in_first(a:, x: input)
+  let index=cs_in_lookup_component(edit a:, file:, name: cs_in_first(a:, x: node), path: cs_in_second(a:, x: input), depth: cs_norm_get(a:, x: input, i: 2), errors:, sp: cs_norm_last(a:, x: node))
+  if index==CS_NONE: return 0
+  let c=cs_norm_get(a:, x: cs_norm_get(a:, x: file, i: 26), i: index)
+  let rename=cs_in_needs_rename(edit a:, nodes: cs_norm_get(a:, x: c, i: 16), file:, discarded: cs_norm_get(a:, x: input, i: 3), depth: cs_norm_get(a:, x: input, i: 4))
+  if rename==2:
+    cs_in_refuse(edit a:, errors:, code: b"syntax-inline-depth", message: cs_norm_text(edit a:, s: b"inlined views nest more than 256 sites deep"), span: cs_norm_last(a:, x: node), by_span: false)
+    return 0
+  return cs_norm_ls2(edit a:, f0: index, f1: rename)
+
+// Each request either substitutes a written argument in the caller's
+// scope or looks up the default through the owning member index.
+fn cs_in_plan_props(edit a: Slice[u64], c,node: u32) -> u32:
+  let props=cs_in_second(a:, x: c)
+  let requests=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: props):
+    let prop=cs_norm_get(a:, x: props, i:)
+    let arg=cs_norm_find(a:, xs: cs_in_second(a:, x: node), name: cs_in_first(a:, x: prop), reverse: false)
+    cs_norm_push(edit a:, x: requests, value: cs_norm_row3(edit a:, k: 0, t: 0, f0: prop, f1: arg, f2: 0))
+  return requests
+
+// Frame columns are requests, provides, typed, errors, counter,
+// arms, instance count, parent, capture callers, file and host names.
+fn cs_in_injections(edit a: Slice[u64], c,frame,values,sp: u32) -> unit:
+  let injects=cs_norm_get(a:, x: c, i: 2)
+  let missing=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: injects):
+    let prop=cs_norm_get(a:, x: injects, i:)
+    let name=cs_in_first(a:, x: prop)
+    let ty=cs_in_second(a:, x: prop)
+    let pair=cs_norm_find(a:, xs: cs_in_second(a:, x: frame), name:, reverse: true)
+    var e=cs_in_second(a:, x: pair)
+    if pair==0:
+      cs_norm_push(edit a:, x: missing, value: name)
+      e=cs_in_id(edit a:, name: b"?", sp:)
+    else if cs_norm_get(a:, x: frame, i: 2)!=0 and ty!=0 and not cs_is_action(a:, ty:):
+      e=cs_norm_row3(edit a:, k: 58, t: 23, f0: e, f1: ty, f2: cs_norm_last(a:, x: e))
+    cs_in_put_map(edit a:, map: values, key: name, value: e)
+  if cs_norm_len(a:, x: missing)!=0:
+    var them=cs_norm_text(edit a:, s: b"them")
+    if cs_norm_len(a:, x: missing)==1: them=cs_norm_text(edit a:, s: b"it")
+    let left=cs_in_message(edit a:, fmt: b"`\x01` injects \x02, and no component above this use provides \x03", first: cs_in_first(a:, x: c), second: cs_in_list_names(edit a:, names: missing, assignment: false), third: them)
+    let right=cs_in_message(edit a:, fmt: b": in this component or one that uses it, write a `provide` section with \x01 indented under it", first: cs_in_list_names(edit a:, names: missing, assignment: true), second: 0, third: 0)
+    cs_in_refuse(edit a:, errors: cs_norm_get(a:, x: frame, i: 3), code: b"syntax-missing-provide", message: cs_norm_join(edit a:, x: left, y: right), span: sp, by_span: false)
+  return
+
+fn cs_in_bind_props(edit a: Slice[u64], c,node,frame: u32) -> u32:
+  let values=cs_norm_ls0(edit a:)
+  let missing=cs_norm_ls0(edit a:)
+  let requests=cs_in_first(a:, x: frame)
+  let sp=cs_norm_last(a:, x: node)
+  for i in 0..<cs_norm_len(a:, x: requests):
+    let job=cs_norm_get(a:, x: requests, i:)
+    let name=cs_in_first(a:, x: cs_in_first(a:, x: job))
+    let ty=cs_in_second(a:, x: cs_in_first(a:, x: job))
+    var e=cs_norm_get(a:, x: job, i: 2)
+    if e==0:
+      cs_norm_push(edit a:, x: missing, value: name)
+      e=cs_in_id(edit a:, name: b"?", sp:)
+    else if ty!=0 and (cs_in_untyped(edit a:, expr: e) or cs_in_contains_enum(edit a:, ty:) or (cs_norm_get(a:, x: frame, i: 2)!=0 and not cs_is_action(a:, ty:))):
+      e=cs_norm_row3(edit a:, k: 58, t: 23, f0: e, f1: ty, f2: cs_norm_last(a:, x: e))
+    cs_in_put_map(edit a:, map: values, key: name, value: e)
+  if cs_norm_len(a:, x: missing)>0:
+    let msg=cs_in_message(edit a:, fmt: b"`\x01` needs \x02", first: cs_in_first(a:, x: c), second: cs_in_list_names(edit a:, names: missing, assignment: false), third: 0)
+    cs_in_refuse(edit a:, errors: cs_norm_get(a:, x: frame, i: 3), code: b"syntax-missing-prop", message: msg, span: sp, by_span: false)
+  cs_in_injections(edit a:, c:, frame:, values:, sp:)
+  return values
+
+// The result columns are the child substitutions, lifted names,
+// thunks, captures, calls, curried arguments and instance descriptor.
+// The descriptor holds the new number, owner, index and instance row.
+fn cs_in_fill_thunks(edit a: Slice[u64], c,node,frame,result: u32) -> unit:
+  let props=cs_norm_join(edit a:, x: cs_in_second(a:, x: c), y: cs_norm_get(a:, x: c, i: 2))
+  let info=cs_norm_get(a:, x: result, i: 6)
+  for i in 0..<cs_norm_len(a:, x: props):
+    let p=cs_norm_get(a:, x: props, i:)
+    if cs_is_action(a:, ty: cs_in_second(a:, x: p)): continue
+    let name=cs_in_first(a:, x: p)
+    let e=cs_in_second(a:, x: cs_norm_find(a:, xs: cs_in_first(a:, x: result), name:, reverse: false))
+    let t=cs_norm_tag(a:, x: e)
+    if t==7 or t==0 or t==1 or t==3 or t==4: continue
+    let label=cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"@argument:"), y: cs_in_lifted(edit a:, name:, n: cs_in_first(a:, x: info)))
+    cs_norm_push(edit a:, x: cs_norm_get(a:, x: result, i: 2), value: cs_norm_row5(edit a:, k: 117, t: 0, f0: label, f1: e, f2: cs_in_second(a:, x: info), f3: cs_norm_get(a:, x: info, i: 2), f4: cs_norm_last(a:, x: p)))
+  return
+
+fn cs_in_bind_decls(edit a: Slice[u64], c,node,frame,result: u32) -> unit:
+  let values=cs_in_first(a:, x: result)
+  let names=cs_in_second(a:, x: result)
+  let sp=cs_norm_last(a:, x: node)
+  let n=cs_in_first(a:, x: cs_norm_get(a:, x: result, i: 6))
+  for j in 0..<2:
+    let items=cs_norm_get(a:, x: c, i: 5+5*j)
+    for i in 0..<cs_norm_len(a:, x: items):
+      let name=cs_in_first(a:, x: cs_norm_get(a:, x: items, i:))
+      let fresh=cs_in_lifted(edit a:, name:, n:)
+      cs_in_put_map(edit a:, map: names, key: name, value: fresh)
+      if j==0: cs_in_put_map(edit a:, map: values, key: name, value: cs_norm_row2(edit a:, k: 58, t: 7, f0: fresh, f1: sp))
+  let resources=cs_norm_get(a:, x: c, i: 8)
+  for i in 0..<cs_norm_len(a:, x: resources):
+    let r=cs_norm_get(a:, x: resources, i:)
+    if not cs_reads_device(a:, r:): continue
+    let name=cs_in_first(a:, x: r)
+    let fresh=cs_in_spell(edit a:, name:, separator: 64, suffix: cs_in_first(a:, x: c))
+    cs_in_put_map(edit a:, map: values, key: name, value: cs_norm_row2(edit a:, k: 58, t: 7, f0: fresh, f1: sp))
+  return
+
+fn cs_in_capture_prop_used(edit a: Slice[u64], c,prop,frame: u32) -> bool:
+  let ty=cs_in_second(a:, x: prop)
+  if not cs_is_action(a:, ty:): return false
+  if cs_norm_tag(a:, x: ty)!=6 or cs_in_first(a:, x: ty)==0:
+    if cs_norm_named(a:, xs: cs_norm_get(a:, x: cs_norm_get(a:, x: frame, i: 9), i: 5), name: b"action")!=0: return false
+  let name=cs_in_first(a:, x: prop)
+  if cs_norm_has(a:, xs: cs_norm_get(a:, x: frame, i: 10), name:): return false
+  let actions=cs_norm_get(a:, x: c, i: 10)
+  for i in 0..<cs_norm_len(a:, x: actions):
+    if cs_commands(edit a:, body: cs_norm_get(a:, x: cs_norm_get(a:, x: actions, i:), i: 3), name:): return true
+  return false
+
+fn cs_in_capture_name(edit a: Slice[u64], n,index: u32) -> u32:
+  return cs_in_spell(edit a:, name: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"@capture:"), y: cs_norm_number(edit a:, value: n)), separator: 58, suffix: cs_norm_number(edit a:, value: index))
+
+fn cs_in_capture_list(edit a: Slice[u64], value,prop,prefix,node,result: u32) -> unit:
+  let name=cs_in_first(a:, x: prop)
+  let binding=cs_norm_find(a:, xs: cs_in_second(a:, x: node), name:, reverse: false)
+  let sp=cs_norm_last(a:, x: prop)
+  let held=cs_norm_ls0(edit a:)
+  var at=cs_norm_last(a:, x: value)
+  var written: u32=0
+  if binding!=0:
+    at=cs_norm_get(a:, x: binding, i: 2)
+    if cs_norm_tag(a:, x: cs_in_second(a:, x: binding))==10: written=cs_in_second(a:, x: cs_in_second(a:, x: binding))
+  let args=cs_in_second(a:, x: value)
+  var inherited: u32=0
+  if cs_norm_len(a:, x: args)>cs_norm_len(a:, x: written): inherited=cs_norm_len(a:, x: args)-cs_norm_len(a:, x: written)
+  for j in 0..<cs_norm_len(a:, x: args):
+    let arg=cs_norm_get(a:, x: args, i: j)
+    let hidden=cs_in_spell(edit a:, name: prefix, separator: 58, suffix: cs_norm_number(edit a:, value: j))
+    if j>=inherited and j-inherited<cs_norm_len(a:, x: written):
+      if cs_in_same_span(a:, l: cs_norm_last(a:, x: cs_norm_get(a:, x: written, i: j-inherited)), r: cs_norm_last(a:, x: arg)): cs_norm_push(edit a:, x: cs_norm_get(a:, x: result, i: 5), value: cs_norm_ls2(edit a:, f0: hidden, f1: arg))
+    cs_norm_push(edit a:, x: held, value: cs_norm_row2(edit a:, k: 58, t: 7, f0: hidden, f1: sp))
+    cs_norm_push(edit a:, x: cs_norm_get(a:, x: result, i: 3), value: cs_norm_ls3(edit a:, f0: cs_norm_row3(edit a:, k: 48, t: 0, f0: hidden, f1: 0, f2: sp), f1: arg, f2: cs_norm_text(edit a:, s: b"")))
+  cs_norm_push(edit a:, x: cs_norm_get(a:, x: result, i: 4), value: cs_norm_row4(edit a:, k: 0, t: 0, f0: name, f1: cs_in_first(a:, x: value), f2: held, f3: at))
+  return
+
+fn cs_in_mark_prop(edit a: Slice[u64], prop,index,node,frame,result: u32) -> unit:
+  let name=cs_in_first(a:, x: prop)
+  let pair=cs_norm_find(a:, xs: cs_in_first(a:, x: result), name:, reverse: false)
+  if pair==0: return
+  var e=cs_in_second(a:, x: pair)
+  if cs_norm_tag(a:, x: e)==7: e=cs_norm_row3(edit a:, k: 58, t: 10, f0: cs_in_first(a:, x: e), f1: cs_norm_ls0(edit a:), f2: cs_norm_last(a:, x: e))
+  if cs_norm_tag(a:, x: e)!=10:
+    let msg=cs_in_message(edit a:, fmt: b"`\x01` is called by an action, so it must name an action, as `\x01=act` or `\x01=act(args)` does", first: name, second: 0, third: 0)
+    cs_in_refuse(edit a:, errors: cs_norm_get(a:, x: frame, i: 3), code: b"syntax-call-target", message: msg, span: cs_norm_last(a:, x: e), by_span: false)
+    e=cs_norm_row3(edit a:, k: 58, t: 10, f0: cs_norm_text(edit a:, s: b"?"), f1: cs_norm_ls0(edit a:), f2: cs_norm_last(a:, x: e))
+  let n=cs_in_first(a:, x: cs_norm_get(a:, x: result, i: 6))
+  let prefix=cs_in_message(edit a:, fmt: b"@capture:\x01:a\x02", first: cs_norm_number(edit a:, value: n), second: cs_norm_number(edit a:, value: index), third: 0)
+  cs_in_capture_list(edit a:, value: e, prop:, prefix:, node:, result:)
+  return
+
+fn cs_in_bind_actions(edit a: Slice[u64], c,values,names,captures,sp: u32) -> unit:
+  let actions=cs_norm_get(a:, x: c, i: 10)
+  let args=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: captures): cs_norm_push(edit a:, x: args, value: cs_in_second(a:, x: cs_norm_get(a:, x: captures, i:)))
+  for i in 0..<cs_norm_len(a:, x: actions):
+    let name=cs_in_first(a:, x: cs_norm_get(a:, x: actions, i:))
+    let fresh=cs_in_second(a:, x: cs_norm_find(a:, xs: names, name:, reverse: false))
+    cs_in_put_map(edit a:, map: values, key: name, value: cs_norm_row3(edit a:, k: 58, t: 10, f0: fresh, f1: args, f2: sp))
+  return
+
+fn cs_in_capture_values(edit a: Slice[u64], c,node,frame,result: u32) -> unit:
+  let props=cs_norm_join(edit a:, x: cs_in_second(a:, x: c), y: cs_norm_get(a:, x: c, i: 2))
+  let captures=cs_norm_get(a:, x: result, i: 3)
+  let n=cs_in_first(a:, x: cs_norm_get(a:, x: result, i: 6))
+  let values=cs_in_first(a:, x: result)
+  for i in 0..<cs_norm_len(a:, x: props):
+    let p=cs_norm_get(a:, x: props, i:)
+    if cs_is_action(a:, ty: cs_in_second(a:, x: p)): continue
+    let hidden=cs_in_capture_name(edit a:, n:, index: cs_norm_len(a:, x: captures))
+    let param=cs_norm_row3(edit a:, k: 48, t: 0, f0: hidden, f1: cs_in_second(a:, x: p), f2: cs_norm_last(a:, x: p))
+    let arg=cs_in_second(a:, x: cs_norm_find(a:, xs: values, name: cs_in_first(a:, x: p), reverse: false))
+    cs_norm_push(edit a:, x: captures, value: cs_norm_ls3(edit a:, f0: param, f1: arg, f2: cs_in_first(a:, x: p)))
+  for i in 0..<cs_norm_len(a:, x: props):
+    let p=cs_norm_get(a:, x: props, i:)
+    if cs_in_capture_prop_used(edit a:, c:, prop: p, frame:): cs_in_mark_prop(edit a:, prop: p, index: i, node:, frame:, result:)
+  cs_in_bind_actions(edit a:, c:, values:, names: cs_in_second(a:, x: result), captures:, sp: cs_norm_last(a:, x: node))
+  return
+
+fn cs_in_prepared(edit a: Slice[u64], c,node,frame: u32) -> u32:
+  let values=cs_in_bind_props(edit a:, c:, node:, frame:)
+  var owner=cs_norm_last(a:, x: cs_norm_get(a:, x: frame, i: 5))
+  if owner==0: owner=cs_norm_new(edit a:, kind: 118, tag: 1, n: 0)
+  var span: u32=0
+  if cs_norm_get(a:, x: frame, i: 8)!=0: span=cs_norm_last(a:, x: node)
+  let instance=cs_norm_row3(edit a:, k: 119, t: 0, f0: cs_in_first(a:, x: node), f1: cs_norm_row1(edit a:, k: 180, t: 0, f0: cs_norm_get(a:, x: frame, i: 7)), f2: span)
+  let info=cs_norm_row4(edit a:, k: 0, t: 0, f0: cs_norm_get(a:, x: frame, i: 4)+1, f1: owner, f2: cs_norm_get(a:, x: frame, i: 6), f3: instance)
+  let result=cs_norm_row7(edit a:, k: 0, t: 0, f0: values, f1: cs_norm_ls0(edit a:), f2: cs_norm_ls0(edit a:), f3: cs_norm_ls0(edit a:), f4: cs_norm_ls0(edit a:), f5: cs_norm_ls0(edit a:), f6: info)
+  cs_in_fill_thunks(edit a:, c:, node:, frame:, result:)
+  cs_in_bind_decls(edit a:, c:, node:, frame:, result:)
+  cs_in_capture_values(edit a:, c:, node:, frame:, result:)
+  return result

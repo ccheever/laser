@@ -9,7 +9,7 @@ def bridge():
     # Inject bypasses into this test-only copy. No switch enters the K sources.
     for name,marker,early in [
         ('publication','let code=self.0.borrow_mut().finish','return Err("no accepted projection".into());'),
-        ('routing','let mut work=vec![0;3*self.visits.len()]', 'return Rows::default();'),
+        ('routing','let mut work=vec![0;3*self.rows.visits.len()]', 'return Rows::default();'),
         ('image_sizes','let (loan,bytes,slots)', 'return Verdict::Idle;'),
         ('publication','let (nodes,edges,roots,mut rows)', 'return Ok(Vec::new());'),
         ('publication/structure','let mut input=Vec::with_capacity(slots.len()*3);',
@@ -84,10 +84,13 @@ def fixture(result,key):
     errors=[line for line in text.splitlines() if line.startswith('error[')]
     assert result['exit']==101 and errors==['error[E0063]: missing field `clipboard` in initializer of `Links`'],text[-900:]
     site=next(x.strip() for x in text.splitlines() if 'core-link/tests/fixtures/body.expr:1:1' in x)
+    causes=[line for line in text.splitlines() if line.startswith('error:')]
+    assert len(causes)==1 and '(test "contract")' in causes[0] and '1 previous error' in causes[0],causes
     result['error']=errors[0]+' '+site
+    result['failures']=[dict(test='contract',phase='compile',diagnostic=result['error'])]
 
 def reference():
     prepare()
-    result=cargo('stock_contract','exact-core-engine','--test','contract')
+    result=cargo('stock_contract','exact-core-engine')
     if result['exit']: fixture(result,'stock_contract')
     return result

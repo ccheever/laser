@@ -1,0 +1,51 @@
+from "types.lsrk" import AtRequest, AtCompletion
+from "execute.lsrk" import AtRecipeExecution
+from "recipe_queue.lsrk" import AtRecipeQueue, at_recipe_queue_new, at_recipe_queue_idle, at_recipe_queue_offer, at_recipe_queue_finish
+
+@export_abi
+pub fn test_at_recipe_queue() -> bool:
+	facets fuel
+	var tasks: Arena[AtRecipeExecution]=arena_new(0)
+	let g: u64=4294967296
+	var queue=at_recipe_queue_new(generation: g, workers: 2)
+	if queue.failed or queue.generation!=g or queue.workers!=2: return false
+	if at_recipe_queue_offer(queue:, edit tasks:, worker: 2, item: 1, share: 1, capacity: 3) or at_recipe_queue_offer(queue:, edit tasks:, worker: 0, item: 0, share: 1, capacity: 3) or at_recipe_queue_offer(queue:, edit tasks:, worker: 0, item: 1, share: 0, capacity: 3): return false
+	if at_recipe_queue_offer(queue:, edit tasks:, worker: 0, item: 1, share: 1, capacity: 0) or tasks.len!=0: return false
+	if not at_recipe_queue_offer(queue:, edit tasks:, worker: 0, item: 3, share: 2, capacity: 3) or at_recipe_queue_offer(queue:, edit tasks:, worker: 0, item: 4, share: 2, capacity: 3): return false
+	if not at_recipe_queue_offer(queue:, edit tasks:, worker: 1, item: 1, share: 1, capacity: 3): return false
+	let first=tasks.at(0).request
+	if first.handle!=2 or first.generation!=g or first.argument!=0 or first.sequence!=1 or first.count!=2 or first.flags!=1: return false
+	let second=tasks.at(1).request
+	if second.sequence!=2 or second.argument!=1 or second.handle!=0 or second.count!=1: return false
+	var done=AtCompletion(generation: g, sequence: 1, op: 19, handle: 2, result: 0, error: 0, data: 7, count: 0)
+	if at_recipe_queue_finish(edit queue:, edit tasks:, worker: 1, done:) or at_recipe_queue_finish(edit queue:, edit tasks:, worker: 2, done:): return false
+	queue.generation=9
+	if at_recipe_queue_finish(edit queue:, edit tasks:, worker: 0, done:): return false
+	queue.generation=g
+	queue.workers=0
+	if at_recipe_queue_finish(edit queue:, edit tasks:, worker: 0, done:): return false
+	queue.workers=2
+	if not at_recipe_queue_finish(edit queue:, edit tasks:, worker: 0, done:) or at_recipe_queue_finish(edit queue:, edit tasks:, worker: 0, done:): return false
+	if queue.failed or tasks.at(0).payload!=7 or tasks.at(0).status!=1: return false
+	if not at_recipe_queue_idle(queue:, tasks:, worker: 0) or not at_recipe_queue_offer(queue:, edit tasks:, worker: 0, item: 5, share: 2, capacity: 3): return false
+	if at_recipe_queue_finish(edit queue:, edit tasks:, worker: 0, done:) or tasks.at(2).request.sequence!=3: return false
+	done.sequence=2
+	done.handle=0
+	done.error=1
+	if not at_recipe_queue_finish(edit queue:, edit tasks:, worker: 1, done:) or not queue.failed or tasks.at(1).status!=3: return false
+	if at_recipe_queue_offer(queue:, edit tasks:, worker: 1, item: 6, share: 1, capacity: 4): return false
+	done.handle=4
+	done.sequence=3
+	done.error=0
+	if not at_recipe_queue_finish(edit queue:, edit tasks:, worker: 0, done:) or not queue.failed: return false
+	return tasks.len==3 and tasks.at(2).payload==7 and not at_recipe_queue_idle(queue:, tasks:, worker: 0)
+
+@export_abi
+pub fn test_at_recipe_serial_queue() -> bool:
+	facets fuel
+	var tasks: Arena[AtRecipeExecution]=arena_new(0)
+	var queue=at_recipe_queue_new(generation: 0, workers: 1)
+	if not at_recipe_queue_offer(queue:, edit tasks:, worker: 0, item: 1, share: 17, capacity: 1): return false
+	if tasks.at(0).request.flags!=0 or tasks.at(0).request.count!=17: return false
+	let done=AtCompletion(generation: 0, sequence: 1, op: 19, handle: 0, result: 0, error: -1, data: 0, count: 0)
+	return at_recipe_queue_finish(edit queue:, edit tasks:, worker: 0, done:) and queue.failed and tasks.at(0).status==2

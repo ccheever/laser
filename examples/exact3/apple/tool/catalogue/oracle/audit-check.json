@@ -1,0 +1,21 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "standalone": 418,
+  "wasm": 418,
+  "joined": "d92c9a11fc96f8ba82e66926d3eebabbdeccf46dbc1fe8f27d8e034dc2538fe3",
+  "sources": 409,
+  "vector_sha256": {
+    "audit": "65157a9f35eb706524459d287147c678eeabe367b44bbd218cfd7d87838e4292",
+    "rule": "edf5b5c1c5e79392773d9786ba1542d587b5a33cb60aa38b365115bb4d896ec0",
+    "normalize": "53905136c2cfc19ed450c4a109917f246501908c48f3f5ea74cace8632279dce",
+    "record": "962704fcc39f0febe2e1b44e48eace0205a9e76d748742cd7bfef62760bf7809"
+  },
+  "commands": [
+    "cd catalogue && ./check.sh build",
+    "./check.sh targets",
+    "python3 -B catalogue/oracle/input_overlay.py JOINED_DIR manifest host audit rule normalize record"
+  ]
+}

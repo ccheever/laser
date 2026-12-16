@@ -1,0 +1,60 @@
+   Compiling exact-static-web v0.1.0 ($LANE_ROOT/scratch/target/census/oracle-tree/web)
+error[E0308]: mismatched types
+    --> web/src/census_oracle.rs:15:25
+     |
+  15 |     diagnostic_controls(&feed);
+     |     ------------------- ^^^^^ expected `&Plan<'_>`, found `&Plan`
+     |     |
+     |     arguments to this function are incorrect
+     |
+     = note: `exact_plan::Plan` and `plan::Plan<'_>` have similar names, but are actually distinct types
+note: `exact_plan::Plan` is defined in crate `exact_plan`
+    --> $LANE_ROOT/scratch/target/debug/build/exact-plan/2e80195d307d2eee/out/format.rs:3169:1
+     |
+3169 | pub struct Plan {
+     | ^^^^^^^^^^^^^^^
+note: `plan::Plan<'_>` is defined in the current crate
+    --> web/src/plan.rs:15:1
+     |
+  15 | pub(crate) struct Plan<'p> {
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: function defined here
+    --> web/src/census_oracle.rs:672:4
+     |
+ 672 | fn diagnostic_controls(plan:&crate::plan::Plan) {
+     |    ^^^^^^^^^^^^^^^^^^^ -----------------------
+
+error[E0277]: the type `dyn LocationLookup` may contain interior mutability and a reference may not be safely transferable across a catch_unwind boundary
+   --> web/src/census_oracle.rs:685:49
+    |
+685 |             let result=std::panic::catch_unwind(|| binding_sample(plan));
+    |                        ------------------------ ^^^^^^^^^^^^^^^^^^^^^^^ `dyn LocationLookup` may contain interior mutability and a reference may not be safely transferable across a catch_unwind boundary
+    |                        |
+    |                        required by a bound introduced by this call
+    |
+    = help: within `plan::Plan<'_>`, the trait `RefUnwindSafe` is not implemented for `dyn LocationLookup`
+    = note: required because it appears within the type `&dyn LocationLookup`
+note: required because it appears within the type `std::option::Option<&dyn LocationLookup>`
+   --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/option.rs:598:9
+note: required because it appears within the type `plan::Plan<'_>`
+   --> web/src/plan.rs:20:5
+    |
+ 15 | pub(crate) struct Plan<'p> {
+...
+ 20 |     pub(crate) locations: Option<&'p dyn crate::routes::LocationLookup>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this field
+    = note: required for `&plan::Plan<'_>` to implement `UnwindSafe`
+note: required because `*plan` is used within this closure
+   --> web/src/census_oracle.rs:685:67
+    |
+685 |             let result=std::panic::catch_unwind(|| binding_sample(plan));
+    |                                                                   ^^^^
+note: required by a bound in `std::panic::catch_unwind`
+   --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panic.rs:358:0
+
+error[E0277]: the type `UnsafeCell<std::option::Option<Rc<control::admission::Admission>>>` may contain interior mutability and a reference may not be safely transferable across a catch_unwind boundary
+   --> web/src/census_oracle.rs:685:49
+    |
+685 |             let result=std::panic::catch_unwind(|| binding_sample(plan));
+    |                        ------------------------ ^^^^^^^^^^^^^^^^^^^^^^^ `UnsafeCell<std::option::Option<Rc<control::admission::Admission>>>` may contain interior mutability and a reference may not be safely transferable across a catch_unwind boundary
+    |                        |
