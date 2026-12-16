@@ -1,0 +1,3 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/bake/src/lib.rs,1079,src,untouched,0,,Rust reference
+game/bake/src/tests.rs,773,test,untouched,0,,Rust reference

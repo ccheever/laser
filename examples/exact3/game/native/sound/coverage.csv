@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/native/sound/examples/sounding.rs,36,example,untouched,0,,Rust reference
+game/native/sound/src/device.rs,219,src,untouched,0,,Rust reference
+game/native/sound/src/handoff.rs,224,src,untouched,0,,Rust reference
+game/native/sound/src/lib.rs,395,src,untouched,0,,Rust reference
+game/native/sound/src/ring.rs,126,src,untouched,0,,Rust reference
+game/native/sound/src/system.rs,280,src,untouched,0,,Rust reference
+game/native/sound/tests/common/mod.rs,238,test,untouched,0,,Rust reference
+game/native/sound/tests/device.rs,55,test,untouched,0,,Rust reference
+game/native/sound/tests/heard.rs,639,test,untouched,0,,Rust reference
+game/native/sound/tests/output.rs,440,test,untouched,0,,Rust reference
+game/native/sound/tests/quiet.rs,282,test,untouched,0,,Rust reference
+game/native/sound/tests/ring.rs,73,test,untouched,0,,Rust reference

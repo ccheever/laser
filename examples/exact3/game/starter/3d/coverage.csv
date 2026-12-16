@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/starter/3d/examples/drive.rs,11,example,untouched,0,,Rust reference
+game/starter/3d/examples/schema.rs,7,example,untouched,0,,Rust reference
+game/starter/3d/src/lib.rs,657,src,untouched,0,,Rust reference
+game/starter/3d/src/main.rs,24,src,untouched,0,,Rust reference
+game/starter/3d/tests/game.rs,252,test,untouched,0,,Rust reference
