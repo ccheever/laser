@@ -500,3 +500,16 @@ rows at lines 442 through 449 of verified.tsv. The extra rows are the
 only difference after mixed-zero selection. A separate scratch replay
 with those rows passed all 60 effects tests on three arms and Wasm.
 The fields writer has the exact insertion point in LEAD-NOTES.md.
+
+## Native location dependency at 31a620780c
+
+The aggregate hit native/oracle/audit.py line 54 before its replay.
+
+```text
+AssertionError: (PosixPath('vendor/location/url.lsrk'), PosixPath('../../../location/url.lsrk'))
+```
+
+The upstream location provider extracted loc_lossy. Native's private
+copy predates that change. LEAD-NOTES.md gives the original and new
+digests and the exact refresh request. The lead retained the group
+file unchanged. The diagnostic uses a different scratch tree.

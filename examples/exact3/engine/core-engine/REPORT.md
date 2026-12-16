@@ -160,6 +160,23 @@ fixed negative checks and one million generated comparisons. The
 repository passed 22 checks and verified 2,475 references in 337
 LLP documents.
 
+### Independent groups on the 258-input build
+
+State passed 89 library, 41 worker and 159 other target tests.
+Windows replayed all 144 K tests and verified the sampling result
+against the original inputs. Fields passed 356 K tests and 44
+fixed fault checks with the refreshed 464-row file. Its worker
+passed 41 tests, library passed 89 and other targets passed 159.
+All three still report E0063 on the contract fixture.
+
+Native stopped on a stale vendor/location/url.lsrk at audit.py:54.
+See BLOCKERS.md. Its missing oracle.json was a secondary symptom.
+The lead runner now preserves the inventory error and exit code.
+In scratch the location owner's new file alone restored inventory
+and all 147 ce_native cases passed on the three arms and Wasm.
+The lead did not edit the native group or credit that diagnostic
+as an aggregate pass.
+
 The preceding full group run on aa4e82d684 reached snapshot before
 the merge superseded it. Snapshot passed 206 K tests, seven tests
 of exact-style, 94 engine library tests and 160 other engine tests.

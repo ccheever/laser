@@ -108,10 +108,20 @@ def native():
         output.unlink(missing_ok=True)
         args = ['bash', 'check.sh', stage]
         code = subprocess.run(args).returncode
-        data = json.loads(output.read_text())
-        result['stages'][stage] = dict(command=' '.join(args), exit=code, evidence=data)
-        if code and stage != 'integrated':
-            raise RuntimeError(f'native {stage} exited {code}')
+        status = result['stages'][stage] = dict(command=' '.join(args), exit=code)
+        try:
+            data = json.loads(output.read_text())
+        except (OSError, ValueError):
+            # Leave the original compiler or inventory error at the end
+            # of the group log. A missing stage file is secondary.
+            status['error'] = f'native {stage} exited {code} without a valid report'
+            print(status['error'], flush=True)
+        else:
+            status['evidence'] = data
+        if 'error' in status or (code and stage != 'integrated'):
+            result['passed'] = False
+            Path('evidence.json').write_text(json.dumps(result, indent=2) + '\n')
+            return code or 1
         for key in ('compiler', 'compiler_sha256', 'exact3', 'rustc', 'host'):
             assert result.setdefault(key, data[key]) == data[key]
         for rung, tests in data['rungs'].items():

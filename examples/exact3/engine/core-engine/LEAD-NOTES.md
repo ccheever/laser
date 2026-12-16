@@ -1321,3 +1321,32 @@ DerefMut bypassed the shared handle append at both clock sites.
 The lead composition now keeps the OriginTurns type in both sinks.
 Keep the standalone Vec signature only where the origin owner is
 absent. Preserve the local clock_log as a suffix of the live store.
+
+## Native dependency at 31a620780c
+
+### Native
+
+The new aggregate stops at native/oracle/audit.py line 54.
+
+```text
+AssertionError: (PosixPath('vendor/location/url.lsrk'), PosixPath('../../../location/url.lsrk'))
+```
+
+This supersedes the earlier staging note. Both files are present.
+The native copy starts with SHA-256 3b99bf815aa0. The location
+owner's current file starts with 343163cf5d2f. Please copy
+examples/exact3/location/url.lsrk unchanged into native/vendor/location,
+then run the inventory and refresh native evidence. The owner extracted
+loc_lossy from the decoder. The location/store bytes still match.
+Do not use the older copy nested in the core-route vendor tree here.
+
+The first aggregate also reported missing native/oracle.json because
+the inventory stopped before writing the report. I changed the lead
+runner to retain the stage and exit status and confirmed it propagates
+the original assertion in a fresh scratch copy. The same inventory
+passed when I replaced only the URL file there.
+
+The same diagnostic passed all 147 ce_native tests on optimized
+native, ASan/UBSan, Pilot and Wasm. Each target had 1,848 approved
+sites and 1,263 residual checks. This was the isolated native module
+with that one updated vendor file. The original gate remains failed.
