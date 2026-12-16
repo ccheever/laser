@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -65,4 +66,8 @@ for name in ['counted.frame','target.frame','seeded/counted.frame','seeded/targe
     data = (results/'stock'/name).read_bytes()
     assert data and data == (results/'overlay'/name).read_bytes(), name
     report['packets'][name] = dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
+stream = Path(__file__).resolve().parents[2]/'device/stream/recorded.py'
+replay = runpy.run_path(str(stream))['replay']
+report['stream'] = replay(work,results/'stock',report['packets'],stock)
+assert report['stream']['archive_sha256']==report['archive_sha256']
 print(json.dumps(report,indent=2))

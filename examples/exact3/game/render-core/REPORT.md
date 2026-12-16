@@ -28,6 +28,13 @@ records the paired intervals, memory costs and 39 of 40 sampled
 faults refused. The surviving change removes a check on a fresh
 scratch command that always fits. Rust still owns live submission.
 
+A separate [recorded-frame replay](device/stream/recorded.json)
+used six stock packets from the prior GPU comparison. Four source
+commands with 45,998 bytes of shader text were removed and reissued
+through K. Both linked targets reproduced the ten frames in recording
+and live modes and rejected eight short calls each. The 161 surrounding
+commands came from the Rust device. This used saved inputs.
+
 The expanded graph is undergoing its full combined run. The earlier
 101-unit result below remains the last published combined evidence.
 Keep all coverage claims unchanged pending that run.

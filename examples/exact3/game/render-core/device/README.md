@@ -83,3 +83,21 @@ calls and sibling module tests. See the [ownership rules](../EXPORTS.md#staging-
 before adding another writer. The unmodified renderer still submits
 its other commands through Rust. The trial gives no extra coverage
 credit to gpu.rs or gpu/pipelines.rs.
+
+### Real frame replay
+
+The optional GPU run in oracle/adapter/readbacks.py also invokes
+[the recorded-frame test](stream/recorded.py). The six stock files
+hold ten GPU frames. Four have shader source at offset zero after
+four resource creations. The test removes the encoded shader command
+and those source bytes. The K stream must reissue them at the original
+position and finish the frame in both recording and live modes.
+Rust supplies the surrounding non-shader commands. Each target also
+checks refusal with one byte missing in either loan before retrying.
+See [the replay result](stream/recorded.json). To replay existing
+captures use the following from the render-core root with RUST_TREE
+and the lane environment set.
+
+```sh
+python3 device/stream/recorded.py "$JOINED_WORK" "$CAPTURES/stock" oracle/adapter/readbacks.json
+```

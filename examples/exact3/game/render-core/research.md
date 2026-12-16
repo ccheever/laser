@@ -1793,3 +1793,22 @@ measurements of the shipping renderer remain separate.
 Astra 6.3, Fable and Neon remain unfilled review seats. The lane
 brief prohibits reviewers and remote commands. No substitute
 review or external model was used.
+
+### Shader commands from the renderer's own tests
+
+The six existing stock captures contain ten frames. The two particle
+measurements each include three length prefixes, accounting for
+24 bytes of their combined 64,236 bytes. The frame data total
+64,212 bytes. In four frames the first four commands occupy 152
+bytes before a source shader. The arena is empty at that point.
+The replay borrows the original text, stages the command in that
+position and supplies the other command bodies from Rust. The K
+frame encoder then emits all ten frames in both modes on both
+targets. The first attempt with a short command loan and the second
+with a short arena preserve all lent storage. The next call using
+the exact input sizes succeeds.
+
+These fixtures exercise the real nonzero command cursor. None has
+a nonzero source offset or a baked key. The synthetic cases remain
+necessary for those conditions. The [packet receipt](device/stream/recorded.json)
+ties this trial to the saved input hashes and the expanded archive.
