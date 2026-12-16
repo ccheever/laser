@@ -323,3 +323,60 @@ median times of 39.25 ms for Rust and 53.35 ms for K. The repeat Rust
 median was 31.83 ms. Peak RSS medians were 6,553,600 and 6,799,360
 bytes for the first Rust run and K respectively. Shared load affects
 the ranking. The raw pairs are in baseline.json.
+
+## Independent audit follow-up
+
+The detail that mattered for sweep was the shortest possible suffix.
+An entry named exactly `.stage` qualifies even though its prefix is
+empty. Aging its directory on disk exercised removal in both walks.
+The 3,600-second equality case uses fixed elapsed time so clock
+scheduling cannot advance it across the boundary.
+
+The app.json test represents a large file by its size and a repeated
+byte. The native pair compares actual content and metadata length.
+On the three K builds and Wasm the job sees the full stat size and
+read counts, and the one-byte request after an exact fit. The
+oversized input fails before reading. The first attempt to allocate
+1,048,577 local bytes was rejected by the compiler. BLOCKERS.md
+describes the fixed-array workaround. The Rust and K public failures
+match in code, reason and absent remedy.
+
+I kept the original 462-row transcript intact. Three small additional
+modules let kmutate try only the cases relevant to that source before
+falling back to the joined replay. The initial confined sample missed
+a short or stale reply and lock completion. After adding a stale
+ticket, truncated reply and successful handle transfer, only a
+redundant assignment survived in confined. Cache and local had three
+equivalences between them. The active 22-file sample has 336 edits.
+Changing the K file on disk for M10 exposed LSR0202 in the smaller
+cache join. Removing a validation import only when its last user
+disappears allows the local assertion to catch that mutation. This
+adjustment leaves every unmutated probe and each file's own fast
+sweep unchanged.
+
+The archive-free path runs via a supplementary stock and adapted
+settle fixture. It covers a good tree, missing or altered manifest,
+malformed JSON, bad version, changed or missing payload and verification
+requested without the archive. Of the eight cases one succeeds. The seven refusals match
+after normalizing the temporary directory. The K admission job received
+48 calls. The Rust manifest decoder and release reader remain
+dependencies, and the Windows tests require NT. No additional row
+qualified. The parent join on 31a620780c also needs two transport
+modules staged from shared as described in NOTES.md.
+
+The first clean run succeeded. A warm target revealed that a copied
+tree with old modification times let Cargo reuse the previous eight-case
+unit test. The stock suite then failed with a missing fixture output
+variable at lib.rs line 721. Touching the stock lib.rs in scratch keeps
+its bytes unchanged and forces a rebuild. The suite also rejects the
+supplemental test name. On the final rerun both sets of stock and
+overlay test inventory hashes matched the first successful run.
+The clean clone stayed clean after both full and bench. The no-Rust
+build produced identical library and binding hashes.
+
+On compiler 3214567e the seven 70,000-input marker pairs now measure
+27.38 ms median for Rust and 40.28 ms for K. The repeated Rust run
+measured 26.23 ms. Median peak RSS was 6,651,904 bytes for Rust,
+6,782,976 for K and 6,635,520 for repeated Rust. The machine was
+shared. The full commands and raw measurements are in evidence.json
+and baseline.json.

@@ -26,4 +26,12 @@ The public K record DbBinding stores key and metadata spans and a dense payload 
 
 Generated Float bounds include positive and negative zero, both infinities, NaN, a subnormal and arbitrary bit patterns. For finite minima the generator checks the bits against the Rust result. For nonfinite minima both JSON results must be null. The caller can still mutate the L1 host and supply an arbitrary L1Reducer.
 
-The runner compares the 24 expected adapter call sites with oracle/calls.txt before building. Deleting each site separately in a scratch copy triggered the inventory check. The live bypass trial also forces a default return at each selected ABI entry or dispatch code. Directed mutations require a failed test in a complete compiler report. An entry error cannot count as a refusal.
+## Third audit
+
+The reviewer ran out of time during the doubles rerun. I rebuilt both targets and reran the complete adapter, dependent, generated and bypass suites. K now renders the operation, parity and purity diagnostics, including decimal step numbers. Rust supplies Debug fragments and continues to dispatch the open reducer and to expose mutable host state. The source row remains partial.
+
+The adapter uses the build’s arithmetic behavior after a checked K refusal. Both combinations of overflow checks and opposing debug assertions pass. Buffer growth saturates at u32::MAX. The open host values and calls named in coverage.csv still cross the Rust boundary.
+
+For N2 I refreshed schema/validate, door/owner, door/storage and the engine API copies and compared the vendored files to their upstream sources. These unused copies are outside oracle/order. The base refresh reported snapshot 007.
+
+The inventory checks 25 adapter call sites. In scratch, deleting each call separately failed the inventory. Keeping the call and substituting a default answer failed the input hash check before compilation. The live bypass trial separately forces an early default return at each K binding or dispatch code. Each directed K fault failed a named Wasm test. The full control still runs all three laser test arms, both Lean targets and Wasm.

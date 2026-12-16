@@ -21,8 +21,9 @@ The K routines are synchronous. For the group interface and retry rules
 see [NOTES](NOTES.md). Use one immutable snapshot throughout a call.
 The resident owns the final observation until refusal, timeout, success
 or close. The current adapter retains this storage as Rust Until::State.
-K requests app.contract, checks the identity, status and length of the
-completion, then publishes one immutable region with SesObservation
+K issues a read of app.contract into one borrowed SesRequest row.
+It validates the pending operation and the completion identity, status
+and byte count against that row, then publishes one immutable region with SesObservation
 offsets. The host supplies a fresh session identity and calls std::fs::read.
 K validates the file bytes and returns the invalid UTF-8 diagnostic
 before the adapter borrows them as a string.
@@ -73,20 +74,24 @@ The runner uses Python 3, Node, Clang, Cargo, rustc and kmutate.
   Node runs the same tests on wasm32 plus four iOS argv checks.
   The latter cannot run the dedicated simulator case.
 * `./check.sh mutations` checks the [pinned sample](oracle/mutation-pins.json)
-  against the source, rendered vectors, tests and mutation ledger. It
-  sweeps changed files with seed 41, up to 96 faults for observed and
-  schedule and 40 elsewhere. A change to the observed or schedule inputs
-  or the independent audit reruns the 14 audit edits. See the
-  [equivalent changes](mutation-survivors.tsv).
+  against the compiler pin, sources, shared and vendored files, replay
+  scripts, tests, vectors and ledger. A changed input triggers a fresh
+  sample with seed 41, up to 40 faults per file and two jobs. Direct
+  K tests run first. An accepted edit also gets the full mutation replay.
+  The two audit sets and [equivalent changes](mutation-survivors.tsv)
+  have a separate targeted replay.
 * `./check.sh` includes both gates, fresh Rust vector comparisons,
-  generated inputs, bypass faults and the unfiltered Cargo tests of
+  generated inputs, adapter controls and unfiltered Cargo tests of
   exact-session and exact-session-host-engine. It also runs the two
-  ignored web wait tests. It records [evidence](evidence.json) and
-  returns a failure when the broad suite fails. Cargo logs and generated
-  bindings stay under CARGO_TARGET_DIR/waits.
-* `./check.sh stock` runs the same Cargo checks on the control. Neither
-  suite installs packages. The web tests use the package already in
-  the checkout or the same version from Bun's local cache.
+  ignored web wait tests. Success requires matching the complete
+  [control](oracle/stock.json), including each failing test name.
+  [Evidence](evidence.json) separates `matches_stock` from `passed_gate`.
+  Only a successful Rust suite qualifies for rung 3. Cargo logs and
+  generated bindings stay under CARGO_TARGET_DIR/waits.
+* `./check.sh stock` runs the same Cargo checks on the control and
+  returns the Cargo status. Neither suite installs packages. The web
+  tests use the package already in the checkout or the same version
+  from Bun's local cache.
 * `./check.sh bench` prints raw paired samples for 20,000 presentation
   decisions per batch, including full diagnostic construction and
   alternating order. See [the raw pairs](oracle/samples.csv).
@@ -98,13 +103,15 @@ An independent counter measures each generator. The table corruption
 checks cover private invariants. They are separate from Rust lookup
 comparisons. Float comparisons use NaN class and otherwise compare bits,
 including signed zero. A third executable injects early returns and Rust
-substitutions and counts completed calls to K in the generated bindings.
+substitutions. It also changes successful K results in the generated
+bindings and requires the public answers to change. A control that
+discards those results recovers the original answers at the same call counts.
 See [the audit response](AUDIT-RESPONSE.md) for what each fault proves.
 
-The five implementation files contain 641 K lines. Scaffolding includes
+The five implementation files contain 642 K lines. Scaffolding includes
 443 Rust lines in oracle/adapter, 96 lines for the route projection and
-1,003 other Rust lines including the 88-line measurement harness. There
-are 980 Python lines, 41 JavaScript lines and 453 K test lines. The
+1,035 other Rust lines including the 88-line measurement harness. There
+are 1,154 Python lines, 41 JavaScript lines and 488 K test lines. The
 unchanged observation adapter has 200 lines. The scratch evaluator bridge
 has 1,772 lines including the route projection. The Plan projection has
 1,261 lines across its five modules and six lines appended to the pool

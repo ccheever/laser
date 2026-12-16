@@ -169,8 +169,14 @@ pub(crate) fn walk_query(plan: &Plan, roots: Vec<Code>, query: u32, name: &str) 
             ranges.truncate(n.try_into().expect("invalid resource table"));
             break;
         }
-        ranges.resize(ranges.len().checked_mul(2).unwrap(), 0);
-        scratch.resize(scratch.len().checked_mul(2).unwrap(), 0);
+        let next = (k::grow_len(ranges.len()), k::grow_len(scratch.len()));
+        assert_ne!(
+            next,
+            (ranges.len(), scratch.len()),
+            "K slice capacity exhausted"
+        );
+        ranges.resize(next.0, 0);
+        scratch.resize(next.1, 0);
     }
     let roots: Vec<_> = roots.into_iter().map(pack).collect();
     let mut events = vec![];
@@ -229,8 +235,10 @@ pub(crate) fn walk_query(plan: &Plan, roots: Vec<Code>, query: u32, name: &str) 
             };
             return (result, slots);
         }
-        stack.resize(stack.len().checked_mul(2).unwrap(), 0);
-        ops.resize(ops.len().checked_mul(2).unwrap(), 0);
+        let next = (k::grow_len(stack.len()), k::grow_len(ops.len()));
+        assert_ne!(next, (stack.len(), ops.len()), "K slice capacity exhausted");
+        stack.resize(next.0, 0);
+        ops.resize(next.1, 0);
     }
 }
 pub(crate) fn reaches_command(p: &Plan, name: &str) -> bool {
@@ -565,7 +573,14 @@ pub(crate) fn scheme_path(p: &Plan) -> Result<Option<String>, String> {
         let n = k::web_commands_path(prefix.as_bytes(), s.as_bytes()).unwrap();
         prefix = &prefix[..usize::try_from(n).unwrap()];
     }
-    let mut scratch = vec![0; 64 + prefix.len() * 12];
+    let mut scratch = vec![
+        0;
+        prefix
+            .len()
+            .saturating_mul(12)
+            .saturating_add(64)
+            .min(u32::MAX as usize)
+    ];
     k::bytes(|dst| k::web_commands_canonical(prefix.as_bytes(), &mut scratch, dst))
         .map(|b| Some(String::from_utf8(b).unwrap()))
         .map_err(|_| "setScheme needs an app base path without a cookie attribute delimiter".into())

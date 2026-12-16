@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+turn.lsrk	4	1	<	<=	refused	48	if at<0: return 5
+turn.lsrk	4	1	at<0	false	refused	53	if at<0: return 5
+turn.lsrk	4	1	at<0	true	refused	42	if at<0: return 5
+turn.lsrk	6	1	base_find(s:, needle: hook, start: end)>=0	true	refused	55	if base_find(s:, needle: hook, start: end)>=0: return 5
+turn.lsrk	6	1	base_find(s:, needle: hook, start: end)>=0	false	refused	42	if base_find(s:, needle: hook, start: end)>=0: return 5
+turn.lsrk	7	1	not web_draw_put(edit buf:, s: s.take(as_u32(at)))	false	refused	59	if not web_draw_put(edit buf:, s: s.take(as_u32(at))): return 1
+turn.lsrk	7	1	not	(removed)	refused	51	if not web_draw_put(edit buf:, s: s.take(as_u32(at))): return 1
+turn.lsrk	8	1	not web_draw_put(edit buf:, s: replacement)	true	refused	59	if not web_draw_put(edit buf:, s: replacement): return 1
+turn.lsrk	8	1	not web_draw_put(edit buf:, s: replacement)	false	refused	41	if not web_draw_put(edit buf:, s: replacement): return 1
+turn.lsrk	9	1	not web_draw_put(edit buf:, s: s.tail(end))	false	refused	63	if not web_draw_put(edit buf:, s: s.tail(end)): return 1
+turn.lsrk	9	1	not	(removed)	refused	39	if not web_draw_put(edit buf:, s: s.tail(end)): return 1
+turn.lsrk	13	1	==	!=	refused	43	if code==1: return -1
+turn.lsrk	15	1	not	(removed)	refused	42	if not web_draw_put(edit buf:, s: b"event attachment needs exactly one \""): return -1
+turn.lsrk	15	1	not web_draw_put(edit buf:, s: b"event attachment needs exactly one \"")	false	refused	60	if not web_draw_put(edit buf:, s: b"event attachment needs exactly one \""): return -1
+turn.lsrk	15	1	not web_draw_put(edit buf:, s: b"event attachment needs exactly one \"")	true	refused	41	if not web_draw_put(edit buf:, s: b"event attachment needs exactly one \""): return -1
+turn.lsrk	16	1	not web_draw_put(edit buf:, s: hook)	true	refused	38	if not web_draw_put(edit buf:, s: hook): return -1
+turn.lsrk	16	1	not web_draw_put(edit buf:, s: hook)	false	refused	44	if not web_draw_put(edit buf:, s: hook): return -1
+turn.lsrk	17	1	not web_draw_put(edit buf:, s: b"\" hook; restore the DOM attachment seam")	false	refused	38	if not web_draw_put(edit buf:, s: b"\" hook; restore the DOM attachment seam"): return -1
+turn.lsrk	17	1	not	(removed)	refused	34	if not web_draw_put(edit buf:, s: b"\" hook; restore the DOM attachment seam"): return -1
+turn.lsrk	23	1	mode>2	true	refused	43	if mode>2: return -3
+turn.lsrk	23	1	mode>2	false	refused	47	if mode>2: return -3
+turn.lsrk	23	1	>	>=	refused	42	if mode>2: return -3
+turn.lsrk	24	1	status.len==0	true	refused	38	if status.len==0: return -1
+turn.lsrk	25	1	not	(removed)	refused	45	if not web_draw_text(source) or not web_draw_text(script): return -2
+turn.lsrk	25	1	or	and	refused	45	if not web_draw_text(source) or not web_draw_text(script): return -2
+turn.lsrk	25	1	not	(removed)	refused	34	if not web_draw_text(source) or not web_draw_text(script): return -2
+turn.lsrk	25	1	not web_draw_text(source) or not web_draw_text(script)	false	refused	53	if not web_draw_text(source) or not web_draw_text(script): return -2
+turn.lsrk	25	1	not web_draw_text(source) or not web_draw_text(script)	true	refused	37	if not web_draw_text(source) or not web_draw_text(script): return -2
+turn.lsrk	42	1	==	!=	refused	42	if mode==0:
+turn.lsrk	42	1	mode==0	false	refused	50	if mode==0:
+turn.lsrk	42	1	mode==0	true	refused	40	if mode==0:
+turn.lsrk	48	1	rc!=0	true	refused	40	if rc!=0: return web_draw_hook_error(code: rc, hook: runtime, edit status:, edit dst:)
+turn.lsrk	48	1	rc!=0	false	refused	36	if rc!=0: return web_draw_hook_error(code: rc, hook: runtime, edit status:, edit dst:)
+turn.lsrk	49	1	==	!=	refused	45	if mode==2:
+turn.lsrk	49	1	mode==2	false	refused	40	if mode==2:
+turn.lsrk	53	1	!=	==	refused	47	if rc!=0: return web_draw_hook_error(code: rc, hook: finish, edit status:, edit dst:)
+turn.lsrk	53	1	rc!=0	true	refused	62	if rc!=0: return web_draw_hook_error(code: rc, hook: finish, edit status:, edit dst:)
+turn.lsrk	55	1	rc!=0	false	refused	53	if rc!=0: return web_draw_hook_error(code: rc, hook: begin, edit status:, edit dst:)
+turn.lsrk	57	1	rc!=0	false	refused	64	if rc!=0: return web_draw_hook_error(code: rc, hook: abort, edit status:, edit dst:)
+turn.lsrk	57	1	rc!=0	true	refused	40	if rc!=0: return web_draw_hook_error(code: rc, hook: abort, edit status:, edit dst:)

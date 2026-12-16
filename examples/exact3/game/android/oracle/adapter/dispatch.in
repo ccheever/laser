@@ -7,37 +7,32 @@
         }
     }
 
-    fn inputs_out(&mut self) {
-        if self.state.destroyed {return}
-        while self.input.has_pending() {
-            let (events,n)=self.input.drain_rows();
-            for &item in &events[..n] {
-                self.queue(GaNotice{op:1,item,..Default::default()});
-            }
+    fn batch(&mut self, kind:u32, value:i32, wall:u64) {
+        loop {
+            let need=self.input.batch(&mut self.state,&mut self.index,
+                &mut self.pressure,&mut self.rows,kind,value,wall);
+            if need==0 {break}
+            assert!(need as usize>self.rows.len());
+            self.rows.resize(need as usize,Default::default());
         }
     }
 
+    fn inputs_out(&mut self) {
+        self.batch(8,0,0);
+    }
+
     fn edge(&mut self, edge:StampedLifecycle){
-        if self.state.destroyed {return}
-        let mut row=GaNotice::default();
-        row.item.wall=edge.at_ns;
-        let levels=match edge.edge {
-            Lifecycle::Start|Lifecycle::Stop|Lifecycle::Destroy=>{
-                self.inputs_out();
-                row.op=match edge.edge { Lifecycle::Start=>3,Lifecycle::Stop=>4,_=>6 };
-                self.queue(row);
-                if row.op==3 {Some(self.pressure.on_start())}else{None}
-            },
-            Lifecycle::TrimMemory(level)=>Some(self.pressure.on_trim(level)),
-            Lifecycle::Thermal(status)=>Some(self.pressure.on_thermal(status)),
-            _=>None,
+        let (kind,value)=match edge.edge {
+            Lifecycle::Start=>(0,0),
+            Lifecycle::Stop=>(1,0),
+            Lifecycle::Thermal(status)=>(2,status),
+            Lifecycle::TrimMemory(level)=>(3,level),
+            Lifecycle::Destroy=>(4,0),
+            Lifecycle::Pause=>(5,0),
+            Lifecycle::Resume=>(6,0),
+            Lifecycle::WindowFocus(on)=>(7,on as i32),
         };
-        if let Some((memory,thermal))=levels {
-            row.op=5;
-            row.item.index=memory as u32;
-            row.item.value=thermal as u32;
-            self.queue(row);
-        }
+        self.batch(kind,value,edge.at_ns);
     }
 
     fn idle(&self)->bool {

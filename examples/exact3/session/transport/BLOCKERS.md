@@ -46,7 +46,8 @@ repro/answer.lsrk: K line 4: expected a variant name, Variant(field: i32) or Var
 ```
 
 A tag and index suffice for the K choice. The adapter still calls
-the API's send and receive, converts Engine payloads and invokes Rust
+the API's send, decodes a K-framed reply using serde_json, converts
+Engine payloads and invokes Rust
 Debug for a mismatched Answer. The code and size fields of each
 local refusal and all its retained bytes now live in K. The ABI
 takes one slice at a time. The shared log now spans multiple pages. An
@@ -85,7 +86,7 @@ whole mutable slice. Chaining take_mut on the loan failed with LSR0107.
 The tests therefore use separate capacities and transfer the first row
 to model the growth already exercised by the live adapter.
 
-## Session join at aa4e82d684
+## Session join at 89f75aab7a
 
 The transport entry again accepts the two arguments used by origin.
 The full native join still reports duplicate ses_host_complete in
@@ -118,3 +119,16 @@ owner SesTest:
 The native diagnostic reads "client_log.lsrk: owner dependencies must
 contain only public records and imports". The regular module build and
 the isolated owner archive both succeed.
+
+
+## Retention and reachability
+
+Like the pinned Vec of refusals, the K directory and page stores retain
+every recorded refusal until client destruction. A snapshot never drains
+them. The test covering a full u32 page uses descriptors. Actual allocation
+failure at that size was not tested. A single decoded reply is limited
+by the host's 16 MiB framing rule. The binding still needs a single u32
+loan for a formatted diagnostic. The adapter cannot transfer a wider
+Debug string. Sequence and completion serial exhaustion near the
+u64 limit is outside the live differential. The K counters
+use checked arithmetic. This leaves release-mode wrapping unverified.

@@ -7,7 +7,8 @@ peers='active_policy policy_config context session_state with_context compile_ca
 def stage(root,work):
     for group,name in [('syntax','document'),('types','checked')]:
         filename=name+'.lsrk'
-        shutil.copyfile(root/'../vendor/contract'/group/'shared'/filename,work/filename)
+        owner=root/'../..'/group/'shared'/filename
+        shutil.copyfile(owner,work/filename)
     for name in peers:
         shutil.copyfile(root/'../shared'/(name+'.lsrk'),work/(name+'.lsrk'))
     shutil.copyfile(root/'../shared/overlays.lsrk',work/'bulk.lsrk')

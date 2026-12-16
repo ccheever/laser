@@ -36,3 +36,21 @@ ceiling	tail*rate+4095	tail*rate+4096
 calls	4095)/4096+2	4095)/4096+1
 saturation	units>(18446744073709551615-last)	units>=(18446744073709551615-last)
 price	units*rate+last	units*rate-last
+share_bound	if bound==0: return product	if bound==0: return 0
+share_max	if a>b: return a	if a<b: return a
+entry_header	totals[0]+=SAPI_ENTRY_HEADER_BYTES	totals[0]+=1
+entry_count	totals[1]+=1	totals[1]+=2
+near_limit	3*(held+share)>131072	3*(held+share)>131073
+charge_bytes	let charge=d[3]*took	let charge=d[3]*0
+float_cap	took>65536	took>0
+charged_wait	d[1]=wh_less(a: d[1], b: d[0])	d[1]=0
+refusal_charge	d[4]=rate*1048576	d[4]=rate*1048575
+read_flight	owes and x==0	owes and x!=0
+pay_floor	if wrote<4096: wrote=4096	if wrote<4096: wrote=4095
+stopped	d[6]=1	d[6]=0
+resting	d[2]=1	d[2]=0
+recorded_held	d[13]=held	d[13]=0
+query_light	if owed and not light: return 1	if owed and not light: return 2
+query_flight	seed==17): return 2	seed==17): return 0
+ahead_credit	d[0]==0 and d[4]==0 and d[7]!=0 and seed!=14	false
+ahead_spent	d[8]=d[8]-met	d[8]=d[8]+met

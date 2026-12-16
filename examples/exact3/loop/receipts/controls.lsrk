@@ -1,0 +1,86 @@
+from "types.lsrk" import LoSpan
+from "unit_controls.lsrk" import LoControlRow, lo_controls_add, lo_controls_store
+from "inventory.lsrk" import lo_inventory_under
+
+fn lo_receipts_is(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+@export_abi
+pub fn lo_receipts_partial(path: Slice[u8]) -> bool:
+	facets fuel
+	if base_validate(path)!=as_u64(path.len): return false
+	if lo_receipts_is(a: path, b: b"Cargo.toml") or lo_receipts_is(a: path, b: b"Cargo.lock"): return true
+	if lo_receipts_is(a: path, b: b"loop/tables/units.toml"): return true
+	return path.len>=12 and path.eq_at(0,b"copied/") and path.eq_at(path.len-5,b".toml")
+
+// Exact declarations precede hourly package paths. Flag bits are file
+// unit, timing data, whole tables, exact source, package owner, common,
+// ignored and fingerprint pass. Only exact paths read timing records.
+@export_abi
+pub fn lo_receipts_reads(path: Slice[u8], flags, exact: u32, paths: Slice[u64], text: Slice[u8]) -> u32:
+	facets fuel
+	if flags>255 or exact>paths.len or not lo_receipts_check(words: paths, text:) or base_validate(path)!=as_u64(path.len): return 2
+	var yes=false
+	if (flags&1)!=0:
+		yes=(flags&12)!=0
+		for i in 0..<exact:
+			if lo_receipts_eq(text:, a: paths[i], b: path) or lo_receipts_eq(text:, a: paths[i], b: b"loop/tables/units"): yes=true
+	else:
+		if (flags&2)!=0:
+			for i in 0..<exact:
+				if lo_receipts_eq(text:, a: paths[i], b: path): yes=true
+		else:
+			yes=(flags&16)!=0
+			if (flags&128)!=0:
+				if (flags&32)!=0: yes=true
+			else:
+				if (flags&8)!=0: yes=true
+			for i in 0..<paths.len:
+				if lo_receipts_eq(text:, a: paths[i], b: b"."):
+					if (flags&192)==192: continue
+					if lo_receipts_is(a: path,b: b"pieces.toml") or lo_receipts_is(a: path,b: b"owners.toml"): continue
+					yes=true
+				else:
+					let p=paths[i]
+					if lo_inventory_under(path:, directory: text.tail(lo_receipts_start(p)).take(lo_receipts_size(p))): yes=true
+	if yes: return 1
+	return 0
+
+fn lo_receipts_different(text: Slice[u8], a, b: u64) -> u32:
+	if a!=LO_RECEIPTS_NONE and not lo_receipts_valid(text:, word: a): return 2
+	if b!=LO_RECEIPTS_NONE and not lo_receipts_valid(text:, word: b): return 2
+	if a==LO_RECEIPTS_NONE or b==LO_RECEIPTS_NONE:
+		if a==b: return 0
+		return 1
+	if lo_receipts_cmp(text:, a:, b:)!=0: return 1
+	return 0
+
+// Each row has a path, worktree oid/mode, base oid/mode and one pair
+// of option spans per unit. catalog[0] is the catalog unit count.
+@export_abi
+pub fn lo_receipts_changed_readers(catalog, entries: Slice[u64], text: Slice[u8], edit flags: Slice[u8], edit dst: Slice[u64]) -> u64:
+	facets fuel
+	if catalog.len<5 or catalog[0]>65535 or catalog[0]!=as_u64(flags.len): return LO_RECEIPTS_BAD
+	let units=as_u32(catalog[0])
+	let stride=5+units*2
+	if entries.len%stride!=0: return LO_RECEIPTS_BAD
+	var rows: Arena[LoControlRow]=arena_new(0)
+	var hits: Arena[u8]=arena_new(0)
+	let n=entries.len/stride
+	for i in 0..<n:
+		let at=i*stride
+		let p=entries[at]
+		if not lo_receipts_valid(text:, word: p): return LO_RECEIPTS_BAD
+		let path=LoSpan(start: lo_receipts_start(p), count: lo_receipts_size(p))
+		if not lo_receipts_partial(text.tail(path.start).take(path.count)): continue
+		if rows.len==65535 or not lo_receipts_check(words: entries.tail(at+1).take(4), text:): return LO_RECEIPTS_BAD
+		let same=lo_receipts_cmp(text:, a: entries[at+1], b: entries[at+3])==0 and lo_receipts_cmp(text:, a: entries[at+2], b: entries[at+4])==0
+		for j in 0..<units:
+			flags[j]=0
+			if same: continue
+			let k=at+5+j*2
+			let changed=lo_receipts_different(text:, a: entries[k], b: entries[k+1])
+			if changed==2: return LO_RECEIPTS_BAD
+			flags[j]=as_u8(changed)
+		if lo_controls_add(edit rows:, edit hits:, text:, path:, flags:)==0xffffffff: return LO_RECEIPTS_BAD
+	return lo_controls_store(rows:, hits:, units:, edit w: dst)

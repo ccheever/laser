@@ -529,3 +529,44 @@ counted separately. The combined worker logged 23 operations. Both
 that run and the optional clipboard and haptics run passed 34 and
 ignored one. The generated documents, location, field, image, debug,
 identity, producer and poison counts matched the earlier audit.
+
+## Independent review and reader projection
+
+The reviewer observed a target-dependent zero tie in the partial
+worker clock. The first isolated reproduction returned positive zero
+for raw +0 and last -0 under the x86-64 rule. After adding an architecture
+argument, the K branch returns the last operand on x86-64 and intersects
+the sign bits on AArch64. The Rust adapter passes only its compile target.
+The optimized Rust probe and SharedClock comparisons run locally on
+arm64. The other rule has explicit portable K cases and is also exercised
+on the zero ties in the generated sample grid.
+
+At aa4e82d684 the arrival and API types files had changed. Arrival
+also required the clock validator. Scene types had the same Git object
+as the vendored copy. The later integration at 9103dc16d5 added
+apple_revision_loan. The newer vendor file is included in sweep hashes
+even though this crate does not call it.
+
+For worker_mac.rs the original Readers methods and the mixed version
+now run against the pinned native scene types. The default scene build
+omits WebViewSource, so the isolated driver builds exact-scene with
+exact_native. Only webview_grant is scripted. Over 100,000 updates
+the driver compares every requested node, every surviving document,
+the start revision, source and generation, and the optional lookup.
+It also checks the K index used for list placements with repeated keys.
+The generic host payload array holds values in K-selected row order.
+Native AppKit rendering and real engine grants still need an archive.
+
+The latest check includes 353 main and 56 companion cases per target.
+The main graph has 286 approvals among 448 sites including 271/424 at
+the root. The companion graph has 922/1,597. The remaining checks stay
+in the executable. The new module adds four public K functions covered
+in isolation. There are 59 directly observed functions in the ordinary
+integration and identity runs and 34 outside them.
+
+The hash now covers the compiler and all vendor sources. Eight reports
+measured before the Apple revision update were invalidated and measured
+again. The final inventory has 20 reports on 3214567e, 716 faults and
+710 refusals with six equivalent survivors. These measurements supersede
+the older mixed-pin figures above. The substitution controls made 23
+separate builds in addition to the bypass checks. All were detected.

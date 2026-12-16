@@ -129,7 +129,7 @@ The filesystem traversal, import discovery, lockfile and metadata
 emission still require providers. The probe includes an actual
 transitive import repair and a missing nested SVG.
 
-## Final differential and control coverage
+## First differential and control coverage
 
 The 60 fixed rows include the iteration-limit journal from the list test,
 the historical-read fixtures and recorded warning output. The generator
@@ -155,7 +155,7 @@ equivalences. An unexpected survivor fails the comparison.
 The first return-value control missed cli_driver_trap. The normal fixtures
 had an empty journal. The list fixture in tests/it/lists.rs draws 256
 items and exceeds the iteration bound in the nested map. It supplies
-a real trap at node zero. All 35 distinct imported returns now affect the
+a real trap at node zero. All 35 distinct imported returns then affected the
 probe result or cause it to fail when perturbed. The fault build is shared
 across probes, with one return changed per process. These are return-use
 controls. They do not compile 35 separate restores of individual Rust
@@ -172,3 +172,110 @@ and its subgroups lex/{text,lib}, members/tool and steps/launch. Plan
 types and five analysis files come from plan and plan/analysis. The
 page helper is the unchanged plan/analysis/vendor/plan/page.lsrk,
 also present as bake/vendor/analysis/values_page.lsrk.
+
+## Driver follow-up on 3214567e
+
+Before the edits the strict rerun failed with
+`AssertionError: (['compile_cost'], [])`. Stock passed 1,793 and failed
+83. The adapter passed 1,792 and failed 84. Both ignored one. The adapted
+notes fixture measured 33,853,495 instructions against 33,762,858.
+Both it targets aborted with a stack overflow. Each dependent passed 19.
+The earlier 82 cases, 60 vectors, million generated warnings and 392
+refusals in 400 mutations still held.
+
+The path adapter now passes only the latest read or lower completion.
+K recreates the bounded history, including an empty refusal. K ranks
+each warning directly from the packed ID and message and holds the
+ranked rows in the shared arena. The original web publication sort now
+uses that same path. Foreign diagnostic spans retain the original
+private expression IDs. K returns the row permutation for publication.
+
+The first sweep missed two bad completions and one irrelevant flag.
+A missing supplied source and a fabricated stop as a producer reply
+now have dedicated checks. The full run passed comparison with 84
+tests on each backend, 60 vectors, 1,000,000 generated warning pairs,
+394/400 refused, 36/36 changed binding returns and 39/39 original-body
+controls. Both suites had 1,792 passes, 84 failures, one ignored and
+the same stack abort. Each dependent passed 19 and profile_duo passed.
+The notes counts were 33,790,350 and 34,394,184 respectively.
+
+## Property batch on 3214567e
+
+Each file contributes its launch rows once. K stores validated steps
+in an arena, finds each leading run, compares selectors and methods
+and publishes file-relative indices with an offset for each test.
+The ABI carries tag and byte boundaries. Foreign Step payloads stay
+with the syntax tree. The caller materializes only returned indices.
+The failed canonicalization reply stays intact. K validates and
+accepts the original path before requesting a read.
+
+The first sweep missed five cases. A full fallback history, a forced
+arena refusal, direct malformed method tests and an empty prop name
+now reject all 40 faults. The full run recorded 87 tests per backend,
+60 vectors, one million launch files and root diagnostics alongside
+the warning generator, 394/400 mutations, 36 return probes and 39
+original-body probes. The stock run had 1,791 passes and 85 failures.
+The adapted run had 1,792 passes and 84 failures. Both ignored one,
+aborted in it, passed profile_duo and passed the 19 dependent cases.
+The strict comparison failed with
+
+    AssertionError: ([], ['regressions::retry_rolls_back_an_interrupted_install_even_if_the_new_writer_is_refused'])
+
+The stock preflight rollback assertion at regressions.rs:894 read
+uncommitted after retry. The same test passed on the adapter and
+both earlier runs. The notes fixture measured 33,850,082 instructions
+on stock and 33,914,322 on the adapter, both over 33,762,858.
+
+## Snapshot batches and generated comparisons
+
+Each snapshot producer lends one list with the notes before the errors.
+K validates the ID ends and UTF-8, selects the first refusal, suppresses
+the historical analysis error and converts stale reads and lower notes
+to warnings. A shared CliCompileError arena retains selected warning
+rows until the call publishes both the warning order and refusal.
+Rust keeps the syntax, checked file, lowerer and concrete error payloads
+alive. It applies the selected pass to each published object.
+
+The final native generator starts at seed 13. Each of the million
+iterations compares a warning pair, text classification and collapse,
+a file with two tests, a standalone component, a snapshot, a resource
+shape, an unresolved import, a displayed diagnostic and a journal line.
+The display case includes raw OS bytes. Invalid Rust string inputs have
+explicit K refusal checks. The snapshot fixture uses the original public
+entry, with stale reads every sixteenth iteration and syntax refusals
+otherwise. The plan generator varies the source family and resource name
+on a scalar fixture. The fixed vectors also cover accepted record shapes.
+The journal probe compiles the unchanged first_frame conditional against
+a one-line iterator because the runner has no public journal injection
+API. A real trapped application remains in the fixed vectors. These
+comparisons do not cover a million complete graph compilations. No
+driver ABI parameter has a floating-point type. Foreign payloads stay
+opaque.
+
+A test-only link per entry chooses the original body with the scoped K
+fault active. That path must match the unmodified reference. With the
+same fault and the adapter body active, matching the reference fails
+the control. The check verifies all 39 entry names and 36 bindings
+against a committed manifest. The implementation does not modify the
+reference crate. It works on the indexed scratch copy.
+
+For new sweeps, the first command builds only the module and its fixed
+replay for Wasm. The three native test arms run only on survivors.
+The recorded digest includes the command, pin, joined dependencies,
+source, tests with their embedded vectors, Wasm runner and vendored K.
+The existing command and digest remain valid for unchanged sweeps.
+The declaration-only step module is included in the property digest.
+
+The paired benchmark was repeated against the final archive with the
+same optimized Rust link and wait4 accounting.
+
+```
+web_only_line calls=100000 rust_ns=10042667 k_ns=15529667
+web_only_line calls=100000 rust_ns=10599958 k_ns=16011291
+web_only_line calls=100000 rust_ns=10480166 k_ns=16628375
+web_only_line calls=100000 rust_ns=10770958 k_ns=16615125
+web_only_line calls=100000 rust_ns=11120417 k_ns=16010584
+web_only_line calls=100000 rust_ns=10584708 k_ns=16029291
+web_only_line calls=100000 rust_ns=10370167 k_ns=16276417
+paired process maxrss 1785856 Darwin
+```

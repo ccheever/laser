@@ -1,0 +1,169 @@
+from "types.lsrk" import AtCapturedInputs, AtLinkSelection
+
+fn at_capture_entry(name, result, args: Slice[u8], image, take: bool, links: AtLinkSelection, part: u32, edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	if part==0:
+		at_capture_put(edit dst:, edit pos:, s: result)
+		at_capture_put(edit dst:, edit pos:, s: b" ")
+	else:
+		at_capture_put(edit dst:, edit pos:, s: b"let exact_session_")
+		at_capture_put(edit dst:, edit pos:, s: name)
+		at_capture_put(edit dst:, edit pos:, s: b" = ")
+	if links.worker!=0:
+		at_capture_put(edit dst:, edit pos:, s: b"exact_worker_")
+	else:
+		if image and links.companion!=0:
+			at_capture_put(edit dst:, edit pos:, s: at_capture_image)
+		else:
+			at_capture_put(edit dst:, edit pos:, s: at_capture_prefix)
+	at_capture_put(edit dst:, edit pos:, s: name)
+	if take and links.companion!=0 and links.worker==0:
+		if links.accessible!=0: at_capture_put(edit dst:, edit pos:, s: b"_accessible")
+		if links.reports!=0: at_capture_put(edit dst:, edit pos:, s: b"_paired")
+	if part==0:
+		at_capture_put(edit dst:, edit pos:, s: b"(")
+		at_capture_put(edit dst:, edit pos:, s: args)
+		at_capture_put(edit dst:, edit pos:, s: b");")
+	at_capture_put(edit dst:, edit pos:, s: b"\n")
+	return
+
+pub fn at_captured_inputs_emit(inputs: AtCapturedInputs, links: AtLinkSelection, part: u32, edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	let navigation=links.navigation!=0
+	let native=links.native!=0
+	let direct=native and links.worker==0
+	let reports=links.reports!=0
+	let development=links.development!=0
+	let inspect=links.inspect!=0
+	let core_in_app=links.core_in_app!=0
+	let styled=links.styled!=0
+	at_capture_entry(name: b"open", result: b"bool", args: b"void *, const uint8_t *, size_t", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	at_capture_entry(name: b"resize", result: b"bool", args: b"void *, float, float, float", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	at_capture_entry(name: b"back", result: b"bool", args: b"void *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	at_capture_entry(name: b"dismiss_modal", result: b"bool", args: b"void *, uint64_t, uint32_t", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if navigation:
+		at_capture_entry(name: b"set_webpage_origin", result: b"void", args: b"void *, const uint8_t *, size_t", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if navigation:
+		at_capture_entry(name: b"set_dual_screen", result: b"void", args: b"void *, bool", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if navigation:
+		at_capture_entry(name: b"set_fold_geometry", result: b"void", args: b"void *, bool, uint32_t, uint32_t", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if navigation:
+		at_capture_entry(name: b"attach_inspector", result: b"int32_t", args: b"void *, uint64_t, ExactContentOwnerId, bool", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if navigation:
+		at_capture_entry(name: b"update_owner", result: b"int32_t", args: b"void *, ExactContentOwnerId, const ExactOwnerSample *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if navigation:
+		at_capture_entry(name: b"update_owner_with_keyboard", result: b"int32_t", args: b"void *, ExactContentOwnerId, const ExactOwnerSample *, float", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if navigation:
+		at_capture_entry(name: b"update_controller", result: b"int32_t", args: b"void *, ExactContentOwnerId, const ExactOwnerSample *, float, float, const float *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if navigation and native:
+		at_capture_entry(name: b"update_controller_regions", result: b"int32_t", args: b"void *, ExactContentOwnerId, const ExactOwnerSample *, float, float, const float *, const ExactLayoutRegions *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if navigation:
+		at_capture_entry(name: b"set_modal_bounds", result: b"int32_t", args: b"void *, uint32_t, float, float", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if navigation:
+		at_capture_entry(name: b"target_id", result: b"const uint8_t *", args: b"void *, size_t *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if navigation:
+		at_capture_entry(name: b"sync_auth_fence", result: b"bool", args: b"void *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if navigation:
+		at_capture_entry(name: b"take_window_intent", result: b"uint32_t", args: b"void *, const uint8_t **, size_t *, const uint8_t **, size_t *, bool *, uint64_t *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if navigation:
+		at_capture_entry(name: b"export_nav", result: b"const uint8_t *", args: b"void *, size_t *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if navigation:
+		at_capture_entry(name: b"restore_nav", result: b"bool", args: b"void *, const uint8_t *, size_t", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if core_in_app and not styled:
+		at_capture_entry(name: b"create_in_app", result: b"void *", args: b"void *, uint64_t, bool, bool, float, float, float, ExactMeasure, void *, const uint8_t *, size_t, void *, void (*)(void *), void (*)(void *)", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if core_in_app and styled:
+		at_capture_entry(name: b"create_styled_in_app", result: b"void *", args: b"void *, uint64_t, bool, bool, float, float, float, ExactStyledMeasure, void *, const uint8_t *, size_t, void *, void (*)(void *), void (*)(void *)", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	at_capture_entry(name: b"run", result: b"bool", args: b"void *", image: true, take: false, links:, part:, edit dst:, edit pos:)
+	at_capture_entry(name: b"take", result: b"void *", args: b"void *", image: true, take: true, links:, part:, edit dst:, edit pos:)
+	at_capture_entry(name: b"free", result: b"void", args: b"void *", image: true, take: false, links:, part:, edit dst:, edit pos:)
+	at_capture_entry(name: b"error", result: b"const uint8_t *", args: b"void *, size_t *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	at_capture_entry(name: b"url", result: b"const uint8_t *", args: b"void *, size_t *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	at_capture_entry(name: b"acknowledge", result: b"bool", args: b"void *, const ExactSceneAcknowledgement *", image: true, take: false, links:, part:, edit dst:, edit pos:)
+	at_capture_entry(name: b"refuse", result: b"bool", args: b"void *, const ExactSceneAcknowledgement *", image: true, take: false, links:, part:, edit dst:, edit pos:)
+	if inspect or development:
+		at_capture_entry(name: b"drive", result: b"const uint8_t *", args: b"void *, const uint8_t *, size_t, size_t *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if inspect or development:
+		at_capture_entry(name: b"keep_turns", result: b"void", args: b"void *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	at_capture_entry(name: b"fixtures", result: b"bool", args: b"void *, const uint8_t *, size_t", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if development:
+		at_capture_entry(name: b"development_sites", result: b"bool", args: b"void *, const uint8_t *, size_t", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if reports:
+		at_capture_entry(name: b"scrolled", result: b"bool", args: b"void *, uint64_t, uint32_t, const ExactSceneTarget *, double, double, bool", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if reports:
+		at_capture_entry(name: b"scroll_quiet", result: b"bool", args: b"void *, uint32_t, double *, double *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if reports:
+		at_capture_entry(name: b"scroll_interactive", result: b"void", args: b"void *, bool", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if reports:
+		at_capture_entry(name: b"take_renewed", result: b"void", args: b"void *, void *, void (*)(void *, uint32_t)", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if native and inputs.shown!=0:
+		at_capture_entry(name: b"native", result: b"bool", args: b"void *, const ExactSceneTarget *, const ExactShownIdentity *, uint32_t, uint64_t, const uint8_t *, size_t, bool *", image: true, take: false, links:, part:, edit dst:, edit pos:)
+	if direct:
+		at_capture_entry(name: b"native_decision", result: b"bool", args: b"void *, ExactSceneNativeDecision *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if direct:
+		at_capture_entry(name: b"resize_with_insets", result: b"int32_t", args: b"void *, float, float, float, ExactSafeAreaInsets", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if direct:
+		at_capture_entry(name: b"resize_with_sample", result: b"int32_t", args: b"void *, const ExactViewportSample *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if direct:
+		at_capture_entry(name: b"keyboard_settled", result: b"int32_t", args: b"void *, float", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if direct:
+		at_capture_entry(name: b"resize_placed", result: b"int32_t", args: b"void *, const ExactViewportSample *, float", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if direct:
+		at_capture_entry(name: b"column_rects", result: b"size_t", args: b"void *, ExactColumnRect *, size_t", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if direct:
+		at_capture_entry(name: b"scroll_terms", result: b"bool", args: b"void *, uint64_t, uint32_t, ExactScrollTerms *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if direct:
+		at_capture_entry(name: b"scroll_padding", result: b"bool", args: b"void *, uint64_t, uint32_t, ExactSafeAreaInsets *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if direct:
+		at_capture_entry(name: b"scroll_clearance", result: b"bool", args: b"void *, uint64_t, uint32_t, ExactScrollClearance *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if direct:
+		at_capture_entry(name: b"viewport_cover", result: b"bool", args: b"void *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if direct:
+		at_capture_entry(name: b"viewport_layout_pass", result: b"uint64_t", args: b"void *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if inputs.clock!=0:
+		at_capture_entry(name: b"live_clock", result: b"bool", args: b"void *, ExactNow", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if inputs.clock!=0:
+		at_capture_entry(name: b"deadline", result: b"bool", args: b"void *, double, double *, double *, ExactArmedDeadline **", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if inputs.clock!=0:
+		at_capture_entry(name: b"wake", result: b"bool", args: b"void *, const ExactArmedDeadline *, double, bool *", image: true, take: false, links:, part:, edit dst:, edit pos:)
+	if inputs.shown!=0 and direct:
+		at_capture_entry(name: b"alert_target", result: b"bool", args: b"void *, const ExactSceneTarget *", image: false, take: false, links:, part:, edit dst:, edit pos:)
+	if inputs.shown!=0:
+		at_capture_entry(name: b"run_shown", result: b"bool", args: b"void *, bool *", image: true, take: false, links:, part:, edit dst:, edit pos:)
+	if inputs.shown!=0:
+		at_capture_entry(name: b"shown_identity", result: b"ExactShownIdentity *", args: b"void *", image: true, take: false, links:, part:, edit dst:, edit pos:)
+	if inputs.shown!=0:
+		at_capture_entry(name: b"press", result: b"bool", args: b"void *, const ExactSceneTarget *, const ExactShownIdentity *, bool *", image: true, take: false, links:, part:, edit dst:, edit pos:)
+	if inputs.shown!=0:
+		at_capture_entry(name: b"text", result: b"bool", args: b"void *, const ExactSceneTarget *, const ExactShownIdentity *, const uint8_t *, size_t, bool *", image: true, take: false, links:, part:, edit dst:, edit pos:)
+	if links.companion!=0:
+		if part==0:
+			if reports: at_capture_put(edit dst:, edit pos:, s: b"bool exact_images_clock_shown_scrolled(void *, uint64_t, const ExactSceneTarget *, double, double, bool);\n")
+			at_capture_put(edit dst:, edit pos:, s: b"bool exact_images_clock_shown_sizes(void *, const ExactSceneNaturalImageSize *, size_t, const uint8_t *, size_t);\n")
+		else:
+			if reports: at_capture_put(edit dst:, edit pos:, s: b"let exact_images_scrolled = exact_images_clock_shown_scrolled\n")
+			at_capture_put(edit dst:, edit pos:, s: b"let exact_images_sizes = exact_images_clock_shown_sizes\n")
+	return
+
+fn at_capture_worlds(part: u32, edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	if part==0:
+		at_capture_put(edit dst:, edit pos:, s: b"bool exact_clock_shown_set_surface_record(void *, const uint8_t *, size_t, const uint8_t *, size_t);\n             bool exact_clock_shown_take_surface_message(void *, const uint8_t **, size_t *, const uint8_t **, size_t *);\n")
+	else:
+		at_capture_put(edit dst:, edit pos:, s: b"let exact_session_set_surface_record = exact_clock_shown_set_surface_record\n             let exact_session_take_surface_message = exact_clock_shown_take_surface_message\n")
+	return
+
+fn at_capture_identifiers(worker: bool, part: u32, edit dst: Slice[u8], edit pos: i64) -> unit:
+	facets no_gc, fuel
+	if part==0:
+		at_capture_put(edit dst:, edit pos:, s: b"ExactIdentifierCursor *")
+	else:
+		at_capture_put(edit dst:, edit pos:, s: b"let exact_session_identifiers = ")
+	if worker:
+		at_capture_put(edit dst:, edit pos:, s: b"exact_worker_")
+	else:
+		at_capture_put(edit dst:, edit pos:, s: at_capture_prefix)
+	if part==0:
+		at_capture_put(edit dst:, edit pos:, s: b"identifiers(void *, ExactIdentifierCursor *, void *, ExactIdentifierReceive);\n")
+	else:
+		at_capture_put(edit dst:, edit pos:, s: b"identifiers\n")
+	return

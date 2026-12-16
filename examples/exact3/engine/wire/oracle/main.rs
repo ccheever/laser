@@ -24,20 +24,33 @@ fn main() {
     progress();
     frames();
     let mut seed = 719u64;
-    for i in 0..10000 {
-        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-        let rem = [0, 1, 64, usize::MAX, (seed >> 32) as usize % 10000][i % 5];
-        let n = [64, 4096, 1 << 30, usize::MAX, seed as usize % 500000][i / 5 % 5];
+    let mut checked = 0;
+    let mut compare = |b: &DecodeBudget, n: usize, rem: usize| {
         let r = ffi::wire_check(3, n as u64, rem as u64, b.max_alloc_bytes as u64).unwrap();
         match b.check_alloc(n, rem) {
             Ok(()) => assert_eq!(r.code, 0),
             Err(e) => assert_eq!(
                 (r.code, r.value, r.limit),
-                (3, e.value as u64, e.limit as u64)
+                (3, e.value as u64, e.limit as u64),
+                "n={n}, remaining={rem}, max_alloc_bytes={}", b.max_alloc_bytes
             ),
         }
+        checked += 1;
+    };
+    for i in 0..10000 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let rem = [0, 1, 64, usize::MAX, (seed >> 32) as usize % 10000][i % 5];
+        let n = [64, 4096, 1 << 30, usize::MAX, seed as usize % 500000][i / 5 % 5];
+        compare(&b, n, rem);
     }
-    println!("10000 allocation checks matched");
+    let wide = DecodeBudget { max_alloc_bytes: usize::MAX, ..b };
+    let last = usize::MAX / 64;
+    for rem in [last - 1, last, last + 1] {
+        for n in [last * 64, last * 64 + 1, usize::MAX - 10, usize::MAX] {
+            compare(&wide, n, rem);
+        }
+    }
+    println!("{checked} allocation checks matched");
 }
 include!(concat!(
     env!("EXACT3_DIR"),

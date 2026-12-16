@@ -420,3 +420,69 @@ that probe directory. The cause was not established. Replaying all
 40 substitutions on that same executable succeeded. The driver now
 reports the binding, process status, stderr and observed calls if
 a marker is missing. The run without a marker gets no credit.
+
+## Audit follow-up on compiler 3214567e
+
+The review reproduced the three native arms and Wasm on Darwin after
+changing archive handling. It exhausted disk at Cargo link time. The
+first local attempt to keep selected symbols on a cross-compiled
+arm64 object reproduced LLVM 18's unsupported Mach-O option. Renaming
+the non-ABI functions worked. The check now runs this cross probe
+when the required tools are present. The native Darwin application
+was not available on the lane. All 26 provider files matched. The
+Plan Debug table matched the generator built with the pinned Rust.
+
+The focused frames hash differed from the committed one. Reconstructing
+the exact joined bytes reproduced the other eight digests. The lane
+changed frames, args and messages, and ran their three sweeps with
+the focused native tests first. No sampled change in those files
+survived. The original implementation and tests of the other six
+modules were unchanged. Their historical results retain their pin.
+An intermediate full run stopped before injecting one args mutation
+because the new reader had introduced a second matching condition.
+The original site is unique again in both the group and lead drivers.
+The group also tests four more faults in the new paths.
+
+A read-only mapping separated length from physical allocation cost.
+The old wrapper returned Ok(0) on 4,294,967,295 bytes and OverflowTrap
+on both 4,294,967,296 and 4,294,967,297 bytes. Stock Rust read the
+initial nine bytes in all cases. The original adapted binary panicked
+on unwrap. K now consumes a single field in a bounded window, retaining
+depth and outstanding sibling counts in a fixed state array. Host
+offsets advance by the actual field size. This also handles counts near
+a page boundary because the view starts at the tag. A million comparisons
+reconstruct the breadth-first columns from this preorder traversal.
+They check refusal codes, positions and arguments as well as payloads.
+The live probes cover duplicates and late differences in long keys,
+more than one page of parameter IDs, nested reply strings, UTF-8 crossing
+a page, wide mismatch diagnostics and the retained generation table.
+
+This changes the storage claims above. With wide arguments the host
+keeps the node index, offsets and subtree links. For large schemas it
+orders row and parameter loans. For wide diagnostics it assembles K
+fragments, including the host-width arity when it exceeds one word.
+Reply pages drain from the K owner into a private result Vec. The
+adapter releases that Vec on failure. Frame and listener data are
+grouped by the adapter, with rows and payload per page in K. The
+comparison observes logical rows and ID bytes, without counting ID
+continuations as another registration. The VM owns the actual slots.
+The experiment does not bound allocator high-water memory or model
+an out-of-memory abort.
+
+### Current signature benchmark
+
+The [raw samples](bench.csv) contain nine rotating triplets. All
+checksums agree for 200,000 calls per sample. The median paired
+K/Rust ratio was 7.10 with a range of 3.62 to 10.21. The Rust
+repeat ratio was 0.89 with a range of 0.54 to 1.60. All three
+arms reached a median peak RSS of 36,175,872 bytes.
+
+| Arm | Median ms | Range ms |
+| --- | ---: | ---: |
+| Rust | 29.66 | 20.20–51.11 |
+| Rust repeat | 24.20 | 20.33–45.05 |
+| K with binding | 195.02 | 170.42–339.59 |
+
+These measurements include the bounded signature table build. The
+repeated Rust timings vary widely under fleet load. They do not
+establish an improvement over the previous run.

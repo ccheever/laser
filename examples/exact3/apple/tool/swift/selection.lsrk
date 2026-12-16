@@ -1,0 +1,120 @@
+// Reading a Value has last-key-wins semantics, including escaped keys.
+// Do not commit a provisional flag until base_pull accepts the suffix.
+fn at_swift_token(s: Slice[u8], pos: u32, word: Slice[u8]) -> bool:
+	facets fuel
+	var next: FixedArray[u32,1]=fixed_new()
+	var text: FixedArray[u8,32]=fixed_new()
+	let count=base_unquote(s:, start: pos, edit next: next.as_mut_slice(), edit dst: text.as_mut_slice())
+	return count==as_i64(word.len) and text.as_slice().eq_at(0,word)
+
+fn at_swift_override(s, key: Slice[u8], fallback: bool) -> bool:
+	facets fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var apple=false
+	var pending=false
+	var flag=fallback
+	while true:
+		let depth=st[1]
+		let event=base_pull(s:, edit state: st.as_mut_slice())
+		if event==0: return flag
+		if event>=16: return fallback
+		if event==5:
+			if depth==1:
+				pending=at_swift_token(s:, pos: st[3], word: b"apple")
+				if pending: flag=fallback
+			else if depth==2 and apple:
+				pending=at_swift_token(s:, pos: st[3], word: key)
+				if pending: flag=fallback
+		else:
+			if depth==1: apple=pending and event==3
+			if depth==2 and apple and pending and (event==8 or event==12): flag=event==8
+			pending=false
+	return fallback
+
+// 0 and 1 are terminal. 2 requests the environment, 3 requests app.json.
+// A present environment value, even the empty string, outranks the file.
+fn at_swift_option(key: Slice[u8], development, simulator: bool, stage: u32, present: bool, data: Slice[u8]) -> u32:
+	facets fuel
+	if stage==0: return 2
+	if stage==1:
+		if not present: return 3
+		if data.len==1 and data[0]==49: return 1
+		return 0
+	if stage!=2: return 4
+	let fallback=not development and not simulator
+	if not present:
+		if fallback: return 1
+		return 0
+	if at_swift_override(s: data, key:, fallback:): return 1
+	return 0
+
+@export_abi
+pub fn at_row_raster_enabled(reports, development, simulator: bool, stage: u32, present: bool, data: Slice[u8]) -> u32:
+	facets fuel
+	if not reports: return 0
+	return at_swift_option(key: b"rowRaster", development:, simulator:, stage:, present:, data:)
+
+@export_abi
+pub fn at_worker_engine_enabled(reports, uses_transform, clock, own_core, text_styles, navigation, native_hints, field, ibex_carrier, tier2, worlds, development, simulator: bool, stage: u32, present: bool, data: Slice[u8]) -> u32:
+	facets fuel
+	if not reports and not (uses_transform and clock): return 0
+	if not own_core or not text_styles or navigation or native_hints: return 0
+	if field or ibex_carrier or tier2 or worlds: return 0
+	return at_swift_option(key: b"workerEngine", development:, simulator:, stage:, present:, data:)
+
+fn at_swift_display(s: Slice[u8], edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	var pos: u32=0
+	while pos<s.len:
+		let rest=s.tail(pos)
+		let status=base_validate(rest)
+		let good=as_u32(status)
+		at_swift_put(edit dst:, edit n:, s: rest.take(good))
+		pos+=good
+		if pos==s.len: break
+		at_swift_put(edit dst:, edit n:, s: b"\xef\xbf\xbd")
+		let bad=as_u32(status>>32)
+		if bad==0: break
+		pos+=bad
+
+fn at_swift_join(root, path: Slice[u8], display: bool, edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	if display: at_swift_display(s: root, edit dst:, edit n:)
+	else: at_swift_put(edit dst:, edit n:, s: root)
+	if root.len>0 and root[root.len-1]!=47: at_swift_put(edit dst:, edit n:, s: b"/")
+	at_swift_put(edit dst:, edit n:, s: path)
+
+fn at_swift_path(root, path: Slice[u8], display: bool, edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	let pos=at_swift_begin(edit n:)
+	at_swift_join(root:, path:, display:, edit dst:, edit n:)
+	at_swift_end(edit dst:, n:, pos:)
+
+fn at_swift_rows(root: Slice[u8], edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	at_swift_path(root:, path: b"apple/row-raster/RowRasterShelf.swift", display: false, edit dst:, edit n:)
+	at_swift_path(root:, path: b"apple/row-raster/RowRasterPainter.swift", display: false, edit dst:, edit n:)
+	at_swift_path(root:, path: b"apple/row-raster/RasterRowHostView.swift", display: false, edit dst:, edit n:)
+	at_swift_path(root:, path: b"apple/row-raster/RowRasterHost.swift", display: false, edit dst:, edit n:)
+
+@export_abi
+pub fn at_attach_optional_bridges(root: Slice[u8], gestures, layout_pan, ibex_carrier, row_raster: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u64=0
+	let header=at_swift_begin(edit n:)
+	if ibex_carrier: at_swift_put(edit dst:, edit n:, s: AT_SWIFT_IBEX)
+	if gestures:
+		let end=at_gesture_bridge_c_header(start: as_u32(n), edit dst:)
+		if end<0: n=as_u64(-end)
+		else: n=as_u64(end)
+	at_swift_end(edit dst:, n:, pos: header)
+	if gestures or layout_pan:
+		at_swift_path(root:, path: b"apple/swift/GestureScroll.swift", display: false, edit dst:, edit n:)
+	if layout_pan:
+		at_swift_path(root:, path: b"apple/transform/LayoutPan.swift", display: false, edit dst:, edit n:)
+	if ibex_carrier:
+		at_swift_path(root:, path: b"apple/swift/IbexCarrier.swift", display: false, edit dst:, edit n:)
+	if gestures:
+		at_swift_path(root:, path: b"apple/swift/GestureBridge.swift", display: false, edit dst:, edit n:)
+	if row_raster: at_swift_rows(root:, edit dst:, edit n:)
+	return at_swift_finish(n:, capacity: dst.len)

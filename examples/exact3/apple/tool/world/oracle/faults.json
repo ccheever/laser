@@ -1,4 +1,6 @@
 [
+  ["if s[i]==10:\n\t\t\tline+=1\n\t\t\tcolumn=0", "if s[i]==10 or s[i]==13:\n\t\t\tline+=1\n\t\t\tcolumn=0"],
+  ["if marker.len==0: continue", "if marker.len==0: return 0"],
   [">=13 and bytes", ">13 and bytes"],
   ["return ok\n", "return false\n"],
   ["b\"aarch64-apple-darwin\"): return 3", "b\"aarch64-apple-darwin\"): return 0"],

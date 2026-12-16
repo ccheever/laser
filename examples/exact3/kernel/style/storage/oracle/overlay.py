@@ -34,3 +34,56 @@ def apply(dest):
     assert text.count('k::ks_viewport_unit_basis(')==1
     path.write_text(text.replace('k::ks_viewport_unit_basis(', 'k::ks_storage_basis(')
         .replace('sh.to_bits(),','sh.to_bits(), cfg!(target_arch="x86_64"),'))
+
+
+def bind_resolved(dest):
+    # The lead installs its relative provider after the group overlays.
+    # Preserve its pixel conversion, admission and typed transfer.
+    path=dest/'kernel/style/src/style/k_relative.rs'
+    text=path.read_text()
+    start=text.index('        let mut result = u32::from(patch.set_dynamic(id, &pixels(id, px)).is_ok());')
+    end=text.index('\n    }\n}',start)
+    body="""        let admitted = patch.set_dynamic(id, &pixels(id, px)).is_ok();
+        let mut action = laser_style::ks_style_props_set_resolved(
+            id.bit(), &self.mask.words, u32::from(admitted), &mut selected.words,
+        ).unwrap();
+        if action == 1 {
+            let old = self.get(id);
+            let new = patch.get(id);
+            action = laser_style::ks_storage_resolve(
+                id.bit(), &self.mask.words, storage_resolved_value(id, &old),
+                storage_resolved_value(id, &new), &mut selected.words,
+            ).unwrap();
+            if action == 1 {
+                action = laser_style::ks_style_props_set_resolved(
+                    id.bit(), &self.mask.words, if old == new { 2 } else { 3 }, &mut selected.words,
+                ).unwrap();
+            }
+        }
+        match action {
+            0 => false,
+            2 => { self.k_copy_values(&patch, selected); true }
+            _ => unreachable!(),
+        }"""
+    path.write_text(text[:start]+body+text[end:]+'\n'+(here/'resolve.inc').read_text())
+
+
+def bind_flattened(dest):
+    # At 9103dc16d5 the calc provider accepts the already resolved node
+    # alone. Two callers in the environment overlay use its old signature.
+    style=dest/'kernel/style/src/style'
+    if 'fn flattened(n: &Node) -> Vec<u64>' not in (style/'calc/bridge.rs').read_text():
+        return []
+    edits=[]
+    for name,before,after in [
+        ('env.rs','super::calc::bridge::flattened(n, None)','super::calc::bridge::flattened(n)'),
+        ('cells.rs','c.node().expect("resolved comparison tree"),\n                Some(env),',
+                    'c.node().expect("resolved comparison tree"),'),
+    ]:
+        path=style/name
+        text=path.read_text()
+        if before in text:
+            assert text.count(before)==1
+            path.write_text(text.replace(before,after))
+            edits.append(name)
+    return edits

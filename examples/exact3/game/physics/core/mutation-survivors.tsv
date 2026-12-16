@@ -22,6 +22,8 @@ turning.lsrk	83	>	>=	When clock minus 65535 equals limit the extra assignment wr
 state.lsrk	55	<=	<	When count equals limit the unchanged subtraction returns zero, the same as the early return.
 state.lsrk	79	<	<=	The high handles are compared only when x equals y. Equal high handles have already continued, so a and b differ here.
 admission.lsrk	9	used+%(count*%stride)	used+(count*stride)	For count zero the product is zero. Otherwise the preceding division guard proves the product and sum both fit u64.
-profile.lsrk	80	>	>=	When a equals b both pair indices are 5*a+a.
+profile.lsrk	84	>	>=	When a equals b both pair indices are 5*a+a.
 math.lsrk	117	>	>=	The prior d == 0 return covers either sign of zero. Every remaining finite operand gives the same decision.
 math.lsrk	97	<=	<	At either half-angle of magnitude 2^-12, the f32 sine rounds to the half-angle and cosine to 1. Both paths multiply each axis by the same bits.
+tier_sweep_paths.lsrk	7	<	<=	For support 2 and struck both branches return 2. All other inputs follow the same branches.
+boundary.lsrk	90	<	<=	The comparison is guarded by x!=y. These unsigned words have a total order.

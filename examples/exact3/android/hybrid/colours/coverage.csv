@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/material.rs,284,src,partial,2,material.lsrk scopes.lsrk,Scope entries and publication decisions and fallback paint in K. K stores sent keys and root and visited sets. Rust lends scene access and traversal stack.
-android/hybrid/src/dynamic_colours.rs,786,src,partial,2,dynamic_colours.lsrk material.lsrk,Palette resolution and overlay contrast in K. Session retains reverse ancestor indices and lends scene rows.
+android/hybrid/src/material.rs,284,src,complete,2,material.lsrk scopes.lsrk events.lsrk ../shared/traversal_api.lsrk,"K owns scope keys, removal, both visited sets, pending walks, invalidation and fallback paint. The scene supplies parents and side rows."
+android/hybrid/src/dynamic_colours.rs,786,src,complete,2,dynamic_colours.lsrk material.lsrk events.lsrk scopes.lsrk ../shared/rows_api.lsrk ../shared/accent_api.lsrk ../shared/traversal_api.lsrk,"K owns palette, role selection, contrast, forward and reverse subscriptions and repaint selection. The scene supplies typed rows and parent links."
 android/hybrid/src/dynamic_colours_tests.rs,535,test,partial,0,,Enabled cases ran against K. The feature-off admission case is outside this configuration.
 android/hybrid/tests/material.rs,468,test,partial,0,,Enabled runtime calls use K. Schema ordinal and plan checks exercise Rust.
 android/hybrid/tests/dynamic_colours.rs,1462,test,partial,0,,Enabled roles and paint calls use K. Kotlin ABI and alternative admission checks do not replay colour operations.

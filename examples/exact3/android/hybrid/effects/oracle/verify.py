@@ -4,11 +4,14 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
+import runpy
 import sys
 
 sys.path.insert(0, str(Path.cwd() / "oracle"))
 import group
+import trials
+import directed
+import sweep_lock
 
 
 keyfile = group.oracle / "mutation-key.json"
@@ -27,15 +30,6 @@ def replay_key():
                                    for p in files)).hexdigest()
 
 
-def publish_sweep():
-    # review.audit validates the actual edits and the equivalence ledger
-    # before any tracked results are refreshed.
-    for source in sorted(group.root.glob("*.lsrk")):
-        filename = source.stem + ".tsv"
-        shutil.copyfile(group.work / filename, group.oracle / filename)
-    keyfile.write_text(json.dumps(source_keys(), indent=2) + "\n")
-
-
 def check_bindings(result):
     assert result["compiler"] == os.environ["K_PIN"]
     abi = (group.work / "abi/hybrid.rs").read_text()
@@ -43,6 +37,20 @@ def check_bindings(result):
     used = set()
     for path in (group.oracle / "adapter").glob("*.rs"):
         used.update(re.findall(r"\bk::(ah_\w+)\(", path.read_text()))
+    used.update(re.findall(r"\bvalues_k::(\w+)\(", (group.oracle/"adapter/value.rs").read_text()))
+    entries=runpy.run_path(str(group.oracle/"setup.py"))["FAULTS"]
+    assert used==set(entries), sorted(used.symmetric_difference(entries))
+    capture=(group.work/"capture.log").read_text()
+    controls={}
+    for entry in sorted(used):
+        _,target,case=entries[entry]
+        failed=(group.work/f"bypass_{entry}.log").read_text()
+        names=set(re.findall(r"^test (\S+) \.\.\. FAILED$",failed,re.M))
+        original=set(re.findall(r"^test (\S+) \.\.\. ok$",capture,re.M))
+        matched=sorted(n for n in names & original if case in n)
+        assert matched,(entry,case,names)
+        controls[entry]=matched
+    result["adapter"]["stock_pass_bypass_fail"]=controls
     missing = used - set(result["adapter"]["bypass_refused"])
     assert used and not missing, sorted(missing)
     result["adapter"]["effect_entries"] = sorted(used)
@@ -80,12 +88,9 @@ def check_replay(info):
     info["sha256"] = hashlib.sha256((group.work / "cases.lsrk").read_bytes()).hexdigest()
 
 
-if group.mode == "sweep":
-    group.mode = "mutant"
-    group.replay()
-    print(group.review.audit(group.c, group.name, True))
-    publish_sweep()
-    sys.exit(0)
+group.mode="check"
+group.review.directed=directed.directed
+lock=sweep_lock.verify()
 
 # Keep the replay graph independent of the installed adapters. The
 # capture is made on Rust and all three replays use only this group.
@@ -102,16 +107,26 @@ check_replay(result["replay"])
 result["commands"] = group.c.LOG
 result["adapter"]["groups"] = groups
 result["rustflags"] = group.c.FLAGS
-if group.mode == "audit":
-    publish_sweep()
 if not keyfile.exists() or source_keys() != json.loads(keyfile.read_text()):
-    raise SystemExit("stale mutation results, run ./check.sh sweep and repeat the check")
+    raise SystemExit("stale mutation results, sweep the edited file")
 result["mechanical"]["source_keys"] = source_keys()
 result["replay"]["graph_key"] = replay_key()
 counts = list(map(int, (group.work / "samples.txt").read_text().split()))
 assert counts[0] >= 1_000_000 and counts[0] == sum(counts[1:]) and min(counts) > 0
 result["native"]["local_sample_decode"] = counts
-result["mechanical"]["refresh"] = "./check.sh sweep"
+result["mechanical"]["refresh"] = "./check.sh sweep SUBJECT"
+result["mechanical"]["inputs"]=lock
+result["mechanical"]["directed_key"]=directed.sha(group.oracle/"directed.json")
+result["source_contracts"]=trials.contracts("check")
+for suite,observed in result["source_contracts"]["observations"].items():
+    log=(group.work/"integrated.log").read_text()
+    rust=Path(os.environ["RUST_TREE"])/"android/hybrid/tests"/(suite+".rs")
+    names=re.findall(r"#\[test\]\s*fn (\w+)",rust.read_text())
+    assert observed["case"] in names
+    assert all(f"test {name} ... ok" in log for name in names),names
+    observed["upstream_passed"]=names
+result["rollover"]=trials.rollover(group.work)
+result["focused"]={s:trials.focused(s,group.program,group.work,"check") for s in ["deadlines","carrier","transport","fragments"]}
 evidence.write_text(json.dumps(result, indent=2) + "\n")
 print("Upstream", result["adapter"]["upstream_passed"],
       "extra", len(result["adapter"]["extra_probes"]), "ignored", result["adapter"]["ignored"])

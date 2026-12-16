@@ -1,0 +1,71 @@
+fn lo_defects_trim(s:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var start=s.len
+	var end=s.len
+	var at:u32=0
+	while at<s.len:
+		let next=base_scalar(s:,at:)
+		if as_u32(next)==LO_DEFECTS_NONE: return LO_DEFECTS_ABSENT
+		if not base_whitespace(as_u32(next)):
+			if start==s.len: start=at
+			end=as_u32(next>>32)
+		at=as_u32(next>>32)
+	return (as_u64(start)<<32)|as_u64(end-start)
+
+// The first observation compares the worktree with HEAD^{tree}. A later
+// observation must match both saved values even if the run was stopped.
+@export_abi
+pub fn lo_defects_identity(revision,tree,expected,committed:Slice[u8],initial:bool,edit span:Slice[u64],edit dst:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if span.len==0 or base_validate(tree)!=as_u64(tree.len): return LO_DEFECTS_ABSENT
+	let r=lo_defects_trim(revision)
+	let c=lo_defects_trim(committed)
+	if r==LO_DEFECTS_ABSENT or c==LO_DEFECTS_ABSENT: return LO_DEFECTS_ABSENT
+	span[0]=r
+	let rev=revision.tail(lo_defects_start(r)).take(as_u32(r))
+	if initial:
+		if lo_defects_eq(a:tree,b:committed.tail(lo_defects_start(c)).take(as_u32(c))): return 0
+		let n=lo_defects_put(edit dst:,pos:0,s:b"the working tree differs from ")
+		let p=lo_defects_put(edit dst:,pos:n,s:rev)
+		return lo_defects_put(edit dst:,pos:p,s:b"; commit or remove the changes so witnesses name the tree that printed them")
+	if lo_defects_eq(a:rev,b:expected) and lo_defects_eq(a:tree,b:committed): return 0
+	return lo_defects_put(edit dst:,pos:0,s:b"defect checks changed the revision or working tree; rerun on a stable tree")
+
+@export_abi
+pub fn lo_defects_path(platform,file:Slice[u8],flags:u32,edit dst:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if flags>7 or base_validate(file)!=as_u64(file.len) or base_validate(platform)!=as_u64(platform.len): return LO_DEFECTS_ABSENT
+	if (flags&4)!=0: return lo_defects_put(edit dst:,pos:0,s:file)
+	var pos=lo_defects_put(edit dst:,pos:0,s:b"target/defects/")
+	if (flags&2)!=0: pos=lo_defects_put(edit dst:,pos:,s:b"candidate")
+	else if (flags&1)!=0: pos=lo_defects_put(edit dst:,pos:,s:platform)
+	else: pos=lo_defects_put(edit dst:,pos:,s:b"active")
+	return lo_defects_put(edit dst:,pos:,s:b".jsonl")
+
+@export_abi
+pub fn lo_defects_issues(errors:Slice[u64],text:Slice[u8],filtered:bool,count:u32,edit dst:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if errors.len==0:
+		if count==0 and filtered: return lo_defects_put(edit dst:,pos:0,s:b"no selected defect rows; use --id to run an awaited candidate")
+		return 0
+	var n=lo_defects_put(edit dst:,pos:0,s:b"correct the table before selecting rows: ")
+	for i in 0..<errors.len:
+		if not lo_defects_valid(text:,span:errors[i]): return LO_DEFECTS_ABSENT
+		if i!=0: n=lo_defects_put(edit dst:,pos:n,s:b"; ")
+		n=lo_defects_span(edit dst:,pos:n,text:,span:errors[i])
+	return n
+
+@export_abi
+pub fn lo_defects_io(kind:u32,path,reason:Slice[u8],edit dst:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(reason)!=as_u64(reason.len) or base_validate(path)!=as_u64(path.len): return LO_DEFECTS_ABSENT
+	var n:u64=0
+	if kind==0: n=lo_defects_put(edit dst:,pos:0,s:b"monitor signals")
+	else if kind==1: n=lo_defects_put(edit dst:,pos:0,s:b"defects/defects.toml")
+	else:
+		if kind==2: n=lo_defects_put(edit dst:,pos:0,s:b"write defect record ")
+		n=lo_defects_put(edit dst:,pos:n,s:path)
+	n=lo_defects_put(edit dst:,pos:n,s:b": ")
+	n=lo_defects_put(edit dst:,pos:n,s:reason)
+	if kind==2: return lo_defects_put(edit dst:,pos:n,s:b"; use a fresh --record file")
+	return n

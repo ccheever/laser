@@ -66,13 +66,35 @@ fn boundaries(){
         let list=depths.iter().map(|d|d.to_string()).collect::<Vec<_>>().join(",");
         emit("instance_depths",&words,b"",format!("{}\x01[{list}]",framed as u8 as char).as_bytes());
     }
-    for (pw,cw) in [(1u32,1u32),(u32::MAX-1,1),(u32::MAX,1),(u32::MAX,2),(u32::MAX,u32::MAX)] {
-        let plan=Plan{routes:vec![Route{parent:None},Route{parent:Some(RouteId(0))}],
-            route_splits:vec![Split{route:RouteId(0),width:pw,min_width:600,min_pane:0,max_pane:0},
-                              Split{route:RouteId(1),width:cw,min_width:900,min_pane:0,max_pane:0}],
-            ..Default::default()};
-        let words=[2,0,0,0,0,0,0,u32::MAX,0,0,0,0,0,1,1,0,2,0,pw,600,0,0,1,cw,900,0,0];
+    for (pw,cw) in PAIRS {
+        let (plan,words)=pair(pw,cw,1);
         emit("split_style",&words,b"",declared(&plan,true,"").as_bytes());
+    }
+}
+
+const PAIRS:[(u32,u32);6]=[(1,1),(u32::MAX-1,1),(u32::MAX,1),(u32::MAX,2),(u32::MAX,u32::MAX),(1,u32::MAX)];
+fn pair(pw:u32,cw:u32,flag:u32)->(Plan,[u32;27]) {
+    let plan=Plan{routes:vec![Route{parent:None},Route{parent:Some(RouteId(0))}],
+        route_splits:vec![Split{route:RouteId(0),width:pw,min_width:600,min_pane:0,max_pane:0},
+                          Split{route:RouteId(1),width:cw,min_width:900,min_pane:0,max_pane:0}],
+        ..Default::default()};
+    (plan,[2,0,0,0,0,0,0,u32::MAX,0,0,0,0,0,flag,1,0,2,0,pw,600,0,0,1,cw,900,0,0])
+}
+
+// Built again with -C overflow-checks=on, where the width sum of
+// route_split.rs panics instead of wrapping. With bit 1 of the selected
+// word set, K answers as Rust does or refuses with -5 where Rust panics.
+fn checked_pairs(){
+    std::panic::set_hook(Box::new(|_|{}));
+    for (pw,cw) in PAIRS {
+        let (plan,words)=pair(pw,cw,3);
+        match std::panic::catch_unwind(||declared(&plan,true,"")) {
+            Ok(style)=>emit("split_style",&words,b"",style.as_bytes()),
+            Err(e)=>{
+                let text=e.downcast_ref::<&str>().map(|s|s.to_string()).or_else(||e.downcast_ref::<String>().cloned()).unwrap();
+                println!("split_style\t{}\t\t-5\t{text}",words.iter().map(u32::to_string).collect::<Vec<_>>().join(","));
+            }
+        }
     }
 }
 

@@ -1,0 +1,17 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "counts": {
+    "swift": 37,
+    "sign": 34,
+    "launch": 55,
+    "spawn": 3,
+    "access": 14
+  },
+  "inputs": "6849aca99761234066519eacf6a0dd890aebe16eb31bfb48721dfa43464fa569",
+  "k": "c3b717a113cdca073ca09be1c81a12ad332a406d009e69532f4ddc8315a77bc8",
+  "controls": 97,
+  "simulator": "unobserved"
+}

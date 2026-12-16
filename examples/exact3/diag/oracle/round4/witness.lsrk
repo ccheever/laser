@@ -1,0 +1,37 @@
+// A failed write of the prefix or its separator must return false from
+// dg_walk itself, even though the outer ABI also checks the full flag.
+pub fn test_walk_prefixed_capacity() -> bool:
+	facets no_gc, fuel
+	let reply=b"\x00\x01\x01\x00\x00\x00x"
+	let expected=b"\x01\x05\x00\x00\x00sub/x"
+	var storage: FixedArray[u8,16]=fixed_new()
+	for available in 0..<16:
+		var w=dg_writer()
+		w.pos=16-available
+		let ok=dg_walk(s: reply, prefix: b"sub", edit w:, edit dst: storage.as_mut_slice())
+		if ok!=(available>=expected.len) or w.full==ok: return false
+		if ok and not storage.as_slice().eq_at(16-available,expected): return false
+	return true
+
+// Unexpected fixture directory names appear in errors without the
+// slash rewriting used for public FixtureFile names.
+pub fn test_inventory_spelling() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,32]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let s=b"\x08\x00\x00\x00bad\\name\x00\x00"
+	let expected=b"fixtures/bad\\name has no row in tables/diagnostics.toml: add the row or delete the fixture"
+	var w=dg_writer()
+	let result=dg_inventory(edit t: t.as_mut_slice(), b: b"", list: 16, s:, edit w:, edit dst: dst.as_mut_slice())
+	return result==3 and w.pos==expected.len and dst.as_slice().eq_at(0,expected)
+
+// A rejected render argument must not reach the renderer as node zero.
+pub fn test_render_invalid_record() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,4096]=fixed_new()
+	var b: FixedArray[u8,32768]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let json=dg_run(op: 3, s: b"{}", aux: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if json!=4294967296: return false
+	let typed=dg_typed(op: 3, s: b"\x04\x00\x00\x00\x00", aux: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return typed==4294967296

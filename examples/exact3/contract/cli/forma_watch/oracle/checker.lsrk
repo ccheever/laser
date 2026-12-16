@@ -1,0 +1,80 @@
+fn cli_fw_events(events: Slice[u8]) -> bool:
+	facets fuel
+	var s: FixedArray[u32,400]=fixed_new()
+	s[2]=1
+	let n=events.len/14
+	for i in 0..<n:
+		let e=events.tail(i*14)
+		let op=as_u32(e[0])
+		let key=as_u32(e[1])
+		let fingerprint=as_u32(e[2])
+		let job=key*100+fingerprint
+		var result=cli_checker_step(edit s: s.as_mut_slice(),op:,key:,fingerprint:,job:)
+		if (result==2)!=(e[4]!=0): return false
+		if result==2:
+			result=cli_checker_step(edit s: s.as_mut_slice(),op: 2,key:,fingerprint:,job:)
+		if (result==3)!=(e[5]!=0): return false
+		if result==3:
+			result=cli_checker_step(edit s: s.as_mut_slice(),op: 3,key:,fingerprint:,job:)
+		if result!=as_u32(e[3]): return false
+		if cli_checker_busy(s.as_slice())!=(e[6]!=0): return false
+		if cli_fw_verdict(s: s.as_slice(),key:)!=as_u32(e[7]): return false
+		if s[0]!=as_u32(e[8]) or s[1]!=as_u32(e[9]): return false
+		if s[1]>0:
+			if s[6]!=as_u32(e[10]) or s[3+3*s[1]]!=as_u32(e[11]): return false
+		if cli_checker_failed(s: s.as_slice(),key: 2)!=(e[12]!=0): return false
+		if cli_checker_seen_passed(s: s.as_slice(),key:)!=(e[13]!=0): return false
+	return true
+
+pub fn test_cli_fw_worker_loss() -> bool:
+	var s: FixedArray[u32,199]=fixed_new()
+	if cli_checker_made(edit s: s.as_mut_slice(),key: 0)!=1: return false
+	if cli_checker_made(edit s: s.as_mut_slice(),key: 3)!=4: return false
+	if cli_checker_poll(edit s: s.as_mut_slice(),key: 1,fingerprint: 1,job: 1,outcome: 3)!=4: return false
+	if s[1]!=0 or s[0]!=1: return false
+	if cli_checker_step(edit s: s.as_mut_slice(),op: 2,key: 0,fingerprint: 2,job: 1)!=6: return false
+	if cli_checker_step(edit s: s.as_mut_slice(),op: 4,key: 0,fingerprint: 2,job: 1)!=0: return false
+	if cli_checker_step(edit s: s.as_mut_slice(),op: 3,key: 0,fingerprint: 2,job: 1)!=1: return false
+	if cli_checker_step(edit s: s.as_mut_slice(),op: 5,key: 0,fingerprint: 2,job: 1)!=1: return false
+	if s[2]!=0 or s[3]!=0: return false
+	if cli_fw_build(before: false,after: true,passed: true)!=1: return false
+	if cli_fw_build(before: true,after: false,passed: true)!=1: return false
+	if cli_fw_build(before: true,after: true,passed: false)!=3: return false
+	return cli_fw_build(before: true,after: true,passed: true)==2
+
+pub fn test_cli_fw_pin_recycling() -> bool:
+	var s: FixedArray[u32,199]=fixed_new()
+	var ids: FixedArray[u32,3]=fixed_new()
+	var short: FixedArray[u32,2]=fixed_new()
+	if cli_fw_pins(s: s.as_slice(),edit ids: ids.as_mut_slice())!=0: return false
+	if cli_checker_step(edit s: s.as_mut_slice(),op: 8,key: 42,fingerprint: 17,job: 6)!=1: return false
+	if cli_fw_pins(s: s.as_slice(),edit ids: short.as_mut_slice())!=-1: return false
+	if cli_fw_pins(s: s.as_slice(),edit ids: ids.as_mut_slice())!=3: return false
+	if ids[0]!=42 or ids[1]!=42 or ids[2]!=17: return false
+	if cli_checker_step(edit s: s.as_mut_slice(),op: 9,key: 42,fingerprint: 0,job: 0)!=3: return false
+	if cli_checker_step(edit s: s.as_mut_slice(),op: 10,key: 42,fingerprint: 0,job: 0)!=0: return false
+	if cli_checker_step(edit s: s.as_mut_slice(),op: 11,key: 42,fingerprint: 0,job: 0)!=1: return false
+	return cli_checker_step(edit s: s.as_mut_slice(),op: 12,key: 42,fingerprint: 0,job: 0)==0
+
+pub fn test_cli_fw_invalid_session() -> bool:
+	var zero: FixedArray[u32,197]=fixed_new()
+	var short: FixedArray[u32,196]=fixed_new()
+	if cli_checker_step(edit s: short.as_mut_slice(),op: 1,key: 1,fingerprint: 0,job: 0)!=4: return false
+	if cli_checker_step(edit s: zero.as_mut_slice(),op: 1,key: 1,fingerprint: 0,job: 0)!=1: return false
+	if cli_checker_step(edit s: zero.as_mut_slice(),op: 0,key: 1,fingerprint: 0,job: 0)!=4: return false
+	zero[1]=65
+	if cli_checker_step(edit s: zero.as_mut_slice(),op: 1,key: 1,fingerprint: 0,job: 0)!=5: return false
+	if cli_fw_pins(s: zero.as_slice(),edit ids: short.as_mut_slice())!=-2: return false
+	zero[1]=0
+	zero[0]=1
+	return cli_checker_step(edit s: zero.as_mut_slice(),op: 1,key: 1,fingerprint: 0,job: 0)==5
+
+pub fn test_cli_fw_failed_survives_made() -> bool:
+	var s: FixedArray[u32,199]=fixed_new()
+	var ids: FixedArray[u32,4]=fixed_new()
+	if cli_checker_step(edit s: s.as_mut_slice(),op: 11,key: 9,fingerprint: 4,job: 2)!=0: return false
+	if cli_checker_step(edit s: s.as_mut_slice(),op: 8,key: 9,fingerprint: 4,job: 2)!=1: return false
+	if cli_checker_step(edit s: s.as_mut_slice(),op: 0,key: 9,fingerprint: 4,job: 2)!=1: return false
+	if cli_checker_step(edit s: s.as_mut_slice(),op: 11,key: 9,fingerprint: 4,job: 2)!=1: return false
+	s[0]=2
+	return cli_fw_pins(s: s.as_slice(),edit ids: ids.as_mut_slice())==-2

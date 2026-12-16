@@ -1,0 +1,94 @@
+// The graph supplies displayed path candidates after directory
+// resolution. Keep distinct sets for installs, links and roots.
+fn cli_fv_paths(s: Slice[u8], group: u32, edit dst: Slice[u8], edit p: i64) -> unit:
+	facets fuel
+	let n=cli_fv_size(s)
+	var last=n
+	cli_fv_put(edit dst:,edit p:,v: b"[")
+	while true:
+		var best=n
+		for j in 0..<n/2:
+			let i=2*j+1
+			if cli_fv_word(s:,i: i-1)!=group: continue
+			if last!=n and cli_fv_cmp(s:,i:,j: last)<=0: continue
+			if best==n or cli_fv_cmp(s:,i:,j: best)<0: best=i
+		if best==n: break
+		if last!=n: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_field(edit dst:,edit p:,s:,i: best)
+		last=best
+	cli_fv_put(edit dst:,edit p:,v: b"]")
+	return
+
+pub fn cli_fv_watched(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let n=cli_fv_size(s)
+	if n%2!=0: return -2
+	for i in 0..<n/2:
+		if cli_fv_word(s:,i: 2*i)>2 or cli_fv_start(s:,i: 2*i+1)<2: return -2
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"{\"installs\":")
+	cli_fv_paths(s:,group: 0,edit dst:,edit p:)
+	cli_fv_put(edit dst:,edit p:,v: b",\"links\":")
+	cli_fv_paths(s:,group: 1,edit dst:,edit p:)
+	cli_fv_put(edit dst:,edit p:,v: b",\"roots\":")
+	cli_fv_paths(s:,group: 2,edit dst:,edit p:)
+	cli_fv_put(edit dst:,edit p:,v: b"}")
+	return p
+
+// Arbitrary file bytes travel four per scalar slot. Missing and
+// present-but-empty files have distinct sort keys and digest material.
+fn cli_fv_octet(s: Slice[u8], i,k: u32) -> u8:
+	let bits=cli_fv_word(s:,i: i+2+k/4)
+	return as_u8((bits>>(8*(k%4)))&255)
+
+fn cli_fv_asset_less(s: Slice[u8], i,j: u32) -> bool:
+	let order=cli_fv_cmp(s:,i:,j:)
+	if order!=0: return order<0
+	let a=cli_fv_start(s:,i: i+1)
+	let b=cli_fv_start(s:,i: j+1)
+	if a!=b: return a==1
+	let left=cli_fv_word(s:,i: i+1)
+	let right=cli_fv_word(s:,i: j+1)
+	for k in 0..<left:
+		if k>=right: return false
+		let x=cli_fv_octet(s:,i:,k:)
+		let y=cli_fv_octet(s:,i: j,k:)
+		if x!=y: return x<y
+	return left<right
+
+pub fn cli_fv_assets(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=cli_fv_size(s)
+	var order: Arena[u32]=arena_new(0)
+	var k: u32=0
+	while k<n:
+		if n-k<2 or cli_fv_start(s:,i: k)<2: return -2
+		let size=cli_fv_word(s:,i: k+1)
+		let words=size/4+as_u32(size%4!=0)
+		if words>n-k-2: return -2
+		var j=order.len
+		if not order.push(k): return -3
+		while j>0 and cli_fv_asset_less(s:,i: k,j: order.at(j-1)):
+			order[j]=order.at(j-1)
+			j-=1
+		order[j]=k
+		k+=2+words
+	var bytes: Arena[u8]=arena_new(0)
+	for j in 0..<order.len:
+		let i=order.at(j)
+		let off=cli_fv_start(s:,i:)
+		for t in 0..<cli_fv_word(s:,i:):
+			if not bytes.push(s[off+t]): return -3
+		if not bytes.push(0): return -3
+		if cli_fv_start(s:,i: i+1)==1:
+			let missing=b"(none)"
+			for t in 0..<missing.len:
+				if not bytes.push(missing[t]): return -3
+		else:
+			for t in 0..<cli_fv_word(s:,i: i+1):
+				if not bytes.push(cli_fv_octet(s:,i:,k: t)): return -3
+		if not bytes.push(0): return -3
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"\"")
+	cli_fv_hash(s: bytes.as_slice(),edit dst:,edit p:)
+	cli_fv_put(edit dst:,edit p:,v: b"\"")
+	return p

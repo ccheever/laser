@@ -1,0 +1,56 @@
+fn xcli_record_trial(data,expected: Slice[u8]) -> bool:
+	facets fuel
+	var s: FixedArray[u32,4]=fixed_new()
+	var v: FixedArray[u64,4]=fixed_new()
+	var d: FixedArray[u8,2048]=fixed_new()
+	var pos: u32=0
+	while pos<data.len:
+		let op=data.read_u32_le(pos)
+		let flags=data.read_u32_le(pos+4)
+		for i in 0..<4: v[i]=data.read_u64_le(pos+8+8*i)
+		let a=pos+44
+		let b=a+data.read_u32_le(a-4)+4
+		let c=b+data.read_u32_le(b-4)+4
+		pos=c+data.read_u32_le(c-4)
+		let before=s[0]
+		for j in 0..<2:
+			var cap=before
+			if j==1: cap=expected.len
+			let status=xcli_record_append(op:,a: data.take(b-4).tail(a),b: data.take(c-4).tail(b),c: data.take(pos).tail(c),flags:,v: v.as_slice(),edit state: s.as_mut_slice(),edit dst: d.as_mut_slice().take_mut(cap))
+			if j==0:
+				if status != -1 or s[0]!=before: return false
+			else if status!=0: return false
+	return s[0]==expected.len and d.as_slice().eq_at(0,expected)
+
+pub fn test_xcli_record_lookup() -> bool:
+	var s=XcliReceiptLookup(directory: 0,app: 0,revision: 0,build: 0,error: 0)
+	var t=s
+	if xcli_lookup(edit loan: t,has_app: false,failed: false,slot: 0)!=0: return false
+	if xcli_lookup(edit loan: t,has_app: false,failed: false,slot: 12)!=1 or t.app!=0: return false
+	if xcli_lookup(edit loan: t,has_app: false,failed: true,slot: 20)!=3 or t.error!=20: return false
+	if xcli_lookup(edit loan: t,has_app: false,failed: false,slot: 16)!=0: return false
+	if xcli_lookup(edit loan: s,has_app: true,failed: false,slot: 12)!=1: return false
+	if s.directory!=4 or s.app!=8 or s.revision!=12: return false
+	if xcli_lookup(edit loan: s,has_app: true,failed: false,slot: 16)!=2 or s.build!=16: return false
+	return xcli_lookup(edit loan: s,has_app: false,failed: true,slot: 20)==0
+
+pub fn test_xcli_record_edges() -> bool:
+	facets fuel
+	var d: FixedArray[u8,512]=fixed_new()
+	var s: FixedArray[u32,4]=fixed_new()
+	var v: FixedArray[u64,4]=fixed_new()
+	let key=b"0123456789abcdefghij0123456789abcdefghij"
+	for op in 0..<10:
+		for j in 0..<4: s[j]=0
+		let rc=xcli_record_append(op:,a: key,b: key,c: key,flags: 3,v: v.as_slice(),edit state: s.as_mut_slice(),edit dst: d.as_mut_slice())
+		if op==9:
+			if rc != -2: return false
+			continue
+		if rc!=0: return false
+		let n=s[0]
+		for i in 0..<n:
+			for j in 0..<4: s[j]=0
+			let st=xcli_record_append(op:,a: key,b: key,c: key,flags: 3,v: v.as_slice(),edit state: s.as_mut_slice(),edit dst: d.as_mut_slice().take_mut(i))
+			if st != -1 or s[0]!=0: return false
+	s[0]=513
+	return xcli_record_append(op: 0,a: key,b: key,c: key,flags: 3,v: v.as_slice(),edit state: s.as_mut_slice(),edit dst: d.as_mut_slice()) == -2

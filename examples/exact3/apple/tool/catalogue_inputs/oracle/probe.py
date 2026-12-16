@@ -6,7 +6,7 @@ import workspace as ws
 from workspace import src,work,tool,copy
 
 frames=[('actual','vectors'),('more','more'),('scope','scope'),('config','config')]
-tests=['at_ci_probe_storage','at_ci_reference','at_ci_more_reference','at_ci_scope_reference','at_ci_config_reference',
+tests=['at_ci_probe_projection','at_ci_probe_storage','at_ci_reference','at_ci_more_reference','at_ci_scope_reference','at_ci_config_reference',
        'recipe_runner_tests::','at_ci_probe_outcomes','at_ci_probe_host','at_ci_probe_jobs','at_ci_probe_payload','at_ci_probe_batch','at_ci_probe_discovery','at_ci_probe_snapshot','at_ci_probe_walk','at_ci_probe_output','at_ci_stream_reference']
 
 def instrument():
@@ -81,7 +81,7 @@ def run():
         for name in sorted(probes):
             outcomes[name]=observe(exe,name)
             print(name,outcomes[name],flush=True)
-        changed=set(re.findall(r"pub fn (at_catalogue_\w+)\(",Path("storage.lsrk").read_text()+Path("watch.lsrk").read_text()))
+        changed=set(re.findall(r"pub fn (at_catalogue_\w+)\(",Path("queue.lsrk").read_text()+Path("projection.lsrk").read_text()+Path("storage.lsrk").read_text()+Path("watch.lsrk").read_text()))
         assert changed<=set(probes)
         replacements={name:observe(exe,name,"AT_CI_REPLACE") for name in sorted(changed)}
         assert "pass" not in replacements.values(),replacements

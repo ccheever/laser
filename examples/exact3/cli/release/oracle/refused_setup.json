@@ -1,0 +1,55 @@
+{
+  "sha256": "0f74e2f55213a7643a6e16eff475670eaa3d54a6dbf9fb578d40a624d411ee5a",
+  "refused": [
+    "non-Apple sequence",
+    "remote variable",
+    "skip macOS",
+    "ios application",
+    "developer path",
+    "explicit selection",
+    "symlink selection",
+    "preferred directory",
+    "secondary path",
+    "SDK test",
+    "ios presence",
+    "remote presence",
+    "macos presence",
+    "android presence",
+    "host fallback",
+    "host parse",
+    "check mode",
+    "ios target",
+    "macos target",
+    "android sdk",
+    "remote host",
+    "platform order",
+    "ready mode",
+    "reason",
+    "remedy",
+    "separator",
+    "bundle error",
+    "lost",
+    "repair",
+    "command arity",
+    "executable",
+    "unsigned"
+  ],
+  "commands": [
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    }
+  ]
+}

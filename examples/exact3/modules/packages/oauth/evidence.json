@@ -3,6 +3,7 @@
   "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "macOS-27.0.1-arm64-arm-64bit",
+  "replay_inputs_sha256": "9ae5114219bcf0efafadf90b54fb362e3b59516b306896b91e2eb9210a1fb2d8",
   "setup": [
     "rustc --version",
     "cargo tree --offline",
@@ -11,49 +12,87 @@
   "base": "007",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "d2e6dce8ab124f8ccaf0d0adb15e1b886c40afd76ad12c1ead51dde5e2e7d0d9",
+  "source_sha256": "b689323dc51d9b5b2ef155ae7a84bd7fdbfed34b9f61df79fca4ef6b34537393",
   "rung2": {
     "vectors": 152,
-    "private": 44,
-    "sha256": "645e39f7f88ecbdfcaae3d5bc9377a96ec1decb099b5d084ccf989246c27f8de",
+    "private": 46,
+    "sha256": "3d1c25667b3f37459cc3eaf72b5286590ca20d688f5bbeb1f1667e285109ecdc",
     "commands": [
       "$LASER test $SCRATCH/oauth/replay.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json",
-      "$LASER test $SCRATCH/oauth/mutant.lsrk --json"
+      "$LASER build $SCRATCH/oauth/replay.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/oauth/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm"
     ],
     "refused": [
       "verifier.len<43|verifier.len<=43",
@@ -98,7 +137,153 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 196
+    "passed": 198,
+    "witnesses": [
+      [
+        "wasm32",
+        "test_pkce_82"
+      ],
+      [
+        "wasm32",
+        "test_pkce_85"
+      ],
+      [
+        "wasm32",
+        "test_pad_123"
+      ],
+      [
+        "wasm32",
+        "test_encode_89"
+      ],
+      [
+        "wasm32",
+        "test_eq_126"
+      ],
+      [
+        "wasm32",
+        "test_origin_38"
+      ],
+      [
+        "wasm32",
+        "test_origin_29"
+      ],
+      [
+        "wasm32",
+        "test_authorize_1"
+      ],
+      [
+        "wasm32",
+        "test_authorize_16"
+      ],
+      [
+        "wasm32",
+        "test_callback_2"
+      ],
+      [
+        "wasm32",
+        "test_callback_9"
+      ],
+      [
+        "wasm32",
+        "test_payload_47"
+      ],
+      [
+        "wasm32",
+        "test_claims_5"
+      ],
+      [
+        "wasm32",
+        "test_claims_64"
+      ],
+      [
+        "wasm32",
+        "test_claims_52"
+      ],
+      [
+        "wasm32",
+        "test_reducer_79"
+      ],
+      [
+        "wasm32",
+        "test_reducer_78"
+      ],
+      [
+        "wasm32",
+        "test_retry_9"
+      ],
+      [
+        "wasm32",
+        "test_flight_0"
+      ],
+      [
+        "wasm32",
+        "test_flight_0"
+      ],
+      [
+        "wasm32",
+        "test_flight_0"
+      ],
+      [
+        "wasm32",
+        "test_oa_lost_authority"
+      ],
+      [
+        "wasm32",
+        "test_oa_unpublished"
+      ],
+      [
+        "wasm32",
+        "test_oa_unpublished"
+      ],
+      [
+        "wasm32",
+        "test_oa_unpublished"
+      ],
+      [
+        "wasm32",
+        "test_oa_lost_authority"
+      ],
+      [
+        "wasm32",
+        "test_oa_revocation"
+      ],
+      [
+        "wasm32",
+        "test_oa_revocation"
+      ],
+      [
+        "wasm32",
+        "test_oa_storage"
+      ],
+      [
+        "wasm32",
+        "test_oa_storage"
+      ],
+      [
+        "wasm32",
+        "test_oa_token_commit"
+      ],
+      [
+        "wasm32",
+        "test_oa_token_commit"
+      ],
+      [
+        "wasm32",
+        "test_oa_host_requests"
+      ],
+      [
+        "wasm32",
+        "test_oa_host_requests"
+      ],
+      [
+        "wasm32",
+        "test_oa_invalid_port_before_scheme"
+      ],
+      [
+        "wasm32",
+        "test_oa_public_bundle"
+      ]
+    ]
   },
   "rung1": {
     "commands": [
@@ -109,14 +294,14 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 1045,
-      "residual": 491
+      "approved": 1066,
+      "residual": 495
     },
     "wasm32": {
-      "approved": 1045,
-      "residual": 491
+      "approved": 1066,
+      "residual": 495
     },
-    "wasm_tests": 196
+    "wasm_tests": 198
   },
   "rung3": {
     "commands": [
@@ -124,6 +309,8 @@
       "cargo run --offline --locked --release --quiet -p exact-pkg-oauth --example compare",
       "cargo test --offline --locked --lib -p exact-pkg-oauth",
       "cargo test --offline --locked --lib -p exact-module-registry",
+      "cargo test --offline --locked --no-run --message-format=json --lib -p exact-pkg-oauth --config profile.test.package.exact-pkg-oauth.overflow-checks=true --config profile.test.package.exact-pkg-oauth.debug-assertions=false",
+      "cargo test --offline --locked --no-run --message-format=json --lib -p exact-pkg-oauth --config profile.test.package.exact-pkg-oauth.overflow-checks=false --config profile.test.package.exact-pkg-oauth.debug-assertions=true",
       "cargo test --offline --locked --no-run --message-format=json --lib -p exact-pkg-oauth"
     ],
     "platform_skips": [],
@@ -131,9 +318,9 @@
       "tests.rs": "f1c01b38a01fe85a140d4c279c50e637a7ce09f54fca42599f130aaf9ca58bdd"
     },
     "adapter": {
-      "lib.rs": "c3669c1e75d9df3a46d8520bc377879acb3e1a2b53a3e542ae0a82aa18f67d3a",
-      "native.rs": "d23b53c2839ab235ba4fd5b72c99d25f43036fdb29dc82ee81c111e23ab8b8b3",
-      "store.rs": "54a520176b2e40bd284555b45f2bc23fc8c2f80aebb4ea7b2106e911dd6ca09a"
+      "lib.rs": "73ed8703cc953f5d64ba7771ba2e80c06b8f951a4eb2a86fc479a1afc8cfa907",
+      "native.rs": "a0cf8af919bf02c6d46bf27af0a792de8533c5d881c441bfa5cd5ed62c3c4dd5",
+      "store.rs": "ba00e0bc55e42121d684aac430d8ecdb05d17ff2b28eb458f4c35b5031eb3f2b"
     },
     "comparison": {
       "source_sha256": "99e3c673dd57661e890771088957f11923e60166c1c6e4d7ca7dbe95d2bc2e49",
@@ -150,32 +337,44 @@
       }
     },
     "crate": [
+      "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation",
       "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
-      "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
-      "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
-      "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
       "tests::seeded_refuses_rfc9207_mismatch_expired_token_without_date_and_premature_logout",
       "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
-      "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions",
+      "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
+      "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
       "tests::seeded_oauth_refuses_ungranted_issuer_origin",
-      "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation"
+      "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
+      "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions"
     ],
     "crate_passed": 9,
     "crate_ignored": [],
     "dependent": [
       "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
-      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
-      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
-      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
       "tests::exported_declarations_match_all_13_schemas_without_drift",
+      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::unknown_declaration_entry_refuses_before_writing",
+      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
-      "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface"
     ],
     "dependent_passed": 10,
     "dependent_ignored": [],
+    "arithmetic_profiles": [
+      {
+        "overflow_checks": "true",
+        "debug_assertions": "false",
+        "passed": 17
+      },
+      {
+        "overflow_checks": "false",
+        "debug_assertions": "true",
+        "passed": 17
+      }
+    ],
     "bypass": {
       "fault": "return Ok(Default::default()) before calling K",
       "failed_tests": {
@@ -275,6 +474,9 @@
         "oa_logout": [
           "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation"
         ],
+        "oa_message": [
+          "tests::refused_scheme_diagnostic"
+        ],
         "oa_payload": [
           "tests::claim_error_details",
           "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
@@ -370,6 +572,7 @@
         ],
         "oa_validate_endpoint_origin": [
           "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
+          "tests::refused_scheme_diagnostic",
           "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation"
         ]
       }

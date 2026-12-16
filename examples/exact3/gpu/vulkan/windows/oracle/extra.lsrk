@@ -1,0 +1,832 @@
+pub fn test_gv_windows_short_rotation() -> bool:
+	var q: FixedArray[u64,9]=fixed_new()
+	return gv_windows_rotation(edit q: q.as_mut_slice())==3
+
+pub fn test_gv_windows_short_list() -> bool:
+	var q: FixedArray[u64,38]=fixed_new()
+	q[31]=1
+	if gv_windows_select(edit q: q.as_mut_slice())!=6: return false
+	var small: FixedArray[u64,36]=fixed_new()
+	return gv_windows_select(edit q: small.as_mut_slice())==6
+
+pub fn test_gv_windows_empty_and_invalid_format() -> bool:
+	var q: FixedArray[u64,37]=fixed_new()
+	q[0]=1
+	q[2]=2
+	q[11]=37
+	q[14]=1
+	if gv_windows_select(edit q: q.as_mut_slice())!=3: return false
+	q[11]=4294967295
+	return gv_windows_select(edit q: q.as_mut_slice())==3
+
+pub fn test_gv_windows_stale_chain() -> bool:
+	var short: FixedArray[u64,29]=fixed_new()
+	if gv_chain_step(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,30]=fixed_new()
+	q[0]=4294967295
+	if gv_chain_step(edit q: q.as_mut_slice())!=4: return false
+	q[15]=9
+	if gv_chain_step(edit q: q.as_mut_slice())!=4: return false
+	q[15]=8
+	q[1]=18446744073709551615
+	if gv_chain_step(edit q: q.as_mut_slice())!=3: return false
+	q[1]=18446744073709551614
+	if gv_chain_step(edit q: q.as_mut_slice())!=1: return false
+	if q[2]!=2056 or q[1]!=18446744073709551615: return false
+	q[3]=q[0]
+	if gv_chain_step(edit q: q.as_mut_slice())!=4: return false
+	q[3]=1
+	q[4]=q[1]
+	if gv_chain_step(edit q: q.as_mut_slice())!=4: return false
+	q[3]=q[0]
+	q[15]=7
+	if gv_chain_step(edit q: q.as_mut_slice())!=4: return false
+	q[15]=8
+	if gv_chain_step(edit q: q.as_mut_slice())!=0: return false
+	return gv_chain_step(edit q: q.as_mut_slice())==4
+
+pub fn test_gv_windows_timing_and_sync() -> bool:
+	for op in 3..<9:
+		var q: FixedArray[u64,30]=fixed_new()
+		q[0]=5
+		q[15]=as_u64(op)
+		q[16]=100
+		q[25]=77
+		if gv_chain_step(edit q: q.as_mut_slice())!=1: return false
+		if q[9]!=100 or q[2]!=2048+as_u64(op): return false
+		if op==7 and q[10]!=77: return false
+		if op!=7 and q[10]!=0: return false
+		if op==3:
+			if q[13]!=10: return false
+			q[5]=5
+		q[3]=5
+		q[4]=1
+		q[6]=12345
+		q[7]=8
+		if gv_chain_step(edit q: q.as_mut_slice())!=0: return false
+		if op==3 and q[29]!=8: return false
+		if (op==5 or op==6) and q[29]!=12345: return false
+		if (op==4 or op>=7) and q[29]!=0: return false
+	return true
+
+fn gv_windows_ack(edit q: Slice[u64], native, value, count: u64) -> u32:
+	facets fuel
+	q[3]=q[0]
+	q[4]=q[1]
+	q[5]=native
+	q[6]=value
+	q[7]=count
+	return gv_window_step(edit q:)
+
+pub fn test_gv_windows_replacement() -> bool:
+	facets fuel
+	for failure in 0..<6:
+		var q: FixedArray[u64,34]=fixed_new()
+		q[15]=22
+		q[16]=8
+		q[17]=9
+		q[19]=1
+		if failure==1: q[18]=2
+		if gv_window_step(edit q: q.as_mut_slice())!=1: return false
+		if q[2]!=2070 or q[10]!=9 or q[11]!=1 or q[23]!=1: return false
+		if failure==2:
+			if gv_windows_ack(edit q: q.as_mut_slice(), native: 4, value: 19, count: 0)!=2: return false
+			if q[14]!=4 or q[21]!=0: return false
+			continue
+		if failure==3: q[8]=1
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 19, count: 0)!=1: return false
+		if q[9]!=19: return false
+		if failure!=1 and failure!=3:
+			if q[2]!=2068: return false
+			if failure==4:
+				if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 3)!=1 or q[14]!=4294967295: return false
+			else:
+				if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 2)!=1 or q[2]!=2069: return false
+				if failure==0:
+					if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 2)!=0 or q[24]!=2 or q[21]!=19: return false
+					continue
+				if gv_windows_ack(edit q: q.as_mut_slice(), native: 4, value: 0, count: 0)!=1 or q[14]!=4: return false
+		if q[2]!=2071 or q[9]!=19: return false
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 0)!=2 or q[21]!=0: return false
+		if failure==1 and q[14]!=2: return false
+		if failure==3 and q[14]!=14: return false
+	return true
+
+pub fn test_gv_windows_modes() -> bool:
+	facets fuel
+	for failure in 0..<6:
+		var q: FixedArray[u64,38]=fixed_new()
+		q[15]=24
+		q[16]=123
+		q[17]=456
+		q[19]=1
+		if failure==5: q[19]=0
+		if gv_window_step(edit q: q.as_mut_slice())!=1 or q[2]!=2072 or q[10]!=456: return false
+		if failure==1:
+			if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 0)!=2 or q[14]!=7: return false
+			continue
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 1, count: 0)!=1 or q[2]!=2064: return false
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 1)!=1 or q[2]!=2065: return false
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 1)!=1 or q[2]!=2066 or q[12]!=34: return false
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 2)!=1 or q[2]!=2067: return false
+		if failure==2:
+			if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 2)!=2 or q[14]!=8: return false
+			continue
+		q[35]=2
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 2)!=1: return false
+		if failure!=5:
+			if q[2]!=2073 or q[12]!=36 or q[10]!=2 or q[13]!=2: return false
+			if failure==3:
+				if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 7, count: 1)!=2 or q[14]!=9: return false
+				continue
+			q[36]=2
+			if failure==4:
+				if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 7, count: 3)!=2 or q[14]!=9: return false
+				continue
+			if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 7, count: 2)!=1 or q[27]!=7: return false
+		if q[2]!=2074 or q[10]!=456: return false
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 9, count: 0)!=0 or q[28]!=9: return false
+		if q[25]!=1 or q[26]!=2: return false
+	return true
+
+pub fn test_gv_windows_attach() -> bool:
+	facets fuel
+	for cmd in 27..<30:
+		var q: FixedArray[u64,32]=fixed_new()
+		q[15]=as_u64(cmd)
+		q[22]=999
+		if cmd==27:
+			if gv_window_step(edit q: q.as_mut_slice())!=2 or q[14]!=10: return false
+			q[17]=1
+		if cmd==28:
+			if gv_window_step(edit q: q.as_mut_slice())!=2 or q[14]!=11: return false
+			q[17]=2
+			q[18]=2
+			q[19]=2
+			if gv_window_step(edit q: q.as_mut_slice())!=2 or q[14]!=12: return false
+			q[20]=3
+		q[14]=0
+		if gv_window_step(edit q: q.as_mut_slice())!=1 or q[2]!=2048+as_u64(cmd): return false
+		if cmd==29: q[8]=1
+		let result=gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 23, count: 0)
+		if cmd==29:
+			if result!=1 or q[14]!=14: return false
+		else:
+			if result!=0: return false
+			q[4]=0
+			q[15]=31
+			q[23]=1
+			if gv_window_step(edit q: q.as_mut_slice())!=4: return false
+			q[23]=0
+			if gv_window_step(edit q: q.as_mut_slice())!=1: return false
+		if q[2]!=2079 or q[9]!=23: return false
+		if gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 0)!=1 or q[2]!=2080 or q[9]!=999: return false
+		let end=gv_windows_ack(edit q: q.as_mut_slice(), native: 0, value: 0, count: 0)
+		if cmd==29 and end!=2: return false
+		if cmd!=29 and end!=0: return false
+		if q[16]!=0 or q[22]!=0: return false
+	return true
+
+pub fn test_gv_windows_credit_rate() -> bool:
+	facets fuel
+	var short: FixedArray[u64,31]=fixed_new()
+	if gv_window_step(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,32]=fixed_new()
+	if gv_window_step(edit q: q.as_mut_slice())!=4: return false
+	q[15]=34
+	if gv_window_step(edit q: q.as_mut_slice())!=4: return false
+	q[15]=22
+	q[1]=18446744073709551614
+	if gv_window_step(edit q: q.as_mut_slice())!=2 or q[14]!=4294967295: return false
+	q[15]=29
+	if gv_window_step(edit q: q.as_mut_slice())!=3: return false
+	q[1]=1
+	q[15]=30
+	if gv_window_step(edit q: q.as_mut_slice())!=2 or q[14]!=13: return false
+	q[18]=1
+	if gv_window_step(edit q: q.as_mut_slice())!=0: return false
+	q[18]=0
+	q[16]=123
+	q[17]=2
+	if gv_window_step(edit q: q.as_mut_slice())!=0: return false
+	q[17]=4
+	q[20]=60
+	if gv_window_step(edit q: q.as_mut_slice())!=1: return false
+	return q[2]==2078 and q[9]==123 and q[10]==60
+
+pub fn test_gv_windows_shader_end() -> bool:
+	facets fuel
+	var q: FixedArray[u64,3]=fixed_new()
+	if gv_windows_shader(edit q: q.as_mut_slice())!=0 or q[2]!=480: return false
+	q[1]=481
+	if gv_windows_shader(edit q: q.as_mut_slice())!=4: return false
+	q[0]=2
+	q[1]=0
+	if gv_windows_shader(edit q: q.as_mut_slice())!=4: return false
+	var tiny: FixedArray[u64,2]=fixed_new()
+	return gv_windows_shader(edit q: tiny.as_mut_slice())==3
+
+pub fn test_gv_windows_lease_completion() -> bool:
+	facets fuel
+	var q: FixedArray[u64,170]=fixed_new()
+	q[0]=1
+	q[5]=77
+	for i in 0..<15:
+		q[10+i]=as_u64(i)+100
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4 or q[1]!=0: return false
+	q[25]=115
+	if gv_windows_sets(edit q: q.as_mut_slice())!=0: return false
+	if gv_windows_sets(edit q: q.as_mut_slice())!=3: return false
+	q[0]=2
+	if gv_windows_sets(edit q: q.as_mut_slice())!=0 or q[4]!=115: return false
+	q[0]=3
+	q[6]=4294967299
+	q[7]=13
+	q[8]=15
+	q[9]=17
+	if gv_windows_sets(edit q: q.as_mut_slice())!=0: return false
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	q[0]=4
+	q[7]=0
+	q[8]=0
+	q[9]=0
+	q[6]=4294967298
+	if gv_windows_sets(edit q: q.as_mut_slice())!=2 or q[2]!=15: return false
+	q[6]=4294967299
+	q[4]=114
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	q[4]=115
+	if gv_windows_sets(edit q: q.as_mut_slice())!=0 or q[2]!=16: return false
+	if q[7]!=13 or q[8]!=15 or q[9]!=17: return false
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	q[0]=2
+	for i in 0..<16:
+		if gv_windows_sets(edit q: q.as_mut_slice())!=0: return false
+	return gv_windows_sets(edit q: q.as_mut_slice())==3
+
+pub fn test_gv_windows_set_capacity() -> bool:
+	facets fuel
+	var q: FixedArray[u64,26]=fixed_new()
+	q[0]=1
+	if gv_windows_sets(edit q: q.as_mut_slice())!=3: return false
+	q[1]=1
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	q[1]=0
+	q[2]=1
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	var tiny: FixedArray[u64,25]=fixed_new()
+	return gv_windows_sets(edit q: tiny.as_mut_slice())==3
+
+pub fn test_gv_windows_corrupt_lease() -> bool:
+	facets fuel
+	var q: FixedArray[u64,44]=fixed_new()
+	q[0]=2
+	q[1]=1
+	q[2]=1
+	q[26]=1
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	q[26]=0
+	q[29]=1
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	q[0]=4
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	q[2]=0
+	q[0]=5
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	q[0]=4
+	q[3]=1
+	q[38]=1
+	return gv_windows_sets(edit q: q.as_mut_slice())==4
+
+pub fn test_gv_windows_draw_guards() -> bool:
+	facets fuel
+	var short: FixedArray[u64,39]=fixed_new()
+	if gv_windows_draw(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,40]=fixed_new()
+	if gv_windows_draw(edit q: q.as_mut_slice())!=4: return false
+	q[15]=6
+	if gv_windows_draw(edit q: q.as_mut_slice())!=4: return false
+	q[15]=1
+	if gv_windows_draw(edit q: q.as_mut_slice())!=3: return false
+	q[15]=2
+	if gv_windows_draw(edit q: q.as_mut_slice())!=3: return false
+	q[35]=4
+	if gv_windows_draw(edit q: q.as_mut_slice())!=4: return false
+	q[15]=3
+	if gv_windows_draw(edit q: q.as_mut_slice())!=0: return false
+	q[16]=3
+	if gv_windows_draw(edit q: q.as_mut_slice())!=4: return false
+	q[16]=2
+	q[39]=1
+	if gv_windows_draw(edit q: q.as_mut_slice())!=4: return false
+	q[39]=0
+	q[38]=1
+	if gv_windows_draw(edit q: q.as_mut_slice())!=4: return false
+	q[38]=0
+	q[1]=18446744073709551615
+	return gv_windows_draw(edit q: q.as_mut_slice())==3
+
+pub fn test_gv_windows_draw_cleanup() -> bool:
+	facets fuel
+	for fail_at in 40..<47:
+		var q: FixedArray[u64,44]=fixed_new()
+		q[0]=8
+		q[15]=1
+		for i in 40..<47:
+			if gv_windows_draw(edit q: q.as_mut_slice())!=1 or q[2]!=2048+as_u64(i): return false
+			q[3]=8
+			q[4]=q[1]
+			q[6]=100+as_u64(i)
+			if i==fail_at: break
+		q[5]=4294967292
+		for j in 0..<(fail_at-40):
+			if gv_windows_draw(edit q: q.as_mut_slice())!=1 or q[2]!=2112: return false
+			if q[9]!=100+q[10] or q[36]<17 or q[36]>22: return false
+			q[4]=q[1]
+			q[5]=0
+		if gv_windows_draw(edit q: q.as_mut_slice())!=2 or q[14]!=4294967292: return false
+		for i in 17..<23:
+			if q[i]!=0: return false
+	return true
+
+pub fn test_gv_windows_draw_transients() -> bool:
+	facets fuel
+	for action in 2..<4:
+		var q: FixedArray[u64,44]=fixed_new()
+		q[15]=as_u64(action)
+		q[23]=77
+		q[26]=78
+		q[27]=79
+		q[37]=80
+		if action==2:
+			q[1]=1
+			q[2]=2100
+			q[4]=1
+			q[5]=2
+			q[27]=0
+		for j in 0..<(action+1):
+			if gv_windows_draw(edit q: q.as_mut_slice())!=1: return false
+			if (action==2 and j==0) or (action==3 and j==3):
+				if q[2]!=2113 or q[9]!=77: return false
+			else:
+				if q[2]!=2112: return false
+				if action==3 and q[9]!=78+as_u64(j): return false
+			q[4]=q[1]
+			q[5]=0
+		let status=gv_windows_draw(edit q: q.as_mut_slice())
+		if action==2 and (status!=2 or q[14]!=2): return false
+		if action==3 and status!=0: return false
+		if q[23]!=0 or q[26]!=0 or q[27]!=0 or q[37]!=0: return false
+	return true
+
+pub fn test_gv_windows_draw_close() -> bool:
+	facets fuel
+	var q: FixedArray[u64,44]=fixed_new()
+	q[15]=4
+	q[38]=1
+	q[39]=1
+	q[40]=37
+	q[41]=147
+	q[42]=148
+	q[43]=145
+	for i in 0..<5:
+		q[17+i]=140+as_u64(i)
+	for j in 0..<8:
+		if gv_windows_draw(edit q: q.as_mut_slice())!=1 or q[2]!=2112: return false
+		if q[9]!=q[10]+100 or q[9]==0: return false
+		q[4]=q[1]
+	if gv_windows_draw(edit q: q.as_mut_slice())!=0: return false
+	return q[38]==0 and q[39]==0
+
+pub fn test_gv_windows_growth_cancel() -> bool:
+	facets fuel
+	var q: FixedArray[u64,44]=fixed_new()
+	q[15]=1
+	q[17]=88
+	if gv_windows_draw(edit q: q.as_mut_slice())!=4: return false
+	q[15]=2
+	q[23]=1
+	if gv_windows_draw(edit q: q.as_mut_slice())!=4: return false
+	q[23]=0
+	q[26]=123
+	if gv_windows_draw(edit q: q.as_mut_slice())!=4: return false
+	q[26]=0
+	q[27]=1
+	if gv_windows_draw(edit q: q.as_mut_slice())!=4: return false
+	q[27]=0
+	q[15]=5
+	if gv_windows_draw(edit q: q.as_mut_slice())!=1 or q[2]!=2093: return false
+	q[4]=q[1]
+	q[6]=91
+	q[8]=1
+	if gv_windows_draw(edit q: q.as_mut_slice())!=1 or q[2]!=2112 or q[9]!=91: return false
+	q[4]=q[1]
+	if gv_windows_draw(edit q: q.as_mut_slice())!=2 or q[14]!=14: return false
+	return q[17]==88 and q[39]==0 and q[22]==0
+
+pub fn test_gv_windows_xlib_bounds() -> bool:
+	var tiny: FixedArray[u64,22]=fixed_new()
+	if gv_windows_xlib(edit q: tiny.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,23]=fixed_new()
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=4: return false
+	q[15]=5
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=4: return false
+	q[15]=1
+	q[1]=18446744073709551601
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=3: return false
+	q[1]=18446744073709551600
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=1: return false
+	q[4]=q[1]
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=2 or q[14]!=1: return false
+	q[2]=2129
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=2 or q[14]!=2: return false
+	q[2]=2140
+	q[16]=111
+	q[17]=222
+	q[21]=300
+	q[6]=5000000299
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=1 or q[2]!=2137: return false
+	q[4]=q[1]
+	q[2]=2140
+	q[6]=5000000300
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=1 or q[2]!=2142 or q[14]!=3: return false
+	q[4]=q[1]
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=1 or q[2]!=2143 or q[17]!=0: return false
+	q[4]=q[1]
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=2 or q[16]!=0: return false
+	return gv_windows_xlib(edit q: q.as_mut_slice())==4
+
+pub fn test_gv_windows_xlib_attach_refusal() -> bool:
+	var q: FixedArray[u64,23]=fixed_new()
+	q[15]=2
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=4: return false
+	q[16]=1
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=2 or q[14]!=4: return false
+	q[22]=2
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=1: return false
+	q[4]=q[1]
+	q[5]=4294967292
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=2 or q[14]!=q[5]: return false
+	q[15]=3
+	q[2]=2140
+	q[21]=10
+	q[6]=9
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=2 or q[14]!=3: return false
+	q[2]=2138
+	q[8]=1
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=2 or q[14]!=5: return false
+	return q[16]==1
+
+pub fn test_gv_windows_xlib_foreign() -> bool:
+	var q: FixedArray[u64,23]=fixed_new()
+	q[16]=5
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=4: return false
+	q[15]=5
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=4: return false
+	q[1]=12
+	q[4]=12
+	q[2]=2127
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=4: return false
+	q[2]=2144
+	return gv_windows_xlib(edit q: q.as_mut_slice())==4
+
+pub fn test_gv_windows_retain_old() -> bool:
+	var short: FixedArray[u64,5]=fixed_new()
+	if gv_windows_live(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,6]=fixed_new()
+	q[0]=6
+	q[1]=11
+	q[2]=4294967295
+	q[3]=12
+	q[4]=1
+	q[5]=11
+	if gv_windows_live(edit q: q.as_mut_slice())!=0 or q[1]!=12 or q[2]!=11 or q[4]!=0: return false
+	q[0]=5
+	if gv_windows_live(edit q: q.as_mut_slice())!=2: return false
+	q[0]=1
+	if gv_windows_live(edit q: q.as_mut_slice())!=2: return false
+	q[0]=2
+	if gv_windows_live(edit q: q.as_mut_slice())!=2: return false
+	q[0]=4
+	if gv_windows_live(edit q: q.as_mut_slice())!=0: return false
+	q[4]=2
+	if gv_windows_live(edit q: q.as_mut_slice())!=2: return false
+	q[0]=3
+	if gv_windows_live(edit q: q.as_mut_slice())!=0 or q[1]!=4294967295: return false
+	q[0]=5
+	if gv_windows_live(edit q: q.as_mut_slice())!=2: return false
+	q[0]=3
+	if gv_windows_live(edit q: q.as_mut_slice())!=4: return false
+	q[3]=11
+	if gv_windows_live(edit q: q.as_mut_slice())!=0: return false
+	q[0]=5
+	if gv_windows_live(edit q: q.as_mut_slice())!=0: return false
+	q[0]=1
+	return gv_windows_live(edit q: q.as_mut_slice())==2
+
+pub fn test_gv_windows_invalid_identity() -> bool:
+	var q: FixedArray[u64,6]=fixed_new()
+	q[0]=6
+	q[2]=4294967295
+	if gv_windows_live(edit q: q.as_mut_slice())!=4: return false
+	q[3]=4294967294
+	q[1]=4294967295
+	q[5]=4294967295
+	if gv_windows_live(edit q: q.as_mut_slice())!=4: return false
+	q[1]=1
+	if gv_windows_live(edit q: q.as_mut_slice())!=4: return false
+	q[0]=2
+	if gv_windows_live(edit q: q.as_mut_slice())!=4: return false
+	q[0]=4
+	q[1]=4294967294
+	q[5]=4294967294
+	for i in 1..<6:
+		let old=q[i]
+		q[i]=4294967296
+		if gv_windows_live(edit q: q.as_mut_slice())!=4: return false
+		q[i]=old
+	q[3]=4294967295
+	if gv_windows_live(edit q: q.as_mut_slice())!=4: return false
+	q[3]=4294967294
+	q[0]=7
+	return gv_windows_live(edit q: q.as_mut_slice())==4
+
+pub fn test_gv_windows_parts_credit() -> bool:
+	facets fuel
+	var tiny: FixedArray[u64,4]=fixed_new()
+	if gv_windows_parts(edit q: tiny.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,23]=fixed_new()
+	q[3]=6
+	q[4]=11
+	q[11]=100
+	if gv_windows_parts(edit q: q.as_mut_slice())!=3 or q[11]!=100: return false
+	q[4]=12
+	q[3]=7
+	if gv_windows_parts(edit q: q.as_mut_slice())!=3: return false
+	q[3]=6
+	q[1]=2
+	if gv_windows_parts(edit q: q.as_mut_slice())!=4: return false
+	q[1]=0
+	q[2]=2
+	if gv_windows_parts(edit q: q.as_mut_slice())!=4: return false
+	q[2]=0
+	q[0]=4294967296
+	if gv_windows_parts(edit q: q.as_mut_slice())!=4: return false
+	q[0]=4294967295
+	if gv_windows_parts(edit q: q.as_mut_slice())!=3: return false
+	q[0]=0
+	var short: FixedArray[u64,22]=fixed_new()
+	short[3]=6
+	short[4]=12
+	if gv_windows_parts(edit q: short.as_mut_slice())!=3: return false
+	return gv_windows_parts(edit q: q.as_mut_slice())==0 and q[4]==0
+
+pub fn test_gv_windows_parts_header() -> bool:
+	facets fuel
+	var truncated: FixedArray[u64,4]=fixed_new()
+	var header: FixedArray[u64,5]=fixed_new()
+	truncated[1]=2
+	header[1]=2
+	if gv_windows_parts(edit q: truncated.as_mut_slice())!=3: return false
+	return gv_windows_parts(edit q: header.as_mut_slice())==4
+
+pub fn test_gv_windows_boundary_short() -> bool:
+	var q: FixedArray[u64,3]=fixed_new()
+	if gv_windows_status(edit q: q.as_mut_slice())!=3: return false
+	if gv_windows_wait(edit q: q.as_mut_slice())!=3: return false
+	if gv_windows_release(edit q: q.as_mut_slice())!=11: return false
+	var odd: FixedArray[u64,7]=fixed_new()
+	return gv_windows_wait(edit q: odd.as_mut_slice())==3
+
+pub fn test_gv_windows_status_immediate() -> bool:
+	var q: FixedArray[u64,4]=fixed_new()
+	q[0]=1
+	q[1]=4
+	q[2]=2
+	if gv_windows_status(edit q: q.as_mut_slice())!=0 or q[3]!=2: return false
+	q[0]=0
+	q[1]=0
+	if gv_windows_status(edit q: q.as_mut_slice())!=0: return false
+	return q[1]==0 and q[3]==2
+
+pub fn test_gv_windows_arm_native() -> bool:
+	var q: FixedArray[u64,10]=fixed_new()
+	q[6]=4
+	if gv_windows_arm(edit q: q.as_mut_slice())!=0 or q[6]!=4 or q[4]!=1: return false
+	q[0]=4294967283
+	if gv_windows_arm(edit q: q.as_mut_slice())!=0 or q[6]!=4: return false
+	q[2]=1
+	if gv_windows_arm(edit q: q.as_mut_slice())!=0 or q[6]!=2: return false
+	q[0]=0
+	if gv_windows_arm(edit q: q.as_mut_slice())!=0 or q[6]!=2: return false
+	var short: FixedArray[u64,9]=fixed_new()
+	return gv_windows_arm(edit q: short.as_mut_slice())==3
+pub fn test_gv_windows_wait_uncertain() -> bool:
+	var q: FixedArray[u64,8]=fixed_new()
+	q[0]=2
+	q[6]=15
+	return gv_windows_wait(edit q: q.as_mut_slice())==2 and q[0]==2
+
+pub fn test_gv_windows_release_independent_handles() -> bool:
+	var q: FixedArray[u64,41]=fixed_new()
+	// The semaphore and fence namespaces may share the same raw bits.
+	q[1]=7
+	q[9]=6
+	q[12]=7
+	q[17]=11
+	q[18]=7
+	q[33]=17
+	q[35]=1
+	if gv_windows_release(edit q: q.as_mut_slice())!=8: return false
+	// A simulated signal alone cannot release a queued image.
+	q[17]=10
+	q[18]=0
+	q[20]=8
+	q[25]=11
+	q[26]=8
+	if gv_windows_release(edit q: q.as_mut_slice())!=8: return false
+	// Signalling the second of two acquire fences leaves the first live.
+	q[9]=9
+	q[17]=9
+	return gv_windows_release(edit q: q.as_mut_slice())==10
+pub fn test_gv_windows_flight_owner() -> bool:
+	facets fuel
+	var q: FixedArray[u64,168]=fixed_new()
+	var short: FixedArray[u64,167]=fixed_new()
+	if gv_windows_flight(edit q: short.as_mut_slice())!=3: return false
+	q[0]=1
+	if gv_windows_flight(edit q: q.as_mut_slice())!=4: return false
+	q[23]=19
+	if gv_windows_flight(edit q: q.as_mut_slice())!=4: return false
+	q[40]=19
+	if gv_windows_flight(edit q: q.as_mut_slice())!=4: return false
+	q[26]=2
+	if gv_windows_flight(edit q: q.as_mut_slice())!=4: return false
+	q[28]=3
+	q[37]=4
+	q[27]=5
+	if gv_windows_flight(edit q: q.as_mut_slice())!=0: return false
+	if q[41]!=2 or q[42]!=4 or q[43]!=5 or q[44]!=3 or q[47]!=1: return false
+	q[26]=7
+	q[28]=8
+	if gv_windows_flight(edit q: q.as_mut_slice())!=4: return false
+	q[26]=0
+	q[28]=0
+	q[0]=4
+	if gv_windows_flight(edit q: q.as_mut_slice())!=4: return false
+	q[0]=2
+	q[1]=18446744073709551615
+	if gv_windows_flight(edit q: q.as_mut_slice())!=0: return false
+	if gv_windows_flight(edit q: q.as_mut_slice())!=4: return false
+	q[0]=3
+	for i in 0..<4:
+		var j=26+i
+		if i==3: j=37
+		q[j]=1
+		if gv_windows_flight(edit q: q.as_mut_slice())!=4 or q[47]!=1: return false
+		q[j]=0
+	if gv_windows_flight(edit q: q.as_mut_slice())!=0: return false
+	if q[26]!=2 or q[27]!=5 or q[28]!=3 or q[37]!=4: return false
+	q[26]=0
+	q[27]=0
+	q[28]=0
+	q[37]=0
+	return gv_windows_flight(edit q: q.as_mut_slice())==4
+pub fn test_gv_windows_flight_empty_key() -> bool:
+	var q: FixedArray[u64,168]=fixed_new()
+	q[0]=1
+	q[26]=9
+	q[28]=7
+	if gv_windows_flight(edit q: q.as_mut_slice())!=4: return false
+	q[23]=1
+	q[40]=1
+	if gv_windows_flight(edit q: q.as_mut_slice())!=0: return false
+	q[0]=2
+	q[26]=12
+	return gv_windows_flight(edit q: q.as_mut_slice())==0 and q[26]==12
+pub fn test_gv_windows_context_inputs() -> bool:
+	facets fuel
+	var short: FixedArray[u64,12]=fixed_new()
+	if gv_windows_context(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,13]=fixed_new()
+	for i in 0..<5:
+		q[i]=2
+		if i==0: q[i]=4294967296
+		if i==4: q[i]=40
+		if gv_windows_context(edit q: q.as_mut_slice())!=4: return false
+		q[i]=0
+	return gv_windows_context(edit q: q.as_mut_slice())==0 and q[8]==1
+pub fn test_gv_windows_context_idle() -> bool:
+	var q: FixedArray[u64,13]=fixed_new()
+	q[2]=1
+	q[8]=9
+	return gv_windows_context(edit q: q.as_mut_slice())==0 and q[8]==0
+pub fn test_gv_windows_creation_guard() -> bool:
+	var short: FixedArray[u64,28]=fixed_new()
+	if gv_windows_creation(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,29]=fixed_new()
+	q[2]=2
+	return gv_windows_creation(edit q: q.as_mut_slice())==4
+pub fn test_gv_windows_pixels_guards() -> bool:
+	var short: FixedArray[u64,4]=fixed_new()
+	if gv_windows_pixels(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,5]=fixed_new()
+	if gv_windows_pixels(edit q: q.as_mut_slice())!=4: return false
+	q[0]=256
+	q[1]=4294967295
+	if gv_windows_pixels(edit q: q.as_mut_slice())!=0 or q[3]!=4294967295: return false
+	q[1]+=1
+	if gv_windows_pixels(edit q: q.as_mut_slice())!=3: return false
+	q[1]=0
+	q[2]=4294967295
+	if gv_windows_pixels(edit q: q.as_mut_slice())!=0 or q[4]!=4294967295: return false
+	q[2]+=1
+	if gv_windows_pixels(edit q: q.as_mut_slice())!=3: return false
+	q[1]=1
+	q[2]=1
+	return gv_windows_pixels(edit q: q.as_mut_slice())==3
+pub fn test_gv_windows_pixels_empty_rotation() -> bool:
+	var q: FixedArray[u64,5]=fixed_new()
+	q[0]=2
+	q[1]=8
+	return gv_windows_pixels(edit q: q.as_mut_slice())==0 and q[3]==0 and q[4]==8
+pub fn test_gv_windows_past_capacity() -> bool:
+	var q: FixedArray[u64,108]=fixed_new()
+	q[1]=11
+	if gv_windows_past(edit q: q.as_mut_slice())!=3: return false
+	var small: FixedArray[u64,57]=fixed_new()
+	small[1]=1
+	if gv_windows_past(edit q: small.as_mut_slice())!=3: return false
+	var short: FixedArray[u64,52]=fixed_new()
+	if gv_windows_past(edit q: short.as_mut_slice())!=3: return false
+	var empty: FixedArray[u64,53]=fixed_new()
+	return gv_windows_past(edit q: empty.as_mut_slice())==0
+pub fn test_gv_windows_past_exact_prefix() -> bool:
+	var q: FixedArray[u64,58]=fixed_new()
+	q[1]=1
+	q[3]=4294967297
+	q[4]=18446744073709551615
+	return gv_windows_past(edit q: q.as_mut_slice())==0 and q[2]==1 and q[53]==1 and q[54]==q[4]
+pub fn test_gv_windows_x_owner_lifetime() -> bool:
+	var short: FixedArray[u64,23]=fixed_new()
+	if gv_windows_x_owner(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,24]=fixed_new()
+	q[15]=4
+	q[16]=5
+	if gv_windows_x_owner(edit q: q.as_mut_slice())!=4: return false
+	q[23]=2
+	q[4]=1
+	if gv_windows_x_owner(edit q: q.as_mut_slice())!=4: return false
+	q[4]=0
+	q[16]=0
+	if gv_windows_x_owner(edit q: q.as_mut_slice())!=4: return false
+	q[16]=1
+	q[15]=3
+	if gv_windows_x_owner(edit q: q.as_mut_slice())!=4: return false
+	q[15]=5
+	q[23]=18446744073709551615
+	if gv_windows_x_owner(edit q: q.as_mut_slice())!=3: return false
+	q[23]=1
+	q[1]=18446744073709551615
+	q[15]=4
+	if gv_windows_x_owner(edit q: q.as_mut_slice())!=3 or q[23]!=1: return false
+	q[2]=2142
+	q[4]=q[1]
+	if gv_windows_x_owner(edit q: q.as_mut_slice())!=4: return false
+	q[23]=0
+	q[15]=5
+	return gv_windows_x_owner(edit q: q.as_mut_slice())==4
+pub fn test_gv_windows_front_bounds() -> bool:
+	facets fuel
+	var short: FixedArray[u64,14]=fixed_new()
+	if gv_windows_front(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,15]=fixed_new()
+	for i in 0..<5:
+		if i==3: continue
+		q[i]=4294967296
+		if i==1: q[i]=2
+		if gv_windows_front(edit q: q.as_mut_slice())!=4: return false
+		q[i]=0
+	q[4]=4294967295
+	return gv_windows_front(edit q: q.as_mut_slice())==4 and q[1]==0
+pub fn test_gv_windows_front_maximum() -> bool:
+	var q: FixedArray[u64,15]=fixed_new()
+	q[0]=4294967295
+	q[1]=1
+	q[2]=4294967295
+	q[4]=4294967295
+	return gv_windows_front(edit q: q.as_mut_slice())==0 and q[11]==4294967295 and q[4]==4294967296
+pub fn test_gv_windows_host_limits() -> bool:
+	var short: FixedArray[u64,15]=fixed_new()
+	if gv_windows_host(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,16]=fixed_new()
+	q[1]=10
+	if gv_windows_host(edit q: q.as_mut_slice())!=4: return false
+	q[0]=1
+	q[1]=2
+	if gv_windows_host(edit q: q.as_mut_slice())!=4: return false
+	q[0]=2
+	if gv_windows_host(edit q: q.as_mut_slice())!=4: return false
+	q[0]=3
+	q[1]=0
+	return gv_windows_host(edit q: q.as_mut_slice())==4

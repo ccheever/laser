@@ -16,6 +16,8 @@ else:
     files = [*sorted(Path('tests').glob('*.lsrk')), 'bridge.lsrk', 'oracle/requests.lsrk',
              'oracle/boundaries.lsrk', 'oracle/vectors.lsrk']
 source += ''.join(Path(f).read_text() for f in files)
+if not schema:
+    source = source.replace('fn op_frames(', 'pub fn op_frames(')
 Path('seed.lsrk').write_text(source)
 subprocess.run([os.environ['LASER'], 'build', 'seed.lsrk', '--lean', '--release',
                 '--target=native64', '--emit-abi', 'abi'], check=True)

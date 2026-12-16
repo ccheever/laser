@@ -1,0 +1,165 @@
+// Resolve a single tracked manifest. Input is immutable between effects.
+// Canonical and locate-project replies are independent, so a failed stat
+// can still be followed by Cargo's more specific error.
+fn lo_artifacts_tracked(list: Slice[u8],name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<list.len:
+		let rest=list.tail(pos)
+		let n=lo_artifacts_find(s: rest,pat: b"\x00")
+		if lo_artifacts_eq(a: name,b: rest.take(n)): return true
+		pos+=n
+		if pos<list.len: pos+=1
+	return false
+
+fn lo_artifacts_project(doc: Slice[u8],edit path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var key: FixedArray[u8,4]=fixed_new()
+	var wanted=false
+	var field=LO_ARTIFACTS_NONE
+	while true:
+		let tag=base_pull(s: doc,edit state: st.as_mut_slice())
+		if tag==0: break
+		if tag>=16: return LO_ARTIFACTS_NONE-1
+		if wanted:
+			field=LO_ARTIFACTS_NONE
+			if tag==6: field=st[3]
+			wanted=false
+		if tag==5 and st[1]==1:
+			let size=base_unquote(s: doc,start: st[3],edit next: next.as_mut_slice(),edit dst: key.as_mut_slice())
+			wanted=size==4 and key.as_slice().eq_at(0,b"root")
+	if field==LO_ARTIFACTS_NONE: return field
+	let size=base_unquote(s: doc,start: field,edit next: next.as_mut_slice(),edit dst: path)
+	if size<0: return LO_ARTIFACTS_NONE-1
+	return as_u32(size)
+
+fn lo_artifacts_complete(edit state: Slice[u64],status,code,start,n: u32) -> u32:
+	state[0]=0
+	state[9]=as_u64(start)
+	state[10]=as_u64(n)
+	state[11]=as_u64(status)
+	state[12]=as_u64(n)
+	state[15]=as_u64(code)
+	state[16]=0
+	return 0
+
+fn lo_artifacts_request(edit state: Slice[u64],phase,op,start,n,output,capacity: u32) -> u32:
+	state[0]=as_u64(op)
+	state[1]+=1
+	state[4]=as_u64(phase)
+	state[7]=as_u64(start)
+	state[8]=as_u64(n)
+	state[9]=as_u64(output)
+	state[10]=as_u64(capacity-output)
+	state[11]=4
+	state[13]+=1
+	state[14]=state[10]
+	state[16]=as_u64(phase)
+	return op
+
+fn lo_artifacts_canonical(root,expected,actual: Slice[u8]) -> bool:
+	if not lo_artifacts_prefix(a: actual,b: root): return false
+	var skip=root.len
+	if skip==0 or root[skip-1]!=47:
+		if skip>=actual.len or actual[skip]!=47: return false
+		skip+=1
+	return lo_artifacts_eq(a: actual.tail(skip),b: expected)
+
+fn lo_artifacts_none(edit state: Slice[u64]) -> u32:
+	// Code 1 distinguishes an unresolved manifest from the empty root.
+	return lo_artifacts_complete(edit state:,status: 0,code: 1,start: 0,n: 0)
+
+fn lo_artifacts_resolve(root,name,tracked: Slice[u8],edit state: Slice[u64],edit bytes: Slice[u8],reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let command=b"cargo\x00locate-project\x00--workspace\x00--manifest-path\x00"
+	let stage=state[16]
+	if stage==0:
+		let cap=as_u64(name.len)*2+as_u64(command.len)
+		if cap>as_u64(bytes.len):
+			state[6]=cap
+			return lo_artifacts_complete(edit state:,status: 3,code: 0,start: 0,n: 0)
+		let size=lo_artifacts_relative(text: name,edit dst: bytes)
+		if size==LO_ARTIFACTS_NONE or not lo_artifacts_tracked(list: tracked,name: bytes.take(size)): return lo_artifacts_none(edit state:)
+		let end=lo_artifacts_put(edit dst: bytes,at: size,s: name)
+		state[17]=as_u64(size)
+		return lo_artifacts_request(edit state:,phase: 1,op: 6,start: size,n: name.len,output: end,capacity: bytes.len)
+	let offset=as_u32(state[9])
+	let got=as_u32(reply[5])
+	if stage==1:
+		if reply[2]==0:
+			if reply[1]!=1 or not lo_artifacts_canonical(root:,expected: bytes.take(as_u32(state[17])),actual: bytes.tail(offset).take(got)): return lo_artifacts_none(edit state:)
+		else:
+			state[18]=reply[2]
+		let pos=lo_artifacts_put(edit dst: bytes,at: 0,s: command)
+		let end=lo_artifacts_put(edit dst: bytes,at: pos,s: name)
+		return lo_artifacts_request(edit state:,phase: 2,op: 12,start: 0,n: end,output: end,capacity: bytes.len)
+	if stage==2:
+		if reply[2]!=0: return lo_artifacts_complete(edit state:,status: 1,code: 2,start: offset,n: got)
+		if state[18]!=0: return lo_artifacts_complete(edit state:,status: 1,code: 3,start: 0,n: 0)
+		var path: Arena[u8]=arena_new(0)
+		for j in 0..<got:
+			if not path.push(0): return lo_artifacts_complete(edit state:,status: 1,code: 6,start: 0,n: 0)
+		let n=lo_artifacts_project(doc: bytes.tail(offset).take(got),edit path: path.as_mut_slice())
+		if n==LO_ARTIFACTS_NONE: return lo_artifacts_complete(edit state:,status: 1,code: 4,start: 0,n: 0)
+		if n==LO_ARTIFACTS_NONE-1: return lo_artifacts_complete(edit state:,status: 1,code: 5,start: offset,n: got)
+		let reported=path.as_slice().take(n)
+		if not lo_artifacts_prefix(a: reported,b: root): return lo_artifacts_none(edit state:)
+		var skip=root.len
+		if skip==0 or root[skip-1]!=47:
+			if skip==n or reported[skip]!=47: return lo_artifacts_none(edit state:)
+		while skip<n and reported[skip]==47: skip+=1
+		let size=lo_artifacts_relative(text: reported.tail(skip),edit dst: bytes)
+		if size==LO_ARTIFACTS_NONE or not lo_artifacts_tracked(list: tracked,name: bytes.take(size)): return lo_artifacts_none(edit state:)
+		if n>bytes.len-size: return lo_artifacts_complete(edit state:,status: 1,code: 6,start: 0,n: 0)
+		let end=lo_artifacts_put(edit dst: bytes,at: size,s: reported)
+		state[17]=as_u64(size)
+		return lo_artifacts_request(edit state:,phase: 3,op: 6,start: size,n:,output: end,capacity: bytes.len)
+	let size=as_u32(state[17])
+	if reply[2]!=0 or reply[1]!=1 or not lo_artifacts_canonical(root:,expected: bytes.take(size),actual: bytes.tail(offset).take(got)): return lo_artifacts_none(edit state:)
+	var parent: u32=0
+	if size>10: parent=size-11
+	return lo_artifacts_complete(edit state:,status: 0,code: 0,start: 0,n: parent)
+
+@export_abi
+pub fn lo_artifacts_step(action,operation: u32,input: Slice[u8],edit state: Slice[u64],edit bytes: Slice[u8],reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires state.len>=20
+	if action==0:
+		if state[19]!=0: return 0
+		state[19]=as_u64(operation)
+	else:
+		if state[19]!=as_u64(operation) or state[0]==0: return 0
+		if action==2 and (operation==4 or operation==6):
+			state[18]=1
+			return 0
+		if action==2: return lo_artifacts_complete(edit state:,status: 2,code: 0,start: 0,n: 0)
+		if action!=1 or reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3] or reply[5]>state[10]: return 0
+		if state[9]>as_u64(bytes.len) or reply[5]>as_u64(bytes.len)-state[9]: return 0
+	if operation==6: return lo_artifacts_shell(action:,input:,edit state:,edit bytes:,reply:)
+	if operation==4: return lo_artifacts_release(action:,edit state:,reply:)
+	if operation==3 and input.len>=16:
+		let a=input.read_u64_le(0)
+		let b=input.read_u64_le(8)
+		let payload=input.tail(16)
+		if a<=as_u64(payload.len) and b<=as_u64(payload.len)-a:
+			let root=payload.take(as_u32(a))
+			let name=payload.tail(as_u32(a)).take(as_u32(b))
+			let tracked=payload.tail(as_u32(a+b))
+			return lo_artifacts_resolve(root:,name:,tracked:,edit state:,edit bytes:,reply:)
+	return lo_artifacts_complete(edit state:,status: 1,code: 7,start: 0,n: 0)
+
+@export_abi
+pub fn lo_artifacts_identify(check,prep: Slice[u8],check_known,prep_known,has_prepare,manifest,plain_shell,build: bool) -> u32:
+	if check_known:
+		let same=prep_known and lo_artifacts_eq(a: check,b: prep)
+		if check.len>0:
+			if has_prepare and not same: return 1
+		else if manifest and not same: return 1
+	var flags: u32=0
+	if check_known and check.len>0: flags=2
+	if plain_shell and build:
+		flags+=4
+		if prep_known and prep.len>0: flags+=8
+	return flags

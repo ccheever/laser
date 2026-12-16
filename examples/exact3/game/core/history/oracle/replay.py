@@ -29,6 +29,13 @@ def case(op, *v):
         return ([f'var want: FixedArray[u64, {len(ticks)}]=fixed_new()'] +
                 [f'want[{i}]={tick}' for i, tick in enumerate(ticks)] +
                 [f'return gc_history_hook_trace(n: {n}, expected: want.as_slice())'])
+    if op in ('make', 'route', 'admit', 'retain'):
+        values = [literal(x[1:]) if x.startswith('x') else x for x in v]
+        labels = {'make': 'id n digest loaded opened refused',
+                  'route': 'src report accepted logic content',
+                  'retain': 'id key a b v1 s1 v2 s2 v3 s3 v4 s4 v5 s5 v6 s6 first next',
+                  'admit': 'id a b before after seen first next'}[op]
+        return [f'return gc_history_{op}_trace({named_args(labels, values)})']
     if op == 'game':
         values = [literal(x[1:]) if x.startswith('x') else x for x in v]
         labels = 'game name count id columns looks resources expected raw change before value added changed'
@@ -79,7 +86,7 @@ def case(op, *v):
 
 
 def replay(vectors):
-    tests = [Path(__file__).with_name(name).read_text() for name in ('fragments.lsrk', 'versions.lsrk', 'hooks.lsrk', 'chunks.lsrk', 'private.lsrk', 'ownership.lsrk', 'interruptions.lsrk', 'limits.lsrk', 'loaded.lsrk', 'ranks.lsrk', 'retries.lsrk', 'snapshots.lsrk', 'games.lsrk')]
+    tests = [Path(__file__).with_name(name).read_text() for name in ('initial.lsrk', 'fragments.lsrk', 'versions.lsrk', 'hooks.lsrk', 'chunks.lsrk', 'private.lsrk', 'ownership.lsrk', 'interruptions.lsrk', 'limits.lsrk', 'loaded.lsrk', 'ranks.lsrk', 'retries.lsrk', 'snapshots.lsrk', 'games.lsrk')]
     for i, line in enumerate(vectors.splitlines()):
         tests.append(f'pub fn test_gc_history_{i}() -> bool:\n')
         tests.extend('\t' + s + '\n' for s in case(*line.split()))

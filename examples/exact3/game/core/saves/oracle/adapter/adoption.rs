@@ -47,21 +47,18 @@ impl Sim {
         now: Identity,
         content: Option<&crate::Content>,
     ) -> Result<(Sim, AdoptOutcome), AdoptRefusal> {
-        let mut old = Identity {
-            logic: 0,
-            content: 0,
-        };
+        let mut origin = k::GcSavesParsed::default();
         let mut candidate = None;
         let mut reason = String::new();
         let (mut saved, mut current, mut records, mut fields) = (vec![], vec![], vec![], vec![]);
         let mut action = 0;
         let mut ok = true;
         loop {
-            let r = k::gc_saves_step(
+            let old = Identity {logic:origin.logic,content:origin.content};
+            let r = k::gc_saves_candidate(
+                &origin,
                 action,
                 ok,
-                old.logic,
-                old.content,
                 now.logic,
                 now.content,
                 &saved,
@@ -73,9 +70,9 @@ impl Sim {
             action = r.action;
             ok =
                 match action {
-                    1 => match Sim::inspect(bytes) {
-                        Ok(h) => {
-                            old = h.identity;
+                    1 => match Sim::inspect_origin(bytes, false) {
+                        Ok((h,p)) => {
+                            origin = p;
                             saved = wire(&h.description);
                             true
                         }

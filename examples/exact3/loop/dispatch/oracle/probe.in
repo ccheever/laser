@@ -1,0 +1,32 @@
+#[test]
+fn lo_dispatch_contract() {
+    let repo=crate::tests::Repo::new();
+    repo.write_units(include_str!("hourly/dispatch_rows.txt"));
+    let root=repo.directory.path();
+    let units=Units::load(root,None).unwrap();
+    let mut rows=commands(&units);
+    let c=rows.iter_mut().find(|r| !r.units.is_empty()).unwrap();
+    let u=unit_for(&units,c).unwrap();
+    assert!(c.units.contains(&u.id));
+    let limits=Limits::for_dispatch(root,&units,c,Some(u),&Timings::default());
+    assert!(limits.run.as_secs()>=3600);
+    assert_eq!(Tier::parse("all").unwrap(),Tier::All);
+    assert!(Tier::parse("invalid").is_err());
+    assert_eq!(Tier::All.name(),"all");
+    assert_eq!(Tier::All.records(),"all-tiers");
+    assert!(record_error(c,"interrupted test".into()));
+    assert_eq!(c.status,"interrupted");
+    assert!(!record_error(c,"missing requirements: x".into()));
+    assert_eq!(c.status,"skipped");
+    let e=PhaseError::from(String::from("interrupted"));
+    assert!(e.interrupted());
+    let deadline=Deadline::new(Instant::now(),limits.run);
+    assert!(deadline.record_failure(c,Phase::Run,e));
+    assert_eq!(c.status,"interrupted");
+    let e=PhaseError::failed_output("bad".into(),"prefix ");
+    assert!(!deadline.record_failure(c,Phase::Preparation,e));
+    assert_eq!(c.log_tail.as_deref(),Some("prefix bad"));
+    let e=PhaseError::from("budget-exceeded: test");
+    assert!(!deadline.record_failure(c,Phase::Run,e));
+    assert_eq!(c.status,"timed-out");
+}

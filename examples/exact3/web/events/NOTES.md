@@ -1,5 +1,20 @@
 ## For the lead
 
+On 31a620780c the ready, all and without_events joins each report
+ten declaration conflicts. The first is rtQuoted in
+bindings/vendor/engine/core-eval/vendor/route/codec.lsrk versus
+routing/vendor/route/routing_route.lsrk. Please align the route
+declarations across those owners. The comparison of image imports
+stops before name resolution. See join.json and import-control.json.
+Both targets still reproduce five active-store cutpoint failures on
+active alone, as recorded in active-control.json.
+
+The current census consumer calls stage_records(work, program). The
+returned names.lsrk inlines base_quote, which is already exported by
+json.lsrk. The events driver verifies the definition is identical,
+then imports the single JSON writer at both sites. Keeping this import
+in the provider would let consumers use it without deduplication.
+
 On 03cc742837 the walk recipe also needs web_active_index from
 active/auth.lsrk. Without it the last two queries in active/walk.lsrk
 fail LSR0102. oracle/peers.py selects the original private definition.

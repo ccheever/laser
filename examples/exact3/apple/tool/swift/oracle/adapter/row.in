@@ -1,0 +1,22 @@
+worker_engine_enabled
+    k::selection(app_dir,0,|stage,present,data|k::at_worker_engine_enabled(
+        reports,uses_transform,clock,own_core,text_styles,navigation,native_hints,field,ibex_carrier,
+        tier2,worlds,development,simulator,stage,present,data))
+
+row_raster_enabled
+    k::selection(app_dir,1,|stage,present,data|
+        k::at_row_raster_enabled(reports,development,simulator,stage,present,data))
+
+emit_row_raster_hooks
+    out.push_str(&k::string(|d|k::at_emit_row_raster_hooks(heading,typography,text_styles,images,d)));
+
+attach_row_raster_sources
+    k::row(app_dir,root,false,false,false,reports,development,simulator,&mut String::new(),sources).1
+
+attach_optional_bridges
+    let (gestures,pan,reports,development,simulator)=flags;
+    let carrier=app_dir.join(k::host_key(3)).is_file();
+    k::row(app_dir,root,gestures,pan,carrier,reports,development,simulator,header,sources)
+
+emit_row_raster_list_links
+    k::render(&[],3+row_raster as u32,&[],&[],&[],&[],&[])

@@ -44,11 +44,18 @@
       "previous_inputs": "06f106968cae75c112111e41788a4c7b18a0d57fdded24f48c16b9b4dd9700e5"
     },
     "payload": {
-      "inputs": "eaf798c96334736b833932317bea18cc48a38291ac46ca64c2afbf181114b1a1",
+      "inputs": "c03574d76ceab64cc3d00e5e6f570cce973cea0f89f17f0bdd047e1ed3db2ae4",
+      "previous_inputs": "d99f90fcdb80c33ac155c4f9b00ffc95a80a8117a86f0bbb2c8832c831961b34",
+      "receipt": "17894964b90ab0ff62f0947f137238e346d3ebfc24a96a95bd6f41d7348b37d3",
       "commands": "99c43a2c3f0b34800dcd871f7cd44e447d03ff6c536eb9827985af4bd9b30205",
-      "receipt": "5badf9d9519f2a3a3a638accf58e5ae19273d06ed077e8ffddd567488e6693df",
-      "previous_inputs": "d9a1e295667ad410c167b978a0550581defa9980e2535f388706f4c06ef7d91d",
-      "origin": "Standalone read-loan run on 3214567e before the batching change"
+      "origin": "e6b97b9ee9"
+    },
+    "joined": {
+      "inputs": "1b86b77832ea151e0c1f5971d94070d8c17c900a1cd1034e9d0dc5db831dd90e",
+      "previous_inputs": "eb8666d4ce9f65000c5e1f8e8f5b1f2ff3d6e59fd28deb0733032018031f0ca6",
+      "receipt": "20a5d557fa99ea1e7b256f58fa4a71f24023f9a2c422919d2c2a2062001ed82f",
+      "commands": "99c43a2c3f0b34800dcd871f7cd44e447d03ff6c536eb9827985af4bd9b30205",
+      "origin": "9436cd721b9d0068c663486e9eb7329a2bd40a91"
     }
   }
 }

@@ -619,3 +619,42 @@ The two extra approvals come from update 7's capacity-guard and
 counted-filter rules; they were not traced to sites. Update
 6's shared records and edit loans were not needed: child output now
 stays in Rust storage on purpose, and K decides every byte of it.
+
+## Second audit response at compiler 3214567e
+
+The second audit refuted the first response on two counts. The default
+check stopped, because the vendored cli/op copies had fallen behind
+their owner. And the two size refusals added for R12 were still
+refusals where Rust answers. What this round learned:
+
+**A refusal is a narrower defect, not a fix.** [observed] Streaming
+the artifact digest took about 60 lines of K: a ten-cell state, one
+step export, and finishing inside `at_artifact`. It removed the limit
+entirely. The same move is not cheap for the envelope. Its decoder and
+tuple reader are tape-based, and the envelope writer takes message
+text as one field. So three limits remain, all from one cause (four u32
+tape cells per byte), and `lib.rs` and `failure.rs` are now recorded
+`partial`. [inferred] A pull reader over pieces, and envelope text
+fields named as segments (as child output already is), would lift
+them. Neither is a language change; both are library work in K.
+
+**Generic bypass controls find their own gaps.** [observed] Swapping
+each adapter entry's body for the unmodified Rust body found nothing
+new. Disabling each K export did find gaps: no probe input reached
+`at_digest_step` (a one-window file) or `at_decode_grow` (no document
+outgrew its input), and a disabled `at_lossy_cut` hung the new
+piecewise capture. Each now has a probe input or an assertion. The
+generator needed three things to compile the original bodies in the
+adapter's scope: parameter renames, block-local imports, and a side
+module for private helpers that the adapter no longer has.
+
+**Archive digests follow the SDK.** [observed] `libdiag.a` records
+`LC_BUILD_VERSION`, so the same source and compiler give different
+digests under the 26.5 and 27.2 SDKs. A cold build under the check's
+SDK reproduces the cached digest. Evidence now names the SDK.
+
+**Sweeps are recorded, not repeated.** [observed] `mutation-record.tsv`
+keys each file's sweep by its own text, the vectors and tests, the
+vendored K, the scripts and the pin. This round changed all of those,
+so every file was swept again, with `--fast` (the replay without Lean)
+as the first stage.

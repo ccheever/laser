@@ -1,0 +1,33 @@
+from "records.lsrk" import PlanCodecView, PlanHeader, PlanBytes, PlanText, PlanTable, PlanError, PlanStrings, PlanCodeError
+from "plan.lsrk" import plan_open, plan_pool, plan_edit_add_hatch, plan_edit_tool_face, plan_edit_module_substitute, plan_admit, plan_save
+
+// Apply one manifest edit to an admitted Plan. Reopen the current image
+// on the next turn so an intervening refusal preserves earlier edits.
+@export_abi
+pub fn cli_reach_edit(data: Slice[u8], mode: u32, entry: Slice[u8], action, arg: u32, text: Slice[u8], edit scratch: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let empty=PlanText(offset: 0, len: 0, lent: true)
+	let absent=PlanBytes(offset: 0,len: 0)
+	var view=PlanCodecView(header: PlanHeader(kernel_schema_digest: 0,compiler_identity: 0,app_id: empty,router: 0,locale: 0,format: 0,snapshot_entry: empty,surface: empty,snapshot_refresh: 0),code: absent,bytes: absent)
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	if plan_open(data:,mode:,entry:,edit view:,edit spans:,edit tables:,edit cells:,edit scratch:).tag!=0: return -2
+	var pool=plan_pool(spans:)
+	if action==1:
+		if not plan_edit_add_hatch(edit tables:,edit cells:,edit pool:,edit spans:,edit owned:,data:,word: text,platforms: arg): return -3
+	if action==2:
+		if not plan_edit_module_substitute(edit tables:,edit cells:,edit pool:,edit spans:,edit owned:,data:,i: as_u64(arg),json: text): return -3
+	if action==3:
+		if not plan_edit_tool_face(edit tables:,edit cells:,edit pool:,edit spans:,edit owned:,data:,i: as_u64(arg),json: text): return -3
+	if action<1 or action>3: return -3
+	let code=data.tail(view.code.offset).take(view.code.len)
+	let bytes=data.tail(view.bytes.offset).take(view.bytes.len)
+	if plan_admit(header: view.header,tables:,cells:,spans:,owned:,data:,bytes:,code:,edit scratch:).tag!=0: return -4
+	var saved: Arena[u8]=arena_new(0)
+	if not plan_save(header: view.header,tables:,cells:,spans:,owned:,data:,bytes:,code:,edit dst: saved): return -5
+	if saved.len>dst.len: return -1
+	for i in 0..<saved.len:
+		dst[i]=saved.at(i)
+	return as_i64(saved.len)

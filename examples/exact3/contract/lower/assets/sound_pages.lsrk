@@ -1,0 +1,52 @@
+from "asset_windows.lsrk" import ClAssetWindow, cl_window_begin, cl_window_issue, cl_window_offer, cl_window_release
+from "types.lsrk" import ClCompletion
+
+// Directory-independent source identities. Heads and links hold one-based
+// declaration ordinals. Only a hash collision or duplicate requests a
+// previous spelling. The original syntax owner lends it by handle.
+// Result zero inserts, all ones skips, all ones minus one rejects.
+@export_abi
+pub fn cl_assets_sound_key(name: Slice[u8], ordinal,candidate: u64, previous: Slice[u8], next: u64, edit heads: Slice[u64], edit link: Slice[u64]) -> u64:
+  facets fuel
+  let bad=CL_ASSETS_ABSENT-1
+  if heads.len==0 or link.len==0 or ordinal==0 or ordinal>=bad: return bad
+  let pos=as_u32(base_fnv64(prior: 0xcbf29ce484222325,s: name)%as_u64(heads.len))
+  let head=heads[pos]
+  if head>=ordinal or candidate>head: return bad
+  if candidate==0:
+    if head!=0: return head
+  else:
+    if next>=candidate: return bad
+    if cl_same(a: name,b: previous): return CL_ASSETS_ABSENT
+    if next!=0: return next
+  link[0]=head
+  heads[pos]=ordinal
+  return 0
+
+// A parser may seek to a chunk header or rewind to begin hashing.
+// Each range has a fresh cursor. A separate handle identifies the
+// hash pass. Consume exactly the offered prefix before releasing it.
+fn cl_assets_wav_page(s: Slice[u8], length: u64, declare: bool, edit state: Slice[u64], edit wav: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if state.len<6 or (declare and state.len<15): return CL_NONE
+  let start=state[0]
+  if start>length: return CL_NONE
+  var handle: u32=0
+  if declare and state[6]!=0: handle=1
+  var w=cl_window_begin(generation: 1,serial: start,handle:,length:,start:,size: length-start,stride: 0,text: false)
+  if w.phase==3:
+    if s.len!=0: return CL_NONE
+    if declare: return cl_assets_declare_page(s:,length:,edit state:,edit wav:,edit dst:)
+    return cl_assets_parse_page(s:,length:,edit state:,edit wav:,edit dst:)
+  if cl_window_issue(edit state: w,capacity: s.len)!=1: return CL_NONE
+  let q=w.request
+  let reply=ClCompletion(generation: 1,serial: q.serial,error: 0,handle:,count: s.len,data: 0)
+  if cl_window_offer(edit state: w,reply:,bytes: s,words: wav.take(0),cancel: false)!=2: return CL_NONE
+  var result=CL_NONE
+  if declare:
+    result=cl_assets_declare_page(s: s.take(w.used),length:,edit state:,edit wav:,edit dst:)
+  else:
+    result=cl_assets_parse_page(s: s.take(w.used),length:,edit state:,edit wav:,edit dst:)
+  let release=cl_window_release(edit state: w,generation: 1,serial: q.serial,data: 0,cancel: false)
+  if release!=0 and release!=3: return CL_NONE
+  return result

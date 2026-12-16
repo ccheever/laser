@@ -2,9 +2,9 @@
 // the serial and count hold id, ticket, and a pending dispatch flag.
 @export_abi
 pub fn ah_http_start(edit st: Slice[u64], ticket: u64) -> u64:
-	if st.len<2 or st[1]>=as_u64((st.len-2)/3) or st[0]==0xffffffffffffffff: return 0
+	if st.len<2 or st[1]>=as_u64((st.len-2)/3): return 0
 	let pos=2+3*as_u32(st[1])
-	st[0]+=1
+	st[0]=st[0]+%1
 	st[pos]=st[0]
 	st[pos+1]=ticket
 	st[pos+2]=1
@@ -50,14 +50,26 @@ pub fn ah_http_retire(edit st: Slice[u64], value: u64, aborting: bool, edit rele
 	facets fuel
 	if st.len<2 or st[1]>as_u64((st.len-2)/3): return -2
 	let n=as_u32(st[1])
+	// BTreeMap iteration chooses the lowest ID, even after wrap.
+	var id=value
+	if aborting:
+		var found=false
+		for i in 0..<n:
+			let pos=2+3*i
+			if st[pos+2]==2 or st[pos+1]!=value: continue
+			if not found or st[pos]<id: id=st[pos]
+			found=true
+		if not found: return 0
 	var loan: u64=0
 	var pending: u64=0
+	var retired: u64=0
 	for i in 0..<n:
 		let pos=2+3*i
-		var key=st[pos]
-		if aborting: key=st[pos+1]
-		if key!=value or st[pos+2]==2:
-			if st[pos+2]!=2: loan+=1
+		if st[pos+2]!=2 and st[pos]<id: loan+=1
+		if aborting and st[pos]==id and st[pos+2]!=0: retired+=1
+	for i in 0..<n:
+		let pos=2+3*i
+		if st[pos]!=id or st[pos+2]==2:
 			if st[pos+2]!=0: pending+=1
 			continue
 		if release.len<4: return -1
@@ -66,11 +78,12 @@ pub fn ah_http_retire(edit st: Slice[u64], value: u64, aborting: bool, edit rele
 		if aborts.len==0 or aborts[0]>=as_u64(aborts.len): return -2
 		var queue: FixedArray[u32,1]=fixed_new()
 		queue[0]=as_u32(aborts[0])
-		let publish=aborting and st[pos+2]==0
+		let publish=aborting and retired==0
 		let need=ah_cancel_enqueue(edit st: queue.as_mut_slice(),edit bank: aborts.tail_mut(1),id: st[pos],publish:)
 		let fit=ah_http_abort_fit(edit release:,need:)
 		if fit!=1: return fit
 		aborts[0]=as_u64(queue[0])
+		if release.len>4: release[4]=retired
 		release[2]=loan
 		release[3]=0xffffffffffffffff
 		if aborting and st[pos+2]==1: release[3]=pending
@@ -82,12 +95,16 @@ pub fn ah_http_retire(edit st: Slice[u64], value: u64, aborting: bool, edit rele
 			st[pos+2]=2
 			return 1
 		if publish: release[1]=1
-		for j in i+1..<n:
+		var keep: u32=0
+		for j in 0..<n:
 			let src=2+3*j
-			st[src-3]=st[src]
-			st[src-2]=st[src+1]
-			st[src-1]=st[src+2]
-		st[1]-=1
+			if j==i or (aborting and st[src]==id): continue
+			let dst=2+3*keep
+			st[dst]=st[src]
+			st[dst+1]=st[src+1]
+			st[dst+2]=st[src+2]
+			keep+=1
+		st[1]=as_u64(keep)
 		return 1
 	return 0
 
@@ -121,3 +138,47 @@ pub fn ah_http_take_aborts(edit aborts, edit dst: Slice[u64]) -> i64:
 	let n=ah_cancel_take(edit st: queue.as_mut_slice(),bank: aborts.tail(1),edit dst:)
 	aborts[0]=as_u64(queue[0])
 	return as_i64(n)
+
+// Request the Rust build's overflow policy before making any change.
+// The constructor starts at one. st[0] holds the last issued ID, so
+// the reference overflows while issuing MAX, one step before zero.
+@export_abi
+pub fn ah_http_begin(edit st: Slice[u64],ticket: u64,wrapping: bool,edit reply: Slice[u64]) -> i32:
+	facets fuel
+	if st.len<2 or reply.len==0: return -2
+	if not wrapping and st[0]==0xfffffffffffffffe: return -3
+	let need=ah_exchange_size(count: st[1])
+	if need==0xffffffffffffffff: return -2
+	if need>as_u64(st.len):
+		reply[0]=need
+		return -1
+	// An existing loan for this ID is replaced. Its independent
+	// notification, if any, still precedes the new one.
+	var release: FixedArray[u64,4]=fixed_new()
+	var bank: FixedArray[u64,1]=fixed_new()
+	let id=st[0]+%1
+	let replaced=ah_http_retire(edit st:,value: id,aborting: false,edit release: release.as_mut_slice(),edit aborts: bank.as_mut_slice())
+	reply[0]=ah_http_start(edit st:,ticket:)
+	return 1+replaced
+
+fn ah_http_url_room(count,limit,used,size: u32) -> bool:
+	return count<limit and size<=0xffffffff-used
+
+// The first two words are the accepted byte and row counts. The
+// third is a reservation request. Ignore duplicates before growing.
+@export_abi
+pub fn ah_http_offer_url(method: Slice[u8],sizes: Slice[u64],headers: Slice[u8],body_size: u64,url: Slice[u8],edit st: Slice[u32],edit bank: Slice[u8],edit ends: Slice[u32]) -> i32:
+	facets fuel
+	if st.len<3 or st[0]>bank.len or st[1]>ends.len: return -2
+	var used=st[0]
+	let count=st[1]
+	if not ah_http_launch_urls(method:,sizes:,headers:,body_size:,url:,previous: bank.take(used),ends: ends.take(count)): return 0
+	if not ah_http_url_room(count:,limit: ends.len,used:,size: url.len): return -2
+	if url.len>bank.len-used:
+		st[2]=used+url.len
+		return -1
+	let _=ms_put(edit dst: bank,edit n: used,v: url)
+	ends[count]=used
+	st[0]=used
+	st[1]=count+1
+	return 1

@@ -675,3 +675,135 @@ when explicitly selected. The dependent exact-canvas-painter passed
 adapter at WgpuDevice::new_native_comparison. The full command wrote
 evidence and exited 1. This host has no suitable graphics adapter.
 The ledger remains at rung 2.
+
+## Round 3 on 3214567e
+
+The [audit response](AUDIT-RESPONSE.md) lists the failing controls,
+fixes and source locations. The integration evidence below supersedes
+earlier results on hosts without graphics adapters. The test checkout
+is a Git archive of 81ceaf4f03 with all base snapshots, a fresh compiler
+cache and a fresh Cargo target. The five standalone archives also
+built with the Rust tree variables unset. After blank lines are
+removed all five source joins and the payload definitions match.
+
+### Bit comparisons
+
+Fixed replay uses Rust linked to libm 0.2.16 for the platform math
+calls. The generated differential matched 200,000 inputs per function
+against that reference. Against the host library the corresponding
+differences were 1,360 for sin, 1,302 for cos, 2,544 for hypot and
+17,859 for exp, with a maximum of one ULP for each. The prior arm64
+review measured 19, 14, 2,544 and 17,923 respectively. Those counts
+describe different host libraries. Neither series supplies expected
+bits for the primitive tests. The eight target min/max comparisons
+matched the native optimized Rust zero results on this x86-64 host.
+
+The new public Gaussian test uses stock Rust and checks every output
+word. All 200,000 radii and 7,200,000 weight words were identical on
+Linux. The NaN row alone rejects the reviewer's previously accepted
+change. The generated EXGL stream still produced 1,200,000 encodes,
+472,833 accepted decodes and 727,167 exact refusals.
+
+### Mutation sample
+
+For the three changed families the final two-job sweeps each sampled
+40 changes. The fixed-vector stage rejected 22 in gpu_blur, 33 in
+clip and 22 in positions. Focused family checks raised the totals
+to 37, 38 and 40. The remaining five changes have equivalent output.
+The initial positions run had five additional survivors. Explicit
+half-pixel, single-glyph and invalid-bound checks caught those five
+on the second pass. [Raw records](oracle/kmutate.tsv) contain the
+final passes. Across all pins there are 1,055 trials, 1,027 refused,
+no timeouts and 28 [equivalences](mutation-survivors.tsv).
+
+I matched the retained source and result bytes to Git archives of
+ba5f25fb00, 04fd71172f, 0eb0c5b77a, f3825320fe and 25bc2f36c3. The
+[manifest](oracle/mutation-inputs.json) identifies the archival program
+and inputs separately from the checked-out program for each retained
+unit. Historical results cover 935 trials. Only the 120 new trials
+are measurements from this round. The check regenerates the active
+hashes and compares the raw outcomes with the counts and survivor
+reasons. A separate export with Y1 failed that check too.
+
+### Timing and space
+
+Over [nine repetitions](oracle/bench.csv) the operator sweep medians
+were 2.567 ms for stock Rust, 3.194 ms for K and 2.563 ms for the
+second Rust control. The checksum was always 250,000. The separate
+processes each peaked at 2,304 KiB. These timings cover operator
+classification only.
+
+The edge-growth test returned the same 103,010 words at each size.
+These are single observations on a shared host.
+
+| Edges | Rust ms | K ms |
+|---:|---:|---:|
+| 2,000 | 4.388 | 13.200 |
+| 8,000 | 18.843 | 61.371 |
+| 20,000 | 54.691 | 160.613 |
+
+The old clip stack copied a mask per level. The new save operation
+borrows the original mask and retains one fixed row per level. In
+a separate 300,000-level run of the same stock and adapted probes
+the process peaks were 9,216 and 11,520 KiB respectively, below
+the old adapter's cost at just 2,000 levels. The extra references
+were gone after restoration. The tests compare Rc identity as well
+as the restored image so a correct copy still fails the sharing check.
+
+| Saves | Stock peak KiB | Adapter peak KiB | Restored spans | Mask digest |
+|---:|---:|---:|---:|---|
+| 2,000 | 3,072 | 3,072 | 1,536 | 6f0b21b2b7b5bd3e |
+| 8,000 | 2,304 | 3,072 | 1,536 | 6f0b21b2b7b5bd3e |
+
+The two runs use independent processes. Small differences in resident
+pages can move the lower measurements in either direction.
+
+### Clean integration
+
+The full command exited 0. The regenerated six vector files match the
+committed ones byte for byte. Every seeded change had at least one
+failing test in a completed report. The boundary controls contribute
+28 of the 158 changes. There are also 76 boundary tests on three arms
+and 19 extra Wasm boundary cases.
+
+| Library | Fixed vectors | Changes refused | Wasm | Lean approved | Residual |
+|---|---:|---:|---:|---:|---:|
+| Predicates and geometry | 456 | 41 | 456 | 831 | 370 |
+| EXGL | 318 | 8 | 318 | 226 | 80 |
+| Engine | 583 | 46 | 583 | 586 | 419 |
+| Copies | 30 | 9 | 30 | 116 | 121 |
+| Driver | 156 | 26 | 156 | 268 | 96 |
+| Boundary controls | | 28 | | | |
+| Total | 1,543 | 158 | 1,543 | 2,027 | 1,086 |
+
+Replacing clip stack copy loops lowered the geometry approval count
+by three. Two new zero-bound sites are approved. The net decrease of
+one is accompanied by eleven fewer residuals. The u64 increment at
+clip.lsrk:159 retains a runtime overflow check behind the max guard.
+
+Stock and adapted Cargo tests ran against Mesa lavapipe 25.2.8,
+a CPU Vulkan adapter. Both passed 52 regular painter tests, seven
+ignored unit tests when selected, and 51 exact-canvas-painter tests.
+Both doctest builds passed. A separate SwiftShader run matched the
+52 enabled painter tests and doctests. I checked the bytes of 11
+painter test files and all 36 Rust files under canvas-painter.
+No file differed between the oracle and disposable adapter trees.
+
+The 119 successful call sites covered 110 distinct bindings. The
+unit tests called 86 and the API probe called 92. Independent result
+perturbations caused 117 panics and two divergent traces. A control
+that replaced one result with Rust's kept the same call sites and
+survived its perturbation as expected. Removing that call lost one
+site. Restoring five whole Rust modules lost 13 required bindings.
+The stock comparisons matched on 32,796 mask lookups across four
+profiles, 20 refusal messages, 512 atlas operations, all 72 scene
+hashes and 763,664 wire bytes, and 256 generated submissions including
+24 refusals. The frame comparisons end at the device interface.
+The separately executed Vulkan tests exercise rendering and readback.
+
+[Coverage](coverage.csv) records 18 files at rung 3. The other three
+source files stay partial at rung 2 because Rust still owns the
+host work named in their rows. Five files remain at rung 0. Eight
+macOS-only cases were outside the Linux build. The prior reviewer's
+Darwin results apply to the previous revision. The current checks
+on this host establish no fresh Metal or arm64 result.

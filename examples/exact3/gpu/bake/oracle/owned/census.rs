@@ -28,7 +28,7 @@ pub fn census(n: usize, emit: bool) {
             make(&text, &[]),
         ];
         match i % 5 {
-            1 => rows[0].source_sha256[10] ^= 1,
+            1 => rows[0].source_sha256[if emit { 10 } else { i % 32 }] ^= 1,
             2 => rows[1].wgsl = "changed",
             3 => rows.clear(),
             _ => rows.push(ShaderRequest {

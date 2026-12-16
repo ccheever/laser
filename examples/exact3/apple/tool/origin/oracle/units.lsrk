@@ -1,0 +1,115 @@
+// Ordered, duplicate-free spans for synthetic object and live-symbol rows.
+// A row names a slice of the original input. No text survives the loan.
+fn at_origin_map_insert(data: Slice[u8], first, count, size: u32, edit rows: Arena[AtSpan]) -> u32:
+	facets fuel
+	let word=data.tail(first).take(count)
+	var pos=size
+	for i in 0..<size:
+		let row=rows.at(i)
+		let order=base_compare(a: word, b: data.tail(row.start).take(row.length))
+		if order==0: return size
+		if order<0:
+			pos=i
+			break
+	if size>=rows.len and not rows.push(AtSpan(start: first, length: count)): return 0xffffffff
+	var i=size
+	while i>pos:
+		let old=rows.at(i-1)
+		rows[i]=old
+		i-=1
+	rows[pos]=AtSpan(start: first, length: count)
+	return size+1
+
+fn at_origin_map_names(data, pattern: Slice[u8], edit rows: Arena[AtSpan]) -> u32:
+	facets fuel
+	var p: u32=0
+	var size: u32=0
+	while p<data.len:
+		var first=p
+		var end=p
+		while p<data.len:
+			let c=data[p]
+			p+=1
+			if c==10: break
+			end=p
+		let line=data.tail(first).take(end-first)
+		if pattern.len==0:
+			if at_origin_prefix(text: line, prefix: b"# Sections:"): break
+			while end-first>=2 and not data.eq_at(first,b"] "): first+=1
+			if end-first<2: continue
+			first+=2
+			var i=first
+			while end-i>=3 and not data.eq_at(i,b".a("):
+				if data[i]==47: first=i+1
+				i+=1
+			if end-i<3: continue
+			end=i
+			if not at_origin_prefix(text: data.tail(first).take(end-first), prefix: b"libexact_"): continue
+		else if not at_origin_has(name: line, piece: pattern): continue
+		size=at_origin_map_insert(data:, first:, count: end-first, size:, edit rows:)
+		if size==0xffffffff: return size
+	return size
+
+fn at_origin_print_map(data: Slice[u8], rows: Arena[AtSpan], count: u32, pos: u64, prior: bool, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var n=pos
+	for i in 0..<count:
+		let row=rows.at(i)
+		if i>0 or prior: n=ks_append(edit dst:, pos: n, word: b", ")
+		n=ks_debug_str(edit dst:, pos: n, value: data.tail(row.start).take(row.length))
+	return n
+
+// This oracle receives the ledger provider's live names, not dead symbols.
+pub fn at_origin_unit_map(objects: Slice[u8], symbols: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return at_origin_unit_checked(objects:, symbols:, credit: 0xffffffff, edit dst:)
+
+fn at_origin_unit_checked(objects, symbols: Slice[u8], credit: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var rows: Arena[AtSpan]=arena_new(0)
+	let size=at_origin_map_names(data: objects, pattern: b"", edit rows:)
+	if size==0xffffffff: return -9223372036854775807
+	var units: u32=0
+	for i in 0..<size:
+		let row=rows.at(i)
+		let name=objects.tail(row.start).take(row.length)
+		if at_origin_equal(a: name, b: b"libexact_apple_account_origin"): units=units|1
+		if at_origin_equal(a: name, b: b"libexact_apple_origin") or at_origin_equal(a: name, b: b"libexact_apple_auth"): units=units|2
+	var n: u64=0
+	if units!=1:
+		n=ks_append(edit dst:, pos: 0, word: b"the account app took its origin from [")
+		n=at_origin_print_map(data: objects, rows:, count: size, pos: n, prior: false, edit dst:)
+	else:
+		var foreign=at_origin_map_names(data: symbols, pattern: b"exact_origin_view_", edit rows:)
+		if foreign>credit: foreign=0xffffffff
+		if foreign==0xffffffff: return -9223372036854775807
+		if foreign!=0:
+			n=ks_append(edit dst:, pos: 0, word: b"the account app holds another origin's entries: [")
+			n=at_origin_print_map(data: symbols, rows:, count: foreign, pos: n, prior: false, edit dst:)
+		else:
+			n=num_byte(edit dst:, pos: 0, c: 91)
+			let starts=at_origin_map_names(data: symbols, pattern: b"exact_account_origin_", edit rows:)
+			if starts==0xffffffff: return -9223372036854775807
+			n=at_origin_print_map(data: symbols, rows:, count: starts, pos: n, prior: false, edit dst:)
+			let views=at_origin_map_names(data: symbols, pattern: b"exact_account_view_", edit rows:)
+			if views==0xffffffff: return -9223372036854775807
+			n=at_origin_print_map(data: symbols, rows:, count: views, pos: n, prior: starts!=0, edit dst:)
+	n=num_byte(edit dst:, pos: n, c: 93)
+	return at_origin_size(n:, cap: dst.len)
+
+pub fn at_origin_no_account(objects, symbols: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var rows: Arena[AtSpan]=arena_new(0)
+	let size=at_origin_map_names(data: objects, pattern: b"", edit rows:)
+	if size==0xffffffff: return -9223372036854775807
+	for i in 0..<size:
+		let row=rows.at(i)
+		if at_origin_equal(a: objects.tail(row.start).take(row.length), b: b"libexact_apple_account_origin"):
+			return at_origin_size(n: ks_append(edit dst:, pos: 0, word: b"it took the account-origin archive"), cap: dst.len)
+	var count=at_origin_map_names(data: symbols, pattern: b"exact_account_", edit rows:)
+	if count==0: count=at_origin_map_names(data: symbols, pattern: b"AccountOrigin", edit rows:)
+	if count==0xffffffff: return -9223372036854775807
+	if count==0: return 0
+	var n=ks_append(edit dst:, pos: 0, word: b"it holds [")
+	n=at_origin_print_map(data: symbols, rows:, count:, pos: n, prior: false, edit dst:)
+	return at_origin_size(n: num_byte(edit dst:, pos: n, c: 93), cap: dst.len)
