@@ -5,7 +5,7 @@ impl<T> Slots<T> {
     }
     fn publish(&mut self, key: u64, object: T) -> Option<T> {
         let slot = self.edit(key, false);
-        let old = gm_resources::gm_resources_commit(&mut self.rows[slot], key, slot as u32).unwrap();
+        let old = gm_resources::gm_resources_commit(&mut self.rows[slot], key, u32::try_from(slot).unwrap()).unwrap();
         let previous = old.checked_sub(1).and_then(|i| self.handles[i as usize].take());
         self.handles[self.rows[slot].data as usize] = Some(object);
         previous

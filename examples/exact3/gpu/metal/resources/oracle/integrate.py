@@ -18,7 +18,7 @@ work = Path(os.environ["TMPDIR"])/"joined"
 work.mkdir(exist_ok=True)
 os.environ["CARGO_TARGET_DIR"]=str(work/"target")
 os.environ["GM_WORK"]=str(work)
-rust = Path(os.environ["RUST_TREE"]).resolve()/"gpu"
+rust = Path(os.environ.get("RUST_TREE",work)).resolve()/"gpu"
 tree = work/"gpu"
 commands = []
 def run(args, log, expected_failure=False):
@@ -104,6 +104,7 @@ report["rung2"]["descriptor_arms"]=len((folder/"oracle/plan.vectors").read_text(
 if platform.system()=="Darwin":
     report["rung3"]["early_returns_refused"]=sum(map(len,report["rung3"]["early_return"].values()))
     report["rung3"]["stock_answers_refused"]=report["rung3"]["early_returns_refused"]
+    report["rung3"]["binding_cases"]=len(report["rung3"]["early_return"])
     report["rung2"]["sdk"]=counts((work.parent/"sdk.log").read_text())
     report["rung2"]["frames"]=len((folder/"oracle/frames.tsv").read_text().splitlines())
 (folder/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

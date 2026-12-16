@@ -8,7 +8,7 @@
     });
     loop {
         action = gm_resource_plan::gm_resources_prepare(
-            action, d.fragment_entry.is_some(), d.targets.len().try_into().unwrap(),
+            action, d.fragment_entry.is_some(), resource_width(d.targets.len())?,
             d.depth.is_some(), enabled, &mut position,
         ).unwrap();
         match action {
@@ -22,8 +22,8 @@
                 let (slots, library) = (&variant.stages[slot], &libraries[slot]);
                 if !gm_resource_plan::gm_resources_slots(
                     stage == Stages::Vertex,
-                    slots.vertex_buffer_slots.len().try_into().unwrap(),
-                    d.vertices.len().try_into().unwrap(),
+                    resource_width(slots.vertex_buffer_slots.len())?,
+                    resource_width(d.vertices.len())?,
                 ).unwrap() {
                     return Err(resource_failure(7));
                 }

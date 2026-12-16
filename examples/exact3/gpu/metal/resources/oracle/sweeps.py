@@ -24,8 +24,8 @@ def function_bytes(path, name):
 def base_check():
     # join.py can run a scratch copy with the original checkout as the caller.
     roots = [Path("../../../base/snapshot")]
-    if "LANE_ROOT" in os.environ:
-        roots.append(Path(os.environ["LANE_ROOT"])/"laser/examples/exact3/base/snapshot")
+    if "GM_BASE_SNAPSHOTS" in os.environ:
+        roots.append(Path(os.environ["GM_BASE_SNAPSHOTS"]))
     roots.extend(p/"base/snapshot" for p in Path(os.environ.get("PWD",".")).resolve().parents)
     root = next((p for p in roots if p.is_dir()), None)
     if root is None:

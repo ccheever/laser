@@ -1,6 +1,6 @@
 from "shared.lsrk" import GmPipeline, GmArchiveEntry
 from "rows.lsrk" import GmPipelineWork, GmPrepared, GmTargetKey
-from "gm_resources.lsrk" import gm_resources_batch, gm_resources_flush
+from "gm_resources.lsrk" import gm_resources_stage, gm_resources_batch, gm_resources_flush
 from "gm_resource_tables.lsrk" import gm_resources_work, gm_resources_publish, gm_resources_library, gm_resources_key
 
 // These rows live across native calls. Only the eight corresponding
@@ -263,7 +263,7 @@ fn gm_resource_array(edit dst: Slice[u8], start: u32, data: Slice[u8]) -> u32:
 // Both 32-byte debug arrays need at most 320 bytes including separators.
 @export_abi
 pub fn gm_resources_reason(tag: u32, shader, layout: Slice[u8], edit dst: Slice[u8]) -> u32:
-	requires dst.len>=416 and shader.len==32 and layout.len==32 and tag<=12
+	requires dst.len>=416 and shader.len==32 and layout.len==32 and tag<=13
 	facets fuel
 	if tag==0: return gm_resource_append(edit dst:,start: 0,text: b"injected allocation failure")
 	if tag==1: return gm_resource_append(edit dst:,start: 0,text: b"Metal buffer allocation failed; fix: reduce size")
@@ -285,7 +285,8 @@ pub fn gm_resources_reason(tag: u32, shader, layout: Slice[u8], edit dst: Slice[
 		var pos=gm_resource_append(edit dst:,start: 0,text: b"missing Metal compute variant ShaderKey(")
 		pos=gm_resource_array(edit dst:,start: pos,data: shader)
 		return gm_resource_append(edit dst:,start: pos,text: b"); fix: bake this compute shader")
-	return gm_resource_append(edit dst:,start: 0,text: b"prepared vertex function")
+	if tag==12: return gm_resource_append(edit dst:,start: 0,text: b"prepared vertex function")
+	return gm_resource_append(edit dst:,start: 0,text: b"Metal resource index or count exceeds u32::MAX")
 
 // Serialize a seal followed by ordered name loans and target windows.
 // Names can be split inside any UTF-8 code point. The target tail comes
@@ -317,3 +318,26 @@ pub fn gm_resources_key_part(phase: u32, first, last, fragment: bool, seal, name
 			if fragment: dst[at]=1
 			at+=1
 	return at
+
+// A single device field (unlike an archive key or command stream)
+// must be representable by its public row. Leave the output untouched
+// on refusal so no truncated slot can ever be used.
+@export_abi
+pub fn gm_resources_width(value: u64, edit narrow: Slice[u32]) -> bool:
+	requires narrow.len==1
+	if value>0xffffffff: return false
+	narrow[0]=as_u32(value)
+	return true
+
+// Complete older jobs first. A debug allocation failure on the current
+// command precedes a width refusal. A failed narrowing preserves the
+// caller's sentinel for an unaddressable index.
+@export_abi
+pub fn gm_resources_admit(kind: u32, pending: bool, index: u64, edit fault: Slice[u64], edit command: Slice[u32]) -> u32:
+	requires fault.len==1 and command.len==1
+	let action=gm_resources_stage(kind:,pending:,edit fault:)
+	if action==1: return 1
+	let fits=gm_resources_width(value: index,edit narrow: command)
+	if action==2: return 2
+	if not fits: return 3
+	return 0

@@ -47,3 +47,12 @@ fn stage_index(variant: &BakedMetalVariant, name: &[u8], stage: Stages) -> Optio
         }
     }
 }
+
+fn resource_width(value: usize) -> Result<u32, String> {
+    let mut out = [0];
+    if gm_resource_registry::gm_resources_width(value as u64, &mut out).unwrap() {
+        Ok(out[0])
+    } else {
+        Err(resource_failure(13))
+    }
+}

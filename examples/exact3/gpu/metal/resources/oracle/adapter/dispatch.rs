@@ -58,10 +58,10 @@
                         }
                         3 => {
                             let r = Resources { live: &device.resources, staged };
-                            ffi::compute_set_buffer(enc, arg, r.buffer(pass[2] as u32), pass[3] as usize);
+                            ffi::compute_set_buffer(enc, arg, r.buffer(u32::try_from(pass[2]).unwrap()), pass[3] as usize);
                         }
                         4 => {
-                            let params = ClampParams { dst_index: pass[4] as u32, max_indices: pass[5] as u32 };
+                            let params = ClampParams { dst_index: u32::try_from(pass[4]).unwrap(), max_indices: u32::try_from(pass[5]).unwrap() };
                             ffi::compute_set_bytes(enc, arg, &params);
                         }
                         5 => ffi::dispatch(enc, [arg as _, 1, 1], [1, 1, 1]),
@@ -78,7 +78,7 @@
                 reply.count = gm_resources::gm_indirect_step(&mut pass, tag, index, wide, value).unwrap() as u32;
             }
             1799 => {
-                debug_assert_eq!(pass[0] as u32 as u64, scan.draws);
+                debug_assert_eq!(pass[0], scan.draws);
                 encoder.take().unwrap().end();
             }
             _ => unreachable!(),
@@ -88,7 +88,8 @@
             &mut scan, &mut transfers.indirect_batch, &mut request, &reply, pass[0],
         ).unwrap();
         if status == 5 {
-            overflow_boundary();
+            // K asks for the same checked or wrapping increment as Rust.
+            pass[0] = u64::from(overflow_boundary());
             status = 1;
         }
     }

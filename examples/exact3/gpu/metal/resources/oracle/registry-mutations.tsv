@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 gm_resource_registry.lsrk	14	1	and	or	refused	2	requires jobs.len==8 and ready.len==8 and batch.count<8
+gm_resource_registry.lsrk	29	1	and	or	refused	2	requires jobs.len==batch.count and ready.len==batch.count and state.len==6
 gm_resource_registry.lsrk	40	1	and	or	refused	2	if ok and not gm_resources_publish(item:,edit result:,edit entry:): return 0
-gm_resource_registry.lsrk	53	1	keys.len%64!=0	false	refused	1	if keys.len%64!=0: return false
-gm_resource_registry.lsrk	59	1	!=	==	refused	2	if keys[slot*64+32+j]!=layout[j]: exact=false
-gm_resource_registry.lsrk	60	1	==	!=	refused	2	if exact or choice.token==0: choice.token=choice.base+as_u64(slot)+1
-gm_resource_registry.lsrk	63	1	false	true	refused	2	return false
-gm_resource_registry.lsrk	78	1	exhausted	false	refused	2	if exhausted:
+gm_resource_registry.lsrk	57	1	true	false	refused	2	var exact=true
+gm_resource_registry.lsrk	86	1	left[i]<right[i]	false	refused	2	if left[i]<right[i]:
 gm_resource_registry.lsrk	86	1	<	<=	refused	2	if left[i]<right[i]:
-gm_resource_registry.lsrk	94	1	and	or	refused	2	if cursor.offset<n and cursor.offset<m: return false
-gm_resource_registry.lsrk	99	1	==	!=	refused	2	if order==0: return true
+gm_resource_registry.lsrk	89	1	>	>=	refused	2	if left[i]>right[i]:
+gm_resource_registry.lsrk	92	1	order==0	false	refused	2	if order==0:
+gm_resource_registry.lsrk	99	1	==	!=	refused	3	if order==0: return true
+gm_resource_registry.lsrk	100	1	order==2	true	refused	2	if order==2:
 gm_resource_registry.lsrk	100	1	==	!=	refused	2	if order==2:
-gm_resource_registry.lsrk	100	1	order==2	false	refused	2	if order==2:
-gm_resource_registry.lsrk	102	1	true	false	refused	2	return true
 gm_resource_registry.lsrk	103	1	==	!=	refused	2	else if order==0:
-gm_resource_registry.lsrk	104	1	cursor.phase==1	false	refused	2	if cursor.phase==1: return true
-gm_resource_registry.lsrk	154	1	<	<=	refused	0	for i in 0..<64:
-gm_resource_registry.lsrk	203	1	<	<=	refused	0	for i in 0..<32:
-gm_resource_registry.lsrk	216	1	and	or	refused	2	requires state.len==104 and tag<=3
-gm_resource_registry.lsrk	220	1	tag==0	false	refused	2	if tag==0:
-gm_resource_registry.lsrk	227	1	tag==3	true	refused	2	if tag==3:
+gm_resource_registry.lsrk	103	1	order==0	true	refused	2	else if order==0:
+gm_resource_registry.lsrk	104	1	cursor.phase==1	false	refused	3	if cursor.phase==1: return true
+gm_resource_registry.lsrk	138	1	<	<=	refused	0	for i in 0..<16:
+gm_resource_registry.lsrk	182	1	k==63	false	refused	2	if k==63: let _=gm_compress(edit h:)
 gm_resource_registry.lsrk	227	1	==	!=	refused	2	if tag==3:
-gm_resource_registry.lsrk	227	1	tag==3	false	refused	2	if tag==3:
-gm_resource_registry.lsrk	230	1	==	!=	refused	2	if tag==1:
-gm_resource_registry.lsrk	256	1	b>=10	true	refused	2	if b>=10:
-gm_resource_registry.lsrk	269	1	tag==1	true	refused	2	if tag==1: return gm_resource_append(edit dst:,start: 0,text: b"Metal buffer allocation failed; fix: reduce size")
-gm_resource_registry.lsrk	272	1	tag==4	false	refused	2	if tag==4: return gm_resource_append(edit dst:,start: 0,text: b"Metal sampler allocation failed")
-gm_resource_registry.lsrk	276	1	tag==8	true	refused	1	if tag==8: return gm_resource_append(edit dst:,start: 0,text: b"missing function in Metal library")
-gm_resource_registry.lsrk	276	1	==	!=	refused	2	if tag==8: return gm_resource_append(edit dst:,start: 0,text: b"missing function in Metal library")
-gm_resource_registry.lsrk	277	1	tag==9	true	refused	2	if tag==9: return gm_resource_append(edit dst:,start: 0,text: b"Metal depth state allocation failed")
-gm_resource_registry.lsrk	278	1	==	!=	refused	2	if tag==10:
-gm_resource_registry.lsrk	295	1	==	!=	refused	2	requires phase<=2 and seal.len==32 and name.len<=1024 and input.len<=16 and dst.len>=2082
-gm_resource_registry.lsrk	295	1	and	or	refused	2	requires phase<=2 and seal.len==32 and name.len<=1024 and input.len<=16 and dst.len>=2082
-gm_resource_registry.lsrk	295	1	and	or	refused	2	requires phase<=2 and seal.len==32 and name.len<=1024 and input.len<=16 and dst.len>=2082
-gm_resource_registry.lsrk	297	1	==	!=	refused	2	if phase==2:
-gm_resource_registry.lsrk	299	1	false	true	refused	2	let n=gm_resources_key(seal:,vertex: b"",fragment: b"",has_fragment: false,samples:,has_depth:,depth:,input:,edit dst: packed.as_mut_slice())
-gm_resource_registry.lsrk	303	1	has_depth	true	refused	2	if has_depth: start=51
-gm_resource_registry.lsrk	307	1	==	!=	refused	2	if phase==0 and first: at=gm_resource_append(edit dst:,start: 0,text: seal)
-gm_resource_registry.lsrk	308	1	<	<=	refused	0	for i in 0..<name.len:
-gm_resource_registry.lsrk	315	1	==	!=	refused	2	if phase==0:
-gm_resource_registry.lsrk	315	1	phase==0	true	refused	2	if phase==0:
+gm_resource_registry.lsrk	230	1	tag==1	false	refused	2	if tag==1:
+gm_resource_registry.lsrk	251	1	i!=0	true	refused	2	if i!=0: at=gm_resource_append(edit dst:,start: at,text: b", ")
+gm_resource_registry.lsrk	266	1	and	or	refused	2	requires dst.len>=416 and shader.len==32 and layout.len==32 and tag<=13
+gm_resource_registry.lsrk	266	1	==	!=	refused	2	requires dst.len>=416 and shader.len==32 and layout.len==32 and tag<=13
+gm_resource_registry.lsrk	271	1	tag==3	true	refused	2	if tag==3: return gm_resource_append(edit dst:,start: 0,text: b"Metal mip texture view allocation failed; fix: check mip range")
+gm_resource_registry.lsrk	272	1	tag==4	true	refused	2	if tag==4: return gm_resource_append(edit dst:,start: 0,text: b"Metal sampler allocation failed")
+gm_resource_registry.lsrk	273	1	tag==5	true	refused	3	if tag==5: return gm_resource_append(edit dst:,start: 0,text: b"Metal pipeline completion abandoned")
+gm_resource_registry.lsrk	273	1	==	!=	refused	2	if tag==5: return gm_resource_append(edit dst:,start: 0,text: b"Metal pipeline completion abandoned")
+gm_resource_registry.lsrk	275	1	tag==7	false	refused	2	if tag==7: return gm_resource_append(edit dst:,start: 0,text: b"Metal vertex slot map differs from the baked layout; fix: rebake the variant")
+gm_resource_registry.lsrk	276	1	==	!=	refused	1	if tag==8: return gm_resource_append(edit dst:,start: 0,text: b"missing function in Metal library")
+gm_resource_registry.lsrk	288	1	==	!=	refused	2	if tag==12: return gm_resource_append(edit dst:,start: 0,text: b"prepared vertex function")
+gm_resource_registry.lsrk	288	1	tag==12	false	refused	2	if tag==12: return gm_resource_append(edit dst:,start: 0,text: b"prepared vertex function")
+gm_resource_registry.lsrk	296	1	and	or	refused	2	requires phase<=2 and seal.len==32 and name.len<=1024 and input.len<=16 and dst.len>=2082
+gm_resource_registry.lsrk	296	1	==	!=	refused	2	requires phase<=2 and seal.len==32 and name.len<=1024 and input.len<=16 and dst.len>=2082
+gm_resource_registry.lsrk	298	1	==	!=	refused	2	if phase==2:
+gm_resource_registry.lsrk	304	1	has_depth	true	refused	2	if has_depth: start=51
+gm_resource_registry.lsrk	304	1	has_depth	false	refused	2	if has_depth: start=51
+gm_resource_registry.lsrk	308	1	and	or	refused	2	if phase==0 and first: at=gm_resource_append(edit dst:,start: 0,text: seal)
+gm_resource_registry.lsrk	308	1	==	!=	refused	2	if phase==0 and first: at=gm_resource_append(edit dst:,start: 0,text: seal)
+gm_resource_registry.lsrk	318	1	fragment	true	refused	2	if fragment: dst[at]=1
+gm_resource_registry.lsrk	327	1	==	!=	refused	2	requires narrow.len==1
+gm_resource_registry.lsrk	341	1	action==2	true	refused	2	if action==2: return 2
+gm_resource_registry.lsrk	342	1	not fits	true	refused	2	if not fits: return 3
