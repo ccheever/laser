@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 text/android/src/jni.rs,370,src,untouched,0,,Android-only JNI interface
-text/android/src/lib.rs,761,src,untouched,0,,Interface mapped
+text/android/src/lib.rs,761,src,partial,2,clusters.lsrk,Monotone cluster pass only
 text/android/tests/shaper_parity.rs,457,test,untouched,0,,Five Rust integration cases
