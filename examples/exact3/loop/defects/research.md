@@ -50,3 +50,43 @@ Rust crate. It does not cover every serde input representation. The
 first bypass trial accepted an empty prefix on the positive fixture,
 since the fixture's matching line also started with the empty string.
 The other-seed fixture now refuses that fault.
+
+## What the tests can establish
+
+The host output and defects table are separate byte loans. An offset
+into the first cannot name the second. The K prefix, witness, log
+tail, Unicode debug and JSONL writers use exact lengths. A u32 slice
+cannot represent a single allocation above 4 GiB. Extracting generic
+serde visitors and a capturing closure from a Rust consumer into the
+K ABI is still a gap. Operation 2 narrows the callback surface but
+does not replace the target guard or the measurement service. No
+direct exact-piece-table API occurs in this source.
+
+The interruption path needs the set of executed keys, even after
+the unit and platform have been deduplicated. A refused lookup
+produces a record without inserting a run. Reusing the refusal after
+an interruption gives the wrong status. Step 3 now tracks one
+execution byte per row. A separate cancellation test checks that
+abandoning a build request before starting it does not invent an
+acquired guard. One seeded fault changed a successful phase result
+to an error while preserving the full set of callback flags. The
+phase test now requires final status and release as well.
+
+The census target tests its own scanners in Rust. Only the calls it
+makes into the defects module and the runner are evidence about this
+port. The stock and adapter use an indexed export with no historical
+parent. They report the same 20 findings in the workspace census.
+Keep the full output in oracle/stock-failure.log. The separate Git
+fixture creates its own history. No test source was changed.
+
+## Joining the modules
+
+At 9103dc16d5 the top-level inventory check stopped on
+`AssertionError: ('inventory', 'rows in both ledgers')`. A separate
+scratch staging of the lead's joined graph covered schedule, process,
+inventory, policy, storage, units and defects. Both release Lean builds
+approved 6,970 of 13,443 sites, leaving 6,473 residual on each. One
+three-arm graph test passed. The Wasm probe round-tripped 89 records
+with 503 fields and the seven group spans. This checks module assembly
+and record transport. It does not exercise other groups' services
+through this adapter or resolve the duplicate inventory.

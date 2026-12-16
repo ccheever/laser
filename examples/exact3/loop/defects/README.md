@@ -70,6 +70,6 @@ the adapter run. The Rust census scanners stay Rust oracles.
 The 513 lines of Rust capture, generators and benchmarks, and the 793
 lines in oracle/adapter, are scaffolding. Generated bindings are
 disposable. The harness also has 610 Python lines, 76 JavaScript lines
-and 287 K test lines before generation. There is no dependent of exact-loop in the pinned workspace.
+and 290 K test lines before generation. There is no dependent of exact-loop in the pinned workspace.
 The CLI is exercised through the runner fixtures. No integrated rung is
 claimed.

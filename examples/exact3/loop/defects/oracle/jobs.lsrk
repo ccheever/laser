@@ -166,6 +166,9 @@ pub fn test_lo_defects_phases() -> bool:
 			if op==0: break
 			mask=mask|(1<<as_u32(state[4]))
 			action=1
+		if state[23]!=0 or state[0]!=0: return false
+		if path<2 and state[11]!=0: return false
+		if path>=2 and state[11]!=1: return false
 		if path==0 and state[15]!=0: return false
 		if path==3 and state[15]!=6: return false
 		if path==0 and mask!=510: return false
