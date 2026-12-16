@@ -617,3 +617,33 @@ file, shared hooks, vendored text, Python replay or vector file in scratch
 each invalidated that result. The receipt stores SHA-256 values alongside
 the local TSV. The ordinary check reports matching local digests only.
 Earlier TSV counts remain historical measurements.
+
+## Snapshot publication on 3214567e
+
+The lead resumed the 1,619-line snapshot group in 3be651feae. Gestures,
+canvas and session depend on it. The three paths already had partial or
+replay coverage from the lead. No file assignment or shared declaration
+changed. The [snapshot study](snapshot/research.md) describes the K
+publication step, the difference between missing and empty order caches
+and the retained views after a refused revision. The accessibility
+observation now consumes the same live order as the public query.
+
+The accepted paths import AppleHeld directly from the frozen module
+and the installer from [shared/revisions.lsrk](shared/revisions.lsrk).
+This is the tenth interface used by a checked consumer. The host still
+lends typed scene storage and performs hit tests and JSON operations.
+The two source paths stay in the waiting list. The 734-line test path
+remains replayed.
+
+The snapshot runner validates each entry in a version 2 test report.
+The [sample](snapshot/oracle/samples/held.json) ties 40 refusals to
+27 inputs and the compiler. In a disposable copy, a separate edit to
+each input, a different compiler pin and six changes to the result
+rows all failed verification. Removing each change restored the saved
+result. No other sampled implementation changed in this pass.
+
+A numeric mutable prefix works with take_mut. The read-only spelling
+take still produced LSR0105 and LSR1003. The lane reproducer passed
+with take_mut on all three Laser arms. Native owner methods still
+cannot return borrowed event slices. The provider retains the typed
+event batch while Apple queues hold loan IDs.

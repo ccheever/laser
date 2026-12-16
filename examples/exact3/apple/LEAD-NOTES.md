@@ -87,7 +87,11 @@ do not expose a contiguous borrowed Rust slice. I built
 The compiler rejected line 8 with `a borrowed slice cannot escape an owner method`.
 Keep the typed batch loan and foreign callbacks in the provider facade and
 the row partial until the provider and owner ABI can supply that view.
-The full image test build still hits the same seven stock diagnostics.
+The full image test build reports E0308 in input_order_tests.rs at
+105, 194, 252, 336, 420 and 498. The six calls pass None where take
+expects a bool. navigation_tests.rs:127 reports E0502. These are
+stock exact-apple-images test errors. Keep the unfiltered run and the
+separate ABI test. No gesture adapter change is indicated.
 The separate image consumer and both visitor tests passed with all nine
 adapters in the joined profile. No change to the frozen records is needed.
 
@@ -515,7 +519,13 @@ Import from [shared/windows.lsrk](shared/windows.lsrk). Own URL, target and navi
 
 ## Contracts
 
-No shared storage import. Keep the source checks against the pinned files. The Swift limits remain visible on both runs.
+No shared storage import. Keep both checks against the pinned files.
+The stock and adapted suites each fail
+`applier_and_swift_stay_within_their_ceilings` with 23,066 Swift lines
+against 23,000, and `source_limits_and_session_ownership_hold` with
+`apple/native-views/ModuleCarrier.swift contains process state: static var`.
+These require a change in the upstream Swift sources. Preserve the
+original limits and checks on this pin.
 
 ## Shared storage on 3214567e
 
