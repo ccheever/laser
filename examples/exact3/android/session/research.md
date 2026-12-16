@@ -2,7 +2,7 @@
 
 ## Scope
 
-The portable join and native arena are experimental. K replaces all of
+The portable join and native arenas are experimental. K replaces all of
 the extent calculation in ranges.rs. Most source files mix K with a Rust
 host. A rung on a partial file applies to the behavior in its ledger note.
 The remaining lines in that file do not earn port credit. See the
@@ -15,8 +15,12 @@ all features and the real SDUI server. It leaves the device exports out.
 Named test threads log their first return from each instrumented binding.
 A trace proves the call occurred. It cannot prove that every assertion
 depends on its result. The chart test must return from the vector decoder,
-draw lowerer, target parser and partition step. A stock substitution
-would leave that trace empty.
+draw lowerer, target parser and partition step. A call with a discarded answer can still leave a trace.
+The Cargo build guard checks the installed function and macro bodies
+against a committed manifest. Every changed body has a separate negative
+build. A source rejection occurs before type checking. Some original
+bodies also refer to fields removed by the port. The guard alone cannot
+establish semantic dependence on the value returned by K.
 
 ## Observations and representation
 
@@ -58,7 +62,7 @@ viewport, eight target tables, seven touch slops, six each for signed
 arguments, borrow decisions and digests, five settlements, four each for
 release JSON, notifications and haptic codes, and three each for handle
 kinds and vector records. The three laser test arms and the Wasm runner
-also execute 17 private-state and boundary probes. The Wasm executable
+also execute 18 private-state and boundary probes. The Wasm executable
 uses a 1 MiB stack for the oversized wire fixture. The native JVM bridge
 and the entire Rust crate were never run in Wasm.
 
@@ -74,8 +78,14 @@ The float harness compares one million finite inputs or pairs per function
 against Rust libm and the platform implementation. K uses the shared
 integral and roots modules. All libm bits matched. The Mac platform ceil
 had no differences. Platform hypot differed in 12,848 pairs by at most
-one unit in the last place. The signed zero, subnormal, nonfinite and
-overflow cases in the fixed corpus are a separate check.
+one unit in the last place. A separate native generator covers every viewport, measurement,
+time and slop argument with both signed zeros, infinities, a subnormal,
+NaN and random bits. It compiles the original measurement and viewport
+expressions in isolation and checks the scalar timing and slop rules.
+It compares the result bits and admission status. This Mac selected
+negative zero on both mixed-sign min ties and positive zero on max ties.
+The adapter probes those choices on the machine doing the build.
+Only arm64 macOS was available. The other target remains unmeasured.
 
 The Android host suite passed 43 tests and ignored one JVM case. The
 SDUI suite passed all 40. All 43 Android test threads and nine SDUI test
@@ -107,10 +117,34 @@ trust operations, Ibex evaluation, and JNI pointers, exceptions and
 resource cleanup. Gesture and chart objects are still allocated as Rust
 collections. Those paths require either the rest of a dependency or
 a host resource that the K boundary cannot retain today. The VM and
-catalogue paths also need platform execution. The native ABI uses a
-signed 32-bit slice limit. The port has no evidence for inputs larger
-than that limit. The generated arena is mobile under one adapter-specific
-Send assertion for a mutex-protected, byte-only owner.
+catalogue paths also need platform execution. Ordinary bindings accept u32 lengths. Native owner
+methods reject slices longer than i32::MAX. The packet projection passes
+fields in pieces and K records whether each piece continues. Java buffers
+already have a signed limit. Input, digest and vector calls need only the
+first byte past their accepted bound to reject an oversized record.
+Very large targets, control fields and per-owner arena exhaustion remain
+unverified. A mutex protects the plan owner. Packets have one owner
+across the channel. Both Send assertions depend on their numeric,
+reference-free storage.
+
+## State and verification added on compiler 3214567e
+
+* Native K owns the issued shell sequence and pending drain bytes. The
+  registry harness compares release order with a Vec and checks byte
+  equality after failed publication. It probes lengths around both
+  32-bit limits without allocating a giant VM buffer.
+* Motion queue comparisons use a Rust Vec model of stable retain and
+  take. The K rows retain six IEEE words, four UTF-8 spans, node, tag and
+  the optional before-key flag. The adapter reuses Motion's CommitRow
+  conversion. It still exposes the original borrowed event slice.
+* The delivery owner stores explicit field spans and command bytes.
+  Native tests compare the bytes before and after handoff and check
+  rollback with independently bounded data and span arenas.
+* The JNI operation oracle extracts the unmodified commit loop from
+  jni.rs. Both loops run with fallible mock Java calls. They compare
+  every created string, array index, error and local deletion in order.
+  The generated extent oracle calls the original RevisionView over live,
+  variably sized native arrays and compares both address and length.
 
 ## Failure log and authoring friction
 
@@ -157,3 +191,24 @@ full Rust rows including empty labels. These representations serve the
 same query but store different information. Peak RSS was 2,128 KiB for
 the combined process. There is no per-language RSS attribution. The
 benchmark excludes decoding and the integrated per-probe boundary.
+
+
+* The first delivery sample accepted a disabled rollback at
+  native/packet.lsrk line 20. A quota test now checks the stored byte
+  count when the span arena fills. The first quota probe assumed 1,024
+  rows fit a 1,024-byte budget. It failed at s.append. The revised test
+  counts successful reservations and checks both refusal paths.
+* A generated measurement at case 10079 returned canonical NaN bits
+  2143289344 where the stock product preserved 4294293715. Passing the
+  size bits through the ABI and quieting the input explicitly fixed it.
+  The first commit probe used fail as a loop name and received LSR0002.
+  Renaming the variable to fault resolved the parser rejection.
+* An intermediate run stopped at `AssertionError: installed entry
+  inventory changed`. Its loaded generator predated the six-byte input
+  window. The manifest and fresh installation now use the same adapter.
+* The stock JNI test stopped the first integrated cleanup loop at
+  jni/tests.rs:446 with `gestureTakeCommits must delete per-commit local
+  string refs`. It inspects the actual function source for each deletion.
+  The host now performs all three explicit calls under the corresponding
+  K release operations. The test and the simulated reference traces
+  passed without altering the Rust tests.

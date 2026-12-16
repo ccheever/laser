@@ -56,7 +56,7 @@ in each row. No whole-crate replacement or independent audit is claimed.
   retain rolls back before retry. A second retain cannot replace the first.
   Rust owns the Arc, the PathBuf roots and the typed Plan projection. The
   separately built Format-7 codec provides K decoding, validation and encoding.
-* Session state has two key words and a recovery latch. A second byte loan
+* The K record AndroidState contains two key words and a recovery latch. A second byte loan
   closes the wake gate under a host lock. K admits viewports, checks tickets,
   requests acknowledgements or refusals, accepts the worker completion and
   decides whether presses may resume. Failed posts preserve the live loan.
@@ -71,17 +71,22 @@ in each row. No whole-crate replacement or independent audit is claimed.
   public Vec can change after decode, so the integrated scrubber lends
   probes from the live vector. The packed-coordinate API is also usable
   directly. Both execute the same K partition and nearest-neighbor rules.
-* K selects motion seeds and orders the pending commit and haptic queues.
-  The Motion port supplies the actual engine and recognizers. The adapter
-  retains typed payloads, supplies storage, translates enums and calls the
-  runtime. K also chooses delivery startup, batch and shutdown steps, checks
-  digests, and handles lifecycle and crash-slot actions through the delivery
-  port. Rust owns channel endpoints, typed command dispatch, clocks, store
-  and file operations. Ibex execution and Java resources remain external.
-* The VM bridge calls K for signed arguments, axes, phases, commit lengths,
-  buffer bounds and drain retries. Only part of that bridge runs on a host.
-  The catalogue and Hello export fixture require Android. No Android build
-  or Java execution is claimed.
+* AndroidQueue stores pending haptic and commit rows and reorder text in K.
+  Stable removal compacts both arenas. The host projects the public types
+  and still retains the borrowed last-event list. The Motion port supplies
+  the engine and recognizers.
+* AndroidPacket owns the bytes and field boundaries of delivery names,
+  reasons, metadata, configuration and update bundles across the worker
+  handoff. Rust lends one field at a time to the external HostSession.
+  K chooses startup, asset order, shutdown and crash-slot actions. Rust
+  retains channels, command variants, clock closures, file operations,
+  trust and the store.
+* AndroidRegistry retains shell addresses in issue order and holds the
+  encoded pending record across failed Java buffer attempts. AndroidCommit
+  orders Java string creation, array stores and local-reference release.
+  The host still expands macros, performs the actual JNI calls and holds
+  Java references. The catalogue and Hello exports require Android.
+  Ibex execution is external. There was no Java or Android device run.
 
 ## Running and reading the evidence
 
@@ -94,7 +99,7 @@ Run one check at a time per build directory.
 | Command | Work |
 |---|---|
 | `./check.sh` | Audit vendored sources, verify and build, harvest and compare stock vectors, run portable and owner checks, native generated comparisons, both integrated suites and both mutation checks. On success write evidence.json. |
-| `./check.sh k` | Build from committed K without RUST_TREE, replay the corpus, run Wasm and test the native owner with rustc. |
+| `./check.sh k` | Build from committed K without RUST_TREE, replay the corpus, run Wasm and test the native owners with rustc. |
 | `./check.sh bench` | Compare optimized chart searches and print nine pairs, input sizes and combined peak RSS. |
 | `./check.sh harvest` | Explicitly refresh committed oracle vectors from the pinned Rust workspace and replay them. |
 
@@ -105,9 +110,24 @@ test threads. Worker calls also appear in the aggregate entry sets in
 unidentified background threads. The check requires a trace for every
 executed Android test and the chart path in the real SDUI dependent.
 
-The local adapter is 651 lines. The remaining local oracle and runner are
-1,243 lines plus 17 shell lines. These counts include probes and benchmarks,
-exclude vectors, logs and generated bindings, and count no scaffolding as K
-implementation. Vendored oracle and adapter sources add 650 worker lines,
-258 delivery lines, 9,111 Motion lines and 1,395 Plan lines. The local K
-implementation is 653 lines across twelve files.
+The [build inventory](oracle/adapter/entries.json) pins the installed
+function and JNI macro bodies. The Cargo build script checks them before
+type checking. One negative build per changed entry either appends the
+original Rust result after a discarded computation or exits a new helper
+early. These are source-integrity controls. Runtime dependence is measured
+separately by traces, stock comparisons and K mutations.
+
+The [mutation cache](oracle/mutation-cache.json) records each sampled file,
+the compiler build, and a SHA-256 fingerprint of its implementation, test
+program, vector-derived cases, named faults and all vendor bytes. Only an
+identical fingerprint reuses the prior sweep. The initial cache records
+the commit that supplied the previous evidence. Shared record declarations
+are hashed with the owners that import them.
+
+Local code comprises 942 K implementation lines across 18 files. The
+adapter directory has 953 source lines and the remaining local runner
+and oracle have 1,746 source lines plus 17 shell lines. These counts
+exclude data, manifests, generated bindings, reproducers and vendor code.
+They include probes and benchmarks. Vendored oracle and adapter sources
+add 650 worker lines, 258 delivery lines, 9,111 Motion lines and 1,395
+Plan lines. No scaffolding contributes to the K implementation count.

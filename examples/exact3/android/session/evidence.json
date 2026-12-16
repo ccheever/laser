@@ -14,36 +14,58 @@
     "$BUILD/limited",
     "$BUILD/owner",
     "$LASER verify native/app.lsrk --lean --json",
+    "$LASER build $BUILD/quota.lsrk --owner AndroidPacket --release --lean --emit-abi $BUILD/quotaabi --static-lib $BUILD/libquota.a",
+    "rustc --edition=2021 oracle/quota.rs -L $BUILD -lstatic=quota -o $BUILD/quota",
+    "$BUILD/quota",
+    "$LASER build native/registry.lsrk --owner AndroidRegistry --release --lean --emit-abi $BUILD/registryabi --static-lib $BUILD/libregistry.a",
+    "rustc --edition=2021 -O oracle/registry.rs -L $BUILD -lstatic=registry -o $BUILD/check_registry",
+    "$BUILD/check_registry 1000000",
+    "$LASER verify native/registry.lsrk --lean --json",
+    "$LASER build native/queue.lsrk --owner AndroidQueue --release --lean --emit-abi $BUILD/queueabi --static-lib $BUILD/libqueue.a",
+    "rustc --edition=2021 -O oracle/queue.rs -L $BUILD -lstatic=queue -o $BUILD/check_queue",
+    "$BUILD/check_queue 1000000",
+    "$LASER verify native/queue.lsrk --lean --json",
+    "$LASER build native/packet.lsrk --owner AndroidPacket --release --lean --emit-abi $BUILD/packetabi --static-lib $BUILD/libpacket.a",
+    "rustc --edition=2021 -O oracle/packet.rs -L $BUILD -lstatic=packet -o $BUILD/check_packet",
+    "$BUILD/check_packet 1000000",
+    "$LASER verify native/packet.lsrk --lean --json",
     "(cd $BUILD/workspace && cargo run --offline --locked -p exact-android-session --all-features --example harvest)",
     "$LASER test $BUILD/replay.lsrk --json",
     "$LASER build $BUILD/replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=1048576 -o $BUILD/replay.wasm",
     "node oracle/wasm.js $BUILD/replay.wasm",
     "$LASER --version",
     "rustc --version",
+    "rustc --edition=2021 -O oracle/commit.rs -L $BUILD -lstatic=android_session -o $BUILD/commit",
+    "$BUILD/commit 1000000",
+    "rustc --edition=2021 -O oracle/edges.rs -L $BUILD -lstatic=android_session -o $BUILD/edges",
+    "$BUILD/edges 1000000",
     "(cd $BUILD/workspace && cargo rustc --offline --locked -p exact-android-session --all-features --example generate --message-format=json -- -C opt-level=3 -L $BUILD -l static=android_session)",
     "rustc --edition=2021 -C opt-level=3 -C panic=abort --extern libm=$CARGO_TARGET_DIR/debug/build/libm/964b259b73f5c2b2/out/liblibm-964b259b73f5c2b2.rlib -L $BUILD -lstatic=android_session oracle/floats.rs -o $BUILD/floats",
     "$BUILD/floats",
     "(cd $BUILD/workspace && $CARGO_TARGET_DIR/debug/examples/generate)",
+    "(cd $BUILD/workspace && cargo test --offline --locked --no-fail-fast -p exact-android-session --all-features)",
+    "(cd $BUILD/workspace && cargo test --offline --locked --no-fail-fast -p exact-sdui-server)",
     "(cd vendor/motion && $LASER build $BUILD/motion/motion.lsrk --lean --release --emit-abi $BUILD/motion/abi --static-lib $BUILD/motion/abi/libmotion.a)",
     "(cd vendor/motion && rustc -O --edition=2021 --crate-name laser_motion --crate-type rlib $BUILD/motion/abi/motion.rs -Lnative=$BUILD/motion/abi -lstatic=motion --out-dir $BUILD/motion/abi)",
     "(cd vendor/motion && rustc --edition=2021 oracle/link_table.rs --extern laser_motion=$BUILD/motion/abi/liblaser_motion.rlib -Lnative=$BUILD/motion/abi -o $BUILD/motion/link_table)",
     "(cd vendor/motion && $BUILD/motion/link_table)",
+    "rustc --edition=2021 $BUILD/workspace/android/session/build.rs -o $BUILD/negative/check_build",
     "rustc --edition=2021 --crate-type=rlib $BUILD/delivery_k.rs -Lnative=$BUILD -lstatic=android_session --out-dir $BUILD",
     "python3 -B oracle/plan.py $BUILD/plan",
     "$LASER build $BUILD/plan/image.lsrk --lean --release --emit-abi $BUILD/plan/imageabi --static-lib $BUILD/plan/libimage.a",
     "(cd $BUILD/plan && python3 -B $CRATE/vendor/plan/codec/oracle/adapter/overlay.py)",
-    "(cd $BUILD/workspace && cargo test --offline --locked -p exact-android-session --all-features)",
-    "(cd $BUILD/workspace && cargo test --offline --locked -p exact-sdui-server)"
+    "(cd $BUILD/workspace && cargo test --offline --locked --no-fail-fast -p exact-android-session --all-features)",
+    "(cd $BUILD/workspace && cargo test --offline --locked --no-fail-fast -p exact-sdui-server)"
   ],
   "snapshot": "007",
   "rung1": {
     "native64": {
-      "approved": 814,
-      "residual": 668
+      "approved": 825,
+      "residual": 665
     },
     "wasm32": {
-      "approved": 814,
-      "residual": 668
+      "approved": 825,
+      "residual": 665
     },
     "owner": {
       "approved": 3,
@@ -52,16 +74,40 @@
         "native lifecycle",
         "quota refusal and retry"
       ]
+    },
+    "registry": {
+      "approved": 4,
+      "residual": 1,
+      "generated": {
+        "releases": 1000000,
+        "retries": 1000000
+      }
+    },
+    "queue": {
+      "approved": 28,
+      "residual": 14,
+      "generated": {
+        "pushes": 1000000,
+        "detaches": 142857,
+        "taken": 837234
+      }
+    },
+    "packet": {
+      "approved": 7,
+      "residual": 2,
+      "generated": {
+        "fields": 1000000
+      }
     }
   },
   "differential": {
-    "tests": 217,
+    "tests": 218,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 217,
+    "wasm": 218,
     "vectors": {
       "measure": 9,
       "signed": 6,
@@ -81,11 +127,21 @@
       "scrub": 60
     }
   },
+  "commit_traces": 1000000,
+  "float_edges": {
+    "measure": 1000000,
+    "viewport": 1000000,
+    "observe": 1000000,
+    "slop": 1000000,
+    "min_zero_rule": 3,
+    "max_zero_rule": 0
+  },
   "generated_native": {
     "targets": 1000000,
     "vector": 1000000,
     "digest": 1000000,
     "input": 1000000,
+    "extents": 1000008,
     "ceilf": {
       "libm_matches": 1000000,
       "platform_differences": 0,
@@ -102,6 +158,13 @@
     "modules": 39,
     "imports": 34
   },
+  "adapter_controls": {
+    "entries": 105,
+    "discard_then_stock_refused": 78,
+    "early_exit_refused": 27,
+    "refused": 105,
+    "phase": "Cargo build script, before type checking"
+  },
   "plan_codec_files": 9,
   "integration": {
     "exact-android-session": {
@@ -116,14 +179,13 @@
         "and_control",
         "and_digest",
         "and_draw",
-        "and_events",
         "and_finite",
         "and_gate",
         "and_handle",
         "and_haptic",
         "and_idle",
         "and_input",
-        "and_measure",
+        "and_measure_words",
         "and_message",
         "and_mid",
         "and_nearer",
@@ -163,15 +225,27 @@
         "ew_empty",
         "ew_step",
         "length",
+        "packet_append",
+        "packet_length",
+        "packet_more",
+        "packet_pending",
+        "packet_receive",
         "plan_adapter_catalog",
         "plan_adapter_decode",
         "plan_adapter_image",
         "plan_adapter_validate",
+        "queue_count",
+        "queue_enqueue",
+        "queue_read",
+        "queue_remove",
+        "queue_strings",
         "retain",
         "vector_decode_runtime"
       ],
       "passed": 43,
-      "ignored": 1
+      "ignored": 1,
+      "failures": [],
+      "matches_stock": true
     },
     "exact-sdui-server": {
       "named_cases_calling_k": 9,
@@ -188,7 +262,9 @@
         "vector_decode_runtime"
       ],
       "passed": 40,
-      "ignored": 0
+      "ignored": 0,
+      "failures": [],
+      "matches_stock": true
     }
   },
   "mutations_refused": {
@@ -203,7 +279,10 @@
     "scrub.lsrk": 6,
     "session.lsrk": 6,
     "targets.lsrk": 6,
-    "native/app.lsrk": 6
+    "native/app.lsrk": 6,
+    "native/packet.lsrk": 6,
+    "native/queue.lsrk": 6,
+    "native/registry.lsrk": 6
   },
   "targeted_refused": {
     "boot": 4,
@@ -216,6 +295,5 @@
     "scrub": 3,
     "session": 10,
     "targets": 3
-  },
-  "mutations_origin": "9fdb286c86"
+  }
 }
