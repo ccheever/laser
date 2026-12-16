@@ -33,7 +33,7 @@ corner and SVG path bodies to libm 0.2.16 and logs platform calls separately.
 The original sources and manifests are restored before the Cargo tests.
 The example, generator and math probe contain 753 Rust lines and the
 benchmark 53. The [adapter](oracle/adapter) has 360 Rust lines.
-The group uses 493 Python lines for the overlay and check drivers.
+The group uses 495 Python lines for the overlay and check drivers.
 These counts exclude the lead's shared harness and generated bindings.
 None contributes to coverage.
 

@@ -159,3 +159,28 @@ the replay passed a scratch buffer larger than the ID. An exact-size
 view now follows the one-byte-short probe. The raw sweep and its cache
 are generated on the final join. A run in progress when the zero-tie
 difference was found was stopped and discarded.
+
+## Timing and memory on Linux
+
+[observed] [Final samples](baseline.json) cover 100,000 calls after
+5,000 warmups per process. The ten CSS inputs in
+[bench.rs](oracle/bench.rs) include accepted and refused cases for
+each parser. Both release builds first printed identical complete
+answers. The measured loops use the same Rust caller, retain the
+same checksums and include allocation, ABI crossing, serialization
+and drop. The native K archive and Wasm module were byte-identical
+to a separate build with the Rust tree variables unset.
+
+[observed] The medians of nine processes were 80.90 ms for Rust,
+81.85 ms for a second Rust control and 117.09 ms for the K adapter.
+The median of the nine paired changes was +42.49%. Median peak RSS
+was 2.25 MiB for each Rust control and 1.50 MiB for the overlay.
+A preliminary pass before correcting the zero probe gave +85.15%.
+Other builds ran on the same host. These are process high-water
+marks and noisy timings. They cannot isolate heap or stack traffic
+or establish a speed change between revisions.
+
+[inferred] Retain shipping Rust. Profile the repeated parser calls
+on retries and the cost of the temporary tables at integration time.
+The sample is too small to separate numeric writing, path parsing
+and projection costs. No language change follows from this run.
