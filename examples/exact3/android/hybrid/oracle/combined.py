@@ -56,6 +56,10 @@ def joined(work, landed):
         import runpy
         provider = runpy.run_path(str(ROOT / "shared/oracle/labels.py"))
         code.append(provider["labels"](ROOT))
+    if ROOT / "shared/arm_api.lsrk" in paths:
+        import runpy
+        provider = runpy.run_path(str(ROOT / "shared/oracle/deadline.py"))
+        code.append(provider["declaration"](ROOT))
     seen = set()
     imports = {}
     local = {p.name for p in paths if p.name != "types.lsrk"}

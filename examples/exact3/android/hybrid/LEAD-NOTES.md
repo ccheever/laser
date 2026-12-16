@@ -639,3 +639,26 @@ and any script promise are still owned by the engine.
 Import `shared/pending_api.lsrk` for jni.rs. Publish exactly
 the K drain result to the byte-array writer. The table and
 argument bytes never become Java-owned state.
+
+## Deadline arms
+
+### Effects
+
+Import `shared/arm_api.lsrk` for deadlines.rs. Compose the
+EaDeadline declaration with `shared/oracle/deadline.py`.
+Use `ah_alarm_stage` and `ah_alarm_read` to schedule. On action
+four give the `ah_alarm_post` result and original construction
+to the engine. A stale token never consumes an occupied slot.
+
+### Session
+
+Import `shared/arm.lsrk` for lib.rs. Keep the opaque construction
+with the arm until `ah_alarm_release` or successful post. The
+stamp belongs to the provider and cannot be synthesized from a
+scene generation.
+
+### JNI
+
+Import `shared/arm_api.lsrk` in jni.rs. Keep the scheduled
+token as its full u64 bit pattern until it is handed back on
+wake. No Java object owns the provider construction.

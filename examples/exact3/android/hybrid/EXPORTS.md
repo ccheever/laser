@@ -338,3 +338,20 @@ number of u64 table words above the number of frame bytes.
 Output returns the exact byte count for the admitted list.
 All ones rejects malformed or oversized input. Neither call
 changes the serial number or grant.
+
+## Deadline arms
+
+[shared/arm.lsrk](shared/arm.lsrk) exposes
+`AhArmSlot(occupied: bool, owner: u64)`, `ah_arm_create`,
+`ah_arm_find`, `ah_arm_install` and `ah_arm_take`.
+Take consumes a matching owner once. The engine retains the
+opaque Construction. Keep its exact value for post.
+
+[shared/arm_api.lsrk](shared/arm_api.lsrk) uses five u64 words
+for presence, owner, engine now, due and tolerance. The last
+three are the original f64 bit patterns. `ah_alarm_stage` stores
+a new projection. `ah_alarm_read` returns the three scheduling
+words using the provider's EaDeadline declaration.
+`ah_alarm_post` validates the token and returns the owner and
+three original time words. `ah_alarm_release` directs the caller
+to end the construction loan when the schedule is no longer live.

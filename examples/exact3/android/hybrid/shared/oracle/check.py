@@ -78,6 +78,10 @@ def build(kind,compare):
     if kind=="names":
         header,body=src.split("\n",1)
         src=header+", ah_names_plan\n"+body
+    if kind=="arm":
+        from deadline import declaration
+        header,body=src.split("\n",1)
+        src=header+"\n"+declaration(root)+body
     if kind=="error":
         header,body=src.split("\n",1)
         src=header+"\n"+labels(root)+body
@@ -142,11 +146,14 @@ loans["native"]=dict(comparisons=n,missing=missing,refused=refused,failed=failed
 pending,(n,cancelled,frames,empty)=build("pending","pending_compare.rs")
 assert n>=1000000 and min(cancelled,frames,empty)>0
 pending["native"]=dict(comparisons=n,cancelled=cancelled,frames=frames,empty=empty)
+arm,(n,missing,stale,released,nan)=build("arm","arm_compare.rs")
+assert n>=1000000 and min(missing,stale,released,nan)>0
+arm["native"]=dict(comparisons=n,missing=missing,stale=stale,released=released,nan=nan)
 if mode=="probe":
     sys.exit(0)
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
-report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,
+report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,
             mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

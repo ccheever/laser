@@ -1258,3 +1258,28 @@ between representable table sizes. Two postpone a byte-count
 refusal until the final check, with no side effects.
 The added sizes passed all three arms and wasm32. The native
 comparison count remains one million.
+
+## Isolated trial for arm — Retained engine arm
+
+The engine API owns ArmedDeadline and Construction. Its private
+EaDeadline declaration is taken verbatim from the vendored
+types file during composition. K retains the owner and time
+words. Rust keeps the sealed engine construction as an opaque
+loan and reconstructs the provider type only for a post.
+
+In the first test run only one of two cases passed. Converting
+the tolerance through a floating-point temporary canonicalized
+a NaN. The numeric schedule can use the provider record, but
+posting must send the original words. The corrected test keeps
+the noncanonical payload. Both cases passed on all three arms
+and wasm32. A million comparisons included 77,015 absent arms,
+307,453 stale tokens, 132,305 releases and 961 numeric NaN
+samples. The original effect adapter passed 76 tests with one
+ignored. It rejected skipped stage, read and post requests.
+A third case checks the record after consumption even when
+the saved ABI bank independently clears its presence flag.
+Another fixture overwrites a previously occupied slot with
+an empty one, without an intervening release.
+The new sweep rejected 112 of 114 edits. The two remaining
+changes weaken a precondition already checked by the caller
+or alter an unused tolerance in the numeric view.

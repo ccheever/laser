@@ -18,6 +18,7 @@ case "${1:-nodes}" in
     paragraph) cat paragraph_api.lsrk oracle/paragraph.lsrk > cases.lsrk ;;
     handle) cat handle_api.lsrk oracle/handle.lsrk > cases.lsrk ;;
     accent) cat accent_api.lsrk oracle/accent.lsrk > cases.lsrk ;;
+    arm) { head -1 arm_api.lsrk; python3 oracle/deadline.py; tail -n +2 arm_api.lsrk; cat oracle/arm.lsrk; } > cases.lsrk ;;
     error) { head -1 error_api.lsrk; python3 oracle/labels.py; tail -n +2 error_api.lsrk; cat oracle/error.lsrk; } > cases.lsrk ;;
     *) exit 2 ;;
 esac
