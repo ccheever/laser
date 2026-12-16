@@ -1,0 +1,133 @@
+// The site projection needs a reason even when admission was implicit.
+// A style request on a bare button promotes that reason to a diagnostic.
+fn cl_controls_bare(style, kind: u32, reason: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if style==0:
+    if dst.len==0: return CL_NONE
+    dst[0]=2
+    return cl_put(edit dst:, pos: 1, part: reason)
+  if kind==1:
+    return cl_controls_error(edit dst:, at: style, fmt: b"lower-button-style\x00\x01. A native button's face is `text`s and a symbol `image`, the symbol sized by `font-size` on the `image` (`font-size=\"-exact-title3\"`); for a custom face, remove `buttonStyle` (or write `appearance=\"none\"` without it)", x: reason, y: b"")
+  if kind==2:
+    return cl_controls_error(edit dst:, at: style, fmt: b"lower-button-style\x00to keep the native button, remove `\x01` (it drops the platform's appearance); for a custom face, remove `buttonStyle` (or write `appearance=\"none\"` without it)", x: reason, y: b"")
+  if kind==3:
+    return cl_controls_error(edit dst:, at: style, fmt: b"lower-button-style\x00\x01", x: reason, y: b"")
+  return cl_controls_error(edit dst:, at: style, fmt: b"lower-button-style\x00for a custom face, remove `buttonStyle` (or write `appearance=\"none\"` without it). This button is bare: \x01", x: reason, y: b"")
+
+fn cl_controls_preserves(id: u8) -> bool:
+  facets no_gc, fuel
+  // Placement, display, opacity, haptic and platform accent tint.
+  let ids=b"\x1f\x30\xa6\x00\x01\x02\x03\x04\x05\x0a\x0b\x0c\x0d\x12\x14\x15\x16\x17\x18\x19\x1a\x1b\x1e\x23\x27\x28\x91"
+  for i in 0..<ids.len:
+    if id==ids[i]: return true
+  return false
+
+fn cl_controls_radio(q: Slice[u8], list: u32) -> bool:
+  facets no_gc, fuel
+  var role: u32=0
+  var a=cl_controls_child(q:, p: list)
+  while a<q.read_u32_le(list):
+    if as_u32(q[a+4])<2 and cl_same(a: q.tail(a+9).take(q.read_u32_le(a+5)), b: b"role"): role=a
+    a=q.read_u32_le(a)
+  return cl_controls_is(q:, p: role, words: b"radio")
+
+// For migration stop at any styled face except badges. For radio groups
+// descend into repeats too, and require an appearance-disabling radio.
+fn cl_controls_painted(q: Slice[u8], nodes: u32, radio: bool, edit hit: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p=cl_controls_child(q:, p: nodes)
+  var rows: FixedArray[u8,256]=fixed_new()
+  while p<q.read_u32_le(nodes):
+    let k=as_u32(q[p+4])
+    if k==1:
+      let list=cl_controls_child(q:, p: p)
+      if (radio and cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"button") and cl_controls_radio(q:, list:)) or (not radio and not cl_controls_is_badge(q:, p:)):
+        var a=cl_controls_child(q:, p: list)
+        while a<q.read_u32_le(list):
+          if as_u32(q[a+4])==4: return cl_controls_class_error(q:, a:, edit dst:)
+          let n=cl_controls_rows(q:, a:, edit dst: rows.as_mut_slice())
+          if n==CL_NONE: return CL_NONE
+          for i in 0..<n:
+            if not radio or cl_fields_disables(as_u32(rows[i])):
+              hit=true
+              return 0
+          a=q.read_u32_le(a)
+      p=q.read_u32_le(p)
+    else if k<=6 or (radio and k!=9 and k!=10):
+      p=cl_controls_child(q:, p: p)
+    else:
+      p=q.read_u32_le(p)
+  return 0
+
+pub fn cl_buttons_painted_radio_group(q: Slice[u8], list, classes: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let role=cl_controls_find(q:, list: list, names: b"role", last: true)
+  if not cl_controls_is(q:, p: role, words: b"radiogroup") or cl_controls_find(q:, list: list, names: b"appearance", last: false)!=0 or cl_controls_find(q:, list: classes, names: b"appearance", last: false)!=0: return cl_controls_reply(edit dst:, code: 0)
+  let nodes=q.read_u32_le(classes)
+  if nodes==q.len: return cl_controls_reply(edit dst:, code: 4)
+  var hit=false
+  let err=cl_controls_painted(q:, nodes:, radio: true, edit hit:, edit dst:)
+  if err!=0: return err
+  if hit: return cl_controls_reply(edit dst:, code: 1)
+  return cl_controls_reply(edit dst:, code: 0)
+
+// Empty = no ButtonSite. 0 explicit bare, 1 native, 2 bare with
+// reason, 3 native with migration, 4 request composed input.
+pub fn cl_buttons_button_appearance(q: Slice[u8], arg, list, checked: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b"button"): return 0
+  let appearance=cl_controls_find(q:, list: list, names: b"appearance", last: true)
+  if appearance!=0:
+    if cl_controls_is(q:, p: appearance, words: b"none"): return cl_controls_reply(edit dst:, code: 0)
+    if not cl_controls_is(q:, p: appearance, words: b"auto"):
+      return cl_controls_error(edit dst:, at: appearance, fmt: b"lower-appearance\x00a `button`'s `appearance` is a literal: `\"auto\"` (the platform's own button) or `\"none\"` (the bare box). To switch between them, write `if` with two buttons", x: b"", y: b"")
+  if checked==q.len: return cl_controls_reply(edit dst:, code: 4)
+  let nodes=q.read_u32_le(checked)
+  let icons=q.read_u32_le(nodes)
+  let motion=q.read_u32_le(icons)
+  var context=q.read_u32_le(motion)
+  if as_u32(q[context+4])==0: context=0
+  if appearance!=0:
+    let err=cl_controls_check_native_button(q:, list: checked, nodes:, context:, edit dst:)
+    if err!=0: return err
+    return cl_controls_reply(edit dst:, code: 1)
+  let style=cl_controls_find(q:, list: list, names: b"buttonStyle", last: false)
+  if (as_u32(q[0+4])&1)!=0: return cl_controls_bare(style:, kind: 0, reason: q.tail(arg+9).take(q.read_u32_le(arg+5)), edit dst:)
+  var rows: FixedArray[u8,256]=fixed_new()
+  var migrate=false
+  var a=cl_controls_child(q:, p: list)
+  while a<q.read_u32_le(list):
+    let n=cl_controls_rows(q:, a:, edit dst: rows.as_mut_slice())
+    if n==CL_NONE: return CL_NONE
+    for i in 0..<n:
+      let id=as_u32(rows[i])
+      if cl_fields_disables(id):
+        if style!=0: return cl_controls_bare(style:, kind: 2, reason: q.tail(a+9).take(q.read_u32_le(a+5)), edit dst:)
+        var word: FixedArray[u8,32]=fixed_new()
+        let size=cl_controls_longhand(id:, edit dst: word.as_mut_slice())
+        if size==CL_NONE: return CL_NONE
+        return cl_controls_bare(style:, kind: 2, reason: word.as_slice().take(size), edit dst:)
+      if not cl_controls_preserves(rows[i]): migrate=true
+    a=q.read_u32_le(a)
+  var tmp: Arena[u8]=arena_new(dst.len)
+  for i in 0..<dst.len:
+    if not tmp.push(0): return CL_NONE
+  let err=cl_controls_check_native_button(q:, list: checked, nodes:, context:, edit dst: tmp.as_mut_slice())
+  if err==CL_NONE: return CL_NONE
+  if err>0:
+    let detail=tmp.as_slice().take(err).tail(5)
+    var split: u32=0
+    while split<detail.len and detail[split]!=0:
+      split+=1
+    if split==detail.len: return CL_NONE
+    let id=detail.take(split)
+    var kind: u32=0
+    if cl_controls_one(s: id, words: b"lower-button-content|lower-button-style-attr"): kind=1
+    if cl_same(a: id, b: b"lower-button-style"): kind=3
+    return cl_controls_bare(style:, kind:, reason: detail.tail(split+1), edit dst:)
+  if (as_u32(q[0+4])&2)!=0:
+    if not migrate:
+      let problem=cl_controls_painted(q:, nodes:, radio: false, edit hit: migrate, edit dst:)
+      if problem!=0: return problem
+    if migrate: return cl_controls_reply(edit dst:, code: 3)
+  return cl_controls_reply(edit dst:, code: 1)

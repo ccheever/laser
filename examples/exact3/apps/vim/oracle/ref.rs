@@ -115,8 +115,10 @@ fn examples() {
                 b.dirty
             );
         }
-        for (cols, rows) in [(80, 20), (64, 14), (10, 4)] {
-            let v = VimHost::new(Buffer::from_text(s, None), cols, rows).unwrap();
+        for (cols, rows) in [(80, 20), (64, 14), (10, 4), (9, 3), (1, 2), (0, 0)] {
+            let mut v = VimHost::new(Buffer::from_text(s, None), cols, rows).unwrap();
+            // Public fields may hold sizes below the constructor's minimum.
+            (v.view_cols, v.view_rows) = (cols, rows);
             let mut bytes = vec![];
             encode(&v.build_frame(), &mut bytes);
             let hash = bytes
@@ -365,8 +367,11 @@ fn walks() {
     let mut seed = 7u32;
     let mut tops = std::collections::BTreeSet::new();
     for (t, text) in texts.iter().enumerate() {
-        for (cols, rows) in [(80, 20), (24, 7), (10, 4)] {
+        // The last three set the public view fields below the minimum the
+        // constructor and on_resize allow.
+        for (cols, rows) in [(80, 20), (24, 7), (10, 4), (9, 3), (12, 2), (5, 0)] {
             let mut v = VimHost::new(Buffer::from_text(text, None), cols, rows).unwrap();
+            (v.view_cols, v.view_rows) = (cols, rows);
             // A fixed scroll down and back up, then a seeded walk.
             let fixed = ["Shift+G", "g", "g", "Shift+G", "k", "PageUp", "k", "g", "g", "Control+d", "j", "v", "j", "Escape", "Shift+V", "k", "Escape"];
             for step in 0..48 + fixed.len() {
@@ -483,11 +488,12 @@ fn cursors() {
         for key in keys {
             v.process_key(key)
         }
-        for shift in [false, true] {
-            if shift {
-                // Public fields allow a first visible row past the cursor.
-                v.top_row = v.modal.row + 3;
-            }
+        let (top, rows) = (v.top_row, v.view_rows);
+        for shift in 0..6 {
+            // Public fields allow a first visible row past the cursor or
+            // far above it, and fewer rows than the constructor allows.
+            v.top_row = [top, v.modal.row + 3, 0, 0, 0, 0][shift];
+            v.view_rows = [rows, rows, rows, 3, 2, 0][shift];
             let m = &v.modal;
             let camera = [
                 m.row, m.col, m.anchor_row, m.anchor_col, m.help as usize, v.top_row,

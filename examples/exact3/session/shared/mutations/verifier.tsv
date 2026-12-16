@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/verifier.lsrk	18	1	verifier==0	true	refused	1	if verifier==0: return SesVerifyChoice.Unavailable
+shared/verifier.lsrk	24	1	(flags&1)!=0	true	refused	2	if (flags&1)!=0: call.depth=depth
+shared/verifier.lsrk	25	1	(flags&2)!=0	false	refused	2	if (flags&2)!=0: call.states=states
+shared/verifier.lsrk	29	1	!=	==	refused	2	if call.state!=0: return 0
+shared/verifier.lsrk	33	1	call.app==0	false	refused	1	if call.app==0: return -2
+shared/verifier.lsrk	33	1	call.app==0	true	refused	2	if call.app==0: return -2
+shared/verifier.lsrk	38	1	call.state!=1 or verdict==0	false	refused	2	if call.state!=1 or verdict==0: return false
+shared/verifier.lsrk	41	1	true	false	refused	1	return true

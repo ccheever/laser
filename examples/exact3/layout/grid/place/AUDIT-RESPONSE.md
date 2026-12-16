@@ -58,14 +58,16 @@ failure count for each control.
 
 The remaining ten K changes already failed the reviewer's original replay.
 The check retains the [binding controls](oracle/stock/calls.py) that
-caught F1, the Rust replacement for track lookup. The 24 original skips and two
-additional retire and release skips must each reach their named bypass
-and fail.
+caught F1, the Rust replacement for track lookup. The 24 binding checks
+now exercise coverage in place of delta enumeration. Two additional
+skips exercise retire and release. A separate control replaces the
+returned signed delta with zero. Each must reach its fault and fail.
 
 ## Independent sampling and evidence scope
 
-The [new kmutate sample](oracle/stock/linux/kmutate.tsv) covers all
-seven implementation files. The combined tests rejected 270 of 280
+The [kmutate sample](oracle/stock/linux/kmutate.tsv) covers all
+seven implementation files. Only owner.lsrk changed for the shared
+coverage handoff. Its new sample rejected 40 of 40 mutations. The combined tests rejected 270 of 280
 edits, including the private-only A7 rejection. These tests cover
 direct K and private state inputs, so the count includes changes
 invisible at the Rust API. Each survivor

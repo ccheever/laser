@@ -19,7 +19,7 @@
         }).collect()
     }
     pub(crate) fn resource(&self,name:&str) -> Option<&Value> {
-        self.eval.resources[self.entry(name)?.0].as_ref()
+        self.eval.resource_at(self.entry(name)?.0)
     }
     pub(crate) fn resource_args(&self,name:&str) -> Option<&[Value]> {
         self.resource_args[self.entry(name)?.0].as_deref()

@@ -27,3 +27,7 @@ catalogue/store_io.lsrk	46	0	1	On success the acquired bit becomes one either wa
 catalogue/store_io.lsrk	46	1	0	Once open returns, subsequent calls use the loaned file handle only. The temporary path field is never consulted.
 catalogue/store_io.lsrk	46	1	2	Once open returns, subsequent calls use the loaned file handle only. The temporary path field is never consulted.
 catalogue/store_io.lsrk	47	5	4	The adapter always pairs result zero with errno zero and result minus one with nonzero errno. This test only distinguishes success.
+catalogue/lifecycle.lsrk	6	3	2	Private unpack runs only after a separate three-word caller check. Weakening its precondition cannot admit a shorter slice.
+catalogue/lifecycle.lsrk	10	2	1	Private token conversion runs only after a separate two-word caller check. Weakening its precondition cannot admit a shorter slice.
+catalogue/lifecycle.lsrk	38	0	1	Publication release reads and clears only the builder field. Its temporary store identifier is never inspected or copied back.
+catalogue/message.lsrk	6	false	true	This encoder only appends. The slash flag is read by path joining, which does not run here.

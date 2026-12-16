@@ -12,3 +12,20 @@ sim.lsrk	98	1	2	Only a zero-length slice of this array is ever used.
 sim.lsrk	108	not complete	false	A successful tick_clock just set poison to 5 on an unquarantined Sim. The immediately following boundary with ok true and fault zero always succeeds.
 loaded.lsrk	37	0	1	Only state and paused are read from this temporary. Its presentation stamp never reaches the candidate.
 loaded.lsrk	114	job.phase!=3	false	Only phase 3 can hold an outstanding release. Without one gc_history_released always rejects the acknowledgement without a write.
+arguments.lsrk	11	false	true	gc_args_copy overwrites both setup and current before the candidate can be observed.
+arguments.lsrk	11	0	1	gc_args_copy overwrites both setup and current before the candidate can be observed.
+arguments.lsrk	53	0	1	Pause preview reads the flags and ticks only. No value is admitted from this temporary root.
+arguments.lsrk	54	0	1	A one-byte budget forces the allocation-free K scan with the same pause and fold rules.
+arguments.lsrk	56	ticks[i]>now	false	The shared preview itself also stops at the first future tick in this sorted queue.
+arguments.lsrk	57	not	(removed)	The metadata scan ignores the value field. A failed or bypassed push selects the equivalent K scan over the source slices.
+arguments.lsrk	57	not rows.push(GcQueuedArgs(tick: ticks[i], value: 0, paused: flags[i]!=0))	true	The metadata scan ignores the value field. A failed or bypassed push selects the equivalent K scan over the source slices.
+arguments.lsrk	57	0	1	The metadata scan ignores the value field. A failed or bypassed push selects the equivalent K scan over the source slices.
+retries.lsrk	6	0	1	Plain and Brittle clear identically. They differ on clone, which this cleanup never calls.
+retries.lsrk	46	0	1	Plain and Brittle use the same release operation. This view does not clone.
+retries.lsrk	54	and	or	An extra comparison against an empty box yields invalid before touching the latch. Only failure code 2 changes this view. A live token has a nonzero high word, so it cannot be one.
+retries.lsrk	54	touchy and prior.token!=0	true	An extra comparison against an empty box yields invalid before touching the latch. Only failure code 2 changes this view. A live token has a nonzero high word, so it cannot be one.
+retries.lsrk	54	0	1	An extra comparison against an empty box yields invalid before touching the latch. Only failure code 2 changes this view. A live token has a nonzero high word, so it cannot be one.
+resources.lsrk	31	false	true	gc_args_copy overwrites both placeholder values before publication. A failed copy discards the candidate.
+resources.lsrk	31	0	1	gc_args_copy overwrites both placeholder values before publication. A failed copy discards the candidate.
+resources.lsrk	58	false	true	This scratch row is overwritten before count advances. Only the counted prefix is read.
+resources.lsrk	71	false	true	With a valid pool each changed row holds one unreleased claim or an absent root. Both release successfully. Corrupt ownership is outside this private helper contract.

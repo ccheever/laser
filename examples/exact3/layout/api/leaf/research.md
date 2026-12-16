@@ -163,7 +163,7 @@ loan. [The response](AUDIT-RESPONSE.md) lists the inputs, the before
 results and the checks for both reports.
 
 The full join now reads the validator from the newest published base
-snapshot. The other six base providers matched snapshot 006. The
+snapshot. The other six base providers matched snapshot 006 in that run. The
 group owns no vendored copy of these dependencies. On compiler Update
 5 the benchmark first stopped with `failed to get bitcode from object
 file for LTO (Can't find section .llvmbc)`. The shared Rust library
@@ -171,15 +171,34 @@ builder disables LTO by default for ordinary bare rustc links. The
 benchmark explicitly requests Cargo ThinLTO for the Rust dependencies
 of its ThinLTO link. This leaves Cargo's integration profiles untouched.
 
+## Review after integration
+
+The audit of 549c1a092f reproduced the earlier fixes and confirmed both
+coverage rows. It reported a Lean failure in la_child_prefix on the
+previous compiler and six accepted mutations. The current join keeps the
+lists implementation intact. The tested compiler and joined-source hash
+are recorded in [the evidence](evidence.json). All six shared base files
+matched snapshot 007. No leaf implementation or shared declaration
+needed a change. K controls the source table and the callbacks are
+opaque host objects, which the API lets callers supply dynamically.
+
+The new replay checks use ordinary Rust inputs for hidden overflow,
+the ratio-only width fallback and positioned keyword sizing. The
+word-level comparison detects an extra request even if a later
+measurement might give the same final dimensions. The private checks
+isolate the signs of two intermediate sizes. They also exercise the
+high-water limit with a reusable low slot, so a separate index guard
+cannot mask the high-water condition. See [the review
+response](AUDIT-RESPONSE.md) for the controls and mutations.
+
 ## Timing and memory
 
 [The pairs](bench.json) use a single native release binary. The first
 pair warms the code. Across the next nine alternating pairs, 100,000
-calls took median 6.864 ms for Rust and 14.020 ms through K, about
-2.04 times as long. All return-word checksums matched. The preceding
-run on Update 3 took 15.377 and 37.770 ms respectively. The host is
-shared and the absolute timings varied. There is no evidence of shipping
-parity.
+calls took median 3.597 ms for Rust and 7.052 ms through K, about
+1.96 times as long. All return-word checksums matched. The preceding
+run took 6.864 and 14.020 ms respectively. The host is shared and the
+absolute timings varied. There is no evidence of shipping parity.
 
 The fixed-source path uses stack values. The K ABI uses 14 input and 11
 output u64 words, 200 bytes in total, before compiler temporaries.

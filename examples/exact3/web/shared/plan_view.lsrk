@@ -6,7 +6,7 @@
 // passes the same slices.
 //
 // Tables (u32 words, absent references are WEB_VIEW_NONE):
-//   nodes     8 words: node type, parent region, arm, order, first
+//   nodes     8 words: node type, parent node, arm, order, first
 //             binding, binding count, first handler, handler count
 //   regions  10 words: kind, parent node, arm, order, subject offset,
 //             subject length, key offset, key length, first arm, arm count
@@ -67,7 +67,7 @@ pub fn web_view_valid(nodes, regions, arms, bindings, handlers, actions: Slice[u
 	let nc=actions.len/WEB_VIEW_ACTION
 	for s in 0..<nn:
 		let at=s*WEB_VIEW_NODE
-		if not web_view_ref(id: nodes[at+1], size: nr) or not web_view_ref(id: nodes[at+2], size: na): return false
+		if not web_view_ref(id: nodes[at+1], size: nn) or not web_view_ref(id: nodes[at+2], size: na): return false
 		if not web_view_span(first: nodes[at+4], count: nodes[at+5], size: nb): return false
 		if not web_view_span(first: nodes[at+6], count: nodes[at+7], size: nh): return false
 	for r in 0..<nr:

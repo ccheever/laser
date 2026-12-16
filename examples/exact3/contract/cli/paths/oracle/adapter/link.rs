@@ -22,6 +22,9 @@ mod package;
 pub use resolve::{cli_specifier, cli_source, cli_module_path, cli_relative};
 pub use manifest::cli_inspect_manifest;
 pub use package::cli_package;
+#[path = "abi/overlay_lookup.rs"]
+mod overlay_lookup;
+pub use overlay_lookup::cli_overlay_lookup;
 #[path = "abi/missing.rs"]
 mod missing;
 pub use missing::cli_missing;

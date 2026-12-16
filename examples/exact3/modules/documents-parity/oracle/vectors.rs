@@ -255,7 +255,7 @@ fn store() {
         .unwrap();
         start(&format!("policy{i}"));
         println!(
-            "  var dst: FixedArray[u8,128]=fixed_new()\n  let n=doc_policy(tag: {i},excluded: true,edit dst: dst.as_mut_slice())\n  return doc_parse_policy(dst.as_slice().take(n))=={i}+4 and base_compare(a: dst.as_slice().take(n),b: {})==0",
+            "  var dst: FixedArray[u8,128]=fixed_new()\n  let n=doc_policy(tag: {i},excluded: true,edit dst: dst.as_mut_slice())\n  var scratch: FixedArray[u8,128]=fixed_new()\n  return doc_parse_policy(s: dst.as_slice().take(n),edit stack: scratch.as_mut_slice())=={i}+4 and base_compare(a: dst.as_slice().take(n),b: {})==0",
             b(&wire)
         );
     }

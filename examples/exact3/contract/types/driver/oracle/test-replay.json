@@ -1,0 +1,46 @@
+{
+  "src/scope_tests.rs": {
+    "sha256": "fcd1052c3c535b88e20e79335a7fc5ee1d045a1bd9fbfe9544081f702486acba",
+    "passed": 29,
+    "cases": [
+      "an_indexed_frame_finds_a_names_first_entry",
+      "an_inner_frame_shadows_an_indexed_outer_one",
+      "a_region_frame_counts_depth_past_an_indexed_frame",
+      "a_name_added_after_a_lookup_is_found",
+      "refreshing_only_what_changed_matches_building_again",
+      "a_parameter_shadows_a_state_in_a_large_component",
+      "untyped_action_parameters_need_a_handler_or_call_argument",
+      "a_refusal_is_not_said_again_as_the_capture_it_left_untyped",
+      "an_untyped_none_in_a_derive_is_refused_at_the_literal",
+      "an_incomplete_derives_dependents_do_not_repeat_its_refusal",
+      "derives_reading_an_untyped_state_leave_its_refusal_to_the_state",
+      "incomplete_derive_diagnostics_keep_cycles_and_independent_causes",
+      "typed_arms_and_state_writes_still_complete_derives",
+      "a_refused_build_types_the_roots_uses_with_one_scope",
+      "incomplete_derives_are_checked_after_handler_writes_type_states",
+      "handler_typed_derives_are_checked_before_assignments",
+      "handler_typed_writes_and_derives_settle_before_source_signatures",
+      "a_typed_cycle_does_not_hide_an_untyped_literal",
+      "a_derive_cause_precedes_its_readers_in_either_declaration_order",
+      "derive_dependencies_exclude_call_heads_and_local_bindings",
+      "a_local_binding_does_not_propagate_an_unrelated_derive_refusal",
+      "incomplete_derive_cycles_are_reported_only_for_their_members",
+      "an_incomplete_derive_does_not_blame_literals_with_typed_context",
+      "a_derive_dependency_in_a_let_initializer_is_outside_its_binding",
+      "unknown_type_boolean_suggests_bool",
+      "option_record_field_access_and_placeholder_zero_give_actionable_hints",
+      "a_refused_build_traces_forward_reads_to_the_first_declaration",
+      "state_initializers_read_list_types_from_writes_and_handlers",
+      "a_child_initializer_sees_the_items_written_by_its_handler"
+    ]
+  },
+  "tests/pages.rs": {
+    "sha256": "0446ff769ac4475b83fdb04e4ec8813cd4b5371ed305722a67017f62a0f3480e",
+    "passed": 3,
+    "cases": [
+      "source_answers_one_page_and_the_resource_holds_a_bounded_list",
+      "cursor_and_previous_token_are_optional_and_scoped_separately",
+      "a_bounded_reply_alone_does_not_enable_tail_controls"
+    ]
+  }
+}

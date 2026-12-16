@@ -1,8 +1,8 @@
-# Apple catalogue inputs on Update 6
+# Apple catalogue inputs after the shared handoffs
 
-Keep shipping Rust. No row moved to a higher rung or status. K owns
-more of the three partial files. The remaining blockers are listed
-below, with the compiler diagnostics in the lane-root BLOCKERS.md.
+Six published handoffs now reach catalogue_inputs.rs. No row was
+raised. Keep the 1,487-line row partial at rung 2 and keep shipping
+Rust. See NOTES.md for the exact remaining provider requests.
 
 | Rung | Files | Rust lines | Status |
 | --- | ---: | ---: | --- |
@@ -15,12 +15,17 @@ below, with the compiler diagnostics in the lane-root BLOCKERS.md.
 
 ## Changes and blockers
 
-* catalogue_inputs.rs (1,487 lines) now uses AtCiWatchRow for the
-  sorted first-observation table and AtCiGraphRow for Cargo nodes and
-  edges. K owns the identifier index, dependency-kind predicate, visit
-  stack and unresolved-edge position. Exact toml::to_string bytes
-  for Cargo.lock remain missing. Rust also decodes Cargo metadata,
-  maintains package and directory maps and calls std::fs.
+* catalogue_inputs.rs (1,487 lines) uses the lead's recipe ranges,
+  package and target sets, AtInputs publication, read continuation and
+  snapshot operations. K selects the first matching flag pairs,
+  preserves command order and the first bypass reason, validates read
+  replies and retains first observations in stable slots. The producer
+  borrows snapshot, loader and wrapper through the published descriptor.
+  Rust retains Cargo metadata decoding and resolution, the package and
+  coverage maps, directory and manifest payloads, field ordering for
+  hashing and OS operations. The lockfile digest needs canonical
+  toml::to_string bytes after projection. The read provider and
+  lifetime of the payloads still rely on Rust.
 * device_inputs_tests.rs (1,154 lines) calls host_artifacts directly.
   The catalogue group has yet to publish at_catalogue_host_artifacts.
 * catalogue_metadata_tests.rs (949 lines) calls root_manifest_input
@@ -39,55 +44,70 @@ below, with the compiler diagnostics in the lane-root BLOCKERS.md.
 
 ## Evidence
 
-Laser 335a4d45 and Rust fa6a2bcc were used throughout. Before editing,
-the whole check reproduced 458 cases per build, 29 detected bypasses
-and the Swift ceiling failure. The final checks ran in stages with a
-warm private Cargo workspace. An intermediate linked run was stopped
-to restart on the corrected missing-edge behavior. The harvest and
-unmodified control precede that correction. No original assertion or
-Rust reference file changed.
+The compiler was 3214567e and the Rust oracle was fa6a2bcc. The two
+local integration merges reached 3dfd1fda9d and e8e8008207. The latter
+did not change the Apple tool sources. The oracle and original Rust
+test assertions are unchanged. Only the disposable Cargo checkout
+contains the producer and consumer overlay.
 
 * Five Rust harvests reproduced 377 observations. With 67 job vectors
-  and 23 other checks, 467 cases passed per build on optimized native,
-  ASan/UBSan, Pilot and Wasm. Lean approved 1,361 sites with 755
-  residuals in the library and 4,705 with 776 residuals in Wasm.
+  and 29 other cases, all 473 passed on each of optimized native,
+  ASan/UBSan, Pilot and Wasm. Lean approved 1,427 sites with 811
+  residuals in the native library and 4,816 with 832 residuals in
+  Wasm. The tests and library import the same provider files.
 * Native comparisons passed for one million each of job limits,
-  UTF-8 outputs and Unix path lookups, 10,002 runner cases and
-  120 process outcomes. The updated sweep refused 58 of 60 sampled
-  changes. The two equivalent mutations are documented. All 17
-  targeted faults were detected. Unchanged samples keep their pins.
-* The 325-source lead build failed with duplicate plan declarations
-  including PLAN_RUNNER_OWNED_SOURCES. Without haptics the 316-source
-  diagnostic build passed with 12,330 approvals and 6,900 residuals.
-  The isolated catalogue pair also needs the full base number module
-  selected in the lead join. See NOTES.md for both requests.
+  UTF-8 outputs and Unix path lookups, 10,002 runner cases and 120
+  process outcomes. The ABI loan probes passed. The adapter probe
+  also exercises 2,048 generated recipe batches against Rust.
+* The sweep reran only on watch, batch, handoff and cargo_config.
+  The first three ran again with direct imports. All 16 samples
+  across the four edited files were refused. The group total is 66
+  of 68 with the two unchanged equivalents in mutation-survivors.tsv.
+  All 17 targeted faults were refused. The pins retain the actual
+  compiler and input checksum of each measurement.
+* The initial combined build lost base_toml_get because the join
+  applied a legacy rule to the current reader. Both consumers use
+  the same 16-word reader from base 007. With that source under its
+  snapshot number the 355-source lead build passed all twelve groups,
+  including haptics. Lean approved 13,789 sites with 7,778 residuals.
 * The unmodified Rust control failed at ratchets_tests.rs:119 with
   "Swift has 23066 lines, ceiling 23000; reduce its source".
-* The npm gate exceeded 60 seconds twice. All components passed when
-  run separately, including seven budget categories, 22 cap tests,
-  issue format and 2,233 references across 328 LLP documents. There
+* Three repository runs exceeded 60 seconds. Each component passed
+  independently, including seven budget categories, 22 cap tests,
+  issue format and 2,288 references across 337 LLP documents. There
   were zero errors and zero unchecked references.
 
 ## Performance
 
-Nine paired samples per workload on this shared host gave median K to
-Rust time ratios of 0.624 for the raw sentinel parser, 1.804 for the
-linked Result API and 2.834 for 50 entries sharing a directory.
-The first comparison charges only Rust for error construction.
-The paired ranges for the latter two were 1.695–2.044 and 1.769–6.599.
-The linked job processes both used 2,719,744 median peak RSS bytes.
-The runner used 3,063,808 bytes for K and 2,916,352 for Rust.
-See oracle/pairs.json for raw times and research.md for uncertainty,
-retained state costs and the proposed profiling pass. Integrated
-performance parity remains unresolved. The lane excludes reviewers
-and remote commands. Astra, Fable and Neon were left open.
+The linked batch path took 14.814 times as long as Rust at the median
+of nine pairs of 10,000 batches. Ratios ranged from 11.059 to 32.587.
+Median peak RSS was 3,588,096 bytes for K and 2,981,888 for Rust.
+Both SDKs contributed 50-command batches. The linked arm paid for
+conversion in both directions. This excludes I/O, Cargo and hashing.
+The sentinel job parser, linked Result API and one-directory runner
+had median ratios of 0.892, 1.485 and 3.911. The raw parser charges
+only Rust for error construction. See oracle/pairs.json and research.md
+for timing ranges, memory and methodology. Integrated parity remains
+unresolved. The lane excludes reviewers and remote commands. The
+Astra, Fable and Neon seats remain open.
 
 ## Linked checks
 
-The corrected build passed all 22 enabled group tests.
-All 12 opt-in SDK metadata cases passed. The exact-macos library
-passed 13 tests with one ignored. The unmodified exact-apple-tool
-library tests over the adapter passed 424, failed the same Swift
-ceiling as the control and ignored 43. The staged check exited 1.
-The independent bypass binary detected all 36 disabled K calls.
-These were library tests. No dependent integration target is claimed.
+The initial ./check.sh passed the group and SDK suites. I stopped
+that run before the dependent check to update the archive directory
+lookup and the published snapshot, loader and wrapper borrows. I
+restarted the linked phase against the same private checkout, keeping
+the original harvest and control. The final native and Wasm replays
+and the affected mutation checks ran separately with direct imports.
+
+The final adapter passed 22 group tests and all 12 opt-in SDK metadata
+tests. The exact-macos library passed 13 tests with one ignored. These
+were library targets. No dependent integration target is claimed.
+
+The full exact-apple-tool library run passed 424 tests, ignored 43 and
+failed only the same Swift ceiling as the unmodified control. The
+linked phase exited 1. The independent adapter probe caught all 45
+disabled K calls. Assertions caught 34 and vector differences caught
+11. The earlier probe missed six calls until it covered batch lookup,
+read failures and early and late discovery bypasses. The counts and
+failure output are in evidence.json.

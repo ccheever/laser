@@ -1,0 +1,40 @@
+// Process termination uses Debug. The private library bridge uses Display.
+// Both spellings and the EOF category belong to the same parser result.
+pub fn fs_terminal(code, event, line, column: u32, message: Slice[u8], edit b: Slice[u8]) -> FsIo:
+	facets no_gc, fuel
+	var io=fs_init(0)
+	if code!=FS_BAD:
+		let at=io.top
+		if message.len!=0:
+			let written=fs_raw(edit io:, edit b:, s: message)
+		else:
+			let open=fs_raw(edit io:, edit b:, s: b"invalid request (")
+			let number=fs_digits(edit io:, edit b:, num: as_u64(code))
+			let close=fs_raw(edit io:, edit b:, s: b")")
+		if io.err==0:
+			io.a=at
+			io.b=io.top-at
+		return io
+	let label=fs_text(edit io:, edit b:, s: message)
+	if io.err!=0: return io
+	let debug=io.top
+	let start=fs_raw(edit io:, edit b:, s: b"Error(")
+	let text=fs_quote(edit io:, edit b:, p: label)
+	let row=fs_raw(edit io:, edit b:, s: b", line: ")
+	let y=fs_digits(edit io:, edit b:, num: as_u64(line))
+	let col=fs_raw(edit io:, edit b:, s: b", column: ")
+	let x=fs_digits(edit io:, edit b:, num: as_u64(column))
+	let end=fs_raw(edit io:, edit b:, s: b")")
+	let display=io.top
+	let name=fs_raw(edit io:, edit b:, s: message)
+	let suffix=fs_raw(edit io:, edit b:, s: b" at line ")
+	let yy=fs_digits(edit io:, edit b:, num: as_u64(line))
+	let tail=fs_raw(edit io:, edit b:, s: b" column ")
+	let xx=fs_digits(edit io:, edit b:, num: as_u64(column))
+	if io.err==0:
+		io.detail=1+as_u32(event>19)
+		io.a=debug
+		io.b=display-debug
+		io.c=display
+		io.d=io.top-display
+	return io

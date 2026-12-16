@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+publish.lsrk	5	1	windows	false	refused	4	if windows: return requested
+publish.lsrk	12	1	or	and	refused	4	if not windows or not opened: return 0
+publish.lsrk	12	1	not	(removed)	refused	4	if not windows or not opened: return 0
+publish.lsrk	15	1	held[i]>=8589934592	true	refused	5	if held[i]>=8589934592: return 4294967295
+publish.lsrk	15	1	held[i]>=8589934592	false	SURVIVED	4	if held[i]>=8589934592: return 4294967295
+publish.lsrk	16	1	held[i]>=4294967296	true	refused	3	if held[i]>=4294967296: n+=1
+publish.lsrk	16	1	>=	>	refused	4	if held[i]>=4294967296: n+=1
+publish.lsrk	20	1	>=	>	refused	4	if held[i]>=4294967296:
+publish.lsrk	27	1	and	or	refused	5	return windows and configured and whole==0 and removals and parents
+publish.lsrk	27	1	and	or	refused	5	return windows and configured and whole==0 and removals and parents
+publish.lsrk	32	1	shown_session!=session	false	refused	4	if shown_session!=session: return 5
+publish.lsrk	32	1	shown_session!=session	true	refused	4	if shown_session!=session: return 5
+publish.lsrk	34	1	not	(removed)	refused	5	if not opened: return 13
+publish.lsrk	46	1	not receipt_ok	true	refused	4	if not receipt_ok: return 0
+publish.lsrk	46	1	not	(removed)	refused	4	if not receipt_ok: return 0
+publish.lsrk	48	1	native	true	refused	4	if native:
+publish.lsrk	50	1	hosted	false	refused	4	if hosted: effects+=4
+publish.lsrk	56	1	and	or	refused	4	return opened and not flight
+publish.lsrk	56	1	not	(removed)	refused	4	return opened and not flight
+publish.lsrk	66	1	not	(removed)	refused	4	return based and scene and not navigation and not compare_text and not prior_navigation
+publish.lsrk	66	1	and	or	refused	4	return based and scene and not navigation and not compare_text and not prior_navigation
+publish.lsrk	66	1	not	(removed)	refused	4	return based and scene and not navigation and not compare_text and not prior_navigation
+publish.lsrk	66	1	and	or	refused	5	return based and scene and not navigation and not compare_text and not prior_navigation
+publish.lsrk	71	1	not	(removed)	refused	4	if not changed or not last: return 0
+publish.lsrk	72	1	structural	true	refused	4	if structural:
+publish.lsrk	72	1	structural	false	refused	4	if structural:
+publish.lsrk	73	1	stacking	false	refused	4	if stacking: return 2
+publish.lsrk	75	1	not native or direct	true	refused	4	if not native or direct: return 1
+publish.lsrk	75	1	or	and	refused	4	if not native or direct: return 1
+publish.lsrk	76	1	keeps	false	refused	4	if keeps: return 3
+publish.lsrk	83	1	not taken	true	refused	5	if not taken: return 0
+publish.lsrk	83	1	not	(removed)	refused	5	if not taken: return 0
+publish.lsrk	85	1	not	(removed)	refused	5	if not native:
+publish.lsrk	85	1	not native	true	refused	4	if not native:
+publish.lsrk	87	1	edits and revision	true	refused	4	if edits and revision: effects+=2
+publish.lsrk	87	1	and	or	refused	6	if edits and revision: effects+=2
+publish.lsrk	89	1	revision	true	refused	3	if revision: effects+=4
+publish.lsrk	90	1	commands	true	refused	4	if commands:
+publish.lsrk	92	1	and	or	refused	4	if revision and resolved: effects+=16
+publish.lsrk	92	1	revision and resolved	false	refused	4	if revision and resolved: effects+=16

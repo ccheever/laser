@@ -33,9 +33,27 @@ See coverage.csv for the template split. The remaining Rust trees, typed
 choice values, solver, debug perturbations and the ignored live tests
 are outside this group's K claims.
 
-The supplementary kmutate sample rejected 26 of 26 changes, two per
-implementation file. Reproduce with LC_SAMPLE=2 and oracle/sample.sh
-blocks followed by the stems from blocks/join.txt. The native and Wasm
+The supplementary kmutate sample rejected 28 of 28 changes. The edited
+viewport_direction.lsrk has four trials on 335a4d45. The other twelve
+files retain two trials each on their recorded pin. To replay the edited
+file run `LC_SAMPLE=4 oracle/sample.sh blocks viewport_direction`. The native and Wasm
 builds keep runtime guards for dynamic indexing and publication. A
 comparison of the special displacement names uses explicit length checks
 before calling eq_at.
+
+## Shared case storage
+
+The collection returned by viewport_direction.rs now comes from
+`lc_blocks_viewport_cases`. K owns the order, all 24 names, root indices
+and trees. It copies the published batch into a caller buffer. The Rust
+bridge unpacks that buffer and checks the cursor. The original controls
+function generated 24 additional name and tree observations. Regeneration
+preserved every earlier vector, including the individual trees above.
+
+The 1,901 records drive 313 checks per K arm and on Wasm. The batch is
+tested with exactly enough space and with one word missing. All 41
+targeted mutations failed, including the viewport family, name, root,
+omitted call and substituted answer. The native comparison also fails
+if the adapter skips the viewport call. In the first Wasm run a large
+arena grew linear memory and detached the test runner's DataView. The
+runner now reads the same result byte from the current memory buffer.

@@ -141,11 +141,11 @@ must reject each copy on all three arms. A separate kmutate sample
 changes the actual source in a scratch tree. Neither sample proves
 exhaustive coverage of all error branches.
 
-## Decision
+## Earlier decision
 
 This is a partial design-group experiment under the lower plan.
-The parent entry and design_rows implementations are absent in the
-snapshot. Forma has implementations of parsing and checking. Its public
+At that checkpoint entry and design_rows were absent. The current
+snapshot includes design_rows. Forma has implementations of parsing and checking. Its public
 pipeline drives separate stages, and the lower job still lacks a shared
 owner for their full typed input and output across mutation and retry.
 The same gap affects profile and measure scope, font and view snapshots,
@@ -263,3 +263,107 @@ RSS was 2,654,208 bytes for K and 2,621,440 bytes for Rust. The shared
 host and interleaving leave substantial uncertainty. There is no
 evidence of parity or a memory advantage. Keep Rust. No integrated
 performance comparison was attempted while the shared owners are open.
+
+## Shared design records on Laser 3214567e
+
+[observed] At e8e8008207 the four published modules can be imported
+together. The standalone driver stages the lead's files unchanged.
+The root and the shared design module need different sibling names.
+Importing base functions from the existing params module removed a
+second definition of base_Decimal. The inventory in evidence.json
+fingerprints all eight imports as well as the design source. The
+lead's aggregate stops before compilation on an unreviewed difference
+between controls/vendor/color/common.lsrk and vendor/color/common.lsrk.
+No aggregate result carries forward.
+
+[observed] The changes follow the Rust files in descending size.
+
+* Scan records a fresh ClOccurrence at each visit. At the two literal
+  collection boundaries the first ClExpansionOwner for a spelling
+  and strictness keeps its original position. A loose literal and a
+  strict one can share bytes. Keeping both until binding preserves
+  the span selected by promotion. The name index uses a merged prefix
+  in one ClDesignState. The standalone scan has no motion reply.
+  It supplies CL_NONE and uses the declarations. Successful fold reuse,
+  generation mismatch and expired backing are exercised separately.
+* Theme keeps lexical visits separate and selects file and inline
+  sources from ClNoted. A lint projection builds the tuple store and
+  derives the eligible measures and their first distinct values.
+* Packages retains the initial app names across package additions.
+  K decides which rows survive and maps each selected name, value
+  and conditional line to its source band. The adapter still creates
+  the typed token or icon and reports the selected diagnostic.
+* Bind builds a ClThemeStore from admitted entries. Names, roles,
+  defaults and tuples share a text namespace. K reads defaults and
+  ordered modes and routes measure and motion outputs. Rust still
+  runs checked Forma attempts and owns the destination.
+* Scheme uses the first package position to delimit the app. The
+  public operation resolves the selected tuple to the declared name
+  and rendered CSS IDs. Rust renders the text for the input table.
+* Retention indexes old attributes by position and compares name,
+  span equality, written bit and expression equality. The syntax
+  provider still decides the two structural equalities. The current
+  design source distinguishes jobs. Reusing a read also requires
+  the independent typed snapshot and a bind against the current design.
+
+[interpretation] One arena generation per projection bounds the
+borrow. It also duplicates work. The literal owner adapter lends
+eight u32 table words and four u64 slots per candidate, 64 bytes
+before visits, owners, spelling bytes and output. Bind packs six u32
+fields per entry and one u32 per tuple before the shared store makes
+its own rows. Scheme currently renders unselected values as well.
+Measure these allocations and rendering separately when entry can
+lend one checked generation across consumers. The standalone calls
+do not yet measure that lifetime. The imported row array in repro/
+now builds. Input-dependent arena lengths still preclude a fixed
+scratch size here. An operation taking ClRead by value still fails.
+The ordinal interface suffices. No new language change is proposed.
+
+[observed] The root certified 756 of 1,304 sites with 548 residual
+checks. The nine-module library certified 2,159 of 3,679 with 1,520
+residual. The changed root no longer contains the same base code.
+Comparing the old root count alone cannot establish a prover change.
+The additional four lint and six carried-row fixtures bring the
+corpus to 100 public and 742 private answers. Native release,
+ASan/UBSan, Pilot and Node Wasm passed 878 tests each, including
+34 local checks and two shared schema checks. The full run used
+the single-file text report. A separate replay and return-fault
+run on the same source required version 2 JSON, an exact entry and
+test name set, all three arms and complete status. Neither invocation
+has a second implicit test file.
+
+[observed] The generated comparison repeats the seed 1121 workload
+with the first-owner mask and selected CSS identity. The million
+iterations included 998,216 matching reads and 1,784 Rust Unicode
+boundary panics at scan.rs line 1240. K returned the designated
+refusal on all 1,784. The million malformed inputs cycle through
+256 strings. The run is a sample of the scalar operations. It does
+not establish equivalence for the missing traversal or other typed
+jobs. The eight changed implementation files each refused four
+seeded changes on 3214567e. Seven unchanged receipts at 335a4d45
+matched their source, selected vectors and generated tests.
+The 60 samples leave unsampled branches open.
+
+[observed] The ordinary lower tests passed 205, ignored three and
+reached 25 exports. The 25 dependent tests reached two. The adapted
+harvest matched all 842 answers and reached 39. The union contains
+41 exports. Each forced bypass failed the required trace check.
+Separately, a private copy of each K function had its final return
+bit inverted. Some witness rejected each corruption. The return
+suite passed 41 checks plus two schema tests. Neither control proves
+that every field of every output is consumed by every caller.
+Only theme.rs retains partial rung 3 credit. All other rows remain
+at partial rung 2. The exact missing loans are in NOTES.md.
+
+[observed] The optimized package message workload produced
+[13 pairs](oracle/bench-shared.csv) of 50,000 rewrites each. Batch
+medians in ns were 3,628,667 for shipping Rust, 3,889,583 for K
+and 3,632,750 for the Rust repeat. The median paired K/Rust ratio
+was 1.144 with inclusive quartiles 1.069 and 1.236 and range
+1.040 to 1.675. The repeat ratio had median 0.997 and range
+0.750 to 1.539. Peak process RSS was 2,637,824 bytes for K and
+2,654,208 for Rust. Both processes check both implementations
+before timing. One RSS reading each gives little evidence about
+per-operation allocation. All 13 pairs favored Rust. These results
+measure package diagnostics alone. The integrated comparison awaits
+the shared owners and a separate profiling pass. Keep Rust in place.
