@@ -10,12 +10,10 @@ The root manifest currently fails with `AssertionError: game/render-core/src/fau
 groups. The spatial driver checks all ten of its own assignments and
 uses GROUPS.tsv with the unmodified lead join and overlay.
 
-Spatial adds observer.lsrk and queues.lsrk in sources.order. Both are
+Spatial adds observer.lsrk, queues.lsrk, sync.lsrk and bounds.lsrk. All are
 ordinary exports with borrowed buffers. No new shared records. Existing
 tests still need writable Boxes.chunks, Spatial.ids and Grid.radii.
 The current records seam reads ids directly during removal.
-
-## For the lead
 
 To retire the remaining host-backed state, expose a shared store loan
 for the live row at (scope, owner, part), including the canonical owner
@@ -27,3 +25,13 @@ needs a single retained directory accessible to records/seams, order
 and the frame. The native --owner binding cannot be passed as a value
 to the ordinary joined archive. See the lane BLOCKERS.md reproducer.
 No edits to types.lsrk requested.
+
+The join uses RcBoundId in declaration order (index, owner, renderer),
+RcOrderEntry and RcPlacement. No extra vendor imports. When refreshing
+the aggregate mutation list use the SURVIVED rows from the new
+spatial/oracle/kmutate.tsv, including both parity sites on line 88.
+The local list records one proof per distinct replacement. The raw
+sweep, including cases caught by the additional tests, is in
+spatial/oracle/sweeps/. Record the public retirement probe separately
+from the unchanged suite count. One of the 31 negative controls,
+rc_arrived, uses a direct ABI probe because K calls it internally.

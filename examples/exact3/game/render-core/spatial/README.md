@@ -15,35 +15,58 @@ rc_planes prepares six clip planes and rc_outside tests a box. A plane
 uses nine u64 words for the flush flag, inward coefficients and pre-sum
 magnitudes. rc_rebind reports unchanged, replacement, unsubscribe or
 subscribe. The queued bit and two settle bits change via rc_pending.
-rc_span_step coalesces consecutive visible bands. The host still owns
-the order observer, seek, backing lists, renderer and record handles.
+rc_span_step coalesces consecutive visible bands. K decides which row
+to inspect, when to rekey, which bucket to reacquire, which chunks to
+refit and how to advance the counters. The store adapter executes each
+request against live typed rows. Rust owns the vectors, bound writes,
+subscriptions, hooks, producer handles and destruction. The two files
+that share this storage remain partial.
 
-Run ./check.sh here for the combined suite. RC_JOIN_CHECK=1 ./check.sh
-runs only this differential. ./check.sh bench measures placement.
-The shared driver copies the original Rust cell and geometry modules
-into a temporary harness and adds read-only field access for comparison.
-The sort expression comes directly from spatial/store.rs. The Rust
-oracle and field readers use 340 lines. The K replay uses 86 lines.
-The Rust adapter uses 158 lines plus 48 Python setup lines. The Rust
-benchmark uses 136 lines. These are all excluded from port counts.
+## Reproduction
+
+Run `./check.sh` from this directory in the lane environment.
+It verifies both targets, regenerates the Rust answers, runs the
+three-arm and Wasm replays, tries directed faults, checks the
+content-addressed mutation sample and retests the survivors. It
+then uses the lead's full production join and overlay to run the
+unmodified render-core and 2d suites. Each native entry has a
+negative control. The public producer in oracle/adapter/retirement.rs
+compares both builds on removal, bound replacement and rejected
+batches followed by a retry. See [evidence.json](evidence.json).
+Pending group ledger differences are listed in [NOTES.md](NOTES.md).
+
+* `RC_JOIN_CHECK=1 ./check.sh` delegates the integration step to the
+  lead. It regenerates group evidence through rung 2 only.
+* `./check.sh smoke` replays the vectors without mutations or integration.
+* `./check.sh bench` prints raw paired placement, seek and refit samples.
+  `RC_SPATIAL_TRIAL=1 ./check.sh bench` measures the extra end column
+  described in [research.md](research.md). Only the benchmark uses it.
+
+The locally maintained scaffolding is excluded from port counts.
+The Rust differential and field readers use 509 lines, the Rust
+adapters 364, the integration probes 98 and the benchmarks 219.
+The K replay and edge cases use 392 lines, plus 12 for the timing
+trial. The local Python drivers use 536 lines and check.sh uses 26.
+The shared group driver supplies the pose math, storage endpoints,
+Rust bindings, test reporting and production join.
 
 ## Interface and owners
 
-The inventory and interface below follow PLAN.md. The two observer files
-are partial at handoff. Their new operations are targets until exercised
-in the adapter. All rows are lent for one synchronous call.
+The table follows PLAN.md. All borrowed rows expire on return.
+The Rust harness exposes private operations from the pinned source.
+The native wrapper passes only explicitly encoded values to K.
 
 | Rust surface | K operation | State and publication |
 |---|---|---|
 | BoundId, index, Registrar::bound, Records::bound | RcBoundId, rc_spatial_bound | Producer owns the append-only RcBox3 directory. Publish an id after reserving its row. |
 | Registrar::spatial_cull | rc_width, rc_spatial_install | Validate width and duplicate installation before publishing the observer. Renderer holds the hooks. |
-| Records::bound_part, set_bound | rc_spatial_named, rc_rebind, rc_spatial_matches | Check the registration before changing a binding. Store owns the live part lookup and pose subscriptions. |
+| Records::bound_part, set_bound | rc_spatial_named, rc_rebind, rc_spatial_observe | Check the registration before changing a binding. Store owns the live part lookup and pose subscriptions. |
 | Records::spatial_key | rc_pose_admit, rc_grid_key, rc_spatial_sort | Read a bound and pose. Preserve the upper sort word. |
 | Renderer::keep_all, set_bounds | rc_spatial_keep, rc_spatial_named, rc_arrived, rc_spatial_sync | Validate the entire batch before changing the table. Store revision and renderer epoch advance on publication. |
 | Boxes::touch, clean, drain, reuse, refit | rc_spatial_touch, rc_spatial_refit, rc_band_key, rc_box_union | Observer owns dirty ids, latest representatives and ordered bands. A missing fit keeps the whole band. |
-| Boxes::filter, Store::filter_spans, Renderer filter and report hooks | rc_spatial_plan, rc_span_step, rc_outside | Plan each borrowed span by band end. Caller supplies planes and receives forward runs. |
-| Spatial::changed, moved, queue, dequeue, settled, evaluate | rc_pending, rc_spatial_queue, rc_spatial_settle, rc_cell_contains, rc_place_cell, rc_kept | One changed queue and two generation queues per producer. An index may be pending in all three. |
-| Store::spatial, spatial_mut, invalidate_bound, subscribe_bound, replace_bound, arriving_bounds, sync_spatial, semantic, Row::entry | rc_spatial_matches, rc_spatial_sync, rc_spatial_sort, RcOrderEntry | Store lends live rows, canonical owners and order buckets. Reacquire the bucket after rekey. Never retain an entry loan across edits. |
+| Boxes::filter, Store::filter_spans, Renderer filter and report hooks | rc_spatial_view, rc_spatial_plan, rc_span_step, rc_outside | Plan each borrowed span by band end. Caller supplies planes and receives forward runs. |
+| Spatial::changed, moved, queue, dequeue, settled, evaluate | rc_spatial_observe, rc_pending, rc_spatial_queue, rc_spatial_settle, rc_spatial_place, rc_cell_contains, rc_place_cell, rc_kept | One changed queue and two generation queues per producer. An index may be pending in all three. |
+| Store::spatial, spatial_mut, invalidate_bound, subscribe_bound, replace_bound, arriving_bounds, sync_spatial, semantic, Row::entry | rc_spatial_observe, rc_spatial_sync, rc_spatial_sort, rc_spatial_entry, RcOrderEntry | Store lends live rows, canonical owners and order buckets. Reacquire the bucket after rekey. Never retain an entry loan across edits. |
 | Grid::new, key, place, Cell::contains, Placement::kept | rc_width, rc_grid_key, rc_place_cell, rc_cell_contains, rc_kept | Observer retains width, cell, optional fit and settle request. |
 | Box3, union, valid, map, largest, finite, OVERFLOW, morton, world | RcBox3, rc_box_union, rc_box_valid, rc_grid, rc_peak, gm_finite3, RC_SPILL, rc_morton, rc_world_box | Pure values. An invalid fitted box denotes absence. |
 | Planes::new, outside | rc_planes, rc_outside | Pass owns the coefficients for its own camera. |

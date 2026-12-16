@@ -164,7 +164,7 @@ times the duration of a normal sample.
 
 | Observer sample | K seek | Rust seek control | K refit and filter | Rust refit control |
 |---|---|---|---|---|
-| [After](paths.csv) | +337.4 [211.8, 2151.0] | +1.2 [−0.8, 5.1] | +63.1 [27.8, 70.8] | 0.0 [−27.7, 3.3] |
+| [After](paths.csv) | +337.4 [211.8, 2151.0] | +1.2 [−0.8, 5.1] | +63.1 [27.7, 70.8] | 0.0 [−27.6, 3.3] |
 | [Repeat](paths-repeat.csv) | +180.1 [160.4, 363.1] | +0.8 [−5.5, 4.3] | +142.0 [63.2, 312.3] | −0.7 [−47.7, 58.5] |
 | [End column trial](paths-trial.csv) | +226.8 [165.1, 470.5] | +0.3 [−9.7, 6.2] | +45.0 [−19.1, 85.5] | −20.2 [−79.4, 0.1] |
 
