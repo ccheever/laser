@@ -14,26 +14,40 @@ sys.path.insert(0, str(root/'oracle'))
 
 
 def stage_ledger(staged, rust):
-    # The lead currently counts the empty line after a trailing newline.
-    # Verify both conventions against Rust before calling the shared join.
+    """Validate every ledger against the pin before the parent's manifest check."""
     with (root/'inventory.csv').open() as stream:
-        inventory = {r['rust_path']: r for r in csv.DictReader(stream) if r['group']==group.name}
-    with (group/'coverage.csv').open() as stream:
-        rows = list(csv.DictReader(stream))
-    assert len(rows)==len(inventory) and {r['rust_path'] for r in rows}==set(inventory)
-    for row in rows:
-        name = row['rust_path']
-        data = (rust/name).read_bytes()
-        lines = data.count(b'\n')
-        expected = inventory[name]
-        assert int(row['rust_lines'])==lines and row['kind']==expected['kind'], name
-        assert (row['status']=='replayed')==(row['kind']=='test'), name
-        assert int(expected['rust_lines']) in (lines,len(data.split(b'\n'))), name
-        row['rust_lines'] = expected['rust_lines']
-    with (staged/'coverage.csv').open('w', newline='') as stream:
-        out = csv.DictWriter(stream,rows[0].keys(),lineterminator='\n')
-        out.writeheader()
-        out.writerows(rows)
+        inventory = {row['rust_path']: row for row in csv.DictReader(stream)}
+    seen = set()
+    for owner in sorted({row['group'] for row in inventory.values()}):
+        relative = Path('coverage.csv') if owner=='schedule' else Path(owner)/'coverage.csv'
+        with (root/relative).open() as stream:
+            rows = list(csv.DictReader(stream))
+        converted = 0
+        for row in rows:
+            name = row['rust_path']
+            expected = inventory[name]
+            assert name not in seen and expected['group']==owner, name
+            seen.add(name)
+            assert row['kind']==expected['kind'], name
+            data = (rust/name).read_bytes()
+            lines = data.count(b'\n')
+            counts = {lines, len(data.split(b'\n'))}
+            assert int(expected['rust_lines']) in counts, name
+            assert int(row['rust_lines']) in counts, name
+            if owner==group.name:
+                assert int(row['rust_lines'])==lines, name
+                assert (row['status']=='replayed')==(row['kind']=='test'), name
+            if row['rust_lines']!=expected['rust_lines']:
+                row['rust_lines'] = expected['rust_lines']
+                converted += 1
+        if converted:
+            # Never alter a checkout or change the status, rung or path.
+            with (staged.parent/relative).open('w', newline='') as stream:
+                out = csv.DictWriter(stream,rows[0].keys(),lineterminator='\n')
+                out.writeheader()
+                out.writerows(rows)
+            print('Staged',converted,'line counts for',owner,flush=True)
+    assert seen==inventory.keys(), inventory.keys()-seen
 
 
 def build(work):

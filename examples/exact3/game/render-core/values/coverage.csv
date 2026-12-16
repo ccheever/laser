@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/render-core/src/faults.rs,237,src,complete,3,values/faults.lsrk,K translates the optional shared tag and tests the 125 discriminants in two mask words
-game/render-core/src/looks.rs,15,src,complete,3,values/looks.lsrk,K declares the list and compares poses. Host supplies static references and the Rust type witness
-game/render-core/src/refusal.rs,180,src,complete,3,values/refusal.lsrk values/catalog.lsrk,K selects 74 declarations and checks ordered spans and renders message parts. Host transports the panic and invokes the sink
-game/render-core/src/view.rs,612,src,complete,3,values/view.lsrk values/project.lsrk values/mirrored.lsrk,K builds the view and selects surface or virtual results. Rust lends the ABI rows
+game/render-core/src/looks.rs,15,src,complete,3,values/looks.lsrk,K declares the list and compares poses. Component and list IDs and index are checked macro literals. Rust supplies static references and the trait witness
+game/render-core/src/refusal.rs,180,src,complete,3,values/refusal.lsrk values/catalog.lsrk,K selects 74 declarations and checks ordered spans and renders message parts. Rust splices borrowed text and format lists and transports the panic and sink
+game/render-core/src/view.rs,612,src,complete,3,values/view.lsrk values/project.lsrk values/mirrored.lsrk,K builds the view and selects surface or virtual results. Rust retains phase size viewport virtual_size matrix camera_translation snapping of and screen plus lens panic text. The constructors invoke K through build or schedule
 game/render-core/tests/fallback_contract.rs,808,test,replayed,3,values/view.lsrk,All 17 fallback cases including device output and pose changes run on the combined graph
 game/render-core/tests/refusal_wire.rs,51,test,replayed,3,values/refusal.lsrk,Original nested receipt and short sink through the data callback adapter
 game/render-core/tests/rig.rs,118,test,replayed,3,values/view.lsrk values/project.lsrk,Three cases including cuts and two-depth shifted projection
