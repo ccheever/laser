@@ -894,3 +894,18 @@ hook operation.
 In jni/window.rs select the JNI constructor and invoke the requested
 shaper installer once. Propagate its refusal before opening a carrier or
 restoring navigation.
+
+## Active capability slots
+
+### Effects
+
+Import `shared/active_api.lsrk`. In local_calls.rs replace the active
+BTreeMap with `ah_slot_find` and `ah_slot_change`. Move each opaque
+capability to the returned rank. Retry an insertion after satisfying a
+growth request.
+
+### Session
+
+In lib.rs retain the slot bank with LocalCalls. Pass fence checks to the
+owning engine. Drop each removed value only after K has removed its
+identity.

@@ -109,3 +109,4 @@ shared/wakebox_api.lsrk	9	>	>=	Only 0x3ff and 0x400 differ. Their low bytes 255 
 shared/wakebox_api.lsrk	9	0x3ff	0x400	Only 0x3ff and 0x400 differ. Their low bytes 255 and 0 are both terminal. Either path returns zero.
 shared/wakebox_api.lsrk	9	0x3ff	0x3fe	Only 0x3ff and 0x400 differ. Their low bytes 255 and 0 are both terminal. Either path returns zero.
 shared/hook_api.lsrk	7	8	9	Only the plain and JNI hooks retain kept answers. Both tags already have bit zero set. Setting it again leaves 9 and 11 unchanged.
+shared/active.lsrk	19	2	3	The one-third pivot still lies inside every nonempty half-open range and each comparison shrinks the range toward the same lower bound.

@@ -545,3 +545,15 @@ kept: bool)`. Its operations are `ah_hook_create`, `ah_hook_find`,
 plain path, 2 for the bridge or 3 for JNI. Bit 3 in the request carries
 eligibility for retained answers. A nonzero completion admits the open
 and bit 1 permits kept answers.
+
+## Active capability slots
+
+[shared/active.lsrk](shared/active.lsrk) defines `AhLoanTable(count:
+u32)`, `AhLoanRank(rank: u32, found: bool)`. Its operations are
+`ah_slots_create`, `ah_slots_find`, `ah_slots_room`, `ah_slots_change`.
+
+[shared/active_api.lsrk](shared/active_api.lsrk) exposes `ah_slot_find`,
+`ah_slot_change`. Keep sorted u64 IDs and a one-word count. A change
+returns the one-based rank. A high word of one with a nonzero low word
+replaces an occupied slot. Growth returns the required length in the
+high word with zero below. Missing removal returns zero.

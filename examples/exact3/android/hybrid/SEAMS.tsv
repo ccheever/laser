@@ -34,7 +34,7 @@ HybridGestureSession pending_haptics	payload	android/hybrid/src/gestures.rs,andr
 AndroidApp registration	object	android/hybrid/src/jni/window.rs,android/hybrid/src/window.rs	1415	published
 JniWakeBox wake	callback	android/hybrid/src/jni/window.rs,android/hybrid/src/window.rs	1415	published
 Window before_open	callback	android/hybrid/src/jni/window.rs,android/hybrid/src/window.rs	1415	published
-LocalCalls active	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	open
+LocalCalls active	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	published
 LocalCalls continuations	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	open
 LocalCalls scripts	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	open
 LocalCalls sequences	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	open

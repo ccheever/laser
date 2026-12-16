@@ -1489,3 +1489,15 @@ The window adapter passed 92 tests with 2 ignored. It rejected bypasses
 of `ah_window_hook_begin`, `ah_window_hook_complete`. All 2 K tests
 passed on three arms and wasm32. A million native comparisons covered
 667,907 bridge calls, 125,019 kept answers and 333,646 refusals.
+
+## Isolated trial for active — Active capability slots
+
+K owns insertion, lookup, replacement and deletion order. The host
+vector holds opaque values in directory order. A maximum-ID lookup on a
+full bank distinguishes a wrong midpoint from an equivalent pivot
+choice.
+
+The effects adapter passed 77 tests with one ignored. It rejected
+bypasses of `ah_slot_change`, `ah_slot_find`. All 2 K tests passed on
+three arms and wasm32. A million native comparisons covered 250,222
+insertions, 249,784 replacements and 250,162 removals.
