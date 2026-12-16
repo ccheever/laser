@@ -258,3 +258,11 @@ of its own. Cargo exited 101 in bake_corpus.rs:37 before any case
 ran. The minimal K diagnostic reader in repro/corpus.lsrk returned
 1 on that log. The missing program is the pinned SPIR-V validator.
 The launch harness alone cannot establish reference pixel equality.
+
+The separate corpus::pool_tests:: run (11 cases, 566 lines) gave
+the same Cargo exit 101 and K diagnostic 1. Its frame setup opens a
+Vulkan device with the baked shaders. The test-owned closures capture
+live handles and channels. They remain in the Rust oracle as required
+by PLAN.md. No stored K callback or shared record is missing for this
+row. The production compiler owner already retains its jobs and
+completion log in K arenas.
