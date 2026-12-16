@@ -257,8 +257,6 @@
     ],
     "claimed": false,
     "reason": "No dependent crate. Gate callback still runs the reference. See the stock failures.",
-    "all_originals_passed": false,
-    "status": "blocked",
     "combined_library": {
       "passed": 34,
       "matched": {
@@ -470,7 +468,9 @@
     "vectors_equal_fresh_observation": {
       "runs": true,
       "gates": true
-    }
+    },
+    "all_originals_passed": false,
+    "status": "blocked"
   },
   "vendor": {
     "digest.lsrk": "../../base/snapshot/007/digest.lsrk",
@@ -502,7 +502,6 @@
       "approved": 6897,
       "residual": 6471
     },
-    "queue_wasm": 61,
     "test": {
       "passed": 1,
       "arms": [
@@ -511,10 +510,9 @@
         "pilot"
       ]
     },
-    "records_wasm": true
+    "records_wasm": true,
+    "queue_wasm": 61
   },
-  "definition": "passed means all differential checks passed and the observed and adapted failure sets equal stock",
-  "passed": true,
   "coverage": {
     "0": {
       "files": 3,
@@ -536,5 +534,7 @@
       "files": 0,
       "lines": 0
     }
-  }
+  },
+  "definition": "passed means all differential checks passed and the observed and adapted failure sets equal stock",
+  "passed": true
 }

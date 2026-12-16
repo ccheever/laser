@@ -22,3 +22,15 @@ The stepper uses `var row: FixedArray[u64,14]=fixed_new()` then nested loops of 
 While joining fragments a literal backslash-n in staged text led to `unexpected token in K`. The builder now joins physical lines and merges imports. An early Rust timing closure held mutable borrows across the effect loop (E0499 and E0502). A function with a single-call borrow fixed it. An early CLI link reported `Undefined symbols for architecture arm64`, including `_laser_lo_queue_walk` and `_qpolicy_lo_policy_batch`. The disposable overlay now uses a separate Cargo target and explicit binary link arguments.
 
 No missing compiler feature prevented this run. No compiler changes were made.
+
+## Files held back
+
+The receipt target runs the pinned fixture programs. With no Bun
+executable, the missing host capability is running `bun test`. The
+small K consumers under repro show what happens once the fixture
+fails. They are not substitutes for running the original tests.
+Stage them beside queue.lsrk in the group build directory.
+
+* loop/tests/queue_receipts.rs, 1,119 lines. The first failed-unit
+  fixture invokes the gate before queue submit. Its passing command
+  count is zero. See repro/receipts.lsrk and the stock panic at line 179.
