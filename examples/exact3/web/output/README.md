@@ -22,10 +22,15 @@ Only the caller may publish a successful prefix.
 | delivery::prepare_for_build, prepare | web_delivery_prepare_for_build, web_delivery_prepare | K frames the configuration digest and skips fragments. Rust performs reads, typed decode and URL validation |
 | DeliveryBootstrap canonical JSON | web_output_config | Borrow six strings, ordered grant and capability rows, numeric fields and presence flags. K writes escaped UTF-8 |
 | delivery::attach_prepared | web_output_delivery_map | K replaces both reserved entries and splices tags into valid HTML. Rust converts with the shared flat and unflat functions |
-| local_delivery::check | web_local_delivery_check | K owns token stream, lexical scopes and first omitted helper diagnostic |
+| local_delivery::check | web_local_delivery_check | K owns token stream, lexical scopes and first omitted helper diagnostic, and signals Rust's bounds panic with its word count |
+| local_delivery::check, script over 8 MiB | web_local_delivery_part | Resumable K lexer and scope walk over 16-byte or larger loans. K chooses each byte offset and row index. The host lends zero-filled u64 rows |
 
 Run ./check.sh with RUST_TREE pointing to the reference checkout and LASER,
-LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR set. The benchmark
+LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, LASER_CACHE_DIR and CARGO_TARGET_DIR set
+(source the k-port env.sh). The check names no lane path. It passes when every
+integrated test that fails with K also fails, by name, on the unmodified crate
+run on the same machine (oracle/gate.py). Rung 3 additionally needs both
+suites to exit 0. The benchmark
 workload is repeated module insertion at root and nested HTML paths. Compare
 optimized runs on identical strings, checking all bytes, in alternating order
 and report raw times and peak process RSS. No parity claim.
