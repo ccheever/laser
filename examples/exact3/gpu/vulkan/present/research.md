@@ -4,8 +4,7 @@ K classifies present completion, requests slot waits, resets and acquisition and
 
 The in-memory boundary does not render. Android and physical WSI fence, retirement and rotation cases require a working surface-tests target plus a qualified Vulkan device, and the queue and clock adapters remain partial.
 
-The host check is reproducible from the Rust workspace with the command in
-README.md. Only the rows with measured K comparisons receive rung 2.
+The group checker builds a scratch copy of the pinned GPU workspace. Only the rows with measured K comparisons receive rung 2.
 
 The original sample drives production presentation and generation methods
 with a deterministic WSI implementation. The closed-pipe case inherits the
@@ -26,7 +25,7 @@ more space than a direct byte view. No local Exact3 dependency was copied.
 ## Baseline
 
 [Raw samples](oracle/bench.txt) from `./check.sh bench` give medians of
-1,804,833 ns in Rust and 1,947,833 ns in K for 500,000 operations. Both
+1,797,917 ns in Rust and 1,947,833 ns in K for 500,000 operations. Both
 use one 128-byte loan and allocate zero heap bytes in the loop. The Rust
 fixture has a 96-byte inline chain, subject to scalar replacement. This
 excludes allocator traffic in actual Vulkan and the clock. The harness
@@ -133,13 +132,13 @@ and transform detail still cross the native error boundary.
 
 The stock root checker stopped at the workers source inventory. The
 independent `./check.sh manifest` stages exactly the declared production
-sources and invokes that same builder in scratch. With 53 sources and
-30 shared modules it approved 3,053 of 4,641 sites on both native64 and
+sources and invokes that same builder in scratch. With 55 sources and
+30 shared modules it approved 3,147 of 4,811 sites on both native64 and
 wasm32. This tests symbol compatibility of the listed files only.
 
 The wider sample overlay now sends construction, release, replacement,
-fault formatting and answer publication through K too. Twelve replaced
-methods use nine distinct K entry points. A control restores all methods
+fault formatting and answer publication through K too. Thirteen replaced
+methods use ten distinct K entry points. A control restores all methods
 of one entry at once. Synchronous requests use call-local tickets because
 the fixture never suspends across a Rust call. A live asynchronous host
 must keep the ticket and generation with its retained loan.
@@ -161,12 +160,39 @@ image, optional view, command position and semaphores. The complete
 leaves the read attached until the frame clears it. The 15 snapshots
 also distinguish trace reads, explicit reads and unreadable chains.
 The wider acquisition matrix includes high serials and seeded arbitrary
-VkResult values. All ten mutation campaigns use the measured compiler.
+VkResult values. All eleven mutation campaigns use the measured compiler.
 Two equivalent edits are explained in [the ledger](oracle/mutation-survivors.tsv).
 The timing edit permits an extra read-only scan. The picture edit admits
 equality to a second guard in the shared holder that refuses it.
 
-The picture overlay now joins the on-image wait and reset to the slot
+The picture overlay joins the on-image wait and reset to the slot
 acquisition entry. A successful K picture result supplies the image,
 view, index, semaphore pair, command, extent and readback. Format and
 rotation retain their Rust enum representation in this adapter.
+
+## Registry and remaining work
+
+The registry edits sorted GvSurfaceEntry rows in a supplied buffer.
+Insertion reserves one free row before shifting. Duplicate attachment,
+unknown removal, generation mismatch and failed closure preserve the
+table. The Rust oracle compares the whole map after each edit and queries
+loss at missing and attached IDs, including the maximum u32. A missing
+empty-table lookup let a minimum-size mutation survive. A direct test
+now distinguishes an empty lookup from insertion without storage.
+
+Keeping metadata in scalar loans avoids exposing an arena across the ABI.
+It also costs repeated marshaling. The frame adapter reruns selection
+after each effect, and the standalone registry shifts a sorted suffix on
+insertion and deletion. The benchmark does not measure either cost.
+The K code uses shared declarations and leaves the original directory
+and layout graph examples unchanged. It follows the reserve-before-edit
+pattern without copying a tree implementation.
+
+Native configuration and enumeration still come from windows. The clock
+and queue providers do not yet expose the complete live presentation
+executor. The portable adapter retains Rust maps, vectors, handles,
+diagnostic ownership and the scheduling of the host calls that surround
+the K decisions. It cannot show physical pixel order, native destruction
+after a failed submit or callback safety across a device restart. A
+platform driver and a dependent that links this code are needed before
+raising the evidence rung.

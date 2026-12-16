@@ -30,6 +30,8 @@ def formatters():
 
 
 def providers(filename):
+    if filename=="registry.lsrk":
+        return b'from "surface.lsrk" import GvSurfaceEntry\n'
     if filename=="picture.lsrk":
         return (b'from "presentation.lsrk" import GvPictureEntry\n'
                 b'from "swapchain.lsrk" import GvChainAcquisition, gv_swapchain_hold\n')
@@ -52,9 +54,9 @@ def build():
     src = "\n".join(Path(n).read_text() for n in ["present.lsrk", *modules])
     shutil.copyfile("../shared.lsrk",extra/"shared.lsrk")
     shutil.copyfile("../shared/device_fault.lsrk",extra/"device_fault.lsrk")
-    for file in ("presentation.lsrk","swapchain.lsrk"):
+    for file in ("presentation.lsrk","swapchain.lsrk","surface.lsrk"):
         shutil.copyfile(Path("../shared",file),extra/file)
-    src=providers("picture.lsrk").decode()+providers("faults.lsrk").decode()+('from "shared.lsrk" import GvRequest, GvCompletion, GvAcquireSlot, GvTiming, GvError\n'
+    src=providers("registry.lsrk").decode()+providers("picture.lsrk").decode()+providers("faults.lsrk").decode()+('from "shared.lsrk" import GvRequest, GvCompletion, GvAcquireSlot, GvTiming, GvError\n'
          +formatters().decode()+Path("../core/timing.lsrk").read_text()+"\n"+src)
     (extra / "unit.lsrk").write_text(src)
     result = g.run([g.laser, "build", extra/"unit.lsrk", "--release", "--lean",
@@ -144,7 +146,7 @@ def replay(filename, prior):
     prefix = providers(filename)
     shutil.copyfile("../shared.lsrk",work/"shared.lsrk")
     shutil.copyfile("../shared/device_fault.lsrk",work/"device_fault.lsrk")
-    for file in ("presentation.lsrk","swapchain.lsrk"):
+    for file in ("presentation.lsrk","swapchain.lsrk","surface.lsrk"):
         shutil.copyfile(Path("../shared",file),work/file)
     (work/"unit.lsrk").write_bytes(prefix+source)
     shutil.copyfile(Path("oracle",stem+"-vectors"),work/"oracle/vectors")
@@ -157,6 +159,8 @@ def replay(filename, prior):
     tests = faults.test_exports((work/"tests").read_bytes())
     files = {"prefix":prefix, filename:source, "tests":tests,
              "wasm.cjs":Path("../oracle/wasm.cjs").read_bytes()}
+    if filename=="registry.lsrk":
+        files["surface.lsrk"]=(work/"surface.lsrk").read_bytes()
     if filename=="picture.lsrk":
         for file in ("presentation.lsrk","swapchain.lsrk"):
             files[file]=(work/file).read_bytes()
@@ -182,16 +186,13 @@ def replay(filename, prior):
         result["mutations"]=saved
     else:
         report, survivors = faults.campaign(key,filename,files,cmds)
-        allowed=Path("oracle/mutation-survivors.tsv")
-        accepted=[]
-        if allowed.exists():
-            with allowed.open() as f:
-                accepted=[r for r in csv.DictReader(f,delimiter="\t") if r["file"]==filename and r["reason"].strip()]
-        def row(r):
-            return [r[k] for k in ("file","line","was","became","source")]
-        assert sorted(map(row,survivors))==sorted(map(row,accepted)), survivors
-        result["mutations"]=dict(report,equivalent=list(map(row,survivors)))
-        cache.write_text(json.dumps(result["mutations"]))
+        found=[[r[k] for k in ("file","line","was","became","source")] for r in survivors]
+        result["mutations"]=dict(report,equivalent=found)
+    with Path("oracle/mutation-survivors.tsv").open() as f:
+        accepted=[[r[k] for k in ("file","line","was","became","source")]
+                  for r in csv.DictReader(f,delimiter="\t") if r["file"]==filename and r["reason"].strip()]
+    assert sorted(result["mutations"]["equivalent"])==sorted(accepted), result["mutations"]["equivalent"]
+    cache.write_text(json.dumps(result["mutations"]))
     return result
 
 
@@ -199,6 +200,14 @@ def main():
     version = g.run([g.laser, "--version"], "compiler")
     pin = re.search(r"git=([0-9a-f]+)",version)[1]
     assert pin == os.environ["K_PIN"]
+    with Path("coverage.csv").open() as f:
+        rows=list(csv.DictReader(f))
+    with Path("../GROUPS.tsv").open() as f:
+        assigned=next(row for row in csv.DictReader(f,delimiter="\t") if row["group"]=="present")
+    assert sorted(r["rust_path"] for r in rows)==sorted(assigned["paths"].split(","))
+    for row in rows:
+        assert len((g.rust/row["rust_path"]).read_bytes().splitlines())==int(row["rust_lines"])
+        assert all(Path(f).is_file() for f in row["k_paths"].split())
     path = root/"evidence.json"
     old = json.loads(path.read_text()).get("policy", {}) if path.exists() else {}
     previous=path.read_bytes() if path.exists() else None
