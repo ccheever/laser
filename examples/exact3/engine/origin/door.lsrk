@@ -32,11 +32,15 @@ pub fn eo_reservation(book: EoDoor) -> u64:
 pub fn eo_ticket_capacity() -> u32:
 	return 256
 
+fn eo_can_issue(book: EoDoor, page: u64) -> bool:
+	if book.issued>0xfffeffffffffffff or page!=eo_reservation(book): return false
+	return true
+
 // A short or wrong loan never advances the issuer. Only one active page
 // is needed to mint a ticket, even after more than 2^32 reservations.
 @export_abi
 pub fn eo_mint(edit book: EoDoor, edit log: Slice[EoIssued], page: u64, kind: u32, epoch, counter, read: u64) -> u64:
-	if book.issued>0xfffeffffffffffff or page!=eo_reservation(book): return 0
+	if not eo_can_issue(book:, page:): return 0
 	let slot=as_u32(book.issued&255)
 	if slot>=log.len: return 0
 	let ticket=EO_FIRST+book.issued

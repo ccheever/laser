@@ -54,6 +54,9 @@ pub fn test_eo_ticket_width_and_precedence() -> bool:
 
 @export_abi
 pub fn test_eo_ticket_pages() -> bool:
+	if eo_slot(ticket: 0, extent: 1)!=0: return false
+	let last=EoDoor(issued: 0xfffeffffffffffff)
+	if not eo_can_issue(book: last, page: 0xfffeffffffffff): return false
 	if eo_ticket_page(EO_FIRST-1)!=0xffffffffffffffff or eo_ticket_capacity()!=256: return false
 	if eo_ticket_page(EO_FIRST)!=0 or eo_ticket_page(EO_FIRST+255)!=0 or eo_ticket_page(EO_FIRST+256)!=1: return false
 	if eo_ticket_page(0xffffffffffffffff)!=0xfffeffffffffff: return false
