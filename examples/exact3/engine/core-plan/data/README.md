@@ -88,6 +88,6 @@ the common helpers in the combined build.
 | `./check.sh mutations` | Run the seed 1 sample on every file in join.txt. The sample size is at most eight per file. |
 | `./check.sh bench` | Write the nine timing pairs and combined peak memory to baseline.json. |
 
-Scaffolding consists of 652 lines in oracle/adapter, 1,088 other
+Scaffolding consists of 652 lines in oracle/adapter, 1,090 other
 oracle source lines and nine lines of shell. This excludes generated
 bindings, vector data, mutation reports and unchanged vendors.

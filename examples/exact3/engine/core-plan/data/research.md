@@ -108,7 +108,7 @@ queue order is in issuer.tsv. It missed the resource lookup gate.
   of the ordered snapshot, insufficient capacity and invalid flags.
 
 The main differential entry uses nine single source substitutions
-and the ten replicated regression cases. The kmutate runs in
+and eleven replicated regression cases including the later lookup gate. The kmutate runs in
 oracle/mutations are separate samples and can hit the same sites.
 These counts cannot be added to infer independent branch coverage.
 The samples are small. They do not prove the absence of other misses.

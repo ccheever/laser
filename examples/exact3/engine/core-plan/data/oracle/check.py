@@ -30,6 +30,7 @@ def run(rung, *cmd, cwd=work, refused=False, env=None):
     if cwd==work/'limited': rec.update(directory='limited')
     ev['rungs'][str(rung)].append(rec)
     m=re.search(r'(\d+)/(\d+) (?:sites Lean-certified|CheckIr sites approved)',p.stdout)
+    if not m: m=re.search(r'LEAN (\d+)/(\d+)',p.stdout)
     if m:
         rec.update(approved=int(m[1]), residual=int(m[2])-int(m[1]))
     if (p.returncode!=0)!=refused:
@@ -134,7 +135,7 @@ def main():
         ev['rungs']['2'][-1].update(mutation=[before,after],refused=True)
     from regress import trials
     extra,changed=trials()
-    assert len(changed)==10
+    assert len(changed)==11
     replay(source,extra,True)
     rec=ev['rungs']['2'][-1]
     assert rec['failed']==len(changed)
