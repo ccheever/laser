@@ -1,3 +1,3 @@
 file	line	was	became	reason
-recording.lsrk	41	>=	>	Two bytes could match only the line [] with an empty key. The sorted TOML reader rejects [] as a table header. A quoted empty key has four bytes.
+recording.lsrk	76	>=	>	Two bytes could match only the line [] with an empty key. The sorted TOML reader rejects [] as a table header. A quoted empty key has four bytes.
 limits.lsrk	42	exe==0 or bundle==0	false	Missing fields have node zero. at_measure_value maps zero to the invalid ceiling sentinel which at_measure_limit_put rejects before publication. Both paths return -4294967298.

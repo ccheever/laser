@@ -179,3 +179,22 @@ pub fn test_measure_job_refusal() -> bool:
 		if j[6]!=0 or j[7]!=21 or j[4]!=as_u64(code): return false
 		if at_measure_report(job: j.as_slice(),edit dst: dst.as_mut_slice()): return false
 	return true
+
+@export_abi
+pub fn test_measure_report_guard() -> bool:
+	facets fuel
+	var job: FixedArray[u64,76]=fixed_new()
+	var dst: FixedArray[u64,36]=fixed_new()
+	dst[0]=998
+	job[8]=1
+	job[6]=22
+	if at_measure_report(job: job.as_slice().take(75),edit dst: dst.as_mut_slice()): return false
+	if at_measure_report(job: job.as_slice().take(0),edit dst: dst.as_mut_slice()): return false
+	for i in 3..<9:
+		if i==7: continue
+		let saved=job[i]
+		job[i]=saved+1
+		if at_measure_report(job: job.as_slice(),edit dst: dst.as_mut_slice()): return false
+		if dst[0]!=998: return false
+		job[i]=saved
+	return at_measure_report(job: job.as_slice(),edit dst: dst.as_mut_slice()) and dst[0]==0

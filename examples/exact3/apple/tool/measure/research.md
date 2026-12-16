@@ -131,3 +131,13 @@ qualification still uses serde for Value data and builds findings.
 The negative statuses for invalid typed documents are coarser than Rust's
 full diagnostic strings. Huge slice lengths, allocations, time overflow
 and all possible TOML representations have not been checked.
+
+A later sweep replaced an OR in the final report guard with AND.
+The previous trace tested real rejected jobs, where several reasons
+to withhold output can hold simultaneously. It missed a single broken
+field. test_measure_report_guard now alters each guard independently
+and checks an unchanged destination, plus two short state windows.
+All 409 checks passed on all three native builds and Wasm. The recording
+section guard moved from line 41 to 76 during the nested comparison
+change. The old survivor entry was rejected until its location was
+updated. The missing-field guard in limits.lsrk is still at line 42.

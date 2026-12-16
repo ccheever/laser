@@ -61,7 +61,7 @@ Inspect evidence.json and integration.json for the exact results.
 
 The ten implementation files contain 753 lines before vendors. Scaffolding
 includes 421 lines of Rust harness, 375 Rust adapter lines, 575 Python
-lines, 11 JavaScript lines and 307 K test lines. The integration driver
+lines, 11 JavaScript lines and 326 K test lines. The integration driver
 also injects Rust snippets in scratch. No scaffold or vendored lines
 are counted as ported Rust. The catalogue and routine-path probe helpers
 are test-only. Their original Rust test bodies use K through a separate

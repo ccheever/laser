@@ -32,7 +32,19 @@ def probes():
 if __name__=="__main__": print(json.dumps(probes()))
 
 def probe_sweep(work):
-    import csv
+    import csv,hashlib
+    cache=Path("probe-mutations.json")
+    h=hashlib.sha256()
+    for tool in (os.environ["LASER"],"rustc"):
+        h.update(subprocess.check_output([tool,"--version"]))
+    base=Path(os.environ["RUST_TREE"])/"apple/tool/tests/ratchet_inputs"
+    for path in [base/"check.rs",base/"catalogue.rs",Path(__file__),Path("oracle/probes.rs"),Path("oracle/probes.lsrk")]:
+        h.update(path.read_bytes())
+    key=h.hexdigest()
+    if cache.exists():
+        old=json.loads(cache.read_text())
+        if old["hash"]==key and len(old["rows"])==12 and all(r["result"]=="refused" for r in old["rows"]):
+            return old
     out=work/"probe.tsv"
     out.unlink(missing_ok=True)
     cmd=["kmutate","oracle/probes.lsrk","--root",".","--jobs","2","--max","12","--seed","19",
@@ -41,4 +53,6 @@ def probe_sweep(work):
     with out.open() as f: rows=list(csv.DictReader(f,delimiter="\t"))
     assert len(rows)==12 and all(r["result"]=="refused" for r in rows)
     for r in rows: r.pop("seconds",None)
-    return dict(command=cmd,refused=len(rows),rows=rows)
+    result=dict(command=cmd,refused=len(rows),rows=rows,hash=key)
+    cache.write_text(json.dumps(result,indent=2)+"\n")
+    return result
