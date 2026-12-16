@@ -1010,3 +1010,12 @@ loans. Publish or drop render frames, read sets, page suffix and
 patch handles together. The requested external operations on values,
 instances, scopes, templates and ledgers remain in NEEDS.md. Keep
 the pinned CpRows, CpKept and CpRowPatch layouts.
+
+## session and styles
+
+The shared state descriptors and calls are listed in EXPORTS.md.
+The native bridge lends the actual typed state and optional font.
+Use the same installed layout on immutable access, mutable access
+and the resize path. Only an accepted resize changes the host size.
+The generation and lifetime of the underlying graph, store and
+layout handles still belong to their providers.

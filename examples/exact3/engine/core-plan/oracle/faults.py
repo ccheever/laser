@@ -205,3 +205,9 @@ def check_write_calls(log, item):
     if not roots or not lines:
         raise RuntimeError(f"missing write callback, saw {roots} slots and {lines} journal lines")
     item.update(local_slots=roots, local_journal=lines, local_refresh=refresh)
+
+
+def state_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
+             "CP_STATE_FAULT", dict(skip="skipped state layout", reply="invalid mounted state layout"))

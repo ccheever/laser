@@ -8,6 +8,8 @@ mod style_reference;
 mod mounted_reference;
 mod clock_reference;
 mod write_reference;
+mod state_reference;
+use exact_core_plan::{STATEFUL, ROOT_FONT};
 use exact_core::SlotId;
 use exact_core_plan::{ActionError, Session, StyleColumn};
 use exact_plan::Plan;
@@ -250,6 +252,7 @@ fn main() {
     style_reference::cases();
     clock_reference::cases();
     write_reference::cases();
+    state_reference::cases();
     mounted_reference::cases(&stateful);
     setting_candidates();
     boot_reference::cases(&stateful);

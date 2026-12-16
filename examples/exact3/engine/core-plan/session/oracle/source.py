@@ -160,7 +160,7 @@ def shared_declarations():
                      "image_types.lsrk", "image.lsrk", "run_types.lsrk", "run.lsrk",
                      "timer_types.lsrk", "timer_table.lsrk", "bound_types.lsrk", "bound.lsrk", "mounted.lsrk",
                      "live_types.lsrk", "live.lsrk", "intent_types.lsrk", "intents.lsrk",
-                     "write_types.lsrk", "writes.lsrk"):
+                     "write_types.lsrk", "writes.lsrk", "state_types.lsrk", "mounted_state.lsrk"):
         path = folder / filename
         source = path.read_text()
         # Shared modules import only siblings and the frozen root types.
@@ -176,7 +176,7 @@ def shared_declarations():
             source = source.replace("pub fn cp_timer_", "fn cp_timer_")
         if filename == "live.lsrk":
             source = source.replace("pub fn cp_live_", "fn cp_live_")
-        if filename in ("intents.lsrk", "writes.lsrk"):
+        if filename in ("intents.lsrk", "writes.lsrk", "mounted_state.lsrk"):
             source = source.replace("pub fn ", "fn ")
         yield "shared/" + filename, source
 
@@ -219,7 +219,7 @@ def implementation():
     chunks.append(order[:order.index("@export_abi\npub fn base_lower32")])
     chunks.append(order[order.index("fn base_less64("):order.index("@export_abi\npub fn base_lower64")])
     links = (root.parent / "links/links.lsrk").read_text().splitlines()
-    for flag in ["CP_LINKS_BOUND_STYLE", "CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS"]:
+    for flag in ["CP_LINKS_STATEFUL", "CP_LINKS_ROOT_FONT", "CP_LINKS_BOUND_STYLE", "CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS"]:
         line, = [v for v in links if v.startswith("const " + flag + ":")]
         chunks.append(line)
     # The full join already contains the lists helpers. The session
@@ -250,7 +250,9 @@ def implementation():
 
 
 def private_tests():
-    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "timer_private.lsrk", "style_trace.lsrk", "region_private.lsrk", "clock_trace.lsrk", "write_private.lsrk"))
+    sample = Path("../shared/mounted_state_tests.lsrk").read_text()
+    helper = sample[sample.index("fn cp_sample_state("):sample.index("pub fn test_cp_state_products(")]
+    return helper + "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "timer_private.lsrk", "style_trace.lsrk", "region_private.lsrk", "clock_trace.lsrk", "write_private.lsrk", "state_trace.lsrk"))
 
 
 def tests(data):

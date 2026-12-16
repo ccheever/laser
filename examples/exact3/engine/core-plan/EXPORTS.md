@@ -397,3 +397,27 @@ union of construct names as key. Keep its spelling in the caller.
 
 See `shared/admission_plan_tests.lsrk` and
 `shared/refusals_tests.lsrk` for native and wasm32 clients.
+
+## Mounted state
+
+Copy `types.lsrk`, `shared/state_types.lsrk` and
+`shared/mounted_state.lsrk` together. The original state and font
+records stay in the root file. `CpMountedState` has three bool fields
+in order, `installed`, `with_font` and `font_present`.
+
+* `cp_state_selection(stateful, rooted, command)` gives 0 for no
+  state, 1 for plain state, 2 for an empty root font option and
+  3 for a populated one. `cp_state_view(mount, stateful, rooted)`
+  also checks the installed product before returning a loan kind.
+* Start with `cp_state_empty()` and two exclusive empty arenas of
+  `CpState` and `CpRootFont`. `cp_state_install(edit mount, edit
+  states, edit fonts, state, font, stateful, rooted, command)`
+  returns false without publishing on a refused installation.
+* Use `cp_state_get(mount, states)` on an installed state. Use
+  `cp_state_set(mount, edit states, state)` for updated handles
+  without changing the root font link. Only kind 3 permits
+  `cp_state_font(mount, fonts)`. `cp_state_resized(mount, edit
+  fonts, accepted, host)` changes a present font on success only.
+* Release nested provider handles before
+  `cp_state_drop(edit mount, edit states, edit fonts)`. Reuse
+  the two arenas only after a successful drop.

@@ -379,6 +379,8 @@ impl Session {
     install_snapshot(root, replace)
     from .write_overlay import install_writers
     install_writers(state, directory, replace)
+    from .state_overlay import install_state
+    install_state(state, directory, replace)
 
 def install_timers(path, handle):
     """Mount the clocks adapter in the session module, retaining the pinned tests."""
