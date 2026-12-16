@@ -138,8 +138,17 @@ rc_frame_wants and rc_retire_action implement parts of the named methods.
 
 ## Differential and integration
 
-Run ./check.sh for the isolated differential, or ../check.sh to
-compile the combined renderer. The oracle runs the original depth
+With the lane environment sourced, run `./check.sh` here. It checks
+the group, calls the production join and overlay in scratch, runs
+render-core, 2d and scenario, and verifies the cached mutation sweep.
+When the lead sets `RC_JOIN_CHECK=1`, the shared driver supplies the
+integrated check. Use `./check.sh sweep` when the bound inputs change,
+`./check.sh build` for Lean verification with no Rust tree and
+`./check.sh bench` for the release depth scan. Build artifacts live
+under CARGO_TARGET_DIR and LASER_CACHE_DIR. Set RUST_TREE to the
+pinned checkout outside the lane environment.
+
+The oracle runs the original depth
 operations, shared-depth validation, multisample selection, settled
 condition, arena append, draw builder and virtual rectangle. It
 also checks compositional laws for the typed adapter decisions.
@@ -159,3 +168,35 @@ the Rust device command list until submission.
 The crate's Rust docs include intentionally noncompiling examples.
 The facade preserves those API boundaries. The suite's registration
 test asks Bun about source paths. It provides no renderer input.
+
+## Implemented boundaries
+
+* K initializes the placement and edits the raw tint and layer. The
+  report cursor asks for a length, draw or report, then charges K
+  totals. The callback and output owners remain in Rust.
+* K validates targets and live colours, allocates a private colour
+  arena and releases it on return. The adapter interns target names
+  and lends the pass and read rows. Scope and batch lifetimes still
+  belong to the producer and store.
+* Admission checks, dispatch flags, dimension selection, the four
+  read matrices and all base uniform bytes run in K. The shared K
+  writer charges uploads. The host still allocates typed commands
+  and owns the frame until submission. The seat provider gap and
+  companion contract build are recorded in [NOTES.md](NOTES.md).
+
+The standalone check compares failed test names, package counts and
+skip notices against stock Rust whenever hardware is missing. Both
+Cargo statuses and the whole-suite result remain in [evidence](evidence.json).
+Each local K export also has a passing integration case that fails
+when its ABI call is intercepted. The [report](REPORT.md) distinguishes
+the integrated slices from the missing GPU evidence.
+
+## Scaffolding size
+
+Excluding fixtures, logs and generated bindings, the local Rust
+adapter templates total 299 lines. Overlay preparation and contract
+linking add 209 Python lines. The reference and benchmark total 247
+Rust lines, extraction 214 Python lines and K test replay 338 lines.
+Integration, mutation and memory drivers add 286 Python lines and
+check.sh adds 23 shell lines. These exclude the lead's shared harness
+and the 362 lines of production K.

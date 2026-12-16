@@ -99,3 +99,38 @@ small stand-ins for loans. The generated inputs supplement the direct
 crate calls. They cannot establish equality of entire frames or callback
 effects. The unchanged native tests supply the real scenes and observe
 the exported calls. See [the report](REPORT.md) for missing readbacks.
+
+## Whole-process baseline
+
+Build the stock executable from the pinned game workspace with
+`cargo test --offline --locked --release -p exact-game-render-core --test measure --no-run`.
+After the group check, use the executable named in its release
+measure.log for the other arm. Run `python3 oracle/baseline.py STOCK JOINED`
+with those two executable paths. Each fresh process runs both ignored
+workloads once, one test thread at a time, in stock, joined, joined,
+stock order. The joined arm includes all groups and ABI tracing support.
+GNU time reports the peak resident set of the process in KiB.
+
+| Executable | Peak KiB | Wall seconds | 64k key cell, steady frame µs |
+|---|---|---|---|
+| Rust | 338296, 339188 | 4.57, 4.71 | 24.908, 26.840 |
+| Joined | 348184, 348576 | 4.09, 4.07 | 79.119, 66.290 |
+
+[Raw output](oracle/memory.json) includes the other cells and binary
+hashes. The joined arm used more memory and took longer in this cell.
+Both missed the 17.5 µs target. Two runs per arm on a loaded host
+cannot establish a whole-process speedup. The total includes setup,
+other cells and variable sampling. The dynamic adapter stages name,
+batch and colour vectors and copies fields at ABI boundaries. An
+owner that lends checked ranges directly would remove some staging.
+No cost can be attributed solely to the frame changes here.
+
+## Mutation findings
+
+The maximum u32 pass count exposed a real gap in the first sweep.
+The new boundary replay starts the last pass directly and rejects
+the off-by-one limit. The current sweep covers nine files with
+at most 40 changes each. All three survivors are equivalent under
+the adjacent guards, as detailed in mutation-survivors.tsv. The
+verification step checks compiler, source, shared schema, input,
+driver and result hashes. A bounded sweep leaves untried mutations.
