@@ -37,11 +37,17 @@ def capture(update):
         expected += [group+'::'+name for name in re.findall(r'#\[test\]\s*fn (\w+)\(', rs)]
     assert len(expected)==22 and all('test '+name+' ... ok' in calls for name in expected)
     c.evidence['assigned'] = sorted(expected)
-    c.evidence['assigned_calls'] = dict(Counter(line.split('\t')[0] for line in dest.read_text().splitlines()))
+    recorded = [line.split('\t', 2) for line in dest.read_text().splitlines()]
+    c.evidence['assigned_calls'] = dict(Counter(kind for name,kind,data in recorded))
+    c.evidence['by_test'] = {name:dict(Counter(kind for test,kind,data in recorded if test==name))
+                             for name in sorted(expected)}
+    c.save()
+    assert all(c.evidence['by_test'].values()), 'case missing a trace'
+
     run(2,'extra',cargo+['--lib','--','module_targets::','targets_manifest_refusals','--test-threads=1'],tree)
     assert 'targets_boundaries ... ok' in (work/'extra.log').read_text()
     del env['TARGETS_CAPTURE']
-    observed = sorted(set(dest.read_text().splitlines()))
+    observed = sorted({line.split('\t',1)[1] for line in dest.read_text().splitlines()})
     records = ('\n'.join(observed)+'\n').replace('\t\n','\t-\n')
     path = oracle/'calls.tsv'
     if update:
@@ -124,8 +130,8 @@ if __name__ == '__main__':
         c.log = work/(args[0]+'.json')
     if args==['reference']:
         assert c.reference()==(oracle/'vectors.tsv').read_text()
-    elif args==['harvest']:
-        capture(True)
+    elif args in (['harvest'],['compare']):
+        capture(args==['harvest'])
     elif args==['install']:
         baseline=json.loads((work/'stock.json').read_text())
         assert all(baseline[k]==c.evidence[k] for k in ('exact3_pin','compiler_pin','host','rustc'))

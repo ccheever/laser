@@ -2,7 +2,8 @@ pub(crate) fn record(kind: &str, input: &[u8], output: &[u8]) {
     use std::io::Write;
     let Some(path) = std::env::var_os("TARGETS_CAPTURE") else { return };
     let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
-    let line = format!("{}\t{}\t{}\n", kind, hex(input), hex(output));
+    let thread = std::thread::current();
+    let line = format!("{}\t{}\t{}\t{}\n", thread.name().unwrap_or("-"), kind, hex(input), hex(output));
     let mut f = std::fs::OpenOptions::new().append(true).create(true).open(path).unwrap();
     f.write_all(line.as_bytes()).unwrap();
 }
