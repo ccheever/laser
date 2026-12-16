@@ -1664,3 +1664,20 @@ contiguous arena. The earlier 4,042,322,164 block calculation
 establishes the arithmetic width alone. This limits the present
 tree at very large slot counts even on a machine with sufficient
 memory. A three-row layout is in development.
+
+## Shared source view boundaries
+
+The first bounded source_views pass on 3214567e refused 34 of 40,
+with six survivors and no timeout. The receipt is in
+shared/source_views-before.sweep.json. Three edits leave the
+result unchanged at equality. Their reasons are in
+shared/mutation-survivors.tsv. Added tests for a shortened extent
+inside a valid slice, a three-vertex two-face patch with an
+otherwise consistent 90-word layout, and a destination one view
+too short with two valid meshes. The second pass is pending.
+
+The native Broad projection matched 1,792 rows with the new
+collider-key directory. The first page-accounting mutation
+selector matched both 2 and 256. Including the trailing delimiter
+identified the intended guard. The 605 planned edits each resolve
+to a single occurrence. Execution of this layout is pending.

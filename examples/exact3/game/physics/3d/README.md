@@ -73,7 +73,7 @@ test inputs and copies of the original test files.
 | Commit | 106 | 65 | 57 | 0 | 60 |
 | Solver | 76 | 144 | 139 | 0 | 43 |
 | Drift | 93 | 36 | 61 | 0 | 98 |
-| Shared modules | 0 | 0 | 3350 | 0 | 0 |
+| Shared modules | 0 | 0 | 3357 | 0 | 0 |
 
 Run `./GROUP/check.sh integrated` for each of convex, mesh, geometry,
 bodies, broad, terrain, rows, packs, search, drift, solver, commit and step to run
