@@ -1,0 +1,44 @@
+file	line	class	was	became	result	seconds	source
+shared/faces_api.lsrk	4	1	>=	>	refused	0	requires st.len>=2
+shared/faces_api.lsrk	4	3	2	1	SURVIVED	2	requires st.len>=2
+shared/faces_api.lsrk	4	3	2	3	refused	1	requires st.len>=2
+shared/faces_api.lsrk	5	3	0	1	refused	1	st[0]=s.sent
+shared/faces_api.lsrk	6	3	1	0	refused	0	st[1]=0
+shared/faces_api.lsrk	6	3	0	1	refused	0	st[1]=0
+shared/faces_api.lsrk	6	3	1	2	refused	1	st[1]=0
+shared/faces_api.lsrk	7	1	s.pending	false	refused	0	if s.pending: st[1]=1
+shared/faces_api.lsrk	7	1	s.pending	true	refused	0	if s.pending: st[1]=1
+shared/faces_api.lsrk	7	3	1	0	refused	0	if s.pending: st[1]=1
+shared/faces_api.lsrk	7	3	1	2	refused	0	if s.pending: st[1]=1
+shared/faces_api.lsrk	7	3	1	0	refused	1	if s.pending: st[1]=1
+shared/faces_api.lsrk	7	3	1	2	refused	1	if s.pending: st[1]=1
+shared/faces_api.lsrk	11	1	<	<=	refused	0	if st.len<2: return false
+shared/faces_api.lsrk	11	1	st.len<2	true	refused	0	if st.len<2: return false
+shared/faces_api.lsrk	11	1	st.len<2	false	refused	0	if st.len<2: return false
+shared/faces_api.lsrk	11	1	false	true	refused	0	if st.len<2: return false
+shared/faces_api.lsrk	11	3	2	1	refused	0	if st.len<2: return false
+shared/faces_api.lsrk	11	3	2	3	refused	0	if st.len<2: return false
+shared/faces_api.lsrk	13	1	true	false	refused	0	return true
+shared/faces_api.lsrk	17	1	st.len<2	false	refused	0	if st.len<2: return 0xffffffffffffffff
+shared/faces_api.lsrk	17	1	st.len<2	true	refused	0	if st.len<2: return 0xffffffffffffffff
+shared/faces_api.lsrk	17	1	<	<=	refused	1	if st.len<2: return 0xffffffffffffffff
+shared/faces_api.lsrk	17	3	2	3	refused	0	if st.len<2: return 0xffffffffffffffff
+shared/faces_api.lsrk	17	3	0xffffffffffffffff	0xfffffffffffffffe	refused	0	if st.len<2: return 0xffffffffffffffff
+shared/faces_api.lsrk	17	3	2	1	refused	0	if st.len<2: return 0xffffffffffffffff
+shared/faces_api.lsrk	17	3	0xffffffffffffffff	0x10000000000000000	refused	0	if st.len<2: return 0xffffffffffffffff
+shared/faces_api.lsrk	18	1	!=	==	refused	0	var s=AhFaceCursor(sent:st[0],pending:st[1]!=0)
+shared/faces_api.lsrk	18	3	0	1	refused	0	var s=AhFaceCursor(sent:st[0],pending:st[1]!=0)
+shared/faces_api.lsrk	18	3	0	1	refused	0	var s=AhFaceCursor(sent:st[0],pending:st[1]!=0)
+shared/faces_api.lsrk	18	3	1	2	refused	0	var s=AhFaceCursor(sent:st[0],pending:st[1]!=0)
+shared/faces_api.lsrk	18	3	1	0	refused	0	var s=AhFaceCursor(sent:st[0],pending:st[1]!=0)
+shared/faces_api.lsrk	25	1	<	<=	refused	0	if st.len<2: return false
+shared/faces_api.lsrk	25	1	st.len<2	true	refused	0	if st.len<2: return false
+shared/faces_api.lsrk	25	1	false	true	refused	0	if st.len<2: return false
+shared/faces_api.lsrk	25	1	st.len<2	false	refused	1	if st.len<2: return false
+shared/faces_api.lsrk	25	3	2	3	refused	0	if st.len<2: return false
+shared/faces_api.lsrk	25	3	2	1	refused	0	if st.len<2: return false
+shared/faces_api.lsrk	26	1	!=	==	refused	0	var s=AhFaceCursor(sent:st[0],pending:st[1]!=0)
+shared/faces_api.lsrk	26	3	0	1	refused	0	var s=AhFaceCursor(sent:st[0],pending:st[1]!=0)
+shared/faces_api.lsrk	26	3	1	2	refused	0	var s=AhFaceCursor(sent:st[0],pending:st[1]!=0)
+shared/faces_api.lsrk	26	3	1	0	refused	0	var s=AhFaceCursor(sent:st[0],pending:st[1]!=0)
+shared/faces_api.lsrk	26	3	0	1	refused	1	var s=AhFaceCursor(sent:st[0],pending:st[1]!=0)

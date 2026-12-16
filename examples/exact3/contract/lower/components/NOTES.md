@@ -7,6 +7,59 @@ directory. It uses cl_ffi::ffi for the generated bindings.
 
 ## For the lead
 
+### Sharing scope and builder loans
+
+For sharing.rs, scope_reads.lsrk now resolves each occurrence in the
+reader and owner via ct_scope_resolve. A region chain with empty levels
+preserves Item, Index and Bound distances. cl_walk_step and
+cl_locals_find suppress expression-local binders before the existing
+region cut. The Rust Scope exposes lookup and region_depth only.
+Please expose the original scope directory, frame parents and binding
+ranges for both reader and owner, including active arm scopes. Until
+then the live loan must obtain a terminal binding per distinct spelling.
+
+subjects.lsrk now opens a checked job, enters an active frame, emits
+and verifies the exact Plan range before admitting the result. This
+works for supported leaves. Each ABI call starts fresh. The job needs
+a persistent builder and site table, a complete scoped expression and
+statement projection for compound thunks, and a publication path for
+region nodes and SVG arm owners. The available file and expansion
+indexes cannot produce those bodies or assign their Plan IDs.
+
+### Checked producer handoff
+
+For components.rs, providers.lsrk takes a list-preserving preorder loan
+of the original component. It uses cl_view_find and cl_view_next with
+the component child of cl_walk_open, cl_locals_find and nested checked
+regions. The Each list sees its outer frame and its key sees the body
+frame, including for an empty body. Name-only analysis has a private
+root with a single Unknown type loan. The syntax producer still lends
+scoped_operands, scoped_child_lists and attribute_values. The frame
+stack here is for the read projection. Entry must supply persistent
+checked component bindings and the builder's complete generation to
+lower the bodies. The shared records do not implement selective
+expansion, declaration installation or transaction publication.
+
+The message store preserves the original Rust Span by ordinal across
+diagnostic formatting. Rust keeps expression_id crate-private. The
+original Span loan must stay live until syntax supplies the source
+occurrence. documents.lsrk reads both full published CsAstLease files
+and isolated expression or attribute fragments. The live adapter has
+typed Rust objects, with no public six-buffer document export for
+arbitrary expanded expressions. It supplies actual leaf fragments and
+retains the foreign traversal for composite syntax. The full-file path
+runs against the lead's original duplicate-attribute fixture.
+
+checked_types.lsrk canonicalizes nested types and queries
+cl_facts_coercion for the compiled value and the checked argument.
+Each check borrows one scoped result and the two producer identities.
+Both valid carrier codes retain the original component body as in
+the pinned builder. A shared lease with every inference, action
+signature, origin and builder assignment still needs the checked
+producer. The earlier aggregate issue involving controls was
+addressed in the parent manifest at 03cc742837.
+
+
 ### Published services
 
 For components.rs, visits.lsrk imports ClOccurrence and ClExpansionOwner.
@@ -18,7 +71,6 @@ bodies, body_instances, instance parents, original owners and thunks for
 the selected sites. A place index cannot produce these syntax trees.
 Entry also needs the per-definition mapping set and Plan transaction
 described below to persist the specialized body across builder calls.
-
 
 For sharing.rs, thunks.lsrk uses ClOccurrence and ClExpansionOwner
 twice, first requesting syntax equality within an instance, span and
@@ -32,6 +84,17 @@ thunks. Also needed are origin-window projection, frame cuts, SVG
 child selection, and transactional publication of arms, regions and
 derives into the live builder. The standalone adapter translates the
 K bytes via Plan instructions because Builder::code accepts only Asm.
+
+For components_frames.rs, class_rows.lsrk resolves the one-based
+file style handle through cl_classes_find and enumerates part 1 with
+cl_classes_attr. The file provider here is the raw last declaration,
+so it keeps every ordinal. The frame read set uses ClOccurrence plus
+ClExpansionOwner to coalesce identical name reads at a span within
+each origin. The missing providers are the checked attribute_values
+walk and handler classification, class::rows conditional expansion
+and inheritance filtering, and fonts::font_uses with resolved tokens
+and declared family stacks. A source and attribute index alone cannot
+produce the conditional Attr values or interpret font stacks.
 
 No frozen record change requested. Entry must keep the checked type and
 syntax generations alive for each request. Supply selective expansion,
@@ -76,3 +139,15 @@ against warnings_content/vendor/color/common.lsrk. The former has a
 COLOR_RIGHT_TIE branch for NaN inputs at line 97 absent in the latter.
 Please align those vendor snapshots in the owning groups before the
 next aggregate run. The components group imports neither copy.
+
+### Parent join on 6c8b588dd5
+
+The parent assemble step rejects controls/vendor/color/common.lsrk.
+Its hash starts with 7b1893e2919f and matches the reviewed group copy
+groups/vendor/color/common.lsrk. The canonical copy starts with
+d123af911ed8. Please review the controls aliases or refresh its vendor
+snapshot. The standalone group uses no color copy.
+
+The components sources at e29380213c also build in the lead's combined
+library at 0d7ce79bf2, which includes the expansion service. That
+separate scratch build used 458 paths and passed the release Lean build.

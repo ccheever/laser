@@ -283,7 +283,7 @@ fn ms_t_events(s: Slice[u8], edit tape: Slice[u32], edit work: Slice[u8], edit d
 		for i in at+1..<end: dst[i]=32
 		result=base_toml(s: dst.take(s.len), edit events: tape, edit text: work)
 	if not copied or result<0: return result
-	var p: u32=13
+	var p: u32=bt_stride
 	while p<as_u32(result):
 		let at=tape[p+5]
 		if tape[p]==7 and at+1<s.len and dst[at+1]!=s[at+1]:
@@ -297,7 +297,7 @@ fn ms_t_events(s: Slice[u8], edit tape: Slice[u32], edit work: Slice[u8], edit d
 					value=value*%10+as_u64(digits[j]-48)
 				tape[p+8]=as_u32(value&4294967295)
 				tape[p+9]=as_u32(value>>32)
-		p+=13
+		p+=bt_stride
 	return result
 
 // If a dotted path collides with an earlier scalar, read the successful
@@ -313,10 +313,10 @@ fn ms_t_extension(s: Slice[u8], at, width: u32, edit tape: Slice[u32], edit work
 	// A table can be reopened after a child allocated its implicit
 	// parent. Select by header offset rather than event allocation order.
 	var parent: u32=0
-	var cursor: u32=13
+	var cursor: u32=bt_stride
 	while cursor<as_u32(used):
 		if tape[cursor]==1 and tape[cursor+5]>=tape[parent+5]: parent=cursor
-		cursor+=13
+		cursor+=bt_stride
 	let child=base_toml_get(events: tape.take(as_u32(used)), text: work, parent:, key: s.tail(at).take(width))
 	if child==0: return 4
 	let k=tape[child]

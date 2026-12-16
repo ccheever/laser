@@ -1,8 +1,9 @@
-from "rows.lsrk" import CeRoutesVisit
+from "types.lsrk" import CeRoutesVisit, CeSpan, CeEntries
+from "../shared/visit_store.lsrk" import CeVisitLoan, ce_visit_bind, ce_visit_read
 from "routing.lsrk" import ce_routes_entry, ce_routes_pair, ce_routes_placeholder, ce_routes_place_inspector, ce_attach_inspector, ce_routes_keep_inspector
 
 // A sorted, initialized prefix is the authoritative visit map. Duplicate
-// keys replace the earlier row. The publication mirror uses the same order.
+// keys replace the earlier row. The scene consumes this same order.
 fn ce_routes_lower(edit rows: Slice[CeRoutesVisit], count: u32, visit: u64) -> u32:
 	requires count<=rows.len
 	var lo: u32=0
@@ -100,3 +101,29 @@ pub fn ce_routes_inspector(op: u32, visit, detail: u64, node, shown: u32, presen
 		state[5]=as_u64(slot)
 		state[6]=as_u64(generation)
 	return pos+1
+
+// Both handles refer to the first (and only) visit and control loans
+// in this projection. Never publish a partial list on a rejected bind.
+@export_abi
+pub fn ce_routes_publication(rows: Slice[CeRoutesVisit], state: Slice[u64], spans: Slice[CeSpan], bytes: u32, edit output: Slice[CeSpan]) -> bool:
+	facets fuel
+	var loans: Arena[CeVisitLoan]=arena_new(0)
+	let entries=CeEntries(rows:1,inspector:1)
+	if ce_visit_bind(edit loans:,entries:,capacity:rows.len,urls:spans.len,bytes:,state:)==0: return false
+	let loan=loans.at(0)
+	if loan.count>output.len: return false
+	var urls: Arena[CeSpan]=arena_new(0)
+	for i in 0..<spans.len:
+		if not urls.push(spans[i]): return false
+	for i in 0..<loan.count:
+		var text=CeSpan(first:0,count:0)
+		if ce_visit_read(loan:,position:i,row:rows[i],edit urls:,edit text:)==0: return false
+		output[i]=text
+	return true
+
+@export_abi
+pub fn ce_routes_visit_at(rows: Slice[CeRoutesVisit], visit: u64) -> u32:
+	for i in 0..<rows.len:
+		if rows[i].id==visit: return i+1
+		if rows[i].id>visit: break
+	return 0

@@ -1,16 +1,95 @@
 pub fn test_web_mutation_action_extents() -> bool:
 	facets fuel
-	var rows: FixedArray[WebMutationCode, 1]=fixed_new()
+	var rows: FixedArray[u32, 5]=fixed_new()
 	var writes: FixedArray[WebMutationWrite, 1]=fixed_new()
-	var ends: FixedArray[u32, 2]=fixed_new()
+	var strs: FixedArray[u32, 2]=fixed_new()
+	var ends: FixedArray[u32, 1]=fixed_new()
 	var error: FixedArray[u8, 64]=fixed_new()
 	let code=b"\x29\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
-	rows[0]=WebMutationCode(kind: 0, id: 0, offset: 0, length: code.len)
-	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), names: b"", ends: ends.as_slice(), strings: 1, edit error: error.as_mut_slice())!=3: return false
+	rows[3]=0
+	rows[4]=code.len
+	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), strs: strs.as_slice(), text: b"", names: b"", ends: ends.as_slice(), edit error: error.as_mut_slice())!=3: return false
 	ends[0]=1
-	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), names: b"", ends: ends.as_slice(), strings: 1, edit error: error.as_mut_slice())!= -3: return false
+	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), strs: strs.as_slice(), text: b"", names: b"", ends: ends.as_slice(), edit error: error.as_mut_slice())!= -3: return false
 	ends[0]=0
-	rows[0]=WebMutationCode(kind: 0, id: 0, offset: 0, length: code.len+1)
-	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), names: b"", ends: ends.as_slice(), strings: 1, edit error: error.as_mut_slice())!= -3: return false
-	rows[0]=WebMutationCode(kind: 0, id: 0, offset: 0xffffffff, length: 0)
-	return web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), names: b"", ends: ends.as_slice(), strings: 1, edit error: error.as_mut_slice())== -3
+	rows[3]=0
+	rows[4]=code.len+1
+	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), strs: strs.as_slice(), text: b"", names: b"", ends: ends.as_slice(), edit error: error.as_mut_slice())!= -3: return false
+	rows[3]=0xffffffff
+	rows[4]=0
+	return web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), strs: strs.as_slice(), text: b"", names: b"", ends: ends.as_slice(), edit error: error.as_mut_slice())== -3
+
+pub fn test_web_mutation_first_request() -> bool:
+	facets fuel
+	var ids: FixedArray[u32, 2]=fixed_new()
+	var strs: FixedArray[u32, 6]=fixed_new()
+	var rows: FixedArray[u32, 7]=fixed_new()
+	var buf: FixedArray[u8, 128]=fixed_new()
+	ids[0]=1
+	strs[1]=1
+	strs[2]=1
+	strs[3]=1
+	strs[4]=2
+	strs[5]=1
+	rows[0]=2
+	let all=ids.as_slice()
+	let empty=all.take(0)
+	let text=b"fsm"
+	let a=web_mutation_first_request(fetches: all, sources: all, resources: rows.as_slice(), mutations: all, slots: all, strs: strs.as_slice(), text:, edit dst: buf.as_mut_slice())
+	if a<=0 or not buf.as_slice().eq_at(0,b"Local continuation omits request delivery for f; select the request delivery template"): return false
+	if web_mutation_first_request(fetches: empty, sources: empty, resources: rows.as_slice(), mutations: all, slots: all, strs: strs.as_slice(), text:, edit dst: buf.as_mut_slice())!=a: return false
+	if not buf.as_slice().eq_at(0,b"Local continuation omits request delivery for m; select the request delivery template"): return false
+	if web_mutation_first_request(fetches: empty, sources: empty, resources: empty, mutations: all, slots: all, strs: strs.as_slice(), text:, edit dst: buf.as_mut_slice())!=a: return false
+	if not buf.as_slice().eq_at(0,b"Local continuation omits request delivery for f; select the request delivery template"): return false
+	if web_mutation_first_request(fetches: all, sources: empty, resources: rows.as_slice(), mutations: empty, slots: empty, strs: strs.as_slice(), text:, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_first_request(fetches: empty, sources: empty, resources: empty, mutations: all, slots: empty, strs: strs.as_slice(), text:, edit dst: buf.as_mut_slice())!= -3: return false
+	return web_mutation_first_request(fetches: empty, sources: empty, resources: empty, mutations: empty, slots: empty, strs: empty, text:, edit dst: buf.as_mut_slice())==0
+
+pub fn test_web_mutation_bad_action_tables() -> bool:
+	facets fuel
+	var words: FixedArray[u32, 5]=fixed_new()
+	var writes: FixedArray[WebMutationWrite, 1]=fixed_new()
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let rows=words.as_slice()
+	let empty=rows.take(0)
+	if web_mutation_actions(code: b"", actions: rows.take(4), writes: writes.as_slice(), strs: empty, text: b"", names: b"", ends: empty, edit error: buf.as_mut_slice())!= -3: return false
+	if web_mutation_actions(code: b"", actions: rows, writes: writes.as_slice(), strs: rows.take(1), text: b"", names: b"", ends: empty, edit error: buf.as_mut_slice())!= -3: return false
+	if web_mutation_actions(code: b"", actions: rows, writes: writes.as_slice(), strs: rows.take(2), text: b"", names: b"", ends: empty, edit error: buf.as_mut_slice())!=0: return false
+	if web_mutation_actions(code: b"", actions: rows, writes: writes.as_slice(), strs: empty, text: b"", names: b"x", ends: empty, edit error: buf.as_mut_slice())!= -3: return false
+	var invalid: FixedArray[u32, 2]=fixed_new()
+	invalid[0]=0xffffffff
+	return web_mutation_actions(code: b"", actions: empty, writes: writes.as_slice(), strs: invalid.as_slice(), text: b"", names: b"", ends: empty, edit error: buf.as_mut_slice())== -3
+
+pub fn test_web_mutation_first_request_extents() -> bool:
+	facets fuel
+	var row: FixedArray[u32, 7]=fixed_new()
+	var strs: FixedArray[u32, 2]=fixed_new()
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let nil=row.as_slice().take(0)
+	let one=row.as_slice().take(1)
+	let res=row.as_slice()
+	strs[1]=2
+	if web_mutation_first_request(fetches: one, sources: one, resources: nil, mutations: nil, slots: nil, strs: strs.as_slice(), text: b"a", edit dst: buf.as_mut_slice())!= -3: return false
+	strs[0]=0xffffffff
+	strs[1]=0
+	if web_mutation_first_request(fetches: nil, sources: nil, resources: res, mutations: nil, slots: nil, strs: strs.as_slice(), text: b"a", edit dst: buf.as_mut_slice())!= -3: return false
+	strs[0]=1
+	if web_mutation_first_request(fetches: nil, sources: nil, resources: nil, mutations: one, slots: one, strs: strs.as_slice(), text: b"a", edit dst: buf.as_mut_slice())<=0: return false
+	if web_mutation_first_request(fetches: nil, sources: nil, resources: one, mutations: nil, slots: nil, strs: strs.as_slice(), text: b"a", edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_first_request(fetches: nil, sources: nil, resources: res, mutations: nil, slots: nil, strs: nil, text: b"a", edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_first_request(fetches: one, sources: one, resources: res, mutations: one, slots: one, strs: one, text: b"a", edit dst: buf.as_mut_slice())!= -3: return false
+	strs[0]=0
+	strs[1]=1
+	if web_mutation_first_request(fetches: nil, sources: nil, resources: res, mutations: nil, slots: nil, strs: strs.as_slice(), text: b"\xff", edit dst: buf.as_mut_slice())!= -2: return false
+	return web_mutation_first_request(fetches: nil, sources: nil, resources: res, mutations: nil, slots: nil, strs: strs.as_slice(), text: b"a", edit dst: buf.as_mut_slice().take_mut(0))== -1
+
+pub fn test_web_mutation_decode_error_capacity() -> bool:
+	facets fuel
+	var row: FixedArray[u32, 5]=fixed_new()
+	var writes: FixedArray[WebMutationWrite, 1]=fixed_new()
+	var buf: FixedArray[u8, 64]=fixed_new()
+	row[4]=1
+	let nil=row.as_slice().take(0)
+	for i in 0..<21:
+		if web_mutation_actions(code: b"\xff", actions: row.as_slice(), writes: writes.as_slice(), strs: nil, text: b"", names: b"", ends: nil, edit error: buf.as_mut_slice().take_mut(i))!= -1: return false
+	return web_mutation_actions(code: b"\xff", actions: row.as_slice(), writes: writes.as_slice(), strs: nil, text: b"", names: b"", ends: nil, edit error: buf.as_mut_slice().take_mut(21))== -121

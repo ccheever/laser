@@ -1,0 +1,88 @@
+// Raw ASCII punctuation keeps its byte value. Named tokens occupy 128..255,
+// identifiers carry their decoded word id. Four EOF cells permit lookahead.
+const JA_STR: u32=128
+const JA_NUM: u32=129
+const JA_REGEX: u32=130
+const JA_CTRL: u32=131
+const JA_OPT: u32=132
+const JA_POST: u32=133
+const JA_PRE: u32=134
+const JA_TEMPLATE: u32=135
+const JA_OPEN: u32=136
+const JA_CLOSE: u32=137
+const JA_END: u32=138
+const JA_EOF: u32=139
+const JA_STRIDE: u32=9
+
+// Keep the original worst-case guarantee for small calls. Longer inputs
+// can retry with more rows only when the lexer actually needs them.
+fn ja_initial_rows(n: u32) -> u32:
+  facets no_gc
+  if n>4096: return 8196
+  return n*2+4
+
+fn ja_at(t: Slice[u32], i: u32) -> JaToken:
+  facets no_gc
+  let j=i*JA_STRIDE
+  return JaToken(k:t[j],line:t[j+1],start:t[j+2],end:t[j+3],lo:t[j+4],hi:t[j+5])
+
+fn ja_kind(t: Slice[u32], i: u32) -> u32:
+  facets no_gc
+  return t[i*JA_STRIDE]
+
+fn ja_prev(t: Slice[u32], i, back: u32) -> u32:
+  facets no_gc
+  if back>i: return JA_EOF
+  return ja_kind(t:,i:i-back)
+
+fn ja_token(edit t: Slice[u32], k, line, start, lo: u32, edit cur: JaCursor) -> unit:
+  facets no_gc
+  let j=cur.count*JA_STRIDE
+  t[j]=k
+  t[j+1]=line
+  t[j+2]=start
+  t[j+3]=cur.pos
+  t[j+4]=lo
+  t[j+5]=cur.used
+  cur.count=cur.count+1
+  return
+
+fn ja_member(k: u32) -> bool:
+  facets no_gc
+  return k==46 or k==JA_OPT
+
+fn ja_import_meta(t: Slice[u32], i: u32) -> bool:
+  facets no_gc
+  let prev=ja_prev(t:,i:,back:1)
+  if ja_member(prev) or prev==35: return false
+  return ja_kind(t:,i:)==JA_import and ja_kind(t:,i:i+1)==46 and ja_kind(t:,i:i+2)==JA_meta
+
+fn ja_prefix(k: u32) -> bool:
+  facets no_gc
+  return k>=JA_return and k<=JA_do
+
+fn ja_postfix(t: Slice[u32], n, line: u32, dotted: bool) -> bool:
+  facets no_gc
+  if n==0: return false
+  let last=ja_at(t:,i:n-1)
+  if last.line!=line: return false
+  let k=last.k
+  if k>=JA_ID: return dotted or not ja_prefix(k)
+  return k==41 or k==93 or k==JA_POST
+
+fn ja_regex_allowed(k: u32, dotted: bool) -> bool:
+  facets no_gc
+  if k>=JA_ID: return not dotted and ja_prefix(k)
+  if k==41 or k==93 or k==125 or k==JA_STR: return false
+  return k!=JA_NUM and k!=JA_REGEX and k!=JA_END and k!=JA_POST
+
+// A lexical refusal replaces the entire token stream with its source span.
+fn ja_error(edit t: Slice[u32], code, line, start, end: u32) -> u32:
+  facets no_gc
+  t[0]=code
+  t[1]=line
+  t[2]=start
+  t[3]=end
+  t[4]=start
+  t[5]=end
+  return code

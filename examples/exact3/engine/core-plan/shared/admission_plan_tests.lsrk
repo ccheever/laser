@@ -1,0 +1,65 @@
+from "records.lsrk" import PlanBytes, PlanTable, PlanText, PlanEventKind, PlanRange, PlanHandlersRow
+from "tables.lsrk" import plan_nodes_new, plan_nodes_lent, plan_regions_new, plan_regions_lent, plan_arms_new, plan_arms_lent, plan_handlers_new, plan_handlers_lent, plan_locales_new, plan_locales_lent
+from "admission_plan_types.lsrk" import CpAdmissionPlan
+from "admission_plan.lsrk" import cp_admission_plan, cp_admission_node, cp_admission_handler, cp_admission_locale
+
+pub fn test_cp_admission_plan_loan() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[u64]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var data: FixedArray[u8,142]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	let empty=cp_admission_plan(tables:)
+	if cp_admission_node(plan: empty, cells:, data: data.as_slice(), id: 0, edit dst: dst.as_mut_slice()): return false
+	for i in 0..<45:
+		if not tables.push(plan_nodes_new()): return false
+	// Two nodes. Node zero has neither a parent nor an arm.
+	data[0]=23
+	for i in 1..<9: data[i]=255
+	data[33]=17
+	data[34]=9
+	data[38]=1
+	// Arm one points to region zero, whose parent is node seven.
+	data[75]=7
+	// Handler zero has event wire 22 and action id 251.
+	data[111]=22
+	data[112]=251
+	// Locale zero names string one.
+	data[124]=1
+	if not spans.push(PlanText(offset: 0, len: 0, lent: false)): return false
+	if not spans.push(PlanText(offset: 141, len: 1, lent: true)): return false
+	data[141]=97
+	var nodes=plan_nodes_new()
+	var arms=plan_arms_new()
+	var regions=plan_regions_new()
+	var handlers=plan_handlers_new()
+	var locales=plan_locales_new()
+	if not plan_nodes_lent(edit t: nodes, data: data.as_slice(), span: PlanBytes(offset: 0, len: 66)): return false
+	if not plan_arms_lent(edit t: arms, data: data.as_slice(), span: PlanBytes(offset: 66, len: 8)): return false
+	if not plan_regions_lent(edit t: regions, data: data.as_slice(), span: PlanBytes(offset: 74, len: 37)): return false
+	if not plan_handlers_lent(edit t: handlers, data: data.as_slice(), span: PlanBytes(offset: 111, len: 13)): return false
+	if not plan_locales_lent(edit t: locales, data: data.as_slice(), span: PlanBytes(offset: 124, len: 17)): return false
+	tables[24]=regions
+	tables[25]=arms
+	tables[28]=nodes
+	tables[32]=handlers
+	tables[44]=locales
+	let plan=cp_admission_plan(tables:)
+	dst[3]=37
+	if not cp_admission_node(plan:, cells:, data: data.as_slice(), id: 0, edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=23 or dst[1]!=~0 or dst[2]!=~0 or dst[3]!=37: return false
+	if not cp_admission_node(plan:, cells:, data: data.as_slice(), id: 1, edit dst: dst.as_mut_slice().take_mut(3)): return false
+	if dst[0]!=17 or dst[1]!=9 or dst[2]!=7: return false
+	if cp_admission_node(plan:, cells:, data: data.as_slice(), id: 2, edit dst: dst.as_mut_slice()): return false
+	if cp_admission_node(plan:, cells:, data: data.as_slice(), id: 1, edit dst: dst.as_mut_slice().take_mut(2)): return false
+	let handler=cp_admission_handler(plan:, cells:, data: data.as_slice(), id: 0)
+	if handler.event.wire!=22 or handler.action!=251: return false
+	let name=cp_admission_locale(plan:, cells:, data: data.as_slice(), spans:, id: 0)
+	if not name.lent or name.offset!=141 or name.len!=1 or data[name.offset]!=97: return false
+	data[38]=2
+	if cp_admission_node(plan:, cells:, data: data.as_slice(), id: 1, edit dst: dst.as_mut_slice()): return false
+	data[38]=1
+	data[70]=1
+	if cp_admission_node(plan:, cells:, data: data.as_slice(), id: 1, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==17 and dst[1]==9 and dst[2]==7

@@ -1,0 +1,13 @@
+pub fn test_ad_detached_ticket() -> bool:
+	var f: FixedArray[u64, 6]=fixed_new()
+	if ad_issue(edit flight: f.as_mut_slice(), hi: 1, lo: 2, revision: 3, turn: 4, wrap: false)!=1: return false
+	let t=ad_refresh_ticket(f.as_slice())
+	if t.attempt!=1 or t.door.hi!=1 or t.door.lo!=2 or t.revision!=3 or t.turn!=4: return false
+	var bad=t
+	bad.door.hi=2
+	if ad_receive(edit flight: f.as_mut_slice(), ticket: t, done: bad): return false
+	bad=t
+	bad.turn=3
+	if ad_receive(edit flight: f.as_mut_slice(), ticket: bad, done: bad): return false
+	if not ad_receive(edit flight: f.as_mut_slice(), ticket: t, done: t): return false
+	return f[1]==2 and not ad_receive(edit flight: f.as_mut_slice(), ticket: t, done: t)

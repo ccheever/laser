@@ -1,0 +1,43 @@
+const CT_EV_ACCOUNT: Slice[u8]=b"declare `resource account = exactAccount() as shape Account` in the root component"
+
+fn ct_ev_other(a: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if ct_ag_eq(a:, b: b"exactAccount"): return ct_ev_fail(code: 2, at: 0, s: CT_EV_ACCOUNT, edit dst:)
+	if ct_ag_eq(a:, b: b"exactSignIn") or ct_ag_eq(a:, b: b"exactSignOut"):
+		return ct_ag_msg(code: 3, fmt: b"use `send attempt = $a()` with a declared mutation", a:, b: b"", c: b"", d: b"", edit dst:)
+	return 0
+
+// Partition rows begin with presence bits in collection order, followed
+// by source names. Fields carry the type tag and name/display ranges.
+@export_abi
+pub fn ct_ev_account(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len<2: return 0xfffffffe00000000
+	if p[0]==0:
+		let count=p[1]
+		if count>p.len-2 or (p.len-2-count)%2!=0: return 0xfffffffe00000000
+		for i in 0..<count:
+			if p[i+2]==0: continue
+			let n=(p.len-2-count)/2
+			for k in 0..<n:
+				if ct_ev_is(p:, pool: b, j: count+2+k*2, value: b"exactAccount"): return 0
+			return ct_ev_fail(code: 1, at: i+1, s: CT_EV_ACCOUNT, edit dst:)
+		return 0
+	let account=ct_ag_eq(a:, b: b"exactAccount")
+	if p[0]==1: return ct_ev_other(a:, edit dst:)
+	if p.len<3 or (p.len-3)%5!=0: return 0xfffffffe00000000
+	if p[0]==2:
+		if not account or (p[1]&7)!=0: return ct_ev_other(a:, edit dst:)
+		if (p[1]&8)!=0: return ct_ev_fail(code: 4, at: 0, s: b"remove `keep` from `exactAccount()`", edit dst:)
+	if p[2]==0 or (account and p.len==3):
+		return ct_ag_msg(code: 5, fmt: b"`$a` requires a declared record shape with its public fields", a:, b:, c:, d:, edit dst:)
+	let fields=(p.len-3)/5
+	for i in 0..<fields:
+		let j=3+i*5
+		let key=b.tail(p[j+2]).take(p[j+1])
+		let tag=p[j]
+		if account:
+			if plan_account_field(key)==2 and tag==4: continue
+		else:
+			if tag==4 and (ct_ag_eq(a: key, b: b"code") or ct_ag_eq(a: key, b: b"message")): continue
+			if tag==5 and (ct_ag_eq(a: key, b: b"ok") or ct_ag_eq(a: key, b: b"retryable")): continue
+		return ct_ag_msg(code: 5, fmt: b"`$a` cannot expose `$b: $c`: secrets never enter Contract values (LLP 1172.009 E5); use only its public fields", a:, b: key, c: b.tail(p[j+4]).take(p[j+3]), d:, edit dst:)
+	return 0

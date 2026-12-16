@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+snapshot.lsrk	6	1	cursor.len!=4	false	refused
+snapshot.lsrk	6	1	cursor.len!=4	true	refused
+snapshot.lsrk	6	1	!=	==	refused
+snapshot.lsrk	6	3	0xffffffff	0x100000000	refused
+snapshot.lsrk	7	3	0	1	refused
+snapshot.lsrk	9	1	or	and	refused
+snapshot.lsrk	9	1	>	>=	refused
+snapshot.lsrk	9	1	>	>=	refused
+snapshot.lsrk	9	1	slot>ends.len or last>6	true	refused
+snapshot.lsrk	9	1	slot>ends.len or last>6	false	refused
+snapshot.lsrk	9	3	0xffffffff	0xfffffffe	refused
+snapshot.lsrk	10	1	slot==ends.len	false	refused
+snapshot.lsrk	10	1	slot==ends.len	true	refused
+snapshot.lsrk	10	1	==	!=	refused
+snapshot.lsrk	11	1	last!=0	false	refused
+snapshot.lsrk	11	1	last!=0	true	refused
+snapshot.lsrk	11	1	!=	==	refused
+snapshot.lsrk	13	1	==	!=	refused
+snapshot.lsrk	13	1	last==0	false	refused
+snapshot.lsrk	13	1	last==0	true	refused
+snapshot.lsrk	13	3	0	1	refused
+snapshot.lsrk	14	3	0	1	refused
+snapshot.lsrk	15	1	slot>0	false	refused
+snapshot.lsrk	15	1	slot>0	true	refused
+snapshot.lsrk	15	1	>	>=	refused
+snapshot.lsrk	15	2	-	+	refused
+snapshot.lsrk	17	1	or	and	refused
+snapshot.lsrk	17	1	>	>=	refused
+snapshot.lsrk	17	1	>	>=	refused
+snapshot.lsrk	17	1	start>end or end>size	true	refused
+snapshot.lsrk	17	1	start>end or end>size	false	refused
+snapshot.lsrk	17	3	0xffffffff	0x100000000	refused
+snapshot.lsrk	19	3	3	2	refused
+snapshot.lsrk	20	1	last==6	true	refused
+snapshot.lsrk	20	1	last==6	false	refused
+snapshot.lsrk	20	1	==	!=	refused
+snapshot.lsrk	20	3	6	7	refused
+snapshot.lsrk	21	2	+	-	refused
+snapshot.lsrk	23	3	7	6	refused
+snapshot.lsrk	24	2	+	-	refused

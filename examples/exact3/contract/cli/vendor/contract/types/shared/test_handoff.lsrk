@@ -1,0 +1,51 @@
+// A reader sees only checked IDs. The producer and the two readers
+// need no Rust storage or callbacks in this linked file.
+from "inferred.lsrk" import CtInferred, ct_ty_create, ct_ty_intern, ct_ty_find, ct_ty_coercion
+from "lexical.lsrk" import CtResolution, ct_scope_create, ct_scope_edit, ct_scope_child, ct_scope_resolve
+from "checked.lsrk" import CtFileLease, CtCheckedExpr, ct_checked_create, ct_checked_edit, ct_checked_seal, ct_checked_find, ct_checked_lookup, ct_checked_expression, ct_checked_release
+from "checked_shapes.lsrk" import CtCheckedShape, CtCheckedField, ct_shapes_create, ct_shape_declare, ct_shape_edit, ct_shape_find, ct_shape_field
+from "ternaries.lsrk" import CtTernaryEntry, ct_ternary_create, ct_ternary_visit, ct_ternary_edit, ct_infer_recording_ternaries, ct_ternary_at
+
+pub fn test_ct_handoff() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u32, 11]=fixed_new()
+	var edges: FixedArray[u32, 1]=fixed_new()
+	var f: FixedArray[u32, 7]=fixed_new()
+	var e: FixedArray[u32, 9]=fixed_new()
+	var d: FixedArray[u32, 6]=fixed_new()
+	var fields: FixedArray[u32, 2]=fixed_new()
+	var s: FixedArray[u32, 11]=fixed_new()
+	var b: FixedArray[u32, 4]=fixed_new()
+	var m: FixedArray[u32, 11]=fixed_new()
+	let generation: u32=55
+	if not ct_ty_create(edit types: t.as_mut_slice(), generation:): return false
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let items=empty.as_slice().take(0)
+	let number=ct_ty_intern(edit types: t.as_mut_slice(), edit edges: edges.as_mut_slice(), generation:, tag: 1, first: 9, aux: 1, items:)
+	let string=ct_ty_intern(edit types: t.as_mut_slice(), edit edges: edges.as_mut_slice(), generation:, tag: 1, first: 9, aux: 0, items:)
+	if not ct_checked_create(edit file: f.as_mut_slice(), generation:, authored: 100, expanded: 200, types: 1): return false
+	if not ct_shapes_create(file: f.as_slice(), edit shapes: d.as_mut_slice(), generation:): return false
+	let id=ct_shape_declare(file: f.as_slice(), edit shapes: d.as_mut_slice(), generation:, name: 9)
+	if not ct_shape_edit(file: f.as_slice(), edit shapes: d.as_mut_slice(), edit fields: fields.as_mut_slice(), generation:, shape: id, position: 0, name: 19, ty: string): return false
+	if not ct_scope_create(edit scopes: s.as_mut_slice(), generation:): return false
+	let call=ct_scope_child(edit scopes: s.as_mut_slice(), generation:, parent: 0, kind: 2)
+	if not ct_scope_edit(edit scopes: s.as_mut_slice(), edit bindings: b.as_mut_slice(), generation:, scope: call, position: 0, name: 19, kind: 6, index: 3, ty: number): return false
+	let r=ct_scope_resolve(scopes: s.as_slice(), bindings: b.as_slice(), generation:, scope: call, name: 19)
+	if not ct_ternary_create(edit memo: m.as_mut_slice(), generation:, occurrence: 5, scope: 0): return false
+	let child=ct_ternary_visit(edit memo: m.as_mut_slice(), generation:, parent: 0, occurrence: 6, scope: call)
+	if not ct_ternary_edit(edit memo: m.as_mut_slice(), generation:, slot: child, ty: r.ty): return false
+	if ct_infer_recording_ternaries(edit memo: m.as_mut_slice(), generation:, ty: string)!=2: return false
+	let result=ct_ternary_at(memo: m.as_slice(), generation:, slot: child)
+	let row=CtCheckedExpr(occurrence: result.occurrence, scope: result.scope, ty: result.ty, purity: 1, external: 0, expanded: 806, span: 78, kind: r.kind, index: r.index)
+	if not ct_checked_edit(edit file: f.as_mut_slice(), edit entries: e.as_mut_slice(), generation:, row:): return false
+	if not ct_checked_seal(edit file: f.as_mut_slice(), generation:): return false
+	let lease=ct_checked_find(file: f.as_slice(), generation:)
+	let slot=ct_checked_lookup(file: f.as_slice(), entries: e.as_slice(), generation:, occurrence: 6, scope: call)
+	let x=ct_checked_expression(file: f.as_slice(), entries: e.as_slice(), generation:, slot:)
+	let shape=ct_shape_find(file: f.as_slice(), shapes: d.as_slice(), generation:, name: 9)
+	let field=ct_shape_field(file: f.as_slice(), shapes: d.as_slice(), fields: fields.as_slice(), generation:, shape: shape.shape, position: 0)
+	let have=ct_ty_find(types: t.as_slice(), generation:, ty: x.ty)
+	let want=ct_ty_find(types: t.as_slice(), generation:, ty: field.ty)
+	if lease.file!=100 or lease.expanded!=200 or x.expanded!=806 or x.purity!=1 or x.external!=0 or x.kind!=6 or x.index!=3: return false
+	if field.name!=19 or ct_ty_coercion(have:, want:)!=1: return false
+	return ct_checked_release(edit file: f.as_mut_slice(), generation:)

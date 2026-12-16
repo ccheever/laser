@@ -1,0 +1,43 @@
+from "reader_row.lsrk" import CeRoutesSlot
+from "cache.lsrk" import ce_routes_number
+
+fn ce_routes_slot_key(row: CeRoutesSlot) -> u64:
+	return ce_routes_number(slot: row.slot, generation: row.generation)
+
+@export_abi
+pub fn ce_routes_map_slots(edit rows: Slice[CeRoutesSlot]) -> unit:
+	for i in 0..<rows.len:
+		var row=rows[i]
+		row.position=i+1
+		let key=ce_routes_slot_key(row)
+		var j=i
+		for step in 0..<i:
+			if ce_routes_slot_key(rows[j-1])<=key: break
+			rows[j]=rows[j-1]
+			j-=1
+		rows[j]=row
+
+// An upper bound preserves the last reader position for a duplicate.
+@export_abi
+pub fn ce_routes_slot(rows: Slice[CeRoutesSlot], slot, generation: u32) -> u32:
+	let key=ce_routes_number(slot:, generation:)
+	var lo: u32=0
+	var hi=rows.len
+	for probe in 0..<rows.len:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		if ce_routes_slot_key(rows[mid])<=key: lo=mid+1
+		else: hi=mid
+	if lo==0 or ce_routes_slot_key(rows[lo-1])!=key: return 0
+	return rows[lo-1].position
+
+// Compare the canonical decimal spelling without parsing a permissive
+// integer or allocating a string. Zero has exactly one digit.
+@export_abi
+pub fn ce_routes_top_key(top: u64, text: Slice[u8]) -> bool:
+	if text.len==0 or (text.len>1 and text[0]==48): return false
+	var value=top
+	for i in 0..<text.len:
+		if text[text.len-1-i]!=48+as_u8(value%10): return false
+		value=value/10
+	return value==0

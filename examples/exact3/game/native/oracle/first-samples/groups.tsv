@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+groups.lsrk	13	1	!=	==	refused	40	if producer!=0: return producer
+groups.lsrk	13	1	producer!=0	false	refused	26	if producer!=0: return producer
+groups.lsrk	23	1	<	<=	refused	39	while i<n/2:
+groups.lsrk	27	1	not gn_group_less(bytes:,rows:,a: x,b: ids[j])	false	SURVIVED	20	if not gn_group_less(bytes:,rows:,a: x,b: ids[j]): break
+groups.lsrk	39	1	>	>=	SURVIVED	38	if r.start>r.mid or r.mid>r.end or r.end>bytes.len: return -1
+groups.lsrk	42	1	>	>=	refused	44	while n>0:
+groups.lsrk	86	1	!=	==	refused	42	if keys.len!=n or counts.len!=n: return -1
+groups.lsrk	97	1	used!=0 and keys[used-1]==k	false	refused	39	if used!=0 and keys[used-1]==k:

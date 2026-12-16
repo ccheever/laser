@@ -1,0 +1,40 @@
+from "types.lsrk" import XtcCatalogPage
+
+pub fn xtc_catalog_page_make(domain: u32, channel: u32, target: u32, has_head: u32, head_sequence: u64, head_targets_sha256: u32, min_sequence: u64, max_sequence: u64, issued_at: u64, expires_at: u64, prev_page_sha256: u32, rows: u32) -> XtcCatalogPage:
+	requires domain>=1 and channel>=1 and target>=1 and has_head<=1 and rows>=1
+	return XtcCatalogPage(domain:,channel:,target:,has_head:,head_sequence:,head_targets_sha256:,min_sequence:,max_sequence:,issued_at:,expires_at:,prev_page_sha256:,rows:)
+
+pub record XtcCatalogVerifier:
+	threshold: u32
+	seen: u32
+	valid: u32
+
+pub fn xtc_catalog_verifier_make(threshold: u32, seen: u32, valid: u32) -> XtcCatalogVerifier:
+	requires threshold>=1 and threshold<=8 and seen<=255 and valid<=8
+	return XtcCatalogVerifier(threshold:,seen:,valid:)
+
+// Call after decoding contiguous rows and before exposing the page.
+pub fn xtc_page_ready(row: XtcCatalogPage,count: u32) -> bool:
+	if count==0 or count>64 or row.min_sequence==0 or row.min_sequence>row.max_sequence: return false
+	if row.max_sequence-row.min_sequence!=as_u64(count-1): return false
+	if (row.min_sequence>1)!=(row.prev_page_sha256!=0): return false
+	if row.has_head==0: return row.head_sequence==0 and row.head_targets_sha256==0
+	return row.head_targets_sha256!=0 and row.head_sequence==row.max_sequence
+
+// A role key slot is one-based. Skip unknown keys. A key is a duplicate
+// only after it signed successfully. Check before invoking the verifier.
+pub fn xtc_catalog_request(row: XtcCatalogVerifier,key: u32) -> u32:
+	if key==0: return 0
+	if key>8: return 255
+	if (row.seen&(1<<(key-1)))!=0: return 2
+	return 1
+
+pub fn xtc_catalog_reply(edit row: XtcCatalogVerifier,key: u32,ok: bool) -> bool:
+	if xtc_catalog_request(row:,key:)!=1: return false
+	if ok:
+		row.seen=row.seen|(1<<(key-1))
+		row.valid+=1
+	return true
+
+pub fn xtc_catalog_pass(row: XtcCatalogVerifier) -> bool:
+	return row.valid>=row.threshold

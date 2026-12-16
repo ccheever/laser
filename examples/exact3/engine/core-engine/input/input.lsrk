@@ -1,3 +1,5 @@
+from "../shared/services.lsrk" import ce_receiver_refused
+from "../shared/commands.lsrk" import ce_command_freeze, ce_command_ack
 from "input_records.lsrk" import CeInputEffect
 
 // Event codes follow Event in the native build. NativeEvent and EventKind
@@ -153,7 +155,8 @@ pub fn ce_take_host_commands(selected,flight:bool) -> bool:
 @export_abi
 pub fn ce_take_acknowledged_host_commands(selected,present:bool,session,revision:u64,generation:u32,held,stamp:u64,epoch:u32) -> u32:
 	if not selected: return 0
-	if present and session==held and revision==stamp and generation==epoch: return 3
+	var flight=ce_command_freeze(session:held,generation:epoch,revision:stamp,count:1)
+	if present and ce_command_ack(edit flight:,session:,generation:,revision:)!=0: return 3
 	return 2
 
 @export_abi
@@ -338,15 +341,10 @@ fn ce_input_prefix(prefix,name:Slice[u8],edit dst:Slice[u8]) -> u32:
 
 @export_abi
 pub fn ce_input_refused(revisions:Slice[u64],revision:u64) -> bool:
-	var start:u32=0
-	var end=revisions.len
-	while start<end:
-		let mid=start+((end-start)/2)
-		let current=revisions[mid]
-		if current==revision: return true
-		if current<revision: start=mid+1
-		else: end=mid
-	return false
+	var rows:Arena[u64]=arena_new(0)
+	for i in 0..<revisions.len:
+		if not rows.push(revisions[i]): return true
+	return ce_receiver_refused(edit rows:,revision:)
 
 @export_abi
 pub fn ce_input_haptic(name:Slice[u8]) -> bool:
