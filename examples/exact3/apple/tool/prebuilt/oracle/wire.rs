@@ -15,6 +15,13 @@ fn main(){
         let mut output=vec![0;expected.len()];
         let every=fields[5]=="1";
         let lists=fields[6]=="1";
+        if every {
+            assert_ne!(k::at_prebuilt_registry(true,lists,&data,&mut work,&mut spans,&mut output,&mut dst[..1]).unwrap(),0);
+            let n=output.len();
+            assert_eq!(k::at_prebuilt_registry(true,lists,&data,&mut work,&mut spans,&mut output[..n-1],&mut dst[..2]).unwrap(),u32::MAX-1);
+            assert_eq!(dst[0],expected.len() as u64);
+            assert!(output.iter().all(|b|*b==0));
+        }
         if !every {
             for draws in [false,true]{
                 let status=k::at_prebuilt_for_plan(&data,draws,&mut work,&mut dst).unwrap();

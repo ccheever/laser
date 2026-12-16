@@ -22,3 +22,11 @@ uses only the resident subset. The group's pending inputs include
 Catalogue::compile_resident_in, ReadFiles, DeviceWrapper, product build,
 admission, signing, copying and publication. No other writer's work
 is counted here.
+
+The pack request interpreter also uses the symbols provider. Join
+symbols before prebuilt to expose at_symbols_lossy and at_symbols_map
+once. No declaration change is needed. The ledger writer publishes
+one tag byte followed by the exact JSON or error. Only the JSON
+payload is written. The standalone adapter uses the same provider
+sources. Clock and observation calls return token selections. Their
+integrated argument and source expansion remains with Rust.

@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/dev_host.rs,187,src,partial,1,commit.lsrk dev_host.lsrk,Commit and Xcode parsing plus pack continuation. Host template and manifest still Rust.
-apple/tool/src/build/prebuilt.rs,1005,src,partial,1,recipe.lsrk registry.lsrk identity.lsrk hooks.lsrk stamp.lsrk wire.lsrk,Selection and ordered flags and file hashing. Metadata discovery and product assembly remain in Rust.
-apple/tool/src/build/prebuilt_local.rs,405,src,partial,1,lease.lsrk prepare.lsrk,Builder lease and commit order. Rust retains holder decoding and catalogue and build calls.
-apple/tool/src/build/prebuilt_local_tests.rs,775,test,untouched,0,,Ignored rebuild and corruption case requires the external Apple host.
-apple/tool/src/build/prebuilt_tests.rs,536,test,untouched,0,,Toolchain and SDK cases not replayed.
-apple/tool/tests/resident.rs,33,test,untouched,0,,Ignored release and resident specimen link requires Apple host.
-apple/tool/tests/resident/stages.rs,39,test,replayed,1,oracle/stages.lsrk,All 64 subsets of the six original names include the control and four negative cases.
-apple/tool/tests/resident_sources.rs,203,test,untouched,0,,Resident admission and live simulator cases need publication and devices.
+apple/tool/src/build/dev_host.rs,187,src,partial,1,commit.lsrk dev_host.lsrk manifest.lsrk ledger.lsrk,K drives pack requests and writes both JSON files. Rust still supplies build and copy providers and diagnostic formatting. Complete pack traces are native only.
+apple/tool/src/build/prebuilt.rs,1005,src,partial,1,recipe.lsrk registry.lsrk identity.lsrk hooks.lsrk stamp.lsrk wire.lsrk,K selects recipes and registries and hashes files. Rust retains Cargo graph and configuration discovery and integrated stamp and product assembly.
+apple/tool/src/build/prebuilt_local.rs,405,src,partial,1,lease.lsrk prepare.lsrk,K owns lease and publish decisions. Rust decodes holders and integrates the catalogue and host build. K preparation is tested in isolation.
+apple/tool/src/build/prebuilt_local_tests.rs,775,test,untouched,0,,Linked workspace and lock cases exercise K. The complete build still needs catalogue and product providers.
+apple/tool/src/build/prebuilt_tests.rs,536,test,untouched,0,,Linked SDK and hashing cases exercise K. Admission and recursive copy still run Rust.
+apple/tool/tests/resident.rs,33,test,untouched,0,,Ignored release and development specimen builds need both product paths.
+apple/tool/tests/resident/stages.rs,39,test,replayed,2,oracle/stages.lsrk,All 64 subsets of the six original names include the control and four negative cases. Both sampled stage faults refused.
+apple/tool/tests/resident_sources.rs,203,test,untouched,0,,Source acceptance still uses Rust. Stamping and launches need publication and simulator owners.

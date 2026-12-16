@@ -48,8 +48,8 @@ pub fn test_commit_{i}() -> bool:
 	return {f'buf.as_slice().eq_at(0, b"{ok}")' if ok else 'buf[0]==7'}
 """
     from replay import cases, leases, jobs, stamp
-    import sdk
-    return body+cases(lit)+leases(lit)+jobs(lit)+stamp(lit)+sdk.cases(lit)
+    import sdk, pack, hooks
+    return body+cases(lit)+leases(lit)+jobs(lit)+stamp(lit)+sdk.cases(lit)+pack.cases(lit)+pack.words(lit)+pack.ledgers(lit)+hooks.cases(lit)
 
 def join():
     import join as source
@@ -99,12 +99,42 @@ def main():
             columns_ns=["rust","k","shipping","rust_control"],pairs=rows,output_bytes=40,
             heap_payload_bytes=[0,0,40,0],compiler=pin,rustc=result["rustc"]),indent=2)+"\n")
         return
-    import workspace
+    import workspace, hooks, pack, integration, integration_run, record, wire_sweep, sweep, survey_cases
+    import sdk as sdk_probe
+    assert result['compiler_pin']==env['K_PIN']
+    workspace.reset()
+    result['stock']=integration.suite(w,'exact-apple-tool',['--lib','build::prebuilt::','--','--test-threads=1'],'stock')
+    result['stock_ratchet']=integration.suite(w,'exact-apple-tool',['--lib','--','--exact',
+        'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result'],'stock-ratchet')
     raw=workspace.harvest(w)
     assert raw==Path("oracle/rows.tsv").read_bytes(), "Rust resident vectors changed"
     result["oracle"].update(resident=len(raw.splitlines()),resident_command="cargo test --offline --locked -p exact-apple-tool --lib harvest_prebuilt_cases -- --test-threads=1")
+    for mod,file in [(hooks,'hooks.tsv'),(pack,'pack.jsons'),(sdk_probe,'sdk.tsv')]:
+        observed=mod.read(w) if mod is sdk_probe else mod.harvest(w)
+        assert observed==Path('oracle',file).read_text(),file
+    assert pack.ledger(w)==Path('oracle/ledger.tsv').read_text()
+    result['pack_traces']=dict(command="rustc --edition=2021 pack_trace.rs with Cargo dependencies and libprebuilt.a",passed=pack.trace(w))
+    result['oracle'].update(ledgers=6,sdk=10,hooks=76,manifests=2,
+        additional=['rustc --edition=2021 hooks.rs','rustc --edition=2021 sdk.rs','rustc --edition=2021 pack.rs with Cargo dependencies'])
     result["differential"]=replay()
-    Path("evidence.json").write_text(json.dumps(result,indent=2)+"\n")
+    subprocess.run([sys.executable,'-B','oracle/combined_check.py'],env=kenv,check=True)
+    import combined_check
+    result['joined']=record.joined(json.loads((w/'combined.json').read_text()),combined_check.run_vectors(w))
+    sweep.survey([x for x in Path('order').read_text().splitlines() if x!='wire.lsrk'])
+    wire_sweep.sweep()
+    survey_cases.run()
+    result['mutations']=record.mutations(w)
+    integration.install()
+    result['focused']=integration.focused(w)
+    result['integration']=integration_run.run(w)
+    if platform.system()=='Darwin' and result['focused']['exit']==0:
+        import ignored
+        result['integration']['sdk']=ignored.sdk(w,workspace.tree)
+    assert run(laser,"--version").strip()==pin
+    record.save(result)
+    suites=[result[k] for k in ['stock','stock_ratchet','focused']]+list(result['integration'].values())
+    if any(suite['exit'] for suite in suites) or result['mutations']['unexplained']:
+        raise SystemExit(1)
 
 if __name__=="__main__":
     main()

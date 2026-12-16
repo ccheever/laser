@@ -8,3 +8,5 @@ hooks.lsrk
 dev_host.lsrk
 stamp.lsrk
 wire.lsrk
+manifest.lsrk
+ledger.lsrk

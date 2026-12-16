@@ -22,7 +22,7 @@ def run_vectors(w):
     d=w/'joined'
     shutil.copy('oracle/wire.rs',d)
     cases=[]
-    for r in map(json.loads,open('../selection/oracle/vectors.jsonl')):
+    for r in map(json.loads,open(Path(os.environ.get('PREBUILT_LEAD','..'))/'selection/oracle/vectors.jsonl')):
         if 'wire' not in r: continue
         frame=b''
         if 'sources' in r:

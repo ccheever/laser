@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 from workspace import reset,tool
 
@@ -107,12 +108,6 @@ def install():
 ''')
     p.write_text(s)
     p=tool/'src/build/dev_host.rs'
-    s=body(p.read_text(),'validate_commit','''
-        let mut dst=[0;40];
-        if super::prebuilt::k::at_prebuilt_commit(commit.as_bytes(),&mut dst).unwrap()==0 {
-            return Err(format!("invalid 40-hex commit {commit:?}").into());
-        }
-        Ok(String::from_utf8(dst.to_vec()).unwrap())''')
-    p.write_text(s)
+    shutil.copyfile(here/'dev_host.rs',p)
     p=tool/'src/build/prebuilt.rs'
     p.write_text(p.read_text().replace('mod k {','pub(super) mod k {'))

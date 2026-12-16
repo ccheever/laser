@@ -36,3 +36,10 @@ pub fn test_prebuilt_refuse_short_state() -> bool:
 	var j: FixedArray[u64,6]=fixed_new()
 	if at_prebuilt_lease(edit j: j.as_mut_slice().take_mut(5),action: 0,status: 0,remaining: 0)!=21: return false
 	return at_prebuilt_lease(edit j: j.as_mut_slice(),action: 1,status: 0,remaining: 0)==21
+
+pub fn test_prebuilt_empty_holder() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,22]=fixed_new()
+	if at_prebuilt_holder(pid: 0,process: b"",edit dst: dst.as_mut_slice().take_mut(21))!=-1: return false
+	if at_prebuilt_holder(pid: 0,process: b"",edit dst: dst.as_mut_slice())!=22: return false
+	return dst.as_slice().eq_at(0,b"{\"pid\":0,\"process\":\"\"}")

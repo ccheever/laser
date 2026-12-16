@@ -1,0 +1,32 @@
+// The symbols provider retains ownership of classification. Borrow
+// its job-local rows in key order and emit serde-compatible pretty JSON.
+// The leading tag is 0 for JSON or 1 for a diagnostic. No partial output.
+@export_abi
+pub fn at_prebuilt_ledger(data: Slice[u8], total: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var text: Arena[u8]=arena_new(0)
+	var rows: Arena[AtSymbolsRow]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var message: Arena[u8]=arena_new(0)
+	if not at_symbols_lossy(s: data,edit buf: text): return 0
+	if not at_symbols_map(s: text.as_slice(),total:,budget: 0,edit rows:,edit keys:,edit error: message): return 0
+	var c=AtCiCursor(n: 0,write: false)
+	var digits: FixedArray[u8,20]=fixed_new()
+	for pass in 0..<2:
+		c=AtCiCursor(n: 0,write: pass==1)
+		if message.len>0:
+			at_ci_add(edit c:,edit dst:,s: b"\x01")
+			at_ci_add(edit c:,edit dst:,s: message.as_slice())
+		else:
+			at_ci_add(edit c:,edit dst:,s: b"\x00{")
+			for i in 0..<rows.len:
+				if i>0: at_ci_add(edit c:,edit dst:,s: b",")
+				let row=rows.at(i)
+				at_ci_add(edit c:,edit dst:,s: b"\n  \"")
+				at_prebuilt_json(text: keys.as_slice().tail(row.entry.name).take(row.length),edit c:,edit dst:)
+				at_ci_add(edit c:,edit dst:,s: b"\": ")
+				let size=base_padded(x: row.entry.bytes,hex: false,upper: false,width: 0,at: 0,edit dst: digits.as_mut_slice())
+				at_ci_add(edit c:,edit dst:,s: digits.as_slice().take(as_u32(size)))
+			at_ci_add(edit c:,edit dst:,s: b"\n}")
+		if c.n>as_u64(dst.len): return -as_i64(c.n)
+	return as_i64(c.n)

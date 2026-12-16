@@ -1,5 +1,5 @@
 // AtJob prefix followed by previous, previous declared, output held,
-// kind and elapsed plan credit. Values are child completion payloads.
+// kind and one reserved word. Values are child completion payloads.
 // 1 parent, 2 check new app, 3 read manifest, 4 compile, 5 recheck
 // replacement, 6 patterns, 7 admit, 8 claim output, 9 select kind,
 // 10..14 canvas announce/mkdir/prepare/link/identity, 15 binary hash,

@@ -1,15 +1,19 @@
 from pathlib import Path
 import shutil, os, subprocess
 root=Path.cwd()
-tree=Path(os.environ['CARGO_TARGET_DIR']).resolve().parent/'reference'
+tree=Path(os.environ['TMPDIR']).resolve()/'rust-tree'
 source=Path(os.environ.get('RUST_TREE','')).resolve()
 tool=tree/'apple/tool'
 def reset():
     assert (source/'apple/tool/src/build/prebuilt.rs').exists() and source!=tree
+    if tree.is_dir() and not (tree/'.prebuilt-copy').exists(): raise RuntimeError('unexpected scratch tree')
     if not tree.is_dir():
         shutil.copytree(source,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+        (tree/'.prebuilt-copy').write_text(os.environ['EXACT3_PIN'])
+    assert (tree/'.prebuilt-copy').read_text()==os.environ['EXACT3_PIN']
     if not (tree/'.git').exists():
         subprocess.run(['git','init','-q'],cwd=tree,check=True)
+        subprocess.run(['git','add','-f','apple/images'],cwd=tree,check=True)
     for name in ['prebuilt.rs','dev_host.rs','prebuilt_local.rs']:
         dst=tool/'src/build'/name
         shutil.copyfile(source/'apple/tool/src/build'/name,dst)

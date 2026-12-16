@@ -87,7 +87,7 @@ pub fn at_prebuilt_xcode(data: Slice[u8], edit dst: Slice[u8]) -> i64:
 // failure the ledger may already be visible. Do not roll it back.
 // 1 simulator preparation, 2 device build, 3 parent, 4 validate,
 // 5 exists, 6 remove bundle, 7 copy, 8 signature exists, 9 strip,
-// 10..17 four is-file/remove pairs, 18 read Hello, 19 digest,
+// 10..17 four is-file/remove pairs, 18 read Hello, 19 byte count,
 // 20 read link map, 21 compute ledger, 22 write ledger, 23 version,
 // 24 SDK build, 25 Xcode, 26 serialize manifest, 27 write manifest.
 // 28 done, 29 misuse. Value carries predicate or manifest path handle.
@@ -134,3 +134,34 @@ pub fn at_pack_dev_sim(edit j: Slice[u64], generation, sequence: u64, step, erro
 pub fn at_pack_dev_device(edit j: Slice[u64], generation, sequence: u64, step, error, value: u32, cancel: bool) -> u32:
 	facets no_gc, fuel
 	return at_prebuilt_pack(sim: false,edit j:,generation:,sequence:,step:,error:,value:,cancel:)
+
+// Paths and command arguments for the request interpreter. The host
+// supplies only the output root, prepared bundle and link map parent.
+@export_abi
+pub fn at_prebuilt_pack_word(sim: bool, index: u32, edit dst: Slice[u8]) -> i64:
+	if index==0:
+		if sim: return at_ci_copy(b"apple/dev-sim/Hello.app", edit dst:)
+		return at_ci_copy(b"apple/dev-device/Hello.app", edit dst:)
+	if index==1:
+		if sim: return at_ci_copy(b"apple/dev-sim/ledger.json", edit dst:)
+		return at_ci_copy(b"apple/dev-device/ledger.json", edit dst:)
+	if index==2: return at_ci_copy(b"apple/manifest.json", edit dst:)
+	if index==3: return at_ci_copy(b"Hello.app", edit dst:)
+	if index==4: return at_ci_copy(b"link.map", edit dst:)
+	if index==5: return at_ci_copy(b"Hello", edit dst:)
+	if index==6: return at_ci_copy(b"_CodeSignature", edit dst:)
+	if index==7: return at_ci_copy(b"hello.plan", edit dst:)
+	if index==8: return at_ci_copy(b"hello.sites", edit dst:)
+	if index==9: return at_ci_copy(b"hello.selections", edit dst:)
+	if index==10: return at_ci_copy(b"vectors.bin", edit dst:)
+	if index==11:
+		if sim: return at_ci_copy(b"iphonesimulator", edit dst:)
+		return at_ci_copy(b"iphoneos", edit dst:)
+	if index==12: return at_ci_copy(b"xcrun", edit dst:)
+	if index==13: return at_ci_copy(b"--sdk", edit dst:)
+	if index==14: return at_ci_copy(b"--show-sdk-version", edit dst:)
+	if index==15: return at_ci_copy(b"--show-sdk-build-version", edit dst:)
+	if index==16: return at_ci_copy(b"xcodebuild", edit dst:)
+	if index==17: return at_ci_copy(b"-version", edit dst:)
+	if index==18: return at_ci_copy(b"dev-device bundle has no parent directory", edit dst:)
+	return 0

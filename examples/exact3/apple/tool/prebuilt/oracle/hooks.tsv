@@ -1,0 +1,76 @@
+observe	true	status-a	target/status-observer	-D|STATUS_OBSERVATION	checkout/apple/tool/tests/accessibility/Tree.swift|checkout/apple/tool/tests/accessibility/InertWitness.swift	.
+observe	true	status-a	target/status-observer/test	-D|STATUS_OBSERVATION	checkout/apple/tool/tests/accessibility/Tree.swift|checkout/apple/tool/tests/accessibility/InertWitness.swift	.
+observe	true	status-a	target//./status-observer/test	-D|STATUS_OBSERVATION	checkout/apple/tool/tests/accessibility/Tree.swift|checkout/apple/tool/tests/accessibility/InertWitness.swift	.
+observe	true	status-a	target/status-observers			.
+observe	true	status-a	target			.
+observe	true	status-a	test/status-observer			.
+observe	true	inert-a	target/status-observer	-D|STATUS_OBSERVATION	checkout/apple/tool/tests/accessibility/Tree.swift|checkout/apple/tool/tests/accessibility/InertWitness.swift	.
+observe	true	inert-a	target/status-observer/test	-D|STATUS_OBSERVATION	checkout/apple/tool/tests/accessibility/Tree.swift|checkout/apple/tool/tests/accessibility/InertWitness.swift	.
+observe	true	inert-a	target//./status-observer/test	-D|STATUS_OBSERVATION	checkout/apple/tool/tests/accessibility/Tree.swift|checkout/apple/tool/tests/accessibility/InertWitness.swift	.
+observe	true	inert-a	target/status-observers			.
+observe	true	inert-a	target			.
+observe	true	inert-a	test/status-observer			.
+observe	true	closed-status-ok	target/status-observer	-D|STATUS_OBSERVATION	checkout/apple/tool/tests/accessibility/Tree.swift|checkout/apple/tool/tests/accessibility/InertWitness.swift	.
+observe	true	closed-status-ok	target/status-observer/test	-D|STATUS_OBSERVATION	checkout/apple/tool/tests/accessibility/Tree.swift|checkout/apple/tool/tests/accessibility/InertWitness.swift	.
+observe	true	closed-status-ok	target//./status-observer/test	-D|STATUS_OBSERVATION	checkout/apple/tool/tests/accessibility/Tree.swift|checkout/apple/tool/tests/accessibility/InertWitness.swift	.
+observe	true	closed-status-ok	target/status-observers			.
+observe	true	closed-status-ok	target			.
+observe	true	closed-status-ok	test/status-observer			.
+observe	true	inert-release-post-removed	target/status-observer	-D|STATUS_OBSERVATION|-D|STATUS_POST_OMITTED	checkout/apple/tool/tests/accessibility/Tree.swift|checkout/apple/tool/tests/accessibility/InertWitness.swift	.
+observe	true	inert-release-post-removed	target/status-observer/test	-D|STATUS_OBSERVATION|-D|STATUS_POST_OMITTED	checkout/apple/tool/tests/accessibility/Tree.swift|checkout/apple/tool/tests/accessibility/InertWitness.swift	.
+observe	true	inert-release-post-removed	target//./status-observer/test	-D|STATUS_OBSERVATION|-D|STATUS_POST_OMITTED	checkout/apple/tool/tests/accessibility/Tree.swift|checkout/apple/tool/tests/accessibility/InertWitness.swift	.
+observe	true	inert-release-post-removed	target/status-observers			.
+observe	true	inert-release-post-removed	target			.
+observe	true	inert-release-post-removed	test/status-observer			.
+observe	true	status	target/status-observer			.
+observe	true	status	target/status-observer/test			.
+observe	true	status	target//./status-observer/test			.
+observe	true	status	target/status-observers			.
+observe	true	status	target			.
+observe	true	status	test/status-observer			.
+observe	true	other	target/status-observer			.
+observe	true	other	target/status-observer/test			.
+observe	true	other	target//./status-observer/test			.
+observe	true	other	target/status-observers			.
+observe	true	other	target			.
+observe	true	other	test/status-observer			.
+observe	false	status-a	target/status-observer			.
+observe	false	status-a	target/status-observer/test			.
+observe	false	status-a	target//./status-observer/test			.
+observe	false	status-a	target/status-observers			.
+observe	false	status-a	target			.
+observe	false	status-a	test/status-observer			.
+observe	false	inert-a	target/status-observer			.
+observe	false	inert-a	target/status-observer/test			.
+observe	false	inert-a	target//./status-observer/test			.
+observe	false	inert-a	target/status-observers			.
+observe	false	inert-a	target			.
+observe	false	inert-a	test/status-observer			.
+observe	false	closed-status-ok	target/status-observer			.
+observe	false	closed-status-ok	target/status-observer/test			.
+observe	false	closed-status-ok	target//./status-observer/test			.
+observe	false	closed-status-ok	target/status-observers			.
+observe	false	closed-status-ok	target			.
+observe	false	closed-status-ok	test/status-observer			.
+observe	false	inert-release-post-removed	target/status-observer			.
+observe	false	inert-release-post-removed	target/status-observer/test			.
+observe	false	inert-release-post-removed	target//./status-observer/test			.
+observe	false	inert-release-post-removed	target/status-observers			.
+observe	false	inert-release-post-removed	target			.
+observe	false	inert-release-post-removed	test/status-observer			.
+observe	false	status	target/status-observer			.
+observe	false	status	target/status-observer/test			.
+observe	false	status	target//./status-observer/test			.
+observe	false	status	target/status-observers			.
+observe	false	status	target			.
+observe	false	status	test/status-observer			.
+observe	false	other	target/status-observer			.
+observe	false	other	target/status-observer/test			.
+observe	false	other	target//./status-observer/test			.
+observe	false	other	target/status-observers			.
+observe	false	other	target			.
+observe	false	other	test/status-observer			.
+clock	true	true	reuse	--sdk|sim|clang|-target|triple|-isysroot|sdk|-Oz|-c|checkout/apple/swift/Clock.c|-I|checkout/apple/include		.
+clock	true	false	reuse	--sdk|sim|clang|-target|triple|-isysroot|sdk|-Oz|-c|checkout/apple/swift/Clock.c|-I|checkout/apple/include	output/Clock.o	.
+clock	false	true	xcrun	--sdk|sim|clang|-target|triple|-isysroot|sdk|-Oz|-c|checkout/apple/swift/Clock.c|-I|checkout/apple/include|-o|output/Clock.o		.
+clock	false	false	xcrun	--sdk|sim|clang|-target|triple|-isysroot|sdk|-Oz|-c|checkout/apple/swift/Clock.c|-I|checkout/apple/include|-o|output/Clock.o	output/Clock.o	.
