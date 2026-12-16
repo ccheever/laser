@@ -1,4 +1,4 @@
-from "toml/reader.lsrk" import base_toml_get, base_toml_sorted
+from "007/toml/reader.lsrk" import base_toml_get, base_toml_sorted
 
 fn at_ci_table(events: Slice[u32], at: u32) -> bool:
 	return at!=0 and events[at]>=1 and events[at]<=4
