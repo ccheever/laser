@@ -1,0 +1,294 @@
+from "driver.lsrk" import ts_manifest, ts_exports
+fn test_manifest0()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,424]=fixed_new()
+  let text=b"ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccesbuild0.28.2aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  var cuts:FixedArray[u32,8]=fixed_new()
+  cuts[0]=0
+  cuts[1]=64
+  cuts[2]=71
+  cuts[3]=77
+  cuts[4]=141
+  cuts[5]=141
+  cuts[6]=141
+  cuts[7]=141
+  var sizes:FixedArray[u64,2]=fixed_new()
+  sizes[1]=0xffffffffffffffff
+  if ts_manifest(text:,cuts:cuts.as_slice(),sizes:sizes.as_slice().take(0),exports:0,ranged:false,start:0,end:199,intl:false,checker:false,edit dst:dst.as_mut_slice().take_mut(423))!= -1: return false
+  if ts_manifest(text:,cuts:cuts.as_slice(),sizes:sizes.as_slice().take(0),exports:0,ranged:false,start:0,end:199,intl:false,checker:false,edit dst:dst.as_mut_slice())!=424: return false
+  return dst.as_slice().eq_at(0,b"{\x0a  \x22format_version\x22: 1,\x0a  \x22ecmascript_edition\x22: \x22es2020\x22,\x0a  \x22exports\x22: [],\x0a  \x22export_range\x22: null,\x0a  \x22modules\x22: [],\x0a  \x22uses_intl\x22: false,\x0a  \x22bundle_sha256\x22: \x22cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\x22,\x0a  \x22tools\x22: {\x0a    \x22bundler\x22: {\x0a      \x22name\x22: \x22esbuild\x22,\x0a      \x22version\x22: \x220.28.2\x22,\x0a      \x22sha256\x22: \x22aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\x22\x0a    },\x0a    \x22checker\x22: null\x0a  }\x0a}\x0a")
+fn test_manifest1()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,607]=fixed_new()
+  let text=b"ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccesbuild0.28.2aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatsc7.0.2bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbNODE_ENVKEY"
+  var cuts:FixedArray[u32,10]=fixed_new()
+  cuts[0]=0
+  cuts[1]=64
+  cuts[2]=71
+  cuts[3]=77
+  cuts[4]=141
+  cuts[5]=144
+  cuts[6]=149
+  cuts[7]=213
+  cuts[8]=221
+  cuts[9]=224
+  var sizes:FixedArray[u64,2]=fixed_new()
+  sizes[1]=0xffffffffffffffff
+  if ts_manifest(text:,cuts:cuts.as_slice(),sizes:sizes.as_slice().take(0),exports:0,ranged:false,start:0,end:199,intl:false,checker:true,edit dst:dst.as_mut_slice().take_mut(606))!= -1: return false
+  if ts_manifest(text:,cuts:cuts.as_slice(),sizes:sizes.as_slice().take(0),exports:0,ranged:false,start:0,end:199,intl:false,checker:true,edit dst:dst.as_mut_slice())!=607: return false
+  return dst.as_slice().eq_at(0,b"{\x0a  \x22format_version\x22: 1,\x0a  \x22ecmascript_edition\x22: \x22es2020\x22,\x0a  \x22exports\x22: [],\x0a  \x22export_range\x22: null,\x0a  \x22modules\x22: [],\x0a  \x22uses_intl\x22: false,\x0a  \x22defined_env\x22: [\x0a    \x22NODE_ENV\x22,\x0a    \x22KEY\x22\x0a  ],\x0a  \x22bundle_sha256\x22: \x22cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\x22,\x0a  \x22tools\x22: {\x0a    \x22bundler\x22: {\x0a      \x22name\x22: \x22esbuild\x22,\x0a      \x22version\x22: \x220.28.2\x22,\x0a      \x22sha256\x22: \x22aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\x22\x0a    },\x0a    \x22checker\x22: {\x0a      \x22name\x22: \x22tsc\x22,\x0a      \x22version\x22: \x227.0.2\x22,\x0a      \x22sha256\x22: \x22bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\x22\x0a    }\x0a  }\x0a}\x0a")
+fn test_manifest2()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,698]=fixed_new()
+  let text=b"ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccesbuild0.28.2aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaapp.tsappnode_modules/pkg/\x00node_modules/pkgNODE_ENVKEY"
+  var cuts:FixedArray[u32,14]=fixed_new()
+  cuts[0]=0
+  cuts[1]=64
+  cuts[2]=71
+  cuts[3]=77
+  cuts[4]=141
+  cuts[5]=141
+  cuts[6]=141
+  cuts[7]=141
+  cuts[8]=147
+  cuts[9]=150
+  cuts[10]=168
+  cuts[11]=184
+  cuts[12]=192
+  cuts[13]=195
+  var sizes:FixedArray[u64,2]=fixed_new()
+  sizes[1]=0xffffffffffffffff
+  if ts_manifest(text:,cuts:cuts.as_slice(),sizes:sizes.as_slice().take(2),exports:0,ranged:false,start:0,end:199,intl:true,checker:false,edit dst:dst.as_mut_slice().take_mut(697))!= -1: return false
+  if ts_manifest(text:,cuts:cuts.as_slice(),sizes:sizes.as_slice().take(2),exports:0,ranged:false,start:0,end:199,intl:true,checker:false,edit dst:dst.as_mut_slice())!=698: return false
+  return dst.as_slice().eq_at(0,b"{\x0a  \x22format_version\x22: 1,\x0a  \x22ecmascript_edition\x22: \x22es2020\x22,\x0a  \x22exports\x22: [],\x0a  \x22export_range\x22: null,\x0a  \x22modules\x22: [\x0a    {\x0a      \x22path\x22: \x22app.ts\x22,\x0a      \x22origin\x22: \x22app\x22,\x0a      \x22bytes_in_output\x22: 0\x0a    },\x0a    {\x0a      \x22path\x22: \x22node_modules/pkg/\x5cu0000\x22,\x0a      \x22origin\x22: \x22node_modules/pkg\x22,\x0a      \x22bytes_in_output\x22: 18446744073709551615\x0a    }\x0a  ],\x0a  \x22uses_intl\x22: true,\x0a  \x22defined_env\x22: [\x0a    \x22NODE_ENV\x22,\x0a    \x22KEY\x22\x0a  ],\x0a  \x22bundle_sha256\x22: \x22cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\x22,\x0a  \x22tools\x22: {\x0a    \x22bundler\x22: {\x0a      \x22name\x22: \x22esbuild\x22,\x0a      \x22version\x22: \x220.28.2\x22,\x0a      \x22sha256\x22: \x22aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\x22\x0a    },\x0a    \x22checker\x22: null\x0a  }\x0a}\x0a")
+fn test_manifest3()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,831]=fixed_new()
+  let text=b"ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccesbuild0.28.2aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatsc7.0.2bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbapp.tsappnode_modules/pkg/\x00node_modules/pkgNODE_ENVKEY"
+  var cuts:FixedArray[u32,14]=fixed_new()
+  cuts[0]=0
+  cuts[1]=64
+  cuts[2]=71
+  cuts[3]=77
+  cuts[4]=141
+  cuts[5]=144
+  cuts[6]=149
+  cuts[7]=213
+  cuts[8]=219
+  cuts[9]=222
+  cuts[10]=240
+  cuts[11]=256
+  cuts[12]=264
+  cuts[13]=267
+  var sizes:FixedArray[u64,2]=fixed_new()
+  sizes[1]=0xffffffffffffffff
+  if ts_manifest(text:,cuts:cuts.as_slice(),sizes:sizes.as_slice().take(2),exports:0,ranged:false,start:0,end:199,intl:true,checker:true,edit dst:dst.as_mut_slice().take_mut(830))!= -1: return false
+  if ts_manifest(text:,cuts:cuts.as_slice(),sizes:sizes.as_slice().take(2),exports:0,ranged:false,start:0,end:199,intl:true,checker:true,edit dst:dst.as_mut_slice())!=831: return false
+  return dst.as_slice().eq_at(0,b"{\x0a  \x22format_version\x22: 1,\x0a  \x22ecmascript_edition\x22: \x22es2020\x22,\x0a  \x22exports\x22: [],\x0a  \x22export_range\x22: null,\x0a  \x22modules\x22: [\x0a    {\x0a      \x22path\x22: \x22app.ts\x22,\x0a      \x22origin\x22: \x22app\x22,\x0a      \x22bytes_in_output\x22: 0\x0a    },\x0a    {\x0a      \x22path\x22: \x22node_modules/pkg/\x5cu0000\x22,\x0a      \x22origin\x22: \x22node_modules/pkg\x22,\x0a      \x22bytes_in_output\x22: 18446744073709551615\x0a    }\x0a  ],\x0a  \x22uses_intl\x22: true,\x0a  \x22defined_env\x22: [\x0a    \x22NODE_ENV\x22,\x0a    \x22KEY\x22\x0a  ],\x0a  \x22bundle_sha256\x22: \x22cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\x22,\x0a  \x22tools\x22: {\x0a    \x22bundler\x22: {\x0a      \x22name\x22: \x22esbuild\x22,\x0a      \x22version\x22: \x220.28.2\x22,\x0a      \x22sha256\x22: \x22aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\x22\x0a    },\x0a    \x22checker\x22: {\x0a      \x22name\x22: \x22tsc\x22,\x0a      \x22version\x22: \x227.0.2\x22,\x0a      \x22sha256\x22: \x22bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\x22\x0a    }\x0a  }\x0a}\x0a")
+fn test_manifest4()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,543]=fixed_new()
+  let text=b"ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccesbuild0.28.2aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAcaf\xc3\xa9a\x0a\x22NODE_ENVKEY"
+  var cuts:FixedArray[u32,13]=fixed_new()
+  cuts[0]=0
+  cuts[1]=64
+  cuts[2]=71
+  cuts[3]=77
+  cuts[4]=141
+  cuts[5]=141
+  cuts[6]=141
+  cuts[7]=141
+  cuts[8]=142
+  cuts[9]=147
+  cuts[10]=150
+  cuts[11]=158
+  cuts[12]=161
+  var sizes:FixedArray[u64,2]=fixed_new()
+  sizes[1]=0xffffffffffffffff
+  if ts_manifest(text:,cuts:cuts.as_slice(),sizes:sizes.as_slice().take(0),exports:3,ranged:true,start:0,end:199,intl:false,checker:false,edit dst:dst.as_mut_slice().take_mut(542))!= -1: return false
+  if ts_manifest(text:,cuts:cuts.as_slice(),sizes:sizes.as_slice().take(0),exports:3,ranged:true,start:0,end:199,intl:false,checker:false,edit dst:dst.as_mut_slice())!=543: return false
+  return dst.as_slice().eq_at(0,b"{\x0a  \x22format_version\x22: 1,\x0a  \x22ecmascript_edition\x22: \x22es2020\x22,\x0a  \x22exports\x22: [\x0a    \x22A\x22,\x0a    \x22caf\xc3\xa9\x22,\x0a    \x22a\x5cn\x5c\x22\x22\x0a  ],\x0a  \x22export_range\x22: {\x0a    \x22start\x22: 0,\x0a    \x22end\x22: 199\x0a  },\x0a  \x22modules\x22: [],\x0a  \x22uses_intl\x22: false,\x0a  \x22defined_env\x22: [\x0a    \x22NODE_ENV\x22,\x0a    \x22KEY\x22\x0a  ],\x0a  \x22bundle_sha256\x22: \x22cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\x22,\x0a  \x22tools\x22: {\x0a    \x22bundler\x22: {\x0a      \x22name\x22: \x22esbuild\x22,\x0a      \x22version\x22: \x220.28.2\x22,\x0a      \x22sha256\x22: \x22aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\x22\x0a    },\x0a    \x22checker\x22: null\x0a  }\x0a}\x0a")
+fn test_manifest5()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,676]=fixed_new()
+  let text=b"ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccesbuild0.28.2aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatsc7.0.2bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbAcaf\xc3\xa9a\x0a\x22NODE_ENVKEY"
+  var cuts:FixedArray[u32,13]=fixed_new()
+  cuts[0]=0
+  cuts[1]=64
+  cuts[2]=71
+  cuts[3]=77
+  cuts[4]=141
+  cuts[5]=144
+  cuts[6]=149
+  cuts[7]=213
+  cuts[8]=214
+  cuts[9]=219
+  cuts[10]=222
+  cuts[11]=230
+  cuts[12]=233
+  var sizes:FixedArray[u64,2]=fixed_new()
+  sizes[1]=0xffffffffffffffff
+  if ts_manifest(text:,cuts:cuts.as_slice(),sizes:sizes.as_slice().take(0),exports:3,ranged:true,start:0,end:199,intl:false,checker:true,edit dst:dst.as_mut_slice().take_mut(675))!= -1: return false
+  if ts_manifest(text:,cuts:cuts.as_slice(),sizes:sizes.as_slice().take(0),exports:3,ranged:true,start:0,end:199,intl:false,checker:true,edit dst:dst.as_mut_slice())!=676: return false
+  return dst.as_slice().eq_at(0,b"{\x0a  \x22format_version\x22: 1,\x0a  \x22ecmascript_edition\x22: \x22es2020\x22,\x0a  \x22exports\x22: [\x0a    \x22A\x22,\x0a    \x22caf\xc3\xa9\x22,\x0a    \x22a\x5cn\x5c\x22\x22\x0a  ],\x0a  \x22export_range\x22: {\x0a    \x22start\x22: 0,\x0a    \x22end\x22: 199\x0a  },\x0a  \x22modules\x22: [],\x0a  \x22uses_intl\x22: false,\x0a  \x22defined_env\x22: [\x0a    \x22NODE_ENV\x22,\x0a    \x22KEY\x22\x0a  ],\x0a  \x22bundle_sha256\x22: \x22cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\x22,\x0a  \x22tools\x22: {\x0a    \x22bundler\x22: {\x0a      \x22name\x22: \x22esbuild\x22,\x0a      \x22version\x22: \x220.28.2\x22,\x0a      \x22sha256\x22: \x22aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\x22\x0a    },\x0a    \x22checker\x22: {\x0a      \x22name\x22: \x22tsc\x22,\x0a      \x22version\x22: \x227.0.2\x22,\x0a      \x22sha256\x22: \x22bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\x22\x0a    }\x0a  }\x0a}\x0a")
+fn test_manifest6()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,767]=fixed_new()
+  let text=b"ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccesbuild0.28.2aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaAcaf\xc3\xa9a\x0a\x22app.tsappnode_modules/pkg/\x00node_modules/pkgNODE_ENVKEY"
+  var cuts:FixedArray[u32,17]=fixed_new()
+  cuts[0]=0
+  cuts[1]=64
+  cuts[2]=71
+  cuts[3]=77
+  cuts[4]=141
+  cuts[5]=141
+  cuts[6]=141
+  cuts[7]=141
+  cuts[8]=142
+  cuts[9]=147
+  cuts[10]=150
+  cuts[11]=156
+  cuts[12]=159
+  cuts[13]=177
+  cuts[14]=193
+  cuts[15]=201
+  cuts[16]=204
+  var sizes:FixedArray[u64,2]=fixed_new()
+  sizes[1]=0xffffffffffffffff
+  if ts_manifest(text:,cuts:cuts.as_slice(),sizes:sizes.as_slice().take(2),exports:3,ranged:true,start:0,end:199,intl:true,checker:false,edit dst:dst.as_mut_slice().take_mut(766))!= -1: return false
+  if ts_manifest(text:,cuts:cuts.as_slice(),sizes:sizes.as_slice().take(2),exports:3,ranged:true,start:0,end:199,intl:true,checker:false,edit dst:dst.as_mut_slice())!=767: return false
+  return dst.as_slice().eq_at(0,b"{\x0a  \x22format_version\x22: 1,\x0a  \x22ecmascript_edition\x22: \x22es2020\x22,\x0a  \x22exports\x22: [\x0a    \x22A\x22,\x0a    \x22caf\xc3\xa9\x22,\x0a    \x22a\x5cn\x5c\x22\x22\x0a  ],\x0a  \x22export_range\x22: {\x0a    \x22start\x22: 0,\x0a    \x22end\x22: 199\x0a  },\x0a  \x22modules\x22: [\x0a    {\x0a      \x22path\x22: \x22app.ts\x22,\x0a      \x22origin\x22: \x22app\x22,\x0a      \x22bytes_in_output\x22: 0\x0a    },\x0a    {\x0a      \x22path\x22: \x22node_modules/pkg/\x5cu0000\x22,\x0a      \x22origin\x22: \x22node_modules/pkg\x22,\x0a      \x22bytes_in_output\x22: 18446744073709551615\x0a    }\x0a  ],\x0a  \x22uses_intl\x22: true,\x0a  \x22defined_env\x22: [\x0a    \x22NODE_ENV\x22,\x0a    \x22KEY\x22\x0a  ],\x0a  \x22bundle_sha256\x22: \x22cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\x22,\x0a  \x22tools\x22: {\x0a    \x22bundler\x22: {\x0a      \x22name\x22: \x22esbuild\x22,\x0a      \x22version\x22: \x220.28.2\x22,\x0a      \x22sha256\x22: \x22aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\x22\x0a    },\x0a    \x22checker\x22: null\x0a  }\x0a}\x0a")
+fn test_manifest7()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,900]=fixed_new()
+  let text=b"ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccesbuild0.28.2aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaatsc7.0.2bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbAcaf\xc3\xa9a\x0a\x22app.tsappnode_modules/pkg/\x00node_modules/pkgNODE_ENVKEY"
+  var cuts:FixedArray[u32,17]=fixed_new()
+  cuts[0]=0
+  cuts[1]=64
+  cuts[2]=71
+  cuts[3]=77
+  cuts[4]=141
+  cuts[5]=144
+  cuts[6]=149
+  cuts[7]=213
+  cuts[8]=214
+  cuts[9]=219
+  cuts[10]=222
+  cuts[11]=228
+  cuts[12]=231
+  cuts[13]=249
+  cuts[14]=265
+  cuts[15]=273
+  cuts[16]=276
+  var sizes:FixedArray[u64,2]=fixed_new()
+  sizes[1]=0xffffffffffffffff
+  if ts_manifest(text:,cuts:cuts.as_slice(),sizes:sizes.as_slice().take(2),exports:3,ranged:true,start:0,end:199,intl:true,checker:true,edit dst:dst.as_mut_slice().take_mut(899))!= -1: return false
+  if ts_manifest(text:,cuts:cuts.as_slice(),sizes:sizes.as_slice().take(2),exports:3,ranged:true,start:0,end:199,intl:true,checker:true,edit dst:dst.as_mut_slice())!=900: return false
+  return dst.as_slice().eq_at(0,b"{\x0a  \x22format_version\x22: 1,\x0a  \x22ecmascript_edition\x22: \x22es2020\x22,\x0a  \x22exports\x22: [\x0a    \x22A\x22,\x0a    \x22caf\xc3\xa9\x22,\x0a    \x22a\x5cn\x5c\x22\x22\x0a  ],\x0a  \x22export_range\x22: {\x0a    \x22start\x22: 0,\x0a    \x22end\x22: 199\x0a  },\x0a  \x22modules\x22: [\x0a    {\x0a      \x22path\x22: \x22app.ts\x22,\x0a      \x22origin\x22: \x22app\x22,\x0a      \x22bytes_in_output\x22: 0\x0a    },\x0a    {\x0a      \x22path\x22: \x22node_modules/pkg/\x5cu0000\x22,\x0a      \x22origin\x22: \x22node_modules/pkg\x22,\x0a      \x22bytes_in_output\x22: 18446744073709551615\x0a    }\x0a  ],\x0a  \x22uses_intl\x22: true,\x0a  \x22defined_env\x22: [\x0a    \x22NODE_ENV\x22,\x0a    \x22KEY\x22\x0a  ],\x0a  \x22bundle_sha256\x22: \x22cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\x22,\x0a  \x22tools\x22: {\x0a    \x22bundler\x22: {\x0a      \x22name\x22: \x22esbuild\x22,\x0a      \x22version\x22: \x220.28.2\x22,\x0a      \x22sha256\x22: \x22aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\x22\x0a    },\x0a    \x22checker\x22: {\x0a      \x22name\x22: \x22tsc\x22,\x0a      \x22version\x22: \x227.0.2\x22,\x0a      \x22sha256\x22: \x22bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\x22\x0a    }\x0a  }\x0a}\x0a")
+fn test_export_set0()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,1]=fixed_new()
+  let text=b""
+  var cuts:FixedArray[u32,1]=fixed_new()
+  cuts[0]=0
+  var order:FixedArray[u32,1]=fixed_new()
+  if ts_exports(text:,cuts:cuts.as_slice(),split:0,edit order:order.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+  return dst.as_slice().eq_at(0,b"")
+fn test_export_set1()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,1]=fixed_new()
+  let text=b"aaa"
+  var cuts:FixedArray[u32,4]=fixed_new()
+  cuts[0]=0
+  cuts[1]=1
+  cuts[2]=2
+  cuts[3]=3
+  var order:FixedArray[u32,4]=fixed_new()
+  if ts_exports(text:,cuts:cuts.as_slice(),split:2,edit order:order.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+  return dst.as_slice().eq_at(0,b"")
+fn test_export_set2()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,120]=fixed_new()
+  let text=b"ba\xc3\xa9bcd"
+  var cuts:FixedArray[u32,7]=fixed_new()
+  cuts[0]=0
+  cuts[1]=1
+  cuts[2]=2
+  cuts[3]=4
+  cuts[4]=5
+  cuts[5]=6
+  cuts[6]=7
+  var order:FixedArray[u32,7]=fixed_new()
+  if ts_exports(text:,cuts:cuts.as_slice(),split:4,edit order:order.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(119))!= -1: return false
+  if ts_exports(text:,cuts:cuts.as_slice(),split:4,edit order:order.as_mut_slice(),edit dst:dst.as_mut_slice())!=120: return false
+  return dst.as_slice().eq_at(0,b"app.ts missing required export(s): a, b, \xc3\xa9 (export a matching function from app.ts for each declared Contract resource)")
+fn test_export_set3()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,177]=fixed_new()
+  let text=b"xxfoobarfoo"
+  var cuts:FixedArray[u32,6]=fixed_new()
+  cuts[0]=0
+  cuts[1]=1
+  cuts[2]=2
+  cuts[3]=5
+  cuts[4]=8
+  cuts[5]=11
+  var order:FixedArray[u32,6]=fixed_new()
+  if ts_exports(text:,cuts:cuts.as_slice(),split:1,edit order:order.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(176))!= -1: return false
+  if ts_exports(text:,cuts:cuts.as_slice(),split:1,edit order:order.as_mut_slice(),edit dst:dst.as_mut_slice())!=177: return false
+  return dst.as_slice().eq_at(0,b"app.ts exports undeclared export(s): bar, foo (remove `export` from internal helpers not declared as a Contract `resource`, or declare matching `resource` calls in app.contract)")
+fn test_export_set4()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,1]=fixed_new()
+  let text=b"aa__exactLocalPump__exactLocalPumpa"
+  var cuts:FixedArray[u32,6]=fixed_new()
+  cuts[0]=0
+  cuts[1]=1
+  cuts[2]=2
+  cuts[3]=18
+  cuts[4]=34
+  cuts[5]=35
+  var order:FixedArray[u32,6]=fixed_new()
+  if ts_exports(text:,cuts:cuts.as_slice(),split:3,edit order:order.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+  return dst.as_slice().eq_at(0,b"")
+fn test_export_set5()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,128]=fixed_new()
+  let text=b"__exactLocalPump"
+  var cuts:FixedArray[u32,2]=fixed_new()
+  cuts[0]=0
+  cuts[1]=16
+  var order:FixedArray[u32,2]=fixed_new()
+  if ts_exports(text:,cuts:cuts.as_slice(),split:1,edit order:order.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(127))!= -1: return false
+  if ts_exports(text:,cuts:cuts.as_slice(),split:1,edit order:order.as_mut_slice(),edit dst:dst.as_mut_slice())!=128: return false
+  return dst.as_slice().eq_at(0,b"app.ts missing required export(s): __exactLocalPump (export a matching function from app.ts for each declared Contract resource)")
+fn test_export_set6()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,112]=fixed_new()
+  let text=b"xx"
+  var cuts:FixedArray[u32,4]=fixed_new()
+  cuts[0]=0
+  cuts[1]=0
+  cuts[2]=1
+  cuts[3]=2
+  var order:FixedArray[u32,4]=fixed_new()
+  if ts_exports(text:,cuts:cuts.as_slice(),split:2,edit order:order.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(111))!= -1: return false
+  if ts_exports(text:,cuts:cuts.as_slice(),split:2,edit order:order.as_mut_slice(),edit dst:dst.as_mut_slice())!=112: return false
+  return dst.as_slice().eq_at(0,b"app.ts missing required export(s):  (export a matching function from app.ts for each declared Contract resource)")
+fn test_export_set7()->bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,113]=fixed_new()
+  let text=b"zbczaba"
+  var cuts:FixedArray[u32,8]=fixed_new()
+  cuts[0]=0
+  cuts[1]=1
+  cuts[2]=2
+  cuts[3]=3
+  cuts[4]=4
+  cuts[5]=5
+  cuts[6]=6
+  cuts[7]=7
+  var order:FixedArray[u32,8]=fixed_new()
+  if ts_exports(text:,cuts:cuts.as_slice(),split:3,edit order:order.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(112))!= -1: return false
+  if ts_exports(text:,cuts:cuts.as_slice(),split:3,edit order:order.as_mut_slice(),edit dst:dst.as_mut_slice())!=113: return false
+  return dst.as_slice().eq_at(0,b"app.ts missing required export(s): c (export a matching function from app.ts for each declared Contract resource)")

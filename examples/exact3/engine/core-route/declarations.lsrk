@@ -65,7 +65,7 @@ fn cr_routes(p: Slice[u32], patterns: bool, edit a: Slice[u32]) -> u32:
   for i in 0..<count:
     let r=p[35]+9*i
     if patterns and (p[r+4]!=0 or loc_is(a: p, s: p[r+6], b: b"@static")): continue
-    let row=loc_alloc(edit a:, n: 14)
+    let row=loc_alloc(edit a:, n: 15)
     let defs=cr_defs(p:, index: i, edit a:)
     let parts=loc_pattern_parts(edit a:, s: p[r+1])
     if loc_failed(a): return 0
@@ -80,7 +80,8 @@ fn cr_routes(p: Slice[u32], patterns: bool, edit a: Slice[u32]) -> u32:
       let tab=loc_lit(edit a:, b: b"T")
       a[row+11]=tab
     if p[r+4]!=0:
-      let nf=loc_lit(edit a:, b: b"N")
+      var nf=loc_lit(edit a:, b: b"N")
+      if (p[r+3]&1)!=0: nf=loc_lit(edit a:, b: b"B")
       a[row+11]=nf
     a[row+12]=cr_policy(p:, index: i)
     let pages=p[r+5]
@@ -97,6 +98,8 @@ fn cr_routes(p: Slice[u32], patterns: bool, edit a: Slice[u32]) -> u32:
         let _=loc_push(edit a:, xs: domains, k: p[r], v: xs)
       else: a[prev+2]=xs
       a[9]=1
+    // Location numbers each row by its position in the table list.
+    a[row+14]=loc_count(a:, xs: rows)
     let _=loc_push(edit a:, xs: rows, k: p[r], v: row)
   if domains!=0:
     var e=loc_head(a:, xs: rows)

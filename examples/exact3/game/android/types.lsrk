@@ -1,9 +1,9 @@
-record GaPressure:
+pub record GaPressure:
 	memory: u32
 	thermal: u32
 	api: u32
 
-record GaFacts:
+pub record GaFacts:
 	status: u32
 	x: f32
 	y: f32
@@ -13,7 +13,7 @@ record GaFacts:
 	bottom: f32
 	left: f32
 
-record GaAudio:
+pub record GaAudio:
 	reconnects: u64
 	failures: u64
 	backoff: u32
@@ -25,12 +25,12 @@ record GaAudio:
 	disabled: bool
 	request: u32
 
-record GaSeq:
+pub record GaSeq:
 	mount: u64
 	serial: u64
 	valid: bool
 
-record GaSave:
+pub record GaSave:
 	request: u32
 	mode: u32
 	error: u32
@@ -39,11 +39,11 @@ record GaSave:
 	local: GaSeq
 	reservation: u64
 
-record GaPicture:
+pub record GaPicture:
 	id: u64
 	kind: u32
 
-record GaInput:
+pub record GaInput:
 	n: u32
 	touches: u32
 	keys: u32
@@ -63,7 +63,7 @@ record GaInput:
 	gain: u64
 	wall: u64
 
-record GaEvent:
+pub record GaEvent:
 	time: u64
 	wall: u64
 	tag: u32
@@ -73,32 +73,32 @@ record GaEvent:
 	x: f32
 	y: f32
 
-record GaSample:
+pub record GaSample:
 	time: u64
 	id: i32
 	x: f32
 	y: f32
 
-record GaPoint:
+pub record GaPoint:
 	x: f64
 	y: f64
 	origin: f64
 	ratio: f64
 	view: u32
 
-record GaRing:
+pub record GaRing:
 	capacity: u64
 	slot: u64
 	lost: u64
 	overwrite: bool
 
-record GaTicks:
+pub record GaTicks:
 	count: u32
 	start: u32
 	end: u32
 	status: u32
 
-record GaBake:
+pub record GaBake:
 	mode: u32
 	game: u32
 	path: u32
@@ -106,10 +106,54 @@ record GaBake:
 	next: u32
 	error: u32
 
-record GaCarrier:
+pub record GaCarrier:
 	next: u64
 	saves: u64
 	dropped: u64
 	posted: u32
 	stopped: bool
 	destroyed: bool
+
+pub record GaNotice:
+	op: u32
+	item: GaEvent
+	scale: f32
+	top: f32
+	right: f32
+	bottom: f32
+	left: f32
+
+pub record GaQueue:
+	first: u32
+	end: u32
+
+pub record GaDispatch:
+	output: GaQueue
+	retry: GaQueue
+	registered: u32
+
+pub record GaContact:
+	code: u64
+	next: u32
+
+pub record GaReading:
+	index: u64
+	elapsed: u64
+	extra: u64
+	present: u32
+
+pub record GaHistory:
+	wrapped: bool
+	written: u64
+	capacity: u64
+
+pub record GaOutputs:
+	start: u32
+	count: u32
+	dropped: u64
+
+pub record GaTarget:
+	op: u32
+	id: u32
+	width: u32
+	height: u32

@@ -1,0 +1,90 @@
+// The root of a type can be reached through interleaved option and
+// list wrappers. Remember the first byte range so the original spelling
+// can be borrowed by the caller, including empty and Unicode names.
+fn cli_pkg_bare(edit d: Slice[u64], b: Slice[u8], id: u32) -> CliBare:
+	facets fuel
+	var lo=cli_m_at(d:, id:)
+	var hi=lo+cli_m_len(d:, id:)
+	var many: u32=0
+	while true:
+		lo=cli_pkg_left(s: b, lo:, hi:)
+		hi=cli_pkg_right(s: b, lo:, hi:)
+		if hi-lo>=8 and b.eq_at(lo,b"option<") and b[hi-1]==62:
+			lo+=7
+			hi-=1
+		else if hi-lo>=2 and b.eq_at(hi-2,b"[]"):
+			hi-=2
+			many=1
+		else: break
+	let named=cli_m_string(edit d:, at: lo, n: hi-lo)
+	return CliBare(named:, many:)
+
+// A definition is visited at most once in one search. A recursive
+// shape may have a bytes field after the edge back to its own name.
+fn cli_carries_bytes(edit d: Slice[u64], b: Slice[u8], spec, shapes: u32) -> bool:
+	facets fuel
+	let pending=cli_m_list(edit d:)
+	let visited=cli_m_list(edit d:)
+	cli_m_push(edit d:, id: pending, value: spec)
+	while d[3]==0 and cli_m_len(d:, id: pending)>0:
+		let value=cli_m_pop(edit d:, id: pending)
+		var ty=cli_pkg_as(d:, id: value, tag: 0)
+		if ty==CLI_M_NONE: ty=cli_pkg_field(d:, b:, obj: value, key: b"type", tag: 0)
+		if ty==CLI_M_NONE: continue
+		let bare=cli_pkg_bare(edit d:, b:, id: ty)
+		if cli_m_is(d:, b:, id: bare.named, word: b"bytes"): return true
+		if cli_m_has(d:, b:, items: visited, name: bare.named): continue
+		let fields=cli_m_keyed(d:, b:, obj: shapes, key: bare.named)
+		if cli_m_tag(d:, id: fields)!=3: continue
+		cli_m_push(edit d:, id: visited, value: bare.named)
+		let n=cli_m_len(d:, id: fields)
+		for j in 0..<n:
+			let pair=cli_m_get(d:, id: fields, i: n-1-j)
+			cli_m_push(edit d:, id: pending, value: cli_m_get(d:, id: pair, i: 1))
+	return false
+
+fn cli_shape_names(edit d: Slice[u64], edit b: Slice[u8], options, shapes: u32) -> u32:
+	facets fuel
+	let result=cli_m_list(edit d:)
+	for i in 0..<cli_m_len(d:, id: options):
+		let pair=cli_m_get(d:, id: options, i:)
+		let option=cli_m_get(d:, id: pair, i: 0)
+		let ty=cli_m_get(d:, id: pair, i: 1)
+		if cli_m_tag(d:, id: ty)!=0: continue
+		let bare=cli_pkg_bare(edit d:, b:, id: ty)
+		if cli_m_is(d:, b:, id: bare.named, word: b"shape-name"):
+			cli_m_push(edit d:, id: result, value: option)
+			continue
+		let fields=cli_m_keyed(d:, b:, obj: shapes, key: bare.named)
+		if cli_m_tag(d:, id: fields)!=3: continue
+		for j in 0..<cli_m_len(d:, id: fields):
+			let field=cli_m_get(d:, id: fields, i: j)
+			let of=cli_m_get(d:, id: field, i: 1)
+			if cli_m_tag(d:, id: of)!=0: continue
+			let atom=cli_pkg_bare(edit d:, b:, id: of)
+			if not cli_m_is(d:, b:, id: atom.named, word: b"shape-name"): continue
+			let start=cli_m_mark(d:)
+			cli_m_copy(edit d:, edit b:, id: option)
+			if bare.many==1: cli_m_put(edit d:, edit b:, word: b"[]")
+			cli_m_put(edit d:, edit b:, word: b".")
+			cli_m_copy(edit d:, edit b:, id: cli_m_get(d:, id: field, i: 0))
+			let path=cli_m_finish(edit d:, start:)
+			cli_m_push(edit d:, id: result, value: path)
+	return result
+
+// Field-bearing call options use the same path conversion and type
+// validation as ordinary shape fields. The span lease is slot zero.
+fn cli_call_fields(edit d: Slice[u64], edit b: Slice[u8], obj: u32) -> u32:
+	facets fuel
+	let fields=cli_m_list(edit d:)
+	for j in 0..<cli_m_len(d:, id: obj):
+		let pair=cli_m_get(d:, id: obj, i: j)
+		let key=cli_m_get(d:, id: pair, i: 0)
+		let spec=cli_m_get(d:, id: pair, i: 1)
+		let text=cli_shape_type(edit d:, edit b:, shape: CLI_M_NONE, key:, spec:, keyed: false)
+		if text==CLI_M_NONE or d[3]!=0: return CLI_M_NONE
+		let ty=cli_pkg_type(edit d:, edit b:, id: text, span: 0)
+		if ty==CLI_M_NONE or d[3]!=0: return CLI_M_NONE
+		let field=cli_m_three(edit d:, kind: 37, tag: 0, a: key, c: ty, e: 0)
+		cli_m_push(edit d:, id: fields, value: field)
+	return fields

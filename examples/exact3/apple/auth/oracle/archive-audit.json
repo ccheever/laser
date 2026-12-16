@@ -1,11 +1,30 @@
 {
-  "source_commit": "d9bd0c42a8b3ac79e46ac4b7d9c8c28e4fba419a",
+  "source_commit": "cf931b50c532d949f3954bbd9e85a81487946f47",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "archive_command": "git archive HEAD | tar -x -C \"$checkout\"",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "archive_paths": [
+    "examples/exact3/apple/auth",
+    "examples/exact3/base/snapshot/001/text.lsrk",
+    "examples/exact3/base/snapshot/002/text.lsrk",
+    "examples/exact3/base/snapshot/003/text.lsrk",
+    "examples/exact3/base/snapshot/004/text.lsrk",
+    "examples/exact3/base/snapshot/005/text.lsrk",
+    "examples/exact3/base/snapshot/006/text.lsrk",
+    "examples/exact3/base/snapshot/007/text.lsrk",
+    "examples/exact3/grants/codec.lsrk",
+    "examples/exact3/grants/local.lsrk",
+    "examples/exact3/grants/origin.lsrk",
+    "examples/exact3/grants/sha256.lsrk",
+    "examples/exact3/grants/text.lsrk",
+    "examples/exact3/grants/types.lsrk",
+    "examples/exact3/grants/ucd.lsrk",
+    "examples/exact3/grants/unicode.lsrk",
+    "examples/exact3/grants/vocabulary.lsrk",
+    "examples/exact3/auth/oauth/config.lsrk",
+    "examples/exact3/secrets/lib.lsrk"
+  ],
   "checks": [
-    "./check.sh",
-    "env -u RUST_TREE ./check.sh k"
+    "./check.sh"
   ],
   "inventory": {
     "includes": [
@@ -14,17 +33,25 @@
       "mtime_ns",
       "file SHA256 or symlink destination"
     ],
-    "entries": 47964,
-    "before_sha256": "3356ae0549f794d4dee4fc0f15424a822f53baa716a75cab0d4902f645b6ae11",
-    "after_sha256": "3356ae0549f794d4dee4fc0f15424a822f53baa716a75cab0d4902f645b6ae11",
+    "entries": 78,
+    "before_sha256": "0930b20e4c535bd69791a65829163a4ee777f81888b96f211ae9724e15dc9b8f",
+    "after_sha256": "0930b20e4c535bd69791a65829163a4ee777f81888b96f211ae9724e15dc9b8f",
     "changes": 0
   },
   "k_only": {
-    "source_sha256": "f29c824609ab0ee7b243ea2eefae5f07655c9e03549e92be924d074de8d9fefb",
+    "source_sha256": "161beda1c304f7b04b40dc810a80f12614931f7aa703f4d191c27cacf2cfd98b",
     "bytes": {
-      "aa.wasm": 392574,
-      "libaa.a": 383976
-    }
+      "aa.wasm": 392850,
+      "libaa.a": 384832
+    },
+    "check": "env -u RUST_TREE ./check.sh k",
+    "source_commit": "eedc31112f71b2c43fbe4a4bb34f5b835f55d6f4",
+    "archive_entries": 75,
+    "archive_changes": 0
   },
-  "focused_keychain_rerun_commit": "51a2b9d45b93500207f1a94d26dc251cdff41141"
+  "separate_stream_check": {
+    "source": "oracle/inputs/stream.rs",
+    "sha256": "c4f63d228419c219b8e98e5b529e7165e514ccfda1c82cd5898b12b5e6a59d40",
+    "output": "4294967305 bytes in 65537 loans"
+  }
 }

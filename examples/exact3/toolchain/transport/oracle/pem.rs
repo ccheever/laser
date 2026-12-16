@@ -2,7 +2,7 @@ use super::{driver, json};
 include!("pem_reference.rs");
 pub fn compare(raw: &[u8], emit: bool) -> bool {
     let stock = decode_pem(raw);
-    let k = driver::certificates(raw);
+    let k = driver::certificates(raw).map(|v| v.iter().map(<[u8]>::to_vec).collect::<Vec<_>>());
     assert_eq!(stock, k, "PEM {raw:?}");
     if emit {
         println!(

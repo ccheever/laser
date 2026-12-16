@@ -19,3 +19,5 @@ base/world_chance.lsrk	26	0	1	Every clock branch sets draw before it is read. In
 delivery/cursor.lsrk	17	19	20	Operation 20 always returns in the preceding branch. Both guards reject exactly the remaining operations above 20.
 delivery/pending.lsrk	68	>	>=	At equality fill requests exactly the existing length. The next loop sets every one of these slots to GC_DELIVERY_NONE before any probe or read.
 delivery/pending.lsrk	139	present	true	When has_source is false the source fields are never hashed, compared or encoded. Read and install use canonical bytes where those two words are absent.
+delivery/registered.lsrk	53	e.kind==1	true	Non-number events in these three records have shapes 11, 12, 14 or 15, so none enter the U64 or U32 branches. The only non-number leaf is text whose bits field is zero already.
+delivery/registered.lsrk	103	s.code!=0	false	The writer accepts only the three pinned valid shapes. Its 768 words cover the largest declaration (12 + 8 times 79 bytes). Registration cannot fail on this path.

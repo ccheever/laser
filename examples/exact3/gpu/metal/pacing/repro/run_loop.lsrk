@@ -1,0 +1,1 @@
+extern fn gm_pacing_run_loop(ns: u64) -> unit

@@ -1,0 +1,21 @@
+@export_abi
+pub fn tt_east_asian_width(cp: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if not tt_is_scalar(cp): return TT_INVALID
+	let tag=tt_raw_width(cp)
+	return as_u32(TT_WIDTH_VALUES[tag])
+
+@export_abi
+pub fn tt_unicode_version_byte(i: u32) -> u32:
+	facets no_gc
+	if i>=TT_UNICODE_VERSION.len: return TT_INVALID
+	return as_u32(TT_UNICODE_VERSION[i])
+
+@export_abi
+pub fn tt_line_break_class(cp: u32) -> u32:
+	facets no_gc
+	certify no_alloc
+	if not tt_is_scalar(cp): return TT_INVALID
+	let tag=tt_raw_line_break(cp)
+	return as_u32(TT_LINE_BREAK_VALUES[tag])

@@ -21,17 +21,20 @@ def sequence(r):
         tag=6 if op==1 else (8 if event==3 else 7)
         yield event,raw,tag,err.encode()
 
-def space(data,tag,want):
-    return 3*len(data) if tag==8 else len(want)
-
 def test_lines(i,r,literal):
     lines=[f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel"]
     if "fetch_calls" in r:
         seq=list(sequence(r))
-        n=max(space(data,tag,want) for _,data,tag,want in seq)
+        n=max(len(want) for _,data,tag,want in seq)
         lines.extend(["\tvar state: FixedArray[u32, 2]=fixed_new()",f"\tvar buf: FixedArray[u8, {n+1}]=fixed_new()",f"\tbuf[{n}]=67"])
         for event,data,tag,want in seq:
-            lines.append(f"\tif at_selection_canvas_fetch(event: {event}, payload: {literal(data.hex())}, edit state: state.as_mut_slice(), edit dst: buf.as_mut_slice())!={tag}: return false")
+            if tag==8 and want:
+                lines.extend([f"\tvar short: FixedArray[u8, {len(want)}]=fixed_new()",
+                              "\tshort[0]=88",
+                              f"\tif at_selection_canvas_fetch(event: {event}, payload: {literal(data.hex())}, edit state: state.as_mut_slice(), edit dst: short.as_mut_slice().take_mut({len(want)-1}))!={-2-len(want)}: return false",
+                              "\tif state[0]!=3 or state[1]!=9 or short[0]!=88: return false"])
+            capacity=f".take_mut({len(want)})" if tag==8 else ""
+            lines.append(f"\tif at_selection_canvas_fetch(event: {event}, payload: {literal(data.hex())}, edit state: state.as_mut_slice(), edit dst: buf.as_mut_slice(){capacity})!={tag}: return false")
             lines.append(f"\tif state[0]!={tag or 5} or state[1]!={len(want)}: return false")
             if want:
                 lines.append(f"\tif base_compare(a: buf.as_slice().take({len(want)}), b: {literal(want.hex())})!=0: return false")
@@ -78,7 +81,7 @@ def comparison(r):
             if raw:lines.append(f"stops[0]=1;stops[1]=0;if(laser_at_selection_canvas({args},(LaserMutSliceU8){{msg,0}},&end)||end!=-1)return 1;")
         return lines+["}"]
     seq=list(sequence(r))
-    n=max(space(data,tag,want) for _,data,tag,want in seq)
+    n=max(len(want) for _,data,tag,want in seq)
     lines=["{",f"uint32_t state[3]={{0,0,75}};uint8_t buf[{n+1}];"]
     def call(event,data,tag,cap,words=2):
         lines.append(f"buf[{cap}]=67;if(laser_at_selection_canvas_fetch({event},(LaserSliceU8){{(const uint8_t*){c_bytes(data)},{len(data)}}},"
@@ -87,7 +90,7 @@ def comparison(r):
     call(1,b"",-2,0)
     before=0
     for event,data,tag,want in seq:
-        cap=space(data,tag,want)
+        cap=len(want)
         if before:
             call(0,b"",-2,0)
             call(4,b"",-2,0)

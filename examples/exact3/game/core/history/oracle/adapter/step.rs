@@ -4,11 +4,11 @@
         #[cfg(not(debug_assertions))]
         let backlog: Option<u64> = None;
         let r = k::gc_history_steps(n, self.is_paused(), backlog.is_some(), backlog.unwrap_or(0)).unwrap();
-        assert!(!r.full, "attempt to add with overflow");
         #[cfg(debug_assertions)]
         if let Some(b) = &mut self.pause_backlog {
             *b = r.deferred;
         }
+        assert!(!r.full, "attempt to add with overflow");
         r.steps
     }
 

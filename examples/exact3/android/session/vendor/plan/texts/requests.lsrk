@@ -1,0 +1,36 @@
+// The same scalar exports run in the native job and in the const adapter.
+// A record request addresses immutable caller slots. 0 ends, 1 requests
+// the marker, 2 the surface, 3 a zero byte and 4+i field i. The caller
+// completes each copy with its length. All ones means measure or refuse.
+const PLAN_TEXTS_UNSIZED: u64=0xffffffffffffffff
+
+@export_abi
+pub fn plan_texts_request(pc, count, at, limit: u64) -> u64:
+	// The final completion must have a representable program counter.
+	if count>0x7ffffffffffffffd: return PLAN_TEXTS_UNSIZED
+	if pc==0: return 1
+	if pc==1: return 2
+	if pc>count*2+3:
+		if at!=limit and limit!=PLAN_TEXTS_UNSIZED: return PLAN_TEXTS_UNSIZED
+		return 0
+	if pc%2==0 or pc==count*2+3: return 3
+	return (pc-3)/2+4
+
+@export_abi
+pub fn plan_texts_advance(at, n, limit: u64) -> u64:
+	if at>limit or n>limit-at: return PLAN_TEXTS_UNSIZED
+	return at+n
+
+// The category word occupies [start,end) in PLAN_TEXTS_WORDS.
+// Pack start above end so the returned descriptor holds no static loan.
+const PLAN_TEXTS_WORDS: Slice[u8]=b"zeroonetwofewmanyother"
+
+@export_abi
+pub fn plan_texts_category_span(category: u64) -> u64:
+	if category==0: return 4
+	if category==1: return (4<<32)+7
+	if category==2: return (7<<32)+10
+	if category==3: return (10<<32)+13
+	if category==4: return (13<<32)+17
+	if category==5: return (17<<32)+22
+	return 0

@@ -1,0 +1,15 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "file": "requests.lsrk",
+  "sha256": "ea23c44cdbec6bee1bd42a24498d3a851389d6d793f5986ed891c018cd8cb4e8",
+  "replay": "afa5417ff5b41bdfac59207583a0bd78238f891b1e87958d512fe630da055da1",
+  "limit": 3,
+  "exit": 0,
+  "summary": "kmutate: requests.lsrk: 116 possible faults, trying 3; unchanged copy passed in 47 s\nkmutate: requests.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "rows": [
+    "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+    "requests.lsrk\t10\t1\tmode==0\ttrue\trefused\t35\tif mode==0:",
+    "requests.lsrk\t21\t1\tkey==1\ttrue\trefused\t31\tif key==1: n=num_bytes(edit dst:, pos: n, s: b\"Cargo.toml\")",
+    "requests.lsrk\t39\t1\tkey==19\ttrue\trefused\t32\tif key==19: n=num_bytes(edit dst:, pos: n, s: b\"Caltrain clockless type-check passed\")"
+  ]
+}

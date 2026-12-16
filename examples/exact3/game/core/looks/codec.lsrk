@@ -1,0 +1,55 @@
+// Fixed-width Data leaves and one-dimensional arrays. The type witness
+// comes from the registered implementation, never inferred from bytes.
+fn gc_looks_wire(edit graph: GdsGraph, edit words: Slice[u64], tag: u32, array: bool, n: u32) -> bool:
+	if tag>10: return false
+	var wire: FixedArray[u8, 6]=fixed_new()
+	if array:
+		wire[0]=13
+		for i in 0..<4:
+			wire[1+i]=as_u8(n>>(8*i))
+		wire[5]=as_u8(tag)
+	else:
+		if n!=1: return false
+		wire[0]=as_u8(tag)
+	let s=gds_shape_decode(edit graph:, edit words:, src: wire.as_slice())
+	return s.code==0
+
+// The caller discards the detached output on failure.
+@export_abi
+pub fn gc_looks_encode(tag: u32, array: bool, src: Slice[u64], edit dst: Slice[u8]) -> bool:
+	var words: FixedArray[u64, 64]=fixed_new()
+	var graph=gds_graph()
+	if not gc_looks_wire(edit graph:, edit words: words.as_mut_slice(), tag:, array:, n: src.len): return false
+	var stack: FixedArray[u32, 4]=fixed_new()
+	var w=gds_write_begin(graph:, words: words.as_slice(), shape: 0, start: 0)
+	if array:
+		if not gds_write_open(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: src.len): return false
+	for i in 0..<src.len:
+		if not gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: src[i]): return false
+	if array:
+		if not gds_write_close(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice()): return false
+	return w.pos==dst.len
+
+// Return the reader position and one of success, short input, invalid
+// bool, trailing bytes, or invalid layout. Discard failed output.
+@export_abi
+pub fn gc_looks_decode(tag: u32, array: bool, src: Slice[u8], edit dst: Slice[u64]) -> u64:
+	var graph=gds_graph()
+	var words: FixedArray[u64, 64]=fixed_new()
+	if not gc_looks_wire(edit graph:, edit words: words.as_mut_slice(), tag:, array:, n: dst.len): return 4
+	var stack: FixedArray[u32, 4]=fixed_new()
+	var c=gds_read_begin(graph:, words: words.as_slice(), shape: 0, start: 0)
+	if array:
+		let start=gds_read_next(graph:, words: words.as_slice(), edit c:, src:, edit stack: stack.as_mut_slice())
+		if start.kind!=3 or start.len!=dst.len: return 4
+	for i in 0..<dst.len:
+		let e=gds_read_next(graph:, words: words.as_slice(), edit c:, src:, edit stack: stack.as_mut_slice())
+		if e.kind!=1: return (as_u64(c.at)<<32)|as_u64(c.code)
+		dst[i]=e.bits
+	if array:
+		let close=gds_read_next(graph:, words: words.as_slice(), edit c:, src:, edit stack: stack.as_mut_slice())
+		if close.kind!=4: return 4
+	let end=gds_read_next(graph:, words: words.as_slice(), edit c:, src:, edit stack: stack.as_mut_slice())
+	if end.kind!=0: return 4
+	if c.pos!=src.len: return (as_u64(c.pos)<<32)|3
+	return 0

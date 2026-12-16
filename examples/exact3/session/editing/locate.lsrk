@@ -1,0 +1,142 @@
+// One graph capture is immutable from the initial revision check
+// through candidate publication. A stale held place refuses before
+// any source is parsed. The graph supplies the public file names.
+@export_abi
+pub fn ses_edit_read_file(held: bool, selected, name: Slice[u8], utf8, parsed: bool) -> i64:
+	facets fuel
+	if not utf8: return -2
+	if not parsed: return -3
+	if not held: return 1
+	if base_compare(a: selected,b: name)==0: return 2
+	return 3
+
+// Words 0..3 hold expected start/end and the mapped range. A missing
+// file, missing map entry or absent revision has no matching site.
+@export_abi
+pub fn ses_edit_mapped_site(file, mapped, revision, current: Slice[u8], bounds: Slice[u32], caller: bool) -> bool:
+	facets fuel
+	if bounds.len!=4 or bounds[0]!=bounds[2] or bounds[1]!=bounds[3]: return false
+	if base_compare(a: file,b: mapped)!=0: return false
+	return not caller or base_compare(a: revision,b: current)==0
+
+// First check the app boundary. An authored attribute requires a
+// compiled binding even if its expression looks like a literal.
+// These are the same preorder rows as the proof remover. Only
+// elements can force compilation at this stage.
+@export_abi
+pub fn ses_edit_admit(root, path, names, property: Slice[u8], nodes, head, attrs: Slice[u32], compiled: bool) -> i64:
+	facets fuel
+	let shared=ses_edit_common(root:,path:)
+	if as_u32(shared>>32)<root.len:
+		let next=ses_component(path: root,cursor: as_u32(shared>>32))
+		if as_u32(next)!=as_u32(next>>32): return -9
+	if compiled: return 11
+	if nodes.len%8!=0 or head.len!=4 or attrs.len%3!=0: return -10
+	for i in 0..<nodes.len/8:
+		let row=nodes.tail(i*8)
+		if row[4]!=1 or not ses_edit_span_equal(row:,head:): continue
+		if row[6]>attrs.len/3 or row[7]>attrs.len/3-row[6]: return -10
+		for j in 0..<row[7]:
+			let a=3*(row[6]+j)
+			if attrs[a]==0: continue
+			let start=attrs[a+1]
+			let n=attrs[a+2]
+			if start>names.len or n>names.len-start: return -10
+			if n==property.len and names.eq_at(start,property): return 10
+	return 11
+
+// Request operands come from one held place, component and caller.
+// The fourth cell is the presence of a held revision. Counts follow,
+// then compiled, implicit component and selected declaration flags.
+// Only admission of a mapped argument can return 12. Otherwise 9
+// selects the local declaration and 13 selects the explicit literal.
+@export_abi
+pub fn ses_edit_locate(op: u32, row: Slice[u32], revision, current: Slice[u8], present, reply: bool, components: Slice[u8], edit index: Slice[u32]) -> i64:
+	facets fuel
+	if row.len!=9 or index.len<1 or op>8: return -10
+	let held=row[0]!=0
+	if op==0:
+		if held and row[3]!=0 and (not present or base_compare(a: revision,b: current)!=0): return -1
+		return 1
+	if op==1 and row[1]==0 and row[5]!=0 and row[4]<=1: return 2
+	if op==2 and row[4]<=1:
+		if components.len!=row[5]: return -10
+		for i in 0..<components.len:
+			if components[i]!=0:
+				index[0]=i
+				return -4
+	if op<=2 and not held: return 3
+	if row[1]!=0 or row[7]!=0:
+		if op<=3 and row[6]==0: return 4
+		if op<=4 and row[2]!=0: return 5
+		if op==5 and not reply: return -5
+		if op<=5 and held: return 6
+		if op==6 and not reply: return -6
+		if op<=6: return 7
+		if op==7:
+			if reply: return 12
+			return 8
+		if row[8]==0: return -7
+	if row[8]!=0: return 9
+	if held: return -8
+	return 13
+
+// The position pair denotes a held byte range for -8 and a mapped
+// line and column for -9. The optional argument spelling belongs to
+// the component use, independently of its declaration.
+@export_abi
+pub fn ses_edit_location_text(code: i64, file, id, detail: Slice[u8], argument: bool, first, end: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if code== -1 or code== -2 or code== -3:
+		n=ses_edit_copy(s: file,at: 0,edit dst:)
+		if code== -1:
+			n=ses_edit_copy(s: b" changed since the selection was read; reopen the page before editing.",at: n,edit dst:)
+		else if code== -2:
+			n=ses_edit_copy(s: b" is not UTF-8",at: n,edit dst:)
+		else:
+			n=ses_edit_copy(s: b": ",at: n,edit dst:)
+			n=ses_edit_copy(s: detail,at: n,edit dst:)
+	else if code== -4 or code== -9:
+		n=ses_edit_copy(s: b"testId ",at: 0,edit dst:)
+		if n>dst.len: return -1
+		let quoted=ks_debug_str(edit dst:,pos: as_u64(n),value: id)
+		if quoted>as_u64(dst.len): return -1
+		n=as_u32(quoted)
+		if code== -4:
+			n=ses_edit_copy(s: b" could come from ",at: n,edit dst:)
+			if argument:
+				n=ses_edit_copy(s: b"computed component argument `",at: n,edit dst:)
+				n=ses_edit_copy(s: detail,at: n,edit dst:)
+				n=ses_edit_copy(s: b"`",at: n,edit dst:)
+			else:
+				n=ses_edit_copy(s: b"the component's computed testId",at: n,edit dst:)
+			n=ses_edit_copy(s: b". Edit the argument in Contract or give this use a unique literal test id.",at: n,edit dst:)
+		else:
+			n=ses_edit_copy(s: b" is declared outside this app at ",at: n,edit dst:)
+			n=ses_edit_copy(s: file,at: n,edit dst:)
+			n=ses_edit_copy(s: b":",at: n,edit dst:)
+			n=ses_edit_decimal(value: first,at: n,edit dst:)
+			n=ses_edit_copy(s: b":",at: n,edit dst:)
+			n=ses_edit_decimal(value: end,at: n,edit dst:)
+			n=ses_edit_copy(s: b". Edit it in its owning app.",at: n,edit dst:)
+	else if code== -5 or code== -6:
+		if code== -5:
+			n=ses_edit_copy(s: b"The selected caller",at: 0,edit dst:)
+		else:
+			n=ses_edit_copy(s: b"The selected declaration",at: 0,edit dst:)
+		n=ses_edit_copy(s: b" changed. Select the mounted node again.",at: n,edit dst:)
+	else if code== -7:
+		n=ses_edit_copy(s: b"The shared node has no authored declaration. Reopen the app before editing.",at: 0,edit dst:)
+	else if code== -8:
+		n=ses_edit_copy(s: b"The selected range ",at: 0,edit dst:)
+		n=ses_edit_copy(s: file,at: n,edit dst:)
+		n=ses_edit_copy(s: b":",at: n,edit dst:)
+		n=ses_edit_decimal(value: first,at: n,edit dst:)
+		n=ses_edit_copy(s: b"..",at: n,edit dst:)
+		n=ses_edit_decimal(value: end,at: n,edit dst:)
+		n=ses_edit_copy(s: b" has no authored element. Select the mounted node again.",at: n,edit dst:)
+	else:
+		return -2
+	if n==4294967295: return -1
+	return as_i64(n)

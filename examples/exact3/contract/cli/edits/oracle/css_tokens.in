@@ -1,0 +1,17 @@
+pub fn test_cli_css_names() -> bool:
+  var dst: FixedArray[u8,4]=fixed_new()
+  if cli_css_decode(s: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+  if cli_css_decode(s: b"12345", edit dst: dst.as_mut_slice())!=-1: return false
+  if cli_css_decode(s: b"\x5c000061\r\n\x5c62 \x5cz0", edit dst: dst.as_mut_slice())!=4 or not dst.as_slice().eq_at(0,b"abz0"): return false
+  if cli_css_decode(s: b"\x5c110000", edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"\xef\xbf\xbd"): return false
+  if cli_css_decode(s: b"\x5c", edit dst: dst.as_mut_slice())!=3: return false
+  if cli_css_decode(s: b"\x5cD800", edit dst: dst.as_mut_slice())!=3: return false
+  if cli_css_decode(s: b"\x5cDFFF", edit dst: dst.as_mut_slice())!=3: return false
+  if cli_css_decode(s: b"\x5c10ffff", edit dst: dst.as_mut_slice())!=4: return false
+  if cli_css_decode(s: b"\x5c0", edit dst: dst.as_mut_slice())!=3: return false
+  if cli_css_decode(s: b"\x00", edit dst: dst.as_mut_slice())!=3: return false
+  if not cli_css_custom(b"\x5c2d -x") or cli_css_custom(b"-") or cli_css_custom(b"o-") or cli_css_custom(b""): return false
+  if cli_css_compare(a: b"--x", b: b"--y", raw: true)!=-1 or cli_css_compare(a: b"--z", b: b"--y", raw: true)!=1: return false
+  if cli_css_compare(a: b"--xy", b: b"--x", raw: true)!=1 or cli_css_compare(a: b"--", b: b"--y", raw: true)!=-1: return false
+  if cli_css_compare(a: b"--a", b: b"--\x5c61", raw: false)!=1: return false
+  return cli_css_compare(a: b"--a", b: b"--\x5c61", raw: true)==0

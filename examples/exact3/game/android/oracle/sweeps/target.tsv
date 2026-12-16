@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+target.lsrk	7	3	1	0	refused	1	var op: u32=1
+target.lsrk	7	3	1	2	refused	1	var op: u32=1
+target.lsrk	8	1	android	true	refused	1	if android:
+target.lsrk	8	1	android	false	refused	1	if android:
+target.lsrk	9	3	2	1	refused	1	op=2
+target.lsrk	9	3	2	3	refused	1	op=2
+target.lsrk	10	1	resize	false	refused	1	if resize: op=3
+target.lsrk	10	1	resize	true	refused	1	if resize: op=3
+target.lsrk	10	3	3	4	refused	1	if resize: op=3
+target.lsrk	10	3	3	2	refused	1	if resize: op=3

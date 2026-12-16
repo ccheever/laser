@@ -21,7 +21,8 @@ def verify(env):
         assert passed+failed+ignored>0 and 'lc_original_cases' not in text
         rows=[line for line in text.splitlines() if line.startswith(('not kept:','kept and gone:','nested ','paragraph-line-edges\tnested '))]
         names=re.findall(r'^    (controls::[a-z0-9_:]+)$',text,re.M)
-        assert len(names)==failed
+        assert len(names)==failed and passed>0 and code==(101 if failed else 0)
+        names.sort()
         result[label]=dict(exit=code,passed=passed,failed=failed,ignored=ignored,failures=names,diagnostic=rows)
         print('inline',label,passed,'passed',failed,'failed',ignored,'ignored',flush=True)
     assert result['stock']==result['adapter'], result

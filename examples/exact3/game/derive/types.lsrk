@@ -1,8 +1,8 @@
-record GdrDeadline:
+pub record GdrDeadline:
 	tick: u64
 	present: u32
 
-record GdrField:
+pub record GdrField:
 	parent: u32
 	kind: u32
 	tag: u32
@@ -10,20 +10,20 @@ record GdrField:
 	param: u32
 	id: u64
 
-record GdrLayout:
+pub record GdrLayout:
 	code: u32
 	at: u32
 	tag: u32
 	size: u32
 	inline_value: u32
 
-record GdrValue:
+pub record GdrValue:
 	op: u32
 	at: u32
 	n: u32
 	bits: u64
 
-record GdrResult:
+pub record GdrResult:
 	code: u32
 	at: u32
 	why: u32
@@ -32,13 +32,13 @@ record GdrResult:
 	pos: u32
 	count: u32
 
-record GdrEntry:
+pub record GdrEntry:
 	path: u32
 	section: u32
 	short_id: u64
 	named_id: u64
 
-record GdrComponent:
+pub record GdrComponent:
 	code: u32
 	index: u32
 	category: u32
@@ -46,7 +46,7 @@ record GdrComponent:
 	tracked: u32
 	id: u64
 
-record GdrAsset:
+pub record GdrAsset:
 	code: u32
 	handle: u64
 	key: u32
@@ -56,7 +56,7 @@ record GdrAsset:
 	first: u32
 	count: u32
 
-record GdrAbout:
+pub record GdrAbout:
 	code: u32
 	form: u32
 	unit_name: u32
@@ -64,3 +64,24 @@ record GdrAbout:
 	style: u32
 	defaulted: u32
 	owned: u32
+
+pub record GdrCall:
+	index: u32
+	action: u32
+
+pub record GdrSlot:
+	tag: u32
+	flags: u32
+
+pub record GdrPath:
+	start: u32
+	size: u32
+	section: u32
+
+pub record GdrBinding:
+	column: GdrComponent
+	track: u32
+
+pub record GdrDigest:
+	code: u32
+	value: u64

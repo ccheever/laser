@@ -87,7 +87,7 @@ pub fn ah_local_issue(edit st: Slice[u64], edit frames: Slice[u8], cap, activati
 	return 1
 
 @export_abi
-pub fn ah_local_calls_take_local_calls(edit st: Slice[u64], frames, admitted: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn ah_local_calls_take_local_calls(edit st: Slice[u64], frames, admitted: Slice[u8], edit dst: Slice[u8], edit keep: Slice[u32]) -> i64:
 	facets fuel
 	if not ah_local_valid(st) or st[1]!=as_u64(admitted.len) or st[2]>as_u64(frames.len): return -2
 	var size: u64=0
@@ -98,7 +98,7 @@ pub fn ah_local_calls_take_local_calls(edit st: Slice[u64], frames, admitted: Sl
 		else:
 			if st[at+4]>st[2] or st[at+5]>st[2]-st[at+4]: return -2
 			if st[at+5]!=0: size+=4+st[at+5]
-	if size>as_u64(dst.len): return -1
+	if size>as_u64(dst.len) or keep.len<admitted.len: return -1
 	var p: u32=0
 	for i in 0..<admitted.len:
 		if admitted[i]!=0: continue
@@ -118,6 +118,7 @@ pub fn ah_local_calls_take_local_calls(edit st: Slice[u64], frames, admitted: Sl
 		st[at+5]=0
 		for j in 0..<8:
 			st[5+8*kept+j]=st[at+j]
+		keep[kept]=i
 		kept+=1
 	st[1]=as_u64(kept)
 	st[2]=0
@@ -126,12 +127,14 @@ pub fn ah_local_calls_take_local_calls(edit st: Slice[u64], frames, admitted: Sl
 // Phase 0 requests value decoding and publication. Phase 1 consumes
 // a refusal. Phase 2 consumes acceptance and only then advances sequence.
 @export_abi
-pub fn ah_local_calls_publish_local_sample(edit st: Slice[u64], id, sequence: u64, phase: u32) -> bool:
+pub fn ah_local_calls_publish_local_sample(edit st: Slice[u64], id, sequence: u64, phase: u32, edit slot: Slice[u32]) -> bool:
 	facets fuel
 	if not ah_local_valid(st): return false
 	let at=ah_local_find(st:,id:)
 	if at==0 or st[at+2]==0 or st[at+3]==0xffffffffffffffff: return false
 	if st[at+3]+1!=sequence: return false
+	if slot.len==0: return false
+	slot[0]=(at-5)/8
 	if phase==0: return true
 	if phase!=2: return false
 	st[at+3]=sequence
@@ -145,10 +148,11 @@ pub fn ah_local_calls_complete_local_call(edit st: Slice[u64], id: u64, edit rel
 	if not ah_local_valid(st): return -2
 	let at=ah_local_find(st:,id:)
 	if at==0: return 0
-	if released.len<3: return -1
+	if released.len<4: return -1
 	released[0]=st[at+1]
 	released[1]=st[at+6]
 	released[2]=st[at+7]
+	released[3]=as_u64((at-5)/8)
 	let end=5+8*as_u32(st[1])
 	for i in at+8..<end:
 		st[i-8]=st[i]

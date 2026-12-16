@@ -1,0 +1,68 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build forma.lsrk --lean --release --static-lib libforma.a --emit-abi abi",
+        "exit": 0,
+        "approved": 79,
+        "total": 123,
+        "residual": 44
+      },
+      {
+        "command": "$LASER --version",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build cases.lsrk --target=wasm32 --lean --release --wasm-export laser_test_cli_fp_invalid --wasm-export laser_test_cli_fp_words_0 --wasm-export laser_test_cli_fp_words_100 --wasm-export laser_test_cli_fp_words_200 --wasm-export laser_test_cli_fp_words_300 --wasm-export laser_test_cli_fp_words_400 --wasm-export laser_test_cli_fp_words_500 --wasm-export laser_test_cli_fp_words_600 --wasm-export laser_test_cli_fp_words_700 --wasm-export laser_test_cli_fp_words_800 --wasm-export laser_test_cli_fp_words_900 --wasm-export laser_test_cli_fp_words_1000 -o cases.wasm",
+        "exit": 0,
+        "approved": 96,
+        "total": 155,
+        "residual": 59
+      }
+    ],
+    "2": [
+      {
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p contract --test it --no-run --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc @harvest.args",
+        "exit": 0
+      },
+      {
+        "command": "./harvest",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test cases.lsrk --json",
+        "exit": 0,
+        "ok": true,
+        "passed": 12,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "fuel_exhausted": 0
+      },
+      {
+        "command": "node $HERE/oracle/wasm.js",
+        "exit": 0,
+        "passed": 12
+      }
+    ],
+    "3": []
+  },
+  "snapshot": "007",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vectors": 1009
+}

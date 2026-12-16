@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/painter/web/src/lib.rs,25,src,untouched,0,,Interface mapped
+gpu/painter/web/src/lib.rs,25,src,partial,2,painter.lsrk vendor/painter/gpu.lsrk vendor/painter/encode.lsrk,Wasm stripe submission driver and turn law. Rust retains the waits trait absence check and full device validation. No dependent.

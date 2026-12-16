@@ -69,10 +69,15 @@ fn loc_decode(edit a: Slice[u32], s: u32, plus: bool, mode: u32) -> u32:
   if loc_valid(a: a, s: dst): return dst
   if mode==0: return loc_error(edit a: a, code: 4, detail: b"escaped bytes", fix: b"encode valid UTF-8 text")
   if mode==1: return 0
-  let fixed=loc_room(edit a: a, n: loc_len(a: a, s: dst), mult: 3)
-  i=0
-  while i<loc_len(a: a, s: dst):
-    let n=loc_utf(a: a, s: dst, i: i)
+  return loc_lossy(edit a: a, s: dst)
+
+// String::from_utf8_lossy: each maximal invalid prefix becomes one U+FFFD.
+fn loc_lossy(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let fixed=loc_room(edit a: a, n: loc_len(a: a, s: s), mult: 3)
+  var i: u32=0
+  while i<loc_len(a: a, s: s):
+    let n=loc_utf(a: a, s: s, i: i)
     if n<0:
       let _=loc_add(edit a: a, s: fixed, c: 239)
       let _=loc_add(edit a: a, s: fixed, c: 191)
@@ -81,7 +86,7 @@ fn loc_decode(edit a: Slice[u32], s: u32, plus: bool, mode: u32) -> u32:
     else:
       let bound81=as_u32(n)
       for j in 0..<bound81:
-        let _=loc_add(edit a: a, s: fixed, c: loc_byte(a: a, s: dst, i: i+j))
+        let _=loc_add(edit a: a, s: fixed, c: loc_byte(a: a, s: s, i: i+j))
       i+=as_u32(n)
   return fixed
 

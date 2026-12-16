@@ -1,0 +1,766 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build driver.lsrk --release --lean --emit-abi abi --static-lib libdriver.a",
+        "cwd": "$WORK",
+        "name": "native",
+        "exit": 0,
+        "approved": 759,
+        "residual": 478
+      },
+      {
+        "command": "$LASER build driver.lsrk --release --lean --target=wasm32 -o driver.wasm",
+        "cwd": "$WORK",
+        "name": "wasm",
+        "exit": 0,
+        "approved": 759,
+        "residual": 478
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p contract --lib --message-format=json",
+        "cwd": "$RUST_TREE",
+        "name": "cargo",
+        "exit": 0
+      },
+      {
+        "command": "rustc @harvest.args",
+        "cwd": "$WORK",
+        "name": "link_harvest",
+        "exit": 0
+      },
+      {
+        "command": "./harvest",
+        "cwd": "$WORK",
+        "name": "harvest",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$WORK",
+        "name": "test",
+        "exit": 0,
+        "passed": 82,
+        "vectors": 60,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER build wasm_tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+        "cwd": "$WORK",
+        "name": "build_tests",
+        "exit": 0,
+        "approved": 1544,
+        "residual": 561
+      },
+      {
+        "command": "node $DRIVER/oracle/wasm.js",
+        "cwd": "$WORK",
+        "name": "wasm_tests",
+        "exit": 0,
+        "passed": 82
+      },
+      {
+        "command": "rustc @generated.args",
+        "cwd": "$WORK",
+        "name": "link_generated",
+        "exit": 0
+      },
+      {
+        "command": "./generated",
+        "cwd": "$WORK",
+        "name": "generated",
+        "exit": 0,
+        "cases": 1000000
+      },
+      {
+        "name": "kmutate_warnings",
+        "command": [
+          "kmutate",
+          "warnings.lsrk",
+          "--root",
+          ".",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--seed",
+          "1",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre warnings.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--out",
+          "$WORK/warnings-mutations.tsv"
+        ],
+        "sha256": "5cbcfcdf73497158c7b15bc799e07f5bfa0879cff48a93a5b641cd618c74c531",
+        "seeded": 40,
+        "refused": 35,
+        "survivors": [
+          {
+            "file": "warnings.lsrk",
+            "line": "29",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "0",
+            "source": "if end<0: return false"
+          },
+          {
+            "file": "warnings.lsrk",
+            "line": "38",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "seconds": "0",
+            "source": "if at>=0: n=as_u32(at)"
+          },
+          {
+            "file": "warnings.lsrk",
+            "line": "42",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "0",
+            "source": "let end=base_padded(x: count, hex: false, upper: false, width: 0, at: pos[0], edit dst:)"
+          },
+          {
+            "file": "warnings.lsrk",
+            "line": "43",
+            "class": "1",
+            "was": "end<0",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "0",
+            "source": "if end<0: return -1"
+          },
+          {
+            "file": "warnings.lsrk",
+            "line": "43",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "0",
+            "source": "if end<0: return -1"
+          }
+        ],
+        "exit": 1
+      },
+      {
+        "name": "kmutate_sequence",
+        "command": [
+          "kmutate",
+          "sequence.lsrk",
+          "--root",
+          ".",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--seed",
+          "1",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre sequence.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--out",
+          "$WORK/sequence-mutations.tsv"
+        ],
+        "sha256": "ff1a0d9b876b43e297803ef30dfb773bbbd03f2bcc1dc24954b9c3cf88fd1ac6",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "exit": 0
+      },
+      {
+        "name": "kmutate_testing",
+        "command": [
+          "kmutate",
+          "testing.lsrk",
+          "--root",
+          ".",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--seed",
+          "1",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre testing.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--out",
+          "$WORK/testing-mutations.tsv"
+        ],
+        "sha256": "c24d6f05326f25b2bf560582aed1da4b4264864ab50fc73fda507bad1f1dcb54",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "exit": 0
+      },
+      {
+        "name": "kmutate_properties",
+        "command": [
+          "kmutate",
+          "properties.lsrk",
+          "--root",
+          ".",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--seed",
+          "1",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre properties.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--out",
+          "$WORK/properties-mutations.tsv"
+        ],
+        "sha256": "7785e6d7cd439c45a27aacf643b087c66dd7424dafcf76d432fbaacf33f8ad4f",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "exit": 0
+      },
+      {
+        "name": "kmutate_compile",
+        "command": [
+          "kmutate",
+          "compile.lsrk",
+          "--root",
+          ".",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--seed",
+          "1",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre compile.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--out",
+          "$WORK/compile-mutations.tsv"
+        ],
+        "sha256": "020d3d39a1934331d2e21c2ee6d988d23f8d2472f44b405f8dfd4a65b44ef6c2",
+        "seeded": 40,
+        "refused": 37,
+        "survivors": [
+          {
+            "file": "compile.lsrk",
+            "line": "7",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "0",
+            "source": "return cli_compile_begin(kind: 1, path:, source: 4294967295, mapped: false)"
+          },
+          {
+            "file": "compile.lsrk",
+            "line": "15",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "0",
+            "source": "return cli_compile_begin(kind: 2, path:, source:, mapped: false)"
+          },
+          {
+            "file": "compile.lsrk",
+            "line": "97",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "0",
+            "source": "var turn=cli_compile_path_all_warned(path: 0, mapped: false)"
+          }
+        ],
+        "exit": 1
+      },
+      {
+        "name": "kmutate_unresolved",
+        "command": [
+          "kmutate",
+          "unresolved.lsrk",
+          "--root",
+          ".",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--seed",
+          "1",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre unresolved.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--out",
+          "$WORK/unresolved-mutations.tsv"
+        ],
+        "sha256": "b521465b8a2a3d3cfac38a65d1c7823492e1ab51f5fbb0dedb4a9915b3ae4d54",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "exit": 0
+      },
+      {
+        "name": "kmutate_shape",
+        "command": [
+          "kmutate",
+          "shape.lsrk",
+          "--root",
+          ".",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--seed",
+          "1",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre shape.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--out",
+          "$WORK/shape-mutations.tsv"
+        ],
+        "sha256": "8119ba4a218c27f2860da8cbe73c82dc6e962145b0f01422e51f74fd6d2c6d2f",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "exit": 0
+      },
+      {
+        "name": "kmutate_bake",
+        "command": [
+          "kmutate",
+          "bake.lsrk",
+          "--root",
+          ".",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--seed",
+          "1",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre bake.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--out",
+          "$WORK/bake-mutations.tsv"
+        ],
+        "sha256": "9f7b0df702154fe5e2d781003bb2d459f5be2fd202d25145346d1987ae41de5f",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "exit": 0
+      },
+      {
+        "name": "kmutate_display",
+        "command": [
+          "kmutate",
+          "display.lsrk",
+          "--root",
+          ".",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--seed",
+          "1",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre display.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--out",
+          "$WORK/display-mutations.tsv"
+        ],
+        "sha256": "0f34de215e3b2f07190f883c14b524a6316f614003496375f23f40ff26409812",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "exit": 0
+      },
+      {
+        "name": "kmutate_profiles",
+        "command": [
+          "kmutate",
+          "profiles.lsrk",
+          "--root",
+          ".",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--seed",
+          "1",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre profiles.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--out",
+          "$WORK/profiles-mutations.tsv"
+        ],
+        "sha256": "c736a28774f8f5f23856dc0cb6dac7475af9ab95a4f4795b7d63c1e28f9a112d",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "exit": 0
+      }
+    ],
+    "3": [
+      {
+        "name": "stock",
+        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+        "setup": "python3 oracle/adapter/suite.py stock",
+        "exit": 101,
+        "contract": {
+          "ok": 1792,
+          "ignored": 1,
+          "FAILED": 84
+        },
+        "dependent": {
+          "ok": 19
+        },
+        "assigned": {
+          "plan_bytes": {
+            "ok": 4
+          },
+          "growth": {
+            "ok": 9
+          },
+          "account_work": {
+            "ok": 3
+          },
+          "compile_cost": {
+            "ignored": 1,
+            "ok": 1,
+            "FAILED": 1
+          },
+          "it/properties": {
+            "ok": 10
+          }
+        },
+        "failed": [
+          "a_ported_entry_that_keeps_no_omissions_is_refused",
+          "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+          "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+          "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+          "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+          "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+          "borders::an_empty_font_family_keeps_its_written_bit",
+          "borders::two_value_shorthands_split_into_their_rows",
+          "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+          "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+          "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+          "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+          "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+          "compile_cost",
+          "compose::a_view_when_and_a_state_as_name_the_contract_form",
+          "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+          "current::a_refresh_and_a_with_value_leave_it_current",
+          "current::new_arguments_are_not_current_until_their_answer_lands",
+          "current::the_placeholder_is_not_current_and_the_answer_is",
+          "diagnostics::authored::authored_refusals_name_the_fix",
+          "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+          "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+          "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+          "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+          "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+          "document::routes_declare_their_render_and_activation_policies",
+          "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+          "document::the_innermost_active_head_wins_field_by_field",
+          "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+          "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+          "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+          "headings::font_inherit_clears_every_font_longhand",
+          "insets::dismiss_reaches_the_host_as_a_blur_command",
+          "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+          "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+          "legacy_config_and_pinned_roster_build_and_match_the_web_packagers_schema",
+          "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+          "lint::a_platform_colour_is_a_plan_literal_never_data",
+          "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+          "lint::the_element_lint_finds_nothing_in_any_app",
+          "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+          "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+          "lists::index_of_and_split_take_list_steps",
+          "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+          "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+          "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+          "live_time::live_time_advances_without_evaluating_the_app",
+          "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+          "llp1223_001::llp1223_first_class_typed_ast",
+          "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+          "llp1223_003::llp1223_real_app_vnext_dogfooding",
+          "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+          "miswiring::a_template_location_names_its_path",
+          "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+          "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+          "named_windows::a_rooted_router_survives_a_reload",
+          "named_windows::a_window_opened_at_a_route_is_rooted_there",
+          "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+          "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+          "packages::exact_content_draws_round_buttons_and_answer_tiles",
+          "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+          "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+          "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+          "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+          "plain_plans_keep_their_wire_image",
+          "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+          "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+          "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+          "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+          "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+          "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+          "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+          "rem::the_apps_percentage_follows_the_hosts_size",
+          "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+          "schema_reports_nested_typos_and_platform_shapes",
+          "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+          "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+          "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+          "shared_derives::executable_call_limit_names_the_load_instruction",
+          "sheet_page::a_modal_route_is_on_the_pages_background",
+          "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+          "style_chrome_a11y_api_query"
+        ],
+        "targets": [
+          "compile_cost",
+          "it",
+          "llp1248_wave1",
+          "pages",
+          "ported",
+          "preflight",
+          "vnext"
+        ],
+        "stack_abort": true,
+        "output": [
+          "contract/cli/tests/compile_cost.rs:87:23:\ncalled `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33887035 instructions exceed 33762858; reduce compile work\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "contract/cli/tests/llp1248_wave1.rs:29:37:\nformat_slate failed on $WORK/tree/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline`, `color-profile`, `theme`, `fn`, `source`, `use`, `component`, or `members`, found `module`\nnote: run with `R",
+          "contract/cli/tests/pages.rs:317:5:\nassertion `left == right` failed\n  left: \"5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a\"\n right: \"394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "contract/cli/tests/ported.rs:159:5:\n[\n    \"$WORK/tree/contract/cli/../../apps/forma-starter/app.contract: the omission records differ\",\n    \"$WORK/tree/contract/cli/../../apps/frame/app.contract: the plan bytes differ\",\n]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+          "contract/cli/tests/ported.rs:125:76:\ncalled `Result::unwrap()` on an `Err` value: [\"$WORK/tree/contract/cli/../../apps/frame/app.contract: the plan bytes differ\"]",
+          "contract/cli/tests/preflight.rs:592:10:\ncalled `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+          "contract/cli/tests/preflight.rs:592:10:\ncalled `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }",
+          "contract/cli/tests/vnext/llp1223_001.rs:31:6:\nrunner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+          "contract/cli/tests/vnext/llp1223_001.rs:31:6:\nrunner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\n",
+          "contract/cli/tests/vnext/llp1223_003.rs:765:9:\nassertion `left == right` failed: apps/shop/app.contract drifted from `contract fmt --canonical`\n  left: \"use normalize as normalizeItemCode from \\\"local/item-code\\\"\\nuse item-entry from \\\"local/item-entry\\\"\\nuse { Icon, BackIcon, ProductCard, MiniCard, Skeleton, ErrorState, Spinner } from \\\"./parts.contract\\\"\\nuse ProductScreen from \\\"./product.contr",
+          "contract/cli/tests/vnext/main.rs:38:6:\nrunner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"",
+          "fatal runtime error: stack overflow, aborting"
+        ],
+        "profile": {
+          "command": "cargo test --offline --locked -p contract --test compile_cost -- --ignored --exact profile_duo",
+          "exit": 0,
+          "passed": 1
+        }
+      },
+      {
+        "name": "adapter",
+        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+        "setup": "python3 oracle/adapter/suite.py adapter",
+        "exit": 101,
+        "contract": {
+          "ok": 1792,
+          "ignored": 1,
+          "FAILED": 84
+        },
+        "dependent": {
+          "ok": 19
+        },
+        "assigned": {
+          "plan_bytes": {
+            "ok": 4
+          },
+          "growth": {
+            "ok": 9
+          },
+          "account_work": {
+            "ok": 3
+          },
+          "compile_cost": {
+            "ignored": 1,
+            "ok": 1,
+            "FAILED": 1
+          },
+          "it/properties": {
+            "ok": 10
+          }
+        },
+        "failed": [
+          "a_ported_entry_that_keeps_no_omissions_is_refused",
+          "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+          "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+          "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+          "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+          "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+          "borders::an_empty_font_family_keeps_its_written_bit",
+          "borders::two_value_shorthands_split_into_their_rows",
+          "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+          "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+          "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+          "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+          "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+          "compile_cost",
+          "compose::a_view_when_and_a_state_as_name_the_contract_form",
+          "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+          "current::a_refresh_and_a_with_value_leave_it_current",
+          "current::new_arguments_are_not_current_until_their_answer_lands",
+          "current::the_placeholder_is_not_current_and_the_answer_is",
+          "diagnostics::authored::authored_refusals_name_the_fix",
+          "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+          "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+          "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+          "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+          "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+          "document::routes_declare_their_render_and_activation_policies",
+          "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+          "document::the_innermost_active_head_wins_field_by_field",
+          "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+          "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+          "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+          "headings::font_inherit_clears_every_font_longhand",
+          "insets::dismiss_reaches_the_host_as_a_blur_command",
+          "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+          "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+          "legacy_config_and_pinned_roster_build_and_match_the_web_packagers_schema",
+          "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+          "lint::a_platform_colour_is_a_plan_literal_never_data",
+          "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+          "lint::the_element_lint_finds_nothing_in_any_app",
+          "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+          "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+          "lists::index_of_and_split_take_list_steps",
+          "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+          "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+          "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+          "live_time::live_time_advances_without_evaluating_the_app",
+          "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+          "llp1223_001::llp1223_first_class_typed_ast",
+          "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+          "llp1223_003::llp1223_real_app_vnext_dogfooding",
+          "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+          "miswiring::a_template_location_names_its_path",
+          "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+          "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+          "named_windows::a_rooted_router_survives_a_reload",
+          "named_windows::a_window_opened_at_a_route_is_rooted_there",
+          "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+          "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+          "packages::exact_content_draws_round_buttons_and_answer_tiles",
+          "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+          "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+          "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+          "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+          "plain_plans_keep_their_wire_image",
+          "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+          "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+          "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+          "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+          "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+          "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+          "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+          "rem::the_apps_percentage_follows_the_hosts_size",
+          "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+          "schema_reports_nested_typos_and_platform_shapes",
+          "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+          "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+          "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+          "shared_derives::executable_call_limit_names_the_load_instruction",
+          "sheet_page::a_modal_route_is_on_the_pages_background",
+          "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+          "style_chrome_a11y_api_query"
+        ],
+        "targets": [
+          "compile_cost",
+          "it",
+          "llp1248_wave1",
+          "pages",
+          "ported",
+          "preflight",
+          "vnext"
+        ],
+        "stack_abort": true,
+        "output": [
+          "contract/cli/tests/compile_cost.rs:87:23:\ncalled `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33878604 instructions exceed 33762858; reduce compile work\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "contract/cli/tests/llp1248_wave1.rs:29:37:\nformat_slate failed on $WORK/tree/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline`, `color-profile`, `theme`, `fn`, `source`, `use`, `component`, or `members`, found `module`\nnote: run with `R",
+          "contract/cli/tests/pages.rs:317:5:\nassertion `left == right` failed\n  left: \"5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a\"\n right: \"394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "contract/cli/tests/ported.rs:159:5:\n[\n    \"$WORK/tree/contract/cli/../../apps/forma-starter/app.contract: the omission records differ\",\n    \"$WORK/tree/contract/cli/../../apps/frame/app.contract: the plan bytes differ\",\n]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+          "contract/cli/tests/ported.rs:125:76:\ncalled `Result::unwrap()` on an `Err` value: [\"$WORK/tree/contract/cli/../../apps/frame/app.contract: the plan bytes differ\"]",
+          "contract/cli/tests/preflight.rs:592:10:\ncalled `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+          "contract/cli/tests/preflight.rs:592:10:\ncalled `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }",
+          "contract/cli/tests/vnext/llp1223_001.rs:31:6:\nrunner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+          "contract/cli/tests/vnext/llp1223_001.rs:31:6:\nrunner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\n",
+          "contract/cli/tests/vnext/llp1223_003.rs:765:9:\nassertion `left == right` failed: apps/shop/app.contract drifted from `contract fmt --canonical`\n  left: \"use normalize as normalizeItemCode from \\\"local/item-code\\\"\\nuse item-entry from \\\"local/item-entry\\\"\\nuse { Icon, BackIcon, ProductCard, MiniCard, Skeleton, ErrorState, Spinner } from \\\"./parts.contract\\\"\\nuse ProductScreen from \\\"./product.contr",
+          "contract/cli/tests/vnext/main.rs:38:6:\nrunner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"",
+          "fatal runtime error: stack overflow, aborting"
+        ],
+        "profile": {
+          "command": "cargo test --offline --locked -p contract --test compile_cost -- --ignored --exact profile_duo",
+          "exit": 0,
+          "passed": 1
+        }
+      },
+      {
+        "name": "comparison",
+        "added": [],
+        "removed": [],
+        "all_passed": false
+      },
+      {
+        "command": "$PYTHON $DRIVER/oracle/adapter/compare.py",
+        "cwd": "$WORK",
+        "name": "compare",
+        "exit": 0,
+        "matched_vectors": 60
+      },
+      {
+        "command": "$PYTHON $DRIVER/oracle/adapter/controls.py",
+        "cwd": "$WORK",
+        "name": "controls",
+        "exit": 0,
+        "returns": 35,
+        "refused": [
+          "cli_bake_with_warnings",
+          "cli_check",
+          "cli_check_plan_target",
+          "cli_check_properties_path",
+          "cli_check_suggestions_path",
+          "cli_compile_at_tier",
+          "cli_compile_error_is_warning",
+          "cli_compile_inline",
+          "cli_compile_snapshot",
+          "cli_compile_snapshot_at",
+          "cli_compile_terminal",
+          "cli_compile_warned",
+          "cli_driver_compile",
+          "cli_driver_fix_pass",
+          "cli_driver_shapes",
+          "cli_driver_trap",
+          "cli_driver_unresolved",
+          "cli_driver_visit",
+          "cli_driver_warning_order",
+          "cli_enclosing_app",
+          "cli_fix_uses",
+          "cli_format_compile_errors",
+          "cli_information",
+          "cli_load_program",
+          "cli_load_program_for_verification",
+          "cli_properties",
+          "cli_rerun_if_changed",
+          "cli_root_props",
+          "cli_snapshot_diagnostic",
+          "cli_standalone_root",
+          "cli_tests",
+          "cli_warning_rank",
+          "cli_web_only",
+          "cli_web_only_line",
+          "cli_web_only_said"
+        ],
+        "missed": []
+      }
+    ]
+  },
+  "compiler_build": "3214567e49a7"
+}

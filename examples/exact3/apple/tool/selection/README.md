@@ -10,17 +10,114 @@ inspection job retains the surface list until its drawer roster
 request completes or fails. The host performs requested file, worker
 and process operations. No worker may be started by a pure query.
 
-The controls consumer uses these field queries.
+## Interface and ownership
 
-| Original | K query | Borrowed input |
+The table uses the actual exports in the local build order. In a
+sequence each unqualified name also takes the `at_selection_` prefix.
+The plan owner lends immutable inputs for one call. Selection owns
+intermediate state and publishes the result into the caller's storage.
+The Rust adapter copies the result or interns static references. Canvas
+jobs keep the supplied worker completion alive across buffer retries.
+
+| Rust item | K operation or representation | Result owner |
 | --- | --- | --- |
-| field_insets, content_insets | at_selection_field_insets, at_selection_content_insets | matching node and style edges |
-| textarea, growing_textarea | at_selection_textarea, at_selection_growing_textarea | semantic tag and field sizing bindings |
-| field_policy, secure_field_text, field_type_may_be_secure | at_selection_field_policy, at_selection_secure_field_text, at_selection_field_type_may_be_secure | values, types, editability and per-node handlers |
-| field_handles, field_submit, field_completion | at_selection_field_handles, at_selection_field_submit, at_selection_field_completion | events by node |
-| app_drawers_requested, app_canvas, resident_canvas, drawing_worker | at_selection_app_drawers_requested, at_selection_canvas_entry for both routes, at_selection_drawing_worker | caller plan, request state and completions |
+| RequestFlag, ListFlag, RequiredLinks | AtRequiredLinks in declaration order, with 0 absent, 1 present and 2 carrying the flag | link job |
+| OriginCollection | at_selection_origin_kind, flat 0, projected 1, notebook 2 | link job |
+| KindRefusal | at_selection_kind_refusals, ordered sites and UTF-8 spans | admission job |
+| CanvasSelection | at_selection_canvas_selection, ordered streams and undrawn flag | canvas job |
+| Tier2Promotion, tier2_carried_style, format_tier2_promotion_diagnostic | core-plan promotion rows, cp_tier2_carried_style, cp_format_tier2_promotion_diagnostic | core-plan re-exports |
+| `classifies_accounts` | at_selection_typed_links (request word equals 2) | selection |
+| `has_seek` | at_selection_typed_links (list word equals 2) | selection |
+| `app_sources` | at_selection_wire_sources | selection |
+| `required_inputs` | at_selection_required_inputs | selection |
+| `required_links` | at_selection_wire_links | selection |
+| `required_plan_links` | at_selection_typed_links | selection |
+| `required_collection_links` | at_selection_typed_links | selection |
+| `literal_string` | at_selection_literal_string | selection |
+| `swift` | at_selection_wire_registry (discard the router bit) | selection |
+| `swift_registry` | at_selection_wire_registry | selection |
+| `swift_origin_registry` | at_selection_wire_origin_registry | selection |
+| `origin_open` | at_selection_clock_entries then opener and opener_text | selection |
+| `opener` | at_selection_opener then opener_text | selection |
+| `for_envelope` | at_selection_wire_origin | selection |
+| `constructor` | at_selection_origin_recipe then origin_arguments | selection |
+| `check` | at_selection_origin_check | selection |
+| `features` | at_selection_origin_recipe then origin_arguments | selection |
+| `link_border_grid` | at_selection_link_border_grid | selection |
+| `native_hints` | at_selection_native_hints | selection |
+| `appearance` | at_selection_appearance | selection |
+| `emits_paint` | at_selection_emits_paint | selection |
+| `inline_paragraphs` | at_selection_inline_paragraphs | selection |
+| `accessibility_hidden` | at_selection_accessibility_hidden | selection |
+| `heading` | at_selection_heading | selection |
+| `select_control` | at_selection_select_control | selection |
+| `slider` | at_selection_slider | selection |
+| `switch_control` | at_selection_switch_control | selection |
+| `date_picker` | at_selection_date_picker | selection |
+| `native` | at_selection_native | selection |
+| `kind_refusals` | at_selection_kind_refusals | selection |
+| `uses_box_transforms` | at_selection_uses_box_transforms | selection |
+| `text_styles` | at_selection_text_styles | selection |
+| `tier2_text_promotions` | at_selection_tier2_text_promotions | selection |
+| `needs_tier2_text` | at_selection_needs_tier2_text | selection |
+| `style_refusals` | at_selection_style_rows (tier and canvas off) | selection |
+| `style_refusals_for_tier` | at_selection_style_rows (canvas off) | selection |
+| `style_refusals_for_product` | at_selection_style_rows after style_requests, presentation_flags and stamp_answers | selection |
+| `reports` | at_selection_reports | selection |
+| `clock` | at_selection_clock | selection |
+| `image_control_hit` | at_selection_image_control_hit | selection |
+| `image_roots` | at_selection_image_roots | selection |
+| `accessibility` | at_selection_accessibility | selection |
+| `landmarks` | at_selection_landmarks | selection |
+| `separator_keys` | at_selection_separator_keys | selection |
+| `status_announcements` | at_selection_status_announcements | selection |
+| `requires_label_breaks` | at_selection_requires_label_breaks | selection |
+| `typography` | at_selection_typography | selection |
+| `alerts` | at_selection_alerts | selection |
+| `prompt_fields` | at_selection_prompt_fields | selection |
+| `colour_scopes` | at_selection_colour_scopes | selection |
+| `scroll_indicators` | at_selection_scroll_indicators | selection |
+| `snap` | at_selection_snap | selection |
+| `press_haptics` | at_selection_press_haptics | selection |
+| `visual_effects` | at_selection_visual_effects | selection |
+| `appearance_effects` | at_selection_appearance_effects | selection |
+| `native_property` | at_selection_native_property | selection |
+| `autofocus` | at_selection_autofocus | selection |
+| `pinned_headers` | at_selection_pinned_headers | selection |
+| `header_search` | at_selection_header_search | selection |
+| `navigation_chrome` | at_selection_navigation_chrome | selection |
+| `local_drops` | at_selection_local_drops | selection |
+| `drag_links` | at_selection_drag_links | selection |
+| `drag_assets` | at_selection_drag_assets | selection |
+| `spring_links` | at_selection_spring_links | selection |
+| `hrefs` | at_selection_hrefs | selection |
+| `viewport` | at_selection_viewport | selection |
+| `keyboard_geometry` | at_selection_keyboard_geometry | selection |
+| `viewport_preferences` | at_selection_viewport_preferences | selection |
+| `fold_env` | at_selection_fold_env | selection |
+| `style_reads` | at_selection_style_visit | selection |
+| `vector_sites` | at_selection_vector_sites | selection |
+| `test_identifiers` | at_selection_test_identifiers | selection |
+| `sdui` | at_selection_sdui | selection |
+| `field_insets` | at_selection_field_insets | selection |
+| `content_insets` | at_selection_content_insets | selection |
+| `textarea` | at_selection_textarea | selection |
+| `growing_textarea` | at_selection_growing_textarea | selection |
+| `field_policy` | at_selection_field_policy | selection |
+| `secure_field_text` | at_selection_secure_field_text | selection |
+| `field_handles` | at_selection_field_handles | selection |
+| `field_submit` | at_selection_field_submit | selection |
+| `field_completion` | at_selection_field_completion | selection |
+| `app_drawers_requested` | at_selection_app_drawers_requested | canvas job |
+| `app_canvas` | at_selection_canvas_entry then canvas | canvas job |
+| `canvas` | at_selection_canvas | canvas job |
+| `resident_canvas` | at_selection_canvas_entry then canvas_selection | canvas job |
+| `drawing_worker` | at_selection_drawing_worker | canvas job |
 
-Only coverage.csv and the replay establish implemented behavior.
+The public textarea queries are re-exported from fields. The adapter
+keeps the external core-plan re-exports at their Rust dependency boundary.
+The K provider implementations used here live in the lead's vendor tree.
+`coverage.csv` records evidence separately from this interface inventory.
 
 ## Borrowed columns
 
@@ -38,10 +135,54 @@ keeps them alive through the return. Byte offsets are little endian.
 | spans, text | A pair of little-endian u32 offset and length per string, backed by concatenated UTF-8 bytes |
 | body | A borrowed expression in the instruction pool. A literal query returns a string index or the absent value 0xffffffff |
 
-Run ./check.sh build for native and Wasm checks, or ./check.sh for a
-fresh Rust harvest, three-arm and Wasm replays and mutation sweeps.
-The root checker links the control and selection forwarding functions
-against one archive and runs the unmodified Rust tests.
+## Reproduction
+
+Source the lane environment and use this directory. The parent
+environment script selects the local SDK for native K tests and sets
+the offline Cargo target. Set RUST_TREE to the pinned Exact3 checkout
+when running outside a lane. Use a separate AT_WORK for concurrent
+runs. The harvest replaces the disposable Exact3 tree there.
+
+* `./check.sh build` needs no Rust source. It runs the release Lean
+  build, every test on the three native arms and the Wasm exports.
+* `./check.sh verify` adds a fresh bytewise Rust harvest, generated
+  comparisons, buffer and retry tests, the full drawing audit, nine
+  focused query faults, and one kmutate trial per implementation file.
+  It then runs the isolated integration comparison below. This is the
+  scope of the current receipt. The sample is not an exhaustive sweep.
+* `./check.sh` also runs the original nine whole-library mutations
+  and the full split-archive sweep. It keeps the shorter receipt until
+  the entire sweep finishes. See Mutation builds below.
+* `./check.sh bench` prints and saves the raw alternating samples for
+  20,000 image_roots calls. See research.md for allocation boundaries.
+
+The standalone integration check copies the lead's selection rewrite
+into the scratch build. It runs the selection filter, explicit ignored
+suspension case, clock test binary, exact-macos and Apple tool library
+on stock Rust and again with only selection replaced. The last suite
+excludes the test that signals PID 1. The untouched Rust tests are
+checked by SHA-256. A separate probe observes actual ABI calls, then
+suppresses each in turn and requires a different answer. The root
+checker links additional groups against a combined archive.
+
+A matched stock failure is still a failure of the underlying test.
+The receipt records both sides and leaves rung 3 unclaimed. An outcome
+difference causes the check to fail after recording the comparison.
+
+The 50 local production K files contain 3,868 physical lines. Exclude
+all scaffolding from port totals. Directly under oracle there are 3,856
+Rust and 4,516 Python lines. The adapter directory adds 1,602 Rust lines
+and 198 Python probe lines. These counts exclude generated files,
+recordings, shared parent machinery and vendor sources.
+
+To repeat the independent macOS control after a timing failure, source
+`../oracle/environment.sh`, set AT_WORK to its former value with
+`/stock-repeat` appended, TMPDIR to that new directory and
+CARGO_TARGET_DIR to its cargo subdirectory. Use its catalogue-cache and
+test-products directories for EXACT_APPLE_CATALOGUE_CACHE and
+EXACT_HOURLY_PRODUCTS. Run
+`python3 -B oracle/integration.py repeat-dependent`. This saves a new
+summary and leaves the first two outcomes in place.
 
 ## Native properties and events
 
@@ -87,9 +228,8 @@ The colour query borrows one node and the usual expression columns.
 The first colour-space property decides. A missing property and the
 literal srgb succeed. A computed or unsupported colour returns the
 complete UTF-8 refusal with its site, surface and colour. An undersized
-loan receives no writes and the negative required size. Roster
-compilation and parsing, arity checks, GPU fallback and grouped
-diagnostics remain in the reference.
+loan receives no writes and the negative required size. K also parses roster bytes, checks arity, selects GPU fallback and
+groups diagnostics. The host builds and invokes the requested worker.
 
 ## Control gates
 
@@ -388,7 +528,9 @@ state or event. Take state[1] bytes of output for each request.
 | 9 | Prefix the parser diagnostic with the returned bytes. |
 
 Reply 1 for success and 2 for failure with the error bytes. A subprocess
-that ran but failed uses 3 with raw stderr. Retain stdout through the
+that ran but failed uses 3 with raw stderr. K counts exactly the
+UTF-8 bytes after replacement before publishing any of them. Retry
+a short loan with the same stderr and unchanged state. Retain stdout through the
 parse and all buffer retries. On operation 9 pass the bytes to at_selection_drawer_error
 as the prefix. The worker and subprocess handles never enter K.
 

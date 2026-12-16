@@ -1,0 +1,174 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "ae825448e96fae3f5ab81a9ac3be805f72fe6de8ff2f93c884b807910924088f",
+  "adapter_sha256": "7c8b58750983a106862499a02bb238bc746d67a0c22623d27c74319eda2f6299",
+  "commands": [
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib build::canvas::tests -- --test-threads=2",
+      "exit": 0,
+      "suites": [
+        {
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test canvas_2d --test canvas_registry -- --test-threads=2",
+      "exit": 0,
+      "suites": [
+        {
+          "passed": 3,
+          "failed": 0,
+          "ignored": 2
+        },
+        {
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        }
+      ]
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-session-ios --test resident_canvas -- --test-threads=2",
+      "exit": 0,
+      "suites": [
+        {
+          "passed": 25,
+          "failed": 0,
+          "ignored": 18
+        }
+      ]
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-session-ios --lib -- --test-threads=2",
+      "exit": 101,
+      "suites": [
+        {
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0
+        },
+        {
+          "passed": 43,
+          "failed": 2,
+          "ignored": 38
+        }
+      ],
+      "diagnostics": [
+        "test control_session_tests::control_row_passes_the_directory_to_a_non_xcodebuild_child ... FAILED",
+        "test resident_tests::replacement_compile_refusal_leaves_no_output ... FAILED",
+        "thread 'control_session_tests::control_row_passes_the_directory_to_a_non_xcodebuild_child' (2539665) panicked at session/ios/src/control_session_tests.rs:397:5:",
+        "Output { status: ExitStatus(unix_wait_status(25856)), stdout: \"\\nrunning 1 test\\ntest control_session_tests::control_row_passes_the_directory_to_a_non_xcodebuild_child ... FAILED\\n\\nsuccesses:\\n\\nsuccesses:\\n\\nfailures:\\n\\n---- control_session_tests::control_row_passes_the_directory_to_a_non_xcodebuild_child stdout ----\\n\\nthread 'control_session_tests::control_row_passes_the_directory_to_a_non_xcodebuild_child' (2539683) panicked at session/ios/src/control_session_tests.rs:381:68:\\ncalled `Result::unwrap()` on an `Err` value: \\\"xcrun --find xcodebuild refused (exit status: 72):\\\\n\\\\nxcrun: er",
+        "thread 'resident_tests::replacement_compile_refusal_leaves_no_output' (2540790) panicked at session/ios/src/resident_tests.rs:690:66:",
+        "called `Result::unwrap()` on an `Err` value: Environment(\"xcrun --sdk iphonesimulator --show-sdk-path refused (exit status: 1):\\n\\nxcrun: error: SDK \\\"iphonesimulator\\\" cannot be located\\nxcrun: error: SDK \\\"iphonesimulator\\\" cannot be located\\nxcrun: error: unable to lookup item 'Path' in SDK 'iphonesimulator'\\n\")"
+      ],
+      "failure": "_replay_work_reports_awaited_binding_bound ... ignored, counts UIKit publication and binding work on real iOS simulators\ntest typed_tests::visibility_work_refuses_missing_and_excess_counters ... ok\ntest typed_tests::why_preserves_the_publication_on_a_replay_abort ... ignored, reads why before and after a native replay abort\ntest resident_tests::replacement_compile_refusal_leaves_no_output ... FAILED\n\nfailures:\n\n---- control_session_tests::control_row_passes_the_directory_to_a_non_xcodebuild_child stdout ----\n\nthread 'control_session_tests::control_row_passes_the_directory_to_a_non_xcodebuild_child' (2539665) panicked at session/ios/src/control_session_tests.rs:397:5:\nOutput { status: ExitStatus(unix_wait_status(25856)), stdout: \"\\nrunning 1 test\\ntest control_session_tests::control_row_passes_the_directory_to_a_non_xcodebuild_child ... FAILED\\n\\nsuccesses:\\n\\nsuccesses:\\n\\nfailures:\\n\\n---- control_session_tests::control_row_passes_the_directory_to_a_non_xcodebuild_child stdout ----\\n\\nthread 'control_session_tests::control_row_passes_the_directory_to_a_non_xcodebuild_child' (2539683) panicked at session/ios/src/control_session_tests.rs:381:68:\\ncalled `Result::unwrap()` on an `Err` value: \\\"xcrun --find xcodebuild refused (exit status: 72):\\\\n\\\\nxcrun: error: unable to find utility \\\\\\\"xcodebuild\\\\\\\", not a developer tool or in PATH\\\\n\\\"\\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\\n\\n\\nfailures:\\n    control_session_tests::control_row_passes_the_directory_to_a_non_xcodebuild_child\\n\\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.01s\\n\\n\", stderr: \"\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- resident_tests::replacement_compile_refusal_leaves_no_output stdout ----\n\nthread 'resident_tests::replacement_compile_refusal_leaves_no_output' (2540790) panicked at session/ios/src/resident_tests.rs:690:66:\ncalled `Result::unwrap()` on an `Err` value: Environment(\"xcrun --sdk iphonesimulator --show-sdk-path refused (exit status: 1):\\n\\nxcrun: error: SDK \\\"iphonesimulator\\\" cannot be located\\nxcrun: error: SDK \\\"iphonesimulator\\\" cannot be located\\nxcrun: error: unable to lookup item 'Path' in SDK 'iphonesimulator'\\n\")\n\n\nfailures:\n    control_session_tests::control_row_passes_the_directory_to_a_non_xcodebuild_child\n    resident_tests::replacement_compile_refusal_leaves_no_output\n\ntest result: FAILED. 43 passed; 2 failed; 38 ignored; 0 measured; 0 filtered out; finished in 1.97s\n\nerror: test failed, to rerun pass `-p exact-session-ios --lib`\n"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=2",
+      "exit": 0,
+      "suites": [
+        {
+          "passed": 13,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "passed": 13,
+          "failed": 0,
+          "ignored": 67
+        },
+        {
+          "passed": 21,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "passed": 16,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "passed": 4,
+          "failed": 0,
+          "ignored": 6
+        },
+        {
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "passed": 6,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "passed": 24,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "passed": 5,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool -- --test-threads=2",
+      "exit": 101,
+      "suites": [
+        {
+          "passed": 421,
+          "failed": 4,
+          "ignored": 43
+        }
+      ],
+      "diagnostics": [
+        "  thread 'main' (2697751) panicked at $CARGO_TARGET_DIR/canvas-work/workspace/gpu/metal/build.rs:34:9:",
+        "test build::world::tests::chronobounce_resolves_its_split_world_crate_from_game_workspace ... FAILED",
+        "  thread 'main' (2699706) panicked at $CARGO_TARGET_DIR/canvas-work/workspace/gpu/metal/build.rs:34:9:",
+        "test build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared ... FAILED",
+        "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED",
+        "  thread 'main' (2710809) panicked at $CARGO_TARGET_DIR/canvas-work/workspace/gpu/metal/build.rs:34:9:",
+        "test build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow ... FAILED",
+        "thread 'build::world::tests::chronobounce_resolves_its_split_world_crate_from_game_workspace' (2697569) panicked at apple/tool/src/build/world_tests.rs:283:5:",
+        "thread 'build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared' (2699541) panicked at apple/tool/src/build/world_tests.rs:453:5:",
+        "thread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (2705842) panicked at apple/tool/src/ratchets_tests.rs:119:51:",
+        "called `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])",
+        "thread 'build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow' (2698478) panicked at apple/tool/src/build/world_tests.rs:645:74:",
+        "called `Result::unwrap()` on an `Err` value: Internal(\"the world table for aarch64-apple-darwin did not build (Cargo's output is above); fix: each package a worlds row names exports `pub fn apple_world`, an `exact_apple_world::WorldMake`\")"
+      ],
+      "failure": "nd_rejects_undeclared' (2699541) panicked at apple/tool/src/build/world_tests.rs:453:5:\ngenerated Plant Life world table failed to compile/link/mount\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (2705842) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n---- build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow stdout ----\n\nthread 'build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow' (2698478) panicked at apple/tool/src/build/world_tests.rs:645:74:\ncalled `Result::unwrap()` on an `Err` value: Internal(\"the world table for aarch64-apple-darwin did not build (Cargo's output is above); fix: each package a worlds row names exports `pub fn apple_world`, an `exact_apple_world::WorldMake`\")\n\n\nfailures:\n    build::world::tests::chronobounce_resolves_its_split_world_crate_from_game_workspace\n    build::world::tests::darwin_ld_r_isolates_unwind_world_and_contains_release_overflow\n    build::world::tests::plant_lifes_generated_world_table_compiles_mounts_world_and_rejects_undeclared\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 421 passed; 4 failed; 43 ignored; 0 measured; 0 filtered out; finished in 113.15s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+    }
+  ]
+}

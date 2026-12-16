@@ -1,0 +1,73 @@
+from "records.lsrk" import PlanTable, PlanRange, PlanSession, PlanStrings, PlanText, PlanFace, PlanBuilder, PlanHeader
+from "builder.lsrk" import plan_builder_empty, plan_builder_new, plan_codec_empty_header, plan_strings_new, plan_builder_pair, plan_builder_font_family, plan_builder_font_stack
+from "tables.lsrk" import plan_faces_of, plan_families_of, plan_stacks_of, plan_stack_members_of
+
+// The active K job supplies its own builder stores to this function.
+// A refusal invalidates that builder, including any prefix it admitted.
+fn cl_assets_add_family(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name,data: Slice[u8], merged: Slice[u32]) -> u64:
+  facets fuel
+  var faces: Arena[PlanFace]=arena_new(0)
+  if not cl_assets_plan_faces(data:,merged:,edit faces:): return CL_ASSETS_ABSENT
+  let family=plan_builder_font_family(edit tables:,edit cells:,edit capacity:,edit pool:,edit spans:,edit text:,edit index:,name:,data:,faces:)
+  if family==CL_NONE: return CL_ASSETS_ABSENT
+  var member: FixedArray[u64,1]=fixed_new()
+  member[0]=plan_builder_pair(first: 0,second: family)
+  let stack=plan_builder_font_stack(edit tables:,edit cells:,edit capacity:,members: member.as_slice())
+  if stack==CL_NONE: return CL_ASSETS_ABSENT
+  return cl_assets_span(a: family,b: stack)
+
+fn cl_assets_plan_begin(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32]) -> bool:
+  facets fuel
+  var b=plan_builder_empty()
+  var header=plan_codec_empty_header()
+  return plan_builder_new(edit b:,edit header:,edit tables:,edit cells:,edit capacity:,kernel_schema_digest: 0,compiler_identity: 0)
+
+// The synchronous Rust host owns the enclosing builder. Admit one
+// transaction and export its rows. Local IDs never escape as host IDs.
+@export_abi
+pub fn cl_assets_plan_family(name,data: Slice[u8], merged: Slice[u32], edit dst: Slice[u8], edit result: Slice[u32]) -> u32:
+  facets fuel
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  if not cl_assets_plan_begin(edit tables:,edit cells:,edit capacity:): return CL_NONE
+  var session=PlanSession(last: 0)
+  var pool=plan_strings_new(edit session:)
+  var spans: Arena[PlanText]=arena_new(0)
+  var text: Arena[u8]=arena_new(0)
+  var index: Arena[u32]=arena_new(0)
+  let pair=cl_assets_add_family(edit tables:,edit cells:,edit capacity:,edit pool:,edit spans:,edit text:,edit index:,name:,data:,merged:)
+  if pair==CL_ASSETS_ABSENT or not cl_assets_plan_text(text:,edit dst:): return CL_NONE
+  let member=cl_assets_plan_member(stacks: plan_stacks_of(tables),members: plan_stack_members_of(tables),cells:,id: as_u32(pair),offset: 0)
+  return cl_assets_plan_family_rows(families: plan_families_of(tables),faces: plan_faces_of(tables),cells:,spans:,family: as_u32(pair>>32),member:,edit result:)
+
+// Import just the referenced stack ranges. Family IDs here already
+// belong to the host and are opaque, including the absent sentinel.
+@export_abi
+pub fn cl_assets_plan_stack(ends: Slice[u32], members: Slice[u64], edit result: Slice[u64]) -> u32:
+  facets fuel
+  if ends.len<2 or ends.len>64 or ends.len>result.len: return CL_NONE
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  if not cl_assets_plan_begin(edit tables:,edit cells:,edit capacity:): return CL_NONE
+  var selected: FixedArray[u64,64]=fixed_new()
+  var first: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<=first or end>members.len: return CL_NONE
+    let id=plan_builder_font_stack(edit tables:,edit cells:,edit capacity:,members: members.take(end).tail(first))
+    let choice=cl_assets_plan_member(stacks: plan_stacks_of(tables),members: plan_stack_members_of(tables),cells:,id:,offset: 0)
+    if choice==CL_ASSETS_ABSENT: return CL_NONE
+    selected[i]=choice
+    first=end
+  if first!=members.len: return CL_NONE
+  let stack=plan_builder_font_stack(edit tables:,edit cells:,edit capacity:,members: selected.as_slice().take(ends.len))
+  if stack==CL_NONE: return CL_NONE
+  let stacks=plan_stacks_of(tables)
+  let items=plan_stack_members_of(tables)
+  for j in 0..<ends.len:
+    let pair=cl_assets_plan_member(stacks:,members: items,cells:,id: stack,offset: j)
+    if pair==CL_ASSETS_ABSENT: return CL_NONE
+    result[j]=pair
+  return ends.len

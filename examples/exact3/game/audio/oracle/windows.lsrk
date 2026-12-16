@@ -1,0 +1,269 @@
+// The batch stream against the whole-input codec. Windows of 131 and 132
+// bytes leave 99 and 100 bytes for the first, longest command.
+fn ga_test_rows(edit w: Slice[u64]) -> unit:
+	let one=as_u64(f32_to_bits(1.0))
+	// A voice change with two phased tracks and a place: 100 bytes.
+	for c in 0..<2:
+		var p: u32=0
+		if c==1: p=5*GA_CMD
+		w[p+2]=2
+		w[p+3]=1
+		w[p+4]=77+as_u64(c)
+		w[p+9]=5
+		w[p+10]=6
+		w[p+11]=one
+		w[p+15]=2
+		w[p+16]=5
+		w[p+22]=7
+		w[p+23]=1
+		w[p+24]=one
+	w[GA_CMD+2]=7
+	// A play with a cue entity and a place: 79 bytes.
+	let q=2*GA_CMD
+	w[q]=3
+	w[q+1]=799
+	w[q+4]=11
+	w[q+5]=12
+	w[q+6]=1
+	w[q+7]=4294967298
+	w[q+8]=9
+	w[q+11]=65536
+	w[q+17]=65536
+	w[q+23]=1
+	// A voice start keyed by an entity, no phase and no place: 84 bytes.
+	let v=3*GA_CMD
+	w[v+2]=1
+	w[v+4]=8589934595
+	w[v+15]=4
+	// A listener: 41 bytes.
+	w[4*GA_CMD+2]=6
+	w[4*GA_CMD+30]=one
+
+// Decode src[0..total] by windows and compare everything with ga_wire.
+fn ga_test_stream(src: Slice[u8], window, step, seed: u32) -> bool:
+	var w: FixedArray[u64,224]=fixed_new()
+	var h: FixedArray[u64,5]=fixed_new()
+	var none: FixedArray[u8,1]=fixed_new()
+	let whole=ga_wire(src:, edit dst: none.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed:, single: 0)
+	var st: FixedArray[u64,24]=fixed_new()
+	var head: FixedArray[u64,4]=fixed_new()
+	head[0]=99
+	if not ga_wire_begin(edit st: st.as_mut_slice(), head: head.as_slice(), total: as_u64(src.len), writing: 0, seed:, window:, step:): return false
+	var each=step
+	if step==0: each=1
+	if st[3]!=as_u64(each)*32: return false
+	var rows: FixedArray[u64,224]=fixed_new()
+	var got: FixedArray[u64,224]=fixed_new()
+	var n: u32=0
+	for guard in 0..<1000:
+		if st[0]>1: break
+		let start=as_u32(st[1])
+		let part=src.tail(start).take(as_u32(st[2]))
+		let made=ga_wire_read(src: part, edit st: st.as_mut_slice(), edit w: rows.as_mut_slice())
+		if made>each: return false
+		for k in 0..<made*GA_CMD:
+			got[n*GA_CMD+k]=rows[k]
+		n=n+made
+	if whole.code==0:
+		if st[0]!=2 or st[4]!=h[4] or as_u64(n)!=h[4]: return false
+		for j in 0..<4:
+			if st[5+j]!=h[j]: return false
+		for k in 0..<n*GA_CMD:
+			if got[k]!=w[k]: return false
+		return st[2]==0 and st[3]==0
+	if st[0]!=3 or st[4]!=0: return false
+	if st[9]!=as_u64(whole.code) or st[11]!=as_u64(whole.why) or st[12]!=whole.ty or st[13]!=as_u64(whole.tag): return false
+	return st[10]==as_u64(whole.at)
+
+@export_abi
+pub fn test_ga_wire_windows() -> bool:
+	var w: FixedArray[u64,192]=fixed_new()
+	ga_test_rows(edit w: w.as_mut_slice())
+	var data: FixedArray[u8,512]=fixed_new()
+	var h: FixedArray[u64,5]=fixed_new()
+	h[0]=5
+	h[1]=48000
+	h[2]=60
+	h[3]=4
+	let enc=ga_wire(src: b"", edit dst: data.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 1, seed: 0, single: 0)
+	if enc.code!=0 or enc.pos!=449: return false
+	let all=data.as_slice()
+	var lengths: FixedArray[u32,16]=fixed_new()
+	let picks=b"\x00\x03\x04\x1f\x20\x21\x83\x84\x85\x91\xe0\xff"
+	for i in 0..<picks.len:
+		lengths[i]=as_u32(picks[i])
+	lengths[12]=448
+	lengths[13]=449
+	lengths[14]=450
+	lengths[15]=308
+	let windows=b"\x00\x63\x64\x65\x83\x84\x85\x96\xd5\xe8\xe9\xff"
+	let steps=b"\x01\x02\x07\x00"
+	for i in 0..<16:
+		let src=all.take(lengths[i])
+		for j in 0..<windows.len:
+			for k in 0..<steps.len:
+				if not ga_test_stream(src:, window: as_u32(windows[j]), step: as_u32(steps[k]), seed: 0): return false
+		if not ga_test_stream(src:, window: 4096, step: 7, seed: 10): return false
+	return true
+
+@export_abi
+pub fn test_ga_wire_window_refusals() -> bool:
+	var w: FixedArray[u64,192]=fixed_new()
+	ga_test_rows(edit w: w.as_mut_slice())
+	var data: FixedArray[u8,512]=fixed_new()
+	var h: FixedArray[u64,5]=fixed_new()
+	h[1]=48000
+	h[2]=60
+	let enc=ga_wire(src: b"", edit dst: data.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 1, seed: 0, single: 0)
+	if enc.code!=0: return false
+	// An unknown kind in the third command and an unknown key in the fourth.
+	data[157]=9
+	for j in 0..<6:
+		if not ga_test_stream(src: data.as_slice().take(449), window: 100+as_u32(j)*31, step: 1+as_u32(j), seed: 0): return false
+	data[157]=0
+	data[237]=2
+	for j in 0..<6:
+		if not ga_test_stream(src: data.as_slice().take(449), window: 100+as_u32(j)*31, step: 1+as_u32(j), seed: 0): return false
+	data[237]=0
+	// A non-finite place in the last command, and a count beyond the bytes.
+	data[448]=255
+	data[447]=128
+	if not ga_test_stream(src: data.as_slice().take(449), window: 131, step: 2, seed: 0): return false
+	data[28]=7
+	return ga_test_stream(src: data.as_slice().take(449), window: 131, step: 2, seed: 0)
+
+@export_abi
+pub fn test_ga_wire_window_writes() -> bool:
+	var w: FixedArray[u64,192]=fixed_new()
+	ga_test_rows(edit w: w.as_mut_slice())
+	var data: FixedArray[u8,512]=fixed_new()
+	var h: FixedArray[u64,5]=fixed_new()
+	h[0]=5
+	h[1]=48000
+	h[2]=60
+	h[3]=4
+	let enc=ga_wire(src: b"", edit dst: data.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 1, seed: 0, single: 0)
+	if enc.code!=0 or enc.pos!=449: return false
+	var head: FixedArray[u64,4]=fixed_new()
+	for j in 0..<4:
+		head[j]=h[j]
+	for step in 0..<7:
+		var st: FixedArray[u64,24]=fixed_new()
+		if not ga_wire_begin(edit st: st.as_mut_slice(), head: head.as_slice(), total: 6, writing: 1, seed: 0, window: 0, step:): return false
+		var each=step
+		if step==0: each=1
+		if st[0]!=0 or st[1]!=0 or st[2]!=as_u64(each) or st[3]!=as_u64(each)*100+32: return false
+		var res: FixedArray[u8,512]=fixed_new()
+		var rows: FixedArray[u64,192]=fixed_new()
+		var dst: FixedArray[u8,800]=fixed_new()
+		var n: u32=0
+		for guard in 0..<10:
+			if st[0]>1: break
+			let start=as_u32(st[1])
+			let count=as_u32(st[2])
+			for k in 0..<count*GA_CMD:
+				rows[k]=w[start*GA_CMD+k]
+			let wrote=ga_wire_write(edit dst: dst.as_mut_slice(), edit st: st.as_mut_slice(), edit w: rows.as_mut_slice())
+			if wrote==GD_NONE or as_u64(wrote)>as_u64(count)*100+32: return false
+			for k in 0..<wrote:
+				res[n+k]=dst[k]
+			n=n+wrote
+			if st[0]==1 and st[3]!=st[2]*100: return false
+		if st[0]!=2 or n!=449 or st[2]!=0: return false
+		for k in 0..<449:
+			if res[k]!=data[k]: return false
+	return true
+
+@export_abi
+pub fn test_ga_wire_window_guards() -> bool:
+	var st: FixedArray[u64,24]=fixed_new()
+	var short: FixedArray[u64,23]=fixed_new()
+	var head: FixedArray[u64,4]=fixed_new()
+	var rows: FixedArray[u64,64]=fixed_new()
+	var few: FixedArray[u64,63]=fixed_new()
+	var dst: FixedArray[u8,300]=fixed_new()
+	if ga_wire_begin(edit st: short.as_mut_slice(), head: head.as_slice(), total: 0, writing: 0, seed: 0, window: 0, step: 0): return false
+	if ga_wire_begin(edit st: st.as_mut_slice(), head: head.as_slice().take(3), total: 0, writing: 0, seed: 0, window: 0, step: 0): return false
+	if ga_wire_read(src: b"", edit st: short.as_mut_slice(), edit w: rows.as_mut_slice())!=GD_NONE: return false
+	if ga_wire_write(edit dst: dst.as_mut_slice(), edit st: short.as_mut_slice(), edit w: rows.as_mut_slice())!=GD_NONE: return false
+	// A count over 32 bits is refused before any byte, as Rust panics.
+	if not ga_wire_begin(edit st: st.as_mut_slice(), head: head.as_slice(), total: 4294967296, writing: 1, seed: 0, window: 0, step: 1): return false
+	if st[0]!=4 or st[2]!=0 or st[3]!=0: return false
+	if ga_wire_write(edit dst: dst.as_mut_slice(), edit st: st.as_mut_slice(), edit w: rows.as_mut_slice())!=GD_NONE: return false
+	if not ga_wire_begin(edit st: st.as_mut_slice(), head: head.as_slice(), total: 4294967295, writing: 1, seed: 0, window: 0, step: 2): return false
+	if st[0]!=0 or st[2]!=2 or st[3]!=232: return false
+	if ga_wire_read(src: b"", edit st: st.as_mut_slice(), edit w: rows.as_mut_slice())!=GD_NONE: return false
+	// Reading: the window is at least the longest command, and lent exactly.
+	if not ga_wire_begin(edit st: st.as_mut_slice(), head: head.as_slice(), total: 5000000000, writing: 0, seed: 0, window: 7, step: 2): return false
+	if st[0]!=0 or st[1]!=0 or st[2]!=100 or st[3]!=64: return false
+	if ga_wire_write(edit dst: dst.as_mut_slice(), edit st: st.as_mut_slice(), edit w: rows.as_mut_slice())!=GD_NONE: return false
+	if ga_wire_read(src: dst.as_slice().take(99), edit st: st.as_mut_slice(), edit w: rows.as_mut_slice())!=GD_NONE: return false
+	if ga_wire_read(src: dst.as_slice().take(100), edit st: st.as_mut_slice(), edit w: few.as_mut_slice())!=GD_NONE: return false
+	// A version 1 header whose count lies about the 5 GB that follow.
+	dst[0]=1
+	dst[12]=1
+	dst[16]=1
+	dst[28]=255
+	dst[29]=255
+	dst[30]=255
+	dst[31]=255
+	if ga_wire_read(src: dst.as_slice().take(100), edit st: st.as_mut_slice(), edit w: rows.as_mut_slice())!=0: return false
+	if st[0]!=1 or st[17]!=32 or st[18]!=4294967295 or st[1]!=32 or st[2]!=100: return false
+	if st[6]!=1 or st[7]!=1: return false
+	// The next window refuses a zero tag at its first byte, 32+12 from the start.
+	dst[12]=9
+	if ga_wire_read(src: dst.as_slice().take(100), edit st: st.as_mut_slice(), edit w: rows.as_mut_slice())!=0: return false
+	if st[0]!=3 or st[9]!=2 or st[10]!=44 or st[11]!=9: return false
+	if ga_wire_read(src: b"", edit st: st.as_mut_slice(), edit w: rows.as_mut_slice())!=GD_NONE: return false
+	return st[2]==0 and st[3]==0
+
+// The edges the update 7 sweep of wire.lsrk found untested.
+@export_abi
+pub fn test_ga_wire_sweep_edges() -> bool:
+	// A single track in exactly six words, then its curve byte made 5.
+	var w: FixedArray[u64,6]=fixed_new()
+	w[2]=3
+	w[3]=4
+	w[4]=2
+	var h: FixedArray[u64,5]=fixed_new()
+	var data: FixedArray[u8,64]=fixed_new()
+	let enc=ga_wire(src: b"", edit dst: data.as_mut_slice(), edit w: w.as_mut_slice(), edit h: h.as_mut_slice(), writing: 1, seed: 0, single: 1)
+	if enc.code!=0 or enc.pos!=21 or data[20]!=2: return false
+	var none: FixedArray[u8,1]=fixed_new()
+	var back: FixedArray[u64,6]=fixed_new()
+	let dec=ga_wire(src: data.as_slice().take(21), edit dst: none.as_mut_slice(), edit w: back.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 1)
+	if dec.code!=0 or back[2]!=3 or back[3]!=4 or back[4]!=2: return false
+	data[20]=5
+	let bad=ga_wire(src: data.as_slice().take(21), edit dst: none.as_mut_slice(), edit w: back.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 1)
+	if bad.code!=2 or bad.why!=11 or bad.at!=20: return false
+	// Header words are kept when the header ends early.
+	var head: FixedArray[u8,32]=fixed_new()
+	head[0]=1
+	head[12]=1
+	head[16]=1
+	var rows: FixedArray[u64,64]=fixed_new()
+	for j in 0..<5:
+		h[j]=7
+	let cut=ga_wire(src: head.as_slice().take(22), edit dst: none.as_mut_slice(), edit w: rows.as_mut_slice(), edit h: h.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if cut.code==0: return false
+	for j in 0..<4:
+		if h[j]!=7: return false
+	// Four header words are refused, not indexed.
+	var four: FixedArray[u64,4]=fixed_new()
+	let short=ga_wire(src: head.as_slice(), edit dst: none.as_mut_slice(), edit w: rows.as_mut_slice(), edit h: four.as_mut_slice(), writing: 0, seed: 0, single: 0)
+	if short.code!=8: return false
+	// A window above the longest command is requested as given.
+	var st: FixedArray[u64,24]=fixed_new()
+	var hw: FixedArray[u64,4]=fixed_new()
+	if not ga_wire_begin(edit st: st.as_mut_slice(), head: hw.as_slice(), total: 5000, writing: 0, seed: 0, window: 300, step: 1): return false
+	if st[2]!=300: return false
+	// A writer accepts exactly the room it asked for.
+	hw[1]=48000
+	hw[2]=60
+	if not ga_wire_begin(edit st: st.as_mut_slice(), head: hw.as_slice(), total: 1, writing: 1, seed: 0, window: 0, step: 1): return false
+	var room: FixedArray[u8,132]=fixed_new()
+	var one: FixedArray[u64,32]=fixed_new()
+	one[2]=7
+	if st[3]!=132: return false
+	let wrote=ga_wire_write(edit dst: room.as_mut_slice(), edit st: st.as_mut_slice(), edit w: one.as_mut_slice())
+	return wrote!=GD_NONE and wrote>32

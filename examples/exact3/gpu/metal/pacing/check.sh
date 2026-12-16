@@ -14,4 +14,4 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
         if [[ -d $sdk ]]; then export SDKROOT="$sdk"; fi
     done
 fi
-exec python3 ../oracle/group.py "$@"
+exec python3 oracle/check.py "$@"

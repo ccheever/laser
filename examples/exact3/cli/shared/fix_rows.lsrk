@@ -1,0 +1,25 @@
+// The first 20 bytes of projection 1 are the counts and row count.
+// Each nonempty row starts with its size and ordered item ordinals.
+pub record XcliFixCounts:
+	applied: u32
+	would_apply: u32
+	skipped: u32
+	failed: u32
+
+pub record XcliFixRow:
+	first: u32
+	items: u32
+	count: u32
+	end: u32
+
+pub fn xcli_row_counts(src: Slice[u8]) -> XcliFixCounts:
+	requires src.len>=16
+	return XcliFixCounts(applied: src.read_u32_le(0),would_apply: src.read_u32_le(4),skipped: src.read_u32_le(8),failed: src.read_u32_le(12))
+
+pub fn xcli_row_at(src: Slice[u8],at: u32) -> XcliFixRow:
+	let none=XcliFixRow(first: 0,items: 0,count: 0,end: at)
+	if at>src.len or src.len-at<4: return none
+	let count=src.read_u32_le(at)
+	let items=at+4
+	if count==0 or count>(src.len-items)/4: return none
+	return XcliFixRow(first: src.read_u32_le(items),items:,count:,end: items+4*count)
