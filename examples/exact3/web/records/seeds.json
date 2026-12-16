@@ -59,12 +59,12 @@
     {
       "before": "if kind==0 and not dg_utf(data):",
       "after": "if kind==0 and dg_utf(data):",
-      "test": "laser_test_web_records_inputs_192"
+      "test": "laser_test_web_records_inputs_shared"
     },
     {
       "before": "if had_wasm!=has_wasm",
       "after": "if had_wasm==has_wasm",
-      "test": "laser_test_web_records_inputs_193"
+      "test": "laser_test_web_records_inputs_prior"
     },
     {
       "before": "if urls.len!=0:",

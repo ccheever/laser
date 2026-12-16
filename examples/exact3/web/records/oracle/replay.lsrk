@@ -540,3 +540,20 @@ pub fn test_web_records_inputs_shared() -> bool:
 	if web_records_merge(raw: b"",assets:,edit pool: tight,edit rows:)!=-1: return false
 	var short: Arena[u8]=arena_new(1)
 	return web_records_merge(raw:,assets: b"",edit pool: short,edit rows:)== -1
+
+@export_abi
+pub fn test_web_records_inputs_prior() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[WebRecordsInput]=arena_new(0)
+	var other: Arena[WebRecordsInput]=arena_new(0)
+	// A declared value without its byte cannot become an empty string.
+	if web_records_map(src: b"\x00\x00\x00\x00\x01\x01\x00\x00\x00",edit rows:): return false
+	if web_records_map(src: b"\x01\x00\x00\x00a\x01\x00\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00\x00",edit rows: other): return false
+	var buf: FixedArray[u8,16]=fixed_new()
+	var changes: FixedArray[u8,96]=fixed_new()
+	var size: FixedArray[u32,1]=fixed_new()
+	if web_records_inputs(raw: b"",assets: b"",prev: b"",has_prev: true,had_wasm: true,old_wasm: b"x",has_wasm: true,wasm: b"x",edit changes: changes.as_mut_slice(),edit length: size.as_mut_slice(),edit dst: buf.as_mut_slice())!=2: return false
+	if size[0]!=2 or not changes.as_slice().eq_at(0,b"[]"): return false
+	if web_records_inputs(raw: b"",assets: b"",prev: b"",has_prev: true,had_wasm: true,old_wasm: b"x",has_wasm: true,wasm: b"y",edit changes: changes.as_mut_slice(),edit length: size.as_mut_slice(),edit dst: buf.as_mut_slice())!=2: return false
+	let changed=b"[{\"file\":\"app_data_wasm_sha256\",\"range\":null}]"
+	return size[0]==changed.len and changes.as_slice().eq_at(0,changed)
