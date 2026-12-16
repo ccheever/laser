@@ -79,6 +79,13 @@ def gates():
     assert len(handles['tests'])==28 and all(handles['tests'].values())
     assert set(handles['arms'])==set(targets['shared']['arms'])
     print('Handles extended cases',len(handles['tests']),'distinct observations',handles['observations'])
+    window=read('log/window.json')
+    assert window['groups']=={k:join['group_evidence'][k] for k in ('log','volume')}
+    prefix='native::explore_tests::readers_tests::window_tests::'
+    assert all(name.startswith(prefix) for name in window['inputs'])
+    fixture=prefix+'in_a_recoverys_window_a_reader_in_another_process_reads_under_its_heads_root'
+    assert window['inputs'][fixture]=='fh_load_layout 28672 false 0'
+    assert Counter(window['inputs'].values())=={'fh_load_layout 28672 false 0':1,'fh_log_end 4096 8192 12288':4}
     r4=read('native/r4.json')
     for group in ('native','volume'):
         assert r4[group+'_sha256']==join['group_evidence'][group]
