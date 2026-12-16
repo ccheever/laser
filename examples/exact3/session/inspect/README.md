@@ -99,6 +99,6 @@ and runs only the inspection cases against that full production module
 on all targets. The result goes in joined.json. This uses a default Wasm
 stack. The root driver separately owns the all-group suite.
 
-The scaffolding includes 546 lines under oracle/adapter and 1,480 lines
+The scaffolding includes 546 lines under oracle/adapter and 1,516 lines
 in the other Rust, Python, JavaScript and K harness files,
 excluding vectors and build products. None contributes to ported lines.

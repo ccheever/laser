@@ -127,3 +127,21 @@ four targets. The typed host loan is a projection. It does not test a
 second independent client or prove heap ownership for a live session.
 Neither an integrated pass on one target nor a matching stock failure
 would discharge the package gate.
+
+## Combined session
+
+The session build with the nine landed groups accepts the shared types,
+including SesSubject. The default-stack session build used by this
+group's joined check includes all nine implementations and the 192
+inspection cases. Lean reports 4,166 approved and 2,555 residual on
+each joined target. The isolated library has 1,264 approved and 648
+residual per target. All 192 cases passed the three native arms and
+Wasm on both graphs.
+
+The lead's root k-only run in scratch reports
+`transport has no joined vector renderer`. Supplying the two existing
+renderer callbacks in a separate scratch driver allowed the combined
+native test to run. The Wasm test build with the archive test stack
+then refused linker arguments on the borrowed arena graph. The group
+check uses the default stack with only inspect's test bodies. It does
+not assert that the full cross-group Wasm test suite passed.

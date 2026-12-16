@@ -1,7 +1,7 @@
 """Run the linked CLI suites in serial and retain the real failing commands."""
 from pathlib import Path
 import os
-import re
+from results import summarize
 import shlex
 import shutil
 import subprocess
@@ -27,28 +27,8 @@ def integrate(run,tree,dest,section):
         p=subprocess.run(cmd,capture_output=True,cwd=tree,text=True)
         log=p.stdout+"\n"+p.stderr
         (dest/(label+".log")).write_text(log)
-        totals=re.findall(r"^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; \d+ measured; (\d+) filtered out;",p.stdout,re.M)
-        if not flags:
-            totals=[row for row in totals if row[-1]=="0"]
         row=dict(command=shlex.join(cmd),exit=p.returncode)
-        for i,key in enumerate(("passed","failed","ignored")):
-            row[key]=sum(int(t[i]) for t in totals)
-        row["failures"]=re.findall(r"^test (\S+) \.\.\. FAILED$",p.stdout,re.M)
-        if p.returncode:
-            blocks=re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*",p.stdout,re.S)
-            detail="\n".join(blocks) or log[-4000:]
-            for path,alias in [(dest,"$BUILD"),(tree,"$RUST_TREE"),(temp,"$TMPDIR"),(dest.parent,"$TARGET")]:
-                detail=detail.replace(str(path),alias)
-            row["output"]=detail
-        if not flags and any("filtered out;" in s for s in log.splitlines()):
-            # Nested libtest runs can repeat names in failure diagnostics.
-            # Restrict the list to each unfiltered parent's summary block.
-            names=[]
-            for part in re.split(r"^test result: ",p.stdout,flags=re.M):
-                if "failures:\n" in part:
-                    names.extend(re.findall(r"^    (\S+)$",part.rsplit("failures:\n",1)[1],re.M))
-            if len(names)==row["failed"]:
-                row["failures"]=names
+        summarize(log,row,bool(flags),dest,tree,temp)
         print(label,p.returncode,row["passed"],row["failed"],row["ignored"],flush=True)
         section[label]=row
         return p.returncode==0 and row["passed"]>0
