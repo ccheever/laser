@@ -149,3 +149,26 @@ pub fn test_gd_km_path_deep_options() -> bool:
 	var dst: FixedArray[u8, 16]=fixed_new()
 	let n=gd_path_names(nodes: nodes.as_slice(), names: names.as_slice(), path: path.as_slice(), edit dst: dst.as_mut_slice())
 	return n==1 and dst.at(0)==120
+
+// first_difference with a variant name longer than the token buffers:
+// code 8 asks for room (the label counts past them), never a read past
+// the buffers.
+@export_abi
+pub fn test_gd_view_long_variant_label() -> bool:
+	var nodes: FixedArray[u64, 32]=fixed_new()
+	if gd_shape_decode(src: b"\x10\x29\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00", edit nodes: nodes.as_mut_slice()).code!=0: return false
+	if gd_measure(edit nodes: nodes.as_mut_slice())==0: return false
+	let names=b"\x00\x00\x00\x00\x14\x00\x00\x00a_long_variant_name_"
+	var a=gd_reader()
+	var b=gd_reader()
+	var left: FixedArray[u8, 8]=fixed_new()
+	var right: FixedArray[u8, 8]=fixed_new()
+	var path: FixedArray[u32, 8]=fixed_new()
+	let depth=gd_view(nodes: nodes.as_slice(), names:, x: b"\x01\x00\x00\x00", y: b"\x01\x00\x00\x00", edit a:, edit b:, edit left: left.as_mut_slice(), edit right: right.as_mut_slice(), edit path: path.as_mut_slice(), diff: true)
+	if a.code!=8 or depth!=0: return false
+	var c=gd_reader()
+	var d=gd_reader()
+	var wide: FixedArray[u8, 32]=fixed_new()
+	var other: FixedArray[u8, 32]=fixed_new()
+	let same=gd_view(nodes: nodes.as_slice(), names:, x: b"\x01\x00\x00\x00", y: b"\x01\x00\x00\x00", edit a: c, edit b: d, edit left: wide.as_mut_slice(), edit right: other.as_mut_slice(), edit path: path.as_mut_slice(), diff: true)
+	return same==GD_NONE and c.code==0

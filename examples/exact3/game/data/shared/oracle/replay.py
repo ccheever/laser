@@ -21,7 +21,7 @@ routes = {'gdsequal': 'gdr_replay_gdsequal', 'schema': 'gdr_replay_schema',
           'pathname': 'gdr_replay_pathname', 'slot': 'gdr_replay_slot',
           'gdsvalue': 'gdr_replay_gdsvalue', 'gdsfragment': 'gdr_replay_gdsfragment',
           'gdsdecode': 'gdr_replay_gdsdecode', 'gdssort': 'gdr_replay_gdssort', 'gdsfields': 'gdr_replay_gdsfields', 'gdsevolve': 'gdr_replay_gdsevolve',
-          'gdsdeclare': 'gdr_replay_gdsdeclare',
+          'gdsdeclare': 'gdr_replay_gdsdeclare', 'gdshandles': 'gdr_replay_gdshandles',
           'sort': 'gdr_replay_sort'}
 families = {}
 for line in (d / 'vectors.txt').read_text().splitlines():
@@ -73,7 +73,8 @@ flips = [('gdsequal', 0, -9), ('gdsequal', 1, -9), ('schema', -2, -1), ('evoluti
          ('convert', 0, -1), ('gdsvalue', 0, -1), ('gdsvalue', 3, -20), ('gdsfragment', 8, -1),
          ('gdsfragment', 2, 12), ('gdsdecode', 3, -1), ('gdsdecode', 10, 12), ('convert', 1, -5), ('pathname', 1, -1), ('slot', 0, -33),
          ('gdssort', 100, -1), ('gdssort', 101, -1), ('gdssort', 60, 1), ('sort', 9, -1),
-         ('gdsfields', 0, -1), ('gdsfields', 1, -4), ('gdsfields', 5, -13), ('gdsfields', 4, -6)]
+         ('gdsfields', 0, -1), ('gdsfields', 1, -4), ('gdsfields', 5, -13), ('gdsfields', 4, -6),
+         ('gdshandles', 0, -1), ('gdshandles', 3, -9), ('gdshandles', 7, 12)]
 for i, (name, row, pos) in enumerate(flips):
     if only:
         break

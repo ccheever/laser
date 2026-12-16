@@ -610,3 +610,52 @@ fn gdr_replay_gdsevolve(v: Slice[u8]) -> bool:
 	if want.len!=32+size: return false
 	if s.code!=0: return size==0
 	return s.written==size and gd_match(src: dst.as_slice().take(size), pat: want.tail(32), at: 0)
+
+// Shared<T> scripts (shared.rs handles): each op as Rust ran it, its
+// token kept at the same place in the hand. The pool starts at six words
+// and grows by three whenever gds_shared_new asks. st holds the lent
+// words and the held handles.
+fn gdr_handle_op(v: Slice[u8], p: u32, edit pool: Slice[u64], edit hand: Slice[u64], edit st: Slice[u32]) -> bool:
+	let kind=v[p]
+	let arg=v.read_u64_le(p+1)
+	let a=v.read_u64_le(p+9)
+	let b=v.read_u64_le(p+17)
+	let held=st[1]
+	if kind==0:
+		if held>=hand.len: return false
+		var t=gds_shared_new(edit pool: pool.take_mut(st[0]), value: arg)
+		if t==0:
+			if st[0]+3>pool.len: return false
+			st[0]=st[0]+3
+			t=gds_shared_new(edit pool: pool.take_mut(st[0]), value: arg)
+		if t==0 or a!=arg or b!=1: return false
+		hand[held]=t
+		st[1]=held+1
+		return gds_shared_value(pool: pool.take(st[0]), token: t)==arg and gds_shared_count(pool: pool.take(st[0]), token: t)==1
+	if arg>=as_u64(held): return false
+	let j=as_u32(arg)
+	let t=hand[j]
+	if kind==1:
+		if held>=hand.len or not gds_shared_retain(edit pool: pool.take_mut(st[0]), token: t): return false
+		hand[held]=t
+		st[1]=held+1
+	if kind==2:
+		hand[j]=hand[held-1]
+		st[1]=held-1
+		let left=gds_shared_release(edit pool: pool.take_mut(st[0]), token: t)
+		if left!=b or (a==1)!=(left==0) or a>1: return false
+		return left!=0 or not gds_shared_live(pool: pool.take(st[0]), token: t)
+	if kind>3: return false
+	return gds_shared_value(pool: pool.take(st[0]), token: t)==a and gds_shared_count(pool: pool.take(st[0]), token: t)==b
+
+fn gdr_replay_gdshandles(v: Slice[u8]) -> bool:
+	if v.len<4: return false
+	let ops=v.read_u32_le(0)
+	if ops>64 or v.len!=4+25*ops: return false
+	var pool: FixedArray[u64, 201]=fixed_new()
+	var hand: FixedArray[u64, 64]=fixed_new()
+	var st: FixedArray[u32, 2]=fixed_new()
+	st[0]=6
+	for k in 0..<ops:
+		if not gdr_handle_op(v:, p: 4+25*k, edit pool: pool.as_mut_slice(), edit hand: hand.as_mut_slice(), edit st: st.as_mut_slice()): return false
+	return true

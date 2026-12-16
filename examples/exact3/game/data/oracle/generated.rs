@@ -85,7 +85,7 @@ fn schema(src: &[u8]) {
 }
 fn readers(src: &[u8], size: usize) {
     assert_eq!(k::gd_utf8(src).unwrap(), std::str::from_utf8(src).is_ok());
-    for op in 0..=6 {
+    for op in [0, 1, 2, 3, 4, 5, 6, 8] {
         let mut r = Reader::new(src);
         let v = match op {
             0 => r.take(size).map(|s| s.len()),
@@ -94,9 +94,24 @@ fn readers(src: &[u8], size: usize) {
             3 => r.bytes().map(|s| s.len()),
             4 => r.str().map(str::len),
             5 => r.section().map(|s| s.rest().len()),
-            _ => r.finish().map(|_| 0),
+            6 => r.finish().map(|_| 0),
+            _ => r.count().and_then(|n| r.take(n)).map(|s| s.len()),
         };
-        let got = k::gd_boundary(src, 0, op, size as u64).unwrap();
+        // Ops 1-5 see a window of the input (its first `size` bytes) and
+        // the count past it, as a caller with more than u32::MAX bytes
+        // lends them; a span past the window is lent alone to op 7.
+        let got = if op == 0 || op == 6 {
+            k::gd_boundary(src, 0, op, size as u64).unwrap()
+        } else {
+            let cut = size.min(src.len());
+            let mut got = k::gd_boundary(&src[..cut], 0, op, (src.len() - cut) as u64).unwrap();
+            if got.code == 8 {
+                let (at, n) = (got.pos as usize, got.written as usize);
+                let whole = k::gd_boundary(&src[at..at + n], 0, 7, u64::from(op == 4)).unwrap();
+                got = k::GDReader { pos: got.pos + whole.pos, ..whole };
+            }
+            got
+        };
         compare(got, v.as_ref().err().cloned(), r.position());
         if let Ok(n) = v {
             assert_eq!(got.written as usize, n)

@@ -84,11 +84,10 @@ p.write_text(s[:s.index('/// Steps over one value of')].replace('CodecFault, ', 
 exec(Path('oracle/adapter/codec.py').read_text())
 p=source/'lib.rs'
 s=p.read_text()
-s=body(s,'fn decode_list(r: &mut Reader) -> Result<Vec<u8>', '''let result=gd_ffi::gd_byte_prefix(crate::codec::window(r.rest())?,0).unwrap();
-let span=r.take(result.pos as usize)?;
-crate::codec::status_at(result,r.position()-span.len())?;
-let mut value=vec![0;result.written as usize];
-gd_ffi::gd_append(&mut value,&span[4..],0).unwrap();
+s=body(s,'fn decode_list(r: &mut Reader) -> Result<Vec<u8>', '''let span=r.byte_list()?;
+let mut value=vec![0;span.len()];
+let n=gd_ffi::gd_append(&mut value,span,0).unwrap();
+value.resize(n as usize,0);
 Ok(value)''')
 s=body(s,'fn grown(','''let n=crate::codec::index(r.count()?);
 let start=r.position();
@@ -111,7 +110,9 @@ s=body(s,'pub fn encode(&self, w:', '''let nodes=Nodes::new(self);
     w.raw(&dst[..n as usize]);''')
 s=body(s,'pub fn decode(r:', '''let mut words=vec![0;64];
     loop {
-        let result=gd_ffi::gd_shape_decode(crate::codec::window(r.rest())?,&mut words).unwrap();
+        let (lent,beyond)=crate::codec::window(r.rest());
+        let result=gd_ffi::gd_shape_decode(lent,&mut words).unwrap();
+        crate::codec::past(&result,beyond,r.rest().len())?;
         if result.code==8 {words.resize(words.len()*2,0); continue}
         complete(r,result)?;
         return Ok(Nodes::get(&words,0))
@@ -119,7 +120,9 @@ s=body(s,'pub fn decode(r:', '''let mut words=vec![0;64];
 s=body(s,'pub fn least(&self)', 'gd_ffi::gd_measure(&mut Nodes::new(self).words).unwrap()')
 s=body(s,'pub fn skip(&self, r:', '''let mut nodes=Nodes::new(self);
     gd_ffi::gd_measure(&mut nodes.words).unwrap();
-    let result=gd_ffi::gd_skip_value(&nodes.words,crate::codec::window(r.rest())?,r.fault() as u32,&mut vec![0;3*nodes.refs.len()]).unwrap();
+    let (lent,beyond)=crate::codec::window(r.rest());
+    let result=gd_ffi::gd_skip_value(&nodes.words,lent,r.fault() as u32,&mut vec![0;3*nodes.refs.len()]).unwrap();
+    crate::codec::past(&result,beyond,r.rest().len())?;
     complete(r,result)''')
 s=body(s,'pub fn evolved(','''let old=Nodes::new(self);
     let now=Nodes::new(current);

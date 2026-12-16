@@ -257,3 +257,54 @@ compare Rust's verdict (`declared == names`) with code 0 for the exact
 list, an empty list, a short list, swapped and late-swapped pairs, a
 repeated name, an unknown name and a case change.
 
+
+## game/physics/3d · Shared
+
+Vendor [shared/handles.lsrk](shared/handles.lsrk). It needs no records.
+The client is [shared/handles_test.lsrk](shared/handles_test.lsrk).
+
+`Shared<T>` (src/fixed.rs:179) is an immutable value behind a counted
+reference. Physics shares sealed mesh and hull tables this way across
+frames. K keeps the counts and the generations. The caller keeps the
+tables and names each one by a u64 payload, usually its own table index.
+Nothing writes a payload after gds_shared_new.
+
+The pool is a caller-owned `Slice[u64]`, zeroed when first lent:
+
+| Words | Meaning |
+|---|---|
+| 0 | slots ever used |
+| 1 | first free slot + 1, 0 when none |
+| 2 | live handles |
+| 3+3i .. 5+3i | slot i: references, generation, payload (while free, the next free slot + 1) |
+
+A token is `generation << 32 | slot`, and never 0. Releasing the last
+reference frees the slot. Its next use takes the next generation, so
+every earlier token of that slot is refused. Rust's ownership makes a
+stale token impossible; K refuses one rather than reading another
+handle's table. A slot whose generation reaches u32::MAX is retired and
+never reused. Free slots are reused last in, first out. Each operation
+takes constant time.
+
+| Operation | Contract |
+|---|---|
+| gds_shared_new | `Shared::new`: one reference to payload. Returns 0 when the pool needs room. Lend at least 3 more words with the used prefix unchanged, and call again. A first pool needs 6 words. |
+| gds_shared_retain | `Clone`. false, with nothing changed, for a token that is not live or a count at u64::MAX. |
+| gds_shared_release | `Drop`: the references left. At 0 the caller releases its table and the token is stale. u64::MAX, with nothing changed, for a token that is not live. |
+| gds_shared_value | `Deref`: the payload, or u64::MAX for a token that is not live. A caller whose payloads may be u64::MAX checks gds_shared_live. |
+| gds_shared_count | `Rc::strong_count`, or 0 for a token that is not live. |
+| gds_shared_live | Whether the token names a live handle. |
+| gds_shared_held | Live handles: the tables the caller still holds. |
+
+Evidence: 240 Rust scripts of 40 operations each (`gdshandles`, from
+oracle/shared.rs). Each runs on `Shared<T>` handles whose payload logs
+its own drop. Each new, clone, drop and deref is compared with K on a
+pool that starts at 6 words and grows whenever K asks:
+- the value read;
+- the references held for that `Shared::new`;
+- whether Rust dropped the payload, which must be exactly when K's
+  release reaches 0.
+
+Three flipped-byte rows are refused. The client tests cover room
+requests, the free list and generation reuse, forged and stale tokens,
+the retired generation and the count limit.

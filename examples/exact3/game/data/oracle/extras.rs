@@ -841,7 +841,7 @@ pub fn plans() {
 }
 
 pub fn boundaries() {
-    for op in 0..=6 {
+    for op in [0, 1, 2, 3, 4, 5, 6, 8] {
         for data in [
             &[][..],
             &[1],
@@ -860,7 +860,8 @@ pub fn boundaries() {
                 3 => r.bytes().map(|s| s.len() as u64),
                 4 => r.str().map(|s| s.len() as u64),
                 5 => r.section().map(|c| c.rest().len() as u64),
-                _ => r.finish().map(|_| 0),
+                6 => r.finish().map(|_| 0),
+                _ => r.count().and_then(|n| r.take(n)).map(|s| s.len() as u64),
             };
             let mut w = Writer::new();
             w.u32(op);

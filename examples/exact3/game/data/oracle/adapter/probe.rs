@@ -15,6 +15,16 @@ static ALTS: [Alt; 1] = [Alt {
     retired: &[12],
     planned: true,
 }];
+fn eight(w: &mut Writer) {
+    w.u8(99);
+}
+// Optional reads: present (tag 7), absent with a default codec (tag 8)
+// and absent without one (tag 9).
+static OPTIONAL: [Slot; 3] = [
+    Slot { tag: 7, name: "x", shape: u8::shape, skip: skip::<u8>, default: None },
+    Slot { tag: 8, name: "y", shape: u8::shape, skip: skip::<u8>, default: Some(eight) },
+    Slot { tag: 9, name: "z", shape: u8::shape, skip: skip::<u8>, default: None },
+];
 struct Tagged;
 impl Data for Tagged {
     fn encode(&self, w: &mut Writer) {
@@ -256,6 +266,49 @@ fn main() {
     ] {
         println!("path {:?} {}", path, s.path_names(&path));
     }
+    // Each adapter call site, reached once (oracle/adapter/bypass.py).
+    let mut wire = Wire::default();
+    wire.record(4, &[7]);
+    let mut r = Reader::evolving(&[77, 5], &wire);
+    println!("missing {:?}", Cursor::default().plan(&mut r, 4, &OPTIONAL));
+    let mut r = Reader::evolving(&[77, 5], &wire);
+    let mut cursor = Cursor::default();
+    cursor.plan(&mut r, 4, &OPTIONAL[..2]).unwrap();
+    let x = cursor.or_default::<u8>(&mut r);
+    let y = cursor.or_default::<u8>(&mut r);
+    cursor.finish(&mut r);
+    println!("optional {x:?} {y:?} {} {:?}", r.position(), r.finish());
+    let mut r = Reader::new(&[6, 1]);
+    println!("unplanned {:?} {}", Cursor::default().or_default::<u8>(&mut r), r.position());
+    for bytes in [&[3, 0, 0, 0, 1, 2, 3][..], &[9, 0, 0, 0, 1], &[1, 0]] {
+        let mut r = Reader::new(bytes);
+        println!("len {:?} {}", r.len(), r.position());
+    }
+    for bytes in [&[0][..], &[1], &[2], &[]] {
+        let mut r = Reader::new(bytes);
+        println!("bool {:?} {}", r.bool(), r.position());
+    }
+    let mut w = Writer::new();
+    w.bytes(&[1, 2, 3]);
+    w.bytes(&[]);
+    println!("bytes {:?}", w.as_bytes());
+    for bytes in [&[2, 0, 0, 0, 8, 9][..], &[1, 0, 0, 0, 4], &[3, 0, 0, 0, 1, 2, 3]] {
+        let mut r = Reader::new(bytes);
+        match Seq::<u8, 2>::decode(&mut r) {
+            Ok(mut seq) => {
+                let mut w = Writer::new();
+                seq.encode(&mut w);
+                seq.clear();
+                seq.encode(&mut w);
+                println!("seq {:?} {:?} {}", w.as_bytes(), seq.pop(), r.position());
+            }
+            Err(e) => println!("seq {e:?} {}", r.position()),
+        }
+    }
+    let mut long = rec.clone();
+    long.fields[0].name = "a_field_name_longer_than_the_sixty_four_bytes_a_path_buffer_starts_with";
+    let tag = long.fields[0].tag;
+    println!("long path {}", Shape::Record(long).path_names(&[tag]));
     std::panic::set_hook(Box::new(|_| {}));
     let p = std::panic::catch_unwind(|| Writer::new().len(limit + 1)).unwrap_err();
     println!("{}", p.downcast_ref::<String>().unwrap());

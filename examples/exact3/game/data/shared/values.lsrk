@@ -389,6 +389,7 @@ fn gd_length(edit r: GDReader, src: Slice[u8], count: bool) -> u32:
 		return 0
 	return n
 
+// gd_length when past bytes follow src.
 fn gd_blob(edit r: GDReader, src: Slice[u8], text: bool) -> u32:
 	let start=r.pos
 	let n=gd_length(edit r:, src:, count: false)
