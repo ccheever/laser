@@ -283,8 +283,299 @@
   "rung3": {
     "claimed": false,
     "command": "./check.sh full",
-    "ran_this_check": false,
-    "skipped": "supplemental join, Swift, selection overlay and device checks require full mode"
+    "ran_this_check": true,
+    "join": {
+      "groups": [
+        "controls",
+        "diagnostics",
+        "symbols",
+        "ordering",
+        "selection",
+        "seeds",
+        "catalogue_inputs",
+        "world",
+        "packages",
+        "haptics",
+        "devices",
+        "canvas",
+        "admission",
+        "catalogue",
+        "typography"
+      ],
+      "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+      "sha256": "04983d9d4c6d06547a124bf591001e81b8aea8834f198ad4c6deb0701139caa2",
+      "approved": 16780,
+      "residual": 9576,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "paths": 508,
+      "local": [
+        "typography/geometry.lsrk",
+        "typography/readback.lsrk",
+        "typography/reference.lsrk",
+        "typography/support.lsrk",
+        "typography/probes.lsrk",
+        "typography/runner.lsrk",
+        "typography/sizes.lsrk"
+      ]
+    },
+    "swift": {
+      "sdk": "iPhoneSimulator27.2.sdk",
+      "command": "xcrun swiftc -j 1 -parse-as-library -sdk SDK -target ARCH-apple-ios16.0-simulator -swift-version 5 [defines] [files] -o BINARY",
+      "results": [
+        {
+          "index": 0,
+          "binary": "multiline_measure_check",
+          "exit": 0
+        },
+        {
+          "index": 1,
+          "binary": "changed_text_box",
+          "exit": 0
+        },
+        {
+          "index": 2,
+          "binary": "changed_text_box",
+          "exit": 0
+        },
+        {
+          "index": 3,
+          "binary": "changed_text_box",
+          "exit": 0
+        },
+        {
+          "index": 4,
+          "binary": "changed_text_box",
+          "exit": 0
+        },
+        {
+          "index": 5,
+          "binary": "unaligned",
+          "exit": 0
+        },
+        {
+          "index": 6,
+          "binary": "fractional",
+          "exit": 0
+        },
+        {
+          "index": 7,
+          "binary": "unbounded",
+          "exit": 0
+        },
+        {
+          "index": 8,
+          "binary": "rounded_boxes",
+          "exit": 0
+        },
+        {
+          "index": 9,
+          "binary": "whole_points",
+          "exit": 0
+        },
+        {
+          "index": 10,
+          "binary": "without_breaks",
+          "exit": 0
+        },
+        {
+          "index": 11,
+          "binary": "multiline_measure_seed",
+          "exit": 0
+        },
+        {
+          "index": 12,
+          "binary": "selection",
+          "exit": 0
+        },
+        {
+          "index": 13,
+          "binary": "selection",
+          "exit": 0
+        },
+        {
+          "index": 14,
+          "binary": "selection",
+          "exit": 0
+        },
+        {
+          "index": 15,
+          "binary": "selection",
+          "exit": 0
+        },
+        {
+          "index": 16,
+          "binary": "selection",
+          "exit": 0
+        },
+        {
+          "index": 17,
+          "binary": "recycled_label",
+          "exit": 0
+        },
+        {
+          "index": 18,
+          "binary": "recycled_label_recycle_seed",
+          "exit": 0
+        },
+        {
+          "index": 19,
+          "binary": "recycled_label_plain_seed",
+          "exit": 0
+        },
+        {
+          "index": 20,
+          "binary": "recycled_label_typo_seed",
+          "exit": 0
+        },
+        {
+          "index": 21,
+          "binary": "recycled_label_align_seed",
+          "exit": 0
+        },
+        {
+          "index": 22,
+          "binary": "recycled_label_mode_seed",
+          "exit": 0
+        }
+      ]
+    },
+    "integration": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "provider_sha256": "399b229229d1522e8cb9f27e71764208116e2ee2ac2cacbda17968b2a7a66f72",
+      "adapter": "selection/oracle/integration.py install",
+      "build": "laser build selection.lsrk --release --lean --static-lib libselection.a --emit-abi abi",
+      "lean": {
+        "approved": 6187,
+        "residual": 3983
+      },
+      "fixture": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --test-threads=1 --nocapture",
+        "exit": 0,
+        "suites": 1,
+        "calls": {
+          "style_rows": 23,
+          "typography": 0
+        },
+        "passed": 13,
+        "failed": 0,
+        "ignored": 10,
+        "failures": []
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
+        "exit": 0,
+        "suites": 14,
+        "calls": {
+          "style_rows": 0,
+          "typography": 359
+        },
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "failures": []
+      },
+      "stock": {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
+        "exit": 0,
+        "suites": 14,
+        "calls": {
+          "style_rows": 0,
+          "typography": 0
+        },
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "failures": []
+      },
+      "stock_fixture": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --test-threads=1 --nocapture",
+        "exit": 0,
+        "suites": 1,
+        "calls": {
+          "style_rows": 0,
+          "typography": 0
+        },
+        "passed": 13,
+        "failed": 0,
+        "ignored": 10,
+        "failures": []
+      },
+      "stock_device": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --ignored --exact typography::line_height_device_bytes --test-threads=1 --nocapture",
+        "exit": 101,
+        "suites": 1,
+        "calls": {
+          "style_rows": 0,
+          "typography": 0
+        },
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "typography::line_height_device_bytes"
+        ],
+        "failure": [
+          "test typography::line_height_device_bytes ... Error: Internal(\"read Rust libraries for aarch64-apple-ios: list Rust library directory $HOME/.rustup/toolchains/1.100.1-aarch64-apple-darwin/lib/rustlib/aarch64-apple-ios/lib: No such file or directory (os error 2)\")",
+          "error: test failed, to rerun pass `-p exact-apple-tool --test text_styles`"
+        ]
+      },
+      "linked_after_control": {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
+        "exit": 0,
+        "suites": 14,
+        "calls": {
+          "style_rows": 0,
+          "typography": 359
+        },
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "failures": []
+      }
+    },
+    "isolation": [
+      {
+        "side": "linked-after-control",
+        "binary_sha256": "c3a6f634bdaca2c33a62ca6039757c9e952cf9c69e4e308fb60e6ca50cd9d82f",
+        "case": "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+        "exit": 0,
+        "k_calls": 0,
+        "diagnostics": [
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 4.27s"
+        ]
+      },
+      {
+        "side": "stock",
+        "binary_sha256": "6ce7089af6e1b76a8f241e8f1b50b5d63bd0c45986f531bba164c09c8045e9e4",
+        "case": "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+        "exit": 101,
+        "k_calls": 0,
+        "diagnostics": [
+          "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 4.16s",
+          "main/main.swift:2895: Precondition failed: only the resting offset is due"
+        ]
+      }
+    ],
+    "device": {
+      "failures": [
+        "typography::line_height_device_bytes"
+      ],
+      "matches_stock": true,
+      "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --ignored --exact typography::line_height_device_bytes --test-threads=1 --nocapture",
+      "installed": [
+        "aarch64-apple-darwin",
+        "aarch64-apple-ios-sim",
+        "aarch64-apple-tvos-sim",
+        "wasm32-unknown-unknown"
+      ],
+      "exit": 101,
+      "calls": 1,
+      "diagnostics": [
+        "Error: Internal(\"read Rust libraries for aarch64-apple-ios: list Rust library directory $HOME/.rustup/toolchains/1.100.1-aarch64-apple-darwin/lib/rustlib/aarch64-apple-ios/lib: No such file or directory (os error 2)\")",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 5.11s"
+      ]
+    }
   },
   "benchmark": {
     "command": "./check.sh bench",
