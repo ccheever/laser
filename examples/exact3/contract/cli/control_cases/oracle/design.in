@@ -1,0 +1,12 @@
+from "design.lsrk" import FormaDesignRows, forma_design_create, forma_design_parse
+
+fn cli_control_design(src: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var book=forma_design_create()
+	var lines: FixedArray[u32,256]=fixed_new()
+	var words: FixedArray[u32,256]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var parsed: FixedArray[u8,2048]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	let n=forma_design_parse(edit book:,src:,home: b"",source: 0,band: 0,edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit parsed: parsed.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return as_u32(n>>32)==0 and book.sources==1

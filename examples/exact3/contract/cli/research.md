@@ -1114,3 +1114,16 @@ The lower interface check passed all 690 Rust comparisons, 71 native
 three-way tests and 71 wasm tests. The collection reader projection
 changed as well, so it was regenerated from the plan owner's selection
 and checked against it. The style tree selection is unchanged.
+
+### Control and motion test inputs
+
+The motion observer sees 250 original calls and 21 further calls
+behind stock assertions. The control observer sees 645 original
+calls and another 35 behind assertions. Each probe retains the
+original expression or literal. The observation table pins each
+case separately, including original failures. The CLI result tests
+use the corpus publication helper. K also checks the actual slot
+denials and parses the supplied design sources. The Forma consumer
+comes from the owner's oracle/vendor.py. Its generated types match
+the CLI's vendored Forma types byte for byte. The observers still
+use Rust for compilation, migration, formatting and execution.
