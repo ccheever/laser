@@ -1,2 +1,6 @@
 file	line	was	became	edit	reason
 shared/geometry.lsrk	57	4	5	frame.kind<=4 to frame.kind<=5	p3_geometry_create independently requires the same tag range before the store can edit an arena. The guard test for tag 5 observes the same precondition refusal.
+shared/scratch.lsrk	50	<	<=	next<8	Equal operands assign eight to an existing eight.
+shared/scratch.lsrk	50	8	7	next<8	The doubled u32 capacity is even, so next cannot equal seven.
+shared/scratch.lsrk	50	8	9	next<8	Only equality at eight changes the branch. Assigning eight still gives eight.
+shared/scratch.lsrk	51	>	>=	next>row.limit	Reassigning the same value at equality preserves all three lengths.

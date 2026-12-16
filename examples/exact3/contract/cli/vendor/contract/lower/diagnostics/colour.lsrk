@@ -1,0 +1,147 @@
+// A token is read by reference. Keep original spellings for reporting,
+// including the original whitespace in a functional colour.
+record ClDiagnosticsSwatch:
+  lo: u32
+  hi: u32
+  white: bool
+
+fn cl_diagnostics_paint(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let ordinal=cl_style_names_lookup(name)
+  if ordinal==CL_NONE: return 0
+  var rows: FixedArray[u8,256]=fixed_new()
+  var size=cl_tags_entry(ordinal: CL_TAGS_STYLE+ordinal, edit dst: rows.as_mut_slice())
+  var start: u32=1
+  if rows[0]==5:
+    let shorthand=cl_tags_find(family: 6, name:)
+    size=cl_tags_entry(ordinal: shorthand, edit dst: rows.as_mut_slice())
+    start=0
+  else if rows[0]!=0: return 0
+  if size==CL_NONE: return 0
+  for i in start..<size:
+    let r=rows[i]
+    if r==75 or r==58 or r==155: return 1
+    if r==47: return 2
+    if (r>=53 and r<=56) or r==185: return 3
+    if r==145 or r==86: return 4
+  return 0
+
+fn cl_diagnostics_white(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var bytes: FixedArray[u8,16]=fixed_new()
+  var j: u32=0
+  for i in 0..<s.len:
+    if s[i]==32: continue
+    if j==16: return false
+    bytes[j]=s[i]
+    j+=1
+  return cl_wl_one(s: bytes.as_slice().take(j), words: b"white|#fff|#ffff|#ffffff|#ffffffff|rgb(255,255,255)", fold: false)
+
+fn cl_diagnostics_opacity(c: ColorParsed) -> u32:
+  facets no_gc, fuel
+  let scale: f32=255.0
+  let opacity: f32=f64_to_f32(c.alpha)*scale
+  return color_byte(f32_to_f64(opacity))
+
+// Only two opaque-enough legacy colours with equal quantized RGBA can
+// stand for one colour. Neither branch can itself be a light-dark pair.
+fn cl_diagnostics_pair_colour(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if s.len<15 or s[s.len-1]!=41: return 0
+  var comma: u32=0
+  var depth: u32=0
+  for i in 11..<s.len-1:
+    if s[i]==40: depth+=1
+    else if s[i]==41 and depth>0: depth-=1
+    else if s[i]==44 and depth==0:
+      if comma!=0: return 0
+      comma=i
+  if comma==0: return 0
+  let left=s.take(comma).tail(11)
+  let right=s.take(s.len-1).tail(comma+1)
+  let a=cl_wl_trim(left)
+  let b=cl_wl_trim(right)
+  let l=left.take(a.hi).tail(a.lo)
+  let r=right.take(b.hi).tail(b.lo)
+  let x=color_parse(l)
+  let y=color_parse(r)
+  if x.tag!=1 or y.tag!=1 or x.rgb!=y.rgb: return 0
+  let alpha=cl_diagnostics_opacity(x)
+  if alpha==0 or alpha!=cl_diagnostics_opacity(y): return 0
+  if cl_diagnostics_white(l) and cl_diagnostics_white(r): return 2
+  return 1
+
+fn cl_diagnostics_colour(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var lower: Arena[u8]=arena_new(0)
+  for i in 0..<s.len:
+    var c=s[i]
+    if c>=65 and c<=90: c+=32
+    if not lower.push(c): return CL_NONE
+  let value=lower.as_slice()
+  // The contrast helper trims pairs. The ordinary function-name guard
+  // below deliberately uses the untrimmed spelling.
+  let bounds=cl_wl_trim(value)
+  let pair=value.take(bounds.hi).tail(bounds.lo)
+  if cl_diagnostics_starts(s: pair, prefix: b"light-dark("): return cl_diagnostics_pair_colour(pair)
+  for i in 0..<s.len:
+    if s[i]!=40: continue
+    if not cl_wl_one(s: value.take(i), words: b"rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color", fold: false): return 0
+    break
+  let p=color_parse(value)
+  if p.tag!=1 and p.tag!=2: return 0
+  if p.alpha<=0.0 or (p.tag==1 and f32_to_f64(f64_to_f32(p.alpha))<=0.0): return 0
+  if cl_diagnostics_white(value): return 2
+  return 1
+
+// A theme spelling is folded only when the role lookup recognizes it.
+fn cl_diagnostics_named(d,word: Slice[u8], edit named: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  var i: u32=1
+  while i<cl_wl_end(d:, i: 0):
+    if cl_wl_kind(d:, i:)==95 and cl_wl_y(d:, i:)!=0:
+      for j in i+1..<cl_wl_end(d:, i:):
+        if cl_wl_kind(d:, i: j)!=96: continue
+        let spelling=d.tail(cl_wl_start(d:, i: j)).take(cl_wl_len(d:, i: j))
+        if cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word)):
+          for k in 0..<named.len:
+            if named.at(k)==j: return true
+          return named.push(j)
+    i=cl_wl_end(d:, i:)
+  return true
+
+fn cl_diagnostics_swatches(d: Slice[u8], id, first: u32, template: bool, edit named: Arena[u32], edit colours: Arena[ClDiagnosticsSwatch]) -> bool:
+  facets no_gc, fuel
+  let base=cl_wl_start(d:, i: id)
+  let s=d.tail(base).take(cl_wl_len(d:, i: id))
+  var i: u32=0
+  var start: u32=0
+  var word: u32=0
+  var depth: u32=0
+  while i<=s.len:
+    var next=i
+    var c: u32=44
+    if i<s.len:
+      let step=base_scalar(s:, at: i)
+      c=as_u32(step)
+      next=as_u32(step>>32)
+    if c==40: depth+=1
+    else if c==41 and depth>0: depth-=1
+    if c==44 or base_whitespace(c):
+      if not template and not cl_diagnostics_named(d:, word: s.take(i).tail(word), edit named:): return false
+      word=next
+      if depth==0 or i==s.len:
+        if start<i:
+          let value=s.take(i).tail(start)
+          let code=cl_diagnostics_colour(value)
+          if code==CL_NONE: return false
+          var keep=code!=0
+          for j in first..<colours.len:
+            let old=colours.at(j)
+            if cl_same(a: value, b: d.take(old.hi).tail(old.lo)): keep=false
+          if keep and not colours.push(ClDiagnosticsSwatch(lo: base+start, hi: base+i, white: code==2)): return false
+        start=next
+    if i==s.len: break
+    i=next
+  return true
+

@@ -140,4 +140,9 @@ def install(package):
             else:
                 stage(name, src, abi)
             installed.append(name)
+    for name in ('data', 'routes', 'input', 'projection', 'publish', 'drawing'):
+        if Path(name, 'oracle/adapter/install.py').exists():
+            subprocess.run([sys.executable, '-B', Path(__file__).with_name('landed.py').resolve(),
+                            package.resolve(), abi], cwd=name, check=True)
+            installed.append(name)
     return installed

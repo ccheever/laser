@@ -99,6 +99,9 @@ def replay():
     assert set(info['generated'])=={'sheet','read','answer','namespace','name'}
     assert all(sum(v)==1000000 and min(v)>0 for v in info['generated'].values())
     print('Release comparisons',info['generated'],flush=True)
+    info['loan_cases']=int(example('limits',cwd))
+    assert info['loan_cases']>0
+    print('Adapter boundary groups',info['loan_cases'],flush=True)
 
 def example(name,cwd):
     # rustc sees a new metadata key after an external archive change.
@@ -121,10 +124,13 @@ def integration():
         count=files[path].read_bytes().count(b'\n')
         assert int(row['rust_lines'])==count, path
         assert row['kind']==path.split('/')[2].rstrip('s')
-        assert row['status']==('replayed' if row['kind']=='test' else 'complete')
+        status='replayed' if row['kind']=='test' else 'complete'
+        if path=='apple/auth/src/lib.rs': status='partial'
+        assert row['status']==status, path
         assert row['rung']=='3' and all(Path(p).is_file() for p in row['k_paths'].split())
         counts[path]=count
     report['rung3']['rust_lines']=counts
+    report['rung3']['coverage']={r['rust_path']:r['status'] for r in rows}
 
 if __name__=='__main__':
     build()

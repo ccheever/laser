@@ -1,0 +1,18 @@
+pub fn test_ses_work_record() -> bool:
+	var a: Arena[SesWorkRecord]=arena_new(0)
+	if ses_work_add(edit jobs: a,ticket: 0,directory: 2,kind: 0,started_ms: 1): return false
+	if ses_work_add(edit jobs: a,ticket: 2,directory: 2,kind: 1,started_ms: 1): return false
+	if ses_work_add(edit jobs: a,ticket: 1,directory: 0,kind: 1,started_ms: 1): return false
+	if not ses_work_add(edit jobs: a,ticket: 1,directory: 3,kind: 0,started_ms: 7): return false
+	if not ses_work_add(edit jobs: a,ticket: 2,directory: 5,kind: 1,started_ms: 8): return false
+	let work: SesWork=a[0].work
+	if work.directory!=3 or work.handle!=1 or a[1].kind!=1 or a[0].started_ms!=7: return false
+	if ses_work_result(edit jobs: a,ticket: 1,by: 10)!=0 or ses_work_result(edit jobs: a,ticket: 3,by: 0)!=0: return false
+	if ses_work_finish(edit jobs: a,ticket: 0,verdict: 1,findings: 0,finished_ns: 0): return false
+	if ses_work_finish(edit jobs: a,ticket: 3,verdict: 1,findings: 0,finished_ns: 0): return false
+	if ses_work_finish(edit jobs: a,ticket: 1,verdict: 0,findings: 0,finished_ns: 0): return false
+	if not ses_work_finish(edit jobs: a,ticket: 1,verdict: 8,findings: 0,finished_ns: 0): return false
+	if ses_work_finish(edit jobs: a,ticket: 1,verdict: 9,findings: 1,finished_ns: 3): return false
+	if not ses_work_finish(edit jobs: a,ticket: 2,verdict: 10,findings: 1,finished_ns: 4): return false
+	if a[0].state!=1 or a[1].state!=2 or ses_work_result(edit jobs: a,ticket: 1,by: 0)!=8: return false
+	return ses_work_result(edit jobs: a,ticket: 2,by: 3)==0 and ses_work_result(edit jobs: a,ticket: 2,by: 4)==10

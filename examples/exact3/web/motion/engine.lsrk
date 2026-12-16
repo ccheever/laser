@@ -20,11 +20,14 @@ fn wm_seek(edit s: Slice[u64], now: f64, strict: bool) -> u64:
 	if not motion_finite(t): return 3
 	if t<old: return 2
 	s[2]=f64_to_bits(t)
+	if s[81]==0: return 1
+	s[81]=0
 	let count=as_u32(s[0])
 	for i in 0..<count:
 		for p in 0..<5:
 			let q=wm_slot(node: WM_HEADER+i*WM_ROW,p:)
 			let done=wm_tick(edit s:,q:,now: t)
+			if s[q+11]!=0: s[81]=1
 	return 1
 
 fn wm_start(edit s: Slice[u64],q: u32,fallback: bool) -> bool:
@@ -128,8 +131,9 @@ fn wm_lower(edit s: Slice[u64], now: f64, edit b: Slice[u64]) -> u32:
 	let time=wm_f(s:,i: 2)
 	let n=as_u32(s[0])
 	var pos=1
+	var node=0
 	for i in 0..<n:
-		let node=WM_HEADER+i*WM_ROW
+		node=wm_next_node(s:,node:)
 		for p in 0..<5:
 			let q=wm_slot(node:,p:)
 			if s[q+9]!=0:

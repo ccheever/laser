@@ -1,0 +1,76 @@
+from "receipts.lsrk" import LaDiffOwner, la_diff_new, la_diff_effect, la_diff_ack, la_diff_begin, la_diff_reserve, la_diff_save, la_diff_close
+
+pub fn test_la_diff_roots() -> bool:
+	for i in 0..<3:
+		var base: u32=0xffffffff
+		if i==1: base=0
+		if i==2: base=1
+		var owner: LaDiffOwner=la_diff_new(session: 34, job: 81, arena: 2, base:, root: 0)
+		if owner.base!=base or owner.root!=0 or owner.root_held!=0: return false
+		if i!=0:
+			let want=0x100000000|as_u64(base)
+			if not la_diff_ack(edit owner:, effect: want): return false
+			if la_diff_ack(edit owner:, effect: want): return false
+		var aborted=owner
+		if not la_diff_close(edit owner: aborted): return false
+		if i!=0:
+			if not la_diff_ack(edit owner: aborted, effect: 0x400000000|as_u64(base)): return false
+		if aborted.phase!=6 or la_diff_effect(aborted)!=0: return false
+		if not la_diff_ack(edit owner:, effect: 0x200000000) or owner.root_held!=1: return false
+		if owner.phase!=3 or la_diff_effect(owner)!=0 or la_diff_ack(edit owner:, effect: 0): return false
+		if not la_diff_close(edit owner:): return false
+		if i!=0:
+			if not la_diff_ack(edit owner:, effect: 0x400000000|as_u64(base)): return false
+		if not la_diff_ack(edit owner:, effect: 0x500000000): return false
+		if owner.phase!=6 or owner.root_held!=0 or la_diff_close(edit owner:): return false
+	var empty=la_diff_new(session: 0, job: 0, arena: 0, base: 2, root: 0xffffffff)
+	if empty.phase!=6: return false
+	empty=la_diff_new(session: 0, job: 0, arena: 0, base: 2, root: 4)
+	return la_diff_close(edit owner: empty) and empty.phase==6
+
+pub fn test_la_diff_image() -> bool:
+	var owner=la_diff_new(session: 34, job: 81, arena: 2, base: 0xffffffff, root: 9)
+	var image: FixedArray[u64, 25]=fixed_new()
+	var store: Arena[u64]=arena_new(0)
+	var short: Arena[u64]=arena_new(1)
+	if la_diff_reserve(edit store: short): return false
+	if not la_diff_reserve(edit store:) or not la_diff_reserve(edit store:) or store.len!=25: return false
+	if la_diff_begin(edit owner:, session: 34, job: 81, arena: 2, store:, edit image: image.as_mut_slice())!=0: return false
+	if not la_diff_ack(edit owner:, effect: 0x200000009): return false
+	if la_diff_save(edit owner:, ticket: 0, edit store:, image: image.as_slice()): return false
+	if la_diff_begin(edit owner:, session: 35, job: 81, arena: 2, store:, edit image: image.as_mut_slice())!=0: return false
+	if la_diff_begin(edit owner:, session: 34, job: 82, arena: 2, store:, edit image: image.as_mut_slice())!=0: return false
+	if la_diff_begin(edit owner:, session: 34, job: 81, arena: 1, store:, edit image: image.as_mut_slice())!=0: return false
+	image[24]=7
+	let ticket=la_diff_begin(edit owner:, session: 34, job: 81, arena: 2, store:, edit image: image.as_mut_slice())
+	if ticket!=1 or image[0]!=0xffffffff or image[1]!=9 or image[2]!=1 or image[24]!=0: return false
+	if la_diff_begin(edit owner:, session: 34, job: 81, arena: 2, store:, edit image: image.as_mut_slice())!=0: return false
+	if la_diff_save(edit owner:, ticket:, edit store: short, image: image.as_slice()): return false
+	for i in 2..<25:
+		image[i]=0x100000000+as_u64(i)
+	image[0]=0
+	if la_diff_save(edit owner:, ticket:, edit store:, image: image.as_slice()): return false
+	image[0]=0xffffffff
+	image[1]=8
+	if la_diff_save(edit owner:, ticket:, edit store:, image: image.as_slice()): return false
+	image[1]=9
+	if not la_diff_save(edit owner:, ticket:, edit store:, image: image.as_slice()): return false
+	if la_diff_save(edit owner:, ticket:, edit store:, image: image.as_slice()): return false
+	if la_diff_begin(edit owner:, session: 34, job: 81, arena: 2, store: short, edit image: image.as_mut_slice())!=0: return false
+	for i in 0..<25:
+		image[i]=0
+	if la_diff_begin(edit owner:, session: 34, job: 81, arena: 2, store:, edit image: image.as_mut_slice())!=2: return false
+	if image[0]!=0xffffffff or image[1]!=9: return false
+	for i in 2..<25:
+		if image[i]!=0x100000000+as_u64(i): return false
+	if not la_diff_close(edit owner:): return false
+	if la_diff_save(edit owner:, ticket: 2, edit store:, image: image.as_slice()): return false
+	owner.phase=3
+	owner.issued=0xffffffffffffffff
+	return la_diff_begin(edit owner:, session: 34, job: 81, arena: 2, store:, edit image: image.as_mut_slice())==0
+
+pub fn la_diff_guard(edit image: Slice[u64], op: u32) -> bool:
+	var store: Arena[u64]=arena_new(0)
+	var owner=la_diff_new(session: 0, job: 0, arena: 0, base: 0, root: 0)
+	if op==0: return la_diff_begin(edit owner:, session: 0, job: 0, arena: 0, store:, edit image:)!=0
+	return la_diff_save(edit owner:, ticket: 0, edit store:, image:)

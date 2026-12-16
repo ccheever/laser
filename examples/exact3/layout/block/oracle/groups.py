@@ -9,7 +9,7 @@ import re
 import shutil
 import tempfile
 
-from run import base_snapshot, join, laser, length_math, production, run, tmp, units
+from run import base_snapshot, join, laser, laser_tests, length_math, production, run, tmp, units
 
 
 def assigned():
@@ -72,7 +72,7 @@ def schema():
              "\tlet v=LbBandEdges(left: 3,right: 4)",
              "\treturn lb_band_pack(v)==12884901892"]
     (directory/"check.lsrk").write_text("\n".join(tests)+"\n")
-    result = json.loads(run(laser,"test","check.lsrk","--json",cwd=directory))
+    result = laser_tests("check.lsrk", cwd=directory)
     assert result["passed"]==1 and result["failed"]==0 and len(result["arms"])==3
     wasm = directory/"check.wasm"
     w = json.loads(run(laser,"build","check.lsrk","--target=wasm32","--release","--lean","-o",wasm,"--json",cwd=directory))
@@ -84,7 +84,7 @@ def schema():
 
 def dispatch():
     files = ["shared/alignment.lsrk", "shared/test.lsrk", "shared/test.mjs"]
-    result = json.loads(run(laser, "test", files[1], "--json"))
+    result = laser_tests(files[1])
     assert result["passed"] == 1 and result["failed"] == 0
     assert result["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
     report = {key: result[key] for key in ("arms", "passed", "failed")}

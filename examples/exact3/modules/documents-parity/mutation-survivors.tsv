@@ -10,7 +10,7 @@ store.lsrk	126	s[i]!=44	false	The syntax pass has already checked every separato
 stream.lsrk	51	>	>=	At equality the assignment stores the value already in count.
 strings.lsrk	168	<	<=	doc_quote returns at least two bytes for success and a negative code for failure. Zero is unreachable.
 store.lsrk	145	>=	>	The syntax pass validated a complete entries array before iteration. Its closing bracket stops the loop with i strictly inside the input.
-manifest.lsrk	227	>48	>49	doc_unquote has a 48-byte loan. It returns at most 48 or DOC_BAD, greater than both bounds.
+manifest.lsrk	241	>48	>49	doc_unquote has a 48-byte loan. It returns at most 48 or DOC_BAD, greater than both bounds.
 schema.lsrk	134	kind==2	true	Inside kind<4 the following kind==3 and kind<2 branches each overwrite ok before its first use. Only kind 2 keeps the string predicate.
 vendor/base/number.lsrk	324	<=	<	At k = min_k the magnitude is below 1e-324 for binary64 or 1e-46 for binary32. Both are below half the least subnormal. The slow path rounds to the same signed zero.
 manifest.lsrk	97	at>=s.len	false	doc_end returns at when the scan starts at or beyond EOF. The next end<=at check rejects before indexing.
@@ -22,3 +22,7 @@ manifest.lsrk	166	>=	>	Each variant already consumed a required field in obj. A 
 store.lsrk	132	or	and	doc_scan_stack proved an entire array with nonempty values. doc_end stops after the current value before its enclosing delimiter.
 store.lsrk	138	>	>=	The extra first iteration can only request a redundant sort. The initialized count word is zero and the first document number is unsigned.
 store.lsrk	152	not ordered	true	Sorting and deduplicating an already strictly increasing list leaves every pair in place.
+manifest.lsrk	44	<	<=	At the extra EOF iteration doc_unit returns zero, producing the same DOC_BAD as falling off the loop.
+manifest.lsrk	113	end<=s.len and end>=at	true	doc_end never precedes at. If the end is invalid no in-bounds true or false literal can finish there.
+manifest.lsrk	136	label>=s.len or s[label]!=34	false	The identity's first key must pass the same quote check in doc_field before any variant can succeed.
+manifest.lsrk	138	>=	>	The enclosing field lookup checked the identity object's closing delimiter. The end of the first label and whitespace cannot reach EOF.

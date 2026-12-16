@@ -1,0 +1,3 @@
+// Built::install consumes a fresh arena and transfers the result.
+pub fn ce_projection_take(move rows: Arena[u32]) -> Arena[u32]:
+	return rows

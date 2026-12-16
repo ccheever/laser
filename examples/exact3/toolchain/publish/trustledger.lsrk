@@ -1,0 +1,26 @@
+from "xtc_trustledger.lsrk" import XtcTrustLedger, xtc_trustledger_new, xtc_trustledger_arg, xtc_trustledger_finish
+
+// State carries pending, floor slot, signed bytes slot, failed operation,
+// then a read bound or stage permissions. A zero reply starts the job.
+@export_abi
+pub fn xtc_trust_step(commit, present: bool, reply: u32, edit job: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if job.len!=5 or (present and not commit): return 255
+	var row=xtc_trustledger_new(commit:,present:)
+	if job[0]==0:
+		if reply!=0: return 255
+		for word in 1..<5:
+			if job[word]!=0: return 255
+	else:
+		if job[0]<row.pending: return 255
+		if job[0]>8 or (not commit and job[0]>2): return 255
+		if job[1]!=row.floor or job[2]!=row.raw or job[3]!=0: return 255
+		row.pending=job[0]
+		if job[4]!=xtc_trustledger_arg(row:): return 255
+		if xtc_trustledger_finish(edit row:,op: job[0],reply:)==255: return 255
+	job[0]=row.pending
+	job[1]=row.floor
+	job[2]=row.raw
+	job[3]=row.failed
+	job[4]=xtc_trustledger_arg(row:)
+	return row.pending

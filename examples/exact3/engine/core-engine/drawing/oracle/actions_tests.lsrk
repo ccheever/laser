@@ -1,0 +1,18 @@
+pub fn test_ce_drawing_posted() -> bool:
+	let owner=CeLifecycle(engine:2,publisher:3,records:4,posted_viewport:5)
+	let drawing=CeCoreDrawing(engine:1,records:6,resources:7,flight:8)
+	if ce_drawing_posted(owner:,drawing:,prior:0,verdict:7)!=1: return false
+	if ce_drawing_posted(owner:,drawing:,prior:1,verdict:0)!=2: return false
+	if ce_drawing_posted(owner:,drawing:,prior:1,verdict:1)!=0: return false
+	if ce_drawing_posted(owner:,drawing:,prior:2,verdict:0)!=0: return false
+	var life=owner
+	life.engine=1
+	if ce_drawing_posted(owner:life,drawing:,prior:0,verdict:0)!=1: return false
+	life.engine=0
+	if ce_drawing_posted(owner:life,drawing:,prior:1,verdict:0)!=3: return false
+	var empty=drawing
+	empty.engine=0
+	if ce_drawing_posted(owner:,drawing:empty,prior:1,verdict:0)!=3: return false
+	if ce_drawing_posted(owner:,drawing:,prior:3,verdict:0)!=3: return false
+	if ce_drawing_commit(delivery:false,verdict:1) or not ce_drawing_commit(delivery:false,verdict:0): return false
+	return ce_drawing_commit(delivery:true,verdict:4)

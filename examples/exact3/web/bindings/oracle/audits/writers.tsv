@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+writers.lsrk	17	1	r.pos<data.len	false	refused	7	while r.pos<data.len:
+writers.lsrk	20	1	plan_sticky_failed(r)	false	timeout	120	if plan_sticky_failed(r): return -2
+writers.lsrk	23	1	>=	>	SURVIVED	5	if id>=slots.len: continue
+writers.lsrk	26	1	not events.push(WebBindingsStore(slot: id, action:, pc:))	false	refused	6	if not events.push(WebBindingsStore(slot: id, action:, pc:)): return -1
+writers.lsrk	26	1	not	(removed)	refused	5	if not events.push(WebBindingsStore(slot: id, action:, pc:)): return -1
+writers.lsrk	44	1	bindings[k]==0	true	refused	5	if bindings[k]==0: continue
+writers.lsrk	47	1	>	>=	SURVIVED	8	if at>code.len or size>code.len-at: return -2
+writers.lsrk	49	1	!=	==	refused	6	if (word>>32)!=7: continue
+writers.lsrk	53	1	!=	==	refused	7	if row.selected!=0 or (flags[id]&2)!=0: continue
+writers.lsrk	53	1	!=	==	refused	7	if row.selected!=0 or (flags[id]&2)!=0: continue
+writers.lsrk	53	1	row.selected!=0 or (flags[id]&2)!=0	false	refused	6	if row.selected!=0 or (flags[id]&2)!=0: continue
+writers.lsrk	54	1	row.delivered==0 and (flags[id]&1)==0	true	refused	4	if row.delivered==0 and (flags[id]&1)==0: continue
+writers.lsrk	66	1	end<start or end>writes.len	false	refused	5	if end<start or end>writes.len: return -2
+writers.lsrk	66	1	>	>=	refused	5	if end<start or end>writes.len: return -2
+writers.lsrk	68	1	<	<=	refused	0	for j in start..<end:
+writers.lsrk	70	1	id<slots.len and slots.at(id).selected!=0	false	refused	5	if id<slots.len and slots.at(id).selected!=0: relevant=true
+writers.lsrk	75	1	at>code.len or size>code.len-at	true	refused	6	if at>code.len or size>code.len-at: return -2
+writers.lsrk	78	1	start!=writes.len	false	SURVIVED	9	if start!=writes.len: return -2
+writers.lsrk	78	1	start!=writes.len	true	refused	6	if start!=writes.len: return -2
+writers.lsrk	87	1	!=	==	refused	5	if bindings.len%3!=0 or actions.len%3!=0: return -2
+writers.lsrk	90	1	<=	<	SURVIVED	7	if live<=0: return live
+writers.lsrk	93	1	status!=0	true	refused	5	if status!=0: return status
+writers.lsrk	94	1	as_u64(live)*3+as_u64(events.len)>as_u64(dst.len)	false	refused	5	if as_u64(live)*3+as_u64(events.len)>as_u64(dst.len): return -1
+writers.lsrk	96	1	<	<=	refused	0	for id in 0..<slots.len:
+writers.lsrk	98	1	==	!=	refused	7	if row.selected==0: continue
+writers.lsrk	118	1	rows.len%4!=0	false	refused	4	if rows.len%4!=0: return -8
+writers.lsrk	121	1	(word>>32)==9 and slot<numeric.len and numeric[slot]!=0	true	refused	5	if (word>>32)==9 and slot<numeric.len and numeric[slot]!=0: return -3
+writers.lsrk	121	1	and	or	refused	5	if (word>>32)==9 and slot<numeric.len and numeric[slot]!=0: return -3
+writers.lsrk	121	1	!=	==	refused	5	if (word>>32)==9 and slot<numeric.len and numeric[slot]!=0: return -3
+writers.lsrk	122	1	!=	==	refused	6	if (word>>32)!=7: return 0
+writers.lsrk	122	1	(word>>32)!=7	true	refused	5	if (word>>32)!=7: return 0
+writers.lsrk	125	1	lo<hi	false	refused	6	while lo<hi:
+writers.lsrk	130	1	>	>=	refused	5	else if rows[k]>slot:
+writers.lsrk	134	1	>	>=	SURVIVED	5	if err>7: return -8
+writers.lsrk	135	1	!=	==	refused	6	if err!=0: return web_bindings_stop_filter(result: 0-as_i32(err), continuous:)
+writers.lsrk	138	1	end<=start or end>values.len or end-start>16	false	refused	5	if end<=start or end>values.len or end-start>16: return -8
+writers.lsrk	138	1	<=	<	refused	6	if end<=start or end>values.len or end-start>16: return -8
+writers.lsrk	138	1	or	and	refused	5	if end<=start or end>values.len or end-start>16: return -8
+writers.lsrk	138	1	or	and	refused	5	if end<=start or end>values.len or end-start>16: return -8
+writers.lsrk	139	1	end-start>dst.len	true	refused	6	if end-start>dst.len: return -9

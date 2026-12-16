@@ -6,10 +6,61 @@ and Rust versions, measured counts and input hashes in [evidence.json](evidence.
 The [reproduction instructions](README.md#reproduction) also cover the
 separate Rust-free build and the independent mutation sample.
 
+## Review of 549c1a092f
+
+### H1. Use one reader layout throughout the private replay
+
+I reproduced LSR0106 at line 3102 and the three LSR0104 errors at
+3275, 3308 and 3319. The live wire and view helpers expected an
+absolute cursor absent from Delivery's GDReader. The replay now reads
+[fixed inputs](oracle/vendor/README.md) from the last compatible
+evidence revision, verifies each SHA-256, and takes the Base helpers
+from snapshot 007. The current prelude already supplies scalar and
+digits. Older integration revisions obtain them from the snapshot.
+No private test reads the live Game Data or Content lanes.
+
+With only this fixture repair overlaid on 549c1a092f and the live
+Game Data directory removed, the three-arm replay passed 199/199.
+The full current check also runs without that directory. The reviewer
+found no differing Rust result. R3 is the already recorded equivalent
+saturation change in [rows.lsrk](mutation-survivors.tsv). The private
+saturation test covers the limit and its two neighbors. A distinguishing
+count fails the page budget before the ratio test can observe it.
+
+### Clean check after H1
+
+The complete check passed from an export of 0fc31172cc on compiler
+3214567e with KPORT and LANE_ROOT unset. Both live sibling directories
+were absent. The lead supplies the library and published shared types.
+Each of the eight private inputs failed its checksum after a one-byte
+change. The [receipt](evidence.json) records 202 native and Wasm
+replays plus Camp, nine million generated comparisons, 160 targeted
+mutations and eight Camp mutations refused, 887 original core tests
+passed with 19 ignored and 16 Drift tests passed. The separate
+Rust-free and combined builds also passed. This run used Linux x86-64.
+
+### Payload follow-up
+
+The integrated schema now selects resource slots through K. A separate
+closed specialization uses the published payload records, validates
+kind and generation before reads and distinguishes absence from empty
+values. The check compares a million ordinal lookups and a million
+payload cases against Rust, including unmodified output on refusal.
+The open typed factory, reader and live World are still Rust. Coverage
+remains partial for registry.rs.
+
+The first sample found a missing assertion on the absent binding's
+fields. The strengthened test checks all three. An exhaustive rerun
+refused 61 of 62 changes. The only surviving initialization is overwritten
+before any read, as recorded in mutation-survivors.tsv. The six older
+files retain their previous 235 refusals and five equivalent changes
+under 91ed8193. The new sweep ran under 3214567e. The [combined log](oracle/kmutate.tsv)
+keeps the individual results.
+
 ## Review of 513a16a27
 
 The second reviewer confirmed the six rows. The earlier cases remain
-in the check. I used the current Update 5 compiler and Lean checker
+in the check. I used the Update 5 compiler and Lean checker
 for this rerun. The earlier reviews below refer to their own runs.
 
 ### G1. Check the planner before the store
@@ -140,7 +191,7 @@ count immediately leaves that parent, so wrapping and checked subtraction
 have identical results. [The equivalence ledger](mutation-survivors.tsv)
 records this separately from [the kmutate sample](oracle/kmutate.tsv).
 
-The current six-file kmutate run rejected 235 of 240 substitutions,
+The earlier six-file kmutate run rejected 235 of 240 substitutions,
 with zero timeouts. The five survivors are the three earlier truncated
 layout checks and two redundant error checks at rows.lsrk lines 75
 and 86. The ledger also keeps A11 and the previous sample's unreachable

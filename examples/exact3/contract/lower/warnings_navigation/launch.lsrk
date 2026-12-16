@@ -201,8 +201,13 @@ fn cl_warnings_launch_identity(w: Slice[u32], t: Slice[u8], edit d: Slice[u8], e
       let source=cl_wn_first(w:, i:i)
       var arg=cl_wn_next(w:, i:source)
       let total=w[i+6]
+      // Rust takes the entire identity prefix before visiting argument 0.
+      // Validate it before formatting, even when the output loan is short.
+      var last=arg
       for j in 0..<total:
-        if arg==0: return CL_NONE-1
+        if last==0: return CL_NONE-1
+        last=cl_wn_next(w:, i:last)
+      for j in 0..<total:
         let v=cl_wn_eval(w:, t:, root:arg, facts:, edit values:)
         if (v&2)!=0:
           count=cl_wn_identity_msg(w:, t:, name:i, arg:, ordinal:j, edit d:, edit r:, count:)

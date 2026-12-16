@@ -46,7 +46,8 @@ downloads are attempted. Only unfiltered parent test binaries receive
   evidence.json. Only `./check.sh record` refreshes the vectors.
 - `./check.sh` also copies the workspace to a disposable carrier_oracle
   directory under the target. It runs an example against both versions,
-  builds CLI bins, and exercises exact-session and exact-engine-js-carrier,
+  builds CLI bins, and exercises exact-session, exact-session-host-engine
+  and exact-engine-js-carrier,
   including separate ignored Caltrain and hourly calls. It writes failures
   into evidence.json and exits unsuccessfully on either suite's failure.
 - `./check.sh pipe` repeats the supplemental isolated comparison using the

@@ -43,7 +43,7 @@ fn cl_wn_headings(w: Slice[u32], t: Slice[u8], list:u32) -> u32:
   var totals:Arena[u32]=arena_new(0)
   let n=(w[list+1]-list)/12
   for ix in 0..<n:
-    if not totals.push(0): return CL_NONE
+    if not totals.push(0): return CL_NONE-1
   var i=w[list+1]
   while i>list:
     i=i-12

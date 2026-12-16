@@ -34,3 +34,28 @@ size, encodes framed lengths, buffers tails, compresses and pads. The
 original frame signature stays available to catalogue.rs outside this
 group. The adapter redirects every internal frame and digest in
 catalogue_inputs.rs to the K stream.
+
+## Catalogue discovery
+
+discovery.py connects the producer to the new consumer in the disposable
+checkout. Batch owns the ABI windows. K copies relative cuts and bytes
+into job arenas, selects the first flag pairs and builds the two sorted
+sets. Rust discards the original nested vector and reconstitutes commands
+for the existing resolver and entry API. Tests calling load_from with
+explicit sets keep those loans. They can omit flags that production
+recipes require.
+
+The single published AtInputs row is the value returned by at_inputs_get.
+The producer borrows snapshot, wrapper and loader through its indices.
+Reasons, paths and digests stay alive in the Rust job. K selects the
+first refusal and either the settings hash or the resolved hash. It
+checks bypass before the key path touches package or target digests.
+
+AtRecipeRead requests metadata before the first provider read. The host
+echoes generation, sequence, operation and path and lends the bytes or
+the OS error. K accepts a missing tracked source only at the read step.
+The sorted watch index addresses stable AtWatchedInput slots. K borrows
+a candidate in a one-row arena for the shared operations. Rust preserves
+caller order while supplying file states one at a time, so the first
+change can stop enumeration before a later I/O error. The listing
+payload, library directories and manifests are still Rust collections.
