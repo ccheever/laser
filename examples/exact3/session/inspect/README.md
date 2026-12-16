@@ -80,6 +80,7 @@ run needs the K toolchain, Python and Node.
 | Command | Result |
 |---|---|
 | `./check.sh` | Verify, compile, compare the stock crate, replay, refuse mutations, link the CLI, run the package and dependent, write evidence.json. A failed integration leaves a nonzero exit. |
+| `./check.sh stock` | Run the entire stock package with the same temporary directories, write stock.json and return the original Cargo exit. |
 | `./check.sh differential` | Repeat through mutation checks and write only standalone evidence. |
 | `./check.sh k-only` | Verify and replay frozen vectors including Wasm without Exact3 Rust sources. |
 | `./check.sh replay` | Run the three Laser test builds only. |
@@ -99,6 +100,6 @@ and runs only the inspection cases against that full production module
 on all targets. The result goes in joined.json. This uses a default Wasm
 stack. The root driver separately owns the all-group suite.
 
-The scaffolding includes 546 lines under oracle/adapter and 1,516 lines
+The scaffolding includes 551 lines under oracle/adapter and 1,560 lines
 in the other Rust, Python, JavaScript and K harness files,
 excluding vectors and build products. None contributes to ported lines.

@@ -142,7 +142,7 @@ def style(s):
     return replace(s,'fn range(','pub(super) fn read_trace',code("style").replace('mod trace;', '#[path="trace.rs"] mod trace;'))
 
 
-def prepare(tree,work,dest,run):
+def fixtures(tree,work):
     work.mkdir(exist_ok=True)
     for sub in ("session/src","session/tests","cli/tests/support","apps/forma-starter",
                 "contract/cli/tests/fixtures/standard_modules","session/ios/tests/call-fixture"):
@@ -160,6 +160,11 @@ def prepare(tree,work,dest,run):
     for name in ["interfaces_cli","hosts_cli","build_why","build_why_standalone"]:
         rel="session/tests/"+name+".rs"
         assert (tree/rel).read_bytes()==(work/rel).read_bytes()
+    return src
+
+
+def prepare(tree,work,dest,run):
+    src=fixtures(tree,work)
     for name,patch in (("cli/selection",selection),("lookup",lookup),("studio_cli",studio),("style",style)):
         f=src/(name+".rs")
         f.write_text(patch(f.read_text()))
