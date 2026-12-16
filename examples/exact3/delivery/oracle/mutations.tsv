@@ -22,7 +22,7 @@ store	if done==16 and a!=b	if done==16 and a==b
 boot	now-first<DEL_STABILITY	now-first<=DEL_STABILITY
 boot	armed and not os	armed and os
 boot	s[8]>=2	s[8]>=3
-boot	state[5]=1	state[5]=0
+boot	state[0].stable=1	state[0].stable=0
 boot	if bytes[8]!=1	if bytes[8]!=0
 boot	if not verified and not embedded	if not verified and embedded
 collection	if s.len!=64	if s.len==64
@@ -161,3 +161,8 @@ store	pos: p,v: entry)	pos: p,v: 0)
 store	if left[i]!=right[i]	if left[i]==right[i]
 handoff	rows[j[2]]=rows[j[1]]	rows[j[2]]=rows[j[2]]
 handoff	if done==1 and count==0	if done==1 and count!=0
+boot	s[16]==s[17]	s[16]!=s[17]
+boot	s[18]==s[19]	s[18]!=s[19]
+boot	action!=3 and action!=4	action!=3 or action!=4
+boot	if result==DEL_NEED_MARKER: next=3	if result==DEL_NEED_MARKER: next=4
+boot	dst[27+i]=suffix[i]	dst[27+i]=prefix[i]

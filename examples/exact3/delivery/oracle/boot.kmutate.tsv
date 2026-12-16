@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-boot.lsrk	15	1	or	and	refused	1	if stamp.len!=9 or (post and not del_window(first:,now:)): return false
-boot.lsrk	15	1	!=	==	refused	1	if stamp.len!=9 or (post and not del_window(first:,now:)): return false
-boot.lsrk	25	1	!=	==	refused	1	if bytes.len!=17 or now.len==0: return 0
-boot.lsrk	27	1	<	<=	refused	1	for i in 0..<8:
-boot.lsrk	31	1	bytes[8]!=1	false	refused	1	if bytes[8]!=1: return 1
-boot.lsrk	40	1	stage==0	true	refused	1	if stage==0: return 0
-boot.lsrk	41	1	or	and	refused	1	if crash or (stage==1 and armed and not os): return 1
-boot.lsrk	41	1	crash or (stage==1 and armed and not os)	true	refused	1	if crash or (stage==1 and armed and not os): return 1
-boot.lsrk	43	1	not	(removed)	refused	1	if not present: return 0
+boot.lsrk	25	1	bytes.len!=17 or now.len==0	false	refused	1	if bytes.len!=17 or now.len==0: return 0
+boot.lsrk	25	1	or	and	refused	1	if bytes.len!=17 or now.len==0: return 0
+boot.lsrk	31	1	bytes[8]!=1	true	refused	1	if bytes[8]!=1: return 1
 boot.lsrk	44	1	or	and	refused	1	if stage==1 or stamp<first or del_window(first:,now: stamp): return 1
-boot.lsrk	55	1	action==1	false	refused	1	if action==1:
-boot.lsrk	55	1	action==1	true	refused	2	if action==1:
-boot.lsrk	60	1	action==2	false	refused	1	if action==2:
-boot.lsrk	71	1	action==7	false	refused	1	if action==7: state[1]=1
-boot.lsrk	71	1	==	!=	refused	1	if action==7: state[1]=1
-boot.lsrk	74	1	action==5	false	refused	1	if action==5:
-boot.lsrk	76	1	not checked	false	refused	1	if not checked: return DEL_NEED_MARKER
-boot.lsrk	78	1	now<first or now-first<DEL_STABILITY	false	refused	1	if now<first or now-first<DEL_STABILITY: return DEL_BOOT_TIME
-boot.lsrk	83	1	==	!=	refused	2	if action==6:
-boot.lsrk	96	1	failed	false	refused	1	if failed:
-boot.lsrk	100	1	done==0	false	refused	1	if done==0:
-boot.lsrk	101	1	s[1]!=0	false	refused	1	if s[1]!=0:
-boot.lsrk	105	1	s[3]!=0 and s[4]==0	false	refused	1	else if s[3]!=0 and s[4]==0:
-boot.lsrk	105	1	and	or	refused	1	else if s[3]!=0 and s[4]==0:
-boot.lsrk	105	1	!=	==	refused	1	else if s[3]!=0 and s[4]==0:
-boot.lsrk	111	1	s[7]==0	true	refused	1	if s[7]==0: next=10
-boot.lsrk	123	1	and	or	refused	1	if reply==1 and s[8]<255: s[8]+=1
-boot.lsrk	124	1	s[8]>=2	false	refused	1	if s[8]>=2:
-boot.lsrk	124	1	s[8]>=2	true	refused	1	if s[8]>=2:
-boot.lsrk	128	1	done==3	true	refused	2	if done==3:
-boot.lsrk	134	1	reply==2	true	refused	2	if reply==2:
-boot.lsrk	138	1	==	!=	refused	1	if done==4:
-boot.lsrk	142	1	s[3]!=0	true	refused	1	if s[3]!=0:
-boot.lsrk	150	1	>=	>	refused	1	if s[8]>=2:
-boot.lsrk	153	1	s[6]==0	true	refused	1	else if s[6]==0:
-boot.lsrk	160	1	==	!=	refused	1	if done==7: next=8
-boot.lsrk	160	1	done==7	false	refused	1	if done==7: next=8
-boot.lsrk	172	1	or	and	refused	1	if quarantines==18446744073709551615 or epoch==18446744073709551615: return 5
-boot.lsrk	172	1	==	!=	refused	1	if quarantines==18446744073709551615 or epoch==18446744073709551615: return 5
-boot.lsrk	179	1	and	or	refused	1	return value>=lo and value<=hi
+boot.lsrk	44	1	stage==1 or stamp<first or del_window(first:,now: stamp)	false	refused	1	if stage==1 or stamp<first or del_window(first:,now: stamp): return 1
+boot.lsrk	44	1	<	<=	SURVIVED	3	if stage==1 or stamp<first or del_window(first:,now: stamp): return 1
+boot.lsrk	68	1	==	!=	refused	1	if action==2:
+boot.lsrk	69	1	and	or	refused	1	if stage==2 and now<first: return DEL_BOOT_TIME
+boot.lsrk	70	1	==	!=	refused	1	if stage==1 or (stage==2 and del_window(first:,now:)): state[0].crashed=1
+boot.lsrk	76	1	==	!=	refused	1	if action==4 or action==7:
+boot.lsrk	79	1	action==7	false	refused	1	if action==7: state[0].armed=1
+boot.lsrk	86	1	<	<=	refused	1	if now<first or now-first<DEL_STABILITY: return DEL_BOOT_TIME
+boot.lsrk	91	1	action==6	false	refused	1	if action==6:
+boot.lsrk	92	1	not	(removed)	refused	1	if not del_window(first:,now:): return DEL_BOOT_TIME
+boot.lsrk	102	1	>	>=	refused	1	if state.len!=1 or action<1 or action>5 or done>5 or state[0].request!=as_u64(done): return 10
+boot.lsrk	106	1	==	!=	refused	1	else if done==2 or done==3:
+boot.lsrk	109	1	result==DEL_NEED_MARKER	false	refused	1	if result==DEL_NEED_MARKER: next=3
+boot.lsrk	133	1	and	or	refused	1	let reuse=owner and s[5]!=0 and s[18]==s[19]
+boot.lsrk	134	1	s[1]!=0	true	refused	1	if s[1]!=0:
+boot.lsrk	143	1	s[2]!=0	true	refused	1	if s[2]!=0: next=7
+boot.lsrk	147	1	==	!=	refused	1	if done==1:
+boot.lsrk	150	1	s[2]!=0	false	refused	1	if s[2]!=0: next=7
+boot.lsrk	154	1	done==2	true	refused	1	if done==2:
+boot.lsrk	155	1	reply==0	false	refused	1	if reply==0: s[8]=0
+boot.lsrk	156	1	reply==1 and s[8]<255	false	refused	1	if reply==1 and s[8]<255: s[8]+=1
+boot.lsrk	161	1	done==3	false	refused	1	if done==3:
+boot.lsrk	167	1	reply==2	false	refused	1	if reply==2:
+boot.lsrk	167	1	reply==2	true	refused	1	if reply==2:
+boot.lsrk	173	1	reply==0	false	refused	1	if reply==0: next=12
+boot.lsrk	173	1	==	!=	refused	1	if reply==0: next=12
+boot.lsrk	176	1	==	!=	refused	1	if s[7]==0:
+boot.lsrk	176	1	s[7]==0	true	refused	1	if s[7]==0:
+boot.lsrk	178	1	s[9]==18446744073709551615	false	refused	2	else if s[9]==18446744073709551615:
+boot.lsrk	186	1	==	!=	refused	1	else if s[6]==0:
+boot.lsrk	190	1	s[10]!=0 or s[2]!=0	false	refused	1	if s[10]!=0 or s[2]!=0: next=7
+boot.lsrk	191	1	!=	==	refused	2	if s[13]!=0: next=6
+boot.lsrk	191	1	s[13]!=0	true	refused	1	if s[13]!=0: next=6
+boot.lsrk	202	1	not active	false	refused	1	if not active: return 4
+boot.lsrk	204	1	not verified and not embedded	false	refused	1	if not verified and not embedded: return 0
+boot.lsrk	205	1	quarantines==18446744073709551615 or epoch==18446744073709551615	false	refused	1	if quarantines==18446744073709551615 or epoch==18446744073709551615: return 5

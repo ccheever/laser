@@ -33,6 +33,26 @@ pub fn replay(){
             println!("del_expect_change(action: {action},now: {now},code: {code},crash: {crash},stable: {})",r["s"]);
         }
     }
+    for epoch in [0u64,1,9,10,99,100,u64::MAX] {
+        println!("del_expect_launch_name(epoch: {epoch},want: b\"launch-{epoch}.lock\")");
+    }
+    for action in [3,4] {
+        for post in [false,true] {
+            let f=Fixture::new();
+            let mut store=f.open();
+            let id=f.install(&mut store,1,&[("plan",b"data")]);
+            let attempt=boot(&mut store,id);
+            if post {store.mark_first_pixel(attempt,10).unwrap();}
+            if action==3 {store.mark_clean_exit(attempt).unwrap();}
+            else {store.mark_backgrounded(attempt).unwrap();}
+            let r:serde_json::Value=serde_json::from_slice(&f.record()).unwrap();
+            let stage=&r["p"]["stage"];
+            let closed=stage=="Closed";
+            let armed=stage["PreFirstPixel"]["armed"].as_bool().unwrap_or_default();
+            let release=matches!(store.mark_first_pixel(attempt,11),Err(Error::StaleBoot));
+            println!("del_exit(action: {action},post: {post},release: {release},armed: {armed},closed: {closed})");
+        }
+    }
     for mode in 0..5 {
         let f=Fixture::new();
         let mut store=f.open();

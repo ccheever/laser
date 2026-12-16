@@ -1,7 +1,7 @@
 def install_lifecycle(body,here,read,write):
     b=read("boot")
     b=b[:b.index("    pub fn suspend(")]+(here/"lifecycle.rs").read_text()+b[b.index("    pub fn mark_healthy("):]
-    b=b[:b.index("    pub(crate) fn report_unhealthy_launch(")]+(here/"report.rs").read_text()+b[b.index("    fn change_boot("):]
+    b=b[:b.index("    pub(crate) fn report_unhealthy_launch(")]+(here/"report.rs").read_text()+b[b.index("    fn demote("):]
     b=body(b,"    fn owned_attempt<",'''
         if !self.owns(Some(id),boot.activation){return Err(Error::StaleBoot);}
         pending(boot,id)''')

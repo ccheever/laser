@@ -2,13 +2,18 @@
         &mut self, lock: record::Lock, before: BootRecord, schema_version:u32, prior:PriorTermination,
     )->Result<Launch>{
         let (_lock,mut boot,binary)=self.check_binary(lock,before,Some(schema_version))?;
-        let owner=self.launch_owner.as_ref().filter(|o|o.activation==boot.activation);
-        let mut s=[0u64;16];
+        let owner=self.launch_owner.as_ref();
+        let mut s=[0u64;20];
         s[1]=matches!(binary,BinarySelection::EmbeddedOnly) as u64;
         s[2]=matches!(binary,BinarySelection::Changed{..}) as u64;
         s[3]=boot.active.is_some() as u64;
         s[4]=owner.is_some() as u64;
-        s[5]=owner.zip(boot.pending.as_ref()).is_some_and(|(o,p)|p.id==o.id && !matches!(p.stage,BootStage::Closed)) as u64;
+        let pending=boot.pending.as_ref();
+        s[5]=pending.map_or(0,|p|pack_attempt(p).stage);
+        s[16]=owner.map_or(0,|o|o.activation);
+        s[17]=boot.activation;
+        s[18]=owner.map_or(0,|o|o.id.0);
+        s[19]=pending.map_or(0,|p|p.id.0);
         s[6]=self.embedded.reads(schema_version) as u64;
         s[7]=boot.active.is_some_and(|a|a.schema.reads(schema_version)) as u64;
         s[8]=boot.abnormal.into();
@@ -82,29 +87,55 @@
         }
     }
 
-    fn transition(&self,id:BootId,now:u64,action:u32)->Result<()> {
-        self.change_boot(id,|boot,attempt|{
-            let mut s=pack_attempt(attempt);
-            s[4]=boot.abnormal.into();
-            s[5]=boot.stable as u64;
-            let mut result=delivery_k::boot::del_boot_change(&mut s,action,now,false,false).unwrap();
-            if result==3 {
-                let marked=self.marker_crashed(id,s[3])?;
-                result=delivery_k::boot::del_boot_change(&mut s,action,now,true,marked).unwrap();
+    fn transition(&mut self,id:BootId,now:u64,action:u32)->Result<()> {
+        let mut lock=None;
+        let mut boot=None;
+        let mut row=[delivery_k::boot::DelAttempt::default()];
+        let mut op=0;
+        let mut error=None;
+        let mut marked=false;
+        loop {
+            op=delivery_k::boot::del_boot_change(&mut row,action,op,now,error.is_some(),marked).unwrap();
+            match op {
+                6=>return Ok(()),
+                7=>return Err(error.unwrap()),
+                8=>return Err(Error::BootStage),
+                9=>return Err(Error::BootTime),
+                _=>{}
             }
-            match result {
-                0=>{},
-                1=>return Err(Error::BootStage),
-                2=>return Err(Error::BootTime),
-                _=>unreachable!(),
-            }
-            boot.abnormal=s[4] as u8;
-            boot.stable=s[5]!=0;
-            attempt.stage=match s[0] {
-                0=>BootStage::Closed,
-                1=>BootStage::PreFirstPixel{armed:s[1]!=0,crashed:s[2]!=0},
-                _=>BootStage::PostFirstPixel{crashed:s[2]!=0,first_pixel_ms:s[3]},
-            };
-            Ok(())
-        })
+            error=(||->Result<()>{
+                match op {
+                    1=>{
+                        let (l,b,_)=self.lock_boot(None)?;
+                        lock=Some(l);
+                        boot=Some(b);
+                    },
+                    2=>{
+                        let b=boot.as_mut().unwrap();
+                        let request=row[0].request;
+                        row[0]=pack_attempt(self.owned_attempt(b,id)?);
+                        row[0].request=request;
+                        row[0].abnormal=b.abnormal.into();
+                        row[0].stable=b.stable as u64;
+                    },
+                    3=>marked=self.marker_crashed(id,row[0].first)?,
+                    4=>{
+                        let s=row[0];
+                        let b=boot.as_mut().unwrap();
+                        b.abnormal=s.abnormal as u8;
+                        b.stable=s.stable!=0;
+                        b.pending.as_mut().unwrap().stage=match s.stage {
+                            0=>BootStage::Closed,
+                            1=>BootStage::PreFirstPixel{armed:s.armed!=0,crashed:s.crashed!=0},
+                            2=>BootStage::PostFirstPixel{crashed:s.crashed!=0,first_pixel_ms:s.first},
+                            _=>unreachable!(),
+                        };
+                        self.write_boot(b)?;
+                    },
+                    5=>{drop(lock.take()); self.launch_owner=None;},
+                    _=>unreachable!(),
+                }
+                Ok(())
+            })().err();
+        }
     }

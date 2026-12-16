@@ -19,6 +19,20 @@ def workspace_wrapper(work):
     return str(wrapper)
 
 
+def boot_methods(work,boot):
+    # Keep the five original methods and their closures intact.
+    start=boot.index("enum BootStage {")
+    parts=[boot[start:boot.index("\n}",start)+2],
+           next(line for line in boot.splitlines() if line.startswith("const STABILITY_MS:")),
+           "impl Delivery {"]
+    for name in ("first_pixel","abnormal_exit","clean_exit","backgrounded","healthy"):
+        start=boot.index("    pub fn mark_"+name+"(")
+        parts.append(boot[start:boot.index("\n    }",start)+6])
+    path=work/"boot_oracle.rs"
+    path.write_text("\n".join(parts+["}"]))
+    return str(path)
+
+
 def tests(run,work,rust,modules):
     dst=work/"overlay"
     install(rust,dst)
@@ -81,8 +95,8 @@ def tests(run,work,rust,modules):
         "--extern","exact_delivery="+str(work.parent/"release/libexact_delivery.rlib"),
         "--extern","delivery_k="+str(work/"libdelivery_k.rlib"),
         *[arg for dep in ("serde","serde_json") for arg in ("--extern",dep+"="+str(next((work/"deps").glob("lib"+dep+"-*.rlib"))))],
-        Path(__file__).with_name("generated.rs"),"-o",probe,cwd=rust,env=dict(os.environ,PRIVATE_ORACLE=str(path)))
-    scalars,escaped,indexes,counts,accepted,store_counts=map(json.loads,run(probe).splitlines())
+        Path(__file__).with_name("generated.rs"),"-o",probe,cwd=rust,env=dict(os.environ,PRIVATE_ORACLE=str(path),BOOT_ORACLE=boot_methods(work,boot)))
+    scalars,escaped,indexes,counts,accepted,store_counts,boot_counts=map(json.loads,run(probe).splitlines())
     assert min(counts)>=1_000_000 and all(0<a<n for a,n in zip(accepted,counts[1:]))
     functions=("encode_hex","decode_hex","validate_origin_url","validate_telemetry_tag_key",
                         "check_asset_path","marker","directory_entry","check_plan_format_contract","digest_name","seek","identity","asset_lookup","unreferenced","path_windows","receipt_length")
@@ -91,6 +105,8 @@ def tests(run,work,rust,modules):
     accepted=dict(zip(list(generated)[1:-1],accepted))
     assert len(store_counts)==7 and min(store_counts)>=1_000_000
     generated.update(zip(("stage_repairs","missing_blobs","signed_stage","stage_header","trust_header","quarantine_name","release_equal"),store_counts))
+    assert len(boot_counts)==7 and min(boot_counts)>=1_000_000
+    generated.update(zip(("first_pixel","abnormal_exit","clean_exit","backgrounded","healthy","launch_name","launch_owner"),boot_counts))
     print("generated",generated,accepted,flush=True)
     env=dict(os.environ, DELIVERY_HITS=str(hits),DELIVERY_SITES=str(callers), RUSTC_WORKSPACE_WRAPPER=workspace_wrapper(work),
              CARGO_ENCODED_RUSTDOCFLAGS="\x1f".join([f"-Ldependency={work}","--extern",f"delivery_k={work}/libdelivery_k.rlib"]),

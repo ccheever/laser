@@ -15,7 +15,9 @@ def sample_key(row,modules,suite_tests,vendor):
     name=row["module"]
     join={file+".lsrk":digest(Path(file+".lsrk").read_bytes()) for file in modules[name]}
     if name in ("store","handoff"):
-        for p in ("blob_rows.lsrk","check.sh","oracle/check.py","oracle/wasm.js"):
+        join["blob_rows.lsrk"]=digest(Path("blob_rows.lsrk").read_bytes())
+    if name in ("store","handoff","boot"):
+        for p in ("check.sh","oracle/check.py","oracle/wasm.js"):
             join[p]=digest(Path(p).read_bytes())
     vectors=Path("oracle",name+".vectors").read_bytes()
     tests=suite_tests(name,vectors.decode()).encode()

@@ -305,14 +305,14 @@ files, including the case of a successful rename followed by failed sync.
 
 | Component | Lines | What the count includes |
 | --- | ---: | --- |
-| Local K | 2,887 | Handwritten product files |
+| Local K | 2,942 | Handwritten product files |
 | Generated K data | 1 | Unicode Debug range constant |
 | Borrowed K | 1,790 | Trust, SHA-256, SHA-512 and base 007 text |
-| Driver Rust | 3,675 | Includes both delivery and trust fragments |
-| Driver Python | 668 | Installer plus inline Rust replacements |
-| Integration and timing helpers | 1,328 | 781 Rust, 547 Python under adapter |
-| Remaining oracle and runner | 3,998 | 1,295 Rust, 2,083 K, 600 Python, 11 JavaScript and 9 shell |
-| Matching original delivery lines | 2,060 | Of 4,404 physical source lines |
+| Driver Rust | 3,706 | Includes both delivery and trust fragments |
+| Driver Python | 672 | Installer plus inline Rust replacements |
+| Integration and timing helpers | 1,462 | 897 Rust, 565 Python under adapter |
+| Remaining oracle and runner | 4,154 | 1,315 Rust, 2,217 K, 602 Python, 11 JavaScript and 9 shell |
+| Matching original delivery lines | 2,043 | Of 4,404 physical source lines |
 | Matching original trust lines | 197 | Of 269 lines in the replaced trust lib.rs. Sibling modules are unlinked |
 
 The two matching-line estimates use exact ordered blocks from Python
@@ -751,4 +751,54 @@ passed and every changed reply failed. Rust replay lost all 158 markers
 Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
 matched, including 701 errors, 701 crashes, one success and one
 cancellation. There were 11 cases with multiple directory orders and
+1 matched closedir panic.
+
+## Boot transaction on 3214567e
+
+[observed] The adapter no longer installs the Rust change_boot callback.
+An editable DelAttempt contains the stage, armed and crashed flags,
+first pixel, streak, stability and outstanding command. K selects the
+operation, marker request, durable write, first error and which successful
+updates relinquish ownership after dropping the transaction. Launch
+selection compares the raw activation epochs, pending ID and stage in K.
+K writes the launch lock name into 32 bytes including its maximum-width
+epoch. The driver still projects the typed BootRecord, performs the
+requested OS calls and holds the lease. Public serde traits remain in Rust.
+
+[observed] The boot generator extracts all five pinned methods with
+their original closures. A memory transaction supplies an attempt and
+tracks reads, writes and lease release. Each action compares replies and
+the fields of the actual stage variant. Two other generators compare
+lock names and the initial owner selection against Rust formatting
+and a model of the owner predicate. Real store cases cover pre- and
+post-pixel exits and retry after failed persistence. The two former
+callback sites now use one call in a loop. Both previous tests passed
+the normal, changed and replayed controls during development. A new
+site tests the launch name with a lease held across a failed write.
+
+[observed] The first fast sweep left 13 changes. Tests now check an
+overlong marker, an absent active release, both outcomes of a new lease,
+counter exhaustion, a cleared streak and individual write and quarantine
+requests. The repeated sweep refused 39/40. At stamp equal to first the
+unchanged stability window already accepts zero elapsed time, so changing
+the earlier less-than comparison to inclusive has the same result.
+The equality vector checks that boundary. The combined sample now has
+675 refusals, five equivalent changes and zero timeouts. The previous
+timing sample belongs to the store revision. The additional boot driver
+and projection cost is included in subsequent integrated measurements.
+
+[observed] The full boot check at 3214567e49 built 17 modules.
+Lean approved 2,490 sites and left 1,284 runtime checks.
+Rust regenerated 548 vectors. Native O3, ASan/UBSan and Pilot
+passed 636 tests each. Wasm passed 633. All 168 fixed mutations failed.
+Both Cargo suites passed 126 and ignored 1. Of 124 delivery cases,
+123 passed and 120 completed K calls. All 3 dependent tests called K.
+The runner rejected the stock substitution, 128 single omissions and
+6 targeted reply changes. Across 131 consumers, all 158 live sites
+passed and every changed reply failed. Rust replay lost all 158 markers
+(152 tests passed, 6 failed). Generated comparisons matched
+29,000,000 inputs, 1,000,000 additional adapter seeks and both
+Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
+matched, including 701 errors, 701 crashes, one success and one
+cancellation. There were 6 cases with multiple directory orders and
 1 matched closedir panic.

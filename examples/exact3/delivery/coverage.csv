@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 delivery/src/assets.rs,236,src,complete,3,assets.lsrk transfer.lsrk files.lsrk,K owns packed and wide name search snapshots receipt checks temporary names I/O order and cursor. Rust lends ordered rows and buffers and performs provider and OS calls. Linux integrated.
-delivery/src/boot.rs,591,src,partial,2,boot.lsrk lifecycle.lsrk host.lsrk record.lsrk boot_bytes.lsrk,Boot state and marker requests. Rust retains launch handles and serde for BootId Attempt and BootStage.
+delivery/src/boot.rs,591,src,partial,2,boot.lsrk lifecycle.lsrk host.lsrk record.lsrk boot_bytes.lsrk,K owns the typed attempt transaction owner epoch and ID checks lock names marker requests and release order. Rust retains OS locks launch handles BootRecord projection and serde for BootId Attempt and BootStage.
 delivery/src/boot_tests.rs,51,test,replayed,2,boot_bytes.lsrk,Maximum width captured from test. Original integrated assertion exercises Rust serde with K hex.
 delivery/src/collection.rs,179,src,complete,3,collection.lsrk directory.lsrk,K orders traversal leases checkpoint checks heap sorting retention across pages search and failure handling. Rust holds handles names and backing pages. Linux integrated.
 delivery/src/directory.rs,213,src,complete,3,directory.lsrk,K controls flags recursion and completions. Rust holds handles and performs OS calls. Linux integrated. Fallback helpers and portable protocol tested. Reviewer verified Darwin at 03cc742837.

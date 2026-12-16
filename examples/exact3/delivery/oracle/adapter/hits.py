@@ -12,6 +12,8 @@ def bindings(work,modules):
         code+=f'pub mod {module} {{ mod abi {{ include!("{source}"); }} pub use abi::LaserError;\n'
         if module in ("store","handoff"):
             code+="pub use abi::DelBlob;\n"
+        if module=="boot":
+            code+="pub use abi::DelAttempt;\n"
         for name,params,result in re.findall(r"^pub fn ((?:del_|trust_|base_)\w+)\(([^)]*)\) -> (Result<[^\n]*?>) \{",source.read_text(),re.M):
             args=",".join(arg.split(":")[0] for arg in params.split(","))
             reply=f'r.map(|v|super::flip("{name}",v))' if name in NAMES else "r"
@@ -23,9 +25,9 @@ def bindings(work,modules):
             store="__recorded.push(*v as u8);" if kind=="bool" else "__recorded.extend(v.to_le_bytes());"
             restore=""
             for arg,element in re.findall(r"(\w+): &mut \[(\w+)\]",params):
-                if element=="DelBlob":
-                    fields=re.findall(r"^    pub (\w+): u64,$",source.read_text().split("pub struct DelBlob {")[1].split("}")[0],re.M)
-                    assert len(fields)==5
+                if element in ("DelBlob","DelAttempt"):
+                    fields=re.findall(r"^    pub (\w+): u64,$",source.read_text().split("pub struct "+element+" {")[1].split("}")[0],re.M)
+                    assert len(fields)=={"DelBlob":5,"DelAttempt":7}[element]
                     store+="for x in "+arg+".iter(){"+''.join(f"__recorded.extend(x.{field}.to_le_bytes());" for field in fields)+"}"
                     restore+="for x in "+arg+".iter_mut(){"+''.join(f"x.{field}=u64::from_le_bytes(replay());" for field in fields)+"}"
                     continue

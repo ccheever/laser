@@ -7,6 +7,7 @@ include!(env!("PRIVATE_ORACLE"));
 
 mod audit;
 mod store_audit;
+mod boot_audit;
 struct BootId(u64);
 
 struct Seed(u64);
@@ -263,4 +264,5 @@ fn main() {
     println!("{counts:?}");
     println!("{accepted:?}");
     println!("{:?}",store_audit::exercise(1_000_000));
+    println!("{:?}",boot_audit::exercise(1_000_000));
 }

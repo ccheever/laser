@@ -2,14 +2,20 @@ def install_boot(body,here,read,write):
     s=read("boot")
     s=s[:s.index("    pub(crate) fn begin_launch_locked(")]+(here/"boot.rs").read_text()+s[s.index("    fn launch_lease("):]
     s+="""
-fn pack_attempt(p:&Attempt)->[u64;6] {
+fn pack_attempt(p:&Attempt)->delivery_k::boot::DelAttempt {
+    use delivery_k::boot::DelAttempt;
     match p.stage {
-        BootStage::Closed=>[0;6],
-        BootStage::PreFirstPixel{armed,crashed}=>[1,armed as u64,crashed as u64,0,0,0],
-        BootStage::PostFirstPixel{first_pixel_ms,crashed}=>[2,0,crashed as u64,first_pixel_ms,0,0],
+        BootStage::Closed=>DelAttempt::default(),
+        BootStage::PreFirstPixel{armed,crashed}=>DelAttempt{stage:1,armed:armed as u64,crashed:crashed as u64,..Default::default()},
+        BootStage::PostFirstPixel{first_pixel_ms,crashed}=>DelAttempt{stage:2,crashed:crashed as u64,first:first_pixel_ms,..Default::default()},
     }
 }
 """
+    s=body(s,"    fn launch_lease(",'''
+        let mut bytes=[0;32];
+        let at=delivery_k::boot::del_launch_name(activation,&mut bytes).unwrap() as usize;
+        let path=self.root.join(std::str::from_utf8(&bytes[at..]).unwrap());
+        record::try_lock(record::lock_file(&path)?,false)''')
     s=body(s,"fn inside_window(","delivery_k::boot::del_window(first_pixel_ms,now_ms).unwrap()")
     s=s[:s.index("        if self\n            .first_pixel_ms")]+"""
         let mut stamp=[0;9];
@@ -17,13 +23,11 @@ fn pack_attempt(p:&Attempt)->[u64;6] {
 """+s[s.index("        #[cfg(unix)]"):]
     for i,name in enumerate(["first_pixel","abnormal_exit","clean_exit","backgrounded","healthy"],1):
         call="self.transition(id,"+("0" if i in (3,4) else "now_ms")+","+str(i)+")"
-        if i in (3,4):
-            call+="?;\nself.launch_owner=None;\nOk(())"
         s=body(s,"    pub fn mark_"+name+"(",call)
     s=body(s,"    fn abnormal(",'''
         let s=pack_attempt(attempt);
-        let classify=|read:bool,stamp:Option<u64>|delivery_k::boot::del_abnormal(s[0] as u32,s[1]!=0,s[2]!=0,
-                prior==PriorTermination::OsTermination(attempt.id),read,stamp.is_some(),s[3],stamp.unwrap_or_default()).unwrap();
+        let classify=|read:bool,stamp:Option<u64>|delivery_k::boot::del_abnormal(s.stage as u32,s.armed!=0,s.crashed!=0,
+                prior==PriorTermination::OsTermination(attempt.id),read,stamp.is_some(),s.first,stamp.unwrap_or_default()).unwrap();
         let mut answer=classify(false,None);
         if answer==2 {answer=classify(true,self.marker(attempt.id)?.flatten());}
         Ok(answer==1)''')
@@ -74,8 +78,8 @@ impl Delivery {
     fn access_marker(&self,id:BootId,optional:bool)->Result<Option<CrashMarker>>{
         let (_lock,mut boot,_)=self.lock_boot(None)?;
         let state=pack_attempt(self.owned_attempt(&mut boot,id)?);
-        let first=match delivery_k::host::del_marker_access(state[0] as u32,optional).unwrap(){
-            1=>None,2=>Some(state[3]),3=>return Ok(None),4=>return Err(Error::BootStage),
+        let first=match delivery_k::host::del_marker_access(state.stage as u32,optional).unwrap(){
+            1=>None,2=>Some(state.first),3=>return Ok(None),4=>return Err(Error::BootStage),
             _=>unreachable!(),
         };
         self.open_crash_marker_file(id,first).map(Some)

@@ -105,6 +105,19 @@ can conceal more decisions in Rust. Follow such requests through to the
 nested controllers in files.lsrk, handoff.lsrk and startup.lsrk before
 assigning ownership. Some commands still terminate in Rust helpers.
 
+### Replacing a closed set of callbacks
+
+In [boot.lsrk](boot.lsrk), del_boot_change dispatches five actions on
+one DelAttempt row. The caller supplies raw owner and pending fields
+when a launch begins. K chooses whether to reuse the owner. During a
+transition K requests the transaction lock and the owned attempt. A
+health report can require an additional crash-marker read. The driver
+copies the edited row into a private boot record at the write command.
+K orders release of the transaction lock before giving up the launch
+owner on successful clean exit or backgrounding. A failed write leaves
+the launch lease live for retry. The [driver](oracle/adapter/boot.rs)
+maps requests to handle and file operations.
+
 ### Passing the repair list between modules
 
 Declare the row once in [blob_rows.lsrk](blob_rows.lsrk). Both staging
@@ -150,13 +163,13 @@ separates remaining stock source from the measured driver.
 
 | Component | Lines |
 | --- | ---: |
-| Local K | 2,887 |
+| Local K | 2,942 |
 | Generated K data | 1 constant containing 1,831 range boundaries |
 | Unchanged vendor K | 1,790 |
-| Driver Rust | 3,675 |
-| Driver Python | 668 |
-| Integration and timing helpers | 781 Rust and 547 Python |
-| Remaining oracle and runner | 1,295 Rust, 2,083 K, 600 Python, 11 JavaScript and 9 shell |
+| Driver Rust | 3,706 |
+| Driver Python | 672 |
+| Integration and timing helpers | 897 Rust and 565 Python |
+| Remaining oracle and runner | 1,315 Rust, 2,217 K, 602 Python, 11 JavaScript and 9 shell |
 
 ## Running
 
@@ -195,7 +208,7 @@ Captured libtest output is checked against its summary counts.
 On macOS the Swift mutation subprocess driver runs and is recorded
 separately because it does not call K on its Rust test thread.
 The seeded native probe compares one million cases per operation with
-Rust across 22 operations, including windowed paths, prefix lookups and
+Rust across 29 operations, including windowed paths, prefix lookups and
 multi-batch unions. A separate million seeks go through Asset::seek itself. It prints the first mismatch. See oracle/adapter/generated.rs and oracle/adapter/audit.rs for
 the generators and research.md for their reference boundaries.
 The native check also compares both case mappings and the exact Format-7
