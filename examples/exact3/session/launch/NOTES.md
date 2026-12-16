@@ -20,3 +20,9 @@ and SesAsked directly. It has no import of the carrier group's private
 process selector. The operation codes in startup.lsrk are local to a
 frame. Session/epoch pairs in the Rust harness are local to an isolated
 synchronous stack. A shared host must allocate those IDs per live frame.
+
+The queue rows are private to launch. Sequence, relative monotone
+deadline, asked flag, occupied flag and both links live in K. The
+adapter retains the native tell and the typed condition or answer.
+Keep jobs' deadline in the inbox wake comparison. No concurrent
+admission is valid while either queue is being scanned.

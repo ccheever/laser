@@ -69,8 +69,7 @@ def integration(run,clean,dest,report):
                 names.update(re.findall(r'^fn (\w+)\(', (tree/path).read_text(),re.M))
             result['assigned_passes']=[n for n in result['assigned_passes'] if n.split('::')[-1] in names]
         if p.returncode:
-            blocks=re.findall(r'\nfailures:\n.*?test result: FAILED[^\n]*',p.stdout,re.S)
-            result['output']=clean('\n'.join(blocks) or (p.stdout+p.stderr)[-5000:])
+            result['output']=clean(p.stdout+p.stderr)
         report[key]=result
         print(key, {k:result[k] for k in ['passed','failed','ignored','exit'] if k in result},flush=True)
         return result
@@ -90,6 +89,7 @@ def integration(run,clean,dest,report):
         finally:
             support.write_text(original)
     assert hashes()==report['tests']
+    report['assignment']=assignment(report)
     return all(not v['exit'] and (k=='cli' or v.get('passed',0)>0)
                for k,v in report.items() if isinstance(v,dict) and 'exit' in v)
 
@@ -101,3 +101,25 @@ def compare(stock,adapted):
         b=Counter(adapted[key].get('cases_failed',[]))
         adapted[key]['only_with_k']=sorted((b-a).elements())
         adapted[key]['only_in_stock']=sorted((a-b).elements())
+
+
+def assignment(report):
+    """Count full cases only. Keep the killed child separate from its parents."""
+    result={}
+    for path in TESTS:
+        text=(tree/path).read_text()
+        names=re.findall(r'^#\[test\]\nfn (\w+)\(',text,re.M)
+        skipped=re.findall(r'^#\[test\]\n#\[ignore[^\n]*\]\nfn (\w+)\(',text,re.M)
+        assert names and len(names)+len(skipped)==text.count('#[test]')
+        prefix='close_tests::' if path==TESTS[0] else ''
+        expected={prefix+n for n in names}
+        result[path]={'cases':len(names),'ignored':skipped}
+        for key in ['exact-session','lane_fixture']:
+            if key not in report or (prefix and key=='lane_fixture'):
+                continue
+            v=report[key]
+            passed=expected.intersection(v.get('assigned_passes',[]))
+            failed=expected.intersection(v.get('cases_failed',[]))
+            result[path][key]=dict(passed=len(passed),failed=sorted(failed),
+                                   missing=sorted(expected-passed-failed))
+    return result

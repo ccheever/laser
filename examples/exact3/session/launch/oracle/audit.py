@@ -22,4 +22,15 @@ def sweeps():
                 assert r['result']=='refused',r
         results[name]=dict(sampled=len(rows),initially_refused=len(rows)-len(survived),
                            initial_survivors=survived)
+        updated=tsv.parent/'retested'/tsv.name
+        if updated.exists():
+            with updated.open() as f:
+                repeat=list(csv.DictReader(f,delimiter='\t'))
+            def keys(table):
+                return [(r['file'],r['line'],r['was'],r['became'],r['source']) for r in table]
+            assert keys(repeat)==keys(rows)
+            assert all(r['result'] in ('refused','SURVIVED') for r in repeat)
+            results[name]['retested_refused']=sum(r['result']=='refused' for r in repeat)
+            results[name]['remaining']=[dict(line=int(r['line']),was=r['was'],change=r['became'])
+                                        for r in repeat if r['result']=='SURVIVED']
     return results

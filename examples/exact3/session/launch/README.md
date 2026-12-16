@@ -84,3 +84,23 @@ test support helper uses a literal /tmp directory. The supplementary
 lane_fixture run points only that helper at TMPDIR. The six assigned test
 files stay unchanged. Submission to the lead requires the independent
 stock and linked results, including all failures.
+
+## Scope and size
+
+The six K files contain 539 lines, excluding the unchanged providers.
+Line counts below are physical lines including whitespace. None of the
+scaffolding contributes to ported coverage.
+
+| Scaffolding | Lines |
+|---|---:|
+| Rust adapter under oracle/adapter | 697 |
+| Adapter installation, projection and tool support in Python | 260 |
+| Rust oracles, probes and timing driver | 520 |
+| K test helpers and private state cases | 360 |
+| Python harness outside the adapter | 690 |
+| Wasm runner, mutation shell and check.sh | 53 |
+
+Vector and sample files are data. Generated bindings, compiled output
+and the disposable workspace stay outside the checkout. The portable
+suite has no Rust source dependency. The complete check expects the
+pinned Cargo products, cached dependencies and native session services.

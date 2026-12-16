@@ -1,30 +1,29 @@
-"""Count unfiltered Cargo summaries separately from libtest children."""
-from collections import Counter
+"""Use each libtest summary's own failure list, even inside a parent panic."""
 import re
 
 
 def totals(stdout):
-    rows=re.findall(
+    pattern = re.compile(
         r"^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored; "
-        r"\d+ measured; (\d+) filtered out;", stdout,re.M)
-    full=[row for row in rows if row[-1]=="0"]
-    children=[row for row in rows if row[-1]!="0"]
-    keys=("passed","failed","ignored")
-    def sum_rows(group):
-        return {key:sum(int(row[i]) for row in group) for i,key in enumerate(keys)}
-
-    result=sum_rows(full)
-    failed=re.compile(r"^test (.*?) \.\.\. FAILED$",re.M)
-    names=Counter(failed.findall(stdout))
-    if children:
-        # A passing child may print directly. A failing child's libtest
-        # output is also captured in the parent failure diagnostics.
-        child=sum_rows(children)
-        blocks=re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*",stdout,re.S)
-        child["cases_failed"]=sorted(failed.findall("\n".join(blocks)))
-        assert child["failed"]==len(child["cases_failed"])
-        names.subtract(child["cases_failed"])
-        result["nested"]=child
-    result["cases_failed"]=sorted(names.elements())
-    assert result["failed"]==len(result["cases_failed"])
-    return result
+        r"\d+ measured; (\d+) filtered out;", re.M)
+    def empty():
+        return dict(passed=0,failed=0,ignored=0,cases_failed=[])
+    full, children = empty(), empty()
+    start=0
+    for m in pattern.finditer(stdout):
+        passed,failed,ignored,filtered=map(int,m.groups())
+        result=children if filtered else full
+        result['passed']+=passed
+        result['failed']+=failed
+        result['ignored']+=ignored
+        if failed:
+            block=stdout[start:m.start()].rsplit('\nfailures:\n',1)[-1]
+            names=re.findall(r'^    (\S+)$',block,re.M)
+            assert len(names)==failed,(names,failed)
+            result['cases_failed'].extend(names)
+        start=m.end()
+    for group in (full,children):
+        group['cases_failed'].sort()
+    if any(children.values()):
+        full['nested']=children
+    return full

@@ -80,3 +80,55 @@ an array index, and chaining take_mut on a record array loan. The
 tests use a second shorter arena. The linked list writes updated rows
 back in full. The nested compound assignment in the startup request
 likewise became a direct assignment from the saved request.
+
+## Comparisons
+
+The final portable file contains 93 recorded observations and 19
+private cases. All 112 passed on native release, ASan with UBSan, Pilot
+and Wasm. Both targets approved 77 of 120 sites. With all eight groups
+in combined.json the counts were 3,464 approved and 2,317 residual.
+The generated Rust ABI probe rejected each of 32 early returns. This
+tests the foreign entry points, not every internal actor edge.
+
+The stock scene comparison used one million deterministic inputs with
+seed 43. K matched 392,685 absent values, 232,315 formatted values and
+375,000 errors. A separate queue model used the vector semantics of
+serve, with seed 83 and repeated equal deadlines. All 50,002 admissions
+and 49,998 removals matched. Allocation reached 64 rows. This model
+isolates the private arena and does not exercise the native clock.
+
+Of 223 sampled changes, 217 failed immediately. The tests for queue,
+close, startup and scene were strengthened. The repeated sweeps in
+oracle/retested rejected every changed behavior. The one surviving
+comparison is equivalent for the formatter's range. All 19 targeted
+changes were also rejected in executable tests.
+
+## Runtime and limits
+
+Cargo builds and tests use a disposable workspace. A stock unfiltered
+run failed 195 tests, with 248 passing and 76 ignored. Count each
+unfiltered summary once. Ten failed filtered child summaries appear
+in the logs as well. The original counting helper assumed only one
+child failure per parent output block, so it could not match them.
+The revised helper reads the failure list immediately preceding each
+summary. Failed commands retain stdout and stderr in evidence.json.
+
+The Darwin runner denies writes outside the lane. Session test support
+constructs a path beginning with /tmp/exs- instead of using TMPDIR. It
+fails at session/tests/support/mod.rs line 42 with Operation not
+permitted. The second run changes just this helper's root, restores
+its bytes afterward and verifies all six assigned file hashes.
+Unfiltered and supplemental results must stay separate. The stock
+supplement had 43 passes, one failure and one ignored child. Both
+notebook kill scenarios explicitly launch that child and wait for its
+save marker. The module failure reproduced in the same stock binary
+on a separate run of all 18 cases.
+
+The failing verifying_accepts_a_concrete_launcher_in_an_arc expects
+the supplied process launcher to refuse. Its fixture writes app.ts
+without data/Cargo.toml. The concrete Arc converts to Carrying, which
+selects start_process_app. In startup.rs line 170 this file combination
+selects inline Ibex. The test times out looking for module-failed at
+origin_module.rs line 68. The following Calls assertion is never reached
+on the stock run. No change to the fixture, launcher choice, timeout or
+expected reply was made.

@@ -171,6 +171,8 @@ def portable(source):
 
 def seeds(source):
     from probe import probes
+    from workspace import queue
+    report['rung2']['queue']=queue(run,dest)
     report['rung2']['binding_skips']=probes(run,dest)
     mutations(source)
     from audit import sweeps
