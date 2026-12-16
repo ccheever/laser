@@ -6,6 +6,7 @@ mod k {
 }
 use k::*;
 
+const WINDOW: usize = 4096;
 fn frame(make: impl Fn(&mut [u8]) -> Result<u32, LaserError>) -> Frame {
     let mut d = vec![0; 128];
     loop {
@@ -31,6 +32,20 @@ pub fn quad_frame() -> Frame {
 pub fn spread(values: impl Iterator<Item = f64>) -> [f64; 3] {
     let mut v: Vec<_> = values.map(f64::to_bits).collect();
     let mut r = [0; 3];
+    if v.len() > WINDOW {
+        let mut state = [0; 519];
+        gm_select_start(v.len() as u64, &mut state).unwrap();
+        loop {
+            let mut pages = v.chunks(WINDOW).peekable();
+            while let Some(page) = pages.next() {
+                match gm_select_page(page, pages.peek().is_none(), &mut state, &mut r).unwrap() {
+                    0 => (),
+                    1 => return r.map(f64::from_bits),
+                    _ => unreachable!(),
+                }
+            }
+        }
+    }
     if !gm_spread(&mut v, &mut r).unwrap() {
         panic!("index out of bounds: the len is 0 but the index is 0")
     }
@@ -146,30 +161,27 @@ pub fn drain(d: &mut dyn Device, serial: &mut u64) {
     drive(d, &decode(&dbytes).unwrap(), j, serial, || 0);
 }
 pub fn run(d: &mut impl Device, id: SubmissionId, f: &Frame) -> Vec<u8> {
-    let tags: Vec<_> = f
-        .commands
-        .iter()
-        .map(|c| match c {
-            Command::ReadTexture { .. } => 24,
-            _ => 0,
-        })
-        .collect();
-    let mut job = gm_run(id.0, &tags).unwrap();
+    let mut job = gm_run(id.0, &[]).unwrap();
+    for page in f.commands.chunks(WINDOW) {
+        let tags: Vec<_> = page
+            .iter()
+            .map(|c| match c {
+                Command::ReadTexture { .. } => 24,
+                _ => 0,
+            })
+            .collect();
+        job = gm_more(&job, &tags).unwrap();
+    }
     job.checked = cfg!(gm_checked);
     drive(d, f, job, &mut 0, || 0).1
 }
 pub fn check(d: &mut impl Device, wire: &[u8]) {
-    let mut storage = vec![0; 1024];
-    let mut j = loop {
-        let j = gm_decode_quad(wire, &mut storage).unwrap();
-        if j.action != 110 {
-            break j;
-        }
-        let n = storage.len().saturating_mul(2).min(u32::MAX as usize);
-        assert!(n > storage.len());
-        storage.resize(n, 0);
-    };
-    j.checked = cfg!(gm_checked);
+    let mut state = [0; 112];
+    gm_wire_start(wire.len() as u64, &mut state).unwrap();
+    for page in wire.chunks(WINDOW) {
+        gm_wire_page(page, &mut state).unwrap();
+    }
+    let j = gm_wire_finish(&state, cfg!(gm_checked)).unwrap();
     assert_eq!(j.action, 1);
     let pixels = drive(d, &decode(wire).unwrap(), j, &mut 0, || 0).1;
     assert_eq!(gm_check(&pixels).unwrap(), 0);

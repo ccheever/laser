@@ -10,7 +10,7 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "4a162fea107abce638f9384999533e9c582d1ba7247fe4621eb48fc54e1f9db1",
+  "source_sha256": "a657f783041906fb0fa90183754ce4f6c9308092da46a0298249258f4f05d90e",
   "rung1": {
     "commands": [
       "$LASER build $CARGO_TARGET_DIR/gpu-measurements/measure.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/gpu-measurements/abi --static-lib $CARGO_TARGET_DIR/gpu-measurements/abi/libmeasure.a",
@@ -22,9 +22,9 @@
     "approved": 1065,
     "residual": 575,
     "fixture": {
-      "approved": 619,
-      "residual": 352,
-      "source_sha256": "99e5821b085a5e1f30a1650e0aa91ce477b6ffe8f65f1214e10e759665a11a40"
+      "approved": 732,
+      "residual": 455,
+      "source_sha256": "cc75c16fac43c0aa7152400d364dc6a98d03650e531138fffecf15ef7356b91c"
     }
   },
   "base": "vendor/base/checksum.lsrk\t003,004,005,006,007\nvendor/base/fields.lsrk\t003,004,005,006,007\nvendor/base/number.lsrk\t006,007\nvendor/base/radix.lsrk\t006,007\nvendor/base/text.lsrk\t005,006,007\nvendor/base: 5 files match 007, copied 0",
@@ -39,7 +39,6 @@
       "rustc -Awarnings --edition=2024 -O $CARGO_TARGET_DIR/gpu-measurements/wide.rs -o $CARGO_TARGET_DIR/gpu-measurements/wide",
       "$CARGO_TARGET_DIR/gpu-measurements/wide",
       "$LASER test $CARGO_TARGET_DIR/gpu-measurements/wide_test.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/gpu-measurements/edges.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "cargo build --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml --message-format=json -pexact-gpu-device -pexact-gpu-manifest -pexact-gpu-web-fixture",
       "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/device-workspace/samples.rs -o $CARGO_TARGET_DIR/gpu-measurements/samples",
       "$CARGO_TARGET_DIR/gpu-measurements/samples",
@@ -48,6 +47,7 @@
       "rustc --edition=2024 -Awarnings -Coverflow-checks=yes $CARGO_TARGET_DIR/gpu-measurements/diagnostics.rs -o $CARGO_TARGET_DIR/gpu-measurements/diagnostics",
       "$CARGO_TARGET_DIR/gpu-measurements/diagnostics",
       "$LASER test $CARGO_TARGET_DIR/gpu-measurements/api.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/gpu-measurements/extra.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "$LASER test $CARGO_TARGET_DIR/gpu-measurements/traces.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "$LASER test $CARGO_TARGET_DIR/gpu-measurements/faults_judge.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $CARGO_TARGET_DIR/gpu-measurements/faults_fixture.lsrk --pilot-fuel 200000000 --json",
@@ -56,15 +56,15 @@
       "$CARGO_TARGET_DIR/gpu-measurements/generated 1000000",
       "rustc -Awarnings --edition=2024 -O -Cdebug-assertions=yes -Coverflow-checks=no $CARGO_TARGET_DIR/gpu-measurements/generated.rs -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/generated",
       "$CARGO_TARGET_DIR/gpu-measurements/generated 32768",
+      "rustc -Awarnings -O --edition=2024 oracle/page_limit.rs -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/page_limit",
+      "$CARGO_TARGET_DIR/gpu-measurements/page_limit",
       "$CARGO_TARGET_DIR/gpu-measurements/fuzz",
       "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug -O oracle/wire.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/wire",
       "$CARGO_TARGET_DIR/gpu-measurements/wire",
       "rustc --edition=2024 --test $CARGO_TARGET_DIR/gpu-measurements/capture/admission.rs -o $CARGO_TARGET_DIR/gpu-measurements/capture/tests",
       "$CARGO_TARGET_DIR/gpu-measurements/capture/tests --test-threads=1",
       "rustc --edition=2024 -Awarnings -O $CARGO_TARGET_DIR/gpu-measurements/records.rs -o $CARGO_TARGET_DIR/gpu-measurements/records",
-      "records < inputs",
-      "$LASER test $CARGO_TARGET_DIR/gpu-measurements/frames.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/gpu-measurements/reports.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
+      "records < inputs"
     ],
     "tests": 74,
     "arms": [
@@ -74,7 +74,7 @@
     ],
     "threshold_equality_mutant_failures": 8,
     "wide": {
-      "cache_key": "6c6c96644f25b4eb58c9ec3283b46c5584abc9511b53835deff3d9f70ecbeeb9",
+      "cache_key": "497151f83c6a66d35ff799d1ffaacf05b1df89187304cb16e7830ccefb6d1e5d",
       "tests": 41,
       "arms": [
         "native-o3",
@@ -94,7 +94,7 @@
       "command": "$LASER test edges.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
     },
     "samples": {
-      "cache_key": "794e944ff2ae2e9d935fba97ca266377f51cee392840d1aa49c29d7339acbca1",
+      "cache_key": "972e2a1803e77f14cebfc2c18c1a9e241f4ca2c5b4195d7581477e55080475dd",
       "tests": 27,
       "arms": [
         "native-o3",
@@ -104,7 +104,7 @@
       "command": "$LASER test sample_tests.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
     },
     "sessions": {
-      "cache_key": "71d7d5f7e4d5e5e98bce330d441b85269374e910574ee934d9352991c7a8a51e",
+      "cache_key": "8402e085d177d55fe550e0b521bd406329e394eff898a7e3f2713d54a4db1fee",
       "tests": 8,
       "arms": [
         "native-o3",
@@ -114,7 +114,7 @@
       "command": "$LASER test sessions.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
     },
     "admit": {
-      "cache_key": "110bb58499119cfa6d73fd3cdb6d7c5455584249b752af1048d64f9dfba5d003",
+      "cache_key": "c37ef32ca6a9a08bd75c2d6acf3c76cd71150244e18021008aa766f8285762ec",
       "tests": 37,
       "arms": [
         "native-o3",
@@ -123,8 +123,18 @@
       ],
       "command": "$LASER test api.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
     },
+    "paging": {
+      "cache_key": "be780b67df38819085883ffcc34953f8e0a4c8c3bf486ef90e15f8ea5f6b955f",
+      "tests": 6,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "command": "$LASER test extra.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
+    },
     "scripts": {
-      "cache_key": "2b41ca3f92dea4a2b7f41a25203b9265d28b5d6bc3c9c333376c5c869c379994",
+      "cache_key": "d3dcb1c42bb0e5b576435c51039d411e3604e62eb4b3ed3be5639e8f231f01a7",
       "tests": 20,
       "arms": [
         "native-o3",
@@ -202,77 +212,92 @@
         ]
       },
       "fixture": {
-        "test_fault_0_canvas_2": [
+        "test_fault_0_many_commands": [
+          "gm_more",
+          "j.left+=page.left",
+          "j.left+=1"
+        ],
+        "test_fault_1_rank_pages": [
+          "gm_select_page",
+          "(hi+lo)/2.0",
+          "(hi+lo)/3.0"
+        ],
+        "test_fault_2_wire_pages": [
+          "gm_scalar_done",
+          "x==gd_Command_ReadTexture",
+          "x!=gd_Command_ReadTexture"
+        ],
+        "test_fault_3_canvas_2": [
           "gm_canvas",
           "c: 9",
           "c: 8"
         ],
-        "test_fault_1_read_1": [
+        "test_fault_4_read_1": [
           "gm_read",
           "into: 1",
           "into: 0"
         ],
-        "test_fault_2_quad": [
+        "test_fault_5_quad": [
           "gm_quad_frame",
           "c: 23",
           "c: 24"
         ],
-        "test_fault_3_pipeline_4": [
+        "test_fault_6_pipeline_4": [
           "gm_pipelines",
           "b\"vsfs\"",
           "b\"fsvs\""
         ],
-        "test_fault_4_variant_true_2": [
+        "test_fault_7_variant_true_2": [
           "gm_variant",
           "GM_PAINTER_KEYS",
           "GM_QUADS_KEYS"
         ],
-        "test_fault_5_variant_false_1": [
+        "test_fault_8_variant_false_1": [
           "gm_variant",
           "GM_QUADS_KEYS",
           "GM_PAINTER_KEYS"
         ],
-        "test_fault_6_spread_2": [
+        "test_fault_9_spread_2": [
           "gm_spread",
           ")/2.0",
           ")/3.0"
         ],
-        "test_fault_7_block": [
+        "test_fault_10_block": [
           "gm_average",
           "job.wall-job.cpu",
           "job.wall"
         ],
-        "test_fault_8_drain": [
+        "test_fault_11_drain": [
           "gm_polled",
           "wall>=10000000000",
           "wall>10000000000"
         ],
-        "test_fault_9_first": [
+        "test_fault_12_first": [
           "gm_reply",
           "generation!=1",
           "generation==1"
         ],
-        "test_fault_10_readback": [
+        "test_fault_13_readback": [
           "gm_run",
           "count+=1",
           "count+=2"
         ],
-        "test_fault_11_readback": [
+        "test_fault_14_readback": [
           "gm_polled",
           "wall>=30000000000",
           "wall>30000000000"
         ],
-        "test_fault_12_readback": [
+        "test_fault_15_readback": [
           "gm_yielded",
           "j.action=5",
           "j.action=2"
         ],
-        "test_fault_13_pixels": [
+        "test_fault_16_pixels": [
           "gm_check",
           "green!=3200",
           "green!=3201"
         ],
-        "test_fault_14_quad_wire": [
+        "test_fault_17_quad_wire": [
           "gm_decode_quad",
           "job.left+=1",
           "job.left+=2"
@@ -357,10 +382,15 @@
         }
       }
     },
+    "page_limit": "4294967317 input bytes, 19 retained, 1 launch",
     "random_records": 1000000,
     "random_frames": {
       "accepted": 405270,
-      "rejected": 594730
+      "rejected": 594730,
+      "decoders": [
+        "gm_decode_quad",
+        "gm_wire_page"
+      ]
     },
     "harvest_tests": 15,
     "records": 134,
@@ -385,8 +415,8 @@
       ],
       "command": "$LASER test reports.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
     },
-    "total_tests": 485,
-    "mutation_refusals": 29,
+    "total_tests": 491,
+    "mutation_refusals": 32,
     "sample_provenance": {
       "current": true,
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -470,15 +500,29 @@
         },
         "admit.lsrk": {
           "log": "oracle/kmutate-update7.tsv",
-          "sha256": "afca3d192e9230e33ddb6a3e9640724a75c6a4265356009dfb7c9df53a1d587e",
-          "results_sha256": "060e7eb394879949f9f405cc3e6019bd23c1693a02a62cf3b42e3c925b889874",
+          "sha256": "8ce68e74334de4690c37e98038c0a764f80fb4b9b02a1552453c5d816fa34d19",
+          "results_sha256": "ac68cb3a64865de05fecd6bcacd50ea29ab78f50edbaf228a86eaa158ffe41f0",
           "refused": 3,
+          "sampled": 3
+        },
+        "chunks.lsrk": {
+          "log": "oracle/kmutate-update7.tsv",
+          "sha256": "ab3c423485ad2872edb325a21402cd3a2dc33a26c3a562802cc9e2bbe9eddb98",
+          "results_sha256": "a8b2e67c461d045ce517f9b0820dd157ff6dea4cb8998fa442a7e3c7e64df4be",
+          "refused": 2,
           "sampled": 3
         },
         "pages.lsrk": {
           "log": "oracle/kmutate-update7.tsv",
           "sha256": "569105a0dc6b289c78dd911f0a9ce0b484b15959fc6d99db1a8fbc7194afb72b",
           "results_sha256": "35f1fe1953f47fd2b8ffe2290bccf7f33be3b913b13514a03aa81c313f542ec8",
+          "refused": 3,
+          "sampled": 3
+        },
+        "wire_pages.lsrk": {
+          "log": "oracle/kmutate-update7.tsv",
+          "sha256": "c8176362ad48de7d8079791d235fed1e02fcc132d40eea4b23522de145b76875",
+          "results_sha256": "93685ad87d1941bbd357aa784bdf654c968b83b916b687d699c84bdfd61ccc45",
           "refused": 3,
           "sampled": 3
         }
@@ -779,6 +823,13 @@
           "3 0 1 [1] Err(\"attempt to subtract with overflow\")",
           "4 1 1 [1] Err(\"attempt to subtract with overflow\")",
           "5 2 2 [1, 2] Err(\"attempt to add with overflow\")",
+          "spread 4095 [0, 9221120237041090560, 9221120237041090560]",
+          "spread 4096 [9225156745012782206, 9221120237041090560, 9221120237041090560]",
+          "spread 4097 [0, 9221120237041090560, 9221120237041090560]",
+          "spread 8192 [9223560453508259450, 9221120237041090560, 9221120237041090560]",
+          "spread 8193 [9223748870161743093, 9221120237041090560, 9221120237041090560]",
+          "spread 65537 [0, 9221120237041090560, 9221120237041090560]",
+          "pages 2 [3]",
           "[] Err(())",
           "[5e-324] Ok([1, 1, 1])",
           "[inf, -inf] Ok([9221120237041090560, 18442240474082181120, 9218868437227405312])",
@@ -793,6 +844,13 @@
           "3 0 2 [1] Err(\"unexpected extra poll\")",
           "4 2 2 [1, 2] Ok(4845981285441710588)",
           "5 2 2 [1, 2] Ok(0)",
+          "spread 4095 [0, 9221120237041090560, 9221120237041090560]",
+          "spread 4096 [9225156745012782206, 9221120237041090560, 9221120237041090560]",
+          "spread 4097 [0, 9221120237041090560, 9221120237041090560]",
+          "spread 8192 [9223560453508259450, 9221120237041090560, 9221120237041090560]",
+          "spread 8193 [9223748870161743093, 9221120237041090560, 9221120237041090560]",
+          "spread 65537 [0, 9221120237041090560, 9221120237041090560]",
+          "pages 2 [3]",
           "[] Err(())",
           "[5e-324] Ok([1, 1, 1])",
           "[inf, -inf] Ok([9221120237041090560, 18442240474082181120, 9218868437227405312])",
@@ -917,7 +975,9 @@
       "$LASER build $CARGO_TARGET_DIR/gpu-measurements/traces.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=4194304 -o $CARGO_TARGET_DIR/gpu-measurements/traces.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/gpu-measurements/traces.wasm",
       "$LASER build $CARGO_TARGET_DIR/gpu-measurements/api.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=4194304 -o $CARGO_TARGET_DIR/gpu-measurements/api.wasm",
-      "node oracle/wasm.js $CARGO_TARGET_DIR/gpu-measurements/api.wasm"
+      "node oracle/wasm.js $CARGO_TARGET_DIR/gpu-measurements/api.wasm",
+      "$LASER build $CARGO_TARGET_DIR/gpu-measurements/extra.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=4194304 -o $CARGO_TARGET_DIR/gpu-measurements/extra.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/gpu-measurements/extra.wasm"
     ],
     "tests": 74,
     "sample_tests": 27,
@@ -925,6 +985,7 @@
     "wide_test": 41,
     "edges": 10,
     "traces": 20,
-    "api": 37
+    "api": 37,
+    "extra": 6
   }
 }

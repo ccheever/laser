@@ -156,18 +156,23 @@ def main():
     errors=run(work/"diagnostics")
     assert errors==Path("oracle/diagnostics.lsrk").read_text()
     section["admit"]=arms.replay(work/"api.lsrk",join()+pages+Path("oracle/rows.lsrk").read_text()+Path("oracle/pages.lsrk").read_text()+Path("admit.lsrk").read_text()+Path("oracle/api.lsrk").read_text()+errors,run)
+    extra=Path("oracle/chunk_tests.lsrk").read_text()+Path("oracle/wire_pages.lsrk").read_text()
+    section["paging"]=arms.replay(work/"extra.lsrk",fixture.read_text()+extra,run)
     section["scripts"]=traces.check(work,run)
     section["mutations"]={name:faults.suite(work,run,name) for name in ("judge","fixture")}
     env["GM_ABI"]=str(abi/"measure.rs")
     shutil.copyfile("oracle/fuzz.rs",work/"fuzz.rs")
     run("rustc","--edition=2024","-Awarnings","-O",work/"fuzz.rs","-Lnative="+str(abi),"-lstatic=measure","-o",work/"fuzz")
     section["generated"]=generated.trials(ref,work,abi,run,1000000)
+    run("rustc","-Awarnings","-O","--edition=2024","oracle/page_limit.rs","-Lnative="+str(abi),"-lstatic=measure","-o",work/"page_limit")
+    section["page_limit"]=run(work/"page_limit").strip()
+    assert int(section["page_limit"].split()[0])>2**32
     section["random_records"]=int(run(work/"fuzz"))
     assert section["random_records"]==1000000
     run("rustc",*flags,"-O","oracle/wire.rs",*link,"-o",work/"wire")
     a,b=map(int,run(work/"wire").split())
     assert a+b==1000000
-    section["random_frames"]=dict(accepted=a,rejected=b)
+    section["random_frames"]=dict(accepted=a,rejected=b,decoders=["gm_decode_quad","gm_wire_page"])
     section=report["rung3"]={}
     section["stock_consumers"]=fixtures.consumers(gpu,link,run,False)
     section["stock_examples"]=fixtures.examples(gpu,link,run,False)
@@ -188,7 +193,7 @@ def main():
     run(laser,"build",test,"--target=wasm32","--release","--lean","-o",wasm)
     section["tests"]=int(run("node","oracle/wasm.js",wasm).split()[-1])
     assert section["tests"]==t["passed"]
-    for name,key in [("sample_tests","samples"),("sessions","sessions"),("wide_test","wide"),("edges","boundaries"),("traces","scripts"),("api","admit")]:
+    for name,key in [("sample_tests","samples"),("sessions","sessions"),("wide_test","wide"),("edges","boundaries"),("traces","scripts"),("api","admit"),("extra","paging")]:
         wasm=work/(name+".wasm")
         run(laser,"build",work/(name+".lsrk"),"--target=wasm32","--release","--lean","--wasm-ld-arg=-zstack-size=4194304","-o",wasm)
         section[name]=int(run("node","oracle/wasm.js",wasm).split()[-1])
@@ -198,7 +203,7 @@ def main():
     save(report)
 def save(report):
     data=report["rung2"]
-    data["total_tests"]=data["tests"]+sum(data[key]["tests"] for key in ("samples","sessions","wide","boundaries","scripts","frames","reports","admit"))
+    data["total_tests"]=data["tests"]+sum(data[key]["tests"] for key in ("samples","sessions","wide","boundaries","scripts","frames","reports","admit","paging"))
     data["mutation_refusals"]=1+sum(map(len,data["mutations"].values()))
     data["sample_provenance"]=provenance.verify(report["compiler_pin"])
     data["sweep"]={"command":"./check.sh sweep","seed":17,"max_per_file":3,"initial_log":"oracle/kmutate.tsv","equivalent":"mutation-survivors.tsv"}

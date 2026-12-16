@@ -4,13 +4,10 @@
 
 The outstanding capability is random access to one logical range across
 multiple ABI windows. The generated Rust binding converts each slice
-length to u32 before calling K. This affects admission.rs (765 lines),
-frame_bar.rs (853 lines) and quads.rs (17 lines). A wire record,
-a retained diagnostic or a frame evidence field can exceed one window.
-The same element-count limit applies to a spread of more than u32::MAX
-samples in frame_blocks.rs (103 lines) and a command iterator of that
-size in readback.rs (31 lines). The totals refer to file sizes, not to
-missing functions. All public functions have K implementations.
+length to u32 before calling K. This affects admission.rs (765 lines)
+and frame_bar.rs (853 lines). A retained diagnostic or a frame evidence
+field can exceed one window. The totals refer to file sizes. Every public
+function has a K implementation.
 
 Run `"$LASER" check repro/offset.lsrk` on this minimal file.
 
@@ -33,7 +30,8 @@ independent native probe sent 4294967317 bytes through it in bounded
 space, retained 19 bytes and recovered one launch. The following
 random-access pass still consumes a single loan. A launch time with
 2^32 leading zeros and a final 1 illustrates the unresolved case.
-The device decoder and sort also require contiguous loans.
+The device decoder, spread and command count now accept successive
+windows. See wire_pages.lsrk and chunks.lsrk.
 
 On the host, growth now saturates at u32::MAX. Arbitrary compiler and
 library byte fields move intact into K-selected descriptor slots. Work
@@ -135,7 +133,8 @@ directly would avoid the shim. No compiler or global SDK files changed.
 
 A fresh verification of the unchanged baseline gave 622 approved sites
 of 972 for the fixture. With explicit checked and wrapping policies,
-619 of 971 are approved. The judge went from 910 of 1414 to 1065 of
+619 of 971 were approved at the first checkpoint. The subsequent paging
+code brought the fixture to 732 of 1187. The judge went from 910 of 1414 to 1065 of
 1640. Both libraries certify. The following delta is in sessions.lsrk.
 
 - gm_block and gm_drain now forward to the policy calls on lines 33 and
@@ -149,7 +148,7 @@ of 972 for the fixture. With explicit checked and wrapping policies,
 
 ## Repository check timeout
 
-Three npm run check attempts exceeded the shared 60-second limit.
+Four npm run check attempts, including the Update 7 rerun, exceeded the shared 60-second limit.
 The final run reported "caps tests: spawnSync … ETIMEDOUT",
 "issues: spawnSync … ETIMEDOUT", "LLP references and metadata: spawnSync
 python3 ETIMEDOUT", "Gate exceeded its 60-second budget." and

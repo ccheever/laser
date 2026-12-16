@@ -19,6 +19,9 @@ JUDGE=[
     ("short_reports","gm_evidence","words.len<36","words.len<35"),
 ]
 FIXTURE=[
+    ("many_commands","gm_more","j.left+=page.left","j.left+=1"),
+    ("rank_pages","gm_select_page","(hi+lo)/2.0","(hi+lo)/3.0"),
+    ("wire_pages","gm_scalar_done gm_wire_page","x==gd_Command_ReadTexture","x!=gd_Command_ReadTexture"),
     ("canvas_2","gm_canvas","c: 9","c: 8"),
     ("read_1","gm_read","into: 1","into: 0"),
     ("quad","gm_quad_frame","c: 23","c: 24"),
@@ -39,7 +42,7 @@ def suite(work,run,group):
     fixture=group=="fixture"
     body=assemble("fixture.order" if fixture else "order")
     if not fixture: body+=Path("wide.lsrk").read_text()
-    files=["session_tests","samples"] if fixture else ["edges","wide"]
+    files=["session_tests","samples","chunk_tests","wire_pages"] if fixture else ["edges","wide"]
     tests="".join(Path("oracle/"+f+".lsrk").read_text() for f in files)
     if fixture: body+=tests.split("pub fn test_")[0]
     functions={m[1]:m[0] for m in re.finditer(r"^fn (\w+)\([^\n]*\n(?:\t[^\n]*\n)*",re.sub(r"(?m)^pub fn ","fn ",body+tests),re.M)}

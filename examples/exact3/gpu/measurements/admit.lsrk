@@ -192,4 +192,3 @@ pub fn gm_admit(s: Slice[u8], mode: u32, checked: bool, edit v: Slice[u64], edit
 	v[100]=as_u64(a)
 	v[101]=as_u64(a+b)
 	return as_u64(a+b+c)
-

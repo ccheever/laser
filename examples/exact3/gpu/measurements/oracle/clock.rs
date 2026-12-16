@@ -45,6 +45,29 @@ fn main() {
             d.trace.iter().map(|t| t.0).collect::<Vec<_>>()
         );
     }
+    for n in [4095, 4096, 4097, 8192, 8193, 65537] {
+        let values = (0..n).map(|i| f64::from_bits((i as u64).wrapping_mul(0x9e3779b97f4a7c15)));
+        let result = blocks::spread(values);
+        println!(
+            "spread {n} {:?}",
+            result.map(|x| if x.is_nan() {
+                f64::NAN.to_bits()
+            } else {
+                x.to_bits()
+            })
+        );
+    }
+    let mut frame = canvas::canvas(1, 256, 256);
+    let read = canvas::read(1);
+    frame.commands = vec![frame.commands[0].clone(); 8193];
+    frame.commands[4095] = read.commands[0].clone();
+    frame.commands[8192] = read.commands[0].clone();
+    let mut d = host(vec![
+        vec![pixels(2, vec![1]), commit(2)],
+        vec![pixels(2, vec![3])],
+    ]);
+    let result = readback::run(&mut d, SubmissionId(2), &frame);
+    println!("pages {} {result:?}", d.seen);
     for v in [
         vec![],
         vec![f64::from_bits(1)],

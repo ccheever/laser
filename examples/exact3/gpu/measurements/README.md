@@ -23,9 +23,9 @@ Vulkan admission targets. The table describes the ownership boundary. See
 | pipelines::pipelines | gm_pipelines | K owns the WGSL bytes, offsets and 24 descriptors |
 | quad_recording::quad_frame | gm_quad_frame | K builds scene 1 and excludes presentation |
 | painter::manifest::variant, quads::manifest::variant | gm_variant | K supplies the descriptor and digest. The binding moves the untouched caller fields into their slots |
-| frame_blocks::{block,drain,spread,first} | gm_block_policy, gm_drain_policy, gm_clock, gm_spread, gm_first | K tracks serial, totals, ready set, completion and deadlines |
-| readback::run | gm_run | K counts reads, tracks replies and selects the final pixels |
-| quads::check | gm_check | K checks the recorded frame and exact pixel populations |
+| frame_blocks::{block,drain,spread,first} | gm_block_policy, gm_drain_policy, gm_clock, gm_spread, gm_select_page, gm_first | K tracks serial, totals, ready set, completion and deadlines |
+| readback::run | gm_run, gm_more | K counts reads, tracks replies and selects the final pixels |
+| quads::check | gm_wire_start, gm_wire_page, gm_wire_finish, gm_check | K checks the recorded frame and exact pixel populations |
 
 The host supplies immutable input, output loans, clocks, sleeps, thread
 yields and the device. It translates Rust values at the boundary. K decides
@@ -66,6 +66,14 @@ scalar. A later random-access pass still needs the retained record in one
 u32 loan. Evidence::row uses a length prefix so a newline in a single
 argument cannot introduce a second row. See [BLOCKERS.md](BLOCKERS.md)
 for the unresolved size boundary.
+
+The device adapter lends at most 4096 sample words or command tags at
+once. For longer spreads K finds the middle two ranks by refining eight
+successive bytes of the total-order keys. It tracks the extrema in the
+same passes. K accumulates command counts in u64. The wire validator
+carries its schema stack, checksum, UTF-8 state, scalar and vector lengths
+across pages. It requests a submission only after the final footer matches.
+The original tree decoder remains an independent differential control.
 
 The fixture library owns frame generation and validation, manifest fields,
 polling order, timings, read selection and pixel counts. GmSession is an
@@ -110,8 +118,8 @@ The driver records its exit and checks that both encounter the same Painter
 binding discrepancy. It still runs the two live quad examples. See
 [research.md](research.md) for details and the coverage rationale.
 
-The 2033 local implementation lines exclude vendored code. Scaffolding
-has 523 Rust adapter lines under oracle/adapter, 2109 harness lines
-(Rust, Python and JavaScript under oracle), and 1185 K replay, fixture
+The 2244 local implementation lines exclude vendored code. Scaffolding
+has 535 Rust adapter lines under oracle/adapter, 2158 harness lines
+(Rust, Python and JavaScript under oracle), and 1268 K replay, fixture
 and test lines under oracle. These counts exclude the shell launcher,
 compressed records, logs, evidence and generated bindings.

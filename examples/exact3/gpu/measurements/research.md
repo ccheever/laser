@@ -32,8 +32,8 @@ integer record imports alone cannot express those signatures.
 
 [observed] The threshold baseline in oracle/bench.csv alternates nine
 pairs of separate optimized processes. Both count 100550 misses in
-200000 calls. Median time was 375000 ns Rust and 552542 ns K, with
-2080 KiB peak RSS each. K includes a library call. Rust can inline and
+200000 calls. Median time was 359625 ns Rust and 939833 ns K, with
+2096 KiB peak RSS each. K includes a library call. Rust can inline and
 remove temporary vectors. This shared-machine sample measures neither
 the full parser nor adoption parity.
 
@@ -88,8 +88,20 @@ tests supply clock values directly. The native host compares panic versus
 success, poll and submit counts, encoded frame hashes and final bytes. It
 compares arithmetic panic strings and serial values after a caught unwind.
 It compares device errors by outcome and trace, and leaves wall times free. Sorting
-uses a local heap over total-order bit keys. The median arithmetic follows
-K float semantics for NaNs.
+uses a local heap over total-order bit keys on a single page. With multiple
+pages K counts successive bytes of the ordered keys to recover both middle
+ranks, including signed zeros. The native tests compare 4095, 4096, 4097,
+8192, 8193 and 65537 samples with Rust, and split two reads across an
+8193-command frame. Arithmetic NaNs are compared by class.
+
+[observed] gm_wire_page uses the same acyclic device type metadata as
+gd_decode. It carries scalars, lengths and UTF-8 across pages, checks
+the checksum and accumulates reads. The wire harness sends each mutated
+frame to both decoders and pristine Rust. A separate K vector splits the
+full quad recording at every byte. The large vector guard accepts a
+4294967297-byte declared payload with enough remaining space, then
+rejects that length with one byte too little. This tests the length
+arithmetic without allocating a four-gigabyte buffer.
 
 [observed] The separate bake_measurements example stops in unmodified Rust
 at painter/examples/bake_measurements.rs:56:5 with
@@ -139,17 +151,18 @@ For stateful entries it returns through stock directly, avoiding duplicate
 device calls. The control checks compile status separately from refusal.
 Each of the two manifest modules gets its own build.
 
-[observed] The Update 7 sweep touched only admit, pages, evidence and
-sessions. An initial changed conjunction in the debug formatter survived
+[observed] The Update 7 sweep covered admit, pages, evidence, sessions,
+chunks and wire_pages. An initial changed conjunction in the debug formatter survived
 until the oracle supplied multi-digit scientific mantissas. An exact-size
 page loan caught the strict capacity mutation. The initial logs were kept.
-The final three samples in each changed file were refused. Archived samples
+Seventeen of 18 final samples in those files were refused. The one
+survivor stores an unchanged minimum on equality. Archived samples
 are identified by pin and input hashes, separately from fixed controls.
 
-[observed] The 485 three-build cases comprise 74 threshold cases, 134
+[observed] The 491 three-build cases comprise 74 threshold cases, 134
 frame results, 134 report groups, 41 wide-count cases, 10 boundary tests,
 27 fixture cases, eight session cases, 37 API and boundary cases and
-20 scripted traces.
+20 scripted traces and six device paging cases.
 In the host comparison, the original and replacement receive identical
 poll batches. The portable replay compares success, submissions and polls
 and checks publication tokens. The native replay additionally hashes
@@ -169,12 +182,12 @@ it limbs resolved "expected parameter name; found `out`".
 "stack frame size (262208) exceeds limit (65536) in 'laser_test_pixels'".
 The 256 by 256 RGBA oracle alone holds 262144 bytes. The runner supplies
 `--wasm-ld-arg=-zstack-size=4194304` for the auxiliary Wasm suites.
-All 217 selected Wasm cases passed in Node. The two large record suites
+All 223 selected Wasm cases passed in Node. The two large record suites
 run on the native and Pilot arms. The host harness is native only.
 
 ## Repository gate
 
-[observed] Three runs of `npm run check` hit the shared 60-second wall
+[observed] Four runs of `npm run check`, including the Update 7 run, hit the shared 60-second wall
 clock limit on this host. The last run reported the following output
 with tool paths shortened.
 

@@ -4,6 +4,8 @@ from pathlib import Path
 from vectors import unpack,literal
 from arms import assemble
 def checks(group):
+    if group=="wire_pages":return Path("oracle/wire_pages.lsrk").read_text()
+    if group=="chunks":return Path("oracle/chunk_tests.lsrk").read_text()
     if group=="evidence": return checks("judge")+Path("oracle/rows.lsrk").read_text()
     if group=="pages": return Path("oracle/pages.lsrk").read_text()
     if group=="admit": return Path("oracle/api.lsrk").read_text()+Path("oracle/diagnostics.lsrk").read_text()
@@ -17,7 +19,7 @@ def checks(group):
         parts.append(f'pub fn test_all_{i}() -> bool:\n\tlet s={literal(row[0])}\n\tif not gm_replay_frames(s:, expected: {literal(b"".join(row[1:7]))}): return false\n\treturn gm_replay_reports(s:, a: {a}, b: {b}, c: {c})\n')
     return "".join(parts)
 def main(group):
-    body=assemble("fixture.order" if group in ("sessions","fixture") else "order")
+    body=assemble("fixture.order" if group in ("sessions","fixture","chunks","wire_pages") else "order")
     if group=="pages": body+=Path("pages.lsrk").read_text().replace("pub record ","record ")
     if group=="admit": body+=Path("admit.lsrk").read_text()
     if group=="wide": body+=Path("wide.lsrk").read_text()

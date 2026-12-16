@@ -4,7 +4,11 @@ from pathlib import Path
 
 def fingerprint(pin,name):
     files=[Path(name)]+[p for p in Path("vendor").rglob("*") if p.is_file()]
-    if name=="pages.lsrk":
+    if name=="chunks.lsrk":
+        inputs=["chunk_tests.lsrk"]
+    elif name=="wire_pages.lsrk":
+        inputs=["wire_pages.lsrk"]
+    elif name=="pages.lsrk":
         inputs=["pages.lsrk"]
     elif name=="admit.lsrk":
         inputs=["api.lsrk","diagnostics.lsrk"]
