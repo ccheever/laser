@@ -37,3 +37,15 @@ pub fn test_lo_process_usage_wrap() -> u32:
 	if lo_process_usage(user_s: 18446744073709, user_us: 551616, system_s: 0, system_us: 0)!=0: return 2
 	if lo_process_usage(user_s: 0xffffffffffffffff, user_us: 0, system_s: 1, system_us: 0)!=0: return 3
 	return 0
+
+pub fn test_lo_process_usage_overflow() -> u32:
+	facets no_gc, fuel
+	if lo_process_usage_overflow(user_s: 18446744073709, user_us: 551615, system_s: 0, system_us: 0)!=0: return 1
+	if lo_process_usage_overflow(user_s: 18446744073709, user_us: 551616, system_s: 0, system_us: 0)!=1: return 2
+	if lo_process_usage_overflow(user_s: 18446744073710, user_us: 0, system_s: 0, system_us: 0)!=2: return 3
+	if lo_process_usage_overflow(user_s: 0, user_us: 0, system_s: 18446744073709, system_us: 551615)!=0: return 4
+	if lo_process_usage_overflow(user_s: 0, user_us: 0, system_s: 18446744073709, system_us: 551616)!=1: return 5
+	if lo_process_usage_overflow(user_s: 0, user_us: 0, system_s: 18446744073710, system_us: 0)!=2: return 6
+	if lo_process_usage_overflow(user_s: 1, user_us: 0, system_s: 18446744073708, system_us: 551615)!=0: return 7
+	if lo_process_usage_overflow(user_s: 1, user_us: 0, system_s: 18446744073708, system_us: 551616)!=1: return 8
+	return 0
