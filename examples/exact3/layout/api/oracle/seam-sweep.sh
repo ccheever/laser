@@ -9,6 +9,12 @@ if [[ $1 = postings ]]; then
     cp shared/postings.lsrk "$testfile" "$folder"
     PYTHONPATH=oracle python3 -B -c 'from imports import modules,ROOT; print(modules((ROOT/"shared.lsrk").read_text())[1],end="")' > "$folder/exchange.lsrk"
     testfile=$folder/postings_tests.lsrk
+elif [[ $1 = chunks ]]; then
+    file=$(mktemp "$TMPDIR/chunks_XXXXXXXX.lsrk")
+    trap 'rm -f "$file"' EXIT
+    cat "$testfile" > "$file"
+    PYTHONPATH=oracle python3 -B -c 'from seams import chunk_storage; print(chunk_storage())' >> "$file"
+    testfile=$file
 elif [[ $1 = inline_cache ]]; then
     file=$(mktemp "$TMPDIR/inline_XXXXXXXX.lsrk")
     trap 'rm -f "$file"' EXIT

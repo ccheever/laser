@@ -489,3 +489,15 @@ la_session_store_flow. Keep all 17 u64 words per slot and the nested
 presence bits. Use the same graph, observation and tree dependencies
 as the projection service in PLAN.md. Both flex requests already have
 vendored copies. Their additional waiting line count is zero.
+
+## Transaction journals
+
+Include shared/chunks.lsrk with txn/control.lsrk. LaChunkStack owns
+a live prefix of one Arena[LaTxnUndo] per session and role. Use tag 0
+for dirty keys and 1 through 11 for TxnUndo. la_undo_load and
+la_undo_store preserve all sixteen producer words. la_chunks_push
+transfers the incoming holds on success. la_chunks_read and
+la_chunks_last with pop false lend them. Pop and la_chunks_exchange
+transfer the removed holds once to the caller. Use indices across
+growth. la_chunks_settle returns 0 for refusal, 1 for reuse and 4
+for disposal of the empty backing arena by its owner.

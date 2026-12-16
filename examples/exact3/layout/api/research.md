@@ -2074,3 +2074,17 @@ before its saved mark raised that to 39/40. The remaining unreachable
 refusal follows the same capacity check in the callee. Together with
 the 40/40 inline sweep there are 916 detected faults of 931 seeded,
 15 equivalent survivors and no timeouts over 24 shared implementations.
+
+### Chunked transaction storage on Update 7
+
+The producer selects the top/full transitions. A relocatable K arena
+stores logical blocks of 64 records with sixteen u64 words each.
+Indices remain valid on growth. A pop clears the stale hold and returns
+it to the caller. Empty oversized storage is surrendered as a whole
+on action 4. Physical allocation can remain at the high water mark
+until the caller disposes of that arena. The consumer used the txn
+selectors on a saved fragment zero and a 64 + 64 + 17 chain. All 89
+shared tests and 822 page operations passed. Both targets discharged
+3,756 of 5,553 Lean checks. After stronger checks for wrong sessions
+and truncated storage, 38 of 40 chunk mutations were detected. Two
+equivalent guards are in mutation-survivors.tsv. No timeout occurred.

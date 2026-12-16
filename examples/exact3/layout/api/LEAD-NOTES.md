@@ -1714,3 +1714,9 @@ Please rename private la_child_empty in lists/child_list.lsrk and
 its group tests to la_list_empty_placement. It collides at test
 link time with the public frames constructor. The current lists pin
 is still 335a4d45. Update it and rerun the gate on 3214567e.
+
+### txn journal
+
+The journal is now available in shared/chunks.lsrk. See EXPORTS.md
+and oracle/storage/chunks_tests.lsrk for the real patch and release
+selectors, including fragment zero and the resumable 145-entry chain.
