@@ -119,6 +119,10 @@ def probe_cases(rows):
 if at_fields_swift(tag: {index}, s: {lit(source)}, edit dst: dst.as_mut_slice())!={size}: return false
 return dst.as_slice().eq_at(0,{lit(expected)})""")
         if tag=="exit":
+            if r[0]=="symbols":
+                _,index,text,ok=r
+                cases.append(f"return at_fields_symbols(tag: {index}, text: {lit(text)})=={str(ok).lower()}")
+                continue
             seed,code,ok=r
             cases.append(f"return at_fields_slider(seed: {str(seed).lower()}, code: {-1 if code is None else code})=={str(ok).lower()}")
         if tag=="keyboard":
@@ -138,6 +142,9 @@ return at_fields_checkpoint(filename: b"completed-519.json", steps: {lit(raw)}, 
 
 def diagnostic_cases(rows):
     cases=[]
+    if any(r[0]=="traits" for r in rows):
+        for bad in ["{", "null", "{}", "[", "1", '"x"']:
+            cases.append(f'return not at_fields_traits(seed: b"control", raw: {lit(bad)})')
     for tag,*r in rows:
         if tag=="diagnostic":
             seed,message,fields,ok=r

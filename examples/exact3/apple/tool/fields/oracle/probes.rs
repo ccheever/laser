@@ -18,7 +18,7 @@ fn run_on_sim(_: &Simulator, bin:&Path)->Output {
     let success=(i==0)^(at==i && fault==1);
     let text=if at==i && fault==2 {"wrong diagnostic"} else {message};
     let mut reply=Output{status:ExitStatus::from_raw(if success {0} else {256}),stdout:vec![],stderr:vec![]};
-    let line=format!("probe: {text}\n").into_bytes();
+    let line=format!("{text}\n").into_bytes();
     if i==0 { reply.stdout=line; } else { reply.stderr=line; }
     reply
 }
@@ -37,6 +37,18 @@ fn main() {
             println!("{}",json!(["exit",expected==42,code,code==Some(expected)]));
         }
     }
+    for mask in 0..16 {
+        let symbols=["SceneSlider","UISlider","SceneSelect","KeyboardHost"].into_iter().enumerate()
+            .filter_map(|(i,s)| (mask&(1<<i)!=0).then_some(s)).collect::<Vec<_>>().join("\n");
+        for tag in 0..=2 {
+            let ok=if tag==2 {!symbols.contains("KeyboardHost")} else {
+                std::panic::catch_unwind(||symbols_ok(tag==1,&symbols)).is_ok()
+            };
+            println!("{}",json!(["exit","symbols",tag,symbols,ok]));
+        }
+    }
+    let twice="field.window === window; field.window === window";
+    println!("{}",json!(["swift",10,twice,twice.replacen("field.window === window","field.isDescendant(of: self)",1)]));
     capture_keyboard();
     for (index,(_,message)) in SCRIPT.iter().enumerate() {
         for fault in 0..3 {
@@ -45,7 +57,7 @@ fn main() {
             assert_eq!(ok,fault==0);
             let success=(index==0)^(fault==1);
             let text=if fault==2 {"wrong diagnostic"} else {message};
-            println!("{}",json!(["keyboard",index,success,format!("probe: {text}\n"),ok]));
+            println!("{}",json!(["keyboard",index,success,format!("{text}\n"),ok]));
         }
     }
 }

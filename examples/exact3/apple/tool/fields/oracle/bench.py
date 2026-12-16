@@ -22,6 +22,7 @@ def bench():
             ns,checksum=map(int,out.read_text().split())
             sample[arm]=dict(ns=ns,checksum=checksum,peak_bytes=usage.ru_maxrss*(1 if sys.platform=="darwin" else 1024))
         assert len({arm["checksum"] for arm in sample.values()})==1
+        assert 0 < checksum < 500_000
         samples.append(sample)
     data=dict(workload="500000 checked 64-row field budgets",pairs=samples)
     print(json.dumps(data))

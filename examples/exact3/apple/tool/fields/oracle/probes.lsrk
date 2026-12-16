@@ -32,6 +32,8 @@ fn at_fields_seed(tag: u32, s: Slice[u8], edit buf: Arena[u8]) -> bool:
 	if tag==15: return at_fields_replace(s:, before: b"view === nav.navigationBar || ", after: b"", every: false, edit buf:)
 	if tag==16: return at_fields_replace(s:, before: b" || view.accessibilityElementsHidden", after: b"", every: false, edit buf:)
 	if tag==17: return at_fields_replace(s:, before: b"send(.controlchange)", after: b"send(.controlinput)", every: true, edit buf:)
+	if tag==18: return at_fields_replace(s:, before: b"@main\x0afinal class AppDelegate", after: b"final class AppDelegate", every: false, edit buf:)
+	if tag==19: return at_fields_replace(s:, before: b"controller.fitViewport(session, cover: false)", after: b"session.viewportCover = false", every: true, edit buf:)
 	return false
 
 @export_abi
@@ -67,3 +69,11 @@ fn at_fields_keyboard(tag: u32, success: bool, stdout, stderr: Slice[u8]) -> boo
 	if tag==15: return base_find(s: stderr, needle: b"navigation bar published the editor twice", start: 0)>=0
 	if tag==16: return base_find(s: stderr, needle: b"covered editor remained accessible", start: 0)>=0
 	return false
+
+@export_abi
+pub fn at_fields_symbols(tag: u32, text: Slice[u8]) -> bool:
+	facets fuel
+	if tag==2: return base_find(s: text, needle: b"KeyboardHost", start: 0)<0
+	if tag>1: return false
+	let range=tag==1
+	return (base_find(s: text, needle: b"SceneSlider", start: 0)>=0)==range and (base_find(s: text, needle: b"UISlider", start: 0)>=0)==range and (base_find(s: text, needle: b"SceneSelect", start: 0)>=0)!=range

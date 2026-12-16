@@ -110,7 +110,13 @@ pub fn emit(selected:bool,out:&mut String) {
 def probes(work,rust,run,libs):
     src=(rust/"apple/tool/tests/ios_keyboard_resize.rs").read_text()
     body=src[src.index("    let swift_dir ="):src.index("    let compile_full =")].replace("repo_root()","root()").replace("../../swift/HeaderSearch.swift","HeaderSearch.swift")
+    body+=src[src.index("    let no_kb_harness ="):src.index("    let no_kb_app =")]
     body+="""
+    if FAULT.get()==(0,0) {
+        let original=fs::read_to_string(swift_dir.join("App.swift")).unwrap();
+        println!("{}",json!(["swift",18,original,app_src]));
+        println!("{}",json!(["swift",19,KEYBOARD_RESIZE_HARNESS_SWIFT,no_kb_harness]));
+    }
     let tmp=Temp;
     let compile_full=|_:&Path,kb:&str,name:&str| {
         let index=SCRIPT.iter().position(|p|p.0==name).unwrap();
@@ -121,7 +127,11 @@ def probes(work,rust,run,libs):
     };
 """
     body+=src[src.index("    let bin = compile_full"):]
-    (work/"keyboard.inc").write_text("fn capture_keyboard() {\n"+body)
+    const=src[src.index("const KEYBOARD_RESIZE_HARNESS_SWIFT"):src.index("#[test]")]
+    slider=(rust/"apple/tool/tests/slider.rs").read_text()
+    predicates=slider[slider.index("        for token in"):slider.index("\n    }\n}",slider.index("        for token in"))]
+    (work/"keyboard.inc").write_text(const+"fn capture_keyboard() {\n"+body+
+        '\nfn symbols_ok(selected:bool,symbols:&str) {let name="test";\n'+predicates+'\n}\n')
     shutil.copyfile(rust/"apple/swift/HeaderSearch.swift",work/"HeaderSearch.swift")
     shutil.copyfile("oracle/probes.rs",work/"probes.rs")
     run(["rustc","--edition=2021","probes.rs","-o","probes",*libs(("serde_json","exact_apple_tool"))])

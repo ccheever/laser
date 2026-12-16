@@ -10,6 +10,11 @@ def compile_probes():
     helpers=keyboard[keyboard.index("fn repo_root()"):keyboard.index("fn run_on_sim(")]
     body=keyboard[keyboard.index("fn ios_keyboard_notifications_"):keyboard.index("    let sim = Simulator::fresh_named")]
     body=body.replace('include_str!("../../swift/HeaderSearch.swift")','include_str!("HeaderSearch.swift")')
+    body=body.replace("    let kb_src = fs::read_to_string", """    let original=fs::read_to_string(swift_dir.join("App.swift")).unwrap();
+    let app_src=emit(18,&original,&app_src);
+    let kb_src = fs::read_to_string""")
+    body=body.replace("&no_kb_harness).unwrap()", "emit(19,KEYBOARD_RESIZE_HARNESS_SWIFT,&no_kb_harness)).unwrap()")
+    body=body.replace("!nm_text.contains", "k::ffi::at_fields_symbols(2,nm_text.as_bytes()).unwrap() && !nm_text.contains")
     body=body.replace('fs::write(&kb_path, kb).unwrap();','''let tag=SCRIPT.iter().position(|x|x.0==name).unwrap();
         fs::write(&kb_path,emit(tag as u32,&kb_src,kb)).unwrap();''')
     body=body.replace('        bin_path\n','        println!("compiled {name}");\n        bin_path\n')

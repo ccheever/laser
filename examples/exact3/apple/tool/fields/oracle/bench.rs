@@ -21,7 +21,8 @@ fn budget(rows: &[u64], turns: u64, checked: bool) -> u32 {
 }
 
 fn main() {
-    let rows: Vec<u64> = (0..64).flat_map(|i| [i % 3, i % 5]).collect();
+    let mut rows: Vec<u64> = (0..64).flat_map(|i| [i % 3, i % 5]).collect();
+    rows[3] += 4;
     let mut checksum = 0u64;
     let start = Instant::now();
     let call: fn(&[u64],u64,bool) -> u32 = match std::env::args().nth(1).as_deref() {

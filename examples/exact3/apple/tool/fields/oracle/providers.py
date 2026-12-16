@@ -18,7 +18,10 @@ def providers(work):
     last=max((p for p in base.iterdir() if p.name.isdigit()),key=lambda p:int(p.name))
     print("base",last.name,flush=True)
     blocks={}
-    files=[last/(name+".lsrk") for name in ("text","cursor","ascii","number","radix","fields","pull","json")]+files
+    copied=[Path("vendor/base",name+".lsrk") for name in ("text","cursor","ascii","number","radix","fields","pull","json")]
+    for path in copied:
+        if path.read_bytes()!=(last/path.name).read_bytes(): raise ValueError("stale base "+path.name)
+    files=copied+files
     for path in files:
         source=path.read_text()
         for m in re.finditer(r"^(?:@export_abi\n)?(?:pub )?(?:record|const|fn|sum) (\w+)\b[^\n]*(?:\n+(?:\t|  )[^\n]*)*",source,re.M):
@@ -35,4 +38,5 @@ def providers(work):
 
 def fixture():
     body=Path("../devices/oracle/observations.lsrk").read_text()
-    return body[body.index("fn at_devices_diagnostic("):body.index("\n}",body.index("fn at_devices_diagnostic("))] if "\n}" in body else body[body.index("fn at_devices_diagnostic("):body.index("\n\n",body.index("fn at_devices_diagnostic("))]+"\n"
+    start=body.index("fn at_devices_diagnostic(")
+    return body[start:body.index("\n\n",start)]+"\n"
