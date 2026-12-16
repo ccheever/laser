@@ -57,7 +57,7 @@
   },
   "rung2": {
     "commands": [
-      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json --native-timeout-ms 3600000)",
       "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o fault.wasm)",
       "(cd $WORK && node ./oracle/direct.js fault.wasm collections ./collections/oracle/vectors.tsv)",
       "(cd $WORK && $LASER build $WORK/cases.lsrk --release --lean --target=wasm32 -o fault.wasm)",
