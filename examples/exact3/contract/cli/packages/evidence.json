@@ -1,0 +1,63 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": [
+      {
+        "name": "rustc",
+        "cwd": "$WORK",
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "name": "laser",
+        "cwd": "$WORK",
+        "command": "$LASER --version",
+        "exit": 0
+      },
+      {
+        "name": "build_json_types",
+        "cwd": "$WORK",
+        "command": "$LASER build json_types.lsrk --release --lean --symbol-prefix cli_packages_ --emit-abi abi --static-lib libjson_types.a",
+        "exit": 0,
+        "approved": 81,
+        "residual": 66
+      },
+      {
+        "name": "build_pkg_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build pkg_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_json_0 --wasm-export laser_test_cli_json_1 --wasm-export laser_test_cli_json_2 --wasm-export laser_test_cli_json_3 --wasm-export laser_test_cli_json_4 --wasm-export laser_test_cli_json_5 --wasm-export laser_test_cli_json_6 --wasm-export laser_test_cli_json_7 --wasm-export laser_test_cli_json_8 --wasm-export laser_test_cli_json_9 --wasm-export laser_test_cli_json_10 --wasm-export laser_test_cli_json_11 --wasm-export laser_test_cli_json_12 --wasm-export laser_test_cli_json_13 --wasm-export laser_test_cli_json_14 --wasm-export laser_test_cli_json_15 --wasm-export laser_test_cli_json_16 --wasm-export laser_test_cli_json_17 --wasm-export laser_test_cli_json_18 --wasm-export laser_test_cli_json_19 --wasm-export laser_test_cli_json_20 --wasm-export laser_test_cli_json_21 --wasm-export laser_test_cli_json_22 --wasm-export laser_test_cli_json_23 --wasm-export laser_test_cli_json_24 --wasm-export laser_test_cli_json_25 --wasm-export laser_test_cli_json_26 --wasm-export laser_test_cli_json_27 --wasm-export laser_test_cli_json_28 --wasm-export laser_test_cli_json_29 --wasm-export laser_test_cli_json_30 --wasm-export laser_test_cli_json_31 --wasm-export laser_test_cli_json_32 --wasm-export laser_test_cli_json_33 --wasm-export laser_test_cli_json_34 --wasm-export laser_test_cli_json_35 --wasm-export laser_test_cli_json_36 --wasm-export laser_test_cli_json_37 --wasm-export laser_test_cli_json_38 --wasm-export laser_test_cli_json_39 --wasm-export laser_test_cli_json_40 --wasm-export laser_test_cli_json_41 --wasm-export laser_test_cli_json_42 --wasm-export laser_test_cli_json_43 --wasm-export laser_test_cli_json_44 --wasm-export laser_test_cli_json_45 --wasm-export laser_test_cli_json_46 --wasm-export laser_test_cli_json_47 --wasm-export laser_test_cli_json_48 --wasm-export laser_test_cli_json_49 --wasm-export laser_test_cli_json_50 --wasm-export laser_test_cli_json_51 --wasm-export laser_test_cli_json_52 --wasm-export laser_test_cli_json_53 --wasm-export laser_test_cli_json_54 --wasm-export laser_test_cli_json_55 --wasm-export laser_test_cli_json_56 --wasm-export laser_test_cli_json_57 --wasm-export laser_test_cli_json_58 --wasm-export laser_test_cli_json_59 --wasm-export laser_test_cli_json_60 --wasm-export laser_test_cli_json_61 --wasm-export laser_test_cli_json_62 --wasm-export laser_test_cli_json_63 --wasm-export laser_test_cli_json_64 --wasm-export laser_test_cli_json_65 --wasm-export laser_test_cli_json_66 --wasm-export laser_test_cli_json_invalid -o pkg_wasm.wasm",
+        "exit": 0,
+        "approved": 81,
+        "residual": 66
+      }
+    ],
+    "2": [
+      {
+        "name": "test_json_types",
+        "cwd": "$WORK",
+        "command": "$LASER test json_types_test.lsrk",
+        "exit": 0,
+        "passed": 68,
+        "tests": 68
+      },
+      {
+        "name": "wasm_pkg_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js pkg_wasm.wasm test_cli_json_0 test_cli_json_1 test_cli_json_2 test_cli_json_3 test_cli_json_4 test_cli_json_5 test_cli_json_6 test_cli_json_7 test_cli_json_8 test_cli_json_9 test_cli_json_10 test_cli_json_11 test_cli_json_12 test_cli_json_13 test_cli_json_14 test_cli_json_15 test_cli_json_16 test_cli_json_17 test_cli_json_18 test_cli_json_19 test_cli_json_20 test_cli_json_21 test_cli_json_22 test_cli_json_23 test_cli_json_24 test_cli_json_25 test_cli_json_26 test_cli_json_27 test_cli_json_28 test_cli_json_29 test_cli_json_30 test_cli_json_31 test_cli_json_32 test_cli_json_33 test_cli_json_34 test_cli_json_35 test_cli_json_36 test_cli_json_37 test_cli_json_38 test_cli_json_39 test_cli_json_40 test_cli_json_41 test_cli_json_42 test_cli_json_43 test_cli_json_44 test_cli_json_45 test_cli_json_46 test_cli_json_47 test_cli_json_48 test_cli_json_49 test_cli_json_50 test_cli_json_51 test_cli_json_52 test_cli_json_53 test_cli_json_54 test_cli_json_55 test_cli_json_56 test_cli_json_57 test_cli_json_58 test_cli_json_59 test_cli_json_60 test_cli_json_61 test_cli_json_62 test_cli_json_63 test_cli_json_64 test_cli_json_65 test_cli_json_66 test_cli_json_invalid",
+        "exit": 0,
+        "passed": 68,
+        "tests": 68,
+        "target": "wasm32"
+      }
+    ],
+    "3": []
+  },
+  "env": {
+    "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
+    "TMPDIR": "$WORK"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "failed_steps": []
+}

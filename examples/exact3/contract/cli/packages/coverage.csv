@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/declaration.rs,1485,src,untouched,0,,packages
 contract/cli/src/declaration/files.rs,115,src,untouched,0,,packages
 contract/cli/src/declaration/implementation.rs,258,src,untouched,0,,packages
-contract/cli/src/declaration/json.rs,86,src,untouched,0,,packages
+contract/cli/src/declaration/json.rs,86,src,complete,1,json_types.lsrk,Lean and committed replay. Linked rerun and mutation audit pending
 contract/cli/src/declaration/permissions.rs,73,src,untouched,0,,packages
 contract/cli/src/declaration/schema.rs,82,src,untouched,0,,packages
 contract/cli/src/package_views.rs,387,src,untouched,0,,packages

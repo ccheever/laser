@@ -36,3 +36,7 @@ Run `./check.sh` with the port environment and RUST_TREE pointing
 at the pinned checkout. The named baseline is a batch of JSON type
 queries on identical UTF-8 strings. Compare optimized builds on paired
 wall times, checking the same answer count and recording peak RSS.
+
+The initial harness contains 213 Rust and Python lines and the scratch
+adapter 30 lines, excluding vectors and generated bindings. These are
+scaffolding. Run `./check.sh k` to build without Rust source.

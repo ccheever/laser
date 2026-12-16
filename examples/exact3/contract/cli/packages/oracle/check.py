@@ -1,0 +1,98 @@
+"""Private reference extraction and replay in a disposable build directory."""
+from pathlib import Path
+import json, os, re, shutil, sys
+sys.path.insert(0,str(Path.cwd().parent/'oracle'))
+os.environ.setdefault('RUST_TREE',str(Path.cwd()))
+from group_runner import (evidence, run, finish, repo, work, rust, laser, oracle, wasm_replay,
+                          audit, failures, clean)
+
+mode=(sys.argv[1:] or ['all'])[0]
+cli=rust/'contract/cli'
+modules=['json_types']
+
+def literal(s):
+    return 'b"'+''.join(chr(x) if 32<=x<=126 and x not in [34,92] else f'\\x{x:02x}' for x in s.encode())+'"'
+
+def replay():
+    lines=(oracle/'json_types.tsv').read_text().splitlines()
+    assert literal(lines[0]) in (work/'json_types.lsrk').read_text()
+    tests=['from "json_types.lsrk" import cli_json_holds, cli_is_json']
+    for i,line in enumerate(lines[1:]):
+        value,result=line.split('\t')
+        text=json.loads(value)
+        s=literal(text if isinstance(text,str) else '')
+        tests.extend([f'pub fn test_cli_json_{i}() -> bool:', '\tfacets no_gc, fuel',
+                      f'\treturn cli_is_json({s})=={str(bool(int(result)&1)).lower()} and cli_json_holds({s})=={str(bool(int(result)&2)).lower()}'])
+    tests.extend(['pub fn test_cli_json_invalid() -> bool:', '\tfacets no_gc, fuel',
+                  r'	return not cli_is_json(b"json<\xff>") and not cli_json_holds(b"enum<\xff>")'])
+    (work/'json_types_test.lsrk').write_text('\n'.join(tests)+'\n')
+
+def build():
+    for path in (repo.parent/'vendor/base').glob('*.lsrk'):
+        shutil.copyfile(path,work/path.name)
+    for name in modules:
+        file=name+'.lsrk'
+        shutil.copyfile(repo/file,work/file)
+        run(1,'build_'+name,[laser,'build',file,'--release','--lean','--symbol-prefix','cli_packages_',
+                             '--emit-abi','abi','--static-lib','lib'+name+'.a'])
+
+def reference():
+    log=run(2,'cargo',['cargo','test','--offline','--locked','-p','contract','--test','it',
+                       '--no-run','--message-format=json'],cwd=rust)
+    files=[Path(f) for line in log.splitlines() if line.startswith('{')
+           for f in json.loads(line).get('filenames',[]) if f.endswith(('.rlib','.so','.dylib'))]
+    args=['--edition=2024','-O','answers.rs','-o','answers','-Lnative=.']
+    for name in modules:
+        args.append('-lstatic='+name)
+    for name in ['serde_json','contract']:
+        f=next(p for p in files if re.fullmatch('lib'+name+r'(-[a-f0-9]+)?\.rlib',p.name))
+        args+=['--extern',name+'='+str(f)]
+    for p in sorted({p.parent for p in files}):
+        args+=['-L','dependency='+str(p)]
+    (work/'args').write_text('\n'.join(args)+'\n')
+    shutil.copyfile(cli/'src/declaration/json.rs',work/'json.rs')
+    shutil.copyfile(oracle/'answers.rs',work/'answers.rs')
+    run(2,'compile_answers',['rustc','@args'])
+    output=run(2,'answers',['./answers','vectors'])
+    if mode!='harvest': assert output==(oracle/'json_types.tsv').read_text()
+    evidence['rungs']['2'][-1]['vectors']=len(output.splitlines())-1
+
+def bench():
+    rows=[]
+    for i in range(5):
+        row={}
+        for arm in (['rust','k'] if i%2==0 else ['k','rust']):
+            fields=run(2,arm+str(i),['python3','-c',
+                'import subprocess,resource,sys; print(subprocess.check_output(sys.argv[1:]).decode().strip(), resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)',
+                './answers',arm]).split()
+            count,ns,rss=map(int,fields)
+            row[arm]=dict(checksum=count,ns=ns,ru_maxrss=rss)
+        assert row['rust']['checksum']==row['k']['checksum']>0
+        print(row)
+        rows.append(row)
+    (repo/'baseline.json').write_text(json.dumps(rows,indent=2)+'\n')
+
+def main():
+    evidence['rustc']=run(1,'rustc',['rustc','--version']).strip()
+    version=run(1,'laser',[laser,'--version']).strip()
+    assert evidence['compiler_pin'] in version
+    build()
+    if mode not in ('k','initial'):
+        reference()
+        if mode=='harvest': return
+        if mode=='bench': return bench()
+        n=run(2,'generated',['./answers','generate'])
+        assert int(n)==100000
+        evidence['rungs']['2'][-1]['generated']=int(n)
+    replay()
+    for module in modules:
+        file=module+'_test.lsrk'
+        run(2,'test_'+module,[laser,'test',file])
+        assert evidence['rungs']['2'][-1]['passed']==(work/file).read_text().count('pub fn test_cli_')>0
+    wasm_replay('pkg_wasm',modules)
+    if mode=='all':
+        for module in modules: audit(module)
+
+if mode in ('all','initial'): finish(main)
+elif mode in ('k','bench','harvest','quick'): main()
+else: raise SystemExit('usage: ./check.sh [k|bench|harvest|quick]')
