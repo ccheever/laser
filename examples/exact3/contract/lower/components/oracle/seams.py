@@ -28,9 +28,19 @@ def imports(parent,work,paths):
         out+=f'from "{file}" import '+', '.join(items)+'\n'
     if names['expansion']:
         shutil.copyfile(parent/'vendor/base/table.lsrk',work/'table.lsrk')
+    if len(paths)==1 and paths[0].stem=='subjects':
+        out+='from "types.lsrk" import ClJob, ClTyping\n'
+        for name in ['locals','checked_job']:
+            file=name+'.lsrk'
+            shutil.copyfile(parent/'shared'/file,work/file)
+            out+=next(line for line in paths[0].read_text().splitlines() if line.startswith('from "' + file + '"'))+'\n'
     if names['typed']:
         from shared import stage_expressions
         stage_expressions(parent,work)
+        # Fault suites only need these two expression entry points.
+        from cli import reachable
+        expr=work/'expressions.lsrk'
+        expr.write_text(reachable(expr.read_text(),['cl_expr_code','cl_expr_fragment']))
     return out
 
 # Follow the parent's single-definition join. Select whole declarations

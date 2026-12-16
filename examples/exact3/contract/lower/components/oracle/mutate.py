@@ -3,6 +3,7 @@ import re
 
 # Function, old source, replacement, test, optional replay helper.
 seeds=[
+    ('sharing_scope','dst[q]=hit.kind+1','dst[q]=hit.kind','scope_arms',''),
     ('document','flags=4','flags=1','fragment',''),
     ('type_table','flags=flags&6','flags=flags|6','checked_values',''),
     ('checked','visit:,scope:,want:)','visit:,scope:,want: have)','checked_values',''),

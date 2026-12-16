@@ -7,6 +7,25 @@ directory. It uses cl_ffi::ffi for the generated bindings.
 
 ## For the lead
 
+### Sharing scope and builder loans
+
+For sharing.rs, scope_reads.lsrk now resolves each occurrence in the
+reader and owner via ct_scope_resolve. A region chain with empty levels
+preserves Item, Index and Bound distances. cl_walk_step and
+cl_locals_find suppress expression-local binders before the existing
+region cut. The Rust Scope exposes lookup and region_depth only.
+Please expose the original scope directory, frame parents and binding
+ranges for both reader and owner, including active arm scopes. Until
+then the live loan must obtain a terminal binding per distinct spelling.
+
+subjects.lsrk now opens a checked job, enters an active frame, emits
+and verifies the exact Plan range before admitting the result. This
+works for supported leaves. Each ABI call starts fresh. The job needs
+a persistent builder and site table, a complete scoped expression and
+statement projection for compound thunks, and a publication path for
+region nodes and SVG arm owners. The available file and expansion
+indexes cannot produce those bodies or assign their Plan IDs.
+
 ### Checked producer handoff
 
 For components.rs, providers.lsrk takes a list-preserving preorder loan

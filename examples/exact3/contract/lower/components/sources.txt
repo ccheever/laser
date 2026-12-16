@@ -22,3 +22,4 @@ class_rows.lsrk
 providers.lsrk
 documents.lsrk
 checked_types.lsrk
+scope_reads.lsrk

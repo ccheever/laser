@@ -486,6 +486,32 @@ fn rows(i: u32, r: u32) {
     }
     assert_eq!(&observed[..n as usize * 2], expected);
     let mut free = [9; 5];
+    let mut scoped = [NONE; 6];
+    let depth = i % 4;
+    let tag = 1 + r % 11;
+    let index = if (8..=10).contains(&tag) {
+        r % (depth + 1)
+    } else {
+        i
+    };
+    for owner in [false, true] {
+        let events = [1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0];
+        assert_eq!(
+            cl_sharing_scope(
+                1,
+                depth,
+                owner,
+                &[tag, index, 0],
+                &events,
+                &mut [0; 27],
+                &mut [0; 8],
+                &mut scoped
+            )
+            .unwrap(),
+            1
+        );
+    }
+    assert_eq!(scoped, [0, 0, tag, index, tag, index]);
     let mut walk = [NONE; 2];
     let shape = [13, 1, 0, 0, 4, 0, 0, 1, 13, 1, 2, 2, 7, 0, 2, 3];
     assert_eq!(

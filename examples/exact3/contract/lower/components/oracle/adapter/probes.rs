@@ -5,6 +5,11 @@ include!("../typed.rs");
 use cl_ffi::ffi::*;
 fn main(){
     check_publication();
+    let mut reads=[9;6];
+    for owner in [false,true]{
+        assert_eq!(cl_sharing_scope(1,1,owner,&[8,1,0],&[0,0,0],&mut [0;15],&mut [0;4],&mut reads).unwrap(),1);
+    }
+    assert_eq!(reads,[0,0,8,1,8,1]);
     let mut types=[0;11];
     let mut ids=[7;4];
     assert_eq!(cl_components_type_table(1,&[1,2,1,0,1,2,0,0],&mut [],&mut types,&mut [],&mut ids).unwrap(),0);

@@ -48,5 +48,6 @@ cl_sharing_receipt
 cl_sharing_region
 cl_sharing_registry
 cl_sharing_route
+cl_sharing_scope
 cl_sharing_subject
 cl_sharing_thunks

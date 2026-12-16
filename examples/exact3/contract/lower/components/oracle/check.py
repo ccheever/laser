@@ -103,7 +103,7 @@ def tests(raw):
     if 'instances' in checks: text+='\n'+(root/'project.lsrk').read_text()
     if 'reads' in checks: text+='\n'+(root/'sharing.lsrk').read_text()
     if 'name' in checks and 'admit' in checks:
-        for name in ('catalog','directory','preparation','registry','vertices','visits','thunks','subjects','class_rows','providers','documents','checked_types'):
+        for name in ('catalog','directory','preparation','registry','vertices','visits','thunks','subjects','class_rows','providers','documents','checked_types','scope_reads'):
             part=(root/(name+'.lsrk')).read_text()
             if name=='documents':
                 from seams import document_fixture
@@ -190,8 +190,8 @@ def main(mode):
         results=collections.Counter(r['result'] for r in rows(table))
         pin='335a4d4504eec71fe52b2eec6c4cfcbad0c7b039'
         latest='3214567e49a7c269f30b969994aa3e2fde1541a2'
-        if file in ('thunks.lsrk','visits.lsrk','subjects.lsrk'): pin=[pin,latest]
-        if file in ('class_rows.lsrk','providers.lsrk','scope_reads.lsrk','families.lsrk','documents.lsrk','checked_types.lsrk'): pin=latest
+        if file in ('thunks.lsrk','visits.lsrk'): pin=[pin,latest]
+        if file in ('subjects.lsrk','class_rows.lsrk','providers.lsrk','scope_reads.lsrk','families.lsrk','documents.lsrk','checked_types.lsrk'): pin=latest
         broad[file]=dict(pin=pin,
             source_sha256=digest((group/file).read_bytes()),table_sha256=digest(table.read_bytes()),
             tried=sum(results.values()),refused=results['refused'],equivalent=results['SURVIVED'])

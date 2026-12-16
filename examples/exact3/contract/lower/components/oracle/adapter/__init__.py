@@ -64,7 +64,7 @@ def install(lower):
             svg_arm_owners:registry[1..used].iter().copied().collect(),
 """)
     code=replace(code,'            if self.cx.stops_at_refusal()', '            if let Err(e) = self.node(', (here/'nodes.rs').read_text())
-    code=replace(code,'        if self.sharing.active.len()', '#[derive(Default)]\npub(super) struct SvgFold', (here/'share.rs').read_text()+scoped_reads())
+    code=replace(code,'        if self.sharing.active.len()', '#[derive(Default)]\npub(super) struct SvgFold', (here/'share.rs').read_text()+(here/'scopes.rs').read_text())
     code=install_regions(code,replace)
     services=here.parents[2]/'styles/oracle/adapter'
     link=(services/'fold_link.rs').read_text().replace('cl_ffi::','cl_ffi::ffi::')
@@ -145,14 +145,3 @@ def bypasses(work,run):
         p=subprocess.run(['./probe'],cwd=work,env=dict(os.environ,CL_BYPASS=name),stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         assert p.returncode and b'assertion' in p.stdout and not marker.exists(),name
     return sorted(names)
-
-def scoped_reads():
-    body=(here.parent/'reads.rs').read_text().replace("ids:&mut BTreeMap<&'a str,u32>","ids:&mut crate::components::Occurrences")
-    body=body.replace("let next=ids.len() as u32;","").replace("*ids.entry(name).or_insert(next)","ids.add(name.as_bytes())")
-    return body.replace("    emit(e,reader,owner,&mut BTreeMap::new(),&mut out);","""
-    let mut book=crate::components::Occurrences::default();
-    emit(e,reader,owner,&mut book,&mut out);
-    let ids=book.resolve(false).0;
-    for event in out.chunks_exact_mut(6){
-        if event[0]!=2{event[1]=ids[event[1] as usize];}
-    }""")
