@@ -30,6 +30,15 @@ Keep the shared record, table and builder definitions unique. The group
 join selects these imports from the four unchanged published modules
 and checks common declarations.
 
+To reproduce the combined source in a scratch directory, start with the
+text from `groups.assemble()`. Pass the assets directory, that text and
+the whitespace-separated paths in `builder.txt` to `plan_sources` from
+`assets/oracle/plan.py`. Append the returned declarations and then
+`groups.joined` for each of those paths, separated by newlines.
+At aa4e82d684 that adds 258 Plan lines and 144 group lines to the
+592-input assembly. No changes to shared files are required for this
+check.
+
 Use `cl_assets_add_family` with the active job's mutable tables, cells,
 capacity, string pool, spans, text and index. It returns family and stack
 IDs in the high and low halves. Discard a refused builder. Look up each
