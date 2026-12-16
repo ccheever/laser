@@ -1540,3 +1540,14 @@ fn test_cs_missing_prop() -> bool:
   let src=b"component App:\n  view:\n    Card()\n    div\ncomponent Card(title: string):\n  view:\n    text title\n"
   let status=cs_probe_small(src:, mode: 11, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==44 and s[0]==2 and s[1]==2 and s[2]==1 and s[3]==3 and sink.as_slice().eq_at(0,b"syntax-missing-prop\x60Card\x60 needs \x60title\x60")
+
+fn test_cs_injected_operand() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  provide:\n    title = \x22value\x22\n  view:\n    Label()\ncomponent Label:\n  inject:\n    title: string\n  view:\n    text title\n"
+  let status=cs_probe_small(src:, mode: 9, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=43 or s[0]!=2 or s[4]!=1 or s[5]!=3 or not sink.as_slice().eq_at(0,b"value"): return false
+  let bad=b"component App:\n  view:\n    Label()\n    div\ncomponent Label:\n  inject:\n    title: string\n  view:\n    text title\n"
+  let error=cs_probe_small(src: bad, mode: 11, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return error==44 and s[1]==2 and s[2]==1 and s[3]==3 and sink.as_slice().eq_at(0,b"syntax-missing-provide")

@@ -567,8 +567,14 @@ preserves the original document IDs.
   see every state of the instance, even a later declaration. A retained
   use contributes no lifted state. Persistence still needs a separate
   lifting rule.
+* Value injects use the nearest enclosing provider. Bind each value
+  in the declaring component's environment before entering child
+  views. In typed mode the injected value keeps its ascription.
+  Nontrivial injects follow props in the argument thunk table.
+  Missing bindings produce syntax-missing-provide in declaration
+  order. Action-valued injects still need call expansion.
 * A default or named slot restores the use site's substitution range, instance
-  and enclosing fill at every children node. The display arm remains
+  provider and enclosing fill at every children node. The display arm remains
   the placeholder's. A named placeholder concatenates the bodies of
   all matching sections in caller order. A default fill excludes
   those sections. Unused fills create no instances. The checked
@@ -577,8 +583,7 @@ preserves the original document IDs.
 * A result of 0 publishes the view. A result of 2 requests more
   capacity and 3 rejects invalid state. Retry from fresh storage.
   A result of 4 leaves the view unpublished. It covers unsupported
-  control nodes, other declaration lifting,
-  injections or traversal under local binders. cs_expand_views
+  control nodes, other declaration lifting or traversal under local binders. cs_expand_views
   also returns 4 on the refusals that cs_expand_checked collects.
 * Explicit arguments override defaults. Defaults keep the declaration
   expression and its span. Checked expansion reports syntax-missing-prop

@@ -2851,3 +2851,15 @@ already typed expressions and arrow bodies. The checks cover
 1927 source projections, 114 table comparisons, 18 operand paths
 and 20 ordered refusals. All 46 three-arm tests passed.
 All 2270 native responses matched Wasm byte for byte.
+
+## Injection and provider scope
+
+Provider entries link to their nearest enclosing value. Each frame
+and each saved fill keeps its own head. An injected expression uses
+the environment of its provider. Slot children consult the head at
+their use site. Missing injects contribute one ordered message and
+leave absent operands, as missing props do. The tests compare the
+provider span through a forwarded argument and check shadowing on
+both sides of a slot. The 47 three-arm tests passed. All 2307 native
+responses matched Wasm byte for byte, including 28 operand paths,
+26 ordered errors and 135 instance and thunk tables.

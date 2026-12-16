@@ -698,7 +698,14 @@ for(const mode of [4,5,6,7,8]) assert.match(run(program,mode),/^42 /)
 assert.match(run('component Foo:\n  view:\n    Foo()\n',4),/^4 /)
 console.log("6 source-to-expansion checks passed")
 
+const injectedLeaf='component Label:\n  inject:\n    title: string\n  view:\n    text title\n'
+const injectedRoot='component App:\n  provide:\n    title = outer\n  view:\n    Box()\n'
 const uses = [
+  'component App:\n  provide:\n    title = "value"\n  view:\n    Label()\n'+injectedLeaf,
+  injectedRoot+'component Box:\n  provide:\n    title = inner\n  view:\n    Label()\n'+injectedLeaf,
+  injectedRoot+'component Box:\n  view:\n    Label()\n'+injectedLeaf,
+  'component App:\n  provide:\n    title = outer\n  view:\n    Box():\n      Label()\ncomponent Box:\n  slot\n  provide:\n    title = inner\n  view:\n    children\n'+injectedLeaf,
+  'component App:\n  view:\n    Box(name=thing)\ncomponent Box(name: string):\n  provide:\n    title = name\n  view:\n    Label()\n'+injectedLeaf,
   'component App:\n  view:\n    Item()\ncomponent Item(title: string = "fallback"):\n  view:\n    text title\n',
   'component App:\n  view:\n    Item(title="caller")\ncomponent Item(title: string = "fallback"):\n  view:\n    text title\n',
   'component App:\n  view:\n    Item(title="hello")\ncomponent Item(title: string):\n  view:\n    text title\n',
@@ -717,6 +724,10 @@ for(const [mode,kind] of [[9,"full"],[10,"typed"]]) {
 console.log(2*uses.length,"expanded operand paths, spellings and spans matched Rust")
 
 const refusals=[
+  "component App:\n  view:\n    Label()\n    div\n"+injectedLeaf,
+  "component App:\n  view:\n    Label()\n    Other()\ncomponent Label:\n  inject:\n    title: string\n    key: string\n  view:\n    text title\n",
+  "component App:\n  view:\n    Label()\ncomponent Label(a: number):\n  inject:\n    title: string\n  view:\n    text title\n",
+  "component App:\n  view:\n    Box():\n      Label()\ncomponent Box:\n  slot\n  provide:\n    title = inner\n  view:\n    children\n"+injectedLeaf,
   "component App:\n  view:\n    Card()\n    div\ncomponent Card(title: string):\n  view:\n    text title\n",
   "component App:\n  view:\n    Card()\n    Missing()\ncomponent Card(x: number, title: string, a: bool):\n  view:\n    text title\n",
   "component App:\n  view:\n    Card(x=1)\ncomponent Card(x: number, title: string, a: bool = true):\n  view:\n    text title\n",
@@ -820,6 +831,11 @@ for (const value of ['1','v','a+1','compute(3)','flag ? a : b']) {
 for (const value of ['flag ? none : x','flag ? [] : xs','[none]','some([])']) {
   tableCases.push('component App:\n  view:\n    Card(x='+value+')\n'+tableLeaf)
 }
+for(const value of ['name','"text"','fullName(user)','flag ? a : b','a+b']) {
+  tableCases.push('component App:\n  provide:\n    title = '+value+'\n  view:\n    Label()\n'+injectedLeaf)
+}
+tableCases.push('component App:\n  provide:\n    title = get(name)\n  view:\n    Box():\n      Label()\ncomponent Box:\n  slot\n  provide:\n    title = lower(user)\n  view:\n    Label()\n    children\n'+injectedLeaf,
+  'component App:\n  view:\n    Box(n=2+3)\ncomponent Box(n: number):\n  provide:\n    title = n\n  view:\n    Label()\n'+injectedLeaf)
 let tables=0
 let retries=0
 for(const [mode,kind] of [[38,"tables"],[39,"typed_tables"],[40,"selective_tables"]]) {
