@@ -2013,3 +2013,10 @@ independent calls run passed 7,630 vectors and 138 directed faults.
 The superseded full run of `128b5efba4` was stopped during patterns.
 Its `faults36.wasm` Node probe had spent over six minutes sleeping.
 Only the seven groups with a completed check count from that run.
+
+The isolated retry of the patterns probe returned `AssertionError
+[ERR_ASSERTION]: property vector 1706`, `8 !== 0`. This is a fault
+rejection only. Both source signature tests passed native O3,
+ASan/UBSan, Pilot and Wasm. The name lookup sweep refused 39 of 40.
+At exactly the size of the suffix, no prefix can fit even with an
+empty name. Both programs return the same refusal before writing.

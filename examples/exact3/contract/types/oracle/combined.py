@@ -20,7 +20,8 @@ def make(ctx,faults=False):
         for p in (ctx.root/"oracle/adapter").glob("*.rs"):
             if p.name!="constants.rs":
                 referenced.update(re.findall(r"::(ct_\w+)\b",p.read_text()))
-        referenced.update(("ct_expr_type","ct_expr_text","ct_resolve_name","ct_resolve_member","ct_resolve_text",
+        referenced.update(("ct_source_begin","ct_source_reply","ct_source_error",
+                           "ct_expr_type","ct_expr_text","ct_resolve_name","ct_resolve_member","ct_resolve_text",
                            "ct_decl_next","ct_decl_name","ct_decl_text",
                            "ct_value_string","ct_value_walk","ct_value_fit","ct_value_error",
                            "ct_operand_context","ct_operand_rule","ct_operand_error",
@@ -79,6 +80,11 @@ def stage(ctx):
 def install_checker(ctx,src):
     lib=src/"lib.rs"
     code=lib.read_text()
+    start=code.index("/// Record one use of data source")
+    end=code.index("/// A checked component file",start)
+    assert code[start:end].count("fn record_source(")==1
+    code=code[:start]+'include!("ct_source_services.rs");\n\n'+code[end:]
+    shutil.copy(ctx.root/"oracle/source_services.rs",src/"ct_source_services.rs")
     start=code.index("    /// An ordinary string,")
     end=code.index("    /// The most specific type",start)
     assert code[start:end].count("pub fn ")==2

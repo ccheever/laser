@@ -14,3 +14,4 @@ shared/hole_store.lsrk	57	>	>=	The extra iteration copies w[pos-1] to w[pos+6]. 
 shared/checker.lsrk	47	<=	<	The only affected input is operation 11. The initial successor is operation plus one (12). The original branch sets it to 12 and none of the later cases applies to 11.
 shared/advice.lsrk	83	>	>=	At offset equal to the display length a zero size has already failed. Every positive size exceeds the remaining zero bytes and returns the same status 3.
 shared/declarations.lsrk	25	<	<=	The extra iteration at operation 22 sees a count of one and immediately breaks. Both versions return the same publication cursor with position zero.
+shared/resolution.lsrk	59	<	<=	At equality a nonempty name exceeds the zero remaining bytes. With an empty name the first writer gets zero capacity for a nonempty literal and refuses without writing. Either path returns MAX without changing the loan.

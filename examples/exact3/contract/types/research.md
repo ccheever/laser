@@ -1524,3 +1524,13 @@ Test wildcard and empty actions, nested unknowns, early refusal,
 a second borrowed reader and reuse of the input after release.
 A cursor that changes refusal order or can escape the owning file
 would fail the proposal.
+
+The [source signature workflow](shared/source_use.lsrk) consumes
+the vendored Plan predicate and recognizes the account reader by
+exact spelling. First-only sources ignore later arity differences.
+Other uses unify left to right and commit only after the return
+type agrees. A failed second parameter leaves an earlier unknown
+parameter unchanged. The tests compare the entire stored signature
+after every call, including the non-reader `exactSignOut`. The
+adapter still owns the map of Rust Ty payloads. K uses the base
+number module for decimal counts and argument positions.

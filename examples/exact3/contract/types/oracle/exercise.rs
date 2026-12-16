@@ -29,6 +29,19 @@ pub fn run() {
         println!("{name} {:?}", scope.lookup(name));
     }
     let span = Span::point(8, 1);
+    for source in ["exactAccount", "exactDelivery", "exactSignOut", "test"] {
+        let mut ct = ComponentTypes::default();
+        for (args, ret) in [
+            (vec![Ty::Unknown, Ty::Bool], Ty::Unknown),
+            (vec![Ty::String, Ty::Number], Ty::Number),
+            (vec![Ty::Number, Ty::Bool], Ty::String),
+            (vec![Ty::Number, Ty::Bool], Ty::Bool),
+            (vec![], Ty::Unknown),
+        ] {
+            let r = crate::record_source(&mut ct, source, args, ret, span);
+            println!("source signature {r:?} {:?}", ct.sources.get(source));
+        }
+    }
     let num = Expr::Number(33., span);
     let text = |s: &str| Expr::Str(s.into(), span);
     let empty = Scope::default();
