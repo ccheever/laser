@@ -11,51 +11,40 @@ From the Apple directory run `./check.sh build` in the pinned compiler
 environment. The check creates an output directory if one is absent.
 It builds nine groups, force-loads 20 native archives and compiles the
 joined K unit for each target. None of these builds ran Rust or tests.
-The coordinator still needs to integrate the lane into the shared branch.
+The earlier fix landed. At 2eb275736a three provider files had moved
+again. At 6af607bf61 the shared branch still had the same Apple tree.
+The follow-up is on `lane/apple-lead`.
 
-| Clean checkout | Seconds | Exit | ABI functions on each target |
+| Clean port/exact3 checkout | Seconds | Exit | ABI functions per target |
 | --- | ---: | ---: | ---: |
-| 9103dc16d5 with the patch through b981a7e6e4, Python 3.14.6 | 72.140 | 0 | 771 |
-| Local merge of 31a620780c and b981a7e6e4, Python 3.14.6 | 86.050 | 0 | 771 |
-| Same merge with fresh outputs, Python 3.9.6 | 99.850 | 0 | 771 |
-| 9103dc16d5 with the patch through 5a84efcf93 | 49.619 | 0 | 771 |
-| Local merge of 31a620780c and 5a84efcf93 | 49.664 | 0 | 771 |
-| Local merge of 31a620780c and 03f1bf9994 | 54.071 | 0 | 771 |
-| Local merge of 9103dc16d5 and 332573b9ce | 64.070 | 0 | 771 |
-| 9103dc16d5 with the ten-file build patch | 56.376 | 0 | 771 |
+| Unmodified 2eb275736a | 11.777 | 1 | No joined output |
+| Local fast-forward to d30ebcf770, empty target and cache | 58.088 | 0 | 776 |
+| Local fast-forward to 24158b084f, automatically created directories | 56.926 | 0 | 776 |
+| Bundle applied locally to 6af607bf61 through 8e5f261f5b | 76.300 | 0 | 776 |
 
-Every checkout stayed clean. The guarded trace recorded 22 Lean release
-builds per run. Both outputs included all 760 ABI functions from
-the component sources. They also included the additional provider
-exports. The combined source, native archive and Wasm module were
-byte-identical across checkouts. Lean approved 11,932 sites per target
-and left 8,857 runtime checks. Forcing either final compilation to exit 73
-in a directory with previous outputs made the build exit 1 and discard
-the stale result. The compiler was 3214567e, Exact3 was fa6a2bcc and
-rustc for the separate comparison was 1.100.1 on macOS arm64.
+The unmodified build rejected plan/semantics/topology.lsrk in the lead,
+scene/pixel_grid.lsrk in snapshot and num/text.lsrk in Canvas, then
+refused the incomplete join. All three published copies match 31a620780c.
+Three session files still match aa4e82d684. The [provider hashes](oracle/provider-pins.json)
+were checked against those revisions. A one-byte change to each of the
+six copies failed validation. The old Canvas list matches upstream again.
 
-The coordinator's audit at 9103dc16d5 stopped at
-`vendor/scene/pixel_grid.lsrk` and attempted a link with 15 archives.
-The complete patch through b981a7e6e4 also applies to 31a620780c and
-produces the exact tree of the local merge. It changes only lead files.
-Separate runs with a changed snapshot, Canvas or session provider now
-reject the file, remove old outputs and skip the incomplete link.
+Each successful [build](build-evidence.json) used system Python 3.9.6
+and recorded exactly 22 Lean release builds. The second ran with
+LANE_ROOT, RUST_TREE, CARGO_TARGET_DIR and LASER_CACHE_DIR unset.
+Each checkout stayed clean. Both targets expose every one of the 765
+component ABI functions plus 11 provider exports. The runs produced
+byte-identical K, native and Wasm outputs. Lean approved 12,044 sites
+and left 8,920 runtime checks on each target. The compiler was 3214567e,
+Exact3 was fa6a2bcc and the separate Rust comparison used rustc 1.100.1
+on macOS arm64.
 
-An incomplete window manifest previously passed with 19 archives and
-770 exports. Every group now has to supply its complete archive list.
-The same omission made the build exit 1 before either final compilation
-or the link, even with a prior successful build on disk. The independent
-manifest check rejected 20 omissions, 20 duplicates and 20 substitutions.
-
-[Build evidence](build-evidence.json) records trees, hashes and
-[provider revisions](oracle/provider-pins.json). Five vendored files in
-snapshot, Canvas and session still match aa4e82d684. The runner checks
-the upstream release digest before using the earlier copy in scratch.
-All five altered copies failed a separate control. The Python 3.9 fix
-checks vector lengths before pairing inputs with answers. Six answers
-passed and five or seven failed. Conflicting K definitions and a lost
-export were also rejected. [Research](research.md) records earlier
-failed builds, ownership changes and previous compiler experiments.
+The original audit at 9103dc16d5 attempted to link 15 archives after
+a snapshot provider rejection. The runner now clears stale outputs and
+checks the independent group manifest before either final compile or
+link. The manifest check rejected all 20 omissions, 20 duplicate entries
+and 20 substitutions. [Research](research.md) records the earlier clean
+clones, forced target failures, compiler experiments and timings.
 
 ## Coverage
 
@@ -68,16 +57,16 @@ implementation at the merge through 9103dc16d5.
 | Highest rung | Files | Rust lines |
 | --- | ---: | ---: |
 | 0 | 2 | 311 |
-| 1 | 1 | 1,500 |
-| 2 | 44 | 14,110 |
+| 1 | 0 | 0 |
+| 2 | 45 | 15,610 |
 | 3 or 4 | 0 | 0 |
 
 Ten complete sources account for 874 lines. Seven replayed tests
 account for 1,689 lines. The 28 partial files include 13,047 lines,
 including their unported portions. The two untouched files are the
 product and native event tests. The latter post directly to the engine.
-The gesture writer retains rung 1 for gestures.rs. Its extra joined
-checks do not change that claim.
+The gesture writer advanced gestures.rs to rung 2. The original typed
+event borrow remains with the provider.
 
 [SEAMS.tsv](SEAMS.tsv) lists 18 interfaces with a checked consumer and
 16 published for adoption. All have [K implementations](EXPORTS.md)
@@ -101,10 +90,11 @@ changed an observable outcome. The stock-matching restorations agreed.
 The two default Cargo runs each exited 101. Session passed 73 tests
 with two failures. The dependent exact-apple-origin passed all 29 tests.
 [Lead evidence](evidence.json) preserves the target counts and diagnostics.
-The snapshot group separately passed 275 cases on each backend and
-detected all 15 omitted calls and all 15 altered results. All 15 restored
-answers matched. Its native profile recorded 77 session passes, two
-failures and 29 dependent passes on each side.
+Snapshot passed 285 cases per backend. The check detected all 17 omitted
+calls and all 17 altered results, and all 17 restored answers matched.
+Its raw catalogue covered 18 tables, 5,796 tier queries and 126 membership
+checks. The separate snapshot Cargo run recorded 77 session passes,
+two failures and 29 dependent passes on each side.
 
 The earlier nine-pair selector benchmark measured a median of 2.115917 ms
 for K and 1.761417 ms for Rust per million calls. The registry used 40
@@ -113,31 +103,34 @@ bytes. A second paired run peaked at 5,619,712 bytes RSS. See
 
 ### End-to-end run
 
-The final `./check.sh` on system Python 3.9.6 took 18 minutes 55 seconds
-and returned 0 for
-**matched stock failures**. The [combined evidence](combined-evidence.json)
-keeps the raw failures of the lead, gesture and native checks. It also
-records the successful 20-archive native smoke test and both joined
-Lean builds. The joined K, native archive and Wasm module each matched
-the clean fleet build byte for byte. Changing either reported target,
-a test name, the source location of an image error, a gesture failure
-or a result control caused the comparison to fail. All seven altered
-reports were rejected.
+The full `./check.sh` on system Python 3.9.6 took 26 minutes 48 seconds
+and exited 0 with **matched stock failures**. This includes all group
+checks and Cargo comparisons. The 20-minute limit applies to the
+separate build-only command. The [combined evidence](combined-evidence.json)
+records the lead and native failures. The gesture group independently
+checked its stock diagnostics and returned 0. None of these comparisons
+award rung 3.
+
+All 20 archives passed the native smoke test. The joined K source and
+both libraries matched the cold build byte for byte. The comparison
+rejected seven altered reports covering missing targets, changed test
+names, a changed image source location, an additional gesture failure,
+a discarded snapshot publication and a discarded adapter result.
 
 | Group | Cases per backend |
 | --- | ---: |
 | Lead | 372 |
-| Snapshot | 275 |
-| Gestures, including three lead cases | 220 |
+| Snapshot | 285 |
+| Gestures, including three lead cases | 224 |
 | Text, including the bucket guard | 509 |
-| Canvas | 551 |
+| Canvas | 557 |
 | Calls | 155 |
 | Window, including 65 controller cases | 282 |
 | Session | 621 |
 | Contracts | 126 |
-| Group total | 3,111 |
+| Group total | 3,131 |
 | Record relays, shared modules and session providers | 62 |
-| Total | 3,173 |
+| Total | 3,193 |
 
 These counts are for each of native O3, ASan/UBSan, Pilot and Wasm.
 The repeated join of the 22 shared cases adds no new cases. All 33
@@ -148,16 +141,19 @@ passed the native record-slice checks. Storage comparisons matched
 The joint native run passed 50 focused cases on each side. Omitting
 either side of the visitor handoff failed the intended session test.
 The two revision catalogues matched 1,224 checks, 66 core loans
-and 68 image loans. The [gesture sample](oracle/gesture-sweeps.json)
-refused all 144 faults after adding bounded-memory cases. The text
+and 68 image loans. The [gesture samples](gestures/evidence.json)
+accounted for all 176 faults with matching fingerprints and refusal
+results. The extra lead client passed three cases and four allocation
+controls outside the group's mutation inputs. The text
 client checked 34 skipped operations and 34 substitutions and matched
 16 CoreText reflows. Canvas matched 1,024 worker traces and 1,024
-pump traces. Its default library passed 42 cases and the focused and
+pump traces. Its preflight compared 2,000,257 batches and 4,001,255
+record lists. Its default library passed 42 cases and the focused and
 dependent profiles passed three each. All five Canvas omission checks
 failed as intended. These Cargo profiles overlap.
 
 The offline repository check passed all 22 budget regression cases,
-issue validation and 2,475 references in 337 LLP documents. It reported
+issue validation and 2,549 references in 337 LLP documents. It reported
 zero errors and zero unchecked references.
 
 ## Blockers
@@ -170,8 +166,8 @@ zero errors and zero unchecked references.
   105, 194, 252, 336, 420 and 498. These calls pass None where take
   expects a bool. The conflicting borrows at navigation_tests.rs:127
   cause E0502. Focused tests cannot establish rung 3.
-* Snapshot needs typed scene loans and stable C storage, the generated
-  Sides data, validation, diagnostics, independent revisions and fixtures.
+* Snapshot needs typed scene loans and stable C storage, typed
+  Sides values, serialization rules, diagnostics, independent revisions and fixtures.
   The host invokes native callbacks. Gestures still needs typed motion
   events with a lifetime through the next publication or drop.
 * Text needs the platform shaper, CoreText holds, keyed RandomState

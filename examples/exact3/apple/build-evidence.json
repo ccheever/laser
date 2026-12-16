@@ -698,5 +698,21 @@
       "RUST_TREE"
     ],
     "clean_checkout": true
+  },
+  "bundle_recheck": {
+    "base": "6af607bf61be4bbfdfd014c4a646cadb917ebcd5",
+    "head": "8e5f261f5b9fa13e165a0ebd34e03c1995d738c8",
+    "tree": "9497129bf10ef0178e7f755cd9c422fcdc3f80c3",
+    "commits": 6,
+    "changed_files": 15,
+    "bundle_sha256": "47a6f0c79c03c8f29e613c08a70be67d0d788ddf7ccaee7db1c57f2e8a0d3a4a",
+    "patch_sha256": "e6580271a7b586643feab0fd8d0536ec38a3c34a4578686e7e33d1e98f3c4761",
+    "checkout": "Clean clone of local port/exact3 after fast-forward from bundle",
+    "seconds": 76.3,
+    "exit": 0,
+    "archives": 20,
+    "joined_exports_confirmed_on_both_targets": 776,
+    "matches_guarded_output": true,
+    "shared_branch_modified": false
   }
 }
