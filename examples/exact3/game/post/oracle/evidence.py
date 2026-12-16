@@ -84,7 +84,14 @@ while at < len(example):
 assert frames==16
 evidence['rung2'].update(example_bytes=at,example_frames=frames)
 plans, faults = load("plans.json"), load("fault-plans.json")
-for item in (plans,faults,stage_test):
+limits=load('refuse.json')
+relaxed=load('unsafe-capacity.json')
+assert limits['ok'] and limits['passed']==4
+assert not relaxed['ok'] and relaxed['failed']==4
+assert {t['name'] for t in limits['entries'][0]['tests']}=={t['test'] for t in relaxed['failures']}
+evidence['rung2'].update(refusal_tests=limits['passed'],refused_limit_faults=relaxed['failed'])
+evidence['rung2']['commands'].append('bash oracle/refusals.sh')
+for item in (plans,faults,stage_test,limits,relaxed):
     assert len(item['entries'])==1 and item['entries'][0]['status']=='complete'
     assert item['arms']==tests['arms']
 assert plans['ok'] and plans['passed']==2 and faults['failed']==2
@@ -94,6 +101,12 @@ assert vectors == (work/'stock.plans').read_bytes() == (work/'overlay.plans').re
 evidence['rung2'].update(plans=dict(collections.Counter(r.split()[0] for r in vectors.decode().splitlines())),
                          plan_tests=2,refused_plan_faults=2)
 evidence['rung2']['commands'].append('bash oracle/plans.sh')
+extra=load('wasm-frame.json')
+assert extra==dict(post=1280,scale=192,frames=frames,stages=10)
+evidence['rung2']['wasm_plan_and_frame_checks']=extra
+evidence['rung2']['wasm_rows']+=extra['post']+extra['scale']
+evidence['rung2']['linked_rows']+=extra['post']+extra['scale']
+evidence['rung2']['commands'].append('node oracle/wasm-frame.mjs "$W"')
 if Path('oracle/mutation-sample.json').exists():
     count=int(version('python3','oracle/mutation_record.py'))
     sample=json.loads(Path('oracle/mutation-sample.json').read_text())

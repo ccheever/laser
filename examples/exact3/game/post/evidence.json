@@ -34,7 +34,9 @@
       "laser test test.lsrk --json",
       "laser test bad.lsrk --json",
       "bash oracle/direct.sh",
-      "bash oracle/plans.sh"
+      "bash oracle/refusals.sh",
+      "bash oracle/plans.sh",
+      "node oracle/wasm-frame.mjs \"$W\""
     ],
     "cases": {
       "declarations": 7,
@@ -44,8 +46,8 @@
       "preset": 24,
       "tone": 332
     },
-    "wasm_rows": 711,
-    "linked_rows": 711,
+    "wasm_rows": 2183,
+    "linked_rows": 2183,
     "bypass_differences": 328,
     "tests": 13,
     "arms": [
@@ -73,11 +75,19 @@
     "packets": 237,
     "example_bytes": 697392,
     "example_frames": 16,
+    "refusal_tests": 4,
+    "refused_limit_faults": 4,
     "plans": {
       "post": 1280,
       "scale": 192
     },
     "plan_tests": 2,
-    "refused_plan_faults": 2
+    "refused_plan_faults": 2,
+    "wasm_plan_and_frame_checks": {
+      "post": 1280,
+      "scale": 192,
+      "frames": 16,
+      "stages": 10
+    }
   }
 }

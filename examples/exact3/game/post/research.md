@@ -158,3 +158,19 @@ The fresh run reproduced that file. The expanded build took the timed
 repository gate to "5 check(s) failed in 61.24s" on Node 24.18.0.
 The separate checks still passed, including ref-check with 66,413 files.
 All 6 normally ignored cases passed in the separate stock binary run.
+
+## Additional checks
+
+The Wasm runner verified the 1,472 scheduling decisions in addition to
+the 711 other rows. It replayed both prefix levels of the native example
+and ten complete fragment stages against the first Rust shader packet.
+Four separate ABI tests exercise refusal ordering, short buffers, retry,
+invalid sources and invalid parameter kinds. Relaxing four limits in one
+copy caused each of the four tests to fail on all three builds.
+
+The first full adapter Cargo run started before the Bun correction. Its
+only failing case was again every_test_file_is_registered with the same
+Bun version error. The 116 enabled post cases other than registration
+passed, including the baked binary check. The dependent had one unit
+test and four integration tests and passed them all. Those results are
+for the earlier adapter. The current counts are in evidence.json.

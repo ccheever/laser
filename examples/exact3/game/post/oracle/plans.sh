@@ -23,3 +23,4 @@ python3 oracle/plans.py >>"$W/plans.lsrk"
 "$LASER" test "$W/plans.lsrk" --json >"$W/plans.json"
 sed -e 's/count==0 or skip/count==1 or skip/' -e 's/if scaled and index==1/if scaled and index==2/' "$W/plans.lsrk" >"$W/fault-plans.lsrk"
 if "$LASER" test "$W/fault-plans.lsrk" --json >"$W/fault-plans.json"; then exit 1; fi
+node oracle/wasm-frame.mjs "$W" | tee "$W/wasm-frame.json"
