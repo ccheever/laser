@@ -139,3 +139,22 @@ vendor sample rejected 15. All other 25 change code outside the two
 functions linked into this crate. The extracted functions were identical
 on each edit. See mutation-survivors.tsv for the full current list.
 The two vendor regressions run separately from the production probe.
+
+### Release smoke run on this pin
+
+The same workload gave these microseconds in Rust, K, Rust control order.
+The shared host was noisy. The medians were 8227, 18995, 8311 respectively.
+
+```
+5849 15163 5559
+10112 18995 9253
+8227 30862 4915
+4711 23010 10246
+8151 18253 18086
+24636 22736 4472
+8481 17458 8311
+```
+
+Peak requested live bytes were 384 for Rust and 4,024 for K.
+The unmetered 60,000-glyph Hebrew law call took 1,182 microseconds
+in Rust and 9,799 in K, including projection.
