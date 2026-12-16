@@ -31,7 +31,7 @@ assert all(re.search(r' (test_\w+|group \d+ row \d+)$', line) for line in guards
 skip = read('skipped.log').splitlines()
 assert int(skip[0].split()[0]) > 0 and skip[1] == 'refused skip-K facade'
 bound, bound_refused, bound_survived = map(int, re.search(r'^each binding: (\d+) skipped one at a time, (\d+) refused, (\d+) survived', read('skipped.log'), re.M).groups())
-entries, entries_refused, entries_plain, entries_unexpected = map(int, re.search(r'^each entry: (\d+) facade entries skipped one at a time, (\d+) refused, (\d+) without K calls of their own \(entries.tsv\), (\d+) unexpected', read('skipped.log'), re.M).groups())
+entries, entries_refused, entries_plain, entries_unexpected = map(int, re.search(r'^each entry: (\d+) facade entries skipped one at a time, (\d+) refused, (\d+) equal to their skip on the whole domain \(entries.tsv\), (\d+) unexpected', read('skipped.log'), re.M).groups())
 assert bound == bound_refused > 0 and bound_survived == 0
 assert entries == entries_refused + entries_plain and entries_unexpected == 0 and entries > 0
 stock_ran, stock_failed = (len(read(f'stock.{k}').split()) for k in ('ran', 'failed'))
@@ -90,7 +90,7 @@ report = dict(
                             'python3 oracle/suite.py run adapter adapter -- cargo test --workspace --offline --locked --no-fail-fast -- --test-threads=1',
                             'python3 oracle/suite.py same stock adapter rust-tests', 'source oracle/adapter/settings.sh'],
                   each_binding=dict(skipped=bound, refused=bound_refused),
-                  each_entry=dict(entries=entries, refused=entries_refused, without_k_calls=entries_plain),
+                  each_entry=dict(entries=entries, refused=entries_refused, equal_to_skip=entries_plain),
                   stock_control=dict(tests=stock_ran, failed=stock_failed), suites=suites, settings=settings,
                   public_field_rows=len(traces.splitlines()), runtime_vectors=live, linked_literals=int(read('adapter/literal_count')),
                   tests=dict(zip(['core-data','inline','format_locales','record','untrusted','abi'],integrated)))})

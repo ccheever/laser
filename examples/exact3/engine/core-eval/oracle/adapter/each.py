@@ -15,8 +15,8 @@ binding and each entry:
 
 Anything that passes both is reported as SURVIVED and the check fails.
 Bindings the facade does not use are listed with their reason in
-oracle/adapter/unbound.tsv, entries that make no K call of their own in
-oracle/adapter/entries.tsv. Neither may be skipped silently: an unbound
+oracle/adapter/unbound.tsv, entries whose skip gives the unskipped answer on their whole input
+domain in oracle/adapter/entries.tsv, each with the argument. Neither may be skipped silently: an unbound
 binding must not occur in the facade, and a listed entry must survive.
 
     python3 oracle/adapter/each.py [--only NAME ...]
@@ -178,6 +178,6 @@ print(f'each binding: {len(bound)} skipped one at a time, '
       f'{sum(1 for t in bound if t in survived)} survived, {len(names)-len(bound)} unbound')
 print(f'each entry: {len(entries)} facade entries skipped one at a time, '
       f'{len(entries)-len(survived & {f"entry:{e}" for e in entries})} refused, '
-      f'{len(plain)} without K calls of their own (entries.tsv), '
+      f'{len(plain)} equal to their skip on the whole domain (entries.tsv), '
       f'{len([t for t in unexpected if t.startswith("entry:")])} unexpected survivors')
 sys.exit(1 if unexpected or refused_plain else 0)

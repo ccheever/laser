@@ -91,7 +91,13 @@ panic outcomes. The negative control has two parts:
 Bindings the facade does not call are listed with their reasons in
 `oracle/adapter/unbound.tsv`, and the script refuses the list if the
 facade calls one of them. `oracle/adapter/entries.tsv` lists entries
-that make no K call of their own; each listed entry must survive.
+whose skipped build gives the unskipped answer on the entry's whole
+input domain, each with the argument; each listed entry must survive.
+The one listed is `bridge::supported_opcode`: the reference has a
+handler for all 61 opcodes, so the answer is `true` everywhere, which
+is also what a skipped `ce_instruction_width` gives (zero is not
+`CE_BAD`). `audit_call_tables` in `oracle/adapter/abi.rs` asserts that
+the reference answers `true` for every opcode.
 
 Every cargo suite runs to the end (`oracle/suite.py`) and its failures
 are compared by test name with the stock crates' own suite, which the
