@@ -323,3 +323,29 @@ runs first with production capacities on every seeded copy. A mutant
 must pass both entries to survive. These budget tests check the actual
 refusal result and the next observable operation. They do not model a
 platform allocator abort or establish that arbitrary giant rows fit.
+
+## Final verification on 3214567e
+
+The release owner passed Lean with 254 approvals and 123 residual
+sites. Native O3, ASan/UBSan, Pilot and Wasm each passed 217 tests.
+The 111,182-byte Wasm replay had 1,332 approvals and 211 residual
+sites. The two extra bounded-owner Wasm probes passed. All 13 base
+files matched the reviewed snapshot. All 191 native rows matched and
+all 144 final seeded changes were rejected. The generator covered 256
+byte values, 730,480 valid UTF-8 inputs and 168,477 registrations.
+There were zero mismatches in one million registration and one million
+split comparisons. F2 and F3 both rejected a discarded result.
+
+The full check exited 1. The only remaining failed stage was integrated.
+The session and inputs run passed 138, failed two and ignored two.
+Both Swift checks failed on stock. The image consumer passed separately.
+The library tests still failed with six E0308 and one E0502. See
+REPORT.md and evidence.json for the breakdown. After the last additions
+the repository gate again timed out with five failures in 61.66 seconds.
+The separate components returned zero. The reference check covered 337
+documents and 2,371 references in 66,335 files with zero unchecked.
+
+A final Node 24 retry passed the seven cap categories, then timed out
+during the regression tests. Issues and references also timed out.
+The command reported four failures including the time budget in 61.14
+seconds. The component results above are from independent runs.
