@@ -85,14 +85,15 @@ No change to the port or coverage follows from the incident.
 The three affected files each remain partial. The K map builds input
 and module maps and merges them at attachment. The K JSON reader now
 handles positional refusals and nested additional fields. The K report
-builders use the diagnostic owner's range and record operations.
-Coverage lists the remaining host work, including serde conversions.
+builder imports the diagnostic owner's typed records. The adapter
+transfers fields directly. The evaluator still needs serde compatibility
+for malformed responses and ignored values beyond the base limits.
 The generated comparison includes a million map merges, a million
 evaluator reports and a million checker reports against Rust. The
 adapter probes test both returning early and replacing a computed value.
 
 
-## Checked outcomes
+## Checked outcomes before the typed diagnostic import
 
 The final clean replay passed 224 tests per target without the Rust
 source tree. The nine Count changes each failed a named test after the

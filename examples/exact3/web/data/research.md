@@ -408,17 +408,20 @@ records and checks all fields for a million examples per builder. The
 ordinary comparison uses the original Rust evaluator diagnostic body
 with the range supplied as an input in place of a live provenance map.
 The TypeScript comparison uses the original SKIPPED and INPUT constants
-and the unmodified web refusal function. The Rust adapter converts
-Range and Diagnostic through serde. This keeps both rows partial.
+and the unmodified web refusal function. Both comparisons use the actual
+adapter to turn K's record into the public Rust shape.
 
-The data join stages the diagnostic provider from the sibling checkout
-at build time. It imports the public dispatcher and range operations
-and removes unrelated exports from that scratch module. In particular,
-the first attempt to link both static libraries exposed duplicate base
-exports. The first direct import then conflicted on base_Decimal. The
-staged module qualifies its private decimal and width record names.
-The original join hashes and the augmented hashes are both recorded.
-The 887 root declarations verify with 2,956 approved sites and 1,677
-remaining runtime checks on each target. The final benchmark medians
-were 23.15 ms Rust and 127.28 ms K, with both peak RSS measurements at
-31,628 KiB. Timing varies under the load of the shared machine.
+The first bridge used the full diagnostic dispatcher with nested JSON
+and a special join step to avoid duplicate base exports. The shared
+Diagnostic module from aa4e82d684 removes both requirements. The lead
+join stages the provider through vendor/diag/web_diag.lsrk. The K code
+uses diagnostic_new with diagnostic_none for missing spans. Eighteen
+u64 words carry the selected fields across the ABI. The high word of a
+span is the offset and the low word is the size. Offset 0xffffffff
+distinguishes an absent field from an empty string. Four u64 coordinates
+preserve the Rust range. A command contains little-endian u32 lengths
+followed by argument bytes. A short pool or descriptor returns -1
+without committing the fields. The tests include the 202-byte minimum
+for one evaluator refusal, a 201-byte pool and a 17-word descriptor.
+The common record carries positions. types_check.lsrk computes them
+from the checker's one-based byte coordinates and UTF-8 source.
