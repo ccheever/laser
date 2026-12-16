@@ -11,8 +11,10 @@ def corpus_key(module,pin):
         h.update(name.encode()+b'\0'+len(data).to_bytes(8,'little')+data)
     add('compiler',pin.encode())
     add('joined replay',program([module]).encode())
+    driver=Path('oracle/check.py').read_text()
+    add('replay driver',driver[driver.index('def run('):driver.index("if 'build' not in sys.argv:")].encode())
     for path in [Path(module+'.lsrk'),Path('oracle',module+'.txt'),Path('oracle',module+'_test.lsrk'),
-                 Path('oracle/check.py'),Path('oracle/replay.py'),Path('check.sh'),
+                 Path('oracle/replay.py'),Path('check.sh'),
                  *sorted(Path('vendor').rglob('*.lsrk'))]:
         if path.exists():add(path.as_posix(),path.read_bytes())
     return h.hexdigest()
