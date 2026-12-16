@@ -1,6 +1,6 @@
 import os, sys, hashlib, json, subprocess, shlex, re, shutil, platform, tempfile
 from pathlib import Path
-from source import assemble, fixtures
+from source import assemble, fixtures, groups
 from replay import replay, replay_walk, tree_packets
 
 root=Path.cwd()
@@ -9,28 +9,36 @@ target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'xtc'
 laser=os.environ['LASER']
 mode=sys.argv[1:] or ['full']
-assert mode in [['full'],['bench'],['build'],['replay'],['harvest'],['mutate'],['differential'],['web'],['integration'],['seeds'],['host']]
+payload_only=mode==['payload']
+if payload_only:
+    work=work/'payload'
+assert mode in [['payload'],['full'],['bench'],['build'],['replay'],['harvest'],['mutate'],['differential'],['web'],['integration'],['seeds'],['host']]
 if mode in [['mutate'],['seeds']]:
     temporary=tempfile.TemporaryDirectory(dir=work/'tmp')
     work=Path(temporary.name)
-source=assemble(root,work)
+source=assemble(root,work,{'payload'} if payload_only else None)
 sha=lambda data: hashlib.sha256(data).hexdigest()
 rungs={str(i):{'commands':[]} for i in range(1,4)}
-report={'scope':'joined Unix payload, storage, transport, signing, archive and origin overlays, payload differential','host':platform.platform(),
+report={'scope':'joined Unix payload, storage, transport, signing, archive, origin, client, catalog and publish overlays, rotation cases, payload differential','host':platform.platform(),
         'compiler':os.getenv('K_PIN') or os.environ['LASER_PIN'],
         'compiler_sha256':sha(Path(shutil.which(laser)).read_bytes()),
         'source_sha256':sha(source.encode()),'rungs':rungs,
         'modules':{name:sha((work/name).read_bytes()) for name in sorted(
             {'xtc.lsrk','fields.lsrk'} | set(re.findall(r'from "([^"]+)" import',source)))}}
+if payload_only:
+    report['scope']='payload binary validation, directories, host calls and protocol tests'
+    report['rungs']['3']['status']='see the combined overlay'
+
 def record():
-    if mode in [['full'],['differential']]:
+    if mode in [['full'],['differential'],['payload']]:
         info=dict(report)
         if info.get('sdk'): info['sdk']=Path(info['sdk']).name
         encoded=json.dumps(info,indent=2)
         for value,alias in [(str(work),'$WORK'),(str(root),'$CRATE'),(laser,'$LASER'),
                             (str(target),'$CARGO_TARGET_DIR'),(os.getenv('RUST_TREE',''),'$RUST_TREE')]:
             if value: encoded=encoded.replace(value,alias)
-        (root/'evidence.json').write_text(encoded+'\n')
+        destination=root/'payload' if payload_only else root
+        (destination/'evidence.json').write_text(encoded+'\n')
 
 def run(rung,*args,refuse=False):
     args=[str(x) for x in args]
@@ -53,8 +61,17 @@ def run(rung,*args,refuse=False):
         raise RuntimeError(command+'\n'+log[-1600:])
     return log
 
+def with_trials(src):
+    # Only the private round-trip test needs the API reader and writer
+    # when the archive and transport modules are absent.
+    if payload_only:
+        key='from "policy.lsrk" import '
+        assert src.count(key)==1
+        src=src.replace(key,key+'xtc_component_id, xtc_component_wire, ')
+    return src+trial
+
 def tests(src, name='vectors',refuse=False):
-    (work/(name+'.lsrk')).write_text(src+trial+checks)
+    (work/(name+'.lsrk')).write_text(with_trials(src)+checks)
     log=run(2,laser,'test',name+'.lsrk',refuse=refuse)
     if not refuse:
         assert f'{count+1}/{count+1} passed' in log,log[-1200:]
@@ -66,7 +83,7 @@ def prepare(rows):
     walks=[json.loads(line) for line in (oracle/'directories.jsonl').read_bytes().splitlines()]
     packets=tree_packets(walks)
     (work/'packets.json').write_text(json.dumps(packets))
-    (work/'probe.lsrk').write_text(source+trial)
+    (work/'probe.lsrk').write_text(with_trials(source))
     checks=replay(rows)+replay_walk(packets)
     count=len(rows)+len(packets)
     rungs['2']['directories']=len(packets)
@@ -82,7 +99,7 @@ def faults(wasm):
         assert source.count(old)==1,old
         changed=source.replace(old,new)
         if wasm:
-            (work/'fault.lsrk').write_text(changed+trial)
+            (work/'fault.lsrk').write_text(with_trials(changed))
             run(1,laser,'build','fault.lsrk','--release','--lean','--target=wasm32','-o','fault.wasm')
             # An error at build time or in the harness cannot count as a kill.
             r=subprocess.run(['node','wasm.js','fault.wasm'],cwd=work,capture_output=True,text=True)
@@ -102,12 +119,15 @@ def integration(which):
     r=subprocess.run(cmd,cwd=work,stdout=subprocess.PIPE,text=True)
     entries=[json.loads(line) for line in r.stdout.splitlines()]
     rungs['3']['commands'].extend(entries)
+    if mode==['full']:
+        from case_reports import save_cases
+        save_cases(root,work,report,entries)
     for item in entries:
         print(item['command'],item['passed'],'passed',item['failed'],'failed',item['calls'],'payload calls',item['storage_calls'],'storage calls',flush=True)
     if r.returncode or not entries:
         rungs['3']['status']='failed'
         raise RuntimeError('integration failed, see '+str(work))
-    rungs['3']['status']='partial payload, storage, transport, signing, archive and origin overlays'
+    rungs['3']['status']='partial payload, storage, transport, signing, archive, origin, client, catalog and publish overlays'
 
 def check():
     global checks,count
@@ -138,15 +158,20 @@ def check():
     tree=Path(os.environ['RUST_TREE']).resolve()
     report['rust']=os.environ['EXACT3_PIN']
     from scope import scope
-    report['inventory']=scope(root,tree)
+    if payload_only:
+        report['coverage_sha256']=sha((root/'payload/coverage.csv').read_bytes())
+    else:
+        report['inventory']=scope(root,tree)
     if mode==['full']:
-        for name in ('storage','transport','signing','archive','origin'):
+        for row in groups(root):
+            name=row['group']
             path=name+'/evidence.json'
             group=(root/path).read_bytes()
-            report[name]={'file':path,'sha256':sha(group),'passed':json.loads(group)['passed']}
+            report[name]={'file':path,'sha256':sha(group),'passed':json.loads(group)['passed'],
+                          'coverage_sha256':sha((root/name/'coverage.csv').read_bytes())}
     report['rustc']=run(2,'rustc','--version').strip()
     fixtures(tree,work)
-    for f in ['Cargo.lock','main.rs','directories.rs','generated.rs','file_cases.rs','wasm.js']:
+    for f in ['Cargo.lock','main.rs','directories.rs','generated.rs','unicode.rs','file_cases.rs','wasm.js']:
         shutil.copyfile(oracle/f,work/f)
     shutil.copyfile(oracle/'adapter/payload.rs',work/'bridge.rs')
     manifest=(oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/')
@@ -175,6 +200,10 @@ def check():
     rungs['2']['native_adapter']=len(answers.splitlines())+len(directories.splitlines())
     rungs['2']['host_pairs']=sum(row[1]!='unavailable' for row in rungs['2']['host_samples'])
     print(rungs['2']['native_adapter'],'native adapter comparisons and',rungs['2']['host_pairs'],'live host pairs',flush=True)
+    debug=json.loads(run(2,exe,'unicode'))
+    assert debug['scalars']==0x110000-0x800 and debug['transitions']>0
+    rungs['2']['unicode_debug']=debug
+    print(debug['scalars'],'Unicode target refusals matched',flush=True)
     generated=[json.loads(line) for line in run(2,exe,'generated').splitlines()]
     assert [v['kind'] for v in generated]==[0,1,2,3,5,6,7,8,9,4,'file']
     assert all(v['ok']+v['refused']>=1_000_000 for v in generated)
@@ -198,8 +227,9 @@ def check():
     faults('wasm32' in rungs['2'])
     print(rungs['2']['mutations_refused'],'mutations refused',flush=True)
     rungs['2']['passed']=True
-    rungs['3']['status']='pending'
-    if mode==['full']: integration('exact-cli')
+    if mode==['full']:
+        rungs['3']['status']='pending'
+        integration('exact-cli')
 
 try:
     check()

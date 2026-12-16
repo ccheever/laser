@@ -1,7 +1,10 @@
-use crate::{FragmentArena, FragmentId, LayoutPoint, LayoutUnit, fragment::Within};
+use crate::{
+    FragmentArena, FragmentId, LayoutPoint, LayoutUnit,
+    fragment::{Store, Within},
+};
 use alloc::rc::Rc;
 use core::{
-    cell::{Cell, OnceCell, RefCell},
+    cell::{Cell, OnceCell, Ref, RefCell, RefMut},
     hash::{Hash, Hasher},
 };
 use lists_k::*;
@@ -21,11 +24,39 @@ const ZERO: PlacedChild = PlacedChild {
     fragment: FragmentId(0),
 };
 
-type Memory = Rc<RefCell<Vec<u64>>>;
-type Handle = [u64; 2];
-fn identity(arena: &FragmentArena) -> u64 {
-    Rc::as_ptr(&arena.store) as usize as u64
+// A family of lists that share chunks shares one word memory. K names an
+// arena by its position in the family's arena table. The table's weak
+// references keep each arena's address distinct while the family lives,
+// and let a drop reach the arena K names (Rust's first-chunk arena).
+#[derive(Default)]
+struct Family {
+    words: RefCell<Vec<u64>>,
+    arenas: RefCell<Vec<Within>>,
 }
+type Memory = Rc<Family>;
+impl Family {
+    fn borrow(&self) -> Ref<'_, Vec<u64>> {
+        self.words.borrow()
+    }
+    fn borrow_mut(&self) -> RefMut<'_, Vec<u64>> {
+        self.words.borrow_mut()
+    }
+    fn identity(&self, store: &Store) -> u64 {
+        let mut table = self.arenas.borrow_mut();
+        let at = table.iter().position(|w| w.as_ptr() == Rc::as_ptr(store));
+        let at = at.unwrap_or_else(|| {
+            table.push(Rc::downgrade(store));
+            table.len() - 1
+        });
+        at as u64 + 1
+    }
+    fn arena(&self, id: u32) -> Option<FragmentArena> {
+        let at = (id as usize).checked_sub(1)?;
+        let store = self.arenas.borrow().get(at)?.upgrade()?;
+        Some(FragmentArena { store })
+    }
+}
+type Handle = [u64; 2];
 fn decode(d: &[u64]) -> PlacedChild {
     PlacedChild {
         offset: LayoutPoint {
@@ -36,6 +67,28 @@ fn decode(d: &[u64]) -> PlacedChild {
     }
 }
 fn run(
+    mem: &Memory,
+    state: &mut Handle,
+    op: u32,
+    index: usize,
+    arena: u64,
+    item: PlacedChild,
+    events: &mut [u64],
+) -> u64 {
+    let reply = run_raw(mem, state, op, index, arena, item, events);
+    refuse(op, reply);
+    reply
+}
+fn refuse(op: u32, reply: u64) {
+    match reply >> 32 {
+        2 => panic!("a child placed in a list that is not being written"),
+        3 => panic!("a child placed in an arena that does not hold its list"),
+        6 => panic!("a list written alone"),
+        4 if op != 9 => panic!("a child"),
+        _ => {}
+    }
+}
+fn run_raw(
     mem: &Memory,
     state: &mut Handle,
     op: u32,
@@ -60,16 +113,12 @@ fn run(
         )
         .unwrap();
         match reply >> 32 {
-            0 | 5 | 7..=9 => return reply,
             1 => {
                 let cap = a.len().max(64) * 2;
                 assert!(cap <= u32::MAX as usize, "child list exhausted");
                 a.resize(cap, 0);
             }
-            2 => panic!("a child placed in a list that is not being written"),
-            3 => panic!("a child placed in an arena that does not hold its list"),
-            6 => panic!("a list written alone"),
-            _ => panic!("a child"),
+            _ => return reply,
         }
     }
 }
@@ -85,47 +134,54 @@ fn apply(mem: &Memory, arena: &FragmentArena, events: &[u64]) {
     }
 }
 
-// Rust loans require stable addresses. The typed projection is disposable.
-// IndexMut returns a loan whose write is imported on the next access.
+// K's bounds panics carry their two numbers in the event words after the
+// reported events.
+fn bounds(status: u64, d: &[u64]) -> ! {
+    match status {
+        7 | 8 => panic!("index out of bounds: the len is {} but the index is {}", d[0], d[1]),
+        10 => panic!("range end index {} out of range for slice of length {}", d[0], d[1]),
+        11 => panic!("range start index {} out of range for slice of length {}", d[0], d[1]),
+        12 => panic!("attempt to subtract with overflow"),
+        _ => unreachable!(),
+    }
+}
+
+// Rust loans require stable addresses. The typed projection is disposable
+// and holds the stored children in iteration order; K maps each index to
+// its position there. IndexMut returns a loan whose write is imported on
+// the next access.
 pub struct ChildList {
     mem: Memory,
     state: Handle,
-    owner: Within,
     view: OnceCell<Vec<PlacedChild>>,
-    dirty: Cell<Option<usize>>,
+    dirty: Cell<Option<(usize, usize)>>,
 }
 impl ChildList {
     fn wrap(mem: Memory, state: Handle) -> Self {
         Self {
             mem,
             state,
-            owner: Within::new(),
             view: OnceCell::new(),
             dirty: Cell::new(None),
         }
     }
     fn flush(&self) {
-        if let Some(i) = self.dirty.take() {
-            let item = self.view.get().unwrap()[i];
-            assert_eq!(
-                run(&self.mem, &mut self.state.clone(), 14, i, 0, item, &mut []),
-                1
-            );
+        if let Some((i, k)) = self.dirty.take() {
+            let item = self.view.get().unwrap()[k];
+            let reply = run(&self.mem, &mut self.state.clone(), 14, i, 0, item, &mut [0; 2]);
+            assert_eq!(reply, k as u64);
         }
     }
     fn read(&self, op: u32, i: usize, dst: &mut [u64]) -> usize {
         self.flush();
-        let Ok(start) = u32::try_from(i) else {
-            return 0;
-        };
-        la_lists_children_view(&self.mem.borrow(), &self.state, start, op, dst).unwrap() as usize
+        la_lists_children_view(&self.mem.borrow(), &self.state, i as u64, op, dst).unwrap() as usize
     }
     fn values(&self) -> &[PlacedChild] {
         self.flush();
         self.view.get_or_init(|| {
             let mut d = vec![0; 2 * self.len()];
-            assert_eq!(self.read(0, 0, &mut d), self.len());
-            d.chunks_exact(2).map(decode).collect()
+            let n = self.read(0, 0, &mut d);
+            d[..2 * n].chunks_exact(2).map(decode).collect()
         })
     }
     fn edit(&mut self, op: u32, i: usize, arena: &FragmentArena, item: PlacedChild) {
@@ -138,38 +194,29 @@ impl ChildList {
                 self.len() * 3 + 4
             }
         ];
-        let reply = run(
+        // A refusal can follow K's own edits (Rust marks a directory held
+        // before it finds the directory shared), so publish them first.
+        let reply = run_raw(
             &self.mem,
             &mut self.state,
             op,
             i,
-            identity(arena),
+            self.mem.identity(&arena.store),
             item,
             &mut events,
         );
         let n = reply as u32 as usize;
-        // The directory's writer tag controls the weak projection. A no-op
-        // edit on a borrowed list leaves the owner unset.
-        let dir = self.state[0] as usize;
-        if dir != 0 && self.mem.borrow()[dir] == 1 && self.owner.as_ptr() == Within::new().as_ptr()
-        {
-            self.owner = Rc::downgrade(&arena.store);
-        }
         apply(&self.mem, arena, &events[..n]);
+        refuse(op, reply);
         match reply >> 32 {
-            7 => panic!("index out of bounds: the len is 4 but the index is {i}"),
-            8 => panic!(
-                "index out of bounds: the len is {} but the index is {}",
-                self.len() % 32,
-                i % 32
-            ),
+            0 => {}
             9 => panic!("a child's chunk"),
-            _ => {}
+            status => bounds(status, &events[n..]),
         }
         if op == 2 || op == 3 {
             if self.view.get().is_some() {
                 let mut d = [0; 2];
-                assert_eq!(self.read(6, self.len() - 1, &mut d), 1);
+                assert_ne!(self.read(6, self.len() - 1, &mut d), 0);
                 self.view.get_mut().unwrap().push(decode(&d));
             }
         } else {
@@ -183,7 +230,7 @@ impl ChildList {
             &mem,
             &mut state,
             1,
-            n.min(usize::from(u16::MAX)),
+            n,
             0,
             ZERO,
             &mut [],
@@ -198,10 +245,11 @@ impl ChildList {
     }
     pub fn get(&self, i: usize) -> Option<&PlacedChild> {
         let mut d = [0; 2];
-        if self.read(6, i, &mut d) == 0 {
+        let k = self.read(6, i, &mut d);
+        if k == 0 {
             return None;
         }
-        let v = &self.values()[i];
+        let v = &self.values()[k - 1];
         assert_eq!(*v, decode(&d));
         Some(v)
     }
@@ -219,22 +267,17 @@ impl ChildList {
         if n == 0 {
             return &[];
         }
-        &self.values()[i * 32..i * 32 + n]
+        let start = self.read(10, i, &mut []);
+        &self.values()[start..start + n]
     }
     pub fn chunk_ptr_eq(&self, b: &Self, i: usize) -> bool {
-        let Ok(chunk) = u32::try_from(i) else {
-            return false;
-        };
         Rc::ptr_eq(&self.mem, &b.mem)
-            && la_lists_chunk_same(&self.mem.borrow(), &self.state, &b.state, chunk).unwrap()
+            && la_lists_chunk_same(&self.mem.borrow(), &self.state, &b.state, i as u64).unwrap()
     }
     pub fn replace(&mut self, a: &FragmentArena, i: usize, v: PlacedChild) {
         self.edit(4, i, a, v)
     }
     pub fn shift_y_from(&mut self, a: &FragmentArena, i: usize, dy: LayoutUnit) {
-        if u32::try_from(i).is_err() {
-            return;
-        }
         let mut v = ZERO;
         v.offset.y = dy;
         self.edit(5, i, a, v)
@@ -251,7 +294,6 @@ impl ChildList {
     pub(crate) fn give(&mut self) {
         self.flush();
         run(&self.mem, &mut self.state, 7, 0, 0, ZERO, &mut []);
-        self.owner = Within::new();
     }
     pub fn clone_prefix(&self, a: &FragmentArena, len: usize) -> Self {
         self.prefix(a, len)
@@ -260,19 +302,25 @@ impl ChildList {
         self.flush();
         let mut state = self.state;
         let mut events = vec![0; self.len() * 3 + 4];
-        let n = run(
+        let reply = run(
             &self.mem,
             &mut state,
             9,
             len,
-            identity(a),
+            self.mem.identity(&a.store),
             ZERO,
             &mut events,
         );
-        apply(&self.mem, a, &events[..n as usize]);
-        let mut other = Self::wrap(self.mem.clone(), state);
-        if !other.is_empty() {
-            other.owner = Rc::downgrade(&a.store);
+        let status = reply >> 32;
+        if status == 10 {
+            bounds(status, &events);
+        }
+        apply(&self.mem, a, &events[..reply as u32 as usize]);
+        let other = Self::wrap(self.mem.clone(), state);
+        if status == 4 {
+            // Rust unwinds through the held partial list.
+            drop(other);
+            panic!("a child");
         }
         other
     }
@@ -308,14 +356,16 @@ impl Clone for ChildList {
 impl Drop for ChildList {
     fn drop(&mut self) {
         self.flush();
-        let arena = self.owner.upgrade().map(|store| FragmentArena { store });
+        // K names the arena a writer drops into; 0 when there is none.
+        let id = la_lists_children_view(&self.mem.borrow(), &self.state, 0, 11, &mut []).unwrap();
+        let arena = self.mem.arena(id);
         let mut events = [0; 4];
         let result = run(
             &self.mem,
             &mut self.state,
             10,
             0,
-            arena.as_ref().map_or(0, identity),
+            if arena.is_some() { id.into() } else { 0 },
             ZERO,
             &mut events,
         );
@@ -358,7 +408,8 @@ impl core::fmt::Debug for ChildList {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         self.flush();
         let (flags, mut bytes) = crate::debug_sink(f);
-        for i in 0..=self.len() {
+        let stored = self.values().len();
+        for i in 0..=stored {
             let n =
                 la_lists_child_debug(&self.mem.borrow(), &self.state, i as u32, flags, &mut bytes)
                     .unwrap();
@@ -420,18 +471,25 @@ impl core::ops::Index<usize> for ChildList {
     type Output = LayoutPoint;
     fn index(&self, i: usize) -> &LayoutPoint {
         let mut d = [0; 2];
-        assert!(self.read(8, i, &mut d) == 1, "a child");
-        let v = &self.values()[i].offset;
+        let k = self.read(8, i, &mut d);
+        assert!(k != 0, "a child");
+        let v = &self.values()[k - 1].offset;
         assert_eq!((v.x.raw(), v.y.raw()), (d[0] as i32, d[1] as i32));
         v
     }
 }
 impl core::ops::IndexMut<usize> for ChildList {
     fn index_mut(&mut self, i: usize) -> &mut LayoutPoint {
-        let v = *self.get(i).expect("a child");
-        assert_eq!(run(&self.mem, &mut self.state, 14, i, 0, v, &mut []), 1);
-        self.dirty.set(Some(i));
-        &mut self.view.get_mut().unwrap()[i].offset
+        self.flush();
+        let mut d = [0; 2];
+        let reply = run(&self.mem, &mut self.state, 16, i, 0, ZERO, &mut d);
+        if reply >> 32 != 0 {
+            bounds(reply >> 32, &d);
+        }
+        let k = reply as u32 as usize;
+        self.values();
+        self.dirty.set(Some((i, k)));
+        &mut self.view.get_mut().unwrap()[k].offset
     }
 }
 
@@ -458,19 +516,20 @@ impl Chunk {
         (Rc::as_ptr(&self.mem) as usize, self.slot)
     }
     pub(crate) fn retain(&self, store: &crate::fragment::Store) -> bool {
-        la_lists_chunk(
-            &mut self.mem.borrow_mut(),
-            self.slot,
-            3,
-            Rc::as_ptr(store) as usize as u64,
-            &mut [],
-        )
+        let id = self.mem.identity(store);
+        la_lists_chunk(&mut self.mem.borrow_mut(), self.slot, 3, id, &mut [])
         .unwrap()
             != 0
     }
     pub(crate) fn release(&self) -> bool {
-        self.detached
-            || la_lists_chunk(&mut self.mem.borrow_mut(), self.slot, 1, 0, &mut []).unwrap() != 0
+        if self.detached {
+            return true;
+        }
+        let op = if cfg!(debug_assertions) { 4 } else { 1 };
+        match la_lists_chunk(&mut self.mem.borrow_mut(), self.slot, op, 0, &mut []).unwrap() {
+            2 => panic!("attempt to subtract with overflow"),
+            n => n != 0,
+        }
     }
 }
 impl core::ops::Deref for Chunk {
@@ -495,7 +554,12 @@ impl Released {
         la_lists_children_view(&self.mem.borrow(), &self.state, 0, 9, &mut []).unwrap() != 0
     }
     pub(crate) fn take_last_chunk(&mut self) -> Option<Rc<Chunk>> {
-        let p = u32::try_from(run(&self.mem, &mut self.state, 12, 0, 0, ZERO, &mut [])).unwrap();
+        let mut d = [0; 2];
+        let reply = run(&self.mem, &mut self.state, 12, 0, 0, ZERO, &mut d);
+        if reply >> 32 != 0 {
+            bounds(reply >> 32, &d);
+        }
+        let p = reply as u32;
         (p != 0).then(|| Chunk::new(&self.mem, p, true, false))
     }
     pub(crate) fn take_directory(mut self) -> Option<Vec<Rc<Chunk>>> {
@@ -505,8 +569,12 @@ impl Released {
             1 => None,
             2 => {
                 let mut pins = Vec::new();
-                while let Some(pin) = self.take_last_chunk() {
-                    pins.push(pin);
+                loop {
+                    let p = run(&self.mem, &mut self.state, 17, 0, 0, ZERO, &mut []) as u32;
+                    if p == 0 {
+                        break;
+                    }
+                    pins.push(Chunk::new(&self.mem, p, true, false));
                 }
                 pins.reverse();
                 Some(pins)

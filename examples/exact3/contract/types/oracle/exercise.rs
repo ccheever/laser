@@ -65,6 +65,25 @@ pub fn run() {
     sink.surfaces = Some(Default::default());
     sink.surface_arguments(1, span, vec![Ty::Number]);
     sink.surface_arguments(2, span, vec![Ty::String]);
+    sink.surface_arguments(5, span, vec![]);
+    sink.surface_arguments(5, span, vec![Ty::Bool]);
+    sink.surface_arguments(5, span, vec![]);
+    sink.surface_arguments(3, span, vec![]);
+    let args = vec![
+        Ty::Enum(vec!["one".into(), "é".into()]),
+        Ty::TaggedEnum("E".into()),
+        Ty::Id("User".into(), contract_syntax::IdCarrier::String),
+        Ty::Id("User".into(), contract_syntax::IdCarrier::Number),
+        Ty::Option(Box::new(Ty::List(Box::new(Ty::BoundedList(
+            Box::new(Ty::Record("R".into())),
+            u32::MAX,
+        ))))),
+        Ty::Action(None),
+        Ty::Action(Some(vec![])),
+        Ty::Action(Some(vec![Ty::Bool, Ty::Unknown, Ty::Unit])),
+    ];
+    sink.surface_arguments(4, span, args.clone());
+    sink.surface_arguments(4, span, args.clone());
     let types = ComponentTypes {
         surfaces: sink.surfaces.unwrap(),
         ..Default::default()
@@ -74,6 +93,10 @@ pub fn run() {
         types.surface_arguments(2, span),
         types == types.clone()
     );
+    assert_eq!(types.surface_arguments(4, span), Some(args.as_slice()));
+    assert_eq!(types.surface_arguments(3, span), Some(&[][..]));
+    assert_eq!(types.surface_arguments(5, span), None);
+    println!("{:?}", types.surfaces);
     let table = strings::Strings {
         base: "fr".into(),
         tables: [
@@ -139,4 +162,18 @@ pub fn run() {
     e.message = "expects `A`, given `B`".into();
     records::nominal(&mut e, &s, &file);
     println!("{}", e.message);
+}
+
+mod refinement_inputs {
+    include!("refinement_inputs.rs");
+}
+
+pub fn refinement_examples(path: &std::path::Path) {
+    let result = refinement_inputs::cases(path, |file| {
+        match crate::check_all(file, false, |_| false, None) {
+            Ok(v) => format!("ok {:?}", v.types.components),
+            Err(errors) => format!("refused {errors:?}"),
+        }
+    });
+    print!("{result}");
 }

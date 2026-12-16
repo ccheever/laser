@@ -1,0 +1,22 @@
+// Work and timer decisions happen before the settlement callback.
+// Timer sources may exist even on a session without data work.
+pub fn cp_session_prepare(selection: u32, data: bool, timers, questions: u64, mutations: bool) -> u32:
+	var tasks: u32=0
+	if (selection&CP_LINKS_TIMERS)!=0 and timers!=0: tasks=1
+	if data and (questions!=0 or mutations): tasks+=2
+	return tasks
+
+// A saved pane lookup borrows the live Turn. Ask once and only
+// when the preceding short-circuit operands did not settle it.
+// overwritten is 0 for unanswered, 1 for false and 2 for true.
+// Return 2 to ask the host, 1 to apply styles, 0 to skip.
+pub fn cp_session_styles(splits: u64, staged: bool, demands, bounds, saved: u64, overwritten: u32) -> u32:
+	if splits!=0: return 1
+	if not staged and demands==0:
+		if overwritten==0: return 2
+		if overwritten!=2: return 0
+	if bounds!=0 or saved!=0: return 1
+	return 0
+
+pub fn cp_session_effects(commands, updates: u64, live: bool) -> bool:
+	return commands!=0 or updates!=0 or live

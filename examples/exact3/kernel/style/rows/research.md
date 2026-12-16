@@ -1,0 +1,91 @@
+# Row observations
+
+[observed] A generator composed whitespace, lengths, keywords,
+slashes, nested expressions and large spans. It ran 1,000,152
+valid UTF-8 inputs per entry. A byte sweep also recorded 128
+invalid UTF-8 sequences before calling either string function.
+The shorthand comparison uses one to 47 bytes per window and
+the fixed replay cuts spans at two or three bytes. A private
+probe carries a token through offset 2^32. The exact 4,515
+mask iteration inputs in finite_tests also ran directly against
+K in the generated comparison. The two randomized checks of
+finite state and CSS output remain unmodified in the Rust suite.
+
+[observed] The first oracle build used a private IntrinsicSize
+constant and got E0624. The fixture now names the three public
+variants. Two initial K tests failed. Negative zero became
+negative hit slop zero instead of the positive zero selected by
+Rust. The comparison now admits only strictly positive slop.
+The other test assumed an undersized num_bytes call would copy
+a prefix. Its contract leaves the short output untouched and
+returns the required length. The test checks both facts.
+
+[observed] The first Wasm replay stopped at a Lean cutpoint
+in ks_rt_case with 342 of 673 sites approved. Moving the span
+loop to a separate helper and loading four mask words directly
+let the proof finish. A later integrated comparison differed
+only in the sign of the NaN from a line-height multiplication.
+The observer now canonicalizes arithmetic NaN results for
+comparison and retains every non-NaN bit pattern.
+
+[observed] On the version with streamed shorthand spans all
+1,697 reference records matched the integrated build. Each of
+21 skipped runtime bindings changed output or stopped the
+program. The constant family table also has a build-time
+binding, checked through the generated file digest. Its
+projection uses the style IDs in schema order. The original
+schema output remains separately compared byte for byte.
+
+[observed] An initial mutation changed the mask traversal's
+next start to id-1 and another to id+0. Both can repeat the
+same ID. The bounded traversal now tries at most 256 positions
+and still returns the full count on short output. The CSS
+threshold mutation at one billion is equivalent because the
+shortest decimal and integer spellings are identical there.
+
+[observed] The original unbounded mask traversal had two
+120-second timeouts and one equivalent endpoint change. With
+the counted loop the four final sweeps seeded 160 changes.
+158 were rejected and two were equivalent. Schema sc_next
+returns only a valid bit or u32::MAX, never 256. See the
+[sweep table](oracle/sweeps.tsv) and [equivalences](mutation-survivors.tsv).
+
+[observed] A targeted mutation replacing row 94 by 93 in the
+F32 allowlist survived the valid schema pairs. Row 94 already
+admits relative lengths and row 93 has another codec. An
+inconsistent tag probe now checks that 93 does not acquire
+the exception. A second fault swaps the actual rotate row
+with its predecessor. Both were rejected after the addition.
+
+[observed] The first full run reached the integrated library
+test build after rejecting all targeted mutations. It reported
+E0433 in css.rs at the unchanged test's relative::parse call.
+The adapter imported Unit alone and dropped the module name.
+Restoring the module import preserved the original test source.
+
+[observed] With the module import restored all 153 style and
+30 dependent tests passed. The regression observer then failed
+on line_height_pixel_strings_use_css_numbers_and_case_insensitive_units.
+It still required a direct ks_style_parse_pixel_length ABI
+crossing. ks_rows_line now calls that parser from K. The
+regression observer now requires the ks_rows_line crossing
+and requires the original test to fail when that crossing
+is skipped. The separate per-binding audit still requires
+ks_style_parse_pixel_length independently. A preliminary
+rerun of both regression checks and the binding audit
+refused all 273 skips.
+
+[observed] The rows group check on 335a4d45 compared
+39,808 fixed records and 142,001,064 generated inputs across entries.
+All 1682 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 97 seeded changes
+and distinguished all 273 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 5,775 approved and 2,573 residual
+sites. Wasm had 5,775 approved and 2,573 residual sites.
+
+[observed] The build without the Rust tree produced the same
+joined source, native archive and Wasm module byte for byte.
+The native archive measured 1,110,864 bytes and the Wasm
+module 1,113,677 bytes. The repository check passed 22 cap
+tests and 2,169 references across 328 documents.

@@ -41,7 +41,14 @@ def install():
             f.write('#[cfg(test)] #[allow(dead_code)] mod '+m+';\n')
     binding=(work/'webderives.rs').read_text()
     def observe(m):
-        return m[0]+'\n    if std::env::var_os("DERIVES_TRACE").is_some(){eprintln!("DERIVES_CALL {} '+m[1]+'",std::thread::current().name().unwrap_or("-"));}'
+        return m[0]+r"""
+    if std::env::var_os("DERIVES_TRACE").is_some(){
+        if std::env::var("DERIVES_SKIP").as_deref()==Ok("SYMBOL"){
+            eprintln!("DERIVES_BYPASS SYMBOL");
+            return Ok(Default::default());
+        }
+        eprintln!("DERIVES_CALL {} SYMBOL",std::thread::current().name().unwrap_or("-"));
+    }""".replace('SYMBOL',m[1])
     (work/'observed.rs').write_text(re.sub(r'(?m)^pub fn (web_\w+)\([^\n]+\{',observe,binding))
     subprocess.run(['rustc','--edition=2021','--crate-name','derives_k','--crate-type=rlib','-O',
                     '-L','native='+str(work),'-l','static=webderives',work/'observed.rs',
@@ -67,7 +74,22 @@ def install():
             program:vec![derives as u32,resources as u32,arms as u32,clean as u32],urls:vec![],''')
     visit=visit[:visit.index('struct Branch {')]+visit[visit.index('impl Graph {'):]
     visit=visit[:visit.index('    fn close(')]+'}\n'+(adapter/'graph.rs').read_text()+visit[visit.index('#[cfg(test)]'):]
-    visit=visit.replace('graph.close(&[secret]);','graph.close(&[secret])?;').replace('graph.close(&seeds);','graph.close(&seeds)?;')
+    original_excluded=visit.index('fn excluded(',visit.index("fn credential<'p>"))
+    visit=visit[:original_excluded]+visit[visit.index('#[path = "address_payloads.rs"]',original_excluded):]
+    visit=visit.replace('collections::{BTreeMap, BTreeSet}', 'collections::BTreeMap')
+    visit=visit.replace('let mut leaks = BTreeSet::new();','''let mut leaks=Vec::new();
+    let rows=sink_rows(&graph);
+    let mut order=vec![0;graph.sinks.len()];''')
+    visit=visit[:visit.index('        let marked = graph.close(&seeds);')]+'''        let marked=graph.close(&seeds)?.into_iter().map(u8::from).collect::<Vec<_>>();
+        let n=crate::derives_k::web_derives_sinks(&rows,&marked,&mut order).unwrap();
+        for &i in &order[..usize::try_from(n).unwrap()] {
+            leaks.push((site,graph.sinks[i as usize].0));
+        }
+    }
+    Ok(leaks)
+}
+
+'''+visit[visit.index('// A vertex names'):]
     (src/'visit_writes.rs').write_text(visit.replace('RegionKind, Stdlib, StrId','RegionKind, StrId'))
     derive=(original/'derive.rs').read_text()
     runtime=ast.literal_eval(next(l.split('=',1)[1] for l in Path('runtime.lsrk').read_text().splitlines() if l.startswith('const WEB_DERIVES_RUNTIME:')))
@@ -93,8 +115,14 @@ def run(name,package,*args,stock=False):
     home=root if stock else tree
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package,*args]
     print(name,*cmd,flush=True)
+    run_env = dict(env)
+    if name in ['focused','fixtures','dependent']:
+        run_env['DERIVES_TRACE']='1'
+        if name!='dependent':run_env['RUST_TEST_THREADS']='1'
+    if name=='stock-routes':
+        run_env['CARGO_TARGET_DIR']=str(Path(env['CARGO_TARGET_DIR'])/'control')
     with (work/(name+'.log')).open('w') as f:
-        r=subprocess.run(cmd,cwd=home,stdout=f,stderr=subprocess.STDOUT,env=dict(env,DERIVES_TRACE='1') if name in ['focused','fixtures','dependent'] else env)
+        r=subprocess.run(cmd,cwd=home,stdout=f,stderr=subprocess.STDOUT,env=run_env)
     output=(work/(name+'.log')).read_text()
     counts=re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',output)
     entry=dict(command=' '.join(cmd),exit=r.returncode,passed=sum(int(c[0]) for c in counts),failed=sum(int(c[1]) for c in counts),ignored=sum(int(c[2]) for c in counts))

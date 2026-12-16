@@ -1,23 +1,115 @@
-# Game 3D values, lights and effects
+# Game 3D port observations
 
 ## Scope
 
-The shared contract is a design for the whole crate. The implementation
-and test claims cover values, sun, clusters and parts of effects. The
-other owners can start from the checked layout and GROUPS.tsv. The
-mixed overlay does not establish coverage for the 94 other paths. The Rust implementation remains
-the shipping reference.
+The contract covers all 142 paths. The strongest evidence for each
+path is recorded in its group ledger, with the root ledger owning
+values. The combined check refreshes every landed group in isolation
+and records their receipt hashes before running one native overlay.
+[REPORT.md](REPORT.md) separates these runs from later isolated work.
+The Rust crate remains the shipping reference.
 
 The 91 fixed-integer records declare 502 fields. Their imported constructor
 and readback tests catch provider drift. The one schema is frozen by digest.
 Raw binary32 words retain negative zero and NaN payloads across typed calls.
-They also let a record travel between native modules. The read-only graph
-passes a constructed material to another file for a finish and on to a
-third for validation. It runs in all three native test arms and Wasm.
-The record-plus-output limitation in BLOCKERS.md still requires the joined
-unit for publication of byte buffers, generated ABI and private tests.
+They also let a record travel between native modules. The module graph constructs a material, applies a finish and validates
+it in another file. On 335a4d45 both material and override encoders
+also fill caller-owned buffers across that boundary. The graph checks
+a short buffer and an exact fit for each encoder. All 91 records can
+be edited by a sibling with a separate destination slice. Private
+provider declarations and the tests that reach them still share a unit.
 
-## Ownership and dependencies
+## What the integrated evidence establishes
+
+The combined release run covers the original 3D and sky programs
+and separately checks the terrain and foliage receivers. The device,
+renderer, game simulation and typed handles still belong to their
+providers. The adapter lends their inputs and executes the operations
+selected by K. The check compares all 16 shader expansions at six
+capacities apiece. The native early-return probes check that
+independent clients can detect a bypassed export. They do not prove
+every path through each export.
+
+The unfiltered development run on the same archive passed 354 tests,
+ignored 44 and failed only the registration program. The installed
+Bun predates the workspace requirement. The separately selected
+paused-owner case reaches K but also fails when run against the
+original Rust implementation, before the second draw. These two
+checks prevent a clean all-tests result. The original assertions and
+the runtime version check are intact.
+
+One limitation of the native palette timing case is that repeated
+composition can reproduce its warm-up matrices exactly even if the
+repeat is skipped. The Wasm oracle now poisons the two output rows
+in a separate test copy and requires both to be recomputed. Another
+case rescales one inverse bind, so choosing the world matrix when
+the checksum asks for the palette is observable. The ordinary
+entry runs against the unmodified crowd matrices separately.
+
+## Three shared operations
+
+The audit reopened eight source files. Their earlier receipts exercised
+the rendering paths but left counter updates and a playback lookup
+in Rust. The [ledger](SEAMS.tsv) counts 4,266 distinct lines. The
+1,583 lines in the playback entry also occur in the animation entry.
+No other crate owns these three records. [EXPORTS.md](EXPORTS.md)
+gives their stable field order, call signatures and preconditions.
+
+A catalogue and its in-progress pass each hold a G3ModelWork.
+A stand-in may issue several commands, so the producer returns its
+actual count and the draw pass charges it once. G3MotionBook embeds
+the original animation readout. Clearing that readout preserves the
+two live sizes. The pending count is a gauge. A new sync replaces
+it even if no item was queued.
+
+For playback, the adapter lends two buffers and the G3PlayingSlots
+header. K edits the sorted prefixes, checks the returned lengths
+against both capacities and publishes them together. The socket
+callbacks search the published prefix. A stale key in a spare row
+must stay invisible. The slot and scope lookups have different
+strides and share the lower-bound operation.
+
+The original stand-in and socket tests run normally first. The
+[adapter check](oracle/seams.py) then suppresses one call at a time.
+An edit reports success with untouched memory. A constructor returns
+a poisoned first field. Eight substitutions reach comparisons of the
+published work or child set. The bad slot constructor instead violates
+the adapter's prefix check before a buffer loan. The native ABI check
+also calls the motion constructor and lower bound directly. The Wasm
+callers check invalid arguments and guard the output on failure.
+These are separate checks of the same operations.
+
+## Independent mutation checks across the crate
+
+The directed edits in the receipts and the independent kmutate
+samples answer different questions. The former target a particular
+decision and run alongside the full replay. The latter edit one
+expression in a copy and invoke the group's Wasm replay. Of the 80
+implementation files outside the frozen schema, 79 supplied candidate
+expressions. The other
+file, [sun/templates.lsrk](sun/templates.lsrk), contains only shader
+bytes. Its unchanged replay passed and kmutate reported zero candidates.
+The independent runs span compiler updates. Unchanged inputs retain
+their prior sweep as specified in the compiler notes.
+
+The group mutation-survivors.tsv files and the [values ledger](mutation-survivors.tsv)
+together with the [shared ledger](shared/mutation-survivors.tsv)
+record 83 explanations for equivalent edits. The shared search still
+finds the first qualifying key if its pivot uses a third of the
+interval. Every branch strictly shrinks the search space. A different
+edit let a saturated scope count advance. An explicit replay now checks
+both the refusal and the two unchanged buffers.
+
+Sampling also found missed distinctions. A caller could supply a
+complete camera and a short light row, or the converse. A fixture that truncated both did
+not distinguish the two guards. The revised atlas replay tests each
+truncation separately and checks that the allocation count stays
+unchanged. Of 26 positions revisited in atlas, sky and models, that
+guard was the last to need a new case. The [run log](REPORT.md)
+records the original miss and the failing assertion after the repair.
+The samples do not establish exhaustive coverage.
+
+## Value ownership and dependencies
 
 Each operation here is value-oriented. K owns defaults, field selection,
 arithmetic, validation, packed layout, UTF-8 refusal, write capacity and
@@ -35,20 +127,20 @@ and the Override Data derive. K supplies ordered names, IDs, field numbers,
 widths and values. The adapter projects the returned schema onto the
 shared Rust traits. Game data still supplies generic cursor planning for
 a save with different fields and step for its skipped values. The wire
-comparison tests that dependency explicitly. Rust still provides the
-remaining 11 groups, core look registration machinery, typed carriers and the
-renderer. The replay and the integration cover different boundaries.
+comparison tests that dependency explicitly. In the joined run, Rust provides core look registration, typed
+carriers, the renderer and the external device callbacks. The other
+twelve groups supply their own K exports and adapters. The replay and the integration cover different boundaries.
 
-The manifest in vendor/sources.sha256 pins unchanged copies. Providers
+The manifest in vendor/sources.sha256 pins 350 unchanged copies. Providers
 are game asset, clips and its indexed module, core, render-core and GPU
 device, with the required files of game math, game data and base snapshot
-006. The build selects the original base UTF-8 functions, game data FNV,
+007. The build selects the original base UTF-8 functions, game data FNV,
 reader and writer primitives and the game math dot product. Their bodies
 are not reimplemented. No local substitute or platform transcendental
 function is used. The origin merge refreshed the available core modules.
 The joined library also links the math functions reached by the sun group.
 
-## Differential
+## Values differential
 
 The oracle links the pinned release library and includes its private
 shader and encode modules by path. It extracts the Rust inputs from
@@ -86,7 +178,7 @@ six capacities per shader across 16 source files. These tests add no
 credit for rendering, GPU device code, or the shader programs themselves.
 See REPORT.md for the development profile and command failures.
 
-## Mutations
+## Values mutations
 
 The differential refuses 21 directed mutants using the three-arm test
 command. The independent seed-1 kmutate runs use the Wasm replay of
@@ -126,6 +218,29 @@ also showed a slowdown, with equal 2 MiB peaks. Machine contention is
 large. The measurement covers shader preparation alone. It establishes
 neither parity nor a whole-frame cost.
 
+
+### Joined library on compiler 335a4d45
+
+Each row uses eleven alternating pairs after two warmups on the shared
+arm64 host. Times are sample medians in milliseconds. Change is the
+median of the eleven paired percentage changes. Peak RSS is in bytes
+for the complete process. The input label links to the original samples.
+
+| Input | Rust ms | K ms | Paired change | Rust RSS | K RSS | Rust repeat change |
+|---|---:|---:|---:|---:|---:|---:|
+| [256 shader preparations](oracle/bench.json) | 2.917 | 14.408 | +385.2% | 2,113,536 | 2,113,536 | +5.2% |
+| [Three high-quality cascades](sun/oracle/bench.json) | 1.089 | 1.511 | +45.9% | 2,097,152 | 2,097,152 | +0.3% |
+| [144,384 point and spot samples](clusters/oracle/bench.json) | 1.090 | 1.722 | +56.5% | 2,129,920 | 2,129,920 | +1.5% |
+| [96 boulders](geometry/oracle/bench.json) | 2.272 | 1.587 | -29.0% | 2,637,824 | 2,228,224 | -6.7% |
+
+The largest regression here is shader preparation. The K path takes
+a median 14.408 ms per 256 preparations. The three numerical workloads
+move in different directions. The boulder generator was faster and
+used 409,600 fewer peak resident bytes in this run. The other three
+workloads had equal process peaks. The Rust repeat changed by as much
+as 6.7% and concurrent builds shared this machine. These samples do
+not isolate individual instructions or predict frame time. Earlier
+measurements below refer to the named compiler revisions.
 
 ## Native readers and adapter failures
 
@@ -275,7 +390,7 @@ producer sync, registration and shader insertion in the Rust overlay.
 
 The next glow slice moves the owner bank and shader splice into K.
 One early Wasm join gave `[LSR0102] unknown K function base_find`.
-The provider list now includes base/006/text.lsrk, which also supplies
+The provider list now includes base/007/text.lsrk, which also supplies
 ordered byte comparison. Core's gc_looks_deadline distinguishes an
 exact maximum tick from overflow. A separate Rust observer uses the
 pinned private methods, replacing the change iterator with one supplied
@@ -294,7 +409,7 @@ remains with the models group. The source methods supply selection,
 forgetting and maximum semantics. For splices, the stock text function
 receives a supplied payload index and small kept snippets containing
 each replacement anchor. End-to-end renderer checks use the real shaders.
-The K port uses gd_decimal with the unchanged base 006 number provider.
+The K port uses gd_decimal with the unchanged base 007 number provider.
 
 The Rust FFI can present GrowTrack::new and end_tick at runtime. Neither
 is const-evaluable through an external function. The K interface is
@@ -454,3 +569,131 @@ node is index 2. The search retains the first exact byte match and
 distinguishes a pending model, a rigid arrival and an absent name.
 Reversing every winding class preserves the comparison of two classes.
 A direct parity test was needed to detect that change independently.
+
+## Pipeline and placement agreement
+
+A model registers opaque and cutout variants before the blended range.
+Changing the order preserves the pipeline count while assigning a wrong
+slot to subsequent draws. The differential records the pipeline entry,
+class, flags, geometry role and the six lookup offsets separately.
+The socket stand adds six depth slots per sunlight mode. The last two
+use the fourth depth kind even though the colour slots are blended.
+
+A draw carries a 32-bit upper sort word. Its interval has zero low bits
+at the start and spans exactly 2^32 keys. The model index in stand
+keys occupies bits 40 through 55. In resident keys the 24 bits above
+the low word identify a global part. The same class bit can have a
+different meaning on a solid stand and on a resident model. The draw
+observer therefore records the two original loops independently,
+including the local atlas rule in the moving path.
+
+Bounding boxes require the depth of the projected centre. The socket
+geometry fallback instead averages projected vertex depths. Keeping
+these two reductions separate lets both paths use the same render-core
+view projection and the provider's matrix multiplication. The pose
+case preserves the math provider's quaternion order. The 48 box
+comparisons cover reflected scale, shear, orthographic projection,
+perspective, placeholder extent and geometry behind the camera.
+
+## Lighting state and publication
+
+A cloud or bounce change can replace a global owner. Removal only
+clears a matching owner. A view with no global change leaves the
+previous payload intact. A cloud axis at the normalisation threshold
+takes the fallback direction, so the threshold test needs a vector
+orthogonal to that fallback. Cloud shader text and the slot insertion
+are checked separately from the 48-byte payload.
+
+The EIBL reader checks its 128-byte header before reading the image.
+A width divisible by 32 gives an exact three-quarter height. The
+largest legal image fits in a 32-bit byte count. K retains a borrowed
+image span and writes the 27 irradiance coefficients into caller
+storage only after validation. The slot request pairs binding 13 for
+the lighting payload with binding 15 for the texture. The preset row
+keeps exposure separate from the sun, fill, environment and optional
+atmosphere submissions. All five rows compare the raw words with Rust.
+
+## Local atlas ordering and cache lifetime
+
+The local shadow opt-in is keyed by scope and owner, separately from
+the existing lamp and spot components. A sorted bank puts part zero
+before the two reserved light parts. A linear pass can then mark both
+lights while still admitting an unmarked lamp with a short range.
+The token in each row selects a retained core owner. K orders instance
+keys by their bytes, including the shorter prefix case. On retirement
+the caller releases the handles no longer selected by K.
+
+The shadow camera uses the interpolated pose or a resolved socket.
+An unresolved binding withholds the light. A socket's forward and up
+axes come from transformed points with the translation removed. Taking
+two cross products re-orthogonalises the frame before fitting a spot.
+
+There are two different orders in the output. Depth allocation visits
+quantised squared distances and breaks equal distances by complete key.
+A six-face request which cannot fit consumes no slots, so a later spot
+can still use the space. The cluster lookup then needs assignments in
+key order. Each tile combines 16 reverse-Z matrix words, four UV words
+and four parameters. Freshness is per view. In the 24-scene observer
+the second identical frame writes nothing and a fresh frame republishes
+the same bytes. The observed Rust functions are the original fit,
+projection, tile writer and frame hook with recording destinations.
+
+## Producer decisions and witness coverage
+
+The producer splits registration, update and submission into explicit
+commands. The typed renderer owns each returned handle, including its
+generation. K orders hook calls and chooses whether to allocate, update,
+reuse or retire a handle. Comparing only a payload index would lose the
+generation when a renderer reuses a slot. The diagnostic ownership scan
+therefore borrows identity comparisons from the handle owner. Its
+reported work stops at the first match. The normal path reads the
+ownership bit in the existing record.
+
+There are two geometry orders. Solid placement follows the interpolated
+pose. The sign of the current scale chooses winding when the two ticks
+differ in handedness. Reversing the second index run once at registration
+lets each batch select the winding with an offset. The replay checks a
+crossing, two negative axes, both sides of the depth cutout threshold
+and the fault that switches the complete pose.
+
+The public light classes do not expose the producer's private slot layout.
+The harvest executable compiles the original packing and classification
+bodies against the pinned public types. For each light mask it compares
+all 128 bytes, including unused slots. The separate numerical checks
+compare both direct terms and both fitted coefficients using binary64.
+The Rust integrator supplies the quadrature and the shader remains WGSL.
+The K arithmetic can therefore be checked independently of rasterization
+and of the test runner's ability to create a device.
+
+### Retained producer storage
+
+The first adapter kept the Rust shape and material objects alongside
+K's allocation decisions. That retained a second representation until
+registration. The current version asks K for three lengths, lends those
+buffers back, and drops the incoming values after K stores them. Only
+the renderer handles, typed callbacks and shape descriptors need host
+objects. K encodes the exact vertex stride, offsets each admitted index
+run, and writes and reads all 26 material fields. A second-mesh test
+checks untouched earlier bytes. Overflow tests distinguish checked
+diagnostic counters from release wrapping. A build helper materializes
+only the public part constants for Rust's constant expressions.
+
+### Measuring the numerical tests
+
+Seven of the cases selected by the producer runner implement private
+numerical checks without calling any production function. A native
+trace alone would say nothing about those inputs. The additional
+client reuses both grids from the original glossy tests, compares the
+pair of binary64 values at each point and substitutes K's direct terms
+inside the same quadrature callback for the energy tests. The numerical
+client exercises 6,520 pairs and 288 energy totals. It checks equality
+before any visual tolerance is applied. Shader execution and camera
+sampling remain separate tests.
+
+A second distinction matters for frame transport. The mixed renderer
+produces the scene and the external device codec serializes a frame.
+The K device path checks that encoding and the producer writes the
+header, lengths and payloads. The comparison uses the original Rust
+framing loop over freshly built scenes. The three modes exercise 14
+frames and 789,092 bytes in total. The same client executable runs
+the setup example and the cluster loss inputs through native K.

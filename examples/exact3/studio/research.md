@@ -121,7 +121,7 @@ dependency boundary. It does not establish full JSON compatibility.
 
 [observed] Skipping each of new, call, the worker and drop was detected.
 All 26 implementation faults and four canvas predicate mutations were
-rejected. The first automated sweep is preserved in oracle/initial-kmutate.tsv,
+rejected. The file oracle/initial-kmutate.tsv records the first sweep
 including its miss. These results concern the implementation and the
 observed protocols. Host allocation failure, another operating system,
 the full Contract compiler, byte loans beyond u32 and hostile sequences
@@ -162,7 +162,7 @@ pairs of 20,000 calls, the medians were 6.87 microseconds per Rust
 call and 12.09 per K call. The median paired K/Rust ratio was 2.26.
 The second Rust control took 6.33 microseconds per call at the median.
 The process high-water mark was 4,160 KiB for the two implementations
-together. Raw samples are in oracle/bench.csv.
+together. The initial samples are in oracle/initial-bench.csv.
 
 [inferred] The loaded host limits the comparison. Even the second Rust
 run divided by the first ranged from 0.49 to 2.82. The K implementation
@@ -218,8 +218,53 @@ no timeouts. It exhausted select (10) and dependency (5) and tried 40
 each in board, schedule, worker and text. The first board and schedule
 runs spanned a compiler change and were repeated in the Git archive.
 The other four used a detached copy with the same implementation,
-joiner, order and replay vectors. The command runs the joined program
-in the mutated copy. [The final rows](oracle/kmutate.tsv) record the
+joiner, order and replay vectors. The final Update 5 sweep repeated all six in the
+Git archive. Every sampled change and disposition matched the previous
+sweep. The command runs the joined program in the mutated copy. [The final rows](oracle/kmutate.tsv) record the
 actual changes. The original 12-per-file sample and its retest remain
 separate historical data. Undetected faults outside the sample remain
 possible.
+
+## Archived run
+
+[observed] I extracted `git archive HEAD` at 6d8ef4959 into scratch
+and ran the unedited check there with LANE and LANE_ROOT unset.
+The before and after inventories of 92 paths under Studio agreed on
+SHA-256 and file modes. The source archive was new. The Cargo target
+and Laser cache were reused. The K build also ran with RUST_TREE
+unset and a separate target. The host was macOS-27.2.1-arm64-arm-64bit.
+The full run used rustc 1.100.1 (20ddd0171 2026-11-25) and K 91ed8193.
+Lean approved 560 of 927 sites. The other 367 retain run-time checks.
+
+[observed] All 145 operations in 26 scripts matched Rust along
+with their ordered effects. The scripts exercised all seven Board
+operations and shutdown. All 7 bypasses were detected. The manifest
+generator matched Rust on 1,000,000 projections with 569,059 selected
+paths. Of 1,000,000 generated revision inputs, 265,685 were canonical.
+All results agreed. The revision oracle checks lowercase spelling
+and the Rust radix parser. These samples do not cover arbitrary JSON
+documents or every size of input.
+
+[observed] Each of optimized native, sanitizer, Pilot and release Wasm
+passed 128 scripted and private checks plus 65 saved integration checks.
+Wasm also exercised a 54-step lifecycle. The seeded checks rejected
+34 implementation edits and 4 canvas edits. Both builds passed all
+9 board tests without a filter. Rust recorded 98 operations and the
+adapter recorded 98. The 49 synchronous calls agreed byte for byte.
+The adapter made 2,735 logged calls. The server passed 5 tests
+with 7 logged calls. Its 7 canvas tests made none. The combined
+trace supplied 1,034 distinct transitions to 65 fresh tests per
+Laser arm. The checked-in evidence is the runner output from this run.
+
+[observed] Two earlier archive attempts on the previous compiler
+failed with a 15-second browser context timeout. The first affected
+the adapter. The second affected both builds. A standalone probe
+also hit the timeout without any Studio code. Neither the timeout
+nor the assertions changed. The browser remains a load-sensitive
+prerequisite. I did not run a Linux host.
+
+[observed] The new [live-bound benchmark](oracle/bench.csv) measured
+7.99 microseconds per Rust call, 17.23 per K call and 8.31 for the second
+Rust control at the median. The median paired K/Rust ratio was
+2.02. The second Rust timing divided by the first ranged from
+0.34 to 1.54. The shared process peaked at 4,064 KiB.

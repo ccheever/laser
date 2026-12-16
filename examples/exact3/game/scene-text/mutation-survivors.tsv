@@ -11,3 +11,18 @@ development.lsrk	48	< -> <=	The quoted text includes both quote marks even for a
 value.lsrk	87	> -> >=	Only a digit reaches this condition. At the decimal point the loop continues above it, and without a point dot equals the input length.
 command.lsrk	42	flag!=4 -> false	At the end of the argument list only flags 1 through 4 reach this branch. For 1 through 3 duplicate rejection ensures an empty slot and the final seen-bit check rejects it. Flag 4 already falls through.
 scene.lsrk	113	> -> >=	The preceding continue handles equality with the missing-target sentinel 0xffffffff.
+near.lsrk	120	< -> <=	Decimal padding starts after "one of " and ", and " and emits at least one digit. The end is positive or a negative error.
+bake.lsrk	103	>= -> >	An equal index fits u32 unchanged and the following child>=f.shape check returns the same status 2 before any lookup or write.
+resident.lsrk	76	< -> <=	With six bytes left, a control escape needs all six. The closing quote cannot fit. Both versions return -1 and the adapter discards the short buffer.
+lib.lsrk	4	< -> <=	base_padded emits at least one digit (including for zero), so a successful end offset is positive. A failure is negative.
+lex.lsrk	140	< -> <=	A scalar uses one to four bytes and base_encode_scalar returns the past offset or a negative error. It cannot return zero.
+lib.lsrk	3	upper false -> true	The decimal formatter has no letters. Only the hexadecimal form inspects the case flag.
+resident.lsrk	81	upper false -> true	The high nibble of a byte below 32 is 0 or 1, which has identical upper and lower hexadecimal forms.
+index.lsrk	15	< -> <=	The enclosing comparison excluded equal strings before comparing the sign.
+index.lsrk	16	< -> <=	Major keys differ on this branch.
+index.lsrk	17	< -> <=	Minor keys differ on this branch.
+index.lsrk	22	< -> <=	The private sift receives half-1-j below n or zero below a positive end. Relaxing its precondition admits no additional caller input.
+bake.lsrk	123	> -> >=	At equality adding four fills u64. The current record still has a positive child size to add, so the next guard returns the same overflow code before writing a memo.
+bake.lsrk	158	false -> true	The initial equality checks give rank and IDs identical lengths. Insufficient permutation storage is base_sort64's only false return.
+resident.lsrk	251	< -> <=	A successful digest ends after a nonempty prefix and 16 digits. The only failure is negative.
+inspect.lsrk	69	upper false -> true	The mutated argument selects uppercase digits. The decimal index with hex disabled contains no letters.

@@ -1,0 +1,69 @@
+// Publish four transient columns as one retained table. Each entry
+// stores a mask, a byte length and the unmodified UTF-8 resource name.
+// Bits in order: placeholder, store reader, entropy, pending.
+fn cli_catalog_mask(s: Slice[u8]) -> u32:
+	requires s.len>=4
+	var mask: u32=0
+	for i in 0..<4:
+		if s[i]>1: return PA_FULL
+		mask=mask|(as_u32(s[i])<<i)
+	return mask
+
+@export_abi
+pub fn cli_bake_catalog(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<5 or s[0]>3: return -2
+	let op=s[0]
+	let count=s.read_u32_le(1)
+	var at: u32=5
+	var p: u32=0
+	if op==0:
+		p=pa_word(edit d:, p:, v: count)
+		if p==PA_FULL: return -1
+	var first=PA_FULL
+	var flags: u32=0
+	var start: u32=5
+	var size: u32=0
+	if op==2:
+		if s.len-at<4: return -2
+		size=s.read_u32_le(at)
+		start=at+4
+		if size>s.len-start: return -2
+		if base_validate(s.tail(start).take(size))!=as_u64(size): return -2
+		at=start+size
+	for i in 0..<count:
+		if s.len-at<5: return -2
+		var mask=as_u32(s[at])
+		if op==0:
+			mask=cli_catalog_mask(s.tail(at))
+			at+=4
+			if s.len-at<4: return -2
+		else: at+=1
+		if mask>15: return -2
+		let len=s.read_u32_le(at)
+		at+=4
+		if len>s.len-at: return -2
+		let name=s.tail(at).take(len)
+		if base_validate(name)!=as_u64(len): return -2
+		if op==0:
+			p=pa_byte(edit d:, p:, v: mask)
+			p=pa_word(edit d:, p:, v: len)
+			p=pa_add(edit d:, p:, s: name)
+		else if op==1:
+			if (mask&8)!=0: p=pa_word(edit d:, p:, v: i)
+		else if op==2:
+			if first==PA_FULL and size==len and s.eq_at(start,name):
+				first=i
+				flags=mask
+		else:
+			p=pa_byte(edit d:, p:, v: mask&1)
+		if p==PA_FULL: return -1
+		at+=len
+	if at!=s.len: return -2
+	if first!=PA_FULL:
+		if d.len<7: return -1
+		p=pa_word(edit d:, p: 0, v: first)
+		for j in 0..<3:
+			d[p]=as_u8((flags>>j)&1)
+			p+=1
+	return as_i64(p)

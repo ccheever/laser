@@ -1,5 +1,6 @@
 """Run from check.sh. All compiler output stays in scratch."""
 import csv
+import fcntl
 import hashlib
 import json
 import os
@@ -61,6 +62,16 @@ archives={}
 search_dirs=set()
 
 def build_reference():
+    # Cargo releases its target lock before the JSON consumer opens
+    # the published archives. Another check can relink them in between.
+    # Serialize publication and take private copies for this invocation.
+    with (target.parent/"contract-types-reference.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        collect_reference()
+
+def collect_reference():
+    destination=work/"stock-archives"
+    destination.mkdir(exist_ok=True)
     # Use only the artifacts Cargo selected for this invocation. Previous
     # compiler versions and profiles may coexist in the target directory.
     result=run("cargo","build","--release","--offline","--locked","--message-format=json",
@@ -78,7 +89,9 @@ def build_reference():
                 search_dirs.add(path.parent)
             if name in required and path.suffix==".rlib":
                 assert path.is_file() and name not in archives,(name,path)
-                archives[name]=path
+                private=destination/path.name
+                shutil.copyfile(path,private)
+                archives[name]=private
     assert set(archives)==required,required-set(archives)
 
 def external(name):
@@ -123,7 +136,7 @@ def step(name):
     return stage
 
 def stage_sources():
-    for p in [Path("shared.lsrk"),*sorted(Path("vendor/base").glob("*.lsrk")),*sorted(Path("lead").glob("*.lsrk"))]:
+    for p in [Path("shared.lsrk"),*assembly.production("shared"),*sorted(Path("vendor/base").glob("*.lsrk")),*sorted(Path("lead").glob("*.lsrk"))]:
         (work/p.name).write_text(pieces.source(p))
     (work/"abi").mkdir()
 
@@ -139,12 +152,32 @@ def build_only():
     build_native()
     assembly.join(sys.modules[__name__])
 
-def check():
+def check(joined_only=False):
     ctx=sys.modules[__name__]
     report["inventory"]={p:sha(Path(p)) for p in ("inventory.tsv","GROUPS.tsv","coverage.csv")}
-    assembly.group_checks(ctx)
     assembly.join(ctx)
     assembly.replay_joined(ctx)
+    runner=root/"oracle/surface.js"
+    trace=root/"oracle/diagnostics.tsv"
+    direct=json.loads(run("node",runner,"ct.wasm",trace))
+    assert direct["visits"]==27 and direct["sites"]==22 and direct["answers"]==337
+    report["joined_surface"]={**direct,"runner":sha(runner),"trace":sha(trace)}
+    print("Joined Wasm surface visits",direct["visits"],"answers",direct["answers"])
+    for test in sorted(Path("shared").glob("test_*.lsrk")):
+        checks=step(test.stem)
+        checks["sha256"]=sha(test)
+        path=root/test
+        native=json.loads(run(laser,"test",path,"--json"))
+        assert native["ok"] and native["passed"]>0
+        assert set(native["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+        checks.update(arms=native["arms"],passed=native["passed"])
+        checks["native"]=verify(path)
+        checks["wasm32"]=verify(path,"--target=wasm32")
+        run(laser,"build",path,"--lean","--release","--target=wasm32","-o",test.stem+".wasm")
+        assert int(run("node",root/"oracle/wasm.js",test.stem+".wasm"))==native["passed"]
+        print(test.stem,"both targets",native["passed"])
+    import type_faults
+    type_faults.check(ctx)
     probe=step("schema_imports")
     probe.update(schema.probe(ctx))
     print("Native sibling imports",probe["records"],"records",probe["fields"],"fields")
@@ -152,6 +185,14 @@ def check():
     report["rustc_version"]=run("rustc","--version",cwd=rust).strip()
     assert report["rustc_version"].startswith("rustc 1.100.1 "),report["rustc_version"]
     build_reference()
+    if joined_only:
+        import combined
+        report["entry"]="./check.sh joined"
+        combined.check(ctx)
+        assert sha(Path(laser))==report["compiler_sha256"]
+        if pin_file.is_file(): assert pin_file.read_text().strip()==pin
+        (work/"joined-evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        return
     stage_sources()
     r = step("rung2")
     test = (src/"url.rs").read_text().split("    #[test]\n")[1].rsplit("}",1)[0]
@@ -206,8 +247,8 @@ def check():
     joined += re.sub(r"(?m)^from .*\n","",code)+"\n"+tests
     (work/"wasm.lsrk").write_text(joined)
     w.update(verify("wasm.lsrk","--target=wasm32"))
-    run(laser,"build","wasm.lsrk","--lean","--release","--target=wasm32","-o","ct.wasm")
-    w["passed"]=int(run("node",root/"oracle/wasm.js","ct.wasm"))
+    run(laser,"build","wasm.lsrk","--lean","--release","--target=wasm32","-o","url.wasm")
+    w["passed"]=int(run("node",root/"oracle/wasm.js","url.wasm"))
     assert w["passed"]==verdict["passed"]
     print("Wasm",w["passed"])
     assert Path("oracle/url.tsv").read_text()==vectors
@@ -232,6 +273,12 @@ def check():
         integrate(run,rust,root,work,integration)
     with patch.dict(os.environ):
         combined.check(ctx)
+    # Catch joined regressions early. Each landed group still rebuilds
+    # from source in an independent tree before evidence is published.
+    with patch.dict(os.environ):
+        os.environ.pop("CT_CASE",None)
+        os.environ.pop("CT_ORIGIN",None)
+        assembly.group_checks(ctx)
     inputs = [src/f for f in ["url.rs","frame.rs","frames.rs","lib.rs","scope_tests.rs"]]
     inputs.extend(src/(m+".rs") for m in EXTRA)
     inputs.append(rust/"contract/lower/src/fetches.rs")
@@ -278,7 +325,7 @@ def bench():
     ph_check.bench(sys.modules[__name__])
     integrated_bench()
 
-def integrated_bench(joined=False):
+def integrated_bench(joined=False,only=None):
     link=["--extern",f"ct_ffi={work}/libct_ffi.rlib"]
     if joined:
         import combined
@@ -302,12 +349,18 @@ def integrated_bench(joined=False):
         *link,"-o",lib,cwd=rust)
     args=["-Ldependency="+str(work),"--extern",f"adapted_types={lib}",*linked[:2]]
     compile_rust("checker",*args)
+    if joined:
+        outputs=run("./checker",rust/"contract/cli/tests/vnext/llp1223_002.rs").splitlines()
+        print("Refinement API",outputs.count("ok"),"accepted",outputs.count("refused"),"refused")
     summarize("joined-checker-actions-32" if joined else "checker-actions-32",run("./checker"),64)
     compile_rust("checker",*args,"--cfg","trace")
     print(run("./checker"),end="")
     if not joined:
         rec_check.bench(sys.modules[__name__],args)
         return
+    if only:
+        shutil.copy(root/"oracle/meter.rs",work)
+        return joined_probe(only,lib,args)
     shutil.copy(root/"collections/oracle/bench.rs",work/"collections_probe.rs")
     shutil.copy(root/"oracle/meter.rs",work)
     for trace in (False,True):
@@ -358,6 +411,31 @@ def integrated_bench(joined=False):
             if trace:print(out,end="")
             else:summarize("joined-"+mode,out,64)
 
+    shutil.copy(root/"components/oracle/bench.rs",work/"components_probe.rs")
+    for trace in (False,True):
+        run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",work/"components_probe.rs",
+            *dependencies(),"--extern",external("contract_types"),"--extern",f"adapted={lib}",
+            "--cfg","joined",*args,*(["--cfg","trace"] if trace else []),"-o",work/"components_probe",cwd=rust)
+        for mode in ("checker-components",):
+            out=run("./components_probe",mode)
+            if trace:print(out,end="")
+            else:summarize("joined-"+mode,out,64)
+
+    joined_probe("facts",lib,args)
+    joined_probe("holes",lib,args)
+
+def joined_probe(group,lib,args):
+    name=group+"_probe"
+    mode="checker-"+group
+    shutil.copy(root/group/"oracle/bench.rs",work/(name+".rs"))
+    for trace in (False,True):
+        run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",work/(name+".rs"),
+            *dependencies(),"--extern",external("contract_types"),"--extern",f"adapted={lib}",
+            "--cfg","joined",*args,*(["--cfg","trace"] if trace else []),"-o",work/name,cwd=rust)
+        out=run("./"+name,mode)
+        if trace:print(out,end="")
+        else:summarize("joined-"+mode,out,64)
+
 def summarize(name,samples,count=65536):
     from random import Random
     from statistics import median
@@ -376,5 +454,7 @@ if __name__=="__main__":
     elif not os.environ.get("RUST_TREE"): raise SystemExit("set RUST_TREE for differential and integrated tests")
     elif sys.argv[1:]==["bench"]: bench()
     elif sys.argv[1:]==["bench-joined"]: integrated_bench(True)
+    elif sys.argv[1:] in (["bench-joined","facts"],["bench-joined","holes"]): integrated_bench(True,sys.argv[2])
+    elif sys.argv[1:]==["joined"]: check(joined_only=True)
     elif len(sys.argv)==1: check()
-    else: raise SystemExit("usage: ./check.sh [bench|bench-joined|build]")
+    else: raise SystemExit("usage: ./check.sh [joined|bench|bench-joined [facts|holes]|build]")

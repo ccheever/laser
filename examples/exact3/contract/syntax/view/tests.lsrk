@@ -2,3 +2,15 @@ pub fn test_cs_view_fallback() -> bool:
   var a: FixedArray[u32, 11]=fixed_new()
   a[0]=CS_T_DEDENT
   return cs_view_end(tokens: a.as_slice(), pos: 0)==CS_NONE and cs_view_end(tokens: a.as_slice(), pos: 1)==CS_NONE and cs_view_end(tokens: a.as_slice(), pos: 2)==CS_NONE
+
+// Rust's record_extent can select token 0, and a cursor may sit at the
+// token count but not one past it. Eleven tokens: an identifier, then layout.
+pub fn test_cs_view_first_token() -> bool:
+  var a: FixedArray[u32, 121]=fixed_new()
+  for i in 1..<11: a[i*11]=CS_T_NEWLINE
+  a[110]=CS_T_EOF
+  if cs_view_end(tokens: a.as_slice(), pos: 0)!=CS_NONE: return false
+  if cs_view_end(tokens: a.as_slice(), pos: 1)!=0: return false
+  if cs_view_end(tokens: a.as_slice(), pos: 2)!=0: return false
+  if cs_view_end(tokens: a.as_slice(), pos: 11)!=0: return false
+  return cs_view_end(tokens: a.as_slice(), pos: 12)==CS_NONE

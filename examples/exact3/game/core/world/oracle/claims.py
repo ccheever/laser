@@ -169,7 +169,7 @@ if 'stage_frames' in proof['2']:
 if 'scratch_edges' in proof['2']:
     changes['tests/scratch_boundaries.rs'] = ('oracle/scratch_edges/replay.lsrk oracle/scratch_edges/frame.lsrk oracle/scratch_restore/schema.lsrk',
         'K executes the two edit and rebuild rounds, load, restore, clear retries and poison transitions. The Rust host unwinds and invokes arbitrary typed callbacks.')
-if proof['2'].get('missing_reasons') == 10 and 'gc_world_missing' in proof['3']['adapter_bypasses_refused']:
+if proof['2'].get('missing_reasons') in (10,14) and 'gc_world_missing' in proof['3']['adapter_bypasses_refused']:
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths + ' missing.lsrk require.lsrk',
         notes + ' K formats missing component diagnostics and replays required Transform reads and writes.')
@@ -178,10 +178,79 @@ if proof['2'].get('pending_breaks', {}).get('rows') == 103:
         paths, notes = changes[source]
         changes[source] = (paths + ' pending_breaks.lsrk',
             notes + ' K owns the pending pose break queue through the hierarchy drain.')
+if proof['2'].get('break_pages', {}).get('rows') == 1032 and 'gc_pending_break_span' in proof['3']['adapter_bypasses_refused']:
+    for source in ('src/world.rs', 'src/staged.rs'):
+        paths, notes = changes[source]
+        changes[source] = (paths + ' break_pages.lsrk', notes + ' K pages the queue using a u64 position.')
+if proof['2'].get('break_owner', {}).get('rows') == 1032 and all(
+        'owner_'+method in proof['3']['adapter_bypasses_refused'] for method in ('new','create','append','take','read')):
+    for source in ('src/world.rs', 'src/staged.rs'):
+        paths, notes = changes[source]
+        changes[source] = (paths + ' break_owner.lsrk',
+            notes + ' Each live page retains its entities in a K arena. Rust holds the session directory.')
+if proof['2'].get('propagation', {}).get('rows') == 26 and all(
+        f'gc_world_{op}_pose' in proof['3']['adapter_bypasses_refused'] for op in ('begin','finish','adopt')):
+    paths, notes = changes['src/world.rs']
+    changes['src/world.rs'] = (paths + ' propagation.lsrk',
+        notes + ' K owns pose revision publication through propagation, rebuild and restore.')
 if 'ordinals' in proof['2'] and 'gc_staging_bounds' in proof['3']['adapter_bypasses_refused']:
     paths, notes = changes['src/staged.rs']
     changes['src/staged.rs'] = (paths + ' ordinals.lsrk',
         notes.replace('selects registered columns', 'selects registered columns and checks both ordinal bounds'))
+if proof['2'].get('staging_keys', {}).get('duplicates') == 384 and all(
+        name in proof['3']['adapter_bypasses_refused'] for name in ('gc_stage_admit', 'gc_stage_finish')):
+    paths, notes = changes['src/staged.rs']
+    changes['src/staged.rs'] = (paths + ' staging_keys.lsrk',
+        notes + ' K refuses duplicate ordinals per column before decoding and publishes on success.')
+if proof['2'].get('stage_owner', {}).get('rows') == 704 and all(
+        'stage_owner_'+method in proof['3']['adapter_bypasses_refused'] for method in ('new','create','admit','finish')):
+    paths, notes = changes['src/staged.rs']
+    changes['src/staged.rs'] = (paths + ' stage_owner.lsrk',
+        notes + ' A K arena retains occupancy across calls for each physical column.')
+if proof['2'].get('column_owner', {}).get('rows') == 92 and all(
+        'column_owner_'+method in proof['3']['adapter_bypasses_refused'] for method in ('new','create','add','find')):
+    paths, notes = changes['src/staged.rs']
+    changes['src/staged.rs'] = (paths + ' column_owner.lsrk',
+        notes + ' K retains the saved directory across lookups in the same schema.')
+if proof['2'].get('list_owner', {}).get('lookups') == 75 and all(
+        'list_owner_'+method in proof['3']['adapter_bypasses_refused'] for method in ('new','create','register','slot')):
+    paths, notes = changes['src/resources.rs']
+    changes['src/resources.rs'] = (paths + ' list_owner.lsrk',
+        notes + ' A K arena keeps resource list ids and bases in registration order.')
+if proof['2'].get('guard_owner', {}).get('rows') == 972 and all(
+        'guard_owner_'+method in proof['3']['adapter_bypasses_refused'] for method in ('new','create','register','open','close')):
+    paths, notes = changes['src/resources.rs']
+    changes['src/resources.rs'] = (paths + ' guard_owner.lsrk',
+        notes + ' K retains reader counts, writer holds and content flags through guard release.')
+if proof['2'].get('cell_owner', {}).get('rows') == 96 and all(
+        'cell_owner_'+method in proof['3']['adapter_bypasses_refused']
+        for method in ('new','create','register','read','set','swap','cache')):
+    paths, notes = changes['src/resources.rs']
+    changes['src/resources.rs'] = (paths + ' cell_owner.lsrk',
+        notes + ' A K arena retains each revision, tag and cached digest.')
+if proof['2'].get('epochs', {}).get('failures') == 6 and 'gc_scratch_epoch' in proof['3']['adapter_bypasses_refused']:
+    paths, notes = changes['src/scratch.rs']
+    changes['src/scratch.rs'] = (paths + ' epochs.lsrk', notes + ' K refuses epoch exhaustion and emits the panic text.')
+if proof['2'].get('scratch_owner', {}).get('rows') == 989 and all(
+        'scratch_owner_'+method in proof['3']['adapter_bypasses_refused']
+        for method in ('new','create','start','begin','take','give','snapshot')):
+    paths, notes = changes['src/scratch.rs']
+    changes['src/scratch.rs'] = (paths + ' scratch_owner.lsrk',
+        notes + ' A K arena keeps each successful epoch and live ticket until the World releases it.')
+if proof['2'].get('clone_failure', {}).get('retries') == 6 and 'gc_resource_write_claim' in proof['3']['adapter_bypasses_refused']:
+    paths, notes = changes['src/resources.rs']
+    changes['src/resources.rs'] = (paths + ' clone_failure.lsrk', notes + ' K refuses a still-shared guard after a clone panic.')
+if proof['2'].get('missing_reasons') == 14 and 'gs_allocator_matches' in proof['3']['adapter_bypasses_refused']:
+    paths, notes = changes['src/world.rs']
+    changes['src/world.rs'] = (paths + ' vendor/game/store/store/allocator.lsrk',
+        notes + ' K compares requested generations with the live allocator row.')
+if proof['2'].get('seals', {}).get('rows') == 60 and 'gc_seal_claim' in proof['3']['adapter_bypasses_refused']:
+    paths, notes = changes['src/resources.rs']
+    changes['src/resources.rs'] = (paths + ' seals.lsrk', notes + ' K enforces content writes and sealed digest reads.')
+if proof['2'].get('cells', {}).get('rows') == 96 and all(
+        'gc_cell_'+op in proof['3']['adapter_bypasses_refused'] for op in ('set','swap','cache')):
+    paths, notes = changes['src/resources.rs']
+    changes['src/resources.rs'] = (paths + ' cells.lsrk', notes + ' K owns presence through exchange, encoding, hashing and restore.')
 if 'capability_errors_sha256' in proof['2']:
     paths, notes = changes['src/world.rs']
     changes['src/world.rs'] = (paths, notes + ' K formats absent capability diagnostics.')
@@ -191,7 +260,13 @@ if 'string_resources' in proof['2']:
         notes + ' K owns retained String values, encoding and digests in a specialized replay.')
 if 'resource_refusals' in proof['2']:
     paths, notes = changes['src/resources.rs']
+    if 'gc_resource_unlisted' in proof['3']['adapter_bypasses_refused']:
+        notes += ' K reports the absent registration list.'
     changes['src/resources.rs'] = (paths + ' resource_text.lsrk', notes + ' K formats access refusals.')
+if proof['2'].get('ordinary', {}).get('native_refused') == ['skip', 'replace']:
+    paths, notes = changes['tests/dense/twins.rs']
+    changes['tests/dense/twins.rs'] = (paths + ' ../shared/look_buffer.lsrk',
+        notes + ' K owns retained Shown values, generation checks, replacement and release.')
 for row in rows:
     path = row['rust_path']
     row['rung'] = '3' if path in proof['3']['files'] else '2'

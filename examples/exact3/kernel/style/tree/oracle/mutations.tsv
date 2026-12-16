@@ -1,0 +1,101 @@
+node_limit	if at>=nodes.len/2: return KsStyleNode	if at>nodes.len/2: return KsStyleNode
+node_kind	nodeType: as_u32(key>>32)	nodeType: as_u32(key>>31)
+node_parent	parent: as_u32(links)	parent: as_u32(links>>1)
+node_list	children: as_u32(links>>32)	children: as_u32(links>>33)
+node_payload	props: slot,style: slot	props: slot,style: 0
+node_creation	as_u64(op.kind)<<32	as_u64(op.kind)<<31
+node_reset	nodes[2*at+1]=0	nodes[2*at+1]=1
+parent_field	(links&0xffffffff00000000)|as_u64(slot)	(links&0xffffffff00000000)|as_u64(0)
+child_field	(links&0xffffffff)|(as_u64(first)<<32)	(links&0xffffffff)|(as_u64(first)<<33)
+probe_id	as_u32(v>>32)==id	as_u32(v>>32)!=id
+probe_free	if index[p]==0:	if index[p]!=0:
+probe_slot	(as_u64(id)<<32)|as_u64(slot)	(as_u64(id)<<32)|as_u64(0)
+grow_limit	if need>0xffffffff: return as_u64(12)	if need>=0xffffffff: return as_u64(12)
+grow_min	if cap<8: cap=8	if cap<8: cap=7
+grow_scale	var cap=old*2	var cap=old*3
+grow_large	if cap<need or cap>0xffffffff	if cap<need and cap>0xffffffff
+root_match	if roots[i]==id: return 1	if roots[i]!=id: return 1
+detach	if detach:	if not detach:
+detach_parent	.parent==slot: ks_tree_parent	.parent!=slot: ks_tree_parent
+detach_missing	let other=ks_tree_find(index:,id: edges[i])	let other=ks_tree_find(index:,id: 99)
+drop_list	end-=removed	end-=old
+compact	edges[i-removed]=item	edges[i-removed]=0
+relocate	let next=pos-removed	let next=pos-old
+children_head	edges[end]=kids.len	edges[end]=0
+children_body	edges[end]=id	edges[end]=0
+link	ks_tree_parent(at: child,slot:,edit nodes:)	ks_tree_parent(at: child,slot: 0,edit nodes:)
+tag_bound	op.tag>4: return invalid	op.tag>=4: return invalid
+tag_size	op.count!=kids.len	op.count==kids.len
+tag_children	op.tag!=3 and kids.len!=0	op.tag==3 and kids.len!=0
+node_capacity	count>nodes.len/2 or used	count>=nodes.len/2 or used
+edge_capacity	used>edges.len or nroots	used>=edges.len or nroots
+root_capacity	nroots>roots.len or index	nroots>=roots.len or index
+index_capacity	index.len<head[3]	index.len<=head[3]
+rehash	if head[3]!=index.len:	if head[3]==index.len:
+rehash_slot	edit index:,id:,slot: i+1	edit index:,id:,slot: i+2
+apply_new	op.tag==0 and slot==0	op.tag==0 and slot!=0
+reserve_nodes	if count==nodes.len/2:	if count!=nodes.len/2:
+reserve_index	if need*2>as_u64(index.len)	if need*2>=as_u64(index.len)
+publish	head[0]=next	head[0]=count
+missing_root	if op.tag==4: return as_u64(7)	if op.tag==4: return as_u64(6)
+missing_node	return as_u64(6)<<32	return as_u64(7)<<32
+root_repeat	count: nroots,id: op.id)==0	count: nroots,id: op.id)!=0
+root_full	if nroots==roots.len:	if nroots!=roots.len:
+root_add	head[2]=nroots+1	head[2]=nroots
+prop_action	if op.tag==1: return (as_u64(3)	if op.tag==1: return (as_u64(4)
+style_action	if op.tag==2: return (as_u64(4)	if op.tag==2: return (as_u64(3)
+replace_bound	edges[old-1]>used-old	edges[old-1]>=used-old
+reserve_edges	if need>as_u64(edges.len):	if need>=as_u64(edges.len):
+replace_commit	head[1]=end	head[1]=used
+reset_tag	return (as_u64(2)<<32)|as_u64(at)	return (as_u64(1)<<32)|as_u64(at)
+message_root	if code==7: p=num_bytes	if code==6: p=num_bytes
+message_node	s: b"style node "	s: b"style item "
+message_font	s: b"invalid root font size"	s: b"invalid root font sizes"
+message_scale	s: b"invalid display scale"	s: b"invalid display scales"
+view_empty	if slot==0 or slot>nodes.len/2	if slot!=0 or slot>nodes.len/2
+view_slot	tree: 1,idx: slot-1	tree: 1,idx: slot
+view_root	isRoot: root,props: n.props	isRoot: 0,props: n.props
+range_edge	p==0 or p>edges.len	p==0 or p<edges.len
+range_end	if count>edges.len-p: return 0	if count>=edges.len-p: return 0
+range_size	(as_u64(count)<<32)|as_u64(p)	(as_u64(count)<<33)|as_u64(p)
+stack_initial	if state[0]==0:	if state[0]!=0:
+stack_first	if n>stack.len: return ks_tree_grow	if n>=stack.len: return ks_tree_grow
+stack_roots	stack[j]=roots[n-1-j]	stack[j]=roots[j]
+stack_bad	if top>stack.len: return invalid	if top>=stack.len: return invalid
+stack_missing	let slot=ks_tree_find(index:,id: stack[top])	let slot=ks_tree_find(index:,id: 9999)
+stack_expand	if need>as_u64(stack.len):	if need>=as_u64(stack.len):
+stack_order	edges[first+count-1-j]	edges[first+j]
+stack_publish	state[1]=top+count	state[1]=top
+find_presence	if not present or s.len!=query.len	if present or s.len!=query.len
+find_bytes	return s.eq_at(0,query)	return not s.eq_at(0,query)
+choice_exact	if (c&1)!=0: return i+1	if (c&1)==0: return i+1
+choice_disabled	if (c&2)==0 and enabled==0	if (c&2)!=0 and enabled==0
+choice_first	if enabled==0 and flags.len>0: return 1	if enabled==0 and flags.len>0: return 0
+inline	return kind==1 and parent==1	return kind==1 or parent==1
+setting_zero	if not (n>0.0)	if not (n>=0.0)
+setting_nonfinite	f32_to_bits(n)>=0x7f800000	f32_to_bits(n)>0x7f800000
+setting_medium	if root and n==16.0	if root or n==16.0
+segment_dims	if oldShape!=newShape or aLen!=bLen	if oldShape!=newShape and aLen!=bLen
+segment_x	f32_from_bits(a.xBits)!=f32_from_bits(b.xBits)	f32_from_bits(a.xBits)==f32_from_bits(b.xBits)
+segment_y	f32_from_bits(a.yBits)!=f32_from_bits(b.yBits)	f32_from_bits(a.yBits)==f32_from_bits(b.yBits)
+segment_width	f32_from_bits(a.widthBits)!=f32_from_bits(b.widthBits)	f32_from_bits(a.widthBits)==f32_from_bits(b.widthBits)
+segment_height	f32_from_bits(a.heightBits)!=f32_from_bits(b.heightBits)	f32_from_bits(a.heightBits)==f32_from_bits(b.heightBits)
+says_written	if written: return 8	if written: return 0
+says_mask	if own or not inherited: return 0	if own and not inherited: return 0
+local	if mode<2 and own: return 1	if mode<1 and own: return 1
+start_ask	if start==2: return 9	if start==2: return 0
+start_result	if mode==3: return 8	if mode==3: return 0
+start_style	if mode==1: return 3	if mode==1: return 1
+bare	if mode==4: return 5	if mode==4: return 0
+document	if document: return 6	if document: return 7
+origin	return 7	return 6
+inherit	if mode==1: return 4	if mode==1: return 1
+mask_length	requested.len!=4 or	requested.len==4 or
+mask_intersect	requested[i]&inherited[i]	requested[i]|inherited[i]
+mask_own	&(~own[i])	&own[i]
+mask_position	as_u8(64*i+j)	as_u8(63*i+j)
+mask_buffer	if n<ids.len: ids[n]	if n+1<ids.len: ids[n]
+relative_order	if ids[i]==font:	if ids[i]!=font:
+relative_rest	if ids[i]!=font:	if ids[i]==font:
+relative_short	if order.len<ids.len:	if order.len<=ids.len:
+child_failure	s: b"child node exists"	s: b"child node missing"

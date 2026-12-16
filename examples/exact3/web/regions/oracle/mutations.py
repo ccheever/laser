@@ -1,10 +1,25 @@
 """Seed independent faults and demand a runtime witness for each one."""
-import json,os,subprocess as sp
+import csv,json,os,re,subprocess as sp
 from pathlib import Path
 
 # Use small witnesses for turnaround. The normal replay checks every
 # witness before any mutant runs, including on wasm32.
 faults=[
+    ("if end<0: return -3\n\t\t\t\tlet width", "if false: return -3\n\t\t\t\tlet width", "literal_marker"),
+    ("if end<0: return -3\n\t\t\t\tdepth-=", "if false: return -3\n\t\t\t\tdepth-=", "literal_marker"),
+    ("if not web_regions_valid(kernel) or not web_regions_valid(capture):","if not web_regions_valid(kernel) and not web_regions_valid(capture):","boot_failures"),
+    ("if hints.len==0: count=0","if hints.len<=1: count=0","loader_1"),
+    ("if redirects or not press:","if redirects and not press:","boot161"),
+    ("start: as_u32(first)+needle.len","start: as_u32(first)+1","empty_matches"),
+    ("let bits=as_u64(lo)|(as_u64(hi)<<32)","let bits=as_u64(hi)|(as_u64(lo)<<32)","values34"),
+    ("if pos==dst.len: return -1\n\t\tdst[pos]=c","if pos>dst.len: return -1\n\t\tdst[pos]=c","limits"),
+    ("if s.len>dst.len-pos:","if s.len>=dst.len-pos:","limits"),
+    ("if cells>0 and","if cells>1 and","values33"),
+    ("let limit=as_u64(kernel.len)*6+2","let limit=as_u64(kernel.len)*6","empty_kernel"),
+    ("or depth>=30","or depth>=2","nested_markers"),
+    ("if level.object and level.left%2==0 and tag!=3:","if false:","object_key"),
+    ("if lo>values.len/3:","if lo>values.len/3+1:","count_before_capacity"),
+    ("if detail.len==0: return -1\n\tif not web_regions_valid(src)","if false: return -1\n\tif not web_regions_valid(src)","no_detail"),
     ("if n<0: return false\n\tpos+=as_u32(n)", "if n<0: return true\n\tpos+=as_u32(n)", "decimal_capacity"),
     ("if c!=32 and c!=9 and c!=13: last=pos","if c!=32 or c!=9 and c!=13: last=pos","trim_compact"),
     ("if values.len%3!=0: return -3","if false: return -3","incomplete_cell"),
@@ -26,7 +41,8 @@ faults=[
     ("pos+=43","pos+=42","chunk"),
     ("if ops[p+3]!=33 or ops[p+4]!=16 or ops[p+6]!=12","if ops[p+3]!=33 and ops[p+4]!=16 or ops[p+6]!=12","near_direct"),
     ("if not web_regions_put(edit dst:, edit pos:, s: href):","if true:","scalar_href"),
-    ("i<as_i64(at)","i<=as_i64(at)","loader_0"),
+    ("if i<as_i64(at): return -3","if i<=as_i64(at): return -3","loader_0"),
+    ("if i>=0 and i<as_i64(at):","if false:","overlap_104"),
     ("needle.len)>=0","needle.len)>99999","loader_"),
     ("if mask!=0:","if mask==0:","boot"),
     ("if close.len>script.len or","if close.len>script.len and","bad_continuation"),
@@ -47,6 +63,53 @@ faults=[
     ("navigation.addEventListener('navigate',regionDoor)","navigation.addEventListener('navigate',wrongDoor)","boot")
 ]
 
+def rows(path):
+    return list(csv.DictReader(path.read_text().splitlines(),delimiter="\t"))
+
+def sampled(src):
+    # Preserve the original sample and reject stale reports. Every live
+    # mutant must have exactly one disposition, even for repeated lines.
+    files={p.name:p.read_text().splitlines(keepends=True) for p in Path(".").glob("*.lsrk")}
+    reports={p.stem+".lsrk":rows(p) for p in Path("oracle/mutation").glob("*.tsv")}
+    assert files.keys()==reports.keys(),files.keys()^reports.keys()
+    witnesses=rows(Path("oracle/refusals.tsv"))
+    tested={(r["file"],r["line"]) for r in witnesses}
+    assert len(tested)==len(witnesses)
+    def key(r): return r["file"],r["line"],r["was"],r["became"]
+    equivalent={key(r) for r in rows(Path("mutation-survivors.tsv")) if r["equivalence"].strip()}
+    remaining=set()
+    for file,report in reports.items():
+        assert report or file=="templates.lsrk",file
+        for r in report:
+            assert r["file"]==file and files[file][int(r["line"])-1].strip()==r["source"],r
+            assert r["result"] in ("SURVIVED","refused"),r
+            if r["result"]=="SURVIVED":
+                assert (key(r) in equivalent) != (key(r)[:2] in tested),r
+                remaining.add(key(r))
+    assert equivalent<=remaining,equivalent-remaining
+
+    # Replay each newly covered survivor in isolation. A compiler error
+    # cannot count as a kill.
+    for row in witnesses:
+        file=row["file"]
+        faults=[f for f in reports[file] if f["line"]==row["line"] and f["result"]=="SURVIVED"]
+        assert faults,row
+        lines=files[file]
+        index=int(row["line"])-1
+        line=lines[index]
+        for fault in faults:
+            # The TSV has no column offset. Exercise each possible location.
+            assert line.strip()==fault["source"] and fault["was"] in line,(file,index,line)
+            replacement="" if fault["became"]=="(removed)" else fault["became"]
+            for match in re.finditer(re.escape(fault["was"]),line):
+                change=line[:match.start()]+replacement+line[match.end():]
+                anchor=line
+                for end in range(index+1,len(lines)):
+                    if src.count(anchor)==1: break
+                    anchor+=lines[end]
+                    change+=lines[end]
+                yield anchor,change,row["witness"]
+
 def check(src,d,cases):
     from concurrent.futures import ThreadPoolExecutor
     def witness(item):
@@ -55,6 +118,11 @@ def check(src,d,cases):
         chosen=[case for case in cases if ('test_web_regions_'+group) in case]
         if group=="boot": chosen=chosen[:1]
         assert chosen,group
+        if group=="pending_budget":
+            # The test-only copies have a smaller arena. Apply the same
+            # mutation there as to the unbounded production version.
+            assert chosen[0].count(anchor)==2
+            chosen=[chosen[0].replace(anchor,change)]
         f=d/f"mutant{idx}.lsrk"
         f.write_text(src.replace(anchor,change)+"\n"+"\n".join(chosen))
         r=sp.run([os.environ["LASER"],"test",f,"--json"],stdout=sp.PIPE,text=True)
@@ -66,4 +134,4 @@ def check(src,d,cases):
     workers=int(os.environ.get("REGIONS_MUTATION_JOBS","1"))
     assert 1<=workers<=2
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        return list(pool.map(witness,enumerate(faults)))
+        return list(pool.map(witness,enumerate([*faults,*sampled(src)])))

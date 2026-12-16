@@ -11,7 +11,7 @@ the support modules. Their group owns case capture and replay.
 
 ## Frozen interface v1
 
-The only shared definitions live in shared.lsrk. Import selected public
+The frozen v1 definitions live in shared.lsrk. Update 6 adds shared operations and new layouts in [shared](shared), listed in [EXPORTS.md](EXPORTS.md). Import selected public
 records by name from a sibling copy staged unchanged in scratch.
 See [LLP 0040.001.000](../../../../llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
 A type-only file works on 2f0700f0. Keep private invariants inside the

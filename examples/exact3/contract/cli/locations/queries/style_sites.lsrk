@@ -1,0 +1,182 @@
+// Ordinary rows precede omitted reads, even if the same ID appears twice.
+@export_abi
+pub fn cli_source_map_style_rows(rows, omitted: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if rows.len>dst.len or omitted.len>dst.len-rows.len: return -1
+	for i in 0..<rows.len: dst[i]=rows[i]
+	for i in 0..<omitted.len: dst[rows.len+i]=omitted[i]
+	return as_i64(rows.len)+as_i64(omitted.len)
+
+// A row is (node, style, origin tag, written span or NONE, written end,
+// node start, node end, node extent). Return (kind, packed ID, start, end).
+@export_abi
+pub fn cli_style_sites(rows: Slice[u32], edit dst: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if rows.len%8!=0: return -2
+	let n=rows.len/8
+	var p: u32=0
+	for i in 0..<n:
+		let r=i*8
+		let tag=rows[r+2]
+		if tag>4: return -2
+		let id=cli_loc_pos(line: rows[r],col: rows[r+1])
+		var span=rows[r+5]
+		var end=rows[r+7]
+		var kind: u64=5
+		if rows[r+3]!=CLI_LOC_NONE:
+			span=rows[r+3]
+			end=rows[r+4]
+			if tag==0: kind=3
+			if tag==1: kind=4
+		if dst.len-p<4: return -1
+		dst[p]=kind
+		dst[p+1]=id
+		dst[p+2]=as_u64(span)
+		dst[p+3]=as_u64(end)
+		p+=4
+		if kind==4:
+			if dst.len-p<4: return -1
+			dst[p]=7
+			dst[p+1]=id
+			dst[p+2]=as_u64(rows[r+5])
+			dst[p+3]=as_u64(rows[r+6])
+			p+=4
+	return as_i64(p/4)
+
+fn cli_loc_token_id(data: Slice[u8], defs: Slice[u32], name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=defs.len/4
+	for i in 0..<n:
+		if defs[4*i+1]==name.len and data.eq_at(defs[4*i],name): return i
+	return CLI_LOC_NONE
+
+// Token, parameter and dial definitions are in lookup order. For folded
+// selections pass just tokens and the side's selected value for each.
+// Keep each suspended word cursor on a K stack to avoid recursive calls.
+record CliLocCursor:
+	id: u32
+	pos: u32
+
+@export_abi
+pub fn cli_token_links(data: Slice[u8], defs: Slice[u32], name: Slice[u8], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if defs.len%4!=0 or base_validate(name)!=as_u64(name.len): return -2
+	let count=defs.len/2
+	for i in 0..<count:
+		let p=defs[2*i]
+		let n=defs[2*i+1]
+		if p>data.len or n>data.len-p: return -2
+		if base_validate(data.tail(p).take(n))!=as_u64(n): return -2
+	let first=cli_loc_token_id(data:,defs:,name:)
+	if first==CLI_LOC_NONE: return 0
+	var stack: Arena[CliLocCursor]=arena_new(0)
+	if not stack.push(CliLocCursor(id: first,pos: 0)): return -1
+	if dst.len==0: return -1
+	dst[0]=first
+	var n: u32=1
+	var depth: u32=1
+	while depth>0:
+		let frame=stack.at(depth-1)
+		let at=frame.id*4
+		let value=data.tail(defs[at+2]).take(defs[at+3])
+		if frame.pos>value.len:
+			depth-=1
+			continue
+		let cursor=cli_loc_word_end(value:,start: frame.pos)
+		let p=cursor.id
+		let next=cursor.pos
+		if next==CLI_LOC_NONE: depth-=1
+		else: stack[depth-1]=CliLocCursor(id: frame.id,pos: next)
+		let word=value.tail(frame.pos).take(p-frame.pos)
+		let id=cli_loc_token_id(data:,defs:,name: word)
+		if id==CLI_LOC_NONE: continue
+		if cli_loc_seen(ids: dst.take(n),id:): continue
+		if n>=dst.len: return -1
+		dst[n]=id
+		n+=1
+		let child=CliLocCursor(id:,pos: 0)
+		if depth==stack.len:
+			if not stack.push(child): return -1
+		else: stack[depth]=child
+		depth+=1
+	return as_i64(n)
+
+
+fn cli_loc_word_end(value: Slice[u8],start: u32) -> CliLocCursor:
+	facets no_gc, fuel
+	var p=start
+	while p<value.len:
+		let ch=base_scalar(s: value,at: p)
+		let c=as_u32(ch)
+		let next=as_u32(ch>>32)
+		if c!=46 and c!=95 and c!=45 and not base_alphanumeric(c):
+			return CliLocCursor(id: p,pos: next)
+		p=next
+	return CliLocCursor(id: p,pos: CLI_LOC_NONE)
+
+fn cli_loc_seen(ids: Slice[u32],id: u32) -> bool:
+	facets no_gc, fuel
+	for j in 0..<ids.len:
+		if ids[j]==id: return true
+	return false
+
+// Rows entering the host are leases into lowering. Resolve a folded
+// origin's written base here. State and tag origins never supply it.
+// Input is node, style, origin, node span, node end, node extent.
+@export_abi
+pub fn cli_loc_style_origins(rows,origins: Slice[u32],edit projected: Slice[u32],edit dst: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if rows.len%6!=0 or origins.len%3!=0: return -2
+	let count=rows.len/6
+	if count>projected.len/8: return -1
+	for i in 0..<count:
+		let a=i*6
+		let b=i*8
+		var id=rows[a+2]
+		if id>=origins.len/3: return -2
+		projected[b]=rows[a]
+		projected[b+1]=rows[a+1]
+		projected[b+2]=origins[id*3]
+		projected[b+3]=CLI_LOC_NONE
+		projected[b+4]=CLI_LOC_NONE
+		while id!=CLI_LOC_NONE:
+			let kind=origins[id*3]
+			if kind<2:
+				projected[b+3]=origins[id*3+1]
+				projected[b+4]=origins[id*3+2]
+			if kind!=4: break
+			let previous=origins[id*3+1]
+			if previous!=CLI_LOC_NONE and previous>=id: return -2
+			id=previous
+		for j in 0..<3: projected[b+5+j]=rows[a+3+j]
+	return cli_style_sites(rows: projected.take(count*8),edit dst:)
+
+// Token link identifiers reset per theme name and preserve traversal order.
+// Emit the packed identity and complete source position in the same pass.
+@export_abi
+pub fn cli_loc_style_links(text,data: Slice[u8],defs,coords,names: Slice[u32],edit ids: Slice[u32],edit dst: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if names.len%2!=0 or defs.len%4!=0 or coords.len!=defs.len/2: return -2
+	let count=names.len/2
+	var pos: u32=0
+	for i in 0..<count:
+		let at=names[i*2]
+		let size=names[i*2+1]
+		if at>data.len or size>data.len-at: return -2
+		let n=cli_token_links(data:,defs:,name: data.tail(at).take(size),edit dst: ids)
+		if n<0: return n
+		let total=as_u32(n)
+		if total>(dst.len-pos)/4: return -1
+		for j in 0..<total:
+			let line=coords[2*ids[j]]
+			let col=coords[2*ids[j]+1]
+			var first=line
+			if first==0: first=1
+			let right=cli_loc_declaration_end(text:,line: first)
+			if right<0: return -15
+			dst[pos]=cli_loc_pos(line: i,col: j)
+			dst[pos+1]=as_u64(line)
+			dst[pos+2]=as_u64(col)
+			dst[pos+3]=as_u64(right)
+			pos+=4
+	return as_i64(pos/4)

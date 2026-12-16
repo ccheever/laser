@@ -1,0 +1,10 @@
+Ok(1)
+Err(Io("unknown variant `extra`, expected one of `Posix`, `WindowsNtfs`, `AndroidSaf`, `LinuxXdgPortal` at line 1 column 113"))
+Err(Io("invalid type: integer `1`, expected struct variant KeptDocumentIdentity::WindowsNtfs at line 1 column 121"))
+Err(Io("invalid escape at line 1 column 10"))
+Ok(9)
+Ok(10)
+Ok(20)
+Ok(40)
+3896 8353 7b12e169687fe19343860375dc78b37301a56d587f7d307fa8d0efa6186df1fa
+44

@@ -94,6 +94,9 @@ fn main(){
     for flags in 0..4096 {
         let n=k::web_mutation_host_emit(flags,&mut d).unwrap();
         check(&flags.to_string(),host(flags),n,&d);
+        let keys=if flags&64!=0 {b"xxtuple"}else{b"tuplesx"};
+        let n=k::web_mutation_site_host(flags&!64,keys,&[2,7],&mut d).unwrap();
+        check(&flags.to_string(),host(flags),n,&d);
     }
     let mut seed=0x5eed147au32;
     let mut bad=0;

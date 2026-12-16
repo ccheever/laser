@@ -1,0 +1,21 @@
+// Validation precedes the guard verdict. Only the later filtering
+// pass can discard a successfully validated openWindow.
+pub fn cp_session_open(name: Slice[u8], routed, supplied, filtering, reset, guards: bool) -> u32:
+	if name.len!=10 or not name.eq_at(0,b"openWindow"): return 0
+	if filtering:
+		if reset and guards: return 3
+		return 0
+	if not routed: return 0
+	if not supplied: return 2
+	return 1
+
+// Trusted core-route wire projection and a caller-lent work region.
+// The result is a length-prefixed location handle. Zero means
+// refusal. The sentinel asks for a larger region and a fresh pass.
+pub fn cp_session_url(plan: Slice[u32], raw: Slice[u8], edit arena: Slice[u32]) -> u32:
+	if arena.len<32: return 0xffffffff
+	if plan.len<48: return 0
+	let result=cr_canonical(plan:, raw:, mode: 0, origin: b"", edit a: arena)
+	if arena[1]!=0: return 0xffffffff
+	if arena[2]!=0 or arena[27]!=0: return 0
+	return result

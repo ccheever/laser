@@ -45,3 +45,27 @@ pub fn at_selection_style_catalogue(bindings: Slice[u8], jobs: Slice[u32], edit 
 		if flags==PLAN_NONE: return PLAN_NONE
 		dst[i]=as_u8(flags)
 	return count
+
+// The schema contains 256 style names. Three additional product
+// diagnostics have sparse IDs. Return a dense slot to callers that
+// must intern the output for a static string lifetime.
+fn at_scene_label(name: Slice[u8], index: u32, edit slot: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<name.len: return -as_i64(name.len)
+	for i in 0..<name.len: dst[i]=name[i]
+	slot[0]=index
+	return as_i64(name.len)
+
+@export_abi
+pub fn at_selection_style_label(id: u32, edit slot: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if slot.len==0: return 0
+	if id==65536: return at_scene_label(name: b"pan", index: 256, edit slot:, edit dst:)
+	if id==65611: return at_scene_label(name: b"heightDragFor", index: 257, edit slot:, edit dst:)
+	if id==65612: return at_scene_label(name: b"transformDragFor", index: 258, edit slot:, edit dst:)
+	let styles=sc_group(b"styles")
+	if id>=sc_len(styles): return 0
+	let row=sc_by_id(rows: styles, id:)
+	if row==0: return 0
+	let key=sc_field(p: row, key: b"field")
+	return at_scene_label(name: SC_ROM.tail(key+5).take(sc_len(key)), index: id, edit slot:, edit dst:)

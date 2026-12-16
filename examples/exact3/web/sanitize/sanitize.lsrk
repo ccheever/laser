@@ -13,41 +13,82 @@ fn web_sanitize_append(s: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
 	n+=s.len
 	return true
 
-@export_abi
-pub fn web_escape_inline_script(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
+// Inputs longer than one slice arrive in parts. The caller lends each part
+// with `last` set on the final one and a state loan that starts zeroed.
+// K writes the bytes it consumed to state[0]; the next part starts there.
+// A part that is not the last stops before an incomplete scalar, so it must
+// hold at least WEB_SANITIZE_PART bytes to make progress.
+const WEB_SANITIZE_PART: u32=32
+
+// The valid prefix a part may consume, or -2 for malformed UTF-8 and -3 for
+// a malformed call. Only the last part must end on a scalar boundary.
+fn web_sanitize_cut(s: Slice[u8], last: u8) -> i64:
 	facets no_gc, fuel
-	if base_validate(raw)!=as_u64(raw.len): return -2
+	if last>1 or (last==0 and s.len<WEB_SANITIZE_PART): return -3
+	let valid=base_validate(s)
+	if valid==as_u64(s.len): return as_i64(valid)
+	// base_validate returns the start of a scalar cut short by the end, and
+	// adds a nonzero high word, so more than the length, for malformed bytes.
+	if last==1 or valid>as_u64(s.len): return -2
+	return as_i64(valid)
+
+// state[1] carries the run of '-' bytes, capped at two, that ends the input
+// consumed so far: Rust's `raw[..i].ends_with("--")`.
+@export_abi
+pub fn web_escape_inline_script_part(raw: Slice[u8], last: u8, edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if state.len<2 or state[1]>2: return -3
+	let cut=web_sanitize_cut(s: raw, last:)
+	if cut<0: return cut
+	let s=raw.take(as_u32(cut))
+	var dashes=state[1]
 	var n: u32=0
 	var i: u32=0
-	while i<raw.len:
-		let c=raw[i]
+	while i<s.len:
+		let c=s[i]
 		if c==60:
 			if not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:): return -1
-		else if c==62 and i>=2 and raw.eq_at(i-2,b"--"):
+		else if c==62 and dashes==2:
 			if not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:): return -1
 		// After UTF-8 validation a leading E2 always has two continuation bytes.
-		else if c==226 and raw.eq_at(i,b"\xe2\x80\xa8"):
+		else if c==226 and s.eq_at(i,b"\xe2\x80\xa8"):
 			if not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:): return -1
 			i+=2
-		else if c==226 and raw.eq_at(i,b"\xe2\x80\xa9"):
+		else if c==226 and s.eq_at(i,b"\xe2\x80\xa9"):
 			if not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:): return -1
 			i+=2
 		else:
 			if n==dst.len: return -1
 			dst[n]=c
 			n+=1
+		if c!=45: dashes=0
+		else if dashes<2: dashes+=1
 		i+=1
+	state[0]=s.len
+	state[1]=dashes
 	return as_i64(n)
 
 @export_abi
-pub fn web_escape_inline_style(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn web_escape_inline_script(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if base_validate(raw)!=as_u64(raw.len): return -2
+	var state: FixedArray[u32, 2]=fixed_new()
+	return web_escape_inline_script_part(raw:, last: 1, edit state: state.as_mut_slice(), edit dst:)
+
+// A '<' is decided only with its seven-byte lookahead in view, so a part
+// that is not the last stops before a '<' in its final six bytes.
+@export_abi
+pub fn web_escape_inline_style_part(raw: Slice[u8], last: u8, edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if state.len<1: return -3
+	let cut=web_sanitize_cut(s: raw, last:)
+	if cut<0: return cut
+	let s=raw.take(as_u32(cut))
 	var n: u32=0
 	var i: u32=0
-	while i<raw.len:
-		if raw[i]==60:
-			let rest=raw.tail(i)
+	while i<s.len:
+		if s[i]==60:
+			let rest=s.tail(i)
+			if last==0 and rest.len<7: break
 			if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
 				if not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:): return -1
 				i+=7
@@ -57,10 +98,17 @@ pub fn web_escape_inline_style(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
 				i+=4
 				continue
 		if n==dst.len: return -1
-		dst[n]=raw[i]
+		dst[n]=s[i]
 		n+=1
 		i+=1
+	state[0]=i
 	return as_i64(n)
+
+@export_abi
+pub fn web_escape_inline_style(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 1]=fixed_new()
+	return web_escape_inline_style_part(raw:, last: 1, edit state: state.as_mut_slice(), edit dst:)
 
 // Preserve malformed input precedence even on a short loan.
 // Contract types validates every string and owns the regex escaping.
@@ -133,20 +181,53 @@ pub fn web_fragment_href_runtime_js(custom: Slice[u8], ends: Slice[u32], edit ds
 	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
 	return as_i64(n)
 
+// state[1] counts the hooks consumed so far. A part that is not the last
+// keeps its final bytes, where a hook may begin, for the next part. A whole
+// hook found in the part starts before them, and the hook cannot overlap
+// itself, so each hook is counted in exactly one part.
+// Both hooks in a part are found before any byte is written, so a repeated
+// hook is reported ahead of a short loan as in a single call.
+@export_abi
+pub fn web_wrap_fragment_href_part(source: Slice[u8], last: u8, edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if state.len<2 or state[1]>1: return -3
+	let cut=web_sanitize_cut(s: source, last:)
+	if cut<0: return cut
+	let s=source.take(as_u32(cut))
+	var stop=s.len
+	if last==0:
+		stop=s.len-(WEB_SANITIZE_ROUTE.len-1)
+		// The next part must begin on a scalar: never between a lead and its continuation bytes.
+		while s[stop]>=128 and s[stop]<192: stop-=1
+	var count=state[1]
+	let at=base_find(s:, needle: WEB_SANITIZE_ROUTE, start: 0)
+	if at>=0:
+		if count==1: return -10
+		count=1
+		let end=as_u32(at)+WEB_SANITIZE_ROUTE.len
+		let again=base_find(s:, needle: WEB_SANITIZE_ROUTE, start: end)
+		if again>=0: return -10
+	if last==1 and count==0: return -10
+	var n: u32=0
+	var i: u32=0
+	if count>state[1]:
+		if not web_sanitize_append(s: s.take(as_u32(at)), edit dst:, edit n:): return -1
+		if not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:): return -1
+		i=as_u32(at)+WEB_SANITIZE_ROUTE.len
+	if i<stop:
+		if not web_sanitize_append(s: s.tail(i).take(stop-i), edit dst:, edit n:): return -1
+		i=stop
+	if last==1:
+		if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
+	state[0]=i
+	state[1]=count
+	return as_i64(n)
+
 @export_abi
 pub fn web_wrap_fragment_href(source: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if base_validate(source)!=as_u64(source.len): return -2
-	let at=base_find(s: source, needle: WEB_SANITIZE_ROUTE, start: 0)
-	if at<0: return -10
-	let end=as_u32(at)+WEB_SANITIZE_ROUTE.len
-	if base_find(s: source, needle: WEB_SANITIZE_ROUTE, start: end)>=0: return -10
-	var n: u32=0
-	if not web_sanitize_append(s: source.take(as_u32(at)), edit dst:, edit n:): return -1
-	if not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:): return -1
-	if not web_sanitize_append(s: source.tail(end), edit dst:, edit n:): return -1
-	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
-	return as_i64(n)
+	var state: FixedArray[u32, 2]=fixed_new()
+	return web_wrap_fragment_href_part(source:, last: 1, edit state: state.as_mut_slice(), edit dst:)
 
 @export_abi
 pub fn web_sanitize_hook_error(edit dst: Slice[u8]) -> i64:
@@ -191,14 +272,36 @@ fn web_sanitize_refuse(tag: u32) -> i64:
 	let refusal=WebDynamicSanitizeRefusal(tag:)
 	return -4-as_i64(refusal.tag)
 
-@export_abi
-pub fn web_admit_dynamic_svg_tag(tag: Slice[u8], depth: u32) -> i64:
+// A value too long for a slice arrives as its first bytes and its length.
+// Return 1 when the slice is the whole value, 0 when it is a head of a
+// value of 2^32 bytes or more, -2 for malformed UTF-8 and -3 for a
+// malformed call. Table names, local IDs and CSS values are far shorter,
+// so a value that needs a head is never one of them.
+fn web_sanitize_whole(s: Slice[u8], total: u64) -> i64:
 	facets no_gc, fuel
-	if base_validate(tag)!=as_u64(tag.len): return -2
+	if total==as_u64(s.len):
+		if base_validate(s)!=total: return -2
+		return 1
+	if total<=as_u64(4294967295): return -3
+	let cut=web_sanitize_cut(s:, last: 0)
+	if cut<0: return cut
+	return 0
+
+@export_abi
+pub fn web_admit_dynamic_svg_tag_head(tag: Slice[u8], total: u64, depth: u32) -> i64:
+	facets no_gc, fuel
+	// A head is at least WEB_SANITIZE_PART bytes, longer than every table name.
+	let whole=web_sanitize_whole(s: tag, total:)
+	if whole<0: return whole
 	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
 	if web_sanitize_member(table: WEB_DYNAMIC_SVG_CORE_TAGS, name: tag, fold: false): return 0
 	if web_sanitize_member(table: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, name: tag, fold: false): return 0
 	return web_sanitize_refuse(0)
+
+@export_abi
+pub fn web_admit_dynamic_svg_tag(tag: Slice[u8], depth: u32) -> i64:
+	facets no_gc, fuel
+	return web_admit_dynamic_svg_tag_head(tag:, total: as_u64(tag.len), depth:)
 
 fn web_sanitize_local_id(id: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -211,10 +314,11 @@ fn web_sanitize_local_id(id: Slice[u8]) -> bool:
 		if c!=95 and c!=45: return false
 	return true
 
-fn web_sanitize_id(sub_arena_id: u32, raw_id: Slice[u8], paint: bool, edit dst: Slice[u8]) -> i64:
+fn web_sanitize_id(sub_arena_id: u32, raw_id: Slice[u8], total: u64, paint: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if base_validate(raw_id)!=as_u64(raw_id.len): return -2
-	if not web_sanitize_local_id(raw_id): return web_sanitize_refuse(4)
+	let whole=web_sanitize_whole(s: raw_id, total:)
+	if whole<0: return whole
+	if whole==0 or not web_sanitize_local_id(raw_id): return web_sanitize_refuse(4)
 	var n: u32=0
 	if paint:
 		if not web_sanitize_append(s: b"url(#", edit dst:, edit n:): return -1
@@ -229,87 +333,161 @@ fn web_sanitize_id(sub_arena_id: u32, raw_id: Slice[u8], paint: bool, edit dst: 
 	return as_i64(n)
 
 @export_abi
+pub fn web_namespace_svg_def_id_head(sub_arena_id: u32, raw_id: Slice[u8], total: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return web_sanitize_id(sub_arena_id:, raw_id:, total:, paint: false, edit dst:)
+
+@export_abi
 pub fn web_namespace_svg_def_id(sub_arena_id: u32, raw_id: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	return web_sanitize_id(sub_arena_id:, raw_id:, paint: false, edit dst:)
+	return web_sanitize_id(sub_arena_id:, raw_id:, total: as_u64(raw_id.len), paint: false, edit dst:)
+
+@export_abi
+pub fn web_svg_local_ref_head(sub_arena_id: u32, raw_id: Slice[u8], total: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return web_sanitize_id(sub_arena_id:, raw_id:, total:, paint: true, edit dst:)
 
 @export_abi
 pub fn web_svg_local_ref(sub_arena_id: u32, raw_id: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	return web_sanitize_id(sub_arena_id:, raw_id:, paint: true, edit dst:)
+	return web_sanitize_id(sub_arena_id:, raw_id:, total: as_u64(raw_id.len), paint: true, edit dst:)
 
-// The only non-control ASCII whitespace is space. Compare a compacted
-// token in place so unbounded SVG values never need a second string.
-fn web_sanitize_token(s: Slice[u8], at: u32, word: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	var pos=at
-	for i in 0..<word.len:
-		while pos<s.len and s[pos]==32: pos+=1
-		if pos==s.len or base_ascii_byte(c: s[pos], upper: false)!=word[i]: return false
-		pos+=1
-	return true
+// The value scan keeps its state in a zeroed loan of WEB_SANITIZE_STATE
+// bytes, so a value longer than one slice is read in parts:
+//   0..11   the last eleven compacted bytes, oldest first
+//   11      flags: 1 a compacted "url(" was seen, 2 a non-whitespace scalar was seen
+//   12      bytes read since the first non-whitespace scalar, saturating at 71
+//   13      that count at the end of the last non-whitespace scalar
+//   16..86  the first seventy of those bytes
+// Rust's trimmed value is bytes 16 to 16+state[13]. A local reference is at
+// most 70 bytes, `url(#` with a 64-byte ID and `)`.
+const WEB_SANITIZE_STATE: u32=88
+const WEB_SANITIZE_KEPT: u32=70
 
-fn web_sanitize_value(s: Slice[u8], css: bool) -> bool:
+// Compaction drops ASCII whitespace. Every ASCII whitespace byte except the
+// space is a control character, which refuses the whole value first.
+fn web_sanitize_ends(state: Slice[u8], word: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var first=s.len
-	var last: u32=0
-	var url=false
+	return base_compare(a: state.take(11).tail(11-word.len), b: word)==0
+
+fn web_sanitize_scan(s: Slice[u8], css: bool, edit state: Slice[u8]) -> bool:
+	facets no_gc, fuel
 	var at: u32=0
 	while at<s.len:
 		let scalar=base_scalar(s:, at:)
 		let code=as_u32(scalar)
 		let next=as_u32(scalar>>32)
 		if base_control(code): return false
-		if not base_whitespace(code):
-			if first==s.len: first=at
-			last=next
-		let c=base_ascii_byte(c: s[at], upper: false)
-		if c==92: return false
-		if c==106 and web_sanitize_token(s:, at:, word: b"javascript:"): return false
-		if c==100 and web_sanitize_token(s:, at:, word: b"data:"): return false
-		if c==117 and web_sanitize_token(s:, at:, word: b"url("):
-			if css: return false
-			url=true
-		if css:
-			if c==59 or c==123 or c==125 or c==60 or c==62: return false
-			if c==105 and web_sanitize_token(s:, at:, word: b"image-set("): return false
-			if c==64 and web_sanitize_token(s:, at:, word: b"@import"): return false
-			if c==101 and web_sanitize_token(s:, at:, word: b"expression("): return false
-			if c==47 and web_sanitize_token(s:, at:, word: b"/*"): return false
+		let blank=base_whitespace(code)
+		if not blank: state[11]=state[11]|2
+		if (state[11]&2)!=0:
+			var kept=as_u32(state[12])
+			for j in at..<next:
+				if kept<WEB_SANITIZE_KEPT: state[16+kept]=s[j]
+				if kept<=WEB_SANITIZE_KEPT: kept+=1
+			state[12]=as_u8(kept)
+			if not blank: state[13]=state[12]
+		for j in at..<next:
+			let c=base_ascii_byte(c: s[j], upper: false)
+			if c==32: continue
+			if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+			if c==92: return false
+			for k in 0..<10:
+				state[k]=state[k+1]
+			state[10]=c
+			if c==58:
+				if web_sanitize_ends(state:, word: b"javascript:") or web_sanitize_ends(state:, word: b"data:"): return false
+			if c==40:
+				if web_sanitize_ends(state:, word: b"url("):
+					if css: return false
+					state[11]=state[11]|1
+				if css and (web_sanitize_ends(state:, word: b"image-set(") or web_sanitize_ends(state:, word: b"expression(")): return false
+			if css and c==116 and web_sanitize_ends(state:, word: b"@import"): return false
+			if css and c==42 and web_sanitize_ends(state:, word: b"/*"): return false
 		at=next
-	if not url: return true
-	// Only the exact, case-sensitive local reference survives the compact scan.
-	let trimmed=s.tail(first).take(last-first)
-	if trimmed.len<6 or not trimmed.eq_at(0,b"url(#") or trimmed[trimmed.len-1]!=41: return false
-	return web_sanitize_local_id(trimmed.tail(5).take(trimmed.len-6))
+	return true
+
+// Only the exact, case-sensitive local reference survives the compact scan.
+fn web_sanitize_finish(state: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if (state[11]&1)==0: return true
+	let size=as_u32(state[13])
+	if size<7 or size>WEB_SANITIZE_KEPT: return false
+	let trimmed=state.tail(16).take(size)
+	if not trimmed.eq_at(0,b"url(#") or trimmed[size-1]!=41: return false
+	return web_sanitize_local_id(trimmed.tail(5).take(size-6))
+
+// The attribute name, given whole or as a head with its length. A head is
+// longer than every forbidden name, so only its first two bytes can refuse.
+@export_abi
+pub fn web_admit_dynamic_svg_attr_name(attr: Slice[u8], total: u64) -> i64:
+	facets no_gc, fuel
+	let whole=web_sanitize_whole(s: attr, total:)
+	if whole<0: return whole
+	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
+	if web_sanitize_member(table: WEB_SANITIZE_FORBIDDEN, name: attr, fold: true): return web_sanitize_refuse(2)
+	return 0
+
+// One part of an attribute value. A part that is not the last returns the
+// bytes it consumed; the last returns 0 when the whole value is admitted.
+@export_abi
+pub fn web_admit_dynamic_svg_value_part(value: Slice[u8], last: u8, edit state: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if state.len<WEB_SANITIZE_STATE: return -3
+	let cut=web_sanitize_cut(s: value, last:)
+	if cut<0: return cut
+	if not web_sanitize_scan(s: value.take(as_u32(cut)), css: false, edit state:): return web_sanitize_refuse(3)
+	if last==0: return cut
+	if not web_sanitize_finish(state): return web_sanitize_refuse(3)
+	return 0
 
 @export_abi
 pub fn web_admit_dynamic_svg_attr(attr, value: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if base_validate(attr)!=as_u64(attr.len) or base_validate(value)!=as_u64(value.len): return -2
-	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
-	if web_sanitize_member(table: WEB_SANITIZE_FORBIDDEN, name: attr, fold: true): return web_sanitize_refuse(2)
-	if not web_sanitize_value(s: value, css: false): return web_sanitize_refuse(3)
+	if base_validate(value)!=as_u64(value.len): return -2
+	let name=web_admit_dynamic_svg_attr_name(attr:, total: as_u64(attr.len))
+	if name!=0: return name
+	var state: FixedArray[u8, 88]=fixed_new()
+	return web_admit_dynamic_svg_value_part(value:, last: 1, edit state: state.as_mut_slice())
+
+fn web_sanitize_css(value: Slice[u8], whole: i64) -> i64:
+	facets no_gc, fuel
+	if whole!=1 or value.len==0 or value.len>256: return web_sanitize_refuse(5)
+	var state: FixedArray[u8, 88]=fixed_new()
+	if not web_sanitize_scan(s: value, css: true, edit state: state.as_mut_slice()): return web_sanitize_refuse(5)
 	return 0
 
-fn web_sanitize_css(value: Slice[u8]) -> i64:
+@export_abi
+pub fn web_admit_dynamic_css_value_head(value: Slice[u8], total: u64) -> i64:
 	facets no_gc, fuel
-	if value.len==0 or value.len>256 or not web_sanitize_value(s: value, css: true): return web_sanitize_refuse(5)
-	return 0
+	let whole=web_sanitize_whole(s: value, total:)
+	if whole<0: return whole
+	return web_sanitize_css(value:, whole:)
 
 @export_abi
 pub fn web_admit_dynamic_css_value(value: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if base_validate(value)!=as_u64(value.len): return -2
-	return web_sanitize_css(value)
+	return web_admit_dynamic_css_value_head(value:, total: as_u64(value.len))
+
+@export_abi
+pub fn web_admit_mathml_tag_and_attr_head(tag: Slice[u8], tag_total: u64, present: u8, name: Slice[u8], name_total: u64, value: Slice[u8], value_total: u64) -> i64:
+	facets no_gc, fuel
+	if present>1: return -3
+	let tag_whole=web_sanitize_whole(s: tag, total: tag_total)
+	if tag_whole<0: return tag_whole
+	// Heads are longer than every MathML name; only the CSS value needs its length.
+	var value_whole: i64=0
+	if present==1:
+		let name_whole=web_sanitize_whole(s: name, total: name_total)
+		if name_whole<0: return name_whole
+		value_whole=web_sanitize_whole(s: value, total: value_total)
+		if value_whole<0: return value_whole
+	if not web_sanitize_member(table: WEB_MATHML_CORE_TAGS, name: tag, fold: false): return web_sanitize_refuse(0)
+	if present==0: return 0
+	if not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false): return web_sanitize_refuse(2)
+	return web_sanitize_css(value:, whole: value_whole)
 
 @export_abi
 pub fn web_admit_mathml_tag_and_attr(tag: Slice[u8], present: u8, name, value: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if present>1: return -3
-	if base_validate(tag)!=as_u64(tag.len): return -2
-	if present==1 and (base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)): return -2
-	if not web_sanitize_member(table: WEB_MATHML_CORE_TAGS, name: tag, fold: false): return web_sanitize_refuse(0)
-	if present==0: return 0
-	if not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false): return web_sanitize_refuse(2)
-	return web_sanitize_css(value)
+	return web_admit_mathml_tag_and_attr_head(tag:, tag_total: as_u64(tag.len), present:, name:, name_total: as_u64(name.len), value:, value_total: as_u64(value.len))

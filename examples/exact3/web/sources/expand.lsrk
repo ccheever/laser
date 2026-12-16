@@ -1,0 +1,5 @@
+// Standalone template entry. A request may also pass a suffix of its
+// type-field table directly after doing the same boundary checks.
+pub fn web_sources_expand(text, names: Slice[u8], offsets: Slice[u32], url: bool, edit dst: Slice[u8]) -> i64:
+	if not web_sources_valid(text) or not web_sources_table(data: names, offsets:): return -2
+	return web_sources_template(text:, names:, offsets:, params: offsets.len-1, url:, edit dst:, pos: 0)

@@ -43,5 +43,6 @@ fn main() {
     let mut result=wire_cases(count);
     result["generated_each_receipt_id_manifest"]=count.into();
     result["generated_restore"]=restore_cases(count).into();
+    result["generated_manifest_shapes"]=manifest_shapes(count).into();
     println!("{result}");
 }

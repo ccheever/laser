@@ -3,6 +3,9 @@ from pathlib import Path
 import tempfile,subprocess,sys,shutil
 
 faults=[
+    ('aspect ratio M7','id>5 and id!=30','id>5 and id!=31'),
+    ('field depth M9','prev.size>=64','prev.size>=63'),
+    ('jpeg SOF M1','if n<7: return 0','if n<6: return 0'),
     ('installed refusal','b"the installed asset changed"','b"the installed asset changed!"'),
     ('link length','job[5]=old[4]','job[5]=old[3]'),
     ('key order','return x.slot<y.slot','return x.slot>y.slot'),
@@ -12,8 +15,8 @@ faults=[
     ('path containment','base_compare(a: path.take(app.len), b: app)!=0','false'),
     ('digest equality','base_compare(a: digest, b: before)==0','true'),
     ('commit shape','job.len!=12 or totals.len!=2','job.len!=12 and totals.len!=2'),
-    ('facts capacity','facts.len<2 or dst.len<64','facts.len<=2 or dst.len<64'),
-    ('digest capacity','facts.len<2 or dst.len<64','facts.len<2 or dst.len<=64'),
+    ('facts capacity','if facts.len<2 or dst.len<64: return -1\n\tif web_assets_digest','if facts.len<=2 or dst.len<64: return -1\n\tif web_assets_digest'),
+    ('digest capacity','if facts.len<2 or dst.len<64: return -1\n\tif web_assets_digest','if facts.len<2 or dst.len<=64: return -1\n\tif web_assets_digest'),
     ('digest omitted','web_assets_digest(data:, edit dst: dst.take_mut(64))!=64','false'),
     ('png','b"IHDR"','b"IDHR"'),
     ('jpeg','m!=204','m!=205'),

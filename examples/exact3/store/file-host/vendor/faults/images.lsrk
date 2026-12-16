@@ -42,7 +42,7 @@ fn sf_masked(edit b: Arena[u8], root: u32, stable,every: Arena[sfName], pending,
 	for i in 0..<index:
 		if not sf_whole(edit b: b, edit files: before, w: writes.at(i)): return false
 	var bits: FixedArray[u32, 104]=fixed_new()
-	let masks=sf_masks(sectors: sectors, edit dst: bits.as_mut_slice())
+	let masks=sf_masks(sectors: as_u64(sectors), edit dst: bits.as_mut_slice())
 	let old=before.at(w.id)
 	for j in 0..<masks:
 		var data=old

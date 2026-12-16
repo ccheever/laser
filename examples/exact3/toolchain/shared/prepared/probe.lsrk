@@ -1,0 +1,51 @@
+from "types.lsrk" import XtcPrepared
+from "xtc_prepared.lsrk" import xtc_prepared_open, xtc_prepared_take, xtc_prepared_held, xtc_prepared_discard
+
+pub fn test_owned_names() -> bool:
+	facets no_gc, fuel
+	for flags in 0..<8:
+		for mask in 0..<16:
+			var row=xtc_prepared_open(flags:,held: mask)
+			if xtc_prepared_held(row)!=mask: return false
+			if row.root_exists!=((flags>>1)&1): return false
+			if (row.timestamp_bytes!=0)!=((flags&4)!=0): return false
+			if row.root_bytes!=1 or row.targets_bytes!=2: return false
+			if (mask&1)==0:
+				if xtc_prepared_discard(edit row:)!=0: return false
+				if xtc_prepared_held(row)!=mask: return false
+			else:
+				for i in 0..<3:
+					if (mask&(2<<i))!=0:
+						if xtc_prepared_discard(edit row:)!=i+1: return false
+				if xtc_prepared_discard(edit row:)!=0 or xtc_prepared_held(row)!=1: return false
+	return true
+
+pub fn test_acquisitions() -> bool:
+	facets no_gc, fuel
+	var row=xtc_prepared_open(flags: 4,held: 0)
+	if xtc_prepared_take(edit row:,op: 3)!=255: return false
+	if xtc_prepared_take(edit row:,op: 2)!=1: return false
+	if xtc_prepared_take(edit row:,op: 2)!=255: return false
+	if xtc_prepared_take(edit row:,op: 3)!=3: return false
+	if xtc_prepared_take(edit row:,op: 3)!=255: return false
+	if xtc_prepared_take(edit row:,op: 4)!=7: return false
+	if xtc_prepared_take(edit row:,op: 4)!=255: return false
+	if xtc_prepared_take(edit row:,op: 5)!=15: return false
+	if xtc_prepared_take(edit row:,op: 5)!=255: return false
+	if row.root_stage!=1 or row.targets_stage!=2 or row.timestamp_stage!=3: return false
+	var root=xtc_prepared_open(flags: 2,held: 1)
+	if xtc_prepared_take(edit row: root,op: 3)!=255: return false
+	return xtc_prepared_take(edit row: root,op: 5)==255 and xtc_prepared_held(root)==1
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_owned_names(): return 1
+	if not test_acquisitions(): return 2
+	return 0
+
+@export_abi
+pub fn xtc_prepared_contract(flags,held,op: u32) -> u32:
+	facets no_gc, fuel
+	var row=xtc_prepared_open(flags:,held:)
+	return xtc_prepared_take(edit row:,op:)

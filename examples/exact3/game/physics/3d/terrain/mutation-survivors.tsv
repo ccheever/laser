@@ -1,0 +1,6 @@
+file	line	was	became	edit	reason
+terrain/ordinary.lsrk	5	0	1	initial parts count	p3_geometry_create replaces the count before any reader, for every shape kind.
+terrain/ordinary.lsrk	6	0	1	initial cluster count	Mesh placement overwrites it from the store. Every other kind ignores the argument.
+terrain/ordinary.lsrk	12	0	1	left key	The two private rows live for one independent cartesian product. Only their counts cross into the walk. No key lookup happens here.
+terrain/ordinary.lsrk	13	1	2	right key	The cursor cannot observe the per-call right key. The caller passes the right store directly.
+terrain/ordinary.lsrk	13	1	0	right key	The call uses the counts of two local rows. It never indexes by the temporary key, even when keys compare equal.

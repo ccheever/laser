@@ -1,0 +1,99 @@
+// Rows store group head, last, length, FIFO link and worker cursor.
+// Indices are one based. Zero ends a queue. The final two cells hold
+// the next unclaimed group and cancellation. Failed setup stays private.
+@export_abi
+pub fn at_catalogue_schedule(jobs: u64, names: Slice[u8], ends: Slice[u32], edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=ends.len
+	if as_u64(n)*5+2>as_u64(state.len): return 0xffffffff
+	for i in 0..<state.len: state[i]=0
+	var count: u32=0
+	var begin: u32=0
+	for i in 0..<n:
+		let stop=ends[i]
+		if stop<begin or stop>names.len: return 0xffffffff
+		var group=count
+		for j in 0..<count:
+			let head=state[5*j]-1
+			var offset: u32=0
+			if head>0: offset=ends[head-1]
+			if ends[head]-offset==stop-begin:
+				if jobs==1 or names.eq_at(offset,names.tail(begin).take(stop-begin)):
+					group=j
+					break
+		if jobs==1: group=0
+		let base=group*5
+		if group==count:
+			state[base]=i+1
+			count+=1
+		else:
+			let last=state[base+1]-1
+			state[last*5+3]=i+1
+		state[base+1]=i+1
+		state[base+2]+=1
+		begin=stop
+	// Stable descending insertion sort. Only group heads and counts move.
+	for i in 0..<count:
+		let head=state[5*i]
+		let size=state[5*i+2]
+		var j=i
+		while j>0:
+			if state[5*(j-1)+2]>=size: break
+			state[5*j]=state[5*(j-1)]
+			state[5*j+2]=state[5*(j-1)+2]
+			j=j-1
+		state[5*j]=head
+		state[5*j+2]=size
+	if count==1: return 1
+	if jobs<as_u64(count): return as_u32(jobs)
+	return count
+
+@export_abi
+pub fn at_catalogue_share(jobs: u64, workers, worker: u32) -> u64:
+	facets no_gc
+	if worker>=workers: return 0
+	let base=jobs/as_u64(workers)
+	if as_u64(worker)<jobs%as_u64(workers): return base+1
+	return base
+
+@export_abi
+pub fn at_catalogue_next(worker: u32, failed: bool, edit state: Slice[u32]) -> u32:
+	facets no_gc
+	if state.len<2: return 0
+	let tail=state.len-2
+	let n=tail/5
+	if failed: state[tail+1]=1
+	if worker>=n or state[tail+1]!=0: return 0
+	let slot=worker*5+4
+	var item=state[slot]
+	if item==0:
+		let group=state[tail]
+		if group>=n: return 0
+		item=state[5*group]
+		if item==0: return 0
+		state[tail]=group+1
+	if item>n: return 0
+	state[slot]=state[(item-1)*5+3]
+	return item
+
+@export_abi
+pub fn at_catalogue_cargo(present: bool, jobs: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not present: return 0
+	var n=jobs
+	var width: u32=1
+	while n>=10:
+		n=n/10
+		width+=1
+	if width>dst.len: return -as_i64(width)
+	n=jobs
+	for i in 0..<width:
+		dst[width-1-i]=as_u8(n%10)+48
+		n=n/10
+	return as_i64(width)
+
+@export_abi
+pub fn at_catalogue_limit(cores: u64, present: bool, value: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not present: return cores
+	return at_catalogue_jobs(cores:, value:)

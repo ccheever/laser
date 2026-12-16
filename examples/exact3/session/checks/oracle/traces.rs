@@ -135,7 +135,49 @@ fn trace(ops: &[(u32, &str, Option<&str>, u32, Option<u32>)]) {
     println!("{}", json!(["trace", events]));
 }
 
+fn payloads() {
+    let mut table = private::Table::default();
+    let prefix = "/reply";
+    for (status, body, pairs) in [
+        (u16::MAX, "abc\0é", vec![("a", ""), ("a", "中"), ("", "v")]),
+        (0, "", vec![]),
+        (201, "reused", vec![("x", "y")]),
+    ] {
+        let headers: Vec<(String, String)> = pairs
+            .into_iter()
+            .map(|(k, v)| (k.into(), v.into()))
+            .collect();
+        let step = Step::AnswerFetch {
+            prefix: prefix.into(),
+            method: None,
+            status,
+            headers: headers.clone(),
+            body: body.into(),
+            span: Default::default(),
+        };
+        assert!(table.arm(&step));
+        let mut delivered = None;
+        assert!(table.deliver(prefix, Some("GET"), |r| {
+            let Reply::Response {
+                status,
+                headers,
+                body,
+            } = r
+            else {
+                unreachable!()
+            };
+            delivered = Some((status, headers, String::from_utf8(body).unwrap()));
+            Ok(work(prefix))
+        }));
+        println!(
+            "{}",
+            json!(["payload", status, headers, body, delivered.unwrap()])
+        );
+    }
+}
+
 pub fn emit() {
+    payloads();
     for lines in [1, 64] {
         for calls in [false, true] {
             for seed in [false, true] {

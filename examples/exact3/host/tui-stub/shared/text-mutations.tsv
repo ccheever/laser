@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+shared/text.lsrk	12	1	<	<=	refused
+shared/text.lsrk	13	1	not bytes.push(raw[i])	false	refused
+shared/text.lsrk	13	1	not	(removed)	refused
+shared/text.lsrk	13	1	not bytes.push(raw[i])	true	refused
+shared/text.lsrk	13	3	0xffffffff	0xfffffffe	refused
+shared/text.lsrk	14	1	not rows.push(TuiText(role:,start:,count: raw.len))	false	refused
+shared/text.lsrk	14	1	not rows.push(TuiText(role:,start:,count: raw.len))	true	refused
+shared/text.lsrk	14	1	not	(removed)	refused
+shared/text.lsrk	14	3	0xffffffff	0x100000000	refused
+shared/text.lsrk	14	3	0xffffffff	0xfffffffe	refused
+shared/text.lsrk	19	1	<	<=	refused
+shared/text.lsrk	21	1	and	or	refused
+shared/text.lsrk	21	1	==	!=	refused
+shared/text.lsrk	21	1	row.role==role and row.count==raw.len	false	refused
+shared/text.lsrk	21	1	==	!=	refused
+shared/text.lsrk	21	1	row.role==role and row.count==raw.len	true	refused
+shared/text.lsrk	22	1	true	false	refused
+shared/text.lsrk	23	1	<	<=	refused
+shared/text.lsrk	24	1	!=	==	refused
+shared/text.lsrk	24	1	false	true	refused
+shared/text.lsrk	24	1	bytes.at(row.start+j)!=raw[j]	false	refused
+shared/text.lsrk	24	1	bytes.at(row.start+j)!=raw[j]	true	refused
+shared/text.lsrk	24	2	+	-	refused
+shared/text.lsrk	25	1	same	true	refused
+shared/text.lsrk	25	1	same	false	refused
+shared/text.lsrk	26	3	0xffffffff	0x100000000	refused
+shared/text.lsrk	30	1	false	true	refused
+shared/text.lsrk	30	1	slot>=rows.len	false	refused
+shared/text.lsrk	30	1	slot>=rows.len	true	refused
+shared/text.lsrk	30	1	>=	>	refused
+shared/text.lsrk	32	1	<	<=	refused
+shared/text.lsrk	33	1	not bytes.push(raw[i])	true	refused
+shared/text.lsrk	33	1	false	true	refused
+shared/text.lsrk	33	1	not bytes.push(raw[i])	false	refused
+shared/text.lsrk	33	1	not	(removed)	refused
+shared/text.lsrk	36	1	true	false	refused
+shared/text.lsrk	39	1	<=	<	refused
+shared/text.lsrk	41	1	<	<=	refused
+shared/text.lsrk	41	2	+	-	refused
+shared/text.lsrk	42	1	true	false	refused

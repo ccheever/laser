@@ -6,15 +6,25 @@ tests and mixed execution. None of these checks establishes full archive parity.
 
 ## Evidence boundaries
 
-Eight rows have integrated evidence for the named subset only. One
-source has portable evidence and eight rows carry no rung credit.
-No file has complete ownership or full replay credit. The mixed run
+Two source modules are complete at rung 3. The 16 cases in worker_tests.rs
+are replayed at rung 3. Five more source files have integrated evidence
+only for the subsets named in coverage.csv. One partial source has
+portable evidence and eight rows have no rung credit. The mixed run
 matched 34 enabled input and 14 enabled dependent tests. Two ignored
-tests in each remain ignored. Of those passing, 32 input and 9 dependent
+tests in each remain ignored. Of those passing, 32 input and 13 dependent
 test threads reached K directly. The worker thread is tracked separately.
 `oracle/required-calls` lists the observed input ABI family. The gate
 rejects a missing call family, a missing expected test thread, or a
-leeway test that passes with the K result forcibly refused.
+leeway test that passes with the K result forcibly refused. The worker
+may coalesce the tap and timer. Both builds therefore compare six
+deadline identities against stock Rust in a separate executable, and
+require the ai_same_arm trace there. That log adds no test-thread credit.
+
+The evidence fields `runtime_exports` and `outside_integration` group local
+public K functions by file. The former requires a call in the ordinary
+mixed runs or the separately linked token check. The latter earns no
+integration credit. A public entry with only a K-side check stays at rung
+1. The mixed tests still use Rust for the resources listed in coverage.csv.
 
 ## Current boundary
 
@@ -128,15 +138,35 @@ The following table omits the exact_worker_ prefix on C exports.
 Use the pinned Rust toolchain with a locked offline Cargo cache. Supply
 RUST_TREE, LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 EXACT3_PIN and K_PIN. The driver also uses Python 3, Node, kmutate and
-the platform linker. The checkout and scratch directory must be writable.
+the platform linker. Only scratch and the compiler cache need to be
+writable. The driver writes `$CARGO_TARGET_DIR/inputs-check-$K_PIN/evidence.json`.
+Publishing that file into the repository is a separate step. The Rust
+version comes from `rustc --version` and the compiler commit from `K_PIN`.
+Deadline NaN results compare by class. Other results compare bit for bit,
+including both signs of zero. The local K modules use f64 for time and
+pass f32 measurements as raw u32 words.
 
 - `./check.sh` runs the build, all differential and seeded checks, then
   stock and mixed suites. It writes evidence after successful completion.
 - `./check.sh build` builds both libraries without the Rust tree.
 - `./check.sh verify` compares the isolated bodies and vectors on native
   optimized, ASan/UBSan, Pilot and wasm32. It updates portable evidence.
-- `./check.sh seeds` uses the default 40 faults each for commands and haptics and four per remaining local file, in up to three independent copies.
-  `./check.sh local` combines verification with those mutations.
+- `./check.sh seeds` runs kmutate at its default limit for each local
+  implementation file, in up to three independent copies. Each copy builds
+  the changed module with the declarations its tests need. The unchanged
+  copy must pass first. The replay uses committed vectors and checks all
+  Wasm test exports that depend on that module.
+  `./check.sh` and `./check.sh local` reuse each recorded sweep when
+  the SHA-256 of the file, joined tests and dependencies, and replay
+  driver matches. They check the raw per-site results against the
+  current source and equivalence notes. Compiler upgrades preserve the
+  pin of each original measurement. A changed replay triggers a fresh
+  sweep for each affected module. Use `./check.sh seeds` to explicitly
+  rerun all sweeps. Updated reports go to `mutations.json` in scratch.
+  For one independent sweep, run
+  `kmutate worker.lsrk --root . --run './check.sh mutant worker.lsrk'`
+  with the desired local filename in both positions.
+  `./check.sh local` combines verification with the same mutation checks.
 - `./check.sh integrate` combines verification with linked and mixed checks.
   The adapter changes a scratch copy of implementation bodies. It checks
   test source identity, compares test names and results and observes
@@ -152,11 +182,19 @@ product, Apple canvas, module provider and host AppKit configurations.
 A Rust test thread calling K does not show that all its assertions depend
 on K. Anonymous worker calls are listed separately.
 
+A lock completion goes through `ai_access`. Poison returns -1 before
+the producer checks the closed flag. An empty batch issues no lock.
+Consumers detach even when the session is closed. The host maps -1 to
+the original Rust unwrap panic. Eight separate poisoned-lock traces
+compare the panic text, order of producers and final queue contents,
+including empty batches. A forced early return in the lock adapter must
+change this trace.
+
 ## Size
 
 Physical lines exclude generated bindings and original Rust sources.
-The local K modules contain 830 lines and vendored K contains 4,522.
-The scratch adapter has 1,150 lines and the unchanged worker driver has
-650. Other oracle files contain 814 Python, 520 Rust, 388 K and 14
+The local K modules contain 837 lines and vendored K contains 4,570.
+The scratch adapter has 1,186 lines and the unchanged worker driver and its tracer
+contain 747 lines. Other oracle files contain 998 Python, 575 Rust, 536 K and 14
 JavaScript lines. The shell entry has seven lines. The four vector
 files contain 382 rows. Scaffolding and shared code earn no port credit.

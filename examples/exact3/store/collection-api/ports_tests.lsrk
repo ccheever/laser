@@ -80,3 +80,25 @@ pub fn test_ca_declared_count_exceeding_remaining_bytes_refuses_length_before_de
 pub fn test_ca_text_that_is_not_utf8_is_refused_as_text() -> bool:
 	let s=b"\x01\x02\x01\x00\x00\x00\x09\x00\x00\x00\x0a\x00\x00\x00\x01\x05\x00\x00\x00\x01\xff"
 	return ca_matches(s:, tag: 2, error: CA_TEXT)
+
+// The open Record path inspects the envelope before asking the host
+// for the payload. A missing tag and a wrong tag have distinct errors.
+pub fn test_ca_envelope_tag_before_payload() -> bool:
+	var header: FixedArray[u8, 2]=fixed_new()
+	let dst=header.as_mut_slice()
+	var unused: FixedArray[u8, 2]=fixed_new()
+	for i in 0..<2:
+		let tag=1+i*7
+		let checked=i==1
+		if ca_envelope(encode: false, checked:, phase: 0, tag:, input: b"\x00\x02", edit header: dst)!=101: return false
+		if ca_envelope(encode: false, checked:, phase: 0, tag:, input: b"\x01", edit header: dst)!=102: return false
+		if ca_envelope(encode: false, checked:, phase: 0, tag:, input: b"\x01\x02", edit header: dst)!=103: return false
+		if ca_envelope(encode: true, checked:, phase: 1, tag:, input: b"", edit header: dst)!=2: return false
+		if dst[0]!=1 or as_u32(dst[1])!=tag: return false
+		if ca_envelope(encode: false, checked:, phase: 0, tag:, input: dst, edit header: unused.as_mut_slice())!=3: return false
+	return true
+
+pub fn test_ca_sequence_exact_remaining() -> bool:
+	if ca_sequence(op: 1, count: 2, remaining: 1, size: 0)!=0: return false
+	if ca_sequence(op: 1, count: 2, remaining: 2, size: 0)!=1: return false
+	return ca_sequence(op: 1, count: 2, remaining: 3, size: 0)==1

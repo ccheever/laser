@@ -1,7 +1,9 @@
 # exact-kernel-style in Laser K
 
-Experimental port against Exact3 fa6a2bcc. [Coverage](coverage.csv) tracks
-implemented behavior. This table specifies the intended interface, including
+Experimental port against Exact3 fa6a2bcc. [Storage](coverage.csv) and
+the group ledgers listed in [GROUPS.tsv](GROUPS.tsv) track implemented
+behavior. See [shared exports](EXPORTS.md), [remaining dependencies](SEAMS.tsv)
+and [provider requests](NEEDS.md). This table specifies the intended interface, including
 pending calls. The [plan](PLAN.md) assigns each state transition, publisher and
 release. Rust retains all unported bodies and remains the test oracle. Run
 `./check.sh` from this directory for evidence and `./check.sh bench` for
@@ -437,12 +439,11 @@ file prefix after ks_. No adapter logic earns file credit.
 | lib | `grouped`, `time`, `clip`, `control`, `corner`, `decorations`, `error`, `generated`, `gradient`, `mono_text`, `position_try`, `props`, `ratio`, `row_json`, `shape`, `style`, `style_tree`, `svg`, `timeline`, `wire` | module prefixes as below | defining group |
 | lib | `diagnostic` | `ks_lib_diagnostic` | host boundary |
 
-## Current overlay
+## Storage overlay
 
 K owns the ordered fallback grammar, block tactics, aspect ratios,
 viewport names and basis selection, viewport and pixel tokens, refusal,
-lengths and canonical CSS. Rust retains the other style rows and all
-unported modules. The caller lends output capacity and holds the
+lengths and canonical CSS. See the group notes below for other style rows. The caller lends output capacity and holds the
 published immutable prefix. Scoped scratch dies with the call.
 
 | Entry | Transport and refusal |
@@ -470,7 +471,7 @@ has 37 more. All scaffolding is excluded from coverage. See
 The root check runs each available group check in an isolated copy, then
 builds the combined production sources. A group's SOURCES.txt lists its
 ordered paths. The default is the sorted set of its top-level K files.
-Standalone builds skip the Rust checks. Both native and Wasm probes pass every shared layout through another
+Only the build-only command skips Rust checks. Both native and Wasm probes pass every shared layout through another
 module. The complete artifact shares private helpers in one source. See the
 [lead notes](LEAD-NOTES.md) for current decisions.
 
@@ -540,7 +541,7 @@ input tables and packs style, keyword, number and color columns for
 `ks_generate`. `ks_build_space` specifies the host buffers. Temporary
 offsets live only during a build. The provider limits its retained tree to
 64 levels. For open structs, build_skip.lsrk uses the unmodified
-base 006 iterative skipper to discard unknown values before retry.
+base 007 iterative skipper to discard unknown values before retry.
 The pull reader in build_value.lsrk checks the retained scale and
 default values against the document depth budget before compacting
 containers whose contents the generator ignores. Malformed input produces a
@@ -643,8 +644,7 @@ Bit 32 plus a length requests scratch capacity. Output shortfall uses
 ## Pre-audit checks
 
 The lead ledger covers storage. Each other group owns its paths in
-its own coverage.csv. The assignment file is the inventory for paths
-that have no group directory yet. Keep the pixel helper with storage
+its own coverage.csv. Every assigned path appears exactly once. Keep the pixel helper with storage
 and its coverage entry with the rows group.
 
 The generated-input example compares the stock Rust parsers with
@@ -699,7 +699,7 @@ packing and [the ledger](roles/coverage.csv) for scope. The
 adapter supplies synchronized backing maps, reference counts,
 weak registrations, TLS, wide retention and Rust CSS consumers.
 
-Every build checks the base 006 files against the recorded
+Every build checks the base 007 files against the recorded
 snapshot digests. A checkout with the shared base tree also
 compares its most recent snapshot byte for byte. The output
 lists the matching snapshot for every file.
@@ -776,3 +776,22 @@ units, scales, theme lookups and typeface parsing. Its
 [interface](lengths/NOTES.md) explains callback order and wire
 progress on refusal. See [the ledger](lengths/coverage.csv) for
 the Rust owners of typed payloads, thread state and callbacks.
+
+The [wire group](wire/README.md) owns flags, tagged scalar
+encodings, structural validation of motion streams and row
+JSON formatting. Its [ABI](wire/NOTES.md) describes the
+committed cursor, shortfall, suffix requests and retry on
+short output. The [file table](wire/coverage.csv) identifies
+the borrowed and allocated Rust payloads still in use.
+
+The [rows group](rows/README.md) supplies box shorthand
+scanning and expansion, scalar conversion and projection,
+CSS output and ordered mask checks. The [calling convention](rows/NOTES.md)
+explains the u64 cursor and host requests. The [file table](rows/coverage.csv)
+lists the typed value, font and comparison handling still in Rust.
+
+The [tree group](tree/README.md) stores the graph in K, including
+the node index, parent and ordered child links, roots and DFS state.
+The [calling convention](tree/NOTES.md) covers growth and retries,
+batched edits and cascade queries. The [file table](tree/coverage.csv)
+lists the Rust ownership that remains.

@@ -35,14 +35,14 @@ Each module below corresponds to its public namespace. Root and host re-exports 
 | host Mode name | `term_host_mode_*` | K session owns revision, focus, pending acknowledgements and frame counters. Engine owns plan execution. |
 | host Host boot | `term_host_*` | K session owns revision, focus, pending acknowledgements and frame counters. Engine owns plan execution. |
 | host Host boot_product, reload_plan, size, colors, snapshot, companion, focused, calls, calls_mut, http_mut, engine, engine_mut, resize, surface_generation, set_capabilities, open_url_route, settle, stage_frame, stage_slice, log_node, transcript, document_rows, has_layer, layer_rows, set_anchor, sync_surface_printed, bump_seq, commit_presented, has_pending_ack, frame, is_armed, focusable_order, find_by_test_id, find_by_id, press_node, set_field_text | `term_host_*` | K session owns revision, focus, pending acknowledgements and frame counters. Engine owns plan execution. |
-| ibex IbexModule  | TermIbexModule | Carrier owns module, fault count and VM lifetime. |
-| ibex IbexModule from_bytes, new, replace_module, template_resets, faults, call | `term_ibex_ibex_module_*` | Carrier owns module, fault count and VM lifetime. |
-| image Decoded width, height, rgba, png | TermDecoded | K cache owns decoded bytes, pins, charge and eviction. Host performs reads. |
-| image Protocol Kitty, Iterm, Blocks | TermProtocol | K cache owns decoded bytes, pins, charge and eviction. Host performs reads. |
-| image Images  | TermImages | K cache owns decoded bytes, pins, charge and eviction. Host performs reads. |
-| image Decoded at, half_blocks | `term_image_decoded_*` | K cache owns decoded bytes, pins, charge and eviction. Host performs reads. |
-| image Protocol detect, name, write | `term_image_protocol_*` | K cache owns decoded bytes, pins, charge and eviction. Host performs reads. |
-| image Images load_companion, load_companion_with, refresh_live, get | `term_image_images_*` | K cache owns decoded bytes, pins, charge and eviction. Host performs reads. |
+| ibex IbexModule  | TermIbexModule | K updates the fault count. Carrier owns module and VM lifetime. |
+| ibex IbexModule from_bytes, new, replace_module, template_resets, faults, call | `term_ibex_ibex_module_*` | K updates the fault count. Carrier owns module and VM lifetime. |
+| image Decoded width, height, rgba, png | TermDecoded | K selects victims and accounts for charge. Rust retains the payloads and reads files. |
+| image Protocol Kitty, Iterm, Blocks | TermProtocol | K selects victims and accounts for charge. Rust retains the payloads and reads files. |
+| image Images  | TermImages | K selects victims and accounts for charge. Rust retains the payloads and reads files. |
+| image Decoded at, half_blocks | `term_image_decoded_*` | K selects victims and accounts for charge. Rust retains the payloads and reads files. |
+| image Protocol detect, name, write | `term_image_protocol_*` | K selects victims and accounts for charge. Rust retains the payloads and reads files. |
+| image Images load_companion, load_companion_with, refresh_live, get | `term_image_images_*` | K selects victims and accounts for charge. Rust retains the payloads and reads files. |
 | inline Inline  | TermInline | K writer owns printed history, query FIFO and last live grid. |
 | inline Inline new, on_hot_reload, rebind_after_reload, unanswered, answered, frame, frame_with_overlay, finish | `term_inline_*` | K writer owns printed history, query FIFO and last live grid. |
 | input Host handle_key, scroll_primary, handle_mouse, handle_paste | `term_input_host_*` | K session owns edits and scroll state. Events transfer to engine. |
@@ -105,8 +105,8 @@ Each module below corresponds to its public namespace. Root and host re-exports 
 | term/unix TerminalSize query | `term_unix_terminal_size_*` | Driver owns descriptors, signal guards, clock and I/O. |
 | term/unix  run_interactive | `term_unix_*` | Driver owns descriptors, signal guards, clock and I/O. |
 | term/unix  run_interactive_with_driver | `term_unix_*` | Driver owns descriptors, signal guards, clock and I/O. |
-| vt Vt  | TermVt | Emulator owns screen. Harness owns accumulated scrollback. |
-| vt Vt new, unanswered, rebind_inline_after_reload, render, feed, scrolled, cursor, text_since, text, ansi | `term_vt_*` | Emulator owns screen. Harness owns accumulated scrollback. |
+| vt Vt  | TermVt | Emulator owns screen. K stores scrollback rows in caller buffers. |
+| vt Vt new, unanswered, rebind_inline_after_reload, render, feed, scrolled, cursor, text_since, text, ansi | `term_vt_*` | Emulator owns screen. K stores scrollback rows in caller buffers. |
 
 | Trait implementations | K interface | Ownership |
 | --- | --- | --- |
@@ -125,19 +125,23 @@ See coverage.csv for the work retained in Rust per module. The K names are in fi
 
 * Color uses 0xRRGGBB and 0x1000000 for absence. The depth is a bit count. The parameter writer needs 17 bytes and reports an invalid destination with u32::MAX.
 * Pointer queries return one-based indices into the original paint arrays. Bit 30 denotes a run and bit 31 a click outside the active layer. Zero means no hit. Invalid array lengths return u32::MAX. Grid containment and intersection use wrapping i32 arithmetic. Separate K operations identify checked overflows on the evaluated path for debug adapters.
-* Surface transitions use nine u64 words. Each call executes under the store lock. The frame token instructs the adapter to keep, drop or replace the Arc. The counter delta is published atomically. Rebinding a still visible surface keeps its generation across a reload.
+* Surface transitions edit nine persistent u64 words per slot. K looks up slots by ID. Each call executes under the store lock. The frame token instructs the adapter to keep, drop or replace the Arc. The counter delta is published atomically. Rebinding a still visible surface keeps its generation across a reload.
 * The decoder owns the streaming parser state in 23 u32 words. K returns one event and the next byte index. The adapter projects payloads and supplies bounded scratch space for paste bytes. Large inputs use 1 MiB windows with one byte of lookbehind and two bytes of lookahead. K distinguishes a window edge from the end of the original feed.
 * The wrap iterator consumes validated UTF-8 and a parallel grapheme boundary and width stream. K segments graphemes, computes natural widths and chooses display glyphs. Unicode data is committed with the implementation. The output is a prefix of start, end and width triples. Discard on refusal.
-* The image reader asks for the header before requesting any body bytes. The eviction heap selects unmounted sources by tick and lexical order. Rust holds the byte buffers and projects sorted path keys.
+* The image reader asks for the header before requesting any body bytes. The eviction heap selects unmounted sources by tick and lexical order. Rust lends unsorted key spans and retains decoded payloads. K builds the mounted set and compares tied paths byte by byte.
 * The grid renderer takes a 24-byte descriptor for each cell and contiguous text and URL payloads. It validates each range, compares URL contents across grids, backs up to a wide character's lead cell, and emits complete absolute or relative updates. The prior-frame flag distinguishes a present zero-column grid from a missing grid. The high result word carries the relative cursor row. Discard the output on u64::MAX.
-* The field layout publishes one row, column, width and glyph tag per stop. Tags select the original grapheme, a mask, an empty break or a space. The final stop represents the caret after the last grapheme. The hit map carries only positions and indices.
+* The TermField arena stores byte ranges and stops. K selects a viewport, maps hits, moves the caret and produces clipped drawing requests. The field layout publishes one row, column, width and glyph tag per stop. Tags select the original grapheme, a mask, an empty break or a space. The final stop represents the caret after the last grapheme. The hit map carries only positions and indices.
 * The image writer encodes 3,072-byte inputs into at most 4,096 Base64 bytes per step. K writes Kitty continuation flags or the iTerm envelope. Rust allocates the destination. Pixel fitting returns both a target cell rectangle and four double-precision source coordinates.
-* Unix readiness uses the platform's input, output, hangup and error masks. The result distinguishes final data from closure on the wake descriptor. Rust still polls and owns all file descriptors.
-
+* K removes the OSC 11 reply in place while preserving early keystrokes. Unix readiness uses the platform's input, output, hangup and error masks. The result distinguishes final data from closure on the wake descriptor. Rust still polls and owns all file descriptors.
+* The native library imports TermKey from shared.lsrk for surface, image and reload. It describes one byte span. K compares authored IDs first and distinguishes absent from empty IDs. Tests assemble the same declaration locally for fixed record arrays.
+* K builds the TermShown table in an arena, carries first-show generations across publications and writes the resulting table into a typed slice. The driver lends the current table and retains the published one. Inline history uses a separate packed FIFO of node and authored keys.
+* K stores grid link bytes and offsets. The raster path projects K requests into Grid.put after K handles clipping, width and styles. Grid cells themselves still carry Rust strings.
+* TermResponse carries status and a body span. Rust projects public fixture routes and keeps the request log. K chooses the response and writes the body or refusal. Open-ended application handlers stay in Rust.
+* The VT emulator supplies screen rows. K appends trimmed lines and missed-row notices, commits cumulative offsets and extracts the requested suffix. The driver owns buffer capacity.
 
 ## What runs
 
-Only the portions in [coverage.csv](coverage.csv) are implemented. The table above also describes planned types and responsibilities. Rust still owns product linkage, the engine, retained session and grid data, synchronized surfaces, PNG decoding, VT emulation, scene traversal and the certified raster kernel. K selects the next settlement request, publication generation and revision action. The host supplies each result. K also controls the Ibex request sequence, but the original tests do not invoke the VM. The Ibex feature run proves build compatibility only for that path.
+Only the portions in [coverage.csv](coverage.csv) are implemented. The table above also describes planned types and responsibilities. Rust still owns product linkage, the engine, retained session and grid data, synchronized surfaces, PNG decoding, VT emulation, scene traversal and the certified raster kernel. K selects the next settlement request, publication generation and revision action. The host supplies each result. K also controls the Ibex request sequence, but the original tests do not invoke the VM. A separate example compiles a module, runs 128 carrier calls before and after adaptation and requires the same values, errors and fault counts plus a successful term_ibex_next trace. The feature test count excludes this example.
 
 The adapter is generated from [oracle/adapter](oracle/adapter) in a scratch copy of the pinned Rust tree. Tests are unchanged. The only substitutions computed at build time are COLUMN and ROW, the two Rust constants in lib.rs. The call trace in [evidence.json](evidence.json) lists successful direct returns by test. The independent answers test asserts values and output buffers for every export missing from the original tests and every function whose bypass only affected their trace. The gate reruns that test with each of its K calls disabled and requires an assertion failure. The default suite does not exercise every entry. Key parsing, surface parsing, image protocol output, OSC parsing and several error cases have direct differential checks. The Unix driver has sequence tests without live TTY manipulation.
 
@@ -161,16 +165,16 @@ The [audit response](AUDIT-RESPONSE.md) maps findings to regression cases. The c
 The supplementary kmutate campaign uses the committed replay and the transitive call graph for each module. Run it from this directory with TMPDIR set to writable scratch.
 
 ```bash
-for file in *.lsrk; do
+for file in grid.lsrk handlers.lsrk host.lsrk ibex.lsrk image.lsrk inline.lsrk input.lsrk paint.lsrk raster.lsrk reload.lsrk shared.lsrk surface.lsrk unix.lsrk vt.lsrk; do
     kmutate "$file" --root . --timeout 600 \
         --run "python3 -B oracle/fault.py ${file%.lsrk}" \
         --out "$TMPDIR/${file%.lsrk}.tsv"
 done
-python3 -B oracle/recheck.py oracle/mutation-results.tsv
+python3 -B oracle/recheck.py oracle/ownership-sample.tsv
 ```
 
-The raw sample in oracle/mutation-results.tsv predates the extra boundary tests. Recheck repeats missed substitutions on the expanded tests and reports each matching column where the seed location was ambiguous. See oracle/rechecks.tsv and mutation-survivors.tsv. The two constants in lib.lsrk have no kmutate candidates. A targeted change to the cell width is part of the default gate.
+See oracle/ownership-pins.tsv for each file digest, compiler and sample origin. The current sample combines the retained audit rows for unchanged modules with fresh runs for edited modules and the Ibex vectors. Shared records and lib constants have no candidates. Recheck tries every matching column where the reported seed location was ambiguous. The results are in oracle/ownership-rechecks.tsv and mutation-survivors.tsv. Historical samples and their explanations remain under oracle, including pre-ownership-survivors.tsv. The default gate also changes the cell width constant.
 
 ## Accounting
 
-The 18 local K implementation files contain 2,152 lines. Vendor sources are separate. The adapter has 302 Rust and 744 Python lines, including the trace and bypass controls. The oracle has 2,588 Rust, 616 Python and 906 K test lines. The shell and Node runners add 33 lines. These figures exclude generated bindings, vector data, reports and manifests.
+The 19 local K files contain 2,605 lines. Vendor sources are separate. The adapter has 427 Rust lines including 41 in include fragments, plus 823 Python lines and a 74-name witness list. The oracle has 3,313 Rust, 754 Python and 1,279 K test lines. The shell and Node runners add 33 lines. These figures exclude generated bindings, vector data, reports and manifests.

@@ -1,6 +1,7 @@
 // Reuse the production projection into Rust types. The other side of each
 // comparison links the unmodified release crate from Cargo's artifact stream.
 #![allow(dead_code)]
+mod scaling;
 use exact_sdui_server as reference;
 use ss_bindings::ffi;
 use std::collections::BTreeMap;
@@ -159,19 +160,65 @@ fn line(s: &str) {
     assert!(ffi::ss_jsonl_new(&mut state).unwrap());
     let mut dst = [0; 1024];
     let mut sizes = [0; 2];
+    let mut rejected = [0; 1536];
+    let mut arena = [0; 3072];
+    let mut pool = [0; 1024];
     let r = ffi::ss_jsonl_feed_line_checked(
         s.as_bytes(),
         &mut state,
-        &mut [0; 1024],
-        &mut [0; 3072],
+        &mut pool,
+        &mut arena,
         &mut [0; 512],
         &mut [0; 4096],
-        &mut [0; 1536],
+        &mut rejected,
         &mut [0; 3072],
         &mut dst,
         &mut sizes,
     )
     .unwrap();
+    if r as u32 == 1 {
+        let e = reference::JsonlCompiler::new()
+            .feed_line_checked(s)
+            .unwrap_err();
+        let mut buf = [0; 512];
+        let n = ffi::ss_diagnostic(r, &rejected, &state, &[], &[], &mut buf, &mut [0; 3]).unwrap();
+        assert_eq!(e.message.as_bytes(), &buf[..n as usize], "syntax {s:?}");
+    }
+    if matches!(r as u32, 11 | 12 | 14) {
+        let original = reference::JsonlCompiler::new()
+            .feed_line_checked(s)
+            .unwrap_err();
+        let mut spans = [0, 0, r as u32 as u64];
+        let mut hint = [0; 512];
+        let n =
+            ffi::ss_diagnostic(r, &rejected, &state, &arena, &pool, &mut hint, &mut spans).unwrap();
+        let bytes = |v: u64| &pool[v as u32 as usize..v as u32 as usize + (v >> 32) as usize];
+        let mut ends = [0; 4];
+        let mut out = [0; 1024];
+        assert!(
+            ss_bindings::routes::ffi::ss_describe(
+                spans[2] as u32,
+                bytes(spans[0]),
+                bytes(spans[1]),
+                &hint[..n as usize],
+                &mut out,
+                &mut ends
+            )
+            .unwrap(),
+            "{s:?}"
+        );
+        assert_eq!(original.op.as_bytes(), bytes(spans[0]), "{s:?}");
+        let mut start = 0;
+        for (end, text) in ends.into_iter().zip([
+            original.code.as_str(),
+            original.field.as_str(),
+            original.message.as_str(),
+            original.fix.as_deref().unwrap_or(""),
+        ]) {
+            assert_eq!(text.as_bytes(), &out[start..end as usize], "{s:?}");
+            start = end as usize;
+        }
+    }
     let got = match r as u32 {
         0 => Ok(sizes
             .into_iter()
@@ -186,7 +233,7 @@ fn line(s: &str) {
             })
             .collect()),
         7 => Err(exact_sdui_wire::WireError::BudgetExceeded),
-        1..=4 | 6 => Err(exact_sdui_wire::WireError::InvalidTag),
+        1..=4 | 6 | 11 | 12 | 14 => Err(exact_sdui_wire::WireError::InvalidTag),
         _ => panic!("unexpected status {r} for {s:?}"),
     };
     assert_eq!(expected, got, "line {s:?}");
@@ -259,6 +306,31 @@ fn batch(index: u32, x: u32) {
     assert_eq!(preview, actual, "dry run {s:?}");
 }
 
+fn site_directory(i: u32, x: u32) {
+    use ss_bindings::routes::ffi as http;
+    let mut map = BTreeMap::new();
+    let mut buf = [0; 512];
+    let mut dir = [0; 12];
+    let key = format!("p/{i}");
+    let other = format!("p\\{i}");
+    for (name, bytes) in [
+        ("zz", &b"body"[..]),
+        (&other, &x.to_le_bytes()),
+        ("", b""),
+        ("p", b"head"),
+        (&key, &i.to_le_bytes()),
+    ] {
+        map.insert(name.replace('\\', "/"), bytes.to_vec());
+        assert!(http::ss_site_store(name.as_bytes(), bytes, true, &mut buf, &mut dir).unwrap());
+    }
+    for name in ["zz", "", &key, "p", &other, "no"] {
+        let span = http::ss_site_lookup(&buf, name.as_bytes(), &dir).unwrap();
+        let at = span as u32 as usize;
+        let got = (span != u64::MAX).then(|| &buf[at..at + (span >> 32) as usize]);
+        assert_eq!(map.get(name).map(Vec::as_slice), got);
+    }
+}
+
 fn policy(index: u32, x: u32) {
     let src = match x % 6 {
         0 => format!(r#"{{"policies":{{"p{index}":null,"q":{x}}}}}"#),
@@ -300,7 +372,72 @@ fn policy(index: u32, x: u32) {
     }
 }
 
+// The original session compares f64 values, then encodes the changed
+// values. Compare complete frames so NaN payloads and signed zero survive.
+fn float_session(screen: &reference::CompiledScreen, i: u32, x: u32) {
+    use exact_sdui_wire::ScalarValue;
+    let mut session = reference::ScreenSession::new(screen.clone());
+    let mut initial = [0; 6];
+    let mut state = [0; 6];
+    let k = 1u64 << 32;
+    assert_eq!(
+        ffi::ss_session_seed(
+            screen.skeleton_id,
+            b"z1",
+            &[u64::MAX, 0, k, k + 1],
+            &[1, k],
+            &mut initial,
+            &mut state
+        )
+        .unwrap(),
+        6
+    );
+    let bits = match i % 16 {
+        0 => 0,
+        1 => (-0.0f64).to_bits(),
+        2 => f64::INFINITY.to_bits(),
+        3 => f64::NEG_INFINITY.to_bits(),
+        4 => f64::NAN.to_bits(),
+        5 => 1,
+        _ => (u64::from(x) << 32) | u64::from(i),
+    };
+    for v in [
+        bits,
+        if bits << 1 == 0 {
+            bits ^ (1 << 63)
+        } else {
+            bits
+        },
+    ] {
+        let want = session.diff(&[("z", ScalarValue::Number(f64::from_bits(v)))]);
+        let mut buf = [0; 128];
+        let r = ffi::ss_screen_session_diff(b"z1", &mut state, &[k, 0, v], &mut buf).unwrap();
+        match want {
+            Ok(bytes) => {
+                assert_eq!(r as u32, 0, "{v:x}");
+                assert_eq!(
+                    bytes.as_deref().unwrap_or_default(),
+                    &buf[..(r >> 32) as usize],
+                    "{v:x}"
+                );
+            }
+            Err(e) => {
+                assert_eq!(e.code, "WIRE_LIMIT");
+                assert_eq!(r as u32, 5);
+            }
+        }
+        assert_eq!(session.seq(), state[1]);
+    }
+}
+
 fn main() {
+    scaling::measure();
+    let mut template = reference::ScreenTemplate::new("s", "", 1);
+    template.column(reference::StyleSpec::default(), |col| {
+        col.slot_text("z", reference::StyleSpec::default(), "1")
+    });
+    let screen = template.compile(1).unwrap();
+    assert_eq!(screen.slots["z"], 1);
     let seed = 0x12d7_cafeu32;
     let mut x = seed;
     let cells = BTreeMap::from([("x".into(), 0)]);
@@ -326,7 +463,7 @@ fn main() {
             3 => format!("a{control}b"),
             4 => format!("α{z}.org"),
             5 => "".into(),
-            6 => format!("[::{}]", z % 3),
+            6 => format!("[::{}{}]", "0:".repeat(z % 9), z % 3),
             _ => format!("localhost{digit}"),
         };
         let port = if y % 5 == 0 {
@@ -376,13 +513,26 @@ fn main() {
             6 => format!("x + \"{control}{z}\""),
             7 => "".into(),
             8 => format!("{}x{}", "(".repeat(z % 19), ")".repeat(z % 19)),
+            9 => format!("x == {digit} {op} {z}"),
+            10 => format!(
+                "{digit}E{}{} != x {op} {digit}",
+                ["+", "-", ""][z % 3],
+                z % 400
+            ),
             _ => format!("({digit} {op} {z})"),
         };
+        let before = ffi::parser_calls();
         let f = reference::parse_formula(&formula, &ctx);
         assert_eq!(
             f,
             expr::parse_formula(&formula, &ctx),
             "formula {formula:?}"
+        );
+        let after = ffi::parser_calls();
+        assert_eq!(
+            after,
+            (before.0 + 1, before.1 + usize::from(f.is_err())),
+            "skipped formula call {formula:?}"
         );
         let text = match z % 4 {
             0 => format!("λ{i}\n{{{formula}}} {{x}}"),
@@ -390,10 +540,16 @@ fn main() {
             2 => format!("plain {i} {control}"),
             _ => format!("{{{formula}}}"),
         };
+        let expected = reference::expr_parser::parse_interp(&text, &ctx);
         assert_eq!(
-            reference::expr_parser::parse_interp(&text, &ctx),
+            expected,
             expr::parse_interp(&text, &ctx),
             "template {text:?}"
+        );
+        assert_eq!(
+            ffi::parser_calls(),
+            (after.0 + 1, after.1 + usize::from(expected.is_err())),
+            "skipped interpolation call {text:?}"
         );
         let math = match y % 13 {
             0 => format!(r"\frac{{{z}}}{{x_{digit}}}"),
@@ -430,8 +586,47 @@ fn main() {
             _ => format!(r#"{{"op":"init","id":"{i}","title":"\u03bb\n{digit}"}}"#),
         };
         line(&doc);
+        let section = ["cells", "calcs", "nodes"][z % 3];
+        let bad = if x & 4 == 0 {
+            format!(r#"{{"λ{i}.{digit}":0}}"#)
+        } else {
+            ["null", "false", "42", "[]"][z % 4].to_owned()
+        };
+        let patch = format!(r#"{{"op":"patch","{section}":{bad}}}"#);
+        line(&patch);
+        let field = [
+            "surface", "tone", "emphasis", "padding", "gap", "align", "algn",
+        ][z % 7];
+        let val = if x & 4 == 0 {
+            format!("\"bad{i}\"")
+        } else {
+            x.to_string()
+        };
+        line(&format!(
+            r#"{{"op":"node","kind":"text","style":{{"{field}":{val}}}}}"#
+        ));
+        let bad = match z % 5 {
+            0 => format!("missing{i}"),
+            1 => format!("{} +", x),
+            2 => format!("nope{}(i)", i),
+            3 => format!("{} & i", x),
+            _ => format!("{} + unknown", x),
+        };
+        let mut vals = [
+            String::from("0"),
+            String::from("1"),
+            String::from("2"),
+            String::from("3"),
+        ];
+        vals[y % 4] = serde_json::to_string(&bad).unwrap();
+        line(&format!(
+            r#"{{"op":"series","id":"s","from":{},"to":{},"x":{},"y":{}}}"#,
+            vals[0], vals[1], vals[2], vals[3]
+        ));
         batch(i, x);
         policy(i, x);
+        site_directory(i, x);
+        float_session(&screen, i, x);
         count += 1;
     }
     println!(
@@ -439,7 +634,7 @@ fn main() {
         serde_json::json!({"seed":seed,"cases_per_entry":count,"entries":[
             "validate_first_party_url","diagram_kind","parse_query","request_host_name",
             "read_request","negotiate","parse_formula","parse_interp","parse_tex_to_math_ast",
-            "compile_tex_to_wire","feed_line","compile_document","dry_run_widget","site_policies"
+            "compile_tex_to_wire","feed_line","patch_diagnostic","style_diagnostic","series_diagnostic","float_session","compile_document","dry_run_widget","site_policies","site_directory"
         ]})
     );
 }

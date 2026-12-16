@@ -1,0 +1,128 @@
+fn at_packages_word(s, needle: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	var start: u32=0
+	while p<s.len:
+		let scalar=base_scalar(s:, at: p)
+		let next=as_u32(scalar>>32)
+		if base_whitespace(as_u32(scalar)):
+			if p-start==needle.len and s.eq_at(start,needle): return true
+			start=next
+		p=next
+	return s.len-start==needle.len and s.eq_at(start,needle)
+
+@export_abi
+pub fn at_packages_cache_flags(help: Slice[u8]) -> bool:
+	facets fuel
+	if base_validate(help)!=as_u64(help.len): return false
+	return at_packages_word(s: help, needle: b"-explicit-module-build") and at_packages_word(s: help, needle: b"-cache-compile-job") and at_packages_word(s: help, needle: b"-cas-path") and at_packages_word(s: help, needle: b"-pch-output-dir")
+
+@export_abi
+pub fn at_packages_clock_object(help: Slice[u8]) -> bool:
+	facets fuel
+	if base_validate(help)!=as_u64(help.len): return false
+	return base_find(s: help, needle: b"-fcache-compile-job", start: 0)>=0 and base_find(s: help, needle: b"-fcas-path", start: 0)>=0
+
+// Each argv element is one framed string, so an empty argument or
+// whitespace in a directory is preserved across the native boundary.
+fn at_packages_arg(a,b: Slice[u8], edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	let length=as_u64(a.len)+as_u64(b.len)
+	if n+4+length<=as_u64(dst.len):
+		let at=as_u32(n)
+		for j in 0..<4:
+			dst[at+j]=as_u8((as_u32(length)>>(8*j))&255)
+	n+=4
+	let _=at_packages_append(edit dst:, edit n:, v: a)
+	return at_packages_append(edit dst:, edit n:, v: b)
+
+fn at_packages_option(s: Slice[u8], p: u32, key: Slice[u8]) -> bool:
+	facets fuel
+	return s.read_u32_le(p)==key.len and s.eq_at(p+4,key)
+
+fn at_packages_arguments(s: Slice[u8], start: u32, edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	var p=start
+	while p<s.len:
+		let end=ms_end(s:, p:)
+		let _=at_packages_append(edit dst:, edit n:, v: s.tail(p).take(end-p))
+		p=end
+	return true
+
+fn at_packages_host_write(s: Slice[u8], count: u32, edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	let dir=s.tail(8).take(s.read_u32_le(4))
+	let api=ms_end(s:, p: 4)
+	let object=ms_end(s:, p: api)
+	var p=ms_end(s:, p: object)
+	var i: u32=0
+	while i<count:
+		let arg=p
+		p=ms_end(s:, p:)
+		let _=at_packages_append(edit dst:, edit n:, v: s.tail(arg).take(p-arg))
+		i+=1
+		if i<count and at_packages_option(s:, p: arg, key: b"-I") and at_packages_same_path(a: s.tail(p+4).take(s.read_u32_le(p)), b: dir):
+			let _=at_packages_append(edit dst:, edit n:, v: s.tail(api).take(object-api))
+			let _=at_packages_arg(a: b"-Xcc", b: b"", edit dst:, edit n:)
+			let _=at_packages_arg(a: b"-I", b: b"", edit dst:, edit n:)
+			let _=at_packages_arg(a: b"-Xcc", b: b"", edit dst:, edit n:)
+			let _=at_packages_arg(a: dir, b: b"", edit dst:, edit n:)
+			p=ms_end(s:, p:)
+			i+=1
+	let _=at_packages_arguments(s:, start: p, edit dst:, edit n:)
+	let _=at_packages_arg(a: b"-emit-object", b: b"", edit dst:, edit n:)
+	let _=at_packages_arg(a: b"-o", b: b"", edit dst:, edit n:)
+	return at_packages_append(edit dst:, edit n:, v: s.tail(object).take(ms_end(s:, p: object)-object))
+
+@export_abi
+pub fn at_host_object(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<8 or mode!=0: return AT_PACKAGES_INVALID
+	// Compare imports to the original path, before lossy display conversion.
+	// An argv string cannot match an invalid UTF-8 path component.
+	let api=ms_end(s:, p: 4)
+	if api==0: return AT_PACKAGES_INVALID
+	let fields=at_packages_fields(s:, start: api)
+	let count=s.read_u32_le(0)
+	if fields==0xffffffff or fields<2 or count>fields-2: return AT_PACKAGES_INVALID
+	var size: u64=0
+	let _=at_packages_host_write(s:, count:, edit dst: dst.take_mut(0), edit n: size)
+	if size>as_u64(dst.len): return -as_i64(size)
+	var n: u64=0
+	let _=at_packages_host_write(s:, count:, edit dst:, edit n:)
+	return as_i64(n)
+
+// Rust Path equality keeps a leading relative dot but ignores dots
+// after a component, doubled separators and trailing separators.
+fn at_packages_path_start(s: Slice[u8], start: u32) -> u32:
+	var p=start
+	while p<s.len:
+		if s[p]==47: p+=1
+		else if s[p]==46 and p>0 and (p+1==s.len or s[p+1]==47): p+=1
+		else: return p
+	return p
+
+fn at_packages_same_path(a,b: Slice[u8]) -> bool:
+	facets fuel
+	if (a.len>0 and a[0]==47)!=(b.len>0 and b[0]==47): return false
+	var i: u32=0
+	var j: u32=0
+	while true:
+		i=at_packages_path_start(s: a, start: i)
+		j=at_packages_path_start(s: b, start: j)
+		if i==a.len or j==b.len: return i==a.len and j==b.len
+		while i<a.len and a[i]!=47:
+			if j==b.len or a[i]!=b[j]: return false
+			i+=1
+			j+=1
+		if j<b.len and b[j]!=47: return false
+	return false
+
+@export_abi
+pub fn at_packages_sdk_directory(dir,name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if name.len>0 and name[0]==47:
+		return at_packages_parts(a: name, b: b"", c: b"", edit dst:)
+	if dir.len==0 or dir[dir.len-1]==47:
+		return at_packages_parts(a: dir, b: b"HostSDK/", c: name, edit dst:)
+	return at_packages_parts(a: dir, b: b"/HostSDK/", c: name, edit dst:)

@@ -9,6 +9,12 @@ mod walk;
 mod motion;
 mod palette;
 mod examples;
+mod sources;
+mod gltf_animation;
+mod animation;
+mod simulation;
+mod admission;
+mod publish;
 mod skin;
 mod pose;
 mod materials;
@@ -46,12 +52,19 @@ fn adler(s: &[u8]) {
 }
 
 fn main() {
+    sources::harvest();
+    animation::harvest();
     ktx::harvest();
     ktx::blocks();
     disk::harvest();
+    disk::directory();
     sprite::harvest();
+    sprite::layers();
+    sprite::timelines();
     sprite::binding();
     bake::harvest();
+    bake::shapes();
+    bake::transactions();
     materials::harvest();
     materials::trees();
     materials::geometry();
@@ -59,12 +72,18 @@ fn main() {
     motion::curves();
     palette::harvest();
     examples::harvest();
+    examples::bundles();
+    simulation::harvest();
+    admission::harvest();
+    publish::harvest();
+    publish::variants();
     pose::harvest();
     walk::harvest();
     sheet::harvest();
     model_facts::harvest();
     resample::harvest();
     document::harvest();
+    document::getters();
     document::accessors();
     document::budgets();
     settings::harvest();

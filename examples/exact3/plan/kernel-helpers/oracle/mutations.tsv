@@ -15,7 +15,7 @@ scan:2	i:i*3+2)!=0: bits=bits|KH_Io	i:i*3+2)==2: bits=bits|KH_Io
 scan:3	b"exactViewport,exactDelivery"	b"exactDelivery"
 scan:10	j[doors]!=2	j[doors]==2
 scan:17	b"web"	b"app"
-scan:19	b"markdown"	b"Markdown"
+scan:33	b"markdown"	b"Markdown"
 styles:2	j[value+3]!=0: return 3	j[value+3]!=0: return 2
 styles:3	index>=256	index>65535
 styles:0	return slot	return KH_NO
@@ -59,8 +59,8 @@ head:6	if skip: continue	if not skip: continue
 inactive:1	if not shown and not kh_beside	if not shown and kh_beside
 inactive:5	return block!=0 and p.read_u32_le(block+16)!=0	return block!=0 and p.read_u32_le(block+16)==0
 tabs:13	text:b"tablist"	text:b"list"
-tabs:13	q[6*m+used]=q[9*m+k]	q[6*m+used]=q[9*m]
-members:36	if start+end==s.len: return i+1	if start+end==s.len and i<63: return i+1
+head:12,head:17,head:18	q[6*m+used]=q[9*m+k]	q[6*m+used]=q[9*m]
+members:45	if start+end==s.len: return i+1	if start+end==s.len and i<63: return i+1
 members:7	if runtime and c==92:	if not runtime and c==92:
 members:17	not gr_digit(s[i]) and s[i]!=45	not gr_digit(s[i]) and s[i]==45
 members:21	b"serif") or gr_ci(a:,b:b"sans-serif"	b"SeriFf") or gr_ci(a:,b:b"sans-serif"
@@ -145,7 +145,7 @@ field:3	image,canonical,robots	image,robots,canonical
 frames:1	motion_keyframes_parse(s:,linked:true	motion_keyframes_parse(s:,linked:false
 frames:2	frames[j]=offset	frames[j]=0.0
 frames:5	if not sel.present: return motion_parse_reason(code: 35	if false: return motion_parse_reason(code: 35
-styles:7	if reply==2: return 8	if reply==2: return 6
+styles:22	if reply==2: return 8	if reply==2: return 6
 map_error:0	if s[at]==91:	if s[at]==90:
 handle:0	if parsed.tag==2: return 4	if parsed.tag==2: return 0
 handle:1	left.tag==2 or right.tag==2	left.tag==2 and right.tag==2
@@ -153,9 +153,74 @@ handle:2	if kh_platform_fallback(s.tail(22).take(s.len-23)): return 5	if kh_plat
 handle:3	b"color(--") and s[s.len-1]==41: return 6	b"color(--") and s[s.len-1]==41: return 4
 handle:4	refused=reply.len==0	refused=false
 truncate	if n>as_u64(rows[0]): return KH_NO	if n>=as_u64(rows[0]): return KH_NO
-covered	if covered:	if false:
+covered	if covered:\n\t\t\t\t\t\tlet count	if false:\n\t\t\t\t\t\tlet count
 tuples:4	if product>4294967295:	if false:
 pins:31	if next>4294967295:	if false:
 mode_limit	or as_u32(result)==KH_NO:	or false:
 scan:10	s.len>d.len or s.len+2>j.len/12	s.len>=d.len or s.len+2>j.len/12
 structure:8	var arg=at+1	var arg=at+5
+shape	num[0]>65535: break	num[0]>65534: break
+color,role	if accent and not web: continue	if false: continue
+inactive,covered	path=ck[20]	path=ck[19]
+tabs	used0=ck[25]	used0=0
+head	top=dst[19]	top=dst[20]
+private:13	or column>=6: return false	or column>6: return false
+private:14	if not named: return 1	if true: return 1
+unset	if sc_style(id)==SC_NONE or not gr_utf8(text) or not gr_utf8(metric): return false	if false: return false
+plan_style	if written and sc_named(s)!=SC_NONE: return 9	if false: return 9
+plan_style	if id==KH_StyleId_Mode:\n\t\tlet result	if true:\n\t\tlet result
+structure	if i==3 or i==4: at=kh_after	if i!=3 or i==4: at=kh_after
+structure	if (flags&64)!=0: at+=17	if false: at+=17
+structure	if (mask&4)!=0: at=kh_after(p:,a:at)	if false: at=kh_after(p:,a:at)
+structure	if used==KH_NO: return KH_NO\n\treturn kh_sha(s:tmp.take(used)	if false: return KH_NO\n\treturn kh_sha(s:tmp.take(used)
+units	if (op>=9 and op<=12) or op==38 or op==47: return 3	if false: return 3
+units	if op==35:\n\t\t\t\tlet v=kh_str	if true:\n\t\t\t\tlet v=kh_str
+scan	if id==KH_PropId_DecorationStyles:	if false:
+panel	index>=kh_count(p:,t:6)	index>kh_count(p:,t:6)
+style_bits	if tag==10: return	if false: return
+style_bits	if (bits>>63)==0: return	if true: return
+json	if n<0: return KH_NO\n\treturn pos+as_u32(n)	if false: return KH_NO\n\treturn pos+as_u32(n)
+head,inactive	if w.need!=0: return start\n\t\t\t\tif kh_match(p:,a:name,b:key): continue	if false: return start\n\t\t\t\tif kh_match(p:,a:name,b:key): continue
+scan	const KH_StyleId_DragTimeline: u32=147	const KH_StyleId_DragTimeline: u32=146
+scan	const KH_StyleId_ScrollTimelineName: u32=236	const KH_StyleId_ScrollTimelineName: u32=235
+styles	j[row]!=2 or id==0	j[row]!=2 and id==0
+decode:11,decode:12,decode:13,decode:14	if j[i]!=4: return 0x7ff0000000000000	if false: return 0x7ff0000000000000
+private:7	\tif not gr_utf8(text):	\tif false:
+private:6	\tif cap>=37: return b	\tif cap>37: return b
+private:6	\tif cap>=37: return b	\tif false: return b
+private:6	cap<37	cap<=37
+private:9	<=cp	<cp
+shape	if cp==92 or cp==34	if false
+shape	cp==92 or cp==34	cp==92 and cp==34
+shape	cp==9:	false:
+shape	cp==13:	false:
+shape	if size.len>=7 and gr_ci(a:size.take(7),b:b"-exact-")	if false
+shape	or num[0]>65535: b	or num[0]>=65535: b
+private:8	\tif d.len<s.len or j.len/12<s.len+2: return KH_NO\n\tif not base_accept(s): return 0	\tif d.len<=s.len or j.len/12<s.len+2: return KH_NO\n\tif not base_accept(s): return 0
+parse	if not batch and not gr_value_eq(j:,d:,i:kind,s:b"forma-snapshot")	if false
+parse	j[shape]!=3 or j[design]!=3	j[shape]!=3 and j[design]!=3
+members	gr_ci(a:,b:b"serif") or	gr_ci(a:,b:b"serif") and
+members	:,b:b"sans-serif") or gr_	:,b:b"sans-serif") and gr_
+binding	2)==node: return true	2)!=node: return true
+tabs	\t\tif used>0: r	\t\tif used>=0: r
+private:18	\t\t\tj[parent+11]=0\n\t\t\tparent=j[parent+1]\n\t\t\tdepth-=1\n\t\t\tp=gr_json_ws(s:,at: p+1)\n\t\t\tafter=true\n\t\t\tcontinue\n\t\tif after:\n\t\t\tif parent==0: return gr_syntax(s:,at: p,code: 5,edit doc:)\n\t\t\tif c!=44 and j[parent]==1: return gr_syntax(s:,at: p,code: 9,edit doc:)\n\t\t\tif c!=44: return gr_syntax(s:,at: p,code: 8,edit doc:)\n\t\t\tcomma=true\n\t\t\tafter=false\n\t\t\tp=gr_json_ws(s:,at: p+1)\n\t\t\tcontinue\n\t\tcomma=false\n\t\tlet node=doc.next\n\t\tif node>j.len or j.len-node<12: return 0	\t\t\tj[parent+11]=0\n\t\t\tparent=j[parent+1]\n\t\t\tdepth-=1\n\t\t\tp=gr_json_ws(s:,at: p+1)\n\t\t\tafter=true\n\t\t\tcontinue\n\t\tif after:\n\t\t\tif parent==0: return gr_syntax(s:,at: p,code: 5,edit doc:)\n\t\t\tif c!=44 and j[parent]==1: return gr_syntax(s:,at: p,code: 9,edit doc:)\n\t\t\tif c!=44: return gr_syntax(s:,at: p,code: 8,edit doc:)\n\t\t\tcomma=true\n\t\t\tafter=false\n\t\t\tp=gr_json_ws(s:,at: p+1)\n\t\t\tcontinue\n\t\tcomma=false\n\t\tlet node=doc.next\n\t\tif false: return 0
+map_error	\t\t\tif code!=0:\n\t\t\t\tvar at=p\n\t\t\t\tif at>0 and code!=1: at-=1\n\t\t\t\treturn gr_syntax(s:,at:,code: 11+code,edit doc:)\n\t\t\tj[node+5]=used-j[node+4]\n\t\t\tp=gr_json_ws(s:,at: p)\n\t\t\tif p>=s.len: return gr_syntax(s:,at: p,code: 2,edit doc:)\n\t\t\tif s[p]!=58: return gr_syntax(s:,at: p,code: 7,edit doc:)\n\t\t\tp=gr_json_ws(s:,at: p+1)\n\t\t\tif p==s.len: return gr_syntax(s:,at: p,code: 1,edit doc:)\n\t\tif parent!=0:\n\t\t\tif j[parent+2]==0: j[parent+2]=node	\t\t\tif false:\n\t\t\t\tvar at=p\n\t\t\t\tif at>0 and code!=1: at-=1\n\t\t\t\treturn gr_syntax(s:,at:,code: 11+code,edit doc:)\n\t\t\tj[node+5]=used-j[node+4]\n\t\t\tp=gr_json_ws(s:,at: p)\n\t\t\tif p>=s.len: return gr_syntax(s:,at: p,code: 2,edit doc:)\n\t\t\tif s[p]!=58: return gr_syntax(s:,at: p,code: 7,edit doc:)\n\t\t\tp=gr_json_ws(s:,at: p+1)\n\t\t\tif p==s.len: return gr_syntax(s:,at: p,code: 1,edit doc:)\n\t\tif parent!=0:\n\t\t\tif j[parent+2]==0: j[parent+2]=node
+map_error	\t\t\t\tif at>0 and code!=1: at-=1\n\t\t\t\treturn gr_syntax(s:,at:,code: 11+code,edit doc:)\n\t\t\tj[node+5]=used-j[node+4]\n\t\t\tp=gr_json_ws(s:,at: p)\n\t\t\tif p>=s.len: return gr_syntax(s:,at: p,code: 2,edit doc:)\n\t\t\tif s[p]!=58: return gr_syntax(s:,at: p,code: 7,edit doc:)\n\t\t\tp=gr_json_ws(s:,at: p+1)\n\t\t\tif p==s.len: return gr_syntax(s:,at: p,code: 1,edit doc:)\n\t\tif parent!=0:\n\t\t\tif j[parent+2]==0: j[parent+2]=node	\t\t\t\tif false: at-=1\n\t\t\t\treturn gr_syntax(s:,at:,code: 11+code,edit doc:)\n\t\t\tj[node+5]=used-j[node+4]\n\t\t\tp=gr_json_ws(s:,at: p)\n\t\t\tif p>=s.len: return gr_syntax(s:,at: p,code: 2,edit doc:)\n\t\t\tif s[p]!=58: return gr_syntax(s:,at: p,code: 7,edit doc:)\n\t\t\tp=gr_json_ws(s:,at: p+1)\n\t\t\tif p==s.len: return gr_syntax(s:,at: p,code: 1,edit doc:)\n\t\tif parent!=0:\n\t\t\tif j[parent+2]==0: j[parent+2]=node
+map_error	\t\t\tif p>=s.len: return gr_syntax(s:,at: p,code: 2,edit doc:)\n\t\t\tif s[p]!=58: return gr_syntax(s:,at: p,code: 7,edit doc:)\n\t\t\tp=gr_json_ws(s:,at: p+1)\n\t\t\tif p==s.len: return gr_syntax(s:,at: p,code: 1,edit doc:)\n\t\tif parent!=0:\n\t\t\tif j[parent+2]==0: j[parent+2]=node	\t\t\tif p>s.len: return gr_syntax(s:,at: p,code: 2,edit doc:)\n\t\t\tif s[p]!=58: return gr_syntax(s:,at: p,code: 7,edit doc:)\n\t\t\tp=gr_json_ws(s:,at: p+1)\n\t\t\tif p==s.len: return gr_syntax(s:,at: p,code: 1,edit doc:)\n\t\tif parent!=0:\n\t\t\tif j[parent+2]==0: j[parent+2]=node
+private:11	done>=state.len or state[done]!=0	done>=state.len and state[done]!=0
+private:11	if not gr_utf8(name)	if false
+panel	if count==dst.len	if false
+private:10	if pos>dst.len or dst.len-pos<9	if false
+color	(not system or (css and web)) and	(not system or (css and web)) or
+typeface	=0 or num[0]>65535: r	=0 and num[0]>65535: r
+panel	if index>=kh_count(p:,t:6): break	if false: break
+panel	index>=kh_count	index>kh_count
+json	\tif n<0: return KH_NO\n\treturn pos+as_u32(n)	\tif false: return KH_NO\n\treturn pos+as_u32(n)
+private:15	and saved.read_u64_le(pos+8)	or saved.read_u64_le(pos+8)
+edits	q:token,b:v): return false	q:token,b:v): return true
+edits	q:token,b:): return false	q:token,b:): return true
+typeface	\tif kind==5 or kind==6:\n\t\tlet t=sc_trim(s)	\tif true:\n\t\tlet t=sc_trim(s)
+typeface	if kind>6: return 0	if false: return 0
+private:16	if not gr_utf8(s): return KH_NO	if false: return KH_NO
+typeface	\t\t\tif weight or base_integer(s:word,is_signed:false,edit dst:num.as_mut_slice())!=0 or num[0]>65535: r	\t\t\tif weight and base_integer(s:word,is_signed:false,edit dst:num.as_mut_slice())!=0 or num[0]>65535: r
+color	(css and web)	(css or web)

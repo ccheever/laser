@@ -1,0 +1,103 @@
+
+pub fn test_cl_components_directory_rows() -> bool:
+  facets no_gc, fuel
+  var header: FixedArray[u32,6]=fixed_new()
+  var sizes: FixedArray[u32,5]=fixed_new()
+  header[0]=4
+  header[1]=5
+  header[2]=6
+  header[3]=7
+  header[4]=3
+  header[5]=1
+  sizes[0]=2
+  sizes[1]=2
+  sizes[2]=3
+  sizes[4]=1
+  if cl_components_bounds(header: header.as_slice(),lengths: sizes.as_slice(),start: 2,end: 10,ordinal: 1,row_count: 2,range_count: 10)!=0: return false
+  let row=cl_components_compiled(header: header.as_slice(),ordinal: 1)
+  if row.id!=4 or row.ci!=5 or row.arm!=6 or row.instance!=7 or row.context!=3 or row.framed!=1 or row.component!=1: return false
+  if row.props!=5 or row.action_props!=6 or row.slots!=7 or row.local_actions!=8 or row.derives!=9: return false
+  if cl_components_bounds(header: header.as_slice(),lengths: sizes.as_slice(),start: 2,end: 10,ordinal: 2,row_count: 2,range_count: 10)!=2: return false
+  if cl_components_bounds(header: header.as_slice(),lengths: sizes.as_slice(),start: 2,end: 10,ordinal: 1,row_count: 2,range_count: 9)!=2: return false
+  if cl_components_bounds(header: header.as_slice(),lengths: sizes.as_slice(),start: 2,end: 11,ordinal: 0,row_count: 2,range_count: 10)!=5: return false
+  if cl_components_bounds(header: header.as_slice(),lengths: sizes.as_slice(),start: 2,end: 9,ordinal: 0,row_count: 2,range_count: 10)!=5: return false
+  header[4]=4
+  return cl_components_bounds(header: header.as_slice(),lengths: sizes.as_slice(),start: 2,end: 10,ordinal: 0,row_count: 2,range_count: 10)==5
+
+pub fn test_cl_components_directory_loans() -> bool:
+  facets no_gc, fuel
+  var handles: FixedArray[u32,2]=fixed_new()
+  if cl_components_mapping(edit handles: handles.as_mut_slice(),id: 2,insert: 0)!=0: return false
+  if cl_components_mapping(edit handles: handles.as_mut_slice(),id: 2,insert: 1)!=CL_NONE: return false
+  if cl_components_mapping(edit handles: handles.as_mut_slice(),id: 1,insert: 7)!=0: return false
+  if cl_components_mapping(edit handles: handles.as_mut_slice(),id: 1,insert: 8)!=CL_NONE: return false
+  if cl_components_mapping(edit handles: handles.as_mut_slice(),id: 1,insert: 0)!=7: return false
+  return cl_components_mapping(edit handles: handles.as_mut_slice(),id: 1,insert: 0)==0
+
+pub fn test_cl_components_directory_names() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,13]=fixed_new()
+  if cl_components_member(base: b"A",name: b"b",mode: 0,arg: 0,edit dst: dst.as_mut_slice())!=4: return false
+  if not cl_same(a: dst.as_slice().take(4),b: b"A::b"): return false
+  if cl_components_member(base: b"A",name: b"b",mode: 1,arg: 0,edit dst: dst.as_mut_slice())!=12: return false
+  if not cl_same(a: dst.as_slice().take(12),b: b"A::action::b"): return false
+  if cl_components_member(base: b"",name: b"",mode: 2,arg: CL_NONE,edit dst: dst.as_mut_slice())!=13: return false
+  if not cl_same(a: dst.as_slice(),b: b"arg4294967295"): return false
+  if cl_components_member(base: b"",name: b"",mode: 2,arg: 0,edit dst: dst.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  if cl_components_member(base: b"",name: b"",mode: 3,arg: 0,edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_components_member(base: b"A",name: b"b",mode: 1,arg: 0,edit dst: dst.as_mut_slice().take_mut(11))==CL_NONE
+
+pub fn test_cl_components_directory_find() -> bool:
+  facets no_gc, fuel
+  var sites: FixedArray[u32,21]=fixed_new()
+  var defs: FixedArray[u32,12]=fixed_new()
+  var span: FixedArray[u32,4]=fixed_new()
+  for i in 0..<3:
+    sites[i*7]=1
+    sites[i*7+1]=1
+    sites[i*7+5]=i
+    sites[i*7+6]=i+1
+  for i in 0..<4: defs[i*3+1]=1
+  defs[3]=1
+  defs[5]=1
+  defs[6]=1
+  defs[8]=3
+  defs[9]=2
+  if cl_components_lookup(pool: b"abc",sites: sites.as_slice(),defs: defs.as_slice(),name: b"b",span: span.as_slice())!=2: return false
+  span[3]=1
+  if cl_components_lookup(pool: b"abc",sites: sites.as_slice(),defs: defs.as_slice(),name: b"b",span: span.as_slice())!=0: return false
+  span[3]=2
+  if cl_components_lookup(pool: b"abc",sites: sites.as_slice(),defs: defs.as_slice(),name: b"b",span: span.as_slice())!=3: return false
+  if cl_components_lookup(pool: b"abc",sites: sites.as_slice(),defs: defs.as_slice(),name: b"a",span: span.as_slice())!=1: return false
+  if cl_components_lookup(pool: b"abc",sites: sites.as_slice(),defs: defs.as_slice(),name: b"c",span: span.as_slice())!=4: return false
+  if cl_components_lookup(pool: b"abc",sites: sites.as_slice(),defs: defs.as_slice(),name: b"d",span: span.as_slice())!=0: return false
+  if cl_components_lookup(pool: b"abc",sites: sites.as_slice(),defs: defs.as_slice(),name: b"b",span: span.as_slice().take(3))!=CL_NONE: return false
+  if cl_components_lookup(pool: b"abc",sites: sites.as_slice().take(20),defs: defs.as_slice(),name: b"b",span: span.as_slice())!=CL_NONE: return false
+  if cl_components_lookup(pool: b"abc",sites: sites.as_slice(),defs: defs.as_slice().take(11),name: b"b",span: span.as_slice())!=CL_NONE: return false
+  sites[20]=4
+  if cl_components_lookup(pool: b"abc",sites: sites.as_slice(),defs: defs.as_slice(),name: b"b",span: span.as_slice())!=CL_NONE: return false
+  if cl_components_lookup(pool: b"ab",sites: sites.as_slice(),defs: defs.as_slice(),name: b"c",span: span.as_slice())!=CL_NONE: return false
+  sites[7]=4
+  return cl_components_lookup(pool: b"abc",sites: sites.as_slice(),defs: defs.as_slice(),name: b"b",span: span.as_slice())==CL_NONE
+
+pub fn test_cl_components_directory_limits() -> bool:
+  facets no_gc, fuel
+  var sites: FixedArray[u32,7]=fixed_new()
+  var defs: FixedArray[u32,9]=fixed_new()
+  var span: FixedArray[u32,4]=fixed_new()
+  sites[6]=3
+  defs[2]=1
+  defs[5]=2
+  defs[8]=3
+  if cl_components_lookup(pool: b"",sites: sites.as_slice(),defs: defs.as_slice(),name: b"",span: span.as_slice())!=3: return false
+  var header: FixedArray[u32,6]=fixed_new()
+  var sizes: FixedArray[u32,5]=fixed_new()
+  if cl_components_bounds(header: header.as_slice(),lengths: sizes.as_slice(),start: 0,end: 0,ordinal: 1,row_count: 1,range_count: 10)!=2: return false
+  if cl_components_bounds(header: header.as_slice().take(5),lengths: sizes.as_slice(),start: 0,end: 0,ordinal: 0,row_count: 1,range_count: 5)!=5: return false
+  if cl_components_bounds(header: header.as_slice(),lengths: sizes.as_slice().take(4),start: 0,end: 0,ordinal: 0,row_count: 1,range_count: 5)!=5: return false
+  if cl_components_bounds(header: header.as_slice(),lengths: sizes.as_slice(),start: 1,end: 0,ordinal: 0,row_count: 1,range_count: 5)!=5: return false
+  header[5]=2
+  if cl_components_bounds(header: header.as_slice(),lengths: sizes.as_slice(),start: 0,end: 0,ordinal: 0,row_count: 1,range_count: 5)!=5: return false
+  header[5]=0
+  sizes[0]=1
+  return cl_components_bounds(header: header.as_slice(),lengths: sizes.as_slice(),start: 0,end: 1,ordinal: 0,row_count: 1,range_count: 5)==5

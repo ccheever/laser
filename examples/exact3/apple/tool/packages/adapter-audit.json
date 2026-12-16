@@ -1,0 +1,38 @@
+{
+  "unchanged_tests": {
+    "apple/tool/src/build/native_views.rs": "b0effe3ed02370ba1cd2ba0a08605bbf0fe0f3bd59b380515a9f3e3012f1cfe3",
+    "apple/tool/src/build/native_views/local.rs": "9269fda4ff868a89fa6c82e1fc18876595028548e5f45dbdbe51767b3e805c2a",
+    "apple/tool/src/build/native_views/registration_tests.rs": "d9059b9d46b850060f1ff74c77b2b4af748a32767fe4cd62f35c19d24831f3e4",
+    "apple/tool/src/build/native_views/reuse.rs": "a257db3edfbc8f84b6b3e51a94c101e6b81cb9969528f744bce43d5f37a9269a",
+    "apple/tool/src/build/native_views/routes.rs": "ef9ad157519bd6a5f407c5a9196e4dc8f6d44e6f4dc2839cf3046c49842bb37e",
+    "apple/tool/tests/native_input_links.rs": "d378f804e6dd8b3d5a3f00f20cce2ad2ef4fc7583adceddb3af906fdbebf1153",
+    "apple/tool/tests/native_views.rs": "d9c7dfa5f75abe9e4fd971d03db7c5bcd6ddfd455d20a1fde7a95f1dcb806476",
+    "apple/tool/tests/native_views/fixture.rs": "4b2789650588b1deea8b420666b8b9e27a780bed2c23a298aa0b16b91473ecdf"
+  },
+  "forwarded_symbols": [
+    "at_packages_adapter",
+    "at_packages_registry",
+    "at_packages_pump",
+    "at_packages_views",
+    "at_packages_route_source",
+    "at_packages_url_schemes",
+    "at_packages_compile",
+    "at_packages_attach",
+    "at_macos",
+    "at_packages_resolve",
+    "at_packages_sdk_select",
+    "at_packages_sdk_build",
+    "at_packages_link",
+    "at_sign_frameworks",
+    "at_packages_version",
+    "at_packages_image",
+    "at_packages_embed",
+    "at_host_object",
+    "at_packages_sdk_directory",
+    "at_packages_driver",
+    "at_packages_cached",
+    "at_discover_swift_sources",
+    "at_packages_entries",
+    "at_packages_interfaces"
+  ]
+}

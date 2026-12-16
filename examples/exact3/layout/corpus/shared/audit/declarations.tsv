@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/declarations.lsrk	7	1	==	!=	refused	3	if (item>>32)==1: return as_u32(item)
+shared/declarations.lsrk	17	1	id>=slots.len/2 or not rows.push(value)	true	refused	4	if id>=slots.len/2 or not rows.push(value): return false
+shared/declarations.lsrk	17	1	or	and	refused	5	if id>=slots.len/2 or not rows.push(value): return false

@@ -3,8 +3,8 @@ tree present. kmutate runs it in each mutated copy (KMUTATE_ROOT).
 
 1. Join the K, build it natively and replay oracle/vectors.bin.gz through
    oracle/replay.rs, which only passes bytes to K and compares answers.
-2. Run the K tests: the unit tests, the boundary tests and the part-range
-   vectors in oracle/vectors.lsrk.gz.
+2. Run the K tests: the unit tests, the boundary tests, the budget sweeps
+   (oracle/budget.lsrk) and the part-range vectors in oracle/vectors.lsrk.gz.
 """
 import gzip, os, re, subprocess, sys, tempfile
 from pathlib import Path
@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as tmp:
     (t / 'vectors.bin').write_bytes(gzip.decompress(Path('oracle/vectors.bin.gz').read_bytes()))
     subprocess.run([t / 'replay', t / 'vectors.bin'], check=True)
     program = library + '\n'.join(Path(n).read_text() for n in
-                                  ['reader_tests.lsrk', 'selector_tests.lsrk', 'oracle/boundary.lsrk'])
+                                  ['reader_tests.lsrk', 'selector_tests.lsrk', 'oracle/boundary.lsrk', 'oracle/budget.lsrk'])
     program += '\n' + gzip.decompress(Path('oracle/vectors.lsrk.gz').read_bytes()).decode()
     tests = re.findall(r'^pub fn (test_\w+)\(\) -> bool:', program, re.M)
     program += '\npub fn regression(start: u32) -> u32:\n\tfacets no_gc, fuel\n'

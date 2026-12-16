@@ -47,7 +47,9 @@ fn probe(which: u32, fact: impl Fn(u32) -> bool) -> bool {
     let mut known = 0u32;
     let mut answers = 0u32;
     loop {
-        match web_resource_probe(which, known, answers).unwrap() {
+        let answer = web_resource_probe(which, known, answers).unwrap();
+        observe_call();
+        match answer {
             0 => return false,
             1 => return true,
             next => {
@@ -115,16 +117,13 @@ fn transactional_fact(plan: &Plan) -> bool {
 }
 
 pub(crate) fn has_live_style(plan: &Plan) -> bool {
-    let (choices, lengths): (Vec<_>, Vec<_>) = plan
-        .view_bindings()
-        .map(|b| {
-            (
-                crate::bindings::styles::live_choice(plan, &b) as u8,
-                crate::bindings::live_length(plan, &b) as u8,
-            )
+    plan.view_bindings().any(|b| {
+        probe(4, |i| match i {
+            0 => crate::bindings::styles::live_choice(plan, &b),
+            1 => crate::bindings::live_length(plan, &b),
+            _ => unreachable!(),
         })
-        .unzip();
-    web_resource_has_live_style(&choices, &lengths).unwrap() == 1
+    })
 }
 
 pub(crate) fn link_color(plan: &Plan, b: &exact_plan::BindingsRow, tag: &str) -> bool {

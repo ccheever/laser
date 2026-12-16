@@ -39,8 +39,8 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()
 
 def joined():
-    from join import providers
-    return providers()+'\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
+    from join import joined as assemble
+    return assemble()
 
 def literal(blob):
     return 'b"'+''.join('\\x%02x'%x for x in blob)+'"'
@@ -68,7 +68,13 @@ if mode!='replay':
     if mode!='bench':
         wasm=json.loads(run(laser,'build',k,'--lean','--release','--target=wasm32','-o','st.wasm','--json'))
         assert wasm['ok']
-        wasm_paths=int(run('node',here/'oracle/wasm.mjs'))
+        paths=(here/'oracle/paths.hex').read_text()
+        results=json.loads(run('node',here/'oracle/wasm.mjs'))
+        wasm_paths=results['total']
+        assert wasm_paths==len(paths.splitlines()) and wasm_paths>0
+        assert results['answers_sha256']==sha(bytes.fromhex(paths))
+        wasm_artifact=dict(host=platform.platform(),sha256=sha((out/'st.wasm').read_bytes()),
+                           paths_sha256=results['answers_sha256'])
     if mode=='k': sys.exit(0)
     assert 'RUST_TREE' in env
     if mode=='measurements':
@@ -92,6 +98,8 @@ if mode!='replay':
     command=(src/'command.rs').read_text()
     private+='\nfn options(args:&[String])->u8{const USAGE:&str="";\n'+command[command.index('    let (mut out, mut looks'):command.index('    let (description, dir)')].replace('eprintln!("{USAGE}");','')+'0}\n'
     resident=(src/'resident.rs').read_text()
+    private+='mod replies {use super::{q,reference::{Diagnostic,Pos}};pub '+resident[resident.index('fn diagnostics('):resident.index('/// Answers each request')]
+    private+='pub fn baked(part:&[u8],digest:u64,description:u64,values:&str)->Result<String,String>{'+resident[resident.index('    let hex: String = part.iter()'):].replace('    let values = crate::inspect::values(desc, files);','').replace('desc.digest','description')+'}\n'
     private+='fn supplied(path:&str)->Option<std::io::Result<Vec<u8>>>{'+resident[resident.index('    let supplied = path.strip_prefix'):resident.index('    let bytes = match supplied')]+'supplied}\n'
     private+='use std::io::BufRead;use std::fmt::Write as _;\n'+resident[resident.index('struct Request'):resident.index('pub(crate) fn opt')]
     scene=(src/'scene.rs').read_text()
@@ -123,6 +131,12 @@ if mode!='replay':
         f.write("impl View<'_>{"+desc[desc.index('    pub fn type_name('):desc.index('    /// Fields as')]+desc[desc.index('    pub fn fills('):desc.index('\n}\n\n/// Under the seed')]+"}\n")
         f.write("struct KView<'a>(&'a View<'a>); impl KView<'_>{fn node(&self,i:u32)->&Node{self.0.node(i)}"+Path('oracle/adapter/type.rs').read_text()+Path('oracle/adapter/fit.rs').read_text()+"}\n")
     render=(src/'describe.rs').read_text()
+    # Compare the original recursive JSON renderer on every well-formed graph.
+    with (out/'shape.rs').open('a') as f:
+        fmt=render[render.index('fn shape(desc:'):render.index('/// The textual record')]
+        f.write("use crate::q;\n"+fmt.replace('&Desc,',"&View<'_>,"))
+        display=Path('oracle/adapter/display.rs').read_text()
+        f.write(display.replace('fn shape(desc: &Desc,',"fn display(desc: &View<'_>,"))
     private+='fn render_string(input:&str)->String{'+render[render.index('            let mut s = String::from'):render.index('        Node::Option(item)')].replace('r.str()?','input')
     dev=(src/'development.rs').read_text()
     private+='fn command_result(topic:&str,tag:u32,checked:Vec<u8>)->String{'+dev[dev.index('    let bytes = variant.tag'):dev.index('    let topic = q')].replace('variant.tag','tag').replace('checked.bytes','checked')+'let topic=q(topic);'+dev[dev.index('    format!',dev.index('    let topic = q')):dev.index('#[cfg(all(test')]
@@ -170,6 +184,8 @@ if mode!='replay':
     lex=run('./probe','lex')
     if mode=='record': (vectors_dir/'lex.hex').write_text(lex)
     assert lex==(vectors_dir/'lex.hex').read_text()
+    keyed=int(run("./probe","genkeyed"))
+    assert keyed>=1000000
     colors=int(run("./probe","gencolors"))
     assert colors>=1000000
     expansions=int(run("./probe","genbounds"))
@@ -190,7 +206,7 @@ if mode!='replay':
     assert grammar>=1000000
     genlex=int(run('./probe','genlex'))
     assert genlex>=1000000
-    for name in ['colors','bounds','reports','controls','types','projection','panel','reasons','exact','cycles','shapes','edits','grammar','transport','near','numbers']:
+    for name in ['keyed','colors','bounds','reports','controls','types','projection','panel','reasons','exact','cycles','shapes','edits','grammar','transport','near','numbers']:
         data=run('./probe',name)
         file=(vectors_dir/(name+'.hex'))
         if mode=='record': file.write_text(data)
@@ -206,12 +222,12 @@ if mode!='replay':
     assert generated>=1000000
 
 vectors=(vectors_dir/'paths.hex').read_text().splitlines()
-tests='\n'+Path('oracle/replay.lsrk').read_text()+'\n'+Path('oracle/transport.lsrk').read_text()
+tests='\n'+Path('oracle/replay.lsrk').read_text()+'\n'+Path('oracle/transport.lsrk').read_text()+'\n'+Path('oracle/keychecks.lsrk').read_text()
 tests+='\npub fn test_paths() -> u32:\n\tfacets no_gc, fuel\n\treturn st_paths('+literal(bytes.fromhex(''.join(vectors)))+')\n'
 lexical=(vectors_dir/'lex.hex').read_text().splitlines()
 tests+='\npub fn test_lex() -> u32:\n\tfacets no_gc, fuel\n\treturn st_lex_vectors('+literal(bytes.fromhex(''.join(lexical)))+')\n'
 counts={}
-for name,fn in [('colors','st_colors'),('bounds','st_bounds'),('reports','st_reports'),('controls','st_controls'),('types','st_types'),('projection','st_projection_vectors'),('panel','st_panel_vectors'),('reasons','st_reasons'),('exact','st_exact'),('cycles','st_graphs'),('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
+for name,fn in [('keyed','st_keyed'),('colors','st_colors'),('bounds','st_bounds'),('reports','st_reports'),('controls','st_controls'),('types','st_types'),('projection','st_projection_vectors'),('panel','st_panel_vectors'),('reasons','st_reasons'),('exact','st_exact'),('cycles','st_graphs'),('shapes','st_shapes'),('edits','st_edits'),('grammar','st_grammar_vectors'),('transport','st_transport'),('near','st_near_vectors'),('numbers','st_numbers')]:
     answers=(vectors_dir/(name+'.hex')).read_text()
     counts[name]=len(answers.splitlines())
     tests+=f'\npub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn {fn}('+literal(bytes.fromhex(answers))+')\n'
@@ -222,6 +238,23 @@ mutations={}
 # refusal probes. The unmutated binary must run every family together.
 all_tests=tests
 mutants=[
+    ('keyed','if slots[j]<w:', 'if slots[j]>w:'),
+    ('keyed','order[source]=i','order[source]=source'),
+    ('transport', 'if name.len>6 and name.eq_at', 'if name.len>=6 and name.eq_at'),
+    ('transport', 'if count==offsets.len: return -2', 'if count!=offsets.len: return -2'),
+    ('transport', 'work.near=extra', 'work.near=count'),
+    ('transport', 'if last==1 and same: return 4', 'if last==1 and not same: return 4'),
+    ('transport', 'if kind>3 or (calls.len', 'if kind>=3 or (calls.len'),
+    ('shapes', 'if tag==6: return st_emit(edit dst:, edit n:, s: b",', 'if tag==5: return st_emit(edit dst:, edit n:, s: b",'),
+    ('projection', 'if compare and not ok: return 7', 'if compare and ok: return 7'),
+    ('shapes', 'if row.child>=f.node: return -2\n\t\t\tframes[top]', 'if false: return -2\n\t\t\tframes[top]'),
+    ('keyed','return a<b\n\nfn st_sift','return a>b\n\nfn st_sift'),
+    ('keyed','cmp==0 and upper','cmp==0 and not upper'),
+    ('keyed','if duplicate and mode!=2:', 'if duplicate and mode==2:'),
+    ('transport','if rows.len%7!=0: return -2','if rows.len%7==0: return -2'),
+    ('transport','let past=base_padded(x: description, hex: true','let past=base_padded(x: digest, hex: true'),
+    ('lex','if x<=0x10ffff: x=x*16+d','if x<0x10ffff: x=x*16+d'),
+    ('edits','start>end or end>past or past>text.len','start>end or past>text.len'),
     ('transport','if total<=67108864: frame[n]', 'if total<67108864: frame[n]'),
     ('types','nodes[j+1]>0xffffffff or nodes[j+2]>0xffffffff', 'nodes[j+1]>0xffffffff and nodes[j+2]>0xffffffff'),
     ('bounds','if ah!=0 and bh!=0:', 'if ah!=0 or bh!=0:'),
@@ -287,7 +320,7 @@ def mutate(item):
     index,(family,before,after)=item
     directory=out/f'mutant-{index}'
     directory.mkdir()
-    tests=re.sub(r'(?m)^pub fn test_(colors|bounds|reports|controls|types|projection|panel|reasons|paths|lex|exact|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
+    tests=re.sub(r'(?m)^pub fn test_(keyed|colors|bounds|reports|controls|types|projection|panel|reasons|paths|lex|exact|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
     assert source.count(before)==1,before
     print("mutate",repr(before),flush=True)
     failures=test(source.replace(before,after),True,suite=tests,directory=directory)
@@ -308,7 +341,7 @@ from audit import inventory
 integrated['inventory']=inventory(root,out/'tree',integrated)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),source_sha256=sha(source.encode()),commands=commands,
-    rungs={3:integrated,1:dict(wasm_paths=wasm_paths,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
-           2:dict(colors=colors,expansions=expansions,controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
+    rungs={3:integrated,1:dict(wasm_paths=wasm_paths,wasm_artifact=wasm_artifact,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
+           2:dict(generated_keys=keyed,colors=colors,expansions=expansions,controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
 (out/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence['rungs'])

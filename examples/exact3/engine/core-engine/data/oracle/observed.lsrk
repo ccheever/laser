@@ -1,0 +1,17 @@
+fn ce_data_observed_queue(count: u32, pop: bool, got, left: u32) -> bool:
+	facets no_gc, fuel
+	var queue: FixedArray[u64,64]=fixed_new()
+	var dst: FixedArray[u64,64]=fixed_new()
+	if count>64 or left>count: return false
+	for i in 0..<count:
+		queue[i]=as_u64(i)+1
+	if pop:
+		let head=ce_pop_surface_message(edit queue: queue.as_mut_slice(),count:)
+		if head!=as_u64(got) or left+got!=count: return false
+		for i in 0..<left:
+			if queue[i]!=as_u64(i)+2: return false
+		return true
+	if ce_take_surface_messages(edit queue: queue.as_mut_slice(),count:,edit dst: dst.as_mut_slice())!=0: return false
+	for i in 0..<count:
+		if queue[i]!=0 or dst[i]!=as_u64(i)+1: return false
+	return left==0 and got==count

@@ -1,5 +1,5 @@
 from pathlib import Path
-import patch
+import graph, patch, writers, guards, csv, hashlib
 import os, platform, re, subprocess, json, sys, shutil, shlex
 
 env=os.environ
@@ -17,7 +17,7 @@ def run(*args, **kw):
     print(label[:120],flush=True)
     p=subprocess.run(args,capture_output=True,text=True,**kw)
     if p.returncode:
-        raise SystemExit((p.stdout+p.stderr)[-4000:])
+        raise SystemExit((p.stdout+p.stderr)[:4000])
     return p.stdout
 
 def oracle():
@@ -28,6 +28,15 @@ def oracle():
         text=(src/(name+'.rs')).read_text()
         for item in items: parts.append(re.search('(?ms)^'+item+r'\b.*?^}',text)[0])
     patch.harvest(src,work,parts)
+    if mode!='bench': parts.extend([writers.harvest(src,work),graph.source(src)])
+    if mode!='bench':
+        import lazy_compare
+        parts.append(lazy_compare.source(src))
+        parts.append(lazy_compare.timers(src))
+        body=re.search(r'(?ms)^fn js_value\(.*?^}',(src/'region_tx.rs').read_text())[0]
+        parts+=['mod literals {',Path('oracle/literal_fuzz.rs').read_text(),body,'}']
+        route_name=re.search(r'(?ms)^fn only_reads_route_name\(.*?^}',(src/'tx_opt.rs').read_text())[0]
+        parts+=['mod route_compare {',Path('oracle/route_compare.rs').read_text(),route_name,'}']
     (work/'ref.rs').write_text('\n'.join(parts))
     cases=['','/*tx.region.boot*/','<script>(()=>{/*tx.region.boot*/','<script>(()=>{/*tx.region.boot*/})();</script>','<script>(()=>{const regionViews=new Map(})();</script>', 'let nav={};if(start.router','let nav=routeShape({});if(start.router','let nav=routeShape({});if(start.routerlet nav=', 'let nav=;if(start.router','let nav={;if(start.router','let nav=routeShape({});if(start.router','const scopeKey=', 'const scopeKey=;', 'xconst scopeKey="abc";y', '<script>(()=>{x})();</script><script>(()=>{y})();</script>','<script>(()=>{})();</script><script>(()=>{zz})();</script>','<script>(()=>{})();</script>','<script>(()=>{<script>(()=>{/*tx.region.boot*/})();</script>','const regionViews=new Map(','<script>(()=>{const regionViews=new Map(']
     for file in ['tx_opt_tests','tx_lazy','region_tx','tx_patch']:
@@ -36,34 +45,56 @@ def oracle():
     stage['fixture_count']=len(cases)
     (work/'fixtures.rs').write_text('vec!['+','.join('b'+json.dumps(s)+'.to_vec()' for s in cases)+']')
     args=[]
-    if mode not in ('dev','bench'):
+    if mode!='bench':
         logs=run('cargo','build','--release','--locked','--offline','--manifest-path',rust/'Cargo.toml','-p','exact-static-web','--message-format=json')
         dirs=set()
+        libraries={}
         for line in logs.splitlines():
             row=json.loads(line)
             for f in row.get('filenames',[]):
                 if f.endswith(('.rlib','.so','.dylib')):
                     dirs.add(Path(f).parent)
-                    if row['target']['name']=='exact_static_web': lib=f
-        for d in sorted(dirs):args+=['-L',d]
-        args+=['--extern','exact_static_web='+lib,'--cfg','linked']
-    run('rustc','--edition=2021','-O','oracle/harvest.rs','-L',work,'-lstatic=transaction',*args,'-o',work/'oracle',env=dict(env,PATCH=str(work/"patch.in"),REFERENCE=str(work/'ref.rs'),BINDINGS=str(work/'transaction.rs'),FIXTURES=str(work/'fixtures.rs')))
+                    name=row['target']['name']
+                    if name in ('exact_static_web','exact_plan','exact_core_eval','sha2','base64','serde_json') and row['profile']['opt_level']=='3':
+                        libraries[name]=f
+        assert set(libraries)=={'exact_static_web','exact_plan','exact_core_eval','sha2','base64','serde_json'}
+        for d in sorted(dirs):args+=['-L',str(d)]
+        for name,f in libraries.items():args+=['--extern',name+'='+f]
+        args+=['--cfg','linked']
+    (work/'link.args').write_text(''.join(s+'\n' for s in args))
+    run('rustc','--edition=2021','-Cpanic=abort','-O','oracle/harvest.rs','-L',work,'-lstatic=transaction','@'+str(work/'link.args'),'-o',work/'oracle',env=dict(env,RUNTIME=str(work/'runtime.in'),PATCH=str(work/"patch.in"),REFERENCE=str(work/'ref.rs'),BINDINGS=str(work/'transaction.rs'),FIXTURES=str(work/'fixtures.rs')))
     if mode=='bench':
         samples=run(work/'oracle','bench')
         print(samples)
         Path('baseline.txt').write_text(samples)
         sys.exit()
+    cases=run(work/'oracle','graph')
+    if mode=='harvest':Path('oracle/graph.jsonl').write_text(cases)
+    assert cases==Path('oracle/graph.jsonl').read_text()
+    stage['graph_records']=len(cases.splitlines())
+    records=run(work/'oracle','writers')
+    if mode=='harvest':Path('oracle/writers.jsonl').write_text(records)
+    assert records==Path('oracle/writers.jsonl').read_text()
+    stage['writer_records']=len(records.splitlines())
     patches=run(work/'oracle','patch')
-    if mode in ('dev','harvest'):Path('oracle/patch.tsv').write_text(patches)
+    if mode=='harvest':Path('oracle/patch.tsv').write_text(patches)
     assert patches==Path('oracle/patch.tsv').read_text()
     vectors=run(work/'oracle','vectors')
-    if mode in ('dev','harvest'): Path('oracle/vectors.tsv').write_text(vectors)
+    if mode=='harvest': Path('oracle/vectors.tsv').write_text(vectors)
     assert vectors==Path('oracle/vectors.tsv').read_text()
 
-def replay():
+def replay(arm=mode):
     rows=Path('oracle/vectors.tsv').read_text().splitlines()
-    tests=list(patch.tests())
-    stage['patch_vectors']=len(tests)
+    tests=list(patch.tests())+list(graph.tests())
+    tests.extend(guards.gates())
+    stage["patch_vectors"]=len(list(patch.tests()))
+    if Path('oracle/writers.jsonl').is_file():
+        extra=list(writers.tests())
+        stage['writer_vectors']=len(extra)
+        tests.extend(extra)
+    tests.append(Path('oracle/ownership.lsrk').read_text())
+    tests.extend(f.read_text() for f in sorted(Path("oracle").glob("*_tests.lsrk")))
+    checks='\n'.join(tests).count('pub fn test_web_')
     for i,row in enumerate(rows):
         raw,*answers=row.split('\t')
         lit=''.join('\\x%02x'%x for x in bytes.fromhex(raw))
@@ -73,18 +104,79 @@ def replay():
         tests.append('\treturn true')
     p=work/'replay.lsrk'
     p.write_text(source+'\n'+'\n'.join(tests)+'\n')
+    if arm in ('probe','wasm'):
+        program=p.read_text()
+        names=re.findall(r'^pub fn (test_web_transaction_\w+)\(',program,re.M)
+        assert len(names)==len(rows)+checks
+        program=program.replace('pub fn test_web_transaction_', 'fn web_transaction_case_')
+        entry='\n@export_abi\npub fn web_transaction_run() -> u32:\n\tfacets fuel\n'
+        for start in range(0,len(names),10):
+            program+=f'\nfn web_transaction_batch_{start}() -> u32:\n\tfacets fuel\n'
+            entry+=f'\tlet r{start}=web_transaction_batch_{start}()\n\tif r{start}!=0: return r{start}\n'
+            for i,name in enumerate(names[start:start+10],start):
+                program+='\tif not '+name.replace('test_web_transaction_', 'web_transaction_case_')+'(): return '+str(i+1)+'\n'
+            program+='\treturn 0\n'
+        p.write_text(program+entry+'\treturn 0\n')
+        if arm=='probe':
+            run(laser,'build',p,'--lean','--release','--static-lib',work/'libprobe.a')
+            run('cc','-ffp-contract=off','oracle/runner.c',work/'libprobe.a','-lm','-o',work/'probe')
+            print(run(work/'probe'))
+        else:
+            run(laser,'build',p,'--lean','--release','--target=wasm32','--wasm-ld-arg','-zstack-size=2097152','-o',work/'probe.wasm')
+            print(run('node','oracle/run.mjs',work/'probe.wasm'))
+        stage[arm+'_tests']=len(names)
+        return
     result=json.loads(run(laser,'test',p,'--pilot-fuel','200000000','--json'))
     print(result)
-    assert result['ok'] and result['passed']==len(rows)+stage['patch_vectors']
+    assert result['ok'] and result['passed']==len(rows)+checks
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(tests=result['passed'],arms=result['arms'],span_vectors=sum(r.count('\t') for r in rows))
 
-for path in [Path('../types.lsrk'),*Path('vendor/base').glob('*.lsrk')]:
-    shutil.copyfile(path,work/path.name)
-source='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
+shutil.copyfile(env.get("WEB_TYPES","../types.lsrk"),work/"types.lsrk")
+for path in Path('vendor').glob('*/*.lsrk'):
+    if path.parent.name in ('regions','events','history','mutation','num','plan_code'): continue
+    shutil.copyfile(path,work/('routing_bytes.lsrk' if path.parent.name=='routing' else path.name))
+history=Path('vendor/history')
+pieces=(history/'bytes.lsrk').read_text()+'\n'+(history/'web_keep.lsrk').read_text()
+decls=[]
+for line in pieces.splitlines():
+    if line.startswith('from '):
+        src,names=line.split(' import ')
+        used=[n for n in names.split(', ') if pieces.count(n+'(')]
+        if used: decls.append(src+' import '+', '.join(used))
+    else:decls.append(line)
+(work/'history_keep.lsrk').write_text('\n'.join(decls)+'\n')
+# Select the unchanged hook formatter and helpers from the events snapshot.
+events=Path('vendor/events')
+edits=(events/'edits.lsrk').read_text()
+hook=edits.split('pub fn web_events_hook_error',1)[1].split('@export_abi',1)[0]
+diagnostic=(events/'diagnostic.lsrk').read_text()
+(work/'event_hooks.lsrk').write_text('from "text.lsrk" import base_scalar\n'+
+    (events/'bytes.lsrk').read_text()+diagnostic.replace('from "text.lsrk" import base_scalar','')+
+    'pub fn web_events_hook_error'+hook)
+policy=work/'chunk_policy.lsrk'
+policy.write_text('''from "types.lsrk" import WebChunkCapabilities
+from "text.lsrk" import base_validate, base_compare
+from "digest.lsrk" import base_sha256
+from "codec.lsrk" import base_decode64, base_encode64
+'''+policy.read_text())
+(work/'cold.lsrk').write_text('\n'.join(p.read_text() for p in sorted(Path('vendor/regions').glob('*.lsrk'))))
+# Only bytecode is used here. Omit the two plan string readers whose
+# base_validate allocation proof requires the lead's whole-source join.
+parts=[]
+for name in Path('order').read_text().splitlines():
+    piece=Path(name).read_text()
+    if name=='vendor/plan_code/reader.lsrk':
+        piece=piece[piece.index('fn plan_reader_new'):piece.index('fn plan_reader_str')]
+    parts.append(piece)
+source='\n'.join(parts)
+# These siblings already export the request and gate ABI used by the adapter.
+mutation=Path('vendor/mutation')
+source+='\n'+(mutation/'gates.lsrk').read_text().split('@export_abi\npub fn web_mutation_guard_gates')[0]
+source+='\n'+(mutation/'request.lsrk').read_text()
 src=work/'transaction.lsrk'
 src.write_text(source)
-if mode=='replay':
+if mode in ('probe','wasm','replay'):
     replay()
     sys.exit()
 print(run('python3','../../base/refresh.py','vendor/base'))
@@ -94,10 +186,55 @@ for target,flags in [('native64',['--emit-abi',work,'--static-lib',work/'libtran
     print(log,flush=True)
     a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
     stage[target]=dict(approved=a,residual=t-a)
+if mode=='build':sys.exit()
+if mode not in ('bench','harvest','check','differential'):sys.exit('unknown mode')
+data['production_sha256']=hashlib.sha256(source.encode()).hexdigest()
 stage=data['rung2']=dict(commands=[])
 oracle()
 replay()
 stage['generated_comparisons']=int(run(work/'oracle','fuzz'))
-data['rung3']=dict(commands=[],tests=0)
-data['mode']=mode
-Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+if mode=='harvest':sys.exit()
+stage['writer_comparisons']=json.loads(run(work/'oracle','writer-fuzz'))
+stage['literal_comparisons']=json.loads(run(work/'oracle','literal-fuzz'))
+stage['lazy_comparisons']=json.loads(run(work/'oracle','lazy-fuzz'))
+stage["timer_comparisons"]=json.loads(run(work/"oracle","timer-fuzz"))
+stage['route_comparisons']=json.loads(run(work/'oracle','route-fuzz'))
+stage['graph_comparisons']=json.loads(run(work/'oracle','graph-fuzz'))
+replay('probe')
+replay('wasm')
+
+def save():
+    Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+
+save()
+if mode=='differential':sys.exit()
+differential=stage
+import seeds
+faults,changed=seeds.plan()
+differential['mutation_retained']=sorted(faults)
+differential['mutation_rerun']=changed
+differential['commands'].append(shlex.join(['bash','oracle/mutations.sh',*changed]))
+log=work/'seeds.log'
+with log.open('w') as out:
+    result=subprocess.Popen(['bash','oracle/mutations.sh',*changed],stdout=out,stderr=subprocess.STDOUT)
+# The seeded copies have their own K output directory. Start the
+# integrated run independently and preserve either failure.
+from adapter import stage as bridge
+stage=data['rung3']=dict(commands=['python3 -B oracle/adapter/stage.py'],suites={})
+failed=False
+try:
+    for name,report in bridge.checks():
+        stage['commands'].append(report['command'])
+        stage['suites'][name]=report
+        failed=failed or report['code']!=0 or report['passed']==0
+        save()
+finally:
+    result.wait()
+print(log.read_text(),flush=True)
+faults.update(seeds.collect(work,changed,data['compiler_pin']))
+differential.update(mutation_seed=1,mutation_max_per_file=4,mutations=faults,mutation_exit=result.returncode)
+required={p.stem for p in Path('.').glob('*.lsrk') if 'fn web_' in p.read_text()}
+failed=failed or result.returncode!=0 or set(faults)!=required
+failed=failed or any(r['seeded']==0 or r['seeded']!=r['refused'] for r in faults.values())
+save()
+sys.exit(int(failed))

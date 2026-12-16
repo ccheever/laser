@@ -1,0 +1,9 @@
+// The publication interface retains each entry with its owned URL.
+pub record CeRoutesPublished:
+	visit: u64
+	url: Slice[u8]
+
+@export_abi
+pub fn ce_routes_url_len(rows: Slice[CeRoutesPublished]) -> u32:
+	if rows.len==0: return 0
+	return rows[0].url.len

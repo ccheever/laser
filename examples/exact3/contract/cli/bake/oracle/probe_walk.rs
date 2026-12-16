@@ -1,6 +1,9 @@
 pub fn probe_walk(r: &mut BakedSession, vp: (f32, f32)) {
     fn order(r: &BakedSession) {
-        let s = crate::walk_loan::forest(r, r.sites.keys().copied());
+        // Keep the recorded loan reproducible across Rust HashMap seeds.
+        let mut ids = r.sites.keys().copied().collect::<Vec<_>>();
+        ids.sort_unstable();
+        let s = crate::walk_loan::forest(r, ids.into_iter());
         crate::vector(
             "preorder",
             &s,
@@ -58,7 +61,7 @@ pub fn probe_walk(r: &mut BakedSession, vp: (f32, f32)) {
 
 // Hold the layout effect fixed while the original lint implementation
 // consumes generated frame values. Record its request before returning.
-pub fn generated_walk(r: &mut BakedSession, x: u32, y: u32) {
+pub fn generated_walk(r: &mut BakedSession, x: u32, y: u32, raw: bool) {
     let old = r.roots.clone();
     r.roots.push(x | 0x80000000);
     let s = crate::walk_loan::forest(r, r.sites.keys().copied());
@@ -69,7 +72,7 @@ pub fn generated_walk(r: &mut BakedSession, x: u32, y: u32) {
         .collect();
     crate::vector("preorder", &s, &a);
     r.roots = old;
-    let vp = match x % 4 {
+    let vp = match if raw { 0 } else { x % 4 } {
         0 => (f32::from_bits(x), f32::from_bits(y)),
         1 => (f32::from_bits(0x3f000000 | (y & 0x7fffff)), -0.5),
         _ => ((x % 4096) as f32 + 0.5, (y % 8192) as f32 + 0.5),
@@ -192,11 +195,13 @@ pub fn sparse_views(r: &mut BakedSession) {
     ops.push(StyleOp::AttachRoot { id: 42 });
     r.tree.apply(&ops).unwrap();
     r.roots = vec![42, 41];
-    let input = crate::walk_loan::forest(r, r.sites.keys().copied());
+    let input = crate::walk_loan::forest(r, [17,42,u32::MAX-1].into_iter());
     let expected: Vec<_> = r
         .preorder_ids()
         .into_iter()
         .flat_map(u32::to_le_bytes)
         .collect();
     crate::vector("preorder", &input, &expected);
+    let reversed = crate::walk_loan::forest(r, [u32::MAX-1,42,17].into_iter());
+    crate::vector("preorder", &reversed, &expected);
 }

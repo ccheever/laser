@@ -1,0 +1,118 @@
+# Apple catalogue
+
+The catalogue owns archive preparation, the machine store and publication.
+Its eight Rust paths stay together. The sibling catalogue_inputs group
+owns input discovery, the recipe list and snapshot verification. The
+[lead handoff](../PLAN.md) defines the boundary. This table reserves
+interfaces. The [coverage rows](coverage.csv) record what runs in K.
+
+| Rust entry | K counterpart | Owner and result |
+| --- | --- | --- |
+| root_manifest_input | at_catalogue_manifest | The job lends UTF-8 input and keeps the canonical workspace bytes or first error. |
+| declared, read, prepare | at_catalogue_declared, at_catalogue_read, at_catalogue_prepare | The job selects a reader, private build or publication. Only the verified directory escapes. |
+| force_build_directory, archive_command, device_cargo | at_catalogue_force_directory, at_catalogue_archive_command, at_catalogue_device_cargo | The caller supplies the original argument spans and receives an ordered replacement and process request. |
+| compile_archive, cargo_configuration, cargo_messages | at_catalogue_compile, at_catalogue_configuration, at_catalogue_messages | The job owns argument order, stream position, selected Cargo records and refusals. |
+| compile_resident, compile_resident_in, compile_resident_with | at_catalogue_resident, at_catalogue_resident_in, at_catalogue_resident_with | One attempt owns its candidate directory and compiler request. |
+| CARGO_CONFIG_LOG | AT_CATALOGUE_CONFIG_LOG | The catalogue defines the log name once. |
+| ResidentInputs, marker, verify | AtResidentInputs, at_resident_marker, at_resident_verify | A resident retains the lock until verification finishes and the caller releases it. |
+| ReadFiles, with_cargo_home, watch, read, freeze_cargo_home, unchanged, configured | AtReadFiles, at_reads_open, at_reads_watch, at_reads_read, at_reads_freeze, at_reads_unchanged, at_reads_configured | The read job owns paths, watched identity, metadata, configuration order and snapshot handle. It releases descriptors on exit. |
+| host_commands, host_recipes, prepare_host, host_artifacts | at_catalogue_host_commands, at_catalogue_host_recipes, at_prebuild_host, at_catalogue_host_artifacts | The job retains three Cargo streams in recipe order. It publishes one complete AtHostInputs or the first error. |
+| DeviceWrapper, read, publish | AtDeviceWrapper, at_device_wrapper_read, at_device_wrapper_publish | The job owns input bytes, path and digest through rename or cleanup. |
+| requires_mac, prepare, read, prepare_host, device_cargo on a non-Unix target | at_catalogue_remote | K returns the environment failure for all entries without altering arguments or requesting a process. |
+| MAX_BYTES, Store, new, machine, publication, restore, disable | AT_STORE_MAX_BYTES, AtStore, at_store_new, at_store_machine, at_store_publication, at_store_restore, at_store_disable | The store owns its root, byte limit and first disable reason. One publication borrows it. |
+| Publication, restore, commit | AtCataloguePublication, at_publication_restore, at_publication_commit | The publication owns the builder lock and candidate until verification, commit or refusal. |
+| activate_catalogue, build_into | at_catalogue_activate, at_catalogue_build_into | Only the job moves the verified pending tree to its public name. |
+| build_lock, lock, remove_if_present, transfer | at_store_build_lock, at_store_lock, at_store_remove, at_store_transfer | K names the lock, requests nontruncating open and lock, handles missing directories and chooses clone or copy. |
+| check_compiler_inputs, check_build_environment, normalize | at_catalogue_check_compiler, at_catalogue_check_environment, at_catalogue_normalize | The audit owns ordered records and paths, normalizes components and publishes the first uncovered input. |
+| hourly::catalogue | at_catalogue_prepare through the products prebuild entry | The unchanged test helper remains Rust. Its caller owns the test product. |
+
+All shared records are imported from ../types.lsrk. Job-local handles
+index the owning job's stores. The caller borrows successful byte windows
+until it releases the job. Per-call operations use byte slices and word
+columns with exclusive ends. Names and arguments are text, filesystem
+paths are bytes. Absent handles use 0xffffffff. Empty text is present.
+
+A host operation publishes exactly one AtRequest. The adapter may perform
+that operation once, return its AtCompletion and provide the requested
+bytes. The job checks identity and byte counts before it advances. It
+decides which errors permit retry, whether to bypass the store and when
+to release watched directories, pending paths and locks. Failures never
+publish a partially verified archive. Temporary files and Cargo products
+belong to the scratch workspace.
+
+## Non-Unix entries
+
+at_catalogue_remote takes entry 0 through 4 for requires_mac, prepare,
+read, prepare_host and device_cargo. It returns an AtFailure in two
+words, tag then payload. The payload names the caller's message slot
+zero. The returned positive length counts UTF-8 bytes. A short byte
+loan returns the negated required length. A short result loan or
+unknown entry returns zero. Both loans are unchanged on either failure.
+The original functions ignore the simulator, paths and argument values.
+
+Run ./check.sh build for the committed vectors on native and Wasm.
+Run ./check.sh for the Rust reference, linked comparison and mutations.
+The original functions are compiled by path on macOS. This exercises
+the non-Unix implementation without changing the target of the crate.
+
+The harness has 240 Rust reference lines, 155 Rust adapter lines and 587 Python and shell lines.
+
+## Cargo arguments
+
+at_catalogue_arguments takes raw argument bytes and a nondecreasing
+offset array from zero to the input length. The caller owns both loans.
+The result begins with the index of the first separator or argument
+count, then the value indices for package, target and target directory.
+A missing value has index 0xffffffff. Every subsequent word pair is a
+half-open configuration range in the raw bytes.
+
+at_catalogue_archive_path also takes a workspace byte loan and a flag
+selecting directory only. Byte zero carries success (0) or an internal
+failure (4). The remaining bytes hold the Unix path or error. No NUL
+terminator is included. Both exports return zero for invalid spans, a
+negative required size on short storage and a positive count on success.
+Counts are in output words for arguments and bytes for paths. The caller
+discards an incomplete prefix before retrying.
+
+## Cache entries
+
+at_store_check accepts the entry key, record and archive read statuses
+and the record and digest bytes. Status 0 is pending, 1 success, 2 not
+found and 3 other error. It returns 0 for a miss, 1 to read the record,
+2 to hash the archive, 3 for a hit and 4 to return the original I/O error.
+
+at_store_digest borrows 11 private words, a 64-byte tail and a destination
+of 64 bytes. Initialize with operation 0 and no chunk. Operation 1 consumes
+1 through 131072 bytes. Operation 2 takes no bytes and writes the final
+lowercase hex digest. A return of 1 requests more data, 2 publishes the
+digest and 0 refuses a malformed call. The caller discards the work area
+on read failure. at_store_build_lock publishes the two-byte builder stripe
+path. A negative result requests that many bytes with the sign reversed.
+
+For each live directory entry call at_store_stat before requesting metadata.
+Zero skips the name, 1 requests archive metadata, 2 requests the entry's
+modification time, 3 admits the row, 4 admits it with zero bytes and 5
+propagates the I/O error. Only 64-byte ASCII hexadecimal names accepted by
+at_store_entry_key reach the ordering step. Use one row per directory name.
+Pass Unix seconds as two's complement u64, subsecond nanoseconds and byte
+sizes. at_store_prune receives these columns, concatenated names, incoming
+bytes, the budget and four disjoint scratch slices of one element per row.
+It returns -1 on shape error. Only the indicated prefix of slots is public.
+Remove those indices in order under the original lock. Stop on any error.
+
+## Store initialization
+
+Use the single-row operations from [the shared module](../shared/store_rows.lsrk)
+for a store handle. The machine lookup takes a 20-word job. Words 9 through
+16 carry the request. The last three carry the root handle, byte budget and
+disabled flag. Echo generation, sequence, operation and handle on completion,
+then the presence bit, zero error, zero data and byte count. Keep the raw
+Unix bytes alive across calls. A negative return requests more space and
+does not consume the completion. Operation 24 reads an environment variable.
+A terminal byte of 0 introduces an absolute path and 4 introduces the error.
+
+The checker compares all 36 environment traces, including empty values
+and non-UTF-8 paths. One copy of the Rust method uses the host platform.
+The other inverts only the platform constant. It does not exercise a
+second operating system. The check runs the full arena API separately
+because the large streamed digest fixture needs a custom Wasm stack.

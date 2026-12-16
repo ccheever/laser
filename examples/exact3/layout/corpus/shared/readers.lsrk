@@ -1,0 +1,32 @@
+sum LcReadBank:
+	Box
+	Text
+	Border
+
+fn lcsr_field(bank: LcReadBank, index: u32, boxes, text: Slice[u32]) -> u32:
+	requires boxes.len==57 and text.len==15 and index<72
+	match bank:
+		LcReadBank.Text:
+			if index==4: return text[0]
+			return text[index-57]
+		LcReadBank.Border: return boxes[index-1]
+		LcReadBank.Box:
+			if index<4: return boxes[index]
+			return boxes[index-1]
+
+pub fn lc_read_style(index: u32) -> u32:
+	if index<22 or index>25: return 4294967295
+	return 72+(index-22)
+
+// Each ID addresses the provider's rendered field in the byte tape.
+// Repeated names remain distinct even when their current values agree.
+pub fn lc_read_columns(boxes, text: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets fuel
+	requires boxes.len==57 and text.len==15
+	if dst.len<72: return false
+	for i in 0..<72:
+		var bank=LcReadBank.Box
+		if i==4 or i>=58: bank=LcReadBank.Text
+		if i>=22 and i<=25: bank=LcReadBank.Border
+		dst[i]=lcsr_field(bank:, index: i, boxes:, text:)
+	return true

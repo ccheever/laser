@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+active_socket.lsrk	14	1	rows.push(item)	true	refused
+active_socket.lsrk	14	1	rows.push(item)	false	refused
+active_socket.lsrk	15	3	0xffffffff	0x100000000	refused
+active_socket.lsrk	15	3	0xffffffff	0xfffffffe	refused
+active_socket.lsrk	20	1	i!=0	false	refused
+active_socket.lsrk	20	1	!=	==	refused
+active_socket.lsrk	20	3	0	1	refused
+active_socket.lsrk	21	3	1	0	refused
+active_socket.lsrk	21	3	1	2	refused
+active_socket.lsrk	23	1	r.owner==owner and r.token==token	false	refused
+active_socket.lsrk	23	1	==	!=	refused
+active_socket.lsrk	23	1	r.owner==owner and r.token==token	true	refused
+active_socket.lsrk	23	1	and	or	refused
+active_socket.lsrk	23	1	==	!=	refused
+active_socket.lsrk	24	3	0xffffffff	0xfffffffe	refused
+active_socket.lsrk	24	3	0xffffffff	0x100000000	refused
+active_socket.lsrk	27	1	<	<=	SURVIVED
+active_socket.lsrk	29	1	r.owner!=item.owner or r.token!=item.token	true	refused
+active_socket.lsrk	29	1	false	true	refused
+active_socket.lsrk	29	1	!=	==	refused
+active_socket.lsrk	29	1	or	and	refused
+active_socket.lsrk	29	1	r.owner!=item.owner or r.token!=item.token	false	refused
+active_socket.lsrk	29	1	!=	==	refused
+active_socket.lsrk	31	1	true	false	refused

@@ -16,13 +16,17 @@ def audit(src):
 
 def vendor(root):
     base=Path('../../base/snapshot')
-    version=max(p.name for p in base.iterdir() if p.name.isdigit())
+    latest=max(p.name for p in base.iterdir() if p.name.isdigit())
+    versions={p.relative_to(root).parts[0] for p in root.rglob('*.lsrk')}
+    assert len(versions)==1
+    version=versions.pop()
     names=[]
     for p in sorted(root.rglob('*.lsrk')):
         path=p.relative_to(root)
         assert path.parts[0]==version and p.read_bytes()==(base/path).read_bytes(),p
+        assert p.read_bytes()==(base/latest/Path(*path.parts[1:])).read_bytes(),p
         names.append(str(path))
-        print(p,'matches base',version,flush=True)
+        print(p,'matches base',version,'and latest',latest,flush=True)
     assert names
     return version,names
 

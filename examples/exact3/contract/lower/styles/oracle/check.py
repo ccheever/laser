@@ -10,6 +10,7 @@ from replay import lit
 from tool_identity import identity, require_unchanged
 from bypass import instrument,refusals
 from capture import compile_driver,prepare,tree,target
+from mutation_families import audit_families
 
 
 def prefix_code():
@@ -24,7 +25,7 @@ def prefix_code():
 
 
 def body_code():
-    files = [src.parent/'values/style_syntax.lsrk', src.parent/'values/edits.lsrk', *sources(src)]
+    files = [src.parent/'shared/occurrences.lsrk', src.parent/'values/style_syntax.lsrk', src.parent/'values/edits.lsrk', *sources(src)]
     return '\n'+'\n'.join(joined(f) for f in files)
 
 
@@ -132,6 +133,8 @@ def tests(raw):
         elif tag=='class_check':
             assert int(code)==len(bytes.fromhex(expected))
             test=f'cl_styles_test_declaration(name: {lit(key)}, input: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='atom_declare':
+            test=f'cl_styles_test_atom_declare(name: {lit(key)}, fields: {lit(data)}, status: {code}, expected: {lit(expected)})'
         elif tag=='atom_form':
             test=f'cl_styles_test_atom_form(name: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
         elif tag=='atom_faces':
@@ -162,6 +165,8 @@ def tests(raw):
             test=f'cl_styles_test_decor_bind(tag: {lit(key)}, input: {lit(data)}, status: {code}, expected: {lit(expected)})'
         elif tag=='decor_table':
             test=f'cl_styles_test_decor_table(names: {lit(key)}, input: {lit(data)}, count: {code}, expected: {lit(expected)})'
+        elif tag=='paint_batch':
+            test=f'cl_styles_test_paint_batch(input: {lit(data)}, stop: {code}, expected: {lit(expected)})'
         elif tag=='paint':
             test=f'cl_styles_test_paint(style: {lit(key)}, name: {lit(data)}, kind: {int(expected[:2],16)}, want: {code}, expected: {lit(expected[2:])})'
         elif tag=='class_cover':
@@ -209,13 +214,16 @@ def replay(cases):
     result+=(oracle/'budget_tests.lsrk').read_text()
     result+=(oracle/'math_tests.lsrk').read_text()
     result+=(oracle/'fold_tests.lsrk').read_text()
+    result+=(oracle/'fold_request_tests.lsrk').read_text()
     result+=(oracle/'box_tests.lsrk').read_text()
     result+=(oracle/'column_tests.lsrk').read_text()
     result+=(oracle/'class_tests.lsrk').read_text()
     for tag,group in cases.items():
-        for i in range(0,len(group),16):
+        # Each JSON case also retries every smaller output capacity.
+        width=4 if tag in ('atom_json','decor_json') else 16
+        for i in range(0,len(group),width):
             result+=f'\npub fn test_cl_styles_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
-            result+=''.join(group[i:i+16])+'  return true\n'
+            result+=''.join(group[i:i+width])+'  return true\n'
     return result
 
 
@@ -245,6 +253,7 @@ if __name__=='__main__':
     raw=prepare(work)
     assert raw==committed,'Rust vectors changed'
     cases=tests(raw)
+    audit_families(sources(src),cases)
     prefix=prefix_code()
     body=body_code()
     source=prefix+body
@@ -263,6 +272,8 @@ if __name__=='__main__':
             '-L',work,'-l','static=catalog',log='bench_build')
         print(run('/usr/bin/time','-f','peak_rss_kib=%M','./bench',log='bench').stdout)
         sys.exit(0)
+    from fold_diff import run_fold_diff
+    fold_diff=run_fold_diff(work)
     names=instrument(work,oracle)
     compile_driver(work,'generate','-L',work,'-l','static=catalog')
     generated=run('./generate',log='generated').stdout
@@ -296,7 +307,7 @@ if __name__=='__main__':
                   rung2=dict(commands=[' '.join(cmd),'rustc -O capture.rs (see capture.py)','./capture','./generate',
                     'laser test test.lsrk','node oracle/wasm.js '+str(count),'laser test mutant.lsrk'],
                     tests=passed,wasm_tests=count,generated=samples,invalid_utf8=invalid,skipped_entries_refused=skipped,mutations_refused=len(witnesses),
-                    mutation_witnesses=witnesses,
+                    mutation_witnesses=witnesses,fold_diff=fold_diff,
                     vectors={tag:len(v) for tag,v in cases.items()}))
     require_unchanged(initial,src.name)
     (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

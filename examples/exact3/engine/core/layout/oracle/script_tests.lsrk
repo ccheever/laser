@@ -1,0 +1,240 @@
+// Replay of the probe's layout scripts. The harness plays the seam's part
+// around the K table as the adapter does: each change to the box tree the
+// probe reports is replayed through the K calls that make it, each call's
+// log goes to the turn's journal, a refused turn puts the logged rows back
+// newest first, and after every turn the hashes of every live row's state
+// and of the tree's queries (paragraph, the solver's next sibling, container,
+// a paragraph's runs, each inheritance chain) must equal the Rust seam's.
+//
+// Harness words `h`: turn stamp, journal entries, whether the last move
+// placed the box, the solver's next sibling it gave, and the two hashes.
+const CORE_LH_SLOTS: u64=64
+const CORE_LH_TURN: u32=0
+const CORE_LH_NJ: u32=1
+const CORE_LH_MOVED: u32=2
+const CORE_LH_NEXT: u32=3
+const CORE_LH_H1: u32=4
+const CORE_LH_H2: u32=5
+
+// Move the K call's log into the turn's journal, as the adapter does.
+fn core_lh_forward(log: Slice[u64], edit j: Slice[u64], edit h: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let n=as_u32(log[0])
+	for k in 0..<n:
+		let at=as_u32(h[CORE_LH_NJ])
+		if (at+1)*21>j.len: return false
+		for x in 0..<21:
+			j[at*21+x]=log[1+k*21+x]
+		h[CORE_LH_NJ]=as_u64(at+1)
+	return true
+
+// A refused turn: every logged row back, newest first.
+fn core_lh_rollback(edit t: Slice[u64], j: Slice[u64], edit h: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var n=as_u32(h[CORE_LH_NJ])
+	while n>0:
+		n-=1
+		let at=n*21
+		if core_layout_restore(edit t:, slot: j[at], image: j.tail(at+3).take(18), turn: j[at+1], wm: j[at+2])!=CORE_OK: return false
+	h[CORE_LH_NJ]=0
+	return true
+
+fn core_lh_mix(edit h: Slice[u64], v: u64) -> unit:
+	facets no_gc
+	let lo=v&0xffffffff
+	let hi=v>>32
+	h[CORE_LH_H1]=((h[CORE_LH_H1]*1000003)+lo)%2147483647
+	h[CORE_LH_H2]=((h[CORE_LH_H2]*999983)+lo)%2147483629
+	h[CORE_LH_H1]=((h[CORE_LH_H1]*1000003)+hi)%2147483647
+	h[CORE_LH_H2]=((h[CORE_LH_H2]*999983)+hi)%2147483629
+
+// LayoutSeam::mount's tree half: attach under the parent, then the row.
+fn core_lh_mount(edit t: Slice[u64], edit log: Slice[u64], edit j: Slice[u64], edit h: Slice[u64], data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	let id=data.read_u64_le(at+8)
+	let kind=data.read_u64_le(at+16)
+	let parent=data.read_u64_le(at+24)
+	let turn=h[CORE_LH_TURN]
+	var res: FixedArray[u64, 1]=fixed_new()
+	if parent!=0:
+		if core_layout_attach(edit t:, edit log:, id:, parent:, kind:, turn:, wm: 0, edit res: res.as_mut_slice())!=CORE_OK: return false
+		if not core_lh_forward(log:, edit j:, edit h:): return false
+	if core_layout_insert(edit t:, edit log:, id:, kind:, parent:, prev: res[0], width: data.read_u64_le(at+32), height: data.read_u64_le(at+40), turn:, wm: 0)!=CORE_OK: return false
+	return core_lh_forward(log:, edit j:, edit h:)
+
+// LayoutSeam::unmount's tree half: leave the parent's list, orphan each
+// child in order, then take the row out.
+fn core_lh_unmount(edit t: Slice[u64], edit log: Slice[u64], edit j: Slice[u64], edit h: Slice[u64], id: u64) -> bool:
+	facets no_gc, fuel
+	let turn=h[CORE_LH_TURN]
+	var res: FixedArray[u64, 6]=fixed_new()
+	if core_layout_detach(edit t:, edit log:, id:, turn:, wm: 0, edit res: res.as_mut_slice())!=CORE_OK: return false
+	if not core_lh_forward(log:, edit j:, edit h:): return false
+	var child=res[4]
+	var o: FixedArray[u64, 3]=fixed_new()
+	while child!=0:
+		if core_layout_orphan(edit t:, edit log:, child:, turn:, wm: 0, edit res: o.as_mut_slice())!=CORE_OK: return false
+		if not core_lh_forward(log:, edit j:, edit h:): return false
+		child=o[0]
+	if core_layout_remove(edit t:, edit log:, id:, turn:, wm: 0)!=CORE_OK: return false
+	return core_lh_forward(log:, edit j:, edit h:)
+
+// inheritance.rs subscribe: leave the old chain, head the new one.
+fn core_lh_subscribe(edit t: Slice[u64], edit log: Slice[u64], edit j: Slice[u64], edit h: Slice[u64], data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	let id=data.read_u64_le(at+8)
+	let turn=h[CORE_LH_TURN]
+	if data.read_u64_le(at+16)!=0:
+		var res: FixedArray[u64, 2]=fixed_new()
+		if core_layout_unchain(edit t:, edit log:, id:, turn:, wm: 0, edit res: res.as_mut_slice())!=CORE_OK: return false
+		if not core_lh_forward(log:, edit j:, edit h:): return false
+	if core_layout_chain(edit t:, edit log:, id:, head: data.read_u64_le(at+32), turn:, wm: 0)!=CORE_OK: return false
+	return core_lh_forward(log:, edit j:, edit h:)
+
+// One reported change. False where K disagrees or refuses what Rust did.
+fn core_lh_op(edit t: Slice[u64], edit log: Slice[u64], edit j: Slice[u64], edit h: Slice[u64], data: Slice[u8], at: u32, op: u64) -> bool:
+	facets no_gc, fuel
+	let a=data.read_u64_le(at+8)
+	let b=data.read_u64_le(at+16)
+	let c=data.read_u64_le(at+24)
+	let d=data.read_u64_le(at+32)
+	let turn=h[CORE_LH_TURN]
+	if op==1: return core_lh_mount(edit t:, edit log:, edit j:, edit h:, data:, at:)
+	if op==2:
+		var res: FixedArray[u64, 4]=fixed_new()
+		// A refused move (a stale base) ends the turn in Rust as here.
+		let code=core_layout_place(edit t:, edit log:, id: a, parent: b, before: c, turn:, wm: 0, edit res: res.as_mut_slice())
+		h[CORE_LH_MOVED]=res[0]
+		h[CORE_LH_NEXT]=res[3]
+		if code!=CORE_OK and code!=CORE_STALE_BASE: return false
+		return core_lh_forward(log:, edit j:, edit h:)
+	if op==3: return h[CORE_LH_MOVED]==1 and h[CORE_LH_NEXT]==a
+	if op==4: return core_lh_unmount(edit t:, edit log:, edit j:, edit h:, id: a)
+	if op==5: return core_lh_subscribe(edit t:, edit log:, edit j:, edit h:, data:, at:)
+	if op==6:
+		let flags=data.read_u64_le(at+56)
+		let changed=core_layout_settle(edit t:, edit log:, id: a, x: b, y: c, width: d, height: data.read_u64_le(at+40), baseline: data.read_u64_le(at+48), participates: (flags&1)!=0, same: (flags&2)!=0, typography: false, content: 0, turn:, wm: 0)
+		if changed>1: return false
+		return core_lh_forward(log:, edit j:, edit h:)
+	if op==7:
+		let r=core_layout_switch(edit t:, edit log:, id: a, off: b, on: c, enable: d!=0, turn:, wm: 0)
+		if (r>>32)>1: return false
+		return core_lh_forward(log:, edit j:, edit h:)
+	if op==8:
+		let r=core_layout_constrain(edit t:, edit log:, id: a, width: b, height: c, turn:, wm: 0)
+		let code=as_u32(r&0xffffffff)
+		if code!=CORE_OK and code!=CORE_TYPE_MISMATCH and code!=CORE_STALE_SLOT: return false
+		return core_lh_forward(log:, edit j:, edit h:)
+	return false
+
+// One live row's state and queries into the hashes, as the probe orders
+// them; `heads` walks the (owner, head) pairs from `at` and returns where
+// they end, or 0 where a chain or a list does not fit.
+fn core_lh_row(t: Slice[u64], edit h: Slice[u64], data: Slice[u8], slot: u32, at: u32, end: u32) -> u32:
+	facets no_gc, fuel
+	let row=slot*20
+	let id=(((t[row]-1)<<32)|as_u64(slot))+1
+	core_lh_mix(edit h:, v: as_u64(slot))
+	for k in 0..<18:
+		core_lh_mix(edit h:, v: t[row+k])
+	let para=core_layout_paragraph(t:, id:)
+	core_lh_mix(edit h:, v: para)
+	core_lh_mix(edit h:, v: core_layout_solver_next(t:, from: id))
+	core_lh_mix(edit h:, v: as_u64(core_layout_container(t:, id:)))
+	if para==id and t[row+3]!=0:
+		var runs: FixedArray[u64, 64]=fixed_new()
+		var stack: FixedArray[u64, 64]=fixed_new()
+		let n=core_layout_runs(t:, para: id, edit res: runs.as_mut_slice(), edit stack: stack.as_mut_slice())
+		if (n>>32)!=0: return 0
+		core_lh_mix(edit h:, v: n)
+		for k in 0..<as_u32(n):
+			core_lh_mix(edit h:, v: runs[k])
+	return core_lh_chains(t:, edit h:, data:, owner: id, at:, end:)
+
+fn core_lh_chains(t: Slice[u64], edit h: Slice[u64], data: Slice[u8], owner: u64, at: u32, end: u32) -> u32:
+	facets no_gc, fuel
+	var pos=at
+	var chain: FixedArray[u64, 64]=fixed_new()
+	while pos<end and data.read_u64_le(pos)==owner:
+		let n=core_layout_walk(t:, start: data.read_u64_le(pos+8), edit res: chain.as_mut_slice())
+		if (n>>32)!=0: return 0
+		core_lh_mix(edit h:, v: n)
+		for k in 0..<as_u32(n):
+			core_lh_mix(edit h:, v: chain[k])
+		pos=pos+16
+	return pos
+
+// The end of a turn: commit or roll back, then compare the hashes. The
+// position after the record, or 0.
+fn core_lh_end(edit t: Slice[u64], edit j: Slice[u64], edit h: Slice[u64], data: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if data.read_u64_le(at+8)!=0:
+		if not core_lh_rollback(edit t:, j:, edit h:): return 0
+	h[CORE_LH_NJ]=0
+	h[CORE_LH_TURN]=h[CORE_LH_TURN]+1
+	h[CORE_LH_H1]=0
+	h[CORE_LH_H2]=0
+	let heads=as_u32(data.read_u64_le(at+24))
+	var pos=at+64
+	let end=pos+heads*8
+	var live: u64=0
+	for slot in 0..<as_u32(CORE_LH_SLOTS):
+		if t[slot*20]!=0:
+			live=live+1
+			pos=core_lh_row(t:, edit h:, data:, slot:, at: pos, end:)
+			if pos==0: return 0
+	if pos!=end or live!=data.read_u64_le(at+16): return 0
+	if h[CORE_LH_H1]!=data.read_u64_le(at+32) or h[CORE_LH_H2]!=data.read_u64_le(at+40): return 0
+	return end
+
+// A table of 64 slots; a turn logs each row at most once, so 64 journal entries.
+fn core_layout_replay(data: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var t: FixedArray[u64, 1280]=fixed_new()
+	var log: FixedArray[u64, 169]=fixed_new()
+	var j: FixedArray[u64, 1344]=fixed_new()
+	var h: FixedArray[u64, 8]=fixed_new()
+	return core_lh_replay(data:, edit t: t.as_mut_slice(), edit log: log.as_mut_slice(), edit j: j.as_mut_slice(), edit h: h.as_mut_slice())
+
+// 0, or the script and the byte offset of the first record K disagrees on.
+fn core_lh_replay(data: Slice[u8], edit t: Slice[u64], edit log: Slice[u64], edit j: Slice[u64], edit h: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if data.len<8: return 1
+	let scripts=data.read_u64_le(0)
+	var pos: u32=8
+	var script: u64=0
+	while script<scripts:
+		for k in 0..<t.len:
+			t[k]=0
+		h[CORE_LH_TURN]=1
+		h[CORE_LH_NJ]=0
+		var done=false
+		while not done:
+			if pos+64>data.len: return 3
+			let op=data.read_u64_le(pos)
+			if op==99:
+				done=true
+				pos=pos+64
+			else:
+				if op==9:
+					let next=core_lh_end(edit t:, edit j:, edit h:, data:, at: pos)
+					if next==0: return (script<<40)|as_u64(pos)|(1<<32)
+					pos=next
+				else:
+					if not core_lh_op(edit t:, edit log:, edit j:, edit h:, data:, at: pos, op:): return (script<<40)|as_u64(pos)|(2<<32)
+					pos=pos+64
+		script=script+1
+	if pos!=data.len: return 2
+	return 0
+
+fn core_layout_scripts(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_layout_replay(data)==0
+
+fn core_layout_scripts_b(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_layout_replay(data)==0
+
+fn core_layout_scripts_c(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_layout_replay(data)==0

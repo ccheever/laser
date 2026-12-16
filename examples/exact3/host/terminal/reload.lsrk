@@ -1,3 +1,5 @@
+from "shared.lsrk" import TermKey
+
 // Resolve all authored ids before considering any test id. A row carries
 // the node and its two matching bits in snapshot reading order.
 @export_abi
@@ -52,3 +54,21 @@ pub fn term_reload_line(text: Slice[u8],cols: u32,edit ends: Slice[u32],edit spa
 			used+=3
 		start=end
 	return used
+
+// The first pair is the old identity. Remaining pairs are in snapshot
+// reading order. A missing ID differs from a present empty string.
+@export_abi
+pub fn term_reload_keys(data: Slice[u8],keys: Slice[TermKey]) -> u32:
+	facets fuel
+	if keys.len<2 or keys.len%2!=0: return 0xffffffff
+	for i in 0..<keys.len:
+		let key=keys[i]
+		if key.size!=0xffffffff and (key.at>data.len or key.size>data.len-key.at): return 0xffffffff
+	for kind in 0..<2:
+		let goal=keys[kind]
+		if goal.size==0xffffffff: continue
+		let target=data.tail(goal.at).take(goal.size)
+		for i in 1..<(keys.len/2):
+			let row=keys[i*2+kind]
+			if goal.size==row.size and term_match(s: data,at: row.at,word: target): return i
+	return 0

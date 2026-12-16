@@ -38,3 +38,74 @@ pub fn lc_blocks_viewport_tree(index: u32, edit dst: Slice[i32]) -> i64:
 	let _=lcg_attach(edit w: arena.as_mut_slice(), parent: root, child: rel)
 	let _=lcg_attach(edit w: arena.as_mut_slice(), parent: rel, child:)
 	return lcg_publish(w: arena.as_slice(), root:, edit dst:)
+
+fn lcb_vword(edit name: Slice[u8], at: u32, value: Slice[u8]) -> u32:
+	facets fuel
+	requires at<=name.len and value.len<=name.len-at
+	for i in 0..<value.len: name[at+i]=value[i]
+	return at+value.len
+
+fn lcb_vnumber(edit name: Slice[u8], at: u32, x: i32) -> u32:
+	facets fuel
+	requires at<=name.len and name.len-at>=11
+	let k=base_digits(bits: as_u64(as_i64(x)), is_signed: true, edit dst: name.tail_mut(at))
+	return at+as_u32(k)
+
+fn lcb_viewport_name(p: Slice[i32], edit name: Slice[u8]) -> u32:
+	facets fuel
+	requires p.len==6 and name.len>=96
+	var pos: u32=0
+	if p[0]==0: pos=lcb_vword(edit name:, at: 0, value: b"Ltr viewport ")
+	else: pos=lcb_vword(edit name:, at: 0, value: b"Rtl viewport ")
+	pos=lcb_vnumber(edit name:, at: pos, x: p[1])
+	pos=lcb_vword(edit name:, at: pos, value: b"px ")
+	pos=lcb_vnumber(edit name:, at: pos, x: p[2])
+	if p[4]==0: pos=lcb_vword(edit name:, at: pos, value: b"px child Ltr margin ")
+	else: pos=lcb_vword(edit name:, at: pos, value: b"px child Rtl margin ")
+	pos=lcb_vnumber(edit name:, at: pos, x: p[3])
+	if p[5]==0: return lcb_vword(edit name:, at: pos, value: b"px inset None")
+	return lcb_vword(edit name:, at: pos, value: b"px inset Some(17)")
+
+// Each case holds a name span and the root word offset in the tree tape.
+// Publish only after all roots and names and the entire output fit.
+@export_abi
+pub fn lc_blocks_viewport_cases(edit dst: Slice[i32]) -> i64:
+	facets fuel
+	var rows: Arena[LcCase]=arena_new(288)
+	var names: Arena[u8]=arena_new(2304)
+	var prompt: FixedArray[u8,96]=fixed_new()
+	var trees: FixedArray[i32,3072]=fixed_new()
+	var p: FixedArray[i32,6]=fixed_new()
+	var ends: FixedArray[u32,24]=fixed_new()
+	var used: u32=0
+	while lc_blocks_viewport(index: rows.len, edit row: p.as_mut_slice()):
+		let n=lcb_viewport_name(p: p.as_slice(), edit name: prompt.as_mut_slice())
+		let size=lc_blocks_viewport_tree(index: rows.len, edit dst: trees.as_mut_slice().tail_mut(used))
+		if size<=0: return -2
+		let next=used+as_u32(size)
+		if not lc_case_append(edit rows:, edit names:, name: prompt.as_slice().take(n), root: used, nodes: next): return -2
+		ends[rows.len-1]=next
+		used=next
+	let need=1+rows.len*2+names.len+used
+	if dst.len<need: return -1
+	dst[0]=as_i32(rows.len)
+	var pos: u32=1
+	for i in 0..<rows.len:
+		let c=rows.at(i)
+		dst[pos]=as_i32(c.name_count)
+		pos+=1
+		for j in 0..<c.name_count: dst[pos+j]=as_i32(names.at(c.name_first+j))
+		pos+=c.name_count
+		let count=ends[i]-c.root
+		dst[pos]=as_i32(count)
+		pos+=1
+		for k in 0..<count: dst[pos+k]=trees[c.root+k]
+		pos+=count
+	return as_i64(pos)
+
+@export_abi
+pub fn lc_blocks_viewport_family(edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let family=b"viewport-containing-direction"
+	if dst.len<family.len: return -1
+	return as_i64(lcb_vword(edit name: dst, at: 0, value: family))

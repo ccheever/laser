@@ -1,0 +1,25 @@
+// Only the selector crosses suspension. The layout API owns the walk.
+pub record GdChildWalk:
+	mode: u32
+
+sum GdWalkKind:
+	Principal
+	Measured
+	Invalid
+
+fn gd_walk_kind(plan: GdChildWalk) -> GdWalkKind:
+	if plan.mode==0: return GdWalkKind.Principal
+	if plan.mode==1: return GdWalkKind.Measured
+	return GdWalkKind.Invalid
+
+@export_abi
+pub fn gd_child_walk(mode: u32) -> GdChildWalk:
+	requires mode<2
+	return GdChildWalk(mode:)
+
+@export_abi
+pub fn gd_child_begin(plan: GdChildWalk,index,generation: u32,edit walk: Slice[u32]) -> bool:
+	match gd_walk_kind(plan):
+		GdWalkKind.Principal: return la_box_children_new(edit walk:,index:,generation:)
+		GdWalkKind.Measured: return la_box_children_measured(edit walk:,index:,generation:)
+		GdWalkKind.Invalid: return false

@@ -196,6 +196,10 @@ def owner_tests(abi):
     assert evidence["owner_cycles"]==96
     run(work/"owner_vectors","oracle/traces.tsv")
     evidence["owner_traces"]=len(Path("oracle/traces.tsv").read_text().splitlines())
+    shutil.copyfile("oracle/cases.rs",abi/"cases.rs")
+    run("rustc","--edition=2021",abi/"cases.rs","-Lnative="+str(abi),"-lstatic=gd","-o",work/"cases")
+    evidence["owner_cases"]=int(run(work/"cases","oracle/cases.tsv"))
+    assert evidence["owner_cases"]==len(Path("oracle/cases.tsv").read_text().splitlines())
     shutil.copyfile("oracle/refusal.rs",abi/"refusal.rs")
     run("clang","-std=c11","-ffp-contract=off","-fno-strict-aliasing","-I",abi,
         "-c","oracle/refusal.c","-o",abi/"refusal.o")
@@ -218,10 +222,12 @@ def main():
         from bench import benchmark
         benchmark(run,harness,rust,overlay(rust,abi,work),work)
         return
-    from edge_check import check_edges
+    from edge_check import check_edges, release_sweep
     owner_tests(abi)
-    evidence["edge_probes"]=check_edges(run,rust,work,abi)
+    evidence["edge_probes"]=check_edges(run,rust,work,abi,laser)
     print(evidence["edge_probes"],flush=True)
+    evidence["release_sweep"]=release_sweep(run,rust,work,abi,target)
+    print(evidence["release_sweep"],flush=True)
     raw=run(harness(rust,"harvest"))
     axes=trace()
     hashes={}

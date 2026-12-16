@@ -23,3 +23,15 @@ single_slot	if op==1:	if false:
 empty_field	if end>=i+2 and	if end>i+2 and
 wait_capacity	if step==2: return 26	if step!=2: return 26
 wait_capacity	if result==4: return 11	if false: return 11
+delivery_path	if base_validate(os)!=as_u64(os.len) or base_validate(arch)!=as_u64(arch.len):	if false:
+delivery_path	if completion==1: event=0	if true: event=0
+delivery_path	if completion!=0:	if true:
+delivery_path	else if previous==9: cmd=10	else if true: cmd=10
+command_table	if op==2: return dev_put	if true: return dev_put
+command_table:dev_script	if step==1:	if false:
+fragment_ends	while i<s.len and s[i]==34:	while i<s.len or s[i]==34:
+fragment_ends	if i>=s.len or s[i]!=44: break	if i>s.len or s[i]!=44: break
+fragment_ends	i>=s.len or s[i]!=44: break	i>=s.len and s[i]!=44: break
+input_order	not dev_valid(durable)	false
+input_order	base_validate(target)!=as_u64(target.len)	false
+unrecognized	base_compare(a: name, b: b"getInfo")==0	true

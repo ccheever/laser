@@ -1,3 +1,39 @@
 file	line	was	became	reason
 text.lsrk	15	>	>=	The trim range starts at a scalar boundary in validated UTF-8. At j == start the byte is never a continuation byte. The extra iteration immediately breaks without changing j.
 png.lsrk	16	false	true	The 1620-byte preflight guarantees capacity. The PNG writer never branches on the failure latch. ha_tag checks position only, ha_raw uses tag results, and every ha_be and ha_crc result is discarded. Bytes and returned position are identical.
+png.lsrk	44	w.failed	false	ha_png refuses any loan shorter than 1620 bytes before writing, and it writes exactly 1620 bytes, so the writer cannot fail. test_png_capacity covers the preflight.
+png.lsrk	44	0	1	Same reason as the line above: this return is unreachable after the 1620-byte preflight.
+keys.lsrk	65	<	<=	The extra pass starts at i==file.len, where the line is empty. An empty line has no name and never matches, so left and right keep their values and the loop ends.
+keys.lsrk	74	>	>=	The extra pass runs only when z==a. If file[a-1] is a quote, z drops below a, and the following test z>a is false, as it is for z==a. ha_left and ha_right return their start and end unchanged for an empty or reversed range, and file[z-1] stays at or after the equals sign.
+keys.lsrk	153	>=	>	ha_update receives data sorted by name with unique names. When order is 0 the old entry is dropped by order!=0. Under > the new entry is placed at the next greater name or at the end, which is the same position, so the output is identical.
+lib.lsrk	13	true	false	Both callers of ha_source discard its result with let _=.
+lib.lsrk	22	true	false	Every caller of ha_plain discards its result with let _=.
+lib.lsrk	256	not	(removed)	Both callers of ha_kind, ha_entry and ha_models, discard its result with let _=. The bytes written do not depend on the returned flag.
+lib.lsrk	219	32	31	The buffer holds one of the three provider names from ha_name, at most 18 bytes (OPENROUTER_API_KEY), so 31 bytes hold every name.
+lib.lsrk	112	6	7	m[6] and m[7] are written together: ha_start sets m[6] to the pending entry id and m[7] to the next revision, which is at least 1, and ha_finish clears both. When m[9] approves immediately, ha_finish clears m[6] before m[7] is set. So m[7] is nonzero exactly when m[6] is.
+wire.lsrk	32	0	1	The four bytes are a length placeholder. Every ha_begin is paired with an ha_end that overwrites them, and when the writer has failed the caller refuses the whole reply.
+blocks.lsrk	13	true	false	Every caller discards the result of ha_block (let _=). The writer records failure and ha_blocks refuses on it.
+blocks.lsrk	41	<	<=	Only the last line without a line feed differs: next becomes s.len+1. The scan loop ends either way. A fence opened there has no body (close>body is false) and the final ha_para trims an empty range.
+blocks.lsrk	41	end<s.len	true	Same as the line 41 <= change: end equals s.len only on the last line, and next past the end changes no record.
+blocks.lsrk	53	last<s.len	true	Inside a fence, last equals s.len only on the last line. next becomes s.len+1 and the fence loop and the outer loop end as before. The code body is cut at close, which this does not change, and the final ha_para trims an empty range.
+blocks.lsrk	53	<	<=	Same as the line 53 true change.
+blocks.lsrk	62	>	>=	At close==body the byte before body is the line feed that ended the opening fence line, never a carriage return, so the extra test is always false.
+blocks.lsrk	83	>	>=	When col equals cols the assignment writes the value cols already holds.
+blocks.lsrk	98	1	2	row is only compared with zero, to place the line feed before every row after the first.
+session.lsrk	19	true	false	ha_model's result is discarded by every caller (let _=).
+session.lsrk	30	true	false	ha_label's result is discarded by every caller (let _=).
+session.lsrk	42	false	true	t.failed is never read. ha_raw writes whatever the flag says and only sets it on a short loan, and the 32-byte buffer holds every model name.
+session.lsrk	58	>	>=	At p == m.len the second test, m.len-p < 6, refuses as well.
+session.lsrk	84	-	+	ha_banner runs only when m[0] is 0: from ha_init and from /clear, which zeroes m[0] first. w.pos+0 equals w.pos-0.
+session.lsrk	99	true	false	ha_retire's result is discarded by its only caller (ha_session, let _=).
+session.lsrk	107	true	false	ha_retire's result is discarded by its only caller (ha_session, let _=).
+session.lsrk	109	true	false	ha_retire's result is discarded by its only caller (ha_session, let _=).
+session.lsrk	114	true	false	ha_retire's result is discarded by its only caller (ha_session, let _=).
+session.lsrk	129	true	false	ha_retire's result is discarded by its only caller (ha_session, let _=).
+session.lsrk	130	true	false	ha_retire's result is discarded by its only caller (ha_session, let _=).
+session.lsrk	139	<=	<	Only Z (90) is affected. It stays uppercase, but no needle (run, bash, approve) contains z, so no match changes.
+session.lsrk	174	false	true	Never reached. ha_finish runs only while m[6] names a live tool entry: ha_start sets it to the entry it just pushed, retire stops at it, and /clear refuses while it is set.
+session.lsrk	213	>	>=	At n == 2000 both versions return 2000.
+session.lsrk	278	14	15	After /clear no entry has an ID at or below the remembered one, because IDs are never reused. A kept memo only skips a retire that would find nothing and would set the same memo. m[15] was already zeroed at line 316.
+session.lsrk	287	false	true	pos.failed is never read. ha_raw writes whatever the flag says, and the 32-byte buffer holds appr- and any u32.
+session.lsrk	349	0	1	Two places match. model: 0 to 1 is refused by test_complete_paths. ha_row(...)!=0 to !=1 is the same test, because ha_row returns 0 or a row index of at least 24.
