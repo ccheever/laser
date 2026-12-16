@@ -1,0 +1,64 @@
+from "resolved_text.lsrk" import LaResolvedFace, LaResolvedText, la_face_publish, la_face_live, la_face_retain, la_face_release, la_resolved_height, la_text_resolve, la_text_resolved
+
+pub fn test_la_resolved_text() -> bool:
+	var rows: Arena[LaResolvedText]=arena_new(0)
+	var faces: Arena[LaResolvedFace]=arena_new(0)
+	var props: Arena[LaTextProperties]=arena_new(0)
+	let owner: u64=0x100000004
+	let f=LaFontInstance(index: 12, size_bits: 0x41800000)
+	let metrics=LaFontMetrics(ascent: 11.0, descent: 3.0, line_gap: 1.0, x_height: 7.0, alphabetic_baseline: 9.0, ideographic_baseline: 2.0, hanging_baseline: 8.0)
+	if not la_face_publish(edit faces:, owner:, host: 0x200000003, font: f, metrics:): return false
+	if faces.at(0).holds!=1 or faces.at(0).host!=0x200000003 or faces.at(0).metrics.x_height!=7.0: return false
+	if la_face_live(faces:, owner: 4, id: 0) or la_face_retain(edit faces:, owner:, id: 1): return false
+	if not la_face_retain(edit faces:, owner:, id: 0) or faces.at(0).holds!=2: return false
+	let defaults=la_tree_init_text_properties()
+	var p=defaults
+	p.has_line_height_number=true
+	p.line_height_number=1.2509
+	var s=la_tree_init_text_style()
+	s.font.font=f
+	s.white_space=5
+	s.vertical_align.tag=8
+	s.font.weight=65535
+	s.line_height=LaOptionalUnit(present: true, raw: -1)
+	if la_resolved_height(style: s, properties: p).raw!= -1: return false
+	var plain: Arena[LaResolvedText]=arena_new(0)
+	if not la_text_resolve(edit rows: plain, faces:, props:, owner:, face: 0, direction: 0, style: s, defaults:): return false
+	if plain.at(0).height.raw!= -1 or plain.at(0).properties.has_line_height_number: return false
+	s.properties=LaOptionalId(present: true, id: 0)
+	if la_text_resolve(edit rows:, faces:, props:, owner:, face: 0, direction: 1, style: s, defaults:): return false
+	if not props.push(p): return false
+	if not la_text_resolve(edit rows:, faces:, props:, owner:, face: 0, direction: 1, style: s, defaults:): return false
+	if not la_text_resolved(rows:, faces:, owner:, id: 0) or la_text_resolved(rows:, faces:, owner:, id: 1): return false
+	if la_text_resolved(rows:, faces:, owner: 4, id: 0): return false
+	let r=rows.at(0)
+	if r.face!=0 or r.direction!=1 or r.style.white_space!=5 or r.style.vertical_align.tag!=8: return false
+	if not r.height.present or r.height.raw!=1280 or r.properties.line_height_number!=p.line_height_number: return false
+	if la_text_resolve(edit rows:, faces:, props:, owner:, face: 0, direction: 2, style: s, defaults:): return false
+	s.font.weight=65536
+	if la_text_resolve(edit rows:, faces:, props:, owner:, face: 0, direction: 1, style: s, defaults:): return false
+	s.font.weight=400
+	s.white_space=6
+	if la_text_resolve(edit rows:, faces:, props:, owner:, face: 0, direction: 1, style: s, defaults:): return false
+	s.white_space=0
+	s.vertical_align.tag=9
+	if la_text_resolve(edit rows:, faces:, props:, owner:, face: 0, direction: 1, style: s, defaults:): return false
+	s.vertical_align.tag=0
+	s.font.size=17.0
+	if la_text_resolve(edit rows:, faces:, props:, owner:, face: 0, direction: 1, style: s, defaults:): return false
+	s.font.size=16.0
+	s.font.font.index=13
+	if la_text_resolve(edit rows:, faces:, props:, owner:, face: 0, direction: 1, style: s, defaults:): return false
+	if la_face_release(edit faces:, owner: 4, id: 0)!=0 or la_face_release(edit faces:, owner:, id: 0)!=1: return false
+	if not la_text_resolved(rows:, faces:, owner:, id: 0): return false
+	if la_face_release(edit faces:, owner:, id: 0)!=2 or la_face_release(edit faces:, owner:, id: 0)!=0: return false
+	if la_text_resolved(rows:, faces:, owner:, id: 0) or la_face_retain(edit faces:, owner:, id: 0): return false
+	if la_text_resolve(edit rows:, faces:, props:, owner:, face: 1, direction: 0, style: s, defaults:): return false
+	var max=faces.at(0)
+	max.holds=0xffffffff
+	faces[0]=max
+	if la_face_retain(edit faces:, owner:, id: 0): return false
+	p.line_height_number=f32_from_bits(0x7fc00000)
+	if la_resolved_height(style: s, properties: p).present: return false
+	p.has_line_height_number=false
+	return la_resolved_height(style: s, properties: p).raw== -1 and rows.len==1

@@ -4,6 +4,234 @@ Copy each module and its named imports as siblings. Import the records
 you name directly from their defining file. A changed record layout will
 get a new name. The files ending in `_tests.lsrk` are consumers only.
 
+## External consumers
+
+Counts are the requesting owners' overlapping line totals in SEAMS.tsv.
+For each sibling importing exchange.lsrk vendor the public record closure
+generated from shared.lsrk by oracle/imports.py. Use a single exchange
+module for all siblings. The examples below use original, session-local
+IDs. The caller must pass the same backing arenas on every access.
+
+| Consumer | Lines | Type or operation | Files to vendor |
+|---|---:|---|---|
+| text/engine | 9,909 | TextStyle, FontStyle, FontId, Direction, VerticalAlign | shared/resolved_text.lsrk, exchange.lsrk |
+| text/engine | 9,172 | ShapeParagraph | shared/paragraph_loans.lsrk, exchange.lsrk, text/paragraph.lsrk |
+| text/engine | 8,007 | Shaper, ShapeRequest, ShapeTicket, ShaperCapabilities, ShapeFailure | shared/engine_shaping.lsrk, shared/postings.lsrk, shared/shape_dispatch.lsrk, exchange.lsrk |
+| text/engine | 6,468 | Glyph, FontMetrics, ShapedRun | shared/run_pages.lsrk, shared/postings.lsrk, shared/resolved_text.lsrk, exchange.lsrk |
+| layout/corpus | 6,184 | BoxStyle, TextStyle, CalcTable, AuthoredPercentage | shared/corpus_style.lsrk, shared/calculations.lsrk, shared/calc_values.lsrk, shared/paragraph_loans.lsrk, exchange.lsrk |
+| text/engine | 5,540 | NodeKey, LineSelectionExtension, LineTextRange, LineGlyph, LineAtomic, LineRecord | shared/line_publication.lsrk, exchange.lsrk |
+| gpu/metal | 4,188 | Binding, PipelineDesc, ComputePipelineDesc, TextureDesc, PassDesc, IndexFormat | shared/metal_device.lsrk |
+| text/engine | 4,053 | FragmentArena, Budget | shared/release_batches.lsrk, shared/grid_fragments.lsrk, exchange.lsrk, graph/SOURCES |
+| layout/grid | 3,731 | ChildList | shared/grid_children.lsrk, lists/SOURCES |
+| gpu/metal | 3,340 | BakedMetalVariant, MetalStageSlots, MetalTarget | shared/metal_manifest.lsrk |
+| layout/grid | 3,231 | BoxChildren, NodeKey | tree/children.lsrk, shared.lsrk, tree/windows.lsrk for wide cursors |
+| layout/grid | 3,026 | ConstraintSpace, QuestionKind | shared/grid_questions.lsrk, lists/store.lsrk, lists/space.lsrk |
+| layout/grid | 2,821 | FragmentArena, FragmentId | shared/grid_fragments.lsrk, graph/SOURCES |
+| layout/grid | 2,527 | LaneCheckpoint | shared/grid_checkpoint.lsrk, shared/grid_children.lsrk |
+| layout/grid | 2,502 | OutOfFlow | shared/grid_flow.lsrk, projection.lsrk |
+| layout/corpus | 2,417 | FragmentId, ScrollGeometry, LineRecord, ShapeRequest, ShapedRun | shared/corpus_views.lsrk, shared/layout_walk.lsrk, shared/line_publication.lsrk, shared/engine_shaping.lsrk, shared/run_pages.lsrk |
+| layout/corpus | 2,383 | SimpleTree, LayoutTree, NodeKey | shared/corpus_views.lsrk, shared/corpus_style.lsrk, shared/paragraph_loans.lsrk, shared/grid_tree.lsrk |
+| layout/corpus | 2,111 | LayoutJob, LayoutReleases, SolverRegistry, SolverFactory, LayoutSession | shared/corpus_session.lsrk, shared/layout_job.lsrk, shared/factories.lsrk, shared/frames.lsrk, shared/solvers.lsrk, shared/layout_walk.lsrk, shared/release_batches.lsrk |
+| layout/grid | 1,808 | LayoutTree, TextScan | shared/grid_tree.lsrk, tree/SOURCES |
+| apple | 864 | FontId, Shaper, LayoutUnit, TextStyle | shared/resolved_text.lsrk, shared/shape_dispatch.lsrk, vendor/layout/unit/lib.lsrk |
+| layout/flex | 0 | OutOfFlow | shared.lsrk, projection.lsrk |
+| layout/flex | 0 | BoxChildren | shared.lsrk, tree/children.lsrk |
+
+### Read-only text and face tables
+
+Vendor shared/resolved_text.lsrk as a sibling. Use a fresh u64 owner
+for each pair of append-only arenas. Call la_face_publish with the
+provider's live host ID, exact sized LaFontInstance and LaFontMetrics.
+Use the previous arena length as the ID on successful publication.
+The host holds both resources while this face is live. A background
+task or Apple positioning pass takes la_face_retain before the original
+owner can leave. la_face_release returns 0 for refusal, 1 while pinned
+and 2 exactly once for the provider to release the font and shaper.
+
+Pass the style's own LaTextProperties arena and the tree's default
+properties to la_text_resolve. Match both the face index and the
+binary32 bits of the computed font size. The style retains its
+authored font instance and vertical-align length. la_text_resolved
+checks owner, row and live face before a read through rows.at(id).
+Keep a face hold for the entire read. Direction is 0 for LTR and 1
+for RTL. The six white-space modes follow Rust declaration order.
+height is the used optional raw LayoutUnit in 1/64 pixels. A numeric
+line height is multiplied by the current font size in f64 and truncated
+once. The explicit line height is used when the number is absent.
+See shared/resolved_text_tests.lsrk for boundary and expiry cases.
+
+### Pending paragraphs
+
+Vendor shared/paragraph_loans.lsrk and exchange.lsrk. Start with one
+live LaShapeParagraph from text/paragraph.lsrk. On successful
+la_paragraph_publish move that reference to the new row. The row ID
+is the old rows.len. Freeze the same UTF-8 bytes and slot through
+final release. Keep one non-recycled owner per directory. The table
+does not reuse IDs when the allocator recycles text offsets.
+
+la_paragraph_retain gives a suspended task its own hold. Borrow the
+immutable source after la_paragraph_live. la_paragraph_range returns
+an absolute LaSpan for a relative half-open byte range and checks
+u64 endpoints before narrowing. la_paragraph_read copies exactly the
+requested bytes or refuses before writing. A byte range may split a
+scalar. Use the existing shape request validator for string ranges.
+la_paragraph_release returns 0 on refusal, 1 while pinned and 2 once
+for the provider to retire the underlying reference. At 2 pass the
+stored source to la_shape_paragraph_release. Individual paragraph
+storage remains bounded by a u32 byte loan.
+
+### Host operations and batches
+
+Vendor shared/engine_shaping.lsrk and shared/postings.lsrk as siblings
+of exchange.lsrk. Start a sealed LaPosting with the operations below.
+Move it into la_engine_batch once. LaShapeProvider carries the host
+ID, opaque caller context, fallback window limit, edit locality and
+LaShaperCapabilities. Keep that pair unique until the provider has
+acknowledged any cancellation. la_engine_issue binds the range and
+la_engine_resume with ready=false preserves it across polls.
+
+Use la_engine_query with a full LaShapeTicket. Operation 0 requests
+shaping, 1 fallback over an absolute UTF-8 window, 2 paragraph word
+boundaries and 3 face metrics. Pass the original byte store. The
+returned LaHostQuery identifies the host, context, posting row and
+target. Read the row's LaShapeInput for language, size, features,
+metric revision and surrounding context. Dispatch to the named host
+with these IDs. Return fallback ranges relative to the window and
+LaSegmentation offsets relative to the paragraph. Host implementations
+own those response buffers. The dispatcher supplies no platform fonts.
+
+After ready=true, la_engine_receive accepts each success or failure
+once. Failure values 0, 1 and 2 mean unavailable, session closed and
+invalid reply. Run the existing posting checker and la_post_finish
+before any read. la_engine_cancel invalidates the batch immediately.
+Stop the host and give each remaining original posting hold to the
+release queue. Already retained runs stay live until their last drop.
+A terminal batch cannot be resumed or cancelled again.
+
+### Checked runs and glyph pages
+
+Vendor shared/run_pages.lsrk with shared/postings.lsrk,
+shared/resolved_text.lsrk and their common exchange.lsrk. Bind a
+LaRunKey to the exact ticket, posting row, host and resolved face.
+Hold the returned face at the request size on behalf of this run.
+A fallback may substitute the catalogue index. Keep the provider's
+five-word glyph store and safety bytes immutable until retirement.
+
+la_run_live rejects stale tickets, failed or unchecked replies and
+closed faces. It permits reading rows.at(key.id).run and
+faces.at(key.face).metrics while a hold is live. la_run_retain
+takes another posting reference before a yield. la_run_read
+checks both page lengths before copying a LaRunSample. It returns
+the original cluster, binary32 advance and offsets, all seven
+metrics and each safety flag as absent (0), safe (1) or unsafe (2).
+Use la_shape_dispose once per hold. On its final 2, retire the pages
+and call la_face_release. One publication or cancellation consumes
+the outstanding request through the batch protocol above.
+
+### Corpus declarations and authored math
+
+Vendor shared/corpus_style.lsrk and shared/calculations.lsrk beside
+exchange.lsrk. Start LaCorpusStyle at revision zero for a fresh slot,
+or copy the live row before a change. la_corpus_inherit checks the
+parent revision, copies the inherited text style and writing context,
+and preserves the child's box and source. Apply property overrides
+to that value, then call la_corpus_declare with the track arena.
+It checks both spans, rejects stale revisions and publishes the
+complete new row. Check la_corpus_style_has before reading a view.
+Access the provider's source through shared/paragraph_loans.lsrk.
+
+Use la_corpus_literal to preserve both authored coefficient halves,
+the signed exponent and both floating-point encodings. Pass its
+LaCalcBits to la_calcs_linear or as a LaCalcInstruction literal to
+la_calcs_encode. Use shared/calc_values.lsrk and the lengths module
+for comparisons and resolution. A grid span names LaGridTrackSize
+values, including the pair of indices for minmax. Freeze referenced
+tables throughout a borrow. A declaration cannot replace a row
+while an older borrowed view remains in use.
+
+### Reversible line publication
+
+Vendor shared/line_publication.lsrk and exchange.lsrk. Start a
+LaLineTransfer with la_line_transfer. Each generation slot is zero
+for a vacancy or one plus the live generation as u64. la_line_stage
+validates the source node, the three spans and each atomic node
+before transferring the record to the pending directory. Keep the
+generation directory and all backing pages frozen through finish.
+
+On provider refusal call la_line_finish with accepted=false. It
+restores the original transfer and marks the pending row withdrawn.
+On acceptance the directory owns the record and its three page loans.
+la_line_published checks owner, slot and final publication before the
+consumer reads the complete row. Glyphs, text ranges and atomic bounds
+keep the source ranges and the line carries its selection extension.
+Never duplicate a transfer token.
+
+### Charged cancellation and retirement
+
+Vendor shared/release_batches.lsrk and exchange.lsrk. Start a
+LaReleaseOwner with the non-recycled FragmentArena session. A
+LaReleaseBatch names job, posting, paragraph, line or graph holds
+(kinds 1 through 5) in the original owner's directory. Transfer
+each nonempty range with la_release_defer. Success clears the
+source count. Keep the owner available after its job disappears.
+
+Use la_release_poll with the same owner and LaBudget. A successful
+poll spends one unit, saturates spent and issues at most 256 records
+from the head job. Keep queue.serial and the granted prefix across a
+yield. Process only that prefix with the typed provider. For graph
+holds use shared/grid_fragments.lsrk on the live graph queue. For a
+cancelled shaping batch, stop the host before disposing of the
+posting rows. Acknowledge only completed records with la_release_ack.
+The caller advances its local span after a partial acknowledgement.
+Resume the same grant until active reaches zero. No second poll can
+claim it. Reentrant releases append behind the head. No payload
+destructor runs during enqueue.
+
+### Corpus tree and exact fragment visits
+
+Vendor shared/corpus_views.lsrk and shared/layout_walk.lsrk beside
+exchange.lsrk. Register one LaCorpusNode per slot with la_corpus_register
+and its range in an ordered Arena[LaNodeKey]. Registration permits
+forward edges. la_corpus_child checks both keys against the current
+session and job before exposing a child. la_corpus_node permits a
+read of the style ID and revision, paragraph and fragment options.
+Use the style and paragraph checks above. Freeze the directories and
+keep the named holds until the job and its last borrowed view close.
+
+For each accepted LaLayoutFragment publish a matching LaRawFragment
+at the same index with the full source key, overflow, optional scroll
+geometry and line directory. Use la_layout_borrow to start a fresh
+walk, then la_corpus_next with a separate Arena[LaRawVisit]. Results
+0, 1 and 2 mean refusal, visit and end. The visit ID indexes both
+arenas. Visits use signed raw 1/64 offsets in child order, once per
+incoming edge, preserving release-mode i32 wrapping. The line
+directory in turn leads to the typed line and run pages above.
+Preserve the exact source even when it differs from the layout node.
+The original float walk is unchanged.
+
+### Corpus job and session
+
+Register the owner's operation and captured service with la_factory_store
+in slots 0 block, 1 flex, 2 grid and 3 measured leaf. Freeze that table
+for the LaCorpusRegistry session and generation. Pass the original node
+and frame arenas to la_layout_new, la_layout_start and la_corpus_dispatch.
+A yield, a stale registry or a missing provider consumes no ticket.
+Run the selected K provider with the returned offer, then call
+la_layout_reply. The solver lanes supply those operations. Use
+la_layout_deliver with the issuing ticket after a shaping pause and
+la_layout_borrow for a published root. See shared/layout_job_tests.lsrk
+and shared/corpus_session_tests.lsrk for both paths.
+
+For cancellation or release, keep the job in its original slot and call
+la_corpus_retire once. It closes the offer and moves the slot into the
+session's release queue as kind 1. Phase 5 prevents further publication,
+delivery and dispatch. Keep the slot pinned until la_release_poll grants
+it. Drain the saved batch, answer and frame continuations with their
+original providers, la_child_take and la_frame_unwind. Hold the grant
+across a yield and acknowledge it with la_release_ack only after the
+last hold has moved or been returned. Never reuse a job ID while loans
+from that job exist.
+
 ## LayoutJob for contract/cli
 
 Vendor `shared/layout_job.lsrk`, `shared/layout_walk.lsrk`,

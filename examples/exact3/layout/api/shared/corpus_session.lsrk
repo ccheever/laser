@@ -1,0 +1,36 @@
+from "exchange.lsrk" import LaSpan
+from "frames.lsrk" import LaFramePayload, LaFrameOwner, LaFrameCall, LaChildResult
+from "factories.lsrk" import LaFactoryBinding, la_factory_load
+from "layout_job.lsrk" import LaLayoutJobState, LaLayoutNode, LaLayoutOffer, la_layout_offer, la_layout_poll
+from "release_batches.lsrk" import LaReleaseOwner, LaReleaseBatch, la_release_defer
+
+// The session lends one immutable provider table for this generation.
+// Slots 0..3 select block, flex, grid and measured leaf respectively.
+pub record LaCorpusRegistry:
+	session: u64
+	generation: u64
+
+// A missing binding must not open a frame or burn its next ticket.
+pub fn la_corpus_dispatch(edit state: LaLayoutJobState, registry: LaCorpusRegistry, providers: Arena[LaFactoryBinding], nodes: Arena[LaLayoutNode], stack: Arena[LaFramePayload], remaining: u32, edit offer: LaLayoutOffer, edit selected: LaFactoryBinding) -> bool:
+	if registry.session!=state.owner.session or registry.generation!=state.owner.generation: return false
+	var candidate=state
+	var next=la_layout_offer()
+	if not la_layout_poll(edit state: candidate, nodes:, stack:, remaining:, edit offer: next): return false
+	let binding=la_factory_load(providers:, present: true, handle: next.operation)
+	if binding.present==0: return false
+	selected=binding
+	offer=next
+	state=candidate
+	return true
+
+// Move a cancelled or completed job slot to its session's release owner.
+// Keep answers, frames, batches and root in that slot until charged drain.
+// Phase 5 invalidates all offers and prevents a second transfer.
+pub fn la_corpus_retire(edit state: LaLayoutJobState, queue: LaReleaseOwner, edit rows: Arena[LaReleaseBatch], session,generation,job: u64, slot: u32) -> bool:
+	if state.phase==5 or queue.owner!=session: return false
+	if state.owner.session!=session or state.owner.generation!=generation or state.owner.job!=job: return false
+	var task=LaReleaseBatch(owner: session, job:, kind: 1, span: LaSpan(start: slot, count: 1))
+	if not la_release_defer(queue:, edit rows:, edit value: task): return false
+	state.owner.open=0
+	state.phase=5
+	return true

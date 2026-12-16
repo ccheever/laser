@@ -1,0 +1,94 @@
+from "exchange.lsrk" import LaLayoutRect, LaSpan, LaOptionalId, LaNodeKey, LaScrollGeometry
+from "layout_walk.lsrk" import LaLayoutWalk, LaLayoutEdge, LaLayoutFragment
+
+// Freeze these directories and their backing arrays for one job. Style
+// revision and paragraph and fragment IDs name the live provider rows.
+pub record LaCorpusNode:
+	session: u64
+	job: u64
+	key: LaNodeKey
+	children: LaSpan
+	style: u32
+	revision: u64
+	paragraph: LaOptionalId
+	fragment: LaOptionalId
+
+pub record LaRawFragment:
+	session: u64
+	job: u64
+	node: LaNodeKey
+	source: LaNodeKey
+	overflow: LaLayoutRect
+	has_scroll: bool
+	scroll: LaScrollGeometry
+	lines: LaOptionalId
+
+pub record LaRawVisit:
+	id: u32
+	next: u32
+	x: i32
+	y: i32
+
+pub fn la_corpus_register(edit nodes: Arena[LaCorpusNode], children: Arena[LaNodeKey], value: LaCorpusNode) -> bool:
+	if value.key.index!=nodes.len: return false
+	if value.children.start>children.len or value.children.count>children.len-value.children.start: return false
+	return nodes.push(value)
+
+pub fn la_corpus_node(nodes: Arena[LaCorpusNode], session,job: u64, key: LaNodeKey) -> bool:
+	if key.index>=nodes.len: return false
+	let n=nodes.at(key.index)
+	return n.session==session and n.job==job and n.key.generation==key.generation
+
+pub fn la_corpus_child(nodes: Arena[LaCorpusNode], children: Arena[LaNodeKey], session,job: u64, parent: LaNodeKey, ordinal: u32, edit child: LaNodeKey) -> bool:
+	if not la_corpus_node(nodes:, session:, job:, key: parent): return false
+	let span=nodes.at(parent.index).children
+	if ordinal>=span.count or as_u64(span.start)+as_u64(ordinal)>=as_u64(children.len): return false
+	let key=children.at(span.start+ordinal)
+	if not la_corpus_node(nodes:, session:, job:, key:): return false
+	child=key
+	return true
+
+pub fn la_raw_visit() -> LaRawVisit:
+	return LaRawVisit(id: 0, next: 0, x: 0, y: 0)
+
+// Use the same accepted root and edge table as la_layout_next. Keep the
+// raw i32 offsets through every addition, including repeated DAG visits.
+// A refusal cannot consume a child. 0 refused, 1 visit, 2 finished.
+pub fn la_corpus_next(edit walk: LaLayoutWalk, session,job: u64, fragments: Arena[LaLayoutFragment], edges: Arena[LaLayoutEdge], payloads: Arena[LaRawFragment], edit stack: Arena[LaRawVisit], edit visit: LaRawVisit) -> u32:
+	facets fuel
+	if walk.session!=session or walk.job!=job or walk.depth>stack.len: return 0
+	var depth=walk.depth
+	var v=la_raw_visit()
+	v.id=walk.root
+	if walk.started!=0:
+		while depth>0:
+			let parent=stack.at(depth-1)
+			if parent.id>=fragments.len: return 0
+			let body=fragments.at(parent.id)
+			if parent.next<body.count:
+				if as_u64(body.first)+as_u64(parent.next)>=as_u64(edges.len): return 0
+				let edge=edges.at(body.first+parent.next)
+				if edge.fragment>=parent.id: return 0
+				v.id=edge.fragment
+				v.x=parent.x+%edge.x
+				v.y=parent.y+%edge.y
+				break
+			depth-=1
+		if depth==0:
+			walk.depth=0
+			return 2
+	if v.id>=fragments.len or v.id>=payloads.len: return 0
+	let row=payloads.at(v.id)
+	if row.session!=session or row.job!=job: return 0
+	if fragments.at(v.id).node!=((as_u64(row.node.generation)<<32)|as_u64(row.node.index)): return 0
+	if depth==stack.len:
+		if not stack.push(v): return 0
+	else: stack[depth]=v
+	if depth!=0:
+		var parent=stack.at(depth-1)
+		parent.next+=1
+		stack[depth-1]=parent
+	walk.depth=depth+1
+	walk.started=1
+	visit=v
+	return 1

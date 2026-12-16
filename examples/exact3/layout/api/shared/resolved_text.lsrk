@@ -1,0 +1,69 @@
+from "exchange.lsrk" import LaOptionalUnit, LaOptionalId, LaAuthoredPercentage, LaLengthValue, LaTextIndent, LaTabSize, LaTextTransform, LaTextProperties, LaVerticalAlign, LaFontInstance, LaFontStyle, LaTextStyle, LaFontMetrics
+// One append-only table pair per non-recycled owner. A face row pins
+// the provider's font and shaper together until the final release.
+pub record LaResolvedFace:
+	owner: u64
+	host: u64
+	font: LaFontInstance
+	metrics: LaFontMetrics
+	holds: u32
+
+pub record LaResolvedText:
+	owner: u64
+	face: u32
+	direction: u32
+	style: LaTextStyle
+	properties: LaTextProperties
+	height: LaOptionalUnit
+
+pub fn la_face_publish(edit faces: Arena[LaResolvedFace], owner,host: u64, font: LaFontInstance, metrics: LaFontMetrics) -> bool:
+	return faces.push(LaResolvedFace(owner:, host:, font:, metrics:, holds: 1))
+
+pub fn la_face_live(faces: Arena[LaResolvedFace], owner: u64, id: u32) -> bool:
+	if id>=faces.len: return false
+	let face=faces.at(id)
+	return face.owner==owner and face.holds!=0
+
+pub fn la_face_retain(edit faces: Arena[LaResolvedFace], owner: u64, id: u32) -> bool:
+	if not la_face_live(faces:, owner:, id:): return false
+	var face=faces.at(id)
+	if face.holds==0xffffffff: return false
+	face.holds+=1
+	faces[id]=face
+	return true
+
+// 0 refuses, 1 leaves other holders, 2 returns both provider pins.
+pub fn la_face_release(edit faces: Arena[LaResolvedFace], owner: u64, id: u32) -> u32:
+	if not la_face_live(faces:, owner:, id:): return 0
+	var face=faces.at(id)
+	face.holds-=1
+	faces[id]=face
+	if face.holds==0: return 2
+	return 1
+
+// Same truncating, saturating 1/64 px conversion as used_line_height.
+// A missing number preserves the explicit Option, including Some(0).
+pub fn la_resolved_height(style: LaTextStyle, properties: LaTextProperties) -> LaOptionalUnit:
+	if not style.properties.present or not properties.has_line_height_number: return style.line_height
+	let px=f32_to_f64(properties.line_height_number)*f32_to_f64(style.font.size)
+	if px!=px: return LaOptionalUnit(present: false, raw: 0)
+	return LaOptionalUnit(present: true, raw: f64_to_i32_sat(px*64.0))
+
+// Lending properties from the style's own directory prevents resolving
+// an inherited number with a sibling's properties or the parent's size.
+pub fn la_text_resolve(edit rows: Arena[LaResolvedText], faces: Arena[LaResolvedFace], props: Arena[LaTextProperties], owner: u64, face,direction: u32, style: LaTextStyle, defaults: LaTextProperties) -> bool:
+	if not la_face_live(faces:, owner:, id: face): return false
+	let f=faces.at(face).font
+	if f.index!=style.font.font.index or f.size_bits!=f32_to_bits(style.font.size): return false
+	if direction>1 or style.white_space>5 or style.vertical_align.tag>8 or style.font.weight>65535: return false
+	var properties=defaults
+	if style.properties.present:
+		if style.properties.id>=props.len: return false
+		properties=props.at(style.properties.id)
+	let height=la_resolved_height(style:, properties:)
+	return rows.push(LaResolvedText(owner:, face:, direction:, style:, properties:, height:))
+
+pub fn la_text_resolved(rows: Arena[LaResolvedText], faces: Arena[LaResolvedFace], owner: u64, id: u32) -> bool:
+	if id>=rows.len: return false
+	let row=rows.at(id)
+	return row.owner==owner and la_face_live(faces:, owner:, id: row.face)

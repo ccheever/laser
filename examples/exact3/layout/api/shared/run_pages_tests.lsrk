@@ -1,0 +1,78 @@
+from "postings.lsrk" import LaPosting, LaPostedShape, la_post_new, la_post_add, la_post_seal, la_post_receive, la_post_finish, la_post_release
+from "resolved_text.lsrk" import LaResolvedFace, la_face_publish, la_face_release
+from "run_pages.lsrk" import LaRunKey, LaRunSample, la_run_live, la_run_retain, la_run_read
+
+pub fn test_la_run_pages() -> bool:
+	facets fuel
+	let t=LaShapeTicket(session: 35, generation: 42, job_id: 0x100000005, node: LaNodeKey(index: 8, generation: 9), epoch: 11, run_index: 29)
+	let font=LaFontInstance(index: 7, size_bits: 0x41000000)
+	let metrics=LaFontMetrics(ascent: 6.0, descent: 2.0, line_gap: 1.0, x_height: 5.0, alphabetic_baseline: 4.0, ideographic_baseline: 2.0, hanging_baseline: 8.0)
+	var faces: Arena[LaResolvedFace]=arena_new(0)
+	if not la_face_publish(edit faces:, owner: 35, host: 13, font:, metrics:): return false
+	let p=LaShapeParagraph(id: 3, text: LaSpan(start: 0, count: 6), hash: 0)
+	let target=LaRange(start: 2, end: 6)
+	let input=LaShapeInput(paragraph: p, target:, context: target, font: LaFontInstance(index: 1, size_bits: 0x41000000), features: 0, level: 0, script: 10, lang: 11, metric_revision: 20)
+	var rows: Arena[LaPostedShape]=arena_new(0)
+	var post: LaPosting=la_post_new(session: t.session, generation: t.generation, job: t.job_id, requested: 1, start: 0)
+	if not la_post_add(edit post:, edit rows:, ticket: t, input:, index: 0): return false
+	if not la_post_seal(edit post:, rows:, remaining: false): return false
+	let batch: LaShapeBatch=post.batch
+	let key: LaRunKey=LaRunKey(ticket: t, host: 13, id: batch.requests.start, face: 0)
+	let answer=LaShapeResult(ok: true, run: 0, failure: 0)
+	let a=LaOptionalSpan(present: true, value: LaSpan(start: 1, count: 2))
+	let b=LaOptionalSpan(present: true, value: LaSpan(start: 3, count: 2))
+	let run=LaShapedRun(glyphs: LaSpan(start: 1, count: 2), font:, unsafe_to_break: a, unsafe_to_concat: b)
+	if not la_post_receive(post:, edit rows:, ticket: t, answer:, run:): return false
+	if la_run_retain(edit rows:, faces:, key:): return false
+	if not la_post_finish(edit rows:, ticket: t, id: 0, accepted: true): return false
+	for i in 0..<10:
+		var stale=key
+		if i==0: stale.ticket.session=34
+		if i==1: stale.ticket.generation=43
+		if i==2: stale.ticket.job_id=5
+		if i==3: stale.ticket.node.index=9
+		if i==4: stale.ticket.node.generation=10
+		if i==5: stale.ticket.epoch=12
+		if i==6: stale.ticket.run_index=28
+		if i==7: stale.id=1
+		if i==8: stale.face=1
+		if i==9: stale.host=14
+		if la_run_live(rows:, faces:, key: stale): return false
+	if not la_run_retain(edit rows:, faces:, key:) or la_post_release(edit rows:, session: 35, generation: 42, id: 0)!=1: return false
+	var words: FixedArray[u32, 15]=fixed_new()
+	words[10]=22
+	words[11]=0x80000000
+	words[12]=0x7fc00003
+	words[13]=0xbf800000
+	words[14]=5
+	var flags: FixedArray[u8, 5]=fixed_new()
+	flags[2]=1
+	let blank=LaGlyph(id: 0, advance: 0, x_offset: 0, y_offset: 0, cluster: 0)
+	var dst: LaRunSample=LaRunSample(glyph: blank, metrics:, break_flag: 0, concat_flag: 0)
+	if la_run_read(rows:, faces:, key:, index: 2, words: words.as_slice(), flags: flags.as_slice(), edit dst:): return false
+	if la_run_read(rows:, faces:, key:, index: 1, words: words.as_slice().take(14), flags: flags.as_slice(), edit dst:): return false
+	if la_run_read(rows:, faces:, key:, index: 1, words: words.as_slice(), flags: flags.as_slice().take(4), edit dst:): return false
+	flags[2]=2
+	if la_run_read(rows:, faces:, key:, index: 1, words: words.as_slice(), flags: flags.as_slice(), edit dst:) or dst.glyph.id!=0: return false
+	flags[2]=1
+	if not la_run_read(rows:, faces:, key:, index: 1, words: words.as_slice(), flags: flags.as_slice(), edit dst:): return false
+	if dst.glyph.id!=22 or dst.glyph.advance!=0x80000000 or dst.glyph.x_offset!=0x7fc00003 or dst.glyph.y_offset!=0xbf800000 or dst.glyph.cluster!=5: return false
+	if dst.metrics.ascent!=6.0 or dst.break_flag!=2 or dst.concat_flag!=1: return false
+	var row=rows.at(0)
+	row.input.font.size_bits=0x41800000
+	rows[0]=row
+	if la_run_live(rows:, faces:, key:): return false
+	row.input=input
+	row.run.font.index=8
+	rows[0]=row
+	if la_run_live(rows:, faces:, key:): return false
+	row.run=run
+	row.run.unsafe_to_break.present=false
+	rows[0]=row
+	if not la_run_read(rows:, faces:, key:, index: 1, words: words.as_slice(), flags: flags.as_slice(), edit dst:) or dst.break_flag!=0: return false
+	row.run.unsafe_to_concat.value.count=1
+	rows[0]=row
+	if la_run_read(rows:, faces:, key:, index: 1, words: words.as_slice(), flags: flags.as_slice(), edit dst:): return false
+	if la_post_release(edit rows:, session: 35, generation: 42, id: 0)!=2: return false
+	if la_run_live(rows:, faces:, key:) or la_run_read(rows:, faces:, key:, index: 0, words: words.as_slice(), flags: flags.as_slice(), edit dst:): return false
+	return la_face_release(edit faces:, owner: 35, id: 0)==2

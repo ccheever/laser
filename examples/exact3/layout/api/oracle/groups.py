@@ -89,10 +89,12 @@ def production(group, *, with_owners=False):
 
 
 def shared_services():
-    # These private implementations call declarations in the joined entry.
-    # Shared public modules stay separate and are discovered from imports.
+    # Join the live services and the external reader implementations.
+    # The published sibling check compiles their original import boundaries.
     names = ["glyph_hash", "line_holds", "inline_cache", "writes", "cold_context",
-             "shape_dispatch", "paged_text", "style_debug"]
+             "shape_dispatch", "paged_text", "style_debug",
+             "resolved_text", "paragraph_loans", "engine_shaping", "run_pages", "corpus_style",
+             "line_publication", "release_batches", "corpus_views", "corpus_session"]
     names.extend(Path("txn/live/SHARED").read_text().split())
     paths = []
     for name in dict.fromkeys(names):
@@ -164,17 +166,10 @@ def link(sources,folder):
             # heap, unlike the read-only reference loop in the flat join.
             text=text.replace("la_simple_tree_restore_children(edit m:, h:,",
                               "la_simple_tree_restore_children(edit m:, edit h:,")
-        if path=="tree/transactions.lsrk":
-            # txn now moves the style out of the field save. Keep one live
-            # hold when projecting the tree wire image in either direction.
-            text=text.replace("var style=f.styles", "var style=row.saved.style")
-            if "LaTxnNodeSave(fields:, leaf:)" in text:
-                assert text.count("let fields=LaFieldSave(styles:,")==1, path
-                text=text.replace("let fields=LaFieldSave(styles:,",
-                                  "let fields=LaFieldSave(styles: la_style_empty(),")
-                text=text.replace("LaTxnNodeSave(fields:, leaf:)",
-                                  "LaTxnNodeSave(fields:, style: styles, leaf:)")
         # Disambiguate only the private helper in the generated entry.
+        if path=="jobs/retirement.lsrk" and "shared/release_batches.lsrk" in sources:
+            assert text.count("\nfn la_release_poll(")==1
+            text=re.sub(r"\bla_release_poll\b","la_jobs_release_poll",text)
         if path=="lists/child_list.lsrk":
             text=re.sub(r"\bla_child_empty\b","la_list_empty_placement",text)
         if path=="oracle/storage/bookmarks.lsrk":
@@ -183,6 +178,11 @@ def link(sources,folder):
                 ("LaOverlayCursor","la_overlay_begin","la_overlay_next"))
             text=text.replace("var cursor=", "var cursor: LaOverlayCursor=")
         for file,symbols in IMPORT.findall(text):
+            # The joined entry already declares these records. Its exchange
+            # import is generated from the entire body below. The independent
+            # sibling tests retain the external consumer's original imports.
+            if file=="exchange.lsrk" or "shared/"+file in sources:
+                continue
             imports.setdefault(file,set()).update(symbols.split(", "))
         if path!=sources[0]:
             parts.append(IMPORT.sub("",text))

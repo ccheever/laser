@@ -1,0 +1,75 @@
+from "line_publication.lsrk" import LaLineTransfer, la_line_transfer, la_line_node_live, la_line_stage, la_line_finish, la_line_published
+
+pub fn test_la_line_transfer() -> bool:
+	facets fuel
+	let owner: u64=0x200000009
+	let node=LaNodeKey(index: 0, generation: 0xffffffff)
+	let child=LaNodeKey(index: 1, generation: 0)
+	let range=LaRange(start: 6, end: 9)
+	let pt=LaLayoutPoint(x: -3, y: 7)
+	let rect=LaLayoutRect(x: 4, y: 7, width: 9, height: 5)
+	let one=LaSpan(start: 0, count: 1)
+	let extension=LaLineSelectionExtension(source: range, advance: -99)
+	let extent=LaUnitPair(first: 12, second: 8)
+	let value=LaLineRecord(bytes: range, source: range, origin: pt, height: 10, baseline: 3, used: 7, forced: true, glyphs: one, text_ranges: one, has_selection_extension: true, selection_extension: extension, inline_extent: extent, atomics: one)
+	var rows: Arena[LaLineTransfer]=arena_new(0)
+	var glyphs: Arena[LaLineGlyph]=arena_new(0)
+	var text: Arena[LaLineTextRange]=arena_new(0)
+	var atomics: Arena[LaLineAtomic]=arena_new(0)
+	var item: LaLineTransfer=la_line_transfer(owner:, node:, value:)
+	var g: FixedArray[u64, 2]=fixed_new()
+	if item.state!=0 or item.slot!=0 or la_line_node_live(generations: g.as_slice(), node: child): return false
+	g[0]=0x100000000
+	if not la_line_node_live(generations: g.as_slice(), node:): return false
+	if la_line_node_live(generations: g.as_slice().take(1), node: child): return false
+	if la_line_stage(edit rows:, edit item:, owner:, generations: g.as_slice(), glyphs:, text:, atomics:): return false
+	let glyph=LaGlyph(id: 1, advance: 7, x_offset: 2, y_offset: 1, cluster: 6)
+	if not glyphs.push(LaLineGlyph(glyph:, face: 3, source: range, position: pt)): return false
+	if la_line_stage(edit rows:, edit item:, owner:, generations: g.as_slice(), glyphs:, text:, atomics:): return false
+	if not text.push(LaLineTextRange(character: 97, source: range, position: pt, width: 68)): return false
+	if la_line_stage(edit rows:, edit item:, owner:, generations: g.as_slice(), glyphs:, text:, atomics:): return false
+	if not atomics.push(LaLineAtomic(node: child, source: range, bounds: rect)): return false
+	if la_line_stage(edit rows:, edit item:, owner:, generations: g.as_slice(), glyphs:, text:, atomics:): return false
+	g[1]=1
+	g[0]=1
+	if la_line_stage(edit rows:, edit item:, owner:, generations: g.as_slice(), glyphs:, text:, atomics:) or item.state!=0 or rows.len!=0: return false
+	g[0]=0x100000000
+	item.value.glyphs.count=2
+	if la_line_stage(edit rows:, edit item:, owner:, generations: g.as_slice(), glyphs:, text:, atomics:): return false
+	item.value.glyphs=one
+	item.value.text_ranges.count=2
+	if la_line_stage(edit rows:, edit item:, owner:, generations: g.as_slice(), glyphs:, text:, atomics:): return false
+	item.value.text_ranges=one
+	var empty=item
+	empty.value.glyphs=LaSpan(start: 1, count: 0)
+	var other: Arena[LaLineTransfer]=arena_new(0)
+	if not la_line_stage(edit rows: other, edit item: empty, owner:, generations: g.as_slice(), glyphs:, text:, atomics:): return false
+	if la_line_stage(edit rows:, edit item:, owner: 9, generations: g.as_slice(), glyphs:, text:, atomics:): return false
+	if not la_line_stage(edit rows:, edit item:, owner:, generations: g.as_slice(), glyphs:, text:, atomics:): return false
+	if item.state!=1 or item.slot!=0 or la_line_published(rows:, owner:, id: 0): return false
+	if la_line_stage(edit rows:, edit item:, owner:, generations: g.as_slice(), glyphs:, text:, atomics:): return false
+	var stale=item
+	stale.state=0
+	if la_line_finish(edit rows:, edit item: stale, owner:, accepted: true): return false
+	stale=item
+	stale.owner=3
+	if la_line_finish(edit rows:, edit item: stale, owner:, accepted: true): return false
+	stale=item
+	stale.slot=1
+	if la_line_finish(edit rows:, edit item: stale, owner:, accepted: true): return false
+	stale=item
+	stale.node.index=1
+	if la_line_finish(edit rows:, edit item: stale, owner:, accepted: true): return false
+	stale=item
+	stale.node.generation=0
+	if la_line_finish(edit rows:, edit item: stale, owner:, accepted: true): return false
+	stale=item
+	if la_line_finish(edit rows:, edit item:, owner: 9, accepted: true): return false
+	if not la_line_finish(edit rows:, edit item:, owner:, accepted: false): return false
+	if item.state!=0 or item.value.selection_extension.advance!= -99 or rows.at(0).state!=3: return false
+	if la_line_finish(edit rows:, edit item: stale, owner:, accepted: true): return false
+	if not la_line_stage(edit rows:, edit item:, owner:, generations: g.as_slice(), glyphs:, text:, atomics:) or item.slot!=1: return false
+	if not la_line_finish(edit rows:, edit item:, owner:, accepted: true): return false
+	if la_line_finish(edit rows:, edit item:, owner:, accepted: false) or item.state!=2: return false
+	if la_line_published(rows:, owner:, id: 0) or la_line_published(rows:, owner: 9, id: 1) or la_line_published(rows:, owner:, id: 2): return false
+	return la_line_published(rows:, owner:, id: 1) and rows.at(1).value.has_selection_extension and rows.at(1).value.source.start==6
