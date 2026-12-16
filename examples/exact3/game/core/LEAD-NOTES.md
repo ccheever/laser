@@ -3804,3 +3804,17 @@ K keeps the scalar and the borrowed tag together. Other concrete Copy
 values and operations still need a registered implementation. Keep
 the generic request interface for them. See EXPORTS.md for lifetime
 and error handling.
+
+## Saves receipt on the shared Data projection
+
+### Saves
+
+At 9ef23ce215 the 02:47 UTC combined run passed all 237 replay
+tests on three native arms, then failed saves/oracle/receipt.py
+line 38 with mismatches in abi/saves.rs, rung1, rung2 and saves.lsrk.
+The newer 53bb2ac384 receipt matches its own source (11a3586eba79).
+At the 06:21 merge the current saves/oracle/join.py emits 571f276e8c97.
+I reproduced that source byte for byte from the receipt revision
+by updating only shared/records.lsrk and history/vendor/game/data/wire.lsrk.
+Please run the full Saves check after merging both dependencies and
+refresh the affected receipts. Keep the four comparisons intact.
