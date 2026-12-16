@@ -43,6 +43,11 @@ Stage them beside queue.lsrk in the group build directory.
   `K line 3: …/gate.lsrk: No such file or directory (os error 2)`.
   See repro/need_gate.lsrk. This is a missing sibling implementation.
 
+* loop/tests/queue_receipts/landing_timing.rs, 167 lines. The cold
+  submit runs three Bun tests. Without the executable it cannot reach
+  the second, warm landing. See repro/landing.lsrk. The K tests model
+  the gate result, not a successful real-world timing measurement.
+
 ## Payload follow-up
 
 A test expression `if n>>32!=65` was rejected with
