@@ -191,5 +191,9 @@
  ["if not xtc_record_archive(s:,edit st:,edit scratch:,edit buf:,edit meta:,at:): return false","if not xtc_record_archive(s:,edit st:,edit scratch:,edit buf:,edit meta:,at:): return true"],
  ["base_compare(a: other,b: name)<0","base_compare(a: other,b: name)>0"],
  ["meta[70]=as_u64(index.count)","meta[70]=0"],
- ["meta[71+rank]=as_u64(prev)","meta[71+rank]=as_u64(at)"]
+ ["meta[71+rank]=as_u64(prev)","meta[71+rank]=as_u64(at)"],
+ ["reply[3]>0xffffffff or not xtc_lease_find","false or not xtc_lease_find"],
+ ["and action==1 and reply[2]==0","and action==1 and reply[2]==3"],
+ ["if action==1: job[11]+=1","if action==1: job[11]+=0"],
+ ["if tag==99: job[10]=2","if tag==99: job[10]=1"]
 ]

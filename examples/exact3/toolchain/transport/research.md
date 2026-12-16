@@ -30,3 +30,13 @@ alive until the last callback returns. It allocates a map only for the
 public parts_map snapshot. The public serde Deserialize trait remains a
 separate Rust entry point. It can admit unchecked records, so routing
 that trait through the validating parser would change the interface.
+
+## Worker handoff
+
+Each operation used to expose a five-word private schedule directly.
+The shared request now retains the receiver generation through spawn,
+waiting and the second clock observation. Cancellation retires the
+receiver without waiting on a stalled kernel call. Wasm replay rejected
+a wrong generation, a wide value with matching low bits and delivery
+after cancellation. The channel is private to one invocation. The OS
+still owns task execution and the worker's cloned handle.

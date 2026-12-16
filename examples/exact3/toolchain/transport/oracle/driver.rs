@@ -308,17 +308,20 @@ pub(crate) fn parse_record(s: &[u8], commit: &str, target: Option<&str>) -> Resu
     Ok(Record { buf, meta })
 }
 
-pub(crate) fn deadline(mode: u32, mut effect: impl FnMut(u32) -> u64) -> u64 {
-    let mut job = [0; 5];
-    let mut reply = [0; 2];
+pub(crate) fn deadline(mode: u32, mut effect: impl FnMut(u32, &mut u64) -> u64) -> u64 {
+    let mut job = [0; 23];
+    let mut reply = [0; 8];
     let mut action = 0;
     loop {
-        let op = xtc::xtc_transport_step(action, mode, &mut job, &reply).unwrap();
+        let op = xtc::xtc_transport_step(action, &[mode as u8], &mut job, &mut [], &reply).unwrap();
         if op == 0 {
-            return job[2];
+            assert!(job[10] <= 1);
+            return job[15];
         }
-        assert!(op <= 5);
-        reply = [job[1], effect(op)];
+        assert!(matches!(op, 21 | 24 | 25 | 27));
+        let mut generation = job[3];
+        let status = effect(job[6] as u32, &mut generation);
+        reply = [job[1], 0, status, generation, 0, 0, 0, 0];
         action = 1;
     }
 }
@@ -354,7 +357,7 @@ fn clock_sample(end: std::time::Instant) -> Option<std::time::Duration> {
 }
 pub(crate) fn remaining(end: std::time::Instant, object: &str) -> Result<std::time::Duration> {
     let mut left = None;
-    let tag = deadline(3, |op| {
+    let tag = deadline(3, |op, _| {
         assert_eq!(op, 1);
         left = clock_sample(end);
         left.is_none() as u64
@@ -375,7 +378,7 @@ pub(crate) fn worker<T: Send + 'static>(
     let mut left = None;
     let mut value = None;
     let mut os = String::new();
-    let tag = deadline(0, |op| match op {
+    let tag = deadline(0, |op, generation| match op {
         1 => {
             left = clock_sample(end);
             left.is_none() as u64
@@ -383,8 +386,9 @@ pub(crate) fn worker<T: Send + 'static>(
         2 => {
             let (send, receive) = mpsc::sync_channel(1);
             let do_read = call.take().unwrap();
+            let identity = *generation;
             match thread::Builder::new().spawn(move || {
-                let _ = send.send(do_read());
+                let _ = send.send((identity, do_read()));
             }) {
                 Ok(_) => {
                     receiver = Some(receive);
@@ -397,7 +401,8 @@ pub(crate) fn worker<T: Send + 'static>(
             }
         }
         3 => match receiver.take().unwrap().recv_timeout(left.unwrap()) {
-            Ok(v) => {
+            Ok((identity, v)) => {
+                *generation = identity;
                 value = Some(v);
                 0
             }
@@ -421,7 +426,7 @@ pub(crate) fn download(
     let mut call = Some(get);
     let mut left = None;
     let mut value = None;
-    let tag = deadline(if optional { 2 } else { 1 }, |op| match op {
+    let tag = deadline(if optional { 2 } else { 1 }, |op, _| match op {
         1 => {
             left = clock_sample(end);
             left.is_none() as u64

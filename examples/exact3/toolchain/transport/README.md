@@ -95,18 +95,23 @@ The separately callable serde trait still uses the original Rust fields.
 
 ## Worker and HTTP deadlines
 
-Run xtc_transport_step with a zeroed five-word job. Mode zero is a
-local worker. Modes 1 and 2 request a required or optional remote
-object. Mode 3 samples the remaining time. Use action zero to start,
-1 for a ticket and status pair and 2 to abandon an unissued request.
-Request 1 reads the clock relative to the absolute deadline, 2 starts
-a worker, 3 waits for its result, 4 requests HTTP and 5 observes a
-successful read. Only op 0 permits inspecting the terminal tag. Tag
-0 publishes the held result. An expired deadline (8) supersedes even
-a delivered worker error. A failed HTTP request (10) returns its own
-error immediately. Tags 16 and 17 report a worker start failure or
-disconnect. Canceling (99) drops the waiter. A running worker keeps
-its cloned handle and discards its result if the receiver has gone.
+Run xtc_transport_step with 23 zero words, a one-byte mode, an empty
+byte loan and eight completion words. Mode zero is a local worker,
+1 and 2 request required and optional remote objects, and 3 samples
+time. Actions 0, 1 and 2 start, resume and cancel. Request op 21
+samples the clock, 24 starts or waits for a worker, 25 requests the
+GET and 27 writes the work observation. Word 6 distinguishes these
+five effects in order, numbered from one. Return the ticket in word
+0, effect status in word 2 and the worker generation in word 3.
+The sender carries the receiver's generation through the channel.
+A stale result cannot change progress or retire the receiver.
+
+On completion, words 10 through 12 hold status, charged completions
+and publication. Word 15 holds the first refusal. Timeout (8) wins
+over even a delivered worker error. HTTP failure (10) returns
+immediately. Tags 16 and 17 mean spawn failure and disconnect.
+Cancellation drops the receiver. The detached worker owns its
+cloned handle until the read ends.
 
 The 37 deadline traces run methods extracted from fetch.rs against
 scripted clock, spawn, wait and HTTP effects. Native comparisons check
