@@ -70,6 +70,8 @@ def verify():
                 # Earlier runs retain their original pin and aggregate key.
                 assert counts(name,path)=={k:record[k] for k in ("seeded","refused","equivalent")},name
     assert set(equivalent)<=set((Path("SOURCES").read_text()+Path("CONSUMERS").read_text()).split())
+    required={"checkpoint.lsrk","cold.lsrk","native.lsrk","handoff.lsrk","dispatch.lsrk"}
+    assert required<=set(refreshed),("missing sweep keys",required-set(refreshed))
     print("Verified sweep inputs",sorted(refreshed))
 
 
