@@ -12,3 +12,6 @@ shared/resolution.lsrk	16	or	and
 shared/opening.lsrk	45	s.retry!=0	true
 shared/medium.lsrk	29	length>	length>=
 shared/segment_image.lsrk	21	or	and
+shared/book.lsrk	17	s.pending!=0	false
+shared/book.lsrk	23	a.first>edits.len	a.first>=edits.len
+shared/book.lsrk	25	a.kind==1	true

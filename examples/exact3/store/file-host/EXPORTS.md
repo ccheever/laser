@@ -250,3 +250,9 @@ Use made_file for newly created numbers and made_synced for the release point. O
 [`shared/service_cells.lsrk`](shared/service_cells.lsrk) exports `ServiceCells`, `cells_open`, `cells_measure`, `cells_service`.
 
 Use cells_open to bind the service state and request. Publish an accepted batch with cells_measure and an attempted service transition with cells_service, even on refusal.
+
+### Ledger.actions (Action and Edit)
+
+[`shared/book.lsrk`](shared/book.lsrk) exports `Recording`, `recording_empty`, `record_action`, `record_ack`.
+
+Use recording_empty, record_action and record_ack for the action sequence and acknowledged prefix. Keep edits in a companion FhEdit arena and retain an unconfirmed last action across cuts.
