@@ -42,10 +42,15 @@ fn trace_call(
             let size = f32::from_bits(u32::from_le_bytes(key[0..4].try_into().unwrap()));
             let line = f32::from_bits(u32::from_le_bytes(key[16..20].try_into().unwrap()));
             let limit = u32::from_le_bytes(key[24..28].try_into().unwrap());
-            assert!(
-                k::ah_measure_fixed(&text, size.to_bits(), line.to_bits(), limit, &mut got)
-                    .unwrap()
-            );
+            assert!(k::ah_measure_fixed(
+                &text,
+                size.to_bits(),
+                line.to_bits(),
+                limit,
+                cfg!(target_arch = "aarch64"),
+                &mut got
+            )
+            .unwrap());
             assert_eq!(got, bits(metrics), "{name} clock {before} key {key:?}");
             bytes.resize(table[3] as usize + key.len(), 0);
             assert_eq!(k::ah_measure_insert(table, bytes, &key, &got).unwrap(), 1);

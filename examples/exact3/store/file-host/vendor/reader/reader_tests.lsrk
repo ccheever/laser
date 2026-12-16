@@ -79,3 +79,20 @@ fn sr_budget_put(edit input: Slice[u8], at: u32, bytes: Slice[u8]) -> bool:
 	for i in 0..<bytes.len:
 		input[at+i]=bytes[i]
 	return true
+
+// sr_moving's progress words are the K transport's own (the adapter keeps
+// them between completions): fewer than two, or a phase past 1, is refused
+// before any input is read.
+pub fn test_sr_moving_progress() -> bool:
+	facets no_gc, fuel
+	var sel: FixedArray[u8, 64]=fixed_new()
+	var one: FixedArray[u32, 1]=fixed_new()
+	var two: FixedArray[u32, 2]=fixed_new()
+	var sizes: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 16]=fixed_new()
+	var none: Arena[u8]=arena_new(0)
+	if sr_moving(partition_lo: 7, partition_hi: 0, selector: sel.as_slice(), previous: none.as_slice(), input: none.as_slice(), names: none.as_slice(), sizes: sizes.as_slice().take(0), attempts: 0, edit progress: one.as_mut_slice(), edit dst: dst.as_mut_slice())!=SR_INVALID: return false
+	two[1]=2
+	if sr_moving(partition_lo: 7, partition_hi: 0, selector: sel.as_slice(), previous: none.as_slice(), input: none.as_slice(), names: none.as_slice(), sizes: sizes.as_slice().take(0), attempts: 0, edit progress: two.as_mut_slice(), edit dst: dst.as_mut_slice())!=SR_INVALID: return false
+	two[1]=1
+	return sr_moving(partition_lo: 7, partition_hi: 0, selector: sel.as_slice(), previous: none.as_slice(), input: none.as_slice(), names: none.as_slice(), sizes: sizes.as_slice().take(0), attempts: 0, edit progress: two.as_mut_slice(), edit dst: dst.as_mut_slice())!=SR_INVALID

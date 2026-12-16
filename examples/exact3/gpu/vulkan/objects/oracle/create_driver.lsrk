@@ -1,0 +1,27 @@
+@export_abi
+pub fn gv_objects_create_trace(edit q: Slice[u64]) -> u32:
+	facets fuel
+	var state: FixedArray[u64, 19]=fixed_new()
+	state[0]=q[0]
+	state[1]=7
+	state[2]=4294967297
+	state[10]=31
+	state[11]=33
+	for i in 0..<7:
+		let status=gv_objects_create(edit q: state.as_mut_slice())
+		if status!=1:
+			if status==0 and state[3]==1:
+				q[3]=state[9]
+				state[18]=1
+				continue
+			q[4]=state[12]
+			return status
+		let at=5+4*as_u32(state[2]-4294967298)
+		for j in 0..<4: q[at+j]=state[3+j]
+		state[13]=7
+		state[14]=state[2]
+		state[15]=0
+		if state[3]==q[1]: state[15]=4294967292
+		state[16]=4294967305
+		if state[3]==1548: state[16]=q[2]
+	return 4

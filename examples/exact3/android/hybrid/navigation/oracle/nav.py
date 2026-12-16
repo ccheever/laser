@@ -148,6 +148,14 @@ def main():
     mode = sys.argv[1] if len(sys.argv)>1 else "check"
     sources = graph()
     path = ORACLE / "vectors.txt"
+    if mode == "mutant":
+        # Play just the pinned Rust answers through the Wasm ABI.
+        c.run([c.LASER, "build", "hybrid.lsrk", "--release", "--lean",
+               "--target=wasm32", "-o", "entries.wasm"], WORK)
+        count = int(c.run(["node", str(ORACLE/"wasm.js"), str(WORK/"entries.wasm"), str(path)], WORK))
+        assert count == len(path.read_text().splitlines()) > 0
+        print("Navigation Wasm vectors", count, flush=True)
+        return
     if mode == "replay":
         replay(path.read_text())
         return

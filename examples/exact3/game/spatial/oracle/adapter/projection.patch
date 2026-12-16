@@ -1,0 +1,87 @@
+--- a/spatial/src/index.rs
++++ b/spatial/src/index.rs
+@@ -4,7 +4,7 @@
+ use crate::cells::Cells;
+ use crate::members::{sides, Cost, Item, Members};
+ use crate::query::Scratch;
+-use crate::shape::{axis, finite, Aabb, Round, Wide};
++use crate::shape::{point, triple, Aabb, Round, Wide};
+ use crate::shape::{grid, span, wide3};
+ use crate::{Extent, Layers, Offset, Seed, Work};
+ use exact_game_core::engine::{self, EngineKey};
+@@ -280,31 +280,32 @@
+         (offset, half): (Vec3, Vec3),
+         layers: Option<&Layers>,
+     ) -> Entry {
+-        let offset = match self.seeded(Seed::OffsetIgnored) {
+-            true => Vec3::ZERO,
+-            false => offset,
++        let unturned = Pose { rotation: Quat::IDENTITY, ..*pose };
++        let (placed, matrix) = if self.seeded(Seed::AxisBox) { (&unturned, None) } else { (pose, matrix) };
++        let col = |i: usize| matrix.map_or_else(Default::default, |m| triple([m[i][0],m[i][1],m[i][2]]));
++        let q = placed.rotation;
++        let c = k::SpaceComponents {
++            t: point(placed.translation), xyz: triple([q.x,q.y,q.z]), scalar: q.w,
++            scale: point(placed.scale), half: point(half), offset: point(offset),
++            columns: k::SpaceColumns { x: col(0), y: col(1), z: col(2) },
++            position: col(3), matrix: matrix.is_some(), layers: layers.is_some(),
+         };
++        let offsets = self.offsets && !self.seeded(Seed::OffsetIgnored);
++        let entry = k::game_space_project(e.index, e.generation, layers.map_or(0, |l| l.0), offsets, &c).unwrap();
+         let checked = !self.seeded(Seed::Unchecked);
+-        if checked && !(finite(half) && (0..3).all(|i| axis(half, i) >= 0.0)) {
+-            extent_refused(e, half);
+-        }
+-        let round = match self.seeded(Seed::PaddedBoxes) {
+-            true => Round::Padded,
+-            false => Round::Outward,
+-        };
+-        let unturned = Pose {
+-            rotation: Quat::IDENTITY,
+-            ..*pose
+-        };
+-        let (placed, matrix) = match self.seeded(Seed::AxisBox) {
+-            true => (&unturned, None),
+-            false => (pose, matrix),
++        if checked && entry.error == 12 { extent_refused(e, half); }
++        let padded = self.seeded(Seed::PaddedBoxes);
++        let aabb = if padded || (!checked && entry.error == 12) {
++            // Injected faults intentionally override the ordinary projection.
++            let offset = if offsets { offset } else { Vec3::ZERO };
++            let round = if padded { Round::Padded } else { Round::Outward };
++            Aabb::placed(placed, matrix, offset, half, round)
++        } else {
++            let vector = |v: k::SpacePoint3| Vec3::new(v.x,v.y,v.z);
++            Aabb { min: vector(entry.bounds.lo), max: vector(entry.bounds.hi) }
+         };
+-        let aabb = Aabb::placed(placed, matrix, offset, half, round);
+-        if checked && !aabb.finite() {
+-            box_refused(e, pose, half);
+-        }
+-        self.box_entry(e, aabb, layers.map_or(Layers::ALL.0, |l| l.0))
++        if checked && (entry.error == 13 || (padded && !aabb.finite())) { box_refused(e, pose, half); }
++        self.box_entry(Entity { index: entry.id, generation: entry.generation }, aabb, entry.mask)
+     }
+
+     pub(crate) fn box_entry(&self, e: Entity, aabb: Aabb, layers: u32) -> Entry {
+--- a/spatial/src/query.rs
++++ b/spatial/src/query.rs
+@@ -25,7 +25,7 @@
+ use crate::near::Front;
+ use crate::search::{Fallback, Held, Jobs, Walk, SLACK};
+ use crate::shape::{
+-    axes, axis, ball, clip, finite, magnitude, meet, point, root, triple, unit, wide, wide3,
++    axes, ball, clip, finite, magnitude, meet, point, root, triple, unit, wide, wide3,
+     Aabb, Wide,
+ };
+ use crate::{Filter, Seed};
+@@ -810,7 +810,8 @@
+         for (r, q) in requests.iter().enumerate() {
+             view.point("an in_box query's min", q.min);
+             view.point("an in_box query's max", q.max);
+-            let ordered = (0..3).all(|i| axis(q.min, i) <= axis(q.max, i));
++            let (lo, hi) = (point(q.min), point(q.max));
++            let ordered = k::game_space_meet(lo, hi, lo, hi).unwrap();
+             if view.checked() && !ordered {
+                 refuse!("an in_box query's min is past its max on an axis; give the least corner first";
+                     "an in_box query's min {:?} is past its max {:?} on an axis; give the least corner first",

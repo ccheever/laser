@@ -16,7 +16,7 @@ def install(root):
     state = root / "src/state.rs"
     directory = state.with_suffix("")
     shutil.copyfile(Path(__file__).with_name("session.rs"), directory / "port.rs")
-    for name in ("declarations.rs", "action_bridge.rs", "command_bridge.rs", "journal_bridge.rs", "settings_bridge.rs", "publication.rs"):
+    for name in ("declarations.rs", "body_bridge.rs", "action_bridge.rs", "command_bridge.rs", "journal_bridge.rs", "settings_bridge.rs", "publication.rs"):
         shutil.copyfile(Path(__file__).with_name(name), directory / name)
     shutil.copyfile(Path(__file__).with_name("params.rs"), directory / "params.rs")
     shutil.copyfile(Path(__file__).with_name("number_pages.rs"), directory / "number_pages.rs")
@@ -80,25 +80,34 @@ def install(root):
         msg[2] = self.state.as_ref().is_some_and(|s| s.action_hook.is_some()) as u64;
         assert_eq!(self.port.call(15, &mut msg), 0);
         msg[0] != 0""")
-    replace(directory / "turns.rs", "        if modal_group == 0", "        let snapshot = state.split_saved_styles.clone();", """        let state = self.state.as_mut();
-        let prior = state.as_ref().and_then(|s| s.split_saved_styles.modal_bounds.get(&modal_group).copied());
-        let (w, h) = bounds.unwrap_or_default();
+    replace(directory / "turns.rs", "        if modal_group == 0", "\n    }", """        let (w, h) = bounds.unwrap_or_default();
         let mut msg = [
             modal_group as u64, self.plan.router.is_some() as u64, bounds.is_some() as u64,
-            w.to_bits() as u64, h.to_bits() as u64, 1,
-            prior.map_or(0, |(w,h)| (w as u64) << 32 | h as u64),
+            w.to_bits() as u64, h.to_bits() as u64, 0, 0, 0, 0, 0,
         ];
-        match super::port::native::ffi::cp_session_bounds(state.is_some(), &mut msg).unwrap() {
+        match self.port.call(199, &mut msg) {
             0 if msg[0] == 0 => return Ok(false),
             0 => (),
             5 => return Err(exact_core::CoreVerdict::Refused(
                 exact_core::RefusalCause::Fault(exact_core::CoreFault::InvalidPlan),
             )),
+            6 => return Err(exact_core::CoreVerdict::ResourceExhausted),
             code => panic!("modal status {code}"),
         }
-        let next = (msg[1] != 0).then_some(((msg[1] >> 32) as i32, msg[1] as i32));
-        let state = state.unwrap();
-""")
+        let state = self.state.as_mut().unwrap();
+        let snapshot = state.split_saved_styles.clone();
+        let geom = state.split_geometry.unwrap_or_default();
+        let plan = &self.plan;
+        let result = self.core.turn(|turn| super::splits::apply_column_styles(plan, state, None, turn, geom));
+        self.port.pane_finish(result.is_ok());
+        match super::port::native::ffi::cp_session_bound_reply(result.is_ok(), &mut msg).unwrap() {
+            0 => Ok(true),
+            7 => {
+                state.split_saved_styles = snapshot;
+                result.map(|()| false)
+            }
+            code => panic!("modal reply {code}"),
+        }""")
     replace(hooks, "            state.open_modals.retain(|m| m != id);", "\n        }",
             "            self.port.modal(id, true, &mut state.open_modals);")
     replace(state, "        let before = state.open_modals.len();", "\n    }",
@@ -196,6 +205,9 @@ def install(root):
     install_observer(hooks)
     install_walk(hooks)
     install_order(hooks)
+    replace(hooks, "                if let Some((id, ctx)) = self.occurrence(slot) {",
+            "\n            }\n        }\n        let p = &*plan;",
+            Path(__file__).with_name("design_site.rs").read_text().rstrip())
     install_canvas(hooks)
     install_window(directory)
     install_value_checks(directory / "settlement.rs")
@@ -206,12 +218,34 @@ def install(root):
     install_guard(directory / "settlement.rs")
     install_urls(state, directory)
     install_answers(directory)
+    settle = directory / "settlement.rs"
+    replace(settle, "            let clock_changed = state.now_ms", "\n",
+            "            let clock_changed = port::native::ffi::cp_session_clock_changed(state.now_ms.to_bits(), state.settled_ms.to_bits()).unwrap();")
+    replace(settle, "            for (id, value) in final_writes", "            let mut names =",
+            Path(__file__).with_name("candidate_bridge.rs").read_text())
     install_effects(directory / "settlement.rs")
     install_agenda(directory / "settlement.rs")
     install_region_work(directory / "settlement.rs")
     install_intents(state)
-    replace(mount, "    for row in &p.actions {", "\n",
-            "    session.port.declarations(p)?;\n    for row in &p.actions {")
+    replace(state, "    executable: BTreeMap<u32,", "    route_guards:",
+            "    step_callbacks: Vec<port::StepCallback>,\n")
+    replace(state, "        self.state.executable.get(&id).cloned()", "\n",
+            "        self.state.executable_body(id)")
+    replace(mount, "    for (i, row) in p.derives.iter().enumerate().filter", "    for g in &p.route_guards",
+            """    let unsettled = p.derives.iter().enumerate().filter(|(_, row)| row.unsettled);
+    session.port.bodies(0, unsettled.clone().count())?;
+    for (i, row) in unsettled {
+        session.port.body(0, i, &lower(p.code(row.body))?, &mut state.step_callbacks, 0)?;
+    }
+""")
+    replace(mount, "    for row in &p.actions {", "    if const { SELECT & crate::TIMERS",
+            """    session.port.declarations(p)?;
+    session.port.bodies(1, p.actions.len())?;
+    let first = state.step_callbacks.len();
+    for (i, row) in p.actions.iter().enumerate() {
+        session.port.body(1, i, &lower(p.code(row.body))?, &mut state.step_callbacks, first)?;
+    }
+""")
     install_live_time(root, state, directory / "turns.rs")
     install_viewport(directory)
     install_mount(mount)
@@ -270,8 +304,6 @@ impl Session {
     replace(state, "        self.state\n            .as_mut()\n            .map(|s| core::mem::take(&mut s.last_turn_reset))",
             "\n    }", "        self.port.take_reset()")
     settle = directory / "settlement.rs"
-    replace(settle, "                        let disjoint = new_r.next > old_r.next", "\n                        Some(disjoint)",
-            f"                        let disjoint = {handle}.disjoint(old_r.next, &new_r);")
     replace(settle, "            if state.validate_dialog_commands {", "\n            let staged_router", """            for (name, args) in &commands {
                 if !state.session_port.as_ref().unwrap().dialog(name, args.len(), || {
                     args.first().and_then(Value::as_str).is_some_and(|id| {
@@ -378,6 +410,14 @@ impl Session {
     install_derives(state, directory, replace)
     from .binding_overlay import install_bindings
     install_bindings(directory, replace)
+    from .pane_overlay import install_panes
+    install_panes(directory, replace)
+    from .pane_overlay import install_geometry
+    install_geometry(state, directory, replace)
+    from .pane_overlay import install_layout_batch
+    install_layout_batch(state, directory, replace)
+    from .font_overlay import install_font
+    install_font(directory, replace)
     # include! resolves from the declaring file, even for modules
     # whose other sources live one directory below it.
     for source in (root / "src").rglob("*.rs"):
@@ -432,16 +472,22 @@ def install_sites(state, hooks):
 
 
 def install_payload(state):
-    end = "            s.invoke(action, &args, context, |_, _| Ok(()))"
-    replace(state, "            let pointer = matches!(", end, """            let take = s.port.payload(0, kind, args.len(), s.plan.action(action).params.len, extra_args.len());
-            args.extend_from_slice(&extra_args[..take]);
-""")
-    replace(state, "            args.push(item);\n            args.push(before);", end, """            let take = s.port.payload(2, EventKind::Reorderdrop, args.len(), s.plan.action(action).params.len, 3);
-            args.extend([item, before, record].into_iter().take(take));
-""")
-    replace(state, "            let declared = s.plan.action(action).params.len as usize;", end, """            let take = s.port.payload(1, kind, args.len(), s.plan.action(action).params.len, 2);
-            args.extend([payload, input_record].into_iter().take(take));
-""")
+    shutil.copyfile(Path(__file__).with_name("event_bridge.rs"), state.parent / "event_bridge.rs")
+    text = state.read_text()
+    for name, body in [
+        ("dispatch", "4, target, kind, payload, core::iter::empty(), None"),
+        ("dispatch_at", "3, target, kind, payload, core::iter::empty(), now"),
+        ("dispatch_at_args", "0, target, kind, None, extra_args.iter().cloned(), now"),
+        ("dispatch_control_event", "1, target, kind, None, [payload, input_record].into_iter(), now"),
+        ("dispatch_reorder_drop", "2, target, EventKind::Reorderdrop, None, [item, before, record].into_iter(), now"),
+    ]:
+        start = text.index(" {\n", text.index("    pub fn " + name + "(")) + 3
+        end = text.index("\n    }", start)
+        call = "        self.deliver(" + body + ")"
+        if name == "dispatch":
+            call += ".map(drop)"
+        text = text[:start] + call + text[end:]
+    state.write_text(text + '\ninclude!("event_bridge.rs");\n')
 
 
 def install_canonical(hooks):
@@ -670,14 +716,26 @@ def install_canvas(hooks):
 
 
 def install_window(directory):
-    replace(directory / "turns.rs", "        if current == page {", "        if demands.is_empty()", """        let demands: alloc::collections::BTreeMap<usize, Demand> = self.port
-            .window_rows(&self.plan, data.host_fact_rows(), current.bits(), page.bits())
-            .into_iter().map(|i| (i, Demand::Refresh)).collect();
-""")
-    replace(directory / "turns.rs", "        if !DATA {\n            return Ok(false);\n        }\n        let refresh:", "        if refresh.is_empty()", """        let refresh: alloc::collections::BTreeMap<usize, Demand> = self.plan.resources.iter()
-            .enumerate().filter(|(_, row)| self.port.refresh(self.plan.str(row.source), DATA, sources))
-            .map(|(i, _)| (i, Demand::Refresh)).collect();
-""")
+    turns = directory / "turns.rs"
+    shutil.copyfile(Path(__file__).with_name("host_bridge.rs"), directory / "host_bridge.rs")
+    text = turns.read_text()
+    for name, body in (
+        ("update_terminal_surface", "self.host_change(0, Some(next), None, None, &[])"),
+        ("update_host_facts", "self.host_change(1, None, Some(next), None, &[])"),
+        ("set_window_page", "self.host_change(2, None, None, Some(page), &[])"),
+        ("refresh_terminal_sources", "self.host_change(3, None, None, None, sources)"),
+        ("host_facts", """let data = self.state.as_ref().and_then(|s| s.data.as_ref());
+        match super::port::native::ffi::cp_session_host_change(4, DATA, data.is_some(), false, 0, false).unwrap() {
+            15 => None,
+            18 => data.unwrap().host_facts(),
+            request => panic!("host facts {request}"),
+        }"""),
+    ):
+        pos = text.index("    pub fn " + name + "(")
+        start = text.index(" {\n", pos) + 3
+        end = text.index("\n    }", start)
+        text = text[:start] + "        " + body + text[end:]
+    turns.write_text(text + '\ninclude!("host_bridge.rs");\n')
 
 
 def install_value_checks(path):
@@ -704,28 +762,17 @@ def install_fold(state, settle):
                 }
             }
 """)
-    replace(state, "fn admits(state: &State, plan: &Plan, writes:", "        return true;", """fn admits(state: &State, plan: &Plan, router_value: Option<&Value>) -> bool {
-    let Some(value) = router_value else {
-""")
-    replace(settle, "            let mut final_writes = BTreeMap::new();", "                return Err(refuse(ActionError::RouterRefused", """            let mut locals = LocalWrites::new();
-            for (id, value) in &writes {
-                let row = self.plan.slot(*id);
-                let name = self.plan.str(row.name);
-                let status = checker.check(&self.plan, 1, row.ty, value);
-                if status != 0 {
-                    return Err(refuse(port::boundary(status, None, name, None), CoreFault::TypeMismatch));
-                }
-            }
+    replace(state, "fn admits(state: &State, plan: &Plan, writes:", "\npub(crate) mod delivered;",
+            Path(__file__).with_name("route_bridge.rs").read_text())
+    replace(settle, "            let mutation_changes = if DATA", "            if const { SELECT & crate::ROOT_FONT",
+            Path(__file__).with_name("mutation_bridge.rs").read_text() + """
             let (final_writes, pos) = port::fold(writes, self.plan.router);
             let router_value = pos.map(|i| &final_writes[i].1);
-            if !admits(state, &self.plan, router_value) {
+            let mut did_reset = route_trial(state, &self.plan, router_value, action_did_reset)
+                .map_err(|error| refuse(error, CoreFault::InvalidPlan))?;
 """)
     replace(settle, "            let cause = if typed {", "\n        }",
             "            port::boundary(0, None, plan.str(plan.slots[slot].name), Some(typed))")
-    replace(settle, "                        let next_val = final_writes.get(&slot)?;", "\n",
-            "                        let next_val = router_value?;")
-    replace(settle, "                                let mut check = BTreeMap::new();", "                                    return Err(refuse(",
-            "                                if !admits(state, &self.plan, Some(&router)) {\n")
 
 
 def install_spend(path):
@@ -755,6 +802,9 @@ def install_spend(path):
 
 
 def install_guard(path):
+    replace(path, "                if let Some(router_slot) = self.plan.router {",
+            "                        match guards::evaluate_active_and_tabs::<DATA>(",
+            Path(__file__).with_name("guard_view.rs").read_text())
     replace(path, "                    let is_pre_guard_derive =", "                    if !is_pre_guard_derive", """                    let reads = binding.reads.iter().map(|&r| r as u64).collect::<Vec<_>>();
                     let independent = matches!(binding.target, Destination::Derive(..));
                     let is_pre_guard_derive = port::native::ffi::cp_session_before_guard(
@@ -777,7 +827,7 @@ def install_guard(path):
                             guards::GuardEval::Redirect { router, hold_slot, is_reset } =>
                                 (3, hold_slot, Some(router), is_reset),
                         };
-                        let admitted = router.as_ref().is_none_or(|r| admits(state, &self.plan, Some(r)));
+                        let admitted = route_trial(state, &self.plan, router.as_ref(), false).is_ok();
                         let writes = port::native::ffi::cp_session_guard_writes(
                             kind, slot.is_some(), was_holding, reset, admitted).unwrap();
                         if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
@@ -854,21 +904,16 @@ def install_live_time(root, state, turns):
     path.write_text(source.replace("clock_abi as k", "state::clock_abi as k")
                     + "\n" + original[original.index(marker):])
     replace(state, "mod port;", "\n", "mod port;\npub(crate) use port::native::ffi as clock_abi;")
-    for start, next_context, skipped in [
-        ("    pub fn set_time_context(", "Some(&next_ctx)", "false"),
-        ("    pub(super) fn tick_live_times(", "None", "Vec::new()"),
+    for start, code in [
+        ("    pub fn set_time_context(", "self.time_turn(Some(next_ctx))"),
+        ("    pub(super) fn tick_live_times(", "self.time_turn(None).map(|_| Vec::new())"),
     ]:
         source = turns.read_text()
         body = source.index("        let Some(state)", source.index(start))
-        end = source.index("        let mut names =", body)
-        code = f"""        let live = self.state.as_ref().and_then(|s| s.live_times.as_deref());
-        if !super::port::time_stage(live.map(|lt| &lt.context), {next_context}) {{
-            return Ok({skipped});
-        }}
-        let state = self.state.as_mut().unwrap();
-        let lt = state.live_times.as_deref().unwrap();
-"""
-        turns.write_text(source[:body] + code + source[end:])
+        end = source.index("\n    }", body)
+        turns.write_text(source[:body] + "        " + code + source[end:])
+    shutil.copyfile(Path(__file__).with_name("time_bridge.rs"), turns.with_name("time_bridge.rs"))
+    turns.write_text(turns.read_text() + '\ninclude!("time_bridge.rs");\n')
 
 
 def install_settings(directory):
@@ -903,14 +948,29 @@ def install_viewport(directory):
     );
 """)
     turns = directory / "turns.rs"
-    replace(turns, "u32::try_from((space.width / 64).max(0)).unwrap_or(0)", ";",
-            "super::port::native::ffi::cp_session_split_pixels(space.width).unwrap()")
-    replace(turns, "[space.width as f32 / 64., space.height as f32 / 64.]", ",\n",
-            "super::port::layout_points(space)")
-    replace(turns, "                    let next = exact_core_data::viewport::Sample", "\n                })",
-            "                    super::port::resize(sample, &points.map(f32::to_bits), host.points())")
-    replace(turns, "sample.resize(viewport_sample, host.points())", "\n",
-            "super::port::resize(sample, &super::port::sample_words(&viewport_sample), host.points()))")
+    replace(turns, "        self.resize_sample(\n", "\n    }", """        let result = self.resize_sample(roots, space, body, super::port::layout_points(space));
+        let core = matches!(&result, Err(super::ActionError::Core(_)));
+        match resize_api::cp_session_resize_reply(result.is_err(), core).unwrap() {
+            0 => Ok(()),
+            5 => Err(exact_core::CoreVerdict::Refused(exact_core::RefusalCause::Fault(
+                exact_core::CoreFault::InvalidPlan,
+            ))),
+            7 => match result {
+                Err(super::ActionError::Core(verdict)) => Err(verdict),
+                _ => unreachable!(),
+            },
+            code => panic!("resize verdict {code}"),
+        }""")
+    shutil.copyfile(Path(__file__).with_name("resize_bridge.rs"), directory / "resize_bridge.rs")
+    text = turns.read_text()
+    for name, args in (
+        ("resize_sample_using", "points, None, None, None, change"),
+        ("resize_env_sample", "viewport_sample.points, Some(viewport_sample), env, split_geom, |_| Ok(())"),
+    ):
+        start = text.index("        let body = self.state.effective(host)?;", text.index("    pub fn " + name + "("))
+        end = text.index("\n    }", start)
+        text = text[:start] + f"        self.resize_transaction(roots, space, host, {args})" + text[end:]
+    turns.write_text(text + '\ninclude!("resize_bridge.rs");\n')
 
 
 def install_mount(path):
@@ -943,44 +1003,29 @@ def install_mount(path):
         ("if !row.late {", "if port::initializer(p, i, true) == 0 {"),
         ("if !init_value.conforms(p, row.ty) {", "if let code @ 1..=2 = " + check + "&init_value) {"),
         ("if init_value.typed(p, row.ty) {", "if code == 2 {"),
-        ("&& live_val.conforms(p, row.ty)", "&& " + check + "live_val) == 0"),
         ("if !value.conforms(p, row.ty) {\n                if value.typed(p, row.ty) {",
          "if let code @ 1..=2 = " + check + "&value) {\n                if code == 2 {"),
         ("if !value.conforms(p, row.ty) {", "if " + check + "&value) != 0 {"),
     ]:
         assert source.count(before) == 1, before
         source = source.replace(before,after)
-    path.write_text(source)
+    data = Path(__file__).resolve().parents[3] / "data/oracle/adapter/terminal.rs"
+    types = data.read_text().split("pub(super) fn filter_open_modals", 1)[0]
+    assert "pub fn types_compatible" in types
+    path.write_text(source + """
+mod carried_types {
+    use super::*;
+    use exact_plan::TypesId;
+    use super::port::native::ffi;
+""" + types + "}\n")
+    replace(path, "        let value = if CARRY {", "\n        state\n            .graph",
+            Path(__file__).with_name("carry_slot.rs").read_text().rstrip())
 
 
 def install_boot_order(path):
-    # Both guarded phases use the same Rust callbacks. K has already
-    # decided which side of the guard each vertex belongs to.
-    source = path.read_text()
-    start = source.index("        let mut deferred_derives = BTreeSet::new();")
-    middle = source.index("        // Phase 2: enforce route guards", start)
-    final = source.index("        for index in deferred_order {", middle)
-    end = source.index("\n    }\n    for (i, row) in p.slots.iter().enumerate()", final)
-    phase = source[final:end]
-    assert phase.count("for index in deferred_order {") == 1
-    execute = phase.replace("for index in deferred_order {",
-                            "for &id in phase {\n            let index = usize::try_from(id).unwrap();")
-    # Keep one copy of the callback code in a local macro. Both
-    # invocations access the same borrowed graph and question book.
-    begin = """        let (ordered, cut) = port::boot_order(
-            p, DATA, router_slot_idx, hold_slot_idx, &guard_res, root_order,
-        );
-        macro_rules! evaluate_roots {
-            ($phase:expr) => {{
-                let phase: &[u64] = $phase;
-"""
-    finish = """
-            }};
-        }
-        evaluate_roots!(&ordered[..cut]);
-"""
-    path.write_text(source[:start]+begin+execute+finish+source[middle:final]
-                    +"        evaluate_roots!(&ordered[cut..]);"+source[end:])
+    replace(path, "    if state.route_guards.is_empty() {",
+            "\n    for (i, row) in p.slots.iter().enumerate()",
+            Path(__file__).with_name("boot_step.rs").read_text().rstrip())
 
 
 def install_forward(state, directory):
@@ -1025,11 +1070,8 @@ def install_urls(state, directory):
     wire = Path(__file__).resolve().parents[3] / "vendor/engine/core-route/oracle/adapter/wire.rs"
     shutil.copyfile(wire, directory / "wire.rs")
     settle = directory / "settlement.rs"
-    replace(settle, "            // Pre-commit `openWindow` validation", "            let clock =", """            for (name, args) in &mut commands {
-                port::window_url(&self.plan, state.routes.as_ref(), name, args)
-                    .map_err(|_| refuse(ActionError::RouterRefused, CoreFault::InvalidPlan))?;
-            }
-""")
+    replace(settle, "            if const { SELECT & crate::ROOT_FONT", "            let clock =",
+            Path(__file__).with_name("precommit_bridge.rs").read_text())
     replace(settle, """            if did_reset && !self.plan.route_guards.is_empty() {
                 commands.retain""", "            turn_did_reset =", """            commands.retain(|(cmd,_)| port::retain_window(cmd, did_reset, !self.plan.route_guards.is_empty()));
 """)
@@ -1116,7 +1158,7 @@ def install_effects(path):
 """)
     replace(path, "            let needs_pane_styles =", "                if let Some(geom) = state.split_geometry", """            let styles = |overwritten| port::native::ffi::cp_session_styles(
                 self.plan.route_splits.len() as u64, staged_router.is_some(), demands.len() as u64,
-                state.split_saved_styles.modal_bounds.len() as u64,
+                state.session_port.as_ref().unwrap().pane_count(),
                 state.split_saved_styles.saved.len() as u64, overwritten,
             ).unwrap();
             let first = styles(0);
@@ -1125,7 +1167,7 @@ def install_effects(path):
             if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
                 std::eprintln!("K styles {} {} {} {} {} {} {} {decision}",
                     self.plan.route_splits.len(), staged_router.is_some() as u8, demands.len(),
-                    state.split_saved_styles.modal_bounds.len(), state.split_saved_styles.saved.len(),
+                    state.session_port.as_ref().unwrap().pane_count(), state.split_saved_styles.saved.len(),
                     lookup.unwrap_or(false) as u8, lookup.is_some() as u8);
             }
             if decision == 1 {

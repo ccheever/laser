@@ -20,7 +20,9 @@ fn main() {
     let mut work = [0u32; 1024];
     let mut counts = [0usize; 4];
     let mut w = Writer::new();
-    for case in 0..1_000_000 {
+    let limit: usize = std::env::args().nth(1).map_or(1_000_000, |n| n.parse().unwrap());
+    let special = [0u32, 0x80000000, 0x7f800000, 0xff800000, 0x7fc00123, 1, 0x80000001];
+    for case in 0..limit+9*special.len() {
         bytes.clear();
         let at = (rng.word() & 7) as usize;
         bytes.resize(at, 0xcd);
@@ -42,7 +44,12 @@ fn main() {
         let b = if rng.word() & 1 == 0 {at} else {split};
         let coord = at+4+4*(rng.word()%(3*n)) as usize;
         let face = split+4+4*(rng.word()%(3*faces)) as usize;
-        match case % 16 {
+        // Every component of the first face takes each exceptional bit pattern.
+        if case >= limit {
+            let case = case-limit;
+            let pos = at + 4 + 4*(case % 9);
+            bytes[pos..pos+4].copy_from_slice(&special[case/9].to_le_bytes());
+        } else { match case % 16 {
             0 => bytes.truncate(p),
             1 => bytes[b..b+4].copy_from_slice(&u32::MAX.to_le_bytes()),
             2 => bytes[b..b+4].fill(0),
@@ -60,9 +67,12 @@ fn main() {
             14 => { for byte in &mut bytes[at..] { *byte = rng.word() as u8; } }
             _ => {}
         }
+        }
         let mut r=Reader::new(&bytes);
         r.take(at).unwrap();
         let answer=TriMesh3D::decode(&mut r);
+        #[cfg(transport)]
+        compare_stream(&bytes,at,&answer,r.position(),case);
         let got=k::p3_mesh_decode(&bytes, at as u32, &mut packed, &mut store, &mut work)
             .unwrap_or_else(|e| panic!("case {case}: {bytes:02x?} {e:?}"));
         let (code, where_at, why, bucket) = match answer {
@@ -87,5 +97,59 @@ fn main() {
                    (code,where_at,why,r.position()), "case {case}: {bytes:02x?}");
         counts[bucket]+=1;
     }
+    #[cfg(transport)]
+    fragments();
     println!("{counts:?}");
+}
+
+
+#[cfg(transport)]
+fn compare_stream(bytes: &[u8], at: usize, answer: &Result<TriMesh3D, DecodeError>, pos: usize, case: usize) {
+    let mut input = Reader::new(bytes);
+    input.take(at).unwrap();
+    let actual = projected::TriMesh3D::decode(&mut input);
+    assert_eq!(pos,input.position(),"case {case}: {bytes:02x?}");
+    match (answer,actual) {
+        (Ok(value),Ok(other)) => {
+            let mut a=Writer::new();
+            let mut b=Writer::new();
+            value.encode(&mut a);
+            other.encode(&mut b);
+            assert_eq!(a.as_bytes(),b.as_bytes(),"case {case}: {bytes:02x?}");
+            assert_eq!(value.triangle_clusters(),other.triangle_clusters());
+            let bits = |vertices: &[exact_game_math::Vec3]| vertices.iter()
+                .map(|p| [p.x,p.y,p.z].map(f32::to_bits)).collect::<Vec<_>>();
+            assert_eq!(bits(value.topology().0),bits(other.topology().0),"case {case}: {bytes:02x?}");
+            assert_eq!(value.topology().1,other.topology().1);
+        }
+        (Err(a), Err(b)) => assert_eq!(a,&b,"case {case}: {bytes:02x?}"),
+        (a,b) => panic!("case {case}: {bytes:02x?} {a:?} {b:?}"),
+    }
+}
+
+#[cfg(transport)]
+fn fragments() {
+    use exact_game_math::Vec3 as V;
+    let mut cases = 0;
+    for n in [338,339,340,341,342,681,682,683] {
+        let mut vertices = vec![V::ZERO;n];
+        vertices[1] = V::X;
+        vertices[2] = V::Z;
+        let mesh=TriMesh3D::seal(vertices,vec![[0,1,2]]).unwrap();
+        let mut saved=Writer::new();
+        mesh.encode(&mut saved);
+        let mut bytes=vec![0xcd;3];
+        bytes.extend(saved.as_bytes());
+        let len=bytes.len();
+        bytes.extend([0;7]);
+        for end in (len-20..=len+7).chain(4096..=4103) {
+            if end>bytes.len() {continue;}
+            let mut input=Reader::new(&bytes[..end]);
+            input.take(3).unwrap();
+            let answer=TriMesh3D::decode(&mut input);
+            compare_stream(&bytes[..end],3,&answer,input.position(),cases);
+            cases+=1;
+        }
+    }
+    assert_eq!(cases, 275);
 }

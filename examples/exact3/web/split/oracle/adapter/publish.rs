@@ -30,7 +30,7 @@
     let mut entries=Vec::new();
     for (file,index,range) in placed {
         let route=plan.str(plan.routes[index].name);
-        let slots=chain(plan,index).into_iter().map(|r|keys.binary_search(&r).map_or(u32::MAX,|i|i as u32)).collect::<Vec<_>>();
+        let slots=chain(plan,index)?.into_iter().map(|r|keys.binary_search(&r).map_or(u32::MAX,|i|i as u32)).collect::<Vec<_>>();
         let mut selected=vec![0;slots.len()];
         let n=split_k::web_split_open(&slots,&info,&mut selected).unwrap();
         let routes=selected[..usize::try_from(n).unwrap()].iter().map(|&i|(keys[i as usize],path(i as usize))).collect::<Vec<_>>();
@@ -44,10 +44,10 @@
         entries.push((file.clone(),route));
         outcome.scripted.push(file);
     }
-    let mut dst=vec![0;flat.len()+pool.len()+64];
+    let mut dst=vec![0;flat.len().saturating_add(pool.len()).saturating_add(64).min(u32::MAX as usize)];
     loop {
         match split_k::web_split_files(&flat,&pool,&edits,&assets,&mut dst).unwrap() {
-            -1=>dst.resize(dst.len().checked_mul(2).ok_or("split size")?,0),
+            -1=>dst.resize(super::split_growth(dst.len())?,0),
             -4=>return Err("Missing data split document".into()),
             n if n<0=>return Err(format!("split map error {n}")),
             n=>{*files=super::split_map::unflat(&dst[..n as usize]);break}

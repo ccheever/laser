@@ -1,0 +1,36 @@
+// Head includes every possible owner path and one byte beyond it if
+// available. A frozen table stores the nonempty owner label in the same
+// pool, so a path is strictly shorter than the pool. Return zero on a
+// hit, otherwise stream the missing-row diagnostic, one loan at a time.
+@export_abi
+pub fn lo_policy_page(table: Slice[u64], text, head, part: Slice[u8], first, last: bool, edit fields: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if fields.len<3: return ~0
+	var w=pt_writer()
+	if first:
+		if table.len<2 or table[0]>as_u64((table.len-2)/3): return LO_POLICY_ERROR
+		let n=as_u32(table[0])
+		let i=lo_policy_row(paths: table.tail(2).take(n), text:, path: head)
+		if i!=LO_POLICY_NONE:
+			fields[0]=table[2+i]
+			fields[1]=table[2+n+i]
+			fields[2]=table[2+2*n+i]
+			return 0
+		let prefix=pt_put(edit w:, edit dst:, v: b"owners.toml: no owner row allows ")
+	let value=pt_put(edit w:, edit dst:, v: part)
+	if last:
+		let hint=pt_put(edit w:, edit dst:, v: b"; add its owner before submitting")
+	return lo_policy_result(w)
+
+// lo_policy_read stops on the first invalid observation or missing
+// target. Only a read error publishes an opaque host-owned String ID.
+// A borrowed error needs no packed span and may exceed a single loan.
+@export_abi
+pub fn lo_policy_borrowed_error(files, state: Slice[u64], batch: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if state.len!=7 or state[0]>=as_u64(batch.len): return 0
+	let index=batch[as_u32(state[0])]
+	if index>=files.len/4: return 0
+	let j=index*4
+	if files[j+3]!=3: return 0
+	return files[j+2]

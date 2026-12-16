@@ -28,11 +28,11 @@ def build(work,run,name,seed=None):
 def tests():
     return ''.join('\n'+Path('oracle',helper+'.lsrk').read_text() for _,_,helper in units.values() if helper)
 
-def probe(work,name,seed):
+def probe(work,name,seed,confirm=False):
     def run(r,*cmd):
         subprocess.run(cmd,cwd=work,check=True)
     build(work,run,name,seed)
     program=name+'_checks'
     shutil.copy('oracle/adapter/'+program+'.rs',work)
-    run(2,'rustc','--edition=2021',program+'.rs','-L','abi','-lstatic='+name)
+    run(2,'rustc','--edition=2021',*(['-O'] if confirm else []),program+'.rs','-L','abi','-lstatic='+name)
     subprocess.run(['./'+program],cwd=work,check=True,timeout=10,stderr=subprocess.PIPE if seed else None)

@@ -1,0 +1,31 @@
+{
+  "inputs": {
+    "oracle/focus.py": "73282977866ba55c2176f75a295a8bc9bfb7bc9a94d7b25e61dbba564a722cba",
+    "oracle/wasm.js": "0c429eee87fc1f79d4768e335001e97ba7d4d3fd3368d44e9fc642914e4da00b",
+    "oracle/replay.py": "d32515678c23d63f22b1a3801a6ef0e6c4f73632990bf6bfda23e12e57fc8ade",
+    "oracle/codec.py": "df0b84fa11d53d584a4b1e47949f6c7b7e3c71ec392d6522040f50ba533abc94",
+    "oracle/scenarios.py": "4e3bbe21a7127514ac221f83f095e12287117de1d6cce5eae7869be6cb22e8e6",
+    "../types.lsrk": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90",
+    "owner/trace_store.lsrk": "4dc9739dc0f7d035c166ed92dbaf7ad478e069604b148f8f4393fe8b773acbdc",
+    "oracle/store_test.lsrk": "e1c8d2496701f67708eb00405a4731aaa548bf37295fe266d206110eb92217fe"
+  },
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": [
+    "kmutate",
+    "owner/trace_store.lsrk",
+    "--root",
+    ".",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--timeout",
+    "60",
+    "--fast",
+    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/focus.py trace_store fast",
+    "--run",
+    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/focus.py trace_store full",
+    "--out",
+    "oracle/sweep/trace_store.tsv"
+  ]
+}

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+lookup.lsrk	29	1	lo_receipts_cmp(text:, a: keys[2], b: keys[6*i+2])==0	true	refused	12	if lo_receipts_cmp(text:, a: keys[2], b: keys[6*i+2])==0:
+lookup.lsrk	49	1	>	>=	refused	163	if mask>32: return 0
+lookup.lsrk	52	1	mask==0	true	refused	67	if mask==0: return lo_receipts_append(edit dst:, at: prefix, s: b"receipt missing")
+lookup.lsrk	55	1	(mask&(1<<i))==0	false	refused	11	if (mask&(1<<i))==0: continue
+lookup.lsrk	58	1	i==1	true	refused	43	if i==1: n=lo_receipts_append(edit dst:, at: n, s: b"command")
+lookup.lsrk	61	1	i==4	false	refused	161	if i==4: n=lo_receipts_append(edit dst:, at: n, s: b"inputs")
+lookup.lsrk	67	1	false	true	refused	32	if rows.len%2!=0 or not lo_receipts_check(words: rows, text:): return false
+lookup.lsrk	94	1	order>=0	false	refused	103	if order>=0: b+=2

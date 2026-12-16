@@ -1,0 +1,79 @@
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_pool
+from "instance.lsrk" import GcInstanceKey
+from "owner.lsrk" import GcOwnerKey, GcRenderOwner, gc_owner_empty, gc_owner_instance, gc_owner_live, gc_owner_key, gc_owner_equal, gc_owner_clone, gc_owner_release
+from "camera.lsrk" import GcCameraFrame, GcRigHistory, GcCameraLoan, gc_camera_identity, gc_camera_history, gc_camera_update, gc_camera_clear, gc_camera_borrow, gc_camera_live, gc_camera_read
+from "simread.lsrk" import GcRenderClock, GcRenderRead, GcSimLoan, GcRenderPage, GcPoseSample, gc_simread_new, gc_simread_stage, gc_simread_append, gc_simread_put, gc_simread_begin, gc_simread_live, gc_simread_clock, gc_simread_prior, gc_simread_finish, gc_simread_pose
+from "look_buffer.lsrk" import GcLookBuffer, GcLookPool, gc_buffer_new
+from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_empty, gc_box_fill, gc_box_life, gc_box_clear
+from "typed.lsrk" import GcTypedLook
+from "change.lsrk" import GcRenderLookRow, GcChangeEntry, GcChangeBatch, GcChangeLoan, GcLookNotice, gc_change_begin, gc_change_push, gc_change_seal, gc_change_at, gc_change_notice, gc_change_value, gc_change_search
+
+// A producer borrows one view. It fails after observing the event,
+// then retries the same publication and retains one owned lookup key.
+pub fn test_gc_render_retry() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var pool=gc_payload_pool(4)
+	var owner=gc_owner_empty()
+	if not gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: owner, namespace: 1, index: 4, value: b"item"): return false
+	var retained=gc_owner_empty()
+	var buffers=gc_buffer_new(2)
+	var values: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcRenderLookRow]=arena_new(0)
+	var entries: Arena[GcChangeEntry]=arena_new(0)
+	var box=gc_box_empty(91)
+	if not gc_box_fill(edit pool: buffers, edit rows: values, edit box:, value: 17): return false
+	let row=GcRenderLookRow(owner:, born: 1, changed: 5, current: box, before: gc_box_empty(91))
+	if not slots.push(row): return false
+
+	let clock=GcRenderClock(lifetime: 9, revision: 3, tick: 2, serial: 2, reset: 0, generation: 1, view: 7, overlay: 5, cleared: 0, presented: true)
+	var source=gc_simread_new(19)
+	if not gc_simread_stage(edit source:, clock:, width: 64): return false
+	var pages: Arena[GcRenderPage]=arena_new(0)
+	var poses: Arena[GcPoseSample]=arena_new(0)
+	if not gc_simread_append(edit source:, edit pages:, edit poses:, number: 2, floor: 0): return false
+	var camera=gc_camera_identity()
+	camera.x=0x80000000
+	var history=gc_camera_history(view: clock.view, lifetime: clock.lifetime, generation: clock.generation)
+	if not gc_camera_update(edit history:, frame: camera, tick: clock.tick, cut: false, moving: true): return false
+	let view=gc_camera_borrow(history:)
+	let sample=GcPoseSample(mark: clock.revision, present: true, x: camera.x, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: camera.qw, sx: camera.sx, sy: camera.sy, sz: camera.sz)
+	if not gc_simread_put(source:, edit poses:, page: 0, row: 4, value: sample): return false
+	var pose: FixedArray[u32, 10]=fixed_new()
+	let key=gc_owner_key(edit cells:, owner:, view: true, id: clock.view)
+	if key.tag!=2 or key.token==0: return false
+	for pass in 0..<2:
+		let loan=gc_simread_begin(edit source:)
+		if gc_simread_prior(source:, loan:).lifetime!=0: return false
+		let now=gc_simread_clock(source:, loan:)
+		if now.generation!=view.generation or now.view!=view.view or now.lifetime!=view.lifetime: return false
+		var frame=gc_camera_identity()
+		if not gc_camera_read(history:, loan: view, before: false, edit result: frame): return false
+		if not gc_simread_pose(source:, loan:, edit poses:, page: 0, row: 4, edit dst: pose.as_mut_slice()): return false
+		if pose[0]!=frame.x or frame.x!=0x80000000: return false
+		var batch=gc_change_begin(source:, loan:, view: true, restart: 0, tick: 0)
+		if not batch.whole or batch.serial!=5: return false
+		if not gc_change_push(source:, edit batch:, edit entries:, edit cells:, row:, slot: 0, kind: 1): return false
+		if not gc_change_seal(source:, edit batch:): return false
+		let event=gc_change_at(batch:, index: 0)
+		let notice=gc_change_notice(source:, batch:, change: event, edit entries:, edit cells:)
+		if notice.kind!=1 or notice.look!=91 or not gc_owner_equal(edit cells:, left: notice.owner, right: owner): return false
+		let direct=gc_change_value(source:, batch:, change: event, edit entries:, edit cells:, edit slots:, edit values:, wanted: notice.look)
+		let searched=gc_change_search(source:, batch:, owner: notice.owner, wanted: notice.look, edit cells:, edit slots:, edit values:)
+		if direct.status!=1 or direct.value!=17 or searched.status!=1 or direct.value!=searched.value: return false
+		if pass==1:
+			if not gc_owner_clone(edit cells:, source: notice.owner, edit dst: retained): return false
+		if not gc_simread_finish(edit source:, loan:, success: pass==1): return false
+		if gc_change_notice(source:, batch:, change: event, edit entries:, edit cells:).kind!=0: return false
+		if gc_simread_live(source:, loan:): return false
+	if source.committed.overlay!=5 or source.committed.serial!=2: return false
+	if not gc_camera_clear(edit history:) or gc_camera_live(history:, loan: view): return false
+	if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner:): return false
+	let after=gc_owner_key(edit cells:, owner: retained, view: true, id: clock.view)
+	if after.token!=key.token or after.scope!=key.scope or after.id!=7: return false
+	if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner: retained): return false
+	if gc_owner_live(edit cells:, owner: row.owner): return false
+	var life=gc_box_life(0)
+	var trace: Arena[u64]=arena_new(0)
+	return gc_box_clear(edit life:, edit pool: buffers, edit rows: values, edit box:, edit trace:)==1

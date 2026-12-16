@@ -1,0 +1,140 @@
+// Wide export protocol. The host lends windows of a str and stores the
+// private normalized stream, spans and output. No character interpretation
+// crosses the host boundary. Keep two lookahead bytes for CRLF and //!.
+// State is [consumed, produced, replaced]. Destination holds len+1 bytes.
+@export_abi
+pub fn aim_normalize(edit state: Slice[u64], src: Slice[u8], more: bool, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if state.len!=3 or dst.len<=src.len or (more and src.len<3): return false
+	var i: u32=0
+	var j: u32=0
+	while i<src.len:
+		if more and src.len-i<3: break
+		if state[2]==0 and src.len-i>=3 and src.eq_at(i,b"//!"):
+			dst[j]=47
+			dst[j+1]=47
+			j+=2
+			i+=3
+			state[2]=1
+			continue
+		let c=src[i]
+		i+=1
+		if c==13 and i<src.len and src[i]==10: continue
+		if c==10: state[2]=0
+		dst[j]=c
+		j+=1
+	if not more and i!=0 and src[i-1]!=10:
+		dst[j]=10
+		j+=1
+	state[0]=as_u64(i)
+	state[1]=as_u64(j)
+	return true
+
+// Cursor, line start, anchor+1, name start and end, prefix, hash,
+// unpublished start, candidate id, compared bytes. The remaining six
+// words describe a publication or diagnostic. Scan one declaration at
+// a time. 0 requests a refill, 1 a comparison, 2 a decision, 3 EOF.
+@export_abi
+pub fn aim_scan(edit s: Slice[u64], text: Slice[u8], more: bool, heads: Slice[u64]) -> u32:
+	facets fuel
+	let decl=b"pub unsafe extern \"C\" fn "
+	let anchor=b"#[no_mangle]\n"
+	let width=decl.len+6
+	if s.len!=16 or heads.len==0 or (more and text.len<width): return 4
+	var i: u32=0
+	while i<text.len:
+		if s[0]==s[1]:
+			let left=text.len-i
+			if more and left<width: return 0
+			if left>=decl.len and text.eq_at(i,decl):
+				i+=decl.len
+				s[0]+=as_u64(decl.len)
+				s[3]=s[0]
+				s[4]=0
+				s[5]=0
+				if left>=width and text.eq_at(i,b"exact_"): s[5]=1
+				s[6]=2166136261
+				continue
+			s[2]=0
+			if left>=anchor.len and text.eq_at(i,anchor): s[2]=s[0]+1
+		let c=text[i]
+		if s[3]!=0 and s[4]==0:
+			if c==40 or c==10:
+				s[4]=s[0]
+			else:
+				s[6]=as_u64((as_u32(s[6])^as_u32(c))*%16777619)
+		s[0]+=1
+		i+=1
+		if c!=10: continue
+		if s[3]!=0:
+			s[8]=heads[as_u32(s[6])%heads.len]
+			s[9]=0
+			if s[8]!=0: return 1
+			return 2
+		s[1]=s[0]
+	if more: return 0
+	return 3
+
+// A candidate row contains [start,end,next]. Even an individual name
+// can be larger than a slice. Advance only over equal windows.
+@export_abi
+pub fn aim_candidate(edit s: Slice[u64], row: Slice[u64], a, b: Slice[u8]) -> u32:
+	facets fuel
+	if s.len!=16 or row.len!=3: return 4
+	let count=s[4]-s[3]
+	if row[1]-row[0]==count and a.len==b.len and a.eq_at(0,b):
+		s[9]+=as_u64(a.len)
+		if s[9]==count: return 5
+		return 1
+	s[8]=row[2]
+	s[9]=0
+	if s[8]!=0: return 1
+	return 2
+
+fn aim_parts(edit s: Slice[u64], edit dst: Slice[u8], head, tail: Slice[u8], start, end: u64) -> u32:
+	facets fuel
+	s[12]=aim_emit(edit dst:,pos: 0,bytes: head)
+	s[13]=start
+	s[14]=end
+	s[15]=aim_emit(edit dst:,pos: s[12],bytes: tail)
+	return 6
+
+// Return 6 for a diagnostic, 7 to append and remember a new span,
+// 8 to commit the final output. Rust copies only the specified spans.
+@export_abi
+pub fn aim_finish_export(edit s: Slice[u64], op: u32, id: u64, edit heads: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if s.len!=16 or heads.len==0 or dst.len<96: return 4
+	if op==3:
+		if s[7]==0:
+			return aim_parts(edit s:,edit dst:,head: b"the image consumer has no exports; restore its implementation",tail: b"",start: 0,end: 0)
+		s[10]=s[7]
+		s[11]=s[0]
+		return 8
+	let start=s[3]
+	let end=s[4]
+	if op==5:
+		return aim_parts(edit s:,edit dst:,head: b"duplicate image export ",tail: b"; declare it once",start:,end:)
+	if op!=2: return 4
+	if s[2]==0:
+		return aim_parts(edit s:,edit dst:,head: b"image export ",tail: b" has no native export anchor; restore #[no_mangle]",start:,end:)
+	if s[5]==0:
+		return aim_parts(edit s:,edit dst:,head: b"image export lacks the exact_ prefix",tail: b"",start: 0,end: 0)
+	let bucket=as_u32(s[6])%heads.len
+	s[8]=heads[bucket]
+	heads[bucket]=id
+	s[10]=s[7]
+	s[11]=s[2]-1
+	let code=aim_parts(edit s:,edit dst:,head: b"#[export_name = \"exact_images_",tail: b"\"]\n",start: start+6,end:)
+	s[9]=start
+	s[7]=s[1]
+	s[1]=s[0]
+	s[2]=0
+	s[3]=0
+	return code+1
+
+@export_abi
+pub fn aim_wide_slots(bytes: u64) -> u32:
+	let count=bytes/128
+	if count>=4294967295: return 4294967295
+	return as_u32(count)+1

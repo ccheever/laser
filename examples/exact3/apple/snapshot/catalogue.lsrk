@@ -1,0 +1,84 @@
+// Four words per raw table: ordinal, BY_NODE, exclusive key end,
+// exclusive spelling end. Rows<R> supplies sorted u64 keys per table.
+// Membership is computed from those keys, including zero and u32::MAX.
+fn apple_side_found(keys: Slice[u64], node: u32) -> bool:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=keys.len
+	for step in 0..<keys.len:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		let key=keys[mid]
+		if key==as_u64(node): return true
+		if key<as_u64(node):
+			lo=mid+1
+		else:
+			hi=mid
+	return false
+
+@export_abi
+pub fn apple_snapshot_tables(cols: Slice[u32], keys: Slice[u64], node: u32, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if cols.len%4!=0: return -1
+	var at: u32=0
+	var used: u32=0
+	for i in 0..<cols.len/4:
+		let j=i*4
+		let end=cols[j+2]
+		if end<at or end>keys.len: return -1
+		if cols[j+1]!=0 and apple_side_found(keys: keys.tail(at).take(end-at), node:):
+			if used>=dst.len: return -1
+			dst[used]=cols[j]
+			used+=1
+		at=end
+	if at!=keys.len: return -1
+	return as_i64(used)
+
+// UIKit raises from the committed scene catalogue. PaintOrder is the
+// only conditional raise. An isolated level-zero row still needs a view.
+fn apple_side_raise(name: Slice[u8], rank: i64, isolated: u32) -> u32:
+	if name.len==10 and name.eq_at(0,b"PaintOrder"):
+		if rank!=1 or isolated!=0: return 2
+		return 0
+	if name.len==9 and name.eq_at(0,b"BoxShadow"): return 1
+	if name.len==5 and name.eq_at(0,b"Paint"): return 2
+	if name.len==8 and name.eq_at(0,b"ClipRect"): return 2
+	if name.len==6 and name.eq_at(0,b"Dialog"): return 2
+	if name.len==6 and name.eq_at(0,b"Effect"): return 2
+	if name.len==4 and name.eq_at(0,b"Href"): return 2
+	if name.len==7 and name.eq_at(0,b"Gesture"): return 2
+	if name.len==7 and name.eq_at(0,b"Reorder"): return 2
+	if name.len==7 and name.eq_at(0,b"Covered"): return 2
+	if name.len==8 and name.eq_at(0,b"Material"): return 2
+	if name.len==6 and name.eq_at(0,b"TabBar"): return 2
+	if name.len==15 and name.eq_at(0,b"TabBarAccessory"): return 2
+	if name.len==9 and name.eq_at(0,b"Transform"): return 2
+	if name.len==11 and name.eq_at(0,b"ColourScope"): return 2
+	if name.len==9 and name.eq_at(0,b"DragOffer"): return 2
+	if name.len==10 and name.eq_at(0,b"DropTarget"): return 2
+	if name.len==13 and name.eq_at(0,b"PressFeedback"): return 2
+	if name.len==12 and name.eq_at(0,b"KeyframeAnim"): return 2
+	if name.len==14 and name.eq_at(0,b"LinearGradient"): return 2
+	if name.len==13 and name.eq_at(0,b"TextSelection"): return 2
+	return 0
+
+@export_abi
+pub fn apple_snapshot_uikit(cols: Slice[u32], keys: Slice[u64], names: Slice[u8], node, kind, canvas_kind, flags: u32, rank: i64, isolated: u32) -> u32:
+	facets fuel
+	if cols.len%4!=0: return 4294967295
+	let core=apple_snapshot_ordinal(value: kind, canvas_kind:)
+	var tier=scene_tier(host: 0, kind: core, flags:, paint: false, clip: false, rank: 1, isolated: 0)
+	var at: u32=0
+	var start: u32=0
+	for i in 0..<cols.len/4:
+		let j=4*i
+		let end=cols[j+2]
+		let stop=cols[j+3]
+		if end<at or end>keys.len or stop<start or stop>names.len: return 4294967295
+		if apple_side_found(keys: keys.tail(at).take(end-at), node:):
+			let raise=apple_side_raise(name: names.tail(start).take(stop-start), rank:, isolated:)
+			if raise>tier: tier=raise
+		at=end
+		start=stop
+	if at!=keys.len or start!=names.len: return 4294967295
+	return tier

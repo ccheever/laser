@@ -1,0 +1,35 @@
+// Lend class attributes first, then original attributes. A failed class
+// lookup has no snapshot even when an own row writes a family. The high
+// word is 0 unavailable, 1 element only, 2 also an enclosing family.
+@export_abi
+pub fn cl_theme_scan_fonts(known, children: bool, declared: u32, names: Slice[u8], ends: Slice[u32], edit selected, edit info: Slice[u32]) -> u64:
+  if info.len<3 or declared==CL_NONE: return 0xffffffffffffffff
+  if not known: return 0
+  var start: u32=0
+  var count: u32=0
+  var kind: u64=1
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>names.len: return 0xffffffffffffffff
+    let name=names.tail(start).take(end-start)
+    start=end
+    if not cl_text(name): return 0xffffffffffffffff
+    if not cl_rows_fonts_of(name): continue
+    if count>=selected.len: return 0xffffffffffffffff
+    selected[count]=i
+    count+=1
+    if cl_same(a: name,b: b"font-family"): kind=2
+  if start!=names.len: return 0xffffffffffffffff
+  let frame=ClFonts(attrs: 0,children: as_u8(as_u32(children)),declared:)
+  info[0]=frame.attrs
+  info[1]=as_u32(frame.children)
+  info[2]=frame.declared
+  return (kind<<32)|as_u64(count)
+
+// An element with an unknown class still contributes non-font rows.
+@export_abi
+pub fn cl_theme_scan_font_row(name: Slice[u8], available: bool) -> u32:
+  if not cl_text(name): return CL_NONE
+  if not cl_rows_font_row(name): return 0
+  if not available: return 2
+  return 1

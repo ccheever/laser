@@ -1,0 +1,66 @@
+pub fn ks_typeface_key(text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if not num_utf8(text): return 0xffffffffffffffff
+	var span: FixedArray[u32,3]=fixed_new()
+	var at: u32=0
+	var n: u64=0
+	while true:
+		let part=text.tail(at)
+		let kind=ks_len_member(s: part,edit dst: span.as_mut_slice())
+		var start=dst.len
+		if n<as_u64(dst.len): start=as_u32(n)
+		if kind==2:
+			n+=ks_len_key(s: b"system-ui",family: false,comma: at!=0,edit dst: dst.tail_mut(start))
+		else:
+			let name=part.take(span[2]).tail(span[1])
+			n+=ks_len_key(s: name,family: kind==0,comma: at!=0,edit dst: dst.tail_mut(start))
+		if span[0]==part.len: return n
+		at+=span[0]+1
+	return n
+
+// Each row is the exclusive end of its canonical key and a u16 stack id.
+// Publish a row only after the bytes fit. The next call can reuse the tail.
+pub fn ks_typeface_stack_add(count,id: u32,text: Slice[u8],edit rows: Slice[u32],edit keys: Slice[u8]) -> bool:
+	facets fuel
+	if count>=rows.len/2 or id>65535: return false
+	var start: u32=0
+	if count!=0: start=rows[2*count-2]
+	if start>keys.len: return false
+	let n=ks_typeface_key(text:,edit dst: keys.tail_mut(start))
+	if n>as_u64(keys.len-start): return false
+	rows[2*count]=start+as_u32(n)
+	rows[2*count+1]=id
+	return true
+
+pub fn ks_typeface_stack_lookup(rows: Slice[u32],keys,key: Slice[u8]) -> u32:
+	if (rows.len&1)!=0: return SC_NONE
+	var start: u32=0
+	for j in 0..<rows.len/2:
+		let end=rows[2*j]
+		let id=rows[2*j+1]
+		if end<start or end>keys.len or id>65535: return SC_NONE
+		if end-start==key.len and keys.eq_at(start,key): return id
+		start=end
+	return SC_NONE
+
+// Kind 5 binds the optional family of a type. Kind 6 binds an entire
+// family value. Other theme values retain the original whitespace.
+// Return the needed capacity, -1 on absence and -2 for short key scratch.
+pub fn ks_typeface_entry(kind: u32,value: Slice[u8],rows: Slice[u32],keys: Slice[u8],edit scratch: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if kind>6 or not num_utf8(value): return -1
+	if kind<5: return as_i64(num_bytes(edit dst:,pos: 0,s: value))
+	let t=sc_trim(value)
+	var first=t.a
+	if kind==5:
+		var parts: FixedArray[u32,10]=fixed_new()
+		if not ks_len_parts(s: value,edit dst: parts.as_mut_slice()): return -1
+		if parts[8]==SC_NONE: return as_i64(num_bytes(edit dst:,pos: 0,s: value.take(t.b).tail(t.a)))
+		first=parts[8]
+	let n=ks_typeface_key(text: value.take(t.b).tail(first),edit dst: scratch)
+	if n>as_u64(scratch.len): return -2
+	let id=ks_typeface_stack_lookup(rows:,keys:,key: scratch.take(as_u32(n)))
+	if id==SC_NONE: return -1
+	let p=num_bytes(edit dst:,pos: 0,s: value.take(first).tail(t.a))
+	let q=num_byte(edit dst:,pos: p,c: 35)
+	return as_i64(num_unsigned(edit dst:,pos: q,v: as_u64(id)))

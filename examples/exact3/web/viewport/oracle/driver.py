@@ -52,7 +52,7 @@ def native(work,run,rows):
         src.write_text(f'const MARK:Option<u32>={mark};const REPLACE:bool={replace};\n'+body)
         run('rustc','--edition=2021',src,'-L',work,'-lstatic=viewport','-o',binary)
     build(exe)
-    count,parts=map(int,run(exe).split())
+    count,parts,capacities,segmented=map(int,run(exe).split())
     assert count==len(entries)+1 and parts==len(wide)
     changes=[]
     for op in entries+[2**32-1]:
@@ -65,4 +65,4 @@ def native(work,run,rows):
         run(mutant,reject=message)
         changes.append('field' if op==2**32-1 else op)
     src.write_text('const MARK:Option<u32>=None;const REPLACE:bool=false;\n'+body)
-    return dict(checked=count,early_success_refused=len(changes),rust_answer_refused=changes,segmented=parts)
+    return dict(checked=count,early_success_refused=len(changes),rust_answer_refused=changes,segmented=parts,capacity_trials=capacities,capacity_fallbacks=segmented)

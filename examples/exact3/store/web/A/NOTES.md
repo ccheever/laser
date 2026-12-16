@@ -31,3 +31,12 @@ for the lifetime of a Wide. No other owner retains these loans.
 The three reproductions under A/repro are intentionally outside the
 join. The per-entry probes, overflow comparisons and mutation records
 run in the group check.
+
+Use the installed A writer projection for layout_slot_bytes. The shared
+layout_loan prefix still has 27 words plus five per file. For a write,
+append one u64 from layout.list.root.is_some() as write_layout_loan
+does in A/oracle/adapter/write_layout.rs. The presence word is required
+to distinguish a root in file zero from no root. The shared reader
+projection stays unchanged. Its format cannot contain a file-zero list
+root. A's adapt_native installs this conversion in the scratch adapter.
+No change to the shared K types or on-disk bytes is needed.

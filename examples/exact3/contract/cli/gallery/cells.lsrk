@@ -1,0 +1,59 @@
+// Input rows are [property ID, option count, value IDs...]. IDs refer to
+// immutable interned text. Equal names share one ID even across rows.
+fn cli_cell_row(data: Slice[u32], varied: u32, choice: u32, edit dst: Slice[u32], edit pos: u32) -> unit:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<data.len:
+		let n=data[i+1]
+		if n!=0:
+			let key=data[i]
+			dst[pos]=key
+			var value=data[i+2]
+			if key==varied: value=choice
+			dst[pos+1]=value
+			pos+=2
+		i+=2+n
+	return
+
+pub fn cli_cells_capacity(words: u64, available: u32) -> i64:
+	if words>4294967295: return -3
+	if words>as_u64(available): return -1
+	return 0
+
+// One width word then row-major pairs. Width zero denotes one empty row.
+// Check every extent and reserve the entire publication before writing.
+@export_abi
+pub fn cli_cells(data: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var i: u32=0
+	var width: u32=0
+	var rows: u64=1
+	while i<data.len:
+		if data.len-i<2: return -2
+		let n=data[i+1]
+		i+=2
+		if n>data.len-i: return -2
+		if n!=0:
+			width+=1
+			rows+=as_u64(n-1)
+		i+=n
+	let words=1+2*as_u64(width)*rows
+	let status=cli_cells_capacity(words:, available: dst.len)
+	if status!=0: return status
+	dst[0]=width
+	var pos: u32=1
+	i=0
+	while i<data.len:
+		let n=data[i+1]
+		if n!=0:
+			dst[pos]=data[i]
+			dst[pos+1]=data[i+2]
+			pos+=2
+		i+=2+n
+	i=0
+	while i<data.len:
+		let n=data[i+1]
+		for j in 1..<n:
+			cli_cell_row(data:, varied: data[i], choice: data[i+2+j], edit dst:, edit pos:)
+		i+=2+n
+	return as_i64(pos)

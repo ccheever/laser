@@ -1,0 +1,32 @@
+file	line	class	was	became	result	seconds	source
+schema.lsrk	6	3	0	1	refused	1	var pos: u32=0
+schema.lsrk	7	1	<	<=	refused	1	for i in 0..<sc_len(colors):
+schema.lsrk	8	3	0	1	refused	2	let name=sc_child(p: sc_child(p: colors,i:),i: 0)
+schema.lsrk	9	2	+	-	refused	3	let size=sc_len(name)+5
+schema.lsrk	9	3	5	6	refused	2	let size=sc_len(name)+5
+schema.lsrk	9	3	5	4	refused	1	let size=sc_len(name)+5
+schema.lsrk	10	1	size>dst.len-pos	true	refused	2	if size>dst.len-pos: return -1
+schema.lsrk	10	1	size>dst.len-pos	false	refused	3	if size>dst.len-pos: return -1
+schema.lsrk	10	1	>	>=	refused	3	if size>dst.len-pos: return -1
+schema.lsrk	10	2	-	+	refused	1	if size>dst.len-pos: return -1
+schema.lsrk	10	2	-	+	refused	3	if size>dst.len-pos: return -1
+schema.lsrk	10	3	1	0	refused	3	if size>dst.len-pos: return -1
+schema.lsrk	10	3	1	2	refused	1	if size>dst.len-pos: return -1
+schema.lsrk	11	2	+	-	refused	3	let c=SC_ROM[name+5]
+schema.lsrk	11	3	5	4	refused	1	let c=SC_ROM[name+5]
+schema.lsrk	11	3	5	6	refused	1	let c=SC_ROM[name+5]
+schema.lsrk	12	3	0	1	refused	2	dst[pos]=0
+schema.lsrk	13	1	c>=65 and c<=90	true	refused	2	if c>=65 and c<=90: dst[pos]=1
+schema.lsrk	13	1	c>=65 and c<=90	false	refused	3	if c>=65 and c<=90: dst[pos]=1
+schema.lsrk	13	1	and	or	refused	3	if c>=65 and c<=90: dst[pos]=1
+schema.lsrk	13	1	<=	<	SURVIVED	18	if c>=65 and c<=90: dst[pos]=1
+schema.lsrk	13	1	>=	>	refused	3	if c>=65 and c<=90: dst[pos]=1
+schema.lsrk	13	3	65	64	SURVIVED	17	if c>=65 and c<=90: dst[pos]=1
+schema.lsrk	13	3	1	0	refused	3	if c>=65 and c<=90: dst[pos]=1
+schema.lsrk	13	3	1	2	refused	2	if c>=65 and c<=90: dst[pos]=1
+schema.lsrk	13	3	90	91	SURVIVED	11	if c>=65 and c<=90: dst[pos]=1
+schema.lsrk	13	3	90	89	SURVIVED	14	if c>=65 and c<=90: dst[pos]=1
+schema.lsrk	13	3	65	66	refused	1	if c>=65 and c<=90: dst[pos]=1
+schema.lsrk	14	1	<	<=	refused	1	for j in 1..<size: dst[pos+j]=SC_ROM[name+j]
+schema.lsrk	14	2	+	-	refused	4	for j in 1..<size: dst[pos+j]=SC_ROM[name+j]
+schema.lsrk	14	2	+	-	refused	2	for j in 1..<size: dst[pos+j]=SC_ROM[name+j]

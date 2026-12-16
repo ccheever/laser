@@ -209,3 +209,67 @@ time was 13.42 ms for optimized Rust and 41.00 ms for the K binding.
 Peak RSS was 1,982,464 and 1,998,848 bytes respectively. Both sides
 produced checksum 441208041170000. This small parser measurement does
 not predict the cost of a device launch.
+
+## Published simulator records
+
+The standalone build resolves the lead's modules from ../shared and
+stages their original bytes next to types.lsrk. The lead's combined
+join can instead resolve the shared/ prefix directly. No shared type
+was redeclared. The simulator uses a private generation per isolated
+loan, with no cross-session handle exchange. The six-word session
+retains the owned flag and live ID across failed cleanup. The 27-word
+wait buffer appends the command to the existing child wait. The stream
+transfers the receiver even on failed wait. A directory of leases keeps
+the original raw slices for foreign Value conversion and uses K's
+canonical rendering for the CLI.
+
+The first sweep left six faults. Tests now exercise claim cancellation,
+short jobs, directory entry, invalid span order versus an empty JSON
+file, and a missing pin. The unpublished inventory path now produces
+only a syntax diagnostic. All 40 sampled mutations in these five K
+files were refused on rerun. The 672 replays passed on the three arms
+and Wasm. The linked probe refused a missing K call and a replaced
+answer separately for each of 71 entries. The focused Rust suites
+passed 9, 25 and 13 tests respectively, with 24 simulator cases ignored.
+Rust retains OS effects and some exceptional control flow as detailed
+in NOTES.md. No promotion follows from the focused checks.
+
+## Published interactive records
+
+The human inventory, booted inventory and pin checks use the same
+AtDeviceInventory publication contract. The original byte spelling
+survives until the consumer finishes. An invalid observation goes to
+the devices diagnostic formatter. Each native ranking builds an empty
+candidate index and keeps permanent ranges for all five strings. The
+typed span window is reusable because only the byte cursor and those
+ranges are needed after each append. The public choice still refers
+to the original input ordinal. Successful probe indices in the private
+job feed one ordered installation map per bundle at completion. Pool
+files use the same shared ordered name implementation. Its linear
+insertion search and the candidate insertion sort both warrant
+measurement on large inputs.
+
+The first three-file sample missed minor-version precedence, a missing
+required field, a non-string device type, a short diagnostic, the
+storage error from the pool parser and the successful Simulator.app
+branch. The revised tests catch these cases, including an injected
+storage error so the run need not exhaust memory. The second sample
+refused all 24 mutations. The unchanged 15 implementation and fixture
+files keep their earlier sample identities. The audit result includes
+the complete compiler, source, test and runner hashes for each sweep.
+
+The original lease trace could replay a first output into a different
+length buffer when the PID changed digit count. The probe failed at
+at_simulator_value on this run. The trace now checks an additional
+fixed lease before exercising the original record, conflicting claim
+and directory read. Only the first call per entry is replaced. This
+keeps the changing PID out of the recorded buffer sizes while preserving
+the public command sequence and the checks on the changing record.
+
+The lead's flattened source builder selects only parts of the base
+JSON and number modules when invoked with devices alone. That subset
+lacked base_accept, base_quote, base_integer and numeric types. In the
+published order world supplies the complete modules. The actual
+14-group graph with 503 inputs built in scratch with 16,737 approved
+and 9,567 residual Lean sites. The standalone devices build stages
+all seven original base files without that projection.

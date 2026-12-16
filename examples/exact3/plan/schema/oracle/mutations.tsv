@@ -1,18 +1,18 @@
 file	line	class	was	became	result	seconds	source
 codec.lsrk	7	1	base_compare(a: text, b: b"u32")==0	false	refused	2	if base_compare(a: text, b: b"u32")==0: return 3
-codec.lsrk	8	1	base_compare(a: text, b: b"f64")==0	false	refused	3	if base_compare(a: text, b: b"f64")==0: return 4
+codec.lsrk	8	1	base_compare(a: text, b: b"f64")==0	false	refused	2	if base_compare(a: text, b: b"f64")==0: return 4
 codec.lsrk	9	1	==	!=	refused	2	if base_compare(a: text, b: b"str")==0: return 5
 codec.lsrk	10	1	>=	>	refused	2	if text.len>=5 and base_compare(a: text.take(5), b: b"enum:")==0: return 6
 codec.lsrk	10	1	==	!=	refused	2	if text.len>=5 and base_compare(a: text.take(5), b: b"enum:")==0: return 6
 codec.lsrk	10	1	text.len>=5 and base_compare(a: text.take(5), b: b"enum:")==0	true	refused	2	if text.len>=5 and base_compare(a: text.take(5), b: b"enum:")==0: return 6
-codec.lsrk	11	1	text.len>=4 and base_compare(a: text.take(4), b: b"idx:")==0	false	refused	3	if text.len>=4 and base_compare(a: text.take(4), b: b"idx:")==0: return 7
+codec.lsrk	11	1	text.len>=4 and base_compare(a: text.take(4), b: b"idx:")==0	false	refused	2	if text.len>=4 and base_compare(a: text.take(4), b: b"idx:")==0: return 7
 codec.lsrk	13	1	>=	>	refused	2	if text.len>=6 and base_compare(a: text.take(6), b: b"range:")==0: return 9
-codec.lsrk	13	1	text.len>=6 and base_compare(a: text.take(6), b: b"range:")==0	false	refused	4	if text.len>=6 and base_compare(a: text.take(6), b: b"range:")==0: return 9
-codec.lsrk	14	1	==	!=	refused	2	if base_compare(a: text, b: b"code")==0: return 10
+codec.lsrk	13	1	text.len>=6 and base_compare(a: text.take(6), b: b"range:")==0	false	refused	2	if text.len>=6 and base_compare(a: text.take(6), b: b"range:")==0: return 9
+codec.lsrk	14	1	==	!=	refused	3	if base_compare(a: text, b: b"code")==0: return 10
 codec.lsrk	14	1	base_compare(a: text, b: b"code")==0	true	refused	2	if base_compare(a: text, b: b"code")==0: return 10
-codec.lsrk	15	1	==	!=	refused	2	if base_compare(a: text, b: b"bytes")==0: return 11
+codec.lsrk	15	1	==	!=	refused	3	if base_compare(a: text, b: b"bytes")==0: return 11
 codec.lsrk	17	1	base_compare(a: text, b: b"i32")==0	true	refused	2	if base_compare(a: text, b: b"i32")==0: return 13
-codec.lsrk	17	1	base_compare(a: text, b: b"i32")==0	false	refused	3	if base_compare(a: text, b: b"i32")==0: return 13
+codec.lsrk	17	1	base_compare(a: text, b: b"i32")==0	false	refused	2	if base_compare(a: text, b: b"i32")==0: return 13
 codec.lsrk	18	1	base_compare(a: text, b: b"string")==0	false	refused	2	if base_compare(a: text, b: b"string")==0: return 14
 codec.lsrk	24	1	tag==1 or tag==6 or tag==12	false	refused	2	if tag==1 or tag==6 or tag==12: return 1
 codec.lsrk	24	1	==	!=	refused	2	if tag==1 or tag==6 or tag==12: return 1
@@ -21,593 +21,144 @@ codec.lsrk	25	1	tag==2	true	refused	2	if tag==2: return 2
 codec.lsrk	26	1	tag==4 or (tag>=9 and tag<=11)	false	refused	2	if tag==4 or (tag>=9 and tag<=11): return 8
 codec.lsrk	26	1	tag==4 or (tag>=9 and tag<=11)	true	refused	2	if tag==4 or (tag>=9 and tag<=11): return 8
 codec.lsrk	27	1	>=	>	refused	2	if tag==0 or tag>=14: return 0
-codec.lsrk	27	1	tag==0 or tag>=14	false	refused	1	if tag==0 or tag>=14: return 0
-codec.lsrk	32	1	>=	>	refused	6	if p>=s.len or s[p]!=34: return 0
+codec.lsrk	27	1	tag==0 or tag>=14	false	refused	3	if tag==0 or tag>=14: return 0
+codec.lsrk	32	1	>=	>	refused	3	if p>=s.len or s[p]!=34: return 0
 codec.lsrk	39	1	s[i]==58	false	refused	2	if s[i]==58: return i+1
-codec.lsrk	39	1	==	!=	refused	3	if s[i]==58: return i+1
+codec.lsrk	39	1	==	!=	refused	2	if s[i]==58: return i+1
 codec.lsrk	46	1	or	and	refused	2	if p==s.len or s[p]==34: return p
 codec.lsrk	46	1	==	!=	refused	2	if p==s.len or s[p]==34: return p
-codec.lsrk	51	1	and	or	refused	2	if arr>=s.len or (s[arr]!=91 and s[arr]!=123): return 4294967295
-codec.lsrk	51	1	arr>=s.len or (s[arr]!=91 and s[arr]!=123)	false	refused	2	if arr>=s.len or (s[arr]!=91 and s[arr]!=123): return 4294967295
+codec.lsrk	51	1	and	or	refused	3	if arr>=s.len or (s[arr]!=91 and s[arr]!=123): return 4294967295
+codec.lsrk	51	1	arr>=s.len or (s[arr]!=91 and s[arr]!=123)	false	refused	3	if arr>=s.len or (s[arr]!=91 and s[arr]!=123): return 4294967295
 codec.lsrk	51	1	!=	==	refused	2	if arr>=s.len or (s[arr]!=91 and s[arr]!=123): return 4294967295
 codec.lsrk	51	1	!=	==	refused	2	if arr>=s.len or (s[arr]!=91 and s[arr]!=123): return 4294967295
-codec.lsrk	56	1	s[p]==123	true	refused	3	if s[p]==123: key=plan_schema_get(s:, ends:, obj: p, key: b"name")
+codec.lsrk	56	1	s[p]==123	true	refused	2	if s[p]==123: key=plan_schema_get(s:, ends:, obj: p, key: b"name")
 codec.lsrk	56	1	==	!=	refused	2	if s[p]==123: key=plan_schema_get(s:, ends:, obj: p, key: b"name")
 codec.lsrk	57	1	and	or	refused	2	if key<s.len and s[key]==34 and base_compare(a: s.tail(key+1).take(ends[key]-key-2), b: name)==0: return i
 codec.lsrk	57	1	<	<=	refused	2	if key<s.len and s[key]==34 and base_compare(a: s.tail(key+1).take(ends[key]-key-2), b: name)==0: return i
 codec.lsrk	57	1	==	!=	refused	2	if key<s.len and s[key]==34 and base_compare(a: s.tail(key+1).take(ends[key]-key-2), b: name)==0: return i
 codec.lsrk	57	1	==	!=	refused	3	if key<s.len and s[key]==34 and base_compare(a: s.tail(key+1).take(ends[key]-key-2), b: name)==0: return i
-codec.lsrk	58	1	s[arr]==123	false	refused	1	if s[arr]==123: p=ends[p]+1
+codec.lsrk	58	1	s[arr]==123	false	refused	2	if s[arr]==123: p=ends[p]+1
 codec.lsrk	58	1	s[arr]==123	true	refused	2	if s[arr]==123: p=ends[p]+1
 constants.lsrk	4	1	not n.ok	false	refused	2	if not n.ok: return false
-constants.lsrk	5	1	not plan_schema_put(edit dst:, edit w:, text: b"const PLAN_MAGIC: Slice[u8]=b\x22EXPL\x22\x0aconst PLAN_FORMAT_VERSION: u32=7\x0aconst PLAN_FORMAT_DIGEST: u64=")	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"const PLAN_MAGIC: Slice[u8]=b\x22EXPL\x22\x0aconst PLAN_FORMAT_VERSION: u32=7\x0aconst PLAN_FORMAT_DIGEST: u64="): return false
+constants.lsrk	5	1	not plan_schema_put(edit dst:, edit w:, text: b"const PLAN_MAGIC: Slice[u8]=b\x22EXPL\x22\x0aconst PLAN_FORMAT_VERSION: u32=7\x0aconst PLAN_FORMAT_DIGEST: u64=")	true	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"const PLAN_MAGIC: Slice[u8]=b\x22EXPL\x22\x0aconst PLAN_FORMAT_VERSION: u32=7\x0aconst PLAN_FORMAT_DIGEST: u64="): return false
 constants.lsrk	5	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"const PLAN_MAGIC: Slice[u8]=b\x22EXPL\x22\x0aconst PLAN_FORMAT_VERSION: u32=7\x0aconst PLAN_FORMAT_DIGEST: u64="): return false
 constants.lsrk	5	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"const PLAN_MAGIC: Slice[u8]=b\x22EXPL\x22\x0aconst PLAN_FORMAT_VERSION: u32=7\x0aconst PLAN_FORMAT_DIGEST: u64="): return false
-constants.lsrk	6	1	not	(removed)	refused	6	if not plan_schema_decimal(edit dst:, edit w:, n: n.bits): return false
-constants.lsrk	6	1	not plan_schema_decimal(edit dst:, edit w:, n: n.bits)	true	refused	2	if not plan_schema_decimal(edit dst:, edit w:, n: n.bits): return false
+constants.lsrk	6	1	not	(removed)	refused	2	if not plan_schema_decimal(edit dst:, edit w:, n: n.bits): return false
+constants.lsrk	6	1	not plan_schema_decimal(edit dst:, edit w:, n: n.bits)	true	refused	3	if not plan_schema_decimal(edit dst:, edit w:, n: n.bits): return false
 constants.lsrk	13	1	not size.ok	true	refused	2	if not size.ok: return false
 constants.lsrk	13	1	false	true	refused	2	if not size.ok: return false
-constants.lsrk	16	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"const PLAN_DIGEST_$U: u64=")	false	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"const PLAN_DIGEST_$U: u64="): return false
-constants.lsrk	18	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"\x0a"): return false
-constants.lsrk	18	1	not plan_schema_put(edit dst:, edit w:, text: b"\x0a")	false	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"\x0a"): return false
+constants.lsrk	16	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"const PLAN_DIGEST_$U: u64=")	false	refused	5	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"const PLAN_DIGEST_$U: u64="): return false
+constants.lsrk	18	1	false	true	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"\x0a"): return false
+constants.lsrk	18	1	not plan_schema_put(edit dst:, edit w:, text: b"\x0a")	false	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"\x0a"): return false
 constants.lsrk	18	1	not plan_schema_put(edit dst:, edit w:, text: b"\x0a")	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"\x0a"): return false
 constants.lsrk	22	1	group==0	true	refused	2	if group==0:
 constants.lsrk	23	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_base_mask() -> PlanMask:"): return false
-constants.lsrk	23	1	not	(removed)	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_base_mask() -> PlanMask:"): return false
+constants.lsrk	23	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_base_mask() -> PlanMask:"): return false
 constants.lsrk	25	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_component_mask() -> PlanMask:"): return false
 constants.lsrk	27	1	not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_frames_mask() -> PlanMask:")	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_frames_mask() -> PlanMask:"): return false
 constants.lsrk	27	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_frames_mask() -> PlanMask:"): return false
-constants.lsrk	28	1	group==3	true	refused	3	else if group==3:
+constants.lsrk	28	1	group==3	true	refused	2	else if group==3:
 constants.lsrk	29	1	not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_paginated_mask() -> PlanMask:")	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_paginated_mask() -> PlanMask:"): return false
-constants.lsrk	29	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_paginated_mask() -> PlanMask:"): return false
+constants.lsrk	29	1	not	(removed)	refused	1	if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_paginated_mask() -> PlanMask:"): return false
 constants.lsrk	30	1	==	!=	refused	2	else if group==4:
 constants.lsrk	30	1	group==4	true	refused	2	else if group==4:
 constants.lsrk	31	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_core_mask() -> PlanMask:"): return false
 constants.lsrk	32	1	==	!=	refused	2	else if group==5:
 constants.lsrk	32	1	group==5	true	refused	3	else if group==5:
-constants.lsrk	33	1	not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_optional_mask() -> PlanMask:")	false	refused	4	if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_optional_mask() -> PlanMask:"): return false
+constants.lsrk	33	1	not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_optional_mask() -> PlanMask:")	false	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_optional_mask() -> PlanMask:"): return false
 constants.lsrk	33	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"fn plan_schema_optional_mask() -> PlanMask:"): return false
 constants.lsrk	36	1	not	(removed)	refused	1	if not plan_schema_put(edit dst:, edit w:, text: b"\x0a\x09return PlanMask(low: "): return false
-constants.lsrk	36	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"\x0a\x09return PlanMask(low: "): return false
+constants.lsrk	36	1	false	true	refused	1	if not plan_schema_put(edit dst:, edit w:, text: b"\x0a\x09return PlanMask(low: "): return false
 constants.lsrk	37	1	false	true	refused	2	if not plan_schema_decimal(edit dst:, edit w:, n: mask.low): return false
 constants.lsrk	37	1	not plan_schema_decimal(edit dst:, edit w:, n: mask.low)	false	refused	2	if not plan_schema_decimal(edit dst:, edit w:, n: mask.low): return false
-constants.lsrk	37	1	not	(removed)	refused	2	if not plan_schema_decimal(edit dst:, edit w:, n: mask.low): return false
-constants.lsrk	37	1	not plan_schema_decimal(edit dst:, edit w:, n: mask.low)	true	refused	6	if not plan_schema_decimal(edit dst:, edit w:, n: mask.low): return false
+constants.lsrk	37	1	not	(removed)	refused	3	if not plan_schema_decimal(edit dst:, edit w:, n: mask.low): return false
+constants.lsrk	37	1	not plan_schema_decimal(edit dst:, edit w:, n: mask.low)	true	refused	2	if not plan_schema_decimal(edit dst:, edit w:, n: mask.low): return false
 constants.lsrk	38	1	not plan_schema_put(edit dst:, edit w:, text: b", high: ")	false	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b", high: "): return false
 constants.lsrk	38	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b", high: "): return false
 constants.lsrk	38	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b", high: "): return false
 constants.lsrk	39	1	false	true	refused	2	if not plan_schema_decimal(edit dst:, edit w:, n: mask.high): return false
 constants.lsrk	39	1	not plan_schema_decimal(edit dst:, edit w:, n: mask.high)	false	refused	2	if not plan_schema_decimal(edit dst:, edit w:, n: mask.high): return false
-constants.lsrk	39	1	not plan_schema_decimal(edit dst:, edit w:, n: mask.high)	true	refused	1	if not plan_schema_decimal(edit dst:, edit w:, n: mask.high): return false
-descriptors.lsrk	9	1	<	<=	refused	2	while p<ends[tables]-1:
-descriptors.lsrk	12	1	plan_schema_flag(s:, ends:, obj: p, key: b"component_extension")	false	refused	4	if plan_schema_flag(s:, ends:, obj: p, key: b"component_extension"): g=1
-descriptors.lsrk	12	1	plan_schema_flag(s:, ends:, obj: p, key: b"component_extension")	true	refused	2	if plan_schema_flag(s:, ends:, obj: p, key: b"component_extension"): g=1
-descriptors.lsrk	13	1	plan_schema_flag(s:, ends:, obj: p, key: b"component_frames_extension")	true	refused	2	if plan_schema_flag(s:, ends:, obj: p, key: b"component_frames_extension"): g=2
-descriptors.lsrk	13	1	plan_schema_flag(s:, ends:, obj: p, key: b"component_frames_extension")	false	refused	2	if plan_schema_flag(s:, ends:, obj: p, key: b"component_frames_extension"): g=2
-descriptors.lsrk	14	1	plan_schema_flag(s:, ends:, obj: p, key: b"paginated_extension")	false	refused	2	if plan_schema_flag(s:, ends:, obj: p, key: b"paginated_extension"): g=3
+constants.lsrk	39	1	not plan_schema_decimal(edit dst:, edit w:, n: mask.high)	true	refused	2	if not plan_schema_decimal(edit dst:, edit w:, n: mask.high): return false
+descriptors.lsrk	9	1	<	<=	refused	3	while p<ends[tables]-1:
+descriptors.lsrk	12	1	plan_schema_flag(s:, ends:, obj: p, key: b"component_extension")	false	refused	3	if plan_schema_flag(s:, ends:, obj: p, key: b"component_extension"): g=1
+descriptors.lsrk	12	1	plan_schema_flag(s:, ends:, obj: p, key: b"component_extension")	true	refused	3	if plan_schema_flag(s:, ends:, obj: p, key: b"component_extension"): g=1
+descriptors.lsrk	13	1	plan_schema_flag(s:, ends:, obj: p, key: b"component_frames_extension")	true	refused	4	if plan_schema_flag(s:, ends:, obj: p, key: b"component_frames_extension"): g=2
+descriptors.lsrk	13	1	plan_schema_flag(s:, ends:, obj: p, key: b"component_frames_extension")	false	refused	3	if plan_schema_flag(s:, ends:, obj: p, key: b"component_frames_extension"): g=2
+descriptors.lsrk	14	1	plan_schema_flag(s:, ends:, obj: p, key: b"paginated_extension")	false	refused	4	if plan_schema_flag(s:, ends:, obj: p, key: b"paginated_extension"): g=3
 descriptors.lsrk	15	1	or	and	refused	2	if group==g or group==6 or (group==4 and not ext) or (group==5 and ext):
 descriptors.lsrk	15	1	==	!=	refused	2	if group==g or group==6 or (group==4 and not ext) or (group==5 and ext):
 descriptors.lsrk	15	1	group==g or group==6 or (group==4 and not ext) or (group==5 and ext)	true	refused	2	if group==g or group==6 or (group==4 and not ext) or (group==5 and ext):
-descriptors.lsrk	15	1	or	and	refused	3	if group==g or group==6 or (group==4 and not ext) or (group==5 and ext):
-descriptors.lsrk	15	1	group==g or group==6 or (group==4 and not ext) or (group==5 and ext)	false	refused	3	if group==g or group==6 or (group==4 and not ext) or (group==5 and ext):
-descriptors.lsrk	15	1	==	!=	refused	4	if group==g or group==6 or (group==4 and not ext) or (group==5 and ext):
-descriptors.lsrk	15	1	not	(removed)	refused	4	if group==g or group==6 or (group==4 and not ext) or (group==5 and ext):
 descriptors.lsrk	15	1	or	and	refused	2	if group==g or group==6 or (group==4 and not ext) or (group==5 and ext):
-descriptors.lsrk	15	1	and	or	refused	1	if group==g or group==6 or (group==4 and not ext) or (group==5 and ext):
+descriptors.lsrk	15	1	group==g or group==6 or (group==4 and not ext) or (group==5 and ext)	false	refused	2	if group==g or group==6 or (group==4 and not ext) or (group==5 and ext):
 descriptors.lsrk	15	1	==	!=	refused	2	if group==g or group==6 or (group==4 and not ext) or (group==5 and ext):
-descriptors.lsrk	17	1	<	<=	refused	2	if i<64:
+descriptors.lsrk	15	1	not	(removed)	refused	3	if group==g or group==6 or (group==4 and not ext) or (group==5 and ext):
+descriptors.lsrk	15	1	or	and	refused	2	if group==g or group==6 or (group==4 and not ext) or (group==5 and ext):
+descriptors.lsrk	15	1	and	or	refused	2	if group==g or group==6 or (group==4 and not ext) or (group==5 and ext):
+descriptors.lsrk	15	1	==	!=	refused	2	if group==g or group==6 or (group==4 and not ext) or (group==5 and ext):
+descriptors.lsrk	17	1	<	<=	refused	1	if i<64:
 descriptors.lsrk	17	1	i<64	true	refused	2	if i<64:
 descriptors.lsrk	36	1	==	!=	refused	2	if kind==6 or kind==7: name=plan_schema_target(s:, ends:, p:)
-descriptors.lsrk	36	1	kind==6 or kind==7	false	refused	2	if kind==6 or kind==7: name=plan_schema_target(s:, ends:, p:)
+descriptors.lsrk	36	1	kind==6 or kind==7	false	refused	1	if kind==6 or kind==7: name=plan_schema_target(s:, ends:, p:)
 descriptors.lsrk	36	1	kind==6 or kind==7	true	refused	2	if kind==6 or kind==7: name=plan_schema_target(s:, ends:, p:)
 descriptors.lsrk	55	1	plan_stdlib_localized(s:, ends:, entry:)	false	refused	2	if plan_stdlib_localized(s:, ends:, entry:): return n+1
 descriptors.lsrk	55	1	plan_stdlib_localized(s:, ends:, entry:)	true	refused	2	if plan_stdlib_localized(s:, ends:, entry:): return n+1
-descriptors.lsrk	69	1	<=	<	SURVIVED	2	if given<=min: return PlanRange(start: 0, len: n)
-descriptors.lsrk	69	1	given<=min	true	refused	2	if given<=min: return PlanRange(start: 0, len: n)
+descriptors.lsrk	69	1	<=	<	SURVIVED	4	if given<=min: return PlanRange(start: 0, len: n)
+descriptors.lsrk	69	1	given<=min	true	refused	1	if given<=min: return PlanRange(start: 0, len: n)
 descriptors.lsrk	69	1	given<=min	false	refused	2	if given<=min: return PlanRange(start: 0, len: n)
-descriptors.lsrk	70	1	>=	>	SURVIVED	7	if given-min>=n: return PlanRange(start: n, len: 0)
+descriptors.lsrk	70	1	>=	>	SURVIVED	4	if given-min>=n: return PlanRange(start: n, len: 0)
 descriptors.lsrk	70	1	given-min>=n	false	refused	2	if given-min>=n: return PlanRange(start: n, len: 0)
 descriptors.lsrk	78	1	plan_schema_is(s:, p:, text: b"Number.MAX_VALUE")	true	refused	2	if plan_schema_is(s:, p:, text: b"Number.MAX_VALUE"): bits=0x7fefffffffffffff
-descriptors.lsrk	79	1	and	or	refused	13	return PlanStdlibDefault(is_text: p<s.len and bits==0, bits:, text: PlanText(offset: 0, len: 0, lent: false))
-descriptors.lsrk	79	1	false	true	refused	2	return PlanStdlibDefault(is_text: p<s.len and bits==0, bits:, text: PlanText(offset: 0, len: 0, lent: false))
+descriptors.lsrk	79	1	and	or	refused	2	return PlanStdlibDefault(is_text: p<s.len and bits==0, bits:, text: PlanText(offset: 0, len: 0, lent: false))
+descriptors.lsrk	79	1	false	true	refused	1	return PlanStdlibDefault(is_text: p<s.len and bits==0, bits:, text: PlanText(offset: 0, len: 0, lent: false))
 descriptors.lsrk	87	1	<	<=	refused	2	while cursor.front<count:
 descriptors.lsrk	91	1	cursor.back<width	false	refused	4	while cursor.back<width:
-descriptors.lsrk	91	1	<	<=	SURVIVED	2	while cursor.back<width:
-descriptors.lsrk	96	1	or	and	refused	2	if (code and tag==10) or (not code and tag==11): return true
-descriptors.lsrk	96	1	(code and tag==10) or (not code and tag==11)	false	refused	2	if (code and tag==10) or (not code and tag==11): return true
-descriptors.lsrk	96	1	(code and tag==10) or (not code and tag==11)	true	refused	10	if (code and tag==10) or (not code and tag==11): return true
-descriptors.lsrk	96	1	and	or	refused	2	if (code and tag==10) or (not code and tag==11): return true
-descriptors.lsrk	96	1	and	or	refused	2	if (code and tag==10) or (not code and tag==11): return true
+descriptors.lsrk	91	1	<	<=	SURVIVED	6	while cursor.back<width:
+descriptors.lsrk	96	1	or	and	refused	4	if (code and tag==10) or (not code and tag==11): return true
+descriptors.lsrk	96	1	(code and tag==10) or (not code and tag==11)	false	refused	4	if (code and tag==10) or (not code and tag==11): return true
+descriptors.lsrk	96	1	(code and tag==10) or (not code and tag==11)	true	refused	5	if (code and tag==10) or (not code and tag==11): return true
+descriptors.lsrk	96	1	and	or	refused	4	if (code and tag==10) or (not code and tag==11): return true
+descriptors.lsrk	96	1	and	or	refused	4	if (code and tag==10) or (not code and tag==11): return true
 descriptors.lsrk	96	1	not	(removed)	refused	3	if (code and tag==10) or (not code and tag==11): return true
 digest.lsrk	7	1	p<ends[arr]-1	false	refused	2	while p<ends[arr]-1:
 digest.lsrk	9	1	ext==s.len or (ops and s[ext]==110) or (not ops and s[ext]!=116)	false	refused	3	if ext==s.len or (ops and s[ext]==110) or (not ops and s[ext]!=116):
 digest.lsrk	9	1	not	(removed)	refused	2	if ext==s.len or (ops and s[ext]==110) or (not ops and s[ext]!=116):
 digest.lsrk	24	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: s): return 0
-digest.lsrk	37	1	j>=n	true	refused	2	if j>=n: return true
-digest.lsrk	38	1	<	<=	SURVIVED	2	if s[p+1+j]!=key[j]: return s[p+1+j]<key[j]
+digest.lsrk	37	1	j>=n	true	refused	4	if j>=n: return true
+digest.lsrk	38	1	<	<=	SURVIVED	6	if s[p+1+j]!=key[j]: return s[p+1+j]<key[j]
 digest.lsrk	47	1	not plan_schema_put(edit dst:, edit w:, text: b"EXACT.PLAN.FORMAT.CORE_ABI.SHA256.V1\x00{")	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"EXACT.PLAN.FORMAT.CORE_ABI.SHA256.V1\x00{"): return 0
 digest.lsrk	50	1	s[0]==110	true	refused	2	if s[0]==110: stop=1
 digest.lsrk	61	1	not plan_schema_clean_copy(s:, ends:, a: p, b: end, edit dst:, edit w:)	true	refused	2	if not plan_schema_clean_copy(s:, ends:, a: p, b: end, edit dst:, edit w:): return 0
 digest.lsrk	62	1	true	false	refused	2	comma=true
 digest.lsrk	65	1	true	false	refused	2	comma=true
-digest.lsrk	67	1	not plan_schema_put(edit dst:, edit w:, text: b"\x22opcodes\x22:")	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"\x22opcodes\x22:"): return 0
-digest.lsrk	69	1	not plan_schema_put(edit dst:, edit w:, text: b"\x22tables\x22:")	false	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"\x22tables\x22:"): return 0
+digest.lsrk	67	1	not plan_schema_put(edit dst:, edit w:, text: b"\x22opcodes\x22:")	true	refused	5	if not plan_schema_put(edit dst:, edit w:, text: b"\x22opcodes\x22:"): return 0
+digest.lsrk	69	1	not plan_schema_put(edit dst:, edit w:, text: b"\x22tables\x22:")	false	refused	4	if not plan_schema_put(edit dst:, edit w:, text: b"\x22tables\x22:"): return 0
 digest.lsrk	70	1	and	or	refused	2	if p<stop and plan_schema_is(s:, p:, text: key):
 digest.lsrk	73	1	not	(removed)	refused	2	if not plan_schema_core_array(s:, ends:, arr:, ops: j==0, edit dst:, edit w:): return 0
 digest.lsrk	76	1	not plan_schema_put(edit dst:, edit w:, text: b"null")	true	refused	2	else if not plan_schema_put(edit dst:, edit w:, text: b"null"): return 0
 digest.lsrk	77	1	p<stop	true	refused	2	if p<stop:
-digest.lsrk	78	1	not plan_schema_put(edit dst:, edit w:, text: b",")	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b","): return 0
+digest.lsrk	78	1	not plan_schema_put(edit dst:, edit w:, text: b",")	true	refused	5	if not plan_schema_put(edit dst:, edit w:, text: b","): return 0
 digest.lsrk	78	1	not plan_schema_put(edit dst:, edit w:, text: b",")	false	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b","): return 0
-digest.lsrk	80	1	not plan_schema_put(edit dst:, edit w:, text: b"}")	true	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"}"): return 0
+digest.lsrk	80	1	not plan_schema_put(edit dst:, edit w:, text: b"}")	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"}"): return 0
 digest.lsrk	86	1	false	true	refused	2	if n==0: return PlanSchemaDigest(ok: false, bits: 0)
-digest.lsrk	132	1	s[i]==44	true	refused	3	if s[i]==44:
+digest.lsrk	132	1	s[i]==44	true	refused	2	if s[i]==44:
 digest.lsrk	143	1	table>=s.len or table==ops or ops>=s.len or s[ops]!=91	false	refused	2	if table>=s.len or table==ops or ops>=s.len or s[ops]!=91: return 0
-digest.lsrk	143	1	>=	>	refused	2	if table>=s.len or table==ops or ops>=s.len or s[ops]!=91: return 0
+digest.lsrk	143	1	>=	>	refused	3	if table>=s.len or table==ops or ops>=s.len or s[ops]!=91: return 0
 digest.lsrk	148	1	and	or	refused	0	while s[table]==123 and split<ends[table]-1 and plan_schema_before_key(s:, ends:, p: split, key: b"opcodes"):
 digest.lsrk	153	1	<	<=	refused	2	while p<ends[ops]-1:
 digest.lsrk	156	1	not found	true	refused	2	if not found:
-digest.lsrk	160	1	s[table]!=123	true	refused	2	if s[table]!=123: return 0
+digest.lsrk	160	1	s[table]!=123	true	refused	1	if s[table]!=123: return 0
 digest.lsrk	160	1	s[table]!=123	false	refused	2	if s[table]!=123: return 0
 digest.lsrk	171	1	not plan_schema_put(edit dst:, edit w:, text: b",")	false	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b","): return 0
-digest.lsrk	172	1	not plan_schema_clean_copy(s:, ends:, a: p, b: ends[p], edit dst:, edit w:)	true	refused	2	if not plan_schema_clean_copy(s:, ends:, a: p, b: ends[p], edit dst:, edit w:): return 0
-digest.lsrk	172	1	not plan_schema_clean_copy(s:, ends:, a: p, b: ends[p], edit dst:, edit w:)	false	refused	4	if not plan_schema_clean_copy(s:, ends:, a: p, b: ends[p], edit dst:, edit w:): return 0
-digest.lsrk	183	1	plan_schema_is(s:, p: split, text: b"opcodes")	true	refused	3	if plan_schema_is(s:, p: split, text: b"opcodes"):
-digest.lsrk	193	1	false	true	refused	2	if n==0: return PlanSchemaDigest(ok: false, bits: 0)
+digest.lsrk	172	1	not plan_schema_clean_copy(s:, ends:, a: p, b: ends[p], edit dst:, edit w:)	true	refused	3	if not plan_schema_clean_copy(s:, ends:, a: p, b: ends[p], edit dst:, edit w:): return 0
+digest.lsrk	172	1	not plan_schema_clean_copy(s:, ends:, a: p, b: ends[p], edit dst:, edit w:)	false	refused	2	if not plan_schema_clean_copy(s:, ends:, a: p, b: ends[p], edit dst:, edit w:): return 0
+digest.lsrk	183	1	plan_schema_is(s:, p: split, text: b"opcodes")	true	refused	2	if plan_schema_is(s:, p: split, text: b"opcodes"):
+digest.lsrk	193	1	false	true	refused	3	if n==0: return PlanSchemaDigest(ok: false, bits: 0)
 digest.lsrk	194	1	true	false	refused	2	return PlanSchemaDigest(ok: true, bits: plan_schema_hash(dst.take(n)))
 digest.lsrk	215	1	==	!=	refused	2	if result.len==0 or ends.len<canonical.len: return 1
-digest.lsrk	223	1	not plan_schema_index(s: canonical.take(n), edit ends:)	true	refused	2	if not plan_schema_index(s: canonical.take(n), edit ends:): return 2
+digest.lsrk	223	1	not plan_schema_index(s: canonical.take(n), edit ends:)	true	refused	4	if not plan_schema_index(s: canonical.take(n), edit ends:): return 2
 digest.lsrk	232	1	!=	==	refused	2	if s[0]!=123 and s[0]!=110: return 2
 digest.lsrk	241	1	p<ends[ops]-1	false	refused	2	while p<ends[ops]-1:
 digest.lsrk	248	1	not hash.ok	true	refused	2	if not hash.ok: return 1
-emit.lsrk	12	1	>=	>	refused	2	if w.pos>=dst.len:
-emit.lsrk	22	1	true	false	refused	3	var up=true
-emit.lsrk	25	1	i<text.len	false	refused	2	while i<text.len:
-emit.lsrk	32	1	as_u32(scalar)==4294967295	true	refused	2	if as_u32(scalar)==4294967295: return -2
-emit.lsrk	42	1	up and byte>=97 and byte<=122	true	refused	6	if up and byte>=97 and byte<=122: byte=as_u8(as_u32(byte)-32)
-emit.lsrk	52	1	i<pattern.len	false	refused	13	while i<pattern.len:
-emit.lsrk	55	1	c!=36	false	refused	1	if c!=36:
-emit.lsrk	56	1	false	true	refused	2	if not plan_schema_byte(edit dst:, edit w:, c:): return false
-emit.lsrk	56	1	not plan_schema_byte(edit dst:, edit w:, c:)	true	refused	3	if not plan_schema_byte(edit dst:, edit w:, c:): return false
-emit.lsrk	61	1	false	true	refused	2	if not plan_schema_decimal(edit dst:, edit w:, n: as_u64(v.i)): return false
-emit.lsrk	63	1	key==110 and v.name>=s.len	false	refused	2	if key==110 and v.name>=s.len:
-emit.lsrk	63	1	and	or	refused	2	if key==110 and v.name>=s.len:
-emit.lsrk	64	1	v.name==s.len	true	refused	2	if v.name==s.len:
-emit.lsrk	64	1	==	!=	refused	8	if v.name==s.len:
-emit.lsrk	67	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"Opcode"): return false
-emit.lsrk	67	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"Opcode"): return false
-emit.lsrk	70	1	==	!=	refused	3	if key==102 or key==70: p=v.field
-emit.lsrk	71	1	key==116 or key==84	false	refused	2	if key==116 or key==84: p=v.codec
-emit.lsrk	71	1	==	!=	refused	3	if key==116 or key==84: p=v.codec
-emit.lsrk	71	1	==	!=	refused	4	if key==116 or key==84: p=v.codec
-emit.lsrk	71	1	key==116 or key==84	true	refused	2	if key==116 or key==84: p=v.codec
-emit.lsrk	74	1	or	and	refused	2	if key==116 or key==84: a=plan_schema_target(s:, ends:, p:)
-emit.lsrk	75	1	key==80 or key==84 or key==70	false	refused	2	if key==80 or key==84 or key==70:
-emit.lsrk	77	1	false	true	refused	2	if size<0: return false
-emit.lsrk	77	1	size<0	true	refused	2	if size<0: return false
-emit.lsrk	77	1	<	<=	refused	2	if size<0: return false
-emit.lsrk	83	1	not plan_schema_byte(edit dst:, edit w:, c: x)	true	refused	2	if not plan_schema_byte(edit dst:, edit w:, c: x): return false
-emit.lsrk	84	1	key==115	false	refused	2	else if key==115:
-emit.lsrk	84	1	key==115	true	refused	2	else if key==115:
-emit.lsrk	85	1	b>a and s[b-1]==115	false	refused	2	while b>a and s[b-1]==115:
-emit.lsrk	85	1	==	!=	refused	2	while b>a and s[b-1]==115:
-emit.lsrk	87	1	false	true	refused	2	if not plan_schema_copy(edit dst:, edit w:, s:, a:, b:): return false
-emit.lsrk	89	1	or	and	refused	2	if base_compare(a: word, b: b"type")==0 or base_compare(a: word, b: b"match")==0 or base_compare(a: word, b: b"ref")==0 or base_compare(a: word, b: b"fn")==0 or base_compare(a: word, b: b"mod")==0:
-emit.lsrk	89	1	or	and	refused	7	if base_compare(a: word, b: b"type")==0 or base_compare(a: word, b: b"match")==0 or base_compare(a: word, b: b"ref")==0 or base_compare(a: word, b: b"fn")==0 or base_compare(a: word, b: b"mod")==0:
-emit.lsrk	89	1	==	!=	refused	4	if base_compare(a: word, b: b"type")==0 or base_compare(a: word, b: b"match")==0 or base_compare(a: word, b: b"ref")==0 or base_compare(a: word, b: b"fn")==0 or base_compare(a: word, b: b"mod")==0:
-emit.lsrk	89	1	==	!=	refused	5	if base_compare(a: word, b: b"type")==0 or base_compare(a: word, b: b"match")==0 or base_compare(a: word, b: b"ref")==0 or base_compare(a: word, b: b"fn")==0 or base_compare(a: word, b: b"mod")==0:
-emit.lsrk	90	1	not	(removed)	refused	2	if not plan_schema_byte(edit dst:, edit w:, c: 95): return false
-emit.lsrk	92	1	false	true	refused	2	if not plan_schema_copy(edit dst:, edit w:, s:, a:, b:): return false
-emit.lsrk	104	1	p<ends[fields]-1	false	refused	3	while p<ends[fields]-1:
-emit.lsrk	107	1	not plan_schema_byte(edit dst:, edit w:, c: as_u8(48+plan_schema_width(tag)))	true	refused	2	if not plan_schema_byte(edit dst:, edit w:, c: as_u8(48+plan_schema_width(tag))): return false
-generate.lsrk	8	1	n<0	false	refused	3	if n<0: return n
-generate.lsrk	8	1	n<0	true	refused	4	if n<0: return n
-generate.lsrk	8	1	<	<=	SURVIVED	2	if n<0: return n
-generate.lsrk	11	1	status!=0	false	refused	2	if status!=0: return 0-as_i64(status)
-generate.lsrk	11	1	status!=0	true	refused	2	if status!=0: return 0-as_i64(status)
-generate.lsrk	11	1	!=	==	refused	2	if status!=0: return 0-as_i64(status)
-generate.lsrk	11	2	-	+	refused	2	if status!=0: return 0-as_i64(status)
-generate.lsrk	11	3	0	1	refused	2	if status!=0: return 0-as_i64(status)
-generate.lsrk	11	3	0	1	refused	2	if status!=0: return 0-as_i64(status)
-generate.lsrk	12	3	0	1	refused	2	var w=PlanSchemaCursor(pos: 0, error: 0)
-generate.lsrk	13	1	mode==0	false	refused	2	if mode==0:
-generate.lsrk	13	1	==	!=	refused	10	if mode==0:
-generate.lsrk	13	1	mode==0	true	refused	2	if mode==0:
-generate.lsrk	13	3	0	1	refused	2	if mode==0:
-generate.lsrk	14	1	not	(removed)	refused	3	if not plan_schema_k_rows(s:, ends:, edit dst:, edit w:): return -1
-generate.lsrk	14	1	not plan_schema_k_rows(s:, ends:, edit dst:, edit w:)	true	refused	4	if not plan_schema_k_rows(s:, ends:, edit dst:, edit w:): return -1
-generate.lsrk	14	1	not plan_schema_k_rows(s:, ends:, edit dst:, edit w:)	false	refused	3	if not plan_schema_k_rows(s:, ends:, edit dst:, edit w:): return -1
-generate.lsrk	14	2	-	+	refused	0	if not plan_schema_k_rows(s:, ends:, edit dst:, edit w:): return -1
-generate.lsrk	14	3	1	0	refused	2	if not plan_schema_k_rows(s:, ends:, edit dst:, edit w:): return -1
-generate.lsrk	15	1	mode==1	false	refused	2	else if mode==1:
-generate.lsrk	15	1	==	!=	refused	8	else if mode==1:
-generate.lsrk	15	1	mode==1	true	refused	2	else if mode==1:
-generate.lsrk	15	3	1	0	refused	2	else if mode==1:
-generate.lsrk	15	3	1	2	refused	2	else if mode==1:
-generate.lsrk	16	1	not	(removed)	refused	3	if not plan_schema_rust(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
-generate.lsrk	16	1	not plan_schema_rust(s:, ends:, edit tmp:, edit dst:, edit w:)	false	refused	4	if not plan_schema_rust(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
-generate.lsrk	16	1	not plan_schema_rust(s:, ends:, edit tmp:, edit dst:, edit w:)	true	refused	4	if not plan_schema_rust(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
-generate.lsrk	16	2	-	+	refused	1	if not plan_schema_rust(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
-generate.lsrk	17	1	mode==2	true	refused	2	else if mode==2:
-generate.lsrk	17	1	mode==2	false	refused	2	else if mode==2:
-generate.lsrk	17	1	==	!=	refused	2	else if mode==2:
-generate.lsrk	17	3	2	1	refused	2	else if mode==2:
-generate.lsrk	18	1	not plan_schema_constants(s:, ends:, edit tmp:, edit dst:, edit w:)	false	refused	2	if not plan_schema_constants(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
-generate.lsrk	18	1	not	(removed)	refused	13	if not plan_schema_constants(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
-generate.lsrk	18	1	not plan_schema_constants(s:, ends:, edit tmp:, edit dst:, edit w:)	true	refused	2	if not plan_schema_constants(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
-generate.lsrk	18	2	-	+	refused	0	if not plan_schema_constants(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
-generate.lsrk	18	3	1	0	refused	2	if not plan_schema_constants(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
-generate.lsrk	18	3	1	2	refused	2	if not plan_schema_constants(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
-generate.lsrk	20	2	-	+	refused	0	return -2
-generate.lsrk	20	3	2	3	refused	2	return -2
-hash.lsrk	5	3	32	31	refused	8	var hash: FixedArray[u8, 32]=fixed_new()
-hash.lsrk	5	3	32	33	SURVIVED	2	var hash: FixedArray[u8, 32]=fixed_new()
-hash.lsrk	7	2	|	&	refused	2	return as_u64(hash.read_u32_le(0))|(as_u64(hash.read_u32_le(4))<<32)
-hash.lsrk	7	2	<<	>>	refused	2	return as_u64(hash.read_u32_le(0))|(as_u64(hash.read_u32_le(4))<<32)
-hash.lsrk	7	3	4	5	refused	2	return as_u64(hash.read_u32_le(0))|(as_u64(hash.read_u32_le(4))<<32)
-hash.lsrk	7	3	32	31	refused	3	return as_u64(hash.read_u32_le(0))|(as_u64(hash.read_u32_le(4))<<32)
-hash.lsrk	7	3	32	33	refused	4	return as_u64(hash.read_u32_le(0))|(as_u64(hash.read_u32_le(4))<<32)
-hash.lsrk	7	3	0	1	refused	2	return as_u64(hash.read_u32_le(0))|(as_u64(hash.read_u32_le(4))<<32)
-hash.lsrk	7	3	4	3	refused	4	return as_u64(hash.read_u32_le(0))|(as_u64(hash.read_u32_le(4))<<32)
-json.lsrk	10	1	<	<=	refused	4	while i<s.len:
-json.lsrk	23	1	!=	==	refused	3	while s[i]!=34:
-json.lsrk	23	1	s[i]!=34	false	refused	3	while s[i]!=34:
-json.lsrk	28	1	!=	==	refused	2	else if c!=44 and c!=58:
-json.lsrk	29	1	i<s.len and s[i]!=44 and s[i]!=93 and s[i]!=125	false	refused	3	while i<s.len and s[i]!=44 and s[i]!=93 and s[i]!=125:
-json.lsrk	29	1	<	<=	refused	3	while i<s.len and s[i]!=44 and s[i]!=93 and s[i]!=125:
-json.lsrk	38	1	<	<=	refused	2	while i<s.len:
-json.lsrk	41	1	==	!=	refused	3	if stop<s.len and s[stop]==58 and s[i+1]==95:
-json.lsrk	41	1	==	!=	refused	3	if stop<s.len and s[stop]==58 and s[i+1]==95:
-json.lsrk	41	1	stop<s.len and s[stop]==58 and s[i+1]==95	false	refused	3	if stop<s.len and s[stop]==58 and s[i+1]==95:
-json.lsrk	45	1	n>0 and s[n-1]==44	true	refused	2	else if n>0 and s[n-1]==44:
-json.lsrk	61	1	size<0	false	refused	2	if size<0: return size
-json.lsrk	61	1	<	<=	SURVIVED	3	if size<0: return size
-json.lsrk	70	1	<	<=	SURVIVED	3	if size<0: return size
-json.lsrk	73	1	not	(removed)	refused	2	if not plan_schema_index(s: dst.take(n), edit ends:): return -1
-json.lsrk	73	1	not plan_schema_index(s: dst.take(n), edit ends:)	false	refused	12	if not plan_schema_index(s: dst.take(n), edit ends:): return -1
-json.lsrk	78	1	or	and	refused	4	if p>=s.len or s[p]!=34 or text.len>=s.len-p-1: return false
-json.lsrk	78	1	p>=s.len or s[p]!=34 or text.len>=s.len-p-1	true	refused	2	if p>=s.len or s[p]!=34 or text.len>=s.len-p-1: return false
-json.lsrk	79	1	s[p+1+text.len]!=34	false	refused	2	if s[p+1+text.len]!=34: return false
-json.lsrk	81	1	s[p+1+j]!=text[j]	false	refused	5	if s[p+1+j]!=text[j]: return false
-json.lsrk	86	1	a>=s.len or b>=s.len	false	refused	5	if a>=s.len or b>=s.len: return a==b
-json.lsrk	90	1	s[a+j]!=s[b+j]	false	refused	8	if s[a+j]!=s[b+j]: return false
-json.lsrk	90	1	false	true	refused	3	if s[a+j]!=s[b+j]: return false
-json.lsrk	90	1	!=	==	refused	2	if s[a+j]!=s[b+j]: return false
-json.lsrk	97	1	p<ends[obj]-1	false	refused	3	while p<ends[obj]-1:
-json.lsrk	97	1	<	<=	refused	12	while p<ends[obj]-1:
-json.lsrk	99	1	plan_schema_is(s:, p:, text: key)	false	refused	2	if plan_schema_is(s:, p:, text: key): return v
-json.lsrk	105	1	>=	>	refused	2	if arr>=s.len or (s[arr]!=91 and s[arr]!=123): return s.len
-json.lsrk	105	1	arr>=s.len or (s[arr]!=91 and s[arr]!=123)	true	refused	2	if arr>=s.len or (s[arr]!=91 and s[arr]!=123): return s.len
-json.lsrk	109	1	==	!=	refused	2	if j==i: return p
-json.lsrk	117	1	>=	>	refused	3	if arr>=s.len or (s[arr]!=91 and s[arr]!=123): return 0
-json.lsrk	121	1	s[arr]==123	true	refused	3	if s[arr]==123: p=ends[p]+1
-json.lsrk	121	1	s[arr]==123	false	refused	3	if s[arr]==123: p=ends[p]+1
-json.lsrk	134	1	text.len>dst.len-w.pos	false	refused	3	if text.len>dst.len-w.pos:
-json.lsrk	148	1	false	true	refused	2	let size=base_digits(bits: n, is_signed: false, edit dst: dst.tail_mut(w.pos))
-json.lsrk	149	1	size<0	false	refused	3	if size<0:
-json.lsrk	149	1	<	<=	SURVIVED	3	if size<0:
-json.lsrk	149	1	size<0	true	refused	3	if size<0:
-json.lsrk	151	1	false	true	refused	3	return false
-json.lsrk	153	1	true	false	refused	4	return true
-rows.lsrk	4	1	not	(removed)	refused	1	if not t.lent: return cells.at(t.first+id*t.width+field)
-rows.lsrk	4	1	not t.lent	true	refused	1	if not t.lent: return cells.at(t.first+id*t.width+field)
-rows.lsrk	11	1	t.wire_size!=shape.wire_size	false	refused	1	if t.wire_size!=shape.wire_size: return false
-rows.lsrk	11	1	!=	==	refused	1	if t.wire_size!=shape.wire_size: return false
-rows.lsrk	12	1	t.lent	false	refused	1	if t.lent:
-rows.lsrk	13	1	false	true	refused	1	if t.source.offset>data.len or t.source.len>data.len-t.source.offset: return false
-rows.lsrk	14	1	and	or	refused	1	return t.rows==t.source.len/t.wire_size and t.source.len%t.wire_size==0
-rows.lsrk	15	1	<=	<	refused	1	return t.first<=cells.len and t.rows<=(cells.len-t.first)/t.width
-rows.lsrk	19	1	<	<=	refused	2	if id>=t.rows or row.len<t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
-rows.lsrk	19	1	or	and	refused	1	if id>=t.rows or row.len<t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
-rows.lsrk	19	1	id>=t.rows or row.len<t.width or not plan_rows_fits(t:, cells:, data:, layout:)	true	refused	1	if id>=t.rows or row.len<t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
-rows.lsrk	20	1	t.lent	true	refused	1	if t.lent:
-rows.lsrk	20	1	t.lent	false	refused	1	if t.lent:
-rows.lsrk	24	1	<	<=	refused	0	for j in 0..<count_j:
-rows.lsrk	42	1	<	<=	refused	0	for i in 0..<count:
-rows.lsrk	44	1	<	<=	refused	0	for j in 0..<layout.len:
-rows.lsrk	47	1	not cells.push(value)	false	refused	1	if not cells.push(value): return plan_schema_rollback(edit cells:, mark:)
-rows.lsrk	56	1	not	(removed)	refused	1	if not t.lent: return plan_rows_fits(t:, cells:, data:, layout:)
-rows.lsrk	61	1	or	and	refused	1	if id>=t.rows or row.len!=t.width: return false
-rows.lsrk	61	1	!=	==	refused	1	if id>=t.rows or row.len!=t.width: return false
-rows.lsrk	62	1	not plan_rows_materialize(edit t:, edit cells:, data:, layout:, limit:)	false	refused	1	if not plan_rows_materialize(edit t:, edit cells:, data:, layout:, limit:): return false
-rows.lsrk	65	1	<	<=	refused	0	for j in 0..<count_j:
-rows.lsrk	73	1	row.len!=t.width or not plan_rows_fits(t:, cells:, data:, layout:)	true	refused	4	if row.len!=t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
-rows.lsrk	73	1	!=	==	refused	1	if row.len!=t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
-rows.lsrk	73	1	row.len!=t.width or not plan_rows_fits(t:, cells:, data:, layout:)	false	refused	1	if row.len!=t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
-rows.lsrk	73	1	false	true	refused	1	if row.len!=t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
-rows.lsrk	73	1	not	(removed)	refused	1	if row.len!=t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
-rows.lsrk	75	1	>	>=	SURVIVED	1	if mark>limit or row.len>limit-mark: return false
-rows.lsrk	77	1	!=	==	refused	1	if t.lent or t.first+t.rows*t.width!=mark:
-rows.lsrk	77	1	t.lent or t.first+t.rows*t.width!=mark	false	refused	2	if t.lent or t.first+t.rows*t.width!=mark:
-rows.lsrk	78	1	not plan_rows_copy(edit t: fresh, edit cells:, data:, layout:, limit: limit-row.len)	false	refused	1	if not plan_rows_copy(edit t: fresh, edit cells:, data:, layout:, limit: limit-row.len): return false
-rows.lsrk	79	1	<	<=	refused	0	for j in 0..<row.len:
-rows.lsrk	80	1	not cells.push(row[j])	true	refused	1	if not cells.push(row[j]): return plan_schema_rollback(edit cells:, mark:)
-rows.lsrk	87	1	or	and	refused	1	if a.rows!=b.rows or a.width!=b.width: return false
-rows.lsrk	87	1	!=	==	refused	1	if a.rows!=b.rows or a.width!=b.width: return false
-rows.lsrk	88	1	not plan_rows_fits(t: a, cells:, data:, layout:)	false	refused	1	if not plan_rows_fits(t: a, cells:, data:, layout:): return false
-rows.lsrk	89	1	false	true	refused	2	if not plan_rows_fits(t: b, cells:, data:, layout:): return false
-rows.lsrk	109	1	==	!=	refused	2	if t.wire_size==0: return PLAN_NONE
-rows.lsrk	111	1	not plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 0, len: whole), layout:)	false	refused	2	if not plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 0, len: whole), layout:): return PLAN_NONE
-rows.lsrk	113	1	not plan_rows_materialize(edit t:, edit cells:, data:, layout:, limit: dst.len)	true	refused	1	if not plan_rows_materialize(edit t:, edit cells:, data:, layout:, limit: dst.len): return PLAN_NONE
-runtime.lsrk	6	1	>=	>	refused	2	if value>=count: return 4294967295
-runtime.lsrk	6	1	value>=count	true	refused	2	if value>=count: return 4294967295
-runtime.lsrk	6	1	value>=count	false	refused	3	if value>=count: return 4294967295
-runtime.lsrk	12	1	start>limit or len>limit-start	false	refused	2	if start>limit or len>limit-start: return 0xffffffffffffffff
-runtime.lsrk	12	1	or	and	refused	1	if start>limit or len>limit-start: return 0xffffffffffffffff
-runtime.lsrk	12	1	start>limit or len>limit-start	true	refused	2	if start>limit or len>limit-start: return 0xffffffffffffffff
-runtime.lsrk	12	1	>	>=	refused	2	if start>limit or len>limit-start: return 0xffffffffffffffff
-runtime.lsrk	12	1	>	>=	refused	2	if start>limit or len>limit-start: return 0xffffffffffffffff
-runtime.lsrk	22	1	<	<=	refused	0	for i in 0..<names.len:
-runtime.lsrk	23	1	==	!=	refused	2	if names[i]==0:
-runtime.lsrk	23	1	names[i]==0	true	refused	2	if names[i]==0:
-runtime.lsrk	24	1	by_name	true	refused	2	if by_name:
-runtime.lsrk	24	1	by_name	false	refused	2	if by_name:
-runtime.lsrk	25	1	base_compare(a: names.tail(start).take(i-start), b: query)==0	false	refused	2	if base_compare(a: names.tail(start).take(i-start), b: query)==0: return as_u64(index)
-runtime.lsrk	25	1	==	!=	refused	2	if base_compare(a: names.tail(start).take(i-start), b: query)==0: return as_u64(index)
-runtime.lsrk	26	1	wire==index	false	refused	2	else if wire==index:
-runtime.lsrk	26	1	==	!=	refused	6	else if wire==index:
-runtime.lsrk	26	1	wire==index	true	refused	2	else if wire==index:
-runtime.lsrk	35	1	>	>=	refused	2	if defaults>params or mode>2 or (mode==0 and localized and params==4294967295): return 4294967295
-runtime.lsrk	35	1	and	or	refused	2	if defaults>params or mode>2 or (mode==0 and localized and params==4294967295): return 4294967295
-runtime.lsrk	35	1	or	and	refused	2	if defaults>params or mode>2 or (mode==0 and localized and params==4294967295): return 4294967295
-runtime.lsrk	35	1	defaults>params or mode>2 or (mode==0 and localized and params==4294967295)	true	refused	3	if defaults>params or mode>2 or (mode==0 and localized and params==4294967295): return 4294967295
-runtime.lsrk	35	1	==	!=	refused	3	if defaults>params or mode>2 or (mode==0 and localized and params==4294967295): return 4294967295
-runtime.lsrk	35	1	and	or	refused	2	if defaults>params or mode>2 or (mode==0 and localized and params==4294967295): return 4294967295
-runtime.lsrk	35	1	or	and	refused	2	if defaults>params or mode>2 or (mode==0 and localized and params==4294967295): return 4294967295
-runtime.lsrk	37	1	mode==0	true	refused	2	if mode==0:
-runtime.lsrk	37	1	==	!=	refused	2	if mode==0:
-runtime.lsrk	37	1	mode==0	false	refused	2	if mode==0:
-runtime.lsrk	38	1	localized	true	refused	3	if localized: return params+1
-runtime.lsrk	38	1	localized	false	refused	2	if localized: return params+1
-runtime.lsrk	40	1	mode==1	false	refused	5	if mode==1: return min
-runtime.lsrk	40	1	mode==1	true	refused	2	if mode==1: return min
-runtime.lsrk	40	1	==	!=	refused	4	if mode==1: return min
-runtime.lsrk	41	1	given<=min	true	refused	2	if given<=min: return 0
-runtime.lsrk	41	1	given<=min	false	refused	2	if given<=min: return 0
-runtime.lsrk	42	1	given>=params	true	refused	2	if given>=params: return defaults
-runtime.lsrk	42	1	>=	>	SURVIVED	2	if given>=params: return defaults
-runtime.lsrk	42	1	given>=params	false	refused	2	if given>=params: return defaults
-runtime.lsrk	48	1	<	<=	refused	2	return wire<mask.len and mask[wire]==49
-runtime.lsrk	48	1	and	or	refused	2	return wire<mask.len and mask[wire]==49
-rust.lsrk	5	1	not	(removed)	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"u8"): return false
-rust.lsrk	7	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"u16"): return false
-rust.lsrk	8	1	tag==3	false	refused	2	else if tag==3:
-rust.lsrk	10	1	==	!=	refused	6	else if tag==4:
-rust.lsrk	11	1	not plan_schema_put(edit dst:, edit w:, text: b"f64")	true	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"f64"): return false
-rust.lsrk	12	1	tag==5	false	refused	2	else if tag==5:
-rust.lsrk	13	1	plan_schema_is(s:, p: v.name, text: b"icons") and plan_schema_is(s:, p: v.field, text: b"path")	false	refused	2	if plan_schema_is(s:, p: v.name, text: b"icons") and plan_schema_is(s:, p: v.field, text: b"path"):
-rust.lsrk	18	1	false	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$t"): return false
-rust.lsrk	20	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$TId"): return false
-rust.lsrk	21	1	tag==8	true	refused	2	else if tag==8:
-rust.lsrk	25	1	tag==10	false	refused	2	else if tag==10:
-rust.lsrk	27	1	tag==11	false	refused	2	else if tag==11:
-rust.lsrk	31	1	tag==13	false	refused	2	else if tag==13:
-rust.lsrk	34	1	false	true	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"String"): return false
-rust.lsrk	56	1	false	true	refused	5	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$t::from_wire(r[$i] as u8).unwrap_or($t::ALL[0])"): return false
-rust.lsrk	56	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$t::from_wire(r[$i] as u8).unwrap_or($t::ALL[0])"): return false
-rust.lsrk	57	1	tag==7	true	refused	2	else if tag==7:
-rust.lsrk	62	1	false	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$TRange{start:r[$i] as u32,len:(r[$i]>>32) as u32}"): return false
-rust.lsrk	64	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Code{offset:r[$i] as u32,len:(r[$i]>>32) as u32}")	false	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Code{offset:r[$i] as u32,len:(r[$i]>>32) as u32}"): return false
-rust.lsrk	64	1	false	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Code{offset:r[$i] as u32,len:(r[$i]>>32) as u32}"): return false
-rust.lsrk	65	1	==	!=	refused	3	else if tag==11:
-rust.lsrk	70	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"r[$i] as i32")	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"r[$i] as i32"): return false
-rust.lsrk	71	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b",\x0a"): return false
-rust.lsrk	79	1	<	<=	refused	2	while p<ends[fields]-1:
-rust.lsrk	86	1	not plan_schema_put(edit dst:, edit w:, text: b",\x0a")	false	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b",\x0a"): return false
-rust.lsrk	93	1	not plan_schema_put(edit dst:, edit w:, text: b"pub use schema_rows::{Rows,RowsIter};\x0a")	false	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"pub use schema_rows::{Rows,RowsIter};\x0a"): return false
-rust.lsrk	99	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"#[derive(Debug,Clone,Copy,PartialEq,Eq,Hash,PartialOrd,Ord)] pub struct $PId(pub u32);\x0a")	false	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"#[derive(Debug,Clone,Copy,PartialEq,Eq,Hash,PartialOrd,Ord)] pub struct $PId(pub u32);\x0a"): return false
-rust.lsrk	101	1	false	true	refused	3	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"impl $PRange {pub fn iter(self)->impl Iterator<Item=$PId>{(schema_rows::span(self.start,self.len,u32::MAX as usize)).map($PId)} pub fn is_empty(self)->bool{schema_rows::empty(self.len)}}\x0a"): return false
-rust.lsrk	108	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"impl schema_rows::Row for $PRow { const LAYOUT:&'static [u8]=b\x22")	false	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"impl schema_rows::Row for $PRow { const LAYOUT:&'static [u8]=b\x22"): return false
-rust.lsrk	112	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"}}}\x0a"): return false
-rust.lsrk	120	1	false	true	refused	4	if not plan_schema_rust_fields(s:, ends:, edit dst:, edit w:, name: 0, fields: header, project_row: false): return false
-rust.lsrk	129	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"pub $n:Rows<$PRow>,\x0a")	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"pub $n:Rows<$PRow>,\x0a"): return false
-rust.lsrk	139	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"pub fn str(&self,id:StrId)->&str{&self.strings[schema_rows::wire(id.0,self.strings.len()).unwrap()]}\x0a"): return false
-rust.lsrk	141	1	not plan_schema_put(edit dst:, edit w:, text: b"pub fn bytes(&self,b:Bytes)->&[u8]{&self.data[schema_rows::indices(b.offset,b.len,self.data.len())]}\x0a")	false	refused	4	if not plan_schema_put(edit dst:, edit w:, text: b"pub fn bytes(&self,b:Bytes)->&[u8]{&self.data[schema_rows::indices(b.offset,b.len,self.data.len())]}\x0a"): return false
-rust.lsrk	159	1	plan_schema_lent(s:, name:)	false	refused	2	else if plan_schema_lent(s:, name:):
-rust.lsrk	160	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"for i in schema_rows::positions(self.$n.len()){f(&mut self.$n.to_mut()[i].$f);}\x0a"): return false
-rust.lsrk	160	1	false	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"for i in schema_rows::positions(self.$n.len()){f(&mut self.$n.to_mut()[i].$f);}\x0a"): return false
-rust.lsrk	169	1	not	(removed)	refused	2	if not length.ok: return false
-rust.lsrk	171	1	not plan_schema_put(edit dst:, edit w:, text: b"pub const FORMAT_VERSION:u32=7; pub const FORMAT_DIGEST:u64=")	false	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"pub const FORMAT_VERSION:u32=7; pub const FORMAT_DIGEST:u64="): return false
-rust.lsrk	174	1	not plan_schema_vocab(s:, ends:, edit dst:, edit w:)	true	refused	2	if not plan_schema_vocab(s:, ends:, edit dst:, edit w:): return false
-typed.lsrk	6	1	!=	==	refused	2	if v.i!=0:
-typed.lsrk	6	1	v.i!=0	true	refused	2	if v.i!=0:
-typed.lsrk	7	1	not plan_schema_put(edit dst:, edit w:, text: b", ")	false	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b", "): return false
-typed.lsrk	8	1	false	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$f: "): return false
-typed.lsrk	8	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$f: ")	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$f: "): return false
-typed.lsrk	11	1	tag==4	false	refused	5	else if tag==4:
-typed.lsrk	12	1	not	(removed)	refused	5	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"r[$i]"): return false
-typed.lsrk	13	1	icon	true	refused	3	else if icon:
-typed.lsrk	14	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanIconPathId(index: as_u32(r[$i]))")	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanIconPathId(index: as_u32(r[$i]))"): return false
-typed.lsrk	20	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanRange(start: as_u32(r[$i]), len: as_u32(r[$i]>>32))")	false	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanRange(start: as_u32(r[$i]), len: as_u32(r[$i]>>32))"): return false
-typed.lsrk	22	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanCode(offset: as_u32(r[$i]), len: as_u32(r[$i]>>32))"): return false
-typed.lsrk	24	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanBytes(offset: as_u32(r[$i]), len: as_u32(r[$i]>>32))")	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanBytes(offset: as_u32(r[$i]), len: as_u32(r[$i]>>32))"): return false
-typed.lsrk	26	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"r[$i]==1")	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"r[$i]==1"): return false
-typed.lsrk	27	1	==	!=	refused	2	else if tag==13:
-typed.lsrk	28	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"as_i32(as_u32(r[$i]))")	true	refused	3	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"as_i32(as_u32(r[$i]))"): return false
-typed.lsrk	30	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"as_u32(r[$i])"): return false
-typed.lsrk	32	1	==	!=	refused	2	if tag==12:
-typed.lsrk	34	1	==	!=	refused	2	else if tag==6:
-typed.lsrk	35	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.wire)\x0a")	false	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.wire)\x0a"): return false
-typed.lsrk	37	1	false	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.index)\x0a"): return false
-typed.lsrk	37	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.index)\x0a"): return false
-typed.lsrk	39	1	false	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.start)|(as_u64(value.$f.len)<<32)\x0a"): return false
-typed.lsrk	39	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.start)|(as_u64(value.$f.len)<<32)\x0a"): return false
-typed.lsrk	39	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.start)|(as_u64(value.$f.len)<<32)\x0a")	false	refused	3	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.start)|(as_u64(value.$f.len)<<32)\x0a"): return false
-typed.lsrk	40	1	==	!=	refused	2	else if tag==10 or tag==11:
-typed.lsrk	41	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.offset)|(as_u64(value.$f.len)<<32)\x0a"): return false
-typed.lsrk	41	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.offset)|(as_u64(value.$f.len)<<32)\x0a")	true	refused	4	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.offset)|(as_u64(value.$f.len)<<32)\x0a"): return false
-typed.lsrk	41	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.offset)|(as_u64(value.$f.len)<<32)\x0a")	false	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.offset)|(as_u64(value.$f.len)<<32)\x0a"): return false
-typed.lsrk	42	1	tag==4	false	refused	2	else if tag==4:
-typed.lsrk	42	1	==	!=	refused	2	else if tag==4:
-typed.lsrk	43	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=value.$f\x0a"): return false
-typed.lsrk	47	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f)\x0a")	false	refused	3	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f)\x0a"): return false
-typed.lsrk	47	1	false	true	refused	3	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f)\x0a"): return false
-typed.lsrk	47	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f)\x0a")	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f)\x0a"): return false
-typed.lsrk	48	1	true	false	refused	2	return true
-typed.lsrk	62	1	not plan_schema_put(edit dst:, edit w:, text: b"\x22\x0a")	false	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"\x22\x0a"): return false
-typed.lsrk	62	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"\x22\x0a"): return false
-typed.lsrk	70	1	==	!=	refused	2	if not plan_schema_k_field(s:, ends:, edit dst:, edit w:, v: slot, read: pass==0): return false
-typed.lsrk	73	1	==	!=	refused	2	if pass==0:
-typed.lsrk	73	1	pass==0	false	refused	2	if pass==0:
-validate.lsrk	10	1	==	!=	refused	3	return p==s.len or s[p]==116 or s[p]==102
-validate.lsrk	16	1	p<ends[arr]-1	false	refused	1	while p<ends[arr]-1:
-validate.lsrk	24	1	plan_schema_same(s:, ends:, a: prev, b: name)	true	refused	2	if plan_schema_same(s:, ends:, a: prev, b: name): return false
-validate.lsrk	32	1	>	>=	refused	1	if tag==0 or tag>13 or (op and tag>7): return false
-validate.lsrk	38	1	and	or	refused	2	if op and base_compare(a: text, b: b"Stdlib")==0: return true
-validate.lsrk	45	1	not plan_schema_at(s:, p: fields, tag: 91)	true	refused	3	if not plan_schema_at(s:, p: fields, tag: 91): return false
-validate.lsrk	51	1	header	true	refused	2	if header:
-validate.lsrk	53	1	not plan_schema_at(s:, p: name, tag: 34)	true	refused	2	if not plan_schema_at(s:, p: name, tag: 34): return false
-validate.lsrk	55	1	false	true	refused	2	if kind!=14 and (kind!=8 or not plan_schema_ref(s:, ends:, p: c, op: false)): return false
-validate.lsrk	73	1	not plan_schema_fields(s:, ends:, fields:, header: false)	true	refused	2	if not plan_schema_fields(s:, ends:, fields:, header: false): return false
-validate.lsrk	73	1	not	(removed)	refused	3	if not plan_schema_fields(s:, ends:, fields:, header: false): return false
-validate.lsrk	81	1	not plan_schema_bool(s:, ends:, obj: p, key: b"format_extension")	true	refused	2	if not plan_schema_bool(s:, ends:, obj: p, key: b"format_extension"): return false
-validate.lsrk	82	1	false	true	refused	2	if not plan_schema_bool(s:, ends:, obj: p, key: b"component_extension"): return false
-validate.lsrk	82	1	not	(removed)	refused	2	if not plan_schema_bool(s:, ends:, obj: p, key: b"component_extension"): return false
-validate.lsrk	108	1	false	true	refused	2	if extension: return false
-validate.lsrk	110	1	!=	==	refused	1	if s[ext]!=34: return false
-validate.lsrk	113	1	not	(removed)	refused	2	if not plan_schema_flag(s:, ends:, obj: table, key: b"format_extension"): return false
-validate.lsrk	119	1	true	false	refused	2	if not plan_schema_ref(s:, ends:, p: a, op: true): return false
-validate.lsrk	119	1	not plan_schema_ref(s:, ends:, p: a, op: true)	true	refused	2	if not plan_schema_ref(s:, ends:, p: a, op: true): return false
-validate.lsrk	127	1	<	<=	refused	2	if a<stop and s[a]==43: a+=1
-validate.lsrk	128	1	>=	>	refused	2	if a>=stop: return 4294967296
-validate.lsrk	131	1	>	>=	refused	2	if s[j]<48 or s[j]>57: return 4294967296
-validate.lsrk	133	1	n>4294967295	false	refused	2	if n>4294967295: return 4294967296
-validate.lsrk	138	1	b-a>4 and s[a]==92 and s[a+1]==34 and s[b-2]==92 and s[b-1]==34	false	refused	2	if b-a>4 and s[a]==92 and s[a+1]==34 and s[b-2]==92 and s[b-1]==34:
-validate.lsrk	142	1	true	false	refused	3	return true
-validate.lsrk	145	1	>=	>	SURVIVED	2	while b-i>=3:
-validate.lsrk	145	1	b-i>=3	false	refused	1	while b-i>=3:
-validate.lsrk	155	1	not	(removed)	refused	2	if not plan_schema_at(s:, p:, tag: 34): return false
-validate.lsrk	163	1	plan_schema_is(s:, p:, text: b"SharedFiles")	true	refused	2	if plan_schema_is(s:, p:, text: b"SharedFiles"): return true
-validate.lsrk	171	1	true	false	refused	2	if plan_schema_is(s:, p:, text: b"number | string"): return true
-validate.lsrk	171	1	plan_schema_is(s:, p:, text: b"number | string")	false	refused	7	if plan_schema_is(s:, p:, text: b"number | string"): return true
-validate.lsrk	187	1	==	!=	refused	2	return s[a+1]==92 and s[a+2]==34
-validate.lsrk	195	1	false	true	refused	2	if not plan_schema_bool(s:, ends:, obj: p, key: b"locale"): return false
-validate.lsrk	200	1	not plan_schema_at(s:, p: params, tag: 91)	false	refused	2	if not plan_schema_at(s:, p: params, tag: 91): return false
-validate.lsrk	201	1	false	true	refused	2	if defaults<s.len and s[defaults]!=91: return false
-validate.lsrk	207	1	false	true	refused	1	if not plan_schema_type(s:, ends:, p: a, param: true): return false
-validate.lsrk	212	1	plan_schema_is(s:, p: def, text: b"\x5c\x22\x5c\x22")	true	refused	2	else if plan_schema_is(s:, p: def, text: b"\x5c\x22\x5c\x22"):
-validate.lsrk	228	1	and	or	refused	1	if header!=s.len and not plan_schema_fields(s:, ends:, fields: header, header: true): return 6
-validate.lsrk	233	1	or	and	refused	2	if count==0 or count>255 or not plan_schema_named(s:, ends:, arr:, strings: true): return 7
-validate.lsrk	236	1	not	(removed)	refused	1	if not plan_schema_ops(s:, ends:, ops:, tables:): return 8
-value.lsrk	8	1	not	(removed)	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"null"): return 1
-value.lsrk	9	1	tag==1	true	refused	4	else if tag==1:
-value.lsrk	10	1	not plan_schema_put(edit dst:, edit w:, text: b"false")	true	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"false"): return 1
-value.lsrk	10	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"false"): return 1
-value.lsrk	13	1	or	and	refused	2	else if tag==3 or tag==4:
-value.lsrk	13	1	==	!=	refused	2	else if tag==3 or tag==4:
-value.lsrk	15	1	tag==5	true	refused	2	else if tag==5:
-value.lsrk	16	1	==	!=	refused	2	if ((bits>>52)&2047)==2047: return 2
-value.lsrk	18	1	==	!=	refused	2	else if tag==6:
-value.lsrk	18	1	tag==6	false	refused	2	else if tag==6:
-value.lsrk	32	1	!=	==	refused	2	if nodes.len%2!=0: return -2
-value.lsrk	38	1	==	!=	refused	2	if mode==2:
-value.lsrk	41	1	true	false	SURVIVED	2	var first=true
-value.lsrk	42	1	depth!=0 or roots!=0	false	refused	3	while depth!=0 or roots!=0:
-value.lsrk	43	1	depth==0	true	refused	2	if depth==0:
-value.lsrk	44	1	roots==1 and mode==2	true	refused	4	if roots==1 and mode==2:
-value.lsrk	45	1	not plan_schema_put(edit dst:, edit w:, text: b"],\"opcodes\"	true	refused	1	if not plan_schema_put(edit dst:, edit w:, text: b"],\"opcodes\":"): return -1
-value.lsrk	45	1	not plan_schema_put(edit dst:, edit w:, text: b"],\"opcodes\"	false	refused	0	if not plan_schema_put(edit dst:, edit w:, text: b"],\"opcodes\":"): return -1
-value.lsrk	50	1	==	!=	refused	2	if kind[p]==7:
-value.lsrk	55	1	false	true	refused	2	first=false
-value.lsrk	57	1	not first and not plan_schema_put(edit dst:, edit w:, text: b",")	true	refused	2	if not first and not plan_schema_put(edit dst:, edit w:, text: b","): return -1
-value.lsrk	57	1	not	(removed)	refused	2	if not first and not plan_schema_put(edit dst:, edit w:, text: b","): return -1
-value.lsrk	60	1	i==nodes.len or nodes[i]!=6	false	refused	2	if i==nodes.len or nodes[i]!=6: return -2
-value.lsrk	60	1	or	and	refused	2	if i==nodes.len or nodes[i]!=6: return -2
-value.lsrk	63	1	not plan_schema_put(edit dst:, edit w:, text: b":")	true	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b":"): return -1
-value.lsrk	63	1	not plan_schema_put(edit dst:, edit w:, text: b":")	false	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b":"): return -1
-value.lsrk	65	1	==	!=	refused	2	if i==nodes.len: return -2
-value.lsrk	69	1	==	!=	refused	2	first=tag==7 or tag==8
-value.lsrk	69	1	==	!=	refused	3	first=tag==7 or tag==8
-value.lsrk	70	1	first	false	refused	2	if first:
-value.lsrk	71	1	bits>as_u64(nodes.len-i)	true	refused	2	if bits>as_u64(nodes.len-i): return -2
-value.lsrk	72	1	depth>=left.len or depth>=kind.len	false	refused	2	if depth>=left.len or depth>=kind.len: return -1
-value.lsrk	72	1	>=	>	refused	2	if depth>=left.len or depth>=kind.len: return -1
-value.lsrk	73	1	==	!=	refused	3	if tag==7:
-value.lsrk	83	1	i!=nodes.len or offset!=pool.len	false	refused	2	if i!=nodes.len or offset!=pool.len: return -2
-value.lsrk	83	1	i!=nodes.len or offset!=pool.len	true	refused	2	if i!=nodes.len or offset!=pool.len: return -2
-value.lsrk	84	1	mode==2 and not plan_schema_put(edit dst:, edit w:, text: b"}")	false	refused	5	if mode==2 and not plan_schema_put(edit dst:, edit w:, text: b"}"): return -1
-value.lsrk	84	1	==	!=	refused	2	if mode==2 and not plan_schema_put(edit dst:, edit w:, text: b"}"): return -1
-value.lsrk	91	1	n<0	true	refused	3	if n<0: return as_u32(0-n)
-value.lsrk	91	1	<	<=	SURVIVED	5	if n<0: return as_u32(0-n)
-vocab.lsrk	7	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"#[repr(u8)] #[derive(Clone,Copy,PartialEq,Eq,Hash)] "): return false
-vocab.lsrk	10	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"pub enum $n {\x0a")	false	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"pub enum $n {\x0a"): return false
-vocab.lsrk	10	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"pub enum $n {\x0a")	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"pub enum $n {\x0a"): return false
-vocab.lsrk	17	1	false	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$F=$i,\x0a"): return false
-vocab.lsrk	20	1	<	<=	refused	1	for i in 0..<n:
-vocab.lsrk	26	1	not plan_schema_put(edit dst:, edit w:, text: b"];\x0apub fn from_wire(v:u8)->Option<Self>{ Self	false	refused	0	if not plan_schema_put(edit dst:, edit w:, text: b"];\x0apub fn from_wire(v:u8)->Option<Self>{ Self::ALL.get(schema_rows::wire(v as u32,Self::ALL.len())?).copied() }\x0a"): return false
-vocab.lsrk	31	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b");\x0a"): return false
-vocab.lsrk	32	1	not op	false	refused	2	if not op:
-vocab.lsrk	34	1	not plan_schema_put(edit dst:, edit w:, text: b"pub fn name(self)->&'static str {schema_rows::name(Self::NAMES,self as u32)}}\x0a")	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"pub fn name(self)->&'static str {schema_rows::name(Self::NAMES,self as u32)}}\x0a"): return false
-vocab.lsrk	35	1	true	false	refused	3	return true
-vocab.lsrk	39	1	not plan_schema_put(edit dst:, edit w:, text: b"#[derive(Debug,Clone,Copy,PartialEq)] pub enum StdlibDefault { Number(f64), Str(&'static str) }\x0aimpl Stdlib {\x0a")	false	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"#[derive(Debug,Clone,Copy,PartialEq)] pub enum StdlibDefault { Number(f64), Str(&'static str) }\x0aimpl Stdlib {\x0a"): return false
-vocab.lsrk	39	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"#[derive(Debug,Clone,Copy,PartialEq)] pub enum StdlibDefault { Number(f64), Str(&'static str) }\x0aimpl Stdlib {\x0a"): return false
-vocab.lsrk	42	1	<	<=	refused	0	for part in 0..<4:
-vocab.lsrk	45	1	part==1	false	refused	4	else if part==1:
-vocab.lsrk	52	1	<	<=	refused	3	while entry<ends[arr]-1:
-vocab.lsrk	56	1	false	true	refused	2	if not plan_schema_copy(edit dst:, edit w:, s:, a: args, b: ends[args]): return false
-vocab.lsrk	62	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"1"): return false
-vocab.lsrk	69	1	<	<=	refused	1	for i in 0..<count:
-vocab.lsrk	71	1	def.is_text	true	refused	2	if def.is_text:
-vocab.lsrk	74	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"StdlibDefault::Number(f64::MAX),"): return false
-vocab.lsrk	74	1	not plan_schema_put(edit dst:, edit w:, text: b"StdlibDefault::Number(f64::MAX),")	false	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"StdlibDefault::Number(f64::MAX),"): return false
-vocab.lsrk	77	1	not plan_schema_put(edit dst:, edit w:, text: b",\x0a")	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b",\x0a"): return false
-vocab.lsrk	77	1	not plan_schema_put(edit dst:, edit w:, text: b",\x0a")	false	refused	5	if not plan_schema_put(edit dst:, edit w:, text: b",\x0a"): return false
-vocab.lsrk	82	1	false	true	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"]; VALUES[schema_rows::wire(self as u32,VALUES.len()).unwrap()]}\x0a"): return false
-vocab.lsrk	89	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"#[derive(Debug,Clone,Copy,PartialEq,Eq)] pub enum Operand { U8,U16,U32,F64,Str,Enum(&'static str),Idx(&'static str) }\x0aimpl Opcode {\x0a"): return false
-vocab.lsrk	89	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"#[derive(Debug,Clone,Copy,PartialEq,Eq)] pub enum Operand { U8,U16,U32,F64,Str,Enum(&'static str),Idx(&'static str) }\x0aimpl Opcode {\x0a"): return false
-vocab.lsrk	89	1	not plan_schema_put(edit dst:, edit w:, text: b"#[derive(Debug,Clone,Copy,PartialEq,Eq)] pub enum Operand { U8,U16,U32,F64,Str,Enum(&'static str),Idx(&'static str) }\x0aimpl Opcode {\x0a")	false	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"#[derive(Debug,Clone,Copy,PartialEq,Eq)] pub enum Operand { U8,U16,U32,F64,Str,Enum(&'static str),Idx(&'static str) }\x0aimpl Opcode {\x0a"): return false
-vocab.lsrk	90	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"fn requires_pages(self)->bool {schema_rows::bit(b\x22"): return false
-vocab.lsrk	93	1	plan_opcode_requires_pages(s:, ends:, op: p)	true	refused	2	if plan_opcode_requires_pages(s:, ends:, op: p):
-vocab.lsrk	98	1	not plan_schema_put(edit dst:, edit w:, text: b"\x22,self as u32)}\x0apub fn operands(self)->&'static [Operand] { const VALUES	true	refused	0	if not plan_schema_put(edit dst:, edit w:, text: b"\x22,self as u32)}\x0apub fn operands(self)->&'static [Operand] { const VALUES:&[&'static [Operand]]=&[\x0a"): return false
-vocab.lsrk	98	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"\x22,self as u32)}\x0apub fn operands(self)->&'static [Operand] { const VALUES:&[&'static [Operand]]=&[\x0a"): return false
-vocab.lsrk	102	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"&["): return false
-vocab.lsrk	110	1	tag==2	false	refused	2	else if tag==2:
-vocab.lsrk	116	1	tag==5	false	refused	3	else if tag==5:
-vocab.lsrk	117	1	not plan_schema_put(edit dst:, edit w:, text: b"Operand::Str,")	false	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"Operand::Str,"): return false
-vocab.lsrk	117	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"Operand::Str,"): return false
-vocab.lsrk	119	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Operand::Enum(\x22$t\x22),")	false	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Operand::Enum(\x22$t\x22),"): return false
-vocab.lsrk	121	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Operand::Idx(\x22$t\x22),"): return false
-vocab.lsrk	126	1	true	false	refused	2	return true
-vocab.lsrk	134	1	not plan_schema_enum(s:, ends:, edit dst:, edit w:, name: p, arr:)	false	refused	2	if not plan_schema_enum(s:, ends:, edit dst:, edit w:, name: p, arr:): return false
-wire.lsrk	8	1	and	or	refused	1	if c!=49 and c!=50 and c!=52 and c!=56:
-wire.lsrk	8	1	!=	==	refused	1	if c!=49 and c!=50 and c!=52 and c!=56:
-wire.lsrk	8	1	!=	==	refused	1	if c!=49 and c!=50 and c!=52 and c!=56:
-wire.lsrk	8	1	c!=49 and c!=50 and c!=52 and c!=56	true	refused	2	if c!=49 and c!=50 and c!=52 and c!=56:
-wire.lsrk	8	1	and	or	refused	1	if c!=49 and c!=50 and c!=52 and c!=56:
-wire.lsrk	8	1	c!=49 and c!=50 and c!=52 and c!=56	false	refused	1	if c!=49 and c!=50 and c!=52 and c!=56:
-wire.lsrk	8	1	and	or	refused	1	if c!=49 and c!=50 and c!=52 and c!=56:
-wire.lsrk	12	1	width>PLAN_NONE-bytes	false	refused	1	if width>PLAN_NONE-bytes:
-wire.lsrk	12	1	>	>=	refused	1	if width>PLAN_NONE-bytes:
-wire.lsrk	21	1	false	true	refused	1	return PlanTable(first: 0, rows: 0, width: layout.len, lent: false, source: PlanBytes(offset: 0, len: 0), wire_size: bytes)
-wire.lsrk	25	1	span.offset>data.len or span.len>data.len-span.offset	true	refused	2	if span.offset>data.len or span.len>data.len-span.offset: return false
-wire.lsrk	25	1	or	and	refused	2	if span.offset>data.len or span.len>data.len-span.offset: return false
-wire.lsrk	25	1	span.offset>data.len or span.len>data.len-span.offset	false	refused	2	if span.offset>data.len or span.len>data.len-span.offset: return false
-wire.lsrk	25	1	>	>=	refused	1	if span.offset>data.len or span.len>data.len-span.offset: return false
-wire.lsrk	25	1	>	>=	refused	2	if span.offset>data.len or span.len>data.len-span.offset: return false
-wire.lsrk	27	1	fresh.wire_size==0 or span.len%fresh.wire_size!=0	true	refused	1	if fresh.wire_size==0 or span.len%fresh.wire_size!=0: return false
-wire.lsrk	27	1	==	!=	refused	1	if fresh.wire_size==0 or span.len%fresh.wire_size!=0: return false
-wire.lsrk	29	1	true	false	refused	1	fresh.lent=true
-wire.lsrk	32	1	true	false	refused	1	return true
-wire.lsrk	40	1	>=	>	refused	2	if it.front>=it.back: return PLAN_NONE
-wire.lsrk	40	1	it.front>=it.back	false	refused	2	if it.front>=it.back: return PLAN_NONE
-wire.lsrk	40	1	it.front>=it.back	true	refused	1	if it.front>=it.back: return PLAN_NONE
-wire.lsrk	47	1	it.front>=it.back	false	refused	2	if it.front>=it.back: return PLAN_NONE
-wire.lsrk	47	1	>=	>	refused	1	if it.front>=it.back: return PLAN_NONE
-wire.lsrk	47	1	it.front>=it.back	true	refused	1	if it.front>=it.back: return PLAN_NONE
-wire.lsrk	54	1	<	<=	refused	0	for j in 0..<width:
-wire.lsrk	62	1	<	<=	refused	1	if row.len<layout.len: return false
-wire.lsrk	62	1	false	true	refused	1	if row.len<layout.len: return false
-wire.lsrk	62	1	row.len<layout.len	true	refused	1	if row.len<layout.len: return false
-wire.lsrk	62	1	row.len<layout.len	false	refused	2	if row.len<layout.len: return false
-wire.lsrk	64	1	or	and	refused	2	if t.wire_size==0 or index>=data.len/t.wire_size: return false
-wire.lsrk	64	1	>=	>	refused	1	if t.wire_size==0 or index>=data.len/t.wire_size: return false
-wire.lsrk	64	1	false	true	refused	1	if t.wire_size==0 or index>=data.len/t.wire_size: return false
-wire.lsrk	76	1	==	!=	refused	1	if t.wire_size==0: return PLAN_NONE
-wire.lsrk	76	1	t.wire_size==0	true	refused	1	if t.wire_size==0: return PLAN_NONE
-wire.lsrk	82	1	cursor.len!=2	true	refused	1	if cursor.len!=2: return PLAN_NONE
-wire.lsrk	85	1	reverse	false	refused	1	if reverse:
-wire.lsrk	96	1	front>=back	false	refused	1	if front>=back: return 0
-wire.lsrk	96	1	front>=back	true	refused	2	if front>=back: return 0
-wire.lsrk	96	1	>=	>	SURVIVED	1	if front>=back: return 0
 driver.lsrk	6	1	or	and	refused	1	if not success or after>=22: return 0
 driver.lsrk	8	1	>=	>	refused	1	if after<5 or (after>=7 and after<=9):
 driver.lsrk	8	1	and	or	refused	1	if after<5 or (after>=7 and after<=9):
@@ -648,6 +199,86 @@ driver.lsrk	52	1	not plan_schema_put(edit dst:, edit w:, text: ids)	true	refused
 driver.lsrk	53	1	not plan_schema_put(edit dst:, edit w:, text: source)	true	refused	1	if not plan_schema_put(edit dst:, edit w:, text: source): return -1
 driver.lsrk	55	1	not plan_schema_put(edit dst:, edit w:, text: b"}\x0a")	false	refused	1	if not plan_schema_put(edit dst:, edit w:, text: b"}\x0a"): return -1
 driver.lsrk	55	1	not plan_schema_put(edit dst:, edit w:, text: b"}\x0a")	true	refused	1	if not plan_schema_put(edit dst:, edit w:, text: b"}\x0a"): return -1
+emit.lsrk	12	1	>=	>	refused	3	if w.pos>=dst.len:
+emit.lsrk	22	1	true	false	refused	4	var up=true
+emit.lsrk	25	1	i<text.len	false	refused	2	while i<text.len:
+emit.lsrk	32	1	as_u32(scalar)==4294967295	true	refused	2	if as_u32(scalar)==4294967295: return -2
+emit.lsrk	42	1	up and byte>=97 and byte<=122	true	refused	2	if up and byte>=97 and byte<=122: byte=as_u8(as_u32(byte)-32)
+emit.lsrk	52	1	i<pattern.len	false	refused	2	while i<pattern.len:
+emit.lsrk	55	1	c!=36	false	refused	2	if c!=36:
+emit.lsrk	56	1	false	true	refused	2	if not plan_schema_byte(edit dst:, edit w:, c:): return false
+emit.lsrk	56	1	not plan_schema_byte(edit dst:, edit w:, c:)	true	refused	2	if not plan_schema_byte(edit dst:, edit w:, c:): return false
+emit.lsrk	61	1	false	true	refused	3	if not plan_schema_decimal(edit dst:, edit w:, n: as_u64(v.i)): return false
+emit.lsrk	63	1	key==110 and v.name>=s.len	false	refused	3	if key==110 and v.name>=s.len:
+emit.lsrk	63	1	and	or	refused	2	if key==110 and v.name>=s.len:
+emit.lsrk	64	1	v.name==s.len	true	refused	4	if v.name==s.len:
+emit.lsrk	64	1	==	!=	refused	7	if v.name==s.len:
+emit.lsrk	67	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"Opcode"): return false
+emit.lsrk	67	1	not	(removed)	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"Opcode"): return false
+emit.lsrk	70	1	==	!=	refused	2	if key==102 or key==70: p=v.field
+emit.lsrk	71	1	key==116 or key==84	false	refused	2	if key==116 or key==84: p=v.codec
+emit.lsrk	71	1	==	!=	refused	2	if key==116 or key==84: p=v.codec
+emit.lsrk	71	1	==	!=	refused	2	if key==116 or key==84: p=v.codec
+emit.lsrk	71	1	key==116 or key==84	true	refused	2	if key==116 or key==84: p=v.codec
+emit.lsrk	74	1	or	and	refused	2	if key==116 or key==84: a=plan_schema_target(s:, ends:, p:)
+emit.lsrk	75	1	key==80 or key==84 or key==70	false	refused	2	if key==80 or key==84 or key==70:
+emit.lsrk	77	1	false	true	refused	2	if size<0: return false
+emit.lsrk	77	1	size<0	true	refused	3	if size<0: return false
+emit.lsrk	77	1	<	<=	refused	2	if size<0: return false
+emit.lsrk	83	1	not plan_schema_byte(edit dst:, edit w:, c: x)	true	refused	2	if not plan_schema_byte(edit dst:, edit w:, c: x): return false
+emit.lsrk	84	1	key==115	false	refused	3	else if key==115:
+emit.lsrk	84	1	key==115	true	refused	2	else if key==115:
+emit.lsrk	85	1	b>a and s[b-1]==115	false	refused	2	while b>a and s[b-1]==115:
+emit.lsrk	85	1	==	!=	refused	2	while b>a and s[b-1]==115:
+emit.lsrk	87	1	false	true	refused	2	if not plan_schema_copy(edit dst:, edit w:, s:, a:, b:): return false
+emit.lsrk	89	1	or	and	refused	2	if base_compare(a: word, b: b"type")==0 or base_compare(a: word, b: b"match")==0 or base_compare(a: word, b: b"ref")==0 or base_compare(a: word, b: b"fn")==0 or base_compare(a: word, b: b"mod")==0:
+emit.lsrk	89	1	or	and	refused	2	if base_compare(a: word, b: b"type")==0 or base_compare(a: word, b: b"match")==0 or base_compare(a: word, b: b"ref")==0 or base_compare(a: word, b: b"fn")==0 or base_compare(a: word, b: b"mod")==0:
+emit.lsrk	89	1	==	!=	refused	4	if base_compare(a: word, b: b"type")==0 or base_compare(a: word, b: b"match")==0 or base_compare(a: word, b: b"ref")==0 or base_compare(a: word, b: b"fn")==0 or base_compare(a: word, b: b"mod")==0:
+emit.lsrk	89	1	==	!=	refused	2	if base_compare(a: word, b: b"type")==0 or base_compare(a: word, b: b"match")==0 or base_compare(a: word, b: b"ref")==0 or base_compare(a: word, b: b"fn")==0 or base_compare(a: word, b: b"mod")==0:
+emit.lsrk	90	1	not	(removed)	refused	2	if not plan_schema_byte(edit dst:, edit w:, c: 95): return false
+emit.lsrk	92	1	false	true	refused	2	if not plan_schema_copy(edit dst:, edit w:, s:, a:, b:): return false
+emit.lsrk	104	1	p<ends[fields]-1	false	refused	2	while p<ends[fields]-1:
+emit.lsrk	107	1	not plan_schema_byte(edit dst:, edit w:, c: as_u8(48+plan_schema_width(tag)))	true	refused	3	if not plan_schema_byte(edit dst:, edit w:, c: as_u8(48+plan_schema_width(tag))): return false
+generate.lsrk	8	1	n<0	false	refused	2	if n<0: return n
+generate.lsrk	8	1	n<0	true	refused	1	if n<0: return n
+generate.lsrk	8	1	<	<=	SURVIVED	4	if n<0: return n
+generate.lsrk	11	1	status!=0	false	refused	1	if status!=0: return 0-as_i64(status)
+generate.lsrk	11	1	status!=0	true	refused	2	if status!=0: return 0-as_i64(status)
+generate.lsrk	11	1	!=	==	refused	1	if status!=0: return 0-as_i64(status)
+generate.lsrk	11	2	-	+	refused	1	if status!=0: return 0-as_i64(status)
+generate.lsrk	11	3	0	1	refused	2	if status!=0: return 0-as_i64(status)
+generate.lsrk	11	3	0	1	refused	2	if status!=0: return 0-as_i64(status)
+generate.lsrk	12	3	0	1	refused	2	var w=PlanSchemaCursor(pos: 0, error: 0)
+generate.lsrk	13	1	mode==0	false	refused	1	if mode==0:
+generate.lsrk	13	1	==	!=	refused	1	if mode==0:
+generate.lsrk	13	1	mode==0	true	refused	2	if mode==0:
+generate.lsrk	13	3	0	1	refused	1	if mode==0:
+generate.lsrk	14	1	not	(removed)	refused	2	if not plan_schema_k_rows(s:, ends:, edit dst:, edit w:): return -1
+generate.lsrk	14	1	not plan_schema_k_rows(s:, ends:, edit dst:, edit w:)	true	refused	2	if not plan_schema_k_rows(s:, ends:, edit dst:, edit w:): return -1
+generate.lsrk	14	1	not plan_schema_k_rows(s:, ends:, edit dst:, edit w:)	false	refused	1	if not plan_schema_k_rows(s:, ends:, edit dst:, edit w:): return -1
+generate.lsrk	14	2	-	+	refused	0	if not plan_schema_k_rows(s:, ends:, edit dst:, edit w:): return -1
+generate.lsrk	14	3	1	0	refused	2	if not plan_schema_k_rows(s:, ends:, edit dst:, edit w:): return -1
+generate.lsrk	15	1	mode==1	false	refused	2	else if mode==1:
+generate.lsrk	15	1	==	!=	refused	1	else if mode==1:
+generate.lsrk	15	1	mode==1	true	refused	2	else if mode==1:
+generate.lsrk	15	3	1	0	refused	2	else if mode==1:
+generate.lsrk	15	3	1	2	refused	2	else if mode==1:
+generate.lsrk	16	1	not	(removed)	refused	2	if not plan_schema_rust(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
+generate.lsrk	16	1	not plan_schema_rust(s:, ends:, edit tmp:, edit dst:, edit w:)	false	refused	1	if not plan_schema_rust(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
+generate.lsrk	16	1	not plan_schema_rust(s:, ends:, edit tmp:, edit dst:, edit w:)	true	refused	2	if not plan_schema_rust(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
+generate.lsrk	16	2	-	+	refused	0	if not plan_schema_rust(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
+generate.lsrk	17	1	mode==2	true	refused	1	else if mode==2:
+generate.lsrk	17	1	mode==2	false	refused	1	else if mode==2:
+generate.lsrk	17	1	==	!=	refused	1	else if mode==2:
+generate.lsrk	17	3	2	1	refused	2	else if mode==2:
+generate.lsrk	18	1	not plan_schema_constants(s:, ends:, edit tmp:, edit dst:, edit w:)	false	refused	1	if not plan_schema_constants(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
+generate.lsrk	18	1	not	(removed)	refused	2	if not plan_schema_constants(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
+generate.lsrk	18	1	not plan_schema_constants(s:, ends:, edit tmp:, edit dst:, edit w:)	true	refused	2	if not plan_schema_constants(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
+generate.lsrk	18	2	-	+	refused	0	if not plan_schema_constants(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
+generate.lsrk	18	3	1	0	refused	2	if not plan_schema_constants(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
+generate.lsrk	18	3	1	2	refused	2	if not plan_schema_constants(s:, ends:, edit tmp:, edit dst:, edit w:): return -1
+generate.lsrk	20	2	-	+	refused	0	return -2
+generate.lsrk	20	3	2	3	refused	1	return -2
 handoff.lsrk	28	1	a.words>=words.len	false	refused	1	if a.words>=words.len: return false
 handoff.lsrk	35	1	p==s.len or s[p]==110	false	refused	1	if p==s.len or s[p]==110:
 handoff.lsrk	47	1	not plan_schema_word(edit words:, edit a:, value: as_u64(count))	true	refused	2	if not plan_schema_word(edit words:, edit a:, value: as_u64(count)): return false
@@ -688,3 +319,412 @@ handoff.lsrk	121	1	false	true	refused	1	if not plan_schema_array(s:, ends:, arr:
 handoff.lsrk	124	1	not	(removed)	refused	1	if not plan_schema_string(s:, p: result, edit words:, edit pool:, edit a:): return false
 handoff.lsrk	141	1	i<text.len	false	refused	1	while i<text.len:
 handoff.lsrk	142	1	text[i]==58	true	refused	1	if text[i]==58: return (as_u64(i+1)<<32)|as_u64(kind)
+hash.lsrk	5	3	32	31	refused	2	var hash: FixedArray[u8, 32]=fixed_new()
+hash.lsrk	5	3	32	33	SURVIVED	4	var hash: FixedArray[u8, 32]=fixed_new()
+hash.lsrk	7	2	|	&	refused	2	return as_u64(hash.read_u32_le(0))|(as_u64(hash.read_u32_le(4))<<32)
+hash.lsrk	7	2	<<	>>	refused	2	return as_u64(hash.read_u32_le(0))|(as_u64(hash.read_u32_le(4))<<32)
+hash.lsrk	7	3	4	5	refused	2	return as_u64(hash.read_u32_le(0))|(as_u64(hash.read_u32_le(4))<<32)
+hash.lsrk	7	3	32	31	refused	2	return as_u64(hash.read_u32_le(0))|(as_u64(hash.read_u32_le(4))<<32)
+hash.lsrk	7	3	32	33	refused	2	return as_u64(hash.read_u32_le(0))|(as_u64(hash.read_u32_le(4))<<32)
+hash.lsrk	7	3	0	1	refused	2	return as_u64(hash.read_u32_le(0))|(as_u64(hash.read_u32_le(4))<<32)
+hash.lsrk	7	3	4	3	refused	2	return as_u64(hash.read_u32_le(0))|(as_u64(hash.read_u32_le(4))<<32)
+json.lsrk	10	1	<	<=	refused	2	while i<s.len:
+json.lsrk	23	1	!=	==	refused	3	while s[i]!=34:
+json.lsrk	23	1	s[i]!=34	false	refused	3	while s[i]!=34:
+json.lsrk	28	1	!=	==	refused	3	else if c!=44 and c!=58:
+json.lsrk	29	1	i<s.len and s[i]!=44 and s[i]!=93 and s[i]!=125	false	refused	2	while i<s.len and s[i]!=44 and s[i]!=93 and s[i]!=125:
+json.lsrk	29	1	<	<=	refused	3	while i<s.len and s[i]!=44 and s[i]!=93 and s[i]!=125:
+json.lsrk	38	1	<	<=	refused	3	while i<s.len:
+json.lsrk	41	1	==	!=	refused	2	if stop<s.len and s[stop]==58 and s[i+1]==95:
+json.lsrk	41	1	==	!=	refused	3	if stop<s.len and s[stop]==58 and s[i+1]==95:
+json.lsrk	41	1	stop<s.len and s[stop]==58 and s[i+1]==95	false	refused	3	if stop<s.len and s[stop]==58 and s[i+1]==95:
+json.lsrk	45	1	n>0 and s[n-1]==44	true	refused	2	else if n>0 and s[n-1]==44:
+json.lsrk	61	1	size<0	false	refused	3	if size<0: return size
+json.lsrk	61	1	<	<=	SURVIVED	7	if size<0: return size
+json.lsrk	70	1	<	<=	SURVIVED	6	if size<0: return size
+json.lsrk	73	1	not	(removed)	refused	2	if not plan_schema_index(s: dst.take(n), edit ends:): return -1
+json.lsrk	73	1	not plan_schema_index(s: dst.take(n), edit ends:)	false	refused	12	if not plan_schema_index(s: dst.take(n), edit ends:): return -1
+json.lsrk	78	1	or	and	refused	3	if p>=s.len or s[p]!=34 or text.len>=s.len-p-1: return false
+json.lsrk	78	1	p>=s.len or s[p]!=34 or text.len>=s.len-p-1	true	refused	3	if p>=s.len or s[p]!=34 or text.len>=s.len-p-1: return false
+json.lsrk	79	1	s[p+1+text.len]!=34	false	refused	2	if s[p+1+text.len]!=34: return false
+json.lsrk	81	1	s[p+1+j]!=text[j]	false	refused	2	if s[p+1+j]!=text[j]: return false
+json.lsrk	86	1	a>=s.len or b>=s.len	false	refused	3	if a>=s.len or b>=s.len: return a==b
+json.lsrk	90	1	s[a+j]!=s[b+j]	false	refused	2	if s[a+j]!=s[b+j]: return false
+json.lsrk	90	1	false	true	refused	2	if s[a+j]!=s[b+j]: return false
+json.lsrk	90	1	!=	==	refused	2	if s[a+j]!=s[b+j]: return false
+json.lsrk	97	1	p<ends[obj]-1	false	refused	2	while p<ends[obj]-1:
+json.lsrk	97	1	<	<=	refused	12	while p<ends[obj]-1:
+json.lsrk	99	1	plan_schema_is(s:, p:, text: key)	false	refused	3	if plan_schema_is(s:, p:, text: key): return v
+json.lsrk	105	1	>=	>	refused	2	if arr>=s.len or (s[arr]!=91 and s[arr]!=123): return s.len
+json.lsrk	105	1	arr>=s.len or (s[arr]!=91 and s[arr]!=123)	true	refused	2	if arr>=s.len or (s[arr]!=91 and s[arr]!=123): return s.len
+json.lsrk	109	1	==	!=	refused	3	if j==i: return p
+json.lsrk	117	1	>=	>	refused	5	if arr>=s.len or (s[arr]!=91 and s[arr]!=123): return 0
+json.lsrk	121	1	s[arr]==123	true	refused	2	if s[arr]==123: p=ends[p]+1
+json.lsrk	121	1	s[arr]==123	false	refused	2	if s[arr]==123: p=ends[p]+1
+json.lsrk	134	1	text.len>dst.len-w.pos	false	refused	2	if text.len>dst.len-w.pos:
+json.lsrk	148	1	false	true	refused	5	let size=base_digits(bits: n, is_signed: false, edit dst: dst.tail_mut(w.pos))
+json.lsrk	149	1	size<0	false	refused	2	if size<0:
+json.lsrk	149	1	<	<=	SURVIVED	5	if size<0:
+json.lsrk	149	1	size<0	true	refused	2	if size<0:
+json.lsrk	151	1	false	true	refused	3	return false
+json.lsrk	153	1	true	false	refused	2	return true
+reason.lsrk	21	1	at<s.len	false	refused	3	while at<s.len:
+reason.lsrk	40	1	plan_schema_same(s:, ends:, a: prior, b: name)	true	refused	2	if plan_schema_same(s:, ends:, a: prior, b: name): return true
+reason.lsrk	40	1	plan_schema_same(s:, ends:, a: prior, b: name)	false	refused	3	if plan_schema_same(s:, ends:, a: prior, b: name): return true
+reason.lsrk	51	1	tag==0 or tag==14	false	refused	2	if tag==0 or tag==14:
+reason.lsrk	53	1	op	false	refused	3	if op:
+reason.lsrk	68	1	not plan_schema_ref(s:, ends:, p: c, op: false)	true	refused	3	if not plan_schema_ref(s:, ends:, p: c, op: false):
+reason.lsrk	88	1	==	!=	refused	3	if idx==4294967295: return plan_schema_cause(edit dst:, text: b"format: lent table exists")
+reason.lsrk	99	1	true	false	refused	3	if header!=s.len and not plan_schema_fields(s:, ends:, fields: header, header: true):
+reason.lsrk	103	1	not plan_schema_is(s:, p: base, text: b"list_maxima")	true	refused	3	if not plan_schema_is(s:, p: base, text: b"list_maxima"): return plan_schema_cause(edit dst:, text: b"assertion `left == right` failed")
+reason.lsrk	103	1	not plan_schema_is(s:, p: base, text: b"list_maxima")	false	refused	2	if not plan_schema_is(s:, p: base, text: b"list_maxima"): return plan_schema_cause(edit dst:, text: b"assertion `left == right` failed")
+reason.lsrk	105	1	p<ends[tables]-1	false	refused	3	while p<ends[tables]-1:
+reason.lsrk	109	1	not	(removed)	refused	2	if p>first and not plan_schema_flag(s:, ends:, obj: p, key: b"format_extension"):
+reason.lsrk	109	1	>	>=	SURVIVED	5	if p>first and not plan_schema_flag(s:, ends:, obj: p, key: b"format_extension"):
+reason.lsrk	111	1	(comp or pages)!=(p>first)	false	refused	3	if (comp or pages)!=(p>first):
+reason.lsrk	113	1	comp and pages	true	refused	3	if comp and pages: return plan_schema_cause(edit dst:, text: b"assertion failed: !t.component_extension || !t.paginated_extension")
+reason.lsrk	116	1	ends[p]+1!=first and plan_schema_flag(s:, ends:, obj: p, key: b"omit_empty_tail")	true	refused	3	if ends[p]+1!=first and plan_schema_flag(s:, ends:, obj: p, key: b"omit_empty_tail"):
+reason.lsrk	122	1	plan_schema_repeated(s:, ends:, arr: fields, item: f, name: field)	false	refused	3	if plan_schema_repeated(s:, ends:, arr: fields, item: f, name: field):
+reason.lsrk	163	1	true	false	refused	2	return plan_schema_bad_codec(s:, ends:, owner: name, codec: a, op: true, edit dst:)
+reason.lsrk	194	1	plan_schema_is(s:, p: def, text: b"Number.MAX_VALUE")	true	refused	4	if plan_schema_is(s:, p: def, text: b"Number.MAX_VALUE"):
+reason.lsrk	197	1	or	and	refused	3	bad=not plan_schema_is(s:, p: def, text: b"\x5c\x22\x5c\x22") or not plan_schema_quoted(s:, a: arg)
+reason.lsrk	206	1	not plan_schema_at(s:, p: arr, tag: 91)	false	refused	3	if not plan_schema_at(s:, p: arr, tag: 91): return false
+reason.lsrk	208	1	p<ends[arr]-1	false	refused	3	while p<ends[arr]-1:
+reason.lsrk	220	1	not plan_schema_at(s:, p: name, tag: 34) or not plan_schema_at(s:, p: codec, tag: 34)	true	refused	3	if not plan_schema_at(s:, p: name, tag: 34) or not plan_schema_at(s:, p: codec, tag: 34): return false
+reason.lsrk	226	1	>	>=	refused	3	if v.version==s.len or plan_schema_uint(s:, start: v.version, stop: ends[v.version])>4294967295: return false
+reason.lsrk	227	1	false	true	refused	3	if v.header!=s.len and not plan_schema_field_list(s:, ends:, arr: v.header): return false
+reason.lsrk	228	1	false	true	refused	3	if not plan_schema_at(s:, p: v.enums, tag: 123): return false
+reason.lsrk	228	1	not	(removed)	refused	2	if not plan_schema_at(s:, p: v.enums, tag: 123): return false
+reason.lsrk	236	1	==	!=	refused	3	if kind==1: arr=v.opcodes
+reason.lsrk	237	1	kind==2	false	refused	3	if kind==2: arr=v.stdlib
+reason.lsrk	246	1	not plan_schema_bool(s:, ends:, obj: p, key: b"component_frames_extension")	true	refused	4	if not plan_schema_bool(s:, ends:, obj: p, key: b"component_frames_extension"): return false
+reason.lsrk	250	1	not plan_schema_field_list(s:, ends:, arr: fields)	true	refused	3	if not plan_schema_field_list(s:, ends:, arr: fields): return false
+reason.lsrk	251	1	kind==1	false	refused	3	else if kind==1:
+reason.lsrk	260	1	not plan_schema_string_list(s:, ends:, arr: params)	true	refused	3	if not plan_schema_string_list(s:, ends:, arr: params): return false
+reason.lsrk	261	1	optional!=s.len and not plan_schema_string_list(s:, ends:, arr: optional)	true	refused	2	if optional!=s.len and not plan_schema_string_list(s:, ends:, arr: optional): return false
+reason.lsrk	273	1	==	!=	refused	3	if size==-1: return -1
+reason.lsrk	284	1	group==5	true	SURVIVED	6	if group==5:
+reason.lsrk	289	1	en!=0	false	refused	6	if en!=0: return en
+reason.lsrk	296	1	group==6	true	refused	3	if group==6: return plan_schema_bad_header(s:, ends:, header: v.header, edit dst:)
+reason.lsrk	297	1	group==7	false	refused	2	if group==7: return plan_schema_bad_enum(s:, ends:, enums: v.enums, edit dst:)
+reason.lsrk	299	1	==	!=	refused	3	if group==9: return plan_schema_bad_std(s:, ends:, std: v.stdlib, edit dst:)
+rows.lsrk	4	1	not	(removed)	refused	1	if not t.lent: return cells.at(t.first+id*t.width+field)
+rows.lsrk	4	1	not t.lent	true	refused	1	if not t.lent: return cells.at(t.first+id*t.width+field)
+rows.lsrk	11	1	t.wire_size!=shape.wire_size	false	refused	1	if t.wire_size!=shape.wire_size: return false
+rows.lsrk	11	1	!=	==	refused	1	if t.wire_size!=shape.wire_size: return false
+rows.lsrk	12	1	t.lent	false	refused	1	if t.lent:
+rows.lsrk	13	1	false	true	refused	1	if t.source.offset>data.len or t.source.len>data.len-t.source.offset: return false
+rows.lsrk	14	1	and	or	refused	2	return t.rows==t.source.len/t.wire_size and t.source.len%t.wire_size==0
+rows.lsrk	15	1	<=	<	refused	2	return t.first<=cells.len and t.rows<=(cells.len-t.first)/t.width
+rows.lsrk	19	1	<	<=	refused	1	if id>=t.rows or row.len<t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
+rows.lsrk	19	1	or	and	refused	1	if id>=t.rows or row.len<t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
+rows.lsrk	19	1	id>=t.rows or row.len<t.width or not plan_rows_fits(t:, cells:, data:, layout:)	true	refused	1	if id>=t.rows or row.len<t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
+rows.lsrk	20	1	t.lent	true	refused	1	if t.lent:
+rows.lsrk	20	1	t.lent	false	refused	5	if t.lent:
+rows.lsrk	24	1	<	<=	refused	0	for j in 0..<count_j:
+rows.lsrk	42	1	<	<=	refused	0	for i in 0..<count:
+rows.lsrk	44	1	<	<=	refused	0	for j in 0..<layout.len:
+rows.lsrk	47	1	not cells.push(value)	false	refused	2	if not cells.push(value): return plan_schema_rollback(edit cells:, mark:)
+rows.lsrk	56	1	not	(removed)	refused	1	if not t.lent: return plan_rows_fits(t:, cells:, data:, layout:)
+rows.lsrk	61	1	or	and	refused	1	if id>=t.rows or row.len!=t.width: return false
+rows.lsrk	61	1	!=	==	refused	2	if id>=t.rows or row.len!=t.width: return false
+rows.lsrk	62	1	not plan_rows_materialize(edit t:, edit cells:, data:, layout:, limit:)	false	refused	1	if not plan_rows_materialize(edit t:, edit cells:, data:, layout:, limit:): return false
+rows.lsrk	65	1	<	<=	refused	0	for j in 0..<count_j:
+rows.lsrk	73	1	row.len!=t.width or not plan_rows_fits(t:, cells:, data:, layout:)	true	refused	2	if row.len!=t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
+rows.lsrk	73	1	!=	==	refused	1	if row.len!=t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
+rows.lsrk	73	1	row.len!=t.width or not plan_rows_fits(t:, cells:, data:, layout:)	false	refused	2	if row.len!=t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
+rows.lsrk	73	1	false	true	refused	2	if row.len!=t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
+rows.lsrk	73	1	not	(removed)	refused	3	if row.len!=t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
+rows.lsrk	75	1	>	>=	SURVIVED	3	if mark>limit or row.len>limit-mark: return false
+rows.lsrk	77	1	!=	==	refused	2	if t.lent or t.first+t.rows*t.width!=mark:
+rows.lsrk	77	1	t.lent or t.first+t.rows*t.width!=mark	false	refused	2	if t.lent or t.first+t.rows*t.width!=mark:
+rows.lsrk	78	1	not plan_rows_copy(edit t: fresh, edit cells:, data:, layout:, limit: limit-row.len)	false	refused	1	if not plan_rows_copy(edit t: fresh, edit cells:, data:, layout:, limit: limit-row.len): return false
+rows.lsrk	79	1	<	<=	refused	0	for j in 0..<row.len:
+rows.lsrk	80	1	not cells.push(row[j])	true	refused	1	if not cells.push(row[j]): return plan_schema_rollback(edit cells:, mark:)
+rows.lsrk	87	1	or	and	refused	1	if a.rows!=b.rows or a.width!=b.width: return false
+rows.lsrk	87	1	!=	==	refused	1	if a.rows!=b.rows or a.width!=b.width: return false
+rows.lsrk	88	1	not plan_rows_fits(t: a, cells:, data:, layout:)	false	refused	1	if not plan_rows_fits(t: a, cells:, data:, layout:): return false
+rows.lsrk	89	1	false	true	refused	2	if not plan_rows_fits(t: b, cells:, data:, layout:): return false
+rows.lsrk	109	1	==	!=	refused	2	if t.wire_size==0: return PLAN_NONE
+rows.lsrk	111	1	not plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 0, len: whole), layout:)	false	refused	1	if not plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 0, len: whole), layout:): return PLAN_NONE
+rows.lsrk	113	1	not plan_rows_materialize(edit t:, edit cells:, data:, layout:, limit: dst.len)	true	refused	1	if not plan_rows_materialize(edit t:, edit cells:, data:, layout:, limit: dst.len): return PLAN_NONE
+runtime.lsrk	6	1	>=	>	refused	2	if value>=count: return 4294967295
+runtime.lsrk	6	1	value>=count	true	refused	1	if value>=count: return 4294967295
+runtime.lsrk	6	1	value>=count	false	refused	3	if value>=count: return 4294967295
+runtime.lsrk	12	1	start>limit or len>limit-start	false	refused	2	if start>limit or len>limit-start: return 0xffffffffffffffff
+runtime.lsrk	12	1	or	and	refused	2	if start>limit or len>limit-start: return 0xffffffffffffffff
+runtime.lsrk	12	1	start>limit or len>limit-start	true	refused	1	if start>limit or len>limit-start: return 0xffffffffffffffff
+runtime.lsrk	12	1	>	>=	refused	3	if start>limit or len>limit-start: return 0xffffffffffffffff
+runtime.lsrk	12	1	>	>=	refused	3	if start>limit or len>limit-start: return 0xffffffffffffffff
+runtime.lsrk	22	1	<	<=	refused	0	for i in 0..<names.len:
+runtime.lsrk	23	1	==	!=	refused	1	if names[i]==0:
+runtime.lsrk	23	1	names[i]==0	true	refused	1	if names[i]==0:
+runtime.lsrk	24	1	by_name	true	refused	2	if by_name:
+runtime.lsrk	24	1	by_name	false	refused	1	if by_name:
+runtime.lsrk	25	1	base_compare(a: names.tail(start).take(i-start), b: query)==0	false	refused	2	if base_compare(a: names.tail(start).take(i-start), b: query)==0: return as_u64(index)
+runtime.lsrk	25	1	==	!=	refused	2	if base_compare(a: names.tail(start).take(i-start), b: query)==0: return as_u64(index)
+runtime.lsrk	26	1	wire==index	false	refused	2	else if wire==index:
+runtime.lsrk	26	1	==	!=	refused	1	else if wire==index:
+runtime.lsrk	26	1	wire==index	true	refused	2	else if wire==index:
+runtime.lsrk	35	1	>	>=	refused	2	if defaults>params or mode>2 or (mode==0 and localized and params==4294967295): return 4294967295
+runtime.lsrk	35	1	and	or	refused	3	if defaults>params or mode>2 or (mode==0 and localized and params==4294967295): return 4294967295
+runtime.lsrk	35	1	or	and	refused	2	if defaults>params or mode>2 or (mode==0 and localized and params==4294967295): return 4294967295
+runtime.lsrk	35	1	defaults>params or mode>2 or (mode==0 and localized and params==4294967295)	true	refused	1	if defaults>params or mode>2 or (mode==0 and localized and params==4294967295): return 4294967295
+runtime.lsrk	35	1	==	!=	refused	1	if defaults>params or mode>2 or (mode==0 and localized and params==4294967295): return 4294967295
+runtime.lsrk	35	1	and	or	refused	1	if defaults>params or mode>2 or (mode==0 and localized and params==4294967295): return 4294967295
+runtime.lsrk	35	1	or	and	refused	2	if defaults>params or mode>2 or (mode==0 and localized and params==4294967295): return 4294967295
+runtime.lsrk	37	1	mode==0	true	refused	2	if mode==0:
+runtime.lsrk	37	1	==	!=	refused	2	if mode==0:
+runtime.lsrk	37	1	mode==0	false	refused	2	if mode==0:
+runtime.lsrk	38	1	localized	true	refused	2	if localized: return params+1
+runtime.lsrk	38	1	localized	false	refused	2	if localized: return params+1
+runtime.lsrk	40	1	mode==1	false	refused	1	if mode==1: return min
+runtime.lsrk	40	1	mode==1	true	refused	2	if mode==1: return min
+runtime.lsrk	40	1	==	!=	refused	2	if mode==1: return min
+runtime.lsrk	41	1	given<=min	true	refused	2	if given<=min: return 0
+runtime.lsrk	41	1	given<=min	false	refused	2	if given<=min: return 0
+runtime.lsrk	42	1	given>=params	true	refused	1	if given>=params: return defaults
+runtime.lsrk	42	1	>=	>	SURVIVED	3	if given>=params: return defaults
+runtime.lsrk	42	1	given>=params	false	refused	1	if given>=params: return defaults
+runtime.lsrk	48	1	<	<=	refused	1	return wire<mask.len and mask[wire]==49
+runtime.lsrk	48	1	and	or	refused	2	return wire<mask.len and mask[wire]==49
+rust.lsrk	5	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"u8"): return false
+rust.lsrk	7	1	not	(removed)	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"u16"): return false
+rust.lsrk	8	1	tag==3	false	refused	8	else if tag==3:
+rust.lsrk	10	1	==	!=	refused	1	else if tag==4:
+rust.lsrk	11	1	not plan_schema_put(edit dst:, edit w:, text: b"f64")	true	refused	7	if not plan_schema_put(edit dst:, edit w:, text: b"f64"): return false
+rust.lsrk	12	1	tag==5	false	refused	3	else if tag==5:
+rust.lsrk	13	1	plan_schema_is(s:, p: v.name, text: b"icons") and plan_schema_is(s:, p: v.field, text: b"path")	false	refused	6	if plan_schema_is(s:, p: v.name, text: b"icons") and plan_schema_is(s:, p: v.field, text: b"path"):
+rust.lsrk	18	1	false	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$t"): return false
+rust.lsrk	20	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$TId"): return false
+rust.lsrk	21	1	tag==8	true	refused	2	else if tag==8:
+rust.lsrk	25	1	tag==10	false	refused	5	else if tag==10:
+rust.lsrk	27	1	tag==11	false	refused	3	else if tag==11:
+rust.lsrk	31	1	tag==13	false	refused	6	else if tag==13:
+rust.lsrk	34	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"String"): return false
+rust.lsrk	56	1	false	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$t::from_wire(r[$i] as u8).unwrap_or($t::ALL[0])"): return false
+rust.lsrk	56	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$t::from_wire(r[$i] as u8).unwrap_or($t::ALL[0])"): return false
+rust.lsrk	57	1	tag==7	true	refused	6	else if tag==7:
+rust.lsrk	62	1	false	true	refused	4	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$TRange{start:r[$i] as u32,len:(r[$i]>>32) as u32}"): return false
+rust.lsrk	64	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Code{offset:r[$i] as u32,len:(r[$i]>>32) as u32}")	false	refused	8	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Code{offset:r[$i] as u32,len:(r[$i]>>32) as u32}"): return false
+rust.lsrk	64	1	false	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Code{offset:r[$i] as u32,len:(r[$i]>>32) as u32}"): return false
+rust.lsrk	65	1	==	!=	refused	3	else if tag==11:
+rust.lsrk	70	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"r[$i] as i32")	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"r[$i] as i32"): return false
+rust.lsrk	71	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b",\x0a"): return false
+rust.lsrk	79	1	<	<=	refused	2	while p<ends[fields]-1:
+rust.lsrk	86	1	not plan_schema_put(edit dst:, edit w:, text: b",\x0a")	false	refused	4	if not plan_schema_put(edit dst:, edit w:, text: b",\x0a"): return false
+rust.lsrk	93	1	not plan_schema_put(edit dst:, edit w:, text: b"pub use schema_rows::{Rows,RowsIter};\x0a")	false	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"pub use schema_rows::{Rows,RowsIter};\x0a"): return false
+rust.lsrk	99	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"#[derive(Debug,Clone,Copy,PartialEq,Eq,Hash,PartialOrd,Ord)] pub struct $PId(pub u32);\x0a")	false	refused	4	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"#[derive(Debug,Clone,Copy,PartialEq,Eq,Hash,PartialOrd,Ord)] pub struct $PId(pub u32);\x0a"): return false
+rust.lsrk	101	1	false	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"impl $PRange {pub fn iter(self)->impl Iterator<Item=$PId>{(schema_rows::span(self.start,self.len,u32::MAX as usize)).map($PId)} pub fn is_empty(self)->bool{schema_rows::empty(self.len)}}\x0a"): return false
+rust.lsrk	108	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"impl schema_rows::Row for $PRow { const LAYOUT:&'static [u8]=b\x22")	false	refused	3	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"impl schema_rows::Row for $PRow { const LAYOUT:&'static [u8]=b\x22"): return false
+rust.lsrk	112	1	false	true	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"}}}\x0a"): return false
+rust.lsrk	120	1	false	true	refused	4	if not plan_schema_rust_fields(s:, ends:, edit dst:, edit w:, name: 0, fields: header, project_row: false): return false
+rust.lsrk	129	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"pub $n:Rows<$PRow>,\x0a")	true	refused	4	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"pub $n:Rows<$PRow>,\x0a"): return false
+rust.lsrk	139	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"pub fn str(&self,id:StrId)->&str{&self.strings[schema_rows::wire(id.0,self.strings.len()).unwrap()]}\x0a"): return false
+rust.lsrk	141	1	not plan_schema_put(edit dst:, edit w:, text: b"pub fn bytes(&self,b:Bytes)->&[u8]{&self.data[schema_rows::indices(b.offset,b.len,self.data.len())]}\x0a")	false	refused	4	if not plan_schema_put(edit dst:, edit w:, text: b"pub fn bytes(&self,b:Bytes)->&[u8]{&self.data[schema_rows::indices(b.offset,b.len,self.data.len())]}\x0a"): return false
+rust.lsrk	159	1	plan_schema_lent(s:, name:)	false	refused	1	else if plan_schema_lent(s:, name:):
+rust.lsrk	160	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"for i in schema_rows::positions(self.$n.len()){f(&mut self.$n.to_mut()[i].$f);}\x0a"): return false
+rust.lsrk	160	1	false	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"for i in schema_rows::positions(self.$n.len()){f(&mut self.$n.to_mut()[i].$f);}\x0a"): return false
+rust.lsrk	169	1	not	(removed)	refused	2	if not length.ok: return false
+rust.lsrk	171	1	not plan_schema_put(edit dst:, edit w:, text: b"pub const FORMAT_VERSION:u32=7; pub const FORMAT_DIGEST:u64=")	false	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"pub const FORMAT_VERSION:u32=7; pub const FORMAT_DIGEST:u64="): return false
+rust.lsrk	174	1	not plan_schema_vocab(s:, ends:, edit dst:, edit w:)	true	refused	3	if not plan_schema_vocab(s:, ends:, edit dst:, edit w:): return false
+typed.lsrk	6	1	!=	==	refused	2	if v.i!=0:
+typed.lsrk	6	1	v.i!=0	true	refused	2	if v.i!=0:
+typed.lsrk	7	1	not plan_schema_put(edit dst:, edit w:, text: b", ")	false	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b", "): return false
+typed.lsrk	8	1	false	true	refused	1	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$f: "): return false
+typed.lsrk	8	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$f: ")	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$f: "): return false
+typed.lsrk	11	1	tag==4	false	refused	2	else if tag==4:
+typed.lsrk	12	1	not	(removed)	refused	1	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"r[$i]"): return false
+typed.lsrk	13	1	icon	true	refused	3	else if icon:
+typed.lsrk	14	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanIconPathId(index: as_u32(r[$i]))")	true	refused	4	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanIconPathId(index: as_u32(r[$i]))"): return false
+typed.lsrk	20	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanRange(start: as_u32(r[$i]), len: as_u32(r[$i]>>32))")	false	refused	3	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanRange(start: as_u32(r[$i]), len: as_u32(r[$i]>>32))"): return false
+typed.lsrk	22	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanCode(offset: as_u32(r[$i]), len: as_u32(r[$i]>>32))"): return false
+typed.lsrk	24	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanBytes(offset: as_u32(r[$i]), len: as_u32(r[$i]>>32))")	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"PlanBytes(offset: as_u32(r[$i]), len: as_u32(r[$i]>>32))"): return false
+typed.lsrk	26	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"r[$i]==1")	true	refused	1	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"r[$i]==1"): return false
+typed.lsrk	27	1	==	!=	refused	1	else if tag==13:
+typed.lsrk	28	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"as_i32(as_u32(r[$i]))")	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"as_i32(as_u32(r[$i]))"): return false
+typed.lsrk	30	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"as_u32(r[$i])"): return false
+typed.lsrk	32	1	==	!=	refused	2	if tag==12:
+typed.lsrk	34	1	==	!=	refused	2	else if tag==6:
+typed.lsrk	35	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.wire)\x0a")	false	refused	1	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.wire)\x0a"): return false
+typed.lsrk	37	1	false	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.index)\x0a"): return false
+typed.lsrk	37	1	not	(removed)	refused	1	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.index)\x0a"): return false
+typed.lsrk	39	1	false	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.start)|(as_u64(value.$f.len)<<32)\x0a"): return false
+typed.lsrk	39	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.start)|(as_u64(value.$f.len)<<32)\x0a"): return false
+typed.lsrk	39	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.start)|(as_u64(value.$f.len)<<32)\x0a")	false	refused	1	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.start)|(as_u64(value.$f.len)<<32)\x0a"): return false
+typed.lsrk	40	1	==	!=	refused	2	else if tag==10 or tag==11:
+typed.lsrk	41	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.offset)|(as_u64(value.$f.len)<<32)\x0a"): return false
+typed.lsrk	41	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.offset)|(as_u64(value.$f.len)<<32)\x0a")	true	refused	1	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.offset)|(as_u64(value.$f.len)<<32)\x0a"): return false
+typed.lsrk	41	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.offset)|(as_u64(value.$f.len)<<32)\x0a")	false	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f.offset)|(as_u64(value.$f.len)<<32)\x0a"): return false
+typed.lsrk	42	1	tag==4	false	refused	2	else if tag==4:
+typed.lsrk	42	1	==	!=	refused	2	else if tag==4:
+typed.lsrk	43	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=value.$f\x0a"): return false
+typed.lsrk	47	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f)\x0a")	false	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f)\x0a"): return false
+typed.lsrk	47	1	false	true	refused	1	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f)\x0a"): return false
+typed.lsrk	47	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f)\x0a")	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"\x09r[$i]=as_u64(value.$f)\x0a"): return false
+typed.lsrk	48	1	true	false	refused	2	return true
+typed.lsrk	62	1	not plan_schema_put(edit dst:, edit w:, text: b"\x22\x0a")	false	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"\x22\x0a"): return false
+typed.lsrk	62	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"\x22\x0a"): return false
+typed.lsrk	70	1	==	!=	refused	5	if not plan_schema_k_field(s:, ends:, edit dst:, edit w:, v: slot, read: pass==0): return false
+typed.lsrk	73	1	==	!=	refused	4	if pass==0:
+typed.lsrk	73	1	pass==0	false	refused	4	if pass==0:
+validate.lsrk	10	1	==	!=	refused	3	return p==s.len or s[p]==116 or s[p]==102
+validate.lsrk	16	1	p<ends[arr]-1	false	refused	3	while p<ends[arr]-1:
+validate.lsrk	24	1	plan_schema_same(s:, ends:, a: prev, b: name)	true	refused	2	if plan_schema_same(s:, ends:, a: prev, b: name): return false
+validate.lsrk	32	1	>	>=	refused	3	if tag==0 or tag>13 or (op and tag>7): return false
+validate.lsrk	38	1	and	or	refused	4	if op and base_compare(a: text, b: b"Stdlib")==0: return true
+validate.lsrk	45	1	not plan_schema_at(s:, p: fields, tag: 91)	true	refused	2	if not plan_schema_at(s:, p: fields, tag: 91): return false
+validate.lsrk	51	1	header	true	refused	2	if header:
+validate.lsrk	53	1	not plan_schema_at(s:, p: name, tag: 34)	true	refused	3	if not plan_schema_at(s:, p: name, tag: 34): return false
+validate.lsrk	55	1	false	true	refused	2	if kind!=14 and (kind!=8 or not plan_schema_ref(s:, ends:, p: c, op: false)): return false
+validate.lsrk	73	1	not plan_schema_fields(s:, ends:, fields:, header: false)	true	refused	3	if not plan_schema_fields(s:, ends:, fields:, header: false): return false
+validate.lsrk	73	1	not	(removed)	refused	4	if not plan_schema_fields(s:, ends:, fields:, header: false): return false
+validate.lsrk	81	1	not plan_schema_bool(s:, ends:, obj: p, key: b"format_extension")	true	refused	2	if not plan_schema_bool(s:, ends:, obj: p, key: b"format_extension"): return false
+validate.lsrk	82	1	false	true	refused	3	if not plan_schema_bool(s:, ends:, obj: p, key: b"component_extension"): return false
+validate.lsrk	82	1	not	(removed)	refused	3	if not plan_schema_bool(s:, ends:, obj: p, key: b"component_extension"): return false
+validate.lsrk	108	1	false	true	refused	4	if extension: return false
+validate.lsrk	110	1	!=	==	refused	6	if s[ext]!=34: return false
+validate.lsrk	113	1	not	(removed)	refused	2	if not plan_schema_flag(s:, ends:, obj: table, key: b"format_extension"): return false
+validate.lsrk	119	1	true	false	refused	3	if not plan_schema_ref(s:, ends:, p: a, op: true): return false
+validate.lsrk	119	1	not plan_schema_ref(s:, ends:, p: a, op: true)	true	refused	3	if not plan_schema_ref(s:, ends:, p: a, op: true): return false
+validate.lsrk	127	1	<	<=	refused	3	if a<stop and s[a]==43: a+=1
+validate.lsrk	128	1	>=	>	refused	2	if a>=stop: return 4294967296
+validate.lsrk	131	1	>	>=	refused	3	if s[j]<48 or s[j]>57: return 4294967296
+validate.lsrk	133	1	n>4294967295	false	refused	2	if n>4294967295: return 4294967296
+validate.lsrk	138	1	b-a>4 and s[a]==92 and s[a+1]==34 and s[b-2]==92 and s[b-1]==34	false	refused	3	if b-a>4 and s[a]==92 and s[a+1]==34 and s[b-2]==92 and s[b-1]==34:
+validate.lsrk	142	1	true	false	refused	2	return true
+validate.lsrk	145	1	>=	>	SURVIVED	6	while b-i>=3:
+validate.lsrk	145	1	b-i>=3	false	refused	3	while b-i>=3:
+validate.lsrk	155	1	not	(removed)	refused	2	if not plan_schema_at(s:, p:, tag: 34): return false
+validate.lsrk	163	1	plan_schema_is(s:, p:, text: b"SharedFiles")	true	refused	3	if plan_schema_is(s:, p:, text: b"SharedFiles"): return true
+validate.lsrk	171	1	true	false	refused	5	if plan_schema_is(s:, p:, text: b"number | string"): return true
+validate.lsrk	171	1	plan_schema_is(s:, p:, text: b"number | string")	false	refused	6	if plan_schema_is(s:, p:, text: b"number | string"): return true
+validate.lsrk	187	1	==	!=	refused	2	return s[a+1]==92 and s[a+2]==34
+validate.lsrk	195	1	false	true	refused	2	if not plan_schema_bool(s:, ends:, obj: p, key: b"locale"): return false
+validate.lsrk	200	1	not plan_schema_at(s:, p: params, tag: 91)	false	refused	3	if not plan_schema_at(s:, p: params, tag: 91): return false
+validate.lsrk	201	1	false	true	refused	2	if defaults<s.len and s[defaults]!=91: return false
+validate.lsrk	207	1	false	true	refused	2	if not plan_schema_type(s:, ends:, p: a, param: true): return false
+validate.lsrk	212	1	plan_schema_is(s:, p: def, text: b"\x5c\x22\x5c\x22")	true	refused	2	else if plan_schema_is(s:, p: def, text: b"\x5c\x22\x5c\x22"):
+validate.lsrk	228	1	and	or	refused	3	if header!=s.len and not plan_schema_fields(s:, ends:, fields: header, header: true): return 6
+validate.lsrk	233	1	or	and	refused	3	if count==0 or count>255 or not plan_schema_named(s:, ends:, arr:, strings: true): return 7
+validate.lsrk	236	1	not	(removed)	refused	3	if not plan_schema_ops(s:, ends:, ops:, tables:): return 8
+value.lsrk	8	1	not	(removed)	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"null"): return 1
+value.lsrk	9	1	tag==1	true	refused	2	else if tag==1:
+value.lsrk	10	1	not plan_schema_put(edit dst:, edit w:, text: b"false")	true	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"false"): return 1
+value.lsrk	10	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"false"): return 1
+value.lsrk	13	1	or	and	refused	2	else if tag==3 or tag==4:
+value.lsrk	13	1	==	!=	refused	2	else if tag==3 or tag==4:
+value.lsrk	15	1	tag==5	true	refused	1	else if tag==5:
+value.lsrk	16	1	==	!=	refused	3	if ((bits>>52)&2047)==2047: return 2
+value.lsrk	18	1	==	!=	refused	2	else if tag==6:
+value.lsrk	18	1	tag==6	false	refused	3	else if tag==6:
+value.lsrk	32	1	!=	==	refused	2	if nodes.len%2!=0: return -2
+value.lsrk	38	1	==	!=	refused	2	if mode==2:
+value.lsrk	41	1	true	false	SURVIVED	4	var first=true
+value.lsrk	42	1	depth!=0 or roots!=0	false	refused	3	while depth!=0 or roots!=0:
+value.lsrk	43	1	depth==0	true	refused	3	if depth==0:
+value.lsrk	44	1	roots==1 and mode==2	true	refused	2	if roots==1 and mode==2:
+value.lsrk	45	1	not plan_schema_put(edit dst:, edit w:, text: b"],\"opcodes\"	true	refused	0	if not plan_schema_put(edit dst:, edit w:, text: b"],\"opcodes\":"): return -1
+value.lsrk	45	1	not plan_schema_put(edit dst:, edit w:, text: b"],\"opcodes\"	false	refused	0	if not plan_schema_put(edit dst:, edit w:, text: b"],\"opcodes\":"): return -1
+value.lsrk	50	1	==	!=	refused	2	if kind[p]==7:
+value.lsrk	55	1	false	true	refused	2	first=false
+value.lsrk	57	1	not first and not plan_schema_put(edit dst:, edit w:, text: b",")	true	refused	2	if not first and not plan_schema_put(edit dst:, edit w:, text: b","): return -1
+value.lsrk	57	1	not	(removed)	refused	2	if not first and not plan_schema_put(edit dst:, edit w:, text: b","): return -1
+value.lsrk	60	1	i==nodes.len or nodes[i]!=6	false	refused	2	if i==nodes.len or nodes[i]!=6: return -2
+value.lsrk	60	1	or	and	refused	3	if i==nodes.len or nodes[i]!=6: return -2
+value.lsrk	63	1	not plan_schema_put(edit dst:, edit w:, text: b":")	true	refused	8	if not plan_schema_put(edit dst:, edit w:, text: b":"): return -1
+value.lsrk	63	1	not plan_schema_put(edit dst:, edit w:, text: b":")	false	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b":"): return -1
+value.lsrk	65	1	==	!=	refused	3	if i==nodes.len: return -2
+value.lsrk	69	1	==	!=	refused	2	first=tag==7 or tag==8
+value.lsrk	69	1	==	!=	refused	2	first=tag==7 or tag==8
+value.lsrk	70	1	first	false	refused	2	if first:
+value.lsrk	71	1	bits>as_u64(nodes.len-i)	true	refused	2	if bits>as_u64(nodes.len-i): return -2
+value.lsrk	72	1	depth>=left.len or depth>=kind.len	false	refused	2	if depth>=left.len or depth>=kind.len: return -1
+value.lsrk	72	1	>=	>	refused	2	if depth>=left.len or depth>=kind.len: return -1
+value.lsrk	73	1	==	!=	refused	4	if tag==7:
+value.lsrk	83	1	i!=nodes.len or offset!=pool.len	false	refused	3	if i!=nodes.len or offset!=pool.len: return -2
+value.lsrk	83	1	i!=nodes.len or offset!=pool.len	true	refused	2	if i!=nodes.len or offset!=pool.len: return -2
+value.lsrk	84	1	mode==2 and not plan_schema_put(edit dst:, edit w:, text: b"}")	false	refused	3	if mode==2 and not plan_schema_put(edit dst:, edit w:, text: b"}"): return -1
+value.lsrk	84	1	==	!=	refused	2	if mode==2 and not plan_schema_put(edit dst:, edit w:, text: b"}"): return -1
+value.lsrk	91	1	n<0	true	refused	2	if n<0: return as_u32(0-n)
+value.lsrk	91	1	<	<=	SURVIVED	3	if n<0: return as_u32(0-n)
+vocab.lsrk	7	1	false	true	refused	4	if not plan_schema_put(edit dst:, edit w:, text: b"#[repr(u8)] #[derive(Clone,Copy,PartialEq,Eq,Hash)] "): return false
+vocab.lsrk	10	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"pub enum $n {\x0a")	false	refused	6	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"pub enum $n {\x0a"): return false
+vocab.lsrk	10	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"pub enum $n {\x0a")	true	refused	3	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"pub enum $n {\x0a"): return false
+vocab.lsrk	17	1	false	true	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"$F=$i,\x0a"): return false
+vocab.lsrk	20	1	<	<=	refused	0	for i in 0..<n:
+vocab.lsrk	26	1	not plan_schema_put(edit dst:, edit w:, text: b"];\x0apub fn from_wire(v:u8)->Option<Self>{ Self	false	refused	0	if not plan_schema_put(edit dst:, edit w:, text: b"];\x0apub fn from_wire(v:u8)->Option<Self>{ Self::ALL.get(schema_rows::wire(v as u32,Self::ALL.len())?).copied() }\x0a"): return false
+vocab.lsrk	31	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b");\x0a"): return false
+vocab.lsrk	32	1	not op	false	refused	6	if not op:
+vocab.lsrk	34	1	not plan_schema_put(edit dst:, edit w:, text: b"pub fn name(self)->&'static str {schema_rows::name(Self::NAMES,self as u32)}}\x0a")	true	refused	4	if not plan_schema_put(edit dst:, edit w:, text: b"pub fn name(self)->&'static str {schema_rows::name(Self::NAMES,self as u32)}}\x0a"): return false
+vocab.lsrk	35	1	true	false	refused	3	return true
+vocab.lsrk	39	1	not plan_schema_put(edit dst:, edit w:, text: b"#[derive(Debug,Clone,Copy,PartialEq)] pub enum StdlibDefault { Number(f64), Str(&'static str) }\x0aimpl Stdlib {\x0a")	false	refused	8	if not plan_schema_put(edit dst:, edit w:, text: b"#[derive(Debug,Clone,Copy,PartialEq)] pub enum StdlibDefault { Number(f64), Str(&'static str) }\x0aimpl Stdlib {\x0a"): return false
+vocab.lsrk	39	1	not	(removed)	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"#[derive(Debug,Clone,Copy,PartialEq)] pub enum StdlibDefault { Number(f64), Str(&'static str) }\x0aimpl Stdlib {\x0a"): return false
+vocab.lsrk	42	1	<	<=	refused	0	for part in 0..<4:
+vocab.lsrk	45	1	part==1	false	refused	4	else if part==1:
+vocab.lsrk	52	1	<	<=	refused	2	while entry<ends[arr]-1:
+vocab.lsrk	56	1	false	true	refused	3	if not plan_schema_copy(edit dst:, edit w:, s:, a: args, b: ends[args]): return false
+vocab.lsrk	62	1	false	true	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"1"): return false
+vocab.lsrk	69	1	<	<=	refused	0	for i in 0..<count:
+vocab.lsrk	71	1	def.is_text	true	refused	4	if def.is_text:
+vocab.lsrk	74	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"StdlibDefault::Number(f64::MAX),"): return false
+vocab.lsrk	74	1	not plan_schema_put(edit dst:, edit w:, text: b"StdlibDefault::Number(f64::MAX),")	false	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"StdlibDefault::Number(f64::MAX),"): return false
+vocab.lsrk	77	1	not plan_schema_put(edit dst:, edit w:, text: b",\x0a")	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b",\x0a"): return false
+vocab.lsrk	77	1	not plan_schema_put(edit dst:, edit w:, text: b",\x0a")	false	refused	6	if not plan_schema_put(edit dst:, edit w:, text: b",\x0a"): return false
+vocab.lsrk	82	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"]; VALUES[schema_rows::wire(self as u32,VALUES.len()).unwrap()]}\x0a"): return false
+vocab.lsrk	89	1	false	true	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"#[derive(Debug,Clone,Copy,PartialEq,Eq)] pub enum Operand { U8,U16,U32,F64,Str,Enum(&'static str),Idx(&'static str) }\x0aimpl Opcode {\x0a"): return false
+vocab.lsrk	89	1	not	(removed)	refused	2	if not plan_schema_put(edit dst:, edit w:, text: b"#[derive(Debug,Clone,Copy,PartialEq,Eq)] pub enum Operand { U8,U16,U32,F64,Str,Enum(&'static str),Idx(&'static str) }\x0aimpl Opcode {\x0a"): return false
+vocab.lsrk	89	1	not plan_schema_put(edit dst:, edit w:, text: b"#[derive(Debug,Clone,Copy,PartialEq,Eq)] pub enum Operand { U8,U16,U32,F64,Str,Enum(&'static str),Idx(&'static str) }\x0aimpl Opcode {\x0a")	false	refused	4	if not plan_schema_put(edit dst:, edit w:, text: b"#[derive(Debug,Clone,Copy,PartialEq,Eq)] pub enum Operand { U8,U16,U32,F64,Str,Enum(&'static str),Idx(&'static str) }\x0aimpl Opcode {\x0a"): return false
+vocab.lsrk	90	1	false	true	refused	7	if not plan_schema_put(edit dst:, edit w:, text: b"fn requires_pages(self)->bool {schema_rows::bit(b\x22"): return false
+vocab.lsrk	93	1	plan_opcode_requires_pages(s:, ends:, op: p)	true	refused	4	if plan_opcode_requires_pages(s:, ends:, op: p):
+vocab.lsrk	98	1	not plan_schema_put(edit dst:, edit w:, text: b"\x22,self as u32)}\x0apub fn operands(self)->&'static [Operand] { const VALUES	true	refused	0	if not plan_schema_put(edit dst:, edit w:, text: b"\x22,self as u32)}\x0apub fn operands(self)->&'static [Operand] { const VALUES:&[&'static [Operand]]=&[\x0a"): return false
+vocab.lsrk	98	1	not	(removed)	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"\x22,self as u32)}\x0apub fn operands(self)->&'static [Operand] { const VALUES:&[&'static [Operand]]=&[\x0a"): return false
+vocab.lsrk	102	1	not	(removed)	refused	8	if not plan_schema_put(edit dst:, edit w:, text: b"&["): return false
+vocab.lsrk	110	1	tag==2	false	refused	6	else if tag==2:
+vocab.lsrk	116	1	tag==5	false	refused	7	else if tag==5:
+vocab.lsrk	117	1	not plan_schema_put(edit dst:, edit w:, text: b"Operand::Str,")	false	refused	4	if not plan_schema_put(edit dst:, edit w:, text: b"Operand::Str,"): return false
+vocab.lsrk	117	1	not	(removed)	refused	3	if not plan_schema_put(edit dst:, edit w:, text: b"Operand::Str,"): return false
+vocab.lsrk	119	1	not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Operand::Enum(\x22$t\x22),")	false	refused	9	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Operand::Enum(\x22$t\x22),"): return false
+vocab.lsrk	121	1	not	(removed)	refused	2	if not plan_schema_emit(s:, ends:, edit dst:, edit w:, v:, pattern: b"Operand::Idx(\x22$t\x22),"): return false
+vocab.lsrk	126	1	true	false	refused	3	return true
+vocab.lsrk	134	1	not plan_schema_enum(s:, ends:, edit dst:, edit w:, name: p, arr:)	false	refused	4	if not plan_schema_enum(s:, ends:, edit dst:, edit w:, name: p, arr:): return false
+wire.lsrk	8	1	and	or	refused	1	if c!=49 and c!=50 and c!=52 and c!=56:
+wire.lsrk	8	1	!=	==	refused	1	if c!=49 and c!=50 and c!=52 and c!=56:
+wire.lsrk	8	1	!=	==	refused	1	if c!=49 and c!=50 and c!=52 and c!=56:
+wire.lsrk	8	1	c!=49 and c!=50 and c!=52 and c!=56	true	refused	1	if c!=49 and c!=50 and c!=52 and c!=56:
+wire.lsrk	8	1	and	or	refused	1	if c!=49 and c!=50 and c!=52 and c!=56:
+wire.lsrk	8	1	c!=49 and c!=50 and c!=52 and c!=56	false	refused	1	if c!=49 and c!=50 and c!=52 and c!=56:
+wire.lsrk	8	1	and	or	refused	1	if c!=49 and c!=50 and c!=52 and c!=56:
+wire.lsrk	12	1	width>PLAN_NONE-bytes	false	refused	3	if width>PLAN_NONE-bytes:
+wire.lsrk	12	1	>	>=	refused	2	if width>PLAN_NONE-bytes:
+wire.lsrk	21	1	false	true	refused	1	return PlanTable(first: 0, rows: 0, width: layout.len, lent: false, source: PlanBytes(offset: 0, len: 0), wire_size: bytes)
+wire.lsrk	25	1	span.offset>data.len or span.len>data.len-span.offset	true	refused	1	if span.offset>data.len or span.len>data.len-span.offset: return false
+wire.lsrk	25	1	or	and	refused	1	if span.offset>data.len or span.len>data.len-span.offset: return false
+wire.lsrk	25	1	span.offset>data.len or span.len>data.len-span.offset	false	refused	1	if span.offset>data.len or span.len>data.len-span.offset: return false
+wire.lsrk	25	1	>	>=	refused	1	if span.offset>data.len or span.len>data.len-span.offset: return false
+wire.lsrk	25	1	>	>=	refused	2	if span.offset>data.len or span.len>data.len-span.offset: return false
+wire.lsrk	27	1	fresh.wire_size==0 or span.len%fresh.wire_size!=0	true	refused	3	if fresh.wire_size==0 or span.len%fresh.wire_size!=0: return false
+wire.lsrk	27	1	==	!=	refused	2	if fresh.wire_size==0 or span.len%fresh.wire_size!=0: return false
+wire.lsrk	29	1	true	false	refused	2	fresh.lent=true
+wire.lsrk	32	1	true	false	refused	2	return true
+wire.lsrk	40	1	>=	>	refused	2	if it.front>=it.back: return PLAN_NONE
+wire.lsrk	40	1	it.front>=it.back	false	refused	1	if it.front>=it.back: return PLAN_NONE
+wire.lsrk	40	1	it.front>=it.back	true	refused	1	if it.front>=it.back: return PLAN_NONE
+wire.lsrk	47	1	it.front>=it.back	false	refused	1	if it.front>=it.back: return PLAN_NONE
+wire.lsrk	47	1	>=	>	refused	1	if it.front>=it.back: return PLAN_NONE
+wire.lsrk	47	1	it.front>=it.back	true	refused	1	if it.front>=it.back: return PLAN_NONE
+wire.lsrk	54	1	<	<=	refused	0	for j in 0..<width:
+wire.lsrk	62	1	<	<=	refused	2	if row.len<layout.len: return false
+wire.lsrk	62	1	false	true	refused	1	if row.len<layout.len: return false
+wire.lsrk	62	1	row.len<layout.len	true	refused	1	if row.len<layout.len: return false
+wire.lsrk	62	1	row.len<layout.len	false	refused	2	if row.len<layout.len: return false
+wire.lsrk	64	1	or	and	refused	2	if t.wire_size==0 or index>=data.len/t.wire_size: return false
+wire.lsrk	64	1	>=	>	refused	2	if t.wire_size==0 or index>=data.len/t.wire_size: return false
+wire.lsrk	64	1	false	true	refused	1	if t.wire_size==0 or index>=data.len/t.wire_size: return false
+wire.lsrk	76	1	==	!=	refused	1	if t.wire_size==0: return PLAN_NONE
+wire.lsrk	76	1	t.wire_size==0	true	refused	1	if t.wire_size==0: return PLAN_NONE
+wire.lsrk	82	1	cursor.len!=2	true	refused	1	if cursor.len!=2: return PLAN_NONE
+wire.lsrk	85	1	reverse	false	refused	1	if reverse:
+wire.lsrk	96	1	front>=back	false	refused	2	if front>=back: return 0
+wire.lsrk	96	1	front>=back	true	refused	1	if front>=back: return 0
+wire.lsrk	96	1	>=	>	SURVIVED	3	if front>=back: return 0

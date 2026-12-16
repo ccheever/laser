@@ -1,49 +1,130 @@
 {
   "adapter": {
-    "passed": 58,
+    "passed": 61,
     "failed": 0,
     "ignored": 2,
     "bypass_refused": [
+      "ah_flight_copy",
       "ah_flight_step",
-      "ah_flight_step@1",
-      "ah_flight_step@2",
+      "ah_flight_drive",
+      "ah_flight_state",
+      "ah_flight_roots",
+      "ah_flight_revision",
+      "ah_popped_publish",
+      "ah_flight_invalidate_encoder_caches",
+      "ah_flight_drive@1",
+      "ah_flight_drive@2",
+      "ah_flight_drive@6",
+      "ah_flight_drive@20",
+      "ah_flight_drive@21",
+      "ah_flight_drive@26",
+      "ah_flight_drive@27",
+      "ah_flight_drive@28",
+      "ah_flight_drive@31",
+      "ah_flight_drive@33",
+      "ah_flight_drive@35",
+      "ah_flight_drive@37",
       "ah_flight_step@4",
-      "ah_flight_step@6",
       "ah_flight_step@9",
       "ah_flight_step@10",
-      "ah_flight_step@20",
-      "ah_flight_step@21",
-      "ah_flight_step@26",
-      "ah_flight_step@27",
-      "ah_flight_step@28",
-      "ah_flight_step@31",
-      "ah_flight_step@33",
-      "ah_flight_step@35",
-      "ah_flight_step@37",
-      "ah_flight_step@3",
-      "ah_flight_step@41",
-      "ah_flight_step@42",
-      "ah_flight_step@5",
-      "ah_flight_step@7"
+      "ah_flight_drive@3",
+      "ah_flight_drive@32",
+      "ah_flight_drive@41",
+      "ah_flight_drive@42",
+      "ah_flight_drive@5",
+      "ah_flight_drive@7",
+      "ah_flight_drive@8",
+      "ah_flight_drive@43",
+      "ah_flight_drive@44",
+      "ah_flight_drive@25"
     ]
   },
   "mechanical": {
     "results": {
+      "flight/caches.lsrk": {
+        "tried": 40,
+        "refused": 32,
+        "equivalent": 8
+      },
+      "flight/copy.lsrk": {
+        "tried": 4,
+        "refused": 4,
+        "equivalent": 0
+      },
+      "flight/driver.lsrk": {
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
       "flight/state.lsrk": {
-        "tried": 42,
-        "refused": 42,
+        "tried": 40,
+        "refused": 40,
         "equivalent": 0
       },
       "flight/take.lsrk": {
-        "tried": 46,
-        "refused": 46,
-        "equivalent": 0
+        "tried": 40,
+        "refused": 39,
+        "equivalent": 1
       }
     },
     "reproduce": "./check.sh audit",
-    "fresh": false
+    "fresh": false,
+    "hashes": "oracle/sweep.json",
+    "command": "kmutate flight/FILE.lsrk --root . --run 'CARGO_TARGET_DIR=\"$KMUTATE_ROOT/target\" ./flight/check.sh mutant' --jobs 2 --max 40"
   },
   "faults": [
+    [
+      "s[14]!=ticket",
+      "s[14]==ticket"
+    ],
+    [
+      "s[15]!=session",
+      "s[15]==session"
+    ],
+    [
+      "s[16]!=as_u64(generation)",
+      "s[16]==as_u64(generation)"
+    ],
+    [
+      "if action==1 and s[17]==1",
+      "if action==1 and s[17]==2"
+    ],
+    [
+      "if s[17]==2: action=1",
+      "if s[17]==2: action=0"
+    ],
+    [
+      "if action==44: s[12]=as_u64(op)",
+      "if action==44: s[12]=31"
+    ],
+    [
+      "dst[2]=h.session",
+      "dst[2]=h.revision"
+    ],
+    [
+      "if inks[i]!=0: return 3",
+      "if inks[i]==0: return 3"
+    ],
+    [
+      "if (features&128)!=0:",
+      "if (features&128)==0:"
+    ],
+    [
+      "requests[n]=as_u8(9+i)",
+      "requests[n]=as_u8(8+i)"
+    ],
+    [
+      "if request==15: return ah_accent_reset",
+      "if request==13: return ah_accent_reset"
+    ],
+    [
+      "and as_u32(span)!=0",
+      "and as_u32(span)==0"
+    ],
+    [
+      "dst[i]=src[i]",
+      "dst[i]=0"
+    ],
     [
       "and s[1]==x[0]",
       "and s[1]!=x[0]"
@@ -73,8 +154,8 @@
       "if x[6]==0: return 40"
     ],
     [
-      "s[7]+=1",
-      "s[7]+=2"
+      "s[7]=s[7]+%1",
+      "s[7]=s[7]+%2"
     ],
     [
       "if s[12]>=2",
@@ -112,14 +193,14 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "host": "macOS-27.3-arm64-arm-64bit",
   "reference": {
-    "passed": 59,
+    "passed": 62,
     "failed": 0,
     "ignored": 2,
     "detail": {
-      "observed": 483,
-      "unique": 293
+      "observed": 619,
+      "unique": 406
     }
   },
   "native": {
@@ -134,66 +215,244 @@
   "inputs": [
     "vendor/scene/bytes.lsrk",
     "shared/error_api.lsrk",
+    "shared/frame_api.lsrk",
+    "shared/visits_api.lsrk",
+    "shared/rows_api.lsrk",
+    "shared/invokers_api.lsrk",
+    "shared/nodes_api.lsrk",
+    "shared/faces_api.lsrk",
+    "shared/accent_api.lsrk",
+    "shared/flags.lsrk",
+    "shared/flags_api.lsrk",
     "flight/state.lsrk",
-    "flight/take.lsrk"
+    "flight/take.lsrk",
+    "flight/copy.lsrk",
+    "flight/driver.lsrk",
+    "flight/caches.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 92,
-      "residual": 108
+      "approved": 370,
+      "residual": 341
     },
     "wasm32": {
-      "approved": 92,
-      "residual": 108
+      "approved": 370,
+      "residual": 341
     }
   },
   "replay": {
-    "vectors": 293,
+    "vectors": 406,
     "cases": {
-      "1": 150,
-      "10": 25,
-      "2": 97,
+      "1": 165,
+      "10": 26,
+      "11": 82,
+      "12": 1,
+      "2": 110,
       "3": 6,
-      "4": 5,
+      "4": 6,
       "6": 1,
       "7": 2,
       "9": 7
     },
-    "tests": 7,
+    "tests": 17,
     "arms": 3
   },
-  "wasm": 293,
+  "wasm": 406,
   "commands": [
     "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
     "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test flight_1247 --test defect_inactive_route_paint_through --test defect_assistive_tree --test dialogs",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test flight_probes --test flight_1247 --test defect_inactive_route_paint_through --test defect_assistive_tree --test dialogs",
     "$LASER test cases.lsrk --pilot-fuel 200000000",
     "$LASER build cases.lsrk --target=wasm32 --release --lean -o cases.wasm",
     "node $ROOT/oracle/group.js flight",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test flight_1247 --test defect_inactive_route_paint_through --test defect_assistive_tree --test dialogs --no-run --message-format=json",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test flight_1247 --test defect_inactive_route_paint_through --test defect_assistive_tree --test dialogs",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test flight_probes --test flight_1247 --test defect_inactive_route_paint_through --test defect_assistive_tree --test dialogs --no-run --message-format=json",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test flight_probes --test flight_1247 --test defect_inactive_route_paint_through --test defect_assistive_tree --test dialogs",
+    "AH_SKIP=ah_flight_copy exact_android ah_flight_seed_storage",
     "AH_SKIP=ah_flight_step flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@1 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@2 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_state flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_roots flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_revision flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_popped_publish flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_invalidate_encoder_caches flight_1247 refused_delta_resets",
+    "AH_SKIP=ah_flight_drive@1 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@2 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@6 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@20 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@21 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@26 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@27 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@28 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@31 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@33 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@35 flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_flight_drive@37 flight_1247 one_in_flight_coalesces",
     "AH_SKIP=ah_flight_step@4 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@6 flight_1247 one_in_flight_coalesces",
     "AH_SKIP=ah_flight_step@9 flight_1247 one_in_flight_coalesces",
     "AH_SKIP=ah_flight_step@10 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@20 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@21 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@26 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@27 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@28 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@31 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@33 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@35 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@37 flight_1247 one_in_flight_coalesces",
-    "AH_SKIP=ah_flight_step@3 flight_1247 refused_delta_resets",
-    "AH_SKIP=ah_flight_step@41 flight_1247 refused_delta_resets",
-    "AH_SKIP=ah_flight_step@42 flight_1247 refused_delta_resets",
-    "AH_SKIP=ah_flight_step@5 exact_android ah_flight_seed_storage",
-    "AH_SKIP=ah_flight_step@7 exact_android ah_flight_seed_storage",
+    "AH_SKIP=ah_flight_drive@3 flight_1247 refused_delta_resets",
+    "AH_SKIP=ah_flight_drive@32 flight_1247 refused_delta_resets",
+    "AH_SKIP=ah_flight_drive@41 flight_1247 refused_delta_resets",
+    "AH_SKIP=ah_flight_drive@42 flight_1247 refused_delta_resets",
+    "AH_SKIP=ah_flight_drive@5 exact_android ah_flight_seed_storage",
+    "AH_SKIP=ah_flight_drive@7 exact_android ah_flight_seed_storage",
+    "AH_SKIP=ah_flight_drive@8 exact_android ah_flight_seed_storage",
+    "AH_SKIP=ah_flight_drive@43 exact_android ah_flight_seed_storage",
+    "AH_SKIP=ah_flight_drive@44 exact_android ah_flight_sequence_limit",
+    "AH_SKIP=ah_flight_drive@25 flight_probes paint_publications",
     "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
     "rustc --version"
-  ]
+  ],
+  "products": {
+    "reference": {
+      "true": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "false": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "flight": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    "adapter": {
+      "true": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "false": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "flight": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    "commands": [
+      "cargo test --offline --locked -p exact-android --config profile.test.package.exact-android.overflow-checks=true --config profile.test.package.exact-android.debug-assertions=false --lib ah_flight_sequence_limit",
+      "cargo test --offline --locked -p exact-android --config profile.test.package.exact-android.overflow-checks=false --config profile.test.package.exact-android.debug-assertions=true --lib ah_flight_sequence_limit",
+      "cargo test --offline --locked -p exact-android --test flight_1247",
+      "cargo test --offline --locked -p exact-android --config profile.test.package.exact-android.overflow-checks=true --config profile.test.package.exact-android.debug-assertions=false --lib ah_flight_sequence_limit",
+      "cargo test --offline --locked -p exact-android --config profile.test.package.exact-android.overflow-checks=false --config profile.test.package.exact-android.debug-assertions=true --lib ah_flight_sequence_limit",
+      "cargo test --offline --locked -p exact-android --test flight_1247"
+    ]
+  },
+  "rung3": {
+    "established": false,
+    "package": {
+      "groups": [
+        "media",
+        "dialogs",
+        "delta",
+        "flight"
+      ],
+      "inputs": [
+        "vendor/scene/bytes.lsrk",
+        "vendor/base/text.lsrk",
+        "vendor/base/order.lsrk",
+        "shared/nodes_api.lsrk",
+        "media/vendor/base/libm/cube.lsrk",
+        "media/vendor/base/libm/fused.lsrk",
+        "media/vendor/base/libm/integral.lsrk",
+        "media/vendor/base/libm/power.lsrk",
+        "media/vendor/base/libm/roots.lsrk",
+        "media/vendor/base/libm/trig.lsrk",
+        "media/vendor/base/libm/remainder.lsrk",
+        "media/vendor/schema/types.lsrk",
+        "media/vendor/schema/common.lsrk",
+        "media/vendor/schema/rom.lsrk",
+        "media/vendor/schema/build/rows.lsrk",
+        "media/vendor/schema/numbers.lsrk",
+        "media/vendor/schema/symbols.lsrk",
+        "media/vendor/num/records.lsrk",
+        "media/vendor/num/utf8.lsrk",
+        "media/vendor/num/decimal.lsrk",
+        "media/vendor/num/writer.lsrk",
+        "media/vendor/num/lib.lsrk",
+        "media/vendor/num/digits.lsrk",
+        "media/vendor/num/num_text.lsrk",
+        "media/vendor/color/platform.lsrk",
+        "media/vendor/color/types.lsrk",
+        "media/vendor/color/common.lsrk",
+        "media/vendor/color/named.lsrk",
+        "media/vendor/color/syntax.lsrk",
+        "media/vendor/svg/types.lsrk",
+        "media/vendor/svg/svg_text.lsrk",
+        "media/vendor/svg/affine.lsrk",
+        "media/vendor/svg/view_box.lsrk",
+        "media/vendor/svg/trig.lsrk",
+        "media/vendor/svg/transform.lsrk",
+        "media/vendor/svg/segments.lsrk",
+        "media/vendor/svg/arc.lsrk",
+        "media/vendor/svg/path.lsrk",
+        "media/symbols.lsrk",
+        "media/tails.lsrk",
+        "media/transforms.lsrk",
+        "media/vectors.lsrk",
+        "media/publish.lsrk",
+        "shared/nodes_api.lsrk",
+        "shared/rows_api.lsrk",
+        "shared/invokers_api.lsrk",
+        "shared/frame_api.lsrk",
+        "shared/modal_api.lsrk",
+        "dialogs/codec.lsrk",
+        "dialogs/commands.lsrk",
+        "dialogs/roots.lsrk",
+        "dialogs/stack.lsrk",
+        "dialogs/writer.lsrk",
+        "dialogs/turn.lsrk",
+        "shared/frame_api.lsrk",
+        "delta/frame.lsrk",
+        "delta/motion.lsrk",
+        "delta/revision.lsrk",
+        "delta/rgba.lsrk",
+        "delta/rows.lsrk",
+        "delta/tree.lsrk",
+        "shared/error_api.lsrk",
+        "shared/frame_api.lsrk",
+        "shared/visits_api.lsrk",
+        "shared/rows_api.lsrk",
+        "shared/invokers_api.lsrk",
+        "shared/nodes_api.lsrk",
+        "shared/faces_api.lsrk",
+        "shared/accent_api.lsrk",
+        "shared/flags.lsrk",
+        "shared/flags_api.lsrk",
+        "flight/state.lsrk",
+        "flight/take.lsrk",
+        "flight/copy.lsrk",
+        "flight/driver.lsrk",
+        "flight/caches.lsrk"
+      ],
+      "stock": {
+        "passed": 178,
+        "failed": 0,
+        "ignored": 12
+      },
+      "linked": {
+        "passed": 178,
+        "failed": 0,
+        "ignored": 12
+      },
+      "commands": [
+        "cargo tree --offline --locked --workspace -i exact-android --depth 1",
+        "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --no-fail-fast",
+        "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+        "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --no-fail-fast"
+      ],
+      "dependents": [],
+      "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs"
+    },
+    "reason": "No downstream Cargo package"
+  }
 }

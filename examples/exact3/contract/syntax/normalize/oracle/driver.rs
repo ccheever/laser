@@ -18,10 +18,42 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("generate") {
         return generated();
     }
-    let max = u32::MAX as usize / 10;
-    assert_eq!(work_words(max), Some(10 * max));
-    assert_eq!(work_words(max + 1), None);
-    assert_eq!(work_words(usize::MAX), None);
+    let max = MAX_LOAN / 10;
+    assert_eq!(loan(max, 10, MAX_LOAN), 10 * max);
+    assert_eq!(loan(max + 1, 10, MAX_LOAN), MAX_LOAN);
+    assert_eq!(loan(usize::MAX, 10, MAX_LOAN), MAX_LOAN);
+    assert_eq!(grow(1 << 31, MAX_LOAN).unwrap(), MAX_LOAN);
+    assert_eq!(grow(MAX_LOAN - 1, MAX_LOAN).unwrap(), MAX_LOAN);
+    assert_eq!(
+        grow(MAX_LOAN, MAX_LOAN).unwrap_err().id,
+        capacity_error().id
+    );
+    assert!(input_fits(
+        u32::MAX / 4,
+        u32::MAX / 2,
+        MAX_LOAN,
+        MAX_LOAN,
+        MAX_LOAN
+    ));
+    assert!(!input_fits(u32::MAX / 4 + 1, 0, 0, 0, 0));
+    assert!(!input_fits(0, u32::MAX / 2 + 1, 0, 0, 0));
+    assert!(!input_fits(0, 0, MAX_LOAN + 1, 0, 0));
+    assert!(!input_fits(0, 0, 0, MAX_LOAN + 1, 0));
+    assert!(!input_fits(0, 0, 0, 0, MAX_LOAN + 1));
+    let mut over = Input::default();
+    over.range(0, MAX_LOAN + 1);
+    assert_eq!(invoke(&over).err().unwrap().id, capacity_error().id);
+    over.range(0, 0);
+    assert_eq!(over.np, u32::MAX);
+    over.nr = u32::MAX / 4;
+    over.row(2, 0, &[]);
+    assert_eq!(over.nr, u32::MAX);
+    let (w, _, _, _) = pair(&file(vec![Node::Empty(sp(1))]));
+    let error = invoke_with_limit(&w, 2).err().unwrap();
+    assert_eq!(error.id, "syntax-normalization-capacity");
+    assert_eq!(error.message, capacity_error().message);
+    assert!(invoke(&w).is_ok());
+    println!("loan limits and retry passed");
     let data = std::fs::read("inputs.bin").unwrap();
     let mut b = data.as_slice();
     let mut cases = 0;
@@ -46,7 +78,7 @@ fn main() {
         }
         detail.write_all(&before).unwrap();
         detail.write_all(&after).unwrap();
-        let (d, s) = invoke(&w);
+        let (d, s) = invoke(&w).unwrap();
         let expect = e.document();
         if s[5] != root
             || s[6] != err

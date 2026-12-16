@@ -1,6 +1,7 @@
 """Run unmodified packages, retaining the stock failures as well as adapter failures."""
 from pathlib import Path
 import os
+import hashlib
 import re
 import shutil
 from adapter.install import install
@@ -81,6 +82,11 @@ def integration(run,work,dest,section,adapted):
         log.write_text(out+"\n"+p.stderr)
         stats=totals(out,selected="--ignored" in flags)
         stats["exit"]=p.returncode
+        # Include duplicates, ignored tests and nested libtest output. Two
+        # equally sized but different suites must not satisfy the control.
+        cases=sorted(re.findall(r"^test (.*?) \.\.\. (ok|FAILED|ignored)\b",out,re.M))
+        assert cases, (label,p.stderr[-800:])
+        stats["case_results_sha256"]=hashlib.sha256(repr(cases).encode()).hexdigest()
         if p.returncode:
             detail="\n".join(re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*",out,re.S))
             stats["output"]=(detail or (p.stdout+p.stderr)[-4500:]).replace(str(work),"$TREE").replace(
@@ -98,9 +104,40 @@ def integration(run,work,dest,section,adapted):
 
 
 def compare(report):
+    """Gate the differential independently of the unfiltered rung-3 verdict."""
+    ok=True
     for name in (*packages,"transport","leases_ignored"):
         stock=report["stock"][name]
         linked=report["rung3"][name]
         linked["only_with_k"]=sorted(set(linked["cases_failed"])-set(stock["cases_failed"]))
         linked["only_in_stock"]=sorted(set(stock["cases_failed"])-set(linked["cases_failed"]))
-    return report["stock"]["ok"] and report["rung3"]["ok"]
+        expected_exit=101 if stock["failed"] else 0
+        # Only the unfiltered session suite may contain baseline failures.
+        ok &= stock["passed"]>0 and (name==packages[0] or stock["failed"]==0)
+        ok &= stock["exit"]==linked["exit"]==expected_exit
+        ok &= stock["failed"]==len(stock["cases_failed"])
+        ok &= all(stock.get(k)==linked.get(k) for k in
+                  ("passed","failed","ignored","cases_failed","nested","case_results_sha256"))
+        ok &= bool(stock["case_results_sha256"])
+    return ok
+
+
+def check_gate(report):
+    """Make sure equal counts cannot hide a new failure or a missing case."""
+    from copy import deepcopy
+    changed=deepcopy(report)
+    session=changed["rung3"][packages[0]]
+    session["cases_failed"]=["substituted"]+session["cases_failed"][1:]
+    assert not compare(changed)
+    changed=deepcopy(report)
+    changed["rung3"][packages[0]]["case_results_sha256"]="different"
+    assert not compare(changed)
+    changed=deepcopy(report)
+    changed["stock"][packages[0]]["exit"]=1
+    assert not compare(changed)
+    for name in (*packages[1:],"transport","leases_ignored"):
+        changed=deepcopy(report)
+        for side in ("stock","rung3"):
+            changed[side][name].update(failed=1,cases_failed=["both"],exit=101)
+        assert not compare(changed)
+    return 3+len(packages[1:])+2

@@ -1,0 +1,49 @@
+// Profile-specific lowering. q[0..4] = family, path, extension present,
+// aspect or binding length. The caller lends immutable Vulkan structs.
+// q[4..10] = raw operation, loader, layouts or slot, size, call count.
+@export_abi
+pub fn gv_commands_native(edit q: Slice[u64]) -> u32:
+	if q.len<10: return 3
+	let family=q[0]
+	let legacy=q[1]==0
+	let ext=q[2]!=0
+	if family>11: return 2
+	var op=family
+	var loader: u64=0
+	var a: u64=0
+	var b: u64=0
+	var size: u64=0
+	var calls: u64=1
+	if family==0:
+		if legacy:
+			op=20
+			calls=q[3]
+		else if ext: loader=1
+	else if family==1:
+		size=18446744073709551615
+	else if family==2:
+		if q[3]==2: op=21
+		a=7
+	else if family==5:
+		if legacy: op=25
+		else:
+			if ext: loader=1
+			size=q[3]
+	else if family==6:
+		if ext:
+			loader=1
+			size=q[3]
+		else: op=26
+	else:
+		if family==9 or family==10 or family==11: a=6
+		if family==8 or family==10 or family==11: b=7
+		if family!=11:
+			if legacy: op=family+20
+			else if ext: loader=1
+	q[4]=op
+	q[5]=loader
+	q[6]=a
+	q[7]=b
+	q[8]=size
+	q[9]=calls
+	return 0

@@ -14,3 +14,12 @@ pub fn test_at_sdk_bounds() -> bool:
 	if at_packages_swiftpm(mode: 5, s: b"\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
 	if at_packages_swiftpm(mode: 0, s: b"", edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
 	return dst[0]==99
+
+pub fn test_at_link_fit() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,51]=fixed_new()
+	let input=b"\x02\x00\x00\x00/A"
+	buf[0]=70
+	if at_packages_link(s: input, edit dst: buf.as_mut_slice().take_mut(50))!=-51 or buf[0]!=70: return false
+	if at_packages_link(s: input, edit dst: buf.as_mut_slice())!=51: return false
+	return buf.as_slice().eq_at(46,b"\x01\x00\x00\x00A")

@@ -1,0 +1,14 @@
+kmutate: census.lsrk: 334 possible faults, trying 334; unchanged copy passed in 7 s
+kmutate: census.lsrk: 334 seeded, 322 refused, 0 timed out, 12 SURVIVED
+  SURVIVED census.lsrk:62  `0` -> `1`   let row=WebCensusItem(start: key.start, size: key.count, wanted: false, first: 0, length: 0, classes: 0, build
+  SURVIVED census.lsrk:62  `0` -> `1`   let row=WebCensusItem(start: key.start, size: key.count, wanted: false, first: 0, length: 0, classes: 0, build
+  SURVIVED census.lsrk:83  `3` -> `4`   row.classes=3
+  SURVIVED census.lsrk:110  `1` -> `2`   if not events.push(WebCensusEntry(start:,middle:,end: pos,ordinal:)): return -1
+  SURVIVED census.lsrk:110  `1` -> `0`   if not events.push(WebCensusEntry(start:,middle:,end: pos,ordinal:)): return -1
+  SURVIVED census.lsrk:111  `1` -> `2`   if not web_census_sort(data:,mode: 0,edit rows: events): return -1
+  SURVIVED census.lsrk:111  `0` -> `1`   if not web_census_sort(data:,mode: 0,edit rows: events): return -1
+  SURVIVED census.lsrk:111  `1` -> `0`   if not web_census_sort(data:,mode: 0,edit rows: events): return -1
+  SURVIVED census.lsrk:149  `<` -> `<=`   if pos<0: return pos
+  SURVIVED census.lsrk:149  `pos<0` -> `false`   if pos<0: return pos
+  SURVIVED census.lsrk:149  `0` -> `1`   if pos<0: return pos
+  SURVIVED census.lsrk:181  `20` -> `21`   var digits: FixedArray[u8,20]=fixed_new()

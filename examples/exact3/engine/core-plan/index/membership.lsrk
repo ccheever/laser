@@ -179,8 +179,7 @@ fn cp_index_push_one(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit 
 	if not cp_index_fits(edit s:, nodes:, at:, value: height): return 5
 	let first=bytes.len
 	if not cp_index_append_bytes(edit bytes:, key:): return 6
-	if not cp_index_save_path(s:, nodes:, edit undo:, at:): return 6
-	if not cp_index_save(s:, nodes:, edit undo:, at: hash&(s.base-1)): return 6
+	if not cp_index_save_edit(s:, nodes:, edit undo:, at:, link: hash&(s.base-1)): return 6
 	s.generation+=1
 	let leaf=CpIndexNode(bits: s.estimate, measured: 0, generation: s.generation, first:, count: key.len, hash:, link: CP_MISS)
 	let placed=cp_index_place(s:, edit nodes:, at:, value: leaf)
@@ -204,6 +203,7 @@ fn cp_index_push(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit byte
 	var next=s
 	let status=cp_index_push_one(edit s: next, edit nodes:, edit bytes:, edit undo:, key:, front:)
 	if status!=0 and status!=5:
+		s.entries=next.entries
 		let trimmed=cp_index_trim(edit nodes:, edit bytes:, n: mark, m: size)
 		return status
 	// A refused height can still leave a larger tree and a new head.
@@ -226,8 +226,7 @@ fn cp_index_pop(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes
 	while before.link!=at:
 		prev=before.link
 		before=nodes.at(s.start+prev)
-	if not cp_index_save_path(s:, nodes:, edit undo:, at:): return 6
-	if not cp_index_save(s:, nodes:, edit undo:, at: prev): return 6
+	if not cp_index_save_edit(s:, nodes:, edit undo:, at:, link: prev): return 6
 	before.link=leaf.link
 	nodes[s.start+prev]=before
 	nodes[s.start+at]=cp_index_vacant()

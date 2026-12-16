@@ -16,7 +16,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 21053.135,
+      "elapsed_ms": 19809.357,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -27,7 +27,18 @@
         }
       ],
       "wasm": 2,
-      "census_sha256": "c2dcaad1a36f84b8a9b76c774ed7cb64c1af386a76b2bc3b7e430e185aab8070"
+      "imports": [
+        "web_census_repeated(edges: Slice[u8], parent,arm: u32) -> i32",
+        "web_census_take(ok: bool, value,placeholder: u32) -> u32",
+        "web_census_expression(action,command: bool, index: u32, first_only: bool) -> u32"
+      ],
+      "dependencies": {
+        "stage.py": "d4eeb2d26e1724fc2803222ba0cc85895fa8aead40429ce40c402236d81649b1",
+        "names.lsrk": "de796d763655de15ff47f5d19dd496c9c7c35352168da83387cd9c5e06cc6d5e",
+        "plan.lsrk": "0237d3f2728ce8fe5800f720a9a2f15870ec8f9795e798043ace80d4465076cd",
+        "dg_owner.lsrk": "095ef028b3fe3fda69b4410cbb1ca93db19ac99190cb9264f6b8d0bf3d1e5cc2"
+      },
+      "census_sha256": "cd2707f3b75952973383c5ab662d84adf7633dce9a52ed4c44125fd297efbcd1"
     }
   },
   "rung3": {},
@@ -37,6 +48,6 @@
     "$LASER build $TMPDIR/eventconsumer.lsrk --lean --release --target=wasm32 -o $TMPDIR/eventconsumer.wasm",
     "node oracle/wasm.mjs $TMPDIR/eventconsumer.wasm"
   ],
-  "source_sha256": "c0c7f63f3729b3be1b3f9e61aabdfc5fae0e044611cf9055b4dffe21886dff91",
+  "source_sha256": "b1e57c3fa34347bd01eadd6eb42f08f2a12c05e639b31a895cf610c4b089d2d3",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

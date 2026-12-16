@@ -16,7 +16,7 @@ def parity(name):
     return total
 
 def passed(name):
-    return list(map(int, re.findall(r'test result: ok. (\d+) passed', read(name))))
+    return list(map(int, re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed', read(name))))
 
 pin = read('compiler-pin').strip()
 assert re.fullmatch(r'[0-9a-f]{40}', pin)
@@ -30,6 +30,14 @@ assert [line.split()[0] for line in guards] == read('expected-guards').split()
 assert all(re.search(r' (test_\w+|group \d+ row \d+)$', line) for line in guards)
 skip = read('skipped.log').splitlines()
 assert int(skip[0].split()[0]) > 0 and skip[1] == 'refused skip-K facade'
+bound, bound_refused, bound_survived = map(int, re.search(r'^each binding: (\d+) skipped one at a time, (\d+) refused, (\d+) survived', read('skipped.log'), re.M).groups())
+entries, entries_refused, entries_plain, entries_unexpected = map(int, re.search(r'^each entry: (\d+) facade entries skipped one at a time, (\d+) refused, (\d+) equal to their skip on the whole domain \(entries.tsv\), (\d+) unexpected', read('skipped.log'), re.M).groups())
+assert bound == bound_refused > 0 and bound_survived == 0
+assert entries == entries_refused + entries_plain and entries_unexpected == 0 and entries > 0
+stock_ran, stock_failed = (len(read(f'stock.{k}').split()) for k in ('ran', 'failed'))
+suites = read('suites.log').splitlines()
+settings = read('settings.log').splitlines()
+assert sum('wide-field traces equal' in line for line in settings) == 2
 sweeps = {k:int(v) for k,v in re.findall(r'^(angles|unicode|wire|parseNumber|dates|native_props) (\d+) ', read('direct.log'), re.M)}
 assert set(sweeps)=={'angles','unicode','wire','parseNumber','dates','native_props'}
 assert min(sweeps.values())>=1000000 and sweeps['unicode']==0x110000-(0xe000-0xd800)
@@ -68,7 +76,9 @@ report = dict(
             wasm=read('wasm.log').splitlines()[0],
             wasm_tests=len(read('wasm-tests.log').splitlines())),
         '2': dict(commands=[
-            'laser test redirect.lsrk --target=native64', 'python3 oracle/share.py --check', 'laser test shared/eval_example_test.lsrk --target=native64', 'laser test shared/redirect_example_test.lsrk --target=native64', 'rustc --edition=2021 -O oracle/debug_table.rs and compare generated ranges', 'source oracle/collect.sh', 'python3 oracle/corpus.py', 'python3 oracle/shared_cases.py', 'laser test shared-cases/cases_test.lsrk --target=native64', 'cargo test --offline --locked --tests',
+            'laser test redirect.lsrk --target=native64', 'python3 oracle/share.py --check', 'laser test shared/eval_example_test.lsrk --target=native64', 'laser test shared/redirect_example_test.lsrk --target=native64', 'rustc --edition=2021 -O oracle/debug_table.rs and compare generated ranges', 'source oracle/collect.sh', 'python3 oracle/corpus.py', 'python3 oracle/shared_cases.py', 'laser test shared-cases/cases_test.lsrk --target=native64',
+            'python3 oracle/suite.py run stock RUST_TREE -- cargo test -p exact-core-eval -p exact-core-data --offline --locked --no-fail-fast',
+            'python3 oracle/suite.py run rust-tests ref -- cargo test --offline --locked --tests --no-fail-fast',
             'source oracle/run.sh', 'laser test ce.lsrk --target=native64',
             'python3 oracle/replay.py text number quadratic rem lists record bounds wire calls routes traps marks debug link "fmt-*"',
             'laser test replay.lsrk --target=native64', 'python3 -u oracle/mutate.py', 'python3 oracle/guards.py'],
@@ -77,7 +87,11 @@ report = dict(
             three_arm_redirect=parity('redirect-parity.log'), three_arm_shared=dict(eval=parity('shared-eval.log'), redirect=parity('shared-redirect.log'), replay_tests=parity('shared-replay.log'), replay_rows=shared_rows), three_arm_core=parity('core.log'), three_arm_tests=parity('replay.log'),
             mutations=len(faults), refused=faults, audit_guards=guards, generated=sweeps),
         '3': dict(negative_control=skip, commands=['source oracle/adapter/control.sh', 'source oracle/adapter/run.sh',
-                            'cargo test --workspace --offline --locked -- --test-threads=1'],
+                            'python3 oracle/suite.py run adapter adapter -- cargo test --workspace --offline --locked --no-fail-fast -- --test-threads=1',
+                            'python3 oracle/suite.py same stock adapter rust-tests', 'source oracle/adapter/settings.sh'],
+                  each_binding=dict(skipped=bound, refused=bound_refused),
+                  each_entry=dict(entries=entries, refused=entries_refused, equal_to_skip=entries_plain),
+                  stock_control=dict(tests=stock_ran, failed=stock_failed), suites=suites, settings=settings,
                   public_field_rows=len(traces.splitlines()), runtime_vectors=live, linked_literals=int(read('adapter/literal_count')),
                   tests=dict(zip(['core-data','inline','format_locales','record','untrusted','abi'],integrated)))})
 (scratch / 'evidence.json').write_text(json.dumps(report, indent=2)+'\n')

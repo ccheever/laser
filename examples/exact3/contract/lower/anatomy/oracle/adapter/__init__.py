@@ -39,6 +39,8 @@ def install(lower):
     use_leaves(lower/'anatomy/library.rs',3)
     from . import view
     view.install(a)
+    membership(a)
+    replace(a,'pub(crate) fn param_lines(',(here/'param_lines.rs').read_text())
     platform=lower/'anatomy/platform.rs'
     text=platform.read_text()
     start=text.index('    fn viewport(')
@@ -99,7 +101,7 @@ def run_overlay(work,run,abi,lib,tree,temp):
     run('rustc','--edition=2024','--crate-name','cl_ffi','--crate-type=rlib',
         abi,'-L','.', '-l','static='+lib)
     old=os.environ.copy()
-    results={'limits': limits(tree,work,run,lib)}
+    results={'membership_sweep': membership_sweep(), 'limits': limits(tree,work,run,lib)}
     try:
         os.environ.pop('ANATOMY_SEED',None)
         os.environ.update(ANATOMY_FFI=str(work),RUSTC_WRAPPER=str(here/'wrapper.py'),
@@ -175,7 +177,78 @@ def limits(tree,work,run,lib):
     end=slot.index('\n            }',branch)
     reference=('fn reference_det(row:&str,v:&str,det:f64)->Option<String>{\n'
                +unread+'\n'+slot[branch:end]+'\n}\n')
+    from private import package_filter
+    desc=source[source.index('pub fn described('):]
+    expr=desc[desc.index('    let library ='):desc.index('    let chain =')]
+    reference+=package_filter(source)
+    reference+='fn reference_flags(c:&Component,file:&File,parts:u8)->u8{\n'+expr
+    reference+='u8::from(library)+2*u8::from(c.slot && library)+4*parts}\n'
+    reference+=(here.parent/'membership_limits.rs').read_text()
     (work/'limits.rs').write_text(reference+groups+'\n'+word+'\n'+(here.parent/'limits.rs').read_text())
     run('rustc','--edition=2024','-O','limits.rs','-o','limits','-L','.', '-l','static='+lib)
-    storage,words,determinants=map(int,run('./limits',log='limits.log').split())
-    return dict(storage=storage,word=words,group=words,determinant=determinants)
+    storage,words,determinants,membership=map(int,run('./limits',log='limits.log').split())
+    return dict(storage=storage,word=words,group=words,determinant=determinants,membership=membership,
+                parameters=parameter_limits(work,run,lib,source))
+
+
+def membership(path):
+    replace(path,'pub(crate) fn platform(','''pub(crate) fn platform(file: &File) -> Vec<LowerError> {
+        let (_, selected) = anatomy_selection(file, &file.components);
+        platform::check(file, &selected)
+    }''')
+    text=path.read_text().replace('for e in platform(file) {','''let (flags, selected) = anatomy_selection(file, &file.components);
+        for e in platform::check(file, &selected) {''')
+    start=text.index('        for c in &file.components {',text.index('fn check_anatomy('))
+    end=text.index('            if library {',start)
+    text=text[:start]+'''        for (c, flags) in file.components.iter().zip(flags) {
+            let library = flags & 1 != 0;
+'''+text[end:]
+    text=text.replace('if library && c.slot {','if flags & 2 != 0 {')
+    text=text.replace('if c.anatomy.is_empty() {','if flags & 4 == 0 {')
+    start=text.index('    let library = c',text.index('pub fn described('))
+    end=text.index('        slot::chain(c, file)',start)
+    text=text[:start]+'''    let (flags, _) = anatomy_selection(file, std::slice::from_ref(c));
+    let library = flags[0] & 1 != 0;
+    let chain = if flags[0] & 2 != 0 {
+'''+text[end:]
+    path.write_text(text+'\n'+(here/'membership.rs').read_text()+(here/'selection.rs').read_text())
+
+
+def parameter_limits(work, run, lib, source):
+    import json
+    start=source.index('pub(crate) fn param_lines(')
+    original=source[start:source.index('\n}',start)+2]
+    (work/'param_limits.rs').write_text(original+'\n'+(here.parent/'param_limits.rs').read_text())
+    shutil.copyfile(here/'param_lines.rs',work/'param_lines.rs')
+    dirs=set()
+    libs={}
+    for line in (work/'cargo.log').read_text().splitlines():
+        if not line.startswith('{'): continue
+        item=json.loads(line)
+        if item['reason']!='compiler-artifact': continue
+        for path in item['filenames']:
+            dirs.add(Path(path).parent)
+            if path.endswith('.rlib'): libs[item['target']['name']]=path
+    args=['rustc','--edition=2024','-Cpanic=abort','-O','param_limits.rs','-o','param_limits',
+          '-L','.', '-l','static='+lib]
+    for name in ('contract_lower','contract_syntax','exact_forma'):
+        args+=['--extern',name+'='+libs[name]]
+    for path in sorted(dirs):
+        args+=['-L','dependency='+str(path)]
+    run(*args)
+    return int(run('./param_limits',log='param_limits.log'))
+
+
+def membership_sweep():
+    import csv, json
+    from naming_mutations import prepare, hashes
+    root=here.parent
+    expected=json.loads((root/'membership-hashes.json').read_text())
+    if expected!=hashes(prepare()):
+        raise RuntimeError('membership sweep inputs changed. Run python3 -B oracle/naming_mutations.py')
+    report=root/'membership-mutations.tsv'
+    with report.open() as stream:
+        rows=list(csv.DictReader(stream,delimiter='\t'))
+    if not rows or any(r['file']!='membership.lsrk' or r['result']!='refused' for r in rows):
+        raise RuntimeError('check membership mutation results')
+    return dict(refused=len(rows),inputs=expected,sha256=hashlib.sha256(report.read_bytes()).hexdigest())

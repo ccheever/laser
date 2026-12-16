@@ -180,3 +180,56 @@ fn test_ks_env_grid_publication() -> bool:
 	e.cols=1
 	if ks_env_detach(edit e:,count: 0)!=1: return false
 	return e.cols==1 and e.rows==1 and e.segments==0xffffffff
+
+// An offer changes neither axis when either is negative. The screen
+// has the same zero boundary, but also rejects nonfinite sides.
+@export_abi
+fn test_ks_env_axis_boundary() -> bool:
+	var w: FixedArray[u32,43]=fixed_new()
+	var v: FixedArray[u32,2]=fixed_new()
+	var e=ks_env_new(top: 0,right: 1,bottom: 2,left: 3)
+	e.screen=20
+	for side in 0..<2:
+		for i in 0..<7:
+			var bits: u32=0
+			if i==1: bits=0x80000000
+			if i==2: bits=1
+			if i==3: bits=0x80000001
+			if i==4: bits=0x7f800000
+			if i==5: bits=0xff800000
+			if i==6: bits=0x7fc01234
+			v[0]=0x3f800000
+			v[1]=0x40000000
+			v[side]=bits
+			w[20]=v[0]
+			w[21]=v[1]
+			if ks_env_is_finite(e:,words: w.as_slice())!=(i<3): return false
+			e.viewportWidthBits=10
+			e.viewportHeightBits=11
+			ks_env_with_viewport(edit e:,axes: 3,v: v.as_slice())
+			if i<3 or i==4:
+				if e.viewportWidthBits!=v[0] or e.viewportHeightBits!=v[1]: return false
+			else if e.viewportWidthBits!=10 or e.viewportHeightBits!=11: return false
+	return true
+
+@export_abi
+fn test_ks_env_word_boundaries() -> bool:
+	var words: FixedArray[u32,43]=fixed_new()
+	var e=ks_env_new(top: 1,right: 2,bottom: 3,left: 4)
+	words[42]=0x80000000
+	e.local=39
+	e.titlebarArea=39
+	if ks_env_read(e:,words: words.as_slice(),kind: 2,edge: 3)!=0x80000000: return false
+	if ks_env_titlebar(e:,words: words.as_slice(),v: 3)!=0x80000000: return false
+	if ks_env_titlebar(e:,words: words.as_slice(),v: 4)!=4294967296: return false
+	for i in 0..<5:
+		var at: u32=40+i
+		if i==4: at=0xfffffffe
+		e.local=at
+		e.titlebarArea=at
+		if ks_env_read(e:,words: words.as_slice(),kind: 2,edge: 3)!=0xffffffffffffffff: return false
+		if ks_env_titlebar(e:,words: words.as_slice(),v: 3)!=4294967296: return false
+		if ks_env_is_finite(e:,words: words.as_slice()): return false
+	e.local=0xffffffff
+	e.titlebarArea=0xffffffff
+	return ks_env_is_finite(e:,words: words.as_slice())

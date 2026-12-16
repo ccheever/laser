@@ -55,6 +55,7 @@ pub(super) fn fold(
 }
 
 include!("declarations.rs");
+include!("body_bridge.rs");
 
 fn demand_rows(rows: Vec<(usize, super::Demand)>) -> Vec<u64> {
     use super::Demand::*;
@@ -316,4 +317,28 @@ impl ReplyDoor {
             other => panic!("invalid reply cursor {other}"),
         }
     }
+}
+
+pub(super) fn mutation_refresh(
+    demands: &mut alloc::collections::BTreeMap<usize, super::Demand>,
+    refresh: &[usize],
+) -> Result<(), exact_core::CoreFault> {
+    use super::Demand::*;
+    if refresh.is_empty() { return Ok(()); }
+    let table = [Observe, More, Retry, MoreOrRetry, Refresh];
+    let (mut keys, mut tags): (Vec<_>, Vec<_>) = demands.iter().map(|(key, value)| {
+        (*key as u64, table.iter().position(|v| v == value).unwrap() as u8)
+    }).unzip();
+    let prior = keys.len();
+    keys.extend(refresh.iter().map(|&id| id as u64));
+    tags.resize(keys.len(), 0);
+    let mut order = vec![0; keys.len()];
+    let mut dst = vec![0; 2 * keys.len()];
+    let len = native::ffi::cp_session_mutation_demands(
+        prior as u32, &keys, &mut tags, &mut order, &mut dst,
+    ).unwrap();
+    if len == u32::MAX { return Err(exact_core::CoreFault::ResourceExhausted); }
+    *demands = dst[..2 * len as usize].chunks_exact(2)
+        .map(|pair| (pair[0] as usize, table[pair[1] as usize])).collect();
+    Ok(())
 }

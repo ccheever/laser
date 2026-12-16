@@ -14,7 +14,7 @@ impl Input {
             let end=(at+part).min(self.data.len());
             args[2]=(end==self.data.len()) as u32;
             let n=crate::history_ffi::ffi::web_history_part(&args,&self.data[at..end],&mut draft).unwrap();
-            if n== -1 {draft.resize(draft.len()*2,0);continue;}
+            if n== -1 {draft.resize(Self::grow(draft.len()),0);continue;}
             assert!(n>=8,"part {op} at {at}: {n}");
             let used=u32::from_le_bytes(draft[..4].try_into().unwrap()) as usize;
             args[3]=u32::from_le_bytes(draft[4..8].try_into().unwrap());
@@ -42,18 +42,30 @@ impl Input {
                 return output
             }
         }
+        self.answer(write,name).unwrap_or_else(|n|panic!("{name}: {n}"))
+    }
+    // K's answer, or its refusal below -1 for the caller to act on.
+    pub fn answer(&self,write:Writer,name:&str)->Result<Vec<u8>,i64> {
         let mut buf=vec![0u8;self.data.len().max(self.m.len()).max(64)];
         loop {
             let n=write(&self.m,&self.data,&mut buf).unwrap();
             if n == -1 {
-                buf.resize(buf.len().checked_mul(2).unwrap(),0);
+                buf.resize(Self::grow(buf.len()),0);
                 continue
             }
-            assert!(n>=0 && n as usize<=buf.len(),"{name}: {n}");
-            buf.truncate(n as usize);
             Self::count(name);
-            return buf;
+            if n < -1 {return Err(n)}
+            assert!(n as usize<=buf.len(),"{name}: {n}");
+            buf.truncate(n as usize);
+            return Ok(buf);
         }
+    }
+    // A K slice length is a u32: grow a short buffer up to u32::MAX bytes,
+    // never to 2^32.
+    fn grow(len:usize)->usize{
+        let next=len.saturating_mul(2).min(u32::MAX as usize);
+        assert!(next>len,"output needs more than u32::MAX bytes");
+        next
     }
     fn count(name:&str){
             HISTORY_CALLS.with(|trace|{
@@ -110,12 +122,17 @@ impl Input {
         let mut pair=Vec::new();
         while at<s.len(){
             let end=Self::edge(s,at,part);
-            let args=[0,code as u32,state,skip,key.as_bytes()[0] as u32];
+            // 256 asks K for any unquoted byte when the key is empty.
+            let first=key.as_bytes().first().map_or(256,|&b|b as u32);
+            let args=[0,code as u32,state,skip,first];
             assert_eq!(crate::history_ffi::ffi::web_script_part(&args,&s.as_bytes()[at..end],&mut response),Ok(8));
             at+=u32::from_le_bytes(response[..4].try_into().unwrap()) as usize;
             state=u32::from_le_bytes(response[4..].try_into().unwrap());
             skip=0;
             if state!=1024 {continue}
+            // Rust never returns from an empty key at an unquoted byte. The
+            // whole-buffer writer refuses with -3 there, and so does this.
+            assert!(!key.is_empty(),"code_replace: -3");
             let mut pos=0;
             loop {
                 let stop=Self::edge(key,pos,part);

@@ -1,2 +1,12 @@
 file	line	was	became	reason
 uses.lsrk	110	true	true	Identical literal. The unconditional branch only scopes a temporary arena loan.
+name_table.lsrk	33	<=	<	The loop enters with a byte remaining on at least one side. cli_key_part advances that side even if it consumes only separators, so both ends cannot stay put.
+name_table.lsrk	50	>	>=	The private merge width starts at one and doubles or stops. No caller passes zero.
+name_table.lsrk	51	>	>=	The private merge runs only for 0 < width < rows.len. There is at least one row.
+name_table.lsrk	57	<	<=	At equality start plus width equals the initial mid of rows.len, so either branch leaves the same midpoint.
+name_table.lsrk	73	<=	<	The only production stride caller is guarded by width < ends.len. The stricter private precondition holds at every call.
+name_table.lsrk	74	>=	>	When width equals n minus width, doubling cannot overflow and gives n, exactly the other return.
+metadata.lsrk	24	>=	>	Tag 16 means array EOF. base_jfail stores it in state[7]. All later pulls repeat it and the mandatory final EOF check rejects it.
+metadata.lsrk	24	tag>=16	false	Input errors persist in state[7]. Ignoring them until the final pull still returns -2. The original exits promptly.
+metadata.lsrk	25	tag==0	false	The root stays in phase 1 with position at the end. Repeated pulls deliver EOF until the mandatory final check returns the same count.
+metadata.lsrk	39	n<0	false	base_pull already validated this string. The unused suffix has room for its entire spelling since earlier decoded values use at most their source lengths.

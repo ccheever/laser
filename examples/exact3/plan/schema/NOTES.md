@@ -25,6 +25,14 @@ in a different order. Keep plan_schema_section in front of the writes.
 Bundling the envelope implementation in the test host does not change
 the crate join order. The lead already includes envelopes once.
 
+If plan_schema_build returns a refusal below -1, retry with
+plan_schema_reason(input, edit stage, edit ends, edit canonical,
+edit dst). Positive lengths give the UTF-8 cause. Retain it until
+stage[0] is reached. Operation 7 stops immediately. For operation
+17 complete all earlier host actions first. A failed earlier action
+wins. On a short buffer (-1) grow scratch and retry. No outputs
+from a failed plan_schema_build may be used.
+
 ## Rows
 
 The new schema consumer imports shared/records.lsrk and shared/rows.lsrk.

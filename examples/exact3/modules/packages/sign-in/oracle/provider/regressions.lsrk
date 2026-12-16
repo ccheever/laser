@@ -1,0 +1,3 @@
+pub fn test_provider_suffix() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	return si_error(code: 10, tag: 1, part: b"a", first: false, last: true, edit dst: dst.as_mut_slice())==4294967295

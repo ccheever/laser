@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+requested.lsrk	17	1	and	or	refused	18	if end-p-4==name.len and names.eq_at(p+4,name): return true
+requested.lsrk	17	1	end-p-4==name.len and names.eq_at(p+4,name)	false	refused	9	if end-p-4==name.len and names.eq_at(p+4,name): return true
+requested.lsrk	24	1	mode!=0	false	refused	9	if mode!=0: return AT_PACKAGES_INVALID
+requested.lsrk	29	1	start==0	true	refused	8	if start==0: return AT_PACKAGES_INVALID
+requested.lsrk	35	1	and	or	refused	9	if id.len>=6 and id.eq_at(0,b"local/"): offset=6

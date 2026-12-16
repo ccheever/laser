@@ -48,3 +48,26 @@ pub(crate) fn json(e: &Envelope) -> Vec<u8> {
     }
 }
 include!("provider.rs");
+pub(crate) fn dev_diagnostic(item: &Diagnostic) -> String {
+    let mut fields = Loan(vec![]);
+    fields.list(std::slice::from_ref(item), Loan::diagnostic);
+    let mut t = vec![0; 32768];
+    let mut b = vec![0; 131072];
+    let mut stack = vec![0; 192];
+    let mut tmp = vec![0; fields.0.len() + 1024];
+    let mut dst = vec![0; tmp.len()];
+    loop {
+        let size =
+            k::xcli_dev_diagnostic(&fields.0, &mut t, &mut b, &mut stack, &mut tmp, &mut dst)
+                .unwrap();
+        if size != -1 {
+            dst.truncate(size.try_into().expect("diagnostic fields"));
+            return String::from_utf8(dst).unwrap();
+        }
+        t.resize(t.len() * 2, 0);
+        b.resize(b.len() * 2, 0);
+        stack.resize(stack.len() * 2, 0);
+        tmp.resize(tmp.len() * 2, 0);
+        dst.resize(dst.len() * 2, 0);
+    }
+}

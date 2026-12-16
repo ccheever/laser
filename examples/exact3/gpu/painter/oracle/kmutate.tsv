@@ -199,46 +199,46 @@ cache.lsrk	68	1	==	!=	refused	1	if format==0: return gp_unpack_entry(bank: alpha
 cache.lsrk	69	1	format==1	true	refused	1	if format==1: return gp_unpack_entry(bank: color,pos:,edit cached:)
 cache.lsrk	69	1	format==1	false	refused	2	if format==1: return gp_unpack_entry(bank: color,pos:,edit cached:)
 cache.lsrk	70	1	false	true	refused	2	return false
-clip.lsrk	15	1	not gp_device(verbs:, t:, edit left:, edit pts:, edit cs:) or cs.len!=1	true	refused	1	if not gp_device(verbs:, t:, edit left:, edit pts:, edit cs:) or cs.len!=1: return false
-clip.lsrk	20	1	and	or	refused	2	if n>0 and gp_eq(a: p, b: corners.at(n-1)): continue
-clip.lsrk	21	1	gp_float(gp_uint(gp_abs(p.x)))!=gp_abs(p.x) or gp_float(gp_uint(gp_abs(p.y)))!=gp_abs(p.y)	false	refused	2	if gp_float(gp_uint(gp_abs(p.x)))!=gp_abs(p.x) or gp_float(gp_uint(gp_abs(p.y)))!=gp_abs(p.y): return false
-clip.lsrk	21	1	!=	==	refused	1	if gp_float(gp_uint(gp_abs(p.x)))!=gp_abs(p.x) or gp_float(gp_uint(gp_abs(p.y)))!=gp_abs(p.y): return false
-clip.lsrk	29	1	and	or	refused	1	let vertical=a.x==b.x and b.y==c.y and c.x==d.x and d.y==a.y
-clip.lsrk	30	1	==	!=	refused	2	let horizontal=a.y==b.y and b.x==c.x and c.y==d.y and d.x==a.x
-clip.lsrk	30	1	and	or	refused	1	let horizontal=a.y==b.y and b.x==c.x and c.y==d.y and d.x==a.x
-clip.lsrk	40	1	pos<src.len	false	refused	1	while pos<src.len:
-clip.lsrk	44	1	count>src.len-pos-4 or (count!=0 and count!=width)	false	refused	1	if count>src.len-pos-4 or (count!=0 and count!=width): return false
-clip.lsrk	44	1	count>src.len-pos-4 or (count!=0 and count!=width)	true	refused	2	if count>src.len-pos-4 or (count!=0 and count!=width): return false
-clip.lsrk	48	1	false	true	refused	1	if not spans.push(gp_Span(x: src[pos], y: src[pos+1], width:, offset:)): return false
-clip.lsrk	60	1	not gp_run(edit spans:, edit data:, edit stats:, x:, y: s.y, width: 1, byte: gp_at(s:, data: bytes, x:))	true	refused	1	if not gp_run(edit spans:, edit data:, edit stats:, x:, y: s.y, width: 1, byte: gp_at(s:, data: bytes, x:)): return false
-clip.lsrk	77	1	>	>=	SURVIVED	2	if c.y>s.y or (c.y==s.y and c.x+c.width>s.x): break
-clip.lsrk	77	1	c.y>s.y or (c.y==s.y and c.x+c.width>s.x)	false	refused	1	if c.y>s.y or (c.y==s.y and c.x+c.width>s.x): break
-clip.lsrk	77	1	and	or	refused	1	if c.y>s.y or (c.y==s.y and c.x+c.width>s.x): break
-clip.lsrk	80	1	<	<=	refused	0	for j in skip..<clip.len:
-clip.lsrk	82	1	c.y!=s.y or c.x>=end	false	refused	2	if c.y!=s.y or c.x>=end: break
-clip.lsrk	82	1	c.y!=s.y or c.x>=end	true	refused	2	if c.y!=s.y or c.x>=end: break
-clip.lsrk	83	1	mode==3	false	refused	1	if mode==3:
+clip.lsrk	11	1	v.tag>=2 and v.tag<=4	true	refused	3	if v.tag>=2 and v.tag<=4: return false
+clip.lsrk	11	1	v.tag>=2 and v.tag<=4	false	refused	2	if v.tag>=2 and v.tag<=4: return false
+clip.lsrk	15	1	not gp_device(verbs:, t:, edit left:, edit pts:, edit cs:) or cs.len!=1	true	refused	2	if not gp_device(verbs:, t:, edit left:, edit pts:, edit cs:) or cs.len!=1: return false
+clip.lsrk	23	1	and	or	refused	5	if corners.len==5 and gp_eq(a: corners.at(0), b: corners.at(4)): corners.pop()
+clip.lsrk	24	1	corners.len!=4	true	refused	2	if corners.len!=4: return false
+clip.lsrk	38	1	src.len<10	true	refused	2	if src.len<10: return false
+clip.lsrk	40	1	pos<src.len	false	refused	2	while pos<src.len:
+clip.lsrk	48	1	false	true	refused	6	if not spans.push(gp_Span(x: src[pos], y: src[pos+1], width:, offset:)): return false
+clip.lsrk	59	1	<	<=	refused	0	for x in a..<b:
+clip.lsrk	61	1	true	false	refused	2	return true
+clip.lsrk	72	1	and	or	refused	1	if s.y>=r.y and s.y<r.y+r.height:
+clip.lsrk	77	1	>	>=	SURVIVED	5	if c.y>s.y or (c.y==s.y and c.x+c.width>s.x): break
+clip.lsrk	77	1	c.y>s.y or (c.y==s.y and c.x+c.width>s.x)	true	refused	2	if c.y>s.y or (c.y==s.y and c.x+c.width>s.x): break
 clip.lsrk	83	1	==	!=	refused	1	if mode==3:
-clip.lsrk	90	1	false	true	refused	2	if not gp_piece(s:, bytes: pixels, a:, b:, edit spans:, edit data:, edit stats:): return false
-clip.lsrk	90	1	not gp_piece(s:, bytes: pixels, a:, b:, edit spans:, edit data:, edit stats:)	true	refused	1	if not gp_piece(s:, bytes: pixels, a:, b:, edit spans:, edit data:, edit stats:): return false
-clip.lsrk	94	1	not	(removed)	refused	1	if not gp_run(edit spans:, edit data:, edit stats:, x:, y: s.y, width: 1, byte: as_u8(byte)): return false
-clip.lsrk	96	1	not	(removed)	refused	2	if not gp_piece(s:, bytes: pixels, a: pos, b: end, edit spans:, edit data:, edit stats:): return false
-clip.lsrk	96	1	not gp_piece(s:, bytes: pixels, a: pos, b: end, edit spans:, edit data:, edit stats:)	true	refused	2	if not gp_piece(s:, bytes: pixels, a: pos, b: end, edit spans:, edit data:, edit stats:): return false
-clip.lsrk	110	1	mode==1 or mode==4	true	refused	2	if mode==1 or mode==4:
+clip.lsrk	83	1	mode==3	false	refused	4	if mode==3:
+clip.lsrk	89	1	c.offset==gp_solid	false	SURVIVED	6	if c.offset==gp_solid:
+clip.lsrk	90	1	not gp_piece(s:, bytes: pixels, a:, b:, edit spans:, edit data:, edit stats:)	true	refused	3	if not gp_piece(s:, bytes: pixels, a:, b:, edit spans:, edit data:, edit stats:): return false
+clip.lsrk	90	1	not gp_piece(s:, bytes: pixels, a:, b:, edit spans:, edit data:, edit stats:)	false	refused	1	if not gp_piece(s:, bytes: pixels, a:, b:, edit spans:, edit data:, edit stats:): return false
+clip.lsrk	94	1	not gp_run(edit spans:, edit data:, edit stats:, x:, y: s.y, width: 1, byte: as_u8(byte))	false	refused	3	if not gp_run(edit spans:, edit data:, edit stats:, x:, y: s.y, width: 1, byte: as_u8(byte)): return false
+clip.lsrk	94	1	not gp_run(edit spans:, edit data:, edit stats:, x:, y: s.y, width: 1, byte: as_u8(byte))	true	refused	1	if not gp_run(edit spans:, edit data:, edit stats:, x:, y: s.y, width: 1, byte: as_u8(byte)): return false
+clip.lsrk	95	1	mode==3	true	refused	3	if mode==3:
+clip.lsrk	95	1	mode==3	false	refused	6	if mode==3:
 clip.lsrk	110	1	==	!=	refused	1	if mode==1 or mode==4:
-clip.lsrk	113	1	mode==4	true	refused	1	if mode==4:
-clip.lsrk	113	1	==	!=	refused	2	if mode==4:
-clip.lsrk	117	1	not	(removed)	refused	2	if not gp_run(edit spans:, edit data:, edit stats:, x: r.x, y:, width: r.width, byte: 255): return 18446744073709551615
-clip.lsrk	121	1	not gp_apply(shape:, pixels:, clip:, alpha:, mode:, r:, edit spans:, edit data:, edit stats:)	false	refused	1	if not gp_apply(shape:, pixels:, clip:, alpha:, mode:, r:, edit spans:, edit data:, edit stats:): return 18446744073709551615
-clip.lsrk	128	1	dst.len!=4 or not gp_load(src:, edit verbs:)	false	refused	2	if dst.len!=4 or not gp_load(src:, edit verbs:): return false
-clip.lsrk	128	1	!=	==	refused	3	if dst.len!=4 or not gp_load(src:, edit verbs:): return false
-clip.lsrk	130	1	false	true	refused	2	if not gp_integer_rect(verbs:, t: gp_transform(src), w:, h:, edit r:): return false
-clip.lsrk	143	1	or	and	refused	1	if stack.len<2 or current.len==0 or stack[0]>stack.len-2: return false
-clip.lsrk	143	1	>	>=	SURVIVED	1	if stack.len<2 or current.len==0 or stack[0]>stack.len-2: return false
-clip.lsrk	145	1	current.len>=stack.len-at	true	refused	1	if current.len>=stack.len-at: return false
-clip.lsrk	159	1	or	and	refused	1	if n>=top or n==0: return 18446744073709551615
-clip.lsrk	178	1	mode==1	true	refused	1	if mode==1:
-clip.lsrk	183	1	mode==1	false	refused	2	if mode==1: r=gp_intersect(a: old,b: r)
+clip.lsrk	110	1	==	!=	refused	2	if mode==1 or mode==4:
+clip.lsrk	110	1	mode==1 or mode==4	true	refused	2	if mode==1 or mode==4:
+clip.lsrk	111	1	other.len!=4	true	refused	2	if other.len!=4: return 18446744073709551615
+clip.lsrk	111	1	!=	==	refused	2	if other.len!=4: return 18446744073709551615
+clip.lsrk	113	1	==	!=	refused	1	if mode==4:
+clip.lsrk	117	1	not gp_run(edit spans:, edit data:, edit stats:, x: r.x, y:, width: r.width, byte: 255)	true	refused	6	if not gp_run(edit spans:, edit data:, edit stats:, x: r.x, y:, width: r.width, byte: 255): return 18446744073709551615
+clip.lsrk	121	1	not gp_apply(shape:, pixels:, clip:, alpha:, mode:, r:, edit spans:, edit data:, edit stats:)	true	refused	2	if not gp_apply(shape:, pixels:, clip:, alpha:, mode:, r:, edit spans:, edit data:, edit stats:): return 18446744073709551615
+clip.lsrk	150	1	or	and	refused	5	if depth==bad or current.len==0: return bad
+clip.lsrk	150	1	==	!=	refused	2	if depth==bad or current.len==0: return bad
+clip.lsrk	150	1	==	!=	refused	2	if depth==bad or current.len==0: return bad
+clip.lsrk	152	1	tag>2	true	refused	2	if tag>2: return bad
+clip.lsrk	164	1	depth==0	false	refused	2	if depth==0: return 18446744073709551615
+clip.lsrk	183	1	and	or	refused	2	if integer and mode!=2:
+clip.lsrk	199	1	not gp_unpack_mask(src: current.tail(1),edit spans: shape,edit data: pixels)	true	refused	2	if not gp_unpack_mask(src: current.tail(1),edit spans: shape,edit data: pixels): return bad
+clip.lsrk	199	1	not	(removed)	refused	2	if not gp_unpack_mask(src: current.tail(1),edit spans: shape,edit data: pixels): return bad
+clip.lsrk	206	1	not	(removed)	refused	3	if not gp_rasterize(pts:,cs:,rule:,w:,h:,edit spans: shape,edit data: pixels,edit stats:): return bad
+clip.lsrk	207	1	not	(removed)	refused	2	if mode==2 and not gp_unpack_mask(src: current.tail(1),edit spans: clip,edit data: alpha): return bad
 color.lsrk	5	1	dst.len!=4	true	refused	0	if dst.len!=4: return false
 color.lsrk	5	1	!=	==	refused	0	if dst.len!=4: return false
 color.lsrk	5	1	false	true	refused	1	if dst.len!=4: return false
@@ -482,45 +482,45 @@ gpu.lsrk	212	1	rows.len%3!=0	false	refused	1	if rows.len%3!=0: return 8
 gpu.lsrk	217	1	rows[at+1]!=0	true	refused	1	if rows[at+1]!=0: flags=flags|2
 gpu.lsrk	219	1	==	!=	refused	1	if rows[at+1]==0 and rows[at+2]==0 and rows[at]>=14: flags=flags|1
 gpu.lsrk	219	1	>=	>	refused	1	if rows[at+1]==0 and rows[at+2]==0 and rows[at]>=14: flags=flags|1
-gpu_blur.lsrk	6	1	sigma!=sigma	true	refused	1	if sigma!=sigma: return 0
+gpu_blur.lsrk	6	1	sigma!=sigma	true	refused	3	if sigma!=sigma: return 0
 gpu_blur.lsrk	8	1	<=	<	SURVIVED	2	if x<=gp_one: return 1
-gpu_blur.lsrk	17	1	dst.len!=36	false	refused	2	if dst.len!=36: return 4294967295
+gpu_blur.lsrk	17	1	dst.len!=36	false	refused	3	if dst.len!=36: return 4294967295
 gpu_blur.lsrk	30	1	<	<=	refused	0	for i in 0..<36:
 gpu_blur.lsrk	41	1	<	<=	refused	0	for i in 4..<6:
-gpu_blur.lsrk	59	1	not	(removed)	refused	2	if not words.push(w): return false
-gpu_blur.lsrk	59	1	not words.push(w)	true	refused	2	if not words.push(w): return false
-gpu_blur.lsrk	59	1	false	true	refused	1	if not words.push(w): return false
-gpu_blur.lsrk	60	1	false	true	refused	1	if not words.push(h): return false
-gpu_blur.lsrk	61	1	not words.push(dx)	true	refused	2	if not words.push(dx): return false
-gpu_blur.lsrk	83	1	false	true	refused	2	if not words.push(tx): return false
+gpu_blur.lsrk	59	1	not	(removed)	refused	1	if not words.push(w): return false
+gpu_blur.lsrk	59	1	not words.push(w)	true	refused	1	if not words.push(w): return false
+gpu_blur.lsrk	59	1	false	true	refused	2	if not words.push(w): return false
+gpu_blur.lsrk	60	1	false	true	refused	3	if not words.push(h): return false
+gpu_blur.lsrk	61	1	not words.push(dx)	true	refused	1	if not words.push(dx): return false
+gpu_blur.lsrk	83	1	false	true	refused	1	if not words.push(tx): return false
 gpu_blur.lsrk	86	1	false	true	refused	2	if not words.push(th): return false
-gpu_blur.lsrk	87	1	not words.push(hw)	true	refused	1	if not words.push(hw): return false
+gpu_blur.lsrk	87	1	not words.push(hw)	true	refused	2	if not words.push(hw): return false
 gpu_blur.lsrk	92	1	not words.push(0)	true	refused	1	if not words.push(0): return false
-gpu_blur.lsrk	94	1	ty>stripe.y and top>0	true	refused	2	if ty>stripe.y and top>0:
+gpu_blur.lsrk	94	1	ty>stripe.y and top>0	true	refused	1	if ty>stripe.y and top>0:
 gpu_blur.lsrk	94	1	>	>=	refused	1	if ty>stripe.y and top>0:
-gpu_blur.lsrk	97	1	>	>=	SURVIVED	2	if b>a:
-gpu_blur.lsrk	97	1	b>a	true	SURVIVED	2	if b>a:
+gpu_blur.lsrk	97	1	>	>=	SURVIVED	3	if b>a:
+gpu_blur.lsrk	97	1	b>a	true	SURVIVED	3	if b>a:
 gpu_blur.lsrk	101	1	tx==stripe.x and prev and left>0	false	refused	1	if tx==stripe.x and prev and left>0:
 gpu_blur.lsrk	104	1	b>a	false	refused	1	if b>a:
-gpu_blur.lsrk	117	1	false	true	refused	1	if not gp_copy(edit words:, source: 3, x: left+tw-n, y: a-hy, w: n, h: b-a, dx: 0, dy: a-stripe.y): return false
+gpu_blur.lsrk	117	1	false	true	refused	3	if not gp_copy(edit words:, source: 3, x: left+tw-n, y: a-hy, w: n, h: b-a, dx: 0, dy: a-stripe.y): return false
 gpu_blur.lsrk	120	1	not gp_copy(edit words:, source: 1, x: left, y: top+th-n, w: tw, h: n, dx: tx-stripe.x, dy: 0)	false	refused	1	if not gp_copy(edit words:, source: 1, x: left, y: top+th-n, w: tw, h: n, dx: tx-stripe.x, dy: 0): return false
 gpu_blur.lsrk	126	1	<	<=	refused	0	for j in 0..<th:
 gpu_blur.lsrk	129	1	cov!=255	true	refused	1	if cov!=255: all=false
-gpu_blur.lsrk	130	1	!=	==	refused	1	if cov!=0: any=true
-gpu_blur.lsrk	131	1	not words.push(as_u32(cov))	false	refused	2	if not words.push(as_u32(cov)): return false
-gpu_blur.lsrk	131	1	not	(removed)	refused	1	if not words.push(as_u32(cov)): return false
+gpu_blur.lsrk	130	1	!=	==	refused	3	if cov!=0: any=true
+gpu_blur.lsrk	131	1	not words.push(as_u32(cov))	false	refused	1	if not words.push(as_u32(cov)): return false
+gpu_blur.lsrk	131	1	not	(removed)	refused	3	if not words.push(as_u32(cov)): return false
 gpu_blur.lsrk	133	1	all	false	refused	2	if all: keep=mask_at
-gpu_blur.lsrk	134	1	not any and not (column or row or next)	true	refused	1	if not any and not (column or row or next): keep=start
-gpu_blur.lsrk	150	1	not gp_finite(sigma) or sigma<=gp_zero or w==0 or h==0	true	refused	2	if not gp_finite(sigma) or sigma<=gp_zero or w==0 or h==0: return 0
+gpu_blur.lsrk	134	1	not any and not (column or row or next)	true	refused	3	if not any and not (column or row or next): keep=start
+gpu_blur.lsrk	150	1	not gp_finite(sigma) or sigma<=gp_zero or w==0 or h==0	true	refused	1	if not gp_finite(sigma) or sigma<=gp_zero or w==0 or h==0: return 0
 gpu_blur.lsrk	150	1	<=	<	refused	1	if not gp_finite(sigma) or sigma<=gp_zero or w==0 or h==0: return 0
 gpu_blur.lsrk	150	1	or	and	refused	1	if not gp_finite(sigma) or sigma<=gp_zero or w==0 or h==0: return 0
-gpu_blur.lsrk	156	1	masked	false	refused	1	if masked:
+gpu_blur.lsrk	156	1	masked	false	refused	3	if masked:
 gpu_blur.lsrk	178	1	by<ye	false	refused	1	while by<ye:
 gpu_blur.lsrk	192	1	<	<=	refused	1	if not gp_tile(edit words:, stripe:, tile:, w:, h:, r:, prev: sx>visible.x, next: sx+sw<xe, masked:, spans:, bytes:): return gp_unavailable
 gpu_blur.lsrk	192	1	>	>=	refused	1	if not gp_tile(edit words:, stripe:, tile:, w:, h:, r:, prev: sx>visible.x, next: sx+sw<xe, masked:, spans:, bytes:): return gp_unavailable
-gpu_blur.lsrk	192	1	not	(removed)	refused	1	if not gp_tile(edit words:, stripe:, tile:, w:, h:, r:, prev: sx>visible.x, next: sx+sw<xe, masked:, spans:, bytes:): return gp_unavailable
-gpu_blur.lsrk	198	1	n<=dst.len	true	refused	2	if n<=dst.len:
-gpu_blur.lsrk	198	1	<=	<	refused	2	if n<=dst.len:
+gpu_blur.lsrk	192	1	not	(removed)	refused	2	if not gp_tile(edit words:, stripe:, tile:, w:, h:, r:, prev: sx>visible.x, next: sx+sw<xe, masked:, spans:, bytes:): return gp_unavailable
+gpu_blur.lsrk	198	1	n<=dst.len	true	refused	3	if n<=dst.len:
+gpu_blur.lsrk	198	1	<=	<	refused	6	if n<=dst.len:
 gpu_blur.lsrk	199	1	<	<=	refused	0	for i in 0..<n:
 inbox.lsrk	5	3	0	1	refused	1	q=gp_Inbox(head: 0,count: 0,size: 0)
 inbox.lsrk	5	3	0	1	refused	1	q=gp_Inbox(head: 0,count: 0,size: 0)
@@ -733,46 +733,46 @@ path.lsrk	348	1	!=	==	refused	1	if matrix.len!=6 or dst.len!=2: return false
 path.lsrk	348	1	!=	==	refused	2	if matrix.len!=6 or dst.len!=2: return false
 path.lsrk	362	1	not points.push(gp_read_p(src:,pos: i*2))	false	refused	1	if not points.push(gp_read_p(src:,pos: i*2)): return 18446744073709551615
 path.lsrk	363	1	not	(removed)	refused	3	if not gp_clip_to_device(src: points,start: 0,end: points.len,t: gp_transform(matrix),edit dst: mapped,edit left:,reverse: false): return 18446744073709551615
-positions.lsrk	4	1	or	and	refused	1	if not (gp_abs(x)<limit) or x==gp_zero: return x
-positions.lsrk	6	1	trunc>x	true	refused	1	if trunc>x: return trunc-one
-positions.lsrk	14	1	a-whole>=half	false	refused	1	if a-whole>=half: return gp_sign(x)*(whole+one)
-positions.lsrk	21	1	!=	==	refused	1	if run.len<7 or index>=(run.len-7)/3 or dst.len!=2: return false
-positions.lsrk	21	1	run.len<7 or index>=(run.len-7)/3 or dst.len!=2	true	refused	1	if run.len<7 or index>=(run.len-7)/3 or dst.len!=2: return false
-positions.lsrk	21	1	>=	>	refused	1	if run.len<7 or index>=(run.len-7)/3 or dst.len!=2: return false
-positions.lsrk	27	1	true	false	refused	1	return true
-positions.lsrk	32	1	or	and	refused	1	if run.len<10 or dst.len<8: return 0
-positions.lsrk	46	1	not	(removed)	refused	1	if not (advance>gp_zero): advance=size*scale
-positions.lsrk	46	1	not (advance>gp_zero)	false	refused	1	if not (advance>gp_zero): advance=size*scale
-positions.lsrk	53	1	((run[6]>>k)&1)==0	true	refused	1	if ((run[6]>>k)&1)==0: continue
-positions.lsrk	55	1	k!=0	false	refused	1	if k!=0: y=base-size*through
-positions.lsrk	68	1	>	>=	refused	1	if keys.len==0 or keys[0]>(keys.len-1)/3: return 18446744073709551615
-positions.lsrk	87	1	src.len<6	true	refused	1	if src.len<6: return bad
-positions.lsrk	94	1	>=	>	refused	1	if gx>=as_i64(cw) or gy>=as_i64(ch) or gx<=-as_i64(w) or gy<=-as_i64(h): return 0
-positions.lsrk	94	1	or	and	refused	1	if gx>=as_i64(cw) or gy>=as_i64(ch) or gx<=-as_i64(w) or gy<=-as_i64(h): return 0
-positions.lsrk	94	1	gx>=as_i64(cw) or gy>=as_i64(ch) or gx<=-as_i64(w) or gy<=-as_i64(h)	true	refused	1	if gx>=as_i64(cw) or gy>=as_i64(ch) or gx<=-as_i64(w) or gy<=-as_i64(h): return 0
-positions.lsrk	94	1	<=	<	refused	1	if gx>=as_i64(cw) or gy>=as_i64(ch) or gx<=-as_i64(w) or gy<=-as_i64(h): return 0
-positions.lsrk	97	1	not gp_unpack_mask(src: src.tail(6),edit spans: clip,edit data: alpha)	true	refused	1	if not gp_unpack_mask(src: src.tail(6),edit spans: clip,edit data: alpha): return bad
-positions.lsrk	102	1	gx>0	true	refused	1	if gx>0: left=as_u32(gx)
-positions.lsrk	107	1	as_i64(c.y)<gy	false	refused	1	if as_i64(c.y)<gy: continue
-positions.lsrk	108	1	or	and	refused	1	if c.y>=ch or as_i64(c.y)>=gy+as_i64(h): break
-positions.lsrk	108	1	c.y>=ch or as_i64(c.y)>=gy+as_i64(h)	false	refused	1	if c.y>=ch or as_i64(c.y)>=gy+as_i64(h): break
-positions.lsrk	114	1	pos>=as_u64(pixels.len)	false	refused	1	if pos>=as_u64(pixels.len): break
-positions.lsrk	120	1	<	<=	refused	0	for j in 0..<4:
-positions.lsrk	122	1	true	false	refused	1	if p<as_u64(pixels.len) and pixels[as_u32(p)]!=0: nonzero=true
-positions.lsrk	122	1	!=	==	refused	1	if p<as_u64(pixels.len) and pixels[as_u32(p)]!=0: nonzero=true
-positions.lsrk	122	1	p<as_u64(pixels.len) and pixels[as_u32(p)]!=0	true	refused	1	if p<as_u64(pixels.len) and pixels[as_u32(p)]!=0: nonzero=true
-positions.lsrk	123	1	not nonzero	true	refused	1	if not nonzero: continue
-positions.lsrk	136	1	>=	>	refused	1	if slot>=states.len or states[slot]!=0: return false
-positions.lsrk	136	1	slot>=states.len or states[slot]!=0	true	refused	1	if slot>=states.len or states[slot]!=0: return false
-positions.lsrk	140	1	w!=0 and h!=0	false	refused	1	if w!=0 and h!=0: state=3
-positions.lsrk	140	1	!=	==	refused	1	if w!=0 and h!=0: state=3
-positions.lsrk	146	1	slot>=states.len or states[slot]>3	true	refused	1	if slot>=states.len or states[slot]>3: return 3
-positions.lsrk	146	1	slot>=states.len or states[slot]>3	false	refused	1	if slot>=states.len or states[slot]>3: return 3
-positions.lsrk	147	1	states[slot]==0	false	refused	1	if states[slot]==0: return 0
-positions.lsrk	148	1	==	!=	refused	1	if states[slot]==3: return 2
-positions.lsrk	148	1	states[slot]==3	true	refused	1	if states[slot]==3: return 2
-positions.lsrk	153	1	not	(removed)	refused	1	return not (alpha<=gp_zero)
-positions.lsrk	153	1	<=	<	refused	1	return not (alpha<=gp_zero)
+positions.lsrk	6	1	trunc>x	false	refused	0	if trunc>x: return trunc-one
+positions.lsrk	14	1	>=	>	refused	1	if a-whole>=half: return gp_sign(x)*(whole+one)
+positions.lsrk	21	1	or	and	refused	1	if run.len<7 or index>=(run.len-7)/3 or dst.len!=2: return false
+positions.lsrk	27	1	true	false	refused	0	return true
+positions.lsrk	34	1	low	false	refused	1	if low: return f32_to_bits(a)|f32_to_bits(b)
+positions.lsrk	42	1	or	and	refused	1	if run.len<10 or dst.len<8: return 0
+positions.lsrk	42	1	run.len<10 or dst.len<8	false	refused	1	if run.len<10 or dst.len<8: return 0
+positions.lsrk	42	1	<	<=	refused	1	if run.len<10 or dst.len<8: return 0
+positions.lsrk	56	1	not (advance>gp_zero)	true	refused	0	if not (advance>gp_zero): advance=size*scale
+positions.lsrk	57	1	true	false	refused	0	lo=f32_from_bits(gp_target_bound(a: lo,b: x,low: true,arm:))
+positions.lsrk	59	1	or	and	refused	1	if not gp_finite(lo) or not gp_finite(hi) or hi<=lo: return 0
+positions.lsrk	59	1	not gp_finite(lo) or not gp_finite(hi) or hi<=lo	false	refused	1	if not gp_finite(lo) or not gp_finite(hi) or hi<=lo: return 0
+positions.lsrk	59	1	<=	<	refused	1	if not gp_finite(lo) or not gp_finite(hi) or hi<=lo: return 0
+positions.lsrk	65	1	k!=0	false	refused	0	if k!=0: y=base-size*through
+positions.lsrk	78	1	keys.len==0 or keys[0]>(keys.len-1)/3	true	refused	0	if keys.len==0 or keys[0]>(keys.len-1)/3: return 18446744073709551615
+positions.lsrk	82	1	keys[at]==face and keys[at+1]==gid and keys[at+2]==size	false	refused	0	if keys[at]==face and keys[at+1]==gid and keys[at+2]==size: return as_u64(i)
+positions.lsrk	82	1	keys[at]==face and keys[at+1]==gid and keys[at+2]==size	true	refused	0	if keys[at]==face and keys[at+1]==gid and keys[at+2]==size: return as_u64(i)
+positions.lsrk	84	1	keys.len-at<3	true	refused	0	if keys.len-at<3: return 18446744073709551615
+positions.lsrk	104	1	<=	<	refused	1	if gx>=as_i64(cw) or gy>=as_i64(ch) or gx<=-as_i64(w) or gy<=-as_i64(h): return 0
+positions.lsrk	112	1	gx>0	true	refused	0	if gx>0: left=as_u32(gx)
+positions.lsrk	115	1	<	<=	refused	0	for i in 0..<clip.len:
+positions.lsrk	117	1	as_i64(c.y)<gy	true	refused	0	if as_i64(c.y)<gy: continue
+positions.lsrk	124	1	pos>=as_u64(pixels.len)	false	refused	0	if pos>=as_u64(pixels.len): break
+positions.lsrk	124	1	pos>=as_u64(pixels.len)	true	refused	0	if pos>=as_u64(pixels.len): break
+positions.lsrk	127	1	rgba	true	refused	0	if rgba:
+positions.lsrk	127	1	rgba	false	refused	0	if rgba:
+positions.lsrk	130	1	<	<=	refused	0	for j in 0..<4:
+positions.lsrk	132	1	p<as_u64(pixels.len) and pixels[as_u32(p)]!=0	true	refused	0	if p<as_u64(pixels.len) and pixels[as_u32(p)]!=0: nonzero=true
+positions.lsrk	132	1	true	false	refused	0	if p<as_u64(pixels.len) and pixels[as_u32(p)]!=0: nonzero=true
+positions.lsrk	133	1	not nonzero	true	refused	0	if not nonzero: continue
+positions.lsrk	137	1	not gp_run(edit spans:,edit data: bytes,edit stats:,x:,y: c.y,width: 1,byte:)	false	refused	0	if not gp_run(edit spans:,edit data: bytes,edit stats:,x:,y: c.y,width: 1,byte:): return bad
+positions.lsrk	138	1	==	!=	refused	0	if spans.len==0: return 0
+positions.lsrk	146	1	false	true	refused	1	if slot>=states.len or states[slot]!=0: return false
+positions.lsrk	150	1	and	or	refused	1	if w!=0 and h!=0: state=3
+positions.lsrk	156	1	>	>=	refused	1	if slot>=states.len or states[slot]>3: return 3
+positions.lsrk	156	1	slot>=states.len or states[slot]>3	true	refused	1	if slot>=states.len or states[slot]>3: return 3
+positions.lsrk	157	1	==	!=	refused	1	if states[slot]==0: return 0
+positions.lsrk	157	1	states[slot]==0	false	refused	1	if states[slot]==0: return 0
+positions.lsrk	158	1	states[slot]==3	true	refused	1	if states[slot]==3: return 2
+positions.lsrk	163	1	not	(removed)	refused	1	return not (alpha<=gp_zero)
 producer.lsrk	9	1	!=	==	refused	1	if src.len!=18 or dst.len!=5: return 5
 producer.lsrk	9	1	!=	==	refused	1	if src.len!=18 or dst.len!=5: return 5
 producer.lsrk	9	1	src.len!=18 or dst.len!=5	true	refused	1	if src.len!=18 or dst.len!=5: return 5

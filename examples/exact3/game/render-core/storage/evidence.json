@@ -1,5 +1,5 @@
 {
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     {
       "command": "$LASER build mirror.lsrk --release --lean --emit-abi native",
@@ -22,7 +22,7 @@
       "log": "log3"
     },
     {
-      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/19ae3866e88773f3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/e6928fad913f0840/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib -C debug-assertions=yes --cfg test $work/reference.rs -o $work/reference",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/dc344e1a0c28cfe6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/8f4b7965a39e94bf/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib -C debug-assertions=yes --cfg test $work/reference.rs -o $work/reference",
       "exit": 0,
       "log": "log4"
     },
@@ -32,7 +32,7 @@
       "log": "log5"
     },
     {
-      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/19ae3866e88773f3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/e6928fad913f0840/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib -C debug-assertions=yes --cfg test $work/adapted.rs -Lnative=$work -lstatic=storage -o $work/adapted",
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -C codegen-units=1 -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/dc344e1a0c28cfe6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/8f4b7965a39e94bf/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/libexact_game_render_core.rlib -C debug-assertions=yes --cfg test $work/adapted.rs -Lnative=$work -lstatic=storage -o $work/adapted",
       "exit": 0,
       "log": "log6"
     },
@@ -62,809 +62,44 @@
       "log": "log11"
     },
     {
-      "command": "node $CARGO_TARGET_DIR/render.gjCqdtif/examples/exact3/game/render-core/storage/oracle/wasm.js",
+      "command": "node $group/oracle/wasm.js",
       "exit": 0,
       "log": "log12"
     },
     {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "minimum"
+      "command": "$LASER test instance_keys.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "log": "log13"
     },
     {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "cap_overflow"
+      "command": "$LASER build instance_keys.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0,
+      "log": "log14"
     },
     {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "empty"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "overlap"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "threshold"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "descending"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "join"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "full"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "short"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "fill_width"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "copy"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "fixed"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "required"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "product"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "new_cells"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "zero"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "reserve"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "mark"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "charged"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "retry"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "width"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "bad_slice"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "dirty_loan"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "copy_slice"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "low_bound"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "end"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "truncate"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "clip"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "upload"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "replay"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "replay_space"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "mark_all"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "size"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "directory"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "empty_query"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "partition"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "count_probe"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "endpoint"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "prefix_last"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "prefix_seek"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "limit"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "physical"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "bad_id"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "bad_count"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "no_rows"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "reversed"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "unknown"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "sort"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "owner_variant"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "generation"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "scope"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "key_byte"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "key_prefix"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "part"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "owner_tag"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pool"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "trim"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "release"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "reservation"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "entry_probe"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "seek"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "seek_loan"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "offset"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "slot_bytes"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "bad_bytes"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "split"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "tail"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "split_observer"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "duplicate"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "missing"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "shrink"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "merge_touch"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "rewrite"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "same"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "reinsert"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "page_limit"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "page_clip"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "page_mask"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "page_remove"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "page_set"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "page_count"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "page_insert"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "page_erase"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "page_has"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "page_pop"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "page_continuation"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "runs_last"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "runs_skip"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "runs_seed"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "runs_grow"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "runs_suffix"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "runs_merge"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "runs_overlap"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "runs_high"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "runs_scan"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "runs_compact"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_raw_tx"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_raw_qw"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_raw_sz"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_admit"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_phase"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_endpoint"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_word"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_short"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_break"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_now"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_second"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_settled"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_pages"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_turn"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_stale"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_identity"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_latest"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_generation"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_owner"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_name"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_drop"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "pose_side"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "dirty_two"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "dirty_nested"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "index_size"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "index_key"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "index_stale"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "index_used"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "index_free"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "index_detach"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "walk_step"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "walk_left"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "walk_limit"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "side_before"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "side_after"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "side_cut"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "side_previous"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "owner_view"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "owner_key"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "owner_entity"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "owner_probe"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "owner_hit"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "owner_swap"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "sparse_request"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "sparse_addr"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "sparse_slot"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "sparse_read"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "sparse_raw"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "sparse_fresh"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "sparse_delta"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "sparse_purge"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "sparse_forget"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "sparse_release"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "sparse_data"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "sparse_missing"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "scope_world"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "scope_tag"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "route_slot"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "route_latest"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "route_extent"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "route_copy"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "route_limit"
-    },
-    {
-      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
-      "exit": 1,
-      "log": "route_conversion"
+      "command": "node $group/../oracle/schedule/wasm.js",
+      "exit": 0,
+      "log": "log15"
     },
     {
       "command": "rustc --version",
       "exit": 0,
-      "log": "log172"
+      "log": "log16"
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-name rc_storage_f05fe2887761a758 --crate-type=rlib $work/witness.rs -Lnative=$work -lstatic=storage -o $CARGO_TARGET_DIR/storage-ffi/librc_storage_f05fe2887761a758.rlib",
+      "exit": 0,
+      "log": "log17"
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2 --show-output",
+      "exit": 101,
+      "log": "integration.log"
+    },
+    {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2 --show-output",
+      "exit": 101,
+      "log": "stock.log"
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -872,10 +107,10 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rungs": {
     "1": {
-      "total_fns": 142,
-      "verified_fns": 125,
-      "lean_total_sites": 794,
-      "lean_approved_sites": 716,
+      "total_fns": 151,
+      "verified_fns": 130,
+      "lean_total_sites": 871,
+      "lean_approved_sites": 782,
       "lean_residuals": [
         {
           "fn": "gm_tan",
@@ -1890,6 +1125,149 @@
           "reason_code": "LEAN_CERT_MISSING",
           "detail": "cannot prove `p <= 4294967294` from cutpoint facts: nodes.len >= 0, result.len >= 0, p >= 0, key >= 0, value >= 0, op >= 0",
           "hint": "Add a `requires:`, `invariant`, or branch guard establishing `p <= 4294967294`."
+        },
+        {
+          "fn": "rc_owner_bind",
+          "loc": "line 2966:2 (77327..77342)",
+          "span": [
+            77327,
+            77342
+          ],
+          "site_id": 809,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_UNTRACKED_FIELD",
+          "detail": "field `book.pending` has no tracked scalar value at this read",
+          "hint": "Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "rc_owner_retire",
+          "loc": "line 2986:2 (78140..78158)",
+          "span": [
+            78140,
+            78158
+          ],
+          "site_id": 814,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "cannot prove `-rows.len + id <= 0` from cutpoint facts: rows.len >= 0, id >= 1, result >= 0, id >= 0",
+          "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "rc_owner_retire",
+          "loc": "line 2988:2 (78228..78274)",
+          "span": [
+            78228,
+            78274
+          ],
+          "site_id": 816,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_UNTRACKED_FIELD",
+          "detail": "field `row.users` has no tracked scalar value at this read",
+          "hint": "Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "rc_owner_retire",
+          "loc": "line 2989:2 (78276..78288)",
+          "span": [
+            78276,
+            78288
+          ],
+          "site_id": 817,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_UNTRACKED_FIELD",
+          "detail": "field `row.users` has no tracked scalar value at this read",
+          "hint": "Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "rc_owner_retire",
+          "loc": "line 2990:2 (78290..78344)",
+          "span": [
+            78290,
+            78344
+          ],
+          "site_id": 818,
+          "site_kind": "call_requires",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove callee precondition `-rows.len + id <= 0` from cutpoint facts: rows.len >= 0, id >= 1, result >= 0, id >= 0",
+          "hint": "Establish `-rows.len + id <= 0` before this call."
+        },
+        {
+          "fn": "rc_owner_drain",
+          "loc": "line 2996:2 (78544..78562)",
+          "span": [
+            78544,
+            78562
+          ],
+          "site_id": 819,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "cannot prove `-rows.len + id <= 0` from cutpoint facts: rows.len >= 0, id >= 1, id >= 0",
+          "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "rc_owner_drain",
+          "loc": "line 2999:2 (78715..78730)",
+          "span": [
+            78715,
+            78730
+          ],
+          "site_id": 821,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "cannot prove `snapshot(book.pending) >= 1` from cutpoint facts: rows.len >= 0, id >= 1, snapshot(book.pending) >= 0, id >= 0",
+          "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "rc_owner_drain",
+          "loc": "line 3004:2 (78807..78861)",
+          "span": [
+            78807,
+            78861
+          ],
+          "site_id": 822,
+          "site_kind": "call_requires",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove callee precondition `-rows.len + id <= 0` from cutpoint facts: rows.len >= 0, id >= 1, snapshot(book.pending) >= 0, id >= 0",
+          "hint": "Establish `-rows.len + id <= 0` before this call."
+        },
+        {
+          "fn": "rc_order_rows",
+          "loc": "line 3096:4 (81838..81857)",
+          "span": [
+            81838,
+            81857
+          ],
+          "site_id": 861,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "cannot prove `at - j#13 <= 0` from cutpoint facts: -left.len + n <= 0, -left.len + at <= 0, -n + at <= 0, -left.len + j#13 <= 0, -n + j#13 <= 0, -n + j#13 <= -1",
+          "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "rc_order_rows",
+          "loc": "line 3096:4 (81838..81857)",
+          "span": [
+            81838,
+            81857
+          ],
+          "site_id": 863,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "cannot prove `-right.len + __t4 <= -1` from cutpoint facts: -left.len + n <= 0, -left.len + at <= 0, -n + at <= 0, -left.len + j#13 <= 0, -n + j#13 <= 0, -n + j#13 <= -1",
+          "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "rc_order_rows",
+          "loc": "line 3101:4 (81987..82005)",
+          "span": [
+            81987,
+            82005
+          ],
+          "site_id": 869,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "cannot prove `-left.len + __t6 <= -1` from cutpoint facts: -left.len + n <= 0, n + m <= 512, n + j#16 <= 512, -right.len + m <= 0, -right.len + j#16 <= 0, -m + j#16 <= 0",
+          "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
         }
       ]
     },
@@ -1901,12 +1279,15 @@
         "codec": 8,
         "generation": 24,
         "index": 196,
+        "leases": 3,
+        "claims": 18,
         "sparse": 19,
         "scope": 16,
         "query": 83,
         "edits": 71,
         "pool": 12,
         "compare": 117,
+        "rows": 9,
         "mirror": 90,
         "dirty": 13,
         "threshold": 1,
@@ -1916,41 +1297,70 @@
       "generation_frames": 512,
       "scoped_owner_rounds": 32,
       "scoped_owner_operations": 4032,
-      "mutations": 159,
-      "wasm": 46,
-      "native": 46,
+      "mutations": 170,
+      "seed_digest": "414134eb90cfc1378d526b0229d7d939a54c9266b40ab5a15a2d16fff375ed8b",
+      "sweep": {
+        "tried": 667,
+        "refused": 605,
+        "equivalent": 62,
+        "files": 17,
+        "sha256": "7f9098302ac80c9fde175b47ef85fc18576ad447fc5b64eb62a6eb284f783585"
+      },
+      "instance_comparisons": 36,
+      "wasm": 55,
+      "native": 55,
       "arms": 3
     },
     "3": {
-      "archive_sha256": "ba0acf46230680f82d3dd2b6dd80e17d13f1f3e26c8eb9731a707f1a90b9827f",
-      "programs": 38,
       "packages": {
         "exact_game_render_core": {
-          "passed": 500,
+          "passed": 496,
+          "failed": 4,
           "ignored": 8
         },
         "exact_game_2d": {
           "passed": 236,
+          "failed": 0,
           "ignored": 2
         }
       },
-      "exact_game_post_selected": 1,
-      "cases": {
+      "stock_failures": [
+        "gpu::the_fixture_is_drawn_headless_and_its_pixels_are_the_reports",
+        "gpu::two_views_are_drawn_each_with_its_own_overlay",
+        "mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows",
+        "mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives"
+      ],
+      "diagnostics": [
+        "6578 pixels are [60, 90, 200, 255], and the report gives that colour 6412",
+        "6583 pixels are [60, 90, 200, 255], and the report gives that colour 6417",
+        "6583 pixels are [60, 90, 200, 255], and the report gives that colour 6417",
+        "6583 pixels are [60, 90, 200, 255], and the sprites alone covered 6417"
+      ],
+      "storage_cases": {
+        "order::tests": [
+          "complete_and_partial_chunks_preserve_the_exact_order",
+          "prefixes_skip_repeated_records_across_chunks",
+          "seeded_full_chunk_search_is_refused"
+        ],
         "records::payload_run_tests": [
           "first_run_counts_its_free_slot_conversion",
           "first_run_preserves_single_allocations_and_their_holes",
           "payload_runs_use_the_lowest_contiguous_space_and_free_whole",
+          "seeded_repeated_conversion_is_refused",
           "seeded_repeated_hole_search_is_refused",
           "seeded_split_payload_run_is_refused",
-          "seeded_repeated_conversion_is_refused",
           "seeded_unzeroed_payload_run_is_refused",
           "seeded_wrong_payload_offset_is_refused"
         ],
         "consumer_laws": [
           "free_run_predecessor_descends_once_at_both_sizes",
-          "seeded_dense_pose_sets_are_refused",
           "seeded_scanning_free_runs_is_refused",
+          "seeded_dense_pose_sets_are_refused",
           "sparse_high_index_pose_move_ignores_the_world_size"
+        ],
+        "pose_ends": [
+          "a_pose_drawn_at_phase_0_and_1_is_its_ticks_pose_exactly",
+          "seeded_a_pose_mixed_as_a_plus_the_difference_times_phase_is_refused"
         ],
         "pose_partial": [
           "run_based_pose_sync_matches_slot_by_slot_frames_reports_and_generations",
@@ -1966,20 +1376,92 @@
           "counted::seeded_page_copy_a_row_is_refused",
           "counted::seeded_page_frames_refuse_repeated_rows_and_missing_removal_breaks",
           "counted::seeded_slot_by_slot_run_handling_is_refused",
-          "counted::changed_pages_copy_runs_without_row_probes",
+          "counted::seeded_upload_and_probe_work_is_refused",
           "counted::y_ordered_all_moving_matches_slot_by_slot_reports_and_frames",
           "pose_generations_match_independent_script",
           "seeded_run_repeating_first_pose_is_refused",
-          "counted::seeded_upload_and_probe_work_is_refused"
-        ],
-        "order": [
-          "complete_and_partial_chunks_preserve_the_exact_order",
-          "prefixes_skip_repeated_records_across_chunks",
-          "seeded_full_chunk_search_is_refused"
-        ],
-        "pose_ends_readback": 2
+          "counted::changed_pages_copy_runs_without_row_probes"
+        ]
       },
-      "command": "./check.sh at render-core root"
+      "pose_ends_readback": 2,
+      "archive_sha256": "52a8fbbc7d2ecddfd25ee9a6197f2d1b5dc8f7aeb12c3e49870d9e9cd28aa076",
+      "refused_bypasses": {
+        "rc_chunks_give": "records_clip_lifecycle_and_refusal_codes",
+        "rc_chunks_take": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_index_edit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_index_need": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_index_new": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_index_read": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_instance_slot": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_list_answer": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_list_insert": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_list_query": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_list_remove": "records_clip_lifecycle_and_refusal_codes",
+        "rc_mirror_capacity": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_commit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_drain": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_get": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_mark_all": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_new": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_of": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_prepare": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_range": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_replay": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_required": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_set": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_truncate": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_upload": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_mirror_uploaded": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_bytes": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_cmp": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_directory": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_payload": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_position": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_probe": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_rows": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_seek": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_order_walk": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_owner_bind": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_owner_bucket": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_owner_drain": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_owner_forget": "records_clip_lifecycle_and_refusal_codes",
+        "rc_owner_links": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_owner_probe": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_owner_retire": "records_clip_lifecycle_and_refusal_codes",
+        "rc_pose_admit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_cover": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_decode": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_encode": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_extent": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_mix": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_read": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_route": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_pose_use": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_poses_finish": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_poses_set": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_poses_turn": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_runs_take": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scope_pack": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_scope_unpack": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_slots_release": "records_clip_lifecycle_and_refusal_codes",
+        "rc_slots_route": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_sparse_apply": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_sparse_forget": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_sparse_has": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_sparse_need": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_list_rekey": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_mirror_count": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
+        "rc_mirror_set_slice": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
+        "rc_order_sides": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_pose_copy": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
+        "rc_runs_activate": "records::payload_run_tests::first_run_counts_its_free_slot_conversion",
+        "rc_sparse_first": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+        "rc_dirty_mark": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_pose_holds": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_pose_issue": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+        "rc_pose_named": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+        "rc_pose_next": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes"
+      }
     }
   }
 }

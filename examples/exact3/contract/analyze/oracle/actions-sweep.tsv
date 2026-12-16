@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+actions.lsrk	7	1	>	>=	SURVIVED	22	if start>w.len-4: return false
+actions.lsrk	32	1	slot==0	false	SURVIVED	19	if slot==0: return true
+actions.lsrk	33	1	ca_tag(x:, i: slot)==CA_STATE	true	SURVIVED	20	if ca_tag(x:, i: slot)==CA_STATE:
+actions.lsrk	36	1	true	false	refused	0	if owner==0 or ca_tag(x:, i: ca_child(x:, i: owner))==CA_ARM: return true
+actions.lsrk	36	1	owner==0 or ca_tag(x:, i: ca_child(x:, i: owner))==CA_ARM	true	refused	0	if owner==0 or ca_tag(x:, i: ca_child(x:, i: owner))==CA_ARM: return true
+actions.lsrk	36	1	or	and	refused	0	if owner==0 or ca_tag(x:, i: ca_child(x:, i: owner))==CA_ARM: return true
+actions.lsrk	37	1	not	(removed)	refused	0	if ca_add(x:, edit w:, set: 1, item: i) and not suggest:
+actions.lsrk	60	1	!=	==	refused	12	while m!=0:
+actions.lsrk	68	1	suggest	false	SURVIVED	21	if suggest:
+actions.lsrk	68	1	suggest	true	SURVIVED	21	if suggest:
+actions.lsrk	70	1	!=	==	refused	0	if failure!=0: return failure
+actions.lsrk	73	1	end-floor<3	false	SURVIVED	20	if end-floor<3: return CA_FULL
+actions.lsrk	96	1	not ca_write(x:, edit w:, c:, i:, prefix:, depth: (end-sp)/3, suggest:)	true	refused	0	if not ca_write(x:, edit w:, c:, i:, prefix:, depth: (end-sp)/3, suggest:): return CA_FULL
+actions.lsrk	99	1	j<ca_end(x:, i:)	false	refused	0	while j<ca_end(x:, i:):
+actions.lsrk	105	1	m==0 and suggest	false	refused	0	if m==0 and suggest: return ca_failed_action(edit w:, sp:, reason: i)
+actions.lsrk	107	1	!=	==	refused	0	if link!=0:
+actions.lsrk	109	1	next==0 and suggest	false	refused	21	if next==0 and suggest: return ca_failed_action(edit w:, sp:, reason: link)
+actions.lsrk	110	1	==	!=	refused	0	if t==CA_CALL or t==CA_COMMAND:
+actions.lsrk	112	1	==	!=	refused	20	if t==CA_CALL and not suggest and ca_next(x:, i: ca_first(x:, root: i, tag: CA_ARGS))!=0:
+actions.lsrk	112	1	not	(removed)	refused	0	if t==CA_CALL and not suggest and ca_next(x:, i: ca_first(x:, root: i, tag: CA_ARGS))!=0:
+actions.lsrk	112	1	!=	==	refused	21	if t==CA_CALL and not suggest and ca_next(x:, i: ca_first(x:, root: i, tag: CA_ARGS))!=0:
+actions.lsrk	117	1	suggest and (t==CA_CALL or not ca_host_command(x:, i:))	false	refused	0	if suggest and (t==CA_CALL or not ca_host_command(x:, i:)): return ca_failed_action(edit w:, sp:, reason: i)
+actions.lsrk	117	1	or	and	refused	0	if suggest and (t==CA_CALL or not ca_host_command(x:, i:)): return ca_failed_action(edit w:, sp:, reason: i)
+actions.lsrk	118	1	t==CA_COMMAND	false	refused	0	if t==CA_COMMAND:
+actions.lsrk	120	1	next!=0	false	refused	0	if next!=0:
+actions.lsrk	123	1	reason!=0	false	SURVIVED	21	if reason!=0: return ca_failed_action(edit w:, sp:, reason:)
+actions.lsrk	127	1	<	<=	refused	0	while k<end:
+actions.lsrk	128	1	true	false	refused	12	if w[k]==next: cycle=true
+actions.lsrk	128	1	w[k]==next	false	refused	12	if w[k]==next: cycle=true
+actions.lsrk	163	1	or	and	refused	0	if k==0 and (t==CA_TASK or t==CA_SEQUENCE): key=ca_first(x:, root: i, tag: CA_TIMER)
+actions.lsrk	164	1	and	or	refused	0	if k==1 and t==CA_MUTATION:
+actions.lsrk	164	1	k==1 and t==CA_MUTATION	false	refused	0	if k==1 and t==CA_MUTATION:
+actions.lsrk	164	1	k==1 and t==CA_MUTATION	true	refused	0	if k==1 and t==CA_MUTATION:
+actions.lsrk	165	1	ca_first(x:, root: i, tag: CA_QUEUE)!=0	true	refused	0	if ca_first(x:, root: i, tag: CA_QUEUE)!=0:
+actions.lsrk	168	1	key!=0	true	SURVIVED	21	if key!=0:
+actions.lsrk	183	1	cycle	true	refused	0	if cycle:
+actions.lsrk	187	1	!=	==	refused	0	if prefix!=0:
+actions.lsrk	194	1	ca_tag(x:, i: prefix)==CA_TASK	true	refused	0	if ca_tag(x:, i: prefix)==CA_TASK:
+actions.lsrk	211	1	==	!=	refused	0	if ca_tag(x:, i: key)==CA_THEN:
+actions.lsrk	217	1	cycle	false	refused	0	if cycle:

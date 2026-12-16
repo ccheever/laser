@@ -1,0 +1,287 @@
+const AT_SWIFT_ACCOUNT: Slice[u8]=b"func originDeliveryPlan(_ startup: AccountOriginStartup) -> String? { DeliveryHost.originPlanPath(attachedTo: startup) }\nfunc lendOriginDelivery(_ startup: AccountOriginStartup, to view: SessionView) { DeliveryHost.attach(DeliveryHost.attached(to: startup), to: view) }\nfunc keepOriginDelivery(_ startup: AccountOriginStartup, from view: SessionView) { DeliveryHost.attach(nil, to: view) }\nfunc closeOriginDelivery(_ startup: AccountOriginStartup) { DeliveryHost.detach(from: startup) }\n"
+@export_abi
+pub fn at_account_delivery_hooks(edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u64=0
+	at_swift_put(edit dst:, edit n:, s: AT_SWIFT_ACCOUNT)
+	return at_swift_finish(n:, capacity: dst.len)
+fn at_swift_host(h: AtSwiftHooks, events: AtImageEvents, viewport, owner, app, auth: Slice[u8], edit dst: Slice[u8], edit n: u64) -> i64:
+	facets fuel
+	let acceptance=at_swift_has_acceptance(h)
+	if h.test_identifiers!=0:
+		if h.scene_content!=0:
+			at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func isSceneContentPublisher(_ view: UIView) -> Bool { view is SceneContent }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func isSceneContentPublisher(_ view: UIView) -> Bool { false }\n")
+		if h.scroll_only_automation_seed!=0:
+			at_swift_put(edit dst:, edit n:, s: b"@available(iOS 17.0, *) extension UIView {\n  func rootAutomationList(_ elements: [Any]) -> [Any] { automationList(elements) }\n}\n@available(iOS 17.0, *) @MainActor @inline(__always) func containerAutomationList(_ view: UIView, _ elements: [Any]) -> [Any] { isSceneContentPublisher(view) ? view.automationList(elements) : elements }\n")
+			if h.scroll!=0:
+				at_swift_put(edit dst:, edit n:, s: b"import UIKit\n\n@available(iOS 17.0, *)\nextension UIView {\n  /// The flat automation list without the views UIKit already reaches through a scroll view in it.\n  func automationList(_ elements: [Any]) -> [Any] {\n    /// How UIKit comes to a view's subviews: not at all, by plain descent, through a scroll view,\n    /// or through a scroll view and then only by the element list of a view beneath it.\n    enum Descent {\n      case outside, native, scroll\n      case list(Set<ObjectIdentifier>)\n    }\n    let listed = Set(elements.compactMap { ($0 as? UIView).map(ObjectIdentifier.init) })\n    var paths: [ObjectIdentifier: Descent] = [:]\n\n    func reaches(_ path: Descent, _ view: UIView) -> Bool {\n      switch path {\n      case .scroll: return true\n      case .list(let members): return members.contains(ObjectIdentifier(view))\n      case .outside, .native: return false\n      }\n    }\n\n    func descent(through view: UIView) -> Descent {\n      if view === self { return .outside }\n      let key = ObjectIdentifier(view)\n      if let path = paths[key] { return path }\n      let parent = view.superview.map { descent(through: $0) } ?? .outside\n      let reached = reaches(parent, view)\n      let path: Descent\n      if view.accessibilityElementsHidden || view.isHidden {\n        path = .outside\n      } else if view is UIScrollView {\n        // A scroll view answers with an element list the host did not install, so its list is not read.\n        var entered = reached || listed.contains(key)\n        if case .native = parent { entered = true }\n        path = entered ? .scroll : .outside\n      } else if let own = view.automationElements ?? view.accessibilityElements {\n        let members = Set(own.compactMap { ($0 as? UIView).map(ObjectIdentifier.init) })\n        path = reached ? .list(members) : .outside\n      } else if case .list = parent {\n        path = reached ? .scroll : parent\n      } else if case .outside = parent {\n        path = listed.contains(key) ? .native : .outside\n      } else {\n        path = parent\n      }\n      paths[key] = path\n      return path\n    }\n\n    return elements.filter {\n      guard let view = $0 as? UIView, let parent = view.superview else { return true }\n      return !reaches(descent(through: parent), view)\n    }\n  }\n}\n")
+			else:
+				at_swift_put(edit dst:, edit n:, s: b"@available(iOS 17.0, *) extension UIView {\n  @inline(__always) func automationList(_ elements: [Any]) -> [Any] { elements }\n}\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"import UIKit\n\n@inline(__always)\nprivate func nativeViewAutomation<T: UIView>(_: T, _ elements: [Any], candidates _: [Any]) -> [Any]\n{ elements }\n\n@available(iOS 17.0, *)\nextension UIView {\n  func rootAutomationList(_ elements: [Any], entered: Bool = false) -> [Any] {\n    enum Descent {\n      case outside\n      case subviews\n      case scene\n      case list(Set<ObjectIdentifier>)\n\n      func includes(_ view: UIView) -> Bool {\n        switch self {\n        case .outside: return false\n        case .subviews, .scene: return true\n        case .list(let members): return members.contains(ObjectIdentifier(view))\n        }\n      }\n    }\n\n    guard !elements.isEmpty else { return elements }\n    let listed = Set(elements.compactMap { ($0 as? UIView).map(ObjectIdentifier.init) })\n    var paths: [ObjectIdentifier: Descent] = [:]\n\n    func descent(through view: UIView) -> Descent {\n      if view === self { return entered ? .subviews : .outside }\n      let key = ObjectIdentifier(view)\n      if let path = paths[key] { return path }\n      let parent = view.superview.map { descent(through: $0) } ?? .outside\n      let path: Descent\n      if case .scene = parent {\n        path = .scene\n      } else if isSceneContentPublisher(view) && !view.isDescendant(of: self) {\n        // A presented modal, popover, or external SceneContent lives outside self;\n        // UIKit always asks it directly for its subtree.\n        path = .scene\n      } else if view.isHidden || view.accessibilityElementsHidden {\n        path = .outside\n      } else if parent.includes(view) || listed.contains(key) {\n        if isSceneContentPublisher(view) {\n          // UIKit asks the scene publisher for its subtree. Reading its list here would build it.\n          path = .scene\n        } else if view is UIScrollView, !isSemanticContainer(view) {\n          path = .subviews\n        } else if let own = view.automationElements,\n          !own.isEmpty || isSemanticContainer(view)\n        {\n          path = .list(Set(own.compactMap { ($0 as? NSObject).map(ObjectIdentifier.init) }))\n        } else if let own = view.accessibilityElements {\n          path = .list(Set(own.compactMap { ($0 as? NSObject).map(ObjectIdentifier.init) }))\n        } else {\n          // UIKit returns an empty automation list by default and descends ordinary containers.\n          path = view.isAccessibilityElement ? .outside : .subviews\n        }\n      } else {\n        // A stored list can reach a descendant without visiting its intervening views.\n        path = parent\n      }\n      paths[key] = path\n      return path\n    }\n\n    let exposed = elements.filter { element in\n      if let view = element as? UIView, let parent = view.superview {\n        return !descent(through: parent).includes(view)\n      }\n      guard let element = element as? UIAccessibilityElement else { return true }\n      guard let view = accessibilityContainerView(element) else { return true }\n      switch descent(through: view) {\n      case .scene: return false\n      case .list(let members): return !members.contains(ObjectIdentifier(element))\n      case .outside, .subviews: return true\n      }\n    }\n    return nativeViewAutomation(self, exposed, candidates: elements)\n  }\n\n  fileprivate func isTraversedBySubviews(\n    _ scope: UIView,\n    stoppingAt boundary: UIView? = nil,\n    publishes: @MainActor (UIView) -> Bool = { _ in false }\n  ) -> Bool {\n    var entered = false\n    var current: UIView? = scope\n    while let view = current {\n      if view === self || view === boundary || isSceneContentPublisher(view) { return entered }\n      if view.isHidden || view.accessibilityElementsHidden { return false }\n      if view.isAccessibilityElement || isSemanticContainer(view) {\n        return entered\n      }\n      if let id = view.accessibilityIdentifier, !id.isEmpty {\n        entered = true\n      } else if publishes(view) {\n        entered = true\n      }\n      current = view.superview\n    }\n    return entered\n  }\n}\n\n@MainActor\n@inline(__always)\nprivate func isSemanticContainer(_ view: UIView) -> Bool {\n  switch view.accessibilityContainerType {\n  case .semanticGroup, .landmark, .list, .dataTable:\n    return true\n  case .none:\n    return view.accessibilityTraits.contains(.tabBar)\n  @unknown default:\n    // UIKit's accessibility bundle reports private container types (e.g. rawValue 12 on\n    // plain UIScrollView) for views that still traverse subviews instead of an explicit list.\n    return view.accessibilityTraits.contains(.tabBar)\n  }\n}\n\n@available(iOS 17.0, *)\n@MainActor\n@inline(__always)\nfunc containerAutomationList(_ view: UIView, _ elements: [Any]) -> [Any] {\n  view.rootAutomationList(elements)\n}\n\n@available(iOS 17.0, *)\n@MainActor\nfunc viewlessAutomationList(\n  _ root: UIView,\n  _ container: NSObject,\n  _ elements: [Any],\n  modal: NSObject? = nil,\n  publishes: @MainActor (UIView) -> Bool = { _ in false }\n) -> [Any] {\n  var isModal = false\n  var current: Any? = container\n  var seen = Set<ObjectIdentifier>()\n  while let element = current as? UIAccessibilityElement,\n    seen.insert(ObjectIdentifier(element)).inserted\n  {\n    if element.accessibilityViewIsModal { isModal = true }\n    current = element.accessibilityContainer\n  }\n  let scope = current as? UIView ?? root\n  let boundary =\n    (modal as? UIView) ?? (modal as? UIAccessibilityElement).flatMap(accessibilityContainerView)\n  let entered =\n    isModal\n    ? false\n    : root.isTraversedBySubviews(scope, stoppingAt: boundary, publishes: publishes)\n  return scope.rootAutomationList(elements, entered: entered)\n}\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"import UIKit\n\nextension SessionView {\n  @inline(__always) func testIdentifier(_ id: UInt32) -> String? { nil }\n  @inline(__always) func updateTestIdentifier(_ id: UInt32) {}\n  @inline(__always) func syncTestIdentifiers(_ session: UnsafeMutableRawPointer) {}\n  @inline(__always) func projectBackTestIdentifier(_ id: UInt32, native: Bool) {}\n  @inline(__always) func identifiedContainer(\n    _ id: UInt32, forAutomation: Bool, children: () -> [Any]\n  ) -> [Any]? { nil }\n  @inline(__always) func setAutomationElements(\n    _ container: NSObject, _ children: @autoclosure () -> [Any]?, modal: NSObject? = nil\n  ) {}\n  @inline(__always) func setContainerElements(\n    _ container: NSObject, _ children: [Any]?, forAutomation: Bool, modal: NSObject? = nil\n  ) {\n    container.accessibilityElements = children\n  }\n}\n")
+	if h.appearance!=0:
+		if h.scroll!=0 or h.notes_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func isSceneScrollSurface(_ view: UIView) -> Bool { view is SceneScroll }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func isSceneScrollSurface(_ view: UIView) -> Bool { false }\n")
+		if h.gestures!=0:
+			if h.transform!=0:
+				at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func hasGestureBridge(_ view: UIView) -> Bool { view.gestureRecognizers?.contains(where: { $0 is ExactGestureBridge || $0 is ExactReorderRecognizer || $0 is ExactHeightDrag || $0 is ScrollPolicyPan }) == true }\n")
+			else:
+				at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func hasGestureBridge(_ view: UIView) -> Bool { view.gestureRecognizers?.contains(where: { $0 is ExactGestureBridge || $0 is ExactReorderRecognizer || $0 is ExactHeightDrag }) == true }\n")
+		else if h.transform!=0:
+			at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func hasGestureBridge(_ view: UIView) -> Bool { view.gestureRecognizers?.contains(where: { $0 is ScrollPolicyPan }) == true }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func hasGestureBridge(_ view: UIView) -> Bool { false }\n")
+	if h.development!=0 or acceptance:
+		at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func keepTurnRecords(_ session: UnsafeMutableRawPointer) { exact_session_keep_turns(session) }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func keepTurnRecords(_ session: UnsafeMutableRawPointer) {  }\n")
+	if h.typography!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func clearAttributedForTypography(_ view: SessionView, _ label: UILabel) { view.clearAttributedWithoutKernScan(label) }\n")
+		if h.row_recycle!=0:
+			at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func resetRecycledLabel(_ view: SessionView, _ child: UIView) { view.resetRecycledTypography(child) }\n")
+		if h.button!=0 or h.field!=0 or h.select_control!=0:
+			at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func drawsItsOwnText(_ view: UIView) -> Bool { ")
+			if h.button!=0 or h.select_control!=0:
+				at_swift_put(edit dst:, edit n:, s: b"view is UIButton")
+				if h.field!=0:
+					at_swift_put(edit dst:, edit n:, s: b" || ")
+			if h.field!=0:
+				at_swift_put(edit dst:, edit n:, s: b"view is UITextField")
+				if h.textarea!=0:
+					at_swift_put(edit dst:, edit n:, s: b" || ")
+					at_swift_put(edit dst:, edit n:, s: b"view is UITextView")
+			at_swift_put(edit dst:, edit n:, s: b" }\n")
+	if h.field!=0 and h.textarea!=0:
+		if n>as_u64(dst.len): return -as_i64(n)
+		let used_emit_textarea_type=at_emit_textarea_type(growing_textarea: h.growing_textarea!=0, start: as_u32(n), edit dst:)
+		if used_emit_textarea_type<0: return used_emit_textarea_type
+		n=as_u64(used_emit_textarea_type)
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func installTextAreaView(_ view: SessionView, _ child: UIView) { if let area = child as? SceneTextArea { view.installTextArea(area) } }\n@MainActor @inline(__always) func retireTextArea(_ view: SessionView, _ id: UInt32, _ child: UIView) { if let area = child as? SceneTextArea { view.retireTextInput(id, area) } }\n@MainActor @inline(__always) func disposeTextArea(_ view: SessionView, _ id: UInt32, _ child: UIView) { if let area = child as? SceneTextArea { area.textInputRetireDelegate(); view.retireTextInput(id, area) } }\n@MainActor @inline(__always) func applyTextAreaGate(_ view: SessionView, _ child: UIView, enabled: Bool, node: ExactSceneNode) { if let area = child as? SceneTextArea { area.textInputApplyEnabled(enabled, editable: node.flags & SceneFlag.editable != 0, readonly: node.flags & SceneFlag.fieldReadonly != 0) } }\n")
+	if h.slider!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func sliderViewType(_ view: SessionView, _ kind: UInt32) -> UIView.Type? { kind == SceneKind.range.rawValue ? SceneSlider.self : nil }\n@MainActor @inline(__always) func sliderFaceHook(_ view: SessionView, _ id: UInt32) { view.syncSliderFace(id) }\n")
+	if n>as_u64(dst.len): return -as_i64(n)
+	let used_emit_control_hooks=at_emit_control_hooks(select_control: h.select_control!=0, captured_shown: h.captured_shown!=0, canvas_field_events: h.canvas_field_events!=0, date_picker: h.date_picker!=0, start: as_u32(n), edit dst:)
+	if used_emit_control_hooks<0: return used_emit_control_hooks
+	n=as_u64(used_emit_control_hooks)
+	if h.switch_control!=0:
+		if h.colour_scopes!=0:
+			at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func switchViewType(_ view: SessionView) -> UIView.Type? { SceneSwitch.self }\n@MainActor @inline(__always) func makeSwitchViewHook(_ view: SessionView, _ type: UIView.Type) -> UIView? { guard type == SceneSwitch.self else { return nil }; let s = SceneSwitch(); s.host = view; return s }\n@MainActor @inline(__always) func switchFaceHook(_ view: SessionView, _ id: UInt32) { view.syncSwitchFace(id) }\nextension SessionView { func switchAccent(_ snapshot: Snapshot, _ id: UInt32) -> UIColor? { var at = Int64(id); while at >= 0 { if let scope: ExactSceneColourScope = snapshot.row(UInt32(at), .colourscope), let accent = SceneScopeAccent(rawValue: scope.accent), accent != .inherit { return accent == .rgba ? packedControlColour(scope.light, scope.dark) : nil }; at = snapshot.parent(at) }; return nil } }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func switchViewType(_ view: SessionView) -> UIView.Type? { SceneSwitch.self }\n@MainActor @inline(__always) func makeSwitchViewHook(_ view: SessionView, _ type: UIView.Type) -> UIView? { guard type == SceneSwitch.self else { return nil }; let s = SceneSwitch(); s.host = view; return s }\n@MainActor @inline(__always) func switchFaceHook(_ view: SessionView, _ id: UInt32) { view.syncSwitchFace(id) }\nextension SessionView { func switchAccent(_ snapshot: Snapshot, _ id: UInt32) -> UIColor? { nil } }\n")
+	if h.video!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func videoViewType(_ view: SessionView) -> UIView.Type? { SceneVideoView.self }\n@MainActor @inline(__always) func videoFace(_ view: SessionView, _ id: UInt32) { view.syncVideoFace(id) }\n@MainActor @inline(__always) func clipVideoCornersHook(_ view: SessionView, _ id: UInt32, _ layer: CALayer?) { view.clipVideoCorners(id, layer) }\n@MainActor @inline(__always) func isVideoViewHook(_ view: SessionView, _ child: UIView) -> Bool { child is SceneVideoView }\n@MainActor @inline(__always) func retireVideo(_ view: SessionView, _ child: UIView, keepingDisplay: Bool) { view.retireVideoView(child, keepingDisplay: keepingDisplay) }\n@MainActor @inline(__always) func disposeVideoViews(_ view: SessionView) { view.disposeAllVideoViews() }\n@MainActor @inline(__always) func resetRecycledVideo(_ view: SessionView, _ child: UIView) { view.resetRecycledVideoView(child) }\n")
+	if h.material!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func materialFace(_ view: SessionView, _ id: UInt32) { view.syncMaterialFace(id) }\n@MainActor @inline(__always) func prepareButtonMaterialHook(_ view: SessionView, _ id: UInt32) { view.prepareButtonMaterial(id) }\n@MainActor @inline(__always) func materialMountTargetHook(_ view: SessionView, _ child: UIView) -> UIView { view.materialMountTarget(for: child) }\n@MainActor @inline(__always) func clipMaterialCornersHook(_ view: SessionView, _ id: UInt32, _ layer: CALayer?) { view.clipMaterialCorners(id, layer) }\n@MainActor @inline(__always) func retireMaterial(_ view: SessionView, _ id: UInt32, _ child: UIView, keepingDisplay: Bool) { view.retireMaterialView(id, child, keepingDisplay: keepingDisplay) }\n@MainActor @inline(__always) func resetRecycledMaterial(_ view: SessionView, _ id: UInt32, _ child: UIView) { view.resetRecycledMaterialView(id, child) }\n@MainActor @inline(__always) func refreshMaterialAppearanceHook(_ view: SessionView) { view.refreshMaterialAppearance() }\n@MainActor @inline(__always) func closeMaterialHost(_ view: SessionView) { view.detachMaterialHost() }\n")
+	if h.box_shadow!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func boxShadowFaceHook(_ view: SessionView, _ id: UInt32) { view.syncBoxShadow(id) }\n@MainActor @inline(__always) func mountBoxShadowHook(_ view: SessionView, _ id: UInt32) { view.syncBoxShadow(id) }\n@MainActor @inline(__always) func retireBoxShadowHook(_ view: SessionView, _ id: UInt32) { view.retireBoxShadow(id) }\n@MainActor @inline(__always) func resetRecycledBoxShadow(_ view: SessionView, _ id: UInt32) { view.retireBoxShadow(id) }\n@MainActor @inline(__always) func syncBoxShadowTransformHook(_ view: SessionView, _ id: UInt32, _ transform: CATransform3D) { view.syncBoxShadowTransform(id, transform) }\n@MainActor @inline(__always) func refreshBoxShadowAppearanceHook(_ view: SessionView) { view.refreshBoxShadowAppearance() }\n@MainActor @inline(__always) func closeBoxShadowHost(_ view: SessionView) { view.detachBoxShadowHost() }\n")
+	if h.transform!=0:
+		if n>as_u64(dst.len): return -as_i64(n)
+		let used_emit_pan=at_emit_pan(layout_pan: h.layout_pan!=0, start: as_u32(n), edit dst:)
+		if used_emit_pan<0: return used_emit_pan
+		n=as_u64(used_emit_pan)
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func applyTransformOnlyHook(_ view: SessionView, _ revision: SceneRevision, _ tables: UInt64, _ whole: Bool) -> Bool { view.tryApplyTransformOnly(revision, tables: tables, whole: whole) }\n@MainActor @inline(__always) func applyTransformDeltaHook(_ view: SessionView, _ revision: SceneRevision) { view.applyTransformDelta(revision) }\n@MainActor @inline(__always) func syncTransformHook(_ view: SessionView, _ id: UInt32) { view.syncTransform(id) }\n@MainActor @inline(__always) func retireTransformHook(_ view: SessionView, _ id: UInt32) { view.retireTransform(id) }\n@MainActor @inline(__always) func resetRecycledTransform(_ view: SessionView, _ id: UInt32, _ child: UIView) { view.resetRecycledTransformView(id, child) }\n@MainActor @inline(__always) func closeTransformHost(_ view: SessionView) { view.detachTransformHost() }\n")
+	if h.scroll_edge!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func scrollEdgeFaceHook(_ view: SessionView, _ id: UInt32) { view.syncScrollEdgeFace(id) }\n@MainActor @inline(__always) func retireScrollEdgeHook(_ view: SessionView, _ id: UInt32, _ child: UIView?, _ departing: Bool) { view.retireScrollEdge(id, child, keepingDisplay: departing) }\n@MainActor @inline(__always) func resetRecycledScrollEdge(_ view: SessionView, _ id: UInt32, _ child: UIView) { view.resetRecycledScrollEdgeView(id, child) }\n@MainActor @inline(__always) func closeScrollEdgeHost(_ view: SessionView) { view.detachScrollEdgeHost() }\n")
+	if h.refresh!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func refreshFaceHook(_ view: SessionView, _ id: UInt32) { view.syncRefresh(id) }\n@MainActor @inline(__always) func flushPendingBeginRefreshingHook(_ view: SessionView) { view.flushPendingBeginRefreshing() }\n@MainActor @inline(__always) func beginRefreshPostedTurnHook(_ view: SessionView) -> UInt64 { view.beginRefreshPostedTurn() }\n@MainActor @inline(__always) func reconcileRefreshHost(_ view: SessionView, _ turn: UInt64) { view.reconcileRefresh(completedTurn: turn) }\n@MainActor @inline(__always) func retireRefreshHook(_ view: SessionView, _ id: UInt32, _ child: UIView, _ keepingDisplay: Bool) { view.retireRefresh(id, child, keepingDisplay: keepingDisplay) }\n@MainActor @inline(__always) func resetRecycledRefreshHook(_ view: SessionView, _ id: UInt32, _ child: UIView) { view.resetRecycledRefresh(id, child) }\n@MainActor @inline(__always) func closeRefreshHost(_ view: SessionView) { view.detachRefreshHost() }\n")
+	if h.motion!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func syncMotionApplyHook(_ view: SessionView, _ touched: Set<UInt32>) { view.syncMotionApply(touched) }\n@MainActor @inline(__always) func restoreExitOrderHook(_ view: SessionView) { MotionHost.attached(to: view)?.restoreExitOrder() }\n@MainActor @inline(__always) func reapplyMotionTransformsHook(_ view: SessionView, _ revision: SceneRevision) { view.reapplyMotionTransforms(revision) }\n@MainActor @inline(__always) func prepareExitMotionHook(_ view: SessionView, _ id: UInt32) { view.prepareExitMotion(id) }\n@MainActor @inline(__always) func retireMotionHook(_ view: SessionView, _ id: UInt32) { view.retireMotion(id) }\n@MainActor @inline(__always) func resetRecycledMotion(_ view: SessionView, _ id: UInt32, _ child: UIView) { view.resetRecycledMotionView(id, child) }\n@MainActor @inline(__always) func resetPooledLayerMotion(_ view: SessionView, _ layer: CALayer) { view.resetPooledMotionLayer(layer) }\n@MainActor @inline(__always) func refreshMotionAppearanceHook(_ view: SessionView) { view.refreshMotionAppearance() }\n@MainActor @inline(__always) func closeMotionHost(_ view: SessionView) { view.detachMotionHost() }\n")
+	if h.native_tab_bar!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func syncTabBarHostHook(_ view: SessionView) { view.syncTabBarHost() }\n@MainActor @inline(__always) func layoutTabBarHostHook(_ view: SessionView) { view.layoutTabBarHost() }\n@MainActor @inline(__always) func attachTabBarControllerHook(_ view: SessionView, _ owner: UIViewController) { view.attachTabBarController(to: owner) }\n@MainActor @inline(__always) func tabBarOwnsOutletHook(_ view: SessionView, _ outlet: UInt32) -> Bool { view.tabBarOwnsOutlet(outlet) }\n@MainActor @inline(__always) func mountTabBarAccessoryHook(_ view: SessionView, _ id: UInt32, _ child: UIView, _ frame: CGRect, _ framing: Bool) -> Bool { view.mountTabBarAccessory(id, child, frame, framing) }\n@MainActor @inline(__always) func retireTabBarAccessoryHook(_ view: SessionView, _ id: UInt32) { view.retireTabBarAccessory(id) }\n@MainActor @inline(__always) func tabBarContentRectHook(_ view: SessionView) -> CGRect? { view.tabBarContentRect() }\n@MainActor @inline(__always) func appendTabBarAccessibility(_ view: SessionView, _ base: [Any]) -> [Any] { if let bar = view.tabBarAccessibleView() { return base + [bar] }; return base }\n@MainActor @inline(__always) func updateTabBarTestIdentifierHook(_ view: SessionView, _ id: UInt32, _ identifier: String?) { view.updateTabBarTestIdentifier(id, identifier) }\n@MainActor @inline(__always) func closeTabBarHost(_ view: SessionView) { view.detachTabBarHost() }\n")
+	if h.custom_fonts!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func prepareCustomFontsHook(_ view: SessionView) { view.prepareCustomFontsHost() }\n@MainActor @inline(__always) func resolveFontFamilyHook(_ view: SessionView, _ id: UInt32, _ fallback: UIFont) -> UIFont { view.resolveSessionFontFamily(id, fallback: fallback) }\n@MainActor @inline(__always) func closeCustomFontsHook(_ view: SessionView) { view.detachCustomFontsHost() }\n")
+		if h.text_styles!=0:
+			at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func resolveCustomMeasureFontHook(_ measurer: StyledTextMeasurer, _ family: UInt32, _ size: CGFloat, _ weight: UInt32, _ slant: UInt32) -> UIFont? { measurerCustomFontsHost(for: measurer).resolveUIFont(family: family, size: size, weight: weight, slant: slant) }\n")
+		if h.worker_engine!=0:
+			at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func resolveWorkerCustomFontHook(_ measurer: WorkerCoreTextMeasurer, _ family: UInt32, _ size: CGFloat, _ weight: UInt32, _ slant: UInt32) -> CTFont? { family >= 3 ? workerCustomFontsHost(for: measurer).resolveCTFont(family: family, size: size, weight: weight, slant: slant) : nil }\n")
+	at_swift_put(edit dst:, edit n:, s: viewport)
+	if h.images!=0 and h.row_recycle!=0:
+		at_swift_put(edit dst:, edit n:, s: b"func rebalanceImagePriorities(_ view: SessionView) { view.scheduleImagePriorityRebalance() }\n")
+	if h.images!=0 and h.appearance!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func notifyScrollRebalanceImages(_ view: SessionView) { view.scheduleImagePriorityRebalance() }\n")
+	if h.images!=0 and h.symbol_paint!=0:
+		at_swift_put(edit dst:, edit n:, s: b"enum SceneKernelSymbolRendering: UInt32 {\ncase `monochrome` = 0\ncase `hierarchical` = 1\ncase `palette` = 2\ncase `multicolor` = 3\n}\nprivate func nativeSymbolInk(_ role: UInt32) -> SymbolInk? {\n  switch role {\n  case 31: return .systemRed\n  case 32: return .systemOrange\n  case 33: return .systemYellow\n  case 34: return .systemGreen\n  case 35: return .systemMint\n  case 36: return .systemTeal\n  case 37: return .systemCyan\n  case 38: return .systemBlue\n  case 39: return .systemIndigo\n  case 40: return .systemPurple\n  case 41: return .systemPink\n  case 42: return .systemBrown\n  case 43: return .systemGray\n  default: return nil\n  }\n}\n")
+		at_swift_put(edit dst:, edit n:, s: b"#if canImport(UIKit)\n  import UIKit\n  typealias SymbolInk = UIColor\n  typealias SymbolConfig = UIImage.SymbolConfiguration\n#else\n  import AppKit\n  typealias SymbolInk = NSColor\n  typealias SymbolConfig = NSImage.SymbolConfiguration\n#endif\n\nprivate func symbolInk(_ light: UInt32, _ dark: UInt32, _ role: UInt32) -> SymbolInk {\n  if let color = nativeSymbolInk(role) { return color }\n  func rgba(_ packed: UInt32) -> SymbolInk {\n    SymbolInk(\n      red: CGFloat(packed >> 24) / 255, green: CGFloat(packed >> 16 & 255) / 255,\n      blue: CGFloat(packed >> 8 & 255) / 255, alpha: CGFloat(packed & 255) / 255)\n  }\n  if light == dark { return rgba(light) }\n  #if canImport(UIKit)\n    return UIColor { rgba($0.userInterfaceStyle == .dark ? dark : light) }\n  #else\n    return NSColor(name: nil) {\n      rgba($0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light)\n    }\n  #endif\n}\n\nfunc symbolForeground(_ style: ExactSceneImageStyle?) -> SymbolInk? {\n  guard let role = style?.symbol_ink, role != 0 else { return nil }\n  return nativeSymbolInk(role)\n}\n\nfunc symbolPaint(_ style: ExactSceneImageStyle?, _ tint: SymbolInk?) -> SymbolConfig? {\n  guard let s = style, let mode = SceneKernelSymbolRendering(rawValue: s.symbol_rendering) else {\n    return nil\n  }\n  switch mode {\n  case .monochrome: return nil\n  case .multicolor: return .preferringMulticolor()\n  case .hierarchical:\n    if let tint { return SymbolConfig(hierarchicalColor: tint) }\n    #if canImport(UIKit)\n      return SymbolConfig(hierarchicalColor: .tintColor)\n    #else\n      return .preferringHierarchical()\n    #endif\n  case .palette:\n    guard s.palette_count > 0 else { return nil }\n    var colors = [symbolInk(s.palette_1_light, s.palette_1_dark, s.palette_1_role)]\n    if s.palette_count > 1 {\n      colors.append(symbolInk(s.palette_2_light, s.palette_2_dark, s.palette_2_role))\n    }\n    if s.palette_count > 2 {\n      colors.append(symbolInk(s.palette_3_light, s.palette_3_dark, s.palette_3_role))\n    }\n    return SymbolConfig(paletteColors: colors)\n  }\n}\n")
+	if h.image_edges!=0:
+		at_swift_put(edit dst:, edit n:, s: b"// LLP 1263.001 D2. This hook is linked only for images requesting extended paint.\n#if os(macOS)\n  import AppKit\n  typealias EdgeView = NSView\n  typealias EdgePhoto = NSView\n#else\n  import UIKit\n  typealias EdgeView = UIView\n  typealias EdgePhoto = UIImageView\n\n  // Symbol alignment guides belong to text layout. Pin the actual image bounds.\n  private final class SharpPhoto: UIImageView {\n    override var alignmentRectInsets: UIEdgeInsets { .zero }\n  }\n#endif\n\n// Measure the bands in the nearest scrolling or controller coordinate space.\n// Only the background grows. The native content view follows the sharp box.\n@MainActor\nfunc mountImageEdges(_ box: SceneImageView, _ edges: UInt32) -> (EdgeView, EdgePhoto)? {\n  guard #available(iOS 26, tvOS 26, visionOS 26, macOS 26, *),\n    edges != 0, box.window != nil, var owner = box.superview\n  else { return nil }\n  #if os(macOS)\n    while !(owner is NSScrollView), !(owner.nextResponder is NSViewController),\n      owner !== box.window?.contentView, let parent = owner.superview\n    {\n      owner = parent\n    }\n    let background = NSBackgroundExtensionView()\n    let photo = NSView()\n    photo.wantsLayer = true\n    photo.layer?.masksToBounds = true\n    photo.setAccessibilityElement(false)\n    background.setAccessibilityElement(false)\n    let top = owner.topAnchor\n    let right = owner.rightAnchor\n    let bottom = owner.bottomAnchor\n    let left = owner.leftAnchor\n  #else\n    while !(owner is UIScrollView), !(owner.next is UIViewController),\n      let parent = owner.superview\n    {\n      owner = parent\n    }\n    let background = UIBackgroundExtensionView()\n    background.isUserInteractionEnabled = false\n    background.accessibilityElementsHidden = true\n    let photo = SharpPhoto()\n    photo.clipsToBounds = true\n    let frame = (owner as? UIScrollView)?.frameLayoutGuide\n    let top = frame?.topAnchor ?? owner.topAnchor\n    let right = frame?.rightAnchor ?? owner.rightAnchor\n    let bottom = frame?.bottomAnchor ?? owner.bottomAnchor\n    let left = frame?.leftAnchor ?? owner.leftAnchor\n  #endif\n  background.automaticallyPlacesContentView = false\n  background.contentView = photo\n  background.translatesAutoresizingMaskIntoConstraints = false\n  photo.translatesAutoresizingMaskIntoConstraints = false\n  box.addSubview(background)\n  let safe = owner.safeAreaLayoutGuide\n  func band(_ bit: UInt32, _ gap: NSLayoutDimension, _ inset: NSLayoutDimension)\n    -> NSLayoutConstraint\n  {\n    guard edges & bit != 0 else { return gap.constraint(equalToConstant: 0) }\n    let constraint = gap.constraint(equalTo: inset)\n    // Reparenting an ancestor detaches all constraints crossing the old owner.\n    // Any one requested band lets the image detect this on the next layout.\n    box.edgeBinding = constraint\n    return constraint\n  }\n  NSLayoutConstraint.activate([\n    band(\n      1, background.topAnchor.anchorWithOffset(to: box.topAnchor),\n      top.anchorWithOffset(to: safe.topAnchor)),\n    band(\n      2, box.rightAnchor.anchorWithOffset(to: background.rightAnchor),\n      safe.rightAnchor.anchorWithOffset(to: right)),\n    band(\n      4, box.bottomAnchor.anchorWithOffset(to: background.bottomAnchor),\n      safe.bottomAnchor.anchorWithOffset(to: bottom)),\n    band(\n      8, background.leftAnchor.anchorWithOffset(to: box.leftAnchor),\n      left.anchorWithOffset(to: safe.leftAnchor)),\n    photo.topAnchor.constraint(equalTo: box.topAnchor),\n    photo.rightAnchor.constraint(equalTo: box.rightAnchor),\n    photo.bottomAnchor.constraint(equalTo: box.bottomAnchor),\n    photo.leftAnchor.constraint(equalTo: box.leftAnchor),\n  ])\n  return (background, photo)\n}\n")
+	if events.load!=0 or events.error!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func syncImageLoadSourceHook(_ view: SessionView, _ id: UInt32, _ generation: UInt32, _ kind: UInt32, _ source: String) { ImageLoadHost.syncSource(view, id: id, generation: generation, kind: kind, source: source) }\n@MainActor @inline(__always) func resetImageLoadHook(_ view: SessionView, _ id: UInt32) { ImageLoadHost.reset(view, id: id) }\n@MainActor @inline(__always) func resumeImageLoadHost(_ view: SessionView) { ImageLoadHost.resume(view) }\n@MainActor @inline(__always) func closeImageLoadHost(_ view: SessionView) { ImageLoadHost.detach(from: view) }\n")
+		if events.load!=0:
+			at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func notifyImageLoadedHook(_ view: SessionView, _ id: UInt32, _ generation: UInt32, _ kind: UInt32, _ source: String, _ imageView: UIView?) { ImageLoadHost.notify(view, id: id, generation: generation, kind: kind, source: source, view: imageView, event: .load) }\n")
+		if events.error!=0:
+			at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func notifyImageFailedHook(_ view: SessionView, _ id: UInt32, _ generation: UInt32, _ kind: UInt32, _ source: String, _ imageView: UIView?) { ImageLoadHost.notify(view, id: id, generation: generation, kind: kind, source: source, view: imageView, event: .imageerror) }\n")
+	if h.worker_engine!=0:
+		at_swift_put(edit dst:, edit n:, s: AT_SWIFT_WORKER)
+	if h.row_raster!=0:
+		at_swift_raster(heading: h.heading!=0, typography: h.typography!=0, text_styles: h.text_styles!=0, images: h.images!=0, edit dst:, edit n:)
+	let shared=h.window_host!=0 and h.in_app_abi!=0 and h.delivery==1
+	if h.delivery!=0 and not shared:
+		at_swift_put(edit dst:, edit n:, s: AT_SWIFT_DELIVERY)
+	if h.delivery==2:
+		at_swift_put(edit dst:, edit n:, s: AT_SWIFT_ORIGIN)
+	else if h.delivery==3:
+		at_swift_put(edit dst:, edit n:, s: AT_SWIFT_ACCOUNT)
+	if h.auth!=0xffffffff:
+		at_swift_put(edit dst:, edit n:, s: auth)
+	if h.header_search==0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func prepareHeaderSearch(_ host: SessionView, _ scene: Snapshot, _ revision: Revision, _ changed: Bool, _ touched: inout Set<UInt32>, _ gates: inout Set<UInt32>, _ geometry: inout [UInt32]) {}\n@MainActor @inline(__always) func applySearchGate(_ view: UIView, _ scene: Snapshot, _ node: ExactSceneNode) {}\n@MainActor @inline(__always) func nativeSearchField(_ view: UIView?) -> Bool { false }\n@MainActor @inline(__always) func preserveSearchFont(_ field: UITextField, _ scene: Snapshot, _ id: UInt32) -> Bool { false }\n@MainActor @inline(__always) func searchFieldOwner(_ field: UITextField) -> SessionView? { nil }\n")
+	at_swift_put(edit dst:, edit n:, s: owner)
+	if h.ibex_carrier!=0:
+		at_swift_put(edit dst:, edit n:, s: b"func installIbexCarrier(_ screen: ScreenController, _ view: SessionView) { IbexCarrierHost.attach(screen.prepareIbexCarrier() as? IbexCarrierHost, to: view) }\nfunc closeIbexCarrierHost(_ view: SessionView) { IbexCarrierHost.detach(from: view) }\n")
+	let pump=h.app_modules+(h.ibex_carrier*2)+(h.native_views*4)
+	if n>as_u64(dst.len): return -as_i64(n)
+	let used_packages_pump=at_packages_pump(flags: pump, edit dst: dst.tail_mut(as_u32(n)))
+	if used_packages_pump<0: return -as_i64(n)+used_packages_pump
+	n+=as_u64(used_packages_pump)
+	if h.window_host!=0 and h.in_app_abi!=0:
+		at_swift_put(edit dst:, edit n:, s: app)
+	at_swift_put(edit dst:, edit n:, s: b"extension ScreenController {\n")
+	if h.ibex_carrier!=0:
+		if shared:
+			at_swift_put(edit dst:, edit n:, s: b"  func prepareIbexCarrier() -> AnyObject? { WindowDelivery.current()?.makeCarrier() }\n")
+		else if h.delivery==2 or h.delivery==3:
+			at_swift_put(edit dst:, edit n:, s: b"  func prepareIbexCarrier() -> AnyObject? {\n    if let view = sessions.first, DeliveryHost.attached(to: view) != nil {\n      guard let pair = DeliveryHost.loadPlanAndAsset(attachedTo: view, planName: \"origin.plan\", assetName: \"app.ibc\") else {\n        return (try? loadBundledPlan()).flatMap { IbexCarrierHost.loadBundled(plan: $0) }\n      }\n      let carrier = IbexCarrierHost(plan: pair.plan, ibc: pair.asset)\n      if let host = DeliveryHost.attached(to: view) {\n        host.onDemoted = { [weak host, weak carrier] _ in\n          guard let carrier else { return }\n          if let host, let recovered = try? host.openAssets([\"origin.plan\", \"app.ibc\"]), let p = recovered[\"origin.plan\"], let b = recovered[\"app.ibc\"] {\n            carrier.reload(plan: p, ibc: b)\n          } else {\n            carrier.close()\n          }\n        }\n      }\n      return carrier\n    }\n    return (try? loadBundledPlan()).flatMap { IbexCarrierHost.loadBundled(plan: $0) }\n  }\n")
+		else if h.delivery!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  func prepareIbexCarrier() -> AnyObject? {\n    if let view = sessions.first, DeliveryHost.attached(to: view) != nil {\n      guard let pair = DeliveryHost.loadPlanAndAsset(attachedTo: view, planName: \"hello.plan\", assetName: \"app.ibc\") else {\n        return (try? loadBundledPlan()).flatMap { IbexCarrierHost.loadBundled(plan: $0) }\n      }\n      let carrier = IbexCarrierHost(plan: pair.plan, ibc: pair.asset)\n      if let host = DeliveryHost.attached(to: view) {\n        host.onDemoted = { [weak host, weak carrier] _ in\n          guard let carrier else { return }\n          if let host, let recovered = try? host.openAssets([\"hello.plan\", \"app.ibc\"]), let p = recovered[\"hello.plan\"], let b = recovered[\"app.ibc\"] {\n            carrier.reload(plan: p, ibc: b)\n          } else {\n            carrier.close()\n          }\n        }\n      }\n      return carrier\n    }\n    return (try? loadBundledPlan()).flatMap { IbexCarrierHost.loadBundled(plan: $0) }\n  }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  func prepareIbexCarrier() -> AnyObject? { (try? loadBundledPlan()).flatMap { IbexCarrierHost.loadBundled(plan: $0) } }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func closeIbexCarrier(_ carrier: AnyObject?) { (carrier as? IbexCarrierHost)?.close() }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func prepareIbexCarrier() -> AnyObject? { nil }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func closeIbexCarrier(_ carrier: AnyObject?) {}\n")
+	if h.gestures!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  @MainActor func attachGestureBridge(_ view: UIView, nodeId: UInt64, dsl: String) -> AnyObject { let g = ExactGestureBridge(nodeId: nodeId, dsl: dsl); view.addGestureRecognizer(g); return g }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @MainActor func detachGestureBridge(_ bridge: AnyObject?) { (bridge as? ExactGestureBridge)?.close() }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func attachGestureBridge(_ view: UIView, nodeId: UInt64, dsl: String) -> AnyObject? { nil }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func detachGestureBridge(_ bridge: AnyObject?) {}\n")
+	if h.tabs_acceptance!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func shouldAttachTransport() -> Bool { false }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func shouldAttachTransport() -> Bool {\n")
+		if h.list_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"    if CommandLine.arguments.contains(\"--list-suite\") { return false }\n")
+		if h.captured_input_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"    if CommandLine.arguments.contains(\"--captured-inputs-suite\") { return false }\n")
+		if h.notes_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"    return !CommandLine.arguments.contains(\"--notes-suite\")\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"    return true\n")
+		at_swift_put(edit dst:, edit n:, s: b"  }\n")
+	if acceptance:
+		if h.dialog_access_fixture!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  func runAcceptanceAfterAppear() {\n")
+			at_swift_put(edit dst:, edit n:, s: b"    guard let session = sessions.first else { return }\n")
+			at_swift_put(edit dst:, edit n:, s: b"    dialogAccessAudit(\"launch\", [])\n")
+			at_swift_put(edit dst:, edit n:, s: b"    presentUnrelatedAccessory(self, session)\n")
+			at_swift_put(edit dst:, edit n:, s: b"  }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func runAcceptanceAfterAppear() {}\n")
+		if h.vector_acceptance!=0 or h.captured_input_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  func attachScreenAcceptanceSuites(in area: CGRect) {\n")
+			if h.vector_acceptance!=0:
+				at_swift_put(edit dst:, edit n:, s: b"    if CommandLine.arguments.contains(\"--vectors-suite\"), let first = sessions.first { acceptanceChecks.append(VectorProductChecks(first)) }\n")
+			if h.captured_input_acceptance!=0:
+				at_swift_put(edit dst:, edit n:, s: b"    if CommandLine.arguments.contains(\"--captured-inputs-suite\") { Task { @MainActor in await capturedInputChecks(view, frame: area) } }\n")
+			at_swift_put(edit dst:, edit n:, s: b"  }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func attachScreenAcceptanceSuites(in area: CGRect) {}\n")
+	at_swift_put(edit dst:, edit n:, s: b"}\n")
+	if acceptance:
+		at_swift_put(edit dst:, edit n:, s: b"extension SceneDelegate {\n")
+		if h.scene_admission_acceptance!=0 or h.canvas_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  func configureAcceptanceWindow(_ window: UIWindow) {\n")
+			if h.scene_admission_acceptance!=0:
+				at_swift_put(edit dst:, edit n:, s: b"    if CommandLine.arguments.contains(\"--scene-admission\") { window.tintColor = UIColor(red: 27.0 / 255, green: 110.0 / 255, blue: 71.0 / 255, alpha: 1) }\n")
+			if h.canvas_acceptance!=0:
+				at_swift_put(edit dst:, edit n:, s: b"    if Bundle.main.url(forResource: \"canvas-witness\", withExtension: \"json\", subdirectory: \"assets\") != nil { window.overrideUserInterfaceStyle = .light }\n")
+			at_swift_put(edit dst:, edit n:, s: b"  }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func configureAcceptanceWindow(_ window: UIWindow) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"}\n")
+	if h.alerts!=0:
+		at_swift_put(edit dst:, edit n:, s: b"extension DialogHost {\n")
+		if h.alerts_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func allowsRetiredAlertHandler() -> Bool { CommandLine.arguments.contains(\"--retired-alert-handler\") }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func allowsRetiredAlertHandler() -> Bool { false }\n")
+		if h.dialog_access_fixture!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  func auditDialogDetached(_ host: SessionView) { auditDialogTree(\"detached\", host) }\n")
+			at_swift_put(edit dst:, edit n:, s: b"  func auditDialogInnerCover(_ content: SceneContent) { auditDialogTree(\"inner-cover\", content) }\n")
+			at_swift_put(edit dst:, edit n:, s: b"  func auditDialogFocus(_ phase: String, _ labels: [String]) { dialogAccessAudit(phase, labels) }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func auditDialogDetached(_ host: SessionView) {}\n")
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func auditDialogInnerCover(_ content: SceneContent) {}\n")
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func auditDialogFocus(_ phase: String, _ labels: [String]) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"}\n")
+	if h.images!=0:
+		at_swift_put(edit dst:, edit n:, s: b"extension SceneImageView {\n")
+		if h.image_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func notifyImageMountRemoved(cancelled: Bool) { (mountProbe as? ImageMountProbe)?.removed(self, cancelled: cancelled) }\n")
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func notifyImageMountRequested(from: CGSize, to: CGSize, replacing: Bool) { (mountProbe as? ImageMountProbe)?.requested(self, from: from, to: to, replacing: replacing) }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func notifyImageMountRemoved(cancelled: Bool) {}\n")
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func notifyImageMountRequested(from: CGSize, to: CGSize, replacing: Bool) {}\n")
+		if h.colour_scopes==0:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func clearImageScopeTint() {}\n")
+		if n>as_u64(dst.len): return -as_i64(n)
+		let used_emit_release_image_stub=at_emit_release_image_stub(emit: h.development==0 and h.image_accessibility_acceptance!=0, edit dst: dst.tail_mut(as_u32(n)))
+		if used_emit_release_image_stub<0: return -as_i64(n)+used_emit_release_image_stub
+		n+=as_u64(used_emit_release_image_stub)
+		at_swift_put(edit dst:, edit n:, s: b"}\n")
+	if h.clock!=0:
+		at_swift_put(edit dst:, edit n:, s: b"extension Wake {\n")
+		if h.captured_clock!=0:
+			if h.captured_input_acceptance!=0 or h.canvas_acceptance!=0:
+				at_swift_put(edit dst:, edit n:, s: b"  func interceptWake(_ host: SessionView, next: WakeArm) -> Bool {\n")
+				at_swift_put(edit dst:, edit n:, s: b"    let canvasSeed = CommandLine.arguments.contains(\"--unscoped-canvas-wake\")\n")
+				at_swift_put(edit dst:, edit n:, s: b"    guard canvasSeed || CommandLine.arguments.contains(\"--relabel-wake\"), let current = self.arm, current !== next else { return false }\n")
+				at_swift_put(edit dst:, edit n:, s: b"    self.fire(host, current, now: canvasSeed ? max(current.due, hostNow()) : current.due)\n")
+				at_swift_put(edit dst:, edit n:, s: b"    return true\n")
+				at_swift_put(edit dst:, edit n:, s: b"  }\n")
+				at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func allowsRetiredWakeDrain() -> Bool { CommandLine.arguments.contains(\"--retired-wake-drains\") }\n")
+			else:
+				at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func interceptWake(_ host: SessionView, next: WakeArm) -> Bool { false }\n")
+				at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func allowsRetiredWakeDrain() -> Bool { false }\n")
+			if h.captured_input_acceptance!=0:
+				at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func clearInstalledWake() { installedHandler = nil }\n")
+			else:
+				at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func clearInstalledWake() {}\n")
+		else if h.canvas_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func allowsUnscopedCanvasWake() -> Bool { CommandLine.arguments.contains(\"--unscoped-canvas-wake\") }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func allowsUnscopedCanvasWake() -> Bool { false }\n")
+		if (h.captured_clock!=0 and h.captured_input_acceptance!=0) or h.canvas_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  func recordInstalledWake(_ host: SessionView, _ handler: @escaping () -> Void) {\n")
+			if h.captured_clock!=0 and h.captured_input_acceptance!=0:
+				at_swift_put(edit dst:, edit n:, s: b"    installedHandler = handler\n")
+			if h.canvas_acceptance!=0:
+				at_swift_put(edit dst:, edit n:, s: b"    host.canvasPixels.captureWake(handler)\n")
+			at_swift_put(edit dst:, edit n:, s: b"  }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func recordInstalledWake(_ host: SessionView, _ handler: @escaping () -> Void) {}\n")
+		if h.canvas_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func keepsCanvasClockOwnership() -> Bool { CommandLine.arguments.contains(\"--keep-canvas-clock-ownership\") }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func keepsCanvasClockOwnership() -> Bool { false }\n")
+		at_swift_put(edit dst:, edit n:, s: b"}\n")
+	if h.observation!=0 and acceptance:
+		at_swift_put(edit dst:, edit n:, s: b"extension FrameObserver {\n")
+		if h.nested_paging_fixture!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  func readPagingFixture(_ controller: ScreenController) -> Bool { acceptanceObject(PagingWitness.self, create: PagingWitness.init).read(self, controller) }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func readPagingFixture(_ controller: ScreenController) -> Bool { false }\n")
+		if h.scene_admission_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  func readSceneAdmission(_ controller: ScreenController, _ name: String) -> Bool { acceptanceObject(SceneAdmissionObserver.self, create: SceneAdmissionObserver.init).read(self, controller, name) }\n")
+			at_swift_put(edit dst:, edit n:, s: b"  func mergeSceneAdmissionObservation(into data: inout [String: Any], _ controller: ScreenController) { data.merge(acceptanceObject(SceneAdmissionObserver.self, create: SceneAdmissionObserver.init).observation(controller)) { kept, _ in kept } }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func readSceneAdmission(_ controller: ScreenController, _ name: String) -> Bool { false }\n")
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func mergeSceneAdmissionObservation(into data: inout [String: Any], _ controller: ScreenController) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"}\n")
+	return 0

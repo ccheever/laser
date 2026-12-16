@@ -1,0 +1,12 @@
+// The sequence cap is unbounded. A zero minimum is refused only when
+// the original shape assertion is enabled. Never publish a partial message.
+// Return the sequence cap in the upper word and diagnostic size below.
+@export_abi
+pub fn gs_paged_schema(minimum: u64, checking: bool, edit diagnostic: Slice[u8]) -> u64:
+	let unlimited: u64=0xffffffff00000000
+	if not checking or minimum!=0: return unlimited
+	let text=b"a growing list's item must encode to at least one byte; fix: keep the count as a number, or use `Seq<T, N>`"
+	if diagnostic.len<text.len: return 4294967295
+	for i in 0..<text.len:
+		diagnostic[i]=text[i]
+	return as_u64(text.len)

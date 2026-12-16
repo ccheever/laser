@@ -14,5 +14,7 @@ export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
 if [[ -z "$RUST_TREE" ]]; then unset RUST_TREE; fi
 export CARGO_PROFILE_RELEASE_LTO=false
 export CARGO_NET_OFFLINE=true CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=2
-unset EXACT_BLESS EXACT_ROOT_RECORD EXACT_CONTROL_AUDIT
+unset EXACT_BLESS EXACT_ROOT_RECORD EVENT_ANSWER EVENT_BYPASS EVENT_CALLS
+# The harvest and direct stages explicitly build again with audit enabled.
+unset EXACT_CONTROL_AUDIT
 exec python3 -B oracle/check.py "$@"
