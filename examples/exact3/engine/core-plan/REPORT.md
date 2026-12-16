@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,854 production K lines. The index handoff preserves 1,770
+with 5,876 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2741,3 +2741,16 @@ row. The adapted trace stopped at integrate.py:350, "resource
 lookups or settlement decisions differ". It had 55 of 56 decisions.
 The missing op 51 was the failed nonpending head in resources.
 The later fault checks did not run. No rung increase.
+
+## Action hook registration and visibility
+
+The failed resource query now uses the visibility provider without
+fetching the pending cell, value or stand-in. Its focused replay
+passed 17/17 and caught 8/8 faults. Op 225 added 1,664 observations,
+for 83,526 default and 90 AppKit. Focused native passed 129/129
+and caught 7/7 faults. The full run passed 1,259/1,259 on each
+target before strengthening a private test. Native three-arm took
+100,497 ms. The wasm32 build took 71,319 ms with LEAN 11,350/15,686.
+The Rust adapter compiled with 15 warnings. The independent sweep
+rejected 32/35 initially, then 35/35 after reusing a nonempty reply
+buffer on inspection. There were no timeouts. Integration pending.

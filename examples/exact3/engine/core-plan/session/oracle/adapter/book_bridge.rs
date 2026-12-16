@@ -49,7 +49,7 @@ impl<const DATA: bool, const SELECT: u32> Session<DATA, SELECT> {
                     if loan.value.is_none() { reply = 1; }
                 }
                 6 => {
-                    if !self.port.resource_visible(cursor[1] != 0, false, loan.value.unwrap(),
+                    if !self.port.resource_visible(cursor[1] == 1, cursor[1] == 2, loan.value,
                         || data.unwrap().stand_in(index)) { reply = 1; }
                 }
                 7 => {

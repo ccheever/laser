@@ -1773,3 +1773,13 @@ Result 0 ends the scan and 15 rejects an invalid reply. A value
 omitted by the cache option or pagination may supply an empty span
 to op 63. Flag and mutation cells still need nonempty spans.
 Op 224 compares graph access order, bytes, work and book calls.
+
+## Retain action hook registration and release decisions in the session
+
+Operation 225 takes 0 to inspect, 1 to install and 2 to clear.
+The first three reply words report registration, release of the
+previous callback and acceptance of the offered one. An unmounted
+session never accepts a callback. K controls registration, action
+dispatch, geometry queries and conclusion. Rust holds a typed Rc.
+On a failed head op 221 now requests the op 51 decision with no
+value or stand-in loan.

@@ -24,6 +24,9 @@ pub fn cp_session_book_step(mode: u32, data, mounted, book: bool, reply: u32, ed
 	else if phase==2:
 		if mode!=2: return 10
 		if reply!=3: next=3
+		else:
+			cursor[1]=2
+			next=6
 	else if phase==3:
 		if mode!=2: return 10
 		cursor[1]=as_u64(reply==3)

@@ -322,7 +322,7 @@ impl Port {
         &self,
         pending: bool,
         failed: bool,
-        value: &super::Value,
+        value: Option<&super::Value>,
         stand_in: impl FnOnce() -> &'a super::Value,
     ) -> bool {
         use super::Value;
@@ -345,6 +345,7 @@ impl Port {
             0 => false,
             1 => true,
             2 => {
+                let value = value.expect("pending value");
                 let other = stand_in();
                 if let (Value::Number(a), Value::Number(b)) = (value, other) {
                     decide(1, a.to_bits(), b.to_bits(), &[]) == 1

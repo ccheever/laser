@@ -163,6 +163,7 @@ mod book_step;
 mod read_step;
 mod observer_step;
 mod encode_step;
+mod hook_step;
 use design_turn::field;
 use exact_core_plan::lists;
 mod route_gate;
@@ -189,6 +190,7 @@ fn fold_cases() {
     read_step::cases();
     observer_step::cases();
     encode_step::cases();
+    hook_step::cases();
     route_gate::cases();
     let source = r#"component App:
   state first = 5

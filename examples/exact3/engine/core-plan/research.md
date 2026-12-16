@@ -2626,3 +2626,14 @@ the original data block and records each indexed access along
 with the actual bytes, work count and book call. A skipped value
 uses an empty span while the other cell spans remain mandatory.
 The host supplies typed route, timer, book and scene callbacks.
+
+## Action hook lifetime
+
+All six-step installation and clearing sequences run both mounted
+and unmounted. A drop probe observes whether a new callback
+remains live and whether the old one was retired. An inspection
+after every change checks needs_geometry. The adapter holds the
+Rc across calls. It retires or accepts it only on a K instruction.
+The owner also selects the hook for the evaluator and settlement
+notifications. Reading a reused reply buffer must clear both
+lifetime flags even when the caller inspects without writing.

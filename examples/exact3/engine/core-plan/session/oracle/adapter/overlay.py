@@ -74,10 +74,15 @@ def install(root):
     hooks = directory / "hooks.rs"
     replace(hooks, "    pub fn journal_lines(&self) -> &[String] {", "\n    }",
             "    pub fn journal_lines(&self) -> &[String] {\n        self.journal.lines()")
+    shutil.copyfile(Path(__file__).with_name("hook_bridge.rs"), directory / "hook_bridge.rs")
+    with (directory / "port.rs").open("a") as out:
+        out.write('\ninclude!("hook_bridge.rs");\n')
+    replace(hooks, "        if let Some(state) = self.state.as_mut() {\n            state.action_hook = hook;", "\n    }",
+            "        self.port.bind_hook(self.state.as_mut(), hook);")
     replace(hooks, "        let hooked = self.state.as_ref()", "\n    }", """        let mut msg = [0; 10];
         msg[0] = used.contains_key("stdlib.frame") as u64;
         msg[1] = used.contains_key("stdlib.measure") as u64;
-        msg[2] = self.state.as_ref().is_some_and(|s| s.action_hook.is_some()) as u64;
+        msg[2] = self.port.hook_present() as u64;
         assert_eq!(self.port.call(15, &mut msg), 0);
         msg[0] != 0""")
     replace(directory / "turns.rs", "        if modal_group == 0", "\n    }", """        let (w, h) = bounds.unwrap_or_default();

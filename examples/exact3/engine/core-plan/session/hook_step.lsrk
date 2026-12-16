@@ -1,0 +1,17 @@
+// The session owns one optional registration. The host retains the
+// typed callback until K retires it. Replacing a hook retires the
+// previous loan even when the new callback shares its allocation.
+// Input 0 inspects, 1 installs, 2 clears. The reply returns presence,
+// retirement of the previous loan and acceptance of the offered one.
+fn cp_session_hook_step(edit s: CpSessionMeta, edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	if not s.ready or msg.len<3 or msg[0]>2: return 8
+	let request=msg[0]
+	msg[1]=0
+	msg[2]=0
+	if s.mounted and request!=0:
+		msg[1]=as_u64(s.action_hook)
+		s.action_hook=request==1
+		msg[2]=as_u64(s.action_hook)
+	msg[0]=as_u64(s.action_hook)
+	return 0

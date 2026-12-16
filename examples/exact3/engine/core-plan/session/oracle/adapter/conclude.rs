@@ -1,6 +1,6 @@
         #[cfg(not(exact_core_no_std))]
         let (hook, account, store) = (
-            state.action_hook.is_some(), account_landed.is_some(), state.settings.is_some()
+            state.hook_loan().is_some(), account_landed.is_some(), state.settings.is_some()
         );
         #[cfg(exact_core_no_std)]
         let (hook, account, store) = (false, false, false);

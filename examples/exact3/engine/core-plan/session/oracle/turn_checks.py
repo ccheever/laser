@@ -43,6 +43,7 @@ CASES = {
     222: ("read_step", ("read_step_invalid",)),
     223: ("observer_step", ("observer_step_invalid",)),
     224: ("encode_step", ("encode_step_invalid",)),
+    225: ("hook_step", ("hook_step_invalid",)),
 }
 
 
@@ -53,7 +54,7 @@ def unit(source, rows, op, private):
     replay = replay[:replay.index("\n\n")]
     start = replay.index("\t\tvar answer:")
     end = replay.index("\t\tif answer!=status:")
-    if op in (198, 203, 210, 217):
+    if op in (198, 203, 210, 217, 225):
         # Keep one persistent bank across all messages of each trace.
         setup = "\tvar meta=cp_session_empty()\n\tvar walk: Arena[u64]=arena_new(0)\n"
         dispatch = """		var answer: u32=0
@@ -63,6 +64,11 @@ def unit(source, rows, op, private):
 			msg[1]=as_u64(meta.mounted)
 		else: answer=cp_table_panes(edit s: meta, edit walk:, op:, args: args.as_slice().take(n), edit msg: msg.as_mut_slice())
 """
+        if op == 225:
+            setup = "\tvar meta=cp_session_empty()\n"
+            dispatch = dispatch[:dispatch.index("\t\telse:")] + (
+                "\t\telse if op==225: answer=cp_session_hook_step(edit s: meta, edit msg: msg.as_mut_slice())\n"
+                "\t\telse: return 98\n")
         if op == 217:
             setup = "\tvar meta=cp_session_empty()\n\tvar region=cp_mounted_empty()\n"
             dispatch = dispatch[:dispatch.index("\t\telse:")] + (
@@ -110,7 +116,7 @@ def check(run, laser, work, evidence):
     shutil.copyfile("../oracle/wasm.js", work / "wasm.js")
     for op, (stem, private) in CASES.items():
         rows = [line for line in data.decode().splitlines() if line.split("\t", 2)[1] == str(op)]
-        if op in (198, 203, 210, 217):
+        if op in (198, 203, 210, 217, 225):
             rows = [line for line in data.decode().splitlines() if line.startswith(stem + "_")]
         code, count = unit(source, rows, op, private)
         path = work / (stem + ".lsrk")

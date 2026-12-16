@@ -85,3 +85,4 @@ book_step.lsrk
 read_step.lsrk
 observer_step.lsrk
 encode_step.lsrk
+hook_step.lsrk

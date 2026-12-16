@@ -80,7 +80,7 @@ pub(super) fn dispatch_action<const DATA: bool>(
     params: &[super::Value], scope: &mut super::Image<'_, DATA>, extras: &mut HookOutput,
 ) -> Result<(), super::ActionError> {
     use super::{ActionError, Trap};
-    let hook = state.action_hook.as_ref();
+    let hook = state.hook_loan();
     let mode = |answer| native::ffi::cp_session_hook_mode(
         u32::from(hook.is_some()), id.0, answer,
         plan.slots.len() as u64, state.graph.slots.len() as u64,
@@ -141,7 +141,7 @@ pub(super) fn dispatch_action<const DATA: bool>(
 
 #[cfg(not(exact_core_no_std))]
 pub(super) fn conclude_hook(state: &super::State, op: u32) {
-    let hook = state.action_hook.as_ref();
+    let hook = state.hook_loan();
     if std::env::var("CP_HOOK_FAULT").as_deref() == Ok("skip") {
         return;
     }

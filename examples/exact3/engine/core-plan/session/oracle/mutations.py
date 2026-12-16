@@ -1425,3 +1425,13 @@ EDITS.update({
     "encode_step_pair": ("failed: next==10)", "failed: next==9)"),
     "encode_step_span": ("if omit or facts[i-1]==1: continue", "if omit and facts[i-1]==1: continue"),
 })
+
+EDITS.update({
+    "hook_step_ready": ("if not s.ready or msg.len<3 or msg[0]>2:", "if msg.len<3 or msg[0]>2:"),
+    "hook_step_length": ("msg.len<3 or msg[0]>2:", "msg.len<=3 or msg[0]>2:"),
+    "hook_step_mode": ("if s.mounted and request!=0:", "if s.mounted and request==0:"),
+    "hook_step_retire": ("msg[1]=as_u64(s.action_hook)", "msg[1]=0"),
+    "hook_step_install": ("s.action_hook=request==1", "s.action_hook=request==2"),
+    "hook_step_replace": ("msg[2]=as_u64(s.action_hook)", "msg[2]=0"),
+    "hook_step_read": ("msg[0]=as_u64(s.action_hook)", "msg[0]=0"),
+})

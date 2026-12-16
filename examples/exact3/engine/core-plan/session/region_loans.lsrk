@@ -32,6 +32,7 @@ fn cp_session_region_loan(edit region: CpMountedRegion, op: u32, edit msg: Slice
 
 fn cp_session_send_regions(edit region: CpMountedRegion, edit s: CpSessionMeta, edit settings: CpRootSettings, edit rows: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], edit value_slots: Arena[PlanValuesSlot], edit value_cells: Arena[PlanValue], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	if op==225: return cp_session_hook_step(edit s:, edit msg:)
 	if op==138 or op==217: return cp_session_region_position(edit region:, edit s:, op:, edit msg:)
 	if op>=210 and op<=214: return cp_session_split_store(edit s:, op:, edit msg:)
 	if op>=203 and op<=207: return cp_session_font_store(edit s:, op:, edit msg:)

@@ -880,6 +880,12 @@ use exact_core_plan::AdmissionSite;
     end=hooks.index("                out.extend_from_slice(&(state.open_modals.len()",start)
     (work/"original_encode_step.rs").write_text("{\n"+hooks[start:end]+"}\n")
     shutil.copy(Path(__file__).with_name("encode_step.rs"),work)
+    methods=[]
+    for name in ("set_action_hook","needs_geometry"):
+        start=hooks.index("    pub fn "+name+"(")
+        methods.append(hooks[start:hooks.index("\n    }",start)+6].replace("crate::Counts","Counts"))
+    (work/"original_hook_step.rs").write_text("impl Session {\n"+"\n".join(methods)+"\n}")
+    shutil.copy(Path(__file__).with_name("hook_step.rs"),work)
     splits = (pin / "engine/core-plan/src/state/splits.rs").read_text()
     start=splits.index("    fn apply(")
     apply=splits[start:splits.index("\n    }",start)+6].replace("Turn<'_>", "Turn")
