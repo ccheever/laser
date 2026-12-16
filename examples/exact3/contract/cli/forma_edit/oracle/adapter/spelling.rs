@@ -24,12 +24,21 @@
     }
     let inserted=lines.len();
     let mut batch=vec![];
+    let mut limit=None;
     for (i,(_,op)) in ops.iter().enumerate() {
         let (name,tag)=match op {
             Op::SetParam{name,..}=>(name,0),
             Op::UnsetParam{name,when,..}=>(name,if when.is_empty(){2}else{1}),
             _=>continue,
         };
+        // The original checks size before resolving any new spelling.
+        // A written, unresolved unset may still repair an invalid line.
+        if let Some((id,why))=exact_forma::over_name(name) {
+            if tag==0 || !names.iter().any(|s|s.len()==name.len()) {
+                limit=Some(json!({"message":format!("{id}: {why}"),"id":id}));
+                break
+            }
+        }
         let found=resolver.resolve(name);
         lines.push(&key(files[i],false,name),0);
         lines.push(&key(files[i],true,found.as_ref().map_or("",|p|p.token.as_str())),0);
@@ -61,6 +70,7 @@
             rows.extend([u32::from(line.is_some()),u32::from(library),tag]);
             positions.push(i);
         }
+        if let Some(e)=limit{return Err(e)}
         Ok(())
     })();
     if !positions.is_empty(){

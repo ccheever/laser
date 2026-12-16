@@ -22,6 +22,12 @@ let duplicate=vec![
     ("d".into(),"not a design".into(),String::new()),
     ("z".into(),"forma x\n\nparams\n  C.one = 7px\n".into(),String::new())];
 out!(param_names(&mut names,&duplicate,&app),names.iter().map(|(_,op)|match op{Op::SetParam{name,respell,..}|Op::UnsetParam{name,respell,..}=>(name,respell),_=>unreachable!()}).collect::<Vec<_>>());
+for n in [4096,4097] {
+    let mut limited=parse_ops(&serde_json::json!([
+        {"op":"set-param","name":"C.one","value":"2px"},
+        {"op":"set-param","name":"x".repeat(n),"value":"1px"}]),"d").unwrap();
+    out!(param_names(&mut limited,&duplicate,&app),match &limited[0].1 {Op::SetParam{name,..}=>name.as_str(),_=>unreachable!()});
+}
 let token=app.tokens[0].token.clone();
 out!(app.shown(&token),app.shown(&format!("x {token} {token}")),app.shown("param.not-known"));
 app.tokens[0].identity="x.forma#C".to_owned();

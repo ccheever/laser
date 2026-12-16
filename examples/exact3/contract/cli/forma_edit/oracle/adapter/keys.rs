@@ -13,7 +13,7 @@ impl FeKeys {
     }
     pub(crate) fn len(&self)->usize {self.rows.len()/3}
     pub(crate) fn resolve(&mut self,insert:usize,paths:bool,last:bool)->Vec<u32>{
-        let mut slots=vec![0;4*insert];
+        let mut slots=vec![0;insert.saturating_mul(4).min((u32::MAX-1) as usize)];
         let mut ids=vec![0;self.len()];
         assert_eq!(crate::fe::cli_fe_keys(&mut self.data,&self.rows,insert.try_into().unwrap(),paths,last,&mut slots,&mut ids),
                    Ok(1+ids.len() as i64));
