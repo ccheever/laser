@@ -136,6 +136,10 @@ crate exercises st_is_ident, st_default and st_lex_page before and
 after installing the adapter. The module is absent during stock tests.
 See [the latest audit response](AUDIT-RESPONSE.md) for the large lexer
 vectors, edit generator, private controls and release timing policy.
+The optional 49-line large-file comparison under oracle/limits takes
+the scratch directory printed by a successful K build. Run
+`python3 -B oracle/limits/over4g.py "$BUILD"` with RUST_TREE set.
+This separate comparison needs about 8 GiB of resident memory.
 
 The 5,722 lines of differential and build scaffolding include check.sh,
 the top-level Rust, Python, K and Node files under oracle. Integration

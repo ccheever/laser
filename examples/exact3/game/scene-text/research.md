@@ -498,9 +498,9 @@ I separately compiled the additional consumer against Cargo's unmodified
 scene-text test dependencies. Its one positive case passed on Rust alone
 and in the mixed tool.
 
-## Timing and outstanding costs
+### Update 6 timing and outstanding costs
 
-The [paired run](oracle/bench-final.csv) uses the joined library.
+The paired run at b683e9d7a6 used the joined library.
 Seven alternating pairs each ran 400,000 path operations. Each process
 returned checksum 6,500,000. The workload includes result allocation and
 one refusal in four calls. These are measurements on a shared machine.
@@ -510,7 +510,7 @@ one refusal in four calls. These are measurements on a shared machine.
 | K | 21.326 | 2,375,680 |
 | Rust | 63.000 | 2,506,752 |
 
-The [release measurements](oracle/measurements.json) use the mixed tool
+The release measurements at b683e9d7a6 used the mixed tool
 with instrumented bindings. These times include the remaining Rust work.
 
 ```text
@@ -521,7 +521,7 @@ test resident_times ... check of 5290 bytes, 40 rows: cold 177.964833ms, warm me
 bake of 5290 bytes, 40 rows: cold 70.246958ms, warm median 1.167666ms, warm 95th 1.777458ms
 ```
 
-## Runtime evidence
+### Update 6 runtime evidence
 
 The joined library had 1,946 approved sites and 1,260 residual checks
 including providers. The 296,268-byte Wasm module matched all 903 path
@@ -543,5 +543,64 @@ game runtime dependent. Both ignored measurements passed separately
 in release mode. Each of 89 traced scene-text bindings had one failure
 on bypass and one on a changed successful result. Coverage assigns no
 test credit to the supplemental consumer. The inventory records missing
-cases by source file. Of 213 cases, 180 reached K on a named thread, 14 in isolated runs and two during release measurements. The other 17 exercise core, export, hash or Cargo behavior. st_default has vector evidence only. st_is_ident,
+cases by source file. Of 213 cases, 180 reached K on a named thread, 14 in isolated runs and two during release measurements. The other 17 exercise core, export, hash or Cargo behavior. At that revision st_default had vector evidence only. st_is_ident,
 st_candidate and st_field_start run within other K bodies.
+
+## Update 7
+
+The [second audit response](AUDIT-RESPONSE.md) describes the two
+reproduced panics and the fixes for F1 through F5. The integration base
+was aa4e82d684. The implementation and check ran from 4b59ac8dd4.
+The compiler was 3214567e49a7c269f30b969994aa3e2fde1541a2.
+The joined source had SHA-256
+`e810ac7594c2bb3265534d61acb267662f242f0df1dd1ceba53864e59ed6beee`.
+The native Lean build approved 1,966 of 3,223 sites including providers.
+The remaining 1,257 sites retain checks. Node compared all 903 Wasm
+path answers. The module occupied 297,668 bytes on this arm64 Mac.
+
+### Large inputs and replay
+
+The adapter can retry output capacity and extend input lookahead
+independently. A page stops at a lexical boundary after a goal of 65,536
+bytes. The largest tested file contained 65,536 full lines of comments
+and the single byte x. Each line was two slashes, 16,383 compass scalars,
+a lowercase a and a newline. Rust and the adapter both returned a word
+at line 65,537, column 1 with byte span [4,294,967,296, 4,294,967,297),
+a synthesized newline and End. Neither gave a fault. The test consumed
+8,592,998,400 peak resident bytes in a standalone run. The
+[optional comparison](oracle/limits/over4g.py) repeats it with the actual
+Rust source and production adapter. The default check uses the three
+[run-length cases](oracle/lex_limits.tsv) and the forced small pages.
+All four large inputs are distinct from the 10,135 saved records in 19
+hexadecimal vector files.
+
+The clean record run regenerated every hex file byte for byte. The full
+check compared the same outputs. In both runs the v2 report lists
+94 tests in one complete entry on optimized native, sanitized native
+and Pilot. No entry errors or exhausted fuel were reported.
+
+### Generated outcomes and faults
+
+The 15 seeded families produced a million inputs each. The new draft
+splice family used initial state 0xe42195a731 and rotated through the
+ordinary mode, FieldAnywhere, InsertBare, SpanShort and NulIgnored.
+The run produced 133,813 writes, including 43,793 insertions and 90,020
+replacements. Of these writes 26,834 targeted the second file. Refusals
+broke down as follows.
+
+| Path | Value | Missing | LeftOut | Grows | Variant | Step |
+|---:|---:|---:|---:|---:|---:|---:|
+| 181,496 | 355,450 | 156,123 | 46,431 | 18,817 | 36,103 | 71,767 |
+
+The small-page lexer comparison runs on the same generated inputs as
+the single-window comparison and adds no inputs to the total.
+
+The [directed native run](oracle/seeded.json) refused 82 changes with
+a named witness for each one. It shares unchanged declarations and
+duplicates the modified function and affected callers. It first checks
+the original path on the same data. The mutation run uses the first
+wrong answer as a witness. The three-arm totals above apply to clean K.
+The input hashes permit reuse of this result on identical inputs.
+The [separate sample](AUDIT-RESPONSE.md#additional-mutations) on seed 7
+covered lex, grammar and edit. The other fourteen files keep their
+earlier sample and corresponding compiler pin in the Update 6 table.
