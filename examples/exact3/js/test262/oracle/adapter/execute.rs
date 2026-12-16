@@ -29,7 +29,7 @@
     let mut runs=Vec::new();
     for kind in kinds {
         let tag=crate::ffi::t262_kind(kind==Kind::Module,kind==Kind::Script{strict:true}).unwrap();
-        let mut text=vec![0;source.len()+prelude.len()+128];
+        let mut text=vec![0;(source.len()+prelude.len()+128).min(u32::MAX as usize)];
         let status=crate::ffi::t262_program(tag,raw,async_run,&prelude,source.as_bytes(),&mut text).unwrap();
         let test_start=(status>>32) as usize;
         assert_ne!(status as u32,u32::MAX);

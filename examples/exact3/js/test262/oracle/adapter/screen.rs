@@ -1,5 +1,5 @@
 fn context(tag: u32, name: &str, detail: &str) -> String {
-    let mut dst = vec![0; name.len() + detail.len() + 40];
+    let mut dst = vec![0; (name.len() + detail.len() + 40).min(u32::MAX as usize)];
     let n = crate::ffi::t262_context(tag, name.as_bytes(), detail.as_bytes(), &mut dst).unwrap();
     assert_ne!(n, u32::MAX);
     dst.truncate(n as usize);

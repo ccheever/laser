@@ -38,7 +38,7 @@ pub fn names_digest(names: &[String]) -> String {
     String::from_utf8(dst.to_vec()).unwrap()
 }
 fn rendered(cap: usize, write: impl FnOnce(&mut [u8]) -> Result<u32, LaserError>) -> String {
-    let mut dst = vec![0; cap];
+    let mut dst = vec![0; cap.min(u32::MAX as usize)];
     let len = write(&mut dst).unwrap() as usize;
     assert!(len <= dst.len());
     dst.truncate(len);
@@ -50,7 +50,7 @@ pub fn reason(state: &State) -> Option<String> {
         State::Refused(c, d) => (c.as_str(), d.as_str()),
         _ => ("", ""),
     };
-    let mut dst = vec![0; code.len() + text.len() + 640];
+    let mut dst = vec![0; (code.len() + text.len() + 640).min(u32::MAX as usize)];
     let n = t262_reason(
         state.index() as u32,
         code.as_bytes(),

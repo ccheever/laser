@@ -47,7 +47,7 @@
 }
 
 fn call_text(event:u32,code:&str,text:&str)->String{
-    let mut buf=vec![0;code.len()+text.len()+64];
+    let mut buf=vec![0;(code.len()+text.len()+64).min(u32::MAX as usize)];
     let n=crate::ffi::t262_call_text(event,code.as_bytes(),text.as_bytes(),&mut buf).unwrap();
     assert_ne!(n,u32::MAX);
     buf.truncate(n as usize);

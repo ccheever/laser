@@ -16,7 +16,7 @@ fn profile_list(es: bool, field: u32) -> &'static [&'static str] {
 }
 
 fn engine_text(event: u32, a: &str, b: &str) -> String {
-    let mut buf = vec![0; a.len() + b.len() + 64];
+    let mut buf = vec![0; (a.len() + b.len() + 64).min(u32::MAX as usize)];
     loop {
         let n = crate::ffi::t262_engine_text(event, a.as_bytes(), b.as_bytes(), &mut buf).unwrap();
         if n != u32::MAX {

@@ -136,7 +136,7 @@ pub(crate) fn defaults(runner:bool,images:bool)->Limits {
     replace('cli','        _ => Err(\n            "usage:', '/// Run one test', """        _=>Err(String::new()),
     };
     if let Err(e)=result{
-        let mut dst=vec![0;e.len()+256];
+        let mut dst=vec![0;(e.len()+256).min(u32::MAX as usize)];
         let rc=crate::ffi::t262_exit(command,e.as_bytes(),&mut dst).unwrap();
         eprint!("{}",std::str::from_utf8(&dst[..rc as u32 as usize]).unwrap());
         std::process::exit((rc>>32) as i32);
@@ -195,12 +195,12 @@ pub(crate) fn defaults(runner:bool,images:bool)->Limits {
             let key=T262Span{lo,hi:feature_data.len().try_into().unwrap()};
             features.push(T262Row{key,tag:state.index() as u32});""")
     replace('cli','    for (r, n) in totals.ranked()', '    println!(\n        "\\n{} distinct', """    for (i,(r,n)) in totals.ranked().into_iter().enumerate(){
-        let mut buf=vec![0;r.len()*2+40];
+        let mut buf=vec![0;(r.len()*2+40).min(u32::MAX as usize)];
         let len=crate::ffi::t262_reason_row(i as u32,r.as_bytes(),n as u64,&mut buf).unwrap();
         if len==0 {break;}
         print!("{}",std::str::from_utf8(&buf[..len as usize]).unwrap());
     }""")
-    replace('cli','    let mut by_fail:', '    if totals.counted()', """    let mut buf=vec![0;feature_data.len()+4096];
+    replace('cli','    let mut by_fail:', '    if totals.counted()', """    let mut buf=vec![0;(feature_data.len()+4096).min(u32::MAX as usize)];
     let mut order=vec![0;features.len()];
     let len=crate::ffi::t262_features(&feature_data,&features,&mut order,&mut buf).unwrap();
     print!("{}",std::str::from_utf8(&buf[..len as usize]).unwrap());""")
