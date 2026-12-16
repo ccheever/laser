@@ -260,3 +260,11 @@ There is no store operation to move. The native64 build verifies the K
 library but cannot publish those Rust names. On both compiler updates
 the one-line pub use probe still failed at the first token. The whole
 module root is retained in the integration workspace.
+
+Lean now approves 326 of 453 sites on native64. One additional residual
+is the addition of the two u32 lengths after widening to u64 in sq_credit.
+The verifier reports that the cast is not directly linearized. The
+runtime check stays enabled. The nine placement pairs in
+oracle/paired-3214567e.csv give medians of 4.101 ms for Rust and 5.306 ms
+for K, with zero allocated bytes. The placement operation is unchanged.
+The benchmark excludes the new transaction and message operations.

@@ -216,3 +216,8 @@ seed 5 samples retain their original compiler in oracle/kmutate-pins.tsv.
 Of the 160 independent edits, 154 were rejected after replay and six
 were equivalent. See mutation-survivors.tsv. The combined SQLite
 driver now also crosses the stage and diagnostic bindings.
+
+On 3214567e the same 457 sites were approved and 278 checks remained
+per target. Nine paired schedule samples in oracle/paired-3214567e.csv
+gave medians of 15.391 ms for Rust and 14.042 ms for K. The allocation
+counts and output checksum matched the previous run.
