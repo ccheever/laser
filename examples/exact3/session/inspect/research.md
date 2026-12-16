@@ -167,3 +167,22 @@ remain byte-identical. Three temporary root substitutions affect test
 support, the state fixtures and the lease fixtures. Results from these
 runs are evidence about the linked subset. The assigned files include
 verbs and failures that never reach an inspection call.
+
+## Package control
+
+The full default session run had 427 passes, 16 failures and 76 ignored
+on stock Rust and with the inspection adapter. Comparing the parent
+summaries in stock.json and evidence.json yields identical failure names.
+The five web journal cases require Bun. The other eleven failures involve
+two badge selection tests, the notes driver count, fixture diagnostics,
+two notes walks, an origin launcher and four record tests. The comparison
+keeps child output for diagnosis without counting a filtered child again.
+The separate hourly runs are excluded from these package totals.
+
+Use the same pins and temporary directory convention for controls.
+The stock CLI was built without a K library. Its test inputs are the
+original session files plus the same three temporary path substitutions.
+The linked CLI was checked for live K symbols and driven through a
+shared-declaration lookup, selection of the second use, inspection,
+provenance, two style reads, a stable checkpoint, deselection and refusal.
+Passing that path cannot compensate for unported bodies or failing tests.
