@@ -1,2 +1,1 @@
 file	line	was	became	reason
-session/input.lsrk	55	>	>=	The two paths return the input words themselves. At equality the two words are identical and neither branch has side effects.

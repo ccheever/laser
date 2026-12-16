@@ -1,0 +1,61 @@
+fn ah_sets_update(edit bank: Slice[u32],x: Slice[u8]) -> bool:
+	facets fuel
+	let id=x.read_u32_le(8)
+	let op=x.read_u32_le(4)
+	if ah_session_edit(edit bank:,op:,id:)!=as_u64(x.read_u32_le(12)): return false
+	let present=ah_session_member(bank:,id:,empty:false)
+	let empty=ah_session_member(bank:,id:,empty:true)
+	return as_u32(present)==x.read_u32_le(16) and as_u32(empty)==x.read_u32_le(20)
+
+@export_abi
+pub fn test_ah_sets_trace() -> bool:
+	facets fuel
+	var left: FixedArray[u32,5]=fixed_new()
+	var right: FixedArray[u32,5]=fixed_new()
+	let src=AH_SET_VECTORS
+	var p: u32=0
+	while p<src.len:
+		let x=src.tail(p)
+		if x.read_u32_le(0)==0:
+			if not ah_sets_update(edit bank:left.as_mut_slice(),x:): return false
+		else:
+			if not ah_sets_update(edit bank:right.as_mut_slice(),x:): return false
+		p+=24
+		for mode in 0..<2:
+			var cursor: FixedArray[u32,2]=fixed_new()
+			let count=src.read_u32_le(p)
+			p+=4
+			for i in 0..<count:
+				let id=ah_session_next(left:left.as_slice(),right:right.as_slice(),edit cursor:cursor.as_mut_slice(),difference:mode!=0)
+				if id!=as_u64(src.read_u32_le(p)): return false
+				p+=4
+			if ah_session_next(left:left.as_slice(),right:right.as_slice(),edit cursor:cursor.as_mut_slice(),difference:mode!=0)!=0xffffffffffffffff: return false
+	return p>0 and p==src.len
+
+@export_abi
+pub fn test_ah_sets_storage() -> bool:
+	facets fuel
+	let bad: u64=0xffffffffffffffff
+	var a: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	if ah_session_edit(edit bank:a.as_mut_slice().take_mut(0),op:0,id:1)!=bad: return false
+	if ah_session_edit(edit bank:a.as_mut_slice(),op:2,id:8)!=0: return false
+	if ah_session_edit(edit bank:a.as_mut_slice(),op:1,id:8)!=1: return false
+	if ah_session_edit(edit bank:a.as_mut_slice(),op:1,id:7)!=(as_u64(3)<<32): return false
+	if ah_session_edit(edit bank:a.as_mut_slice(),op:3,id:7)!=bad: return false
+	if a[0]!=1 or a[1]!=8: return false
+	if ah_session_member(bank:a.as_slice().take(0),id:8,empty:false): return false
+	if ah_session_member(bank:a.as_slice().take(1),id:8,empty:false): return false
+	if ah_session_edit(edit bank:a.as_mut_slice().take_mut(1),op:2,id:8)!=bad: return false
+	let err=bad-1
+	var c: FixedArray[u32,2]=fixed_new()
+	for i in 0..<2:
+		if ah_session_next(left:a.as_slice().take(i),right:b.as_slice(),edit cursor:c.as_mut_slice(),difference:false)!=err: return false
+		if ah_session_next(left:b.as_slice(),right:a.as_slice().take(i),edit cursor:c.as_mut_slice(),difference:false)!=err: return false
+		if ah_session_next(left:b.as_slice(),right:a.as_slice(),edit cursor:c.as_mut_slice().take_mut(i),difference:false)!=err: return false
+		c[i]=2
+		if ah_session_next(left:a.as_slice(),right:b.as_slice(),edit cursor:c.as_mut_slice(),difference:false)!=err: return false
+		c[i]=0
+	// An exhausted side can have no spare slot beyond the header.
+	if ah_session_next(left:b.as_slice().take(1),right:a.as_slice(),edit cursor:c.as_mut_slice(),difference:false)!=8: return false
+	return true

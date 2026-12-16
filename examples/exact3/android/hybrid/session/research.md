@@ -193,3 +193,85 @@ inspection at apps.rs line 1121 reads Kotlin at compile time. The
 minimal probe in repro/apps.lsrk reports LSR0102 for include_str.
 The Rust tests remain untouched. The source-only case has no session
 input and does not qualify for a replayed test row.
+
+## Session stores and numeric projection
+
+[observed] The live adapter replaced four Rust BTreeSet fields and
+the test identifier HashMap. The sets share AhNodeSet. K locates the
+rank, shifts the suffix and publishes a count, or asks for space before
+any edit. Two consumed-prefix lengths form a merge cursor. A union
+returns each common ID once. A symmetric difference skips it. An
+empty left prefix with no spare word exposed a surviving non-strict
+comparison at sets.lsrk line 53. The new boundary test rejected that
+edit. The second sample of input.lsrk also reached a previously
+unsampled receiver gate. Testing all four native and view pairs
+rejected the change from and to or. No timestamp equivalence appears
+in the current sample. The historical tie argument remains valid.
+
+[observed] The label table stores two header words, 1 + 2n directory
+words, 2n location words and the UTF-8 byte payload. A new draft is
+published only after the engine returns a refreshed cursor. A later
+name for a repeated ID selects the new location. Earlier bytes expire
+with the draft. The K lookup returns the byte interval. The adapter
+borrows str and supplies initialized storage on request. The Rust
+test harness can enumerate the directory without a second map.
+
+[observed] The original f64_to_f32 path discarded the sign of
+0xfff8000000000001. See repro/quiet.lsrk and the first mismatch in
+BLOCKERS.md. K now preserves the sign and upper payload and sets
+the quiet bit before float materialization. The native reference
+uses Rust casts on black-box inputs. The focused corpus crosses
+twelve bit patterns in both positions. These include both zeros,
+subnormals, infinities, ordinary finite values and several NaNs.
+This operation is a cast. No platform min or max is involved.
+
+[inferred] The new membership bank needs 4 + 4n bytes at capacity n
+and a merge borrows eight bytes of cursor state. Insertion remains
+linear. A full ordered pass transfers one item per boundary call.
+Comparison with a tree therefore needs to include updates and traversal.
+No performance parity is implied.
+
+### Shared providers in the session
+
+[observed] The session manifest includes each published API for
+lib.rs. The combined builder deduplicates the same source contributed
+by several groups. The four standalone membership fields use distinct
+AhNodeSet banks. A scan over one bank merges it with itself, yielding
+each key once. The aggregate uses the directories that delta installs
+before session. Inspection of the disposable Session confirmed that
+the typed provider fields replace the Rust maps, sets and frame.
+The session carries the backing allocations until destruction.
+
+[observed] The 35 top-level JNI conditions on the raw handle moved to
+ah_handle_dispatch. Its five modes cover simple access, flight
+identity, nonnegative codes, required values and pairs. Rust retains
+the pointer operation. Hostless tests exercise the predicate with
+opaque bits and compile the JNI callers. They cannot establish VM
+lifetime or thread affinity.
+
+[observed] oracle/seams.py links the lead's seeded Rust comparisons
+against the actual joined library. Each export used by those models
+has a skip control returning the type default and a separate control
+altering the native result. The initial low-bit change to a retained
+row's size request made the model retry with insufficient space.
+That timed out at 30 seconds. The replacement keeps the request intact
+and flips only the final changed flag. No timeout counts as rejection.
+Standalone controls separately check for missing dispatch even when
+a Rust expression returns the expected scalar on a fixed input.
+Neither form of synthetic control proves a host ran a particular
+call. The matrix records exports observed on named Rust test threads
+separately. Per-export counts are counts of distinct passing names.
+
+[observed] oracle/store_bench.tsv records nine paired runs of the
+same seeded 200,000 edits and lookups on a 256-ID domain. Each arm
+also scans the ordered set every 64 operations and must produce the
+same digest. The Rust arm uses the shipping BTreeSet operations.
+The K arm includes the backing allocation, growth and item-by-item
+ABI traversal. Both run at rustc -O with the release archive. The
+median K/Rust ratio was 0.655, range 0.457–1.432, with second through
+eighth order statistics 0.594–1.013. This shared machine was also
+building tests. The bank needs at most 1,028 initialized bytes at
+this key limit plus the Vec header, spare allocation and an eight-byte
+merge cursor. The trial did not measure Rust tree allocations, RSS
+or a shipping Android frame. The dispersion and missing integrated
+frame comparison leave parity open. Retain Rust.

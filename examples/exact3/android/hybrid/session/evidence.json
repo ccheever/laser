@@ -1,6 +1,6 @@
 {
   "adapter": {
-    "passed": 129,
+    "passed": 130,
     "failed": 0,
     "ignored": 3,
     "bypass_refused": [
@@ -13,6 +13,18 @@
       "ah_session_admit",
       "ah_session_route",
       "ah_session_target",
+      "ah_handle_dispatch",
+      "ah_index_count",
+      "ah_index_get",
+      "ah_index_set",
+      "ah_popped_view",
+      "ah_popped_publish",
+      "ah_session_edit",
+      "ah_session_member",
+      "ah_session_next",
+      "ah_label_put",
+      "ah_label_find",
+      "ah_label_reset",
       "ah_session_admit@2",
       "ah_session_route@2",
       "ah_session_route@1",
@@ -31,10 +43,15 @@
       },
       "session/input.lsrk": {
         "tried": 40,
-        "refused": 39,
-        "equivalent": 1
+        "refused": 40,
+        "equivalent": 0
       },
       "session/pump.lsrk": {
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "session/sets.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0
@@ -45,18 +62,14 @@
     "inputs": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "files": {
-        "cases.lsrk": "43f980cdbd3add9626e20c30908f7be94c5343527b3d24871b97f31cc0f6ae52",
         "types.lsrk": "dc94a13b5a6d1193953b67091dc5e790206a864abd1097d7a68922ebf14271e2",
         "session/oracle/vectors.txt": "06f6d0b579a2f13d1edb2fe1b4d6c9d145e69cf6be5a5bc8f64412111e66536d",
         "session/check.sh": "1662d9b03d278aa6d18f95253edf98dd2c496187ef62e5aca5ab81a891f1b60f",
-        "session/oracle/setup.py": "0efec667aec226089706232d966d7d1bdc8ef178327cc19172fc46f172cfddb0",
-        "session/oracle/sweep.py": "c44cca2793daffc8b45d50bca91ff4fb35e02bd6f81b9802cc88748545c3c369",
         "session/join.txt": "ae605612c2acaa897beedccce0144e66e5eaefbc7e8b778c422ddf30beab8a47",
         "vendor/scene/bytes.lsrk": "04563fab4d81429ea8d7bff6c3bbf4c5029220e98608c749c761211c26cab272",
         "session/vendor/scene/read.lsrk": "1df17f52da1d76607e4e208a07a483c3aa2f4392b0321c312cee796e969f3e60",
         "session/vendor/engine/core-link/predicates.lsrk": "64cfe58f878cbc97645ff5034e8fdac5fc613a32f5f7545c9289d2d99c924cde",
         "session/boot.lsrk": "fe2e681ef7dc586b63d899eb888cdf73e43ace869ac55c411cb1f8035e9e395f",
-        "session/input.lsrk": "6b03c00d6200c5f531530186f8369d0dc6e81f00df3fed14a0b309a9f94c1caa",
         "session/pump.lsrk": "82c6284ff2d011fabefe7211b6ba38d6176d7e7161d28017d38de3c3d09a2598",
         "shared/rows_store.lsrk": "6dd7c6963e0ca3a227a648914ecd12b6fac36206b58406af9b3f5bd2e0eb1617",
         "shared/rows_api.lsrk": "649f1d81545a67d79efbf8a6bbcc20ef1a94518e0450f04fa64fd36eacdf9e01",
@@ -70,12 +83,19 @@
         "oracle/combined.py": "8092fbf929138c58b66d48f9c75ef97914a6349e3f8164bbeb6c4fcff7267db5",
         "oracle/group.py": "3d5c367929fc49f11c4ccb65b897ca715eb792b0e6d8176877383d4ed1e79259",
         "oracle/independent.py": "178f195d66fa31187f0d5c9ae5593c1f0c0ce51c25534da0ffa3ccf399d58ffb",
-        "oracle/integration.py": "8ce0051a373e3a76d03ec5d7498bf8ee2d99969d40fabda8bab8a877e1595ada",
         "oracle/mutations.py": "ee2cfb72b066c97075474bef854c93485e5c7c83660c3db3fc8a031ec8a99f03",
-        "oracle/navigation.py": "f2ac2dd2a8cbe478147851d87839d1fd4d2238d399c3de2edbfcee565ce49b31",
         "oracle/review.py": "405fa07981cfc8f452303fa789a86b0535e63eae12a3cafcf7228b77275d65bc",
         "oracle/shared.py": "539c9ff3f3df32ffe5bb0c67609428f4b00db1c3264c9ac2ccc274fc58ead357",
-        "oracle/sweep.py": "fe46b7f6215b57425eaa0a5988f6fd2892bfbe99bf9db1b30b3ea41b24af984f"
+        "oracle/sweep.py": "fe46b7f6215b57425eaa0a5988f6fd2892bfbe99bf9db1b30b3ea41b24af984f",
+        "session/oracle/replay.lsrk": "8a4f0efd33a86f40b2a494d0d98f195e476eddf9ad2fb5fe566b5063a4af5358"
+      },
+      "trials": {
+        "boot": "ed21b74a04d7bb24572375d27596bb004c41ae3a1ef81a742050a3f35b8fe1f2",
+        "pump": "ad7ac19a79e8c3023435ea4985950ae1ff30571ae9190f01e5b229bb9bfb806e"
+      },
+      "historical_host_only": {
+        "oracle/integration.py": "8ce0051a373e3a76d03ec5d7498bf8ee2d99969d40fabda8bab8a877e1595ada",
+        "oracle/navigation.py": "f2ac2dd2a8cbe478147851d87839d1fd4d2238d399c3de2edbfcee565ce49b31"
       }
     }
   },
@@ -93,8 +113,8 @@
       "if previous==4: return 6"
     ],
     [
-      "f64_from_bits(hi)",
-      "f64_from_bits(lo)"
+      "ah_se_quiet_bits(raw:hi)",
+      "ah_se_quiet_bits(raw:lo)"
     ],
     [
       "AH_LIB_FLAG_AX_LIVE_OFF: u32=402653184",
@@ -203,6 +223,30 @@
       1000000,
       887804,
       112196
+    ],
+    "members": [
+      1000000,
+      499723,
+      500641
+    ],
+    "labels": [
+      1000000,
+      774618,
+      575282
+    ],
+    "quiet_bits": [
+      1000000,
+      144
+    ],
+    "packages": [
+      1000000,
+      297900
+    ],
+    "handle": [
+      1000000,
+      624629,
+      58663,
+      312424
     ]
   },
   "inputs": [
@@ -216,16 +260,42 @@
     "shared/rows_api.lsrk",
     "shared/retained_api.lsrk",
     "shared/visits.lsrk",
-    "shared/visits_api.lsrk"
+    "shared/visits_api.lsrk",
+    "shared/nodes.lsrk",
+    "shared/frame_store.lsrk",
+    "shared/names.lsrk",
+    "shared/names_api.lsrk",
+    "session/sets.lsrk",
+    "shared/handle.lsrk",
+    "shared/handle_api.lsrk",
+    "shared/nodes_api.lsrk",
+    "shared/frame_api.lsrk",
+    "shared/error_api.lsrk",
+    "shared/modal_api.lsrk",
+    "shared/accent_api.lsrk",
+    "shared/faces_api.lsrk",
+    "shared/flags.lsrk",
+    "shared/flags_api.lsrk",
+    "shared/pending_api.lsrk",
+    "shared/arm_api.lsrk",
+    "shared/clock_api.lsrk",
+    "shared/packets_api.lsrk",
+    "shared/aborted_api.lsrk",
+    "shared/invokers_api.lsrk",
+    "shared/active_api.lsrk",
+    "shared/continuations_api.lsrk",
+    "shared/scripts_api.lsrk",
+    "shared/sequences_api.lsrk",
+    "shared/exchanges_api.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 211,
-      "residual": 154
+      "approved": 632,
+      "residual": 482
     },
     "wasm32": {
-      "approved": 211,
-      "residual": 154
+      "approved": 632,
+      "residual": 482
     }
   },
   "replay": {
@@ -272,6 +342,18 @@
     "AH_SKIP=ah_session_admit dynamic_colours check_colour_boot_admission_covers",
     "AH_SKIP=ah_session_route exact_android dark_mode_switches",
     "AH_SKIP=ah_session_target session a_box_with_a_press_handler",
+    "AH_SKIP=ah_handle_dispatch exact_android ah_session_storage_probe",
+    "AH_SKIP=ah_index_count exact_android ah_session_storage_probe",
+    "AH_SKIP=ah_index_get exact_android ah_session_storage_probe",
+    "AH_SKIP=ah_index_set exact_android ah_session_storage_probe",
+    "AH_SKIP=ah_popped_view exact_android ah_session_storage_probe",
+    "AH_SKIP=ah_popped_publish exact_android ah_session_storage_probe",
+    "AH_SKIP=ah_session_edit exact_android ah_session_storage_probe",
+    "AH_SKIP=ah_session_member exact_android ah_session_storage_probe",
+    "AH_SKIP=ah_session_next exact_android ah_session_storage_probe",
+    "AH_SKIP=ah_label_put exact_android ah_session_storage_probe",
+    "AH_SKIP=ah_label_find exact_android ah_session_storage_probe",
+    "AH_SKIP=ah_label_reset exact_android ah_session_storage_probe",
     "AH_SKIP=ah_session_admit@2 ibex_carrier corrupt_empty_or_missing_ibc",
     "AH_SKIP=ah_session_route@2 session a_box_with_a_press_handler",
     "AH_SKIP=ah_session_route@1 exact_android dark_mode_switches",
@@ -279,9 +361,84 @@
     "AH_SKIP=ah_session_route@4 flight_1247 stacked_modal_dismiss",
     "AH_SKIP=ah_session_route@5 session a_box_with_a_press_handler",
     "AH_SKIP=ah_session_route@6 session a_box_with_a_press_handler",
-    "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
-    "rustc --version"
+    "$LASER build fault.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=524288 -o cases.wasm",
+    "node $ROOT/oracle/group.js session all for each directed edit",
+    "rustc --version",
+    "rustc -O --edition=2021 oracle/generated.rs -L $WORK -l static=fields && ./generated 1000000"
   ],
+  "directed_inputs": {
+    "cases": "6fa0c257c75c8aff1da40e34f74ed2de30ede292ced7f27b68b16eb1efcf9b54",
+    "driver": "d26b576267238c1c699182082f3d909bb81f56b62d53d9ffeea42a67a779d875",
+    "edits": "f5e09c50176094765d01c98940785900ca1c47b842be2e1f215c2fcfd5157608",
+    "runner": "b7b90d187482eac32d3e05918ad6cfce12c1cae1bd133ba7190da0732ccc4017"
+  },
+  "focused": {
+    "sets": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "session/sets.lsrk": "e71b209054855fbd94d28711bd114d47657f2822a9cf353d427ad34b23c8a615",
+          "session/oracle/sets_test.lsrk": "5408ee94afa12b79f780d0462111d16b35f96b065901a2d113c82a4a8a16ecfb",
+          "session/oracle/sets.txt": "0bf48909036316674d4a028fb21fbbcf5a591daa9a71a8c7e396f01cdc061277",
+          "session/oracle/fast.py": "eb1bc1026ad1ab7f298d9038e56fe3ee59f53de58405c41ec83cc4ad40efa0f7",
+          "session/oracle/sweep.py": "a24f9d082e73373abdd2e4a0182ed49dd1f71a89672d7efe86c7b34cd1b9568f",
+          "oracle/group.js": "d26b576267238c1c699182082f3d909bb81f56b62d53d9ffeea42a67a779d875",
+          "shared/nodes.lsrk": "56bd9409ac8c4d4080ec592c9bdc57904b5442da720e9fd9e3b8fbd8320ac04f"
+        }
+      },
+      "tests": 2,
+      "vectors": 19,
+      "command": "rustc -O --edition=2021 oracle/sets_vectors.rs; laser test focused.lsrk --json; node ../oracle/group.js sets all"
+    },
+    "input": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "session/input.lsrk": "321a22a68fe009d2e468d68d05004063e7441b514ce4e0a9012bd4303e105565",
+          "session/oracle/input_test.lsrk": "e9f3f5281634e145586c604a77f24ee30edaf8c5a3ee697aed04566dff5beeac",
+          "session/oracle/input.txt": "7f0efa2d87f27d2dd755c7679c6fad96e9ae096056e4cf04617c595caed8ff6f",
+          "session/oracle/fast.py": "eb1bc1026ad1ab7f298d9038e56fe3ee59f53de58405c41ec83cc4ad40efa0f7",
+          "session/oracle/sweep.py": "a24f9d082e73373abdd2e4a0182ed49dd1f71a89672d7efe86c7b34cd1b9568f",
+          "oracle/group.js": "d26b576267238c1c699182082f3d909bb81f56b62d53d9ffeea42a67a779d875",
+          "vendor/scene/bytes.lsrk": "04563fab4d81429ea8d7bff6c3bbf4c5029220e98608c749c761211c26cab272",
+          "session/vendor/scene/read.lsrk": "1df17f52da1d76607e4e208a07a483c3aa2f4392b0321c312cee796e969f3e60",
+          "session/oracle/replay.lsrk": "8a4f0efd33a86f40b2a494d0d98f195e476eddf9ad2fb5fe566b5063a4af5358",
+          "session/oracle/vectors.txt": "06f6d0b579a2f13d1edb2fe1b4d6c9d145e69cf6be5a5bc8f64412111e66536d",
+          "oracle/group.lsrk": "f6d6d6613b50649320cdafee3d73923a1d2f4f64502517e6b7f058b46266622e"
+        }
+      },
+      "tests": 7,
+      "vectors": 144,
+      "command": "rustc -O --edition=2021 oracle/input_vectors.rs; laser test focused.lsrk --json; node ../oracle/group.js input all"
+    }
+  },
+  "same_answer": {
+    "command": "rustc --edition=2021 -O reference.rs -L . -l static=fields",
+    "refused": [
+      "ah_core_engine_boot",
+      "ah_handle_dispatch",
+      "ah_index_count",
+      "ah_index_get",
+      "ah_index_reset",
+      "ah_index_set",
+      "ah_label_find",
+      "ah_label_put",
+      "ah_label_reset",
+      "ah_lib_boot_with_kept_and_ibc",
+      "ah_lib_pump_loader",
+      "ah_lib_quiet_interval",
+      "ah_popped_publish",
+      "ah_popped_view",
+      "ah_retained_update",
+      "ah_session_admit",
+      "ah_session_edit",
+      "ah_session_member",
+      "ah_session_next",
+      "ah_session_route",
+      "ah_session_target"
+    ],
+    "reason": "matching result without native dispatch"
+  },
   "laser_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "sources": {
     "android/hybrid/src/core_engine.rs": "79fae4048aa1e54e95242b2974e4843c96da175a4a8ce6f6a26649c4865a9ad8",
@@ -295,7 +452,8 @@
     "reproduce": "./check.sh bench",
     "samples": [
       "oracle/bench.tsv",
-      "oracle/pump_bench.tsv"
+      "oracle/pump_bench.tsv",
+      "oracle/store_bench.tsv"
     ]
   },
   "variants": {
@@ -315,6 +473,50 @@
           "ibex_runtime_tests::session_drives_precompiled_ibex_calls_on_boot_and_events_end_to_end",
           "non_ibc_boot_and_stub_isolation_contracts_hold"
         ]
+      },
+      "added_adapter_tests": [],
+      "activity": {
+        "called": [
+          "ah_core_engine_boot",
+          "ah_index_count",
+          "ah_index_get",
+          "ah_index_reset",
+          "ah_label_find",
+          "ah_label_put",
+          "ah_label_reset",
+          "ah_lib_boot_with_kept_and_ibc",
+          "ah_lib_pump_loader",
+          "ah_popped_publish",
+          "ah_retained_update",
+          "ah_session_admit",
+          "ah_session_edit",
+          "ah_session_member",
+          "ah_session_next",
+          "ah_session_route",
+          "ah_session_target"
+        ],
+        "without_observed_call": [
+          "ibex_runtime_tests::ibex_delivery_syncs_sibling_window_auth_epoch"
+        ],
+        "per_export": {
+          "ah_core_engine_boot": 4,
+          "ah_index_count": 1,
+          "ah_index_get": 3,
+          "ah_index_reset": 3,
+          "ah_label_find": 3,
+          "ah_label_put": 1,
+          "ah_label_reset": 3,
+          "ah_lib_boot_with_kept_and_ibc": 3,
+          "ah_lib_pump_loader": 3,
+          "ah_popped_publish": 3,
+          "ah_retained_update": 3,
+          "ah_session_admit": 4,
+          "ah_session_edit": 3,
+          "ah_session_member": 3,
+          "ah_session_next": 1,
+          "ah_session_route": 4,
+          "ah_session_target": 1
+        }
       }
     },
     "plain": {
@@ -330,6 +532,40 @@
           "non_empty_ibc_and_app_source_plans_fail_closed_without_ibex_carrier_feature",
           "non_ibc_boot_and_stub_isolation_contracts_hold"
         ]
+      },
+      "added_adapter_tests": [],
+      "activity": {
+        "called": [
+          "ah_core_engine_boot",
+          "ah_index_get",
+          "ah_index_reset",
+          "ah_label_find",
+          "ah_label_reset",
+          "ah_lib_boot_with_kept_and_ibc",
+          "ah_lib_pump_loader",
+          "ah_popped_publish",
+          "ah_retained_update",
+          "ah_session_admit",
+          "ah_session_edit",
+          "ah_session_member",
+          "ah_session_route"
+        ],
+        "without_observed_call": [],
+        "per_export": {
+          "ah_core_engine_boot": 2,
+          "ah_index_get": 1,
+          "ah_index_reset": 1,
+          "ah_label_find": 1,
+          "ah_label_reset": 1,
+          "ah_lib_boot_with_kept_and_ibc": 1,
+          "ah_lib_pump_loader": 1,
+          "ah_popped_publish": 1,
+          "ah_retained_update": 1,
+          "ah_session_admit": 2,
+          "ah_session_edit": 1,
+          "ah_session_member": 1,
+          "ah_session_route": 2
+        }
       }
     },
     "no_images": {
@@ -345,15 +581,35 @@
           "shop_is_refused_by_name_without_the_image_selection"
         ],
         "config": "omit exact_canvas_images for exact_android and apps via oracle/no_images.py"
+      },
+      "added_adapter_tests": [],
+      "activity": {
+        "called": [
+          "ah_core_engine_boot"
+        ],
+        "without_observed_call": [],
+        "per_export": {
+          "ah_core_engine_boot": 1
+        }
       }
     }
   },
   "joined": {
     "groups": [
+      "lead",
       "effects",
       "text",
+      "motion",
+      "colours",
+      "media",
+      "views",
+      "navigation",
+      "dialogs",
+      "delta",
       "flight",
-      "session"
+      "session",
+      "window",
+      "jni"
     ],
     "stock_and_adapter": {
       "passed": 178,
@@ -541,8 +797,208 @@
         "window::url_tests::seeded_url_namings_that_keep_the_url_are_refused"
       ]
     },
+    "added_adapter_tests": [
+      "measure::nested::reentrant_measurement_can_publish_before_its_caller"
+    ],
+    "activity": {
+      "called": [
+        "ah_accent_change",
+        "ah_accent_reset",
+        "ah_alarm_post",
+        "ah_buffer_begin",
+        "ah_buffer_finish",
+        "ah_buffer_reserve",
+        "ah_buffer_view",
+        "ah_buffer_write",
+        "ah_call_output",
+        "ah_call_reserve",
+        "ah_clock_sample",
+        "ah_clock_verdict",
+        "ah_commit_keep",
+        "ah_commit_retire",
+        "ah_commit_view",
+        "ah_core_engine_boot",
+        "ah_cue_post",
+        "ah_cue_take",
+        "ah_event_space",
+        "ah_exchange_pending",
+        "ah_index_count",
+        "ah_index_get",
+        "ah_index_key",
+        "ah_index_reset",
+        "ah_index_set",
+        "ah_invoker_defer",
+        "ah_invoker_detach",
+        "ah_invoker_view",
+        "ah_label_find",
+        "ah_label_put",
+        "ah_label_reset",
+        "ah_lib_boot_with_kept_and_ibc",
+        "ah_lib_pump_loader",
+        "ah_lib_quiet_interval",
+        "ah_live_has",
+        "ah_live_index",
+        "ah_live_publish",
+        "ah_live_reset",
+        "ah_measure_continue",
+        "ah_measure_start",
+        "ah_message_view",
+        "ah_message_write",
+        "ah_modal_publish",
+        "ah_modal_view",
+        "ah_motion_begin",
+        "ah_motion_complete",
+        "ah_packet_read",
+        "ah_packet_retire",
+        "ah_packet_start",
+        "ah_path_live",
+        "ah_path_mark",
+        "ah_path_publish",
+        "ah_path_reset",
+        "ah_popped_publish",
+        "ah_popped_view",
+        "ah_registration_reply",
+        "ah_registration_start",
+        "ah_registration_value",
+        "ah_retained_update",
+        "ah_script_prune",
+        "ah_session_admit",
+        "ah_session_route",
+        "ah_session_target",
+        "ah_slot_change",
+        "ah_slot_find",
+        "ah_walk_append",
+        "ah_walk_next",
+        "ah_walk_view"
+      ],
+      "without_observed_call": [
+        "android_deadline_wake_source_contracts_p9_selection_and_line_caps_hold",
+        "android_dialog_source_contracts_p9_selection_and_line_caps_hold",
+        "android_field_host_source_contracts_and_line_caps_hold",
+        "android_http_settlement_redaction_and_handle_registration_contracts_hold",
+        "android_predictive_back_structural_and_p9_isolation_contracts_hold",
+        "android_scene_commit_image_pipeline_and_disk_cache_invariants_hold_1240_003",
+        "apk_contract_build_selects_android_package_admission",
+        "audio_and_video_controls_are_refused_by_core_plan_admission",
+        "build_script_uses_positional_args_for_all_optional_kotlin_sources_and_stub_omits_companion",
+        "clipboard::tests::one_acknowledgement_releases_only_its_own_mounted_write",
+        "due_timer_show_modal_blocks_fenced_and_direct_back_at_engine_dispatch",
+        "dynamic_colour_tests::every_colour_role_matches_schema_table_index_p11",
+        "dynamic_colours_tests::unpainted_inner_accent_scope_preserves_outer_platform_on_primary_and_transparent_rgb_triggers_glass",
+        "entries_delta_strips_back_guarded_bit_from_wire_order_and_marks_back_top",
+        "event_filter_drops_unrelated_packages_and_sentinels",
+        "fields::field_unit_tests::e9_reconcile_blocks_delayed_echo_supersedes_held_and_releases_on_composition_end",
+        "fields::field_unit_tests::packed_traits_round_trip_and_preserve_transparent_colour",
+        "fields::field_unit_tests::scene_json_field_trait_discriminants_match_android_mapping",
+        "fields::field_unit_tests::utf16_decoder_preserves_nul_and_astral_emoji_and_rejects_lone_surrogates",
+        "hello_plan_has_zero_custom_font_cost",
+        "http_requests_round_trip_through_their_frame_and_a_damaged_frame_is_refused",
+        "hybrid_build_script_handles_relative_out_paths_and_isolates_rustflags",
+        "ibex_runtime_tests::ibex_delivery_syncs_sibling_window_auth_epoch",
+        "incoming::mark_back_incoming_matches_scene_entry_index_and_inspector_dismiss_group",
+        "jni_measure::tests::hybrid_jni_uses_utf16_new_string_and_get_string_region_for_all_strings",
+        "jni_measure::tests::jni_measure_guard_clears_pending_exception_and_skips_array_read",
+        "jni_measure::tests::jni_wake_box_clears_pending_exception_and_scoped_env_detaches_transient_threads",
+        "kotlin_native_event_wire_ordinals_and_kind_match_scene_schema_p3_p11",
+        "kotlin_palette_role_order_and_indices_match_rust_abi_p3_p11",
+        "layout_motion::tests::layout_interrupts_from_the_displayed_box_and_snaps_when_disabled",
+        "material_tests::schema_material_and_button_style_ordinals_match_glass_host_contract",
+        "native_view_tests::seeded_native_view_tail_decoder_rejects_corrupt_frames",
+        "non_material_plan_has_plan_uses_material_false",
+        "non_video_plan_has_plan_uses_video_false_and_source_contracts_hold",
+        "plain_plan_does_not_enable_native_views",
+        "post_back_for_visit_drops_when_due_timer_pushes_new_route_before_dispatch",
+        "routes_back_top_and_popped_visits_match_exact_route_back_and_dismiss_group",
+        "seeded_apple_mode_collapses_forma_icon_while_portable_mode_preserves_it",
+        "seeded_hybrid_host_classes_reject_stale_or_damaged_products",
+        "shop_product_links_carry_the_native_tables_only_in_the_device_selection",
+        "tab_bar_tests::apple_mode_covers_authored_tablist_while_accepting_native_tab_press_and_respecting_inert",
+        "transparent_unloaded_image_does_not_paint_opaque_placeholder_in_canvas",
+        "unknown_partial_node_without_geom_is_refused_by_wire_mirror",
+        "window::tests::android_entries_delta_foldable_occlusion_and_selected_tab_predictive_back_1212_003",
+        "window::tests::stale_nav_snapshot_rejected_and_sibling_activity_receives_auth_fence_waker_1212_003",
+        "window::url_tests::seeded_url_namings_that_keep_the_url_are_refused"
+      ],
+      "per_export": {
+        "ah_accent_change": 34,
+        "ah_accent_reset": 115,
+        "ah_alarm_post": 3,
+        "ah_buffer_begin": 115,
+        "ah_buffer_finish": 115,
+        "ah_buffer_reserve": 115,
+        "ah_buffer_view": 115,
+        "ah_buffer_write": 115,
+        "ah_call_output": 3,
+        "ah_call_reserve": 3,
+        "ah_clock_sample": 78,
+        "ah_clock_verdict": 3,
+        "ah_commit_keep": 3,
+        "ah_commit_retire": 3,
+        "ah_commit_view": 3,
+        "ah_core_engine_boot": 122,
+        "ah_cue_post": 2,
+        "ah_cue_take": 1,
+        "ah_event_space": 4,
+        "ah_exchange_pending": 14,
+        "ah_index_count": 115,
+        "ah_index_get": 116,
+        "ah_index_key": 6,
+        "ah_index_reset": 121,
+        "ah_index_set": 50,
+        "ah_invoker_defer": 7,
+        "ah_invoker_detach": 7,
+        "ah_invoker_view": 115,
+        "ah_label_find": 115,
+        "ah_label_put": 84,
+        "ah_label_reset": 121,
+        "ah_lib_boot_with_kept_and_ibc": 117,
+        "ah_lib_pump_loader": 121,
+        "ah_lib_quiet_interval": 5,
+        "ah_live_has": 115,
+        "ah_live_index": 115,
+        "ah_live_publish": 115,
+        "ah_live_reset": 121,
+        "ah_measure_continue": 118,
+        "ah_measure_start": 118,
+        "ah_message_view": 12,
+        "ah_message_write": 2,
+        "ah_modal_publish": 115,
+        "ah_modal_view": 115,
+        "ah_motion_begin": 4,
+        "ah_motion_complete": 4,
+        "ah_packet_read": 13,
+        "ah_packet_retire": 13,
+        "ah_packet_start": 16,
+        "ah_path_live": 115,
+        "ah_path_mark": 115,
+        "ah_path_publish": 9,
+        "ah_path_reset": 121,
+        "ah_popped_publish": 115,
+        "ah_popped_view": 29,
+        "ah_registration_reply": 2,
+        "ah_registration_start": 2,
+        "ah_registration_value": 2,
+        "ah_retained_update": 115,
+        "ah_script_prune": 3,
+        "ah_session_admit": 123,
+        "ah_session_route": 122,
+        "ah_session_target": 67,
+        "ah_slot_change": 19,
+        "ah_slot_find": 15,
+        "ah_walk_append": 77,
+        "ah_walk_next": 77,
+        "ah_walk_view": 77
+      }
+    },
     "inputs": [
       "vendor/scene/bytes.lsrk",
+      "vendor/base/text.lsrk",
+      "delta/rgba.lsrk",
+      "lead/traits.lsrk",
+      "lead/utf16.lsrk",
+      "lead/hints.lsrk",
+      "lead/reconcile.lsrk",
+      "lead/storage/windows.lsrk",
       "shared/packets.lsrk",
       "shared/packets_api.lsrk",
       "shared/aborted.lsrk",
@@ -577,14 +1033,139 @@
       "effects/local_calls.lsrk",
       "effects/carrier.lsrk",
       "effects/turn.lsrk",
+      "effects/fragments.lsrk",
+      "shared/shaper_api.lsrk",
+      "shared/faces_api.lsrk",
+      "shared/paragraph_api.lsrk",
       "text/vendor/base/libm/integral.lsrk",
       "text/jni_measure.lsrk",
       "text/measure.lsrk",
       "text/cache.lsrk",
       "text/tier2_text.lsrk",
+      "text/boot.lsrk",
+      "shared/haptics_api.lsrk",
+      "shared/commits_api.lsrk",
+      "shared/binding_api.lsrk",
+      "shared/drive_api.lsrk",
+      "shared/rows_api.lsrk",
+      "motion/gestures.lsrk",
+      "motion/layout_motion.lsrk",
+      "motion/reorder.lsrk",
+      "motion/tail.lsrk",
+      "shared/nodes_api.lsrk",
+      "motion/membership.lsrk",
+      "motion/outputs.lsrk",
+      "shared/traversal_api.lsrk",
+      "shared/rows_api.lsrk",
+      "shared/accent_api.lsrk",
+      "colours/vendor/base/libm/single.lsrk",
+      "colours/vendor/schema/types.lsrk",
+      "colours/vendor/schema/common.lsrk",
+      "colours/vendor/schema/rom.lsrk",
+      "colours/vendor/schema/build/rows.lsrk",
+      "colours/vendor/engine/paint/linear.lsrk",
+      "colours/vendor/engine/paint/inset.lsrk",
+      "colours/material.lsrk",
+      "colours/dynamic_colours.lsrk",
+      "colours/scopes.lsrk",
+      "colours/events.lsrk",
+      "vendor/base/order.lsrk",
+      "shared/nodes_api.lsrk",
+      "media/vendor/base/libm/cube.lsrk",
+      "media/vendor/base/libm/fused.lsrk",
+      "media/vendor/base/libm/integral.lsrk",
+      "media/vendor/base/libm/power.lsrk",
+      "media/vendor/base/libm/roots.lsrk",
+      "media/vendor/base/libm/trig.lsrk",
+      "media/vendor/base/libm/remainder.lsrk",
+      "media/vendor/schema/types.lsrk",
+      "media/vendor/schema/common.lsrk",
+      "media/vendor/schema/rom.lsrk",
+      "media/vendor/schema/build/rows.lsrk",
+      "media/vendor/schema/numbers.lsrk",
+      "media/vendor/schema/symbols.lsrk",
+      "media/vendor/num/records.lsrk",
+      "media/vendor/num/utf8.lsrk",
+      "media/vendor/num/decimal.lsrk",
+      "media/vendor/num/writer.lsrk",
+      "media/vendor/num/lib.lsrk",
+      "media/vendor/num/digits.lsrk",
+      "media/vendor/num/num_text.lsrk",
+      "media/vendor/color/platform.lsrk",
+      "media/vendor/color/types.lsrk",
+      "media/vendor/color/common.lsrk",
+      "media/vendor/color/named.lsrk",
+      "media/vendor/color/syntax.lsrk",
+      "media/vendor/svg/types.lsrk",
+      "media/vendor/svg/svg_text.lsrk",
+      "media/vendor/svg/affine.lsrk",
+      "media/vendor/svg/view_box.lsrk",
+      "media/vendor/svg/trig.lsrk",
+      "media/vendor/svg/transform.lsrk",
+      "media/vendor/svg/segments.lsrk",
+      "media/vendor/svg/arc.lsrk",
+      "media/vendor/svg/path.lsrk",
+      "media/symbols.lsrk",
+      "media/tails.lsrk",
+      "media/transforms.lsrk",
+      "media/vectors.lsrk",
+      "media/publish.lsrk",
+      "views/vendor/base/order.lsrk",
+      "views/codec.lsrk",
+      "views/paths.lsrk",
+      "views/writer.lsrk",
+      "shared/nodes_api.lsrk",
+      "shared/rows_api.lsrk",
+      "shared/flags_api.lsrk",
+      "vendor/scene/types.lsrk",
+      "vendor/scene/revision.lsrk",
+      "vendor/scene/presented_stack.lsrk",
+      "vendor/scene/entry_index.lsrk",
+      "navigation/vendor/route/project.lsrk",
+      "navigation/wire.lsrk",
+      "navigation/entries.lsrk",
+      "shared/visits_api.lsrk",
+      "shared/nodes_api.lsrk",
+      "shared/rows_api.lsrk",
+      "shared/invokers_api.lsrk",
+      "shared/frame_api.lsrk",
+      "shared/modal_api.lsrk",
+      "dialogs/codec.lsrk",
+      "dialogs/commands.lsrk",
+      "dialogs/roots.lsrk",
+      "dialogs/stack.lsrk",
+      "dialogs/writer.lsrk",
+      "dialogs/turn.lsrk",
+      "shared/traversal_api.lsrk",
+      "shared/rows_api.lsrk",
+      "shared/retained_api.lsrk",
+      "shared/names_api.lsrk",
+      "shared/frame_api.lsrk",
+      "delta/frame.lsrk",
+      "delta/motion.lsrk",
+      "delta/revision.lsrk",
+      "delta/rgba.lsrk",
+      "delta/rows.lsrk",
+      "delta/tree.lsrk",
+      "delta/retained.lsrk",
+      "delta/sets.lsrk",
+      "delta/updates.lsrk",
+      "delta/project.lsrk",
       "shared/error_api.lsrk",
+      "shared/frame_api.lsrk",
+      "shared/visits_api.lsrk",
+      "shared/rows_api.lsrk",
+      "shared/invokers_api.lsrk",
+      "shared/nodes_api.lsrk",
+      "shared/faces_api.lsrk",
+      "shared/accent_api.lsrk",
+      "shared/flags.lsrk",
+      "shared/flags_api.lsrk",
       "flight/state.lsrk",
       "flight/take.lsrk",
+      "flight/copy.lsrk",
+      "flight/driver.lsrk",
+      "flight/caches.lsrk",
       "session/vendor/scene/read.lsrk",
       "session/vendor/engine/core-link/predicates.lsrk",
       "session/boot.lsrk",
@@ -594,24 +1175,448 @@
       "shared/rows_api.lsrk",
       "shared/retained_api.lsrk",
       "shared/visits.lsrk",
-      "shared/visits_api.lsrk"
+      "shared/visits_api.lsrk",
+      "shared/nodes.lsrk",
+      "shared/frame_store.lsrk",
+      "shared/names.lsrk",
+      "shared/names_api.lsrk",
+      "session/sets.lsrk",
+      "shared/handle.lsrk",
+      "shared/handle_api.lsrk",
+      "shared/nodes_api.lsrk",
+      "shared/frame_api.lsrk",
+      "shared/error_api.lsrk",
+      "shared/modal_api.lsrk",
+      "shared/accent_api.lsrk",
+      "shared/faces_api.lsrk",
+      "shared/flags.lsrk",
+      "shared/flags_api.lsrk",
+      "shared/pending_api.lsrk",
+      "shared/arm_api.lsrk",
+      "shared/clock_api.lsrk",
+      "shared/packets_api.lsrk",
+      "shared/aborted_api.lsrk",
+      "shared/invokers_api.lsrk",
+      "shared/active_api.lsrk",
+      "shared/continuations_api.lsrk",
+      "shared/scripts_api.lsrk",
+      "shared/sequences_api.lsrk",
+      "shared/exchanges_api.lsrk",
+      "shared/error_api.lsrk",
+      "window/geometry.lsrk",
+      "window/naming.lsrk",
+      "jni/dispatch.lsrk",
+      "jni/strings.lsrk"
     ],
     "lean": {
       "native": {
-        "approved": 1138,
-        "residual": 906
+        "approved": 4590,
+        "residual": 3329
       },
       "wasm32": {
-        "approved": 1138,
-        "residual": 906
+        "approved": 4590,
+        "residual": 3329
       }
+    },
+    "shared": {
+      "models": {
+        "aborted": [
+          1000000,
+          76816,
+          184304,
+          126
+        ],
+        "accent": [
+          1000000,
+          8907,
+          104390,
+          73,
+          627915
+        ],
+        "active": [
+          1000000,
+          250222,
+          249784,
+          250162
+        ],
+        "arm": [
+          1000000,
+          77015,
+          307453,
+          132305,
+          961
+        ],
+        "clock": [
+          1000000,
+          166682,
+          333334,
+          681980
+        ],
+        "continuations": [
+          1000000,
+          665850,
+          334150,
+          500960
+        ],
+        "error": [
+          1000000,
+          74872,
+          79
+        ],
+        "exchanges": [
+          1000000,
+          2848599,
+          1448083,
+          46971
+        ],
+        "faces": [
+          1000000,
+          9986,
+          49896,
+          22184,
+          245719
+        ],
+        "flags": [
+          1000000,
+          46633,
+          3779412,
+          113107
+        ],
+        "frame": [
+          1000000,
+          76619,
+          59154,
+          7,
+          52772
+        ],
+        "handle": [
+          1000000,
+          624629,
+          58663,
+          312424
+        ],
+        "invokers": [
+          1000000,
+          111729,
+          197436,
+          91
+        ],
+        "modal": [
+          1000000,
+          84334,
+          689824,
+          5
+        ],
+        "names": [
+          1000000,
+          704146,
+          7875,
+          42,
+          125019
+        ],
+        "nodes": [
+          1000000,
+          25322,
+          7875,
+          13
+        ],
+        "packets": [
+          1000000,
+          75925,
+          462029,
+          44
+        ],
+        "pending": [
+          1000000,
+          1005066,
+          2764872,
+          230218
+        ],
+        "retained": [
+          1000000,
+          214296,
+          73,
+          143430
+        ],
+        "rows": [
+          1000000,
+          99557,
+          9906,
+          109,
+          61401
+        ],
+        "scripts": [
+          1000000,
+          4006903,
+          4003331,
+          58841
+        ],
+        "sequences": [
+          1000000,
+          500280,
+          249713,
+          11139
+        ],
+        "visits": [
+          1000000,
+          3,
+          52319,
+          522814
+        ]
+      },
+      "refused": {
+        "ah_cancel_enqueue": [
+          "skip",
+          "replace"
+        ],
+        "ah_cancel_init": [
+          "skip",
+          "replace"
+        ],
+        "ah_cancel_take": [
+          "skip",
+          "replace"
+        ],
+        "ah_accent_change": [
+          "skip",
+          "replace"
+        ],
+        "ah_accent_members": [
+          "skip",
+          "replace"
+        ],
+        "ah_accent_reset": [
+          "skip",
+          "replace"
+        ],
+        "ah_slot_change": [
+          "skip",
+          "replace"
+        ],
+        "ah_slot_find": [
+          "skip",
+          "replace"
+        ],
+        "ah_alarm_post": [
+          "skip",
+          "replace"
+        ],
+        "ah_alarm_read": [
+          "skip",
+          "replace"
+        ],
+        "ah_alarm_release": [
+          "skip",
+          "replace"
+        ],
+        "ah_alarm_stage": [
+          "skip",
+          "replace"
+        ],
+        "ah_clock_sample": [
+          "skip",
+          "replace"
+        ],
+        "ah_clock_verdict": [
+          "skip",
+          "replace"
+        ],
+        "ah_local_resume": [
+          "skip",
+          "replace"
+        ],
+        "ah_message_view": [
+          "skip",
+          "replace"
+        ],
+        "ah_message_write": [
+          "skip",
+          "replace"
+        ],
+        "ah_exchange_pending": [
+          "skip",
+          "replace"
+        ],
+        "ah_exchange_size": [
+          "skip",
+          "replace"
+        ],
+        "ah_face_commit": [
+          "skip",
+          "replace"
+        ],
+        "ah_face_reset": [
+          "skip",
+          "replace"
+        ],
+        "ah_face_start": [
+          "skip",
+          "replace"
+        ],
+        "ah_path_mark": [
+          "skip",
+          "replace"
+        ],
+        "ah_path_publish": [
+          "skip",
+          "replace"
+        ],
+        "ah_buffer_begin": [
+          "skip",
+          "replace"
+        ],
+        "ah_buffer_finish": [
+          "skip",
+          "replace"
+        ],
+        "ah_buffer_reserve": [
+          "skip",
+          "replace"
+        ],
+        "ah_buffer_view": [
+          "skip",
+          "replace"
+        ],
+        "ah_buffer_write": [
+          "skip",
+          "replace"
+        ],
+        "ah_handle_dispatch": [
+          "skip",
+          "replace"
+        ],
+        "ah_invoker_defer": [
+          "skip",
+          "replace"
+        ],
+        "ah_invoker_detach": [
+          "skip",
+          "replace"
+        ],
+        "ah_invoker_view": [
+          "skip",
+          "replace"
+        ],
+        "ah_modal_publish": [
+          "skip",
+          "replace"
+        ],
+        "ah_modal_view": [
+          "skip",
+          "replace"
+        ],
+        "ah_label_find": [
+          "skip",
+          "replace"
+        ],
+        "ah_label_put": [
+          "skip",
+          "replace"
+        ],
+        "ah_label_reset": [
+          "skip",
+          "replace"
+        ],
+        "ah_live_has": [
+          "skip",
+          "replace"
+        ],
+        "ah_live_index": [
+          "skip",
+          "replace"
+        ],
+        "ah_live_publish": [
+          "skip",
+          "replace"
+        ],
+        "ah_live_reset": [
+          "skip",
+          "replace"
+        ],
+        "ah_packet_read": [
+          "skip",
+          "replace"
+        ],
+        "ah_packet_reset": [
+          "skip",
+          "replace"
+        ],
+        "ah_packet_retire": [
+          "skip",
+          "replace"
+        ],
+        "ah_packet_start": [
+          "skip",
+          "replace"
+        ],
+        "ah_call_output": [
+          "skip",
+          "replace"
+        ],
+        "ah_call_reserve": [
+          "skip",
+          "replace"
+        ],
+        "ah_retained_update": [
+          "skip",
+          "replace"
+        ],
+        "ah_index_count": [
+          "skip",
+          "replace"
+        ],
+        "ah_index_get": [
+          "skip",
+          "replace"
+        ],
+        "ah_index_key": [
+          "skip",
+          "replace"
+        ],
+        "ah_index_reset": [
+          "skip",
+          "replace"
+        ],
+        "ah_index_set": [
+          "skip",
+          "replace"
+        ],
+        "ah_script_prune": [
+          "skip",
+          "replace"
+        ],
+        "ah_sample_next": [
+          "skip",
+          "replace"
+        ],
+        "ah_popped_publish": [
+          "skip",
+          "replace"
+        ],
+        "ah_popped_view": [
+          "skip",
+          "replace"
+        ]
+      },
+      "gaps": [],
+      "command": "rustc -O --edition=2021 shared_models.rs -L . -l static=fields"
     },
     "tier2": {
       "groups": [
+        "lead",
         "effects",
         "text",
+        "motion",
+        "colours",
+        "media",
+        "views",
+        "navigation",
+        "dialogs",
+        "delta",
         "flight",
-        "session"
+        "session",
+        "window",
+        "jni"
       ],
       "stock_and_adapter": {
         "passed": 30,
@@ -651,6 +1656,126 @@
           "shop_product_links_carry_the_native_tables_only_in_the_device_selection"
         ],
         "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs --cfg exact_tier2_text"
+      },
+      "added_adapter_tests": [],
+      "activity": {
+        "called": [
+          "ah_accent_change",
+          "ah_accent_reset",
+          "ah_buffer_begin",
+          "ah_buffer_finish",
+          "ah_buffer_reserve",
+          "ah_buffer_view",
+          "ah_buffer_write",
+          "ah_clock_sample",
+          "ah_core_engine_boot",
+          "ah_exchange_pending",
+          "ah_face_commit",
+          "ah_face_reset",
+          "ah_face_start",
+          "ah_index_count",
+          "ah_index_get",
+          "ah_index_reset",
+          "ah_index_set",
+          "ah_invoker_view",
+          "ah_label_find",
+          "ah_label_put",
+          "ah_label_reset",
+          "ah_lib_boot_with_kept_and_ibc",
+          "ah_lib_pump_loader",
+          "ah_lib_quiet_interval",
+          "ah_live_has",
+          "ah_live_index",
+          "ah_live_publish",
+          "ah_live_reset",
+          "ah_measure_continue",
+          "ah_measure_start",
+          "ah_message_view",
+          "ah_modal_publish",
+          "ah_modal_view",
+          "ah_packet_read",
+          "ah_packet_retire",
+          "ah_packet_start",
+          "ah_path_live",
+          "ah_path_mark",
+          "ah_path_reset",
+          "ah_popped_publish",
+          "ah_popped_view",
+          "ah_retained_update",
+          "ah_session_admit",
+          "ah_session_route",
+          "ah_session_target",
+          "ah_slot_change",
+          "ah_slot_find",
+          "ah_tier_reply",
+          "ah_tier_request",
+          "ah_walk_append",
+          "ah_walk_next",
+          "ah_walk_view"
+        ],
+        "without_observed_call": [
+          "android_scene_commit_image_pipeline_and_disk_cache_invariants_hold_1240_003",
+          "apk_contract_build_selects_android_package_admission",
+          "http_requests_round_trip_through_their_frame_and_a_damaged_frame_is_refused",
+          "hybrid_build_script_handles_relative_out_paths_and_isolates_rustflags",
+          "ibex_runtime_tests::ibex_delivery_syncs_sibling_window_auth_epoch",
+          "seeded_hybrid_host_classes_reject_stale_or_damaged_products",
+          "shop_product_links_carry_the_native_tables_only_in_the_device_selection"
+        ],
+        "per_export": {
+          "ah_accent_change": 9,
+          "ah_accent_reset": 19,
+          "ah_buffer_begin": 19,
+          "ah_buffer_finish": 19,
+          "ah_buffer_reserve": 19,
+          "ah_buffer_view": 19,
+          "ah_buffer_write": 19,
+          "ah_clock_sample": 19,
+          "ah_core_engine_boot": 23,
+          "ah_exchange_pending": 13,
+          "ah_face_commit": 19,
+          "ah_face_reset": 22,
+          "ah_face_start": 19,
+          "ah_index_count": 19,
+          "ah_index_get": 19,
+          "ah_index_reset": 22,
+          "ah_index_set": 15,
+          "ah_invoker_view": 19,
+          "ah_label_find": 19,
+          "ah_label_put": 14,
+          "ah_label_reset": 22,
+          "ah_lib_boot_with_kept_and_ibc": 21,
+          "ah_lib_pump_loader": 22,
+          "ah_lib_quiet_interval": 4,
+          "ah_live_has": 19,
+          "ah_live_index": 19,
+          "ah_live_publish": 19,
+          "ah_live_reset": 22,
+          "ah_measure_continue": 21,
+          "ah_measure_start": 21,
+          "ah_message_view": 10,
+          "ah_modal_publish": 19,
+          "ah_modal_view": 19,
+          "ah_packet_read": 12,
+          "ah_packet_retire": 12,
+          "ah_packet_start": 14,
+          "ah_path_live": 19,
+          "ah_path_mark": 19,
+          "ah_path_reset": 22,
+          "ah_popped_publish": 19,
+          "ah_popped_view": 10,
+          "ah_retained_update": 19,
+          "ah_session_admit": 23,
+          "ah_session_route": 23,
+          "ah_session_target": 14,
+          "ah_slot_change": 14,
+          "ah_slot_find": 11,
+          "ah_tier_reply": 1,
+          "ah_tier_request": 19,
+          "ah_walk_append": 16,
+          "ah_walk_next": 16,
+          "ah_walk_view": 16
+        }
       }
     }
   },

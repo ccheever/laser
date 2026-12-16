@@ -1,0 +1,18 @@
+@export_abi
+pub fn test_ah_quiet_casts() -> bool:
+	facets fuel
+	let v=AH_SET_VECTORS
+	for j in 0..<v.len/24:
+		let i=24*j
+		if ah_lib_quiet_interval(lo:scene_wide(b:v,i:),hi:scene_wide(b:v,i:i+8))!=scene_wide(b:v,i:i+16): return false
+	return v.len!=0 and v.len%24==0
+
+@export_abi
+pub fn test_ah_native_receivers_require_both_flags() -> bool:
+	var inputs: FixedArray[u64,5]=fixed_new()
+	for i in 0..<4:
+		inputs[2]=as_u64(i&1)
+		inputs[3]=as_u64(i>>1)
+		let installed=ah_session_route(op:10,x:inputs.as_slice())
+		if ((installed&32)!=0)!=(i==3): return false
+	return true

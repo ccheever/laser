@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+session/sets.lsrk	11	1	op==0	false	refused	1	if op==0:
+session/sets.lsrk	17	1	==	!=	refused	1	if op==2:
+session/sets.lsrk	17	1	op==2	true	refused	1	if op==2:
+session/sets.lsrk	18	1	pos==0	true	refused	1	if pos==0: return 0
+session/sets.lsrk	19	1	<	<=	refused	0	for j in pos..<n: bank[j]=bank[j+1]
+session/sets.lsrk	22	1	pos!=0	true	refused	1	if pos!=0: return 0
+session/sets.lsrk	23	1	n==0xfffffffe	true	refused	1	if n==0xfffffffe: return 0xffffffffffffffff
+session/sets.lsrk	23	1	==	!=	refused	1	if n==0xfffffffe: return 0xffffffffffffffff
+session/sets.lsrk	24	1	n+1==bank.len	true	refused	1	if n+1==bank.len: return as_u64(n+2)<<32
+session/sets.lsrk	24	1	==	!=	refused	1	if n+1==bank.len: return as_u64(n+2)<<32
+session/sets.lsrk	24	1	n+1==bank.len	false	refused	1	if n+1==bank.len: return as_u64(n+2)<<32
+session/sets.lsrk	26	1	and	or	refused	0	while j!=0 and bank[j]>id:
+session/sets.lsrk	26	1	!=	==	refused	0	while j!=0 and bank[j]>id:
+session/sets.lsrk	36	1	>=	>	refused	1	if bank.len==0 or bank[0]>=bank.len: return false
+session/sets.lsrk	36	1	false	true	refused	1	if bank.len==0 or bank[0]>=bank.len: return false
+session/sets.lsrk	36	1	bank.len==0 or bank[0]>=bank.len	true	refused	0	if bank.len==0 or bank[0]>=bank.len: return false
+session/sets.lsrk	36	1	or	and	refused	0	if bank.len==0 or bank[0]>=bank.len: return false
+session/sets.lsrk	37	1	empty	false	refused	1	if empty: return bank[0]==0
+session/sets.lsrk	37	1	==	!=	refused	0	if empty: return bank[0]==0
+session/sets.lsrk	46	1	left.len==0 or right.len==0 or cursor.len<2	false	refused	0	if left.len==0 or right.len==0 or cursor.len<2: return 0xfffffffffffffffe
+session/sets.lsrk	46	1	left.len==0 or right.len==0 or cursor.len<2	true	refused	1	if left.len==0 or right.len==0 or cursor.len<2: return 0xfffffffffffffffe
+session/sets.lsrk	46	1	==	!=	refused	1	if left.len==0 or right.len==0 or cursor.len<2: return 0xfffffffffffffffe
+session/sets.lsrk	46	1	or	and	refused	1	if left.len==0 or right.len==0 or cursor.len<2: return 0xfffffffffffffffe
+session/sets.lsrk	51	1	>=	>	refused	1	if n>=left.len or m>=right.len or i>n or j>m: return 0xfffffffffffffffe
+session/sets.lsrk	51	1	or	and	refused	1	if n>=left.len or m>=right.len or i>n or j>m: return 0xfffffffffffffffe
+session/sets.lsrk	51	1	>	>=	refused	1	if n>=left.len or m>=right.len or i>n or j>m: return 0xfffffffffffffffe
+session/sets.lsrk	52	1	or	and	refused	1	while i<n or j<m:
+session/sets.lsrk	52	1	<	<=	refused	0	while i<n or j<m:
+session/sets.lsrk	52	1	<	<=	refused	1	while i<n or j<m:
+session/sets.lsrk	53	1	j==m or (i<n and left[i+1]<right[j+1])	false	refused	1	if j==m or (i<n and left[i+1]<right[j+1]):
+session/sets.lsrk	53	1	<	<=	refused	1	if j==m or (i<n and left[i+1]<right[j+1]):
+session/sets.lsrk	53	1	==	!=	refused	1	if j==m or (i<n and left[i+1]<right[j+1]):
+session/sets.lsrk	53	1	j==m or (i<n and left[i+1]<right[j+1])	true	refused	0	if j==m or (i<n and left[i+1]<right[j+1]):
+session/sets.lsrk	53	1	or	and	refused	0	if j==m or (i<n and left[i+1]<right[j+1]):
+session/sets.lsrk	53	1	and	or	refused	1	if j==m or (i<n and left[i+1]<right[j+1]):
+session/sets.lsrk	56	1	==	!=	refused	1	if i==n or right[j+1]<left[i+1]:
+session/sets.lsrk	56	1	i==n or right[j+1]<left[i+1]	false	refused	1	if i==n or right[j+1]<left[i+1]:
+session/sets.lsrk	56	1	<	<=	refused	1	if i==n or right[j+1]<left[i+1]:
+session/sets.lsrk	63	1	not	(removed)	refused	1	if not difference: return as_u64(left[i])
+session/sets.lsrk	63	1	not difference	true	refused	0	if not difference: return as_u64(left[i])

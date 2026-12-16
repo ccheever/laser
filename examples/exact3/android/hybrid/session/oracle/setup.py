@@ -148,6 +148,23 @@ def engine(s,capture):
             s=s[:s.rindex("\n\n",0,at)]+s[s.index("\n}",at)+2:]
     return s
 
+def handles(path):
+    s=path.read_text()
+    for predicate,args,count in [
+        (" == 0 || flight_seq <= 0 || revision < 0 || generation < 0",
+         "1,flight_seq as u64,revision as u64,generation as u64",2),
+        (" == 0 || wire_kind < 0","2,wire_kind as u64,0,0",1),
+        (" == 0 || token == 0","3,token as u64,0,0",1),
+        (" == 0 || out_arr.is_null()","3,out_arr as u64,0,0",1),
+        (" == 0 || name.is_null() || json.is_null()","4,name as u64,json as u64,0",1),
+        (" == 0","0,0,0,0",28),(" != 0","0,0,0,0",1)]:
+        old="if handle"+predicate+" {"
+        assert s.count(old)==count,old
+        prefix="if " if "!=" in predicate else "if !"
+        s=s.replace(old,prefix+"crate::session_loan::dispatch(handle,"+args+") {")
+    path.write_text(s)
+
+
 def patch(pkg,oracle,capture):
     lib=pkg/"src/lib.rs"
     core=pkg/"src/core_engine.rs"
@@ -158,6 +175,7 @@ def patch(pkg,oracle,capture):
             "{let result=(lo as f32,hi as f32);session_loan::quiet((lo,hi),result);result}"))
     else:
         import runpy
+        handles(pkg/"src/jni.rs")
         s=runpy.run_path(str(oracle/"banks.py"))["install"](pkg,oracle,s)
         s=swap(s,"finish_boot",(oracle/"adapter/open.rs").read_text())
         s=swap(s,"quiet_interval",lambda b:b.replace("(lo as f32, hi as f32)",
@@ -215,7 +233,11 @@ def install_library(s):
 
 def install(pkg,oracle):
     patch(pkg,oracle,False)
-    return {
+    entries=dict(ENTRIES)
+    entries.update({name:(value,"exact_android","ah_session_storage_probe") for name,value in STORAGE.items()})
+    return entries
+
+ENTRIES = {
         "ah_core_engine_boot":("1","session","boots_preloads_delivers"),
         "ah_lib_boot_with_kept_and_ibc":("0","session","boots_preloads_delivers"),
         "ah_lib_quiet_interval":("0","session","boots_preloads_delivers"),
@@ -241,7 +263,7 @@ CHANGES=[
     ("x[1]&127", "x[1]&111"),
     ('packages.eq_at(start,b"local/")','packages.eq_at(start,b"Local/")'),
     ("if previous==4: return 5", "if previous==4: return 6"),
-    ("f64_from_bits(hi)", "f64_from_bits(lo)"),
+    ("ah_se_quiet_bits(raw:hi)", "ah_se_quiet_bits(raw:lo)"),
     ("AH_LIB_FLAG_AX_LIVE_OFF: u32=402653184","AH_LIB_FLAG_AX_LIVE_OFF: u32=0"),
     ("reply.count!=0 or reply.handle!=0","reply.count!=0 and reply.handle!=0"),
     ("done<AH_SE_ROUNDS:", "done<15:"),
@@ -284,3 +306,23 @@ def scripted(pkg,oracle):
     subprocess.run(["rustc","--edition=2021","-O","pump.rs"],cwd=work,check=True)
     subprocess.run([work/"pump"],cwd=work,check=True,
                    env=dict(os.environ,AH_TRACE=str(work/"trace.txt")))
+
+# Compare every generated entry used in the installed session to a
+# wrong-answer control. The operation-specific guards are additional.
+STORAGE = {
+    "ah_handle_dispatch":"false",
+    "ah_index_count":"0", "ah_index_get":"u64::MAX",
+    "ah_index_set":"0", "ah_popped_view":"0", "ah_popped_publish":"0",
+    "ah_session_edit":"0", "ah_session_member":"false", "ah_session_next":"u64::MAX",
+    "ah_label_put":"1", "ah_label_find":"u64::MAX", "ah_label_reset":"false",
+}
+
+def extra(pkg,oracle):
+    # This hook runs only in the standalone negative-control build.
+    prod="\n".join((pkg/"src"/name).read_text() for name in
+                    ["ah_banks.rs","lib.rs","core_engine.rs"])
+    actual=set(re.findall(r"\b(?:k|ah_k)::(ah_\w+)\s*\(",prod))
+    expected=set(ENTRIES)|set(STORAGE)
+    assert actual==expected, (actual-expected,expected-actual)
+    with (pkg/"src/ah_banks.rs").open("a") as out:
+        out.write("\n#[cfg(test)] mod control {\n"+(oracle/"storage_probe.rs").read_text()+"\n}\n")
