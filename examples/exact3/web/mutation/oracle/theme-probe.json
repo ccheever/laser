@@ -1,0 +1,15 @@
+{
+  "command": "cargo test --offline --locked --no-run --message-format=json -p exact-static-web --test mode_pins",
+  "test": "window::window_mode_names_tokens_with_incompatible_shapes",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "observe": {
+    "no stale hit, passed": 94,
+    "stale hit, window.rs:409 expected nonzero exit": 5,
+    "stale hit, mode_pins.rs:43 compatible shape refused": 1
+  },
+  "refresh": {
+    "no stale hit, passed": 96,
+    "stale hit, passed": 4
+  }
+}

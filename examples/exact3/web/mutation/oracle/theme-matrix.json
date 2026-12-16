@@ -1,0 +1,97 @@
+{
+  "command": "cargo test --offline --locked --no-run --message-format=json -p exact-static-web --test mechanism_matrix",
+  "test": "every_mechanism_and_pair_publishes",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "observe": [
+    {
+      "exit": 0,
+      "counts": [
+        73,
+        2628,
+        2694,
+        2701,
+        6486
+      ],
+      "changed": [],
+      "failures": []
+    },
+    {
+      "exit": 101,
+      "counts": [
+        73,
+        2628,
+        2693,
+        2701,
+        6484
+      ],
+      "changed": [
+        "changed theme for slot 0, first name \"matrix.mode\"",
+        "changed theme for slot 0, first name \"matrix.mode\"",
+        "changed theme for slot 0, first name \"matrix.mode\"",
+        "changed theme for slot 0, first name \"matrix.mode\"",
+        "changed theme for slot 0, first name \"matrix.mode\"",
+        "changed theme for slot 0, first name \"matrix.mode\"",
+        "changed theme for slot 0, first name \"matrix.mode\"",
+        "changed theme for slot 0, first name \"matrix.mode\"",
+        "changed theme for slot 0, first name \"matrix.mode\"",
+        "changed theme for slot 0, first name \"matrix.mode\""
+      ],
+      "failures": [
+        "native-checkbox+design-mode"
+      ]
+    },
+    {
+      "exit": 0,
+      "counts": [
+        73,
+        2628,
+        2694,
+        2701,
+        6486
+      ],
+      "changed": [],
+      "failures": []
+    }
+  ],
+  "refresh": [
+    {
+      "exit": 0,
+      "counts": [
+        73,
+        2628,
+        2694,
+        2701,
+        6486
+      ],
+      "changed": [],
+      "failures": []
+    },
+    {
+      "exit": 0,
+      "counts": [
+        73,
+        2628,
+        2694,
+        2701,
+        6486
+      ],
+      "changed": [
+        "changed theme for slot 0, first name \"matrix.ink\""
+      ],
+      "failures": []
+    },
+    {
+      "exit": 0,
+      "counts": [
+        73,
+        2628,
+        2694,
+        2701,
+        6486
+      ],
+      "changed": [],
+      "failures": []
+    }
+  ]
+}

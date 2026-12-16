@@ -232,3 +232,50 @@ capacity for each short string. Reusing draft storage and avoiding the
 full descriptor scan are candidates for later profiling. Neither an
 integrated latency comparison nor a parity claim follows from this
 microbenchmark. Failed publication runs cannot support adoption.
+
+## Audit rerun and theme cache
+
+The full stock build now runs every target. Its 47 failures and the
+linked build's 47 have 46 names in common. The linked-only failure
+accepted incompatible window shadows at window.rs:409. The stock-only
+mechanism matrix rejected numeric-derive+design-mode with a BadColor
+error. Both builds passed the browser fixture parser check. The
+dependent's six failures matched. These are raw assertion failures.
+
+In 100 alternating attempts on each original mode_pins binary, both
+failure directions occurred on both sides. The linked build accepted
+incompatible shapes 16 times and rejected compatible shapes seven
+times. Stock did each once. See oracle/audit-repeats.json. Timing and
+allocation differences can change how often addresses are reused.
+The rate difference remains a reason to keep Rust in place.
+
+In plan/kernel-helpers/src/bridge.rs, plan_at identifies a plan by
+the address and length of its theme array and the identity of its
+string pool. The latter is a buffer address in plan/src/pool.rs.
+theme_table_at uses this key and a tuple ordinal to return a cached
+style table. The two tests build successive plans on the same thread.
+
+Two separate diagnostics use a Rust-only scratch copy. Neither changes
+the original tests. From the same environment with TMPDIR pointing at
+scratch, run `python3 -B oracle/theme_probe.py` or
+`python3 -B oracle/theme_matrix.py`. The observer remembers a digest
+of the input when populating a slot. It logs a cache hit if the input
+changed while the key stayed equal. The second arm discards that
+stale slot and falls through to the original builder. The digest is
+diagnostic only. A permanent fix needs a generation boundary or an
+exact key that cannot refer to a later plan.
+
+* Window probe, oracle/theme-probe.json. In 100 observations all six
+  failures logged a stale hit. None of the 94 passes did. The refresh
+  arm passed 100 times, including four runs that refreshed a hit.
+* Matrix probe, oracle/theme-matrix.json. One of three observations
+  failed on native-checkbox+design-mode with BadColor and stale hits
+  for matrix.mode. The exact pair differed from the full stock run.
+  Both other runs passed. All three refresh trials passed, one after
+  refreshing a stale matrix.ink entry. The count arrays give mechanisms,
+  pairs, accepted cases, total cases and generated documents.
+
+These trials establish a failure mechanism in Rust without K linked.
+They cannot identify every cause in the original binaries. The
+comparison retains each original failure. No refresh is enabled in the
+production bridge, the control tree or the default check.
