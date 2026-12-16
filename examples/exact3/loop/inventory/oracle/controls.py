@@ -1,9 +1,48 @@
-"""Generate faults after binding discovery, including each step operation."""
+"""Required ABI calls are an independent contract, including step operations."""
 import re
 
-def instrument(bindings, callers):
-    labels=[]
-    for entry in sorted(set(re.findall(r'lo_inventory_\w+',callers))):
+LIBRARY = (
+    'lo_inventory_batch_argv', 'lo_inventory_blob', 'lo_inventory_capture',
+    'lo_inventory_content', 'lo_inventory_digest', 'lo_inventory_directories',
+    'lo_inventory_find_input', 'lo_inventory_format_error', 'lo_inventory_graph',
+    'lo_inventory_input', 'lo_inventory_insert_input', 'lo_inventory_listing',
+    'lo_inventory_pending', 'lo_inventory_project', 'lo_inventory_report',
+    'lo_inventory_selection', 'lo_inventory_stat', 'lo_inventory_step_1',
+    'lo_inventory_step_2', 'lo_inventory_step_4', 'lo_inventory_step_6',
+    'lo_inventory_store', 'lo_inventory_tally', 'lo_inventory_tracked',
+    'lo_inventory_under', 'lo_inventory_validate',
+)
+BUILD = ('lo_inventory_step_5',)
+STEP = 'lo_inventory_step'
+SELECTION = ('lo_inventory_selection',)
+
+def require_calls(callers, required):
+    calls=set(re.findall(r'\b(lo_inventory_\w+)\s*\(',callers))
+    if STEP in calls:
+        calls.remove(STEP)
+        calls.update(STEP+'_'+op for op in re.findall(
+            r'\blo_inventory_step\s*\(\s*\w+\s*,\s*(\d+)\s*,',callers))
+    missing=set(required)-calls
+    unexpected=calls-set(required)
+    if missing or unexpected:
+        raise AssertionError(f'K calls missing {sorted(missing)}, unexpected {sorted(unexpected)}')
+
+def selection_regression(tree):
+    from pathlib import Path
+    require_calls(Path('oracle/adapter/selection.rs').read_text(),SELECTION)
+    # The auditor's replacement must fail even before compiling Rust.
+    stock=(tree/'loop/src/work/selection_tests.rs').read_text()
+    try:
+        require_calls(stock,SELECTION)
+    except AssertionError as error:
+        assert "missing ['lo_inventory_selection']" in str(error),error
+        return SELECTION[0]
+    raise AssertionError('stock selection adapter accepted')
+
+def instrument(bindings, callers, required=LIBRARY):
+    require_calls(callers,required)
+    ops=[label[len(STEP)+1:] for label in required if label.startswith(STEP+'_')]
+    for entry in sorted({STEP if label.startswith(STEP+'_') else label for label in required}):
         match=re.search(r'pub fn '+entry+r'\([^\n]*?\) -> Result<(\w+), LaserError> \{(.*?)\n\}',bindings,re.S)
         assert match,entry
         result,body=match.groups()
@@ -15,12 +54,8 @@ def instrument(bindings, callers):
         }.get(entry.removeprefix('lo_inventory_'),'0')
         gate=f'let label="{entry}";'
         if entry=='lo_inventory_step':
-            ops=sorted(set(re.findall(r'lo_inventory_step\(\s*\w+,\s*(\d+),',callers)))
             assert ops
             gate='let label=match operation {'+''.join(f'{op}=>"{entry}_{op}",' for op in ops)+'_=>unreachable!()};'
-            labels.extend(entry+'_'+op for op in ops)
-        else:
-            labels.append(entry)
         bypass='\n    '+gate+'''
     if std::env::var_os("LO_TRACE").is_some() { eprintln!("visit={label}"); }
     if std::env::var("LO_BYPASS").as_deref()==Ok(label) { panic!("disabled {label}"); }
@@ -33,13 +68,16 @@ def instrument(bindings, callers):
     Ok(out_ret)'''
         assert body.count('Ok(out_ret)')==1
         bindings=bindings[:match.start(2)]+bypass+body.replace('Ok(out_ret)',poison)+bindings[match.end(2):]
-    return bindings,labels
+    return bindings
 
 def controls(run,cmd,cwd,entries,contract=True):
+    refused=[]
     for entry in entries:
         for variable,marker in [('LO_BYPASS','disabled '),('LO_SPOIL','changed ')]:
             output=run(cmd,cwd,True,**{variable:entry})
             assert marker+entry in output and (not contract or '1 failed' in output), (entry,output[-800:])
+        refused.append(entry)
+    return refused
 
 def stock_api(src):
     """Compile the pinned Rust API beside the overlay only in the contract test."""

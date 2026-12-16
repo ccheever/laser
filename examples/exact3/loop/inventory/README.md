@@ -28,12 +28,13 @@ Run `bash check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and RUST_TREE as in PORTING.md. Use a disposable build
 target. The driver creates stock and adapted workspaces, prepares an
 indexed copy for the ignored case and runs the selected original tests.
+Run `bash check.sh build` for the two K libraries without RUST_TREE.
 Run `bash check.sh bench` for six raw Cargo input classification pairs.
 The inventory check does not change pinned sources or shared declarations.
 The K build uses order, the frozen types and vendored snapshot 007.
 The process visitor can use the projection described in NOTES.md.
 
-The harness occupies 2,469 lines including check.sh and the top-level
+The harness occupies 2,526 lines including check.sh and the top-level
 oracle Rust, Python, JS and K sources. The Rust adapter fragments in
 oracle/adapter occupy another 992 lines. Neither count includes generated
 bindings, data or production K. Rust supplies consumer-specific serde
@@ -43,8 +44,10 @@ inputs and the shared atomic cells. See research.md for capacity and
 compatibility limits. No rung 3 claim is made.
 
 The disposable test overlay compiles copies of the Rust methods under
-a test-only stock module. The control driver traces the public cases
-reaching each binding. It tests a skipped call, an altered result and
+a test-only stock module. The fixed lists in oracle/controls.py require each
+binding and every step operation used by the adapter. The driver traces
+the public cases reaching each required binding. It tests a skipped call,
+an altered result and
 substitution of the stock cases that reach that binding. Only this last
 route should keep passing with the altered K result enabled. See the
 rust_substitutions field in evidence.json for the exact mapping.
