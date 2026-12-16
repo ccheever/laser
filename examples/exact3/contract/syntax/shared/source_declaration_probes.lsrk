@@ -1,0 +1,776 @@
+fn cs_probe_write_map(names: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var hash: u32=0
+  let ns=right.at(names)
+  let tables=as_u32(payload[ns.start+5])
+  if tables!=4294967295:
+    let table=right.at(tables)
+    let list=as_u32(payload[table.start+1])
+    for i in spans[2*list]..<spans[2*list+1]:
+      let pair=right.at(items[i])
+      let write=right.at(as_u32(payload[pair.start+1]))
+      let key=right.at(as_u32(payload[pair.start]))
+      for j in 0..<4:
+        hash=hash*%257+%as_u32(payload[key.start+j])
+      for j in 0..<3:
+        let site=right.at(as_u32(payload[write.start+2*j]))
+        for k in 0..<4:
+          hash=hash*%257+%as_u32(payload[site.start+k])
+      let name=as_u32(payload[write.start+1])
+      for j in spans[2*name]..<spans[2*name+1]:
+        hash=hash*%257+%as_u32(bytes[j])
+      hash=hash*%257+%as_u32(payload[write.start+3])
+      let status=as_u32(payload[write.start+5])
+      if status!=4294967295:
+        let result=right.at(status)
+        let at=right.at(as_u32(payload[result.start+1]))
+        hash=hash*%257+%as_u32(payload[at.start+1])
+        let label=as_u32(payload[result.start])
+        for j in spans[2*label]..<spans[2*label+1]:
+          hash=hash*%257+%as_u32(bytes[j])
+  return hash
+
+// Push children in reverse to visit commands in authored arm order.
+fn cs_probe_stmts(list: u32, spans, items: Slice[u32], edit stack: Arena[u32], edit top: u32) -> bool:
+  var end=spans[2*list+1]
+  while end>spans[2*list]:
+    end-=1
+    if top==stack.len:
+      if not stack.push(items[end]): return false
+    else:
+      stack[top]=items[end]
+    top+=1
+  return true
+
+fn cs_probe_commands(hash, body: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var stack: Arena[u32]=arena_new(0)
+  var top: u32=0
+  var h=hash
+  if not cs_probe_stmts(list: body, spans:, items:, edit stack:, edit top:): return 4294967295
+  while top>0:
+    top-=1
+    let stmt=right.at(stack.at(top))
+    if stmt.tag==2:
+      let name=as_u32(payload[stmt.start])
+      let args=as_u32(payload[stmt.start+1])
+      h=cs_probe_word(hash: h, id: name, spans:, bytes:)
+      h=h*%257+%(spans[2*args+1]-spans[2*args])
+    else if stmt.tag==7 or stmt.tag==8:
+      var first=as_u32(payload[stmt.start+1])
+      if stmt.tag==8:
+        let pair=right.at(first)
+        first=as_u32(payload[pair.start+1])
+      let second=as_u32(payload[stmt.start+2])
+      if not cs_probe_stmts(list: second, spans:, items:, edit stack:, edit top:): return 4294967295
+      if not cs_probe_stmts(list: first, spans:, items:, edit stack:, edit top:): return 4294967295
+    else if stmt.tag==9:
+      let arms=as_u32(payload[stmt.start+2])
+      var end=spans[2*arms+1]
+      while end>spans[2*arms]:
+        end-=1
+        let arm=right.at(items[end])
+        let list=as_u32(payload[arm.start+1])
+        if not cs_probe_stmts(list:, spans:, items:, edit stack:, edit top:): return 4294967295
+  return h
+
+fn cs_probe_writes(b: CsAstLease, names: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var hash=cs_probe_write_map(names:, edit right:, payload:, spans:, items:, bytes:)
+  let comps=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 26))
+  for i in spans[2*comps]..<spans[2*comps+1]:
+    let c=right.at(items[i])
+    let actions=as_u32(payload[c.start+10])
+    for j in spans[2*actions]..<spans[2*actions+1]:
+      let action=right.at(items[j])
+      let body=as_u32(payload[action.start+3])
+      hash=cs_probe_commands(hash:, body:, edit right:, payload:, spans:, items:, bytes:)
+  return hash
+
+fn test_cs_read_nested_write() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component A:\n  action go:\n    if ok:\n      write notes.remove(1)\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=0 or s[15]!=2630657094: return false
+  let arms=b"component A:\n  action go:\n    match x:\n      some(v):\n        write notes.put(v)\n      none:\n        write notes.remove(1)\n"
+  let short=cs_probe_small(src: arms, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice().take_mut(2048))
+  if short!=2: return false
+  let second=cs_probe_small(src: arms, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return second==0 and s[15]==2416518774
+
+fn test_cs_read_collection_write() -> bool:
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component A:\n  action go:\n    write notes.remove(1)\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=0 or s[15]!=2295209015: return false
+  let bad=b"component A:\n  action go:\n    write notes.wrong(1)\n"
+  if cs_probe_small(src: bad, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=1: return false
+  return s[0]==3 and s[1]==17 and sink.as_slice().eq_at(0,b"syntax-collection-operation")
+
+fn cs_probe_word(hash, id: u32, spans: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=hash
+  for i in spans[2*id]..<spans[2*id+1]:
+    h=h*%257+%as_u32(bytes[i])
+  return h
+
+fn cs_probe_collection(hash, id: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  let decl=right.at(id)
+  var h=hash
+  for i in 0..<7:
+    if i!=0 and i!=1 and i!=3 and i!=6: continue
+    h=cs_probe_word(hash: h, id: as_u32(payload[decl.start+i]), spans:, bytes:)
+  h=h*%257+%as_u32(payload[decl.start+7])
+  h=h*%257+%as_u32(payload[decl.start+8])
+  h=h*%257
+  if payload[decl.start+13]!=4294967295: h=h+%1
+  let paths=as_u32(payload[decl.start+15])
+  h=h*%257+%(spans[2*paths+1]-spans[2*paths])
+  let second=as_u32(payload[decl.start+5])
+  if second!=4294967295:
+    let pair=right.at(second)
+    h=cs_probe_word(hash: h, id: as_u32(payload[pair.start]), spans:, bytes:)
+  let source=as_u32(payload[decl.start+12])
+  if source!=4294967295:
+    let served=right.at(source)
+    h=cs_probe_word(hash: h, id: as_u32(payload[served.start]), spans:, bytes:)
+    let args=as_u32(payload[served.start+2])
+    h=h*%257+%(spans[2*args+1]-spans[2*args])
+  for i in spans[2*paths]..<spans[2*paths+1]:
+    let path=right.at(items[i])
+    h=cs_probe_word(hash: h, id: as_u32(payload[path.start]), spans:, bytes:)
+    h=cs_probe_word(hash: h, id: as_u32(payload[path.start+2]), spans:, bytes:)
+  return h
+
+fn cs_probe_key_field(hash, id: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans: Slice[u32], bytes: Slice[u8]) -> u32:
+  let member=right.at(id)
+  if member.tag!=8: return hash
+  let h=cs_probe_word(hash:, id: as_u32(payload[member.start+1]), spans:, bytes:)
+  let at=right.at(as_u32(payload[member.start+2]))
+  return h*%257+%as_u32(payload[at.start+1])
+
+fn cs_probe_collections(b: CsAstLease, names: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var hash: u32=0
+  let ns=right.at(names)
+  let tables=as_u32(payload[ns.start+5])
+  if tables!=4294967295:
+    let table=right.at(tables)
+    let list=as_u32(payload[table.start])
+    for i in spans[2*list]..<spans[2*list+1]:
+      hash=cs_probe_collection(hash:, id: items[i], edit right:, payload:, spans:, items:, bytes:)
+    let reads=as_u32(payload[table.start+2])
+    for i in spans[2*reads]..<spans[2*reads+1]:
+      let at=right.at(items[i])
+      for j in 0..<3:
+        hash=hash*%257+%as_u32(payload[at.start+j])
+  let comps=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 26))
+  for i in spans[2*comps]..<spans[2*comps+1]:
+    let c=right.at(items[i])
+    let view=as_u32(payload[c.start+16])
+    for j in spans[2*view]..<spans[2*view+1]:
+      let node=right.at(items[j])
+      if node.tag!=4: continue
+      let id=as_u32(payload[node.start+4])
+      let key=right.at(id)
+      if key.tag==10:
+        let name=as_u32(payload[key.start])
+        if spans[2*name+1]-spans[2*name]!=13 or not bytes.eq_at(spans[2*name],b"composite key"): continue
+        let args=as_u32(payload[key.start+1])
+        for k in spans[2*args]..<spans[2*args+1]:
+          hash=cs_probe_key_field(hash:, id: items[k], edit right:, payload:, spans:, bytes:)
+      else:
+        hash=cs_probe_key_field(hash:, id:, edit right:, payload:, spans:, bytes:)
+  return hash
+
+fn test_cs_read_collection() -> bool:
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"collection notes: Note key id origin:\n  order (title desc)\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==0 and s[12]==3533632943
+
+fn cs_probe_view_fields(src: Slice[u8], digest: u32) -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==0 and s[14]==digest
+
+fn test_cs_read_part_mark() -> bool:
+  return cs_probe_view_fields(src: b"component Card:\n  parts:\n    face: paint\n  view:\n    div part=\x22face\x22\n", digest: 2804397373)
+
+fn test_cs_read_heading() -> bool:
+  return cs_probe_view_fields(src: b"component Foo:\n  view:\n    h1 \x22Title\x22\n", digest: 4132930894)
+
+fn test_cs_read_view_let() -> bool:
+  return cs_probe_view_fields(src: b"component Foo:\n  view:\n    let x = 1\n    text x\n", digest: 659077006)
+
+fn test_cs_read_persist() -> bool:
+  return cs_probe_view_fields(src: b"component A:\n  state saved = [] persist\n", digest: 2368701009)
+
+fn test_cs_read_elif() -> bool:
+  return cs_probe_view_fields(src: b"component A:\n  view:\n    if first:\n      text 1\n    elif second:\n      text 2\n    else:\n      text 3\n", digest: 3062514706)
+
+fn cs_probe_property_value(hash: u32, v: CsAstEntry, payload: Slice[u64], spans: Slice[u32], bytes: Slice[u8]) -> u32:
+  let h=hash*%257+%v.tag
+  if v.tag>2: return h
+  let value=payload[v.start]
+  if v.tag==1: return cs_probe_word(hash: h, id: as_u32(value), spans:, bytes:)
+  if v.tag==2: return h*%257+%as_u32(value)
+  return (h*%257+%as_u32(value))*%257+%as_u32(value>>32)
+
+fn cs_probe_property_list(hash, list: u32, names: bool, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=hash*%257+%(spans[2*list+1]-spans[2*list])
+  for i in spans[2*list]..<spans[2*list+1]:
+    if names:
+      h=cs_probe_word(hash: h, id: items[i], spans:, bytes:)
+    else:
+      h=cs_probe_property_value(hash: h, v: right.at(items[i]), payload:, spans:, bytes:)
+  return h
+
+fn cs_probe_property_form(hash: u32, form: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=hash*%257+%form.tag
+  let first=as_u32(payload[form.start])
+  if form.tag==1:
+    let expr=right.at(first)
+    let at=right.at(as_u32(payload[expr.end-1]))
+    return (h*%257+%as_u32(payload[at.start]))*%257+%as_u32(payload[at.start+1])
+  if form.tag==2: return cs_probe_property_list(hash: h, list: first, names: true, edit right:, payload:, spans:, items:, bytes:)
+  h=cs_probe_word(hash: h, id: first, spans:, bytes:)
+  let second=as_u32(payload[form.start+1])
+  if form.tag==3: return cs_probe_property_list(hash: h, list: second, names: false, edit right:, payload:, spans:, items:, bytes:)
+  let test=right.at(second)
+  h=h*%257+%test.tag
+  if test.start==test.end: return h
+  let arg=payload[test.start]
+  if test.tag==5: return cs_probe_property_list(hash: h, list: as_u32(arg), names: false, edit right:, payload:, spans:, items:, bytes:)
+  if test.tag==0 or test.tag==9: return cs_probe_property_value(hash: h, v: right.at(as_u32(arg)), payload:, spans:, bytes:)
+  return (h*%257+%as_u32(arg))*%257+%as_u32(arg>>32)
+
+fn cs_probe_properties(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  let list=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 24))
+  let h=cs_probe_extensions(b:, edit right:, payload:, spans:, items:, bytes:)
+  return cs_probe_property_rows(start: h, list:, edit right:, payload:, spans:, items:, bytes:)
+
+fn cs_probe_property_rows(start, list: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  for i in spans[2*list]..<spans[2*list+1]:
+    let prop=right.at(items[i])
+    let at=right.at(as_u32(payload[prop.start]))
+    h=(h*%257+%as_u32(payload[at.start]))*%257+%as_u32(payload[at.start+1])
+    h=cs_probe_word(hash: h, id: as_u32(payload[prop.start+2]), spans:, bytes:)
+    let kind=right.at(as_u32(payload[prop.start+1]))
+    h=h*%257+%kind.tag
+    if kind.tag==1: h=cs_probe_word(hash: h, id: as_u32(payload[kind.start]), spans:, bytes:)
+    let lines=as_u32(payload[prop.start+3])
+    h=h*%257+%(spans[2*lines+1]-spans[2*lines])
+    for j in spans[2*lines]..<spans[2*lines+1]:
+      let line=right.at(items[j])
+      let site=right.at(as_u32(payload[line.start]))
+      h=(h*%257+%as_u32(payload[site.start]))*%257+%as_u32(payload[site.start+1])
+      let form=right.at(as_u32(payload[line.start+1]))
+      h=cs_probe_property_form(hash: h, form:, edit right:, payload:, spans:, items:, bytes:)
+  return h
+
+fn test_cs_read_properties() -> bool:
+  return cs_probe_view_fields(src: b"after \x22tick\x22 \x22deltas\x22:\n  expect state n == old - -0.5\n  only writes n\n", digest: 3023917338)
+
+fn test_cs_read_colours() -> bool:
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"theme:\n  primary=\x22red\x22\ncolor-profile --p3 src=\x22x.icc\x22\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if status!=0 or s[22]!=3172324182: return false
+  let bad=b"theme:\n  bad=(2)\n"
+  if cs_probe_small(src: bad, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=1: return false
+  return s[0]==2 and s[1]==8 and s[3]==47 and sink.as_slice().eq_at(0,b"syntax-theme-entry")
+
+fn cs_probe_style_fields(src: Slice[u8], digest: u32) -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==0 and s[22]==digest
+
+fn test_cs_read_reduced_motion() -> bool:
+  return cs_probe_style_fields(src: b"style A:\n  transition=\x22slow\x22\n  when env.reducedMotion:\n    transition=\x22none\x22\n", digest: 2727437249)
+
+fn test_cs_read_style_parameters() -> bool:
+  return cs_probe_style_fields(src: b"style A(flag: bool):\n  color=(flag ? \x22red\x22 : \x22grey\x22)\n", digest: 2075879814)
+
+fn test_cs_read_style_base() -> bool:
+  return cs_probe_style_fields(src: b"style A:\n  x=1\nstyle B = A with:\n  y=2\n", digest: 810028015)
+
+fn cs_probe_optional_expr(hash, id: u32, edit right: Arena[CsAstEntry], payload: Slice[u64]) -> u32:
+  if id==4294967295: return hash*%257
+  let expr=right.at(id)
+  let site=right.at(as_u32(payload[expr.end-1]))
+  let h=hash*%257+%(expr.tag+1)
+  return (h*%257+%as_u32(payload[site.start]))*%257+%as_u32(payload[site.start+1])
+
+fn cs_probe_route_screens(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  let routes=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 1))
+  if routes==4294967295: return 0
+  let table=right.at(routes)
+  let list=as_u32(payload[table.start+2])
+  var h: u32=0
+  for i in spans[2*list]..<spans[2*list+1]:
+    let route=right.at(items[i])
+    let screen=as_u32(payload[route.start+7])
+    if screen!=4294967295:
+      h=cs_probe_word(hash: h*%257+%106, id: screen, spans:, bytes:)
+    let fields=as_u32(payload[route.start+11])
+    for j in spans[2*fields]..<spans[2*fields+1]:
+      let field=right.at(items[j])
+      h=cs_probe_word(hash: h*%257+%55, id: as_u32(payload[field.start]), spans:, bytes:)
+      h=cs_probe_optional_expr(hash: h, id: as_u32(payload[field.start+1]), edit right:, payload:)
+  return h
+
+fn cs_probe_derive_calls(start, expr: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  var id=expr
+  while true:
+    let call=right.at(id)
+    if call.tag!=10: break
+    h=cs_probe_word(hash: h, id: as_u32(payload[call.start]), spans:, bytes:)
+    let args=as_u32(payload[call.start+1])
+    let first=spans[args*2]
+    let end=spans[args*2+1]
+    h=h*%257+%(end-first)
+    if first==end: break
+    for j in first..<end:
+      h=cs_probe_optional_expr(hash: h, id: items[j], edit right:, payload:)
+      let arg=right.at(items[j])
+      if arg.tag==21:
+        let params=as_u32(payload[arg.start])
+        for k in spans[params*2]..<spans[params*2+1]:
+          h=cs_probe_word(hash: h, id: items[k], spans:, bytes:)
+        h=cs_probe_optional_expr(hash: h, id: as_u32(payload[arg.start+1]), edit right:, payload:)
+      else if arg.tag==0:
+        let bits=payload[arg.start]
+        h=(h*%257+%as_u32(bits&4294967295))*%257+%as_u32(bits>>32)
+      else if arg.tag==1:
+        h=cs_probe_word(hash: h, id: as_u32(payload[arg.start]), spans:, bytes:)
+    id=items[first]
+  return h
+
+fn cs_probe_tools(start, node: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  let c=right.at(node)
+  let list=as_u32(payload[c.start+13])
+  for i in spans[2*list]..<spans[2*list+1]:
+    let tool=right.at(items[i])
+    h=cs_probe_word(hash: h*%257+%165, id: as_u32(payload[tool.start]), spans:, bytes:)
+    for j in 1..<5: h=h*%257+%as_u32(payload[tool.start+j])
+    h=cs_probe_word(hash: h, id: as_u32(payload[tool.start+5]), spans:, bytes:)
+    let action=right.at(as_u32(payload[tool.start+6]))
+    h=cs_probe_word(hash: h, id: as_u32(payload[action.start]), spans:, bytes:)
+    let at=right.at(as_u32(payload[action.start+1]))
+    h=(h*%257+%as_u32(payload[at.start]))*%257+%as_u32(payload[at.start+1])
+    for j in 7..<10:
+      h=cs_probe_optional_expr(hash: h, id: as_u32(payload[tool.start+j]), edit right:, payload:)
+    let site=right.at(as_u32(payload[tool.start+10]))
+    h=h*%257+%as_u32(payload[site.start])
+  let derives=as_u32(payload[c.start+7])
+  for i in spans[2*derives]..<spans[2*derives+1]:
+    let binding=right.at(items[i])
+    h=cs_probe_word(hash: h*%257+%41, id: as_u32(payload[binding.start]), spans:, bytes:)
+    h=cs_probe_optional_expr(hash: h, id: as_u32(payload[binding.start+1]), edit right:, payload:)
+    let site=right.at(as_u32(payload[binding.start+2]))
+    h=h*%257+%as_u32(payload[site.start])
+    h=cs_probe_derive_calls(start: h, expr: as_u32(payload[binding.start+1]), edit right:, payload:, spans:, items:, bytes:)
+  let clauses=as_u32(payload[c.start+14])
+  for i in spans[2*clauses]..<spans[2*clauses+1]:
+    let clause=right.at(items[i])
+    h=cs_probe_optional_expr(hash: h*%257+%75, id: as_u32(payload[clause.start]), edit right:, payload:)
+    let site=right.at(as_u32(payload[clause.start+1]))
+    h=h*%257+%as_u32(payload[site.start])
+  let actions=as_u32(payload[c.start+10])
+  for i in spans[2*actions]..<spans[2*actions+1]:
+    let action=right.at(items[i])
+    let conditions=as_u32(payload[action.start+2])
+    let body=as_u32(payload[action.start+3])
+    for j in spans[2*conditions]..<spans[2*conditions+1]:
+      h=cs_probe_word(hash: h*%257+%49, id: as_u32(payload[action.start]), spans:, bytes:)
+      h=h*%257+%(spans[2*body+1]-spans[2*body])
+      let clause=right.at(items[j])
+      h=cs_probe_optional_expr(hash: h, id: as_u32(payload[clause.start]), edit right:, payload:)
+      let site=right.at(clause.site)
+      h=h*%257+%as_u32(payload[site.start])
+  return cs_probe_property_rows(start: h, list: as_u32(payload[c.start+15]), edit right:, payload:, spans:, items:, bytes:)
+
+fn cs_probe_sequences(start, list: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  for i in spans[2*list]..<spans[2*list+1]:
+    let seq=right.at(items[i])
+    h=cs_probe_word(hash: h*%257+%156, id: as_u32(payload[seq.start]), spans:, bytes:)
+    let site=right.at(as_u32(payload[seq.start+6]))
+    h=h*%257+%as_u32(payload[site.start])
+    for j in 1..<4:
+      h=cs_probe_optional_expr(hash: h, id: as_u32(payload[seq.start+j]), edit right:, payload:)
+    let options=as_u32(payload[seq.start+4])
+    for j in spans[2*options]..<spans[2*options+1]:
+      let option=right.at(items[j])
+      h=cs_probe_word(hash: h, id: as_u32(payload[option.start]), spans:, bytes:)
+      h=cs_probe_optional_expr(hash: h, id: as_u32(payload[option.start+1]), edit right:, payload:)
+      let at=right.at(as_u32(payload[option.start+2]))
+      h=h*%257+%as_u32(payload[at.start+1])
+    if payload[seq.start+5]!=4294967295:
+      let done=right.at(as_u32(payload[seq.start+5]))
+      h=cs_probe_word(hash: h, id: as_u32(payload[done.start]), spans:, bytes:)
+      let at=right.at(as_u32(payload[done.start+1]))
+      h=h*%257+%as_u32(payload[at.start+1])
+  return h
+
+fn cs_probe_sections(start, node: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  let c=right.at(node)
+  h=cs_probe_tools(start: h, node:, edit right:, payload:, spans:, items:, bytes:)
+  h=cs_probe_sequences(start: h, list: as_u32(payload[c.start+12]), edit right:, payload:, spans:, items:, bytes:)
+  let params=right.at(as_u32(payload[c.start+17]))
+  let list=as_u32(payload[params.start+3])
+  for i in spans[2*list]..<spans[2*list+1]:
+    let p=right.at(items[i])
+    h=h*%257+%142
+    for j in 0..<3:
+      h=cs_probe_word(hash: h, id: as_u32(payload[p.start+j]), spans:, bytes:)
+    let site=right.at(as_u32(payload[p.start+5]))
+    let literal=right.at(as_u32(payload[p.start+3]))
+    h=(h*%257+%as_u32(payload[site.start]))*%257+%as_u32(payload[literal.start+1])
+    let attrs=as_u32(payload[p.start+4])
+    for j in spans[2*attrs]..<spans[2*attrs+1]:
+      let attr=right.at(items[j])
+      h=cs_probe_word(hash: h*%257+%143, id: as_u32(payload[attr.start]), spans:, bytes:)
+      let at=right.at(as_u32(payload[attr.start+2]))
+      let value=right.at(as_u32(payload[attr.start+1]))
+      h=(h*%257+%as_u32(payload[at.start+1]))*%257+%value.tag
+      if value.tag==0: h=cs_probe_word(hash: h, id: as_u32(payload[value.start]), spans:, bytes:)
+      else:
+        let bits=payload[value.start]
+        h=(h*%257+%as_u32(bits))*%257+%as_u32(bits>>32)
+  let anatomy=right.at(as_u32(payload[c.start+18]))
+  let parts=as_u32(payload[anatomy.start])
+  for i in spans[2*parts]..<spans[2*parts+1]:
+    let part=right.at(items[i])
+    h=cs_probe_word(hash: h*%257+%14, id: as_u32(payload[part.start]), spans:, bytes:)
+    let site=right.at(as_u32(payload[part.start+2]))
+    h=h*%257+%as_u32(payload[site.start])
+    let groups=as_u32(payload[part.start+1])
+    for j in spans[2*groups]..<spans[2*groups+1]:
+      let pair=right.at(items[j])
+      let at=right.at(as_u32(payload[pair.start+1]))
+      h=cs_probe_word(hash: h, id: as_u32(payload[pair.start]), spans:, bytes:)
+      h=h*%257+%as_u32(payload[at.start+1])
+  let marks=as_u32(payload[anatomy.start+1])
+  for i in spans[2*marks]..<spans[2*marks+1]:
+    let mark=right.at(items[i])
+    h=cs_probe_word(hash: h*%257+%15, id: as_u32(payload[mark.start]), spans:, bytes:)
+    for j in 1..<3:
+      let site=right.at(as_u32(payload[mark.start+j]))
+      h=(h*%257+%as_u32(payload[site.start]))*%257+%as_u32(payload[site.start+1])
+    h=h*%257+%as_u32(payload[mark.start+3])
+  return h
+
+fn cs_probe_members(start: u32, b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  let root=right.at(b.root)
+  let components=as_u32(payload[root.start+26])
+  for i in spans[2*components]..<spans[2*components+1]:
+    let component=right.at(items[i])
+    let members=right.at(as_u32(payload[component.start+19]))
+    let lines=as_u32(payload[members.start])
+    for j in spans[2*lines]..<spans[2*lines+1]:
+      let line=right.at(items[j])
+      h=cs_probe_word(hash: h*%257+%132, id: as_u32(payload[component.start]), spans:, bytes:)
+      h=cs_probe_word(hash: h, id: as_u32(payload[line.start]), spans:, bytes:)
+      let site=right.at(as_u32(payload[line.start+2]))
+      h=(h*%257+%as_u32(payload[site.start]))*%257+%as_u32(payload[site.start+1])
+      let offset=right.at(as_u32(payload[line.start+1]))
+      for k in 0..<8:
+        h=h*%257+%as_u32(payload[offset.start+k])
+  for i in spans[2*components]..<spans[2*components+1]:
+    h=cs_probe_sections(start: h, node: items[i], edit right:, payload:, spans:, items:, bytes:)
+  if payload[root.start+27]!=4294967295:
+    let block=right.at(as_u32(payload[root.start+27]))
+    h=cs_probe_word(hash: h*%257+%134, id: as_u32(payload[block.start]), spans:, bytes:)
+    let site=right.at(as_u32(payload[block.start+20]))
+    h=h*%257+%as_u32(payload[site.start])
+    for k in 5..<13:
+      let group=as_u32(payload[block.start+k])
+      h=h*%257+%(spans[2*group+1]-spans[2*group])
+  let deferred=as_u32(payload[root.start+28])
+  for i in spans[2*deferred]..<spans[2*deferred+1]:
+    let entry=right.at(items[i])
+    h=cs_probe_word(hash: h*%257+%135, id: as_u32(payload[entry.start]), spans:, bytes:)
+    h=(h*%257+%as_u32(payload[entry.start+1]))*%257+%as_u32(payload[entry.start+2])
+    let error=right.at(as_u32(payload[entry.start+3]))
+    h=cs_probe_word(hash: h, id: as_u32(payload[error.start]), spans:, bytes:)
+    h=cs_probe_word(hash: h, id: as_u32(payload[error.start+1]), spans:, bytes:)
+    let site=right.at(as_u32(payload[error.start+2]))
+    for k in 0..<4:
+      h=h*%257+%as_u32(payload[site.start+k])
+  return h
+
+fn cs_probe_extensions(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  let names=right.at(as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 0)))
+  var h=cs_probe_route_screens(b:, edit right:, payload:, spans:, items:, bytes:)
+  h=cs_probe_members(start: h, b:, edit right:, payload:, spans:, items:, bytes:)
+  let components=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 26))
+  for k in spans[2*components]..<spans[2*components+1]:
+    let component=right.at(items[k])
+    let props=as_u32(payload[component.start+1])
+    for i in spans[2*props]..<spans[2*props+1]:
+      let prop=right.at(items[i])
+      h=cs_probe_word(hash: h*%257+%48, id: as_u32(payload[prop.start]), spans:, bytes:)
+      let place=right.at(prop.site)
+      h=(h*%257+%as_u32(payload[place.start]))*%257+%as_u32(payload[place.start+1])
+      h=h*%257
+      if payload[prop.start+1]==4294967295: continue
+      let action=right.at(as_u32(payload[prop.start+1]))
+      h=h+%(action.tag+1)
+      if action.tag!=6 or payload[action.start]==4294967295: continue
+      let site=right.at(as_u32(payload[action.start+1]))
+      h=(h*%257+%38)*%257+%as_u32(payload[site.start])
+      h=cs_probe_word(hash: h, id: as_u32(payload[prop.start]), spans:, bytes:)
+      let args=as_u32(payload[action.start])
+      h=h*%257+%(spans[2*args+1]-spans[2*args])
+      for j in spans[2*args]..<spans[2*args+1]:
+        let ty=right.at(items[j])
+        h=h*%257+%ty.tag
+  if payload[names.start+6]==4294967295: return h
+  let v=right.at(as_u32(payload[names.start+6]))
+  h=cs_probe_vocabs(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
+  h=cs_probe_app(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
+  h=cs_probe_refinements(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
+  h=cs_probe_defaults(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
+  h=cs_probe_fragments(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
+  h=cs_probe_slots(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
+  h=cs_probe_maps(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
+  let checks=as_u32(payload[v.start+6])
+  for i in spans[2*checks]..<spans[2*checks+1]:
+    let test=right.at(items[i])
+    let site=right.at(as_u32(payload[test.start+2]))
+    h=(h*%257+%94)*%257+%as_u32(payload[site.start])
+    h=cs_probe_optional_expr(hash: h, id: as_u32(payload[test.start]), edit right:, payload:)
+    h=cs_probe_optional_expr(hash: h, id: as_u32(payload[test.start+1]), edit right:, payload:)
+  h=cs_probe_scenarios(hash: h, list: as_u32(payload[v.start+7]), edit right:, payload:, spans:, items:, bytes:)
+  let previews=as_u32(payload[v.start+8])
+  for i in spans[2*previews]..<spans[2*previews+1]:
+    let preview=right.at(items[i])
+    let site=right.at(as_u32(payload[preview.start+4]))
+    h=(h*%257+%97)*%257+%as_u32(payload[site.start])
+    h=cs_probe_word(hash: h, id: as_u32(payload[preview.start]), spans:, bytes:)
+    for k in 1..<4:
+      let list=as_u32(payload[preview.start+k])
+      h=h*%257+%(spans[2*list+1]-spans[2*list])
+      if k==3: continue
+      for j in spans[2*list]..<spans[2*list+1]:
+        let pair=right.at(items[j])
+        h=cs_probe_word(hash: h, id: as_u32(payload[pair.start]), spans:, bytes:)
+        h=cs_probe_optional_expr(hash: h, id: as_u32(payload[pair.start+1]), edit right:, payload:)
+  let data=as_u32(payload[v.start+13])
+  for i in spans[2*data]..<spans[2*data+1]:
+    let entry=right.at(items[i])
+    let site=right.at(as_u32(payload[entry.start+4]))
+    h=(h*%257+%87)*%257+%as_u32(payload[site.start])
+    h=cs_probe_word(hash: h, id: as_u32(payload[entry.start]), spans:, bytes:)
+    let ty=right.at(as_u32(payload[entry.start+1]))
+    h=h*%257+%ty.tag
+    h=cs_probe_word(hash: h, id: as_u32(payload[entry.start+2]), spans:, bytes:)
+    h=cs_probe_optional_expr(hash: h, id: as_u32(payload[entry.start+3]), edit right:, payload:)
+    let origin=right.at(as_u32(payload[entry.start+5]))
+    h=(h*%257+%as_u32(payload[origin.start]))*%257+%as_u32(payload[origin.start+1])
+    h=h*%257
+    if payload[entry.start+6]!=4294967295: h=h+%1
+  return h
+
+fn test_cs_read_assertion() -> bool:
+  return cs_probe_view_fields(src: b"assert 1 + 2 === 3\n", digest: 2389900682)
+
+fn test_cs_read_inline_data() -> bool:
+  return cs_probe_view_fields(src: b"data count: number = 42\n", digest: 3944036530)
+
+fn test_cs_read_file_data() -> bool:
+  return cs_probe_view_fields(src: b"data name: string from \x22./name.txt\x22\n", digest: 2804428704)
+
+fn cs_probe_guard(b: CsAstLease, mode: u32, edit right: Arena[CsAstEntry], edit lb: Arena[CsAstEdge], dst: Slice[u32], payload: Slice[u64], spans, items: Slice[u32], types, bytes: Slice[u8], edit scratch: Slice[u64], edit stack, edit summary: Slice[u32], edit output: Slice[u8]) -> u32:
+  let routes=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 1))
+  let route=cs_ast_child(lease: b, edit entries: right, edit links: lb, node: routes, field: 2, index: 0)
+  let guard=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: route, field: 10))
+  var cond=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: guard, field: 0))
+  var gen=b.generation
+  var revision=b.revision
+  var words=scratch.len
+  var count=stack.len
+  var nr=4*b.rows
+  if mode==31:
+    let invalid=cs_guard_root_resources(lease: b, generation: gen, revision:, cond: b.rows, rows: dst.take(nr), cells: payload, ranges: spans, edges: items, text: bytes, edit scratch:, edit names: stack)
+    if invalid.status!=3 or invalid.count!=0 or invalid.generation!=0: return 48
+  if mode==32: gen=1
+  if mode==33: revision=1
+  if mode==34: cond=guard
+  if mode==35: words=3
+  if mode==36: count=0
+  if mode==37: nr=1
+  let found=cs_guard_root_resources(lease: b, generation: gen, revision:, cond:, rows: dst.take(nr), cells: payload, ranges: spans, edges: items, text: bytes, edit scratch: scratch.take_mut(words), edit names: stack.take_mut(count))
+  if found.status!=0:
+    if found.count!=0 or found.generation!=0: return 48
+    return found.status
+  if found.generation!=2 or found.revision!=b.revision: return 49
+  var used: u32=0
+  for i in 0..<found.count:
+    if used>=output.len: return 50
+    if i>0:
+      output[used]=44
+      used+=1
+    let n=cs_ast_text(lease: b, id: stack[i], ranges: spans, kinds: types, text: bytes, edit dst: output.tail_mut(used))
+    if n==4294967295: return 51
+    used+=n
+  summary[0]=found.count
+  summary[1]=used
+  return 47
+
+fn test_cs_read_action_arguments() -> bool:
+  return cs_probe_view_fields(src: b"component C(p: action(number, string, bool)):\n  view:\n    div\n", digest: 652565268)
+
+fn test_cs_read_preview() -> bool:
+  return cs_probe_view_fields(src: b"preview \x22Panel\x22(width=80, height=40):\n  provide:\n    x = 1\n    y = true\n  text 1\n", digest: 4246064188)
+
+fn test_cs_guard_derived_resource() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"routes nav:\n  home \x22/\x22 Home\n    when active else redirect login\n  login \x22/login\x22\ncomponent App:\n  resource r = fetch() as shape Item\n  derive active = r\n  view:\n    div\n"
+  let status=cs_probe_small(src:, mode: 31, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==47 and s[0]==1 and s[1]==1 and sink[0]==114
+
+fn cs_probe_app(start: u32, v: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  if payload[v.start+9]==4294967295: return start
+  let app=right.at(as_u32(payload[v.start+9]))
+  var h=cs_probe_word(hash: start*%257+%98, id: as_u32(payload[app.start]), spans:, bytes:)
+  let at=right.at(as_u32(payload[app.start+2]))
+  h=(h*%257+%as_u32(payload[at.start]))*%257+%as_u32(payload[at.start+1])
+  let list=as_u32(payload[app.start+1])
+  h=h*%257+%(spans[2*list+1]-spans[2*list])
+  for i in spans[2*list]..<spans[2*list+1]:
+    let grant=right.at(items[i])
+    h=h*%257+%grant.tag
+    var field=grant.start
+    if grant.tag==0 or grant.tag==4:
+      h=cs_probe_word(hash: h, id: as_u32(payload[field]), spans:, bytes:)
+      field+=1
+    let site=right.at(as_u32(payload[field]))
+    for j in 0..<4:
+      h=h*%257+%as_u32(payload[site.start+j])
+  return h
+
+fn cs_probe_refinements(start: u32, v: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  let rules=as_u32(payload[v.start+2])
+  for i in spans[2*rules]..<spans[2*rules+1]:
+    let rule=right.at(items[i])
+    let at=right.at(rule.site)
+    h=((h*%257+%90)*%257+%as_u32(payload[at.start]))*%257+%as_u32(payload[at.start+1])
+    let target=right.at(as_u32(payload[rule.start]))
+    h=h*%257+%target.tag
+    for j in target.start..<target.end:
+      h=cs_probe_word(hash: h, id: as_u32(payload[j]), spans:, bytes:)
+    let kind=right.at(as_u32(payload[rule.start+1]))
+    h=h*%257+%kind.tag
+    for j in kind.start..<kind.end:
+      let bits=payload[j]
+      h=(h*%257+%as_u32(bits&4294967295))*%257+%as_u32(bits>>32)
+  return h
+
+fn cs_probe_defaults(start: u32, v: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  let defaults=as_u32(payload[v.start])
+  for i in spans[2*defaults]..<spans[2*defaults+1]:
+    let item=right.at(items[i])
+    let pair=right.at(as_u32(payload[item.start]))
+    h=cs_probe_word(hash: h*%257+%187, id: as_u32(payload[pair.start]), spans:, bytes:)
+    h=cs_probe_word(hash: h, id: as_u32(payload[pair.start+1]), spans:, bytes:)
+    h=cs_probe_optional_expr(hash: h, id: as_u32(payload[item.start+1]), edit right:, payload:)
+  return h
+
+fn cs_probe_fragments(start: u32, v: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  let list=as_u32(payload[v.start+3])
+  for i in spans[2*list]..<spans[2*list+1]:
+    let item=right.at(items[i])
+    let pair=right.at(as_u32(payload[item.start]))
+    h=cs_probe_word(hash: h*%257+%189, id: as_u32(payload[pair.start]), spans:, bytes:)
+    h=cs_probe_word(hash: h, id: as_u32(payload[pair.start+1]), spans:, bytes:)
+    let fragment=right.at(as_u32(payload[item.start+1]))
+    h=cs_probe_word(hash: h, id: as_u32(payload[fragment.start]), spans:, bytes:)
+    let site=right.at(fragment.site)
+    h=h*%257+%as_u32(payload[site.start])
+    let params=as_u32(payload[fragment.start+1])
+    for j in spans[2*params]..<spans[2*params+1]:
+      let param=right.at(items[j])
+      h=cs_probe_word(hash: h, id: as_u32(payload[param.start]), spans:, bytes:)
+      let at=right.at(param.site)
+      h=h*%257+%as_u32(payload[at.start+1])
+      let ty=as_u32(payload[param.start+1])
+      h=h*%257
+      if ty!=4294967295: h=h+%(right.at(ty).tag+1)
+    let body=as_u32(payload[fragment.start+2])
+    h=h*%257+%(spans[2*body+1]-spans[2*body])
+    for j in spans[2*body]..<spans[2*body+1]:
+      let child=right.at(items[j])
+      let at=right.at(child.site)
+      h=(h*%257+%as_u32(payload[at.start]))*%257+%as_u32(payload[at.start+1])
+      if child.tag==0: h=cs_probe_word(hash: h, id: as_u32(payload[child.start]), spans:, bytes:)
+  return h
+
+fn cs_probe_slots(start: u32, v: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  let slots=as_u32(payload[v.start+4])
+  for i in spans[2*slots]..<spans[2*slots+1]:
+    let pair=right.at(items[i])
+    h=cs_probe_word(hash: h*%257+%190, id: as_u32(payload[pair.start]), spans:, bytes:)
+    let list=as_u32(payload[pair.start+1])
+    for j in spans[2*list]..<spans[2*list+1]:
+      h=cs_probe_word(hash: h*%257+%12, id: items[j], spans:, bytes:)
+  let holes=as_u32(payload[v.start+10])
+  for i in spans[2*holes]..<spans[2*holes+1]:
+    let site=right.at(items[i])
+    h=h*%257+%19
+    for j in 0..<4: h=h*%257+%as_u32(payload[site.start+j])
+  return h
+
+fn cs_probe_maps(start: u32, v: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  let chromes=as_u32(payload[v.start+5])
+  for i in spans[2*chromes]..<spans[2*chromes+1]:
+    let pair=right.at(items[i])
+    h=cs_probe_word(hash: h*%257+%93, id: as_u32(payload[pair.start]), spans:, bytes:)
+    let chrome=right.at(as_u32(payload[pair.start+1]))
+    let site=right.at(as_u32(payload[chrome.start+4]))
+    h=h*%257+%as_u32(payload[site.start])
+    for j in 0..<3:
+      h=cs_probe_optional_expr(hash: h, id: as_u32(payload[chrome.start+j]), edit right:, payload:)
+    h=h*%257+%as_u32(payload[chrome.start+3])
+  let aliases=as_u32(payload[v.start+11])
+  for i in spans[2*aliases]..<spans[2*aliases+1]:
+    let pair=right.at(items[i])
+    let key=right.at(as_u32(payload[pair.start]))
+    h=cs_probe_word(hash: h*%257+%192, id: as_u32(payload[key.start]), spans:, bytes:)
+    h=cs_probe_word(hash: h, id: as_u32(payload[key.start+1]), spans:, bytes:)
+    h=cs_probe_word(hash: h, id: as_u32(payload[pair.start+1]), spans:, bytes:)
+  if spans[2*aliases]!=spans[2*aliases+1]:
+    let shapes=as_u32(payload[v.start+12])
+    for i in spans[2*shapes]..<spans[2*shapes+1]:
+      let pair=right.at(items[i])
+      let ty=right.at(as_u32(payload[pair.start+1]))
+      h=cs_probe_word(hash: h*%257+%193, id: as_u32(payload[pair.start]), spans:, bytes:)
+      h=h*%257+%ty.tag
+  return h
+
+fn test_cs_read_api() -> bool:
+  return cs_probe_view_fields(src: b"api shop:\n  url \x22base\x22\n  source fetch() -> Item:\n    get \x22lookup\x22\n", digest: 4267854923)
+
+fn test_cs_read_chrome() -> bool:
+  return cs_probe_view_fields(src: b"component App:\n  chrome:\n    title = \x22Title\x22\n  view:\n    div\n", digest: 3937156433)

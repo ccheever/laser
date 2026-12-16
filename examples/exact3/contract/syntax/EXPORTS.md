@@ -615,8 +615,10 @@ ambiguity detection vendor shared/calls.lsrk with document.lsrk.
 
 Run `python3 -B shared/action-vendor.py DEST`. Take expand_views.lsrk,
 expanded.lsrk, calls.lsrk, document.lsrk, action_roots.lsrk and the
-generated action_kernel.lsrk from DEST. The expander now imports
-the action passes even at the original entry points. Also take
+generated action_kernel.lsrk from DEST. Use the generated expand_views.lsrk
+from that directory. The vendor script assembles the view walk, bindings,
+lifting, actions and requests with their private frames in one K module.
+The expander imports the action passes at all entry points. Also take
 derive.lsrk for explicit preparation. cs_expand_views takes a fresh cs_expanded_begin
 draft, its unedited lease, entry, link, instance and owner arenas,
 an empty call arena, and the same six document pools with spare
