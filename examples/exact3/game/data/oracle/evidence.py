@@ -36,6 +36,7 @@ report=dict(rustc=read('rust-version').strip(),rust=pin('exact3-pin'),compiler=r
                         client_tests=count('shared-tests.log',r': (\d+)/\d+ passed'),
                         replay_tests=count('shared-replay.log',r': (\d+)/\d+ passed'),
                         wasm_tests=count('shared-wasm.log',r'wasm32 (\d+) passed'),
+                        mutants_refused=count('shared-mutants.log',r'shared mutants refused: (\d+)/'),
                         lean={m+'-'+t:lean('shared-'+m+'-'+t) for m in ('shapes','values','diagnostics') for t in ('native64','wasm32')}))
 (d/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report['rungs']['2']))
