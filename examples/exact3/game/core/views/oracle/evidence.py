@@ -89,7 +89,7 @@ rustc = subprocess.check_output(["rustc", "--version"], text=True).strip()
 assert rustc.startswith("rustc 1.100.1 ")
 count, *operations = Path("generated.log").read_text().split()
 assert int(count) >= 1_000_000
-assert operations == ["anchor_store", "anchor_find", "same_save", "ordered_instance", "look_name",
+assert operations == ["anchor_store", "anchor_find", "same_save", "ordered_instance", "ordered_ordinal", "look_name",
                       "page_store", "page_find", "extent", "pixels", "lens", "live_project"]
 contract = [row.split() for row in (root/"oracle/adapter/sites.tsv").read_text().splitlines()]
 entries = Path("entry-names").read_text().splitlines()
@@ -97,12 +97,16 @@ observed = Path("observed-sites").read_text().splitlines()
 assert entries == [name for path, name, count in contract]
 assert [row.split()[1] for row in observed] == [name for path, name, n in contract for _ in range(int(n))]
 assert entries and len(entries) == len(set(entries))
+stock = Path("stock-refusals").read_text().splitlines()
+assert stock == entries
 multiple = {name for path, name, n in contract if int(n) > 1}
 singles = [row for row in observed if row.split()[1] in multiple]
 replaced = ["layer_put","layer_finish","snapshot_acquire","snapshot_retire",
             "layer_instance","layer_read","gc_owner_ordered_ordinal","scene_resize","scene_present"]
 assert Path("bypass.log").read_text().splitlines() == (
     ["refused " + e for e in entries + singles] + ["refused replacement "+e for e in replaced])
+discarded = Path("discarded").read_text().splitlines()
+assert discarded == ["refused discard gc_views_pixels"]
 combined = re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual",
                      Path("combined.log").read_text())
 assert combined and int(combined[1]) + int(combined[3]) == int(combined[2])
@@ -141,7 +145,9 @@ data = dict(
                archive_sha256=hashlib.sha256(Path("libcombined.a").read_bytes()).hexdigest(),
                joined_sha256=hashlib.sha256(Path("combined.lsrk").read_bytes()).hexdigest(),
                approved=int(combined[1]), residual=int(combined[3]),
-               bypasses_refused=entries, observed_sites=observed,
+               entries=len(entries), stock_preflight_refused=len(stock),
+               discard_refused=discarded, bypasses_refused=entries, skip_count=len(entries),
+               observed_sites=observed,
                individual_site_bypasses_refused=singles, replacements_refused=replaced, render_calls=render,
                bun=Path("bun-version").read_text().strip(),
                files=[f["rust_path"] for f in files if f["rung"] == "3"]))

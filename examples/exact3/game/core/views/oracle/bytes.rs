@@ -10,6 +10,51 @@ fn next(seed: &mut u32) -> u32 {
 
 include!("float.rs");
 
+fn ordinal(i: u32, raw: &[u8]) {
+    use exact_game_core::{Entity, Owner};
+    let mut key = Vec::with_capacity(raw.len() + 9);
+    key.extend((raw.len() as u32).to_le_bytes());
+    key.extend(raw);
+    key.extend(
+        match i % 5 {
+            0 => u32::MAX,
+            1 => 0,
+            _ => i,
+        }
+        .to_le_bytes(),
+    );
+    let mut channel = std::str::from_utf8(raw).unwrap_or("invalid");
+    let instance = i % 17 != 0;
+    match (i / 5) % 10 {
+        0 => key[..4].copy_from_slice(&u32::MAX.to_le_bytes()),
+        1 => key.truncate(i as usize % key.len()),
+        2 => key.push(0xff),
+        3 => channel = "different",
+        4 => key.truncate(key.len() - 1 - (i as usize % 4)),
+        5 => key[..4].copy_from_slice(&0u32.to_le_bytes()),
+        _ => {}
+    }
+    let owner = if instance {
+        Owner::Instance {
+            scope: (0, u32::MAX),
+            key: key.as_slice().into(),
+        }
+    } else {
+        Owner::Entity(Entity {
+            index: i,
+            generation: 0,
+        })
+    };
+    let expected = owner
+        .ordered_ordinal(channel)
+        .map_or(0, |x| (1u64 << 32) | x as u64);
+    assert_eq!(
+        k::gc_owner_ordered_ordinal(instance, &key, channel.as_bytes()).unwrap(),
+        expected,
+        "ordinal {i} {owner:?} {channel:?}"
+    );
+}
+
 fn check(i: u32, seed: &mut u32) {
     // All byte values, complete and truncated scalars, empty parts,
     // combining forms, interior NUL and mixed control characters.
@@ -56,6 +101,7 @@ fn check(i: u32, seed: &mut u32) {
         n = at;
     }
     let input = &name[..n];
+    ordinal(i, input);
     let valid = std::str::from_utf8(input).is_ok();
     let mut table = [0u32; 12];
     let mut stored = [0u8; 66];
@@ -210,6 +256,17 @@ fn check(i: u32, seed: &mut u32) {
     }
 }
 fn main() {
+    // The Rust clamp in rig_tick always uses +0 as the second max operand.
+    for a in [0.0f32, -0.0] {
+        for b in [0.0f32, -0.0] {
+            let (size, inset) = std::hint::black_box((a, b));
+            same(
+                k::gc_views_extent(size, inset, inset).unwrap(),
+                (size - inset - inset).max(0.0),
+                0,
+            );
+        }
+    }
     let mut seed = 0x9be49172;
     let mut checked = 0;
     let hook = std::panic::take_hook();
@@ -225,5 +282,5 @@ fn main() {
         check(i, &mut seed);
         checked += 1;
     }
-    println!("{checked} anchor_store anchor_find same_save ordered_instance look_name page_store page_find extent pixels lens live_project");
+    println!("{checked} anchor_store anchor_find same_save ordered_instance ordered_ordinal look_name page_store page_find extent pixels lens live_project");
 }

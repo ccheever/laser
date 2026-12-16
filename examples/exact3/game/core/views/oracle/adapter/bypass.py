@@ -21,6 +21,8 @@ tests.extend((48+i, "replacement "+name) for i,name in enumerate(
      "layer_instance","layer_read","gc_owner_ordered_ordinal","scene_resize","scene_present")))
 for i, name in tests:
     proc = subprocess.run([probe, str(1 << i)], timeout=60, capture_output=True, text=True)
+    if proc.returncode == 0:
+        raise SystemExit("accepted skip "+name)
     if proc.returncode != 42 or "behavior failed" not in proc.stdout.splitlines():
         raise RuntimeError((name, proc.returncode, proc.stdout, proc.stderr))
     print("refused", name)

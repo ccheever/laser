@@ -5,6 +5,7 @@ time. Only a successful return through the generated native binding
 counts. Probe-only direct calls never satisfy a required site.
 """
 from pathlib import Path
+import os
 import re
 
 base = Path("integrated/game/core/src")
@@ -16,7 +17,7 @@ for row in contract:
     expected[name] = (path, int(count))
 
 
-def locate(sources):
+def locate(sources, required=expected):
     found = {name: [] for name in expected}
     for path, text in sources.items():
         for kind in ("layer","snapshot","scene"):
@@ -33,7 +34,8 @@ def locate(sources):
             if name not in expected or expected[name][0] != path or line in found[name]:
                 raise ValueError(f"unregistered or ambiguous {path}:{line} {name}")
             found[name].append(line)
-    for name, (path, count) in expected.items():
+    for name in required:
+        path, count = expected[name]
         if len(found[name]) != count:
             raise ValueError(f"{path} needs {count} {name} sites, found {len(found[name])}")
     return found
@@ -41,6 +43,23 @@ def locate(sources):
 
 sources = {path: (base / path).read_text() for path, _ in expected.values()}
 sites = locate(sources)
+# Try building with the original Rust provider for each contracted entry.
+# Check that entry in isolation so an earlier missing site cannot mask it.
+# This stage runs before cargo. bypass.py also skips each entry individually
+# in the compiled adapter, without checking any site counters on skip runs.
+reference = Path(os.environ["RUST_TREE"]) / "game/core/src"
+refused = []
+for name, (path, count) in expected.items():
+    try:
+        locate({**sources, path: (reference / path).read_text()}, [name])
+    except ValueError as error:
+        if str(error) != f"{path} needs {count} {name} sites, found 0":
+            raise
+        refused.append(name)
+    else:
+        raise RuntimeError(f"accepted stock provider for {name}")
+Path("stock-refusals").write_text("\n".join(refused)+"\n")
+
 # Q1a and Q1b. An exact Rust fallback has the right value but loses
 # a contracted site. Test the same admission gate before compiling.
 seed = sources["view.rs"]
