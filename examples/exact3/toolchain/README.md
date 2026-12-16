@@ -22,7 +22,8 @@ support files need a Windows host. No file is at rung 3. The Unix suite
 passes through the joined overlay. Its per-test logs still leave some
 K bindings uncalled, and the dependent CLI suite fails a diagnostic
 fixture with either implementation. See the [joined report](combined.json)
-and [stock comparison](oracle/cli-diagnostics.json).
+and [current stock comparisons](evidence.json). The 25 missing calls
+keep the integration check red. The CLI failure set matches stock.
 
 [SEAMS.tsv](SEAMS.tsv) ranks the Rust types and callbacks by the total
 size of their waiting files. These counts overlap. An adopted interface

@@ -2377,3 +2377,40 @@ The separate build without RUST_TREE approved 6,510 sites with 3,120
 residual. The stock exact-cli fixture test still exits 101 at
 cli/tests/fixtures.rs:237 on fa6a2bcc. The pinned message differs by
 the word “persisted-state”. No reference code or expectation changed.
+
+### Fresh integration results after handoff
+
+All ten groups passed. The nine production groups recorded 8,302
+fixed comparisons, 103 million generated comparisons and 1,434
+refused edits. Rotation separately matched seven cases on 433 live
+and 433 pinned traces. The 77 distinct replay inputs caught all seven
+rotation edits. The compiler, hashes, case reports, coverage and active
+interfaces reconcile under `python3 -B oracle/review.py`.
+
+A first stock run outside Git failed the archive packaging case.
+The packaging test asks Git for tracked inputs. Creating an indexed
+scratch copy resolved the missing index, but Cargo initially reused
+a binary whose compiled manifest path still pointed at the original
+tree. A fresh target directory for the indexed stock tree fixed that
+second problem. Python progress markers could prefix a libtest name,
+so the runner captures the two output streams separately. The
+comparison rejects missing tests, renamed failures and incomplete runs.
+
+The stock and overlay toolchain suites both passed 96 of 96. All 96
+isolated cases reached K. The overlay called 137 of 162 required
+bindings in 92,905 calls. The five public payload entries each caught
+a build that called K and then returned the stock answer. The 162
+omission probes are a separate check. Other groups still need their
+own discarded-answer checks. The CLI overlay made 31 calls across
+nine bindings. Both CLI builds passed 166 and failed the same fixture.
+The [joined check](combined.json) and report review both returned 1
+for the 25 uncalled bindings. One belongs to storage, three to transport,
+five to client and sixteen to publish. The common CLI failure is
+recorded separately from that gate. No coverage row was promoted.
+
+The new [seven pairs](oracle/bench-handoff-3214567e.txt) use the
+optimized joined library for 500,000 unsigned Mach-O checks per sample.
+Median times were 9.358 ms for K, 3.201 ms for Rust and 3.571 ms for
+the Rust control. Median peak RSS was 6,062,080 bytes in K and 6,045,696
+in both Rust runs. Repository checks passed 22 of 22 tests and checked
+2,305 references across 337 design documents.
