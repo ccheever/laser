@@ -39,13 +39,25 @@ def rust(optimized=False):
 
 def harvest():
     flags = rust()
-    run(["rustc","--edition=2021","-O",str(root/"oracle/reference.rs"),*flags,"-o","reference"])
+    src=tree/"apple/tool"
+    launch=(src/"src/launch.rs").read_text()
+    def section(start,end):
+        return launch[launch.index(start):launch.index(end,launch.index(start))]
+    (work/"private_launch.rs").write_text(section("const CUT:","/// The two products")+section("fn mark_in(","/// The phone a person")+section("fn is_identifier(","/// The phone's identifier")+section("fn is_bundle_identifier(","/// The phone's two commands"))
+    shutil.copy(src/"tests/fixtures/launch-console.txt",work/"console.txt")
+    for name in ["reference.rs","phone.rs"]: shutil.copy(Path("oracle")/name,work)
+    run(["rustc","--edition=2021","-O","reference.rs",*flags,"-o","reference"])
     return run(["./reference"])
 
 from cases import case
 
 def joined():
-    return "\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())
+    for item in Path("vendor/base").glob("*.lsrk"):
+        snapshot=Path("../../../base/snapshot/007")/item.name
+        if snapshot.exists(): assert snapshot.read_bytes()==item.read_bytes()
+        shutil.copy(item,work)
+    lines=[l for p in Path("order").read_text().splitlines() for l in Path(p).read_text().splitlines()]
+    return "\n".join(sorted(lines,key=lambda l:not l.startswith("from ")))+"\n"
 
 def main():
     global work
@@ -57,7 +69,7 @@ def main():
     if mode!="mutant":
         log=run([laser,*args],env=native)
         print(log[:300],flush=True)
-        approved,total=map(int,re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean",log).groups())
+        approved,total=map(int,re.search(r"(?:LEAN |(?=\d+/\d+ CheckIr))(\d+)/(\d+)",log).groups())
         if mode=="build": return
         if mode=="bench":
             from bench import bench

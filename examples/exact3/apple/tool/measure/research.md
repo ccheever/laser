@@ -26,3 +26,10 @@ signed zeros without arithmetic. The 76-case replay includes warmup,
 two arm orders, a replayed name, a wrong product, a non-cold start and
 time tolerance. It compares all 36 sample and summary words on success.
 At this checkpoint Rust still owns the callback, parsing and publication.
+
+The phone reader uses the base 007 pull scanner and unquotes only top-level
+keys, product and launch names. The last value for each key wins. All
+suffix bytes are validated before publishing a mark. A 152-case native
+and Wasm run covered the recorded console, nested values and invalid text.
+The harness extracts private Rust functions verbatim into a temporary module.
+Only the original Rust tests exercise child process timing.

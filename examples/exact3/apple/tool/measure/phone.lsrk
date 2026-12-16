@@ -1,0 +1,138 @@
+from "text.lsrk" import base_find, base_validate, base_scalar, base_whitespace
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote
+
+fn at_measure_eq(s, word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return s.len==word.len and s.eq_at(0,word)
+
+fn at_measure_field(key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if at_measure_eq(s: key,word: b"launch"): return 1
+	if at_measure_eq(s: key,word: b"product"): return 2
+	if at_measure_eq(s: key,word: b"processStartUnix"): return 3
+	if at_measure_eq(s: key,word: b"presentTargetUnix"): return 4
+	if at_measure_eq(s: key,word: b"launchProxyMs"): return 5
+	return 0
+
+fn at_measure_number(tag: u32, bits: u64) -> u64:
+	if tag==11: return bits
+	if tag!=9: return 0
+	if (bits>>63)==0: return f64_to_bits(i64_to_f64(as_i64(bits)))
+	return f64_to_bits(i64_to_f64(as_i64((bits>>1)|(bits&1)))*2.0)
+
+// Result 0 is unrelated, 1..4 mark errors, 5 cut, 6 wrong nonce,
+// 7 success, 8 invalid storage. The caller lends line-sized scratch.
+// Retain the last product token offset through all subsequent fields.
+@export_abi
+pub fn at_measure_console(line, asked: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let found=base_find(s: line,needle: b"exact-launch-mark ",start: 0)
+	if found<0: return 0
+	if line[line.len-1]!=10 or base_validate(line)!=as_u64(line.len): return 5
+	if dst.len<4 or scratch.len<line.len: return 8
+	let raw=line.tail(as_u32(found)+18)
+	var lo=raw.len
+	var hi=raw.len
+	var i: u32=0
+	while i<raw.len:
+		let unit=base_scalar(s: raw,at: i)
+		let next=as_u32(unit>>32)
+		if not base_whitespace(as_u32(unit)):
+			if lo==raw.len: lo=i
+			hi=next
+		i=next
+	let s=raw.tail(lo).take(hi-lo)
+	var state: FixedArray[u32,135]=fixed_new()
+	var endpos: FixedArray[u32,1]=fixed_new()
+	var nums: FixedArray[u64,3]=fixed_new()
+	var matched=false
+	var product=s.len
+	var field: u32=0
+	while true:
+		let depth=state[1]
+		let tag=base_pull(s:,edit state: state.as_mut_slice())
+		if tag==0: break
+		if tag>=16: return 5
+		if depth!=1: continue
+		let start=state[3]
+		if tag==5:
+			let n=base_unquote(s:,start:,edit next: endpos.as_mut_slice(),edit dst: scratch)
+			if n<0: return 5
+			field=at_measure_field(scratch.take(as_u32(n)))
+			continue
+		if field==1:
+			matched=false
+			if tag==6:
+				let n=base_unquote(s:,start:,edit next: endpos.as_mut_slice(),edit dst: scratch)
+				if n<0: return 5
+				matched=at_measure_eq(s: scratch.take(as_u32(n)),word: asked)
+		if field==2:
+			product=s.len
+			if tag==6: product=start
+		if field>=3:
+			let bits=as_u64(state[5])|(as_u64(state[6])<<32)
+			nums[field-3]=at_measure_number(tag:,bits:)
+		field=0
+	if not matched: return 6
+	let code=at_measure_mark(start: nums[0],target: nums[1],ms: nums[2])
+	if code!=0: return code
+	var width: u64=0
+	if product<s.len:
+		let n=base_unquote(s:,start: product,edit next: endpos.as_mut_slice(),edit dst: scratch)
+		if n<0: return 5
+		width=as_u64(n)
+	for j in 0..<3: dst[j]=nums[j]
+	dst[3]=width
+	return 7
+
+// status 0 killed, 1 failed, 2 successful. Parse errors precede count.
+@export_abi
+pub fn at_measure_end(first_error, count, status: u32, whole: bool) -> u32:
+	if first_error!=0: return first_error
+	if count==0: return 8
+	if count>1: return 9
+	if status==1: return 10
+	if status==2 and whole: return 7
+	return 11
+
+@export_abi
+pub fn at_measure_identifier(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len!=25 and s.len!=36 and s.len!=40: return false
+	for i in 0..<s.len:
+		let c=s[i]
+		let dash=(s.len==25 and i==8) or (s.len==36 and (i==8 or i==13 or i==18 or i==23))
+		if dash:
+			if c!=45: return false
+		else:
+			if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): return false
+	return true
+
+@export_abi
+pub fn at_measure_bundle(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0 or s[0]==45 or s[0]==46: return false
+	var dot=false
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==46: dot=true
+		if c!=45 and c!=46 and not ((c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)): return false
+	return dot
+
+@export_abi
+pub fn at_measure_command(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if at_measure_eq(s:,word: b"stage"): return 0
+	if at_measure_eq(s:,word: b"launch"): return 1
+	return 4294967295
+
+@export_abi
+pub fn at_measure_run(tag: u32, count: u64, verb, device, core, first, second: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if count<4+as_u64(tag): return 1
+	if count>4+as_u64(tag) or at_measure_command(verb)!=tag: return 2
+	if not at_measure_eq(s: device,word: b"device") or not at_measure_eq(s: core,word: b"core"): return 2
+	if tag==1:
+		if at_measure_eq(s: first,word: second) or not at_measure_bundle(first) or not at_measure_bundle(second): return 3
+	return 0

@@ -26,4 +26,15 @@ if not at_statistics(times: times.as_slice(),edit dst: dst.as_mut_slice()): retu
 for j in 0..<36:
 	if dst[j]!=row.read_u64_le(176+8*j): return false
 return true"""
+    if op=="id":
+        v=b(a[0])
+        return f"return at_measure_identifier({v})=={str(a[1]).lower()} and at_measure_bundle({v})=={str(a[2]).lower()} and at_measure_command({v})=={a[3]}"
+    if op=="console":
+        line,asked,code,w,prod=a
+        body=f"""var dst: FixedArray[u64,4]=fixed_new()
+var scratch: FixedArray[u8,{len(line.encode())}]=fixed_new()
+let code=at_measure_console(line: {b(line)},asked: {b(asked)},edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())
+"""
+        if code!=7: return body+f"return code=={code}"
+        return body+f"return code==7 and dst[0]=={w[0]} and dst[1]=={w[1]} and dst[2]=={w[2]} and dst[3]=={len(prod.encode())} and scratch.as_slice().eq_at(0,{b(prod)})"
     raise ValueError(op)
