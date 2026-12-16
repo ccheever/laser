@@ -7,6 +7,8 @@ import shutil
 import re
 sys.path.insert(0,str(Path("../oracle").resolve()))
 from combined import assemble
+sys.path.insert(0,str(Path("oracle").resolve()))
+from projection import project
 
 
 def link(run,laser,work):
@@ -14,7 +16,9 @@ def link(run,laser,work):
     dest.mkdir()
     group=Path.cwd()
     try:
-        os.chdir("..")
+        graph=work/"graph"
+        graph.mkdir()
+        os.chdir(project(graph))
         assemble(["checks","driver"],dest,{})
     finally:
         os.chdir(group)

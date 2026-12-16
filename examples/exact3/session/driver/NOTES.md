@@ -7,6 +7,12 @@ zero arguments. Its optional switches reproduce older mutation inputs.
 
 ## For the lead
 
+Please have checks refresh vendor/contract/syntax/members/test_steps.lsrk
+from the current Contract source. Audit F1 reproduces at 31a620780c.
+Driver uses that current file in a private staging copy until they match.
+The checks stage still verifies each upstream dependency.
+
+
 Please add driver to the replay branch with checks in oracle/suite.py.
 In oracle/index.py::prepare expose checks/, shared/ and oracle/ as
 siblings of driver in scratch. The K-only build uses types.lsrk and
