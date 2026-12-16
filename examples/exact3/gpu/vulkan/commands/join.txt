@@ -10,3 +10,4 @@ encoder.lsrk
 record.lsrk
 image.lsrk
 scopes.lsrk
+frame.lsrk

@@ -107,3 +107,18 @@ A single large function hit the Lean cutpoint failure. Splitting the
 command traversal from setup and teardown retained the same state and
 passed. Four surviving faults needed explicit checks of rejected inputs,
 unused clear bits and the empty cursor state.
+
+## Whole frame ordering
+
+The original Recording::run loop executes in an oracle-only module.
+The borrowed feature branches are enabled there. Inject a failure at
+the original provider call and compare the entire prefix and failing
+command, including the picture's command on a late reserve failure.
+The mappings in frame.in supply tags and twelve-word command loans.
+Readbacks are observed when appended. Read chunk membership, actual
+allocation, hazard storage and query slot selection are external effects.
+The tests observe call order and representative arguments. The separately
+compared pass and upload helpers return consumed lengths at this boundary.
+The access sink retains no resource state and cannot expose a missing
+driver dependency. The error replay accepts an operation, token and
+command number. A returned prefix must never be resubmitted.

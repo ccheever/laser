@@ -35,7 +35,9 @@ def stage(crate):
             pitch:&u32,layer:&u32,mip:u32,frame:&Frame,belt:&mut Belt,count:&mut Counters)->Result<(),String>{
             let fail=|e:String|e;
     """+write+write_call+"Ok(())\n}\n}\n")
-    mods=["use render::model; mod trace { pub use super::native::Seed; }\n"]
+    run=take("encode.rs","pub(super) struct Recording","    /// Initializes every mip level").replace('#[cfg(feature = "borrowed-presentation")]',"")
+    (src/"frame_body.rs").write_text(extent+region+run+"}\n")
+    mods=["#[path=\"../src/convert.rs\"] mod convert; use render::model; mod trace { pub use super::native::Seed; }\n"]
     for p in sorted(Path("oracle").glob("*.in")):
         (src/f"gv_{p.stem}.rs").write_text(p.read_text())
         mods.append(f'#[path="../src/gv_{p.stem}.rs"] mod {p.stem};\n')
