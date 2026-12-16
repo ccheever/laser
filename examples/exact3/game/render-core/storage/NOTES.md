@@ -31,7 +31,7 @@ at game/render-core/src/faults.rs (237 in values, 238 in inventory).
 Invoking the production join directly with the GROUPS.tsv order builds
 both targets. The storage ledger retains the inventory counts.
 
-## Update 7 follow-up
+### Update 7 follow-up
 
 For poses.rs, storage/catalog.lsrk stores canonical key rows by stable
 id with independent byte loans and a sorted digest directory. The host
@@ -50,3 +50,12 @@ List::bucket and Observer::touch continue to require live Rust Entry
 values. Their projected suffix no longer supplies production queries or
 mirror writes. Please let those consumers borrow RcOrderEntry prefixes
 and resolve the corresponding key rows through a shared instance loan.
+
+The mirror adapter consumes window.lsrk for u64 byte intervals,
+including a contiguous writer that crosses a 4 GiB boundary.
+The order and pose adapters use the same split transfer for long
+instance keys. No change to RcMirror or RcOrderEntry is needed.
+At 2eb275736a the direct production join built both targets with
+2390/3196 approved sites. The parent loans link and values/faults.rs
+manifest errors reproduced unchanged. The parent import check matched
+base text.lsrk to snapshot 007 by content.

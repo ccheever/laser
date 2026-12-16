@@ -13,7 +13,7 @@ def interval(rows, numerator, denominator):
     draws=sorted(median(rng.choices(change,k=len(rows))) for _ in range(10000))
     return f'{median(change):+.2f} [{draws[250]:+.2f}, {draws[9749]:+.2f}]'
 
-def summarize(series="catalog"):
+def summarize(series="windows"):
     arms=['shipping','matched','section','integrated']
     with (base/f'profile-{series}.csv').open() as f:
         profile=list(csv.DictReader(f))

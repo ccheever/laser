@@ -550,3 +550,111 @@ Mirror is 120 stock and 112 adapted with a 40-byte K descriptor.
 The duplicate settlement control differs by +62.03%. Its timings are
 noisy. Keep shipping Rust. Further work should measure the cost of the
 observer projection once consumers can borrow K rows directly.
+
+## Wide backing loans
+
+[observed] The order run at 888a341bd6 passed 64 storage and 36
+shared tests per configuration. It approved 847/954 sites with 108
+residual diagnostics. There were 186 selected changes across 52
+controls and 726 refusals in 787 samples. Both suites matched the
+stock results and both runtime controls fired for 75 bindings.
+
+[observed] A four-byte stride and 1073741824 elements previously
+exceeded the compact ABI. The native path now takes a K descriptor
+with a u64 byte extent. K returns the write interval, the extent of
+fill initialization and a dirty ticket. For each K loan it calculates
+the next cursor, the source subrange and the starting phase within
+the repeated fill. The writer receives the entire contiguous slice.
+K marks only a successful write. The caller retains the growth and
+partial byte changes on panic. The original Rust code checks a bad
+single length before growth and panics on a mismatched slice during
+the copy. The differential probe checks both cases and an unwinding
+writer. It also checks fixed geometry ending partway through a row.
+
+[observed] On this 64-bit Linux host, the optional large probe allocated
+a lazy zero vector of 4294967304 bytes for stock and then one for the
+adapter. Each touched just the boundary pages. The eight-byte write
+straddled byte 4294967296. The writer then ran once with a charge of
+eight. The merged upload began at element 1073741823 with bytes
+`3 4 5 6 7 8 9 10 0 0 11 0`. Truncation retained 4294967300 bytes.
+A K-only case checks an exact 4294967296-byte charge. Small transfer
+caps of one through twelve exercise real repeated-fill boundaries.
+The first large probe printed its result to stderr. The harness
+merges stdout and stderr, so parsing a single integer count failed.
+It now records the separate boundary result and requires one count.
+
+[observed] The owner digest uses the first ABI loan as the bucket key.
+Collisions still require a full K comparison. The chunked key probe
+uses a seven-byte cap and includes unequal tails, prefixes ending on a
+boundary, coincident sort keys and part numbers that might otherwise
+decide too early. The order and pose carriers share the same source.
+The host allocates backing and advances the loans. K fills them and
+compares the values. The large real allocation test covers the mirror.
+Owner keys were exercised with small loans and ordinary allocations.
+
+[observed] The focused sweep first exposed an untested empty dirty
+ticket. After adding equal endpoints, a real insert and a short run
+loan, 38 of the 40 window changes were refused. Equality of an already
+set fill frontier and a zero stride inside a positive-growth branch
+are the two equivalent survivors. The other twenty sweep subsets
+retained their input digests. Eleven additional independent seeds
+cover charge, lengths, byte bounds, fill, phase and copy.
+
+### Window measurements
+
+[observed] These 21 paired rounds per workload use the same release
+compiler, checksums, units and bootstrap protocol as the catalog
+series. The mirror section uses the compact K interface. Integrated
+uses the actual wide mirror, shared key carrier and order publication.
+Use `python3 oracle/summary.py windows` with the five *-windows.csv
+files and [per-function counts](oracle/profile-windows.csv).
+
+| Workload | Stock | Matched | Section | Integrated | Duplicate | Integrated vs stock % | Integrated vs matched % |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Mirror | 688874 | 299169 | 3491361 | 6553878 | 695074 | +830.81 [816.97,860.16] | +2067.89 [2009.66,2140.27] |
+| Order | 6055761 | 2201545 | 10353592 | 10524128 | 6079456 | +74.83 [73.06,75.73] | +377.55 [373.88,381.56] |
+| Fragmented | 1182465 | 240882 | 392429 | 396786 | 1185549 | −66.95 [−67.33,−66.18] | +63.87 [59.82,65.44] |
+| Settlement | 301933 | 307261 | 485820 | 1101754 | 487052 | +259.62 [234.57,278.38] | +252.69 [243.43,288.13] |
+| Owners | 3075317 | 3834777 | 3247685 | 2912482 | 2778792 | +4.63 [−1.53,6.91] | −7.82 [−9.70,−6.36] |
+
+| Workload | Stock peak B | Matched peak B | Section peak B | Integrated peak B | Integrated calls |
+|---|---:|---:|---:|---:|---:|
+| Mirror | 2285568 | 2285568 | 2285568 | 2285568 | 642006 |
+| Order | 2592768 | 2596864 | 2666496 | 2662400 | 294980 |
+| Fragmented | 2437120 | 2490368 | 2457600 | 2478080 | 9216 |
+| Settlement | 2490368 | 2473984 | 2486272 | 2469888 | 14430 |
+| Owners | 2588672 | 2613248 | 2617344 | 2588672 | 138255 |
+
+[observed] The object sizes are unchanged from the catalog series.
+The mirror workload makes 128000 individual sets. The integrated
+measurement counts 128000 size checks, 128001 window calls, 128002
+piece requests, 128002 transfers and 128000 dirty commits. A later
+trial could fuse the common one-piece case and retain the wide loan
+protocol for cross-boundary callbacks. The settlement duplicate
+differs by +60.85%. Owners vs stock has a paired interval spanning
+zero. Fragmentation beats shipping Rust but loses to matched Rust.
+Keep shipping Rust.
+
+[observed] At 2eb275736a the direct production join emitted both a
+native archive and a Wasm module. Its source SHA-256 was
+`dccf127e1dc881d4bcbb5efd5d0c59a2334da2bb11eca5803a3f7f94a59ad060`.
+Both targets had 2390 of 3196 Lean sites approved, with 808 diagnostics.
+The parent import stage matched base text.lsrk to snapshot 007 and
+passed all 98 schema tests. It still stopped on the shared Wasm
+memmove link. The independent manifest check still stopped at
+values/faults.rs. See BLOCKERS.md for the two diagnostics.
+
+[observed] The final native and Wasm builds have 870/992 approved
+sites. The native verification report contains 124 residual diagnostics,
+including loop cutpoints. Each of the 67 storage and 36 retained-key
+cases passed on native O3, ASan/UBSan, Pilot and Wasm. The generated
+stream completed 1000000 iterations for each of the 14 operations.
+The check verified 197 selected changes across 55 controls and 764
+refusals in 827 samples. The 63 survivors have individual arguments.
+For the 87 inventoried call sites there were 72 distinct bindings.
+All 72 failed an original positive test on bypass. Changing successful
+results was detected for 71 by original tests and for rc_pose_cover by
+the separate generation trace. Stock and adapted Cargo runs each
+exited 101 with 732 passes, four matching failures and ten ignored.
+The 33 assigned cases all passed. Both pose endpoint readbacks ran.
+The final integration merge at 6af607bf61 changed no renderer inputs.

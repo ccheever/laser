@@ -1,3 +1,93 @@
+pub fn test_rc_storage_windows() -> bool:
+	facets no_gc, fuel
+	var m=rc_storage_mirror(stride: 4,size: 0,fixed: false)
+	var p: FixedArray[u64,3]=fixed_new()
+	var r: FixedArray[u64,1]=fixed_new()
+	let t=rc_storage_window(edit m:,start: 1073741823,count: 1,write: true,edit bounds: p.as_mut_slice())
+	if t.first!=0 or t.end!=1073741824 or m.elements!=t.end or m.bytes!=4294967296: return false
+	if p[0]!=4294967292 or p[1]!=4294967296 or p[2]!=p[0]: return false
+	if rc_storage_mark(edit m:,edit runs: r.as_mut_slice(),ticket: t)!=4294967296: return false
+	if m.dirty!=1 or r[0]!=1073741824: return false
+	if rc_storage_mark(edit m:,edit runs: r.as_mut_slice(),ticket: RcDirtyRun(first: 0,end: 0))!=0: return false
+	if rc_storage_mark(edit m:,edit runs: r.as_mut_slice(),ticket: RcDirtyRun(first: 0,end: 1))!=4: return false
+	if rc_storage_mark(edit m:,edit runs: r.as_mut_slice().take_mut(0),ticket: t)!=0xffffffffffffffff: return false
+	if not rc_storage_bytes(m:,start: 1073741823,end: 0,single: true,edit bounds: p.as_mut_slice()): return false
+	if p[0]!=4294967292 or p[1]!=4294967296: return false
+	if not rc_storage_shrink(edit m:,len: 1073741825) or m.bytes!=4294967296: return false
+	if not rc_storage_shrink(edit m:,len: 2) or m.bytes!=8 or m.elements!=2: return false
+	if rc_storage_bytes(m:,start: 2,end: 0,single: true,edit bounds: p.as_mut_slice()): return false
+	if rc_storage_bytes(m:,start: 2,end: 1,single: false,edit bounds: p.as_mut_slice()): return false
+	if rc_storage_bytes(m:,start: 0,end: 1,single: false,edit bounds: p.as_mut_slice().take_mut(1)): return false
+	if not rc_storage_bytes(m:,start: 1,end: 2,single: false,edit bounds: p.as_mut_slice().take_mut(2)): return false
+	if p[0]!=4 or p[1]!=8: return false
+	let bad: u64=0xffffffffffffffff
+	if rc_storage_mark(edit m:,edit runs: r.as_mut_slice(),ticket: t)!=bad: return false
+	if rc_storage_mark(edit m:,edit runs: r.as_mut_slice(),ticket: RcDirtyRun(first: 1,end: 0))!=bad: return false
+	if rc_storage_count(m:,size: 5,single: true)!=bad or rc_storage_count(m:,size: 4,single: true)!=1: return false
+	if rc_storage_count(m:,size: 9,single: false)!=2: return false
+	let full=rc_storage_window(edit m:,start: 0xffffffff,count: 0,write: true,edit bounds: p.as_mut_slice())
+	if full.first!=2 or full.end!=0xffffffff or m.bytes!=17179869180: return false
+	let overflow=rc_storage_window(edit m:,start: 0xffffffff,count: 1,write: true,edit bounds: p.as_mut_slice())
+	return overflow.first==0xffffffff and overflow.end==0
+
+pub fn test_rc_storage_geometry() -> bool:
+	facets no_gc
+	if rc_storage_mirror(stride: 4,size: 0,fixed: false).root!=1: return false
+	if rc_storage_mirror(stride: 0,size: 0,fixed: false).root!=0: return false
+	if rc_storage_mirror(stride: 3,size: 0,fixed: false).root!=0: return false
+	if rc_storage_mirror(stride: 4,size: 1,fixed: false).root!=0: return false
+	var m=rc_storage_mirror(stride: 4,size: 3,fixed: true)
+	var p: FixedArray[u64,3]=fixed_new()
+	if m.root!=1 or m.stride!=4 or m.bytes!=3 or m.elements!=0: return false
+	let t=rc_storage_window(edit m:,start: 2,count: 0,write: false,edit bounds: p.as_mut_slice())
+	if t.first!=0 or t.end!=2 or m.bytes!=11 or p[2]!=11 or m.elements!=2: return false
+	let noop=rc_storage_window(edit m:,start: 1,count: 1,write: true,edit bounds: p.as_mut_slice())
+	if noop.first!=1 or noop.end!=2 or m.bytes!=11 or p[2]!=11: return false
+	let short=rc_storage_window(edit m:,start: 1,count: 1,write: true,edit bounds: p.as_mut_slice().take_mut(2))
+	if short.first!=0xffffffff or short.end!=0: return false
+	let more=rc_storage_window(edit m:,start: 2,count: 1,write: true,edit bounds: p.as_mut_slice())
+	if more.first!=2 or more.end!=3 or m.bytes!=12 or p[2]!=11: return false
+	let exact=rc_storage_window(edit m:,start: 4,count: 0,write: false,edit bounds: p.as_mut_slice())
+	if exact.first!=3 or m.bytes!=16 or p[2]!=16: return false
+	m=rc_storage_mirror(stride: 0,size: 7,fixed: true)
+	if m.root!=1 or rc_storage_count(m:,size: 1,single: false)!=0xffffffffffffffff: return false
+	let zero=rc_storage_window(edit m:,start: 1,count: 0,write: true,edit bounds: p.as_mut_slice())
+	if zero.first!=0xffffffff: return false
+	if not rc_storage_bytes(m:,start: 3,end: 1,single: false,edit bounds: p.as_mut_slice()): return false
+	if not rc_storage_shrink(edit m:,len: 1) or m.bytes!=0 or m.elements!=0: return false
+	m=rc_storage_mirror(stride: 0xffffffffffffffff,size: 1,fixed: true)
+	let large=rc_storage_window(edit m:,start: 2,count: 0,write: true,edit bounds: p.as_mut_slice())
+	if large.first!=0xffffffff: return false
+	let tail=rc_storage_window(edit m:,start: 1,count: 0,write: false,edit bounds: p.as_mut_slice())
+	return tail.first==0xffffffff and m.bytes==1
+
+pub fn test_rc_storage_pieces() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u64,4]=fixed_new()
+	if rc_storage_piece(total: 4,cursor: 0,source: 2,cap: 0,edit part: p.as_mut_slice()): return false
+	if rc_storage_piece(total: 4,cursor: 0,source: 2,cap: 3,edit part: p.as_mut_slice().take_mut(3)): return false
+	if rc_storage_piece(total: 4,cursor: 4,source: 2,cap: 3,edit part: p.as_mut_slice()): return false
+	if not rc_storage_piece(total: 8,cursor: 3,source: 2,cap: 3,edit part: p.as_mut_slice()): return false
+	if p[0]!=6 or p[1]!=0 or p[2]!=2 or p[3]!=1: return false
+	if not rc_storage_piece(total: 8,cursor: 3,source: 3,cap: 3,edit part: p.as_mut_slice()): return false
+	if p[0]!=6 or p[1]!=0 or p[2]!=3 or p[3]!=0: return false
+	if not rc_storage_piece(total: 8,cursor: 3,source: 4,cap: 3,edit part: p.as_mut_slice()): return false
+	if p[0]!=4 or p[1]!=3 or p[2]!=4 or p[3]!=0: return false
+	if not rc_storage_piece(total: 8,cursor: 4,source: 4,cap: 3,edit part: p.as_mut_slice()): return false
+	if p[0]!=7 or p[1]!=0 or p[2]!=3 or p[3]!=0: return false
+	if not rc_storage_piece(total: 4294967296,cursor: 4294967295,source: 0,cap: 0xffffffff,edit part: p.as_mut_slice()): return false
+	if p[0]!=4294967296 or p[1]!=0 or p[2]!=0 or p[3]!=0: return false
+	var src: FixedArray[u8,2]=fixed_new()
+	var dst: FixedArray[u8,3]=fixed_new()
+	src[0]=23
+	src[1]=7
+	if rc_storage_transfer(edit dst: dst.as_mut_slice(),src: src.as_slice(),offset: 2): return false
+	if not rc_storage_transfer(edit dst: dst.as_mut_slice(),src: src.as_slice(),offset: 1): return false
+	if dst[0]!=7 or dst[1]!=23 or dst[2]!=7: return false
+	if rc_storage_transfer(edit dst: dst.as_mut_slice(),src: src.as_slice().take(0),offset: 1): return false
+	if not rc_storage_transfer(edit dst: dst.as_mut_slice(),src: src.as_slice().take(0),offset: 0): return false
+	return dst[0]==0 and dst[1]==0 and dst[2]==0
+
 pub fn test_rc_storage_publish_limits() -> bool:
 	facets no_gc, fuel
 	if not rc_storage_suffix(used: 512,first: 512,capacity: 512): return false

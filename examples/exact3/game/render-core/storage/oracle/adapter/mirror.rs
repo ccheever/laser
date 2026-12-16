@@ -23,19 +23,41 @@ pub(crate) struct Mirror {
     runs: Vec<u64>,
 }
 
-fn range(word: u64) -> std::ops::Range<usize> {
-    assert_ne!(word, u64::MAX);
-    (word >> 32) as usize..word as u32 as usize
+// The generated ABI accepts u32 slice lengths. A writer still receives
+// one contiguous borrow, even if its backing crosses several K loans.
+fn transfer(dst: &mut [u8], src: &[u8]) {
+    transfer_parts(dst, src, u32::MAX);
+}
+fn transfer_parts(dst: &mut [u8], src: &[u8], cap: u32) {
+    let mut at = 0;
+    while at < dst.len() {
+        let mut p = [0u64; 4];
+        assert!(
+            k::rc_storage_piece(dst.len() as u64, at as u64, src.len() as u64, cap, &mut p)
+                .unwrap()
+        );
+        assert!(
+            k::rc_storage_transfer(
+                &mut dst[at..p[0] as usize],
+                &src[p[1] as usize..p[2] as usize],
+                p[3] as u32
+            )
+            .unwrap()
+        );
+        at = p[0] as usize;
+    }
 }
 
 impl Mirror {
     pub fn new(fill: &[u8]) -> Mirror {
-        let mut held = vec![0; fill.len()];
-        let state = k::rc_mirror_new(1, fill, &mut held).unwrap();
+        let state = k::rc_storage_mirror(fill.len() as u64, 0, false).unwrap();
         assert_ne!(
-            state.stride, 0,
+            state.root, 0,
             "an element is a positive multiple of four bytes"
         );
+        assert_eq!(state.stride, fill.len() as u64);
+        let mut held = vec![0; fill.len()];
+        transfer(&mut held, fill);
         Mirror {
             state,
             fill: held,
@@ -45,14 +67,8 @@ impl Mirror {
     }
 
     pub fn of(stride: usize, data: Vec<u8>) -> Mirror {
-        let mut fill = vec![0; stride];
-        let state = k::rc_mirror_of(
-            1,
-            stride.try_into().unwrap(),
-            data.len().try_into().unwrap(),
-            &mut fill,
-        )
-        .unwrap();
+        let state = k::rc_storage_mirror(stride as u64, data.len() as u64, true).unwrap();
+        let fill = vec![0; stride];
         Mirror {
             state,
             fill,
@@ -61,21 +77,28 @@ impl Mirror {
         }
     }
 
-    fn loan(&mut self, start: u32, count: u32) {
-        // Reuse the current loan for an already published subrange.
-        // K still checks both the operation and the backing before writes.
-        if start <= self.state.elements && count <= self.state.elements - start {
-            return;
-        }
-        let needed = k::rc_mirror_required(&self.state, start, count).unwrap();
-        self.data
-            .resize(needed.try_into().expect("mirror backing address space"), 0);
+    fn prepare(
+        &mut self,
+        start: u32,
+        count: u32,
+        write: bool,
+    ) -> (k::RcDirtyRun, std::ops::Range<usize>) {
+        let mut bounds = [0; 3];
+        let mut next = self.state;
+        let ticket = k::rc_storage_window(&mut next, start, count, write, &mut bounds).unwrap();
+        assert!(ticket.first <= ticket.end);
+        assert_eq!(Some(ticket.end), start.checked_add(count));
+        let old = self.data.len();
+        self.data.resize(next.bytes.try_into().unwrap(), 0);
+        let (prefix, zeros) = self.data.split_at_mut(bounds[2] as usize);
+        transfer(&mut prefix[old..], &self.fill);
+        transfer(zeros, &[]);
+        self.state = next;
+        (ticket, bounds[0] as usize..bounds[1] as usize)
     }
+
     pub fn reserve(&mut self, len: u32) {
-        self.loan(len, 0);
-        let t = k::rc_mirror_prepare(&mut self.state, &mut self.data, &self.fill, len, 0, false)
-            .unwrap();
-        assert_eq!(t.end, len);
+        self.prepare(len, 0, false);
     }
     pub fn stride(&self) -> usize {
         self.state.stride as usize
@@ -84,70 +107,50 @@ impl Mirror {
         self.state.bytes
     }
     pub fn len(&self) -> u32 {
+        assert_ne!(self.state.stride, 0);
         self.state.elements
     }
 
-    pub fn set(&mut self, index: u32, src: &[u8]) -> u64 {
-        self.loan(index, 1);
-        self.runs.resize(self.state.dirty as usize + 1, 0);
-        k::rc_mirror_set(
-            &mut self.state,
-            &mut self.data,
-            &mut self.runs,
-            &self.fill,
+    fn copy(&mut self, index: u32, src: &[u8], single: bool) -> u64 {
+        let n = k::rc_storage_count(&self.state, src.len() as u64, single).unwrap();
+        self.write_run(
             index,
-            src,
+            n.try_into().expect("an element of another size"),
+            |dst| {
+                assert_eq!(dst.len(), src.len());
+                transfer(dst, src);
+            },
         )
-        .unwrap()
-        .try_into()
-        .expect("an element of another size")
     }
-    pub fn set_slice(&mut self, start: u32, src: &[u8]) -> u64 {
-        let n = k::rc_mirror_count(&self.state, src.len().try_into().unwrap()).unwrap();
-        self.loan(start, n.try_into().unwrap());
-        self.runs.resize(self.state.dirty as usize + 1, 0);
-        k::rc_mirror_set_slice(
-            &mut self.state,
-            &mut self.data,
-            &mut self.runs,
-            &self.fill,
-            start,
-            src,
-        )
-        .unwrap()
-        .try_into()
-        .unwrap()
+
+    pub fn set(&mut self, index: u32, src: &[u8]) -> u64 {
+        self.copy(index, src, true)
+    }
+    pub fn set_slice(&mut self, index: u32, src: &[u8]) -> u64 {
+        self.copy(index, src, false)
     }
     pub fn write_run(&mut self, start: u32, count: u32, write: impl FnOnce(&mut [u8])) -> u64 {
-        self.loan(start, count);
-        let t = k::rc_mirror_prepare(
-            &mut self.state,
-            &mut self.data,
-            &self.fill,
-            start,
-            count,
-            true,
-        )
-        .unwrap();
-        let dst = k::rc_mirror_range(&self.state, start, t.end).unwrap();
-        write(&mut self.data[range(dst)]);
+        let (ticket, range) = self.prepare(start, count, true);
+        write(&mut self.data[range]);
         self.runs.resize(self.state.dirty as usize + 1, 0);
-        k::rc_mirror_commit(&mut self.state, &mut self.runs, t)
+        let charge = k::rc_storage_mark(&mut self.state, &mut self.runs, ticket).unwrap();
+        assert_ne!(charge, u64::MAX);
+        charge
+    }
+    fn view(&self, start: u32, end: u32, single: bool) -> Option<&[u8]> {
+        let mut p = [0; 2];
+        k::rc_storage_bytes(&self.state, start, end, single, &mut p)
             .unwrap()
-            .try_into()
-            .unwrap()
+            .then(|| &self.data[p[0] as usize..p[1] as usize])
     }
     pub fn get(&self, index: u32) -> &[u8] {
-        match k::rc_mirror_get(&self.state, index).unwrap() {
-            u64::MAX => &self.fill,
-            span => &self.data[range(span)],
-        }
+        self.view(index, 0, true).unwrap_or(&self.fill)
     }
     pub fn bytes(&self, start: u32, end: u32) -> &[u8] {
-        &self.data[range(k::rc_mirror_range(&self.state, start, end).unwrap())]
+        self.view(start, end, false).unwrap()
     }
     pub fn truncate(&mut self, len: u32) {
-        assert!(k::rc_mirror_truncate(&mut self.state, len).unwrap());
+        assert!(k::rc_storage_shrink(&mut self.state, len).unwrap());
         self.data.truncate(self.state.bytes as usize);
     }
     pub fn drain(&mut self, mut upload: impl FnMut(u32, &[u8])) {
@@ -155,6 +158,7 @@ impl Mirror {
         if self.state.dirty == 0 {
             return;
         }
+        self.len();
         let n = k::rc_mirror_drain(&mut self.state, &mut self.runs).unwrap();
         for &word in &self.runs[..n as usize] {
             let span = k::rc_mirror_upload(&self.state, word).unwrap();
@@ -168,6 +172,7 @@ impl Mirror {
     pub fn mark_all(&mut self) {
         self.runs.resize(1, 0);
         assert!(k::rc_mirror_mark_all(&mut self.state, &mut self.runs).unwrap());
+        self.len();
     }
     pub fn replay(&mut self, arrived: Option<&Dirty>) {
         let words = arrived.map_or(&[][..], |d| &d.runs[..d.used as usize]);
@@ -175,6 +180,9 @@ impl Mirror {
         assert!(
             k::rc_mirror_replay(&mut self.state, &mut self.runs, words, arrived.is_some()).unwrap()
         );
+        if arrived.is_none() {
+            self.len();
+        }
     }
 }
 

@@ -8,23 +8,22 @@ fn owner_parts(owner: &Owner) -> (u32, u32, u32, &[u8]) {
     }
 }
 fn compare_entry(a: &Entry, b: &Entry) -> i32 {
-    let (ka, aa, ab, ak) = owner_parts(&a.0 .1);
-    let (kb, ba, bb, bk) = owner_parts(&b.0 .1);
-    k::rc_order_cmp(
-        a.0 .0,
+    let (ka, aa, ab, ak) = owner_parts(&a.0.1);
+    let (kb, ba, bb, bk) = owner_parts(&b.0.1);
+    key_loans::compare(
+        a.0.0,
         ka,
         aa,
         ab,
         ak,
-        u32::from(a.0 .2),
-        b.0 .0,
+        u32::from(a.0.2),
+        b.0.0,
         kb,
         ba,
         bb,
         bk,
-        u32::from(b.0 .2),
+        u32::from(b.0.2),
     )
-    .unwrap()
 }
 impl PartialEq for Entry {
     fn eq(&self, other: &Self) -> bool {
@@ -194,20 +193,22 @@ impl List {
         to_end: bool,
     ) -> u64 {
         let (at, place, found) = self.seek(&entry, false, false);
-        entry.0 .0 = sort;
+        entry.0.0 = sort;
         let current = self.width(at);
         let following = self.width(at + 1);
         let previous = at.checked_sub(1).map_or(0, |i| self.width(i));
         let mut sides = [0; 2];
-        assert!(k::rc_order_sides(
-            &mut sides,
-            at as u32,
-            current,
-            place as u32,
-            previous,
-            following
-        )
-        .unwrap());
+        assert!(
+            k::rc_order_sides(
+                &mut sides,
+                at as u32,
+                current,
+                place as u32,
+                previous,
+                following
+            )
+            .unwrap()
+        );
         let adjacent = |addr: u32| {
             (addr != u32::MAX)
                 .then(|| self.compare_at((addr >> 9) as usize, (addr & 511) as usize, &entry))

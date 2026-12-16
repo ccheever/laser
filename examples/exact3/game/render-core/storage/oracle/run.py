@@ -45,17 +45,30 @@ def harvest():
            '--extern','exact_game_render_core='+deps['exact_game_render_core']]
     source=game/'render-core/src'
     if mode in ('check','smoke','focus'):
-        global generated
+        global generated,large_probe
         probe=work/'generated'
         probe.mkdir()
         for name in ['poses','order','mirror']:
             shutil.copy(source/(name+'.rs'),probe)
         for name in ['generated.rs','order_cases.rs']:
             shutil.copy(oracle/name,probe)
+        shutil.copy(oracle/"adapter/mirror.rs",probe/"adapted_mirror.rs")
+        key_loans=(oracle/'adapter/key_loans.rs').read_text()
+        assert key_loans.count('u32::MAX as usize')==1
+        (probe/'key_loans.rs').write_text(key_loans.replace('u32::MAX as usize','7'))
         shutil.copytree(work/'abi',probe/'abi')
+        with (probe/'adapted_mirror.rs').open('a') as f:
+            f.write('\npub(super) fn pieces(d:&mut [u8],s:&[u8],cap:u32){transfer_parts(d,s,cap)}\n')
         run('rustc',*flags,probe/'generated.rs','-Lnative='+str(work),'-lstatic=storage','-o',probe/'probe',cwd=game)
         count=1000000 if mode=='check' else 4096
-        generated=int(run(probe/'probe',count))
+        result=run(probe/'probe',count).splitlines()
+        large_probe=None
+        if os.environ.get('STORAGE_LARGE_PROBE'):
+            large_probe=result.pop(0)
+            assert large_probe.startswith('4 GiB boundary '), large_probe
+            print(large_probe,flush=True)
+        answer,=result
+        generated=int(answer)
         assert generated==count
         print('Generated comparisons per entry',generated,flush=True)
     (work/'mirror.rs').write_text((source/'mirror.rs').read_text()+'''
@@ -221,7 +234,7 @@ def check():
     evidence=dict(host=platform.platform(),commands=commands,rustc=version,
         exact3=pin('exact3-pin','EXACT3_PIN'), compiler=compiler,
         rungs={1:{k:verify[k] for k in ['total_fns','verified_fns','lean_total_sites','lean_approved_sites','lean_residuals']},
-               2:dict(generated_per_entry=generated,generated_entries=['decode','encode','admit','mix','order_cmp'],inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=14240,generation_frames=512,scoped_owner_rounds=32,scoped_owner_operations=4032,mutations=len(edits),seed_digest=seed_digest,sweep=swept,instance_comparisons=shared,wasm=wasm,native=native,arms=3)})
+               2:dict(large_probe=large_probe,generated_per_entry=generated,generated_entries=['decode','encode','admit','mix','order_cmp','mirror_reserve','mirror_set','mirror_set_slice','mirror_write_run','mirror_truncate','mirror_drain','key_retain','key_candidate','key_compare'],inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=14240,generation_frames=512,scoped_owner_rounds=32,scoped_owner_operations=4032,mutations=len(edits),seed_digest=seed_digest,sweep=swept,instance_comparisons=shared,wasm=wasm,native=native,arms=3)})
     if not os.environ.get('RC_JOIN_CHECK'):
         from integration import integrate
         evidence['rungs'][3]=integrate(run,work,rust,target,flags)

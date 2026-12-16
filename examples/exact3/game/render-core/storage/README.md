@@ -9,13 +9,13 @@ directory. The root schedule harness is separate.
 | Rust | K | Ownership |
 |---|---|---|
 | Dirty::mark, merge | rc_dirty_mark, rc_dirty_merge | K owns the packed half-open intervals, count and ordering. Borrow backing words. |
-| Mirror::new, of | rc_mirror_new, rc_mirror_of | K validates fill and initializes the descriptor. A zero stride is possible only for fixed geometry. |
+| Mirror::new, of | rc_storage_mirror, rc_storage_transfer | K validates fill and initializes the descriptor. A zero stride is possible only for fixed geometry. |
 | stride, byte_len, len | RcMirror.stride, bytes, elements | Published by K. The caller retains the immutable fill. |
-| reserve, run | rc_mirror_required, rc_mirror_prepare | Grow the loan on request, retry before writing. K initializes gaps and controls the visible end. |
-| set, set_slice | rc_mirror_set, rc_mirror_set_slice | Copy bytes, then publish the dirty extent. Return bytes marked. |
-| write_run | rc_mirror_prepare, rc_mirror_commit | The writer receives an exact mutable range. Mark only after writer success. |
-| bytes, get | rc_mirror_range, rc_mirror_get | Borrow a checked view or the fill. Never retain a pointer. |
-| truncate | rc_mirror_truncate | Lower the logical end. Clip at drain. |
+| reserve, run | rc_storage_window, rc_storage_piece | Grow to the requested byte length. K initializes gaps and controls the visible end. |
+| set, set_slice | rc_storage_count, rc_storage_transfer, rc_storage_mark | Copy bytes, then publish the dirty extent. Return bytes marked. |
+| write_run | rc_storage_window, rc_storage_mark | The writer receives an exact mutable range. Mark only after writer success. |
+| bytes, get | rc_storage_bytes | Borrow a checked view or the fill. Never retain a pointer. |
+| truncate | rc_storage_shrink | Lower the logical end. Clip at drain. |
 | drain | rc_mirror_drain, rc_mirror_uploaded | Sorted intervals stay live until successful upload. |
 | replay, mark_all | rc_mirror_replay, rc_mirror_mark_all | Replace the dirty prefix with arrived runs or the whole mirror. |
 | capacity | rc_mirror_capacity | Round up from 64 with checked overflow. |
@@ -26,14 +26,21 @@ slot allocation, generation rotation and settlement. The frame borrows
 immutable byte views. K state uses local row indices and never caches
 a host address. Physical allocation is supplied by the enclosing owner.
 
-Use a fresh dirty loan when rc_dirty_mark returns u32::MAX. Retry with
-an additional slot. Use rc_mirror_required before reserve or a write.
-A negative result refuses arithmetic overflow or a loan over u32::MAX
-bytes. rc_mirror_prepare returns an inverted range on refusal. The
-set and commit paths return −1 for an invalid range and −2 when the
-dirty log needs space. The frame owner grows storage and K publishes
-the visible prefix. Use rc_mirror_drain before upload, then either
-retry the same prefix or clear the cursor with rc_mirror_uploaded.
+The native mirror uses the byte intervals in window.lsrk. K computes
+64-bit endpoints and the fill frontier on an unpublished descriptor.
+The host grows the Vec before publishing the descriptor. Each K transfer
+uses at most u32::MAX bytes per slice. The next frontier and phase of a
+repeated fill come from rc_storage_piece. The original callback still
+receives a single contiguous borrow. An unwind preserves growth and
+written bytes and skips the dirty commit. A malformed single element
+fails before growth. A malformed slice fails at the copy after growth.
+
+The older compact rc_mirror_prepare, set, commit and range interfaces
+in mirror.lsrk are retained for single-loan K callers and their direct
+replays. rc_mirror_required refuses a byte interval outside that ABI.
+The wide path shares its K dirty log, drain, replay, upload and capacity
+operations. Use rc_mirror_drain before upload, then retry the same prefix
+or acknowledge the entire upload with rc_mirror_uploaded.
 
 ## Order and pose interface
 
@@ -102,7 +109,8 @@ space. rc_index_edit recycles payload rows. rc_index_read returns
 the key and payload index in one loan. rc_owner_bucket selects a
 digest. rc_storage_find selects the first matching digest in the sorted
 directory. rc_storage_candidate returns the next stable claim id and
-rc_storage_compare checks the complete scoped key. A collision cannot
+rc_storage_compare checks scope and the first loan. Further loans use
+rc_order_cmp until the complete key is checked. A collision cannot
 substitute another owner's slot.
 
 ## Pose and payload slots
@@ -165,10 +173,10 @@ Use `./check.sh bench` for uninstrumented paired times.
 
 | Source | Lines |
 |---|---:|
-| Rust adapter | 1495 |
-| Rust oracle and benchmark sources | 1290 |
-| K replay | 1519 |
-| Driver and scripts | 1251 |
+| Rust adapter | 1592 |
+| Rust oracle and benchmark sources | 1456 |
+| K replay | 1609 |
+| Driver and scripts | 1286 |
 
 ## Pending instance owners
 
@@ -177,7 +185,10 @@ inside this owner. An active pose binding and an outstanding notification
 share a row. rc_owner_retire and rc_owner_drain return its id in the
 low word and a final release bit in the high word. K retains the canonical
 scope, tag, entity or instance fields and size in RcStorageKey. Each
-key has an independent byte loan. rc_storage_keep fills it and
+key has independent backing. The digest covers the first ABI loan.
+rc_storage_keep fills that loan and rc_storage_transfer writes each
+remaining part. The K comparators check every part and compare part
+numbers at the end. The first unequal result determines order.
 rc_storage_drop invalidates the row on final release. rc_storage_use
 updates the count and removes the last live directory entry before
 returning the slot. The adapter converts delivered keys to Owner
@@ -205,7 +216,9 @@ overlay. The script compares a failing suite to stock on the same host
 by counts, exact test names and pixel diagnostics. Both exit codes
 remain in evidence.json. It requires all 33 assigned cases and two
 readbacks to pass, then checks both a pre-call bypass and a changed successful result for
-every K binding referenced from oracle/adapter. The parent RC_JOIN_CHECK
+every K binding referenced from oracle/adapter. The checked-in
+oracle/binding-sites.tsv tracks the multiplicity per adapter source.
+Removing the only call to a binding cannot shrink the required set. The parent RC_JOIN_CHECK
 mode omits Cargo integration and the final ledger check.
 
 | Command | Scope |
@@ -216,7 +229,7 @@ mode omits Cargo integration and the final ledger check.
 | `./check.sh sweep` | Rerun kmutate on changed inputs and check the equivalence ledger |
 | `./check.sh bench` | Five release workloads with paired elapsed samples |
 | `./check.sh profile` | Separate per-arm peak memory and K call counts |
-| `python3 oracle/summary.py` | Summarize the committed catalog samples |
+| `python3 oracle/summary.py` | Summarize the committed windows samples |
 
 The sibling replay imports the lead's shared/contracts/instance_rows.lsrk
 and game-core payload provider unchanged. It compares retained keys with
@@ -228,7 +241,13 @@ clears the RcPoseRange table. rc_storage_named checks the full token
 before disclosing a Users index.
 
 The default check also compares one million seeded cases per entry
-for encode, decode, admission, interpolation and ordering. An isolated
+for encode, decode, admission, interpolation, ordering, key retention
+and comparison, and mirror reserve, set, slice, write, shrink and drain.
+The key loan probe uses seven-byte chunks. The mirror also tries caps
+from one to twelve bytes and compares state after caught panics.
+Set `STORAGE_LARGE_PROBE=1` on a 64-bit host with lazy zero allocation
+for the additional real vector crossing 4 GiB. This option was enabled
+for the recorded run. An isolated
 float probe varies each component and the phase across signed zeros,
 both infinities, subnormals and several NaN payloads. The target flag
 for invalid arithmetic selects the NaN sign. The ABI uses raw u32 bits.

@@ -20,18 +20,18 @@ impl RowLoans {
         }
         let owner = k::rc_order_payload(&mut self.available, used, 0, true).unwrap();
         assert_ne!(owner, u32::MAX);
-        let (kind, a, b, key) = owner_parts(&entry.0 .1);
+        let (kind, a, b, key) = owner_parts(&entry.0.1);
         let held = &mut self.bytes[owner as usize];
         *held = (kind == 1).then(|| std::rc::Rc::from(vec![0u8; key.len()]));
         let dst = held
             .as_mut()
             .map(|b| std::rc::Rc::get_mut(b).unwrap())
             .unwrap_or_default();
-        assert!(k::rc_storage_keep(&mut self.names, owner, dst, 0, kind, a, b, key).unwrap());
+        key_loans::retain(&mut self.names, owner, dst, 0, kind, a, b, key);
         k::RcOrderEntry {
-            sort: entry.0 .0,
+            sort: entry.0.0,
             owner,
-            part: u32::from(entry.0 .2),
+            part: u32::from(entry.0.2),
             slot: entry.1,
         }
     }
@@ -126,7 +126,7 @@ impl List {
             loans.retain(used, value)
         } else {
             k::RcOrderEntry {
-                sort: value.0 .0,
+                sort: value.0.0,
                 ..Default::default()
             }
         };
@@ -181,7 +181,7 @@ impl List {
     fn key(&self, at: usize, slot: usize) -> u64 {
         #[cfg(test)]
         if self.loans.directory.is_empty() {
-            return self.chunks[at].entries[slot].0 .0;
+            return self.chunks[at].entries[slot].0.0;
         }
         self.loans.rows[self.loans.directory[at] as usize][slot].sort
     }
@@ -202,22 +202,21 @@ impl List {
         let bytes = self.loans.bytes[r.owner as usize]
             .as_deref()
             .unwrap_or_default();
-        let (kind, a, b, key) = owner_parts(&entry.0 .1);
-        k::rc_order_cmp(
+        let (kind, a, b, key) = owner_parts(&entry.0.1);
+        key_loans::compare(
             r.sort,
             name.tag - 1,
             name.first,
             name.second,
             bytes,
             r.part,
-            entry.0 .0,
+            entry.0.0,
             kind,
             a,
             b,
             key,
-            u32::from(entry.0 .2),
+            u32::from(entry.0.2),
         )
-        .unwrap()
     }
     fn publish(&mut self, at: usize, from: usize, order: &mut Mirror) -> u64 {
         let i = self.loans.directory[at] as usize;

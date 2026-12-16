@@ -143,15 +143,18 @@ specialized to a K target cannot take an arbitrary Rust closure.
 K plans the exact write and commits the dirty run only on success.
 The caller still invokes the encoder on the borrowed window.
 
-### Mirror capacity
+### Resolved byte loan limit
 
-The inherited mirror row covers the renderer's u32 byte offsets. The
-native Rust Vec may exceed that domain. A stride of four and 1073741824
-elements require 4294967296 bytes. rc_mirror_required returns −1 before
-allocation. The generated Rust slice bridge converts length to u32.
-Extending the protocol requires chunked byte loans and one logical dirty
-commit across them, including the contiguous writer callback. There is
-no claim for a larger backing or an allocation failure on this host.
+The compact rc_mirror_required interface rejects a stride of four
+and 1073741824 elements. The storage adapter now uses window.lsrk.
+The compiler still accepts u32 slice lengths. rc_storage_piece splits
+large transfers and preserves the phase of a repeated fill across the
+boundary. The verified native case used a 4294967304-byte Vec on
+each side in turn, a single contiguous writer and one merged dirty
+run. The tests also exercise 64-bit charge and shrink arithmetic.
+The order and pose owners use multiple loans for long canonical keys.
+A seven-byte cap exercises that path against the original Rust Entry
+comparison. There is no claim of recovering from host allocation failure.
 
 ## Host and shared checks
 
@@ -179,7 +182,7 @@ failed in oracle/loans.py at the Wasm build of together.lsrk. The linker
 printed the following line twice with the scratch object path.
 
 ```text
-wasm-ld-18: error: --9e651a.o: undefined symbol: memmove
+wasm-ld-18: error: --b5a366.o: undefined symbol: memmove
 clang: error: linker command failed with exit code 1 (use -v to see invocation)
 ```
 
@@ -187,5 +190,5 @@ A direct call of the parent oracle/join.py manifest() stopped with
 `AssertionError: game/render-core/src/faults.rs`. Its values ledger
 lists 237 lines and the lead inventory lists 238. Calling join() with
 the GROUPS.tsv order separately produced the native archive and Wasm
-module. Both have 2302/3075 approved Lean sites. Neither shared gate
+module. Both have 2390/3196 approved Lean sites. Neither shared gate
 was edited. These findings are in NOTES.md for the lead.

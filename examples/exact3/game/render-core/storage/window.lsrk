@@ -1,0 +1,130 @@
+from "types.lsrk" import RcMirror
+from "types.lsrk" import RcDirtyRun
+from "dirty.lsrk" import rc_dirty_mark
+
+@export_abi
+pub fn rc_storage_mirror(stride, size: u64, fixed: bool) -> RcMirror:
+	facets no_gc
+	// Bytes may extend over several u32 loans. The directory uses u32
+	// elements even on a native host. Fixed geometry can have no stride.
+	var m=RcMirror(root: 1,stride:,elements: 0,bytes: size,dirty: 0)
+	if not fixed and (stride==0 or stride % 4!=0 or size!=0): m.root=0
+	if stride!=0: m.elements=as_u32((size/stride)&0xffffffff)
+	return m
+
+@export_abi
+pub fn rc_storage_count(m: RcMirror, size: u64, single: bool) -> u64:
+	facets no_gc
+	if m.stride==0 or (single and size!=m.stride): return 0xffffffffffffffff
+	// The source checks a one-row write before expansion. A malformed
+	// slice faults in copy_from_slice after preparation instead.
+	return (size/m.stride)&0xffffffff
+
+@export_abi
+pub fn rc_storage_window(edit m: RcMirror, start, count: u32, write: bool, edit bounds: Slice[u64]) -> RcDirtyRun:
+	facets no_gc
+	// Work on an unpublished descriptor. Return the writer interval
+	// and the fill frontier. The host first grows the backing to m.bytes.
+	let bad=RcDirtyRun(first: 0xffffffff,end: 0)
+	if bounds.len<3 or count>0xffffffff-start: return bad
+	let end=start+count
+	let stride=m.stride
+	if stride==0 and write: return bad
+	if end!=0 and stride>0xffffffffffffffff/as_u64(end): return bad
+	let lo=as_u64(start)*%stride
+	let hi=as_u64(end)*%stride
+	var first=start
+	if first>m.elements: first=m.elements
+	let old=m.bytes
+	var size=old
+	var fill=old
+	if hi>old:
+		size=hi
+		if write:
+			if lo>old: fill=lo
+		else:
+			if stride==0: return bad
+			let rest=(hi-old)%stride
+			if rest!=0:
+				if (stride-rest)>0xffffffffffffffff-hi: return bad
+				size=hi+(stride-rest)
+			fill=size
+		m.bytes=size
+		m.elements=as_u32((size/stride)&0xffffffff)
+	bounds[0]=lo
+	bounds[1]=hi
+	bounds[2]=fill
+	return RcDirtyRun(first:,end:)
+
+@export_abi
+pub fn rc_storage_piece(total, cursor, source: u64, cap: u32, edit part: Slice[u64]) -> bool:
+	facets no_gc
+	// A repeated fill fits in a single loan when source<=cap. Otherwise
+	// split at the end of each source period as well as at the ABI cap.
+	// Source zero requests zero fill. Every successful step advances.
+	if cap==0 or part.len<4 or cursor>=total: return false
+	var n=total-cursor
+	if n>as_u64(cap): n=as_u64(cap)
+	var lo: u64=0
+	var hi=source
+	var offset: u64=0
+	if source>0:
+		offset=cursor%source
+		if source>as_u64(cap):
+			lo=offset
+			if n>source-lo: n=source-lo
+			hi=lo+n
+			offset=0
+	part[0]=cursor+n
+	part[1]=lo
+	part[2]=hi
+	part[3]=offset
+	return true
+
+@export_abi
+pub fn rc_storage_transfer(edit dst: Slice[u8], src: Slice[u8], offset: u32) -> bool:
+	facets no_gc, fuel
+	if src.len==0:
+		if offset!=0: return false
+		for i in 0..<dst.len:
+			dst[i]=0
+		return true
+	if offset>=src.len: return false
+	var j=offset
+	for i in 0..<dst.len:
+		invariant j<src.len
+		dst[i]=src[j]
+		j+=1
+		if j==src.len: j=0
+	return true
+
+@export_abi
+pub fn rc_storage_mark(edit m: RcMirror, edit runs: Slice[u64], ticket: RcDirtyRun) -> u64:
+	facets no_gc, fuel
+	if ticket.first>ticket.end or m.stride==0 or as_u64(ticket.end)>m.bytes/m.stride: return 0xffffffffffffffff
+	let width=as_u64(ticket.end-ticket.first)
+	let next=rc_dirty_mark(edit runs:,count: m.dirty,start: ticket.first,end: ticket.end)
+	if next==0xffffffff: return 0xffffffffffffffff
+	m.dirty=next
+	return width*%m.stride
+
+@export_abi
+pub fn rc_storage_bytes(m: RcMirror, start, end: u32, single: bool, edit bounds: Slice[u64]) -> bool:
+	facets no_gc
+	if bounds.len<2: return false
+	var stop=as_u64(end)
+	if single: stop=as_u64(start)+1
+	if m.stride==0: stop=as_u64(start)
+	if stop<as_u64(start) or (m.stride!=0 and stop>m.bytes/m.stride): return false
+	bounds[0]=as_u64(start)*%m.stride
+	bounds[1]=stop*%m.stride
+	return true
+
+@export_abi
+pub fn rc_storage_shrink(edit m: RcMirror, len: u32) -> bool:
+	facets no_gc
+	if m.stride!=0 and as_u64(len)>m.bytes/m.stride: return true
+	m.bytes=as_u64(len)*%m.stride
+	m.elements=len
+	if m.stride==0: m.elements=0
+	return true
