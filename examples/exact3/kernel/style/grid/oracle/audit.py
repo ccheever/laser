@@ -128,6 +128,30 @@ def benchmark(env):
             100*(s[key]["ns"]/s["stock"]["ns"]-1) for s in samples)
 
 
+def check_powers(body,powers,stage):
+    """Compare every binary64 result before cssparser's binary32 narrowing."""
+    data="".join("\\x%02x"%b for b in powers)
+    test=f"""
+@export_abi
+fn test_ks_grid_power() -> bool:
+	facets fuel
+	let expected=b"{data}"
+	for i in 0..<801:
+		let value=base_m_pow(x: 10.0,y: u32_to_f64(i)-400.0)
+		if f64_to_bits(value)!=expected.read_u64_le(8*i): return false
+	return true
+"""
+    source=work/"grid_power.lsrk"
+    source.write_text(lead.focus(body+test,test,""))
+    info=json.loads(run(laser,"test",source,"--json"))
+    assert info["ok"] and info["arms"]==lead.arms and info["passed"]==1
+    wasm=work/"grid_power.wasm"
+    run(laser,"build",source,"--release","--lean","--target=wasm32","-o",wasm,"--json")
+    tests=json.loads(run("node","oracle/wasm.mjs",wasm))
+    assert len(tests)==1
+    stage["grid_power"].update(arms=info["arms"],wasm=tests,sha256=hashlib.sha256(powers).hexdigest())
+
+
 def check():
     work.mkdir(parents=True,exist_ok=True)
     setup = report["setup"]
@@ -175,7 +199,8 @@ def check():
     assert len(tests)==stage["passed"]
     report["wasm32"]["tests"] = tests
     print("replay",stage["passed"],flush=True)
-    runpy.run_path(str(here/"generated.py"))["generated"](cargo,ex,stage,env)
+    powers=runpy.run_path(str(here/"generated.py"))["generated"](cargo,ex,stage,env)
+    check_powers(body,powers,stage)
     lead.stage = third = report["rung3"]
     third["vectors"] = vectors("integrated",env)
     third["stock"] = suite("stock",None)

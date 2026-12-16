@@ -11,12 +11,14 @@ default scope is the grid and calc providers. See [evidence](evidence.json),
 * `./check.sh bench` compares release builds on ten templates. It records
   answers, paired times and process peak RSS in [baseline.json](baseline.json).
 * `./check.sh joined build` asks the parent to check the whole assembly.
-  Its shared ledger lookup currently fails before compilation.
+  Its shared ledger lookup currently fails before compilation. See the
+  [independent composition check](research.md#independent-composition).
 * `python3 -B extra/run.py` after the default check compares every five-part
   sequence from 18 fragments against Rust.
 
-The default run replays fixed vectors, checks generated cases against
-stock Rust, exercises both Rust suites with and without the K adapter,
+The default run replays fixed vectors, checks 801 binary64 powers against libm,
+compares generated cases with stock Rust, exercises both Rust suites
+with and without the K adapter,
 and disables each directly called grid binding in turn. It seeds individual
 faults from oracle/mutations.tsv and checks the recorded bounded sweeps
 against the source and test hashes. A successful fault run is reusable
@@ -38,6 +40,10 @@ of a malformed parse before it can stall. Reasons for equivalent
 changes are in [mutation-survivors.tsv](mutation-survivors.tsv).
 
 ## Grid interface and ownership
+
+The Ks names below identify the shared schema. The grid ABI passes
+packed events and spans, and uses KsGridTracks internally for flags.
+Its callers keep the associated arrays alive through the final read.
 
 K consumes raw UTF-8, handles escapes, numbers and comments, and emits
 checked events with line positions and fragment counts. It calls the
@@ -70,7 +76,7 @@ The eight production modules total 850 lines. The native projection uses
 416 Rust lines (admit, decode, edges, rows and snapshot) and 32 lines
 of overlay installation. The fixed and generated examples, reference
 helpers, lexical oracle, constructor cases and benchmark use another
-910 Rust lines. There are 408 K replay lines, 550 other Python lines
+913 Rust lines. There are 408 K replay lines, 578 other Python lines
 in oracle, 23 shell lines and 110 lines of optional and cursor checks
 in extra. These counts exclude data, generated bindings and shared
 helpers. Only the two assigned source rows are in the ledger.

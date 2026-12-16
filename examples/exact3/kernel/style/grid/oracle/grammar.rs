@@ -156,8 +156,10 @@ fn main() {
     let mut tested=0;
     let mut different=0;
     let mut worst=0;
+    let mut powers = vec![];
     for exp in -400..=400 {
         let reference=libm::pow(10.,exp as f64);
+        powers.push(reference.to_bits());
         let native=std::hint::black_box(10f64).powf(exp as f64);
         let ulps=native.to_bits().abs_diff(reference.to_bits());
         tested+=1;
@@ -169,6 +171,7 @@ fn main() {
         assert_eq!(observed,expected,"{token}");
     }
     println!("{tested} {different} {worst}");
+    println!("{powers:?}");
 }
 fn template(g: &mut Gen, i: usize, counts: &mut [usize]) {
     let size = |g: &mut Gen| {

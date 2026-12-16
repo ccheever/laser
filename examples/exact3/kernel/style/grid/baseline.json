@@ -51,7 +51,7 @@
   },
   "rung1": {
     "compiler_sha256": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
-    "sha256": "d827d250b5a2cbb860e00cb21310345eba70805876e6745294091d6a81b18e71",
+    "sha256": "c319f32e89350172e3718b04ddb3d7012c77f7f794ad6fc19359530a2105e939",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=wasm32 --json",
@@ -62,22 +62,22 @@
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example grid_bench"
     ],
     "native64": {
-      "approved": 1437,
-      "residual": 926,
-      "functions": 262,
-      "verified": 121
+      "approved": 1446,
+      "residual": 931,
+      "functions": 264,
+      "verified": 122
     },
     "wasm32": {
-      "approved": 1437,
-      "residual": 926,
-      "functions": 262,
-      "verified": 121
+      "approved": 1446,
+      "residual": 931,
+      "functions": 264,
+      "verified": 122
     }
   },
   "rung2": {},
   "rung3": {},
   "wasm32": {
-    "bytes": 140056
+    "bytes": 140563
   },
   "crate_rung3": false,
   "failures": [],
@@ -87,127 +87,127 @@
   "samples": [
     {
       "stock": {
-        "ns": 35896750,
-        "peak_rss_bytes": 2736128
+        "ns": 32259125,
+        "peak_rss_bytes": 2752512
       },
       "integrated": {
-        "ns": 46846083,
-        "peak_rss_bytes": 2818048
+        "ns": 37785417,
+        "peak_rss_bytes": 2801664
       },
       "control": {
-        "ns": 40321750,
-        "peak_rss_bytes": 2736128
+        "ns": 35419041,
+        "peak_rss_bytes": 2752512
       }
     },
     {
       "control": {
-        "ns": 35630583,
-        "peak_rss_bytes": 2768896
+        "ns": 31557708,
+        "peak_rss_bytes": 2736128
       },
       "integrated": {
-        "ns": 45713959,
-        "peak_rss_bytes": 2768896
-      },
-      "stock": {
-        "ns": 34688708,
+        "ns": 37733959,
         "peak_rss_bytes": 2834432
+      },
+      "stock": {
+        "ns": 32079792,
+        "peak_rss_bytes": 2703360
       }
     },
     {
       "stock": {
-        "ns": 34640083,
-        "peak_rss_bytes": 2703360
+        "ns": 31148167,
+        "peak_rss_bytes": 2719744
       },
       "integrated": {
-        "ns": 44875250,
-        "peak_rss_bytes": 2883584
+        "ns": 37074375,
+        "peak_rss_bytes": 2801664
       },
       "control": {
-        "ns": 38991625,
+        "ns": 30791875,
         "peak_rss_bytes": 2686976
       }
     },
     {
       "control": {
-        "ns": 35073750,
-        "peak_rss_bytes": 2834432
-      },
-      "integrated": {
-        "ns": 46108792,
-        "peak_rss_bytes": 2785280
-      },
-      "stock": {
-        "ns": 35767792,
-        "peak_rss_bytes": 2818048
-      }
-    },
-    {
-      "stock": {
-        "ns": 36210958,
-        "peak_rss_bytes": 2801664
-      },
-      "integrated": {
-        "ns": 48049500,
-        "peak_rss_bytes": 2834432
-      },
-      "control": {
-        "ns": 39251792,
-        "peak_rss_bytes": 2736128
-      }
-    },
-    {
-      "control": {
-        "ns": 34902083,
+        "ns": 31718542,
         "peak_rss_bytes": 2752512
       },
       "integrated": {
-        "ns": 44302375,
-        "peak_rss_bytes": 2785280
+        "ns": 38881750,
+        "peak_rss_bytes": 2916352
       },
       "stock": {
-        "ns": 35719000,
+        "ns": 32878417,
+        "peak_rss_bytes": 2686976
+      }
+    },
+    {
+      "stock": {
+        "ns": 31208041,
+        "peak_rss_bytes": 2686976
+      },
+      "integrated": {
+        "ns": 39225833,
+        "peak_rss_bytes": 2850816
+      },
+      "control": {
+        "ns": 30729250,
+        "peak_rss_bytes": 2703360
+      }
+    },
+    {
+      "control": {
+        "ns": 32057500,
+        "peak_rss_bytes": 2703360
+      },
+      "integrated": {
+        "ns": 39835750,
+        "peak_rss_bytes": 2834432
+      },
+      "stock": {
+        "ns": 31850708,
+        "peak_rss_bytes": 2768896
+      }
+    },
+    {
+      "stock": {
+        "ns": 32810083,
+        "peak_rss_bytes": 2686976
+      },
+      "integrated": {
+        "ns": 39447541,
+        "peak_rss_bytes": 2899968
+      },
+      "control": {
+        "ns": 34083208,
         "peak_rss_bytes": 2719744
       }
     },
     {
-      "stock": {
-        "ns": 37009041,
-        "peak_rss_bytes": 2834432
+      "control": {
+        "ns": 33118375,
+        "peak_rss_bytes": 2703360
       },
       "integrated": {
-        "ns": 49365791,
-        "peak_rss_bytes": 2834432
-      },
-      "control": {
-        "ns": 41231042,
-        "peak_rss_bytes": 2834432
-      }
-    },
-    {
-      "control": {
-        "ns": 42035125,
-        "peak_rss_bytes": 2752512
-      },
-      "integrated": {
-        "ns": 47887458,
-        "peak_rss_bytes": 2916352
+        "ns": 41835541,
+        "peak_rss_bytes": 2850816
       },
       "stock": {
-        "ns": 34800375,
+        "ns": 35118583,
         "peak_rss_bytes": 2752512
       }
     },
     {
       "stock": {
-        "ns": 40775791,
+        "ns": 37026250,
         "peak_rss_bytes": 2736128
       },
       "integrated": {
-        "ns": 49210041,
-        "peak_rss_bytes": 2850816
+        "ns": 41834125,
+        "peak_rss_bytes": 2932736
       },
       "control": {
-        "ns": 33545875,
+        "ns": 34273375,
         "peak_rss_bytes": 2703360
       }
     }
@@ -227,6 +227,6 @@
   "checksum": 965000,
   "calls": 50000,
   "warmup": 5000,
-  "integrated_paired_change_pct": 30.502296168873233,
-  "control_paired_change_pct": 8.397551923370816
+  "integrated_paired_change_pct": 19.02586434700957,
+  "control_paired_change_pct": -1.5341911400334252
 }

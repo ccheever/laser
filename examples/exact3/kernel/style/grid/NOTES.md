@@ -63,7 +63,9 @@ using its returned byte count.
 
 The parent build stops at oracle/shared.py:70 with
 `KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
-Reconcile the SEAMS.tsv waiting list with the current ledgers, including
+The environment ledger marks cells.rs complete, but SEAMS.tsv still
+lists it as waiting on StyleValue. Recompute the waiting sets, sizes
+and sort order from partial rows and shared/consumers.tsv, including
 the 1221 and 219 line counts from the lane brief. The group uses the
 same workspace, toolchain, generator setup and calc overlay independently.
 Use ./check.sh joined build to reproduce the parent build.
