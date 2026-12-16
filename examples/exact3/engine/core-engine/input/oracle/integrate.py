@@ -6,7 +6,7 @@ def restore(rust,tree):
     if not tree.is_dir():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target','.lake'))
     for path in [P('Cargo.lock'),pkg/'Cargo.toml',*(pkg/'src'/(name+'.rs') for name in
-                'input input_scroll submit gesture_commit reorder host_commands'.split())]:
+                'input input_scroll submit gesture_commit reorder host_commands state publish terminal_companion dialogs publisher covered journal'.split())]:
         write(tree/path,(rust/path).read_text())
 
 def capture(tree):
@@ -172,6 +172,12 @@ def bypass(work,flags,stage):
     input_module=tree/pkg/'src/input.rs'
     installed=input_module.read_text()
     probes=[
+        ('r#drain','0','command_only_drain_waits_while_a_scene_is_in_flight'),
+        ('r#resolve','0','reveal_spacing_follows'),
+        ('r#record','0','local_card_drop'),
+        ('r#freeze','false','dialog_commands_follow_action_order'),
+        ('r#take_parts','0','deltas_behind_fold_into_the_change'),
+        ('r#active','false','local_card_drop'),
         ('ce_input_control','0','ce_control_range_delivery'),
         ('ce_input_text_control','15','secure_field_sites_mask'),
         ('ce_parse_core_gesture_commit','0','gesture_commit_core_parser'),

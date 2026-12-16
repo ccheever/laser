@@ -41,6 +41,7 @@ def patch(text,body,span,part):
         self.session.as_ref()?.handler(id,handler)?;
         Some(id)''')
     text=span(text,'        if self.view.status.recovering()', '            let tables = self.view.sites.project','''
+        if !self.view.valid_input(){return None}
         let op=input_k::ce_input_displayed(true,self.view.status.recovering(),accepts(&self.view.scene.snapshot(),&target),
             self.view.status.dirty(),self.plan.router.is_some()).unwrap();
         if op==0{return None}

@@ -2,8 +2,7 @@
 
 Use input/join.list in order. input_records.lsrk declares the private
 group's public row types once. CeReceiver, CeExternalHrefOutcome and
-CeRevealPosition still come from the parent types.lsrk. No shared/
-directory was designated in LEAD-NOTES.md at 549c1a092f. All three
+CeRevealPosition still come from the parent types.lsrk. Shared providers are linked once from ../shared/. All three
 base providers match snapshot 007. The standalone harness brings in
 the native local transfer reader and vendor/scene outside the root join.
 For a selective join please add fields to the input dependencies in
@@ -35,10 +34,31 @@ these operations on shared handles when the corresponding groups land.
 * A pending-drop operation accepting source and destination slot
   generations, a string key and an optional before key. It must see
   virtualized rows in the same session as the handler dispatch.
-* Window-owned pending and resolved CeHostCommand batches with
-  CeShareRequest payload handles valid through presentation or release.
-  The terminal companion also consumes the pending queue. K already
-  builds the projected name index and resolves picture ambiguity.
+* For src/input.rs the new CeProjectionLoan checks the generation and
+  number handle but has no way to borrow a Session reader or turn a
+  handle into a Snapshot, NodeNumbers lookup or Routes reproject.
+  The scratch bridge promotes an accepted projection as a unit and
+  retains the scene payload. It takes CeShown handles before applying
+  each revision or a folded batch. Please expose snapshot apply and
+  fold on the owner's Revision handles. CeTurnStore also needs an API
+  Turn pool with mutable access to write sources. The bridge still has
+  the contiguous Turn payloads and journal conversion. CeCoverStore
+  stores the selected interval, signature and sorted keys. It has no
+  route projection operation. Dialog flights use a separate stamp.
+* DataPath is a trait bound here. No method of the trait is invoked by
+  these four Rust files. ce_request_data selects a method by ordinal.
+  It cannot replace Session.advance, handler dispatch, window commits
+  or construction of exact_plan::Value. The input action bridge moves
+  the surface message batch into extend.
+
+For the combined Rust adapter, link the private owners from the scratch
+joins in input/oracle/link.py with distinct symbol prefixes. The
+storage hooks in input/oracle/adapter/seams.py supply the window,
+publication, covered, journal and dialog transfers in our standalone
+fixture. The lead's landed.py currently invokes only six source
+transforms and builds holds.lsrk directly. Integrate the state fields
+and publication hooks at the corresponding owners when composing with
+the routes and publish transforms. Avoid installing duplicate queues.
 
 The stock default contract test cannot construct Links without
 clipboard. The native dialog audit rejects navigationDetent and
