@@ -9,7 +9,7 @@ Source in RUST_TREE and the crate's existing tests stay unchanged.
 A second tree replaces selected bodies for the integration run. See
 [evidence](evidence.json) for pins, commands, counts and results.
 
-[Observed] The original crate supplied 237 answers. These include a
+[Observed] Before the independent audit, the original crate supplied 237 answers. These include a
 compiled feed plan, the four omission keys from the census tests,
 handler undercounts, conflicting classes, duplicate entries, binding
 settlement, refusal order, reserved dataset words and account errors.
@@ -30,8 +30,8 @@ choices from the Rust code and standard library on every run. It tests
 malformed UTF-8 for the first two every 256th iteration. This generator
 does not cover full publication, arbitrary malformed event streams or all OS paths.
 
-[Observed] On 3214567e both native64 and wasm32
-received 349 Lean approvals out of 502. The 153 residual sites keep runtime
+[Observed] On the first diagnostic build on 3214567e both native64 and wasm32
+received 349 Lean approvals out of 502. Its 153 residual sites keep runtime
 checks on row extents, caller slices and arithmetic in the private
 tables. The earlier graph on 335a4d45 had 322 of 475.
 On this host clang needed the toolchain's rust-lld exposed as wasm-ld
@@ -43,8 +43,7 @@ prefix checks its minimum size and both fix suffixes check the remaining
 length after the delimiter. A new replay covers different bytes at equal
 length, short needles and haystacks, exact matches, duplicate keys and
 prefix boundaries. The production join compiled with no unresolved or
-duplicate declaration. The only production FixedArray is the ten-byte
-decimal buffer. All internal arenas use the zero budget form. There is
+duplicate declaration. The production fixed arrays hold ten or twenty decimal digits. All internal arenas use the zero budget form. There is
 no f32 arithmetic, Slice[i64] or NaN comparison in these sources.
 
 ## State and dependencies
@@ -75,9 +74,7 @@ compressing the observed classes to missing, single, markup/script pair
 or conflict and retaining a build bit. The independent full index returns
 all classes. The refusal table implements both replacing admission and
 first-wins insertion, with distinct keys for command sites. A caller
-can discard a failed call and retry from immutable bytes. Inserting a
-reverse-ordered key moves a suffix, so this approach takes quadratic
-time in the worst case. Rebuilding tables also repeats work the Rust
+can discard a failed call and retry from immutable bytes. The original insertion loop moved a suffix for each reverse-ordered key. The audit follow-up replaces this loop. Rebuilding tables also repeats work the Rust
 publisher does once. The lead accepted WebCensusEmission at the integration merge d4768576f.
 The K consumer validates both byte spans and the destination mask before
 serializing an event. A cache entry from another document can still
@@ -96,8 +93,7 @@ attempt context before Census can be independently K-owned.
 [Observed] In the new adapter, expected keys are appended in input
 order. K deduplicates during settlement. Diagnostic inserts use the K
 refusal index, then retain serialized K answers at the returned ordinals.
-This rebuilds the table on each insert, which may be costly in a
-refusal-heavy publication. Editor state uses the lead's WebRequest,
+The original adapter rebuilt the table on each insert. The current adapter collects a log and defers K indexing until a read. Editor state uses the lead's WebRequest,
 WebCompletion and WebProgress. The state machine accepts synchronous replies for the current session handle. A failed root
 canonicalization requests the original app path. A compiler refusal
 never requests preparation. The two [reproductions](repro) distinguish
@@ -121,9 +117,9 @@ misses.
 one_handler calls per process, including construction of the owned error
 on both sides. The unchanged Rust method was compiled with rustc -O.
 The other arm used the generated binding and a release K archive.
-Median elapsed time was 23.94 ms for Rust and 62.24 ms for K. Median
-process peaks were 2,408 and 2,400 KiB respectively. K samples ranged
-from 13.39 to 89.04 ms on the shared machine. These samples do not
+Median elapsed time was 6.39 ms for Rust and 11.13 ms for K. Median
+process peaks were 2,532 and 2,340 KiB respectively. K samples ranged
+from 8.51 to 12.39 ms on the shared machine. These samples do not
 establish a speed advantage. Startup is excluded from elapsed
 time and included in RSS. The ABI, allocation and shared host load
 matter at this scale. This result measures only one small method.
@@ -188,7 +184,7 @@ therefore account for 49 refusals and three equivalent edits.
 The expanded replay passed 282 tests on each native arm and Wasm and
 rejected all 38 explicit faults. Its production source hash matches the
 initial full build. The ten unedited files retain their hash-checked
-335a4d45 results in [prior mutations](oracle/prior-mutations.json).
+335a4d45 results in commit dd2c99324a. The audit follow-up replaces that historical sample.
 
 [Observed] The Rust comparison matched all 237 saved rows and 18 groups
 of one million native comparisons. The eight new groups compare refusal
@@ -206,6 +202,25 @@ All comparisons and the 16 controls passed again. The boundary assertions
 exercise capacity arithmetic, without allocating multi-gigabyte buffers.
 The owner's dg_run requires contiguous input and output slices. Inputs
 or encoded records beyond that binding still need a streaming interface.
+
+## Independent audit follow-up
+
+[Observed] The [audit response](AUDIT-RESPONSE.md) describes the fault
+controls and the changes to settlement. The revised native64 and wasm32
+builds each have 353 approvals and 168 residual checks. The additional
+sites include the span merge, the borrowed walk storage and overflow
+paths. The Rust oracle produced 386 vectors, including every reserved
+word. The additional admission cases isolate each request bit and test
+single-slot, two-slot and three-slot work stacks. An error in the first
+borrowed stack test used a u64 budget where K requires u32, then moved
+a loan in a loop. Separate arenas allowed the tests to compile.
+
+[Observed] On the shared machine the [repository gate](oracle/failures/repository-audit.txt)
+exceeded the 60 second limit. [Separate checks](oracle/failures/repository-audit-parts.txt)
+passed the source budgets, 22 caps tests, issue format and reference
+validation. The latter found zero errors in 2,307 references and 61,800
+files. The Darwin SDK selection was exercised against simulated SDK paths
+on Linux, including an explicit override. A real macOS run is outstanding.
 
 ## Earlier integrated experiment on 335a4d45
 

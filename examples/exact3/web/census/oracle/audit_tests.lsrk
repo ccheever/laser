@@ -142,3 +142,20 @@ pub fn test_web_census_walk_budget() -> bool:
 	var stack12: Arena[u32]=arena_new(12)
 	if web_census_walk(edges: table.as_slice(),parent: 1,arm: 0,edit seen: visits12,edit todo: stack12)!= 0: return false
 	return true
+
+// An absent command ignores both stored coordinates. With commands,
+// the same action and descending program counters keep distinct rows.
+pub fn test_web_census_refusal_coordinates() -> bool:
+	var bytes: FixedArray[u8,34]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	bytes[13]=2
+	bytes[30]=1
+	if web_census_refuse(store: bytes.as_slice(),edit order: dst.as_mut_slice())!=1 or dst[0]!=0: return false
+	bytes[0]=1
+	bytes[17]=1
+	if web_census_refuse(store: bytes.as_slice(),edit order: dst.as_mut_slice())!=2: return false
+	if dst[0]!=1 or dst[1]!=0: return false
+	bytes[9]=1
+	bytes[26]=2
+	if web_census_refuse(store: bytes.as_slice(),edit order: dst.as_mut_slice())!=2: return false
+	return dst[0]==0 and dst[1]==1

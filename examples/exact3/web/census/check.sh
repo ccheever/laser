@@ -16,6 +16,9 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
         fi
     done
 fi
+# Resolve version-manager shims so a timed-out Wasm execution is the
+# process killed by the harness, with no surviving grandchild.
+export PATH="$(dirname "$(node -p process.execPath)"):$PATH"
 if ! command -v wasm-ld >/dev/null; then
     host=$(rustc -vV | sed -n "s/^host: //p")
     linker="$(rustc --print sysroot)/lib/rustlib/$host/bin/rust-lld"
