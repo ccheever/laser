@@ -61,6 +61,7 @@ def sub(file,a,b,expected=1):
     assert s.count(a)==expected, a
     p.write_text(s.replace(a,b))
 
+sub('look_rows.rs','use crate::present::scopes as no;', (here/'look_error.rs').read_text())
 sub('look_rows.rs',", Option<Fragment>);",");")
 sub('look_rows.rs','#[derive(Clone, Data)]\nstruct ', 'struct ',2)
 sub('look_rows.rs','struct Part {',"""#[cfg(not(all(test,debug_assertions)))]

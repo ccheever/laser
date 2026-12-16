@@ -432,3 +432,22 @@ fn describe(d: &Description) {
         hex(&d.export())
     );
 }
+
+fn look_error(e: &exact_game_core::data::refusal::Fragment) {
+    use exact_game_core::data::refusal::Argument;
+    let mut wire = vec![];
+    e.data.write(|p| {
+        wire.extend_from_slice(p);
+        Ok::<(), ()>(())
+    }).unwrap();
+    print!("look_error {} {} {}", e.data.code, hex(e.to_string().as_bytes()), hex(&wire[1..]));
+    for arg in &e.data.arguments {
+        match arg {
+            Argument::Text(t) => print!(" t{}", hex(t.as_bytes())),
+            Argument::Owned(t) => print!(" o{}", hex(t.as_bytes())),
+            Argument::Unsigned(n) => print!(" n{n}"),
+            _ => unreachable!(),
+        }
+    }
+    println!();
+}

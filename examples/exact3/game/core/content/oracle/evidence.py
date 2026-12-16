@@ -50,7 +50,7 @@ for line in series+Path("codecs.count").read_text().splitlines():
     key,total,accepted=line.split()
     assert int(total)>=1000000 and 0<int(accepted)<int(total)
     counts[key]=dict(total=int(total),accepted=int(accepted),refused=int(total)-int(accepted))
-assert {'command_value','look_read','look_decode','codec','declared'}<=counts.keys()
+assert {'command_value','look_read','look_decode','codec','declared','style'}<=counts.keys()
 for line in Path('owned.count').read_text().splitlines():
     name,total,ok=line.split()
     assert int(total)>=1000000 and 0<int(ok)<=int(total)

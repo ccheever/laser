@@ -47,6 +47,17 @@ asset finalization for each compiled game. The typed bridge supplies
 the Ordinary spellings from Named and its compiled field. Other games
 still need an explicit binding to their own lists and game tag.
 
+The closed Style constructor uses shared/held and shared/values to
+build a sorted loan with canonical bytes. The presentation bridge
+retains a single conversion function for its concrete Rust type.
+Generic LookPart readers still require an authored declaration token
+per type, its exact decode and re-encode callbacks including side
+effects, arbitrary payload storage with Clone and drop, and retained
+directory loans across Rc clones. Two declarations can share a name
+or a wire width. Neither identifies a concrete type. Shared diagnostics
+now owns E0751 through E0754 text and typed receipts. Please expose the
+borrowed versus owned string distinction when projecting a receipt.
+
 ## Lending the stores
 
 The caller lends a live prefix of the six-word directory, its byte store

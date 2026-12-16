@@ -347,3 +347,13 @@ faults.extend([
     ([resource], 'info[3]=about.form', 'info[3]=0', 578),
     ([resource], 'types[about.root.name+i]', 'types[4+i]', 578),
 ])
+
+style = 'gc_content_style_rows'
+look_error = 'gc_content_look_error'
+faults.extend([
+    ([style], 'n>keys.len-pos', 'n>=keys.len-pos', 579),
+    ([style], 'rows[p+5]=as_u64(i)', 'rows[p+5]=0', 579),
+    (['gc_content_style_read'], 'c.pos!=src.len', 'false', 579),
+    ([look_error], 'tag=3', 'tag=1', 580),
+    ([look_error], 'bits: b', 'bits: a', 582),
+])

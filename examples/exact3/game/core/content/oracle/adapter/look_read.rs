@@ -117,7 +117,7 @@ pub(crate) fn read<T: LookRow>(
     let value = match k::gc_content_read_request(provider, &read, data).unwrap() {
         1 => data::decode(&data[read.first as usize..][..read.count as usize]).ok(),
         #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
-        2 => rows.unwrap().payload(read.slot),
+        2 => rows.unwrap().payload(&read),
         _ => None,
     };
     if k::gc_content_read_complete(read.code, value.is_some()).unwrap() != 0 {

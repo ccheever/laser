@@ -30,3 +30,31 @@ def replay(lines,literal):
             continue
         tests.append(f'pub fn test_gc_content_{op}_{len(tests)}() -> bool:\n\t{body}\n')
     return tests
+
+
+def errors(lines, literal):
+    tests = []
+    for line in lines:
+        if not line.startswith("look_error "):
+            continue
+        _, label, text, wire, x, y = line.split()
+        assert (x[0], y[0]) == {"E0751": ("t","o"), "E0752": ("n","n"),
+                                "E0753": ("n","n"), "E0754": ("t","t")}[label]
+        a, b = (int(x[1:]), int(y[1:])) if x[0]=="n" else (0,0)
+        first, second = ("","") if x[0]=="n" else (x[1:],y[1:])
+        size, length = len(text)//2, len(wire)//2
+        args = f'code: {int(label[1:])}, first: {literal(first)}, second: {literal(second)}, a: {a}, b: {b}'
+        tests.append(f'''pub fn test_gc_content_look_error_{len(tests)}() -> bool:
+	facets fuel
+	var message: FixedArray[u8, {size}]=fixed_new()
+	var pool: FixedArray[u8, {size+length}]=fixed_new()
+	let dst=message.as_mut_slice()
+	let storage=pool.as_mut_slice()
+	if gc_content_look_error({args}, edit dst: dst.take_mut({size-1}), edit storage:)!=0: return false
+	if gc_content_look_error({args}, edit dst:, edit storage: storage.take_mut({size+length-1}))!=0: return false
+	let result=gc_content_look_error({args}, edit dst:, edit storage:)
+	if result!={(size<<32)|length}: return false
+	return dst.eq_at(0, {literal(text)}) and storage.eq_at({size}, {literal(wire)})
+''')
+    assert len(tests) >= 9
+    return tests

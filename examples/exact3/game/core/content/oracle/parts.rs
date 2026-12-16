@@ -6,6 +6,7 @@ fn check(v: &[u8], expected: u64) {
     match LookPart::decode(v) {
         Ok(p) => {
             let result = p.read::<Listed>(expected);
+            if let Err(e) = &result { report(e); }
             let code = result.as_ref().err().map_or("0", |e| &e.data.code);
             let decoded = result.map(|rows| rows.work().1).unwrap_or_default();
             println!(
@@ -54,6 +55,8 @@ pub fn harvest() {
     let mut rows = [row("a"), row("b")];
     rows.sort_by_key(|r| r.1);
     let mut good = part(&rows);
+    let part_error = LookPart::decode(&good).unwrap().read::<Twice>(7).err().unwrap();
+    report(&part_error);
     check(&part(&[]), 7);
     check(&good, 7);
     check(&good, 8);
@@ -77,4 +80,15 @@ pub fn harvest() {
     let mut v = part(&[row("a")]);
     *v.last_mut().unwrap() = 255;
     check(&v, 7);
+}
+
+fn report(error: &data::refusal::Fragment) {
+    super::look_error(error);
+}
+struct Twice;
+impl authoring::Authored for Twice {
+    fn list(to: &mut impl authoring::Listing) {
+        to.looks::<Style>();
+        to.looks::<Style>();
+    }
 }
