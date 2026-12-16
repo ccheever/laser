@@ -114,9 +114,19 @@ fn stopped_run_keeps_release() {
     .unwrap();
     q.admit_released(HostTime(20), 42).unwrap();
     let counts = q
-        .run_until(HostTime(20), hz(), 2, |_, _| Ok(()), || true)
+        .run_until(
+            HostTime(20),
+            hz(),
+            2,
+            |_, batch| {
+                assert_eq!(batch, &[(HostTime(10), Message::Post("first".into()))]);
+                Ok(())
+            },
+            || true,
+        )
         .unwrap();
     assert_eq!(counts.admitted, 1);
+    assert_eq!(q.occupancy().entries, 1);
     q.run(HostTime(20), hz(), 1, |_, batch| {
         assert_eq!(
             batch,
@@ -211,7 +221,9 @@ fn public_conversions() {
         (h.kind, h.intensity, h.sharpness.to_bits()),
         (3, 0.3, (-0f32).to_bits())
     );
+    let mut requests = Vec::new();
     let (device, caps) = negotiate_capabilities(Capabilities(1), Capabilities(2), |c| {
+        requests.push(c.0);
         if c.0 == 1 {
             Ok(c.0)
         } else {
@@ -219,6 +231,7 @@ fn public_conversions() {
         }
     })
     .unwrap();
+    assert_eq!(requests, [3, 1]);
     assert_eq!((device, caps.0), (1, 1));
     let mut q = InputQueue::<()>::default();
     q.admit(Input::Post {
@@ -228,4 +241,33 @@ fn public_conversions() {
     .unwrap();
     assert!(!q.is_empty());
     assert_eq!(q.snapshot().unwrap(), [129, 1, 0, 0, 0, b'a']);
+}
+
+#[test]
+fn nul_origin() {
+    for (word, body) in [("\0", 10), ("", 9), ("\x02", 10), ("wake\0", 14)] {
+        let text = format!("\x01origin:{word}\x01tail");
+        assert_eq!(Origin::read(&text), (Origin::Device, &text[body..]));
+    }
+    let text = "\x01origin:\0";
+    assert_eq!(Origin::read(text), (Origin::App, text));
+}
+
+#[test]
+fn finite_edge() {
+    for bits in [0x7effffff, 0x7f000000, 0x7f7fffff, 0x7f800000, 0x7fc00000] {
+        let v = ViewFacts {
+            points: [12., 8.],
+            scale: 2.,
+            safe: [f32::from_bits(bits), 0., 0., 0.],
+        };
+        assert_eq!(v.pixels().ok(), (bits < 0x7f800000).then_some([24, 16]));
+    }
+    let mut m = [0.; 16];
+    for i in [0, 5, 10, 11] {
+        m[i] = 1.;
+    }
+    let a = project_world_anchor(7, [0., 0., f32::MAX], m, [1280., 800.]);
+    assert!(a.visible);
+    assert_eq!((a.screen_x, a.screen_y, a.depth), (640., 400., 1.));
 }

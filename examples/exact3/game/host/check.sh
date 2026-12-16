@@ -34,12 +34,19 @@ if [[ -f ../../base/refresh.py ]]; then
 fi
 python3 - <<'PYTHON'
 import hashlib
+import os
 from pathlib import Path
 base = Path("vendor/base")
 assert list(base.rglob("*.lsrk")) == [base/"text.lsrk"]
-version = (base/"snapshot").read_text().strip()
-assert version == "007"
-assert hashlib.sha256((base/"text.lsrk").read_bytes()).hexdigest() == "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+snapshots = sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))
+data = (base/"text.lsrk").read_bytes()
+if snapshots:
+    version = snapshots[-1].name
+    assert data == (snapshots[-1]/"text.lsrk").read_bytes()
+else:
+    version = (base/"snapshot").read_text().strip()
+    assert hashlib.sha256(data).hexdigest() == "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+(Path(os.environ["GH_WORK"])/"base-snapshot").write_text(version)
 print("Verified base text snapshot", version)
 PYTHON
 cat vendor/base/text.lsrk types.lsrk audio.lsrk placement.lsrk view.lsrk scale.lsrk anchors.lsrk bytes.lsrk queue.lsrk record.lsrk interface.lsrk > "$GH_WORK/api.lsrk"
@@ -90,8 +97,9 @@ node "$H/oracle/run.mjs" "${#exports[@]}" | tee wasm.log
 cat api.lsrk "$H/oracle/stack.lsrk" > stack.lsrk
 "$LASER" build stack.lsrk --lean --target=wasm32 --release --wasm-export laser_gh_stack -o stack.wasm | tee stack-build.log
 node "$H/oracle/stack.mjs" | tee stack.log
+python3 "$H/oracle/proofs.py" verify
 if [[ $mode == k ]]; then exit; fi
 source "$H/oracle/adapter/run.sh"
-python3 -u "$H/oracle/mutate.py" | tee mutations
+python3 -u "$H/oracle/proofs.py" seeds
 if [[ -f start-pin ]]; then cmp start-pin "$KPORT/compiler-pin"; fi
 python3 "$H/oracle/evidence.py"
