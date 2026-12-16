@@ -132,3 +132,18 @@ and reserves 4 GiB of virtual address space. All 40 placement changes
 were refused after this addition. The other roots refused 157 of 160.
 The [three equal outcomes](mutation-survivors.tsv) have no observable
 difference on admitted inputs.
+
+## Integrated summary measurement plan
+
+Use the 22 original bounded and unbounded termination inputs. Construct
+their real Plan and Check values once. Compare the unmodified private
+summarize body with the scratch adapter's complete column conversion,
+native K call and report reconstruction. Exclude trace instrumentation,
+parsing, plan production and warning placement. Both paths borrow the
+same plans, call the same provider libraries and must match on every
+scalar and every coverage row. Measure 21 alternating pairs of 1,000
+passes each and a second Rust timing. Apply the same paired ratio and
+bootstrap rule as above. Report the maximum additional capacity held
+by the four vectors and combined peak RSS. The two reducers are optimized
+but the shared workspace providers are Cargo test builds. A deployment
+comparison would also require optimized producers and an integrated CLI.

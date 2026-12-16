@@ -26,7 +26,7 @@ def boundaries():
     return rows
 
 
-def compile_oracle():
+def oracle_arguments():
     src = (rust/'contract/cli/tests/termination_coverage.rs').read_text()
     helpers = src[src.index('const STATE'):src.index('fn warnings')]
     cases = src[src.index('    let cases ='):src.index('    let mut failures')]
@@ -55,6 +55,11 @@ def compile_oracle():
     for directory in sorted({p.parent for p in files}):
         args += ['-Ldependency='+str(directory)]
     (work/'harvest.args').write_text('\n'.join(args)+'\n')
+    return args
+
+
+def compile_oracle():
+    oracle_arguments()
     run(2,'compile_oracle',['rustc','@harvest.args'])
     rows = run(2,'answers',['./harvest'])
     assert rows and rows==(oracle/'termination.tsv').read_text()
@@ -158,17 +163,24 @@ def main():
         consumers()
 
 
-def bench():
+def bench(joined):
     import subprocess
     shutil.copyfile(repo.parent/'shared/shared.lsrk',work/'shared.lsrk')
     for p in [repo/'termination.lsrk',oracle/'bench.rs']:
         shutil.copyfile(p,work/p.name)
     run(1,'build_bench',[laser,'build','termination.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libtermination.a'])
+    if joined:
+        boundaries()
+        args=oracle_arguments()
+        shutil.copyfile(oracle/'adapter/summary.rs',work/'adapted_summary.rs')
+        run(1,'joined_bench',['rustc','--edition=2024','-O','joined.rs','-Lnative=.','-lstatic=termination',*args[4:]])
+        subprocess.run(['./joined'],cwd=work,check=True)
+        return
     run(1,'rust_bench',['rustc','--edition=2024','-O','bench.rs','-Lnative=.','-lstatic=termination'])
     subprocess.run(['./bench'],cwd=work,check=True)
 
 
-if sys.argv[1:]==['bench']:
-    bench()
+if sys.argv[1:] in (['bench'],['bench-joined']):
+    bench(sys.argv[1]=='bench-joined')
 else:
     finish(main)

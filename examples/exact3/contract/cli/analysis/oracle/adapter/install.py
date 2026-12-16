@@ -64,13 +64,24 @@ def lower(s):
         sources.allow_event_streams=policy[1]!=0;
         let checking=policy[2]!=0;
         let tier=if policy[0]==1 {ComponentTier::Inline} else {ComponentTier::Frames};''')
+    s=replace(s,'if sources.manifest.is_none() {',
+              'if k::cli_compile_loaded(sources.manifest.is_some(),false,false,false,false).unwrap()==21 {')
     s=replace(s,'if !sources.allow_event_streams && manifest.json.get("event_streams").is_some() {','''
     let next=k::cli_compile_loaded(true,manifest.json.get("event_streams").is_some(),
                      sources.allow_event_streams,!file.collections().is_empty(),port).unwrap();
     if next==1 {''')
     s=replace(s,'if !port && !file.collections().is_empty() {','if next==22 {')
+    s=insert(s,'            match plan == *collection.plan() {','        account => account,','''
+            let encoding=k::cli_analysis_envelope(false,plan!=*collection.plan(),&envelope,SERVED_PAGED_DIGEST).unwrap();
+            match encoding {
+                0=>LoweredPlan::Collection(collection,envelope),
+                1|2=>enveloped(path,plan,&collection,envelope,encoding)?,
+                _=>unreachable!(),
+            }
+        }''')
+    s=replace(s,'    original: Vec<u8>,','    original: Vec<u8>, encoding: u32,')
     s=replace(s,'if original.get(4..12) == Some(&SERVED_PAGED_DIGEST.to_le_bytes()) {',
-              'if k::cli_analysis_envelope(false,true,&original,SERVED_PAGED_DIGEST).unwrap()==2 {')
+              'if encoding==2 {')
     s=insert(s,'let linked = sources','            let binds:', '''
         let locals=sources.views.values().collect::<Vec<_>>();
         let declared=views.iter().map(|v|u8::from(placed.contains(&v.tag))).collect::<Vec<_>>();
@@ -122,6 +133,7 @@ for name in ['termination','collection','build_advice','lowered']:
     original=(src/(name+'.rs')).read_text()
     s=original
     if name=='termination':
+        s=replace(s,'Site, Sites, LIST_STEP_LIMIT,','Site, Sites,')
         s=insert(s,'fn summarize(', 'fn warnings(', (here.parent/'columns.rs').read_text()+(here/'summary.rs').read_text())
     if name=='termination' and 'placement' in modules:
         s=apply(s,insert,replace)
@@ -129,6 +141,8 @@ for name in ['termination','collection','build_advice','lowered']:
         s=s[:s.index('/// Compile `path`')]+(here/'collection.rs').read_text()
     if name=='build_advice':
         s=insert(s,'pub(crate) fn compile_in(', '/// Surface findings for a complete', (here/'advice.rs').read_text())
+        s=insert(s,'/// Surface findings for a complete','fn surface_advice(', (here/'standalone.rs').read_text())
+        s=insert(s,'/// Non-blocking advice for resource','fn clock_advice(', '')
     if name=='lowered':
         s=lower(s)
     if '#[cfg(test)]\nmod tests' in original:
