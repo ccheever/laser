@@ -23,3 +23,21 @@ cost on all workloads. The machine is shared.
 
 The lane brief precludes reviews. Astra 6.3, Fable and Neon seats remain
 open. This is an author assessment.
+
+## Design selection
+
+[observed] 54 observations from Contract code_beside and design_path
+passed the three arms and Wasm. All 24 mutations failed. The manifest
+and directory provider still supply facts. Ordered case inputs include
+13 literal dataset fixtures, malformed JSON, empty containers and seeded
+file presence. See [pairs](oracle/bench.csv). Median time in ns per
+160,000 calls was 373292 Rust, 233125 K with the generated binding,
+371542 Rust repeat. Paired K minus Rust ranged from -615709 to 118500
+ns with median -133793. Both decisions take two booleans and two u32s
+(10 logical bytes), return one boolean and allocate no heap. The ABI
+also checks a status. The shipping call including filesystem reads
+took a median 2635167 ns per 100 calls on the last fixture.
+
+[inferred] The sign changes and repeat variability make adoption
+premature. The shipping workload also includes path and JSON work.
+Scalar selection needs no new syntax or compiler change.

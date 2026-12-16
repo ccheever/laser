@@ -1,0 +1,16 @@
+// Paths are interned IDs. A named design is selected even when missing.
+@export_abi
+pub fn cli_design_path_in(parent: bool, named: u32, app, exists, overlay: bool, beside: u32) -> u32:
+	if not parent: return 4294967295
+	if named!=4294967295: return named
+	if app and (exists or overlay): return beside
+	return 4294967295
+
+@export_abi
+pub fn cli_design_path(parent: bool, named: u32, app, exists: bool, beside: u32) -> u32:
+	return cli_design_path_in(parent:, named:, app:, exists:, overlay: false, beside:)
+
+// Counts refer only to arrays and objects. Scalars contribute zero.
+@export_abi
+pub fn cli_code_beside(ts, cargo: bool, modules, hatches: u32) -> bool:
+	return ts or cargo or modules!=0 or hatches!=0

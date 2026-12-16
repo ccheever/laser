@@ -1,0 +1,103 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "name": "compiler",
+        "cwd": "$WORK",
+        "command": "$LASER --version",
+        "exit": 0
+      },
+      {
+        "name": "verify_sources",
+        "cwd": "$WORK",
+        "command": "$LASER verify sources.lsrk --lean",
+        "exit": 0,
+        "approved": 1,
+        "residual": 0
+      },
+      {
+        "name": "build_sources",
+        "cwd": "$WORK",
+        "command": "$LASER build sources.lsrk --lean --release --static-lib libsources.a --emit-abi abi",
+        "exit": 0
+      },
+      {
+        "name": "build_graph_join",
+        "cwd": "$WORK",
+        "command": "$LASER build graph_join.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_graph_beside -o graph_join.wasm",
+        "exit": 0,
+        "approved": 1,
+        "residual": 0
+      }
+    ],
+    "2": [
+      {
+        "name": "rustc",
+        "cwd": "$WORK",
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "name": "cargo",
+        "cwd": "$RUST_TREE",
+        "command": "cargo build --release --offline --locked -p contract --lib --message-format=json",
+        "exit": 0
+      },
+      {
+        "name": "compile_harvest",
+        "cwd": "$WORK",
+        "command": "rustc @harvest.args",
+        "exit": 0
+      },
+      {
+        "name": "harvest",
+        "cwd": "$WORK",
+        "command": "./harvest",
+        "exit": 0,
+        "vectors": 54,
+        "manifests": 13
+      },
+      {
+        "name": "native",
+        "cwd": "$WORK",
+        "command": "$LASER test sources_test.lsrk --json",
+        "exit": 0,
+        "passed": 1,
+        "failed": 0
+      },
+      {
+        "name": "wasm_graph_join",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js graph_join.wasm test_cli_graph_beside",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1,
+        "target": "wasm32"
+      },
+      {
+        "name": "audit_sources",
+        "cwd": "$WORK/audit",
+        "command": "kmutate sources.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/sources-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test sources_test.lsrk'",
+        "exit": 0,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "793615e8643a244fc283ee2a76bc604f417406eadc2cd9d9e2e9726c12b66ca1",
+        "replay_sha256": "793615e8643a244fc283ee2a76bc604f417406eadc2cd9d9e2e9726c12b66ca1",
+        "possible": 24,
+        "seeded": 24,
+        "refused": 24,
+        "survivors": [],
+        "timeouts": []
+      }
+    ],
+    "3": []
+  },
+  "env": {
+    "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
+    "TMPDIR": "$WORK"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "failed_steps": []
+}

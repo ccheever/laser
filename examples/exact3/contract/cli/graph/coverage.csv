@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/sources.rs,1479,src,untouched,0,,graph
+contract/cli/src/sources.rs,1479,src,partial,2,sources.lsrk,design and binding selection over decoded facts only
 contract/cli/src/sources/data.rs,674,src,untouched,0,,graph
 contract/cli/src/sources/load.rs,240,src,untouched,0,,graph
 contract/cli/src/sources/static_data.rs,281,src,untouched,0,,graph
