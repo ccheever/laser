@@ -236,3 +236,22 @@ Lean counts, the native and Wasm comparisons and the four linked title
 checks were unchanged. Repeating check.sh stage produced byte-identical
 replay, projection, webnodes, images, sanitize and text modules. The
 recorded mixed failures keep the combined result false.
+
+## Unchanged checks before the painted walk
+
+The requested Update 6 pin was 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039.
+An unchanged check.sh all ran all four mixed batches. Update 7 arrived
+during that run. A frozen copy ran the same check, stock, mixed and link
+commands in a separate target under 3214567e49a7c269f30b969994aa3e2fde1541a2.
+On both runs 29 tests passed on each arm and 11 named witnesses failed
+as intended. Lean approved 221 sites and kept 106 checks on each target.
+The 92 writer vectors, 810 route and 768 control cases, one million
+inputs per writer, 316 Wasm calls and four published titles agreed.
+
+Both runs exited 1. The web counts were 30 passed, 3 failed and 6 ignored.
+The dependent counts were 86/5/21 on Update 6 and 85/6/21 on Update 7.
+The extra failure was reference_server_refuses_the_seeded_root_fallback.
+Bun reported "(fail) routes table serves pattern documents and refuses a
+root fallback [5103.07ms]" and "this test timed out after 5000ms".
+The name is also in the lead's stock-exact-web-routes-check.txt. No
+expectation or timeout on that test was changed.
