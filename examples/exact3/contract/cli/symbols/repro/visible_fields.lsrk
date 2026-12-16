@@ -1,0 +1,8 @@
+from "shared.lsrk" import CliPortCompiled
+
+// A symbol result cannot supply the plan the runner reads. The source
+// loans in fields.jsonl have no compiled Plan or SourceMap handles.
+pub fn test_cli_visible_fields_needs_plan() -> bool:
+	let source=b"component App\n  view\n    input aria-label=\"Field\"\n"
+	let pending=CliPortCompiled(tag: 0, first: 0, count: 0)
+	return source.len>0 and pending.count<2

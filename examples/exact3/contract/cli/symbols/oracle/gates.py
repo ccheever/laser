@@ -68,3 +68,15 @@ def require_pass(report):
     assert focused['failures']==stock['missing']
     report['stock_matched']=True
     report['rung_3_passed']=False
+
+def witnesses(work,run,report):
+    import shutil
+    paths=[]
+    for p in sorted(Path('repro').glob('*.lsrk')):
+        paths.append('need_'+p.name)
+        shutil.copyfile(p,work/paths[-1])
+    shutil.copyfile('../../types/shared/checked.lsrk',work/'checked.lsrk')
+    raw=json.loads(run(2,[os.environ['LASER'],'test',*paths,'--json']))
+    assert raw['ok'] and not raw['entry_errors']
+    assert [Path(x['path']).name for x in raw['entries'] if x['status']=='complete']==paths
+    report['dependency_witnesses']=raw['passed']

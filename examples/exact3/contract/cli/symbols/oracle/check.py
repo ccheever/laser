@@ -118,9 +118,10 @@ def main():
     from join import assemble_group
     extra=vectors(work,rust,run,report)
     replay(src,cases+extra)
-    from gates import audit, suites, require_pass
+    from gates import audit, suites, require_pass, witnesses
     audit(work,assemble_group(root),cases,run,report)
     mutants(work,extra,report)
+    witnesses(work,run,report)
     if 'vectors' not in sys.argv:
         suites(work,rust,report)
         require_pass(report)
