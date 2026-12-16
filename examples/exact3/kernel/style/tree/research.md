@@ -466,3 +466,34 @@ It now creates both parent directories. The original 222 generated
 negative programs and their positive control were compared byte for
 byte with the earlier run before reusing those results. The launcher,
 test report validator and refusal predicate were unchanged.
+
+[observed] The merged [tree check](evidence.json) compared 785
+records from the unmodified stock and integrated crates. All 68
+replays passed native O3, native ASan and UBSan, Pilot and Node.
+Lean approved 9,309 sites and retained 4,204 on each production
+target. The separate replay proof approved 1,015 and retained 564
+on Wasm. All 272 targeted changes were detected. Omitting each of
+41 K bindings in a separate process either changed a record or
+failed the integrated client. The omitted calls include the shared
+patch, row-copy, set_resolved and label providers.
+
+[observed] The graph seed repeated its 631,969 accepted and 368,031
+rejected edits, with 11,531 property matches and the 65,537-child
+case. The new property generator (seed 746eb2134623aa97) compared
+1,000,000 writes including 308,249 replacements and 1,000,000
+lookups including 345,000 misses. It periodically compares every
+borrowed property with the unmodified PropList. The tree comparison
+matched 1,114,112 field queries over 4,352 sessions with individual
+and snapshot values included. Those comparisons exercise valid
+Rust strings and finite floats. They do not model an arbitrary
+byte decoder or cyclic graph construction.
+
+[observed] Stock and integrated builds each passed 153 tests in
+exact-kernel-style and 30 in exact-svg-file. The original tree test
+module matched byte for byte. Of its three individual runs, skipping
+ks_tree_cache failed the UIKit case and skipping ks_tree_project
+failed the viewport and inheritance cases. The full style suite
+called 20 distinct ks_tree functions. The SVG dependent called the
+shared library and failed on five separate binding omissions.
+It made no direct ks_tree calls. The row stays partial at rung 3
+and the whole-crate flag stays false.
