@@ -30,7 +30,7 @@ def inject(text,name,body):
     else:
         body=body[:match.start()]+'{let answer='+match[0]+';if corrupt {Default::default()} else {answer}}'+body[match.end():]
     code=f'''let corrupt=std::env::var("AI_CORRUPT").as_deref()==Ok("{name}");
-if std::env::var("AI_RUST_BODY").as_deref()==Ok("{name}") {{
+if cfg!(ai_rust_body="{name}") {{
     let ignored={probe};
     std::hint::black_box(ignored);
     {stock}
@@ -39,23 +39,25 @@ if std::env::var("AI_RUST_BODY").as_deref()==Ok("{name}") {{
 }}'''
     return replace(text,name,code)
 
-def verify(run,exe,entries,reference):
-    # Both variants are compiled into the same scratch binary. Enable one
-    # at a time to preserve the other adapters, including nested calls.
+def verify(run,exe,entries,reference,args):
+    # Build a separate variant per entry with all other adapters intact.
+    def depends(binary):
+        trace=run(binary).splitlines()
+        assert trace!=reference,'adapter ignored the K result'
     refused=[]
+    variant=exe.with_name(exe.name+'_substitution')
     for name in entries:
+        run(*args,'--cfg',f'ai_rust_body="{name}"','-o',variant)
+        assert run(variant).splitlines()==reference,('invalid Rust substitution',name)
         os.environ['AI_CORRUPT']=name
         try:
-            altered=run(exe).splitlines()
-            assert altered!=reference,('adapter ignored the K result',name)
-            os.environ['AI_RUST_BODY']=name
-            restored=run(exe).splitlines()
-            assert restored==reference,('invalid Rust substitution',name)
-            # With the Rust answer substituted the same corruption must
-            # fail the dependency test, despite the successful K call.
-            refused.append(name)
+            depends(exe)
+            try: depends(variant)
+            except AssertionError as e:
+                assert str(e)=='adapter ignored the K result'
+                refused.append(name)
+            else: raise AssertionError(('accepted Rust substitution',name))
         finally:
-            os.environ.pop('AI_RUST_BODY',None)
             del os.environ['AI_CORRUPT']
     assert refused and len(refused)==len(set(entries))
     return dict(entries=len(entries),refused=len(refused),names=refused)

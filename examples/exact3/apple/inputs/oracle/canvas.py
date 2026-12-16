@@ -52,5 +52,5 @@ def compare(run,tree,root,flags,libs):
                 assert bypass and bypass!=original[:len(bypass)],name
                 skips.append(name)
         summary[clock]=dict(traces=len(lines),bypasses=skips,observed=sorted(seen),
-                            rust_substitution=controls.verify(run,dest,skips,original))
+                            rust_substitution=controls.verify(run,dest,skips,original,args))
     return summary

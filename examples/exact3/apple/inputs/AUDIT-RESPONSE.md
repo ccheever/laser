@@ -61,6 +61,6 @@ after a standalone linker probe. A failed K build still fails the check.
 For each complete entry the mixed trace must change when a K answer is
 perturbed. Switching that entry to its original Rust body while calling
 K and discarding its answer restores the stock trace and therefore fails
-the dependency test. Each entry is selected separately in a shared
-instrumented executable per configuration. The earlier bypass, poison
+the dependency test. Each replacement is compiled separately with every other
+adapter still active in that configuration. The earlier bypass, poison
 and deliberate leeway failure controls remain active.

@@ -224,9 +224,10 @@ def producer_traces(run,tree,root):
             (root/(name+'.inc')).write_text(text)
         if mixed: args=['--cfg','mixed','-L',root,'-lstatic=inputs']
         exe=root/('commands_k' if mixed else 'commands_stock')
-        run('rustc','--edition=2021','--cfg','exact_mac_modules','--cfg','exact_core_product',
+        compiler=['rustc','--edition=2021','--cfg','exact_mac_modules','--cfg','exact_core_product',
             '--cfg','exact_host_appkit','--cfg','feature="worker-haptics"','--cfg','feature="clipboard-writer"',
-            *args,path,'-o',exe)
+            *args,path]
+        run(*compiler,'-o',exe)
         trace=run(exe).splitlines()
         poison=run(exe,'poison').splitlines()
         if not mixed:
@@ -250,5 +251,5 @@ def producer_traces(run,tree,root):
     finally:
         del os.environ['INPUTS_SKIP']
     return dict(traces=len(reference),bypass_detected=functions,
-                rust_substitution=controls.verify(run,exe,functions,reference),
+                rust_substitution=controls.verify(run,exe,functions,reference,compiler),
                 poison_traces=len(poison),poison_panics=failures,poison_bypass_detected=True)
