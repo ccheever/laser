@@ -44,7 +44,7 @@ that last projection needs an owner loan that remains valid for the
 lifetime of the caller's &[Item] or &str, including typed box payloads
 and the opaque AuthoredPercentage.
 
-## Typed release
+### Typed release
 
 The shared retirement FIFO now runs under TeItemsOwner. The sole Rust
 projection is contiguous. FragmentArena drives a deferred iterator
@@ -103,13 +103,10 @@ The current item and column records only store u32 endpoints.
 
 ### Joint native audit
 
-The lead's te_witness_native exercises the cell glyphless test but
-misses ItemKind::glyphless_interval. The unchanged suites do not invoke
-that public method. To include it in the aggregate runtime audit, add
-`values.push(crate::items::ItemKind::Tab.glyphless_interval() as u32);`
-to oracle/call_probe.rs before the TE_NATIVE print. This group runs
-its existing stock-versus-integrated te_record_flow probe as well as
-the lead's probe in check.sh join. Both keep all original tests intact.
+The lead now exercises ItemKind::glyphless_interval and a reversed
+source pair in the joint probe. Flow also runs the paired te_record_flow
+probe in check.sh join, including the new column clone and prefix
+transition checks. Both leave all original tests intact.
 
 ### Combined inventory and audit replay
 
