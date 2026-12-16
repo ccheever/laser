@@ -200,6 +200,9 @@ fn main() {
         return stock_rows::harvest();
     }
     use std::collections::BTreeMap;
+    if std::env::args().nth(1).as_deref() == Some("huge") {
+        return huge();
+    }
     // `poison NAME CONTROL N`: compare only entry NAME, N inputs, with
     // every K answer to the adapter changed; entry CONTROL answers
     // without K's answer. Otherwise `N SKIP` compares every entry.
@@ -466,4 +469,41 @@ fn main() {
     } else {
         println!("{}", serde_json::to_string(&totals).unwrap())
     }
+}
+
+// Fields past 2^32 bytes, which reach K in parts (audit F4). Each entry
+// gives Rust's answer. A design or an operation list past 2^32 bytes is
+// the remainder: printed, not compared.
+fn huge() {
+    let v = Vocab::default();
+    let big = "x".repeat((1usize << 32) + 3);
+    // A role table is lent to K whole: a role spelling long enough to
+    // match a 2^32-byte name does not fit one, and is the remainder.
+    let roles = vec![("label".to_string(), false), ("Highlight".to_string(), true)];
+    let base = "forma p\ndials\n  zoom: number = 1\ntheme\n  ink = #fff\n  label = #abc\n";
+    let design = parse(base).unwrap();
+    let rust_index = EditNames::parse(base, &v).unwrap();
+    let k_index = candidate::EditNames::parse(base, &v).unwrap();
+    let mut done = Vec::new();
+    macro_rules! same {
+        ($name:literal,$a:expr,$b:expr) => {{
+            let a = $a;
+            let b = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| $b)).ok();
+            assert!(b.as_ref() == Some(&a), "DIFF huge {}", $name);
+            done.push($name);
+        }};
+    }
+    same!("role_key", edit::role_key(&roles, &big), candidate::role_key(&roles, &big));
+    same!("token_index", edit::token_index(&design, &roles, &big), candidate::token_index(&design, &roles, &big));
+    same!("resolve", rust_index.resolve(&big).map(|d| &d.name), k_index.resolve(&big).map(|d| &d.name));
+    same!("set", rust_index.resolve("zoom").unwrap().set(&big), k_index.resolve("zoom").unwrap().set(&big));
+    same!("meta_word", edit::meta_word("key", &big), candidate::meta_word("key", &big));
+    drop(big);
+    let quoted = "\"".repeat((1usize << 31) + 1);
+    same!("meta_word_quoted", edit::meta_word("key", &quoted), candidate::meta_word("key", &quoted));
+    drop(quoted);
+    let long = "x".repeat(1usize << 32);
+    let op = Op::SetDial { name: "zoom".into(), value: long };
+    let remainder = (format!("{:?}", edit::valid(&op)), format!("{:?}", candidate::valid(&op)));
+    println!("{}", serde_json::to_string(&serde_json::json!({"compared": done, "remainder_valid_4GiB_value": {"rust": remainder.0, "k": remainder.1}})).unwrap());
 }

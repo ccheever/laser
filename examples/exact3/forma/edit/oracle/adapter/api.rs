@@ -71,8 +71,10 @@ fn cap(n: usize) -> usize {
 /// any length reaches K in parts of at most this many bytes. The
 /// generated-input probe lowers it to split short fields.
 pub(crate) static PART: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(u32::MAX as usize);
-fn parts(s: &[u8], scale: usize) -> impl Iterator<Item = (u64, &[u8])> {
-    let size = (PART.load(std::sync::atomic::Ordering::Relaxed) / scale).max(1);
+fn part() -> usize {
+    PART.load(std::sync::atomic::Ordering::Relaxed).max(1)
+}
+fn parts(s: &[u8], size: usize) -> impl Iterator<Item = (u64, &[u8])> {
     s.chunks(size)
         .enumerate()
         .map(move |(i, c)| (u64::try_from(i * size).unwrap_or(u64::MAX), c))
@@ -107,7 +109,7 @@ fn restore(s: &[u8]) -> Op {
 fn role_of(data: &[u8], count: usize, name: &[u8], state: &mut Vec<u8>) -> u32 {
     state.clear();
     state.resize(count + 1, 0);
-    for (at, part) in parts(name, 1) {
+    for (at, part) in parts(name, part()) {
         assert!(k::forma_edit_role_part(data, part, at, state).unwrap());
     }
     k::forma_edit_role_done(data, wide(name.len()), state).unwrap()
@@ -131,7 +133,7 @@ pub(crate) fn token_index(
     let name = name.as_bytes();
     let role = role_of(&data, roles.len(), name, &mut vec![]);
     let mut state = vec![0; design.tokens.len()];
-    for (at, part) in parts(name, 1) {
+    for (at, part) in parts(name, part()) {
         assert!(k::forma_edit_lookup_part(&names, part, at, &mut state).unwrap());
     }
     let mut err = vec![0; 2048];
@@ -147,22 +149,24 @@ pub(crate) fn token_index(
 // K writes `key=value` piece by piece, each piece at most twice its part.
 pub(crate) fn meta_word(key: &str, value: &str) -> String {
     let mut bare = true;
-    for (_, part) in parts(value.as_bytes(), 2) {
+    // Parts of at most 16 MiB keep the piece buffer small; an escaped
+    // part is at most twice its size.
+    let size = (part() / 2).clamp(1, 1 << 24);
+    for (_, part) in parts(value.as_bytes(), size) {
         bare = k::forma_edit_meta_bare(part, bare).unwrap();
     }
     let mut out = Vec::new();
-    let most = PART.load(std::sync::atomic::Ordering::Relaxed) / 2;
-    let mut piece = vec![0; 2 * key.len().max(value.len()).min(most.max(1)) + 2];
+    let mut piece = vec![0; 2 * key.len().max(value.len()).min(size) + 2];
     let mut put = |part: &[u8], step: u32| {
         let n = k::forma_edit_meta_piece(part, step, bare, &mut piece).unwrap();
         assert!(n != u32::MAX, "K writes a piece within twice its part");
         out.extend_from_slice(&piece[..n as usize]);
     };
-    for (_, part) in parts(key.as_bytes(), 2) {
+    for (_, part) in parts(key.as_bytes(), size) {
         put(part, 0);
     }
     put(b"", 1);
-    for (_, part) in parts(value.as_bytes(), 2) {
+    for (_, part) in parts(value.as_bytes(), size) {
         put(part, 2);
     }
     put(b"", 3);
@@ -297,12 +301,12 @@ impl EditNames {
     pub fn resolve(&self, name: &str) -> Result<&Declaration, Vec<Diagnostic>> {
         let mut err = vec![0; 2048];
         let q = name.as_bytes();
-        let x = if q.len() <= PART.load(std::sync::atomic::Ordering::Relaxed) {
+        let x = if q.len() <= part() {
             k::forma_edit_resolve(&self.t, &self.roles, q, &self.heads, &self.rows, &mut err)
         } else {
             let mut state = vec![0; self.roles.len() + 1];
             let mut flags = vec![0; self.rows.len() / 8 + 1];
-            for (at, part) in parts(q, 1) {
+            for (at, part) in parts(q, part()) {
                 assert!(k::forma_edit_resolve_part(
                     &self.t, &self.roles, part, at, &self.rows, &mut flags, &mut state
                 )

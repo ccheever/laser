@@ -129,3 +129,8 @@ def run(c, stock, local, count, harvest=False):
     assert all(n >= count for n in totals.values())
     c.stage["generated"] = totals
     print("generated", totals, flush=True)
+    # Fields past 2^32 bytes on the entries that take them in parts.
+    huge = json.loads(c.run(exe, "huge"))
+    assert huge["compared"] == ["role_key", "token_index", "resolve", "set", "meta_word", "meta_word_quoted"], huge
+    c.stage["past_2_32"] = huge
+    print("past 2^32 bytes", huge, flush=True)
