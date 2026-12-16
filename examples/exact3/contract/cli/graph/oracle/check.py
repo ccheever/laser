@@ -81,8 +81,9 @@ def main():
     digest_tests()
     data_tests()
     tail_tests()
-    from observations import fixture_tests
+    from observations import fixture_tests, boundaries
     fixture_tests()
+    boundaries(size)
     for name in sections:
         section_compare(name, size)
     # The walk and tail share one joined test root.

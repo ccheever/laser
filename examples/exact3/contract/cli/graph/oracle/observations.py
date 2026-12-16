@@ -108,3 +108,16 @@ def fixture_tests():
                      f'modules: {width("modules")},hatches: {width("hatches")},code: {code},count: {count},visits: {visits})')
     (work/'fixture_test.lsrk').write_text('\n'.join(tests)+'\n')
     evidence['rungs']['2'][-1]['observations']=len(cases)
+
+
+def boundaries(count):
+    import json
+    extract_search()
+    block=(work/'ts_file.in').read_text().split('{',1)[1].split('    candidates\n',1)[0]
+    (work/'candidates.in').write_text('{'+block+'candidates}')
+    shutil.copyfile(oracle/'boundaries.rs',work/'boundaries.rs')
+    rustc('boundaries','boundaries','-L','native=.','-l','static=load','-l','static=data','-l','static=static_data')
+    counts=json.loads(run(2,'boundaries',['./boundaries',str(count)]))
+    fields=['extensions','digests','ts_candidates','inline_flags','byte_limits']
+    assert counts==[count]*len(fields)
+    evidence['rungs']['2'][-1]['comparisons']=dict(zip(fields,counts))
