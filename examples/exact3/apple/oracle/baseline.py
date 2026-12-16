@@ -19,7 +19,14 @@ def default_pair(lead):
 def failed_names(result):
     return sorted(re.findall(r'^test (\S+) \.\.\. FAILED$',result.get('diagnostics',''),re.M))
 
+def joined(report):
+    build=report.get('fleet',{})
+    return (build.get('units',0)>0 and build['units']==report.get('link',{}).get('archives') and
+            all(build.get(arch,{}).get('verification')=='lean4' and build[arch].get('bytes',0)>0
+                for arch in ('native64','wasm32')))
+
 def parity(report,lead):
+    if not joined(report):return False
     if report['failed']!=['gestures','lead','native']:return False
     if not default_pair(lead) or lead['differential']!='passed':return False
     if not lead['bypass'] or set(lead['bypass'])!=set(lead['result_controls']):return False
@@ -72,11 +79,15 @@ def controls(report,lead):
     altered=copy.deepcopy(report)
     altered['groups']['snapshot']['observations']['result_controls']['apple_snapshot_publish']['discard']='changed'
     assert not parity(altered,lead)
+    for arch in ('native64','wasm32'):
+        altered=copy.deepcopy(report)
+        del altered['fleet'][arch]
+        assert not parity(altered,lead)
     return ['default test name','discarded result','image source location','additional gesture failure',
-            'discarded snapshot publication']
+            'discarded snapshot publication','missing native build','missing wasm32 build']
 
 def classify(report,root):
-    if not report['failed']:
+    if not report['failed'] and joined(report):
         report['comparison']='passed'
         return 0
     try:

@@ -219,8 +219,10 @@ the reference checkout.
   completion and discards that alteration by forwarding the original
   stock-matching answer. Check the vectors, exit or observed host
   operations. A completion trace alone cannot pass the comparison.
-* `./check.sh` checks the persistent owner bindings and executes the
-  native link smoke test. All 33 shared records cross a module boundary
+* `./check.sh` also builds the combined K on both targets. A stock
+  failure match requires a nonempty Lean-checked output from each.
+  The suite checks the owner bindings and executes the native link
+  smoke test. All 33 shared records cross a module boundary
   in both directions. The relay checks edits and caller-owned arenas.
   A native driver checks read-only slices, edited slices and a guard row.
   The command also runs the full stock and adapted default Cargo suites

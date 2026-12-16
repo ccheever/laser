@@ -245,15 +245,20 @@ def main():
             report['groups'][name]['status']='check error'
             report['groups'][name]['error']=str(error).replace(str(target),'$CARGO_TARGET_DIR')
             failed.append(name)
-    if group_build:
+    if group_build or not mode:
+        # A group can build successfully and later fail its stock Cargo
+        # suite. Check the joined K independently of those test results.
         import fleet
-        if not failed:
-            try:
-                report['fleet']=fleet.build(root,work,libraries)
-            except Exception as error:
-                print('Joined K build:',error,file=sys.stderr)
-                failed.append('fleet')
-    else:
+        try:
+            if not all(g.get('archives') for g in report['groups'].values()):
+                raise RuntimeError('incomplete group archives')
+            if group_build and failed:
+                raise RuntimeError('group build failed')
+            report['fleet']=fleet.build(root,work,libraries)
+        except Exception as error:
+            print('Joined K build:',error,file=sys.stderr)
+            failed.append('fleet')
+    if not group_build:
         for key,check in [('imports',lambda: records.check(root,work/'records',os.environ['LASER'])),
                           ('shared',seams.check)]:
             try: report[key]=check()
