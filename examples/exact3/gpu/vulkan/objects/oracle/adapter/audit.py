@@ -33,6 +33,7 @@ def transient(src):
     }""")
     setup=setup.replace("Self{raw,cx:cx.clone()}", "cx.count(true);Self{raw,cx:cx.clone()}")
     setup=setup.replace("self.raw.as_raw(),0,0]).unwrap();","self.raw.as_raw(),0,0]).unwrap();self.cx.count(false);")
+    setup=setup.replace("struct Context { raw:", "struct Context { idle_wait:RefCell<Option<()>>, native_loss:std::cell::Cell<bool>, raw:")
     body=(src/"ffi/transient.rs").read_text()
     body=body[body.index("use super::*;"):body.index("#[cfg(test)]\nmod tests")]
     return ("pub mod transient_case { use super::gv_objects_bridge;\n"+
@@ -112,8 +113,7 @@ def audit(work,rust,overlay,run,entries,quick=False):
         "mip":"q[3]^=1;",
         "create":'if WHICH.get()!="render.path" && result==0 {q[9]^=1;}',
         "render_pass":'if WHICH.get()=="render.path" {q[0]=1;}',
-        "memory":'if WHICH.get()=="transient.memory" && result==0 && q[3]==1 {q[9]^=1;}',
-        "refusal":'if WHICH.get()=="transient.refusal" {q[1]^=1;}',
+        "transient":'if WHICH.get()=="transient.memory" && result==0 && q[3]==1 {q[9]^=1;} if WHICH.get()=="transient.refusal" && result==2 && q[63]==3 {q[69]^=1;}',
         "lazy":"return Ok(32);",
     }
     bridges=set(re.findall(r"gv_objects_bridge::gv_objects_(\w+)\(",definitions))

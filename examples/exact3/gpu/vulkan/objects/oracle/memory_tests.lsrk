@@ -73,3 +73,54 @@ pub fn test_gv_objects_memory_release_protocol() -> bool:
 	a[18]=a[2]
 	if gv_objects_memory(edit q: a.as_mut_slice())!=0 or a[10]!=0: return false
 	return gv_objects_memory(edit q: a.as_mut_slice())==4
+
+pub fn test_gv_objects_transient_lease() -> bool:
+	var a: FixedArray[u64,196]=fixed_new()
+	if gv_objects_transient(edit q: a.as_mut_slice().take_mut(195))!=3: return false
+	if gv_objects_transient(edit q: a.as_mut_slice())!=2: return false
+	a[0]=3
+	a[60]=2
+	if gv_objects_transient(edit q: a.as_mut_slice())!=2: return false
+	a[60]=1
+	a[61]=2
+	if gv_objects_transient(edit q: a.as_mut_slice())!=2: return false
+	a[61]=0
+	a[67]=40
+	if gv_objects_transient(edit q: a.as_mut_slice())!=2: return false
+	a[67]=39
+	if gv_objects_transient(edit q: a.as_mut_slice())!=1 or a[67]!=4: return false
+	a[18]=a[2]
+	a[19]=4294967292
+	if gv_objects_transient(edit q: a.as_mut_slice())!=2: return false
+	if a[61]!=1 or a[62]!=4 or a[63]!=2 or a[64]!=4294967292: return false
+	return a[65]==0 and a[66]==0 and a[67]==0 and a[68]==0
+
+pub fn test_gv_objects_transient_refusal() -> bool:
+	var a: FixedArray[u64,196]=fixed_new()
+	a[0]=3
+	a[3]=1540
+	a[9]=42
+	if gv_objects_transient(edit q: a.as_mut_slice())!=1 or a[3]!=1545: return false
+	if a[62]!=33 or a[63]!=3 or a[65]!=69 or a[68]==0 or a[69]!=86: return false
+	if gv_objects_transient(edit q: a.as_mut_slice())!=4: return false
+	a[18]=a[2]
+	if gv_objects_transient(edit q: a.as_mut_slice())!=2: return false
+	return a[66]==1 and a[62]==33 and a[63]==3 and a[67]==0
+
+pub fn test_gv_objects_transient_injection() -> bool:
+	var a: FixedArray[u64,196]=fixed_new()
+	a[0]=3
+	a[3]=1540
+	a[9]=42
+	a[23]=1
+	a[24]=1
+	a[25]=17
+	if gv_objects_transient(edit q: a.as_mut_slice())!=1 or a[67]!=33: return false
+	a[18]=a[2]
+	a[20]=91
+	if gv_objects_transient(edit q: a.as_mut_slice())!=1 or a[67]!=5: return false
+	a[18]=a[2]
+	a[19]=4294967295
+	if gv_objects_transient(edit q: a.as_mut_slice())!=1 or a[67]!=0: return false
+	if a[62]!=5 or a[63]!=2 or a[64]!=4294967295: return false
+	return a[61]==0 and a[66]==0 and a[3]==1546

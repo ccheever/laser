@@ -35,6 +35,17 @@ staging. Status 3 means no capacity and 4 means stale. Destruction and free
 are infallible at this interface. The shim retains the requirements record
 and opaque allocation token until the matching request consumes them.
 
+The installed transient adapter uses gv_objects_transient with 196 words.
+Words 0 through 57 retain the memory ABI. Supply the physical and device
+identities in 58 and 59, idle and prior native loss in 60 and 61. The
+first failure persists across cleanup with its point in 62, kind in 63,
+native bits in 64 and text start in 65. Word 66 marks a terminal loan
+with no pending idle wait. Word 67 requests an injection site before the
+native effect, or zero. Word 68 counts the refusal bytes starting at 69.
+The current synchronous adapter holds the actual Rc and borrows the
+context snapshot. The device owner remains responsible for merging
+observations and preserving a pending idle wait across other callers.
+
 ## Object creation
 
 gv_objects_create uses a separate 19-word loan. Word 0 selects Point
