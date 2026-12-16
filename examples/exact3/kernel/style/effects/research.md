@@ -22,8 +22,9 @@ copy of a dependency was needed. K owns the token boundaries,
 error priority, color request order, slot allocation, commit point
 and CSS layout. The [adapter](oracle/bridge.inc) supplies stack
 space and translates the published results to Rust carriers.
-No K call retains a borrowed input. The color registry, fallback
-and gradient spelling requests go to other style modules.
+No K call retains a borrowed input. Shared K owns the color
+fallback and gradient spelling. The registry still owns resource
+identity, thread scope and string lifetimes.
 
 [observed] The link bits replace OnceLock decisions. Host mutexes
 guard each word. Native backdrop checks still require publication.
@@ -78,8 +79,8 @@ empty-word change reaches the same refusal in sc_axis.
 kind and row-count guards. A malformed resume can select a different
 error or append a ninth shadow with spare storage. The new misuse
 test distinguishes both. The [final sweep](oracle/sweeps.tsv) rejected
-261 of 275 sampled changes with zero timeouts. Each of the remaining
-14 has an [equivalence explanation](mutation-survivors.tsv). Samples
+348 of 360 sampled changes with zero timeouts. Each of the remaining
+12 has an [equivalence explanation](mutation-survivors.tsv). Samples
 are capped at 40 per file. They do not exhaust the possible edits.
 [The replay manifest](oracle/sweep-state.json) records the current
 test inputs and pin. The extra resume case caused a rerun of layers.
@@ -88,14 +89,19 @@ surrounding spaces were missing from the original vector set. The
 test suites still covered them. The updated harvest preserves those
 spaces with an escape, adds six mixed whitespace cases, and checks
 both platform color fallback shades. All 3,456 earlier records remain
-unchanged. Backdrop, paint and staged layer samples were rerun for
-the extra records. Other modules retain their previous samples.
+unchanged. The steering merge interrupted a repeat paint sample.
+The new sweep replaces exactly the edited units, links, layers,
+sides, pigments and dispatch. The four unchanged implementations
+retain their samples. A targeted sides rerun after the additional
+reply check passed four unchanged tests and refused the edit
+with one failed test. Use oracle/recheck.py sides.lsrk 80 to
+repeat that step with the original failing TSV and the new test.
 
 ## Comparison
 
 [observed] The [evidence](evidence.json) covers 3,480 fixed records
 on the stock, libm and integrated builds. The [generator](oracle/grammar.rs)
-uses seed 495158 and compares one million iterations across 13
+uses seed 495158 and compares one million iterations across 15
 entries, with one million border probes as well. Translation and
 its z projection share a reader. The generator also checks CSS and
 wire rendering, structured backdrop lists, nonfinite inputs, wide
@@ -112,7 +118,7 @@ are specific to the Linux host and pinned toolchain in the evidence.
 ## Time and memory
 
 [observed] The exploratory backdrop baseline had a median paired
-increase of 76.9%. The [final samples](baseline.json) use the
+increase of 76.9%. The [paired samples](baseline.json) use the
 [shared position-try workload](../oracle/bench.rs) and the
 [backdrop workload](oracle/bench.rs). Each parses seven strings,
 renders successes, retains refusals and drops the results. Both
