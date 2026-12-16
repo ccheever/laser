@@ -584,3 +584,27 @@ now has a misuse test that changes only one of five valid arguments
 at a time. The two added checks run together with two original vectors
 for list absence and a missing bundle record under ./check.sh internal.
 They passed on all three arms and do not add four cases to the corpus.
+
+### Verification on compiler 3214567e
+
+The same joined K on native64 and wasm32 verified with Lean. Each
+target has 772 functions, 5016 approved sites and 5253 remaining
+dynamic checks. The 1919 cases matched on native O3, ASan/UBSan, Pilot
+and wasm32. Of the 88 seeded mutations, 87 gave a mismatch in the
+batch. The publication ID mutation trapped on a 12-byte slice at
+offset 12. Eight of ten original assertions failed on that mutation
+in isolation. A trap cannot serve as a passing batch result.
+
+The pinned Rust rlib regenerated the corpus byte for byte. The nine
+million generated comparisons, 20 full texture chains and the one
+textured dual-family bundle all matched. The four repeated mutation
+samples for animation_text and bundle_text now fail. Since the
+per-file sampler only records a line and token, we also probe each
+possible column on selected older lines with repeated operators.
+The sampled per-file results retain their own historical counts.
+
+The sync at c8715c1732 added eight clips modules. The new modules
+are copied unchanged and outside the build list. Named draft,
+directory, sampling and walking are distinct from the low-level
+indexed curve operation in proof_fallback. The underlying stand-ins
+are still required for this join.

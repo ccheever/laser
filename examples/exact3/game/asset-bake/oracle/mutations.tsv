@@ -5,8 +5,8 @@ admission.lsrk	91ed8193	collision factcheck namecheck rectcheck	22	and	or	SURVIV
 admission.lsrk	91ed8193	collision factcheck namecheck rectcheck	85	<	<=	refused	-
 animation_read.lsrk	335a4d45	animation	107	<	<=	refused	-
 animation_read.lsrk	335a4d45	animation	169	a==0	true	refused	-
-animation_text.lsrk	3214567e	budget animation	5	t[a]==0	false	refused	-
-animation_text.lsrk	3214567e	budget animation	47	==	!=	SURVIVED	private sampler IDs, including missing sampler
+animation_text.lsrk	3214567e	internal	5	t[a]==0	false	refused	-
+animation_text.lsrk	3214567e	internal	47	==	!=	refused	-
 aseprite.lsrk	91ed8193	sprite	164	==	!=	refused	-
 aseprite.lsrk	91ed8193	sprite	237	t[raw]==5	false	refused	-
 asset_bake_wasm.lsrk	91ed8193	outputs z1digest	36	end<at or end>data.len	false	SURVIVED	outputs invalid end offsets
@@ -21,8 +21,8 @@ blocks.lsrk	9d7587d8	pack	49	<	<=	refused	-
 blocks.lsrk	9d7587d8	pack	250	<	<=	refused	-
 bundle.lsrk	91ed8193	bundle	63	<	<=	SURVIVED	bundle exact workspace
 bundle.lsrk	91ed8193	bundle	80	<	<=	refused	-
-bundle_text.lsrk	3214567e	bundlefault	5	or	and	SURVIVED	invalid stage, success code and separate short loans
-bundle_text.lsrk	3214567e	bundlefault	10	==	!=	refused	-
+bundle_text.lsrk	3214567e	internal	5	or	and	refused	-
+bundle_text.lsrk	3214567e	internal	10	==	!=	refused	-
 catalogue.lsrk	91ed8193	publish	97	or	and	SURVIVED	publish short header
 catalogue.lsrk	91ed8193	publish	129	<	<=	refused	-
 channels.lsrk	91ed8193	channel	53	or	and	SURVIVED	channel zero and overlong durations
