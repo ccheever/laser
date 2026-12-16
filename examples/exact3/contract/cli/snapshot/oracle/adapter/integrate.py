@@ -32,9 +32,6 @@ def install(modules):
     replace('snapshot.rs','/// Whether the snapshot driver admits a style','fn refusal(',
             (here/'admission.rs').read_text()+'\n// '+digest+'\n')
     replace('snapshot.rs','use std::{collections::HashSet, sync::OnceLock};','fn column(', 'use std::collections::HashSet;\n#[cfg(test)]')
-    if 'source_rules' in modules:
-        from source_rules import install as rules
-        rules(here,dest,replace)
     if 'gradient' in modules:
         replace('snapshot/values.rs','fn increasing(', 'fn gradient(',
                 (here/'gradient.rs').read_text()+'''
@@ -64,6 +61,9 @@ pub(crate) fn local_image(e: &Expr) -> bool {
     let mut flags=styles.into_iter();
     file.styles.retain(|_|flags.next().unwrap()!=0);
 """)
+    if 'source_rules' in modules:
+        from source_rules import install as rules
+        rules(here,dest,replace)
     if 'inline' in modules:
         replace('snapshot/inline.rs','use exact_kernel_style::{Display, NodeType, PropId};','use exact_plan::', 'use exact_kernel_style::{Display, PropId};')
         replace('snapshot/inline.rs','    for (width, height) in ', '        let fail =',"""
@@ -83,6 +83,17 @@ pub(crate) fn local_image(e: &Expr) -> bool {
     if 'order' in modules:
         replace('snapshot/refresh.rs','            let mut remaining:', '            if reordered {',
                 (here/'order.rs').read_text())
+    if 'paragraph' in modules:
+        replace('snapshot/paragraphs.rs','    errors.sort_by_key','    if errors.is_empty()',
+                (here/'issues.rs').read_text())
+        replace('snapshot/paragraphs.rs','fn live(', 'fn inline(',
+                (here/'paragraph.rs').read_text()+"""
+fn live(e:&Expr)->bool {
+    let mut tape=Vec::new();
+    snapshot_formats(e,&mut tape);
+    cli_k::cli_snapshot_live(&tape).unwrap()
+}
+""")
     if 'placements' in modules:
         replace('snapshot/activities.rs','pub(super) fn placements(', 'fn state_type(',
                 (here/'placements.rs').read_text()+(here/'install_slots.rs').read_text())
