@@ -818,3 +818,49 @@ The percentage check compared 1,000,144 inputs and separately rejected
 128 invalid byte strings in K. The calculation replay matched 1,048,576
 insertions. The field and removal operations introduce no parser.
 The exact limits of the single-slice representation remain in NOTES.md.
+
+## Fourth audit at integration 03cc742837
+
+[observed] The jobs export failure reproduced in a clean archive of
+the audited integration. It listed twelve la_live names plus
+la_nested_invoke and la_text_invoke. The group already consumed
+jobs/CONSUMERS at d265b5a443. A separate copy of just the API with
+no Rust environment or base tree built both targets. All nine base
+inputs matched snapshot 007. Shared and peer checks passed with the
+new u64 cursor and explicit changed-range mode.
+
+[observed] With Rust any and position substituted after checking the
+K answer, the old gate still reported 134 successful-result witnesses.
+I collected the real failure sites for the 108 nonzero exits and
+checked the operations against the generated overlay. A caught range
+overflow sometimes precedes the failure. A first-panic rule would
+mistake that expected panic for a fault. The new probe subtracts
+intact panics and checks the consumer expression at the reported
+location. It separately requires normal completion for the two root
+call sites. The seeded fallback at both callers now fails for all
+three root probes after 115 layout and 65 grid tests passed.
+
+[observed] The first alternate-index trial reached an unlinked Flex
+solver. Registering both factories made the outcome observable as a
+normal answer with a different solver. The initial isolated publication
+replacement also sent a non-root opcode to a root. The final in-domain
+fault suppresses the root receipt and changes the isolated patch.
+The probe compares invocation arguments across trace directories,
+since each binding has a separate copy of the same private invocation.
+
+[observed] With debug assertions on and overflow checks off, the old
+bridge reported an addition overflow and kept (MAX, 0) and zero undo
+entries. The original Rust job raised its child-index assertion and
+kept (0, 0) and one undo entry. After the fix these results match Rust
+in both crossed configurations. The MAX-1 control leaves (0, MAX)
+and one undo entry in both. All cases retained the parent and turn.
+
+[observed] The initial six control mutations exposed a legacy capture
+guard. Expanding to forty also exposed an attachment condition. The
+new negative cases refused both. Only the equal-index swap survived.
+All forty publication changes failed. In six further focused replays,
+forcing the overflow branch on or off, changing the wrapped end and
+truncating each of the three poll counts to 32 bits all failed. The
+same replay entered 175 of 175 functions in 294 cases. Matching direct
+entries is weaker than a typed end-to-end replacement. In particular
+the heap, holds and solver continuations still need shared storage.

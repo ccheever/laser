@@ -7,6 +7,11 @@ owners/SOURCES. The flat SOURCES stays usable in the frozen API join.
 For the module build stage the sibling files unchanged, as in oracle/loans.py.
 Include journal.lsrk for the job, slot and session checks.
 
+The changed-range ABI now takes a checked flag after same. Set it
+from the same option as Rust overflow checking, independent of debug
+assertions. Checked overflow leaves the bookmark untouched. Wrapping
+arithmetic records the zero end and the undo entry before tree refusal.
+
 The transaction join imports shared/fields.lsrk without changing its
 records. The generated LaFieldSave and LaRemovedSave live in the actual
 undo entries. Capture and discard share the tree group's session directory,
@@ -64,6 +69,11 @@ with stable references across growth would remove this limit. The
 stress checks below that bound do not establish full R12 parity.
 
 ### src/incremental/revalidate.rs
+
+The review poll now takes u64 counts and a two-u64 cursor. Borrow
+packed keys in input order, stop at the first K hit and offset the
+result by the start of its block. A duplicate straddling two blocks
+must use the earlier solver. The live bridge uses 256-key blocks.
 
 The review adapter borrows the 74 observation words from observe, the
 accepted triple from the K page adapter, and the typed live patch. It
