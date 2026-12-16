@@ -55,9 +55,33 @@ checks formatter output and publication. [editor.lsrk](oracle/editor.lsrk)
 uses the lead's context operations to select saved and unsaved text.
 The [study](research.md) describes the limits of this input replay.
 
-The additional group harness has 192 Rust lines, 274 Python lines and 120
-K test lines. The group integration driver has 150 Python lines. It reuses
-the lead's adapter on a disposable tree, retains every Cargo failure and
-runs cases left after an abort by exact name. The full check exits nonzero
-when either suite fails. `$WORK` means `$CARGO_TARGET_DIR/contract-check`,
+The group fixture harness and evidence checks have 192 Rust lines, 368
+Python lines and 120 K test lines. The additional adapter checks have
+131 Rust and 322 Python lines, including the comparison tests. All counts
+exclude generated files. `$WORK` means `$CARGO_TARGET_DIR/contract-check`,
 `$CASES` means its cases directory and `$CLI` is this group's parent.
+
+## What the check accepts
+
+[inputs.py](oracle/inputs.py) checks each vendored base source against
+the newest numbered snapshot by bytes. A saved mutation sample needs
+the same compiler, Exact3 pin, complete K import closure, generated test
+program, vectors, command, mutation tool and vendored base contents.
+The lead also verifies the saved log, table and equivalence ledger.
+
+[flow.py](oracle/adapter/flow.py) discovers the adapter entries and builds
+a separate scratch variant for each. The [probe](oracle/adapter/flow.rs)
+shortens the count returned by a successful native K call by one. It
+leaves I/O requests and retry codes intact. The unchanged adapter must
+return exactly the shortened Rust result. A variant that returns the
+original Rust answer must be caught both with zero and with one successful
+K reply. The ordinary differential tests use the unmodified bindings.
+
+[suites.py](oracle/adapter/suites.py) runs the original and adapted Cargo
+suites on a disposable tree with one test worker per binary. After an
+abort it lists the binary's tests
+and runs outstanding names in single-worker batches. Each side must
+account for every test. The comparison rejects a new failure, abort or
+ignore, a changed test inventory, a missing required case, an unsuccessful
+dependent test or an unrelated command error. Matching stock failures
+remain visible in the evidence. Only a green suite earns rung 3.

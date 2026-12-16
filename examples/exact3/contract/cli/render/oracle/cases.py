@@ -120,9 +120,12 @@ def execute(module, body, tests):
     entry = module+'_cases.lsrk'
     (stage/entry).write_text(body+'\n'+'\n'.join(tests.values()))
     result = json.loads(run(module+'_replay',[laser,'test',entry,'--pilot-fuel','200000000','--json']))
-    assert result['ok'] and result['passed']==len(tests)
-    assert [e['status'] for e in result['entries']]==['complete']
-    assert [t['name'] for t in result['entries'][0]['tests']] == list(tests)
+    assert result['test_report_version']==2 and result['entry_errors']==0
+    assert result['ok'] and result['passed']==len(tests) and not result['failed']
+    assert result['arms']==['native-o3','native-asan-ubsan','pilot']
+    record, = result['entries']
+    assert record['path']==entry and record['status']=='complete'
+    assert [(t['name'],t['status']) for t in record['tests']]==[(name,'passed') for name in tests]
     steps[-1].update(passed=result['passed'],arms=result['arms'])
     exports = [arg for test in tests for arg in ('--wasm-export','laser_'+test)]
     output = run(module+'_build',[laser,'build',entry,'--release','--lean','--target=wasm32',
@@ -146,7 +149,11 @@ def controls(module, body, tests):
         mutated = body.replace(old,new.replace('\\n','\n').replace('\\t','\t'),1)
         (stage/entry).write_text(mutated+'\n'+probes)
         data = json.loads(run('case_reject_'+label,[laser,'test',entry,'--json'],expect=1))
-        failures = [t['name'] for t in data['entries'][0]['tests'] if t['status']=='failed']
+        record, = data['entries']
+        assert data['test_report_version']==2 and record['path']==entry
+        assert all(t['status'] in ('passed','failed') for t in record['tests'])
+        assert [t['name'] for t in record['tests']]==[n for n in tests if not n.startswith('test_cli_diff_')]
+        failures = [t['name'] for t in record['tests'] if t['status']=='failed']
         assert data['entry_errors']==0 and not data['ok'] and failures, label
         assert not data['fuel_exhausted'] and data['entries'][0]['status']=='complete'
         steps[-1].update(refused=True,failed_tests=len(failures),example=failures[0])

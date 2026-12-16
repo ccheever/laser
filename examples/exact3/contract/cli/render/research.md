@@ -103,7 +103,65 @@ in the result. The Rust stack size and assertions are unchanged.
 
 [Observed] The [report](REPORT.md) and [evidence](evidence.json) retain
 both Cargo exits, the recovery batches and each failing name. All 33
-required tests and all 19 dependent tests passed on each side. Neither
+required tests and all 19 dependent tests passed on each side. In the initial run neither
 side had a unique failure. Equal failing names do not establish equal
 diagnostic details. The full Contract suite remains red on the pin and
 blocks rung 3. The group changed no shared declarations or Rust tests.
+
+## Follow-up on compiler 3214567e
+
+[Observed] Both source files already used the shared K records and K-owned
+tables. The two test files already replayed all their inputs. No row changed
+status or rung. The excerpt row now names the session lookup and disk read.
+There is no floating-point parameter or Rust overflow-mode switch in these
+operations. The diff writer sizes loans exactly. The boundary tests exercise
+one word short, exact capacity and the first size beyond a u32 length.
+The shared adapter still has no way to deliver a field longer than one
+loan. [NOTES.md](NOTES.md) describes the required lead interface. No claim
+is made about arbitrary host-sized inputs.
+
+[Observed] The initial full check on this pin exited 1. Both suites and
+their recovery batches returned 101, with identical unsuccessful cases.
+The group now checks for errors outside test execution separately, qualifies
+the names with their target and compares each unsuccessful status. A green
+comparison permits a stock failure only where that same test had the same
+outcome. A missing test, a changed failure to an abort, or a new ignored
+test fails the check. The original full-suite requirement for rung 3 remains.
+
+[Observed] The first control driver failed to compile with E0277 because
+the probe path was a string instead of a borrowed Path. Using Path::new
+fixed the conversion to Box<Path>. In the resulting probes, a real K call
+must change the observed result on each entry. Only a successful reply is
+shortened. An ignored K result and an omitted K call each return the
+unmodified Rust value and cause the probe to exit 7. The harness requires
+the expected entry name and counts successful replies to distinguish the
+two faults. It rejects a crash or unrelated failure in either run.
+
+[Observed] The group JSON checks require the requested entry path and
+complete status, the ordered test names and individual outcomes. The
+production check already invokes the test files separately and checks the
+exit, three-way agreement and test counts. The three mutation samples
+retained the compiler pin recorded at collection. In a scratch copy, a
+different snapshot label with identical bytes was accepted. A changed
+source failed the snapshot check, and a changed compiler, Exact3 pin,
+input digest or new vendor content invalidated the sample.
+
+
+[Observed] With two test workers, the revised gate then rejected a run
+with 117 failures on both sides. The stock-only failure was
+`resource_clock_advice_grows_with_derives` at 7.2 times for four times
+the declarations, against a limit of 6.0. The adapter-only failure was
+`four_times_the_uses_compile_in_about_four_times_as_long` at 4.7 times
+against 4.6. Both passed in the earlier paired run. These tests measure
+thread CPU time. A different competing workload can affect it, but the
+cause of the variation is unknown. To avoid running the timing tests
+concurrently, the integration driver now uses a single worker on both
+sides. The follow-up repeated only the two full Cargo suites and their
+recovery batches. No threshold, inventory, profile or assertion changed.
+
+[Observed] The serial comparison exited zero. Both growth tests passed
+on each side. Both runs returned 101 from Cargo and passed all 33 required
+and 19 dependent tests. Recovery completed 515 outstanding cases after
+identifying the abort. The two runs had identical outcomes across all
+2,394 Contract tests. The evidence includes the earlier two-worker delta,
+and the full two-worker logs remain in the lane's scratch directory.

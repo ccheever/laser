@@ -4,9 +4,12 @@ import os
 from pathlib import Path
 import sys
 
+import inputs
+
 report = Path(__file__).resolve().parents[1]/'evidence.json'
 target = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'contract-check'
 data = json.loads(report.read_text())
+inputs.record(data)
 if sys.argv[1:] == ['--suites']:
     suites = json.loads((target/'render-suites.json').read_text())
     data['rungs']['3'] = suites.pop('steps')
