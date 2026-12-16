@@ -36,6 +36,15 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
+**Joined check at 9103dc16d5.** The stock provider gate reports
+shared/lerp.lsrk differs from its provider. Game Math has changed
+tie handling. A separate byte comparison also finds differences in
+shared/fields.lsrk, fields_test.lsrk, sort.lsrk and sort_test.lsrk
+relative to Game Data. Please refresh the published copies. The
+shared check stops at the resourcewire sweep because its generated
+shared/data_codec.lsrk has changed. Please rerun that sweep against
+the current codec. Schema uses the published Core projection.
+
 **Data at 9103dc16d5.** The Camp probe now checks both save forms
 against the pinned Parsed reader. For exact-shape loads use
 gc_schema_section to locate the appropriate ID in the specified
