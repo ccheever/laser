@@ -1,5 +1,5 @@
 """Rebuild the library from K alone, harvest the pin in a scratch workspace."""
-from concurrent.futures import ThreadPoolExecutor
+from review import checked_sweeps
 import fcntl, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from observe import observe, track, negative, perturb, verify_outputs
@@ -103,6 +103,7 @@ def probe(installed):
             lib.write("\n"+Path("oracle/scroll.rs").read_text())
         assert source.count("fn main() {")==1
         source=source.replace("fn main() {", "fn main() { exact_session_host_engine::verify_scroll_journal();")
+        source=source.replace("let rev = dir.join", "exact_session_host_engine::verify_host_state(&dir); let rev = dir.join")
         source=source.replace("exact_session_host::revision(", "exact_session_host_engine::revision(")
     (crate/"examples").mkdir(exist_ok=True)
     (crate/"examples"/(ex+".rs")).write_text(source)
@@ -154,27 +155,10 @@ def test():
     negative(calls,section,commands,workspace)
     perturb(calls,section,commands,workspace,expected_probe)
     section=differential
-    # Mutants and wasm use only package-local outputs. Release the Rust workspace.
+    # Sweep verification and wasm use only package-local outputs. Release the Rust workspace.
     clean()
     fcntl.flock(lock, fcntl.LOCK_UN)
-    def check_fault(item):
-        index,line=item
-        old,new=line.split("\t")
-        assert old in raw,old
-        mutant=work/f"mutant_{index:02}.lsrk"
-        mutant.write_text(raw.replace(old,new,1)+vectors)
-        output=run(*test_command(laser,mutant),reject=True)
-        result=checked_report(mutant,output,section["vectors"],mutant=True)
-        return [old,new,result["failed"]]
-    faults=Path("oracle/mutations.tsv").read_text().splitlines()
-    jobs=int(os.environ.get("SESSION_MUTATION_JOBS","1"))
-    assert jobs in (1,2)
-    with ThreadPoolExecutor(max_workers=jobs) as pool:
-        section["rejected"]=list(pool.map(check_fault,enumerate(faults)))
-    # Command starts can race. Keep the same order as the mutation table.
-    commands=section["commands"]
-    commands[-len(faults):]=sorted(commands[-len(faults):])
-    section["mutation_jobs"]=jobs
+    section.update(checked_sweeps(compiler,raw))
     section=report["wasm32"]={}
     wasm=work/"port.wasm"
     run(laser,"build",test,"--target=wasm32","--lean","--release","-o",wasm)

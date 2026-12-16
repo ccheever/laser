@@ -239,6 +239,11 @@ OUTPUTS = {
                   "rows[3 + (rows[0] as usize - 1) * 6 + 2] ^= 1"),
     "se_payload": ("out_ret == 0 && item.tag == 0", "slots[index as usize].item.detail = 42"),
     "se_header": (r'out_ret == 0 && value == b"\0"', "bytes[slots[index as usize].end as usize - 1] = b'A'"),
+    "se_about": ("out_ret", "state[4] = 6001"),
+    "se_present": ("step == 3 && out_ret == 1", "state[3] = 6002"),
+    "se_finish": ("tag == 3 && out_ret == 5", "state[0] = 6003"),
+    "se_style": ("step == 2 && out_ret == 3", "state[4] = 6004"),
+    "se_reopen": ("step == 1 && out_ret == 2", "state[2] = 6005"),
     "se_clear": ("out_ret == 0 && rows.len() >= 3", "rows[0] = 1"),
 }
 
@@ -280,6 +285,8 @@ def verify_outputs(root, section, args, workspace, expected):
     # The installed journal probe compares reconstructed typed values.
     failures = {
         "se_row": "9223372036854775809", "se_append": "9223372036854775809",
+        "se_about": "6001", "se_present": "6002", "se_finish": "6003",
+        "se_style": "6004", "se_reopen": "6005",
         "se_payload": "status: 42", "se_header": '"A"', "se_clear": "left: 1",
     }
     assert changes.keys() | failures.keys() == OUTPUTS.keys()
@@ -300,6 +307,6 @@ def verify_outputs(root, section, args, workspace, expected):
         else:
             assert p.returncode == 101 and "assertion" in p.stderr and failures[name] in p.stderr, (
                 name,p.stderr[-900:])
-            outcomes[name] = "journal comparison"
+            outcomes[name] = "typed comparison"
         print("Verified changed output", name, flush=True)
     section["output_changes_verified"] = outcomes
