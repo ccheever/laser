@@ -22,7 +22,7 @@ def span(text,start,end,new,after=''):
     return text[:a]+new+'\n'+text[b:]
 
 def submit(text):
-    text=body(text,'needs_text_comparison','self.composing.borrow_mut().compare_text(0).unwrap()')
+    text=body(text,'needs_text_comparison','self.refused.0.borrow_mut().compare_text(0).unwrap()')
     text=body(text,'validate_refresh_input','''
         let result=input_k::ce_input_validate_refresh(target.is_some(),request,value.len() as u64,
             target.map_or(0,|t|t.revision),self.view.scene.snapshot().header.revision).unwrap();
@@ -51,9 +51,9 @@ def submit(text):
     text=body(text,'field_observation',part('submit'))
     text=span(text,'        if !self.view.sites.submit','        let Some(id) = self.displayed','''
         let op=input_k::ce_input_submit_field(self.view.sites.submit,revision,target.revision,generation,
-            target.generation,input_k::ce_input_refused(&self.receiver.refused,revision).unwrap()).unwrap();
+            target.generation,self.receiver.refused.contains(revision)).unwrap();
         if op!=32 {return Verdict::ALL[op as usize]}''','fn submit_field(')
-    return shown.storage(shown.patch(text,body,span,part),body,span,part)
+    return seams.receiver(shown.storage(shown.patch(text,body,span,part),body,span,part))
 
 def inputs(text):
     text=text.replace('self.log.forgotten + self.log.turns.len() as u64','self.log.next_index()')
@@ -144,10 +144,13 @@ def install(rust,tree,abi):
     write(tree/'Cargo.lock',lock[:at]+'\n "input-k",'+lock[at:]+'\n[[package]]\nname = "input-k"\nversion = "0.1.0"\n')
     for file,patch in [('input',inputs),('host_commands',host),('input_scroll',scroll),('reorder',reorder),('submit',submit),('gesture_commit',lambda s:part('gesture')+'\n'+s[s.index('#[cfg(test)]'):])]:
         path=pkg/'src'/(file+'.rs')
-        write(tree/path,patch((rust/path).read_text()))
+        write(tree/path,patch((rust/path).read_text()) if file!="input_scroll" else seams.receiver(patch((rust/path).read_text())))
     for name,fn in [('state',seams.state),('publish',seams.publish),('dialogs',seams.dialogs),('publisher',seams.publisher),('covered',seams.covered)]:
         path=pkg/'src'/(name+'.rs')
-        write(tree/path,fn((rust/path).read_text(),body,span,part))
+        write(tree/path,seams.receiver(fn((rust/path).read_text(),body,span,part)))
+    for name in ['clock_arm','lib']:
+        path=pkg/'src'/(name+'.rs')
+        write(tree/path,seams.receiver((rust/path).read_text()))
     path=pkg/'src/journal.rs'
     write(tree/path,(rust/path).read_text().replace('turns: &mut Vec<Turn>,','turns: &mut crate::state::TurnPool,'))
     path=pkg/'src/terminal_companion.rs'

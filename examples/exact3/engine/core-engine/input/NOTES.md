@@ -22,11 +22,14 @@ these operations on shared handles when the corresponding groups land.
   windows, collect surface messages, mark dirty, drain host commands,
   attach sources, apply windows and publish surfaces. The argument
   of 32 is the zero-based write index. That of 39 is the route bit.
-* A publisher operation that accepts or refuses a revision against
-  CeReceiver.epoch. CeReceiver.composing must identify a live
-  CeInputHolds instance. K owns the sorted holds, comparison latch
-  and UTF-8 bytes. Retire only on acceptance. The native adapter owns
-  a generated session handle per receiver. No borrowed text escapes.
+* For src/submit.rs, CeReceiver.epoch still needs the actual ReplyEpoch
+  construction, receipt issuer validation and retirement operations.
+  The K descriptor uses one local epoch handle per receiver. The
+  adapter retains the unforgeable epoch payload. CeInputHolds owns
+  capture, refused revisions, CeComposition rows, text spans, UTF-8
+  bytes and comparison latch. It needs a Session shown_target lookup
+  and a tables operation to publish the overlay without a Rust loop.
+  Leave the overlay intact until successful publication.
 * A window measurement transfer taking the slot, target and offset
   and returning corrected position, maximum, measured and edge bits.
   Supply the session after any reach action. The edge journal uses a

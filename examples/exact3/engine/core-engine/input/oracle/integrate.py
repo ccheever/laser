@@ -6,7 +6,7 @@ def restore(rust,tree):
     if not tree.is_dir():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target','.lake'))
     for path in [P('Cargo.lock'),pkg/'Cargo.toml',*(pkg/'src'/(name+'.rs') for name in
-                'input input_scroll submit gesture_commit reorder host_commands state publish terminal_companion dialogs publisher covered journal'.split())]:
+                'input input_scroll submit gesture_commit reorder host_commands state publish terminal_companion dialogs publisher covered journal clock_arm lib'.split())]:
         write(tree/path,(rust/path).read_text())
 
 def capture(tree):
@@ -172,6 +172,7 @@ def bypass(work,flags,stage):
     input_module=tree/pkg/'src/input.rs'
     installed=input_module.read_text()
     probes=[
+        ('r#refuse','false','refused_revisions_live_and_end'),
         ('r#drain','0','command_only_drain_waits_while_a_scene_is_in_flight'),
         ('r#resolve','0','reveal_spacing_follows'),
         ('r#record','0','local_card_drop'),
@@ -214,8 +215,16 @@ def bypass(work,flags,stage):
         assert not p.returncode,p.stdout[-1200:]
         rows=[json.loads(line) for line in p.stdout.splitlines() if line.startswith('{')]
         binaries={row['target']['name']:row['executable'] for row in rows if row.get('executable')}
+        default=[*cmd[:4],'--target-dir',work/'default','--no-run','--message-format=json','-p',engine,'--lib']
+        info['default_command']=' '.join(map(str,default)).replace(str(work)+'/','')
+        p=subprocess.run(default,cwd=tree,env=dict(os.environ,RUSTFLAGS=''),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        (work/'negative_default.log').write_text(p.stdout)
+        assert not p.returncode,p.stdout[-1200:]
+        rows=[json.loads(line) for line in p.stdout.splitlines() if line.startswith('{')]
+        binaries['publisher']=next(row['executable'] for row in rows if row.get('executable') and row['target']['name']=='exact_core_engine')
         for name,_,case in probes:
             binary='exact_core_engine'
+            if case.startswith('deltas_behind'): binary='publisher'
             if case.startswith('native_scroll'): binary='scroll_speed_1250'
             if case.startswith('named_height'): binary='audit_p2p3_regressions'
             for fault in ['',name]:

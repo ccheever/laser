@@ -1,14 +1,14 @@
 from "types.lsrk" import CeHostCommand, CeSpan
 from "../shared/commands.lsrk" import CeCommandQueue, CeCommandFlight, ce_commands_new, ce_command_add, ce_commands_bind, ce_commands_resolve, ce_commands_take
 
-fn ce_input_packet_fits(live,width:u32) -> bool:
-	return live!=4294967295 and width<=4294967295-live
+fn ce_input_packet_fits(live,width,limit:u32) -> bool:
+	return live<limit and width<=limit-live
 
 // Each queue has a packed payload pool. A returned span stays readable
 // until the next operation on that queue. Reclaim its bytes on append.
-fn ce_input_enqueue(edit q:CeCommandQueue,edit rows:Arena[CeHostCommand],edit pool:Arena[u8],live:u32,resolved:bool,tag,target:u32,data:Slice[u8]) -> bool:
+fn ce_input_enqueue(edit q:CeCommandQueue,edit rows:Arena[CeHostCommand],edit pool:Arena[u8],live,limit:u32,resolved:bool,tag,target:u32,data:Slice[u8]) -> bool:
 	if tag>11 or live>pool.len: return false
-	if not ce_input_packet_fits(live:,width:data.len): return false
+	if not ce_input_packet_fits(live:,width:data.len,limit:): return false
 	for i in live..<pool.len: pool.pop()
 	for i in 0..<data.len:
 		if not pool.push(data[i]): return false
@@ -50,11 +50,11 @@ owner CeInputCommands:
 	fn add(ready:bool,tag,target:u32,data:Slice[u8]) -> bool:
 		var q=queues.at(0)
 		if ready:
-			if not ce_input_enqueue(edit q:,edit rows:resolved,edit pool:payloads,live:used,resolved:true,tag:,target:,data:): return false
+			if not ce_input_enqueue(edit q:,edit rows:resolved,edit pool:payloads,live:used,limit:4294967295,resolved:true,tag:,target:,data:): return false
 			used=payloads.len
 			batches[1]=CeSpan(first:0,count:0)
 		else:
-			if not ce_input_enqueue(edit q:,edit rows:pending,edit pool:names,live:,resolved:false,tag:,target:,data:): return false
+			if not ce_input_enqueue(edit q:,edit rows:pending,edit pool:names,live:,limit:4294967295,resolved:false,tag:,target:,data:): return false
 			live=names.len
 			batches[0]=CeSpan(first:0,count:0)
 		queues[0]=q

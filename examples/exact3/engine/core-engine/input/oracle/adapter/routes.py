@@ -30,7 +30,7 @@ def patch(text,body,span,part):
                 t.generation,item.as_ref().map_or(0,|i|i.node.generation),
                 item.as_ref().is_some_and(|i|i.node.flags & exact_scene::flag::DISABLED!=0),
                 item.as_ref().is_some_and(|i|i.node.kind==Kind::NativeView as u32),
-                input_k::ce_input_refused(&self.receiver.refused,target.revision).unwrap(),scene.inert(t.node),
+                self.receiver.refused.contains(target.revision),scene.inert(t.node),
                 item.is_some_and(|i|i.node.kind==Kind::Field as u32),scene.accepts_target(t)).unwrap()
         })?;
         let handler=match kind {

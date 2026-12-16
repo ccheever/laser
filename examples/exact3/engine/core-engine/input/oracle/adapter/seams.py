@@ -88,3 +88,13 @@ def dialogs(text,body,span,part):
 
 def covered(text,body,span,part):
     return span(text,'pub(super) struct Covered(', '/// The nodes of the entries',part('covered'))
+
+def receiver(text):
+    text=text.replace("""self
+                .receiver
+                .refused
+                .binary_search(&target.revision)
+                .is_ok()""","self.receiver.refused.contains(target.revision)")
+    return text.replace('self.receiver.captured = false;', 'self.receiver.capture(false);').replace(
+        'self.receiver.captured = true;', 'self.receiver.capture(true);').replace(
+        'self.receiver.captured','self.receiver.captured()')

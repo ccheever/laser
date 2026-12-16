@@ -451,6 +451,11 @@ pub fn test_ce_input_unrouted_dirty() -> bool:
 @export_abi
 pub fn test_ce_input_hold_owner() -> bool:
 	var h:CeInputHolds=CeInputHolds()
+	if h.captured() or not h.capture(on:true) or not h.captured(): return false
+	if not h.capture(on:false) or h.captured(): return false
+	if h.refused(revision:0) or not h.refuse(revision:0) or not h.refuse(revision:7): return false
+	if h.refuse(revision:6) or not h.refuse(revision:7) or h.refused_count()!=3: return false
+	if h.refused_at(index:1)!=7 or h.refused(revision:1) or not h.refused(revision:7): return false
 	if h.compare_text() or h.count()!=0: return false
 	if h.acquire(node:8,generation:1,interaction:0,present:true,text:b"xyz")!=1: return false
 	if h.acquire(node:2,generation:1,interaction:1,present:true,text:b"abc")!=1: return false
@@ -760,8 +765,8 @@ pub fn test_ce_input_flight_storage() -> bool:
 
 @export_abi
 pub fn test_ce_input_packets() -> bool:
-	if not ce_input_packet_fits(live:4294967294,width:1): return false
-	if ce_input_packet_fits(live:4294967294,width:2) or ce_input_packet_fits(live:4294967295,width:0): return false
+	if not ce_input_packet_fits(live:4294967294,width:1,limit:4294967295): return false
+	if ce_input_packet_fits(live:4294967294,width:2,limit:4294967295) or ce_input_packet_fits(live:4294967295,width:0,limit:4294967295): return false
 	var commands:CeInputCommands=CeInputCommands()
 	if not commands.init(): return false
 	if commands.add(ready:true,tag:12,target:0,data:b"bad"): return false
@@ -775,9 +780,10 @@ pub fn test_ce_input_packets() -> bool:
 	var rows:Arena[CeHostCommand]=arena_new(0)
 	var pool:Arena[u8]=arena_new(0)
 	var state=ce_commands_new()
-	if ce_input_enqueue(edit q:state,edit rows:,edit pool:,live:1,resolved:false,tag:11,target:0,data:b""): return false
-	if ce_input_enqueue(edit q:state,edit rows:,edit pool:,live:4294967295,resolved:false,tag:0,target:0,data:b""): return false
-	return ce_input_enqueue(edit q:state,edit rows:,edit pool:,live:0,resolved:false,tag:11,target:0,data:b"")
+	if ce_input_enqueue(edit q:state,edit rows:,edit pool:,live:1,limit:4294967295,resolved:false,tag:11,target:0,data:b""): return false
+	if ce_input_enqueue(edit q:state,edit rows:,edit pool:,live:4294967295,limit:4294967295,resolved:false,tag:0,target:0,data:b""): return false
+	if ce_input_enqueue(edit q:state,edit rows:,edit pool:,live:0,limit:2,resolved:false,tag:1,target:0,data:b"abc"): return false
+	return ce_input_enqueue(edit q:state,edit rows:,edit pool:,live:0,limit:4294967295,resolved:false,tag:11,target:0,data:b"")
 
 @export_abi
 pub fn test_ce_input_storage() -> bool:
@@ -837,3 +843,13 @@ pub fn test_ce_input_covered() -> bool:
 	if st.acknowledge(session:1,generation:1,revision:1)!=0 or not st.showing(): return false
 	if st.acknowledge(session:1,generation:1,revision:2)!=2 or st.showing(): return false
 	return st.dialog(index:1)==4294967297 and st.dialog(index:0)==13
+
+@export_abi
+pub fn test_ce_input_denied() -> bool:
+	if ce_input_native(kind:7,live:true,handler:false,field:false,image:false,native:false,key:false,hover:true)!=4: return false
+	if ce_take_acknowledged_host_commands(selected:false,present:true,session:1,revision:2,generation:0,held:1,stamp:2,epoch:0)!=0: return false
+	if ce_probe_window_position(mounted:true,resolved:false,observed:true) or ce_probe_window_position(mounted:true,resolved:true,observed:false): return false
+	if ce_scroll_quiet_interval(scroll:false,handler:false,windows:true,position:true)!=0: return false
+	if ce_scroll_quiet_interval(scroll:true,handler:true,windows:false,position:false)!=0: return false
+	var short:FixedArray[u64,2]=fixed_new()
+	return not ce_native_decision(request:1,node:1,generation:1,allowed:1,edit dst:short.as_mut_slice())
