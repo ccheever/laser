@@ -103,8 +103,8 @@ def check_base():
         data=file.read_bytes()
         snapshot=next((d.name for d in published
                        if (d/name).is_file() and (d/name).read_bytes()==data), None)
-        if snapshot is None:
-            raise ValueError(f"{file} matches no published base snapshot")
+        if not published or snapshot != published[0].name:
+            raise ValueError(f"{file} differs from the newest base snapshot")
         print(f"{file} matches base {snapshot}", flush=True)
         matches[str(name)]=snapshot
     if not matches:
@@ -119,7 +119,7 @@ def check_dependencies():
         group=path.parts[1]
         if group=="base":
             continue
-        upstream=Path(sources[group])/path.relative_to("vendor",group)
+        upstream=Path(sources[group])/path.relative_to(Path("vendor") / group)
         if path.read_bytes()!=upstream.read_bytes():
             raise ValueError(f"{path} differs from {upstream}")
         hashes[str(path)]=hashlib.sha256(path.read_bytes()).hexdigest()
