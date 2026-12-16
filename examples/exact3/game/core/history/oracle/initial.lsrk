@@ -28,6 +28,7 @@ fn gc_history_make_trace(id, n, digest: u64, loaded, opened, refused: u32) -> bo
 	let b=gc_seal_read(edit cells:, item: fork, schema: 1, slot: 2, id:)
 	if not b.ready or b.size!=opened or fork.digest!=digest: return false
 	var queued=empty
+	pool.limit=pool.used
 	if gc_history_make(plan:, input:, args:, wire: b"", edit temporary: temp.as_mut_slice(), edit work:, edit pool:, edit cells:, edit bytes:, edit dst: queued, request: true)!=refused: return false
 	input.argument=2
 	if gc_history_make(plan:, input:, args:, wire: b"", edit temporary: temp.as_mut_slice(), edit work:, edit pool:, edit cells:, edit bytes:, edit dst: queued, request: false)!=497: return false
@@ -85,7 +86,7 @@ pub fn test_gc_history_mail_cursor() -> bool:
 	var c: FixedArray[u8, 1]=fixed_new()
 	var cr: FixedArray[u32, 1]=fixed_new()
 	var ordered: FixedArray[u64, 2]=fixed_new()
-	m[0]=1
+	m[0]=0
 	m[16]=3
 	mr[1]=16
 	for i in 0..<5:
@@ -100,7 +101,7 @@ pub fn test_gc_history_mail_cursor() -> bool:
 		if i==2:
 			if plan.full!=1 or plan.required!=1: return false
 		else if i==3:
-			if plan.full!=2 or plan.retain!=1: return false
+			if plan.full!=2 or plan.retain!=1 or plan.messages!=0 or plan.cues!=0 or plan.written!=0 or plan.required!=0: return false
 		else:
 			if plan.full!=0 or plan.messages!=1 or plan.cues!=0: return false
 			if plan.written!=as_u32(i!=0) or plan.through<through: return false
@@ -163,6 +164,14 @@ fn gc_history_retain_trace(id, key, a, b: u64, v1, s1, v2, s2, v3, s3, v4, s4, v
 		if not gc_history_restore_content(edit pool:, edit cells:, edit bytes:, saved:, edit dst: state, revision: 5+as_u64(i)): return false
 	if not gc_history_pair(edit cells:, edit bytes:, item: state, digest: a, value: v4, seen: s4): return false
 	if state.live.revision!=3 or state.pending.revision!=5: return false
+	var invalid=saved
+	var token=invalid.seen
+	var stale=token.root
+	stale.generation+=1
+	token.root=stale
+	invalid.seen=token
+	if gc_history_restore_content(edit pool:, edit cells:, edit bytes:, saved: invalid, edit dst: state, revision: 6): return false
+	if gc_payload_find(edit cells:, root: live.value).claims!=4 or gc_payload_find(edit cells:, root: pending.value).claims!=3: return false
 	if not gc_history_content_step(edit pool:, edit cells:, edit bytes:, edit state:, revision: 7): return false
 	if not gc_history_content_step(edit pool:, edit cells:, edit bytes:, edit state: fork, revision: 1): return false
 	if not gc_history_pair(edit cells:, edit bytes:, item: state, digest: b, value: v5, seen: s5): return false
@@ -170,6 +179,7 @@ fn gc_history_retain_trace(id, key, a, b: u64, v1, s1, v2, s2, v3, s3, v4, s4, v
 	if not gc_history_release_content(edit pool:, edit cells:, edit bytes:, edit item: before): return false
 	if not gc_history_release_content(edit pool:, edit cells:, edit bytes:, edit item: saved): return false
 	if not gc_history_release_content(edit pool:, edit cells:, edit bytes:, edit item: fork): return false
+	pool.limit=pool.used
 	if not gc_history_content_step(edit pool:, edit cells:, edit bytes:, edit state:, revision: 9): return false
 	return gc_history_release_content(edit pool:, edit cells:, edit bytes:, edit item: state) and pool.used==0
 
@@ -192,3 +202,53 @@ pub fn test_gc_history_resource_rejections() -> bool:
 	if not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: bad): return false
 	var blank=gc_history_blank_content(id: 2, key: 3)
 	return not gc_history_observe_blob(edit pool:, edit cells:, edit bytes:, edit state: blank) and pool.used==0
+
+pub fn test_gc_history_content_guards() -> bool:
+	facets fuel
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var pool=gc_payload_pool(64)
+	let blank=gc_history_blank_content(id: 1, key: 2)
+	var state=blank
+	var live=blank.live
+	if not gc_seal_blob(edit pool:, edit cells:, edit bytes:, edit dst: live, wire: b"\x01\x00\x00\x00a"): return false
+	state.live=live
+	if gc_history_observe_blob(edit pool:, edit cells:, edit bytes:, edit state:): return false
+	var wrong=live
+	wrong.schema=7
+	state.pending=wrong
+	if gc_history_content_step(edit pool:, edit cells:, edit bytes:, edit state:, revision: 1): return false
+	state.pending=blank.pending
+	var seen=blank.seen
+	if not gc_history_decode_slot(edit pool:, edit cells:, edit bytes:, edit dst: seen, raw: b"\x01b"): return false
+	state.seen=seen
+	// A corrupt two-byte Seen cannot be detached with the registered
+	// one-byte clone. A generic byte write would silently accept it.
+	var malformed=blank.seen
+	var bad=malformed.root
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root: bad, value: b"ab"): return false
+	malformed.root=bad
+	state.seen=malformed
+	var second=blank
+	if not gc_history_restore_content(edit pool:, edit cells:, edit bytes:, saved: state, edit dst: second, revision: 0): return false
+	if gc_history_observe_blob(edit pool:, edit cells:, edit bytes:, edit state: second): return false
+	if not gc_history_release_content(edit pool:, edit cells:, edit bytes:, edit item: second): return false
+	if not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: malformed): return false
+	state.seen=seen
+	var zero=blank.live
+	if not gc_seal_blob(edit pool:, edit cells:, edit bytes:, edit dst: zero, wire: b"\x00\x00\x00\x00"): return false
+	state.live=zero
+	if gc_history_observe_blob(edit pool:, edit cells:, edit bytes:, edit state:): return false
+	if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: zero): return false
+	state.live=live
+	for i in 0..<2:
+		var invalid=blank
+		var token=zero
+		var root=token.value
+		root.generation=99
+		token.value=root
+		if i==0: invalid.live=token
+		else: invalid.pending=token
+		if gc_history_release_content(edit pool:, edit cells:, edit bytes:, edit item: invalid): return false
+	if not gc_history_release_content(edit pool:, edit cells:, edit bytes:, edit item: state): return false
+	return pool.used==0
