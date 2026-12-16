@@ -43,6 +43,7 @@ fn main() {
     cases::all();
     exchanged_fonts();
     extra();
+    audit_cases();
     for s in ["", "a", "🌍", "éह🌍Z", "\u{ffff}\u{10000}", "a\0b"] {
         map(s)
     }

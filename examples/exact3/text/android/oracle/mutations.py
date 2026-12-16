@@ -69,6 +69,8 @@ if __name__=='__main__':
 def semantic(out,laser):
     # Target rules that ordinary arithmetic mutations rarely select.
     controls=[
+        ('newest matching window','if same: hit=pos','if same and hit==0: hit=pos'),
+        ('empty family stem','n>=7 and part.eq_at','n>7 and part.eq_at'),
         ('single-cache eviction','limit: u32=2048','limit: u32=2049'),
         ('word-cache eviction','limit=4096','limit=4097'),
         ('window consumption','if window: cache[hit+8]=0','if window: cache[hit+8]=1'),
