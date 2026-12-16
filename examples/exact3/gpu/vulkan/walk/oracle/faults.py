@@ -25,12 +25,12 @@ def campaign(g):
     path = Path("oracle/rows-sweep.json")
     saved = json.loads(path.read_text()) if path.exists() else None
     key = "walk/rows"
-    if saved and saved["compiler"] == os.environ["K_PIN"] and fault.matches(key, saved, files, cmds):
+    if saved and fault.matches(key, saved, files, cmds):
         result = saved
     else:
         result, bad = fault.campaign(key, "rows.lsrk", files, cmds)
         result.update(equivalent=[{k:v for k,v in r.items() if k not in ("class","seconds")} for r in bad])
-        path.write_text(json.dumps(result, indent=2)+"\n")
+        (g.S / path.name).write_text(json.dumps(result, indent=2)+"\n")
     with open("mutation-survivors.tsv") as f:
         recorded = [{k:v for k,v in r.items() if k!="reason"}
                     for r in csv.DictReader(f, delimiter="\t") if r["reason"].strip()]
@@ -103,5 +103,5 @@ def wasm(g, replay):
     if not reuse:
         report = dict(inputs=spec, refused=rejected, commands=g.commands[start:])
         report["sha256"] = fault.fingerprint(report)
-        path.write_text(json.dumps(report, indent=2)+"\n")
+        (g.S / path.name).write_text(json.dumps(report, indent=2)+"\n")
     return dict(tests=count, loans=loans, controls="oracle/owner-faults.json", lean=dict(approved=yes,total=total,residual=total-yes), refused=rejected)

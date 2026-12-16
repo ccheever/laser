@@ -4,6 +4,8 @@ import os
 import platform
 import re
 import sys
+import shutil
+from contextlib import contextmanager
 from pathlib import Path
 
 here = Path.cwd()
@@ -39,15 +41,41 @@ def present_sweep():
     return result
 
 
+@contextmanager
+def test_workspace():
+    # Cargo also compiles the Linux library, which cannot see the test
+    # binary's --extern or compare! macro. Keep its modules uninstrumented.
+    original = g.rust
+    reference = g.S / "reference"
+    if reference.exists():
+        shutil.rmtree(reference)
+    shutil.copytree(original / "gpu", reference / "gpu", ignore=shutil.ignore_patterns(".git", "target"))
+    crate = reference / "gpu/vulkan"
+    shutil.copytree(crate / "src", crate / "stock")
+    with (crate / "Cargo.toml").open("a") as manifest:
+        manifest.write('\n[lib]\npath = "stock/lib.rs"\n')
+    g.rust = reference
+    try:
+        yield
+    finally:
+        g.rust = original
+
+
 def present(data):
     data["lean"], entries = g.build()
-    data["native"] = g.native(entries)
+    with test_workspace():
+        data["native"] = g.native(entries)
     src = (g.rust / "gpu/vulkan/tests/presentation.rs").read_text()
     names = re.findall(r"(?m)^#\[test\]\n(?:#\[.*?\]\n)*fn (\w+)\(", src)
     actual = [case for case in data["native"]["cases"] if "::" not in case]
     assert names and sorted(names) == sorted(actual), (names, actual)
     data["top_level"] = actual
     build = (g.S / "cargo.log").read_text()
+    library = g.S / "gpu/vulkan/stock/lib.rs"
+    assert any(a.get("target", {}).get("src_path") == str(library)
+               for a in map(json.loads, build.splitlines()))
+    for path in (g.rust / "gpu/vulkan/src").rglob("*.rs"):
+        assert path.read_bytes() == (library.parent / path.relative_to(g.rust / "gpu/vulkan/src")).read_bytes()
     binary = next(a["executable"] for a in map(json.loads, build.splitlines())
                   if a.get("executable") and a["target"]["name"] == "gv_present")
     for entry in ("gv_present_queued", "gv_present_extent"):
@@ -62,7 +90,8 @@ def present(data):
 def main():
     assert g.mode == "check"
     if bench:
-        return walk_bench.benchmark(g, here)
+        with test_workspace():
+            return walk_bench.benchmark(g, here)
     version = g.run([g.laser, "--version"], "compiler").strip()
     assert "git=" + os.environ["K_PIN"] in version
     data = dict(compiler=os.environ["K_PIN"], exact3=os.environ["EXACT3_PIN"],
@@ -70,13 +99,13 @@ def main():
                 rustc=g.run(["rustc","--version"], "rustc").strip())
     present(data)
     os.chdir(here)
-    data["model"] = model.run(g, here, os.environ.get("GV_RECORD") == "1")
+    data["model"] = model.run(g, here)
     data["idle"] = idle.run(g)
     data["portable_overlay"] = integrate.run(g)
     data["wasm"] = faults.wasm(g, data["model"]["replay"])
     data["row_mutations"] = faults.campaign(g)
     data["commands"] = g.commands
-    (here / "evidence.json").write_text(json.dumps(data, indent=2)+"\n")
+    (g.S / "evidence.json").write_text(json.dumps(data, indent=2)+"\n")
 
 
 if __name__ == "__main__":

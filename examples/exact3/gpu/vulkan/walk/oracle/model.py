@@ -84,7 +84,7 @@ def build(g, here):
     return dict(approved=yes, total=total, residual=total-yes)
 
 
-def run(g, here, record):
+def run(g, here):
     lean = build(g, here)
     binary = stage(g, here)
     args = [binary, "--exact", "walk_model::prefixes", "--nocapture", "--test-threads=1"]
@@ -106,9 +106,6 @@ def run(g, here, record):
             digest.update(block)
     rows = Path("oracle/vectors")
     fingerprint = Path("oracle/order.sha256")
-    if record:
-        shutil.copy(capture, rows)
-        fingerprint.write_text(digest.hexdigest()+"\n")
     assert rows.read_bytes() == capture.read_bytes()
     assert fingerprint.read_text().strip() == digest.hexdigest()
     entries = sorted({json.loads(line)[0] for line in rows.read_text().splitlines()})
