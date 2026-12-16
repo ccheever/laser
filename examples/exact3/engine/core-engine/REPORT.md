@@ -192,6 +192,17 @@ evidence. The new runner retains the original file and requires a
 fresh report. With the original file present, input rejected its
 stale source digest. No standalone pass is claimed for either group.
 
+Projection passed 183 cases per arm and Wasm, rejected 39 fixed
+changes and caught 58 adapter bypasses. The assigned, library and
+dependent suites passed 17, 81 and 41 tests. Publish passed 236
+cases per arm and Wasm, rejected 57 fixed changes and caught all
+75 early returns. The lead originally looked for publish/evidence.json
+in the scratch copy and saw a missing file. The corrected reader
+checked the actual ce-publish report against its production digest
+and rejected incomplete and stale reports in separate tests. Both
+groups matched stock on the contract compile failure. Publish's
+regression gate passed and its rung 3 result remained false.
+
 The preceding full group run on aa4e82d684 reached snapshot before
 the merge superseded it. Snapshot passed 206 K tests, seven tests
 of exact-style, 94 engine library tests and 160 other engine tests.

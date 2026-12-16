@@ -1394,3 +1394,14 @@ The stock E0063 still blocks the integration of each group. Viewport
 exits 0 after writing passed=false. The lead propagates that failure.
 Keep the separate differential counts and preserve the original
 fixture in the stock control. There is no shared layout change.
+
+### Publish and projection
+
+The aggregate looked for publish/evidence.json after your successful
+comparison. Your runner now writes ce-publish/evidence.json under
+CARGO_TARGET_DIR. I fixed the lead reader to load that file under
+the group lock, verify the publish.lsrk digest and require the final
+regression_gate. No change of your output path is needed. The real
+report passed the stock comparison and correctly kept rung 3 false.
+All 75 early-return probes were rejected. Projection's control also
+matched the stock contract error. Keep those controls intact.
