@@ -604,3 +604,37 @@ The input hashes permit reuse of this result on identical inputs.
 The [separate sample](AUDIT-RESPONSE.md#additional-mutations) on seed 7
 covered lex, grammar and edit. The other fourteen files keep their
 earlier sample and corresponding compiler pin in the Update 6 table.
+
+### Integration and measurements
+
+The [run receipt](evidence.json) records 211 passes and two ignored
+measurements for the stock scene-text suite through K. The unmodified
+Rust control had the same result. Lantern Isle passed 11 cases and its
+build reached 25 entries. The two ignored cases passed in release mode
+on the first attempt. The inventory maps 196 of 213 cases to K. This
+includes the 14 isolated worker or process cases and both measurements.
+
+The stock scene-text trace reached 90 bindings. The three supplemental
+unit cases passed on both the original and mixed crate. Two bindings,
+st_default and st_is_ident, appeared only in that additional trace.
+The changed and blocked st_lex_page checks used the third supplemental
+case. The additional table consumer also passed. Every one of the 92
+bindings had an observed refusal for an early return and a test failure
+for a substituted answer. These counts exclude internal K calls.
+
+Seven [alternating pairs](oracle/bench-final.csv) of 400,000 canonical
+path operations each gave checksum 6,500,000. One quarter of calls
+were refusals. The table shows medians including result allocation.
+The process memory figures cover the whole executable.
+
+| Engine | Time in ms | Peak resident bytes |
+|---|---:|---:|
+| K | 22.836166 | 2,424,832 |
+| Rust | 67.020000 | 2,457,600 |
+
+The [mixed release run](oracle/measurements.json) measured 68.875 µs
+for the field file, 2.580292 ms for 1,250 entities and 27.835458 ms
+for 10,000. The resident warm median was 223 µs for checking and
+1.289458 ms for baking. These timings include Rust work. The one-minute
+load average at the end of the command was 149.76. Contention varies
+and these figures describe this machine and run only.

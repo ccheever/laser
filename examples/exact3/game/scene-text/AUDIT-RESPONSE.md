@@ -121,3 +121,20 @@ The current directed run includes the five new result mismatches. The
 empty-tape bounds trap is tested in isolation because the paired driver
 requires a normal return from every clone. It treats a trap as an error
 in the run. The stock three-arm replay also exercises the empty tape.
+
+## Verification at 4b59ac8dd4
+
+I ran the entire check from a fresh git archive containing the crate,
+base snapshots and required siblings with the Update 7 compiler on
+macOS arm64. Separate clean runs built without RUST_TREE and regenerated
+the 19 hex files byte for byte. The [receipt](evidence.json) records
+15 million generated inputs, 10,135 saved records, 94 three-arm tests,
+903 Wasm paths, 82 directed changes and all 92 blocked and 92 substituted
+answers. The Rust and mixed suites each passed 211 cases. Lantern Isle
+passed 11. The two ignored measurements passed on their first release
+run. The 10,000-entity median was 27.835458 ms.
+
+A [separate large-file comparison](oracle/limits/over4g.py) placed the
+last word at byte 4,294,967,296. Both implementations returned the same
+three token records and no faults. This stresses offsets across pages.
+See [research.md](research.md#update-7) for the memory cost and limits.
