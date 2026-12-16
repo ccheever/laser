@@ -163,3 +163,21 @@ section __bitcode)`. The API helper now disables LTO only for rlibs
 built for standalone rustc. I removed the explicit thin LTO request
 from the three lists harnesses. Cargo still runs all original release
 tests with the workspace profile.
+
+## Round 4 on 3214567e
+
+Nothing blocks the check. It passes under update 7, and Lean approvals
+rose from 1,461 to 1,464 of 2,798 per target. Two limits shape it:
+
+* The ABI replay keeps memories in six fixed 4,096-word slots, because no
+  growable `u64` storage can be lent as `Slice[u64]` (Friction above).
+  Calls on larger memories, mostly lane snapshots in the grid suite, are
+  left out, and some lanes survivors stay open for that reason.
+  Reproducer: `var x: Arena[u64]=arena_new(0)` then `f(edit a:
+  x.as_mut_slice())` gives `LSR0107 unknown Arena method as_mut_slice`.
+* The ABI passes one debug flag. Rust follows `debug_assertions` for its
+  `debug_assert!` refusals and `overflow-checks` for arithmetic, and the
+  adapter can read only the first (`cfg!(debug_assertions)`); stable Rust
+  has no cfg for overflow checks. With the two settings set apart, K and
+  Rust differ on Released::len and owner-count wraps. This is named in
+  the child_list.rs row.
