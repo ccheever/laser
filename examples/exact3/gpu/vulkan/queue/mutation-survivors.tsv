@@ -1,2 +1,4 @@
 file	line	was	became	reason
 host.lsrk	61	<	<=	A zero terminator offset decodes to an empty name with no output writes on either path.
+projection.lsrk	25	>	>=	On equality the assignment stores the existing exclusive group bound.
+projection.lsrk	29	>	>=	On equality the assignment stores the existing exclusive location bound.

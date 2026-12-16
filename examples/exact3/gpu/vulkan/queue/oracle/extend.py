@@ -19,6 +19,85 @@ data={}
 def traces(body):
     return Path("../oracle/compare.in").read_text()+"\nmod controller {\n"+Path("oracle/trace.in").read_text()+body+"\n}\n"
 
+def warm():
+    body=Path("../workers/cache.lsrk").read_text()
+    at=body.index("pub fn gv_cache_warm")
+    return body[at:body.index("\n\n",at)]+"\n"
+
+def prepare_projection(crate):
+    base=prepare_register(crate)
+    pre=base[base.index("const MAGIC"):base.rindex("\n}")]
+    reg=Path("oracle/register.in").read_text()
+    return Path("oracle/projection.in").read_text()+pre+reg[reg.index("fn artifact("):reg.index("#[test]")]
+
+def projection_tests(rows):
+    tests="""
+pub fn test_gv_queue_project_invalid() -> bool:
+    var q: FixedArray[u64, 9]=fixed_new()
+    return gv_queue_project(s: b"", edit q: q.as_mut_slice())==2
+"""
+    bytes0,words0=rows[0]
+    missing=bytes0[:words0[9]-16]+[0]*8
+    tests+=f"""
+pub fn test_gv_queue_project_empty() -> bool:
+    var q: FixedArray[u64, 9]=fixed_new()
+    if gv_queue_project(s: {literal(missing)}, edit q: q.as_mut_slice())!=2: return false
+    return gv_queue_project(s: {literal(bytes(96))}, edit q: q.as_mut_slice())==0
+"""
+    for i,(s,expected) in enumerate(rows):
+        words=literal(b"".join(n.to_bytes(8,"little") for n in expected))
+        tests+=f"""
+pub fn test_gv_queue_project_{i}() -> bool:
+    let s={literal(s)}
+    let expected={words}
+    var q: FixedArray[u64, {len(expected)}]=fixed_new()
+    for i in 0..<q.len:
+        q[i]=91
+    q[0]={expected[0]}
+    q[1]={expected[1]}
+    if gv_queue_project(s:, edit q: q.as_mut_slice().take_mut(8))!=3: return false
+    if gv_queue_project(s:, edit q: q.as_mut_slice().take_mut({len(expected)-1}))!=3: return false
+    if gv_queue_project(s:, edit q: q.as_mut_slice())!=0: return false
+    for i in 0..<q.len:
+        if q[i]!=expected.read_u64_le(8*i): return false
+    return true
+"""
+    return tests.replace("    ","\t")
+
+def prepare_register(crate):
+    lib=(crate/"src/lib.rs").read_text()
+    limits=(crate/"src/preflight/limits.rs").read_text()
+    tests=(crate.parent/"manifest/src/vulkan/tests.rs").read_text()
+    mod=(crate.parent/"manifest/src/vulkan/mod.rs").read_text()
+    toml=crate/"Cargo.toml"
+    toml.write_text(toml.read_text().replace("[dev-dependencies]\n",'[dev-dependencies]\nexact-gpu-manifest = { path = "../manifest" }\n'))
+    body=Path("oracle/register.in").read_text()
+    body+=mod[mod.index("const MAGIC"):mod.index("/// SPIR-V capability")]
+    body+=tests[tests.index("fn base()"):tests.index("fn sealed")]
+    checks=limits[limits.index("pub(crate) fn check_shader_capabilities"):limits.index("/// Refuses compute pipelines")]
+    register=lib[lib.index("    fn register("):lib.index("    pub fn profile(")]
+    return traces(body.replace("// CHECK_CAPS",checks).replace("// REGISTER",register))
+
+def prepare_session(crate):
+    lib=(crate/"src/lib.rs").read_text()
+    host=(crate/"src/host.rs").read_text()
+    cache=(crate/"src/cache.rs").read_text()
+    types=lib[lib.index("macro_rules! counters"):lib.index("struct Flight")]
+    columns=types.split("counters!(")[1].split(");")[0].replace(",","").split()
+    types+=cache[cache.index("#[derive(Clone, Debug, Default, PartialEq, Eq)]\npub struct PipelineCacheReport"):cache.index("/// The device and driver")]
+    types+=lib[lib.index("fn identity("):lib.index("impl<M: Mode> Device")]
+    methods=lib[lib.index("    fn from_context"):lib.index("    /// The device's pipeline cache")]
+    methods+=lib[lib.index("    pub fn pipeline_cache"):lib.index("    /// Registers the call")]
+    methods+=lib[lib.index("    pub fn adapter_identity"):lib.index("    pub fn take_validation")]
+    methods+=lib[lib.index("    #[cfg(debug_assertions)]\n    pub fn counters"):lib.index("    fn replacement")]
+    methods+=lib[lib.index("    fn capabilities("):lib.index("    fn submit(&mut")]
+    methods+=host[host.index("    pub fn device_type"):host.index("    pub fn name(&self)",host.index("    pub fn device_type"))]
+    methods+=host[host.index("    pub fn is_lost"):host.index("    /// Ends the current generation")]
+    body=Path("oracle/session.in").read_text().replace("// TYPES",types).replace("// METHODS",methods)
+    body=body.replace("// COUNTER_CALLS","\n".join(f"{i}=>d.counters.{c}(n)," for i,c in enumerate(columns,2)))
+    body=body.replace("/* COUNTER_FIELDS */",",".join(f"c.{c}" for c in columns))
+    return Path("../oracle/compare.in").read_text()+"mod session {\n"+body+"\n}\n"
+
 def prepare_submit(crate):
     lib=(crate/"src/lib.rs").read_text()
     enc=(crate/"src/encode.rs").read_text()
@@ -147,7 +226,8 @@ def owner(unit,source,prefix,prepare):
     crate=ws/"vulkan"
     name="gv_queue_"+unit
     (crate/"tests"/(name+".rs")).write_text(prepare(crate))
-    log=g.run(["cargo","rustc","--offline","--locked","--release","--manifest-path",ws/"Cargo.toml","-p","exact-gpu-vulkan","--test",name,"--message-format=json","--","--extern",f"bridge={folder}/libbridge.rlib"],"cargo")
+    flags=["-Cdebug-assertions=yes","-Coverflow-checks=no"] if unit=="session" else []
+    log=g.run(["cargo","rustc","--offline","--locked","--release","--manifest-path",ws/"Cargo.toml","-p","exact-gpu-vulkan","--test",name,"--message-format=json","--",*flags,"--extern",f"bridge={folder}/libbridge.rlib"],"cargo")
     exe=next(r["executable"] for r in map(json.loads,log.splitlines()) if r.get("executable") and r["target"]["name"]==name)
     capture=folder/"vectors"
     capture.unlink(missing_ok=True)
@@ -163,9 +243,12 @@ def owner(unit,source,prefix,prepare):
     assert saved.read_bytes()==capture.read_bytes()
     rows=[json.loads(line) for line in saved.read_text().splitlines()]
     generated=list(map(int,re.findall(r"generated (\d+)",log)))
-    if unit=="bundle":
-        assert generated==[1000000]
-        tests=bundle_tests(rows)
+    if unit in ("bundle","projection"):
+        if unit=="bundle":
+            assert generated==[1000000]
+            tests=bundle_tests(rows)
+        else:
+            tests=projection_tests(rows)
         path=folder/"replay.lsrk"
         path.write_text(src+tests)
         report=laser_report.check(json.loads(g.run([g.laser,"test",path,"--json"],"replay")),path)
@@ -202,6 +285,9 @@ fn {call}_trace(edit q: Slice[u64]) -> u32:
     data[unit]=result
     print(unit,replay,flush=True)
 
+owner("projection",Path("bundle/projection.lsrk"),bundle_prefix(),prepare_projection)
+owner("register",Path("register.lsrk"),Path("generation.lsrk").read_text().split("// Recover drains")[0],prepare_register)
+owner("session",Path("session.lsrk"),warm(),prepare_session)
 owner("submit",Path("submit.lsrk"),Path("generation.lsrk").read_text().split("// Recover drains")[0],prepare_submit)
 owner("poll",Path("poll.lsrk"),"",prepare_poll)
 owner("generation",Path("generation.lsrk"),"",prepare_generation)

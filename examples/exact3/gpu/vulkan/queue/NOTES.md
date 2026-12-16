@@ -82,3 +82,37 @@ reason in 26–27, then submission, unaccepted passes, transfers, timing,
 held views, encoder and serial in 28–34. On queue loss keep this flight
 and staged objects through teardown. Only accepted work publishes live
 changes. Do not turn a post-submit present fault into refusal.
+
+## Session and registration
+
+gv_queue_open accepts capabilities, validation, timeline, paced, launch
+error, native display timing, vendor, device, physical type and context
+token. Words 10–25 are generation, capabilities, validation, timeline,
+display timing, queries, backend, vendor, device, physical type, serial,
+completed, last view, loss, compiles-source and context. gv_queue_info
+selects a field with word 26 and writes 27. gv_queue_counters accepts
+read 0, reset 1 or add 2, then column, delta, validation reads and 27
+debug columns. Use it only for the debug counters. gv_queue_cache uses
+the shared worker predicate and returns the loaded flag, refusal source
+and cold-launch explanation class.
+
+Stage bundle/projection.lsrk with the same manifest provider. Project a
+verified packed record with gv_queue_project. Retain the bytes. The first
+two words identify the interned 32-byte key and complete artifact, using
+exact equality. Words 2–8 hold F16 use, group and location bounds, module
+count, vertex count, local-size failure and publication. Each following
+five words name a module by byte offset and word count, then its local
+dimensions. Only use these rows after provenance verification.
+
+gv_queue_register takes capabilities, group and attribute limits, live
+and incoming counts and loss in words 8–13. Reserve 22 header words,
+nine per live and incoming record, and one lease word per new module.
+Use the verified, strictly ordered input. Copy the live rows before
+the candidate rows. Request 2840 creates the module for artifact target
+at entry 17's zero-based index. Return its lease in value. 2841 drops
+the targeted private lease after failure. Keep all loans unchanged
+through cleanup. On success words 14–15 count new rows and modules,
+word 20 counts vertex entries, and published rows and leases transfer
+to the generation together. On failure word 19 names loss, F16,
+conflicting key, slot, local size (1–5) or 2^32 plus raw VkResult.
+Repack the retained published rows when starting a fresh batch.

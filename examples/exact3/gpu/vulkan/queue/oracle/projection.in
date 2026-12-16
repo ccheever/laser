@@ -1,0 +1,41 @@
+use exact_gpu_device::{BindingKind,ShaderKey,ShaderReflection,ShaderBindingReflection,Stages};
+use exact_gpu_manifest::{encode_vulkan_manifest,vulkan::{BakedVulkanShader,StageInterface,VULKAN_SHADER_ABI}};
+use std::io::Write;
+
+#[test]
+fn projected(){
+    for variant in 0..9{
+        let mut a=artifact(1,if variant==6{4}else{variant});
+        if variant==5 { a.reflection.entries[1].bindings[0].group=1; }
+        if variant==6 {a.modules[0].extend([6<<16|16,1,17,8,4,2]);}
+        if variant==7 {
+            a.reflection.entries[0].vertex_inputs=vec![u32::MAX,0,9];
+            a.reflection.entries[0].bindings[0].group=u32::MAX;
+        }
+        if variant==8 {
+            a.reflection.entries[0].bindings.clear();
+            a.reflection.entries[0].vertex_inputs.clear();
+        }
+        a.manifest_sha256=a.digest();
+        let data=encode_vulkan_manifest(&[a.clone()]).unwrap();
+        let bytes=&data[24+VULKAN_SHADER_ABI.len()..];
+        let mut expected=row(&a,76,false).to_vec();
+        let mut at=bytes.len()-a.modules.iter().map(|m|8+4*m.len()).sum::<usize>();
+        for (e,m) in a.reflection.entries.iter().zip(&a.modules){
+            let local=if e.stage==Stages::Compute {
+                exact_gpu_manifest::vulkan::spirv_compute_local_size(m).unwrap_or_default()
+            }else{[0;3]};
+            expected.extend([(at+8) as u64,m.len() as u64,local[0].into(),local[1].into(),local[2].into()]);
+            at+=8+4*m.len();
+        }
+        let mut q=vec![91;expected.len()];
+        q[..2].copy_from_slice(&expected[..2]);
+        let code=bridge::gv_queue_project(bytes,&mut q).unwrap();
+        assert_eq!(code,0,"differential gv_queue_project");
+        assert_eq!(q,expected,"differential gv_queue_project");
+        if let Some(path)=std::env::var_os("GV_CAPTURE"){
+            writeln!(std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap(),
+                "[{bytes:?},{expected:?}]").unwrap();
+        }
+    }
+}

@@ -2,3 +2,5 @@ queue.lsrk
 generation.lsrk
 poll.lsrk
 submit.lsrk
+session.lsrk
+register.lsrk
