@@ -46,7 +46,13 @@ def controls(tree,work,run,stage):
             (work/'ownership.tsv').unlink(missing_ok=True)
             p=subprocess.run([binary,'--test-threads=1'],cwd=tree/pkg,env=dict(os.environ,CE_INSPECT_ALTER=name),
                              stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-            assert p.returncode==0,(name,p.stdout[-1200:])
+            # An adapter that returned Rust's own answer would pass with an
+            # unchanged capture. K's altered answer must show: either a changed
+            # canonical result, or a panic where a K guard refuses it.
+            if p.returncode:
+                assert 'panicked at' in p.stdout and 'Fail(9091)' not in p.stdout,(name,p.stdout[-1200:])
+                stage['altered_images'].append([name,'panicked'])
+                continue
             original=Path('oracle/capture.tsv').read_text().splitlines()
             actual=(work/'trace.tsv').read_text().splitlines()
             assert len(actual)==len(original)
