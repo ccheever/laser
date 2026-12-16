@@ -61,3 +61,31 @@ fn passive_lists() {
         }
     }
 }
+
+// Compare the adapter with the unmodified Rust token matcher across
+// a real piece boundary, including a split multibyte character.
+#[test]
+fn long_field() {
+    let pad = " ".repeat(1024 * 1024 - 2);
+    for tail in ["CC-1", "Off", "transaction-currency", "𝄞 cc-", "CC", "a\u{b}off"] {
+        let text = format!("{pad}{tail}");
+        for sensitive in [true,false] {
+            assert_eq!(crate::visit_writes::autofill(&text, sensitive), autofill(&text, sensitive));
+        }
+    }
+}
+
+// Exercised by the projection harness even when no assigned fixture
+// needs dynamic route validation or an address exclusion mask.
+#[test]
+fn projection_edges() {
+    use crate::derives_k::*;
+    let mut slots = [0; 2];
+    assert_eq!(web_derives_writes(&[34, 1], &[], 1, &mut slots).unwrap(), 1);
+    assert_eq!(slots,[0,1]);
+    assert!(web_derives_disjoint(4, &[1, 2], &[0, 3, 4]).unwrap());
+    assert!(web_derives_bounded(1, &[0, 1f64.to_bits(), 0], &[]).unwrap());
+    let mut indices = [u32::MAX; 2];
+    assert_eq!(web_derives_excluded_indices(&[0,1],&slots,&mut indices).unwrap(),1);
+    assert_eq!(indices[0],1);
+}

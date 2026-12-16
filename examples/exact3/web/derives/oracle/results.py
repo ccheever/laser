@@ -33,7 +33,7 @@ def names(log):
 
 def collect(work):
     summary={}
-    for source in ['results','full']:
+    for source in ['results','full','stock-full']:
         path=work/(source+'.json')
         if path.exists():summary.update(json.loads(path.read_text()))
     stock=work/'stock.json'
@@ -79,7 +79,26 @@ def verify(summary):
                 'runner_refuses_the_derive_before_releasing_a_command']
             for case in ['modal_and_root_numeric_derive_publish','initializer_helper_bytes_are_selected_only_with_activation_inputs','activation_initializers_publish_in_runner_order']:
                 assert calls[case],case
-    return [name for name,entry in summary.items() if entry['exit'] or entry['failed']]
+    # Pair unmodified test targets before judging a failing suite. A
+    # compiler failure, missing target or unmatched failure is always red.
+    failed=[]
+    for key,entry in summary.items():
+        if key.startswith('stock-'):
+            continue
+        control='stock-routes' if key=='dependent' else 'stock-'+key
+        if control not in summary:
+            if entry['exit'] or entry['failed']:
+                failed.append(key)
+            continue
+        stock=summary[control]
+        def complete(run):
+            return (all(k in run for k in ['passed','failed','ignored']) and
+                    run['failed']==len(run.get('failures',[])) and
+                    (run['exit']==101 if run['failed'] else run['exit']==0))
+        if not complete(entry) or not complete(stock) or any(
+            entry.get(k)!=stock.get(k) for k in ('passed','failed','ignored','failures')):
+            failed.append(key)
+    return failed
 
 def compare_failures(summary):
     lead=Path('../oracle/failures/stock-exact-static-web.txt')
@@ -88,17 +107,23 @@ def compare_failures(summary):
     totals['targets']=sum(e['command'].count('--test ') for e in web)
     failed=set(case for e in web for case in e.get('failures',[]))
     info=dict(integration_tests=totals)
+    controls=[e for name,e in summary.items() if name.startswith('stock-web')]
+    if controls:
+        stock_names={case for e in controls for case in e.get('failures',[])}
+        info['stock_integration_tests']={k:sum(e[k] for e in controls) for k in ('passed','failed','ignored')}
+        info['stock_integration_tests']['targets']=sum(e['command'].count('--test ') for e in controls)
+        info.update(linked_only=sorted(failed-stock_names),stock_only=sorted(stock_names-failed))
     if lead.is_file():
         known=set(names(lead.read_text()))
         info.update(lead_log=str(lead), also_in_lead_stock=len(failed & known),
                     absent_from_lead_stock=sorted(failed-known))
     if 'stock-routes' in summary:
-        info['same_routes_failures']=summary['dependent']['failures']==summary['stock-routes'].get('failures',[])
+        info['same_routes_failures']=summary['dependent'].get('failures',[])==summary['stock-routes'].get('failures',[])
         def diagnostics(run):
             log=Path(summary[run]['failure']).read_text()
             matches=dict(re.findall(r"(?m)^thread '([^']+)' .*panicked at ([^\n]+\n[^\n]+)",log))
             return {case:matches.get(case) for case in summary[run]['failures']}
-        if summary['stock-routes']['exit']:
+        if summary['stock-routes']['exit'] and summary['dependent']['exit']:
             stock=diagnostics('stock-routes')
             linked=diagnostics('dependent')
             info['same_routes_panic_sites_and_first_lines']=all(stock.values()) and stock==linked

@@ -5,7 +5,7 @@ fn string(mut write: impl FnMut(&mut [u8]) -> Result<i64, LaserError>) -> String
     loop {
         let n = write(&mut bytes).unwrap();
         if n == -1 {
-            bytes.resize(bytes.len().checked_mul(2).unwrap(), 0);
+            bytes.resize(crate::leaf_updates::larger(bytes.len()).expect("K slice range exhausted"), 0);
             continue;
         }
         bytes.truncate(usize::try_from(n).unwrap());

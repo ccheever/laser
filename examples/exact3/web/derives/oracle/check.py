@@ -65,7 +65,7 @@ def harvest():
     code += extract.visit(root)
     code += extract.validation(derive)
     code += Path('oracle/adapter/field.rs').read_text()
-    retry=Path('oracle/adapter/emit.rs').read_text().replace('fn ', 'pub(super) fn ')
+    retry=Path('oracle/adapter/emit.rs').read_text().replace('fn emit(', 'pub(super) fn emit(')
     code += 'mod retry { use super::*;\n'+retry+'}\n'
     code += Path('oracle/bench.rs').read_text()+Path('oracle/generated.rs').read_text()
     (w/'oracle.rs').write_text(code + Path('oracle/harvest.rs').read_text())
@@ -229,24 +229,8 @@ def replay(negative=True):
 
 
 def mutations():
-    run('python3','-B','oracle/mutate.py','25',env=dict(env,DERIVES_ROOT=str(Path.cwd())))
-    import csv
-    with open('mutation-results.tsv') as f:
-        rows=list(csv.DictReader(f,delimiter='\t'))
-    assert {r['file'] for r in rows}=={p.name for p in Path('.').glob('*.lsrk')}
-    equivalents=set()
-    report=Path('mutation-survivors.tsv')
-    if report.exists():
-        with report.open() as f:
-            for row in csv.DictReader(f,delimiter='\t'):
-                assert row['reason'].strip()
-                equivalents.add(tuple(row[k] for k in ('file','line','was','became','source')))
-    kept=[r for r in rows if r['result']!='refused']
-    for r in kept:
-        assert r['result']=='SURVIVED' and tuple(r[k] for k in ('file','line','was','became','source')) in equivalents,r
-    stage.update(kmutate=dict(refused=len(rows)-len(kept),equivalent=len(kept),
-                              report='mutation-results.tsv',equivalences=report.name))
-
+    import receipts
+    stage['kmutate']=receipts.verify()
 
 def joined():
     import join
@@ -315,7 +299,7 @@ def main():
     if mode=='check':
         (w/'stages.json').write_text(json.dumps(data,indent=2)+'\n')
         import integrate,results,compare,stock_vectors,bypass
-        for name in ('results.json','full.json','stock.json'):
+        for name in ('results.json','full.json','stock-full.json','stock.json'):
             (w/name).unlink(missing_ok=True)
         data['rung2']['stock_crate']=stock_vectors.collect()
         integrate.install()
@@ -325,13 +309,16 @@ def main():
             compare.collect('stock-pages')
             compare.collect('linked-pages')
             data['publications']=compare.verify()
-            integrate.full_web()
-            if result['dependent']['exit']:integrate.control()
+            integrate.control()
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                list(pool.map(integrate.full_web,(False,True)))
         data['rung3']=results.collect(w)
         failures=results.verify(data['rung3'])
         data['comparison']=results.compare_failures(data['rung3'])
+        data['comparison']['unmatched_runs']=failures
     Path('evidence.json').write_text(json.dumps(data, indent=2)+'\n')
-    if failures:raise SystemExit('Failed Cargo runs: '+', '.join(failures))
+    if failures:raise SystemExit('Unmatched Cargo runs: '+', '.join(failures))
 
 
 if __name__ == '__main__': main()

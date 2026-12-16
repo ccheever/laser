@@ -14,7 +14,6 @@
     "oracle/guards.mjs": "ef97f70f471abbb95215bb3afaeb090dc07abb2b1514a1a33c001d104d4b6f4b",
     "oracle/limits.mjs": "22678cfc1f9851e8837ec5f0d87cdbb58330e927888a6903534997d43dfe42ae",
     "oracle/linked.mjs": "b7fbca25bde2546c699cb37a040e6dabafdd9167787c5a7ffd6326d6fd34a168",
-    "oracle/mutate.py": "62a2ccb4a47a5c29c8bca72e8e9a8166cd6736937db4482221a48eca23ac823c",
     "oracle/private_graph.lsrk": "962cfa1c8e6132569742f6e52963aa4f853094703f789ae97031b2a01d67e102",
     "oracle/private_hooks.lsrk": "fd8d17843f30bb87531090999ef2d6bce66d8f4fd0c45871b68f5ed386cd4ab6",
     "oracle/refusal.mjs": "47c466fa25b96dd3b9093bd928791642f00499e255c9432a55bc63fbb00c55a5",
@@ -49,5 +48,6 @@
     "--out",
     "oracle/sweeps/inputs.tsv"
   ],
-  "report": "b13c5bcef7fd193ea5824b1181faeafc08c3449223c375b091cb808dd48d72f2"
+  "report": "b13c5bcef7fd193ea5824b1181faeafc08c3449223c375b091cb808dd48d72f2",
+  "seeder_sha256": "62a2ccb4a47a5c29c8bca72e8e9a8166cd6736937db4482221a48eca23ac823c"
 }

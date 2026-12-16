@@ -1,4 +1,4 @@
-fn larger(capacity: usize) -> Option<usize> {
+pub(crate) fn larger(capacity: usize) -> Option<usize> {
     let next = capacity.saturating_mul(2).clamp(1, u32::MAX as usize);
     (next > capacity).then_some(next)
 }

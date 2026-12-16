@@ -23,8 +23,9 @@ fn run_walk(plan: &Plan, roots: Vec<Code>, mode: u32, op: Opcode, seeds: &[u32])
         )
         .unwrap();
         if n == -1 {
-            one.resize(one.len().checked_mul(2).unwrap(), 0);
-            ranges.resize(ranges.len().checked_mul(2).unwrap(), 0);
+            assert!(one.len().min(ranges.len()) < u32::MAX as usize, "K slice range exhausted");
+            if let Some(next) = crate::leaf_updates::larger(one.len()) { one.resize(next, 0); }
+            if let Some(next) = crate::leaf_updates::larger(ranges.len()) { ranges.resize(next, 0); }
             continue;
         }
         ranges.truncate(n.try_into().expect("invalid resource tables"));
@@ -49,8 +50,9 @@ fn run_walk(plan: &Plan, roots: Vec<Code>, mode: u32, op: Opcode, seeds: &[u32])
         )
         .unwrap();
         if n == -1 {
-            stack.resize(stack.len().checked_mul(2).unwrap(), 0);
-            dst.resize(dst.len().checked_mul(2).unwrap(), 0);
+            assert!(stack.len().min(dst.len()) < u32::MAX as usize, "K slice range exhausted");
+            if let Some(next) = crate::leaf_updates::larger(stack.len()) { stack.resize(next, 0); }
+            if let Some(next) = crate::leaf_updates::larger(dst.len()) { dst.resize(next, 0); }
             continue;
         }
         dst.truncate(n.try_into().expect("invalid plan bytecode"));

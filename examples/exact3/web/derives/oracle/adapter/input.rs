@@ -112,7 +112,7 @@ impl BodyWalk {
                 .unwrap()
             {
                 0 => return,
-                -1 => self.words.resize(self.words.len() * 2, 0),
+                -1 => self.words.resize(crate::leaf_updates::larger(self.words.len()).expect("K slice range exhausted"), 0),
                 n => panic!("invalid body walk {n}"),
             }
         }
