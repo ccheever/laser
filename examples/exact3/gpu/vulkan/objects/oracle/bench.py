@@ -5,7 +5,7 @@ from pathlib import Path
 
 s = Path(os.environ["S"])
 laser = os.environ["LASER"]
-(s/"unit.lsrk").write_bytes(Path("objects.lsrk").read_bytes())
+(s/"unit.lsrk").write_bytes(Path("hash.lsrk").read_bytes())
 subprocess.run([laser,"build",s/"unit.lsrk","--release","--lean","--emit-abi",s/"abi",
                 "--static-lib",s/"libunit.a"],check=True,stdout=subprocess.DEVNULL)
 src = (Path(os.environ["RUST_TREE"])/"gpu/vulkan/src/resources.rs").read_text()

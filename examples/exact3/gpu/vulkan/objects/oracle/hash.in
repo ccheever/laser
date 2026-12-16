@@ -1,0 +1,21 @@
+use std::hash::Hasher;
+// hasher
+#[test]
+fn resource_keys() {
+    let mut seed = 0x7f4a7c159e3779b9u64;
+    for n in 0..32 {
+        let mut h = FxHasher(seed);
+        let mut q = vec![seed];
+        for i in 0..n {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            match i % 3 {
+                0 => { h.write_u64(seed); q.push(seed); }
+                1 => { h.write_u32(seed as u32); q.push(seed as u32 as u64); }
+                _ => { h.write(&[seed as u8]); q.push(seed as u8 as u64); }
+            }
+        }
+        let mut out = q.clone();
+        out[0] = h.finish();
+        compare!(gv_objects_hash, q, out, 0);
+    }
+}

@@ -16,6 +16,30 @@ original = root/"evidence.json"
 mode = group.mode
 
 
+def build(work, text):
+    # The multi-module CLI reports a graph total. Instrument only the
+    # test-facing exports, as the same graph may expose its providers.
+    (work/"unit.lsrk").write_text(text)
+    log = group.run([group.laser,"build",work/"unit.lsrk","--release","--lean",
+                     "--emit-abi",work/"abi","--static-lib",work/"libunit.a"],"lean")
+    hit = re.search(r"LEAN (\d+)/(\d+)",log) or re.search(r"(\d+)/(\d+) CheckIr",log)
+    approved,total = map(int,hit.groups())
+    binding = (work/"abi/unit.rs").read_text()
+    assert os.environ["K_PIN"][:12] in binding
+    entries = re.findall(r"@export_abi\npub fn (gv_\w+)",text)
+    assert entries
+    for name in entries:
+        pattern = rf"(?m)^pub fn {name}\([^\n]+\{{"
+        body = f'\n    if std::env::var("GV_BYPASS").as_deref()==Ok("{name}"){{return Ok(Default::default())}}\n'
+        binding,count = re.subn(pattern,lambda m:m[0]+body,binding)
+        assert count==1
+    (work/"bridge.rs").write_text(binding)
+    group.run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","bridge",work/"bridge.rs",
+               "-L",f"native={work}","-lstatic=unit","-o",work/"libbridge.rlib"],"bridge")
+    return dict(approved=approved,total=total,residual=total-approved,
+                sha256=faults.digest(text.encode())),entries
+
+
 def unit(name):
     # Keep one graph per feature. No test-only export enters join.txt.
     work = scratch/name
@@ -40,7 +64,10 @@ def unit(name):
     tail = adapter.read_text() if adapter.is_file() else ""
     if tail:
         source = source.replace("@export_abi\n","")
-    (folder/"objects.lsrk").write_text(prefix+source+"\n"+tail)
+    def assembled(text):
+        imports = re.findall(r'^from .+$',text,re.M)
+        return "".join(i+"\n" for i in imports)+prefix+re.sub(r'^from .+$',"",text,flags=re.M)+"\n"+tail
+    body = assembled(source)
     fixture = root/"oracle"/(name+".in")
     (oracle/"case.in").write_bytes(fixture.read_bytes())
     (oracle/"stage.py").write_text((root/"oracle/extra_stage.py").read_text())
@@ -50,7 +77,7 @@ def unit(name):
     if mode!="record": shutil.copyfile(vectors,oracle/"vectors")
     os.chdir(folder)
     group.commands.clear()
-    lean, entries = group.build()
+    lean, entries = build(work,body)
     native = group.native(entries)
     replay = group.replay(entries)
     if mode=="record": shutil.copyfile(oracle/"vectors",vectors)
@@ -61,9 +88,12 @@ def unit(name):
              "tests":b"\n"+tail.encode()+b"\n"+tests,
              "wasm.cjs":(root.parent/"oracle/wasm.cjs").read_bytes()}
     # Keep the actual implementation byte-for-byte in the mutation input.
-    cmds = faults.commands("cat prefix "+filename+" tests > mutated.lsrk && ")
+    join = (f"sed -n '/^from /p' {filename} > mutated.lsrk && cat prefix >> mutated.lsrk && "
+            f"sed '/^from /d' {filename} >> mutated.lsrk && cat tests >> mutated.lsrk && ")
+    if not modules: join = "cat prefix "+filename+" tests > mutated.lsrk && "
+    cmds = faults.commands(join)
     check = work/"mutated.lsrk"
-    check.write_bytes(files["prefix"]+files[filename]+files["tests"])
+    check.write_bytes(assembled(files[filename].decode()).encode()+b"\n"+tests)
     wasm = work/"mutated.wasm"
     group.run([group.laser,"build",check,"--target=wasm32","--dev","--lean","-o",wasm],"wasm")
     assert int(group.run(["node",Path("../oracle/wasm.cjs"),wasm],"wasm-tests")) == replay["tests"]

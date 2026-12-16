@@ -13,7 +13,3 @@ pub fn test_short_gv_objects_feedback() -> bool:
 pub fn test_short_gv_objects_mip() -> bool:
 	var q: FixedArray[u64, 4]=fixed_new()
 	return gv_objects_mip(edit q: q.as_mut_slice())==1
-
-pub fn test_gv_objects_empty_hash() -> bool:
-	var words: FixedArray[u64, 1]=fixed_new()
-	return gv_objects_hash(edit q: words.as_mut_slice().take_mut(0))==3

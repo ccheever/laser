@@ -1,0 +1,10 @@
+// q = running hash, input words. Bytes and u32 values are zero extended
+// individually, preserving the Hasher distinction between writes and words.
+@export_abi
+pub fn gv_objects_hash(edit q: Slice[u64]) -> u32:
+	if q.len==0: return 3
+	var h=q[0]
+	for i in 1..<q.len:
+		h=(((h<<5)|(h>>59))^q[i])*%0x517cc1b727220a95
+	q[0]=h
+	return 0

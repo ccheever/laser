@@ -3,4 +3,11 @@ def stage(crate):
     for path in ["resources","legacy","ffi/transient","ffi/resources","ffi/render_pass"]:
         text = (crate/"src"/(path+".rs")).read_text()
         source = source.replace("// include "+path+"\n",text.replace("//!","//")+"\n")
+    res = (crate/"src/resources.rs").read_text()
+    h = res[res.index("#[derive(Default)]\npub(super) struct FxHasher"):res.index("pub(super) type FxMap")]
+    source = source.replace("// hasher",h.replace("pub(super) struct","struct"))
+    mem = (crate/"src/ffi/resources.rs").read_text()
+    tr = (crate/"src/ffi/transient.rs").read_text()
+    source = source.replace("// allocation methods",mem[mem.index("    pub fn buffer("):mem.index("    pub fn set_layout(")])
+    source = source.replace("// transient implementation","use super::*;\n"+tr[tr.index("pub(crate) fn select_lazily"):tr.index("#[cfg(test)]\nmod tests")])
     return source

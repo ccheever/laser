@@ -9,6 +9,5 @@ def stage(crate):
     code+=leg[leg.index("fn evict<"):leg.index("impl Cache {")]
     code+=res[res.index("#[derive(Clone, Copy, Default)]\nstruct Feedback"):res.index("fn reads_constant")]
     code+="impl View {\n"+res[res.index("    pub fn mip_size"):res.index("pub(super) struct Sampler")]
-    code+="use std::hash::Hasher;\n"+res[res.index("#[derive(Default)]\npub(super) struct FxHasher"):res.index("pub(super) type FxMap")]
     (src/"gv_objects.rs").write_text(Path("oracle/objects.in").read_text()+code)
     return '#[path="../src/gv_objects.rs"] mod objects;\n'

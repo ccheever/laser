@@ -1,0 +1,3 @@
+pub fn test_gv_objects_empty_hash() -> bool:
+	var words: FixedArray[u64, 1]=fixed_new()
+	return gv_objects_hash(edit q: words.as_mut_slice().take_mut(0))==3
