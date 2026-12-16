@@ -40,3 +40,21 @@ adapter. The K replay alone checks pass order and diagnostic disposition,
 without generating the foreign plan. An initial mutation that removed
 the log extent check survived because the extra row was already invalid.
 A correctly addressed extra row now catches that mutation.
+
+## Properties
+
+The launch owner stages CsStep ordinals with selector and method windows.
+The existing syntax implementation compares methods, fetch prefixes,
+call sources and preference names. The driver stops its override search
+at the first non-launch step. It publishes row IDs into a caller loan.
+The standalone root writer validates each input boundary and preserves
+the order of prop names. A missing file takes the canonicalization
+fallback before the normal read. Graph and expansion are dependency
+calls. The native adapter retains foreign syntax and analysis objects,
+performs file operations and maps the selected rows back to Rust values.
+
+The focused adapter run passed 52 tests including all ten properties
+cases. Some tests invoke contract_analyze directly. They give no evidence
+for a K implementation of that dependency. No complete source parser,
+program expansion or CLI test command has been substituted by this lane.
+The snapshot, sequence and properties sweeps each refused 40 of 40 faults.

@@ -10,12 +10,21 @@ fn hex(text: &str) -> String {
 }
 
 fn warning(e: &CompileError, said: &str, n: usize) {
-    println!("W\t{}\t{}\t{}\t{n}\t{}\t{}\t{}\t{}\t{}", hex(&e.id), hex(&e.message),
-        hex(said), contract::warning_rank(e), contract::web_only(e), contract::information(e),
-        contract::web_only_said(said), hex(&contract::web_only_line(said, n)));
+    println!(
+        "W\t{}\t{}\t{}\t{n}\t{}\t{}\t{}\t{}\t{}",
+        hex(&e.id),
+        hex(&e.message),
+        hex(said),
+        contract::warning_rank(e),
+        contract::web_only(e),
+        contract::information(e),
+        contract::web_only_said(said),
+        hex(&contract::web_only_line(said, n))
+    );
 }
 
 fn main() {
+    fixtures();
     snapshot(&std::fs::read_to_string("swap.contract").unwrap());
     snapshot("component App\n  view\n    text \"ok\"\n");
     let path = std::env::current_dir().unwrap().join("icons/app.contract");
@@ -28,12 +37,33 @@ fn main() {
         warning(&e, &e.to_string(), count);
     }
     let mut seed = 31u32;
-    for (i, id) in ["lower-symbol-platform","style-undrawn","forma-unreachable","","lower-symbol-alias",
-        "lower-header-unplaced","lower-symbol-platform","lower-symbol-platform"].iter().enumerate() {
+    for (i, id) in [
+        "lower-symbol-platform",
+        "style-undrawn",
+        "forma-unreachable",
+        "",
+        "lower-symbol-alias",
+        "lower-header-unplaced",
+        "lower-symbol-platform",
+        "lower-symbol-platform",
+    ]
+    .iter()
+    .enumerate()
+    {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
-        let msg = if i==6 {"x ships web (v), where it is blank"} else {"x blank on web too"};
-        let e = CompileError {pass:"warning", id:id.to_string(), message:msg.into(), file:None,
-            span:Default::default(),related:Box::new([])};
+        let msg = if i == 6 {
+            "x ships web (v), where it is blank"
+        } else {
+            "x blank on web too"
+        };
+        let e = CompileError {
+            pass: "warning",
+            id: id.to_string(),
+            message: msg.into(),
+            file: None,
+            span: Default::default(),
+            related: Box::new([]),
+        };
         let said = match i {
             1 => String::new(),
             2 => "prefix warning [unclosed".into(),
@@ -43,26 +73,130 @@ fn main() {
             7 => format!("x warning [a] {e}"),
             _ => format!("Ω:{seed} {e}"),
         };
-        warning(&e, &said, [0,1,usize::MAX,10,1,seed as usize,1,999][i]);
+        warning(
+            &e,
+            &said,
+            [0, 1, usize::MAX, 10, 1, seed as usize, 1, 999][i],
+        );
     }
 }
 
 fn snapshot(src: &str) {
-    for path in [false,true] {
-        let (plan, notes)= if path {
-            contract::testing::compile_snapshot_at(src,std::path::Path::new("icons/app.contract"))
+    for path in [false, true] {
+        let (plan, notes) = if path {
+            contract::testing::compile_snapshot_at(src, std::path::Path::new("icons/app.contract"))
         } else {
             contract::testing::compile_snapshot(src)
         };
-        let errors=contract_syntax::parse(src).unwrap();
-        let checked=contract_types::check_all(&errors,false,contract_lower::tags::style,None).unwrap();
-        let stale=contract_analyze::read_after_assign(&checked);
-        let failures=contract_analyze::check_all(&checked).err().unwrap_or_default();
-        println!("S\t{path}\t{}\t{}\t{}\t{}\t{}",
+        let errors = contract_syntax::parse(src).unwrap();
+        let checked =
+            contract_types::check_all(&errors, false, contract_lower::tags::style, None).unwrap();
+        let stale = contract_analyze::read_after_assign(&checked);
+        let failures = contract_analyze::check_all(&checked)
+            .err()
+            .unwrap_or_default();
+        println!(
+            "S\t{path}\t{}\t{}\t{}\t{}\t{}",
             stale.iter().map(|e| e.id).collect::<Vec<_>>().join(","),
             failures.iter().map(|e| e.id).collect::<Vec<_>>().join(","),
-            notes.iter().map(|e|format!("{}:{}",e.pass,e.id)).collect::<Vec<_>>().join(","),
-            plan.as_ref().err().map_or("",|e| &e.id),
-            plan.as_ref().map(|p|contract::plan_digest(&p.encode())).unwrap_or_default());
+            notes
+                .iter()
+                .map(|e| format!("{}:{}", e.pass, e.id))
+                .collect::<Vec<_>>()
+                .join(","),
+            plan.as_ref().err().map_or("", |e| &e.id),
+            plan.as_ref()
+                .map(|p| contract::plan_digest(&p.encode()))
+                .unwrap_or_default()
+        );
+    }
+}
+
+#[path = "adapter/steps.rs"]
+mod steps;
+
+fn numbers(values: &[u32]) -> String {
+    values
+        .iter()
+        .map(u32::to_string)
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+fn fixtures() {
+    for src in [
+        "",
+        "component App\n  state n = 0\n",
+        "component App(name: string):\n  view\n    text name\n",
+        "component A(n: number, x: string):\n  view\n    text x\ncomponent B\n  state x = 0\n",
+    ] {
+        let file = contract_syntax::parse(src).unwrap();
+        let mut ends = vec![];
+        let mut text = String::new();
+        let mut name = "";
+        if let Some(root) = file.components.first() {
+            name = &root.name;
+            for p in &root.props {
+                text.push_str(&p.name);
+                ends.push(text.len() as u32);
+            }
+        }
+        let (tag, answer) = match contract::standalone_root(src) {
+            Ok(None) => (0, String::new()),
+            Ok(Some(n)) => (1, n),
+            Err(e) => {
+                assert_eq!(e.id, "analyze-root-props");
+                (2, e.message)
+            }
+        };
+        println!(
+            "R\t{}\t{}\t{}\t{}\t{tag}\t{}",
+            file.components.len(),
+            hex(name),
+            hex(&text),
+            numbers(&ends),
+            hex(&answer)
+        );
+    }
+    for path in std::fs::read_dir("scripts")
+        .unwrap()
+        .map(Result::unwrap)
+        .map(|p| p.path())
+        .collect::<std::collections::BTreeSet<_>>()
+    {
+        let src = std::fs::read_to_string(path).unwrap();
+        let file = contract_syntax::parse(&src).unwrap();
+        let tests = contract::tests(&src).unwrap();
+        for (test, expected) in file.tests.iter().zip(tests) {
+            let input = file.launch.iter().chain(&test.steps).collect::<Vec<_>>();
+            let mut text = vec![];
+            let mut rows = vec![];
+            for s in &input {
+                steps::push(s, &mut text, &mut rows);
+            }
+            let order = expected
+                .steps
+                .iter()
+                .map(|s| input.iter().position(|t| *t == s).unwrap() as u32)
+                .collect::<Vec<_>>();
+            println!(
+                "L\t{}\t{}\t{}\t{}",
+                hex(std::str::from_utf8(&text).unwrap()),
+                numbers(&rows),
+                file.launch.len(),
+                numbers(&order)
+            );
+        }
+    }
+    for src in [
+        std::fs::read_to_string("example.contract").unwrap(),
+        "always \"p\"\n  writes none\n".into(),
+        String::new(),
+    ] {
+        let parsed = contract_syntax::parse(&src);
+        let got = contract::properties(&src);
+        let n = parsed.as_ref().map_or(0, |f| f.properties.len());
+        let v = got.map(|p| p.len() as u32).unwrap_or(u32::MAX);
+        println!("P\t{}\t{n}\t{v}", parsed.is_ok());
     }
 }

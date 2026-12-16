@@ -57,6 +57,17 @@ def rustc(name, link=False):
     run(2,'link_'+name,['rustc','@'+name+'.args'])
 
 def fixture():
+    it=rust/'contract/cli/tests/it'
+    props=(it/'properties.rs').read_text()
+    (work/'example.contract').write_text(props.split('r#"')[1].split('"#;')[0])
+    lines=(it/'tests_decl.rs').read_text().splitlines()
+    scripts=work/'scripts'
+    if scripts.exists(): shutil.rmtree(scripts)
+    scripts.mkdir()
+    for i, line in enumerate(lines):
+        if 'let src = "epoch ' in line or 'let src = "fail fetch ' in line:
+            (scripts/str(i)).write_text(json.loads(line.split(' = ')[1][:-1]))
+    (scripts/'method').write_text('test "input"\n  tap "increment"\n')
     src=(rust/'contract/cli/tests/it/forma_icons.rs').read_text()
     block=src.split('fn warnings_that_change_the_native_app_come_first')[1]
     view=json.loads(re.search(r'let view = (".*");',block)[1])

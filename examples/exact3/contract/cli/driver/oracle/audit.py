@@ -41,10 +41,10 @@ def sweep(module, replay, dependencies):
 def audit(vectors):
     from replay import tests
     blocks=tests(vectors)
-    deps={'warnings':['types','cursor','text','fields','radix','lower']}
+    deps={'properties':['cursor','text','fields','radix','number','launch'],'warnings':['types','cursor','text','fields','radix','lower']}
     for name in blocks:
         body=blocks[name]
-        if name=='testing':
+        if name in ('testing','properties'):
             body=(root/'sequence.lsrk').read_text()+body
         report=sweep(root/(name+'.lsrk'),body,[work/(n+'.lsrk') for n in deps.get(name,[])])
         print(name,report['refused'],report['survivors'],flush=True)

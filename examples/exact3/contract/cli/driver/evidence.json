@@ -10,16 +10,16 @@
         "cwd": "$WORK",
         "name": "native",
         "exit": 0,
-        "approved": 254,
-        "residual": 119
+        "approved": 505,
+        "residual": 314
       },
       {
         "command": "$LASER build driver.lsrk --release --lean --target=wasm32 -o driver.wasm",
         "cwd": "$WORK",
         "name": "wasm",
         "exit": 0,
-        "approved": 254,
-        "residual": 119
+        "approved": 505,
+        "residual": 314
       }
     ],
     "2": [
@@ -46,8 +46,8 @@
         "cwd": "$WORK",
         "name": "test",
         "exit": 0,
-        "passed": 20,
-        "vectors": 16,
+        "passed": 37,
+        "vectors": 30,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -59,15 +59,15 @@
         "cwd": "$WORK",
         "name": "build_tests",
         "exit": 0,
-        "approved": 332,
-        "residual": 158
+        "approved": 849,
+        "residual": 370
       },
       {
         "command": "node $DRIVER/oracle/wasm.js",
         "cwd": "$WORK",
         "name": "wasm_tests",
         "exit": 0,
-        "passed": 20
+        "passed": 37
       },
       {
         "command": "rustc @generated.args",
@@ -96,7 +96,7 @@
           "--out",
           "$WORK/warnings-mutations.tsv"
         ],
-        "sha256": "37c6f5d02d970a0774b81758b4e2c6e058e3661c1acdebf850c6d67fe7b55430",
+        "sha256": "47bc0c6e6014ce516826b784666e55a4b4b28685c09c1121e8d67954ab9fd24a",
         "seeded": 40,
         "refused": 35,
         "survivors": [
@@ -117,7 +117,7 @@
             "was": ">=",
             "became": ">",
             "result": "SURVIVED",
-            "seconds": "0",
+            "seconds": "1",
             "source": "if at>=0: n=as_u32(at)"
           },
           {
@@ -137,7 +137,7 @@
             "was": "end<0",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "1",
+            "seconds": "0",
             "source": "if end<0: return -1"
           },
           {
@@ -187,7 +187,27 @@
           "--out",
           "$WORK/testing-mutations.tsv"
         ],
-        "sha256": "8525cf44ee32696d273ff6656582e14cff5a2c32cb5f5284d1a256d6902f196e",
+        "sha256": "2e20f2629880a6747ae936758d25a3725358d11a30f957e6a708c8bda868321c",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "exit": 0
+      },
+      {
+        "name": "kmutate_properties",
+        "command": [
+          "kmutate",
+          "properties.lsrk",
+          "--root",
+          ".",
+          "--seed",
+          "1",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat properties.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--out",
+          "$WORK/properties-mutations.tsv"
+        ],
+        "sha256": "4a9cd52a6049a6bb71e9d906e6a0b1d86a3b9cc36cbb16368e97dbb223e4099f",
         "seeded": 40,
         "refused": 40,
         "survivors": [],

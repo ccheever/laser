@@ -18,6 +18,12 @@ def stage():
     for name in ['bytes','error','warning_rank']:
         source += (lower/(name+'.lsrk')).read_text()+'\n'
     (work/'lower.lsrk').write_text(source)
+    syntax=root/'vendor/contract/syntax'
+    imports='''from "number.lsrk" import base_digits
+from "radix.lsrk" import base_nibble
+from "text.lsrk" import base_compare, base_scalar, base_validate
+'''
+    (work/'launch.lsrk').write_text(imports+'\n'.join((syntax/(n+'.lsrk')).read_text() for n in ('shared','text','lib','tool','launch')))
     files = [(root/(n+'.lsrk')).read_text() for n in (root/'order').read_text().split()]
     (work/'driver.lsrk').write_text(join(files))
 

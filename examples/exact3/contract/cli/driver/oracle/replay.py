@@ -21,10 +21,41 @@ def warning(v):
     return f'\treturn cli_driver_warning_case(id: {lit(key)}, message: {lit(msg)}, said: {lit(said)}, count: {n}, rank: {rank}, web: {web}, info: {info}, parsed: {parsed}, expected: {lit(result)})'
 
 def tests(vectors):
-    methods={'W':('warnings', warning),'S':('testing',snapshot)}
+    methods={'R':('properties',root_case),'P':('properties',prop),'L':('properties',launch),'W':('warnings', warning),'S':('testing',snapshot)}
     blocks={name:(oracle/(name+'.lsrk')).read_text() for name in (root/'order').read_text().split()}
     for i,row in enumerate(vectors.splitlines()):
         v=row.split('\t')
         name,generate=methods[v[0]]
         blocks[name]+=f'\npub fn test_cli_driver_{name}_{i}() -> bool:\n\tfacets no_gc, fuel\n'+generate(v)+'\n'
     return blocks
+
+def array(name,raw):
+    nums=raw.split(',') if raw else []
+    code=f'\tvar {name}: FixedArray[u32,{max(1,len(nums))}]=fixed_new()\n'
+    for i,n in enumerate(nums):
+        code+=f'\t{name}[{i}]={n}\n'
+    return code, f'{name}.as_slice().take({len(nums)})'
+
+def launch(v):
+    _,text,rows,n,order=v
+    code,items=array('rows',rows)
+    expected=order.split(',')
+    code+='\tvar indices: FixedArray[u32,64]=fixed_new()\n'
+    call=f'cli_tests(text: {lit(text)}, rows: {items}, launch: {n}, edit order: indices.as_mut_slice()'
+    code+=f'\tif {call}.take_mut({len(expected)-1}))!=-1: return false\n'
+    code+=f'\tif {call}.take_mut({len(expected)}))!={len(expected)}: return false\n'
+    return code+'\treturn '+' and '.join(f'indices[{i}]=={x}' for i,x in enumerate(expected))
+
+def root_case(v):
+    _,count,name,names,ends,tag,result=v
+    size=len(ends.split(',')) if ends else 0
+    code=f'\tif cli_standalone_root(components: {count}, props: {size})!={tag}: return false\n'
+    if tag!='2':
+        assert name==result
+        return code+'\treturn true'
+    setup,indices=array('ends',ends)
+    return code+setup+f'\treturn cli_driver_root_case(name: {lit(name)}, names: {lit(names)}, ends: {indices}, expected: {lit(result)})'
+
+def prop(v):
+    _,ok,n,result=v
+    return f'\treturn cli_properties(parsed: {ok}, declarations: {n}, error: 4294967295)=={result}'
