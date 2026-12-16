@@ -2385,3 +2385,14 @@ cases. One stateful case still requires status 4 with no sealed
 result. Four requests cover invalid modes and short storage.
 This is an independent source comparison. Rust still expands syntax
 in the Cargo checker. No coverage row was promoted.
+
+### New paired timings
+
+All [five timing commands](oracle/bench-driver-audit.txt) completed.
+They recorded 27 sets of 21 triples. Recomputing both paired
+medians and their bootstrap intervals from every triple matched
+the printed summaries. The branch regressed by 107.52% and the
+two source expansion cases by 300.81% and 282.24%. The action
+checker with only the driver was inconclusive. The full joined
+checker regressed on every measured workload. [Research](research.md)
+records method, memory, noise and adoption limits. Keep shipping Rust.
