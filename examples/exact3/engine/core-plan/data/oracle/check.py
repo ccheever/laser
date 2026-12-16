@@ -33,8 +33,7 @@ def run(rung, *cmd, cwd=work, refused=False, env=None):
         raise RuntimeError(label)
     return p.stdout
 
-def implementation():
-    return '\n'.join(Path(f).read_text() for f in Path('join.txt').read_text().splitlines())
+from source import implementation
 
 def build():
     write(work/'cpdata.lsrk',implementation())
@@ -98,7 +97,7 @@ def main():
     if args==['record']: vectors.write_text(text)
     assert text==vectors.read_text(), 'oracle drift'
     ev['vectors']=dict(collections.Counter(r.split()[0] for r in text.splitlines()))
-    suite=tests(text)
+    suite=tests(text)+Path('oracle/private.lsrk').read_text()
     source=implementation()
     replay(source,suite)
     for before,after in [('as_u64(index)*2','as_u64(index)*3')]:

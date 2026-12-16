@@ -28,6 +28,12 @@ def oracle():
     extra = Path("oracle/harvest.rs").read_text()
     write(dest/src/"state.rs", (rust/src/"state.rs").read_text()+
           '\n#[cfg(test)] mod data_oracle {\n'+helper+'\nconst QUEUE:&str='+source+';\n'+extra+'\n}\n')
+    projection = Path("oracle/adapter/terminal.rs").read_text().split("pub fn types_compatible")[0]
+    for name, code in [("terminal_reload","use exact_plan::TypesId;\n"+projection+Path("oracle/types.rs").read_text()),
+                       ("guards",Path("oracle/guard.rs").read_text()),
+                       ("landed_tests",Path("oracle/landing.rs").read_text())]:
+        path=src/"state"/(name+".rs")
+        write(dest/path,(rust/path).read_text()+'\n#[cfg(test)] mod vectors { use super::*; use alloc::collections::BTreeMap;\n'+code+'\n}\n')
     return dest
 
 if __name__ == "__main__":

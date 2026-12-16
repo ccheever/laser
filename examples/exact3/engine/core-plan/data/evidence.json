@@ -9,14 +9,14 @@
       {
         "command": "$LASER verify cpdata.lsrk --lean",
         "exit": 0,
-        "approved": 0,
-        "residual": 3
+        "approved": 149,
+        "residual": 107
       },
       {
         "command": "$LASER build cpdata.lsrk --release --lean --emit-abi abi --static-lib abi/libcpdata.a",
         "exit": 0,
-        "approved": 0,
-        "residual": 3
+        "approved": 149,
+        "residual": 107
       },
       {
         "command": "$LASER build cpdata.lsrk --target=wasm32 --release --lean -o cpdata.wasm",
@@ -35,13 +35,13 @@
       {
         "command": "$LASER test replay.lsrk --json",
         "exit": 0,
-        "passed": 9,
+        "passed": 17,
         "failed": 0
       },
       {
         "command": "$LASER test replay.lsrk --json",
         "exit": 1,
-        "passed": 0,
+        "passed": 8,
         "failed": 9,
         "mutation": [
           "as_u64(index)*2",
