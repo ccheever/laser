@@ -8,8 +8,7 @@ fn rectangle(r: &Rect) -> k::KsRect {
         heightBits: r.height.to_bits(),
     }
 }
-fn unpack(v: u32, required: bool) -> Result<Option<Dimension>, EnvRefusal> {
-    let t = k::ks_env_term(v, required).unwrap();
+fn unpack(t: k::KsEnvTerm) -> Result<Option<Dimension>, EnvRefusal> {
     let term = match t.tag {
         0 => Dimension::Env(Edge::ALL[t.edge as usize], 0.),
         1 => Dimension::Segment(
@@ -44,32 +43,24 @@ pub fn reads_local_region(text: &str) -> bool {
     k::ks_style_env_reads_local_region(text.as_bytes()).unwrap()
 }
 pub(super) fn term(text: &str) -> Result<Dimension, EnvRefusal> {
-    Ok(unpack(
-        k::ks_style_env_parse(text.as_bytes(), linked()).unwrap(),
-        true,
-    )?
-    .unwrap())
+    Ok(unpack(k::ks_env_parse_term(text.as_bytes(), session(), true).unwrap())?.unwrap())
 }
 pub(super) fn named(name: &str, indices: &[&str]) -> Result<Dimension, EnvRefusal> {
     let arg = |i: usize| indices.get(i).copied().unwrap_or_default().as_bytes();
     Ok(unpack(
-        k::ks_env_named(
+        k::ks_env_named_term(
             name.as_bytes(),
             arg(0),
             arg(1),
-            indices.len().try_into().unwrap(),
-            linked(),
+            indices.len().try_into().unwrap_or(u32::MAX),
+            session(),
         )
         .unwrap(),
-        true,
     )?
     .unwrap())
 }
 pub fn parse(text: &str) -> Result<Option<Dimension>, EnvRefusal> {
-    unpack(
-        k::ks_style_env_parse(text.as_bytes(), linked()).unwrap(),
-        false,
-    )
+    unpack(k::ks_env_parse_term(text.as_bytes(), session(), false).unwrap())
 }
 pub(crate) fn decode(kind: u8, plus: f32, x: u8, y: u8) -> Option<Dimension> {
     let v = k::ks_env_decode(kind.into(), x.into(), y.into(), linked()).unwrap();
@@ -80,10 +71,22 @@ pub(crate) fn decode(kind: u8, plus: f32, x: u8, y: u8) -> Option<Dimension> {
 fn measure(env: &Env, d: k::KsDimension, wide: bool) -> (u32, u64) {
     let (h, w) = snapshot(env);
     let mut dst = [0];
-    let rc = k::ks_env_measure(&h, &w, &d, linked(), wide, &mut dst).unwrap();
+    // u8 coordinates can address only the first 255 by 255 rows.
+    let grid: Vec<_> = env.segments.iter().take(255 * 255).map(rectangle).collect();
+    let rc = k::ks_env_sample(
+        &h,
+        &w,
+        &grid,
+        &d,
+        session(),
+        wide,
+        cfg!(target_arch = "aarch64"),
+        &mut dst,
+    )
+    .unwrap();
     (rc, dst[0])
 }
-fn segment_term(v: SegmentVar, x: u8, y: u8, plus: f32) -> k::KsDimension {
+fn segment_projection(v: SegmentVar, x: u8, y: u8, plus: f32) -> k::KsDimension {
     k::KsDimension {
         tag: 7,
         kind: v as u32,
@@ -94,7 +97,7 @@ fn segment_term(v: SegmentVar, x: u8, y: u8, plus: f32) -> k::KsDimension {
     }
 }
 pub(crate) fn resolve_wide(var: SegmentVar, x: u8, y: u8, env: &Env) -> Option<f64> {
-    let (rc, bits) = measure(env, segment_term(var, x, y, 0.), true);
+    let (rc, bits) = measure(env, segment_projection(var, x, y, 0.), true);
     match rc {
         0 => Some(f64::from_bits(bits)),
         1 => None,
@@ -102,7 +105,7 @@ pub(crate) fn resolve_wide(var: SegmentVar, x: u8, y: u8, env: &Env) -> Option<f
     }
 }
 pub(crate) fn resolve(var: SegmentVar, x: u8, y: u8, plus: f32, env: &Env) -> Dimension {
-    match measure(env, segment_term(var, x, y, plus), false) {
+    match measure(env, segment_projection(var, x, y, plus), false) {
         (0, bits) => Dimension::Points(f32::from_bits(bits as u32)),
         (1, _) => Dimension::Auto,
         _ => unreachable!(),
@@ -149,21 +152,12 @@ pub fn css(var: SegmentVar, x: u8, y: u8, plus: f32, out: &mut String) {
     }
 }
 static SESSION: std::sync::Mutex<u32> = std::sync::Mutex::new(0);
+fn session() -> u32 {
+    *SESSION.lock().unwrap()
+}
 fn transition(op: u32) -> u32 {
     let mut state = SESSION.lock().unwrap();
-    let setting = if op == 3 {
-        std::env::var_os("EXACT_STRICT_LOCAL_INSETS").unwrap_or_default()
-    } else {
-        Default::default()
-    };
-    let result = k::ks_env_session(
-        *state,
-        op,
-        cfg!(test),
-        cfg!(debug_assertions),
-        setting.as_encoded_bytes(),
-    )
-    .unwrap();
+    let result = k::ks_env_session(*state, op, cfg!(test), cfg!(debug_assertions), &[]).unwrap();
     *state = result as u32;
     (result >> 32) as u32
 }
@@ -177,12 +171,27 @@ pub fn enable_strict_local_insets() {
     transition(2);
 }
 fn misread(edge: Edge) {
-    let action = transition(3);
+    let mut dst = [0; 256];
+    let setting = std::env::var_os("EXACT_STRICT_LOCAL_INSETS").unwrap_or_default();
+    let reply = {
+        let mut state = SESSION.lock().unwrap();
+        let reply = k::ks_env_notify(
+            *state,
+            edge as u32,
+            cfg!(test),
+            cfg!(debug_assertions),
+            setting.as_encoded_bytes(),
+            &mut dst,
+        )
+        .unwrap();
+        *state = reply as u32;
+        reply
+    };
+    let action = (reply >> 32) & 255;
     if action == 0 {
         return;
     }
-    let mut dst = [0; 256];
-    let len = k::ks_env_diagnostic(edge as u32, action == 1, &mut dst).unwrap();
+    let len = reply >> 40;
     let s = std::str::from_utf8(&dst[..len as usize]).unwrap();
     if action == 2 {
         panic!("{}", s)

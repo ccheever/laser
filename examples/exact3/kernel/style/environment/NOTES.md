@@ -68,7 +68,33 @@ for all 256 schema IDs. The Rust overlay projects the public constants and stati
 WrongKind borrows from units.lsrk. ks_cells_reason supplies the actual
 bytes checked for each refusal.
 
-## Snapshot and resolution
+## Typed projection for the Rust fields
+
+ks_env_project borrows a KsEnv whose eight optional offsets contain
+presence bits on input. Supply seven KsEnvInsets rows in region,
+root, local order and seven KsEnvFontSlot rows in field, textarea,
+button, mini, small, medium, large order. The screen and title bar
+use KsVec2 and KsRect. These two new row types belong only to this
+projection. The shared KsEnv layout is unchanged.
+
+K stages 43 payload words locally and installs the offsets. Supply
+exactly 43 writable words, an immutable segment slice and equally
+many fresh KsRect slots. The operation has the ks_env_replace
+ordinals below. For op 0 supply the new grid and its dimensions in
+a and b. For the other edits lend the retained grid. A successful
+edit publishes a typed range at zero or the detached marker. An
+empty source suffices for a query that needs only the header.
+ks_env_finite_rows checks the typed span separately. ks_env_sample
+takes this span, a dimension, session word, precision and target
+flag. Only the first 255 by 255 records can be addressed. The host
+chunks very large clone and validation transfers at the u32 limit.
+
+ks_env_parse_term and ks_env_named_term return the final tagged
+KsEnvTerm. ks_env_notify takes the session word and OS setting.
+Install the low 32 bits under the mutex, then act on bits 32 to
+39 after unlocking. The high 24 bits count message bytes.
+
+## Packed snapshot and resolution
 
 ks_env_new returns a header. Pair it with 43 zero words for an empty
 snapshot. A missing optional field has offset 0xffffffff. Payload

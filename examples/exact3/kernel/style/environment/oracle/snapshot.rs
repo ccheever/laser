@@ -11,75 +11,128 @@ fn rect_from(v: &[u32]) -> Rect {
         height,
     }
 }
-fn reference(present: bool, at: u32) -> u32 {
-    if present {
-        at
-    } else {
-        u32::MAX
-    }
-}
-pub(super) fn snapshot(e: &Env) -> (k::KsEnv, Vec<u32>) {
-    let mut w = vec![0; HEAD];
-    if let Some(r) = e.regions {
-        for (i, v) in r.iter().flatten().enumerate() {
-            w[i] = v.to_bits()
-        }
-    }
-    if let Some((x, y)) = e.screen {
-        w[20] = x.to_bits();
-        w[21] = y.to_bits()
-    }
-    if let Some(r) = e.titlebar_area {
-        w[22..26].copy_from_slice(&rect_words(r))
-    }
-    if let Some(q) = e.root_local {
-        w[26..30].copy_from_slice(&q.map(f32::to_bits))
-    }
-    if let Some(q) = e.local {
-        w[30..34].copy_from_slice(&q.map(f32::to_bits))
-    }
-    if let Some(b) = e.border_scale {
-        w[34] = b.to_bits()
-    }
-    if let Some(c) = &e.control_text_styles {
-        for (i, font) in [&c.field, &c.textarea, &c.button].iter().enumerate() {
-            w[35 + i] = font.size.to_bits()
-        }
-    }
-    if let Some(b) = &e.button_fonts {
-        for (i, f) in [&b.mini, &b.small, &b.medium, &b.large].iter().enumerate() {
-            if let Some(font) = f {
-                w[38 + i] = font.size.to_bits();
-                w[42] |= 1 << i
-            }
-        }
-    }
-    w.extend(e.segments.iter().copied().flat_map(rect_words));
-    let header = k::KsEnv {
+fn project(
+    e: &Env,
+    op: u32,
+    a: u32,
+    b: u32,
+    v: &[u32],
+    src: &[Rect],
+) -> (k::KsEnv, [u32; HEAD], Vec<k::KsRect>) {
+    let mut header = k::KsEnv {
         topBits: e.top.to_bits(),
         rightBits: e.right.to_bits(),
         bottomBits: e.bottom.to_bits(),
         leftBits: e.left.to_bits(),
         cols: e.cols.into(),
         rows: e.rows.into(),
-        segments: HEAD as u32,
         viewportWidthBits: e.viewport_width.to_bits(),
         viewportHeightBits: e.viewport_height.to_bits(),
         cellBorders: e.cell_borders.into(),
         cellSpaces: e.cell_spaces.into(),
-        borderScale: reference(e.border_scale.is_some(), 34),
-        controlTextStyles: reference(e.control_text_styles.is_some(), 35),
-        buttonFonts: reference(e.button_fonts.is_some(), 38),
-        screen: reference(e.screen.is_some(), 20),
-        regions: reference(e.regions.is_some(), 0),
-        titlebarArea: reference(e.titlebar_area.is_some(), 22),
+        borderScale: e.border_scale.is_some().into(),
+        controlTextStyles: e.control_text_styles.is_some().into(),
+        buttonFonts: e.button_fonts.is_some().into(),
+        screen: e.screen.is_some().into(),
+        regions: e.regions.is_some().into(),
+        titlebarArea: e.titlebar_area.is_some().into(),
         rootFontSizeBits: e.root_font_size.to_bits(),
-        rootLocal: reference(e.root_local.is_some(), 26),
-        local: reference(e.local.is_some(), 30),
+        rootLocal: e.root_local.is_some().into(),
+        local: e.local.is_some().into(),
+        ..Default::default()
     };
-    (header, w)
+    let inset = |q: [f32; 4]| {
+        let [top, right, bottom, left] = q.map(f32::to_bits);
+        k::KsEnvInsets {
+            top,
+            right,
+            bottom,
+            left,
+        }
+    };
+    let [r0, r1, r2, r3, r4] = e.regions.unwrap_or_default().map(inset);
+    let insets = [
+        r0,
+        r1,
+        r2,
+        r3,
+        r4,
+        inset(e.root_local.unwrap_or_default()),
+        inset(e.local.unwrap_or_default()),
+    ];
+    let c = e.control_text_styles.as_ref();
+    let buttons = e.button_fonts.as_ref();
+    let fonts = [
+        c.map(|c| &c.field),
+        c.map(|c| &c.textarea),
+        c.map(|c| &c.button),
+        buttons.and_then(|b| b.mini.as_ref()),
+        buttons.and_then(|b| b.small.as_ref()),
+        buttons.and_then(|b| b.medium.as_ref()),
+        buttons.and_then(|b| b.large.as_ref()),
+    ]
+    .map(|f| k::KsEnvFontSlot {
+        present: f.is_some().into(),
+        sizeBits: f.map_or(0, |f| f.size.to_bits()),
+    });
+    let (x, y) = e.screen.unwrap_or_default();
+    let screen = k::KsVec2 {
+        xBits: x.to_bits(),
+        yBits: y.to_bits(),
+    };
+    let title = e.titlebar_area.as_ref().map(rectangle).unwrap_or_default();
+    let mut words = [0; HEAD];
+    let source: Vec<_> = src.iter().map(rectangle).collect();
+    let mut arena = vec![k::KsRect::default(); src.len()];
+    assert!(k::ks_env_project(
+        &mut header,
+        &insets,
+        &fonts,
+        screen,
+        title,
+        e.border_scale.unwrap_or_default().to_bits(),
+        op,
+        a,
+        b,
+        v,
+        &source,
+        &mut arena,
+        &mut words
+    )
+    .unwrap());
+    (header, words, arena)
 }
-fn unpack_env(h: k::KsEnv, w: &[u32], old: Option<&Env>) -> Env {
+pub(super) fn snapshot(e: &Env) -> (k::KsEnv, [u32; HEAD]) {
+    let (h, w, _) = project(e, 8, 0, 0, &[], &[]);
+    (h, w)
+}
+fn rect_output(r: &k::KsRect) -> Rect {
+    Rect {
+        x: f32::from_bits(r.xBits),
+        y: f32::from_bits(r.yBits),
+        width: f32::from_bits(r.widthBits),
+        height: f32::from_bits(r.heightBits),
+    }
+}
+fn finite(e: &Env) -> bool {
+    let (h, w) = snapshot(e);
+    let mut chunks = e.segments.chunks(u32::MAX as usize);
+    loop {
+        let grid: Vec<_> = chunks
+            .next()
+            .unwrap_or_default()
+            .iter()
+            .map(rectangle)
+            .collect();
+        if !k::ks_env_finite_rows(&h, &w, &grid).unwrap() {
+            return false;
+        }
+        if chunks.len() == 0 {
+            return true;
+        }
+    }
+}
+fn unpack_env(h: k::KsEnv, w: &[u32], grid: &[k::KsRect], old: Option<&Env>) -> Env {
     let f = f32::from_bits;
     let quad = |at: u32| std::array::from_fn(|i| f(w[at as usize + i]));
     let some = |i: u32| i != u32::MAX;
@@ -90,10 +143,7 @@ fn unpack_env(h: k::KsEnv, w: &[u32], old: Option<&Env>) -> Env {
         left: f(h.leftBits),
         cols: h.cols.try_into().unwrap(),
         rows: h.rows.try_into().unwrap(),
-        segments: w[h.segments as usize..]
-            .chunks_exact(4)
-            .map(rect_from)
-            .collect(),
+        segments: grid.iter().map(rect_output).collect(),
         viewport_width: f(h.viewportWidthBits),
         viewport_height: f(h.viewportHeightBits),
         cell_borders: h.cellBorders != 0,
@@ -125,15 +175,17 @@ fn unpack_env(h: k::KsEnv, w: &[u32], old: Option<&Env>) -> Env {
     }
 }
 fn replace(e: &Env, op: u32, a: u32, b: u32, v: &[u32]) -> Env {
-    let (mut h, old) = snapshot(e);
-    let mut dst = vec![0; old.len()];
-    let mut n = k::ks_env_replace(&mut h, &old, op, a, b, v, &mut dst).unwrap() as usize;
-    if n > dst.len() {
-        dst.resize(n, 0);
-        n = k::ks_env_replace(&mut h, &old, op, a, b, v, &mut dst).unwrap() as usize;
+    replace_rows(e, op, a, b, v, &e.segments)
+}
+fn replace_rows(e: &Env, op: u32, a: u32, b: u32, v: &[u32], src: &[Rect]) -> Env {
+    let mut chunks = src.chunks(u32::MAX as usize);
+    let (h, w, grid) = project(e, op, a, b, v, chunks.next().unwrap_or_default());
+    let mut result = unpack_env(h, &w, &grid, Some(e));
+    for chunk in chunks {
+        let (_, _, rows) = project(e, op, a, b, v, chunk);
+        result.segments.extend(rows.iter().map(rect_output));
     }
-    assert!(n >= HEAD);
-    unpack_env(h, &dst[..n], Some(e))
+    result
 }
 fn read(e: &Env, kind: u32, edge: Edge) -> f32 {
     let (h, w) = snapshot(e);
@@ -162,9 +214,9 @@ fn copy_font(
     slot: u32,
     input: Option<&crate::ControlFont>,
 ) -> Option<crate::ControlFont> {
-    let (family, id, weight, style) = input.map_or((&[][..], 0, 0, 0), |font| {
+    let (family, id, weight, style) = input.map_or(("", 0, 0, 0), |font| {
         (
-            font.family.as_bytes(),
+            font.family.as_str(),
             font.family_id.into(),
             font.weight.into(),
             font.style as u32,
@@ -172,22 +224,31 @@ fn copy_font(
     });
     let mut dst = vec![0; family.len()];
     let mut fields = [0; 4];
-    let rc = k::ks_env_copy_font(
-        h,
-        words,
-        slot,
-        id,
-        weight,
-        style,
-        family,
-        &mut dst,
-        &mut fields,
-    )
-    .unwrap();
-    if rc == 1 {
-        return None;
+    let mut pos = 0;
+    loop {
+        let tail = &family[pos..];
+        let n = tail.floor_char_boundary(u32::MAX as usize);
+        let rc = k::ks_env_copy_font(
+            h,
+            words,
+            slot,
+            id,
+            weight,
+            style,
+            &tail.as_bytes()[..n],
+            &mut dst[pos..pos + n],
+            &mut fields,
+        )
+        .unwrap();
+        if rc == 1 {
+            return None;
+        }
+        assert_eq!(rc, 2 + n as u64);
+        pos += n;
+        if pos == family.len() {
+            break;
+        }
     }
-    assert_eq!(rc, 2 + family.len() as u64);
     Some(crate::ControlFont {
         family: String::from_utf8(dst).unwrap(),
         family_id: fields[0].try_into().unwrap(),
@@ -195,25 +256,4 @@ fn copy_font(
         style: crate::FontStyle::ALL[fields[2] as usize],
         size: f32::from_bits(fields[3]),
     })
-}
-
-fn published_grid(cols: u8, rows: u8, rects: &[Rect]) -> (k::KsEnv, Vec<k::KsRect>) {
-    let source: Vec<_> = rects.iter().map(rectangle).collect();
-    let mut arena = vec![k::KsRect::default(); source.len()];
-    let mut e = k::KsEnv {
-        cols: cols.into(),
-        rows: rows.into(),
-        ..Default::default()
-    };
-    let status = k::ks_env_publish(&mut e, &source, &mut arena).unwrap();
-    assert!(matches!(status, 1 | 2));
-    (e, arena)
-}
-fn segments_from(e: &Env, cols: u8, rows: u8, src: &[Rect]) -> Env {
-    let (h, arena) = published_grid(cols, rows, src);
-    let words: Vec<_> = arena
-        .iter()
-        .flat_map(|r| [r.xBits, r.yBits, r.widthBits, r.heightBits])
-        .collect();
-    replace(e, 0, h.cols, h.rows, &words)
 }

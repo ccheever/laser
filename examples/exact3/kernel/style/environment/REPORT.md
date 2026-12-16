@@ -8,18 +8,21 @@ at rungs 0, 1, 2 or 4. The crate-wide result belongs to the lead.
 | kernel/style/src/style/cells.rs | 237 | complete | 3 |
 | kernel/style/src/style/env.rs | 936 | partial | 3 |
 
-The cells row advanced from partial. K now projects the shared
-StyleValue, Dimension and Env, evaluates comparisons and returns
-the typed value or KsError. The environment row uses the published
-grid, rectangle, property, row, comparison, term and diagnostic
-types. K owns the runtime operations. Rust exposes mutable fields,
-supplies storage, holds the lock and performs diagnostic actions.
-The generated calls cannot be used in const fn. Rect::new and
-Env::new therefore lose Rust constant evaluation in the disposable
-adapter. The reduced example gives
+Both rows retain their prior rung and status. K now owns the
+environment payload layout, optional offsets, font presence mask,
+typed grid publication, term conversion and diagnostic rendering.
+Rust converts the public fields, lends Vec and String backing and
+performs synchronization and host I/O. The K adapter still costs
+more than stock Rust in the release benchmark.
+
+The only missing compiler capability is constant evaluation of a
+generated binding. Rect::new and Env::new lose const fn in the
+disposable bridge. These two constructors span 32 source lines and
+hold back the 936-line env.rs row. The three-line repro/zero.lsrk
+built on the pinned compiler. Compiling repro/zero.rs reported
 
 ```text
-error[E0015]: cannot call non-const function `laser_ks_env_new` in constant functions
+error[E0015]: cannot call non-const function `laser_ks_env_zero` in constant functions
 ```
 
 The lead must remove cells.rs from the shared waiting ledger and
@@ -33,23 +36,34 @@ BLOCKERS.md includes reproductions and authoring friction.
 The full command is ./check.sh in the environment group. See
 evidence.json, dependent.json, baseline.json and research.md there.
 
-- Both native and Wasm builds verified with Lean, each with 7,371
-  approved sites and 3,142 residual checks. A build with no Rust
-  source available had the same joined source hash.
+- On K 3214567e both native64 and wasm32 recorded 7,431 approved
+  sites and 3,148 residual checks. Both also built with no Rust
+  source available. The production source hashes matched.
 - Stock and overlay matched 5,241 records and the generated comparison
-  passed 1,000,000 cases. All 118 focused tests passed on native O3,
+  passed 1,000,000 cases. All 139 tests passed on native O3,
   ASan/UBSan, Pilot and Node Wasm.
-- All 127 named faults and 40 binding skips were rejected. The five
-  updated modules rejected 196 of 200 sampled mutations. The four
-  equivalent survivors are documented. Across all eleven files
-  the ledger contains 407 refusals and 16 equivalents.
-- Stock and overlay each passed 153 style, 30 SVG and 279 Forma tests.
-  SVG did not exercise the group. Forma exercised five bindings.
-  Bypassing ks_env_new caused 207 Forma failures.
-- Nine release pairs over 140,000 calls gave stock and adapter medians
-  of 81.99 and 395.52 ms, a median paired change of +441.14% and
-  maximum process RSS of 3 MiB for each. The benchmark includes
-  Rust projections and allocations. The shared machine was noisy.
+- Each of 16,384 generated float cases matched the callable stock
+  method by bits. Two optimized Rust call sites chose different NaN
+  payloads in 13 results. K follows the callable method. The evidence
+  records all 13 differences. Only Linux x86-64 had a Rust oracle.
+- The check rejected 147 named faults, 38 binding skips and 57
+  original-body substitutions. The two changed K files rejected
+  77 of 80 sampled changes. The other three preserve the result.
+  The combined ledger has 444 refusals and 19 equivalents.
+- Stock and overlay passed 153 style and 30 SVG tests. SVG exercised
+  no group binding. The additional Forma suite passed 279 tests
+  on both builds and exercised three group bindings. Skipping
+  ks_env_new caused 207 Forma failures.
+- The standalone builds and repository check passed. The sample
+  ledger verified 463 records and 183 input hashes.
+- Nine release pairs over 140,000 calls gave stock and adapter
+  medians of 37.56 and 147.65 ms, a median paired change of +294.09%
+  and maximum process RSS of 3 MiB each.
+
+The bridge chunks rectangle and font copies. Text parsers still
+take a single u32-sized slice. Inputs of 4 GiB or more were not
+tested. The historical ledger and crate-wide coverage belong to
+the lead.
 
 ## Earlier failures
 

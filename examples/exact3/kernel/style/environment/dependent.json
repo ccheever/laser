@@ -16,9 +16,7 @@
     "integrated": 279,
     "bindings": [
       "ks_env_new",
-      "ks_env_session",
-      "ks_env_term",
-      "ks_style_env_parse",
+      "ks_env_parse_term",
       "ks_style_env_reads_local_region"
     ],
     "failed_without_constructor": [
@@ -237,5 +235,5 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "group": "environment",
-  "library_source_sha256": "8540933c7e64eb86dfdb1af97c0688cb3f56549ca1889d4811db7bda701f3d1d"
+  "library_source_sha256": "43b17d888bd0a108000d0d38d5896fcfc87fbd89965d4f168c6b41e7893057ac"
 }

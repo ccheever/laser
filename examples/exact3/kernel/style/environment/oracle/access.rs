@@ -14,3 +14,11 @@ pub fn probe_browser(text: &str) -> String {
     env::browser_css(c, &mut dst);
     dst
 }
+#[doc(hidden)]
+pub fn probe_wide(var: env::SegmentVar, x: u8, y: u8, e: &env::Env) -> Option<f64> {
+    env::resolve_wide(var, x, y, e)
+}
+#[doc(hidden)]
+pub fn probe_term(text: &str) -> Result<Dimension, EnvRefusal> {
+    env::term(text)
+}

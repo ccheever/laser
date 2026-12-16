@@ -94,6 +94,11 @@ fn row(i: StyleId, s: &str, text: bool) {
 }
 fn main() {
     local_probe();
+    assert!(matches!(
+        exact_kernel_style::style::probe_term("env(safe-area-inset-left)"),
+        Ok(Dimension::Env(env::Edge::Left, 0.))
+    ));
+    assert_eq!(Env::default().root_font_size.to_bits(), 16f32.to_bits());
     copied_fonts();
     readers();
     browser_cases();
@@ -185,6 +190,11 @@ fn main() {
         }
     }
     names();
+    let pair = Env::default().with_segments(2, 1, vec![Rect::new(1., 2., 3., 4.); 2]);
+    assert_eq!(
+        exact_kernel_style::style::probe_wide(SegmentVar::Right, 1, 0, &pair),
+        Some(4.0)
+    );
     let mut css = String::new();
     env::css(SegmentVar::Right, 255, 255, 0., &mut css);
     emit(2, &[1, 5, 255, 255, 0], "", &css);

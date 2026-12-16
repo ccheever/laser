@@ -5,7 +5,7 @@ import hashlib, json, os, re, shutil, statistics, sys
 here = Path('environment/oracle')
 sys.path.insert(0, str(Path('oracle').resolve()))
 import check as c
-import snapshot, run as group, overlay
+import base_snapshot as snapshot, run as group, overlay
 
 work = c.work = c.target / 'environment-run'
 abi = work / 'abi'
@@ -168,11 +168,15 @@ def validate(ex,env):
     print(log,flush=True)
     assert int(log.split()[1])>=1000000
     c.stage['generated']=log.strip()
+    import floats
+    c.stage['floats']=floats.compare(c,here,env)
     c.stage=report['rung3']
     c.stage['stock']=suites('stock',None)
     c.stage['overlay']=suites('integrated',env)
     assert c.stage['stock']==c.stage['overlay']
     c.stage['skipped_calls']=skipped()
+    import entries
+    c.stage["entry_controls"]=entries.check(c,here,abi)
     c.stage=report['rung2']
     from faults import mutation_pass
     c.stage.update(mutation_pass(c,group,body,fixture))

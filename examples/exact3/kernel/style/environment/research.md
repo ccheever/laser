@@ -317,7 +317,7 @@ The source SHA-256 was
 `8540933c7e64eb86dfdb1af97c0688cb3f56549ca1889d4811db7bda701f3d1d`,
 identical to the release benchmark and integrated check.
 
-## Current group evidence
+## Group evidence before moving the payload layout
 
 The [joined library run](evidence.json) on Linux x86-64 used Rust
 1.100.1, K 3214567e and base 007. Both targets approved 7,371 sites
@@ -342,3 +342,169 @@ ks_style_env_parse and ks_style_env_reads_local_region. Replacing
 ks_env_new alone with the zero binding result caused 207 failures.
 This closes the dependent evidence gap left by the SVG suite.
 The earlier timing failure under parallel execution remains recorded.
+
+## Moving the payload layout into K
+
+[observed] Before editing, the full run at a18e29cc88 reproduced
+the preceding results, including the 207 failures with ks_env_new
+disabled. The compiler was 3214567e49a7c269f30b969994aa3e2fde1541a2.
+The pin matched the prior verification. The local base verifier now
+compares vendor bytes with the newest published snapshot and keeps
+the pinned digests for a standalone copy.
+
+The Rust adapter previously chose offsets, built a mask from
+optional button fonts and converted a published grid back into
+four integer words per segment for a second K call. The new
+ks_env_project operation accepts typed rows and a single update.
+It uses a checked local word array, computes the offsets and mask,
+performs the edit, and publishes typed rectangles with the shared
+grid functions. The caller retains the original public fields and
+lends separate backing for a replacement. Mutations of public
+fields therefore remain visible. Rust releases Vec and String.
+The adapter sends large copies of rectangles in u32-sized groups
+and splits font bytes at UTF-8 boundaries. The test corpus does
+not allocate a 4 GiB input. The text parsers still take one
+binding-sized input slice. There is no doubling growth rule.
+
+The Rust caller now passes the session word and gets a complete
+KsEnvTerm. K also picks the diagnostic action and writes its
+message in one operation. The host locks std::sync::Mutex, reads
+EXACT_STRICT_LOCAL_INSETS with std::env::var_os and performs
+eprintln! or panic! after unlocking. Typed access to other owners
+still goes through the calc, grid and StyleProps interfaces.
+The view contains seven KsEnvInsets rows and seven KsEnvFontSlot
+rows. No new layout is required in shared/types.lsrk.
+
+### Generated floating point observations
+
+[observed] The first 512-case comparison caught payload loss.
+
+```text
+AssertionError: ('float mismatch', 872, '200000f87f000000000000f0', '000000f87f000000000000f0')
+```
+
+The K conversion gave 0x7ff8000000000000 when Rust produced
+0x7ff8000020000000. Affected paths were the widened sides and
+the two summed edges. ks_env_widen moves the sign and fraction
+directly for NaNs. ks_env_edge_nan quiets the appropriate operand,
+including signaling inputs. A second comparison added all 25
+ordered pairs of positive and negative infinity, two quiet NaNs
+and a signaling NaN. That comparison found
+
+```text
+AssertionError: ('float mismatch', 106719, '3000c0ff3000c0ff0100c07f', '0100c07f0100c07f0100c07f')
+```
+
+On this Linux x86-64 build the optimized stock expression
+`v.of(&r)` returned the second NaN. Calling the same method
+through `v.of(e.segment(1,0).unwrap())` on an identical copy
+of r returned the first. With inputs 0x7fc00001 and 0xffc00030
+the two stock answers were 0xffc00030 and 0x7fc00001. Taking
+the callable Rust method through std::hint::black_box gave
+0x7fc00001 for both. The widened Rust sum chose the second.
+K follows the callable method. A separate target flag covers
+arm64 edge selection. Only x86-64 had a local Rust oracle.
+
+The strict method run compares the entire binary streams. The
+original optimized call sites still run. The report lists each
+bit difference at those sites. To be recorded as a call-site
+difference, Rust must have returned both answers for the same
+two input NaNs. The exact quieted input words must account for
+both answers. All other differences fail the check. The reduced
+1,024-case run had no method differences and 12 inline differences.
+The three-arm fixed replay now compares cell float answers by
+all 32 bits too. cells::space uses f64 ceil and a maximum with
+zero. Either zero tie returns positive zero explicitly. There
+is no f32 min or max tie to choose in these two modules.
+
+### Entry and mutation controls
+
+The isolated comparison matched all 5,241 records and 8,192
+generated cases. The new entry control build takes public and
+crate-visible operations from the overlay, including default
+and clone. It uses the original Rust bodies, expands the derived
+clone field by field and mirrors the two original setter effects
+to subsequent readers. It selects a single method per process.
+Poisoning only that entry's primary binding must change the result
+or fail. The original implementation must still give the stock
+answer with that same poison. This detects a restored Rust answer
+even where another entry reaches the same export. The disposable
+control binary is separate from the benchmark and Rust suites.
+
+[observed] The first focused builds produced these errors.
+
+```text
+[LSR0002] expected binding name; found `out`
+expected `KsVec2`, found `&KsVec2`
+expected `KsRect`, found `&KsRect`
+error[E0425]: cannot find function `refuse_call` in this scope
+error[E0428]: the name `segment_term` is defined multiple times
+```
+
+The fixes were a local rename, passing the two small records
+by value, qualifying the test hook at the crate root and naming
+the adapter helper segment_projection. The rerun caught 57 of
+57 original-body substitutions.
+
+The two changed implementation files were sampled separately
+with --fast, --max 40 and --jobs 2. The project stage replays
+385 recorded Rust validity vectors alongside publication, bounds,
+sample, term and notification tests. The env stage selects only
+the environment cases from the core replay. A first project sample
+preceded the target-specific NaN correction. Its two equivalent
+survivors also appeared on the final source.
+
+```text
+env.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED
+project.lsrk: 40 seeded, 38 refused, 0 timed out, 2 SURVIVED
+```
+
+The fast stages rejected 38 each. The complete replay rejected
+one further env change. The three equivalences are in
+[mutation-survivors.tsv](mutation-survivors.tsv). Each of the
+other ten files retains its prior samples. The prior manifest
+preserves the original pin and dependency hashes. The present
+manifest also checks those ten file digests against the prior
+ones. Overall the ledger holds 463 samples, 444 refusals and
+19 equivalent changes with zero timeouts.
+
+## Current group evidence
+
+The full run on a new Cargo target used Rust 1.100.1, K 3214567e
+and base 007. The [evidence](evidence.json) records 7,431 approved
+sites, 3,148 residual checks, 1,368 functions and 796 verified
+functions on each of native64 and wasm32. The native archive and
+Wasm build with a nonexistent Rust tree and the benchmark had the
+same production source SHA-256 as the integrated run,
+`43b17d888bd0a108000d0d38d5896fcfc87fbd89965d4f168c6b41e7893057ac`.
+
+The two examples matched the 5,241 records byte for byte. All 139
+tests passed in each of native O3, native ASan/UBSan, Pilot and
+Node Wasm. The generated run compared 1,000,000 cases at seed
+ae11fad823763007. The float generator compared 16,384 cases at
+seed 5ba771813139278f. Each callable method stream held 16,681,644
+bytes with SHA-256
+`edad5eaf5da4866c123296136284e81b2b9a1e8b4c921b4cbd4490a540963b95`.
+There were zero method differences and 13 optimized call-site
+differences with two NaN inputs. See rung2.floats.inline_differences
+for every affected case and pair of bit patterns.
+
+The full run rejected all 147 named K faults, 38 binding skips
+and 57 Rust body substitutions. Each build passed 153 unmodified
+style tests and 30 unmodified SVG tests. Style exercised 17 group
+bindings and SVG exercised none. The group evidence makes no
+claim about the combined crate's coverage.
+
+The release [benchmark](baseline.json) included 7,000 warmups and
+nine paired samples of 140,000 calls. The stock median was 37.56 ms,
+the adapter median 147.65 ms and the second stock median 38.11 ms.
+The median paired change was +294.09%. Peak RSS was 3 MiB in every
+group. Stock results ranged from 21.98 to 40.68 ms. These are
+end-to-end numbers including projections on a shared machine.
+
+[The dependent](dependent.json) passed all 279 unmodified Forma
+tests on both builds with one test thread. The adapter reached
+ks_env_new, ks_env_parse_term and ks_style_env_reads_local_region.
+The smaller binding set reflects the fused parse and projection.
+Skipping ks_env_new caused 207 failures. The offline repository
+check passed all 22 validation tests and the LLP reference scan.
