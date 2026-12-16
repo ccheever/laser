@@ -100,7 +100,9 @@ boundaries(call,assert)
 import {guards,leafGuards} from './guards.mjs'
 import {audit} from './audit.mjs'
 import {boundaries} from './extra.mjs'
-replay()
+import {refusal} from './refusal.mjs'
+if(process.argv[3]==='refusal')refusal(call,assert)
+else replay()
 if(process.argv[3]==='skip'){
     const refused=[]
     for(const symbol of Object.keys(k).filter(s=>s.startsWith('laser_web_'))){

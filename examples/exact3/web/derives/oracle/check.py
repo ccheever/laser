@@ -274,6 +274,8 @@ def main():
         harvest()
     if mode == 'bench':
         return
+    import refusal
+    stage["refusal_calls"]=refusal.exercise(w,run)
     replay()
     stage['wasm_calls']=int(run('node','oracle/wasm.mjs',w/'webderives.wasm'))
     from collections import Counter

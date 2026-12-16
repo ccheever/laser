@@ -82,6 +82,20 @@ export function guards(call, assert) {
     bytes('validation',[2,0,u(0,3,0,0),u(),b()],';')
     bytes('validation',[2,0,u(0,3,1,2,1,0,0,0,2,1,0,1),u(),str('abc')],'bc;a;')
     bytes('validation',[1,0,u(0,1,0,0,1,1,0,0),u(),b()],"d0('');d1('');")
+    const ranks=u(3,2,0,0,1,1,0,0,2,0,0,0,9,3,0,0,7,1,0,0,10,2,0,0)
+    const rangeEdges=u(4294967295,0,0,0,1,0,0,3,1,3)
+    for(const dev of [0,1]){
+        const work=name=>dev?'$work.'+name+'=($work.'+name+'||0)+1;':''
+        const order=dev?'{'+work('rangeOrder')+'return a-b}':'a-b'
+        const source='const ranges={0:[0,3],1:[0,3],4294967295:[0]},validators={0:d3,1:d1,3:d9,4:d7};'
+            +'function validateRanges(){const checks=new Set([1,4]);'
+            +'for(const i of new Set(edits.map(e=>e[0])))for(const d of ranges[i]??[]){'
+            +work('rangeEdges')+'checks.add(d);}for(const d of [...checks].sort((a,b)=>'+order+')){'
+            +work('rangeChecks')+"validators[d]('');}}"
+        bytes('validation',[0,dev,ranks,rangeEdges,b()],source)
+        bytes('validation',[1,dev,ranks,rangeEdges,b()],'validateRanges();')
+        bytes('validation',[2,dev,ranks,rangeEdges,b()],';;;')
+    }
     for(const [mode,rows,edges,text,n] of [
         [3,[],[],b(),-3],[0,[0],[],b(),-3],[0,[0,0,0],[],b(),-3],[0,[],[0],b(),-3],
         [0,[],[],b(255),-2],[2,[0,4,0,0],[],b(),-3],[2,[1,3,2,0],[],str('a'),-3],
@@ -100,6 +114,11 @@ export function guards(call, assert) {
         status('call',[1,f,0,0,b()],f===31?-1:-3)
     }
     bytes('call',[0,1,0,0,b()],'d0(k)')
+    bytes('call',[0,1,0,0,str('a')],'d0(k,a)')
+    for(const params of ['', 'x']){
+        bytes('definition',[1,25,str(params),str('x'),b(),b(),u()],
+              'function d1(k'+(params?',x':'')+'){return x;}')
+    }
     bytes('call',[1,7,32,0,b()],'d1(k,items.slice(32),indices.slice(32))')
     for(const f of [127,128,255])status('definition',[0,f,b(),b(),b(),b(),u()],f===127?-1:-3)
     for(let i=0;i<4;i++){

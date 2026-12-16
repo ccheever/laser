@@ -66,6 +66,29 @@ def build(path, content, destination):
                        check=True,stdout=subprocess.DEVNULL)
 
 
+def injected(name,row,content):
+    import refusal
+    line=int(row['line'])
+    if not (line in refusal.SITES.get(name,[]) or
+            name=='runtime' and line==14 or name=='visit' and line<=14 or
+            name=='leaf' and line<=36):
+        return False
+    def run(*args,**opts):
+        return subprocess.check_output(args,text=True,stderr=subprocess.PIPE,**opts)
+    with tempfile.TemporaryDirectory(dir=w) as d:
+        folder=Path(d)
+        shutil.copyfile('../types.lsrk',folder/'types.lsrk')
+        shutil.copyfile('vendor/base/007/text.lsrk',folder/'text.lsrk')
+        try:
+            assert refusal.exercise(folder,run,{row['file']:content.decode()})==56
+        except subprocess.CalledProcessError as err:
+            if err.cmd[0]!='node' or not ('ERR_ASSERTION' in err.stderr or 'RuntimeError' in err.stderr):
+                print(err.stderr[-800:])
+                raise
+            return True
+    return False
+
+
 def check(name):
     import re
     out = w/'recheck'
@@ -87,6 +110,7 @@ def check(name):
                     row['result']=location[1] if location else 'trap'
                 else:
                     assert int(r.stdout)>13000
+                    if injected(name,row,content):row['result']='refusal.mjs'
             except subprocess.TimeoutExpired:
                 row['result']='review-hang'
             if writer is None:

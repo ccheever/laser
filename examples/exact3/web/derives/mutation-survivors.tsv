@@ -1,0 +1,4 @@
+file	line	column	was	became	source	sha256	reason
+call.lsrk	45	57	2	1	"if value.len==3 and value.eq_at(0,b""nav"") and ops.len>=2 and ops[0]==33 and ops[1]==16:"	fd03ca7c4b3851c6a214d386cbdb376606ba8141d52cc9535cac60b86a417002	Line 42 rejects odd lengths. For every remaining pair table at least one word implies at least two.
+call.lsrk	74	13	8	9	"if (flags&8)!=0: return web_derives_put(edit dst:, pos: p, text: b""()"")"	1afbf385f38ab96f0cc25e36a3704d4faeac214ddac428cb1e08ad52c0275bf4	The enclosing owner test requires bit 0 clear. Masks 8 and 9 therefore both test only bit 3.
+runtime.lsrk	44	13	>	>=	while start>0:	53357dc68ae74969c31489b9b65e849370022b92de8a966b6ff607832cfd7644	Every u32 has at most ten decimal digits. The n==0 break runs by the tenth iteration before a second guard at zero.

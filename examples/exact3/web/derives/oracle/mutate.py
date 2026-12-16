@@ -34,11 +34,11 @@ def sweep(limit):
 def trial():
     # Each sweep runs the complete unchanged baseline once. A different
     # byte in any implementation file always triggers a fresh trial.
-    marker = Path(os.environ['DERIVES_BASE'])
+    marker = Path(os.environ['DERIVES_BASE']) if 'DERIVES_BASE' in os.environ else None
     files = sorted(Path('.').glob('*.lsrk'))
     digest = hashlib.sha256(b'\0'.join(path.read_bytes() for path in files)).hexdigest()
     unchanged = all(path.read_bytes() == (root/path.name).read_bytes() for path in files)
-    if unchanged and marker.exists() and marker.read_text() == digest:
+    if unchanged and marker and marker.exists() and marker.read_text() == digest:
         return
     with tempfile.TemporaryDirectory(dir=scratch) as folder:
         os.environ['TMPDIR'] = folder
@@ -46,10 +46,12 @@ def trial():
         import check
         check.build(root, wasm_only=True)
         check.run('node', 'oracle/wasm.mjs', check.w/'webderives.wasm', timeout=30)
+        import refusal
+        refusal.exercise(check.w,check.run)
         check.build(root, native_only=True)
         check.replay(negative=False)
         check.harvest()
-    if unchanged:
+    if unchanged and marker:
         marker.write_text(digest)
 
 
