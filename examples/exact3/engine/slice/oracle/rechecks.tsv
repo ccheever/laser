@@ -46,13 +46,6 @@ observe.lsrk	84	and	or	test_slice_source_boundaries
 observe.lsrk	85	<	<=	test_slice_source_boundaries
 observe.lsrk	86	true	false	test_slice_source_boundaries
 observe.lsrk	89	or	and	test_slice_source_boundaries
-outcome.lsrk	5	base_validate(fails)!=as_u64(fails.len)	false	test_slice_bad_message
-outcome.lsrk	45	false	true	test_slice_quoted_controls
-outcome.lsrk	76	or	and	test_slice_quoted_controls
-outcome.lsrk	82	cp==0	false	test_slice_quoted_controls
-outcome.lsrk	105	or	and	test_slice_bad_message
-outcome.lsrk	105	or	and	test_slice_bad_message
-outcome.lsrk	105	status==4 or base_validate(name)!=as_u64(name.len) or base_validate(awaits)!=as_u64(awaits.len)	false	test_slice_bad_message
 toml.lsrk	50	false	true	test_slice_toml_error_order
 toml.lsrk	83	!=	==	test_slice_scratch_refusal test_slice_toml_capacity
 toml.lsrk	102	w.full	false	test_slice_toml_error_order

@@ -1,0 +1,35 @@
+// Plan-local identity in the high word, provider and request in the
+// low word. Rust holds a matching typed provider loan.
+fn cp_style_token(call: CpStyleCall) -> u64:
+	facets no_gc
+	return (as_u64(call.binding)<<32)|(as_u64(call.kind)<<8)|as_u64(call.request)
+
+fn cp_style_call(token: u64) -> CpStyleCall:
+	facets no_gc
+	return CpStyleCall(binding: as_u32(token>>32), kind: as_u32(token)>>8, request: as_u32(token)&255)
+
+fn cp_session_literal_style(code: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u64,3]=fixed_new()
+	return cp_literal(code:, edit dst: dst.as_mut_slice())==0
+
+fn cp_session_style_target(selection, binding, kind: u32, linked: bool, code: Slice[u8], literal: fn(Slice[u8]) -> bool) -> u64:
+	facets fuel
+	if kind>2: return 0xffffffff
+	let enabled=(selection&CP_LINKS_BOUND_STYLE)!=0
+	let fixed=enabled and kind!=0 and literal(code)
+	return cp_style_token(call: cp_style_start(binding:, kind:, enabled:, literal: fixed, linked:))
+
+pub fn cp_session_style_start(selection, binding, kind: u32, linked: bool, code: Slice[u8]) -> u64:
+	facets fuel
+	return cp_session_style_target(selection:, binding:, kind:, linked:, code:, literal: cp_session_literal_style)
+
+pub fn cp_session_style_reply(token: u64, request: u32, prepared: bool) -> u64:
+	facets no_gc
+	var call=cp_style_call(token:)
+	if not cp_style_answer(edit call:, request:, prepared:): return 0
+	return cp_style_token(call:)
+
+pub fn cp_session_style_publish(token: u64, binding, selection: u32, present: bool) -> u32:
+	facets no_gc
+	return cp_style_publish(call: cp_style_call(token:), binding:, enabled: (selection&CP_LINKS_BOUND_STYLE)!=0, present:)

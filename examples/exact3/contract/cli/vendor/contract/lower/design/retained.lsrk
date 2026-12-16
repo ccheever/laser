@@ -15,3 +15,29 @@ pub fn cl_theme_retained_scan(keep, stop: bool, declared, views, carried: u32, o
     if cl_design_reuse(offer: old, declared:, views:, carried:): action=3
   if not stop: action=action|8
   return action
+
+// The two slots name the offered and newly grouped generations. A zero
+// result in either publication field leaves the caller's old field alone.
+fn cl_design_publish(scan: ClDesignScan, publish: bool, edit capture: Slice[u32]) -> unit:
+  requires capture.len>=3
+  capture[0]=scan.read
+  capture[1]=0
+  capture[2]=0
+  if publish:
+    capture[1]=scan.rows
+    capture[2]=scan.read
+
+// View packets preserve BTree order, string lengths, required order and
+// event arities. Opaque JSON defaults have separate equality keys.
+@export_abi
+pub fn cl_theme_retained_job(stop: bool, offer: Slice[u32], prior, current: Slice[u8], edit capture: Slice[u32]) -> u32:
+  if capture.len<3: return CL_NONE
+  var views: u32=0
+  if prior.len!=current.len or not prior.eq_at(0,current): views=2
+  let action=cl_theme_retained_scan(keep: true,stop:,declared: 0,views:,carried: 0,offer:)
+  if action==CL_NONE: return CL_NONE
+  var selected=ClDesignScan(declared: 0,views:,carried_rows: 0,read: 2,rows: 2)
+  if (action&2)!=0:
+    selected=ClDesignScan(declared: offer[0],views: offer[1],carried_rows: offer[2],read: offer[3],rows: offer[4])
+  cl_design_publish(scan: selected,publish: (action&8)!=0,edit capture:)
+  return action

@@ -44,6 +44,24 @@ mod history_probe {
         }
         let test=include_str!("../tests/multi_window_1212.rs");
         let window=test.split_once("let with_window = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
+        let links=test.split_once("let link_window_app = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
+        for src in [links,window] {
+            let mut raw=contract::compile(src).unwrap();
+            let router=raw.router;
+            let target=raw.strings.iter().position(|s|s=="_exact_reuse");
+            if src==links {assert!(target.is_some());}
+            for value in ["_exact_auto","_exact_new","_exact_reuse","_exact_ne","_exact_newx","_blank",""]{
+                if let Option::Some(index)=target {raw.strings.set(index,value);}
+                for enabled in [false,true]{
+                    raw.router=if enabled{router}else{Option::None};
+                    let plan=Plan::new(&raw);
+                    let mut args=Input::new(&[plan.router.is_some() as u32,crate::commands::selected(&plan).open_window as u32]);
+                    args.targets(&plan);
+                    use crate::route_window as w;
+                    args.record("window_enabled",&[w::has_link_window(&plan) as u8,w::enabled(&plan) as u8]);
+                }
+            }
+        }
         let plan=contract::compile(window).unwrap();
         sample(&Plan::new(&plan));
         for value in [r#""/ok""#,r#""/a#title""#,"label","encodeURIComponent(label)",r#"label == "x" ? "allowed" : "no""#,r##"label == "x" ? "#allowed" : "no""##] {

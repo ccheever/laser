@@ -1,0 +1,75 @@
+from "scope_cache.lsrk" import CeTailCell, CeDeriveChoice, ce_tail_find, ce_tail_put, ce_tail_read, ce_cache_init, ce_cache_steps, ce_derive_choose
+
+fn ce_tail_sample(index, value: u32) -> CeTailCell:
+	return CeTailCell(index:,more:value,capped:value+1,pending:value+2,failed:value+3,failure:value+4)
+
+@export_abi
+fn test_ce_scope_tail() -> bool:
+	var rows: Arena[CeTailCell]=arena_new(0)
+	if not ce_tail_put(edit rows:,item:ce_tail_sample(index:0,value:10)): return false
+	if not ce_tail_put(edit rows:,item:ce_tail_sample(index:4294967295,value:15)): return false
+	if not ce_tail_put(edit rows:,item:ce_tail_sample(index:0,value:20)) or rows.len!=2: return false
+	if ce_tail_find(edit rows:,index:4294967295)!=2 or ce_tail_find(edit rows:,index:0)!=1: return false
+	for part in 4..<9:
+		let code=as_u64(52+part)<<32
+		let a=ce_tail_read(edit rows:,index:0,part:,no:1,none:2)
+		let b=ce_tail_read(edit rows:,index:4294967295,part:,no:1,none:2)
+		let c=ce_tail_read(edit rows:,index:1,part:,no:1,none:2)
+		if a!=code+as_u64(part+16) or b!=code+as_u64(part+11): return false
+		if part==8:
+			if c!=code+2: return false
+		else if c!=code+1: return false
+	return true
+
+@export_abi
+fn test_ce_derive_tables() -> bool:
+	var constants: Arena[u32]=arena_new(0)
+	var roots: Arena[u32]=arena_new(0)
+	var extra: Arena[u32]=arena_new(0)
+	if not ce_cache_init(edit cells:constants,count:2) or not ce_cache_init(edit cells:roots,count:2): return false
+	if not ce_cache_init(edit cells:extra,count:3): return false
+	if constants.len!=2 or roots.len!=2 or extra.len!=3 or extra.at(0)!=0: return false
+	let component=ce_derive_choose(edit constants:,edit roots:,edit extra:,same:true,owned:true,constant:false,find:true,id:99,component:8,compiled:4,completed:0)
+	if component.source!=0 or component.handle!=8: return false
+	let pk=ce_derive_choose(edit constants:,edit roots:,edit extra:,same:true,owned:false,constant:false,find:true,id:0,component:0,compiled:4,completed:0)
+	if pk.source!=3 or pk.cache!=2 or pk.handle!=0: return false
+	let saved=ce_derive_choose(edit constants:,edit roots:,edit extra:,same:true,owned:false,constant:false,find:true,id:0,component:0,compiled:4,completed:13)
+	if saved.source!=2 or saved.handle!=13 or roots.at(0)!=13 or constants.at(0)!=0: return false
+	let lexical=ce_derive_choose(edit constants:,edit roots:,edit extra:,same:true,owned:true,constant:false,find:false,id:0,component:0,compiled:4,completed:7)
+	if lexical.source!=4 or lexical.handle!=4 or roots.at(0)!=13: return false
+	let stable=ce_derive_choose(edit constants:,edit roots:,edit extra:,same:true,owned:false,constant:true,find:false,id:1,component:0,compiled:0,completed:14)
+	if stable.source!=1 or stable.handle!=14 or roots.at(1)!=0 or constants.at(1)!=14: return false
+	let cached=ce_derive_choose(edit constants:,edit roots:,edit extra:,same:true,owned:false,constant:true,find:true,id:1,component:0,compiled:4,completed:0)
+	if cached.source!=1 or cached.handle!=14: return false
+	let foreign=ce_derive_choose(edit constants:,edit roots:,edit extra:,same:false,owned:false,constant:true,find:true,id:2,component:0,compiled:4,completed:0)
+	if foreign.source!=6 or foreign.cache!=0: return false
+	ce_cache_steps(edit extra:,id:2,program:17)
+	let local=ce_derive_choose(edit constants:,edit roots:,edit extra:,same:false,owned:false,constant:true,find:true,id:2,component:0,compiled:4,completed:0)
+	if local.source!=5 or local.handle!=17: return false
+	let short=ce_derive_choose(edit constants:,edit roots:,edit extra:,same:true,owned:false,constant:true,find:false,id:2,component:0,compiled:0,completed:0)
+	if short.source!=8: return false
+	let bad=ce_derive_choose(edit constants:,edit roots:,edit extra:,same:true,owned:false,constant:true,find:false,id:3,component:0,compiled:0,completed:0)
+	return bad.source==7
+
+@export_abi
+fn ce_probe_cache_contract(op: u32) -> u32:
+	var rows: Arena[CeTailCell]=arena_new(0)
+	var cells: Arena[u32]=arena_new(0)
+	if op<2: return as_u32(ce_tail_read(edit rows:,index:0,part:3+op*6,no:1,none:2))
+	if not ce_cache_init(edit cells:,count:1): return 0
+	if op==2:
+		if ce_cache_init(edit cells:,count:0): return 1
+		return 0
+	ce_cache_steps(edit extra:cells,id:op-3,program:op-3)
+	return 0
+
+@export_abi
+fn test_ce_derive_short_table() -> bool:
+	var a: Arena[u32]=arena_new(0)
+	var b: Arena[u32]=arena_new(0)
+	var extra: Arena[u32]=arena_new(0)
+	if not ce_cache_init(edit cells:a,count:1) or not ce_cache_init(edit cells:b,count:2) or not ce_cache_init(edit cells:extra,count:2): return false
+	let first=ce_derive_choose(edit constants:a,edit roots:b,edit extra:,same:true,owned:false,constant:true,find:false,id:1,component:0,compiled:0,completed:0)
+	if first.source!=8: return false
+	let second=ce_derive_choose(edit constants:b,edit roots:a,edit extra:,same:true,owned:false,constant:true,find:false,id:1,component:0,compiled:0,completed:0)
+	return second.source==8

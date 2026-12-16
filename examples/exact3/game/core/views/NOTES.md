@@ -20,10 +20,11 @@ GcViewsIssuer per session. A session owner must supply distinct anchor
 revisions even for separately constructed views with the same ViewId.
 The live adapter still lends the Arc identity comparison.
 
-These requests concern open entries in [SEAMS.tsv](../SEAMS.tsv).
+The following requests concern general game support beyond the
+closed contracts in [SEAMS.tsv](../SEAMS.tsv).
 
-* Looks needs typed Declaration and Resolved rows, an instance owner
-  key, and a LookRows loan with the producer's bake operation. The
+* Looks needs an instance owner key, a LookRows loan with the
+  producer's bake operation and storage for open values. The
   owner must retain the producer's clone, comparison and release
   semantics. A comparison can unwind after earlier rows become visible.
   Keep the committed camera across retry as observed by
@@ -40,6 +41,43 @@ These requests concern open entries in [SEAMS.tsv](../SEAMS.tsv).
   operation parameter works for closed bodies. A live slot can come
   from any consumer and must be retained for later calls. See
   [the slot probe](repro/view.lsrk).
+
+### Published look providers on 3dfd1fda9d
+
+Views now imports the lead's buffer, box, equality and declaration
+providers in layer.lsrk. The native owner is separate from the flat
+join per PLAN. It uses the same visibility projection as the lead.
+For a closed word, gc_decl_prepare already compares the old claim
+with gc_look_same and stages its own candidate. Calling gc_buffer_stage
+in addition would acquire a redundant claim. Each View has a distinct
+pool. The host supplies the birth of the projected RowKey as the
+stable ID inside that namespace.
+
+The open path still needs an instance-key interner and a way to lend
+typed references from the K table to row, changes and instances.
+LookValue::as_any and Look::until remain open. A lossless scalar
+projection must come from the producer. A Look bound alone supplies
+neither bits nor an inverse. The Rc and Arc inside view_machine's
+Overlay cannot use the published Touchy comparison. Its latch is
+per object, either operand can independently fail, and the shared
+atomic step count must remain observable. Keep the existing private
+game type and that comparison on the open path. The current borrowed
+Rust index also supplies publication order, logs and restart state
+to consumers. Please expose those loans from the common Looks owner.
+
+* For sim/presentation.rs the live scalar snapshot now imports the
+  shared buffer and box providers in snapshot.lsrk. The K snapshot
+  takes one claim for the borrowed source projection and a second for
+  the proof via gc_box_clone. It unwinds through gc_box_clear in
+  reverse order. A caller lends current and previous occupied values
+  in physical order to preserve storage and holes. The open source,
+  the simulation's detached scope table, PendingBreaks, first_unlike
+  and the bake and LookRows loans still require a common provider.
+  Please expose physical row traversal, including before values and
+  holes, and an operation to construct the compatible projection at
+  the same slot and birth. The live adapter currently projects the
+  borrowed Indexed layout in scratch. Arbitrary Erased payloads need
+  a lossless conversion and their own clone, drop and equality rules.
 
 ## Compiler 335a4d45
 

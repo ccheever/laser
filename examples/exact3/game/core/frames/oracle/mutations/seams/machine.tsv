@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+machine.lsrk	20	1	false	true	SURVIVED
+machine.lsrk	22	1	interrupt	false	refused
+machine.lsrk	26	1	==	!=	refused
+machine.lsrk	26	1	same==2	false	refused
+machine.lsrk	30	1	route>=4	true	refused
+machine.lsrk	30	1	>=	>	refused
+machine.lsrk	32	1	false	true	refused
+machine.lsrk	33	1	image.serial==0	true	refused
+machine.lsrk	33	1	image.serial==0	false	refused
+machine.lsrk	37	1	==	!=	refused
+machine.lsrk	39	1	==	!=	refused
+machine.lsrk	39	1	image.serial==0	true	refused
+machine.lsrk	42	1	==	!=	refused
+machine.lsrk	43	1	==	!=	refused
+machine.lsrk	43	1	result==1	false	refused
+machine.lsrk	43	1	result==1	true	SURVIVED
+machine.lsrk	44	1	==	!=	refused
+machine.lsrk	46	1	sibling==1	false	refused
+machine.lsrk	46	1	sibling==1	true	SURVIVED
+machine.lsrk	47	1	next.interrupted and not clear_abort	true	refused
+machine.lsrk	47	1	not	(removed)	refused
+machine.lsrk	76	1	<=	<	SURVIVED
+machine.lsrk	77	1	<	<=	refused
+machine.lsrk	79	1	row.token==0	true	refused
+machine.lsrk	82	1	gc_box_clone(edit life:, edit rows: buffers, source: row.staged, edit dst: copy)!=1	false	refused
+machine.lsrk	82	1	false	true	SURVIVED
+machine.lsrk	82	1	!=	==	refused
+machine.lsrk	85	1	false	true	refused
+machine.lsrk	85	1	not rows.push(row)	true	refused
+machine.lsrk	85	1	not	(removed)	refused
+machine.lsrk	86	1	true	false	refused
+machine.lsrk	92	1	staged	false	refused
+machine.lsrk	102	1	row.events==0	true	refused
+machine.lsrk	102	1	==	!=	refused
+machine.lsrk	107	1	==	!=	refused
+machine.lsrk	111	1	<=	<	SURVIVED
+machine.lsrk	112	1	==	!=	refused
+machine.lsrk	112	1	prior.published.token==0	false	refused
+machine.lsrk	115	1	false	true	SURVIVED
+machine.lsrk	118	1	and	or	refused

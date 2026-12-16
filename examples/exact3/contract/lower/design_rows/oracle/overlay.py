@@ -95,8 +95,9 @@ def integrated(run,work,target,tree):
     assert required.issubset(counts['observed']['supplemental'])
     counts['supplemental']=len(cases(log))
     print('Supplemental retained output matched Rust',flush=True)
-    counts['bypasses']=bypass.check(work,folder,counts['observed'])
+    counts['bypasses'],counts['replacements']=bypass.check(work,folder,counts['observed'])
     print(len(counts['bypasses']),'binding bypasses rejected',flush=True)
+    print(len(counts['replacements']),'answer replacements rejected',flush=True)
     for key in ('DR_WITNESS','CL_JOIN_TRACE','DR_REPLY'):
         os.environ.pop(key,None)
     counts['generated']=generated(run,work,target,tree)

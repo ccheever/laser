@@ -10,8 +10,8 @@ Only the [coverage table](coverage.csv) records credit.
 | Shift::apply and revert | ses_shift_apply | A selection owns its place, direct caller and outer callers. A failed movement retains the already advanced prefix. |
 | Shift::with_graph, advance_graph, with_held and held | ses_shift_advance, SesShift.graph and held | Edit retains the optional graph and identity projections. |
 | design_path, Sources::read, read_contracts | ses_sources_read, ses_sources_include | Compiler lends the reached graph. K filters builtins and pins before host reads. |
-| Sources::name_at, text, file_revision, root, app_design, local_imports, contracts | ses_sources_find, ses_sources_entry, ses_sources_contract | Snapshot owns an ordered index and validated text spans. |
-| Sources::accept, revision, contract_revision, publication_contract_revision | ses_sources_accept, ses_sources_revision | Writer publishes new graph digests only after a successful update. Compiler owns its publication label. |
+| Sources::name_at, text, file_revision, root, app_design, local_imports, contracts | ses_sources_find, ses_sources_entry, ses_sources_contract, ses_sources_path_rank | Snapshot owns an ordered index and validated text spans. |
+| Sources::accept, revision, contract_revision, publication_contract_revision | ses_sources_accept, ses_sources_revision, ses_sources_path_add | Writer publishes new graph digests only after a successful update. Compiler owns its publication label. |
 | Sources::check_files_except, verify, public_error | ses_sources_check, ses_sources_verify | K chooses files, checks bytes and writes diagnostics. |
 | Sources::identity, mounted_identity, caller, resolve, test_ids | ses_sources_resolve, ses_sources_anchor, ses_sources_unique, ses_sources_mounted, ses_sources_file | Selection owns its caller evidence. Syntax provider owns parsed extents. |
 | Provenance and DevelopmentLocations | ses_provenance_request, ses_provenance_callers | The engine owns its scene and development data. Readers receive projections without mutating a turn. |
@@ -65,7 +65,7 @@ slot is -1, a missing source is zero and live graph slots are positive.
 ## Calls for other groups
 
 Use the public declarations in shift.lsrk, graph.lsrk, readers.lsrk,
-anchors.lsrk and names.lsrk. Keep the loans alive through a synchronous
+anchors.lsrk, names.lsrk and paths.lsrk. Keep the loans alive through a synchronous
 call. Retain the publication revision across a host request. A second
 edit requires a new lookup before applying its result.
 
@@ -73,6 +73,8 @@ edit requires a new lookup before applying its result.
 |---|---|
 | ses_sources_read | Zero skips the row. One takes an overlay. Two requests host bytes. |
 | ses_sources_accept | A positive result is the new row offset. Grow on -1 and reject invalid name bytes on -2. An invalid file body still has a revision. |
+| ses_sources_path_add | Use zero-based (offset - 2) / 7 from ses_sources_accept and whether the name already existed. K shifts the ranges and retains the path bytes. A short loan leaves the index unchanged. |
+| ses_sources_path_rank | Compare the stored path components, returning a one-based rank or zero on absence. Keep these rows with the same graph as the text. |
 | ses_sources_find, ses_sources_entry | The lookup returns zero for no row. Entry returns byte count, -1 for a short output or -2 for missing or non-text content. |
 | ses_sources_revision | Pass a 16-byte output. Select the contract-only or complete graph with the only flag. |
 | ses_sources_contract | Begin at zero and pass each returned row back as cursor until the result is zero. |

@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "adapter": {
     "geometry/oracle/adapter/frame.rs": "f8aa902584e7914d282a29f93b2bafd1694e5155ff9c788e7d8778cae1495426",
     "geometry/oracle/adapter/mass.rs": "21ab08db2009005beb161bd029eee6580fe6b479b95a654a6b34d766a9060792",
@@ -20,9 +20,9 @@
     "convex/oracle/adapter/views.rs": "de7c479e5e01233676723ee75fd165a4f737476a1f89cad8a760cbf45b1ed3a1",
     "mesh/oracle/adapter/seal.rs": "8b3aabb099b7a6ce3ae141bb7603e9cf2cf250e136f51a320ce23ab795e3f08e"
   },
-  "bindings": "7db982b3244c59ac97fd87be192bbb2275cb35bdd888997bfaabc3151f6f7c16",
+  "bindings": "4f2b1ece815f3638814286e67cfdcf50fb31b9c1dbb42d8ab498cc2a320476ad",
   "source": "2282caaa92d02ed857890f24096bce8de73641e64acc82a86dc16ccd2a897e5c",
-  "object": "2001bdb4076e98e0e74307b70c6cf96eac2e009f8b31b0944e33390eece8cfec",
+  "object": "2fbe6ec0f3e5e5c7895cd44d8632b27c12704b3a45827aaf43e6b8f8170be507",
   "results": {
     "geometry": {
       "commands": [
