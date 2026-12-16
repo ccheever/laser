@@ -3616,3 +3616,21 @@ short directory, and a preflight near u32::MAX using lengths only.
 The final sweep rejected 39 of 40 faults. The remaining lookup
 comparison at the directory end rejects every nonempty range
 under either spelling.
+
+## Track retargets across a tick word boundary
+
+The Rust driver takes all five curves from track_phase.rs and calls
+TrackValue::is_finite, Track::retarget and Track::at_fraction. It
+splices tracks before, at and inside their interval and at the end,
+crossing tick 2^32. It records both ends, retained curve, start and
+duration and a full precision sample. The 107 cases include negative
+zero, nested byte arrays, empty arrays and two poses with a negative
+quaternion dot product. Each of the last pose's ten fields receives
+a nonfinite target in turn. Two caught panics check the priority of
+zero duration, including when a target is NaN.
+
+All 2,409 Rust observations and three controls matched on native
+and Wasm. Lean approved 159 of 246 sites per target. The two
+bypasses failed. A phase overflow and a rounding check at tick 256
+distinguished the remaining two faults. The second sweep rejected
+all 40.

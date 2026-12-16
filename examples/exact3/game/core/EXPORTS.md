@@ -1423,3 +1423,21 @@ A rejected identity stops before load. Equal identities pass this
 gate even when registration will later reject a bad hook. Use
 gc_identity_read for an exact 16-byte identity and gc_identity_write
 for a destination of at least 16 bytes.
+
+## Track values
+
+Import shared/track.lsrk and the track_ops sibling generated from
+Looks with sampling and lerp. Keep a GcTrackSpec and two equal
+disjoint slices for each track. For kinds 0 to 5 the elements are
+f32, u8, Quat, Pose, Vec2 and Vec3. Flatten array lengths into count.
+Use byte storage only for kind 1 and empty slices for unused storage.
+Pose uses translation xyz, rotation xyzw and scale xyz. Call
+gc_track_storage before interpreting a loan from a declaration.
+
+gc_track_finite checks the whole target. gc_track_sample_into takes
+a copy of the value, a borrowed goal, a tick and a phase in [0,1).
+Use precise for at_fraction. gc_track_splice edits the owner's
+descriptor and both loans in place, with a separate borrowed target.
+Pass phase bits and a positive duration. Status 1 means zero duration,
+2 a nonfinite target, 9 an invalid shape, curve or phase. On refusal
+the old track remains readable. On success retain the original curve.

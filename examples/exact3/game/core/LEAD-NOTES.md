@@ -3856,3 +3856,14 @@ continuations. Only a valid provider supplies a continuation target.
 Preserve the two independent checks for accepting the identity and
 validating the registration. Keep the complete inspection before
 adoption, followed by canonical description and report checks.
+
+## TrackValue and typed retarget
+
+### Looks and Motion
+
+Use shared/track.lsrk for the built-in TrackValue implementations
+and nested arrays. oracle/base/track_provider.py projects Looks'
+scalar predicate, sampling request, checks and dispatch into
+track_ops. Preserve the layout in EXPORTS.md. Pass the declaration's
+count independently of the borrowed capacity. User implementations
+of TrackValue and Lerp still need named operations of their own.
