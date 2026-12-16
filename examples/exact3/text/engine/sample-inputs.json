@@ -88,6 +88,30 @@
       },
       "sample": "cf389e6cf2b06cdbfd83f77ca168ee1d7d1ffd44efa86a650b34ffa5843fd6ec",
       "faults": 40
+    },
+    "shared/text_pass": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "Darwin/arm64",
+        "vendor": "2923af99a34c9fafd34bc13c1b208584b7814bd4ec3c03cfc2f081120714e024",
+        "verifier": "758463e3eab33304d8725cafbf1d5edd93cf7828691a0f8b8ba5d3b9004f64b2",
+        "command": "$LASER test {} --target=native64 --native-timeout-ms 3600000 --json"
+      },
+      "files": {
+        "source": "a311e214dbc2f59fac42f82e12c941bb990507355a080b1b696bbf473a4bbff6",
+        "text_pass_test.lsrk": "d3eb9c7f09e8ac4e64146576826605a88081ebe5dc1f971e0bb451c72623ea5b",
+        "text_pass.lsrk": "a311e214dbc2f59fac42f82e12c941bb990507355a080b1b696bbf473a4bbff6",
+        "prepared_refs.lsrk": "380f4a4db2678d52dba580b74cba8b397f5265a72a714147825bbde2aae67fbd",
+        "shared.lsrk": "2629930db772add5220f78b6e9ef71854e52c7aff0ce3e4db29a33b898ee92db"
+      },
+      "scripts": {
+        "oracle/mutate.py": "0fe67fcae7dce58385dc5dc83df91fafbd3e8cbf812bf7bde8a9a413f66c969b",
+        "oracle/fast_replay.py": "cf9fd6bd8b6fb3641569778ca97417cb6196c41a350e9c57de220272cd098f35",
+        "oracle/shared_mutate.py": "73212fc93b0029970ebded4e4f2880020ff94fd44756aaa722298b079e81001c"
+      },
+      "sample": "634c9fef2bc958b08f85d92107114ef958fd3d8bace14059fc27f29b98309b81",
+      "faults": 40
     }
   },
   "retained_inline": {

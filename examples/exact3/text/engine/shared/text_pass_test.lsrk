@@ -1,0 +1,85 @@
+from "shared.lsrk" import TePrepared, TeLineOffer, TeTextBlockMetrics, TeSpan
+from "prepared_refs.lsrk" import TeCoreLease, te_core_publish, te_core_drop
+from "text_pass.lsrk" import TeTextPass, te_offer_width, te_pass_open, te_pass_fit, te_pass_lines, te_pass_line, te_pass_close
+
+@export_abi
+fn test_te_text_layout_pass() -> bool:
+	var leases: Arena[TeCoreLease]=arena_new(0)
+	var rows: Arena[TeTextPass]=arena_new(0)
+	let q=TePrepared(core: 9, settings: 3, filter: 1)
+	let offer=te_offer_width(320*64)
+	if offer.width!=20480 or offer.indent!=0 or offer.filter!=0: return false
+	let fit=TeTextBlockMetrics(line_count: 2, height: 300, max_line_width: 123)
+	let span=TeSpan(start: 3, count: 2)
+	if te_pass_fit(edit rows:, index: 0, metrics: fit): return false
+	if te_pass_lines(edit rows:, index: 0, lines: span, available: 5): return false
+	if te_pass_close(edit rows:, edit leases:, index: 0)!=0: return false
+	if te_pass_line(rows:, index: 0, offset: 0)!=0xffffffff: return false
+	if te_pass_open(edit rows:, edit leases:, slot: 0, items: 0, prepared: q, offer:): return false
+	if not te_core_publish(edit rows: leases, core: 9): return false
+	if not te_pass_open(edit rows:, edit leases:, slot: 0, items: 0, prepared: q, offer:): return false
+	if rows.len!=1 or leases.len!=1 or leases.at(0).refs!=2: return false
+	let a=rows.at(0)
+	if a.phase!=1 or a.width!=20480 or a.core!=9 or a.slot!=0 or a.items!=0 or a.settings!=3 or a.filter!=1: return false
+	if te_pass_lines(edit rows:, index: 0, lines: span, available: 5): return false
+	if not te_pass_fit(edit rows:, index: 0, metrics: fit): return false
+	if te_pass_fit(edit rows:, index: 0, metrics: fit): return false
+	if rows.len!=1: return false
+	let b=rows.at(0)
+	if b.phase!=2 or b.line_count!=2 or b.height!=300 or b.max_line_width!=123: return false
+	if te_pass_line(rows:, index: 0, offset: 0)!=0xffffffff: return false
+	if te_pass_lines(edit rows:, index: 0, lines: span, available: 2): return false
+	if te_pass_lines(edit rows:, index: 0, lines: span, available: 4): return false
+	if te_pass_lines(edit rows:, index: 0, lines: TeSpan(start: 0xffffffff, count: 2), available: 0xffffffff): return false
+	if te_pass_lines(edit rows:, index: 0, lines: TeSpan(start: 0, count: 1), available: 5): return false
+	if te_core_drop(edit rows: leases, slot: 0, owner: true)!=1: return false
+	if te_pass_open(edit rows:, edit leases:, slot: 0, items: 0, prepared: q, offer:): return false
+	if not te_pass_lines(edit rows:, index: 0, lines: span, available: 5): return false
+	if te_pass_lines(edit rows:, index: 0, lines: span, available: 5): return false
+	if te_pass_line(rows:, index: 0, offset: 0)!=3 or te_pass_line(rows:, index: 0, offset: 1)!=4: return false
+	if te_pass_line(rows:, index: 0, offset: 2)!=0xffffffff or te_pass_line(rows:, index: 1, offset: 0)!=0xffffffff: return false
+	if te_pass_close(edit rows:, edit leases:, index: 0)!=2: return false
+	if te_pass_line(rows:, index: 0, offset: 1)!=0xffffffff or te_pass_fit(edit rows:, index: 0, metrics: fit): return false
+	if te_pass_close(edit rows:, edit leases:, index: 0)!=0: return false
+	return rows.len==1 and rows.at(0).phase==0 and leases.len==1 and leases.at(0).refs==0
+
+@export_abi
+fn test_te_text_pass_failure() -> bool:
+	var leases: Arena[TeCoreLease]=arena_new(0)
+	var other: Arena[TeCoreLease]=arena_new(0)
+	var unborrowed: Arena[TeCoreLease]=arena_new(0)
+	var rows: Arena[TeTextPass]=arena_new(0)
+	var tiny: Arena[TeTextPass]=arena_new(1)
+	var q=TePrepared(core: 0xffffffff, settings: 0, filter: 0)
+	var offer=TeLineOffer(width: -4, indent: -5, filter: 2)
+	if not te_core_publish(edit rows: leases, core: 0): return false
+	if te_pass_open(edit rows:, edit leases:, slot: 0, items: 1, prepared: q, offer:): return false
+	q.core=1
+	if te_pass_open(edit rows:, edit leases:, slot: 0, items: 1, prepared: q, offer:): return false
+	q.core=0
+	if te_pass_open(edit rows:, edit leases:, slot: 0, items: 0xffffffff, prepared: q, offer:): return false
+	offer.filter=3
+	if te_pass_open(edit rows:, edit leases:, slot: 0, items: 7, prepared: q, offer:): return false
+	offer.filter=2
+	if te_pass_open(edit rows: tiny, edit leases:, slot: 0, items: 7, prepared: q, offer:): return false
+	if tiny.len!=0 or rows.len!=0 or leases.len!=1 or leases.at(0).refs!=1: return false
+	if not te_pass_open(edit rows:, edit leases:, slot: 0, items: 7, prepared: q, offer:): return false
+	if not te_pass_open(edit rows:, edit leases:, slot: 0, items: 8, prepared: q, offer:): return false
+	if rows.len!=2 or leases.len!=1 or leases.at(0).refs!=3: return false
+	let a=rows.at(0)
+	if a.items!=7 or a.width!= -4 or a.indent!= -5 or a.offer_filter!=2: return false
+	if te_pass_close(edit rows:, edit leases: other, index: 0)!=0: return false
+	if not te_core_publish(edit rows: other, core: 1): return false
+	if te_pass_close(edit rows:, edit leases: other, index: 0)!=0: return false
+	// A matching core with no outstanding borrower must refuse the drop.
+	// The actual pass must still hold its live loan afterwards.
+	if not te_core_publish(edit rows: unborrowed, core: 0): return false
+	if te_pass_close(edit rows:, edit leases: unborrowed, index: 0)!=0: return false
+	if rows.len!=2 or rows.at(0).phase!=1 or unborrowed.len!=1 or unborrowed.at(0).refs!=1: return false
+	if te_pass_close(edit rows:, edit leases:, index: 0)!=1: return false
+	if te_pass_close(edit rows:, edit leases:, index: 0)!=0: return false
+	if not te_pass_fit(edit rows:, index: 1, metrics: TeTextBlockMetrics(line_count: 0, height: 0, max_line_width: 0)): return false
+	if not te_pass_lines(edit rows:, index: 1, lines: TeSpan(start: 0, count: 0), available: 0): return false
+	if te_pass_line(rows:, index: 1, offset: 0)!=0xffffffff: return false
+	if te_pass_close(edit rows:, edit leases:, index: 1)!=1: return false
+	return te_core_drop(edit rows: leases, slot: 0, owner: true)==2
