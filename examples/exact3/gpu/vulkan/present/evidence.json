@@ -113,6 +113,14 @@
       "exit": 101
     },
     {
+      "command": "GV_BYPASS=gv_surface_step $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f978c9bceb18fce1/out/gv_policy-f978c9bceb18fce1 --test-threads=1 --exact present::replacement_and_closure",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_present_left $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f978c9bceb18fce1/out/gv_policy-f978c9bceb18fce1 --test-threads=1 --exact present::budget::remaining",
+      "exit": 101
+    },
+    {
       "command": "GV_BYPASS=gv_present_step $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f978c9bceb18fce1/out/gv_policy-f978c9bceb18fce1 --test-threads=1 --exact present::frame_transitions",
       "exit": 101
     },
@@ -147,14 +155,26 @@
     {
       "command": "node ../oracle/wasm.cjs $S/policy/frame/wasm.wasm",
       "exit": 0
+    },
+    {
+      "command": "$LASER test $S/replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/policy/surface/wasm.lsrk --target=wasm32 --release --lean -o $S/policy/surface/wasm.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ../oracle/wasm.cjs $S/policy/surface/wasm.wasm",
+      "exit": 0
     }
   ],
   "policy": {
     "lean": {
-      "approved": 151,
-      "total": 199,
-      "residual": 48,
-      "sha256": "50b47ee731a84098a48c9daf0d8076e727ba55a99abbb16a513882f854e2cd14"
+      "approved": 216,
+      "total": 293,
+      "residual": 77,
+      "sha256": "6512f020eaa8ec3461df0bb336a0f6bd1e56f055999637a4699873a25e2308fb"
     },
     "native": {
       "cases": [
@@ -168,18 +188,24 @@
         "every_three_image_order_closes_each_given_fence",
         "ffi::idle_alone_cannot_release_a_chain_with_a_given_fence",
         "present::acquisition_order",
+        "present::admission_and_reads",
+        "present::budget::remaining",
         "present::frame_transitions",
         "present::platform_probes",
         "present::receipts",
+        "present::renewal_and_recovery",
+        "present::replacement_and_closure",
         "seeded_turn_the_executor_cannot_see_is_not_refused - should panic",
         "timing::tests::a_zero_actual_present_time_is_not_reported",
         "timing::tests::seeded_unbounded_timing_queue_is_refused - should panic",
         "timing::tests::seeded_zero_actual_present_time_is_a_shown_time - should panic",
         "timing::tests::the_eleventh_picture_evicts_the_oldest"
       ],
-      "comparisons": 140,
+      "comparisons": 278,
       "bypasses_refused": {
         "gv_acquire": "present::acquisition_order",
+        "gv_surface_step": "present::replacement_and_closure",
+        "gv_present_left": "present::budget::remaining",
         "gv_present_step": "present::frame_transitions",
         "gv_present_platform": "present::platform_probes",
         "gv_present_receipt": "present::receipts"
@@ -270,6 +296,52 @@
           "../mutants.tsv"
         ],
         "inputs_sha256": "98979af2eacfcf5c8e2fe813d0e0dc6d4ac2fc9562d7da73f6723bab22cc2158",
+        "seeded": 40,
+        "refused": 40,
+        "fast_refused": 40,
+        "full_runs": 0,
+        "equivalent": []
+      }
+    },
+    "surface.lsrk": {
+      "vectors": 91,
+      "tests": 10,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 10,
+      "vectors_sha256": "1aaca83884256fa48297f737d4b42cbf9bb7710d6afaf9b58d78833f5e64f88d",
+      "mutations": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "surface.lsrk": "f2dc3f5dfac515dca543359e6a487b90c31a7efaf707023ee22c6e6a72d32484",
+          "tests": "6fb93cb04e754bdf0145fd512f356444ac9f75ae88f46184471a93b2ba38c1e9",
+          "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+        },
+        "command": [
+          "kmutate",
+          "surface.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "60",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix surface.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix surface.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+          "--out",
+          "../mutants.tsv"
+        ],
+        "inputs_sha256": "4c770010f2e8593096b313c8a91ec167f0814fbc91655d912eb2393d6db81158",
         "seeded": 40,
         "refused": 40,
         "fast_refused": 40,

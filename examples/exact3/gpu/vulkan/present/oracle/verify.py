@@ -43,9 +43,11 @@ def native():
     crate = ws / "vulkan"
     src = crate / "src/present.rs"
     shutil.copyfile(g.rust/"gpu/vulkan/src/present.rs", src)
+    body=src.read_text()
+    left=body[body.index("pub(super) fn left("):body.index("/// The host call a refusal")]
     with src.open("a") as handle:
         for filename in modules:
-            handle.write("\n" + Path("oracle", Path(filename).stem+".in").read_text())
+            handle.write("\n" + Path("oracle", Path(filename).stem+".in").read_text().replace("// INSERT_LEFT",left))
     # Only the fixture changes. Supply a clock and display-timing capability
     # that the portable WSI driver normally keeps disabled.
     driver=crate/"tests/presentation/driver.rs"

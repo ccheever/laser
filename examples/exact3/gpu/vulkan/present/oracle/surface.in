@@ -1,0 +1,201 @@
+fn surface_words(d:&VulkanDevice,op:u64,size:Size)->[u64;26] {
+    let mut q=[0u64;26];
+    q[0]=op;
+    q[1]=d.loss.is_some() as u64;
+    q[2]=1;
+    q[4]=d.offscreen.contains_key(&0) as u64;
+    q[5]=size.width as u64;
+    q[6]=size.height as u64;
+    q[18]=4;
+    if let Some(s)=d.surfaces.get(&0) { snapshot(&mut q,s); }
+    q
+}
+
+fn snapshot(q:&mut [u64;26],s:&Surface) {
+    use ash::vk::Handle as _;
+    q[3]=1;
+    q[9]=s.size.width as u64;
+    q[10]=s.size.height as u64;
+    q[11]=s.status as u64;
+    let [current,retired]=s.handles();
+    q[12]=current.map_or(0,|c|c.as_raw());
+    q[13]=retired.map_or(0,|c|c.as_raw());
+    if let Some(c)=s.account() {
+        q[14]=c.last;
+        q[15]=c.pending.is_some() as u64;
+        q[16]=c.readable as u64;
+    }
+    q[17]=s.read.is_some() as u64;
+    q[22]=s.convert as u64;
+    q[23]=s.read.unwrap_or(0);
+}
+
+fn finish_words(mut q:[u64;26],d:&VulkanDevice,status:u32) {
+    let mut a=surface_words(d,q[0],SIZE);
+    if a[12]!=q[12] {q[21]=a[12];q[25]=a[16];}
+    a[1]=q[1];
+    a[5..9].copy_from_slice(&q[5..9]);
+    a[18..22].copy_from_slice(&q[18..22]);
+    a[24..].copy_from_slice(&q[24..]);
+    compare!(gv_surface_step,q,a,status);
+}
+
+#[test]
+fn admission_and_reads() {
+    let mut d=VulkanDevice::new();
+    for size in [SIZE,Size{width:0,height:2},Size{width:2,height:0}] {
+        for f in [Format::Rgba8Unorm,Format::Bgra8Unorm,Format::Rgba8UnormSrgb,Format::R32Float] {
+            let mut q=surface_words(&d,0,size);
+            q[7]=f as u64;
+            let status=match d.check_attach(SurfaceId(0),size,f) {
+                Ok(())=>0,
+                Err(e) if e.starts_with("invalid Vulkan surface extent")=>8,
+                Err(e) if e.starts_with("invalid Vulkan surface;")=>9,
+                Err(e)=>panic!("{e}"),
+            };
+            compare!(gv_surface_step,q,q,status);
+        }
+    }
+    for stage in 0..5 {
+        if stage==1 {on(&mut d,0);}
+        if stage==2 {d.surfaces.get_mut(&0).unwrap().chain.as_mut().unwrap().readable=true;}
+        if stage==3 {d.detach_surface(SurfaceId(0)).unwrap();d.offscreen.insert(0,SIZE);}
+        if stage==4 {d.loss=Some("stopped".into());}
+        let mut q=surface_words(&d,5,SIZE);
+        q[24]=u64::MAX-stage;
+        let code=match d.read_surface(SurfaceId(0),q[24]) {
+            Ok(())=>0,Err(e) if e.starts_with("no window")=>10,Err(_)=>11
+        };
+        finish_words(q,&d,code);
+        let q=surface_words(&d,0,SIZE);
+        let code=match d.check_attach(SurfaceId(0),SIZE,Format::Rgba8Unorm) {
+            Ok(())=>0,Err(e) if e=="stopped"=>5,Err(_)=>7
+        };
+        compare!(gv_surface_step,q,q,code);
+    }
+}
+
+#[test]
+fn replacement_and_closure() {
+    use ffi::Point::*;
+    for op in [2,3,6] {
+        for phase in 0..14 {
+            let mut d=VulkanDevice::new();
+            if phase!=0 {on(&mut d,0);}
+            if phase>=3 {d.show(0).unwrap();}
+            if matches!(phase,4|5|6|7) {d.resize_surface(SurfaceId(0),SIZE).unwrap();}
+            if phase==13 {d.surfaces.get_mut(&0).unwrap().status=SurfaceStatus::Lost;}
+            let size=if phase==2 {SIZE} else {RESIZED};
+            let mut q=surface_words(&d,op,size);
+            if let Some(s)=d.surfaces.get(&0) {
+                let mut touched=q;
+                touched[0]=7;
+                compare!(gv_surface_step,touched,touched,s.touched() as u32);
+            }
+            let mut fail=|point,r,stage|{
+                d.cx.ledger.borrow_mut().armed=Some((point,r));
+                q[18]=2;q[19]=wire(r);q[20]=stage;
+            };
+            match phase {
+                5=>fail(Idle,R::ERROR_OUT_OF_HOST_MEMORY,2),
+                6=>fail(WaitAcquire,R::TIMEOUT,2),
+                7=>fail(WaitPresent,R::ERROR_OUT_OF_HOST_MEMORY,2),
+                8 if op!=6=>fail(CreateChain,R::ERROR_OUT_OF_HOST_MEMORY,3),
+                9 if op!=6=>fail(Fence,R::ERROR_OUT_OF_DEVICE_MEMORY,3),
+                10 if op!=6=>fail(Capabilities,R::ERROR_SURFACE_LOST_KHR,1),
+                11 if op!=6=>{q[18]=0;q[20]=1;d.surfaces[&0].native.extent.set(Some(SIZE));}
+                12 if op!=6=>{q[18]=1;q[20]=1;d.surfaces[&0].native.turned.set(Some(vk::SurfaceTransformFlagsKHR::ROTATE_90));}
+                _=>()
+            }
+            let result=match op {
+                2=>d.resize_surface(SurfaceId(0),size),
+                3=>d.resize_window(SurfaceId(0),size),
+                _=>d.detach_surface(SurfaceId(0)),
+            };
+            let status=match result {
+                Ok(())=>0,Err(e) if e.starts_with("unknown")=>10,
+                Err(_) if phase==13=>12,Err(_)=>2,
+            };
+            finish_words(q,&d,status);
+        }
+    }
+    let mut d=VulkanDevice::new();
+    d.offscreen.insert(0,SIZE);
+    let q=surface_words(&d,6,SIZE);
+    d.detach_surface(SurfaceId(0)).unwrap();
+    finish_words(q,&d,0);
+}
+
+#[test]
+fn renewal_and_recovery() {
+    for op in [1,4] {
+        for phase in 0..7 {
+            for renewal in [false,true] {
+                let mut d=VulkanDevice::new();
+                if op==4 {
+                    on(&mut d,0);
+                    d.show(0).unwrap();
+                    if phase==6 {d.surfaces.get_mut(&0).unwrap().status=SurfaceStatus::Lost;}
+                }
+                let mut q=surface_words(&d,op,SIZE);
+                let native=if op==4 {d.surfaces[&0].native.clone()} else {d.cx.headless().unwrap()};
+                q[8]=if renewal {2}else{0};
+                let mut answer=Ok(native.clone());
+                match phase {
+                    1=>{native.extent.set(Some(RESIZED));q[18]=0;q[20]=1;}
+                    2=>{native.turned.set(Some(vk::SurfaceTransformFlagsKHR::ROTATE_90));q[18]=1;q[20]=1;}
+                    3|4=>{
+                        let r=if phase==3 {R::ERROR_SURFACE_LOST_KHR} else {R::ERROR_OUT_OF_HOST_MEMORY};
+                        d.cx.ledger.borrow_mut().armed=Some((ffi::Point::CreateChain,r));
+                        q[18]=2;q[19]=wire(r);q[20]=3;
+                    }
+                    5 if op==1=>{answer=Err(ffi::Error::Extent(SIZE));q[18]=0;q[20]=4;}
+                    _=>()
+                }
+                if op==1 {
+                    let kind=if renewal {Attachment::Renewal}else{Attachment::ExactFormat};
+                    let result=d.attach_created(SurfaceId(0),SIZE,Format::Rgba8Unorm,answer,kind);
+                    finish_words(q,&d,match result {Ok(true)=>0,Ok(false)=>1,Err(_)=>2});
+                } else {
+                    match d.surfaces[&0].recovered(&d.cx) {
+                        Err(_)=>finish_words(q,&d,2),
+                        Ok(mut next)=>{
+                            let mut a=q;
+                            a[9..18].fill(0);
+                            snapshot(&mut a,&next);
+                            q[21]=a[12];a[21]=q[21];
+                            compare!(gv_surface_step,q,a,0);
+                            next.release(Release::Evidence);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+mod budget {
+    use super::R;
+    #[derive(Clone,Copy)]
+    struct Instant(u64);
+    impl Instant {
+        fn now()->Self {Self(1_000_000_000)}
+        fn saturating_duration_since(self,now:Self)->std::time::Duration {
+            std::time::Duration::from_nanos(self.0.saturating_sub(now.0))
+        }
+    }
+    // INSERT_LEFT
+    #[test]
+    fn remaining() {
+        for until in [0,999999999,1000000000,1000000001,2000000000,u64::MAX] {
+            let q=[until,Instant::now().0,0];
+            let mut a=q;
+            let status=match left(Instant(until)) {
+                Ok(n)=>{a[2]=n;0}
+                Err(R::TIMEOUT)=>2,
+                Err(e)=>panic!("{e:?}"),
+            };
+            compare!(gv_present_left,q,a,status);
+        }
+    }
+}

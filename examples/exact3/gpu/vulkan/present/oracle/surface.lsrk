@@ -1,0 +1,9 @@
+pub fn test_gv_surface_invalid() -> bool:
+	var s: FixedArray[u64,25]=fixed_new()
+	var q: FixedArray[u64,26]=fixed_new()
+	var t: FixedArray[u64,2]=fixed_new()
+	if gv_present_left(edit q: t.as_mut_slice())!=3: return false
+	if gv_surface_step(edit q: s.as_mut_slice())!=3: return false
+	if gv_surface_step(edit q: q.as_mut_slice())!=6: return false
+	q[0]=8
+	return gv_surface_step(edit q: q.as_mut_slice())==4

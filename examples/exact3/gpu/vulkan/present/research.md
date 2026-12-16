@@ -50,3 +50,14 @@ selection, semaphore exchange, slot and chain serials, pending credits,
 skip and fault counts, and timing lookup decisions. The frame loan uses
 11 words per command. Duplicate detection is quadratic, a potential
 regression against the Rust tree. No integrated throughput claim.
+
+## Surface lifecycle
+
+Rust snapshots come from its own account and handles methods. The
+differential checks the current and retired identities after success,
+creation failure, acquisition or presentation fence timeout, unsupported
+transform, same-size window events, native loss and recovery. A driver
+answer supplies the new native identity on successful creation. Neither
+the decision to retain the old chain nor the resulting status is supplied
+to K. Time left is checked with the pinned function and a fixed monotonic
+clock. A separate check is needed for the sequence of native effects.
