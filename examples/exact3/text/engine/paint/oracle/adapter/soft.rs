@@ -7,8 +7,8 @@
                     let level=plan.level.try_into().ok();
                     let mut emit=|tag,bounds|self.pieces.leaf(*index,tag,item,level,bounds,*visual,*baseline,style);
                     match plan.discretionary{
-                        1=>{emit(leaf,[content[0];2]);emit(Some(Leaf::Hyphen),*content);}
-                        2=>{emit(Some(Leaf::Hyphen),*content);emit(leaf,[content[1];2]);}
+                        1=>{emit(leaf,[content[0];2]);emit(Some(Leaf{tag:1,index:0,detail:0}),*content);}
+                        2=>{emit(Some(Leaf{tag:1,index:0,detail:0}),*content);emit(leaf,[content[1];2]);}
                         3 if hyphen::hidden_piece(p,*cell,self.start,self.end)=>emit(None,*content),
                         _=>emit(leaf,*content)
                     }

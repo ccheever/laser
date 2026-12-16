@@ -87,7 +87,7 @@ including allocator slack, the executable and format buffer. Record
 raw nanoseconds and the median and full range of ratios. Shared-host
 noise and any observed regressions rule out adoption.
 
-## Buffer reuse experiment
+## Buffer reuse before the shared owner
 
 [observed] The first integrated profile separates packing from a
 prepacked kernel. The adapter also packed each cached slice twice,
@@ -104,7 +104,7 @@ precludes attributing either change to reuse. Increase the timed batch
 from 64 to 2048 layouts with the same checks, pair order, nine samples
 and decision rule. Keep the short series as well.
 
-[observed] The [longer rerun](bench.json) used a 24-line cached
+[observed] The [longer rerun](before-shared.json) used a 24-line cached
 paragraph and a 16-line mixed paragraph. Each layout matched in both
 builds. Ratios below are elapsed K or adapter time divided by Rust.
 Controls compare two stock runs. Ranges are paired observations.
@@ -132,9 +132,9 @@ projection next to the prepared glyphs could avoid both repacking and
 per-span allocations. Measure its retained bytes across edit epochs
 before treating that as a win.
 
-## Ownership and evidence limits
+## Ownership and evidence before the shared owner
 
-[observed] In the [group run](evidence.json) the 1,062 records cover
+[observed] In the original group run the 1,062 records cover
 ten probes. The 29 replay tests also check invalid spans, attachment
 order, coverage of cached glyphs and all 24 whitespace and break-kind
 pairs. The package tests cover the eight original paint cases. The
@@ -154,13 +154,13 @@ tests. A test of kind zero alone still let the alternative kind
 change, so the final test covers all 24 pairs. An invalid placement
 tag also needed a guard test. Of the final 60, 59 were refused.
 The only survivor compares a visual level to 256. Both forms reject
-256 because the low bit must be one. See [the equivalence](mutation-survivors.tsv).
+256 because the low bit must be one. That result applies to the original sample only.
 These bounded samples cannot establish exhaustive branch coverage.
 The instrumented adapter also refused each of 54 skipped calls and
 a zero cost substituted after a successful trim step. This demonstrates
 use of those entries, with no claim about unported Rust operations.
 
-[observed] The [joined build](joined.json) added the other groups and
+[observed] The original joined build added the other groups and
 one more dependent. Both targets passed Lean certification with zero
 counterexamples. Residual checks still execute at runtime. The lead's
 base 007 copy matched the published snapshot. For 90 floor inputs the
@@ -187,7 +187,7 @@ The pre-edit whole check reproduced 1,062 vectors, 29 replay tests
 and 3 session tests on each arm, 45 targeted failures and 54 live
 dispatches. The optional joint run finished all 99 tests but read a
 newer dispatch manifest at exit. Its event directory contained all
-54 names at the baseline commit. Rerun the joint build after editing.
+54 names at the baseline commit. The later joint run below includes both the new adapter and its manifest.
 
 A native owner can keep buffers across calls behind a generated
 Session. That narrows the earlier blocker. TeInkBank now stores glyph
@@ -241,3 +241,107 @@ publishes resolved shifts by inline ID. The portable measurement step
 no longer builds a second lookup tree. The owner compiler rejected
 fields after methods, so all arenas are declared first. Six owner tests,
 32 portable tests, eight Rust tests and 4,096 generated comparisons passed.
+
+## Shared piece keys
+
+The host leases one TePieceKey arena for indices and a separate one on
+demand for each member with descendants. Dense handles travel in TeLeaf.
+The former local search trees and host Leaf enum are gone. The line
+retains one TePlacedAtomic list until publication. Signed-zero merges
+follow the host choice and the last one-based visual position can finish
+without narrowing 2^32. All eight Rust paint tests, 32 fixed tests and
+4,096 randomized interval, split and leaf comparisons passed.
+
+## End publication with the shared trim
+
+The private walk is unchanged. The adapter supplies the final cursor
+fields to the native owner and uses the fit, places and hyphen from
+te_paint_take. It lends only the row requested by te_end_read. This
+avoids a full window copy before the first bounded poll. A focused
+4,096-case run compared individual charged reads, restoration, places,
+hyphen, space and the skipped position with the stock walk. The
+original 10-fault record for ends.lsrk is retained under its original
+compiler and joined-input digest, as is the independent session sample.
+
+## Shared owner verification
+
+[observed] The [new run](evidence.json) keeps 1,062 stock vectors
+from ten probes. Each native arm and Wasm ran 33 replay cases, three
+session cases and 13 more checks of owner methods, guards and signed
+zero. The last test takes all four input signs from an optimized Rust
+probe on this host. The two targets agree with the host configuration.
+There is no measurement on an x86 machine. Five seeded streams compare
+a million inputs apiece with stock functions. The streams exercise
+metrics and emission, logical pen and clusters, group measurements,
+piece boundaries and end walks. They draw from prepared inputs, ranges
+and numeric edge cases. A pair of NaNs agrees in the generated numeric
+comparisons. Raw glyph words and signed zeros keep their bits.
+
+[observed] A mutation of leading_count first passed all 32 tests. The
+new width case distinguishes the skipped leading space from retained
+spaces. All 46 targeted mutations now fail. The 200 new samples cover
+40 per edited K file, with 145 refused on the initial checks. The
+guard tests refused 49 more. A malformed left clip can insert a run
+before its lookup fails in a mutant. Using a fresh bank for the right
+clip prevents that insertion from masking the second error. The six
+[equivalent changes](mutation-survivors.tsv) are scoped to the legal
+input domain. The unchanged end and session suites retain ten refused
+faults each. These samples cannot establish exhaustive branch coverage.
+
+[observed] Each of the 81 entries has a passing witness, a rejected
+skip, a rejected post-call error and a rejected substitution of the
+untouched test result. The latter fails on the absent normal return.
+A stock test process cannot return the original implementation of a
+private K step to the adapter. A false answer substituted after the
+marker could escape that check. The end test also rejects a successful
+step with cost zero. The [joint build](joined.json) passed 99 cases
+per build and recorded all 81 calls. The native owner is built out
+of the same shared definitions that the portable join verifies.
+[Blockers](BLOCKERS.md) records the change in Lean residuals.
+
+The new evidence supports the operations listed in coverage.csv.
+R9 still lacks typed stock substitution at each split ABI. R11
+coverage is per family and cannot establish a million independent
+inputs for each entry or all provider failures. R12 checks selected
+limit transitions and refusal paths. Host indices converted from
+usize and the entire spans lent to the ABI still require a bound or
+chunking proof. The prepared byte contract alone says nothing about
+the cardinality of generated glyph rows. No partial row is promoted.
+
+## Shared owner timings and memory
+
+[observed] The [paired data](bench.json) use the same section and
+integrated workloads as the previous long run. The adapter omits
+dispatch markers while measuring. Both layout reference digests
+match the previous run. Every timed layout matched its reference.
+Ratios are elapsed time divided by the Rust time in the same pair.
+Ranges are observed minima and maxima. The last column uses the
+repeated shipping Rust measurement as numerator.
+
+| Workload | Pairs | Median | Range | Stock control range |
+|---|---:|---:|---:|---:|
+| LTR pen against equivalent packed Rust | 11 | 1.062 | 1.029–1.346 | 0.989–1.345 |
+| LTR with copy against shipping loop | 11 | 1.796 | 1.767–2.697 | 0.989–1.345 |
+| RTL pen against equivalent packed Rust | 11 | 1.000 | 0.997–1.004 | 0.996–1.005 |
+| RTL with copy against shipping loop | 11 | 1.644 | 1.637–1.651 | 0.996–1.005 |
+| Cached layout | 9 | 3.073 | 2.514–4.342 | 0.767–1.040 |
+| Mixed layout | 9 | 1.625 | 1.382–1.806 | 0.897–1.111 |
+
+The LTR and RTL sections each hold 81,920 bytes of stock glyphs and
+32,768 bytes of projection. Cached median peak RSS was 3,129,344
+bytes for stock and 3,358,720 for the adapter, up 229,376 bytes.
+Mixed median peak RSS was 3,407,872 bytes in each build. Peak RSS
+includes the entire process and cannot identify individual allocations.
+The cached control has a substantial order effect. Even the fastest
+paired adapted layout took longer on each workload. RTL on prepacked
+data alone is a noisy tie. Keep shipping Rust.
+
+A separate integrated profile should measure repeated owner crossings
+and the number of bytes copied per prepared window. The host currently
+projects a cell into a session and reads back its row to lend a slice
+to the portable function. A shared prepared view with range loans would
+remove that round trip. Compare retained memory, cancellation on every
+poll boundary and both full layouts when those loans become available.
+The published owner and typed rows are sufficient to test that design
+without a change to K syntax. The missing payload APIs remain with the
+lead and the layout owner. No language change is proposed in this run.

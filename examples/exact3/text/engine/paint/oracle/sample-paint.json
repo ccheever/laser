@@ -1,0 +1,391 @@
+{
+  "inputs": {
+    "command": [
+      "kmutate",
+      "paint.lsrk",
+      "--root",
+      ".",
+      "--fast",
+      "python3 mutant.py fast",
+      "--run",
+      "python3 mutant.py test",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1"
+    ],
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "filename": "55b5839d6e0def6b8da79b5ebb50da6a4174c032deb1ca345f3e53fabf76db04",
+      "mutant.py": "1010e02556115ed33e2297cbf2b79c122cf75e71c9d8132516d936485c4a0066",
+      "paint.lsrk": "e1be15e1e38507e566a39eac2487c3e9b10b28a800d9303ce974896c00bba8a9",
+      "prefix": "1ecd983bbd271cc467ed1802c4f2d84eab5293d422e0179de1a1b6515e224736",
+      "suffix": "9b0e7003eaa449e716fff7d27e5ae92233cd3dfeeaca3004da39abaa9d152ccd",
+      "wasm.mjs": "91ad68ebede44878e64bdcc94d8448b11a0e69f64ddc2a2ceb5a120a7bf7520b"
+    }
+  },
+  "rows": [
+    {
+      "became": "(removed)",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "20",
+      "result": "refused",
+      "seconds": "3",
+      "was": "not"
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "22",
+      "result": "refused",
+      "seconds": "2",
+      "was": "=="
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "61",
+      "result": "refused",
+      "seconds": "2",
+      "was": "spare< -0.015625"
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "69",
+      "result": "refused",
+      "seconds": "2",
+      "was": "base==1"
+    },
+    {
+      "became": "false",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "88",
+      "result": "SURVIVED",
+      "seconds": "6",
+      "was": "(cell<leading)!=(next<leading)"
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "126",
+      "result": "refused",
+      "seconds": "2",
+      "was": "=="
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "128",
+      "result": "refused",
+      "seconds": "2",
+      "was": "reply==3"
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "155",
+      "result": "refused",
+      "seconds": "3",
+      "was": "=="
+    },
+    {
+      "became": "false",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "160",
+      "result": "refused",
+      "seconds": "2",
+      "was": "reply==0"
+    },
+    {
+      "became": "false",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "168",
+      "result": "refused",
+      "seconds": "3",
+      "was": "phase==16"
+    },
+    {
+      "became": "and",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "178",
+      "result": "SURVIVED",
+      "seconds": "5",
+      "was": "or"
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "193",
+      "result": "SURVIVED",
+      "seconds": "7",
+      "was": "=="
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "209",
+      "result": "SURVIVED",
+      "seconds": "7",
+      "was": "a>=b"
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "216",
+      "result": "refused",
+      "seconds": "3",
+      "was": "=="
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "216",
+      "result": "refused",
+      "seconds": "3",
+      "was": "stop==row.index+1 and (tag==4 or tag==5)"
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "217",
+      "result": "SURVIVED",
+      "seconds": "6",
+      "was": "lo<hyphen and hyphen<hi"
+    },
+    {
+      "became": "or",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "236",
+      "result": "refused",
+      "seconds": "3",
+      "was": "and"
+    },
+    {
+      "became": "and",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "237",
+      "result": "refused",
+      "seconds": "2",
+      "was": "or"
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "274",
+      "result": "refused",
+      "seconds": "2",
+      "was": "=="
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "280",
+      "result": "refused",
+      "seconds": "3",
+      "was": "=="
+    },
+    {
+      "became": "or",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "286",
+      "result": "SURVIVED",
+      "seconds": "6",
+      "was": "and"
+    },
+    {
+      "became": ">",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "286",
+      "result": "refused",
+      "seconds": "3",
+      "was": ">="
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "296",
+      "result": "refused",
+      "seconds": "3",
+      "was": "(kind==0 or kind==2) and cp==32 and te_phase_two(mode)==0"
+    },
+    {
+      "became": "or",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "317",
+      "result": "refused",
+      "seconds": "3",
+      "was": "and"
+    },
+    {
+      "became": "or",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "318",
+      "result": "refused",
+      "seconds": "3",
+      "was": "and"
+    },
+    {
+      "became": "false",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "380",
+      "result": "SURVIVED",
+      "seconds": "7",
+      "was": "range"
+    },
+    {
+      "became": "<=",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "403",
+      "result": "SURVIVED",
+      "seconds": "7",
+      "was": "<"
+    },
+    {
+      "became": "or",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "405",
+      "result": "refused",
+      "seconds": "2",
+      "was": "and"
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "409",
+      "result": "refused",
+      "seconds": "2",
+      "was": "=="
+    },
+    {
+      "became": "false",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "411",
+      "result": "SURVIVED",
+      "seconds": "6",
+      "was": "tag==7 or tag==8"
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "412",
+      "result": "refused",
+      "seconds": "3",
+      "was": "=="
+    },
+    {
+      "became": "true",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "435",
+      "result": "refused",
+      "seconds": "2",
+      "was": "kind==0"
+    },
+    {
+      "became": "or",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "440",
+      "result": "SURVIVED",
+      "seconds": "6",
+      "was": "and"
+    },
+    {
+      "became": "false",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "445",
+      "result": "SURVIVED",
+      "seconds": "7",
+      "was": "true"
+    },
+    {
+      "became": "<",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "445",
+      "result": "SURVIVED",
+      "seconds": "6",
+      "was": "<="
+    },
+    {
+      "became": "or",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "450",
+      "result": "refused",
+      "seconds": "3",
+      "was": "and"
+    },
+    {
+      "became": "<=",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "454",
+      "result": "SURVIVED",
+      "seconds": "7",
+      "was": "<"
+    },
+    {
+      "became": "==",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "460",
+      "result": "refused",
+      "seconds": "3",
+      "was": "!="
+    },
+    {
+      "became": "!=",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "461",
+      "result": "refused",
+      "seconds": "2",
+      "was": "=="
+    },
+    {
+      "became": "<",
+      "class": "1",
+      "file": "paint/paint.lsrk",
+      "line": "471",
+      "result": "refused",
+      "seconds": "2",
+      "was": "<="
+    }
+  ]
+}

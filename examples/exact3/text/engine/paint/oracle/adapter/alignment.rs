@@ -84,9 +84,13 @@ impl Alignment {
     pub fn new(p: PreparedRef<'_>, cells: Range<usize>) -> Self {
         let mut groups = vec![engine_k::TePaintGroup::default()];
         let root = input(p, p.strut, 0, VerticalAlign::Baseline, cells.end);
-        let state =
-            engine_k::te_alignment_open(&mut groups, &root, cells.start as u32, cells.end as u32)
-                .unwrap();
+        let state = engine_k::te_alignment_open(
+            &mut groups,
+            &root,
+            paint_index(cells.start),
+            paint_index(cells.end),
+        )
+        .unwrap();
         let mut map = te_ink::host::Session::new(1).unwrap();
         map.create(0).unwrap();
         assert!(map.group(0, 0, u32::MAX, 0, 0, 0, 0).unwrap());
@@ -103,7 +107,7 @@ impl Alignment {
     pub fn step(&mut self, p: PreparedRef<'_>, start: usize, slots: &mut [Slot]) -> bool {
         #[cfg(test)]
         if let Phase::Resolve(i) = self.phase {
-            self.state.target = i as u32;
+            self.state.target = paint_index(i);
         }
         let s = &mut self.state;
         let cell = s.cell as usize;
@@ -121,7 +125,7 @@ impl Alignment {
         }
         match q.tag {
             1 => {
-                context = p.itemization.context(cell).map_or(u32::MAX, |i| i as u32);
+                context = paint_optional(p.itemization.context(cell));
                 let slot = &slots[cell - start];
                 measured = slot.measured;
                 if measured {
@@ -129,9 +133,7 @@ impl Alignment {
                 }
             }
             2 => {
-                parent = p.itemization.boxes[q.index as usize]
-                    .parent
-                    .map_or(u32::MAX, |i| i as u32);
+                parent = paint_optional(p.itemization.boxes[q.index as usize].parent);
             }
             3 => {
                 let i = q.index as usize;
@@ -145,8 +147,8 @@ impl Alignment {
                         q.index,
                         s.active,
                         data.metrics.align,
-                        b.cells.start as u32,
-                        b.cells.end as u32
+                        paint_index(b.cells.start),
+                        paint_index(b.cells.end)
                     )
                     .unwrap());
             }
@@ -197,7 +199,7 @@ impl Alignment {
         engine_k::te_alignment_offset(&self.groups, at).unwrap()
     }
     pub fn box_offset(&mut self, inline: usize) -> f64 {
-        let v = f64::from_bits(self.map.offset(0, inline as u32).unwrap());
+        let v = f64::from_bits(self.map.offset(0, paint_index(inline)).unwrap());
         assert!(!v.is_nan());
         v
     }

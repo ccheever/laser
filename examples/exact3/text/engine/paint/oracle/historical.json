@@ -1,0 +1,22 @@
+{
+  "end_checks": "ce3c51494e5e4888d4d46ddafac277374a1ec20e7e40d59fd37b98ae2b436c78",
+  "flow/whitespace.lsrk": "de1b16e2a37c32c26829126dab5416e086bf7cf32bf450e4c865f6ca78179a10",
+  "paint/ends.lsrk": "dae3c07df44697f50f2fb19fa571173b152928e339f8cc48315df4c944da2361",
+  "paint/mutation-cache.json": "38d2349a83af65f07da905d046f1d432ce776f78b2cfd8b1dbefc167a8667215",
+  "paint/oracle/ends.rs": "417897a60c401eca813bbe7ce1a9e046a22fe40df06f1318419f25d9907ccf4c",
+  "paint/oracle/session_sample.py": "9fdc82077e4c132ff25c152df23e87b206a1d89f8d556e506b24ed17c2b99799",
+  "paint/oracle/session_test.lsrk": "6471d9770e009cf6bca898db19d3fd7c92cf6c69f500cd5d6a004dd60e9ff1f6",
+  "paint/oracle/vectors/ends.bin": "c8615d7b9a17a9ba1a1a91c9fa843e3d7518f1aa92f39804a951a42201f65c3c",
+  "paint/session-sample.json": "041587846066b450941b8901ab44007dd78732d754f24fb582612e593e9bb4f1",
+  "paint/session.lsrk": "5294390ab15af8ea034f48ff25e06c81c5bf44dacbafb8542c186f8bb0f640c8",
+  "shared.lsrk": "2629930db772add5220f78b6e9ef71854e52c7aff0ce3e4db29a33b898ee92db",
+  "shared/flow.lsrk": "b530b599d97fda84b60b642b6bfa74f7f47d5a7c7cfb82d736b68680b33689db",
+  "shared/paint_state.lsrk": "5a7e938d229719a8000d573c0dddaa0c044dc6fb5ead646ae4d1179928bc5be9",
+  "shared/placements.lsrk": "9ded48a3d28d1c54636ec67398e28f43d39b28f20c5a20557987e688e2e3df28",
+  "shared/prepared_refs.lsrk": "380f4a4db2678d52dba580b74cba8b397f5265a72a714147825bbde2aae67fbd",
+  "shared/shape_wait.lsrk": "3dcfb3847c1c192bc0bc850b6b41c4e6a79bc628c7da876dcb1b1a7cc79eded0",
+  "vendor/base/007/libm/integral.lsrk": "7ccb5fd3de2311315ced634a72fb13065927b571d2387c868ba661c5d41a8caa",
+  "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+  "vendor/layout/unit/lib.lsrk": "68d98e0a9bab98052803e04922d5bb11021be4805b195d911427e5c61c193622",
+  "vendor/layout/unit/types.lsrk": "7d718cd2b83f8ec769f54c129464bec88d5297622aaff6eea4ac58c9510ff07d"
+}

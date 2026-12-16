@@ -55,6 +55,17 @@ def check(run, commands, staged, flags):
     }
 """
         post="""
+    // Run the untouched witness instead of completing this dispatch.
+    // The original method has no per-step ABI, so substitute at the test
+    // result boundary. Require the normal return record independently.
+    if inject && std::env::var("TE_STOCK").as_deref()==Ok("NAME") {
+        eprintln!("TE_STOCK NAME");
+        let result=std::process::Command::new(std::env::var_os("STOCK_EXE").unwrap())
+            .current_dir(std::env::var_os("STOCK_ROOT").unwrap())
+            .arg("--exact").arg(std::env::var("STOCK_CASE").unwrap())
+            .status().unwrap();
+        std::process::exit(result.code().unwrap_or(1));
+    }
     if inject && std::env::var("TE_POST").as_deref()==Ok("NAME") {
         eprintln!("TE_POST NAME");
         return Err(ERROR);
@@ -64,6 +75,9 @@ def check(run, commands, staged, flags):
         code=code[:pos]+hook(pre)+code[pos:after]+hook(post)+code[after:]
         if owner: ink=code
         else: binding=code
+    (target/"called").mkdir(exist_ok=True)
+    binding=binding.replace('"/called/','"/end_faults/called/')
+    ink=ink.replace('"/called/','"/end_faults/called/')
     (target/"te_ink.rs").write_text(ink)
     run("rustc","--crate-type=rlib","--crate-name","te_ink","--edition=2021","-O",
         "-L","native=.","-l","static=te_ink","end_faults/te_ink.rs","-o","end_faults/libte_ink.rlib")
@@ -91,6 +105,16 @@ def check(run, commands, staged, flags):
     env["RUST_TEST_THREADS"]="1"
     logs=run("cargo","test","--offline","--locked","-p","exact-text","--no-run",
              "--target-dir",target/"build","--message-format=json",cwd=staged,env=env)
+    stock=scratch/"stock"
+    controls=run("cargo","test","--offline","--locked","-p","exact-text","--no-run",
+                 "--message-format=json",cwd=stock)
+    binaries={}
+    for line in controls.splitlines():
+        if not line.startswith("{"): continue
+        item=json.loads(line)
+        if item.get("executable") and item.get("profile",{}).get("test"):
+            binaries[item["target"]["name"]]=item["executable"]
+    matched={}
     root=staged/"text/engine"
     found={}
     for line in logs.splitlines():
@@ -98,6 +122,7 @@ def check(run, commands, staged, flags):
         item=json.loads(line)
         if not item.get("executable") or not item.get("profile",{}).get("test"): continue
         exe=Path(item["executable"])
+        matched[exe]=binaries[item["target"]["name"]]
         out=run(exe,cwd=root,env=dict(env,TE_OBSERVE="1"))
         commands[-1]=commands[-1].replace("&& ","&& TE_OBSERVE=1 RUST_TEST_THREADS=1 ")
         assert "test result: ok." in out
@@ -123,4 +148,24 @@ def check(run, commands, staged, flags):
         commands[-1]=commands[-1].replace("&& ",f"&& TE_POST={entry} RUST_TEST_THREADS=1 ")
         assert out.returncode and "TE_POST "+entry in out.stdout and "test result: FAILED" in out.stdout,(entry,witness,out.stdout[-800:])
         post[entry]=witness
-    return dict(test=name,results=result,dispatch_refused=refused,post_call_refused=post)
+    from runtime_calls import verify
+    replaced={}
+    for entry,(exe,witness) in sorted(found.items()):
+        marker=target/"called"/entry
+        assert marker.exists(),entry
+        marker.unlink()
+        try:
+            out=run(exe,"--exact",witness,"--nocapture",cwd=root,
+                    env=dict(env,TE_STOCK=entry,STOCK_CASE=witness,STOCK_EXE=matched[exe],
+                             STOCK_ROOT=str(stock/"text/engine")))
+            commands[-1]=commands[-1].replace("&& ",f"&& TE_STOCK={entry} STOCK_CASE={witness} STOCK_EXE={matched[exe]} STOCK_ROOT=$TMPDIR/stock/text/engine ").replace(str(scratch),"$TMPDIR")
+            assert "TE_STOCK "+entry in out and "test result: ok. 1 passed" in out,(entry,out[-500:])
+            try:
+                verify({entry},{path.name for path in marker.parent.iterdir()})
+            except RuntimeError:
+                replaced[entry]=witness
+        finally:
+            marker.unlink(missing_ok=True)
+    assert set(replaced)==set(names)
+    return dict(test=name,results=result,dispatch_refused=refused,post_call_refused=post,
+                stock_test_result_refused=replaced)

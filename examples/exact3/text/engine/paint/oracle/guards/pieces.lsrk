@@ -1,0 +1,33 @@
+@export_abi
+fn test_te_piece_guards() -> bool:
+	facets no_gc, fuel
+	var members: FixedArray[TePaintPiece,1]=fixed_new()
+	var parts: FixedArray[TePaintFragment,1]=fixed_new()
+	var runs: FixedArray[TePaintRun,2]=fixed_new()
+	var edges: FixedArray[f64,2]=fixed_new()
+	var atoms: FixedArray[TePlacedAtomic,1]=fixed_new()
+	var dst: FixedArray[TePlacedInline,1]=fixed_new()
+	let edge=TeInlineEdge(decoration: 64, margin: 0)
+	var info=TePaintBox(id: 1, node: 1, generation: 0, style: 0, start: 1, end: 1, flags: 8, left: edge, right: edge)
+	var state=TePaintPieces(count: 0, fragments: 0, runs: 0, piece: 0, cursor: 0)
+	if te_piece_observe(index: 1, edit state:, edit members: members.as_mut_slice(), info:, cell: 1, start: 1, end: 3, cp: 32, content: false, collapsed: false): return false
+	if te_piece_observe(index: 0, edit state:, edit members: members.as_mut_slice(), info:, cell: 0, start: 1, end: 3, cp: 32, content: false, collapsed: false): return false
+	if te_piece_observe(index: 0, edit state:, edit members: members.as_mut_slice(), info:, cell: 3, start: 1, end: 3, cp: 32, content: false, collapsed: false): return false
+	if not te_piece_observe(index: 0, edit state:, edit members: members.as_mut_slice(), info:, cell: 1, start: 1, end: 3, cp: 32, content: false, collapsed: false): return false
+	if te_piece_attachment(members: members.as_slice(), i: 1, edit edges: edges.as_mut_slice()): return false
+	if not te_piece_attachment(members: members.as_slice(), i: 0, edit edges: edges.as_mut_slice()): return false
+	if edges[0]!=0.0 or edges[1]!=0.0: return false
+	if te_pieces_step(edit state:, members: members.as_slice(), parts: parts.as_slice(), edit runs: runs.as_mut_slice(), atoms: atoms.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	var p=members[0]
+	if not te_piece_interval(edit p:, cell: 2, baseline: 73, edit interval: edges.as_mut_slice()): return false
+	if p.baseline!=0: return false
+	state.fragments=1
+	if te_piece_split(edit state:, edit p:, edit parts: parts.as_mut_slice(), cell: 1, visual: 1, before: false, after: false, l: 1.0, r: 2.0): return false
+	let leaf=TeLeaf(tag: 0, index: 0, detail: 0)
+	for i in 0..<2:
+		if not te_piece_leaf(arm: false, edit state:, edit p:, edit runs: runs.as_mut_slice(), leaf:, item: 0, level: 0, l: 1.0, r: 2.0, visual: 1+i*2, baseline: 0, style: 0): return false
+	if state.runs!=2 or te_paint_total(-2.0)>=te_paint_total(-1.0): return false
+	state.count=0
+	info.end=3
+	if not te_piece_observe(index: 0, edit state:, edit members: members.as_mut_slice(), info:, cell: 1, start: 1, end: 3, cp: 32, content: false, collapsed: false): return false
+	return members[0].present==0

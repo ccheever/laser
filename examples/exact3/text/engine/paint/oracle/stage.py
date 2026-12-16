@@ -1,7 +1,7 @@
 from pathlib import Path
 import struct
 folder=Path(__file__).parent
-support=["vendor/base/007/text.lsrk","flow/whitespace.lsrk","vendor/base/007/libm/integral.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk","shared.lsrk","shared/flow.lsrk"]
+support=["vendor/base/007/text.lsrk","flow/whitespace.lsrk","vendor/base/007/libm/integral.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk","shared.lsrk","shared/flow.lsrk","shared/piece_map.lsrk"]
 probes={"trace":"lines/paint.rs","cached":"lines/paint/fast.rs","rectangles":"lines/pieces.rs","groups_walk":"lines/paint/alignment.rs","visual":"lines/paint.rs","metrics":"lines/paint.rs","align":"lines/paint/alignment.rs","glyphs":"lines/paint/fast.rs","pieces":"lines/pieces.rs","ends":"lines/paint/ends.rs"}
 release_cases=True
 bypassed=[
@@ -72,7 +72,7 @@ impl Cell {
             ).unwrap()),"""))
     pieces=base/"pieces.rs"
     raw=pieces.read_text()
-    pieces.write_text(raw[:raw.index("#[derive(Clone, Copy)]")]+(adapter/"pieces.rs").read_text())
+    pieces.write_text(raw[:raw.index("/// What one rectangle")]+(adapter/"pieces.rs").read_text())
     alignment=base/"paint/alignment.rs"
     raw=alignment.read_text()
     alignment.write_text(raw[:raw.index("#[derive(Clone, Copy, Default)]")]+(adapter/"alignment.rs").read_text()+
@@ -83,15 +83,15 @@ impl Cell {
     Extent{above:out[0],below:out[1]}
 }
 """)
-    edit("paint","        (self.first..self.fit_end).contains(&i)", "    }\n\n    fn justification_end", """        engine_k::te_expand_space(self.first as u32,self.fit_end as u32,self.skipped_space as u32,i as u32,p.flow.cells.get(i).map_or(0,|c|c.ch()as u32)).unwrap()
+    edit("paint","        (self.first..self.fit_end).contains(&i)", "    }\n\n    fn justification_end", """        engine_k::te_expand_space(paint_index(self.first),paint_index(self.fit_end),paint_index(self.skipped_space),paint_index(i),p.flow.cells.get(i).map_or(0,|c|c.ch()as u32)).unwrap()
 ""","fn justifiable_space")
     edit("paint/fast","pub(in crate::lines) enum CachedRunSlices", "#[cfg(test)]\nmod tests", (adapter/"fast.rs").read_text())
     edit("paint","        self.content_fits = fits", "        self.phase = Phase::Visual(", (adapter/"visual.rs").read_text())
     edit("paint","        match self.order.get(self.visual_cursor)", "    }\n\n    fn finish(", """        let next=self.order.get(self.visual_cursor);
-        let i=engine_k::te_paint_snap(cell as u32,self.leading_end as u32,next.copied().unwrap_or_default() as u32,next.is_some()).unwrap();
+        let i=engine_k::te_paint_snap(paint_index(cell),self.width.leading_end,paint_index(next.copied().unwrap_or_default()),next.is_some()).unwrap();
         i.checked_sub(1).map(|j|edges[j as usize])
 """)
-    edit("paint","    let cell = flow.cells[i];", "/// The shaping run", """    engine_k::te_paint_range(flow.cells[i].end_slot(i as u32),!flow.source(i).is_empty(),
+    edit("paint","    let cell = flow.cells[i];", "/// The shaping run", """    engine_k::te_paint_range(flow.cells[i].end_slot(paint_index(i)),!flow.source(i).is_empty(),
         settings.applies(PlaceRule::NewlineRange), settings.applies(PlaceRule::TabRange),
         settings.applies(PlaceRule::DirectionalMark)).unwrap()
 }

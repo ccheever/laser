@@ -1,0 +1,32 @@
+@export_abi
+fn test_te_cached_guards() -> bool:
+	var cells: FixedArray[TePaintCell,3]=fixed_new()
+	for i in 0..<3:
+		cells[i]=TePaintCell(byte: i, packed: 0x61, source_start: i, source_end: i+1, level: 0)
+	if te_check_simple_ltr(cells: cells.as_slice(), first: 0, fit: 3, base: 1, mode: 0, terminal: true, newline: false): return false
+	var c=cells[2]
+	c.packed=0xad
+	cells[2]=c
+	if te_check_simple_ltr(cells: cells.as_slice(), first: 0, fit: 3, base: 0, mode: 0, terminal: false, newline: false): return false
+	c.packed=0x07000000
+	cells[2]=c
+	if te_check_simple_ltr(cells: cells.as_slice(), first: 0, fit: 2, base: 0, mode: 0, terminal: true, newline: false): return false
+	let seg=te_simple_segment(lo: 1, hi: 2, covered: 1, first: 0, last: 2, base: 0, level: 0, previous: 0, head: 0, tail: 0, following: 0, joining: false)
+	if seg.valid!=1 or seg.start!=1 or seg.edges!=0: return false
+	var spans: FixedArray[TePaintSpan,1]=fixed_new()
+	var cache=TePaintCache(head: spans[0], covered: 0, last: 2, count: 0, ascent: 1.0, descent: 1.0, glyphs: 0, pen: 0.0)
+	let first=TePaintSegment(start: 0, end: 1, edges: 0, valid: 1)
+	if not te_simple_accept(arm: false, edit cache:, edit spans: spans.as_mut_slice(), run: 4, first: 0, end: 1, seg: first, above: 1.0, below: 1.0): return false
+	if not te_simple_accept(arm: false, edit cache:, edit spans: spans.as_mut_slice(), run: 5, first: 0, end: 1, seg:, above: 1.0, below: 1.0): return false
+	if cache.head.run!=4 or spans[0].run!=5 or te_simple_order(i: 0, n: 2, base: 1)!=1: return false
+	var q=TePaintSearch(lo: 1, hi: 3, at: 0)
+	if te_paint_probe(edit q:, end: 4, byte: 0) or te_cluster_probe(edit q:, key: 4, byte: 0, descending: false): return false
+	q.at=3
+	if te_paint_probe(edit q:, end: 4, byte: 0) or te_cluster_probe(edit q:, key: 4, byte: 0, descending: false): return false
+	var pairs: FixedArray[TePaintPair,2]=fixed_new()
+	pairs[1]=TePaintPair(cluster: 2, advance: 0)
+	var dst: FixedArray[TePaintGlyph,2]=fixed_new()
+	var pen=TePaintPen(cell: 0, x: 0.0)
+	let span=TePaintSpan(run: 0, first: 0, end: 2, lo: 0, hi: 3)
+	if not te_simple_emit(edit pen:, cells: cells.as_slice(), data: pairs.as_slice(), span:, rtl: false, edit dst: dst.as_mut_slice()): return false
+	return dst[0].source_end==2

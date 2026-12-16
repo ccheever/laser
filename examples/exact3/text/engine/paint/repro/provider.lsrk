@@ -1,0 +1,2 @@
+pub record TeProvider:
+	call: fn(u32) -> u32

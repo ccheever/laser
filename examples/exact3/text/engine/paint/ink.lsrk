@@ -49,6 +49,7 @@ owner TeInkBank:
 	output: Arena[TePlacement]=arena_new(0)
 	spans: Arena[TePlacementSpan]=arena_new(0)
 
+	keys: Arena[TePieceKey]=arena_new(0)
 	groups: Arena[TeGroupEntry]=arena_new(0)
 	boxes: Arena[TeBoxRange]=arena_new(0)
 
@@ -86,6 +87,18 @@ owner TeInkBank:
 					else: r=true
 			i+=1
 		return l and r
+
+	// One owner for member IDs and a separate owner per descendant set.
+	// Mode 0 reads, 1 interns, 2 reports insertion or duplication.
+	fn key(child, part, mode: u32) -> u32:
+		if mode>2: return 0xffffffff
+		if mode!=0:
+			let code=te_piece_insert(edit rows: keys, child:, part:, value: keys.len)
+			if code==2: return 0xffffffff
+			if mode==2: return code
+		let found=te_piece_value(rows: keys, child:, part:)
+		if found<0: return 0xffffffff
+		return as_u32(found)
 
 	fn group(index, box_id, parent, align, start, end: u32) -> bool:
 		if index==0: return te_group_root(edit groups:)

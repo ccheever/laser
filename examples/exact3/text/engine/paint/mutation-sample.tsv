@@ -1,34 +1,4 @@
 file	line	class	was	became	result	seconds
-paint/pieces.lsrk	134	1	!=	==	refused	5
-paint/pieces.lsrk	146	1	left	true	refused	4
-paint/pieces.lsrk	149	1	content	false	refused	4
-paint/pieces.lsrk	196	1	p.part>state.fragments or state.fragments>parts.len or visual==0	false	refused	5
-paint/pieces.lsrk	207	1	p.part!=0	false	refused	6
-paint/pieces.lsrk	241	1	true	false	refused	4
-paint/pieces.lsrk	251	1	r>last.right	false	refused	4
-paint/pieces.lsrk	255	1	>=	>	refused	6
-paint/pieces.lsrk	314	1	cursor!=0	false	refused	5
-paint/pieces.lsrk	374	1	or	and	refused	5
-paint/alignment.lsrk	14	1	op==1	false	refused	6
-paint/alignment.lsrk	129	1	==	!=	refused	5
-paint/alignment.lsrk	131	1	==	!=	refused	6
-paint/alignment.lsrk	153	1	m.align==3 or m.align==6	true	refused	4
-paint/alignment.lsrk	153	1	==	!=	refused	5
-paint/alignment.lsrk	160	1	m.align==3	false	refused	4
-paint/alignment.lsrk	171	1	or	and	refused	6
-paint/alignment.lsrk	176	1	!=	==	refused	5
-paint/alignment.lsrk	184	1	g.data.metrics.align!=0	false	refused	5
-paint/alignment.lsrk	194	1	!=	==	refused	5
-paint/paint.lsrk	20	1	not source	true	refused	5
-paint/paint.lsrk	113	1	reply==0	true	refused	4
-paint/paint.lsrk	132	1	phase==4	false	refused	5
-paint/paint.lsrk	165	1	phase==14	false	refused	4
-paint/paint.lsrk	299	1	==	!=	refused	5
-paint/paint.lsrk	307	1	==	!=	refused	5
-paint/paint.lsrk	414	1	==	!=	refused	4
-paint/paint.lsrk	419	1	<	<=	SURVIVED	5
-paint/paint.lsrk	437	1	kind==0	true	refused	5
-paint/paint.lsrk	452	1	and	or	refused	4
 paint/ends.lsrk	8	1	and	or	refused	5
 paint/ends.lsrk	29	1	read	true	refused	4
 paint/ends.lsrk	31	1	not	(removed)	refused	4
@@ -39,13 +9,213 @@ paint/ends.lsrk	110	1	cost<0	false	refused	4
 paint/ends.lsrk	110	1	cost<0	true	refused	4
 paint/ends.lsrk	119	1	and	or	refused	5
 paint/ends.lsrk	119	1	s.phase==3 and s.space==0 and s.hyphen==0	false	refused	4
-paint/fast.lsrk	27	1	i<end and data[i*2]==key	false	refused	4
-paint/fast.lsrk	47	1	!=	==	refused	5
-paint/fast.lsrk	54	1	>=	>	refused	5
-paint/fast.lsrk	54	1	false	true	refused	7
-paint/fast.lsrk	59	1	<	<=	refused	5
-paint/fast.lsrk	64	1	i>=fit and tag!=1 and te_phase_two(mode)==1	false	refused	4
-paint/fast.lsrk	117	1	seg.valid==0 or seg.start!=cache.covered or seg.end<=seg.start or seg.end>cache.last	true	refused	7
-paint/fast.lsrk	123	1	above>cache.ascent	true	refused	5
-paint/fast.lsrk	170	1	spare< -0.015625	true	refused	4
-paint/fast.lsrk	203	1	<	<=	refused	4
+paint/paint.lsrk	20	1	not	(removed)	refused	3
+paint/paint.lsrk	22	1	==	!=	refused	2
+paint/paint.lsrk	61	1	spare< -0.015625	true	refused	2
+paint/paint.lsrk	69	1	base==1	true	refused	2
+paint/paint.lsrk	88	1	(cell<leading)!=(next<leading)	false	refused	6
+paint/paint.lsrk	126	1	==	!=	refused	2
+paint/paint.lsrk	128	1	reply==3	true	refused	2
+paint/paint.lsrk	155	1	==	!=	refused	3
+paint/paint.lsrk	160	1	reply==0	false	refused	2
+paint/paint.lsrk	168	1	phase==16	false	refused	3
+paint/paint.lsrk	178	1	or	and	refused	5
+paint/paint.lsrk	193	1	==	!=	refused	7
+paint/paint.lsrk	209	1	a>=b	true	refused	7
+paint/paint.lsrk	216	1	==	!=	refused	3
+paint/paint.lsrk	216	1	stop==row.index+1 and (tag==4 or tag==5)	true	refused	3
+paint/paint.lsrk	217	1	lo<hyphen and hyphen<hi	true	refused	6
+paint/paint.lsrk	236	1	and	or	refused	3
+paint/paint.lsrk	237	1	or	and	refused	2
+paint/paint.lsrk	274	1	==	!=	refused	2
+paint/paint.lsrk	280	1	==	!=	refused	3
+paint/paint.lsrk	286	1	and	or	refused	6
+paint/paint.lsrk	286	1	>=	>	refused	3
+paint/paint.lsrk	296	1	(kind==0 or kind==2) and cp==32 and te_phase_two(mode)==0	true	refused	3
+paint/paint.lsrk	317	1	and	or	refused	3
+paint/paint.lsrk	318	1	and	or	refused	3
+paint/paint.lsrk	380	1	range	false	refused	7
+paint/paint.lsrk	403	1	<	<=	refused	7
+paint/paint.lsrk	405	1	and	or	refused	2
+paint/paint.lsrk	409	1	==	!=	refused	2
+paint/paint.lsrk	411	1	tag==7 or tag==8	false	refused	6
+paint/paint.lsrk	412	1	==	!=	refused	3
+paint/paint.lsrk	435	1	kind==0	true	refused	2
+paint/paint.lsrk	440	1	and	or	refused	6
+paint/paint.lsrk	445	1	true	false	refused	7
+paint/paint.lsrk	445	1	<=	<	refused	6
+paint/paint.lsrk	450	1	and	or	refused	3
+paint/paint.lsrk	454	1	<	<=	refused	7
+paint/paint.lsrk	460	1	!=	==	refused	3
+paint/paint.lsrk	461	1	==	!=	refused	2
+paint/paint.lsrk	471	1	<=	<	refused	2
+paint/fast.lsrk	36	1	<	<=	refused	4
+paint/fast.lsrk	55	1	>	>=	refused	2
+paint/fast.lsrk	55	1	not sync and length>TE_PAINT_STEPS	false	refused	2
+paint/fast.lsrk	56	1	!=	==	refused	2
+paint/fast.lsrk	56	1	!=	==	refused	3
+paint/fast.lsrk	56	1	!=	==	refused	3
+paint/fast.lsrk	63	1	first>=fit or fit>cells.len or base>1	true	refused	3
+paint/fast.lsrk	63	1	>	>=	refused	2
+paint/fast.lsrk	64	1	not terminal and (cells[cells.len-1].packed&0x1fffff)==0xad	true	refused	3
+paint/fast.lsrk	64	1	false	true	refused	7
+paint/fast.lsrk	68	1	i>=first and i<fit	false	refused	6
+paint/fast.lsrk	71	1	false	true	refused	8
+paint/fast.lsrk	72	1	tag==1 and newline and c.source_start!=c.source_end	false	refused	2
+paint/fast.lsrk	73	1	i>=fit and tag!=1 and te_phase_two(mode)==1	true	refused	4
+paint/fast.lsrk	92	1	joining and start>lo and start<hi and te_paint_join(left: previous, right: first)	true	refused	7
+paint/fast.lsrk	92	1	joining and start>lo and start<hi and te_paint_join(left: previous, right: first)	false	refused	2
+paint/fast.lsrk	93	1	and	or	refused	2
+paint/fast.lsrk	94	1	hyphen	true	refused	4
+paint/fast.lsrk	102	1	a<first	true	refused	7
+paint/fast.lsrk	104	1	level!=base or a!=covered or a>=b	true	refused	3
+paint/fast.lsrk	127	1	or	and	refused	3
+paint/fast.lsrk	130	1	cache.count==0	true	refused	7
+paint/fast.lsrk	142	1	cache.covered!=cache.last	true	refused	2
+paint/fast.lsrk	150	1	typed>cap	true	refused	3
+paint/fast.lsrk	182	1	spare< -0.015625	false	refused	3
+paint/fast.lsrk	184	1	==	!=	refused	3
+paint/fast.lsrk	205	1	>	>=	refused	2
+paint/fast.lsrk	205	1	and	or	refused	3
+paint/fast.lsrk	207	1	and	or	refused	3
+paint/fast.lsrk	212	1	<	<=	refused	3
+paint/fast.lsrk	223	1	tail<limit and cells[tail].byte<data[end].cluster	false	refused	6
+paint/fast.lsrk	223	1	<	<=	refused	3
+paint/fast.lsrk	252	1	or	and	refused	7
+paint/fast.lsrk	252	1	or	and	refused	6
+paint/fast.lsrk	261	1	==	!=	refused	9
+paint/fast.lsrk	266	1	and	or	SURVIVED	7
+paint/fast.lsrk	267	1	==	!=	refused	4
+paint/fast.lsrk	274	1	or	and	refused	6
+paint/fast.lsrk	275	1	!=	==	refused	2
+paint/fast.lsrk	278	1	true	false	refused	3
+paint/alignment.lsrk	5	1	false	true	refused	2
+paint/alignment.lsrk	13	1	required>row[0]+row[1]	true	refused	3
+paint/alignment.lsrk	16	1	true	false	refused	111
+paint/alignment.lsrk	66	1	>	>=	SURVIVED	6
+paint/alignment.lsrk	73	1	or	and	refused	7
+paint/alignment.lsrk	75	1	==	!=	refused	63
+paint/alignment.lsrk	86	1	at.relative==3	false	refused	4
+paint/alignment.lsrk	92	1	m.align==1	true	refused	31
+paint/alignment.lsrk	93	1	m.align==2	true	refused	111
+paint/alignment.lsrk	94	1	==	!=	refused	3
+paint/alignment.lsrk	95	1	==	!=	refused	3
+paint/alignment.lsrk	111	1	te_extent(arm:, edit row: pair.as_mut_slice(), op:, down:)	true	refused	3
+paint/alignment.lsrk	123	1	==	!=	refused	2
+paint/alignment.lsrk	123	1	m.align==3 or m.align==6	false	refused	3
+paint/alignment.lsrk	123	1	m.align==3 or m.align==6	true	refused	3
+paint/alignment.lsrk	130	1	==	!=	refused	2
+paint/alignment.lsrk	130	1	m.align==3	true	refused	3
+paint/alignment.lsrk	144	1	==	!=	refused	3
+paint/alignment.lsrk	145	1	s.cell==s.end or (i!=0 and s.cell>=g.data.end)	true	refused	2
+paint/alignment.lsrk	145	1	==	!=	refused	3
+paint/alignment.lsrk	145	1	!=	==	refused	97
+paint/alignment.lsrk	148	1	g.side==6	false	refused	26
+paint/alignment.lsrk	164	1	!=	==	refused	3
+paint/alignment.lsrk	170	1	s.phase==1	true	refused	3
+paint/alignment.lsrk	170	1	s.phase==1	false	refused	149
+paint/alignment.lsrk	171	1	s.target==g.box_id or s.target==TE_PAINT_NONE	false	refused	2
+paint/alignment.lsrk	171	1	s.target==g.box_id or s.target==TE_PAINT_NONE	true	refused	2
+paint/alignment.lsrk	171	1	or	and	refused	5
+paint/alignment.lsrk	180	1	==	!=	refused	30
+paint/alignment.lsrk	180	1	s.count==groups.len	true	refused	149
+paint/alignment.lsrk	185	1	==	!=	refused	2
+paint/alignment.lsrk	185	1	s.phase==3	true	refused	125
+paint/alignment.lsrk	187	1	or	and	refused	5
+paint/alignment.lsrk	187	1	s.target>=s.count or s.target==0	true	refused	3
+paint/alignment.lsrk	204	1	<	<=	SURVIVED	8
+paint/alignment.lsrk	209	1	!=	==	refused	3
+paint/alignment.lsrk	209	1	==	!=	refused	3
+paint/alignment.lsrk	209	1	s.phase==1 and s.target!=TE_PAINT_NONE and s.target!=groups[s.active].box_id	false	refused	3
+paint/alignment.lsrk	209	1	!=	==	refused	63
+paint/alignment.lsrk	217	1	and	or	refused	3
+paint/pieces.lsrk	5	1	row.len<8	false	refused	3
+paint/pieces.lsrk	12	1	true	false	refused	3
+paint/pieces.lsrk	20	1	not	(removed)	refused	3
+paint/pieces.lsrk	21	1	visual==next and not before	true	refused	2
+paint/pieces.lsrk	26	1	last	true	refused	3
+paint/pieces.lsrk	90	1	<	<=	refused	8
+paint/pieces.lsrk	90	1	or	and	refused	8
+paint/pieces.lsrk	92	1	not	(removed)	refused	3
+paint/pieces.lsrk	92	1	not	(removed)	refused	2
+paint/pieces.lsrk	93	1	false	true	refused	7
+paint/pieces.lsrk	96	1	row.info.id!=info.id	true	refused	4
+paint/pieces.lsrk	107	1	!=	==	refused	3
+paint/pieces.lsrk	108	1	and	or	refused	8
+paint/pieces.lsrk	120	1	right	false	refused	3
+paint/pieces.lsrk	132	1	or	and	refused	7
+paint/pieces.lsrk	132	1	i>=members.len or edges.len<2	true	refused	8
+paint/pieces.lsrk	154	1	not te_piece_place(edit row: a.as_mut_slice(), first: p.first==cell, last: p.last==cell)	false	refused	4
+paint/pieces.lsrk	155	1	p.first==cell	true	refused	7
+paint/pieces.lsrk	170	1	>	>=	refused	3
+paint/pieces.lsrk	172	1	(code&1)==0	false	refused	3
+paint/pieces.lsrk	172	1	(code&1)==0	true	refused	2
+paint/pieces.lsrk	173	1	>=	>	refused	8
+paint/pieces.lsrk	175	1	!=	==	refused	2
+paint/pieces.lsrk	198	1	==	!=	refused	3
+paint/pieces.lsrk	201	1	and	or	refused	8
+paint/pieces.lsrk	203	1	last.item==item and last.level==level and te_paint_same(a: last.leaf, b: leaf)	true	refused	3
+paint/pieces.lsrk	203	1	==	!=	refused	3
+paint/pieces.lsrk	203	1	==	!=	refused	3
+paint/pieces.lsrk	203	1	last.item==item and last.level==level and te_paint_same(a: last.leaf, b: leaf)	false	refused	3
+paint/pieces.lsrk	212	1	==	!=	refused	3
+paint/pieces.lsrk	228	1	(bits>>63)!=0	false	refused	7
+paint/pieces.lsrk	232	1	<	<=	SURVIVED	7
+paint/pieces.lsrk	279	1	bins[i]!=0	false	refused	4
+paint/pieces.lsrk	290	1	id==p.begin	false	refused	4
+paint/pieces.lsrk	291	1	id==p.part	false	refused	4
+paint/pieces.lsrk	321	1	or	and	refused	4
+paint/pieces.lsrk	322	1	state.piece<state.count	false	refused	3
+paint/pieces.lsrk	325	1	culled and p.first_run==0 and p.removed!=0	false	refused	7
+paint/pieces.lsrk	325	1	and	or	refused	3
+paint/pieces.lsrk	335	1	cursor==0	false	refused	3
+paint/ink.lsrk	62	1	or	and	refused	8
+paint/ink.lsrk	62	1	>	>=	refused	10
+paint/ink.lsrk	70	1	!=	==	refused	8
+paint/ink.lsrk	71	1	and	or	refused	8
+paint/ink.lsrk	80	1	tag==3 and index/64<heap.len	false	refused	2
+paint/ink.lsrk	81	1	not te_word_append(edit words:, bits: heap[index/64])	false	refused	2
+paint/ink.lsrk	81	1	not te_word_append(edit words:, bits: heap[index/64])	true	refused	3
+paint/ink.lsrk	86	1	i==0	false	refused	2
+paint/ink.lsrk	94	1	mode>2	true	refused	2
+paint/ink.lsrk	97	1	code==2	true	refused	2
+paint/ink.lsrk	100	1	found<0	true	refused	3
+paint/ink.lsrk	108	1	not	(removed)	refused	2
+paint/ink.lsrk	139	1	false	true	SURVIVED	7
+paint/ink.lsrk	143	1	not	(removed)	refused	2
+paint/ink.lsrk	151	1	trims.len!=1 or cores.len!=1 or cores.at(0).closed!=0	false	refused	2
+paint/ink.lsrk	151	1	!=	==	refused	2
+paint/ink.lsrk	151	1	or	and	SURVIVED	9
+paint/ink.lsrk	156	1	waits.len!=0	false	refused	2
+paint/ink.lsrk	156	1	waits.len!=0	true	refused	8
+paint/ink.lsrk	161	1	te_core_drop(edit rows: cores, slot: 0, owner: false)!=1	false	refused	2
+paint/ink.lsrk	167	1	==	!=	refused	3
+paint/ink.lsrk	169	1	false	true	refused	2
+paint/ink.lsrk	171	1	false	true	refused	3
+paint/ink.lsrk	177	1	false	true	refused	8
+paint/ink.lsrk	177	1	level>126 and level!=255	false	refused	8
+paint/ink.lsrk	179	1	false	true	refused	9
+paint/ink.lsrk	197	1	true	false	refused	2
+paint/ink.lsrk	200	1	following>3	false	refused	9
+paint/ink.lsrk	212	1	tag>3 or spans.len==0	true	refused	2
+paint/ink.lsrk	214	1	not te_place(edit rows: output, edit span:, tag:, payload:, start:, end:, pen:, baseline:)	false	refused	2
+paint/ink.lsrk	216	1	true	false	refused	2
+paint/ink.lsrk	223	1	span.count==0	true	refused	2
+paint/ink.lsrk	227	1	index!=cells.len	true	refused	2
+paint/ink.lsrk	263	1	show	true	refused	2
+paint/ink.lsrk	274	1	false	true	refused	2
+paint/ink.lsrk	274	1	index>=cells.len or dst.len<3	false	refused	2
+paint/ink.lsrk	278	1	<	<=	refused	2
+paint/ink.lsrk	286	1	index>=cells.len or dst.len<5	true	refused	2
+paint/ink.lsrk	288	1	cell.first==0	false	refused	3
+paint/ink.lsrk	298	1	==	!=	refused	3
+paint/session.lsrk	43	1	s.state>1 or s.steps!=0 or s.job.phase==17	true	refused	4
+paint/session.lsrk	77	1	and	or	refused	6
+paint/session.lsrk	81	1	next==18	true	refused	6
+paint/session.lsrk	96	1	not te_wait_reply(edit job: waiting, ticket:, reply: payload)	true	refused	4
+paint/session.lsrk	99	1	failed	false	refused	4
+paint/session.lsrk	99	1	failed	true	refused	4
+paint/session.lsrk	110	1	or	and	refused	4
+paint/session.lsrk	112	1	!=	==	refused	4
+paint/session.lsrk	112	1	!=	==	refused	4
+paint/session.lsrk	114	1	!=	==	refused	4

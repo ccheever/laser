@@ -12,7 +12,7 @@ te_paint_snap
 te_alignment_open
 te_alignment_offset
 te_alignment_step
-te_piece_find
+te_ink_key
 te_piece_observe
 te_piece_attachment
 te_piece_sets

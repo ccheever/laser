@@ -1,4 +1,6 @@
 """Measure the same release binary entry over stock and adapted exact-text."""
+import contextlib
+import sys
 import hashlib
 import json
 import os
@@ -14,7 +16,8 @@ def measure(root, work):
         stage=prepare('measure/'+arm)
         if arm=='adapted':
             os.environ['TE_PAINT_BENCH']='1'
-            runpy.run_path(str(root/'oracle/stage.py'))['stage'](stage/'text/engine/src')
+            with contextlib.redirect_stdout(sys.stderr):
+                runpy.run_path(str(root/'oracle/stage.py'))['stage'](stage/'text/engine/src')
         examples=stage/'text/engine/examples'
         examples.mkdir(exist_ok=True)
         (examples/'paint_sample.rs').write_bytes((root/'oracle/layout.rs').read_bytes())

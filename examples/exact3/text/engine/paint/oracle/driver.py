@@ -14,14 +14,14 @@ def stage(path):
         start=s.index(a,s.index(after))
         s=s[:start]+text+s[s.index(b,start):]
     replace("pub(super) struct PaintJob {","""use engine_k as k;
-extern crate te_ink;
+pub(super) extern crate te_ink;
 pub(super) struct PaintJob {
     ink:PaintBank,
     machine:k::TePaintJob,
     slot_state:k::TePaintSlots,""")
     replace("phase: Phase::Trim,", """phase: Phase::Trim,
             ink:PaintBank::new(first,end,b),
-            machine:k::te_paint_open(start as u32,end as u32,0).unwrap(),
+            machine:k::te_paint_open(paint_index(start),paint_index(end),0).unwrap(),
             slot_state:k::TePaintSlots{context:u32::MAX,..Default::default()},""")
     splice("            run: p\n", "            run_start:", "            run: fast::lower(p,p.flow.byte(first)),\n")
     replace("while budget.charge(1) {\n            for _ in 0..STEPS_PER_CHARGE {", """loop {
@@ -49,7 +49,7 @@ pub(super) struct PaintJob {
     splice("        let baseline = unit(offset,", "            self.phase = Phase::EmitBox {", (folder/'emit.rs').read_text(),"    fn start_emit(")
     splice("        let keep_spaces =", "        let w=&self.width", (folder/'spaces.rs').read_text())
     splice("            .with_trailing_places(", "        );\n    }\n\n    fn start_emit(", """            .with_trailing_places(k::te_paint_trailing(p.settings.applies(PlaceRule::Reset),
-                self.places as u32,self.fit_end as u32,self.ink_end as u32,self.end as u32).unwrap()as usize),
+                paint_index(self.places),paint_index(self.fit_end),paint_index(self.ink_end),paint_index(self.end)).unwrap()as usize),
 """)
     splice("    glyphs: Vec<Glyph>,", "    extent: Extent,", "")
     replace("        glyphs: alloc::vec::IntoIter<Glyph>,","        bank_index: u32,")
@@ -59,17 +59,23 @@ pub(super) struct PaintJob {
     splice("    break_spaces_text: bool,", "    content_fits:", "")
     splice("    leading_end: usize,", "    justification_edges:", "")
     splice("    /// Edges on removed", "    glyphs: Vec<PlacedGlyph>", "")
-    splice("            spaces: 0,", "            skipped_space:", """            width:k::te_paint_width_open(start as u32,first as u32,end as u32,origin,
+    splice("            spaces: 0,", "            skipped_space:", """            width:k::te_paint_width_open(paint_index(start),paint_index(first),paint_index(end),origin,
                 start==0 || p.flow.cells[start-1].is_forced_break(),
                 p.styles[0].white_space==WhiteSpace::BreakSpaces).unwrap(),
 """)
     splice("            break_spaces_text:", "            content_fits:", "")
     splice("            prefix_spaces: if", "            justification_edges:", "")
     replace("            fit_excess: 0.,\n","")
-    s=s.replace("self.fit_excess","self.width.excess").replace("self.leading_end as u32","self.width.leading_end")
+    s=s.replace("self.fit_excess","self.width.excess")
     s=s.replace("fn piece_level(&self,", "fn piece_level(&mut self,")
     s=s.replace("        let empty_inline_line =", """        let count=self.ink.0.seal(0).unwrap();
         assert_eq!(count as usize,self.glyphs.len()+self.atomics.len()+self.placed_pieces.len()+self.text_ranges.len());
         let empty_inline_line =""")
     s=s.replace("self.alignment.as_ref().map_or(*baseline", "self.alignment.as_mut().map_or(*baseline")
-    path.write_text(s+'\n'+(folder/'bank.rs').read_text())
+    replace("atomics: Vec<PlacedAtomic>,","atomics: Vec<k::TePlacedAtomic>,")
+    replace("atomics: core::mem::take(&mut self.atomics),", """atomics: core::mem::take(&mut self.atomics).into_iter().map(|a|PlacedAtomic{
+                    node:NodeKey{index:a.node_index,generation:a.node_generation},
+                    source:a.source_start as usize..a.source_end as usize,
+                    inline:LayoutUnit::from_raw(a.inline_pos),top:LayoutUnit::from_raw(a.top),
+                    size:LayoutSize{width:LayoutUnit::from_raw(a.width),height:LayoutUnit::from_raw(a.height)}}).collect(),""")
+    path.write_text(s+'\n'+(folder/'index.rs').read_text()+(folder/'bank.rs').read_text())

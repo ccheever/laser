@@ -8,10 +8,10 @@ pub(in crate::lines) struct SimpleLtrSlice {
 }
 
 pub(super) fn lower(p: PreparedRef<'_>, byte: usize) -> usize {
-    let mut q = k::te_paint_search(p.runs.len().try_into().unwrap()).unwrap();
+    let mut q = k::te_paint_search(paint_index(p.runs.len())).unwrap();
     while q.lo < q.hi {
         let end = p.runs[q.at as usize].run.bytes.end;
-        assert!(k::te_paint_probe(&mut q, end as u32, byte as u32).unwrap());
+        assert!(k::te_paint_probe(&mut q, paint_index(end), paint_index(byte)).unwrap());
     }
     q.at as usize
 }
@@ -36,7 +36,7 @@ pub(in crate::lines) fn check_simple_ltr(
     sync: bool,
 ) -> Option<SimpleLtrSlice> {
     let style = p.styles.first()?;
-    let base = p.base_at(start) as u32;
+    let base = u32::from(p.base_at(start));
     let inventory = [
         !p.itemization.boxes.is_empty(),
         !p.tabs().is_empty(),
@@ -52,9 +52,9 @@ pub(in crate::lines) fn check_simple_ltr(
         .enumerate()
         .fold(0, |w, (i, &x)| w | ((x as u32) << i));
     if !k::te_simple_admit(
-        (end - start) as u32,
+        paint_index(end - start),
         sync,
-        p.styles.len() as u32,
+        paint_index(p.styles.len()),
         base,
         flags,
         style.white_space as u32,
@@ -73,7 +73,7 @@ pub(in crate::lines) fn check_simple_ltr(
             bank.project(p, start, i);
             let [byte, packed, source_start, source_end, _, level] = bank.row(i - start);
             k::TePaintCell {
-                byte: byte + p.flow.byte(start) as u32,
+                byte: byte + paint_index(p.flow.byte(start)),
                 packed,
                 source_start,
                 source_end,
@@ -83,8 +83,8 @@ pub(in crate::lines) fn check_simple_ltr(
         .collect();
     if !k::te_check_simple_ltr(
         &cells,
-        (first - start) as u32,
-        (fit - start) as u32,
+        paint_index(first - start),
+        paint_index(fit - start),
         base,
         style.white_space as u32,
         b.byte() >= p.flow.text.len(),
@@ -98,8 +98,8 @@ pub(in crate::lines) fn check_simple_ltr(
     let a = p.flow.byte(first);
     let z = p.flow.byte(fit);
     let mut cache = k::TePaintCache {
-        covered: a as u32,
-        last: z as u32,
+        covered: paint_index(a),
+        last: paint_index(z),
         ascent: root.above,
         descent: root.below,
         ..Default::default()
@@ -111,11 +111,11 @@ pub(in crate::lines) fn check_simple_ltr(
             break;
         }
         let seg = k::te_simple_segment(
-            r.run.bytes.start as u32,
-            r.run.bytes.end as u32,
+            paint_index(r.run.bytes.start),
+            paint_index(r.run.bytes.end),
             cache.covered,
-            a as u32,
-            z as u32,
+            paint_index(a),
+            paint_index(z),
             base,
             r.run.level.0.into(),
             cp(p, first.wrapping_sub(1)),
@@ -140,9 +140,9 @@ pub(in crate::lines) fn check_simple_ltr(
             cfg!(target_arch = "aarch64"),
             &mut cache,
             &mut runs,
-            i as u32,
-            idx.start as u32,
-            idx.end as u32,
+            paint_index(i),
+            paint_index(idx.start),
+            paint_index(idx.end),
             seg,
             e.above,
             e.below,
@@ -152,7 +152,7 @@ pub(in crate::lines) fn check_simple_ltr(
             return None;
         }
     }
-    let meta = k::te_simple_seal(&cache, fit as u32, base).unwrap();
+    let meta = k::te_simple_seal(&cache, paint_index(fit), base).unwrap();
     (meta.runs > 0).then_some(SimpleLtrSlice {
         meta,
         cache,
@@ -265,9 +265,9 @@ impl PaintJob {
         let mut pen = k::TePaintPen {
             x: m.aligned,
             cell: if rtl {
-                slice.meta.ink_end - self.start as u32
+                slice.meta.ink_end - paint_index(self.start)
             } else {
-                (self.first - self.start) as u32
+                paint_index(self.first - self.start)
             },
         };
         let mut glyphs = Vec::with_capacity(slice.cache.glyphs as usize);
@@ -289,7 +289,7 @@ impl PaintJob {
                     .place(
                         0,
                         0,
-                        glyphs.len() as u32,
+                        paint_index(glyphs.len()),
                         row.source_start,
                         row.source_end,
                         row.inline_pos,
@@ -333,7 +333,7 @@ impl PaintJob {
 }
 
 fn bound(n: usize, key: impl Fn(usize) -> u32, byte: u32, rtl: bool) -> usize {
-    let mut q = k::te_paint_search(n.try_into().unwrap()).unwrap();
+    let mut q = k::te_paint_search(paint_index(n)).unwrap();
     while q.lo < q.hi {
         let value = key(q.at as usize);
         assert!(k::te_cluster_probe(&mut q, value, byte, rtl).unwrap());
@@ -365,12 +365,12 @@ pub(super) fn cached(
     };
     let count = r.clusters.as_ref().map_or(r.glyphs.len(), |c| c.len());
     let index = |byte: u32| {
-        if byte == r.run.bytes.start as u32 || byte == r.run.bytes.end as u32 {
+        if byte == paint_index(r.run.bytes.start) || byte == paint_index(r.run.bytes.end) {
             return u32::MAX;
         }
         let j = bound(count, cluster, byte, false);
         if j < count && cluster(j) == byte {
-            j as u32
+            paint_index(j)
         } else {
             u32::MAX
         }
@@ -379,9 +379,9 @@ pub(super) fn cached(
         .0
         .cached(
             0,
-            i as u32,
-            r.run.bytes.start as u32,
-            r.run.bytes.end as u32,
+            paint_index(i),
+            paint_index(r.run.bytes.start),
+            paint_index(r.run.bytes.end),
             start,
             end,
             flags,

@@ -118,3 +118,13 @@ fn test_te_ink_boxes() -> bool:
 	if b.shift(index: 3, bits: 0) or not b.shift(index: 1, bits: f64_to_bits(4.0)): return false
 	if b.offset(box_id: 2)!=f64_to_bits(4.0): return false
 	return b.offset(box_id: 4)==0 and b.offset(box_id: 7)==0x7ff8000000000000
+
+@export_abi
+fn test_te_ink_keys() -> bool:
+	var b: TeInkBank=TeInkBank()
+	if b.key(child: 7, part: 0, mode: 0)!=0xffffffff: return false
+	if b.key(child: 7, part: 0, mode: 1)!=0: return false
+	if b.key(child: 7, part: 1, mode: 1)!=1: return false
+	if b.key(child: 7, part: 0, mode: 2)!=0: return false
+	if b.key(child: 9, part: 1, mode: 2)!=1: return false
+	return b.key(child: 9, part: 1, mode: 0)==2 and b.key(child: 7, part: 1, mode: 1)==1

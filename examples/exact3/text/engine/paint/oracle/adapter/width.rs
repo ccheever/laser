@@ -7,8 +7,8 @@
             slot.advance=tabs[t].1.advance(self.x+self.tab_offset+ew.0);
         }
         let w=&mut self.width;
-        assert!(k::te_paint_width(w,cell.end_slot(i as u32),self.first as u32,self.fit_end as u32,
-            self.skipped_space as u32,p.styles[cell_style].white_space as u32,self.b.kind as u32,
+        assert!(k::te_paint_width(w,cell.end_slot(paint_index(i)),paint_index(self.first),paint_index(self.fit_end),
+            paint_index(self.skipped_space),p.styles[cell_style].white_space as u32,self.b.kind as u32,
             p.settings.applies(PlaceRule::LeadingSpaceRun),i>0 && p.flow.style(i-1)==cell_style,same,
             !p.itemization.boxes.is_empty(),slot.advance,ew.0,ew.1,self.origin,self.available).unwrap());
         slot.advance=w.advance;

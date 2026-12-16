@@ -4,12 +4,18 @@ impl PaintBank {
         let mut bank = te_ink::host::Session::new(1).unwrap();
         bank.create(0).unwrap();
         assert!(bank
-            .begin(0, first as u32, end as u32, b.byte() as u32, b.kind as u32)
+            .begin(
+                0,
+                paint_index(first),
+                paint_index(end),
+                paint_index(b.byte()),
+                b.kind as u32
+            )
             .unwrap());
         Self(bank)
     }
     fn project(&mut self, p: PreparedRef<'_>, start: usize, i: usize) {
-        let slot = p.flow.cells[i].end_slot(i as u32);
+        let slot = p.flow.cells[i].end_slot(paint_index(i));
         let origin = p.flow.byte(start);
         let base = u32::from(p.bidi.base);
         let level = if p.bidi.levels.is_empty() {
@@ -23,12 +29,12 @@ impl PaintBank {
             .0
             .project(
                 0,
-                slot.byte - origin as u32,
-                (p.flow.byte(i + 1) - origin) as u32,
+                slot.byte - paint_index(origin),
+                paint_index(p.flow.byte(i + 1) - origin),
                 slot.packed,
-                p.flow.source_start(i) as u32,
-                p.flow.source_end(i) as u32,
-                p.flow.style(i) as u32,
+                paint_index(p.flow.source_start(i)),
+                paint_index(p.flow.source_end(i)),
+                paint_index(p.flow.style(i)),
                 original,
                 class,
                 level
@@ -37,7 +43,7 @@ impl PaintBank {
     }
     fn row(&mut self, i: usize) -> [u32; 6] {
         let mut row = [0; 6];
-        assert!(self.0.read(0, i as u32, 0, &mut row).unwrap());
+        assert!(self.0.read(0, paint_index(i), 0, &mut row).unwrap());
         row
     }
 }
