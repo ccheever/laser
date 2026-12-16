@@ -87,6 +87,24 @@ def contracts(mode):
 
 
 
+def rollover(work):
+    original=(Path(os.environ["RUST_TREE"])/"android/hybrid/src/http.rs").read_text()
+    increment=original[original.index("let id = self.next_id;"):original.index("self.exchanges.insert(")]
+    probe=(here/"rollover.rs").read_text().replace("// INCREMENT",increment)
+    probe=probe.replace("// ADAPTER",(here/"adapter/assign.rs").read_text())
+    (work/"rollover.rs").write_text(probe)
+    matrix=[]
+    for checks in ("yes","no"):
+        for debug in ("yes","no"):
+            flags=["-C","overflow-checks="+checks,"-C","debug-assertions="+debug]
+            subprocess.run(["rustc","--edition=2021","-Awarnings","-O",*flags,"rollover.rs",
+                            "-L",".","-l","static=fields","-o","rollover"],cwd=work,check=True)
+            count=int(subprocess.check_output(["./rollover",checks],cwd=work))
+            assert count==16
+            matrix.append(dict(overflow=checks,debug=debug,checks=count))
+    return matrix
+
+
 def clock_reference(work, count):
     tree = Path(os.environ["RUST_TREE"])
     rust = (tree/"android/hybrid/src/deadlines.rs").read_text()
@@ -172,6 +190,30 @@ def focused(suite, program, work, mode):
         tests += "".join(bodies["test_ah_effects_"+n] for n in names)
         driver = (common.ROOT/"oracle/group.lsrk").read_text().replace("GROUP","effects")
         tests += driver.replace("ah_effects_case(tag:, ", "ah_effects_named(").replace(", edit st: state.as_mut_slice(), edit store: store.as_mut_slice()", "")
+    elif suite=="transport":
+        tags = {20,21,22,23,24,25}
+        compare = dict(operations=sum(int(x.split()[0]) in tags for x in (here/"vectors.txt").read_text().splitlines()))
+        tests = (here/"transport_edges.lsrk").read_text()
+        names = ["dispatch", "dispatch_boundary","transport_limits","early_completion",
+                 "malformed_count_and_empty_url","abort_storage","retire_distinct_slots"]
+        tests += bodies["ah_effects_launch"]
+        tests += bodies["ah_effects_queue"].replace(
+            "if ah_http_start(edit st: state.as_mut_slice(),ticket: key)!=answer:",
+            "if ah_http_begin(edit st: state.as_mut_slice(),ticket: key,wrapping: false,edit reply: ids.as_mut_slice())!=1 or ids[0]!=answer:")
+        tests += "".join(bodies["test_ah_effects_"+n] for n in names)
+        driver = (common.ROOT/"oracle/group.lsrk").read_text().replace("GROUP","effects")
+        tests += """fn ah_effects_case(tag: u32,x,want: Slice[u8]) -> bool:
+	facets fuel
+	if tag>=24: return ah_effects_launch(tag:,x:,want:)
+	return ah_effects_queue(tag:,x:,want:)
+"""
+        tests += driver.replace(", edit st: state.as_mut_slice(), edit store: store.as_mut_slice()", "")
+    elif suite=="fragments":
+        tags = {11,12}
+        compare = dict(operations=sum(int(x.split()[0]) in tags for x in (here/"vectors.txt").read_text().splitlines()))
+        tests = (here/"fragment_edges.lsrk").read_text()
+        driver = (common.ROOT/"oracle/group.lsrk").read_text().replace("GROUP","effects")
+        tests += driver.replace(", edit st: state.as_mut_slice(), edit store: store.as_mut_slice()", "")
     else:
         raise ValueError(suite)
     for line in (here/"vectors.txt").read_text().splitlines():

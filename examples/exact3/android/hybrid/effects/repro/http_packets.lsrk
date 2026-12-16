@@ -1,0 +1,5 @@
+from "packets.lsrk" import ah_packets_fit
+
+// Two waiting valid 2 GiB payloads need a 33-bit end cursor.
+pub fn test_ah_http_bank_limit() -> bool:
+	return ah_packets_fit(words: 14,bytes: 0xffffffff)==0xeffffffff and ah_packets_fit(words: 14,bytes: 0x100000000)==0xffffffffffffffff

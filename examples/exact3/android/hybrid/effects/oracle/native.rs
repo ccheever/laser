@@ -9,6 +9,8 @@ mod k {
     include!(concat!(env!("AH_ABI"), "/hybrid.rs"));
 }
 
+include!(concat!(env!("AH_ADAPTER"), "/pieces.rs"));
+
 fn decode(data: &[u8]) -> Result<Vec<(String, String)>, String> {
     let mut spans = [0; 1024];
     let mut err = [0; 128];
@@ -81,6 +83,7 @@ fn ah_generated() {
         let encoded = rust_encode_http_headers(&headers).unwrap();
         let size = k::ah_http_encode_http_headers(&meta, &data, &mut out, &mut err).unwrap();
         assert_eq!(&out[..size as usize], encoded, "{i} {headers:?}");
+        assert_eq!(pieces(&meta, &data, false).unwrap(), encoded);
         encodings += 1;
         buf.clear();
         buf.extend(&encoded);
@@ -134,12 +137,13 @@ fn ah_generated() {
             rust_encode_http_requests(&req).unwrap(),
             "{i} {req:?}"
         );
+        assert_eq!(pieces(&meta, &data, true).unwrap(), &out[..size as usize]);
         frames += 1;
         if let Some(first) = req.into_iter().next() {
             headers = first.headers;
         }
     }
-    std::fs::write(std::env::var("AH_RESULTS").unwrap(),format!("headers {encodings}\nrequests {frames}\npreload {} {preload}\ndecode {} {accepted} {rejected}\n",accepted+rejected,accepted+rejected)).unwrap();
+    std::fs::write(std::env::var("AH_RESULTS").unwrap(),format!("headers {encodings}\nrequests {frames}\nheader_fragments {encodings}\nrequest_fragments {frames}\npreload {} {preload}\ndecode {} {accepted} {rejected}\n",accepted+rejected,accepted+rejected)).unwrap();
 }
 
 fn bench() {

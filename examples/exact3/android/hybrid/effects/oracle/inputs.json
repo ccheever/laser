@@ -3,6 +3,7 @@
     "carrier": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "clipboard": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "deadlines": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "fragments": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "http": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "local_calls": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "pending": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -13,10 +14,10 @@
   "shared": "f0b400d2d6dd52f7e9184e36fdec900698ceec767f41d0b172674dbfc51a5f08",
   "parent_vendor": "baba97dd2182bd551e8342457b09a5e1b00410e722b06ae3ce2d0436fa5228bf",
   "files": {
-    "effects/join.txt": "0997435cd14e44b994f0117d0a4056a1ba28230361440bf469d38747b9e2dd4a",
+    "effects/join.txt": "65691f061c741859cdca4dbec4b70e863b6e227f9b43552722933d69c4ca3b5b",
     "effects/check.sh": "f6624313c77ef54a5cac10c77c3862f211c8c25c67cc29f559da89d04f0f79da",
     "types.lsrk": "dc94a13b5a6d1193953b67091dc5e790206a864abd1097d7a68922ebf14271e2",
-    "effects/mutation-survivors.tsv": "2690d556c5a168143a055cec3c8587682dc0580263877bb2b8b71361011c3623",
+    "effects/mutation-survivors.tsv": "91f808822ac93fc056d7476f45f13dcaac9bef86b457ca848336b5af2a864123",
     "oracle/group.py": "3d5c367929fc49f11c4ccb65b897ca715eb792b0e6d8176877383d4ed1e79259",
     "oracle/group.lsrk": "f6d6d6613b50649320cdafee3d73923a1d2f4f64502517e6b7f058b46266622e",
     "oracle/group.js": "d26b576267238c1c699182082f3d909bb81f56b62d53d9ffeea42a67a779d875",
@@ -28,7 +29,7 @@
     "effects/oracle/vectors.txt": "c17d47322686c1895f2e5a4fdfbf17e7bc89ad650e54913ce10d0ca1cf98e55c",
     "effects/oracle/stage.py": "f563a19de4015ec01d732ee624a158b52d61dcbfd7c3007ac06adf5b68fafae1",
     "effects/oracle/trial.js": "04c9f5eb6443675351cec287992b39a37a79a004b9ad841654bf10b3fd69f34b",
-    "effects/oracle/trials.py": "4a142b5e7dc1a4ca0142ec566919f78aaf9130d5751d4c5fac86d1eaf8a862b6",
+    "effects/oracle/trials.py": "56aefa1176e5f9537ab3830503e8326726123bd1f3264187248177baf1dac403",
     "shared/packets.lsrk": "eb54b5a5ea7820719957b5f2ad27950f804462adf21a0f33b26e5f5e74d61083",
     "shared/packets_api.lsrk": "1ec2cdebf9a00a32fe03ee87d6de75c5c6687cde6fc48987f2f992ac35189d91",
     "shared/aborted.lsrk": "ca19033215fd50c1044890f5be25d2f1dabc1081b52d1e86f35487757ef56e33",
@@ -57,11 +58,12 @@
     "effects/vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "effects/vendor/base/ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
     "effects/http.lsrk": "950744ccc8f632441a1912e67194e5d314f84f00be7bf07786b6770abda50ed1",
-    "effects/transport.lsrk": "edbb7a65a0052c0ee1bcdb01a0db1a8d2e0a4d7d202b5ca9901ab5290e54148d",
+    "effects/transport.lsrk": "7575bfbd45fc5abc9926089eb921b631805959558bdb286e64f1490274dcb85a",
     "effects/pending.lsrk": "bfe588cb71a44d296c540a659d73cc3fe6eeecb23ac05f5c67f9e26d36c4a033",
     "effects/deadlines.lsrk": "82de9240bb979750997f1b85acbe3ae5e1f2551e0e7c78325116acb4985b2424",
     "effects/local_calls.lsrk": "774614b466637a1cf4702792de1af44ac0528ce0493b1470f57910c5948ae0cc",
     "effects/carrier.lsrk": "37a0f2c36ba15b98a279fc34d8fb2afa4eaf927eb9b72944a4ae09107b0d2943",
-    "effects/turn.lsrk": "0427b8be0e7d3c7617400e54c0f51728884654f76dc792465f0e3c0e4f91f342"
+    "effects/turn.lsrk": "0427b8be0e7d3c7617400e54c0f51728884654f76dc792465f0e3c0e4f91f342",
+    "effects/fragments.lsrk": "9050e11d8e4ddd7df88bbdf7bcbb50ceb525f8253839da2e3ed764d41a127210"
   }
 }

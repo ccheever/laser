@@ -1,0 +1,53 @@
+// One descriptor or part of its data. Cursor words hold the next
+// field, remaining requests, remaining header strings and payload debt.
+// Fields 0..7 match the public overflow diagnostics. 8 is a full ID.
+@export_abi
+pub fn ah_http_piece(edit st: Slice[u64],value: u64,src: Slice[u8],edit dst,edit err: Slice[u8]) -> i64:
+	facets fuel
+	if st.len<4: return -2
+	if st[3]!=0:
+		if src.len==0 or dst.len==0: return -1
+		var n=src.len
+		if dst.len<n: n=dst.len
+		if st[3]<as_u64(n): n=as_u32(st[3])
+		for i in 0..<n: dst[i]=src[i]
+		st[3]-=as_u64(n)
+		return as_i64(n)
+	if st[0]>8: return -2
+	let field=as_u32(st[0])
+	if field==8:
+		if dst.len<8: return -1
+		let _=scene_put32(edit dst:,i: 0,v: as_u32(value))
+		let _=scene_put32(edit dst:,i: 4,v: as_u32(value>>32))
+		st[0]=3
+		return 8
+	if value>0xffffffff: return ah_http_overflow(edit err:,field:,length: value)
+	if dst.len<4: return -1
+	if (field==1 or field==6) and st[2]==0: return -2
+	if field==7 and st[1]==0: return -2
+	let _=scene_put32(edit dst:,i: 0,v: as_u32(value))
+	if field==0 or field==5:
+		st[2]=value*2
+		st[0]=1
+		if field==5: st[0]=6
+		if value==0:
+			st[0]=9
+			if field==5: st[0]=7
+	else if field==2:
+		st[1]=value
+		st[0]=8
+		if value==0: st[0]=9
+	else:
+		st[3]=value
+		if field==1 or field==6:
+			st[2]-=1
+			if st[2]==0:
+				st[0]=9
+				if field==6: st[0]=7
+		else if field==7:
+			st[1]-=1
+			st[0]=8
+			if st[1]==0: st[0]=9
+		else:
+			st[0]+=1
+	return 4

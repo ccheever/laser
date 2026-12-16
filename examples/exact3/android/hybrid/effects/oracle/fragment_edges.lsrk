@@ -1,0 +1,61 @@
+fn ah_effects_case(tag: u32,x,want: Slice[u8]) -> bool:
+	facets fuel
+	var st: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u8,13]=fixed_new()
+	var err: FixedArray[u8,128]=fixed_new()
+	if tag==12: st[0]=2
+	let words=x.read_u32_le(0)
+	var pos=4+8*words
+	var written: u32=0
+	for i in 0..<words:
+		let value=scene_wide(b: x,i: 4+8*i)
+		while true:
+			let payload=st[3]!=0
+			let n=ah_http_piece(edit st: st.as_mut_slice(),value:,src: x.tail(pos),edit dst: dst.as_mut_slice(),edit err: err.as_mut_slice())
+			if n<=0 or n>13: return false
+			if not want.eq_at(written,dst.as_slice().take(as_u32(n))): return false
+			if payload: pos+=as_u32(n)
+			written+=as_u32(n)
+			if st[3]==0: break
+	return pos==x.len and written==want.len and st[0]==9
+
+@export_abi
+pub fn test_ah_fragment_sizes() -> bool:
+	facets fuel
+	var st: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	var err: FixedArray[u8,128]=fixed_new()
+	for i in 0..<8:
+		st[0]=as_u64(i)
+		st[1]=1
+		st[2]=1
+		st[3]=0
+		if ah_http_piece(edit st: st.as_mut_slice(),value: 0x100000000,src: b"",edit dst: dst.as_mut_slice(),edit err: err.as_mut_slice())>= -3: return false
+		if ah_http_piece(edit st: st.as_mut_slice(),value: 0xffffffff,src: b"",edit dst: dst.as_mut_slice().take_mut(3),edit err: err.as_mut_slice())!=-1: return false
+		if ah_http_piece(edit st: st.as_mut_slice(),value: 0xffffffff,src: b"",edit dst: dst.as_mut_slice().take_mut(4),edit err: err.as_mut_slice())!=4: return false
+		if dst.as_slice().read_u32_le(0)!=0xffffffff: return false
+		if i==0 or i==5:
+			if st[2]!=0x1fffffffe: return false
+		if i==2 and st[1]!=0xffffffff: return false
+	if ah_http_piece(edit st: st.as_mut_slice(),value: 0,src: b"",edit dst: dst.as_mut_slice(),edit err: err.as_mut_slice())!=-1: return false
+	if ah_http_piece(edit st: st.as_mut_slice(),value: 0,src: b"a",edit dst: dst.as_mut_slice().take_mut(0),edit err: err.as_mut_slice())!=-1: return false
+	if ah_http_piece(edit st: st.as_mut_slice(),value: 0,src: b"xyz",edit dst: dst.as_mut_slice(),edit err: err.as_mut_slice())!=3 or st[3]!=0xfffffffc: return false
+	if ah_http_piece(edit st: st.as_mut_slice(),value: 0,src: b"xyz",edit dst: dst.as_mut_slice().take_mut(2),edit err: err.as_mut_slice())!=2 or st[3]!=0xfffffffa: return false
+	return dst.as_slice().eq_at(0,b"xy")
+
+@export_abi
+pub fn test_ah_fragment_invalid() -> bool:
+	facets fuel
+	var st: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	var err: FixedArray[u8,128]=fixed_new()
+	if ah_http_piece(edit st: st.as_mut_slice().take_mut(3),value: 0,src: b"",edit dst: dst.as_mut_slice(),edit err: err.as_mut_slice())!=-2: return false
+	for i in 0..<4:
+		st[0]=1
+		if i!=0: st[0]=5+as_u64(i)
+		if i==3: st[0]=9
+		if ah_http_piece(edit st: st.as_mut_slice(),value: 0,src: b"",edit dst: dst.as_mut_slice(),edit err: err.as_mut_slice())!=-2: return false
+	st[0]=8
+	if ah_http_piece(edit st: st.as_mut_slice(),value: 0,src: b"",edit dst: dst.as_mut_slice().take_mut(7),edit err: err.as_mut_slice())!=-1: return false
+	if ah_http_piece(edit st: st.as_mut_slice(),value: 0x12345678ffffffff,src: b"",edit dst: dst.as_mut_slice(),edit err: err.as_mut_slice())!=8: return false
+	return scene_wide(b: dst.as_slice(),i: 0)==0x12345678ffffffff and st[0]==3

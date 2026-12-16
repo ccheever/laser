@@ -124,6 +124,35 @@ before retiring the exchange. Rust lends the actual loader objects
 by K slot rank. The packed bank adds a copy on materialization and
 a linear shift on removal, so a large drain can be quadratic.
 
+## HTTP storage and rollover
+
+The adapter previously accumulated accepted URLs with two Rust
+vectors. ah_http_offer_url retains the byte and index cursors and
+writes accepted strings into borrowed capacity. A repeated URL needs
+no additional space. ah_http_begin now handles growth, ID assignment
+and replacement together. The overflow point is the issue of MAX,
+when Rust increments its next ID. The host evaluates an overflowing
+addition only at K's request. With overflow checks enabled this
+panics before any visible write. Otherwise K issues MAX, zero and
+then one. A reused ID can replace an outstanding loan while the
+previous start notification still awaits delivery. Cancellation
+selects the lowest matching ID and removes all its pending starts.
+
+The rollover probe compiles the original Rust increment and the
+adapter with overflow checks and debug assertions independently on
+and off. All four combinations compare the ID, next counter, caught
+panic and post-panic state. The collision test uses synthetic K state.
+
+Encoding with more than 65,536 bytes of conservative output capacity
+uses ah_http_piece. K owns field order, length checks, diagnostics
+and remaining payload. Rust lends at most 4,096 bytes at a time and
+materializes the Vec. A million generated header lists and a million
+request lists compare this path against Rust, in addition to the
+single-call comparisons. The K replay uses a 13-byte window to force
+splits. Lengths around 2^32 use synthetic descriptors. This is not a
+multi-GiB allocation test. The complete input projection still costs
+an additional copy.
+
 ## Local operations
 
 K now selects the mutation and module rows by name, maps a live
@@ -208,8 +237,8 @@ a zero-word abort bank. The packet rerun rejected 32 of 32 edits.
 Transport rejected 30 of 32. The two equivalent edits concern a
 two-word exchange table and a count equal to the full length of a
 bank with a one-word header. The shared enqueue rejects that count
-before writing anything. Across the eight files 253 of 256 edits
-were refused. All three equivalents are in mutation-survivors.tsv.
+before writing anything. At that checkpoint 253 of 256 edits
+were refused. The current review replaces the old transport sample.
 
 The first combined packet replay failed the Lean cutpoint
 check. Splitting length and span comparisons into separate K
@@ -220,12 +249,12 @@ functions kept both comparisons and passed certification.
 The [recorded run](evidence.json) matched all 539 captured records
 on optimized native, forced ASan/UBSan, Pilot and wasm32. All 26
 three-arm tests passed and the suite rejected each of 22 directed
-edits. Lean approved 902 of 1,543 sites in the joined release on
-both targets. The other 641 retain runtime checks.
+edits. Lean approved 966 of 1,635 sites in the joined release on
+both targets. The other 669 retain runtime checks.
 
-The Rust adapter run passed 178 upstream tests and five additional
+The Rust adapter run passed 178 upstream tests and six additional
 probes with 12 ignored. Replacing K answers produced failing tests
-for all 52 directly named effects entries, the plan value decoder,
+for 51 direct effects entries, the plan value decoder,
 two shared diagnostic entries and four flight or session entries.
 The separately compiled launch providers have build evidence and
 exercise through the public launch calls. The bypass count does
@@ -235,8 +264,8 @@ not measure each of their internal operations.
 
 The host loans must fit u32 slice lengths even though Rust allows
 larger buffers. Metadata can test a descriptor beyond u32 and the
-named error without a full allocation. Neither a valid aggregate
-larger than a slice nor release-mode HTTP ID wrap is equivalent.
+named error without a full allocation. The shared pending packet bank and
+response decoder still need a single contiguous u32 view.
 The host supplies seconds and subsecond nanoseconds. The shared clock
 returns live milliseconds and a u64 nanosecond reading. After about
 584 years from session creation the nanosecond value would wrap.

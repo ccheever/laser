@@ -1,6 +1,6 @@
 {
   "adapter": {
-    "passed": 183,
+    "passed": 184,
     "failed": 0,
     "ignored": 12,
     "bypass_refused": [
@@ -13,8 +13,8 @@
       "ah_http_encode_http_headers",
       "ah_http_decode_http_headers",
       "ah_http_launch_requests",
-      "ah_http_launch_urls",
-      "ah_http_start",
+      "ah_http_offer_url",
+      "ah_http_begin",
       "ah_http_unpack",
       "ah_http_take_aborts",
       "ah_http_dispatch",
@@ -31,7 +31,6 @@
       "ah_alarm_post",
       "ah_clock_sample",
       "ah_clock_verdict",
-      "ah_exchange_size",
       "ah_exchange_pending",
       "ah_packet_start",
       "ah_packet_read",
@@ -52,6 +51,7 @@
       "ah_slot_find",
       "ah_slot_change",
       "ah_local_finish",
+      "ah_http_piece",
       "plan_values_decode_abi",
       "ah_script_prune",
       "ah_local_batch",
@@ -118,7 +118,7 @@
       "ah_exchange_pending": [
         "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
       ],
-      "ah_exchange_size": [
+      "ah_http_begin": [
         "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
       ],
       "ah_http_decode_http_headers": [
@@ -139,16 +139,16 @@
       "ah_http_launch_requests": [
         "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
       ],
-      "ah_http_launch_urls": [
+      "ah_http_offer_url": [
         "a_launch_get_with_its_own_headers_is_not_preloaded"
+      ],
+      "ah_http_piece": [
+        "http::ah_large_frames"
       ],
       "ah_http_preload_stands_in": [
         "a_launch_get_with_its_own_headers_is_not_preloaded"
       ],
       "ah_http_retire": [
-        "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
-      ],
-      "ah_http_start": [
         "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
       ],
       "ah_http_take_aborts": [
@@ -240,17 +240,17 @@
       "ah_deadlines_set_test_clock_ms",
       "ah_deadlines_wake_deadline",
       "ah_exchange_pending",
-      "ah_exchange_size",
+      "ah_http_begin",
       "ah_http_decode_http_headers",
       "ah_http_dispatch",
       "ah_http_encode_http_headers",
       "ah_http_encode_http_requests",
       "ah_http_failure_kind_from_wire",
       "ah_http_launch_requests",
-      "ah_http_launch_urls",
+      "ah_http_offer_url",
+      "ah_http_piece",
       "ah_http_preload_stands_in",
       "ah_http_retire",
-      "ah_http_start",
       "ah_http_take_aborts",
       "ah_http_unpack",
       "ah_local_activate",
@@ -281,6 +281,7 @@
       "capability_door::back_retires_the_old_request_even_when_the_same_detail_reopens"
     ],
     "extra_probes": [
+      "http::ah_large_frames",
       "local_calls::ah_carrier_loans",
       "local_calls::ah_local_script_serial",
       "local_calls::ah_sample_bytes",
@@ -325,6 +326,11 @@
         "refused": 39,
         "equivalent": 1
       },
+      "effects/fragments.lsrk": {
+        "tried": 40,
+        "refused": 39,
+        "equivalent": 1
+      },
       "effects/http.lsrk": {
         "tried": 32,
         "refused": 31,
@@ -341,9 +347,9 @@
         "equivalent": 0
       },
       "effects/transport.lsrk": {
-        "tried": 32,
-        "refused": 30,
-        "equivalent": 2
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
       },
       "effects/turn.lsrk": {
         "tried": 32,
@@ -357,10 +363,11 @@
       "carrier.lsrk": "37a0f2c36ba15b98a279fc34d8fb2afa4eaf927eb9b72944a4ae09107b0d2943",
       "clipboard.lsrk": "517fbb6839391037b77f1f0f5cf5538a8856374e43db5e7e1869dcd4cbf2eed3",
       "deadlines.lsrk": "82de9240bb979750997f1b85acbe3ae5e1f2551e0e7c78325116acb4985b2424",
+      "fragments.lsrk": "9050e11d8e4ddd7df88bbdf7bcbb50ceb525f8253839da2e3ed764d41a127210",
       "http.lsrk": "950744ccc8f632441a1912e67194e5d314f84f00be7bf07786b6770abda50ed1",
       "local_calls.lsrk": "774614b466637a1cf4702792de1af44ac0528ce0493b1470f57910c5948ae0cc",
       "pending.lsrk": "bfe588cb71a44d296c540a659d73cc3fe6eeecb23ac05f5c67f9e26d36c4a033",
-      "transport.lsrk": "edbb7a65a0052c0ee1bcdb01a0db1a8d2e0a4d7d202b5ca9901ab5290e54148d",
+      "transport.lsrk": "7575bfbd45fc5abc9926089eb921b631805959558bdb286e64f1490274dcb85a",
       "turn.lsrk": "0427b8be0e7d3c7617400e54c0f51728884654f76dc792465f0e3c0e4f91f342"
     },
     "refresh": "./check.sh sweep SUBJECT",
@@ -369,16 +376,17 @@
         "carrier": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "clipboard": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "deadlines": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "fragments": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "http": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "local_calls": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "pending": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "transport": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "turn": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
-      "lock": "555f1fee8016661366c136294a1301e9a753768f22c8cb4efa9eccf495acc4e4",
+      "lock": "47f219b26f5c51238d60e9c1642ba259ec033cadf06db8a64ceed8ab92e26015",
       "historical": "5f97d5eec3c6436c851fd10af2baab7b6fdef61cb7fb8e64bad05922e00dbd32"
     },
-    "directed_key": "99206eb0bb1b7fcc2df180b132b668dbe43b86eeb88620fa931624ccb54aa44a"
+    "directed_key": "6eaf36ef5afeb63a07764fdac6add5e9c5b34b1a8bc2c1d4a0e9fb1d07e342ea"
   },
   "faults": [
     [
@@ -475,7 +483,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "reference": {
-    "passed": 87,
+    "passed": 88,
     "failed": 0,
     "ignored": 1
   },
@@ -484,6 +492,12 @@
       1000000
     ],
     "requests": [
+      1000000
+    ],
+    "header_fragments": [
+      1000000
+    ],
+    "request_fragments": [
       1000000
     ],
     "preload": [
@@ -537,6 +551,7 @@
     "effects/local_calls.lsrk",
     "effects/carrier.lsrk",
     "effects/turn.lsrk",
+    "effects/fragments.lsrk",
     "shared/error_api.lsrk",
     "flight/state.lsrk",
     "flight/take.lsrk",
@@ -547,12 +562,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 902,
-      "residual": 641
+      "approved": 966,
+      "residual": 669
     },
     "wasm32": {
-      "approved": 902,
-      "residual": 641
+      "approved": 966,
+      "residual": 669
     }
   },
   "replay": {
@@ -623,8 +638,8 @@
     "inputs": [
       "effects"
     ],
-    "sha256": "ac3e1fc4c17279b22d65af82e8ebc14496a35e3f8487d019f93001c3c9803ec8",
-    "graph_key": "03c1fae801ace502d9fa7c2553059c25d4e0ef0732607c433ea2e33a1fb41da1"
+    "sha256": "d3cdb6b015eaed40c82c34e7f428a3fb789c2741a5cb11bdb2165e6490d5b759",
+    "graph_key": "1263ba0cfe80cb00f16f854221cc3abdb4db795f225f9ee29fb710ddbea874c7"
   },
   "wasm": 539,
   "commands": [
@@ -645,8 +660,8 @@
     "AH_SKIP=ah_http_encode_http_headers apps android_http_headers_aborts",
     "AH_SKIP=ah_http_decode_http_headers apps android_http_headers_aborts",
     "AH_SKIP=ah_http_launch_requests apps android_http_headers_aborts",
-    "AH_SKIP=ah_http_launch_urls apps a_launch_get_with_its_own_headers",
-    "AH_SKIP=ah_http_start apps android_http_headers_aborts",
+    "AH_SKIP=ah_http_offer_url apps a_launch_get_with_its_own_headers",
+    "AH_SKIP=ah_http_begin apps android_http_headers_aborts",
     "AH_SKIP=ah_http_unpack apps android_http_headers_aborts",
     "AH_SKIP=ah_http_take_aborts apps back_retires_the_old_request",
     "AH_SKIP=ah_http_dispatch apps android_http_headers_aborts",
@@ -663,7 +678,6 @@
     "AH_SKIP=ah_alarm_post deadlines repeating_every_timer_ticks",
     "AH_SKIP=ah_clock_sample deadlines repeating_every_timer_ticks",
     "AH_SKIP=ah_clock_verdict deadlines repeating_every_timer_ticks",
-    "AH_SKIP=ah_exchange_size apps android_http_headers_aborts",
     "AH_SKIP=ah_exchange_pending apps android_http_headers_aborts",
     "AH_SKIP=ah_packet_start apps android_http_headers_aborts",
     "AH_SKIP=ah_packet_read apps android_http_headers_aborts",
@@ -684,6 +698,7 @@
     "AH_SKIP=ah_slot_find ah_promises ah_simultaneous_requests",
     "AH_SKIP=ah_slot_change ah_promises ah_simultaneous_requests",
     "AH_SKIP=ah_local_finish ah_promises ah_simultaneous_requests",
+    "AH_SKIP=ah_http_piece exact_android ah_large_frames",
     "AH_SKIP=plan_values_decode_abi native_views local_stream_preserves",
     "AH_SKIP=ah_script_prune exact_android ah_carrier_loans",
     "AH_SKIP=ah_local_batch native_views local_stream_preserves",
@@ -828,6 +843,28 @@
       "wasm": 2
     }
   },
+  "rollover": [
+    {
+      "overflow": "yes",
+      "debug": "yes",
+      "checks": 16
+    },
+    {
+      "overflow": "yes",
+      "debug": "no",
+      "checks": 16
+    },
+    {
+      "overflow": "no",
+      "debug": "yes",
+      "checks": 16
+    },
+    {
+      "overflow": "no",
+      "debug": "no",
+      "checks": 16
+    }
+  ],
   "focused": {
     "deadlines": {
       "native": {
@@ -902,6 +939,76 @@
         "refused": 40,
         "equivalent": 0,
         "wasm": 6
+      }
+    },
+    "transport": {
+      "native": {
+        "operations": 114
+      },
+      "replay": {
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "tests": [
+          "test_ah_http_rollover",
+          "test_ah_http_url_table",
+          "test_ah_http_unmatched",
+          "test_ah_effects_dispatch",
+          "test_ah_effects_dispatch_boundary",
+          "test_ah_effects_transport_limits",
+          "test_ah_effects_early_completion",
+          "test_ah_effects_malformed_count_and_empty_url",
+          "test_ah_effects_abort_storage",
+          "test_ah_effects_retire_distinct_slots",
+          "test_ah_effects_trace"
+        ],
+        "sweep": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": {
+            "transport.lsrk": "7575bfbd45fc5abc9926089eb921b631805959558bdb286e64f1490274dcb85a",
+            "trial.js": "04c9f5eb6443675351cec287992b39a37a79a004b9ad841654bf10b3fd69f34b",
+            "stage.py": "f563a19de4015ec01d732ee624a158b52d61dcbfd7c3007ac06adf5b68fafae1",
+            "prefix.inc": "ba1a75359e19355a792843c4c7114c37f8f338e5a6f2ff739c1b46244a3a8c2f",
+            "tests.inc": "20a10d2f3cd95cd9a2bf7d539bf64d0cb1566853567d104b612e87626c3ba111"
+          },
+          "results": "1fb85dce4dafd08baabbf570232b736b8a3cdee5a6824a39d10d04b7e0342daa"
+        },
+        "refused": 40,
+        "equivalent": 0,
+        "wasm": 11
+      }
+    },
+    "fragments": {
+      "native": {
+        "operations": 10
+      },
+      "replay": {
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "tests": [
+          "test_ah_fragment_sizes",
+          "test_ah_fragment_invalid",
+          "test_ah_effects_trace"
+        ],
+        "sweep": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": {
+            "fragments.lsrk": "9050e11d8e4ddd7df88bbdf7bcbb50ceb525f8253839da2e3ed764d41a127210",
+            "trial.js": "04c9f5eb6443675351cec287992b39a37a79a004b9ad841654bf10b3fd69f34b",
+            "stage.py": "f563a19de4015ec01d732ee624a158b52d61dcbfd7c3007ac06adf5b68fafae1",
+            "prefix.inc": "bc1e69deb8521d1b4039d95c8fbcca2b42e7e4e54500d5db27baebc6bbcbb9cc",
+            "tests.inc": "a54e4895923fbfad41a6f3f665626c658a467bcd7c610031d991f5ca5f93f19f"
+          },
+          "results": "0e131021ad5e625264d5757fd557fbdfc5e2c92188c4c04430a6bfca3dc4fd6b"
+        },
+        "refused": 39,
+        "equivalent": 1,
+        "wasm": 3
       }
     }
   }

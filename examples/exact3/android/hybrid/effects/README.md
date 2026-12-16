@@ -37,10 +37,10 @@ The host discards unpublished state on a trap.
 | Session::next_deadline, wake_deadline | ah_deadlines_next_deadline, ah_deadlines_wake_deadline, ah_clock_verdict, ah_deadline_step, ah_message_write | K owns turn order, target, refusal and publication, engine and loader perform each requested step |
 | Session::set_test_clock_ms, set_clock_paused_for_test | ah_deadlines_set_test_clock_ms, ah_deadlines_set_clock_paused_for_test | K retains manual raw bits |
 | PendingHttp | AhPendingHttp, AhPacketBank, ah_packet_start, ah_packet_read, ah_http_unpack, ah_packet_retire | Queue releases a copy to the caller on dispatch |
-| QueueTransport::new, Transport::start, abort | ah_exchange_size, ah_http_start, ah_exchange_pending, ah_http_dispatch, ah_http_retire, ah_cancel_enqueue, ah_cancel_take | K orders start, dispatch and cancellation by id and ticket, loader owns opaque Exchange |
-| encode_http_requests, encode_http_headers, decode_http_headers | ah_http_encode_http_requests, ah_http_encode_http_headers, ah_http_decode_http_headers | K validates lengths and writes bytes, spans and error text to caller storage |
+| QueueTransport::new, Transport::start, abort | ah_http_begin, ah_exchange_size, ah_http_start, ah_exchange_pending, ah_http_dispatch, ah_http_retire, ah_cancel_enqueue, ah_cancel_take | K orders start, dispatch and cancellation by id and ticket, loader owns opaque Exchange |
+| encode_http_requests, encode_http_headers, decode_http_headers | ah_http_encode_http_requests, ah_http_encode_http_headers, ah_http_decode_http_headers, ah_http_piece | K validates lengths and writes bytes, spans and error text to caller storage |
 | failure_kind_from_wire, preload_stands_in | ah_http_failure_kind_from_wire, ah_http_preload_stands_in | Stateless conversion and eligibility |
-| launch_urls, launch_requests | ah_http_launch_urls, ah_http_launch_requests | Loader resolves rows, K preserves ordinal and filters duplicates |
+| launch_urls, launch_requests | ah_http_offer_url, ah_http_launch_urls, ah_http_launch_requests | Loader resolves rows, K preserves ordinal and filters duplicates |
 | LocalCalls, Default | zeroed five-word header and ordered eight-word slots | K owns serial, activation, sequences, continuation identity and frame bytes |
 | Session::pump_after_activation, pump_with_local_calls | ah_local_activate, ah_local_drain, ah_local_batch, ah_local_route, ah_local_lookup, ah_local_named | K budgets drains, checks fence outcomes and selects rows, the engine supplies capabilities |
 | LocalCalls::next, issue, advance | ah_local_next, ah_call_reserve, ah_local_issue, ah_local_advance, ah_slot_change | K allocates tickets and controls invocation lifetime, Ibex lends Promise handles |
@@ -62,9 +62,10 @@ HTTP and local calls remain partial. The host holds opaque exchanges,
 capabilities and Ibex invocations in slots. It lends backing storage,
 calls the engine and VM, and materializes Rust strings, requests and
 values. K specifies slot order, release, queue edits, continuation
-identity and progress. One bank must fit the u32 slice ABI. The
-transport refuses ID exhaustion. See [research.md](research.md) for
-limits, source contracts and measured costs.
+identity and progress. Each retained bank must fit the u32 slice
+ABI. K encodes large frames in parts. It requests a host overflow
+probe only on the edge that would overflow Rust's next ID.
+See [research.md](research.md) for limits, source contracts and measured costs.
 
 ## Checking the group
 
@@ -75,11 +76,12 @@ Rust package, compares them byte for byte with the committed vectors,
 and replays the effects library independently on optimized native,
 ASan/UBSan, Pilot and wasm32. The native comparison exercises another
 million inputs per HTTP operation. A separate comparison checks one
-million local sample payloads. A fresh package then runs
+million local sample payloads. Another compares one million deadline
+calculations by bits. A fresh package then runs
 the original tests with the effects, flight and session adapters
-together. The original cases keep their ignore attributes. Five extra
-probes cover a paused clock, script serials, loan slots, sample decoding
-and two concurrent requests within one real Ibex invocation.
+together. The original cases keep their ignore attributes. Six extra
+probes cover a paused clock, script serials, loan slots, sample decoding,
+large frames and two concurrent requests within one real Ibex invocation.
 
 * `./effects/check.sh adapter` isolates the effects adapter.
 * `./effects/check.sh replay` runs the three-arm comparison alone.
@@ -87,7 +89,8 @@ and two concurrent requests within one real Ibex invocation.
 * `./effects/check.sh trial deadlines` runs the focused comparison
   with 4,096 generated inputs. `trial contracts` runs the source queries.
 * `./effects/check.sh sweep deadlines` and `sweep contracts` refresh
-  only the selected subject. Use `carrier` for local calls. Each sweep tries up to 40 faults with
+  only the selected subject. Use `carrier` for local calls and
+  `transport` or `fragments` for HTTP. Each sweep tries up to 40 faults with
   two workers. Wasm refusal stops that trial immediately. Three-arm
   parity checks the rest. The check verifies the input and result
   hashes before reusing a sweep.
@@ -102,9 +105,9 @@ and two concurrent requests within one real Ibex invocation.
 
 ## Size
 
-Eight release files contain 837 K lines. Group scaffolding includes
-1,030 Rust lines for the oracle, comparison, probes and timing, 913 Rust
-adapter lines, 894 K replay lines, 955 Python lines, 17 JavaScript
+Nine release files contain 951 K lines. Group scaffolding includes
+1,092 Rust lines for the oracle, comparison, probes and timing, 971 Rust
+adapter lines, 1,012 K replay lines, 1,008 Python lines, 17 JavaScript
 lines and 16 shell lines.
 Separate copied scaffolding includes 471 lines of loader Rust, 119
 lines of plan decoder and pool templates and 154 Python lines. These
