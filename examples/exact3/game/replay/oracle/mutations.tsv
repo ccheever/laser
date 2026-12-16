@@ -150,3 +150,5 @@ charges	if maximum-total<extra: return maximum	if maximum-total<extra: return 0
 charges	if maximum-total-extra<sizes[i]: return maximum	if maximum-total-extra<sizes[i]: return 0
 confirmed	low: first, high: through+1	low: first, high: through
 confirmed	ranged: true, low: first	ranged: false, low: first
+distinct	if pairs[i]>1: return GD_NONE	if pairs[i]>=1: return GD_NONE
+distinct	rows[count]=i+1	rows[count]=i

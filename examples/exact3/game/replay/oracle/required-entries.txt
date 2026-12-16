@@ -158,6 +158,7 @@ gr_timeline_change
 gr_timeline_find
 gr_total
 gr_unescape
+gr_unique_names
 gr_utf8_cause
 gr_validate_end
 gr_validate_record

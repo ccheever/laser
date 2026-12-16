@@ -38,8 +38,10 @@ codec.rs	parts_with	gr_binary_gate	1
 codec.rs	parts_with	gr_next	1
 codec.rs	write	gr_write_part	1
 events.rs	category	gr_category	1
+events.rs	contract	gr_first_key	2
 events.rs	contract	gr_name_order	1
 events.rs	contract	gr_name_pair	1
+events.rs	contract	gr_unique_names	1
 events.rs	fits	gr_event_space	1
 events.rs	labels	gr_enum_next	1
 events.rs	name	gr_event_alias	1
@@ -49,6 +51,7 @@ events.rs	read	gr_event_stamp	1
 events.rs	read	gr_metadata_minimum	1
 events.rs	read	gr_metadata_printed	1
 events.rs	read	gr_variant_read	1
+events.rs	validate	gr_first_key	1
 events.rs	value	gr_atom_read	1
 events.rs	value	gr_atom_text	1
 events.rs	value	gr_event_option	1

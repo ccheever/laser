@@ -58,3 +58,18 @@ fn confirmed_vectors() {
         }
     }
 }
+
+fn distinct_vectors() {
+    for a in 0u8..=2 {
+        for b in 0u8..=2 {
+            let mut bytes = vec![a, b, 0];
+            if a < 2 && b < 2 {
+                let mut names = vec![(0u8, 0u8), (1 - a, 1), (2 - a - b, 2)];
+                names.dedup_by_key(|n| n.0);
+                bytes[2] = names.len() as u8;
+                bytes.extend(names.into_iter().map(|n| n.1));
+            }
+            vector("distinct", &bytes);
+        }
+    }
+}

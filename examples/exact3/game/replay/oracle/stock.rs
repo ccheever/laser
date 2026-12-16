@@ -140,6 +140,7 @@ fn main() {
     catalog_vectors();
     charge_vectors();
     confirmed_vectors();
+    distinct_vectors();
     payload_vectors();
 }
 // Benchmark excludes vector generation.
