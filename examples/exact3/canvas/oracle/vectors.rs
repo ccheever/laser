@@ -243,6 +243,41 @@ fn lists() {
             }
         }
     }
+    // An unknown object for each operation that names one, IDs that are
+    // equal only after Rust's saturating conversion, zero-pixel images.
+    for op in [Op::FillGradient, Op::StrokeGradient, Op::ColorStop, Op::PatternTransform,
+        Op::FillPattern, Op::StrokePattern, Op::DrawImage] {
+        let mut args = vec![0.; op.arity().unwrap()];
+        args[0] = 7.;
+        let mut w = Writer::new();
+        w.op(Op::Image, &[5.]);
+        w.op(op, &args);
+        structural(&w.finish(), &[]);
+    }
+    for (made, named) in [(0., -5.), (0., -0.5), (4294967295., 1e10), (4294967295., 4294967296.), (3., 3.75)] {
+        let mut w = Writer::new();
+        w.op(Op::Image, &[made]);
+        w.op(Op::DrawImage, &[named, 0., 0., 0., 0., 0., 0., 0., 0.]);
+        structural(&w.finish(), &[]);
+    }
+    for args in [vec![0., 0., 0., 0.], vec![0., 0., 0., 5.], vec![0., 0., -1., -1.], vec![0., 0., 2., 0.5, 9.], vec![0., 0., 1.]] {
+        let mut w = Writer::new();
+        w.op(Op::PutImageData, &args);
+        structural(&w.finish(), &[]);
+    }
+    // Header failures keep the IDs of earlier lists.
+    let mut version = Writer::new().finish();
+    version[4] = 2;
+    for bytes in [vec![], b"nope".to_vec(), b"nope!!!!".to_vec(), version] {
+        structural(&bytes, &[3, 4]);
+    }
+    // A text record with no operands as the last eight bytes.
+    for code in [61u32, 62] {
+        let mut bytes = Writer::new().finish();
+        bytes.extend(code.to_le_bytes());
+        bytes.extend(0u32.to_le_bytes());
+        scan(&bytes);
+    }
     let bad_cases = include!(env!("BAD_CASES"));
     for (ops, seed_ids) in bad_cases {
         let mut w = Writer::new();
@@ -335,6 +370,12 @@ fn seam() {
         r#"{"frame":false,"notes":["a","b","c"],"error":null,"lists":[],"frame":tru}"#,
         r#"{"frame":false,"notes":["a","b","c"],"error":null,"lists":[],"frame":nul}"#,
         r#"{"frame":false,"notes":["a","b","c"],"error":nul}"#,
+        r#"{"error":null"#,
+        r#"{"error":nul"#,
+        r#"{"frame":true"#,
+        r#"{"frame":tru"#,
+        r#"{"frame":false"#,
+        r#"{"frame":fals"#,
     ] {
         inputs.push(s.to_owned());
     }
