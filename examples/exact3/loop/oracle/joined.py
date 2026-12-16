@@ -99,7 +99,7 @@ def group_source(folder, group, paths):
     return hook
 
 
-def probe(folder, groups):
+def probe(folder, groups, shared=()):
     src = (folder/'types.lsrk').read_text()
     rows = {name: re.findall(r'\t(\w+): (\w+)', body) for name, body in
             re.findall(r'pub record (\w+):\n((?:\t.*\n)+)', src)}
@@ -117,15 +117,42 @@ def probe(folder, groups):
         for i, (key, _) in enumerate(members, 1):
             calls.append(f'\tif r{number}.{key}!={i}: return {number}')
     imports = [declare, 'from "provider.lsrk" import ' + ', '.join(names)]
+    # A published shared module no landed group reads yet joins the graph
+    # through its entry points: an export per entry of slices and scalars
+    # passes its parameters through (an unused import is an error).
+    passes = []
+    staged = [f for f in folder.glob('*.lsrk') if f.name not in ('combined.lsrk', 'provider.lsrk')]
+    for path in shared:
+        if any(f'from "{path.name}" import' in f.read_text() for f in staged if f.name != path.name):
+            continue
+        entries = [e for e in re.findall(r'^pub fn (\w+)\((.*)\) -> (.+):$', path.read_text(), re.M)
+                   if re.fullmatch(r'[\w, ]*(?::\s*(?:Slice\[\w+\]|u8|u32|u64|i64|bool)[\w, ]*)*', e[1].replace('edit ', ''))]
+        if entries:
+            imports.append(f'from "{path.name}" import ' + ', '.join(name for name, _, _ in entries))
+        for name, params, result in entries:
+            parts, depth, part = [], 0, ''
+            for c in params:
+                depth += {'[': 1, ']': -1}.get(c, 0)
+                if c == ',' and depth == 0:
+                    parts.append(part.strip())
+                    part = ''
+                else:
+                    part += c
+            if part.strip():
+                parts.append(part.strip())
+            args = ', '.join(re.match(r'((?:edit )?\w+)', p).group(1) + ':' for p in parts)
+            call = f'{name}({args})'
+            passes += ['@export_abi', f'pub fn lo_joined_{name}({params}) -> {result}:',
+                       f'\t{call}' if result.strip() == 'unit' else f'\treturn {call}']
     for i, (group, hook) in enumerate(groups.items(), 1):
         imports.append(f'from "{group}.lsrk" import {hook}')
         calls.append(f'\tlet g{i}={hook}(loan: LoSpan(start: {i}, count: {i+1}))')
         calls.append(f'\tif g{i}.start!={i} or g{i}.count!={i+1}: return {len(rows)+i}')
     (folder/'provider.lsrk').write_text('\n'.join(provider)+'\n')
     consumer = imports + ['@export_abi', 'pub fn lo_test_records() -> u32:', *calls,
-                          '\treturn 0', 'pub fn test_lo_records() -> u32:', '\treturn lo_test_records()']
+                          '\treturn 0', 'pub fn test_lo_records() -> u32:', '\treturn lo_test_records()', *passes]
     (folder/'combined.lsrk').write_text('\n'.join(consumer)+'\n')
-    return dict(records=len(rows), fields=fields, group_round_trips=len(groups))
+    return dict(records=len(rows), fields=fields, group_round_trips=len(groups), shared_entries=len(passes) // 3)
 
 
 def stamp(path):
@@ -158,6 +185,11 @@ def stage(folder, report):
             shutil.copy(Path('vendor/base')/name, folder)
     report['base'] = base_module(folder)
     report['vendored'] = {**report.get('vendored', {}), **stage_vendored(folder, shared)}
+    # A shared module reads base names from base.lsrk and an inlined
+    # vendored module from the group that joins it, as a group does
+    # (json_read.lsrk reads pull, ignore and json from process.lsrk).
+    for path in shared:
+        (folder / path.name).write_text(base_imports(path.read_text()))
     return shared
 
 
@@ -217,6 +249,14 @@ def stage_vendored(folder, shared):
         own = {p.name for p in sources(group)}
         for path in sources(group):
             pending += [m for m in re.findall(r'^from "([^"]+)" import', path.read_text(), re.M) if m not in own]
+    # The lead's own vendored copy of an inlined module must be the bytes
+    # the group joins, as shared modules read it from that group.
+    for path in shared:
+        for module in re.findall(r'^from "([^"]+)" import', path.read_text(), re.M):
+            pending.append(module)
+            if module in INLINED and Path('vendor/base', module).exists():
+                assert Path('vendor/base', module).read_bytes() == joined[module].read_bytes(), \
+                    ('vendored copies differ', 'vendor/base/' + module, str(joined[module]))
     staged = {}
     while pending:
         name = Path(pending.pop()).name
@@ -240,7 +280,7 @@ def build(run, work):
     report = dict(groups={}, absent=[])
     with tempfile.TemporaryDirectory(dir=work) as temp:
         folder = Path(temp)
-        stage(folder, report)
+        shared = stage(folder, report)
         hooks = {}
         for row in inventory():
             group = row['group']
@@ -251,7 +291,7 @@ def build(run, work):
             print('Joining', group, len(paths), 'files', flush=True)
             report['groups'][group] = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
             hooks[group] = group_source(folder, group, paths)
-        report.update(probe(folder, hooks))
+        report.update(probe(folder, hooks, shared))
         for kind, args in [('native', ['--static-lib', 'libloop.a', '--emit-abi', 'abi']),
                            ('wasm32', ['--target=wasm32', '-o', 'loop.wasm'])]:
             cmd = [laser, 'build', 'combined.lsrk', '--release', '--lean', *args, '--json']
@@ -339,7 +379,7 @@ def combined(run, evidence, work, launch=True):
             groups[group] = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
             hooks[group] = group_source(folder, group, paths)
         assert 'schedule' in hooks
-        report.update(probe(folder, hooks))
+        report.update(probe(folder, hooks, shared))
         for kind, args in [('native', ['--static-lib', 'libloop.a','--emit-abi','abi']),
                            ('wasm32', ['--target=wasm32','-o','loop.wasm'])]:
             cmd = [laser, 'build','combined.lsrk','--release','--lean',*args,'--json']

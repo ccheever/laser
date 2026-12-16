@@ -1,6 +1,7 @@
 seam	kind	rows waiting	lines waiting	state
-JSON record serialization: read_json/write_json (lib.rs) for receipts, qualifications, check reports, queue landings and hourly records	payload	loop/src/gate.rs,loop/src/checks.rs,loop/src/checks/declared.rs,loop/src/checks/file_cache.rs,loop/src/queue.rs,loop/src/hourly/logs.rs	3511	open
+JSON record writing: write_json (lib.rs) for receipts, qualifications, check reports, declarations, queue landings and hourly records	payload	loop/src/gate.rs,loop/src/checks.rs,loop/src/checks/declared.rs,loop/src/queue.rs,loop/src/hourly/logs.rs	3353	open
 Units catalog: Vec<Unit> rows, packages and dependency closures	storage	loop/src/units.rs,loop/src/units/census_tests.rs,loop/src/units/legacy_tests.rs,loop/src/units/reader_tests.rs,loop/src/table_tests.rs	3163	adopted
+JSON record reading: read_json (lib.rs) for receipts, qualifications, check reports and declarations: shared/json_read.lsrk	payload	loop/src/gate.rs,loop/src/checks.rs,loop/src/checks/declared.rs,loop/src/checks/file_cache.rs	2603	published
 Named timing controls: BTreeMap<String, Vec<bool>> passed to select and pricing	map	loop/src/units.rs,loop/src/receipt.rs	1728	published
 Unit table load: directory listing and file reads driven by Rust load_with	callback	loop/src/units.rs,loop/src/units/reader_tests.rs	1396	adopted
 Units::owner_by_directory owner map	map	loop/src/units.rs,loop/src/units/game_scope.rs	1315	adopted
@@ -14,5 +15,5 @@ game_scope::Scope acquisition and gathered blocking rows	object	loop/src/units/t
 Old browser limit record decode from dispatch hourly.rs	payload	loop/src/hourly/pool_tests.rs	268	open
 receipt::partial and receipt reads passed as callbacks	callback	loop/src/units/table_checks.rs	259	open
 Cargo metadata Package decoded from JSON by Rust	payload	loop/src/units/game_scope.rs	193	open
-read_json Holder and error (path, message, line, column) from inventory	payload	loop/src/lease.rs	74	open
+read_json Holder and error (path, message, line, column) from inventory: shared/json_read.lsrk, root Holder	payload	loop/src/lease.rs	74	published
 BudgetDistribution assembled from K events by Rust	payload		0	adopted

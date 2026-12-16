@@ -1,0 +1,131 @@
+from "json_read.lsrk" import lo_json_read
+from "json_write.lsrk" import lo_json_write
+
+// Host entries for the Wasm replay: the writer alone, and a read of s
+// followed by a write of what it read. The round trip answers the
+// reader's result when the read does not succeed.
+@export_abi
+pub fn lo_json_write_abi(schema: Slice[u64], names: Slice[u8], root: u32, cells: Slice[u64], text: Slice[u8], sorted: bool, edit work: Slice[u64], edit dst: Slice[u8]) -> u64:
+	return lo_json_write(schema:, names:, root:, cells:, text:, sorted:, edit work:, edit dst:)
+
+@export_abi
+pub fn lo_json_round_abi(schema: Slice[u64], names: Slice[u8], root: u32, s: Slice[u8], sorted: bool, edit cells: Slice[u64], edit text: Slice[u8], edit work: Slice[u64], edit message: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let r=lo_json_read(schema:, names:, root:, s:, edit cells:, edit text:, edit work:, edit message:)
+	if (r&0x8000000000000000)!=0: return r
+	let used=as_u32(r&0xffffffff)
+	let tused=as_u32(r>>32)
+	if used>cells.len or tused>text.len: return 0xa000000000000000
+	return lo_json_write(schema:, names:, root:, cells: cells.take(used), text: text.take(tused), sorted:, edit work:, edit dst:)
+
+const LO_JW_T_NAMES: Slice[u8]=b"Receiptkeycompleted_testsVbmau32i8"
+
+// struct Receipt { key: String, #[serde(default, skip_serializing_if =
+// "Not::not")] completed_tests: bool } (gate.rs) at 0, and at 12
+// struct V { b: BTreeMap<String, Option<u32>>, m: i8, a: f64 }, for the
+// sorted form, maps, Options and integers.
+fn lo_jw_t_schema(edit schema: Slice[u64]) -> unit:
+	requires schema.len>=35
+	schema[0]=0x20a
+	schema[1]=7
+	schema[2]=(as_u64(7)<<32)|3
+	schema[3]=10
+	schema[6]=(as_u64(10)<<32)|15
+	schema[7]=11
+	schema[9]=5
+	schema[10]=5
+	schema[11]=1
+	schema[12]=0x30a
+	schema[13]=(as_u64(25)<<32)|1
+	schema[14]=(as_u64(26)<<32)|1
+	schema[15]=26
+	schema[18]=(as_u64(27)<<32)|1
+	schema[19]=32
+	schema[22]=(as_u64(28)<<32)|1
+	schema[23]=34
+	schema[26]=8
+	schema[27]=28
+	schema[28]=6
+	schema[29]=30
+	schema[30]=0x2002
+	schema[31]=(as_u64(29)<<32)|3
+	schema[32]=0x803
+	schema[33]=(as_u64(32)<<32)|2
+	schema[34]=4
+
+fn lo_jw_t_wrote(r: u64, dst: Slice[u8], want: Slice[u8]) -> bool:
+	return r==as_u64(want.len) and dst.len>=want.len and dst.eq_at(0, want)
+
+// Receipt with and without its skipped field; the text escapes.
+pub fn test_lo_json_write_receipt() -> bool:
+	var schema: FixedArray[u64, 40]=fixed_new()
+	lo_jw_t_schema(edit schema: schema.as_mut_slice())
+	var cells: FixedArray[u64, 4]=fixed_new()
+	var work: FixedArray[u64, 32]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let text=b"a\"\\\x01\n\x7f\xc3\xa9"
+	cells[0]=(as_u64(1)<<32)|2
+	cells[1]=as_u64(text.len)
+	cells[2]=0
+	let a=lo_json_write(schema: schema.as_slice(), names: LO_JW_T_NAMES, root: 0, cells: cells.as_slice(), text:, sorted: false, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if not lo_jw_t_wrote(r: a, dst: dst.as_slice(), want: b"{\"key\":\"a\\\"\\\\\\u0001\\n\x7f\xc3\xa9\"}"): return false
+	cells[2]=1
+	let b=lo_json_write(schema: schema.as_slice(), names: LO_JW_T_NAMES, root: 0, cells: cells.as_slice(), text:, sorted: true, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return lo_jw_t_wrote(r: b, dst: dst.as_slice(), want: b"{\"completed_tests\":true,\"key\":\"a\\\"\\\\\\u0001\\n\x7f\xc3\xa9\"}")
+
+// Struct order against sorted order, a map with None and Some, a negative
+// i8 and a float.
+pub fn test_lo_json_write_sorted() -> bool:
+	var schema: FixedArray[u64, 40]=fixed_new()
+	lo_jw_t_schema(edit schema: schema.as_mut_slice())
+	var cells: FixedArray[u64, 16]=fixed_new()
+	var work: FixedArray[u64, 32]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let text=b"xy"
+	// V { b: {"x": None, "y": Some(7)}, m: -5, a: 0.5 }
+	cells[0]=(as_u64(1)<<32)|3
+	cells[1]=(as_u64(4)<<32)|4
+	cells[2]=0xfffffffffffffffb
+	cells[3]=0x3fe0000000000000
+	cells[4]=1
+	cells[5]=0xffffffffffffffff
+	cells[6]=(as_u64(1)<<32)|1
+	cells[7]=(as_u64(8)<<32)|1
+	cells[8]=7
+	let a=lo_json_write(schema: schema.as_slice(), names: LO_JW_T_NAMES, root: 12, cells: cells.as_slice(), text:, sorted: false, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if not lo_jw_t_wrote(r: a, dst: dst.as_slice(), want: b"{\"b\":{\"x\":null,\"y\":7},\"m\":-5,\"a\":0.5}"): return false
+	let b=lo_json_write(schema: schema.as_slice(), names: LO_JW_T_NAMES, root: 12, cells: cells.as_slice(), text:, sorted: true, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return lo_jw_t_wrote(r: b, dst: dst.as_slice(), want: b"{\"a\":0.5,\"b\":{\"x\":null,\"y\":7},\"m\":-5}")
+
+// Cells that hold no value of the type, and short storage.
+pub fn test_lo_json_write_refusals() -> bool:
+	var schema: FixedArray[u64, 40]=fixed_new()
+	lo_jw_t_schema(edit schema: schema.as_mut_slice())
+	var cells: FixedArray[u64, 16]=fixed_new()
+	var work: FixedArray[u64, 32]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let text=b"xy\xff"
+	cells[0]=(as_u64(1)<<32)|3
+	cells[1]=(as_u64(4)<<32)|4
+	cells[2]=0xfffffffffffffffb
+	cells[3]=0x7ff8000000000000
+	cells[4]=1
+	cells[5]=0xffffffffffffffff
+	cells[6]=(as_u64(1)<<32)|1
+	cells[7]=(as_u64(8)<<32)|1
+	cells[8]=7
+	let nan=lo_json_write(schema: schema.as_slice(), names: LO_JW_T_NAMES, root: 12, cells: cells.as_slice(), text:, sorted: false, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if not lo_jw_t_wrote(r: nan, dst: dst.as_slice(), want: b"{\"b\":{\"x\":null,\"y\":7},\"m\":-5,\"a\":null}"): return false
+	let short=lo_json_write(schema: schema.as_slice(), names: LO_JW_T_NAMES, root: 12, cells: cells.as_slice(), text:, sorted: false, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(10))
+	if short!=(0xc000000000000000|(as_u64(4)<<32)|38): return false
+	let shallow=lo_json_write(schema: schema.as_slice(), names: LO_JW_T_NAMES, root: 12, cells: cells.as_slice(), text:, sorted: false, edit work: work.as_mut_slice().take_mut(7), edit dst: dst.as_mut_slice())
+	if shallow!=(0xc000000000000000|(as_u64(3)<<32)|10): return false
+	// -129 is no i8; keys out of order; a key that is not UTF-8.
+	cells[2]=0xffffffffffffff7f
+	if lo_json_write(schema: schema.as_slice(), names: LO_JW_T_NAMES, root: 12, cells: cells.as_slice(), text:, sorted: false, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=0xa000000000000000: return false
+	cells[2]=0xffffffffffffff80
+	cells[4]=(as_u64(1)<<32)|1
+	cells[6]=1
+	if lo_json_write(schema: schema.as_slice(), names: LO_JW_T_NAMES, root: 12, cells: cells.as_slice(), text:, sorted: false, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=0xa000000000000000: return false
+	cells[4]=1
+	cells[6]=(as_u64(2)<<32)|1
+	return lo_json_write(schema: schema.as_slice(), names: LO_JW_T_NAMES, root: 12, cells: cells.as_slice(), text:, sorted: false, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())==0xa000000000000000

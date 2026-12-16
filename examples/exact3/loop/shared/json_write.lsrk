@@ -1,0 +1,417 @@
+// serde_json 1.0.157 to_writer for a derived T, in K: the compact write of
+// write_json (loop/src/lib.rs) before the file write. The value is cells
+// in shared/json_read.lsrk's layout and its schema words, with these
+// additions:
+//   [11|n<<8, name, then n variant names]   a unit-variant enum; its cell
+//                                           is the variant's index
+//   struct field flags bit 2                skip_serializing_if: the field
+//                                           is left out when its cell is
+//                                           None, an empty Vec, map or
+//                                           String, or false
+//   struct field flags bit 3                #[serde(flatten)]: a struct
+//                                           field whose own fields are
+//                                           written in its place
+// Sorted writes serde_json::Value's form instead (to_value, then
+// to_writer): every struct's fields in name order, as Map's BTreeMap
+// keeps them; flatten is then refused.
+//
+// Output is serde_json's compact form: no whitespace, strings escaped as
+// its ESCAPE table does (", \, \b \t \n \f \r, other controls as \u00xx),
+// floats as zmij writes them (base_display, json) and non-finite floats
+// as null.
+
+from "number.lsrk" import base_display
+from "text.lsrk" import base_compare, base_validate
+
+const LO_JW_TOP: u64=0x8000000000000000
+const LO_JW_LONG: u64=0x4000000000000000
+const LO_JW_BAD: u64=0x2000000000000000
+const LO_JW_NONE: u64=0xffffffffffffffff
+
+fn lo_jw_within(len: u32, span: u64) -> bool:
+	let start=span>>32
+	let count=span&0xffffffff
+	return start<=as_u64(len) and count<=as_u64(len)-start
+
+fn lo_jw_fields(schema: Slice[u64], names: Slice[u8], t, n: u32) -> bool:
+	facets no_gc, fuel
+	requires t<schema.len and n<=64 and 2+4*n<=schema.len-t
+	for i in 0..<n:
+		let f=t+2+4*i
+		if not lo_jw_within(len: names.len, span: schema[f]): return false
+		if schema[f+1]>=as_u64(schema.len): return false
+	return true
+
+fn lo_jw_variants(schema: Slice[u64], names: Slice[u8], t, n: u32) -> bool:
+	facets no_gc, fuel
+	requires t<schema.len and n<=schema.len and 2+n<=schema.len-t
+	for i in 0..<n:
+		if not lo_jw_within(len: names.len, span: schema[t+2+i]): return false
+	return true
+
+// The kind of the descriptor at t, 0 when it is malformed.
+fn lo_jw_kind(schema: Slice[u64], names: Slice[u8], t: u32) -> u32:
+	facets no_gc, fuel
+	if t>=schema.len: return 0
+	let k=as_u32(schema[t]&0xff)
+	let n=as_u32((schema[t]>>8)&0xffffffff)
+	if k<1 or k>11 or (schema[t]>>40)!=0: return 0
+	var size: u32=1
+	if k==2 or k==3 or k==6 or k==7 or k==8: size=2
+	if k==9:
+		if n==0 or n>=schema.len: return 0
+		size=1+n
+	if k==10:
+		if n>64: return 0
+		size=2+4*n
+	if k==11:
+		if n==0 or n>=schema.len: return 0
+		size=2+n
+	if size>schema.len-t: return 0
+	if k==2 or k==3:
+		if n!=8 and n!=16 and n!=32 and n!=64: return 0
+	if k==2 or k==3 or k==10 or k==11:
+		if not lo_jw_within(len: names.len, span: schema[t+1]): return 0
+	if k==6 or k==7 or k==8:
+		if schema[t+1]>=as_u64(schema.len): return 0
+	if k==9:
+		for j in 1..<size:
+			if schema[t+j]>=as_u64(schema.len): return 0
+	if k==10:
+		if not lo_jw_fields(schema:, names:, t:, n:): return 0
+	if k==11:
+		if not lo_jw_variants(schema:, names:, t:, n:): return 0
+	return k
+
+fn lo_jw_arg(schema: Slice[u64], t: u32) -> u32:
+	requires t<schema.len
+	return as_u32((schema[t]>>8)&0xffffffff)
+
+// ---- Output ----
+
+fn lo_jw_put(src: Slice[u8], edit dst: Slice[u8], at: u32, write: bool) -> u32:
+	facets no_gc, fuel
+	requires src.len<=0x7fffffff and at<=0x7fffffff
+	if write:
+		for j in 0..<src.len:
+			dst[at+j]=src[j]
+	return at+src.len
+
+fn lo_jw_byte(c: u8, edit dst: Slice[u8], at: u32, write: bool) -> u32:
+	requires at<=0x7fffffff
+	if write: dst[at]=c
+	return at+1
+
+fn lo_jw_digits(v: u64, edit dst: Slice[u8], at: u32, write: bool) -> u32:
+	facets no_gc, fuel
+	requires at<=0x7fffffff
+	var size: u32=1
+	var t=v/10
+	for k in 0..<19:
+		if t!=0:
+			size+=1
+			t=t/10
+	if write:
+		var n=v
+		for j in 0..<size:
+			dst[at+size-1-j]=as_u8(48+n%10)
+			n=n/10
+	return at+size
+
+fn lo_jw_hex(d: u32) -> u8:
+	if d<10: return as_u8(48+d)
+	return as_u8(87+d)
+
+// serde_json's format_escaped_str over bytes known to be UTF-8.
+fn lo_jw_quote(s: Slice[u8], edit dst: Slice[u8], at: u32, write: bool) -> u32:
+	facets no_gc, fuel
+	requires at<=0x7fffffff and s.len<=0x10000000
+	var i=lo_jw_byte(c: 34, edit dst:, at:, write:)
+	for k in 0..<s.len:
+		let c=s[k]
+		if c==34 or c==92:
+			i=lo_jw_byte(c: 92, edit dst:, at: i, write:)
+			i=lo_jw_byte(c:, edit dst:, at: i, write:)
+		else if c==8:
+			i=lo_jw_put(src: b"\\b", edit dst:, at: i, write:)
+		else if c==9:
+			i=lo_jw_put(src: b"\\t", edit dst:, at: i, write:)
+		else if c==10:
+			i=lo_jw_put(src: b"\\n", edit dst:, at: i, write:)
+		else if c==12:
+			i=lo_jw_put(src: b"\\f", edit dst:, at: i, write:)
+		else if c==13:
+			i=lo_jw_put(src: b"\\r", edit dst:, at: i, write:)
+		else if c<32:
+			i=lo_jw_put(src: b"\\u00", edit dst:, at: i, write:)
+			i=lo_jw_byte(c: lo_jw_hex(d: as_u32(c)>>4), edit dst:, at: i, write:)
+			i=lo_jw_byte(c: lo_jw_hex(d: as_u32(c)&15), edit dst:, at: i, write:)
+		else:
+			i=lo_jw_byte(c:, edit dst:, at: i, write:)
+	return lo_jw_byte(c: 34, edit dst:, at: i, write:)
+
+// The quoted string at span of text, or all ones when the span leaves
+// text or its bytes are not UTF-8 (a Rust String always is).
+fn lo_jw_string(text: Slice[u8], span: u64, edit dst: Slice[u8], at: u32, write: bool) -> u64:
+	requires at<=0x7fffffff
+	if not lo_jw_within(len: text.len, span:): return LO_JW_NONE
+	let count=as_u32(span&0xffffffff)
+	if count>0x10000000: return LO_JW_NONE
+	let s=text.tail(as_u32(span>>32)).take(count)
+	if base_validate(s)!=as_u64(count): return LO_JW_NONE
+	return as_u64(lo_jw_quote(s:, edit dst:, at:, write:))
+
+fn lo_jw_name(names: Slice[u8], span: u64, edit dst: Slice[u8], at: u32, write: bool) -> u64:
+	requires at<=0x7fffffff
+	return lo_jw_string(text: names, span:, edit dst:, at:, write:)
+
+// A float as serde_json writes it: zmij's shortest form, null when it is
+// not finite.
+fn lo_jw_float(bits: u64, edit dst: Slice[u8], at: u32, write: bool) -> u32:
+	requires at<=0x7fffffff
+	if ((bits>>52)&0x7ff)==0x7ff: return lo_jw_put(src: b"null", edit dst:, at:, write:)
+	var buf: FixedArray[u8, 350]=fixed_new()
+	let n=base_display(bits:, single: false, json: true, edit dst: buf.as_mut_slice())
+	if n<0 or n>350: return lo_jw_put(src: b"null", edit dst:, at:, write:)
+	return lo_jw_put(src: buf.as_slice().take(as_u32(n)), edit dst:, at:, write:)
+
+// ---- The walk ----
+//
+// Machine words m: 0 the output length so far, 1 the work used, 2 the
+// open frame's base or all ones, 3 set when the next member needs a
+// comma. A frame in work: its type t|mode<<32, its block's first cell,
+// its count, the parent frame, then the next member: an index, or in sorted mode the last
+// field written plus one. Modes: 1 Vec, 2 map, 3 tuple, 4 struct, 5 a
+// flattened struct inside its parent's braces. Steps answer 0 to go on,
+// 2 short, 3 bad, 5 complete.
+
+fn lo_jw_long(edit m: Slice[u64], need: u64) -> u64:
+	requires m.len>=8
+	m[7]=need
+	return 2
+
+// The cell of an Option's Some block, or all ones when it is malformed.
+fn lo_jw_some(cells: Slice[u64], cell: u64) -> u64:
+	let at=cell>>32
+	if (cell&0xffffffff)!=1 or at>=as_u64(cells.len): return LO_JW_NONE
+	return cells[as_u32(at)]
+
+// Whether a skip_serializing_if field is left out.
+fn lo_jw_empty(schema: Slice[u64], names: Slice[u8], t: u32, cell: u64) -> bool:
+	let k=lo_jw_kind(schema:, names:, t:)
+	if k==6: return cell==LO_JW_NONE
+	if k==7 or k==8 or k==5: return (cell&0xffffffff)==0
+	if k==1: return cell==0
+	return false
+
+fn lo_jw_open(t: u32, mode: u64, cell: u64, edit work: Slice[u64], edit m: Slice[u64]) -> u64:
+	requires m.len>=8
+	let b=m[1]
+	if b>as_u64(work.len) or 5>as_u64(work.len)-b: return lo_jw_long(edit m:, need: b+5)
+	let i=as_u32(b)
+	work[i]=as_u64(t)|(mode<<32)
+	work[i+1]=cell>>32
+	work[i+2]=cell&0xffffffff
+	work[i+3]=m[2]
+	work[i+4]=0
+	m[1]=b+5
+	m[2]=b
+	return 0
+
+// Writes one value of type t: a scalar whole, a container's opening
+// bracket with a frame for its members.
+fn lo_jw_value(schema: Slice[u64], names: Slice[u8], t: u32, cell: u64, cells: Slice[u64], text: Slice[u8], edit work: Slice[u64], edit dst: Slice[u8], edit m: Slice[u64], write: bool) -> u64:
+	facets no_gc, fuel
+	requires m.len>=8
+	let at=as_u32(m[0])
+	if at>0x7fff0000: return 3
+	let k=lo_jw_kind(schema:, names:, t:)
+	if k==0: return 3
+	var end: u64=0
+	if k==1:
+		if cell>1: return 3
+		if cell==1: end=as_u64(lo_jw_put(src: b"true", edit dst:, at:, write:))
+		if cell==0: end=as_u64(lo_jw_put(src: b"false", edit dst:, at:, write:))
+	else if k==2 or k==3:
+		let width=as_u64(lo_jw_arg(schema:, t:))
+		var v=cell
+		var i=at
+		if k==3 and (cell>>63)!=0:
+			if width<64 and (cell>>(width-1))!=(LO_JW_NONE>>(width-1)): return 3
+			i=lo_jw_byte(c: 45, edit dst:, at:, write:)
+			v=0-%cell
+		else if k==3 and width<64 and (cell>>(width-1))!=0:
+			return 3
+		else if k==2 and width<64 and (cell>>width)!=0:
+			return 3
+		end=as_u64(lo_jw_digits(v:, edit dst:, at: i, write:))
+	else if k==4:
+		end=as_u64(lo_jw_float(bits: cell, edit dst:, at:, write:))
+	else if k==5:
+		end=lo_jw_string(text:, span: cell, edit dst:, at:, write:)
+		if end==LO_JW_NONE: return 3
+	else if k==6:
+		if cell!=LO_JW_NONE: return 3
+		end=as_u64(lo_jw_put(src: b"null", edit dst:, at:, write:))
+	else if k==11:
+		if cell>=as_u64(lo_jw_arg(schema:, t:)): return 3
+		end=lo_jw_name(names:, span: schema[t+2+as_u32(cell)], edit dst:, at:, write:)
+		if end==LO_JW_NONE: return 3
+	else:
+		let start=cell>>32
+		let count=cell&0xffffffff
+		if start>as_u64(cells.len) or count>as_u64(cells.len)-start: return 3
+		if k==8 and count%2!=0: return 3
+		if k==9 and count!=as_u64(lo_jw_arg(schema:, t:)): return 3
+		if k==10 and count!=as_u64(lo_jw_arg(schema:, t:)): return 3
+		var mode: u64=1
+		var open: u8=91
+		if k==8:
+			mode=2
+			open=123
+		if k==9: mode=3
+		if k==10:
+			mode=4
+			open=123
+		let r=lo_jw_open(t:, mode:, cell:, edit work:, edit m:)
+		if r!=0: return r
+		m[0]=as_u64(lo_jw_byte(c: open, edit dst:, at:, write:))
+		m[3]=0
+		return 0
+	m[0]=end
+	m[3]=1
+	return 0
+
+// The next field of struct t to write in sorted mode, after the field
+// last-1 (none when last is 0): the least name above its name, or n.
+fn lo_jw_next(schema: Slice[u64], names: Slice[u8], t: u32, last: u64) -> u32:
+	facets no_gc, fuel
+	requires t<schema.len
+	let n=lo_jw_arg(schema:, t:)
+	if n>64 or 2+4*n>schema.len-t: return n
+	var best=n
+	for i in 0..<n:
+		let a=schema[t+2+4*i]
+		let x=names.tail(as_u32(a>>32)).take(as_u32(a&0xffffffff))
+		var above=last==0
+		if not above:
+			let b=schema[t+2+4*as_u32(last-1)]
+			above=base_compare(a: x, b: names.tail(as_u32(b>>32)).take(as_u32(b&0xffffffff)))>0
+		if above and best<n:
+			let c=schema[t+2+4*best]
+			above=base_compare(a: x, b: names.tail(as_u32(c>>32)).take(as_u32(c&0xffffffff)))<0
+		if above: best=i
+	return best
+
+fn lo_jw_comma(edit dst: Slice[u8], edit m: Slice[u64], write: bool) -> unit:
+	requires m.len>=8
+	if m[3]!=0: m[0]=as_u64(lo_jw_byte(c: 44, edit dst:, at: as_u32(m[0]), write:))
+
+// One member of the open frame, or its close.
+fn lo_jw_step(schema: Slice[u64], names: Slice[u8], cells: Slice[u64], text: Slice[u8], sorted: bool, edit work: Slice[u64], edit dst: Slice[u8], edit m: Slice[u64], write: bool) -> u64:
+	facets no_gc, fuel
+	requires m.len>=8
+	if m[2]==LO_JW_NONE: return 5
+	if m[2]+4>=as_u64(work.len) or m[0]>0x7fff0000: return 3
+	let b=as_u32(m[2])
+	let t=as_u32(work[b]&0xffffffff)
+	let mode=work[b]>>32
+	let start=as_u32(work[b+1])
+	let count=as_u32(work[b+2])
+	let next=work[b+4]
+	if t>=schema.len or start>cells.len or count>cells.len-start: return 3
+	var i=as_u32(next)
+	if mode==4 and sorted: i=lo_jw_next(schema:, names:, t:, last: next)
+	if mode==4 or mode==5:
+		let n=lo_jw_arg(schema:, t:)
+		if n>64 or 2+4*n>schema.len-t: return 3
+		if i<n:
+			// The next index, or in sorted mode the field just written.
+			work[b+4]=as_u64(i)+1
+			let f=t+2+4*i
+			let ft=as_u32(schema[f+1])
+			let cell=cells[start+i]
+			let flags=schema[f+3]
+			if (flags&4)!=0 and lo_jw_empty(schema:, names:, t: ft, cell:): return 0
+			if (flags&8)!=0:
+				if sorted or lo_jw_kind(schema:, names:, t: ft)!=10: return 3
+				let cs=cell>>32
+				let cc=cell&0xffffffff
+				if cs>as_u64(cells.len) or cc>as_u64(cells.len)-cs or cc!=as_u64(lo_jw_arg(schema:, t: ft)): return 3
+				return lo_jw_open(t: ft, mode: 5, cell:, edit work:, edit m:)
+			lo_jw_comma(edit dst:, edit m:, write:)
+			let key=lo_jw_name(names:, span: schema[f], edit dst:, at: as_u32(m[0]), write:)
+			if key==LO_JW_NONE: return 3
+			m[0]=as_u64(lo_jw_byte(c: 58, edit dst:, at: as_u32(key), write:))
+			return lo_jw_member(schema:, names:, t: ft, cell:, cells:, text:, edit work:, edit dst:, edit m:, write:)
+	else if i<count:
+		work[b+4]=as_u64(i)+1
+		if mode==2:
+			if i%2==0:
+				if i>=2:
+					let p=cells[start+i-2]
+					let q=cells[start+i]
+					if not lo_jw_within(len: text.len, span: p) or not lo_jw_within(len: text.len, span: q): return 3
+					if base_compare(a: text.tail(as_u32(q>>32)).take(as_u32(q&0xffffffff)), b: text.tail(as_u32(p>>32)).take(as_u32(p&0xffffffff)))<=0: return 3
+				lo_jw_comma(edit dst:, edit m:, write:)
+				let key=lo_jw_string(text:, span: cells[start+i], edit dst:, at: as_u32(m[0]), write:)
+				if key==LO_JW_NONE: return 3
+				m[0]=as_u64(lo_jw_byte(c: 58, edit dst:, at: as_u32(key), write:))
+				return 0
+			return lo_jw_member(schema:, names:, t: as_u32(schema[t+1]), cell: cells[start+i], cells:, text:, edit work:, edit dst:, edit m:, write:)
+		lo_jw_comma(edit dst:, edit m:, write:)
+		var et=schema[t+1]
+		if mode==3: et=schema[t+1+i]
+		return lo_jw_member(schema:, names:, t: as_u32(et), cell: cells[start+i], cells:, text:, edit work:, edit dst:, edit m:, write:)
+	// The close.
+	m[1]=as_u64(b)
+	m[2]=work[b+3]
+	if mode==5: return 0
+	var close: u8=93
+	if mode==2 or mode==4: close=125
+	m[0]=as_u64(lo_jw_byte(c: close, edit dst:, at: as_u32(m[0]), write:))
+	m[3]=1
+	return 0
+
+// A member's value: through its Options, then lo_jw_value.
+fn lo_jw_member(schema: Slice[u64], names: Slice[u8], t: u32, cell: u64, cells: Slice[u64], text: Slice[u8], edit work: Slice[u64], edit dst: Slice[u8], edit m: Slice[u64], write: bool) -> u64:
+	facets no_gc, fuel
+	requires m.len>=8
+	var u=t
+	var c=cell
+	for k in 0..<16:
+		if lo_jw_kind(schema:, names:, t: u)==6 and c!=LO_JW_NONE:
+			c=lo_jw_some(cells:, cell: c)
+			if c==LO_JW_NONE: return 3
+			u=as_u32(schema[u+1])
+	if lo_jw_kind(schema:, names:, t: u)==6 and c!=LO_JW_NONE: return 3
+	return lo_jw_value(schema:, names:, t: u, cell: c, cells:, text:, edit work:, edit dst:, edit m:, write:)
+
+fn lo_jw_walk(schema: Slice[u64], names: Slice[u8], root: u32, cells: Slice[u64], text: Slice[u8], sorted: bool, edit work: Slice[u64], edit dst: Slice[u8], write: bool) -> u64:
+	facets no_gc, fuel
+	requires cells.len>=1
+	var m: FixedArray[u64, 8]=fixed_new()
+	m[2]=LO_JW_NONE
+	var r=lo_jw_member(schema:, names:, t: root, cell: cells[0], cells:, text:, edit work:, edit dst:, edit m: m.as_mut_slice(), write:)
+	while r==0:
+		r=lo_jw_step(schema:, names:, cells:, text:, sorted:, edit work:, edit dst:, edit m: m.as_mut_slice(), write:)
+	if r==5: return m[0]
+	if r==2: return LO_JW_TOP|LO_JW_LONG|(as_u64(3)<<32)|(m[7]&0xffffffff)
+	return LO_JW_TOP|LO_JW_BAD
+
+// serde_json::to_writer of the value whose root cell is cells[0], of type
+// root of schema; with sorted, of serde_json::to_value of it. Returns the
+// length n written to dst[0..n]. TOP|LONG|k<<32|need when a slice is
+// short: k 3 work, which needs five words per open container, or k 4
+// dst, need then being the exact length. TOP|BAD when the cells do not
+// hold a value of the type: a span outside cells or text, a string that
+// is not UTF-8, an integer outside its width, a map out of key order or
+// a malformed schema. work.len>=5*cells.len always suffices.
+pub fn lo_json_write(schema: Slice[u64], names: Slice[u8], root: u32, cells: Slice[u64], text: Slice[u8], sorted: bool, edit work: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	requires cells.len<0x40000000 and text.len<0x40000000 and work.len<0x40000000 and dst.len<0x40000000
+	if cells.len==0: return LO_JW_TOP|LO_JW_BAD
+	let n=lo_jw_walk(schema:, names:, root:, cells:, text:, sorted:, edit work:, edit dst:, write: false)
+	if (n&LO_JW_TOP)!=0: return n
+	if n>as_u64(dst.len): return LO_JW_TOP|LO_JW_LONG|(as_u64(4)<<32)|n
+	return lo_jw_walk(schema:, names:, root:, cells:, text:, sorted:, edit work:, edit dst:, write: true)
