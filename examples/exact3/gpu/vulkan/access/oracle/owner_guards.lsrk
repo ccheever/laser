@@ -138,3 +138,37 @@ pub fn test_gv_transfer_collect_short() -> bool:
 	if gv_transfer_push(edit q:b.as_mut_slice())!=0: return false
 	if b[16]!=4294967296 or b[10]!=b[1]: return false
 	return gv_transfer_push(edit q:b.as_mut_slice())==3
+pub fn test_gv_access_loan_invalid() -> bool:
+	facets fuel
+	var q:FixedArray[u64,12]=fixed_new()
+	var a:FixedArray[u64,7]=fixed_new()
+	if gv_timestamp_loan(edit q:a.as_mut_slice())!=3: return false
+	if gv_timestamp_edge(edit q:a.as_mut_slice())!=3: return false
+	q[0]=4
+	if gv_timestamp_loan(edit q:q.as_mut_slice())!=4: return false
+	q[0]=2
+	if gv_timestamp_loan(edit q:q.as_mut_slice())!=4: return false
+	q[0]=3
+	if gv_timestamp_edge(edit q:q.as_mut_slice())!=4: return false
+	q[0]=2
+	q[4]=1
+	if gv_timestamp_edge(edit q:q.as_mut_slice())!=4: return false
+	q[2]=8192
+	q[4]=2049
+	if gv_timestamp_edge(edit q:q.as_mut_slice())!=4: return false
+	q[4]=2048
+	if gv_timestamp_edge(edit q:q.as_mut_slice())!=0 or q[7]!=4096: return false
+	q[0]=1
+	q[2]=4096
+	q[3]=2047
+	if gv_timestamp_edge(edit q:q.as_mut_slice())!=0 or q[7]!=4095: return false
+	q[3]=2048
+	return gv_timestamp_edge(edit q:q.as_mut_slice())==1
+pub fn test_gv_access_four_pools() -> bool:
+	facets fuel
+	var q:FixedArray[u64,12]=fixed_new()
+	q[0]=4
+	for i in 0..<4:
+		q[1+i*2]=as_u64(i)+1
+		q[2+i*2]=64
+	return gv_timestamp_loan(edit q:q.as_mut_slice())==4 and q[0]==4

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/vulkan/src/hazards.rs,395,src,complete,2,hazards.lsrk access.lsrk owner/publication.lsrk owner/dispatch.lsrk,"K owns table lookup, visibility spans, generation-scoped publication, growth, clear and flush order. Queue lends native handles and signals acceptance."
 gpu/vulkan/src/transfer.rs,217,src,complete,2,transfer.lsrk access.lsrk effects.lsrk owner/retire.lsrk owner/staging.lsrk,"K owns chunk and read rows, reuse, preparation, quotas, reply order, error and release decisions. Host lends mapped bytes, binds native handles and materializes Rust replies."
-gpu/vulkan/src/timestamps.rs,136,src,partial,2,access.lsrk timestamps.lsrk effects.lsrk,"K selects pools and allocates pass slots, orders replies and returns or releases the pool. Host still binds the loan to a flight."
+gpu/vulkan/src/timestamps.rs,136,src,complete,2,access.lsrk timestamps.lsrk effects.lsrk owner/retire.lsrk owner/pools.lsrk,"K selects leases, allocates paired slots and stages, sizes reads, orders durations and overflow, and retires pools. Host binds native handles through completion."
 gpu/vulkan/src/ffi/timestamps.rs,83,src,complete,2,timestamps.lsrk effects.lsrk,"K owns pool metadata, requests, ranges, flags, ticket validation and raw completion. Host retains the native device, dispatches and lends result storage."
 gpu/vulkan/src/ffi/legacy_barriers.rs,111,src,complete,2,access.lsrk legacy.lsrk,K validates masks and stably groups barrier identities by lowered stage pair. The host forwards native fields and dispatches.
 gpu/vulkan/src/ffi/buffer.rs,35,src,complete,2,transfer.lsrk,"K projects the raw identity, checks mapping and range and charges test reads. Host lends the native mapping for the checked window."

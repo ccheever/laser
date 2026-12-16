@@ -22,6 +22,9 @@ fn leases(){
             after[9]=cx.raw.calls.borrow().last().unwrap()[2];
             after[10]=sub.passes.capacity() as u64;
             compare!(gv_timestamp_begin,q,after,fresh as u32);
+            let mut loan=[0;12];loan[..11].copy_from_slice(&q);
+            let mut selected=loan;selected[..11].copy_from_slice(&after);selected[11]=sub.capacity as u64;
+            compare!(gv_timestamp_loan,loan,selected,fresh as u32);
             let mut clear=[0;10];
             free(&t,&mut clear);
             let mut empty=[0;10];
@@ -60,6 +63,14 @@ fn pass_lifecycle(){
                 after[4]=slot.unwrap_or(u32::MAX) as u64;
                 for (i,c) in cx.raw.calls.borrow().iter().enumerate(){after[5+i]=c[2];}
                 for (i,&id) in sub.passes.iter().chain(&sub.overflow).enumerate(){after[7+i]=id as u64;}
+                for op in 0..2 {
+                    let edge=[op,sub.pool.id(),sub.pool.capacity() as u64,after[4],after[1],after[2],0,0];
+                    let mut answer=edge;
+                    if let Some(call)=cx.raw.calls.borrow().get(op as usize){
+                        answer[6]=call[3];answer[7]=call[2];
+                    }
+                    compare!(gv_timestamp_edge,edge,answer,slot.is_none() as u32);
+                }
                 q=compare!(gv_timestamp_pass,q,after,slot.is_some() as u32).1;
             }
             for _ in 0..n{t.free.push(cx.query_pool(128).unwrap());}
@@ -72,7 +83,11 @@ fn pass_lifecycle(){
             }
             cx.raw.values.replace(values);
             cx.raw.fail.set(failed);
+            let edge=[2,sub.pool.id(),sub.pool.capacity() as u64,0,q[1],q[2],0,0];
+            cx.raw.calls.borrow_mut().clear();
             let replies=t.finish(&cx,sub);
+            let mut answer=edge;answer[7]=cx.raw.calls.borrow()[0][2];
+            compare!(gv_timestamp_edge,edge,answer,0);
             let mut after=f;free(&t,&mut after);
             for (i,r) in replies.into_iter().enumerate(){
                 let ReplyBody::PassTime{pass,nanos}=r else{panic!()};

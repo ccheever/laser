@@ -57,7 +57,7 @@ def trials(S,run,commands,program,force=False):
             hazard=Path("hazards.lsrk").read_text()
             prefix="\n".join(l for l in hazard.splitlines() if l.startswith("const GV_ACCESS_"))+"\n"+hazard[hazard.index("@export_abi\npub fn gv_access_flush"):]
             suffix=""
-        if name=="retire.lsrk":
+        if name in ("retire.lsrk","pools.lsrk"):
             prefix="\n".join(l for l in body.splitlines() if l.startswith("from "))+"\n"
             suffix=""
         if name=="staging.lsrk":

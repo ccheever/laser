@@ -227,3 +227,14 @@ inspect reads.len(). The projection now reads K's count. The rerun passed
 118 library tests. The first fault trials masked a duplicate serial behind
 a duplicate command handle and an invalid size behind a duplicate buffer.
 Independent cases now refuse both mutations.
+
+## Query lease owner
+
+GvQueryPoolLease, gv_query_pool_needed and gv_query_pool_take now select
+the usable entry for the live adapter. The returned words include the
+slot capacity, top and bottom stage arguments and number of results.
+The separate Rust vector of end slots has been removed. The ordered
+flight and Context operations are shared with transfer. The host supplies
+the native pool, query result bytes and its reference to the device.
+The count-four guard originally used four identical pool handles, which
+masked an omitted size check. Distinct handles now expose that fault.
