@@ -356,3 +356,17 @@ pinned game workspace enables overflow checks in both profiles.
 The partial row covers only the pinned macro expansions and runtime
 helpers. Arbitrary macro invocations require Rust const evaluation and
 a way to supply newly compiled CPU definitions to the calling module.
+
+[observed] On 3214567e the full check exited 0. Lean approved 501/591
+library sites on each target and 602/748 including the packet probe.
+The remaining 90 and 146 sites retain runtime checks. The new window
+body retains checks for the input byte, lookahead and output index.
+Native verification with --explain reproduced the same two overflow
+examples in gm_exact_colour_channel and gm_exact_track_past. Both are
+covered by the Rust and K refusal comparisons. Native and Wasm agreed
+with Rust on the recorded packets and scalar streams. Of the one
+million generated strings, 398,088 succeeded, 77,016 contained a
+forbidden separator, 343,926 failed the suffix check and 180,970 hit
+the checked predecessor read. The separate shader templates included
+875,000 valid cases. See [the receipt](evidence.json) for the seed,
+reader counts, exact commands and adapter controls.

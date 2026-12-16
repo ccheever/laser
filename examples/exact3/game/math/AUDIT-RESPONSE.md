@@ -324,3 +324,20 @@ the right-operand choice off survived on arm64. The acceptance gate now
 runs both convention settings. The literal-end guard also covers missing
 lookahead, hex e followed by minus, a sign without an exponent and
 punctuation after e. These changes preceded the recorded shader sample.
+
+### Round 3 result
+
+On macOS arm64 with rustc 1.100.1 and compiler 3214567e, the full
+check exited 0. The [receipt](evidence.json) records 134 concrete cases
+over 114 K bindings, 134 rejected Rust substitutions and all three
+direct X1 bypasses. The controls cover individual calls on the selected
+inputs. The full uninstrumented build passed math 18 debug, 14 release,
+one explicit exhaustive release and 130 audio tests. Six additional
+tests passed on stock Rust and in both adapter profiles.
+
+All 6,350 replays, 129 suite checks, 22 guards, two target configurations
+and three import tests passed on the three arms. The three import tests
+also passed on Wasm with 103,512 packets. Native and Wasm each matched
+103,512 packets and one million scalar rows. The native generator ran
+one million inputs per entry. All 101 named mutations were rejected.
+All 2^32 native square roots matched software libm.
