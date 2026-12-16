@@ -1,4 +1,5 @@
 pub(crate) use web_pages_k::ffi as k;
+use web_pages_k::route::ffi::route_run;
 
 pub(crate) fn text(mut f: impl FnMut(&mut [u8]) -> Result<i64, k::LaserError>) -> String {
     let mut bytes = vec![0; 128];
@@ -41,7 +42,7 @@ fn route(table: Option<&[u8]>, name: &str, arg: &str) -> Result<String, String> 
     loop {
         let mut out = vec![0; size];
         let mut words = vec![0; size];
-        let n = web_pages_k::route::ffi::route_run(input.as_bytes(), &mut out, &mut words).unwrap();
+        let n = route_run(input.as_bytes(), &mut out, &mut words).unwrap();
         if n > 0 {
             let mut kind = [u32::MAX];
             let value = text(|dst| k::web_pages_answer(&out[..n as usize], &mut kind, dst));

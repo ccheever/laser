@@ -184,7 +184,8 @@ def main():
     from concurrent.futures import ThreadPoolExecutor
     # Keep the Cargo job count from the environment. One mutation at a time.
     with ThreadPoolExecutor(max_workers=1) as pool:
-        sweep=pool.submit(subprocess.run,['bash','oracle/mutate.sh'],capture_output=True,text=True)
+        from mutations import sweep
+        mutation_run=pool.submit(sweep,work)
         try:
             if mode=='differential':
                 return
@@ -195,14 +196,7 @@ def main():
             if mode=='check': reference()
             complete=compare(stage,run)
         finally:
-            m=sweep.result()
-            print(m.stdout,m.stderr,flush=True)
-            m.check_returncode()
-            from mutations import outcomes
-            seeds=[]
-            for path in sorted(Path('.').glob('*.lsrk')):
-                seeds.extend(outcomes(path,int(env.get('KMUTATE_MAX','40'))))
-            result['rung2']['kmutate']=dict(command='bash oracle/mutate.sh',seeds=seeds)
+            result['rung2']['kmutate']=mutation_run.result()
     if not complete: raise SystemExit(1)
 
 

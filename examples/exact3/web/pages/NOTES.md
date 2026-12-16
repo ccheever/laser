@@ -2,9 +2,9 @@
 
 ## For the lead
 
-No new records requested. Use the default lexical join and one copy of
-WebSpan from types.lsrk. Stage base snapshot 006 text, radix, number,
-json, fields and pull unchanged. The extra exact-route, routespec and records
+Use the pages order file and one copy of
+WebSpan from types.lsrk. Stage base snapshot 007 text, radix, number,
+json, checksum, fields and pull unchanged. Stage shared/file_map.lsrk alongside types.lsrk. The extra exact-route, routespec and records
 graphs are separate scratch libraries for the Rust experiment.
 
 * web_static_pages_read consumes a canonical URL and writes the relative
@@ -53,7 +53,7 @@ the scratch build. The group has no new shared record requests.
 See [BLOCKERS.md](BLOCKERS.md) for the three runnable request examples
 and the retained Rust intervals. No sibling layouts were changed.
 
-## For the lead — shared publication files and JSON
+### Shared publication files and JSON
 
 The pages join now imports WebFile and the shared load, find, insert and
 store operations from shared/file_map.lsrk, together with base_json,
@@ -73,3 +73,24 @@ stream unchanged file bodies without copying them into one arena. The
 shared Value reader also lacks the typed serde Vec visitor's wrong-root
 error wording. The host currently formats only that shape error. The
 engine boot and effective node walk are still needed separately.
+
+### Route table and diagnostic
+
+The published route library runs canonical and path requests. The pages
+join imports the unmodified plan debug character table via order.
+web_pages_route_table receives name, pattern and domain strings, plus
+parent, tab, notfound and domain length words for each row. The two
+optional words use u64::MAX for absence. The K writer preserves an
+explicit empty domain. The adapter lends the fields of the Plan table.
+The route provider accepts wire requests and has no operation to extract
+a table from a live web Plan. A shared Plan-to-route view would remove
+that last projection.
+
+web_pages_issue selects the static, input or continuity catalog and
+writes both strings. web_records_diagnostic builds the diagnostic using
+the shared diag implementation. Its wire form does not supply a
+deferred site refusal or translate a projection error. To finish
+static_pages.rs the shapes and census owners need to provide settled
+and live content, the original deferred Diagnostic by site, projection
+error conversion, and census refusal recording. Region selection also
+needs the settled runner. No shared record is redeclared here.

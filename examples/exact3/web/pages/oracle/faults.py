@@ -3,6 +3,8 @@ import json, re
 
 # Export suffix, test suffix, original source and replacement, one per line.
 seeds = r"""
+route_table route_fields rows.len%4!=0 rows.len%4==0
+issue refusals catalog[0]=4 catalog[0]=6
 routes tables dst[0]!=91 dst[0]==91
 entries inputs tag!=6 tag==6
 json_error syntax line+=1 line+=2
