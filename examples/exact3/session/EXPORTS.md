@@ -371,3 +371,15 @@ snapshot and serial, including an absent answer. Methods 1 through 12
 follow the trait in order. They are detail, declared, place, mounted,
 mounted_at, enclosing_callers, development_locations, plain_mounts,
 scene, selection_scene, located and excluded.
+
+## Client refusals
+
+Vendor `shared/client_log.lsrk`. `SesClientLog(count: u64, pages: u32)`
+owns the visible prefix of `SesClientPage(first: u64, rows: u32, bytes: u32)`
+descriptors. Start with `ses_log_new`. Lend the same word and byte
+limits for every page. `ses_log_page` chooses a one-based page for the
+next message or zero for insufficient space. After writing the triple
+and bytes with `ses_client_record`, call `ses_log_publish` with the old
+count. Failure leaves the prefix intact. `ses_log_find` maps a zero-based
+ordinal to a one-based page in the high word and local index in the low
+word. Zero means absent. Earlier snapshots still bound the visible count.

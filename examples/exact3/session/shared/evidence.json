@@ -10,6 +10,7 @@
     "calls.lsrk": "e16e7ed34689d9c28c2a96bdeab6d02884fdf1e8992743c82b376bb3c4d94283",
     "candidate.lsrk": "eb2e54e99f158c8696f63b6739aa9ba302ca72686d01143b88bef40973ed722a",
     "carrying.lsrk": "51b9a6c9bf4f3d73e828b2c6f47e0438ad4b53c828fb699f6579afd1b7e4baf4",
+    "client_log.lsrk": "4c19d80bcd25b5c5a96b8a7c43e4e84e09d9c9cb85fbff67661873a56d7082b0",
     "compile_request.lsrk": "b39637ae1d3db611dbc0578efdd5babc2a2188bc18951cece638f920a4439f0b",
     "compiled.lsrk": "e15e16bd7fd305aa766777d1e19c9b5b238807f8f9e9e3af188efefc9be11f4a",
     "design.lsrk": "f2efbd136922a321275e2b1dc47889d1e242733e8063e8e716f74512d806e1de",
@@ -52,6 +53,9 @@
     "test_bad_call_file",
     "test_bad_call_span",
     "test_bad_carry_kind",
+    "test_invalid_log_find",
+    "test_invalid_log_publish",
+    "test_invalid_log_page",
     "test_plain_missing_0",
     "test_mapped_missing_0",
     "test_plain_missing_1",
@@ -105,20 +109,20 @@
     "ses_probe_rank",
     "ses_probe_index_contract"
   ],
-  "passed": 41,
+  "passed": 43,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "consumer": "c0fb6351e064532ed84eda4132b4beb94c7a478240149dc099451b735cbd8d08",
+  "consumer": "e14649670d2c1d8685526fe7b8b818b666d264a278913c4122f4ac31a5114693",
   "native64": {
-    "approved": 163,
+    "approved": 165,
     "residual": 26
   },
   "wasm32": {
-    "approved": 163,
+    "approved": 165,
     "residual": 26
   },
-  "wasm": 41
+  "wasm": 43
 }

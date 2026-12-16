@@ -593,3 +593,13 @@ runs each reported 431 passes and 17 failures in your parser, including
 four passing and one failing filtered child. The whole-target totals
 are 427 and 16. The two supplementary runs again restored all three
 close and two notebook cases. Keep the 11 independent stock failures.
+
+## transport
+
+For `Line.refused` in `session/src/client.rs` (180 lines), replace
+the growable Rust refusal directory with `shared/client_log.lsrk`.
+Retain each page's existing triples and message bytes, growing the page
+directory when needed. Use `ses_log_page` before `ses_client_record`
+and `ses_log_publish` only after a successful write. Enumerate the
+captured prefix through `ses_log_find`. Keep the row partial until its
+adapter consumes the K directory and the remaining conditions pass.
