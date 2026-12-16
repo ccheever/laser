@@ -744,3 +744,125 @@ In the standalone run and the joined run the private pending owner,
 its field declarations and registered Data client matched byte for byte.
 The owner SHA-256 was
 `da393415bc3af46a794b257d92bd5e75f6cabe96d90752f6137a63e4f439adf7`.
+
+## Derive and typed payloads at 2eb275736a
+
+The three former shape literals now live only in the portable test
+vectors. Core's gdr_core_register selects Message, CueKey and Cue by
+their declared names. The contacts setting is immaterial for these
+three types. K exports both name columns alongside the shape wire.
+[The projection](oracle/adapter/declaration.rs) uses three immutable
+buffers for static labels and converts the K wire to Rust Shape. The
+stock Rust oracle compares full shapes including nested fields and
+types, then writes the header bytes for comparison with the vectors.
+The 79-byte Cue header needs 12 + 8 × 79 scratch words. A trial with
+256 words refused both CueKey and Cue. All three now use 768 words,
+with 256 bytes for at most 143 bytes of labels and type names.
+
+Canonical skip calls gdr_skip. Key reads delimit one prefix, stage it
+against the trusted CueKey id and retain the seven or eleven events.
+The key contains no text, so the required retention pool is empty.
+The key writer supplies those events to gdr_encode. A growing Vec
+would need one event per byte. Message and Cue stream their bodies
+through the registered Graph reader and writer to avoid imposing a
+fixed event count on payloads. The Rust projection copies the
+validated spans before the caller releases the source.
+
+The payload reader is a separate K root because its generated GDReader
+and the private derive reader have different layouts. The named Custom
+handler passes a span to gc_outread_custom. K catches a rejected bool,
+continues at the next byte in the child, checks both endings and
+retains both output spans before the adapter constructs Custom. The
+probe inserts a dispatch method into only the integrated caller. The
+stock helper extracts the original decoder from probe.rs. Both shape
+and encode are unusable for this caller. An array of one Custom also
+runs through the open Reader callbacks. The generic caller, evolved
+plans and other limits are detailed in [NOTES.md](NOTES.md).
+
+### Differential and fault tests
+
+One million custom inputs with xorshift seed 0x8cc107b2fa61e575
+matched stock Cargo. The [generator](oracle/custom.rs) varies the
+enclosing span, tag length, child width and bool byte, signed bits,
+binary body, text, cuts and suffixes. It also corrupts lengths and
+UTF-8. There were 367,382 successful results and 632,618 matching
+refusals. Refusals preserve destination bytes. Short output storage,
+invalid enclosing spans and relative errors have separate fixed
+tests. The original million record comparisons now also compare skip
+progress and errors on the same nested inputs. Both operations matched
+695,336 successes and 304,664 refusals. One million encodes and one
+million standalone leaf reads also agreed. The five record cases and
+two custom cases passed optimized native, forced checks with ASan and
+UBSan, Pilot and Wasm. The lean builds reported 1,062 of 2,259 sites
+approved for the record graph and 187 of 254 for the payload graph
+on each target.
+
+The [current sweep](oracle/registered-sweep.json) covers only
+registered.lsrk and payload.lsrk. It checks all provider bytes
+including shared/records.lsrk, replacing the earlier prefix check.
+The first payload sweep exposed four unused result fields in the
+test. Assertions now check all cleared fields and success diagnostics.
+The final sweep rejected 38 of 40 record edits and 13 of 15 payload
+edits without timeouts. The [four equivalents](mutation-survivors.tsv)
+change the unused contact flag, an unreachable refusal and two
+initializers overwritten by the provider. The fixed test runs on
+Wasm first. Native parity runs on each survivor.
+
+### Public record cost
+
+The [new seven pairs](oracle/derive-bench.csv) use the same 8,192
+message and cue workload described above. All 21 digests matched.
+Median Rust time was 3.58 ms and median K time was 37.85 ms. The
+median paired K/Rust ratio was 11.15 with a range of 9.01 to 11.86.
+Repeating Rust gave ratios of 0.73 to 1.65. Median peak RSS was
+2,192 KiB for Rust and 2,304 KiB for K. These shared-host timings
+include graph construction, ABI conversion, allocation and drop.
+The workload excludes the named Custom operation. K remained slower
+in every pair.
+
+### Combined native allocation check
+
+I repeated the joined native recipe above using the 383-source graph
+at 2eb275736a. Its SHA-256 was
+`556d252a8637b5c39354ee309b67d36954d22a6f087edb7721d66e27a377adac`.
+Lean approved 11,632 of 20,828 sites. The first check failed in
+`ten_thousand_seeded_header_mutations_load_the_same_world_or_refuse`.
+Mutation 56 allocated 129 times, over the limit of 128. The preceding
+Delivery overlay from 2eb275736a with the same joined library failed
+at the same mutation and count. The standalone check passed.
+
+The generated GcPending session allocates its slot on the host.
+The host now holds one empty session block per thread at most. On
+normal drop, restart releases all fourteen K arenas and invalidates
+the old slot before the block is available for reuse. Unwinding or
+thread teardown drops the block. A new owner always runs create,
+start and mail_start with its own identity. Live forks have disjoint
+sessions. This saves a host allocation on sequential loads. The
+unchanged header test passed all 10,000 mutations with a peak of 128
+allocations. The earlier record benchmark constructs public values
+without using a pending owner, so it does not measure this change.
+
+After this change the full joined overlay passed 887 Core tests
+including 74 doctests, with 19 ignored by default, and all 16 Drift
+tests. The joined bypass check rejected 98 omissions. The Delivery
+example matched 243 public outcomes and rejected 118 omitted calls,
+29 substituted Data results and eight substituted detached answers.
+For the new controls it perturbs the declaration id, skip position,
+Custom integer or empty-input error offset. A suppressed restart
+leaves a live slot and causes the next create to return Occupied.
+The example also checks the fresh history, empty checkpoint, cold
+ordinal and independent retained fork after dropping a populated
+outbox. The large Custom input has a 1,048,577-byte body, i32::MIN,
+a rejected bool and a three-byte name. A second run corrupts the
+last UTF-8 byte and checks the public error. The standalone and
+joined native owner source, owner declarations, both K clients and
+combined Data binding matched byte for byte.
+
+The [session benchmark](oracle/session-bench.csv) includes this
+reuse. Each of seven pairs timed eight complete 8,000-cue histories
+after warmup. The count, digest and checksum matched on every sample.
+Median time was 11.14 ms for Rust and 15.41 ms for K. Median peak RSS
+was 4,592 KiB and 7,552 KiB respectively. The median paired time ratio
+was 1.38, ranging from 0.99 to 2.55. The second Rust samples had a
+median of 9.53 ms and ratios of 0.66 to 1.19. The shared-host timing
+spread does not establish how much of the cost is due to reuse.

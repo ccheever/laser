@@ -79,6 +79,14 @@ def owner_probe(out, lib):
             }}
 """
             code = code[:pos] + fault + code[pos:]
+    # An omitted restart leaves the slot occupied on the next create.
+    pos = code.index('{', code.index('pub fn restart(')) + 1
+    code = code[:pos] + """
+        if std::env::var("GC_SKIP").as_deref() == Ok("pending_restart") {
+            eprintln!("bypassed pending_restart");
+            return;
+        }
+""" + code[pos:]
     target = out.resolve() / 'probed_owner.rs'
     target.write_text(code)
     source = lib.read_text()
@@ -141,9 +149,13 @@ def detached_substitutions(out, binary):
 
 
 def registered_faults():
+    yield 'custom', 'custom', '!src.is_empty()'
+    yield 'custom_end', 'custom', 'src.is_empty()'
     for tag, name in enumerate(registered_tags):
         yield f'read_{name}', 'read', f'tag == {tag}'
         if tag >= 12:
+            yield f'shape_{name}', 'shape', f'tag == {tag}'
+            yield f'skip_{name}', 'skip', f'tag == {tag}'
             yield f'write_{name}', 'write', f'tag == {tag} && !dst.is_empty()'
             yield f'size_{name}', 'write', f'tag == {tag} && dst.is_empty()'
 
@@ -151,12 +163,19 @@ def registered_faults():
 def registered_probe(out, lib):
     # Fault only this separate example. The actual game suites run against
     # the original generated binding. Check use of successful answers too.
-    binding = (out / 'integrated').resolve().parent / 'registered/abi/registered.rs'
+    binding = (out / 'integrated').resolve().parent / 'registered/abi/delivery.rs'
     code = binding.read_text()
     for name, method, guard in registered_faults():
         start = code.index('{', code.index(f'pub fn gc_registered_{method}(')) + 1
         end = code.index('    Ok(out_ret)', start)
         wrong = 'return Ok(out_ret + 1);'
+        if method == 'shape':
+            wrong = 'dst[1] ^= 1;'
+        if method == 'skip':
+            wrong = 'let mut row = out_ret; row.pos ^= 1; return Ok(row);'
+        if method == 'custom':
+            field = 'at' if name == 'custom_end' else 'integer'
+            wrong = f'let mut row = out_ret; row.{field} ^= 1; return Ok(row);'
         if method == 'read':
             field = 'text' if name == 'read_text' else 'bits'
             wrong = f'let mut row = out_ret; row.{field} ^= 1; return Ok(row);'
@@ -197,7 +216,10 @@ def rejected(binary, name, *args):
                        capture_output=True, text=True, timeout=45)
     if p.returncode == 0:
         return False
-    if 'bypassed ' + name not in p.stderr.splitlines() or ('Trap' if name.startswith(('pending_', 'detached_')) else 'Fail(931)') not in p.stderr:
+    expected = 'Trap' if name.startswith(('pending_', 'detached_')) else 'Fail(931)'
+    if name == 'pending_restart':
+        expected = 'Occupied'
+    if 'bypassed ' + name not in p.stderr.splitlines() or expected not in p.stderr:
         raise SystemExit(f'{name}: unrelated probe failure {p.returncode} {p.stderr}')
     return True
 
@@ -205,6 +227,7 @@ def rejected(binary, name, *args):
 def run(out, binary):
     names = [name for entry in entries for name, _ in faults(entry)]
     names.extend(name for m in sorted(owner_methods) for name, _ in owner_faults(m))
+    names.append('pending_restart')
     names.extend('registered_' + name for name, _, _ in registered_faults())
     names.extend(name for _, name, _ in detached_faults())
     substitutions(out, binary)

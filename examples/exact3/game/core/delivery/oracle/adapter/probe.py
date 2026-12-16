@@ -23,7 +23,18 @@ try:
         f.write('\npub(crate) fn probe_lifetime() -> Lifetime { Lifetime::new() }\n')
     with lib.open('a') as f:
         f.write((here / 'entries.rs').read_text())
-    example.write_text((here / 'probe.rs').read_text().replace(
+    probe = (here / 'probe.rs').read_text()
+    marker = 'impl Data for Custom {'
+    assert probe.count(marker) == 1
+    probe = probe.replace(marker, marker + """
+    fn delivery_custom(
+        payload: &[u8],
+        read: fn(&[u8]) -> Result<(u8, i32, Vec<u8>, String), data::DecodeError>,
+    ) -> Option<Result<Self, data::DecodeError>> {
+        Some(read(payload).map(|(tag, v, body, name)| Self(tag, v, body, name)))
+    }
+""")
+    example.write_text(probe.replace(
         'fn main() {', 'fn main() { exact_game_core::gc_delivery_entries();', 1))
     command = ['cargo', 'run', '--offline', '--locked', '-p', 'exact-game-core',
                '--example', 'gc_delivery_probe']

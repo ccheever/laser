@@ -7,6 +7,54 @@ Saves retains pending streams separately from the emitted digest.
 
 ## For the lead
 
+### Data derive and recoverable payloads at 2eb275736a
+
+Keep game/core/src/outbox.rs partial. Both published seams now have
+concrete users. [registered.lsrk](registered.lsrk) registers Message,
+CueKey and Cue with gdr_core_register and supplies their full named
+shapes and canonical skip, read and write operations. CueKey uses
+staged events and gdr_encode. The two records with unbounded vectors
+stream through the same registered graph. [payload.lsrk](payload.lsrk)
+imports gc_outread_custom and GcCustomPayload for the top-level
+Custom caller of Message::value and Cue::value. This path needs no
+shape, encoder or static lifetime for T. Core's payloadread_fixture.py
+can still extract the original Rust decoder unchanged.
+
+Keep both roots outside the flat join. The overlay links
+libdelivery_data.a and libdelivery_payload.a. Their generated bindings
+share registered/abi/delivery.rs. A single import graph fails because
+gdr_codec and data_codec define different GDReader layouts. The
+separate builds use the original published modules directly.
+
+What remains for the lead and game owners follows.
+
+* Provide each other caller's named K operation, result and conversion
+  to T, including any effects or rollback. A concrete top-level Custom
+  finishes both readers. It cannot stand in for a nested decoder that
+  must leave a suffix for its caller. Open Data implementations can
+  recover and choose their next field at runtime. Keep the generic
+  Reader hooks until those operations exist.
+* Connect Game Data's saved Reader field plans to old and current
+  declarations, skips, defaults, caller checks and fault injection.
+  gdr_evolve takes two handles and a complete input. A Reader may
+  have only the saved slot plan for a nested prefix. It must keep the
+  original saved field order, seek position and error behavior. Static
+  About and slot callbacks still come from the derive.
+* Public lifetime Rc and enum projection remain Rust. CueKind::named
+  still needs the const FNV declaration path. A single native owner
+  transfer above i32::MAX still needs a wider or segmented binding.
+
+### Joined allocation bound at 2eb275736a
+
+The 383-source joined overlay failed the content header test at
+mutation 56 with 129 allocations. The preceding Delivery overlay
+on the same join failed identically. The host now reuses at most
+one empty session block per thread after the generated restart
+releases all arenas. The unchanged test passed all 10,000 mutations
+with a maximum of 128. Keep the generated restart, fresh identity,
+create, start and mail_start together. Simultaneous forks still have
+distinct allocations. There is no remaining allocation margin.
+
 ### Detached messages and cues at 9103dc16d5
 
 Delivery uses the published [mail](../shared/mail.lsrk) provider for
@@ -31,41 +79,11 @@ of these rows. The Rust buffers exchange data between the two private
 sets of arenas and expose the public return types.
 
 No new storage API is needed. Keep src/outbox.rs partial. The open
-typed decoder and derive paths described below still need callers'
-constructors, recoverable reads and alternate wire plans. The
+typed decoder and derive paths described above still need callers'
+constructors and alternate wire plans. The
 generated native owner binding also refuses a single slice longer
 than i32::MAX. Extending the underlying transfer to wider streams
 needs a segmented owner read and capture or a wider binding.
-
-### Published Data provider at aa4e82d684
-
-[registered.lsrk](registered.lsrk) imports the original
-[records](../shared/records.lsrk), [shapes](../shared/shapes.lsrk)
-and [values](../shared/values.lsrk). It uses gds_shape_decode,
-gds_read_begin, gds_read_next, gds_read_fail and the typed writer
-for the canonical Message, CueKey and Cue codecs. The scalar and
-String cases of Message::value and Cue::value now consume one
-complete graph value. The small registered entry is built separately
-from the flat join. The overlay links libdelivery_data.a and uses
-sibling hard links to the published files in scratch. Keep the
-shared join in Core unchanged. The overlay also opts only these three
-types into DeliveryData in the scratch derive crate. It keeps the
-original metadata and alternate schema and codec fault paths.
-
-Please keep game/core/src/outbox.rs partial and outbox::typed decode
-open. Two properties of the open Data contract are missing from the
-graph API. A decoder can choose fields dynamically without providing
-a working shape. It can also catch a failed read and continue from
-the resulting cursor, including inside a length-delimited child.
-GdsCursor needs a registered shape and its first error is terminal.
-gds_read_fail records a failure and cannot resume a custom reader.
-See Custom in oracle/adapter/probe.rs for a concrete example. A
-complete binding needs a caller-provided decode operation over a
-recoverable reader and a typed result or constructor for the
-caller's T. Do not add a shape preflight or a 'static bound to value.
-Keep the existing Reader hooks for these callers. Game Data and
-derive still need a shared mapping for evolved record field plans
-and their callbacks before the scratch alternate path can go away.
 
 ### Pending storage
 

@@ -34,22 +34,44 @@
         "laser build gc.lsrk --lean --release --target=wasm32 -o gc.wasm",
         "laser verify tests.lsrk --lean --target=native64 --json"
       ],
+      "payload": {
+        "source": "eac9385d21b01892081567d90d2af760e1fb3aac3c2ed2edef21c82f65ba92af",
+        "imports": {
+          "shared/payloadread.lsrk": "076581952983ab3f058174c8a6d7f88c887bb06047611c735d47477fc5fca83d",
+          "generated/data_codec.lsrk": "a2dae42450406d348ae4c3ce4a7662e96db5f388ad53891e9e3ade8c610ab31f",
+          "generated/mail_ops.lsrk": "b974cb7172065ae2dfb5258d0cedc74ca8ce229cf5ed635651c777ba0f892898"
+        },
+        "native64": {
+          "approved": 187,
+          "total": 254,
+          "residual": 67
+        },
+        "wasm32": {
+          "approved": 187,
+          "total": 254,
+          "residual": 67
+        }
+      },
       "registered": {
-        "source": "d70b97d0495f094dad10daccf25a7b60824fd5e377651dce3cb69b409aacf978",
+        "source": "fa933cc7c179af12e5430c5c53d9b658c920906b46e03424cf21257e7b43826d",
         "imports": {
           "shared/records.lsrk": "041ccd79c34a464a4f3ee0b0533d44fc0b6a870a6d0a979f06c0a152b856f408",
           "shared/shapes.lsrk": "a8b67a107d00be9ddaef64a6bf4b96bb3ca52b5b629d02ca8996130cfa954e3d",
-          "shared/values.lsrk": "4156314b27f2ff30300c471ab5f237405c6bdf344b28b0f157b659a4e172ce3d"
+          "shared/values.lsrk": "4156314b27f2ff30300c471ab5f237405c6bdf344b28b0f157b659a4e172ce3d",
+          "shared/gdr_core.lsrk": "ebe73278e9a04e3e19c7cd22711b64ba8739622736ddc3059049141f54a598d1",
+          "shared/gdr_fields.lsrk": "970017b4f02837715207dc212c1f37e928e6ade25c0e571edad6d6f7c3eb5940",
+          "shared/gdr_codec.lsrk": "f288f5e4a5b327dbcb8004ef50dd6b066f7dbfce9fb939ff616aee49a6fb957a",
+          "shared/gdr_construct.lsrk": "e14365df682af14785b77f20dec97af2284ba9d1a540b046243cc97ef3fd37ee"
         },
         "native64": {
-          "approved": 628,
-          "total": 1480,
-          "residual": 852
+          "approved": 1062,
+          "total": 2259,
+          "residual": 1197
         },
         "wasm32": {
-          "approved": 628,
-          "total": 1480,
-          "residual": 852
+          "approved": 1062,
+          "total": 2259,
+          "residual": 1197
         }
       },
       "detached": {
@@ -103,6 +125,8 @@
         "bash oracle/registered.sh $out",
         "FAULT_NATIVE=1 bash delivery/oracle/fault.sh registered",
         "bash delivery/oracle/fault.sh registered",
+        "FAULT_NATIVE=1 bash delivery/oracle/fault.sh payload",
+        "bash delivery/oracle/fault.sh payload",
         "bash oracle/grammar.sh $out",
         "bash oracle/compare.sh $out",
         "FAULT_NATIVE=1 bash delivery/oracle/fault.sh pending",
@@ -121,6 +145,13 @@
         "wasm": 3,
         "refused": 40,
         "sweep": "a5a6260b69d9915dc2bccbe0bcca0467a767cbf60cc9a7b592321ad3c1507ddc"
+      },
+      "payload": {
+        "native_parity": 2,
+        "wasm": 2,
+        "seed": 10142396301101360501,
+        "accepted": 367382,
+        "refused": 632618
       },
       "registered": {
         "native": {
@@ -185,12 +216,18 @@
             "refused": 96277
           }
         },
-        "sweep": "9331b66a7ece898ca3be30944eb66cbba478722062b5cf74e33c632983a2ae65",
-        "sweep_current": false,
+        "sweep": "ef9e878fe2a3b53af11ff5d9d9c58e1cbe6d5b263cb9475ed50f4b5a4d891f1e",
+        "sweep_current": true,
+        "sweep_totals": {
+          "seeded": 55,
+          "refused": 51,
+          "equivalent": 4
+        },
+        "skips": 1000000,
         "seed": 8569428873973539901,
         "writes": 1000000,
-        "native_parity": 3,
-        "wasm": 3
+        "native_parity": 5,
+        "wasm": 5
       },
       "owner_native": {
         "clone": 7877,
@@ -313,6 +350,8 @@
         "detached_remaining_cue"
       ],
       "registered_substitutions_rejected": [
+        "custom",
+        "custom_end",
         "read_bool",
         "read_u8",
         "read_u16",
@@ -326,16 +365,22 @@
         "read_f64",
         "read_text",
         "read_message",
+        "shape_message",
+        "skip_message",
         "write_message",
         "size_message",
         "read_key",
+        "shape_key",
+        "skip_key",
         "write_key",
         "size_key",
         "read_cue",
+        "shape_cue",
+        "skip_cue",
         "write_cue",
         "size_cue"
       ],
-      "public_comparisons": 185,
+      "public_comparisons": 243,
       "skipped_calls_rejected": [
         "gc_entity_words",
         "gc_roll_key_words_u64",
@@ -417,6 +462,9 @@
         "pending_read:message",
         "pending_read:cue",
         "pending_start",
+        "pending_restart",
+        "registered_custom",
+        "registered_custom_end",
         "registered_read_bool",
         "registered_read_u8",
         "registered_read_u16",
@@ -430,12 +478,18 @@
         "registered_read_f64",
         "registered_read_text",
         "registered_read_message",
+        "registered_shape_message",
+        "registered_skip_message",
         "registered_write_message",
         "registered_size_message",
         "registered_read_key",
+        "registered_shape_key",
+        "registered_skip_key",
         "registered_write_key",
         "registered_size_key",
         "registered_read_cue",
+        "registered_shape_cue",
+        "registered_skip_cue",
         "registered_write_cue",
         "registered_size_cue",
         "detached_start",

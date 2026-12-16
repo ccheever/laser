@@ -1,0 +1,25 @@
+from "data_codec.lsrk" import GDReader
+from "mail_ops.lsrk" import GcSpan
+from "payloadread.lsrk" import GcCustomPayload, gc_outread_custom
+
+// The caller selects this constructor only for Custom. The provider
+// commits both byte fields together after the two readers finish.
+record GcCustomResult:
+	code: u32
+	at: u32
+	why: u32
+	tag: u8
+	integer: i32
+	body: u32
+	name: u32
+
+@export_abi
+pub fn gc_registered_custom(src: Slice[u8], first, count: u32, edit dst: Slice[u8]) -> GcCustomResult:
+	facets fuel
+	var storage: Arena[u8]=arena_new(0)
+	let span=GcSpan(first:, count:)
+	var value=GcCustomPayload(tag: 0, integer: 0, body: span, name: span)
+	let r=gc_outread_custom(src:, span:, edit storage:, limit: dst.len, edit result: value)
+	if r.code!=0: return GcCustomResult(code: r.code, at: r.at, why: r.why, tag: 0, integer: 0, body: 0, name: 0)
+	for i in 0..<storage.len: dst[i]=storage[i]
+	return GcCustomResult(code: 0, at: 0, why: 0, tag: value.tag, integer: value.integer, body: value.body.count, name: value.name.count)

@@ -39,6 +39,7 @@ head = head.replace('fnv1a(name.as_bytes())', 'gc_names::named(name)')
 head += '\nextern crate gc_names;\n'
 assert head.count(', Data)]') == 3
 head = head.replace(', Data)]', ', exact_game_derive::DeliveryData)]')
+head += Path(__file__).with_name('declaration.rs').read_text()
 head += Path(__file__).with_name('registered.rs').read_text()
 for flag in ('false', 'true'):
     head = head.replace('data::decode(&self.payload)', f'materialize(&self.payload, {flag})', 1)
