@@ -20,7 +20,8 @@ def make(ctx,faults=False):
         for p in (ctx.root/"oracle/adapter").glob("*.rs"):
             if p.name!="constants.rs":
                 referenced.update(re.findall(r"::(ct_\w+)\b",p.read_text()))
-        referenced.update(("ct_value_string","ct_value_walk","ct_value_fit","ct_value_error",
+        referenced.update(("ct_decl_next","ct_decl_name","ct_decl_text",
+                           "ct_value_string","ct_value_walk","ct_value_fit","ct_value_error",
                            "ct_operand_context","ct_operand_rule","ct_operand_error",
                            "ct_checker_begin","ct_checker_next","ct_publish_begin","ct_publish_type","ct_component_begin",
                            "ct_component_scope","ct_component_find"))
@@ -86,6 +87,11 @@ def install_checker(ctx,src):
     assert "fn fits(" in code[start:end] and "fn ascribe(" in code[start:end]
     code=code[:start]+'include!("ct_value_services.rs");\n\n'+code[end:]
     shutil.copy(ctx.root/"oracle/value_services.rs",src/"ct_value_services.rs")
+    start=code.index("/// Check shared shapes and functions,")
+    end=code.index("/// Check a file: shared declarations,",start)
+    assert code[start:end].count("pub fn ")==1
+    code=code[:start]+'include!("ct_declaration_services.rs");\n\n'+code[end:]
+    shutil.copy(ctx.root/"oracle/declaration_services.rs",src/"ct_declaration_services.rs")
     start=code.index("fn check_with_sites(")
     end=code.index("#[cfg(test)]\nmod scope_tests;",start)
     code=code[:start]+'include!("ct_checker_services.rs");\n\n'+code[end:]

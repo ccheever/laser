@@ -6,6 +6,20 @@ use crate::{
 use contract_syntax::{parse, Expr, Span};
 pub fn run() {
     let source = "component Shop\n  state total = 1\n  derive due = total + 2\n  action take(amount: number)\n    total = amount\n  view\n    text \"pay\"\n";
+    for module in [
+        "type Row = { value: number }\nfn read(r: Row) -> number = r.value\n",
+        "type Row = { value: number }\ntype Row = { y: number }\n",
+        "fn read(x: number) -> number = x\nfn read(y: number) -> number = y\n",
+        "fn wrong(x: number) -> string = x\n",
+        "fn first(x: number) -> number = second(x)\nfn second(x: number) -> number = x\n",
+        "fn first(x: number) -> string = x\nfn first(x: number) -> number = x\n",
+    ] {
+        let input = parse(module).unwrap();
+        match crate::check_declarations(&input, None) {
+            Ok(s) => println!("declarations {:?} {:?}", s.declared, s.fns),
+            Err(e) => println!("declaration error {e:?}"),
+        }
+    }
     let component_file = parse(source).unwrap();
     let checked = crate::check_all(&component_file, false, |_| false, None).unwrap();
     let scope = checked
