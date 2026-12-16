@@ -72,6 +72,16 @@ flags separately and together. The mutation is in oracle/regress.tsv.
 I restarted the sample with the additional test. The earlier compiler
 sample and the interrupted first attempt supply no counts.
 
+One new fault in facts.lsrk survived wasm for a different reason.
+Deleting the parent<0 guard lets -1 become index 4294967294. At
+length 4294967295 this is a valid row. The native test in
+oracle/limit.py reserves two anonymous mappings and touches only
+the end rows. The copy with the guard dropped accepts an armed
+node only at that maximum length. The original rejects it both
+there and one row below. This vector reruns independently of the
+wasm cache and has its own report in oracle/limit.json. It cannot
+fit in wasm32 and is excluded from the equivalent edits.
+
 ## F6, adapter methods sharing one entry
 
 The build compares the methods installed in the disposable Rust

@@ -64,6 +64,9 @@ in oracle/regress.tsv. If the same operator occurs twice on a line the
 replay tries both locations. It requires an assertion failure. A build
 error or timeout fails the replay. To run that part alone, set TMPDIR to
 a fresh scratch directory and run `python3 -B oracle/regress.py`.
+This always runs the native maximum-length ancestry test too.
+It needs a 64-bit host and cc. The tables reserve virtual address
+space and touch only the pages used by the test.
 
 The evaluator snapshot names the Exact3 K integration revision and the
 hash of each input in vendor/engine/core-eval/snapshot.json. It supplies

@@ -12,3 +12,4 @@ reader.lsrk	17	1	>	>=	Only a=255 takes a different branch. Its low byte is 255 a
 reader.lsrk	18	1	>	>=	Only b=255 takes a different branch. Its low byte is 255 and reader_choose rejects y>4 with the same tag 255.
 rows.lsrk	22	1	>=	>	The helper emits String(row.attrs.value) on every success. Failure sets a negative cursor. Its callers also discard the Boolean.
 rows.lsrk	189	1	>	>=	Only 255 takes the other branch. Its tag is also 255 and web_control_reader_value returns the same -3 refusal without writing.
+facts.lsrk	40	1	parent<0	false	Refused by the separate native regression in oracle/limit.py. At u32::MAX rows an armed first node would jump to the last row and be accepted. The wasm trial cannot map a full u32 table.
