@@ -8,20 +8,10 @@
 
     pub fn reach(&self, first: u32, count: u32) -> (u32, u32) {
         let pair = if let Some(indices) = &self.indices {
-            let mut rows = self.reaches.borrow_mut();
-            let used = rows.len().try_into().unwrap();
-            let at = k::rc_assets_cache(&mut rows, used, self.elements, first, count, 0, false).unwrap();
-            assert_ne!(at, u32::MAX);
-            if at == used {
+            self.reaches.borrow_mut().query(self.elements, first, count, || {
                 let bytes = indices.bytes(first, first + count);
-                let pair = k::rc_geometry_reach(bytes, first, count, indices.stride() as u32).unwrap();
-                rows.push(k::RcAssetsReach { key: 0, value: 0 });
-                let placed = k::rc_assets_cache(&mut rows, used, self.elements, first, count, pair, true).unwrap();
-                assert_ne!(placed, u32::MAX);
-                pair
-            } else {
-                rows[at as usize].value
-            }
+                k::rc_geometry_reach(bytes, first, count, indices.stride() as u32).unwrap()
+            })
         } else {
             k::rc_geometry_reach(&[], first, count, 0).unwrap()
         };

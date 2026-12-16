@@ -1,3 +1,4 @@
+from pathlib import Path
 """Extract the reference decisions with their actual format methods."""
 def prepare(work,src):
     g=(src/'records/geometry.rs').read_text()
@@ -85,7 +86,7 @@ fn upload(array:&Array,write:LayerWrite,rows:u32,first:bool,mip_offset:usize,pix
     (work/'original.rs').write_text(original)
     users=g[g.index('pub(crate) enum WorldUsers'):g.index('/// Which views')]
     draw=g[g.index('        for plan in planned.iter()'):g.index('        let old = self.drawn')]
-    with (work/'original.rs').open('a') as f:
+    with (work/'traces.rs').open('a') as f:
         f.write("""
 type ViewKey = u32;
 #[derive(Default)]
@@ -96,3 +97,8 @@ struct Plan {producer:usize,batches:Vec<Batch>}
 fn recording(planned:&[Vec<Plan>])->Vec<(u32,u32)> {
     let mut now=Vec::new();
 """+draw+"now\n}\n"+users)
+    mip=producer[producer.index('impl Array {'):producer.index('impl Registered {',producer.index('impl Array {'))]
+    stream=cut('fn rewrite_layers<const MIPS:', 'impl Renderer {')
+    with (work/'traces.rs').open('a') as f:
+        f.write('mod queue { use super::{LayerWrite,Format,Rect,row};\n')
+        f.write((Path(__file__).parent/'queue.rs').read_text()+mip+stream+'}\n')

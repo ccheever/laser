@@ -1,5 +1,6 @@
 #![allow(dead_code, unused_imports, unused_variables)]
 include!(concat!(env!("OUT_DIR"), "/original.rs"));
+include!(concat!(env!("OUT_DIR"), "/traces.rs"));
 use exact_gpu_device::{AddressMode, Compare, Filter};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 fn row(name: &str, v: Vec<u32>) {
@@ -131,6 +132,7 @@ fn layer(
     row("layer", v);
 }
 fn main() {
+    queue::traces();
     user_traces();
     for indices in [[6, 2, 3, 0, 1, 4], [65535, 0, 22, 31, 48, 1]] {
         let g = Geometry::new("cached", &[VertexFormat::Float32], vec![0; 65536*4], Some(indices.to_vec()));

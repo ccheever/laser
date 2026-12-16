@@ -35,3 +35,13 @@ recording	not emits or overlay	not emits and overlay
 visit	if rebuild: return 15	if rebuild: return 3
 wake	if not tracking and cursor==0	if not tracking and cursor==1
 tracking	recorded and not every	recorded and every
+install	if installed: return 0	if installed: return 1
+pending	external or queued!=0	external and queued!=0
+minimum	bytes>prior	bytes<prior
+name	left[i]!=right[i]	left[i]==right[i]
+enqueue	rows[used]=w	rows[0]=w
+rebuild	let x=strip*widest	let x=strip
+reserve	writer.written+=as_u64(size)	writer.written+=0
+stale	rows[done].row!=prior	rows[done].row==prior
+retire	rows[i]=rows[done+i]	rows[i]=rows[i]
+epoch	if wrote and not still	if wrote or not still

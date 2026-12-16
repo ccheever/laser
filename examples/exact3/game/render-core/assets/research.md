@@ -80,3 +80,23 @@ still holds nested backing and live seats.
 [inferred] Reverse order can shift a quadratic number of keys. Sorted
 producer order appends cheaply. Check the integrated work laws before
 drawing any performance conclusion. The packing baseline is unaffected.
+
+## Queue and cache correction
+
+[observed] Rust unit/reaches.rs requires an instrumented index and
+bounds comparisons plus moves on descending ranges. The ordered
+reference in shared/contracts/reach.lsrk shifts the suffix on insert.
+The first adapter also lacked set_fault, moves and comparisons. The
+live path now uses the shipped K game-data AVL via gd_pack and gd_op.
+Only the SortedVec fault exercises rc_assets_cache in the adapter.
+Each AVL node has six u64 words and the header is 72 bytes. K counts
+rotations and inserts. The development control counts actual shifts.
+
+[observed] Ten queue traces run the original rewrite_layers and
+write_layers with a mock device and producer, including a 4 by 4
+two-layer mip chain, the last short compressed stripe and an unchanged
+epoch fault. Each trace checks all nine fields per row and every
+frame's command count, written and retained byte totals, epoch,
+queue length and next block row. An initialized loan holds 36 bytes
+per slot. Rebuild asks once per level before publishing that level.
+No queue operation stores a pixel buffer.

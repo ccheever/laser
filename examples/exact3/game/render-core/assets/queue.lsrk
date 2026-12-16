@@ -1,0 +1,91 @@
+from "types.lsrk" import RcLayerWrite, RcWriter
+
+// Existing mip-aware callbacks must survive later plain registrations.
+// 0 keeps the installed hook. 1 and 2 install plain and mip callbacks.
+@export_abi
+pub fn rc_assets_hooks(installed,mips: bool) -> u32:
+	if mips: return 2
+	if installed: return 0
+	return 1
+
+@export_abi
+pub fn rc_assets_pending(external: bool, queued: u32) -> bool:
+	return external or queued!=0
+
+@export_abi
+pub fn rc_assets_minimum(prior,fmt: u32) -> u32:
+	let bytes=gd_bytes(fmt)
+	if bytes>prior: return bytes
+	return prior
+
+// Both strings are already UTF-8 by the Rust str boundary.
+@export_abi
+pub fn rc_assets_name(left,right: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if left.len!=right.len: return false
+	for i in 0..<left.len:
+		if left[i]!=right[i]: return false
+	return true
+
+// A request is enqueued only after the producer has accepted the copy.
+@export_abi
+pub fn rc_assets_enqueue(edit rows: Slice[RcLayerWrite], used: u32, w: RcLayerWrite) -> bool:
+	if used>=rows.len or w.row!=0 or w.width==0 or w.height==0: return false
+	rows[used]=w
+	return true
+
+// Reserve a whole level before publishing it. The caller asks once for
+// its size and then lends exactly that many initialized queue rows.
+@export_abi
+pub fn rc_assets_rebuild(edit rows: Slice[RcLayerWrite], used,limit,slot,array,mip,width,height,layers,widest: u32) -> u64:
+	facets no_gc, fuel
+	if limit>rows.len or used>limit or width==0 or height==0 or widest==0 or layers==0: return 0xffffffffffffffff
+	let strips=1+(width-1)/widest
+	let needed=as_u64(used)+as_u64(strips)*as_u64(layers)
+	if needed>as_u64(limit): return needed
+	var cursor=used
+	for layer in 0..<layers:
+		for strip in 0..<strips:
+			let x=strip*widest
+			var span=width-x
+			if span>widest: span=widest
+			rows[cursor]=RcLayerWrite(slot:,array:,layer:,mip:,x:,y: 0,width: span,height:,row: 0)
+			cursor+=1
+	return needed
+
+// RcWriter describes the frame's two live prefixes. No command or byte
+// becomes visible to the session until the copy and handle lookup succeed.
+@export_abi
+pub fn rc_assets_reserve(edit writer: RcWriter, size: u32) -> bool:
+	if writer.count==0xffffffff or size>0xffffffff-writer.length: return false
+	if as_u64(size)>0xffffffffffffffff-writer.written: return false
+	writer.count+=1
+	writer.length+=size
+	writer.written+=as_u64(size)
+	return true
+
+// Only a matching head can acknowledge an upload. A stale retry leaves
+// the live row alone. A partial row stays at the head of the next frame.
+@export_abi
+pub fn rc_assets_commit(edit rows: Slice[RcLayerWrite], used,done,prior,next,total: u32) -> u32:
+	if used>rows.len or done>=used or rows[done].row!=prior: return 0xffffffff
+	if next<=prior or next>total: return 0xffffffff
+	var head=rows[done]
+	head.row=next
+	rows[done]=head
+	if next==total: return done+1
+	return done
+
+@export_abi
+pub fn rc_assets_drain(edit rows: Slice[RcLayerWrite], used,done: u32) -> u32:
+	facets no_gc, fuel
+	if used>rows.len or done>used: return 0xffffffff
+	let kept=used-done
+	if done!=0:
+		for i in 0..<kept: rows[i]=rows[done+i]
+	return kept
+
+@export_abi
+pub fn rc_assets_epoch(epoch: u64, wrote,still: bool) -> u64:
+	if wrote and not still: return epoch+1
+	return epoch

@@ -34,7 +34,7 @@ impl WorldUsers {
 
     fn wake(&self, tracking: bool, shared: &mut KeySet<ScopeKey>) {
         for cursor in 0..=u32::MAX {
-            match k::rc_assets_wake(tracking, &self.state, &self.ids, cursor).unwrap() {
+            match k::rc_assets_wake(tracking, self.state, &self.ids, cursor).unwrap() {
                 4294967297 => break,
                 4294967296 => shared.insert(ScopeKey(None)),
                 id => shared.insert(ScopeKey(Some(ViewId(id.try_into().unwrap())))),

@@ -104,9 +104,9 @@ pub fn rc_assets_delta(old,now: Slice[u64], a,b: u32, tracking,rebuild: bool) ->
 // 0 single, 1 recording, 2 tracking. At first attachment the seat may
 // have recorded an empty set. Only an unseen seat needs the full list.
 @export_abi
-pub fn rc_assets_tracking(mode: u32, start,recorded,every: bool) -> u32:
-	if mode==2: return 2
-	if mode>2: return 0xffffffff
+pub fn rc_assets_tracking(phase: u32, start,recorded,every: bool) -> u32:
+	if phase==2: return 2
+	if phase>2: return 0xffffffff
 	if not start: return 1
-	if mode==1 and recorded and not every: return 3
+	if phase==1 and recorded and not every: return 3
 	return 4

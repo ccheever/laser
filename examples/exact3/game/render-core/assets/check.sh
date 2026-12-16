@@ -5,6 +5,7 @@ export CARGO_TARGET_DIR="${RC_GROUP_TARGET:-$CARGO_TARGET_DIR}"
 cd "$(dirname "$0")"
 export RUST_TREE="${RUST_TREE:-${LANE_ROOT:-.}/rust}"
 export CARGO_NET_OFFLINE=true PYTHONDONTWRITEBYTECODE=1
+export PATH="$HOME/.bun-1.4.5/bin:$PATH"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export TMPDIR="$CARGO_TARGET_DIR"
 mode=${1:-check}
