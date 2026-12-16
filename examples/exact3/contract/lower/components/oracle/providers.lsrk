@@ -95,3 +95,21 @@ pub fn test_cl_components_message() -> bool:
   if cl_components_diagnostic(generation: 4,origin: 7,code: 6,span: span.as_slice(),message: b"!",edit words: w.as_mut_slice(),edit bytes: b.as_mut_slice())!=CL_NONE: return false
   if cl_components_diagnostic(generation: 4,origin: CL_NONE,code: 1,span: span.as_slice(),message: b"!",edit words: w.as_mut_slice(),edit bytes: b.as_mut_slice())!=CL_NONE: return false
   return cl_components_diagnostic(generation: 4,origin: 7,code: 1,span: span.as_slice(),message: b"!",edit words: w.as_mut_slice(),edit bytes: b.as_mut_slice().take_mut(19))==CL_NONE
+
+pub fn test_cl_components_pending_view() -> bool:
+  facets fuel
+  var state=cl_checked_open(generation: 2,checked: 0,syntax: 0,shapes: 0,lowerer: 0,builder: 0,sites: CL_NONE,options: 0)
+  var regions: Arena[ClCheckedRegion]=arena_new(0)
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var limits: Arena[u32]=arena_new(0)
+  var rows: Arena[ClViewRow]=arena_new(0)
+  var scratch: FixedArray[u32,1]=fixed_new()
+  if cl_view_add(edit rows:,generation: 2,source: 4,scope: 0,kind: 13,width: 0)!=0: return false
+  let row=rows.at(0)
+  if not cl_components_open_list(edit state:,edit regions:,edit limits:,edit frames:,edit names:,gen: 2,row:,cursor: 0,component: 4,pairs: scratch.as_slice().take(0)): return false
+  var job=state.job
+  job.pending=0
+  state.job=job
+  if cl_components_close_lists(edit state:,regions:,limits:,gen: 2,cursor: 0): return false
+  return not cl_components_open_list(edit state:,edit regions:,edit limits:,edit frames:,edit names:,gen: 2,row:,cursor: 0,component: 4,pairs: scratch.as_slice().take(0))

@@ -85,6 +85,7 @@ pub fn test_cl_components_checked_values() -> bool:
   children[0]=2
   children[1]=4
   if cl_components_type_table(generation: 3,rows: t.as_slice(),edit items: children.as_mut_slice(),edit types: types.as_mut_slice(),edit edges: edges.as_mut_slice(),edit ids: ids.as_mut_slice().take_mut(17))!=2: return false
+  ids[8]=0
   t[17]=4
   children[0]=2
   children[1]=4
@@ -105,4 +106,14 @@ pub fn test_cl_components_checked_values() -> bool:
   children[1]=4
   if cl_components_type_table(generation: 3,rows: t.as_slice(),edit items: children.as_mut_slice(),edit types: types.as_mut_slice(),edit edges: edges.as_mut_slice(),edit ids: ids.as_mut_slice())!=5: return false
   t[28]=11
+  ids[14]=0
+  children[0]=7
+  children[1]=4
+  if cl_components_type_table(generation: 3,rows: t.as_slice(),edit items: children.as_mut_slice(),edit types: types.as_mut_slice(),edit edges: edges.as_mut_slice(),edit ids: ids.as_mut_slice())!=5: return false
+  children[0]=2
+  children[1]=1
+  if cl_components_type_table(generation: 3,rows: t.as_slice(),edit items: children.as_mut_slice(),edit types: types.as_mut_slice(),edit edges: edges.as_mut_slice(),edit ids: ids.as_mut_slice())!=0: return false
+  if ids[15]!=5: return false
+  types[1]=0
+  if cl_components_checked(generation: 3,authored: 6,expanded: 9,scope: 5,visit: 3,span: 11,have: CL_NONE,want: CL_NONE,types: types.as_slice().take(3))!=4: return false
   return true

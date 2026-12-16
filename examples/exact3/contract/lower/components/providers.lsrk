@@ -81,6 +81,7 @@ pub fn cl_components_forest(generation, component: u32, tree, pairs, reads: Slic
   var scopes: FixedArray[u32,11]=fixed_new()
   if not ct_scope_create(edit scopes: scopes.as_mut_slice(),generation:): return CL_NONE
   let child=ct_scope_child(edit scopes: scopes.as_mut_slice(),generation:,parent: 0,kind: 0)
+  if child>=4294967293: return CL_NONE
   let walk=cl_walk_open(generation:,component: child)
   var state=cl_checked_open(generation: gen,checked: 0,syntax: 0,shapes: 0,lowerer: 0,builder: 0,sites: CL_NONE,options: 0)
   for i in 0..<tree.len/4:
