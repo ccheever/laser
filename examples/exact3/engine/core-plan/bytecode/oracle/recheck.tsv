@@ -114,3 +114,6 @@ branch.lsrk	47	if start>=decision: return false	if start>decision: return false
 branch.lsrk	59	if (jump or op==48) and (target<=decision or target==other) and cp_bytecode_terminal(p:, text:): continue	if (jump or op==48) and (target<decision or target==other) and cp_bytecode_terminal(p:, text:): continue
 choices.lsrk	98	if tag==2:	if true:
 tables.lsrk	49	if b>=(p[1]-p[0])/2: return false	if false: return false
+queries.lsrk	144	while width<n:	while width<n-1:
+flow.lsrk	8	if depth<w[target]: w[target]=depth	w[target]=depth
+flow.lsrk	56	let f=as_u8(function)	let f=as_u8(function&127)

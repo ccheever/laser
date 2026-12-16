@@ -1,0 +1,11 @@
+pub fn test_gn_replace_collisions() -> bool:
+	var txn=GnReplace(request: 0,attempt: 0)
+	if gn_issue(edit txn:,result_code: 0,seed: 0,stop: 0,full: 0)!=1: return false
+	if gn_issue(edit txn:,result_code: 0,seed: 0,stop: 0,full: 0)!=5 or txn.attempt!=0: return false
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if gn_temporary(txn:,pid: 0,edit dst: dst.as_mut_slice())!=14 or not dst.as_slice().eq_at(0,b".exact-tmp-0-0"): return false
+	for i in 0..<1023:
+		if gn_issue(edit txn:,result_code: 3,seed: 0,stop: 0,full: 0)!=5 or txn.attempt!=i+1: return false
+	if gn_temporary(txn:,pid: 4294967295,edit dst: dst.as_mut_slice().take_mut(25))!=26: return false
+	if gn_temporary(txn:,pid: 4294967295,edit dst: dst.as_mut_slice())!=26 or not dst.as_slice().eq_at(0,b".exact-tmp-4294967295-1023"): return false
+	return gn_issue(edit txn:,result_code: 3,seed: 0,stop: 0,full: 0)==101 and txn.attempt==1023

@@ -39,3 +39,9 @@ if evidence.exists():
         print(n,'keys,',rows[0]['bytes'],'bytes,',len(rows),'pairs. Median Rust and K ms',
               *(round(statistics.median(r[k] for r in rows)/1e6,4) for k in ['rust_ns','k_ns']))
         ratio(rows,'k_ns','rust_ns')
+
+    terminal=json.loads(evidence.read_text())['differential'].get('terminal_replace')
+    if terminal:
+        print('terminal replacement',len(terminal),'rounds',terminal[0])
+        ratio(terminal,'k_ns','shipping_ns')
+        ratio(terminal,'k_ns','direct_ns')

@@ -51,10 +51,10 @@ fn cli_emit_tool_set(s: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], e
 			let tools=cli_emit_member(s: data, key: b"toolInputs")
 			if tools.tag!=1: return true
 			return cli_emit_tool_array(s: data.tail(tools.start).take(tools.end-tools.start), edit w:, edit dst:, edit seen:)
-		if size==0 or size>2147483647:
+		if size==0 or size==CLI_EMIT_NONE:
 			w.status=-3
 			return false
-		size=size*2
+		size=cli_emit_grow(size:)
 	return false
 
 fn cli_emit_ts(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], edit tape: Slice[u32]) -> bool:

@@ -221,3 +221,48 @@ over the trace, because concurrent writers interleaved its lines. The
 adapter now writes each line in one call. address_payloads is not
 linked yet: its requests feed Graph edges, and the adapter for that
 seam is still to be written, so it stays at rung 2.
+
+## The shared plan view (compiler 335a4d45)
+
+payloads.lsrk now reads the plan only through ../shared/plan_view.lsrk,
+the first seam the lead published (SEAMS.tsv `plan-view`). Its private
+tables are gone: nodes were 9 words with a windowed bit and a first
+region precomputed by Rust, regions 3 words, bindings 4, handlers 3, and
+actions were bare parameter counts. The view has nodes 8 words, regions
+10, bindings 5, handlers 4 and actions 5, in the plan's field order. K
+now finds the keyed region of a windowed list itself
+(web_view_first_region over baked ordinals and component flags) where
+Rust used to supply it. The vectors were regenerated with the same
+probe: all 451 rows keep their op and order, the 76 payload and 46 of
+48 credential rows changed (the two others have no handlers), and every
+other row is byte-identical. The 12 payload faults are refused again
+after moving to the new text.
+
+One ordering difference stays outside the vectors. Rust's attach applies
+each scroll key as it finds it, so a graph error from an earlier key's
+expression would be returned before a later missing keyed list. K
+reports the missing list (-2) before the adapter applies any request.
+No harvested plan has both; both are errors that stop the publication.
+
+### Rung 3 with address_payloads (joined archive at a83fc42a5e, compiler 335a4d45)
+
+oracle/linked.py now also replaces address_payloads.rs with
+oracle/adapter/address_payloads.rs, which fills the shared view and
+applies K's requests to the visit_writes graph. Results
+(oracle/linked.json):
+
+| suite | passed | failed | ignored | failures outside the stock lists |
+|---|---|---|---|---|
+| exact-static-web | 1,035 | 50 | 250 | 0 |
+| exact-web-routes-check | 85 | 6 | 21 | 0 |
+
+The TMPDIR fix accounts for the extra pass in exact-static-web. R9:
+rebuilt with FACTS_BYPASS naming one adapter entry, that entry returns
+its empty answer without calling K. Routes-check then fails 39 tests
+that pass with K when has_credential_events, control or seeds is
+skipped, and 5 when attach is skipped (the bound control, delegated
+range, navigate link, select option and window scroll payloads). The
+suites called K 79,165 times, among them web_address_control 47,557,
+web_address_credential_events 8,888, web_address_seeds 186 and
+web_address_attach 180. With one write per trace line the trace no
+longer interleaves.

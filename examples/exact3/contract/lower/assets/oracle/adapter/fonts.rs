@@ -455,12 +455,18 @@ pub(super) fn font_uses<F>(
         let mut expr = leaf.clone();
         fold(&mut expr);
         if let Expr::Str(name, span) = &expr {
-            if let Some((_, stacks)) = tokens(name) {
-                for stack in stacks {
-                    names.extend(members(&stack, *span, true)?)
-                }
-            } else {
-                names.extend(members(name, *span, false)?)
+            let reply = tokens(name);
+            let tuples = reply.as_ref().map_or(&[][..], |(_, rows)| rows.as_slice());
+            let ids: Vec<_> = (1..=u32::try_from(tuples.len()).unwrap()).collect();
+            let mut selected = vec![0; tuples.len().max(1)];
+            let n = k::cl_assets_family_values(reply.is_some(), &ids, &mut selected).unwrap();
+            for &id in &selected[..n as usize] {
+                let text = if id == 0 {
+                    name
+                } else {
+                    &tuples[id as usize - 1]
+                };
+                names.extend(members(text, *span, id != 0)?)
             }
         }
     }

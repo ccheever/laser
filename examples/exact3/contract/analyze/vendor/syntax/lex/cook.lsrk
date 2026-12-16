@@ -43,7 +43,7 @@ fn cs_cook_hex(src: Slice[u8], rt: CsRawToken, span: CsSpan, idx: u32, edit st: 
   var valid=size==3 or size==4 or size==6 or size==8
   let limit=rt.end
   for i in body..<limit:
-    if cs_hex(src[i])==CS_NONE: valid=false
+    if base_nibble(as_u32(src[i]))==16: valid=false
   if not valid:
     let msg=cs_bytes(edit dst: text, pos: st.bytes, src: b"unexpected \x60#\x60: a hex color is \x60#\x60 and 3, 4, 6 or 8 hex digits (\x60#1f9d62\x60), and a comment starts with \x60//\x60")
     return cs_refuse(edit st:, edit errors:, id: 3, span: hash, end: msg)

@@ -60,7 +60,9 @@ for each fault. Only shared dependencies come from LEAF_API_DIR.
 The mutation build keeps their transitive declarations in link order
 and joins all five local implementation files, the ABI and private
 checks. The ordinary gate also replays the full join and a compact
-control before checking the hand-selected faults.
+control before checking the hand-selected faults. The latest
+[audit response](AUDIT-RESPONSE.md) identifies the compiler pin for
+each generated sweep and the tests for the six additional mutations.
 
 ```sh
 export LEAF_API_DIR="$(cd .. && pwd)"
@@ -119,8 +121,8 @@ is excluded from coverage.
 |---|---:|
 | Rust runtime adapter under oracle/adapter | 484 |
 | Shared Rust transport in codec.rs | 194 |
-| Rust generator, observer, extra inputs and boundary checks | 1047 |
+| Rust generator, observer, extra inputs and boundary checks | 1109 |
 | Rust benchmark | 63 |
-| K transport, private checks and replay | 582 |
-| Python build, integration and mutation drivers | 598 |
+| K transport, private checks and replay | 613 |
+| Python build, integration and mutation drivers | 619 |
 | Node Wasm replay and shell entry point | 47 |

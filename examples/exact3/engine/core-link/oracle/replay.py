@@ -298,6 +298,8 @@ def case(row):
         check(f'cl_promotions_skipping({fields}, explicit: {flag(explicit)}, {end})',len(answer))
         for i,x in enumerate(answer): check(f'dst[{i}]',x)
         if not explicit:
+            check(f'cl_plan_tier2_text_promotions({fields}, {end})',len(answer))
+            for i,x in enumerate(answer): check(f'dst[{i}]',x)
             check(f'cl_plan_needs_tier2_text({fields}, {end})',int(bool(answer)))
     elif op=='dictionary':
         key,word=args

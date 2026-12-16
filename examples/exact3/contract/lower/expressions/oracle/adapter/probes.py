@@ -58,7 +58,12 @@ def probes(work,overlay,run):
     code=(work/'harvest.rs').read_text()
     (live/'main.rs').write_text(crate_source(code))
     code=code.replace('        println!("status', '        assert_eq!(cl_ffi::cl_expr_status(name.as_bytes(),1,kind).unwrap(),((ret as u64)<<32)|op as u64);\n        println!("status')
-    (sample/'main.rs').write_text(code)
+    # Include the public ternary refusals here too. The TSV alone does
+    # not exercise an open ternary, so it cannot prove the clear call.
+    shutil.copy(live/'live.rs',sample/'live.rs')
+    shutil.copy(live/'origin.txt',sample/'origin.txt')
+    code=code.replace('fn main() {','fn main() {\n    live::cases();',1)
+    (sample/'main.rs').write_text(code+'\nmod live { include!("live.rs"); }\n')
     cmd='cargo build --offline --locked -p contract-lower --example expressions_harvest --example expressions_live --message-format=json'
     data=run('adapted_build',*cmd.split(),cwd=overlay)
     binaries={obj['target']['name']:obj['executable'] for line in data.splitlines() if line.startswith('{')
@@ -67,7 +72,7 @@ def probes(work,overlay,run):
     expected=(work/'live.log').read_text()+''.join(row for row in stock.splitlines(True)
                if row.partition('\t')[0] not in ('guards','limit','shape'))
     crate,reached=exercise(work,overlay,run,binaries['expressions_live'],'crate',expected)
-    direct,called=exercise(work,overlay,run,binaries['expressions_harvest'],'adapted',stock)
+    direct,called=exercise(work,overlay,run,binaries['expressions_harvest'],'adapted',(work/'live.log').read_text()+stock)
     # reads_write is a K-internal helper called from the live write scan.
     # A direct control for it cannot count as evidence for the caller.
     expected_entries=set((here/'entries.txt').read_text().splitlines())
