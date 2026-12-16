@@ -328,6 +328,10 @@ if not bench:
                            ('protocol_schema_from_toml',104209)]:
         ok,err,retained=review['entries'][job]
         assert ok and err and ok+err==1_000_000 and retained==historical
+    assert review['diagnostic_seed']==8888
+    for job in ('module_schema_from_toml','protocol_schema_from_toml'):
+        ok,err,_=review['diagnostics'][job]
+        assert ok and err and ok+err==500_000
     stage['review']=review
     print('Review comparisons',review,flush=True)
     total=1_000_000
