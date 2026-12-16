@@ -1,0 +1,416 @@
+{
+  "inputs": {
+    "oracle/observations/cases.lsrk": "b95e83dd18dd3509c5a266ec0091e5064f2005beaa1efad37ddc3ccff985fa04",
+    "oracle/observations/cases.rs": "40e5c437d3c9786049ea25670e9f1daf34135a609efb80f23de62d226203ab85",
+    "oracle/observations/cases.jsonl": "af8fb66a2ece2b409d49f2d04567dcea8ae2cc7ecd9400e638b6b837f60a289d",
+    "repro/cases.lsrk": "e83c7ed93d1b14d0ef09de2b4cbf7cb9ec3db85635f3a4c4723a338912d766a6",
+    "oracle/observe.py": "2ccb2143c34527aececdd747c3d32a1f90c49894ce0b31b9dd51e533e25ab01c",
+    "oracle/wasm.js": "72c28681cf966005e2c6c5eebf5656e751434eae78cd4fc23f020c06138d4c49",
+    "oracle/toolchain.py": "769a09ce897c5f38a3fb662822e37a99e20a2122bce6550e5d98222bc5863361",
+    "oracle/check.py": "c291b09eb24c9a6664dd66c731771d92c70f521e1f4c0e803ea8ead076986fd6"
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "command": "kmutate oracle/observations/cases.lsrk --root . --fast 'python3 -B oracle/observe.py fast cases' --run 'python3 -B oracle/observe.py slow cases' --max 40 --jobs 2",
+  "records": [
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "attempts!=1 or publications!=1 or reads!=rows",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if attempts!=1 or publications!=1 or reads!=rows: return false"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if attempts!=1 or publications!=1 or reads!=rows: return false"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "attempts!=1 or publications!=1 or reads!=rows",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if attempts!=1 or publications!=1 or reads!=rows: return false"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if attempts!=1 or publications!=1 or reads!=rows: return false"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if attempts!=1 or publications!=1 or reads!=rows: return false"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if attempts!=1 or publications!=1 or reads!=rows: return false"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if attempts!=1 or publications!=1 or reads!=rows: return false"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if attempts!=1 or publications!=1 or reads!=rows: return false"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "5",
+      "class": "3",
+      "was": "1",
+      "became": "2",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if attempts!=1 or publications!=1 or reads!=rows: return false"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "5",
+      "class": "3",
+      "was": "1",
+      "became": "0",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if attempts!=1 or publications!=1 or reads!=rows: return false"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "5",
+      "class": "3",
+      "was": "1",
+      "became": "0",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if attempts!=1 or publications!=1 or reads!=rows: return false"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scroll: return paints==1 and rows==1 and visits>=1 and visits<=4"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "scroll",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scroll: return paints==1 and rows==1 and visits>=1 and visits<=4"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scroll: return paints==1 and rows==1 and visits>=1 and visits<=4"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scroll: return paints==1 and rows==1 and visits>=1 and visits<=4"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scroll: return paints==1 and rows==1 and visits>=1 and visits<=4"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "<=",
+      "became": "<",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scroll: return paints==1 and rows==1 and visits>=1 and visits<=4"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scroll: return paints==1 and rows==1 and visits>=1 and visits<=4"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scroll: return paints==1 and rows==1 and visits>=1 and visits<=4"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "scroll",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scroll: return paints==1 and rows==1 and visits>=1 and visits<=4"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "6",
+      "class": "3",
+      "was": "1",
+      "became": "0",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scroll: return paints==1 and rows==1 and visits>=1 and visits<=4"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "6",
+      "class": "3",
+      "was": "1",
+      "became": "2",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scroll: return paints==1 and rows==1 and visits>=1 and visits<=4"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "6",
+      "class": "3",
+      "was": "1",
+      "became": "0",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scroll: return paints==1 and rows==1 and visits>=1 and visits<=4"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "6",
+      "class": "3",
+      "was": "1",
+      "became": "0",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scroll: return paints==1 and rows==1 and visits>=1 and visits<=4"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "6",
+      "class": "3",
+      "was": "4",
+      "became": "3",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scroll: return paints==1 and rows==1 and visits>=1 and visits<=4"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "6",
+      "class": "3",
+      "was": "1",
+      "became": "2",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scroll: return paints==1 and rows==1 and visits>=1 and visits<=4"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "6",
+      "class": "3",
+      "was": "1",
+      "became": "2",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if scroll: return paints==1 and rows==1 and visits>=1 and visits<=4"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "2",
+      "source": "return paints==2 and rows==2 and visits>=1 and visits<=6"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return paints==2 and rows==2 and visits>=1 and visits<=6"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return paints==2 and rows==2 and visits>=1 and visits<=6"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return paints==2 and rows==2 and visits>=1 and visits<=6"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return paints==2 and rows==2 and visits>=1 and visits<=6"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "<=",
+      "became": "<",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return paints==2 and rows==2 and visits>=1 and visits<=6"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return paints==2 and rows==2 and visits>=1 and visits<=6"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "7",
+      "class": "3",
+      "was": "2",
+      "became": "3",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return paints==2 and rows==2 and visits>=1 and visits<=6"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "7",
+      "class": "3",
+      "was": "2",
+      "became": "1",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return paints==2 and rows==2 and visits>=1 and visits<=6"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "7",
+      "class": "3",
+      "was": "2",
+      "became": "1",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return paints==2 and rows==2 and visits>=1 and visits<=6"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "7",
+      "class": "3",
+      "was": "6",
+      "became": "5",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return paints==2 and rows==2 and visits>=1 and visits<=6"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "7",
+      "class": "3",
+      "was": "2",
+      "became": "3",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return paints==2 and rows==2 and visits>=1 and visits<=6"
+    },
+    {
+      "file": "oracle/observations/cases.lsrk",
+      "line": "7",
+      "class": "3",
+      "was": "1",
+      "became": "2",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return paints==2 and rows==2 and visits>=1 and visits<=6"
+    }
+  ]
+}
