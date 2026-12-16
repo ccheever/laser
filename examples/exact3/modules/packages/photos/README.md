@@ -6,7 +6,7 @@ Run `./check.sh` with LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR, LASER_CACHE_DIR
 
 The load session owns the live request set. The picker owns the policy, counter, attachment publication, cancellation order and cleanup requests. The host performs filesystem calls and lends paths. ModuleDoor owns admission, leases and grants. Reducers consume a borrowed session and durable checkpoint, then publish a new pair and an ordered effect list. The caller supplies backing storage and drops it at teardown. K determines logical size and which updates commit. Text loans are UTF-8. Indices are u32, clocks and byte totals u64.
 
-The staging header stores session, generation, selection limit, published count, filename counter and destroyed bit. The MIME result packs the byte length in the low word and image, video, unsupported, size, short or invalid text in the high word (1–6). The adapter holds the returned PathBuf and PickedAttachment values for borrowed reads. Wake loans store both FIFO cursors followed by request and lease pairs.
+The staging header stores session, generation, selection limit, published count, filename counter and destroyed bit. The MIME result packs the byte length in the low word and image, video, unsupported, size, short or invalid text in the high word (1–6). K appends PhAsset rows and ID bytes after file writes, and formats the complete array or DoorError from session state. The adapter holds the returned PathBuf and PickedAttachment values for borrowed reads. Wake loans store both FIFO cursors followed by request and lease pairs.
 
 The driver joins the files in `order` after removing import lines and expanding tabs. This works for native and wasm32. No Rust sources generate package code or declarations. The schema operation returns a byte length or −1. Reducer input tags 1, 2 and 3 mean call, stimulus and stream tick. Other tags have no effect. Inputs include the compact, sorted JSON of each checkpoint component and payload. The result contains the replacement session and ordered effects. The original durable value is retained. Discard the output on 4294967295 (grow and retry) or 4294967294 (malformed input). A trap discards the unpublished step and leaves its charge unknown. Only the owner may construct or mutate a session header.
 
@@ -43,7 +43,7 @@ The adapter supplies storage, translates the public Rust types, uses serde to cr
 | `ALLOWED_VIDEO_MIMES` | ph_format tag 2 |
 | `PickPolicy` | ph_default four-word policy |
 | `PickPolicy::default` | ph_default |
-| `PickedAttachment` | ph_stage and ph_asset_json with host materialization |
+| `PickedAttachment` | ph_publish and ph_settle with host materialization |
 | `validate_mime_and_size` | ph_trim_part and ph_mime |
 | `NativePhotosHost` | ph_stage, ph_queue and ph_result |
 | `NativePhotosHost::new` | ph_stage op 0 |

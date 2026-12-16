@@ -1,0 +1,58 @@
+from "../../media/units/debug.lsrk" import pkg_debug
+
+// Only successful writes reach this operation. The policy allows at
+// most 64 items with 256-byte IDs. Store them in insertion order.
+pub record PhAsset:
+	size: u32
+	kind: u32
+
+@export_abi
+pub fn ph_publish(edit s: Slice[u64], edit rows: Slice[PhAsset], edit ids: Slice[u8], id: Slice[u8], kind: u32) -> bool:
+	requires s.len>=6
+	facets no_gc, fuel
+	if ph_stage(edit s:, op: 1, id:, uri: b"", kind:, edit dst: ids)!=0: return false
+	if s[3]>=as_u64(rows.len) or s[3]>=as_u64(ids.len/256): return false
+	let i=as_u32(s[3])
+	for j in 0..<id.len:
+		ids[i*256+j]=id[j]
+	rows[i]=PhAsset(size: id.len, kind:)
+	s[3]+=1
+	return true
+
+fn ph_array(count: u64, rows: Slice[PhAsset], ids: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if count>as_u64(rows.len) or count>as_u64(ids.len/256): return 4294967294
+	var n=ph_put(edit dst:, at: 0, v: b"[")
+	var buf: FixedArray[u8,320]=fixed_new()
+	for i in 0..<as_u32(count):
+		if i!=0: n=ph_put(edit dst:, at: n, v: b",")
+		let row=rows[i]
+		if row.size>256: return 4294967294
+		let start=ids.tail(i*256)
+		let length=ph_asset_json(id: start.take(row.size), kind: row.kind, edit dst: buf.as_mut_slice())
+		if length>320: return length
+		n=ph_put(edit dst:, at: n, v: buf.as_slice().take(length))
+	return ph_put(edit dst:, at: n, v: b"]")
+
+// A successful selection is a JSON array. Door receives the Debug
+// spelling of failures. The two custom codes are fixed by ph_message.
+// A message can span any number of UTF-8 loans.
+@export_abi
+pub fn ph_settle(s: Slice[u64], rows: Slice[PhAsset], ids, code, message: Slice[u8], first, last: bool, edit dst: Slice[u8]) -> u32:
+	requires s.len>=6
+	facets no_gc, fuel
+	if s[5]!=0:
+		var p=ph_put(edit dst:, at: 0, v: b"SessionDestroyed { session_id: ")
+		if p>dst.len: return p
+		p=ph_num(edit dst:, at: p, x: s[0])
+		return ph_put(edit dst:, at: p, v: b" }")
+	if code.len==0: return ph_array(count: s[3], rows:, ids:, edit dst:)
+	var n: u32=0
+	if first:
+		n=ph_put(edit dst:, at: 0, v: b"Custom { code: \"")
+		n=pkg_debug(s: code, edit dst:, at: n)
+		if n>dst.len: return n
+		n=ph_put(edit dst:, at: n, v: b"\", message: \"")
+	n=pkg_debug(s: message, edit dst:, at: n)
+	if n>dst.len or not last: return n
+	return ph_put(edit dst:, at: n, v: b"\" }")

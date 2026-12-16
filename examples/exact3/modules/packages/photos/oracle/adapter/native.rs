@@ -149,7 +149,10 @@ pub struct NativePhotosHost {
     dir: PathBuf,
     policy: PickPolicy,
     loads: PhotosSession,
+    // Kept solely for the public borrowed slice and host paths.
     items: Vec<PickedAttachment>,
+    rows: Vec<PhAsset>,
+    ids: Vec<u8>,
     queue: Vec<u64>,
     answered: [u64; 1],
     unknown: Vec<String>,
@@ -169,6 +172,8 @@ impl NativePhotosHost {
             policy,
             loads: PhotosSession::default(),
             items: vec![],
+            rows: vec![PhAsset::default(); s[2] as usize],
+            ids: vec![0; 256 * s[2] as usize],
             queue: vec![0; 9],
             answered: [0],
             unknown: vec![],
@@ -258,7 +263,14 @@ impl NativePhotosHost {
                         staged_path,
                     };
                     self.items.push(item.clone());
-                    ph_stage(&mut self.s, 4, &[], &[], 0, &mut []).unwrap();
+                    assert!(ph_publish(
+                        &mut self.s,
+                        &mut self.rows,
+                        &mut self.ids,
+                        id.as_bytes(),
+                        kind as u32 + 1
+                    )
+                    .unwrap());
                     return Ok(item);
                 }
                 7 => return Err(saved.unwrap()),
@@ -343,7 +355,7 @@ impl NativePhotosHost {
                     });
                 }
                 3 => answer = Some(self.run(f[2], operation)),
-                4 => match d.deliver_reply(c, f[1], &wire(answer.as_ref().unwrap())) {
+                4 => match d.deliver_reply(c, f[1], &self.wire(answer.as_ref().unwrap())) {
                     Ok(w) => wakes = w,
                     Err(e) => {
                         failure = Some(e);
@@ -369,17 +381,21 @@ impl NativePhotosHost {
             });
         }
         match action {
-            1 => Ok(Json::Array(
-                self.staged_attachments()
-                    .iter()
-                    .map(|v| {
-                        let mut dst = [0; 320];
-                        let n =
-                            ph_asset_json(v.id.as_bytes(), v.kind as u32 + 1, &mut dst).unwrap();
-                        serde_json::from_slice(&dst[..n as usize]).unwrap()
-                    })
-                    .collect(),
-            )),
+            1 => {
+                let mut dst = vec![0; 2 + 321 * self.rows.len()];
+                let n = ph_settle(
+                    &self.s,
+                    &self.rows,
+                    &self.ids,
+                    &[],
+                    &[],
+                    true,
+                    true,
+                    &mut dst,
+                )
+                .unwrap();
+                Ok(serde_json::from_slice(&dst[..n as usize]).unwrap())
+            }
             2 => Err(DoorError::Custom {
                 code: message(1, ""),
                 message: message(2, ""),
@@ -415,7 +431,7 @@ impl NativePhotosHost {
                     ""
                 },
             );
-            match d.deliver_reply(c, id, &wire(&r)) {
+            match d.deliver_reply(c, id, &self.wire(&r)) {
                 Ok(next) => wakes.extend(next),
                 Err(e) => r = Err(e),
             }
@@ -472,9 +488,18 @@ impl NativePhotosHost {
             }
         }
     }
-}
-fn wire(r: &Reply) -> Result<Json, String> {
-    r.clone().map_err(|e| format!("{e:?}"))
+    fn wire(&self, r: &Reply) -> Result<Json, String> {
+        r.clone().map_err(|e| {
+            let (code, msg) = match &e {
+                DoorError::Custom { code, message } => (code.as_bytes(), message.as_str()),
+                DoorError::SessionDestroyed { .. } => (&[][..], ""),
+                _ => unreachable!(),
+            };
+            pieces::render_parts(msg, |part, first, last, dst| {
+                ph_settle(&self.s, &self.rows, &self.ids, code, part, first, last, dst).unwrap()
+            })
+        })
+    }
 }
 
 // Rust lends the incoming grants. K owns the order and removal of each grant.

@@ -1,0 +1,39 @@
+pub fn test_selection() -> bool:
+	var s: FixedArray[u64,6]=fixed_new()
+	var rows: FixedArray[PhAsset,2]=fixed_new()
+	var ids: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,100]=fixed_new()
+	if ph_settle(s: s.as_slice(), rows: rows.as_slice(), ids: ids.as_slice(), code: b"", message: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b"[]"): return false
+	s[2]=3
+	if ph_publish(edit s: s.as_mut_slice(), edit rows: rows.as_mut_slice(), edit ids: ids.as_mut_slice(), id: b"..", kind: 1): return false
+	if not ph_publish(edit s: s.as_mut_slice(), edit rows: rows.as_mut_slice(), edit ids: ids.as_mut_slice(), id: b"f", kind: 1): return false
+	if not ph_publish(edit s: s.as_mut_slice(), edit rows: rows.as_mut_slice(), edit ids: ids.as_mut_slice(), id: b"0-2", kind: 2): return false
+	if ph_publish(edit s: s.as_mut_slice(), edit rows: rows.as_mut_slice(), edit ids: ids.as_mut_slice(), id: b"e", kind: 1): return false
+	if s[3]!=2: return false
+	let expected=b"[{\"id\":\"f\",\"kind\":\"image\"},{\"id\":\"0-2\",\"kind\":\"video\"}]"
+	if ph_settle(s: s.as_slice(), rows: rows.as_slice(), ids: ids.as_slice(), code: b"", message: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=expected.len: return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	rows[1].size=257
+	if ph_settle(s: s.as_slice(), rows: rows.as_slice(), ids: ids.as_slice(), code: b"", message: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=4294967294: return false
+	rows[1].size=0
+	if ph_settle(s: s.as_slice(), rows: rows.as_slice(), ids: ids.as_slice(), code: b"", message: b"", first: true, last: true, edit dst: dst.as_mut_slice())!=4294967294: return false
+	s[3]=3
+	return ph_settle(s: s.as_slice(), rows: rows.as_slice(), ids: ids.as_slice(), code: b"", message: b"", first: true, last: true, edit dst: dst.as_mut_slice())==4294967294
+
+pub fn test_photo_errors() -> bool:
+	var s: FixedArray[u64,6]=fixed_new()
+	var rows: FixedArray[PhAsset,1]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	var tiny: FixedArray[u8,1]=fixed_new()
+	let a=b"Custom { code: \"Ab\", message: \"\\n"
+	if ph_settle(s: s.as_slice(), rows: rows.as_slice(), ids: b"", code: b"Ab", message: b"\n", first: true, last: false, edit dst: dst.as_mut_slice())!=a.len: return false
+	if not dst.as_slice().eq_at(0,a): return false
+	if ph_settle(s: s.as_slice(), rows: rows.as_slice(), ids: b"", code: b"Ab", message: b"z", first: false, last: true, edit dst: dst.as_mut_slice())!=4: return false
+	if not dst.as_slice().eq_at(0,b"z\" }"): return false
+	if ph_settle(s: s.as_slice(), rows: rows.as_slice(), ids: b"", code: b"Ab", message: b"z", first: true, last: true, edit dst: tiny.as_mut_slice())!=4294967295: return false
+	s[5]=1
+	s[0]=33
+	if ph_settle(s: s.as_slice(), rows: rows.as_slice(), ids: b"", code: b"", message: b"", first: true, last: true, edit dst: tiny.as_mut_slice())!=4294967295: return false
+	let b=b"SessionDestroyed { session_id: 33 }"
+	return ph_settle(s: s.as_slice(), rows: rows.as_slice(), ids: b"", code: b"", message: b"", first: true, last: true, edit dst: dst.as_mut_slice())==b.len and dst.as_slice().eq_at(0,b)

@@ -43,6 +43,7 @@ CHANGES = {
     'ph_mime':'return Ok(4u64 << 32);',
     'ph_next':'return Ok(7);',
     'ph_operation':'return Ok(4);',
+    'ph_publish':'return Ok(false);',
     'ph_queue':'return Ok(0);',
     'ph_result':'return Ok(out_ret ^ 1);',
     'ph_stage':'if op == 1 { return Ok(2); }',

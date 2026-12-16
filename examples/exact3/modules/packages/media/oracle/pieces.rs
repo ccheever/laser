@@ -133,3 +133,24 @@ impl<'a> Strings<'a> {
         value
     }
 }
+
+// Give the writer one empty part for an empty string. Only the K writer
+// knows the framing or which bytes need escaping.
+pub fn render_parts(s: &str, mut write: impl FnMut(&[u8], bool, bool, &mut [u8]) -> u32) -> String {
+    let mut parts = chunks(s).peekable();
+    let mut output = Vec::new();
+    let mut first = true;
+    loop {
+        let chunk = parts.next().unwrap_or("");
+        let last = parts.peek().is_none();
+        let start = output.len();
+        output.resize(start + 512 + chunk.len() * 10, 0);
+        let n = write(chunk.as_bytes(), first, last, &mut output[start..]) as usize;
+        assert!(n <= output.len() - start);
+        output.truncate(start + n);
+        if last {
+            return String::from_utf8(output).unwrap();
+        }
+        first = false;
+    }
+}
