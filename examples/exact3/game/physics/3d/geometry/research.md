@@ -107,3 +107,16 @@ medians of 3,886,842 ns in Rust, 5,518,951 ns through K and 3,903,313 ns
 for the repeated Rust control. Peak RSS was 12,533,760 bytes. The
 different wall times with unchanged answers illustrate the shared
 machine noise. Both runs include the same ten-word digest check.
+
+## Bounded sweep
+
+I interrupted an initial shape sweep started with the earlier budget.
+It reported 124 possible faults and a passing control before termination
+(exit by signal 15, then an assertion on the missing result). It has
+no credited results. After the shared machine guidance changed, the
+replacement run used two scratch workers. It sampled ten changes each
+in shape and dispatch, plus two in each of the other sixteen files.
+All 52 were refused, with no timeouts and no survivors. This is a
+sample. The older equivalence notes in mutation-survivors.tsv describe
+previous wider sweeps. The per-file log, source, compiler, script,
+vector and joined replay hashes are in sweep.json.
