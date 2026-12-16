@@ -1048,6 +1048,77 @@
       "cd $LANE_ROOT/laser/examples/exact3/game/store/paged && ./check.sh --joined $LANE_ROOT/scratch/store-joined-check/combined.json"
     ]
   },
+  "sweep": {
+    "totals": {
+      "seeded": 236,
+      "refused": 230,
+      "contract refused": 3,
+      "equivalent": 3
+    },
+    "contracts": {
+      "rejected": [
+        "allocator:24",
+        "allocator:25",
+        "allocator:26",
+        "column:31"
+      ],
+      "commands": [
+        "$LASER build $WORK/bounds.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/libbounds.a --json",
+        "rustc --edition=2021 ./oracle/contracts.rs -L $WORK -lstatic=bounds -o $WORK/probe",
+        "$WORK/probe"
+      ]
+    },
+    "command": "./check.sh audit",
+    "inputs_sha256": "b8cdd2394a6086b92e83b17d41300199bf831ec07d5aac670b248312bd40b98f",
+    "details": "mutation-results.json"
+  },
+  "substituted": {
+    "commands": [
+      "cargo test --locked --offline --tests --no-run --message-format=json",
+      "STORE_TEST_PROBE=wrong:ENTRY TEST CASE --exact --nocapture"
+    ],
+    "controls": 9,
+    "rejected": {
+      "gs_allocator_request": "store::the_lowest_free_index_is_reused_first",
+      "gs_allocator_spawn": "store::the_lowest_free_index_is_reused_first",
+      "gs_allocator_despawn": "store::the_lowest_free_index_is_reused_first",
+      "gs_allocator_matches": "store::the_lowest_free_index_is_reused_first",
+      "gs_column_absent": "store::the_lowest_free_index_is_reused_first",
+      "gs_bind": "fallback_contract::a_derived_or_owning_source_can_be_bound",
+      "gs_change": "store::rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "gs_advance": "store::the_lowest_free_index_is_reused_first",
+      "gs_store_accepts": "store::a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+      "gs_store_len": "store::a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+      "gs_store_route": "fallback_contract::a_derived_or_owning_source_can_be_bound",
+      "gs_store_writable": "store::a_query_joins_filters_and_takes_options_in_entity_order_at_both_page_sizes",
+      "gs_column_first": "store::sparse_scans_probe_only_the_required_suffix",
+      "gs_column_settle": "store::rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "gs_column_erase": "effects::mask",
+      "gs_column_prepare": "store::a_loop_that_writes_every_row_prepares_each_page_once_at_two_sizes",
+      "gs_column_detach": "effects::unique",
+      "gs_column_turn": "effects::window",
+      "gs_column_mark": "store::the_lowest_free_index_is_reused_first",
+      "gs_column_publish": "store::sparse_scans_probe_only_the_required_suffix"
+    }
+  },
+  "release_cases": {
+    "stock": {
+      "passed": 50,
+      "ignored": 1
+    },
+    "adapted": {
+      "passed": 50,
+      "ignored": 1
+    },
+    "command": "cargo test --release --offline --locked --tests",
+    "files": [
+      "fallback_contract",
+      "lifecycle",
+      "poison",
+      "sound",
+      "store"
+    ]
+  },
   "byte_column": {
     "commands": [
       "cargo run --quiet --locked --offline --manifest-path $WORK/Cargo.toml --target-dir $WORK/target --bin byte-vectors",
