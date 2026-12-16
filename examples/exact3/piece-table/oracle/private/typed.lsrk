@@ -54,8 +54,24 @@ pub fn test_pt_typed_storage() -> bool:
 	if pt_typed_span(b: b"\xff", a: pt_span(lo: 0, hi: 1)): return false
 	return pt_typed_span(b:, a: pt_span(lo: 7, hi: 7))
 
+// Spare high bits on a non-calendar tag must not leak into slot 14.
+fn pt_date_word() -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[u64,4]=fixed_new()
+	var t: FixedArray[u64,48]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	for kind in 9..<15:
+		fields[2]=(as_u64(131072257)<<32)|as_u64(kind)
+		let n=pt_typed(fields: fields.as_slice(), b: b"", edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if n!=0: return false
+		if kind==9 or kind==14:
+			if t[46]!=0: return false
+		else if t[46]!=131072257: return false
+	return true
+
 pub fn test_pt_calendar_reason() -> bool:
 	facets no_gc, fuel
+	if not pt_date_word(): return false
 	var fields: FixedArray[u64,32]=fixed_new()
 	var t: FixedArray[u64,160]=fixed_new()
 	var dst: FixedArray[u8,128]=fixed_new()

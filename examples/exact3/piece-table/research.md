@@ -129,3 +129,21 @@ all three pairs. This shared-host observation does not measure table parsing.
 | 21378291 | 28899709 | 276000 |
 | 25911166 | 27233375 | 276000 |
 | 20567291 | 29247250 | 276000 |
+
+## Update 7
+
+The generator now runs another million TOML comparisons with malformed
+values, repeated fields, Unicode paths, control characters, multiple
+headers and CRLF. It compares the whole error string. The typed test
+passes metadata with both zero signs, both infinities, a NaN with a
+payload and the smallest positive subnormal. Direct inspection of K's
+ingested values checks all 64 bits. Typed and textual inputs include
+growth reasons that compare equal after calendar conversion.
+
+Compiler 3214567e sampled four edited implementation files. See
+`oracle/u7-faults.tsv`. The first pass refused 149 of 160 mutations.
+A cursor mutation at api.lsrk line 46 timed out and earns no credit.
+New tests refused eight survivors in isolation. Two changes are
+equivalent on supported inputs, as recorded in mutation-survivors.tsv.
+Unedited modules retain their recorded sweeps in oracle/audit-faults.tsv
+(2f0700f0). The intervening round 3 sample used 9d7587d8.

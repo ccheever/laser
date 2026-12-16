@@ -178,3 +178,15 @@ refusals. K emits the complete parse diagnostic and issues filesystem
 requests. The host uses std::fs and environment variables, executes the
 issued requests and writes returned source bytes. The build script has
 no cancellation API.
+
+### Mutation evidence on 3214567e
+
+`oracle/u7-faults.tsv` covers all eleven edited or new implementation
+modules. The first run refused 362 of 400 mutations. Added cases caught
+31 survivors in isolation. Five equivalent changes are documented in
+mutation-survivors.tsv. Two loop changes timed out and earn no credit.
+The shared record sweep runs `bash oracle/shared/check.sh fault` from
+the crate root. It checks the imported file against committed web lists.
+Every other module uses oracle/fault.sh. Unedited modules retain their
+earlier sweeps in oracle/audit-faults.tsv (2f0700f0) and the round 3
+sample is preserved in oracle/round3-faults.tsv (9d7587d8).

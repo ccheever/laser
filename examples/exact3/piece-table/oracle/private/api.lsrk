@@ -25,6 +25,12 @@ fn pt_error_line(s: Slice[u8]) -> bool:
 
 pub fn test_pt_diagnostic_end() -> bool:
 	facets no_gc, fuel
+	if pt_trimmed(s: b"\xc3\xa9", start: 0, end: 1)!=pt_span(lo: 0,hi: 1): return false
+	var w=pt_writer()
+	var dst: FixedArray[u8,64]=fixed_new()
+	let row=b"path='a=b'"
+	if not pt_context(s: row, at: row.len, edit w:, edit dst: dst.as_mut_slice()): return false
+	if not pt_at(s: dst.as_slice(), i: 0, v: b"pieces.toml#piece[a=b]: "): return false
 	if not pt_error_line(b" ") or not pt_error_line(b"path ") or not pt_error_line(b"path="): return false
 	return pt_error_line(b"x")
 
