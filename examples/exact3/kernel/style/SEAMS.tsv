@@ -98,7 +98,7 @@ StyleTree	storage	kernel/style/src/style_tree.rs	1052	published
 StyleTree::control_start	callback	kernel/style/src/style_tree.rs	1052	published
 StyleTree::initial_styles	storage	kernel/style/src/style_tree.rs	1052	published
 calc::Entry	storage	kernel/style/src/style/calc/mod.rs,kernel/style/src/style/calc/wire.rs	991	published
-timeline::Grammar	callback	kernel/style/src/timeline.rs,kernel/style/src/timeline/range.rs,kernel/style/src/timeline/scroll.rs	983	open
+timeline::Grammar	callback	kernel/style/src/timeline.rs,kernel/style/src/timeline/range.rs,kernel/style/src/timeline/scroll.rs	983	published
 wide::WideMark	storage	kernel/style/src/style/roles/session.rs,kernel/style/src/style/wide/marks.rs,kernel/style/src/style/wide/reclaim.rs	977	published
 Env::local_inset_diagnostic	object	kernel/style/src/style/env.rs	936	published
 calc::Calc	object	kernel/style/src/style/calc/owner.rs,kernel/style/src/style/calc/parse.rs	932	published

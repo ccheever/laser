@@ -1988,3 +1988,14 @@ mask storage needed a short input case to distinguish a late check.
 That case now asserts the cursor remains unchanged. The final sweep
 rejected 36 mutations. The other four modify parameters unused by
 these operation codes and are recorded in the survivor ledger.
+
+## Timeline grammar
+
+The client links one session and verifies another remains unlinked.
+It rejects an anonymous-only provider slot, malformed UTF-8 and short
+value storage. Its generator runs 30 cases in a new Rust process before
+and after linking twice. K matches both states, the CSS and the length
+request for each successful parse. The 31 tests passed native O3,
+ASan and UBSan, Pilot and Node Wasm. The targeted removal of view
+insets failed four cases. All 26 possible selector mutations failed
+at the fast stage. The owning session serializes link edits.

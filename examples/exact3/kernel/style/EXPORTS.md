@@ -936,3 +936,19 @@ same reserved mask and the wire decoder's seven-word scratch buffer.
 Slot 0 gives bytes consumed, slot 1 gives the width on short input,
 and slots 3 through 6 hold complete little-endian words. Code 1
 reports the first short word. Code 13 consumes all 32 bytes.
+
+## Timeline grammar
+
+Select `clocks`. The session owns a `KsGrammar` from
+`ks_grammar_new()`. `ks_timeline_link` sets bit 0 once under that
+session's exclusive edit and returns true on the first call.
+`ks_timeline_is_linked` reads the bit. Publish the updated session
+before sharing it with readers. Other session flags are preserved.
+
+Call `ks_timeline_grammar` with the session, kind, CSS, five u64 words
+and a byte destination. Kinds 0 through 5 are drag, animation timeline,
+scope, name, range and view inset in the timelines group's order.
+A result of −1 rejects an unlinked session, unknown kind, invalid UTF-8,
+bad grammar or insufficient value storage. A nonnegative result gives
+the written CSS length. A result of −2 minus the length requests more
+destination space. The parsed words use the group's existing layout.

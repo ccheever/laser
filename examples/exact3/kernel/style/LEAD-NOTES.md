@@ -495,6 +495,10 @@ The group's coverage ledger records which Rust calls still need an adapter.
 - From `validation` import `ks_rows_nested_finite` for `RowValue::nested_finite`.
 - From `insets` import `ks_env_region_substitution` for `Env::region_substitution`.
 
+### timelines
+
+- From `clocks` import `ks_timeline_grammar` for `timeline::Grammar`.
+
 ### tree
 
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
