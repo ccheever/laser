@@ -1,0 +1,18 @@
+pub fn test_cli_v_catalog_table_widths() -> bool:
+	if cli_v_start(t: CLI_V_TAGS, id: 0)!=(CLI_V_TAGS_COUNT*6+1)*4: return false
+	if cli_v_start(t: CLI_V_STYLES, id: 0)!=(CLI_V_STYLES_COUNT*6+1)*4: return false
+	if cli_v_start(t: CLI_V_HOSTS, id: 0)!=(CLI_V_HOSTS_COUNT*5+1)*4: return false
+	if cli_v_start(t: CLI_V_EXTRA, id: 0)!=(CLI_V_EXTRA_COUNT*2+1)*4: return false
+	if cli_v_start(t: CLI_V_EVENTS, id: 0)!=(CLI_V_EVENTS_COUNT*2+1)*4: return false
+	if cli_v_start(t: CLI_V_CONTROL, id: 0)!=(CLI_V_CONTROL_COUNT*3+1)*4: return false
+	if cli_v_start(t: CLI_V_COMPILE, id: 0)!=(CLI_V_COMPILE_COUNT*4+1)*4: return false
+	if cli_v_start(t: CLI_V_RENAMED, id: 0)!=(CLI_V_RENAMED_COUNT*2+1)*4: return false
+	if cli_v_start(t: CLI_V_HTML, id: 0)!=(CLI_V_HTML_COUNT*2+1)*4: return false
+	if cli_v_start(t: CLI_V_CONTEXT, id: 0)!=(CLI_V_CONTEXT_COUNT*2+1)*4: return false
+	if cli_v_start(t: CLI_V_COMMANDS, id: 0)!=(CLI_V_COMMANDS_COUNT*1+1)*4: return false
+	if cli_v_start(t: CLI_V_HEAD, id: 0)!=(CLI_V_HEAD_COUNT*1+1)*4: return false
+	if cli_v_start(t: CLI_V_BUTTONS, id: 0)!=(CLI_V_BUTTONS_COUNT*1+1)*4: return false
+	if cli_v_start(t: CLI_V_TRANSITION, id: 0)!=(CLI_V_TRANSITION_COUNT*1+1)*4: return false
+	if cli_v_start(t: CLI_V_MEANS, id: 0)!=(CLI_V_MEANS_COUNT*2+1)*4: return false
+	if cli_v_start(t: CLI_V_COMMAND_NOTES, id: 0)!=(CLI_V_COMMAND_NOTES_COUNT*2+1)*4: return false
+	return true

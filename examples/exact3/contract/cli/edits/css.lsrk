@@ -1,0 +1,197 @@
+from "text.lsrk" import base_validate
+from "css_tokens.lsrk" import cli_css_word, cli_css_token, cli_css_skip, cli_css_separate, cli_css_compare, cli_css_custom, cli_css_decode
+
+const CLI_EDITS_LIMIT: u32=16777216
+
+record CliEditsValue:
+	size: u32
+	first: u32
+	last: u32
+	changed: bool
+	budget: u32
+	reads: u32
+
+fn cli_edits_css_append(s: Slice[u8], first, last: u32, edit v: CliEditsValue, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0: return true
+	var p=v.size
+	if cli_css_separate(a: v.last, b: first):
+		if p==dst.len: return false
+		dst[p]=32
+		p+=1
+	if s.len>dst.len-p: return false
+	if p==0: v.first=first
+	for i in 0..<s.len:
+		dst[p+i]=s[i]
+	v.last=last
+	v.size=p+s.len
+	return true
+
+fn cli_edits_keyword(word: Slice[u8]) -> bool:
+	if cli_css_word(s: word, word: b"initial") or cli_css_word(s: word, word: b"inherit"): return true
+	if cli_css_word(s: word, word: b"unset") or cli_css_word(s: word, word: b"revert"): return true
+	return cli_css_word(s: word, word: b"revert-layer")
+
+// Sorted, unique unresolved reads reference the input loan.
+fn cli_edits_read(s: Slice[u8], a, b: u32, edit v: CliEditsValue, edit reads: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let name=s.tail(a).take(b-a)
+	var pos=v.reads
+	while pos>0:
+		let i=(pos-1)*2
+		let x=reads[i]
+		let cmp=cli_css_compare(a: name, b: s.tail(x).take(reads[i+1]-x), raw: true)
+		if cmp==0: return true
+		if cmp>0: break
+		pos-=1
+	if v.reads>=reads.len/2: return false
+	var j=v.reads*2
+	while j>pos*2:
+		reads[j]=reads[j-2]
+		reads[j+1]=reads[j-1]
+		j-=2
+	reads[j]=a
+	reads[j+1]=b
+	v.reads=v.reads+1
+	return true
+
+// Scopes form a flat list, innermost last. Each six-word row names the
+// start and length of the name and value, then their boundary classes.
+fn cli_edits_lookup(name, table: Slice[u8], rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var p=rows.len
+	while p!=0:
+		p-=6
+		let key=table.tail(rows[p]).take(rows[p+1])
+		if cli_css_compare(a: name, b: key, raw: false)==0: return p
+	return rows.len
+
+// A matched variable discards its fallback but still parses it with
+// empty scopes. The first suppressed frame restores output at its close.
+fn cli_edits_tokens(s, table: Slice[u8], rows: Slice[u32], declaration: bool, edit v: CliEditsValue, edit reads: Slice[u32], edit dst: Slice[u8], edit name: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	var stack: FixedArray[u8,64]=fixed_new()
+	var stop: FixedArray[u32,1]=fixed_new()
+	var depth: u32=0
+	var skip: u32=0
+	var p: u32=0
+	if declaration:
+		let start=cli_css_skip(s:, start: 0)
+		if start<s.len and cli_css_token(s:, start:, edit stop: stop.as_mut_slice())==1:
+			if cli_css_skip(s:, start: stop[0])==s.len and cli_edits_keyword(s.tail(start).take(stop[0]-start)): return 1
+	while p<s.len:
+		let c=s[p]
+		if c==41 or c==93 or c==125:
+			if depth==0 or stack[depth-1]!=c: return 2
+			if skip==0 and not cli_edits_css_append(s: s.tail(p).take(1), first: 22, last: 22, edit v:, edit dst:): return -1
+			if skip==depth: skip=0
+			depth-=1
+			p+=1
+			continue
+		let kind=cli_css_token(s:, start: p, edit stop: stop.as_mut_slice())
+		if kind==255: return 2
+		let end=stop[0]
+		var next=end
+		var closing: u8=0
+		if kind==9 or kind==2: closing=41
+		if c==91: closing=93
+		if c==123: closing=125
+		if kind==2:
+			let func=s.tail(p).take(end-p-1)
+			if skip==0 and declaration and (cli_css_word(s: func, word: b"env") or cli_css_word(s: func, word: b"attr")): return 3
+			if cli_css_word(s: func, word: b"var"):
+				let a=cli_css_skip(s:, start: end)
+				if a==s.len or cli_css_token(s:, start: a, edit stop: stop.as_mut_slice())!=1: return 2
+				let b=stop[0]
+				let key=s.tail(a).take(b-a)
+				let after=cli_css_skip(s:, start: b)
+				if not cli_css_custom(key): return 4
+				if after<s.len and s[after]!=41 and s[after]!=44: return 4
+				if skip==0:
+					let found=cli_edits_lookup(name: key, table:, rows:)
+					if found!=rows.len:
+						let n=rows[found+3]
+						if n>=v.budget: return 5
+						v.budget=v.budget-n-1
+						v.changed=true
+						let value=table.tail(rows[found+2]).take(n)
+						if not cli_edits_css_append(s: value, first: rows[found+4], last: rows[found+5], edit v:, edit dst:): return -1
+						skip=depth+1
+						next=b
+						if after<s.len and s[after]==44: next=after+1
+					else:
+						if declaration:
+							name[0]=a
+							name[1]=b
+							return 6
+						if not cli_edits_read(s:, a:, b:, edit v:, edit reads:): return -1
+		if skip==0 and not cli_edits_css_append(s: s.tail(p).take(end-p), first: kind, last: kind, edit v:, edit dst:): return -1
+		if closing!=0:
+			if depth==64: return 7
+			stack[depth]=closing
+			depth+=1
+		p=next
+	if depth>0: return as_i32(stack[depth-1])
+	return 0
+
+fn cli_edits_reason(code: i32, key: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if code==1: return cli_edits_reason_text(s: b"resolve the cascade keyword on its declaring element", edit dst:)
+	if code==2: return cli_edits_reason_text(s: b"use a complete CSS value", edit dst:)
+	if code==3: return cli_edits_reason_text(s: b"read the host or attribute value at the declaring box and pass it explicitly", edit dst:)
+	if code==4: return cli_edits_reason_text(s: b"write var(--name) or var(--name, fallback)", edit dst:)
+	if code==5: return cli_edits_reason_text(s: b"inlining these properties exceeds 16 MiB; keep the repeated value in the app design", edit dst:)
+	if code==6:
+		let n=cli_edits_reason_text(s: b"resolve ", edit dst:)
+		if n<0: return -1
+		let m=cli_css_decode(s: key, edit dst: dst.tail_mut(as_u32(n)))
+		if m<0: return -1
+		let k=cli_edits_reason_text(s: b" at the declaring box before moving its value", edit dst: dst.tail_mut(as_u32(n+m)))
+		if k<0: return -1
+		return n+m+k
+	if code==7: return cli_edits_reason_text(s: b"split the nested CSS value", edit dst:)
+	let n=cli_edits_reason_text(s: b"close the CSS value with ", edit dst:)
+	if n<0 or n==as_i64(dst.len): return -1
+	dst[as_u32(n)]=as_u8(code)
+	return n+1
+
+fn cli_edits_reason_text(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if s.len>dst.len: return -1
+	for i in 0..<s.len:
+		dst[i]=s[i]
+	return as_i64(s.len)
+
+// Publish status, remaining budget, changed, first, last and read count.
+// A short loan never publishes a charge. Ordinary refusals keep their charge.
+@export_abi
+pub fn cli_edits_resolve(s, table: Slice[u8], rows: Slice[u32], declaration: bool, remaining: u32, edit meta: Slice[u32], edit reads: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if meta.len<6: return -1
+	if rows.len%6!=0 or base_validate(s)!=as_u64(s.len): return -2
+	for i in 0..<rows.len/6:
+		let p=i*6
+		for j in 0..<2:
+			let a=rows[p+j*2]
+			let n=rows[p+j*2+1]
+			if a>table.len or n>table.len-a: return -2
+			if base_validate(table.tail(a).take(n))!=as_u64(n): return -2
+	var v=CliEditsValue(size: 0, first: 0, last: 0, changed: false, budget: remaining, reads: 0)
+	var name: FixedArray[u32,2]=fixed_new()
+	let code=cli_edits_tokens(s:, table:, rows:, declaration:, edit v:, edit reads:, edit dst:, edit name: name.as_mut_slice())
+	if code<0: return -1
+	var size=as_i64(v.size)
+	if code!=0:
+		let key=s.tail(name[0]).take(name[1]-name[0])
+		size=cli_edits_reason(code:, key:, edit dst:)
+		if size<0: return -1
+	meta[0]=0
+	meta[1]=v.budget
+	if code!=0:
+		meta[0]=1
+		return size
+	meta[2]=0
+	if v.changed: meta[2]=1
+	meta[3]=v.first
+	meta[4]=v.last
+	meta[5]=v.reads
+	return size

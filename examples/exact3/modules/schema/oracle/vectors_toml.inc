@@ -6,6 +6,29 @@ fn toml_cases() {
         vector("module_schema_from_toml",raw,schema.map(|v|serde_json::to_string(&v).unwrap()));
         vector("protocol_schema_from_toml",raw,protocol.map(|v|serde_json::to_string(&v).unwrap()));
     }
+    for text in [
+        "[[coordinators]\"]",
+        "x-y = \"\\u",
+        "link_unit = 07:32:000",
+        "package_id='a/b'\nkind='app-local'\nslices=[{name='s', grants=[{kind='path-prefix',capability='x'}]}]\nproviders=[]",
+        "package_id='a/b'\nkind='app-local'\nslices=[]\nproviders=[{name='x',targets=[[]]}]",
+        "package_id='a/b'\nkind=1979-05-27\nslices=[]\nproviders=[]",
+        "package_id='a/b'\nkind='app-local'\nslices=[]\nproviders=[]\npublished_values=[{name='x',slice='s',type={kind=9223372036854775808}}]",
+        "kind='bogus'\nz=1e400",
+        "x=1e400\nkind='app-local'\npackage_id='local/app'\nproviders=[]\nslices=[]",
+        "slices=[{name='s',contributions=[{kind='adapter-sources',target={kind='list'},paths=[]}]}]",
+        "package_id='a/b'\nkind='app-local'\nslices=[]\nproviders=[]\nstreams=[{name='s',slice='s',item={kind='bool'},contract={kind='lossless',capacity=-1,unused=1e400}}]",
+        "package_id='a/b'\nkind='app-local'\nslices=[]\nproviders=[]\npublished_values=[{name='x',slice='s',type={kind='string',type=-92233720368547758080}}]",
+        "x = { args =( [ }",
+        "targets = [{ target = \"ios\", supported = true, min_ s = '1' }]",
+        "x=[{a=1",
+        "x=[{a=1 b=2}]",
+        "x=[{a=1, b=}]\n",
+        "package_id = 'local/demo'\nkind = 'app-local'\nslices = []\nproviders = []\n[[published_values]]\nname = 'v'\nslice = 's'\ntype = {kind='float',min=1e400,max=-1e400}\n",
+        "package_id = 'local/demo'\nkind = 'app-local'\nslices = []\nproviders = []\n[[published_values]]\nname = 'v'\nslice = 's'\ntype = {kind='option',inner='attended'}\n",
+        "package_id = 'local/demo'\nkind = 'app-local'\nslices = []\nproviders = []\n[[published_values]]\nname = 'v'\nslice = 's'\ntype = 4294967296\n",
+        "package_id = 'local/demo'\nkind = 'app-local'\nslices = []\nproviders = []\n[[published_values]]\nname = 'v'\nslice = 's'\ntype = {kind='list',item=1}\n",
+    ] {check(text);}
     for text in ["[a]\nx = 1\nx.y = 2\n", "package_id = \"\"\"\nhello\n", "package_id = \"\0\"\n", "item = { kind = \"list\"\n"] {check(text);}
     for raw in ["a50ed4f18adccc6c7=\t\"a\\nb\rend\"\n\n","a=\"b\r\nc\"","x='b\rc'"] {check(raw);}
     for raw in ["x=[1, # test\n 2","x=[[1,2], # test\n [1,2]","x=[{a=1}, # test\n {a=1}","[abc\r\nx=1","[abc\nx=1", "x=[1, 2]"] {check(raw);}

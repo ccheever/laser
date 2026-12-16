@@ -1,0 +1,76 @@
+// A frame owns the next outlet to parse. Descend in decoded key order.
+fn loc_parse(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let nodes=loc_buf(edit a: a, n: LOC_NODES)
+  var parent: u32=0
+  var link: u32=0
+  var url=s
+  var count: u32=0
+  var depth: u32=0
+  while not loc_failed(a):
+    count+=1
+    if depth>=LOC_DEPTH or count>LOC_NODES: return loc_limit(edit a: a)
+    let w=loc_read_wire(edit a: a, s: url)
+    if loc_failed(a): return 0
+    let v=loc_decode_destination(edit a: a, w: w)
+    if loc_failed(a): return 0
+    let _=loc_set(edit a: a, p: v, i: 5, v: parent)
+    let _=loc_set(edit a: a, p: v, i: 6, v: loc_key(a: a, e: link))
+    let _=loc_set(edit a: a, p: v, i: 7, v: depth)
+    let _=loc_set(edit a: a, p: v, i: 8, v: link)
+    if link!=0:
+      let _=loc_set(edit a: a, p: link, i: 2, v: v)
+    let _=loc_add(edit a: a, s: nodes, c: v)
+    if loc_get(a: a, p: w, i: 2)!=0:
+      count+=1
+      let cw=loc_split_query(edit a: a, s: loc_get(a: a, p: w, i: 2), keep: 0)
+      if loc_failed(a): return 0
+      let ctx=loc_decode_destination(edit a: a, w: cw)
+      if loc_failed(a): return 0
+      if not loc_eq(a: a, s: loc_rname(a: a, row: loc_route_of(a: a, v: ctx)), t: loc_implied(a: a, row: loc_route_of(a: a, v: v))) or loc_count(a: a, xs: loc_params(a: a, v: ctx))!=0:
+        let _=loc_set(edit a: a, p: v, i: 2, v: ctx)
+    let _=loc_set(edit a: a, p: v, i: 3, v: loc_get(a: a, p: w, i: 3))
+    parent=v
+    link=loc_head(a: a, xs: loc_outlets(a: a, v: v))
+    while link==0 and parent!=0:
+      link=loc_next(a: a, e: loc_source(a: a, v: parent))
+      parent=loc_owner(a: a, v: parent)
+    if link==0: break
+    depth=loc_depth(a: a, v: parent)+1
+    url=loc_val(a: a, e: link)
+  if loc_failed(a): return 0
+  return loc_validate(edit a: a, nodes: nodes)
+
+fn loc_open(edit a: Slice[u32], s: u32, frag: bool) -> u32:
+  facets no_gc, fuel
+  var base=s
+  let i=loc_find(a: a, s: s, start: 0, c: 35)
+  if frag and i<loc_len(a: a, s: s): base=loc_sub(edit a: a, s: s, i: 0, end: i)
+  let nodes=loc_parse(edit a: a, s: base)
+  if nodes!=0 and frag and i<loc_len(a: a, s: s):
+    let _=loc_with_fragment(edit a: a, v: loc_byte(a: a, s: nodes, i: 0), f: loc_sub(edit a: a, s: s, i: i+1, end: loc_len(a: a, s: s)))
+  return nodes
+
+fn loc_encode_node(edit a: Slice[u32], v: u32) -> u32:
+  facets no_gc, fuel
+  let w=loc_encode_destination(edit a: a, v: v)
+  if loc_context(a: a, v: v)!=0:
+    let c=loc_encode_destination(edit a: a, v: loc_context(a: a, v: v))
+    let _=loc_set(edit a: a, p: w, i: 2, v: loc_join_query(edit a: a, path: loc_get(a: a, p: c, i: 0), query: loc_get(a: a, p: c, i: 1)))
+  var e=loc_head(a: a, xs: loc_outlets(a: a, v: v))
+  while e!=0:
+    let _=loc_put(edit a: a, xs: loc_get(a: a, p: w, i: 3), k: loc_key(a: a, e: e), v: loc_spelling(a: a, v: loc_val(a: a, e: e)), tag: 0)
+    e=loc_next(a: a, e: e)
+  return loc_set(edit a: a, p: v, i: 9, v: loc_write_wire(edit a: a, w: w))
+
+fn loc_url(edit a: Slice[u32], nodes: u32, frag: bool) -> u32:
+  facets no_gc, fuel
+  if nodes==0 or loc_failed(a): return 0
+  var n=loc_len(a: a, s: nodes)
+  while n>0:
+    n-=1
+    if loc_encode_node(edit a: a, v: loc_byte(a: a, s: nodes, i: n))==0: return 0
+  let root=loc_byte(a: a, s: nodes, i: 0)
+  if frag and loc_fragment(a: a, v: root)!=0:
+    return loc_concat(edit a: a, s: loc_concat(edit a: a, s: loc_spelling(a: a, v: root), t: loc_lit(edit a: a, b: b"#")), t: loc_fragment(a: a, v: root))
+  return loc_spelling(a: a, v: root)

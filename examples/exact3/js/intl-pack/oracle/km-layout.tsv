@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+layout.lsrk	5	1	key.len>=width	false	refused	2	if key.len>=width: return INTL_NONE
+layout.lsrk	5	1	key.len>=width	true	refused	1	if key.len>=width: return INTL_NONE
+layout.lsrk	14	1	i==len or pool[at+1+i]<key[i]	false	refused	2	if i==len or pool[at+1+i]<key[i]:
+layout.lsrk	14	1	<	<=	refused	1	if i==len or pool[at+1+i]<key[i]:
+layout.lsrk	14	1	or	and	refused	2	if i==len or pool[at+1+i]<key[i]:
+layout.lsrk	17	1	>	>=	refused	1	if pool[at+1+i]>key[i]:
+layout.lsrk	20	1	cmp==0 and len==key.len	false	refused	2	if cmp==0 and len==key.len: return mid
+layout.lsrk	34	1	i<=key.len	true	refused	2	if i<=key.len: pool[start+i]=key[i-1]
+layout.lsrk	34	1	i<=key.len	false	refused	2	if i<=key.len: pool[start+i]=key[i-1]
+layout.lsrk	34	1	<=	<	refused	2	if i<=key.len: pool[start+i]=key[i-1]
+layout.lsrk	39	1	<	<=	refused	1	for i in 0..<4:
+layout.lsrk	58	1	not collect and base	false	refused	1	if not collect and base:
+layout.lsrk	58	1	not	(removed)	refused	3	if not collect and base:
+layout.lsrk	61	1	<	<=	refused	1	for m in 0..<markers:
+layout.lsrk	68	1	false	true	refused	2	if has==1: checksum=intl_var(src:, edit c:, narrow: false)
+layout.lsrk	70	1	not collect	true	refused	3	if not collect:
+layout.lsrk	70	1	not	(removed)	refused	2	if not collect:
+layout.lsrk	70	1	not collect	false	refused	2	if not collect:
+layout.lsrk	78	1	<	<=	refused	1	for i in 0..<rows:
+layout.lsrk	79	1	true	false	refused	2	let loc=intl_span(src:, edit c:, text: true)
+layout.lsrk	81	1	true	false	refused	3	let attr=intl_span(src:, edit c:, text: true)
+layout.lsrk	83	1	false	true	refused	1	let p=intl_span(src:, edit c:, text: false)
+layout.lsrk	84	1	==	!=	refused	1	if c.err!=0 or l==INTL_NONE or t==INTL_NONE: return false
+layout.lsrk	84	1	==	!=	refused	2	if c.err!=0 or l==INTL_NONE or t==INTL_NONE: return false
+layout.lsrk	84	1	!=	==	refused	3	if c.err!=0 or l==INTL_NONE or t==INTL_NONE: return false
+layout.lsrk	85	1	not	(removed)	refused	2	if not collect:
+layout.lsrk	85	1	not collect	true	refused	1	if not collect:
+layout.lsrk	95	1	base and m<2	true	refused	2	if base and m<2:
+layout.lsrk	95	1	base and m<2	false	refused	2	if base and m<2:
+layout.lsrk	97	1	false	true	refused	1	if f==0: return false
+layout.lsrk	97	1	==	!=	refused	2	if f==0: return false
+layout.lsrk	99	1	!=	==	refused	1	if c.err!=0 or c.at!=src.len: return false
+layout.lsrk	100	1	not	(removed)	refused	2	if not collect:
+layout.lsrk	100	1	not collect	false	refused	2	if not collect:
+layout.lsrk	101	1	row!=dims[2]	false	refused	1	if row!=dims[2]: return false
+layout.lsrk	101	1	!=	==	refused	3	if row!=dims[2]: return false
+layout.lsrk	101	1	row!=dims[2]	true	refused	2	if row!=dims[2]: return false
+layout.lsrk	104	1	base	true	refused	2	if base:
+layout.lsrk	104	1	base	false	refused	2	if base:
+layout.lsrk	106	1	<	<=	refused	1	for i in 0..<2:

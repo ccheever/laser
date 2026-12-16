@@ -1,5 +1,5 @@
 from pathlib import Path
-import replay, stage, command_replay, integration, csv, bypass as probes, documents
+import limits, replay, stage, command_replay, integration, csv, bypass as probes, documents
 import json, os, platform, random, re, shlex, shutil, subprocess, sys, hashlib, turns
 
 root = Path.cwd()
@@ -10,6 +10,7 @@ os.environ['TMPDIR'] = str(work)
 laser = os.environ['LASER']
 bench = sys.argv[1:] == ['bench']
 def pin(key, name, path):
+    if os.environ.get(key):return os.environ[key]
     if 'KPORT' in os.environ:
         return (Path(os.environ['KPORT']) / name).read_text().strip()
     return os.environ.get(key) or subprocess.check_output(['git','rev-parse','HEAD'],cwd=path,text=True).strip()
@@ -94,7 +95,12 @@ def frames():
     return '\n'.join(cases)
 
 def check():
-    run(1,'python3',root/'../../../base/refresh.py',root/'vendor/base')
+    actual=subprocess.check_output([laser,'--version'],text=True).strip()
+    assert 'git='+report['compiler_pin'] in actual,actual
+    report['laser_version']=actual
+    base=run(1,'python3',root/'../../../base/refresh.py',root/'vendor/base')
+    print(base,flush=True)
+    report['base']=base.replace(str(root),'$GROUP').splitlines()
     shutil.copy(root/'vendor/base/text.lsrk',work)
     src = '\n'.join((root/path).read_text() for path in ['bytes.lsrk','frames.lsrk'])
     (work/'v.lsrk').write_text(src)
@@ -132,34 +138,37 @@ def check():
     stage.functions(root,work,rust,run,lit,'capture' in sys.argv)
     command_replay.cli(root,work,rust,run,report)
     command_replay.failures(root,work,run)
+    limits.check(root,work,run,report)
     probes.check(root,work,rust,run,report)
     turns.check(root,work,run,report)
 
-def prior():
-    old=json.loads((root/'oracle/previous-mutations.json').read_text())
-    return old,{k:v['row'] for k,v in old['samples'].items()
-                if k in command_replay.order and v['sha256']==hashlib.sha256((root/(k+'.lsrk')).read_bytes()).hexdigest()}
-
 def mutation_results():
+    import mutate
     rows=[]
-    old,kept=prior()
-    report['retained_mutations']={'compiler_pin':old['compiler_pin'],'commit':old['commit'],'modules':list(kept)}
+    report['trial_hashes']={}
     for name in command_replay.order+['compile']:
-        if name in kept:
-            rows.append(kept[name])
-            continue
-        path=work/'mutations'/(name+'.tsv')
-        with path.open() as f:
+        _,key=mutate.stage(name)
+        assert (mutate.work/(name+'.sha256')).read_text()==key,name
+        report['trial_hashes'][name]=key
+        with (mutate.work/(name+'.tsv')).open() as f:
             items=list(csv.DictReader(f,delimiter='\t'))
-            assert len(items)==1
-            rows+=items
+        assert items and all(i['file']==name+'.lsrk' for i in items)
+        rows+=items
     for row in rows:row['source']=row['source'][:160]
     report['kmutate']=rows
     report['seeded_faults']=sum(r.get('refused',False) and r['command'].startswith('$LASER test') for r in report['rungs']['2'])
-    report['kmutate_command']='./check.sh mutate (kmutate --max 1 on changed local implementations)'
+    report['kmutate_command']='./check.sh mutate (kmutate --max 40 per implementation file)'
     equivalent=list(csv.DictReader((root/'mutation-survivors.tsv').open(),delimiter='\t'))
+    def key_of(r):return tuple(r[k] for k in ['file','line','was','became'])
+    # Counter injection exercises the same source edit at u32::MAX.
+    # Keep kmutate's original result visible alongside the focused rerun.
+    control=report['offset_control']
+    assert any(r['command']=='$LASER test '+control['refused_by'] and r.get('refused') for r in report['rungs']['2'])
     for r in rows:
-        assert r['result']=='refused' or (r['result']=='SURVIVED' and any(all(r[k]==e[k] for k in ['file','line','was','became']) for e in equivalent)),r
+        if r['result']=='SURVIVED' and key_of(r)==key_of(control):
+            r['refused_by']=control['refused_by']
+    unknown=[r for r in rows if 'refused_by' not in r if r['result']!='refused' and not (r['result']=='SURVIVED' and any(key_of(r)==key_of(e) for e in equivalent))]
+    assert not unknown,unknown
 
 def main():
     global report
@@ -183,10 +192,7 @@ def main():
         command_replay.failures(root,work,run)
         return
     if not options or options==['mutate']:
-        old,kept=prior()
-        changed=[name for name in command_replay.order if name not in kept]
-        if changed:run(2,'python3',root/'oracle/mutate.py',*changed)
-        turns.mutate(work,run)
+        run(2,'python3',root/'oracle/mutate.py')
         mutation_results()
         if options:return
     if options and options[0]=='collect':
@@ -203,9 +209,11 @@ def main():
         import ordered
         report['ordered_delivery_rerun']=ordered.collect(base)
         report['integration_scope']='Initial full adapter used separate streams. The focused rerun used final per-argument output offsets.'
-    if not integration.collect(base,root,report):sys.exit('Rung 3 failed. See evidence.json for both suites.')
+    if not integration.collect(base,root,report):sys.exit('Stock and adapter diverged. See evidence.json for both suites.')
+    if not report['rung3_passed']:print('Matched stock failures. Rung 3 remains blocked.')
 
-try:
-    main()
-finally:
-    if not bench and report['rungs']['1']:(root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+if __name__=='__main__':
+    try:
+        main()
+    finally:
+        if not bench and report['rungs']['1']:(root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

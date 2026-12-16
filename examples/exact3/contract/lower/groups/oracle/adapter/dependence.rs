@@ -7,6 +7,7 @@ fn installed_answers(){
         let normal=f();
         cl_ffi::change_answer(Some(op));
         let changed=f();
+        assert!(cl_ffi::changed_calls()>0,"missing installed operation {op}");
         cl_ffi::change_answer(None);
         if normal==changed{discarded.push(op)}
     };
@@ -17,12 +18,15 @@ fn installed_answers(){
     check(2,&||crate::cells::rows("list",&[],&[],false));
     check(3,&||crate::cells::rows("list",&[],&[],true));
     check(4,&||crate::row_look::look(&attr));
+    check(5,&||crate::row_look::yielded(&el("row",vec![a("-exact-row-look",text("platform"))],vec![])).is_some());
     check(6,&||crate::disabled_look::styled(&[a("disabled",ident("x")),a("color",ident("x"))]));
     check(8,&||column_row("column",&[]));
+    check(9,&||inputs::input_type(&node).is_some());
     check(10,&||switch(&node));
     check(11,&||hidden(&node));
     check(12,&||text_field(&node));
     check(15,&||margins_said(&[]));
+    check(22,&||actions::said(&[]).is_some());
     check(23,&||action_cell(None,&[]));
     check(29,&||cell_lines(&[]));
     check(30,&||text_stack(None,&[]));
@@ -33,6 +37,9 @@ fn installed_answers(){
     check(37,&||grows(&node));
     check(42,&||row_separator(&[]));
     check(44,&||covers_viewport(&[]));
+    check(45,&||split(&[a("ua:color",text("red"))]).1.is_some());
+    check(46,&||unsheet(&[el("row",vec![a("ua:color",text("red"))],vec![])]).is_some());
+    check(49,&||declaration_arms(&Expanded{owners:vec![Owner::Arm{tag:5,arm:1}],..Expanded::default()}).contains(&(5,1)));
     check(56,&||messages::text_label(&[]));
     check(57,&||folds(&node,&HashSet::new()));
     check(62,&||shadow::keeps(&attr,false));

@@ -21,8 +21,13 @@ def record(output,found):
     found.update(re.findall(r'SESSION_K_CALL (gs_\w+)',output))
     return re.sub(r'\nSESSION_K_CALL gs_\w+\n','',output)
 
+# The joined library. slots.lsrk is the separately built view index owner;
+# oracle/slots.py replays it and the integrated suites call it.
+def local():
+    return sorted(Path(f) for f in Path('join').read_text().split() if '/' not in f)
+
 def inventory(calls):
-    files=sorted(p for p in Path('.').glob('*.lsrk') if p.name!='types.lsrk')
+    files=[p for p in local() if p.name!='types.lsrk']
     exports={str(p):set(re.findall(r'@export_abi\npub fn (gs_\w+)',p.read_text())) for p in files}
     assert calls<=set.union(*exports.values())
     return {p:dict(observed=sorted(names&calls),unobserved=sorted(names-calls))
@@ -33,7 +38,7 @@ def validate(abi, tests):
     def calls(source):
         return set(re.findall(r'\b(gs_\w+)\s*\(',source))
     graph={}
-    for path in Path('.').glob('*.lsrk'):
+    for path in local():
         for body in re.split(r'(?m)(?=^(?:pub )?fn )',path.read_text())[1:]:
             name,=calls(body.splitlines()[0])
             assert name not in graph

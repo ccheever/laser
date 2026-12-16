@@ -28,6 +28,10 @@ impl<const DEST:u8> CensusLog<DEST> {
     }
 
     pub(crate) fn clear(&mut self) {
+        // This log has only one destination. Retain no prior document
+        // references once a reset supersedes every earlier record.
+        self.wire.clear();
+        self.labels.clear();
         census_event(&mut self.wire,4,"","");
         self.labels.push((0..0,""));
     }
@@ -44,9 +48,12 @@ impl<const DEST:u8> CensusLog<DEST> {
         let mut indices = vec![0;self.labels.len()];
         let n = k::web_census_entries(&self.wire,DEST.into(),&mut indices).unwrap();
         let mut map = CensusMirror::new();
+        let mut previous=None;
         for &i in &indices[..usize::try_from(n).unwrap()] {
             let (span,class) = &self.labels[i as usize];
             let key = std::str::from_utf8(&self.wire[span.clone()]).unwrap();
+            if let Some(pair)=previous { assert!(pair<(key,*class),"unordered K snapshot"); }
+            previous=Some((key,*class));
             assert!(map.entry(key.to_owned()).or_default().insert(*class));
         }
         map

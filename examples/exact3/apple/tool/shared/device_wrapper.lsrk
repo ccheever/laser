@@ -1,0 +1,68 @@
+from "types.lsrk" import AtDeviceWrapper
+from "text.lsrk" import base_validate
+from "digest.lsrk" import base_sha256
+from "radix.lsrk" import base_hex_digit
+
+pub fn at_wrapper_new(path, digest: u32) -> AtDeviceWrapper:
+	requires path!=4294967295
+	requires digest!=4294967295
+	return AtDeviceWrapper(path:, digest:)
+
+pub fn at_wrapper_find(rows: Arena[AtDeviceWrapper], path: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		if rows.at(i).path==path: return i
+	return 4294967295
+
+pub fn at_wrapper_add(edit rows: Arena[AtDeviceWrapper], item: AtDeviceWrapper) -> bool:
+	facets fuel
+	let slot=at_wrapper_find(rows:, path: item.path)
+	if slot!=4294967295: return rows.at(slot).digest==item.digest
+	return rows.push(item)
+
+// The result is a byte count, -1 for invalid checkout UTF-8 or -2
+// for an invalid wrapper header. Never hash a short result.
+@export_abi
+pub fn at_wrapper_bytes(root, script: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s: root)!=as_u64(root.len): return -1
+	let header=b"#!/bin/sh\n"
+	if script.len<header.len or not script.eq_at(0,header): return -2
+	let prefix=b"#!/bin/sh\nEXACT_REMAP_ROOT='"
+	let escape=b"'\\''"
+	let suffix=b"'\n"
+	var size=as_i64(prefix.len)+as_i64(root.len)+as_i64(suffix.len)+as_i64(script.len-header.len)
+	for i in 0..<root.len:
+		if root[i]==39: size+=3
+	if size>as_i64(dst.len): return size
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	var at=prefix.len
+	for i in 0..<root.len:
+		if root[i]==39:
+			for j in 0..<escape.len: dst[at+j]=escape[j]
+			at+=escape.len
+		else:
+			dst[at]=root[i]
+			at+=1
+	for i in 0..<suffix.len: dst[at+i]=suffix[i]
+	at+=suffix.len
+	for i in header.len..<script.len:
+		dst[at]=script[i]
+		at+=1
+	return size
+
+@export_abi
+pub fn at_wrapper_digest(script: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<64: return false
+	var digest: FixedArray[u8,32]=fixed_new()
+	let size=base_sha256(s: script, edit dst: digest.as_mut_slice())
+	for i in 0..<size:
+		let value=as_u32(digest[i])
+		dst[i*2]=base_hex_digit(n: value>>4, upper: false)
+		dst[i*2+1]=base_hex_digit(n: value&15, upper: false)
+	return true
+
+pub fn at_wrapper_valid(file: bool, mode: u32, bytes, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return file and (mode&511)==365 and bytes.len==expected.len and bytes.eq_at(0,expected)

@@ -1,0 +1,156 @@
+// Render a borrowed exact-op envelope. The command list is measured in
+// Unicode scalar values after quoting, including escaped apostrophes.
+fn xr_word(g: Slice[u8],edit r: DgReader) -> u32:
+	if r.bad or r.i>g.len or g.len-r.i<4:
+		r.bad=true
+		return 0
+	let value=g.read_u32_le(r.i)
+	r.i+=4
+	return value
+
+fn xr_args(g: Slice[u8],edit r: DgReader,edit w: DgWriter,edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let n=xr_word(g:,edit r:)
+	for i in 0..<n:
+		let a=dg_part(s: g,edit r:)
+		if r.bad: return false
+		if i!=0 and not dg_byte(edit w:,edit dst:,x: 32): return false
+		if not dg_arg(edit w:,edit dst:,b: g,a:): return false
+	return not r.bad
+
+fn xr_next(g: Slice[u8],edit w: DgWriter,edit dst: Slice[u8]) -> bool:
+	facets fuel
+	var r=dg_reader()
+	let n=xr_word(g:,edit r:)
+	if n==0: return not r.bad and r.i==g.len
+	if not dg_put(edit w:,edit dst:,v: b"next:\n"): return false
+	var width: u32=0
+	for pass in 0..<2:
+		r.i=4
+		for j in 0..<n:
+			if pass!=0 and not dg_put(edit w:,edit dst:,v: b"  "): return false
+			let start=w.pos
+			if not xr_args(g:,edit r:,edit w:,edit dst:): return false
+			let why=dg_part(s: g,edit r:)
+			let level=xr_word(g:,edit r:)
+			if r.bad or level>2: return false
+			var size: u32=0
+			for i in start..<w.pos:
+				if (dst[i]&192)!=128: size+=1
+			if pass==0:
+				if size>width: width=size
+				w.pos=start
+			else:
+				for i in size..<width+2:
+					if not dg_byte(edit w:,edit dst:,x: 32): return false
+				if not dg_write(edit w:,edit dst:,b: g,a: why): return false
+				if not dg_put(edit w:,edit dst:,v: b" ["): return false
+				if not dg_describe(edit w:,edit dst:,level: level+1): return false
+				if not dg_put(edit w:,edit dst:,v: b"]\n"): return false
+	return r.i==g.len and dg_byte(edit w:,edit dst:,x: 10)
+
+fn xr_wrote(g: Slice[u8],edit w: DgWriter,edit dst: Slice[u8]) -> bool:
+	facets fuel
+	var r=dg_reader()
+	let n=xr_word(g:,edit r:)
+	if n==0: return not r.bad and r.i==g.len
+	if not dg_put(edit w:,edit dst:,v: b"wrote:\n"): return false
+	for i in 0..<n:
+		let path=dg_part(s: g,edit r:)
+		if r.bad or g.len-r.i<8: return false
+		let size=xcli_p_wide(g:,i: r.i)
+		r.i+=8
+		let revision=dg_part(s: g,edit r:)
+		if r.bad: return false
+		if not dg_put(edit w:,edit dst:,v: b"  "): return false
+		if not dg_write(edit w:,edit dst:,b: g,a: path): return false
+		if not dg_put(edit w:,edit dst:,v: b"  "): return false
+		if not dg_number(edit w:,edit dst:,high: 0,low: size): return false
+		if not dg_put(edit w:,edit dst:,v: b" bytes  "): return false
+		if not dg_write(edit w:,edit dst:,b: g,a: revision): return false
+		if not dg_byte(edit w:,edit dst:,x: 10): return false
+	return r.i==g.len and dg_byte(edit w:,edit dst:,x: 10)
+
+fn xr_findings(s: Slice[u8],edit t: Slice[u64],edit b: Slice[u8],edit w: DgWriter,edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if s.len==2 and s.eq_at(0,b"[]"): return 0
+	if not dg_init(edit t:): return -1
+	var state=dg_state()
+	let list=dg_catalog(edit p: state,edit t:,edit b:,table: DG_ROWS)
+	if state.err==1: return -1
+	if list==0: return -2
+	let roots=dg_parse(edit p: state,edit t:,edit b:,s:,code: 20)
+	if state.err==1: return -1
+	if roots==0: return -2
+	var item=dg_first(t:,n: roots)
+	while item!=0:
+		if not dg_render(t:,b:,list:,root: item,edit w:,edit dst:): return -1
+		if not dg_byte(edit w:,edit dst:,x: 10): return -1
+		item=dg_next(t:,n: item)
+	return 0
+
+fn xr_receipt(g,input: Slice[u8],edit w: DgWriter,edit dst: Slice[u8]) -> bool:
+	facets fuel
+	var r=dg_reader()
+	r.i=g.read_u32_le(32)
+	let tool=dg_part(s: g,edit r:)
+	if r.bad or r.i!=g.read_u32_le(36): return false
+	let version=dg_part(s: g,edit r:)
+	if r.bad or r.i!=g.read_u32_le(40): return false
+	var word: FixedArray[u8,16]=fixed_new()
+	let n=op_word(rank: g.read_u32_le(0),edit dst: word.as_mut_slice())
+	if n==0: return false
+	if not dg_put(edit w:,edit dst:,v: word.as_slice().take(n)): return false
+	if not dg_put(edit w:,edit dst:,v: b" (exit "): return false
+	var number: FixedArray[u8,24]=fixed_new()
+	let code=g.read_u32_le(4)
+	var bits=as_u64(code)
+	if code>=2147483648: bits=bits|0xffffffff00000000
+	let size=base_digits(bits:,is_signed: true,edit dst: number.as_mut_slice())
+	if not dg_put(edit w:,edit dst:,v: number.as_slice().take(as_u32(size))): return false
+	if not dg_put(edit w:,edit dst:,v: b") \xc2\xb7 "): return false
+	if not dg_write(edit w:,edit dst:,b: g,a: tool): return false
+	if not dg_byte(edit w:,edit dst:,x: 32): return false
+	if not dg_write(edit w:,edit dst:,b: g,a: version): return false
+	if not dg_put(edit w:,edit dst:,v: b" \xc2\xb7 "): return false
+	if not dg_number(edit w:,edit dst:,high: 0,low: xcli_p_wide(g:,i: 8)): return false
+	if not dg_put(edit w:,edit dst:,v: b" ms\nreceipt: "): return false
+	if not xr_args(g:,edit r:,edit w:,edit dst:) or r.i!=g.read_u32_le(44): return false
+	if not dg_put(edit w:,edit dst:,v: b"\ninput:   "): return false
+	if not dg_put(edit w:,edit dst:,v: input): return false
+	return dg_byte(edit w:,edit dst:,x: 10)
+
+@export_abi
+pub fn xcli_render(g: Slice[u8],edit t: Slice[u64],edit b: Slice[u8],edit stack: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if g.len<48 or g.read_u32_le(16)!=48: return -2
+	var previous: u32=48
+	for i in 5..<12:
+		let next=g.read_u32_le(i*4)
+		if next<previous or next>g.len: return -2
+		previous=next
+	var r=dg_reader()
+	r.i=48
+	let text=dg_part(s: g,edit r:)
+	if r.bad or r.i!=g.read_u32_le(20): return -2
+	var w=dg_writer()
+	if dg_len(text)!=0:
+		if not dg_write(edit w:,edit dst:,b: g,a: text): return -1
+		if g[r.i-1]!=10 and not dg_byte(edit w:,edit dst:,x: 10): return -1
+		if not dg_byte(edit w:,edit dst:,x: 10): return -1
+	let records=xcli_render_field(g: g.take(g.read_u32_le(24)).tail(r.i),schema: 20,edit stack:,edit dst: tmp)
+	if records<0: return records
+	let status=xr_findings(s: tmp.take(as_u32(records)),edit t:,edit b:,edit w:,edit dst:)
+	if status<0: return status
+	if not xr_next(g: g.take(g.read_u32_le(28)).tail(g.read_u32_le(24)),edit w:,edit dst:):
+		if w.full: return -1
+		return -2
+	if not xr_wrote(g: g.take(g.read_u32_le(32)).tail(g.read_u32_le(28)),edit w:,edit dst:):
+		if w.full: return -1
+		return -2
+	let size=xcli_render_field(g: g.tail(previous),schema: 30,edit stack:,edit dst: tmp)
+	if size<0: return size
+	if not xr_receipt(g:,input: tmp.take(as_u32(size)),edit w:,edit dst:):
+		if w.full: return -1
+		return -2
+	return as_i64(w.pos)

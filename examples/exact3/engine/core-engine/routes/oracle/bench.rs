@@ -20,6 +20,7 @@ unsafe impl GlobalAlloc for Count {
 #[global_allocator]
 static COUNT: Count = Count;
 fn main() {
+    scaling();
     let mut entries = input(&mut 1209, 32);
     for ordered in [false, true] {
         if ordered {
@@ -57,5 +58,53 @@ fn main() {
                 println!("ordered={ordered} pair={i} K={use_k} ns={ns} allocated_bytes={bytes} nodes={count}");
             }
         }
+    }
+}
+
+// Reverse order forces the longest shifts at every insertion.
+fn scaling() {
+    for n in [2_000, 20_000] {
+        let entries: Vec<_> = (1..=n)
+            .rev()
+            .map(|i| {
+                (
+                    exact_scene::Entry::new(i as _, i, 1, i, 0, 0, 0, 0),
+                    String::new(),
+                )
+            })
+            .collect();
+        let start = Instant::now();
+        let expected = covered(black_box(entries.iter()), None);
+        let rust_ns = start.elapsed().as_nanos();
+        let start = Instant::now();
+        let rows = flatten(black_box(&entries));
+        let m = entries.len();
+        let mut result = vec![0; m];
+        let count = k::ce_routes_covered(
+            &rows,
+            false,
+            0,
+            0,
+            &mut vec![0; m],
+            &mut vec![0; m],
+            &mut result,
+        )
+        .unwrap();
+        let k_ns = start.elapsed().as_nanos();
+        assert_eq!(expected, result[..count as usize]);
+        println!("reverse covered n={n} rust_ns={rust_ns} k_ns={k_ns} output={count}");
+    }
+    for n in [10_000, 100_000] {
+        let mut slots: Vec<u64> = (1..=n).rev().collect();
+        let start = Instant::now();
+        let expected: std::collections::BTreeSet<_> = black_box(&slots).iter().copied().collect();
+        let rust_ns = start.elapsed().as_nanos();
+        let start = Instant::now();
+        let count = k::ce_routes_mounts(black_box(&mut slots)).unwrap();
+        let k_ns = start.elapsed().as_nanos();
+        assert!(expected
+            .into_iter()
+            .eq(slots[..count as usize].iter().copied()));
+        println!("reverse mounts n={n} rust_ns={rust_ns} k_ns={k_ns} output={count}");
     }
 }

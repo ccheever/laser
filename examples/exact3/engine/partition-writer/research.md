@@ -84,8 +84,7 @@ constants into K.
 * Store API supplies the batch limit, byte copy and decimal rendering.
 * Collection API supplies UTF-8 checking and collection IDs. Collection
   checkpoint and storage supply row digest matching and byte equality.
-  The SHA-256 core is from base snapshot 006. Commit 9a723f226 supplies
-  the nine other dependency copies.
+  The SHA-256 core and UTF-8 validation are from base snapshot 007.
 * No substitute dependency algorithm is kept locally. The typed calls
   in the integration are genuine calls into the other crates. For example
   the collection API writes a Row to Wire bytes, and the K checkpoint
@@ -143,14 +142,12 @@ was repeated on compiler 9d7587d8 with the same two survivors. This version of t
 
 ## Provenance of the dependency copies
 
-Nine files under vendor compare byte for byte with the corresponding
-sources under examples/exact3 at 9a723f226df7ee0ff08488d9c5e9e96b24a09041.
-The writer imports the upstream collection-api UTF-8 implementation
-from that snapshot. There is no local UTF-8 stand-in. The tenth file,
-vendor/base/digest.lsrk, now comes from base/snapshot/006. Before the
-refresh it matched 004 and 005. The new file factors out final block
-padding. Every command checks this copy with the shared refresh script
-before joining declarations. No vendored source is edited in place.
+Nine files under vendor compare byte for byte with their defining ports
+at aa4e82d684. The collection API was refreshed after review. Its name
+check calls base_validate. The two base files match snapshot 007.
+The digest also matches 006 and text also matches 005 and 006. The
+runner compares against the newest snapshot by content. Every command
+checks these copies before joining declarations.
 
 ## Compiler change during the long sweep
 
@@ -256,15 +253,10 @@ must call launch, post and step, even if the test binaries link more
 entry points. The combined set must match the checked-in direct call
 inventory. The remaining helpers are called by other K functions.
 
-The negative control compiles two small Rust test executables against
-the native archive. Each replays the observed arguments for every
-direct entry. The first must reproduce both the result and final
-buffers. The second injects an early default return in each generated
-wrapper. Each individual test must fail with its own missing-call
-diagnostic. This catches a silent skip even if the default happened
-to equal the real answer. The witness replay checks execution. Its
-expected outputs come from the integration run. The separate original
-Rust capture and the unmodified suites supply the correctness evidence.
+The former negative control returned before writing a marker and then
+asserted the marker was absent. The independent audit correctly
+invalidated that evidence. The audit response describes the replacement
+and its separate Rust-answer seed.
 
 An early instrumented binding shadowed the argument to pw_settle.
 The compiler emitted `error[E0308]: mismatched types` and
@@ -298,9 +290,9 @@ The single-block and multi-block padding transitions are exercised
 at 55, 56, 63, 64, 65, 119, 120 and 128 bytes. A malformed Wire row
 remains a WrongShape refusal only when the retry asks for comparison.
 
-Lengths for names and descriptor slices are checked by the generated
-bindings. The adapter returns a failed match or selection when conversion
-fails. Field slots are checked before being passed to K. Observer counts
+Collection ID inputs use the same u32 length restriction as Rust. Name
+equality, descriptor membership and rank lookup now stream windows.
+Field slots and source cursors stay wide across calls. Observer counts
 now cross the u32 carry in two words. The Rust read limit and grant
 values have u64 representations. There is no parser, serde decoding,
 Unicode case table or platform math routine in this crate. Invalid
@@ -310,12 +302,12 @@ The fixed seed, cases and first-failure output are in oracle/bytes.rs.
 The adapter supplies typed Row values to the dependency's Wire method.
 The K comparison does not claim to implement that dependency's codec.
 
-## Archive preflight and admission timing
+## Pre-review archive preflight and admission timing
 
 The regular integration preflight observed 73 writer and 60 dependent
-entries. The full direct inventory has 77. The standalone example and
+entries. The direct inventory then had 77 entries. The standalone example and
 the guard probe exercised the other four. The first challenge with
-skipped entry points failed each of the 77 individual checks as required.
+the marker-only controls gave a misleading result, withdrawn after F1.
 
 The new per-file audit stopped first with the following output.
 
@@ -374,12 +366,10 @@ admissions. The median paired ratio was 10.26×. Maximum process RSS
 reached 2,176 KiB in Rust and 2,048 KiB in K. The shared machine and
 the single-call workload limit the interpretation of both differences.
 
-## Final archive check
+## Historical pre-review archive check
 
-The full [evidence](evidence.json) comes from an unmodified Git archive
-of eaf1eef0d70bbccaf29a201b2b367c1897ed9729. That archive has the same
-writer implementation, tests, vectors, adapter and check as the final
-commit. The build, quick replay, full check, audit and benchmark ran
+The pre-review evidence came from an unmodified Git archive
+of eaf1eef0d70bbccaf29a201b2b367c1897ed9729. These are historical results from before the review changes. The build, quick replay, full check, audit and benchmark ran
 on Linux x86-64. The build and quick replay also passed with RUST_TREE,
 EXACT3_BASE and LANE_ROOT unset. The check used Rust 1.100.1, Exact3
 fa6a2bcc and Laser 335a4d45. All 49,068 regular files retained their
@@ -400,7 +390,7 @@ refresh tool reports the digest matches 006 and 007 byte for byte.
 | Extended writer | All 20 passed, 9,363.18 s |
 | Dependent exact-origin-start | 45 passed including 3 Linux syscall checks |
 | Example | Both launches passed, both missing-argument panics caught |
-| Entry replay and bypass | 77 passed normally, all 77 failed on injected skips |
+| Entry replay and bypass | Withdrawn after review, see F1 |
 | Per-file audit | 357 rejected, 3 equivalent, no timeouts |
 
 The two saved-only vectors were inbox schedules. All generated
@@ -421,3 +411,62 @@ No macOS runner was available in this lane. Darwin handling is present
 for platform-specific tests, symbols and timing. It remains unverified
 on that host. Native callbacks, Rust-owned payloads, engine operations,
 Wire serialization and operating-system operations remain outside K.
+
+## Independent audit follow-up on compiler 3214567e
+
+The review reproduced the older quick run on Darwin arm64. It found no
+different answers on its edge cases and confirmed the ownership table.
+It stopped during the two release suites. Its three findings invalidate
+the old bypass evidence, expose missing sequence-limit coverage and
+identify an outdated dependency. [Audit response](AUDIT-RESPONSE.md)
+gives the fixes, including the additional worker changes.
+
+### Failures during development
+
+* Changing every occurrence of the sequence constant first hit
+  `test_pw_pending`, which exercises the paged writer. Restricting the
+  edit to the served guard gave `"ok":true,"passed":47,"failed":0`.
+  Adding MAX and MAX-1 led to `"test":"test_pw_exhausted"` with
+  `integer overflow: 18446744073709551616 outside Scalar(U64)` under M5.
+  No production edit to the correct sequence comparison was needed.
+* An exploratory worker probe failed to build with
+  `error[E0422]: cannot find struct, variant or union type CollectionWork`.
+  It now imports the door type explicitly. Short deadlines while
+  searching for individual cases excluded long native cuts and worker
+  waits. An interrupted idle mutation reported `AssertionError: running 1 test`.
+  The final idle probe steps an empty paged service directly. No timeout,
+  signal or build error counts as consumer evidence.
+* The gate rejected two inadequate probes with
+  `pw_launch: consumer still passed after K result changed` and
+  `pw_next: consumer still passed after K result changed`.
+  A later reopen could restore authority and changing one available
+  kind to another did not affect the rest predicate. The probes now
+  check fencing immediately after launch and change an occupied inbox
+  to empty for the predicate. A separate, intentionally wrong Rust
+  adapter retained the call but counted occupied payloads itself.
+  Its unperturbed result and its changed-call result both passed the
+  Cargo test. The gate rejected it with
+  `pw_count: consumer still passed after K result changed`.
+* I stopped a preliminary sample when grant carry was added to the
+  shared replay. The incomplete sample reported `FileNotFoundError`
+  for load.lsrk.tsv and was discarded. The next sweep failed with
+  `SURVIVED served.lsrk:111` and `SURVIVED served.lsrk:163`. Adding
+  test_pw_finish_fences and test_pw_open_and_cut rejected both changes.
+  The final sweep ran against the updated joined inputs on all nine files.
+
+### Final sample and timing
+
+[The sample](mutation-runs.tsv) covers 360 edits. Tests rejected 352
+and the compiler rejected five malformed range edits with
+`expected exclusive upper bound '..<'`. No sample timed out. Three
+[equivalences](mutation-survivors.tsv) remain. Each receipt names the
+pin and a hash covering the compiler binary, all local and vendored K,
+the tests, replay scripts and vectors. The individual log digests
+include wall times and can vary across runs.
+
+The [nine paired samples](samples.json) use the same release library
+as the full check. Mixed admission of 4.5 million operations took
+9.25 ms median through Rust and 61.96 ms through K. The median of
+the paired ratios was 6.83×. Peak RSS reached 2,176 KiB for Rust and
+2,048 KiB for K. Each checksum was 14,000,000. Timings varied under
+concurrent machine load. This is a scalar admission benchmark only.

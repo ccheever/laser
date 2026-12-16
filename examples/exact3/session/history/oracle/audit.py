@@ -21,6 +21,9 @@ def record_text(section):
 def audit():
     data=json.loads(Path("evidence.json").read_text())
     portable=data["rung2"]
+    import generated
+    generated.verify(portable["generated"],1_000_000)
+    print("Generated",portable["generated"])
     raw=Path("oracle/vectors.jsonl").read_bytes()
     assert sha256(raw).hexdigest()==portable["sha256"]
     n=len(raw.splitlines())
@@ -34,9 +37,18 @@ def audit():
         print("Identical first record in failing notes walks",len(record_text(a)),"characters")
     for pkg in ["exact-session","exact-session-host-engine"]:
         assert b[pkg]["matches_stock"] and b[pkg]["bindings"]
-    required=set(re.findall(r"k::(ses_\w+)\(", "".join(p.read_text() for p in Path("oracle/adapter").glob("*.rs"))))
+    import gates
+    required=gates.required()
     assert required and set(b["bypass_rejected"])==required
     print("Runtime binding bypasses rejected",len(required))
+    expected={row.split("\t")[1] for row in gates.MANIFEST.read_text().splitlines()}-{"message","capture"}
+    assert set(b["substitution_rejected"])==expected and len(expected)==b["substitution_entries"]
+    assert all(item["missing"] for item in b["substitution_rejected"].values())
+    print("Stock body substitutions rejected",len(expected))
+    for case,observed in b["individual"].items():
+        matches=[cases[case] for cases in a["exact-session"]["assigned"].values() if case in cases]
+        assert matches==[observed["result"]],case
+        assert observed["result"]!="ok" or observed["exit"]==0
     with Path("coverage.csv").open() as f:
         rows=list(csv.DictReader(f))
     assert len({r["rust_path"] for r in rows})==len(rows)==10

@@ -23,25 +23,29 @@ install. The adapter lends the existing candidate names on demand
 using K selectors and the K position map. For recurring keys, the
 K evaluator compares the supplied values by bits.
 
-The other four rows are partial. CpRowsPayload retains each row's
-ordered reads, generation-tagged slots, own-key flag and byte charges.
-The K index also stores dirty identities and K orders their visits.
-Rust still holds the typed kept records, candidate patches, order vectors,
-borrowed strings, instances, nested frames, and writes. Rust requests
-callbacks and transfers published records. Plan and data supply page
-facts, landing and committed values. The session, forest and evaluator
-must provide the operations in [NOTES.md](NOTES.md) before the remaining
-state can move. The names CpRows, CpKept and CpRowPatch below refer to
-the lead's target layouts. No persistent owner of those layouts is
-claimed here. The table describes the intended lifetime of each item.
+One native `CpRowsBatch` owns the published `CpKept` for an
+occurrence, its enclosing paths and the plan store backing its value
+loans. The enclosing paths use one-based parent and value ids. The
+adapter keeps the external allocation pins for identity-sensitive
+Rust values and resolves context and lazy call handles at the renderer.
+A renderer or installer can retain the generation while a replacement
+takes effect. Final release retires its rows, frames and values.
+
+CpRowsPayload keeps ordered reads, slot generations and the mutable
+body charge. A new retained row gets its original key and body charges
+at publication. The K index stores dirty identities and K orders their
+visits. Four rows remain partial. Candidate order vectors, nested row
+stores, mounted instances, writes, page landings and ledgers still
+belong to Rust providers. See [the requested operations](NOTES.md).
+CpRows and CpRowPatch below describe the target session interface.
 
 ## Interface
 
 | Rust item | K counterpart | Owner and lifetime |
 |---|---|---|
-| rows.rs Nested, Kept, Rows, Patch | nested frame loan, CpKept, CpRows, CpRowPatch | The session lends one row store. Each kept record owns its identity, read set, key and payload charges, slots and nested frames. Patch owns the candidate until accepted or discarded. |
+| rows.rs Nested, Kept, Rows, Patch | CpRowsBatch, CpKeptFrame, CpKept, CpRows, CpRowPatch | The session lends one row store. Each kept record owns its identity, read set, key and payload charges, slots and nested frames. Patch owns the candidate until accepted or discarded. |
 | Failure, From<Trap>, From<CoreFault> | status and CpFault | Preserve region site, trap or core fault in the caller's turn. A whole-render request is a separate outcome. |
-| Program, WindowHook, WindowHook::borrow, Fns, FNS, Whole, TurnFn | CpKeptLinks and row dispatch | The session retains link handles and the evaluator, windows retains the hook. No frame or loan outlives its call. |
+| Program, WindowHook, WindowHook::borrow, Fns, FNS, Whole, TurnFn | CpKeptLinks and row dispatch | The session retains link handles and the evaluator, windows retains the hook. Temporary frame views last for one call. Retained paths live with the batch. |
 | reads_index, identical | cp_rows_reads_index, cp_rows_identical | Borrow code and typed value identities. Compare raw numbers by bits. |
 | Program::whole, Rows::placed | cp_rows_whole, cp_rows_placed, cp_rows_walk | Build width, charge, indexes and nested roots before recording reconciled slots. |
 | Rows::reads_any, Rows::turn | cp_rows_reads_any, cp_rows_turn | Read the published root. Stage subject, renders, nested turns, deletions, moves and insertions. Reserve before publishing. |
@@ -50,8 +54,8 @@ claimed here. The table describes the intended lifetime of each item.
 | rows/readers.rs Readers, Default, Clone, ids, contains, count, cells, change, add | CpRowsIndex.count, next_cell, reader and change | Separate direct and nested roots own ordered cell and identity memberships. The last removal retires the cell. |
 | rows/runs.rs RunPatch, map_old, index_of, identities | CpRowsPatch.seal, position, lookup, view, cp_rows_identities | A candidate owns surviving triples and inserted identities until order staging. |
 | Rows::structure_runs, Recurring as Kept (identity, stands, at, unique_len, identity_index) | cp_rows_structure_runs, cp_rows_edit, cp_rows_recurring, cp_rows_key_equal | Match in new order, coalesce, keep a maximum-weight subsequence. Charge visits to the current turn. |
-| rows/install.rs Staged, Rows::prepare_install, install | cp_rows_prepare_install, cp_rows_transfers, cp_rows_install | Stage readers, inner subscriptions, positions, sources and instances before core commit. Move staged records without allocating. Discard candidates on refusal. |
-| rows/remade.rs Rows::turn_nested, identities, address, kept_under | cp_rows_turn_nested, cp_rows_identities, cp_rows_address, cp_rows_kept_under | Borrow patched order and frames. Child patches belong to the enclosing occurrence. |
+| rows/install.rs Staged, Rows::prepare_install, install | cp_rows_prepare_install, cp_rows_transfers, cp_rows_install, cp_kept_retain, cp_kept_release | Stage readers, inner subscriptions, positions, sources and instances before core commit. Move staged records without allocating. Discard candidates on refusal. |
+| rows/remade.rs Rows::turn_nested, identities, address, kept_under | CpRowsBatch.lineage, cp_rows_turn_nested, cp_rows_identities, cp_rows_address, cp_rows_kept_under | Borrow patched order and frames. Child patches belong to the enclosing occurrence. |
 | Rows::remake, remake_at | cp_rows_remake, cp_rows_remake_at, cp_rows_holding, cp_rows_groups | Resolve innermost sites, render, check keys and width, replace superseded patches and recharge. |
 | append.rs alias, lengths, committed | cp_rows_projections, cp_rows_alias, cp_rows_lengths, cp_rows_committed | Borrow plan projections and book snapshot. Annotate only eligible steps. |
 | Link, appended, rows::Program::occurrences | cp_rows_landing, cp_rows_appended, cp_rows_occurrences | Data owns landing and key ledger. Regions owns forest and templates. Charge the accepted suffix or complete fresh result. |
@@ -86,9 +90,9 @@ CARGO_TARGET_DIR. From this directory run the following commands.
 
 ## Size and accounting
 
-The 22 local implementation fragments total 1,285 lines of K. The
-scaffolding contains 2,177 lines of harness and test code under oracle
-outside adapter, 985 lines of adapter and native probes inside adapter,
+The 23 local implementation fragments total 1,421 lines of K. The
+scaffolding contains 2,289 lines of harness and test code under oracle
+outside adapter, 1,258 lines of adapter and native probes inside adapter,
 and five lines in check.sh. These counts exclude data, generated files
 and vendor copies. Only the seven source paths in [coverage.csv](coverage.csv)
 contribute to the lane totals. No test files belong to this group.

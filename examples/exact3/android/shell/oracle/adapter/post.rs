@@ -113,12 +113,19 @@ impl State {
     fn store(&mut self, slot: usize, text: &str) {
         let page = &mut self.slots[slot];
         page.clear();
-        while page.len() < text.len() {
-            let start = page.len();
-            let size = ash::ash_text_size((text.len() - start) as u64).unwrap() as usize;
-            page.resize(start + size, 0);
-            let count = ash::ash_text_store(&text.as_bytes()[start..start + size], &mut page[start..]).unwrap();
-            assert_eq!(count as usize, size);
+        let mut transfer = ash::AshTransfer::default();
+        let mut copied = 0;
+        loop {
+            match ash::ash_chunk(&mut transfer, text.len() as u64, copied).unwrap() {
+                0 => return,
+                1 => {
+                    let range = transfer.start as usize..transfer.end as usize;
+                    page.resize(range.end, 0);
+                    copied = ash::ash_text_store(&text.as_bytes()[range.clone()], &mut page[range])
+                        .unwrap();
+                }
+                _ => unreachable!("incomplete post transfer"),
+            }
         }
     }
     fn slot(&self, i: u32) -> usize {
@@ -184,7 +191,12 @@ impl PostInbox {
         }
         for i in 0..u32::try_from(g.q[6]).unwrap() {
             let slot = g.slot(i);
-            out.push((g.q[8 + slot], String::from_utf8(std::mem::take(&mut g.slots[slot])).unwrap().into_boxed_str()));
+            out.push((
+                g.q[8 + slot],
+                String::from_utf8(std::mem::take(&mut g.slots[slot]))
+                    .unwrap()
+                    .into_boxed_str(),
+            ));
         }
     }
     pub fn finish_batch(&self, unsent: Vec<(u64, Box<str>)>, rearm_wake: bool) {
@@ -194,12 +206,17 @@ impl PostInbox {
         assert_ne!(growth, u64::MAX, "returned posts exceed the K slice length");
         let growth = usize::try_from(growth).unwrap();
         if growth != 0 {
-            let head = g.q[0] as usize;
-            g.slots.rotate_left(head);
-            g.q[8..].rotate_left(head);
-            g.slots.resize_with(growth, Vec::new);
-            g.q.resize(growth + 8, 0);
-            g.q[0] = 0;
+            let mut words = vec![0; growth + 8];
+            let mut slots = vec![Vec::new(); growth];
+            for i in 0.. {
+                let index = ash::ash_rehome(&g.q, &mut words, i).unwrap();
+                if index == u32::MAX {
+                    break;
+                }
+                slots[i as usize] = std::mem::take(&mut g.slots[index as usize]);
+            }
+            g.slots = slots;
+            g.q = words;
         }
         let status = ash::ash_post(&mut g.q, 4, n, 0, rearm_wake).unwrap();
         for (i, (stamp, text)) in (0..u32::try_from(g.q[6]).unwrap()).zip(unsent) {

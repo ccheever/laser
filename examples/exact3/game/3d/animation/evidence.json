@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
@@ -44,11 +44,15 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_clock_pairs laser_test_g3_clock_edges laser_test_g3_palette_bytes laser_test_g3_palette_extra_capacity laser_test_g3_palette_stage laser_test_g3_palette_mark laser_test_g3_animation_view laser_test_g3_animation_arm laser_test_g3_animation_blend laser_test_g3_animation_crowd laser_test_g3_animation_pose_refusals laser_test_g3_invalid_pose_headers laser_test_g3_animated_bindings laser_test_g3_missing_clips laser_test_g3_clip_pairing laser_test_g3_sample_cache laser_test_g3_animated_shaders laser_test_g3_animated_entry laser_test_g3_animation_placement laser_test_g3_rig_capacity_edges laser_test_g3_active_replay laser_test_g3_view_policy laser_test_g3_animation_slots laser_test_g3_owner_seek laser_test_g3_animation_sync laser_test_g3_page_timing laser_test_g3_placement_edges laser_test_g3_animation_session laser_test_g3_animation_accounting laser_test_g3_short_shaders laser_test_g3_animation_list",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_clock_pairs laser_test_g3_clock_edges laser_test_g3_palette_bytes laser_test_g3_palette_extra_capacity laser_test_g3_palette_stage laser_test_g3_palette_mark laser_test_g3_animation_view laser_test_g3_animation_arm laser_test_g3_animation_blend laser_test_g3_animation_crowd laser_test_g3_animation_pose_refusals laser_test_g3_invalid_pose_headers laser_test_g3_animated_bindings laser_test_g3_missing_clips laser_test_g3_clip_pairing laser_test_g3_sample_cache laser_test_g3_animated_shaders laser_test_g3_animated_entry laser_test_g3_animation_placement laser_test_g3_rig_capacity_edges laser_test_g3_active_replay laser_test_g3_view_policy laser_test_g3_animation_slots laser_test_g3_owner_seek laser_test_g3_animation_sync laser_test_g3_page_timing laser_test_g3_placement_edges laser_test_g3_animation_session laser_test_g3_animation_accounting laser_test_g3_short_shaders laser_test_g3_animation_list laser_test_g3_animation_bake_limits laser_test_g3_animation_slot_limits laser_test_g3_animation_orphan_scope laser_test_g3_failed_crowd_sample laser_test_g3_animation_saturated_scope",
       "exit": 0
     },
     {
-      "command": "$LASER test faults_0.lsrk --json",
+      "command": "node $CRATE/animation/oracle/workload.mjs",
+      "exit": 0
+    },
+    {
+      "command": "verify cached fault report faults_0.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -172,15 +176,31 @@
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "d959f9bed5da8a2f2a9ffc5a59eb8e6a8ca0d747cda9788d9c7c37703692d7fa",
+        "args": [
+          "test",
+          "faults_0.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "bbb0e5563c25affe23e82b2d9771cb159c2d8aedf2a049b89a5747e1c6913373"
     },
     {
-      "command": "$LASER test faults_10.lsrk --json",
+      "command": "verify cached fault report faults_10.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -309,15 +329,31 @@
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "479faf3988ee36345be31c270a3a7505aad330f2da647dab14c9f1393ca1310a",
+        "args": [
+          "test",
+          "faults_10.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "3ff77a985519a60d0abd432f0793c35b294eb63ec4844f03cd6299445f52396e"
     },
     {
-      "command": "$LASER test faults_20.lsrk --json",
+      "command": "verify cached fault report faults_20.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -433,15 +469,31 @@
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "3adbd98ef101d70393d5f6c16da9a7b75f15cc70f4b3fcd78d9bfc6a90c49f53",
+        "args": [
+          "test",
+          "faults_20.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "994e7f2fe036621882091ff7ef37c7e3556b9a1dc795fcc20f2f52ea7c6b3570"
     },
     {
-      "command": "$LASER test faults_30.lsrk --json",
+      "command": "verify cached fault report faults_30.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -555,15 +607,31 @@
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "295bbd531b7d9a45af44f6341e006d63173242a2496c6dc67f9a10909f7c29c3",
+        "args": [
+          "test",
+          "faults_30.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "8667382677932c01fc1499748494d38e1ba3766416ff3a4b1ed1d233fc6d49d1"
     },
     {
-      "command": "$LASER test faults_40.lsrk --json",
+      "command": "verify cached fault report faults_40.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -677,15 +745,31 @@
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "1c58a6612cf1d1c7f5a56ee601bdb76d2ab39906154da8b0dfbe2658a7808234",
+        "args": [
+          "test",
+          "faults_40.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "fca7e7783ff1701c2303dd4aa3695cab1f0e2e511f76abdcb0dec0541c296e1d"
     },
     {
-      "command": "$LASER test faults_50.lsrk --json",
+      "command": "verify cached fault report faults_50.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -703,6 +787,7 @@
             "test_g3_animation_placement",
             "test_g3_animation_pose_refusals",
             "test_g3_clip_pairing",
+            "test_g3_failed_crowd_sample",
             "test_g3_invalid_pose_headers",
             "test_g3_missing_clips",
             "test_g3_page_timing",
@@ -725,6 +810,7 @@
             "test_g3_animation_placement",
             "test_g3_animation_pose_refusals",
             "test_g3_clip_pairing",
+            "test_g3_failed_crowd_sample",
             "test_g3_invalid_pose_headers",
             "test_g3_missing_clips",
             "test_g3_page_timing",
@@ -747,6 +833,7 @@
             "test_g3_animation_placement",
             "test_g3_animation_pose_refusals",
             "test_g3_clip_pairing",
+            "test_g3_failed_crowd_sample",
             "test_g3_invalid_pose_headers",
             "test_g3_missing_clips",
             "test_g3_page_timing",
@@ -769,6 +856,7 @@
             "test_g3_animation_placement",
             "test_g3_animation_pose_refusals",
             "test_g3_clip_pairing",
+            "test_g3_failed_crowd_sample",
             "test_g3_invalid_pose_headers",
             "test_g3_missing_clips",
             "test_g3_page_timing",
@@ -903,15 +991,31 @@
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "506266e247725011738c0eda5fe1f189f4aa03a8cd1363847a6d7501f531b7ec",
+        "args": [
+          "test",
+          "faults_50.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "78377a7548756f94bd9bdceea69eef8795f5ac18a8819a8fac2be4596a38a95e"
     },
     {
-      "command": "$LASER test faults_60.lsrk --json",
+      "command": "verify cached fault report faults_60.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -926,6 +1030,7 @@
             "test_g3_animation_blend",
             "test_g3_animation_crowd",
             "test_g3_animation_pose_refusals",
+            "test_g3_failed_crowd_sample",
             "test_g3_missing_clips",
             "test_g3_page_timing"
           ]
@@ -1066,15 +1171,31 @@
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "133ae43c1443235d427d4ca0f5db94007f18889f42c30db99584014d0ae3c27b",
+        "args": [
+          "test",
+          "faults_60.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "5240d7968d8d19ca797933571e4796625bcbeeafb3055a79871c728c6d66b050"
     },
     {
-      "command": "$LASER test faults_70.lsrk --json",
+      "command": "verify cached fault report faults_70.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -1222,15 +1343,31 @@
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "aa872bea2c1209e640d0ae12aff0770f9f6f66203e9eaedfca425275273a13d3",
+        "args": [
+          "test",
+          "faults_70.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "0e54a62ff178f4a7822becf3ba00341d0c80e8b21ec97509360f2b6e564ee363"
     },
     {
-      "command": "$LASER test faults_80.lsrk --json",
+      "command": "verify cached fault report faults_80.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -1351,15 +1488,31 @@
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "5f27aa86fdaf11daa652862825cf428ddeb92288a4f7c1b4935ad88057c18e6d",
+        "args": [
+          "test",
+          "faults_80.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "62c252083ec1889a3f857e13756ee56665e1ce770d33ee493ded3aca0b5404a5"
     },
     {
-      "command": "$LASER test faults_90.lsrk --json",
+      "command": "verify cached fault report faults_90.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -1478,15 +1631,31 @@
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "3af300dfbdcd3b2864066180280e72b71584f7af20da97240c214d82a645ffb9",
+        "args": [
+          "test",
+          "faults_90.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "e0330a009fe26b4257686e603106af4f455011463d2e49855678f31e87761d59"
     },
     {
-      "command": "$LASER test faults_100.lsrk --json",
+      "command": "verify cached fault report faults_100.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -1612,15 +1781,31 @@
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "a267945502a641f0dc0737b9bd679cbd3cd7fd3bbc611e2bf2891a28ffc73713",
+        "args": [
+          "test",
+          "faults_100.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "e4b775dd3ad806245a99834ecfecc3e424ede6f663d727399ad3781033725a21"
     },
     {
-      "command": "$LASER test faults_110.lsrk --json",
+      "command": "verify cached fault report faults_110.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -1746,15 +1931,31 @@
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "9d6fcfb92f7dd9b677125cdd4ffc6dd094da494da12e6cf36115cce4ff79fbbf",
+        "args": [
+          "test",
+          "faults_110.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "37a1db987acd88ece57fd658b42231154132651d1a56d3e46d6f2dac65eb5afb"
     },
     {
-      "command": "$LASER test faults_120.lsrk --json",
+      "command": "verify cached fault report faults_120.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -1878,15 +2079,31 @@
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "ea43b4ab55a54b6dad61b98c16a27a081f968861c91336a7578a8a12c1f754c2",
+        "args": [
+          "test",
+          "faults_120.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "18dc524a6d61f81ee10ca9c6329e89dcbb680774dfce2d99c81e1556d6a394de"
     },
     {
-      "command": "$LASER test faults_130.lsrk --json",
+      "command": "verify cached fault report faults_130.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -1945,6 +2162,7 @@
             "if row[i]>wanted[i]"
           ],
           "cases": [
+            "test_g3_animation_slot_limits",
             "test_g3_owner_seek"
           ]
         },
@@ -1956,6 +2174,7 @@
             "if row[i]<wanted[i]"
           ],
           "cases": [
+            "test_g3_animation_slot_limits",
             "test_g3_owner_seek"
           ]
         },
@@ -1967,6 +2186,7 @@
             "if cmp==0: cmp=base_compare(a: key, b: text)"
           ],
           "cases": [
+            "test_g3_animation_slot_limits",
             "test_g3_owner_seek"
           ]
         },
@@ -1978,6 +2198,7 @@
             "if cmp>0: left=mid+1"
           ],
           "cases": [
+            "test_g3_animation_slot_limits",
             "test_g3_owner_seek"
           ]
         },
@@ -1989,6 +2210,7 @@
             "(as_u64(left)<<31)|as_u64(right)"
           ],
           "cases": [
+            "test_g3_animation_slot_limits",
             "test_g3_owner_seek"
           ]
         },
@@ -2000,19 +2222,36 @@
             "if current>live: return g3_anim_refuse(1)"
           ],
           "cases": [
+            "test_g3_animation_slot_limits",
             "test_g3_animation_slots"
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "60af696657df1d9d9523a572210dee5fd2cc06ed4e72a45a4503e398b9d5e28a",
+        "args": [
+          "test",
+          "faults_130.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "2f43aab30b1aadf3315f6bc8f3accc3cfa07832a1606ac7482aadb46c130bce4"
     },
     {
-      "command": "$LASER test faults_140.lsrk --json",
+      "command": "verify cached fault report faults_140.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -2023,6 +2262,7 @@
             "free[count]=0"
           ],
           "cases": [
+            "test_g3_animation_slot_limits",
             "test_g3_animation_slots"
           ]
         },
@@ -2034,6 +2274,7 @@
             "if previous==model: action=3"
           ],
           "cases": [
+            "test_g3_animation_slot_limits",
             "test_g3_animation_slots"
           ]
         },
@@ -2045,6 +2286,7 @@
             "detail: 4, completed: as_u64(capacity)"
           ],
           "cases": [
+            "test_g3_animation_slot_limits",
             "test_g3_animation_slots"
           ]
         },
@@ -2056,6 +2298,7 @@
             "if model>0xffffffff-capacity"
           ],
           "cases": [
+            "test_g3_animation_slot_limits",
             "test_g3_animation_slots"
           ]
         },
@@ -2123,20 +2366,38 @@
           ],
           "cases": [
             "test_g3_active_replay",
+            "test_g3_animation_orphan_scope",
+            "test_g3_animation_saturated_scope",
             "test_g3_animation_session",
             "test_g3_view_policy"
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "56ca847d34fe6aec053f00e46e27c2a17ea0f4660b1eff41c48fd03e5f136ede",
+        "args": [
+          "test",
+          "faults_140.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "ac5c9de208f66b1d1bab5d12bde4beb4f24e304584d8c4bd8f612c34b92fc16e"
     },
     {
-      "command": "$LASER test faults_150.lsrk --json",
+      "command": "verify cached fault report faults_150.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -2148,6 +2409,8 @@
           ],
           "cases": [
             "test_g3_active_replay",
+            "test_g3_animation_orphan_scope",
+            "test_g3_animation_saturated_scope",
             "test_g3_view_policy"
           ]
         },
@@ -2160,6 +2423,8 @@
           ],
           "cases": [
             "test_g3_active_replay",
+            "test_g3_animation_orphan_scope",
+            "test_g3_animation_saturated_scope",
             "test_g3_view_policy"
           ]
         },
@@ -2172,6 +2437,8 @@
           ],
           "cases": [
             "test_g3_active_replay",
+            "test_g3_animation_orphan_scope",
+            "test_g3_animation_saturated_scope",
             "test_g3_view_policy"
           ]
         },
@@ -2184,6 +2451,8 @@
           ],
           "cases": [
             "test_g3_active_replay",
+            "test_g3_animation_orphan_scope",
+            "test_g3_animation_saturated_scope",
             "test_g3_view_policy"
           ]
         },
@@ -2196,6 +2465,8 @@
           ],
           "cases": [
             "test_g3_active_replay",
+            "test_g3_animation_orphan_scope",
+            "test_g3_animation_saturated_scope",
             "test_g3_view_policy"
           ]
         },
@@ -2208,6 +2479,8 @@
           ],
           "cases": [
             "test_g3_active_replay",
+            "test_g3_animation_orphan_scope",
+            "test_g3_animation_saturated_scope",
             "test_g3_view_policy"
           ]
         },
@@ -2220,6 +2493,8 @@
           ],
           "cases": [
             "test_g3_active_replay",
+            "test_g3_animation_orphan_scope",
+            "test_g3_animation_saturated_scope",
             "test_g3_view_policy"
           ]
         },
@@ -2232,6 +2507,8 @@
           ],
           "cases": [
             "test_g3_active_replay",
+            "test_g3_animation_orphan_scope",
+            "test_g3_animation_saturated_scope",
             "test_g3_view_policy"
           ]
         },
@@ -2244,6 +2521,8 @@
           ],
           "cases": [
             "test_g3_active_replay",
+            "test_g3_animation_orphan_scope",
+            "test_g3_animation_saturated_scope",
             "test_g3_view_policy"
           ]
         },
@@ -2259,15 +2538,31 @@
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "eaa667047b50a19085d9ecb5f5aae2f6e18ecc92a6b0c7ed59c44375394c41a5",
+        "args": [
+          "test",
+          "faults_150.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "06843184880a3594d62245cdc88264b0198b1b27bb283971e9ee87015a173239"
     },
     {
-      "command": "$LASER test faults_160.lsrk --json",
+      "command": "verify cached fault report faults_160.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -2381,15 +2676,31 @@
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "ee61ed31d47520a48b1a256a522579e3eb59a3cb7b75e177298233edd3c603ea",
+        "args": [
+          "test",
+          "faults_160.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "80114048ecea06a08db8e77bff4d206267e91892c9c090c136144c5e659660ac"
     },
     {
-      "command": "$LASER test faults_170.lsrk --json",
+      "command": "verify cached fault report faults_170.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -2503,15 +2814,31 @@
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "420cefabf23ac6fc07c392890735358823e4f12707d29823714779d51b90b088",
+        "args": [
+          "test",
+          "faults_170.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "a3f3cc52c71a19a9772797b5f64ca84df72dcbae46cc0f17094ff9f2f8e804d0"
     },
     {
-      "command": "$LASER test faults_180.lsrk --json",
+      "command": "verify cached fault report faults_180.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -2625,15 +2952,31 @@
           ]
         }
       ],
-      "passed": 41,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "d36b120372b226abfb2897b364be4a650b6b6394ff40749c33a6a35b023b2d67",
+        "args": [
+          "test",
+          "faults_180.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "ce188d722b3f4a4ce048605d2a6e5c6079129acd8a863696c887501abd885c25"
     },
     {
-      "command": "$LASER test faults_190.lsrk --json",
+      "command": "verify cached fault report faults_190.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -2655,7 +2998,8 @@
             "if b.len<52: return g3_anim_refuse(823)"
           ],
           "cases": [
-            "test_g3_animation_accounting"
+            "test_g3_animation_accounting",
+            "test_g3_animation_bake_limits"
           ]
         },
         {
@@ -2666,7 +3010,8 @@
             "as_u64(first)+as_u64(b.read_u32_le(16))"
           ],
           "cases": [
-            "test_g3_animation_accounting"
+            "test_g3_animation_accounting",
+            "test_g3_animation_bake_limits"
           ]
         },
         {
@@ -2677,7 +3022,8 @@
             "if stride!=0 and slots>0"
           ],
           "cases": [
-            "test_g3_animation_accounting"
+            "test_g3_animation_accounting",
+            "test_g3_animation_bake_limits"
           ]
         },
         {
@@ -2688,7 +3034,8 @@
             "remaining: revision+%2"
           ],
           "cases": [
-            "test_g3_animation_accounting"
+            "test_g3_animation_accounting",
+            "test_g3_animation_bake_limits"
           ]
         },
         {
@@ -2734,31 +3081,276 @@
           "cases": [
             "test_g3_animation_list"
           ]
+        },
+        {
+          "check": "test_g3_refuse_199",
+          "target": "g3_animation_bake",
+          "mutation": [
+            "if b.len<40: return g3_anim_refuse(820)",
+            "if b.len<=40: return g3_anim_refuse(820)"
+          ],
+          "cases": [
+            "test_g3_animation_accounting",
+            "test_g3_animation_bake_limits"
+          ]
         }
       ],
-      "passed": 40,
+      "passed": 46,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "3b4c6f69130d773bf71d0ddeab99c7b6d588997e9454afe89108257fe39add70",
+        "args": [
+          "test",
+          "faults_190.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "519a7f87c12e3f65e0c2c6613ed927d884e087d9be1b6ecca466871652de33c7"
+    },
+    {
+      "command": "verify cached fault report faults_200.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_200",
+          "target": "g3_animation_bake",
+          "mutation": [
+            "slots>134217728/48/as_u64(stride)",
+            "slots>=134217728/48/as_u64(stride)"
+          ],
+          "cases": [
+            "test_g3_animation_accounting",
+            "test_g3_animation_bake_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_201",
+          "target": "g3_animation_bake",
+          "mutation": [
+            "as_u64(b.read_u32_le(48))>134217724/20",
+            "as_u64(b.read_u32_le(48))>=134217724/20"
+          ],
+          "cases": [
+            "test_g3_animation_accounting",
+            "test_g3_animation_bake_limits"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_202",
+          "target": "g3_animation_seek",
+          "mutation": [
+            "if lo<hi and row.len!=0:",
+            "if lo<=hi and row.len!=0:"
+          ],
+          "cases": [
+            "test_g3_animation_slot_limits",
+            "test_g3_owner_seek"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_203",
+          "target": "g3_animation_slot",
+          "mutation": [
+            "if live>capacity or count>live or count>free.len:",
+            "if false:"
+          ],
+          "cases": [
+            "test_g3_animation_slot_limits",
+            "test_g3_animation_slots"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_204",
+          "target": "g3_animation_slot",
+          "mutation": [
+            "if live>capacity or count>live or count>free.len:",
+            "if live>capacity and count>live or count>free.len:"
+          ],
+          "cases": [
+            "test_g3_animation_slot_limits",
+            "test_g3_animation_slots"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_205",
+          "target": "g3_animation_slot",
+          "mutation": [
+            "if live>capacity or count>live or count>free.len:",
+            "if live>capacity or count>live and count>free.len:"
+          ],
+          "cases": [
+            "test_g3_animation_slot_limits",
+            "test_g3_animation_slots"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_206",
+          "target": "g3_animation_slot",
+          "mutation": [
+            "count>live or count>free.len:",
+            "count>=live or count>free.len:"
+          ],
+          "cases": [
+            "test_g3_animation_slot_limits",
+            "test_g3_animation_slots"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_207",
+          "target": "g3_animation_slot",
+          "mutation": [
+            "count>live or count>free.len:",
+            "count>live or count>=free.len:"
+          ],
+          "cases": [
+            "test_g3_animation_slot_limits",
+            "test_g3_animation_slots"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_208",
+          "target": "g3_animation_active",
+          "mutation": [
+            "n>playing.len or groups>deadlines.len/2",
+            "false"
+          ],
+          "cases": [
+            "test_g3_active_replay",
+            "test_g3_animation_orphan_scope",
+            "test_g3_animation_saturated_scope",
+            "test_g3_view_policy"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_209",
+          "target": "g3_animation_active",
+          "mutation": [
+            "not known or deadlines[p*2+1]==0",
+            "false"
+          ],
+          "cases": [
+            "test_g3_active_replay",
+            "test_g3_animation_orphan_scope",
+            "test_g3_animation_saturated_scope",
+            "test_g3_view_policy"
+          ]
+        }
+      ],
+      "passed": 46,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "f31a3fb85052e7f0bd19099d87790c7c5cb2d6a3da7704e7dc1ce4b0b96d4939",
+        "args": [
+          "test",
+          "faults_200.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "af8f0949a1a989faa3c58828cb261c75c76925aac087f85115fc107f9f640309"
+    },
+    {
+      "command": "verify cached fault report faults_210.lsrk",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_210",
+          "target": "g3_animation_seek",
+          "mutation": [
+            "wanted.len!=5 or (row.len!=0 and row.len!=5)",
+            "wanted.len!=5 and (row.len!=0 and row.len!=5)"
+          ],
+          "cases": [
+            "test_g3_animation_slot_limits",
+            "test_g3_owner_seek"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_211",
+          "target": "g3_animation_wait",
+          "mutation": [
+            "if op==2 and present: return 3",
+            "if op==2 or present: return 3"
+          ],
+          "cases": [
+            "test_g3_animation_sync"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_212",
+          "target": "g3_animation_active",
+          "mutation": [
+            "if deadlines[p*2+1]>=0xffffffff:",
+            "if false:"
+          ],
+          "cases": [
+            "test_g3_active_replay",
+            "test_g3_animation_orphan_scope",
+            "test_g3_animation_saturated_scope",
+            "test_g3_view_policy"
+          ]
+        }
+      ],
+      "passed": 39,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713",
+        "batch": "f4ed1bb0133c814e1bb452547729cc7077ed8347b5e59d490d04cb8066716c74",
+        "args": [
+          "test",
+          "faults_210.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "e50974fb00832a0d06fa817f3817c1a63f5aac7d1b6a4cb4df633ee4f9514ac7"
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 867,
-        "residual": 919
+        "approved": 871,
+        "residual": 916
       },
       "wasm32": {
-        "approved": 867,
-        "residual": 919
+        "approved": 871,
+        "residual": 916
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 31,
+        "passed": 36,
         "failed": 0,
         "pilot_fuel": 5000000,
         "fuel_exhausted": 0,
@@ -2768,24 +3360,184 @@
           "pilot"
         ],
         "failures": [],
-        "wasm": 31
+        "test_report_version": 2,
+        "entry_errors": 0,
+        "entries": [
+          {
+            "path": "suite.lsrk",
+            "status": "complete",
+            "tests": [
+              {
+                "name": "test_g3_clock_pairs",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_clock_edges",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_palette_bytes",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_palette_extra_capacity",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_palette_stage",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_palette_mark",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animation_view",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animation_arm",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animation_blend",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animation_crowd",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animation_pose_refusals",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_invalid_pose_headers",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animated_bindings",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_missing_clips",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_clip_pairing",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_sample_cache",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animated_shaders",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animated_entry",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animation_placement",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_rig_capacity_edges",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_active_replay",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_view_policy",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animation_slots",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_owner_seek",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animation_sync",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_page_timing",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_placement_edges",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animation_session",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animation_accounting",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_short_shaders",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animation_list",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animation_bake_limits",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animation_slot_limits",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animation_orphan_scope",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_failed_crowd_sample",
+                "status": "passed"
+              },
+              {
+                "name": "test_g3_animation_saturated_scope",
+                "status": "passed"
+              }
+            ],
+            "imported_tests": [],
+            "fuel_exhausted": 0,
+            "error": null
+          }
+        ],
+        "wasm": 36
       },
-      "mutations_refused": 199
+      "mutations_refused": 213
     }
   },
   "base_snapshots": {
-    "vendor/base/006/checksum.lsrk": [
+    "vendor/base/007/checksum.lsrk": [
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
-    "vendor/base/006/number.lsrk": [
-      "006"
+    "vendor/base/007/number.lsrk": [
+      "006",
+      "007"
     ],
-    "vendor/base/006/text.lsrk": [
+    "vendor/base/007/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -2819,5 +3571,12 @@
     "placed": 12,
     "expanded": 1,
     "active": 192
+  },
+  "crowd_wasm": {
+    "owners": 64,
+    "matrices_per_owner": 128,
+    "commands": 65,
+    "bytes": 200704,
+    "short_loans": 6
   }
 }

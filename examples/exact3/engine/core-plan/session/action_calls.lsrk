@@ -2,7 +2,10 @@
 // Restrict each string to its own bytes even if another value follows it.
 fn cp_session_call(edit frame: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, id, n: u32) -> u32:
 	facets no_gc, fuel
-	if n<1 or n>2 or n!=ce_roster(id) or n>frame.sp-frame.base: return CE_BAD
+	if n<1 or n>3 or n!=ce_roster(id) or n>frame.sp-frame.base: return CE_BAD
+	let first=h[mem[frame.sp-n]]
+	if (first==14 and (id==22 or id==40 or id==28 or id==54)) or (first==2 and cp_session_string_result(id:)):
+		return cp_session_leaf(edit frame:, edit mem:, edit h:, edit w:, id:, n:, list: first==14)
 	frame.sp-=n
 	let p=mem[frame.sp]
 	let tag=h[p]
@@ -37,3 +40,31 @@ fn cp_session_text_call(h: Slice[u8], p, q, id: u32) -> i64:
 		if ce_match(s: a, t: b, i: start): return 0
 		return -1
 	return ce_index_of(s: a, t: b)
+
+// These calls produce fresh values. A list operation that retains
+// source row identities must keep using the typed provider.
+fn cp_session_string_result(id: u32) -> bool:
+	facets no_gc
+	return id==20 or id==21 or id==23 or id==36 or id==37 or id==38 or id==41 or id==45 or id==56 or id==62
+
+fn cp_session_leaf(edit frame: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, id, n: u32, list: bool) -> u32:
+	facets no_gc, fuel
+	let mark=w.pos
+	let packed=ce_collect(edit f: frame, edit mem:, edit h:, edit w:, count: n, t: 14)
+	if packed!=0: return packed
+	frame.sp-=1
+	frame.detail=0
+	var result: FixedArray[u8,2310]=fixed_new()
+	var ends: FixedArray[u32,462]=fixed_new()
+	var size: u32=0
+	if true:
+		let args=h.tail(mark).take(w.pos-mark)
+		let b=ce_end(s: args, at: 5)
+		var c=b
+		if b<args.len: c=ce_end(s: args, at: b)
+		if list:
+			size=ce_items(edit f: frame, id:, s: args, b:, c:, edit dst: result.as_mut_slice(), edit aux: ends.as_mut_slice())
+		else:
+			size=ce_call_text(edit f: frame, id:, s: args, b:, c:, edit dst: result.as_mut_slice(), edit aux: ends.as_mut_slice())
+	w.pos=mark
+	return ce_write_call(edit f: frame, edit mem:, edit h:, edit w:, tmp: result.as_slice(), aux: ends.as_slice(), n: size)

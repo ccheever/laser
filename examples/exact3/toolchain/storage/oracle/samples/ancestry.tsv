@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+storage/ancestry.lsrk	6	1	==	!=	refused	1	requires ranges.len==2
+storage/ancestry.lsrk	7	1	!=	==	refused	1	if first%2!=0 or second%2!=0: return false
+storage/ancestry.lsrk	7	1	first%2!=0 or second%2!=0	false	refused	1	if first%2!=0 or second%2!=0: return false
+storage/ancestry.lsrk	7	1	false	true	refused	1	if first%2!=0 or second%2!=0: return false
+storage/ancestry.lsrk	7	1	!=	==	refused	1	if first%2!=0 or second%2!=0: return false
+storage/ancestry.lsrk	7	1	first%2!=0 or second%2!=0	true	refused	1	if first%2!=0 or second%2!=0: return false
+storage/ancestry.lsrk	7	1	or	and	refused	1	if first%2!=0 or second%2!=0: return false
+storage/ancestry.lsrk	8	1	false	true	refused	1	if first>0xffffffff-start: return false
+storage/ancestry.lsrk	8	1	>	>=	refused	1	if first>0xffffffff-start: return false
+storage/ancestry.lsrk	8	1	first>0xffffffff-start	false	refused	1	if first>0xffffffff-start: return false
+storage/ancestry.lsrk	8	1	first>0xffffffff-start	true	refused	0	if first>0xffffffff-start: return false
+storage/ancestry.lsrk	8	2	-	+	refused	1	if first>0xffffffff-start: return false
+storage/ancestry.lsrk	9	2	+	-	refused	1	let middle=start+first
+storage/ancestry.lsrk	10	1	false	true	refused	1	if second>0xffffffff-middle: return false
+storage/ancestry.lsrk	10	1	second>0xffffffff-middle	false	refused	1	if second>0xffffffff-middle: return false
+storage/ancestry.lsrk	10	1	second>0xffffffff-middle	true	refused	1	if second>0xffffffff-middle: return false
+storage/ancestry.lsrk	10	1	>	>=	refused	1	if second>0xffffffff-middle: return false
+storage/ancestry.lsrk	10	2	-	+	refused	1	if second>0xffffffff-middle: return false
+storage/ancestry.lsrk	13	1	true	false	refused	1	return true
+storage/ancestry.lsrk	18	1	>	>=	refused	1	if row.len!=8 or line.len>ids.len or way.len>ids.len-line.len: return false
+storage/ancestry.lsrk	18	1	>	>=	refused	1	if row.len!=8 or line.len>ids.len or way.len>ids.len-line.len: return false
+storage/ancestry.lsrk	18	1	or	and	refused	1	if row.len!=8 or line.len>ids.len or way.len>ids.len-line.len: return false
+storage/ancestry.lsrk	18	1	row.len!=8 or line.len>ids.len or way.len>ids.len-line.len	true	refused	1	if row.len!=8 or line.len>ids.len or way.len>ids.len-line.len: return false
+storage/ancestry.lsrk	18	1	or	and	refused	1	if row.len!=8 or line.len>ids.len or way.len>ids.len-line.len: return false
+storage/ancestry.lsrk	18	1	false	true	refused	1	if row.len!=8 or line.len>ids.len or way.len>ids.len-line.len: return false
+storage/ancestry.lsrk	18	1	row.len!=8 or line.len>ids.len or way.len>ids.len-line.len	false	refused	1	if row.len!=8 or line.len>ids.len or way.len>ids.len-line.len: return false
+storage/ancestry.lsrk	18	1	!=	==	refused	1	if row.len!=8 or line.len>ids.len or way.len>ids.len-line.len: return false
+storage/ancestry.lsrk	18	2	-	+	refused	0	if row.len!=8 or line.len>ids.len or way.len>ids.len-line.len: return false
+storage/ancestry.lsrk	20	1	not xtc_ancestry_ranges(start:,first: line.len,second: way.len,edit ranges: ranges.as_mut_slice())	false	refused	1	if not xtc_ancestry_ranges(start:,first: line.len,second: way.len,edit ranges: ranges.as_mut_slice()): return false
+storage/ancestry.lsrk	20	1	false	true	refused	1	if not xtc_ancestry_ranges(start:,first: line.len,second: way.len,edit ranges: ranges.as_mut_slice()): return false
+storage/ancestry.lsrk	20	1	not xtc_ancestry_ranges(start:,first: line.len,second: way.len,edit ranges: ranges.as_mut_slice())	true	refused	1	if not xtc_ancestry_ranges(start:,first: line.len,second: way.len,edit ranges: ranges.as_mut_slice()): return false
+storage/ancestry.lsrk	20	1	not	(removed)	refused	1	if not xtc_ancestry_ranges(start:,first: line.len,second: way.len,edit ranges: ranges.as_mut_slice()): return false
+storage/ancestry.lsrk	22	1	<	<=	refused	0	for i in 0..<line.len: ids[i]=line[i]
+storage/ancestry.lsrk	23	1	<	<=	refused	0	for i in 0..<way.len: ids[line.len+i]=way[i]
+storage/ancestry.lsrk	23	2	+	-	refused	1	for i in 0..<way.len: ids[line.len+i]=way[i]
+storage/ancestry.lsrk	25	1	present	true	refused	1	if present: row[0]=1
+storage/ancestry.lsrk	25	1	present	false	refused	1	if present: row[0]=1
+storage/ancestry.lsrk	29	1	<	<=	refused	0	for i in 0..<2:
+storage/ancestry.lsrk	30	2	+	-	refused	1	row[4+2*i]=as_u64(ranges[i].start)
+storage/ancestry.lsrk	32	1	true	false	refused	1	return true

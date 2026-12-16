@@ -40,7 +40,10 @@
                 let used=cl_ffi::cl_routes_guard_row(pair[1],code.offset,code.len,form,name.as_bytes(),
                     &resources.data,&requested.data,&slots.data,&defaults.data,&fields.data,
                     &mut ledger,&mut result,&mut label).unwrap();
+                assert_ne!(used,u32::MAX);
                 if used==0 {continue}
+                let at=3*ledger[0] as usize;
+                let code=exact_plan::Code{offset:ledger[at-1],len:ledger[at]};
                 let hold=(result[0]!=u32::MAX).then(||self.slots[result[0] as usize]);
                 let pending=if result[1]==u32::MAX {""} else {
                     let (stream,source)=if result[2]==1 {(&fields,&row.fields)}else{(&defaults,&routes.fields)};
@@ -48,7 +51,7 @@
                     let Expr::Ident(s,_)=&source[ord].value else {unreachable!()};
                     s.as_str()
                 };
-                self.b.route_guard_full(exact_plan::RoutesId(index(i)),code,exact_plan::RoutesId(pair[1]),
+                self.b.route_guard_full(exact_plan::RoutesId(index(i)),code,exact_plan::RoutesId(ledger[at-2]),
                     std::str::from_utf8(&label[..result[3] as usize]).unwrap(),&result[4..used as usize],pending,hold);
             }
         }

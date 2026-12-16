@@ -60,3 +60,49 @@ pub fn test_la_paged_tree_same_rows() -> bool:
 		for j in 0..<56:
 			if row[j]!=other[j]: return false
 	return true
+
+pub fn test_la_paged_tree_chain() -> bool:
+	var header: FixedArray[u64, 24]=fixed_new()
+	var page: FixedArray[u64, 112]=fixed_new()
+	var row: FixedArray[u64, 56]=fixed_new()
+	var saved: FixedArray[u64, 56]=fixed_new()
+	var other: FixedArray[u64, 56]=fixed_new()
+	header[0]=4
+	header[4]=19
+	var a=la_slot_key(identity: 19, turn: 4, index: 0, generation: 0)
+	var b=a
+	header[0]=3
+	if la_wide_slot_request(header: header.as_slice(), key: a)!=0: return false
+	header[0]=4
+	if la_wide_slot_request(header: header.as_slice().take(23), key: a)!=0: return false
+	row[55]=7
+	if not la_wide_slot_insert(edit header: header.as_mut_slice(), edit page: page.as_mut_slice(), first: 0, edit row: row.as_mut_slice(), edit key: a): return false
+	row[55]=12
+	if not la_wide_slot_insert(edit header: header.as_mut_slice(), edit page: page.as_mut_slice(), first: 0, edit row: row.as_mut_slice(), edit key: b): return false
+	if la_wide_slot_take(edit header: header.as_mut_slice(), edit page: page.as_mut_slice(), first: 0, key: a, undo_insert: true, edit saved: saved.as_mut_slice()): return false
+	if not la_wide_slot_take(edit header: header.as_mut_slice(), edit page: page.as_mut_slice(), first: 0, key: b, undo_insert: false, edit saved: other.as_mut_slice()): return false
+	if la_wide_slot_take(edit header: header.as_mut_slice(), edit page: page.as_mut_slice(), first: 0, key: a, undo_insert: false, edit saved: other.as_mut_slice()): return false
+	if not la_wide_slot_take(edit header: header.as_mut_slice(), edit page: page.as_mut_slice(), first: 0, key: a, undo_insert: false, edit saved: saved.as_mut_slice()): return false
+	if header[2]!=1 or page[2]!=2 or other[55]!=12 or saved[55]!=7: return false
+	if la_wide_slot_restore(edit header: header.as_mut_slice(), edit page: page.as_mut_slice(), first: 0, key: b, edit saved: other.as_mut_slice()): return false
+	header[4]=20
+	if la_wide_slot_restore(edit header: header.as_mut_slice(), edit page: page.as_mut_slice(), first: 0, key: a, edit saved: saved.as_mut_slice()): return false
+	header[4]=19
+	var next=a
+	page[0]=0x80000000
+	if la_wide_slot_insert(edit header: header.as_mut_slice(), edit page: page.as_mut_slice(), first: 0, edit row: row.as_mut_slice(), edit key: next): return false
+	if la_wide_slot_restore(edit header: header.as_mut_slice(), edit page: page.as_mut_slice(), first: 0, key: a, edit saved: saved.as_mut_slice()): return false
+	page[0]=1
+	for i in 0..<2:
+		page[2]=1+as_u64(i)*2
+		if la_wide_slot_restore(edit header: header.as_mut_slice(), edit page: page.as_mut_slice(), first: 0, key: a, edit saved: saved.as_mut_slice()): return false
+		if la_wide_slot_insert(edit header: header.as_mut_slice(), edit page: page.as_mut_slice(), first: 0, edit row: row.as_mut_slice(), edit key: next): return false
+		if saved[55]!=7 or header[2]!=1 or page[0]!=1: return false
+	page[2]=2
+	if not la_wide_slot_insert(edit header: header.as_mut_slice(), edit page: page.as_mut_slice(), first: 0, edit row: row.as_mut_slice(), edit key: next): return false
+	if next.index!=0 or next.generation!=1 or next.grew!=0 or header[2]!=2: return false
+	if not la_wide_slot_take(edit header: header.as_mut_slice(), edit page: page.as_mut_slice(), first: 0, key: next, undo_insert: true, edit saved: row.as_mut_slice()): return false
+	if not la_wide_slot_restore(edit header: header.as_mut_slice(), edit page: page.as_mut_slice(), first: 0, key: a, edit saved: saved.as_mut_slice()): return false
+	if header[2]!=2 or page[55]!=7: return false
+	if not la_wide_slot_restore(edit header: header.as_mut_slice(), edit page: page.as_mut_slice(), first: 0, key: b, edit saved: other.as_mut_slice()): return false
+	return header[2]==0 and page[111]==12 and page[0]==0 and page[56]==0

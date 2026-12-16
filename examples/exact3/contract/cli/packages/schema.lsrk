@@ -1,0 +1,46 @@
+// Build the send descriptors before calling the shared module reader.
+// Keep the original options and shape identities in the substitute.
+fn cli_schema_read(edit d: Slice[u64], edit b: Slice[u8], obj: u32, digest: Slice[u8]) -> u32:
+	facets fuel
+	let version=cli_m_lookup(d:, b:, obj:, key: b"schemaVersion")
+	if cli_m_tag(d:, id: version)!=9 or cli_m_bits(d:, v: version)!=1:
+		return cli_pkg_bad(edit d:, edit b:, before: b"module-schema declaration must have `schemaVersion: 1`", name: CLI_M_NONE, after: b"")
+	let package=cli_pkg_field(d:, b:, obj:, key: b"name", tag: 0)
+	if package==CLI_M_NONE:
+		return cli_pkg_bad(edit d:, edit b:, before: b"declaration missing `name`", name: CLI_M_NONE, after: b"")
+	var extension=package
+	if cli_m_len(d:, id: package)<6 or not b.eq_at(cli_m_at(d:, id: package),b"local/"):
+		extension=cli_pkg_extension(edit d:, b:, package:)
+	let ops=cli_pkg_field(d:, b:, obj:, key: b"operations", tag: 1)
+	let shapes=cli_m_lookup(d:, b:, obj:, key: b"shapes")
+	let results=cli_m_json(edit d:, event: 1)
+	for i in 0..<cli_m_len(d:, id: ops):
+		let op=cli_m_get(d:, id: ops, i:)
+		let name=cli_pkg_field(d:, b:, obj: op, key: b"name", tag: 0)
+		if name==CLI_M_NONE:
+			return cli_pkg_bad(edit d:, edit b:, before: b"operation missing `name`", name: CLI_M_NONE, after: b"")
+		let part=cli_pkg_field(d:, b:, obj: op, key: b"slice", tag: 0)
+		if part==CLI_M_NONE:
+			return cli_pkg_bad(edit d:, edit b:, before: b"operation missing `slice`", name: CLI_M_NONE, after: b"")
+		let start=cli_m_mark(d:)
+		cli_m_put(edit d:, edit b:, word: b"schema:")
+		cli_m_copy(edit d:, edit b:, id: part)
+		cli_m_put(edit d:, edit b:, word: b":")
+		cli_m_put(edit d:, edit b:, word: digest)
+		let request=cli_m_finish(edit d:, start:)
+		let options=cli_m_lookup(d:, b:, obj: op, key: b"options")
+		let answers=cli_m_lookup(d:, b:, obj: op, key: b"answers")
+		let sub=cli_m_json(edit d:, event: 3)
+		cli_m_prop(edit d:, edit b:, obj: sub, key: b"schemaWire", value: options)
+		cli_m_prop(edit d:, edit b:, obj: sub, key: b"schemaShapes", value: shapes)
+		let entry=cli_m_json(edit d:, event: 3)
+		cli_m_prop(edit d:, edit b:, obj: entry, key: b"send", value: name)
+		cli_m_prop(edit d:, edit b:, obj: entry, key: b"options", value: options)
+		cli_m_prop(edit d:, edit b:, obj: entry, key: b"answers", value: answers)
+		cli_m_prop(edit d:, edit b:, obj: entry, key: b"substitute", value: sub)
+		let row=cli_m_json(edit d:, event: 1)
+		cli_m_push(edit d:, id: row, value: entry)
+		cli_m_push(edit d:, id: row, value: extension)
+		cli_m_push(edit d:, id: row, value: request)
+		cli_m_push(edit d:, id: results, value: row)
+	return results

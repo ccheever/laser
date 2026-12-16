@@ -1,4 +1,4 @@
-npm run check
+Tue Dec 15 19:48:30 PST 2026
 
 > check
 > node scripts/check.mjs
@@ -12,7 +12,7 @@ caps — budgets declared in rules/RULES.md
   product-latency row: filled
   working set: 15 of 15
   foundation: 4 of 10
-  source files: 14387 scanned, 74 skipped as generated, 298 skipped as vendored
+  source files: 17216 scanned, 76 skipped as generated, 337 skipped as vendored
   skills: 16, largest 954 words of 1100
 
 All budgets within cap. 7 categories inspected.
@@ -50,8 +50,8 @@ Checking LLP references and metadata
 LLP references and metadata: spawnSync python3 ETIMEDOUT
 Gate exceeded its 60-second budget.
 
-2 check(s) failed in 60.03s.
-combined status 1
+2 check(s) failed in 60.02s.
+npm run check exit 1
 node scripts/caps.mjs
 caps — budgets declared in rules/RULES.md
 
@@ -60,7 +60,7 @@ caps — budgets declared in rules/RULES.md
   product-latency row: filled
   working set: 15 of 15
   foundation: 4 of 10
-  source files: 14387 scanned, 74 skipped as generated, 298 skipped as vendored
+  source files: 17216 scanned, 76 skipped as generated, 337 skipped as vendored
   skills: 16, largest 954 words of 1100
 
 All budgets within cap. 7 categories inspected.
@@ -95,5 +95,6 @@ node scripts/issue.mjs check
 Issue format passed.
 individual status 0
 python3 ref-check
-ref-check: ok — 328 LLP docs, 2233 refs in 54196 files, 0 errors, 0 unchecked
+ref-check: ok — 337 LLP docs, 2371 refs in 66370 files, 0 errors, 0 unchecked
 individual status 0
+Tue Dec 15 19:51:28 PST 2026

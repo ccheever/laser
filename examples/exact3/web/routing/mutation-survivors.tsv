@@ -1,17 +1,18 @@
-file	line	was	became	reason
-bytes.lsrk	101	>	>=	The extra reverse copy reads the nonempty key's last byte and writes inside the replacement at its last index. The very next replacement overwrites that byte. Growth fits and next is positive.
-publication.lsrk	55	<	<=	The missing-path writer always starts with a nonempty /__exact_notfound and only appends, or returns a negative status. Its result cannot be zero.
-transport.lsrk	223	<	<=	The first factory replacement inserts a nonempty requestFor declaration. Later substitutions retain that prefix. The result is positive or an error.
-expressions.lsrk	33	>=	>	At read-lo equal to two the third byte tested backwards would be dst[lo]. It is the opening JSON quote (34), never the required 226.
-session.lsrk	59	dst[i]==47	true	All three nested matches require a slash at i. Removing the slash prefilter only tests more nonmatches.
-session.lsrk	65	>=	>	Exactly ten bytes can fit the else separator but no closing marker. Both scans finish in a nonzero phase and return -3. Output on refusal is discarded.
-document.lsrk	158	<	<=	The only successful zero-length launch returns at the earlier no-early branch. This branch has written the nonempty opening script and never shortens it. A failed write is negative.
-document.lsrk	162	<	<=	The script length entering preconnect emission is strictly positive. Each optional link grows it or fails with a negative status.
-url_rows.lsrk	19	start<0	false	The next operation web_routing_json_string returns a negative incoming cursor unchanged. The end guard propagates the same refusal before any indexing.
-url_rows.lsrk	19	<	<=	The request prefix has positive length. The only other result is negative.
-url_rows.lsrk	21	<	<=	The JSON string starts after the fixed prefix and adds at least two quotes or returns a negative status.
-url_rows.lsrk	29	result<0	true	The shorter path bypasses only a postcondition on the trusted canonical writer. Its nonzero result is one JSON string containing a slash-prefixed absolute path. Negative unquote results already propagate.
-url_rows.lsrk	30	result==0 or request[0]!=47 or next[0]!=n	false	The canonical operation always returns one complete quoted path beginning with a slash, including for empty parts. The decoded prefix, nonzero length and end cursor therefore follow from the route writer.
-url_rows.lsrk	63	<	<=	The helper rejects a zero-length decoded path. Success includes at least the initial slash.
-route_view.lsrk	80	<	<=	The owner returns a JSON array including its two brackets even when there are no names. The helper maps a zero owner return to the negative capacity status.
-route_view.lsrk	49	<	<=	The selected row belongs to the full table. Every selected name has an identical quoted token in the full list, so the search breaks before the final bracket. An empty full list implies no selected names.
+file	line	was	became	reason	seed
+bytes.lsrk	101	>	>=	The extra reverse copy reads the nonempty key's last byte and writes inside the replacement at its last index. The very next replacement overwrites that byte. Growth fits and next is positive.	1
+publication.lsrk	55	<	<=	The missing-path writer always starts with a nonempty /__exact_notfound and only appends, or returns a negative status. Its result cannot be zero.	1
+transport.lsrk	223	<	<=	The first factory replacement inserts a nonempty requestFor declaration. Later substitutions retain that prefix. The result is positive or an error.	1
+expressions.lsrk	33	>=	>	At read-lo equal to two the third byte tested backwards would be dst[lo]. It is the opening JSON quote (34), never the required 226.	1
+session.lsrk	59	dst[i]==47	true	All three nested matches require a slash at i. Removing the slash prefilter only tests more nonmatches.	1
+session.lsrk	65	>=	>	Exactly ten bytes can fit the else separator but no closing marker. Both scans finish in a nonzero phase and return -3. Output on refusal is discarded.	1
+document.lsrk	158	<	<=	The only successful zero-length launch returns at the earlier no-early branch. This branch has written the nonempty opening script and never shortens it. A failed write is negative.	1
+document.lsrk	162	<	<=	The script length entering preconnect emission is strictly positive. Each optional link grows it or fails with a negative status.	1
+url_rows.lsrk	19	start<0	false	The next operation web_routing_json_string returns a negative incoming cursor unchanged. The end guard propagates the same refusal before any indexing.	1
+url_rows.lsrk	19	<	<=	The request prefix has positive length. The only other result is negative.	1
+url_rows.lsrk	21	<	<=	The JSON string starts after the fixed prefix and adds at least two quotes or returns a negative status.	1
+url_rows.lsrk	29	result<0	true	The shorter path bypasses only a postcondition on the trusted canonical writer. Its nonzero result is one JSON string containing a slash-prefixed absolute path. Negative unquote results already propagate.	1
+url_rows.lsrk	30	result==0 or request[0]!=47 or next[0]!=n	false	The canonical operation always returns one complete quoted path beginning with a slash, including for empty parts. The decoded prefix, nonzero length and end cursor therefore follow from the route writer.	1
+url_rows.lsrk	63	<	<=	The helper rejects a zero-length decoded path. Success includes at least the initial slash.	1
+route_view.lsrk	80	<	<=	The owner returns a JSON array including its two brackets even when there are no names. The helper maps a zero owner return to the negative capacity status.	1
+route_view.lsrk	49	<	<=	The selected row belongs to the full table. Every selected name has an identical quoted token in the full list, so the search breaks before the final bracket. An empty full list implies no selected names.	1
+route_view.lsrk	30	<	<=	The request starts with the fixed names operation and ends with three closing delimiters. Its constructed length is positive or a negative status.	1212

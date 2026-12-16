@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+providers.lsrk	10	1	state.job.work!=CL_NONE	false	refused	12	while state.job.work!=CL_NONE:
+providers.lsrk	21	1	cl_locals_find(frames:,names:,generation: gen,frame:,name:)==CL_NONE	true	refused	19	if cl_locals_find(frames:,names:,generation: gen,frame:,name:)==CL_NONE: mask[name]=1
+providers.lsrk	28	1	!=	==	refused	20	if state.job.work!=CL_NONE:
+providers.lsrk	28	1	state.job.work!=CL_NONE	false	refused	17	if state.job.work!=CL_NONE:
+providers.lsrk	33	1	frame==CL_NONE	true	refused	15	if frame==CL_NONE: return false
+providers.lsrk	33	1	false	true	refused	15	if frame==CL_NONE: return false
+providers.lsrk	35	1	false	true	refused	23	if region==CL_NONE or not limits.push(row.limit): return false
+providers.lsrk	36	1	true	false	refused	25	return true
+providers.lsrk	40	1	i>=tree.len/4	false	SURVIVED	12	if i>=tree.len/4: return CL_NONE
+providers.lsrk	44	1	!=	==	refused	19	if i!=0:
+providers.lsrk	49	1	id!=i	true	refused	15	if id!=i: return CL_NONE
+providers.lsrk	53	1	or	and	refused	18	if end<first or end>pairs.len or stop<start or stop>reads.len: return CL_NONE
+providers.lsrk	53	1	end<first or end>pairs.len or stop<start or stop>reads.len	false	refused	37	if end<first or end>pairs.len or stop<start or stop>reads.len: return CL_NONE
+providers.lsrk	57	1	!=	==	refused	19	if first!=end or used>=order.len: return CL_NONE
+providers.lsrk	60	1	not cl_checked_active(state:,regions:,generation: gen,region: active)	true	refused	18	if not cl_checked_active(state:,regions:,generation: gen,region: active): return CL_NONE
+providers.lsrk	62	1	not	(removed)	refused	15	if not cl_components_free_view(frames:,names:,gen:,frame:,reads: reads.tail(start).take(stop-start),edit mask:): return CL_NONE
+providers.lsrk	62	1	not cl_components_free_view(frames:,names:,gen:,frame:,reads: reads.tail(start).take(stop-start),edit mask:)	true	refused	8	if not cl_components_free_view(frames:,names:,gen:,frame:,reads: reads.tail(start).take(stop-start),edit mask:): return CL_NONE
+providers.lsrk	63	1	not cl_components_close_lists(edit state:,regions:,limits:,gen:,cursor: i)	true	refused	21	if not cl_components_close_lists(edit state:,regions:,limits:,gen:,cursor: i): return CL_NONE
+providers.lsrk	64	1	row.kind==13	true	refused	21	if row.kind==13: return used
+providers.lsrk	74	1	!=	==	refused	13	if generation==0 or generation==CL_NONE or component==CL_NONE or tree.len%4!=0: return CL_NONE
+providers.lsrk	82	1	not	(removed)	refused	27	if not ct_scope_create(edit scopes: scopes.as_mut_slice(),generation:): return CL_NONE
+providers.lsrk	82	1	not ct_scope_create(edit scopes: scopes.as_mut_slice(),generation:)	false	refused	16	if not ct_scope_create(edit scopes: scopes.as_mut_slice(),generation:): return CL_NONE
+providers.lsrk	84	1	child>=4294967293	false	SURVIVED	20	if child>=4294967293: return CL_NONE
+providers.lsrk	89	1	kind>13	false	refused	12	if kind>13: return CL_NONE
+providers.lsrk	89	1	>	>=	refused	18	if kind>13: return CL_NONE
+providers.lsrk	91	1	==	!=	refused	28	if i==0: source=component
+providers.lsrk	92	1	==	!=	refused	25	if cl_view_add(edit rows:,generation: gen,source:,scope: walk.scope,kind:,width: tree[4*i+1])==CL_NONE: return CL_NONE
+providers.lsrk	92	1	cl_view_add(edit rows:,generation: gen,source:,scope: walk.scope,kind:,width: tree[4*i+1])==CL_NONE	true	refused	23	if cl_view_add(edit rows:,generation: gen,source:,scope: walk.scope,kind:,width: tree[4*i+1])==CL_NONE: return CL_NONE
+providers.lsrk	94	1	root!=0 or rows.at(root).limit!=rows.len	true	refused	13	if root!=0 or rows.at(root).limit!=rows.len: return CL_NONE
+providers.lsrk	100	1	!=	==	refused	40	if tree.len==0 or state.job.work!=CL_NONE or tree[tree.len-1]!=reads.len or tree[tree.len-2]!=pairs.len: return CL_NONE
+providers.lsrk	100	1	==	!=	refused	12	if tree.len==0 or state.job.work!=CL_NONE or tree[tree.len-1]!=reads.len or tree[tree.len-2]!=pairs.len: return CL_NONE
+providers.lsrk	100	1	or	and	SURVIVED	8	if tree.len==0 or state.job.work!=CL_NONE or tree[tree.len-1]!=reads.len or tree[tree.len-2]!=pairs.len: return CL_NONE
+providers.lsrk	108	1	or	and	refused	20	if code>5 or origin==CL_NONE: return CL_NONE
+providers.lsrk	108	1	code>5 or origin==CL_NONE	true	refused	17	if code>5 or origin==CL_NONE: return CL_NONE
+providers.lsrk	114	1	code<4	false	refused	14	else if code<4:
+providers.lsrk	116	1	code==4	true	refused	15	else if code==4:
+providers.lsrk	116	1	code==4	false	refused	18	else if code==4:
+providers.lsrk	120	1	index==CL_NONE	false	SURVIVED	10	if index==CL_NONE: return CL_NONE
+providers.lsrk	120	1	==	!=	refused	19	if index==CL_NONE: return CL_NONE
+providers.lsrk	121	1	not cl_messages_write(rows:,data:,generation:,edit words:,edit bytes:)	true	refused	4	if not cl_messages_write(rows:,data:,generation:,edit words:,edit bytes:): return CL_NONE

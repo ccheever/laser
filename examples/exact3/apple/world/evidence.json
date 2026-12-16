@@ -1,18 +1,19 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "b940e064d175de71b6e7714c3d6ffaba45a7a3231e52fc5ec533ce000ae0c478",
-  "source_sha256": "6cec1325836e0b5154c43bf7ec294f73a26f47e819bf70b427571b7147620844",
+  "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8",
+  "source_sha256": "4382ae9cf62d20f1c69ab23bbacc4be74c496023c197ddfe3a429bc34ebe6a5a",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "commands": [
     "cargo run --offline --locked --quiet -p exact-apple-world --bin vectors",
     "cargo test --offline --locked -p exact-apple-world --lib aw_capture -- --nocapture --test-threads=1",
     "$LASER test suite.lsrk",
+    "$LASER test check_history.lsrk check_keys.lsrk check_retry.lsrk check_wake.lsrk --json",
     "$LASER verify world.lsrk --lean --json",
     "$LASER build world.lsrk --release --lean --emit-abi abi --static-lib libworld.a",
-    "$LASER build suite.lsrk --lean --target=wasm32 --release --wasm-export laser_test_aw_events --wasm-export laser_test_aw_probes_0 --wasm-export laser_test_aw_probes_24 --wasm-export laser_test_aw_probes_48 --wasm-export laser_test_aw_probes_72 --wasm-export laser_test_aw_probes_96 --wasm-export laser_test_aw_probes_120 --wasm-export laser_test_aw_probes_144 --wasm-export laser_test_aw_probes_168 --wasm-export laser_test_aw_probes_192 --wasm-export laser_test_aw_probes_216 --wasm-export laser_test_aw_probes_240 --wasm-export laser_test_aw_probes_264 --wasm-export laser_test_aw_probes_288 --wasm-export laser_test_aw_probes_312 --wasm-export laser_test_aw_probes_336 --wasm-export laser_test_aw_probes_360 --wasm-export laser_test_aw_probes_384 --wasm-export laser_test_aw_readings --wasm-export laser_test_aw_tiny_exponents --wasm-export laser_test_aw_view_state --wasm-export laser_test_aw_latest --wasm-export laser_test_aw_startup_orders --wasm-export laser_test_aw_session_messages --wasm-export laser_test_aw_admission --wasm-export laser_test_aw_audio_loans --wasm-export laser_test_aw_ffi_continuations --wasm-export laser_test_aw_mount_diagnostics --wasm-export laser_test_aw_mount_completion --wasm-export laser_test_aw_mount_loans --wasm-export laser_test_aw_fixture_counter --wasm-export laser_test_aw_held_dispatch --wasm-export laser_test_aw_pacer --wasm-export laser_test_aw_host_outputs --wasm-export laser_test_aw_refusals --wasm-export laser_test_aw_layer_order --wasm-export laser_test_aw_host_requests --wasm-export laser_test_aw_pacing_queue --wasm-export laser_test_aw_executor_order --wasm-export laser_test_aw_damaged --wasm-export laser_test_aw_batch_boundaries --wasm-export laser_test_aw_wire_boundaries --wasm-export laser_test_aw_projection_guards --wasm-export laser_test_aw_forced_on_time --wasm-export laser_test_aw_wide_wire --wasm-export laser_test_aw_publication --wasm-export laser_test_aw_sides --wasm-export laser_test_aw_projection_order --wasm-export laser_test_aw_anchor_equality --wasm-export laser_test_aw_render_messages --wasm-export laser_test_aw_scene --wasm-export laser_test_aw_input --wasm-export laser_test_aw_recovery --wasm-export laser_test_aw_commands --wasm-export laser_test_aw_session_admission --wasm-export laser_test_aw_store_progress --wasm-export laser_test_aw_store_writes --wasm-export laser_test_aw_store_finished --wasm-export laser_test_aw_dynamic_needle --wasm-export laser_test_aw_stream_store --wasm-export laser_test_aw_transaction -o world.wasm",
-    "node run.mjs 61",
+    "$LASER build suite.lsrk --lean --target=wasm32 --release --wasm-export laser_test_aw_events --wasm-export laser_test_aw_probes_0 --wasm-export laser_test_aw_probes_24 --wasm-export laser_test_aw_probes_48 --wasm-export laser_test_aw_probes_72 --wasm-export laser_test_aw_probes_96 --wasm-export laser_test_aw_probes_120 --wasm-export laser_test_aw_probes_144 --wasm-export laser_test_aw_probes_168 --wasm-export laser_test_aw_probes_192 --wasm-export laser_test_aw_probes_216 --wasm-export laser_test_aw_probes_240 --wasm-export laser_test_aw_probes_264 --wasm-export laser_test_aw_probes_288 --wasm-export laser_test_aw_probes_312 --wasm-export laser_test_aw_probes_336 --wasm-export laser_test_aw_probes_360 --wasm-export laser_test_aw_probes_384 --wasm-export laser_test_aw_readings --wasm-export laser_test_aw_tiny_exponents --wasm-export laser_test_aw_view_state --wasm-export laser_test_aw_latest --wasm-export laser_test_aw_startup_orders --wasm-export laser_test_aw_session_messages --wasm-export laser_test_aw_admission --wasm-export laser_test_aw_audio_loans --wasm-export laser_test_aw_ffi_continuations --wasm-export laser_test_aw_mount_diagnostics --wasm-export laser_test_aw_mount_completion --wasm-export laser_test_aw_mount_loans --wasm-export laser_test_aw_fixture_counter --wasm-export laser_test_aw_held_dispatch --wasm-export laser_test_aw_anchor_history --wasm-export laser_test_aw_touch_history --wasm-export laser_test_aw_pacer --wasm-export laser_test_aw_host_outputs --wasm-export laser_test_aw_refusals --wasm-export laser_test_aw_layer_order --wasm-export laser_test_aw_host_requests --wasm-export laser_test_aw_pacing_queue --wasm-export laser_test_aw_executor_order --wasm-export laser_test_aw_damaged --wasm-export laser_test_aw_batch_boundaries --wasm-export laser_test_aw_wire_boundaries --wasm-export laser_test_aw_projection_guards --wasm-export laser_test_aw_forced_on_time --wasm-export laser_test_aw_wide_wire --wasm-export laser_test_aw_key_order --wasm-export laser_test_aw_publication --wasm-export laser_test_aw_sides --wasm-export laser_test_aw_projection_order --wasm-export laser_test_aw_anchor_equality --wasm-export laser_test_aw_render_messages --wasm-export laser_test_aw_retry_loans --wasm-export laser_test_aw_scene --wasm-export laser_test_aw_input --wasm-export laser_test_aw_recovery --wasm-export laser_test_aw_commands --wasm-export laser_test_aw_session_admission --wasm-export laser_test_aw_store_progress --wasm-export laser_test_aw_store_writes --wasm-export laser_test_aw_store_finished --wasm-export laser_test_aw_dynamic_needle --wasm-export laser_test_aw_stream_store --wasm-export laser_test_aw_transaction --wasm-export laser_test_aw_foreign_wake --wasm-export laser_test_aw_resize_order -o world.wasm",
+    "node run.mjs 67",
     "cargo build --offline --locked -p libm@0.2.16 --message-format=json",
     "rustc --edition=2021 -O math.rs --extern libm=liblibm.rlib -L . -l static=world -o math",
     "./math",
@@ -34,12 +35,13 @@
   "ok": false,
   "vendor": {
     "files": 300,
-    "base": "006",
+    "base": "007",
     "sha256": "96bda1353d22b8e7e7572df80e4a29a8f14c0d83257a2b85f2ba725932f95bc8"
   },
   "bypass": {
-    "successful": 123,
-    "early_returns_rejected": 123,
+    "successful": 132,
+    "stale_returns_rejected": 132,
+    "early_returns_rejected": 132,
     "symbols": [
       "aw_absence",
       "aw_absent_ms",
@@ -54,6 +56,7 @@
       "aw_axis",
       "aw_batch_end",
       "aw_button",
+      "aw_cancel_touch",
       "aw_caps",
       "aw_chunk",
       "aw_close_request",
@@ -81,8 +84,10 @@
       "aw_fixture_message",
       "aw_fixture_record",
       "aw_fixture_sum",
+      "aw_focus",
       "aw_head",
       "aw_hid",
+      "aw_history",
       "aw_host_message",
       "aw_hz",
       "aw_identity",
@@ -91,9 +96,11 @@
       "aw_keep_aside",
       "aw_keep_key",
       "aw_kept",
+      "aw_keys",
       "aw_launch",
       "aw_layer",
       "aw_level",
+      "aw_loan",
       "aw_lookup",
       "aw_map_device",
       "aw_metadata",
@@ -132,6 +139,7 @@
       "aw_rendered",
       "aw_republish",
       "aw_resize",
+      "aw_resize_request",
       "aw_restore",
       "aw_room",
       "aw_run",
@@ -141,6 +149,7 @@
       "aw_session_text",
       "aw_sized",
       "aw_snapshot",
+      "aw_stash",
       "aw_state",
       "aw_stem",
       "aw_stem_chunk",
@@ -153,6 +162,7 @@
       "aw_tail",
       "aw_take",
       "aw_ticks",
+      "aw_touch",
       "aw_transaction",
       "aw_unbind",
       "aw_utf8_part",
@@ -160,29 +170,41 @@
       "aw_view",
       "aw_viewport",
       "aw_wait",
+      "aw_wake",
       "aw_wall",
       "aw_wants",
       "aw_window",
       "aw_write"
     ]
   },
+  "linked": {
+    "check_history.lsrk": 2,
+    "check_keys.lsrk": 1,
+    "check_retry.lsrk": 1,
+    "check_wake.lsrk": 2
+  },
   "rung1": {
-    "approved": 273,
-    "total": 362,
-    "residual": 89
+    "approved": 285,
+    "total": 380,
+    "residual": 95
   },
   "differential": {
     "vectors": 584,
-    "tests": 61,
+    "tests": 67,
     "arms": [
       "optimized",
       "sanitizers",
       "Pilot"
     ],
     "generated": {
+      "actions": 4096,
+      "numeric": 4096,
       "iterations": 1000000,
       "unicode_scalars": 1112064,
       "entries": [
+        "stash",
+        "history",
+        "wake",
         "write",
         "read",
         "head",
@@ -220,8 +242,8 @@
       "bit_vectors": 128
     },
     "wasm": {
-      "passed": 61,
-      "bytes": 100296
+      "passed": 67,
+      "bytes": 105712
     }
   },
   "mutations": {
@@ -245,7 +267,10 @@
       "seeded": 40,
       "refused": 36,
       "equivalent": 4,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "ec65c2279132548323ce69ad22a2022b36cb0cdf75808f77f2d7774f85f4cf4d",
+      "survey_sha256": "bbafbb3547ae4d61c83eff2fdfa95389459320b3df1400e3ce698d28b6a217f7"
     },
     "controls.lsrk": {
       "command": [
@@ -267,7 +292,10 @@
       "seeded": 33,
       "refused": 33,
       "equivalent": 0,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "13da4bb789d5e9916ac82556b6cb5111ea7343f1893e8678a5b9145e5dd04dc3",
+      "survey_sha256": "b6729174dda751954c31c8b5cb1193f19966c8edf369fad5206d6ad569e367c9"
     },
     "envelope.lsrk": {
       "command": [
@@ -289,7 +317,10 @@
       "seeded": 40,
       "refused": 40,
       "equivalent": 0,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "1e8afb463049185490403f5a653a51ba65f0140c0f2309cda2877f1d94fbe0a3",
+      "survey_sha256": "b4ed6a2c3af404afeb7f632afbc346ba8820463c8d2abc323da401335df9cbbe"
     },
     "ffi.lsrk": {
       "command": [
@@ -311,7 +342,10 @@
       "seeded": 40,
       "refused": 39,
       "equivalent": 1,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "1a7c283a699da7627bf4f1f9576d763e15a1babd5cbd6af79a0ba39879b40df8",
+      "survey_sha256": "d0480f188685fa4e363d001806af0ef5b8e5c6496f9a203f1f42c0d5284ff13f"
     },
     "fixture.lsrk": {
       "command": [
@@ -333,7 +367,35 @@
       "seeded": 40,
       "refused": 37,
       "equivalent": 3,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "efc2473639cfeeaa0a7d53113abb111079493e8e6a5aa247021dce2b97fc2fa8",
+      "survey_sha256": "d0b7da28cbdd175cf2ebd6f5bb94bbe0cf1e13743dadbf6f4ebadce78d1ed306"
+    },
+    "history.lsrk": {
+      "inputs_sha256": "13218be6dfad07e426ac693b89b354b2917c6a083e20596859b227ec04e5924b",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": [
+        "kmutate",
+        "history.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--seed",
+        "17",
+        "--run",
+        "python3 -B oracle/fault.py history.lsrk",
+        "--out",
+        "$WORK/history.tsv"
+      ],
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1,
+      "unresolved": [],
+      "survey_sha256": "fbc791d54c131c549e72f25839f909ed840a519f32f170d1bc945acd993b67cd"
     },
     "host.lsrk": {
       "command": [
@@ -355,7 +417,10 @@
       "seeded": 40,
       "refused": 38,
       "equivalent": 2,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "5486e88b0d5c1306be652108845233829922aee84d2c89e93be1eaaec5832728",
+      "survey_sha256": "d4c37dbd56d0af390e1d5c3322965a263558d1679f9323296484ba401d99001c"
     },
     "hosted.lsrk": {
       "command": [
@@ -377,7 +442,35 @@
       "seeded": 40,
       "refused": 38,
       "equivalent": 2,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "3284db02e824b53b2a51bd2164f07e29f87d9dbb3c76f7e228e1d1c42f07eaeb",
+      "survey_sha256": "7e46ad48f526dcaa0e73c9cf93d6707ba988eafa6b56d03e4a0a2d1f66f4b026"
+    },
+    "keys.lsrk": {
+      "inputs_sha256": "70e5ac55558460fd0fe6c6f6dd875a403124d52ea4ee7c60ca785b6a0390bd4e",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": [
+        "kmutate",
+        "keys.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--seed",
+        "17",
+        "--run",
+        "python3 -B oracle/fault.py keys.lsrk",
+        "--out",
+        "$WORK/keys.tsv"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "unresolved": [],
+      "survey_sha256": "dc75bb9204c61629625fd0789ab0850cde4d4a9c51df8ebba81f5ddef31133ef"
     },
     "lib.lsrk": {
       "command": [
@@ -399,7 +492,10 @@
       "seeded": 40,
       "refused": 39,
       "equivalent": 1,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "6df685b8fa2c71be6e0fedf0066817945e4353e36c1439788055d4b7499d7b5c",
+      "survey_sha256": "54245ec0da4049099bc07d31bc83787fab9cd2f75beb375511f833a3cb4aa906"
     },
     "rendered.lsrk": {
       "command": [
@@ -421,7 +517,35 @@
       "seeded": 40,
       "refused": 40,
       "equivalent": 0,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "1d8725047a4f67fb189b5b1afdd015a63ae51384071cd3b72424148811e455d9",
+      "survey_sha256": "e36de1a112a2b0b4e4c6226d10e786866099e629c2d8c01bf2f67aae296c1c16"
+    },
+    "retry.lsrk": {
+      "inputs_sha256": "4d5986febaf3e16ad72743a96ce21dd8845746937e1b8726d67cc06fa3f65fc6",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": [
+        "kmutate",
+        "retry.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--seed",
+        "17",
+        "--run",
+        "python3 -B oracle/fault.py retry.lsrk",
+        "--out",
+        "$WORK/retry.tsv"
+      ],
+      "seeded": 18,
+      "refused": 15,
+      "equivalent": 3,
+      "unresolved": [],
+      "survey_sha256": "d2230f526054d8649a68bcf5902e982077ab7e110900d8941f6367ba93798a2f"
     },
     "scene.lsrk": {
       "command": [
@@ -443,7 +567,10 @@
       "seeded": 40,
       "refused": 39,
       "equivalent": 1,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "ca154ea6fec80fee0f21eec3df05c460b72c5d3639ea4f9fc26043629d7bf506",
+      "survey_sha256": "f18861188810b6a303f6fcde9226a2a16947bf1d3191b049b19974311d8f450b"
     },
     "session.lsrk": {
       "command": [
@@ -465,7 +592,10 @@
       "seeded": 40,
       "refused": 40,
       "equivalent": 0,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "7d54f7c06176344a4373dfca61267668326eeb2a512f40ed1b7a276dff94c9b2",
+      "survey_sha256": "a365ce87563a4bf8ddfe2e1b70f12fffd2161ba91df3ebdf8a5aaaf1b8e161aa"
     },
     "store.lsrk": {
       "command": [
@@ -487,7 +617,35 @@
       "seeded": 40,
       "refused": 39,
       "equivalent": 1,
-      "unresolved": []
+      "unresolved": [],
+      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "inputs_sha256": "d9e3a65e96f1886ad3dc8236f78cc7d508daa56b7f6c2a3c431581575b1c16dc",
+      "survey_sha256": "8d699f8134bc2174ef7b98053eba62672f1e2558c2467a78b62ff1259bcc0fb3"
+    },
+    "wake.lsrk": {
+      "inputs_sha256": "de1ffaa2d2854ac80bd0f10ccdc6ea9b0b2c94ed285ee08508892a873013662e",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": [
+        "kmutate",
+        "wake.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--seed",
+        "17",
+        "--run",
+        "python3 -B oracle/fault.py wake.lsrk",
+        "--out",
+        "$WORK/wake.tsv"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "unresolved": [],
+      "survey_sha256": "ff80df28b5a37302234cedbf247b0fea915f7a6b635858117dae8fb126e03dbf"
     }
   },
   "unresolved": [],
@@ -499,7 +657,7 @@
       "m3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend"
     ],
     "diagnostics": [
-      "thread 'm3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend' (198001657) panicked at $RUST_TREE/apple/world/tests/d33_and_m3_m4.rs:259:5:",
+      "thread 'm3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend' (212663543) panicked at $RUST_TREE/apple/world/tests/d33_and_m3_m4.rs:259:5:",
       "M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)",
       "error: test failed, to rerun pass `-p exact-apple-world --test d33_and_m3_m4`",
       "error: 1 target failed:"
@@ -800,6 +958,7 @@
           "aw_observe_view",
           "aw_open",
           "aw_resize",
+          "aw_resize_request",
           "aw_run",
           "aw_session_text",
           "aw_take",
@@ -855,6 +1014,7 @@
           "aw_open",
           "aw_phase",
           "aw_resize",
+          "aw_resize_request",
           "aw_run",
           "aw_session_text",
           "aw_suspend",
@@ -878,6 +1038,7 @@
           "aw_prefix",
           "aw_take",
           "aw_view",
+          "aw_wake",
           "aw_window"
         ],
         "c_abi_refuses_a_surface_the_world_table_does_not_name": [
@@ -892,7 +1053,8 @@
           "aw_mount_text",
           "aw_prefix",
           "aw_take",
-          "aw_utf8_part"
+          "aw_utf8_part",
+          "aw_wake"
         ],
         "c_abi_second_mount_on_locked_directory_refuses_and_releases_cleanly": [
           "aw_chunk",
@@ -927,6 +1089,7 @@
           "aw_inbox",
           "aw_launch",
           "aw_layer",
+          "aw_loan",
           "aw_lookup",
           "aw_mount_match",
           "aw_mount_next",
@@ -935,6 +1098,7 @@
           "aw_open",
           "aw_run",
           "aw_session_text",
+          "aw_stash",
           "aw_take",
           "aw_utf8_part",
           "aw_view",
@@ -979,6 +1143,7 @@
           "aw_take",
           "aw_utf8_part",
           "aw_view",
+          "aw_wake",
           "aw_wall"
         ],
         "ffi::tests::a_world_whose_constructor_refused_ends_with_the_reason": [
@@ -1030,6 +1195,7 @@
           "aw_take",
           "aw_utf8_part",
           "aw_view",
+          "aw_wake",
           "aw_wall"
         ],
         "ffi::tests::seeded_unclamped_layer_pixels_are_refused": [
@@ -1046,6 +1212,7 @@
           "aw_take",
           "aw_utf8_part",
           "aw_view",
+          "aw_wake",
           "aw_wall"
         ],
         "ffi::tests::the_layer_and_the_world_get_the_same_clamped_pixels": [
@@ -1088,15 +1255,17 @@
           "aw_absent_ms",
           "aw_accept_input",
           "aw_admit",
-          "aw_anchor_action",
           "aw_anchors",
           "aw_batch_end",
-          "aw_contact_stays",
+          "aw_cancel_touch",
           "aw_draw",
           "aw_extent",
           "aw_fits",
           "aw_head",
+          "aw_history",
           "aw_identity",
+          "aw_keys",
+          "aw_loan",
           "aw_metadata",
           "aw_next",
           "aw_object",
@@ -1107,18 +1276,21 @@
           "aw_republish",
           "aw_restore",
           "aw_scene",
+          "aw_stash",
           "aw_state",
           "aw_tail",
-          "aw_ticks"
+          "aw_ticks",
+          "aw_touch"
         ],
         "hosted::tests::a_refused_envelope_is_set_aside_beside_a_fresh_world": [
           "aw_absent_ms",
-          "aw_anchor_action",
           "aw_anchors",
           "aw_batch_end",
           "aw_draw",
           "aw_fits",
           "aw_head",
+          "aw_history",
+          "aw_keys",
           "aw_metadata",
           "aw_next",
           "aw_object",
@@ -1134,13 +1306,14 @@
         "hosted::tests::a_restored_save_tells_the_absence_it_carried": [
           "aw_absence",
           "aw_absent_ms",
-          "aw_anchor_action",
           "aw_anchors",
           "aw_batch_end",
           "aw_draw",
           "aw_fits",
           "aw_head",
+          "aw_history",
           "aw_identity",
+          "aw_keys",
           "aw_metadata",
           "aw_next",
           "aw_object",
@@ -1158,13 +1331,12 @@
           "aw_absent_ms",
           "aw_accept_input",
           "aw_admit",
-          "aw_anchor_action",
           "aw_anchors",
           "aw_batch_end",
-          "aw_contact_stays",
           "aw_draw",
           "aw_extent",
           "aw_fits",
+          "aw_history",
           "aw_next",
           "aw_object",
           "aw_origin",
@@ -1172,17 +1344,19 @@
           "aw_position",
           "aw_republish",
           "aw_scene",
-          "aw_ticks"
+          "aw_ticks",
+          "aw_touch"
         ],
         "hosted::tests::a_save_of_another_identity_is_set_aside": [
           "aw_absent_ms",
-          "aw_anchor_action",
           "aw_anchors",
           "aw_batch_end",
           "aw_draw",
           "aw_fits",
           "aw_head",
+          "aw_history",
           "aw_identity",
+          "aw_keys",
           "aw_metadata",
           "aw_next",
           "aw_object",
@@ -1198,11 +1372,11 @@
         ],
         "hosted::tests::a_skipped_present_redraws_the_owed_picture_without_ticking": [
           "aw_absent_ms",
-          "aw_anchor_action",
           "aw_anchors",
           "aw_batch_end",
           "aw_draw",
           "aw_fits",
+          "aw_history",
           "aw_next",
           "aw_object",
           "aw_origin",
@@ -1216,13 +1390,14 @@
           "aw_absence",
           "aw_absent_ms",
           "aw_advance",
-          "aw_anchor_action",
           "aw_anchors",
           "aw_batch_end",
           "aw_draw",
           "aw_fits",
           "aw_head",
+          "aw_history",
           "aw_identity",
+          "aw_keys",
           "aw_metadata",
           "aw_next",
           "aw_object",
@@ -1240,11 +1415,12 @@
         "hosted::tests::an_overlapping_absence_is_told_once_on_the_next_tick": [
           "aw_absence",
           "aw_absent_ms",
-          "aw_anchor_action",
           "aw_anchors",
           "aw_batch_end",
           "aw_draw",
           "aw_fits",
+          "aw_history",
+          "aw_keys",
           "aw_next",
           "aw_object",
           "aw_origin",
@@ -1260,13 +1436,12 @@
           "aw_absent_ms",
           "aw_accept_input",
           "aw_admit",
-          "aw_anchor_action",
           "aw_anchors",
           "aw_batch_end",
-          "aw_contact_stays",
           "aw_draw",
           "aw_extent",
           "aw_fits",
+          "aw_history",
           "aw_next",
           "aw_object",
           "aw_origin",
@@ -1274,19 +1449,23 @@
           "aw_position",
           "aw_republish",
           "aw_scene",
-          "aw_ticks"
+          "aw_ticks",
+          "aw_touch"
         ],
         "hosted::tests::focus_edges_gate_device_samples_in_timestamp_order": [
           "aw_absent_ms",
           "aw_accept_input",
           "aw_admit",
-          "aw_anchor_action",
           "aw_anchors",
           "aw_batch_end",
-          "aw_contact_stays",
+          "aw_cancel_touch",
           "aw_draw",
           "aw_extent",
           "aw_fits",
+          "aw_focus",
+          "aw_history",
+          "aw_keys",
+          "aw_loan",
           "aw_next",
           "aw_object",
           "aw_origin",
@@ -1295,18 +1474,21 @@
           "aw_release",
           "aw_republish",
           "aw_scene",
-          "aw_ticks"
+          "aw_stash",
+          "aw_ticks",
+          "aw_touch"
         ],
         "hosted::tests::seeded_a_restored_open_absence_ended_uncounted_is_refused": [
           "aw_absence",
           "aw_absent_ms",
-          "aw_anchor_action",
           "aw_anchors",
           "aw_batch_end",
           "aw_draw",
           "aw_fits",
           "aw_head",
+          "aw_history",
           "aw_identity",
+          "aw_keys",
           "aw_metadata",
           "aw_next",
           "aw_object",
@@ -1323,13 +1505,14 @@
         "hosted::tests::seeded_a_save_loaded_whatever_its_identity_is_refused": [
           "aw_absence",
           "aw_absent_ms",
-          "aw_anchor_action",
           "aw_anchors",
           "aw_batch_end",
           "aw_draw",
           "aw_fits",
           "aw_head",
+          "aw_history",
           "aw_identity",
+          "aw_keys",
           "aw_metadata",
           "aw_next",
           "aw_object",
@@ -1346,11 +1529,12 @@
         "hosted::tests::seeded_an_absence_ended_uncounted_is_refused": [
           "aw_absence",
           "aw_absent_ms",
-          "aw_anchor_action",
           "aw_anchors",
           "aw_batch_end",
           "aw_draw",
           "aw_fits",
+          "aw_history",
+          "aw_keys",
           "aw_next",
           "aw_object",
           "aw_origin",
@@ -1364,11 +1548,11 @@
         ],
         "hosted::tests::seeded_an_ignored_skip_is_refused": [
           "aw_absent_ms",
-          "aw_anchor_action",
           "aw_anchors",
           "aw_batch_end",
           "aw_draw",
           "aw_fits",
+          "aw_history",
           "aw_next",
           "aw_object",
           "aw_origin",
@@ -1382,15 +1566,16 @@
           "aw_absent_ms",
           "aw_accept_input",
           "aw_admit",
-          "aw_anchor_action",
           "aw_anchors",
           "aw_batch_end",
-          "aw_contact_stays",
           "aw_draw",
           "aw_extent",
           "aw_fits",
           "aw_head",
+          "aw_history",
           "aw_identity",
+          "aw_keys",
+          "aw_loan",
           "aw_metadata",
           "aw_next",
           "aw_object",
@@ -1401,21 +1586,22 @@
           "aw_republish",
           "aw_restore",
           "aw_scene",
+          "aw_stash",
           "aw_state",
           "aw_tail",
-          "aw_ticks"
+          "aw_ticks",
+          "aw_touch"
         ],
         "hosted::tests::seeded_one_tick_a_frame_is_refused": [
           "aw_absent_ms",
           "aw_accept_input",
           "aw_admit",
-          "aw_anchor_action",
           "aw_anchors",
           "aw_batch_end",
-          "aw_contact_stays",
           "aw_draw",
           "aw_extent",
           "aw_fits",
+          "aw_history",
           "aw_next",
           "aw_object",
           "aw_origin",
@@ -1423,19 +1609,19 @@
           "aw_position",
           "aw_republish",
           "aw_scene",
-          "aw_ticks"
+          "aw_ticks",
+          "aw_touch"
         ],
         "hosted::tests::seeded_placement_against_the_last_due_tick_is_refused": [
           "aw_absent_ms",
           "aw_accept_input",
           "aw_admit",
-          "aw_anchor_action",
           "aw_anchors",
           "aw_batch_end",
-          "aw_contact_stays",
           "aw_draw",
           "aw_extent",
           "aw_fits",
+          "aw_history",
           "aw_next",
           "aw_object",
           "aw_origin",
@@ -1443,7 +1629,8 @@
           "aw_position",
           "aw_republish",
           "aw_scene",
-          "aw_ticks"
+          "aw_ticks",
+          "aw_touch"
         ],
         "hosted::tests::the_kept_origin_leads_the_record": [
           "aw_origin"
@@ -1643,6 +1830,7 @@
           "aw_take",
           "aw_utf8_part",
           "aw_view",
+          "aw_wake",
           "aw_wall",
           "aw_window"
         ],
@@ -1751,7 +1939,7 @@
         ]
       },
       "diagnostics": [
-        "thread 'm3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend' (198111926) panicked at $WORK/integrated/apple/world/tests/d33_and_m3_m4.rs:259:5:",
+        "thread 'm3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend' (212855008) panicked at $WORK/integrated/apple/world/tests/d33_and_m3_m4.rs:259:5:",
         "M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)",
         "error: test failed, to rerun pass `-p exact-apple-world --test d33_and_m3_m4`",
         "error: 1 target failed:"
@@ -1763,25 +1951,37 @@
           "host": "aw_output",
           "rendered": "aw_anchor_equal",
           "ffi": "aw_hid",
+          "ffi_wake": "aw_wake",
           "hosted": "aw_origin",
+          "hosted_keys": "aw_keys",
+          "hosted_touch": "aw_touch",
+          "lib_retry": "aw_stash",
           "lib": "aw_view"
         },
         "observed": {
           "normal": [
             "clocks",
             "ffi",
+            "ffi_wake",
             "host",
             "hosted",
+            "hosted_keys",
+            "hosted_touch",
             "lib",
+            "lib_retry",
             "rendered",
             "store"
           ],
           "changed": [
             "clocks",
             "ffi",
+            "ffi_wake",
             "host",
             "hosted",
+            "hosted_keys",
+            "hosted_touch",
             "lib",
+            "lib_retry",
             "rendered",
             "store"
           ]
@@ -1791,6 +1991,15 @@
       },
       "unexpected_untraced": []
     }
+  },
+  "failure_comparison": {
+    "common": [
+      "m3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend"
+    ],
+    "integrated_only": [],
+    "stock_only": [],
+    "same_total": true,
+    "matched": true
   },
   "conditional": {
     "commands": [
@@ -1816,8 +2025,8 @@
       "integrated": 3
     },
     "passed": {
-      "stock": 2,
-      "integrated": 0
+      "stock": 0,
+      "integrated": 2
     }
   },
   "anchors": {

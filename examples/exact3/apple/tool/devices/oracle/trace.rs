@@ -43,7 +43,14 @@ fn run_case(case: &str) -> Result<String> {
         return Ok(String::new());
     }
     if case == "discover" {
-        let sims = list_available()?;
+        let sims = if cfg!(target_os = "macos") {
+            list_available()?
+        } else {
+            let error = list_available().unwrap_err().to_string();
+            assert!(error.contains("iOS Simulator launches require macOS with Xcode installed"));
+            let raw = simctl(&["list", "devices", "available", "-j"])?;
+            parse_available_simulators(&raw, &read_pool_udids())?
+        };
         let ids = installed_on(&sims, "org.test");
         boot_and_raise(&sims[0])?;
         return Ok(format!("{sims:?} {ids:?}"));

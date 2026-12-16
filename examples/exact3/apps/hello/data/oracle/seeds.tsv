@@ -1,0 +1,3 @@
+test_hd_4	dst[i]=s[i]	dst[i]=0
+test_hd_0	dst.len<s.len	dst.len<=s.len
+test_hd_capacity	return 2	return 1

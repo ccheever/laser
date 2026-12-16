@@ -606,3 +606,345 @@ bodies in the capability pool. The registration slot selects the body.
   writes the slot before checking the end of the section. Discard
   the detached World on any failure. A new game-specific body needs its
   own dispatch branch and contract.
+
+## Column registration
+
+Import [columnkind.lsrk](shared/columnkind.lsrk) alongside Store's
+[kind.lsrk](shared/kind.lsrk) and [page_layout.lsrk](shared/page_layout.lsrk).
+The game supplies a GcColumnSpec per concrete declaration. Use the
+type's stride and alignment, its drop requirement, the registered ID
+and a handle to its immutable shape. The four body codes select saved
+Copy, saved Clone, derived Copy and derived Clone in that order, starting
+at one. A derived column has shape u32::MAX. Clone can have no drop glue.
+
+Call gc_column_kind with 64 or 512 rows and the target allocation ceiling.
+The result holds the shape and the Store registration, including the
+presence header, alignment, offset and size. Refusal preserves the
+previous result. gc_column_kinds fills a private directory in declaration
+order. A successful count selects its active prefix. Discard the build
+on u32::MAX, including any earlier writes. Keep the old directory live
+until all lists have succeeded. Neither operation constructs game values.
+
+## Parsed save directory
+
+Generate save_parser.lsrk in the consumer's scratch directory with
+`python3 "$core/oracle/base/save_provider.py" "$core"`. The provider
+exports GcSavesParsed and GcBlockResult using the original layouts.
+Copy [parsed.lsrk](shared/parsed.lsrk) alongside it. The production
+join uses the same Core decompressor and Saves parser once.
+
+- gc_parsed_read returns the parser header and builds a typed directory
+  in declaration order. On success retain the original bytes with the
+  prefix of columns + resources + caps entries. Keep the directory
+  private during construction. Discard its writes on any nonzero code.
+  Code 12 requests more triples, 13 requests more shape scratch and 14
+  requests room for the entry count in detail.
+- GcParsedEntry holds the ID, storage, digest, header offset and width,
+  body offset and encoded size. Storage 0 is packed, 1 content, 2 compact
+  and 3 a capability. A content digest occupies the digest field and has
+  no shape. For the other rows header and width locate the shape wire
+  or UTF-8 capability name. Offsets exclude length prefixes.
+- gc_parsed_find returns the first matching index in the requested
+  column or resource range. MAX denotes a miss or unusable range.
+- gc_parsed_section takes the row and its raw body loan. Status 1
+  keeps the input borrow. Status 0 uses the decoded prefix of the
+  caller's independent destination. Status 2 rejects a bad loan or
+  block. Status 3 requests more room. Do not reuse the destination
+  while the decoded value is live.
+
+The initial parse takes a single K byte slice. Use a separate loan
+for each expanded section. The 64-bit segmented input cursor remains
+an open interface for larger saves.
+
+## Projection callbacks
+
+Run `python3 "$core/oracle/base/projection_provider.py" "$core"` in
+scratch. Place [projection.lsrk](shared/projection.lsrk) alongside
+projection_ops.lsrk. The directory decision is Looks' original
+gc_looks_directory_project. Its result has the same fields.
+
+GcProjection specializes Projected.state to publication Rows. Use
+one fresh arena of GcProjectionCell per directory. The cells contain
+parallel columns for the name index, live vector, pending operations
+and serial log. Use the prefix selected by each count. Intern equal
+static names together in [0, names) before constructing the directory.
+A value token identifies the whole immutable Publish, including bytes,
+shape and refusal. Pin that table for the lifetime of every referencing
+directory and log. The caller owns retirement of those table entries.
+
+1. gc_projection_new attaches the publication look. Call
+   gc_projection_begin with Looks' advanced serial to expire the log.
+   gc_projection_prepare clears pending descriptors.
+2. gc_projection_record ignores a different look. A removal retains
+   the old name. Pass u32::MAX for a set and retain its u64 slot.
+3. gc_projection_copy copies the complete private directory, including
+   pending descriptors. gc_projection_reserve prepares enough room for
+   all pending writes. Discard a failed candidate.
+4. For each cursor, call gc_projection_publish with the committed slot
+   and value for a set. A removal reads its captured name. Publish
+   the candidate only after all edits succeed. gc_projection_find
+   returns the live index or u32::MAX. An update preserves the birth,
+   a removal moves the last row and a later set starts a new birth.
+
+## Sealed resource slots
+
+Generate seal_hash.lsrk in scratch with
+`python3 "$core/oracle/base/seal_provider.py" "$core"`.
+Place [seal.lsrk](shared/seal.lsrk) and [payload.lsrk](shared/payload.lsrk)
+alongside it. The generator selects Content's canonical hash body.
+The complete join uses the original definition.
+
+Create a GcSealedSlot with gc_seal_empty and the schema lifetime,
+registration slot and resource ID. Each nonempty slot owns a claim
+in that schema's GcPayload pool. gc_seal_blob accepts the canonical
+Blob byte-vector wire after resolution. gc_seal_read returns a typed
+read loan that excludes the count. Keep the pool fixed during that
+read. Resolve the handle again after any release that compacts storage.
+
+gc_seal_capture retains a new claim and digest for a ResourceCapture
+or pending edit. gc_seal_set installs resolved content and marks its
+revision even for the same root. gc_seal_restore leaves the mark alone
+on identical roots (1) and returns the displaced value in held on
+replacement (2). Zero rejects the restore. Restore all slots before
+running gc_seal_release on held. Release each retired capture and
+queue claim once.
+
+## Resource decode and independent clone
+
+Import [resourcewire.lsrk](shared/resourcewire.lsrk) with
+[payload.lsrk](shared/payload.lsrk) and data_codec.lsrk generated by
+oracle/base/wire_provider.py. The registration supplies both the ID
+and the immutable body choice to gc_resource_empty. Body 1 is the
+data test's Table with a Vec of raw f32 bits. Body 2 is the supplied
+Blob byte vector and 3 is Seen's single byte.
+
+gc_resource_decode starts at the caller's reader position and leaves
+any suffix for the enclosing reader. A result has code, at, why and
+pos. Code 0 publishes the root, 1 means end, 2 rejects a count, 8
+requires storage and 9 rejects the destination or registration.
+Only publish the detached slot after the enclosing reader finishes.
+
+gc_resource_clone_rc takes an exact-width scratch loan and creates a
+distinct root. gc_resource_encode emits the exact-width body without
+a presence byte. It canonicalizes NaNs without modifying the stored
+bits. Keep the two claims separate even for equal data. Retire each
+with gc_resource_dispose. Checkpoint sharing continues to use
+gc_payload_share until the slot needs a writing clone.
+
+## Migration load hook
+
+Generate load_routes.lsrk with oracle/base/loadhook_provider.py and
+the Core directory argument. Import shared/loadhook.lsrk with it.
+GcLoadHook records the installed definition, build identity, direct
+and chain refusal flags and fault setting. Lend the same flattened
+source identity pairs that registration checked. The one-based path
+in GcLoadStep selects the associated ordered steps.
+
+gc_load_check returns the direct registration error before a chain
+error. gc_load_accepts handles identity equality and an installed
+continuation. gc_load_select takes the original save and the load
+mode. Use 0 for ordinary loads, 1 for field reports and 2 for counted
+work. Stage 0 refuses, 1 invokes the selected preparation and 2 uses
+the original save. A listed path with zero steps still continues.
+Call gc_load_prepared once after stage 1. Stage 3 selects the complete
+migrated loan. Keep the original loan through refusal or installation.
+
+## Declared fields and stable order
+
+Core takes [fields.lsrk](shared/fields.lsrk) and
+[sort.lsrk](shared/sort.lsrk) directly from Game Data. Use them with
+the current [records.lsrk](shared/records.lsrk). Fields also imports
+[shapes.lsrk](shared/shapes.lsrk). The joined build includes each once.
+
+gds_field_count and gds_field enumerate a declared record in wire
+order. Name locations are byte offsets in the graph. Use
+gds_fields_match for a checked list of field names. A saved shape
+alone cannot supply a name. Offset and width are u32 maximum where
+they depend on the encoded value.
+
+For a packed key use gds_sort_by_key. For a typed comparison keep
+GdsOrder between gds_order_begin and gds_order_step. Each request
+compares original indices. The result maps old indices to destinations.
+Keep keys and compared items unchanged until the permutation is ready.
+
+## Registered resource shapes and About
+
+Use [resourceinfo.lsrk](shared/resourceinfo.lsrk) with records.lsrk
+and shapes.lsrk. Use the same registration as resourcewire.lsrk.
+The body numbers are 1 for Table, 2 for Blob and 3 for Seen.
+gc_resource_shape checks the registered name hash and appends one
+independent declared shape to the caller's GdsGraph. Status 8 asks
+for more storage and 9 refuses an unknown or mismatched registration.
+Use the returned shape handle with gds_shape_read and gds_field.
+
+Call gc_resource_about for tools only, with the same checked body.
+Index 1 of the returned description identifies its field and 2 its
+plain item. A root kind of 0 rejects a missing declaration. The Rust
+short name starts at root.name relative to the shape's types stream
+and occupies short_len bytes. The field has no default and an empty
+unit. Table is named and the others use positional fields. All three
+have a single field tagged zero. Preserve the full declared name
+separately from the Rust short name. Only the shape wire bytes go
+into the save header.
+
+## Recording presentation dependencies
+
+Generate read_ops.lsrk in scratch with
+`python3 "$core/oracle/base/recording_provider.py" "$core"`.
+It makes Reads' GcReadRecorder, GcReadState and GcEntity visible
+alongside [recording.lsrk](shared/recording.lsrk). The root join
+uses the original definitions. The generated GcEntity comes directly
+from types.lsrk. Import it from read_ops in this client.
+
+Start gc_read_begin once for a frame. Keep the outside triples across
+scope changes. Use gc_read_enter with the complete owner identity,
+including generation. Keep the first 64 component bits inline.
+Lend a u64 spill buffer and separate active and outside triples.
+gc_recording_step accepts a single operation step from the
+[Reads table](reads/NOTES.md). Its status is 0 for success, 1 for
+short spill, 2 for short active, 3 for short outside, 4 for abort
+and 5 for invalid input. Grow only the indicated buffer, preserve
+the live prefix and retry that step. The changed_subtrees steps
+are numbered 0 through 3. Use a zero fault mask in delivery.
+
+Call gc_read_leave even on unwind. An aborted recording is discarded.
+Before the next enter, pin a successful scope and walk its bank with
+gc_recording_start and gc_recording_next. Supply the owner's index.
+Status 1 yields tag, a and b. Status 0 ends the iteration. Status 2
+rejects an invalid position or a short loan. Pass each row to
+gc_frames_record together with the scope key in the detached frame.
+Walk the outside bank once after the last scope. Keep the source
+loans stable until iteration ends.
+
+## LookRows for one-word records
+
+Import shared/held.lsrk and stage data_shape.lsrk with
+`python3 "$core/oracle/base/shape.py" "$core"` in the sibling directory.
+GcHeldDirectory borrows two session arenas, GcHeldRow for the ordered
+index and u8 for the key spellings. Start with gc_held_empty, then use
+gc_held_set on a detached directory. It validates UTF-8, hashes the key
+and checks its spelling before replacement. The registered concrete
+type token is separate from the authored row ID. For Style the u32
+value also determines all four bytes of the canonical encoding.
+
+The session lends the completed directory and retains the old root
+through the last reader. In increasing (row, key) order, call
+gc_held_changed on each new item against the old directory with
+removal=false, then on each old item against the new directory with
+removal=true. For the first loan use the sorted baked records as the
+old directory. The caller supplies the declaration check to gc_held_get.
+Its u64 maximum sentinel denotes a failed read. Only debug lookups
+increment the binary search probe counter. Read slots remain fixed
+for each loan. Other encoded shapes still require a matching codec.
+
+## Computed and supplied Blob initializers
+
+Stage data_shape.lsrk, seal_hash.lsrk and maker_ops.lsrk via
+oracle/base/{shape,seal_provider,maker_provider}.py, passing the
+Core directory to each generator. Import shared/maker.lsrk with
+arguments, payload, seal and the generated siblings. GcBlobMaker
+is the immutable schema registration for the repeated-byte maker or
+the supplied Blob resolver. GcMakerInput carries the argument type
+and the source lookup for this invocation. gc_maker_check verifies
+the plan against its slot and applies Content's refusal order.
+
+gc_make_blob reads setup arguments for computed values. Supplied
+values go through the selected resolver with canonical re-encoding
+and digest comparison. Both branches use a detached empty GcSealedSlot.
+Only success publishes work and assigns a claim. Use gc_seal_release
+on abandoned candidates. The session lends scratch and owns the pool.
+Status 8 denotes insufficient space or an invalid destination or
+resolver. Content refusals keep the E0490 through E0497 numbers.
+The source budget, batch transaction and pending edits stay with
+the enclosing Content session.
+
+## Input anchors
+
+Use shared/anchors.lsrk and the Events row definitions. For an
+import build run oracle/base/shape.py and oracle/base/anchors_provider.py
+with the Core directory as their argument in the sibling directory.
+The aggregate uses Events directly. Standalone groups that include
+the Events manifest can request joined(events=True).
+
+GcAnchorStore describes two live prefixes of simulation-owned arenas
+of GcEventsAnchorRow and GcEventsHeldRow. Create it with gc_anchors_empty.
+Use gc_anchors_primary for primary edits and gc_anchors_index for the
+press position. Use gc_anchors_admit for logical slots, then gc_anchors_slot
+to look up the original down. A lookup returns the corresponding live
+count on a miss. Admission returns 1 for a visible event, 0 to suppress,
+5 for a disabled or invalid slot, 6 for an invalid phase or ray flag,
+and 9 for failed growth. The caller retains the old root until the new
+tick commits. gc_anchors_write emits the save extension, returning the
+byte count or u32 maximum for insufficient space. Discard partial bytes
+on failure. Events' decoder validates saved slots before restoration.
+
+## Held actions, axes and tick edges
+
+Import shared/actions.lsrk with instance, payload and the generated
+data_shape sibling. Register each (player, UTF-8 name) with
+gc_actions_register in a dedicated name pool. It returns a borrowed
+key. The directory owns one immutable claim. Keys survive sorted
+insertions. Re-resolve an index with gc_actions_find after edits.
+The simulation retains this directory and the edge arena while its
+input root is live. gc_actions_drop releases the claims after the
+last read. Empty names are valid.
+
+Call gc_actions_begin on a detached tick candidate. Present the
+Events streams in their admitted order to gc_actions_apply with
+tags 0 for press, 1 for release and 2 for axis. Axis components are
+raw f32 bit patterns. A folded interval requires gc_actions_fold
+before publication. It retains the final state of each stream and
+produces releases in player and name order. Filter the edge prefix
+on its press bit for the two ordered tick views. The caller validates
+the 60-tick public read window and the upstream queue limits.
+gc_actions_consume suppresses a buffered press immediately and
+gc_actions_finish commits that consumption. Pointer and message
+queues remain separate. This interface retains registered names
+until the input root is retired.
+
+## Detached messages and cues
+
+Import shared/mail.lsrk beside data_shape.lsrk and the mail_ops.lsrk
+projection generated by oracle/base/mail_provider.py. In standalone
+joins including Delivery, use joined(delivery=True). A simulation
+owns one GcOutboxImage with its GcMessage and GcCue arenas, two byte
+arenas and a GcMailReader arena. Use gc_mail_empty with a stable unique
+identity for this image owner. Retain all five arenas together through
+every clear. Use a fresh identity for another image, including a fork
+or a reconstructed owner.
+
+Pass both canonical streams, their row offsets and the digest from the
+same verified snapshot to gc_mail_capture. It checks row boundaries,
+topic UTF-8 and cue tags. The producer authenticates the snapshot and
+supplies the running digest. A failed transfer publishes no rows.
+gc_mail_borrow issues a generation and serial for one reader. Check
+active before use. gc_mail_cut returns the two counts with tick strictly
+below confirmed, stopping at the first unconfirmed row in each stream.
+For a full checkpoint, use zero and the published count. For a drain,
+read the prefix and suffix separately. gc_mail_read copies whole frames
+and writes offsets relative to the selected stream. Use exactly the
+requested count and the returned byte length. Discard both output
+buffers on u64::MAX. No operation here advances the running digest.
+
+gc_mail_return consumes the loan. A copied handle cannot return the
+same slot twice or read a recycled slot. gc_mail_clear refuses any
+active reader. The simulation may release the backing after the last
+clear. Borrowing and capture refuse exhausted identifiers.
+
+## Pending presentation breaks
+
+Import shared/breaks.lsrk and the break_ops.lsrk sibling from
+oracle/base/breaks_provider.py. A standalone join with Frames can use
+joined(frames=True). The simulation keeps GcPresentBreaks with a u32
+link arena, a GcBreakPair arena and the ordered GcEntity arena. Start
+empty and preserve these three arenas together across frames.
+
+Call gc_breaks_push after hierarchy filtering. The first occurrence
+of an entity index appends a row. A new generation replaces that row
+in place until the next take. On allocation refusal the previous live
+prefix is unchanged. gc_breaks_copy returns the count, or u64::MAX
+for a short destination. Each word stores index in its low 32 bits and
+generation in its high 32 bits. Use take=false for proof and preview.
+Take only at the consuming presentation step. Copy to separate storage
+retained through the last reader. On rollback clear the count with
+the world breaks, keeping the directory for validated reuse.

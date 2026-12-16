@@ -24,6 +24,19 @@ fn main() {
         fault.prefix(),
         fault.to_call_failure("echo")
     );
+    // Split at and around a four-byte scalar. Include both placeholder bytes
+    // inside payloads so substitution cannot reinterpret input as a template.
+    let long = format!("{}🦀\\x01\\x02{}", "a".repeat(65535), "あ".repeat(22500));
+    let detail = RuntimeFault::UnknownExport { name: long.clone() };
+    let msg = detail.to_call_failure(&long).message;
+    for text in [msg, detail.to_string()] {
+        println!(
+            "{} {}",
+            text.len(),
+            text.bytes()
+                .fold(0u64, |h, b| h.wrapping_mul(257).wrapping_add(b.into()))
+        );
+    }
     let mode = [
         ExecutionMode::StatelessCall,
         ExecutionMode::StatefulActor,

@@ -1,0 +1,9 @@
+// Input is the original cargo test output for one corpus filter.
+// 1 identifies a missing validator. 2 identifies missing Vulkan layers.
+// 0 only means that neither prerequisite diagnostic was present.
+pub fn main(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<data.len:
+		if data.eq_at(i, b"provide the pinned validator with EXACT_SPIRV_VAL"): return 1
+		if data.eq_at(i, b"ERROR_LAYER_NOT_PRESENT"): return 2
+	return 0
