@@ -1,6 +1,6 @@
 ## Coverage accounting
 
-No record layout changes requested. The flow coverage rows count lines with
+The flow coverage rows count lines with
 the parent inventory's split on newline. The brief and wc -l count
 787 + 343 + 65 = 1,195 physical lines. The inventory includes the
 terminal empty field in each file.
@@ -94,11 +94,12 @@ immutable, retainable paragraph handle with an owned UTF-8 transfer
 and a release callback from the layout arena. The returned Flow also
 needs the cell loan and invalidation behavior described above.
 
-The portable path and both owner bindings use checked u32 positions.
-A new wider window protocol would need to preserve open item IDs,
-UTF-16 offsets, the partial scalar and lookahead across windows,
-and carry u64 positions into the final public view. The current
-published item and column records only store u32 endpoints.
+TeFlowOwner.request now chooses every input and finish transition.
+TeFlowOwner.window accepts scalar-aligned loans and uses u64 cursors
+for normal collapse. TeItemsOwner keeps exceptional source positions
+and styles in TeFlowWide. Please publish segmented item bytes and
+paragraph output with checked u64 positions for giant paragraphs.
+The current item and column records only store u32 endpoints.
 
 ### Joint native audit
 

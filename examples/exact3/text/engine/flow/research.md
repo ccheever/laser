@@ -35,9 +35,25 @@ append reads the incrementally extended map. A rejected capacity for
 a synthesized empty inline is detected before popping an open frame.
 The new payload test passed on three arms including negative raw layout
 units and retry at exact capacity. The adapter rebuilds a clone through
-the owner and mirrors returned rows for Rust borrows and retirement.
-It still holds the original layout types. A separate collector session
-adds memory not measured by the single-line benchmark.
+the owner. It keeps one typed projection for Rust borrows and deferred
+retirement. The old paged Rust copy is gone. K stores TeFlowDetail
+records for both edge variants and atomic alignment. Tags 0 through 7
+are the non-length alignments. Tags 8 through 13 carry Auto, Px,
+Percent, AuthoredPercent, Calc and Keyword in that order. Only the
+opaque authored decimal needs a temporary Rust payload. Px and Percent
+use u32 bit patterns. Across 2,078 generated alignment cases, the
+item and atomic comparisons include both zero signs, both infinities,
+noncanonical NaNs, a subnormal and 1,024 seeded words.
+
+TeFlowWide is sparse and ordered by insertion. It retains full source
+and style positions on a wide batch. The first overflowing run pauses
+before mutation. The caller projects completed rows and evaluates the
+native addition under its actual overflow settings. If it wraps, the
+owner resumes with wrapping arithmetic. The separate overflow build
+includes the stock items module verbatim. It compares 39 cases under
+each of two opposing overflow-checks and debug-assertions settings,
+including reuse and UTF-16 lookup after a caught panic.
+A separate collector session adds memory outside the Cow benchmark.
 
 ## Paragraph publication
 
@@ -50,6 +66,17 @@ shared slot and a source column for every cell. This adds temporary
 memory until the Rust views take the result. The K layout writer now
 supplies the text and hash to the adapter. The public ShapeParagraph
 constructor recalculates the hash, which the adapter checks for equality.
+
+The paragraph owner now requests the next loan or completion using
+the paid item cursor. A single-item unscheduled job gets one plain
+text probe. Scheduled retries consume exactly the same descriptor.
+The normal whitespace window method has its own u64 cursor. It scans
+for a borrow, finds the end of a whitespace run and replays the run's
+controls after deciding the space. This keeps an arbitrarily long run
+out of auxiliary storage. The generated comparison forces this path
+on valid inputs at loan sizes 4 through 26 and checks malformed input
+at the native boundary. The normal adapter uses 64 KiB windows above
+i32::MAX. Actual multi-gigabyte allocations were not tested.
 
 ## Public readers and copies
 
@@ -102,35 +129,54 @@ usize domain, arbitrary depth or every possible allocation failure.
 
 The first output fault run missed both empty-inline predicates. Adding
 a plain, undecorated empty inline makes them observable. The control
-runner now selects each of 31 portable entries and 28 session methods
-in two fresh processes. One returns a wrong value before the call. The
-other executes K, checks its status and substitutes a wrong value.
-The unchanged control must pass. Each fault must be reached and a
-comparison or adapter assertion must reject it. A separate trace check
-removes each portable return in turn. The experiment does not compile
-a separate replacement with the original Rust body for every entry.
-No row is promoted on the strength of a call trace alone.
+runner selects each of 31 portable entries and 33 session methods.
+It separately skips that entry and replaces its checked native return
+with a wrong result. Each change must reach its entry and trigger a
+comparison failure. A separate trace removes each portable return.
 
-The latest seed-1 samples and replays are in oracle/sweeps. Preserve
-the distinction between a rejected test, a failed build and an
-interrupted or timed-out mutant. kmutate reports nonzero exits under
-one heading. Its initial ten samples had 42 survivors. The new storage
-and descriptor code changed three samples. In the current set, 39
-survived initially. Nine are equivalent under the owner invariants in
-mutation-survivors.tsv. The rest led to more tests. Replaying every
-ambiguous operator position separately produced 40 nonzero results,
-including a repeat of the stuck whitespace mutant. The earlier stopped
-store mutant reached the 45-second wall limit on a separate retry.
-The directed mutation checks require a complete three-arm report
-with a failing test and no exhausted fuel.
+A second experiment links one executable per entry from the same
+entry list. For the first selected invocation, the binding checks
+the native word against an independently prepared Rust observation.
+It changes one bit before the adapter can consume the answer. With
+the ordinary selector, each such change must fail a comparison. The
+per-entry build substitutes the stock word after K has returned. It
+must restore the exact word and mask the fault, which violates the
+preceding requirement. An unchanged driver must pass. This is a
+return-value test on a fixed witness. For private ABI operations
+without a stock method, the witness encodes the successful stock
+operation as its status, ordinal or projected length. Native writes
+to borrowed outputs are preserved. This does not demonstrate that
+every possible replacement of an output buffer would be detected.
+
+The three-arm directed checks require completed reports with a failed
+test and no exhausted fuel. The pre-edit rerun on 3214567e passed
+238 tests per arm and refused 81 directed changes. The receipts bind
+each failed count to that joined mutant including its embedded vectors,
+the validation scripts, the compiler pin and the vendor tree. Neither
+edited owner is in those directed units. The owner-specific checks
+are native.
+
+The ten seed-1 samples in oracle/sweeps cover 375 mutations. The
+two changed owners ran with two jobs at most and a precompiled Rust
+driver. The fast stage refused all 80, with no timeout. The other
+eight samples are retained from the same pin. Their initial runs
+preceded the hash manifest. The manifest binds the archived reports
+to the corresponding baseline programs and strengthened replays.
+Across all ten files kmutate reported 346 refusals and 29 survivors.
+There are two equivalence arguments. The other 27 led to additional
+tests. Probing ambiguous operator sites separately and retrying an
+interrupted whitespace fault yielded 37 nonzero exits. A previous
+store timeout is documented separately. A kmutate refusal can include
+a failed build or process exit. See mutation-survivors.tsv and the
+earlier records in oracle/sweeps/before-details.
 
 ## Updated baseline
 
 The final single-line benchmark has 21 pairs for each of 271 clean
 and 271 dirty strings. Each time covers four passes. The median clean
-times in ns were 405,833 stock and 1,282,625 through K. Dirty times
-were 576,083 and 9,497,792. Their stock repeat controls were 405,416
-and 733,042. Both main paths requested zero extra bytes on clean input
+times in ns were 438,709 stock and 1,645,209 through K. Dirty times
+were 671,583 and 4,437,167. Their stock repeat controls were 514,291
+and 711,250. Both main paths requested zero extra bytes on clean input
 and peaked at 6,274 on dirty input. The eager experiment requested 6,274
 on both. The K path was slower. The shared machine, duplicate reads on
 retry and host UTF-8 conversion limit interpretation. These allocation

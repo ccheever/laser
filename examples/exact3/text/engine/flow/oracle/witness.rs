@@ -58,6 +58,7 @@ fn witness(choose: extern "C" fn(i32,u64,u64)->u64) {
         },
         CELL_WORDS
         "paragraph.byte_count"=>a.text.len() as u64,
+        "paragraph.request"|"paragraph.window"=>-3i64 as u64,
         "paragraph.count"=>a.cells.len() as u64,
         "paragraph.edge_count"=>a.edges.len() as u64,
         "paragraph.properties"=>a.cells.iter().enumerate().any(|(i,c)|
@@ -93,6 +94,7 @@ fn witness(choose: extern "C" fn(i32,u64,u64)->u64) {
     assert_eq!(stock::wraps(Normal),flow::wraps(Normal));
     assert_eq!(stock::phase_two(Normal) as u32,flow::phase_two(Normal) as u32);
     assert!(matches!(flow::collapse_normal("a"),Cow::Borrowed("a")));
+    assert!(matches!(flow::collapse_windows("a",4),Cow::Borrowed("a")));
     let bitems=items::Items::plain("a  b");
     assert_eq!(bitems.utf16_offset(1),original.utf16_offset(1));
     if name=="paragraph.steps" {
@@ -105,7 +107,14 @@ fn witness(choose: extern "C" fn(i32,u64,u64)->u64) {
         assert_eq!(w.steps,0);
     }
     let mut w=work::Work::default();
-    let b=work::finish(flow::collapsed(&bitems,&styles,true,true,&mut w));
+    let b={
+        use std::future::Future;
+        let mut job=Box::pin(flow::collapsed(&bitems,&styles,true,true,&mut w));
+        match job.as_mut().poll(&mut std::task::Context::from_waker(std::task::Waker::noop())) {
+            std::task::Poll::Ready(flow)=>flow,
+            std::task::Poll::Pending=>panic!("unscheduled work yielded"),
+        }
+    };
     assert_eq!(w.steps,0);
     assert_eq!(a.text,b.text);
     assert_eq!(a.cells.len(),b.cells.len());

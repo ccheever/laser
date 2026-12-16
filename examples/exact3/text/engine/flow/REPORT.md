@@ -9,42 +9,52 @@ lead inventory counts each terminal empty field too, giving 1,132 and
 
 ## What changed
 
-* items.rs now uses the published slot predicates, cell columns,
-  TeItem and TeAtomicCell allocation, checked lookups and page FIFO.
-  TeItemsOwner retains bytes, ranges, UTF-16 offsets, signed dimensions
-  and open boxes. It supplies the descriptor, page ID, position and
-  acknowledged release order. Layout executes the last typed drop.
-* whitespace.rs consumes the owner descriptor, uses TeSchedule to
-  charge and resume work, seals ordered slots and columns, and writes
-  layout text and hash. The adapter has no separate payload index.
+* In items.rs, TeItemsOwner owns box payloads, atomic alignment,
+  native-width source and style exceptions, and the release page
+  lengths. The descriptor no longer asks Rust for node or paint data.
+  The Rust adapter dropped a second, paged copy of the item vector.
+  See commit faba23f28e.
+* In whitespace.rs, TeFlowOwner requests the next input, the plain
+  probe and completion. Its window method scans for a borrow and
+  revisits transparent bidi controls after resolving adjacent spaces
+  across bounded UTF-8 loans. The window method uses u64 cursors.
   Both tests in collapse_normal.rs ran with all 31 input strings.
-* The two row commits following the steer are 7eff7c48cf and b2abdc0b87.
-  The lead's sources, declarations and vendor files remain unchanged.
+* No lead files, vendor files, stock tests or compiler sources changed.
+  The explicit return controls are in commit 8ff1137c01 and the
+  extended whitespace witness is part of the whitespace change.
 
 ## Evidence and limits
 
 The [main evidence](evidence.json) records both pins, host, commands,
 vector hashes, Lean sites and linked results. The [additional guards](guards.json)
 cover page boundaries, private failure paths and Unicode transitions.
-The final differential passed 238 tests per arm with 81 directed
-mutations refused. Wasm replay passed 34 exports. The extra guards
+The pre-edit differential passed 238 tests per arm and refused
+81 directed mutations. The final differential again passed 238 tests
+per arm and verified the 81 failure counts against the joined mutants
+and embedded tests. Wasm replay passed 34 exports. The extra guards
 passed six tests per arm and six Wasm exports. Lean reported 150
-approved and 73 residual sites per portable target, 334 and 203 for
-the paragraph owner and 262 and 100 for the item owner. The native
+approved and 73 residual sites per portable target, 361 and 209 for
+the paragraph owner and 328 and 113 for the item owner. The native
 checks include 9,668 byte queries, six retirement traces, eleven
-cancellations and 100 matching supplemental values. The release
-benchmark and generated comparison ran separately from the main
-differential during this handoff. The default command includes the
-generated check and private guards.
+cancellations and 100 matching supplemental values. The default
+command includes the generated check and private guards. The release
+benchmark and joined check are separate commands.
 
-The [generator](generated.json) compared one million valid cases with
-stock Rust and one million malformed sequences with Rust UTF-8
-validation. The same control binary rejected 59 skipped calls and
-59 replaced outputs across 31 portable entries and 28 owner methods.
-It selects the faulty entry at runtime. These checks do not establish
-that a separate build returning the correct stock answer for each
-entry would always fail. The return audit independently rejects
-removal of each of the 31 portable call records.
+The [generator](generated.json) matched stock Rust on one million
+valid cases. Both normal-collapse paths and the item decoder rejected
+one million malformed sequences. It also checked 2,078 alignments,
+including raw NaN payloads, and 39 overflow cases in each of two
+builds with opposing overflow and debug-assertion settings.
+
+All 64 entry controls rejected a skip and a wrong post-call result.
+For each entry an independently linked selector masked a one-bit
+challenge with a stock answer. The control detected all 64 masked
+faults. The 31 portable and 33 owner entries include internal
+methods without a matching Rust signature. For those the test uses
+the status, ordinal or length of the corresponding stock operation.
+It changes the scalar return and preserves writes to borrowed output
+buffers. The return audit separately refuses removal of each of
+the 31 portable records.
 
 The [combined check](joined.json) exercises the lead's integrated
 adapters. It built 1,431 symbols with 1,496 approved and 941 residual
@@ -55,17 +65,18 @@ passed 3 and typeset 12. Three ignored engine cases ran separately in
 release. Four full Unicode conformance cases require external data
 absent from the lane. No full Unicode claim is made.
 
-The ten current [mutation samples](oracle/sweeps) cover 375 changes.
-kmutate classified 336 as refused and 39 as survivors. This includes
-process failures and time limits. Nine survivors have invariant
-arguments in [the equivalence list](mutation-survivors.tsv).
-The remaining 30 received tests. Forty follow-up runs exited nonzero
-because ambiguous operators were tried individually and one interrupted
-whitespace change was retried. Previous samples for changed files are
-kept separately. See [the study](research.md) for sampling limitations
-and the measured timing regression. The [Cow benchmark](bench.json)
+The ten [mutation samples](oracle/sweeps) cover 375 changes.
+Both changed owners refused all 40 sampled faults each in the fast
+stage with no timeouts. Eight retained samples were taken on the same
+compiler. Their hashes were recorded against the pre-edit rerun and
+the strengthened fixtures. In total kmutate classified 346 as refused
+and 29 as survivors. Two have [equivalence arguments](mutation-survivors.tsv).
+The other 27 received tests. The 37 nonzero follow-up results include
+ambiguous operators tried individually and a whitespace retry.
+Nonzero exits can include process failures. See [the study](research.md)
+for limits and the measured timing regression. The [Cow benchmark](bench.json)
 showed the same requested peaks of 0 clean and 6,274 dirty bytes for
-both paths. It does not measure total application memory.
+both paths. These exclude the paragraph and item arenas.
 
 ## Failures and corrections
 
@@ -110,9 +121,55 @@ mutations initially required manual termination, on whitespace line
 whitespace exit and a store timeout. Neither manual interruption is
 counted as a directed test failure.
 
+The new overflow harness initially lacked the Cargo build output
+directories. The shared command stream also included progress messages.
+The diagnostic and the three first failed stock controls were
+
+```text
+error[E0463]: can't find crate for `exact_text`
+error[E0463]: can't find crate for `exact_layout`
+JSONDecodeError: Expecting value: line 1 column 5 (char 4)
+SyntaxError: closing parenthesis ')' does not match opening parenthesis '{'
+RuntimeError: challenge missed paragraph.properties: reached 39 1 1
+42 0 reached 42 0 0
+RuntimeError: challenge missed paragraph.ingest: reached 37 0 0
+```
+
+The driver now extracts the dependency paths from Cargo's artifact
+messages. Its stock witness checks every source span, observes the
+counter before resuming the first yield and requires an unscheduled
+job to finish on the first poll.
+
+The first request-driven adapter looked up a mode too early. Plain
+text with no style table is accepted by the original Rust. The
+standalone probe and initial generated control build reported
+
+```text
+assertion failed: self.collector.0.borrow_mut().descriptor(0, i.try_into().unwrap(), mode,
+        &mut row).unwrap()
+error[E0425]: cannot find value `a` in this scope
+error[E0425]: cannot find value `b` in this scope
+te_cell_ch 1 -6 injected 1
+first mismatch (case, seed, input) (0, 0, "") panicked at adapter/items.rs:547:72:
+called `Option::unwrap()` on a `None` value
+```
+
+The plain probe now reads only the item descriptor. The adapter
+fetches a style on a normal item request. Seven empty-table cases
+exercise the distinction. The control script matches the typed
+stock call specifically. A subsequent control reached a seeded
+fault before installing its panic handler. The handler now precedes
+every case and the expected comparison exit is still required.
+Only Rust inputs changed in these corrections. The generator,
+controls and linked stages were rerun separately. Their counts
+matched. All 344 commands in generated.json matched the final
+successful stages. One manual retry of ./overflow yes exited 101
+because the last build was for overflow-checks=no. Rebuilding for
+each setting as in check.sh passed 39 cases each.
+
 ## Repository checks
 
-The wrapper completed all seven budget categories, all 22 cap tests
+An earlier wrapper run completed all seven budget categories, all 22 cap tests
 and the issue format check, then reported
 
 ```text
@@ -124,22 +181,26 @@ Gate exceeded its 60-second budget.
 All four commands then passed individually. Reference validation
 checked 337 LLP documents and 2,371 references in 66,372 files with
 zero errors and zero unchecked references. A full retry of
-`npm run check` passed in 38.01 seconds.
+`npm run check` passed in 38.01 seconds. The current revision passed
+in 39.37 seconds with 22 cap tests, 337 LLP documents, 2,371 references
+and 66,391 files. It reported zero errors and zero unchecked references.
 
 ## Remaining requests
 
-1. Escaping owner slices are rejected. Rust still supplies borrowed
-   strings, typed Items and atomic references, public mutable vectors
-   and Cow allocation. The shared columns and item rows also reject
-   crossed source endpoints. K preserves these locally.
-2. Layout needs to expose stable handles for boxes, alignment,
-   ShapeParagraph lifetimes, the real release queue and typed
-   destruction. The executor still suspends the host future. A
-   generic typed payload probe fails on the pinned compiler.
-3. Native owner loans have an i32 maximum and the shared positions
-   are u32. The Rust usize domain, giant paragraphs and full panic
-   parity remain open. The generator does not close those gaps.
+* For the 787 physical lines of items.rs, K needs a checked loan over
+  a live typed prefix. Rust keeps one contiguous Item view, text and
+  publicly editable Flow vectors. The exact authored percentage is
+  opaque. Clone, debug presentation, projection and the last layout
+  hold still involve Rust.
+* For the 343 physical lines of whitespace.rs, K needs to hand off
+  initialized UTF-8 storage to Cow and ShapeParagraph with a matching
+  deallocator. Rust still constructs those objects and polls the host
+  future.
+* Native loans stop at i32::MAX and shared byte indices at u32.
+  Windowed normal collapse and wide source and style storage address
+  part of this gap. Giant item arenas, paragraph publication, allocation
+  failure and panic parity across all paths remain open. No actual
+  multi-gigabyte allocation was tested.
 
-See [the precise lead requests](NOTES.md) and the lane root
-BLOCKERS.md for diagnostics and reproducers. The next ownership step
-requires a typed loan, stable layout handles and wider positions.
+See the [lead requests](NOTES.md) and [compiler probes](BLOCKERS.md).
+The next step requires typed loans and a layout ownership interface.

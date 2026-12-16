@@ -28,8 +28,7 @@ impl Clone for Items {
 }
 
 impl Items {
-    pub(crate) fn descriptor(&self, i: usize, item: &Item, styles: &[TextStyle]) -> [u32;10] {
-        let mode = styles.get(item.style).map_or(u32::MAX, |s| s.white_space as u32);
+    pub(crate) fn descriptor(&self, i: usize, mode: u32) -> [u32;10] {
         let mut row = [0;10];
         assert!(self.collector.0.borrow_mut().descriptor(
             0, i.try_into().unwrap(), mode, &mut row,

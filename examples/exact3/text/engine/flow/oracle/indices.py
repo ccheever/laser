@@ -3,10 +3,6 @@ from pathlib import Path
 
 def stage(engine):
     adapter = Path(__file__).parent / "adapter"
-    ws = engine / "whitespace.rs"
-    s = ws.read_text()
-    before = s.index("    let mut owner =")
-    ws.write_text(s[:before]+(adapter / "clean.rs").read_text()+s[before:])
     items = engine / "items.rs"
     s = items.read_text()
     tests = s[s.index("#[cfg(test)]"):]

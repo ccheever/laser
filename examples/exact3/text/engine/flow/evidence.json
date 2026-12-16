@@ -44,8 +44,8 @@
         },
         "byte_queries": 9668,
         "owner": {
-          "approved": 334,
-          "residual": 203
+          "approved": 361,
+          "residual": 209
         },
         "store": {
           "approved": 328,
@@ -186,7 +186,7 @@
           "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
         }
       },
-      "sweep_inputs": "6c810781f87e2fd744ba25ca62692e02263c39bac79cb49c49e8fb88a8070a71",
+      "sweep_inputs": "88827d2b001ab34c282cd14e50b970c21e4958b32ff9dbc446cfae83df68d65a",
       "directed": {
         "receipt": "e4502438a01e3e2c9fae2108b422ca36bd9816372b650f827c3b01f33d3a81f6",
         "reused": [

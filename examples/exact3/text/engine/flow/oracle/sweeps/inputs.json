@@ -130,18 +130,19 @@
       "report": "84fd17e1f204e4e56efa0d3b62da3711968c5b6dbfe796444702fc0ecf50c5ea"
     },
     "owner": {
-      "joined": "cab876181d7e9bae142d037003a344b4694fdb7d756e8649bc6649905f94e91a",
-      "fast": false,
+      "joined": "4e0baf98642a752f0c3fb697b99ad0689a40c9a6b45c34cdd97c2e9de33fa0aa",
+      "fast": true,
       "inputs": {
-        "owner.lsrk": "ca4b16a40391a1ad009fae56d8cedc16a9d4f1e0a4a4fea7f419eba1b2c13009",
+        "owner.lsrk": "50e2e74de6e78493db6a2d4b362de0ed7f891a5a3d1118c0b3088a1970e20d26",
         "oracle/sweep.py": "aecbe47b3d9d5885da08988d0222c9003d0227561472f9273d8e38e077673fe0",
         "oracle/owner.rs": "40753cd89e7afafe5facb2de8c81cc3d49fac3b5a725331b06a7ad9f952e71a8",
-        "oracle/pages.rs": "30b758648b7ccde50d532e8da86a743908bb0d705e20ff6cbf1baa00662c7c02",
+        "oracle/pages.rs": "cdcb9c88db6dfc80dd71b83191273c0251e352e754589aeb1e48b9bb797f0e9f",
         "oracle/seal.lsrk": "5e3cc09acd201da6a082662e856f88bd0ecce82ac5345a8ec98ad806ff58a66b",
         "paragraph.bin": "a301e68724b81d365b0502afffc2afe0eba458e78a637cccae3ccb1ef6bbca45",
-        "views.bin": "3731894546b728853dd6f278f1acd900ec754d197e5026d6e65d8df333ccb85b"
+        "views.bin": "3731894546b728853dd6f278f1acd900ec754d197e5026d6e65d8df333ccb85b",
+        "oracle/sample.py": "8b11d66647ac7846bf0bae42afc0936bec7c676e0ceced7b2df61336ce9c9262"
       },
-      "report": "e5aa8ca5f1b977826c9b40ffcb94fb910472132a555e0d3a79aa054dbc8965b8"
+      "report": "dbb12512bd356c889e39ad556d4c5e9d7215b62eb6dff37de633a4b242861394"
     }
   }
 }

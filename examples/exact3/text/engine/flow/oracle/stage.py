@@ -4,11 +4,23 @@ from pathlib import Path
 adapter = Path(__file__).parent / "adapter"
 
 
+def whitespace():
+    # The lead's portable benchmark includes only the small-input adapter.
+    # The actual crate links both sessions and can lend larger inputs in parts.
+    small = (adapter / "whitespace.rs").read_text()
+    start = small.index("    let src = text.as_bytes();")
+    wide = (adapter / "windows.rs").read_text()
+    return small[:start] + """    if text.len() > i32::MAX as usize {
+        return collapse_windows(text, 64 * 1024);
+    }
+""" + small[start:] + "\n" + wide
+
+
 def stage(engine):
     ws = engine / "whitespace.rs"
     raw = ws.read_text()
     ws.write_text(raw[:raw.index("pub fn collapses(")]
-                  + (adapter / "whitespace.rs").read_text()
+                  + whitespace()
                   + raw[raw.index("pub fn phase_one("):raw.index("/// `phase_one`")]
                   + (adapter / "phase.rs").read_text()
                   + raw[raw.index("#[derive(Clone, Copy, Debug, PartialEq, Eq)]"):raw.index("pub fn phase_two(")]

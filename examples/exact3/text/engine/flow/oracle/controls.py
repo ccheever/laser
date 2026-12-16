@@ -77,7 +77,7 @@ fn selected(id: i32) -> bool {
 def controls(deps):
     names,types=control_binding()
     code=(q.oracle/"generated.rs").read_text()
-    code=code.replace("    let mut seed=", """    std::panic::set_hook(Box::new(|err| {
+    code=code.replace("    for text in [", """    std::panic::set_hook(Box::new(|err| {
         eprintln!("comparison refused: {err}");
         std::process::exit(86);
     }));
@@ -89,7 +89,7 @@ def controls(deps):
     let mut drained=0;
     while queue.drain(1)==1 { drained+=1; }
     assert_eq!(drained,10);
-    let mut seed=""")
+    for text in [""")
     code=code.replace("            if n%13==0", """            if n%11==0 { $v.push(EmptyInline {decorated:false},0..0,0); }
             if n%13==0""")
     code=code.replace("    let b=flow::phase_one(&b,&styles);", """    let mut work=work::Work::default();
@@ -100,10 +100,10 @@ def controls(deps):
     assert_eq!(stock::wraps(mode), flow::wraps(mode));
     assert_eq!(stock::phase_two(mode) as u32, flow::phase_two(mode) as u32);
     let mut a = original""")
-    code=code.replace("    let a=stock::phase_one", """    for (x,y) in a.items().iter().zip(b.items()) {
+    code=code.replace("    let a=stock::phase_one(&a,&styles);", """    for (x,y) in a.items().iter().zip(b.items()) {
         assert_eq!(x.kind.glyphless_interval(),y.kind.glyphless_interval());
     }
-    let a=stock::phase_one""")
+    let a=stock::phase_one(&a,&styles);""")
     code=code.replace("    assert_eq!(a.text,b.text);", """    let mut copied=items::Flow::default();
     for i in 0..b.cells.len() {
         copied.push_copied_cell(&b,i);

@@ -18,6 +18,9 @@ fn step(s: &mut u64) -> usize {
 
 fn case(s: &str, n: usize) {
     let a = stock::collapse_normal(s);
+    let split = flow::collapse_windows(s,4+n%23);
+    assert_eq!(a,split);
+    assert_eq!(matches!(a,Cow::Borrowed(_)),matches!(split,Cow::Borrowed(_)));
     let b = flow::collapse_normal(s);
     assert_eq!(a, b);
     assert_eq!(matches!(a,Cow::Borrowed(_)),matches!(b,Cow::Borrowed(_)));
@@ -80,6 +83,15 @@ fn main() {
     std::panic::set_hook(Box::new(|err| {
         INPUT.with(|input| eprintln!("first mismatch (case, seed, input) {:?} {err}",input.borrow()));
     }));
+    for text in ["", "x", " a", "a ", "a b", "🦀", "文🦀"] {
+        let a=stock::phase_one(&original::Items::plain(text),&[]);
+        let b=flow::phase_one(&items::Items::plain(text),&[]);
+        assert_eq!(a.text,b.text);
+        assert_eq!(a.cells.len(),b.cells.len());
+        for (i,(x,y)) in a.cells.iter().zip(&b.cells).enumerate() {
+            assert_eq!((x.byte(),x.ch(),a.source(i)),(y.byte(),y.ch(),b.source(i)));
+        }
+    }
     let extra=extra_inputs();
     let mut seed=0xf10a_77e1_0123_4567;
     let tokens=["","a","b"," ","  ","\t","\r","\n","\r\n","\u{b}","\u{c}","\u{85}","\u{ad}",
@@ -100,6 +112,10 @@ fn main() {
         raw.push(byte);
         if std::str::from_utf8(&raw).is_ok() { raw.push(0xff); }
         assert!(std::str::from_utf8(&raw).is_err());
+        let mut window=paragraph_k::host::Session::new(1).unwrap();
+        window.create(0).unwrap();
+        assert_eq!(window.window(0,&raw,raw.len() as u64,&mut [],&mut [0;2]).unwrap(),-1,
+                   "{n} {raw:?}");
         let mut dst=vec![0;raw.len()];
         assert_eq!(engine_k::te_collapse_normal(&raw,&mut dst).unwrap(),-1,"{n} {raw:?}");
         let mut at=0;

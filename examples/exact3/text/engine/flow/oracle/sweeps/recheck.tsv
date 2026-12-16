@@ -23,9 +23,6 @@ paragraph	258	or	and	16	refused
 paragraph	258	or	and	35	refused
 paragraph	258	>	>=	24	refused
 publish	7	not allocation.ok	false	4	refused
-owner	12	false	true	38	refused
-owner	12	not columns.push(entry)	false	6	refused
-owner	56	result<0	false	5	refused
 views	95	false	true	32	refused
 access	8	<	<=	6	refused
 access	9	<	<=	6	refused

@@ -17,14 +17,21 @@ in the reference.
   per-entry call controls run by the main check. See
   [generated.json](generated.json). Positive IDs skip a call, negative
   IDs replace its result. Both use a deliberately wrong answer.
+  The additional stock control changes one successful return, then
+  links a separate selector for each binding to mask the change with
+  the stock observation. See [the study](research.md) for the scope
+  of these controls.
 * `./check.sh join` also builds the lead's current full join and runs
   the combined adapters with both supplemental probes. See
   [joined.json](joined.json).
 * `./check.sh bench` prints matched Cow timings and peak requested
   memory, with raw values in [bench.json](bench.json).
-* After the main check, `./check.sh sweep` runs kmutate with seed 1
-  on the ten production files. File stems can follow the command to
-  select a subset. Inspect the per-file TSV in scratch. A reported
+* After the main check stages the units, `./check.sh sweep` runs
+  kmutate only on changed inputs. File stems select a subset.
+  The check verifies the pin, vendor files, joined source, vectors,
+  drivers and TSV against [the recorded hashes](oracle/sweeps/inputs.json).
+  The owner fast stage relinks each changed K library with one
+  precompiled driver. Use up to two jobs and 40 faults. A reported
   survivor requires review, including those in
   [mutation-survivors.tsv](mutation-survivors.tsv).
   `./check.sh recheck` replays the original surviving changes
@@ -32,25 +39,30 @@ in the reference.
 
 ## Scaffolding
 
-Line counts exclude the parent's shared harness, generated code and
-reports. The Rust adapter fragments have 487 lines. Other local oracle
-Rust totals 831 lines. The K fixtures have 774 lines. Python staging,
-comparison, controls and mutation drivers total 1,095 lines and the
-shell entry has 33. These are all excluded from ported line counts.
-The ten implementation modules total 1,243 K lines.
+The ten implementation modules total 1,478 K lines.
+Excluded from ported totals are 569 adapter lines, 1,212 other
+oracle Rust lines, 774 K fixture lines, 1,408 Python lines, 11 C
+selector lines, 35 shell lines and 21 reproducer lines. Counts
+exclude generated outputs, reports and the parent's shared harness.
 
 ## Owners and projection
 
 * The linked TeItemsOwner owns UTF-8, item ranges, the open stack,
-  atomic dimensions and UTF-16 pairs. Its map extends with each scalar.
+  atomic dimensions and UTF-16 pairs. A TeFlowDetail holds each box or
+  atomic alignment, including unchanged float bits. TeFlowWide is a
+  sorted exceptional table keyed by item index. It preserves native
+  source and style values beyond the shared u32 range. A checked
+  overflow exposes the same completed prefix as Rust. Its map extends
+  with each scalar.
   A normal capacity refusal leaves the item list and open stack intact.
   An internal allocation failure can invalidate the session. Drop
   unpublished work after a trap. The item payload is a row ID for a
   box or an atomic. Bidi supplies a virtual control batch whose
   source range is the insertion point. Every full page and the last
   tail have a K release record.
-  On deferred retirement the layout arena requests one Rust page at a
-  time. The K owner checks its ID and count, advances the FIFO and
+  On deferred retirement the layout arena drives the Rust iterator.
+  K names the page and count to consume from the single projection.
+  The K owner checks the acknowledgement, advances the FIFO and
   checks the final empty probe. The Rust iterator keeps the K session
   live until it drains or is cancelled.
 * TeFlowOwner requires the same immutable item on retry. Under a scheduled
@@ -69,9 +81,9 @@ The ten implementation modules total 1,243 K lines.
   tables. The first eight entries match the ingest metadata, followed
   by the start and limit of the UTF-8 loan.
 * The adapter keeps typed Rust projections for borrowed strings,
-  Items slices and the public Flow vectors. It mirrors new rows into
-  the contiguous view when already initialized. Layout owns live box
-  and alignment payloads, ShapeParagraph reference counts and the
+  Items slices and the public Flow vectors. The only item vector is
+  contiguous. Layout owns opaque authored percentages, ShapeParagraph
+  reference counts and the
   executor for the release queue. Rust constructs Cow and polls the host future.
   K holds the pending charge and supplies the text, hash, cell tags,
   source endpoints, sparse IDs, shape indices and optional table flags.
@@ -79,6 +91,11 @@ The ten implementation modules total 1,243 K lines.
   The portable readers search the current keys projected from Rust.
   A negative decoration skips a close. Zero means paint only.
   Source endpoints can come from different input runs.
+* TeFlowOwner.request selects the current item, the initial plain
+  probe and the finish transition, including retries. TeFlowOwner.window
+  can scan and replay normal whitespace across scalar-aligned windows
+  with u64 cursors. The adapter stages this path for inputs larger
+  than i32::MAX and exercises it directly on generated short loans.
 * The integrated fixture lookup for `tests/collapse_normal.rs` calls
   both original test functions with a recording hook. The typed oracle
   also compiles the private pinned items, whitespace and work modules
@@ -90,7 +107,7 @@ The ten implementation modules total 1,243 K lines.
 The table lists the K contracts. Coverage distinguishes standalone
 operations from those reached by the Rust adapter. The type declarations
 and tag order come from the engine schema and PLAN. A box payload refers
-to the caller's live layout data. Each item owns its two half-open ranges.
+to TeFlowDetail in the caller's item owner. Each item owns its two half-open ranges.
 The flow owns the collapsed cells and their new byte positions.
 
 | Rust | K | State |
@@ -139,4 +156,4 @@ The flow owns the collapsed cells and their new byte positions.
 | `phase_one` | `te_phase_one` | Flow owner |
 | `Trailing` | `TeTrailing` | Caller, no retained state |
 | `phase_two` | `te_phase_two` | Caller, no retained state |
-| `collapse_normal` | `te_collapse_normal` | Caller, no retained state |
+| `collapse_normal` | `te_collapse_normal`, `TeFlowOwner.window` | K cursor, Rust Cow |
