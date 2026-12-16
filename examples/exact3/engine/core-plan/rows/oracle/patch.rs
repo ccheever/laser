@@ -3,16 +3,18 @@ mod patch_api {include!("abi/patch.rs");}
 
 fn check_patch(r:&Rows,original:&runs::RunPatch,raw:&[(usize,usize,usize)],changes:&[(usize,Keyed)],
                facts:&[usize],want:&[usize],visits:u64,edits:&[usize],new:&[&str]){
-    let words=|v:&[usize]|v.iter().map(|&x|x as u32).collect::<Vec<_>>();
+    let words=|v:&[usize]|v.iter().map(|&x|x as u64).collect::<Vec<_>>();
     let n=raw.len()+changes.len();
     let mut sorted=vec![0;3*n];
     let mut added=vec![0;facts.len()];
     let mut gaps=vec![0;2*(n+1)];
     let mut flags=vec![0;n];
     let mut counts=[0;4];
-    let old_len=r.kept.len() as u32;
-    let length=new.len() as u32;
-    assert_eq!(native::cp_rows_structure_runs(old_len,length,&words(&packed(raw)),&words(facts),&mut sorted,
+    let old_len=r.kept.len() as u64;
+    let length=new.len() as u64;
+    let mut keyed_words=words(facts);
+    for x in keyed_words.iter_mut().skip(1).step_by(2){ if *x==u64::from(u32::MAX){*x=u64::MAX;} }
+    assert_eq!(native::cp_rows_structure_runs(old_len,length,&words(&packed(raw)),&keyed_words,&mut sorted,
         &mut vec![0;3*n],&mut added,&mut gaps,&mut flags,&mut counts).unwrap(),0);
     sorted.truncate(3*counts[0] as usize);
     flags.truncate(counts[0] as usize);
@@ -40,10 +42,10 @@ fn check_patch(r:&Rows,original:&runs::RunPatch,raw:&[(usize,usize,usize)],chang
     let mut text=Vec::new();
     for a in added.chunks_exact(2){
         text.extend_from_slice(changes[a[1] as usize].1.identity.as_bytes());
-        ends.extend([a[0],text.len() as u32]);
+        ends.extend([a[0],text.len() as u64]);
     }
     assert!(store.seal(0,length,&sorted,&ends,&text).unwrap());
-    assert_eq!(store.measure(0,0).unwrap(),length as u64+1);
+    assert_eq!(store.measure(0,0).unwrap(),length);
     let mut words=|field|vec![0;store.measure(0,field).unwrap() as usize];
     let mut output=words(1);
     let mut names=words(2);
@@ -54,7 +56,7 @@ fn check_patch(r:&Rows,original:&runs::RunPatch,raw:&[(usize,usize,usize)],chang
         assert_eq!(store.position(0,i).unwrap(),original.map_old(i as usize).map_or(0,|p|p as u64+1));
     }
     for id in new.iter().copied().chain(r.kept.iter().map(|k|k.identity.as_str())).chain(["missing"]){
-        let old=r.at.get(id).map_or(u32::MAX,|&i|i as u32);
+        let old=r.at.get(id).map_or(u64::MAX,|&i|i as u64);
         assert_eq!(store.lookup(0,id.as_bytes(),old).unwrap(),original.index_of(id,&r.at).map_or(0,|p|p as u64+1));
     }
     let indices:Vec<_>=names.iter().step_by(2).copied().collect();

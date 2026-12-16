@@ -21,13 +21,15 @@ target=Path(os.environ['CARGO_TARGET_DIR'])
 commands=[]
 print('Storage logs in',work,flush=True)
 
-def run(*args,cwd=work,negative=False,log=None):
+def run(*args,cwd=work,negative=False,log=None,suite=False):
     cmd=list(map(str,args))
     p=subprocess.run(cmd,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     name=log or 'log'+str(len(commands))
     (work/name).write_text(p.stdout)
-    short=' '.join(cmd).replace(str(work),'$work').replace(str(target),'$CARGO_TARGET_DIR').replace(str(rust),'$RUST_TREE').replace(str(root),'$group').replace(laser,'$LASER')
+    short=' '.join(cmd).replace(str(work),'$work').replace(str(target),'$CARGO_TARGET_DIR').replace(str(rust),'$RUST_TREE').replace(str(root),'$group').replace(str(root.parent),'$group/..').replace(laser,'$LASER')
     commands.append(dict(command=short,exit=p.returncode,log=name))
+    if suite and p.returncode==101 and 'test result: FAILED.' in p.stdout:
+        return p.stdout
     if (p.returncode!=0)!=negative:
         sys.exit(short+'\n'+p.stdout[-2200:])
     return p.stdout
@@ -63,7 +65,7 @@ impl Dirty {
     for row in run('./reference').splitlines():
         case,data=row.split(' ',1)
         results[case].append(data)
-    if mode=='check' or mode=='smoke':
+    if mode in ('check','smoke','integrate'):
         from prepare import order_module, poses_module
         (work/'poses.rs').write_text(poses_module(poses))
         (work/'order.rs').write_text(order_module(body))
@@ -154,31 +156,44 @@ def check():
     wasm=int(run('node',oracle/'wasm.js'))
     assert native==wasm
     if mode=='smoke': return
-    from mutations import edits
-    missed=[]
-    for label,before,after in edits:
-        assert src.count(before)==1,label
-        (work/'mutation.lsrk').write_text(tests.replace(before,after,1))
-        try:
-            log=run(laser,'test','mutation.lsrk',*OPTIONS,negative=True,log=label)
-        except SystemExit:
-            print('Survived',label,flush=True)
-            missed.append(label)
-            continue
-        check_report(log,'mutation.lsrk',mutation=True)
-    assert not missed,missed
+    if mode=='integrate':
+        from integration import integrate
+        result=integrate(run,work,rust,target)
+        (work/'integration.json').write_text(json.dumps(result,indent=2))
+        return
     def pin(filename,key):
         if key=='LASER_PIN' and os.environ.get('K_PIN'): return os.environ['K_PIN']
         if os.environ.get(key): return os.environ[key]
         if 'KPORT' in os.environ:
             return (Path(os.environ['KPORT'])/filename).read_text().strip()
         return os.environ[key]
+    compiler=pin('compiler-pin','LASER_PIN')
+    os.environ['STORAGE_PIN']=compiler
+    from seeds import validate, execute, edits
+    from audit_storage import audit
+    if mode=='seeds':
+        execute(work,compiler)
+        return
+    if mode=='sweep':
+        from sweep import sweep
+        sweep(work,Path('sources.order').read_text().split())
+        print(audit(work,compiler,True))
+        return
+    assert mode=='check',mode
+    seed_digest=validate(work,compiler)
+    swept=audit(work,compiler)
+    print('Mutation inputs verified',len(edits),swept,flush=True)
+    from provider import provider
+    shared=provider(run,work,data['compare'])
     version=run('rustc','--version',cwd=game).strip()
     assert version.startswith('rustc 1.100.1 ')
     evidence=dict(host=platform.platform(),commands=commands,rustc=version,
-        exact3=pin('exact3-pin','EXACT3_PIN'), compiler=pin('compiler-pin','LASER_PIN'),
+        exact3=pin('exact3-pin','EXACT3_PIN'), compiler=compiler,
         rungs={1:{k:verify[k] for k in ['total_fns','verified_fns','lean_total_sites','lean_approved_sites','lean_residuals']},
-               2:dict(inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=14240,generation_frames=512,scoped_owner_rounds=32,scoped_owner_operations=4032,mutations=len(edits),wasm=wasm,native=wasm,arms=3)})
+               2:dict(inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=14240,generation_frames=512,scoped_owner_rounds=32,scoped_owner_operations=4032,mutations=len(edits),seed_digest=seed_digest,sweep=swept,instance_comparisons=shared,wasm=wasm,native=native,arms=3)})
+    if not os.environ.get('RC_JOIN_CHECK'):
+        from integration import integrate
+        evidence['rungs'][3]=integrate(run,work,rust,target)
     print('Storage Lean',verify['lean_approved_sites'],'of',verify['lean_total_sites'],
           'residuals',len(verify['lean_residuals']))
     print(evidence['rungs'][2])

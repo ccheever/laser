@@ -1,0 +1,47 @@
+from "types.lsrk" import SesBody, SesJsonError
+from "body_view.lsrk" import ses_body_view, ses_body_member
+from "body_error.lsrk" import SesBodyError, ses_body_error_empty, ses_body_error_store, ses_body_error_display
+
+// Borrow a completed tape. Start each container at its first member and
+// follow sibling links so a wide array takes one pass. Never retain a view
+// across a new parse. The key and next link accompany the public row.
+@export_abi
+pub fn ses_checks_node(t: Slice[u64], data: Slice[u8], pos: u64, edit body: SesBody, edit fields: Slice[u64]) -> bool:
+	if fields.len<2: return false
+	var row=SesBody(tag: 0, first: 0, count: 0, scale: 0)
+	if not ses_body_view(t:, data:, pos:, edit row:): return false
+	let p=as_u32(pos)
+	if row.tag>=5 and row.count!=0:
+		if ses_body_member(t:, pos:, index: 0)!=row.first: return false
+	let key=t[p+1]
+	let start=as_u32(key>>32)
+	if start>data.len or as_u32(key)>data.len-start: return false
+	body=row
+	fields[0]=key
+	fields[1]=t[p+4]
+	return true
+
+// The low word is the length, including any expected-body prefix.
+// A short loan or a non-error status cannot publish a diagnostic.
+@export_abi
+pub fn ses_checks_error(code: i64, data: Slice[u8], edit bytes: Slice[u8], edit stored: SesBodyError) -> bool:
+	var err=ses_body_error_empty()
+	if not ses_body_error_store(edit dst: err, edit bytes:, first: 0, code:, data:): return false
+	stored=err
+	return true
+
+@export_abi
+pub fn ses_checks_display(tag: u32, bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if tag!=1 and tag!=2: return -2
+	let error=SesJsonError(tag:, message: 1)
+	let src=SesBodyError(error:, size: bytes.len)
+	return ses_body_error_display(src:, bytes:, edit dst:)
+
+// Request initialized storage from the host. Distinguish a full loan from
+// a large next capacity. Never send 2^32 elements to a u32 binding.
+@export_abi
+pub fn ses_checks_grow(current, limit: u32) -> u32:
+	if current>=limit: return 0
+	let next=as_u64(current)*2+64
+	if next>as_u64(limit): return limit
+	return as_u32(next)

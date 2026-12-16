@@ -1,0 +1,17 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "command": "laser build chunks.lsrk --release --lean --static-lib libchunks.a --emit-abi abi",
+    "approved": 1103,
+    "residual": 614,
+    "wasm32_bytes": 137723
+  },
+  "large": {
+    "equal": true,
+    "origin_bytes": 4294967296,
+    "output_bytes": 4294967477
+  }
+}

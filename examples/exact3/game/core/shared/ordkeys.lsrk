@@ -1,0 +1,74 @@
+from "blockbind_ops.lsrk" import GcPagesCell, GcPagesRead
+from "blockbind.lsrk" import GcBoundRow, GcBoundTable
+from "tickets.lsrk" import GcTicketIndex, gc_ticket_key
+from "tickets_ops.lsrk" import gc_pages_seek, gc_pages_key_compare
+
+// code 2 asks for precisely left.cmp(right), including the order of
+// the last-key shortcut. Return 1 less, 2 equal or 3 greater. Abort
+// on an unwound comparison without calling the commit operation.
+pub record GcOrdProbe:
+	root: u64
+	keys: u64
+	mode: u32
+	query: GcPagesCell
+	code: u32
+	left: GcPagesCell
+	right: GcPagesCell
+	reversed: bool
+	ticket: u64
+	slot: u32
+	visits: u32
+
+pub record GcLabelled:
+	id: u32
+	label: u32
+
+fn gc_ord_step(p, k: Slice[u64], t: GcTicketIndex, edit rows: Arena[GcBoundRow], edit path: Slice[u32], edit state: GcOrdProbe, answer: u32) -> u32:
+	state.code=3
+	if t.root!=state.root or t.keys.root!=state.keys: return 3
+	if state.mode>5 or state.query.tag!=t.tag or path.len<40: return 3
+	let r=gc_pages_seek(p:, h: t.root, edit path:, mode: state.mode, answer:)
+	state.visits+=r.visits
+	state.ticket=r.key
+	state.slot=r.slot
+	state.code=r.kind
+	if r.kind!=2: return r.kind
+	let stored=gc_ticket_key(k:, t:, edit rows:, id: r.key)
+	if stored.tag!=t.tag:
+		state.code=3
+		return 3
+	state.reversed=r.slot==1
+	state.left=stored
+	state.right=state.query
+	if state.reversed:
+		state.left=state.query
+		state.right=stored
+	return 2
+
+pub fn gc_ord_begin(p, k: Slice[u64], t: GcTicketIndex, edit rows: Arena[GcBoundRow], edit path: Slice[u32], query: GcPagesCell, mode: u32) -> GcOrdProbe:
+	var state=GcOrdProbe(root: t.root, keys: t.keys.root, mode:, query:, code: 0, left: query, right: query, reversed: false, ticket: 0, slot: 0, visits: 0)
+	let _=gc_ord_step(p:, k:, t:, edit rows:, edit path:, edit state:, answer: 0)
+	return state
+
+pub fn gc_ord_resume(p, k: Slice[u64], t: GcTicketIndex, edit rows: Arena[GcBoundRow], edit path: Slice[u32], edit state: GcOrdProbe, order: u32) -> u32:
+	if state.code!=2 or order==0 or order>3:
+		state.code=3
+		return 3
+	var answer=order
+	if state.reversed: answer=4-order
+	return gc_ord_step(p:, k:, t:, edit rows:, edit path:, edit state:, answer:)
+
+// The registered Labelled operation compares only id. The retained
+// row continues to own label, including across an equal insertion.
+pub fn gc_ord_labelled(state: GcOrdProbe, values: Slice[GcLabelled]) -> u32:
+	if state.code!=2 or state.left.tag!=4 or state.right.tag!=4: return 0
+	if state.left.word>=values.len or state.right.word>=values.len: return 0
+	let a=values[state.left.word].id
+	let b=values[state.right.word].id
+	if a<b: return 1
+	if a>b: return 3
+	return 2
+
+pub fn gc_ord_number(state: GcOrdProbe) -> u32:
+	if state.code!=2: return 0
+	return gc_pages_key_compare(stored: state.left, query: state.right)

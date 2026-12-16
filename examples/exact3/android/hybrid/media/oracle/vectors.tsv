@@ -1,31 +1,31 @@
 file	line	class	was	became	result	seconds	source
-media/vectors.lsrk	7	1	lo<hi	false	refused	2	while lo<hi:
-media/vectors.lsrk	11	1	key<id	false	refused	2	if key<id: lo=mid+1
-media/vectors.lsrk	11	1	<	<=	SURVIVED	2	if key<id: lo=mid+1
-media/vectors.lsrk	18	1	scheme and x[2]!=0	true	refused	2	if scheme and x[2]!=0: return x[1]
-media/vectors.lsrk	18	1	scheme and x[2]!=0	false	refused	2	if scheme and x[2]!=0: return x[1]
+media/vectors.lsrk	7	1	lo<hi	false	refused	3	while lo<hi:
+media/vectors.lsrk	11	1	key<id	false	refused	4	if key<id: lo=mid+1
+media/vectors.lsrk	11	1	<	<=	SURVIVED	3	if key<id: lo=mid+1
+media/vectors.lsrk	18	1	scheme and x[2]!=0	true	refused	4	if scheme and x[2]!=0: return x[1]
+media/vectors.lsrk	18	1	scheme and x[2]!=0	false	refused	3	if scheme and x[2]!=0: return x[1]
 media/vectors.lsrk	18	1	and	or	refused	2	if scheme and x[2]!=0: return x[1]
 media/vectors.lsrk	20	1	>=	>	refused	3	if i>=x[6]: break
-media/vectors.lsrk	22	1	scheme	true	refused	2	if scheme:
-media/vectors.lsrk	24	1	x[p+4]==2	false	refused	2	if x[p+4]==2: return 1
-media/vectors.lsrk	26	1	==	!=	refused	2	if x[p+2]==0: break
-media/vectors.lsrk	26	1	x[p+2]==0	true	refused	3	if x[p+2]==0: break
+media/vectors.lsrk	22	1	scheme	true	refused	3	if scheme:
+media/vectors.lsrk	24	1	x[p+4]==2	false	refused	3	if x[p+4]==2: return 1
+media/vectors.lsrk	26	1	==	!=	refused	3	if x[p+2]==0: break
+media/vectors.lsrk	26	1	x[p+2]==0	true	refused	4	if x[p+2]==0: break
 media/vectors.lsrk	26	1	x[p+2]==0	false	refused	2	if x[p+2]==0: break
 media/vectors.lsrk	37	1	<	<=	SURVIVED	2	while low<n:
-media/vectors.lsrk	39	1	mid>=n	false	SURVIVED	2	if mid>=n: break
-media/vectors.lsrk	44	1	<	<=	refused	0	for i in low..<end:
-media/vectors.lsrk	45	1	==	!=	refused	2	if a==mid or (b<end and x[work[at+b]+8]<x[work[at+a]+8]):
+media/vectors.lsrk	39	1	mid>=n	false	SURVIVED	4	if mid>=n: break
+media/vectors.lsrk	44	1	<	<=	refused	1	for i in low..<end:
+media/vectors.lsrk	45	1	==	!=	refused	3	if a==mid or (b<end and x[work[at+b]+8]<x[work[at+a]+8]):
 media/vectors.lsrk	45	1	a==mid or (b<end and x[work[at+b]+8]<x[work[at+a]+8])	true	refused	2	if a==mid or (b<end and x[work[at+b]+8]<x[work[at+a]+8]):
-media/vectors.lsrk	68	1	j==n or work[n+j]==root+1	true	refused	2	if j==n or work[n+j]==root+1: continue
+media/vectors.lsrk	68	1	j==n or work[n+j]==root+1	true	refused	3	if j==n or work[n+j]==root+1: continue
 media/vectors.lsrk	71	1	x[p+7]!=0 and x[p+8]>=site	false	refused	2	if x[p+7]!=0 and x[p+8]>=site:
+media/vectors.lsrk	76	1	or	and	refused	4	if offset>x[11] or size>x[11]-offset or size>x[11]+1-top: return SC_NONE
 media/vectors.lsrk	76	1	or	and	refused	3	if offset>x[11] or size>x[11]-offset or size>x[11]+1-top: return SC_NONE
-media/vectors.lsrk	76	1	or	and	refused	2	if offset>x[11] or size>x[11]-offset or size>x[11]+1-top: return SC_NONE
 media/vectors.lsrk	76	1	>	>=	refused	2	if offset>x[11] or size>x[11]-offset or size>x[11]+1-top: return SC_NONE
-media/vectors.lsrk	88	1	<	<=	refused	2	if i+1<count and x[p+8]==x[work[at+i+1]+8]: continue
-media/vectors.lsrk	88	1	==	!=	refused	2	if i+1<count and x[p+8]==x[work[at+i+1]+8]: continue
-media/vectors.lsrk	106	1	true	false	refused	3	let dark=ah_svg_ancestor(x:,start:root,scheme:true)
-media/vectors.lsrk	111	1	==	!=	refused	2	if count==SC_NONE: return SC_NONE
-media/vectors.lsrk	111	1	count==SC_NONE	false	refused	2	if count==SC_NONE: return SC_NONE
-media/vectors.lsrk	113	1	<	<=	refused	2	if dst.len-pos<17: return SC_SHORT
-media/vectors.lsrk	113	1	dst.len-pos<17	false	refused	2	if dst.len-pos<17: return SC_SHORT
-media/vectors.lsrk	117	1	x[first+11]!=0	false	refused	2	if x[first+11]!=0: flags+=2
+media/vectors.lsrk	88	1	<	<=	refused	3	if i+1<count and x[p+8]==x[work[at+i+1]+8]: continue
+media/vectors.lsrk	88	1	==	!=	refused	4	if i+1<count and x[p+8]==x[work[at+i+1]+8]: continue
+media/vectors.lsrk	106	1	true	false	refused	2	let dark=ah_svg_ancestor(x:,start:root,scheme:true)
+media/vectors.lsrk	111	1	==	!=	refused	3	if count==SC_NONE: return SC_NONE
+media/vectors.lsrk	111	1	count==SC_NONE	false	refused	3	if count==SC_NONE: return SC_NONE
+media/vectors.lsrk	113	1	<	<=	refused	3	if dst.len-pos<17: return SC_SHORT
+media/vectors.lsrk	113	1	dst.len-pos<17	false	refused	3	if dst.len-pos<17: return SC_SHORT
+media/vectors.lsrk	117	1	x[first+11]!=0	false	refused	3	if x[first+11]!=0: flags+=2

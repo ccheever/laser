@@ -1,0 +1,44 @@
+// Generated mirrors are only backing memory. K maintains the live prefix.
+pub record PsCoords:
+	x: f32
+	y: f32
+	z: f32
+
+pub record PsRange:
+	lo: PsCoords
+	hi: PsCoords
+
+pub record PsTravel:
+	id: u32
+	area: PsRange
+
+pub record PsInvalid:
+	low: u64
+	high: u64
+	owner: u64
+	code: u64
+
+pub record PsPatchObservation:
+	x: u64
+	y: u64
+	slot: u64
+	present: u32
+
+pub record PsReverse:
+	id: u32
+	x: u64
+	y: u64
+	ordinal: u32
+
+pub record PsPolygon:
+	key: u32
+	second: u32
+	left: u32
+	right: u32
+	low: u32
+	high: u32
+	surface: u32
+
+pub record PsDirection:
+	primary: u32
+	second: u32

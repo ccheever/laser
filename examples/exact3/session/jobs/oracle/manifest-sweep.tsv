@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+manifest.lsrk	18	1	false	true	refused	3	var pending=false
+manifest.lsrk	20	2	+	-	refused	2	var remaining=as_u64(src.len)+1
+manifest.lsrk	21	1	remaining!=0	false	refused	5	while remaining!=0:
+manifest.lsrk	21	1	!=	==	refused	2	while remaining!=0:
+manifest.lsrk	24	1	event>=16	true	refused	3	if event>=16: return 4294967295
+manifest.lsrk	24	1	event>=16	false	SURVIVED	13	if event>=16: return 4294967295
+manifest.lsrk	24	1	>=	>	SURVIVED	13	if event>=16: return 4294967295
+manifest.lsrk	25	1	event==0	true	refused	7	if event==0: return named
+manifest.lsrk	25	1	event==0	false	refused	4	if event==0: return named
+manifest.lsrk	25	1	==	!=	refused	3	if event==0: return named
+manifest.lsrk	26	1	pending	false	refused	5	if pending:
+manifest.lsrk	26	1	pending	true	refused	3	if pending:
+manifest.lsrk	27	1	false	true	refused	5	pending=false
+manifest.lsrk	29	1	==	!=	refused	6	if event==6: named=state[3]
+manifest.lsrk	29	1	event==6	false	refused	6	if event==6: named=state[3]
+manifest.lsrk	29	1	event==6	true	refused	4	if event==6: named=state[3]
+manifest.lsrk	30	1	==	!=	refused	3	if event==5 and state[1]==1:
+manifest.lsrk	30	1	event==5 and state[1]==1	true	refused	6	if event==5 and state[1]==1:
+manifest.lsrk	30	1	==	!=	refused	3	if event==5 and state[1]==1:
+manifest.lsrk	30	1	and	or	refused	3	if event==5 and state[1]==1:
+manifest.lsrk	30	1	event==5 and state[1]==1	false	refused	3	if event==5 and state[1]==1:
+manifest.lsrk	32	1	and	or	refused	3	pending=n==5 and key.as_slice().eq_at(0,b"forma")
+manifest.lsrk	32	1	==	!=	refused	3	pending=n==5 and key.as_slice().eq_at(0,b"forma")
+manifest.lsrk	41	1	true	false	refused	5	let choice=cli_design_path(parent: true,named:,app: true,exists:,beside: 0)
+manifest.lsrk	41	1	true	false	refused	3	let choice=cli_design_path(parent: true,named:,app: true,exists:,beside: 0)
+manifest.lsrk	42	1	choice==4294967295	true	refused	4	if choice==4294967295: return -1
+manifest.lsrk	42	1	==	!=	refused	4	if choice==4294967295: return -1
+manifest.lsrk	42	1	choice==4294967295	false	refused	3	if choice==4294967295: return -1
+manifest.lsrk	42	2	-	+	refused	0	if choice==4294967295: return -1
+manifest.lsrk	43	1	choice==0	false	refused	3	if choice==0:
+manifest.lsrk	43	1	==	!=	refused	4	if choice==0:
+manifest.lsrk	43	1	choice==0	true	refused	2	if choice==0:
+manifest.lsrk	45	1	dst.len<sibling.len	false	refused	4	if dst.len<sibling.len: return -2
+manifest.lsrk	45	1	<	<=	refused	4	if dst.len<sibling.len: return -2
+manifest.lsrk	45	1	dst.len<sibling.len	true	refused	5	if dst.len<sibling.len: return -2
+manifest.lsrk	45	2	-	+	refused	0	if dst.len<sibling.len: return -2
+manifest.lsrk	46	1	<	<=	refused	0	for i in 0..<sibling.len: dst[i]=sibling[i]
+manifest.lsrk	50	1	n<0	true	refused	4	if n<0: return -2
+manifest.lsrk	50	1	<	<=	refused	5	if n<0: return -2
+manifest.lsrk	50	1	n<0	false	refused	5	if n<0: return -2

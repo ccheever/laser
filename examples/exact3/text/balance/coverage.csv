@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-text/balance/src/lib.rs,260,src,complete,3,layout.lsrk search.lsrk,K owns search and publication. Callback path integrated with layout-block. balance_poll and balance_select are rung 2 only. The adapter uses balance_step for callbacks. Active storage limited to u32 slices. Wide skipped searches use u64.
+text/balance/src/lib.rs,260,src,complete,3,layout.lsrk search.lsrk,K owns search and publication. Callback path integrated with layout-block. balance_poll and balance_select are rung 2 only. The adapter uses balance_step for callbacks. Rust lends and grows the backing buffers and copies wide ends to usize. Active storage limited to u32 slices. Wide skipped searches use u64.

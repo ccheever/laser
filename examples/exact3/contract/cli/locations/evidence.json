@@ -8,16 +8,16 @@
       {
         "command": "$LASER build loc.lsrk --release --lean --static-lib libloc.a --emit-abi abi",
         "exit": 0,
-        "approved": 2431,
-        "total": 4223,
-        "residual": 1792
+        "approved": 2472,
+        "total": 4357,
+        "residual": 1885
       },
       {
         "command": "$LASER build loc.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_plan_digest --wasm-export laser_cli_public_path --wasm-export laser_cli_contract_revision_label --wasm-export laser_cli_contract_revision --wasm-export laser_cli_source_map_read_development_table -o loc.wasm",
         "exit": 0,
-        "approved": 2431,
-        "total": 4223,
-        "residual": 1792
+        "approved": 2472,
+        "total": 4357,
+        "residual": 1885
       }
     ],
     "2": [
@@ -58,6 +58,22 @@
         "exit": 0
       },
       {
+        "command": "$WORK/generated scale",
+        "exit": 0
+      },
+      {
+        "command": "rustc @$WORK/cost_limits.args",
+        "exit": 0
+      },
+      {
+        "command": "rustc @$WORK/forma.args",
+        "exit": 0
+      },
+      {
+        "command": "$WORK/forma",
+        "exit": 0
+      },
+      {
         "command": "node $HERE/oracle/wasm.js $HERE/oracle/vectors.tsv",
         "exit": 0,
         "vectors": 119
@@ -68,7 +84,7 @@
         "path": "cases.lsrk",
         "status": "complete",
         "test_report_version": 2,
-        "passed": 161,
+        "passed": 169,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -78,378 +94,8 @@
         "fuel_exhausted": 0
       },
       {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 144,
-        "failed": 17,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "b>>4",
-        "replacement": "b>>5"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 158,
-        "failed": 3,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "b\"contract:\"",
-        "replacement": "b\"contracT:\""
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 160,
-        "failed": 1,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "if cmp==0: return -2",
-        "replacement": "if cmp==0: return -1"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 160,
-        "failed": 1,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "keys[mid]=start",
-        "replacement": "keys[mid]=ix"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 160,
-        "failed": 1,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "pos>=stop",
-        "replacement": "pos>stop"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 160,
-        "failed": 1,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "text[p]==32",
-        "replacement": "text[p]==9"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 159,
-        "failed": 2,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "if tag==1: kind=4",
-        "replacement": "if tag==1: kind=3"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 159,
-        "failed": 2,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "if tokens[t]==app:",
-        "replacement": "if tokens[t]!=app:"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 159,
-        "failed": 2,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "if seen.at(i)==code: return true",
-        "replacement": "if seen.at(i)==code: return false"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 159,
-        "failed": 2,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "if parent>=i: return -2",
-        "replacement": "if parent>i: return -2"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 160,
-        "failed": 1,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "if span==CLI_LOC_NONE or dst.len<2: return false",
-        "replacement": "if dst.len<2: return false"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 159,
-        "failed": 2,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "if not base_whitespace(as_u32(ch)): return 0",
-        "replacement": "if base_whitespace(as_u32(ch)): return 0"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 159,
-        "failed": 2,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "if section==1: return",
-        "replacement": "if section==0: return"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 160,
-        "failed": 1,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "dst[0]=node\n",
-        "replacement": "dst[0]=CLI_LOC_NONE\n"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 160,
-        "failed": 1,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "dst[rows.len+i]=omitted[i]",
-        "replacement": "dst[rows.len+i]=0"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 159,
-        "failed": 2,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "records[pos+14]=declarations[2*d+1]",
-        "replacement": "records[pos+14]=0"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 159,
-        "failed": 2,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "let legacy=rows.len!=0 or tokens.len!=0 or omitted.len!=0",
-        "replacement": "let legacy=false"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 160,
-        "failed": 1,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "if id>=first: rewritten[i]=id-first",
-        "replacement": "if id>=first: rewritten[i]=CLI_LOC_NONE"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 160,
-        "failed": 1,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "dst[3]=as_u32(row.replay)",
-        "replacement": "dst[3]=0"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 160,
-        "failed": 1,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "phase: i,id: i,message: i",
-        "replacement": "phase: i,id: 0,message: i"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 160,
-        "failed": 1,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "dst[i]=n+i",
-        "replacement": "dst[i]=n"
-      },
-      {
-        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
-        "exit": 1,
-        "path": "cases.lsrk",
-        "status": "complete",
-        "test_report_version": 2,
-        "passed": 160,
-        "failed": 1,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ],
-        "fuel_exhausted": 0,
-        "original": "var keep=omissions and i==app",
-        "replacement": "var keep=false"
+        "command": "$WORK/forma bench",
+        "exit": 0
       }
     ],
     "3": [
@@ -479,49 +125,49 @@
           "fatal runtime error: stack overflow, aborting"
         ],
         "failure_output": [
-          "---- compile_cost stdout ----\nseed=false apps/web-fixture/article.contract: instructions=[43134981, 42536973, 42715972, 42080584, 42099550], wall_us=[5613, 5503, 6725, 4889, 4524], ceiling=52692809\nseed=false apps/notes/app.contract: instructions=[35595006, 35930226, 37015328, 34923374, 35467138], wall_us=[5821, 5691, 8403, 4514, 6868], ceiling=33762858\nseed=false apps/caltrain/app.contract: instructions=[447966570, 455541976, 447969163, 446720238, 447788401], wall_us=[48526, 66906, 45536, 81996, 64089], ceiling=823761669\nseed=false apps/duo-lab/app.contract: instructions=[687831547, 687375641, 689059163, 689581909, 689861975], wall_us=[64356, 140576, 126042, 99587, 177454], ceiling=1117463847\n\nthread 'compile_cost' (1029840740) panicked at contract/cli/tests/compile_cost.rs:87:23:\ncalled `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 34923374 instructions exceed 33762858; reduce compile work\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n",
-          "---- llp1248_wave1_bit_identical_plans_across_flagship_apps stdout ----\n  OK apps/hello/app.contract: bit-identical Plan (257 B)\n  OK apps/notes/app.contract: bit-identical Plan (6271 B)\n\nthread 'llp1248_wave1_bit_identical_plans_across_flagship_apps' (1030121131) panicked at contract/cli/tests/llp1248_wave1.rs:29:37:\nformat_slate failed on $TREE/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline`, `color-profile`, `theme`, `fn`, `source`, `use`, `component`, or `members`, found `module`\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n",
-          "---- plain_plans_keep_their_wire_image stdout ----\n\nthread 'plain_plans_keep_their_wire_image' (1030127289) panicked at contract/cli/tests/pages.rs:317:5:\nassertion `left == right` failed\n  left: \"5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a\"\n right: \"394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n",
-          "---- a_ported_entry_that_keeps_no_omissions_is_refused stdout ----\n\nthread 'a_ported_entry_that_keeps_no_omissions_is_refused' (1030137034) panicked at contract/cli/tests/ported.rs:159:5:\n[\n    \"$TREE/contract/cli/../../apps/forma-starter/app.contract: the omission records differ\",\n    \"$TREE/contract/cli/../../apps/frame/app.contract: the plan bytes differ\",\n]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
-          "---- every_app_compiles_to_the_same_plan_through_the_ported_entry stdout ----\n\nthread 'every_app_compiles_to_the_same_plan_through_the_ported_entry' (1030143020) panicked at contract/cli/tests/ported.rs:125:76:\ncalled `Result::unwrap()` on an `Err` value: [\"$TREE/contract/cli/../../apps/frame/app.contract: the plan bytes differ\"]\n\n",
-          "---- llp1223_001::llp1223_first_class_typed_ast stdout ----\n\nthread 'llp1223_001::llp1223_first_class_typed_ast' (1030179912) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:\nrunner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
-          "---- llp1223_001::llp1223_zero_silent_drop_styles_and_media stdout ----\n\nthread 'llp1223_001::llp1223_zero_silent_drop_styles_and_media' (1030179935) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:\nrunner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\n",
-          "---- llp1223_003::llp1223_real_app_vnext_dogfooding stdout ----\n\nthread 'llp1223_003::llp1223_real_app_vnext_dogfooding' (1030179956) panicked at contract/cli/tests/vnext/llp1223_003.rs:765:9:\nassertion `left == right` failed: apps/shop/app.contract drifted from `contract fmt --canonical`\n  left: \"use normalize as normalizeItemCode from \\\"local/item-code\\\"\\nuse item-entry from \\\"local/item-entry\\\"\\nuse { Icon, BackIcon, ProductCard, MiniCard, Skeleton, ErrorState, Spinner } from \\\"./parts.contract\\\"\\nuse ProductScreen from \\\"./product.contract\\\"\\nuse {\\n  Card,\\n  CardRow,\\n  ResultRow,\\n  OptionValue,\\n  ProductOption,\\n  Variant,\\n  ProductDetail,\\n  Collection,\\n  Home,\\n  CollectionPage,\\n  SearchPage,\\n  Products,\\n  Line,\\n  Cart,\\n  CartReply,\\n  SortChip,\\n  NoVariables,\\n  Money,\\n  APIImage,\\n  MoneyRange,\\n  APICard,\\n  APICollection,\\n  Collections,\\n  Cards,\\n  HomeData,\\n  PageInfo,\\n  ProductPage,\\n  APICollectionPage,\\n  CollectionData,\\n  APISearch,\\n  SearchData,\\n  APIOptionValue,\\n  APIOption,\\n  APIVariant,\\n  Images,\\n  Variants,\\n  APIProduct,\\n  ProductData,\\n  CollectionVariables,\\n  SearchVariables,\\n  ProductVariables,\\n  AddLine,\\n  UpdateLine,\\n  CreateVariables,\\n  AddVariables,\\n  UpdateVariables,\\n  CartCost,\\n  LineCost,\\n  LineProduct,\\n  Merchandise,\\n  APILine,\\n  Lines,\\n  APICart,\\n  UserError,\\n  CartData,\\n} from \\\"./shapes.contract\\\"\\nuse {\\n  money,\\n  greater,\\n  sized,\\n  imageURL,\\n  card,\\n  cards,\\n  homeView,\\n  collectionRowCount,\\n  collectionView,\\n  collectionCursor,\\n  collectionHasNext,\\n  collectionCards,\\n  searchView,\\n  variant,\\n  initialVariant,\\n  productView,\\n  emptyCart,\\n  cartView,\\n} from \\\"./helpers.contract\\\"\\nuse {\\n  homeDocument,\\n  collectionProductsDocument,\\n  searchDocument,\\n  productDocument,\\n  cartCreateDocument,\\n  cartLinesAddDocument,\\n  cartLinesUpdateDocument,\\n} from \\\"./operations.contract\\\"\\n\\nroutes nav:\\n  tab home \\\"/\\\" HomeRoute:\\n    collection \\\"/collection/:handle\\\" CollectionRoute\\n    product \\\"/product/:handle\\\" ProductRoute\\n  tab search \\\"/search\\\" SearchRoute\\n  tab cart \\\"/cart\\\" CartRoute\\n  redirect \\\"/collections/:handle\\\" -> collection\\n  redirect \\\"/products/:handle\\\" -> product\\n\\napi shopApi:\\n  url \\\"https://shop.example/api\\\"\\n  method \\\"POST\\\"\\n  header \\\"Content-Type\\\" \\\"application/json\\\"\\n  body json\\n\\n  source home(operationName: string, query: string, variables: NoVariables) -> HomeData:\\n    pointer \\\"/data\\\"\\n  source collection(operationName: string, query: string, variables: CollectionVariables) -> CollectionData:\\n    pointer \\\"/data\\\"\\n  source search(operationName: string, query: string, variables: SearchVariables) -> SearchData:\\n    pointer \\\"/data\\\"\\n  source product(operationName: string, query: string, variables: ProductVariables) -> ProductData:\\n    pointer \\\"/data\\\"\\n  source createCart(operationName: string, query: string, variables: CreateVariables) -> CartData:\\n    pointer \\\"/data/cartCreate\\\"\\n  source addLines",
-          "---- style_chrome_a11y_api_query stdout ----\n\nthread 'style_chrome_a11y_api_query' (1030180080) panicked at contract/cli/tests/vnext/main.rs:38:6:\nrunner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"\n\n",
-          "---- styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name stdout ----\n\nthread 'styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name' (1030194157) panicked at contract/cli/tests/it/styles.rs:334:6:\ncalled `Result::unwrap()` on an `Err` value: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.background_image\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
-          "---- styles_rows::a_class_choice_is_the_class_it_chooses stdout ----\n\nthread 'styles_rows::a_class_choice_is_the_class_it_chooses' (1030195835) panicked at contract/cli/tests/it/styles_rows.rs:675:10:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"style-binding.computed\\\": 2}\"\n",
-          "---- styles_rows::explicit_clear_intent_differs_from_a_missing_class_row stdout ----\n\nthread 'styles_rows::explicit_clear_intent_differs_from_a_missing_class_row' (1030198722) panicked at contract/cli/tests/it/styles_rows.rs:190:17:\nassertion `left == right` failed: static inherit, \n  left: (false, false, Role(1))\n right: (false, true, Role(1))\n",
-          "---- styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount stdout ----\n\nthread 'styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount' (1030198876) panicked at contract/cli/tests/it/styles_rows.rs:830:9:\nassertion `left == right` failed\n  left: (0.0, 0.0)\n right: (124.0, 3.0)\n",
-          "---- styles_rows::non_web_hosts_accept_and_ignore_containment_properties stdout ----\n\nthread 'styles_rows::non_web_hosts_accept_and_ignore_containment_properties' (1030198937) panicked at contract/cli/tests/it/styles_rows.rs:1248:10:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"surface.non-gui\\\": 1}\"\n",
-          "---- styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again stdout ----\n\nthread 'styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again' (1030199039) panicked at contract/cli/tests/it/styles_rows.rs:242:5:\nassertion `left == right` failed\n  left: (200.0, 0.0)\n right: (0.0, 100.0)\n",
-          "---- tables::a_rows_cells_may_come_from_a_for stdout ----\n\nthread 'tables::a_rows_cells_may_come_from_a_for' (1030210875) panicked at contract/cli/tests/it/tables.rs:286:5:\nassertion `left == right` failed: three 42 px columns\n  left: [0.0, 0.0, 0.0]\n right: [2.0, 46.0, 90.0]\n",
-          "---- theme::a_refused_boot_keeps_the_threads_overrides stdout ----\n\nthread 'theme::a_refused_boot_keeps_the_threads_overrides' (1030211773) panicked at contract/cli/tests/it/theme.rs:428:5:\nassertion `left == right` failed\n  left: Color(255)\n right: Color(16843263)\n",
-          "---- theme::a_plan_without_overrides_leaves_another_sessions_its_own stdout ----\n\nthread 'theme::a_plan_without_overrides_leaves_another_sessions_its_own' (1030211749) panicked at contract/cli/tests/it/theme.rs:398:9:\nassertion `left == right` failed\n  left: None\n right: Some(Fixed(Color(16843263)))\n",
-          "---- theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles stdout ----\n\nthread 'theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles' (1030211808) panicked at contract/cli/tests/it/theme.rs:508:5:\nassertion `left == right` failed\n  left: None\n right: Some(Fixed(Color(16843263)))\n",
-          "---- theme::a_reload_with_other_overrides_re_presents stdout ----\n\nthread 'theme::a_reload_with_other_overrides_re_presents' (1030211823) panicked at contract/cli/tests/it/theme.rs:469:5:\nassertion `left != right` failed\n  left: 0\n right: 0\n",
-          "---- theme::a_role_replaced_by_a_tint_role_paints_the_tint stdout ----\n\nthread 'theme::a_role_replaced_by_a_tint_role_paints_the_tint' (1030211834) panicked at contract/cli/tests/it/theme.rs:439:5:\nassertion `left == right` failed\n  left: Color(255)\n right: Color(4278190335)\n",
-          "---- theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it stdout ----\n\nthread 'theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it' (1030211845) panicked at contract/cli/tests/it/theme.rs:209:5:\nassertion `left == right` failed\n  left: Color(255)\n right: Color(305420031)\n",
-          "---- theme::an_unbound_resolve_beside_another_session_asserts stdout ----\n\nthread 'theme::an_unbound_resolve_beside_another_session_asserts' (1030211846) panicked at contract/cli/tests/it/theme.rs:552:5:\nassertion failed: exact_kernel_style::style::roles::overridden(canvas_text).is_some()\nnote: panic did not contain expected string\n      panic message: \"assertion failed: exact_kernel_style::style::roles::overridden(canvas_text).is_some()\"\n expected substring: \"no session bound while several live on this thread\"",
-          "---- theme::two_plans_each_read_their_own_names stdout ----\n\nthread 'theme::two_plans_each_read_their_own_names' (1030211954) panicked at contract/cli/tests/it/theme.rs:269:9:\nassertion `left == right` failed\n  left: Color(255)\n right: Color(16843263)\n",
-          "---- theme::white_on_an_accent_fill_is_not_one_scheme stdout ----\n\nthread 'theme::white_on_an_accent_fill_is_not_one_scheme' (1030211964) panicked at contract/cli/tests/it/theme.rs:329:5:\nassertion `left == right` failed: the bubble's own fill\n  left: 1\n right: 0\n",
-          "---- timelines::a_row_outside_its_grammar_is_refused_by_name stdout ----\n\nthread 'timelines::a_row_outside_its_grammar_is_refused_by_name' (1030212082) panicked at contract/cli/tests/it/timelines.rs:203:10:\ncalled `Result::unwrap_err()` on an `Ok` value: Plan { kernel_schema_digest: 6041662791703958465, compiler_identity: 17448073093385030936, app_id: \"\", router: None, locale: None, format: None, snapshot_entry: \"\", surface: \"gui\", snapshot_refresh: None, strings: [\"flex\", \"column\", \"0% 0%\"], code: [4, 40, 2, 0, 0, 0, 0, 40, 2, 1, 0, 0, 0, 40, 2, 2, 0, 0, 0, 40], data: [], types: [], fields: [], faces: [], families: [], stacks: [StacksRow { members: StackMembersRange { start: 0, len: 1 } }, StacksRow { members: StackMembersRange { start: 1, len: 1 } }, StacksRow { members: StackMembersRange { start: 2, len: 1 } }, StacksRow { members: StackMembersRange { start: 3, len: 1 } }, StacksRow { members: StackMembersRange { start: 4, len: 1 } }, StacksRow { members: StackMembersRange { start: 5, len: 1 } }, StacksRow { members: StackMembersRange { start: 6, len: 1 } }, StacksRow { members: StackMembersRange { start: 7, len: 1 } }], stack_members: [StackMembersRow { kind: SystemUi, family: None }, StackMembersRow { kind: UiSansSerif, family: None }, StackMembersRow { kind: SansSerif, family: None }, StackMembersRow { kind: UiSerif, family: None }, StackMembersRow { kind: Serif, family: None }, StackMembersRow { kind: UiMonospace, family: None }, StackMembersRow { kind: Monospace, family: None }, StackMembersRow { kind: UiRounded, family: None }], slots: [], derives: [], resources: [], mutations: [], mutation_refreshes: [], args: [], sources: [], modules: [], fetch_parts: [], fetches: [], module_events: [], tools: [], source_params: [], actions: [], params: [], writes: [], timers: [], sequences: [], regions: [], arms: [], surface_args: [], surfaces: [], nodes: [NodesRow { node_type: 0, parent: None, arm: None, order: 0, bindings: BindingsRange { start: 0, len: 2 }, handlers: HandlersRange { start: 0, len: 0 }, surface: None }, NodesRow { node_type: 0, parent: Some(NodesId(0)), arm: None, order: 0, bindings: BindingsRange { start: 2, len: 1 }, handlers: HandlersRange { start: 0, len: 0 }, surface: None }], activity_slots: [], bindings: [BindingsRow { kind: Style, id: 31, expr: Code { offset: 2, len: 6 }, written: false }, BindingsRow { kind: Style, id: 14, expr: Code { offset: 8, len: 6 }, written: false }, BindingsRow { kind: Style, id: 149, expr: Code { offset: 14, len: 6 }, written: true }], looks: [], handlers: [], routes: [], keyframes: [], sounds: [], profiles: [], theme: [], theme_slices: [], axes: [], icons: [], hatches: [], views: [], texts: [], locales: [], query_params: [], list_maxima: [], component_defs: [], component_uses: [], route_params: [], redirects: [], route_guards: [], route_splits: [], route_windows: [], component_def_frames: [], component_use_actions: [], component_use_frames: [], component_slots: [], route_inspectors: [], resource_p",
-          "---- top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert stdout ----\n\nthread 'top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert' (1030212176) panicked at contract/cli/tests/it/top_layer_inheritance.rs:40:6:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"stdlib.elementFromPoint\\\": 1}\"\n",
-          "---- top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events stdout ----\n\nthread 'top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events' (1030212177) panicked at contract/cli/tests/it/top_layer_inheritance.rs:40:6:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"layout.positioned-viewport-geometry\\\": 1, \\\"stdlib.elementFromPoint\\\": 1}\"\n",
-          "---- transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values stdout ----\n\nthread 'transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values' (1030212322) panicked at contract/cli/tests/it/transform_binding.rs:630:9:\nimplement missing format-7 constructs: {\"style-binding.computed\": 1}\n",
-          "---- typography::text_box_trims_a_paragraph_to_its_edges stdout ----\n\nthread 'typography::text_box_trims_a_paragraph_to_its_edges' (1030214010) panicked at contract/cli/tests/it/typography.rs:275:5:\nFrame { x: 0.0, y: 19.0, width: 18.0, height: 12.0 }\n",
-          "---- visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else stdout ----\n\nthread 'visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else' (1030214378) panicked at contract/cli/tests/it/visible_fields.rs:626:55:\ncalled `Result::unwrap_err()` on an `Ok` value: Plan { kernel_schema_digest: 6041662791703958465, compiler_identity: 17448073093385030936, app_id: \"\", router: None, locale: None, format: None, snapshot_entry: \"\", surface: \"gui\", snapshot_refresh: None, strings: [\"bool\", \"on\", \"flip\", \"flex\", \"column\", \"Field\", \"exact-selection-color\", \"red\"], code: [4, 40, 1, 1, 40, 6, 0, 0, 0, 0, 27, 34, 0, 0, 0, 0, 40, 2, 3, 0, 0, 0, 40, 2, 4, 0, 0, 0, 40, 2, 5, 0, 0, 0, 40, 2, 6, 0, 0, 0, 2, 7, 0, 0, 0, 46, 1, 0, 0, 0, 40], data: [], types: [TypesRow { kind: Bool, elem: None, fields: FieldsRange { start: 0, len: 0 }, name: StrId(0) }], fields: [], faces: [], families: [], stacks: [StacksRow { members: StackMembersRange { start: 0, len: 1 } }, StacksRow { members: StackMembersRange { start: 1, len: 1 } }, StacksRow { members: StackMembersRange { start: 2, len: 1 } }, StacksRow { members: StackMembersRange { start: 3, len: 1 } }, StacksRow { members: StackMembersRange { start: 4, len: 1 } }, StacksRow { members: StackMembersRange { start: 5, len: 1 } }, StacksRow { members: StackMembersRange { start: 6, len: 1 } }, StacksRow { members: StackMembersRange { start: 7, len: 1 } }], stack_members: [StackMembersRow { kind: SystemUi, family: None }, StackMembersRow { kind: UiSansSerif, family: None }, StackMembersRow { kind: SansSerif, family: None }, StackMembersRow { kind: UiSerif, family: None }, StackMembersRow { kind: Serif, family: None }, StackMembersRow { kind: UiMonospace, family: None }, StackMembersRow { kind: Monospace, family: None }, StackMembersRow { kind: UiRounded, family: None }], slots: [SlotsRow { name: StrId(1), ty: TypesId(0), init: Code { offset: 2, len: 3 }, owner: None, late: false, persist: false }], derives: [], resources: [], mutations: [], mutation_refreshes: [], args: [], sources: [], modules: [], fetch_parts: [], fetches: [], module_events: [], tools: [], source_params: [], actions: [ActionsRow { name: StrId(2), params: ParamsRange { start: 0, len: 0 }, writes: WritesRange { start: 0, len: 1 }, body: Code { offset: 5, len: 12 } }], params: [], writes: [WritesRow { slot: SlotsId(0) }], timers: [], sequences: [], regions: [], arms: [], surface_args: [], surfaces: [], nodes: [NodesRow { node_type: 0, parent: None, arm: None, order: 0, bindings: BindingsRange { start: 0, len: 2 }, handlers: HandlersRange { start: 0, len: 0 }, surface: None }, NodesRow { node_type: 5, parent: Some(NodesId(0)), arm: None, order: 0, bindings: BindingsRange { start: 2, len: 2 }, handlers: HandlersRange { start: 0, len: 0 }, surface: None }], activity_slots: [], bindings: [BindingsRow { kind: Style, id: 31, expr: Code { offset: 17, len: 6 }, written: false }, BindingsRow { kind: Style, id: 14, expr: Code { offset: 23, len:",
-          "---- visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared stdout ----\n\nthread 'visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared' (1030214860) panicked at contract/cli/tests/it/visible_fields.rs:46:6:\ncalled `Result::unwrap()` on an `Err` value: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.background_image\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\n",
-          "---- vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note stdout ----\n\nthread 'vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note' (1030215550) panicked at contract/cli/tests/it/vocab.rs:572:5:\noutline-width: style attribute\n  rows outline_width\n  f32, default 0\n\n",
-          "---- vocab::contextual_attributes_are_refused_elsewhere stdout ----\n\nthread 'vocab::contextual_attributes_are_refused_elsewhere' (1030215856) panicked at contract/cli/tests/it/vocab.rs:531:5:\nassertion `left == right` failed: every CONTEXTUAL entry needs a case\n  left: [\"keyboardgeometrychange\", \"datetime\", \"format\", \"start\", \"end\", \"sandbox\", \"src\", \"load\", \"message\", \"document\", \"historyswipe\", \"reachstart\", \"reachend\", \"text-transform\", \"transform\", \"selectionchange\", \"beforeinput\", \"name\", \"markup\", \"-exact-lift-shape\", \"-exact-lift-background\", \"draggable\", \"dataTransfer\", \"dragstart\", \"dragend\", \"metadata\", \"seekbackward\", \"seekforward\", \"seekto\", \"previoustrack\", \"nexttrack\", \"stop\", \"seekbackwardOffset\", \"seekforwardOffset\", \"colspan\", \"rowspan\", \"scope\", \"partition\", \"zoom\", \"currententrychange\", \"navigatesuccess\", \"navigateerror\", \"newwindow\", \"download\", \"capture\", \"userpromptopened\", \"apple.allowsBackForwardNavigationGestures\", \"apple.allowsMagnification\", \"apple.inactiveSchedulingPolicy\"]\n right: [\"keyboardgeometrychange\", \"datetime\", \"format\", \"start\", \"end\", \"sandbox\", \"src\", \"load\", \"message\", \"document\", \"historyswipe\", \"reachstart\", \"reachend\", \"text-transform\", \"transform\", \"selectionchange\", \"beforeinput\", \"name\", \"markup\", \"draggable\", \"dataTransfer\", \"dragstart\", \"dragend\", \"metadata\", \"seekbackward\", \"seekforward\", \"seekto\", \"previoustrack\", \"nexttrack\", \"stop\", \"seekbackwardOffset\", \"seekforwardOffset\", \"colspan\", \"rowspan\", \"scope\", \"partition\", \"zoom\", \"currententrychange\", \"navigatesuccess\", \"navigateerror\", \"newwindow\", \"download\", \"capture\", \"userpromptopened\", \"apple.allowsBackForwardNavigationGestures\", \"apple.allowsMagnification\", \"apple.inactiveSchedulingPolicy\"]\n",
-          "---- vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling stdout ----\n\nthread 'vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling' (1030216037) panicked at contract/cli/tests/it/vocab/entries.rs:173:13:\n$TREE/contract/cli/../reference/docs/recipes/native-views.md still references `ExactModule`\n",
-          "---- vocab::every_concepts_code_compiles_and_its_names_are_its_own stdout ----\n\nthread 'vocab::every_concepts_code_compiles_and_its_names_are_its_own' (1030216792) panicked at contract/cli/tests/it/vocab.rs:1147:5:\n[\n    \"toast:15: [lower-material-placement] Move `backgroundMaterial` from `text` to an enclosing `box`, `row` or `column`.\",\n]\n",
-          "---- vocab::no_name_prints_the_card_and_all_prints_every_table stdout ----\n\nthread 'vocab::no_name_prints_the_card_and_all_prints_every_table' (1030218542) panicked at contract/cli/tests/it/vocab.rs:868:9:\nnegative `min` gives the pad its \u00b1 key missing:\nLook up: `contract vocab <name> \u2026`; list: `--all`.\n\nfunctions: call -> result\n  xs.at(i) -> T?  (-1 is last)\n  back(router) -> Router\n  calendarDiff(from, to, \"years\"|\"months\") -> number?  (whole; YYYY-MM-DD)\n  ceil(n) -> number\n  xs.concat(ys) -> T[]\n  cos(rad) -> number\n  depth(router) -> number\n  elementFromPoint(x, y) -> option<string>\n  elementsFromPoint(x, y) -> string[]\n  encodeRouteSegment(text) -> string\n  encodeURIComponent(text) -> string\n  text.endsWith(suffix) -> bool\n  escapeHtml(text) -> string\n  xs.filter(x => bool) -> T[]\n  first(xs) -> T?\n  xs.flat() -> T[]\n  floor(n) -> number\n  formatDate(msOrDayKey, offset, \"medium\"|\"month-year\"|\"month-day\"|\"iso\") -> string\n  formatDay(then, now, offset, \"day\"|\"day-time\"|\"list\"|\"section\") -> string  (Today)\n  formatDecimal(units, digits) -> string  (cents to \"12.34\"; literal digits)\n  formatNumber(n, \"compact\"|\"decimal\"|\"percent\"|\"currency\", \"USD\"|digits) -> string  (1,234.5; 26%)\n  formatTime(ms, offset, \"short\"|\"2-digit\") -> string  (\"2:13 PM\"; offset: min east of UTC)\n  fragment(entry) -> string\n  frame(id) -> Geometry  (action)\n  go(router, location) -> Router\n  s.includes(x) -> bool  (text or list)\n  s.indexOf(x) -> number  (-1 for none)\n  s.isEmpty() -> bool\n  xs.join(sep) -> string\n  s.length -> number  (text or list)\n  xs.map(x => U) -> U[]\n  max(a, b) -> number\n  measure(\"id\") -> Geometry  (action)\n  min(a, b) -> number\n  open(router, location) -> Router\n  params(router, parameterName) -> string[]\n  parseNumber(text) -> option<number>  (none for \"12px\")\n  performanceNow() -> number  (ms since launch)\n  push(router, location) -> Router\n  querySelectorAll(selector) -> string[]\n  range(n) -> number[]\n  rangeFrame(id, start, end) -> Geometry  (action)\n  replace(router, location) -> Router\n  text.replaceAll(find, with) -> string\n  reset(r, url) -> Router\n  round(n) -> number  (half up)\n  searchParam(entry, name) -> string\n  select(router, tabName) -> Router\n  sharedFiles(entry, name) -> SharedFiles\n  sin(rad) -> number\n  s.slice(start, end?) -> text|list\n  sortBy(xs, x => key, \"desc\"?) -> T[]  (stable)\n  text.split(separator) -> string[]\n  stack(router) -> Entry[]\n  text.startsWith(prefix) -> bool\n  sum(xs) -> number\n  t(\"key\", name=value) -> string  (localized)\n  n.toFixed(digits) -> string  (literal digits)\n  text.toLowerCase() -> string\n  top(router) -> Entry\n  x.toString() -> string\n  text.toUpperCase() -> string\n  text.trim() -> string\n  pending(subject)  current(resourceOrCollection)  failed(subject)  failure(subject)  path(\"route\", args\u2026)  empty(field=value, \u2026)  some(expr)  DeclaredShape(field=value, \u2026)\n\ntags: attributes; on events. Every tag also takes CSS style attributes and colour roles (`contract vocab <style>`)\n  view box row ",
-          "---- vocab::the_grammars_words_each_answer_in_under_a_kilobyte stdout ----\n\nthread 'vocab::the_grammars_words_each_answer_in_under_a_kilobyte' (1030219720) panicked at contract/cli/tests/it/vocab.rs:1048:9:\n`send` answers in 1241 bytes\n",
-          "---- when::a_refresh_while_idle_asks_nothing stdout ----\n\nthread 'when::a_refresh_while_idle_asks_nothing' (1030221677) panicked at contract/cli/tests/it/when.rs:85:41:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n",
-          "---- when::a_store_write_settles_while_a_store_reader_sleeps stdout ----\n\nthread 'when::a_store_write_settles_while_a_store_reader_sleeps' (1030221686) panicked at contract/cli/tests/it/when.rs:250:5:\nassertion `left == right` failed\n  left: Some(Str(\"ada\"))\n right: Some(Str(\"pal\"))\n",
-          "---- when::closing_lets_go_of_the_request_and_keeps_the_value stdout ----\n\nthread 'when::closing_lets_go_of_the_request_and_keeps_the_value' (1030221700) panicked at contract/cli/tests/it/when.rs:85:41:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n",
-          "---- when::opening_asks_and_its_answer_is_current stdout ----\n\nthread 'when::opening_asks_and_its_answer_is_current' (1030221751) panicked at contract/cli/tests/it/when.rs:85:41:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n",
-          "---- when::waking_asks_again_and_is_not_current_until_it_answers stdout ----\n\nthread 'when::waking_asks_again_and_is_not_current_until_it_answers' (1030221779) panicked at contract/cli/tests/it/when.rs:85:41:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n\n"
+          "---- compile_cost stdout ----\nseed=false apps/web-fixture/article.contract: instructions=[42252769, 41520305, 41261792, 41749617, 41462604], wall_us=[6079, 4375, 4262, 5073, 4197], ceiling=52692809\nseed=false apps/notes/app.contract: instructions=[35597675, 35678143, 35112766, 34962732, 36108909], wall_us=[4065, 6037, 6238, 5719, 11070], ceiling=33762858\nseed=false apps/caltrain/app.contract: instructions=[454966818, 454790753, 455460998, 450946307, 451918576], wall_us=[62970, 65938, 88707, 70123, 68828], ceiling=823761669\nseed=false apps/duo-lab/app.contract: instructions=[691779486, 693486384, 694138420, 686143363, 691918732], wall_us=[124754, 125900, 169209, 78301, 118079], ceiling=1117463847\n\nthread 'compile_cost' (1060286803) panicked at contract/cli/tests/compile_cost.rs:87:23:\ncalled `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 34962732 instructions exceed 33762858; reduce compile work\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n",
+          "---- llp1248_wave1_bit_identical_plans_across_flagship_apps stdout ----\n  OK apps/hello/app.contract: bit-identical Plan (257 B)\n  OK apps/notes/app.contract: bit-identical Plan (6271 B)\n\nthread 'llp1248_wave1_bit_identical_plans_across_flagship_apps' (1060482854) panicked at contract/cli/tests/llp1248_wave1.rs:29:37:\nformat_slate failed on $TREE/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline`, `color-profile`, `theme`, `fn`, `source`, `use`, `component`, or `members`, found `module`\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n",
+          "---- plain_plans_keep_their_wire_image stdout ----\n\nthread 'plain_plans_keep_their_wire_image' (1060486236) panicked at contract/cli/tests/pages.rs:317:5:\nassertion `left == right` failed\n  left: \"5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a\"\n right: \"394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n",
+          "---- a_ported_entry_that_keeps_no_omissions_is_refused stdout ----\n\nthread 'a_ported_entry_that_keeps_no_omissions_is_refused' (1060490123) panicked at contract/cli/tests/ported.rs:159:5:\n[\n    \"$TREE/contract/cli/../../apps/forma-starter/app.contract: the omission records differ\",\n    \"$TREE/contract/cli/../../apps/frame/app.contract: the plan bytes differ\",\n]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+          "---- every_app_compiles_to_the_same_plan_through_the_ported_entry stdout ----\n\nthread 'every_app_compiles_to_the_same_plan_through_the_ported_entry' (1060493086) panicked at contract/cli/tests/ported.rs:125:76:\ncalled `Result::unwrap()` on an `Err` value: [\"$TREE/contract/cli/../../apps/frame/app.contract: the plan bytes differ\"]\n\n",
+          "---- llp1223_001::llp1223_first_class_typed_ast stdout ----\n\nthread 'llp1223_001::llp1223_first_class_typed_ast' (1060510687) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:\nrunner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+          "---- llp1223_001::llp1223_zero_silent_drop_styles_and_media stdout ----\n\nthread 'llp1223_001::llp1223_zero_silent_drop_styles_and_media' (1060510734) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:\nrunner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\n",
+          "---- llp1223_003::llp1223_real_app_vnext_dogfooding stdout ----\n\nthread 'llp1223_003::llp1223_real_app_vnext_dogfooding' (1060510759) panicked at contract/cli/tests/vnext/llp1223_003.rs:765:9:\nassertion `left == right` failed: apps/shop/app.contract drifted from `contract fmt --canonical`\n  left: \"use normalize as normalizeItemCode from \\\"local/item-code\\\"\\nuse item-entry from \\\"local/item-entry\\\"\\nuse { Icon, BackIcon, ProductCard, MiniCard, Skeleton, ErrorState, Spinner } from \\\"./parts.contract\\\"\\nuse ProductScreen from \\\"./product.contract\\\"\\nuse {\\n  Card,\\n  CardRow,\\n  ResultRow,\\n  OptionValue,\\n  ProductOption,\\n  Variant,\\n  ProductDetail,\\n  Collection,\\n  Home,\\n  CollectionPage,\\n  SearchPage,\\n  Products,\\n  Line,\\n  Cart,\\n  CartReply,\\n  SortChip,\\n  NoVariables,\\n  Money,\\n  APIImage,\\n  MoneyRange,\\n  APICard,\\n  APICollection,\\n  Collections,\\n  Cards,\\n  HomeData,\\n  PageInfo,\\n  ProductPage,\\n  APICollectionPage,\\n  CollectionData,\\n  APISearch,\\n  SearchData,\\n  APIOptionValue,\\n  APIOption,\\n  APIVariant,\\n  Images,\\n  Variants,\\n  APIProduct,\\n  ProductData,\\n  CollectionVariables,\\n  SearchVariables,\\n  ProductVariables,\\n  AddLine,\\n  UpdateLine,\\n  CreateVariables,\\n  AddVariables,\\n  UpdateVariables,\\n  CartCost,\\n  LineCost,\\n  LineProduct,\\n  Merchandise,\\n  APILine,\\n  Lines,\\n  APICart,\\n  UserError,\\n  CartData,\\n} from \\\"./shapes.contract\\\"\\nuse {\\n  money,\\n  greater,\\n  sized,\\n  imageURL,\\n  card,\\n  cards,\\n  homeView,\\n  collectionRowCount,\\n  collectionView,\\n  collectionCursor,\\n  collectionHasNext,\\n  collectionCards,\\n  searchView,\\n  variant,\\n  initialVariant,\\n  productView,\\n  emptyCart,\\n  cartView,\\n} from \\\"./helpers.contract\\\"\\nuse {\\n  homeDocument,\\n  collectionProductsDocument,\\n  searchDocument,\\n  productDocument,\\n  cartCreateDocument,\\n  cartLinesAddDocument,\\n  cartLinesUpdateDocument,\\n} from \\\"./operations.contract\\\"\\n\\nroutes nav:\\n  tab home \\\"/\\\" HomeRoute:\\n    collection \\\"/collection/:handle\\\" CollectionRoute\\n    product \\\"/product/:handle\\\" ProductRoute\\n  tab search \\\"/search\\\" SearchRoute\\n  tab cart \\\"/cart\\\" CartRoute\\n  redirect \\\"/collections/:handle\\\" -> collection\\n  redirect \\\"/products/:handle\\\" -> product\\n\\napi shopApi:\\n  url \\\"https://shop.example/api\\\"\\n  method \\\"POST\\\"\\n  header \\\"Content-Type\\\" \\\"application/json\\\"\\n  body json\\n\\n  source home(operationName: string, query: string, variables: NoVariables) -> HomeData:\\n    pointer \\\"/data\\\"\\n  source collection(operationName: string, query: string, variables: CollectionVariables) -> CollectionData:\\n    pointer \\\"/data\\\"\\n  source search(operationName: string, query: string, variables: SearchVariables) -> SearchData:\\n    pointer \\\"/data\\\"\\n  source product(operationName: string, query: string, variables: ProductVariables) -> ProductData:\\n    pointer \\\"/data\\\"\\n  source createCart(operationName: string, query: string, variables: CreateVariables) -> CartData:\\n    pointer \\\"/data/cartCreate\\\"\\n  source addLines",
+          "---- style_chrome_a11y_api_query stdout ----\n\nthread 'style_chrome_a11y_api_query' (1060510868) panicked at contract/cli/tests/vnext/main.rs:38:6:\nrunner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"\n\n",
+          "---- styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name stdout ----\n\nthread 'styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name' (1060523718) panicked at contract/cli/tests/it/styles.rs:334:6:\ncalled `Result::unwrap()` on an `Err` value: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.background_image\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+          "---- styles_rows::a_class_choice_is_the_class_it_chooses stdout ----\n\nthread 'styles_rows::a_class_choice_is_the_class_it_chooses' (1060525249) panicked at contract/cli/tests/it/styles_rows.rs:675:10:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"style-binding.computed\\\": 2}\"\n",
+          "---- styles_rows::explicit_clear_intent_differs_from_a_missing_class_row stdout ----\n\nthread 'styles_rows::explicit_clear_intent_differs_from_a_missing_class_row' (1060527308) panicked at contract/cli/tests/it/styles_rows.rs:190:17:\nassertion `left == right` failed: static inherit, \n  left: (false, false, Role(1))\n right: (false, true, Role(1))\n",
+          "---- styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount stdout ----\n\nthread 'styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount' (1060527477) panicked at contract/cli/tests/it/styles_rows.rs:830:9:\nassertion `left == right` failed\n  left: (0.0, 0.0)\n right: (124.0, 3.0)\n",
+          "---- styles_rows::non_web_hosts_accept_and_ignore_containment_properties stdout ----\n\nthread 'styles_rows::non_web_hosts_accept_and_ignore_containment_properties' (1060527522) panicked at contract/cli/tests/it/styles_rows.rs:1248:10:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"surface.non-gui\\\": 1}\"\n",
+          "---- styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again stdout ----\n\nthread 'styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again' (1060527557) panicked at contract/cli/tests/it/styles_rows.rs:242:5:\nassertion `left == right` failed\n  left: (200.0, 0.0)\n right: (0.0, 100.0)\n",
+          "---- tables::a_rows_cells_may_come_from_a_for stdout ----\n\nthread 'tables::a_rows_cells_may_come_from_a_for' (1060535364) panicked at contract/cli/tests/it/tables.rs:286:5:\nassertion `left == right` failed: three 42 px columns\n  left: [0.0, 0.0, 0.0]\n right: [2.0, 46.0, 90.0]\n",
+          "---- theme::a_plan_without_overrides_leaves_another_sessions_its_own stdout ----\n\nthread 'theme::a_plan_without_overrides_leaves_another_sessions_its_own' (1060536755) panicked at contract/cli/tests/it/theme.rs:398:9:\nassertion `left == right` failed\n  left: None\n right: Some(Fixed(Color(16843263)))\n",
+          "---- theme::a_refused_boot_keeps_the_threads_overrides stdout ----\n\nthread 'theme::a_refused_boot_keeps_the_threads_overrides' (1060536851) panicked at contract/cli/tests/it/theme.rs:428:5:\nassertion `left == right` failed\n  left: Color(255)\n right: Color(16843263)\n",
+          "---- theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles stdout ----\n\nthread 'theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles' (1060536865) panicked at contract/cli/tests/it/theme.rs:508:5:\nassertion `left == right` failed\n  left: None\n right: Some(Fixed(Color(16843263)))\n",
+          "---- theme::a_reload_with_other_overrides_re_presents stdout ----\n\nthread 'theme::a_reload_with_other_overrides_re_presents' (1060536884) panicked at contract/cli/tests/it/theme.rs:469:5:\nassertion `left != right` failed\n  left: 0\n right: 0\n",
+          "---- theme::a_role_replaced_by_a_tint_role_paints_the_tint stdout ----\n\nthread 'theme::a_role_replaced_by_a_tint_role_paints_the_tint' (1060536894) panicked at contract/cli/tests/it/theme.rs:439:5:\nassertion `left == right` failed\n  left: Color(255)\n right: Color(4278190335)\n",
+          "---- theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it stdout ----\n\nthread 'theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it' (1060536950) panicked at contract/cli/tests/it/theme.rs:209:5:\nassertion `left == right` failed\n  left: Color(255)\n right: Color(305420031)\n",
+          "---- theme::an_unbound_resolve_beside_another_session_asserts stdout ----\n\nthread 'theme::an_unbound_resolve_beside_another_session_asserts' (1060536955) panicked at contract/cli/tests/it/theme.rs:552:5:\nassertion failed: exact_kernel_style::style::roles::overridden(canvas_text).is_some()\nnote: panic did not contain expected string\n      panic message: \"assertion failed: exact_kernel_style::style::roles::overridden(canvas_text).is_some()\"\n expected substring: \"no session bound while several live on this thread\"",
+          "---- theme::two_plans_each_read_their_own_names stdout ----\n\nthread 'theme::two_plans_each_read_their_own_names' (1060537029) panicked at contract/cli/tests/it/theme.rs:269:9:\nassertion `left == right` failed\n  left: Color(255)\n right: Color(16843263)\n",
+          "---- theme::white_on_an_accent_fill_is_not_one_scheme stdout ----\n\nthread 'theme::white_on_an_accent_fill_is_not_one_scheme' (1060537071) panicked at contract/cli/tests/it/theme.rs:329:5:\nassertion `left == right` failed: the bubble's own fill\n  left: 1\n right: 0\n",
+          "---- timelines::a_row_outside_its_grammar_is_refused_by_name stdout ----\n\nthread 'timelines::a_row_outside_its_grammar_is_refused_by_name' (1060537185) panicked at contract/cli/tests/it/timelines.rs:203:10:\ncalled `Result::unwrap_err()` on an `Ok` value: Plan { kernel_schema_digest: 6041662791703958465, compiler_identity: 17448073093385030936, app_id: \"\", router: None, locale: None, format: None, snapshot_entry: \"\", surface: \"gui\", snapshot_refresh: None, strings: [\"flex\", \"column\", \"0% 0%\"], code: [4, 40, 2, 0, 0, 0, 0, 40, 2, 1, 0, 0, 0, 40, 2, 2, 0, 0, 0, 40], data: [], types: [], fields: [], faces: [], families: [], stacks: [StacksRow { members: StackMembersRange { start: 0, len: 1 } }, StacksRow { members: StackMembersRange { start: 1, len: 1 } }, StacksRow { members: StackMembersRange { start: 2, len: 1 } }, StacksRow { members: StackMembersRange { start: 3, len: 1 } }, StacksRow { members: StackMembersRange { start: 4, len: 1 } }, StacksRow { members: StackMembersRange { start: 5, len: 1 } }, StacksRow { members: StackMembersRange { start: 6, len: 1 } }, StacksRow { members: StackMembersRange { start: 7, len: 1 } }], stack_members: [StackMembersRow { kind: SystemUi, family: None }, StackMembersRow { kind: UiSansSerif, family: None }, StackMembersRow { kind: SansSerif, family: None }, StackMembersRow { kind: UiSerif, family: None }, StackMembersRow { kind: Serif, family: None }, StackMembersRow { kind: UiMonospace, family: None }, StackMembersRow { kind: Monospace, family: None }, StackMembersRow { kind: UiRounded, family: None }], slots: [], derives: [], resources: [], mutations: [], mutation_refreshes: [], args: [], sources: [], modules: [], fetch_parts: [], fetches: [], module_events: [], tools: [], source_params: [], actions: [], params: [], writes: [], timers: [], sequences: [], regions: [], arms: [], surface_args: [], surfaces: [], nodes: [NodesRow { node_type: 0, parent: None, arm: None, order: 0, bindings: BindingsRange { start: 0, len: 2 }, handlers: HandlersRange { start: 0, len: 0 }, surface: None }, NodesRow { node_type: 0, parent: Some(NodesId(0)), arm: None, order: 0, bindings: BindingsRange { start: 2, len: 1 }, handlers: HandlersRange { start: 0, len: 0 }, surface: None }], activity_slots: [], bindings: [BindingsRow { kind: Style, id: 31, expr: Code { offset: 2, len: 6 }, written: false }, BindingsRow { kind: Style, id: 14, expr: Code { offset: 8, len: 6 }, written: false }, BindingsRow { kind: Style, id: 149, expr: Code { offset: 14, len: 6 }, written: true }], looks: [], handlers: [], routes: [], keyframes: [], sounds: [], profiles: [], theme: [], theme_slices: [], axes: [], icons: [], hatches: [], views: [], texts: [], locales: [], query_params: [], list_maxima: [], component_defs: [], component_uses: [], route_params: [], redirects: [], route_guards: [], route_splits: [], route_windows: [], component_def_frames: [], component_use_actions: [], component_use_frames: [], component_slots: [], route_inspectors: [], resource_p",
+          "---- top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert stdout ----\n\nthread 'top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert' (1060537297) panicked at contract/cli/tests/it/top_layer_inheritance.rs:40:6:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"stdlib.elementFromPoint\\\": 1}\"\n",
+          "---- top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events stdout ----\n\nthread 'top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events' (1060537298) panicked at contract/cli/tests/it/top_layer_inheritance.rs:40:6:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"layout.positioned-viewport-geometry\\\": 1, \\\"stdlib.elementFromPoint\\\": 1}\"\n",
+          "---- transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values stdout ----\n\nthread 'transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values' (1060537632) panicked at contract/cli/tests/it/transform_binding.rs:630:9:\nimplement missing format-7 constructs: {\"style-binding.computed\": 1}\n",
+          "---- typography::text_box_trims_a_paragraph_to_its_edges stdout ----\n\nthread 'typography::text_box_trims_a_paragraph_to_its_edges' (1060541765) panicked at contract/cli/tests/it/typography.rs:275:5:\nFrame { x: 0.0, y: 19.0, width: 18.0, height: 12.0 }\n",
+          "---- visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else stdout ----\n\nthread 'visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else' (1060543195) panicked at contract/cli/tests/it/visible_fields.rs:626:55:\ncalled `Result::unwrap_err()` on an `Ok` value: Plan { kernel_schema_digest: 6041662791703958465, compiler_identity: 17448073093385030936, app_id: \"\", router: None, locale: None, format: None, snapshot_entry: \"\", surface: \"gui\", snapshot_refresh: None, strings: [\"bool\", \"on\", \"flip\", \"flex\", \"column\", \"Field\", \"exact-selection-color\", \"red\"], code: [4, 40, 1, 1, 40, 6, 0, 0, 0, 0, 27, 34, 0, 0, 0, 0, 40, 2, 3, 0, 0, 0, 40, 2, 4, 0, 0, 0, 40, 2, 5, 0, 0, 0, 40, 2, 6, 0, 0, 0, 2, 7, 0, 0, 0, 46, 1, 0, 0, 0, 40], data: [], types: [TypesRow { kind: Bool, elem: None, fields: FieldsRange { start: 0, len: 0 }, name: StrId(0) }], fields: [], faces: [], families: [], stacks: [StacksRow { members: StackMembersRange { start: 0, len: 1 } }, StacksRow { members: StackMembersRange { start: 1, len: 1 } }, StacksRow { members: StackMembersRange { start: 2, len: 1 } }, StacksRow { members: StackMembersRange { start: 3, len: 1 } }, StacksRow { members: StackMembersRange { start: 4, len: 1 } }, StacksRow { members: StackMembersRange { start: 5, len: 1 } }, StacksRow { members: StackMembersRange { start: 6, len: 1 } }, StacksRow { members: StackMembersRange { start: 7, len: 1 } }], stack_members: [StackMembersRow { kind: SystemUi, family: None }, StackMembersRow { kind: UiSansSerif, family: None }, StackMembersRow { kind: SansSerif, family: None }, StackMembersRow { kind: UiSerif, family: None }, StackMembersRow { kind: Serif, family: None }, StackMembersRow { kind: UiMonospace, family: None }, StackMembersRow { kind: Monospace, family: None }, StackMembersRow { kind: UiRounded, family: None }], slots: [SlotsRow { name: StrId(1), ty: TypesId(0), init: Code { offset: 2, len: 3 }, owner: None, late: false, persist: false }], derives: [], resources: [], mutations: [], mutation_refreshes: [], args: [], sources: [], modules: [], fetch_parts: [], fetches: [], module_events: [], tools: [], source_params: [], actions: [ActionsRow { name: StrId(2), params: ParamsRange { start: 0, len: 0 }, writes: WritesRange { start: 0, len: 1 }, body: Code { offset: 5, len: 12 } }], params: [], writes: [WritesRow { slot: SlotsId(0) }], timers: [], sequences: [], regions: [], arms: [], surface_args: [], surfaces: [], nodes: [NodesRow { node_type: 0, parent: None, arm: None, order: 0, bindings: BindingsRange { start: 0, len: 2 }, handlers: HandlersRange { start: 0, len: 0 }, surface: None }, NodesRow { node_type: 5, parent: Some(NodesId(0)), arm: None, order: 0, bindings: BindingsRange { start: 2, len: 2 }, handlers: HandlersRange { start: 0, len: 0 }, surface: None }], activity_slots: [], bindings: [BindingsRow { kind: Style, id: 31, expr: Code { offset: 17, len: 6 }, written: false }, BindingsRow { kind: Style, id: 14, expr: Code { offset: 23, len:",
+          "---- visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared stdout ----\n\nthread 'visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared' (1060544124) panicked at contract/cli/tests/it/visible_fields.rs:46:6:\ncalled `Result::unwrap()` on an `Err` value: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.background_image\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\n",
+          "---- vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note stdout ----\n\nthread 'vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note' (1060545981) panicked at contract/cli/tests/it/vocab.rs:572:5:\noutline-width: style attribute\n  rows outline_width\n  f32, default 0\n\n",
+          "---- vocab::contextual_attributes_are_refused_elsewhere stdout ----\n\nthread 'vocab::contextual_attributes_are_refused_elsewhere' (1060548403) panicked at contract/cli/tests/it/vocab.rs:531:5:\nassertion `left == right` failed: every CONTEXTUAL entry needs a case\n  left: [\"keyboardgeometrychange\", \"datetime\", \"format\", \"start\", \"end\", \"sandbox\", \"src\", \"load\", \"message\", \"document\", \"historyswipe\", \"reachstart\", \"reachend\", \"text-transform\", \"transform\", \"selectionchange\", \"beforeinput\", \"name\", \"markup\", \"-exact-lift-shape\", \"-exact-lift-background\", \"draggable\", \"dataTransfer\", \"dragstart\", \"dragend\", \"metadata\", \"seekbackward\", \"seekforward\", \"seekto\", \"previoustrack\", \"nexttrack\", \"stop\", \"seekbackwardOffset\", \"seekforwardOffset\", \"colspan\", \"rowspan\", \"scope\", \"partition\", \"zoom\", \"currententrychange\", \"navigatesuccess\", \"navigateerror\", \"newwindow\", \"download\", \"capture\", \"userpromptopened\", \"apple.allowsBackForwardNavigationGestures\", \"apple.allowsMagnification\", \"apple.inactiveSchedulingPolicy\"]\n right: [\"keyboardgeometrychange\", \"datetime\", \"format\", \"start\", \"end\", \"sandbox\", \"src\", \"load\", \"message\", \"document\", \"historyswipe\", \"reachstart\", \"reachend\", \"text-transform\", \"transform\", \"selectionchange\", \"beforeinput\", \"name\", \"markup\", \"draggable\", \"dataTransfer\", \"dragstart\", \"dragend\", \"metadata\", \"seekbackward\", \"seekforward\", \"seekto\", \"previoustrack\", \"nexttrack\", \"stop\", \"seekbackwardOffset\", \"seekforwardOffset\", \"colspan\", \"rowspan\", \"scope\", \"partition\", \"zoom\", \"currententrychange\", \"navigatesuccess\", \"navigateerror\", \"newwindow\", \"download\", \"capture\", \"userpromptopened\", \"apple.allowsBackForwardNavigationGestures\", \"apple.allowsMagnification\", \"apple.inactiveSchedulingPolicy\"]\n",
+          "---- vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling stdout ----\n\nthread 'vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling' (1060548640) panicked at contract/cli/tests/it/vocab/entries.rs:173:13:\n$TREE/contract/cli/../reference/docs/recipes/native-views.md still references `ExactModule`\n",
+          "---- vocab::every_concepts_code_compiles_and_its_names_are_its_own stdout ----\n\nthread 'vocab::every_concepts_code_compiles_and_its_names_are_its_own' (1060549396) panicked at contract/cli/tests/it/vocab.rs:1147:5:\n[\n    \"toast:15: [lower-material-placement] Move `backgroundMaterial` from `text` to an enclosing `box`, `row` or `column`.\",\n]\n",
+          "---- vocab::no_name_prints_the_card_and_all_prints_every_table stdout ----\n\nthread 'vocab::no_name_prints_the_card_and_all_prints_every_table' (1060551769) panicked at contract/cli/tests/it/vocab.rs:868:9:\nnegative `min` gives the pad its \u00b1 key missing:\nLook up: `contract vocab <name> \u2026`; list: `--all`.\n\nfunctions: call -> result\n  xs.at(i) -> T?  (-1 is last)\n  back(router) -> Router\n  calendarDiff(from, to, \"years\"|\"months\") -> number?  (whole; YYYY-MM-DD)\n  ceil(n) -> number\n  xs.concat(ys) -> T[]\n  cos(rad) -> number\n  depth(router) -> number\n  elementFromPoint(x, y) -> option<string>\n  elementsFromPoint(x, y) -> string[]\n  encodeRouteSegment(text) -> string\n  encodeURIComponent(text) -> string\n  text.endsWith(suffix) -> bool\n  escapeHtml(text) -> string\n  xs.filter(x => bool) -> T[]\n  first(xs) -> T?\n  xs.flat() -> T[]\n  floor(n) -> number\n  formatDate(msOrDayKey, offset, \"medium\"|\"month-year\"|\"month-day\"|\"iso\") -> string\n  formatDay(then, now, offset, \"day\"|\"day-time\"|\"list\"|\"section\") -> string  (Today)\n  formatDecimal(units, digits) -> string  (cents to \"12.34\"; literal digits)\n  formatNumber(n, \"compact\"|\"decimal\"|\"percent\"|\"currency\", \"USD\"|digits) -> string  (1,234.5; 26%)\n  formatTime(ms, offset, \"short\"|\"2-digit\") -> string  (\"2:13 PM\"; offset: min east of UTC)\n  fragment(entry) -> string\n  frame(id) -> Geometry  (action)\n  go(router, location) -> Router\n  s.includes(x) -> bool  (text or list)\n  s.indexOf(x) -> number  (-1 for none)\n  s.isEmpty() -> bool\n  xs.join(sep) -> string\n  s.length -> number  (text or list)\n  xs.map(x => U) -> U[]\n  max(a, b) -> number\n  measure(\"id\") -> Geometry  (action)\n  min(a, b) -> number\n  open(router, location) -> Router\n  params(router, parameterName) -> string[]\n  parseNumber(text) -> option<number>  (none for \"12px\")\n  performanceNow() -> number  (ms since launch)\n  push(router, location) -> Router\n  querySelectorAll(selector) -> string[]\n  range(n) -> number[]\n  rangeFrame(id, start, end) -> Geometry  (action)\n  replace(router, location) -> Router\n  text.replaceAll(find, with) -> string\n  reset(r, url) -> Router\n  round(n) -> number  (half up)\n  searchParam(entry, name) -> string\n  select(router, tabName) -> Router\n  sharedFiles(entry, name) -> SharedFiles\n  sin(rad) -> number\n  s.slice(start, end?) -> text|list\n  sortBy(xs, x => key, \"desc\"?) -> T[]  (stable)\n  text.split(separator) -> string[]\n  stack(router) -> Entry[]\n  text.startsWith(prefix) -> bool\n  sum(xs) -> number\n  t(\"key\", name=value) -> string  (localized)\n  n.toFixed(digits) -> string  (literal digits)\n  text.toLowerCase() -> string\n  top(router) -> Entry\n  x.toString() -> string\n  text.toUpperCase() -> string\n  text.trim() -> string\n  pending(subject)  current(resourceOrCollection)  failed(subject)  failure(subject)  path(\"route\", args\u2026)  empty(field=value, \u2026)  some(expr)  DeclaredShape(field=value, \u2026)\n\ntags: attributes; on events. Every tag also takes CSS style attributes and colour roles (`contract vocab <style>`)\n  view box row ",
+          "---- vocab::the_grammars_words_each_answer_in_under_a_kilobyte stdout ----\n\nthread 'vocab::the_grammars_words_each_answer_in_under_a_kilobyte' (1060553826) panicked at contract/cli/tests/it/vocab.rs:1048:9:\n`send` answers in 1241 bytes\n",
+          "---- when::a_refresh_while_idle_asks_nothing stdout ----\n\nthread 'when::a_refresh_while_idle_asks_nothing' (1060555618) panicked at contract/cli/tests/it/when.rs:85:41:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n",
+          "---- when::a_store_write_settles_while_a_store_reader_sleeps stdout ----\n\nthread 'when::a_store_write_settles_while_a_store_reader_sleeps' (1060555624) panicked at contract/cli/tests/it/when.rs:250:5:\nassertion `left == right` failed\n  left: Some(Str(\"ada\"))\n right: Some(Str(\"pal\"))\n",
+          "---- when::closing_lets_go_of_the_request_and_keeps_the_value stdout ----\n\nthread 'when::closing_lets_go_of_the_request_and_keeps_the_value' (1060555625) panicked at contract/cli/tests/it/when.rs:85:41:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n",
+          "---- when::opening_asks_and_its_answer_is_current stdout ----\n\nthread 'when::opening_asks_and_its_answer_is_current' (1060555632) panicked at contract/cli/tests/it/when.rs:85:41:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n",
+          "---- when::waking_asks_again_and_is_not_current_until_it_answers stdout ----\n\nthread 'when::waking_asks_again_and_is_not_current_until_it_answers' (1060555637) panicked at contract/cli/tests/it/when.rs:85:41:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n\n"
         ],
         "errors": [
           "test compile_cost ... FAILED",
@@ -539,12 +185,12 @@
           "test child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row ... FAILED",
           "test color_scheme::a_bound_normal_follows_the_surrounding_scheme ... FAILED",
           "test compose::a_view_when_and_a_state_as_name_the_contract_form ... FAILED",
+          "test button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete ... FAILED",
           "test current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is ... FAILED",
           "test current::a_refresh_and_a_with_value_leave_it_current ... FAILED",
           "test current::new_arguments_are_not_current_until_their_answer_lands ... FAILED",
           "test current::the_placeholder_is_not_current_and_the_answer_is ... FAILED",
           "test diagnostics::authored::authored_refusals_name_the_fix ... FAILED",
-          "test button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete ... FAILED",
           "test diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct ... FAILED",
           "test diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order ... FAILED",
           "test diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names ... FAILED",
@@ -577,8 +223,8 @@
           "test named_windows::a_rooted_router_survives_a_reload ... FAILED",
           "test named_windows::a_window_opened_at_a_route_is_rooted_there ... FAILED",
           "test named_windows::the_pages_name_is_the_windows_from_the_first_settle ... FAILED",
-          "test packages::exact_content_draws_round_buttons_and_answer_tiles ... FAILED",
           "test packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows ... FAILED",
+          "test packages::exact_content_draws_round_buttons_and_answer_tiles ... FAILED",
           "test packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit ... FAILED",
           "test packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing ... FAILED",
           "test page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none ... FAILED",
@@ -613,8 +259,8 @@
           "test styles_rows::non_web_hosts_accept_and_ignore_containment_properties ... FAILED",
           "test styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again ... FAILED",
           "test tables::a_rows_cells_may_come_from_a_for ... FAILED",
-          "test theme::a_refused_boot_keeps_the_threads_overrides ... FAILED",
           "test theme::a_plan_without_overrides_leaves_another_sessions_its_own ... FAILED",
+          "test theme::a_refused_boot_keeps_the_threads_overrides ... FAILED",
           "test theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles ... FAILED",
           "test theme::a_reload_with_other_overrides_re_presents ... FAILED",
           "test theme::a_role_replaced_by_a_tint_role_paints_the_tint ... FAILED",
@@ -641,7 +287,7 @@
           "test when::opening_asks_and_its_answer_is_current ... FAILED",
           "test when::waking_asks_again_and_is_not_current_until_it_answers ... FAILED"
         ],
-        "output": "_each_read_their_own_names\n    theme::white_on_an_accent_fill_is_not_one_scheme\n    timelines::a_row_outside_its_grammar_is_refused_by_name\n    top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert\n    top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events\n    transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values\n    typography::text_box_trims_a_paragraph_to_its_edges\n    visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else\n    visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared\n    vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note\n    vocab::contextual_attributes_are_refused_elsewhere\n    vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling\n    vocab::every_concepts_code_compiles_and_its_names_are_its_own\n    vocab::no_name_prints_the_card_and_all_prints_every_table\n    vocab::the_grammars_words_each_answer_in_under_a_kilobyte\n    when::a_refresh_while_idle_asks_nothing\n    when::a_store_write_settles_while_a_store_reader_sleeps\n    when::closing_lets_go_of_the_request_and_keeps_the_value\n    when::opening_asks_and_its_answer_is_current\n    when::waking_asks_again_and_is_not_current_until_it_answers\n\ntest result: FAILED. 477 passed; 34 failed; 0 ignored; 0 measured; 1417 filtered out; finished in 31.43s\n\n",
+        "output": "_each_read_their_own_names\n    theme::white_on_an_accent_fill_is_not_one_scheme\n    timelines::a_row_outside_its_grammar_is_refused_by_name\n    top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert\n    top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events\n    transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values\n    typography::text_box_trims_a_paragraph_to_its_edges\n    visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else\n    visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared\n    vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note\n    vocab::contextual_attributes_are_refused_elsewhere\n    vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling\n    vocab::every_concepts_code_compiles_and_its_names_are_its_own\n    vocab::no_name_prints_the_card_and_all_prints_every_table\n    vocab::the_grammars_words_each_answer_in_under_a_kilobyte\n    when::a_refresh_while_idle_asks_nothing\n    when::a_store_write_settles_while_a_store_reader_sleeps\n    when::closing_lets_go_of_the_request_and_keeps_the_value\n    when::opening_asks_and_its_answer_is_current\n    when::waking_asks_again_and_is_not_current_until_it_answers\n\ntest result: FAILED. 477 passed; 34 failed; 0 ignored; 0 measured; 1417 filtered out; finished in 32.29s\n\n",
         "assignment": {
           "map::portable_tests": 6,
           "source_map": 29,
@@ -674,49 +320,49 @@
           "fatal runtime error: stack overflow, aborting"
         ],
         "failure_output": [
-          "---- compile_cost stdout ----\nseed=false apps/web-fixture/article.contract: instructions=[41991072, 42203817, 42364957, 42677918, 42296343], wall_us=[3581, 11535, 5588, 6108, 15056], ceiling=52692809\nseed=false apps/notes/app.contract: instructions=[35820250, 36227400, 35580336, 36281644, 35985357], wall_us=[5515, 9913, 11796, 18860, 12490], ceiling=33762858\nseed=false apps/caltrain/app.contract: instructions=[450073987, 447715198, 447786015, 445373475, 446672404], wall_us=[95581, 79948, 84837, 40483, 73895], ceiling=823761669\nseed=false apps/duo-lab/app.contract: instructions=[687765246, 686784723, 685335883, 687635904, 685717878], wall_us=[89912, 200282, 93414, 120192, 95307], ceiling=1117463847\n\nthread 'compile_cost' (1040641610) panicked at contract/cli/tests/compile_cost.rs:87:23:\ncalled `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 35580336 instructions exceed 33762858; reduce compile work\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n",
-          "---- llp1248_wave1_bit_identical_plans_across_flagship_apps stdout ----\n  OK apps/hello/app.contract: bit-identical Plan (257 B)\n  OK apps/notes/app.contract: bit-identical Plan (6271 B)\n\nthread 'llp1248_wave1_bit_identical_plans_across_flagship_apps' (1040905457) panicked at contract/cli/tests/llp1248_wave1.rs:29:37:\nformat_slate failed on $TREE/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline`, `color-profile`, `theme`, `fn`, `source`, `use`, `component`, or `members`, found `module`\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n",
-          "---- plain_plans_keep_their_wire_image stdout ----\n\nthread 'plain_plans_keep_their_wire_image' (1040911004) panicked at contract/cli/tests/pages.rs:317:5:\nassertion `left == right` failed\n  left: \"5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a\"\n right: \"394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n",
-          "---- a_ported_entry_that_keeps_no_omissions_is_refused stdout ----\n\nthread 'a_ported_entry_that_keeps_no_omissions_is_refused' (1040916295) panicked at contract/cli/tests/ported.rs:159:5:\n[\n    \"$TREE/contract/cli/../../apps/forma-starter/app.contract: the omission records differ\",\n    \"$TREE/contract/cli/../../apps/frame/app.contract: the plan bytes differ\",\n]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
-          "---- every_app_compiles_to_the_same_plan_through_the_ported_entry stdout ----\n\nthread 'every_app_compiles_to_the_same_plan_through_the_ported_entry' (1040923601) panicked at contract/cli/tests/ported.rs:125:76:\ncalled `Result::unwrap()` on an `Err` value: [\"$TREE/contract/cli/../../apps/frame/app.contract: the plan bytes differ\"]\n\n",
-          "---- llp1223_001::llp1223_first_class_typed_ast stdout ----\n\nthread 'llp1223_001::llp1223_first_class_typed_ast' (1040975327) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:\nrunner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
-          "---- llp1223_001::llp1223_zero_silent_drop_styles_and_media stdout ----\n\nthread 'llp1223_001::llp1223_zero_silent_drop_styles_and_media' (1040975360) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:\nrunner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\n",
-          "---- llp1223_003::llp1223_real_app_vnext_dogfooding stdout ----\n\nthread 'llp1223_003::llp1223_real_app_vnext_dogfooding' (1040976002) panicked at contract/cli/tests/vnext/llp1223_003.rs:765:9:\nassertion `left == right` failed: apps/shop/app.contract drifted from `contract fmt --canonical`\n  left: \"use normalize as normalizeItemCode from \\\"local/item-code\\\"\\nuse item-entry from \\\"local/item-entry\\\"\\nuse { Icon, BackIcon, ProductCard, MiniCard, Skeleton, ErrorState, Spinner } from \\\"./parts.contract\\\"\\nuse ProductScreen from \\\"./product.contract\\\"\\nuse {\\n  Card,\\n  CardRow,\\n  ResultRow,\\n  OptionValue,\\n  ProductOption,\\n  Variant,\\n  ProductDetail,\\n  Collection,\\n  Home,\\n  CollectionPage,\\n  SearchPage,\\n  Products,\\n  Line,\\n  Cart,\\n  CartReply,\\n  SortChip,\\n  NoVariables,\\n  Money,\\n  APIImage,\\n  MoneyRange,\\n  APICard,\\n  APICollection,\\n  Collections,\\n  Cards,\\n  HomeData,\\n  PageInfo,\\n  ProductPage,\\n  APICollectionPage,\\n  CollectionData,\\n  APISearch,\\n  SearchData,\\n  APIOptionValue,\\n  APIOption,\\n  APIVariant,\\n  Images,\\n  Variants,\\n  APIProduct,\\n  ProductData,\\n  CollectionVariables,\\n  SearchVariables,\\n  ProductVariables,\\n  AddLine,\\n  UpdateLine,\\n  CreateVariables,\\n  AddVariables,\\n  UpdateVariables,\\n  CartCost,\\n  LineCost,\\n  LineProduct,\\n  Merchandise,\\n  APILine,\\n  Lines,\\n  APICart,\\n  UserError,\\n  CartData,\\n} from \\\"./shapes.contract\\\"\\nuse {\\n  money,\\n  greater,\\n  sized,\\n  imageURL,\\n  card,\\n  cards,\\n  homeView,\\n  collectionRowCount,\\n  collectionView,\\n  collectionCursor,\\n  collectionHasNext,\\n  collectionCards,\\n  searchView,\\n  variant,\\n  initialVariant,\\n  productView,\\n  emptyCart,\\n  cartView,\\n} from \\\"./helpers.contract\\\"\\nuse {\\n  homeDocument,\\n  collectionProductsDocument,\\n  searchDocument,\\n  productDocument,\\n  cartCreateDocument,\\n  cartLinesAddDocument,\\n  cartLinesUpdateDocument,\\n} from \\\"./operations.contract\\\"\\n\\nroutes nav:\\n  tab home \\\"/\\\" HomeRoute:\\n    collection \\\"/collection/:handle\\\" CollectionRoute\\n    product \\\"/product/:handle\\\" ProductRoute\\n  tab search \\\"/search\\\" SearchRoute\\n  tab cart \\\"/cart\\\" CartRoute\\n  redirect \\\"/collections/:handle\\\" -> collection\\n  redirect \\\"/products/:handle\\\" -> product\\n\\napi shopApi:\\n  url \\\"https://shop.example/api\\\"\\n  method \\\"POST\\\"\\n  header \\\"Content-Type\\\" \\\"application/json\\\"\\n  body json\\n\\n  source home(operationName: string, query: string, variables: NoVariables) -> HomeData:\\n    pointer \\\"/data\\\"\\n  source collection(operationName: string, query: string, variables: CollectionVariables) -> CollectionData:\\n    pointer \\\"/data\\\"\\n  source search(operationName: string, query: string, variables: SearchVariables) -> SearchData:\\n    pointer \\\"/data\\\"\\n  source product(operationName: string, query: string, variables: ProductVariables) -> ProductData:\\n    pointer \\\"/data\\\"\\n  source createCart(operationName: string, query: string, variables: CreateVariables) -> CartData:\\n    pointer \\\"/data/cartCreate\\\"\\n  source addLines",
-          "---- style_chrome_a11y_api_query stdout ----\n\nthread 'style_chrome_a11y_api_query' (1040976160) panicked at contract/cli/tests/vnext/main.rs:38:6:\nrunner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"\n\n",
-          "---- styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name stdout ----\n\nthread 'styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name' (1040993007) panicked at contract/cli/tests/it/styles.rs:334:6:\ncalled `Result::unwrap()` on an `Err` value: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.background_image\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
-          "---- styles_rows::a_class_choice_is_the_class_it_chooses stdout ----\n\nthread 'styles_rows::a_class_choice_is_the_class_it_chooses' (1040994281) panicked at contract/cli/tests/it/styles_rows.rs:675:10:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"style-binding.computed\\\": 2}\"\n",
-          "---- styles_rows::explicit_clear_intent_differs_from_a_missing_class_row stdout ----\n\nthread 'styles_rows::explicit_clear_intent_differs_from_a_missing_class_row' (1040996921) panicked at contract/cli/tests/it/styles_rows.rs:190:17:\nassertion `left == right` failed: static inherit, \n  left: (false, false, Role(1))\n right: (false, true, Role(1))\n",
-          "---- styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount stdout ----\n\nthread 'styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount' (1040997048) panicked at contract/cli/tests/it/styles_rows.rs:830:9:\nassertion `left == right` failed\n  left: (0.0, 0.0)\n right: (124.0, 3.0)\n",
-          "---- styles_rows::non_web_hosts_accept_and_ignore_containment_properties stdout ----\n\nthread 'styles_rows::non_web_hosts_accept_and_ignore_containment_properties' (1040997072) panicked at contract/cli/tests/it/styles_rows.rs:1248:10:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"surface.non-gui\\\": 1}\"\n",
-          "---- styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again stdout ----\n\nthread 'styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again' (1040997198) panicked at contract/cli/tests/it/styles_rows.rs:242:5:\nassertion `left == right` failed\n  left: (200.0, 0.0)\n right: (0.0, 100.0)\n",
-          "---- tables::a_rows_cells_may_come_from_a_for stdout ----\n\nthread 'tables::a_rows_cells_may_come_from_a_for' (1041003447) panicked at contract/cli/tests/it/tables.rs:286:5:\nassertion `left == right` failed: three 42 px columns\n  left: [0.0, 0.0, 0.0]\n right: [2.0, 46.0, 90.0]\n",
-          "---- theme::a_plan_without_overrides_leaves_another_sessions_its_own stdout ----\n\nthread 'theme::a_plan_without_overrides_leaves_another_sessions_its_own' (1041004784) panicked at contract/cli/tests/it/theme.rs:398:9:\nassertion `left == right` failed\n  left: None\n right: Some(Fixed(Color(16843263)))\n",
-          "---- theme::a_refused_boot_keeps_the_threads_overrides stdout ----\n\nthread 'theme::a_refused_boot_keeps_the_threads_overrides' (1041004803) panicked at contract/cli/tests/it/theme.rs:428:5:\nassertion `left == right` failed\n  left: Color(255)\n right: Color(16843263)\n",
-          "---- theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles stdout ----\n\nthread 'theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles' (1041004831) panicked at contract/cli/tests/it/theme.rs:508:5:\nassertion `left == right` failed\n  left: None\n right: Some(Fixed(Color(16843263)))\n",
-          "---- theme::a_reload_with_other_overrides_re_presents stdout ----\n\nthread 'theme::a_reload_with_other_overrides_re_presents' (1041004842) panicked at contract/cli/tests/it/theme.rs:469:5:\nassertion `left != right` failed\n  left: 0\n right: 0\n",
-          "---- theme::a_role_replaced_by_a_tint_role_paints_the_tint stdout ----\n\nthread 'theme::a_role_replaced_by_a_tint_role_paints_the_tint' (1041004882) panicked at contract/cli/tests/it/theme.rs:439:5:\nassertion `left == right` failed\n  left: Color(255)\n right: Color(4278190335)\n",
-          "---- theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it stdout ----\n\nthread 'theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it' (1041004981) panicked at contract/cli/tests/it/theme.rs:209:5:\nassertion `left == right` failed\n  left: Color(255)\n right: Color(305420031)\n",
-          "---- theme::an_unbound_resolve_beside_another_session_asserts stdout ----\n\nthread 'theme::an_unbound_resolve_beside_another_session_asserts' (1041004985) panicked at contract/cli/tests/it/theme.rs:552:5:\nassertion failed: exact_kernel_style::style::roles::overridden(canvas_text).is_some()\nnote: panic did not contain expected string\n      panic message: \"assertion failed: exact_kernel_style::style::roles::overridden(canvas_text).is_some()\"\n expected substring: \"no session bound while several live on this thread\"",
-          "---- theme::two_plans_each_read_their_own_names stdout ----\n\nthread 'theme::two_plans_each_read_their_own_names' (1041005057) panicked at contract/cli/tests/it/theme.rs:269:9:\nassertion `left == right` failed\n  left: Color(255)\n right: Color(16843263)\n",
-          "---- theme::white_on_an_accent_fill_is_not_one_scheme stdout ----\n\nthread 'theme::white_on_an_accent_fill_is_not_one_scheme' (1041005060) panicked at contract/cli/tests/it/theme.rs:329:5:\nassertion `left == right` failed: the bubble's own fill\n  left: 1\n right: 0\n",
-          "---- timelines::a_row_outside_its_grammar_is_refused_by_name stdout ----\n\nthread 'timelines::a_row_outside_its_grammar_is_refused_by_name' (1041005131) panicked at contract/cli/tests/it/timelines.rs:203:10:\ncalled `Result::unwrap_err()` on an `Ok` value: Plan { kernel_schema_digest: 6041662791703958465, compiler_identity: 17448073093385030936, app_id: \"\", router: None, locale: None, format: None, snapshot_entry: \"\", surface: \"gui\", snapshot_refresh: None, strings: [\"flex\", \"column\", \"0% 0%\"], code: [4, 40, 2, 0, 0, 0, 0, 40, 2, 1, 0, 0, 0, 40, 2, 2, 0, 0, 0, 40], data: [], types: [], fields: [], faces: [], families: [], stacks: [StacksRow { members: StackMembersRange { start: 0, len: 1 } }, StacksRow { members: StackMembersRange { start: 1, len: 1 } }, StacksRow { members: StackMembersRange { start: 2, len: 1 } }, StacksRow { members: StackMembersRange { start: 3, len: 1 } }, StacksRow { members: StackMembersRange { start: 4, len: 1 } }, StacksRow { members: StackMembersRange { start: 5, len: 1 } }, StacksRow { members: StackMembersRange { start: 6, len: 1 } }, StacksRow { members: StackMembersRange { start: 7, len: 1 } }], stack_members: [StackMembersRow { kind: SystemUi, family: None }, StackMembersRow { kind: UiSansSerif, family: None }, StackMembersRow { kind: SansSerif, family: None }, StackMembersRow { kind: UiSerif, family: None }, StackMembersRow { kind: Serif, family: None }, StackMembersRow { kind: UiMonospace, family: None }, StackMembersRow { kind: Monospace, family: None }, StackMembersRow { kind: UiRounded, family: None }], slots: [], derives: [], resources: [], mutations: [], mutation_refreshes: [], args: [], sources: [], modules: [], fetch_parts: [], fetches: [], module_events: [], tools: [], source_params: [], actions: [], params: [], writes: [], timers: [], sequences: [], regions: [], arms: [], surface_args: [], surfaces: [], nodes: [NodesRow { node_type: 0, parent: None, arm: None, order: 0, bindings: BindingsRange { start: 0, len: 2 }, handlers: HandlersRange { start: 0, len: 0 }, surface: None }, NodesRow { node_type: 0, parent: Some(NodesId(0)), arm: None, order: 0, bindings: BindingsRange { start: 2, len: 1 }, handlers: HandlersRange { start: 0, len: 0 }, surface: None }], activity_slots: [], bindings: [BindingsRow { kind: Style, id: 31, expr: Code { offset: 2, len: 6 }, written: false }, BindingsRow { kind: Style, id: 14, expr: Code { offset: 8, len: 6 }, written: false }, BindingsRow { kind: Style, id: 149, expr: Code { offset: 14, len: 6 }, written: true }], looks: [], handlers: [], routes: [], keyframes: [], sounds: [], profiles: [], theme: [], theme_slices: [], axes: [], icons: [], hatches: [], views: [], texts: [], locales: [], query_params: [], list_maxima: [], component_defs: [], component_uses: [], route_params: [], redirects: [], route_guards: [], route_splits: [], route_windows: [], component_def_frames: [], component_use_actions: [], component_use_frames: [], component_slots: [], route_inspectors: [], resource_p",
-          "---- top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert stdout ----\n\nthread 'top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert' (1041005286) panicked at contract/cli/tests/it/top_layer_inheritance.rs:40:6:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"stdlib.elementFromPoint\\\": 1}\"\n",
-          "---- top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events stdout ----\n\nthread 'top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events' (1041005293) panicked at contract/cli/tests/it/top_layer_inheritance.rs:40:6:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"layout.positioned-viewport-geometry\\\": 1, \\\"stdlib.elementFromPoint\\\": 1}\"\n",
-          "---- transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values stdout ----\n\nthread 'transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values' (1041005545) panicked at contract/cli/tests/it/transform_binding.rs:630:9:\nimplement missing format-7 constructs: {\"style-binding.computed\": 1}\n",
-          "---- typography::text_box_trims_a_paragraph_to_its_edges stdout ----\n\nthread 'typography::text_box_trims_a_paragraph_to_its_edges' (1041008372) panicked at contract/cli/tests/it/typography.rs:275:5:\nFrame { x: 0.0, y: 19.0, width: 18.0, height: 12.0 }\n",
-          "---- visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else stdout ----\n\nthread 'visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else' (1041009618) panicked at contract/cli/tests/it/visible_fields.rs:626:55:\ncalled `Result::unwrap_err()` on an `Ok` value: Plan { kernel_schema_digest: 6041662791703958465, compiler_identity: 17448073093385030936, app_id: \"\", router: None, locale: None, format: None, snapshot_entry: \"\", surface: \"gui\", snapshot_refresh: None, strings: [\"bool\", \"on\", \"flip\", \"flex\", \"column\", \"Field\", \"exact-selection-color\", \"red\"], code: [4, 40, 1, 1, 40, 6, 0, 0, 0, 0, 27, 34, 0, 0, 0, 0, 40, 2, 3, 0, 0, 0, 40, 2, 4, 0, 0, 0, 40, 2, 5, 0, 0, 0, 40, 2, 6, 0, 0, 0, 2, 7, 0, 0, 0, 46, 1, 0, 0, 0, 40], data: [], types: [TypesRow { kind: Bool, elem: None, fields: FieldsRange { start: 0, len: 0 }, name: StrId(0) }], fields: [], faces: [], families: [], stacks: [StacksRow { members: StackMembersRange { start: 0, len: 1 } }, StacksRow { members: StackMembersRange { start: 1, len: 1 } }, StacksRow { members: StackMembersRange { start: 2, len: 1 } }, StacksRow { members: StackMembersRange { start: 3, len: 1 } }, StacksRow { members: StackMembersRange { start: 4, len: 1 } }, StacksRow { members: StackMembersRange { start: 5, len: 1 } }, StacksRow { members: StackMembersRange { start: 6, len: 1 } }, StacksRow { members: StackMembersRange { start: 7, len: 1 } }], stack_members: [StackMembersRow { kind: SystemUi, family: None }, StackMembersRow { kind: UiSansSerif, family: None }, StackMembersRow { kind: SansSerif, family: None }, StackMembersRow { kind: UiSerif, family: None }, StackMembersRow { kind: Serif, family: None }, StackMembersRow { kind: UiMonospace, family: None }, StackMembersRow { kind: Monospace, family: None }, StackMembersRow { kind: UiRounded, family: None }], slots: [SlotsRow { name: StrId(1), ty: TypesId(0), init: Code { offset: 2, len: 3 }, owner: None, late: false, persist: false }], derives: [], resources: [], mutations: [], mutation_refreshes: [], args: [], sources: [], modules: [], fetch_parts: [], fetches: [], module_events: [], tools: [], source_params: [], actions: [ActionsRow { name: StrId(2), params: ParamsRange { start: 0, len: 0 }, writes: WritesRange { start: 0, len: 1 }, body: Code { offset: 5, len: 12 } }], params: [], writes: [WritesRow { slot: SlotsId(0) }], timers: [], sequences: [], regions: [], arms: [], surface_args: [], surfaces: [], nodes: [NodesRow { node_type: 0, parent: None, arm: None, order: 0, bindings: BindingsRange { start: 0, len: 2 }, handlers: HandlersRange { start: 0, len: 0 }, surface: None }, NodesRow { node_type: 5, parent: Some(NodesId(0)), arm: None, order: 0, bindings: BindingsRange { start: 2, len: 2 }, handlers: HandlersRange { start: 0, len: 0 }, surface: None }], activity_slots: [], bindings: [BindingsRow { kind: Style, id: 31, expr: Code { offset: 17, len: 6 }, written: false }, BindingsRow { kind: Style, id: 14, expr: Code { offset: 23, len:",
-          "---- visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared stdout ----\n\nthread 'visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared' (1041010259) panicked at contract/cli/tests/it/visible_fields.rs:46:6:\ncalled `Result::unwrap()` on an `Err` value: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.background_image\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\n",
-          "---- vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note stdout ----\n\nthread 'vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note' (1041012533) panicked at contract/cli/tests/it/vocab.rs:572:5:\noutline-width: style attribute\n  rows outline_width\n  f32, default 0\n\n",
-          "---- vocab::contextual_attributes_are_refused_elsewhere stdout ----\n\nthread 'vocab::contextual_attributes_are_refused_elsewhere' (1041013267) panicked at contract/cli/tests/it/vocab.rs:531:5:\nassertion `left == right` failed: every CONTEXTUAL entry needs a case\n  left: [\"keyboardgeometrychange\", \"datetime\", \"format\", \"start\", \"end\", \"sandbox\", \"src\", \"load\", \"message\", \"document\", \"historyswipe\", \"reachstart\", \"reachend\", \"text-transform\", \"transform\", \"selectionchange\", \"beforeinput\", \"name\", \"markup\", \"-exact-lift-shape\", \"-exact-lift-background\", \"draggable\", \"dataTransfer\", \"dragstart\", \"dragend\", \"metadata\", \"seekbackward\", \"seekforward\", \"seekto\", \"previoustrack\", \"nexttrack\", \"stop\", \"seekbackwardOffset\", \"seekforwardOffset\", \"colspan\", \"rowspan\", \"scope\", \"partition\", \"zoom\", \"currententrychange\", \"navigatesuccess\", \"navigateerror\", \"newwindow\", \"download\", \"capture\", \"userpromptopened\", \"apple.allowsBackForwardNavigationGestures\", \"apple.allowsMagnification\", \"apple.inactiveSchedulingPolicy\"]\n right: [\"keyboardgeometrychange\", \"datetime\", \"format\", \"start\", \"end\", \"sandbox\", \"src\", \"load\", \"message\", \"document\", \"historyswipe\", \"reachstart\", \"reachend\", \"text-transform\", \"transform\", \"selectionchange\", \"beforeinput\", \"name\", \"markup\", \"draggable\", \"dataTransfer\", \"dragstart\", \"dragend\", \"metadata\", \"seekbackward\", \"seekforward\", \"seekto\", \"previoustrack\", \"nexttrack\", \"stop\", \"seekbackwardOffset\", \"seekforwardOffset\", \"colspan\", \"rowspan\", \"scope\", \"partition\", \"zoom\", \"currententrychange\", \"navigatesuccess\", \"navigateerror\", \"newwindow\", \"download\", \"capture\", \"userpromptopened\", \"apple.allowsBackForwardNavigationGestures\", \"apple.allowsMagnification\", \"apple.inactiveSchedulingPolicy\"]\n",
-          "---- vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling stdout ----\n\nthread 'vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling' (1041013552) panicked at contract/cli/tests/it/vocab/entries.rs:173:13:\n$TREE/contract/cli/../reference/docs/recipes/native-views.md still references `ExactModule`\n",
-          "---- vocab::every_concepts_code_compiles_and_its_names_are_its_own stdout ----\n\nthread 'vocab::every_concepts_code_compiles_and_its_names_are_its_own' (1041014334) panicked at contract/cli/tests/it/vocab.rs:1147:5:\n[\n    \"toast:15: [lower-material-placement] Move `backgroundMaterial` from `text` to an enclosing `box`, `row` or `column`.\",\n]\n",
-          "---- vocab::no_name_prints_the_card_and_all_prints_every_table stdout ----\n\nthread 'vocab::no_name_prints_the_card_and_all_prints_every_table' (1041016269) panicked at contract/cli/tests/it/vocab.rs:868:9:\nnegative `min` gives the pad its \u00b1 key missing:\nLook up: `contract vocab <name> \u2026`; list: `--all`.\n\nfunctions: call -> result\n  xs.at(i) -> T?  (-1 is last)\n  back(router) -> Router\n  calendarDiff(from, to, \"years\"|\"months\") -> number?  (whole; YYYY-MM-DD)\n  ceil(n) -> number\n  xs.concat(ys) -> T[]\n  cos(rad) -> number\n  depth(router) -> number\n  elementFromPoint(x, y) -> option<string>\n  elementsFromPoint(x, y) -> string[]\n  encodeRouteSegment(text) -> string\n  encodeURIComponent(text) -> string\n  text.endsWith(suffix) -> bool\n  escapeHtml(text) -> string\n  xs.filter(x => bool) -> T[]\n  first(xs) -> T?\n  xs.flat() -> T[]\n  floor(n) -> number\n  formatDate(msOrDayKey, offset, \"medium\"|\"month-year\"|\"month-day\"|\"iso\") -> string\n  formatDay(then, now, offset, \"day\"|\"day-time\"|\"list\"|\"section\") -> string  (Today)\n  formatDecimal(units, digits) -> string  (cents to \"12.34\"; literal digits)\n  formatNumber(n, \"compact\"|\"decimal\"|\"percent\"|\"currency\", \"USD\"|digits) -> string  (1,234.5; 26%)\n  formatTime(ms, offset, \"short\"|\"2-digit\") -> string  (\"2:13 PM\"; offset: min east of UTC)\n  fragment(entry) -> string\n  frame(id) -> Geometry  (action)\n  go(router, location) -> Router\n  s.includes(x) -> bool  (text or list)\n  s.indexOf(x) -> number  (-1 for none)\n  s.isEmpty() -> bool\n  xs.join(sep) -> string\n  s.length -> number  (text or list)\n  xs.map(x => U) -> U[]\n  max(a, b) -> number\n  measure(\"id\") -> Geometry  (action)\n  min(a, b) -> number\n  open(router, location) -> Router\n  params(router, parameterName) -> string[]\n  parseNumber(text) -> option<number>  (none for \"12px\")\n  performanceNow() -> number  (ms since launch)\n  push(router, location) -> Router\n  querySelectorAll(selector) -> string[]\n  range(n) -> number[]\n  rangeFrame(id, start, end) -> Geometry  (action)\n  replace(router, location) -> Router\n  text.replaceAll(find, with) -> string\n  reset(r, url) -> Router\n  round(n) -> number  (half up)\n  searchParam(entry, name) -> string\n  select(router, tabName) -> Router\n  sharedFiles(entry, name) -> SharedFiles\n  sin(rad) -> number\n  s.slice(start, end?) -> text|list\n  sortBy(xs, x => key, \"desc\"?) -> T[]  (stable)\n  text.split(separator) -> string[]\n  stack(router) -> Entry[]\n  text.startsWith(prefix) -> bool\n  sum(xs) -> number\n  t(\"key\", name=value) -> string  (localized)\n  n.toFixed(digits) -> string  (literal digits)\n  text.toLowerCase() -> string\n  top(router) -> Entry\n  x.toString() -> string\n  text.toUpperCase() -> string\n  text.trim() -> string\n  pending(subject)  current(resourceOrCollection)  failed(subject)  failure(subject)  path(\"route\", args\u2026)  empty(field=value, \u2026)  some(expr)  DeclaredShape(field=value, \u2026)\n\ntags: attributes; on events. Every tag also takes CSS style attributes and colour roles (`contract vocab <style>`)\n  view box row ",
-          "---- vocab::the_grammars_words_each_answer_in_under_a_kilobyte stdout ----\n\nthread 'vocab::the_grammars_words_each_answer_in_under_a_kilobyte' (1041017748) panicked at contract/cli/tests/it/vocab.rs:1048:9:\n`send` answers in 1241 bytes\n",
-          "---- when::a_refresh_while_idle_asks_nothing stdout ----\n\nthread 'when::a_refresh_while_idle_asks_nothing' (1041019403) panicked at contract/cli/tests/it/when.rs:85:41:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n",
-          "---- when::closing_lets_go_of_the_request_and_keeps_the_value stdout ----\n\nthread 'when::closing_lets_go_of_the_request_and_keeps_the_value' (1041019409) panicked at contract/cli/tests/it/when.rs:85:41:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n",
-          "---- when::opening_asks_and_its_answer_is_current stdout ----\n\nthread 'when::opening_asks_and_its_answer_is_current' (1041019423) panicked at contract/cli/tests/it/when.rs:85:41:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n",
-          "---- when::waking_asks_again_and_is_not_current_until_it_answers stdout ----\n\nthread 'when::waking_asks_again_and_is_not_current_until_it_answers' (1041019428) panicked at contract/cli/tests/it/when.rs:85:41:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n",
-          "---- when::a_store_write_settles_while_a_store_reader_sleeps stdout ----\n\nthread 'when::a_store_write_settles_while_a_store_reader_sleeps' (1041019408) panicked at contract/cli/tests/it/when.rs:250:5:\nassertion `left == right` failed\n  left: Some(Str(\"ada\"))\n right: Some(Str(\"pal\"))\n\n"
+          "---- compile_cost stdout ----\nseed=false apps/web-fixture/article.contract: instructions=[41912840, 42016782, 41919015, 42967618, 43131743], wall_us=[4385, 4602, 4256, 6253, 6044], ceiling=52692809\nseed=false apps/notes/app.contract: instructions=[34532675, 34623396, 34692759, 34954616, 34247761], wall_us=[4653, 5442, 6073, 5952, 5036], ceiling=33762858\nseed=false apps/caltrain/app.contract: instructions=[451617050, 451037257, 447235529, 449254102, 449273811], wall_us=[50982, 54164, 50202, 55802, 50266], ceiling=823761669\nseed=false apps/duo-lab/app.contract: instructions=[695460486, 689685110, 690898004, 690899558, 688953549], wall_us=[107829, 87795, 104912, 97365, 75865], ceiling=1117463847\n\nthread 'compile_cost' (1060751339) panicked at contract/cli/tests/compile_cost.rs:87:23:\ncalled `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 34247761 instructions exceed 33762858; reduce compile work\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n",
+          "---- llp1248_wave1_bit_identical_plans_across_flagship_apps stdout ----\n  OK apps/hello/app.contract: bit-identical Plan (257 B)\n  OK apps/notes/app.contract: bit-identical Plan (6271 B)\n\nthread 'llp1248_wave1_bit_identical_plans_across_flagship_apps' (1060996420) panicked at contract/cli/tests/llp1248_wave1.rs:29:37:\nformat_slate failed on $TREE/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline`, `color-profile`, `theme`, `fn`, `source`, `use`, `component`, or `members`, found `module`\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n",
+          "---- plain_plans_keep_their_wire_image stdout ----\n\nthread 'plain_plans_keep_their_wire_image' (1061004625) panicked at contract/cli/tests/pages.rs:317:5:\nassertion `left == right` failed\n  left: \"5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a\"\n right: \"394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n",
+          "---- a_ported_entry_that_keeps_no_omissions_is_refused stdout ----\n\nthread 'a_ported_entry_that_keeps_no_omissions_is_refused' (1061012275) panicked at contract/cli/tests/ported.rs:159:5:\n[\n    \"$TREE/contract/cli/../../apps/forma-starter/app.contract: the omission records differ\",\n    \"$TREE/contract/cli/../../apps/frame/app.contract: the plan bytes differ\",\n]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+          "---- every_app_compiles_to_the_same_plan_through_the_ported_entry stdout ----\n\nthread 'every_app_compiles_to_the_same_plan_through_the_ported_entry' (1061018347) panicked at contract/cli/tests/ported.rs:125:76:\ncalled `Result::unwrap()` on an `Err` value: [\"$TREE/contract/cli/../../apps/frame/app.contract: the plan bytes differ\"]\n\n",
+          "---- llp1223_001::llp1223_first_class_typed_ast stdout ----\n\nthread 'llp1223_001::llp1223_first_class_typed_ast' (1061058217) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:\nrunner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+          "---- llp1223_001::llp1223_zero_silent_drop_styles_and_media stdout ----\n\nthread 'llp1223_001::llp1223_zero_silent_drop_styles_and_media' (1061058249) panicked at contract/cli/tests/vnext/llp1223_001.rs:31:6:\nrunner boot: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.transition\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\n",
+          "---- llp1223_003::llp1223_real_app_vnext_dogfooding stdout ----\n\nthread 'llp1223_003::llp1223_real_app_vnext_dogfooding' (1061058602) panicked at contract/cli/tests/vnext/llp1223_003.rs:765:9:\nassertion `left == right` failed: apps/shop/app.contract drifted from `contract fmt --canonical`\n  left: \"use normalize as normalizeItemCode from \\\"local/item-code\\\"\\nuse item-entry from \\\"local/item-entry\\\"\\nuse { Icon, BackIcon, ProductCard, MiniCard, Skeleton, ErrorState, Spinner } from \\\"./parts.contract\\\"\\nuse ProductScreen from \\\"./product.contract\\\"\\nuse {\\n  Card,\\n  CardRow,\\n  ResultRow,\\n  OptionValue,\\n  ProductOption,\\n  Variant,\\n  ProductDetail,\\n  Collection,\\n  Home,\\n  CollectionPage,\\n  SearchPage,\\n  Products,\\n  Line,\\n  Cart,\\n  CartReply,\\n  SortChip,\\n  NoVariables,\\n  Money,\\n  APIImage,\\n  MoneyRange,\\n  APICard,\\n  APICollection,\\n  Collections,\\n  Cards,\\n  HomeData,\\n  PageInfo,\\n  ProductPage,\\n  APICollectionPage,\\n  CollectionData,\\n  APISearch,\\n  SearchData,\\n  APIOptionValue,\\n  APIOption,\\n  APIVariant,\\n  Images,\\n  Variants,\\n  APIProduct,\\n  ProductData,\\n  CollectionVariables,\\n  SearchVariables,\\n  ProductVariables,\\n  AddLine,\\n  UpdateLine,\\n  CreateVariables,\\n  AddVariables,\\n  UpdateVariables,\\n  CartCost,\\n  LineCost,\\n  LineProduct,\\n  Merchandise,\\n  APILine,\\n  Lines,\\n  APICart,\\n  UserError,\\n  CartData,\\n} from \\\"./shapes.contract\\\"\\nuse {\\n  money,\\n  greater,\\n  sized,\\n  imageURL,\\n  card,\\n  cards,\\n  homeView,\\n  collectionRowCount,\\n  collectionView,\\n  collectionCursor,\\n  collectionHasNext,\\n  collectionCards,\\n  searchView,\\n  variant,\\n  initialVariant,\\n  productView,\\n  emptyCart,\\n  cartView,\\n} from \\\"./helpers.contract\\\"\\nuse {\\n  homeDocument,\\n  collectionProductsDocument,\\n  searchDocument,\\n  productDocument,\\n  cartCreateDocument,\\n  cartLinesAddDocument,\\n  cartLinesUpdateDocument,\\n} from \\\"./operations.contract\\\"\\n\\nroutes nav:\\n  tab home \\\"/\\\" HomeRoute:\\n    collection \\\"/collection/:handle\\\" CollectionRoute\\n    product \\\"/product/:handle\\\" ProductRoute\\n  tab search \\\"/search\\\" SearchRoute\\n  tab cart \\\"/cart\\\" CartRoute\\n  redirect \\\"/collections/:handle\\\" -> collection\\n  redirect \\\"/products/:handle\\\" -> product\\n\\napi shopApi:\\n  url \\\"https://shop.example/api\\\"\\n  method \\\"POST\\\"\\n  header \\\"Content-Type\\\" \\\"application/json\\\"\\n  body json\\n\\n  source home(operationName: string, query: string, variables: NoVariables) -> HomeData:\\n    pointer \\\"/data\\\"\\n  source collection(operationName: string, query: string, variables: CollectionVariables) -> CollectionData:\\n    pointer \\\"/data\\\"\\n  source search(operationName: string, query: string, variables: SearchVariables) -> SearchData:\\n    pointer \\\"/data\\\"\\n  source product(operationName: string, query: string, variables: ProductVariables) -> ProductData:\\n    pointer \\\"/data\\\"\\n  source createCart(operationName: string, query: string, variables: CreateVariables) -> CartData:\\n    pointer \\\"/data/cartCreate\\\"\\n  source addLines",
+          "---- style_chrome_a11y_api_query stdout ----\n\nthread 'style_chrome_a11y_api_query' (1061059276) panicked at contract/cli/tests/vnext/main.rs:38:6:\nrunner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"\n\n",
+          "---- styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name stdout ----\n\nthread 'styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name' (1061082409) panicked at contract/cli/tests/it/styles.rs:334:6:\ncalled `Result::unwrap()` on an `Err` value: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.background_image\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+          "---- styles_rows::a_class_choice_is_the_class_it_chooses stdout ----\n\nthread 'styles_rows::a_class_choice_is_the_class_it_chooses' (1061083355) panicked at contract/cli/tests/it/styles_rows.rs:675:10:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"style-binding.computed\\\": 2}\"\n",
+          "---- styles_rows::explicit_clear_intent_differs_from_a_missing_class_row stdout ----\n\nthread 'styles_rows::explicit_clear_intent_differs_from_a_missing_class_row' (1061086523) panicked at contract/cli/tests/it/styles_rows.rs:190:17:\nassertion `left == right` failed: static inherit, \n  left: (false, false, Role(1))\n right: (false, true, Role(1))\n",
+          "---- styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount stdout ----\n\nthread 'styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount' (1061086580) panicked at contract/cli/tests/it/styles_rows.rs:830:9:\nassertion `left == right` failed\n  left: (0.0, 0.0)\n right: (124.0, 3.0)\n",
+          "---- styles_rows::non_web_hosts_accept_and_ignore_containment_properties stdout ----\n\nthread 'styles_rows::non_web_hosts_accept_and_ignore_containment_properties' (1061086616) panicked at contract/cli/tests/it/styles_rows.rs:1248:10:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"surface.non-gui\\\": 1}\"\n",
+          "---- styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again stdout ----\n\nthread 'styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again' (1061086677) panicked at contract/cli/tests/it/styles_rows.rs:242:5:\nassertion `left == right` failed\n  left: (200.0, 0.0)\n right: (0.0, 100.0)\n",
+          "---- tables::a_rows_cells_may_come_from_a_for stdout ----\n\nthread 'tables::a_rows_cells_may_come_from_a_for' (1061092665) panicked at contract/cli/tests/it/tables.rs:286:5:\nassertion `left == right` failed: three 42 px columns\n  left: [0.0, 0.0, 0.0]\n right: [2.0, 46.0, 90.0]\n",
+          "---- theme::a_plan_without_overrides_leaves_another_sessions_its_own stdout ----\n\nthread 'theme::a_plan_without_overrides_leaves_another_sessions_its_own' (1061093716) panicked at contract/cli/tests/it/theme.rs:398:9:\nassertion `left == right` failed\n  left: None\n right: Some(Fixed(Color(16843263)))\n",
+          "---- theme::a_refused_boot_keeps_the_threads_overrides stdout ----\n\nthread 'theme::a_refused_boot_keeps_the_threads_overrides' (1061093741) panicked at contract/cli/tests/it/theme.rs:428:5:\nassertion `left == right` failed\n  left: Color(255)\n right: Color(16843263)\n",
+          "---- theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles stdout ----\n\nthread 'theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles' (1061093752) panicked at contract/cli/tests/it/theme.rs:508:5:\nassertion `left == right` failed\n  left: None\n right: Some(Fixed(Color(16843263)))\n",
+          "---- theme::a_reload_with_other_overrides_re_presents stdout ----\n\nthread 'theme::a_reload_with_other_overrides_re_presents' (1061093758) panicked at contract/cli/tests/it/theme.rs:469:5:\nassertion `left != right` failed\n  left: 0\n right: 0\n",
+          "---- theme::a_role_replaced_by_a_tint_role_paints_the_tint stdout ----\n\nthread 'theme::a_role_replaced_by_a_tint_role_paints_the_tint' (1061093760) panicked at contract/cli/tests/it/theme.rs:439:5:\nassertion `left == right` failed\n  left: Color(255)\n right: Color(4278190335)\n",
+          "---- theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it stdout ----\n\nthread 'theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it' (1061093872) panicked at contract/cli/tests/it/theme.rs:209:5:\nassertion `left == right` failed\n  left: Color(255)\n right: Color(305420031)\n",
+          "---- theme::an_unbound_resolve_beside_another_session_asserts stdout ----\n\nthread 'theme::an_unbound_resolve_beside_another_session_asserts' (1061093876) panicked at contract/cli/tests/it/theme.rs:552:5:\nassertion failed: exact_kernel_style::style::roles::overridden(canvas_text).is_some()\nnote: panic did not contain expected string\n      panic message: \"assertion failed: exact_kernel_style::style::roles::overridden(canvas_text).is_some()\"\n expected substring: \"no session bound while several live on this thread\"",
+          "---- theme::two_plans_each_read_their_own_names stdout ----\n\nthread 'theme::two_plans_each_read_their_own_names' (1061093949) panicked at contract/cli/tests/it/theme.rs:269:9:\nassertion `left == right` failed\n  left: Color(255)\n right: Color(16843263)\n",
+          "---- theme::white_on_an_accent_fill_is_not_one_scheme stdout ----\n\nthread 'theme::white_on_an_accent_fill_is_not_one_scheme' (1061093998) panicked at contract/cli/tests/it/theme.rs:329:5:\nassertion `left == right` failed: the bubble's own fill\n  left: 1\n right: 0\n",
+          "---- timelines::a_row_outside_its_grammar_is_refused_by_name stdout ----\n\nthread 'timelines::a_row_outside_its_grammar_is_refused_by_name' (1061094021) panicked at contract/cli/tests/it/timelines.rs:203:10:\ncalled `Result::unwrap_err()` on an `Ok` value: Plan { kernel_schema_digest: 6041662791703958465, compiler_identity: 17448073093385030936, app_id: \"\", router: None, locale: None, format: None, snapshot_entry: \"\", surface: \"gui\", snapshot_refresh: None, strings: [\"flex\", \"column\", \"0% 0%\"], code: [4, 40, 2, 0, 0, 0, 0, 40, 2, 1, 0, 0, 0, 40, 2, 2, 0, 0, 0, 40], data: [], types: [], fields: [], faces: [], families: [], stacks: [StacksRow { members: StackMembersRange { start: 0, len: 1 } }, StacksRow { members: StackMembersRange { start: 1, len: 1 } }, StacksRow { members: StackMembersRange { start: 2, len: 1 } }, StacksRow { members: StackMembersRange { start: 3, len: 1 } }, StacksRow { members: StackMembersRange { start: 4, len: 1 } }, StacksRow { members: StackMembersRange { start: 5, len: 1 } }, StacksRow { members: StackMembersRange { start: 6, len: 1 } }, StacksRow { members: StackMembersRange { start: 7, len: 1 } }], stack_members: [StackMembersRow { kind: SystemUi, family: None }, StackMembersRow { kind: UiSansSerif, family: None }, StackMembersRow { kind: SansSerif, family: None }, StackMembersRow { kind: UiSerif, family: None }, StackMembersRow { kind: Serif, family: None }, StackMembersRow { kind: UiMonospace, family: None }, StackMembersRow { kind: Monospace, family: None }, StackMembersRow { kind: UiRounded, family: None }], slots: [], derives: [], resources: [], mutations: [], mutation_refreshes: [], args: [], sources: [], modules: [], fetch_parts: [], fetches: [], module_events: [], tools: [], source_params: [], actions: [], params: [], writes: [], timers: [], sequences: [], regions: [], arms: [], surface_args: [], surfaces: [], nodes: [NodesRow { node_type: 0, parent: None, arm: None, order: 0, bindings: BindingsRange { start: 0, len: 2 }, handlers: HandlersRange { start: 0, len: 0 }, surface: None }, NodesRow { node_type: 0, parent: Some(NodesId(0)), arm: None, order: 0, bindings: BindingsRange { start: 2, len: 1 }, handlers: HandlersRange { start: 0, len: 0 }, surface: None }], activity_slots: [], bindings: [BindingsRow { kind: Style, id: 31, expr: Code { offset: 2, len: 6 }, written: false }, BindingsRow { kind: Style, id: 14, expr: Code { offset: 8, len: 6 }, written: false }, BindingsRow { kind: Style, id: 149, expr: Code { offset: 14, len: 6 }, written: true }], looks: [], handlers: [], routes: [], keyframes: [], sounds: [], profiles: [], theme: [], theme_slices: [], axes: [], icons: [], hatches: [], views: [], texts: [], locales: [], query_params: [], list_maxima: [], component_defs: [], component_uses: [], route_params: [], redirects: [], route_guards: [], route_splits: [], route_windows: [], component_def_frames: [], component_use_actions: [], component_use_frames: [], component_slots: [], route_inspectors: [], resource_p",
+          "---- top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert stdout ----\n\nthread 'top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert' (1061094170) panicked at contract/cli/tests/it/top_layer_inheritance.rs:40:6:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"stdlib.elementFromPoint\\\": 1}\"\n",
+          "---- top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events stdout ----\n\nthread 'top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events' (1061094194) panicked at contract/cli/tests/it/top_layer_inheritance.rs:40:6:\ncalled `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"layout.positioned-viewport-geometry\\\": 1, \\\"stdlib.elementFromPoint\\\": 1}\"\n",
+          "---- transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values stdout ----\n\nthread 'transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values' (1061094349) panicked at contract/cli/tests/it/transform_binding.rs:630:9:\nimplement missing format-7 constructs: {\"style-binding.computed\": 1}\n",
+          "---- typography::text_box_trims_a_paragraph_to_its_edges stdout ----\n\nthread 'typography::text_box_trims_a_paragraph_to_its_edges' (1061096864) panicked at contract/cli/tests/it/typography.rs:275:5:\nFrame { x: 0.0, y: 19.0, width: 18.0, height: 12.0 }\n",
+          "---- visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else stdout ----\n\nthread 'visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else' (1061098151) panicked at contract/cli/tests/it/visible_fields.rs:626:55:\ncalled `Result::unwrap_err()` on an `Ok` value: Plan { kernel_schema_digest: 6041662791703958465, compiler_identity: 17448073093385030936, app_id: \"\", router: None, locale: None, format: None, snapshot_entry: \"\", surface: \"gui\", snapshot_refresh: None, strings: [\"bool\", \"on\", \"flip\", \"flex\", \"column\", \"Field\", \"exact-selection-color\", \"red\"], code: [4, 40, 1, 1, 40, 6, 0, 0, 0, 0, 27, 34, 0, 0, 0, 0, 40, 2, 3, 0, 0, 0, 40, 2, 4, 0, 0, 0, 40, 2, 5, 0, 0, 0, 40, 2, 6, 0, 0, 0, 2, 7, 0, 0, 0, 46, 1, 0, 0, 0, 40], data: [], types: [TypesRow { kind: Bool, elem: None, fields: FieldsRange { start: 0, len: 0 }, name: StrId(0) }], fields: [], faces: [], families: [], stacks: [StacksRow { members: StackMembersRange { start: 0, len: 1 } }, StacksRow { members: StackMembersRange { start: 1, len: 1 } }, StacksRow { members: StackMembersRange { start: 2, len: 1 } }, StacksRow { members: StackMembersRange { start: 3, len: 1 } }, StacksRow { members: StackMembersRange { start: 4, len: 1 } }, StacksRow { members: StackMembersRange { start: 5, len: 1 } }, StacksRow { members: StackMembersRange { start: 6, len: 1 } }, StacksRow { members: StackMembersRange { start: 7, len: 1 } }], stack_members: [StackMembersRow { kind: SystemUi, family: None }, StackMembersRow { kind: UiSansSerif, family: None }, StackMembersRow { kind: SansSerif, family: None }, StackMembersRow { kind: UiSerif, family: None }, StackMembersRow { kind: Serif, family: None }, StackMembersRow { kind: UiMonospace, family: None }, StackMembersRow { kind: Monospace, family: None }, StackMembersRow { kind: UiRounded, family: None }], slots: [SlotsRow { name: StrId(1), ty: TypesId(0), init: Code { offset: 2, len: 3 }, owner: None, late: false, persist: false }], derives: [], resources: [], mutations: [], mutation_refreshes: [], args: [], sources: [], modules: [], fetch_parts: [], fetches: [], module_events: [], tools: [], source_params: [], actions: [ActionsRow { name: StrId(2), params: ParamsRange { start: 0, len: 0 }, writes: WritesRange { start: 0, len: 1 }, body: Code { offset: 5, len: 12 } }], params: [], writes: [WritesRow { slot: SlotsId(0) }], timers: [], sequences: [], regions: [], arms: [], surface_args: [], surfaces: [], nodes: [NodesRow { node_type: 0, parent: None, arm: None, order: 0, bindings: BindingsRange { start: 0, len: 2 }, handlers: HandlersRange { start: 0, len: 0 }, surface: None }, NodesRow { node_type: 5, parent: Some(NodesId(0)), arm: None, order: 0, bindings: BindingsRange { start: 2, len: 2 }, handlers: HandlersRange { start: 0, len: 0 }, surface: None }], activity_slots: [], bindings: [BindingsRow { kind: Style, id: 31, expr: Code { offset: 17, len: 6 }, written: false }, BindingsRow { kind: Style, id: 14, expr: Code { offset: 23, len:",
+          "---- visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared stdout ----\n\nthread 'visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared' (1061098480) panicked at contract/cli/tests/it/visible_fields.rs:46:6:\ncalled `Result::unwrap()` on an `Err` value: \"Refusal { reason: Table, detail: \\\"unrepresented style alternative for style.background_image\\\", fix: \\\"repair the plan or launch URL, or regenerate its evaluator links\\\" }\"\n",
+          "---- vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note stdout ----\n\nthread 'vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note' (1061099447) panicked at contract/cli/tests/it/vocab.rs:572:5:\noutline-width: style attribute\n  rows outline_width\n  f32, default 0\n\n",
+          "---- vocab::contextual_attributes_are_refused_elsewhere stdout ----\n\nthread 'vocab::contextual_attributes_are_refused_elsewhere' (1061100244) panicked at contract/cli/tests/it/vocab.rs:531:5:\nassertion `left == right` failed: every CONTEXTUAL entry needs a case\n  left: [\"keyboardgeometrychange\", \"datetime\", \"format\", \"start\", \"end\", \"sandbox\", \"src\", \"load\", \"message\", \"document\", \"historyswipe\", \"reachstart\", \"reachend\", \"text-transform\", \"transform\", \"selectionchange\", \"beforeinput\", \"name\", \"markup\", \"-exact-lift-shape\", \"-exact-lift-background\", \"draggable\", \"dataTransfer\", \"dragstart\", \"dragend\", \"metadata\", \"seekbackward\", \"seekforward\", \"seekto\", \"previoustrack\", \"nexttrack\", \"stop\", \"seekbackwardOffset\", \"seekforwardOffset\", \"colspan\", \"rowspan\", \"scope\", \"partition\", \"zoom\", \"currententrychange\", \"navigatesuccess\", \"navigateerror\", \"newwindow\", \"download\", \"capture\", \"userpromptopened\", \"apple.allowsBackForwardNavigationGestures\", \"apple.allowsMagnification\", \"apple.inactiveSchedulingPolicy\"]\n right: [\"keyboardgeometrychange\", \"datetime\", \"format\", \"start\", \"end\", \"sandbox\", \"src\", \"load\", \"message\", \"document\", \"historyswipe\", \"reachstart\", \"reachend\", \"text-transform\", \"transform\", \"selectionchange\", \"beforeinput\", \"name\", \"markup\", \"draggable\", \"dataTransfer\", \"dragstart\", \"dragend\", \"metadata\", \"seekbackward\", \"seekforward\", \"seekto\", \"previoustrack\", \"nexttrack\", \"stop\", \"seekbackwardOffset\", \"seekforwardOffset\", \"colspan\", \"rowspan\", \"scope\", \"partition\", \"zoom\", \"currententrychange\", \"navigatesuccess\", \"navigateerror\", \"newwindow\", \"download\", \"capture\", \"userpromptopened\", \"apple.allowsBackForwardNavigationGestures\", \"apple.allowsMagnification\", \"apple.inactiveSchedulingPolicy\"]\n",
+          "---- vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling stdout ----\n\nthread 'vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling' (1061100292) panicked at contract/cli/tests/it/vocab/entries.rs:173:13:\n$TREE/contract/cli/../reference/docs/recipes/native-views.md still references `ExactModule`\n",
+          "---- vocab::every_concepts_code_compiles_and_its_names_are_its_own stdout ----\n\nthread 'vocab::every_concepts_code_compiles_and_its_names_are_its_own' (1061100991) panicked at contract/cli/tests/it/vocab.rs:1147:5:\n[\n    \"toast:15: [lower-material-placement] Move `backgroundMaterial` from `text` to an enclosing `box`, `row` or `column`.\",\n]\n",
+          "---- vocab::no_name_prints_the_card_and_all_prints_every_table stdout ----\n\nthread 'vocab::no_name_prints_the_card_and_all_prints_every_table' (1061102952) panicked at contract/cli/tests/it/vocab.rs:868:9:\nnegative `min` gives the pad its \u00b1 key missing:\nLook up: `contract vocab <name> \u2026`; list: `--all`.\n\nfunctions: call -> result\n  xs.at(i) -> T?  (-1 is last)\n  back(router) -> Router\n  calendarDiff(from, to, \"years\"|\"months\") -> number?  (whole; YYYY-MM-DD)\n  ceil(n) -> number\n  xs.concat(ys) -> T[]\n  cos(rad) -> number\n  depth(router) -> number\n  elementFromPoint(x, y) -> option<string>\n  elementsFromPoint(x, y) -> string[]\n  encodeRouteSegment(text) -> string\n  encodeURIComponent(text) -> string\n  text.endsWith(suffix) -> bool\n  escapeHtml(text) -> string\n  xs.filter(x => bool) -> T[]\n  first(xs) -> T?\n  xs.flat() -> T[]\n  floor(n) -> number\n  formatDate(msOrDayKey, offset, \"medium\"|\"month-year\"|\"month-day\"|\"iso\") -> string\n  formatDay(then, now, offset, \"day\"|\"day-time\"|\"list\"|\"section\") -> string  (Today)\n  formatDecimal(units, digits) -> string  (cents to \"12.34\"; literal digits)\n  formatNumber(n, \"compact\"|\"decimal\"|\"percent\"|\"currency\", \"USD\"|digits) -> string  (1,234.5; 26%)\n  formatTime(ms, offset, \"short\"|\"2-digit\") -> string  (\"2:13 PM\"; offset: min east of UTC)\n  fragment(entry) -> string\n  frame(id) -> Geometry  (action)\n  go(router, location) -> Router\n  s.includes(x) -> bool  (text or list)\n  s.indexOf(x) -> number  (-1 for none)\n  s.isEmpty() -> bool\n  xs.join(sep) -> string\n  s.length -> number  (text or list)\n  xs.map(x => U) -> U[]\n  max(a, b) -> number\n  measure(\"id\") -> Geometry  (action)\n  min(a, b) -> number\n  open(router, location) -> Router\n  params(router, parameterName) -> string[]\n  parseNumber(text) -> option<number>  (none for \"12px\")\n  performanceNow() -> number  (ms since launch)\n  push(router, location) -> Router\n  querySelectorAll(selector) -> string[]\n  range(n) -> number[]\n  rangeFrame(id, start, end) -> Geometry  (action)\n  replace(router, location) -> Router\n  text.replaceAll(find, with) -> string\n  reset(r, url) -> Router\n  round(n) -> number  (half up)\n  searchParam(entry, name) -> string\n  select(router, tabName) -> Router\n  sharedFiles(entry, name) -> SharedFiles\n  sin(rad) -> number\n  s.slice(start, end?) -> text|list\n  sortBy(xs, x => key, \"desc\"?) -> T[]  (stable)\n  text.split(separator) -> string[]\n  stack(router) -> Entry[]\n  text.startsWith(prefix) -> bool\n  sum(xs) -> number\n  t(\"key\", name=value) -> string  (localized)\n  n.toFixed(digits) -> string  (literal digits)\n  text.toLowerCase() -> string\n  top(router) -> Entry\n  x.toString() -> string\n  text.toUpperCase() -> string\n  text.trim() -> string\n  pending(subject)  current(resourceOrCollection)  failed(subject)  failure(subject)  path(\"route\", args\u2026)  empty(field=value, \u2026)  some(expr)  DeclaredShape(field=value, \u2026)\n\ntags: attributes; on events. Every tag also takes CSS style attributes and colour roles (`contract vocab <style>`)\n  view box row ",
+          "---- vocab::the_grammars_words_each_answer_in_under_a_kilobyte stdout ----\n\nthread 'vocab::the_grammars_words_each_answer_in_under_a_kilobyte' (1061103493) panicked at contract/cli/tests/it/vocab.rs:1048:9:\n`send` answers in 1241 bytes\n",
+          "---- when::a_refresh_while_idle_asks_nothing stdout ----\n\nthread 'when::a_refresh_while_idle_asks_nothing' (1061104991) panicked at contract/cli/tests/it/when.rs:85:41:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n",
+          "---- when::a_store_write_settles_while_a_store_reader_sleeps stdout ----\n\nthread 'when::a_store_write_settles_while_a_store_reader_sleeps' (1061104992) panicked at contract/cli/tests/it/when.rs:250:5:\nassertion `left == right` failed\n  left: Some(Str(\"ada\"))\n right: Some(Str(\"pal\"))\n",
+          "---- when::closing_lets_go_of_the_request_and_keeps_the_value stdout ----\n\nthread 'when::closing_lets_go_of_the_request_and_keeps_the_value' (1061104995) panicked at contract/cli/tests/it/when.rs:85:41:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n",
+          "---- when::opening_asks_and_its_answer_is_current stdout ----\n\nthread 'when::opening_asks_and_its_answer_is_current' (1061105000) panicked at contract/cli/tests/it/when.rs:85:41:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n",
+          "---- when::waking_asks_again_and_is_not_current_until_it_answers stdout ----\n\nthread 'when::waking_asks_again_and_is_not_current_until_it_answers' (1061105002) panicked at contract/cli/tests/it/when.rs:85:41:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"\n\n"
         ],
         "errors": [
           "test compile_cost ... FAILED",
@@ -734,11 +380,11 @@
           "test child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row ... FAILED",
           "test color_scheme::a_bound_normal_follows_the_surrounding_scheme ... FAILED",
           "test compose::a_view_when_and_a_state_as_name_the_contract_form ... FAILED",
+          "test button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete ... FAILED",
           "test current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is ... FAILED",
           "test current::a_refresh_and_a_with_value_leave_it_current ... FAILED",
           "test current::new_arguments_are_not_current_until_their_answer_lands ... FAILED",
           "test current::the_placeholder_is_not_current_and_the_answer_is ... FAILED",
-          "test button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete ... FAILED",
           "test diagnostics::authored::authored_refusals_name_the_fix ... FAILED",
           "test diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct ... FAILED",
           "test diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order ... FAILED",
@@ -774,16 +420,16 @@
           "test named_windows::the_pages_name_is_the_windows_from_the_first_settle ... FAILED",
           "test packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows ... FAILED",
           "test packages::exact_content_draws_round_buttons_and_answer_tiles ... FAILED",
-          "test packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing ... FAILED",
           "test packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit ... FAILED",
+          "test packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing ... FAILED",
           "test page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none ... FAILED",
           "test page_transition::frozen_bakes_false_and_unknown_page_fields_refuse ... FAILED",
           "test popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored ... FAILED",
           "test refreshes::a_forced_re_ask_or_a_different_request_is_never_kept ... FAILED",
           "test refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit ... FAILED",
           "test refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands ... FAILED",
-          "test refreshes::an_argument_change_keeps_the_identical_request_in_flight ... FAILED",
           "test refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered ... FAILED",
+          "test refreshes::an_argument_change_keeps_the_identical_request_in_flight ... FAILED",
           "test rem::a_root_font_size_rescales_rem_and_em_in_one_commit ... FAILED",
           "test rem::the_apps_percentage_follows_the_hosts_size ... FAILED",
           "test rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts ... FAILED",
@@ -831,12 +477,12 @@
           "test vocab::no_name_prints_the_card_and_all_prints_every_table ... FAILED",
           "test vocab::the_grammars_words_each_answer_in_under_a_kilobyte ... FAILED",
           "test when::a_refresh_while_idle_asks_nothing ... FAILED",
+          "test when::a_store_write_settles_while_a_store_reader_sleeps ... FAILED",
           "test when::closing_lets_go_of_the_request_and_keeps_the_value ... FAILED",
           "test when::opening_asks_and_its_answer_is_current ... FAILED",
-          "test when::waking_asks_again_and_is_not_current_until_it_answers ... FAILED",
-          "test when::a_store_write_settles_while_a_store_reader_sleeps ... FAILED"
+          "test when::waking_asks_again_and_is_not_current_until_it_answers ... FAILED"
         ],
-        "output": "_each_read_their_own_names\n    theme::white_on_an_accent_fill_is_not_one_scheme\n    timelines::a_row_outside_its_grammar_is_refused_by_name\n    top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert\n    top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events\n    transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values\n    typography::text_box_trims_a_paragraph_to_its_edges\n    visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else\n    visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared\n    vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note\n    vocab::contextual_attributes_are_refused_elsewhere\n    vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling\n    vocab::every_concepts_code_compiles_and_its_names_are_its_own\n    vocab::no_name_prints_the_card_and_all_prints_every_table\n    vocab::the_grammars_words_each_answer_in_under_a_kilobyte\n    when::a_refresh_while_idle_asks_nothing\n    when::a_store_write_settles_while_a_store_reader_sleeps\n    when::closing_lets_go_of_the_request_and_keeps_the_value\n    when::opening_asks_and_its_answer_is_current\n    when::waking_asks_again_and_is_not_current_until_it_answers\n\ntest result: FAILED. 477 passed; 34 failed; 0 ignored; 0 measured; 1417 filtered out; finished in 25.81s\n\n",
+        "output": "_each_read_their_own_names\n    theme::white_on_an_accent_fill_is_not_one_scheme\n    timelines::a_row_outside_its_grammar_is_refused_by_name\n    top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert\n    top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events\n    transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values\n    typography::text_box_trims_a_paragraph_to_its_edges\n    visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else\n    visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared\n    vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note\n    vocab::contextual_attributes_are_refused_elsewhere\n    vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling\n    vocab::every_concepts_code_compiles_and_its_names_are_its_own\n    vocab::no_name_prints_the_card_and_all_prints_every_table\n    vocab::the_grammars_words_each_answer_in_under_a_kilobyte\n    when::a_refresh_while_idle_asks_nothing\n    when::a_store_write_settles_while_a_store_reader_sleeps\n    when::closing_lets_go_of_the_request_and_keeps_the_value\n    when::opening_asks_and_its_answer_is_current\n    when::waking_asks_again_and_is_not_current_until_it_answers\n\ntest result: FAILED. 477 passed; 34 failed; 0 ignored; 0 measured; 1417 filtered out; finished in 23.30s\n\n",
         "assignment": {
           "map::portable_tests": 6,
           "source_map": 29,
@@ -853,12 +499,125 @@
     "table_corrupt": 390863,
     "digest_mismatch": 31250,
     "valid_paths": 443237,
-    "tag_cases": 31250
+    "tag_cases": 31250,
+    "multi": {
+      "seed": "629abc912fa7d115",
+      "plans": 1000000,
+      "node_maps": 1000000,
+      "fixed": 5
+    }
+  },
+  "cost_scale": "oracle/cost-scale.csv",
+  "cost_limits": {
+    "E02": {
+      "stock": -6,
+      "adapted": -6
+    },
+    "E11": {
+      "stock": -6,
+      "adapted": -6
+    },
+    "E16": {
+      "stock": -6,
+      "adapted": -6
+    },
+    "max_rss_bytes": {
+      "names": {
+        "stock": [
+          5931008,
+          5767168,
+          5849088,
+          5865472,
+          5767168
+        ],
+        "adapted": [
+          6651904,
+          6078464,
+          6045696,
+          6029312,
+          6176768
+        ]
+      },
+      "spans": {
+        "stock": [
+          3555328,
+          3473408,
+          3506176,
+          3489792,
+          3522560
+        ],
+        "adapted": [
+          3833856,
+          3784704,
+          3784704,
+          3801088,
+          3784704
+        ]
+      }
+    }
+  },
+  "forma": {
+    "total": 1000000,
+    "accepted": 500000,
+    "refused": 500000,
+    "bench": "oracle/definition-bench.csv"
+  },
+  "sha256": {
+    "compiler": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+    "lean": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "native": "a37056e453105c983c573640ac0cc3e0c9e4efdcffa1e0344292341aab2f3764",
+    "generated": "2095fedad4e66eb549bf99efd20ba987f2c04857c257a67ec822e5211279e470",
+    "cost_cases": "3958a7d3077aed74af00941a8e583a6414987aab4ee22b12a42a5ff6993621ca"
   },
   "vectors": 122,
   "wasm_vectors": 119,
-  "mutations": 22,
   "snapshot": "007",
+  "definition_audit": {
+    "file": "queries/definitions.lsrk",
+    "manifest": "oracle/definition-mutations.json",
+    "sha256": "6fc4b3e98ee876e258a51b6f2226d0dffd857c0b0e732d498b0497cb25f5d839",
+    "sampled": 40,
+    "refused": 40,
+    "syntax_rejections": 2
+  },
+  "audit": {
+    "command": "./check.sh audit",
+    "file": "map/component_costs.lsrk",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sampled": 40,
+    "refused": 39,
+    "survived": [
+      [
+        "map/component_costs.lsrk",
+        "58",
+        "<",
+        "<="
+      ]
+    ],
+    "manifest": "oracle/cost-mutations.json",
+    "manifest_sha256": "f8b2ab4691eed070b6bba0ff33df2e5c1573f32f63d2934b233026b24252349b",
+    "results": "oracle/cost-mutations.tsv",
+    "syntax_rejections": 2,
+    "original_survivors": 4,
+    "directed_refused": 8,
+    "historical": [
+      {
+        "revision": "f076f1416c",
+        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "files": 17,
+        "samples": 104,
+        "refused": 101
+      },
+      {
+        "revision": "fc34b4a902",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": 5,
+        "samples": 20,
+        "refused": 19
+      }
+    ],
+    "archive": "oracle/historical.json"
+  },
   "corpus": {
     "conditional_sha256": "84a21a07a745e2763f68c93b505965e80c1f59acbc72da4f06b5aafd0514838f",
     "command": "python3 oracle/corpus.py",
@@ -891,6 +650,65 @@
     },
     "mismatches": [],
     "reference_sha256": "544f841bb4282eb5387f88da667156355ee56425f048a8db9759b4364b12f06a"
+  },
+  "required_cases": [
+    "map::portable_tests::framed_and_root_writes_at_the_same_offset_have_distinct_authored_sites",
+    "map::portable_tests::portable_every_compiling_input_constructs_a_matching_table",
+    "map::portable_tests::portable_paths_refuse_absolute_parent_and_platform_paths",
+    "map::portable_tests::portable_public_identities_include_builtins_and_linked_packages",
+    "map::portable_tests::portable_sites_match_maps_and_refuse_seeded_shift_and_wrong_digest",
+    "map::portable_tests::seeded_style_writer_without_an_origin_is_refused",
+    "source_locations::cli_build_and_types_print_the_imported_filename_once",
+    "source_locations::conditional_action_bindings_name_the_callers_file_and_binding",
+    "source_locations::diamonds_reuse_files_without_losing_name_checks_or_accepting_cycles",
+    "source_locations::imported_lexer_parser_and_import_errors_name_their_own_file",
+    "source_locations::imported_type_analyze_and_lower_errors_keep_the_offending_token_range",
+    "source_locations::overlapping_import_subgraphs_keep_transitive_exports_and_source_identity",
+    "source_locations::provided_root_source_is_not_reread_and_root_errors_keep_the_requested_path",
+    "source_locations::repeated_imports_check_the_dependency_exports_at_each_use_site",
+    "source_locations::repeated_names_along_an_import_chain_preserve_the_plan",
+    "source_locations::spaces_around_template_expressions_leave_the_plan_unchanged",
+    "source_locations::symlink_aliases_share_identity_and_still_detect_cycles",
+    "source_locations::transitive_imports_and_repeated_template_interpolations_keep_byte_columns",
+    "source_locations::two_files_declarations_are_two_however_alike",
+    "source_map::a_composed_or_renamed_row_says_nowhere",
+    "source_map::a_conditional_class_part_says_nowhere",
+    "source_map::a_development_compile_inside_a_verification_publish_keeps_its_caller_records",
+    "source_map::a_folded_row_keeps_each_part_of_a_state",
+    "source_map::a_folded_row_says_its_base_and_its_parts",
+    "source_map::a_look_row_beside_a_composed_animation_is_still_its_nodes",
+    "source_map::a_look_row_is_its_rows_part_beside_the_base",
+    "source_map::a_raster_accent_keeps_its_authored_row_address",
+    "source_map::a_rewrite_moves_no_row_across_its_origin",
+    "source_map::a_row_only_a_look_writes_has_no_base",
+    "source_map::a_written_row_says_its_attribute",
+    "source_map::an_active_row_keeps_its_own_location",
+    "source_map::captured_source_paths_relocate_together_without_reading_newer_contents",
+    "source_map::compiled_instances_keep_their_own_use_and_the_shared_declaration",
+    "source_map::each_source_says_its_home",
+    "source_map::grouped_sections_keep_class_origins_on_the_card",
+    "source_map::grouped_sections_keep_class_origins_on_the_section",
+    "source_map::imports_nested_instances_and_slot_fills_keep_their_own_source_files",
+    "source_map::map_cli_writes_a_matching_pair_and_preserves_it_on_compile_failure",
+    "source_map::map_write_failure_is_named_and_does_not_replace_the_previous_plan",
+    "source_map::measured_bake_refusal_names_the_imported_node_and_its_caller",
+    "source_map::resource_locations_include_the_declared_placeholder_owner",
+    "source_map::router_slot_and_lifted_declarations_keep_aligned_locations",
+    "source_map::shared_parent_names_its_shared_child_declaration",
+    "source_map::shared_parent_preserves_its_two_inlined_child_calls",
+    "source_map::source_snapshot_and_final_baked_bytes_determine_the_map",
+    "source_map::steps_follow_the_pages_walk_a_slots_host_one_a_render_only_component_none",
+    "source_map::style_origins_follow_the_winning_expanded_row",
+    "source_map::the_map_says_each_source_and_the_digest_of_its_text_as_compiled"
+  ],
+  "integration": {
+    "setup": "python3 ../oracle/adapter/integrate.py stock locations",
+    "adapter": "python3 oracle/adapter/install.py",
+    "harness": "python3 oracle/integrate.py"
+  },
+  "delta": {
+    "only_stock": [],
+    "only_adapted": []
   },
   "reach": {
     "diagnostic_faults": [
@@ -1193,6 +1011,7 @@
         "cli_loc_compile",
         "cli_loc_context",
         "cli_loc_create",
+        "cli_loc_definitions",
         "cli_loc_design",
         "cli_loc_designs",
         "cli_loc_extents",
@@ -1329,6 +1148,7 @@
         "cli_loc_call_records",
         "cli_loc_context",
         "cli_loc_create",
+        "cli_loc_definitions",
         "cli_loc_design",
         "cli_loc_designs",
         "cli_loc_error",
@@ -1365,6 +1185,7 @@
         "cli_loc_call_records",
         "cli_loc_context",
         "cli_loc_create",
+        "cli_loc_definitions",
         "cli_loc_design",
         "cli_loc_designs",
         "cli_loc_error",
@@ -1401,6 +1222,7 @@
         "cli_loc_call_records",
         "cli_loc_context",
         "cli_loc_create",
+        "cli_loc_definitions",
         "cli_loc_design",
         "cli_loc_designs",
         "cli_loc_error",
@@ -1437,6 +1259,7 @@
         "cli_loc_call_records",
         "cli_loc_context",
         "cli_loc_create",
+        "cli_loc_definitions",
         "cli_loc_design",
         "cli_loc_designs",
         "cli_loc_error",
@@ -1472,6 +1295,7 @@
       "source_map": 29,
       "source_locations": 12
     },
+    "entries": 40,
     "seeded_skips": {
       "cli_contract_revision": "corpus::apps/duo-lab/app.contract",
       "cli_contract_revision_label": "corpus::apps/duo-lab/app.contract",
@@ -1482,6 +1306,7 @@
       "cli_loc_compile": "corpus::apps/hello/app.contract",
       "cli_loc_context": "corpus::apps/duo-lab/app.contract",
       "cli_loc_create": "corpus::apps/duo-lab/app.contract",
+      "cli_loc_definitions": "corpus::apps/duo-lab/app.contract",
       "cli_loc_design": "corpus::apps/duo-lab/app.contract",
       "cli_loc_designs": "corpus::apps/duo-lab/app.contract",
       "cli_loc_error": "corpus::apps/duo-lab/app.contract",
@@ -1513,123 +1338,26 @@
       "cli_token_links": "corpus::conditional",
       "cli_written_there": "corpus::apps/duo-lab/app.contract"
     },
+    "post_call_stock_refused": 40,
+    "adapter_hashes": {
+      "bake.rs": "5f26b23b24ff86db5ed3b10f7a5ea17447817842504308e604a3119afa87b963",
+      "callers.rs": "ce4d360c025d49496bcdf5d587b9400fa4a66bec3fef61a573bf5ec02cb64fdc",
+      "capacity.rs": "e1fdb5dce715cd474edd3332a30758377a60297e1da4394f1f241bc1d1e761ed",
+      "component_costs.rs": "01e6ddc6685e151bb7e912dc1b5819d6f70292cc96ecf88cf5b0e182b420c09f",
+      "definitions.rs": "73f501d7e68029015760961da6937a8c2fb7a9cda2e20c4e74c931c977a12aa8",
+      "design.rs": "22be9d81b8b104e81321ec3531923d964db477fa46943b588972232e7d8576c4",
+      "dispatch.rs": "037421f294720b06e55676e69583d0d309f080cf9d50cbfd6dd26ce74344a072",
+      "document.rs": "6c374560a98f37c7e332f3089ad5aaf7fac996ee4c3a5b411be21cc91d3f65fe",
+      "install.py": "d5390ec2178e90f7f2f41d4ef4437f584e2c559df65f443405fd8b30c5eae1ab",
+      "leases.rs": "aa1b3fa00b6c9891117df0343c4d40fd282350180c8718215f2a0a7b1a9dc073",
+      "map.rs": "a94cde82cc106e41cee29b4ba1eef5c2789325f8c68de31f3c4caf9f735072f1",
+      "observer.py": "964d1f56175667caa7fa2732594951dc827498149ff83084def309885e23c2b7",
+      "omitted.rs": "ce5b4ca5aa8aa31eae7e0be4f60a666d4b568207ce7ffff40c396cd05fdef6b2",
+      "selection.rs": "3a0b662993169ddbc9caa65df6db8d178cb1f4a2d7187f1ccb13078957d4e126",
+      "style_sites.rs": "fdd9e19f9b59f797904fef2d6fa44fbe3b48965ea425e92207285fa5e7c42e99",
+      "table.rs": "f89adf9708897017cd2fc3d1aa7e1cc82729e0ba4837ce5778fe73eb8238dc8a"
+    },
     "untested": []
   },
-  "delta": {
-    "only_stock": [],
-    "only_adapted": []
-  },
-  "integration": {
-    "setup": "python3 ../oracle/adapter/integrate.py stock locations",
-    "adapter": "python3 oracle/adapter/install.py",
-    "harness": "python3 oracle/integrate.py",
-    "baseline": "Reused pinned stock run through oracle/integrate.py repeat",
-    "seams": [
-      "shared.lsrk",
-      "development.lsrk",
-      "source_map.lsrk",
-      "declarations.lsrk",
-      "source_table.lsrk",
-      "source_graph.lsrk",
-      "context.lsrk",
-      "compile_call.lsrk",
-      "diagnostics.lsrk"
-    ]
-  },
-  "required_cases": [
-    "map::portable_tests::framed_and_root_writes_at_the_same_offset_have_distinct_authored_sites",
-    "map::portable_tests::portable_every_compiling_input_constructs_a_matching_table",
-    "map::portable_tests::portable_paths_refuse_absolute_parent_and_platform_paths",
-    "map::portable_tests::portable_public_identities_include_builtins_and_linked_packages",
-    "map::portable_tests::portable_sites_match_maps_and_refuse_seeded_shift_and_wrong_digest",
-    "map::portable_tests::seeded_style_writer_without_an_origin_is_refused",
-    "source_locations::cli_build_and_types_print_the_imported_filename_once",
-    "source_locations::conditional_action_bindings_name_the_callers_file_and_binding",
-    "source_locations::diamonds_reuse_files_without_losing_name_checks_or_accepting_cycles",
-    "source_locations::imported_lexer_parser_and_import_errors_name_their_own_file",
-    "source_locations::imported_type_analyze_and_lower_errors_keep_the_offending_token_range",
-    "source_locations::overlapping_import_subgraphs_keep_transitive_exports_and_source_identity",
-    "source_locations::provided_root_source_is_not_reread_and_root_errors_keep_the_requested_path",
-    "source_locations::repeated_imports_check_the_dependency_exports_at_each_use_site",
-    "source_locations::repeated_names_along_an_import_chain_preserve_the_plan",
-    "source_locations::spaces_around_template_expressions_leave_the_plan_unchanged",
-    "source_locations::symlink_aliases_share_identity_and_still_detect_cycles",
-    "source_locations::transitive_imports_and_repeated_template_interpolations_keep_byte_columns",
-    "source_locations::two_files_declarations_are_two_however_alike",
-    "source_map::a_composed_or_renamed_row_says_nowhere",
-    "source_map::a_conditional_class_part_says_nowhere",
-    "source_map::a_development_compile_inside_a_verification_publish_keeps_its_caller_records",
-    "source_map::a_folded_row_keeps_each_part_of_a_state",
-    "source_map::a_folded_row_says_its_base_and_its_parts",
-    "source_map::a_look_row_beside_a_composed_animation_is_still_its_nodes",
-    "source_map::a_look_row_is_its_rows_part_beside_the_base",
-    "source_map::a_raster_accent_keeps_its_authored_row_address",
-    "source_map::a_rewrite_moves_no_row_across_its_origin",
-    "source_map::a_row_only_a_look_writes_has_no_base",
-    "source_map::a_written_row_says_its_attribute",
-    "source_map::an_active_row_keeps_its_own_location",
-    "source_map::captured_source_paths_relocate_together_without_reading_newer_contents",
-    "source_map::compiled_instances_keep_their_own_use_and_the_shared_declaration",
-    "source_map::each_source_says_its_home",
-    "source_map::grouped_sections_keep_class_origins_on_the_card",
-    "source_map::grouped_sections_keep_class_origins_on_the_section",
-    "source_map::imports_nested_instances_and_slot_fills_keep_their_own_source_files",
-    "source_map::map_cli_writes_a_matching_pair_and_preserves_it_on_compile_failure",
-    "source_map::map_write_failure_is_named_and_does_not_replace_the_previous_plan",
-    "source_map::measured_bake_refusal_names_the_imported_node_and_its_caller",
-    "source_map::resource_locations_include_the_declared_placeholder_owner",
-    "source_map::router_slot_and_lifted_declarations_keep_aligned_locations",
-    "source_map::shared_parent_names_its_shared_child_declaration",
-    "source_map::shared_parent_preserves_its_two_inlined_child_calls",
-    "source_map::source_snapshot_and_final_baked_bytes_determine_the_map",
-    "source_map::steps_follow_the_pages_walk_a_slots_host_one_a_render_only_component_none",
-    "source_map::style_origins_follow_the_winning_expanded_row",
-    "source_map::the_map_says_each_source_and_the_digest_of_its_text_as_compiled"
-  ],
-  "audit": {
-    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "command": "./check.sh audit",
-    "seed": 1,
-    "files": 23,
-    "sampled": 128,
-    "refused": 124,
-    "survived": [
-      [
-        "map/declarations.lsrk",
-        "25",
-        "<",
-        "<="
-      ],
-      [
-        "map/design.lsrk",
-        "23",
-        "<",
-        "<="
-      ],
-      [
-        "map/document.lsrk",
-        "102",
-        "<",
-        "<="
-      ],
-      [
-        "map/table.lsrk",
-        "64",
-        "<",
-        "<="
-      ]
-    ],
-    "explanations": "mutation-survivors.tsv",
-    "results": "oracle/mutations.tsv",
-    "resampled": [
-      "map/table.lsrk",
-      "map/leases.lsrk",
-      "map/publication.lsrk",
-      "map/dispatch.lsrk",
-      "queries/projections.lsrk"
-    ],
-    "retained_samples": 108,
-    "retained_compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "prior_table_attempt": "oracle/table-before-bound.tsv"
-  }
+  "directed_in_differential": 0
 }

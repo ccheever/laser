@@ -15,7 +15,7 @@ def write(path, data):
 def restore():
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target",".lake"))
-    for rel in (P("Cargo.lock"),pkg/"Cargo.toml"):
+    for rel in (P("Cargo.lock"),pkg/"Cargo.toml",P("engine/core-link/tests/fixtures/body.expr")):
         write(tree/rel,(rust/rel).read_text())
     for name in ("lib.rs","journal.rs","state.rs","origin_hooks.rs","terminal_companion.rs","terminal_reload.rs"):
         rel=pkg/"src"/name
@@ -47,10 +47,10 @@ def harvest(run):
     from adapter.proof import native
     cmd=["cargo","test","--offline","--locked","-p","exact-core-engine","--features","development","--test","origin_capture","--","--test-threads=1"]
     results=run(*cmd,cwd=tree)
-    assert all("test "+name+" ... ok" in results for name in ("turn_loans","terminal_without_data","harvest"))
+    assert all("test "+name+" ... ok" in results for name in ("turn_loans","terminal_without_data","published_action","harvest"))
     result=run("env",native,*cmd,"native_observation",cwd=tree)
     assert "test native_observation ... ok" in result
-    return capture.read_text()
+    return capture.read_text(), "test native_observation ... ok" in result
 
 def bench(run):
     text=(rust/pkg/"src/origin_hooks.rs").read_text()
@@ -70,7 +70,7 @@ def integrated(run,stage,abi):
     os.environ["ORIGIN_CAPTURE"]=str(capture)
     capture.unlink(missing_ok=True)
     results=run(*command,"--test","origin_capture","--","--test-threads=1",cwd=tree)
-    assert all("test "+name+" ... ok" in results for name in ("turn_loans","terminal_without_data","harvest"))
+    assert all("test "+name+" ... ok" in results for name in ("turn_loans","terminal_without_data","published_action","harvest"))
     stage["turn_loans"]=True
     stage["terminal_without_data"]=True
     assert capture.read_text()==P("oracle/capture.tsv").read_text()
@@ -124,16 +124,21 @@ def skipped(run,stage,abi):
                 s=s[:m.end()]+f'\n        if std::env::var("ORIGIN_SKIP").as_deref()==Ok("{name}") {{return {value};}}'+s[m.end():]
             write(path,s)
         from adapter import proof
+        proof.trace_carry(run,stage,abi)
         names=proof.guard(sources,tree,pkg,rust,cases)
         cmd=["cargo","test","--offline","--locked","-p","exact-core-engine","--features","development","--test","origin_capture","--","--test-threads=1"]
         baseline=P("oracle/capture.tsv").read_text()
         capture.unlink(missing_ok=True)
-        run(*cmd,cwd=tree)
+        observed=run(*cmd,cwd=tree)
+        for case in set(proof.loans)|set(proof.secondary):
+            assert "test "+case+" ... ok" in observed
         assert capture.read_text()==baseline
         native=run("env",proof.native,*cmd,"native_observation",cwd=tree)
         assert "test native_observation ... ok" in native
         stage["native_observation"]=True
         stage["observed_loans"]=proof.loans
+        stage["observed_secondary"]=proof.secondary
+        proof.audit_faults(run,stage,tree,cmd)
         proof.original(run,stage,tree,cmd,names)
         for methods in cases.values():
             for name in methods:
@@ -148,6 +153,7 @@ def skipped(run,stage,abi):
                     assert capture.read_text()!=baseline,name
                 stage.setdefault("bypasses_refused",[]).append(name)
     finally:
+        os.environ["CE_ORIGIN_ABI"]=str(abi)
         os.environ.pop("ORIGIN_SKIP",None)
         for path,body in sources.items(): write(path,body)
 
@@ -155,6 +161,8 @@ def strings(run,stage):
     plan=(rust/"plan/src/lib.rs").read_text()
     write(work/"sources.in",plan[plan.index("pub const RUNNER_OWNED_SOURCES:"):plan.index("/// An admitted resource's answer boundary.")])
     shutil.copy("oracle/strings.rs",work)
+    for file in ("text.rs","windows.rs","reason.rs"):
+        shutil.copy(P("oracle/adapter")/file,work)
     run("rustc","--edition=2021","-O","strings.rs","-L","abi","-lstatic=origin",cwd=work)
     n,bad=map(int,run(work/"strings",cwd=work).split())
     assert n>=1000000 and bad>0

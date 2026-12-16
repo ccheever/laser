@@ -1,0 +1,31 @@
+{
+  "command": "kmutate requests.lsrk --root . --jobs 1 --max 16 --seed 1 --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/faults.py requests fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/faults.py requests full'",
+  "inputs": {
+    "../oracle/native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+    "../oracle/wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+    "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+    "clipboard.lsrk": "29b55cf99fb2314b8bb8f820506b55702bbf7452ddf109b91aa21f31e2f3fd5c",
+    "extras.lsrk": "aceee394427f8c60270b78e569259773b316460b55d9b02f3a2fa4679c5688bd",
+    "fields.lsrk": "22a48f07d575fe41643176f1892005530e201d9c38a36cbadd6a6a03bbd8ee93",
+    "links.lsrk": "66f642db2035f7f8a7c3df3bb8f5cee8780bccd6976488deb0bf00a9d43d1f0e",
+    "oracle/attach.tsv": "d4b354e143b2519763fb081176980d80cd90a7d226455b0220adf7ce12cde3a5",
+    "oracle/faults.py": "8e581a9a2f014099c1daab7fae253f65ff6126d82519f99a50877d3ea622d859",
+    "oracle/project.py": "a115227ec67c8ad4c24daf35c1cf70c6f6d5ec74b400c3af8cf8c0093a4e169c",
+    "oracle/regressions.lsrk": "5c0a8b1b93de8283382022c6a58d391ab2542ceeed4722daf184e7640fb0f511",
+    "oracle/request_vectors.py": "3ca1dc4bffc2b191547c98735a1a984fd47e2f440c6d5507c4ed6e3e190c62fe",
+    "oracle/requests.lsrk": "fe2fd1c5032e1a0cf73ec2cc7ec18cebc13af2840fb5d785fccfa736668e2dba",
+    "oracle/workspace.py": "6b0c5d6da01386a0ef4f95f52788911ed12c9bc7eed81ab115746065b1061493",
+    "order": "b14738cf588c951be4b4a7520602b7f25bcfab54a2b390399e03a36c67d2f59a",
+    "providers.lsrk": "8c216759307a2921855800f94365a178b7420bd54201bb45298b28259abc3f45",
+    "render.lsrk": "05c1f8dbf65da0b6cc5050e42800e47d84eaa6c358dac5f8d6b27169be53e2b5",
+    "requests.lsrk": "b2b179aefe26fef346fce2a196c142c5849aaaa99992d1d501c33f90f8cc6008",
+    "selection.lsrk": "e0129fabe778c2edb7e5033ad7cb44d12d2cea1ebd8e83ecd099dfa500a9f989",
+    "sharing.lsrk": "b59847288857613eceed396c7ad21e7c4c4b5568a3563ec5021d93b9de285479",
+    "vendor/clipboard.lsrk": "8102f40a49085b92677556c8d227a408eb4171e52d2617a339ff609fae3ac10f",
+    "vendor/site.lsrk": "8fa4af72acb287a5bfaea28b69f331e5b7e21ecabc9f9a732bd711c3188fbd57",
+    "write.lsrk": "97f17dd7077edcfd33d9346c09026d7c8da50d15b4d8f740e27f16e330afeb62",
+    "projection": "4a9f73b156bc1ecddab2ea9fe06149f7762ac5b625f055dc7f9dd31efc89deba",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+  },
+  "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nrequests.lsrk\t10\t1\t>=\t>\trefused\t55\trequires rows.len>=32\nrequests.lsrk\t13\t1\t<\t<=\trefused\t10\tfor i in 0..<text.len:\nrequests.lsrk\t18\t1\tfirst<text.len\ttrue\trefused\t17\tif first<text.len:\nrequests.lsrk\t24\t1\tor\tand\trefused\t13\tif path.len==0 or path[path.len-1]==47: return 1\nrequests.lsrk\t35\t1\twords.len<99 or text.len<768\ttrue\trefused\t1\tif words.len<99 or text.len<768: return 0\nrequests.lsrk\t36\t1\ttrue\tfalse\trefused\t2\tlet step=at_clipboard_attach(previous:, reuse:, ok: true)\nrequests.lsrk\t38\t1\tand\tor\trefused\t18\tif step==2 and at_capture_path_end(build_path)==0: at_capture_put(edit dst: text, edit pos: size, s: b\"/\")\nrequests.lsrk\t38\t1\t==\t!=\trefused\t52\tif step==2 and at_capture_path_end(build_path)==0: at_capture_put(edit dst: text, edit pos: size, s: b\"/\")\nrequests.lsrk\t38\t1\tstep==2 and at_capture_path_end(build_path)==0\tfalse\trefused\t1\tif step==2 and at_capture_path_end(build_path)==0: at_capture_put(edit dst: text, edit pos: size, s: b\"/\")\nrequests.lsrk\t44\t1\t<\t<=\trefused\t0\tfor i in 0..<n:\nrequests.lsrk\t53\t1\t==\t!=\trefused\t31\tif step==2:\nrequests.lsrk\t55\t1\tat_capture_directive(arg:, prefix: b\"$root/\")\tfalse\trefused\t12\tif at_capture_directive(arg:, prefix: b\"$root/\"):\nrequests.lsrk\t58\t1\tat_capture_directive(arg:, prefix: b\"$build\")\ttrue\trefused\t40\tif at_capture_directive(arg:, prefix: b\"$build\"):\nrequests.lsrk\t61\t1\t>\t>=\trefused\t3\tif row.length>6: skip+=at_capture_path_end(build_path)\nrequests.lsrk\t120\t1\t<\t<=\trefused\t9\tfor i in 0..<pattern.len:\nrequests.lsrk\t126\t1\tlast\ttrue\trefused\t35\tif last: return at_capture_write_error(path: chunk, message:, edit dst:)\n"
+}

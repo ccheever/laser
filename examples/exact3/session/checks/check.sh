@@ -2,4 +2,10 @@
 set -eu
 cd "$(dirname "$0")"
 source ./environment.sh
-python3 oracle/run.py "$@"
+case "${1:-all}" in
+    all|compare)
+        python3 -B oracle/test_counts.py
+        python3 -B oracle/test_install.py
+        ;;
+esac
+python3 -B oracle/run.py "$@"

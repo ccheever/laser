@@ -10,6 +10,7 @@ fn emit(name: &str, m: &[u32], data: &[u8], answer: &[u8]) {
 
 include!("boundaries.rs");
 fn main() {
+    if std::env::var_os("HISTORY_CHECKED").is_some() {return checked_pairs()}
     boundaries();
     part_vectors();
     scan_vectors();

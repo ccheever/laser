@@ -2,7 +2,7 @@
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 from test_reports import checked
-import fields, build, overlay, fixtures, integration, suite, recheck, runpy, apple_units, samples
+import group_stage, fields, build, overlay, fixtures, integration, suite, recheck, runpy, apple_units, samples
 
 root = Path.cwd()
 work = Path(os.environ['TMPDIR']).resolve()
@@ -54,7 +54,7 @@ def restore():
     assert not (source/'apple/build.rs').exists()
     # An interrupted snapshot replay can leave a gestures-only example
     # in this shared scratch workspace. Cargo auto-discovers it by default.
-    for file in ('shot_vectors.rs','projection.inc','snapshot_cases.inc','apple_generate.rs'):
+    for file in ('shot_vectors.rs','projection.inc','snapshot_cases.inc','shot_offsets.rs','shot_document.inc','shot_native.rs','apple_generate.rs'):
         if not (source/'apple/examples'/file).exists():
             (tree/'apple/examples'/file).unlink(missing_ok=True)
     apple_units.restore(source,root,tree)
@@ -128,7 +128,7 @@ def main():
         return subprocess.run([sys.executable,'-B','oracle/mutate.py',*sys.argv[2:]],check=True)
     assert mode in ('check','differential','build','bench','refresh')
     providers()
-    build.build(root,work,laser,run,record)
+    build.build(root,work,laser,run,record,owner_abi=mode!='build')
     if mode=='build':
         print(record)
         return
@@ -144,7 +144,7 @@ def main():
     if full:
         stock=integration.tests(tree,work,run,record,'stock')
     # Exercise the same snapshot archive with the lead shim in one Rust image.
-    run(['bash','./check.sh','build'],root/'snapshot',rung=1)
+    run(['bash','./check.sh','build'],group_stage.project(root,work,'snapshot'),rung=1)
     shot=Path(os.environ['CARGO_TARGET_DIR'])/'apple-snapshot'
     run(['cargo','clean','--offline','--locked','-p','exact-apple-session'],tree)
     try:

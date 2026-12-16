@@ -1,0 +1,62 @@
+// A Tokens Studio string is an already written CSS stack. A DTCG
+// string is one member, even when its spelling contains a comma.
+fn forma_dt_held(s: Slice[u8],css: bool) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<s.len:
+		let next=base_scalar(s:,at: i)
+		let c=as_u32(next)
+		if c==FORMA_SHORT: return false
+		if base_control(c) or (not css and (c==34 or c==92)): return false
+		i=as_u32(next>>32)
+	return true
+
+fn forma_dt_bare(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var head=true
+	var i: u32=0
+	while i<s.len:
+		let next=base_scalar(s:,at: i)
+		let c=as_u32(next)
+		if c==FORMA_SHORT: return false
+		if c==32:
+			if head: return false
+			head=true
+		else:
+			if head and c>=48 and c<=57: return false
+			if c!=45 and c!=95 and not base_alphanumeric(c): return false
+			head=false
+		i=as_u32(next>>32)
+	return not head
+
+fn forma_dt_member(s: Slice[u8],at,pos: u32,css: bool,edit dst: Slice[u8]) -> u32:
+	let end=s.read_u32_le(at+4)
+	let a=forma_skip(s:,start: at+8,stop: end)
+	let b=forma_trim(s:,start: a,end:)
+	let name=s.tail(a).take(b-a)
+	if css or forma_dt_bare(s: name): return forma_add(edit dst:,pos:,s: name)
+	let h=forma_add(edit dst:,pos:,s: b"\"")
+	let j=forma_add(edit dst:,pos: h,s: name)
+	return forma_add(edit dst:,pos: j,s: b"\"")
+
+fn forma_dt_family(s,ty: Slice[u8],at,pos: u32,edit stack: Slice[u32],edit err: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let tag=s.read_u32_le(at)
+	if tag!=1 and tag!=6: return forma_dt_invalid(s:,at:,why: b"is no family",edit stack:,edit err:)
+	let list=tag==1
+	let css=not list and forma_equal(a: ty,b: b"fontFamilies")
+	var i=at
+	if list: i+=8
+	var missing=false
+	var p=pos
+	while i<s.read_u32_le(at+4):
+		let end=s.read_u32_le(i+4)
+		if s.read_u32_le(i)!=6: missing=true
+		else:
+			if not forma_dt_held(s: s.tail(i+8).take(end-i-8),css:):
+				return forma_dt_invalid(s:,at:,why: b"has a quote, a backslash or a control character in a family name",edit stack:,edit err:)
+			if p!=pos: p=forma_add(edit dst:,pos: p,s: b", ")
+			p=forma_dt_member(s:,at: i,pos: p,css:,edit dst:)
+		i=end
+	if missing: return forma_dt_invalid(s:,at:,why: b"is no list of family names",edit stack:,edit err:)
+	return as_u64(p)

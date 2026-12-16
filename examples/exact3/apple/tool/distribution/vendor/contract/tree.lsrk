@@ -1,0 +1,210 @@
+from "pull.lsrk" import base_pull
+from "json.lsrk" import base_unquote, base_quote
+from "number.lsrk" import base_display, base_digits
+from "text.lsrk" import base_compare, base_scalar, base_whitespace, base_control, base_find, base_validate
+from "exports.lsrk" import cli_json_error
+
+// Index zero is the absent value. Open containers link back to their
+// parent. The byte loan holds each decoded key followed by its string.
+record CliMfNode:
+	tag: u32
+	parent: u32
+	k: u32
+	v: u32
+	size: u32
+	bits: u64
+	first: u32
+	last: u32
+	next: u32
+	count: u32
+	index: u32
+
+const CLI_MF_FULL: u32=4294967295
+
+fn cli_mf_eq(a, z: Slice[u8]) -> bool:
+	return a.len==z.len and a.eq_at(0,z)
+
+fn cli_mf_fold(a, z: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=z.len: return false
+	for i in 0..<a.len:
+		var x=a[i]
+		var y=z[i]
+		if x>=65 and x<=90: x+=32
+		if y>=65 and y<=90: y+=32
+		if x!=y: return false
+	return true
+
+fn cli_mf_one(s, names: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a: u32=0
+	for i in 0..<names.len:
+		if names[i]==32:
+			if i-a==s.len and names.eq_at(a,s): return true
+			a=i+1
+	return names.len-a==s.len and names.eq_at(a,s)
+
+// Append in constant time for arrays and ascending objects. Equal keys
+// replace the old link and retain only the last subtree in the live walk.
+fn cli_mf_link(edit t: Arena[CliMfNode], b: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	var item=t.at(id)
+	var parent=t.at(item.parent)
+	var before=parent.last
+	var after: u32=0
+	if parent.tag==3 and before!=0:
+		let name=b.tail(t.at(id).k).take(t.at(id).v-t.at(id).k)
+		if base_compare(a: b.tail(t.at(before).k).take(t.at(before).v-t.at(before).k), b: name)>=0:
+			before=0
+			after=parent.first
+			while after!=0:
+				let order=base_compare(a: b.tail(t.at(after).k).take(t.at(after).v-t.at(after).k), b: name)
+				if order>=0:
+					if order==0:
+						after=t.at(after).next
+						parent.count-=1
+					break
+				before=after
+				after=t.at(after).next
+	item.next=after
+	item.index=parent.count
+	parent.count+=1
+	if after==0: parent.last=id
+	if before==0:
+		parent.first=id
+	else:
+		var previous=t.at(before)
+		previous.next=id
+		t[before]=previous
+	t[item.parent]=parent
+	t[id]=item
+	return true
+
+fn cli_mf_parse(s: Slice[u8], edit t: Arena[CliMfNode], edit b: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if b.len<s.len: return -1
+	return cli_mf_parse_at(s:, start: 0, edit t:, edit b:, edit d:)
+
+fn cli_mf_parse_at(s: Slice[u8], start: u32, edit t: Arena[CliMfNode], edit b: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if start>b.len or s.len>b.len-start: return -1
+	let none=CliMfNode(tag: 0,parent: 0,k: 0,v: 0,size: 0,bits: 0,first: 0,last: 0,next: 0,count: 0,index: 0)
+	if not t.push(none): return -1
+	var st: FixedArray[u32,135]=fixed_new()
+	var end: FixedArray[u32,1]=fixed_new()
+	var parent: u32=0
+	var key=start
+	var used=start
+	while true:
+		let event=base_pull(s:, edit state: st.as_mut_slice())
+		if event==0: return 0
+		if event>=16: return cli_json_error(s:, code: event, cursor: st[0], edit dst: d)
+		if event==2 or event==4:
+			parent=t.at(parent).parent
+			continue
+		var item=none
+		item.tag=event
+		item.parent=parent
+		item.k=key
+		item.v=used
+		if event==5 or event==6:
+			let amount=base_unquote(s:, start: st[3], edit next: end.as_mut_slice(), edit dst: b.tail_mut(used))
+			if amount<0: return -2
+			item.size=as_u32(amount)
+			used+=item.size
+			if event==5: continue
+		if event>=9 and event<=11: item.bits=as_u64(st[5])|(as_u64(st[6])<<32)
+		let id=t.len
+		if not t.push(item): return -1
+		if parent!=0:
+			let linked=cli_mf_link(edit t:, b:, id:)
+		key=used
+		if event==1 or event==3: parent=id
+	return -2
+
+fn cli_mf_get(t: Arena[CliMfNode], b: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if t.at(obj).tag!=3: return 0
+	var i=t.at(obj).first
+	while i!=0:
+		let order=base_compare(a: b.tail(t.at(i).k).take(t.at(i).v-t.at(i).k), b: key)
+		if order==0: return i
+		if order>0: break
+		i=t.at(i).next
+	return 0
+
+fn cli_mf_put(s: Slice[u8], p: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if p>d.len or d.len-p<s.len: return CLI_MF_FULL
+	for i in 0..<s.len:
+		d[p+i]=s[i]
+	return p+s.len
+
+fn cli_mf_quote(s: Slice[u8], p: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if p>d.len: return CLI_MF_FULL
+	let size=base_quote(s:, edit dst: d.tail_mut(p))
+	if size<0: return CLI_MF_FULL
+	return p+as_u32(size)
+
+fn cli_mf_num(x: u64, p: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if p>d.len: return CLI_MF_FULL
+	let size=base_digits(bits: x, is_signed: false, edit dst: d.tail_mut(p))
+	if size<0: return CLI_MF_FULL
+	return p+as_u32(size)
+
+fn cli_mf_value(t: Arena[CliMfNode], b: Slice[u8], id, p: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=p
+	var i=id
+	var closing=false
+	while n!=CLI_MF_FULL:
+		let row=t.at(i)
+		let kind=row.tag
+		if kind==1 or kind==3:
+			if not closing:
+				if kind==3:
+					n=cli_mf_put(s: b"{", p: n, edit d:)
+				else:
+					n=cli_mf_put(s: b"[", p: n, edit d:)
+				if row.first!=0:
+					i=row.first
+					if kind==3:
+						n=cli_mf_quote(s: b.tail(t.at(i).k).take(t.at(i).v-t.at(i).k), p: n, edit d:)
+						n=cli_mf_put(s: b":", p: n, edit d:)
+					continue
+			if kind==3:
+				n=cli_mf_put(s: b"}", p: n, edit d:)
+			else:
+				n=cli_mf_put(s: b"]", p: n, edit d:)
+		else:
+			if kind==0 or kind==7:
+				n=cli_mf_put(s: b"null", p: n, edit d:)
+			if kind==6:
+				n=cli_mf_quote(s: b.tail(t.at(i).v).take(t.at(i).size), p: n, edit d:)
+			if kind==8:
+				n=cli_mf_put(s: b"true", p: n, edit d:)
+			if kind==12:
+				n=cli_mf_put(s: b"false", p: n, edit d:)
+			if kind>=9 and kind<=11:
+				if n>d.len: return CLI_MF_FULL
+				var size: i64=0
+				if kind==11:
+					size=base_display(bits: row.bits, single: false, json: true, edit dst: d.tail_mut(n))
+				else:
+					size=base_digits(bits: row.bits, is_signed: kind==10, edit dst: d.tail_mut(n))
+				if size<0: return CLI_MF_FULL
+				n+=as_u32(size)
+		if i==id: return n
+		if row.next==0:
+			i=row.parent
+			closing=true
+		else:
+			i=row.next
+			closing=false
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			if t.at(row.parent).tag==3:
+				n=cli_mf_quote(s: b.tail(t.at(i).k).take(t.at(i).v-t.at(i).k), p: n, edit d:)
+				n=cli_mf_put(s: b":", p: n, edit d:)
+	return n

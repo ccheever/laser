@@ -1,11 +1,11 @@
-fn cp_rows_commands(r, gone: Slice[u32], flags: Slice[u8], length, added: u32, edits: Slice[u8]) -> u32:
+fn cp_rows_commands(r, gone: Slice[u64], flags: Slice[u8], length, added: u32, edits: Slice[u8]) -> u32:
 	facets fuel
-	var cursor: FixedArray[u32,5]=fixed_new()
+	var cursor: FixedArray[u64,5]=fixed_new()
 	for i in 0..<edits.len/16:
-		let action=cp_rows_edit(runs: r, gone: gone, flags: flags, length:, added: added, edit cursor: cursor.as_mut_slice())
-		if action!=edits.read_u32_le(i*16) or cursor[2]!=edits.read_u32_le(i*16+4): return 18
-		if action==2 and (cursor[3]!=edits.read_u32_le(i*16+8) or cursor[4]!=edits.read_u32_le(i*16+12)): return 19
-	if cp_rows_edit(runs: r, gone: gone, flags: flags, length:, added: added, edit cursor: cursor.as_mut_slice())!=0: return 20
+		let action=cp_rows_edit(runs: r, gone: gone, flags: flags, length: as_u64(length), added: as_u64(added), edit cursor: cursor.as_mut_slice())
+		if action!=edits.read_u32_le(i*16) or cursor[2]!=as_u64(edits.read_u32_le(i*16+4)): return 18
+		if action==2 and (cursor[3]!=as_u64(edits.read_u32_le(i*16+8)) or cursor[4]!=as_u64(edits.read_u32_le(i*16+12))): return 19
+	if cp_rows_edit(runs: r, gone: gone, flags: flags, length: as_u64(length), added: as_u64(added), edit cursor: cursor.as_mut_slice())!=0: return 20
 	return 0
 
 fn cp_rows_fill(data: Slice[u8], edit dst: Slice[u32]) -> unit:
@@ -20,33 +20,45 @@ fn cp_rows_equal(want: Slice[u8], got: Slice[u32], count: u32) -> bool:
 		if got[i]!=want.read_u32_le(i*4): return false
 	return true
 
-fn cp_rows_gaps(gone: Slice[u32], count: u32, dropped: Slice[u8]) -> u32:
+fn cp_rows_fill64(data: Slice[u8], edit dst: Slice[u64]) -> unit:
+	facets fuel
+	for i in 0..<data.len/4:
+		dst[i]=as_u64(data.read_u32_le(i*4))
+
+fn cp_rows_equal64(want: Slice[u8], got: Slice[u64], count: u32) -> bool:
+	facets fuel
+	if want.len!=count*4: return false
+	for i in 0..<count:
+		if got[i]!=as_u64(want.read_u32_le(i*4)): return false
+	return true
+
+fn cp_rows_gaps(gone: Slice[u64], count: u32, dropped: Slice[u8]) -> u32:
 	facets fuel
 	var d: u32=0
 	for i in 0..<count:
-		let first=gone[2*i]
-		let last=gone[2*i+1]
+		let first=as_u32(gone[2*i])
+		let last=as_u32(gone[2*i+1])
 		for j in first..<last:
 			if dropped.read_u32_le(d)!=j: return 5
 			d+=4
 	if d!=dropped.len: return 6
 	return 0
 
-fn cp_rows_indices(r: Slice[u32], old, length, count: u32, edit inserted: Slice[u32], ids, indices: Slice[u8]) -> u32:
+fn cp_rows_indices(r: Slice[u64], old, length, count: u32, edit inserted: Slice[u64], ids, indices: Slice[u8]) -> u32:
 	facets fuel
-	var fresh: FixedArray[u32,8]=fixed_new()
-	var selected: FixedArray[u32,8]=fixed_new()
+	var fresh: FixedArray[u64,8]=fixed_new()
+	var selected: FixedArray[u64,8]=fixed_new()
 	for i in 0..<count:
 		fresh[i]=inserted[2*i]
-	if cp_rows_identities(runs: r, inserted: fresh.as_slice().take(count), old_len: old, edit selectors: selected.as_mut_slice().take_mut(length))!=0: return 10
-	if not cp_rows_equal(want: ids, got: selected.as_slice(), count: length): return 11
+	if cp_rows_identities(runs: r, inserted: fresh.as_slice().take(count), old_len: as_u64(old), edit selectors: selected.as_mut_slice().take_mut(length))!=0: return 10
+	if not cp_rows_equal64(want: ids, got: selected.as_slice(), count: length): return 11
 	for i in 0..<length:
 		let source=selected[i]
-		var at=CP_ROWS_NONE
-		if source<old: at=source
+		var at=CP_ROWS_ABSENT
+		if source<as_u64(old): at=source
 		for j in 0..<count:
 			inserted[j*2+1]=0
-			if source==old+j: inserted[j*2+1]=1
+			if source==as_u64(old+j): inserted[j*2+1]=1
 		let result=cp_rows_index_of(runs: r, inserted: inserted.take(count*2), old: at)
 		if result!=as_u64(indices.read_u32_le(i*4))+1: return 12
 	return 0
@@ -76,35 +88,41 @@ fn cp_rows_moves_trial(old, length: u32, values, lis: Slice[u8]) -> u32:
 	if counts[0]!=moved: return 17
 	return 0
 
-fn cp_rows_mapping(r: Slice[u32], mapped: Slice[u8]) -> u32:
+fn cp_rows_mapping(r: Slice[u64], mapped: Slice[u8]) -> u32:
 	facets fuel
 	for i in 0..<mapped.len/4:
-		if cp_rows_map_old(runs: r, old: i)!=as_u64(mapped.read_u32_le(4*i)): return 9
+		if cp_rows_map_old(runs: r, old: as_u64(i))!=as_u64(mapped.read_u32_le(4*i)): return 9
 	return 0
+
+fn cp_rows_expand_missing(b: Slice[u8], edit changes: Slice[u64]) -> unit:
+	facets fuel
+	for i in 0..<b.len/8:
+		if changes[2*i+1]==4294967295: changes[2*i+1]=CP_ROWS_ABSENT
 
 fn cp_rows_order_trial(old, length, capacity: u32, a, b, runs, added, dropped, mask: Slice[u8], visits: u32, ids, mapped, indices: Slice[u8], kind, room: u64, values, lis, edits: Slice[u8]) -> u32:
 	facets fuel
-	var raw: FixedArray[u32,24]=fixed_new()
-	var changes: FixedArray[u32,16]=fixed_new()
-	var sorted: FixedArray[u32,24]=fixed_new()
-	var scratch: FixedArray[u32,24]=fixed_new()
-	var inserted: FixedArray[u32,16]=fixed_new()
+	var raw: FixedArray[u64,24]=fixed_new()
+	var changes: FixedArray[u64,16]=fixed_new()
+	var sorted: FixedArray[u64,24]=fixed_new()
+	var scratch: FixedArray[u64,24]=fixed_new()
+	var inserted: FixedArray[u64,16]=fixed_new()
 	var flags: FixedArray[u8,8]=fixed_new()
-	var gone: FixedArray[u32,18]=fixed_new()
-	var counts: FixedArray[u32,4]=fixed_new()
-	cp_rows_fill(data: a, edit dst: raw.as_mut_slice())
-	cp_rows_fill(data: b, edit dst: changes.as_mut_slice())
-	let status=cp_rows_structure_runs(old_len: old, length:, runs: raw.as_slice().take(a.len/4), keyed: changes.as_slice().take(b.len/4), edit sorted: sorted.as_mut_slice(), edit by_old: scratch.as_mut_slice(), edit inserted: inserted.as_mut_slice(), edit gone: gone.as_mut_slice(), edit flags: flags.as_mut_slice(), edit counts: counts.as_mut_slice())
+	var gone: FixedArray[u64,18]=fixed_new()
+	var counts: FixedArray[u64,4]=fixed_new()
+	cp_rows_fill64(data: a, edit dst: raw.as_mut_slice())
+	cp_rows_fill64(data: b, edit dst: changes.as_mut_slice())
+	cp_rows_expand_missing(b:, edit changes: changes.as_mut_slice())
+	let status=cp_rows_structure_runs(old_len: as_u64(old), length: as_u64(length), runs: raw.as_slice().take(a.len/4), keyed: changes.as_slice().take(b.len/4), edit sorted: sorted.as_mut_slice(), edit by_old: scratch.as_mut_slice(), edit inserted: inserted.as_mut_slice(), edit gone: gone.as_mut_slice(), edit flags: flags.as_mut_slice(), edit counts: counts.as_mut_slice())
 	if status!=0: return 1
-	if not cp_rows_equal(want: runs, got: sorted.as_slice(), count: counts[0]*3): return 2
-	if not cp_rows_equal(want: added, got: inserted.as_slice(), count: counts[1]*2): return 3
-	if counts[3]!=visits or mask.len!=counts[0] or not flags.as_slice().eq_at(0,mask): return 4
-	if cp_rows_gaps(gone: gone.as_slice(), count: counts[2], dropped:)!=0: return 5
-	let r=sorted.as_slice().take(counts[0]*3)
-	if cp_rows_commands(r:, gone: gone.as_slice().take(counts[2]*2), flags: flags.as_slice().take(counts[0]), length:, added: counts[1], edits:)!=0: return 18
+	if not cp_rows_equal64(want: runs, got: sorted.as_slice(), count: as_u32(counts[0])*3): return 2
+	if not cp_rows_equal64(want: added, got: inserted.as_slice(), count: as_u32(counts[1])*2): return 3
+	if counts[3]!=as_u64(visits) or mask.len!=as_u32(counts[0]) or not flags.as_slice().eq_at(0,mask): return 4
+	if cp_rows_gaps(gone: gone.as_slice(), count: as_u32(counts[2]), dropped:)!=0: return 5
+	let r=sorted.as_slice().take(as_u32(counts[0])*3)
+	if cp_rows_commands(r:, gone: gone.as_slice().take(as_u32(counts[2])*2), flags: flags.as_slice().take(as_u32(counts[0])), length:, added: as_u32(counts[1]), edits:)!=0: return 18
 	var info: FixedArray[u64,2]=fixed_new()
-	if cp_rows_prepare_install(explicit_order: false, structural: true, old_len: old, capacity:, length:, insertions: counts[1], runs: r, edit info: info.as_mut_slice())!=0: return 7
+	if cp_rows_prepare_install(explicit_order: false, structural: true, old_len: as_u64(old), capacity: as_u64(capacity), length: as_u64(length), insertions: counts[1], runs: r, edit info: info.as_mut_slice())!=0: return 7
 	if info[0]!=kind or info[1]!=room: return 8
 	if cp_rows_mapping(r:, mapped:)!=0: return 9
-	if cp_rows_indices(r:, old:, length:, count: counts[1], edit inserted: inserted.as_mut_slice(), ids:, indices:)!=0: return 10
+	if cp_rows_indices(r:, old:, length:, count: as_u32(counts[1]), edit inserted: inserted.as_mut_slice(), ids:, indices:)!=0: return 10
 	return cp_rows_moves_trial(old:, length:, values:, lis:)

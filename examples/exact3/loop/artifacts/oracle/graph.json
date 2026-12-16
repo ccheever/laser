@@ -1,0 +1,25 @@
+{
+  "groups": [
+    "schedule",
+    "process",
+    "inventory",
+    "policy",
+    "storage",
+    "artifacts",
+    "units"
+  ],
+  "records": 89,
+  "fields": 503,
+  "group_round_trips": 7,
+  "native": {
+    "command": "laser build combined.lsrk --release --lean --static-lib libcombined.a",
+    "approved": 7226,
+    "residual": 6822
+  },
+  "wasm": {
+    "command": "laser build combined.lsrk --release --lean --target=wasm32 -o loop.wasm",
+    "approved": 7226,
+    "residual": 6822
+  },
+  "three_arm": 1
+}

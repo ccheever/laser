@@ -1,0 +1,4 @@
+        let mut q = [self.desc.size.width.into(), self.desc.size.height.into(),
+            self.base_mip.into(), 0, 0];
+        assert_eq!(gv_objects_bridge::gv_objects_mip(&mut q).unwrap(), 0);
+        Size { width: q[3] as u32, height: q[4] as u32 }

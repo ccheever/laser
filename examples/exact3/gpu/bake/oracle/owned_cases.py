@@ -16,6 +16,8 @@ def suite(name):
         kind,*a=line.split()
         if kind=='stream':
             expr=f'gb_stream_test(data: {pack(a[0])}, expected: {pack(a[1])})'
+        elif kind=='message':
+            expr=f'gb_message_test(code: {a[0]}, name: {raw(a[1])}, detail: {raw(a[2])}, data: {pack(a[3])}, expected: {raw(a[4])})'
         elif kind=='projection':
             expr=f'gb_result_test(count: {a[0]}, full: {a[1]}, expected: {raw(a[2])})'
         elif kind=='reading':
@@ -59,7 +61,7 @@ def isolated(name):
             for part in Path('order').read_text().split():
                 if part.startswith('vendor/') or part in ('types','game'):
                     print(Path(part+'.lsrk').read_text(),file=out)
-        if name in ('pipeline','reading'):
+        if name in ('pipeline','reading','messages'):
             print(Path('vendor/manifest/bytes.lsrk').read_text().split('fn gm_err')[0],file=out)
         if name in ('diagnostic','required'):
             print(Path('vendor/manifest/bytes.lsrk').read_text().split('fn gm_put')[0],file=out)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+attempt.lsrk	16	1	true	false	refused	2	while true:
+attempt.lsrk	18	1	code!=1	true	refused	1	if code!=1: return code==0
+attempt.lsrk	19	1	not	(removed)	refused	2	if not gc_frames_record(edit p: pending, edit next:, scope:, tag: cur.tag, a: cur.a, b: cur.b): return false
+attempt.lsrk	19	1	not gc_frames_record(edit p: pending, edit next:, scope:, tag: cur.tag, a: cur.a, b: cur.b)	true	refused	0	if not gc_frames_record(edit p: pending, edit next:, scope:, tag: cur.tag, a: cur.a, b: cur.b): return false
+attempt.lsrk	19	1	false	true	refused	2	if not gc_frames_record(edit p: pending, edit next:, scope:, tag: cur.tag, a: cur.a, b: cur.b): return false
+attempt.lsrk	20	1	false	true	SURVIVED	1	return false
+attempt.lsrk	24	1	not recorder.context.active	true	refused	2	if not recorder.context.active: return false
+attempt.lsrk	31	1	or	and	refused	3	if recorder.aborted or recorder.context.active or pending.status!=0: return false
+attempt.lsrk	31	1	!=	==	refused	2	if recorder.aborted or recorder.context.active or pending.status!=0: return false
+attempt.lsrk	38	1	not	(removed)	refused	3	if not returned or not unique or recorder.aborted or recorder.context.active or pending.status!=0: return 18446744073709551615
+attempt.lsrk	38	1	not	(removed)	refused	2	if not returned or not unique or recorder.aborted or recorder.context.active or pending.status!=0: return 18446744073709551615
+attempt.lsrk	38	1	or	and	refused	3	if not returned or not unique or recorder.aborted or recorder.context.active or pending.status!=0: return 18446744073709551615
+attempt.lsrk	47	1	!=	==	refused	2	if route>6 or recorder.context.active!=(route==6): return 5
+attempt.lsrk	47	1	>	>=	refused	2	if route>6 or recorder.context.active!=(route==6): return 5
+attempt.lsrk	49	1	route==1	false	refused	2	if route==1: op=1
+attempt.lsrk	49	1	==	!=	refused	2	if route==1: op=1
+attempt.lsrk	51	1	==	!=	refused	2	if route==3 or route==4: op=3
+attempt.lsrk	59	1	completed>end	false	refused	2	if completed>end: return 5
+attempt.lsrk	62	1	!=	==	refused	2	if code!=0: return code
+attempt.lsrk	72	1	==	!=	refused	2	if counts[at]==4294967295: return false
+attempt.lsrk	75	1	counts[at]==0	false	refused	2	if counts[at]==0: return false
+attempt.lsrk	75	1	==	!=	refused	2	if counts[at]==0: return false
+attempt.lsrk	75	1	counts[at]==0	true	refused	2	if counts[at]==0: return false
+attempt.lsrk	75	1	false	true	refused	2	if counts[at]==0: return false
+attempt.lsrk	77	1	true	false	refused	1	return true
+attempt.lsrk	84	1	true	false	refused	2	while true:
+attempt.lsrk	86	1	code!=1	true	refused	2	if code!=1: return code==0
+attempt.lsrk	87	1	false	true	refused	2	if cur.a>=as_u64(columns.len/3): return false
+attempt.lsrk	88	1	false	true	refused	3	if not gc_frames_bump(edit counts: columns, at: as_u32(cur.a)*3, add:): return false
+attempt.lsrk	94	1	kind>=kinds.len	true	refused	3	if kind>=kinds.len: return false
+attempt.lsrk	94	1	false	true	refused	2	if kind>=kinds.len: return false
+attempt.lsrk	94	1	>=	>	refused	2	if kind>=kinds.len: return false
+attempt.lsrk	96	1	>=	>	refused	1	if slot>=as_u64(columns.len/3): return false
+attempt.lsrk	96	1	slot>=as_u64(columns.len/3)	true	refused	2	if slot>=as_u64(columns.len/3): return false
+attempt.lsrk	97	1	false	true	refused	2	if not gc_frames_bump(edit counts: columns, at: as_u32(slot)*3+kind+1, add:): return false
+attempt.lsrk	97	1	not gc_frames_bump(edit counts: columns, at: as_u32(slot)*3+kind+1, add:)	true	refused	2	if not gc_frames_bump(edit counts: columns, at: as_u32(slot)*3+kind+1, add:): return false
+attempt.lsrk	99	1	>=	>	SURVIVED	1	if kinds.len<=9 or slot>=as_u64(kinds.len-9): return false
+attempt.lsrk	99	1	kinds.len<=9 or slot>=as_u64(kinds.len-9)	false	refused	3	if kinds.len<=9 or slot>=as_u64(kinds.len-9): return false
+attempt.lsrk	100	1	false	true	refused	2	if not gc_frames_bump(edit counts: kinds, at: 9+as_u32(slot), add:): return false
+attempt.lsrk	108	1	not	(removed)	refused	2	if aborted and not clear: return 0

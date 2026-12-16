@@ -1,0 +1,420 @@
+{
+ "command": [
+  "kmutate",
+  "applier.lsrk",
+  "--root",
+  ".",
+  "--max",
+  "40",
+  "--jobs",
+  "2",
+  "--run",
+  ". \"$LANE_ROOT/lane-env.sh\" && cat applier.lsrk cases.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
+  "--out",
+  "results.tsv"
+ ],
+ "sha256": "796be905cd3ad7a41cb4a695ee61b6b9a6edcc14c50a63c4491304b7cc684549",
+ "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+ "rows": [
+  {
+   "file": "applier.lsrk",
+   "line": "6",
+   "class": "1",
+   "was": "base_validate(src)!=as_u64(src.len)",
+   "became": "false",
+   "result": "refused",
+   "seconds": "0",
+   "source": "if base_validate(src)!=as_u64(src.len): return -3"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "6",
+   "class": "1",
+   "was": "!=",
+   "became": "==",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if base_validate(src)!=as_u64(src.len): return -3"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "6",
+   "class": "1",
+   "was": "base_validate(src)!=as_u64(src.len)",
+   "became": "true",
+   "result": "refused",
+   "seconds": "0",
+   "source": "if base_validate(src)!=as_u64(src.len): return -3"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "6",
+   "class": "2",
+   "was": "-",
+   "became": "+",
+   "result": "refused",
+   "seconds": "0",
+   "source": "if base_validate(src)!=as_u64(src.len): return -3"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "6",
+   "class": "3",
+   "was": "3",
+   "became": "2",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if base_validate(src)!=as_u64(src.len): return -3"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "6",
+   "class": "3",
+   "was": "3",
+   "became": "4",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if base_validate(src)!=as_u64(src.len): return -3"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "7",
+   "class": "3",
+   "was": "0",
+   "became": "1",
+   "result": "refused",
+   "seconds": "1",
+   "source": "let first=base_find(s: src, needle: begin, start: 0)"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "8",
+   "class": "1",
+   "was": "<",
+   "became": "<=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if first<0: return -1"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "8",
+   "class": "1",
+   "was": "first<0",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if first<0: return -1"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "8",
+   "class": "1",
+   "was": "first<0",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if first<0: return -1"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "8",
+   "class": "2",
+   "was": "-",
+   "became": "+",
+   "result": "refused",
+   "seconds": "0",
+   "source": "if first<0: return -1"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "8",
+   "class": "3",
+   "was": "1",
+   "became": "0",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if first<0: return -1"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "8",
+   "class": "3",
+   "was": "1",
+   "became": "2",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if first<0: return -1"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "10",
+   "class": "1",
+   "was": "skip",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if skip: pos+=begin.len"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "10",
+   "class": "1",
+   "was": "skip",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if skip: pos+=begin.len"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "12",
+   "class": "1",
+   "was": "last<0",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if last<0: return -2"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "12",
+   "class": "1",
+   "was": "last<0",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if last<0: return -2"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "12",
+   "class": "1",
+   "was": "<",
+   "became": "<=",
+   "result": "SURVIVED",
+   "seconds": "1",
+   "source": "if last<0: return -2"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "12",
+   "class": "2",
+   "was": "-",
+   "became": "+",
+   "result": "refused",
+   "seconds": "0",
+   "source": "if last<0: return -2"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "12",
+   "class": "3",
+   "was": "2",
+   "became": "3",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if last<0: return -2"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "12",
+   "class": "3",
+   "was": "2",
+   "became": "1",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if last<0: return -2"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "13",
+   "class": "2",
+   "was": "-",
+   "became": "+",
+   "result": "refused",
+   "seconds": "1",
+   "source": "let n=as_u32(last)-pos"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "14",
+   "class": "2",
+   "was": "+",
+   "became": "-",
+   "result": "refused",
+   "seconds": "1",
+   "source": "let need=as_u64(header.len)+as_u64(n)+as_u64(footer.len)"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "14",
+   "class": "2",
+   "was": "+",
+   "became": "-",
+   "result": "refused",
+   "seconds": "1",
+   "source": "let need=as_u64(header.len)+as_u64(n)+as_u64(footer.len)"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "15",
+   "class": "1",
+   "was": "need>as_u64(dst.len)",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if need>as_u64(dst.len): return -4"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "15",
+   "class": "1",
+   "was": ">",
+   "became": ">=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if need>as_u64(dst.len): return -4"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "15",
+   "class": "1",
+   "was": "need>as_u64(dst.len)",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if need>as_u64(dst.len): return -4"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "15",
+   "class": "2",
+   "was": "-",
+   "became": "+",
+   "result": "refused",
+   "seconds": "0",
+   "source": "if need>as_u64(dst.len): return -4"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "15",
+   "class": "3",
+   "was": "4",
+   "became": "5",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if need>as_u64(dst.len): return -4"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "15",
+   "class": "3",
+   "was": "4",
+   "became": "3",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if need>as_u64(dst.len): return -4"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "16",
+   "class": "1",
+   "was": "<",
+   "became": "<=",
+   "result": "refused",
+   "seconds": "0",
+   "source": "for i in 0..<header.len: dst[i]=header[i]"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "17",
+   "class": "1",
+   "was": "<",
+   "became": "<=",
+   "result": "refused",
+   "seconds": "0",
+   "source": "for i in 0..<n: dst[header.len+i]=src[pos+i]"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "17",
+   "class": "2",
+   "was": "+",
+   "became": "-",
+   "result": "refused",
+   "seconds": "1",
+   "source": "for i in 0..<n: dst[header.len+i]=src[pos+i]"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "17",
+   "class": "2",
+   "was": "+",
+   "became": "-",
+   "result": "refused",
+   "seconds": "1",
+   "source": "for i in 0..<n: dst[header.len+i]=src[pos+i]"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "18",
+   "class": "2",
+   "was": "+",
+   "became": "-",
+   "result": "refused",
+   "seconds": "1",
+   "source": "let end=header.len+n"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "19",
+   "class": "1",
+   "was": "<",
+   "became": "<=",
+   "result": "refused",
+   "seconds": "0",
+   "source": "for i in 0..<footer.len: dst[end+i]=footer[i]"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "19",
+   "class": "2",
+   "was": "+",
+   "became": "-",
+   "result": "refused",
+   "seconds": "1",
+   "source": "for i in 0..<footer.len: dst[end+i]=footer[i]"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "25",
+   "class": "1",
+   "was": "true",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "return at_navigation_extract(src:, begin: b\"#if NAVIGATION || ALERTS\\n\", finish: b\"\\n#endif\\nfinal class SessionView:\", header: b\"import UIKit\\n\\n\", footer: b\"\\n\", skip: true, edit dst:)"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "30",
+   "class": "1",
+   "was": "false",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "return at_navigation_extract(src:, begin: b\"    func clearDepartingLayers() {\", finish: b\"\\n  #else\\n    @inline(__always) func clearDepartingLayers()\", header: b\"import UIKit\\n\\nextension SessionView {\\n\", footer: b\"\\n}\\n\", skip: false, edit dst:)"
+  },
+  {
+   "file": "applier.lsrk",
+   "line": "35",
+   "class": "1",
+   "was": "false",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "return at_navigation_extract(src:, begin: b\"  final class SceneContent: UIView {\", finish: b\"\\n#endif\", header: b\"import UIKit\\nfunc bindLinkDestination(_: SessionView, _: UIView) {}\\n\", footer: b\"\\n\", skip: false, edit dst:)"
+  }
+ ]
+}

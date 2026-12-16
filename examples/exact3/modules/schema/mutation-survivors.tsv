@@ -4,3 +4,5 @@ validate.lsrk:322 (a819d4e9ef)	text.len>6 to text.len>=6	At length six local/ le
 literals.lsrk:26 (9f99471796)	size<0 to size<=0	base_digits and base_display return a negative status for short storage and at least one byte on success, including 0, so neither can return zero.
 parse.lsrk:16 (9f99471796)	p+5>=msg.len to p+5>msg.len	At equality the copy source and destination are the same byte range. Forward and backward copies both leave every byte unchanged.
 toml.lsrk:79 (9f99471796)	end-at<2 to false	Only numeric conversion overflows (reader codes 17 and 18) reach this guard. A single-byte scalar cannot overflow an integer or float. The retry preserves all later token offsets.
+toml.lsrk:104 (31a620780c)	value*%10 to value*10	N3. Class 15 contains only nonnegative decimal magnitudes at most 18446744073709551615. Each prefix multiplied by 10 is bounded by the next prefix, including with leading zeroes. Checked and wrapping multiplication agree.
+toml.lsrk:74 (fae7e6ac02)	result<0 to result<=0	bt_parse creates the root first. Success uses at least bt_stride (16) words even for empty TOML and all errors are negative, so result cannot be zero.

@@ -1,0 +1,23 @@
+from "index_views.lsrk" import cp_index_ordered_key
+
+// The field order belongs to the index protocol. A host Anchor is opaque.
+pub fn cp_index_follows(fields: Slice[u64]) -> bool:
+	facets no_gc
+	return fields.len>=6 and fields[3]==1
+
+// The duplicate position is a logical row. Ordinary replacement has
+// one end per row. A splice carries an extra old position after each end.
+pub fn cp_index_rejected_key(op: u32, ends: Slice[u32], size: u32, row: u64) -> u64:
+	facets no_gc
+	if op==5 or op==6: return as_u64(size)
+	if row>=as_u64(ends.len): return ~0
+	let p=as_u32(row)
+	if op==4:
+		let span=cp_index_ordered_key(ends:, size:, row: p)
+		return (as_u64(span.first)<<32)|as_u64(span.count)
+	if op!=9 or ends.len%2!=0 or p>=ends.len/2: return ~0
+	var first: u32=0
+	if p!=0: first=ends[2*p-2]
+	let end=ends[2*p]
+	if end<first or end>size: return ~0
+	return (as_u64(first)<<32)|as_u64(end-first)

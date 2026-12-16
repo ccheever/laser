@@ -1,0 +1,35 @@
+pub fn test_cli_verify_tickets() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	var meta: FixedArray[u32,10]=fixed_new()
+	var history: FixedArray[i64,16]=fixed_new()
+	for i in 0..<3:
+		history[i*5]=7
+		history[i*5+1]=8
+		history[i*5+2]=as_i64(i)
+	for i in 0..<17:
+		if i==0 or i==5 or i==10 or i==15: continue
+		if cli_verify_run(args: b"a\x00", root: b"/", cargo: b"", canonical: b"/a", reason: b"", supplied: false, session: 7, generation: 8, log: history.as_slice().take(i), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	for j in 0..<15:
+		let old=history[j]
+		history[j]=4294967296
+		if j!=13:
+			if cli_verify_run(args: b"a\x00", root: b"/", cargo: b"", canonical: b"/a", reason: b"", supplied: false, session: 7, generation: 8, log: history.as_slice().take(15), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+		history[j]=old
+	history[3]=-1
+	if cli_verify_run(args: b"a\x00", root: b"/", cargo: b"", canonical: b"/a", reason: b"", supplied: false, session: 7, generation: 8, log: history.as_slice().take(10), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return meta[0]==0
+pub fn test_cli_verify_limits() -> bool:
+	if cli_command_length(pos: 4294967295, capacity: 4294967295)!=4294967295: return false
+	if cli_command_length(pos: 4294967296, capacity: 4294967295)!=-3: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	var meta: FixedArray[u32,10]=fixed_new()
+	var log: FixedArray[i64,10]=fixed_new()
+	log[4]=4294967295
+	log[7]=1
+	log[8]=-1
+	if cli_verify_run(args: b"a\x00", root: b"", cargo: b"", canonical: b"", reason: b"", supplied: false, session: 0, generation: 0, log: log.as_slice(), edit meta: meta.as_mut_slice().take_mut(9), edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_verify_run(args: b"a\x00", root: b"/a\xffz\xc2", cargo: b"", canonical: b"", reason: b"", supplied: false, session: 0, generation: 0, log: log.as_slice(), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())<0: return false
+	if not dst.as_slice().eq_at(0,b"contract verify: the semantics are not at /a\xef\xbf\xbdz\xef\xbf\xbd/semantics\n"): return false
+	log[4]=-1
+	if cli_verify_run(args: b"a\x00", root: b"", cargo: b"", canonical: b"", reason: b"", supplied: false, session: 0, generation: 0, log: log.as_slice(), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_verify_run(args: b"\xff", root: b"", cargo: b"", canonical: b"", reason: b"", supplied: false, session: 0, generation: 0, log: log.as_slice().take(0), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())==-2

@@ -37,9 +37,9 @@ pub fn at_events_next(s, waiting: Slice[u8], received: bool, edit pid: Slice[i32
 		if size==at_devices_bad: return 0xffffffffffffffff
 		pid[0]=0
 		if process.tag==10 or (process.tag==9 and process.bits<=0x7fffffffffffffff): pid[0]=as_i32(process.bits)
-		return at_devices_result(code: 0, n: size)
-	if at_devices_prefix(a: message, b: b"Exact refused"): return at_devices_result(code: 1, n: at_devices_put(edit d:, p: 0, s: message))
-	if base_find(s: message, needle: b"alertItem", start: 0)>=0: return at_devices_result(code: 2, n: at_devices_put(edit d:, p: 0, s: message))
+		return at_devices_observed(tag: 0, size:, edit pid:)
+	if at_devices_prefix(a: message, b: b"Exact refused"): return at_devices_observed(tag: 1, size: at_devices_put(edit d:, p: 0, s: message), edit pid:)
+	if base_find(s: message, needle: b"alertItem", start: 0)>=0: return at_devices_observed(tag: 2, size: at_devices_put(edit d:, p: 0, s: message), edit pid:)
 	return at_devices_result(code: 3, n: 0)
 
 @export_abi

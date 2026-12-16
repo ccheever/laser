@@ -27,7 +27,9 @@ fn gm_test_slot(op: u32, arg: u64, held, paused, stopping, flag: bool, idle: u64
 	slot.last_resumed_ns=55
 	slot.last_update_ns=52
 	slot.begun=4
-	let mode=gm_link_slot(edit slot:,op:,arg:,now: 97,flag:)
+	var overflow=GmPacingOverflow(raised: 1,partial: gm_test_empty())
+	let mode=gm_link_slot_profile(edit slot:,op:,arg:,now: 97,flag:,edit overflow:)
+	if overflow.raised!=0: return false
 	if op==0:
 		if mode!=9: return false
 	else:

@@ -1,0 +1,63 @@
+// One staging reservation per mip. All layers share a zero-filled block
+// buffer. A write instead strips the source row padding. The adapter lends
+// each byte in a u64 word for comparison with the native region trace.
+@export_abi
+pub fn gv_commands_image(edit q: Slice[u64]) -> u32:
+	if q.len<24: return 3
+	let fmt=as_u32(q[1])
+	var w=as_u32(q[2])
+	var h=as_u32(q[3])
+	let zero=q[0]==1
+	var mip=as_u32(q[5])
+	if q[0]==11: mip=0
+	if mip>=32: return 2
+	var layers: u64=1
+	if zero:
+		w=w>>mip
+		h=h>>mip
+		if w==0: w=1
+		if h==0: h=1
+		if q[4]>1: layers=q[4]
+	let row=gd_row(fmt:, n:w)
+	let rows=as_u64(gd_rows(fmt:, n:h))
+	if rows==0 or row==0: return 2
+	var align=as_u64(gd_bytes(fmt:))
+	if align<4: align=4
+	let pitch=q[9]
+	let capacity=as_u64(q.len-24)
+	if q[11]>capacity: return 3
+	if row>(capacity-q[11])/rows: return 3
+	if not zero:
+		if row>q[11]: return 2
+		if rows>1:
+			if pitch<row or pitch>(q[11]-row)/(rows-1): return 2
+	let length=row*rows
+	let base=24+as_u32(q[11])
+	var pattern: FixedArray[u64,3]=fixed_new()
+	pattern[0]=q[1]
+	if zero:
+		if not gd_compressed(fmt): return 2
+		let status=gv_commands_zero(edit q:pattern.as_mut_slice())
+		if status!=0: return 3
+	for i in 0..<as_u32(length):
+		if zero:
+			let word=pattern[1+((i/8)%2)]
+			q[base+i]=(word>>(as_u64(i%8)*8))&255
+		else:
+			let y=as_u64(i)/row
+			let x=as_u64(i)%row
+			q[base+i]=q[24+as_u32(y*pitch+x)]
+	q[12]=length
+	q[13]=align
+	q[14]=q[10]
+	q[15]=1
+	if fmt==4: q[15]=2
+	q[16]=as_u64(mip)
+	q[17]=q[6]
+	q[18]=layers
+	q[19]=q[7]
+	q[20]=q[8]
+	q[21]=as_u64(w)
+	q[22]=as_u64(h)
+	q[23]=1
+	return 0

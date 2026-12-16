@@ -106,3 +106,7 @@ check('creation_end',['sq_create(op: 11, layout: true, failed: false)!=12',
 # Check the actual typed records, in addition to the single transition table.
 for name in ['handle', 'transaction', 'gather', 'credit_rows', 'labels']:
     probe(name + '_state', [f'if not sq_{name}_test(): return false'])
+probe('raw_names',['if not sq_raw_names(): return false'])
+check('fixed_names',[f'not sq_fixed_name(group: 2, slot: {i}, expected: b"{name}")'
+    for i,name in enumerate(['store.sqlite-lock','selector','0','1','selector.stage','.stage',''])]
+    + ['not sq_fixed_name(group: 3, slot: 0, expected: b"")'])

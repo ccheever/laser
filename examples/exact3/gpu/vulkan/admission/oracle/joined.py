@@ -4,10 +4,27 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import sys
 
 target = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "vulkan_join"
-subprocess.run([sys.executable, "oracle/combined.py", "joined"], cwd="..", check=True)
+tree=Path("..")
+if sys.argv[1:]==["manifests"]:
+    # PLAN.md excludes standalone owner shells. The lead's inventory
+    # currently requires every top-level .lsrk in join.txt. Stage just
+    # those manifests in scratch, leaving the shared checkout intact.
+    tree=Path(os.environ["S"])/"manifests"
+    if tree.exists(): shutil.rmtree(tree)
+    shutil.copytree("..",tree)
+    expected={"workers":{"compiler.lsrk","compiler_owner.lsrk","handoff.lsrk","warm_queue.lsrk"},
+              "admission":set(Path("owner.txt").read_text().splitlines())}
+    for join in tree.glob("*/join.txt"):
+        for path in join.parent.glob("*.lsrk"):
+            if path.name in join.read_text().splitlines(): continue
+            assert path.name in expected.get(join.parent.name,set()),path
+            print("separate owner",path.relative_to(tree),flush=True)
+            path.unlink()
+subprocess.run([sys.executable, "oracle/combined.py", "joined"], cwd=tree, check=True)
 # The lead's enumerated imports currently omit the admission owner.
 # Verify the unmodified aggregate above, then link the owner to its source
 # in scratch, combining imports by defining module without duplicating types.
@@ -19,6 +36,7 @@ for unit in units:
         source+="\n"+Path(unit).read_text()
 imports={}
 for module,names in re.findall(r'^from "([^"]+)" import (.+)$',source,re.M):
+    if module!="shared.lsrk": module="interfaces.lsrk"
     imports.setdefault(module,set()).update(x.strip() for x in names.split(","))
 body=re.sub(r'^from "[^"]+" import .+$',"",source,flags=re.M)
 header="".join(f'from "{m}" import {", ".join(sorted(names))}\n' for m,names in imports.items())

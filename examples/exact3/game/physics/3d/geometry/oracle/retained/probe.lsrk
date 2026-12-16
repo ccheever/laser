@@ -1,0 +1,101 @@
+// Reference packet constructor takes vertices and topology from the Rust
+// vector. The production path gets only the frame and sealed input.
+fn p3_gt_packet(frame: P3ConvexFrame, s: Slice[u32], pose: GMPose, area: P3Box, start, next, kind: u32, radius: f64, edges: u32, vertices: Slice[u64], topology: Slice[u32], sheet: bool) -> bool:
+	facets fuel
+	var expected: FixedArray[u64, 256]=fixed_new()
+	var actual: FixedArray[u64, 256]=fixed_new()
+	let size=pc_hull_size(kind:, vertices: vertices.len/3, topology: topology.len)
+	if size==0 or size>256: return false
+	let n=pc_convex(kind:, vertices:, radius:, edges:, topology:, solid: not sheet, edit dst: expected.as_mut_slice())
+	if n==0: return false
+	actual[0]=555
+	let cut=p3_geo_packet(frame:, s:, pose:, area:, start:, cast: false, edit dst: actual.as_mut_slice().take_mut(as_u32(size)-1))
+	if cut.status!=8 or cut.used!=0 or cut.next!=start or as_u64(cut.needed)!=size or actual[0]!=555: return false
+	if not sheet:
+		var invalid=pose
+		invalid.t=GMV3(x: f32_from_bits(0x7f800000), y: 0.0, z: 0.0)
+		let bad=p3_geo_packet(frame:, s:, pose: invalid, area:, start:, cast: true, edit dst: actual.as_mut_slice())
+		if bad.status!=1 or bad.used!=0 or bad.next!=start or actual[0]!=555: return false
+	let ok=p3_geo_packet(frame:, s:, pose:, area:, start:, cast: not sheet, edit dst: actual.as_mut_slice().take_mut(as_u32(size)))
+	if ok.status!=0 or ok.used!=n or ok.next!=next or as_u64(ok.needed)!=size: return false
+	for i in 0..<n:
+		if actual[i]!=expected[i]: return false
+	return true
+
+fn p3_gt_core_packet(d: Slice[u8], frame: P3ConvexFrame, s: Slice[u32], pose: GMPose, area: P3Box, i: u32, core: P3QueryCore) -> bool:
+	facets fuel
+	var vertices: FixedArray[u64, 24]=fixed_new()
+	var topology: FixedArray[u32, 54]=fixed_new()
+	let n=core.vertices*3
+	for j in 0..<n:
+		vertices[j]=d.read_u64_le(4*(i+3)+8*j)
+	let offsets=i+3+2*n
+	let corners=offsets+core.faces+1
+	let pairs=corners+core.corners
+	for j in 0..<core.edges*2:
+		topology[j]=p3_gt_word(d:, i: pairs+j)
+	var at=2*core.edges
+	for j in 0..<core.faces:
+		let first=p3_gt_word(d:, i: offsets+j)
+		let last=p3_gt_word(d:, i: offsets+j+1)
+		topology[at]=last-first
+		at=at+1
+		for k in 0..<last-first:
+			topology[at]=p3_gt_word(d:, i: corners+first+k)
+			at=at+1
+	var kind: u32=2
+	if core.rounded: kind=0
+	return p3_gt_packet(frame:, s:, pose:, area:, start: 0, next: 1, kind:, radius: core.radius, edges: core.edges, vertices: vertices.as_slice().take(n), topology: topology.as_slice().take(at), sheet: false)
+
+fn p3_gt_sheet_packet(d: Slice[u8], frame: P3ConvexFrame, s: Slice[u32], pose: GMPose, area: P3Box, start, next, cursor: u32) -> bool:
+	facets fuel
+	var vertices: FixedArray[u64, 9]=fixed_new()
+	var topology: FixedArray[u32, 10]=fixed_new()
+	for j in 0..<9:
+		vertices[j]=d.read_u64_le(4*cursor+8*j)
+	topology[1]=1
+	topology[2]=1
+	topology[3]=2
+	topology[4]=2
+	topology[6]=3
+	topology[8]=1
+	topology[9]=2
+	return p3_gt_packet(frame:, s:, pose:, area:, start:, next:, kind: 2, radius: 0.0, edges: 3, vertices: vertices.as_slice(), topology: topology.as_slice(), sheet: true)
+
+fn p3_gt_packet_end(frame: P3ConvexFrame, s: Slice[u32], pose: GMPose, area: P3Box) -> bool:
+	facets fuel
+	var dst: FixedArray[u64, 8]=fixed_new()
+	dst[0]=55
+	let end=p3_geo_packet(frame:, s:, pose:, area:, start: 1, cast: false, edit dst: dst.as_mut_slice())
+	if end.next!=1 or end.status!=0 or end.needed!=0 or end.used!=0: return false
+	// Oversize topology and oversize vertex count are independent.
+	var huge=frame
+	huge.tag=3
+	var header: FixedArray[u32, 4]=fixed_new()
+	header[3]=0x80000000
+	if p3_geo_packet(frame: huge, s: header.as_slice(), pose:, area:, start: 0, cast: false, edit dst: dst.as_mut_slice()).status!=9: return false
+	header[3]=0
+	header[0]=0x80000000
+	if p3_geo_packet(frame: huge, s: header.as_slice(), pose:, area:, start: 0, cast: false, edit dst: dst.as_mut_slice()).status!=9: return false
+	// An edge referencing vertex one in a one-vertex store is refused
+	// by the physics-core constructor even when the loans are long enough.
+	var broken: FixedArray[u32, 19]=fixed_new()
+	broken[0]=1
+	broken[3]=1
+	broken[16]=1
+	var words: FixedArray[u64, 16]=fixed_new()
+	let rejected=p3_geo_packet(frame: huge, s: broken.as_slice(), pose:, area:, start: 0, cast: false, edit dst: words.as_mut_slice())
+	if rejected.status!=9 or rejected.used!=0 or rejected.next!=0: return false
+	var six: Arena[u32]=arena_new(24)
+	var seven: Arena[u32]=arena_new(28)
+	if p3_geo_sheet(edit topology: six) or six.len!=6: return false
+	if p3_geo_sheet(edit topology: seven) or seven.len!=7: return false
+	let v=PcPoint(x: f64_from_bits(0x8000000000000000), y: f64_from_bits(0xfff8000000000000), z: -2.0)
+	let a=p3_geo_magnitude(v)
+	if f64_to_bits(a.x)!=0 or f64_to_bits(a.y)!=0x7ff8000000000000 or a.z!=2.0: return false
+	let negative=PcPoint(x: -0.0, y: -0.0, z: -0.0)
+	let one=PcPoint(x: 1.0, y: 1.0, z: 1.0)
+	let axes=P3MeshFrame(origin: one, x: negative, y: negative, z: negative)
+	let extent=p3_geo_query_extent(frame: axes, h: one)
+	if f64_to_bits(extent.x)!=0 or f64_to_bits(extent.y)!=0 or f64_to_bits(extent.z)!=0: return false
+	return dst[0]==55

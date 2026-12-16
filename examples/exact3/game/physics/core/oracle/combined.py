@@ -8,10 +8,16 @@ def runtime(e):
     assert observed['source_sha256']==e['source_sha256']
     e['observed']={k:dict(command=observed[k]['command'],threads=len(observed[k]['calls']),
          totals=observed[k]['totals'],files=observed[k].get('observed_files',[])) for k in ['core','sources','2d','3d','profile','entries']}
+    for key in ('grid','products'):
+        e['observed'][key]={dim:{k:row[k] for k in ('build','manifest_sha256','trajectories','bytes','tests')}
+                           for dim,row in observed[key].items()}
     e['observed']['compile']=observed['compile']
     e['observed']['SWEEP_CASES']=observed['SWEEP_CASES']
     e['observed']['bypasses']=len(observed['bypasses'])
     e['observed']['flipped']=sorted(observed['flipped'])
+    e['observed']['flip_failures']=sum(bool(v['exit']) for v in observed['flipped'].values())
+    e['observed']['flip_downstream']=len(observed['flipped'])-e['observed']['flip_failures']
+    e['observed']['substitution']=observed['substitution']
 
 def collect():
     def load(path):return json.loads(Path(path).read_text())
@@ -29,7 +35,8 @@ def collect():
     for dim in ('2d','3d'):
         row=full[dim]
         checks=[row,*row['additional'].values(),extra[dim],*fixtures[dim].values()]
-        names=set()
+        names={name.split('::')[-1] for key in ('grid','products')
+               for name,status in e['observed'][key][dim]['tests'] if status=='ok'}
         for result in checks:
             if result['matched']:
                 for name,state in result['overlay']['tests']:

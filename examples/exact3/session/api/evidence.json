@@ -10,14 +10,14 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "package": "exact-session-api",
   "base_snapshot": "007",
-  "source_sha256": "0dd78d03cbb9e018c4470d45bd154f9c1ae0e57a20a77599079035477e27825d",
+  "source_sha256": "9b8e4ba0629b469987e455a61df863e261eaa1325d6cf6258bca2777c86c468f",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact-session-api/port.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/exact-session-api/port.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/exact-session-api/abi --static-lib $CARGO_TARGET_DIR/exact-session-api/abi/libport.a"
     ],
-    "approved": 1956,
-    "residual": 786
+    "approved": 2554,
+    "residual": 1177
   },
   "rung2": {
     "commands": [
@@ -50,103 +50,19 @@
       "$CARGO_TARGET_DIR/debug/examples/probe_api parse_checkpoint",
       "$CARGO_TARGET_DIR/debug/examples/probe_api parse_reject",
       "$CARGO_TARGET_DIR/debug/examples/probe_api refused",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api receive_ended",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api receive_diagnostic",
       "$CARGO_TARGET_DIR/debug/examples/probe_api number_sweep",
       "$CARGO_TARGET_DIR/debug/examples/probe_api delivery_errors",
       "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-api --example generated_api -- -Copt-level=3 -L $CARGO_TARGET_DIR/exact-session-api/abi -lstatic=port",
-      "$CARGO_TARGET_DIR/debug/examples/generated_api",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_00.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_01.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_02.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_03.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_04.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_05.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_06.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_07.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_08.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_09.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_10.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_11.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_12.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_13.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_14.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_15.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_16.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_17.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_18.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_19.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_20.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_21.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_22.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_23.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_24.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_25.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_26.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_27.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_28.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_29.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_30.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_31.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_32.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_33.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_34.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_35.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_36.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_37.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_38.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_39.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_40.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_41.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_42.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_43.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_44.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_45.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_46.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_47.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_48.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_49.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_50.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_51.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_52.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_53.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_54.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_55.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_56.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_57.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_58.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_59.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_60.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_61.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_62.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_63.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_64.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_65.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_66.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_67.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_68.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_69.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_70.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_71.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_72.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_73.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_74.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_75.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_76.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_77.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_78.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_79.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_80.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_81.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_82.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_83.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_84.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_85.lsrk --json --native-timeout-ms 3600000"
+      "$CARGO_TARGET_DIR/debug/examples/generated_api"
     ],
-    "corpus_sha256": "92888c571a575cc9321a11be0966a99d5b3ce936bf30a5401acfae535af2774d",
-    "vectors_sha256": "f29310f986c6ba0abcec694c5f795209ccbf3832862153aec37c7b269e7b21a3",
-    "vectors": 292,
-    "private_tests": 38,
+    "corpus_sha256": "d51befd6409e12d3306ad9887eba33de66dbf54fcccc8e3ea19e86219f5db046",
+    "vectors_sha256": "486bf9ff34d138ad5be8eb5674b3271553ed6b8622e2cef9508796b51e6519b5",
+    "vectors": 319,
+    "private_tests": 40,
     "test_report_version": 2,
-    "tests": 292,
+    "tests": 319,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -154,437 +70,562 @@
     ],
     "rejected": [
       [
-        "as_u64(n)>HOST_REPLY_LIMIT-previous",
-        "as_u64(n)>=HOST_REPLY_LIMIT-previous",
-        2
+        "as_u64(n)>HOST_REPLY_LIMIT-previous\tas_u64(n)>=HOST_REPLY_LIMIT-previous",
+        "vendor/host/lib.lsrk",
+        "fast",
+        "test_frame1"
       ],
       [
-        "chunk[i]==10",
-        "chunk[i]==11",
-        5
+        "chunk[i]==10\tchunk[i]==11",
+        "vendor/host/lib.lsrk",
+        "fast",
+        "test_frame1"
       ],
       [
-        "if at==id.len: return false",
-        "if at==id.len: return true",
-        2
+        "if at==id.len: return false\tif at==id.len: return true",
+        "checkpoint.lsrk",
+        "fast",
+        "test_parse0"
       ],
       [
-        "digest>0xfffffffffffffff",
-        "digest>=0xfffffffffffffff",
-        1
+        "digest>0xfffffffffffffff\tdigest>=0xfffffffffffffff",
+        "checkpoint.lsrk",
+        "fast",
+        "test_parse19"
       ],
       [
-        "if at<id.len and id[at]==43",
-        "if at<id.len and id[at]==44",
-        2
+        "if at<id.len and id[at]==43\tif at<id.len and id[at]==44",
+        "checkpoint.lsrk",
+        "fast",
+        "test_parse6"
       ],
       [
-        "dst[pos]=46",
-        "dst[pos]=45",
-        24
+        "dst[pos]=46\tdst[pos]=45",
+        "checkpoint.lsrk",
+        "fast",
+        "test_checkpoint0"
       ],
       [
-        "type {target} [text]",
-        "type {target} {text}",
-        1
+        "type {target} [text]\ttype {target} {text}",
+        "record.lsrk",
+        "fast",
+        "test_display2"
       ],
       [
-        "lands {target}",
-        "locate {target}",
-        1
+        "lands {target}\tlocate {target}",
+        "record.lsrk",
+        "fast",
+        "test_display21"
       ],
       [
-        "reply refused as invalid",
-        "reply refused",
-        1
+        "reply refused as invalid\treply refused",
+        "record.lsrk",
+        "fast",
+        "test_display32"
       ],
       [
-        "write {path}",
-        "write!",
-        4
+        "write {path}\twrite!",
+        "record.lsrk",
+        "fast",
+        "test_display41"
       ],
       [
-        "restore to",
-        "restored to",
-        1
+        "restore to\trestored to",
+        "record.lsrk",
+        "fast",
+        "test_display54"
       ],
       [
-        "bounded-retention",
-        "bounded",
-        1
+        "bounded-retention\tbounded",
+        "record.lsrk",
+        "fast",
+        "test_display61"
       ],
       [
-        "there since launch",
-        "there",
-        1
+        "there since launch\tthere",
+        "record.lsrk",
+        "fast",
+        "test_display70"
       ],
       [
-        "excluded by the",
-        "excluded by a",
-        1
+        "excluded by the\texcluded by a",
+        "record.lsrk",
+        "fast",
+        "test_display64"
       ],
       [
-        "let prefix=host_write(edit w:, edit dst:, s: b\"input \")",
-        "let prefix=host_write(edit w:, edit dst:, s: b\"inputs \")",
-        2
+        "let prefix=host_write(edit w:, edit dst:, s: b\"input \")\tlet prefix=host_write(edit w:, edit dst:, s: b\"inputs \")",
+        "vendor/host/build.lsrk",
+        "fast",
+        "test_display80"
       ],
       [
-        "line[value.len]=10",
-        "line[value.len]=32",
-        12
+        "line[value.len]=10\tline[value.len]=32",
+        "frame.lsrk",
+        "fast",
+        "test_send_depth_0"
       ],
       [
-        "if not base_accept(line)",
-        "if base_accept(line)",
-        10
+        "if not base_accept(line)\tif base_accept(line)",
+        "frame.lsrk",
+        "fast",
+        "test_read1"
       ],
       [
-        "handle=01 kind=01",
-        "handle=01 type=01",
-        4
+        "handle=01 kind=01\thandle=01 type=01",
+        "handles.lsrk",
+        "fast",
+        "test_wire202"
       ],
       [
-        "result=06 text=01",
-        "result=06 label=01",
-        12
+        "result=06 text=01\tresult=06 label=01",
+        "handles.lsrk",
+        "fast",
+        "test_wire200"
       ],
       [
-        "unstored_replies!02",
-        "unstored_replies=02",
-        4
+        "unstored_replies!02\tunstored_replies=02",
+        "schema.lsrk",
+        "fast",
+        "test_wire204"
       ],
       [
-        "host-01",
-        "host=01",
-        2
+        "host-01\thost=01",
+        "schema.lsrk",
+        "fast",
+        "test_wire100"
       ],
       [
-        "field==SA_FAIL: return 2",
-        "field==SA_FAIL: return 0",
-        2
+        "field==SA_FAIL: return 2\tfield==SA_FAIL: return 0",
+        "wire.lsrk",
+        "fast",
+        "test_wire9"
       ],
       [
-        "if id==3 and s[field]==102",
-        "if id==3 and s[field]==116",
-        2
+        "if id==3 and s[field]==102\tif id==3 and s[field]==116",
+        "wire.lsrk",
+        "fast",
+        "test_wire50"
       ],
       [
-        "code>8 or message.len",
-        "code>=8 or message.len",
-        2
+        "code>8 or message.len\tcode>=8 or message.len",
+        "checkpoint.lsrk",
+        "fast",
+        "test_refused"
       ],
       [
-        "dst.len<18",
-        "dst.len<=18",
-        1
+        "dst.len<18\tdst.len<=18",
+        "checkpoint.lsrk",
+        "fast",
+        "test_sa_capacity"
       ],
       [
-        "value.len>=line.len",
-        "value.len+1>=line.len",
-        1
+        "value.len>=line.len\tvalue.len+1>=line.len",
+        "frame.lsrk",
+        "fast",
+        "test_send"
       ],
       [
-        "if status==1: return previous",
-        "if status==1: return 0",
-        2
+        "if status==1: return previous\tif status==1: return 0",
+        "frame.lsrk",
+        "fast",
+        "test_sa_io_progress"
       ],
       [
-        "if at+count==total",
-        "if at+count!=total",
-        2
+        "if at+count==total\tif at+count!=total",
+        "frame.lsrk",
+        "fast",
+        "test_sa_io_progress"
       ],
       [
-        "if count==0 or count>total-at",
-        "if count==1 or count>total-at",
-        2
+        "if count==0 or count>total-at\tif count==1 or count>total-at",
+        "frame.lsrk",
+        "fast",
+        "test_sa_io_progress"
       ],
       [
-        "if not dg_init(edit t: nodes): return -3",
-        "if false: return -3",
-        1
+        "if not dg_init(edit t: nodes): return -3\tif false: return -3",
+        "handles.lsrk",
+        "fast",
+        "test_sa_reused_pool"
       ],
       [
-        "if id==52: return sa_member",
-        "if false: return sa_member",
-        1
+        "if id==52: return sa_member\tif false: return sa_member",
+        "schema.lsrk",
+        "fast",
+        "test_wire73"
       ],
       [
-        "if id==67: return sa_member",
-        "if false: return sa_member",
-        2
+        "if id==67: return sa_member\tif false: return sa_member",
+        "schema.lsrk",
+        "fast",
+        "test_wire70"
       ],
       [
-        "if id==44: return sa_member",
-        "if false: return sa_member",
-        2
+        "if id==44: return sa_member\tif false: return sa_member",
+        "schema.lsrk",
+        "fast",
+        "test_wire85"
       ],
       [
-        "if child==3: id=2",
-        "if child==3: id=5",
-        2
+        "if child==3: id=2\tif child==3: id=5",
+        "nested.lsrk",
+        "fast",
+        "test_wire87"
       ],
       [
-        "if kind==104 and value[0]>65535",
-        "if kind==104 and value[0]>=65535",
-        1
+        "if kind==104 and value[0]>65535\tif kind==104 and value[0]>=65535",
+        "wire.lsrk",
+        "fast",
+        "test_wire78"
       ],
       [
-        "word: b\"style\") or sa_is(s:, pos: k, word: b\"studio\")",
-        "word: b\"style\") and sa_is(s:, pos: k, word: b\"studio\")",
-        2
+        "word: b\"style\") or sa_is(s:, pos: k, word: b\"studio\")\tword: b\"style\") and sa_is(s:, pos: k, word: b\"studio\")",
+        "record.lsrk",
+        "fast",
+        "test_display44"
       ],
       [
-        "if p<s.len:",
-        "if true:",
-        3
+        "if p<s.len:\tif true:",
+        "record.lsrk",
+        "fast",
+        "test_display46"
       ],
       [
-        "at>=total or status>1",
-        "at>total or status>1",
-        1
+        "at>=total or status>1\tat>total or status>1",
+        "frame.lsrk",
+        "fast",
+        "test_sa_final_write"
       ],
       [
-        "kind==7 and value[0]>255",
-        "kind==7 and false",
-        1
+        "kind==7 and value[0]>255\tkind==7 and false",
+        "wire.lsrk",
+        "fast",
+        "test_wire116"
       ],
       [
-        "if depth>=384 or depth>=stack.len",
-        "if depth>=381 or depth>=stack.len",
-        1
+        "if depth>=384 or depth>=stack.len\tif depth>=381 or depth>=stack.len",
+        "wire.lsrk",
+        "fast",
+        "test_sa_last_frame"
       ],
       [
-        "kind==4 and value[0]>4294967295",
-        "kind==4 and value[0]>=4294967295",
-        1
+        "kind==4 and value[0]>4294967295\tkind==4 and value[0]>=4294967295",
+        "wire.lsrk",
+        "fast",
+        "test_wire106"
       ],
       [
-        "if value[i]==10: return -2",
-        "if false: return -2",
-        1
+        "if value[i]==10: return -2\tif false: return -2",
+        "frame.lsrk",
+        "fast",
+        "test_sa_line_boundaries"
       ],
       [
-        "if length>HOST_REPLY_LIMIT: return -1",
-        "if length>=HOST_REPLY_LIMIT: return -1",
-        1
+        "if length>HOST_REPLY_LIMIT: return -1\tif length>=HOST_REPLY_LIMIT: return -1",
+        "frame.lsrk",
+        "fast",
+        "test_sa_line_boundaries"
       ],
       [
-        "merge~01",
-        "merge?01",
-        2
+        "merge~01\tmerge?01",
+        "schema.lsrk",
+        "fast",
+        "test_wire101"
       ],
       [
-        "field==s.len and (mode==61 or mode==63)",
-        "field==s.len and mode!=33",
-        7
+        "field==s.len and (mode==61 or mode==63)\tfield==s.len and mode!=33",
+        "wire.lsrk",
+        "fast",
+        "test_wire100"
       ],
       [
-        "word: b\"node \", prefix: true",
-        "word: b\"node \", prefix: false",
-        5
+        "word: b\"node \", prefix: true\tword: b\"node \", prefix: false",
+        "record.lsrk",
+        "fast",
+        "test_escaped_node_0"
       ],
       [
-        "let status=sa_validate_record(kind:, s:, edit text:, edit dst:)",
-        "let status=sa_validate_record(kind: 0, s:, edit text:, edit dst:)",
-        3
+        "let status=sa_validate_record(kind:, s:, edit text:, edit dst:)\tlet status=sa_validate_record(kind: 0, s:, edit text:, edit dst:)",
+        "wire.lsrk",
+        "fast",
+        "test_wire119"
       ],
       [
-        "while p<s.len and n<=dst.len:",
-        "while p<=s.len and n<=dst.len:",
-        4
+        "while p<s.len and n<=dst.len:\twhile p<=s.len and n<=dst.len:",
+        "record.lsrk",
+        "fast",
+        "test_display41"
       ],
       [
-        "if kind>6: return -2",
-        "if false: return -2",
-        1
+        "if kind>6: return -2\tif false: return -2",
+        "record.lsrk",
+        "fast",
+        "test_sa_render_unknown_kind"
       ],
       [
-        "if p<s.len and s[p]!=110: return false",
-        "if false: return false",
-        4
+        "if p<s.len and s[p]!=110: return false\tif false: return false",
+        "wire.lsrk",
+        "fast",
+        "test_wire125"
       ],
       [
-        "return event>=16",
-        "return event>=17",
-        1
+        "return event>=16\treturn event>=17",
+        "wire.lsrk",
+        "fast",
+        "test_sa_error_event"
       ],
       [
-        "if kind>=SA_OUTBOUND:",
-        "if false:",
-        8
+        "if kind>=SA_OUTBOUND:\tif false:",
+        "wire.lsrk",
+        "fast",
+        "test_send_depth_3"
       ],
       [
-        "not base_accept(value) and not sa_output_json",
-        "not base_accept(value) or not sa_output_json",
-        7
+        "not base_accept(value) and not sa_output_json\tnot base_accept(value) or not sa_output_json",
+        "frame.lsrk",
+        "fast",
+        "test_send_depth_3"
       ],
       [
-        "if id==5:",
-        "if false:",
-        1
+        "if id==5:\tif false:",
+        "wire.lsrk",
+        "fast",
+        "test_wire124"
       ],
       [
-        "code>8 or message.len",
-        "code>9 or message.len",
-        1
+        "code>8 or message.len\tcode>9 or message.len",
+        "checkpoint.lsrk",
+        "fast",
+        "test_sa_error_event"
       ],
       [
-        "return current<=previous",
-        "return current<previous",
-        1
+        "return current<=previous\treturn current<previous",
+        "wire.lsrk",
+        "fast",
+        "test_sa_stalled_pull"
       ],
       [
-        "if dst.len<s.len: return -1",
-        "if dst.len+1<s.len: return -1",
-        1
+        "if dst.len<s.len: return -1\tif dst.len+1<s.len: return -1",
+        "wire.lsrk",
+        "fast",
+        "test_sa_output_loan_boundary"
       ],
       [
-        "return size<2",
-        "return size<1",
-        1
+        "return size<2\treturn size<1",
+        "checkpoint.lsrk",
+        "fast",
+        "test_sa_partial_pair"
       ],
       [
-        "return c==45 or (c>=48 and c<=57)",
-        "return c==45 or (c>=49 and c<=57)",
-        1
+        "return c==45 or (c>=48 and c<=57)\treturn c==45 or (c>=49 and c<=57)",
+        "frame.lsrk",
+        "fast",
+        "test_sa_output_scanner"
       ],
       [
-        "if base_jstring(s:, start: pos, tag: 6, edit state: state.as_mut_slice())!=6: return false",
-        "if base_jstring(s:, start: pos, tag: 6, edit state: state.as_mut_slice())>31: return false",
-        1
+        "if base_jstring(s:, start: pos, tag: 6, edit state: state.as_mut_slice())!=6: return false\tif base_jstring(s:, start: pos, tag: 6, edit state: state.as_mut_slice())>31: return false",
+        "frame.lsrk",
+        "fast",
+        "test_sa_error_event"
       ],
       [
-        "written=sa_put(edit dst:, at: written, text: s.tail(pos).take(stop-pos))",
-        "written=sa_put(edit dst:, at: written, text: s.tail(pos).take(stop-pos-1))",
-        14
+        "written=sa_put(edit dst:, at: written, text: s.tail(pos).take(stop-pos))\twritten=sa_put(edit dst:, at: written, text: s.tail(pos).take(stop-pos-1))",
+        "handles.lsrk",
+        "fast",
+        "test_wire200"
       ],
       [
-        "if sa_some(s:, p: sa_field(s:, obj: obj, name: b\"completed\")):",
-        "if true:",
-        1
+        "if sa_some(s:, p: sa_field(s:, obj: obj, name: b\"completed\")):\tif true:",
+        "record.lsrk",
+        "fast",
+        "test_display140"
       ],
       [
-        "if at==id.len: return false",
-        "if false: return false",
-        3,
-        "last"
+        "if at==id.len: return false\tif false: return false\tlast",
+        "checkpoint.lsrk",
+        "fast",
+        "test_parse3"
       ],
       [
-        "(c|32)>102",
-        "(c|32)>103",
-        2
+        "(c|32)>102\t(c|32)>103",
+        "checkpoint.lsrk",
+        "fast",
+        "test_parse10"
       ],
       [
-        "if c>=48 and c<=57:",
-        "if c>=48 and c<57:",
-        15,
-        "last"
+        "if c>=48 and c<=57:\tif c>=48 and c<57:\tlast",
+        "checkpoint.lsrk",
+        "fast",
+        "test_parse20"
       ],
       [
-        "as_u32(n)>dst.len-17",
-        "as_u32(n)>dst.len-18",
-        15
+        "as_u32(n)>dst.len-17\tas_u32(n)>dst.len-18",
+        "checkpoint.lsrk",
+        "fast",
+        "test_checkpoint1"
       ],
       [
-        "if status!=0: return 12884901888",
-        "if status>1: return 12884901888",
-        1
+        "if status!=0: return 12884901888\tif status>1: return 12884901888",
+        "frame.lsrk",
+        "fast",
+        "test_sa_io_progress"
       ],
       [
-        "if length==0: return 0",
-        "if length<=1: return 0",
-        3
+        "if length==0: return 0\tif length<=1: return 0",
+        "frame.lsrk",
+        "fast",
+        "test_read8"
       ],
       [
-        "for i in 0..<value.len:",
-        "for i in 0..<value.len-1:",
-        12
+        "for i in 0..<value.len:\tfor i in 0..<value.len-1:",
+        "frame.lsrk",
+        "fast",
+        "test_send_depth_0"
       ],
       [
-        "message.len>dst.len",
-        "message.len>=dst.len",
-        2
+        "message.len>dst.len\tmessage.len>=dst.len",
+        "checkpoint.lsrk",
+        "fast",
+        "test_refused"
       ],
       [
-        "if code>8 or message.len",
-        "if code>7 or message.len",
-        2
+        "if code>8 or message.len\tif code>7 or message.len",
+        "checkpoint.lsrk",
+        "fast",
+        "test_refused"
       ],
       [
-        "if digest>0xfffffffffffffff: return false",
-        "if false: return false",
-        2
+        "if digest>0xfffffffffffffff: return false\tif false: return false",
+        "checkpoint.lsrk",
+        "fast",
+        "test_parse13"
       ],
       [
-        "if length>1431655743: return 0",
-        "if length>=1431655743: return 0",
-        1
+        "if length>1431655743: return 4294967295\tif length>=1431655743: return 4294967295",
+        "record.lsrk",
+        "fast",
+        "test_owned_render"
       ],
       [
-        "if tape.len==0 and nodes.len==0 and text.len==0:",
-        "if false:",
-        1
+        "if tape.len==0 and nodes.len==0 and text.len==0:\tif false:",
+        "wire.lsrk",
+        "fast",
+        "test_local_wire"
       ],
       [
-        "if schema==54: return 4",
-        "if schema==54: return 5",
-        1
+        "if schema==54: return 4\tif schema==54: return 5",
+        "format.lsrk",
+        "fast",
+        "test_format_record"
       ],
       [
-        "if kind==SA_FAIL: return -2",
-        "if kind!=SA_FAIL: return -2",
-        1
+        "if kind==SA_FAIL: return -2\tif kind!=SA_FAIL: return -2",
+        "format.lsrk",
+        "fast",
+        "test_format_record"
       ],
       [
-        "sa_render(kind:, s: canonical.as_slice().take(as_u32(n))",
-        "sa_render(kind:, s: src",
-        1
+        "sa_render(kind:, s: canonical.as_slice().take(as_u32(n))\tsa_render(kind:, s: src",
+        "format.lsrk",
+        "fast",
+        "test_format_record"
       ],
       [
-        "if name[i]==58: start=i+1",
-        "if name[i]==59: start=i+1",
-        1
+        "if name[i]==58: start=i+1\tif name[i]==59: start=i+1",
+        "routing.lsrk",
+        "fast",
+        "test_routing"
       ],
       [
-        "if outbound: plan.kind=plan.kind|SA_OUTBOUND",
-        "if not outbound: plan.kind=plan.kind|SA_OUTBOUND",
-        1
+        "if outbound: plan.kind=plan.kind|SA_OUTBOUND\tif not outbound: plan.kind=plan.kind|SA_OUTBOUND",
+        "routing.lsrk",
+        "fast",
+        "test_routing"
       ],
       [
-        "if old<256: old=256",
-        "if old<256: old=255",
-        1
+        "if old<256: old=256\tif old<256: old=255",
+        "routing.lsrk",
+        "fast",
+        "test_routing"
       ],
       [
-        "if used: return 100+slot",
-        "if used: return slot",
-        3
+        "if used: return 100+slot\tif used: return slot",
+        "handles.lsrk",
+        "fast",
+        "test_handle_visitor"
       ],
       [
-        "if event==3 and not used and row[end-3]!=63",
-        "if event==3 and not used",
-        2
+        "if event==3 and not used and row[end-3]!=63\tif event==3 and not used",
+        "handles.lsrk",
+        "fast",
+        "test_handle_visitor"
       ],
       [
-        "if event==4: return slot",
-        "if event==4: return slot+1",
-        3
+        "if event==4: return slot\tif event==4: return slot+1",
+        "handles.lsrk",
+        "fast",
+        "test_handle_visitor"
       ],
       [
-        "if tag==59: return sa_select",
-        "if false: return sa_select",
-        1
+        "if tag==59: return sa_select\tif false: return sa_select",
+        "schema.lsrk",
+        "fast",
+        "test_record_fields"
       ],
       [
-        "if tag==10: return sa_select",
-        "if false: return sa_select",
-        1
+        "if tag==10: return sa_select\tif false: return sa_select",
+        "schema.lsrk",
+        "fast",
+        "test_lib_fields"
       ],
       [
-        "if depth!=0:",
-        "if false:",
-        6,
-        "last"
+        "if depth!=0:\tif false:\tlast",
+        "handles.lsrk",
+        "fast",
+        "test_send_depth_1"
+      ],
+      [
+        "if id==2 and s[field]==48 and sa_end(s:, pos: field)==field+1: continue\tif id==2 and s[field]==48: continue",
+        "wire.lsrk",
+        "fast",
+        "test_wire205"
+      ],
+      [
+        "if i>=row.len and field!=s.len\tif i>row.len and field!=s.len",
+        "wire.lsrk",
+        "fast",
+        "test_sa_member_end_cursor"
+      ],
+      [
+        "if length>4294967263: return 4294967295\tif length>4294967263: return 0",
+        "format.lsrk",
+        "fast",
+        "test_format_record"
+      ],
+      [
+        "if previous>2147483647: return 4294967295\tif previous>2147483647: return 0",
+        "format.lsrk",
+        "fast",
+        "test_format_record"
+      ],
+      [
+        "if previous==4294967295: return 0\tif previous==4294967294: return 0",
+        "format.lsrk",
+        "fast",
+        "test_format_record"
+      ],
+      [
+        "if not canonical.push(0): return -4\tif false: return -4",
+        "format.lsrk",
+        "fast",
+        "test_format_record"
+      ],
+      [
+        "if obj>=s.len: return SA_FAIL\tif obj>s.len: return SA_FAIL",
+        "record.lsrk",
+        "test",
+        "test_sa_missing_handler"
       ]
     ],
     "number_sweep": {
@@ -592,10 +633,12 @@
       "received": 1000000
     },
     "delivery_errors": 1000000,
-    "probe_lines": 67,
-    "probe_sha256": "1133b75e37788695df3523800f4b5b95a58e176145b06d08e632fb55edcde0a7",
+    "probe_lines": 75,
+    "probe_sha256": "b223a732a82f97f57f5d42da79beff471216fbe20608ac3f8707620dba57d7e0",
     "generated": {
       "cases": 1000000,
+      "diagnostics": 1000000,
+      "ended": 1000000,
       "visits": 1000000,
       "accepted": 623117,
       "parsed": 469367,
@@ -605,7 +648,10 @@
       "large_keys": 20000,
       "preserved": 1000000
     },
-    "generator_sha256": "ccbe72128220fc66c95a4467646a3e11abd6e1b28e11d5bd81f360202e227058",
+    "generator_sha256": "e1dc550971f0ae4386545b54d6bf6456253e952a353ce0b9a2caaf566937aab7",
+    "directed_sha256": "e265de1c300950c438a9df1875f1a9ba69f6617e630260899878605c50682ac9",
+    "sampled_sha256": "2c74cf8d350c236c92774e3b1f99377b7c74418f8ab494fa6c2adf5e3316f827",
+    "sampled": 36,
     "mutation_jobs": 2
   },
   "rung3": {
@@ -641,6 +687,8 @@
       "$CARGO_TARGET_DIR/debug/examples/probe_api parse_checkpoint",
       "$CARGO_TARGET_DIR/debug/examples/probe_api parse_reject",
       "$CARGO_TARGET_DIR/debug/examples/probe_api refused",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api receive_ended",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api receive_diagnostic",
       "$CARGO_TARGET_DIR/debug/examples/probe_api number_sweep",
       "$CARGO_TARGET_DIR/debug/examples/probe_api delivery_errors"
     ],
@@ -652,7 +700,7 @@
       "passed": 14,
       "ignored": 0
     },
-    "matching_oracle_answers": 254,
+    "matching_oracle_answers": 279,
     "entry_skip_rejected": {
       "receive": [
         "sa_fill",
@@ -750,13 +798,29 @@
       ],
       "refused": [
         "sa_refused"
+      ],
+      "receive_ended": [
+        "sa_fill",
+        "sa_receive",
+        "sa_plan",
+        "sa_encode",
+        "sa_is_zero"
+      ],
+      "receive_diagnostic": [
+        "sa_fill",
+        "sa_receive",
+        "sa_plan",
+        "sa_encode",
+        "sa_visit"
       ]
     },
     "recovery_detector_verified": [
       "receive",
       "receive_handle",
       "receive_deep",
-      "receive_record"
+      "receive_record",
+      "receive_ended",
+      "receive_diagnostic"
     ],
     "read_values_verified": {
       "receive": [
@@ -772,6 +836,14 @@
         "sa_encode"
       ],
       "receive_record": [
+        "original",
+        "sa_encode"
+      ],
+      "receive_ended": [
+        "original",
+        "sa_encode"
+      ],
+      "receive_diagnostic": [
         "original",
         "sa_encode"
       ]
@@ -857,8 +929,8 @@
       "received": 1000000
     },
     "delivery_errors": 1000000,
-    "probe_lines": 67,
-    "probe_sha256": "1133b75e37788695df3523800f4b5b95a58e176145b06d08e632fb55edcde0a7",
+    "probe_lines": 75,
+    "probe_sha256": "b223a732a82f97f57f5d42da79beff471216fbe20608ac3f8707620dba57d7e0",
     "original_frame_recovered": false,
     "runtime_calls": {
       "vectors": [
@@ -929,6 +1001,6 @@
       "$LASER build $CARGO_TARGET_DIR/exact-session-api/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/exact-session-api/port.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/exact-session-api/port.wasm"
     ],
-    "passed": 292
+    "passed": 319
   }
 }

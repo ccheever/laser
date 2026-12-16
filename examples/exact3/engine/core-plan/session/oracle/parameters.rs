@@ -142,7 +142,38 @@ fn candidate_turns() {
     assert_eq!(s.resource_value(0), Some(&Value::Number(9.)));
 }
 
+mod mutation_step;
+mod candidate_stage;
+mod precommit;
+mod guard_view;
+mod design_site;
+mod design_turn;
+mod carry_slot;
+mod boot_step;
+mod font_store;
+mod resize_reply;
+mod split_store;
+mod layout_step;
+mod event_step;
+use design_turn::field;
+use exact_core_plan::lists;
+mod route_gate;
+
 fn fold_cases() {
+    mutation_step::cases();
+    candidate_stage::cases();
+    precommit::cases();
+    guard_view::cases();
+    design_site::cases();
+    design_turn::cases();
+    carry_slot::cases();
+    boot_step::cases();
+    font_store::cases();
+    resize_reply::cases();
+    split_store::cases();
+    layout_step::cases();
+    event_step::cases();
+    route_gate::cases();
     let source = r#"component App:
   state first = 5
   state second = 1

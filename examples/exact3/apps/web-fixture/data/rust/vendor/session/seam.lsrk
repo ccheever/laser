@@ -1,0 +1,52 @@
+// Adapt ABI spans to borrowed slices for the upstream data seam.
+fn labi_span(start, size: u32) -> u64:
+	facets no_gc
+	return as_u64(start)|(as_u64(size)<<32)
+
+fn labi_len(s: u64) -> u32:
+	facets no_gc
+	return as_u32(s>>32)
+
+fn labi_prefix(b: Slice[u8], s: u64, prefix: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return gr_starts(s: b.tail(as_u32(s)).take(labi_len(s)), p: prefix)
+
+fn labi_is(b: Slice[u8], s: u64, word: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return gr_eq(a: b.tail(as_u32(s)).take(labi_len(s)), b: word)
+
+fn labi_equal(a: Slice[u8], s: u64, b: Slice[u8], t: u64) -> bool:
+	facets no_gc, fuel
+	return gr_eq(a: a.tail(as_u32(s)).take(labi_len(s)), b: b.tail(as_u32(t)).take(labi_len(t)))
+
+fn labi_preload(b: Slice[u8], name: u64) -> bool:
+	facets no_gc, fuel
+	return seam_request_http_preload(b.tail(as_u32(name)).take(labi_len(name)))
+
+fn labi_special(b: Slice[u8], url: u64) -> bool:
+	facets no_gc, fuel
+	return seam_request_other(f: 0,url: b.tail(as_u32(url)).take(labi_len(url)))
+
+fn labi_poll(b: Slice[u8], other, stream: bool, url, method: u64, body: bool, cursor, origin: u64) -> u32:
+	facets no_gc, fuel
+	var flags=SEAM_POLL
+	if other: flags=flags|SEAM_OTHER
+	if stream: flags=flags|SEAM_STREAM
+	if body: flags=flags|SEAM_BODY
+	let code=seam_request_long_poll(f: flags,method: b.tail(as_u32(method)).take(labi_len(method)),url: b.tail(as_u32(url)).take(labi_len(url)),cursor: b.tail(as_u32(cursor)).take(labi_len(cursor)),field: b.tail(as_u32(origin)).take(labi_len(origin)))
+	if code==0: return 0
+	return 61+code
+
+// The wire interleaves length prefixes. Check each token separately,
+// then compare prior spans in wire order for duplicates.
+fn labi_token(b: Slice[u8], name, url: u64) -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=labi_len(name)
+	return seam_request_socket_check(url: b.tail(as_u32(url)).take(labi_len(url)),names: b.tail(as_u32(name)).take(labi_len(name)),ends: ends.as_slice())==0
+
+fn labi_cache(b: Slice[u8], s: u64) -> u32:
+	facets no_gc, fuel
+	let code=seam_request_http_cache_parse(b.tail(as_u32(s)).take(labi_len(s)))
+	if code==SEAM_NONE: return 0
+	return code

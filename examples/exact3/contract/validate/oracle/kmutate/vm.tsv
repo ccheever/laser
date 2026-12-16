@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-vm.lsrk	6	1	<	<=	refused	2	while r.pos<data.len:
-vm.lsrk	8	1	!=	==	refused	2	if h[2]!=0: return 0
-vm.lsrk	15	1	op==0	false	refused	2	if op==0:
-vm.lsrk	19	1	==	!=	refused	2	if op==1 or op==33:
-vm.lsrk	19	1	op==1 or op==33	false	refused	2	if op==1 or op==33:
-vm.lsrk	22	1	op==1 and v!=0	true	refused	2	if op==1 and v!=0: h[a+2]=1
-vm.lsrk	27	1	or	and	refused	2	if op==9 or op==12 or op==38: h[a+2]=plan_reader_u16(edit r:,data:)
-vm.lsrk	28	1	==	!=	refused	2	if op==2 or (op>=6 and op<=8) or op==13 or op==14 or op==29 or op==30 or op==34 or op==35 or op==41 or op==42:
-vm.lsrk	28	1	or	and	refused	1	if op==2 or (op>=6 and op<=8) or op==13 or op==14 or op==29 or op==30 or op==34 or op==35 or op==41 or op==42:
-vm.lsrk	30	1	op==41	false	refused	2	if op==41: h[a+3]=plan_reader_u32(edit r:,data:)
-vm.lsrk	32	1	==	!=	refused	2	if not plan_sticky_failed(r) and (op==2 or op==35 or op==41):
-vm.lsrk	34	1	op==41	true	refused	2	if op==41: id=h[a+3]
-vm.lsrk	53	1	h[a]==target	false	refused	2	if h[a]==target: return a
-vm.lsrk	54	1	<	<=	SURVIVED	10	if h[a]<target: lo=m+1
-vm.lsrk	63	1	==	!=	refused	2	if vl_item(h:, a: decl, i:)==slot: return true
-vm.lsrk	69	1	==	!=	refused	1	if a==0: return vl_error(edit h:, t: b"underflow")
-vm.lsrk	90	1	op==0	true	refused	2	if op==0: v=vl_mk(edit h:, tag: 0, x:, y:, args: 0)
-vm.lsrk	91	1	op==1	false	refused	2	if op==1: v=vl_leaf(edit h:, tag: 2, x:)
-vm.lsrk	92	1	op==2	false	refused	2	if op==2: v=vl_leaf(edit h:, tag: 1, x: vl_item(h:, a: h[66], i: x))
-vm.lsrk	92	1	op==2	true	refused	2	if op==2: v=vl_leaf(edit h:, tag: 1, x: vl_item(h:, a: h[66], i: x))
-vm.lsrk	94	1	op==5	false	refused	2	if op==5: v=vl_op(edit h:, tag: 9, x: 0, a: vl_pop(edit h:), b: 0, c: 0)
-vm.lsrk	94	1	op==5	true	refused	2	if op==5: v=vl_op(edit h:, tag: 9, x: 0, a: vl_pop(edit h:), b: 0, c: 0)
-vm.lsrk	99	1	op==13 or op==14 or op==33	true	refused	2	if op==13 or op==14 or op==33:
-vm.lsrk	99	1	or	and	refused	2	if op==13 or op==14 or op==33:
-vm.lsrk	103	1	op==13	true	refused	2	if op==13:
-vm.lsrk	107	1	>=	>	refused	2	if x>=h[h[67]]: return vl_bounds(edit h:, index: as_u64(x), count: h[h[67]], string: false)
+vm.lsrk	6	1	<	<=	refused	3	while r.pos<data.len:
+vm.lsrk	8	1	!=	==	refused	3	if h[2]!=0: return 0
+vm.lsrk	15	1	op==0	false	refused	3	if op==0:
+vm.lsrk	19	1	==	!=	refused	3	if op==1 or op==33:
+vm.lsrk	19	1	op==1 or op==33	false	refused	3	if op==1 or op==33:
+vm.lsrk	22	1	op==1 and v!=0	true	refused	3	if op==1 and v!=0: h[a+2]=1
+vm.lsrk	27	1	or	and	refused	3	if op==9 or op==12 or op==38: h[a+2]=plan_reader_u16(edit r:,data:)
+vm.lsrk	28	1	==	!=	refused	3	if op==2 or (op>=6 and op<=8) or op==13 or op==14 or op==29 or op==30 or op==34 or op==35 or op==41 or op==42:
+vm.lsrk	28	1	or	and	refused	3	if op==2 or (op>=6 and op<=8) or op==13 or op==14 or op==29 or op==30 or op==34 or op==35 or op==41 or op==42:
+vm.lsrk	30	1	op==41	false	refused	3	if op==41: h[a+3]=plan_reader_u32(edit r:,data:)
+vm.lsrk	32	1	==	!=	refused	3	if not plan_sticky_failed(r) and (op==2 or op==35 or op==41):
+vm.lsrk	34	1	op==41	true	refused	3	if op==41: id=h[a+3]
+vm.lsrk	53	1	h[a]==target	false	refused	3	if h[a]==target: return a
+vm.lsrk	54	1	<	<=	SURVIVED	11	if h[a]<target: lo=m+1
+vm.lsrk	63	1	==	!=	refused	3	if vl_item(h:, a: decl, i:)==slot: return true
+vm.lsrk	69	1	==	!=	refused	4	if a==0: return vl_error(edit h:, t: b"underflow")
+vm.lsrk	90	1	op==0	true	refused	3	if op==0: v=vl_mk(edit h:, tag: 0, x:, y:, args: 0)
+vm.lsrk	91	1	op==1	false	refused	3	if op==1: v=vl_leaf(edit h:, tag: 2, x:)
+vm.lsrk	92	1	op==2	false	refused	3	if op==2: v=vl_leaf(edit h:, tag: 1, x: vl_item(h:, a: h[66], i: x))
+vm.lsrk	92	1	op==2	true	refused	3	if op==2: v=vl_leaf(edit h:, tag: 1, x: vl_item(h:, a: h[66], i: x))
+vm.lsrk	94	1	op==5	false	refused	3	if op==5: v=vl_op(edit h:, tag: 9, x: 0, a: vl_pop(edit h:), b: 0, c: 0)
+vm.lsrk	94	1	op==5	true	refused	3	if op==5: v=vl_op(edit h:, tag: 9, x: 0, a: vl_pop(edit h:), b: 0, c: 0)
+vm.lsrk	99	1	op==13 or op==14 or op==33	true	refused	3	if op==13 or op==14 or op==33:
+vm.lsrk	99	1	or	and	refused	3	if op==13 or op==14 or op==33:
+vm.lsrk	103	1	op==13	true	refused	3	if op==13:
+vm.lsrk	107	1	>=	>	refused	3	if x>=h[h[67]]: return vl_bounds(edit h:, index: as_u64(x), count: h[h[67]], string: false)
 vm.lsrk	120	1	and	or	refused	2	if (op>=15 and op<=19) or (op>=21 and op<=26) or op==28:
-vm.lsrk	123	1	a==0	true	refused	2	if a==0: return 0
-vm.lsrk	124	1	op==28	false	refused	1	if op==28: v=vl_op(edit h:, tag: 12, x: 0, a:, b:, c: 0)
-vm.lsrk	135	1	op==35	true	refused	2	if op==35: return vl_effect(edit h:, pc:, tag: 1, id: 0, name: vl_item(h:, a: h[66], i: x), args:)
-vm.lsrk	137	1	op==42	true	refused	2	if op==42: return vl_effect(edit h:, pc:, tag: 2, id: x, name: 0, args: 0)
-vm.lsrk	143	1	x>=n	true	refused	2	if x>=n: return vl_error(edit h:, t: b"bad local")
+vm.lsrk	123	1	a==0	true	refused	3	if a==0: return 0
+vm.lsrk	124	1	op==28	false	refused	3	if op==28: v=vl_op(edit h:, tag: 12, x: 0, a:, b:, c: 0)
+vm.lsrk	135	1	op==35	true	refused	4	if op==35: return vl_effect(edit h:, pc:, tag: 1, id: 0, name: vl_item(h:, a: h[66], i: x), args:)
+vm.lsrk	137	1	op==42	true	refused	3	if op==42: return vl_effect(edit h:, pc:, tag: 2, id: x, name: 0, args: 0)
+vm.lsrk	143	1	x>=n	true	refused	3	if x>=n: return vl_error(edit h:, t: b"bad local")
 vm.lsrk	151	1	v!=0	false	refused	2	if v!=0: h[14]=vl_pair(edit h:, a: v, b: h[14])
 vm.lsrk	179	1	h[14]==0	true	refused	3	if h[14]==0: return vl_leaf(edit h:, tag: 4, x: 0)
-vm.lsrk	182	1	!=	==	refused	2	if h[f+9]!=0:
-vm.lsrk	202	1	op==40	true	refused	2	if op==40:
-vm.lsrk	207	1	to==0	true	refused	2	if to==0: return vl_error(edit h:, t: b"bad jump")
-vm.lsrk	213	1	==	!=	refused	2	if c==0: return 0
-vm.lsrk	216	1	other<=i or other>end	false	refused	1	if other<=i or other>end: return vl_error(edit h:, t: b"non-structured branch")
-vm.lsrk	223	1	<	<=	refused	2	if join_at<other or join_at>end: return vl_error(edit h:, t: b"non-structured join")
+vm.lsrk	182	1	!=	==	refused	3	if h[f+9]!=0:
+vm.lsrk	202	1	op==40	true	refused	3	if op==40:
+vm.lsrk	207	1	to==0	true	refused	3	if to==0: return vl_error(edit h:, t: b"bad jump")
+vm.lsrk	213	1	==	!=	refused	3	if c==0: return 0
+vm.lsrk	216	1	other<=i or other>end	false	refused	3	if other<=i or other>end: return vl_error(edit h:, t: b"non-structured branch")
+vm.lsrk	223	1	<	<=	refused	3	if join_at<other or join_at>end: return vl_error(edit h:, t: b"non-structured join")

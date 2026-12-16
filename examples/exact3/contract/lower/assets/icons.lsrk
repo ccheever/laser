@@ -136,75 +136,36 @@ pub fn cl_assets_duplicate(first,name: Slice[u8], edit dst: Slice[u8]) -> u32:
   return cl_put(edit dst:,pos: n,part: b"`)")
 
 @export_abi
-pub fn cl_icons_named(names: Slice[u8], labels: Slice[u32], sf: Slice[u8], ends: Slice[u32], key: Slice[u8]) -> u32:
-  facets no_gc, fuel
+pub fn cl_icons_named(names: Slice[u8], labels: Slice[u32], sf: Slice[u8], ends: Slice[u32], key,flags: Slice[u8], edit slots: Slice[u32], edit index: Slice[u64]) -> u32:
+  facets fuel
   if svg_at(s: key,p: 0,t: b"sf/"):
     if key.len==3: return CL_NONE
-    return cl_assets_find(text: sf,ends:,key: key.tail(3),fold: false)
-  return cl_assets_find(text: names,ends: labels,key:,fold: false)
+    return cl_assets_icon_lookup(text: sf,ends:,key: key.tail(3),kind: 1,flags:,edit slots:,edit index:)
+  return cl_assets_icon_lookup(text: names,ends: labels,key:,kind: 0,flags:,edit slots:,edit index:)
 
 @export_abi
 pub fn cl_icons_role_or_accessory(direct: bool, role: Slice[u8]) -> bool:
   return direct or svg_eq(s: role,t: b"forward-chevron") or svg_eq(s: role,t: b"checkmark") or svg_eq(s: role,t: b"info")
 
 @export_abi
-pub fn cl_icons_is_refused(text: Slice[u8], ends: Slice[u32], name: Slice[u8]) -> bool:
-  facets no_gc, fuel
-  return cl_assets_find(text:,ends:,key: name,fold: false)!=CL_NONE
+pub fn cl_icons_is_refused(text: Slice[u8], ends: Slice[u32], name: Slice[u8], edit slots: Slice[u32], edit index: Slice[u64]) -> bool:
+  facets fuel
+  return cl_assets_icon_lookup(text:,ends:,key: name,kind: 3,flags: b"",edit slots:,edit index:)<CL_NONE-1
 
 @export_abi
 pub fn cl_icons_mark_refused(resolved: Slice[u8], ends: Slice[u32], name: Slice[u8]) -> bool:
   facets no_gc, fuel
-  return not cl_icons_is_refused(text: resolved,ends:,name:)
+  return cl_assets_find(text: resolved,ends:,key: name,fold: false)==CL_NONE
 
 @export_abi
-pub fn cl_icons_used(used: Slice[u8], ends: Slice[u32], name: Slice[u8]) -> bool:
-  facets no_gc, fuel
-  return cl_assets_find(text: used,ends:,key: name,fold: false)==CL_NONE
+pub fn cl_icons_used(used: Slice[u8], ends: Slice[u32], name: Slice[u8], edit slots: Slice[u32], edit index: Slice[u64]) -> bool:
+  facets fuel
+  return cl_assets_icon_lookup(text: used,ends:,key: name,kind: 2,flags: b"",edit slots:,edit index:)==CL_NONE
 
-// Build the used-name index once per publication. Heads and links
-// are 1-based and live only until the selected ordinals are returned.
 @export_abi
-pub fn cl_icons_kept(used: Slice[u8], ends: Slice[u32], computed: bool, names: Slice[u8], labels: Slice[u32], edit selected: Slice[u32]) -> u32:
-  facets no_gc, fuel
-  if selected.len<labels.len: return CL_NONE
-  if computed:
-    for i in 0..<labels.len: selected[i]=i
-    return labels.len
-  if ends.len==0: return 0
-  var heads: Arena[u32]=arena_new(0)
-  var links: Arena[u32]=arena_new(0)
-  for i in 0..<ends.len:
-    if not heads.push(0): return CL_NONE
-  var at: u32=0
-  for i in 0..<ends.len:
-    let end=ends[i]
-    if end<at or end>used.len: return CL_NONE
-    let key=used.take(end).tail(at)
-    let bucket=as_u32(base_fnv64(prior: 0xcbf29ce484222325,s: key)%as_u64(ends.len))
-    if not links.push(heads.at(bucket)): return CL_NONE
-    heads[bucket]=i+1
-    at=end
-  if at!=used.len: return CL_NONE
-  var n: u32=0
-  at=0
-  for i in 0..<labels.len:
-    let end=labels[i]
-    if end<at or end>names.len: return CL_NONE
-    let key=names.take(end).tail(at)
-    let bucket=as_u32(base_fnv64(prior: 0xcbf29ce484222325,s: key)%as_u64(ends.len))
-    var id=heads.at(bucket)
-    while id!=0:
-      var first: u32=0
-      if id>1: first=ends[id-2]
-      if ends[id-1]-first==key.len and used.eq_at(first,key):
-        selected[n]=i
-        n+=1
-        break
-      id=links.at(id-1)
-    at=end
-  if at!=names.len: return CL_NONE
-  return n
+pub fn cl_icons_kept(used: Slice[u8], ends: Slice[u32], computed: bool, names: Slice[u8], labels: Slice[u32], flags: Slice[u8], edit selected: Slice[u32], edit slots: Slice[u32], edit index: Slice[u64]) -> u32:
+  facets fuel
+  return cl_assets_icon_keep(used:,ends:,computed:,names:,labels:,flags:,edit selected:,edit slots:,edit index:)
 
 // Context header: resolved, refused and retained lengths, computed bit.
 @export_abi

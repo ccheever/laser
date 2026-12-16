@@ -1,15 +1,19 @@
-use crate::ah_k::ah_flight_step as step;
+use crate::ah_k as k;
+
 impl FlightState {
     pub fn is_in_flight(self) -> bool {
-        step(&mut self.loan(), 9, &[0; 13]).unwrap() != 0
+        k::ah_flight_step(&self.loan(), 9, &[0; 13]).unwrap() != 0
     }
     pub fn seq(self) -> u64 {
-        step(&mut self.loan(), 10, &[0; 13]).unwrap()
+        k::ah_flight_step(&self.loan(), 10, &[0; 13]).unwrap()
     }
 }
+
 impl Session {
-    fn publish_loan(&mut self, s: &[u64; 13]) {
-        self.flight = match s[0] {
+    pub fn flight_state(&self) -> FlightState {
+        let mut s = [0; 7];
+        assert!(k::ah_flight_state(&self.flight, &mut s).unwrap());
+        match s[0] {
             0 => FlightState::Idle,
             1 => FlightState::InFlight {
                 flight_seq: s[1],
@@ -20,57 +24,93 @@ impl Session {
                 theme_only: s[6] != 0,
             },
             _ => unreachable!(),
-        };
-        self.next_flight_seq = s[7];
-        self.pending_theme_refresh = s[8] != 0;
-        self.need_whole_delta = s[9] != 0;
-        self.seed_eager_ack = s[10] != 0;
-        self.seed_skip_encoder_reset_on_refuse = s[11] != 0;
-    }
-    pub fn flight_state(&self) -> FlightState {
-        self.flight
+        }
     }
     pub fn in_flight_seq(&self) -> u64 {
-        self.flight.seq()
+        self.flight_state().seq()
     }
     pub fn has_pending_revision(&self) -> bool {
-        step(&mut self.loan(), 4, &self.facts([0; 4], 0, false)).unwrap() != 0
+        let mut s = self.flight;
+        s[8] = self.pending_theme_refresh as u64;
+        k::ah_flight_step(&s, 4, &self.facts([0; 4], 0, false)).unwrap() != 0
     }
     pub fn set_seed_eager_ack_for_test(&mut self, b: bool) {
-        self.run_flight(6, [b as u64, 0, 0, 0]);
+        self.run_flight(6, [b as u64, 0, 0, 0], &mut Vec::new());
     }
     pub fn set_seed_skip_encoder_reset_on_refuse_for_test(&mut self, b: bool) {
-        self.run_flight(7, [b as u64, 0, 0, 0]);
+        self.run_flight(7, [b as u64, 0, 0, 0], &mut Vec::new());
     }
     pub fn take_delta(&mut self) -> Option<&[u8]> {
-        let ok = self.run_flight(1, [0; 4]);
-        ok.then_some(&self.delta_buf[..])
+        self.run_flight(1, [0; 4], &mut Vec::new())
+            .then(|| &self.delta_buf[..])
     }
     pub fn acknowledge_delta(&mut self, seq: u64, r: u64, g: u32) -> bool {
-        self.run_flight(2, [seq, r, g as u64, 0])
+        self.run_flight(2, [seq, r, g as u64, 0], &mut Vec::new())
     }
     pub fn refuse_delta(&mut self, seq: u64, r: u64, g: u32) -> bool {
-        self.run_flight(3, [seq, r, g as u64, 0])
+        self.run_flight(3, [seq, r, g as u64, 0], &mut Vec::new())
     }
     pub fn acknowledge_in_flight(&mut self) -> bool {
-        let mut s = self.loan();
-        step(&mut s, 5, &[0; 13]).unwrap() != 0 && self.acknowledge_delta(s[1], s[3], s[4] as u32)
+        self.run_flight(5, [0; 4], &mut Vec::new())
     }
     pub fn take_and_acknowledge_delta(&mut self) -> Option<Vec<u8>> {
-        let buf = self.take_delta()?.to_vec();
-        self.acknowledge_in_flight();
-        Some(buf)
+        let mut buf = Vec::new();
+        self.run_flight(8, [0; 4], &mut buf).then_some(buf)
     }
-    fn run_flight(&mut self, mut op: u32, mut id: [u64; 4]) -> bool {
-        let mut s = self.loan();
+    fn facts(&self, id: [u64; 4], status: u64, detail: bool) -> [u64; 13] {
+        let h = self.snapshot.header;
+        let n = self.roots.len().try_into().unwrap();
+        #[cfg(all(exact_native, exact_dialogs))]
+        let d = [
+            self.dialogs.pending_tail_sync as u64,
+            (!self.dialogs.deferred_invokers.is_empty()) as u64,
+            self.dialogs.dialog_commands_enabled as u64,
+        ];
+        #[cfg(not(all(exact_native, exact_dialogs)))]
+        let d = [0; 3];
+        [
+            id[0],
+            id[1],
+            id[2],
+            id[3],
+            k::ah_flight_roots(&[1, 0, n], n).unwrap() as u64,
+            d[0],
+            d[1],
+            d[2],
+            status,
+            detail as u64,
+            h.session,
+            h.revision,
+            h.generation as u64,
+        ]
+    }
+    fn run_flight(&mut self, mut op: u32, mut id: [u64; 4], buf: &mut Vec<u8>) -> bool {
+        let owner = self.snapshot.header;
+        self.flight[8] = self.pending_theme_refresh as u64;
+        let mut overflow = None;
         let mut status = 0;
         let mut detail = false;
         let mut frame = None;
         let mut renewed = Vec::new();
+        #[cfg(all(exact_native, exact_dialogs))]
         let mut commands = Vec::new();
         loop {
-            op = step(&mut s, op, &self.facts(id, status, detail)).unwrap() as u32;
-            self.publish_loan(&s);
+            let facts = self.facts(id, status, detail);
+            let ticket = self.flight[14];
+            op = k::ah_flight_drive(
+                &mut self.flight,
+                op,
+                &facts,
+                ticket,
+                owner.session,
+                owner.generation,
+            )
+            .unwrap();
+            self.pending_theme_refresh = self.flight[8] != 0;
+            if let Some(payload) = overflow.take() {
+                std::panic::resume_unwind(payload);
+            }
+            let s = &self.flight;
             status = 0;
             detail = false;
             let ack = || Acknowledgement::new(s[2], s[3], s[4] as u32);
@@ -82,8 +122,17 @@ impl Session {
                     Ok(Some(rev)) => {
                         let h = rev.header;
                         id = [h.session, h.revision, h.generation as u64, h.whole as u64];
+                        #[cfg(any(exact_dynamic_colours, exact_no_scene_colours))]
+                        let roles = 0;
+                        #[cfg(not(any(exact_dynamic_colours, exact_no_scene_colours)))]
+                        let roles = rev.colour_roles.len().try_into().unwrap();
+                        #[cfg(all(not(exact_dynamic_colours), exact_canvas_images))]
+                        let inks: Vec<u32> = rev.imagery.iter().map(|v| v.symbol_ink).collect();
+                        #[cfg(any(exact_dynamic_colours, not(exact_canvas_images)))]
+                        let inks: [u32; 0] = [];
+                        status = k::ah_flight_revision(cfg!(exact_dynamic_colours), roles, &inks)
+                            .unwrap();
                         frame = Some(rev);
-                        status = 1;
                     }
                     Ok(None) => {}
                     Err(err) => {
@@ -109,30 +158,57 @@ impl Session {
                     let _ = self.engine.refuse(fresh());
                 }
                 24 | 41 => self.invalidate_encoder_caches(),
+                #[cfg(any(exact_back_fence, not(target_os = "android")))]
                 25 => {
                     self.snapshot_back_top = self.engine.back_top_visit();
-                    self.snapshot_back_popped = self.engine.back_popped_visits();
+                    self.publish_visits(&self.engine.back_popped_visits());
                     self.snapshot_col_rects = self.column_rects();
-                    self.snapshot_back_guarded = self.engine.back_top_is_guarded();
+                    #[cfg(not(exact_native))]
+                    {
+                        self.snapshot_selected_orders = self.engine.selected_tab_orders();
+                    }
+                    #[cfg(exact_native)]
+                    {
+                        self.snapshot_back_guarded = self.engine.back_top_is_guarded();
+                    }
                 }
+                #[cfg(any(exact_back_fence, not(target_os = "android")))]
                 26 => {
                     self.snapshot_back_top = None;
-                    self.snapshot_back_popped.clear();
+                    self.publish_visits(&[]);
                     self.snapshot_col_rects.clear();
-                    self.snapshot_back_guarded = false;
+                    #[cfg(not(exact_native))]
+                    {
+                        self.snapshot_selected_orders = None;
+                    }
+                    #[cfg(exact_native)]
+                    {
+                        self.snapshot_back_guarded = false;
+                    }
                 }
+                #[cfg(all(not(exact_back_fence), target_os = "android"))]
+                25 | 26 => {}
                 27 => {
-                    self.snapshot_auth_epoch = self.engine.seen_auth_epoch();
+                    #[cfg(all(exact_native, exact_hrefs))]
+                    {
+                        self.snapshot_auth_epoch = self.engine.seen_auth_epoch();
+                    }
                     renewed = self.engine_mut().take_renewed_views();
                 }
+                #[cfg(all(exact_native, exact_dialogs))]
                 28 => detail = self.dialogs.reconcile(&self.snapshot).1,
+                #[cfg(all(exact_native, exact_dialogs))]
                 29 => self.sync_presented_dialogs_to_engine(),
+                #[cfg(all(exact_native, exact_dialogs))]
                 30 | 36 | 40 => self.flush_deferred_invokers(self.dialogs.last_now_ms),
+                #[cfg(not(all(exact_native, exact_dialogs)))]
+                28 => {}
                 31 | 32 => self.encode_delta(frame.as_ref().unwrap(), &renewed, op == 32),
                 33 => self.encode_whole_from_snapshot(
                     self.snapshot.header.revision,
                     self.snapshot.header.generation,
                 ),
+                #[cfg(all(exact_native, exact_dialogs))]
                 34 => self.encode_dialog_tail_only(
                     self.snapshot.header.revision,
                     self.snapshot.header.generation,
@@ -141,6 +217,7 @@ impl Session {
                     let _ = self.engine.acknowledge(fresh());
                 }
                 37 => status = (self.engine.acknowledge(ack()) == Verdict::Accepted) as u64,
+                #[cfg(all(exact_native, exact_dialogs))]
                 38 => {
                     if let Ok(cmds) = exact_engine_api::DialogCommands::acknowledge_dialogs(
                         &mut self.engine,
@@ -151,10 +228,28 @@ impl Session {
                         detail = !commands.is_empty();
                     }
                 }
+                #[cfg(all(exact_native, exact_dialogs))]
                 39 => {
                     let _ = self.apply_dialog_commands(&commands);
                 }
                 42 => status = (self.engine.refuse(ack()) == Verdict::Accepted) as u64,
+                43 => loop {
+                    let n = k::ah_flight_copy(&self.delta_buf, buf).unwrap() as usize;
+                    if n == buf.len() {
+                        break;
+                    }
+                    buf.resize(n, 0);
+                },
+                44 => {
+                    // Only rustc knows the caller's overflow-checks setting.
+                    // K has detected the carry. Report the policy before
+                    // propagating a panic, so the next take is possible.
+                    overflow = std::panic::catch_unwind(|| {
+                        let _ = std::hint::black_box(u64::MAX) + 1;
+                    })
+                    .err();
+                    status = overflow.is_none() as u64;
+                }
                 _ => unreachable!("unexpected K request {op}"),
             }
         }

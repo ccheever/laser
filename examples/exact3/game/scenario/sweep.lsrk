@@ -113,7 +113,9 @@ pub fn sc_capture(start,done,ticks,limit: u64, edit next: Slice[u64]) -> u32:
 	if ticks>limit: return 2
 	if done>ticks: return 3
 	if done==ticks: return 0
-	if not sc_sample(start:,done:,ticks:,edit next:): return 4
+	if not sc_sample(start:,done:,ticks:,edit next:):
+		if next.len==1: next[0]=start+%done+%1
+		return 4
 	return 1
 
 // Streaming trace summary. Step is one-based, zero samples retain zero.

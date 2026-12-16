@@ -1,0 +1,105 @@
+// Retain the FIFO, canonical key bytes and counters.
+// The caller lends the same immutable postcard byte string and scratch space on every turn.
+fn jc_more(old, bytes, factor: u32) -> u32:
+	var n=as_u64(old)*2
+	if n<as_u64(bytes): n=as_u64(bytes)
+	let limit=as_u64(bytes)*as_u64(factor)
+	if n>limit: n=limit
+	if n>4294967295: n=4294967295
+	if n<=as_u64(old): return 0
+	return as_u32(n)
+
+fn jc_room(used, size: u32) -> u32:
+	if size>4294967295-used: return 4294967295-used
+	return size
+
+fn jc_retry(status, need: u32) -> u32:
+	if need==0: return 4
+	return status
+
+fn jc_refusal(slot: u32) -> bool:
+	return slot<20 or (slot>=852 and slot<1024)
+
+owner JcCatalogue:
+	index: Arena[u32]=arena_new(0)
+	state: FixedArray[u32,836]=fixed_new()
+	saved: Arena[u8]=arena_new(0)
+	pending: u32=0
+	overflow: bool=false
+	need: u32=0
+
+	fn open(b: Slice[u8], initial: u64, edit table: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		if index.len!=0: return 7
+		let status=jc_open(b:, edit table:)
+		if status==7:
+			need=as_u32(intl_decode(src: b, edit index: table))
+		if status!=0: return status
+		need=2+table[0]+table[1]
+		state[0]=as_u32(initial)
+		state[1]=as_u32(initial>>32)
+		let count=need
+		for i in 0..<count:
+			if not index.push(table[i]): return 7
+			table[i]=0
+		return 0
+
+	fn size() -> u32:
+		return need
+
+	fn builds() -> u64:
+		return jc_builds(state.as_slice())
+
+	fn length() -> u32:
+		return jc_length(state.as_slice())
+
+	// 8 requests the host's checked addition. An unwind leaves the
+	// inserted formatter and original counter visible on a new turn.
+	fn turn(b: Slice[u8], edit table: Slice[u32], tag: Slice[u8], sensitivity: u32, numeric: bool, a, other: Slice[u8], resume: bool, edit chars: Slice[u32], edit left: Slice[u64], edit right: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if index.len==0 or table.len<index.len: return 4
+		for i in 0..<index.len:
+			table[i]=index.at(i)
+		var slot=pending
+		pending=0
+		if resume:
+			if slot==0: return 4
+			if overflow and not jc_rollover(edit state: state.as_mut_slice()): return 4
+		else:
+			var option=sensitivity
+			if numeric: option+=4
+			var key:Arena[u8]=arena_new(0)
+			var keys:Arena[u8]=arena_new(0)
+			if not key.fill(tag.len,0): return 4
+			for i in 0..<saved.len:
+				if not keys.push(saved.at(i)): return 4
+			let room=jc_room(used: keys.len, size: tag.len)
+			for j in 0..<room:
+				if not keys.push(0): return 4
+			let before=jc_builds(state.as_slice())
+			slot=jc_prepare_host(b:, table:, tag:, option:, edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit key: key.as_mut_slice())
+			if jc_refusal(slot): return 1024+slot
+			if slot>=1024 or before!=jc_builds(state.as_slice()):
+				saved.clear()
+				let used=state[3]
+				for i in 0..<used:
+					if not saved.push(keys.at(i)): return 4
+			if slot>=1024:
+				overflow=true
+				pending=slot-1024
+				return 8
+		overflow=false
+		let result=jc_attempt(b:, table:, state: state.as_slice(), slot:, a:, other:, edit chars:, edit left:, edit right:)
+		if result<=4: return result
+		// 17 scalars per decomposition, one extra copy for stable ordering,
+		// and at most 31 weights per scalar. Each retry grows one loan.
+		if result==5:
+			var bytes=a.len
+			if other.len>bytes: bytes=other.len
+			need=jc_more(old: chars.len, bytes:, factor: 34)
+		else if result==6:
+			need=jc_more(old: left.len, bytes: a.len, factor: 17*31)
+		else:
+			need=jc_more(old: right.len, bytes: other.len, factor: 17*31)
+		pending=slot
+		return jc_retry(status: result, need:)

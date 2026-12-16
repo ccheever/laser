@@ -36,3 +36,5 @@ edges_work	stream_register	request[2]=as_u64(reply)	request[2]=0
 edges_work	stream_count	if ieee: state[3]=sw_a_add	if not ieee: state[3]=sw_a_add
 edges_work	wrap_low	b-(SW_MAX-a)-1	b-(SW_MAX-a)
 edges_work	wrap_carry	return after<before	return after<=before
+layout	root_presence	return fields[end]!=0	return fields[4]!=0
+layout	root_record	if sw_a_listed(fields):	if fields[4]!=0:

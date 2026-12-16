@@ -1,0 +1,35 @@
+// One native timing query may return ten complete records. The host lends
+// raw fields only during completion. The published prefix belongs to K.
+record GvWindowsPast:
+	id: u32
+	desired: u64
+	actual: u64
+	earliest: u64
+	margin: u64
+
+fn gv_windows_unpack(edit rows: Slice[GvWindowsPast], q: Slice[u64], n: u32) -> u32:
+	facets fuel
+	requires n<=10 and rows.len==10 and q.len>=53
+	for i in 0..<n:
+		let p=3+i*5
+		rows[i]=GvWindowsPast(id: as_u32(q[p]), desired: q[p+1], actual: q[p+2], earliest: q[p+3], margin: q[p+4])
+	return n
+
+@export_abi
+pub fn gv_windows_past(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<53: return 3
+	if q[0]!=0 and q[0]!=5: return 2
+	if q[1]>10 or q[1]>as_u64((q.len-53)/5): return 3
+	var rows: FixedArray[GvWindowsPast,10]=fixed_new()
+	let n=gv_windows_unpack(edit rows: rows.as_mut_slice(), q:, n: as_u32(q[1]))
+	for i in 0..<n:
+		let row=rows[i]
+		let p=53+i*5
+		q[p]=as_u64(row.id)
+		q[p+1]=row.desired
+		q[p+2]=row.actual
+		q[p+3]=row.earliest
+		q[p+4]=row.margin
+	q[2]=as_u64(n)
+	return 0

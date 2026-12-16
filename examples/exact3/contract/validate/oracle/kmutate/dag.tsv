@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-dag.lsrk	17	1	h[p+4]==id	true	refused	3	if h[p+4]==id: return p
-dag.lsrk	27	1	h[p]==4294967295	false	refused	2	if h[p]==4294967295: return h[p+1]
-dag.lsrk	40	1	hi==0 and lo<h[7]	true	refused	2	if hi==0 and lo<h[7]: return vl_node(h:, id: lo)
-dag.lsrk	59	1	h[q]!=4294967295	false	refused	2	if h[q]!=4294967295: return q
-dag.lsrk	68	1	!=	==	refused	2	if n!=h[b]: return false
-dag.lsrk	69	1	<	<=	refused	0	for i in 0..<n:
-dag.lsrk	70	1	not vl_same(h:, a: h[a+1+i], b: h[b+1+i])	true	refused	2	if not vl_same(h:, a: h[a+1+i], b: h[b+1+i]): return false
-dag.lsrk	75	1	h[2]!=0	true	refused	2	if h[2]!=0: return 0
-dag.lsrk	88	1	==	!=	refused	2	if h[4]==0:
-dag.lsrk	90	1	==	!=	refused	2	if child==0: return 0
-dag.lsrk	98	1	and	or	refused	2	if h[p]==tag and h[p+2]==y and vl_same_ids(h:, a: h[p+3], b: args):
-dag.lsrk	98	1	==	!=	refused	2	if h[p]==tag and h[p+2]==y and vl_same_ids(h:, a: h[p+3], b: args):
-dag.lsrk	98	1	h[p]==tag and h[p+2]==y and vl_same_ids(h:, a: h[p+3], b: args)	true	refused	2	if h[p]==tag and h[p+2]==y and vl_same_ids(h:, a: h[p+3], b: args):
-dag.lsrk	99	1	and	or	refused	2	if h[p+1]==x or (tag==1 and vl_eq(h:, a: h[p+1], b: x)): return p
-dag.lsrk	99	1	or	and	refused	2	if h[p+1]==x or (tag==1 and vl_eq(h:, a: h[p+1], b: x)): return p
-dag.lsrk	104	1	h[2]!=0	false	refused	2	if h[2]!=0: return 0
-dag.lsrk	104	1	!=	==	refused	3	if h[2]!=0: return 0
-dag.lsrk	121	1	h[4]!=0	false	refused	2	if h[4]!=0:
-dag.lsrk	122	1	==	!=	refused	2	if created==18446744073709551615:
-dag.lsrk	144	1	!=	==	refused	2	if b!=0:
-dag.lsrk	147	1	!=	==	refused	2	if c!=0:
-dag.lsrk	156	1	==	!=	refused	2	if x==0: return 0
-dag.lsrk	156	1	x==0	true	refused	2	if x==0: return 0
-dag.lsrk	158	1	!=	==	refused	2	if h[x+1]!=0: return a
-dag.lsrk	165	1	!=	==	refused	2	if h[19]!=0: return 0
-dag.lsrk	167	1	==	!=	refused	2	if x==0: return 0
-dag.lsrk	167	1	x==0	true	refused	2	if x==0: return 0
-dag.lsrk	169	1	==	!=	refused	2	if y==0: return 0
-dag.lsrk	170	1	==	!=	refused	2	if h[x]==2 and h[x+1]!=0: return y
-dag.lsrk	170	1	h[x]==2 and h[x+1]!=0	true	refused	2	if h[x]==2 and h[x+1]!=0: return y
-dag.lsrk	171	1	h[y]==2 and h[y+1]!=0	true	refused	2	if h[y]==2 and h[y+1]!=0: return x
-dag.lsrk	178	1	x==0	false	refused	2	if x==0: return 0
-dag.lsrk	179	1	h[x]==2	false	refused	2	if h[x]==2: return vl_leaf(edit h:, tag: 2, x: 1-h[x+1])
-dag.lsrk	186	1	a!=0	false	refused	2	while a!=0:
-dag.lsrk	199	1	tail!=0	false	refused	2	if tail!=0: h[tail+2]=b
-dag.lsrk	202	1	and	or	refused	2	if a!=0 and h[a]==key: a=h[a+2]
-dag.lsrk	213	1	a!=0	true	refused	2	if a!=0: return a
-dag.lsrk	224	1	!=	==	refused	2	while a!=0 and h[2]==0 and h[19]==0:
-dag.lsrk	224	1	==	!=	refused	2	while a!=0 and h[2]==0 and h[19]==0:
-dag.lsrk	224	1	and	or	refused	0	while a!=0 and h[2]==0 and h[19]==0:
+dag.lsrk	24	1	!=	==	refused	7	if h[2]!=0: return false
+dag.lsrk	48	1	!=	==	refused	4	if p!=0: h[p+7]=h[a+7]
+dag.lsrk	75	1	and	or	refused	3	if hi==0 and lo<h[7]: return vl_node(h:, id: lo)
+dag.lsrk	77	1	!=	==	refused	3	if h[2]!=0: return 0
+dag.lsrk	87	1	h[p]==4294967295 and h[p+1]==0 and h[p+4]<h[7]	false	refused	4	if h[p]==4294967295 and h[p+1]==0 and h[p+4]<h[7]: return vl_node(h:, id: h[p+4])
+dag.lsrk	87	1	and	or	refused	6	if h[p]==4294967295 and h[p+1]==0 and h[p+4]<h[7]: return vl_node(h:, id: h[p+4])
+dag.lsrk	94	1	!=	==	refused	4	if h[q]!=4294967295: return q
+dag.lsrk	103	1	!=	==	refused	3	if n!=h[b]: return false
+dag.lsrk	104	1	<	<=	refused	1	for i in 0..<n:
+dag.lsrk	105	1	not vl_same(h:, a: h[a+1+i], b: h[b+1+i])	true	refused	4	if not vl_same(h:, a: h[a+1+i], b: h[b+1+i]): return false
+dag.lsrk	125	1	child==0	false	refused	3	if child==0: return 0
+dag.lsrk	125	1	child==0	true	refused	4	if child==0: return 0
+dag.lsrk	128	1	weight<1000000	true	refused	4	if weight<1000000: weight+=h[child+5]
+dag.lsrk	129	1	!=	==	refused	4	if h[4]!=0:
+dag.lsrk	132	1	and	or	refused	4	if h[p]==tag and h[p+2]==y and vl_same_ids(h:, a: h[p+3], b: args):
+dag.lsrk	133	1	==	!=	refused	3	if h[p+1]==x or (tag==1 and vl_eq(h:, a: h[p+1], b: x)): return p
+dag.lsrk	133	1	==	!=	refused	4	if h[p+1]==x or (tag==1 and vl_eq(h:, a: h[p+1], b: x)): return p
+dag.lsrk	133	1	h[p+1]==x or (tag==1 and vl_eq(h:, a: h[p+1], b: x))	true	refused	4	if h[p+1]==x or (tag==1 and vl_eq(h:, a: h[p+1], b: x)): return p
+dag.lsrk	136	1	>=	>	refused	4	if h[7]>=2*h[21] and not vl_rehash(edit h:): return 0
+dag.lsrk	136	1	not	(removed)	refused	4	if h[7]>=2*h[21] and not vl_rehash(edit h:): return 0
+dag.lsrk	136	1	h[7]>=2*h[21] and not vl_rehash(edit h:)	false	refused	4	if h[7]>=2*h[21] and not vl_rehash(edit h:): return 0
+dag.lsrk	138	1	==	!=	refused	3	if h[20]!=0 and h[7]==h[20]:
+dag.lsrk	141	1	!=	==	refused	3	if h[2]!=0: return 0
+dag.lsrk	155	1	h[4]!=0	false	refused	4	if h[4]!=0:
+dag.lsrk	159	1	h[20]!=0	true	refused	5	if h[20]!=0: h[h[6]+h[7]]=a
+dag.lsrk	165	1	h[4]!=0	true	refused	4	if h[4]!=0:
+dag.lsrk	174	1	next>10000000	false	refused	4	if next>10000000: next=10000000
+dag.lsrk	174	1	next>10000000	true	refused	5	if next>10000000: next=10000000
+dag.lsrk	188	1	b!=0	false	refused	6	if b!=0:
+dag.lsrk	188	1	b!=0	true	refused	4	if b!=0:
+dag.lsrk	198	1	vl_same(h:, a:, b:)	true	refused	5	if vl_same(h:, a:, b:): return a
+dag.lsrk	209	1	h[19]!=0	true	refused	4	if h[19]!=0: return 0
+dag.lsrk	211	1	x==0	false	refused	5	if x==0: return 0
+dag.lsrk	213	1	==	!=	refused	5	if y==0: return 0
+dag.lsrk	214	1	==	!=	refused	5	if h[x]==2 and h[x+1]!=0: return y
+dag.lsrk	231	1	h[a]==key	true	refused	6	if h[a]==key: return h[a+1]
+dag.lsrk	240	1	and	or	refused	3	while a!=0 and h[a]<key:
+dag.lsrk	242	1	h[2]!=0	true	refused	5	if h[2]!=0: return 0
+dag.lsrk	246	1	a!=0 and h[a]==key	false	refused	3	if a!=0 and h[a]==key: a=h[a+2]
+dag.lsrk	267	1	pass==1	false	refused	3	if pass==1: a=no

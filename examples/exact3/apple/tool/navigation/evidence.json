@@ -1,0 +1,405 @@
+{
+  "coverage": {
+    "0": {
+      "files": 17,
+      "lines": 5174
+    },
+    "1": {
+      "files": 0,
+      "lines": 0
+    },
+    "2": {
+      "files": 1,
+      "lines": 49
+    },
+    "3": {
+      "files": 0,
+      "lines": 0
+    },
+    "4": {
+      "files": 0,
+      "lines": 0
+    }
+  },
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "commands": [
+    "cargo test --offline --locked -p exact-apple-tool --test navigation_vectors -- --exact harvest_navigation",
+    "cargo test --offline --locked -p exact-apple-tool --lib -- navigation_policy_vectors",
+    "rustc --edition 2021 oracle/applier.rs -o extract",
+    "./extract",
+    "laser build navigation.lsrk --release --lean --static-lib libnavigation.a --emit-abi abi",
+    "laser test tests.lsrk --json --pilot-fuel 200000000",
+    "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o tests.wasm",
+    "node oracle/wasm.js 509",
+    "laser build linked.lsrk --release --lean --static-lib liblinked.a --emit-abi abi",
+    "python3 -B navigation/oracle/join.py",
+    "laser --version",
+    "rustc --version"
+  ],
+  "rung1": {
+    "group": {
+      "command": "laser build navigation.lsrk --release --lean --static-lib libnavigation.a --emit-abi abi",
+      "approved": 147,
+      "residual": 91
+    },
+    "joined": {
+      "groups": [
+        "controls",
+        "diagnostics",
+        "symbols",
+        "ordering",
+        "selection",
+        "seeds",
+        "catalogue_inputs",
+        "world",
+        "packages",
+        "haptics",
+        "devices",
+        "canvas",
+        "admission",
+        "catalogue",
+        "navigation"
+      ],
+      "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+      "sha256": "169e53b1f0a3bd023effc5cb979083155057009d19fb0a7862657bb1bdd54494",
+      "approved": 16726,
+      "residual": 9553,
+      "sources": 506,
+      "inventory": {
+        "files": 274,
+        "lines": 117666,
+        "groups": 34,
+        "lead": 8,
+        "types_sha256": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4"
+      }
+    }
+  },
+  "rung2": {
+    "passed": 509,
+    "vectors": {
+      "launch": 56,
+      "route": 41,
+      "attr": 8,
+      "work": 64,
+      "delta": 6,
+      "near": 132,
+      "margin": 3,
+      "label": 24,
+      "wake": 96,
+      "policy": 39,
+      "swift": 27
+    },
+    "route_states": 171,
+    "seeds": {
+      "animation": {
+        "before": "if skip: pos+=begin.len",
+        "after": "if skip: pos+=0",
+        "failed": [
+          "test_at_navigation_animation_0",
+          "test_at_navigation_animation_4",
+          "test_at_navigation_animation_5",
+          "test_at_navigation_animation_6",
+          "test_at_navigation_animation_7",
+          "test_at_navigation_animation_8"
+        ],
+        "command": "laser test seed.lsrk --json --pilot-fuel 200000000"
+      },
+      "attr": {
+        "before": "dst[end]=32",
+        "after": "dst[end]=33",
+        "failed": [
+          "test_at_navigation_attr97",
+          "test_at_navigation_attr100",
+          "test_at_navigation_attr101",
+          "test_at_navigation_attr102",
+          "test_at_navigation_attr104"
+        ],
+        "command": "laser test seed.lsrk --json --pilot-fuel 200000000"
+      },
+      "work": {
+        "before": "parented>s*16+16",
+        "after": "parented>=s*16+16",
+        "failed": [
+          "test_at_navigation_work105",
+          "test_at_navigation_work107",
+          "test_at_navigation_work109",
+          "test_at_navigation_work111",
+          "test_at_navigation_work113",
+          "test_at_navigation_work115",
+          "test_at_navigation_work117",
+          "test_at_navigation_work119",
+          "test_at_navigation_work121",
+          "test_at_navigation_work123",
+          "test_at_navigation_work125",
+          "test_at_navigation_work127",
+          "test_at_navigation_work129",
+          "test_at_navigation_work131",
+          "test_at_navigation_work133",
+          "test_at_navigation_work135",
+          "test_at_navigation_work137",
+          "test_at_navigation_work139",
+          "test_at_navigation_work141",
+          "test_at_navigation_work143",
+          "test_at_navigation_work145",
+          "test_at_navigation_work147",
+          "test_at_navigation_work149",
+          "test_at_navigation_work151",
+          "test_at_navigation_work153",
+          "test_at_navigation_work155",
+          "test_at_navigation_work157",
+          "test_at_navigation_work159",
+          "test_at_navigation_work161",
+          "test_at_navigation_work163",
+          "test_at_navigation_work165",
+          "test_at_navigation_work167"
+        ],
+        "command": "laser test seed.lsrk --json --pilot-fuel 200000000"
+      },
+      "near": {
+        "before": "x-y>limit",
+        "after": "x-y>=limit",
+        "failed": [
+          "test_at_navigation_near187",
+          "test_at_navigation_near209",
+          "test_at_navigation_near231",
+          "test_at_navigation_near247",
+          "test_at_navigation_near269",
+          "test_at_navigation_near291"
+        ],
+        "command": "laser test seed.lsrk --json --pilot-fuel 200000000"
+      },
+      "launch": {
+        "before": "request_tree: kind==1",
+        "after": "request_tree: kind==2",
+        "failed": [
+          "test_at_navigation_launch19",
+          "test_at_navigation_launch20",
+          "test_at_navigation_launch21",
+          "test_at_navigation_launch22",
+          "test_at_navigation_launch23",
+          "test_at_navigation_launch24",
+          "test_at_navigation_launch25",
+          "test_at_navigation_launch26",
+          "test_at_navigation_launch27",
+          "test_at_navigation_launch28",
+          "test_at_navigation_launch29",
+          "test_at_navigation_launch30",
+          "test_at_navigation_launch31",
+          "test_at_navigation_launch32",
+          "test_at_navigation_launch33",
+          "test_at_navigation_launch34",
+          "test_at_navigation_launch35",
+          "test_at_navigation_launch36",
+          "test_at_navigation_launch37",
+          "test_at_navigation_launch38",
+          "test_at_navigation_launch39",
+          "test_at_navigation_launch40",
+          "test_at_navigation_launch41",
+          "test_at_navigation_launch42",
+          "test_at_navigation_launch43",
+          "test_at_navigation_launch44",
+          "test_at_navigation_launch45",
+          "test_at_navigation_launch46",
+          "test_at_navigation_launch47",
+          "test_at_navigation_launch48",
+          "test_at_navigation_launch49",
+          "test_at_navigation_launch50",
+          "test_at_navigation_launch51",
+          "test_at_navigation_launch52",
+          "test_at_navigation_launch53",
+          "test_at_navigation_launch54",
+          "test_at_navigation_launch55"
+        ],
+        "command": "laser test seed.lsrk --json --pilot-fuel 200000000"
+      },
+      "route": {
+        "before": "rtStr(s: b\"go\",edit h:)",
+        "after": "rtStr(s: b\"open\",edit h:)",
+        "failed": [
+          "test_at_navigation_route61"
+        ],
+        "command": "laser test seed.lsrk --json --pilot-fuel 200000000"
+      },
+      "policy": {
+        "before": "==PLAN_NONE: dynamic=true",
+        "after": "==PLAN_NONE: dynamic=false",
+        "failed": [
+          "test_at_navigation_policy0",
+          "test_at_navigation_policy5"
+        ],
+        "command": "laser test seed.lsrk --json --pilot-fuel 200000000"
+      }
+    },
+    "test_source_sha256": "2a24a6b1092e0a699a58debb3b4f137e0cf3b978796bae40e57ea0cd159360fb",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "mutations": {
+      "applier.lsrk": {
+        "seeded": 40,
+        "refused": 39,
+        "survived": 1,
+        "sha256": "796be905cd3ad7a41cb4a695ee61b6b9a6edcc14c50a63c4491304b7cc684549"
+      },
+      "attributes.lsrk": {
+        "seeded": 40,
+        "refused": 38,
+        "survived": 2,
+        "sha256": "50b91cdfc2cc1660a1f1c34c203b8abe8541e864d7f852f659e27bcba1154ef8"
+      },
+      "observations.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "survived": 0,
+        "sha256": "fcdb1b3634e8966683a7bc3f67f99b116d5783dbe55d683b4a0a76ba703b74d6"
+      },
+      "paint.lsrk": {
+        "seeded": 40,
+        "refused": 35,
+        "survived": 5,
+        "sha256": "3bbe7d84a0367dd2a1d33d6a911102f24c08077f5c2fb4699370a69062eb9f53"
+      },
+      "launch.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "survived": 0,
+        "sha256": "c5126d0a40bacf8c20283beeba7c30afde7b6a12fbd14ffd5d876d5a37b7d416"
+      }
+    },
+    "wasm": {
+      "passed": 509,
+      "command": "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o tests.wasm",
+      "approved": 2644,
+      "residual": 513
+    }
+  },
+  "rung3": {
+    "rows": 0,
+    "selection_only": {
+      "lean": {
+        "command": "laser build linked.lsrk --release --lean --static-lib liblinked.a --emit-abi abi",
+        "approved": 208,
+        "residual": 141
+      },
+      "comparison": {
+        "exact-apple-tool": {
+          "stock": {
+            "counts": {
+              "ignored": 51,
+              "ok": 13
+            },
+            "calls": {},
+            "command": "cargo test --offline --locked -p exact-apple-tool --test navigation --test navigation_phase --test tab_observation -- --test-threads=1"
+          },
+          "linked": {
+            "counts": {
+              "ignored": 51,
+              "ok": 13
+            },
+            "calls": {
+              "navigation_chrome": 1,
+              "hrefs": 1,
+              "viewport": 1,
+              "native": 10,
+              "appearance": 1
+            },
+            "command": "cargo test --offline --locked -p exact-apple-tool --test navigation --test navigation_phase --test tab_observation -- --test-threads=1"
+          }
+        },
+        "exact-macos": {
+          "stock": {
+            "counts": {
+              "ok": 128,
+              "ignored": 77
+            },
+            "calls": {},
+            "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1"
+          },
+          "linked": {
+            "counts": {
+              "ok": 128,
+              "ignored": 77
+            },
+            "calls": {
+              "native": 2916,
+              "appearance": 359,
+              "navigation_chrome": 359,
+              "hrefs": 616,
+              "viewport": 359
+            },
+            "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1"
+          }
+        }
+      },
+      "bypass": {
+        "native": {
+          "counts": {
+            "ok": 2
+          },
+          "calls": {
+            "navigation_chrome": 1,
+            "hrefs": 1,
+            "viewport": 1,
+            "appearance": 1
+          },
+          "command": "cargo test --offline --locked -p exact-apple-tool --test navigation --test navigation_phase --test tab_observation -- --test-threads=1 navigation_fixture_selects_native_links_chrome_and_viewport painted_scroll_fixture_compiles"
+        },
+        "navigation_chrome": {
+          "counts": {
+            "ok": 2
+          },
+          "calls": {
+            "hrefs": 1,
+            "viewport": 1,
+            "native": 6,
+            "appearance": 1
+          },
+          "command": "cargo test --offline --locked -p exact-apple-tool --test navigation --test navigation_phase --test tab_observation -- --test-threads=1 navigation_fixture_selects_native_links_chrome_and_viewport painted_scroll_fixture_compiles"
+        },
+        "viewport": {
+          "counts": {
+            "ok": 2
+          },
+          "calls": {
+            "navigation_chrome": 1,
+            "hrefs": 1,
+            "native": 6,
+            "appearance": 1
+          },
+          "command": "cargo test --offline --locked -p exact-apple-tool --test navigation --test navigation_phase --test tab_observation -- --test-threads=1 navigation_fixture_selects_native_links_chrome_and_viewport painted_scroll_fixture_compiles"
+        },
+        "hrefs": {
+          "counts": {
+            "ok": 2
+          },
+          "calls": {
+            "navigation_chrome": 1,
+            "viewport": 1,
+            "native": 6,
+            "appearance": 1
+          },
+          "command": "cargo test --offline --locked -p exact-apple-tool --test navigation --test navigation_phase --test tab_observation -- --test-threads=1 navigation_fixture_selects_native_links_chrome_and_viewport painted_scroll_fixture_compiles"
+        },
+        "appearance": {
+          "counts": {
+            "ok": 2
+          },
+          "calls": {
+            "navigation_chrome": 1,
+            "hrefs": 1,
+            "viewport": 1,
+            "native": 6
+          },
+          "command": "cargo test --offline --locked -p exact-apple-tool --test navigation --test navigation_phase --test tab_observation -- --test-threads=1 navigation_fixture_selects_native_links_chrome_and_viewport painted_scroll_fixture_compiles"
+        }
+      }
+    },
+    "reason": "No live simulator or K products job"
+  }
+}
