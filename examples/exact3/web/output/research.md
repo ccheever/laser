@@ -476,3 +476,36 @@ next line matched for all six. The suite counts equal the pre-edit run.
 No row gained a rung. The remaining cases and ownership boundaries are
 listed in BLOCKERS.md. The lane excludes reviewers. No change to the
 language or the shared web record definitions is proposed.
+
+## Shared publication file map
+
+[observed] The lead supplies WebFile and the ordered arena operations from
+shared/file_map.lsrk. Each new entry loads a flat list into private arenas.
+The publisher keeps original row descriptors to distinguish an empty file
+from a missing file, inserts missing asset keys, then resolves fingerprint
+handles against the final sorted rows. Indexed spans reference the stored
+map, so the host can drop the source map before performing writes.
+Signed delivery inserts both reserved files, finds the final closing
+body and splices the tag for valid HTML. The private output prefix doubles
+as tag storage. The sidecar first handles failed projection, then checks
+file keys in byte order before considering authored asset keys. Only an
+accepted packet can produce a changed file map. All three share the lead’s
+flat conversion and retain no generated K copy.
+
+[observed] The old adapter lent each document separately. The new one
+crosses with the entire site. For 1,000 root and nested attachments,
+median optimized times in baseline.json were 273.80 ms for K with its
+adapter, 8.78 ms for shipping Rust and 2.82 ms for the Rust control.
+The median of the nine paired K/Rust ratios was 42.40, with second and
+eighth ratios 21.45 and 197.69. The control ratios were 0.80, 0.15 and
+1.28 respectively. Median peak RSS was 3,915,776 bytes for K, 3,014,656
+for Rust and 3,031,040 for the control. The host was heavily loaded.
+Every paired ratio favored Rust. The sizes, raw timings and memory are
+retained. This is a regression and precludes adoption.
+
+[inferred] Carrying one K map across all three operations could avoid
+reloading and serializing whole sites. The current top-level exports
+cannot exchange arena loans. A grouped root is worth profiling with
+the upstream build owner. Large inputs need a way to report exhaustion
+independently of malformed bytes. Neither a new language feature nor a
+change to the lead's file layout is needed for the tested cases.
