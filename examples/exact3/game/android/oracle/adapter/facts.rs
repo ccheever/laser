@@ -18,7 +18,13 @@ pub fn facts_from_holder_pixels(
         1=>Err(Refusal("Android display density must be finite and positive".into())),
         2=>Err(Refusal("Android holder dimensions must lie within 1..=8192 pixels".into())),
         3=>Err(Refusal("supply finite positive view extents and scale, 1 to 8192 pixels per side and nonnegative insets".into())),
-        4=>Err(Refusal(format!("holder pixels [{width_px}, {height_px}] at density {density} rounded to {:?}",facts.pixels()?))),
+        4=>{
+            let projected=crate::k::gh_pixels(&crate::k::GhView{
+                x:f.x,y:f.y,scale:f.scale,top:f.top,right:f.right,bottom:f.bottom,left:f.left,
+            }).unwrap();
+            let pixels=[projected.width,projected.height];
+            Err(Refusal(format!("holder pixels [{width_px}, {height_px}] at density {density} rounded to {pixels:?}")))
+        }
         _=>unreachable!()
     }
 }
