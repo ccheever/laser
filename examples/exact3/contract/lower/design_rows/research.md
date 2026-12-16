@@ -464,3 +464,35 @@ and repeated expressions. Short-buffer tests inspect where writing
 stopped as well as the refusal code. See the [report](REPORT.md)
 for counts and [provider requests](NOTES.md#for-the-lead) for the
 remaining work across calls.
+
+## Independent audit follow-up
+
+The reviewer timed 20,000 select siblings at 16.8 s for View::pack
+against 62 ms for Rust unreachable. Each new attribute scanned all
+previous spans. [View](oracle/adapter/view.rs) now maps the syntax
+Span to its first index using HashMap. The vector still preserves
+insertion order and the actual first span, including its private
+identity. A full projected view takes expected linear time in its
+syntax size. [The size check](oracle/generated.rs) uses distinct
+locations, requires two attribute spans per sibling plus the role,
+and compares every warning ID, span and message with Rust.
+
+| Siblings | Rust ms | Pack ms | K and comparison ms |
+|---:|---:|---:|---:|
+| 5,000 | 46.945 | 50.293 | 7.442 |
+| 10,000 | 66.835 | 107.171 | 10.513 |
+| 20,000 | 147.648 | 57.002 | 11.444 |
+
+Timings are observations on a shared host. The comparison and span
+counts are hard checks. The classless Rows::of path asks K whether to
+fetch styles. A class-bearing call still projects the table each
+time. Amortizing that projection requires the style_hosts owner to
+lend the same table over multiple calls. The full view packs it once.
+
+The audit had no result mismatch to replay before fixing the
+adapter. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) lists the paired
+Rust records, private mutations, new lexical boundary failure and
+rerun evidence. The type service uses the same support, escape and
+ids files as contract/types/algebra. A closed type tape is independent
+of both design snapshots. A shape member lookup still needs a shape
+directory belonging to the snapshot in which the type was observed.

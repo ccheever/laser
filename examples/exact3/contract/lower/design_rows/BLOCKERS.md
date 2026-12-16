@@ -223,3 +223,8 @@ boundary above remains open.
   only those two declarations from `pub fn` to `fn`. All 747 group
   exports passed under Node. Ideally the flat join could select a
   public ABI independently of the internal module visibility.
+* The next parent run passed the 205 lower tests, 177 origin tests
+  and 25 eval tests. The CLI build then stopped at `error: couldn't
+  create a temp dir: No space left on device (os error 28)` in
+  exact-origin-state. I stopped the remaining work from that run
+  and restarted the full joined check once storage was available.
