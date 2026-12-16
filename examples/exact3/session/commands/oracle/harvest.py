@@ -199,3 +199,41 @@ def harvest_open(run):
     run("cargo","build","--offline","--locked","--release","-p","exact-session",
         "--example","ses_command_open",cwd=tree)
     return run(target/"release/examples/ses_command_open",cwd=private)
+
+
+def harvest_wait(run):
+    target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+    tree=target/"session_commands_reference"
+    examples=tree/"session/examples"
+    private=examples/"private"
+    cli=(tree/"session/src/cli.rs").read_text()
+    lib=(tree/"session/src/lib.rs").read_text()
+    macro=lib.index("macro_rules! pick")
+    functions=[lib[macro:lib.index("\n}",macro)+2],
+               next(l for l in cli.splitlines() if l.startswith("type Pick<"))]
+    for f in ("record","explained","not_running","internal","refused","ask","asked",
+              "acted","conflicting","wait_handle","wait"):
+        start=cli.index(("pub " if f=="wait" else "")+"fn "+f+("<" if f in ("ask","asked") else "("))
+        functions.append(cli[start:cli.index("\n}",start)+2])
+    (private/"wait.rs").write_text("\n".join(functions)+"\n")
+    shutil.copyfile("oracle/wait.rs",examples/"ses_command_wait.rs")
+    run("cargo","build","--offline","--locked","--release","-p","exact-session",
+        "--example","ses_command_wait",cwd=tree)
+    return run(target/"release/examples/ses_command_wait",cwd=private)
+
+
+def harvest_start(run):
+    target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+    tree=target/"session_commands_reference"
+    examples=tree/"session/examples"
+    private=examples/"private"
+    cli=(tree/"session/src/cli.rs").read_text()
+    functions=[next(l for l in cli.splitlines() if l.startswith("const VERIFY_WAIT_MS:"))]
+    for f in ("target","app","acted","turns","handle_outcome","wait_handle","conflicting","unrouted","open","verify"):
+        start=cli.index(("pub " if f in ("open","verify") else "")+"fn "+f+"(")
+        functions.append(cli[start:cli.index("\n}",start)+2])
+    (private/"start.rs").write_text("\n".join(functions)+"\n")
+    shutil.copyfile("oracle/start.rs",examples/"ses_command_start.rs")
+    run("cargo","build","--offline","--locked","--release","-p","exact-session",
+        "--example","ses_command_start",cwd=tree)
+    return run(target/"release/examples/ses_command_start",cwd=private)
