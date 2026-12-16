@@ -26,6 +26,8 @@ def summary(path,log,status):
     errors=[s[:600].replace(str(path),'$RUST_TREE') for s in re.findall(r'panicked at ([^\n]+\n[^\n]+(?:\n  (?:left|right): [^\n]+)*)',text)]
     record=dict(command=' '.join(ARGS),exit=status,failures=failures,diagnostics=sorted(errors),
                 suites=len(counts),tests_sha256=hashlib.sha256(json.dumps(tests).encode()).hexdigest(),**totals)
+    if not counts or len(tests)!=sum(totals.values()) or re.search(r'^error: could not compile',text,re.M):
+        raise RuntimeError('Incomplete Cargo log: '+str(log)+'\n'+text[-1200:])
     if status and not failures:
         record['output']=text[-2500:].replace(str(path),'$RUST_TREE')
     return record
@@ -56,6 +58,8 @@ def record(work,rust,stock,adapter):
     guard['discard_rejected']=json.loads((work/'controls.json').read_text())
     assert guard['discard_rejected']==sorted(calls.REQUIRED)
     guard['entries']=len(calls.REQUIRED)
+    guard['discard_count']=len(guard['discard_rejected'])
+    guard['adapter_sha256']=hashlib.sha256(controls.LOCK.read_bytes()).hexdigest()
     guard['display_canary']=True
     report=json.loads((work/'differential.json').read_text())
     assert hashlib.sha256((work/'ee.lsrk').read_bytes()).hexdigest()==report['rung1']['source_sha256']

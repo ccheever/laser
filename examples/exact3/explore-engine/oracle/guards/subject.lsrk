@@ -5,6 +5,7 @@ pub fn test_ee_seed_subject_edges() -> bool:
 	if ee_bind(edit rows: r.as_mut_slice(), edit sessions: sessions.as_mut_slice(), ticket: 1, session: 7)!=1: return false
 	if ee_bind(edit rows: r.as_mut_slice(), edit sessions: sessions.as_mut_slice(), ticket: 2, session: 8)!=0: return false
 	if r[0]!=1 or sessions[1]!=0: return false
+	if ee_revision(previous: 3, turns: 0, old: r.as_slice().take(2), fresh: r.as_slice())!=4: return false
 	if ee_revision(previous: 3, turns: 2, old: r.as_slice(), fresh: r.as_slice())!=5: return false
 	if ee_revision(previous: 3, turns: 0, old: r.as_slice(), fresh: r.as_slice())!=3: return false
 	if ee_revision(previous: 3, turns: 0, old: r.as_slice(), fresh: sessions.as_slice())!=4: return false
@@ -37,4 +38,27 @@ pub fn test_ee_seed_subject_history() -> bool:
 	m[81]=15
 	m[88]=100
 	if ee_history(edit m: m.as_mut_slice(), cursor: cursor.as_slice(), key: false, edit ends: ends.as_mut_slice(), edit inputs: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
-	return m[82]==144 and m[83]>15 and m[144]==101
+	return m[82]==144 and m[83]>15 and m[144]==54 and m[145]==53
+
+pub fn test_ee_seed_subject_gates() -> bool:
+	var obs: FixedArray[u64, 21]=fixed_new()
+	var cmd: FixedArray[u64, 6]=fixed_new()
+	var ids: FixedArray[u64, 1]=fixed_new()
+	obs[6]=14
+	obs[14]=1
+	obs[15]=11
+	ids[0]=11
+	cmd[0]=6
+	cmd[1]=11
+	if ee_gate(obs: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), senders: ids.as_slice(), app: 0, queued: 1, refusal: false, lifecycle: true)!=15: return false
+	cmd[0]=7
+	if ee_gate(obs: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), senders: ids.as_slice(), app: 0, queued: 1, refusal: false, lifecycle: true)!=0: return false
+	cmd[0]=5
+	if ee_gate(obs: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), senders: ids.as_slice(), app: 0, queued: 1, refusal: false, lifecycle: true)!=17: return false
+	if ee_drive(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), senders: ids.as_slice(), app: 0, verdict: 7, host: true)!=10: return false
+	cmd[0]=3
+	cmd[2]=1
+	if ee_drive(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), senders: ids.as_slice(), app: 0, verdict: 7, host: true)!=9: return false
+	cmd[0]=14
+	obs[2]=1
+	return ee_drive(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), senders: ids.as_slice(), app: 0, verdict: 0, host: false)==2

@@ -16,8 +16,11 @@ def sources():
     return {p.name:p.read_text() for p in sorted(ADAPTER.glob('*.rs'))}
 
 def inventory(files):
-    return {name:sorted(p for p,s in files.items() if name in ENTRY.findall(s))
-            for name in sorted(set(ENTRY.findall('\n'.join(files.values()))))}
+    entries={}
+    for path,text in files.items():
+        for name in set(ENTRY.findall(text)):
+            entries.setdefault(name,[]).append(path)
+    return {name:sorted(paths) for name,paths in sorted(entries.items())}
 
 def manifest(files):
     return dict(entries=inventory(files),sha256={
@@ -83,6 +86,15 @@ fn main() {{
     assert_eq!(before,stock);
     assert_eq!(changed,"!annot take a: b");
     assert_ne!(changed,stock);
+    for a in ["", "a", "0123", "λ🙂文𐍈", &"é".repeat(32769)] {{
+        for b in ["", "b", "ab🙂c", &"β".repeat(32768)] {{
+            let expected=format!("Cannot take {{a}}: {{b}}");
+            let mut parts=String::new();
+            real::write_parts(&mut parts,a,b,4).unwrap();
+            assert_eq!(parts,expected);
+            assert_eq!(real::CannotTake{{transition:a.into(),lacks:b.into()}}.to_string(),expected);
+        }}
+    }}
 }}
 ''')
     libs=json.loads((work/'control-libs.json').read_text())
@@ -116,13 +128,17 @@ def substitution(files,name,original):
         return variants
     raise ValueError(name)
 
-# Only linked in a negative control. A driver of a single case supplies
-# its reference executable and name. Preserve both stdout and exit status.
+# Only in the negative variants. A Rust test worker's thread name is
+# the fully qualified case. The fallback replays that exact case in the
+# original workspace. The source check must reject it before execution.
 FALLBACK = r'''
 fn use_reference<T>(_discarded:T) -> T {
-    let mut stock = std::process::Command::new(std::env::var_os("EE_STOCK_TEST").unwrap());
-    let name = std::env::var_os("EE_CASE").unwrap();
-    let status = stock.args(["--exact", "--nocapture"]).arg(name).status().unwrap();
+    let worker = std::thread::current();
+    let status = std::process::Command::new("cargo")
+        .current_dir(env!("RUST_TREE"))
+        .args(["test", "--locked", "--offline", "--profile", "host-dev",
+               "-p", "exact-explore-engine", "--", "--exact", worker.name().unwrap()])
+        .status().unwrap();
     std::process::exit(status.code().unwrap());
 }
 '''
@@ -153,7 +169,7 @@ def build_controls(work,rust,required):
                 dest.write_text(s)
         sp.run(cmd,cwd=rust,check=True)
         try:
-            verify({p:(tmp/p).read_text() for p in files},required)
+            verify({p:(tmp/p).read_text().removesuffix(FALLBACK) for p in files},required)
         except ValueError:
             refused.append(name)
         else:

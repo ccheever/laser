@@ -16,7 +16,9 @@ pub use fixture::{Harness, Shipping, open};
 pub use host::Boundary;
 pub use prepared::{CannotTake, HostPolicy, Prepared, catalogue_replays, schedules};
 
-use exact_model::{fixtures::Fixture, *};
+#[cfg(test)]
+use exact_model::fixtures::Fixture;
+use exact_model::*;
 use host::{Effects, Host, TurnOutcome, Work};
 #[cfg(test)]
 use std::collections::{BTreeMap, BTreeSet};

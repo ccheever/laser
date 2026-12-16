@@ -18,6 +18,9 @@ def identity():
     return dict(compiler_pin=pin, rustc=version,
                 compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),
                 lean_checker_sha256=hashlib.sha256(Path(shutil.which(env['LASER_LEAN_CHECK'])).read_bytes()).hexdigest())
+if not bench:
+    import controls, calls
+    controls.verify(controls.sources(),calls.REQUIRED)
 tools=identity()
 report=dict(base=base.check(),rust_pin=env['EXACT3_PIN'],host=platform.platform(),**tools)
 group = report['rung1'] = dict(commands=[])

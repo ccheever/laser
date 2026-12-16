@@ -12,11 +12,46 @@ pub struct CannotTake {
 
 impl fmt::Display for CannotTake {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.transition.len().saturating_add(self.lacks.len()) > 65536 {
+            return write_parts(f, &self.transition, &self.lacks, 65536);
+        }
         let mut dst = vec![0; self.transition.len() + self.lacks.len() + 14];
         let n =
             ee_cannot_take(self.transition.as_bytes(), self.lacks.as_bytes(), &mut dst).unwrap();
         f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())
     }
+}
+// For a long message, repeat the K formatter on scalar-aligned chunks.
+// Only the first prefix and the last separator belong in the stream.
+pub(crate) fn write_parts(
+    f: &mut impl fmt::Write,
+    mut transition: &str,
+    mut lacks: &str,
+    limit: usize,
+) -> fmt::Result {
+    let mut buf = vec![0; limit + 14];
+    let mut first = true;
+    loop {
+        let n = transition.floor_char_boundary(limit);
+        let (part, tail) = transition.split_at(n);
+        let size = ee_cannot_take(part.as_bytes(), &[], &mut buf).unwrap() as usize;
+        let start = if first { 0 } else { size - 2 - n };
+        let end = if tail.is_empty() { size } else { size - 2 };
+        f.write_str(std::str::from_utf8(&buf[start..end]).unwrap())?;
+        if tail.is_empty() {
+            break;
+        }
+        transition = tail;
+        first = false;
+    }
+    while !lacks.is_empty() {
+        let n = lacks.floor_char_boundary(limit);
+        let (part, tail) = lacks.split_at(n);
+        let size = ee_cannot_take(&[], part.as_bytes(), &mut buf).unwrap() as usize;
+        f.write_str(std::str::from_utf8(&buf[size - n..size]).unwrap())?;
+        lacks = tail;
+    }
+    Ok(())
 }
 impl std::error::Error for CannotTake {}
 
@@ -28,7 +63,9 @@ pub enum HostPolicy {
 
 impl HostPolicy {
     pub fn parse(text: &str) -> Result<Self, String> {
-        match ee_policy(text.as_bytes()).unwrap() {
+        // No policy literal has eight bytes. K rejects the prefix of
+        // any longer string, including one larger than a single loan.
+        match ee_policy(&text.as_bytes()[..text.len().min(8)]).unwrap() {
             0 => Ok(Self::Discard),
             1 => Ok(Self::Keep),
             v => Err(policy(v)),
