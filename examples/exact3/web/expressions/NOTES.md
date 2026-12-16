@@ -26,7 +26,10 @@ view and walk. A binding value must be evaluated with the same refusals
 as lower_checked, returning an exact-plan value handle or a refusal.
 For layout, each surviving key needs its byte range after callbacks,
 branches and record projection, including a computed paint width.
-The literal text Length example now passes through the dedicated fold. Snapshot collection consumes those
+The literal text Length example now passes through the dedicated fold.
+K decodes native and ordinary constant maps, resolving duplicate keys
+before sorting. The Rust lowerer still builds ordinary entries and
+publishes the resulting paint rules. Snapshot collection consumes those
 ranges against the same code pool. The current shared tables supply
 neither evaluated values nor those ranges. Expressions and lower must
 supply the evaluator and its fact producer. The host still obtains baked

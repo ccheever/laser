@@ -14,6 +14,34 @@ fn web_expressions_controls() {
     let scope=Scope::default().with(Some("v".into()),None,false).in_region(2);
     let region=exact_plan::RegionsId(2);
     assert_eq!(k::web_expr_frames(&[1,0,0,3],0,1,0,1,3).unwrap(),i64::from(scope.only_item_frame(region)));
+    for tx in [false,true] {
+        let hook=if tx {"row.decode(parsed)"} else {"value=resource.decode(parsed)"};
+        for count in 0..=2 {
+            for offset in 0..48 {
+                let src=format!("{}{}{}","é".repeat(offset),hook.repeat(count),"🙂".repeat(30));
+                let want=crate::number_rows::wire(&p,src.clone(),tx);
+                assert_eq!(k::wire_parts(if tx {7}else{3},&src,48),want,"hook {tx} {src:?}");
+            }
+        }
+    }
+    let big="🙂".repeat((1<<18)+7);
+    assert_eq!(k::scalar_text(3,false,0,&big),scalar::text(&Value::str(&big)));
+    let nul=format!("{big}\0");
+    assert_eq!(k::scalar_text(3,false,0,&nul),scalar::text(&Value::str(&nul)));
+    let input=format!("{big}row.decode(parsed)");
+    assert_eq!(k::wire(7,&input),crate::number_rows::wire(&p,input.clone(),true));
+    assert_eq!(k::grow(1<<31),u32::MAX as usize);
+    let raw=br#"{"z":"old","a":"v","z":"\u0041"}"#;
+    let expected=serde_json::from_slice::<std::collections::BTreeMap<String,String>>(raw).unwrap();
+    let mut buf=[0;64];
+    let mut spans=[0;8];
+    let n=k::web_dataset_pairs(raw,&mut buf,&mut spans).unwrap();
+    assert_eq!(n,expected.len() as i64);
+    let read=|i:u32,len:u32| &buf[i as usize..(i+len) as usize];
+    for ((key,value),r) in expected.iter().zip(spans.chunks_exact(4)) {
+        assert_eq!(key.as_bytes(),read(r[0],r[1]));
+        assert_eq!(value.as_bytes(),read(r[2],r[3]));
+    }
     let hook="row.decode(parsed)";
     assert_eq!(k::wire(7,hook),crate::number_rows::wire(&p,hook.into(),true));
     assert_eq!(k::write(|d|k::web_dataset_text(1,false,1,&[],d).unwrap()),scalar::text(&Value::Bool(true)).unwrap());
@@ -22,6 +50,14 @@ fn web_expressions_controls() {
     let mask=1<<Helper::Parsed as u32;
     let h=p.facts.expr_helpers.get().definitions(p.facts.development,false).unwrap();
     assert_eq!(k::write(|d|k::web_lower_definitions(mask,p.facts.development,false,d).unwrap()).unwrap(),h);
+    for suffix in ["","é🙂",big.as_str()] {
+        let input=format!("{SCRIPT_START}{suffix}");
+        let head=crate::head::helper(&p,&c);
+        let enc=crate::routes::encoder(&p,false);
+        let expected=script(&p,input.clone(),false,false,&c).unwrap();
+        assert_eq!(k::insert_parts([&input,&head,&h,enc],48),expected);
+        assert_eq!(k::insert(&input,&head,&h,enc),expected);
+    }
     assert_eq!(k::write(|d|k::web_expr_script(SCRIPT_START.as_bytes(),crate::head::helper(&p,&c).as_bytes(),
         h.as_bytes(),crate::routes::encoder(&p,false).as_bytes(),d).unwrap()).unwrap(),
         script(&p,SCRIPT_START.into(),false,false,&c).unwrap());

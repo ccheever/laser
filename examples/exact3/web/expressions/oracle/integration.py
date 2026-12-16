@@ -23,7 +23,7 @@ def install(work,run,stage):
     a=dataset.index('pub(super) fn project_record')
     b=dataset.index('#[derive(Clone, Default)]',a)
     dataset=dataset[:a]+(adapter/'project.rs').read_text()+dataset[b:]
-    dataset=dataset[:dataset.index('pub(crate) fn guarded_dataset_resources')]+(adapter/'walk.rs').read_text()+dataset[dataset.index('fn constant_dataset'):]
+    dataset=dataset[:dataset.index('pub(crate) fn guarded_dataset_resources')]+(adapter/'walk.rs').read_text()+(adapter/'constant.rs').read_text()+dataset[dataset.index('pub(super) fn definitions()'):]
     dataset=dataset[:dataset.index('pub(crate) fn surface_colors')]+(adapter/'colors.rs').read_text()+dataset[dataset.index('pub(crate) fn snapshot_words'):]
     dataset=dataset[:dataset.rindex('pub(crate) fn guard_resource_turn')]+dataset[dataset.rindex('#[cfg(test)]'):]
     active=(orig/'active.rs').read_text()
@@ -45,7 +45,7 @@ def install(work,run,stage):
     (src/'script_start.txt').write_text(start)
     s=(orig/'expr.rs').read_text()
     s=s[:s.index('const ACTION')]+(adapter/'disposition.rs').read_text()+s[s.index('#[path = "expr_helpers.rs"]'):]
-    s=s[:s.index('    pub(crate) fn frame_region')]+s[s.index('    fn record_outer_item_read'):]
+    s=s[:s.index('    pub(crate) fn frame_region')]+s[s.index('    pub(crate) fn row_item'):]
     s=s[:s.index('    pub(crate) fn owner(')]+(adapter/'frames.rs').read_text()+s[s.index('    pub(crate) fn slot('):]
     s=s[:s.index('    let ordered = scope.page')]+(adapter/'schedule.rs').read_text()+s[s.index('    let materialize ='):]
     s=s[:s.rindex('    if !choices.is_empty() || !joins.is_empty()')]+(adapter/'finish.rs').read_text()
@@ -91,6 +91,22 @@ fn trace_enabled()->bool {
         env=dict(os.environ,BINDINGS=str(binding)))
     return tree
 
+def stock_failures(package,output):
+    control='stock-'+package+'.txt'
+    paths=[Path('../oracle/failures',control)]
+    if package=='exact-static-web':
+        paths.append(Path('../timers/oracle/failures/stock-browser.txt'))
+    pattern=r'(?m)^test (.+) \.\.\. FAILED$'
+    names=re.findall(pattern,output)
+    known=set()
+    used=[]
+    for path in paths:
+        if not path.exists(): continue
+        keys=set(re.findall(pattern,path.read_text()))
+        if keys.intersection(names): used.append(str(path))
+        known.update(keys)
+    return dict(controls=used,observed=len(names),names=sorted(names),missing=sorted(set(names)-known))
+
 def integrate(work,run,stage,resume=False,relink=False):
     from batches import batches, release
     tree=work/'reference' if resume else install(work,run,stage)
@@ -115,6 +131,7 @@ def integrate(work,run,stage,resume=False,relink=False):
         if name=='drain':
             if matrix is None: break
             name='matrix'
+            args=['--test','mechanism_matrix']
             result=matrix
             result.wait()
             path=work/'matrix.log'
@@ -150,16 +167,21 @@ def integrate(work,run,stage,resume=False,relink=False):
         print(name,stage[name],flush=True)
         if result.returncode or (not counts.get('passed') and name!='doc' and not counts.get('ignored')):
             stage[name]['output']=diagnostics(name,output,clean)
-            control='stock-'+package+'.txt'
-            stock=Path('../oracle/failures',control)
-            names=re.findall(r'(?m)^test (.+) \.\.\. FAILED$',output)
-            if names and stock.exists():
-                data=stock.read_text()
-                stage[name]['matched_stock']=dict(control=control,observed=len(names),
-                    missing=[case for case in names if f'test {case} ... FAILED' not in data])
-            failures.append(name)
+            matched=stock_failures(package,output)
+            stage[name]['matched_stock']=matched
+            # A Rust suite can be red on this host. Preserve the exit and
+            # diagnostics, and fail on new test names or incomplete targets.
+            sections=lead['sections'](output)
+            complete=all('test result:' in part for part in sections)
+            expected=sum(arg=='--test' for arg in args)
+            if (name in ('expressions','doc') or result.returncode!=101 or not complete
+                    or len(sections)<expected or not counts.get('failed')
+                    or matched['observed']<counts['failed'] or matched['missing']
+                    or 'could not compile' in output or 'process didn\'t exit successfully' in output):
+                failures.append(name)
         (work/'integrated.json').write_text(json.dumps(stage,indent=2)+'\n')
         if not counts and name=='expressions': break
+    stage['unexpected_failures']=failures
     stage['integration_targets']=attempted
     stage['integration_totals']={key:sum(value.get(key,0) for name,value in stage.items()
         if name.startswith('web') or name=='matrix') for key in ('passed','failed','ignored')}

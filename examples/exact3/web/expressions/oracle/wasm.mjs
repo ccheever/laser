@@ -1,4 +1,4 @@
-import {readFileSync} from "node:fs"
+import {readFileSync,readdirSync} from "node:fs"
 import assert from "node:assert/strict"
 
 const binary = readFileSync(process.argv[2])
@@ -28,7 +28,7 @@ function call(name, args, capacity, expected, helperBits, flags) {
         ptr=(ptr+3)&~3
         a.copy(ram, ptr)
         const addr=slice(a.length)
-        if ((name==="dataset_program" && (idx===9 || idx===10)) || (name==="dataset_collect" && (idx===3 || idx===4)) || (name==="expr_finish" && idx===6) || (name==="expr_merge" && idx===8) || (name==="expr_read" && idx===6) || (name==="dataset_emit" && idx===2) || ((name==="dataset_constant" || name==="expr_arguments") && idx===4)) ram.writeUInt32LE(a.length/4,addr+4)
+        if ((name==="expressions_piece" && idx===6) || (name==="dataset_program" && (idx===9 || idx===10)) || (name==="dataset_collect" && (idx===3 || idx===4)) || (name==="expr_finish" && idx===6) || (name==="expr_merge" && idx===8) || (name==="expr_read" && idx===6) || (name==="dataset_emit" && idx===2) || ((name==="dataset_constant" || name==="expr_arguments") && idx===4)) ram.writeUInt32LE(a.length/4,addr+4)
         return addr
     })
     const start = ptr
@@ -46,6 +46,7 @@ function call(name, args, capacity, expected, helperBits, flags) {
     if (helperBits!==undefined) assert.equal(ram.readUInt32LE(ram.readUInt32LE(inputs[6])),helperBits)
     calls++
     if(name==="expr_merge" && n>=0)return Array.from(new Uint32Array(k.memory.buffer,ram.readUInt32LE(inputs[8]),3))
+    if(name==="expressions_piece")return [ram.readUInt32LE(ram.readUInt32LE(inputs[6])),ram.readUInt32LE(ram.readUInt32LE(inputs[6])+4)]
     if(name==="dataset_collect" || name==="dataset_program")return inputs.map(addr=>ram.readUInt32LE(addr))
 }
 
@@ -153,6 +154,36 @@ for (const row of (readFileSync("oracle/vectors.tsv","utf8")+readFileSync("oracl
     }
     if(op==="literal") compare("expr_literal",[Number(a[0])%8,Number(a[0])>>3,BigInt(tag),a[1]],status==="1"?-4:expected)
     if(op==="scalar") compare("dataset_text",[Number(a[0])%8,Number(a[0])>>3,BigInt(tag),a[1]],status==="1"?(String(expected)==="omit"?-4:-5):expected)
+    if(op==="outer" && k.laser_web_expr_outer_reads) {
+        const mem=Buffer.from(k.memory.buffer)
+        for (const [i,v] of [heap+24,a.length,heap+40,4].entries())mem.writeUInt32LE(v,heap+i*4)
+        a.forEach((v,i)=>mem.writeUInt32LE(Number(v),heap+24+i*4))
+        const want=expected.length?String(expected).split(",").map(Number):[]
+        assert.equal(k.laser_web_expr_outer_reads(heap,t%256,(t>>8)%256,t>>16,heap+8,heap+16),0)
+        assert.equal(mem.readBigInt64LE(heap+16),BigInt(want.length/2))
+        want.forEach((v,i)=>assert.equal(mem.readUInt32LE(heap+40+i*4),v))
+        calls++
+    }
+    if(op==="reads" && k.laser_web_dataset_reads) {
+        const mem=Buffer.from(k.memory.buffer)
+        const data=Buffer.from(String(a[0]),"hex")
+        data.copy(mem,heap+32)
+        mem.writeUInt32LE(heap+32,heap)
+        mem.writeUInt32LE(data.length,heap+4)
+        assert.equal(k.laser_web_dataset_reads(heap,heap+16),0)
+        assert.equal(mem.readBigInt64LE(heap+16),BigInt(String(expected)))
+        calls++
+    }
+    if(op==="invalid_policy") compare("expr_policy",[t%256,t>>8,0],-3)
+    if(op==="insert")compare("expr_script",a,status==="0"?expected:String(expected)==="boundary"?-2:-3)
+    if(k.laser_web_expressions_piece && op==="wire"){
+        const params=[0,t,0,1,1,a[0],Buffer.alloc(8)]
+        const meta=call("expressions_piece",params,expected.length,status==="1"?-4:expected)
+        if(status==="0"){
+            assert.deepEqual(meta,[a[0].length,+(t%4===3)])
+            if(expected.length)call("expressions_piece",params,expected.length-1,-1)
+        }
+    }
     if(op==="script") compare("expr_script",a)
     if(op==="finite") compare("expr_finite_helper",[t])
     if(op==="disposition") compare("expr_disposition",[t])
@@ -175,6 +206,32 @@ for (const row of (readFileSync("oracle/vectors.tsv","utf8")+readFileSync("oracl
 call("number_rows",[8,Buffer.alloc(0),0],0,-3)
 call("number_rows",[0,Buffer.of(255),0],0,-2)
 const empty=Buffer.alloc(0), invalid=Buffer.of(0xff)
+if(k.laser_web_expressions_piece){
+    function piece(mode,flags,state,first,last,s,want,off,next) {
+        const result=typeof want==="number"?want:Buffer.from(want)
+        const meta=call("expressions_piece",[mode,flags,state,first,last,Buffer.from(s),Buffer.alloc(8)],result.length??512,result)
+        if(off!==undefined)assert.deepEqual(meta,[off,next])
+    }
+    piece(1,0,0,1,1,"1234567890123é",-2)
+    piece(1,0,0,1,1,"1234567890123",-3)
+    piece(1,0,0,1,1,"<script>(()=>{","<script>(()=>{",14,1)
+    piece(1,0,0,1,0,"<script>(()=>{𐐀","<script>(()=>{",14,1)
+    for(let i=1;i<=4;i++){
+        piece(1,0,i,0,0,"é","é",2,i)
+        piece(1,0,i,0,1,"","",0,i+1)
+    }
+    piece(1,0,5,0,1,"",-3)
+    piece(0,8,0,1,1,"",-3)
+    piece(0,7,2,0,1,"x",-3)
+    piece(0,7,1,0,1,"row.decode(parsed)",-4)
+    piece(0,7,1,0,1,"tail","tail",4,1)
+    piece(0,7,0,0,0,"row.decode(parsed)","$retain(row.value,row.decode(parsed))",18,1)
+    piece(0,7,0,0,0,"row.decode(parsed",-3)
+    piece(0,7,0,0,0,".é"+"x".repeat(16),".",1,0)
+    piece(0,7,0,0,0,".é"+"x".repeat(17),".é",3,0)
+    piece(0,7,0,0,0,invalid,-2)
+    call("expressions_piece",[0,7,0,1,1,empty,Buffer.alloc(4)],0,-1)
+}
 if(k.laser_web_expr_script) {
     for(let i=0;i<4;i++){
         const a=[Buffer.from("<script>(()=>{"),empty,empty,empty]
@@ -343,6 +400,18 @@ if(k.laser_web_expr_frames){
         calls++
         return n=>mem.readUInt32LE(params[n])
     }
+    const json=Buffer.from('{"z":"old","a":"v","z":"\\u0041"}')
+    const input=Buffer.alloc(json.length)
+    const pairs=invoke("dataset_pairs",[json,input,Array(8).fill(0)],2)
+    const bytes=Buffer.from(k.memory.buffer)
+    const marks=new Uint32Array(k.memory.buffer,pairs(2),8)
+    const values=[0,2,4,6].map(i=>bytes.subarray(pairs(1)+marks[i],pairs(1)+marks[i]+marks[i+1]).toString())
+    assert.deepEqual(values,["a","v","z","A"])
+    invoke("dataset_pairs",[json,input,Array(7).fill(0)],-1)
+    invoke("dataset_pairs",[json,empty,Array(8).fill(0)],-1)
+    invoke("dataset_pairs",[invalid,input,[]],-2)
+    invoke("dataset_pairs",[Buffer.from('{"a":1}'),input,[]],-9)
+    invoke("dataset_pairs",[Buffer.from('{}'),empty,[]],0)
     const r=[0,0,0,0,1,0,0,2,0,0,0,3,0,0,0,2]
     for(const [shift,mode,target,want] of [[0,0,2,0],[1,0,2,2],[2,0,3,-4],[3,0,0,3],[0,1,2,1],
         [1,1,2,0],[0,2,3,1],[2,2,3,0],[1,3,0,3],[1,3,2,0],[4,1,2,-3],[1,1,0,-3],[0,4,0,-3]]){
@@ -595,5 +664,11 @@ if(k.laser_web_dataset_plan) {
     const output=plan(3,2,loads)
     assert.deepEqual([output(0),output(1)],[0,1])
     plan(3,1,{...loads,router:1})
+}
+// Each optional focused probe is part of that file's sweep inputs.
+for(const source of readdirSync("oracle/extra").filter(s=>s.endsWith(".mjs")).sort()){
+    if(process.env.EXPR_FILE && process.env.EXPR_FILE!==source.replace(".mjs",".lsrk"))continue
+    const probe=await import("./extra/"+source)
+    probe.check({k,heap,call,empty,invalid,assert,hit:()=>calls++})
 }
 console.log(JSON.stringify({calls,bytes:binary.length}))
