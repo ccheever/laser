@@ -1,7 +1,6 @@
 #![allow(dead_code)]
-mod reflect {
-    pub use exact_gpu_manifest::SHADER_TRANSLATOR as TRANSLATOR;
-}
+mod reflection;
+use exact_gpu_bake::bake_metal;
 mod recording;
 mod tools;
 fn hex(bytes: &[u8]) -> String {
@@ -140,7 +139,9 @@ fn main() {
         }
         _ => {
             tools::vectors();
+            reflection::vectors();
             recording::vectors();
+            ledger::vectors();
             for input in cases {
                 let mut rust = input.clone();
                 match_coordinate_type(&mut rust);

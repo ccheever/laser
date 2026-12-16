@@ -73,3 +73,25 @@ error formatting, ABI carrier and storage of library bytes are Rust.
 Base text snapshot 006, the device shader records and manifest byte,
 reader, type, record, device and hashing functions are unchanged vendor
 copies. The build checks those files against their providers.
+
+## Ledger and resource projection
+
+[observed] gb_select owns hashing each new source, conflicting and stale
+digest refusal, layout hashing, lexicographic insertion, de-duplication
+and Vulkan module boundaries. Rust projects the selected ledger entry to
+a byte loan. K stores offsets and indices instead of Rust references.
+The selection vectors come from the private Rust plan with an observer
+appended to a copy. They check the complete ordered list, including which
+input supplied each pair. The adapter returns the jobs to the Rust
+platform loop. The insertion sort and copied request bytes have not
+been benchmarked on a whole game.
+
+[observed] gb_key hashes validated UTF-8 through the manifest port.
+gb_binding projects the 31.0.1 resource fields to device tags and
+minimum sizes. The adapter supplies Naga types, usage and sampling
+analysis. gb_vertex_kind decides numeric agreement and gb_effect writes
+the signature probe. Naga remains responsible for parsing both modules
+and probes, checking semantics, diagnostics and source translation.
+A K Naga port is absent. No calls into Naga count as K coverage.
+The four rustc module imports include unmodified private Rust bodies
+for comparison. The ledger observer is test-only.

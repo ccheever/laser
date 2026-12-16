@@ -9,3 +9,6 @@ vendor/manifest/hash
 coordinate_one
 rewrite
 compiler
+types
+game
+reflect

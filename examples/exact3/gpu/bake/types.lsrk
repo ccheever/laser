@@ -1,0 +1,4 @@
+record GBRequest:
+	digest: u32
+	text: u32
+	ordinal: u32

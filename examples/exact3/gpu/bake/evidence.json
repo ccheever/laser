@@ -5,8 +5,8 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build bake.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libbake.a",
-    "approved": 346,
-    "residual": 143,
+    "approved": 392,
+    "residual": 161,
     "wasm": "laser build bake.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_coordinate"
   },
   "rung2": {
@@ -20,8 +20,8 @@
       "node oracle/wasm.js",
       "python3 oracle/seeds.py"
     ],
-    "vectors": 112,
-    "tests": 120,
+    "vectors": 170,
+    "tests": 181,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -30,6 +30,9 @@
     "native_generated": 1000000,
     "wasm": 35,
     "refused": [
+      "if v[9]!=0: return 2 -> if v[9]!=0: return 11",
+      "if order==0: duplicate=true -> if order==0: duplicate=false",
+      "n: text.len, mode: 1 -> n: text.len, mode: 0",
       "if op==6: next=5 -> if op==6: next=6",
       "b\"-mmacosx-version-min=13.0\" -> b\"-mmacosx-version-min=14.0\"",
       "one=fresh -> one=uint",
