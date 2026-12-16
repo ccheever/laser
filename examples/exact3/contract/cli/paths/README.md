@@ -164,13 +164,21 @@ the frozen shared types and shared/{context,overlays,resolve_inputs}.
 The adapter no longer answers membership with BTreeMap::contains_key.
 
 oracle/local_schema.py joins the published module schema with the
-current vendored base and syntax inputs. The upstream ms_materialize
-entry converts published K results to declaration-order binary fields.
-The adapter moves these fields into ModuleSchema and parsed nodes,
-including defaults and floating bounds. A separate Cargo graph keeps
-the schema adapter isolated from the original module-schema library.
-Only the two resolver
-calls use the alias cli_local_schema. The original crate remains the
+current vendored base and syntax inputs. The resolver's two schema
+calls share the owner's Workspace::read lease. inputs returns only
+the ordered path loans. declaration passes the retained K bytes
+directly to ms_declaration. The materialized ModuleSchema used by
+other schema clients is absent on both resolver paths. A separate
+Cargo graph isolates cli_local_schema from the original library.
+
+For local modules, cli_local_module publishes app.json before asking
+the schema owner for inputs. Return its success bit and input count
+to the pending turn. A watcher request lends a single input ordinal.
+K advances the cursor, selects the final path or failure and rejects
+a second resume. For pinned declarations, cli_registry_path receives
+the SDK canonicalization result and chooses the published root.
+cli_builtin_read_error supplies the refusal bytes for a file read
+on a built-in module. The original crate remains the
 reference. Rust source and all generated bindings stay in scratch
 for the overlay. The published adapter itself is vendored unchanged.
 

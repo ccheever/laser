@@ -19,7 +19,7 @@ mod resolve;
 mod manifest;
 #[path = "abi/package.rs"]
 mod package;
-pub use resolve::{cli_specifier, cli_source, cli_module_path, cli_relative};
+pub use resolve::{cli_specifier, cli_source, cli_local_module, cli_registry_path, cli_builtin_read_error, cli_relative};
 pub use manifest::cli_inspect_manifest;
 pub use package::cli_package;
 #[path = "abi/overlay_lookup.rs"]

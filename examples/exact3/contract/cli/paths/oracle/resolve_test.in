@@ -1,4 +1,4 @@
-from "resolve.lsrk" import cli_specifier, cli_relative, cli_source, cli_module_path
+from "resolve.lsrk" import cli_specifier, cli_relative, cli_source, cli_module_path, cli_local_module, cli_registry_path, cli_builtin_read_error
 
 fn cli_trace_resolve(tag, mode: u32, spec: Slice[u8], kind, reason: u32, key, watch, unread, ops: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -89,3 +89,79 @@ pub fn test_cli_resolution_boundaries() -> bool:
 	var folded: FixedArray[u8, 6]=fixed_new()
 	state[0]=8
 	return cli_relative(package: false, overlays: false, bounded: false, status: 0, spec: b"./a", dir: b"/", root: b"/", name: b"", policy: b"", key: b"", error: b"", edit state: state.as_mut_slice(), edit target: target.as_mut_slice(), edit folded: folded.as_mut_slice(), edit dst: dst.as_mut_slice())==-2
+
+fn cli_local_probe(edit state: Slice[u32], success: bool, count: u32, spec: Slice[u8], edit dst: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	var tmp: FixedArray[u8,80]=fixed_new()
+	return cli_local_module(app: b"/a",spec:,success:,count:,edit state:,edit tmp: tmp.as_mut_slice(),edit dst:)
+
+pub fn test_cli_local_inputs() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	let spec=b"local/n"
+	state[1]=7
+	if cli_local_probe(edit state: state.as_mut_slice(),success: true,count: 0,spec:,edit dst: dst.as_mut_slice().take_mut(56))!= -1: return false
+	if state[0]!=0 or state[1]!=7: return false
+	if cli_local_probe(edit state: state.as_mut_slice(),success: true,count: 0,spec:,edit dst: dst.as_mut_slice())!=1: return false
+	if state[0]!=1 or state[1]!=0 or state[2]!=11 or not dst.as_slice().eq_at(0,b"/a/app.json"): return false
+	if cli_local_probe(edit state: state.as_mut_slice(),success: true,count: 0,spec:,edit dst: dst.as_mut_slice())!=2: return false
+	if state[0]!=2: return false
+	for i in 0..<3:
+		if cli_local_probe(edit state: state.as_mut_slice(),success: true,count: 3,spec:,edit dst: dst.as_mut_slice())!=3: return false
+		if state[0]!=3 or state[2]!=i or state[1]!=i+1: return false
+	if cli_local_probe(edit state: state.as_mut_slice(),success: true,count: 2,spec:,edit dst: dst.as_mut_slice())!= -2: return false
+	if cli_local_probe(edit state: state.as_mut_slice(),success: true,count: 3,spec:,edit dst: dst.as_mut_slice().take_mut(0))!= -1: return false
+	if state[0]!=3 or state[1]!=3: return false
+	if cli_local_probe(edit state: state.as_mut_slice(),success: true,count: 3,spec:,edit dst: dst.as_mut_slice())!=4: return false
+	if state[0]!=4 or state[2]!=28 or not dst.as_slice().eq_at(0,b"/a/modules/n/module.contract"): return false
+	return cli_local_probe(edit state: state.as_mut_slice(),success: true,count: 3,spec:,edit dst: dst.as_mut_slice())== -2
+
+pub fn test_cli_local_refusal() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	let spec=b"local/"
+	if cli_local_probe(edit state: state.as_mut_slice().take_mut(2),success: true,count: 0,spec:,edit dst: dst.as_mut_slice())!= -2: return false
+	if cli_local_probe(edit state: state.as_mut_slice(),success: true,count: 0,spec: b"local",edit dst: dst.as_mut_slice())!= -2: return false
+	if cli_local_probe(edit state: state.as_mut_slice(),success: true,count: 0,spec: b"other/",edit dst: dst.as_mut_slice())!= -2: return false
+	if cli_local_probe(edit state: state.as_mut_slice(),success: true,count: 0,spec:,edit dst: dst.as_mut_slice())!=1: return false
+	state[0]=2
+	if cli_local_probe(edit state: state.as_mut_slice(),success: false,count: 0,spec:,edit dst: dst.as_mut_slice())!=5: return false
+	if state[0]!=5 or state[1]!=0: return false
+	if cli_local_probe(edit state: state.as_mut_slice(),success: true,count: 0,spec:,edit dst: dst.as_mut_slice())!= -2: return false
+	state[0]=2
+	return cli_local_probe(edit state: state.as_mut_slice(),success: true,count: 0,spec: b"local/n",edit dst: dst.as_mut_slice())==4
+
+pub fn test_cli_registry_path() -> bool:
+	facets no_gc, fuel
+	var tmp: FixedArray[u8,80]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	for i in 0..<2:
+		if cli_registry_path(sdk: b"/a/b/..",canonical: b"/c",success: i==1,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=32: return false
+		if i==0 and not dst.as_slice().eq_at(0,b"/a/modules/registry/declarations"): return false
+		if i==1 and not dst.as_slice().eq_at(0,b"/c/modules/registry/declarations"): return false
+	let reason=b"built-ins have no source file"
+	if cli_builtin_read_error(edit dst: dst.as_mut_slice().take_mut(reason.len-1))!= -1: return false
+	if cli_builtin_read_error(edit dst: dst.as_mut_slice().take_mut(reason.len))!=as_i32(reason.len): return false
+	return dst.as_slice().eq_at(0,reason)
+
+pub fn test_cli_package_end_and_watch_resume() -> bool:
+	facets no_gc, fuel
+	var info: FixedArray[u32,3]=fixed_new()
+	var state: FixedArray[u32,5]=fixed_new()
+	var tmp: FixedArray[u8,80]=fixed_new()
+	var dst: FixedArray[u8,80]=fixed_new()
+	var target: FixedArray[u8,80]=fixed_new()
+	let pkg=b"pkg!"
+	let watch=b"aaa"
+	if cli_module_path(mode: 1,dir: b"/a",spec: b"local",edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	for i in 0..<4:
+		if cli_specifier(view: true,origin: 0,spec: pkg.take(i),edit dst: dst.as_mut_slice(),edit info: info.as_mut_slice())!=5: return false
+		if info[1]!=i or info[2]!=i: return false
+		if i!=0: target[i-1]=97
+		state[0]=1
+		state[2]=i
+		if cli_relative(package: false,overlays: false,bounded: false,status: 0,spec: b"",dir: b"",root: b"",name: b"",policy: b"",key: b"",error: b"",edit state: state.as_mut_slice(),edit target: target.as_mut_slice(),edit folded: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+		if state[1]!=i or not dst.as_slice().eq_at(0,watch.take(i)): return false
+	return true

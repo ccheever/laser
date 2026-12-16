@@ -180,3 +180,51 @@ pub fn cli_module_path(mode: u32, dir, spec: Slice[u8], edit tmp: Slice[u8], edi
 		let n=as_u32(cli_lexical(path: dir, edit dst: tmp))
 		return as_i64(cli_path_join(dir: tmp.take(n), name: b"modules/registry/declarations", edit dst:))
 	return -2
+
+// Local modules consult the manifest before asking the schema owner.
+// Keep the reply on one lease until publication or refusal. State holds
+// the last request, the next input ordinal and the current length or ID.
+// 1 watch manifest, 2 ask schema, 3 watch input, 4 publish, 5 refuse.
+@export_abi
+pub fn cli_local_module(app, spec: Slice[u8], success: bool, count: u32, edit state: Slice[u32], edit tmp, edit dst: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	if state.len<3 or spec.len<6 or not spec.eq_at(0,b"local/"): return -2
+	let stage=state[0]
+	if stage==1:
+		state[0]=2
+		return 2
+	if stage!=0 and stage!=2 and stage!=3: return -2
+	if stage==2 and not success:
+		state[0]=5
+		return 5
+	if stage!=0:
+		if state[1]>count: return -2
+		if state[1]<count:
+			state[2]=state[1]
+			state[1]+=1
+			state[0]=3
+			return 3
+	var mode: u32=1
+	if stage==0: mode=0
+	let n=cli_module_path(mode:,dir: app,spec:,edit tmp:,edit dst:)
+	if n<0: return as_i32(n)
+	state[2]=as_u32(n)
+	if stage==0:
+		state[0]=1
+		state[1]=0
+		return 1
+	state[0]=4
+	return 4
+
+@export_abi
+pub fn cli_registry_path(sdk, canonical: Slice[u8], success: bool, edit tmp, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if success: return cli_module_path(mode: 2,dir: canonical,spec: b"",edit tmp:,edit dst:)
+	return cli_module_path(mode: 3,dir: sdk,spec: b"",edit tmp:,edit dst:)
+
+@export_abi
+pub fn cli_builtin_read_error(edit dst: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	let message=b"built-ins have no source file"
+	if message.len>dst.len: return -1
+	return as_i32(cli_policy_copy(s: message,pos: 0,edit dst:))
