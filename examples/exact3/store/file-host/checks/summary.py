@@ -58,6 +58,16 @@ def gates():
     assert set(provider['arms'])==set(targets['shared']['arms'])
     for src,digest in provider['sources'].items():
         assert hashlib.sha256(Path(src).read_bytes()).hexdigest()==digest
+    r4=read('native/r4.json')
+    for group in ('native','volume'):
+        assert r4[group+'_sha256']==join['group_evidence'][group]
+    assert r4['entry']=='fh_load_layout' and len(r4['inputs'])==6
+    prefix='native::explore_tests::readers_tests::head_sync_tests::r4_tests::'
+    assert all(n.startswith(prefix+'r4_') for n in r4['inputs'])
+    old=prefix+'r4_three_slot_file_is_refused_without_a_write'
+    assert r4['inputs'][old]=='24576 false 65540'
+    assert all(words=='28672 false 0' for name,words in r4['inputs'].items() if name!=old)
+    assert 'pace::strict_fill_stays_inside_the_log_bounds' in overlay['rung3']['bound_witnesses']
     reached=overlay['rung3']['observed']
     assert all(reached.values()) and overlay['rung3']['observe']['passed']>0
     direct=set(overlay['rung3']['direct'])
@@ -82,6 +92,9 @@ def gates():
             omitted=len(tests['bypass']['rejected'])
             generated=tests['generated_paths']
         else:
+            with open(Path(name,'oracle/mutations.tsv')) as stream:
+                labels=[row[0] for row in csv.reader(stream,delimiter='\t')]
+            assert len(labels)==len(set(labels)) and set(labels)==set(diff['rejected']),name
             functions=set(tests['observed'])
             assert all(tests['observed'].values()) and functions==set(diff['omission_rejected'])
             assert functions==set(overlay['rung3']['adapters'][name])
@@ -124,7 +137,10 @@ def publication(join,targets):
         assert event['previous_wasm_sha256']==previous
         previous=event['wasm_sha256']
         assert previous!=event['previous_wasm_sha256']
-        if event['rank']=='web':
+        if event['rank']=='web-host':
+            assert event['module']=='wh_rate'
+            assert Path('shared/wh_rate.lsrk').read_bytes()==Path('vendor/web-host/rate.lsrk').read_bytes()
+        elif event['rank']=='web':
             import runpy
             runpy.run_path('volume/oracle/web_slots.py')
             assert event['module']=='sw_length'

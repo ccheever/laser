@@ -5,7 +5,7 @@ groups can start against the frozen interfaces in [PLAN.md](PLAN.md).
 The lead is taking unstaffed groups in dependency order. Each group has
 its own coverage table. The [publication ledger](shared/history.tsv)
 lists all 43 checks in priority order. The current snapshot includes
-145 matching provider files. Import SwIo from vendor/web/shared/io.lsrk
+151 matching provider files. Import SwIo from vendor/web/shared/io.lsrk
 when handing a web request to file-host. See checks/web_io_tests.lsrk
 for a read that spans the 4 GiB offset.
 
@@ -141,7 +141,11 @@ to reuse a matching local input fingerprint and result.
 The first adoption is the Names operation frame and its Unlinked and
 Retired journal in src/native/retire.rs. This completes the 145-line
 retirement file. Identity uses header_accept for slot selection.
-The remaining 40 shared interfaces are published.
+Recovery imports resolve_class and resolve_take to select the target
+of a head restatement. It retains the layout with the live Rust
+volume and restores the class on failure. Volume imports sw_slots_length
+from the web provider. Store uses the web-host rate for charges and
+the observe bound. The remaining 39 shared interfaces are published.
 The per-directory NameSession table is ready for the other callers.
 The counts in [SEAMS.tsv](SEAMS.tsv) describe the backlog at discovery.
 They overlap and stay fixed as adoption proceeds. Published means a

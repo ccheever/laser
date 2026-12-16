@@ -1256,3 +1256,14 @@ verifies the six test names, arguments, results and passes in both
 suites. native/r4.json binds them to the two group reports. This adds
 one replayed test file. No other ownership claim follows from those
 calls.
+
+## Mutation names
+
+The first combined store audit found 38 rejected edits in the
+command log and 37 keys in the result. Two edits shared the label
+flush. The earlier check exercised the worker flush condition and
+the new one changed the flush charge by one 4096-byte unit. The
+second result replaced the first in the report. The new label is
+flush_units. checks/summary.py requires a unique label for every
+row of each group mutation table beyond core and checks the set
+against the report. Core has separate generated mutations.
