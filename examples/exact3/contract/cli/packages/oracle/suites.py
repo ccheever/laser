@@ -16,7 +16,8 @@ def suites(modules):
     for arm in ('stock','adapter'):
         if arm=='adapter':
             run(3,'install',['python3',oracle/'adapter/install.py'])
-            env.update(RUSTC_WRAPPER=str(tools/'compiler.py'),RUSTDOCFLAGS='-L dependency='+str(work))
+            trace=tempfile.mkdtemp(dir=work,prefix='trace-')
+            env.update(CLI_PACKAGE_TRACE=trace,RUSTC_WRAPPER=str(tools/'compiler.py'),RUSTDOCFLAGS='-L dependency='+str(work))
         log=run(3,arm,['cargo','test','--offline','--locked','--no-fail-fast','-p','contract','-p',
                        'exact-agent-mcp','--','--test-threads=2'],cwd=work/'tree',exits=(0,101),**env)
         contract,dep=re.split(r'^ +Running unittests src/lib.rs \(.*exact[-_]agent[-_]mcp',log,maxsplit=1,flags=re.M)
@@ -33,9 +34,14 @@ def suites(modules):
         evidence['rungs']['3'][-1].update(results)
         pairs.append(results)
         print(arm,results['contract'],results['dependent'],len(cases))
+    from pathlib import Path
+    seen={p.name:sum(map(int,p.read_text().split())) for p in sorted(Path(trace).iterdir())}
+    evidence['placed_bindings_by_case']=seen
+    assert seen and sum(seen.values())>0
     a,b=pairs
+    evidence['removed_failures']=sorted(set(a['failed'])-set(b['failed']))
     evidence['new_failures']=sorted(set(b['failed'])-set(a['failed']))
     evidence['rung3_passed']=all(not r['failed'] and r['contract']['failed']==0 and
                                  r['dependent']['failed']==0 for r in pairs)
-    if evidence['new_failures'] or a['assigned']!=b['assigned'] or a['dependent']!=b['dependent']:
+    if evidence['new_failures'] or set(a['assigned'])!=set(b['assigned']) or a['dependent']!=b['dependent']:
         failures.append('integration regression')

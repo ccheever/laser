@@ -8,12 +8,13 @@ from group_runner import (evidence, run, finish, repo, work, rust, laser, oracle
 
 mode=(sys.argv[1:] or ['all'])[0]
 cli=rust/'contract/cli'
-modules=['json_types','permissions','files']
+modules=['json_types','permissions','files','reader','placed']
+import readers
 import capture
-from join import join
+from join import join,reader,reader_files
 
 def literal(s):
-    return 'b"'+''.join(chr(x) if 32<=x<=126 and x not in [34,92] else f'\\x{x:02x}' for x in s.encode())+'"'
+    return 'b"'+''.join(chr(x) if 32<=x<=126 and x not in [34,92] else f'\\x{x:02x}' for x in (s.encode() if isinstance(s,str) else s))+'"'
 
 def replay():
     lines=(oracle/'json_types.tsv').read_text().splitlines()
@@ -36,6 +37,7 @@ def replay():
     (work/'permissions_test.lsrk').write_text(code)
 
     capture.replay(literal)
+    readers.replay(literal)
 
 def build():
     for path in [repo.parent/'shared.lsrk',repo.parent/'paths/workspace_policy.lsrk']:
@@ -44,7 +46,9 @@ def build():
         shutil.copyfile(path,work/path.name)
     for name in modules:
         file=name+'.lsrk'
-        if name=='permissions':
+        if name=='reader':
+            (work/file).write_text(reader(repo))
+        elif name=='permissions':
             (work/file).write_text(join(repo,['store','permissions']))
         else:
             shutil.copyfile(repo/file,work/file)
@@ -70,6 +74,7 @@ def reference():
     shutil.copyfile(oracle/'answers.rs',work/'answers.rs')
     shutil.copyfile(cli/'src/declaration/permissions.rs',work/'permissions_ref.rs')
     shutil.copyfile(oracle/'permissions.rs',work/'permissions.rs')
+    readers.answers(files,mode)
     run(2,'compile_answers',['rustc','@args'])
     output=run(2,'answers',['./answers','vectors'])
     if mode!='harvest': assert output==(oracle/'json_types.tsv').read_text()
@@ -111,9 +116,12 @@ def main():
         file=module+'_test.lsrk'
         run(2,'test_'+module,[laser,'test',file])
         assert evidence['rungs']['2'][-1]['passed']==(work/file).read_text().count('pub fn test_cli_')>0
-    wasm_replay('pkg_wasm',modules)
+    wasm_replay('pkg_wasm',[m for m in modules if m!='reader'])
+    wasm_replay('pkg_reader',['reader'])
     if mode in ('all','diff'):
         from audit import sample
+        sample('placed',['placed'],20)
+        sample('reader',reader_files)
         sample('files',['files'],16)
         sample('permissions',['store','permissions'])
         sample('json_types',['json_types'],40)
@@ -123,4 +131,4 @@ def main():
 
 if mode in ('all','diff'): finish(main)
 elif mode in ('k','bench','harvest','quick'): main()
-else: raise SystemExit('usage: ./check.sh [k|bench|harvest|quick]')
+else: raise SystemExit('usage: ./check.sh [k|bench|harvest|quick|diff]')

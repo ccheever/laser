@@ -1,0 +1,25 @@
+from "reader.lsrk" import cli_package_query
+
+fn cli_reader_matches(op: u32, src, arg, expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u64,2048]=fixed_new()
+	var b: FixedArray[u8,2048]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=cli_package_query(op:, src:, arg:, edit d: d.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cli_reader_capacity() -> bool:
+	facets fuel
+	var d: FixedArray[u64,256]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,3]=fixed_new()
+	let rows=d.as_mut_slice()
+	let buf=b.as_mut_slice()
+	let result=dst.as_mut_slice()
+	if cli_package_query(op: 0, src: b"null", arg: b"", edit d: rows, edit b: buf, edit dst: result)!=3: return false
+	if cli_package_query(op: 0, src: b"null", arg: b"", edit d: rows, edit b: buf, edit dst: result.take_mut(2))!= -1: return false
+	if cli_package_query(op: 0, src: b"1", arg: b"", edit d: rows.take_mut(7), edit b: buf, edit dst: result)!= -1: return false
+	if cli_package_query(op: 0, src: b"{", arg: b"", edit d: rows, edit b: buf, edit dst: result)!= -2: return false
+	if cli_package_query(op: 4, src: b"{}", arg: b"\xff", edit d: rows, edit b: buf, edit dst: result)!= -2: return false
+	if cli_package_query(op: 5, src: b"{}", arg: b"0", edit d: rows, edit b: buf, edit dst: result)!= -2: return false
+	return cli_package_query(op: 100, src: b"{}", arg: b"", edit d: rows, edit b: buf, edit dst: result)== -2

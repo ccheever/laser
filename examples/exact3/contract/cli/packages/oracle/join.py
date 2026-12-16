@@ -11,6 +11,13 @@ def join(repo,files):
         for decl in re.split('(?m)(?=^(?:const|fn) )',(repo.parent/'modules'/(module+'.lsrk')).read_text()):
             if decl.startswith(('fn ','const ')):
                 deps[decl.split()[1].split('(')[0].split(':')[0]]=decl
+    syntax=repo.parent/'modules/vendor/syntax'
+    for f in ('shared','lex/lib','lex/type_display','lex/debug_ranges'):
+        text=(syntax/(f+'.lsrk')).read_text()
+        chunks=re.split('(?m)(?=^(?:pub )?(?:const|fn|record|sum) )',text)
+        for decl in chunks:
+            if m:=re.match(r'(?:pub )?(?:fn|const) (CS_\w+|cs_\w+)',decl):
+                deps[m[1]]=re.sub(r'(?m)^(?:  )+',lambda m:'\t'*(len(m[0])//2),decl.replace('@export_abi\n',''))
     names=set(re.findall(r'\b\w+',code))
     pending=list(names)
     while pending:
@@ -24,4 +31,4 @@ reader_files=['declaration','implementation','package_views','schema','reader']
 def reader(repo):
     deps=join(repo,['store']+reader_files)
     types=(repo/'json_types.lsrk').read_text().split('\n',1)[1].replace('@export_abi\n','')
-    return deps.replace('import base_compare','import base_compare, base_scalar, base_whitespace, base_validate').replace('import base_unquote','import base_unquote, base_quote\nfrom "number.lsrk" import base_digits, base_display\n'+types)
+    return deps.replace('import base_compare','import base_compare, base_scalar, base_whitespace, base_validate, base_encode_scalar').replace('import base_unquote','import base_unquote, base_quote\nfrom "number.lsrk" import base_digits, base_display\n'+types)
