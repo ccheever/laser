@@ -10,7 +10,7 @@ const DECODE: &str = include_str!("../../../../examples/ibex3/bytecode/decode.ls
 
 #[test]
 fn formatting_preserves_requested_layout_words_and_operands() {
-    for src in [BITS, DECODE, PLACEMENT, WINDOWS, LIVE] {
+    for src in [BITS, DECODE, PLACEMENT, WINDOWS, LIVE, WORDS] {
         let before = compact::lower_with_asm(src).unwrap();
         for layout in [Layout::Compact, Layout::Readable, Layout::Spaces] {
             let pretty = compact::format(src, layout).unwrap();
@@ -187,7 +187,7 @@ fn machine_reports_source_evidence_and_refuses_unsupported_effects() {
         ("word>>8", "word>>i"),
         (
             "facets no_gc, fuel",
-            "facets no_gc, fuel\n  certify no_alloc",
+            "facets no_gc, fuel\n  certify no_trap",
         ),
     ] {
         assert!(BITS.contains(old));
@@ -496,12 +496,12 @@ fn machine_windows_cover_the_same_prefix_as_the_portable_body() {
         (
             "ldr q0, [x9]",
             r#"umov w9, v3.b[0]" "ldr q0, [x9]"#,
-            "live byte view",
+            "live view",
         ),
         (
             "ldr q0, [x9]",
             r#"umov w8, v3.b[0]" "rev x9, x8" "ldr q0, [x9]"#,
-            "live byte view",
+            "live view",
         ),
         ("v3.16b, v2.16b", "v3.16b, v7.16b", "16 initialized"),
         ("orr v3.16b", "orr v3.8b", "shape"),
@@ -886,5 +886,139 @@ fn machine_halfword_has_two_defined_bytes_and_invalidates_stale_state() {
     ] {
         t.write("live.lsrk", &src.replace(old, new));
         t.run(LASER, &q, false);
+    }
+}
+
+const WORDS: &str = include_str!("../../../../examples/ibex3/bytecode/words.lsrk");
+
+#[test]
+fn paired_loads_keep_units_ranges_and_both_results() {
+    let t = Trial::new("word-pair");
+    let src = WORDS.replace("  certify no_alloc\n", "");
+    t.write("view.lsrk", &src);
+    let query = ["query", "machine", "view.lsrk", "count", "--proof-input"];
+    let text = t.run(LASER, &query, true);
+    for field in [
+        r#""read_bytes":32,"element_bytes":8,"prefix_elements":4"#,
+        r#""expected_word":"0xad400520""#,
+        r#""params":["Slice[u64]"]"#,
+        r#"["read",3]"#,
+    ] {
+        assert!(text.contains(field), "{text}");
+    }
+    let (beam, variants) = compact::lower_with_asm(&src).unwrap();
+    let (m, _) = laser_ir::elaborate_k("view", &beam, &[], None);
+    for check in [false, true] {
+        let c = laser_emit_c::emit_assembly(&m, &variants, "arm64", check, Default::default())
+            .unwrap()
+            .c_source;
+        assert_eq!(c.matches(".len < 4u) return LASER_TRAP_BOUNDS;").count(), 2);
+        assert!(
+            c.contains(r#""+&r"(kr9) : : "memory", "x10", "x11", "x12""#),
+            "{c}"
+        );
+    }
+    for (old, new, why) in [
+        ("ldp q0, q1", "ldp q0, q0", "distinct"),
+        ("ldp q0, q1", "ldp q0, x1", "q register"),
+        ("ldp q0, q1", "ldp q0, q8", "0..8"),
+        ("ldp x9, x12", "ldp x9, x9", "distinct"),
+        ("ldp x9, x12", "ldp x9, x16", "0..16"),
+        ("ldp x10, x11", "ldp x10, x9", "live view"),
+        ("ldp x10, x11", "ldp x9, x11", "live view"),
+        ("q1, [x9]", "q1, [x9, #48]", "exceeds"),
+        ("q1, [x9]", "q1, [x9]!", "declared view"),
+        ("q1, [x9]", "q1, [x9], #32", "declared view"),
+        ("q1, [x9]", "q1, [x9, #-16]", "byte offset"),
+        ("q1, [x9]", r#"q1, [x9]" "ldr q2, [x9, #16]"#, "duplicate"),
+        ("x11, [x9, #16]", "x11, [x9, #8]", "byte offset"),
+        ("x11, [x9, #16]", "x11, [x9, #32]", "without gaps"),
+        ("x11, [x9, #16]", "x11, [x9]", "duplicate"),
+        ("x11, [x9, #16]", "x11, [x8, #16]", "declared view"),
+        ("a=data[0]", "a=data[1]", "unconditional"),
+        ("d=data[3]", "d=data[4]", "unconditional"),
+        (
+            "d=data[3]",
+            "d=data[3]\n  let more=data[4]",
+            "total unsigned",
+        ),
+    ] {
+        let bad = src.replacen(old, new, 1);
+        assert_ne!(src, bad);
+        t.write("view.lsrk", &bad);
+        let err = t.run(LASER, &query, false);
+        assert!(err.contains(why), "{new} {err}");
+    }
+}
+
+#[test]
+fn machine_queries_inspect_requested_certificates_without_granting_them() {
+    let t = Trial::new("inspect-requests");
+    let query = ["query", "machine", "words.lsrk", "count", "--proof-input"];
+    t.write("words.lsrk", WORDS);
+    let json = t.run(LASER, &query, true);
+    assert!(json.contains(r#""unchecked_no_alloc":["count", "length", "total", "joined", "empty", "empties", "by_value"]"#), "{json}");
+    assert!(json.contains(&laser_sunfish::blake3_hex(WORDS.as_bytes())));
+    assert!(json.contains(r#""equivalence":"unverified""#));
+    let human = t.run(LASER, &query[..4], true);
+    assert!(human.contains("\nUnchecked no_alloc requests"));
+    assert!(human.contains("4 elements of 8 bytes"));
+    assert_eq!(std::fs::read_dir(&t.0).unwrap().count(), 1);
+    // A source query can describe an incorrect calculation.
+    let wrong = WORDS.replace("orr x9, x9, x10", "eor x9, x9, x10");
+    t.write("words.lsrk", &wrong);
+    assert!(
+        t.run(LASER, &query, true)
+            .contains(r#""equivalence":"unverified""#)
+    );
+    for (bad, why) in [
+        (
+            WORDS.replacen("certify no_alloc", "certify no_trap", 1),
+            "only no_alloc certificates",
+        ),
+        (
+            WORDS.replace("let c=data[2]", "let c=data[3]"),
+            "unconditional u64 subscripts",
+        ),
+        (
+            format!("{WORDS}\nfn __k_reference_joined(x:u64)->u64:\n  return x\n"),
+            "__k prefix is reserved",
+        ),
+        (
+            format!("{WORDS}\nfn __k_fixed_count(x:u64)->u64:\n  return x\n"),
+            "__k prefix is reserved",
+        ),
+    ] {
+        assert_ne!(bad, WORDS);
+        t.write("words.lsrk", &bad);
+        let err = t.run(LASER, &query, false);
+        assert!(err.contains(why) && !err.contains("expected_word"), "{err}");
+    }
+    let conflict = format!(
+        "{WORDS}\npub fn overwrite(edit words:Slice[u64])->u64:\n  let old=words.tail(0)\n  words[0]=1\n  return count(data:old)\n"
+    );
+    t.write("words.lsrk", &conflict);
+    assert!(t.run(LASER, &query, false).contains("LSR1003"));
+    for mode in ["--asm", "--check-asm"] {
+        t.write("words.lsrk", WORDS);
+        let log = t.run(
+            LASER,
+            &[
+                "build",
+                "words.lsrk",
+                mode,
+                "--release",
+                "--emit-abi",
+                "out",
+                "--static-lib",
+                "out/lib.a",
+            ],
+            false,
+        );
+        assert!(
+            log.contains("certification cannot cover native alternatives"),
+            "{log}"
+        );
+        assert!(!t.0.join("out/lib.a").exists());
     }
 }

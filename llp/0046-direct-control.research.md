@@ -1074,6 +1074,134 @@ Measure the borrow and any representation conversion at the real
 caller. Keep proof latency and saved artifact sizes visible in
 the same experiment.
 
+## Borrowing words and choosing load pairs
+
+[observed] In [the live-set comparison](0046.027-widening-reductions.rfc.md#results)
+a copy erased a win on the original Rust method. The explicit
+Rust vector loop still won on identical storage. It used a pair
+load. The matched K loop used two single loads. K currently
+requires an immutable `Slice[u8]` followed by `read_u64_le`
+for each word in a memory-reading fixed implementation. A
+regular K function can take a `Slice[u64]` and index it. This
+useful distinction in source types disappears precisely where
+the author wants control over placement and instructions.
+
+[observed] Ibex3 3b2d0647 exposes `RegSet::words(self) -> [u64; 4]`.
+That is a value. A caller can safely borrow a flattened slice of
+word arrays it owns. Borrowing an array of the engine's private
+records directly would require an additional representation
+agreement. `compute_liveness` uses union and difference over four
+words. The existing K control block cannot put a pair of loaded
+words directly into integer registers for these operations.
+
+[inferred] Explore keeping the caller's unit all the way to the
+check and giving the author separate control of the load shape.
+Test each decision independently. Hold arithmetic and caller
+constant where possible. Use the existing byte implementation,
+two separate vector loads, a paired vector load, scalar pair
+extraction and a typed Rust view as controls. Measure direct use
+of word storage and account separately for its preparation.
+A faster traversal of already packed arrays cannot establish
+that conversion or an integrated caller is faster. Keep Rust
+in place.
+
+### Review of the borrowing experiment
+
+[observed] [Astra](reviews/0046-wordstudy57.astra.md) put
+typed storage first. [Neon](reviews/0046-wordstudy57.neon.md)
+preferred paired loads. Both emphasized checking the guards.
+[Fable](reviews/0046-wordstudy57.fable.md) requested pricing
+the instructions with the same surrounding loop before attributing
+the NEON advantage to a load or a move.
+
+[observed] I tried all four combinations in a local Arm64 loop
+on the M5 Ultra, holding the reduction, pointer increment, sum
+and countdown constant. The two single loads with `umov` were
+the reference. Place loop heads at 0, 16, 32 and 48 modulo 64,
+repeat in reverse function order. Each function traversed
+7,616 synthetic 32-byte sets with a known sum. Nine processes
+per order, 12 balanced pairs of 160 traversals per process.
+Medians of process medians ranged from 0.9987 to 1.0002 for
+all alternatives. No useful separation from the repeated
+control and placement variation. The isolated experiment rules
+out choosing either instruction as a demonstrated speed fix
+on this evidence.
+
+[observed] The existing linked K traversal maintains three
+induction values, a pointer, an offset and a remaining count.
+It checks for a short prefix inside the loop. Ibex3
+`crates/ibex-aot/src/emit.rs` uses `RegSet::is_empty` in
+actual code generation. Its four-word OR is a consumer of
+integer loads independent of the population experiment.
+`compute_liveness` itself needs several inputs and two sets
+of outputs. A single-view operation cannot replace it.
+
+[inferred] Test [word views](0046.028-word-views.rfc.md) and
+[load pairs](0046.029-paired-loads.rfc.md) as separate changes.
+The latter enable direct integer results and a four-byte
+reduction in code size for a vector pair. Leave the move alone.
+Investigate loop shape independently. Preserve the check unless
+its precondition follows from checked facts.
+
+### Inspecting the source that will be built
+
+[observed] At ee5c88581, `query machine --proof-input` on
+[the live set example](../examples/ibex3/bytecode/live.lsrk)
+fails with `certification cannot cover native alternatives`.
+The release selection supports `certify no_alloc`. The offline
+test had to remove each request before running the query.
+The edited input has a different source identity.
+
+[inferred] Support [inspection of the same declaration](0046.030-inspect-certificates.rfc.md).
+The user should be able to see the typed prefix, requested words
+and portable proof input without editing a certificate or
+confusing source inspection with a checked release.
+
+### Integrated comparison for the word experiment
+
+[inferred] Before timing, pin `emit.rs` and change the four
+`RegSet::is_empty` calls on `regs`, `entry_live` and `live_after`
+in a temporary copy. Pass the four words from the public accessor
+to the checked K export, without relying on private layout.
+Require identical C from `emit_c_module` on each full application.
+Include the full analysis, boundary, text allocation and drop.
+Keep a separate untimed counter of actual calls. Compare to
+the unmodified Cargo build and a same-flags Rust rebuild. Give
+both baselines their normal inlining. Use two module emissions per
+side because a full invocation is much larger than a word scan.
+Keep the section procedure for pairing, link orders, memory and
+intervals. Require an upper elapsed ratio bound at most one in
+each order on every primary comparison before adoption. Any
+failure, missing comparison or unresolved placement effect
+keeps the engine in Rust.
+
+### What crossed the boundary
+
+[observed] [The results](0046.028-word-views.rfc.md#results)
+cover 13,882 sets and two complete module emissions per timing
+sample. Explicitly loading the original K loop through a word
+view worked without copying when the caller already had a word
+array. Filling one for the scan erased the speed advantage.
+Changing the loop condition cut the linked span from 116 to
+92 bytes. [A load pair](0046.029-paired-loads.rfc.md#decision)
+removed another four. The vector version still lost to Rust
+NEON on the apps. Portable K did better than manually selected
+integer pairs on emptiness. Both integrated variants missed
+the threshold for replacing Rust.
+
+[observed] [The query](0046.030-inspect-certificates.rfc.md#assessment)
+can now report the requested machine body and proof input
+without altering the certificate-bearing source. Replaying the
+same seven proved functions took 0.941× the previous build
+time with the simplified imports and the extended model.
+
+[inferred] Keep explicit selection local to a function and
+continue comparing ordinary K in the same caller. The next
+useful test for these sets needs to preserve word storage
+across several operations. Study the enclosing loop and the
+multi-input register interface before concluding that the
+kernel needs more instructions.
+
 ## Remaining work
 
 [inferred] The performance ceiling is still open. The next string decision

@@ -108,7 +108,11 @@ def literal(p):
     registers = [reg(s, "x") for s in (arg.split(":")[0] for arg in p["inputs"])]
     suffix = "base" if p["read_bytes"] else "u64"
     require(p["inputs"] == [f"x{r}:{suffix}" for r in registers], "input type mismatch")
-    kind = "Slice[u8]" if p["read_bytes"] else "u64"
+    unit = p["element_bytes"]
+    require(type(unit) is int and type(p["prefix_elements"]) is int and
+            ((p["read_bytes"] and unit in (1, 8) and p["prefix_elements"] * unit == p["read_bytes"])
+             or (not p["read_bytes"] and unit == p["prefix_elements"] == 0)), "view unit mismatch")
+    kind = {0: "u64", 1: "Slice[u8]", 8: "Slice[u64]"}[unit]
     require(ref["params"] == [kind] * len(registers), "K signature mismatch")
     outputs, ids = results(p, ref)
     masks = {"x": 0, "v": 0}
@@ -117,7 +121,7 @@ def literal(p):
         masks[name[0]] |= 1 << reg(name, name[0])
     require(all(type(p[k]) is bool for k in ["reads_nzcv", "writes_nzcv"]), "missing flag effects")
     arity = 1 if ref["version"] == 1 else len(p["declaration"]["fields"])
-    fields = [str(registers), str(arity), str(outputs), size, str(masks["x"]), str(masks["v"]),
+    fields = [str(registers), str(arity), str(outputs), size, str(unit), str(masks["x"]), str(masks["v"]),
               str(p["reads_nzcv"]).lower(), str(p["writes_nzcv"]).lower(), str(p["scope"] == "leaf").lower(),
               "[" + ",".join(words(p)) + "]",
               "[" + ",".join(map(node, ref["nodes"])) + "]", "[" + ",".join(nat(i, 256) for i in ids) + "]"]

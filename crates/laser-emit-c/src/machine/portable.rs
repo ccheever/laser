@@ -310,10 +310,20 @@ pub(super) fn extract(
     let param = if bytes == 0 {
         WORD
     } else {
-        Ty::Slice {
-            elem: ScalarTy::U8,
-            writable: false,
+        let [id] = f.params.as_slice() else {
+            return Err("expected a single immutable view");
+        };
+        let ty = f.locals[id.0 as usize].ty;
+        if !matches!(
+            ty,
+            Ty::Slice {
+                elem: ScalarTy::U8 | ScalarTy::U64,
+                writable: false
+            }
+        ) {
+            return Err("expected an immutable byte or word view");
         }
+        ty
     };
     if f.ret_ty != row.map_or(WORD, |r| Ty::Record(r.id))
         || f.params
@@ -342,7 +352,7 @@ pub(super) fn extract(
                 end: PureExpr::Int(n @ 1..=64, ..),
                 invariants,
                 body: step,
-                span: _
+                span: _,
             } if invariants.is_empty() => {
                 body.counted(f, *iv, *n as u64, step)?;
                 continue;
@@ -354,9 +364,34 @@ pub(super) fn extract(
                 width: 8,
                 signed: false,
                 ..
-            } if bytes > 0
-                && f.params.as_slice() == [*slice]
+            } if matches!(
+                param,
+                Ty::Slice {
+                    elem: ScalarTy::U8,
+                    ..
+                }
+            ) && f.params.as_slice() == [*slice]
                 && *i == offset
+                && offset + 8 <= i128::from(bytes) =>
+            {
+                offset += 8;
+                (*dst, body.push(Node::new("read", &[*i as u64]))?)
+            }
+            // @ref LLP 0046.028#revision — serialize the original subscript.
+            IrStmt::SliceLoad {
+                dst,
+                slice,
+                index: PureExpr::Int(i, ..),
+                unchecked: false,
+                ..
+            } if matches!(
+                param,
+                Ty::Slice {
+                    elem: ScalarTy::U64,
+                    ..
+                }
+            ) && f.params.as_slice() == [*slice]
+                && *i == offset / 8
                 && offset + 8 <= i128::from(bytes) =>
             {
                 offset += 8;
@@ -406,8 +441,21 @@ pub(super) fn extract(
 }
 
 pub fn packet(f: &IrFunction, bytes: u8, row: Option<&laser_ir::RecordDef>) -> Result<String> {
-    let params = vec![if bytes == 0 { "u64" } else { "Slice[u8]" }; f.params.len()];
     let Computation { nodes, results } = extract(f, bytes, row)?;
+    let kind = if bytes == 0 {
+        "u64"
+    } else if matches!(
+        f.locals[f.params[0].0 as usize].ty,
+        Ty::Slice {
+            elem: ScalarTy::U64,
+            ..
+        }
+    ) {
+        "Slice[u64]"
+    } else {
+        "Slice[u8]"
+    };
+    let params = vec![kind; f.params.len()];
     let encoded = nodes.iter().map(Node::json).collect::<Vec<_>>().join(",");
     if let Some(row) = row {
         let names = row

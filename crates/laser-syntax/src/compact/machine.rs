@@ -8,6 +8,7 @@ pub struct MachineLeaf {
     code: Vec<(String, u32)>,
     writes: BTreeSet<String>,
     read_bytes: u8,
+    element_bytes: u8,
     reads_flags: bool,
     flags: Option<Producer>,
     pinned: bool,
@@ -96,8 +97,8 @@ impl State {
 
     // @ref LLP 0046.017#revision — the set determines the footprint,
     // independently of instruction order or destination registers.
-    fn load(&mut self, dst: &str, address: &[&str]) -> Result<(String, u32)> {
-        let base = self.base.ok_or("load needs a live byte view base")?;
+    fn address(&mut self, address: &[&str], chunks: u8) -> Result<(usize, u32, String)> {
+        let base = self.base.ok_or("load needs a live view base")?;
         let (chunk, suffix) = match address {
             [at] if *at == format!("[x{base}]") => (0, String::new()),
             [at, offset] if *at == format!("[x{base}") => {
@@ -111,10 +112,46 @@ impl State {
             }
             _ => return Err(format!("load must use the declared view at [x{base}]")),
         };
-        if self.chunks & (1 << chunk) != 0 {
+        if chunk + u32::from(chunks) > 4 {
+            return Err("load exceeds the 64-byte prefix".into());
+        }
+        let mask = ((1u8 << chunks) - 1) << chunk;
+        if self.chunks & mask != 0 {
             return Err("duplicate 16-byte read".into());
         }
-        self.chunks |= 1 << chunk;
+        self.chunks |= mask;
+        Ok((base, chunk, suffix))
+    }
+
+    // @ref LLP 0046.029#revision — the address uses the original base.
+    // Both results are written, even if only one contributes to the return.
+    fn pair(&mut self, a: &str, b: &str, addr: &[&str]) -> Result<(String, u32)> {
+        let vector = a.starts_with('q');
+        let class = if vector { 'q' } else { 'x' };
+        let d = reg(a, class, "")?;
+        let e = reg(b, class, "")?;
+        if d == e {
+            return Err("ldp needs two distinct destinations".into());
+        }
+        let (base, chunk, suffix) = self.address(addr, if vector { 2 } else { 1 })?;
+        let (opcode, scaled) = if vector {
+            self.vector(d, Vector::Bytes);
+            self.vector(e, Vector::Bytes);
+            (0xad400000, chunk)
+        } else {
+            self.write(d);
+            self.write(e);
+            (0xa9400000, chunk * 2)
+        };
+        let bits = opcode | scaled << 15 | (e as u32) << 10 | (base as u32) << 5 | d as u32;
+        Ok((
+            format!("ldp {class}{d}, {class}{e}, [x{base}{suffix}]"),
+            bits,
+        ))
+    }
+
+    fn load(&mut self, dst: &str, address: &[&str]) -> Result<(String, u32)> {
+        let (base, chunk, suffix) = self.address(address, 1)?;
         let d = reg(dst, 'q', "")?;
         self.vector(d, Vector::Bytes);
         let encoding = 0x3dc00000 | chunk << 10 | (base as u32) << 5 | d as u32;
@@ -242,6 +279,7 @@ impl State {
                 ))
             }
             ("ldr", [dst, address @ ..]) => self.load(dst, address),
+            ("ldp", [a, b, address @ ..]) => self.pair(a, b, address),
             // @ref LLP 0046.005#proposal — reduction leaves only lane zero
             // available, even when source and destination share a register.
             ("cnt" | "addv" | "umaxv", [dst, src]) => {
@@ -333,15 +371,28 @@ impl MachineLeaf {
     pub fn read_bytes(&self) -> u8 {
         self.read_bytes
     }
+    // @ref LLP 0046.028#revision — footprint in bytes, guard in elements.
+    pub fn element_bytes(&self) -> u8 {
+        self.element_bytes
+    }
+    pub fn prefix_elements(&self) -> u8 {
+        self.read_bytes.checked_div(self.element_bytes).unwrap_or(0)
+    }
     pub fn pinned(&self) -> bool {
         self.pinned
     }
 
-    pub(super) fn parse(body: &[&str], inputs: usize, view: bool, block: bool) -> Result<Self> {
+    pub(super) fn parse(
+        body: &[&str],
+        inputs: usize,
+        element_bytes: u8,
+        block: bool,
+    ) -> Result<Self> {
+        let view = element_bytes != 0;
         // @ref LLP 0046.015#revision — this map is the sole source for
         // initialization, view provenance, constraints and inspection.
         if !(1..=6).contains(&inputs) || (view && inputs != 1) {
-            return Err("expected 1–6 scalar inputs or one byte view".into());
+            return Err("expected 1–6 scalar inputs or one byte or word view".into());
         }
         let inline = block && body.first() == Some(&"inline");
         let body = &body[usize::from(inline)..];
@@ -420,6 +471,7 @@ impl MachineLeaf {
                 code: vec![],
                 writes: BTreeSet::new(),
                 read_bytes: 0,
+                element_bytes,
                 reads_flags: false,
                 flags: None,
                 pinned: pins.is_some(),

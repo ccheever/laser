@@ -2,7 +2,6 @@
 -- call on valid input. The theorem is about their computations only.
 -- Source elaboration, serialization, the ISA model, runtime guards and
 -- the translation of the surrounding caller remain trusted.
-import Std
 import Lean.Meta.Reduce
 import Lean.Meta.Tactic.Replace
 import Lean.Elab.Tactic.Basic
@@ -263,6 +262,7 @@ structure Program where
   arity : Nat
   outputs : List Nat
   bytes : Nat
+  elementBytes : Nat
   xWrites : Nat
   vWrites : Nat
   readsFlags : Bool
@@ -274,6 +274,8 @@ structure Program where
 
 def portable (p : Program) : Option (List Value) := do
   guard (1 ≤ p.arity && p.arity ≤ 6 && p.results.length == p.arity)
+  -- @ref LLP 0046.028#revision — retain units in every portable read.
+  guard (if p.bytes == 0 then p.elementBytes == 0 else [1,8].contains p.elementBytes)
   guard (p.body.length ≤ 256)
   let mut env : Array Value := #[]
   let mut used := 0
@@ -287,8 +289,8 @@ def portable (p : Program) : Option (List Value) := do
         guard (p.bytes == 0 && i < p.registers.length)
         pure (.input i)
       | .read i => do
-        guard (i == used && i + 8 ≤ p.bytes)
-        pure (.input (i / 8))
+        guard (i * p.elementBytes == used && used + 8 ≤ p.bytes)
+        pure (.input (used / 8))
       | .lit n => do
         guard (n < 2^64)
         pure (.num n)
@@ -394,11 +396,33 @@ def select (s : File) (cc : Nat) (yes no : Value) : Option Value := do
   | 9 => guard (!add); return .select .le a b yes no
   | _ => none
 
+-- @ref LLP 0046.029#revision — signed scaled imm7. The supported
+-- nonnegative range excludes the sign bit and any writeback form.
+def pairStep (s : File) (w d n : Nat) (vector : Bool) : Option File := do
+  let e := (w >>> 10) % 32
+  guard (s.base == some n && d != e)
+  let imm := (w >>> 15) % 128
+  if vector then
+    guard (d < 8 && e < 8 && imm ≤ 2)
+    let mask := 3 <<< imm
+    guard (s.loads &&& mask == 0)
+    let i := 2 * imm
+    let a := VectorValue.full (.word i) (.word (i+1))
+    let b := VectorValue.full (.word (i+2)) (.word (i+3))
+    return {((s.putV d a).putV e b) with loads := s.loads ||| mask}
+  guard (d < 16 && e < 16 && imm ≤ 6 && imm % 2 == 0)
+  let mask := 1 <<< (imm / 2)
+  guard (s.loads &&& mask == 0)
+  return {((s.put d (.input imm)).put e (.input (imm+1))) with loads := s.loads ||| mask}
+
 def step (s : File) (w : Nat) : Option File := do
   let d := w % 32
   let n := (w >>> 5) % 32
   let m := (w >>> 16) % 32
   guard (w < 2^32 && d < 16)
+  let pair := w &&& 0xffc00000
+  if pair == 0xad400000 || pair == 0xa9400000 then
+    return ← pairStep s w d n (pair == 0xad400000)
   if [0x3d,0x4e,0x6e,0x0e].contains (w >>> 24) then
     return ← vectorStep s w d n m
   let a ← s.x n

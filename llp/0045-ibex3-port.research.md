@@ -229,3 +229,30 @@ An explicit representation agreement would let the caller
 share storage without the experiment's private layout assumption.
 Measure single-set calls and the integrated analyzer before
 proposing a switch.
+
+## Borrowed words in the emitter
+
+[observed] [The next trial](0046.028-word-views.rfc.md#results)
+borrowed arrays of words with ordinary K subscripts and
+no knowledge of the engine's private record layout. On both
+applications conversion through `words()` cost more than the
+population kernel saved. Testing remaining length kept one K
+loop invariant and shrank the traversal. The explicit vector
+version still took 1.031–1.039× Rust NEON time. The short
+integer assembly loop lost to portable K on emptiness.
+
+[observed] The temporary Ibex3 emitter changed four real
+emptiness checks. Both passing a temporary array and passing
+four scalar words produced identical C to shipping Rust and
+the same measured Rust allocation costs. The checks ran
+2,879 times for mini-react-runtime and 2,556 times for
+sloppy-react-dashboard. Passing the slice took 1.003–1.019×
+Cargo release time end to end for module emission. In one
+dashboard run the 95% interval excluded parity on the slow
+side. The scalar experiment failed to establish parity too.
+
+[inferred] Keep the production emitter intact. Prefer the
+typed K view when storage is already a word slice. Revisit
+how much work belongs in one call before specializing single
+set tests further. Preserve the portable algorithm and compare
+it with the same guarantees in every integrated run.

@@ -83,7 +83,7 @@ def negative(p, high):
         require(out.returncode == 1 and "error:" in out.stdout, f"accepted {new}")
     for bad in [dict(p, reads_nzcv=False), dict(p, writes_nzcv=False), dict(high, register_writes=[])]:
         rejects("unsupported machine computation", proof, [bad])
-    rejects("invalid portable computation", proof, [dict(high, read_bytes=32)])
+    rejects("invalid portable computation", proof, [dict(high, read_bytes=32, prefix_elements=32)])
     bad = copy.deepcopy(high)
     bad["code"][2]["expected_word"] = "0x0e003c8a"  # reserved lane width
     rejects("unsupported machine computation", proof, [bad])
@@ -147,7 +147,7 @@ fn main() {
         subprocess.run(["rustc", "--edition=2024", "-O", "run.rs", "-L", ".", "-l", "static=step"],
                        cwd=d, check=True)
         subprocess.run([d/"run"], check=True)
-    live = (HERE.parent/"ibex3/bytecode/live.lsrk").read_text().replace("  certify no_alloc\n","")
+    live = (HERE.parent/"ibex3/bytecode/live.lsrk").read_text()
     src.write_text(live)
     full = query(src, "count")
     shuffled = live.replace("    t=(((t+%(a&1))+%(b&1))+%(c&1))+%(d&1)",
@@ -219,6 +219,38 @@ def answers (side : Program → Option (List Value)) (p : Program) (ws : List Wo
     add(f"answers machine {literal(half)} [305419896,0,0,0] = some [22136]")
     q = changed(population,2,"0x6e30a8c5")              # max after CNT
     add(f"answers machine {literal(q)} {data} = some [1]")
+    # @ref LLP 0046.029#revision — exercise the decoder before checking
+    # final masks, so an unrelated clobber error cannot reject a bad opcode.
+    for bits in (0x6d400520, 0xad000520, 0xac400520, 0xadc00520, 0xacc00520,
+                 0xad7f8520, 0xad418520, 0xad400120, 0xad402120, 0xad400528,
+                 0x29400520, 0x69400520, 0x2d400520, 0xa9000520, 0xa8400520,
+                 0xa9c00520, 0xa8c00520, 0xa97f8520, 0xa9408520, 0xa9440520,
+                 0xa9400120, 0xa9404120, 0xa9400530, 0xa9400500):
+        add(f"(step {{base := some 9}} {bits}).isNone = true")
+    for bits, mask in [(0xad400520,3), (0xad410520,12), (0xa9430520,8)]:
+        add(f"((step {{base := some 9}} {bits}).map File.loads) = some {mask}")
+    for bits in (0xa9400529, 0xa9402521):  # first or second destination is x9
+        add(f"((step {{base := some 9}} {bits}).bind (fun s => step s 0xa9410520)).isNone = true")
+        add(f"((step {{base := some 9}} {bits}).map File.base) = some none")
+    add("(step {base := some 9, loads := 2} 0xad400520).isNone = true")
+    src.write_text((HERE.parent/"ibex3/bytecode/words.lsrk").read_text())
+    pair = query(src, "count")
+    joined = query(src, "joined")
+    proof([pair, joined])
+    rejects("view unit", literal, dict(pair, element_bytes=1))
+    rejects("K signature", literal, dict(pair, element_bytes=1, prefix_elements=32))
+    for p, u in [(pair,1),(full,8),(pair,0),(joined,4)]:
+        add(f"(portable {{ ({literal(p)} : Program) with elementBytes := {u} }}).isNone = true")
+    for p, answer in [(pair,6),(joined,15)]:
+        for side in ("machine", "portable"):
+            add(f"answers {side} {literal(p)} [3,5,8,2] = some [{answer}]")
+    # A separate arithmetic claim for both remaining-length loops on u32
+    # lengths. No assumption about the way the surrounding C was generated.
+    i = len(checks)
+    checks.append(f"""theorem result{i} (n i : Nat) (width : n < 2^32) (inv : i ≤ n)
+    (active : 4 ≤ n - i) : i + 4 ≤ n ∧ i + 4 < 2^32 ∧ 8*4 ≤ 8*(n-i) := by omega
+#print axioms result{i}
+""")
     # Mutate portable subtraction only. Ordered's first result differs by two.
     ordered = query(HERE/"bits.lsrk", "ordered")
     mutated = program.replace("| .sub => a - b", "| .sub => a + b")
@@ -233,8 +265,65 @@ def answers (side : Program → Option (List Value)) (p : Program) (ws : List Wo
     print("loop projections, register aliases, rejected words and concrete witnesses", len(checks)+1)
 
 
+def overwritten_base(work):
+    # @ref LLP 0046.029#revision — neither result is the input register.
+    # Exercise both destination positions, two units, and unaligned bytes.
+    src = work/"overwrite.lsrk"
+    src.write_text("""@export_abi
+pub fn left(a:Slice[u64])->u64:
+  unsafe asm arm64 block inputs x9 output x10 "ldp x9, x10, [x9]"
+  facets no_gc
+  let lo=a[0]
+  let hi=a[1]
+  return hi
+
+@export_abi
+pub fn right(a:Slice[u8])->u64:
+  unsafe asm arm64 block inputs x11 output x12 "ldp x12, x11, [x11]"
+  facets no_gc
+  let lo=a.read_u64_le(0)
+  let hi=a.read_u64_le(8)
+  return lo
+""")
+    packets = [query(src, name) for name in ("left", "right")]
+    proof(packets)
+    for mode in ("--prove-asm", "--check-asm", "--asm"):
+        d = work/("discard"+mode)
+        subprocess.run([LASER,"build",src,"--release",mode,"--emit-abi",d,
+                        "--static-lib",d/"liboverwrite.a","--json"],check=True,stdout=subprocess.PIPE)
+        c = (d/"overwrite.c").read_text()
+        for base in (9,11):
+            require(f'"+&r"(kr{base})' in c, "base write must tie input even if discarded")
+        (d/"run.rs").write_text("""#![allow(dead_code)]
+mod overwrite;
+fn main() {
+    let a=[0x82764321abcdef12u64,0x119f123456aa9012];
+    assert_eq!(overwrite::left(&a).unwrap(),a[1]);
+    assert!(overwrite::left(&a[..1]).is_err());
+    let mut bytes=[0u8;48];
+    for offset in 0..16 {
+        let b=&mut bytes[offset..];
+        b[..8].copy_from_slice(&a[0].to_le_bytes());
+        b[8..16].copy_from_slice(&a[1].to_le_bytes());
+        for n in 0..=32 {
+            let mut out=75;
+            let view=overwrite::ffi::LaserSlice{ptr:b.as_ptr(),len:n};
+            let st=unsafe{overwrite::ffi::laser_right(view,&mut out)};
+            assert_eq!((st,out),if n<16{(1,75)}else{(0,a[0])});
+        }
+    }
+}""")
+        subprocess.run(["rustc","--edition=2024","-O","run.rs","-L",".","-l","static=overwrite"],
+                       cwd=d,check=True)
+        image = (d/"run").read_bytes()
+        observe(image,packets,None)
+        subprocess.run([d/"run"],check=True)
+    print("both discarded bases tied, linked and executed")
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="laser-proof-") as wd:
+        overwritten_base(Path(wd))
         loop_cases(Path(wd))
         leaves = suite("bits", "reverse population mix ordered shape rotate_mask last minimum add_if_fits")
         linked(Path(wd), leaves)

@@ -141,7 +141,12 @@ pub(crate) fn build(
     let functions = selections.iter().map(|f| {
         let words = f.words.iter().map(|word| format!("\"0x{word:08x}\""))
             .collect::<Vec<_>>().join(",");
-        format!(r#"{{"function":{},"words":[{words}],"output_registers":{:?},"prefix_bytes":{},"guarded_sites":{:?}}}"#,
+        let unit = if f.bytes == 0 {
+            String::new()
+        } else {
+            format!(r#","element_bytes":{},"prefix_elements":{}"#, f.element_bytes, f.bytes / f.element_bytes)
+        };
+        format!(r#"{{"function":{},"words":[{words}],"output_registers":{:?},"prefix_bytes":{},"guarded_sites":{:?}{unit}}}"#,
             jstr(&f.function), f.outputs, f.bytes, f.guarded_sites)
     }).collect::<Vec<_>>().join(",");
     let portable_json = portable

@@ -53,6 +53,7 @@ pub struct Selection {
     pub words: Vec<u32>,
     pub guarded_sites: Vec<u32>,
     pub bytes: u8,
+    pub element_bytes: u8,
     pub outputs: Vec<usize>,
 }
 
@@ -66,8 +67,26 @@ struct Block<'a> {
 }
 
 fn blocks<'a>(module: &'a BoundModule<'_>) -> Result<Vec<Block<'a>>, String> {
-    let variants = module.variants();
-    let module = module.module();
+    declarations(module.module(), module.variants())
+}
+
+// @ref LLP 0046.030#revision — inspect every declaration without
+// a verification token or an emitter. A request remains unchecked.
+pub fn inspect_selection(module: &IrModule, variants: &[AsmVariant]) -> Result<(), String> {
+    crate::assembly::standalone(module, &crate::EmitOptions::default())?;
+    for block in declarations(module, variants)? {
+        let reference = format!("__k_reference_{}", block.function.name);
+        if module.functions.iter().any(|f| f.name == reference) {
+            return Err("reference symbol collision".into());
+        }
+    }
+    Ok(())
+}
+
+fn declarations<'a>(
+    module: &'a IrModule,
+    variants: &'a [AsmVariant],
+) -> Result<Vec<Block<'a>>, String> {
     if !(1..=32).contains(&variants.len())
         || !module.imported_fns.is_empty()
         || !module.imported_roms.is_empty()
@@ -230,6 +249,7 @@ impl<'a> Proved<'a> {
             variants.push(variant.clone());
             let i = selections.len();
             let bytes = leaf.read_bytes();
+            let element_bytes = leaf.element_bytes();
             let k = portable::extract(f, bytes, row).map_err(|e| format!("{name}: {e}"))?;
             let inputs = leaf.input_registers();
             let outputs = match row {
@@ -247,7 +267,8 @@ impl<'a> Proved<'a> {
                 .body
                 .iter()
                 .filter_map(|s| match s {
-                    IrStmt::SliceReadLe { site_id, .. } => Some(*site_id),
+                    IrStmt::SliceReadLe { site_id, .. } if element_bytes == 1 => Some(*site_id),
+                    IrStmt::SliceLoad { site_id, .. } if element_bytes == 8 => Some(*site_id),
                     _ => None,
                 })
                 .collect::<Vec<_>>();
@@ -274,7 +295,7 @@ impl<'a> Proved<'a> {
             // Only typed values and closed tags enter Lean. Neither source
             // identifiers nor user-provided assembly text become proof code.
             script.push_str(&format!(
-                "\ndef packet{i} : Program := ⟨{inputs:?}, {}, {outputs:?}, {bytes}, {x}, {v}, {}, {}, {}, {words:?}, {}, {:?}⟩\n",
+                "\ndef packet{i} : Program := ⟨{inputs:?}, {}, {outputs:?}, {bytes}, {element_bytes}, {x}, {v}, {}, {}, {}, {words:?}, {}, {:?}⟩\n",
                 k.results.len(),leaf.reads_flags(),leaf.writes_flags(),!leaf.block(),k.lean(),k.results));
             script.push_str(&proof.replace("@INDEX@", &i.to_string()));
             selections.push(Selection {
@@ -282,6 +303,7 @@ impl<'a> Proved<'a> {
                 words,
                 guarded_sites,
                 bytes,
+                element_bytes,
                 outputs,
             });
         }

@@ -398,3 +398,63 @@ of a stable Rust representation.
 See [the assessment](../../../llp/0046.027-widening-reductions.rfc.md#results)
 for the measurement limits and the difference between a proved
 instruction result and a checked consumer.
+
+## Native word slices and the AOT emitter
+
+Use the same toolchain and checkout as the live-register trial.
+
+```sh
+target/release/laser query machine examples/ibex3/bytecode/words.lsrk joined --proof-input
+python3 -B examples/direct/prove.py examples/ibex3/bytecode/words.lsrk count joined
+python3 -B examples/ibex3/bytecode/words.py /path/to/ibex3 --csv /tmp/word-pairs.csv
+```
+
+Use a fresh output path. The [driver](words.py) runs against
+Ibex3 3b2d0647, with Rust 1.99.1, Clang, LLVM tools and the pinned
+Lean on Darwin Arm64. It writes only temporary emitter variants.
+Its input arrays come from `RegSet::words()`. The caller flattens
+its own arrays and borrows the resulting `&[u64]`. The additional
+byte control uses those same initialized words. No private engine
+record is reinterpreted.
+
+[The K example](words.lsrk) compares two ways to operate on a
+register set. `count` loads into vector registers and `joined`
+loads into integers. Each implementation has an ordinary K
+definition. An independent Rust [harness](words.rs) checks
+short inputs, partial tails, asymmetric data, every single bit,
+all prefix counts and all sets from both freshly compiled apps.
+The integrated trial invokes Ibex3's own `emit_c_module` on
+complete bytecode. It compares all generated C before timing.
+One temporary emitter passes four words through K's slice
+interface. Another supplies four scalar arguments. The original
+Rust method can inline normally.
+
+In [the observations](words.csv), the first time in each pair
+is the reference. Times are nanoseconds per traversal or per
+complete module. Each process supplies 12 balanced pairs.
+
+| Comparison | Reference | Candidate |
+| --- | --- | --- |
+| noise | Rust sum of word populations | same |
+| loop | K offset and limit, two vector loads | K remaining length, two vector loads |
+| load | K remaining length, two vector loads | paired K |
+| unit | paired K on bytes | paired K on words |
+| count | Rust sum of word populations | paired K |
+| scalar_loop | Rust sum of word populations | portable K loop |
+| neon | Rust NEON | paired K |
+| sets | original Rust length | paired K on previously extracted words |
+| fill | original Rust length | extract four words per set and run paired K |
+| empty | Rust OR on words | K using X pairs |
+| native | original Rust emptiness | K using X pairs on previously extracted words |
+| fill_empty | original Rust emptiness | extract four words per set and check in K |
+| placement | X pair overwrites base | separate output register |
+| plain | portable K emptiness | K using X pairs |
+| emit_noise | unmodified Rust rebuild | same |
+| emit_build | Cargo release | unmodified Rust rebuild |
+| emit_cargo | Cargo release | K via a borrowed temporary array |
+| emit_k | unmodified Rust rebuild | K via a borrowed temporary array |
+| emit_value | unmodified Rust rebuild | K via four scalar arguments |
+| emit_args | K via a borrowed temporary array | K via four scalar arguments |
+
+See [the results and limitations](../../../llp/0046.028-word-views.rfc.md#results)
+before applying these figures to another engine, machine or input.

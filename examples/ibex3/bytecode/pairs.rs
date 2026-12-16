@@ -58,7 +58,13 @@ pub(crate) fn pair(
     #[cfg(not(feature = "memory"))]
     {
         let process = action.parse::<u32>().unwrap();
-        let rounds = if case == "disasm" { 12 } else { 120 };
+        let rounds = if case.starts_with("emit_") {
+            2
+        } else if case == "disasm" {
+            12
+        } else {
+            120
+        };
         let time = |job: &mut dyn FnMut()| {
             let start = std::time::Instant::now();
             for _ in 0..rounds {

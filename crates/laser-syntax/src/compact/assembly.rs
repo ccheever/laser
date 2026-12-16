@@ -66,25 +66,50 @@ impl AsmVariant {
             return Err("expected a scalar function".into());
         };
         let block = body.first() == Some(&"block");
-        let record = block && name(ty) && !matches!(*ty,
-            "u8" | "u16" | "u32" | "u64" | "i8" | "i16" | "i32" | "i64"
-            | "f32" | "f64" | "bool" | "unit" | "usize" | "isize");
+        let record = block
+            && name(ty)
+            && !matches!(
+                *ty,
+                "u8" | "u16"
+                    | "u32"
+                    | "u64"
+                    | "i8"
+                    | "i16"
+                    | "i32"
+                    | "i64"
+                    | "f32"
+                    | "f64"
+                    | "bool"
+                    | "unit"
+                    | "usize"
+                    | "isize"
+            );
         let width = match *ty {
             "u32" => 32,
             "u64" => 64,
             _ if record => 64,
-            _ => return Err("assembly results require u32 or u64, or a named block result record".into()),
+            _ => {
+                return Err(
+                    "assembly results require u32 or u64, or a named block result record".into(),
+                );
+            }
         };
         let fixed = body.strip_prefix(&[if block { "block" } else { "fixed" }]);
-        let view = fixed.is_some() && matches!(params, [_, ":", "Slice", "[", "u8", "]"]);
+        let element_bytes = match (fixed, params) {
+            (Some(_), [_, ":", "Slice", "[", "u8", "]"]) => 1,
+            (Some(_), [_, ":", "Slice", "[", "u64", "]"]) => 8,
+            _ => 0,
+        };
         let operand_type = if record { "u64" } else { *ty };
         let mut inputs = vec![];
         for part in params.split(|t| *t == ",") {
             let arg = match part {
-                [key, ..] if view => key,
+                [key, ..] if element_bytes != 0 => key,
                 [key] => key,
                 [key, ":", t] if *t == operand_type => key,
-                _ if record => return Err("use u64 inputs or a single immutable byte view".into()),
+                _ if record => {
+                    return Err("use u64 inputs or a single immutable byte or word view".into());
+                }
                 _ => return Err("use by-value inputs of the result type".into()),
             };
             if !name(arg) || matches!(*arg, "out" | "tmp") || inputs.iter().any(|s| s == arg) {
@@ -112,7 +137,7 @@ impl AsmVariant {
             if arch != "arm64" || width != 64 {
                 return Err("fixed leaves require arm64 and a u64 result".into());
             }
-            let leaf = super::MachineLeaf::parse(ops, variant.inputs.len(), view, block)?;
+            let leaf = super::MachineLeaf::parse(ops, variant.inputs.len(), element_bytes, block)?;
             if record != (leaf.output_registers().len() > 1) {
                 return Err("named outputs require a record result and vice versa".into());
             }

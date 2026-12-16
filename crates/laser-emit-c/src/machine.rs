@@ -101,23 +101,30 @@ fn has_total_exit(body: &[IrStmt], row: Option<&RecordDef>) -> bool {
 
 // @ref LLP 0046.017#proposal — both bodies must read exactly the
 // same prefix. K can insert total scalar bindings after each load.
-fn reads(mut body: &[IrStmt], arg: LocalId, bytes: u8) -> Option<&[IrStmt]> {
-    for offset in (0..i128::from(bytes)).step_by(8) {
-        let [
-            IrStmt::SliceReadLe {
-                slice,
-                index: PureExpr::Int(i, ..),
-                width: 8,
-                signed: false,
-                ..
-            },
-            rest @ ..,
-        ] = body
-        else {
-            return None;
-        };
-        if *slice != arg || *i != offset {
-            return None;
+fn reads<'a>(mut body: &'a [IrStmt], arg: LocalId, leaf: &MachineLeaf) -> Option<&'a [IrStmt]> {
+    for word in 0..i128::from(leaf.read_bytes() / 8) {
+        let (stmt, rest) = body.split_first()?;
+        match (leaf.element_bytes(), stmt) {
+            (
+                1,
+                IrStmt::SliceReadLe {
+                    slice,
+                    index: PureExpr::Int(i, ..),
+                    width: 8,
+                    signed: false,
+                    ..
+                },
+            ) if *slice == arg && *i == word * 8 => {}
+            (
+                8,
+                IrStmt::SliceLoad {
+                    slice,
+                    index: PureExpr::Int(i, ..),
+                    unchecked: false,
+                    ..
+                },
+            ) if *slice == arg && *i == word => {}
+            _ => return None,
         }
         body = rest;
         while let [s @ IrStmt::Let { .. }, rest @ ..] = body {
@@ -176,7 +183,11 @@ pub(super) fn validate<'a>(
     };
     let ty = if view {
         Ty::Slice {
-            elem: ScalarTy::U8,
+            elem: match leaf.element_bytes() {
+                1 => ScalarTy::U8,
+                8 => ScalarTy::U64,
+                _ => return Err("unknown machine view unit".into()),
+            },
             writable: false,
         }
     } else {
@@ -196,10 +207,16 @@ pub(super) fn validate<'a>(
         return Err(format!("K line {}: fixed signature mismatch", v.line()));
     }
     let body = if view {
-        reads(&f.body, f.params[0], leaf.read_bytes()).ok_or_else(|| {
+        reads(&f.body, f.params[0], leaf).ok_or_else(|| {
+            let access = if leaf.element_bytes() == 8 {
+                "u64 subscripts"
+            } else {
+                "read_u64_le calls"
+            };
             format!(
-                "K line {}: expected unconditional read_u64_le calls at every word in the first {} bytes",
-                v.line(), leaf.read_bytes()
+                "K line {}: expected unconditional {access} at every word in the first {} bytes",
+                v.line(),
+                leaf.read_bytes()
             )
         })?
     } else {
@@ -303,7 +320,9 @@ pub(super) fn render(
 ) -> NativeBody {
     let symbol = format!("{pfx}__k_fixed_{}", f.name);
     let view = leaf.read_bytes() != 0;
-    let formals = if view {
+    let formals = if leaf.element_bytes() == 8 {
+        "const uint64_t *base".into()
+    } else if view {
         "const uint8_t *base".into()
     } else {
         (0..f.params.len())
@@ -354,8 +373,14 @@ pub(super) fn render(
     if view {
         writeln!(
             body,
+            "    _Static_assert(sizeof(*{args}.ptr) == {}, \"machine input width\");",
+            leaf.element_bytes()
+        )
+        .unwrap();
+        writeln!(
+            body,
             "    if ({args}.len < {}u) return LASER_TRAP_BOUNDS;",
-            leaf.read_bytes()
+            leaf.prefix_elements()
         )
         .unwrap();
         actual[0].push_str(".ptr");

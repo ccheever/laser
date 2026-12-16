@@ -1,0 +1,73 @@
+// @ref LLP 0046.028#revision — four native words per register set.
+fn count(data: Slice[u64]) -> u64:
+  unsafe asm arm64 block inline inputs x9 output x10 "ldp q0, q1, [x9]" "cnt v0.16b, v0.16b" "cnt v1.16b, v1.16b" "add v0.16b, v0.16b, v1.16b" "uaddlv h0, v0.16b" "umov w10, v0.h[0]"
+  facets no_gc, fuel
+  certify no_alloc
+  var a=data[0]
+  var b=data[1]
+  var c=data[2]
+  var d=data[3]
+  var t:u64=0
+  for i in 0..<64:
+    t=(((t+%(a&1))+%(b&1))+%(c&1))+%(d&1)
+    a=a>>1
+    b=b>>1
+    c=c>>1
+    d=d>>1
+  return t
+
+@export_abi
+pub fn length(data: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  return count(data:)
+
+@export_abi
+pub fn total(data: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  var sum:u64=0
+  var i:u32=0
+  while data.len-i>=4:
+    invariant i<=data.len
+    sum=sum+%count(data:data.tail(i))
+    i=i+%4
+  return sum
+
+// @ref LLP 0046.029#revision — the last pair can replace the base.
+fn joined(data: Slice[u64]) -> u64:
+  unsafe asm arm64 block inline inputs x9 output x9 "ldp x10, x11, [x9, #16]" "ldp x9, x12, [x9]" "orr x10, x10, x11" "orr x9, x9, x12" "orr x9, x9, x10"
+  facets no_gc, fuel
+  certify no_alloc
+  let a=data[0]
+  let b=data[1]
+  let c=data[2]
+  let d=data[3]
+  return (a|b)|(c|d)
+
+@export_abi
+pub fn empty(data: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if joined(data:)==0: return 1
+  return 0
+
+@export_abi
+pub fn empties(data: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  var sum:u64=0
+  var i:u32=0
+  while data.len-i>=4:
+    invariant i<=data.len
+    sum=sum+%empty(data:data.tail(i))
+    i=i+%4
+  return sum
+
+// Control for a Rust caller whose set is already a by-value argument.
+@export_abi
+pub fn by_value(a,b,c,d:u64) -> u64:
+  facets no_gc, fuel
+  certify no_alloc
+  if ((a|b)|(c|d))==0: return 1
+  return 0

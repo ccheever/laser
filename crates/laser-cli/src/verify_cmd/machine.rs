@@ -2,11 +2,11 @@
 //! selection. A source query has no executable to inspect.
 
 use laser_emit_c::{EmitOptions, emit_assembly};
-use laser_syntax::compact::lower_with_asm;
+use laser_syntax::compact::lower_selection;
 
 fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, String> {
     let input = std::fs::read_to_string(file).map_err(|e| e.to_string())?;
-    let (beam, variants) = lower_with_asm(&input)?;
+    let (beam, variants) = lower_selection(&input)?;
     let module = laser_ir::elaborate_k("inspect", &beam, &[], None).0;
     if module.has_errors() {
         return Err(module
@@ -21,9 +21,25 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
         .find(|v| v.function() == name && v.fixed().is_some())
         .ok_or("no fixed machine implementation for that function")?;
     let leaf = variant.fixed().unwrap();
-    // Check both modes, including their different generated symbol sets.
-    for check in [true, false] {
-        emit_assembly(&module, &variants, "arm64", check, EmitOptions::default())?;
+    // @ref LLP 0046.030#revision — retain requests and the original
+    // source identity. Source inspection cannot discharge a certificate.
+    let certificates = module
+        .functions
+        .iter()
+        .any(|f| f.certify != laser_ir::CertifySet::default());
+    let mut requested = Vec::new();
+    if certificates {
+        laser_emit_c::inspect_selection(&module, &variants)?;
+        for f in &module.functions {
+            if f.certify.no_alloc {
+                requested.push(f.name.as_str());
+            }
+        }
+    } else {
+        // Check both ordinary modes including their generated symbol sets.
+        for check in [true, false] {
+            emit_assembly(&module, &variants, "arm64", check, EmitOptions::default())?;
+        }
     }
     let read = leaf.read_bytes();
     let f = module
@@ -43,6 +59,8 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
     } else {
         String::new()
     };
+    let unit = leaf.element_bytes();
+    let elements = leaf.prefix_elements();
     let kind = if read > 0 { "base" } else { "u64" };
     let inputs = leaf
         .input_registers()
@@ -99,14 +117,26 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
     let reads_flags = leaf.reads_flags();
     let writes_flags = leaf.writes_flags();
     let digest = laser_sunfish::blake3_hex(input.as_bytes());
+    let certs = if requested.is_empty() {
+        String::new()
+    } else if json {
+        format!(r#","unchecked_no_alloc":{requested:?}"#)
+    } else {
+        format!("\nUnchecked no_alloc requests {requested:?}")
+    };
+    let unit_text = if read == 0 {
+        String::new()
+    } else {
+        format!(" ({elements} elements of {unit} bytes)")
+    };
     if json {
         Ok(format!(
-            r#"{{"function":"{name}","source_blake3":"{digest}","target":"arm64","evidence":"source","selection":"explicit_only","equivalence":"unverified","linked":false,"bridge_bytes":null,"scope":"{scope}","expected_code_bytes":{bytes},"inputs":{inputs:?},{output},"inline_requested":{inline},"register_writes":{writes:?},"reads_nzcv":{reads_flags},"writes_nzcv":{writes_flags},"read_bytes":{read},"write_bytes":0,"stack_bytes":0,"pinned":{pinned},"code":[{}]{packet}}}"#,
+            r#"{{"function":"{name}","source_blake3":"{digest}","target":"arm64","evidence":"source","selection":"explicit_only","equivalence":"unverified","linked":false,"bridge_bytes":null,"scope":"{scope}","expected_code_bytes":{bytes},"inputs":{inputs:?},{output},"inline_requested":{inline},"register_writes":{writes:?},"reads_nzcv":{reads_flags},"writes_nzcv":{writes_flags},"read_bytes":{read},"element_bytes":{unit},"prefix_elements":{elements},"write_bytes":0,"stack_bytes":0,"pinned":{pinned}{certs},"code":[{}]{packet}}}"#,
             code.join(",")
         ))
     } else {
         Ok(format!(
-            "{name} arm64 {scope}, source only, unverified, bridge excluded\n{inputs:?} -> {output}, inline requested {inline}, writes {writes:?}, NZCV read {reads_flags} written {writes_flags}, reads {read} bytes, expected {bytes} code bytes, pinned {pinned}\n{}",
+            "{name} arm64 {scope}, source only, unverified, bridge excluded\n{inputs:?} -> {output}, inline requested {inline}, writes {writes:?}, NZCV read {reads_flags} written {writes_flags}, reads {read} bytes{unit_text}, expected {bytes} code bytes, pinned {pinned}{certs}\n{}",
             code.join("\n")
         ))
     }

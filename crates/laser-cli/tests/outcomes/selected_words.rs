@@ -295,3 +295,102 @@ fn wrong_trip_counts_and_byte_overflow_cannot_publish() {
     assert!(report.contains("0x6e303800"));
     assert!(report.contains("0x0e023c0a"));
 }
+
+#[test]
+fn integer_pairs_observe_word_order_and_view_guards() {
+    let t = Trial::new("proof-word-pairs");
+    let mut src = String::from(
+        r#"pub fn first(data:Slice[u64])->u64:
+  unsafe asm arm64 fixed "ldp x0, x1, [x0]" "ret" words 0xa9400400 0xd65f03c0
+  facets no_gc
+  let a=data[0]
+  let b=data[1]
+  return a
+
+record Ends:
+  lo:u64
+  hi:u64
+
+@export_abi
+pub fn ends(data:Slice[u64])->Ends:
+  unsafe asm arm64 block inputs x12 outputs hi x12 lo x15 "ldp x15, x12, [x12]"
+  facets no_gc
+  let a=data[0]
+  let b=data[1]
+  return Ends(lo:a,hi:b)
+"#,
+    );
+    let mut host = String::from(
+        r#"#include "entry.h"
+int main(void) {
+    _Alignas(16) uint64_t storage[10] = {0};
+    uint64_t *w = storage + 1;
+    for(unsigned i=0;i<9;i++) w[i] = 0x100000000000000ULL * (11 + i*i) + (i+1)*(i+1);
+    for(unsigned j=0;j<=8;j++) {
+    if(j) w[j-1]^=0x950000000018f7eaULL;
+    uint64_t first=0;
+    if(laser_first((LaserSliceU64){w,2}, &first) || first!=w[0]) return 3;
+    Ends ends = {17, 19};
+    if(laser_ends((LaserSliceU64){w,1}, &ends)!=1 || ends.lo!=17 || ends.hi!=19) return 1;
+    if(laser_ends((LaserSliceU64){w,2}, &ends) || ends.lo!=w[0] || ends.hi!=w[1]) return 2;
+"#,
+    );
+    for (n, code, expr) in [
+        (2, r#""ldp x0, x3, [x0]" "sub x0, x0, x3""#, "a0-%a1"),
+        (4, r#""ldp q7, q0, [x0]" "umov w0, v0.b[15]""#, "a3>>56"),
+        (
+            6,
+            r#""ldp q6, q3, [x0, #16]" "ldp x4, x0, [x0]" "umov w5, v6.b[0]" "sub x0, x0, x5""#,
+            "a1-%(a2&255)",
+        ),
+        (
+            8,
+            r#""ldp x4, x7, [x0, #48]" "ldr q2, [x0]" "ldp q0, q1, [x0, #16]" "sub x0, x7, x4""#,
+            "a7-%a6",
+        ),
+    ] {
+        src.push_str(&format!("\npub fn read{n}(data:Slice[u64])->u64:\n  unsafe asm arm64 fixed {code} \"ret\"\n  facets no_gc\n"));
+        for j in 0..n {
+            src.push_str(&format!("  let a{j}=data[{j}]\n"));
+        }
+        src.push_str(&format!("  return {expr}\n"));
+        let want = ["w[0]-w[1]", "w[3]>>56", "w[1]-(w[2]&255)", "w[7]-w[6]"][n / 2 - 1];
+        host.push_str(&format!(
+            r#"
+    for(unsigned len=0;len<={n}+1;len++) {{
+        uint64_t v=42;
+        uint32_t st=laser_read{n}((LaserSliceU64){{w,len}}, &v);
+        if(len<{n} ? st!=1 || v!=42 : st || v!=({want})) return {n}+10;
+    }}
+"#
+        ));
+    }
+    host.push_str("if(j) w[j-1]^=0x950000000018f7eaULL; } return 0; }\n");
+    let log = reject(&t, &src.replace("x15, x12, [x12]", "x12, x15, [x12]"), &[]);
+    assert!(
+        log.contains("Lean did not prove the selected computation")
+            && log.contains("error:")
+            && !log.contains("timeout"),
+        "{log}"
+    );
+    let words = include_str!("../../../../examples/ibex3/bytecode/words.lsrk");
+    let wrong = words.replace("orr x9, x9, x10", "eor x9, x9, x10");
+    let log = reject(&t, &wrong, &[]);
+    assert!(
+        log.contains("Lean did not prove the selected computation")
+            && log.contains("error:")
+            && !log.contains("timeout"),
+        "{log}"
+    );
+    t.write("entry.lsrk", &src);
+    let report = t.run(LASER, &args("out", "out/lib.a"), true);
+    assert!(report.contains(r#""element_bytes":8,"prefix_elements":6"#));
+    assert!(report.contains(r#""displaced_prefix_sites":24"#));
+    t.write("word.c", &host);
+    t.run(
+        "clang",
+        &["-Iout", "word.c", "out/lib.a", "-o", "host"],
+        true,
+    );
+    t.run("./host", &[], true);
+}

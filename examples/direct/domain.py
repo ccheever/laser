@@ -95,7 +95,65 @@ def run(work, scope, mode):
     subprocess.run([work / "oracle", mode], cwd=work, check=True)
 
 
+def pair_cases():
+    # @ref LLP 0046.029#revision — include both orders of final base reuse.
+    for base in range(16):
+        def address(i):
+            return f"[x{base}, #{16*i}]" if i else f"[x{base}]"
+
+        for kind, limit, chunks in (("x", 16, 1), ("q", 8, 2)):
+            for k in range(5 - chunks):
+                prefix = [f"ldr q0, {address(i)}" for i in range(k)]
+                n = 2 * (k + chunks)
+                reads = "".join(f"  let w{i}=data[{i}]\n" for i in range(n))
+                for d in range(limit):
+                    for e in range(limit):
+                        if d == e:
+                            continue
+                        ops = prefix + [f"ldp {kind}{d}, {kind}{e}, {address(k)}"]
+                        result, expr = d, f"w{2*k}"
+                        if kind == "q":
+                            ops.append(f"umov w{base}, v{e}.b[15]")
+                            result, expr = base, f"w{n-1}>>56"
+                        yield base, result, ops, reads, expr
+
+
+def load_pairs(work):
+    cases = list(pair_cases())
+    lines = list(dict.fromkeys(op for _, _, ops, _, _ in cases for op in ops))
+    enc = dict(zip(lines, assemble(lines)))
+    laser = HERE.parents[1] / "target/release/laser"
+
+    def check(source):
+        (work / "loads.lsrk").write_text(source)
+        return subprocess.run([laser, "check", "loads.lsrk"], cwd=work,
+                              capture_output=True, text=True)
+
+    for start in range(0, len(cases), 256):
+        batch = []
+        for index, (base, result, ops, reads, expr) in enumerate(cases[start:start+256]):
+            spelling = " ".join(f'"{op}"' for op in ops)
+            pins = " ".join(enc[op] for op in ops)
+            batch.append(f"pub fn pair{index}(data: Slice[u64]) -> u64:\n"
+                         f"  unsafe asm arm64 block inputs x{base} output x{result} "
+                         f"{spelling} words {pins}\n  facets no_gc\n{reads}  return {expr}\n\n")
+        outcome = check("".join(batch))
+        if outcome.returncode:
+            raise RuntimeError((start, (outcome.stdout + outcome.stderr)[:1000]))
+        if start == 0:
+            pin = enc["ldp x0, x1, [x0]"]
+            wrong = check(batch[0].replace(pin, f"0x{int(pin, 16) ^ (1 << 10):08x}"))
+            expected = f"instruction 1 requires word {pin}"
+            if not wrong.returncode or expected not in wrong.stdout + wrong.stderr:
+                raise ValueError("changing the second destination must fail the pin check")
+    if len(cases) != 18048:
+        raise ValueError("incomplete pair domain")
+    print("checked", len(cases), "paired-load encodings against llvm-mc", flush=True)
+
+
 if __name__ == "__main__":
+    with tempfile.TemporaryDirectory(prefix="laser-loads-") as wd:
+        load_pairs(Path(wd))
     for variant in ("fixed", "block"):
         for flag in ("--check-asm", "--asm"):
             with tempfile.TemporaryDirectory(prefix="laser-fields-") as wd:

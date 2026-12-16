@@ -44,7 +44,10 @@ For complete coverage of supported immediates and condition pairs,
 checks both forms in both native modes and compares every linked
 sequence before running the Rust checks. One intentionally incorrect
 case tests whether differential mode reports a mismatch before
-writing the output. All of this is separate from an ordinary K build.
+writing the output. The same driver checks all 18,048 supported `ldp`
+operand combinations against word pins assembled by LLVM. This last
+check covers encoding only. All of this is separate from an ordinary
+K build.
 
 ## Storage
 
@@ -83,12 +86,21 @@ Use at most 64 instructions. `query machine` shows the expected words.
   `hs` and `lo` on the carry. Only `subs` also permits `hi` and `ls`.
   Use two initialized source registers. Flags must come from the
   current body. `query machine` reports flag reads and writes.
-- One immutable byte slice can supply a prefix of 16, 32, 48 or 64
-  bytes. Load each 16-byte piece once in any order. With the default
-  base, use `ldr q0, [x0]` at zero and, for example, `ldr q1, [x0, #16]`
-  at the next offset. The portable body must first read each little-endian
-  u64 in order starting at zero. On short input the bridge returns the
-  bounds status without publishing a result.
+- Borrow one immutable `Slice[u8]` or `Slice[u64]`. Read a prefix of
+  16, 32, 48 or 64 bytes. Begin the portable body with ordered reads
+  starting at zero. For bytes use `data.read_u64_le(0)`, then
+  `data.read_u64_le(8)`. For words use `data[0]`, then `data[1]`.
+  The guard counts elements. A short input returns the bounds status
+  with the output untouched. The word ABI requires a live initialized
+  array aligned to eight bytes. All machine forms require little-endian
+  Arm64 on a supported target.
+- Load each 16-byte piece once in any order. `ldr q0, [x0]` and
+  `ldp x2, x3, [x0]` each read one piece. `ldp q7, q1, [x0, #16]`
+  reads the two adjacent pieces at byte offsets 16 and 32.
+  Offsets are multiples of 16 even on word input. Pairs require
+  two distinct registers of the same class. There is no writeback.
+  Either integer destination may replace the base on the last load.
+  See [words.lsrk](../ibex3/bytecode/words.lsrk).
 - Use v0 through v7 for `cnt`, `orr` and wrapping `add` on sixteen bytes.
   `addv` and `umaxv` leave one byte. `uaddlv h0, v0.16b` adds unsigned
   bytes into a halfword. `umov w10, v0.h[0]` extracts that halfword
@@ -140,6 +152,7 @@ Rust, Clang and LLVM objdump.
 
 ```sh
 target/release/laser query machine examples/direct/bits.lsrk shape --proof-input
+target/release/laser query machine examples/ibex3/bytecode/words.lsrk count --proof-input
 python3 -B examples/direct/prove.py examples/direct/windows.lsrk high16 high64
 python3 -B examples/direct/prove.py examples/direct/placement.lsrk difference --emit-lean
 python3 -B examples/direct/proof_cases.py
@@ -147,7 +160,9 @@ python3 -B examples/direct/proof_cases.py
 
 `--proof-input` adds a typed expression and signature to source JSON.
 Use it for u64 bindings, constant shifts and a final unsigned
-selection. A byte view needs ordered little-endian u64 reads.
+selection. A `read` node carries the index in the declared units.
+`read_bytes` measures the physical prefix. `element_bytes` and
+`prefix_elements` give its unit and length.
 One loop over `0..<N` can carry up to six outer words for 1 to
 64 iterations. Keep the index unused and the body to total u64
 bindings. A `loop` node stores the initial tuple, a single step and
@@ -160,10 +175,12 @@ The [proof experiment](../../llp/0046.026-loop-specifications.rfc.md)
 covers `rev`, `cnt`, `addv` and the widening reduction, including
 the loops in [bits](bits.lsrk). It can use induction when a step
 implements one of the supported recurrences. Other recurrences may
-fail to prove. `rbit` and `clz` remain outside the model. The source
-query checks eligibility for ordinary `--asm` and `--check-asm` and
-rejects modules with certification requests. Use the checked build
-for modules containing `certify no_alloc`.
+fail to prove. `rbit` and `clz` remain outside the model. For
+uncertified modules the source query checks both native modes.
+A standalone selection containing `certify no_alloc` can be
+inspected as written. `unchecked_no_alloc` names every requesting
+function. The query validates the declarations only. Use
+`--prove-asm` or `--portable-blocks` to check the requests.
 
 `prove.py` asks Lean to prove that both computations succeed and
 agree on every valid input under the [model](../../lean/LaserCheck/LaserCheck/MachineResult.lean).
