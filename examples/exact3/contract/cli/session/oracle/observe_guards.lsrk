@@ -1,0 +1,5 @@
+pub fn test_cli_empty_extent() -> bool:
+	var paths: FixedArray[u32,1]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	// The empty suffix at the largest extent has no successor.
+	return cli_watch_small(edit paths: paths.as_mut_slice(), start: 4294967295, end: 4294967295, blob: b"", offsets: empty.as_slice().take(0))

@@ -34,8 +34,7 @@ mod k {include!(env!("SECRETS_RS"));}''')
     s=replace(s,'Arc<Mutex<BTreeSet<String>>>','Arc<Records>',2)
     s=replace(s,'flights.remove(&self.name);','flights.write(&self.name,None,false).expect("release");')
     s=region(s,'        if !flights.insert','        let flights = self.flights.clone()', '        flights.write(name,Some(""),true)?;\n')
-    return s[:s.index('    let cleaned = strip_xml_comments')] + '''    let mut tmp=vec![0;xml.len()];
-    match k::sec_backup(xml.as_bytes(),&mut tmp).map_err(store_error)? {
+    return s[:s.index('    let cleaned = strip_xml_comments')] + '''    match k::sec_backup(xml.as_bytes()).map_err(store_error)? {
         0=>Ok(()),
         2=>Err(SecretError::Unavailable(reason(2))),
         _=>Err(SecretError::Unavailable(reason(3))),
@@ -60,7 +59,7 @@ def prepare(rust,work):
             assert src.read_bytes()==(root/src.relative_to(rust)).read_bytes()
     (dest/"build.rs").write_text('''fn main(){
         println!("cargo:rustc-link-search=native={}",std::env::var("TMPDIR").unwrap());
-        for name in ["sec","records"]{
+        for name in ["sec","records","trail","held"]{
             println!("cargo:rustc-link-lib=static={name}");
             println!("cargo:rerun-if-changed={}/lib{name}.a",std::env::var("TMPDIR").unwrap());
         }
@@ -83,6 +82,15 @@ def desktop(s):
     return s[:start]+s[s.index('    pub fn fallback_journal',start):]
 
 def file(s):
+    s=region(s,'#[cfg(unix)]\n#[derive(Default, PartialEq, Eq)]\nstruct SymlinkTraversal', '    let mut remaining = path.to_owned();', (here/'trail.rs').read_text()+"""
+#[cfg(unix)]
+fn symlink_traversal(path:&Path,canonical:&Path,trace:&mut SymlinkTraversal,replay:bool)->io::Result<()> {
+    use std::path::Component;
+""")
+    s=region(s,'                        trace\n                            .detours', '                        resolved.pop();','                        trace.note(&resolved,None,path_identity(&resolved)?,replay)?;\n')
+    s=replace(s,'if trace.links.len() == 40 {','if trace.0.link_room(0,replay).map_err(trace_error)?==0 {')
+    s=replace(s,'trace.links.push((next, target, unix_identity(&metadata)));','trace.note(&next,Some(&target),unix_identity(&metadata),replay)?;')
+    s=replace(s,'    Ok(trace)\n}', '    Ok(())\n}')
     s=region(s,'    match fs::symlink_metadata(path) {','\n}\n\nfn create_private_dir', '''    let kind=match fs::symlink_metadata(path) {
         Err(e) if e.kind()==io::ErrorKind::NotFound => 0,
         Err(e)=>return Err(e),
@@ -122,6 +130,9 @@ def file(s):
     return region(s,'    if let Some(value) = value {','\n}\n\nfn open_staging_file',(here/'stage.rs').read_text())
 
 def oauth(s):
+    s=replace(s,'use std::cell::Cell;', (here/'held.rs').read_text())
+    s=replace(s,'discard_pending: Cell<bool>,','held: Held,')
+    s=replace(s,'    #[cfg(unix)]\n    binding: Vec<u8>,','')
     s=region(s,'    fn check_attachment(&self)', '    fn write_with_discard(', (here/'recheck.rs').read_text()+'\n')
 
     s=region(s,'        check_name(name)?;\n        let root = &self.backend.dir;', '\n    }\n}',(here/'flight.rs').read_text())
@@ -136,23 +147,39 @@ def oauth(s):
 
 ''')
     s=region(s,'    #[cfg(windows)]\n    pub fn oauth_store','\n}\n\nimpl OAuthFileStore','')
-    s=replace(s,'if self.discard_pending.get() {','if crate::k::sec_pending(0,self.discard_pending.get(),false).unwrap()==1 {')
-    s=replace(s,'self.discard_pending.set(false);','self.discard_pending.set(crate::k::sec_pending(1,true,true).unwrap()==3);')
+    s=replace(s,'if self.discard_pending.get() {','if self.held.pending(0,false)?==1 {')
+    s=replace(s,'self.discard_pending.set(false);','self.held.pending(1,true)?;')
     s=replace(s,'|stage| discard(stage).inspect_err(|_| self.discard_pending.set(true)),','''|stage|{
                 let result=discard(stage);
-                self.discard_pending.set(crate::k::sec_pending(2,self.discard_pending.get(),result.is_ok()).unwrap()==3);
+                self.held.pending(2,result.is_ok())?;
                 result
             },''')
     s=region(s,"        let mut pin = lock_store", "\n    }\n}",(here/"lease.rs").read_text())
     s=region(s,'    directory.remove(LEASE_STAGE)?;', '\n}\n\nimpl TypedBackend',(here/'attachment.rs').read_text())
-    s=region(s,'    let Some((binding_prefix', '        // Only delete', '''    let [prefix,suffix]=FLIGHT_FILE;
-    let Ok(entries)=parent.list_prefixed_entries(prefix,suffix) else{return};
-    for entry in entries {
-        if !crate::k::sec_prune(current_name.as_bytes(),entry.as_bytes()).unwrap_or(false) {continue}
+    s=region(s,'    let Some((binding_prefix', '        // Only delete', '''    let Ok(mut entries)=parent.candidates(current_name) else {return};
+    let mut index=0;
+    let mut bytes=Vec::new();
+    while let Ok(true)=entries.path(index,&mut bytes) {
+        index+=1;
+        let Ok(entry)=std::str::from_utf8(&bytes) else {continue};
 ''')
     return region(s,'                self.confirm_attachment(&mut sync_ancestry)?;', '\n            },\n        )?;', (here/'permit.rs').read_text())
 
 def directory(s):
+    s=region(s,'        pub(in crate::file) fn list_prefixed_entries(', '        /// Remove `name` only', (here/'candidates.rs').read_text()+'\n')
+    s=region(s,'            self.created\n                .map(|birth|','\n        }', """            self.created.map(|birth| {
+                let mut dst=[0;32];
+                let n=crate::k::sec_stamp(birth.as_secs(),birth.subsec_nanos(),&mut dst).unwrap();
+                std::str::from_utf8(&dst[..n as usize]).unwrap().to_owned()
+            })""")
+    s=region(s,'            self.record_acl_exposure(&file, &exposure)?;','\n        }\n\n        pub(in crate::file) fn file(', (here/'inspect.rs').read_text())
+    s=replace(s,'observed.strip_prefix(binding) == Some(b"/")','crate::k::sec_marker(&observed,binding,true).unwrap()')
+    s=replace(s,'if observed != binding {','if !crate::k::sec_marker(&observed,binding,false).unwrap() {')
+    s=region(s,'                if child != b"."','\n                {','                if crate::k::sec_populated(child,name.as_bytes(),stage.as_bytes()).unwrap()')
+    s=replace(s,'if !matches!(entry?.file_name().to_bytes(), b"." | b"..") {','if crate::k::sec_populated(entry?.file_name().to_bytes(),b"",b"").unwrap() {')
+    s=replace(s,'let aside = format!("{name}.{suffix}");', """let mut bytes=[0;64];
+                let len=crate::k::sec_aside(name.as_bytes(),suffix as u64,&mut bytes).unwrap();
+                let aside=std::str::from_utf8(&bytes[..len as usize]).unwrap().to_owned();""")
     s=region(s,'            parent.record_acl_exposure(&self.0, &exposure)?;', '\n        }\n\n        fn has_exposure',(here/'scope.rs').read_text())
     s=region(s,'            if metadata.mode() & 0o7777 != 0o700\n                &&', '                fs::fchmod(&file, PRIVATE)', '            if !crate::k::sec_private(metadata.mode(),deleting.is_some()).unwrap(){\n')
     s=region(s,'        if expected.is_some_and(|identity| unix_identity(&metadata) != identity)', '\n    }\n\n    fn with_permissions', '''        let same=expected.is_none_or(|id|unix_identity(&metadata)==id);

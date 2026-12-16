@@ -490,3 +490,63 @@ outcome that must report no result range. A fifth consumer test now
 refuses all 4. The rows are appended to `mutation-results.tsv`, which
 now holds 312 rows [observed].
 
+
+## Round 4 audit on compiler 3214567e
+
+The round 4 audit judged the rows as holding and listed evidence gaps:
+round 3's R1 to R6, and five mutations of the published shared API that
+the check accepted (R7 to R10). Closing them changed more than tests
+[observed]:
+
+- Recording Rust's answers for generated programs (group `shared`)
+  showed that the published `CeTrapInfo` exposed raw state words where
+  Rust's variant has no field. `ce_eval_trap` now writes 0 there.
+- Replaying the same programs through the facade showed that it called
+  `Scope::routes()` at the start of every run and every derive body.
+  Rust calls it only inside a routing call. A host request (169) now
+  carries the table to K at each routing call. That was a K change in
+  `lib.lsrk`, `calls.lsrk`, `routes.lsrk` and `types.lsrk`. The first
+  version looped forever on a redirect verb, because the resolved flag
+  of request 167 did not survive the new round trip. The facade's own
+  test `scope_calls_and_redirects` hung, and state word 12 now carries
+  the flag.
+- The facade emulated Rust's overflow panics with
+  `cfg(debug_assertions)`. Rust follows `overflow-checks`, and the
+  default profiles hide the difference. The facade now measures the
+  setting at run time (a caught `u8::MAX + 1` on a black-boxed value).
+  `cfg(overflow_checks)` is still unstable on rustc 1.100.1 [observed].
+
+Costs this adds, not yet measured (the optimization pass):
+
+- Each routing call now asks the scope and re-encodes the route table
+  (`table_bytes`), where the facade used to encode it once per run.
+  Rust reads a pointer. The encoding could be cached by the address of
+  the scope's `Routes` without changing when `routes()` is called.
+- K copies the reply table into the `text` loan for the call and reuses
+  its heap bytes.
+
+Authoring friction [observed]:
+
+- `out` is a keyword.
+- An untyped parameter needs a following typed one in its group.
+- A `Slice.take` past the end traps, which made one mutation observable
+  only as a trap.
+- The Lean cutpoint check failed on `ce_row` once it grew; moving each
+  new operation into its own function fixed it.
+
+Mutation sweep: 84 edits on six edited files. Of 14 first-run
+survivors, 10 were refused by new K tests or the shared replay's op
+comparison. The other 4 were equivalent (a `return false` after a failed
+write, where the writer's error is sticky). The `lib.lsrk` and
+`calls.lsrk` rerun after the request-169 fix left 6 more survivors; 4
+are refused by new tests and 2 are the same sticky-writer equivalent.
+
+Per-entry skips (R9 per adapter entry) found code no check reached
+[observed]: skipping K inside `calls::supports`, `calls::handler` or
+`bridge::supported_opcode`, or skipping the bindings for nested derive
+frames (`ce_enter`, `ce_leave`, `ce_scope_cut`) or the overflow
+predictions (`ce_marker_overflow`, `ce_argument_overflow`), changed no
+vector and failed no test. No test evaluated a derive at read time to
+completion through the facade. Three facade audit tests now refuse all
+of them but `bridge::supported_opcode`, which is equal to its skip on
+its whole domain (every opcode has a handler in the reference).

@@ -1,0 +1,37 @@
+fn cs_norm_check_view(edit a: Slice[u64]) -> bool:
+  a[0]=2
+  let name=cs_norm_text(edit a:, s: b"frag")
+  let body=cs_norm_ls1(edit a:, f0: cs_norm_row1(edit a:, k: 54, t: 8, f0: 0))
+  let some=cs_norm_row2(edit a:, k: 185, t: 0, f0: name, f1: body)
+  let arm=cs_norm_row3(edit a:, k: 54, t: 5, f0: 0, f1: 0, f2: some)
+  let copy=cs_norm_copy_node(edit a:, node: arm)
+  let fresh=cs_norm_get(a:, x: copy, i: 2)
+  if fresh==some or not cs_norm_eq(a:, x: some, y: fresh): return false
+  let attrs=cs_norm_ls0(edit a:)
+  let node=cs_norm_row4(edit a:, k: 54, t: 0, f0: name, f1: 0, f2: attrs, f3: cs_norm_ls0(edit a:))
+  if cs_norm_get(a:, x: cs_norm_copy_node(edit a:, node:), i: 2)!=attrs: return false
+  // No children to substitute. Expand the existing fragment body directly.
+  let stack=cs_norm_ls0(edit a:)
+  let dst=cs_norm_ls0(edit a:)
+  let frag=cs_norm_row3(edit a:, k: 0, t: 0, f0: name, f1: 0, f2: body)
+  let job=cs_norm_row4(edit a:, k: 0, t: 3, f0: node, f1: dst, f2: frag, f3: 0)
+  cs_norm_fragment(edit a:, job:, stack:, active: cs_norm_ls0(edit a:))
+  if cs_norm_len(a:, x: stack)!=2 or cs_norm_get(a:, x: cs_norm_last(a:, x: stack), i: 0)!=body: return false
+  // A style reference is resolved on elements only.
+  let value=cs_norm_row2(edit a:, k: 58, t: 7, f0: name, f1: 0)
+  let label=cs_norm_text(edit a:, s: CS_STYLE_LIST_ATTR)
+  cs_norm_push(edit a:, x: attrs, value: cs_norm_ls2(edit a:, f0: label, f1: value))
+  let use_node=cs_norm_row3(edit a:, k: 54, t: 1, f0: name, f1: attrs, f2: body)
+  let inner=cs_norm_row4(edit a:, k: 54, t: 9, f0: label, f1: value, f2: cs_norm_ls0(edit a:), f3: 0)
+  cs_norm_push(edit a:, x: body, value: inner)
+  let binding=cs_norm_row3(edit a:, k: 54, t: 9, f0: name, f1: value, f2: body)
+  if not cs_norm_accept(edit a:, node: use_node, styles_map: 0, stack:, dst:): return false
+  if not cs_norm_accept(edit a:, node: binding, styles_map: 0, stack:, dst:): return false
+  if cs_norm_failed(a:): return false
+  if cs_norm_accept(edit a:, node:, styles_map: 0, stack:, dst:): return false
+  return a[0]!=0 and a[1]!=0
+
+@export_abi
+pub fn test_cs_norm_view() -> bool:
+  var work: FixedArray[u64, 2048]=fixed_new()
+  return cs_norm_check_view(edit a: work.as_mut_slice())

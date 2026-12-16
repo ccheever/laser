@@ -1,0 +1,41 @@
+{
+  "fingerprint": {
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+    "inputs": {
+      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "dispatch.lsrk": "fdffec3f01e96f2e3d796662234542c73e6fac218b6b0b031b6d9ccc29a51c0e",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "process.lsrk": "07bfe96c4abbfbfe758e23359c504fd6b2087ba7903f3f5e307024e6e09a8c5d",
+      "process_output.lsrk": "debc789b27bc86f84ea1e235bdec05f5affff9ad3f9245b2023d8e2f4be1b8af",
+      "schedule.lsrk": "78fd0b1abaf5ca3a07d5b44cb5813da2af1369bcb87a2c554d292077d5ec2bd7",
+      "storage.lsrk": "4b2fa6a696f3434b8a7dcc193c15219cd32354de6a99a5800782cc65085d4d57",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "tree_digest.lsrk": "473b2c2320bbf42b57d85ca3149ba1960ca22fd8a38b31fd181f0c7fb3da173b",
+      "types.lsrk": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90",
+      "unit_catalog.lsrk": "d0fbad600511a962ba051feab1745c429a73e47bbed78c5db9b95b0673be3ddd",
+      "runtime.py": "dc448adef05f0540bdf216a4c452555aef48adfdbbfbe33267317ce1223393d2",
+      "runtime_sweep.py": "b8acbb5401f1a4c692919e2564181e22a0991468db96ec03e3a1ce4932c68cf4",
+      "hourly.in": "8a7a53db88eb6fe461762c8980f0301f6b34fbbfd9e506fc6263b0b6ca420af5",
+      "owner.in": "098f823f8d1226b357a5f54ad3d65043b3a0e541c9b4acefcfd63a2b0db98ff8",
+      "replay.py": "a817ccbf0f4329d85b80faeccd8011f91a1c3312174be5b3455fc09f662a492a"
+    }
+  },
+  "sweeps": {
+    "hourly.lsrk": {
+      "refused": 3,
+      "survived": 1,
+      "sha256": "d1688bdacad709e641282d07b03c0a2714ffac6988cf079c7c5723dacdb6887b"
+    },
+    "workers.lsrk": {
+      "refused": 3,
+      "survived": 1,
+      "sha256": "3cea856adde4409f7a9c4f4d9ee36f225d99e88fc71035b796142a1144778db6"
+    },
+    "outcome.lsrk": {
+      "refused": 0,
+      "survived": 4,
+      "sha256": "3583cac21ab68da89b26a21ac991e0674d7728197d63a1acdf0ace402acab542"
+    }
+  }
+}

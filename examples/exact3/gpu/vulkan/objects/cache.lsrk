@@ -1,0 +1,141 @@
+from "pass_cache.lsrk" import GvPassCacheRow, gv_pass_cache_victim
+
+// Entries are sorted in Rust Ord order. Identity is the instantaneous
+// rank used to break LRU ties. Only the native handle escapes a lookup.
+// Each key block starts with a length and a provisional use bit. A
+// framebuffer key carries (present, ViewId) pairs, including holes.
+fn gv_objects_order(keys: Arena[u64], start: u32, key: Slice[u64]) -> u32:
+	facets fuel
+	let count=as_u32(keys.at(start))
+	for i in 0..<key.len:
+		if i==count: return 0
+		let old=keys.at(start+2+i)
+		if old<key[i]: return 0
+		if old>key[i]: return 2
+	if count==key.len: return 1
+	return 2
+
+// Reserve the key before asking the driver. On status 1, set the handle
+// at the returned slot before the next lookup, or abort the frame.
+fn gv_objects_cache(edit rows: Arena[GvPassCacheRow], edit keys: Arena[u64], kind: u32, key: Slice[u64], edit slot: u32) -> u32:
+	facets fuel
+	var pos=rows.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.kind<kind: continue
+		if row.kind==kind:
+			let order=gv_objects_order(keys:, start: row.views, key:)
+			if order==0: continue
+			if order==1:
+				if row.handle==0: return 4
+				keys[row.views+1]=1
+				slot=i
+				return 0
+		pos=i
+		break
+	let base=keys.len
+	if not keys.push(as_u64(key.len)): return 3
+	var ok=keys.push(1)
+	if ok:
+		for i in 0..<key.len:
+			if not keys.push(key[i]):
+				ok=false
+				break
+	let item=GvPassCacheRow(kind:, identity: as_u64(pos), handle: 0, serial: 0, views: base, pending: 1)
+	if not ok or not rows.push(item):
+		let added=keys.len-base
+		for j in 0..<added: keys.pop()
+		return 3
+	let last=rows.len-1
+	for j in pos..<last:
+		let i=last-(j-pos)
+		var prev=rows.at(i-1)
+		prev.identity=as_u64(i)
+		rows[i]=prev
+	rows[pos]=item
+	slot=pos
+	return 1
+
+fn gv_objects_cache_publish(edit rows: Arena[GvPassCacheRow], slot: u32, handle: u64) -> bool:
+	if slot>=rows.len or handle==0: return false
+	var row=rows.at(slot)
+	if row.handle!=0: return false
+	row.handle=handle
+	rows[slot]=row
+	return true
+
+fn gv_objects_cache_commit(edit rows: Arena[GvPassCacheRow], edit keys: Arena[u64], serial: u64) -> bool:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.handle==0: return false
+	for i in 0..<rows.len:
+		var row=rows.at(i)
+		if keys.at(row.views+1)==0: continue
+		row.serial=serial
+		row.pending=0
+		keys[row.views+1]=0
+		rows[i]=row
+	return true
+
+// Removing a key also discards its view links. Compaction leaves no
+// tombstones or dangling entries in a separate reverse map.
+fn gv_objects_cache_remove(edit rows: Arena[GvPassCacheRow], edit keys: Arena[u64], slot: u32) -> u64:
+	facets fuel
+	let victim=rows.at(slot)
+	let base=victim.views
+	let size=2+as_u32(keys.at(base))
+	let end=keys.len-size
+	for i in base..<end: keys[i]=keys.at(i+size)
+	for j in 0..<size: keys.pop()
+	for i in 0..<rows.len:
+		if i==slot: continue
+		var row=rows.at(i)
+		if row.views>base: row.views-=size
+		var at=i
+		if i>slot: at=i-1
+		row.identity=as_u64(at)
+		rows[at]=row
+	rows.pop()
+	return victim.handle
+
+// Drain one holding per call. A failed create may have left an empty slot.
+fn gv_objects_cache_abort(edit rows: Arena[GvPassCacheRow], edit keys: Arena[u64]) -> u64:
+	facets fuel
+	var i: u32=0
+	while i<rows.len:
+		let row=rows.at(i)
+		if row.pending!=0:
+			let handle=gv_objects_cache_remove(edit rows:, edit keys:, slot: i)
+			if handle!=0: return handle
+		else:
+			keys[row.views+1]=0
+			i+=1
+	return 0
+
+fn gv_objects_cache_count(rows: Arena[GvPassCacheRow], kind: u32) -> u32:
+	facets fuel
+	var n: u32=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.kind==kind and row.pending==0: n+=1
+	return n
+
+fn gv_pass_evict(edit rows: Arena[GvPassCacheRow], edit keys: Arena[u64], kind: u32, completed: u64, unbounded: bool) -> u64:
+	facets fuel
+	if unbounded or gv_objects_cache_count(rows:, kind:)<=32: return 0
+	let slot=gv_pass_cache_victim(rows:, kind:, completed:)
+	if slot==rows.len: return 0
+	return gv_objects_cache_remove(edit rows:, edit keys:, slot:)
+
+fn gv_objects_retire_view(edit rows: Arena[GvPassCacheRow], edit keys: Arena[u64], view: u64) -> u64:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.kind!=1 or row.pending!=0: continue
+		let pairs=as_u32(keys.at(row.views))/2
+		for j in 0..<pairs:
+			let pos=row.views+2+2*j
+			if keys.at(pos)==1 and keys.at(pos+1)==view:
+				return gv_objects_cache_remove(edit rows:, edit keys:, slot: i)
+	return 0

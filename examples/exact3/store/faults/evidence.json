@@ -1,9 +1,18 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser_checkout": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "crate": "faults",
   "checks": [
+    {
+      "rung": 0,
+      "command": "python3 ../../base/refresh.py vendor/base/006",
+      "exit": 0,
+      "counts": []
+    },
     {
       "rung": 0,
       "command": "cargo test --manifest-path $CARGO_TARGET_DIR/store-faults/faults-oracle/Cargo.toml --offline --locked --release -- --test-threads=2",
@@ -11,7 +20,8 @@
       "counts": [
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
         "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
-        "test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.67s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s",
+        "test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.38s",
         "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
         "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
@@ -21,7 +31,7 @@
     },
     {
       "rung": 0,
-      "command": "rustc --edition 2021 -C panic=abort -O -L dependency=$CARGO_TARGET_DIR/release/deps --extern exact_store_faults=$CARGO_TARGET_DIR/release/libexact_store_faults.rlib oracle/harvest.rs -o $CARGO_TARGET_DIR/store-faults/fvec",
+      "command": "rustc --edition 2021 -C panic=abort -O @$CARGO_TARGET_DIR/store-faults/rust-link.args oracle/harvest.rs -o $CARGO_TARGET_DIR/store-faults/fvec",
       "exit": 0,
       "counts": []
     },
@@ -30,7 +40,7 @@
       "command": "$LASER test $CARGO_TARGET_DIR/store-faults/faultsv.lsrk",
       "exit": 0,
       "counts": [
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/faultsv.lsrk: 160/160 passed (Native -O3 == ASan/UBSan == Pilot) in 4171.56 ms"
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/faultsv.lsrk: 173/173 passed (Native -O3 == ASan/UBSan == Pilot) in 9117.48 ms"
       ]
     },
     {
@@ -49,9 +59,17 @@
       "command": "bash oracle/masks.sh",
       "exit": 0,
       "counts": [
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/masks.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 518.02 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/masks.lsrk: 3/3 passed (Native -O3 == ASan/UBSan == Pilot) in 7012.88 ms",
         "  11/23 CheckIr sites approved by Lean, 12 residual, output writes completed",
-        "32 mask families matched"
+        "45 mask families matched"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "bash oracle/limits_rust.sh",
+      "exit": 0,
+      "counts": [
+        "6 limit tests matched the original Rust"
       ]
     },
     {
@@ -59,8 +77,8 @@
       "command": "bash oracle/wasm.sh $CARGO_TARGET_DIR/store-faults/faultsv.lsrk faultsv",
       "exit": 0,
       "counts": [
-        "built faultsv (wasm32 freestanding, -O3, 103600 bytes, 1209.67 ms, elided=179, emitted=35, LEAN 514/549)",
-        "160 wasm vectors passed"
+        "built faultsv (wasm32 freestanding, -O3, 111377 bytes, 4391.41 ms, elided=192, emitted=35, LEAN 553/588)",
+        "173 wasm vectors passed"
       ]
     },
     {
@@ -68,7 +86,7 @@
       "command": "bash oracle/disk.sh",
       "exit": 0,
       "counts": [
-        "test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s"
+        "test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.06s"
       ]
     },
     {
@@ -76,7 +94,7 @@
       "command": "bash oracle/build.sh",
       "exit": 0,
       "counts": [
-        "  161/343 CheckIr sites approved by Lean, 182 residual, output writes completed"
+        "  162/344 CheckIr sites approved by Lean, 182 residual, output writes completed"
       ]
     },
     {
@@ -98,27 +116,19 @@
       "command": "python3 -B oracle/disk_vectors.py",
       "exit": 0,
       "counts": [
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 76/76 passed (Native -O3 == ASan/UBSan == Pilot) in 5893.42 ms",
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 76/76 passed (Native -O3 == ASan/UBSan == Pilot) in 9108.70 ms",
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 45/45 passed (Native -O3 == ASan/UBSan == Pilot) in 15501.45 ms",
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 20/20 passed (Native -O3 == ASan/UBSan == Pilot) in 48536.38 ms",
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 12/12 passed (Native -O3 == ASan/UBSan == Pilot) in 71390.04 ms",
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 15/15 passed (Native -O3 == ASan/UBSan == Pilot) in 128229.22 ms",
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 12/12 passed (Native -O3 == ASan/UBSan == Pilot) in 100177.97 ms",
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 48563.04 ms",
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 40488.18 ms",
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 39266.43 ms",
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 37589.93 ms",
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 42320.02 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 76/76 passed (Native -O3 == ASan/UBSan == Pilot) in 8791.20 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 76/76 passed (Native -O3 == ASan/UBSan == Pilot) in 21983.13 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 45/45 passed (Native -O3 == ASan/UBSan == Pilot) in 28697.01 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 20/20 passed (Native -O3 == ASan/UBSan == Pilot) in 12449.06 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 12/12 passed (Native -O3 == ASan/UBSan == Pilot) in 19304.45 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 15/15 passed (Native -O3 == ASan/UBSan == Pilot) in 15172.00 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 12/12 passed (Native -O3 == ASan/UBSan == Pilot) in 28368.09 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 18873.73 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 32989.67 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 16321.89 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 26220.58 ms",
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 29571.99 ms",
         "Pilot unique 311 of 312"
-      ]
-    },
-    {
-      "rung": 1,
-      "command": "bash oracle/cutbuild.sh",
-      "exit": 0,
-      "counts": [
-        "  708/1272 CheckIr sites approved by Lean, 564 residual, output writes completed"
       ]
     },
     {
@@ -126,7 +136,7 @@
       "command": "$LASER test $CARGO_TARGET_DIR/store-faults/diskmut.lsrk",
       "exit": 0,
       "counts": [
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskmut.lsrk: 6/6 passed (Native -O3 == ASan/UBSan == Pilot) in 2005.86 ms"
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/diskmut.lsrk: 6/6 passed (Native -O3 == ASan/UBSan == Pilot) in 12430.98 ms"
       ]
     },
     {
@@ -146,7 +156,23 @@
       "command": "bash oracle/cuts.sh",
       "exit": 0,
       "counts": [
-        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s"
+        "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.73s"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "bash oracle/cutbuild.sh",
+      "exit": 0,
+      "counts": [
+        "  738/1323 CheckIr sites approved by Lean, 585 residual, output writes completed"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "bash oracle/base_case.sh",
+      "exit": 0,
+      "counts": [
+        "base_case matched rustc on all 1112064 scalars, both cases"
       ]
     },
     {
@@ -160,7 +186,7 @@
       "command": "$CARGO_TARGET_DIR/store-faults/cutreplay",
       "exit": 0,
       "counts": [
-        "12 native cut traces matched"
+        "28 native cut traces matched"
       ]
     },
     {
@@ -171,36 +197,15 @@
     },
     {
       "rung": 2,
-      "command": "$LASER test $CARGO_TARGET_DIR/store-faults/cutv.lsrk",
+      "command": "$LASER test $CARGO_TARGET_DIR/store-faults/cutv.lsrk --pilot-fuel 200000000",
       "exit": 0,
       "counts": [
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/cutv.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 6068.27 ms"
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/cutv.lsrk: 27/27 passed (Native -O3 == ASan/UBSan == Pilot) in 66937.80 ms"
       ]
     },
     {
       "rung": 2,
-      "command": "bash oracle/driver.sh",
-      "exit": 0,
-      "counts": [
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/drivertest.lsrk: 11/11 passed (Native -O3 == ASan/UBSan == Pilot) in 3617.11 ms",
-        "mutation refused if op==5 and not sf_point",
-        "mutation refused if i<floor:",
-        "mutation refused v.start>v.offset",
-        "mutation refused v.epoch>epoch",
-        "mutation refused if r[37]==0:",
-        "mutation refused r[24]==9",
-        "mutation refused if n==image.len and",
-        "mutation refused if inner[i]!=branch[i]",
-        "mutation refused refused and last==call",
-        "mutation refused if kind==3: return sf_text",
-        "mutation refused if request==14 and",
-        "mutation refused if data==0:",
-        "mutation refused let start=data+at"
-      ]
-    },
-    {
-      "rung": 2,
-      "command": "python3 oracle/mutate.py $CARGO_TARGET_DIR/store-faults/cutv.lsrk oracle/cuts.tsv",
+      "command": "python3 oracle/mutate.py $CARGO_TARGET_DIR/store-faults/cutv.lsrk oracle/cuts.tsv --pilot-fuel 200000000",
       "exit": 0,
       "counts": [
         "mutation refused if shares and",
@@ -216,8 +221,8 @@
       "command": "bash oracle/observe.sh",
       "exit": 0,
       "counts": [
-        "test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.06s",
-        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 49.04s"
+        "test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.92s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 73.93s"
       ]
     },
     {
@@ -233,22 +238,7 @@
       "command": "$LASER test $CARGO_TARGET_DIR/store-faults/observed.lsrk",
       "exit": 0,
       "counts": [
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/observed.lsrk: 175/175 passed (Native -O3 == ASan/UBSan == Pilot) in 40500.24 ms"
-      ]
-    },
-    {
-      "rung": 3,
-      "command": "bash oracle/adapter/run.sh",
-      "exit": 0,
-      "counts": [
-        "test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s",
-        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 9.92s",
-        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
-        "test result: ok. 42 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 144.40s",
-        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/observed.lsrk: 175/175 passed (Native -O3 == ASan/UBSan == Pilot) in 29057.03 ms"
       ]
     },
     {
@@ -256,16 +246,7 @@
       "command": "$LASER test $CARGO_TARGET_DIR/store-faults/small.lsrk",
       "exit": 0,
       "counts": [
-        "3-arm parity test $CARGO_TARGET_DIR/store-faults/small.lsrk: 12/12 passed (Native -O3 == ASan/UBSan == Pilot) in 12042.39 ms"
-      ]
-    },
-    {
-      "rung": 3,
-      "command": "bash oracle/adapter/hourly.sh",
-      "exit": 0,
-      "counts": [
-        "test hourly_formatted_log_survives ... passing log over 64 generated seeds and two authored scripts: script exhaustive (2492, 13580), sampled (42, 33427); recovery exhaustive (1061907, 2365426), sampled (0, 0); 387.514067096s wall (points, images)",
-        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 387.52s"
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/small.lsrk: 12/12 passed (Native -O3 == ASan/UBSan == Pilot) in 21462.79 ms"
       ]
     },
     {
@@ -274,9 +255,82 @@
       "exit": 0,
       "counts": [
         "mutation refused if not sf_num(edit dst: dst, value: as_u64(row.n)",
-        "mutation refused totals[i]=coverage[i]+coverage[4+i]",
+        "mutation refused totals[i]=coverage[i]+%coverage[4+i]",
         "mutation refused fields[3]=outer",
         "mutation refused if rule==0: return sf_text"
+      ]
+    },
+    {
+      "rung": 3,
+      "command": "bash oracle/adapter/run.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s",
+        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s",
+        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.27s",
+        "test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 15.14s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s",
+        "test result: ok. 42 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 118.40s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "rung": 3,
+      "command": "bash oracle/adapter/r9.sh",
+      "exit": 0,
+      "counts": [
+        "R9: Files (create, write, len, crash, ...) answered wrongly by K: 61 tests failed",
+        "R9: Crash states, resolve, flipped answered wrongly by K: 60 tests failed",
+        "R9: masks answered wrongly by K: 1 tests failed",
+        "R9: NativeCut answered wrongly by K: 2 tests failed",
+        "R9: generated answered wrongly by K: 4 tests failed",
+        "R9: explore answered wrongly by K: 24 tests failed",
+        "R9: Finding Display answered wrongly by K: 21 tests failed",
+        "R9: replay answered wrongly by K: 20 tests failed",
+        "8 skipped K routes refused by the integrated tests"
+      ]
+    },
+    {
+      "rung": 3,
+      "command": "bash oracle/adapter/results.sh",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 33.28s",
+        "133 report and replay vectors matched"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "bash oracle/driver.sh",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $CARGO_TARGET_DIR/store-faults/drivertest.lsrk: 32/32 passed (Native -O3 == ASan/UBSan == Pilot) in 17816.31 ms",
+        "mutation refused if op==5 and not sf_point",
+        "mutation refused if i<floor:",
+        "mutation refused v.start>v.offset",
+        "mutation refused v.epoch>epoch",
+        "mutation refused if r[37]==0:",
+        "mutation refused r[24]==9",
+        "mutation refused if n==image.len and",
+        "mutation refused if inner[i]!=branch[i]",
+        "mutation refused refused and last==call",
+        "mutation refused if kind==3: return sf_text",
+        "mutation refused if request==14 and",
+        "mutation refused if data==0:",
+        "mutation refused let start=data+at",
+        "mutation refused if path.at(p)!=44 or p+1==end: return 1",
+        "mutation refused if (w.kind==3)==(k==1):"
+      ]
+    },
+    {
+      "rung": 3,
+      "command": "bash oracle/adapter/hourly.sh",
+      "exit": 0,
+      "counts": [
+        "test hourly_formatted_log_survives ... passing log over 64 generated seeds and two authored scripts: script exhaustive (2492, 13580), sampled (42, 33427); recovery exhaustive (1061907, 2365426), sampled (0, 0); 298.558793324s wall (points, images)",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 298.56s"
       ]
     },
     {
@@ -288,12 +342,149 @@
       ]
     },
     {
-      "rung": 3,
-      "command": "bash oracle/adapter/results.sh",
+      "rung": 2,
+      "command": "python3 oracle/regression.py",
       "exit": 0,
       "counts": [
-        "test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 35.36s",
-        "133 report and replay vectors matched"
+        "370 disk traces matched",
+        "28 native cut traces matched",
+        "225 committed vectors matched"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "python3 oracle/mutants.py oracle/audit-mutations.tsv",
+      "exit": 0,
+      "counts": [
+        "mutation refused crash.lsrk if path.at(p)!=44 or p+1==end: return 1 (mismatch in test_sf_resolve_and_anchors)",
+        "mutation refused paths.lsrk if (w.kind==3)==(k==1): (mismatch in test_sf_resolve_and_anchors)",
+        "mutation refused components.lsrk if size>4: size=4 (mismatch in test_sf_suffix_four_byte_scalar)",
+        "mutation refused disk.lsrk const SF_FULL: u32=16777216 (mismatch in test_sf_file_limit)",
+        "mutation refused crash.lsrk if start==end: return 1 (mismatch in test_sf_resolve_malformed)",
+        "mutation refused crash.lsrk if end-start==1 and path.at(start)==45: return 0 (mismatch in test_sf_resolve_malformed)",
+        "mutation refused crash.lsrk if p==first or p==end: return 1 (subprocess.CalledProcessError: Command '['$LASER', 'run', PosixPath('/home/ccheever/k-port/lanes/store-reader/sc)",
+        "mutation refused crash.lsrk if paths.at(i)==0: return 1 (mismatch in test_sf_resolve_malformed)",
+        "mutation refused disk.lsrk if op==3 and q.n!=0: (mismatch in test_sf_disk_edges)",
+        "mutation refused disk.lsrk if cut>at: n=cut-at (subprocess.CalledProcessError: Command '['$LASER', 'run', PosixPath('/home/ccheever/k-port/lanes/store-reader/sc)",
+        "mutation refused disk.lsrk if w.id==q.id: (mismatch in test_sf_flush_scope)",
+        "mutation refused components.lsrk if i-start==2 and b.at(p+start+1)==46: return (first difference Some(106))",
+        "mutation refused components.lsrk if i-start==2 and b.at(p+start+1)==46: return (assertion `left == right` failed)",
+        "mutation refused components.lsrk if m==SF_NONE: return 2 (subprocess.CalledProcessError: Command '[PosixPath('$CARGO_TARGET_DIR/store-faults/tmpm389dpqv/cut-replay')]' died with <S)",
+        "mutation refused components.lsrk if a.kind==0: break (assertion `left == right` failed)",
+        "mutation refused components.lsrk if a.kind!=1: parent=i (assertion `left == right` failed)",
+        "mutation refused names.lsrk m: n, paths: true)==1 or (e.kind==2 (assertion `left == right` failed)",
+        "mutation refused names.lsrk if e.kind==0 and e.id==SF_NONE: return 2 (assertion `left == right` failed)",
+        "mutation refused names.lsrk remove: e.kind==1, paths: true) (assertion `left == right` failed)",
+        "mutation refused names.lsrk if i==y.count: return 2 (assertion `left == right` failed)",
+        "mutation refused masks.lsrk if sectors<32: limit (mismatch in test_sf_masks_exact_and_wide)",
+        "mutation refused masks.lsrk if n>dst.len: return 4294967295 (mismatch in test_sf_masks_exact_and_wide)",
+        "mutation refused snapshot.lsrk if input.len-p<13: return SF_NONE (subprocess.CalledProcessError: Command '['$LASER', 'run', PosixPath('/home/ccheever/k-port/lanes/store-reader/sc)",
+        "mutation refused snapshot.lsrk if n>input.len-p or kind>4 (mismatch in test_sf_resolve_and_anchors)",
+        "mutation refused snapshot.lsrk if n>input.len-p or kind>4 (mismatch in test_sf_snapshot_transport)",
+        "mutation refused snapshot.lsrk or kind>4 or at>SF_NONE-4096 (mismatch in test_sf_snapshot_transport)",
+        "mutation refused snapshot.lsrk or at>SF_NONE-4096 or n>SF_NONE (subprocess.CalledProcessError: Command '['$LASER', 'run', PosixPath('/home/ccheever/k-port/lanes/store-reader/sc)",
+        "mutation refused snapshot.lsrk if sf_find(files: files,id: id)==SF_NONE: return SF_NONE (mismatch in test_sf_snapshot_transport)",
+        "mutation refused snapshot.lsrk if mode==2: (mismatch in test_sf_flipped)",
+        "mutation refused snapshot.lsrk edit dst: dst)!=0: return 0 (mismatch in test_sf_flipped)",
+        "mutation refused snapshot.lsrk if not b.push(45): return SF_NONE (mismatch in test_sf_flipped)",
+        "mutation refused snapshot.lsrk if not b.push(45): return SF_NONE (subprocess.CalledProcessError: Command '['$LASER', 'run', PosixPath('/home/ccheever/k-port/lanes/store-reader/sc)",
+        "mutation refused snapshot.lsrk if output.len>=dst.len: (subprocess.CalledProcessError: Command '['$LASER', 'run', PosixPath('/home/ccheever/k-port/lanes/store-reader/sc)",
+        "mutation refused snapshot.lsrk if output.len>=dst.len: (mismatch in test_sf_snapshot_transport)",
+        "mutation refused generated.lsrk if count>65535: return 4294967295 (mismatch in test_sf_generated_transport)",
+        "mutation refused generated.lsrk if dst.len<need: return 4294967295 (mismatch in test_sf_generated_transport)",
+        "mutation refused native.lsrk if tag>=14: return tag<=16 (assertion `left == right` failed)",
+        "mutation refused images.lsrk let tracked=sf_folder(b: b, names: stable, p: a.p, n: parent) or sf_recent( (assertion `left == right` failed)",
+        "mutation refused images.lsrk n: parent)!=0 or sf_recent(b: b, entries: stuck (assertion `left == right` failed)",
+        "mutation refused images.lsrk if w.kind!=1 or w.at%4096!=0 or w.n<=512: return true (assertion `left == right` failed)",
+        "mutation refused images.lsrk if sectors>8: sectors=8 (assertion `left == right` failed)",
+        "mutation refused native.lsrk if not sf_change(b: b, edit pending: pending, edit stuck: stuck, e: item): return false (assertion `left == right` failed)",
+        "mutation refused native.lsrk if w.kind!=1: continue (assertion `left == right` failed)",
+        "mutation refused images.lsrk if counters.len<2: return SF_NONE (subprocess.CalledProcessError: Command '['$LASER', 'run', PosixPath('/home/ccheever/k-port/lanes/store-reader/sc)",
+        "mutation refused images.lsrk if input.len-p<21: return SF_NONE (subprocess.CalledProcessError: Command '['$LASER', 'run', PosixPath('/home/ccheever/k-port/lanes/store-reader/sc)",
+        "mutation refused explorer.lsrk if m>input.len-p: return SF_NONE (mismatch in test_sf_include_transport)",
+        "mutation refused explorer.lsrk if prefixes[first+j]!=rows[j]: (mismatch in test_sf_checkpoint)",
+        "mutation refused explorer.lsrk if sf_rows_end(b: rows, p: 0)!=rows.len: return 5 (mismatch in test_sf_checkpoint)",
+        "mutation refused explorer.lsrk if flushed[i]<end: floor=flushed[i] (mismatch in test_sf_checkpoint)",
+        "mutation refused view.lsrk if input.len<17: return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if op!=1 and op!=2 and op!=17: return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if op!=1 and op!=2 and op!=17: return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if op!=1 and op!=2 and op!=17: return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if op!=1 and op!=2 and op!=17: return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if op!=1 and op!=2 and op!=17: return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if op!=1 and op!=2 and op!=17: return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk var queries=false (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk while p<last: (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if last-p<17: return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if tag==9: (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if queries or (p!=0 and id<=previous): return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if queries or (p!=0 and id<=previous): return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if n>last-p: return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if n>last-p: return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if tag!=1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if tag!=1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if tag!=1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if tag!=1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if tag!=1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if tag!=1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if tag!=1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if tag!=1 and tag!=2 and (tag!=15 or id!=0): return SF_NONE (mismatch in test_sf_view_matches_drive)",
+        "mutation refused view.lsrk if output.len>0: output[0]=1 (subprocess.CalledProcessError: Command '['$LASER', 'run', PosixPath('/home/ccheever/k-port/lanes/store-reader/sc)",
+        "mutation refused view.lsrk if input.read_u32_le(last+9)!=0 or at>size or n>size-at: (subprocess.CalledProcessError: Command '['$LASER', 'run', PosixPath('/home/ccheever/k-port/lanes/store-reader/sc)",
+        "mutation refused view.lsrk if input.read_u32_le(last+9)!=0 or at>size or n>size-at: (mismatch in test_sf_view_read)",
+        "mutation refused view.lsrk if output.len>0: output[0]=2 (subprocess.CalledProcessError: Command '['$LASER', 'run', PosixPath('/home/ccheever/k-port/lanes/store-reader/sc)",
+        "mutation refused view.lsrk if n<output.len: (subprocess.CalledProcessError: Command '['$LASER', 'run', PosixPath('/home/ccheever/k-port/lanes/store-reader/sc)",
+        "mutation refused driver.lsrk if op==17: (mismatch in test_sf_view_matches_drive)",
+        "mutation refused driver.lsrk if not sf_num(edit dst: dst, value: disk.edits, n: 8) or (mismatch in test_sf_view_matches_drive)",
+        "mutation refused driver.lsrk if op==18: (mismatch in test_sf_private_requests)",
+        "mutation refused driver.lsrk if tracing and op<=5 and (op>=3 or reads): (mismatch in test_sf_trace_points)",
+        "mutation refused driver.lsrk if tracing and op<=5 and (op>=3 or reads): (mismatch in test_sf_trace_points)",
+        "mutation refused driver.lsrk if tracing and op<=5 and (op>=3 or reads): (mismatch in test_sf_trace_points)",
+        "mutation refused driver.lsrk if need<=output.len: (subprocess.CalledProcessError: Command '['$LASER', 'run', PosixPath('/home/ccheever/k-port/lanes/store-reader/sc)",
+        "mutation refused driver.lsrk if i==SF_NONE: (subprocess.CalledProcessError: Command '['$LASER', 'run', PosixPath('/home/ccheever/k-port/lanes/store-reader/sc)",
+        "mutation refused driver.lsrk if i==SF_NONE: (mismatch in test_sf_private_requests)",
+        "mutation refused explorer.lsrk let order=sf_order(b: b, p: row.key, n: row.n, q: old.key, m: old.n, paths: false) (mismatch in test_sf_report_finding_rows)",
+        "mutation refused explorer.lsrk if coverage.len!=8 or totals.len<4: return false (mismatch in test_sf_report_finding_rows)",
+        "mutation refused explorer.lsrk if coverage.len!=8 or totals.len<4: return false (subprocess.CalledProcessError: Command '['$LASER', 'run', PosixPath('/home/ccheever/k-port/lanes/store-reader/sc)",
+        "mutation refused explorer.lsrk if rule==3: return sf_text(edit b: b, text: b\"Fence\") (mismatch in test_sf_report_finding_rows)",
+        "mutation refused explorer.lsrk if b.len<=output.len: (mismatch in test_sf_report_finding_rows)",
+        "mutation refused explorer.lsrk if status==1 and must_refuse and edits==0: return 6 (assertion `left == right` failed: transcript 24: final frame word 46 is 3, recorded 0)",
+        "mutation refused explorer.lsrk if success or edited or changed: return 3 (assertion `left == right` failed: transcript 67, call 5510: request 9, recorded 0)",
+        "mutation refused subject.lsrk if a[i]!=b[i]: return false (mismatch in test_sf_subject_transport)",
+        "mutation refused subject.lsrk if n>used-p: return SF_NONE (mismatch in test_sf_subject_transport)",
+        "mutation refused subject.lsrk if saved.len-used<4: return SF_NONE (mismatch in test_sf_subject_transport)",
+        "mutation refused subject.lsrk if n>keys.len-p: return 18446744073709551615 (mismatch in test_sf_subject_transport)",
+        "mutation refused subject.lsrk while value/scale>9: (mismatch in test_sf_point_names)",
+        "mutation refused subject.lsrk if kind==7: return sf_text(edit b: b,text: b\"before\") (mismatch in test_sf_point_names)",
+        "mutation refused subject.lsrk if kind==4: return sf_text(edit b: b,text: b\"/Truncate\") (mismatch in test_sf_point_names)",
+        "mutation refused subject.lsrk if kind==4: return sf_text(edit b: b,text: b\"/Truncate\") (mismatch in test_sf_point_names)",
+        "mutation refused subject.lsrk if kind==5: return sf_text(edit b: b,text: b\"/Flush\") (mismatch in test_sf_point_names)",
+        "mutation refused subject.lsrk if kind==5: return sf_text(edit b: b,text: b\"/Flush\") (mismatch in test_sf_point_names)",
+        "mutation refused subject.lsrk if r.len<55: return SF_NONE (mismatch in test_sf_subject_transport)",
+        "mutation refused traversal.lsrk let op=sf_dispatch(v: step,second: r[3]!=0, (assertion `left == right` failed: transcript 1, call 4799: request 0, recorded 4)",
+        "mutation refused traversal.lsrk if op==0: return sf_stop(edit r: r,rule: 5,site: 2,suffix: 0) (assertion `left == right` failed: transcript 0, call 4799: request 0, recorded 3)",
+        "mutation refused traversal.lsrk if op==8: r[10]=1+a[1] (assertion `left == right` failed: transcript 0, call 4806: request 0, recorded 15)",
+        "mutation refused traversal.lsrk if op==7: r[10]=3 (assertion `left == right` failed: transcript 9: final frame word 10 is 0, recorded 3)",
+        "mutation refused traversal.lsrk if r[10]!=0: r[51]=a[4] (assertion `left == right` failed: transcript 1: final frame word 2 is 0, recorded 2)",
+        "mutation refused traversal.lsrk if r[5]==1 or (r[5]==0 and r[4]==0): (assertion `left == right` failed: transcript 0, call 4800: request 9, recorded 5)",
+        "mutation refused traversal.lsrk if r[5]==1 or (r[5]==0 and r[4]==0): (assertion `left == right` failed: transcript 12, call 4800: request 9, recorded 5)",
+        "mutation refused traversal.lsrk if r[5]==1: r[4]=1 (assertion `left == right` failed: transcript 0, call 5503: request 22, recorded 23)",
+        "mutation refused traversal.lsrk if pc==17: (assertion `left == right` failed: transcript 9, call 5758: request 4294967295, recorded 0)",
+        "mutation refused traversal.lsrk if pc==19: (assertion `left == right` failed: transcript 1, call 5338: request 4294967295, recorded 23)",
+        "mutation refused traversal.lsrk if r[13+level]<r[16+level]: return sf_suspend(edit r: r,pc: 32,request: 10) (assertion `left == right` failed: transcript 0, call 2: request 22, recorded 10)",
+        "mutation refused traversal.lsrk if a[1]>=3 and a[1]<=5: (assertion `left == right` failed: transcript 0, call 10: request 12, recorded 17)",
+        "mutation refused traversal.lsrk if not sf_refused(refused: a[0]==2 and (parent==1 or a[2]!=0),last: a[1],call: r[19+parent]): return (assertion `left == right` failed: transcript 0, call 11: request 0, recorded 22)",
+        "mutation refused traversal.lsrk let must=r[10]==2 or (r[10]==3 and a[2]!=0) (assertion `left == right` failed: transcript 42, call 11188: request 0, recorded 15)",
+        "mutation refused traversal.lsrk if a[0]!=0 or a[1]==0: return sf_stop(edit r: r,rule: 1,site: 0,suffix: 2) (assertion `left == right` failed: transcript 0, call 38: request 0, recorded 20)",
+        "mutation refused traversal.lsrk var valid=sf_valid(opened: a[0]!=0, (assertion `left == right` failed: transcript 0, call 54: request 0, recorded 10)",
+        "mutation refused traversal.lsrk if level==3: valid=a[0]!=0 and (assertion `left == right` failed: transcript 0, call 15: request 0, recorded 13)",
+        "mutation refused traversal.lsrk if level==0: return sf_suspend(edit r: r,pc: 43,request: 14) (assertion `left == right` failed: transcript 0, call 14: request 14, recorded 21)",
+        "mutation refused traversal.lsrk if op==0: return sf_stop(edit r: r,rule: 5,site: 2,suffix: 0) (assertion `left == right` failed: transcript 0, call 5757: request 4294967295, recorded 0)",
+        "mutation refused traversal.lsrk if a[0]!=0 or a[1]==0: return sf_stop(edit r: r,rule: 1,site: 0,suffix: 2) (mismatch in test_sf_invalid_step_and_repaired_image)",
+        "mutation refused traversal.lsrk if level==3: / \t\t\t\tr[12]=r[49] (assertion `left == right` failed: transcript 0, call 35: request 4294967295, recorded 12)",
+        "mutation refused traversal.lsrk if level==3: / \t\t\t\tr[12]=r[49] (assertion `left == right` failed: transcript 0, call 54: request 12, recorded 10)",
+        "mutation refused generated.lsrk if publish: / \t\t\tdst[p]=kind (mismatch in test_sf_generated_transport)",
+        "mutation refused generated.lsrk if publish: / \t\t\t\tdst[p]=key (subprocess.CalledProcessError: Command '['$LASER', 'run', PosixPath('/home/ccheever/k-port/lanes/store-reader/sc)",
+        "128 seeded faults refused by the committed vectors"
       ]
     }
   ],

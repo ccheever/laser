@@ -1,0 +1,108 @@
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_put
+from "seal.lsrk" import GcSealedSlot, gc_seal_empty, gc_seal_capture, gc_seal_release
+from "loadcontent_ops.lsrk" import GcContentSession, GcContentWork, gc_content_check_source
+from "loadcontent.lsrk" import GcLoadContent, gc_loadcontent_empty
+
+pub record GcInitialised:
+	ready: bool
+	source: u64
+	session: GcContentSession
+	head: u32
+
+pub fn gc_initialised_empty() -> GcInitialised:
+	let empty=gc_loadcontent_empty()
+	return GcInitialised(ready: false, source: 0, session: empty.session, head: 0)
+
+// Use the same budget check before invoking an open game's makers.
+// Missing values are the individual resolvers' responsibility.
+pub fn gc_initialised_check(source: u64, rows, plan, starts, pending: Slice[u64], edit seen: Slice[u8]) -> u32:
+	if source==0: return 0
+	if rows.len%6!=0: return 8
+	return gc_content_check_source(rows:, plan:, starts:, restored: pending, edit seen:)
+
+fn gc_initialised_put(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit item: GcSealedSlot, data: Slice[u8], pos: u64, digest: u64) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	if pos>as_u64(data.len): return false
+	let wire=data.tail(as_u32(pos))
+	if wire.len<4: return false
+	let size=wire.read_u32_le(0)
+	if size>wire.len-4: return false
+	var root=item.value
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value: wire.take(size+4)): return false
+	item.value=root
+	item.digest=digest
+	return true
+
+// The caller passes a fresh detached owner and the unchanged result of
+// prepare. Keep all values private until ready. On failure discard that
+// owner. A successful handoff consumes the candidate exactly once.
+pub fn gc_initialised_install(edit candidate: GcLoadContent, schema, source: u64, table, plan: Slice[u64], storage, computed: Slice[u8], edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit slots: Arena[GcSealedSlot]) -> GcInitialised:
+	facets no_gc, fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	let bad=gc_initialised_empty()
+	if candidate.code!=0 or candidate.source!=source: return bad
+	if pool.used!=0 or slots.len!=0 or cells.len!=0: return bad
+	let session=candidate.session
+	let active=session.active
+	if active>table.len/5 or session.pending>table.len/5-active: return bad
+	if active>plan.len/6 or session.sealed>computed.len: return bad
+	let count=active+session.pending
+	for i in 0..<count:
+		let j=5*i
+		let id=table[j+1]
+		let digest=table[j+2]
+		let slot=table[j+3]
+		var item=gc_seal_empty(schema:, slot:, id:)
+		var supplied=true
+		if i<active:
+			if id!=plan[6*i] or slot!=plan[6*i+1]: return bad
+			supplied=plan[6*i+2]!=0
+			if plan[6*i+3]!=11: return bad
+		else:
+			var found=false
+			for k in 0..<active:
+				if plan[6*k]==id and plan[6*k+1]==slot and plan[6*k+2]!=0: found=true
+			if not found: return bad
+		if supplied:
+			if source==0: return bad
+			for k in 0..<i:
+				let old=slots.at(k)
+				if old.value.kind==id and old.digest==digest:
+					if not gc_seal_capture(edit cells:, item: old, edit saved: item): return bad
+					break
+			if item.value.generation==0:
+				if not gc_initialised_put(edit pool:, edit cells:, edit bytes:, edit item:, data: storage, pos: table[j+4], digest:): return bad
+		else:
+			if not gc_initialised_put(edit pool:, edit cells:, edit bytes:, edit item:, data: computed.take(session.sealed), pos: table[j+4], digest:): return bad
+		if not slots.push(item): return bad
+	candidate.code=8
+	return GcInitialised(ready: true, source:, session:, head: active)
+
+// Transfer one due claim and release the displaced claim. Even a repeat
+// advances the revision. The prepared tick directory remains immutable.
+// 0 refused, 1 nothing due, 2 transferred.
+pub fn gc_initialised_step(edit live: GcInitialised, tick, revision: u64, table: Slice[u64], edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit slots: Arena[GcSealedSlot]) -> u32:
+	facets no_gc, fuel
+	requires pool.used<=bytes.len
+	if not live.ready: return 0
+	if live.session.pending==0: return 1
+	let j=live.head
+	if j<live.session.active or j>=slots.len or j>=table.len/5: return 0
+	if table[5*j]>tick: return 1
+	var queued=slots.at(j)
+	if queued.value.generation==0: return 0
+	for i in 0..<live.session.active:
+		var old=slots.at(i)
+		if old.slot!=queued.slot: continue
+		if old.schema!=queued.schema or old.value.kind!=queued.value.kind: return 0
+		if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: old): return 0
+		queued.revision=revision
+		slots[i]=queued
+		slots[j]=old
+		live.head+=1
+		live.session.pending=live.session.pending-1
+		return 2
+	return 0

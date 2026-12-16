@@ -1,0 +1,5 @@
+// After the fixture subprocess reports "sh: bun: command not found",
+// the gate carries a failed unit. Even a matching tree cannot pass.
+from "queue.lsrk" import lo_queue_verify
+pub fn test_lo_queue_receipt_failure() -> bool:
+	return lo_queue_verify(passed: false, checks: true, unchecked: false, skipped: false, failures: true, interruption: b"", worktree: b"x", index: b"x", tree: b"x")==73

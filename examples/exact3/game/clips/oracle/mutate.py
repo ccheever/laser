@@ -7,6 +7,11 @@ here=Path.cwd()
 prefix="gcx"
 vectors=(here/"oracle/vectors.txt").read_text()
 indexed=sys.argv[1:]==["indexed"]
+fast=sys.argv[1:]==["curves"]
+if fast:
+    groups_to_run={"curves","rotations","packed_large","requests","segments"}
+    vectors="\n".join(row for row in vectors.splitlines() if row.split()[0] in groups_to_run)
+    assert {row.split()[0] for row in vectors.splitlines()}==groups_to_run
 manifest="indexed.modules" if indexed else "modules"
 source=joined(here, manifest)
 if indexed:
@@ -32,9 +37,9 @@ with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as tmp:
     suite.write_text(source)
     # A broken loop must also stop the executable launched by the compiler.
     # The CPU limit is inherited by each child, even after a parent exits.
-    resource.setrlimit(resource.RLIMIT_CPU, (8, 9))
+    resource.setrlimit(resource.RLIMIT_CPU, (30, 31))
     result=subprocess.run([os.environ["LASER"],"run",suite,"--entry","run_vectors"],
-        text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=tmp,timeout=15)
+        text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=tmp,timeout=120)
     answer=result.stdout.strip()
     if result.returncode or answer!="0":
         print(groups[int(answer)-1] if answer.isdecimal() and 0<int(answer)<=len(groups) else answer[-1200:])

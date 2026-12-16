@@ -1,0 +1,73 @@
+// Allocate fixed width metadata pages independently of byte pages.
+// plan is [page, words through slot, ticket, first byte, after byte].
+// The slot stays unpublished until the last byte has been written.
+@export_abi
+pub fn ah_call_segment_reserve(st: Slice[u64],width: u32,package,name,args: u64,edit plan: Slice[u64]) -> u32:
+	if st.len<5 or plan.len<5 or width==0 or width>0x1fffffff: return 0
+	if st[0]>=0x7fffffffffffffff: return 2
+	if st[1]>st[0] or st[2]>0xffffffffffffffe7: return 0
+	var end=st[2]+24
+	if package>0xffffffffffffffff-end: return 0
+	end+=package
+	if name>0xffffffffffffffff-end: return 0
+	end+=name
+	if args>0xffffffffffffffff-end: return 0
+	plan[0]=st[1]/as_u64(width)
+	plan[1]=((st[1]%as_u64(width))+1)*8
+	plan[2]=st[0]+1
+	plan[3]=st[2]
+	plan[4]=end+args
+	return 1
+
+// Split the two wire prefixes around the variable package bytes.
+// Ticket, grant, package length occupy bytes 0..20 and name length
+// occupies bytes 20..24. Send the variable fields in source order.
+@export_abi
+pub fn ah_call_segment_prefix(ticket,activation: u64,mutation: bool,package,name: u64,edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if dst.len<24 or ticket==0 or ticket>0x7fffffffffffffff: return false
+	for i in 0..<8:
+		dst[i]=as_u8(ticket>>(i*8))
+		dst[8+i]=0
+		if mutation: dst[8+i]=as_u8(activation>>(i*8))
+	for i in 0..<4:
+		dst[16+i]=as_u8(package>>(i*8))
+		dst[20+i]=as_u8(name>>(i*8))
+	return true
+
+@export_abi
+pub fn ah_call_segment_publish(edit st: Slice[u64],width: u32,plan,progress: Slice[u64],page: u64,edit rows: Slice[u64],cap: u64,live: bool,script,request: u64) -> bool:
+	if st.len<5 or plan.len<5 or progress.len<2 or width==0 or width>0x1fffffff: return false
+	if st[0]>=0x7fffffffffffffff or st[1]>st[0] or plan[2]!=st[0]+1: return false
+	if plan[0]!=page or page!=st[1]/as_u64(width) or st[2]!=plan[3]: return false
+	if progress[0]!=plan[4] or progress[1]!=plan[4] or plan[4]<st[2] or plan[4]-st[2]<24: return false
+	let at=as_u32(st[1]%as_u64(width))*8
+	if plan[1]!=as_u64(at+8) or rows.len<at+8: return false
+	rows[at]=plan[2]
+	rows[at+1]=cap
+	rows[at+2]=0
+	if live: rows[at+2]=1
+	rows[at+3]=0
+	rows[at+4]=st[2]
+	rows[at+5]=plan[4]-st[2]
+	rows[at+6]=script
+	rows[at+7]=request
+	st[0]=plan[2]
+	st[1]+=1
+	st[2]=plan[4]
+	return true
+
+// Extract a release once. The ticket is a tombstone until compaction.
+// Frozen output never consults these mutable slots.
+@export_abi
+pub fn ah_call_segment_take(edit rows: Slice[u64],slot: u32,id: u64,edit released: Slice[u64]) -> bool:
+	if slot>=rows.len/8 or id==0 or released.len<3: return false
+	let at=slot*8
+	if rows[at]!=id: return false
+	released[0]=rows[at+1]
+	released[1]=rows[at+6]
+	released[2]=rows[at+7]
+	rows[at]=0
+	rows[at+6]=0
+	rows[at+7]=0
+	return true

@@ -7,7 +7,7 @@ from suite import root, work, tree, command, lead
 os.environ.update(CARGO_TARGET_DIR=str(tree/'target'), CARGO_PROFILE_TEST_DEBUG='0',
                   RUSTDOCFLAGS='-L dependency='+str(work)+' --extern cli_k='+str(work/'libcli_k.rlib'),
                   CLI_WORK=str(work), RUSTC_WRAPPER=str(lead/'compiler.py'))
-build=command[:command.index('--')]+['--no-run','--message-format=json']
+build=command[:command.index('--')]+['--no-run','--message-format=json-render-diagnostics']
 artifacts=subprocess.check_output(build,cwd=tree,text=True)
 paths=set()
 libs={}

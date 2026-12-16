@@ -33,6 +33,14 @@ function invoke(name,...args){
     calls++
     return Number(mem.readBigInt64LE(result))
 }
+// The table importer returns 2 and the offending byte in the low word.
+for (const [src,at] of [['a = ?',4],['bad = [',7]]){
+    const status=k.laser_dg_compile(16,loan(0,Buffer.from(src)),slice(1,0),
+        slice(2,1024),slice(3,1024),slice(4,1024),slice(5,1024),slice(6,1024),result)
+    assert.equal(status,0)
+    assert.equal(mem.readBigUInt64LE(result),8589934592n+BigInt(at),src)
+    calls++
+}
 const [version,envelope,verbs,diagnostics]=JSON.parse(read('meta.json'))
 const g=loan(0,read('../../oracle/grammar.bin'))
 assert.equal(mem.readUInt32LE(start(0)+mem.readUInt32LE(start(0)+4)),verbs)
@@ -105,10 +113,46 @@ const generate=(output,refused=null,tape=32768,result=16384,doc=32768)=>
 for(const [doc,refused,code,message] of JSON.parse(read('invalid.json'))){
     assert.equal(generate(doc,refused),code,doc)
     const expected=Buffer.from(message)
-    const error=cap=>invoke('schema_error',override(doc,refused),firstRow,slice(1,32768),slice(2,16384),slice(6,cap))
+    const error=(cap,limit=512)=>invoke('schema_error',override(doc,refused),firstRow,slice(1,32768),slice(2,16384),slice(5,limit),slice(6,cap))
     assert.equal(error(expected.length-1),-1,doc)
     assert.equal(error(expected.length),expected.length,doc)
     assert.deepEqual(mem.subarray(start(6),start(6)+expected.length),expected,doc)
+    if(code!==-3){
+        const f=mem.subarray(start(5),start(5)+512)
+        const text=i=>f.subarray(i+4,i+4+f.readUInt32LE(i)).toString()
+        const msg=f.readUInt32LE(8)
+        assert.equal(text(f.readUInt32LE(4))+' is not JSON: '+text(msg),message)
+        const source=Buffer.from(code===-2?doc:refused)
+        const [,line,col]=message.match(/ at line (\d+) column (\d+)$/)
+        let end=0
+        for(let i=1;i<Number(line);i++)end=source.indexOf(10,end)+1
+        end+=Number(col)
+        assert.deepEqual([f.readUInt32LE(12),f.readUInt32LE(16)],
+            [message.includes('EOF while')?end:end-1,end],message)
+        const need=msg+4+f.readUInt32LE(msg)
+        for(const cap of [0,23,msg+3,need-1])assert.equal(error(expected.length,cap),-1,doc)
+        assert.equal(error(expected.length,need),expected.length,doc)
+    }
+}
+const deep = '['.repeat(127)+'0'+']'.repeat(127)
+for(const [source,alt] of [[deep,deep],['{"$defs":{"a":4,"input":null,"z":5}}',deep]]){
+    const size=generate(source,alt)
+    assert(size>0)
+    const raw=mem.subarray(start(6),start(6)+size)
+    const value=JSON.parse(raw)
+    const nested=value.properties.result.anyOf
+    assert.equal(JSON.stringify(nested[2]),deep)
+    if(source===deep)assert.equal(JSON.stringify(nested[1]),deep)
+    else {
+        assert.equal(value.$defs.a,4)
+        assert.equal(value.$defs.z,5)
+        assert.equal(value.$defs.input.type,"object")
+    }
+    const slots=n=>invoke('value_tokens',slice(6,size),slice(8,n))
+    const used=slots(32768)
+    assert(used>0)
+    assert.equal(slots(used-1),-1)
+    assert.equal(slots(used),used)
 }
 assert.equal(generate('{'),-2)
 assert.equal(generate('{}','['),-4)
@@ -211,6 +255,8 @@ loan(0,original)
 for(const bytes of [[0,255],[226,128,65],[240,144,144],[192,128],[234,140,128]]){
     const raw=Buffer.from(bytes)
     const want=Buffer.from(raw.toString('utf8'))
+    assert.equal(invoke('git_text',loan(3,raw),slice(6,want.length)),want.length)
+    assert.deepEqual(mem.subarray(start(6),start(6)+want.length),want)
     assert.equal(invoke('lossy_probe',loan(3,raw),slice(6,want.length)),want.length)
     assert.deepEqual(mem.subarray(start(6),start(6)+want.length),want)
     assert.equal(invoke('lossy_probe',loan(3,raw),slice(6,want.length-1)),-1)
@@ -241,16 +287,41 @@ assert.deepEqual(mem.subarray(start(9),start(9)+fileResult.length),fileResult)
         const actual=table(src,unix,size)
         if(actual===-2 || actual===-3){
             assert.equal(want.readUInt32LE(0),1,name)
-            const error=cap=>invoke('catalog_error',loan(0,src),slice(2,65536),slice(5,131072),slice(9,cap))
-            assert.equal(error(size-4),size-4,name)
-            assert.deepEqual(mem.subarray(start(9),start(9)+size-4),want.subarray(4),name)
-            assert.equal(error(size-5),-1,name)
+            const error=(cap,limit=4096)=>invoke('build_table',loan(0,src),Number(unix),slice(2,65536),slice(5,131072),slice(8,limit),slice(9,cap))
+            assert.equal(error(size),size,name)
+            assert.deepEqual(mem.subarray(start(9),start(9)+size),want,name)
+            const f=mem.subarray(start(8),start(8)+4096)
+            const text=i=>f.subarray(i+4,i+4+f.readUInt32LE(i)).toString()
+            assert.equal(text(f.readUInt32LE(4)),'tables/operations.toml')
+            const msg=f.readUInt32LE(8)
+            assert.equal('error: tables/operations.toml does not parse: '+text(msg)+'\n',want.subarray(4).toString())
+            const span=[f.readUInt32LE(12),f.readUInt32LE(16)]
+            assert(span[0]<=span[1] && span[1]<=n,name)
+            if(name==='syntax')assert.deepEqual(span,[n,n])
+            if(name==='unknown root')assert.deepEqual(span,[0,5])
+            if(name==='negative')assert.deepEqual(span,[src.indexOf('-1'),src.indexOf('-1')+2])
+            const need=msg+4+f.readUInt32LE(msg)
+            assert.equal(error(size-1),-1,name)
+            for(const cap of [0,19,msg+3,need-1])assert.equal(error(size,cap),-1,name)
+            assert.equal(error(size,need),size,name)
             continue
+        }
+        if(actual!==size || !mem.subarray(start(9),start(9)+size).equals(want)){
+            const a=mem.subarray(start(9),start(9)+Math.max(actual,0))
+            const at=want.findIndex((b,j)=>a[j]!==b)
+            console.error(name,actual,size,at,a.subarray(at,at+90).toString(),want.subarray(at,at+90).toString())
         }
         assert.equal(actual,size,name)
         assert.deepEqual(mem.subarray(start(9),start(9)+size),want,name)
         assert.equal(table(src,unix,size-1),-1,name)
     }
+    const bad=Buffer.from([97,61,34,255,34])
+    const error=Buffer.from("error: tables/operations.toml does not parse: invalid UTF-8\n\n")
+    assert.equal(invoke('build_table',loan(0,bad),1,slice(2,65536),slice(5,131072),slice(8,256),slice(9,256)),error.length+4)
+    assert.equal(mem.readUInt32LE(start(9)),1)
+    assert.equal(mem.readUInt32LE(start(8)+12),3)
+    assert.equal(mem.readUInt32LE(start(8)+16),3)
+    assert.deepEqual(mem.subarray(start(9)+4,start(9)+4+error.length),error)
     const [,,at,n]=rows[2]
     const minimum=data.subarray(at,at+n)
     assert.equal(table(Buffer.from(minimum.toString().replace('verbs=1','verbs=-1')),1,4096),-3)

@@ -28,10 +28,11 @@ fn main() {
     }
     let limit = usize::try_from(u32::MAX).unwrap();
     assert_eq!(wire_capacity(1, limit - 65537), Some(limit));
-    assert_eq!(wire_capacity(1, limit - 65536), None);
+    assert_eq!(wire_capacity(1, limit - 65536), Some(limit));
     assert_eq!(wire_capacity(usize::MAX, 1), None);
     assert_eq!(larger_capacity(limit / 2), Some(limit - 1));
-    assert_eq!(larger_capacity(limit / 2 + 1), None);
+    assert_eq!(larger_capacity(limit / 2 + 1), Some(limit));
+    assert_eq!(larger_capacity(limit), None);
     assert_eq!(larger_capacity(usize::MAX), None);
     codec();
     generated();

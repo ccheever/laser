@@ -1,0 +1,17 @@
+check combined.lsrk (2 modules): FAILED (366705.14 ms, 8 diags, 11845/36158 checks deleted)
+combined.lsrk:   [LSR0102] Error line 36776:3 (4869119..4869145): unknown K function `plan_builder_empty`
+    hint: Declare the function or import it from its defining module.
+combined.lsrk:   [LSR0102] Error line 36778:3 (4869187..4869339): unknown K function `plan_builder_new`
+    hint: Declare the function or import it from its defining module.
+combined.lsrk:   [LSR0102] Error line 36781:3 (4869494..4869587): unknown K function `plan_bindings_of`
+    hint: Declare the function or import it from its defining module.
+combined.lsrk:   [LSR0102] Error line 37262:3 (4893281..4893335): unknown K function `ks_scale_lookup`
+    hint: Declare the function or import it from its defining module.
+combined.lsrk:   [LSR0102] Error line 37285:7 (4894080..4894185): unknown K function `ks_scale_lookup`
+    hint: Declare the function or import it from its defining module.
+combined.lsrk:   [LSR0102] Error line 37325:3 (4895563..4895593): unknown K function `ks_style_value_new`
+    hint: Declare the function or import it from its defining module.
+combined.lsrk:   [LSR0102] Error line 37326:3 (4895596..4895674): unknown K function `ks_style_value_set`
+    hint: Declare the function or import it from its defining module.
+combined.lsrk:   [LSR0102] Error line 37328:3 (4895724..4895823): unknown K function `ks_style_validate`
+    hint: Declare the function or import it from its defining module.

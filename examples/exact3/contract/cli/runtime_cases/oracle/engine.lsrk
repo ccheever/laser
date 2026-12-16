@@ -1,0 +1,26 @@
+fn cli_runtime_action(raw, pool, key: Slice[u8], roots: bool) -> u32:
+	var rows: FixedArray[u32,32]=fixed_new()
+	let n=raw.len/4
+	for i in 0..<n: rows[i]=raw.read_u32_le(4*i)
+	return ce_snapshot_named(rows: rows.as_slice().take(n),names: pool,key:,roots: roots)
+
+fn cli_runtime_dispatch(raw: Slice[u8],view,node: u32) -> bool:
+	var pairs: FixedArray[u32,64]=fixed_new()
+	let n=raw.len/4
+	for i in 0..<n: pairs[i]=raw.read_u32_le(4*i)
+	let mapped=ce_dev_style_snapshot_map_back(pairs: pairs.as_slice().take(n),view:)
+	return mapped==node and ce_dispatch_node_event(session: true,mounted: true,verdict: 0,refused: false)==0
+
+@export_abi
+pub fn test_cli_runtime_cases_delivery() -> bool:
+	if ce_drain_session_commands(false)!=0 or ce_drain_session_commands(true)!=1: return false
+	if ce_dispatch_node_event(session: false,mounted: true,verdict: 0,refused: false)!=1: return false
+	if ce_dispatch_node_event(session: true,mounted: false,verdict: 0,refused: false)!=2: return false
+	if ce_dispatch_test_id_event(session: true,mounted: false,verdict: 0,refused: false)!=3: return false
+	if ce_dispatch_node_event(session: true,mounted: true,verdict: 1,refused: true)!=4: return false
+	return ce_dispatch_node_event(session: true,mounted: true,verdict: 1,refused: false)==5
+
+fn cli_runtime_viewport(width,height,font,w,h,body:u32) -> bool:
+	var answer: FixedArray[u32,3]=fixed_new()
+	if ce_sample(width:,height:,font:,edit dst:answer.as_mut_slice())!=0: return false
+	return answer[0]==w and answer[1]==h and answer[2]==body

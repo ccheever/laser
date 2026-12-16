@@ -80,6 +80,7 @@ pub fn p3_replay() -> u32:
 	if not test_store_packs(): return 1
 	if not test_store_points(): return 2
 	if not test_store_shadow(): return 3
+	if not test_shadow_passes(): return 4
 	return 0
 
 @export_abi
@@ -98,3 +99,43 @@ pub fn p3_guard_shadow_width(n: u32) -> u32:
 	row.count=n
 	if p3_shadow_copy(edit rows:, row:, work: lane.work, bodies: 2): return 1
 	return 0
+
+// A full group uses four independent pairs. Prepare must refresh
+// each row. A later pass must leave the row's slop untouched.
+pub fn test_shadow_passes() -> bool:
+	facets fuel
+	var rows: Arena[P3ScalarCopy]=arena_new(0)
+	var bodies: Arena[P3RowEnd]=arena_new(0)
+	let lane=sample_lane()
+	var row=lane.row
+	row.count=1
+	row.thin=true
+	var work=lane.work
+	work.n=GMV3(x: 1.0, y: 0.0, z: 0.0)
+	work.slop=0.5
+	var body=work.a
+	body.mass=1.0
+	let g=P3BatchGroup(count: 4, slot: 0, a: 0, b: 1, c: 2, d: 3)
+	let limits=P3RowLimit(h: 1.0, threshold: 0.0, cap: 1.0, slop: 0.2)
+	for i in 0..<4:
+		row.ends=P3PartPair(i: 2*i, j: 2*i+1)
+		if not p3_shadow_copy(edit rows:, row:, work:, bodies: 8): return false
+		if not bodies.push(body): return false
+		if i!=3 and not bodies.push(body): return false
+	if p3_shadow_group(edit rows:, edit bodies:, group: g, op: 0, limits:)!=0xffffffffffffffff: return false
+	if rows.at(0).work.slop!=0.5: return false
+	var last=rows.at(3)
+	var reversed=last.row
+	reversed.ends=P3PartPair(i: 7, j: 6)
+	last.row=reversed
+	rows[3]=last
+	if p3_shadow_group(edit rows:, edit bodies:, group: g, op: 0, limits:)!=0xffffffffffffffff: return false
+	if not bodies.push(body): return false
+	if p3_shadow_group(edit rows:, edit bodies:, group: g, op: 2, limits:)!=0: return false
+	if rows.at(3).work.slop!=0.5: return false
+	if p3_shadow_group(edit rows:, edit bodies:, group: g, op: 0, limits:)!=0: return false
+	for k in 0..<4:
+		if rows.at(k).work.slop!=f32_from_bits(0x34000000): return false
+		if rows.at(k).work.p0.kn!=2.0: return false
+	if p3_shadow_group(edit rows:, edit bodies:, group: g, op: 3, limits:)!=4: return false
+	return rows.at(3).work.visits==1

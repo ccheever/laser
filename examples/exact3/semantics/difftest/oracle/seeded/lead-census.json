@@ -5,10 +5,10 @@
     "scripts_and_vectors": {
       "check.sh": "a024ded288ef16e33794f5cbf95dd9b3bee3821b04558a0656e9dd63860c4d64",
       "lead/census.lsrk": "73a8eb6b3e82527f92fb5c9e1ac09ec5b08b685140f7f199a1e9062c51526730",
-      "oracle/assemble.py": "09f6bdb2197562c9163d30aa759374e32e9dd9faf57f19f738d3ed4b21d5b18c",
+      "oracle/assemble.py": "7908bc97dce902b0e8d9f966ff1b0f4567d72966ec7a7bb599206dd54ceca6e2",
       "oracle/census.json": "af7b4b67b5e5e167d3cd71e689958845b4ce18ee8c7e2666813f0a0b330a5674",
       "oracle/census_edges.lsrk": "fd0892520326b5ff8abd80529a3d862557785b8325f1baa72d8027453c75a9dd",
-      "oracle/check.py": "eb6bef5f735a4652ec2520e6f0246a11eff378da928ae6e42d6f0a61e8d54123",
+      "oracle/check.py": "2b01014509bc82a0bd57e846a07f0e62b3ffd3105c719a9bf8ba3a72ba62ca14",
       "oracle/replay.py": "3640ebfb7e4e1e55a5f34b5686d07766f964d9298eedc4bfc0c2ca79d47fb2ff",
       "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
       "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
@@ -79,11 +79,5 @@
     "laser_test_dt_census_0 status=0 result=1",
     "laser_test_dt_census_0 status=0 result=2"
   ],
-  "sha256": "69c4703bc1879cfb071c36d64b225f88c00b1101f19f872002ba6c8c06dad067",
-  "launcher_update": {
-    "revision": "3fa04f96f6",
-    "previous_check_sha256": "1c5422ede2a2c74c83afabc94426c6d0a7d7c6ef0c7f36a23f78e654680450aa",
-    "previous_receipt_sha256": "56448cef43f6d8a51ccc3eec8364687ade8838b3b3ef9fa68e546db77cf899e3",
-    "reason": "Only the separate build branch was added. The replay and fault commands are unchanged."
-  }
+  "sha256": "cc7ce0c6eb39bb875c6f1ec84b59e87ae06acac33a39043969aab5b997861ca6"
 }

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+uses/query.lsrk	5	1	n<2 or cli_fv_start(s:,i: 0)<2	true	refused	1	if n<2 or cli_fv_start(s:,i: 0)<2: return -2
+uses/query.lsrk	5	1	<	<=	refused	1	if n<2 or cli_fv_start(s:,i: 0)<2: return -2
+uses/query.lsrk	5	1	<	<=	SURVIVED	4	if n<2 or cli_fv_start(s:,i: 0)<2: return -2
+uses/query.lsrk	5	1	or	and	refused	1	if n<2 or cli_fv_start(s:,i: 0)<2: return -2
+uses/query.lsrk	5	1	n<2 or cli_fv_start(s:,i: 0)<2	false	refused	1	if n<2 or cli_fv_start(s:,i: 0)<2: return -2
+uses/query.lsrk	7	1	>	>=	refused	1	if icons>n-2: return -2
+uses/query.lsrk	7	1	icons>n-2	true	refused	1	if icons>n-2: return -2
+uses/query.lsrk	10	1	<	<=	refused	0	for i in 2..<n:
+uses/query.lsrk	11	1	cli_fv_start(s:,i:)<2	true	refused	1	if cli_fv_start(s:,i:)<2: return -2
+uses/query.lsrk	12	1	not	(removed)	refused	1	if not cli_fv_same(s:,i:,j: 0): continue
+uses/query.lsrk	12	1	not cli_fv_same(s:,i:,j: 0)	false	refused	1	if not cli_fv_same(s:,i:,j: 0): continue
+uses/query.lsrk	13	1	i<icons+2	false	refused	1	if i<icons+2:
+uses/query.lsrk	13	1	i<icons+2	true	refused	1	if i<icons+2:
+uses/query.lsrk	13	1	<	<=	refused	1	if i<icons+2:
+uses/query.lsrk	14	1	icon==n	true	refused	1	if icon==n: icon=i
+uses/query.lsrk	14	1	==	!=	refused	1	if icon==n: icon=i
+uses/query.lsrk	15	1	param==n	false	refused	1	else if param==n: param=i
+uses/query.lsrk	15	1	param==n	true	refused	1	else if param==n: param=i
+uses/query.lsrk	17	1	==	!=	refused	1	if icon==n:
+uses/query.lsrk	17	1	icon==n	true	refused	1	if icon==n:
+uses/query.lsrk	17	1	icon==n	false	refused	1	if icon==n:
+uses/query.lsrk	23	1	==	!=	refused	1	if param==n:
+uses/query.lsrk	23	1	param==n	false	refused	1	if param==n:
+uses/query.lsrk	35	1	phase!=0	true	refused	1	if phase!=0:
+uses/query.lsrk	35	1	phase!=0	false	refused	1	if phase!=0:
+uses/query.lsrk	36	1	phase>3 or n!=1 or cli_fv_start(s:,i: 0)<2	true	refused	1	if phase>3 or n!=1 or cli_fv_start(s:,i: 0)<2: return -2
+uses/query.lsrk	36	1	>	>=	refused	1	if phase>3 or n!=1 or cli_fv_start(s:,i: 0)<2: return -2
+uses/query.lsrk	36	1	<	<=	SURVIVED	4	if phase>3 or n!=1 or cli_fv_start(s:,i: 0)<2: return -2
+uses/query.lsrk	36	1	or	and	refused	1	if phase>3 or n!=1 or cli_fv_start(s:,i: 0)<2: return -2
+uses/query.lsrk	36	1	phase>3 or n!=1 or cli_fv_start(s:,i: 0)<2	false	refused	1	if phase>3 or n!=1 or cli_fv_start(s:,i: 0)<2: return -2
+uses/query.lsrk	36	1	or	and	refused	1	if phase>3 or n!=1 or cli_fv_start(s:,i: 0)<2: return -2
+uses/query.lsrk	38	1	phase==2	true	refused	1	if phase==2:
+uses/query.lsrk	45	1	or	and	refused	1	if n!=5 or cli_fv_start(s:,i: 0)<2: return -2
+uses/query.lsrk	45	1	!=	==	refused	1	if n!=5 or cli_fv_start(s:,i: 0)<2: return -2
+uses/query.lsrk	45	1	n!=5 or cli_fv_start(s:,i: 0)<2	true	refused	1	if n!=5 or cli_fv_start(s:,i: 0)<2: return -2
+uses/query.lsrk	45	1	n!=5 or cli_fv_start(s:,i: 0)<2	false	refused	1	if n!=5 or cli_fv_start(s:,i: 0)<2: return -2
+uses/query.lsrk	62	1	==	!=	refused	1	if op==29: return cli_fv_pick_icon(s:,edit dst:)
+uses/query.lsrk	62	1	op==29	true	refused	1	if op==29: return cli_fv_pick_icon(s:,edit dst:)
+uses/query.lsrk	63	1	op==30	false	refused	1	if op==30: return cli_fv_sites(s:,phase: arg,edit dst:)
+uses/query.lsrk	63	1	op==30	true	refused	1	if op==30: return cli_fv_sites(s:,phase: arg,edit dst:)

@@ -5,6 +5,18 @@ fn literal(s:&[u8])->String {
 }
 #[test]
 fn vectors(){
+    let mut long_cases=Vec::new();
+    for len in [4096,4097,8192,8193,16384]{
+        let world=if len<4100{"x".repeat(len)}else{"x".repeat(4095)+"夜\0"+&"z".repeat(len-4099)};
+        long_cases.extend(TargetKind::parse(&world).unwrap_err().into_bytes());
+        let report=BakeReport{world:world.clone(),target:TargetKind::Vulkan,bundle:vec![],manifest_len:0,
+            bundle_sha256:[0;32],manifest_sha256:[255;32],key_rows:usize::MAX,shader_count:1,layout_count:0};
+        long_cases.extend(report.meta_text().into_bytes());
+        let path=Path::new(env!("PORT")).join("long.meta");
+        write_none_meta(&path,&world,report.target).unwrap();
+        long_cases.extend(std::fs::read(path).unwrap());
+    }
+    std::fs::write(Path::new(env!("PORT")).join("long-results"),long_cases).unwrap();
     let mut v=String::new();
     for (i,s) in ["vulkan","macos","ios","ios-sim","ios-simx","IOS","", "🦀","ios\0","vulkan\n"].into_iter().enumerate(){
         writeln!(v,"pub fn test_target_{i}() -> bool:\n\tvar d:FixedArray[u8,384]=fixed_new()\n\tlet tag=gb_parse(name:{},edit why:d.as_mut_slice())",literal(s.as_bytes())).unwrap();

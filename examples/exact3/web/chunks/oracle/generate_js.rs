@@ -166,6 +166,22 @@ fn main() {
             "helpers {i}"
         );
         assert!(chunks::took("web_chunks_resolve"));
+        // A separate standalone comparison. Vary both label positions,
+        // nested blocks, quoted delimiters and non-ASCII byte counts.
+        let tail = match (seed >> 8) % 6 {
+            0 => "",
+            1 => "  \n",
+            2 => "if (true) {",
+            3 => "let value='🙂}'; ",
+            4 => "if (false) { }",
+            _ => "/* { */ if (true) { let value = 0;\n",
+        };
+        let open = format!("function f({x}){{{tail}");
+        let expected = reference::session_names(&open).unwrap_err();
+        let size = web_chunks_block_error(open.as_bytes(), &mut dst).unwrap();
+        assert!(chunks::took("web_chunks_block_error"));
+        assert_eq!(size, expected.len() as i64, "{open} {expected}");
+        assert_eq!(&dst[..size as usize], expected.as_bytes(), "{open}");
         done += 1;
     }
     println!("{done}");

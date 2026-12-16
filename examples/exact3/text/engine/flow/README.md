@@ -4,15 +4,25 @@ From this directory, run `./check.sh` with LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE set as in PORTING.md.
 Use the pinned Rust toolchain and supply K_PIN or LASER_PIN from
 the compiler checkout. The group needs the parent engine's schema,
-vendor, core, shared and oracle directories. All generated workspaces,
-vectors, K joins and bindings go to scratch. The stock and integrated
+vendor, core, shared and oracle directories. The committed audit vectors build without Rust. Intermediate
+workspaces, binary traces, K joins and bindings go to scratch. The stock and integrated
 Cargo invocations are locked and offline. No Rust files are changed
 in the reference.
 
 * `./check.sh` runs the private boundary tests and differential checks,
   then compares the unchanged engine, balance and typeset tests against
   stock. The results live in [guards.json](guards.json) and
-  [evidence.json](evidence.json). The last probe is supplemental.
+  [evidence.json](evidence.json). It also checks whether the
+  adapter consumes the dirty output buffer. Set FLOW_FRESH_DIRECTED=1
+  to re-execute all 89 directed mutations even with matching receipts.
+* `./check.sh konly` needs LASER, its Lean environment and a writable
+  CARGO_TARGET_DIR for scratch. It builds the portable targets and both
+  native owners and runs the committed [audit fixtures](oracle/audit_vectors.lsrk)
+  without a Rust tree or Cargo. The full check separately regenerates
+  those fixtures and compares them byte for byte.
+* `./check.sh large` compares the public adapter against stock Rust on
+  a clean and a dirty 2 GiB input. Run this memory-intensive comparison
+  separately. See [large.json](large.json).
 * `./check.sh generated` isolates the million-case comparison and the
   per-entry call controls run by the main check. See
   [generated.json](generated.json). Positive IDs skip a call, negative
@@ -20,10 +30,13 @@ in the reference.
   The additional stock control changes one successful return, then
   links a separate selector for each binding to mask the change with
   the stock observation. See [the study](research.md) for the scope
-  of these controls.
+  of these controls. IDs 10001 and 10002 independently alter the
+  first output byte and returned length after a successful dirty fill.
 * `./check.sh join` also builds the lead's current full join and runs
-  the combined adapters with both supplemental probes. See
-  [joined.json](joined.json).
+  the combined adapters with supplemental flow, native and break cursor probes. See
+  [joined.json](joined.json). The wrapper verifies the bidi physical
+  line counts against Rust and translates them to the lead inventory's
+  newline field counts inside a temporary engine copy.
 * `./check.sh bench` prints matched Cow timings and peak requested
   memory, with raw values in [bench.json](bench.json).
 * After the main check stages the units, `./check.sh sweep` runs
@@ -39,10 +52,10 @@ in the reference.
 
 ## Scaffolding
 
-The ten implementation modules total 1,478 K lines.
-Excluded from ported totals are 569 adapter lines, 1,212 other
-oracle Rust lines, 774 K fixture lines, 1,408 Python lines, 11 C
-selector lines, 35 shell lines and 21 reproducer lines. Counts
+The ten implementation modules total 1,495 K lines.
+Excluded from ported totals are 571 adapter lines, 1,435 other
+oracle Rust lines, 842 K fixture lines, 1,644 Python lines, 11 C
+selector lines, 44 shell lines and 21 reproducer lines. Counts
 exclude generated outputs, reports and the parent's shared harness.
 
 ## Owners and projection
@@ -53,7 +66,9 @@ exclude generated outputs, reports and the parent's shared harness.
   sorted exceptional table keyed by item index. It preserves native
   source and style values beyond the shared u32 range. A checked
   overflow exposes the same completed prefix as Rust. Its map extends
-  with each scalar.
+  with each scalar. Clone lends the stored bytes of every scalar row to
+  the new owner, retaining the distinction between an authored line
+  break and the virtual break inserted by ItemKind::ForcedBreak.
   A normal capacity refusal leaves the item list and open stack intact.
   An internal allocation failure can invalidate the session. Drop
   unpublished work after a trap. The item payload is a row ID for a

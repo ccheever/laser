@@ -1,0 +1,82 @@
+pub fn test_ses_jobs_record_wrapper() -> bool:
+	var rows: FixedArray[SesJobsEdit,1]=fixed_new()
+	var extra: FixedArray[SesJobsEdit,2]=fixed_new()
+	if ses_jobs_field(edit rows: extra.as_mut_slice(),parent: 0,index: 0,kind: 2,count: 1,key: b"")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 0,index: 0,kind: 2,count: 0,key: b"")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 0,index: 0,kind: 2,count: 1,key: b"")!=1: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 0,index: 0,kind: 2,count: 2,key: b"")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 0,index: 0,kind: 0,count: 1,key: b"")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 0,index: 0,kind: 1,count: 1,key: b"")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 0,index: 0,kind: 3,count: 1,key: b"")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 0,index: 0,kind: 4,count: 1,key: b"")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 1,index: 0,kind: 2,count: 0,key: b"set_tokens")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 1,index: 0,kind: 3,count: 2,key: b"set_token")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 1,index: 0,kind: 3,count: 3,key: b"set_style")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 4,index: 0,kind: 1,count: 0,key: b"value")!=9: return false
+	if ses_jobs_edit(row: rows[0])!=0: return false
+	return true
+
+pub fn test_ses_jobs_record_style() -> bool:
+	var rows: FixedArray[SesJobsEdit,1]=fixed_new()
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 1,index: 0,kind: 2,count: 0,key: b"set_style")!=2: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 1,count: 0,key: b"name")!=0: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 1,count: 0,key: b"range")!=0: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 1,count: 0,key: b"test_idX")!=0: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 0,count: 0,key: b"test_id")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 1,count: 0,key: b"test_id")!=4: return false
+	if ses_jobs_edit(row: rows[0])!=0: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 0,count: 0,key: b"property")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 1,count: 0,key: b"property")!=5: return false
+	if ses_jobs_edit(row: rows[0])!=0: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 2,count: 0,key: b"value")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 0,count: 0,key: b"value")!=0: return false
+	if ses_jobs_edit(row: rows[0])!=1: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 1,count: 0,key: b"value")!=6: return false
+	if ses_jobs_edit(row: rows[0])!=1: return false
+	return true
+
+pub fn test_ses_jobs_record_token() -> bool:
+	var rows: FixedArray[SesJobsEdit,1]=fixed_new()
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 1,index: 0,kind: 2,count: 0,key: b"set_token")!=2: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 1,count: 0,key: b"test_id")!=0: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 1,count: 0,key: b"property")!=0: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 1,count: 0,key: b"rangex")!=0: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 0,count: 0,key: b"name")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 1,count: 0,key: b"name")!=4: return false
+	if ses_jobs_edit(row: rows[0])!=0: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 2,count: 0,key: b"value")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 0,count: 0,key: b"value")!=9: return false
+	if ses_jobs_edit(row: rows[0])!=0: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 1,count: 0,key: b"value")!=6: return false
+	if ses_jobs_edit(row: rows[0])!=2: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 0,count: 0,key: b"range")!=0: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 1,count: 0,key: b"range")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 2,count: 0,key: b"range")!=3: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 3,index: 0,kind: 1,count: 0,key: b"other")!=0: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 3,index: 0,kind: 0,count: 0,key: b"step")!=0: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 3,index: 0,kind: 1,count: 0,key: b"step")!=8: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 3,index: 0,kind: 4,count: 0,key: b"step")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 3,index: 0,kind: 0,count: 0,key: b"bounds")!=9: return false
+	if ses_jobs_edit(row: rows[0])!=0: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 3,index: 0,kind: 1,count: 0,key: b"bounds")!=7: return false
+	if ses_jobs_edit(row: rows[0])!=2: return false
+	return true
+
+pub fn test_ses_jobs_record_range() -> bool:
+	var rows: FixedArray[SesJobsEdit,1]=fixed_new()
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 1,index: 0,kind: 2,count: 0,key: b"set_token")!=2: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 1,count: 0,key: b"name")!=4: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 1,count: 0,key: b"value")!=6: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 3,count: 0,key: b"range")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 3,count: 1,key: b"range")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 3,count: 3,key: b"range")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 3,count: 4,key: b"range")!=9: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 2,index: 0,kind: 3,count: 2,key: b"range")!=3: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 3,index: 0,kind: 2,count: 0,key: b"")!=9: return false
+	if ses_jobs_edit(row: rows[0])!=0: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 3,index: 0,kind: 1,count: 0,key: b"")!=7: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 3,index: 1,kind: 0,count: 0,key: b"")!=0: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 3,index: 1,kind: 1,count: 0,key: b"")!=8: return false
+	if ses_jobs_field(edit rows: rows.as_mut_slice(),parent: 3,index: 1,kind: 2,count: 0,key: b"")!=9: return false
+	if ses_jobs_edit(row: rows[0])!=2: return false
+	return true

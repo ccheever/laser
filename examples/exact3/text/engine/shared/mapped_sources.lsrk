@@ -1,0 +1,29 @@
+// Byte spans are ordered. A source pair instead names two independent
+// positions, possibly in different fragments. Reuse the checked append
+// on a point, then commit the original row before the exclusive edit ends.
+from "shared.lsrk" import TeItem, TeAtomicCell
+from "columns.lsrk" import TeCellColumn, te_column_push
+from "item_rows.lsrk" import te_item_add
+
+pub fn te_mapped_column_push(edit rows: Arena[TeCellColumn], row: TeCellColumn) -> bool:
+	let at=rows.len
+	if not te_column_push(edit rows:, byte: row.byte, limit: row.limit, source_start: row.source_start, source_end: row.source_start, style: row.style): return false
+	rows[at]=row
+	return true
+
+pub fn te_mapped_column_change(edit rows: Arena[TeCellColumn], index, start, end, style: u32) -> bool:
+	if index>=rows.len: return false
+	var row=rows.at(index)
+	row.source_start=start
+	row.source_end=end
+	row.style=style
+	rows[index]=row
+	return true
+
+pub fn te_mapped_item_add(edit rows: Arena[TeItem], cells: Arena[TeAtomicCell], item: TeItem) -> bool:
+	let at=rows.len
+	var point=item
+	point.source_end=point.source_start
+	if not te_item_add(edit rows:, cells:, item: point): return false
+	rows[at]=item
+	return true

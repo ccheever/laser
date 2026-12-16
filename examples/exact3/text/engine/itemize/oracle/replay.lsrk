@@ -26,6 +26,14 @@ fn te_check_safe(row: Slice[u8]) -> bool:
 	let op=row.read_u32_le(0)
 	let a=row.read_u32_le(4)
 	let b=row.read_u32_le(8)
+	if op==4:
+		var x: FixedArray[TeItemizeGlyph,2]=fixed_new()
+		var y: FixedArray[TeItemizeGlyph,2]=fixed_new()
+		x[0]=TeItemizeGlyph(id: 5, cluster: 2, advance: 0x3f800000, x: 0x80000000, y: 0x7fc00100)
+		x[1]=x[0]
+		y[0]=x[0]
+		y[1]=TeItemizeGlyph(id: row.read_u32_le(20), cluster: row.read_u32_le(24), advance: row.read_u32_le(28), x: row.read_u32_le(32), y: row.read_u32_le(36))
+		return te_runs_glyph_equal(font_a: 1, size_a: 0x41800000, n: a, font_b: row.read_u32_le(12), size_b: row.read_u32_le(16), m: b, a: x.as_slice(), b: y.as_slice())==(row.read_u32_le(40)==1)
 	if op==0: return te_joining(a)==(b==1)
 	if op==1: return te_hidden(a)==(b==1)
 	if op==3: return te_line_source(whole_run: (a&1)!=0, join_start: (a&2)!=0, join_end: (a&4)!=0, hyphen: (a&8)!=0, left_safe: (a&16)!=0, right_safe: (a&32)!=0)==b
@@ -58,3 +66,306 @@ fn test_te_script_limits() -> bool:
 	if te_pack_safe(flags: flags.as_slice(), n: 64, clusters: 63, edit words: words.as_mut_slice())!=4: return false
 	if te_pack_safe(flags: flags.as_slice(), n: 64, clusters: 64, edit words: words.as_mut_slice())!=1: return false
 	return te_bit_safe(words: words.as_slice(), idx: 63) and not te_bit_safe(words: words.as_slice(), idx: 64)
+
+fn te_check_advance(row: Slice[u8]) -> bool:
+	let a=as_i32(row.read_u32_le(0))
+	let b=as_i32(row.read_u32_le(4))
+	return f64_to_bits(te_inline_advance(decoration: a, margin: b))==row.read_u64_le(8)
+
+fn te_itemize_lookup(mode, key: u32, data: Slice[u32]) -> TeItemizeSearch:
+	facets no_gc, fuel
+	var job=te_itemize_search(mode:, key:, n: data.len, start: 2)
+	while job.lo!=job.hi:
+		if not te_itemize_probe(edit job:, byte: data[job.index]): break
+	return job
+
+fn te_check_clusters(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let level=row.read_u32_le(0)
+	let n=row.read_u32_le(4)
+	let m=row.read_u32_le(8)
+	if level==2:
+		let line=te_cached_run_on_line(start: 2, end: 10, level: 0, a: 3, b: 8, flags: n&15, caps: n>>4, left: true, right: true)
+		return line.mode==m and line.start==row.read_u32_le(12) and line.end==row.read_u32_le(16) and line.edges==row.read_u32_le(20)
+	var input: FixedArray[u32,32]=fixed_new()
+	var dst: FixedArray[u32,33]=fixed_new()
+	var job=te_cached_run_new(level:, n:, end: 10)
+	for i in 0..<n:
+		input[i]=row.read_u32_le(12+i*4)
+	while job.stage<2:
+		var prev: u32=0
+		if job.index>0: prev=input[job.index-1]
+		let byte=input[job.index]
+		if not te_itemize_cache_step(edit job:, previous: prev, cluster: byte, edit dst: dst.as_mut_slice()): return false
+	if te_itemize_cache_finish(job:, normalize: true, edit dst: dst.as_mut_slice())!=as_i64(m): return false
+	for i in 0..<m:
+		if dst[i]!=row.read_u32_le(12+4*(n+i)): return false
+	var pos=12+4*(n+m)
+	var words: FixedArray[u64,1]=fixed_new()
+	words[0]=0x6db6db6db6db6db6
+	for i in 0..<12:
+		var query=te_itemize_lookup(mode: 0, key: i, data: dst.as_slice().take(m))
+		if m==0: query=te_itemize_lookup(mode: 0, key: i, data: input.as_slice().take(n))
+		if te_cluster_start(job: query, direct: m==0, byte: as_u64(i), end: 10)!=row.read_u32_le(pos): return false
+		if as_u32(te_safe_at(job: query, byte: as_u64(i), start: 2, end: 10, tag: 2, words: words.as_slice()))!=row.read_u32_le(pos+4): return false
+		pos+=8
+	if pos<row.len:
+		for i in 2..<10:
+			let a=te_itemize_lookup(mode: 2+level, key: i+level, data: input.as_slice().take(n))
+			let b=te_itemize_lookup(mode: 2+level, key: i+1-level, data: input.as_slice().take(n))
+			if a.lo!=row.read_u32_le(pos) or b.lo!=row.read_u32_le(pos+4): return false
+			pos+=8
+	return pos==row.len and te_clear_safety()==0
+
+fn te_check_shape(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,48]=fixed_new()
+	var buffer: FixedArray[u8,48]=fixed_new()
+	var sources: FixedArray[u32,48]=fixed_new()
+	var glyphs: FixedArray[TeItemizeGlyph,24]=fixed_new()
+	var result: FixedArray[TeItemizeGlyph,24]=fixed_new()
+	var job=te_itemize_shape_new(start: row.read_u32_le(12), end: row.read_u32_le(16), first: row.read_u32_le(20), last: row.read_u32_le(24), edges: row.read_u32_le(0), font: 1, size: row.read_u32_le(8), level: row.read_u32_le(4), script: TT_SC_Arabic, lang: 0, features: 0, generation: 4)
+	let length=row.read_u32_le(28)
+	var p: u32=32
+	for i in 0..<length:
+		bytes[i]=as_u8(row.read_u32_le(p))
+		p+=4
+	while p<row.len:
+		let g=glyphs[job.cursor]
+		let status=te_isolated_steps(text: bytes.as_slice().take(length), glyph: g, edit job:, edit buffer: buffer.as_mut_slice(), edit sources: sources.as_mut_slice())
+		if row.read_u32_le(p)!=status.tag: return false
+		p+=4
+		if status.tag==3: return status.detail==1 and p==row.len
+		if status.tag==0:
+			if row.read_u32_le(p)!=job.reply_font or row.read_u32_le(p+4)!=job.reply_size: return false
+			if row.read_u32_le(p+8)!=status.detail or row.read_u32_le(p+12)!=status.written: return false
+			p+=16
+			for i in 0..<status.written:
+				var retained=glyphs[i]
+				if status.detail!=0: retained=result[i]
+				if retained.id!=row.read_u32_le(p) or retained.cluster!=row.read_u32_le(p+4): return false
+				p+=8
+			return p==row.len
+		if status.tag==1 and job.source!=0xffffffff:
+			var retained=g
+			retained.cluster=job.source
+			result[job.projected-1]=retained
+		if status.tag==2:
+			if job.target!=row.read_u32_le(p) or job.limit!=row.read_u32_le(p+4): return false
+			if job.font!=row.read_u32_le(p+8) or job.size!=row.read_u32_le(p+12): return false
+			let n=row.read_u32_le(p+16)
+			p+=20
+			if job.buffered!=0 and n!=job.written: return false
+			if job.buffered==0 and n!=length: return false
+			for i in 0..<n:
+				var b=bytes[i]
+				if job.buffered!=0: b=buffer[i]
+				if as_u32(b)!=row.read_u32_le(p): return false
+				p+=4
+			let ready=row.read_u32_le(p)
+			p+=4
+			if ready==0: continue
+			let count=row.read_u32_le(p+8)
+			if not te_itemize_deliver(edit job:, generation: 4, attempt: status.detail, font: row.read_u32_le(p), size: row.read_u32_le(p+4), count:): return false
+			p+=12
+			for i in 0..<count:
+				glyphs[i]=TeItemizeGlyph(id: row.read_u32_le(p), cluster: row.read_u32_le(p+4), advance: row.read_u32_le(p+8), x: row.read_u32_le(p+12), y: row.read_u32_le(p+16))
+				p+=20
+	return false
+
+@export_abi
+fn test_te_itemize_ticket() -> bool:
+	var text: FixedArray[u8,3]=fixed_new()
+	var job=te_block_ellipsis(font: 43, size: 0, features: 3, lang: 2, revision: 42, edit text: text.as_mut_slice())
+	if job.stage!=3 or job.limit!=3 or job.font!=43 or job.level!=0 or job.script!=TT_SC_Common: return false
+	if text[0]!=226 or text[1]!=128 or text[2]!=166: return false
+	if te_itemize_deliver(edit job:, generation: 41, attempt: 0, font: 43, size: 0, count: 0): return false
+	if te_itemize_deliver(edit job:, generation: 42, attempt: 1, font: 43, size: 0, count: 0): return false
+	if not te_itemize_cancel_shape(edit job:): return false
+	if te_itemize_cancel_shape(edit job:): return false
+	if te_itemize_deliver(edit job:, generation: 42, attempt: 0, font: 43, size: 0, count: 0): return false
+	let empty=te_empty_run(font: 1, size: 2)
+	return empty.stage==6 and empty.reply_font==1 and empty.reply_size==2 and empty.received==0
+
+fn te_itemize_style(variant: u32) -> TeItemizeMetrics:
+	var s=TeItemizeMetrics(font: 0, font_size: 0x41800000, size: 0x41800000, weight: 400, features: 0, lang: 0, letter: 0, word: 0, align: 0, value: 0)
+	if variant==1: s.font=3
+	if variant==2: s.size=0x80000000
+	if variant==3: s.weight=300
+	if variant==4: s.features=4
+	if variant==5: s.lang=2
+	if variant==6: s.letter=-1
+	if variant==7: s.word=4
+	if variant==8:
+		s.align=9
+		s.value=0x3f800000
+	if variant==9: s.font_size=0x41a00000
+	return s
+
+fn te_check_paragraph(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var styles: FixedArray[TeItemizeMetrics,3]=fixed_new()
+	styles[0]=te_itemize_style(0)
+	styles[1]=te_itemize_style(row.read_u32_le(0))
+	styles[2]=te_itemize_style(0)
+	var job=te_itemize_new(generation: 17, base: row.read_u32_le(8), levels: row.read_u32_le(12)!=0)
+	let limit=as_u64(row.read_u32_le(4))
+	let len=row.read_u32_le(16)
+	var text: FixedArray[u8,48]=fixed_new()
+	var points: FixedArray[u32,9]=fixed_new()
+	var bytes: FixedArray[u32,8]=fixed_new()
+	var cells: FixedArray[TeItemizeCell,8]=fixed_new()
+	var markers: FixedArray[TeItemizeMarker,4]=fixed_new()
+	var p: u32=20
+	for i in 0..<len:
+		text[i]=as_u8(row.read_u32_le(p))
+		p+=4
+	let n=row.read_u32_le(p)
+	p+=4
+	for i in 0..<n:
+		points[i]=row.read_u32_le(p)
+		p+=4
+	for i in 0..<8:
+		bytes[i]=row.read_u32_le(p)
+		cells[i]=TeItemizeCell(byte: bytes[i], packed: row.read_u32_le(p+4), level: row.read_u32_le(p+8), style: row.read_u32_le(p+12), script: row.read_u32_le(p+16))
+		p+=20
+	for i in 0..<4:
+		markers[i]=TeItemizeMarker(kind: row.read_u32_le(p), byte: row.read_u32_le(p+4), node: i, generation: 4, align: i, baseline: row.read_u32_le(p+8), style: i%3, direction: 1, continuation: row.read_u32_le(p+12), culled: row.read_u32_le(p+16), padding: as_i32(row.read_u32_le(p+20)), border: as_i32(row.read_u32_le(p+24)), margin: as_i32(row.read_u32_le(p+28)))
+		p+=32
+	return te_itemize_replay_steps(row:, pos: p, initial: job, limit:, text: text.as_slice().take(len), styles: styles.as_slice(), points: points.as_slice().take(n), bytes: bytes.as_slice(), markers: markers.as_slice(), edit cells: cells.as_mut_slice())
+
+fn te_itemize_replay_steps(row: Slice[u8], pos: u32, initial: TeItemizeJob, limit: u64, text: Slice[u8], styles: Slice[TeItemizeMetrics], points, bytes: Slice[u32], markers: Slice[TeItemizeMarker], edit cells: Slice[TeItemizeCell]) -> bool:
+	facets no_gc, fuel
+	var job=initial
+	var p=pos
+	var local: FixedArray[u32,9]=fixed_new()
+	var edges: FixedArray[TeEdge,4]=fixed_new()
+	var boxes: FixedArray[TeInlineBox,4]=fixed_new()
+	var parts: FixedArray[TeInlineEdge,8]=fixed_new()
+	var contexts: FixedArray[u32,8]=fixed_new()
+	var links: FixedArray[u32,4]=fixed_new()
+	var splits: FixedArray[u32,4]=fixed_new()
+	var runs: FixedArray[TeRun,8]=fixed_new()
+	var faces: FixedArray[TeItemizeFace,1]=fixed_new()
+	var work=TeWork(steps: 255, scheduled: 1, releases: 0)
+	var box_job=te_itemize_boxes_new()
+	var polls: u32=0
+	while true:
+		let status=te_itemize_boxes(markers: markers, bytes: bytes, edit job: box_job, edit work:, edit edges: edges.as_mut_slice(), edit boxes: boxes.as_mut_slice(), edit parts: parts.as_mut_slice(), edit links: links.as_mut_slice(), edit contexts: contexts.as_mut_slice(), edit splits: splits.as_mut_slice())
+		if status.tag==0: break
+		if status.tag!=1 or polls!=0: return false
+		polls+=1
+	if polls!=1: return false
+	let calls=row.read_u32_le(p)
+	p+=4
+	var posts: u32=0
+	var locals: u32=0
+	var checkpoints: u32=0
+	work.steps=255
+	while true:
+		let status=te_itemize_steps(text: text, metrics: styles, splits: splits.as_slice().take(box_job.splits), bounds: points, local: local.as_slice().take(locals), faces: faces.as_slice(), edit cells: cells, edit job:, edit work:, edit runs: runs.as_mut_slice())
+		if status.tag==1:
+			checkpoints+=1
+			if checkpoints>calls+1: return false
+			continue
+		if status.tag!=2:
+			if posts!=calls or checkpoints!=calls+1: return false
+			if status.tag==3: return status.detail==1 and row.read_u32_le(p)==1 and p+4==row.len
+			if status.tag!=0 or row.read_u32_le(p)!=0: return false
+			break
+		if status.detail==0:
+			if not te_itemize_limit(edit job:, limit:): return false
+		else if status.detail==2:
+			let sub=text.tail(job.origin)
+			let count=te_grapheme_boundaries(text: sub.take(job.length), edit dst: local.as_mut_slice())
+			if count<0: return false
+			locals=as_u32(count)
+		else:
+			if posts>=calls or job.origin+job.at!=row.read_u32_le(p) or job.origin+job.target!=row.read_u32_le(p+4): return false
+			if styles[job.style].lang!=row.read_u32_le(p+8): return false
+			faces[0]=TeItemizeFace(start: 0, end: job.target-job.at, font: row.read_u32_le(p+12), size: row.read_u32_le(p+16))
+			let ticket=job.ticket
+			if not te_itemize_faces(edit job:, generation: 17, ticket:, count: 1): return false
+			p+=20
+			posts+=1
+	return te_itemize_check_result(row:, pos: p, box_job:, job:, edges: edges.as_slice(), contexts: contexts.as_slice(), boxes: boxes.as_slice(), parts: parts.as_slice(), runs: runs.as_slice())
+
+fn te_itemize_check_result(row: Slice[u8], pos: u32, box_job: TeItemizeBoxes, job: TeItemizeJob, edges: Slice[TeEdge], contexts: Slice[u32], boxes: Slice[TeInlineBox], parts: Slice[TeInlineEdge], runs: Slice[TeRun]) -> bool:
+	facets no_gc, fuel
+	var p=pos
+	if row.read_u32_le(p+4)!=box_job.edges or row.read_u32_le(p+8)!=box_job.boxes or row.read_u32_le(p+12)!=box_job.contexts or row.read_u32_le(p+16)!=job.written: return false
+	p+=20
+	for i in 0..<box_job.edges:
+		let e=edges[i]
+		if e.byte!=row.read_u32_le(p) or as_u32(e.start)!=row.read_u32_le(p+4) or e.width_bits!=row.read_u64_le(p+8) or as_u32(e.split)!=row.read_u32_le(p+16): return false
+		p+=20
+	for i in 0..<box_job.contexts:
+		if te_itemize_context(count: box_job.contexts, cell: as_u64(i), row: contexts[i])!=row.read_u32_le(p): return false
+		p+=4
+	for i in 0..<box_job.boxes:
+		let b=boxes[i]
+		if b.node_index!=row.read_u32_le(p) or b.parent!=row.read_u32_le(p+4) or b.style!=row.read_u32_le(p+8) or b.start!=row.read_u32_le(p+12) or b.end!=row.read_u32_le(p+16): return false
+		if as_u32(b.boundaries)!=row.read_u32_le(p+20) or as_u32(b.culled)!=row.read_u32_le(p+24) or b.direction!=1 or b.node_generation!=4 or b.align!=b.node_index: return false
+		p+=28
+		let left=parts[b.edge_start]
+		let right=parts[b.edge_end]
+		if left.decoration!=as_i32(row.read_u32_le(p)) or left.margin!=as_i32(row.read_u32_le(p+4)) or right.decoration!=as_i32(row.read_u32_le(p+8)) or right.margin!=as_i32(row.read_u32_le(p+12)): return false
+		p+=16
+	for i in 0..<job.written:
+		let r=runs[i]
+		if r.start!=row.read_u32_le(p) or r.end!=row.read_u32_le(p+4) or as_u32(r.level)!=row.read_u32_le(p+8) or r.script!=row.read_u32_le(p+12): return false
+		if r.font_index!=row.read_u32_le(p+16) or r.font_size_bits!=row.read_u32_le(p+20) or r.style!=row.read_u32_le(p+24): return false
+		p+=28
+	return p==row.len
+
+@export_abi
+fn test_te_itemize_refusals() -> bool:
+	var a: FixedArray[u32,3]=fixed_new()
+	a[1]=3
+	a[2]=4
+	var job=te_itemize_new(generation: 8, base: 1, levels: false)
+	if te_itemize_limit(edit job:, limit: 1): return false
+	job.stage=3
+	job.length=4
+	job.ticket=1
+	if not te_itemize_limit(edit job:, limit: 0x100000000) or job.limit!=4096: return false
+	job.stage=6
+	job.target=4
+	job.next=4
+	if te_itemize_faces(edit job:, generation: 7, ticket: 1, count: 1): return false
+	if te_itemize_faces(edit job:, generation: 8, ticket: 2, count: 1): return false
+	if not te_itemize_faces(edit job:, generation: 8, ticket: 1, count: 2): return false
+	if te_itemize_faces(edit job:, generation: 8, ticket: 1, count: 2): return false
+	var face=TeItemizeFace(start: 0, end: 1, font: 1, size: 0)
+	let text=b"e\xcc\x81a"
+	if te_itemize_range(job:, text:, face:, points: a.as_slice(), origin: 0)!=3: return false
+	face.end=2
+	if te_itemize_range(job:, text:, face:, points: a.as_slice(), origin: 0)!=2: return false
+	face.end=5
+	if te_itemize_range(job:, text:, face:, points: a.as_slice(), origin: 0)!=2: return false
+	face.end=0
+	if te_itemize_range(job:, text:, face:, points: a.as_slice(), origin: 0)!=2: return false
+	face.start=1
+	face.end=3
+	if te_itemize_range(job:, text:, face:, points: a.as_slice(), origin: 0)!=2: return false
+	face.start=0
+	if te_itemize_range(job:, text:, face:, points: a.as_slice(), origin: 0)!=0: return false
+	var runs: FixedArray[TeRun,1]=fixed_new()
+	if te_itemize_publish(edit job:, edit runs: runs.as_mut_slice(), face:, end: 0): return false
+	if not te_itemize_publish(edit job:, edit runs: runs.as_mut_slice(), face:, end: 3): return false
+	job.seg=3
+	if te_itemize_publish(edit job:, edit runs: runs.as_mut_slice(), face:, end: 4): return false
+	if not te_itemize_cancel(edit job:) or job.written!=0: return false
+	if te_itemize_cancel(edit job:) or te_itemize_faces(edit job:, generation: 8, ticket: 1, count: 2): return false
+	return te_itemize_context(count: 0, cell: 0, row: 1)==0xffffffff
+
+@export_abi
+fn test_te_itemize_shape_capacity() -> bool:
+	var bytes: FixedArray[u8,2]=fixed_new()
+	var map: FixedArray[u32,2]=fixed_new()
+	var job=te_itemize_shape_new(start: 0, end: 1, first: 0, last: 1, edges: 1, font: 0, size: 0, level: 0, script: 0, lang: 0, features: 0, generation: 0)
+	let g=TeItemizeGlyph(id: 0, cluster: 0, advance: 0, x: 0, y: 0)
+	let start=te_isolated_steps(text: b"a", glyph: g, edit job:, edit buffer: bytes.as_mut_slice(), edit sources: map.as_mut_slice())
+	if start.tag!=1 or start.detail!=2: return false
+	let failed=te_isolated_steps(text: b"a", glyph: g, edit job:, edit buffer: bytes.as_mut_slice(), edit sources: map.as_mut_slice())
+	return failed.tag==3 and failed.detail==2 and failed.written==0

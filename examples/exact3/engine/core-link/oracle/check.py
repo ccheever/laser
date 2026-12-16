@@ -1,5 +1,5 @@
 """Run from the port root. All generated code and build state stay under the target."""
-import json, os, platform, re, shlex, subprocess, sys
+import hashlib, json, os, platform, re, shlex, subprocess, sys, tempfile
 from pathlib import Path
 
 root = Path.cwd()
@@ -15,6 +15,10 @@ if mode not in ('check','record','replay','fault','build','integration','bench',
 if mode in ('replay','fault'):
     work=work/('replay-'+(Path(sys.argv[2]).stem if len(sys.argv)>2 else 'all'))
     work.mkdir(exist_ok=True)
+    if mode=='fault':
+        # Concurrent kmutate copies must never write the same suite or binary.
+        scratch=tempfile.TemporaryDirectory(dir=work)
+        work=Path(scratch.name)
 evidence = dict(host=platform.platform(), compiler=env.get("K_PIN") or env["LASER_PIN"],
                 exact3=env.get("EXACT3_PIN"), rungs={"1":[],"2":[],"3":[]})
 def checkpoint():
@@ -184,6 +188,9 @@ def main():
     for name in (root/'join.txt').read_text().splitlines():
         path=root/name
         contents=provider(path) if name.startswith('vendor/engine/core-eval/') or '/native/' in name or name.endswith('/motion.lsrk') else path.read_text()
+        if name.endswith('/shared/journal.lsrk'):
+            # Only these two stamp declarations are dependencies of core/types.
+            contents=contents[contents.index('pub record CoreDedupStamp:'):contents.index('// One record:')]
         if name.startswith('vendor/kernel/schema/'):
             contents=re.sub(r'(?m)^@export_abi\nfn test_sc_[^\n]+\n(?:\t[^\n]*\n|\n)*','',contents)
         if name.endswith('/bytecode/vendor/selected.lsrk'):
@@ -229,8 +236,20 @@ def main():
     (work/'suite.lsrk').write_text(src+'\n'+tests)
     vectors=count if only else len((root/'oracle/vectors.jsonl').read_text().splitlines())
     if mode=='fault':
-        run(2,laser,'build','suite.lsrk','--dev','--force-all-checks','--target=wasm32','--wasm-ld-arg=-zstack-size=262144','-o','fault.wasm')
-        run(2,'node',root/'oracle/wasm.js','fault.wasm',str(count),'bounded')
+        flags=['--dev','--force-all-checks','--target=wasm32','--wasm-ld-arg=-zstack-size=262144']
+        wasm=work/'fault.wasm'
+        if only is None and env.get('KMUTATE_ROOT'):
+            # Every group runs the unchanged complete replay before seeding.
+            # Cache its build by actual source, compiler and flags, never its verdict.
+            key=hashlib.sha256((compiler_version()+repr(flags)).encode()+(work/'suite.lsrk').read_bytes()).hexdigest()
+            cached=work.parent/(key+'.wasm')
+            if not cached.exists():
+                run(2,laser,'build','suite.lsrk',*flags,'-o',wasm)
+                wasm.replace(cached)
+            wasm=cached
+        else:
+            run(2,laser,'build','suite.lsrk',*flags,'-o',wasm)
+        run(2,'node',root/'oracle/wasm.js',wasm,str(count),'bounded')
         return
     run(2,laser,'test','suite.lsrk',vectors=vectors,additional_checks=count-vectors)
     assert evidence['rungs']['2'][-1]['passed']==count

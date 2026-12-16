@@ -1,0 +1,72 @@
+from "types.lsrk" import AhFlightState
+
+// Construct a public value only at the ABI. The private counters and
+// suspended request never leave the session with a copied FlightState.
+fn ah_fl_header(s: Slice[u64]) -> AhFlightState:
+	requires s.len>=7
+	return AhFlightState(kind:as_u32(s[0]),flight_seq:s[1],session:s[2],revision:s[3],generation:as_u32(s[4]),whole:as_u8(s[5]),theme_only:as_u8(s[6]))
+
+@export_abi
+pub fn ah_flight_state(s: Slice[u64],edit dst: Slice[u64]) -> bool:
+	if s.len<7 or dst.len<7: return false
+	if s[0]>1 or s[4]>0xffffffff or s[5]>1 or s[6]>1: return false
+	let h=ah_fl_header(s:)
+	dst[0]=as_u64(h.kind)
+	dst[1]=h.flight_seq
+	dst[2]=h.session
+	dst[3]=h.revision
+	dst[4]=as_u64(h.generation)
+	dst[5]=as_u64(h.whole)
+	dst[6]=as_u64(h.theme_only)
+	return true
+
+fn ah_fl_current(edit s: Slice[u64],x: Slice[u64]) -> u64:
+	if not ah_flight_is_in_flight(s:): return 0
+	return ah_fl_ack_live(edit s:,x:)
+
+// 8 starts the owned-copy helper. Copy the bytes (43) before asking
+// for settlement. A rejected ack still returns the copy to the caller.
+fn ah_fl_resume(edit s: Slice[u64],op: u32,x: Slice[u64]) -> u64:
+	if op==5: return ah_fl_current(edit s:,x:)
+	if op==8:
+		s[17]=1
+		return ah_flight_take_delta(edit s:,x:)
+	if op==43:
+		s[17]=2
+		return ah_fl_current(edit s:,x:)
+	if op==44:
+		if x[8]==0: return 0
+		let encode=as_u32(s[12])
+		s[12]=44
+		return ah_fl_take_completion(edit s:,op:encode,x:)
+	return ah_fl_transition(edit s:,op:,x:)
+
+// The issuer captures the session and generation at the start of the
+// turn. A snapshot apply can advance the scene during the same turn.
+// A stale reply never spends the pending request or a retry attempt.
+@export_abi
+pub fn ah_flight_drive(edit s: Slice[u64],op: u32,x: Slice[u64],ticket,session: u64,generation: u32) -> u32:
+	if s.len<18 or x.len<13: return 2
+	if x[4]>1 or x[5]>1 or x[6]>1 or x[7]>1 or x[9]>1: return 2
+	if x[2]>0xffffffff or x[12]>0xffffffff: return 2
+	if x[8]>3 or (op!=20 and x[8]>1): return 2
+	if s[13]==0:
+		if op<1 or op>8 or op==4: return 2
+		if (op==6 or op==7) and x[0]>1: return 2
+		s[15]=session
+		s[16]=as_u64(generation)
+	else:
+		if s[13]!=as_u64(op) or s[14]!=ticket or s[15]!=session or s[16]!=as_u64(generation): return 3
+	var action=ah_fl_resume(edit s:,op:,x:)
+	// Ask the caller about checked arithmetic before replacing a live
+	// sequence. The retry cursor is free after encoding.
+	if action==44: s[12]=as_u64(op)
+	if action==1 and s[17]==1: action=43
+	if action<=1:
+		if s[17]==2: action=1
+		s[17]=0
+		s[13]=0
+	else:
+		s[13]=action
+		s[14]=s[14]+%1
+	return as_u32(action)

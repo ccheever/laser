@@ -15,12 +15,12 @@
         "laser build $TMPDIR/origin.lsrk --lean --target=wasm32 --release -o $TMPDIR/origin.wasm"
       ],
       "native64": {
-        "approved": 299,
-        "residual": 182
+        "approved": 306,
+        "residual": 187
       },
       "wasm32": {
-        "approved": 299,
-        "residual": 182
+        "approved": 306,
+        "residual": 187
       },
       "passed": true
     },
@@ -35,45 +35,104 @@
         "env 'RUSTFLAGS=--cfg exact_native --cfg exact_dialogs --cfg exact_typography' cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 native_observation",
         "laser test $TMPDIR/test.lsrk --json",
         "laser build $TMPDIR/test.lsrk --lean --target=wasm32 --release -o $TMPDIR/test.wasm",
+        "node oracle/empty_reader.js $TMPDIR/test.wasm",
         "node ../oracle/wasm_test.js $TMPDIR/test.wasm",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk",
-        "laser test $TMPDIR/mutant.lsrk"
+        "laser build $TMPDIR/baseline.lsrk --lean --target=wasm32 --release -o $TMPDIR/baseline.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/baseline.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/baseline.lsrk --lean --target=wasm32 --release -o $TMPDIR/baseline.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/baseline.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/baseline.lsrk --lean --target=wasm32 --release -o $TMPDIR/baseline.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/baseline.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/baseline.lsrk --lean --target=wasm32 --release -o $TMPDIR/baseline.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/baseline.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/baseline.lsrk --lean --target=wasm32 --release -o $TMPDIR/baseline.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/baseline.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/baseline.lsrk --lean --target=wasm32 --release -o $TMPDIR/baseline.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/baseline.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/baseline.lsrk --lean --target=wasm32 --release -o $TMPDIR/baseline.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/baseline.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/baseline.lsrk --lean --target=wasm32 --release -o $TMPDIR/baseline.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/baseline.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm",
+        "laser build $TMPDIR/mutant.lsrk --lean --target=wasm32 --release -o $TMPDIR/mutant.wasm",
+        "node ../oracle/wasm_test.js $TMPDIR/mutant.wasm"
       ],
       "generated": {
         "per_entry": 1000000,
@@ -96,166 +155,314 @@
         "edge32": 7
       },
       "stock_native_observation": true,
-      "vectors": 65,
-      "tests": 30,
+      "vectors": 66,
+      "tests": 34,
       "arms": [
         "native -O3",
         "ASan/UBSan forced checks",
         "Pilot"
       ],
-      "wasm": 30,
+      "wasm": 34,
+      "sweeps": {
+        "origin_hooks.lsrk": {
+          "faults": 40,
+          "refused": 40,
+          "equivalent": 0,
+          "archive": "57cc2ae74d",
+          "manifest_sha256": "d86fce95dedb5c8593c6627e34dd91f45f6d025dcddad0da6a23473d6f57f5d0"
+        },
+        "terminal_reload.lsrk": {
+          "faults": 40,
+          "refused": 39,
+          "equivalent": 1,
+          "same_binary": true,
+          "manifest_sha256": "2909207a0061435496e26ceb4746c79f84cd7d614f54ab4f11daf0985e9eecf0"
+        },
+        "inspection.lsrk": {
+          "faults": 40,
+          "refused": 40,
+          "equivalent": 0,
+          "same_binary": true,
+          "manifest_sha256": "252b880c0e14d3221461b1eb4219bf2482cfa734f2c59a1dedb05db0fe6710ca"
+        },
+        "access.lsrk": {
+          "faults": 40,
+          "refused": 40,
+          "equivalent": 0,
+          "archive": "fd35b45286",
+          "manifest_sha256": "b4f22bb8ba98b5c18b1d41961ee5c1c07ac9fb4eb9a58a4d649cd34a61782dfa"
+        },
+        "terminal_companion.lsrk": {
+          "faults": 40,
+          "refused": 40,
+          "equivalent": 0,
+          "same_binary": true,
+          "manifest_sha256": "1c40a3b18d26376d2332d1ddcd4cb3db31c006c31d7b721384fbe8b59f24aba9"
+        },
+        "mounted.lsrk": {
+          "faults": 40,
+          "refused": 39,
+          "equivalent": 1,
+          "same_binary": true,
+          "manifest_sha256": "36bca9f64848357151e676bbd37bd1f5c13058cee0aa346c27c8f2b6a86bbccc"
+        },
+        "catalog.lsrk": {
+          "faults": 40,
+          "refused": 40,
+          "equivalent": 0,
+          "archive": "387c93dfa6",
+          "manifest_sha256": "f865fbf56240ceb572a8979ff78632ddc9171a5ed4fb3d626120a3502478d07f"
+        },
+        "staging.lsrk": {
+          "faults": 40,
+          "refused": 39,
+          "equivalent": 1,
+          "archive": "387c93dfa6",
+          "manifest_sha256": "50898e7b87510337cb2eaeb4d94f3a8110ba65f1ef19ee8a4ad1e1160f0360e7"
+        }
+      },
+      "test_source_sha256": "2a62de6740bcfb4ea052815f892dceaea49848cb30f13c58c5d14a0846803687",
+      "oracle_sha256": {
+        "oracle/adapter/access.rs": "1098455946b5a22dc38c47813d6f53d5dc6222de7cbcf686fa75b2308e4ca716",
+        "oracle/adapter/clock.rs": "e08cb912890f3e79461f51902988d55f3cfd2ec9f59c0400718be48ccc6cfff2",
+        "oracle/adapter/companion.rs": "7e268ad4928b19238753b7f756441d518d48d889c09a8223355a4132bb8fab19",
+        "oracle/adapter/hooks.rs": "eaaaf29faa4fb1b5b9106564a3521c3570f0258189e6473a6b328f44d0b491c3",
+        "oracle/adapter/inspection.rs": "f4a4280bdb5bbaaf75a3bcc3fb137f30c60df9082aa374937e38a5778d5e2373",
+        "oracle/adapter/install.py": "22c063d50e7f3bcab7cd676f7cda6aeea16d98478a79b8455100aa92d728dd14",
+        "oracle/adapter/proof.py": "afc06439447b336ad7a233766e99a7a49ed220616768c85845d47b83817ee2de",
+        "oracle/adapter/reader.rs": "67c1847208acd85df66e9b3aec26cfdd06e8e856ef4c3adf9a053d01203b60dd",
+        "oracle/adapter/reason.rs": "e316bf0c2269e48cd311bf851df6e9d3b7f2ad6183249d1ca9e5dc9cff2557f6",
+        "oracle/adapter/reload.rs": "4f8bcbc4d697271292db6beba7305a54b7f779d8ade8fb6d79713d0daf24a9bc",
+        "oracle/adapter/seams.py": "30acc76c8cd85c5dbaf811c74a9ec431f6393013206d7fd382ef99c6b4372fc6",
+        "oracle/adapter/terminal_input.rs": "6dbe3586a5c6e3f853911caef57e0c5c626057dd4a4a3a6c6e6dc8a65ca05e49",
+        "oracle/adapter/text.rs": "300c4b7e5dfb276ab8100e2da9a700f8f7d8ffc7687882c06798916810a473cb",
+        "oracle/adapter/turns.rs": "276078a313b821702885faa73fce8b4b3820d067b6ac2dd3667ada25a9169ee2",
+        "oracle/adapter/windows.rs": "473065eb634c997c1dec24b1ff32ff5a1a8bfaccf5a40013b38098c0dccb1637",
+        "oracle/bench.rs": "2c79de6e30b999ed461433acf8bca99bc8790002a3c666479d905c8ebb74065f",
+        "oracle/boundary.rs": "9a8ebc2b802b0b3041539129fc47050bab62eda1137cb3a7d0761139c9178108",
+        "oracle/boundary.txt": "85d6f9c08f3bc771af1b84d7491853a32eee1dcf7b203655b943bb86479ab4dd",
+        "oracle/capture.tsv": "9829ac6c709621604e2ebc6f040facfd5bf4acb9019487b483a3f9fc5b2d3aa5",
+        "oracle/check.py": "bb57f1e8569054f9d333ce5c0923c1d3ae0b1038574a51a8c20a42301a8f64f6",
+        "oracle/companion_tests.lsrk": "a389f4e634bc9f2ba77298342edf09b1a1f5bca7fbe6da5039138d7d0dad7414",
+        "oracle/empty_reader.js": "be19b34c120359014d746f7190ff8fb297c1e7130359070c057b1b9e5ad2048f",
+        "oracle/harvest.rs": "377f1b3df483033b48fcef8d1e195430f92abd3e2891041b1f5bd95cfc4e9d0b",
+        "oracle/inspection_tests.lsrk": "7bd48dcbe912d2cf2b8221fe4052b569cffa1ee60400c401b126e8c858ae821b",
+        "oracle/integration.py": "cd39a56be91bed14f7048aaa022ae2d0aa8fcb18cea555ebffc51e86012337db",
+        "oracle/mutations/access.lsrk.tsv": "feda388e77e2e6754e4c59896b10c2922058fb0d7ef639d3a76f3799af35ef54",
+        "oracle/mutations/catalog.lsrk.tsv": "01acab151dcccbcb3ab3c818ddcf2383edf0395b2e63f1f0ec82a70ed5e5bf6c",
+        "oracle/mutations/inspection.lsrk.tsv": "59216ef771d02fa7c667231991b12c343f4a1068c7b5e9eb6111090a64615f2c",
+        "oracle/mutations/mounted.lsrk.tsv": "321104ef0cffb5389e75cf52a7fc6bf8c6d71650963455e5689d6341ef4ffa2f",
+        "oracle/mutations/origin_hooks.lsrk.tsv": "2fa80ca598c9292ef25492cb437f2ce9cb41283cd37f1bd252211392076b32dc",
+        "oracle/mutations/staging.lsrk.tsv": "2cfa684017afa1640d882b6d470ffdf0b07e2f7fb828e0a9d1e823000140c7ab",
+        "oracle/mutations/terminal_companion.lsrk.tsv": "28de0b10cffa171290b964918c24f350588859674fa7a76b5a7938ddae07832b",
+        "oracle/mutations/terminal_reload.lsrk.tsv": "64acf1fc5e58a1d5f8b5da982ab68141e35a23859493a6e18c773144db5cfca8",
+        "oracle/numbers.rs": "574f7e887e51c6dcb6f4487dcacd60ca34f072f04eaa8d110933015014f38941",
+        "oracle/replay.lsrk": "925c495625866374ca7d58a02cad77ca9e53650582b6efe1144f38b1e6561da7",
+        "oracle/strings.rs": "49816fdfc011fdc15d1ed33e1af75b90e5866331e82c7b1edb7fac993eb7dc8b",
+        "oracle/sweep.py": "ff644f4d18f45cb8944a560a6b6123baa943510e1cee79a18798c4881cdba5d5",
+        "oracle/vectors.py": "0768647672e936530f80fffd7fc6154cb488b676a47fe7027448cb631b40eb28",
+        "oracle/workspace.py": "54794c3482371055d87c3255ec86833e5693b9414e34a5696084c2f9a0c53eb8"
+      },
       "mutations": [
         [
           "changed=current!=dark",
-          "changed=current==dark"
+          "changed=current==dark",
+          "test_ce_origin_replay_0"
         ],
         [
           "cutoff>=0.0",
-          "cutoff>0.0"
+          "cutoff>0.0",
+          "test_ce_origin_replay_16"
         ],
         [
           "at==due",
-          "at!=due"
+          "at!=due",
+          "test_ce_origin_stalled_batch"
         ],
         [
           "if facts: return 9",
-          "if facts: return 10"
+          "if facts: return 10",
+          "test_ce_origin_replay_0"
         ],
         [
           "if admitted: return 2",
-          "if admitted: return 4"
+          "if admitted: return 4",
+          "test_ce_origin_replay_0"
         ],
         [
           "and not covered",
-          "and covered"
+          "and covered",
+          "test_ce_origin_loans"
         ],
         [
           "if not success: return 6",
-          "if not success: return 10"
+          "if not success: return 10",
+          "test_ce_origin_stage_retry"
         ],
         [
           "if prior==6: return 7",
-          "if prior==6: return 8"
+          "if prior==6: return 8",
+          "test_ce_origin_retry_release"
         ],
         [
           "if changed: return 4",
-          "if changed: return 2"
+          "if changed: return 2",
+          "test_ce_origin_retry_release"
         ],
         [
           "if painted: return paint",
-          "if painted: return style"
+          "if painted: return style",
+          "test_ce_origin_replay_0"
         ],
         [
           "if prior==3: return 4\n\tif prior==4: return 5",
-          "if prior==3: return 5\n\tif prior==4: return 5"
+          "if prior==3: return 5\n\tif prior==4: return 5",
+          "test_ce_origin_publication"
+        ],
+        [
+          "if url==2: return 2",
+          "if url==1 or url==2: return 2",
+          "test_ce_origin_replay_0"
+        ],
+        [
+          "if target and handler: return 1\n\tif fallback: return 5",
+          "if fallback: return 5\n\tif target and handler: return 1",
+          "test_ce_origin_keys"
         ],
         [
           "if modal: return 3",
-          "if modal: return 4"
+          "if modal: return 4",
+          "test_ce_origin_keys"
         ],
         [
           "dialog and cancel",
-          "dialog or cancel"
+          "dialog or cancel",
+          "test_ce_origin_keys"
         ],
         [
           "if tag==11: return 10",
-          "if tag==11: return 0"
+          "if tag==11: return 0",
+          "test_ce_origin_commands"
         ],
         [
           "order[count]=order[j]",
-          "order[count]=0"
+          "order[count]=0",
+          "test_ce_origin_order"
         ],
         [
           "parent.key==r.parent",
-          "parent.key!=r.parent"
+          "parent.key!=r.parent",
+          "test_ce_origin_frames"
         ],
         [
-          "r.observed==0",
-          "r.observed!=0"
+          "parent.observed==0",
+          "parent.observed!=0",
+          "test_ce_origin_frames"
         ],
         [
           "fences[i]==at",
-          "fences[i]!=at"
+          "fences[i]!=at",
+          "test_ce_origin_stack"
         ],
         [
           "return not resolved or",
-          "return resolved or"
+          "return resolved or",
+          "test_ce_origin_queued"
         ],
         [
           "not plan_host_owned_source(name)",
-          "plan_host_owned_source(name)"
+          "plan_host_owned_source(name)",
+          "test_ce_origin_lookup"
         ],
         [
           "if visited.at(pos)!=0",
-          "if visited.at(pos)==0"
+          "if visited.at(pos)==0",
+          "test_ce_origin_preorder"
         ],
         [
           "if e.tag==2: generation=live",
-          "if e.tag==1: generation=live"
+          "if e.tag==1: generation=live",
+          "test_ce_origin_pending"
         ],
         [
           "entry.meta=meta",
-          "entry.meta=source[0].meta"
+          "entry.meta=source[0].meta",
+          "test_ce_origin_typed_catalog"
         ],
         [
           "return fields[base+8]",
-          "return fields[base]"
+          "return fields[base]",
+          "test_ce_origin_typed_catalog"
         ],
         [
           "if row.number==number:",
-          "if row.number!=number:"
+          "if row.number!=number:",
+          "test_ce_origin_prior"
         ],
         [
           "stage.target=1",
-          "stage.target=0"
+          "stage.target=0",
+          "test_ce_origin_stage_retry"
         ],
         [
           "stage.published=1",
-          "stage.published=0"
+          "stage.published=0",
+          "test_ce_origin_stage_retry"
         ],
         [
           "dst[end+i]=suffix[i]",
-          "dst[end+i]=0"
+          "dst[end+i]=0",
+          "test_ce_origin_messages"
         ],
         [
           "ce_origin_literal(name:b\"hideWindow\"",
-          "ce_origin_literal(name:b\"hideWinDow\""
+          "ce_origin_literal(name:b\"hideWinDow\"",
+          "test_ce_origin_command"
         ],
         [
           "handles[i]=rows.at(i)-drop",
-          "handles[i]=rows.at(i)"
+          "handles[i]=rows.at(i)",
+          "test_ce_origin_turn_owner"
         ],
         [
           "let handle=store.count+1",
-          "let handle=store.count+2"
+          "let handle=store.count+2",
+          "test_ce_origin_log"
         ],
         [
           "queues+=2",
-          "queues+=1"
+          "queues+=1",
+          "test_ce_origin_terminal_loans"
         ],
         [
           "engine.view!=0 and available",
-          "engine.view==0 and available"
+          "engine.view==0 and available",
+          "test_ce_origin_terminal_loans"
         ],
         [
           "if prior==5: success=projected",
-          "if prior==5: success=ok"
+          "if prior==5: success=ok",
+          "test_ce_origin_launch_grants"
         ],
         [
           "if closed: release=1",
-          "if closed: release=0"
+          "if closed: release=0",
+          "test_ce_origin_launch_grants"
         ],
         [
           "if data: enabled=1",
-          "if data: enabled=0"
+          "if data: enabled=0",
+          "test_ce_origin_launch_grants"
         ],
         [
           "visits=0",
-          "visits=1"
+          "visits=1",
+          "test_ce_origin_log"
         ],
         [
           "candidate.eq_at(0,sought)",
-          "not candidate.eq_at(0,sought)"
+          "not candidate.eq_at(0,sought)",
+          "test_ce_origin_lookup"
         ]
       ],
       "passed": true
@@ -264,9 +471,15 @@
       "passed": false,
       "commands": [
         "cargo test --offline --locked -p exact-core-engine --test contract",
+        "cargo run --offline --locked -p exact-core-engine --example ce_origin_regen",
+        "cargo test --offline --locked -p exact-core-engine --test contract",
         "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
+        "laser build $TMPDIR/traced/origin.lsrk --lean --target=native64 --release --emit-abi $TMPDIR/traced --static-lib $TMPDIR/traced/liborigin.a",
         "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
         "env 'RUSTFLAGS=--cfg exact_native --cfg exact_dialogs --cfg exact_typography' cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 native_observation",
+        "env ORIGIN_SECONDARY=origin_advance cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "env ORIGIN_SECONDARY=origin_opacity cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
+        "env ORIGIN_SECONDARY=sync_geometry_frames cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 published_action",
         "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
         "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
         "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1",
@@ -356,6 +569,8 @@
         "cargo test --offline --locked -p exact-core-engine --features development --test origin_capture -- --test-threads=1 harvest",
         "cargo test --offline --locked -p exact-core-engine --features development --lib",
         "cargo test --offline --locked -p exact-core-engine --test contract",
+        "cargo run --offline --locked -p exact-core-engine --example ce_origin_regen",
+        "cargo test --offline --locked -p exact-core-engine --test contract",
         "cargo test --offline --locked -p exact-core-engine --test audit_p2p3_regressions --test column --test declarative_scene_1209 --test ibex_app_calls --test layout_env_1245 --test local_modules --test motion_press_keyframes --test multi_window_1212 --test native_views --test oracle --test pages_engine --test pull_to_refresh --test row_pairs --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes",
         "cargo test --offline --locked -p exact-engine-origin",
         "env 'RUSTFLAGS=--cfg exact_native --cfg exact_dialogs --cfg exact_typography' cargo check --offline --locked -p exact-core-engine --lib --features development"
@@ -364,10 +579,18 @@
         "exit": 101,
         "error": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
       },
+      "stock_contract_regenerated": {
+        "passed": 78,
+        "failed": 0,
+        "ignored": 0,
+        "cases_sha256": "016fabd1654d08187ea50177f62f28624605172ca638013e32f1ec210ca29a5f",
+        "fixture_sha256": "8ca6a887ed0ce50da709b7261c367aa45808a15e9ec226d43bce1bbb7bd356d4"
+      },
       "turn_loans": true,
       "terminal_without_data": true,
       "boundary_lines": 11,
-      "adapter_vectors": 65,
+      "adapter_vectors": 66,
+      "tagged_carry_sha256": "43f6269fccb6952fec1edfce7ccd6c3057f95dc0874fd096f238e6b6ca3791b1",
       "native_observation": true,
       "observed_loans": {
         "terminal_without_data": [
@@ -390,6 +613,40 @@
           "origin_record_events"
         ]
       },
+      "observed_secondary": {
+        "harvest": [
+          "origin_advance",
+          "origin_fired",
+          "origin_drive",
+          "origin_opacity",
+          "origin_flags",
+          "origin_node",
+          "origin_keyword",
+          "origin_catalog",
+          "origin_prior",
+          "origin_acted",
+          "origin_routed",
+          "origin_open_carry",
+          "origin_reason",
+          "origin_url",
+          "origin_stage",
+          "origin_clock_budget",
+          "origin_field",
+          "origin_metadata_change",
+          "origin_negative",
+          "origin_snapshot",
+          "origin_geometry"
+        ],
+        "published_action": [
+          "origin_command",
+          "sync_geometry_frames"
+        ]
+      },
+      "secondary_bypasses_refused": [
+        "origin_advance",
+        "origin_opacity",
+        "sync_geometry_frames"
+      ],
       "stock_substitutions_refused": [
         "new_with_accounts",
         "new_origin",
@@ -500,6 +757,13 @@
         "exit": 101,
         "error": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`"
       },
+      "adapted_contract_regenerated": {
+        "passed": 78,
+        "failed": 0,
+        "ignored": 0,
+        "cases_sha256": "016fabd1654d08187ea50177f62f28624605172ca638013e32f1ec210ca29a5f",
+        "fixture_sha256": "8ca6a887ed0ce50da709b7261c367aa45808a15e9ec226d43bce1bbb7bd356d4"
+      },
       "engine_tests": {
         "passed": 159,
         "failed": 0,
@@ -514,7 +778,7 @@
     }
   },
   "passed": false,
-  "source_sha256": "4fee1535c91607b99d10b5f45b05c1afe376bc294ba66f71e66e08eaf7e724fe",
+  "source_sha256": "b1494723bd8910bce8204b786ffc10df55e9dfbadd83a33084abd59ba3110483",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "verified_rung": 2
 }

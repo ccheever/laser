@@ -1,0 +1,33 @@
+// Deliberately violate one side of each requires clause. The negative
+// runner expects a contract violation, not an indexing trap.
+fn cli_test_short_snapshot(src, dst, bytes, buf: u32) -> bool:
+	var s=cli_empty_storage()
+	s.rows=2
+	s.bytes=2
+	var one: FixedArray[CliRange,1]=fixed_new()
+	var two: FixedArray[CliRange,2]=fixed_new()
+	var dest: FixedArray[CliRange,2]=fixed_new()
+	var short: FixedArray[CliRange,1]=fixed_new()
+	var data: FixedArray[u8,2]=fixed_new()
+	var small: FixedArray[u8,1]=fixed_new()
+	if src==1:
+		let _=cli_overlay_snapshot(s:, rows: one.as_slice(), bytes: b"ab", edit dst: dest.as_mut_slice(), edit buf: data.as_mut_slice())
+	else if dst==1:
+		let _=cli_overlay_snapshot(s:, rows: two.as_slice(), bytes: b"ab", edit dst: short.as_mut_slice(), edit buf: data.as_mut_slice())
+	else if bytes==1:
+		let _=cli_overlay_snapshot(s:, rows: two.as_slice(), bytes: b"a", edit dst: dest.as_mut_slice(), edit buf: data.as_mut_slice())
+	else if buf==1:
+		let _=cli_overlay_snapshot(s:, rows: two.as_slice(), bytes: b"ab", edit dst: dest.as_mut_slice(), edit buf: small.as_mut_slice())
+	return true
+
+pub fn test_cli_short_source_rows() -> bool:
+	return cli_test_short_snapshot(src: 1, dst: 2, bytes: 2, buf: 2)
+
+pub fn test_cli_short_output_rows() -> bool:
+	return cli_test_short_snapshot(src: 2, dst: 1, bytes: 2, buf: 2)
+
+pub fn test_cli_short_source_bytes() -> bool:
+	return cli_test_short_snapshot(src: 2, dst: 2, bytes: 1, buf: 2)
+
+pub fn test_cli_short_output_bytes() -> bool:
+	return cli_test_short_snapshot(src: 2, dst: 2, bytes: 2, buf: 1)

@@ -27,9 +27,9 @@ def check_calls(work,oracle,options,evidence):
                 'if std::env::var("GA_CHALLENGE").as_deref()==Ok("'+name+'"){'+
                 ''.join(after)+'crate::CHALLENGED.store(true,crate::ORDER);return Ok(Default::default());}\n'+body[end:])
     path=work/'probes.rs'
-    pattern=r'^(?P<body>pub fn (ga_\w+)\(([^\n]*)\) -> Result<[^\n]+?\{\n.*?^\})'
+    pattern=r'^(?P<body>pub fn (ga_\w+|gh_pixels)\(([^\n]*)\) -> Result<[^\n]+?\{\n.*?^\})'
     path.write_text(re.sub(pattern,inject,source,flags=re.M|re.S))
-    assert entries==re.findall(r'^pub fn (ga_\w+)\(',source,re.M) and entries
+    assert entries==re.findall(r'^pub fn (ga_\w+|gh_pixels)\(',source,re.M) and entries
     from adapter.prepare import keys
     keys(work)
     # Pull in the actual Rust shims for every file claiming full K ownership.
@@ -40,7 +40,7 @@ def check_calls(work,oracle,options,evidence):
     public=set()
     for module in complete:
         shim=(work if module=='keys' else oracle/'adapter')/(module+'.rs')
-        public.update(re.findall(r'k::(ga_\w+)\(',shim.read_text()))
+        public.update(re.findall(r'k::(ga_\w+|gh_pixels)\(',shim.read_text()))
     assert public and public<=set(entries)
     env=dict(os.environ,GA_PROBES=str(path),GA_KEYS=str(work/'keys.rs'),GA_PUBLIC='',GA_SKIP='',GA_CHALLENGE='',GA_SUBSTITUTE='')
     program=work/'calls'

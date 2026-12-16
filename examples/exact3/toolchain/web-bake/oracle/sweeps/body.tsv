@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+body.lsrk	287	1	or	and	refused	25	if op==0x45 or (op>=0x46 and op<=0x4f) or (op>=0x67 and op<=0x78): return WB_T_I32
+body.lsrk	323	1	op==0x45 or op==0x50	false	refused	30	if op==0x45 or op==0x50: return false
+body.lsrk	539	1	>=	>	refused	35	if ins.a>=as_u64(cx.nmems): return wb_fail(edit r:, code: WE_MEMORY_OP, at:, x: ins.a, y: 0)
+body.lsrk	578	1	==	!=	refused	25	return r.code==0
+body.lsrk	589	1	idx[p+3+idx[p]+k]!=idx[q+3+idx[q]+k]	false	refused	30	if idx[p+3+idx[p]+k]!=idx[q+3+idx[q]+k]: same=false
+body.lsrk	655	1	x.ty>=6 or y.ty>=6	false	refused	34	if x.ty>=6 or y.ty>=6: return wb_fail(edit r:, code: WE_SELECT_REF, at:, x: 0, y: 0)
+body.lsrk	661	1	==	!=	refused	35	if tx.live and x.imm and y.imm and x.ty==y.ty and x.v==y.v:
+body.lsrk	769	1	f.kind==2	false	refused	27	if f.kind==2:

@@ -1,0 +1,25 @@
+// Match str::lines().count(). A trailing LF does not start another line.
+@export_abi
+pub fn ah_source_lines(text: Slice[u8]) -> u32:
+	facets fuel
+	var count: u32=0
+	for i in 0..<text.len:
+		if text[i]==10: count+=1
+	if text.len!=0 and text[text.len-1]!=10: count+=1
+	return count
+
+// Source strings and queries arrive as validated UTF-8. A nonempty
+// match starts at a byte boundary. MAX cannot name such a start.
+@export_abi
+pub fn ah_source_find(text, query: Slice[u8]) -> u32:
+	facets fuel
+	if query.len==0: return 0
+	if query.len>text.len: return 0xffffffff
+	for i in 0..<text.len-query.len+1:
+		if text[i]==query[0] and text.eq_at(i,query): return i
+	return 0xffffffff
+
+// The OS resolves the path. Compare the returned Unix file type
+// with Rust's Path::is_file observation.
+pub fn ah_source_regular(mode: u32) -> bool:
+	return (mode&0xf000)==0x8000

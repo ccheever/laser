@@ -1,0 +1,6 @@
+// The failed cold gate must refuse before a timing record is published.
+from "queue.lsrk" import lo_queue_verify
+pub fn test_lo_queue_cold_gate() -> bool:
+	let cold=lo_queue_verify(passed: false, checks: true, unchecked: false, skipped: false, failures: true, interruption: b"", worktree: b"x", index: b"", tree: b"x")
+	let clean=lo_queue_verify(passed: true, checks: true, unchecked: false, skipped: false, failures: false, interruption: b"", worktree: b"x", index: b"x", tree: b"x")
+	return cold==73 and clean==0

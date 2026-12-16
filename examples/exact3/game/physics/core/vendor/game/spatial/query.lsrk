@@ -71,22 +71,36 @@ fn game_space_answer(q: SpaceRequest, pick: SpacePick) -> SpaceAnswer:
 	var a=SpaceAnswer(id: pick.id, generation: pick.generation, distance: 0.0, point: zero, normal: zero, error: 0)
 	if q.kind==2: a.distance=f64_to_f32(game_space_root(x: pick.near))
 	if q.kind==3 or q.kind==4:
-		let t=pick.near
-		let d=q.direction
-		let o=q.origin
-		a.distance=f64_to_f32(t)
-		a.point=SpacePoint3(x: f64_to_f32(o.x+d.x*t), y: f64_to_f32(o.y+d.y*t), z: f64_to_f32(o.z+d.z*t))
-		var normal=zero
-		if pick.face<3:
-			let neg=(pick.face==0 and d.x>0.0) or (pick.face==1 and d.y>0.0) or (pick.face==2 and d.z>0.0)
-			var sign: f32=1.0
-			if neg:
-				sign=-1.0
-				let z=f32_from_bits(0x80000000)
-				normal=SpacePoint3(x: z, y: z, z:)
-			if pick.face==0: normal.x=sign
-			if pick.face==1: normal.y=sign
-			if pick.face==2: normal.z=sign
-		a.normal=normal
+		return game_space_impact(id: pick.id, generation: pick.generation, o: q.origin, d: q.direction, t: pick.near, face: pick.face, flipped: false)
 	if f32_to_bits(a.distance)>=0x7f800000 or not game_space_finite(p: a.point): a.error=8
 	return a
+
+@export_abi
+pub fn game_space_impact(id, generation: u32, o, d: SpaceWide3, t: f64, face: u32, flipped: bool) -> SpaceAnswer:
+	facets no_gc
+	let zero=game_space_zero()
+	var a=SpaceAnswer(id:, generation:, distance: 0.0, point: zero, normal: zero, error: 0)
+	a.distance=f64_to_f32(t)
+	a.point=SpacePoint3(x: f64_to_f32(o.x+d.x*t), y: f64_to_f32(o.y+d.y*t), z: f64_to_f32(o.z+d.z*t))
+	var normal=zero
+	if face<3:
+		let neg=(face==0 and d.x>0.0) or (face==1 and d.y>0.0) or (face==2 and d.z>0.0)
+		var sign: f32=1.0
+		if neg!=flipped:
+			sign=-1.0
+			let z=f32_from_bits(0x80000000)
+			normal=SpacePoint3(x: z, y: z, z:)
+		if face==0: normal.x=sign
+		if face==1: normal.y=sign
+		if face==2: normal.z=sign
+	a.normal=normal
+	if not game_space_finite(p: a.point) or (f32_to_bits(a.distance)&0x7fffffff)>=0x7f800000: a.error=8
+	return a
+
+// One offer clips the item and updates the winner, including arrival faults.
+@export_abi
+pub fn game_space_first_offer(best: SpaceContact, lo, hi: SpacePoint3, id: u32, o, d: SpaceWide3, limit: f64, arrival: bool) -> SpaceContact:
+	facets no_gc
+	let ray=game_space_clip(lo: game_space_point64(v: lo), hi: game_space_point64(v: hi), o:, d:, limit:, right_ties: false)
+	let next=SpaceContact(bits: f64_to_bits(ray.enter), id:, face: ray.face)
+	return game_space_first_of(best:, next:, arrival:)

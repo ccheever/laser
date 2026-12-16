@@ -12,12 +12,12 @@
       "node oracle/wasm.mjs $TMPDIR/publication.wasm"
     ],
     "native64": {
-      "approved": 519,
-      "residual": 195
+      "approved": 645,
+      "residual": 271
     },
     "wasm32": {
-      "approved": 519,
-      "residual": 195
+      "approved": 645,
+      "residual": 271
     },
     "wasm_calls": 174
   },
@@ -64,7 +64,7 @@
       "python3 -B oracle/mutate.py entry job.wasm=0 job.wasm=1",
       "python3 -B oracle/mutate.py diagnostics 'b\"; \"' 'b\", \"'",
       "python3 -B oracle/mutate.py preparation 'if launch: flags=flags|256' 'if launch: flags=flags|512'",
-      "python3 -B oracle/mutate.py files 'if has_table:' 'if not has_table:'",
+      "python3 -B oracle/mutate.py files 'replace: has_table' 'replace: not has_table'",
       "python3 -B oracle/mutate.py sheet 'covered and split.len==0' 'covered or split.len==0'",
       "python3 -B oracle/mutate.py refusal 'if order!=0: return order<0' 'if order!=0: return order>0'",
       "python3 -B oracle/mutate.py effects 'reply.count>=1000000000' 'reply.count>1000000000'",
@@ -73,7 +73,8 @@
       "$LASER test $TMPDIR/replay.lsrk --json",
       "node oracle/wasm.mjs $TMPDIR/publication.wasm policy",
       "python3 -B oracle/scale.py",
-      "python3 -B oracle/joined.py"
+      "python3 -B oracle/joined.py",
+      "python3 -B oracle/peers.py"
     ],
     "linked_web": true,
     "module_bytes_compared": 3,
@@ -91,7 +92,7 @@
     "policy_vectors": 584,
     "identity_vectors": 64,
     "ordered_findings": 32,
-    "passed": 360,
+    "passed": 369,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -105,7 +106,7 @@
       "job.wasm=0",
       "b\"; \"",
       "if launch: flags=flags|256",
-      "if has_table:",
+      "replace: has_table",
       "covered and split.len==0",
       "if order!=0: return order<0",
       "reply.count>=1000000000",
@@ -113,7 +114,8 @@
       "tag.len<3",
       "font-face-src"
     ],
-    "wasm_policy_calls": 700
+    "wasm_policy_calls": 709,
+    "peer_probes": 8
   },
   "rung3": {
     "tests": 597,
@@ -124,7 +126,7 @@
       "cargo test --locked --offline -p exact-static-web --lib --test caltrain-home --test multi_window_1212 --test llp1184_web_p2 --no-fail-fast",
       "cargo test --locked --offline -p exact-web-routes-check --no-fail-fast"
     ],
-    "guard_refusals": 8,
+    "guard_refusals": 12,
     "routes": {
       "control": {
         "passed": 86,

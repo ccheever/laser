@@ -1,0 +1,284 @@
+// The inventory has two columns. A slot is 8 * number + state
+// (empty 0, stale 1, chosen 2, written 3, held 4). Metadata words
+// are seed, piece bytes, uncertainty bits and verified prefix length.
+@export_abi
+pub fn wh_config(item: u32) -> u32:
+	if item==1: return 4096
+	if item==2: return 12
+	return 1048576
+
+fn wh_find(slots: Slice[u64], count: u32, code: u64) -> u32:
+	facets fuel
+	for i in 0..<count:
+		if slots[i]==code: return i
+	return count
+
+fn wh_has(numbers: Slice[u32], number: u32) -> bool:
+	facets fuel
+	for i in 0..<numbers.len:
+		if numbers[i]==number: return true
+	return false
+
+fn wh_sealed(unit: Slice[u8]) -> bool:
+	facets fuel
+	if unit.read_u32_le(16)!=sw_checksum(prior: 0, bytes: unit.take(16)): return false
+	for i in 5..<1024:
+		if unit.read_u32_le(i*4)!=0: return false
+	return true
+
+fn wh_unit(edit unit: Slice[u8], number: u32) -> unit:
+	facets fuel
+	let magic=b"ExPF\r\n\x1a\x00\x01\x00\x00\x00"
+	for i in 0..<12: unit[i]=magic[i]
+	let _=sapi_word(edit dst: unit, pos: 12, n: number)
+	let sum=sw_checksum(prior: 0, bytes: unit.take(16))
+	let _=sapi_word(edit dst: unit, pos: 16, n: sum)
+	return
+
+// Scan requests growth (6 exact or 7 amortized), length (1) and
+// read (2). Commit only verified rows. A failed effect ends the scan.
+@export_abi
+pub fn wh_scan(edit c: Slice[u64], edit slots: Slice[u64], edit lengths: Slice[u64], files: u32, edit j: Slice[u64], unit: Slice[u8], length: u64) -> u32:
+	facets fuel
+	let i=as_u32(c[3])
+	if i>=files: return 0
+	j[1]=as_u64(i)+2
+	if slots.len<files and c[0]!=14:
+		j[2]=as_u64(files)
+		return 6
+	if slots.len<=i:
+		j[2]=as_u64(i)+1
+		return 7
+	if j[0]==0:
+		j[0]=1
+		return 1
+	if j[0]==1 and length>=4096:
+		j[0]=2
+		return 2
+	var code: u64=1
+	if length==0: code=0
+	if length>=4096:
+		let number=unit.read_u32_le(12)
+		if number>=2 and unit.eq_at(0,b"ExPF\r\n\x1a\x00") and (c[0]==4 or wh_sealed(unit)):
+			let layout=unit.read_u32_le(8)
+			if layout!=1:
+				j[2]=as_u64(layout)
+				return 9
+			code=as_u64(number)*8+4
+			if wh_find(slots:, count: i, code:)!=i: return 10
+	slots[i]=code
+	lengths[i]=length
+	c[3]+=1
+	j[0]=0
+	return 8
+
+@export_abi
+pub fn wh_inventory(c,slots,lengths: Slice[u64], edit dst: Slice[u32], op: u32, slot: u32) -> u64:
+	facets fuel
+	if op==2: return (c[2]>>(slot&63))&1
+	var total: u64=0
+	var n: u32=2
+	if op==1:
+		dst[0]=0
+		dst[1]=1
+	for i in 0..<as_u32(c[3]):
+		if op==1:
+			if slots[i]%8==4:
+				dst[n]=as_u32(slots[i]/8)
+				n+=1
+		else:
+			total+=lengths[i]
+	if op==1: return as_u64(n)
+	return total
+
+fn wh_choose(slots: Slice[u64], count: u32, number,seed: u64) -> u32:
+	facets fuel
+	if seed==5 and slots[0]==20: return 0
+	if seed!=6:
+		let written=wh_find(slots:, count:, code: number*8+3)
+		if written<count: return written
+		let chosen=wh_find(slots:, count:, code: number*8+2)
+		if chosen<count: return chosen
+	let empty=wh_find(slots:, count:, code: 0)
+	if empty<count: return empty
+	return wh_find(slots:, count:, code: 1)
+
+// Return 0 settled, 1 pending, 5 Busy. Job carries the chosen raw
+// file, number and kind, retained until its flush completes.
+fn wh_owed(slots: Slice[u64], count: u32, finished,needed: Slice[u32], seed: u64, edit j: Slice[u64]) -> u32:
+	facets fuel
+	for i in 0..<count:
+		let tag=slots[i]%8
+		let number=as_u32(slots[i]/8)
+		if (tag==4 and wh_has(numbers: finished, number:)) or ((tag==2 or tag==3) and not wh_has(numbers: needed, number:)):
+			j[1]=as_u64(i)+2
+			j[3]=0
+			return 1
+	for k in 0..<needed.len:
+		let number=as_u64(needed[k])
+		if wh_find(slots:, count:, code: number*8+4)==count:
+			let i=wh_choose(slots:, count:, number:, seed:)
+			if i==count: return 5
+			j[1]=as_u64(i)+2
+			j[2]=number
+			j[3]=1
+			return 1
+	return 0
+
+fn wh_moved(edit c: Slice[u64], i: u32) -> unit:
+	if as_u64(i)<c[3] and c[0]!=15: c[2]=c[2]|(as_u64(1)<<(i&63))
+	return
+
+// Serve commands 2 claim, 3 write, 4 truncate, 6 flush, 7 propagate
+// raw error. A retry keeps a written unit but cuts a chosen slot first.
+@export_abi
+pub fn wh_serve(edit c: Slice[u64], edit slots: Slice[u64], edit lengths: Slice[u64], edit j: Slice[u64], accepted: bool, steps: u64, finished,needed: Slice[u32], edit buf: Slice[u8], failed: bool) -> u32:
+	facets fuel
+	let seed=c[0]
+	if not accepted and seed!=8: return 0
+	if j[0]>=3:
+		let i=as_u32(j[1]-2)
+		if failed:
+			if j[0]==3 or j[0]==4: wh_moved(edit c:, i:)
+			return 7
+		if j[0]==3:
+			lengths[i]=4096
+			slots[i]=j[2]*8+3
+			if seed!=1:
+				j[0]=6
+				return 6
+		else if j[0]==4:
+			if seed!=16:
+				lengths[i]=0
+				c[2]=c[2]&(~(as_u64(1)<<(i&63)))
+			if j[3]==0 or seed!=2:
+				j[0]=6
+				return 6
+		else if j[0]==5:
+			j[0]=6
+			return 6
+		if j[3]==1 and slots[i]%8==3:
+			slots[i]=j[2]*8+4
+		else:
+			slots[i]=0
+			lengths[i]=0
+		j[4]+=1
+		j[0]=1
+	if j[0]!=2:
+		let owed=wh_owed(slots:, count: as_u32(c[3]), finished:, needed:, seed:, edit j:)
+		if owed!=1: return owed
+		if j[0]==0 and seed!=9:
+			j[0]=2
+			return 2
+	if j[4]>=steps: return 1
+	let i=as_u32(j[1]-2)
+	if j[3]==0 and seed==3:
+		for k in 0..<4096: buf[k]=0
+		j[0]=5
+		return 3
+	if j[3]==1:
+		if slots[i]%8==3:
+			j[0]=6
+			return 6
+		if slots[i]==0:
+			slots[i]=j[2]*8+2
+			wh_unit(edit unit: buf, number: as_u32(j[2]))
+			j[0]=3
+			return 3
+	j[0]=4
+	return 4
+
+// j = phase, raw file, raw offset, input cursor, piece bytes, length.
+// The optimistic length survives a failed write as an uncertain record.
+@export_abi
+pub fn wh_io(edit c: Slice[u64], slots: Slice[u64], edit lengths: Slice[u64], edit j: Slice[u64], op,file: u32, at,bytes,result: u64, failed: bool) -> u32:
+	facets fuel
+	if j[0]==0:
+		j[1]=as_u64(file)
+		j[2]=at
+		if file>=2:
+			let n=as_u32(c[3])
+			let i=wh_find(slots:, count: n, code: as_u64(file)*8+4)
+			if i==n: return 6
+			j[1]=as_u64(i)+2
+			j[2]=at+4096
+			if c[0]==10:
+				j[0]=6
+				return 1
+	let i=as_u32(j[1])-%2
+	if failed:
+		if j[0]==3 or j[0]==4: wh_moved(edit c:, i:)
+		return 7
+	if j[0]==1:
+		j[5]=result
+		if i<lengths.len:
+			lengths[i]=result
+			c[2]=c[2]&(~(as_u64(1)<<(i&63)))
+			j[5]=wh_sub(a: result, b: 4096)
+		return 0
+	if j[0]==3:
+		j[3]+=j[4]
+		if j[3]==bytes: return 0
+		j[2]+=j[4]
+	else if j[0]!=0 and j[0]!=6:
+		return 0
+	else if i<lengths.len:
+		if op==1 and ((c[2]>>(i&63))&1)==0 and c[0]!=13:
+			j[5]=wh_sub(a: lengths[i], b: 4096)
+			return 0
+		if op==3 and lengths[i]<j[2]+bytes: lengths[i]=j[2]+bytes
+		if op==4: lengths[i]=j[2]
+	j[0]=as_u64(op)
+	if op==3:
+		j[4]=bytes-j[3]
+		if j[4]>c[1]:
+			j[4]=c[1]
+			if c[0]!=12: j[4]=c[1]-(j[2]%4096)
+	return op
+
+@export_abi
+pub fn wh_failed(code: u32) -> u32:
+	if code==SFL_NO_SPACE: return 6
+	if code==SFL_HOST or code==SFL_ACCESS_DENIED: return 7
+	return 8
+
+// Directory cursor: scan, manifest read, reservation, open, serve.
+// Keep the read through open_read so repair sees the very same manifest.
+@export_abi
+pub fn wh_directory(c,slots,lengths: Slice[u64], edit j: Slice[u64], destroy: bool, epoch,recorded: u64, known,fresh: bool, first: u32, busy: bool) -> u32:
+	facets fuel
+	let n=as_u32(c[3])
+	if j[0]==0:
+		j[0]=1
+		return 1
+	if j[0]==1:
+		if destroy:
+			j[0]=6
+			return 6
+		j[0]=2
+		return 2
+	if j[0]==2 and c[0]==11:
+		j[0]=3
+		return 3
+	if j[0]==2 or j[0]==3:
+		var ready=not known or epoch>=recorded
+		var any=false
+		for i in 0..<n:
+			if slots[i]%8==4:
+				any=true
+				if not known and lengths[i]>4096: ready=false
+		if fresh and (c[0]!=17 or not any): j[1]=1
+		if fresh and ready:
+			j[0]=4
+			if first>2 and c[0]!=7 and wh_find(slots:, count: n, code: as_u64(first)*8+4)==n: j[2]=1
+			return 4
+	if j[0]==4 and busy: return 9
+	if j[0]==6:
+		j[0]=7
+		return 7
+	if j[0]==5:
+		j[0]=8
+		return 8
+	if j[0]==7 or j[0]==8: return 0
+	j[0]=5
+	return 5

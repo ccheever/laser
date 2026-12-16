@@ -10,7 +10,8 @@ Experimental. Keep shipping Rust. No reviewer was convened under the brief.
 | 3 or 4 | 0 | 0 | 0 |
 | All | 5 | 3 | 2370 |
 
-The local delivery checker is complete for generated continuations at the pin.
+The local delivery checker is complete. It matches Rust on panics and on
+scripts over 4 GiB (see AUDIT-RESPONSE.md).
 Four production files remain partial. The agent manifest test is replayed.
 Both other test files have uncovered cases.
 
@@ -38,56 +39,44 @@ verified clean. Subsequent builds use a distinct path import.
 
 ## Verification
 
-Laser 3214567e49a7, Exact3 fa6a2bcc and rustc 1.100.1. Run ./check.sh
-with the lane environment. The preceding evidence is in oracle/pre-map.
-The current evidence includes the full run plus the stronger short-buffer
-test, repeated on every arm and Wasm, and the repeated sidecar sweep.
-The production K was byte-identical across those runs.
+This run uses Laser 3214567e49a7, Exact3 fa6a2bcc and rustc 1.100.1.
+`./check.sh check` ran from a fresh clone under `env -i` with only the
+shared k-port environment, `RUST_TREE`, `CARGO_TARGET_DIR` and
+`LASER_CACHE_DIR`, and it exited 0. AUDIT-RESPONSE.md answers each audit
+finding and holds the full stage table.
 
-- All 272 Rust vectors and 28 private tests passed on optimized native,
-  native ASan/UBSan, Pilot and Wasm. Native64 and wasm32 each have 1,378
-  Lean approvals and 819 retained runtime checks. The five-group join
-  checked 71 sources in four modules with no diagnostics.
-- The native Rust differential matched one million publication maps,
-  one million signed delivery maps and one million sidecar maps. The
-  signed run includes the entire 59,218-byte module. The sidecar generator
-  exercises the pinned ASCII fast path. The Cargo oracle includes Unicode.
-  A million script checks, a million HTML edits, a million measurement
-  batches and 100,000 inventory checks also matched. Some inputs overlap.
-- All 38 default binding substitutions and 32 individual removals of
-  required trace counts were caught. The three new files refused all
-  nine seeded mutations after the added sidecar guard. The original
-  sidecar sweep is in oracle/pre-map/first-sidecar-sweep.tsv. Fourteen
-  unchanged files retain their earlier results at 335a4d45. The combined
-  ledger has 49 refusals, two equivalent mutations and no unexplained
-  survivors or timeouts.
+- 640 replay tests passed on optimized native, ASan/UBSan, Pilot and
+  Wasm. They are 607 Rust vectors plus private tests. Native64 and wasm32
+  each have 1,559 Lean approvals and 911 retained checks. The five-group
+  join checked 75 sources with no diagnostics.
+- The local checker matched Rust on 5,695 edge comparisons and 1,000,000
+  generated scripts, whole and in parts, including 20,007 scripts where
+  Rust panics. K signals each panic with the word count, and the adapter
+  raises Rust's text. Scripts of 2^32-1, 2^32 and 2^32+12 bytes also
+  agree. The native fuzz matched one million each of publication maps,
+  signed delivery maps, sidecar maps, HTML edits and measurement batches,
+  plus 100,000 inventory checks and the whole 59,218-byte module.
+- Stubbing each of the 39 exports alone makes the smoke test fail, 39 of
+  39. The integrated `local_delivery.rs` holds no Rust tokenizer.
+- Mutations: `local_delivery` and `local_parts` were swept afresh with 80
+  mutants each and the three map files with 40, all under 3214567e. The
+  auditor's ten mutations all fail the replay. Every survivor has a
+  reason in `mutation-survivors.tsv`. The other 13 files keep their
+  three-mutant 335a4d45 result, because their text did not change.
 
-| Cargo package | Passed | Failed | Ignored | Traced K calls | Exit |
+| Cargo package | Passed | Failed | Ignored | Exit | Failures also failing on stock |
 |---|---:|---:|---:|---:|---:|
-| exact-static-web | 1,038 | 46 | 250 | 430,719 | 101 |
-| exact-web-routes-check | 85 | 6 | 21 | 11,789 | 101 |
+| exact-static-web | 1,034 | 50 | 250 | 101 | 50 of 50 |
+| exact-web-routes-check | 85 | 6 | 21 | 101 | 6 of 6 |
 
-The web total spans 88 targets including the doc test. All 455 enabled
-library cases passed. Web called the new publisher 6,854 times, signed
-delivery twice and the sidecar once. Routes called the publisher 112
-times. The sidecar test had 104 traced calls. Five of six output tests
-reached K. One stops at an upstream bake refusal. Delivery passed three,
-failed once at a loopback bind and ignored two hourly browser cases.
-One JavaScript mutation case reads the script directly.
-
-Both suites still fail, so ./check.sh exits nonzero and rung 3 remains
-blocked. All failing names occur in the archived stock controls. Forty-five
-web diagnostics match after normalization. For seeded_text_geometry,
-stock timed out in the Bun hook. The mixed run reached the loopback bind
-and was denied. The six routes panic locations and next lines match.
-See oracle/exact-static-web.txt, oracle/exact-web-routes-check.txt and
-oracle/control-comparison.json. Run python3 -B oracle/compare_map.py
-to compare these captured outputs. The other production blocker is
-output_measure.rs, where Rust supplies scoped threads, a mutex and the
-quality 11 window 22 brotlic stream.
+The check reruns the unmodified crate, on the same machine, on exactly
+the tests that fail with K, and passes because no failure is K's. Four
+web failures need an esbuild install that this machine lacks. Rung 3
+needs both suites to exit 0, so no row claims it.
 
 ## Measurements and repository gate
 
+These measurements predate the audit response and were not rerun.
 Optimized signed attachment including the host conversion took 42.40
 times Rust at the paired median, with 3,915,776 versus 3,014,656 bytes
 median peak RSS. Integrated three-file publication took 0.91 times

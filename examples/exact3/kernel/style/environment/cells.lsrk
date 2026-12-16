@@ -25,7 +25,8 @@ fn ks_style_cells_space(px, cell: u32) -> u32:
 	let c=f32_to_f64(f32_from_bits(cell))
 	let ratio=f32_to_f64(f32_from_bits(px))/c
 	let a=f64_from_bits(base_fabs(f64_to_bits(ratio)))
-	let n=f64_from_bits(base_ceil(f64_to_bits(a-0.5)))
+	let half: f64=0.5
+	let n=f64_from_bits(base_ceil(f64_to_bits(a-half)))
 	if not (n>0.0): return 0
 	return (f32_to_bits(f64_to_f32(n*c))&0x7fffffff)|(px&0x80000000)
 

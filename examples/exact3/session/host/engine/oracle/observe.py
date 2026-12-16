@@ -46,7 +46,7 @@ def observe(abi, crate, work):
         std::fs::write(std::env::var_os("SESSION_SKIPPED").unwrap(), "NAME").unwrap();
         return Err(LaserError::ContractViolation);
     }
-'''.replace("NAME", name) + m[0] + perturb_wrapper(name) + '''
+'''.replace("NAME", name) + m[0] + perturb_wrapper(name) + output_wrapper(name) + '''
     if st == 0 {
         if let Some(dir) = std::env::var_os("SESSION_HITS") {
             std::fs::write(std::path::Path::new(&dir).join("NAME"), b"").unwrap();
@@ -58,6 +58,7 @@ def observe(abi, crate, work):
     os.environ.pop("SESSION_SKIP_K", None)
     os.environ.pop("SESSION_CHANGE", None)
     os.environ.pop("SESSION_WATCH", None)
+    os.environ.pop("SESSION_OUTPUT", None)
     root = work/"calls"
     if root.exists():
         shutil.rmtree(root)
@@ -217,3 +218,95 @@ def perturb(root, section, commands, workspace, expected):
             break
         assert name in outcomes, ("installed adapter ignored changed K answer", name)
     section["return_change_rejected"] = outcomes
+
+
+# Leave successful ABI calls successful. Change one piece of returned
+# data and predict its downstream effect, independently of CHANGES.
+CONTRACT = 'component App:\n  view:\n    text "Hi"\n\n'
+OUTPUTS = {
+    "se_digest": ('out_ret && source == b"test" && design == b"A"', "dst[..16].fill(b'7')"),
+    "se_design": ('out_ret == 7 && &dst[..7] == b"a.forma"', "dst[0] = b'b'"),
+    "se_read_error": ('out_ret > 0 && path.ends_with(b"no-such.forma")', "dst[0] = b'c'"),
+    "se_note": ("code == 10 && out_ret > 0", "dst[out_ret as usize - 1] = b'!'"),
+    "se_preimage": ('!out_ret && wanted == b"stale"', "held[0] = b'X'"),
+    "se_capture": (f'out_ret && path.is_empty() && body.len() == {len(CONTRACT)}',
+                   f"data[{CONTRACT.index('H')}] = b'X'"),
+    # A packed byte span and a restoration action, not buffer arguments.
+    "se_slice": (f'item == 0 && !path && out_ret == {len(CONTRACT)}', "out_ret -= 1"),
+    "se_copy": ("step == 1 && out_ret == 2", "out_ret = 4"),
+    "se_row": ("out_ret && dst[2] == 1 << 63", "dst[2] ^= 1"),
+    "se_append": ("out_ret != u32::MAX && tag == 7 && scalar == 1 << 63",
+                  "rows[3 + (rows[0] as usize - 1) * 6 + 2] ^= 1"),
+    "se_payload": ("out_ret == 0 && item.tag == 0", "slots[index as usize].item.detail = 42"),
+    "se_header": (r'out_ret == 0 && value == b"\0"', "bytes[slots[index as usize].end as usize - 1] = b'A'"),
+    "se_about": ("out_ret", "state[4] = 6001"),
+    "se_present": ("step == 3 && out_ret == 1", "state[3] = 6002"),
+    "se_finish": ("tag == 3 && out_ret == 5", "state[0] = 6003"),
+    "se_style": ("step == 2 && out_ret == 3", "state[4] = 6004"),
+    "se_reopen": ("step == 1 && out_ret == 2", "state[2] = 6005"),
+    "se_clear": ("out_ret == 0 && rows.len() >= 3", "rows[0] = 1"),
+}
+
+
+def output_wrapper(name):
+    if name not in OUTPUTS:
+        return ""
+    guard, change = OUTPUTS[name]
+    return f'''
+    if st == 0 && std::env::var("SESSION_OUTPUT").as_deref() == Ok("{name}") && ({guard}) {{
+        {change};
+        std::fs::write(std::env::var_os("SESSION_OUTPUT_MARKER").unwrap(), "{name}").unwrap();
+    }}'''
+
+
+def verify_outputs(root, section, args, workspace, expected):
+    import json
+    os.environ.pop("SESSION_HITS", None)
+
+    def line(prefix):
+        value, = (s for s in expected.splitlines() if s.startswith(prefix))
+        return value
+
+    digest = line("digest ")
+    preimage = line("preimage ")
+    held = preimage.index("The host built ") + len("The host built ")
+    restored = line("restored ")
+    assert restored == "restored " + json.dumps(CONTRACT)
+    changes = {
+        "se_digest": (digest, "digest " + "7"*16),
+        "se_design": (digest, line("alternate ").replace("alternate ", "digest ")),
+        "se_read_error": ("revision Cannot read", "revision cannot read"),
+        "se_note": (preimage, preimage[:-1] + "!"),
+        "se_preimage": (preimage, preimage[:held] + "X" + preimage[held+1:]),
+        "se_capture": (restored, restored.replace("Hi", "Xi")),
+        "se_slice": (restored, "restored " + json.dumps(CONTRACT[:-1])),
+        "se_copy": (restored, restored.replace("Hi", "Yo")),
+    }
+    # The installed journal probe compares reconstructed typed values.
+    failures = {
+        "se_row": "9223372036854775809", "se_append": "9223372036854775809",
+        "se_about": "6001", "se_present": "6002", "se_finish": "6003",
+        "se_style": "6004", "se_reopen": "6005",
+        "se_payload": "status: 42", "se_header": '"A"', "se_clear": "left: 1",
+    }
+    assert changes.keys() | failures.keys() == OUTPUTS.keys()
+    outcomes = {}
+    for name in OUTPUTS:
+        marker = root/(name+".output")
+        marker.unlink(missing_ok=True)
+        env = dict(os.environ, SESSION_OUTPUT=name, SESSION_OUTPUT_MARKER=str(marker))
+        p = exercise(root, args, workspace, "probe", env)
+        (root/(name+".output.log")).write_text(p.stdout+p.stderr)
+        assert marker.is_file() and marker.read_text() == name, (name,p.stderr[-500:])
+        if name in changes:
+            old, new = changes[name]
+            assert old != new and expected.count(old) == 1
+            assert p.returncode == 0 and p.stdout == expected.replace(old,new), (
+                "adapter ignored or misused K output", name, p.stdout, p.stderr[-500:])
+            outcomes[name] = "exact output"
+        else:
+            assert p.returncode == 101 and "assertion" in p.stderr and failures[name] in p.stderr, (
+                name,p.stderr[-900:])
+            outcomes[name] = "typed comparison"
+        print("Verified changed output", name, flush=True)
+    section["output_changes_verified"] = outcomes

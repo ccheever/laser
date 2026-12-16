@@ -1,0 +1,60 @@
+fn cli_fp_case(b, expected: Slice[u8]) -> bool:
+	facets fuel
+	let count=cli_fp_tuples(b)
+	if count==0: return false
+	let ps=b.read_u32_le(4)
+	let size=b.read_u32_le(ps)
+	var result: FixedArray[u8,32768]=fixed_new()
+	var n: u64=0
+	cli_fp_byte(edit dst: result.as_mut_slice(),edit n:,c: 91)
+	for i in 0..<size:
+		if i!=0: cli_fp_byte(edit dst: result.as_mut_slice(),edit n:,c: 44)
+		let p=cli_fp_at(b:,list: ps,i:)
+		let x=cli_designs_levels(b:,p:)
+		if cli_fp_reference(b:,id: b.read_u32_le(p+8))!=x.present: return false
+		let setting=cli_fp_setting(b:,p:)
+		if setting==CLI_FP_NONE and x.param!=CLI_FP_NONE: return false
+		if setting!=CLI_FP_NONE and cli_fp_at(b:,list: b.read_u32_le(b.read_u32_le(12)+8),i: setting)!=x.param: return false
+		cli_fp_byte(edit dst: result.as_mut_slice(),edit n:,c: 91)
+		cli_designs_annotate(edit dst: result.as_mut_slice(),edit n:,b:,p:,count:,x:)
+		cli_fp_byte(edit dst: result.as_mut_slice(),edit n:,c: 44)
+		cli_designs_reaches(edit dst: result.as_mut_slice(),edit n:,b:,x:)
+		cli_fp_byte(edit dst: result.as_mut_slice(),edit n:,c: 44)
+		if x.param==CLI_FP_NONE: cli_fp_put(edit dst: result.as_mut_slice(),edit n:,s: b"null")
+		else: cli_fp_number(edit dst: result.as_mut_slice(),edit n:,number: b.read_u32_le(x.param+8))
+		if x.present: cli_fp_put(edit dst: result.as_mut_slice(),edit n:,s: b",true]")
+		else: cli_fp_put(edit dst: result.as_mut_slice(),edit n:,s: b",false]")
+	cli_fp_byte(edit dst: result.as_mut_slice(),edit n:,c: 93)
+	return n==as_u64(expected.len) and n<=as_u64(result.len) and result.as_slice().eq_at(0,expected)
+
+@export_abi
+pub fn test_cli_fp_publish() -> bool:
+	var rows: FixedArray[u32,2]=fixed_new()
+	var bytes: FixedArray[u8,10]=fixed_new()
+	if cli_designs_parsed(ok: b"\x01\x00\x01",edit rows: rows.as_mut_slice())!=2: return false
+	if rows[0]!=0 or rows[1]!=2: return false
+	if cli_designs_parsed(ok: b"\x01\x01\x01",edit rows: rows.as_mut_slice())!=-1: return false
+	if cli_designs_parsed(ok: b"\x02",edit rows: rows.as_mut_slice())!=-2: return false
+	if cli_designs_read(system: false,name: b"ink",edit dst: bytes.as_mut_slice())!=10: return false
+	if not bytes.as_slice().eq_at(0,b"-exact-ink"): return false
+	if cli_designs_read(system: false,name: b"inks",edit dst: bytes.as_mut_slice())!=-1: return false
+	if cli_designs_read(system: true,name: b"Ink",edit dst: bytes.as_mut_slice())!=3: return false
+	if not bytes.as_slice().eq_at(0,b"Ink"): return false
+	if cli_designs_read(system: false,name: b"\xff",edit dst: bytes.as_mut_slice())!=-2: return false
+	if cli_fp_finish(n: 4294967296,capacity: 4294967295)!=-3: return false
+	if cli_fp_finish(n: 4294967295,capacity: 4294967295)!=4294967295: return false
+	return cli_fp_answer(b: b"",p: 0,op: 0,count: 0,edit dst: bytes.as_mut_slice())==-2
+
+// Empty axes are impossible after parsing. A corrupt internal document
+// must still stop before a modulo by zero. The bytes below are a
+// single zero-width axis and a condition that asks for it.
+@export_abi
+pub fn test_cli_fp_empty_axis() -> bool:
+	let b=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x20\x00\x00\x00\x01\x00\x00\x00\x28\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	return cli_fp_tuples(b)==0 and not cli_fp_holds(b:,axes: 32,cond: 0,tuple: 0,dark: false)
+
+@export_abi
+pub fn test_cli_fp_tuple_limit() -> bool:
+	// Only the two cardinalities are read when sizing the product.
+	let b=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x20\x00\x00\x00\x02\x00\x00\x00\x2c\x00\x00\x00\x34\x00\x00\x00\x00\x00\x00\x00\x3c\x00\x00\x00\x00\x00\x00\x00\x40\x00\x00\x00\xff\xff\x00\x00\x01\x00\x01\x00"
+	return cli_fp_tuples(b)==4294967295

@@ -1,0 +1,75 @@
+from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_find
+from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_life
+from "declaration.lsrk" import GcLookSlot, GcDeclaration, GcResolved, gc_decl_publish, gc_decl_clear
+from "staging.lsrk" import GcFramesProbes, gc_frames_record, gc_frames_append, gc_frames_stage_word
+
+// Faults exercise the sorted owner index even though a physical hint
+// would suffice. Charge the row actually inspected at each branch.
+fn gc_frames_search_seen(edit slots: Arena[GcLookSlot], edit work: GcFramesProbes, edit decl: GcDeclaration) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=slots.len
+	for bit in 0..<32:
+		if lo==hi: break
+		let at=lo+(hi-lo)/2
+		let slot=slots.at(at)
+		work.reads+=1
+		if slot.owner==decl.owner:
+			decl.hint.slot=at
+			decl.hint.born=slot.born
+			return true
+		if slot.owner<decl.owner:
+			lo=at+1
+		else:
+			hi=at
+	return false
+
+// Return the report count in bits 32..62 and actual probes below.
+// The top bit records that a fresh declaration vector was populated.
+pub fn gc_frames_cost_turn(edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit slots: Arena[GcLookSlot], edit bank: Arena[GcDeclaration], edit trace: Arena[u64], edit values: Arena[u32], step, seed: u32) -> u64:
+	facets fuel
+	requires rows.len<=pool.limit
+	var work=GcFramesProbes(reads: 0, judged: 0)
+	var life=gc_box_life(0)
+	var fresh: Arena[GcDeclaration]=arena_new(0)
+	let n=values.len
+	let epoch=as_u64(step)
+	var added: u32=0
+	var changed: u32=0
+	for i in 0..<n:
+		let owner=as_u64(i)
+		if not gc_frames_record(edit bank:, at: i, owner:, look: 90): return 0
+		var decl=bank.at(i)
+		let bits=as_u64(values.at(i))
+		if step==1:
+			if gc_frames_append(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, epoch:, bits:)!=1: return 0
+		else:
+			if seed==2:
+				if not fresh.push(decl): return 0
+				decl=fresh.at(i)
+			if seed==3:
+				decl.hint.born=0
+				if not gc_frames_search_seen(edit slots:, edit work:, edit decl:): return 0
+			if gc_frames_stage_word(edit pool:, edit rows:, edit slots:, edit decl:, edit work:, bits:)!=1: return 0
+			if seed==1 and not gc_frames_search_seen(edit slots:, edit work:, edit decl:): return 0
+		if decl.hint.added: added+=1
+		if decl.hint.changed: changed+=1
+		bank[i]=decl
+	if added+changed!=n: return 0
+	if step>1 and (changed!=n or work.judged!=as_u64(n)): return 0
+	for i in 0..<n:
+		var decl=bank.at(i)
+		if not gc_decl_publish(edit slots:, edit decl:, serial: epoch): return 0
+		bank[i]=decl
+	for i in 0..<n:
+		var decl=bank.at(i)
+		if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=1: return 0
+		bank[i]=decl
+		let slot=slots.at(i)
+		let current=gc_buffer_find(edit rows:, token: slot.current.token)
+		if current.value!=epoch or current.claims!=1: return 0
+		let before=gc_buffer_find(edit rows:, token: slot.before.token)
+		if before.value+1!=epoch: return 0
+	var answer=(as_u64(added+changed)<<32)|work.reads
+	if fresh.len==n: answer=answer|9223372036854775808
+	return answer
