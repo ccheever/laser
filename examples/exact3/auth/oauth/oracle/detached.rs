@@ -65,6 +65,15 @@ fn main() {
         };
         assert_eq!(result.err(), Some(AuthError::InvalidConfig(message)));
     }
+    let mut large = cfg.clone();
+    large.callback_uri = format!("App:/x?source={}", "a".repeat(1 << 20));
+    large.validate().unwrap();
+    assert_eq!(callback_scheme(&large.callback_uri).unwrap(), "app");
+    large.callback_uri.push_str("&%73ource=duplicate");
+    assert_eq!(
+        large.validate().unwrap_err(),
+        callback_scheme("https://x").unwrap_err()
+    );
     let mut split = cfg.clone();
     split.client_id = format!("{}é", " ".repeat(65535));
     split.scopes = vec![format!("{}日", "a".repeat(65535))];

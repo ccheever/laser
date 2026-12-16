@@ -146,7 +146,8 @@ pub fn callback_scheme(raw: &str) -> Result<String, AuthError> {
         return Err(invalid(4));
     }
     let mut tmp = buffer(size)?;
-    let n = ffi::oa_url(raw.as_bytes(), 3, &mut tmp).map_err(|_| AuthError::Storage)? as usize;
+    let n = ffi::oa_checked_scheme(raw.as_bytes(), 3, &mut tmp).map_err(|_| AuthError::Storage)?
+        as usize;
     if n == 0 {
         return Err(invalid(4));
     }

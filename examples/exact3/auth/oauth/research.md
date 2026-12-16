@@ -374,3 +374,16 @@ build. An early version of the Rust fixture also needed an explicit
 lifetime binding the controller to the store (E0106). A generated
 Unicode case initially encoded two bytes as two separate characters.
 Writing literal K byte escapes corrected the fixture.
+
+## Query validation after round 2
+
+Rust clean_query consumes decoded names only. K now scans past values
+without reserving space for them. In the public probe a single 1 MiB
+callback value validates, then a second name with the same spelling
+after decoding fails. K compares the scheme against Rust with the new
+workspace size on one million generated callbacks. Full callback
+processing still needs values, so its decoder and the original exact
+capacity cases remain. The new tests also distinguish a query ignored
+by an issuer from one checked by an authorization endpoint. The new
+sweep rejected 38 changes immediately and a long-key test rejected a
+39th. An assignment of an equal buffer size to itself is equivalent.
