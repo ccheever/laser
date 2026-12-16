@@ -152,7 +152,44 @@ fn snippet_cases() -> (usize, usize) {
     (N, nans)
 }
 
+// Artificially bound each slice to 71,000 bytes so a source that fits
+// alone, a source too large by itself and a split UTF-8 scalar all
+// exercise exactly the shipping adapter without a multi-GiB allocation.
+mod rc_native {
+    pub fn rc_assemble(text: &[u8], timed: bool, dst: &mut [u8]) -> Result<u64, super::k::LaserError> {
+        if text.len()>71_000 || dst.len()>71_000 {return Err(super::k::LaserError::OverflowTrap)}
+        super::k::rc_assemble(text,timed,dst)
+    }
+    pub use super::k::rc_shader_line;
+}
+mod staged {
+    pub struct Shader {pub name: &'static str, pub text: String}
+    include!("shader_adapter.rs");
+}
+fn part_cases() -> usize {
+    let mut count=0;
+    for timed in [false,true] {
+        let prefix=Shader::assemble("p","").text.len()+if timed {17} else {0};
+        let edge=71_000-prefix;
+        for len in [0,edge-1,edge,edge+1,65535,65536,65537,71000,71001,131072,1048576] {
+            let mut src="a".repeat(len);
+            if len>65539 {src.replace_range(65535..65539, "𐀀");}
+            let (expected, actual)=if timed {
+                (Shader::assemble_with_time("p",&src), staged::Shader::assemble_with_time("p",&src))
+            } else {
+                (Shader::assemble("p",&src), staged::Shader::assemble("p",&src))
+            };
+            assert_eq!(actual.name,expected.name);
+            assert_eq!(actual.line(usize::MAX),expected.line(usize::MAX));
+            assert!(actual.text==expected.text,"timed={timed} len={len}");
+            count+=1;
+        }
+    }
+    count
+}
+
 fn main(){
+    let part_count=part_cases();
     let (snippets,nans)=snippet_cases();
     let registrations=registration_cases();
     let tracks = replay_tracks();
@@ -185,7 +222,13 @@ fn main(){
         let (source,snippet)=&parts[next(&mut seed)%parts.len()];
         let ns=format!("k{i}");
         let extra=spaces[next(&mut seed)%spaces.len()];
-        let generated=format!("{source}{extra}{ns}");
+        let comment=match i%4 {
+            0=>"/* /*/ x */ y",
+            1=>"x /* /*/ */ */ w",
+            2=>"x /* /**/ */ w",
+            _=>"",
+        };
+        let generated=format!("{source}{extra}{ns} {comment}");
         let src=generated.as_bytes();
         let mut at=0;
         for (a,b) in tokens(&generated){
@@ -275,5 +318,5 @@ fn main(){
         }
         cases+=1;
     }
-    println!("{{\"snippets\":{snippets},\"nan_lanes\":{nans},\"registrations\":{registrations},\"track_inputs\":{tracks},\"tables\":{cases},\"accepted\":{ok},\"refused\":{bad},\"tokens\":{token_count},\"namespaces\":{scopes},\"assembly\":{prefix},\"hashes\":{hashes}}}");
+    println!("{{\"assembly_parts\":{part_count},\"snippets\":{snippets},\"nan_lanes\":{nans},\"registrations\":{registrations},\"track_inputs\":{tracks},\"tables\":{cases},\"accepted\":{ok},\"refused\":{bad},\"tokens\":{token_count},\"namespaces\":{scopes},\"assembly\":{prefix},\"hashes\":{hashes}}}");
 }

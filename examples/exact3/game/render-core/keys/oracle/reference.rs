@@ -135,8 +135,11 @@ fn main(){
 }
 
 include!(concat!(env!("OUT_DIR"),"/tokens.rs"));
+include!(concat!(env!("OUT_DIR"),"/diagnostics.rs"));
 fn lexical(){
-    for s in ["//","/*","//a\nq", "/* x */\nA", "/*/*", "/**/", "/* fn effect */ effect",
+    for s in ["/* /*/ x */ y", "x /* /*/ */ */ w", "x /* /*/ */ w",
+              "x /* /**/ */ w", "/*/*/ */ z", "a /*/**/*/ b", "/**/ q",
+              "//","/*","//a\nq", "/* x */\nA", "/*/*", "/**/", "/* fn effect */ effect",
         "f.1.1 0.0 z.0 ZzAa_09 A0_Zz.A0𐀀a q\u{80}q αβz", "/* /* */ a */ b",
         "0.09 9.0 1.4_2","//a\u{85}word//x\u{2029}//",
         "._/ 09AZaz:@.\t\u{b}\u{c}0 //end", "0\r1\n2\u{200e}3\u{200f}4"] {
@@ -283,4 +286,11 @@ fn preparations() {
     let s=Selection{name:"λ".into(),words:vec![1,u32::MAX]};
     keys.0.insert(s.clone(),Row::new(text_key("ok"),"stale"));
     row("diagnostic",&[2],&[&keys.encode(),keys.key(&s,"ok").unwrap_err().as_bytes()]);
+    for name in ["", "λ", "x \0 / []", "renderer"] {
+        let mut query=ShaderKeys::default();
+        query.0.insert(Selection{name:name.into(),words:vec![]},Row::new(ShaderKey([0;32]),""));
+        for (code,message) in [(5,undeclared(name)),(6,unrecorded(name))] {
+            row("diagnostic",&[code],&[&query.encode(),message.as_bytes()]);
+        }
+    }
 }
