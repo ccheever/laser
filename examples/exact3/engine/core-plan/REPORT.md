@@ -2620,3 +2620,20 @@ at state_work_tests.rs:509, "assertion left == right failed",
 left 328 and right 344. The adapter now keeps the typed position
 returned by K at registration for placement and feedback. The
 corrected bridge compiled with 15 warnings. Rerun pending.
+
+## Replay through op 217 and pane provider
+
+The replay command passed 15/15 CLI checks and 991/991 trace
+tests on native and wasm32, with 51,744 observations and 612
+portable vectors. The pre-correction integration above matched
+all 51,744 observations and 29 live keys, and caught 40/40 faults.
+Stock passed 457 plan tests and failed census. The overlay passed
+456 and failed census and layout. Both passed 25 cost tests and
+ignored six. The harness exited with "2 integration runs failed
+or diverged."
+
+Op 218 added 1,728 stock observations, reaching 53,382 default
+and 90 AppKit. Focused tests passed 13/13 and caught 8/8 faults.
+Both full traces passed 1,004/1,004. The native three-arm run
+took 49,795 ms. The wasm32 build took 38,129 ms with LEAN
+10,788/14,961. Rust metadata compiled with 15 warnings.

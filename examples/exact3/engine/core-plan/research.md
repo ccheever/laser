@@ -2544,3 +2544,15 @@ provider uses that immutable projection for placement, feedback and
 row updates. Name lookups read the authoritative K position directly.
 The restored field also avoids borrowing the mutable window program
 to read its parent. The unmodified layout test will check the result.
+
+## Reusing the styles pane provider
+
+The session overlay reuses the styles group's adapter with the
+joined ABI namespace. The original operands stay in SavedPane
+and the core turn. A probe extracts the pinned apply method and
+compares 192 input sets with all eight refusal positions and
+success, including the partially updated saved and live operands.
+The same probe covers detent token boundaries and saturating
+conversion of pixel widths to units. This replaces the Rust
+property loop in the overlay. It leaves the allocation and layout
+callbacks in Rust and gives no additional rung credit.

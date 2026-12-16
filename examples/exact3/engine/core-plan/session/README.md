@@ -1697,3 +1697,11 @@ Invalid replies return 8. Op 216 compares all five public methods.
 Placement and window feedback retain a typed RegionPosition supplied
 by op 217 at registration. This immutable loan preserves the pinned
 MountedRegion layout. A whole replacement leaves it unchanged.
+
+## Pane properties
+
+Session layout uses cp_styles_pane_apply, cp_styles_fit_content
+and cp_styles_column_units from styles/splits.lsrk. The styles
+adapter supplies typed operands and applies each requested edit
+until the provider refuses. Op 218 observes the visited properties
+and the surviving saved and live operands after each refusal.

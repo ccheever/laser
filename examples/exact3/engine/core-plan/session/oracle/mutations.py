@@ -1343,3 +1343,14 @@ EDITS.update({
     "region_position_loan": ("msg[1]=s.region_parent", "msg[1]=s.region_cut"),
     "region_position_ordinal": ("msg[2]=s.region_cut", "msg[2]=0"),
 })
+
+EDITS.update({
+    "pane_props_ignored": ("if old[i]==0 and next[i]==0: continue", "if old[i]==0 or next[i]==0: continue"),
+    "pane_props_author": ("old[i]==0 or live[i]!=old[i]", "old[i]==0 and live[i]!=old[i]"),
+    "pane_props_saved": ("saved[i]=live[i]", "saved[i]=old[i]"),
+    "pane_props_clear": ("if next[i]==0: values[i]=saved[i]", "if next[i]!=0: values[i]=saved[i]"),
+    "pane_props_changed": ("if live[i]!=values[i]: changed=", "if live[i]==values[i]: changed="),
+    "pane_props_fit": ("i-start==11 and detents.eq_at", "i-start==10 and detents.eq_at"),
+    "pane_props_suffix": ("detents.len-start==11", "detents.len-start==10"),
+    "pane_props_saturate": ("if width>33554431: return 2147483647", "if width>=33554431: return 2147483647"),
+})

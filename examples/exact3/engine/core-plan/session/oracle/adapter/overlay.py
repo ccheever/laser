@@ -412,6 +412,8 @@ impl Session {
     install_bindings(directory, replace)
     from .pane_overlay import install_panes
     install_panes(directory, replace)
+    from .pane_overlay import install_pane_props
+    install_pane_props(directory, replace)
     from .pane_overlay import install_geometry
     install_geometry(state, directory, replace)
     from .pane_overlay import install_layout_batch

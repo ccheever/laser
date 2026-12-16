@@ -75,3 +75,18 @@ def install_layout_batch(state, directory, replace):
             """        self.core.turn(|turn| port::layout_batch(turn, false, &[], &[], sizes.into_iter()))""")
     replace(state, "        self.core.turn(|t| {\n            for &id in leaving {", "\n    }",
             """        self.core.turn(|turn| port::layout_batch(turn, true, leaving, entering, core::iter::empty()))""")
+
+
+def install_pane_props(directory, replace):
+    splits = directory / "splits.rs"
+    replace(splits, "    plan.str(route.detents)", "\n}",
+            "    super::port::native::ffi::cp_styles_fit_content(plan.str(route.detents).as_bytes()).unwrap()")
+    text = splits.read_text()
+    for width in ("w", "r.width_px"):
+        old = f"i32::try_from({width}.saturating_mul(64)).unwrap_or(i32::MAX)"
+        assert text.count(old) == 1
+        text = text.replace(old, f"super::port::native::ffi::cp_styles_column_units({width}).unwrap()")
+    splits.write_text(text)
+    adapter = Path(__file__).resolve().parents[3] / "styles/oracle/adapter/pane.rs"
+    body = adapter.read_text().replace("crate::styles::ffi::", "super::port::native::ffi::")
+    replace(splits, "        let next = self.overrides();", "\n    }", body.rstrip())

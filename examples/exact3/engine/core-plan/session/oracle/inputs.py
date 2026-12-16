@@ -839,6 +839,15 @@ use exact_core_plan::AdmissionSite;
         command + "\nimpl Size {\n" + font_pin[b:c] + "}\nimpl RootFont {\n" + stage + "\n}\n")
     shutil.copy(Path(__file__).with_name("font_store.rs"), work)
     splits = (pin / "engine/core-plan/src/state/splits.rs").read_text()
+    start=splits.index("    fn apply(")
+    apply=splits[start:splits.index("\n    }",start)+6].replace("Turn<'_>", "Turn")
+    start=splits.index("    plan.str(route.detents)")
+    fit=splits[start:splits.index("\n}",start)].replace("plan.str(route.detents)", "text")
+    units,=re.findall(r"^            let units = (.*);$",splits,re.M)
+    (work/"original_pane_props.rs").write_text(
+        "impl Pane {\n"+apply+"\n}\nfn fit(text:&str)->bool{\n"+fit+"\n}\n"+
+        "fn units(w:u32)->i32{"+units+"}\n")
+    shutil.copy(Path(__file__).with_name("pane_props.rs"),work)
     a = splits.index("    let active_groups: alloc::collections::BTreeSet<u32> = projected")
     b = splits.index("    let sites = turn.split_sites",a)
     (work / "original_pane_prune.rs").write_text("{ extern crate alloc;\n" + splits[a:b] + "}")
