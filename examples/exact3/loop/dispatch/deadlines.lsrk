@@ -1,0 +1,66 @@
+// Four times a capped reading, rounded as Duration::from_secs_f64.
+// Above the floor the fraction has at most 41 bits. Split off 24 low
+// bits before multiplying to preserve the exact half-nanosecond ties.
+fn lo_dispatch_scaled(seconds:f64, cold:bool)->u64:
+	var floor:f64=3600.0
+	if cold: floor=5400.0
+	var value=seconds*4.0
+	if value>345600.0: value=345600.0
+	if not (value>floor): value=floor
+	let bits=f64_to_bits(value)
+	let shift=1075-as_u32(bits>>52)
+	let significand=(bits&0xfffffffffffff)|0x10000000000000
+	let scale=as_u64(1)<<shift
+	let fraction=significand&(scale-1)
+	let low=(fraction&0xffffff)*1000000000
+	let high=(fraction>>24)*1000000000+(low>>24)
+	var nanos=high>>(shift-24)
+	let rem=((high<<24)|(low&0xffffff))&(scale-1)
+	if rem>scale/2 or rem==scale/2 and (nanos&1)!=0: nanos+=1
+	return (significand>>shift)*1000000000+nanos
+
+// Phase readings are validated at the timings boundary. Result is
+// prepare followed by run, in nanoseconds before wrapper adjustment.
+@export_abi
+pub fn lo_dispatch_limits(declared, wall, build:f64, measured, publisher, catalogue:bool, edit dst:Slice[u64])->bool:
+	if dst.len<2: return false
+	var estimate=declared
+	var prepare:f64=0.0
+	if measured:
+		if wall>estimate: estimate=wall
+		prepare=build
+	dst[0]=lo_dispatch_scaled(seconds:prepare, cold:catalogue)
+	dst[1]=lo_dispatch_scaled(seconds:estimate, cold:publisher)
+	return true
+
+@export_abi
+pub fn lo_dispatch_wrapper(id:Slice[u8])->bool:
+	if id.len<8 or not id.eq_at(0,b"defects-"): return false
+	let p=id.tail(8)
+	if p.len==10: return p.eq_at(0,b"web-chrome") or p.eq_at(0,b"web-safari")
+	if p.len==11: return p.eq_at(0,b"web-firefox")
+	if p.len==13: return p.eq_at(0,b"ios-simulator")
+	if p.len==6: return p.eq_at(0,b"iphone")
+	return p.len==7 and p.eq_at(0,b"android")
+
+@export_abi
+pub fn lo_dispatch_helper()->u32:
+	return 30
+
+// Shared preparation only spends a phase allowance on a requirement
+// or artifact. Resolving cargo and both inventories still spend waits.
+@export_abi
+pub fn lo_dispatch_preparation(present, early, build, tool, artifact, requirements:bool)->u32:
+	var flags:u32=0
+	if not early and not (present and (build or tool)): flags=1
+	if present and (build or tool or early and artifact): flags=2
+	if flags==2 or flags==1 and (requirements or artifact): flags=flags|4
+	return flags
+
+// Codes agree with the status projection used by hourly.
+@export_abi
+pub fn lo_dispatch_error(reason:Slice[u8], phase:bool)->u32:
+	if phase and reason.len>=16 and reason.eq_at(0,b"budget-exceeded:"): return 3
+	if reason.len>=11 and reason.eq_at(0,b"interrupted"): return 5
+	if reason.len>=21 and reason.eq_at(0,b"missing requirements:"): return 4
+	return 2

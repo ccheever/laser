@@ -35,3 +35,24 @@ Against shipping Rust −48.91% (−64.95% to +2.05%). Shipping allocates
 the mask and pending Vec on each call and takes adjacency lists.
 Both packed implementations reuse 1,280 bytes of stack and mask
 loans plus 3,252 input bytes. Packing cost excluded. No parity claim.
+
+## Catalog and deadlines
+
+[observed] 163 vector cases across native O3, sanitizers and Pilot. The
+production Wasm also passed 163 including stem framing and display with
+a separate Node digest check. The three-arm stem check uses K SHA-256.
+Base snapshot 007 supplies text and digest. The shared unit catalog loads
+borrowed rows into local arenas. Workspace membership is decided before
+host filtering. The tests include the grouped platform fixture, a daily
+publisher dependency, half-nanosecond ties and a non-ASCII word separator.
+Sorting complete errors matters when an ID is a prefix of another.
+
+[observed] The first expanded mutation driver tested an unchanged copy
+because Python had bound a default directory before staging. This invalid
+run is excluded. Subsequent runs choose the working directory at call time.
+
+[inferred] Leave K unchanged for these operations. An edit buffer and
+separate output count suffice for each synchronous entry. Catalog packing,
+the quadratic grouping scan and UTF-8 validation need integrated measurement
+before any adoption. The two narrow text helpers write decimal and byte
+prefixes locally. The remaining owners and group blockers are in NOTES.md.

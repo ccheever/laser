@@ -1,0 +1,115 @@
+from "text.lsrk" import base_scalar, base_validate, base_whitespace
+from "types.lsrk" import LoSpan
+from "unit_catalog.lsrk" import LoCatalogUnit, LoCatalogPackage, LoCatalogCopy, lo_catalog_load, lo_catalog_span, lo_catalog_is_absent, lo_catalog_compare, lo_catalog_hourly_host, lo_catalog_gate
+
+const LO_DISPATCH_NONE:u32=0xffffffff
+const LO_DISPATCH_BAD:u64=0xffffffffffffffff
+
+fn lo_dispatch_put(edit dst:Slice[u8], at:u32, s:Slice[u8])->u32:
+	facets no_gc, fuel
+	if at>dst.len or s.len>dst.len-at: return LO_DISPATCH_NONE
+	for i in 0..<s.len:
+		dst[at+i]=s[i]
+	return at+s.len
+
+fn lo_dispatch_number(edit dst:Slice[u8], at:u32, n:u64)->u32:
+	facets no_gc, fuel
+	var value=n
+	var end=at
+	while true:
+		if end>=dst.len: return LO_DISPATCH_NONE
+		dst[end]=as_u8(48+value%10)
+		end+=1
+		value=value/10
+		if value==0: break
+	for i in 0..<(end-at)/2:
+		let x=dst[at+i]
+		dst[at+i]=dst[end-i-1]
+		dst[end-i-1]=x
+	return end
+
+@export_abi
+pub fn lo_dispatch_parse(s:Slice[u8])->u32:
+	if s.len==6 and s.eq_at(0,b"hourly"): return 0
+	if s.len==5 and s.eq_at(0,b"daily"): return 1
+	if s.len==3 and s.eq_at(0,b"all"): return 2
+	return LO_DISPATCH_NONE
+
+@export_abi
+pub fn lo_dispatch_runs(tier:u32, daily:bool)->bool:
+	return tier==2 or tier==0 and not daily or tier==1 and daily
+
+fn lo_dispatch_name(tier:u32, directory:bool, edit dst:Slice[u8], at:u32)->u32:
+	facets fuel
+	if tier==0: return lo_dispatch_put(edit dst:, at:, s:b"hourly")
+	if tier==1: return lo_dispatch_put(edit dst:, at:, s:b"daily")
+	if tier!=2: return LO_DISPATCH_NONE
+	if directory: return lo_dispatch_put(edit dst:, at:, s:b"all-tiers")
+	return lo_dispatch_put(edit dst:, at:, s:b"all")
+
+@export_abi
+pub fn lo_dispatch_text(tier:u32, directory, subset:bool, count, full:u32, edit dst:Slice[u8])->u32:
+	facets fuel
+	var pos=lo_dispatch_name(tier:, directory:, edit dst:, at:0)
+	if not subset: return pos
+	if directory: return lo_dispatch_put(edit dst:, at:pos, s:b"-subset")
+	pos=lo_dispatch_put(edit dst:, at:pos, s:b" subset (")
+	pos=lo_dispatch_number(edit dst:, at:pos, n:as_u64(count))
+	pos=lo_dispatch_put(edit dst:, at:pos, s:b" of ")
+	pos=lo_dispatch_number(edit dst:, at:pos, n:as_u64(full))
+	return lo_dispatch_put(edit dst:, at:pos, s:b" commands)")
+
+// 0 refuses a present setting. Missing variables request the next fallback.
+@export_abi
+pub fn lo_dispatch_setting(s:Slice[u8])->u64:
+	facets fuel
+	var n:u64=0
+	for i in 0..<s.len:
+		let c=s[i]
+		if i==0 and c==43: continue
+		if c<48 or c>57: return 0
+		let digit=as_u64(c)-48
+		if n>(LO_DISPATCH_BAD-digit)/10: return 0
+		n=n*10+digit
+	return n
+
+@export_abi
+pub fn lo_dispatch_one_browser()->u32:
+	return 1
+
+@export_abi
+pub fn lo_dispatch_worker_error(reason:Slice[u8], edit dst:Slice[u8])->u32:
+	facets fuel
+	var at=lo_dispatch_put(edit dst:, at:0, s:b"processor-count: ")
+	at=lo_dispatch_put(edit dst:, at:, s:reason)
+	return lo_dispatch_put(edit dst:, at:, s:b"; allow host processor queries and retry scripts/hourly")
+
+@export_abi
+pub fn lo_dispatch_processor(s:Slice[u8])->u32:
+	facets fuel
+	var at:u32=0
+	var start:u32=0
+	var n:u32=0
+	var fast:u64=0
+	var total:u64=0
+	while true:
+		var next=at
+		if at<s.len:
+			let scalar=base_scalar(s:, at:)
+			if as_u32(scalar)==LO_DISPATCH_NONE: return 1
+			next=as_u32(scalar>>32)
+			if not base_whitespace(as_u32(scalar)):
+				at=next
+				continue
+		if start<at:
+			let part=s.tail(start).take(at-start)
+			let count=lo_dispatch_setting(part)
+			if count==0 or count>0xffffffff or n>=2: return 1
+			if n==0: fast=count
+			total=count
+			n+=1
+		if at==s.len: break
+		at=next
+		start=at
+	if n==2 and fast>total/2 and fast<=total: return 0
+	return 1

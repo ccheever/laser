@@ -3,3 +3,14 @@
 Remove the eight dispatch placeholder rows from loop/coverage.csv when
 integrating this group. Keep types.lsrk unchanged. LoSelection describes
 units, so subset selections use a private projection. No new shared type.
+
+The two lead cases can use lo_dispatch_one_browser() -> u32 and
+lo_dispatch_worker_error(reason: Slice[u8], edit dst: Slice[u8]) -> u32.
+Give the second the UTF-8 Display text of the io::Error and room for 100
+extra bytes. It returns the length or 0xffffffff for a short loan.
+
+Import unit_catalog.lsrk and text.lsrk as in units. Stem users call
+lo_dispatch_stem_input, base_sha256 on that prefix, then lo_dispatch_stem.
+Use the separate digest archive already staged for process. Dispatch
+vendors snapshot 007 for its independent check. Do not join the digest
+source to dispatch. It uses spaces whereas the combined probe uses tabs.

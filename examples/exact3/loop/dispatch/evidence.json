@@ -9,13 +9,13 @@
   "rung1": {
     "native": {
       "command": "laser build dispatch.lsrk --lean --release --json --emit-abi abi --static-lib libdispatch.a",
-      "approved": 11,
-      "residual": 7
+      "approved": 442,
+      "residual": 289
     },
     "wasm32": {
       "command": "laser build dispatch.lsrk --lean --release --json --target=wasm32 -o dispatch.wasm",
-      "approved": 11,
-      "residual": 7
+      "approved": 442,
+      "residual": 289
     }
   },
   "rung2": {
@@ -24,11 +24,24 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 24,
+    "passed": 163,
     "failed": 0,
     "entry_errors": 0,
     "command": "laser test cases.lsrk --json",
-    "vectors": 24,
-    "refused": 1
-  }
+    "vectors": 163,
+    "refused": [
+      "closure",
+      "tier",
+      "daily",
+      "label"
+    ],
+    "wasm_calls": 163,
+    "wasm_command": "node oracle/wasm.js dispatch.wasm oracle/vectors.jsonl"
+  },
+  "pending": [
+    "stock",
+    "adapter",
+    "remaining seeds",
+    "kmutate"
+  ]
 }

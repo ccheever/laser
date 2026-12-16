@@ -1,0 +1,109 @@
+// The source order includes three initially empty groups. Match the
+// rendered text before filtering a group by host. A filtered-out first
+// member can still determine the position of its group.
+const LO_DISPATCH_TEST:Slice[u8]=b"cargo test --workspace --no-fail-fast"
+const LO_DISPATCH_CLIPPY:Slice[u8]=b"cargo clippy --workspace --all-targets --keep-going"
+const LO_DISPATCH_FMT:Slice[u8]=b"cargo fmt --all -- --check"
+
+@export_abi
+pub fn lo_dispatch_command(which:u32, prepared:bool, prepare, check:Slice[u8], edit dst:Slice[u8])->u32:
+	facets fuel
+	if which==0: return lo_dispatch_put(edit dst:, at:0, s:LO_DISPATCH_TEST)
+	if which==1: return lo_dispatch_put(edit dst:, at:0, s:LO_DISPATCH_CLIPPY)
+	if which==2: return lo_dispatch_put(edit dst:, at:0, s:LO_DISPATCH_FMT)
+	var pos:u32=0
+	if prepared:
+		pos=lo_dispatch_put(edit dst:, at:0, s:b"prepare: ")
+		pos=lo_dispatch_put(edit dst:, at:pos, s:prepare)
+		pos=lo_dispatch_put(edit dst:, at:pos, s:b"\ncheck: ")
+	return lo_dispatch_put(edit dst:, at:pos, s:check)
+
+fn lo_dispatch_list(text:Slice[u8], labels:Arena[LoSpan], a,b:LoSpan)->bool:
+	facets fuel
+	if a.count!=b.count: return false
+	for i in 0..<a.count:
+		if lo_catalog_compare(text:, a:labels.at(a.start+i), b:labels.at(b.start+i))!=1: return false
+	return true
+
+fn lo_dispatch_same(text:Slice[u8], labels:Arena[LoSpan], a,b:LoCatalogUnit)->bool:
+	facets fuel
+	if (a.flags&8)!=(b.flags&8) or (a.present&64)!=(b.present&64): return false
+	if (a.present&64)!=0 and a.unavailable_exit!=b.unavailable_exit: return false
+	if lo_catalog_compare(text:, a:a.build_prepare,b:b.build_prepare)!=1: return false
+	if lo_catalog_compare(text:, a:a.tool_build,b:b.tool_build)!=1: return false
+	if lo_catalog_compare(text:, a:a.publishes,b:b.publishes)!=1: return false
+	if lo_catalog_compare(text:, a:a.awaited_reason,b:b.awaited_reason)!=1: return false
+	if lo_catalog_compare(text:, a:a.awaited_until,b:b.awaited_until)!=1: return false
+	if lo_catalog_compare(text:, a:a.awaited_diagnostic,b:b.awaited_diagnostic)!=1: return false
+	if not lo_dispatch_list(text:,labels:,a:a.requires,b:b.requires): return false
+	return lo_dispatch_list(text:,labels:,a:a.prebuilt,b:b.prebuilt)
+
+fn lo_dispatch_due(text:Slice[u8], units:Arena[LoCatalogUnit], labels:Arena[LoSpan], platform,tier:u32, u:LoCatalogUnit)->bool:
+	facets fuel
+	if platform==2: return true
+	if lo_catalog_hourly_host(u)!=platform: return false
+	if lo_dispatch_runs(tier:,daily:(u.flags&8)!=0): return true
+	if lo_catalog_is_absent(u.publishes): return false
+	for i in 0..<units.len:
+		let reader=units.at(i)
+		if lo_catalog_hourly_host(reader)!=platform or not lo_dispatch_runs(tier:,daily:(reader.flags&8)!=0): continue
+		for j in 0..<reader.prebuilt.count:
+			if lo_catalog_compare(text:,a:u.publishes,b:labels.at(reader.prebuilt.start+j))==1: return true
+	return false
+
+// titles contains lo_dispatch_command spans (workspace first).
+// platform 2 requests the original unfiltered table.
+@export_abi
+pub fn lo_dispatch_commands(w:Slice[u64], text:Slice[u8], titles:Slice[u64], platform,tier:u32, edit dst:Slice[u32])->u32:
+	facets fuel
+	if platform>2 or tier>2 or base_validate(text)!=as_u64(text.len): return LO_DISPATCH_NONE
+	var units:Arena[LoCatalogUnit]=arena_new(0)
+	var packages:Arena[LoCatalogPackage]=arena_new(0)
+	var copies:Arena[LoCatalogCopy]=arena_new(0)
+	var labels:Arena[LoSpan]=arena_new(0)
+	var numbers:Arena[u64]=arena_new(0)
+	if lo_catalog_load(w:,text:,edit units:,edit packages:,edit copies:,edit labels:,edit numbers:)!=0: return LO_DISPATCH_NONE
+	if titles.len!=units.len+3 or dst.len<units.len*3+6: return LO_DISPATCH_NONE
+	for i in 0..<titles.len:
+		let span=lo_catalog_span(titles[i])
+		if span.start>text.len or span.count>text.len-span.start: return LO_DISPATCH_NONE
+	var heads:Arena[u32]=arena_new(0)
+	var first:Arena[u32]=arena_new(0)
+	var owner:Arena[u32]=arena_new(0)
+	var due:Arena[u32]=arena_new(0)
+	for i in 0..<3:
+		if not heads.push(i) or not first.push(LO_DISPATCH_NONE): return LO_DISPATCH_NONE
+	for i in 0..<units.len:
+		let u=units.at(i)
+		var group=heads.len
+		let title=lo_catalog_span(titles[i+3])
+		for j in 0..<heads.len:
+			if lo_catalog_compare(text:, a:title,b:lo_catalog_span(titles[heads.at(j)]))!=1: continue
+			let prior=first.at(j)
+			if prior==LO_DISPATCH_NONE:
+				if (u.flags&8)!=0 or u.requires.count!=0 or (u.present&64)!=0 or not lo_catalog_is_absent(u.awaited_reason): continue
+				first[j]=i
+			else:
+				if not lo_dispatch_same(text:,labels:,a:units.at(prior),b:u): continue
+			group=j
+			break
+		if group==heads.len:
+			if not heads.push(i+3) or not first.push(i): return LO_DISPATCH_NONE
+		if not owner.push(group): return LO_DISPATCH_NONE
+		if lo_dispatch_due(text:,units:,labels:,platform:,tier:,u:):
+			if not due.push(i): return LO_DISPATCH_NONE
+	var n:u32=0
+	for j in 0..<heads.len:
+		let at=n
+		n+=2
+		for k in 0..<due.len:
+			let id=due.at(k)
+			if owner.at(id)==j:
+				dst[n]=id
+				n+=1
+		if n==at+2 and not (j<3 and (platform==2 or platform==1 and tier!=1)):
+			n=at
+			continue
+		dst[at]=heads.at(j)
+		dst[at+1]=n-at-2
+	return n

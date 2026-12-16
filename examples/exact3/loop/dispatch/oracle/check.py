@@ -9,7 +9,8 @@ vectors = root/'oracle/vectors.jsonl'
 cargo = ['cargo','test','--locked','--offline','-p','exact-loop','--lib','--']
 order = Path('order').read_text().splitlines()
 
-def run(args, cwd=work, env=None, fail=False):
+def run(args, cwd=None, env=None, fail=False):
+    if cwd is None: cwd=work
     result = subprocess.run(args, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if bool(result.returncode)!=fail:
         print(result.stdout[-4000:], flush=True)
@@ -18,7 +19,10 @@ def run(args, cwd=work, env=None, fail=False):
 
 def stage():
     work.mkdir(exist_ok=True, parents=True)
-    shutil.copy('../types.lsrk', work)
+    loop=Path(os.environ.get('LO_PARENT','..'))
+    shutil.copy(loop/'types.lsrk',work)
+    shutil.copy(loop/'shared/unit_catalog.lsrk',work)
+    for path in Path('vendor/base').glob('*.lsrk'): shutil.copy(path,work)
     source = '\n'.join(Path(path).read_text() for path in order)
     (work/'dispatch.lsrk').write_text(source)
     return source
@@ -36,35 +40,34 @@ def overlay(tree):
 def harvest(tree):
     fixture = overlay(tree)
     with (fixture/'loop/src/hourly/subset.rs').open('a') as f:
-        f.write('\n'+Path('oracle/harvest.rs').read_text())
+        f.write('\n'+Path('oracle/adapter/catalog.rs').read_text()+'\n'+Path('oracle/harvest.rs').read_text())
+    fixture_case=(tree/'loop/src/hourly/platform_tests.rs').read_text().split('fn hourly_partition_keeps_the_order_of_commands_and_grouped_rows()')[1].split('r#"')[1].split('"#')[0]
+    (fixture/'loop/src/hourly/dispatch_rows.txt').write_text(fixture_case)
     fresh = work/'vectors.jsonl'
     fresh.unlink(missing_ok=True)
     cmd = cargo+['lo_dispatch_vectors']
     log = run(cmd,fixture,dict(os.environ,LO_VECTORS=str(fresh)))
     assert '1 passed' in log
-    if not vectors.exists(): shutil.copy(fresh,vectors)
+    if mode=='capture':
+        assert fresh.read_bytes().startswith(vectors.read_bytes())
+        shutil.copy(fresh,vectors)
     assert fresh.read_bytes()==vectors.read_bytes()
     return ' '.join(cmd)
 
-def lit(data):
-    return 'b"'+''.join('\\x%02x'%b for b in data)+'"'
-
-def words(xs, fmt='I'):
-    return lit(struct.pack('<'+str(len(xs))+fmt,*xs))
+from replay import body
 
 def tests():
     yield Path('oracle/cases.in').read_text()
     for i,line in enumerate(vectors.read_text().splitlines()):
-        tag,after,seeds,keep,visits=json.loads(line)
-        assert tag=='closure'
-        rows,edges=[],[]
-        for group in after:
-            rows.append(len(edges)<<32|len(group))
-            edges.extend(group)
-        yield f'pub fn test_lo_dispatch_{i}()->bool:\n\tfacets fuel\n\treturn lo_dispatch_case(rr:{words(rows,"Q")},ee:{words(edges)},ss:{words(seeds)},answer:{lit(bytes(keep))},visits:{visits})'
+        row=json.loads(line)
+        parts=list(body(*row))
+        assert parts,row[0]
+        yield f'pub fn test_lo_dispatch_{row[0]}_{i}()->bool:'
+        yield '\tfacets fuel'
+        for part in parts: yield '\t'+part
 
 def exercise(source,fail=False):
-    (work/'cases.lsrk').write_text(source+'\n'+'\n'.join(tests())+'\n')
+    (work/'cases.lsrk').write_text('from "digest.lsrk" import base_sha256\n'+source+'\n'+'\n'.join(tests())+'\n')
     result=json.loads(run([laser,'test','cases.lsrk','--json'],fail=fail))
     if fail:
         assert not result['ok'] and result['failed']>0
@@ -107,6 +110,7 @@ def main():
         print(raw,end='')
         return
     evidence['oracle']=harvest(tree)
+    if mode=='capture': return
     evidence['rung1']=build()
     checks=exercise(source)
     checks.update(command='laser test cases.lsrk --json',vectors=len(vectors.read_text().splitlines()))
