@@ -11,7 +11,7 @@ if [[ -z ${CARGO_TARGET_DIR:-} || -z ${LASER_CACHE_DIR:-} ]]; then
     export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$scratch/target}"
     export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$scratch/laser-cache}"
 fi
-if [[ ${1:-} != build && ${1:-} != build-inputs && ${1:-} != audit && -z ${RUST_TREE:-} ]]; then
+if [[ ${1:-} != build && ${1:-} != build-inputs && ${1:-} != imports && ${1:-} != audit && -z ${RUST_TREE:-} ]]; then
     export RUST_TREE="${EXACT3_BASE:?set RUST_TREE to the Exact3 checkout}"
 fi
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"

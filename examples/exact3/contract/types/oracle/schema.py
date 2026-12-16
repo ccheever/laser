@@ -3,18 +3,33 @@ import json
 from pathlib import Path
 import re
 
-def declarations():
-    schema = Path("shared.lsrk").read_text()
-    rows = re.findall(r"^pub record (\w+):\n((?:\t\w+: \w+\n)+)", schema, re.M)
+def declarations(path):
+    schema = path.read_text()
+    rows = re.findall(r"^pub record (\w+):\n((?:[ \t]+\w+: \w+\n)+)", schema, re.M)
     assert rows and len(rows)==schema.count("pub record ")
     return [(r,re.findall(r"(\w+): (\w+)",body)) for r,body in rows]
 
 def probe(ctx):
-    rows=declarations()
-    p=ctx.work/"schema_probe"
+    return exercise(ctx,"schema_probe",[Path("shared.lsrk")])
+
+def service_records(ctx):
+    paths=[p for p in sorted(Path("shared").glob("*.lsrk"))
+           if not p.name.startswith("test_") and "pub record " in p.read_text()]
+    return exercise(ctx,"service_probe",paths)
+
+def exercise(ctx,folder,paths):
+    # The shared schema and the signature service each export a
+    # CtSignature. Prove both layouts using separate consumer modules.
+    p=ctx.work/folder
     p.mkdir()
-    (p/"shared.lsrk").write_bytes(Path("shared.lsrk").read_bytes())
-    imports=''.join(f'from "shared.lsrk" import {name}\n' for name,_ in rows)
+    imports=""
+    rows=[]
+    for source in paths:
+        (p/source.name).write_bytes(source.read_bytes())
+        for name,fields in declarations(source):
+            imports+=f'from "{source.name}" import {name}\n'
+            rows.append((name,fields))
+    assert rows and len({name for name,_ in rows})==len(rows)
     provider=imports
     app=imports+''.join(f'from "read_rows.lsrk" import ct_read_{name}\n' for name,_ in rows)
     for name,fields in rows:
@@ -47,5 +62,5 @@ def probe(ctx):
     ctx.run(ctx.laser,"build","import_rows.lsrk","--target=wasm32","--release","--lean","-o","schema.wasm",cwd=p)
     wasm=int(ctx.run("node",ctx.root/"oracle/wasm.js","schema.wasm",cwd=p))
     assert wasm==result["passed"]
-    return dict(wasm=wasm,records=len(rows),fields=sum(len(fs) for _,fs in rows),consumers=2,
+    return dict(inputs={str(src):ctx.sha(src) for src in paths},wasm=wasm,records=len(rows),fields=sum(len(fs) for _,fs in rows),consumers=2,
                 arms=result["arms"],passed=result["passed"],names=[n for n,_ in rows])

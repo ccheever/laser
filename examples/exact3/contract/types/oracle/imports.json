@@ -1,0 +1,126 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "entry": "./check.sh imports",
+  "commands": [],
+  "base": {
+    "vendor/base/fields.lsrk": "007",
+    "vendor/base/json.lsrk": "007",
+    "vendor/base/libm/integral.lsrk": "007",
+    "vendor/base/number.lsrk": "007",
+    "vendor/base/radix.lsrk": "007",
+    "vendor/base/text.lsrk": "007",
+    "vendor/engine/stdlib/vendor/base/text.lsrk": "007",
+    "vendor/num/vendor/base/006/text.lsrk": "007",
+    "vendor/route/vendor/base/text.lsrk": "007"
+  },
+  "schema_imports": {
+    "commands": [
+      "(cd $WORK/schema_probe && $LASER test import_rows.lsrk --json --native-timeout-ms 3600000)",
+      "(cd $WORK/schema_probe && $LASER build import_rows.lsrk --release --lean --static-lib libschema.a)",
+      "(cd $WORK/schema_probe && $LASER build import_rows.lsrk --target=wasm32 --release --lean -o schema.wasm)",
+      "(cd $WORK/schema_probe && node ./oracle/wasm.js schema.wasm)"
+    ],
+    "inputs": {
+      "shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a"
+    },
+    "wasm": 40,
+    "records": 40,
+    "fields": 153,
+    "consumers": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 40,
+    "names": [
+      "CtRange",
+      "CtText",
+      "CtSpan",
+      "CtEntry",
+      "CtResult",
+      "CtProgress",
+      "CtTy",
+      "CtRef",
+      "CtStatusRef",
+      "CtBinding",
+      "CtFrame",
+      "CtScope",
+      "CtTypeError",
+      "CtSink",
+      "CtStrings",
+      "CtSignature",
+      "CtTaggedEnumVariant",
+      "CtCollections",
+      "CtShapeFieldIndexes",
+      "CtRecordUpdateShapes",
+      "CtLengthReads",
+      "CtShapes",
+      "CtSurfaceArguments",
+      "CtComponentTypes",
+      "CtTypes",
+      "CtChecked",
+      "CtExpansion",
+      "CtNames",
+      "CtBindings",
+      "CtFields",
+      "CtMatchKind",
+      "CtHoleInfo",
+      "CtExpected",
+      "CtPathPart",
+      "CtUrlSink",
+      "CtUrlRefusal",
+      "CtInterval",
+      "CtVarFact",
+      "CtFactEnv",
+      "CtWork"
+    ]
+  },
+  "service_imports": {
+    "commands": [
+      "(cd $WORK/service_probe && $LASER test import_rows.lsrk --json --native-timeout-ms 3600000)",
+      "(cd $WORK/service_probe && $LASER build import_rows.lsrk --release --lean --static-lib libschema.a)",
+      "(cd $WORK/service_probe && $LASER build import_rows.lsrk --target=wasm32 --release --lean -o schema.wasm)",
+      "(cd $WORK/service_probe && node ./oracle/wasm.js schema.wasm)"
+    ],
+    "inputs": {
+      "shared/checked.lsrk": "468be759d1619780d1adbc250becaf58a59834749ae2bfe858c6fa7165872845",
+      "shared/checked_shapes.lsrk": "c1e883d66530591cdc0f8596bb098a8f7a5ea3c9e0256f708778217967e7836f",
+      "shared/hole_store.lsrk": "f69b704d03142bffbe5cdab13d7c969b13a484dfca4115649cca35e44186c74f",
+      "shared/inferred.lsrk": "2f0f571a7116bdd9c57651b766791ec62c4e3848bcf25b55840ba8229ad114fb",
+      "shared/lexical.lsrk": "801a08915bdf96c2efe6d819fd2177ee00d7bc12de39e4b4e03ee72dbbac44a8",
+      "shared/refusals.lsrk": "f8c6ee132cea6f33bc320cd00dfa1976c107a7b335d6497119cb64ab60eaa0d1",
+      "shared/signatures.lsrk": "9387cca40134d3efe684410a87f783ddbc3f41c38512cbaec5e7d7abb4bcb0d0",
+      "shared/ternaries.lsrk": "9176ff0c479501861fad90010ab7e9fccf712fa065c6d26ba11b8d24e68cca6d",
+      "shared/type_rows.lsrk": "e0007874e22a06b301b667f7ebe6e12f5d4f511d2e6060cf1a054020f6468815"
+    },
+    "wasm": 13,
+    "records": 13,
+    "fields": 84,
+    "consumers": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 13,
+    "names": [
+      "CtFileLease",
+      "CtCheckedExpr",
+      "CtRefusalSite",
+      "CtCheckedShape",
+      "CtCheckedField",
+      "CtHoleEntry",
+      "CtInferred",
+      "CtResolution",
+      "CtRefusalRow",
+      "CtSignature",
+      "CtVariantFields",
+      "CtTernaryEntry",
+      "CtTypeRow"
+    ]
+  }
+}
