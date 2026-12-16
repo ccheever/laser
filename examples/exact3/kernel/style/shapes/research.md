@@ -110,3 +110,24 @@ inherited grammar, geometry and SVG provider in a focused join. All
 inputs. The 57 replay functions passed on the three builds. Platform
 powf differed on 118 of 9,585 inputs by one ULP. This checkpoint makes
 no integrated claim on the current checkout.
+
+## Owned values and projections
+
+[observed] The first typed replay failed on all three builds with
+`test_ks_shapes_576 0 0`. Clearing the position bit on every six-word
+row cleared the rule of a two-point evenodd polygon. Testing the
+geometry tag fixed the error. The same Rust inputs now compare each
+geometry word, URL byte, command letter, arity, argument and CSS byte.
+The pinned source also supplies the seven keyword triples, continuous
+curve constants, refusal strings and the two generated 64/65 point
+polygons from the original unit tests.
+
+[observed] After moving two word comparisons into ks_shapes_bits the
+60 tests ran under Node Wasm as well as native, sanitizers and Pilot.
+All 1,208 answers matched. The generated differential compared a million
+attempts per grammar. The current build records its own libm differences.
+The overlay reproduced all answers and detected 24 skipped bindings.
+The runner uses the lead's workspace, pinned lock, snapshot check and
+provider hooks. Helpers for number conversion, geometry, SVG parsing
+and Unicode are unmodified parts of the parent vendor snapshot. No
+examples or provider code needed copying into this group.

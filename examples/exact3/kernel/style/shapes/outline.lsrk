@@ -80,6 +80,8 @@ fn ks_corner_point(a,d: f32,code: u64,j,n: u32) -> SvgPoint:
 fn ks_outline(data: Slice[u32],corners: Slice[u64],inner: bool,edit rows: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if data.len<16 or corners.len<4 or rows.len<2723: return 0
+	for j in 0..<4:
+		if corners[j]>KS_CORNER_APPLE: return 0
 	var x=f32_from_bits(data[0])
 	var y=f32_from_bits(data[1])
 	var w=f32_from_bits(data[2])
@@ -152,3 +154,27 @@ fn ks_outline(data: Slice[u32],corners: Slice[u64],inner: bool,edit rows: Slice[
 			used+=1
 	let closed=svg_store(edit rows:,i: used*7,v: svg_simple(kind: 4,x: 0.0,y: 0.0))
 	return used+1
+
+@export_abi
+fn ks_corner_apple_extent() -> u32:
+	return f32_to_bits(KS_APPLE_EXTENT)
+
+@export_abi
+fn ks_corner_apple_on_the_web() -> u64:
+	let exponent: f32=1.6
+	let scale: f32=1.52
+	return as_u64(f32_to_bits(exponent))|(as_u64(f32_to_bits(scale))<<32)
+
+@export_abi
+fn ks_corner_apple_radius_limit(width,height: u32) -> u32:
+	return ks_apple_radius_limit(width:,height:)
+
+@export_abi
+fn ks_corner_outline(data: Slice[u32],corners: Slice[u64],edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return ks_outline(data:,corners:,inner: false,edit rows:)
+
+@export_abi
+fn ks_corner_inner_outline(data: Slice[u32],corners: Slice[u64],edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return ks_outline(data:,corners:,inner: true,edit rows:)

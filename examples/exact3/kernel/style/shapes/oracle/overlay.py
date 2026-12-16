@@ -1,15 +1,24 @@
+"""Preserve public Rust enums, constants and tests. Replace executable bodies."""
 from pathlib import Path
-here=Path(__file__).parent
+here = Path(__file__).parent/"adapter"
+
+
 def apply(dest):
-    root=dest/"kernel/style/src"
+    root = dest/"kernel/style/src"
     for name in ["corner","shape","clip"]:
-        f=root/(name+".rs")
-        old=f.read_text()
-        data=(here/f.name).read_text()
+        path = root/(name+".rs")
+        old = path.read_text()
+        data = (here/path.name).read_text()
         if name=="corner":
-            text=old[:old.index("    /// One to four corner")]+"}\n"+data+"\n"+old[old.index("#[cfg(test)]"):]
+            prefix = old[:old.index("#[cfg(target_arch")]
+            prefix += old[old.index("/// One corner's shape."):old.index("const ROUND:")]
+            prefix += old[old.index("/// The row:"):old.index("impl Default for CornerShape")]
+            prefix += old[old.index("/// The keywords,"):old.index("impl CornerShape {")]
         if name=="shape":
-            text=old[:old.index("impl ShapeLength")]+old[old.rindex("#[derive",0,old.index("pub enum ShapeRadius")):old.index("impl ShapeRadius")]+old[old.rindex("#[derive",0,old.index("pub enum BasicShape")):old.index("impl CssShape")]+data+old[old.index("impl ShapeOutside"):old.index("fn center()")]+old[old.index("#[cfg(test)]"):]
+            prefix = old[:old.index("impl ShapeLength")]
+            for typ in ("ShapeRadius","BasicShape"):
+                start = old.rindex("#[derive",0,old.index("pub enum "+typ))
+                prefix += old[start:old.index("\n}",start)+2]+"\n"
         if name=="clip":
-            text=old[:old.index("    /// [`Self::parse`]")]+old[old.index("    pub fn rule"):old.index("    /// Canonical CSS")]+ "}\n"+data+"\n"+old[old.index("#[cfg(test)]"):]
-        f.write_text(text)
+            prefix = old[:old.index("use crate::shape")]
+        path.write_text(prefix+"\n"+data+"\n"+old[old.index("#[cfg(test)]"):])

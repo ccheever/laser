@@ -50,14 +50,28 @@ def check():
     c.stage["sha256"] = hashlib.sha256(body.encode()).hexdigest()
     for arch in ["native64","wasm32"]:
         c.verify(src,arch)
+    if abi.exists():
+        shutil.rmtree(abi)
+    abi.mkdir()
+    c.run(c.laser,"build",src,"--release","--lean","--emit-abi",abi,"--static-lib",abi/"libshapes.a","--json")
+    wasm = work/"shapes.wasm"
+    c.run(c.laser,"build",src,"--release","--lean","--target=wasm32","-o",wasm,"--json")
+    report["wasm32"]["module_bytes"] = wasm.stat().st_size
     if c.standalone:
         return
     c.stage = report["setup"]
     report["rustc"] = c.run("rustc","--version").strip()
     assert report["rustc"].split()[1] == os.environ["RUSTUP_TOOLCHAIN"] and report["rust_pin"]
+    if not c.bench:
+        c.bypass.instrument(abi/"shapes.rs")
+    c.run("rustc","-O","--edition=2021","--crate-name","laser_style","--crate-type","rlib",
+          abi/"shapes.rs","-Lnative="+str(abi),"-lstatic=shapes","--out-dir",abi)
+    flags = f"-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib"
+    env = dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
     stock = prepare("stock")
     with maths.reference(stock):
         example("stock")
+        maths.generated(c.cargo,stock/"kernel/style/examples",c.stage,env)
     c.stage = report["rung2"]
     replay = work/"replay.lsrk"
     replay.write_text(body+"\n"+run.tests())
@@ -65,6 +79,11 @@ def check():
     assert result["ok"] and result["arms"]==c.arms and result["passed"]>0
     c.stage.update(passed=result["passed"],arms=result["arms"])
     print(result["passed"],result["arms"],flush=True)
+    c.stage = report["wasm32"]
+    wasm = work/"replay.wasm"
+    c.run(c.laser,"build",replay,"--release","--lean","--target=wasm32","-o",wasm,"--json")
+    c.stage["tests"] = json.loads(c.run("node","oracle/wasm.mjs",wasm))
+    assert len(c.stage["tests"])==result["passed"]
 
 
 if __name__=="__main__":
