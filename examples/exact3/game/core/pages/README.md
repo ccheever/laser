@@ -229,7 +229,12 @@ allocation traffic on the same two libraries with tracing disabled.
 Its clock readings are diagnostic. The allocation check compares the
 median bytes per edit at 64,000 and 1,000 entries for maps and sets.
 
-Update 7 resampled pool and turns. The other reports retain
+Update 7 resampled pool and turns. [Their input hashes](mutation-inputs.tsv)
+cover each source, the replay and committed vectors, the actual shared
+prelude, the compiler pin and executable. Use oracle/sweep_key.py with
+the group path and section name to reproduce a key. [The sample
+counts](mutation-sample.tsv) retain the compiler pin for each run.
+The other reports retain
 their original compiler pin. To repeat the full sample, run from
 this directory with TMPDIR in the scratch area. The command uses the
 committed vectors and native execution. For cells and keycells it

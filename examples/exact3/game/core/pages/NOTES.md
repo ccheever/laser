@@ -69,3 +69,10 @@ suite status stays red. Keep the registration and column checks.
 The lead traced the release counters to game/store/src/column/codec.rs.
 Run bash oracle/reference.sh for the isolated stock column audit.
 See REPORT.md for counts and AUDIT-RESPONSE.md for the memory debt.
+
+At aa4e82d684 the parent check.sh build stops in oracle/providers.py
+because core/shared/records.lsrk ends at line 122 and Game Data now
+has 49 more lines, starting with GdsSort and GdsOrder. Please sync
+that provider and check the remaining shared modules with the lead's
+provider script. Pages uses the current base/join and holds no copy
+of records.lsrk. The three shared base files matched snapshot 007.
