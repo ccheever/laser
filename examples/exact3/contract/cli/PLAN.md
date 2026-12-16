@@ -3,7 +3,7 @@
 Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. The lead maintains
 [shared.lsrk](shared.lsrk), this plan, [GROUPS.tsv](GROUPS.tsv), the
 crate interface and the aggregate checks, vendor tree and coverage. The
-current lead group is paths. Each other writer owns the named directory,
+lead owns the group marked `lead` in GROUPS.tsv. Each other writer owns its directory,
 including its own source order, check, oracle, mutation cases, evidence
 and proposed coverage rows. Send changes to shared types to the lead.
 Never fork a dependency schema. Rust test files stay Rust, including
@@ -106,7 +106,7 @@ names. Keep private helpers specific to their module.
 
 Each row names the writer, Rust lines from the brief, prerequisite groups,
 state owner and K interface. GROUPS.tsv is the exact file assignment.
-All 47 other groups are open and ready. The needs column records
+Every open group is ready. The needs column records
 the integration order. Start with the published types and use a local
 stand-in for any missing operation. Record each stand-in in research.md
 and switch to the producer once available. The coverage-only directories
@@ -116,6 +116,13 @@ such as session calls into driver, profile compilation and maps asking
 for lowering use completed inputs until the join. Run the full suites
 only after assembling their producers. A fixture group publishes replay
 tests and releases its isolated stores after each case.
+
+The table describes the intended interfaces for integration.
+For current status see [the handoff](LEAD-NOTES.md) and each
+group's coverage.csv. A rung 2 replay can exercise K on every
+case's inputs while Rust still produces the plan and runs the
+application. Each fixture README lists the actual comparisons.
+Only the integrated run tests replacement of the Rust entry points.
 
 | Directory | Lines | Needs | K owner | Interface |
 |---|---:|---|---|---|
