@@ -139,6 +139,9 @@ interrupt 5 2 2 4 4
 interrupt 6 2 2 4 4
 retire 2 2 2 1 2
 retire 9 2 2 2 29
+tally 0 9 9 0
+tally 4 0 0 4
+tally 18446744073709551615 1 1 18446744073709551615
 retry 0 5 1 1938434 true true false true true 2
 retry 2 5 1 3845058 true true false true true 4
 retry 7 5 1 8611618 true true false true true 9

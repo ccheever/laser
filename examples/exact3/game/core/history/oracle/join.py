@@ -43,7 +43,7 @@ def production(core, group, extra='', graph=False):
                                               'gc_calls_present', 'gc_field_empty', 'gc_resize_empty',
                                               'gc_calls_view', 'gc_game_register_list', 'gc_rebuild_new',
                                               'gc_calls_new', 'gc_game_register_new', 'gc_events_store',
-                                              'gc_events_release', 'gc_probe_new', 'gc_boundary_retire'}
+                                              'gc_events_release', 'gc_capability_checkpoint', 'gc_probe_new', 'gc_boundary_retire'}
     while True:
         count = len(needed)
         for key in list(needed):

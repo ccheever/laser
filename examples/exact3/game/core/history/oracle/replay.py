@@ -17,6 +17,7 @@ def case(op, *v):
     traces = {
         'fork': 'start credit request refused foreign tick confirmed sealed',
         'poison': 'start interrupted step checkpoint restore now next same',
+        'tally': 'before value kept opened',
         'interrupt': 'which start now next cause',
         'loaded': 'bytes ticks opened restored different confirmed next',
         'retry': 'ticks rerun delta shown held changed armed reset empty now',

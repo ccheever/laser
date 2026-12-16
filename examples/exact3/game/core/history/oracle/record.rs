@@ -24,6 +24,7 @@ fn main() {
     std::panic::set_hook(Box::new(|_| {}));
     transactions();
     poison::record_interruptions();
+    poison::record_tally();
     poison::record_retries();
     std::panic::set_hook(hook);
     let mut x = 0x8db1f771_u32;

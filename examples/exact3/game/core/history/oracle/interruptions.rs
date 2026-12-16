@@ -74,3 +74,18 @@ pub fn record_interruptions() {
                  dropped.len(), dropped.iter().fold(0, |v, x| v * 10 + x));
     }
 }
+
+pub fn record_tally() {
+    for (before, value) in [(0, 9), (4, 0), (u64::MAX, 1)] {
+        let mut tally = brittle::Tally(before);
+        let saved = tally.checkpoint();
+        tally.0 = value;
+        PANIC_IN.set("capability");
+        let text = panics(|| tally.restore(&*saved)).unwrap();
+        assert!(text.contains("a capability panics"));
+        PANIC_IN.set("");
+        let mut opened = brittle::Tally::default();
+        opened.restore(&*saved);
+        println!("tally {before} {value} {} {}", tally.0, opened.0);
+    }
+}
