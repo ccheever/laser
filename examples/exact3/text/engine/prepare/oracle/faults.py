@@ -79,6 +79,24 @@ def check(run, commands, staged, flags):
             originals[path]=path.read_bytes()
             source, entries = controls((stock/rel).read_text(),path.read_text(),methods)
             if file=='prepare.rs':
+                # The style admission loop runs before prepare_steps.
+                source=source.replace('charge_prepare!(1);','''
+                    if matches!(std::env::var("TE_BYPASS").as_deref(),
+                       Ok("owner_schedule_charge")|Ok("owner_schedule_resume")) {
+                        charge!(work);
+                    } else { charge_prepare!(1); }
+                ''',1)
+                # The unwrapped Items destructor is still the stock release path.
+                # Return from the wrapper before extracting its page loan.
+                pages=source[source.index('impl Iterator for TePages'):]
+                releases={'owner_schedule_'+m for m in re.findall(r'schedule_store\.(\w+)\(',pages) if m!='create'}
+                assert releases=={'owner_schedule_front','owner_schedule_commit'}
+                entries.update(releases)
+                at=source.index('let (arena,full,tail)=self.0.take_prepare_pages();')
+                source=source[:at]+'''
+        if matches!(std::env::var("TE_BYPASS").as_deref(),
+            Ok("owner_schedule_front")|Ok("owner_schedule_commit")) { return; }
+        '''+source[at:]
                 i,_ = method(source,'drop')
                 source=source[:i]+'''
         if std::env::var("TE_BYPASS").as_deref()==Ok("te_preparation_step") { return; }

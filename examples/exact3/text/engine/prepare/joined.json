@@ -45,6 +45,8 @@
     "prepare/lifetime.lsrk",
     "prepare/tables.lsrk",
     "prepare/index_owner.lsrk",
+    "prepare/view_owner.lsrk",
+    "prepare/schedule_owner.lsrk",
     "paint/pieces.lsrk",
     "paint/alignment.lsrk",
     "paint/paint.lsrk",
@@ -57,13 +59,13 @@
     "edit/source.lsrk",
     "edit/edit.lsrk"
   ],
-  "symbols": 1613,
-  "sha256": "0c9e88ed0ac906cc29e86ddc6cc28131e7bb5583b751f6db4d5d69dca8ecc5e5",
-  "approved": 2297,
-  "residual": 1250,
+  "symbols": 1615,
+  "sha256": "c51c8f721eda9a67c5490529d6bfb96869c42f1dd0ae7dfdefe16f04247d3618",
+  "approved": 2320,
+  "residual": 1256,
   "wasm32": {
-    "approved": 2297,
-    "residual": 1250
+    "approved": 2320,
+    "residual": 1256
   },
   "diagnostic": "Included itemize/buffer.lsrk directly in scratch because itemize/native.txt omits it.",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",

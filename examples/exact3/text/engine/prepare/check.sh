@@ -15,7 +15,8 @@ if [[ "${1:-}" == bench ]]; then
     export TMPDIR="$TMPDIR/bench" PYTHONPATH="../oracle"
     mkdir -p "$TMPDIR"
     export CARGO_TARGET_DIR="$TMPDIR/target"
-    exec python3 oracle/bench.py
+    python3 oracle/bench.py
+    exec python3 oracle/heap.py
 fi
 export PYTHONPATH="../oracle"
 if [[ "${1:-}" == k ]]; then
@@ -24,7 +25,9 @@ if [[ "${1:-}" == k ]]; then
     python3 oracle/k.py
     python3 oracle/tables.py test
     python3 oracle/batch.py widths test
-    exec python3 oracle/batch.py readers test
+    python3 oracle/batch.py readers test
+    for owner in index view schedule; do python3 oracle/owner_check.py "$owner"; done
+    exit 0
 fi
 if [[ "${1:-}" == tables ]]; then shift; exec python3 oracle/tables.py "$@"; fi
 if [[ "${1:-}" == widths || "${1:-}" == readers ]]; then exec python3 oracle/batch.py "$@"; fi

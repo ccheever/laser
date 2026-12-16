@@ -55,14 +55,15 @@ width. Empty and exhausted slices keep their original index. The
 generated numeric test also calls te_measure_cell directly. This explains
 the additional diagnostic witness outside the 27 adapter entries.
 
-The adapter keeps the async body, style and calc admission, typed
-producer calls, run and metrics storage, shaper and layout callbacks,
-allocation of public Rust tables and Rc views. K charges the outer
-poll, accepts its response once and chooses cancellation. Rust drops
-the pin and moves Items into the layout release queue. The K-only
-session in native.txt owns its arena rows, paired restart IDs, filtered
-search, core publication, holds, shape tickets and page retirement.
-The Rust adapters do not yet consume those session arrays.
+The native owner builds add 22 calls to the portable adapter. The
+preparation future holds TePrepareIndex for ordered rows, shape
+tickets, safety and width projection. TePrepareView compares current
+levels and projected columns and requests joining cluster keys. It
+searches shared discretionary rows when more than one is present.
+TePrepareSchedule owns the charge and resume state and the per-iterator
+page queue. The adapter keeps the async driver, typed producer calls,
+public Rust tables, settings, shaper and layout callbacks and Rc views.
+The existing lease and table fixture still lives in a separate session.
 
 * `./check.sh` refreshes comparisons with the pinned Rust source,
   verifies stored vector bytes, runs the K suites, verifies both
@@ -100,12 +101,19 @@ The Rust adapters do not yet consume those session arrays.
   bench.json are Rust, adapted K and Rust repeat. Each live-byte triple
   gives corpus retention and the changes after switching and reading.
 
+* `./check.sh owner index`, `./check.sh owner view` and
+  `./check.sh owner schedule` replay each native session from stored
+  vectors. Add `--sample` to generate a new sample for a changed file.
+  The fixed Rust driver links against generated C after checking that
+  only implementation hashes changed in the binding. The index sample
+  preserves one timeout, retried with the missing-tail test. The
+  validator requires a passing control and a trap at that test.
+* The benchmark also runs a separate peak-memory pass. The generated
+  owner C uses a counting allocator there. Its bookkeeping header is
+  excluded from requested bytes. The timed builds are uninstrumented
+  apart from the original Rust allocator counters.
+
 ## Size
 
-The ten K implementation files have 535 lines. Scaffolding under
-oracle comprises 142 lines of Rust adapter fragments, 526 lines of
-Rust probes and benchmarking, 909 lines of Python including the adapter
-stagers, 583 lines of K replay and 17 lines of JS. The parent harness,
-shared declarations, generated bindings and binary fixtures are excluded.
-Coverage uses the lead inventory's newline-split convention, which
-counts one terminal empty entry per Rust file.
+The thirteen K implementation files have 789 lines. Coverage counts the
+physical Rust lines. Shared modules and generated bindings are excluded.

@@ -239,3 +239,17 @@ discretionary rows of readers.bin through shared/discretionary. Multiple
 hyphens currently require a projection per query because public Rust
 mutation is observable. This is a potential regression on long runs
 of discretionary characters. Keep that workload in the next timing pass.
+
+## Scheduled work and captured item pages
+
+The former outer poll decision now surrounds K-owned charge and resume
+state in both style admission and prepare_steps. Each producer lends
+the step count again after it runs. On cancellation a wrapper takes
+the captured collector's full pages and final tail. A distinct owner
+chooses the page type and checks acknowledgements on the next iterator
+call. The typed Vecs remain with Rust. Enqueue does not walk the pages.
+The case with 65,536 marks still drains one page per call plus the
+terminal call. Tests cover every initial step count and charges from
+zero through 512. A direct test rejects an acknowledged page whose
+reported length differs, including the final tail. The unchanged
+scheduling tests and trace exercise the real layout queue.
