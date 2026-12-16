@@ -55,19 +55,26 @@ def integration(tree):
     exe=re.search(r'Running unittests src/lib.rs \((.*)\)',(work/'adapter.log').read_text())[1]
     report.controls(work,Path(exe))
     extended.run(tree,work)
+    extended.run(tree,work,True)
+    extended.live(work)
     return report.collect(work)
 
 def publish(evidence,results):
-    import collections
+    from extended import extended_filters
     stats=lambda cases:{k:len(v) for k,v in cases.items()}
     summary={k:stats(results[k]) for k in ['stock','adapter']}
     summary.update(command=results['command'],different_failures=results['different_failures'],
                    negative_controls=results['negative_controls'],case_log='oracle/integration.json',
                    additional_adapter_only=results['additional_adapter_only'],
                    outer_owner=stats(results['outer_owner']['cases']),dependent=None,achieved=False)
-    if 'retries' in results: summary['retries']=results['retries']
+    summary['full_graph']=stats(results['full_graph']['cases'])
+    summary['full_graph_calls']=sorted(set().union(*results['full_graph']['calls'].values()))
+    summary['live_targets']=stats(results['live_targets']['cases'])
+    summary['live_command']=' '.join(c.cargo+['tests::followup::declared_unavailable_exit_is_skipped_and_other_nonzero_exits_fail','--test-threads=1'])
+    summary['owner_command']=' '.join(c.cargo+extended_filters())
+    if 'retries' in results: summary['retries']={k:stats(v) for k,v in results['retries'].items()}
     evidence['rung3']=summary
-    evidence['passed']=bool(results['matched']) and not summary['outer_owner']['FAILED']
+    evidence['passed']=bool(results['matched']) and not summary['outer_owner']['FAILED'] and not summary['full_graph']['FAILED'] and not summary['live_targets']['FAILED']
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print(summary,flush=True)
     if not evidence['passed']: raise SystemExit('Differences recorded in oracle/failures.log')

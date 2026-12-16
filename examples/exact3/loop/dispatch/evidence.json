@@ -64,7 +64,39 @@
     "command": "laser test owner.lsrk --json",
     "wasm": "node owner.js dispatch.wasm"
   },
+  "full": {
+    "builds": {
+      "native": {
+        "command": "laser build dispatch.lsrk --lean --release --json --emit-abi abi --static-lib libdispatch.a",
+        "approved": 1674,
+        "residual": 1310
+      },
+      "wasm32": {
+        "command": "laser build dispatch.lsrk --lean --release --json --target=wasm32 -o dispatch.wasm",
+        "approved": 1674,
+        "residual": 1310
+      }
+    },
+    "wasm_vectors": 163,
+    "command": "node project.js dispatch.wasm oracle/vectors.jsonl",
+    "checks": {
+      "passed": 2,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "entry_errors": 0
+    },
+    "test": "laser test projections.lsrk --json"
+  },
   "mutations": {
+    "projection": {
+      "sha256": "7be7828a036450199bc2dce3588e193d45d4d940d0537fcd0e303da8cfbee2b9",
+      "refused": 6,
+      "survived": 0
+    },
     "core": {
       "tier.lsrk": {
         "refused": 8,
@@ -186,7 +218,8 @@
       "python3 -B oracle/guards.py",
       "python3 -B oracle/mutate.py",
       "python3 -B oracle/runtime_sweep.py",
-      "python3 -B oracle/owner_guards.py"
+      "python3 -B oracle/owner_guards.py",
+      "python3 -B oracle/project.py audit"
     ]
   },
   "scope": "Group checks only. No dependent and no whole crate replacement."

@@ -42,7 +42,7 @@ def controls(work,exe):
     (work/'controls.json').write_text(json.dumps(targets,indent=2))
     return targets
 
-def collect(work,stock=None,extended=True):
+def collect(work,stock=None,retries=()):
     stock=stock or work/'stock.log'
     adapter=work/'adapter.log'
     a=cases(adapter)
@@ -55,9 +55,19 @@ def collect(work,stock=None,extended=True):
               different_failures=changed,matched=not changed,calls=hits(work/'calls.tsv'),
               negative_controls=json.loads((work/'controls.json').read_text()))
     logs=dict(stock=stock,adapter=adapter)
-    if extended:
-        logs['extended']=work/'extended.log'
-        data['outer_owner']=dict(cases=cases(logs['extended']),calls=hits(work/'owner.tsv'))
+    for kind,filename,label in [('extended','owner.tsv','outer_owner'),('combined','combined.tsv','full_graph')]:
+        logs[kind]=work/(kind+'.log')
+        result=cases(logs[kind])
+        calls=hits(work/filename)
+        data[label]=dict(cases=result,calls=calls)
+        assert len(set().union(*result.values()))==5
+        assert all(name in calls for name in result['ok']),kind
+    logs['live']=work/'live.log'
+    data['live_targets']=dict(cases=cases(logs['live']),calls=hits(work/'live.tsv'))
+    data['retries']={}
+    for name in retries:
+        logs[name]=work/(name+'.log')
+        data['retries'][name]=cases(logs[name])
     reports={name:diagnostics(log) for name,log in logs.items()}
     Path('oracle/failures.log').write_text(''.join('--- '+name+' ---\n'+msg for name,msg in reports.items() if msg))
     Path('oracle/integration.json').write_text(json.dumps(data,indent=2)+'\n')
@@ -68,4 +78,4 @@ if __name__=='__main__':
     if sys.argv[1:] == ['controls']:
         print(controls(c.work,c.work/'adapter-test'))
     else:
-        print(collect(c.work,Path(sys.argv[1]) if len(sys.argv)>1 else None)['different_failures'])
+        print(collect(c.work,Path(sys.argv[1]) if len(sys.argv)>1 else None,sys.argv[2:])['different_failures'])

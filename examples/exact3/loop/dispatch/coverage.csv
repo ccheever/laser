@@ -4,6 +4,6 @@ loop/src/hourly/deadlines.rs,230,src,partial,2,deadlines.lsrk tier.lsrk outcome.
 loop/src/hourly/platform_tests.rs,312,test,partial,1,oracle/adapter/port.rs,Adapter enters K command grouping. Rust retains scheduling and host configuration.
 loop/src/hourly/regressions_tests.rs,1425,test,partial,1,oracle/adapter/port.rs,Limits and grouping exercised. Private cargo and execution still in Rust.
 loop/src/hourly/subset.rs,238,src,partial,2,tier.lsrk closure.lsrk subset.lsrk project.lsrk,Selection and stem and labels and closure differential. Rust retains typed records and command positions.
-loop/src/hourly/tier_tests.rs,452,test,untouched,0,,Adapter run pending
-loop/src/tests/followup.rs,391,test,untouched,0,,Adapter run pending
-loop/src/tests/subset.rs,216,test,untouched,0,,Adapter run pending
+loop/src/hourly/tier_tests.rs,452,test,partial,1,oracle/adapter/hourly.rs oracle/adapter/port.rs,K chooses commands and tier. Catalog rejection and trace cases still depend on Rust.
+loop/src/tests/followup.rs,391,test,partial,1,oracle/adapter/port.rs,Calls reach K command and limit policy. Rust still owns process and gate behavior.
+loop/src/tests/subset.rs,216,test,replayed,2,oracle/adapter/hourly.rs oracle/adapter/port.rs,All three cases passed against K selection including the publication fixture. Rust retains record serialization.
