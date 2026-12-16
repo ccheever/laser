@@ -158,3 +158,32 @@ fn terminal_without_data() {
     assert!(!engine.is_open());
     assert!(fresh.is_open());
 }
+
+// A published frame is read by an action, which also enqueues a host
+// command. Both results must cross the actual engine boundaries.
+#[test]
+fn published_action() {
+    let source = r#"component App
+  state measured = 0
+  action read
+    measured = frame("pane").width
+    setScheme("dark")
+  view
+    column
+      view id="pane" width=120 height=40
+      button "Read" press=read testId="read"
+      text measured.toString()
+"#;
+    let mut engine = CoreEngine::new(compile(source), 87, host()).unwrap();
+    engine.open("/").unwrap();
+    let h = engine.take_revision().unwrap().unwrap().header;
+    let ack = Acknowledgement::new(h.session, h.revision, h.generation);
+    assert_eq!(engine.acknowledge(ack), Verdict::Accepted);
+    let Answered::Node(Some(node)) = engine.sync(Question::Find { test_id: "read".into() }).unwrap()
+        else { panic!("missing read button") };
+    assert_eq!(engine.post(Event::Press { node }), Verdict::Queued);
+    assert_eq!(engine.run(), Verdict::Accepted);
+    assert_eq!(engine.slot_by_name("measured"), Some(&exact_plan::Value::Number(120.)));
+    assert_eq!(engine.drain_terminal_commands(), vec![("setScheme".into(), vec![exact_plan::Value::str("dark")])]);
+    assert!(engine.drain_terminal_commands().is_empty());
+}

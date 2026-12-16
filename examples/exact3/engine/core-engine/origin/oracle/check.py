@@ -14,17 +14,18 @@ def clean(s):
         s=s.replace(a,b)
     return s
 
-def run(*cmd,cwd=None,negative=False):
+def run(*cmd,cwd=None,negative=False,stdout_only=False):
     name=clean(shlex.join(map(str,cmd)))
     stage.setdefault("commands",[]).append(name)
     print(name,flush=True)
-    p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE if stdout_only else subprocess.STDOUT,text=True)
     if negative:
-        if p.returncode and "FAIL test_ce_" in p.stdout: return p.stdout
+        if p.returncode and re.search(r"AssertionError.*laser_test_ce_",p.stdout): return p.stdout
     elif p.returncode==0: return p.stdout
-    raise RuntimeError(f"{name} returned {p.returncode}\n{clean(p.stdout[-3000:])}")
+    raise RuntimeError(f"{name} returned {p.returncode}\n{clean((p.stdout+(p.stderr or ""))[-3000:])}")
 
-from vectors import join, tests
+from vectors import join, tests, focus
+import sweep
 
 def build():
     global stage
@@ -74,9 +75,12 @@ def replay():
     if "quick" in sys.argv: return
     wasm=work/"test.wasm"
     run(laser,"build",probe,"--lean","--target=wasm32","--release","-o",wasm)
+    run("node","oracle/empty_reader.js",wasm)
     stage["wasm"]=int(run("node","../oracle/wasm_test.js",wasm))
     assert n==stage["wasm"]
+    stage["sweeps"]=sweep.verify()
     stage["mutations"]=[]
+    programs={}
     for a,b in [("changed=current!=dark","changed=current==dark"),("cutoff>=0.0","cutoff>0.0"),("at==due","at!=due"),
                  ("if facts: return 9","if facts: return 10"),("if admitted: return 2","if admitted: return 4"),
                  ("and not covered","and covered"),("if not success: return 6","if not success: return 10"),
@@ -102,10 +106,21 @@ def replay():
                  ("if data: enabled=1","if data: enabled=0"),
                  ("visits=0","visits=1"),("candidate.eq_at(0,sought)","not candidate.eq_at(0,sought)")]:
         assert source.count(a)==1,a
-        mutant=work/"mutant.lsrk"
-        mutant.write_text(source.replace(a,b))
-        run(laser,"test",mutant,negative=True)
-        stage["mutations"].append([a,b])
+        name,=[f for f in sweep.files() if a in P(f).read_text()]
+        if name not in programs:
+            programs[name]=focus(name)
+            # The exact unmodified focused program must also pass.
+            check_probe(work/"baseline.lsrk",programs[name],False)
+        assert programs[name].count(a)==1,a
+        result=check_probe(work/"mutant.lsrk",programs[name].replace(a,b),True)
+        failure=re.search(r"laser_(test_ce_\w+)",result)[1]
+        stage["mutations"].append([a,b,failure])
+
+def check_probe(path,program,negative):
+    path.write_text(program)
+    dest=path.with_suffix(".wasm")
+    run(laser,"build",path,"--lean","--target=wasm32","--release","-o",dest)
+    return run("node","../oracle/wasm_test.js",dest,negative=negative)
 
 def main():
     global stage
@@ -121,8 +136,7 @@ def main():
             assert (workspace.rust/row["rust_path"]).read_bytes().count(b"\n")==int(row["rust_lines"])
         workspace.strings(run,stage)
         workspace.numbers(run,stage)
-        vec=workspace.harvest(run)
-        stage['stock_native_observation']=True
+        vec,stage["stock_native_observation"]=workspace.harvest(run)
         path=P("oracle/capture.tsv")
         if "record" in sys.argv:
             path.write_text(vec)

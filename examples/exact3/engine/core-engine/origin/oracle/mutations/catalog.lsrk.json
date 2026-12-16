@@ -1,0 +1,32 @@
+{
+  "archive": "387c93dfa6",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "../engine/queue.lsrk": "683d53ed0dc8c21a6d7d96c09d46af61d0b1f58d47ad2454247e0d4f1b11baea",
+    "../oracle/wasm_test.js": "2f65fa162af65fb240b021061ade3d2d1ada132f2f506cbacf24b36f3ca80087",
+    "../shared/journal_store.lsrk": "d51e043f7870b1071fb33b178a559ecf735894edf310ec17d9d2125994596b9f",
+    "../shared/shell.lsrk": "b039ff44b35b85c6cbffd094dddbd752df653dc93cd84553da1acff5423c06e2",
+    "../types.lsrk": "9ff61b644bad74b1e7ab63a940a8d7bc86b75d24a84c3a8e4f6c4a94e10953eb",
+    "access.lsrk": "d838c9105035478ad2ad88562de1a73b7f828affaa5dfae3886ed82959ee0e9e",
+    "catalog.lsrk": "a45e387c2f75b2ec2cfd52f05530fd579b1eb8f7dd6ea6ba4057463d0aeb8cea",
+    "inspection.lsrk": "9ff547a96315ae49dc511824ae188e64f882ff94fe6f85ac1864a55524bd8a3b",
+    "join.list": "e5e385a0f77a6a4b85135b8b0b9d11ee43386c8579407c4ddc630add502310c4",
+    "mounted.lsrk": "eba30592c380c2fdb5a2325aa8f9d3a5766b99d1a7bffc15060d2f7f1215ba38",
+    "oracle/capture.tsv": "2bf989a041c5b395c5a3af0ec5c091d9580b36aea7206a2ab9d9ae29cffdf8b2",
+    "oracle/check.py": "6dd5dfca4540f7f98b35f2f12fdabf7b389f36f9ea46a392cb685b7569bf903a",
+    "oracle/companion_tests.lsrk": "032b780a0100d2c49924adf5d9a9bb18be3cfc250142fbdba0bb22c2845a12c3",
+    "oracle/inspection_tests.lsrk": "b8ac585790e1312e57d97c0a9fcdda39ed1515f8adcf1e900b6a1152c8f0b4ba",
+    "oracle/replay.lsrk": "011cc9e85b1df916b7c1e90e9c0b25db4a279b68c1821f7df1c2591e49c82463",
+    "oracle/sweep.py": "8b4cfd975512a43b06f6b795145828fbcd5db0cb7f845b561e9e477bc562160f",
+    "origin_hooks.lsrk": "6a8c0e5d41b45b3d40bc92e84ccdd03e895a01112a8d9bc92b77cbd1397cff78",
+    "support/sources.lsrk": "957ae4999e6daf42125af3c6e952c965d1f3a8f166fe6152e3391ba61716b23c",
+    "terminal_companion.lsrk": "f3f5f9ca743b61b3f3b1eb75d0a2e8efdcdf785f86a8cc6d89fd5f130514a442",
+    "terminal_reload.lsrk": "b64c9760764926595af1e813fbf7a3f4821f2b90c6255f4cee0c712e87ac1234",
+    "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/plan/sources.lsrk": "d78c2b3545188264549e38206e4846e161657d67c85364a15ef19ba96916d684",
+    "vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6"
+  },
+  "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "provenance": "Group inputs from the preserved sweep copy. Shared inputs and pins reconstructed from the result commit.",
+  "table_sha256": "01acab151dcccbcb3ab3c818ddcf2383edf0395b2e63f1f0ec82a70ed5e5bf6c"
+}
