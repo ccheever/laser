@@ -19,10 +19,12 @@ fn manifest(bytes:&[u8], pin:Option<&str>, save:bool) {
         Ok(entries)=>(0,encode_vulkan_manifest(&entries).unwrap()[16+VULKAN_SHADER_ABI.len()..].to_vec()),
         Err(e)=>(1u64<<32,e.into_bytes()),
     };
-    let mut dst=[0xcc;2048];
+    let mut dst=vec![0xcc;bytes.len().saturating_add(512).min(u32::MAX as usize)];
     let which=pin.is_some() as u32;
     let p=pin.unwrap_or_default().as_bytes();
     let n=bridge::gv_queue_manifest(which,p,bytes,&mut dst).unwrap();
+    let mut result=&mut dst[..expected.len()];
+    let n=queue_result!("gv_queue_manifest",n,tag+expected.len() as u64,result,expected);
     assert_eq!(n,tag+expected.len() as u64,"differential gv_queue_manifest {bytes:?}");
     assert_eq!(&dst[..expected.len()],expected,"differential gv_queue_manifest {bytes:?}");
     if save { capture(which,p,bytes,n,&expected); }
@@ -36,6 +38,8 @@ fn property(bytes:&[u8], save:bool) {
     let mut buf=[0;256];
     buf[..bytes.len()].copy_from_slice(bytes);
     let n=bridge::gv_queue_name(&buf,&mut dst).unwrap();
+    let mut result=&mut dst[..expected.len()];
+    let n=queue_result!("gv_queue_name",n,expected.len() as u64,result,expected.as_bytes());
     assert_eq!(n as usize,expected.len(),"differential gv_queue_name {bytes:?}");
     assert_eq!(&dst[..expected.len()],expected.as_bytes(),"differential gv_queue_name {bytes:?}");
     if save { capture(2,&[],&buf,n,expected.as_bytes()); }

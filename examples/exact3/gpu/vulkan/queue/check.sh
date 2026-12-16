@@ -20,6 +20,6 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
     fi
 fi
 if [[ ${1:-} == bench ]]; then exec python3 oracle/bench.py; fi
-python3 ../oracle/group.py "$@"
+python3 oracle/controls.py "$@"
 python3 oracle/extend.py "$@"
 exec python3 oracle/owner.py "$@"

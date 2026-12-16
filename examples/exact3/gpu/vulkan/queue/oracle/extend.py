@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path("../oracle").resolve()))
 import group as g
 import fault_run as faults
 import laser_report
+import controls
 
 root=Path.cwd()
 work=g.S
@@ -15,6 +16,15 @@ old=json.loads(evidence.read_text())
 archive=Path("oracle/sweeps.json")
 archived=json.loads(archive.read_text()) if archive.exists() else {}
 data={}
+only=sys.argv[2] if len(sys.argv)>2 else None
+trials=2048 if only else 1_000_000
+siblings={}
+
+def prepare_drain(crate):
+    poll=prepare_poll(crate).split("    fn snapshot(")[0]+"}\n"
+    poll=poll.replace("struct Log(u64);","struct Log(u64,Vec<u64>);").replace(
+        "fn retire(&mut self,_:u64){self.0+=1}", "fn retire(&mut self,id:u64){self.1.push(id)}")
+    return poll+Path("oracle/drain.in").read_text().replace("GENERATED",str(trials))+"\n}\n"
 
 def traces(body):
     return Path("../oracle/compare.in").read_text()+"\nmod controller {\n"+Path("oracle/trace.in").read_text()+body+"\n}\n"
@@ -28,7 +38,7 @@ def prepare_projection(crate):
     base=prepare_register(crate)
     pre=base[base.index("const MAGIC"):base.rindex("\n}")]
     reg=Path("oracle/register.in").read_text()
-    return Path("oracle/projection.in").read_text()+pre+reg[reg.index("fn artifact("):reg.index("#[test]")]
+    return Path("oracle/projection.in").read_text().replace("GENERATED",str(trials))+pre+reg[reg.index("fn artifact("):reg.index("#[test]")]
 
 def projection_tests(rows):
     tests="""
@@ -140,13 +150,18 @@ def prepare_bundle(crate):
     script+=tests[tests.index("fn base()"):tests.index("fn sealed")]
     toml=crate/"Cargo.toml"
     toml.write_text(toml.read_text().replace("[dev-dependencies]\n",'[dev-dependencies]\nexact-gpu-manifest = { path = "../manifest" }\n'))
-    return "mod controller {\n"+script+"\n}\n"
+    return "mod controller {\n"+script.replace("1_000_000",str(trials))+"\n}\n"
 
 def bundle_prefix():
     path=Path("../vendor/manifest")
     seals=(rust/"baked-shaders.txt").read_text().splitlines()
     assert re.findall('GV_QUEUE_SEALS: Slice\\[u8\\]=b"([a-f0-9]+)"',Path("bundle/host.lsrk").read_text())==["".join(seals)]
-    return "\n".join((path/(name+".lsrk")).read_text() for name in (path/"order").read_text().splitlines())+"\n"
+    latest=max(x for x in Path("../../../base/snapshot").iterdir() if x.is_dir() and x.name.isdigit())
+    copy=next(Path("vendor/base").glob("*/text.lsrk"))
+    assert copy.read_bytes()==(latest/"text.lsrk").read_bytes(),latest
+    print("base/text matches snapshot",latest.name,flush=True)
+    return "\n".join((copy if name.startswith("vendor/base/") else path/(name+".lsrk")).read_text()
+        for name in (path/"order").read_text().splitlines())+"\n"
 
 def literal(bs):
     return 'b"'+''.join('\\x%02x'%x for x in bs)+'"'
@@ -177,7 +192,8 @@ def build(src):
     folder=g.S
     (folder/"unit.lsrk").write_text(src)
     out=g.run([g.laser,"build",folder/"unit.lsrk","--release","--lean","--emit-abi",folder/"abi","--static-lib",folder/"libunit.a"],"lean")
-    yes,total=map(int,re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean",out).groups())
+    match=re.search(r"LEAN (\d+)/(\d+)",out) or re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean",out)
+    yes,total=map(int,match.groups())
     binding=(folder/"abi/unit.rs").read_text()
     entries=[]
     def mark(m):
@@ -194,6 +210,7 @@ def sweep(unit,source,prefix,tests):
     name=source.name
     files={name:source.read_bytes(),"prefix":prefix.encode(),"tests":faults.test_exports(tests.encode()),
            "wasm.cjs":(root/"../oracle/wasm.cjs").read_bytes()}
+    files.update(siblings)
     cmds=faults.commands(f"cat prefix {name} tests > mutated.lsrk && ")
     cache=work/(unit+".json")
     for saved in [archived.get(unit),json.loads(cache.read_text()) if cache.exists() else None]:
@@ -208,16 +225,41 @@ def sweep(unit,source,prefix,tests):
     for r in bad:
         assert reasons.get((name,r["line"],r["was"],r["became"])),bad
     result["equivalent"]=bad
+    archived.update(json.loads(archive.read_text()))
     archived[unit]=result
     archive.write_text(json.dumps(archived,indent=2)+"\n")
     cache.write_text(json.dumps(result,indent=2)+"\n")
     return result
 
+def profiles(folder,capture):
+    lib=(rust/"src/lib.rs").read_text()
+    code=lib[lib.index("macro_rules! counters"):lib.index("struct Flight")]
+    path=folder/"counters.rs"
+    path.write_text(Path("../oracle/compare.in").read_text()+code+Path("oracle/overflow.in").read_text())
+    counts={}
+    for debug in ["no","yes"]:
+        for checks in ["no","yes"]:
+            name=f"debug-{debug}-overflow-{checks}"
+            exe=folder/name
+            cfg=["--cfg","gv_checked"] if checks=="yes" else []
+            g.run(["rustc","--edition=2024","--test",path,"-O","-Cdebug-assertions="+debug,
+                   "-Coverflow-checks="+checks,*cfg,"--extern",f"bridge={folder}/libbridge.rlib","-o",exe],"compile-"+name)
+            result=g.run([exe,"--nocapture"],name,env={"GV_CAPTURE":str(capture),"GV_CALLED":str(folder/"calls")})
+            key=f"profile {str(debug=='yes').lower()} {str(checks=='yes').lower()} "
+            counts[name]=int(re.search(key+r"(\d+)",result)[1])
+    return counts
+
 def owner(unit,source,prefix,prepare):
+    if only and only!=unit:return
     print("Checking",unit,flush=True)
+    siblings.clear()
+    for path in imports.get(unit,[]):
+        siblings[Path(path).name]=Path(path).read_bytes()
     g.S=folder=work/unit
     folder.mkdir(exist_ok=True)
     g.commands=[]
+    controls.checked.clear()
+    for key,body in siblings.items(): (folder/key).write_bytes(body)
     src=prefix+source.read_text()+"\n"
     lean,entries=build(src)
     ws=folder/"gpu"
@@ -238,14 +280,18 @@ def owner(unit,source,prefix,prepare):
     for entry in entries:
         log2=g.run(args,"skip-"+entry,(101,),{"GV_BYPASS":entry})
         assert "differential "+entry in (folder/("skip-"+entry+".log")).read_text()
+    assert controls.checked==entries
+    profile_counts=profiles(folder,capture) if unit=="session" else {}
     saved=Path("oracle",unit+".vectors")
     if g.mode=="record": shutil.copyfile(capture,saved)
+    if only and g.mode=="test": saved=capture
     assert saved.read_bytes()==capture.read_bytes()
     rows=[json.loads(line) for line in saved.read_text().splitlines()]
     generated=list(map(int,re.findall(r"generated (\d+)",log)))
+    if unit in ("projection","drain"):assert generated==[trials]
     if unit in ("bundle","projection"):
         if unit=="bundle":
-            assert generated==[1000000]
+            assert generated==[trials]
             tests=bundle_tests(rows)
         else:
             tests=projection_tests(rows)
@@ -279,12 +325,15 @@ fn {call}_trace(edit q: Slice[u64]) -> u32:
         finally: os.chdir(root)
         tests=(folder/"tests").read_text()
     result=dict(lean=lean,commands=g.commands,native_cases=cases,bypasses_refused=entries,
-                generated_per_entry=generated,replay=replay,sha256=faults.digest(saved.read_bytes()))
+                substitutions_refused=controls.checked.copy(),generated_per_entry=generated,replay=replay,sha256=faults.digest(saved.read_bytes()))
+    if profile_counts: result["profiles"]=profile_counts
     if g.mode!="test":
         result["mutations"]=sweep(unit,source,prefix,tests)
     data[unit]=result
     print(unit,replay,flush=True)
 
+imports={"drain":["../shared.lsrk","../shared/flight.lsrk","../shared/device_fault.lsrk"]}
+owner("drain",Path("owner/drain.lsrk"),"",prepare_drain)
 owner("projection",Path("bundle/projection.lsrk"),bundle_prefix(),prepare_projection)
 owner("register",Path("register.lsrk"),Path("generation.lsrk").read_text().split("// Recover drains")[0],prepare_register)
 owner("session",Path("session.lsrk"),warm(),prepare_session)
@@ -293,5 +342,8 @@ owner("poll",Path("poll.lsrk"),"",prepare_poll)
 owner("generation",Path("generation.lsrk"),"",prepare_generation)
 owner("bundle",Path("bundle/host.lsrk"),bundle_prefix(),prepare_bundle)
 if g.mode!="test":
-    old["owners"]=data
+    if only:
+        old=json.loads(evidence.read_text())
+        old["owners"].update(data)
+    else: old["owners"]=data
     evidence.write_text(json.dumps(old,indent=2)+"\n")

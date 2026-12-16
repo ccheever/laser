@@ -38,7 +38,7 @@
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "files": {
       "host.lsrk": "9ecb197a2d6fcf99418f7ed3f41f1a611292b8984ce1f387c39f1757a2aa99de",
-      "prefix": "d2bcc67926b8a1893e31dfc596cc3ed98af993679a6bfd5589516e55470879a4",
+      "prefix": "881da329a540e4bd57b090eab71d15a3150a5ee584299141afeee56aaa6d63b1",
       "tests": "d2eb9f0b8120a6b4dce5922283a390d88edde77c76222d56e72f391422f4ebae",
       "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
     },
@@ -62,7 +62,7 @@
       "--out",
       "../mutants.tsv"
     ],
-    "inputs_sha256": "6c0af859a6d074b835f957e5c1e089407aa41d732155a567f772e13f9479d27c",
+    "inputs_sha256": "b9e628e19fcc1ef480cf3d14b4cea2c41c3af2e54e799aee0fb08fadb5a0d87c",
     "seeded": 40,
     "refused": 39,
     "fast_refused": 39,
@@ -75,7 +75,7 @@
         "was": "<",
         "became": "<=",
         "result": "SURVIVED",
-        "seconds": "10",
+        "seconds": "8",
         "source": "if end<0: return 0"
       }
     ]
@@ -188,7 +188,7 @@
   "projection": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "files": {
-      "prefix": "d2bcc67926b8a1893e31dfc596cc3ed98af993679a6bfd5589516e55470879a4",
+      "prefix": "881da329a540e4bd57b090eab71d15a3150a5ee584299141afeee56aaa6d63b1",
       "projection.lsrk": "cd3fc783bb47e5d0c8d5a8a3545ee179e570ceb765ba504cda839496370b8eb2",
       "tests": "b5601a1b1a6d9412ce3a6fa5911cf6b47fdaaebecb7e0037c5603d53677b52d5",
       "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
@@ -213,7 +213,7 @@
       "--out",
       "../mutants.tsv"
     ],
-    "inputs_sha256": "5b23c0fbd734d512401b911eeb6d4df868319d4009be79fc12202c6641fd59b8",
+    "inputs_sha256": "6673fbe8d7e5c76d98774f1a939b35d75fe9401ae0501eb76016aee863ac464b",
     "seeded": 40,
     "refused": 38,
     "fast_refused": 38,
@@ -226,7 +226,7 @@
         "was": ">",
         "became": ">=",
         "result": "SURVIVED",
-        "seconds": "11",
+        "seconds": "9",
         "source": "if bound>q[3]: q[3]=bound"
       },
       {
@@ -236,7 +236,7 @@
         "was": ">",
         "became": ">=",
         "result": "SURVIVED",
-        "seconds": "11",
+        "seconds": "10",
         "source": "if location>q[4]: q[4]=location"
       }
     ]
@@ -270,6 +270,44 @@
       "../mutants.tsv"
     ],
     "inputs_sha256": "28c18573981d1354d39a7ecff44e43f883a553bdc9fb68b3a84b31f88cce5ffe",
+    "seeded": 40,
+    "refused": 40,
+    "fast_refused": 40,
+    "full_runs": 0,
+    "equivalent": []
+  },
+  "drain": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "device_fault.lsrk": "33cccb475c3834388f7cf38d1d2e578b14f078465537ac5c50b019097fb4fad1",
+      "drain.lsrk": "bf0dae96de18cc7d19e2f3ef07a9d1212d9ca479b29f78ccce4d31469fa3de9d",
+      "flight.lsrk": "d2e7cde9492882689c3f9e25aacf6932ab0225486949e4adce37c5e6fe0cf4e5",
+      "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+      "tests": "18cabcbb3c72bc1c72f42799eadd541dcbf7542c5c76784ff3042d4d1e1ca20d",
+      "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+    },
+    "command": [
+      "kmutate",
+      "drain.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--fast",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix drain.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix drain.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "inputs_sha256": "3c4fcd49b1be2bc6af5e5e7dc404aa36472e613a1cf5efa26967993a390f99fe",
     "seeded": 40,
     "refused": 40,
     "fast_refused": 40,

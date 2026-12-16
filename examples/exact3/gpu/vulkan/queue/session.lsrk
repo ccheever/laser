@@ -36,14 +36,19 @@ pub fn gv_queue_info(edit q: Slice[u64]) -> u32:
 @export_abi
 pub fn gv_queue_counters(edit q: Slice[u64]) -> u32:
 	if q.len<31: return 3
+	// Optional profile word. A missing word preserves wrapping debug totals.
+	let checked=q.len>31 and q[31]==1
+	if q.len>31 and q[31]==2: return 0
 	if q[0]==1:
 		for j in 4..<31:
 			q[j]=0
 	else if q[0]==2:
 		if q[1]>=27: return 4
 		let p=4+as_u32(q[1])
+		if checked and q[2]>0xffffffffffffffff-q[p]: return 5
 		q[p]=q[p]+%q[2]
 	else if q[0]!=0: return 4
+	if checked and q[4]<q[5]: return 5
 	q[3]=q[4]-%q[5]
 	return 0
 

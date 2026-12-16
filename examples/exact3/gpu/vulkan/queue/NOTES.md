@@ -30,6 +30,14 @@ teardown and log collection.
 
 ## For the lead
 
+For live submission please provide the immutable command cursor, retained
+resource delta and readback payload owner listed in NEEDS.md. The queue
+needs a finished frame loan until commit, with byte spans for ordered
+readback and timing groups. A reply token alone cannot own that storage.
+The queue copies the current base text snapshot locally. The older
+vendor/manifest/vendor/base/001/text.lsrk differs from snapshot 007.
+Please refresh that shared provider on the next lead update.
+
 No frozen schema change requested. Keep bundle/host.lsrk on the separate
 manifest graph after vendor/manifest/order, as in oracle/extend.py. The
 joined graph already supplies a subset of the same symbols. A successful
@@ -138,3 +146,30 @@ word 20 counts vertex entries, and published rows and leases transfer
 to the generation together. On failure word 19 names loss, F16,
 conflicting key, slot, local size (1–5) or 2^32 plus raw VkResult.
 Repack the retained published rows when starting a fresh batch.
+
+## Combined completion and retirement
+
+Stage owner/drain.lsrk with shared.lsrk, shared/flight.lsrk and
+shared/device_fault.lsrk as siblings. The K owner takes one writable
+loan. The header contains generation, completed serial, legacy rendering,
+flight, retirement and fault counts, inspections, raw error, retirements,
+released views, replies and consumed flights. The initial three counts
+select the input tables. Each flight has a serial, submission, inspection,
+transfer span, timing span and encoder index. Retirement triples are serial,
+view class and view ID. Class 2 retires an attachment in the legacy cache.
+Fault triples are serial, submission and command index. Lend zero span
+indices when a result is absent.
+
+On completion read the view IDs immediately after the original input,
+followed by reply rows of generation, submission, kind and payload. K
+compacts all three retained tables behind the header and clears their
+unused tail. Read those tables using the updated counts. A failed
+inspection returns 1 and publishes earlier completions. A short output
+returns 3 before modifying the loan. Supply the original backing objects
+until each release or a generation close. The trace exercises one readback
+and one timing per flight. A production consumer must still expand spans.
+
+Counter word 31 is optional. Zero or absent enables wrapping updates,
+one enables checked updates, and two disables debug counters. Code 5
+indicates the Rust panic boundary. A checked subtraction can fail after
+an increment has already taken effect.

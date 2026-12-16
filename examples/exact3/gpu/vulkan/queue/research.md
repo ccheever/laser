@@ -159,3 +159,35 @@ and rejection observable. The remaining equivalent edits are listed in
 supported driver and the lead's adapter. Include actual waits, allocation
 and peak retained memory for acceptance, refusal, loss and recovery.
 Profile the integrated queue separately before repeating the comparisons.
+
+## Update 7 follow-up for lib.rs
+
+[observed] The requested pre-change rerun used the same 3214567e
+compiler. Counts and evidence were unchanged. The new combined drain
+then compared the pinned reap and complete_front bodies on one million
+additional generated inputs, plus 48 saved rows. The first fixture used
+a wide serial as the encoder slot and got status 4. Separate u32 slots
+now leave full serials intact. An accepted `>` to `>=` mutation required
+a command at u32::MAX. The revised sweep caught 40 of 40.
+
+K owns the three flight slots, retirement and pending fault arenas, typed
+reply outbox and view releases. It compacts the remaining input rows
+on publication. Native objects and transfer data still need retention
+by provider. The separate commit test continues to use shared handles.
+The completion timing above measures the smaller prefix operation only.
+
+[observed] The counter harness compiled Rust's macro under all four
+debug and overflow settings and compared 40 additional cases including
+state after caught panics. The new controls change a returned status
+after a real call and independently substitute the oracle answer.
+All 20 exposed queue entries failed each negative control. There are
+no floating point parameters in these entries.
+
+The shader projection also ran one million generated records. The
+manifest graph now checks the local base text bytes against the latest
+published snapshot. That changed a dependency of the projection and
+host campaigns. Replaying with 007 preserved the three equivalent edits.
+Other unchanged campaigns retained their compiler pins. Group totals
+at this checkpoint were 1,352 vectors, 194 replay tests, six composition
+tests, 397 of 400 mutations refused and 2,182 of 3,683 Lean sites approved
+across the differential builds.

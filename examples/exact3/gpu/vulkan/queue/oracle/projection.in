@@ -4,7 +4,12 @@ use std::io::Write;
 
 #[test]
 fn projected(){
-    for variant in 0..9{
+    let extra=if std::env::var_os("GV_CAPTURE").is_some(){GENERATED}else{0};
+    let mut seed=1187u64;
+    let mut next=||{seed^=seed<<13;seed^=seed>>7;seed^=seed<<17;seed};
+    let mut generated=0;
+    for i in 0..9+extra{
+        let variant=if i<9{i as u8}else{(next()%9) as u8};
         let mut a=artifact(1,if variant==6{4}else{variant});
         if variant==5 { a.reflection.entries[1].bindings[0].group=1; }
         if variant==6 {a.modules[0].extend([6<<16|16,1,17,8,4,2]);}
@@ -15,6 +20,15 @@ fn projected(){
         if variant==8 {
             a.reflection.entries[0].bindings.clear();
             a.reflection.entries[0].vertex_inputs.clear();
+        }
+        if i>=9{
+            let key=next().to_le_bytes();
+            for chunk in a.reflection.key.0.chunks_mut(8){chunk.copy_from_slice(&key);}
+            for e in &mut a.reflection.entries{
+                for b in &mut e.bindings {b.group=next() as u32;}
+                for v in &mut e.vertex_inputs{*v=next() as u32;}
+            }
+            generated+=1;
         }
         a.manifest_sha256=a.digest();
         let data=encode_vulkan_manifest(&[a.clone()]).unwrap();
@@ -31,11 +45,14 @@ fn projected(){
         let mut q=vec![91;expected.len()];
         q[..2].copy_from_slice(&expected[..2]);
         let code=bridge::gv_queue_project(bytes,&mut q).unwrap();
-        assert_eq!(code,0,"differential gv_queue_project");
-        assert_eq!(q,expected,"differential gv_queue_project");
+        let code=queue_result!("gv_queue_project",code,0,q,expected);
+        assert_eq!(code,0,"differential gv_queue_project {bytes:?}");
+        assert_eq!(q,expected,"differential gv_queue_project {bytes:?}");
+        if i>=9{continue;}
         if let Some(path)=std::env::var_os("GV_CAPTURE"){
             writeln!(std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap(),
                 "[{bytes:?},{expected:?}]").unwrap();
         }
     }
+    println!("generated {generated}");
 }
