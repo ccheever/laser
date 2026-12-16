@@ -118,11 +118,21 @@ def read_group(name,row,group,evidence=None):
 def prepare(name,library):
     # Other groups own their evidence. Reproduce in a separate scratch
     # directory and preserve the original bytes for the next merge.
-    if name in ("checks","sources","jobs","editing"):
+    if name=="editing" and plan()[name]["state"]=="lead":
         return Path(name)
-    root=library/"exact3/session"
+    # A formerly lead-owned group reads the sibling adapters and helpers
+    # by relative path. Give it its own scratch root, including the
+    # helpers, so no invoked check can update another writer's evidence.
+    legacy=name in ("checks","sources","jobs","editing")
+    root=(library/("copy_"+name) if legacy else library)/"exact3/session"
     root.mkdir(exist_ok=True,parents=True)
     shutil.copyfile("types.lsrk",root/"types.lsrk")
+    if legacy:
+        for sibling in ("oracle","shared","checks","sources","jobs","editing","archive","transport"):
+            if sibling!=name and Path(sibling).is_dir():
+                shutil.copytree(sibling,root/sibling,symlinks=True)
+        if Path("host").is_dir():
+            (root/"host").symlink_to(Path("host").resolve())
     # Archive queries this sibling to report the browser already exposed
     # by execute(). Stage just the helper beside the group in scratch.
     if name=="archive":

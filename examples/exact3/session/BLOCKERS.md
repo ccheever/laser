@@ -42,7 +42,7 @@ The case names and captured output are in checks/evidence.json.
 
 ### Remaining owners
 
-The coordinator staffs the 14 open groups in GROUPS.tsv. At 03cc742837
+The coordinator staffs the 17 open groups in GROUPS.tsv. At 03cc742837
 archive retains public projections, file operations and buffer loans
 in Rust. Waits needs the contract frontend and a dedicated
 iOS simulator. The isolated carriers answer timeout on both
@@ -58,7 +58,7 @@ canonicalization operation. The group adapter also converts typed
 engine and session API payloads in Rust. In archive the remaining
 projection needs Requested and CapabilityInfo loans that outlive the
 store lock. All three archive interfaces have live K callers.
-The lead retains checks, sources, jobs and editing. The 18 requests
+The lead retains editing. Checks, sources and jobs are ready for handoff. The 18 requests
 in [NEEDS.md](NEEDS.md) give the exact paths, operations and counts by
 external owner. [SEAMS.tsv](SEAMS.tsv) tracks the session-owned types.
 A local interface alone cannot complete a file that still calls its

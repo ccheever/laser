@@ -3,13 +3,17 @@
 ## All groups
 
 Use compiler 3214567e and the original 49 records in [types.lsrk](types.lsrk).
-The lead owns checks, sources, jobs, editing and [shared](shared).
+The lead owns editing and [shared](shared). Checks, sources and jobs
+are open for staffing. Each has a working K slice, replay vectors,
+adapter and coverage table. Continue in the original group directory.
+Use the named sections below for the pending replacements. The lead
+runs independent copies of these groups for combined evidence.
 [EXPORTS.md](EXPORTS.md) lists the fixed layouts, named operations and
 module paths. [NEEDS.md](NEEDS.md) lists the APIs for other crate owners.
 Each published module has a separate consumer in shared/tests. Retain
 the exact import name. For nested fields, import the inner records too.
 
-[SEAMS.tsv](SEAMS.tsv) lists 40 interfaces by affected Rust lines.
+[SEAMS.tsv](SEAMS.tsv) lists 43 interfaces by affected Rust lines.
 An adopted interface has a caller. Change coverage only after a real
 caller passes the file's tests and both bypass checks. The group notes
 below identify those callers or describe what to replace. Run the group

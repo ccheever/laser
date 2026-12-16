@@ -1,7 +1,7 @@
 # Session lead report
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
-The lead owns checks, sources, jobs and editing. At coordinator tip 03cc742837,
+The lead owns editing. Checks, sources and jobs are open for staffing. At coordinator tip 03cc742837,
 archive, waits, carriers and transport have published runnable slices.
 Ten groups covering 74 files have no published directory yet.
 The adjacent api, host, ios, verify and web crates are separate assignments.
@@ -83,7 +83,8 @@ The eight groups build together. Six supply Rust adapters for the
 combined Cargo run. The six-adapter run and the stock control
 had identical top-level failure lists in exact-session and its
 dependent verifier. Both passed the separate browser case. The
-individual group reproductions are in progress. No file reached rung 3.
+individual rerun was interrupted during archive after the six-adapter
+comparison completed. No file reached rung 3.
 
 ## Results
 

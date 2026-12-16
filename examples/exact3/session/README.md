@@ -74,9 +74,9 @@ the two Cargo suites against both the stock and adapted workspace.
 The hourly handle test runs separately with the local browser.
 It returns failure if a suite fails on either path. See
 [evidence](evidence.json) and the [command and failure log](checks/evidence.json).
-Each writer owns a single coverage table. The lead owns [checks](checks/coverage.csv),
-[jobs](jobs/coverage.csv), [editing](editing/coverage.csv)
-and [sources](sources/coverage.csv). The [archive](archive/coverage.csv),
+Each writer owns a single coverage table. The lead is porting [editing](editing/coverage.csv).
+[Checks](checks/coverage.csv), [sources](sources/coverage.csv) and
+[jobs](jobs/coverage.csv) are open for new writers to continue. The [archive](archive/coverage.csv),
 [waits](waits/coverage.csv), [carriers](carriers/coverage.csv)
 and [transport](transport/coverage.csv)
 groups also have implementations. No credit accrues from
