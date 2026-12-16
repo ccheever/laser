@@ -1,7 +1,5 @@
 import csv, hashlib, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor
-from threading import Lock
 
 here = Path.cwd()
 env = os.environ
@@ -15,7 +13,6 @@ if mode not in ('check','bench','record','diff','measurements','k','replay'):
 vectors_dir=out/'vectors' if mode=='record' else here/'oracle'
 if mode=='record': vectors_dir.mkdir()
 commands = []
-command_lock = Lock()
 root = Path(env.get('RUST_TREE','.')).resolve()
 game = root/'game'
 if platform.system()=='Darwin':
@@ -37,11 +34,10 @@ def run(*args, cwd=out, reject=False, trials=None):
     args = [str(x) for x in args]
     while True:
         p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-        with command_lock:
-            log = out/f'{len(commands)}.log'
-            log.write_text(p.stdout)
-            cmd = ' '.join(args).replace(laser,'laser').replace(str(out),'$OUT').replace(str(target),'$TARGET').replace(str(here),'$HERE').replace(str(root),'$RUST_TREE')
-            commands.append(dict(command=cmd,exit=p.returncode))
+        log = out/f'{len(commands)}.log'
+        log.write_text(p.stdout)
+        cmd = ' '.join(args).replace(laser,'laser').replace(str(out),'$OUT').replace(str(target),'$TARGET').replace(str(here),'$HERE').replace(str(root),'$RUST_TREE')
+        commands.append(dict(command=cmd,exit=p.returncode))
         if trials is not None:
             trials.append(dict(exit=p.returncode,load=os.getloadavg(),log=log.name,
                 bars=[s for s in p.stdout.splitlines() if '(bar ' in s]))
@@ -292,10 +288,6 @@ for name,fn in [('keyed','st_keyed'),('colors','st_colors'),('bounds','st_bounds
     tests+=f'\npub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn {fn}('+literal(bytes.fromhex(answers))+')\n'
 passed=test(source)
 if mode in ('record','replay'): sys.exit(0)
-mutations={}
-# Each mutant runs its full applicable vector family and all of the
-# refusal probes. The unmutated binary must run every family together.
-all_tests=tests
 mutants=[
     ('keyed','if slots[j]<w:', 'if slots[j]>w:'),
     ('keyed','order[source]=i','order[source]=source'),
@@ -375,22 +367,8 @@ mutants=[
     ('paths', 'and digit>5', 'and digit>=5'),
     ('paths', 'return as_i64(written)\n\t\tdst', 'return -1\n\t\tdst'),
 ]
-def mutate(item):
-    index,(family,before,after)=item
-    directory=out/f'mutant-{index}'
-    directory.mkdir()
-    tests=re.sub(r'(?m)^pub fn test_(keyed|colors|bounds|reports|controls|types|projection|panel|reasons|paths|lex|exact|shapes|cycles|edits|grammar|transport|near|numbers)\(\) -> u32:\n\t[^\n]+\n\t[^\n]+\n',lambda m:m[0] if m[1]==family else '',all_tests)
-    assert source.count(before)==1,before
-    print("mutate",repr(before),flush=True)
-    failures=test(source.replace(before,after),True,suite=tests,directory=directory)
-    return before,dict(family=family,change=after,failures=failures)
-# The normal check stays serial. Concurrent jobs share only immutable
-# source and vector text. Preserve a separate log and command per run.
-workers=int(env.get('ST_MUTATION_JOBS','1'))
-assert 1<=workers<=3
-with ThreadPoolExecutor(max_workers=workers) as pool:
-    mutations.update(pool.map(mutate,enumerate(mutants)))
-assert len(mutations)==len(mutants)
+from seeded import directed
+mutations,mutation_status=directed(source,mutants,out,run,laser,env['K_PIN'])
 (out/'differential.json').write_text(json.dumps(dict(commands=commands,mutations=mutations,
     passed=passed,source_sha256=sha(source.encode())),indent=2))
 if mode in ("record","diff"): sys.exit(0)
@@ -401,6 +379,6 @@ integrated['inventory']=inventory(root,out/'tree',integrated)
 evidence=dict(compiler_pin=env['K_PIN'],exact3_pin=env['EXACT3_PIN'],rustc=run('rustc','--version',cwd=game).strip(),
     host=platform.platform(),source_sha256=sha(source.encode()),vendors=vendors,commands=commands,
     rungs={3:integrated,1:dict(wasm_paths=wasm_paths,wasm_artifact=wasm_artifact,approved=native['lean_approved'],residual=native['lean_total']-native['lean_approved'],wasm_bytes=(out/'st.wasm').stat().st_size),
-           2:dict(generated_edits=edit_total,edit_outcomes=edit_counts,lexer_limits=dict(count=len(large_lex),runs=large_lex),generated_keys=keyed,colors=colors,expansions=expansions,controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,rejected=mutations)})
+           2:dict(generated_edits=edit_total,edit_outcomes=edit_counts,lexer_limits=dict(count=len(large_lex),runs=large_lex),generated_keys=keyed,colors=colors,expansions=expansions,controls=controls,projections=projections,panels=panels,near_queries=near_queries,durations_and_floats=durations,generated_structures=structures,generated_grammar=grammar,header_and_args=generated_transport,generated_numbers=gennumbers,additional=counts,lex_vectors=len(lexical),generated_lex=genlex,path_vectors=len(vectors),random_paths=generated,three_arm_tests=passed,mutation_status=mutation_status,rejected=mutations)})
 (out/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 print(evidence['rungs'])
