@@ -1616,3 +1616,30 @@ cases give the target a smaller coordinate than the current pose.
 The updated sample passed 1,716 comparisons on the three test arms
 and Wasm. The focused tests detected all 25 shape edits and the
 cold cursor comparison that the previous sweep missed.
+
+## Upstream 31a620780c and mutation controls
+
+The local mirror added no physics files. All 517 vendored K files
+match, and COMPILER.md still matches the Update 7 copy. The first
+native shape build reported Rust E0659, ambiguous publish in
+commit.rs. A uniquely named geometry binding fixed that collision
+in the disposable adapter. The native build matched all 1,716 rows.
+The classification probe passed 1,780 rows on the three test arms
+and Wasm and rejected its 22 focused edits.
+
+The sweep scripts still requested up to 150 edits despite the new
+40-edit limit in WORKAROUNDS.md. I terminated the unfinished family
+and source_views passes. The family driver exited 143. No completed
+source_views table was written, so its old recorder reported
+FileNotFoundError for changes.tsv. Neither interruption is a passing
+sweep. The earlier prediction and cold counts came from larger
+passes. Their findings are retained. Future passes use at most 40
+generated faults, start with fixed Wasm answers and stop each edit
+on its first failure.
+
+The seeded cache now checks the compiler, the replay, the scripts
+that select, compile and execute mutations, the production code,
+and a digest of the paths and bytes of every vendored K file. The
+cache control reran when the compiler pin, a provider, the runner
+or the vectors changed. The unchanged control reused its result.
+Older receipts lack the new keys and will run fresh.
