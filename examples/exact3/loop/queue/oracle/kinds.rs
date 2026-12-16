@@ -6,7 +6,9 @@ fn kind(s: &str) -> u32 {
     refusal_kind(s).map_or(0, |k| 1 << names.iter().position(|x| *x == k).unwrap())
 }
 
+include!("unions.inc");
 fn main() {
+    if std::env::args().nth(1).as_deref()==Some("union") {return unions();}
     assert!(!QueueVerdict::default().passed);
     let mut samples = std::collections::BTreeSet::new();
     for path in std::env::args().skip(1) {

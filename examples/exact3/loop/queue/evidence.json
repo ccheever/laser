@@ -7,24 +7,28 @@
   "commands": [
     "laser --version",
     "rustc --version",
+    "cargo run --quiet --offline --locked -p exact-loop --example kinds -- union",
     "cargo run --quiet --offline --locked -p exact-loop --example kinds -- $RUST_TREE/loop/src/queue/merge_tests.rs $RUST_TREE/loop/src/queue/tests.rs $RUST_TREE/loop/src/queue/tests/regressions.rs $RUST_TREE/loop/tests/queue_receipts.rs $RUST_TREE/loop/tests/queue_receipts/landing_timing.rs $RUST_TREE/loop/tests/queue_receipts/preview.rs",
     "laser build queue.lsrk --lean --release --json --static-lib libqueue.a --emit-abi abi",
     "laser build queue.lsrk --lean --release --json --target=wasm32 -o queue.wasm",
-    "laser test tests.lsrk --json"
+    "laser test tests.lsrk --json",
+    "rustc --edition=2021 -Awarnings -O probes.rs -L . -lstatic=queue",
+    "./probes"
   ],
   "rung1": {
     "native": {
-      "approved": 0,
-      "residual": 6
+      "approved": 118,
+      "residual": 90
     },
     "wasm32": {
-      "approved": 0,
-      "residual": 6
+      "approved": 118,
+      "residual": 90
     }
   },
   "rung2": {
-    "vectors": 45,
-    "three_arm_tests": 1
+    "vectors": 61,
+    "three_arm_tests": 17,
+    "seeded_per_function": 1000000
   },
   "rung3": {
     "claimed": false
