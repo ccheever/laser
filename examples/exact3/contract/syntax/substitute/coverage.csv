@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/syntax/src/share.rs,245,src,untouched,0,,Rust
+contract/syntax/src/inline/subst.rs,792,src,untouched,0,,Rust
+contract/syntax/src/inline/derives.rs,956,src,untouched,0,,Rust
+contract/syntax/src/inline/calls.rs,787,src,untouched,0,,Rust
