@@ -352,3 +352,29 @@ filesystem, project-wide compiler cost and peak RSS remain open.
 The repeated Rust sample can benefit from warmer data. These results
 are section baselines. No integrated speed claim or recommendation
 to switch the implementation follows.
+
+## Integration of the five sections
+
+[observed] All eleven modules built with 211 approvals and 121
+residual checks. All 176 tests passed on four arms. Eleven million
+generated section comparisons matched. The six unchanged mutation
+samples and five new samples rejected 432 of 440 faults. The ledger
+covers the remaining eight. No timeout remained in the final samples.
+The stock and thirteen-call runs each passed 2275 Contract tests and
+19 dependent tests. Each had the same 116 failures, two ignores and
+one isolated abort. The assigned sixteen tests passed on each side.
+
+[observed] The check enumerates the installed generated binding calls
+and pins their five enclosing source files, normalizing only the
+archive ID comment. Each probe first checks an actual native receipt
+and a result, then checks that changing only the binding result reaches
+the probe. Thirteen separate faulty builds each dropped one call or
+discarded its result. All thirteen omissions and thirteen substitutions
+were detected. This is independent of the Rust suite comparison.
+
+[inferred] These controls detect edits at the pinned call sites.
+Re-recording the fingerprints without inspecting the callers could
+conceal a dropped result. They give no path coverage guarantee.
+Live syntax, package, design and driver dependencies in NOTES remain
+unresolved. In particular, the first binding adapter still rendered
+the selected missing name in Rust.
