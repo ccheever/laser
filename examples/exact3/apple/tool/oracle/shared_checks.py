@@ -43,6 +43,24 @@ def all_checks(previous=None):
 
 def prepare(folder):
     folder.mkdir(exist_ok=True,parents=True)
+    if suite=="pkgplan":
+        # The plan writer keeps these types and declarations private.
+        # Join the original declarations here as in the production graph.
+        from projections import selected
+        pieces = []
+        for name, names in [
+            ("types", "PLAN_NONE PlanStrId PlanBytes PlanText PlanTable PlanModulesRow PlanViewsRow"),
+            ("schema/wire", "plan_schema_wire_size plan_rows_new plan_rows_lent plan_schema_little plan_schema_wire_row"),
+            ("schema/rows", "plan_rows_fits plan_rows_get"),
+            ("pool", "plan_text_byte"),
+            ("generated/typed", "PLAN_LAYOUT_MODULES plan_modules_read PLAN_LAYOUT_VIEWS plan_views_read"),
+        ]:
+            path = root / "vendor/plan" / (name + ".lsrk")
+            assert path.resolve() in {(root/f).resolve() for f in files}
+            pieces.append(selected(path.read_text(), names))
+        pieces.extend((root/f).read_text() for f in (files[1], files[-1]))
+        (folder/entry).write_text("\n".join(pieces))
+        return
     for name in files:
         shutil.copyfile(root/name,folder/Path(name).name)
     if suite in ("projection", "rootmanifest"):

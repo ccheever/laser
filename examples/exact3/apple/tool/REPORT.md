@@ -1365,3 +1365,19 @@ Joined 420 sources on native and wasm32. Both recorded 14,432 approvals and 8,23
 The combined check revalidated unchanged native logs from the 422-file trial, rebuilt the Wasm tests and linked this exact 420-source graph independently. The final check excludes the unpublished host selection and package owner experiments. An earlier wrapper version missed a short header. The published test now checks that case and the final digest byte. Simulator command and inventory tests used inert process handles and recorded data. No device ran.
 
 No new coverage rung. Consumer adoption and full integration still need verification.
+
+## Publish native package storage and use the plan provider for module and view selection
+
+Joined 425 sources on native and wasm32. Both recorded 14,475 approvals and 8,245 residual sites. Five Wasm calls passed. See joined-native-package-loans.json. Each case count below applies to both targets.
+
+| Published interface | Cases | Mutations | Refused | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| `native_views::local::Packages` | 2 | 114 | 113 | 1 |
+| `native_views::select(Plan)` | 2 | 31 | 30 | 1 |
+| `native_views::select(Target)` | 2 | 71 | 70 | 1 |
+| `native_views::local::Build` | 1 | 35 | 35 | 0 |
+| `native_views::sdk::Graph` | 1 | 24 | 24 | 0 |
+
+The plan reader uses the original generated module and view accessors, table descriptors and text pool. The tests cover both wire and materialized rows. A first test let a module count stand in for a smaller view count. A view-only fixture now rejects that mutation. Distinct neighboring column lengths catch both legacy-index changes. The build and SDK maps retain the discovery job's byte storage through the last borrow. The combined check refreshed native evidence after the driver changed.
+
+No new coverage rung. Consumer adoption and full integration still need verification.

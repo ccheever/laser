@@ -81,3 +81,8 @@ dependency_path.lsrk
 ../shared/device_wrapper.lsrk
 ../shared/device_command.lsrk
 ../shared/device_inventory.lsrk
+../shared/package_rows.lsrk
+../shared/package_plan.lsrk
+../shared/package_target.lsrk
+../shared/package_build.lsrk
+../shared/package_graph.lsrk

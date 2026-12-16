@@ -365,3 +365,23 @@ order files owned by the two writers.
 ## Simulator inventory loans
 
 `at_device_inventory_new`, `at_device_inventory_publish`, `at_device_inventory_find` and `at_device_inventory_release` preserve raw JSON spans with their original spelling. Kind 1 selects pin validation, 2 booted validation, 3 available candidates. Bind each generation to its original storage. UINT32_MAX denotes a lookup miss.
+
+## Native package backing ranges
+
+`at_package_begin`, `at_package_column`, `at_package_finish`, `at_package_find` and `at_package_release` index immutable backing ranges in a shared arena. The receipt and legacy root are optional. An empty legacy directory, invalid lock, missing graph, stale generation or premature handoff cannot publish. Call release on abort or after the final borrow.
+
+## Native package selection from plan tables
+
+`at_package_plan_first` returns the first module or view row whose package begins with local/ or PLAN_NONE. `at_package_plan_flags` returns calls in bit 0 and views in bit 1. Use the original PlanTable, PlanText and generated readers in the joined graph. Both borrowed and materialized strings are supported.
+
+## Native package target and adapter sources
+
+`AtPackageTarget`, `at_package_target`, `at_package_target_path` and `at_package_target_sources` select the iOS or macOS target directory and append matching contribution paths in schema order. Keep the schema's own Target ordinal, 0 through 6. A negative byte count requests growth. Zero rejects a non-tool target.
+
+## Swift package build loans
+
+`at_package_build_add` checks generation and all six storage references before publishing an `AtPackageBuild` into the job arena. Use `at_package_build_find` by output handle. Release the byte table after the final compile and resource copy.
+
+## Swift SDK graph storage
+
+`at_package_graph_add` checks generation and all three map loans before publishing an `AtGraph`. Use `at_package_graph_find` to locate the first row by packages handle. Keep the job's spans and bytes alive through the final link and copy.

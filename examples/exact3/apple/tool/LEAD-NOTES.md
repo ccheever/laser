@@ -317,6 +317,16 @@ resolver. Keep compiler-artifact order and the optional link path intact.
 
 ## packages
 
+For `apple/tool/src/build/native_views/local.rs`, `apple/tool/src/build/native_views/sdk.rs` (1,246 lines), import `shared/package_graph.lsrk` with `AtGraph` and `AtDiscoveryBytes`. Store each ordered framed map from `at_packages_sdk_select` as a separate immutable loan. Publish in packages, frameworks, bundles order. A new version appends its bytes and publishes a fresh row.
+
+For `apple/tool/src/build/native_views/local.rs`, `apple/tool/src/build/native_views/sdk.rs` (1,246 lines), import `shared/package_build.lsrk` with `AtPackageBuild` and `AtDiscoveryBytes`. Supply output, cache, resources, SDK path, SDK name and triple in declaration order, plus the clipboard bit. Lend these bytes to the Swift compiler and SDK command writers through the final host completion.
+
+For `apple/tool/src/build/native_views.rs`, `apple/tool/src/build/native_views/local.rs` (1,343 lines), use `shared/package_target.lsrk`. Pass false for the iOS selection caller and true for the macOS resolver. Lend the schema ordinal and the original path IDs for each AdapterSources item, including nonmatching targets.
+
+For `apple/tool/src/build/native_views.rs`, `apple/tool/src/build/native_views/local.rs` (1,343 lines), join `shared/package_plan.lsrk` with the existing PlanTable and PlanText providers. Give `AtPackagePlan` the validated modules and views tables and the original string, cell and wire loans. Use the first two flags as the initial calls and views before appending resolved providers.
+
+For `apple/tool/src/build/native_views.rs`, `apple/tool/src/build/native_views/local.rs` (1,343 lines), import `AtPackageOwner` from `shared/package_rows.lsrk` and the frozen `AtPackages`, `AtSpan`. Append the eight validated ranges in field order. Retain the span table and its provider, operation, command, binding, legacy, purpose, route and callback data until release. Use the existing `at_packages_selected`, `at_packages_can_reuse` and `at_packages_local_views` on their lengths.
+
 The joined graph at 03cc742837 includes the common 16-word TOML reader without prefixing it. The new aggregate removes calls.rs from the outstanding Operation and schema requests. Keep the operation loan for local.rs. native_input_links.rs has one active case and stays partial for device products.
 
 At e8e8008207 the join takes packages/order, deduplicates the plan helpers and resolves the matching TOML reader by content. I retained the module and job ownership boundaries from NOTES.md. The routes and views rows no longer wait on the package stores. Local, calls, SDK and the top-level native view callers still do.
