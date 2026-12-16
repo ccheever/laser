@@ -1,4 +1,5 @@
 """Rebuild one group's reference, bindings, replays and seeded faults."""
+from test_report import checked
 import hashlib
 import json
 import os
@@ -76,6 +77,7 @@ def execute(root, work, mode):
     info['wasm']=int(run('node','oracle/wasm.js',wasm))
     if mode=='mutate': return
     report=json.loads(run(laser,'test',replay,'--pilot-fuel','200000000','--json'))
+    checked(report,replay)
     assert report['ok'] and len(report['arms'])==3 and report['passed']==info['wasm']>0
     info.update(tests=report['passed'],arms=report['arms'],refused=[])
     print(root,{k:v for k,v in info.items() if k!='commands'},flush=True)
