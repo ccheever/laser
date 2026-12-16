@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/migrate.rs,152,src,untouched,0,,Interface only
+contract/syntax/src/migrate.rs,152,src,partial,2,migrate/ids.lsrk,Diagnostic predicates only
 contract/syntax/src/migrate/press.rs,621,src,untouched,0,,Interface only
 contract/syntax/tests/it/migrate.rs,708,test,untouched,0,,Awaiting replay
