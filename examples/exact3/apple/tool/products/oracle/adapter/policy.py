@@ -67,7 +67,8 @@ pub fn prebuild_resident() -> Result<()> {
     let probe=match action { BuildAction::LinkOriginProbe(p)=>Some(p), _=>None };
 ''')
     replace('let app_dir = source','let Options {',"""
-    let (app_dir,manifest,launch_link,app_worlds,contact_surfaces)=product_inputs::acquire(source)?;
+    let (app_dir,manifest,app_worlds)=product_inputs::acquire(source)?;
+    let launch_link=app_worlds.launch();
     """)
     text=text.replace('mod products;', 'mod products;\nmod product_inputs;')
     text=text.replace('crate::recorded_canvas::check_plan(&compiled.0)','product_inputs::check_plan(&compiled.0)')
@@ -156,5 +157,12 @@ pub fn prebuild_resident() -> Result<()> {
         let launch=k::at_products_launch(transport,resident.is_some(),dynamic_core,!plan.fetches.is_empty(),development).unwrap();
         let launch_transport=launch&1!=0;
         launch_marks=launch&2!=0;''')
+    for original,updated in [
+        ('app_worlds.keys().next().cloned()', 'app_worlds.first()'),
+        ('contact_surfaces: contact_surfaces.clone()', 'contact_surfaces: app_worlds.contacts()'),
+        ('app_worlds: &app_worlds,', 'app_worlds: &app_worlds.for_link(),'),
+        ('two_contacts: !contact_surfaces.is_empty()', 'two_contacts: app_worlds.has_contacts()')]:
+        assert text.count(original)==1, original
+        text=text.replace(original,updated)
     import session
     path.write_text(session.install(text))
