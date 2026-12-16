@@ -121,18 +121,18 @@ early-return experiment, after the original suite has been counted.
 The full check used Laser 3214567e and rustc 1.100.1 (20ddd0171 2026-11-25).
 It passed 12 groups on optimized native, ASan/UBSan, Pilot and Wasm,
 with 794 comparison units including fields, records and calls.
-All 25 targeted parity edits caused replay failures.
-Lean reported 86 approved and 58 residual sites on native64,
-and 86 approved and 58 residual sites on wasm32.
+All 31 targeted parity edits caused replay failures.
+Lean reported 107 approved and 66 residual sites on native64,
+and 107 approved and 66 residual sites on wasm32.
 Runtime checks remain at residual sites.
 
-The early-return experiment refused 21 skipped runtime calls.
+The early-return experiment refused 25 skipped runtime calls.
 The [audit response](AUDIT-RESPONSE.md) covers the other probes.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 2,271,833.5 | 1,982,464 |
-| K | 2,724,145.5 | 1,982,464 |
+| Rust | 472,395.5 | 1,982,464 |
+| K | 1,040,833.0 | 1,982,464 |
 
 These measurements include K ABI overhead and whole-process RSS.
 They do not predict the cost of a game tick. Both implementations
