@@ -2759,3 +2759,20 @@ The retry passed 39 three-arm tests. All 1995 native responses
 matched Wasm byte for byte. Guard probes now supply an exact row
 loan and an out-of-range condition. Both surviving guard mutations
 failed on replay.
+
+## State lifting and scope
+
+The caller and slot frames retain their own substitution bounds.
+The child first reserves spelling ranges and synthetic identifier rows
+for all its states. Its initializers, view and forwarded arguments then
+see the full environment. Publication materializes the reserved names
+after releasing the read-only text loan, before extending the document
+or assigning owners. The owner index is local to field 5.
+
+The twelve-use comparison exhausted the small pools on full and typed
+expansion. The native trace retains each short result and the retry
+with larger pools. All 72 tables matched Rust across three expansion
+modes. The initial local test returned zero on each backend. Increasing
+only the raw token loan from 384 to 768 words produced the expected
+digest. The test checks the refusal before retrying.
+The retry passed all 40 three-arm tests.

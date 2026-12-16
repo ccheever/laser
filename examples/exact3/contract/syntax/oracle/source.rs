@@ -388,6 +388,23 @@ fn main() {
                         }
                         optional_expr(&mut add, Some(&t.expr));
                     }
+                    assert_eq!(exp.root.states.len(), exp.state_instances.len());
+                    assert_eq!(exp.root.states.len(), exp.owners.len());
+                    for (i, state) in exp.root.states.iter().enumerate() {
+                        word(&mut add, &state.name);
+                        let (kind, tag, arm) = match exp.owners[i] {
+                            inline::Owner::Root => (0, 0, 0),
+                            inline::Owner::Instance => (1, 0, 0),
+                            inline::Owner::Arm { tag, arm } => (2, tag, u32::from(arm)),
+                        };
+                        for v in [kind, tag, arm, exp.state_instances[i], state.span.line, state.span.col] {
+                            add(v);
+                        }
+                        optional_expr(&mut add, Some(&state.expr));
+                        if let contract_syntax::Expr::Ident(name, _) = &state.expr {
+                            word(&mut add, name);
+                        }
+                    }
                     println!("{} {} {hash}", exp.instances.len(), exp.thunks.len());
                     continue;
                 }

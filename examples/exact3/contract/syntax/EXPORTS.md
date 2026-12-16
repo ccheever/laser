@@ -532,8 +532,8 @@ preserves the original document IDs.
 * cs_expand_checked uses the same arguments with editable text
   followed by an empty Arena[u32] for errors. It continues after
   unknown components, recursion and depth refusals. Each refused
-  site contributes one SyntaxError ID in encounter order, even
-  when a repeated child reaches that site again. Check view.errors
+  site contributes one SyntaxError ID in encounter order. Repeated
+  uses of the same error ID at one site share that refusal. Check view.errors
   and read cs_expanded_error before using the surviving siblings.
 * cs_expand_checked_regions takes the same arguments as
   cs_expand_checked followed by an empty edit Arena[u32]. On success
@@ -550,6 +550,13 @@ preserves the original document IDs.
   need no thunk. Typed values use the ascribed expression. Retained
   calls keep their own instance and their children expand in the
   caller's scope. Use this entry when building lower's thunk index.
+* cs_expand_checked_tables lifts ordinary child states to Component
+  field 5. Original states precede lifted ones. Each name has the
+  suffix #N with the same serial as argument thunks. Read the
+  corresponding cs_expanded_owner by field 5 and index. Initializers
+  see every state of the instance, even a later declaration. A retained
+  use contributes no lifted state. Persistence still needs a separate
+  lifting rule.
 * A default slot restores the use site's substitution range, instance
   and enclosing fill at every children node. The display arm remains
   the placeholder's. Unused fills create no instances. The checked
@@ -558,7 +565,7 @@ preserves the original document IDs.
 * A result of 0 publishes the view. A result of 2 requests more
   capacity and 3 rejects invalid state. Retry from fresh storage.
   A result of 4 leaves the view unpublished. It covers named slots,
-  unsupported control nodes and expansion requiring lifting,
+  unsupported control nodes and other declaration lifting,
   injections or traversal under local binders. cs_expand_views
   also returns 4 on the refusals that cs_expand_checked collects.
 * Both handle nested elements and explicit prop arguments without

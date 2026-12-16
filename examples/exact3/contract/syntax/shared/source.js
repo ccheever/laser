@@ -584,7 +584,7 @@ assert.equal(expected.length,cases.length)
 const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("source_tests.wasm"))).exports
 const heap=api.memory.grow(512)*65536
 const trace=[]
-function run(input,mode=0) {
+function run(input,mode=0,expandedLoan=false) {
   const b=Buffer.from(input)
   let data=Buffer.from(api.memory.buffer)
   // Keep the original small capacities. Larger pinned files need
@@ -603,7 +603,7 @@ function run(input,mode=0) {
   loan(8,256,36)
   loan(16,4096,4096)
   let pos=73728
-  const buffers=(b.length>3584?large:b.length>480?wide:small).map((count,i)=>{
+  const buffers=(b.length>3584?large:b.length>480||expandedLoan?wide:small).map((count,i)=>{
     const arg=loan(24+8*i,pos,count)
     pos+=widths[i]*count
     return arg
@@ -617,7 +617,7 @@ function run(input,mode=0) {
   data=Buffer.from(api.memory.buffer)
   const status=data.readUInt32LE(heap+208)
   const header=Buffer.alloc(8)
-  header.writeUInt32LE(mode)
+  header.writeUInt32LE(mode+(expandedLoan?0x80000000:0))
   header.writeUInt32LE(b.length,4)
   trace.push(header,b,Buffer.from(data.subarray(heap+208,heap+212)),
     Buffer.from(data.subarray(heap+256,heap+256+36*4)),
@@ -755,17 +755,33 @@ for(const body of ['if ok:\n      Card(x=a+1)\n    else:\n      Card(x=b+2)',
   'Card(x=0)\n    Card(x=v*2)']) tableCases.push('component App:\n  view:\n    '+body+'\n'+tableLeaf)
 tableCases.push('component App:\n  view:\n    Box(n=1+2)\ncomponent Box(n: number):\n  view:\n    Card(x=n)\n'+tableLeaf,
   'component App:\n  view:\n    Box():\n      Card(x=1+2)\ncomponent Box:\n  slot\n  view:\n    if gate:\n      children\n'+tableLeaf)
+const stateLeaf='component Counter(x: number):\n  state a = b\n  state b = x\n  state c = a + b\n  view:\n    text c\n'
+for (const body of ['Counter(x=value)', 'Counter(x=2+3)', 'Counter(x=value)\n    Counter(x=2)',
+  'if ok:\n      Counter(x=value)\n    else:\n      Counter(x=alt)',
+  'for row in rows key=row.id:\n      Counter(x=row.value)',
+  'Counter(x=7)\n'.repeat(12).trimEnd().replaceAll('\n','\n    ')])
+  tableCases.push('component App:\n  state value = 2\n  view:\n    '+body+'\n'+stateLeaf)
+tableCases.push('component App:\n  view:\n    Box()\ncomponent Box:\n  state start = 1\n  view:\n    Counter(x=start)\n'+stateLeaf,
+  'component App:\n  view:\n    Box():\n      Counter(x=n)\ncomponent Box:\n  slot\n  view:\n    if gate:\n      children\n'+stateLeaf)
 let tables=0
+let retries=0
 for(const [mode,kind] of [[38,"tables"],[39,"typed_tables"],[40,"selective_tables"]]) {
   const values=execFileSync("./oracle",[kind],{input:tableCases.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
   assert.equal(values.length,tableCases.length)
   for(const [i,input] of tableCases.entries()) {
     assert.match(values[i],/^\d+ \d+ \d+$/,input)
-    assert.equal(run(input,mode),values[i],input)
+    let reply=run(input,mode)
+    if(reply==="2 0 4294967295") {
+      retries++
+      reply=run(input,mode,true)
+    }
+    assert.equal(reply,values[i],input)
     tables++
   }
 }
 console.log(tables,"instance and thunk tables matched Rust")
+assert.equal(retries,2)
+console.log(retries,"small expansion loans retried")
 let resolved=0
 for(const [mode,kind] of [[41,"actions"],[42,"hygienic"]]) {
   const values=execFileSync("./oracle",[kind],{input:programs.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")

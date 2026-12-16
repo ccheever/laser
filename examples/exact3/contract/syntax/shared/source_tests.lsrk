@@ -8,7 +8,12 @@ from "expanded.lsrk" import CsThunkView, cs_expanded_thunk, cs_expanded_visit, c
 from "expand_views.lsrk" import cs_expand_checked_tables, cs_expand_views, cs_expand_checked, cs_expand_checked_regions, cs_expand_actions
 
 fn cs_probe_small(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit output: Slice[u8], edit scratch: Slice[u64]) -> u32:
-  var raw: FixedArray[u32,384]=fixed_new()
+  var raw: FixedArray[u32,768]=fixed_new()
+  var raw_cap: u32=384
+  var request=mode
+  if mode==65:
+    raw_cap=768
+    request=38
   var tokens: FixedArray[u32,768]=fixed_new()
   var rows: FixedArray[u32,384]=fixed_new()
   var cells: FixedArray[u64,512]=fixed_new()
@@ -34,7 +39,7 @@ fn cs_probe_small(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit outp
   var types: FixedArray[u8,512]=fixed_new()
   var items: FixedArray[u32,384]=fixed_new()
   var bytes: FixedArray[u8,1024]=fixed_new()
-  return cs_probe_source(src:, mode:, edit summary:, edit output:, edit scratch:, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(row_cap), edit payload: payload.as_mut_slice().take_mut(cell_cap), edit errors: errors.as_mut_slice(), edit stack: stack.as_mut_slice(), edit side: side.as_mut_slice(), edit lines: lines.as_mut_slice(), edit prior: prior.as_mut_slice(), edit text: text.as_mut_slice(), edit msg: msg.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice(), edit spans: spans.as_mut_slice(), edit types: types.as_mut_slice(), edit items: items.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+  return cs_probe_source(src:, mode: request, edit summary:, edit output:, edit scratch:, edit raw: raw.as_mut_slice().take_mut(raw_cap), edit tokens: tokens.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(row_cap), edit payload: payload.as_mut_slice().take_mut(cell_cap), edit errors: errors.as_mut_slice(), edit stack: stack.as_mut_slice(), edit side: side.as_mut_slice(), edit lines: lines.as_mut_slice(), edit prior: prior.as_mut_slice(), edit text: text.as_mut_slice(), edit msg: msg.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice(), edit spans: spans.as_mut_slice(), edit types: types.as_mut_slice(), edit items: items.as_mut_slice(), edit bytes: bytes.as_mut_slice())
 
 @export_abi
 pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit output: Slice[u8], edit scratch: Slice[u64], edit raw: Slice[u32], edit tokens: Slice[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit dst: Slice[u32], edit payload: Slice[u64], edit errors: Slice[u32], edit stack: Slice[u32], edit side: Slice[u32], edit lines: Slice[u32], edit prior: Slice[u32], edit text: Slice[u8], edit msg: Slice[u8], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit spans: Slice[u32], edit types: Slice[u8], edit items: Slice[u32], edit bytes: Slice[u8]) -> u32:
@@ -100,7 +105,7 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
         var thunks: Arena[CsThunkView]=arena_new(0)
         check=cs_expand_checked_tables(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst, edit cells: payload, edit ranges: spans, edit kinds: types, edit edges: items, edit text: bytes, edit errors: faults, compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: false, edit regions:, edit thunks:)
         if check!=0: return check
-        return cs_probe_thunks(view:, lease: b, edit entries: right, edit instances:, edit thunks:, cells: payload, ranges: spans, text: bytes, edit summary:)
+        return cs_probe_thunks(view:, lease: b, edit entries: right, edit instances:, edit thunks:, edit owners:, cells: payload, ranges: spans, edges: items, text: bytes, edit summary:)
       if mode==22:
         check=cs_expand_checked_regions(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst, edit cells: payload, edit ranges: spans, edit kinds: types, edit edges: items, edit text: bytes, edit errors: faults, compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: mode>=7, edit regions:)
       else:
@@ -1334,7 +1339,7 @@ fn test_cs_read_api() -> bool:
 fn test_cs_read_chrome() -> bool:
   return cs_probe_view_fields(src: b"component App:\n  chrome:\n    title = \x22Title\x22\n  view:\n    div\n", digest: 3937156433)
 
-fn cs_probe_thunks(view: CsExpandedView, lease: CsAstLease, edit entries: Arena[CsAstEntry], edit instances: Arena[CsInstanceView], edit thunks: Arena[CsThunkView], cells: Slice[u64], ranges: Slice[u32], text: Slice[u8], edit summary: Slice[u32]) -> u32:
+fn cs_probe_thunks(view: CsExpandedView, lease: CsAstLease, edit entries: Arena[CsAstEntry], edit instances: Arena[CsInstanceView], edit thunks: Arena[CsThunkView], edit owners: Arena[CsOwnedView], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8], edit summary: Slice[u32]) -> u32:
   if view.errors!=0 or view.sealed!=1 or view.root==view.original or view.thunks!=thunks.len: return 53
   var h: u32=0
   for i in 0..<view.instances:
@@ -1352,6 +1357,22 @@ fn cs_probe_thunks(view: CsExpandedView, lease: CsAstLease, edit entries: Arena[
     let site=entries.at(thunk.span)
     h=((h*%257+%thunk.instance)*%257+%as_u32(cells[site.start]))*%257+%as_u32(cells[site.start+1])
     h=cs_probe_optional_expr(hash: h, id: thunk.expr, edit right: entries, payload: cells)
+  let root=entries.at(view.root)
+  let list=as_u32(cells[root.start+5])
+  let lo=ranges[2*list]
+  for i in lo..<ranges[2*list+1]:
+    let state=cs_expanded_owner(view:, lease:, edit owners:, field: 5, index: i-lo)
+    if state.node!=edges[i]: return 59
+    let row=entries.at(state.node)
+    h=cs_probe_word(hash: h, id: as_u32(cells[row.start]), spans: ranges, bytes: text)
+    let owner=state.owner
+    h=((h*%257+%owner.kind)*%257+%owner.tag)*%257+%owner.arm
+    let site=entries.at(row.site)
+    h=((h*%257+%state.instance)*%257+%as_u32(cells[site.start]))*%257+%as_u32(cells[site.start+1])
+    let id=as_u32(cells[row.start+1])
+    h=cs_probe_optional_expr(hash: h, id:, edit right: entries, payload: cells)
+    let expr=entries.at(id)
+    if expr.tag==7: h=cs_probe_word(hash: h, id: as_u32(cells[expr.start]), spans: ranges, bytes: text)
   summary[0]=view.instances
   summary[1]=view.thunks
   summary[2]=h
@@ -1403,3 +1424,13 @@ fn test_cs_nested_actions() -> bool:
   if short!=2: return false
   let status=cs_probe_small(src:, mode: 60, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==52 and s[0]==3 and s[1]==848045213 and s[2]==3291147166
+
+fn test_cs_lift_state() -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  state value = 2\n  view:\n    Counter(x=value)\ncomponent Counter(x: number):\n  state a = b\n  state b = x\n  state c = a + b\n  view:\n    text c\n"
+  let short=cs_probe_small(src:, mode: 38, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if short!=2: return false
+  let status=cs_probe_small(src:, mode: 65, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==52 and s[0]==2 and s[1]==0 and s[2]==3014718386
