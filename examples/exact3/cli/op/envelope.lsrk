@@ -18,6 +18,7 @@ fn op_envelope(b: Slice[u8], t: Slice[u32], mode: u32, strict: bool, edit order:
 	if roots==0 or b[t[roots]]!=91: return 0
 	let rank=op_verdict(b:, t:, roots:, strict:)
 	if rank>4: return 0
+	if mode==8 and order.len>0: order[0]=rank
 	var word: FixedArray[u8, 16]=fixed_new()
 	let n=op_word(rank:, edit dst: word.as_mut_slice())
 	var p: u32=0
@@ -42,7 +43,11 @@ fn op_envelope(b: Slice[u8], t: Slice[u32], mode: u32, strict: bool, edit order:
 	p=op_write(edit dst:, p:, s: b",\"findings\":")
 	p=op_emit(edit dst:, p:, b:, t:, a: roots)
 	p=op_write(edit dst:, p:, s: b",\"next\":")
-	p=op_commands(b:, t:, roots:, next: op_nth(t:, a: 4, i: 4), edit seen: order, edit dst:, at: p)
+	p=op_commands(b:, t:, roots:, next: op_nth(t:, a: 4, i: 4), references: mode==17, edit seen: order, edit dst:, at: p)
+	if mode==17:
+		if p==OP_BAD: return OP_BAD
+		order[1]=rank
+		order[2]=OP_VERSION
 	p=op_write(edit dst:, p:, s: b",\"artifacts\":")
 	p=op_emit(edit dst:, p:, b:, t:, a: op_nth(t:, a: 4, i: 5))
 	p=op_write(edit dst:, p:, s: b",\"receipt\":")
@@ -55,7 +60,7 @@ fn op_run(mode: u32, strict: bool, s,key: Slice[u8], edit buf: Slice[u8], edit t
 	if buf.len<s.len or as_u64(tape.len)<4*as_u64(s.len)+4: return OP_BAD
 	if op_parse(s:, edit buf:, edit t: tape)==0: return 0
 	if buf[tape[4]]!=91: return 0
-	if mode==8 or mode==0: return op_envelope(b: buf, t: tape, mode:, strict:, edit order:, edit dst:)
+	if mode==8 or mode==0 or mode==17: return op_envelope(b: buf, t: tape, mode:, strict:, edit order:, edit dst:)
 	if mode==1: return op_input(b: buf, t: tape, edit order:, edit dst:)
 	if mode>=2 and mode<=6: return op_lookup(b: buf, t: tape, mode:, key:, edit dst:)
 	if mode==7: return op_emit(edit dst:, p: 0, b: buf, t: tape, a: op_nth(t: tape, a: 4, i: 2))

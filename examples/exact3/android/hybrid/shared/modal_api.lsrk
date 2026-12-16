@@ -1,0 +1,20 @@
+from "modal.lsrk" import AhDialogStack, ah_stack_find, ah_stack_publish
+
+@export_abi
+pub fn ah_modal_view(count,space: u32) -> u32:
+	if count>space/2: return 0xffffffff
+	return 2*count
+
+@export_abi
+pub fn ah_modal_publish(edit st: Slice[u32],edit bank: Slice[u32],draft: Slice[u32],retired: u32) -> u64:
+	facets fuel
+	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+	var s=AhDialogStack(count:st[0])
+	let result=ah_stack_publish(edit s:,edit bank:,draft:,retired:)
+	st[0]=s.count
+	return result
+
+pub fn ah_modal_rank(count: u32,bank: Slice[u32],id: u32) -> u32:
+	facets fuel
+	requires count<=bank.len
+	return ah_stack_find(s:AhDialogStack(count:count),bank:,id:)

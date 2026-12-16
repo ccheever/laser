@@ -1,0 +1,249 @@
+# GPU bake experiment
+
+## SPIR-V coordinate repair
+
+[observed] The K function uses two temporary arenas for the unsigned vector
+and signed-one IDs. It records the first insert position, rewrites every
+matching composite in the original word space, then opens one four-word
+gap backwards. Arena storage drops on return. The caller lends four spare
+words and publishes only the returned count. Zero discards private work.
+The input contract is writer output with valid nonzero IDs. This does
+not validate arbitrary SPIR-V. Linear ID lookup can cost more than Rust's
+ordered sets on large modules.
+
+[observed] The Rust harness includes the original private module and the
+fixture builders verbatim, and links the pinned crate. The first two
+vectors carry the complete inputs of coordinate_one_tests.rs. The replay
+checks full words including instruction order. In addition to three-arm
+and Wasm checks, the optimized comparison generates a million streams
+from a fixed seed. See evidence.json. Three survivors in the first sweep
+prompted controls for a different constant type and insufficient space.
+
+[observed] Workload coordinate cycles the same 35 inputs, including the
+two original cases, 100,000 times per arm with a cloned Vec and a black
+box over the result. Compare paired elapsed ns in alternating order.
+Process high-water RSS is measured in separate one-arm runs. These small
+fixtures do not settle performance of a shader bake. Raw macOS arm64
+measurements from ./check.sh bench follow.
+
+~~~
+coordinate 100000 Rust_ns=21639833 K_ns=12651000 words=4457097
+coordinate 100000 Rust_ns=9056792 K_ns=8243042 words=4457097
+coordinate 100000 Rust_ns=9035750 K_ns=8068917 words=4457097
+coordinate 100000 Rust_ns=8960041 K_ns=8005250 words=4457097
+coordinate 100000 Rust_ns=8984167 K_ns=8124791 words=4457097
+coordinate 100000 Rust_ns=8857417 K_ns=8101750 words=4457097
+coordinate 100000 Rust_ns=8867625 K_ns=7977500 words=4457097
+coordinate 100000 Rust_ns=8794083 K_ns=7951541 words=4457097
+coordinate 100000 Rust_ns=8860166 K_ns=7910625 words=4457097
+coordinate 100000 Rust_ns=8851167 K_ns=7790875 words=4457097
+rust ru_maxrss 2359296
+k ru_maxrss 2408448
+~~~
+
+## Recording
+
+[observed] K sorts command range indices, copies only live bytes and
+rewrites offsets in the original order. The failed-prefix test passes
+through the K writer. A three-word job retains the outstanding operation,
+suffix and first failed write or sync across close and cleanup. Host code
+retains the OS error object. The Rust overlay still traverses Frame values
+and selects ranges. Source reflection and variant planning remain separate.
+The insertion sort is quadratic on reverse ordered ranges. The oracle
+covers the aliased shader input in tests/bake.rs, empty and invalid ranges.
+
+[observed] The last coordinate sweep refused 40/40 after adding invalid
+bound checks. See oracle/coordinate.tsv. The mixed overlay passed all
+enabled bake and painter tests on macOS. The painter suite does not
+exercise the optional SPIR-V path. The coordinate unit tests execute
+the replacement directly.
+
+## Compiler
+
+[observed] A recording tool at the simulator toolchain boundary collected
+the argv and SDK selected by unmodified compile_in for two entries under
+each of the 14 target/mode pairs. The K state machine requests a unique
+directory, compiler version, each source write, one batch compilation,
+each link immediately followed by its read, then directory release.
+A progress test first reported test_compile_progress false on all arms.
+The second read had no preceding link. The transition now returns to link
+until every library has been read. Both the synthetic failure traces and
+the original four macOS compiler tests run. The remaining xcrun route,
+error formatting, ABI carrier and storage of library bytes are Rust.
+Base text snapshot 006, the device shader records and manifest byte,
+reader, type, record, device and hashing functions are unchanged vendor
+copies. The build checks those files against their providers.
+
+## Ledger and resource projection
+
+[observed] gb_select owns hashing each new source, conflicting and stale
+digest refusal, layout hashing, lexicographic insertion, de-duplication
+and Vulkan module boundaries. Rust projects the selected ledger entry to
+a byte loan. K stores offsets and indices instead of Rust references.
+The selection vectors come from the private Rust plan with an observer
+appended to a copy. They check the complete ordered list, including which
+input supplied each pair. The adapter returns the jobs to the Rust
+platform loop. The insertion sort and copied request bytes have not
+been benchmarked on a whole game.
+
+[observed] gb_key hashes validated UTF-8 through the manifest port.
+gb_binding projects the 31.0.1 resource fields to device tags and
+minimum sizes. The adapter supplies Naga types, usage and sampling
+analysis. gb_vertex_kind decides numeric agreement and gb_effect writes
+the signature probe. Naga remains responsible for parsing both modules
+and probes, checking semantics, diagnostics and source translation.
+A K Naga port is absent. No calls into Naga count as K coverage.
+The four rustc module imports include unmodified private Rust bodies
+for comparison. The ledger observer is test-only.
+
+## Metal, Windows and Vulkan
+
+[observed] gb_slots allocates three independent slot namespaces. Layouts
+occupy descending vertex buffer IDs and the sizes slot reserves ID 30.
+K projects live runtime bindings back into global declaration order,
+including unused fields, with no vertex fields for compute. Input triples
+come from the still-live Naga representation. The vectors take the size
+order, resources and compute WGSL strings from the original tests and
+compare every slot, field and maximum with translate_metal. The mixed
+suite also compiles and renders through this path on macOS.
+
+[observed] For Windows the portable sampler pass runs independently.
+The oracle extracts the unchanged function and register-space constant
+from the Windows-only module. The differential compares successful UTF-8
+and refusal text byte for byte, including CRLF, missing groups, comparison
+samplers, plus signs and u32 overflow. A million generated inputs compare
+the optimized code. No HLSL writer, Windows compiler or signed container
+was tested. The Windows adapter splice is unbuilt.
+
+[observed] A subprocess double observes the arguments and stdin of the
+original validator, returns chosen versions and accepts or rejects a
+word vector. K controls admission, byte order, send/wait ordering and
+error precedence. These are protocol tests, with no SPIR-V validation
+claim. The optional real validator tests remain ignored. A caller must
+discard unpublished work on trap. The largest ABI loans remain u32
+bounded, including the flattened ledger and HLSL result.
+
+## Tool routing and sampled texture propagation
+
+[observed] The SDK lookup, missing-root message, xcrun prefix and
+platform-independent ABI fields moved to route.lsrk. The request passes
+an environment key and gets a presence bit while the driver retains the
+opaque OS value. Only the seven lowercase deployment SDK names are
+admitted by the compiler. Rust still projects process status, stderr
+and path errors to messages and stores the byte results.
+
+[observed] In sampling.lsrk the input is a flattened, validated Naga
+graph. A reverse walk marks reachable callees. The forward walk marks
+sampled formals and traces them through loads and actual arguments. This
+uses one temporary u32 per graph word. The adapter still flattens nested
+blocks. The original Rust compares handles using a set per call context.
+The replay compares the resulting per-global bits, including multiple
+calls to the same helper with different textures. This relies on Naga
+ordering callees before callers and references before loads. The first
+sweep exposed an unbounded load walk after a guard mutation. I stopped
+that child process, added a forward-reference case and bounded native
+mutation runs. Scratch-budget and missing-argument controls also exercise
+private state. The production ABI accepts only validated graphs.
+
+## Cross-frame variants and process results
+
+[observed] gb_handles scans back to the latest creation or destruction of
+the same index and generation. A missing handle publishes the offending
+event index, so the driver can report an earlier invalid name range first.
+gb_variants groups by the ordered source keys, replaces repeated layouts
+with their last request and emits an empty-layout fallback where needed.
+It reports external references separately so a bake failure takes priority.
+The worst case is quadratic in events. The adapter still projects commands
+and looks up the final named stage on baked Rust variants. The reference
+observer extracts the original planning loop, replacing its bake call with
+a capture of the key and layout digest. Missing-handle results also run
+through the public Rust function. The mixed macOS tests exercise the actual
+bakes across frames. The directed duplicate-source test is for misuse of
+the private protocol, since the Rust source map is unique.
+
+[observed] gb_output now renders Metal spawn and subprocess failures
+from the host status string, K-generated arguments and raw stderr. K
+replaces malformed UTF-8 using snapshot 006 scalar error lengths. Two
+actual failure paths run through the original compiler driver with a
+missing tool or a rejecting process. Other malformed byte strings use
+Rust's standard conversion directly. The host retains the process results,
+library storage and ABI carrier. An abort during an outstanding effect
+cannot roll it back.
+
+## Entry selection and proof checks
+
+[observed] gb_hold consumes the original entry order, stages and locations
+and calls the unchanged gm_serves over a layout loan. The Rust ENTRIES
+fixture yields one, three or four stages with the three recorded layouts.
+gb_override returns the original radius error before validation. K admits
+at most 30 vertex layouts and rejects mismatched or empty entry tables.
+The host still assembles declarations from the Naga module.
+
+[observed] The integrated build uses one joined K program in order. K
+imports no Rust data at build time. The local helpers gb_lossy, gb_temp,
+gb_file and gb_sdk_key implement malformed UTF-8 recovery, temporary and
+entry filenames and environment-key formatting. The two maps in the
+ledger and variant planner use local ordered insertion and indices.
+There is no substituted Exact3 types file. Manifest layout hashes and
+entry selection use unchanged vendor code. No K implementation of Naga
+was present at the last local merge. K performs the integer operations
+on SPIR-V instruction fields directly.
+
+[observed] The first joined Wasm suite with variant comparisons stopped
+at the Lean gate with the following diagnostic.
+
+~~~
+error: wasm32 Lean certify gate failed (1142/1887 sites Lean-certified)
+suite.gb_variant_test (function 142), declared on K line 2084: Lean cutpoint check failed. Function not proved. See loops on K lines 2094, 2106.
+~~~
+
+Splitting the two loops into gb_requests and gb_planned preserved the
+assertions. The rebuilt suite approved 1,490 of 1,893 sites and executed
+all 313 tests. The implementation build approved 589 of 904 sites,
+leaving 315 residual. These are portable claims and emitted checks.
+They do not establish shader semantics or host behavior.
+
+[observed] Each saved kmutate report contains 40 sampled mutations.
+Across 13 implementation files 511 of 520 were refused. The nine survivors
+are listed in mutation-survivors.tsv. The default check compares the saved
+source lines and reasons and separately reruns directed mutations. The
+longer sweeps can be repeated with bash oracle/sweeps.sh. The sampling
+and process output drivers isolate the relevant functions and vectors to
+reduce compile cost. The old variants sweep exposed a missing duplicate
+source-table check. The new check traps or refuses this malformed table.
+It also runs as a directed seed. No sweep establishes exhaustive coverage.
+
+[observed] During development the oracle link initially failed with
+`error[E0463]: can't find crate for exact_gpu_bake`. Discovering shared
+proc-macro dependencies from the Cargo artifacts resolved it. A check
+also halted at `assert source.count(old)==1` with `AssertionError` after
+a test literal repeated implementation text. The seed driver now requires
+one match in the implementation and mutates that occurrence in the joined
+program. A guard against incomplete test entries checks the JSON status.
+
+## Integrated results
+
+[observed] The stock and scratch workspaces agree on the names and
+statuses of all 35 bake and 67 painter tests on the macOS host. The
+platform rerun includes the four compiler tests and all seven hourly
+painter sweeps. Three bake tests still require the external validator.
+The overlay bypasses the private coordinate body completely. Replacing
+that adapter with a no-op in scratch gives `test result: FAILED. 0 passed;
+2 failed` and restoring it makes both cases pass. The painter tests do
+not exercise the optional SPIR-V coordinate pass. The mixed path still
+uses Rust for substantial shader and artifact work, so there is no
+rung 3 claim.
+
+[observed] The first comparison of test names stopped at
+`assert passed > 0 and passed + ignored == len(observed)` with an
+`AssertionError`. Three painter cases have a Rust harness suffix
+` - should panic`. The collector now includes that suffix in the case
+identity and checks every outcome as well as the totals.
+
+[observed] Of 16 files at the pin, two receive no credit, five reach
+rung 1 and nine reach rung 2. Only coordinate_one.rs is complete. There
+are seven partial implementation files and six replayed Rust test files.
+The projection and reexports in lib.rs receive no credit for the K paths
+called below them. The Vulkan reading example remains unchanged. The
+entire application still needs a WGSL implementation and native writers,
+the typed artifact assembly and a verification host for each platform.

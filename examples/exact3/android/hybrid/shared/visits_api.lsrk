@@ -1,0 +1,18 @@
+from "visits.lsrk" import AhPoppedVisits, ah_visits_create, ah_visits_find, ah_visits_replace
+
+@export_abi
+pub fn ah_popped_view(count,space,start: u32) -> u64:
+	if count>space: return 0xffffffffffffffff
+	return ah_visits_find(s:AhPoppedVisits(count:),start:)
+
+@export_abi
+pub fn ah_popped_publish(edit st: Slice[u32],edit dst: Slice[u64],src: Slice[u64]) -> u64:
+	facets fuel
+	if st.len==0 or st[0]>dst.len: return 0xffffffffffffffff
+	var s=AhPoppedVisits(count:st[0])
+	if src.len==0: s=ah_visits_create()
+	else:
+		let need=ah_visits_replace(edit s:,edit dst:,src:)
+		if need!=0: return as_u64(need)
+	st[0]=s.count
+	return 0

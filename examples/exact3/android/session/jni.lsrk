@@ -1,0 +1,33 @@
+@export_abi
+pub fn and_commits(count:u64) -> i32:
+	if count>715827882: return -1
+	return as_i32(count*3)
+
+@export_abi
+pub fn and_lifecycle(current,event:u32) -> u32:
+	if event==0: return current
+	if event==2 and current!=0: return current
+	return event
+
+@export_abi
+pub fn and_signed(value:i64,positive:bool) -> bool:
+	if positive: return value>0
+	return value>=0
+
+@export_abi
+pub fn and_buffer(len:u64) -> bool:
+	return len<=2147483647
+
+@export_abi
+pub fn and_create(valid:bool,colors:u64) -> bool:
+	return valid and colors==24
+
+@export_abi
+pub fn and_phase(phase:i32) -> u32:
+	if phase<0 or phase>4: return 3
+	return as_u32(phase)
+
+@export_abi
+pub fn and_axes(raw:i32) -> u32:
+	if raw<1 or raw>3: return 0
+	return as_u32(raw)

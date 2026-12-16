@@ -35,9 +35,11 @@ fn scene_exgl_spec(spec: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	if not scene_magic(spec) or spec.len<19 or spec[4]!=spec[17]: return false
 	let n=spec[18]
-	if n==0 or n>spec.len-19 or spec[10]<spec[9] or n-1!=spec[10]-spec[9]: return false
+	let low=spec[9]&65535
+	let high=spec[10]&65535
+	if n==0 or n>spec.len-19 or high<low or n-1!=high-low: return false
 	for j in 0..<n:
-		if spec[19+j]!=spec[9]+j: return false
+		if spec[19+j]!=low+j: return false
 	var i=19+n
 	if not scene_field_widths(spec:, edit i:, family: 0, v1: spec[11], v2: 4294967295, v3: 4294967295): return false
 	if not scene_field_widths(spec:, edit i:, family: 0, v1: spec[12], v2: 4294967295, v3: 4294967295): return false
@@ -97,6 +99,12 @@ fn scene_wire_source(spec: Slice[u32], family: u32, fmt: Slice[u8], edit dst: Sl
 			var number=spec[tag]
 			if family==2 and tag==24: number=spec[17]|spec[18]
 			if family==2 and tag==25: number=spec[19]|spec[20]|spec[21]|spec[22]|spec[23]
+			// Rust narrows the parsed JSON integers before formatting.
+			if family==0:
+				if tag==6 or tag==9 or tag==10: number=number&65535
+				if tag==7 or tag==8: number=number&255
+			if family==1 and tag>=5 and tag<=7: number=number&255
+			if family==2 and (tag==5 or (tag>=7 and tag<=10) or tag>=17): number=number&255
 			let _=scene_decimal(edit dst:, edit w:, number: as_u64(number))
 		if w.too_small: return -1
 	return as_i64(w.pos)

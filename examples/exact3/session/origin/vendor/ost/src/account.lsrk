@@ -1,0 +1,52 @@
+// Errors share the Why codes. The other results are requests for
+// selection, catalog construction and either worker implementation.
+@export_abi
+pub fn ost_install(partition, source: bool) -> u32:
+	if partition: return 5
+	if source: return 6
+	return 0
+
+@export_abi
+pub fn ost_admit(stage: u32, account, empty, absolute, partition, projected, writer, source, pages, ok: bool) -> u32:
+	if stage==0:
+		if empty: return 2
+		if account:
+			if not partition: return 1
+		else:
+			if not absolute: return 10
+		if projected!=writer: return 305
+		return 20
+	if stage==20:
+		if not ok: return 305
+		if account: return 21
+		if partition: return 5
+		return 25
+	if stage==25:
+		let refusal=ost_install(partition:, source:)
+		if refusal!=0: return refusal
+		return 21
+	if stage==21:
+		if not ok: return 3
+		if pages and not account: return 23
+		return 22
+	if stage==23 and not ok: return 305
+	if stage==24 and not ok: return 7
+	return 24
+
+// Messages that originate here, rather than at a host callback.
+@export_abi
+pub fn ost_reason(account: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let installation=b"it declares no account partition, and an account's directory holds only an account's collection"
+	let opened=b"the engine was opened before its start"
+	if account:
+		if dst.len<installation.len: return 0
+		return sapi_copy(edit dst:, pos: 0, src: installation)
+	if dst.len<opened.len: return 0
+	return sapi_copy(edit dst:, pos: 0, src: opened)
+
+@export_abi
+pub fn ost_reader(stage: u32, ok: bool) -> u32:
+	if stage==0: return 1
+	if not ok: return 2
+	return 3

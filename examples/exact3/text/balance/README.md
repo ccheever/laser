@@ -42,9 +42,14 @@ updates [evidence.json](evidence.json). It records executable hashes and
 the actual Rust toolchain. The declared pins come from EXACT3_PIN and K_PIN
 (with LASER_PIN as a fallback). The stock and integration workspaces are separate. The
 latter substitutes the [adapter](oracle/adapter/lib.rs) and appends the
-original test module. The adapter has 163 Rust lines. Another 617 lines
+original test module. The adapter has 163 Rust lines. Another 682 lines
 of Rust handle recording, comparisons, allocation measurement and the
 supplemental integration tests. All harness code is excluded from coverage.
+
+The check also runs the adapter through an instrumented copy of the
+generated bindings. The trace must include K construction, steps and a
+wide skip. A control substitution calls the stock search and gets the
+same result. The missing K calls must fail that run.
 
 Only pass jobs returned by the constructor or the previous step, with
 the same exclusive buffers and enough room for their initialized prefixes.

@@ -104,6 +104,7 @@ pub fn kh_set_plan_style(p, value: Slice[u8], id, tuple, profiles: u32, written:
 	if id==KH_StyleId_Mode:
 		let result=kh_window_with(p:,base:tuple,pins:s,pairs:false,edit digits:)
 		if result==0: return 9
+		if (result>>32)==2 or as_u32(result)==KH_NO: flags=flags|16
 		return ((as_u64(as_u32(result))+1)<<32)|4|flags
 	if theme: flags=flags|2
 	return flags

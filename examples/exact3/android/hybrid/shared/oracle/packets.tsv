@@ -1,0 +1,134 @@
+file	line	class	was	became	result	seconds	source
+shared/packets.lsrk	16	3	0	1	refused	1	return AhPacketBank(words:0,bytes:0)
+shared/packets.lsrk	16	3	0	1	refused	1	return AhPacketBank(words:0,bytes:0)
+shared/packets.lsrk	20	1	<=	<	refused	1	requires s.words<=meta.len
+shared/packets.lsrk	21	3	0	1	refused	1	var first: u32=0
+shared/packets.lsrk	22	3	0	1	refused	1	var start: u32=0
+shared/packets.lsrk	23	1	<	<=	SURVIVED	1	while first<s.words:
+shared/packets.lsrk	23	1	first<s.words	false	refused	1	while first<s.words:
+shared/packets.lsrk	24	1	<	<=	refused	1	if s.words-first<3: break
+shared/packets.lsrk	24	1	s.words-first<3	false	refused	2	if s.words-first<3: break
+shared/packets.lsrk	24	1	s.words-first<3	true	refused	2	if s.words-first<3: break
+shared/packets.lsrk	24	2	-	+	refused	1	if s.words-first<3: break
+shared/packets.lsrk	24	3	3	2	refused	2	if s.words-first<3: break
+shared/packets.lsrk	24	3	3	4	refused	1	if s.words-first<3: break
+shared/packets.lsrk	25	2	+	-	refused	2	let n=meta[first+1]
+shared/packets.lsrk	25	3	1	2	refused	1	let n=meta[first+1]
+shared/packets.lsrk	25	3	1	0	refused	2	let n=meta[first+1]
+shared/packets.lsrk	26	2	+	-	refused	2	let size=meta[first+2]
+shared/packets.lsrk	26	3	2	1	refused	2	let size=meta[first+2]
+shared/packets.lsrk	26	3	2	3	refused	1	let size=meta[first+2]
+shared/packets.lsrk	27	1	or	and	refused	1	if n>as_u64(s.words-first-3) or size>as_u64(s.bytes-start): break
+shared/packets.lsrk	27	1	n>as_u64(s.words-first-3) or size>as_u64(s.bytes-start)	true	refused	1	if n>as_u64(s.words-first-3) or size>as_u64(s.bytes-start): break
+shared/packets.lsrk	27	1	n>as_u64(s.words-first-3) or size>as_u64(s.bytes-start)	false	refused	1	if n>as_u64(s.words-first-3) or size>as_u64(s.bytes-start): break
+shared/packets.lsrk	27	1	>	>=	refused	1	if n>as_u64(s.words-first-3) or size>as_u64(s.bytes-start): break
+shared/packets.lsrk	27	1	>	>=	refused	1	if n>as_u64(s.words-first-3) or size>as_u64(s.bytes-start): break
+shared/packets.lsrk	27	2	-	+	refused	3	if n>as_u64(s.words-first-3) or size>as_u64(s.bytes-start): break
+shared/packets.lsrk	27	2	-	+	refused	1	if n>as_u64(s.words-first-3) or size>as_u64(s.bytes-start): break
+shared/packets.lsrk	27	2	-	+	refused	2	if n>as_u64(s.words-first-3) or size>as_u64(s.bytes-start): break
+shared/packets.lsrk	27	3	3	2	refused	1	if n>as_u64(s.words-first-3) or size>as_u64(s.bytes-start): break
+shared/packets.lsrk	27	3	3	4	refused	1	if n>as_u64(s.words-first-3) or size>as_u64(s.bytes-start): break
+shared/packets.lsrk	28	2	+	-	refused	1	let after=first+3+as_u32(n)
+shared/packets.lsrk	28	2	+	-	refused	2	let after=first+3+as_u32(n)
+shared/packets.lsrk	28	3	3	2	refused	2	let after=first+3+as_u32(n)
+shared/packets.lsrk	28	3	3	4	refused	1	let after=first+3+as_u32(n)
+shared/packets.lsrk	29	2	+	-	refused	2	let end=start+as_u32(size)
+shared/packets.lsrk	30	1	meta[first]==id	true	refused	1	if meta[first]==id: return AhPacketRange(first:,after:,start:,end:,found:true)
+shared/packets.lsrk	30	1	==	!=	refused	1	if meta[first]==id: return AhPacketRange(first:,after:,start:,end:,found:true)
+shared/packets.lsrk	30	1	meta[first]==id	false	refused	2	if meta[first]==id: return AhPacketRange(first:,after:,start:,end:,found:true)
+shared/packets.lsrk	30	1	true	false	refused	2	if meta[first]==id: return AhPacketRange(first:,after:,start:,end:,found:true)
+shared/packets.lsrk	33	1	false	true	refused	2	return AhPacketRange(first:,after:first,start:,end:start,found:false)
+shared/packets.lsrk	36	1	or	and	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/packets.lsrk	36	1	words>0xffffffff or bytes>0xffffffff	false	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/packets.lsrk	36	1	>	>=	refused	2	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/packets.lsrk	36	1	>	>=	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/packets.lsrk	36	1	words>0xffffffff or bytes>0xffffffff	true	refused	2	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/packets.lsrk	36	3	0xffffffff	0xfffffffe	refused	2	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/packets.lsrk	36	3	0xffffffffffffffff	0x10000000000000000	refused	0	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/packets.lsrk	36	3	0xffffffff	0x100000000	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/packets.lsrk	36	3	0xffffffff	0xfffffffe	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/packets.lsrk	36	3	0xffffffff	0x100000000	refused	1	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/packets.lsrk	36	3	0xffffffffffffffff	0xfffffffffffffffe	refused	2	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+shared/packets.lsrk	37	2	<<	>>	refused	2	return (words<<32)|bytes
+shared/packets.lsrk	37	2	|	&	refused	2	return (words<<32)|bytes
+shared/packets.lsrk	37	3	32	31	refused	1	return (words<<32)|bytes
+shared/packets.lsrk	37	3	32	33	refused	2	return (words<<32)|bytes
+shared/packets.lsrk	41	1	<=	<	refused	2	requires s.words<=meta.len
+shared/packets.lsrk	42	1	<=	<	refused	2	requires s.bytes<=data.len
+shared/packets.lsrk	43	1	!=	==	refused	2	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	1	lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0	false	refused	2	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	1	!=	==	refused	1	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	1	<	<=	refused	1	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	1	or	and	refused	2	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	1	lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0	true	refused	2	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	1	or	and	refused	2	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	2	-	+	refused	2	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	3	4	5	refused	1	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	3	4	5	refused	1	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	3	2	3	refused	1	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	3	2	3	refused	1	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	3	4	3	SURVIVED	1	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	3	2	1	refused	2	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	3	0	1	refused	1	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	3	2	3	refused	1	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	3	2	1	refused	1	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	3	4	3	refused	2	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	3	2	1	refused	1	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	43	3	0xffffffffffffffff	0x10000000000000000	refused	0	if lengths.len<4 or lengths[2]!=(as_u64(lengths.len)-4)/2 or lengths.len%2!=0: return 0xffffffffffffffff
+shared/packets.lsrk	45	1	<	<=	refused	0	for i in 0..<lengths.len:
+shared/packets.lsrk	46	1	i==2	true	refused	1	if i==2: continue
+shared/packets.lsrk	46	1	i==2	false	refused	2	if i==2: continue
+shared/packets.lsrk	46	1	==	!=	refused	2	if i==2: continue
+shared/packets.lsrk	46	3	2	3	refused	2	if i==2: continue
+shared/packets.lsrk	46	3	2	1	refused	1	if i==2: continue
+shared/packets.lsrk	47	1	>	>=	refused	2	if lengths[i]>as_u64(left): return 0xffffffffffffffff
+shared/packets.lsrk	47	1	lengths[i]>as_u64(left)	false	refused	1	if lengths[i]>as_u64(left): return 0xffffffffffffffff
+shared/packets.lsrk	47	1	lengths[i]>as_u64(left)	true	refused	3	if lengths[i]>as_u64(left): return 0xffffffffffffffff
+shared/packets.lsrk	47	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if lengths[i]>as_u64(left): return 0xffffffffffffffff
+shared/packets.lsrk	47	3	0xffffffffffffffff	0x10000000000000000	refused	0	if lengths[i]>as_u64(left): return 0xffffffffffffffff
+shared/packets.lsrk	49	1	left!=0	true	refused	2	if left!=0: return 0xffffffffffffffff
+shared/packets.lsrk	49	1	!=	==	refused	2	if left!=0: return 0xffffffffffffffff
+shared/packets.lsrk	49	1	left!=0	false	refused	2	if left!=0: return 0xffffffffffffffff
+shared/packets.lsrk	49	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if left!=0: return 0xffffffffffffffff
+shared/packets.lsrk	49	3	0xffffffffffffffff	0x10000000000000000	refused	0	if left!=0: return 0xffffffffffffffff
+shared/packets.lsrk	49	3	0	1	refused	2	if left!=0: return 0xffffffffffffffff
+shared/packets.lsrk	50	2	+	-	refused	2	let words=as_u64(s.words)+3+as_u64(lengths.len)
+shared/packets.lsrk	50	2	+	-	refused	2	let words=as_u64(s.words)+3+as_u64(lengths.len)
+shared/packets.lsrk	50	3	3	4	refused	2	let words=as_u64(s.words)+3+as_u64(lengths.len)
+shared/packets.lsrk	50	3	3	2	refused	1	let words=as_u64(s.words)+3+as_u64(lengths.len)
+shared/packets.lsrk	51	2	+	-	refused	2	let bytes=as_u64(s.bytes)+as_u64(src.len)
+shared/packets.lsrk	52	1	>	>=	refused	2	if words>as_u64(meta.len) or bytes>as_u64(data.len): return ah_packets_fit(words:,bytes:)
+shared/packets.lsrk	52	1	words>as_u64(meta.len) or bytes>as_u64(data.len)	false	refused	1	if words>as_u64(meta.len) or bytes>as_u64(data.len): return ah_packets_fit(words:,bytes:)
+shared/packets.lsrk	52	1	or	and	refused	2	if words>as_u64(meta.len) or bytes>as_u64(data.len): return ah_packets_fit(words:,bytes:)
+shared/packets.lsrk	52	1	words>as_u64(meta.len) or bytes>as_u64(data.len)	true	refused	2	if words>as_u64(meta.len) or bytes>as_u64(data.len): return ah_packets_fit(words:,bytes:)
+shared/packets.lsrk	52	1	>	>=	refused	2	if words>as_u64(meta.len) or bytes>as_u64(data.len): return ah_packets_fit(words:,bytes:)
+shared/packets.lsrk	54	2	+	-	refused	2	meta[s.words+1]=as_u64(lengths.len)
+shared/packets.lsrk	54	3	1	2	refused	1	meta[s.words+1]=as_u64(lengths.len)
+shared/packets.lsrk	54	3	1	0	refused	1	meta[s.words+1]=as_u64(lengths.len)
+shared/packets.lsrk	55	2	+	-	refused	1	meta[s.words+2]=as_u64(src.len)
+shared/packets.lsrk	55	3	2	3	refused	1	meta[s.words+2]=as_u64(src.len)
+shared/packets.lsrk	55	3	2	1	refused	1	meta[s.words+2]=as_u64(src.len)
+shared/packets.lsrk	56	1	<	<=	refused	0	for i in 0..<lengths.len: meta[s.words+3+i]=lengths[i]
+shared/packets.lsrk	56	2	+	-	refused	2	for i in 0..<lengths.len: meta[s.words+3+i]=lengths[i]
+shared/packets.lsrk	56	2	+	-	refused	1	for i in 0..<lengths.len: meta[s.words+3+i]=lengths[i]
+shared/packets.lsrk	56	3	3	4	refused	1	for i in 0..<lengths.len: meta[s.words+3+i]=lengths[i]
+shared/packets.lsrk	56	3	3	2	refused	2	for i in 0..<lengths.len: meta[s.words+3+i]=lengths[i]
+shared/packets.lsrk	57	1	<	<=	refused	0	for i in 0..<src.len: data[s.bytes+i]=src[i]
+shared/packets.lsrk	57	2	+	-	refused	2	for i in 0..<src.len: data[s.bytes+i]=src[i]
+shared/packets.lsrk	60	3	0	1	refused	1	return 0
+shared/packets.lsrk	64	1	<=	<	refused	1	requires s.words<=meta.len
+shared/packets.lsrk	65	1	<=	<	refused	3	requires s.bytes<=data.len
+shared/packets.lsrk	67	1	not r.found	false	refused	2	if not r.found: return false
+shared/packets.lsrk	67	1	not r.found	true	refused	1	if not r.found: return false
+shared/packets.lsrk	67	1	false	true	refused	1	if not r.found: return false
+shared/packets.lsrk	67	1	not	(removed)	refused	2	if not r.found: return false
+shared/packets.lsrk	68	1	<	<=	refused	0	for i in r.after..<s.words: meta[r.first+(i-r.after)]=meta[i]
+shared/packets.lsrk	68	2	-	+	refused	2	for i in r.after..<s.words: meta[r.first+(i-r.after)]=meta[i]
+shared/packets.lsrk	68	2	+	-	refused	3	for i in r.after..<s.words: meta[r.first+(i-r.after)]=meta[i]
+shared/packets.lsrk	69	1	<	<=	refused	0	for i in r.end..<s.bytes: data[r.start+(i-r.end)]=data[i]
+shared/packets.lsrk	69	2	+	-	refused	2	for i in r.end..<s.bytes: data[r.start+(i-r.end)]=data[i]
+shared/packets.lsrk	69	2	-	+	refused	2	for i in r.end..<s.bytes: data[r.start+(i-r.end)]=data[i]
+shared/packets.lsrk	70	2	-	+	refused	1	s.words-=r.after-r.first
+shared/packets.lsrk	71	2	-	+	refused	1	s.bytes-=r.end-r.start
+shared/packets.lsrk	72	1	true	false	refused	1	return true

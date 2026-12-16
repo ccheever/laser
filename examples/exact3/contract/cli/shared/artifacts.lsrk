@@ -1,0 +1,37 @@
+from "publication_steps.lsrk" import cli_publish_slot_valid
+
+pub record CliArtifact:
+	path: u32
+	had_file: bool
+	replace: bool
+	slot: u32
+
+pub fn cli_artifact_flags(row: CliArtifact) -> u32:
+	var flags: u32=0
+	if row.had_file: flags=1
+	if row.replace: flags+=2
+	if row.slot!=4294967295: flags+=4
+	return flags
+
+pub fn cli_artifact_add(edit journal: Arena[CliArtifact], path,canonical,slot,flags: u32, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if path==4294967295 or path!=canonical or flags>7: return false
+	if (flags&4)!=0:
+		if slot==4294967295 or not cli_publish_slot_valid(name): return false
+	else if name.len!=0 or slot!=4294967295: return false
+	let row=CliArtifact(path: path,had_file: (flags&1)!=0,replace: (flags&2)!=0,slot: slot)
+	return journal.push(row)
+
+pub fn cli_artifact_find(journal: Arena[CliArtifact], path: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<journal.len:
+		if journal.at(i).path==path: return i
+	return 4294967295
+
+pub fn cli_artifact_metadata(edit journal: Arena[CliArtifact], index: u32, had_file: bool) -> bool:
+	facets no_gc
+	if index>=journal.len: return false
+	var row=journal.at(index)
+	row.had_file=had_file
+	journal[index]=row
+	return true

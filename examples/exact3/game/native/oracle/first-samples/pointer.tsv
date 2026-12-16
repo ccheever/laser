@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+pointer.lsrk	6	1	wanted	false	refused	33	if wanted: next=1
+pointer.lsrk	7	1	!=	==	refused	36	if old!=epoch: next=next|8
+pointer.lsrk	8	1	(state&2)!=0	false	refused	34	if (state&2)!=0:
+pointer.lsrk	8	1	(state&2)!=0	true	refused	33	if (state&2)!=0:
+pointer.lsrk	9	1	old!=epoch or not wanted	false	refused	25	if old!=epoch or not wanted: next=next|4
+pointer.lsrk	9	1	old!=epoch or not wanted	true	refused	34	if old!=epoch or not wanted: next=next|4
+pointer.lsrk	22	1	or	and	refused	36	if request==1 or request==2:
+pointer.lsrk	23	1	success	true	refused	29	if success: return 3
+pointer.lsrk	24	1	==	!=	SURVIVED	34	if request==1: return 2
+pointer.lsrk	26	1	==	!=	refused	30	if request==5: return 6
+pointer.lsrk	27	1	request==6 and not success	false	refused	35	if request==6 and not success: return 7
+pointer.lsrk	27	1	request==6 and not success	true	refused	29	if request==6 and not success: return 7
+pointer.lsrk	27	1	and	or	refused	31	if request==6 and not success: return 7
+pointer.lsrk	32	1	and	or	refused	29	return mouse and owned
+pointer.lsrk	37	1	dst.len<3	true	refused	22	if dst.len<3: return false
+pointer.lsrk	37	1	false	true	refused	30	if dst.len<3: return false
+pointer.lsrk	42	1	true	false	refused	39	return true
+pointer.lsrk	48	1	or	and	refused	26	if button>=32 or dst.len<2: return 4
+pointer.lsrk	48	1	>=	>	refused	30	if button>=32 or dst.len<2: return 4
+pointer.lsrk	51	1	down	false	refused	30	if down: after=before|mask
+pointer.lsrk	55	1	before==after	true	refused	29	if before==after: return 0
+pointer.lsrk	56	1	and	or	refused	29	if down and before==0 and not captured:
+pointer.lsrk	56	1	down and before==0 and not captured	false	refused	34	if down and before==0 and not captured:
+pointer.lsrk	59	1	==	!=	refused	27	if after==0 and contact:
+pointer.lsrk	59	1	after==0 and contact	false	refused	33	if after==0 and contact:
+pointer.lsrk	59	1	after==0 and contact	true	refused	30	if after==0 and contact:
+pointer.lsrk	69	1	==	!=	refused	30	if state.len==0: return 8
+pointer.lsrk	70	1	op==0	true	refused	33	if op==0:
+pointer.lsrk	73	1	or	and	refused	30	if op==1 or op==2:
+pointer.lsrk	73	1	op==1 or op==2	false	refused	35	if op==1 or op==2:
+pointer.lsrk	77	1	op==3	true	refused	31	if op==3:
+pointer.lsrk	77	1	op==3	false	refused	34	if op==3:
+pointer.lsrk	80	1	==	!=	refused	32	if op==4 or op==5 or op==6: return op+1
+pointer.lsrk	80	1	or	and	refused	33	if op==4 or op==5 or op==6: return op+1
+pointer.lsrk	87	1	previous==0	true	refused	33	if previous==0: return 5
+pointer.lsrk	87	1	==	!=	refused	37	if previous==0: return 5
+pointer.lsrk	89	1	request!=7	true	refused	29	if request!=7: return request
+pointer.lsrk	89	1	!=	==	refused	36	if request!=7: return request
+pointer.lsrk	91	1	text.len>=message.len	false	refused	27	if text.len>=message.len:
+pointer.lsrk	91	1	>=	>	refused	29	if text.len>=message.len:

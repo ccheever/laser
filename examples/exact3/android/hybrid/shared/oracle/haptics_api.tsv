@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+shared/haptics_api.lsrk	10	1	false	true	refused	2	if kind>3: return false
+shared/haptics_api.lsrk	10	1	kind>3	true	refused	2	if kind>3: return false
+shared/haptics_api.lsrk	10	1	kind>3	false	refused	2	if kind>3: return false
+shared/haptics_api.lsrk	10	1	>	>=	refused	2	if kind>3: return false
+shared/haptics_api.lsrk	10	3	3	2	refused	2	if kind>3: return false
+shared/haptics_api.lsrk	10	3	3	4	refused	2	if kind>3: return false
+shared/haptics_api.lsrk	14	3	1	2	SURVIVED	2	var scratch: FixedArray[u64,1]=fixed_new()
+shared/haptics_api.lsrk	14	3	1	0	refused	0	var scratch: FixedArray[u64,1]=fixed_new()
+shared/haptics_api.lsrk	15	1	==	!=	refused	2	return ah_gestures_record(edit st:,op:ah_cue_find(s:request),node:request.node,loan:0,edit dst:scratch.as_mut_slice())==0
+shared/haptics_api.lsrk	15	3	0	1	SURVIVED	2	return ah_gestures_record(edit st:,op:ah_cue_find(s:request),node:request.node,loan:0,edit dst:scratch.as_mut_slice())==0
+shared/haptics_api.lsrk	15	3	0	1	refused	2	return ah_gestures_record(edit st:,op:ah_cue_find(s:request),node:request.node,loan:0,edit dst:scratch.as_mut_slice())==0
+shared/haptics_api.lsrk	21	3	0	1	SURVIVED	2	return ah_gestures_record(edit st:,op:ah_cue_find(s:request),node:request.node,loan:0,edit dst:)

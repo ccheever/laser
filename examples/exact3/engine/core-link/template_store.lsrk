@@ -1,0 +1,20 @@
+// Each successfully lowered template publishes one end offset in words.
+// A short loan can dirty the unpublished tail. Grow it to the requested
+// total capacity and retry the same index, keeping the published prefix.
+// 0 committed, CP_DISPLAY_NONE refused, otherwise the required capacity.
+fn cl_template_capacity(used, free: u32) -> u32:
+	facets fuel
+	if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE
+	return used+20480
+
+@export_abi
+pub fn cl_template_append(css: Slice[u8], index: u32, edit ends: Slice[u32], edit words: Slice[u32]) -> u32:
+	facets fuel
+	if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE
+	let used=ends[index]
+	if used>words.len: return CP_DISPLAY_NONE
+	let n=cl_tracks(s: css,edit dst: words.tail_mut(used))
+	if n==CP_DISPLAY_NONE:
+		return cl_template_capacity(used:,free: words.len-used)
+	ends[index+1]=used+5*n
+	return 0

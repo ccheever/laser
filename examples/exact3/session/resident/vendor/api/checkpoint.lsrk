@@ -1,0 +1,57 @@
+const SA_HEX: Slice[u8]=b"0123456789abcdef"
+
+@export_abi
+pub fn sa_checkpoint(turns, digest: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<18: return 0
+	let n=base_digits(bits: turns, is_signed: false, edit dst:)
+	if n<0 or as_u32(n)>dst.len-17: return 0
+	let pos=as_u32(n)
+	dst[pos]=46
+	for i in 0..<16:
+		let shift: u32=(15-i)*4
+		dst[pos+1+i]=SA_HEX[as_u32(digest>>shift)&15]
+	return pos+17
+
+fn sa_short_pair(size: u32) -> bool:
+	return size<2
+
+@export_abi
+pub fn sa_parse(id: Slice[u8], edit pair: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if sa_short_pair(size: pair.len): return false
+	var at: u32=0
+	while at<id.len and id[at]!=46:
+		at+=1
+	if at==id.len: return false
+	var turns: FixedArray[u64, 1]=fixed_new()
+	if base_integer(s: id.take(at), is_signed: false, edit dst: turns.as_mut_slice())!=0: return false
+	at+=1
+	if at<id.len and id[at]==43: at+=1
+	if at==id.len: return false
+	var digest: u64=0
+	for i in at..<id.len:
+		let c=as_u32(id[i])
+		var digit: u32=0
+		if c>=48 and c<=57:
+			digit=c-48
+		else:
+			if (c|32)<97 or (c|32)>102: return false
+			digit=(c|32)-87
+		if digest>0xfffffffffffffff: return false
+		digest=(digest<<4)|as_u64(digit)
+	pair[0]=turns[0]
+	pair[1]=digest
+	return true
+
+@export_abi
+pub fn sa_refused(code: u32, message: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code>8 or message.len>dst.len or base_validate(message)!=as_u64(message.len): return 9
+	for i in 0..<message.len:
+		dst[i]=message[i]
+	return code
+
+@export_abi
+pub fn sa_is_zero(value: u64) -> bool:
+	return value==0

@@ -1,0 +1,32 @@
+fn cl_g_literal(x: Slice[u8], attrs: u32, key: Slice[u8]) -> u32:
+  var e=cl_g_value(x:, attrs:, key:)
+  while cl_g_kind(x:, p: e)==17:
+    e=cl_g_first(x:, p: e)
+  return e
+
+// A region exposes every arm. An element, Use or Children hides its subtree.
+pub fn cl_cells_sectioned(x: Slice[u8], children: u32) -> bool:
+  var j=cl_g_body(x:, p: children)
+  let end=cl_g_end(x:, p: children)
+  while j<end:
+    let kind=cl_g_kind(x:, p: j)
+    if kind==1 and cl_g_is(x:, p: j, s: b"section"): return true
+    if kind==1 or kind==8 or kind==10:
+      j=cl_g_end(x:, p: j)
+    else:
+      j=cl_g_body(x:, p: j)
+  return false
+
+pub fn cl_cells(x: Slice[u8], node: u32, grouped: bool) -> bool:
+  if grouped or not cl_g_tag(x:, p: node, s: b"list"): return false
+  let attrs=cl_g_first(x:, p: node)
+  if cl_g_has(x:, attrs:, key: b"listStyle") or cl_g_has(x:, attrs:, key: b"estimated-item-width"): return false
+  let display=cl_g_literal(x:, attrs:, key: b"display")
+  if display!=CL_NONE and not cl_g_str(x:, p: display, s: b"block"):
+    if not cl_g_str(x:, p: display, s: b"flex"): return false
+    if not cl_g_str(x:, p: cl_g_literal(x:, attrs:, key: b"flex-direction"), s: b"column"): return false
+  let h=cl_g_literal(x:, attrs:, key: b"overflow-x")
+  if cl_g_str(x:, p: h, s: b"scroll") or cl_g_str(x:, p: h, s: b"auto"):
+    let v=cl_g_literal(x:, attrs:, key: b"overflow-y")
+    if cl_g_str(x:, p: v, s: b"hidden") or cl_g_str(x:, p: v, s: b"clip"): return false
+  return not cl_cells_sectioned(x:, children: cl_g_at(x:, p: node, index: 2))

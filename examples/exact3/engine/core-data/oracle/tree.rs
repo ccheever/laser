@@ -8,7 +8,7 @@ mod k {
     include!(env!("CD_MEASURE_OWNER"));
 }
 
-type Word = (u64, u32, u32);
+type Word = (u64, u32, u64);
 fn earlier(a: Word, b: Word) -> Word {
     if a.1==0 {return b;}
     if b.1==0 {return a;}
@@ -28,7 +28,7 @@ fn input(i:u32, rows:u32)->(u32,Word) {
     let raw=black_box(i.wrapping_mul(2654435761));
     let index=raw%rows;
     if i%7==0 {return (index,(0,0,0));}
-    (index,((raw>>10) as u64,1+(i%2),index))
+    (index,((raw>>10) as u64,1+(i%2),u64::from(index)))
 }
 fn fold(sum:u64, (at,tag,id):Word)->u64{
     sum.rotate_left(9)^at^((tag as u64)<<48)^((id as u64)<<32)
@@ -46,8 +46,8 @@ fn shipping(rows:u32)->(u128,u64,usize) {
         };
         tree.set(index as usize,key);
         let word=match tree.first(){
-            Some((at,Due::Then(id)))=>(at,1,u32::try_from(id).unwrap()),
-            Some((at,Due::Queue(id)))=>(at,2,u32::try_from(id).unwrap()),
+            Some((at,Due::Then(id)))=>(at,1,u64::try_from(id).unwrap()),
+            Some((at,Due::Queue(id)))=>(at,2,u64::try_from(id).unwrap()),
             None=>(0,0,0),_=>unreachable!()
         };
         sum=fold(sum,black_box(word));
@@ -77,13 +77,13 @@ fn laser(rows:u32)->(u128,u64,usize) {
         let (index,(at,tag,id))=input(i,rows);
         assert!(s.set(0,index,at,tag,id).unwrap());
         let time=s.first_at(0).unwrap();
-        let packed=s.first_kind(0).unwrap();
-        sum=fold(sum,black_box((time,(packed>>32) as u32,packed as u32)));
+        let tag=s.first_kind(0).unwrap();
+        sum=fold(sum,black_box((time,tag as u32,s.first_id(0).unwrap())));
     }
     let time=start.elapsed().as_nanos();
-    // Generated C asserts sizeof(CdDue)==16. At both sizes fill grows
+    // Generated C asserts sizeof(CdDue)==24. At both sizes fill grows
     // beyond the inline buffer to exactly 2*rows entries.
-    (time,sum,size_of::<k::host::Session>()+s.owner_bytes()+32*rows as usize)
+    (time,sum,size_of::<k::host::Session>()+s.owner_bytes()+48*rows as usize)
 }
 fn main(){
     println!("rows,round,ops,shipping_ns,paired_ns,k_ns,repeat_ns,checksum,shipping_bytes,paired_bytes,k_bytes");

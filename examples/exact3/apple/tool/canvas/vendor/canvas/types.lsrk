@@ -1,0 +1,29 @@
+record canvas_Cursor:
+	at: u32
+	used: u32
+	err: u32
+	detail: u32
+
+record canvas_DrawError:
+	dom: bool
+	name_len: u32
+	message_len: u32
+
+record canvas_Matrix:
+	a: f64
+	b: f64
+	c: f64
+	d: f64
+	e: f64
+	f: f64
+
+record canvas_Point:
+	x: f64
+	y: f64
+
+record canvas_Path:
+	active: bool
+	start_x: f64
+	start_y: f64
+	x: f64
+	y: f64
