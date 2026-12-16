@@ -9,6 +9,7 @@ pub fn test_web_viewport_actions() -> bool:
 	actions[4]=1
 	actions[8]=1
 	actions[9]=6
+	if web_viewport_action(data:,actions: actions.as_slice(),id: 1,platforms: flags)!=1: return false
 	ids[0]=web_view_none()
 	ids[1]=1
 	if web_viewport_gated_view(data:,platforms: flags,resources: resources.as_slice(),handlers: handlers.as_slice(),actions: actions.as_slice(),timers: ids.as_slice().take(0),mutations: ids.as_slice().take(1),refreshes: ids.as_slice().take(0))!=0: return false
@@ -63,3 +64,91 @@ pub fn test_web_viewport_action_limits() -> bool:
 	if dst[0]!=args[1] or dst[1]!=17: return false
 	if web_viewport_gate_codes(start: 1,count: 2,args: args.as_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=-1: return false
 	return web_viewport_gate_codes(start: 4294967295,count: 2,args: args.as_slice(),edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_viewport_unsettled() -> bool:
+	facets fuel
+	var stack: FixedArray[u64,8]=fixed_new()
+	var ins: FixedArray[u64,32]=fixed_new()
+	var derives: FixedArray[u64,1]=fixed_new()
+	let data=b"\x07\x00\x00\x00\x00\x28\x03\x28\xff"
+	derives[0]=web_viewport_pack(at: 6,count: 2)
+	if web_viewport_walk_literal(code: 6,data:,derives: derives.as_slice(),unsettled: b"\x01",edit stack: stack.as_mut_slice(),edit ins: ins.as_mut_slice())!=1: return false
+	if web_viewport_walk_literal(code: 6,data:,derives: derives.as_slice(),unsettled: b"\x00",edit stack: stack.as_mut_slice(),edit ins: ins.as_mut_slice())!=0: return false
+	if web_viewport_walk_literal(code: 6,data:,derives: derives.as_slice(),unsettled: b"",edit stack: stack.as_mut_slice(),edit ins: ins.as_mut_slice())!=-3: return false
+	if web_viewport_walk_literal(code: 6,data:,derives: derives.as_slice(),unsettled: b"\x01",edit stack: stack.as_mut_slice().tail_mut(7),edit ins: ins.as_mut_slice())!=-1: return false
+	derives[0]+=1
+	return web_viewport_walk_literal(code: 6,data:,derives: derives.as_slice(),unsettled: b"\x01",edit stack: stack.as_mut_slice(),edit ins: ins.as_mut_slice())==0
+
+pub fn test_web_viewport_sites() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,16]=fixed_new()
+	var regions: FixedArray[u32,10]=fixed_new()
+	var arms: FixedArray[u32,2]=fixed_new()
+	var tags: FixedArray[u32,4]=fixed_new()
+	var bindings: FixedArray[u32,5]=fixed_new()
+	var baked: FixedArray[u32,1]=fixed_new()
+	var local: FixedArray[u32,2]=fixed_new()
+	var stack: FixedArray[u64,4]=fixed_new()
+	var empty: FixedArray[u64,1]=fixed_new()
+	var ins: FixedArray[u64,24]=fixed_new()
+	var sites: FixedArray[u32,6]=fixed_new()
+	var branches: FixedArray[u32,6]=fixed_new()
+	var owners: FixedArray[u32,2]=fixed_new()
+	var hidden: FixedArray[u32,2]=fixed_new()
+	var mount: FixedArray[u32,1]=fixed_new()
+	let none=web_view_none()
+	nodes[1]=none
+	nodes[5]=1
+	nodes[9]=none
+	nodes[10]=1
+	regions[1]=none
+	regions[2]=none
+	regions[9]=2
+	tags[1]=1
+	tags[2]=3
+	bindings[3]=2
+	local[0]=none
+	let data=b"\x03\x28\xff"
+	let surfs=b"\x00\x00\x01\x00"
+	let marks=b"\x00\x01"
+	let answers=b"\x05\x08\x09"
+	for i in 0..<16:
+		local[1]=none
+		baked[0]=none
+		nodes[0]=0
+		nodes[7]=0
+		bindings[1]=0
+		bindings[3]=2
+		var choice: u32=0
+		var mark: u32=0
+		var surface: u32=0
+		if i==1: baked[0]=0
+		if i==2: baked[0]=1
+		if i==3: local[1]=0
+		if i==4: local[1]=1
+		if i==5: nodes[7]=1
+		if i==6: nodes[0]=2
+		if i==7: bindings[1]=3
+		if i==8 or i==9: bindings[3]=3
+		if i==9: mark=1
+		if i==10: surface=2
+		if i==11: choice=1
+		if i==12: choice=2
+		if i==13: local[1]=2
+		if i==14: nodes[5]=2
+		if i==15:
+			nodes[5]=1
+			nodes[0]=1
+		let rc=web_viewport_visibility(nodes: nodes.as_slice(),regions: regions.as_slice(),arms: arms.as_slice(),bindings: bindings.as_slice(),baked: baked.as_slice(),tags: tags.as_slice(),local: local.as_slice(),surfaces: surfs.tail(surface).take(2),marked: marks.tail(mark).take(1),component: b"\x00",choices: answers.tail(choice).take(1),data:,derives: empty.as_slice().take(0),unsettled: b"",edit stack: stack.as_mut_slice(),edit ins: ins.as_mut_slice(),edit sites: sites.as_mut_slice(),edit branches: branches.as_mut_slice(),edit owners: owners.as_mut_slice(),edit hidden: hidden.as_mut_slice(),edit mount: mount.as_mut_slice())
+		if i==13 or i==14:
+			if rc!=-3: return false
+			continue
+		if rc!=0: return false
+		if i==0 or i==9 or i==15:
+			if hidden[0]!=2 or hidden[1]!=5 or mount[0]!=2: return false
+		else if i==1:
+			if hidden[0]!=2 or hidden[1]!=0 or mount[0]!=1: return false
+		else if i==2:
+			if hidden[0]!=0 or hidden[1]!=5 or mount[0]!=2: return false
+		else if mount[0]!=0 or hidden[0]!=0 or hidden[1]!=0: return false
+	return true

@@ -14,7 +14,17 @@ value printer and a specialization operation on that same mutable Plan
 returning the caller's generic result. A code walk supplies none of
 those operations.
 
-No shared type change requested. WebViewport can retain the field mask and
+For viewport_pointer.rs the shared node, binding and baked-arm queries
+now feed K visibility. web_view_first_region yields only one child.
+We need every child, so K walks all rows, omitting component regions
+and children of excluded baked arms. Supply node surface presence,
+component-region bits, slot and derive arm owners and derive.unsettled
+alongside View. The remaining mutable Plan operation must install
+literal expressions, split visible else arms and reassign the owning
+arm and derive spans. Style Parts still needs theme-name tracking and
+patch application with root-value and paired-shadow checks.
+
+ WebViewport can retain the field mask and
 indices into the publication owner's row and sheet tables. The group's
 order file is authoritative. Import WebSpan from types.lsrk, keep one copy
 of the base 007 modules, and resolve web_escape_inline_script from sanitize.

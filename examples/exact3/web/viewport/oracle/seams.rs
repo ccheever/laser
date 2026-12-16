@@ -53,3 +53,56 @@ fn action_cases(skip:&str) -> usize {
     }
     matches
 }
+
+fn pointer_cases(skip:&str) -> usize {
+    let plan=exact_plan::Plan::default();
+    let mut seed=1879u64;
+    let mut stack=[0;24];
+    let mut ins=[0;96];
+    let mut visible=0;
+    for i in 0..1_000_000 {
+        seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        let bytes=seed.to_le_bytes();
+        let mut data=[0;12];
+        data[0]=bytes[0]%9;
+        data[1..9].copy_from_slice(&bytes);
+        data[9]=40;
+        let size=match i%5 {
+            0=>{data[0]=0;10},
+            1=>{data[0]=2;data[5]=40;6},
+            2=>{data[0]=1;data[2]=40;3},
+            _=>bytes[1] as usize%13
+        };
+        let literal=exact_plan::bytecode::is_literal(&plan,&data[..size]);
+        let answer=if skip=="literal" {0} else {
+            k::web_viewport_walk_literal(size as u64,&data,&[],&[],&mut stack,&mut ins).unwrap()
+        };
+        assert_eq!(answer,literal as i32,"literal case {i}");
+        let none=u32::MAX;
+        let kind=(bytes[2]%3) as u32;
+        let prop=(bytes[3]%4) as u32;
+        let marked=bytes[3]>>7;
+        let hidden_owner=if bytes[4]<32 {(bytes[4]&1) as u32}else{none};
+        let baked=if bytes[4]>195 {(bytes[4]&1) as u32}else{none};
+        let choices=bytes[5]%10;
+        let nodes=[kind,none,0,0,0,1,0,0, 1,none,1,1,1,0,0,0];
+        let region=[5,none,none,0,0,size as u32,0,0,0,2];
+        let mut hidden=[0;2];
+        let mut mount=[0];
+        if skip!="visibility" {
+            assert_eq!(k::web_viewport_visibility(&nodes,&region,&[0,0],&[0,prop,0,size as u32,1],
+                &[baked],&[0,1,3,5],&[hidden_owner],&[0,0],&[marked],&[0],&[choices],&data,&[],&[],
+                &mut stack,&mut ins,&mut [0;6],&mut [0;6],&mut [0;2],&mut hidden,&mut mount).unwrap(),0);
+        }
+        let mut masks=[0,0];
+        let mut mode=0;
+        if choices<8 && hidden_owner==none && (baked==1 || (kind<2 && prop!=3 && (marked!=0 || literal))) {
+            visible+=1;
+            if baked!=1 {masks[0]=7-choices as u32;}
+            if baked!=0 {masks[1]=choices as u32;}
+            mode=if baked==0 {1}else{2};
+        }
+        assert_eq!((mount[0],hidden),(mode,masks),"visibility case {i}");
+    }
+    visible
+}
