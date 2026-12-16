@@ -1864,3 +1864,33 @@ row bank with every referencing page until the last release. Read
 back with gc_batch_encode after checking entity and page identity.
 The caller still reserves entities and breaks and publishes those
 with the installed pages while holding the exclusive World loan.
+
+## Publishing handles, rows and hierarchy breaks
+
+To obtain the next handles and page addresses from the World,
+use shared/worldbatch.lsrk. Generate the World sibling with
+oracle/base/worldbatch_provider.py and the column selector with
+oracle/base/stagebatch_provider.py. The inputs module is for the
+comparison driver only. Start from gc_world_new with a valid
+World store. Lend the allocator, live page directory, typed row
+bank and empty journal exclusively to one staging. Give the
+loan a unique identity which stays fixed until close.
+
+gc_worldbatch_begin reserves the handles and break capacity and
+sets pending.open to one on success. A zero count is legal.
+gc_staging_entity reads the predicted handle for each ordinal.
+Supply contiguous page descriptors per physical column and a
+first offset per column. Each page must be exclusively writable
+and have a vacant destination for the selected entity. The page
+bank must stay fixed through commit or cancellation. Use
+gc_worldbatch_stage with the saved triple directory and declared
+kind graph. This chooses a destination from the reserved entity
+and returns the same status as gc_batch_add.
+
+gc_worldbatch_commit checks every placement and the Store
+versions before publishing any page, handle or break. On success
+read the new breaks in order from the old break count. On
+failure the same batch can be retried after correcting the
+binding. gc_worldbatch_cancel releases a reservation without
+publishing rows or breaks. Do not mix the low-level Transform
+staging or a second World with a live batch.

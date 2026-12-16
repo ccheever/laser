@@ -3998,3 +3998,34 @@ per target. Skip and replacement failed the comparison. The first
 sweep missed a transaction check and both empty journal cases.
 With a conflicting column and owner, an empty commit and an empty
 cancellation, the new fixed vectors refused all 40 mutations.
+
+## Staging reserved entities
+
+The shared World staging client starts from the same Fighter and
+Pack shapes as the detached row client. It makes 63 empty
+entities, despawns 45 and then 2, and reads the next seven
+handles from the real Rust staging. Both freed indices return
+in increasing order with generation one. The next fresh index
+is 63. Its successor crosses a Store page boundary. K sees
+the same attempts as Rust, plus the same initial world operations.
+The two page runs in K are in reverse column order. The returned
+breaks must match the committed handles and every one must be
+alive. Cancelling the middle batch leaves the live length,
+break count and typed row bank intact.
+
+Additional K tests use zero and over-capacity reservations,
+simultaneous attempts, invalid physical bindings and a changed
+journal or transaction. A refused commit must leave the live
+world and all page versions unchanged. Restoring the original
+binding and trying the same batch again must succeed. This
+uses preallocated page runs, an exclusive loan and declared
+Data layouts. The ordinary Rust adapter still has to support
+arbitrary component behavior and shared page copy-on-write.
+
+Three tests passed on three native arms and Wasm with 479 Rust
+observations matched on both targets. Lean approved 847 of 1,982
+sites per target. Both bypasses failed comparison. The first
+sweep missed a past-handle guard and a cancellation refusal.
+After adding an inconsistent page directory and a shifted
+journal prefix, the fixed vectors refused 39 mutations. The
+remaining edit leaves an equivalent unsigned bounds check.

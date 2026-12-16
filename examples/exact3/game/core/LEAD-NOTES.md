@@ -4144,3 +4144,13 @@ its text and decoded events. Commit through gc_batch_commit before
 exposing the reserved entities or breaks. Keep a claim on the row
 bank for the lifetime of copied or retained pages. Custom decoders
 and typed Rust page references still need their own bindings.
+
+### World, Schema, Pages and Integration
+
+Use gc_worldbatch_begin, gc_worldbatch_stage and
+gc_worldbatch_commit in shared/worldbatch.lsrk to select
+destinations from the upcoming entity sequence, including reused
+indices. Each physical column has a contiguous run of Store
+pages. The owner supplies those pages and the run starts. K
+reserves and publishes the pose breaks with the entities. See
+[the ownership rules](EXPORTS.md#publishing-handles-rows-and-hierarchy-breaks).
