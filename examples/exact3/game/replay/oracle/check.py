@@ -123,6 +123,9 @@ def main():
         evidence['rustc']=run('rustc','--version').strip()
         assert evidence['rustc'].startswith('rustc 1.100.1 ')
     evidence['laser']=os.environ.get('K_PIN') or os.environ['LASER_PIN']
+    if 'build' not in sys.argv:
+        from sweeps import verify_sweeps
+        evidence['sweeps']=verify_sweeps(evidence['laser'])
     evidence['laser_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     controls()
     body=joined()
