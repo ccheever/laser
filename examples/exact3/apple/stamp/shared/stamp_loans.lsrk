@@ -1,0 +1,198 @@
+// Public by-value loans. Offsets refer to the caller's immutable byte pool,
+// or to the indicated row table. No address or slice escapes a call.
+pub record AstStampSpan:
+	start: u32
+	length: u32
+
+pub record AstSdkTarget:
+	kind: u32
+
+pub record AstHostPartPin:
+	part: AstStampSpan
+	sha256: AstStampSpan
+	archive_bytes: u64
+
+pub record AstStampTableDigest:
+	name: AstStampSpan
+	digest: AstStampSpan
+
+pub record AstStampPrivacyApi:
+	category: AstStampSpan
+	reasons: AstStampSpan
+
+pub record AstPlanFormatContract:
+	format_version: u32
+	core_digest: AstStampSpan
+	admitted_tables_mask: AstStampSpan
+	optional_table_digests: AstStampSpan
+
+pub record AstSdkMetadata:
+	name: AstStampSpan
+	build: AstStampSpan
+	platform_name: AstStampSpan
+	platform_version: AstStampSpan
+	minimum_os_version: AstStampSpan
+	xcode: AstStampSpan
+	xcode_build: AstStampSpan
+
+pub record AstHostTemplate:
+	id: AstStampSpan
+	flavor: AstStampSpan
+	engine: AstStampSpan
+	style_column: AstStampSpan
+	bundle_dir: AstStampSpan
+	executable_name: AstStampSpan
+	executable_sha256: AstStampSpan
+	host_bytes: u64
+	core_admission_digest: AstStampSpan
+	surface_set: u32
+	required_privacy_apis: AstStampSpan
+	ledger_path: AstStampSpan
+	symbols_id: AstStampSpan
+
+pub record AstHostPackManifest:
+	schema_version: u32
+	commit: AstStampSpan
+	target: AstStampSpan
+	plan_format_version: u32
+	plan_format_contract: AstPlanFormatContract
+	kernel_schema_digest: AstStampSpan
+	sdk: AstSdkMetadata
+	hosts: AstStampSpan
+
+pub record AstStampRequest:
+	app_dir: AstStampSpan
+	host_pack_dir: AstStampSpan
+	out_dir: AstStampSpan
+	sdk: AstSdkTarget
+	host_target: u32
+	host_env: u32
+	expected_commit: AstStampSpan
+	allow_unpinned_host_pack: u32
+	bundle_id_override: AstStampSpan
+	version_override: AstStampSpan
+	build_number_override: AstStampSpan
+	part_pin: u32
+
+pub record AstStampError:
+	code: AstStampSpan
+	message: AstStampSpan
+
+pub fn ast_stamp_none() -> AstStampSpan:
+	return AstStampSpan(start: 4294967295,length: 4294967295)
+
+pub fn ast_stamp_absent(span: AstStampSpan) -> bool:
+	return span.start==4294967295 and span.length==4294967295
+
+pub fn ast_stamp_fits(span: AstStampSpan,limit: u32) -> bool:
+	return span.start<=limit and span.length<=limit-span.start
+
+fn ast_stamp_optional(span: AstStampSpan,limit: u32) -> bool:
+	return ast_stamp_absent(span:) or ast_stamp_fits(span:,limit:)
+
+fn ast_stamp_equal(pool: Slice[u8],span: AstStampSpan,text: Slice[u8]) -> bool:
+	facets fuel
+	if span.length!=text.len or not ast_stamp_fits(span:,limit: pool.len): return false
+	for i in 0..<text.len:
+		if pool[span.start+i]!=text[i]: return false
+	return true
+
+// ast_sdk returns 1 for device and 2 for simulator. The label indices
+// match ast_label: name 0/1, part 2/3, artifact target 4/5.
+pub fn ast_stamp_sdk(tag: u32) -> AstSdkTarget:
+	if tag==1 or tag==2: return AstSdkTarget(kind: tag)
+	return AstSdkTarget(kind: 0)
+
+pub fn ast_stamp_label(sdk: AstSdkTarget,field: u32) -> u32:
+	if (sdk.kind!=1 and sdk.kind!=2) or field>2: return 4294967295
+	return field*2+(sdk.kind-1)
+
+pub fn ast_stamp_pin(part,sha256: AstStampSpan,archive_bytes: u64) -> AstHostPartPin:
+	return AstHostPartPin(part:,sha256:,archive_bytes:)
+
+// -1 absent, -2 malformed loan. The digest is deliberately opaque.
+pub fn ast_stamp_find_pin(sdk: AstSdkTarget,pool: Slice[u8],pins: Slice[AstHostPartPin]) -> i64:
+	facets fuel
+	if sdk.kind!=1 and sdk.kind!=2: return -2
+	for i in 0..<pins.len:
+		let pin=pins[i]
+		if not ast_stamp_fits(span: pin.part,limit: pool.len): return -2
+		if (sdk.kind==1 and ast_stamp_equal(pool:,span: pin.part,text: b"ios-dev-host")) or (sdk.kind==2 and ast_stamp_equal(pool:,span: pin.part,text: b"ios-sim-host")):
+			if not ast_stamp_fits(span: pin.sha256,limit: pool.len): return -2
+			return as_i64(i)
+	return -1
+
+pub fn ast_stamp_manifest(schema_version: u32,commit,target: AstStampSpan,plan_format_version: u32,plan_format_contract: AstPlanFormatContract,kernel_schema_digest: AstStampSpan,sdk: AstSdkMetadata,hosts: AstStampSpan) -> AstHostPackManifest:
+	return AstHostPackManifest(schema_version:,commit:,target:,plan_format_version:,plan_format_contract:,kernel_schema_digest:,sdk:,hosts:)
+
+// Absolute template ordinal. Check the target before falling back to the
+// first row, even for an empty pack. No UTF-8 conversion of path bytes.
+pub fn ast_stamp_select(pack: AstHostPackManifest,sdk: AstSdkTarget,pool: Slice[u8],templates: Slice[AstHostTemplate]) -> i64:
+	facets fuel
+	if not ast_stamp_fits(span: pack.target,limit: pool.len): return -3
+	if sdk.kind==1:
+		if not ast_stamp_equal(pool:,span: pack.target,text: b"aarch64-apple-ios"): return -2
+	else if sdk.kind==2:
+		if not ast_stamp_equal(pool:,span: pack.target,text: b"aarch64-apple-ios-sim"): return -2
+	else: return -3
+	if not ast_stamp_fits(span: pack.hosts,limit: templates.len): return -3
+	if pack.hosts.length==0: return -1
+	for i in 0..<pack.hosts.length:
+		let index=pack.hosts.start+i
+		let row=templates[index]
+		if not ast_stamp_fits(span: row.id,limit: pool.len): return -3
+		if sdk.kind==1 and ast_stamp_equal(pool:,span: row.id,text: b"dev-device"): return as_i64(index)
+		if sdk.kind==2 and ast_stamp_equal(pool:,span: row.id,text: b"dev-sim"): return as_i64(index)
+	return as_i64(pack.hosts.start)
+
+pub fn ast_stamp_request(app_dir,host_pack_dir,out_dir: AstStampSpan,sdk: AstSdkTarget,host_target,host_env: u32) -> AstStampRequest:
+	let none=ast_stamp_none()
+	return AstStampRequest(app_dir:,host_pack_dir:,out_dir:,sdk:,host_target:,host_env:,expected_commit: none,allow_unpinned_host_pack: 0,bundle_id_override: none,version_override: none,build_number_override: none,part_pin: 4294967295)
+
+pub fn ast_stamp_request_valid(request: AstStampRequest,bytes,pins: u32) -> bool:
+	if request.sdk.kind!=1 and request.sdk.kind!=2: return false
+	if request.host_target>3 or request.host_env>15 or request.allow_unpinned_host_pack>1: return false
+	if request.part_pin!=4294967295 and request.part_pin>=pins: return false
+	if not ast_stamp_fits(span: request.app_dir,limit: bytes) or not ast_stamp_fits(span: request.host_pack_dir,limit: bytes) or not ast_stamp_fits(span: request.out_dir,limit: bytes): return false
+	if not ast_stamp_optional(span: request.expected_commit,limit: bytes) or not ast_stamp_optional(span: request.bundle_id_override,limit: bytes): return false
+	return ast_stamp_optional(span: request.version_override,limit: bytes) and ast_stamp_optional(span: request.build_number_override,limit: bytes)
+
+// Commit all option changes together. On refusal the old request survives.
+pub fn ast_stamp_options(edit request: AstStampRequest,expected_commit: AstStampSpan,allow_unpinned: bool,bundle_id,version,build_number: AstStampSpan,part_pin,bytes,pins: u32) -> bool:
+	var next=request
+	next.expected_commit=expected_commit
+	next.allow_unpinned_host_pack=0
+	if allow_unpinned: next.allow_unpinned_host_pack=1
+	next.bundle_id_override=bundle_id
+	next.version_override=version
+	next.build_number_override=build_number
+	next.part_pin=part_pin
+	if not ast_stamp_request_valid(request: next,bytes:,pins:): return false
+	request=next
+	return true
+
+pub fn ast_stamp_error(code,message: AstStampSpan) -> AstStampError:
+	return AstStampError(code:,message:)
+
+// Generic, source and signing diagnostics stay distinct in release.rs.
+// Reason 8 is special only for classification, 9 only for stamping.
+pub fn ast_stamp_error_reason(error: AstStampError,pool: Slice[u8],phase: u32) -> u32:
+	facets fuel
+	if not ast_stamp_fits(span: error.code,limit: pool.len) or not ast_stamp_fits(span: error.message,limit: pool.len): return 0
+	if phase==4 and ast_stamp_equal(pool:,span: error.code,text: b"stamp.compile-failed"): return 8
+	if phase==6 and ast_stamp_equal(pool:,span: error.code,text: b"stamp.signing"): return 9
+	return phase
+
+// StampError::Display. Invalid spans return -1. A short destination
+// receives no partial output. The count includes the two separator bytes.
+pub fn ast_stamp_error_display(error: AstStampError,pool: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not ast_stamp_fits(span: error.code,limit: pool.len) or not ast_stamp_fits(span: error.message,limit: pool.len): return -1
+	let n=as_i64(error.code.length)+2+as_i64(error.message.length)
+	if n>as_i64(dst.len): return n
+	let p=error.code.length
+	for i in 0..<p: dst[i]=pool[error.code.start+i]
+	dst[p]=58
+	dst[p+1]=32
+	for i in 0..<error.message.length: dst[p+2+i]=pool[error.message.start+i]
+	return n
