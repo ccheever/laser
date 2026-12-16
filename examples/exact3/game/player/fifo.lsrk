@@ -1,3 +1,4 @@
+from "transport.lsrk" import PlyClock
 // The host adjusts Vec lengths after compaction and before a new batch.
 // K moves the actual samples and applies the ramp before advancing time.
 @export_abi

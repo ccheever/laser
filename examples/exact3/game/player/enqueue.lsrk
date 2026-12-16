@@ -1,3 +1,4 @@
+from "transport.lsrk" import PlyRing
 // The allocator lends the expanded byte prefix. Only publish a packet
 // when admission, metadata and the payload all fit the loan.
 @export_abi

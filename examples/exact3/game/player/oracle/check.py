@@ -80,8 +80,19 @@ def rust(source,link=False):
     run(*cmd,cwd=game)
 # Select whole, unchanged definitions from versioned snapshots. The
 # float formatter and the Unicode case table are unrelated to playback.
+shared_records=set(re.findall(r'^pub record (\w+):',Path('transport.lsrk').read_text(),re.M))
+assert shared_records
+run(laser,'check','transport.lsrk')
 def module(path):
     source=Path(path).read_text()
+    # The ABI driver links the source fragments in module order. Verify
+    # each shared record import before folding its one definition into it.
+    if '/' not in path and path!='transport.lsrk':
+        body=source.split('\n',1)[1] if source.startswith('from "transport.lsrk" import ') else source
+        used=sorted(set(re.findall(r'\b\w+\b',body)) & shared_records)
+        if used:
+            assert source=='from "transport.lsrk" import '+', '.join(used)+'\n'+body,path
+            return body
     if path=='vendor/base/text.lsrk':
         return source[source.index('@export_abi\npub fn base_scalar'):source.index('// Case data')]
     if path=='vendor/audio/vendor/base/003/number.lsrk':

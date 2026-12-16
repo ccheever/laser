@@ -4,6 +4,7 @@ vendor/data/text.lsrk
 vendor/data/types.lsrk
 vendor/data/digest.lsrk
 vendor/music/tick.lsrk
+transport.lsrk
 types.lsrk
 player.lsrk
 handoff.lsrk
