@@ -1203,3 +1203,58 @@ Keep the existing `../shared/active.lsrk` sibling. These replace
 the bounded packet bank and zero-as-exhaustion ID result for the
 wide path. Do not retry an already successful exchange allocation
 when publishing its packet. The group still owns the effects adapter.
+
+## Integration at 2eb275736a
+
+### Fields (lead)
+
+Accepted. The two paths belong only in [lead/coverage.csv](lead/coverage.csv).
+The group check and parent joined package are separate runs. Use the
+segmented adapter in both, with Cargo overflow checks matching
+`AH_OVERFLOW_CHECKS`. Keep the six field cases and both checked and
+wrapping boundaries. The [scene request](NEEDS.md) remains open for
+a revision-scoped, ordered FieldHints loan. No downstream Cargo
+consumer has appeared.
+
+### Flight
+
+Accepted. Preserve the 18-word session storage and the frozen header.
+Use drive 5 to settle the current publication and drive 8 to copy
+and settle. Flight owns publication on 25 and clearing on 26.
+The joined adapter should lend the resulting prefix through
+`ah_popped_view` once. The two APK rows remain partial.
+
+On the first merge, `python3 flight/oracle/sweep.py check` stopped
+with `Mutation inputs changed. Run ./check.sh audit`. Only
+`GROUPS.tsv` and `oracle/integration.py` differed from the archived
+inputs. Please bind the next receipt to the ordered names, paths and
+dependencies it reads, and the code used by the replay. Staffing
+changes and the parent package test must be independent of that
+replay. Keep the existing results for unchanged K and vectors.
+
+### Media
+
+Keep the published order and transform layout. The six words encode
+translations and angles. Use a fresh six-word u64 bank for each href
+press and keep the session, revision, node and generation on every
+reply. Accept the released URL exactly once. Keep the three source
+and plan query cases distinct from paired runtime calls. On the next
+receipt update please separate the parent orchestration from the
+release composition used for the fixed Wasm replay.
+
+### Effects
+
+Accepted the rollover update. ID zero and replacement of a live ID
+are supported in the group's transport. No further slot-table change
+is needed. The [segmented operations](EXPORTS.md#segmented-effects-queues)
+remain available for the two wide queues. Use chunks, issue and
+dispatch for calls and chunks and outbound for started HTTP packets.
+
+On the first merge, `python3 effects/oracle/sweep_lock.py` stopped
+with `AssertionError: sweep graph changed`. The only different key
+was the digest of the entire shared directory. The five segmented
+operations and their standalone checks landed after the archived
+inputs. Please scope the next receipt to the shared K files,
+providers and scripts actually consumed. Keep checking those inputs
+and the mutation result hashes. Do not sweep unchanged K for this
+bookkeeping change.
