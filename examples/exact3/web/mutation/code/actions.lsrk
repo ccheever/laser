@@ -50,7 +50,9 @@ pub fn web_mutation_actions(code: Slice[u8], actions: Slice[u32], writes: Slice[
 				if web_mutation_exported(strs:, text:, names:, ends:, source: as_u32(cols[3])): app=true
 			else if cols[1]==34:
 				if web_mutation_write_position(buckets:, key: as_u32(cols[2]))!=0: stores=true
-			pc=as_u32(cols[0])
+			let next=as_u32(cols[0])
+			if next<=pc or next>data.len: return -3
+			pc=next
 		if sends:
 			if stores: return -33
 			if app: result=3
