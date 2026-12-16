@@ -199,3 +199,30 @@ by +22.42% against Rust (95% bootstrap interval +17.45% to +22.94%) and
 measurements agreed to 0.004% by paired median. Checksums and byte
 counts agreed with the first experiment. The shipping recommendation
 is unchanged.
+
+### Clean run
+
+The executable source, ledger, Rust probe, vectors and runner at
+58ef7901fc were exported with git archive. The complete check,
+benchmark and K-only build left all 68,755 archived files unchanged
+by path and content. A separate cache-empty build succeeded with
+RUST_TREE, EXACT3_BASE and LANE_ROOT unset. The machine was macOS
+arm64. The port has no hardcoded SDK or library paths. A Linux host
+was unavailable for an independent run.
+
+The [evidence](evidence.json) records 1,389 Rust vectors and 26 tests
+on each of the three native configurations and Wasm. Both native64
+and wasm32 verified 609 of 802 sites in the group and 2,119 of 2,782
+in the joined renderer. The remaining sites keep their runtime checks.
+The 38 test programs passed 500 render-core and 236 exact-game-2d
+tests with eight and two ignored. The serial trace found a joined K
+call in each of the 30 assigned cases and ten device opens. Twenty-nine
+cases reached values directly. The shader band test used renderer
+registration and shader preparation from other groups.
+
+The probe compared 90 view panics and 89 renderer diagnostics per
+profile plus 25 sink outcomes. It refused all 11 early returns and
+all 11 altered successes. The runner checked all four original test
+files and the embedded view tests against the pinned Rust source.
+The shared inventory still counts the last empty line, so the lead
+must reconcile its totals before aggregation. See [NOTES](NOTES.md).
