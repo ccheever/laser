@@ -37,11 +37,20 @@ def check_faces():
     evidence['rungs']['2'][-1].update(seed=match[1],per_entry=int(match[2]))
 
 
+def check_boundaries():
+    out=run(2,'binding_boundaries',['./projections','boundaries'])
+    counts=re.fullmatch(r'capacity (\d+) finite_bits (\d+) nonfinite_null (\d+)\s*',out)
+    assert counts and all(int(n)>0 for n in counts.groups())
+    evidence['rungs']['2'][-1].update(capacity=int(counts[1]),finite_bits=int(counts[2]),
+                                      nonfinite_null=int(counts[3]))
+
+
 def check_projects():
     for path in ('projections.rs','projections.tsv','projection_replay.py','web_test.in'):
         shutil.copyfile(oracle/path,work/path)
     rustc('projections','projections','-L','native=.','-l','static=web','-l','static=mcp',
           deps=('serde_json','sha2','exact_plan'))
+    check_boundaries()
     rows=run(2,'projection_answers',['./projections'])
     selected=''.join(v for v in rows.splitlines(True) if v.startswith('selected\t'))
     rows=''.join(v for v in rows.splitlines(True) if not v.startswith('selected\t'))

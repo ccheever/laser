@@ -167,7 +167,54 @@ fn row(mode: u32, input: Value, answer: &Value) {
     );
     assert_eq!(json_result(mode, input), *answer);
 }
+// Check capacity arithmetic without allocating multi-gigabyte fixtures.
+// JSON admits finite numbers only. Compare the returned bit pattern
+// through K and test nonfinite conversion at the Rust Value boundary.
+fn boundaries() {
+    use agent_transport::{digest_capacity, grow};
+    let limit = u32::MAX as usize;
+    let hints = [
+        (1, 2, 256, 259),
+        (limit - 257, 0, 256, limit - 1),
+        (limit - 257, 1, 256, limit),
+        (limit - 257, 2, 256, limit),
+        (limit - 44, 12, 32, limit),
+        (limit - 43, 12, 32, limit),
+        (usize::MAX, usize::MAX, 32, limit),
+    ];
+    for (bytes, extra, pad, expected) in hints {
+        assert_eq!(digest_capacity(bytes, extra, pad), expected);
+    }
+    let growth = [(limit / 2, limit - 1), (limit / 2 + 1, limit), (limit - 1, limit)];
+    for (from, expected) in growth {
+        assert_eq!(grow(from), expected);
+    }
+    let values = [
+        -0.0, 0.0, f64::from_bits(1), -f64::from_bits(1), f64::MAX,
+        f64::INFINITY, f64::NEG_INFINITY, f64::from_bits(0x7ff8_0000_0000_0042),
+    ];
+    let mut finite = 0;
+    for raw in values {
+        let entry = ShapeEntry { name: "number".into(), schema: Value::from(raw) };
+        let want = entry.to_json();
+        let got = json_result(7, shape(&entry));
+        assert_eq!(got, want);
+        if raw.is_finite() {
+            finite += 1;
+            let bits = got["schema"].as_f64().unwrap().to_bits();
+            assert_eq!(bits, want["schema"].as_f64().unwrap().to_bits());
+            assert_eq!(bits, raw.to_bits());
+        } else {
+            assert!(got["schema"].is_null());
+        }
+    }
+    println!("capacity {} finite_bits {finite} nonfinite_null {}", hints.len() + growth.len(), values.len() - finite);
+}
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("boundaries") {
+        boundaries();
+        return;
+    }
     if std::env::args().nth(1).is_some() {
         probe();
         return;

@@ -60,7 +60,8 @@ pub fn face_digest(p: &Plan, i: usize, face: &Value) -> String {
     let mut stack = vec![0; 4 * n];
     let mut order = vec![0; n];
     let mut tmp = vec![0; n];
-    let mut body = vec![0; data.len() + fields.len() + 256];
+    let cap = crate::agent_transport::digest_capacity(data.len(), fields.len(), 256);
+    let mut body = vec![0; cap];
     let mut dst = [0; 64];
     loop {
         let size = cli_k::cli_face_digest(

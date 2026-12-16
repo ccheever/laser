@@ -113,7 +113,8 @@ pub(crate) fn compute_manifest_digest(m: &AgentManifest) -> String {
     let mut stack = vec![0; n * 4];
     let mut order = vec![0; n];
     let mut tmp = vec![0; n];
-    let mut bytes = vec![0; buf.len() + n * 12 + 32];
+    let cap = crate::agent_transport::digest_capacity(buf.len(), n.saturating_mul(12), 32);
+    let mut bytes = vec![0; cap];
     let mut dst = [0; 64];
     loop {
         let len = cli_k::cli_manifest_hash(
