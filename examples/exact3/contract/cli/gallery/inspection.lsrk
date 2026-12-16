@@ -15,6 +15,9 @@ pub fn cli_preview_round(bits: u32) -> u64:
 
 fn cli_view_bounds(text: Slice[u8], begin, n: u32) -> u64:
 	facets no_gc, fuel
+	// Never drive a scalar decoder beyond the view, even if a writer
+	// passes an unsuccessful extent. An invalid range has no text.
+	if begin>text.len or n>text.len-begin: return 0
 	var i=begin
 	let stop=begin+n
 	var first=stop

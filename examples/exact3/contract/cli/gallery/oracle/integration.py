@@ -34,6 +34,10 @@ def suites():
         evidence['rungs']['3'][-1].update(contract=group,dependent=dep,
             cargo_errors=re.findall('^error: test failed, to rerun pass .+',full,re.M))
         log=run(3,'focused_'+mode,[*args,'reuse'])
+        if mode=='adapter':
+            calls=re.findall(r'^placement hits (\w+) (\d+)$',log,re.M)
+            assert len(calls)==sum(s.startswith('gallery::') and not s.startswith('gallery::tests::') for s in required)
+            evidence['rungs']['3'][-1]['scope_calls']={name:int(count) for name,count in calls}
         got=set(re.findall(r'^test (\S+) \.\.\. ok$',log,re.M))
         assert not set(required)-got,set(required)-got
         evidence['rungs']['3'][-1].update(passed=len(got),required=len(required),

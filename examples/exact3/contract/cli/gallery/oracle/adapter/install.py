@@ -45,7 +45,27 @@ def install(src,work):
     end=text.index('\n}',start)
     text=text[:start]+'    Some(cli_k::gallery::cli_gallery_ignored(&listed.stdout).unwrap())'+text[end:]
     text+='\n'+(here/'gallery.rs').read_text()
-    modules.extend(['gallery','generate'])
+    modules.extend(['gallery','generate','placement'])
+    text=replace(text,'relative','')
+    text+='\nuse cli_k::placement as place;\n'+(here/'placement.rs').read_text()
+    start=text.index('    if root.starts_with(&canon)')
+    end=text.index('    // And git ignores',start)
+    original=text[start:end]
+    ancestor=original.split('    if root.starts_with(&canon) {',1)[1].split('\n    }',1)[0]
+    cache=original.split('    if !cache {',1)[1].split('\n    }',1)[0]
+    text=text[:start]+'''    let repository = canon.ancestors().find(|d| d.join(".git").exists());
+    match placement_code(&root,&canon,repository) {
+        0=>{},
+        1=>{'''+ancestor+'''
+        },
+        2=>{'''+cache+'''
+        },
+        _=>unreachable!("invalid repository depth"),
+    }
+'''+text[end:]
+    guard='if meta.file_type().is_symlink() || !ours {'
+    assert text.count(guard)==1
+    text=text.replace(guard,'if !place::cli_gallery_overwrite(ours,meta.file_type().is_symlink()).unwrap() {')
     start=text.index('    for _ in 0..=cells.len() + 1 {')
     end=text.index('\n}',start)
     text=text[:start]+(here/'generate.in').read_text()+text[end:]

@@ -265,3 +265,42 @@ def generate(rows):
              'state[1]=0','state[2]=1','if cli_generate(refused: b"", event: 0, edit state: state.as_mut_slice())!=0: return false',
              'state[0]=2','if cli_generate(refused: b"x", event: 1, edit state: state.as_mut_slice())!=0: return false']
     return program+test('attribution',checks)+test('generation_state',guards)
+
+
+def placement(rows):
+    program='from "placement.lsrk" import cli_gallery_relative, cli_gallery_scope, cli_gallery_overwrite\n'
+    for i,row in enumerate(rows.splitlines()):
+        a,b,ends,text,repo,code,path=map(json.loads,row.split('\t'))
+        lines=words('a',a)+words('b',b)+words('ends',ends)
+        x=f'a.as_slice().take({len(a)})'
+        y=f'b.as_slice().take({len(b)})'
+        z=f'ends.as_slice().take({len(ends)})'
+        lines+=[f'if cli_gallery_scope(root: {x}, dest: {y}, repository: {repo})!={code}: return false',
+                f'var dst: FixedArray[u8, {max(1,len(path))}]=fixed_new()']
+        call=f'cli_gallery_relative(origin: {x}, to: {y}, ends: {z}, text: {literal(text)}, edit dst: dst.as_mut_slice()'
+        if path:
+            lines+=[f'if {call}.take_mut({len(path)-1}))!=-1: return false']
+        lines+=[f'if {call}.take_mut({len(path)}))!={len(path)}: return false']
+        if path:
+            lines+=[f'if not dst.as_slice().eq_at(0,{literal(path)}): return false']
+        program+=test('placement_'+str(i),lines)
+    lines=[]
+    for ours in ('true','false'):
+        for link in ('true','false'):
+            want='true' if ours=='true' and link=='false' else 'false'
+            lines+=[f'if cli_gallery_overwrite(ours: {ours}, link: {link})!={want}: return false']
+    lines+=words('a',[0,1])+words('ends',[1,2])
+    lines+=['var dst: FixedArray[u8, 16]=fixed_new()',
+            'if cli_gallery_scope(root: a.as_slice().take(1), dest: a.as_slice(), repository: 3)!=3: return false']
+    call='cli_gallery_relative(origin: a.as_slice(), to: a.as_slice(), ends: ends.as_slice()'
+    tail=', text: b"xy", edit dst: dst.as_mut_slice())!=-2: return false'
+    lines+=['if '+call+'.take(1)'+tail]
+    for change in ('ends[1]=0','ends[1]=1','ends[1]=3'):
+        lines+=[change,'if '+call+tail]
+    lines+=['ends[0]=3','ends[1]=2','if '+call+tail,
+            'ends[0]=0','if '+call+tail.replace('!=-2','!=0'),
+            'if cli_gallery_scope(root: a.as_slice().take(1), dest: a.as_slice(), repository: 2)!=2: return false',
+            'a[0]=3',
+            'if cli_gallery_scope(root: a.as_slice().tail(1), dest: a.as_slice(), repository: 4294967295)!=2: return false',
+            'if cli_gallery_relative(origin: a.as_slice(), to: a.as_slice().take(0), ends: ends.as_slice().take(0), text: b"", edit dst: dst.as_mut_slice().take_mut(2))!=-1: return false']
+    return program+test('placement_invalid',lines)

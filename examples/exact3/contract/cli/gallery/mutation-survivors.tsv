@@ -11,4 +11,4 @@ gallery.lsrk	23	>	>=	At n==dst.len the remaining space is zero so the second gua
 gallery.lsrk	68	>=	>	The second comparison fields>=12 can differ only at 12 delimiters when the complete fourth field just reset valid to true. Eleven delimiters with three complete records are tested.
 gallery.lsrk	91	false	true	The uppercase flag on decimal suffix formatting does not affect digits 0 through 9. X_10 distinguishes a change of radix.
 gallery.lsrk	92	<	<=	Successful formatting includes an underscore and at least one suffix digit so its end cannot be zero.
-inspection.lsrk	69	n==CLI_VIEW_ABSENT	false	After a short write the cursor is u32 MAX. An absent run preserves it and each nonempty run still exceeds remaining capacity. An empty run leaves it unchanged. The walk ends at the same sentinel.
+inspection.lsrk	72	n==CLI_VIEW_ABSENT	false	After a short write the cursor is u32 MAX. An absent run preserves it and each nonempty run still exceeds remaining capacity. An empty run leaves it unchanged. The walk ends at the same sentinel.

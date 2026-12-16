@@ -92,3 +92,20 @@ def generate(rust,work,repo):
     loop=src[src.index('    for _ in 0..=cells.len() + 1 {'):].split('\n}',1)[0]
     (work/'loop.in').write_text('{\n'+loop.replace('crate::compile_path_all','compile')+'\n}\n')
     shutil.copyfile(repo/'oracle/generate.rs',work/'generate_cases.rs')
+
+
+def placement(rust,work,repo):
+    src=(rust/'contract/cli/src/gallery.rs').read_text()
+    relative=src[src.index('fn relative('):].split('\n}',1)[0]+'\n}'
+    body=src[src.index('    if root.starts_with(&canon)'):src.index('    // And git ignores')]
+    # Keep the cache and prefix decisions verbatim. The host supplies
+    # a discovered ancestor instead of probing the real checkout.
+    body=re.sub(r'    let repository = canon.ancestors\(\).*?;','',body)
+    s=relative+'''
+fn scope(root:&Path,canon:&Path,repository:Option<&Path>)->Result<(),String>{
+    let out=canon;
+    let root=root.to_owned();
+'''+body+'    Ok(())\n}\n'
+    (work/'stock_place.in').write_text(s)
+    shutil.copyfile(repo/'oracle/placement.rs',work/'place_cases.rs')
+    shutil.copyfile(repo/'oracle/adapter/placement.rs',work/'placement_adapter.rs')

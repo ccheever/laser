@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/gallery.rs,1339,src,partial,2,cells.lsrk gallery.lsrk,K orders cells and writes literals and names. Rust owns placement generation and host effects.
-contract/cli/src/gallery/inert.rs,534,src,partial,1,inert.lsrk handler.lsrk actions.lsrk events.lsrk role_support.lsrk,Scope traversal and signatures and sinks in K. Rust projects AST and feeds selected components.
+contract/cli/src/gallery.rs,1339,src,partial,2,cells.lsrk gallery.lsrk generate.lsrk placement.lsrk,K orders cells and retries and selects cache paths. Rust owns component placement and source and host effects.
+contract/cli/src/gallery/inert.rs,534,src,partial,2,inert.lsrk handler.lsrk actions.lsrk events.lsrk role_support.lsrk,Scope traversal and signatures and sinks in K. Rust projects AST and feeds selected components.
 contract/cli/src/previews.rs,986,src,partial,1,previews.lsrk inspection.lsrk,K filters names and validates options and inspects layout. Rust synthesizes compiles boots and serializes JSON.
 contract/cli/tests/it/gallery.rs,1398,test,untouched,0,,Focused tests enter K helpers. Generation still depends on Rust.
 contract/cli/tests/it/visual.rs,212,test,untouched,0,,Driver-only inputs await cli_compile and cli_bake.

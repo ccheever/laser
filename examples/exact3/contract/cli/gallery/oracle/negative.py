@@ -20,6 +20,7 @@ def controls():
         ('gallery_cases',['gallery'],[],[]),
         ('view_cases',['inspection'],['contract_syntax','serde_json','exact_kernel_style'],['inspection_adapter']),
         ('generate_cases',['generate'],[],[]),
+        ('place_cases',['placement'],[],['placement_adapter']),
     ]
     for sub in ['abi','bridge']:
         (tmp/sub).mkdir(exist_ok=True)

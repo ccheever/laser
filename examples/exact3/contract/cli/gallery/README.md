@@ -24,6 +24,56 @@ All IDs are u32. Strings from Rust str are already valid UTF-8. Views
 expire on return. An error never publishes scratch as a successful result.
 Keep Rust shipping pending full differential, ownership and integrated gates.
 
+## Implemented boundary
+
+The table above describes the intended final interface. Only the following
+pieces are executable today.
+
+- [Cells](cells.lsrk) takes key, count and value IDs. K writes the ordered
+  first choice and one change per subsequent row.
+- [Inert](inert.lsrk), [handlers](handler.lsrk) and [actions](actions.lsrk)
+  own forwarding and scoping, sink classification, ordered comparisons,
+  handler type discovery, deduplication, matching and action text.
+  The Rust adapter reads the syntax graph into loans, selects components
+  and reserves names in first occurrence order. It stores the signature
+  table. Role spellings and event vocabulary come from the vendored
+  providers joined in [capture.py](oracle/capture.py).
+- [Gallery](gallery.lsrk) owns literal escaping, first lines, suffix
+  selection and Git reply classification. [Placement](placement.lsrk)
+  decides path scope, overwrite permission and relative rendering over
+  interned OS components. Rust supplies canonical paths, repository and
+  file metadata, lossy display bytes, identifiers and system calls.
+- [Generation](generate.lsrk) starts after the probe. It requests whole
+  or isolated compilation, attributes lines, selects the first error
+  and terminates on success, lack of progress or exhaustion. Rust keeps
+  the graph and refusal messages. It loads manifests and packages, places
+  components, builds calls and placeholders, writes and compiles sources.
+- [Previews](previews.lsrk) selects by name and validates options.
+  [Inspection](inspection.lsrk) computes visible labels and frame facts.
+  Rust still owns listing and verification entry points, synthesized
+  syntax, compilation, boot, layout and JSON. The driver group owns the
+  build and bake operations used by the visual tests.
+
+## Reproduction
+
+Run from the group directory. The scripts stage sources in scratch,
+build with Lean, check each committed transcript against Rust, run K
+tests in three modes and Wasm, and compare mutation survivors with the
+[ledger](mutation-survivors.tsv). The ordinary command also runs both
+Cargo suites. Check `failed_steps` and `integrated_clean` in the output.
+An identical failing baseline still precludes rung 3.
+
+```sh
+./check.sh
+./check.sh --group
+./check.sh bench
+```
+
+The oracle has 1,406 lines of Python, Rust and include files outside
+the adapter, plus 630 in the adapter directory. Counts exclude vectors,
+fixtures, the shell launcher, shared harness files and generated bindings.
+All are scaffolding. The adapter modifies a separate scratch tree only.
+
 ## Measurement plan
 
 Measure cells on a repeated multi-property input, including duplicate keys

@@ -44,7 +44,21 @@ def suite(mode):
     if len(sys.argv)>2:
         cmd=['cargo','test','--offline','--locked','-p','contract','--lib','--test','it','--test','vnext','--',
              'gallery::','visual::','llp1223_multifile_why_and_verified_previews','--test-threads=2']
-        sys.exit(subprocess.run(cmd,cwd=tree,env=env).returncode)
+        if mode!='stock':
+            trace=root/'placement.log'
+            trace.write_text('')
+            env['CLI_GALLERY_TRACE']=str(trace)
+        result=subprocess.run(cmd,cwd=tree,env=env)
+        if mode!='stock':
+            from collections import Counter
+            hits=Counter(row.split('\t')[0] for row in trace.read_text().splitlines())
+            tests=(original/'contract/cli/tests/it/gallery.rs').read_text()
+            for case in tests.split('#[test]')[1:]:
+                name=case.split('fn ',1)[1].split('(',1)[0]
+                key='contract gallery' if '.arg("gallery")' in case else 'gallery::'+name
+                print('placement hits',name,hits[key],flush=True)
+                assert hits[key]>0,'missing K scope call for '+name
+        sys.exit(result.returncode)
     result=subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast',
                             '-p','contract','-p','exact-agent-mcp','--','--test-threads=2'],
                            cwd=tree,env=env)

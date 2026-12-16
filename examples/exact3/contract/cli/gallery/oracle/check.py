@@ -143,9 +143,16 @@ def main():
     transcript('generate/traces',traces)
     evidence['rungs']['2'][-1]['random']=int(re.search('random (\d+)',traces)[1])
     replay('generate',vectors.generate(traces))
+    build('placement')
+    capture.placement(rust,work,repo)
+    rustc('place_cases','place_cases','-Lnative=.','-lstatic=placement')
+    paths=run(2,'placement',['./place_cases'])
+    transcript('placement/paths',paths)
+    evidence['rungs']['2'][-1]['seeded_paths']=4096
+    replay('placement',vectors.placement(paths))
     from negative import controls
     controls()
-    for name in ('cells','inert','handler','actions','previews','gallery','inspection','generate'):
+    for name in ('cells','inert','handler','actions','previews','gallery','inspection','generate','placement'):
         checked_audit(name)
     if not sys.argv[1:]:
         suites()
