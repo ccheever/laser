@@ -2,12 +2,12 @@ file	line	class	was	became	result	seconds	source
 diagnostic.lsrk	9	1	code==19	true	refused	80	if code==19: return ses_origin_part(edit dst:, n: 0, bytes: b"EOF while parsing a value")
 diagnostic.lsrk	10	1	code==20	true	refused	89	if code==20: return ses_origin_part(edit dst:, n: 0, bytes: b"expected `:`")
 diagnostic.lsrk	11	1	==	!=	refused	96	if code==21: return ses_origin_part(edit dst:, n: 0, bytes: b"expected `,` or `]`")
-directory.lsrk	10	1	==	!=	refused	29	if op==30:
-directory.lsrk	17	1	==	!=	refused	11	if result==3: return 32
-directory.lsrk	21	1	result==0	false	refused	27	if result==0:
-host.lsrk	9	1	==	!=	refused	29	if key.len==5 and key.eq_at(0,b"range"): return 2
-host.lsrk	27	1	not key.eq_at(0,b"set_token")	false	refused	19	if not key.eq_at(0,b"set_token"): return 4294967295
-host.lsrk	28	1	!=	==	refused	28	if fields[0]!=1 or fields[1]!=1: return 4294967295
+directory.lsrk	20	1	<=	<	refused	6	if result<=4: return 0
+directory.lsrk	40	1	!=	==	refused	6	var next=ses_origin_lookup(op:, result: kind, leaf: walk.leaf!=0, path:)
+directory.lsrk	43	1	>	>=	refused	6	if size<1 or size>as_i64(normalized.len): return 6
+host.lsrk	18	1	key.len==5 and key.eq_at(0,b"value")	false	refused	8	if key.len==5 and key.eq_at(0,b"value"): row.value=kind
+host.lsrk	21	1	and	or	refused	5	if key.len==5 and key.eq_at(0,b"range"):
+host.lsrk	33	1	key.len==6 and key.eq_at(0,b"bounds")	false	refused	5	if key.len==6 and key.eq_at(0,b"bounds"): row.bounds=kind
 manifest.lsrk	21	1	base_validate(s)!=as_u64(s.len)	false	refused	51	if base_validate(s)!=as_u64(s.len): return -2
 manifest.lsrk	42	1	false	true	refused	40	want_id=false
 manifest.lsrk	62	1	or	and	refused	56	if path.len==0 or path[0]!=47: return -2
@@ -17,6 +17,9 @@ message.lsrk	51	1	and	or	refused	39	if tag==8 and generated.len!=0:
 observed.lsrk	5	1	slot.len==0	true	refused	73	if slot.len==0: return 0
 observed.lsrk	5	1	==	!=	refused	83	if slot.len==0: return 0
 observed.lsrk	12	1	==	!=	refused	42	return outstanding==0 and unsaved==0 and unstored==0 and not failed
-policy.lsrk	31	1	mode==1	true	refused	110	if mode==1: return 2
-policy.lsrk	63	1	op>10	true	refused	107	if op>10: return false
-policy.lsrk	74	1	c.payload==1	false	refused	86	else if c.payload==1: q.op=7
+policy.lsrk	14	1	not	(removed)	refused	8	if not fixed: return true
+policy.lsrk	87	1	==	!=	refused	4	else if op==8: q.op=10
+policy.lsrk	88	1	op==10	false	refused	9	else if op==10:
+reading.lsrk	19	1	written<0	true	refused	4	if written<0: return SesOriginRead(tag: 29, count: 0)
+reading.lsrk	23	1	choice==2	false	refused	4	if choice==2: return SesOriginRead(tag: 16, count:)
+reading.lsrk	23	1	choice==2	true	refused	4	if choice==2: return SesOriginRead(tag: 16, count:)

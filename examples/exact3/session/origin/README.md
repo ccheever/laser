@@ -7,14 +7,14 @@ boundary. See coverage.csv and evidence.json for the tested subset.
 | Rust item | K entry or operation | Owner and lifetime |
 | --- | --- | --- |
 | NO_REMAKE, END, LAUNCH | ses_origin_message, ses_origin_wait | Immutable restart explanation and millisecond bounds. Door may shorten the end wait. |
-| PreparedCollection, compile, compile_in, validate, PrepareLink | ses_origin_prepare, ses_origin_manifest, ses_origin_path, ses_origin_directory | One candidate holds compiled plan, authored flag, identity, directory and default flag. Release on refusal or transfer to launch. Contract owns the compiled object. |
+| PreparedCollection, compile, compile_in, validate, PrepareLink | ses_origin_prepare, ses_origin_read, ses_origin_manifest, ses_origin_path, ses_origin_directory | One candidate holds compiled plan, authored flag, identity, directory and default flag. Release on refusal or transfer to launch. Contract owns the compiled object. |
 | ProcessLink, start, start_with, ModuleLink, start_module | ses_origin_start | Session consumes one factory or discards it without app sources. Arm only after startup, publish ready once. |
 | launch, launch_prepared, collection_directory | ses_origin_launch, ses_origin_pump | Session owns directory choice, deadline and inbox ordering. Store and engine providers own native directory, writer, epoch and schema. |
 | Door, Posts, Worker implementation, post, pumped, close, observe_end, answers, wait, schema | ost_run, ses_origin_observe, ses_origin_wait | Each outstanding post retains one capability until delivery or return. The test door supplies its own answers and wake. |
 | Posts AsyncClose, detach_on_drop, worker_ended, begin_close | ost_run, ost_writer | Worker handle lives until close completion or deliberate detach. |
 | Opened, Deref, DerefMut, Capability, opening, take_collection_work, deliver_collection, close_served, unsaved, unconfirmed, rollbacks_owed, unstored_replies, unshown_refusals, paged_worker | ost_launch, ost_run, ost_hand | Engine retains pending edits and served requests. Start selects paged or ordinary writer, consumes capabilities and accounts for refused deliveries. |
 | rendered | ses_origin_message | K selects and emits the refusal into a caller loan. Borrow path display, error, declaration and manifest names for one call. |
-| admitted, edit_admitted | ses_origin_admit | Borrow fixed reason and operation. Refusal precedes host or journal writes. |
+| admitted, edit_admitted | ses_origin_record, ses_origin_field, ses_origin_range, ses_origin_host, ses_origin_admit | Borrow fixed reason and operation. Refusal precedes host or journal writes. |
 | Collected, Deref, DerefMut, collecting, Drop, end | ses_origin_end, ost_run | Started collection owns engine before door. Cancel served work, sample debts, drain, close once, observe before releasing. Drop repeats only the idempotent end. |
 | Engine info, post, run, sync, deliver, take_work, take_cancelled, resize, acknowledge, refuse, take_revision, open, url, turns, next_turn_index, forget_turns | ses_origin_release, engine provider | Engine owns typed projections. Flush only releasing calls, even after refusal. |
 | Carries take_calls, dispatch_type, replay_event, replay_clock_step, finish_journal_replay, deliver_recorded, collected, fixed | ses_origin_release, ses_origin_pump, ses_origin_admit | Session rejects replay, posts ordinary releases after admission, pumps on wake. |
@@ -44,15 +44,18 @@ The unfiltered suites use the parent-only --test-threads=1 option.
 Nested libtest children with filtered tests have separate totals.
 
 The executable group check writes evidence.json. It keeps the stock
-and linked failure output and exits unsuccessfully if either integration
-run fails. Its portable portion verifies both targets, compares the
+and linked failure output. The comparison requires matching failure
+names and counts. Only clean suites earn the integrated flag. Its portable portion verifies both targets, compares the
 checked-in Rust vectors under the three laser test builds and runs the
 same exports in Wasm. A separate executable changes one generated
 binding at a time to return a default value. The unmodified smoke
-executable must pass first. The live observer also runs with manifest,
+executable must pass first. Every binding must expose a changed
+answer and fail that sensitivity check in a separate build that
+substitutes the expected Rust answer after calling K. The live observer also runs with manifest,
 source guard and callback take omitted in turn. The directory refusal
 test runs with its decision omitted. The additional mutation sample uses three
-kmutate faults per source file. It does not exhaust the candidate set.
+kmutate faults per file containing functions. See oracle/mutation-pins.json
+for the compiler, input and result hashes. It does not exhaust the candidate set.
 
 ## Storage and failure
 
@@ -66,15 +69,17 @@ with zero outstanding work, zero unsaved edits, zero unstored replies
 and no store close failure. The observer takes its slot before reading.
 
 The manifest scanner reads UTF-8 and Unicode escapes using base 007.
-The final app and id keys win. Empty or non-string IDs count as absent. Host edit detection uses the
-existing JSON value's kind and projected fields. Path component walks
+The final app and id keys win. Empty or non-string IDs count as absent. A SesOriginHost selects fields and
+checks the range of a borrowed JSON value. SesOriginWalk chooses
+the next filesystem query. SesOriginRead returns a parsed identity
+or the location and kind of failure. Path component walks
 preserve raw Unix bytes. Diagnostic display text must be valid UTF-8.
 Scratch buffers are caller loans. Discard them on failure or short
 capacity. Measure message output with a zero-length loan first.
 
 ## Scope and evidence
 
-The seven implementation files have 398 lines of K. Neither source
+The 9 implementation files have 489 lines of K. Neither source
 file is complete. The bridge uses the host's compiler, opaque engine,
 store and callback payloads. It also retains path allocation, some
 failure returns and Rust trait delegation. The launch, operation,
@@ -85,8 +90,8 @@ and [blockers](BLOCKERS.md) preserves examples from the failing controls.
 
 | Scaffolding, excluded from the port | Physical lines |
 | --- | ---: |
-| check.sh and top-level oracle Rust, Python, K and JavaScript | 788 |
-| oracle/adapter Rust probes, ABI glue, instrumentation and Python harness | 924 |
+| check.sh and top-level oracle Rust, Python, K and JavaScript | 1,035 |
+| oracle/adapter Rust probes, ABI glue, instrumentation and Python harness | 958 |
 | Unchanged engine/origin-start Rust bridge in vendor/ost/adapter | 1,152 |
 
 These counts exclude the input vectors, generated bindings, logged

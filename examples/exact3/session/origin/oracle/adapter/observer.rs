@@ -10,6 +10,22 @@ use std::{fs,path::{Path,PathBuf},sync::mpsc,time::Duration};
 #[test]
 fn registered_observer(){
     let mut lines=String::new();
+    // A default identity response also accepts matching manifests.
+    // Exercise the conflict before opening a valid app.
+    {
+        let dir=tempfile::tempdir().unwrap();
+        let app=fixture(dir.path(),SOURCE);
+        fs::create_dir(app.join(".shells")).unwrap();
+        fs::write(app.join(".shells/app.json"),
+            r#"{"app":{"id":"test.origin.other","name":"Origin Module"}}"#).unwrap();
+        let digest=contract::plan_digest(&fs::read(app.join("app.json")).unwrap());
+        fs::write(app.join(".shells/app-source.sha256"),digest).unwrap();
+        let carriers=AppCarriers::from(built_carrier());
+        let why=start_observed_module_collection(&dir.path().join("session"),&app,
+            Hosts::default(),carriers,|_|panic!("unexpected call")).err().unwrap();
+        assert!(why.contains("make both state one id"),"{why}");
+        lines.push_str("conflicting ids refused\n");
+    }
     for case in 0..4 {
         let dir=tempfile::tempdir().unwrap();
         let session=dir.path().join("session");

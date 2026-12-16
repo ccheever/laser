@@ -347,10 +347,14 @@
       "ses_origin_drained",
       "ses_origin_observed",
       "ses_origin_message",
+      "ses_origin_record",
       "ses_origin_field",
+      "ses_origin_range",
       "ses_origin_host",
       "ses_origin_error",
-      "ses_origin_directory"
+      "ses_origin_lookup",
+      "ses_origin_directory",
+      "ses_origin_read"
     ]
   },
   "inputs": {
@@ -363,6 +367,7 @@
     "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
     "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
     "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "origin_rows.lsrk": "50f16d91b88eeb212ee99cdc7c2309ca1d1c050610820d6975cc6e8bea1192d0",
     "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "source_index.lsrk": "761858deb7e23c18044544f718488cee572baa15672406501e06e7b92ee14179",
@@ -372,17 +377,17 @@
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
   },
-  "sha256": "b34f825dd42f3fd879c2789f4a52eb2370a9c4cf7251873a404bc77e74f1f91c",
+  "sha256": "d346f9ce1f6d775e8c07b5f05cf30879f79af7e3f251227321c7666d1651de27",
   "native64": {
-    "approved": 3591,
-    "residual": 2348
+    "approved": 3590,
+    "residual": 2351
   },
   "wasm32": {
-    "approved": 3591,
-    "residual": 2348
+    "approved": 3590,
+    "residual": 2351
   },
   "artifacts": {
-    "libsession.a": 486496,
-    "session.wasm": 423740
+    "libsession.a": 489040,
+    "session.wasm": 425355
   }
 }

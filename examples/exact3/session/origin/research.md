@@ -163,3 +163,66 @@ The two observer runs check missing source, missing module,
 refused factory and a working registered module on an app with a
 collection. They see two publication attempts at clean close.
 The probe's injected in-process factory avoids the missing JS tools.
+
+## Second pass on compiler 3214567e
+
+The requested baseline used the full driver and reused only the
+unchanged mutation sample. It finished with exit 1 under the old
+zero-failure gate. The control and linked failure lists were identical.
+The check now validates the names with multiplicity, counts, nested
+test summaries and exit status of each run. It requires successful CLI
+builds, an hourly result, matching observers, the seeded child failures
+and all live and portable controls. A matched baseline can pass this
+differential gate. The independent integrated flag still requires
+clean suites.
+
+The largest source change removes the eight-word Rust host field
+array and Rust's knowledge of which fields and sequences to keep.
+A SesOriginHost owns those projections. It asks for range children
+only on admitted token records. The adapter iterates the existing
+Value by reference. It never decodes a host Record. The oracle uses
+the pinned session-host Record decoder, including untagged StyleChange
+and optional DialRange, on two million generated values. Of these
+647,390 were valid edits. The initial 5,000 iterations checked 10,000
+host values and found 3,238 writers.
+
+SesOriginWalk owns the operation, normalized prefix length and leaf
+flag. It requests a follow, a link inspection or an existence probe,
+and walks directly to the next ancestor. An exact-capacity mutant
+survived the first directory sweep. Changing the guard on the
+normalization result from greater than to greater than or equal
+refused a path that fills the buffer. The new eight-byte input fills
+all eight bytes. The identity call now parses, selects the final ID,
+compares the compile value and constructs syntax errors in K. A
+SesOriginRead tells the adapter what to publish. Startup failures
+return through the launch pump, which selects the original error,
+the parent-directory diagnostic, the writer refusal or the silent
+launch finding. The static fixed reason now comes from the K
+constant sentence at build time. The adapter has no OnceLock cache.
+
+At each generated origin binding a smoke comparison has a fixed
+input and independent expected answer. In addition to skipping the
+call, the harness perturbs the native result before the binding
+returns it. A separate rustc build for every entry still calls the
+library and then substitutes its expected Rust answer. It passes
+the positive example but hides the perturbation. The gate requires
+this loss of sensitivity to be detected for every substituted entry.
+These checks cover individual generated bindings. They do not prove
+that every generic Rust trait method in a downstream crate has been
+replaced. The separate live omission probes still cover the Rust
+module entry and the data-directory caller.
+
+The mutation cache hashes the exact implementation, directly imported
+local providers, session types, every vendor file, rendered test
+bodies including vector data, compiler pin and trial rows. Unchanged
+baseline trial rows retain their original pin. Changed files get new
+runs. The group has no floating-point parameters. Millisecond
+conversion wraps explicitly after truncation just like the Rust
+u128-to-u64 cast. No overflow setting is inferred from debug assertions.
+
+The original observer fixture had matching identities. Returning
+the default success row in place of ses_origin_read went undetected
+in that fixture. The added generated-manifest conflict makes this
+shortcut fail. Stock and linked now agree on all five outcomes and
+all three live observer shortcuts fail. The separate directory
+shortcut fails the pinned invalid-path case.

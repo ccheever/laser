@@ -64,6 +64,13 @@ pub fn ses_origin_pump(edit q: SesRequest, c: SesCompletion) -> bool:
 	if c.status!=0:
 		q.op=0
 		q.payload=c.payload
+		if c.status==2:
+			// Host refusal. Directory/ignore wrap the I/O text, prepare
+			// propagates it and the writer supplies typed start refusals.
+			if op<=2: q.payload=6
+			else if op==3: q.payload=30
+			else if op==5: q.payload=11
+			else: q.payload=31
 	else if op==5:
 		// Collected and timeout pump. Other messages consume a receive.
 		if c.payload==2: q.op=5

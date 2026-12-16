@@ -44,22 +44,21 @@ def portable():
             text,value=fields
             obj=json.loads(text)
             key,entry=next(iter(obj.items()))
-            args=['var slots: FixedArray[u32,8]=fixed_new()']
+            args=[]
             def kind(v):
                 if v is None: return 2
                 return {str:1,dict:3,list:4}.get(type(v),5)
-            def project(obj,first):
-                if isinstance(obj,dict):
-                    for k,v in obj.items():
-                        args.append(f'slots[ses_origin_field({literal(k)})]={kind(v)}')
-                if isinstance(obj,list):
-                    for j,v in enumerate(obj[:2 if first else 3]):
-                        args.append(f'slots[{j+first}]={kind(v)}')
-            project(entry,0)
-            nested=entry.get('range') if isinstance(entry,dict) else None
-            project(nested,6)
-            count=len(nested) if isinstance(nested,(dict,list)) else 0
-            args+=[f'let inner=ses_origin_host(variants: {len(obj)}, key: {literal(key)}, kind: {kind(entry)}, fields: slots.as_slice(), range_len: {count})',
+            args.append(f'var row=ses_origin_record(variants: {len(obj)}, key: {literal(key)}, kind: {kind(entry)})')
+            if isinstance(entry,dict):
+                for k,v in entry.items():
+                    width=len(v) if isinstance(v,(dict,list)) else 0
+                    call=f'ses_origin_field(edit row:, key: {literal(k)}, kind: {kind(v)}, width: {width})'
+                    if k=='range' and (isinstance(v,dict) or isinstance(v,list) and len(v)==2):
+                        args.append(f'if not {call}: return false')
+                        for j,(key_,child) in enumerate(v.items() if isinstance(v,dict) else [("",item) for item in v]):
+                            args.append(f'if not ses_origin_range(edit row:, key: {literal(key_)}, index: {j}, kind: {kind(child)}): return false')
+                    else: args.append(f'if {call}: return false')
+            args+=[f'let inner=ses_origin_host(row)',
                    f'if ses_origin_admit(fixed: true, op: 39, inner:)!={value}: return false']
         elif tag=='admit':
             op,inner,value=fields

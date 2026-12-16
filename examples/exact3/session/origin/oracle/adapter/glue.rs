@@ -52,35 +52,30 @@ pub(crate) fn rendered(app:&Path,app_id:&str,refused:StartRefused)->String {
     message(tag,&name,&refused.path,app_id,&detail,&file,&generated)
 }
 
-fn checked_app_id<'a>(app:&Path,compiled:&'a contract::CompiledCollection)->Result<&'a str,String> {
-    let name=&compiled.plan.declaration().name;
-    let id=&compiled.plan.plan().app_id;
-    let path=app.join("app.json");
-    let mut bytes=Vec::new();
-    match std::fs::read_to_string(&path) {
-        Err(e) if e.kind()==io::ErrorKind::NotFound=>{},
-        Err(e)=>return Err(at(26,"",&path,&e.to_string())),
-        Ok(text)=>{
-            bytes.resize(text.len(),0);
-            let mut cursor=[0];
-            let n=ses_origin_manifest(text.as_bytes(),&mut cursor,&mut bytes).unwrap();
-            if n<0 {
-                let mut buf=[0;160];
-                let size=ses_origin_error(text.as_bytes(),(-n) as u32,cursor[0],&mut buf).unwrap();
-                return Err(at(26,"",&path,std::str::from_utf8(&buf[..usize::try_from(size).unwrap()]).unwrap()))
-            }
-            bytes.truncate(n as usize);
-        }
-    }
-    match ses_origin_identity(&bytes,id.as_bytes()).unwrap(){
-        0=>Ok(id),
-        1=>Err(at(1,name,&path,"")),
-        2=>{
+fn checked_app_id<'a>(app: &Path, compiled: &'a contract::CompiledCollection) -> Result<&'a str,String> {
+    let name = &compiled.plan.declaration().name;
+    let id = &compiled.plan.plan().app_id;
+    let path = app.join("app.json");
+    let read = std::fs::read_to_string(&path);
+    let (status,text) = match &read {
+        Ok(text) => (0,text.as_bytes()),
+        Err(e) if e.kind()==io::ErrorKind::NotFound => (1,&[][..]),
+        Err(_) => (2,&[][..]),
+    };
+    let mut buf=vec![0; text.len().max(128)];
+    let result=ses_origin_read(status,text,id.as_bytes(),&mut buf).unwrap();
+    let detail=std::str::from_utf8(&buf[..result.count as usize]).unwrap();
+    match result.tag {
+        0 => Ok(id),
+        1 => Err(at(1,name,&path,"")),
+        16 => {
             let generated=app.join(".shells/app.json");
-            let read=if generated.is_file(){generated}else{path};
-            Err(message(16,name,&read,id,std::str::from_utf8(&bytes).unwrap(),&read,Path::new("")))
-        }
-        _=>unreachable!()
+            let file=if generated.is_file(){generated}else{path};
+            Err(message(16,name,&file,id,detail,&file,Path::new("")))
+        },
+        26 => Err(at(26,"",&path,detail)),
+        28 => Err(at(26,"",&path,&read.unwrap_err().to_string())),
+        _ => unreachable!(),
     }
 }
 
@@ -96,39 +91,37 @@ fn metadata_kind(result:io::Result<std::fs::Metadata>)->(u32,String) {
     (kind,String::new())
 }
 
-fn validate_directory(name:&str,path:&Path)->Result<(),String> {
-    let bytes=path.as_os_str().as_bytes();
-    let mut op=ses_origin_directory(0,0,true,bytes).unwrap();
-    let mut normalized=vec![0;bytes.len()];
-    let mut len=0;
-    let mut leaf=true;
-    let mut detail=String::new();
+fn validate_directory(name: &str, path: &Path) -> Result<(),String> {
+    let bytes = path.as_os_str().as_bytes();
+    let mut normalized = vec![0; bytes.len()];
+    let mut walk = SesOriginWalk::default();
+    let (mut kind,mut detail) = (0,String::new());
     loop {
-        if op==31 && len==0 {
-            len=usize::try_from(ses_origin_path(bytes,&mut normalized).unwrap()).unwrap();
-        }
-        let current=Path::new(std::ffi::OsStr::from_bytes(&normalized[..len]));
-        let (kind,why)=match op {
-            0=>return Ok(()),
-            30=>metadata_kind(path.metadata()),
-            31=>metadata_kind(current.symlink_metadata()),
-            32=>(current.exists() as u32,String::new()),
-            33=>{
-                len=ses_origin_parent(&normalized[..len]).unwrap() as usize;
-                if len==0 {return Ok(())}
-                leaf=false;
-                op=31;
-                continue
-            }
-            20=>return Err(at(op,name,path,&current.to_string_lossy())),
-            _=>return Err(at(op,name,path,&detail)),
+        let op = ses_origin_directory(&mut walk,kind,bytes,&mut normalized).unwrap();
+        let current = Path::new(std::ffi::OsStr::from_bytes(&normalized[..walk.length as usize]));
+        (kind,detail) = match op {
+            0 => return Ok(()),
+            30 => metadata_kind(path.metadata()),
+            31 => metadata_kind(current.symlink_metadata()),
+            32 => (current.exists() as u32,String::new()),
+            20 => return Err(at(op,name,path,&current.to_string_lossy())),
+            _ => return Err(at(op,name,path,&detail)),
         };
-        detail=why;
-        op=ses_origin_directory(op,kind,leaf,&[]).unwrap();
     }
 }
 
 fn complete(q:&mut SesRequest,payload:u32) {
     let c=SesCompletion{session:q.session,epoch:q.epoch,serial:q.serial,resource:q.resource,payload,..Default::default()};
     assert!(ses_origin_pump(q,&c).unwrap())
+}
+
+fn failure(q: &mut SesRequest, name:&str, path:&Path, detail:Result<String,StartRefused>, app:&Path, id:&str) -> String {
+    let c=SesCompletion{session:q.session,epoch:q.epoch,serial:q.serial,resource:q.resource,status:2,..Default::default()};
+    assert!(ses_origin_pump(q,&c).unwrap());
+    match q.payload {
+        6 | 11 => at(q.payload,name,path,&detail.ok().unwrap()),
+        30 => detail.ok().unwrap(),
+        31 => rendered(app,id,detail.unwrap_err()),
+        _ => unreachable!()
+    }
 }

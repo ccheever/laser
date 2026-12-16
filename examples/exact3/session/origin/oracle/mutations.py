@@ -1,4 +1,4 @@
-import os, subprocess, json, shutil, tempfile, sys
+import hashlib, os, subprocess, json, tempfile, sys
 from pathlib import Path
 from render import replay
 from stage import assemble
@@ -21,15 +21,64 @@ def sample(work,names):
         r=subprocess.run(cmd,env=env,capture_output=True,text=True)
         (work/(name+'.log')).write_text(r.stdout+r.stderr)
         print(r.returncode,r.stdout[-650:],r.stderr[-500:],flush=True)
+        assert r.returncode in (0,1) and (work/(name+'.tsv')).is_file(),name
 
 if __name__=='__main__':
     if sys.argv[1:] == ['mutant']: mutant()
     else: sample(Path(os.environ['TMPDIR']),sys.argv[1:])
 
-def sweep(work):
-    names=[p.stem for p in sorted(Path('.').glob('*.lsrk'))]
-    sample(work,names)
-    return summarize(work,names)
+
+def keys(pin):
+    """Hash the actual test bodies and rendered inputs for each owner."""
+    import re
+    tests=replay()
+    shared=hashlib.sha256(pin.encode())
+    parent=Path(os.environ.get('SES_ORIGIN_GROUPS','..'))
+    shared.update((parent/'types.lsrk').read_bytes())
+    for p in sorted(Path('vendor').rglob('*')):
+        if p.is_file():
+            shared.update(str(p).encode()+b'\0'+p.read_bytes()+b'\0')
+    bodies=re.split(r'(?=^(?:pub )?fn )',tests,flags=re.M)
+    result={}
+    for p in sorted(Path('.').glob('*.lsrk')):
+        functions=re.findall(r'^(?:pub )?fn (ses_origin_\w+)\(',p.read_text(),re.M)
+        if not functions: continue
+        token=shared.copy()
+        token.update(p.read_bytes())
+        for provider in re.findall(r'^from "([^"]+)" import',p.read_text(),re.M):
+            if Path(provider).is_file():
+                token.update(Path(provider).read_bytes())
+        for body in bodies:
+            if any(name+'(' in body for name in functions):
+                token.update(body.encode())
+        result[p.stem]=dict(compiler=pin,sha256=token.hexdigest())
+    return result
+
+def sweep(work,pin):
+    cache=Path('oracle/mutation-pins.json')
+    pins=json.loads(cache.read_text()) if cache.is_file() else {}
+    current=keys(pin)
+    previous=Path('mutations.tsv').read_text().splitlines(True) if Path('mutations.tsv').exists() else []
+    fresh=[]
+    for name,identity in current.items():
+        trials=[s for s in previous if s.startswith(name+'.lsrk\t')]
+        digest=hashlib.sha256(''.join(trials).encode()).hexdigest()
+        if len(trials)==3 and all('\trefused\t' in t for t in trials) and pins.get(name)==dict(identity,trials=digest):
+            (work/(name+'.tsv')).write_text(previous[0]+''.join(trials))
+        else:
+            fresh.append(name)
+    sample(work,fresh)
+    result=summarize(work,list(current))
+    save_keys(current)
+    result.update(swept=fresh,retained=[n for n in current if n not in fresh],inputs=current)
+    return result
+
+def save_keys(current):
+    rows=Path('mutations.tsv').read_text().splitlines(True)
+    for name,identity in current.items():
+        trials=''.join(s for s in rows if s.startswith(name+'.lsrk\t'))
+        identity['trials']=hashlib.sha256(trials.encode()).hexdigest()
+    Path('oracle/mutation-pins.json').write_text(json.dumps(current,indent=2)+'\n')
 
 def summarize(work,names):
     import csv

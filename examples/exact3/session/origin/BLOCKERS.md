@@ -133,3 +133,69 @@ All four parts subsequently passed separately. The full retry passed
 in 22.80 seconds. The integration diff
 also reports `vendor/session/startup.lsrk:137: new blank line at EOF.`
 The byte is present in the carrier provider, which must remain identical.
+
+## Update 7 and retained data in origin.rs
+
+The remaining ownership blocker for session/src/origin.rs affects
+one 1,064-line row. This is the file size held at partial, not a
+count of lines still executing in Rust. The required capability is
+a moveable, retained K owner for the prepared collection, from
+validation through a later engine opening on the session thread.
+The smallest payload is its Unix data path. The full value also
+retains the compiled plan, manifest identity and writer.
+
+Run `$LASER check repro/retained.lsrk` with compiler 3214567e.
+
+```text
+repro/retained.lsrk: K line 3: public record fields require a fixed-width integer, float, bool or shared record
+```
+
+A borrowed slice would need an owning allocation that survives the
+return. The local row and arena forms end at the call. A native
+owner cannot currently include the executable provider graph used
+by this group. Rust holds the live payloads and the filesystem and
+worker operations. K now owns the walk state, the projected JSON
+fields, the choice of a launch failure and the parsed identity result.
+The additional shared handoff request is in NOTES.md. The original
+K ABI still addresses a single loan with u32 lengths. Very large
+manifests and diagnostics needing more than one such loan have no
+streaming decode or render protocol here. This is another reason
+to leave the row partial.
+
+## Stock build isolation
+
+During this update an unfiltered stock run found a stale libtest
+artifact from a private probe. It counted 248 passes and 196 failures.
+The extra result was
+
+```text
+---- origin::ses_origin_oracle::vectors stdout ----
+called `Result::unwrap()` on an `Err` value: NotPresent
+```
+
+The scratch copy preserved old mtimes. Force new timestamps on the
+restored module roots and reject a suite log containing the private
+oracle. No test is removed from the suite or its result set.
+
+### Lean site comparison on 3214567e
+
+The earlier origin library approved 108 of 132 sites. Rebuilding
+the previous commit in scratch with the same compiler reproduced
+those counts. The changed library approves 107 of 134. Inspect
+`$LASER verify origin.lsrk --lean --explain --json` after staging.
+The seven guarded key comparisons are still checked, five in
+ses_origin_field and two in ses_origin_range. The flat host array
+accesses have gone away. Three new sites remain checked in this
+version of the group module.
+
+* Site 125, directory.lsrk, ses_origin_directory, normalized.take.
+  `field \`walk.length\` has no tracked scalar value at this read`
+* Site 129, reading.lsrk, ses_origin_read, the negated JSON error.
+  `cannot prove n >= -9223372036854775807`
+* Site 132, reading.lsrk, ses_origin_read, buf.take.
+  `cannot prove -buf.len + count <= 0`
+
+The manifest decoder returns a nonnegative size bounded by its output
+or a small negative code. That range does not cross the call in
+Lean's proof. Neither this difference nor the retired array accesses
+show a lost proof on identical source.

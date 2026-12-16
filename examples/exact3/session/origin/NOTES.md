@@ -23,7 +23,7 @@ The sibling provider files in vendor/session are byte copies checked
 against the original whenever the sibling is present. All product imports of the two group providers use the
 group name so the ordinary join resolves them in place.
 
-The new directory.lsrk file has no imports. It selects metadata,
+directory.lsrk imports the walk record and manifest path functions. It selects metadata,
 link and ancestor operations. K requests file operations synchronously
 and never retains a path view after returning. The nine-group
 library built on native64 and wasm32. See oracle/joined.json for
@@ -34,3 +34,21 @@ writer and launch providers to release its Rust handles. The
 observer payload is a registered host callback with a K-owned
 one-shot slot. The unfiltered tests require writable absolute /tmp
 fixtures and ps. The lane profile refuses them even for stock Rust.
+
+### Typed storage request
+
+Please publish the owner and release operations for a retained
+compiled collection when available. The handoff needs a compiled
+collection handle, an app ID handle, the original Unix data path
+handle, default and authored flags, and an epoch. Origin needs to
+transfer that row into the engine factory and cancel it on failure.
+SesCompiled currently pairs the plan and source map for a lookup.
+It does not own this live collection, its typed writer or its store.
+The current lookup and host admission records are private to origin
+and imported directly from origin_rows.lsrk.
+
+The CLI case in origin_tests/closed.rs calls commands' cli::not_saved
+directly. Please expose the ordered edit messages for an Ended with
+unsaved, refused, unconfirmed and within_ms. This group can replay
+the original numeric inputs with an oracle-only formatter until that
+entry lands. The test will stay Rust.

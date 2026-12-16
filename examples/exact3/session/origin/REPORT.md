@@ -1,11 +1,12 @@
 # Session origin results
 
-Experimental partial port on lane/session-g-origin. The unfiltered
-gate is red. The full trace and failure outputs are in
-examples/exact3/session/origin/evidence.json. The full check was run
-in stages, retaining stock control results and rebuilding the linked
-adapter and affected probes. The isolated K and benchmark entry points
-were run directly.
+Experimental partial port on lane/session-g-origin. Stock and linked tests
+share failures. The differential check requires the same failures
+by name, multiplicity and counts. The integration gate remains red.
+See examples/exact3/session/origin/evidence.json for the outputs.
+The first full check after the changes caught an extra private
+test in a stale stock binary. The entire stock control was rebuilt
+and rerun after fixing the scratch timestamps. See BLOCKERS.md.
 
 | Highest evidence | Files | Rust lines | Status |
 | --- | ---: | ---: | --- |
@@ -21,21 +22,24 @@ case constructs an Ended for the CLI sentence formatter. That belongs
 to commands. The test rows have native caller evidence. They stay at
 rung 1 because the full libtest programs do not run under all three
 K builds. The source rows claim differential results only for the K
-subset, with 398 new implementation lines.
+subset, with 489 new implementation lines.
 
 ## Checks
 
-* Both Lean targets approved 108 sites with 24 residual each. The
-  nine-group library approved 3,591 with 2,348 residual on both.
+* Both Lean targets approved 107 sites with 27 residual each. The
+  nine-group library approved 3,590 with 2,351 residual on both.
   All 49 shared records passed portable, Wasm and Rust ABI checks.
-* All 90 cases passed optimized, sanitizer, Pilot and wasm32.
+* All 93 cases passed optimized, sanitizer, Pilot and wasm32.
   Inputs included 74 private rows, 32 drain rows and four guard rows.
   The linked Rust probes matched the stock rows. One million path
   and one million document comparisons passed in the native seed loop.
-* All 22 named mutations, 21 sampled kmutate faults across seven
-  files and 21 binding omissions were caught. Three live observer
+  Two million host values matched the Rust decoder, including
+  647,390 accepted writers.
+* All 27 named mutations and 24 sampled kmutate faults across eight
+  files were caught. All 25 binding omissions and all 25 substituted
+  answers were detected. Three live observer
   bypasses and one real data-directory bypass failed as intended.
-* Both registered observer runs gave the same four outcomes, including
+* Both registered observer runs gave the same five outcomes, including
   two publications at clean close. All 73 ordinary origin cases and
   the single ignored hourly case passed on both sides.
 * Exact-session passed 248, failed 195 and ignored 76 per control.
@@ -50,6 +54,13 @@ subset, with 398 new implementation lines.
   measurement counted 42,187,500 bytes on Rust errors and zero in
   the K boolean predicate. This excludes live error construction and
   worker memory. No parity or memory advantage is claimed.
+
+## Changes in origin.rs
+
+K records now own directory traversal, the selected JSON fields
+and the result of parsing and validating an identity. The K launch
+pump chooses how to handle early failures. The fixed restart text
+comes from K at build time. Rust no longer caches the string.
 
 ## Remaining work
 

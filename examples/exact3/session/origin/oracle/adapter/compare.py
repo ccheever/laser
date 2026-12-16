@@ -8,13 +8,23 @@ def snapshot(log):
     Path('evidence.json').write_text(json.dumps(log,indent=2).replace(str(Path.home()),'$HOME')+'\n')
 
 def compare(tree,work,stock,adapted):
+    from collections import Counter
     report={}
+    same=True
     for name in ('session','host','dependent'):
         a,b=stock[name],adapted[name]
-        left,right=set(a.get('cases_failed',[])),set(b.get('cases_failed',[]))
-        report[name]=dict(only_stock=sorted(left-right),only_k=sorted(right-left))
-    report['integrated']=all(not arm[key].get('exit') and not arm[key].get('count_error') and
-        (key=='cli' or arm[key].get('passed',0)>0) for arm in [stock,adapted] for key in ['cli','session','hourly','host','dependent'])
+        left,right=Counter(a.get('cases_failed',[])),Counter(b.get('cases_failed',[]))
+        counts=all(a.get(k)==b.get(k) for k in ('passed','failed','ignored','nested'))
+        sane=all(s.get('passed',0)>0 and not s.get('count_error') and
+                 bool(s['exit'])==bool(s.get('failed')) and
+                 s.get('failed')==len(s.get('cases_failed',[])) for s in (a,b))
+        report[name]=dict(only_stock=sorted((left-right).elements()),only_k=sorted((right-left).elements()),
+                          counts_match=counts,complete_logs=sane)
+        same &= sane and counts and left==right
+    for arm in (stock,adapted):
+        same &= arm['cli']['exit']==0 and arm['hourly']['exit']==0 and arm['hourly'].get('passed',0)>0
+    report['clean_suites']=all(not arm[k]['exit'] for arm in [stock,adapted] for k in ['cli','session','hourly','host','dependent'])
+    report['integrated']=same
     report['files']={}
     for p in [tree/'session/src/origin_tests.rs',*sorted((tree/'session/src/origin_tests').rglob('*.rs'))]:
         rel=p.relative_to(tree)
@@ -56,6 +66,9 @@ def finish(tree,work,log):
     from .children import children, path_probe
     log['children']=children(work)
     log['path_probe']=path_probe(work)
+    return assess(tree,work,log)
+
+def assess(tree,work,log):
     report=compare(tree,work,log['stock'],log['rung3'])
     observed=log['rung3']['observer']
     report['observer']=bool(observed.get('observations')) and observed['observations']==log['stock']['observer'].get('observations')
@@ -65,6 +78,9 @@ def finish(tree,work,log):
     report['integrated'] &= all(log['path_probe'][mode]['matched'] for mode in ['control','bypass'])
     from .coverage import index
     index(tree,log,report)
+    report['matched_controls']=report['integrated']
+    report['integrated'] &= report['clean_suites']
     log['comparison']=report
     snapshot(log)
-    return report['integrated']
+    print('Controls match',report['matched_controls'],'clean suites',report['clean_suites'],flush=True)
+    return report['matched_controls']

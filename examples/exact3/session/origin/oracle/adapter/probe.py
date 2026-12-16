@@ -37,7 +37,7 @@ def observer(work,phase):
         row=dict(command=' '.join(cmd),exit=rc,observations=result.read_text().splitlines())
         if phase=='linked':
             row['bypass']={}
-            for name in ['ses_origin_manifest','ses_origin_observed','ses_origin_observe']:
+            for name in ['ses_origin_read','ses_origin_observed','ses_origin_observe']:
                 run=subprocess.run(cmd,cwd=site,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,
                     env=dict(os.environ,SES_ORIGIN_OBSERVER=str(result),SES_ORIGIN_DROP=name))
                 rejected=run.returncode!=0 and 'omitted '+name in run.stdout and 'test registered_observer ... FAILED' in run.stdout

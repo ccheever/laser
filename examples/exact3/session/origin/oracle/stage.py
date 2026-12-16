@@ -10,6 +10,8 @@ def assemble(work):
             assert sibling.read_bytes()==(Path('vendor/session')/sibling.name).read_bytes(),sibling
     shutil.copy('vendor/session/directories.lsrk',work/'transport.lsrk')
     (work/'carriers.lsrk').write_text(Path('vendor/session/startup.lsrk').read_text().replace('import SesCapability, ','import '))
+    shutil.copy("origin_rows.lsrk",work)
+    local=set(Path('sources.order').read_text().split())
     lines=[]
     for name in Path('sources.order').read_text().split():
         p=Path(name)
@@ -19,4 +21,11 @@ def assemble(work):
             shutil.copy(p,work)
         else: lines.extend(p.read_text().splitlines())
     print('base snapshot',current.name)
-    return '\n'.join([s for s in lines if s.startswith('from ')]+[s for s in lines if not s.startswith('from ')])+'\n'
+    imports={}
+    for s in lines:
+        if not s.startswith('from '): continue
+        prefix,names=s.split(' import ')
+        if prefix.split('"')[1] in local: continue
+        imports.setdefault(prefix,{}).update(dict.fromkeys(names.split(', ')))
+    headers=[prefix+' import '+', '.join(names) for prefix,names in imports.items()]
+    return '\n'.join(headers+[s for s in lines if not s.startswith('from ')])+'\n'

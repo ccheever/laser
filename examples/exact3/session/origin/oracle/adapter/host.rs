@@ -1,45 +1,41 @@
 use serde_json::Value;
 
-fn kind(value:&Value)->u32{
+fn kind(value: &Value) -> u32 {
     match value {
-        Value::String(_)=>1,
-        Value::Null=>2,
-        Value::Object(_)=>3,
-        Value::Array(_)=>4,
-        _=>5,
+        Value::String(_) => 1,
+        Value::Null => 2,
+        Value::Object(_) => 3,
+        Value::Array(_) => 4,
+        _ => 5,
     }
 }
-fn fields<'a>(v:&'a Value,slot:&mut [u32;8],range:bool)->(u64, Option<&'a Value>){
-    let mut child=None;
-    let length=match v{
-        Value::Array(a)=>{
-            let start=if range{6}else{0};
-            for (i,value) in a.iter().take(if range{2}else{3}).enumerate(){
-                slot[start+i]=kind(value);
-                if !range && i==2{child=Some(value)}
-            }
-            a.len()
-        }
-        Value::Object(m)=>{
-            for (key,value) in m {
-                let i=ses_origin_field(key.as_bytes()).unwrap() as usize;
-                if range==(i>=6){
-                    slot[i]=kind(value);
-                    if i==2{child=Some(value)}
+
+fn width(value: &Value) -> u64 {
+    match value {
+        Value::Array(a) => a.len() as u64,
+        Value::Object(o) => o.len() as u64,
+        _ => 0,
+    }
+}
+
+fn host_tag(value: &Value) -> u32 {
+    let (key, body) = value.as_object().and_then(|o| o.iter().next())
+        .map_or(("", &Value::Null), |(k,v)| (k.as_str(),v));
+    let mut row = ses_origin_record(width(value), key.as_bytes(), kind(body)).unwrap();
+    if let Value::Object(fields) = body {
+        for (name, child) in fields {
+            if ses_origin_field(&mut row, name.as_bytes(), kind(child), width(child)).unwrap() {
+                match child {
+                    Value::Object(map) => for (k, v) in map {
+                        assert!(ses_origin_range(&mut row, k.as_bytes(), 0, kind(v)).unwrap());
+                    }
+                    Value::Array(items) => for (i, v) in items.iter().enumerate() {
+                        assert!(ses_origin_range(&mut row, &[], i as u64, kind(v)).unwrap());
+                    }
+                    _ => unreachable!(),
                 }
             }
-            m.len()
         }
-        _=>0
-    };
-    (length as u64,child)
-}
-fn host_tag(v:&Value)->u32{
-    let mut slot=[0;8];
-    let object=v.as_object();
-    let count=object.map_or(0,|m|m.len());
-    let (key,value)=object.and_then(|m|m.iter().next()).map_or(("",&Value::Null),|(k,v)|(k.as_str(),v));
-    let (_,child)=fields(value,&mut slot,false);
-    let range=child.map_or(0,|v|fields(v,&mut slot,true).0);
-    ses_origin_host(count as u64,key.as_bytes(),kind(value),&slot,range).unwrap()
+    }
+    ses_origin_host(&row).unwrap()
 }

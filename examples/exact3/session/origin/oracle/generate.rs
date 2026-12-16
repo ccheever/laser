@@ -3,6 +3,57 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 mod k {include!("origin.rs");}
 
+use k::{ses_origin_field,ses_origin_record,ses_origin_range,ses_origin_host};
+include!("host.rs");
+
+fn check_host(value: Value) -> bool {
+    use exact_session_host::Record;
+    let expected=match serde_json::from_value::<Record>(value.clone()) {
+        Ok(Record::SetToken{..})=>20,
+        Ok(Record::SetStyle{..})=>21,
+        _=>u32::MAX,
+    };
+    assert_eq!(host_tag(&value),expected,"host {value}");
+    expected!=u32::MAX
+}
+
+fn hosts(i: u32, seed: u64) -> usize {
+    use serde_json::json;
+    let text=match i%4 {
+        0=>String::new(),
+        1=>format!("{seed}\0π\n"),
+        2=>format!("{}",(seed>>13) as i32),
+        _=>"🦀".repeat((seed%7) as usize),
+    };
+    let atom=match (seed>>12)%6 {
+        0=>json!(null),1=>json!(i),2=>json!([]),3=>json!({}),_=>json!(text),
+    };
+    let range=match (seed>>24)%9 {
+        0=>json!([]),1=>json!([text]),2=>json!([text,atom,0]),
+        3=>json!([text,atom]),4=>json!({"bounds":atom,"step":text}),
+        5=>json!({"bounds":text,"step":atom}),6=>json!({"bounds":text,"extra":1}),
+        7=>json!(null),_=>atom.clone(),
+    };
+    let mut yes=check_host(json!({"set_token":{"name":text,"value":text,"range":range}})) as usize;
+    let key=match (seed>>32)%6 {0=>"get_token",1=>"set_style!",2=>"set_token",_=>"set_style"};
+    let mut entry=json!({"test_id":text,"property":text,"value":text,"name":text});
+    match (seed>>7)%12 {
+        0=>{entry.as_object_mut().unwrap().remove("value");},
+        1=>{entry.as_object_mut().unwrap().remove("test_id");},
+        2=>entry["property"]=atom,
+        3=>entry["test_id"]=atom,
+        4=>entry=json!([text,text,atom]),
+        5=>entry=json!(null),
+        6=>entry["bounds"]=atom,
+        7=>entry["name"]=atom,
+        _=>entry["value"]=atom,
+    }
+    let mut value=json!({(key):entry});
+    if i%17==0 {value["other"]=json!(false);}
+    yes+=check_host(value) as usize;
+    yes
+}
+
 fn main(){
     let mut seed=37u64;
     let mut buf=[0u8;1024];
@@ -10,7 +61,10 @@ fn main(){
     let mut paths=0;
     let mut errors=0;
     let mut ids=0;
-    for i in 0..1_000_000u32 {
+    let mut writers=0usize;
+    let mut seen=0usize;
+    let n=std::env::args().nth(1).unwrap().parse::<u32>().unwrap();
+    for i in 0..n {
         seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         let path=format!("/{}{}/./..//{}/.{}",[".","..","π","/","a","//"][i as usize%6],seed%7,seed,if i%2==0{"/"}else{"."});
         let expected=Path::new(&path).components().collect::<std::path::PathBuf>();
@@ -49,6 +103,27 @@ fn main(){
             }
             errors+=1;
         }
+        let checked=k::ses_origin_read(0,&text,b"first",&mut buf).unwrap();
+        if let Ok(s)=std::str::from_utf8(&text) {
+            match serde_json::from_str::<serde_json::Value>(s) {
+                Ok(doc)=>{
+                    let id=doc.pointer("/app/id").and_then(|v|v.as_str()).unwrap_or("");
+                    let tag=match id {""=>1,"first"=>0,_=>16};
+                    assert_eq!(checked.tag,tag,"{text:?}");
+                    if tag==16 {
+                        assert_eq!(&buf[..checked.count as usize],id.as_bytes(),"{text:?}");
+                    }
+                },
+                Err(e)=>{
+                    assert_eq!(checked.tag,26,"{text:?}");
+                    assert_eq!(&buf[..checked.count as usize],e.to_string().as_bytes(),"{text:?}");
+                }
+            }
+        } else {
+            assert_eq!(checked.tag,29,"{text:?}");
+        }
+        writers+=hosts(i,seed);
+        seen+=2;
     }
-    println!("{paths} {errors} {ids}");
+    println!("{paths} {errors} {ids} {seen} {writers}");
 }

@@ -61,7 +61,7 @@ def install(tree,work):
     s=once(s,'if prepared.has_app_sources() {','if ses_origin_start(prepared.has_app_sources(),false).unwrap()==1 {')
     s=once(s,'if !prepared.has_app_sources() {','if ses_origin_start(prepared.has_app_sources(),true).unwrap()==0 {')
     s=once(s,'panic!("the platform\'s secure source refused a key\'s 16 bytes: {why}");','panic!("{}",at(27,"",Path::new(""),&why.to_string()));')
-    s=section(s,'    let cannot_open = |reason: &str| {','    #[cfg(test)]\n    let told', '''    let cannot_open=|reason:&str|at(6,&name,&path,reason);
+    s=section(s,'    let cannot_open = |reason: &str| {','    #[cfg(test)]\n    let told', '''    let fail=|q:&mut SesRequest,why|failure(q,&name,&path,why,app,&app_id);
     let root=app.join(".exact");
     let canonical=if default_path{None}else{crate::canonical_destination(&path).ok()};
     let parent=ses_origin_root(default_path,canonical.is_some(),root.as_os_str().as_bytes(),
@@ -71,12 +71,13 @@ def install(tree,work):
     let mut q=ses_origin_launch(1,1,parent,carried).unwrap();
     let mut prepare=Some(prepare_session);
     while q.op!=4 {
-        match q.op {
-            1=>NativeDirectory::new(0,Default::default()).prepare_parent(&root.join(".gitignore")).map_err(|e|cannot_open(&e.to_string()))?,
-            2=>crate::ignore_session_root(&root).map_err(|e|cannot_open(&e.to_string()))?,
-            3=>prepare.take().unwrap()()?,
+        let result=match q.op {
+            1=>NativeDirectory::new(0,Default::default()).prepare_parent(&root.join(".gitignore")).map_err(|e|e.to_string()),
+            2=>crate::ignore_session_root(&root).map_err(|e|e.to_string()),
+            3=>prepare.take().unwrap()(),
             _=>unreachable!()
         };
+        if let Err(why)=result { return Err(fail(&mut q,Ok(why))) }
         complete(&mut q,0)
     }
 ''')
@@ -93,6 +94,8 @@ def install(tree,work):
     s=s[:i]+s[i:j].replace('let engine = launch_prepared','let mut engine = drive_launch').replace('        door,','        door,true,')+s[j:]
     s=once(s,'    started: Started<Opened, Posts<D>>,','    started: Started<Opened, Posts<D>>,\n    request: SesRequest,')
     s=once(s,'        LAUNCH,','        Duration::from_millis(ses_origin_wait(true).unwrap()),')
+    s=once(s,'    let refused = |why| rendered(app, &app_id, why);','')
+    s=once(s,'starting.map_err(refused)?','starting.map_err(|why|fail(&mut q,Err(why)))?')
     s=section(s,'    let started = loop {','    let started = started.with_door', '''    complete(&mut q,0);
     let started = loop {
         if q.op==5 {
@@ -101,7 +104,7 @@ def install(tree,work):
                 Ok(Msg::Collected)=>0,
                 Err(mpsc::RecvTimeoutError::Timeout)=>1,
                 Ok(_)=>2,
-                Err(mpsc::RecvTimeoutError::Disconnected)=>return Err(at(11,&name,&path,""))
+                Err(mpsc::RecvTimeoutError::Disconnected)=>return Err(fail(&mut q,Ok(String::new())))
             };
             complete(&mut q,event);
             continue
@@ -110,7 +113,7 @@ def install(tree,work):
         starting=match starting.pump(){
             Progress::Waiting(next)=>{complete(&mut q,0);next},
             Progress::Ready(done)=>{complete(&mut q,1);break done},
-            Progress::Refused(why)=>return Err(refused(why))
+            Progress::Refused(why)=>return Err(fail(&mut q,Err(why)))
         };
     };
     assert_eq!(q.op,7);
@@ -149,10 +152,11 @@ fn permits(fixed:bool,op:&Op)->bool{
     s=once(s,'Err("the collection writer did not drain and close".into())','Err(simple(25))')
     s=once(s,'ended.waited.as_millis() as u64','ses_origin_end(ended.waited.as_secs(),ended.waited.subsec_nanos()).unwrap()')
     s=s.replace('Err(NO_REMAKE.into())','Err(simple(24))')
-    s=once(s,'Some(NO_REMAKE)','''{
-            static REASON:std::sync::OnceLock<String>=std::sync::OnceLock::new();
-            Some(REASON.get_or_init(||simple(24)).as_str())
-        }''')
+    # Rust's fixed method borrows a static constant. Generate the constant
+    # from the K sentence at build time and keep it out of mutable storage.
+    restart=subprocess.check_output([str(work/'restart')],text=True)
+    s=section(s,'pub(crate) const NO_REMAKE:', '/// How long the start waits',
+        'pub(crate) const NO_REMAKE: &str = '+restart+';\n\n')
     assert s.count('        self.post_released();')==9
     for n in range(9):
         s=s.replace('        self.post_released();',f'        if ses_origin_release({n}).unwrap(){{self.post_released();}}',1)

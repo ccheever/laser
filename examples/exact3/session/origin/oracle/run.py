@@ -86,6 +86,8 @@ from negative import negative
 full=mode=='all'
 if full:
     dependency(work)
+    shutil.copy('oracle/restart.rs',work)
+    run('rustc','--edition=2021','-Awarnings','restart.rs','-L.','-lstatic=origin')
     stage['dependency_command']='$LASER build ost.lsrk --lean --release --emit-abi . --static-lib libost.a'
     reference(tree,work,log)
     stage['generated']=generate(work)
@@ -94,12 +96,12 @@ tests=replay()
 check(source+'\n'+tests)
 stage['omissions']=reject_skips(work,run)
 stage['seeds']=negative(source,tests,run,work)
-print('Portable',stage['passed'],'Wasm',stage['wasm'],'seeds',len(stage['seeds']),'omissions',len(stage['omissions']),flush=True)
+print('Portable',stage['passed'],'Wasm',stage['wasm'],'seeds',len(stage['seeds']),'omissions',stage['omissions']['skipped'],flush=True)
 if mode=='k': sys.exit()
 snapshot(log)
 if full:
     passed=linked(tree,work,log)
     from mutations import sweep
-    stage['kmutate']=sweep(work)
+    stage['kmutate']=sweep(work,log['compiler_pin'])
     snapshot(log)
     if not passed or not stage['kmutate']['ok']: sys.exit(1)
