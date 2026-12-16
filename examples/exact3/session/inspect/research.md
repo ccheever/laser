@@ -145,3 +145,25 @@ native test to run. The Wasm test build with the archive test stack
 then refused linker arguments on the borrowed arena graph. The group
 check uses the default stack with only inspect's test bodies. It does
 not assert that the full cross-group Wasm test suite passed.
+
+## Linked command suites
+
+All 60 tests in the four assigned files were invoked in the linked
+build including the ignored cases. Thirty-two default cases and 20
+hourly cases passed. The inline same-length source edit case also passed.
+Stock Rust and the linked build each passed 18 and failed one in the
+default host target, with the same refusal at the injected list on
+line 80. Four hourly interface launches and two build publications
+could not start Bun. The remaining failure precedes the optional Rust
+publication. The pinned fixture has a data/seam dependency where the
+test expects a runner path. The evaluator binary itself built offline.
+
+The dependent exact-session-host-engine passed 14 tests and its doc
+target. Its first doc run could not resolve the injected crate because
+rustdoc lacked the wrapper's dependency path. The first full session
+compile lacked the external clipboard fixture. The final overlay stages
+all external include_str! fixtures. Test source files in this group
+remain byte-identical. Three temporary root substitutions affect test
+support, the state fixtures and the lease fixtures. Results from these
+runs are evidence about the linked subset. The assigned files include
+verbs and failures that never reach an inspection call.

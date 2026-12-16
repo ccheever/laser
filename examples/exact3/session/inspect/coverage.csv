@@ -4,6 +4,6 @@ session/src/lookup.rs,517,src,partial,2,position.lsrk lookup.lsrk,K parses posit
 session/src/studio_cli.rs,107,src,partial,2,studio.lsrk,K validates operations and limits and renders checkpoints. Rust holds scenario serde and transport and reply conversion
 session/src/style.rs,170,src,partial,2,style.lsrk property.lsrk,K validates property names and token links and renders traces. Rust projects host traces and owns requests and JSON
 session/tests/build_why.rs,232,test,untouched,0,,Default case passed. Real browser runs require Bun. CLI build record dispatch outside inspect
-session/tests/build_why_standalone.rs,318,test,untouched,0,,Standalone build dispatch outside inspect
+session/tests/build_why_standalone.rs,318,test,untouched,0,,Default case passed. Optional test requires an absent runner manifest path. Standalone dispatch outside inspect
 session/tests/hosts_cli.rs,1084,test,untouched,0,,Linked default 18 passed and 1 failed. Ten hourly cases passed. Some verbs bypass inspect
 session/tests/interfaces_cli.rs,830,test,untouched,0,,Linked default 12 passed. Ten hourly cases passed and four require Bun to open web
