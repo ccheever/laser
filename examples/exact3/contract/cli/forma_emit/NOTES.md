@@ -1,5 +1,26 @@
 ## For the lead
 
+### Source discovery and reading
+
+The published CliImportWalk and CliImportSource suffice for directory
+order, selection, overflow and accumulation. Stage source_steps with
+shared/oracle/stage_sources.py before importing shared/import_sources.lsrk.
+sources.lsrk supplies the selector to the helper. Join sort.lsrk directly.
+The walk calls cli_import_begin, cli_import_entry and cli_import_supply.
+cli_fe_sources sorts the final packet including ties by contents.
+
+The host still needs path handles, metadata including file-link targets,
+an iterator retained across reads, next-entry and UTF-8 read completions,
+lossy relative path conversion and original OS errors. No arena pointer
+survives a call. The current ABI reconstructs prior rows for file events.
+For large inputs please expose an entry method with the existing source
+count and a supply method that appends to a fresh segment, or supply a
+persistent K-owned walk with an effect continuation. The current packet
+requires name and text bytes plus the index to fit u32. A segmented byte
+store is needed beyond that limit. The full command also needs checked
+DTCG and other importer results, the isolated worker, baseline recognition
+and JSON request and response handling.
+
 ### CSS admission and session::with_cx
 
 At aa4e82d684 the CSS path imports CliCssAdmission from
@@ -66,7 +87,7 @@ forma_is_name and cl_var_tokens_whole_var. CliFeWinner is public within the grou
 The CLI run functions currently implement argv selection only. Each
 receives a private packet and a four-element u32 loan, returning 0 for
 success, 1 for gen help and 2 for usage. Please arrange request slots for
-design discovery, params, compile, admission with overlay, and isolated
+design discovery, params, compile, isolated admission and isolated
 import plus completion handles for the design, Folding, and Import rows
 when those providers are available. There is no change to shared.lsrk.
 Do not wire the argument phase as the whole command.

@@ -15,3 +15,5 @@ from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnost
 from "session_callbacks.lsrk" import cli_compile_session_check_path_source
 from "with_context.lsrk" import CliSessionCall, cli_call_new, cli_call_open, cli_call_resume
 from "css_admission.lsrk" import CliCssAdmission, cli_css_admit, cli_css_file, cli_css_dispatch, cli_css_finish
+from "import_sources.lsrk" import CliImportSource, CliImportWalk, cli_import_begin, cli_import_entry, cli_import_supply
+from "source_steps.lsrk" import cli_fe_source_step

@@ -37,11 +37,7 @@ tests = {
         let items=read_source(&dir).unwrap();
         std::fs::remove_dir_all(dir).unwrap();
         assert_eq!(items,vec![("a.json".into(),"a".into())]);''',
-        'fe_source_step': '''let dir=crate::fe::fixture();
-        std::fs::write(dir.join("one.JSON"),"1").unwrap();
-        let items=read_source(&dir).unwrap();
-        std::fs::remove_dir_all(dir).unwrap();
-        assert_eq!(items.len(),1);''',
+        'fe_walk': (stage.root/'walk_route.rs').read_text(),
         'op_json': '''assert_eq!(op_json(&Op::RemoveToken{name:"ink".into()})["name"],"ink");''',
         'forma_marks_only': '''assert!(marks_only(&json!({"marks":[]})));''',
         'plan': '''assert!(plan(&json!({"kind":17}),None,&[]).is_err());''',
@@ -117,6 +113,10 @@ pub fn fixture()->std::path::PathBuf{
     wanted=set()
     for module, cases in tests.items():
         with (folder/(module+'.rs')).open('a') as f:
+            if module=='forma_import':
+                stock=(stage.source/'forma_import.rs').read_text()
+                read=stock[stock.index('fn read_source(path:'):stock.index('fn import_json')]
+                f.write('\n'+read.replace('fn read_source','fn reference_source'))
             for key, body in cases.items():
                 name='route_'+key
                 wanted.add(module+'::'+name)
