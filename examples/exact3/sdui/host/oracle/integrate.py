@@ -36,7 +36,7 @@ def integrate(run,root,work):
         seen=set().union(*calls.values())
         assert seen
         if package=='exact-sdui-host':
-            assert {'sh_host','sh_node','sh_receive','sh_apply','sh_connect','sh_commit','sh_edit','sh_mount','sh_index','sh_publish','sh_export','sh_prj_encode','sh_prj_decode','sh_ledger_step'}<=seen,seen
+            assert {'sh_host','sh_node','sh_receive','sh_apply','sh_connect','sh_commit','sh_edit','sh_checkpoint','sh_mount','sh_index','sh_publish','sh_export','sh_prj_encode','sh_prj_decode','sh_ledger_step'}<=seen,seen
         del os.environ['SH_TRACE']
         controls(run,log,package,calls,skipped,work)
         observed.update(seen)

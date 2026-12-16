@@ -59,6 +59,25 @@ fn check_slot_storage() {
         held = out;
         slots += 1;
 
+        // Wire images preserve every bit, including signed zero and NaN
+        // payloads. Include the IEEE boundary values independently of the
+        // random batch so the original seed stream stays unchanged.
+        let mut original = bridge::Slots::default();
+        for v in &values { original.push(0,v).unwrap(); }
+        let scalar = [-0.,0.,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::from_bits(1),f64::from_bits(start)][i%7];
+        original.push(0,&ScalarValue::Number(scalar)).unwrap();
+        let mut state = vec![start];
+        for r in original.rows.chunks_exact(3) { state.extend_from_slice(&r[1..]); }
+        state.extend([1,1,0]); // calculated value and an empty series
+        let mut words = vec![0;state.len()];
+        let mut data = vec![0;original.data.len()];
+        let mut rows = vec![u64::MAX;original.rows.len()];
+        let snap = k::sh_checkpoint((rows.len()/3) as u32,&state,&original.data,&mut words,&mut data,&mut rows).unwrap();
+        assert_eq!((snap.err,snap.words as usize,snap.bytes as usize),(0,state.len(),original.data.len()));
+        assert_eq!(words,state);
+        assert_eq!(data,original.data);
+        assert_eq!(rows,original.rows);
+
         let mut after = values.clone();
         if i % 3 == 1 { after.reverse(); }
         if i % 3 == 2 { after.pop(); }
@@ -89,5 +108,6 @@ fn check_slot_storage() {
         if let Some(v) = queued.as_ref() { assert_eq!(&bytes[..v.len()], v); }
         events += 1;
     }
+    println!("graph checkpoint images {changes}");
     println!("staged slot batches {slots}, cell comparisons {changes}, event operations {events} seed 0x50175eed");
 }

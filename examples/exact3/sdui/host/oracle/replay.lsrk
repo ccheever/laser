@@ -996,3 +996,34 @@ pub fn test_sh_reply() -> bool:
 		let r=sh_reply(action: true,probe: false,status: 0,size: as_u64(i),digest: 9,src: src.as_slice(),edit dst: dst.as_mut_slice())
 		if r!=(as_u64(n+14)<<32) or dst[12]!=as_u8(n) or dst[13]!=255: return false
 	return true
+
+pub fn test_sh_checkpoint() -> bool:
+	var state: FixedArray[u64,7]=fixed_new()
+	var words: FixedArray[u64,7]=fixed_new()
+	var data: FixedArray[u8,2]=fixed_new()
+	var rows: FixedArray[u64,6]=fixed_new()
+	state[0]=33
+	state[2]=0x8000000000000000
+	state[3]=2
+	state[4]=0x200000000
+	state[5]=1
+	state[6]=1
+	rows[0]=5
+	rows[3]=6
+	let a=sh_checkpoint(cells: 2,state: state.as_slice(),live: b"xy",edit words: words.as_mut_slice(),edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice())
+	if a.err!=0 or a.changed or a.bytes!=2 or a.words!=7 or data[1]!=121: return false
+	for i in 0..<7:
+		if words[i]!=state[i]: return false
+	if rows[0]!=0 or rows[1]!=0 or rows[2]!=state[2] or rows[3]!=0 or rows[4]!=2 or rows[5]!=state[4]: return false
+	let b=sh_checkpoint(cells: 2,state: state.as_slice().take(4),live: b"xy",edit words: words.as_mut_slice(),edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice())
+	if b.err!=3: return false
+	let c=sh_checkpoint(cells: 2,state: state.as_slice().take(5),live: b"xy",edit words: words.as_mut_slice(),edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice())
+	if c.err!=0: return false
+	let d=sh_checkpoint(cells: 0,state: state.as_slice().take(0),live: b"",edit words: words.as_mut_slice(),edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice())
+	if d.err!=3: return false
+	let e=sh_checkpoint(cells: 0,state: state.as_slice().take(1),live: b"",edit words: words.as_mut_slice(),edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice())
+	if e.err!=0: return false
+	let f=sh_checkpoint(cells: 2,state: state.as_slice(),live: b"xy",edit words: words.as_mut_slice().take_mut(6),edit data: data.as_mut_slice(),edit rows: rows.as_mut_slice())
+	if f.err!=5: return false
+	let g=sh_checkpoint(cells: 2,state: state.as_slice(),live: b"xy",edit words: words.as_mut_slice(),edit data: data.as_mut_slice().take_mut(1),edit rows: rows.as_mut_slice())
+	return g.err==5
