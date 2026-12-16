@@ -1,10 +1,5 @@
 ## For the lead
 
-The lead's oracle/providers.py currently reports that shared/records.lsrk
-differs from game/data/shared/records.lsrk. The latter appends sort,
-order and field records. Content uses the existing fragment layouts.
-Please synchronize the additional records at the provider boundary.
-
 Content consumes the argument and payload interfaces from shared/join.
 The independent module check links the published files as sibling
 inodes and imports each public type and operation from its owner.
@@ -12,7 +7,8 @@ The aggregate uses the same bodies through oracle/shared.py. Include
 the local production files in join order. History supplies the
 apply and restore-input declarations in the standalone adapter check.
 
-The closed Blob is a plain sequence of bytes. GcLiveSeal now retains
+GcLiveSeal imports GcBlobMaker, GcMakerInput and GcSealedSlot. Its one
+slot accepts the repeated-byte maker or an identity resolver and retains
 an immutable root across capture, open, restore, fork and release in
 a separate native owner. The portable replay uses a detached pool.
 The live Cargo adapter still needs the original type to satisfy

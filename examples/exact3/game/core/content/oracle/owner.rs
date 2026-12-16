@@ -13,7 +13,7 @@ fn inspect(s: &mut Session, index: u32) -> [u64; 6] {
 fn game(kind: u64, setup: u32) -> Session {
     let mut s = Session::new(1).unwrap();
     s.create(0).unwrap();
-    assert!(!s.seal(0, 0, &mut [0; 4]).unwrap());
+    assert!(!s.seal(0, 0, false, 0, &[], &mut [0; 4]).unwrap());
     assert!(s.begin(0, kind, setup).unwrap());
     assert!(!s.begin(0, kind, setup).unwrap());
     assert_eq!(inspect(&mut s, 0), [setup as u64, setup as u64, 0, 0, 0, 0]);
@@ -39,10 +39,24 @@ fn blob(v: &[u64]) {
     let count = v[1] as usize;
     let fill = v[3] as u8;
     let mut scratch = vec![0; count + 4];
-    assert!(!s.seal(0, fill, &mut scratch[..count + 3]).unwrap());
-    assert!(s.seal(0, fill, &mut scratch).unwrap());
-    assert!(!s.seal(0, fill, &mut scratch).unwrap());
+    assert!(!s
+        .seal(0, fill, false, 0, &[], &mut scratch[..count + 3])
+        .unwrap());
+    assert!(s.seal(0, fill, false, 0, &[], &mut scratch).unwrap());
+    assert!(!s.seal(0, fill, false, 0, &[], &mut scratch).unwrap());
+    let mut supplied = game(v[0], 0);
+    let mut tmp = vec![0; scratch.len()];
+    assert!(!supplied
+        .seal(0, 0, true, v[4] ^ 1, &scratch, &mut tmp)
+        .unwrap());
+    assert_eq!(inspect(&mut supplied, 0), [0; 6]);
+    assert!(supplied.seal(0, 0, true, v[4], &scratch, &mut tmp).unwrap());
+    assert_eq!(inspect(&mut supplied, 0), [0, 0, v[4], 1, v[5], 1]);
     scratch.fill(0);
+    tmp.fill(0);
+    assert!(supplied.read(0, 0, &mut tmp[..count]).unwrap());
+    assert_eq!(tmp[..count], vec![fill; count]);
+    assert!(supplied.release(0, 0).unwrap());
     assert!(s.admit(0, 0, v[2] as u32, 2).unwrap());
     assert!(!s.admit(0, 0, 43, 1).unwrap());
     let cp = s.capture(0, 0).unwrap();
@@ -76,7 +90,7 @@ fn blob(v: &[u64]) {
     // never select a different size or change the sealed digest.
     let mut loaded = game(v[0], final_state[0] as u32);
     assert!(loaded.admit(0, 0, final_state[1] as u32, 2).unwrap());
-    assert!(loaded.seal(0, fill, &mut scratch).unwrap());
+    assert!(loaded.seal(0, fill, false, 0, &[], &mut scratch).unwrap());
     assert_eq!(inspect(&mut loaded, 0), final_state);
 }
 fn main() {
@@ -105,11 +119,11 @@ fn main() {
     assert!(!s.release(0, 1).unwrap());
     assert!(!s.read(0, 1, &mut []).unwrap());
     assert_eq!(s.capture(0, 1).unwrap(), u32::MAX);
-    assert!(s.seal(0, 0, &mut [0; 4]).unwrap());
+    assert!(s.seal(0, 0, false, 0, &[], &mut [0; 4]).unwrap());
     assert!(s.read(0, 0, &mut []).unwrap());
     assert_eq!(inspect(&mut s, 0)[3..], [1, 0, 1]);
     assert!(s.release(0, 0).unwrap());
-    assert!(!s.seal(0, 1, &mut [0; 4]).unwrap());
+    assert!(!s.seal(0, 1, false, 0, &[], &mut [0; 4]).unwrap());
     assert!(cases >= 11);
     println!("{cases}");
 }
@@ -123,7 +137,7 @@ fn churn() {
         let n = round % 31;
         let mut s = game(x, n);
         let mut scratch = vec![0; n as usize + 4];
-        assert!(s.seal(0, 13, &mut scratch).unwrap());
+        assert!(s.seal(0, 13, false, 0, &[], &mut scratch).unwrap());
         let mut values = vec![Some(n)];
         let mut claims = 1;
         for tick in 1..=1000 {
