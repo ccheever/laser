@@ -26,7 +26,7 @@ def call(args,rung=0):
 
 import replay
 def tests():
-    return replay.names()+replay.checker()+Path('oracle/walk.lsrk').read_text()+Path('oracle/scrub.lsrk').read_text()
+    return replay.names()+replay.checker()+Path('oracle/walk.lsrk').read_text()+Path('oracle/scrub.lsrk').read_text()+Path('oracle/retention.lsrk').read_text()+replay.retention()
 
 def original():
     source=(rust/'contract/cli/src/forma_walk.rs').read_text()
@@ -45,7 +45,24 @@ def original():
     runs[-1].update(vectors=len(values.splitlines()),random=1000000)
     if mode=='capture': Path('oracle/names.tsv').write_text(values)
     assert Path('oracle/names.tsv').read_text()==values
+    fold=source[source.index('    let fold = |name: &str|'):source.index('    let names: std::collections::HashSet')]
+    classify=source[source.index('    let refs = |text: &str|'):source.index('    let mut key = String::new();',source.index('    let refs = |text: &str|'))]
+    (work/'value.rs').write_text('fn original(input:&[&str],s:&str)->String {\n'+fold+
+        'let names:std::collections::HashSet<_>=input.iter().map(|s|fold(s)).collect();\n'+classify+'value(s)\n}\n')
+    shutil.copy('oracle/adapter/retention.rs',work/'adapter.rs')
+    shutil.copy('oracle/retention.rs',work)
+    call(['rustc','--edition=2021','-O','retention.rs','-L','.','-l','static=watch'])
+    observed=call(['./retention'],2)
+    runs[-1].update(vectors=len(observed.splitlines()),random=1000000)
+    if mode=='capture': Path('oracle/retention.tsv').write_text(observed)
+    assert Path('oracle/retention.tsv').read_text()==observed
     check=(rust/'contract/cli/src/forma_check.rs').read_text()
+    (work/'fingerprint_body.rs').write_text(check[check.index('pub(super) fn fingerprint_read('):check.index('/// Run `job`')])
+    shutil.copy('oracle/adapter/fingerprint.rs',work/'fingerprint_adapter.rs')
+    shutil.copy('oracle/fingerprint.rs',work)
+    call(['rustc','--edition=2021','-O','fingerprint.rs','-L','.','-l','static=watch'])
+    snapshots=call(['./fingerprint'],2)
+    runs[-1].update(snapshots=int(snapshots.split()[0]),stamps=int(snapshots.splitlines()[1].split()[0]))
     body=check[check.index('use std::collections'):check.index('/// What the background build reads')]
     body+=check[check.index('impl Checker {'):check.index('#[cfg(test)]\nmod tests')]
     (work/'checker_body.rs').write_text(body)
@@ -64,6 +81,10 @@ for p in Path('vendor/base').glob('*.lsrk'):
     shutil.copy(p,work)
 shutil.copy(env.get("FW_SCHEMA","../shared.lsrk"),work/"shared.lsrk")
 source='\n'.join(Path(p).read_text() for p in Path('sources.txt').read_text().splitlines())
+source='\n'.join(sorted(source.splitlines(),key=lambda line:not line.startswith('from ')))+'\n'
+if mode!='replay':
+    import edit
+    source+=edit.k_source()
 (work/'watch.lsrk').write_text(source)
 if mode!='replay':
     pin=re.search(r'git=(\w+)',call([laser,'--version']))[1]

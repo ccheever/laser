@@ -57,3 +57,28 @@ The scrub consumer uses interned pairs and status 0 absent, 1 parsed,
 No syntax change is needed for these loops. The scratch adapter still
 materializes Rust requests, leases and diagnostics. A linear lookup per
 claim or removed token may lose to ordered map lookup.
+
+## Retention and fingerprints
+
+[observed] K folds ASCII and the -exact- prefix for lookup but returns
+the original ranges in order. The index costs 16 bytes per name plus
+eight bytes and the concatenated spelling bytes. The classifier parses
+number syntax without evaluating a float. The native harness compares
+formatted keys with the original Rust closures on one million seeded
+values. The full parser, structured debug quoting and non-value design
+fields are still Rust. A private index is valid only with its original
+name data. The adapter must discard it after a refused construction.
+
+[observed] Fingerprints use a stack and canonical directory set, a 50-byte
+stamp buffer, and a heap sort on line ordinals. Raw path component bytes
+are checked before display. The max nanosecond stamp exceeds u64 and
+uses seconds followed by a zero-padded fractional part. The Rust fixture
+tests directory cycles, duplicate roots and files named with newlines.
+The adapter still interns paths and accumulates lines. Its path search
+can be quadratic. The comparison does not establish a performance win.
+
+[observed] The integration build joins the published packet, operation
+and request modules from forma_edit, using its window helper and adapter.
+Those sources belong to their producer. No K parser or complete graph
+has been copied into this group. Tests that need those results consume
+the existing Rust producers as stand-ins.

@@ -16,7 +16,7 @@ def splice(s,left,right,code):
 def install():
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=lambda p,n: ['target','.git'] if Path(p)==rust else [])
-    shutil.copy(work/'abi/watch.rs',src/'fw.rs')
+    traced_bindings()
     checksum=hashlib.sha256((work/'libwatch.a').read_bytes()).hexdigest()
     (src/'main.rs').write_text((rust/'contract/cli/src/main.rs').read_text()+'\nmod fw; // '+checksum+'\n')
     assert not (rust/'contract/cli/build.rs').exists()
@@ -27,10 +27,15 @@ def install():
     match fw::cli_fw_build(true,after,built).unwrap() {
         1 => Outcome::Lost, 2 => Outcome::Built(true), 3 => Outcome::Built(false), _=>unreachable!()
     }''')
+    s=splice(s,'pub(super) fn fingerprint_read(','/// Run `job`', (adapter/'fingerprint.rs').read_text())
+    s=s.replace('use std::collections::HashMap;', '')
+    s=splice(s,'#[derive(Clone, PartialEq)]\nenum Verdict', "/// The worker's ends",'')
     (src/'forma_check.rs').write_text(s)
     s=splice(original('walk'),'fn row_names(','#[cfg(test)]\nmod row_names_tests',(adapter/'names.rs').read_text())
-    (src/'forma_walk.rs').write_text(walk_port(s))
+    (src/'forma_walk.rs').write_text(retention_port(walk_port(s)))
     (src/'forma_scrub.rs').write_text(scrub_port(original('scrub')))
+    import edit
+    edit.attach(src)
 
 filters=['forma_'+x+'::' for x in ['limits','resolve_batch','scrub_fold','retention_reuse','walk_cache','serve::check','serve::walk','serve::scrub']]
 focus=['-p','contract','--test','it','--bin','contract','--']+filters
@@ -50,10 +55,6 @@ def suite(name,args,where):
     print(name,info['exit'],info['passed'],len(failed),flush=True)
     if not cases or (r.returncode and not failed): raise RuntimeError(text[-2400:])
     return info
-if __name__=='__main__':
-    install()
-    suite('adapted-focus',focus,tree)
-
 def reset():
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=lambda p,n: ['target','.git'] if Path(p)==rust else [])
@@ -144,3 +145,49 @@ def scrub_port(s):
     s=s.replace('if let Some((_, after)) = &folded {','if actions&8!=0 { let (_,after)=folded.as_ref().unwrap();')
     s=s.replace('if !app.tokens.is_empty() {','if actions&16!=0 {')
     return s+'\n'+(adapter/'scrub.rs').read_text()
+
+def retention_port(s):
+    s=splice(s,'    let fold = |name: &str|', '    let mut key = String::new();', '''    let names=Names::new(parsed.iter().flatten().flat_map(|d| {
+        d.tokens.iter().chain(&d.icons).map(|t|t.name.value.as_str())
+            .chain(d.dials.iter().map(|x| x.name.value.as_str()))
+    }));
+    let value=|s:&str| names.key(s);''')
+    return s+'\n'+(adapter/'retention.rs').read_text()
+
+def traced_bindings():
+    # Only count a completed ABI crossing. Normal suite runs leave this off.
+    code=(work/'abi/watch.rs').read_text()
+    def inject(m):
+        return m[0]+'''
+    if let Some(path)=std::env::var_os("FW_SUCCESS_LOG") {
+        use std::io::Write;
+        let mut file=std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
+        file.write_all(b"'''+m[1]+'''\\n").unwrap();
+    }
+'''
+    code=re.sub(r'pub fn (cli_\w+)\([^\n]+\n[^}]*?LaserError::from_status\(st\)\?;',inject,code)
+    assert code.count('FW_SUCCESS_LOG')==code.count('pub fn cli_')
+    (src/'fw.rs').write_text(code)
+
+def trace():
+    log=(work/'adapted-focus.log').read_text()
+    path=re.search(r'Running tests/it/main.rs \(([^\n]+)\)',log)[1]
+    calls={}
+    for name in re.findall(r'^test (forma_\S+) \.\.\. ok$',log,re.M):
+        if name.startswith('forma_serve::'): continue
+        success=work/'success.log'
+        success.unlink(missing_ok=True)
+        e=dict(os.environ,FW_SUCCESS_LOG=str(success),RUST_MIN_STACK='16777216')
+        r=subprocess.run([path,'--exact',name],cwd=cli,env=e,capture_output=True,text=True)
+        if r.returncode or '1 passed' not in r.stdout: raise RuntimeError(r.stdout[-900:]+r.stderr[-400:])
+        hits=success.read_text().splitlines() if success.exists() else []
+        calls[name]=sorted(set(hits))
+        print(name,len(hits),flush=True)
+    assert calls
+    (work/'trace.json').write_text(json.dumps(calls,indent=1)+'\n')
+    return calls
+
+if __name__=='__main__':
+    for step in sys.argv[1:]:
+        if step=='trace':trace()
+        else:run_side(step)

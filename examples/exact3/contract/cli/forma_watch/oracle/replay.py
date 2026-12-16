@@ -20,3 +20,22 @@ def checker():
     lines.append(Path("oracle/checker.lsrk").read_text())
     lines.append("pub fn test_cli_fw_checker() -> bool:\n\treturn cli_fw_events("+lit(events)+")")
     return '\n'.join(lines)+'\n'
+
+def retention():
+    import json,re
+    cases=Path("oracle/retention.tsv").read_text().splitlines()
+    names=json.loads(re.search(r'NAMES:&\[&str\]=&(.*);',Path("oracle/retention.rs").read_text())[1])
+    data=''.join(names).encode()
+    lines=['pub fn test_cli_fw_retention_replay() -> bool:',
+           f'\tlet data={lit(data)}',f'\tvar ends: FixedArray[u32,{len(names)}]=fixed_new()',
+           f'\tvar slots: FixedArray[u32,{4*len(names)+2}]=fixed_new()','\tvar dst: FixedArray[u32,64]=fixed_new()']
+    for i in range(len(names)):
+        lines.append(f'\tends[{i}]={len("".join(names[:i+1]).encode())}')
+    lines.append(f'\tif cli_fw_index(data:,ends: ends.as_slice(),edit slots: slots.as_mut_slice())!={2*len(names)+1}: return false')
+    for line in cases:
+        raw,words,_=line.split('\t')
+        words=words.split(',')
+        lines.append(f'\tif cli_retention_key(data:,slots: slots.as_slice(),text: {lit(bytes.fromhex(raw))},edit dst: dst.as_mut_slice())!={len(words)}: return false')
+        for i,v in enumerate(words): lines.append(f'\tif dst[{i}]!={v}: return false')
+    lines.append('\treturn true')
+    return '\n'.join(lines)+'\n'

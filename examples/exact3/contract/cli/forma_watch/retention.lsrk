@@ -1,0 +1,173 @@
+from "text.lsrk" import base_scalar, base_whitespace
+
+fn cli_fw_lower(c: u8) -> u8:
+	if c>=65 and c<=90: return c+32
+	return c
+
+fn cli_fw_folded(a,b: Slice[u8]) -> bool:
+	facets fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if cli_fw_lower(a[i])!=cli_fw_lower(b[i]): return false
+	return true
+
+fn cli_fw_prefix(word: Slice[u8]) -> u32:
+	if word.len>=7 and cli_fw_folded(a: word.take(7),b: b"-exact-"): return 7
+	return 0
+
+fn cli_fw_hash(word: Slice[u8]) -> u32:
+	facets fuel
+	var h: u32=2166136261
+	for i in 0..<word.len:
+		h=(h^as_u32(cli_fw_lower(word[i])))*%16777619
+	return h
+
+// The design owner lends concatenated token, icon and dial names once.
+// Store only folded offsets. A hash match must still compare the bytes.
+@export_abi
+pub fn cli_fw_index(data: Slice[u8], ends: Slice[u32], edit slots: Slice[u32]) -> i64:
+	facets fuel
+	if slots.len%2!=0: return -2
+	let size=slots.len/2
+	if size<=ends.len: return -1
+	for i in 0..<size:
+		slots[i*2]=0xffffffff
+	var start: u32=0
+	for i in 0..<ends.len:
+		let stop=ends[i]
+		if stop<start or stop>data.len: return -2
+		let raw=data.tail(start).take(stop-start)
+		if base_validate(raw)!=as_u64(raw.len): return -2
+		let offset=start+cli_fw_prefix(raw)
+		let word=data.tail(offset).take(stop-offset)
+		var at=cli_fw_hash(word)%size
+		for probe in 0..<size:
+			if slots[2*at]==0xffffffff:
+				slots[2*at]=offset
+				slots[2*at+1]=stop
+				break
+			at+=1
+			if at==size: at=0
+		start=stop
+	if start!=data.len: return -2
+	return as_i64(size)
+
+fn cli_fw_lookup(data: Slice[u8], slots: Slice[u32], raw: Slice[u8]) -> u32:
+	facets fuel
+	let word=raw.tail(cli_fw_prefix(raw))
+	let size=slots.len/2
+	var at=cli_fw_hash(word)%size
+	for probe in 0..<size:
+		let start=slots[2*at]
+		if start==0xffffffff: return 0
+		let end=slots[2*at+1]
+		if start>end or end>data.len: return 2
+		if cli_fw_folded(a: data.tail(start).take(end-start),b: word): return 1
+		at+=1
+		if at==size: at=0
+	return 2
+
+fn cli_fw_digit(c: u8) -> bool:
+	return c>=48 and c<=57
+
+fn cli_fw_sign(c: u8) -> bool:
+	return c==45 or c==43
+
+// Only acceptance of Rust's f64 spelling matters, including overflow to
+// infinity. No floating operation or platform math enters the key.
+fn cli_fw_number(s: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	if s.len>0 and cli_fw_sign(s[0]): p=1
+	let body=s.tail(p)
+	if cli_fw_folded(a: body,b: b"inf") or cli_fw_folded(a: body,b: b"infinity") or cli_fw_folded(a: body,b: b"nan"): return true
+	var digits=false
+	while p<s.len and cli_fw_digit(s[p]):
+		digits=true
+		p+=1
+	if p<s.len and s[p]==46:
+		p+=1
+		while p<s.len and cli_fw_digit(s[p]):
+			digits=true
+			p+=1
+	if not digits: return false
+	if p==s.len: return true
+	if cli_fw_lower(s[p])!=101: return false
+	p+=1
+	if p<s.len and cli_fw_sign(s[p]): p+=1
+	let first=p
+	while p<s.len and cli_fw_digit(s[p]):
+		p+=1
+	return p>first and p==s.len
+
+fn cli_fw_starts(s,prefix: Slice[u8]) -> bool:
+	return s.len>=prefix.len and s.eq_at(0,prefix)
+
+fn cli_fw_class(s: Slice[u8]) -> u32:
+	facets fuel
+	if cli_fw_starts(s:,prefix: b"#") or cli_fw_starts(s:,prefix: b"rgb") or cli_fw_starts(s:,prefix: b"hsl"): return 1
+	if cli_fw_starts(s:,prefix: b"oklch") or cli_fw_starts(s:,prefix: b"oklab") or cli_fw_starts(s:,prefix: b"lab("): return 1
+	if cli_fw_starts(s:,prefix: b"lch(") or cli_fw_starts(s:,prefix: b"color") or cli_fw_starts(s:,prefix: b"light-dark"): return 1
+	var left: u32=0
+	var right=s.len
+	while left<right and cli_fw_sign(s[left]): left+=1
+	while right>left:
+		let c=cli_fw_lower(s[right-1])
+		if c!=37 and (c<97 or c>122): break
+		right-=1
+	if not cli_fw_number(s.tail(left).take(right-left)): return 4
+	if left==0 and right==s.len: return 2
+	return 3
+
+// 1 colour, 2 number, 3 length, 4 other, 5 verbatim. The first two
+// words delimit trimmed text. Each following pair is an original spelling.
+// Keep repeated references and ignore non-ASCII bytes as separators.
+@export_abi
+pub fn cli_retention_key(data: Slice[u8], slots: Slice[u32], text: Slice[u8], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if slots.len<2 or slots.len%2!=0: return -2
+	if dst.len<3: return -1
+	var pos: u32=0
+	var first=text.len
+	var last: u32=0
+	while pos<text.len:
+		let scalar=base_scalar(s: text,at: pos)
+		let ch=as_u32(scalar)
+		if ch==0xffffffff: return -2
+		let next=as_u32(scalar>>32)
+		if not base_whitespace(ch):
+			if first==text.len: first=pos
+			last=next
+		pos=next
+	if last==0: first=0
+	dst[0]=first
+	dst[1]=last
+	var n: u32=3
+	var verbatim=false
+	pos=0
+	while pos<text.len:
+		if not cli_fw_word(text[pos]):
+			pos+=1
+			continue
+		let start=pos
+		var dotted=false
+		while pos<text.len and cli_fw_word(text[pos]):
+			if text[pos]==46: dotted=true
+			pos+=1
+		let found=cli_fw_lookup(data:,slots:,raw: text.tail(start).take(pos-start))
+		if found==2: return -2
+		if found==1:
+			if dst.len-n<2: return -1
+			dst[n]=start
+			dst[n+1]=pos
+			n+=2
+			verbatim=true
+		if dotted and not verbatim:
+			var a=start
+			var b=pos
+			while a<b and text[a]==46: a+=1
+			while b>a and text[b-1]==46: b-=1
+			if not cli_fw_number(text.tail(a).take(b-a)): verbatim=true
+	dst[2]=5
+	if not verbatim: dst[2]=cli_fw_class(text.tail(first).take(last-first))
+	return as_i64(n)

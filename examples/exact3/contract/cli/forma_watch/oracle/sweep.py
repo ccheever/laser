@@ -4,8 +4,7 @@ from pathlib import Path
 def prepare(group,stage):
     """Isolate the tests and inputs the sweep actually runs."""
     files={'names':['names.lsrk'],'checker':['checker.lsrk'],'walk':['names.lsrk','walk.lsrk'],'scrub':['scrub.lsrk'],'retention':['names.lsrk','retention.lsrk'],'fingerprint':['names.lsrk','walk.lsrk','fingerprint.lsrk']}[group]
-    imports=Path('names.lsrk').read_text().splitlines()
-    text=''
+    # Include sibling imports in the isolated source only when used.
     for p in files:
         code=Path(p).read_text()
         if p=='names.lsrk':
@@ -53,6 +52,7 @@ def sweep(group):
         key=digest.hexdigest()
         if not (cache.exists() and out.exists() and json.loads(cache.read_text())==[key,hashlib.sha256(out.read_bytes()).hexdigest()]):
             args=['kmutate',group+'.lsrk','--root',str(stage),'--max','40','--jobs',os.getenv('FW_JOBS','2'),'--run',command,'--out',str(out.resolve())]
+            out.unlink(missing_ok=True)
             r=subprocess.run(args,cwd=stage)
             if r.returncode not in [0,1] or not out.exists(): raise RuntimeError(str(args))
             cache.write_text(json.dumps([key,hashlib.sha256(out.read_bytes()).hexdigest()])+'\n')
