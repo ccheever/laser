@@ -993,3 +993,51 @@ now includes shared/module_schema.lsrk. Both must travel with the vendor
 update. The frozen Plan and Contract types match their originals. In
 the current Contract cursor the only reachable difference is the export
 annotation and visibility of cs_reserved_message.
+
+### Verification on compiler 3214567e
+
+The second archive rejected all 225 named faults, then the evidence
+reader failed with “delimiter must be a unicode character, not a
+string of length 2”. I fixed the tab escape and checked it against
+the saved seven sample results. I stopped the next archive when the
+installed compiler changed during the run. The integration merge
+e2995e2ff8 brought the matching compiler into this checkout without
+changing the schema tree. The compiler and Lean executable hashes
+were stable throughout the final run.
+
+The update 7 runner now reports each test file. Each ordinary invocation
+here takes one test file and checks both process success and the exact
+number of passing tests. Faults need a positive failed-test count.
+A supplemental two-file run with --native-timeout-ms 3600000 returned
+version 2, two complete entries, 1 sibling test and 838 CLI join tests
+on all three arms. No tests were invalidated. The separate K-only run
+without Rust inputs and the full run both verified 6,294 approved
+and 3,111 residual sites per target, eight more approvals than
+335a4d45 on identical source.
+
+All 127 archived paths retained their hashes through check and bench.
+The 2,003 committed comparisons matched fresh Rust bytes. Pilot,
+optimized native, sanitizer native and Wasm passed those and 16
+boundaries. The sibling test also passed on Wasm. All 225 named
+faults failed tests. Changing the workspace shape in add_sources
+failed six comparisons. Treating JSON literals as ordinary typed
+defaults failed two. Seven fresh kmutate samples failed tests, with
+46 retained refusals under 91ed8193. The generated Unicode constant
+table has no candidate.
+
+The seeded native driver checked 15 million calls including a million
+each for opening, looking up and replacing leases. It compares framing,
+field offsets, malformed cases, payload preservation and atomic refusal
+on short output. Each run also checks 1,112,064 Unicode scalars.
+The linked replay exercised 75 ms_ entries and the native trace reached
+447 functions. The adapter matched 61 surface outputs. The unchanged
+schema and receipts suites passed 34 and 6 tests. Both Rust fallback
+controls and all 97 marker deletions were detected. See evidence.json.
+
+Seven warm pairs of 500,000 Pascal slug conversions gave medians of
+52,076,834 ns Rust and 29,083,333 ns K, each with median peak process
+RSS of 2,179,072 bytes. These are descriptive measurements on a shared
+arm64 Mac. They do not time schema leasing or predict CLI performance.
+Raw pairs are in oracle/baseline.json. Filesystem operations remain
+in Rust for the same three partial rows. No independent review or
+other-platform result is claimed.
