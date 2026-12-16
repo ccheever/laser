@@ -19,6 +19,7 @@ IDs. The caller must pass the same backing arenas on every access.
 | text/engine | 8,007 | Shaper, ShapeRequest, ShapeTicket, ShaperCapabilities, ShapeFailure | shared/engine_shaping.lsrk, shared/postings.lsrk, shared/shape_dispatch.lsrk, exchange.lsrk |
 | text/engine | 6,468 | Glyph, FontMetrics, ShapedRun | shared/run_pages.lsrk, shared/postings.lsrk, shared/resolved_text.lsrk, exchange.lsrk |
 | layout/corpus | 6,184 | BoxStyle, TextStyle, CalcTable, AuthoredPercentage | shared/corpus_style.lsrk, shared/calculations.lsrk, shared/calc_values.lsrk, shared/paragraph_loans.lsrk, exchange.lsrk |
+| text/engine | 5,540 | NodeKey, LineSelectionExtension, LineTextRange, LineGlyph, LineAtomic, LineRecord | shared/line_publication.lsrk, exchange.lsrk |
 | gpu/metal | 4,188 | Binding, PipelineDesc, ComputePipelineDesc, TextureDesc, PassDesc, IndexFormat | shared/metal_device.lsrk |
 | layout/grid | 3,731 | ChildList | shared/grid_children.lsrk, lists/SOURCES |
 | gpu/metal | 3,340 | BakedMetalVariant, MetalStageSlots, MetalTarget | shared/metal_manifest.lsrk |
@@ -143,6 +144,23 @@ for comparisons and resolution. A grid span names LaGridTrackSize
 values, including the pair of indices for minmax. Freeze referenced
 tables throughout a borrow. A declaration cannot replace a row
 while an older borrowed view remains in use.
+
+### Reversible line publication
+
+Vendor shared/line_publication.lsrk and exchange.lsrk. Start a
+LaLineTransfer with la_line_transfer. Each generation slot is zero
+for a vacancy or one plus the live generation as u64. la_line_stage
+validates the source node, the three spans and each atomic node
+before transferring the record to the pending directory. Keep the
+generation directory and all backing pages frozen through finish.
+
+On provider refusal call la_line_finish with accepted=false. It
+restores the original transfer and marks the pending row withdrawn.
+On acceptance the directory owns the record and its three page loans.
+la_line_published checks owner, slot and final publication before the
+consumer reads the complete row. Glyphs, text ranges and atomic bounds
+keep the source ranges and the line carries its selection extension.
+Never duplicate a transfer token.
 
 ## LayoutJob for contract/cli
 

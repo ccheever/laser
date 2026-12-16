@@ -1,0 +1,56 @@
+from "exchange.lsrk" import LaUnitPair, LaLayoutRect, LaSpan, LaRange, LaNodeKey, LaLayoutPoint, LaGlyph, LaLineSelectionExtension, LaLineTextRange, LaLineGlyph, LaLineAtomic, LaLineRecord
+// States 0 producer, 1 offered, 2 published, 3 withdrawn. Each row
+// owns one set of typed backing pages. The generation directory stores
+// zero for a vacancy and 1 + generation as u64 for each live node.
+pub record LaLineTransfer:
+	owner: u64
+	node: LaNodeKey
+	value: LaLineRecord
+	state: u32
+	slot: u32
+
+pub fn la_line_transfer(owner: u64, node: LaNodeKey, value: LaLineRecord) -> LaLineTransfer:
+	return LaLineTransfer(owner:, node:, value:, state: 0, slot: 0)
+
+pub fn la_line_node_live(generations: Slice[u64], node: LaNodeKey) -> bool:
+	return node.index<generations.len and generations[node.index]==as_u64(node.generation)+1
+
+fn la_line_fits(span: LaSpan, length: u32) -> bool:
+	return span.start<=length and span.count<=length-span.start
+
+// Lend all three page arenas without flattening line data. Validate
+// every embedded atomic node before moving the producer's hold.
+pub fn la_line_stage(edit rows: Arena[LaLineTransfer], edit item: LaLineTransfer, owner: u64, generations: Slice[u64], glyphs: Arena[LaLineGlyph], text: Arena[LaLineTextRange], atomics: Arena[LaLineAtomic]) -> bool:
+	facets fuel
+	if item.owner!=owner or item.state!=0 or not la_line_node_live(generations:, node: item.node): return false
+	let line=item.value
+	if not la_line_fits(span: line.glyphs, length: glyphs.len) or not la_line_fits(span: line.text_ranges, length: text.len): return false
+	let span=line.atomics
+	if not la_line_fits(span:, length: atomics.len): return false
+	for i in 0..<span.count:
+		if not la_line_node_live(generations:, node: atomics.at(span.start+i).node): return false
+	var next=item
+	next.slot=rows.len
+	next.state=1
+	let moved=rows.push(next)
+	if moved: item=next
+	return moved
+
+// Keep the directory and pages frozen until finish. A refusal restores
+// the producer's original value, even if the host detached the node.
+pub fn la_line_finish(edit rows: Arena[LaLineTransfer], edit item: LaLineTransfer, owner: u64, accepted: bool) -> bool:
+	if item.state!=1 or item.owner!=owner or item.slot>=rows.len: return false
+	var row=rows.at(item.slot)
+	if row.state!=1 or row.owner!=owner: return false
+	if row.node.index!=item.node.index or row.node.generation!=item.node.generation: return false
+	if accepted:
+		row.state=2
+		item=row
+	else:
+		row.state=3
+		item=la_line_transfer(owner:, node: row.node, value: row.value)
+	rows[row.slot]=row
+	return true
+
+pub fn la_line_published(rows: Arena[LaLineTransfer], owner: u64, id: u32) -> bool:
+	return id<rows.len and rows.at(id).owner==owner and rows.at(id).state==2
