@@ -28,6 +28,27 @@ session build without the requested static archive. These controls
 predate this run. They describe missing host artifacts, with no
 unsupported K construct. The group does not own those builds.
 
+## clock_selection.rs holds back 326 lines
+
+The missing capability is observing a built Apple product on the
+target platform. The four plan queries run through K. The host still
+needs the release link map and xcrun llvm-nm output, then execution
+in an Apple simulator to observe reply, continuation and clock
+behavior. The first two runner lists in ../clock-archive.json are
+empty for both stock and linked builds. At line 84 Rust requires
+exactly one qualified runner for each product. The
+[minimal K case](repro/clock_selection.lsrk) checks the recorded
+empty result and the count and spelling boundaries. Neither
+simulator test ran. One opens a TCP listener and simulator creation
+also writes outside the lane.
+
+From selection, source the lane environment and ../oracle/environment.sh,
+then run `python3 -B repro/host_inputs.py`. It joins the production
+row and key functions and the base search routine in scratch. It
+also checks both recorded lists on both sides before running the
+two K tests. Passing these tests reproduces the boundary. It does
+not establish successful linking or simulator behavior.
+
 ## Integration and host scope
 
 The stock ignored suspension case at suspension_selection_tests.rs:72
