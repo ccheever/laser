@@ -1,0 +1,59 @@
+@export_abi
+fn test_ks_rows_grid_tokens() -> bool:
+	facets fuel
+	var names: FixedArray[u8,18]=fixed_new()
+	for id in 35..<43:
+		let code=ks_rows_grid_input(id:,ready: false,text: b"",edit names: names.as_mut_slice())
+		if id==36 or id==41:
+			if code!=1: return false
+		else if id==37 or id==38:
+			if code!=2: return false
+		else if id==39 or id==40:
+			if code!=3: return false
+		else if code!=0: return false
+	if ks_rows_grid_input(id: 36,ready: true,text: b"row",edit names: names.as_mut_slice())!=256: return false
+	if ks_rows_grid_input(id: 36,ready: true,text: b"row",edit names: names.as_mut_slice().take_mut(11))!=4: return false
+	if ks_rows_grid_input(id: 41,ready: true,text: b"!",edit names: names.as_mut_slice())!=5: return false
+	return ks_rows_grid_input(id: 41,ready: true,text: b"start",edit names: names.as_mut_slice())>=256
+
+@export_abi
+fn test_ks_rows_grid_transfer() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	let mask: u64=0x3f000000000
+	for id in 36..<43:
+		let ask=ks_rows_grid_write(mask:,start: id,value: 1,ready: false,text: b"auto",edit dst: dst.as_mut_slice())
+		if ask.id!=id or ask.consumed!=0: return false
+		let field=ks_rows_grid_write(mask:,start: id,value: 1,ready: true,text: b"auto",edit dst: dst.as_mut_slice())
+		if field.id!=id or field.status!=0: return false
+		let check=ks_rows_grid_read(mask:,start: id,input: dst.as_slice().take(field.consumed))
+		if check.id!=id or check.consumed!=field.consumed: return false
+		if id==42:
+			if field.consumed!=0: return false
+		else if id==36 or id==41:
+			if field.consumed!=1 or check.value!=1 or check.status!=0: return false
+		else:
+			if field.consumed!=8 or check.value!=4: return false
+			if id<=38 and check.status!=5: return false
+			if id>38 and check.status!=6: return false
+	let short=ks_rows_grid_read(mask:,start: 37,input: b"\x05\x00\x00\x00a")
+	if short.status!=1 or short.consumed!=4 or short.value!=5: return false
+	return ks_rows_grid_write(mask:,start: 38,value: 0,ready: true,text: b"auto",edit dst: dst.as_mut_slice().take_mut(7)).status==1
+
+@export_abi
+fn test_ks_rows_grid_length_only() -> bool:
+	var dst: FixedArray[u8,5]=fixed_new()
+	let long=KsGridField(id: 38,status: 2,consumed: 0,value: 0x1020304)
+	for n in 0..<4:
+		let short=ks_rows_grid_finish(field: long,edit dst: dst.as_mut_slice().take_mut(n))
+		if short.id!=38 or short.status!=1 or short.consumed!=0 or short.value!=4: return false
+		if dst[0]!=0: return false
+	let ok=ks_rows_grid_finish(field: long,edit dst: dst.as_mut_slice().take_mut(4))
+	if ok.id!=38 or ok.status!=7 or ok.consumed!=4 or ok.value!=long.value: return false
+	if not dst.as_slice().eq_at(0,b"\x04\x03\x02\x01\x00"): return false
+	for s in 0..<5:
+		if s==2: continue
+		let field=KsGridField(id: 36,status: s,consumed: 1,value: 4)
+		let same=ks_rows_grid_finish(field:,edit dst: dst.as_mut_slice())
+		if same.status!=s or same.id!=36 or same.consumed!=1 or same.value!=4: return false
+	return true

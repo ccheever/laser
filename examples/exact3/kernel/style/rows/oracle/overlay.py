@@ -69,7 +69,17 @@ def apply(dest):
     import runpy
     s=runpy.run_path(str(here/"color.py"))["apply"](s,body)
     s=runpy.run_path(str(here/"values.py"))["apply"](s,body)
-    p.write_text(s)
+    a=s.index("pub fn set_grid_dynamic(")
+    b=s.index("impl StyleProps {",a)
+    p.write_text(s[:a]+(here/"grid.inc").read_text()+"\n"+s[b:])
+    with (src/"wire/k_codec.rs").open("a") as out:
+        out.write("""
+impl Reader<'_>{
+    pub(crate) fn rows_input(&self)->&[u8]{
+        &self.bytes[self.pos..][..self.remaining().min(MAX_STRING_BYTES as usize+4)]
+    }
+}
+""")
     # The build still writes the exact production schema for byte comparison.
     # Only the separately compiled copy requests K's ordered traversal.
     p=src.parent/'k_build/mask_overlay.rs'

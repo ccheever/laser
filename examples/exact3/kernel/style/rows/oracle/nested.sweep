@@ -1,0 +1,42 @@
+2614a0ad9ecabbc001b5620b3f16eda6dd4641908eec5e9c45656c3f0115fc25
+file	line	class	was	became	result	seconds	source
+nested.lsrk	8	1	step<512 or step>767	true	refused	6	if step<512 or step>767: return 0
+nested.lsrk	8	1	or	and	refused	5	if step<512 or step>767: return 0
+nested.lsrk	8	1	>	>=	refused	6	if step<512 or step>767: return 0
+nested.lsrk	8	1	step<512 or step>767	false	refused	6	if step<512 or step>767: return 0
+nested.lsrk	8	1	<	<=	refused	5	if step<512 or step>767: return 0
+nested.lsrk	8	3	767	768	SURVIVED	6	if step<512 or step>767: return 0
+nested.lsrk	8	3	512	511	refused	5	if step<512 or step>767: return 0
+nested.lsrk	8	3	0	1	refused	6	if step<512 or step>767: return 0
+nested.lsrk	9	2	-	+	refused	6	let id=step-512
+nested.lsrk	9	3	512	513	refused	4	let id=step-512
+nested.lsrk	11	1	row.tag!=37 or row.payload!=id	false	refused	5	if row.tag!=37 or row.payload!=id: return 0
+nested.lsrk	11	1	!=	==	refused	4	if row.tag!=37 or row.payload!=id: return 0
+nested.lsrk	11	1	row.tag!=37 or row.payload!=id	true	refused	3	if row.tag!=37 or row.payload!=id: return 0
+nested.lsrk	11	1	or	and	refused	5	if row.tag!=37 or row.payload!=id: return 0
+nested.lsrk	11	1	!=	==	refused	6	if row.tag!=37 or row.payload!=id: return 0
+nested.lsrk	11	3	37	36	refused	3	if row.tag!=37 or row.payload!=id: return 0
+nested.lsrk	11	3	0	1	refused	4	if row.tag!=37 or row.payload!=id: return 0
+nested.lsrk	12	2	+	-	refused	4	return id+1
+nested.lsrk	19	1	animation	true	refused	5	if animation: return ks_wire_animation_check(row:,frames:,values:,curves:)
+nested.lsrk	19	1	animation	false	refused	4	if animation: return ks_wire_animation_check(row:,frames:,values:,curves:)
+nested.lsrk	27	1	row.tag==14	false	refused	7	if row.tag==14:
+nested.lsrk	27	1	==	!=	refused	4	if row.tag==14:
+nested.lsrk	27	1	row.tag==14	true	refused	3	if row.tag==14:
+nested.lsrk	28	1	data.len!=6	true	refused	6	if data.len!=6: return false
+nested.lsrk	28	1	data.len!=6	false	refused	5	if data.len!=6: return false
+nested.lsrk	28	1	false	true	refused	7	if data.len!=6: return false
+nested.lsrk	28	1	!=	==	refused	4	if data.len!=6: return false
+nested.lsrk	29	1	<	<=	refused	0	for i in 0..<2:
+nested.lsrk	30	3	3	4	refused	5	let at=i*3
+nested.lsrk	31	1	not ks_rows_scalar(action: 6,tag: data[at],a: data[at+1],b: data[at+2])	false	refused	7	if not ks_rows_scalar(action: 6,tag: data[at],a: data[at+1],b: data[at+2]): return false
+nested.lsrk	31	1	not ks_rows_scalar(action: 6,tag: data[at],a: data[at+1],b: data[at+2])	true	refused	7	if not ks_rows_scalar(action: 6,tag: data[at],a: data[at+1],b: data[at+2]): return false
+nested.lsrk	31	1	not	(removed)	refused	6	if not ks_rows_scalar(action: 6,tag: data[at],a: data[at+1],b: data[at+2]): return false
+nested.lsrk	31	1	false	true	refused	3	if not ks_rows_scalar(action: 6,tag: data[at],a: data[at+1],b: data[at+2]): return false
+nested.lsrk	31	2	+	-	refused	4	if not ks_rows_scalar(action: 6,tag: data[at],a: data[at+1],b: data[at+2]): return false
+nested.lsrk	31	2	+	-	refused	5	if not ks_rows_scalar(action: 6,tag: data[at],a: data[at+1],b: data[at+2]): return false
+nested.lsrk	31	3	2	3	refused	3	if not ks_rows_scalar(action: 6,tag: data[at],a: data[at+1],b: data[at+2]): return false
+nested.lsrk	31	3	2	1	refused	4	if not ks_rows_scalar(action: 6,tag: data[at],a: data[at+1],b: data[at+2]): return false
+nested.lsrk	31	3	1	2	refused	6	if not ks_rows_scalar(action: 6,tag: data[at],a: data[at+1],b: data[at+2]): return false
+nested.lsrk	32	1	true	false	refused	7	return true
+nested.lsrk	33	3	1	0	refused	0	var lanes: FixedArray[f32,1]=fixed_new()

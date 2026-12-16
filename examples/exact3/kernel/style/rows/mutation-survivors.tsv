@@ -27,3 +27,4 @@ render.lsrk	9	medium==0 becomes false	The alternate branch samples a text style 
 render.lsrk	13	entry.unit==5 becomes false	ks_len_basis uses the identical sc_text_style_size call for tags 2 and 5.
 render.lsrk	19	0 becomes 1	The changed field is unused for numeric line heights. The writer reads status and the line tag and payload. Mutating status or the payload is refused.
 render.lsrk	35	n== -1 becomes false	The next branch maps -1 to as_u64(-2-(-1)) which is the same all-ones sentinel.
+nested.lsrk	8	767 becomes 768	Step 768 asks for ID 256. The shared property table is at most 256 entries and returns the missing tag for that ID.

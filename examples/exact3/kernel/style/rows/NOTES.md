@@ -119,3 +119,14 @@ reads only two floats. The Rust payload contains two Dimensions. The
 local K check uses both scalar words on each axis including both Calc
 offsets. Please add that representation to the shared check. Pending
 projection tag 37 is private to the masked scan.
+
+### Grid cursors
+
+The rows overlay now drives ks_grid_check_decode, ks_grid_check_encode
+and ks_grid_parsers in the combined library. The reader lends its next
+bounded window without advancing and consumes the exact prefix returned
+by K, even on a string refusal. Status 7 lets the writer append an
+oversize canonical text after K supplies its four-byte prefix.
+GridTracks::parse_wire and GridPlacement::parse still borrow the
+external grid owner. An immutable token stream and held row blocks
+are still needed to eliminate its Rust constructors.

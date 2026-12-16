@@ -1,0 +1,45 @@
+from "api.lsrk" import KsGridField, ks_grid_next, ks_grid_check_decode, ks_grid_check_encode, ks_grid_parsers
+
+// Dynamic grid declarations. 1 requests an enum token, 2 and 3
+// request the typed track and placement owners. Text is submitted
+// only after the input kind has been checked.
+@export_abi
+fn ks_rows_grid_input(id: u32,ready: bool,text: Slice[u8],edit names: Slice[u8]) -> u32:
+	facets fuel
+	if id==36 or id==41:
+		if not ready: return 1
+		var pair: FixedArray[u32,8]=fixed_new()
+		var events: FixedArray[u64,1]=fixed_new()
+		var empty: FixedArray[u64,1]=fixed_new()
+		let n=ks_grid_parsers(id:,text:,tokens: empty.as_slice().take(0),edit names:,edit pair: pair.as_mut_slice(),edit events: events.as_mut_slice())
+		if n==0xffffffff: return 4
+		if n==0: return 5
+		return 255+n
+	if id==37 or id==38: return 2
+	if id==39 or id==40: return 3
+	return 0
+
+// Decode one complete field, keeping the consumed prefix on failure.
+// The caller advances only by the published count. A subsequent call
+// starts after the last published ID.
+@export_abi
+fn ks_rows_grid_read(mask: u64,start: u32,input: Slice[u8]) -> KsGridField:
+	facets fuel
+	return ks_grid_check_decode(mask:,start:,input:)
+
+// A query with ready=false requests the next payload in schema order.
+// Unlike a reader the Rust writer also accepts oversize canonical text.
+// In that case publish a four-byte length and lend the original bytes.
+@export_abi
+fn ks_rows_grid_write(mask: u64,start,value: u32,ready: bool,text: Slice[u8],edit dst: Slice[u8]) -> KsGridField:
+	facets fuel
+	let id=ks_grid_next(mask:,start:)
+	if not ready or id==42: return KsGridField(id:,status: 0,consumed: 0,value: 0)
+	let field=ks_grid_check_encode(mask:,start:,value:,text:,edit dst:)
+	return ks_rows_grid_finish(field:,edit dst:)
+
+fn ks_rows_grid_finish(field: KsGridField,edit dst: Slice[u8]) -> KsGridField:
+	if field.status!=2: return field
+	if dst.len<4: return KsGridField(id: field.id,status: 1,consumed: 0,value: 4)
+	ks_wire_write(edit dst:,at: 0,n: 4,word: as_u64(field.value))
+	return KsGridField(id: field.id,status: 7,consumed: 4,value: field.value)

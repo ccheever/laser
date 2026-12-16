@@ -1,0 +1,5 @@
+grid_ask	if not ready: return 1	if ready: return 1
+grid_enum	return 255+n	return 256+n
+grid_write	if not ready or id==42	if ready or id==42
+grid_read	ks_grid_check_decode(mask:,start:,input:)	ks_grid_check_decode(mask:,start: 42,input:)
+grid_oversize	if field.status!=2: return field	if field.status!=7: return field
