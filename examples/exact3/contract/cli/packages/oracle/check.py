@@ -117,6 +117,8 @@ def bench():
     (repo/'baseline.json').write_text(json.dumps(rows,indent=2)+'\n')
 
 def main():
+    if hasattr(os,'sched_getaffinity'):
+        evidence['cpu_affinity']=sorted(os.sched_getaffinity(0))
     evidence['rustc']=run(1,'rustc',['rustc','--version']).strip()
     version=run(1,'laser',[laser,'--version']).strip()
     assert evidence['compiler_pin'] in version
