@@ -49,3 +49,10 @@ read	unsaid	t: key): return not forma_ex_kept	t: key): return forma_ex_kept
 read	style	if style!=0:	if style==0:
 read	spread	if text and q==3:	if text and q==2:
 read	current	if not current or not present	if current or not present
+reimport	explicit	ha!=0 and hb!=0	ha==0 and hb!=0
+reimport	unchanged	if not moved:	if moved:
+reimport	incomplete	if missing==cells.len:	if missing!=cells.len:
+reimport	pair_dark	if dark: rows	if not dark: rows
+blocks	line_start	if s[i]!=10: continue	if s[i]!=13: continue
+blocks	line_end	if last<starts.len:	if last==0:
+blocks	reason	if id.len!=0:	if id.len==0:

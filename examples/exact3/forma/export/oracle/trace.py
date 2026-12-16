@@ -29,3 +29,42 @@ def tokens(c,path):
     c.write(path,s+"""
 thread_local! {pub(crate) static OUT:std::cell::RefCell<Vec<(Value,Value)>>=Default::default();}
 """)
+
+def decisions(c,dst):
+    path=dst/"export/reimport.rs"
+    s=path.read_text()
+    # Preserve the unmodified decision blocks. Supply synthetic directory
+    # entries for private states that a checked design cannot construct.
+    def between(begin,end):
+        i=s.index(begin)
+        return s[i:s.index(end,i)]
+    sample="""
+pub(crate) fn sample_explicit(theirs:Value,ours:Value)->Result<(),String>{
+    let refuse=|s:String|s;
+"""+between("            let axes = |d:","            b.to_string()")+"""
+    Ok(())
+}
+pub(crate) fn sample_tuples(contexts:Vec<(String,Modes,bool)>)->Vec<(Modes,[String;2])>{
+"""+between("    let mut tuples:","    let base_of =")+"""
+    tuples
+}
+pub(crate) fn sample_plan(found:bool,present:bool,cells:&[u8])->Planned{
+    let name=&"t".to_owned();
+    let contexts:Vec<_>=(0..cells.len()).map(|i|((i+1).to_string(),false)).collect();
+    let in_base=|_:&String|found;
+    let their=true;
+    let our=false;
+    let one=Value::from(1);
+    let two=Value::from(2);
+    let value=|incoming:&bool,c:&str,_:&String|match (*incoming,cells[c.parse::<usize>().unwrap()-1]){
+        (true,0)=>None,(true,2)=>Some(&two),_=>Some(&one)
+    };
+"""+between('        let refuse = |block: &str','        let overrides =')+"""
+    let declared=present.then_some(0usize);
+"""+between('        let Some(index) = declared','        let (now, decl)')+"""
+    Planned::Kind(index,vec![])
+}
+"""
+    c.write(path,s+sample)
+    path=dst/"export.rs"
+    c.write(path,path.read_text()+'\npub(crate) use reimport::{sample_explicit,sample_tuples,sample_plan};\n')

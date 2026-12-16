@@ -22,6 +22,7 @@ def instrument(c, dst, example):
     # Keep the private oracle bodies intact in a separate example crate.
     root = dst.parents[1]
     tracer.tokens(c,dst/"export.rs")
+    tracer.decisions(c,dst)
     inputs = set()
     for stem in ("export", "export_dials", "scale"):
         text = (root / f"tests/it/{stem}.rs").read_text()
@@ -30,7 +31,7 @@ def instrument(c, dst, example):
     path = dst/"export.rs"
     c.write(path,path.read_text()+'\npub(crate) use refs::{named as sample_named, context_map as sample_map, tokens_by_context as sample_tokens};\n')
     codec=projection().split("pub(crate) fn contexts(")[0].replace("mod projection", "pub(crate) mod projection").replace("pub(super)", "pub(crate)")
-    c.write(path,path.read_text().replace("fn colour_json(", "pub(crate) fn colour_json(").replace("fn reads_as(", "pub(crate) fn reads_as(").replace("fn insert(", "pub(crate) fn insert(").replace("fn sides_of(","pub(crate) fn sides_of(")+codec)
+    c.write(path,path.read_text().replace("fn rendered(","pub(crate) fn rendered(").replace("fn colour_json(", "pub(crate) fn colour_json(").replace("fn reads_as(", "pub(crate) fn reads_as(").replace("fn insert(", "pub(crate) fn insert(").replace("fn sides_of(","pub(crate) fn sides_of(")+codec)
     c.write(path,path.read_text()+'\npub(crate) use reimport::baseline_for as sample_baseline;\n')
     c.write(path,path.read_text()+(local/"adapter/document.rs").read_text())
     path=dst/"export/reimport.rs"
@@ -41,6 +42,11 @@ def instrument(c, dst, example):
     c.write(path,path.read_text().replace("fn modes_of(","pub(crate) fn modes_of(")+(local/"group_probe.rs").read_text())
     design=(root/"tests/it/export_dials.rs").read_text().split("const DESIGN: &str = ",1)[1].split('";',1)[0]+'"'
     c.write(dst/"dial_design.rs",design)
+    tests=(root/"tests/it/export.rs").read_text()
+    c.write(dst/"all_kinds.rs",tests.split("const KINDS: &str = ",1)[1].split(";\n",1)[0])
+    common=(root/"tests/it/common.rs").read_text().replace("use exact_forma::","use crate::")
+    c.write(dst/"common.rs",common)
+    example=example.replace("mod samples {","mod common;\nmod samples {")
     path=dst/"export_kinds.rs"
     c.write(path,re.sub(r"(?m)^fn (keyword_curve|bezier|members)\(", r"pub(crate) fn \1(",path.read_text()))
     c.write(path,path.read_text()+(local/"adapter/read.rs").read_text().split("// entry")[0])
@@ -106,10 +112,15 @@ def bypass(c,src,group):
     s=p.read_text().replace('header(incoming).and_then','header(incoming).as_ref().and_then').replace('let axes = header(&base)','let axes = header(&base).as_ref()')
     s=s[:s.index("fn baseline_for(")]+(a/"baseline.rs").read_text()+s[s.index("/// Re-import a Forma export"):]
     c.write(p,s)
+    s=s[:s.index("            let axes = |d:")]+(a/"explicit.rs").read_text()+s[s.index("            b.to_string()"):]
+    s=s[:s.index("    let mut tuples:")]+(a/"tuples.rs").read_text()+s[s.index("    let base_of ="):]
+    s=s[:s.index("        if !in_base(name)")]+s[s.index("        let overrides ="):]
+    s=s[:s.index("        let Some(index) = declared")]+(a/"plan.rs").read_text()+s[s.index("        let (now, decl)"):]
+    c.write(p,s)
     p=src/"export_batch.rs"
     s=p.read_text()
     body=s[:s.index("fn judged_on(")]+(a/"batch.rs").read_text()
     body+=s[s.index("pub(crate) enum Planned"):s.index("/// The proposal judged whole")]
-    body+=(a/"rounds.rs").read_text()+s[s.index("fn block<"):s.index("/// The digest of the design")]
+    body+=(a/"rounds.rs").read_text()
     c.write(p,body+(a/"own.rs").read_text()+s[s.index("#[cfg(test)]"):])
-    return ["export_batch.rs (judgement, selection, settlement actions and own_digest)", "export/refs.rs","export.rs (metadata, contexts, branch, sides, token extensions and diagnoses, resolver document, token trees, pretty JSON and colour objects)", "export_dials.rs (names, sides, label, CSS comparison, candidates, groups, movement and pins)", "export_kinds.rs (kind reads, curves, members and JSON comparison)", "export/reimport.rs (baseline_for)"]
+    return ["export_batch.rs (judgement, selection, settlement actions and own_digest)", "export/refs.rs","export.rs (metadata, contexts, branch, sides, token extensions and diagnoses, resolver document, token trees, pretty JSON and colour objects)", "export_dials.rs (names, sides, label, CSS comparison, candidates, groups, movement and pins)", "export_kinds.rs (kind reads, curves, members and JSON comparison)", "export/reimport.rs (baseline selection, explicit compatibility, tuple assembly and proposal classification)"]

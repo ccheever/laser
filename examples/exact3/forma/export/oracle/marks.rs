@@ -26,6 +26,10 @@ fn marks_cases(){
         }
         record(16,&s,&[],&out)
     }
+    for value in ["lift","???","Accent","accentx"]{
+        let raw=projection::offers(&f,&[(value.into(),true,Some("red".into()))]);
+        record(17,&raw,&[],&[0;8])
+    }
     let decl=f.design.tokens.iter().find(|t|t.name.value=="accent.fill").unwrap();
     for (a,b) in [(Some("red"),Some("#ff0000")),(Some("blue"),Some("red")),(None,Some("blue")),(None,None),(Some("bad"),Some("bad")),(Some("light-dark(red,blue)"),Some("red"))]{
         let input=[a,b].map(|v|("accent".into(),v.is_some(),v.map(str::to_owned)));

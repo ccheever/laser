@@ -33,7 +33,7 @@ fn documents(){
     use serde_json::{Value,json,Map};
     let tape=|v:&Value|{let mut s=vec![0;4];json_wire(v,&mut s);s};
     let pretty=|v:&Value|record(20,&tape(v),&[],format!("{}\n",serde_json::to_string_pretty(v).unwrap()).as_bytes());
-    for names in [vec![],vec!["root"],vec!["a.b","a-c","a","x","a.b.c","a.b.c.d","a.b-c","a.b","a.b.cc"],
+    for names in [vec!["a.b.c"],vec!["ab","a","a.b"],vec![],vec!["root"],vec!["a.b","a-c","a","x","a.b.c","a.b.c.d","a.b-c","a.b","a.b.cc"],
         vec!["c.b","c.a","b","b.b","z","y.z","a.z","a.x.y","a.x","a","c.b.c"],vec!["d","d.a","d.a.b","d.a.c","d.b","c","z"]]{
         let mut tree=Map::new();
         let mut rows=vec![];
@@ -89,7 +89,15 @@ fn emitted(){
         let f=crate::check(src,&vocab).unwrap();
         e::dtcg(&f,&vocab).unwrap();
     }
+    let vocab=crate::common::vocab();
+    for src in [include!("all_kinds.rs"),include_str!("../../tests/reference/apps/theme-fixture/app.forma")]{
+        let f=crate::check(src,&vocab).unwrap();
+        e::dtcg(&f,&vocab).unwrap();
+    }
+    let mut seen=std::collections::BTreeSet::new();
     for (input,expected) in e::OUT.with(|t|t.take()){
+        let key=serde_json::json!([input[2],input[4],input[6],input[7],input[8],input[9]]);
+        if !seen.insert(key.to_string()){continue}
         let mut raw=vec![0;4];json_wire(&input,&mut raw);
         let mut out=vec![];word(&mut out,1);word(&mut out,0);json_wire(&expected,&mut out);
         record(24,&raw,&[],&out)
@@ -119,7 +127,7 @@ fn read_kinds(){
             case(ty,json!({"unit":unit,"value":0.0025}),&J::Null,&J::Null)
         }
     }
-    for family in [json!(""),json!("1"),json!("AB1"),json!("_New -Test"),json!("A 7"),json!("a!"),json!("A \n"),json!("a\u{7f}"),json!("a\u{85}"),json!("a\""),json!("a\\"),json!(" 日本語"),json!("A 😀"),json!(["x",false]),json!(["中 文","1&2",""])]{
+    for family in [json!(""),json!("1"),json!("AB1"),json!("_New -Test"),json!("A 7"),json!("a!"),json!("A \n"),json!("a\u{7f}"),json!("a\u{85}"),json!("a\""),json!("a\\"),json!(" 日本語"),json!("A 😀"),json!(["bad\n","x"]),json!(["x",false]),json!(["中 文","1&2",""])]{
         case("fontFamily",family,&J::Null,&J::Null)
     }
     for v in [json!([1,2]),json!([1,2,3,4]),json!([1,2,3,4,5]),json!([0.1,2.1,-3,4.75]),json!([1,2,null,4])]{case("cubicBezier",v,&J::Null,&J::Null)}
@@ -134,14 +142,36 @@ fn read_kinds(){
             }
         }
     }
+    let mut updated=base.clone();updated["fontSize"]=json!({"value":1.1,"unit":"rem"});
+    case("typography",updated,&base,&J::Null);
     let one=json!({"offsetX":px,"offsetY":px,"blur":px,"spread":px,"inset":true,"color":"red"});
     for exact in [json!({}),json!({"kind":"text-shadow","currentcolor":true})]{
         let mut other=one.clone();other["color"]=json!("blue");other["inset"]=json!(false);
         for v in [one.clone(),other.clone(),json!([one,other]),json!([other,one])]{
             case("shadow",v,&one,&exact)
         }
+        let mut bad=other.clone();bad["color"]=J::Null;
+        case("shadow",json!([bad,one,other]),&one,&exact);
+        case("shadow",json!([one,other,one]),&one,&exact);
         for key in ["offsetX","offsetY","blur","spread","color"]{
             let mut v=one.clone();v[key]=J::Null;case("shadow",v,&one,&exact)
+        }
+    }
+}
+
+fn rendered_cases(){
+    use crate::fold::Half;
+    use exact_color::{Space,Wide};
+    for space in [Space::Srgb,Space::Oklch,Space::Oklab,Space::Lch,Space::Lab,Space::XyzD65,Space::DisplayP3Linear]{
+        for c in [[0.0,0.0,-30.0],[0.5,-0.05,353.0],[0.5,0.1,-30.0],[10.0,0.5,500.0]]{
+            let h=Half::Wide(Wide{space,c,alpha:0.4,missing:[false;4]});
+            let mut raw=vec![];chalf(&mut raw,h);
+            let mut out=vec![];
+            cwide(&mut out,crate::export::rendered(h));
+            record(26,&raw,&[],&out);
+            let (value,loss)=crate::export::colour_json(h);
+            let mut answer=vec![];word(&mut answer,loss as usize);json_wire(&value,&mut answer);
+            record(21,&raw,&[],&answer)
         }
     }
 }

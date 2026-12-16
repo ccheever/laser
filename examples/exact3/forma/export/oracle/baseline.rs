@@ -37,3 +37,49 @@ fn baselines(){
         }
     }
 }
+
+fn decisions(){
+    use serde_json::json;
+    use crate::export as e;
+    use crate::export_batch::Planned;
+    let mut docs=vec![json!({})];
+    for axes in [json!([]),json!([1]),json!([1.0]),json!([2]),json!([{"name":"a","values":["x"]}]),json!(null)]{
+        let doc=json!({"sets":{"exact":{"sources":[{"$extensions":{"exact":{"export":"forma-dtcg/1","contexts":{"l":{"modes":{"a":"x"},"scheme":"light"},"r":{"modes":{"a":"x"},"scheme":"dark"}},"axes":axes}}}]}},"modifiers":{"mode":{"contexts":{"l":[],"r":[]}}}});
+        docs.push(doc)
+    }
+    for a in &docs{
+        for b in &docs{
+            let mut x=vec![0;4];json_wire(a,&mut x);
+            let mut y=vec![0;4];json_wire(b,&mut y);
+            let msg=e::sample_explicit(a.clone(),b.clone()).err().unwrap_or_default();
+            record(27,&x,&y,msg.as_bytes())
+        }
+    }
+    for cells in [&[][..],&[0],&[1],&[2],&[0,1],&[0,0],&[2,1],&[2,1,0],&[1,0,0]]{
+        for (found,present) in [(true,true),(true,false),(false,false)]{
+            let mut out=vec![];
+            match e::sample_plan(found,present,cells){
+                Planned::Unchanged=>word(&mut out,1),
+                Planned::Kind(..)=>word(&mut out,0),
+                Planned::Report(c,why)=>{word(&mut out,2);word(&mut out,c.parse().unwrap_or(0));out.extend(why.as_bytes())},
+                _=>unreachable!()
+            }
+            record(28,cells,&[found as u8,present as u8],&out);
+        }
+    }
+    for order in ["","a","ab","aa","abbabba","abcdabefgh"]{
+        let rows=order.bytes().enumerate().map(|(i,k)|(i.to_string(),vec![("axis".to_string(),(k as char).to_string())],i%2==0)).collect::<Vec<_>>();
+        let mut s=vec![];word(&mut s,1);
+        for (n,m,d) in &rows{
+            field(&mut s,n.as_bytes());let mut v=vec![];word(&mut v,1+usize::from(*d));
+            for (a,b) in m{field(&mut v,a.as_bytes());field(&mut v,b.as_bytes())}
+            field(&mut s,&v);
+        }
+        let mut out=vec![];
+        for (m,pair) in e::sample_tuples(rows.clone()){
+            word(&mut out,rows.iter().position(|(_,other,_)|other==&m).unwrap());
+            for c in pair{word(&mut out,c.parse().unwrap())}
+        }
+        record(29,&s,&[],&out)
+    }
+}

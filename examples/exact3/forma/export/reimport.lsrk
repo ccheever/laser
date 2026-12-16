@@ -1,0 +1,97 @@
+// Explicit baselines require structural equality, including number tags.
+// Offsets in the two sorted JSON trees need not be equal.
+fn forma_ex_strict(a,b: Slice[u8],x,y: u32) -> bool:
+	facets no_gc, fuel
+	if x==0 or y==0:
+		if x==y: return true
+		if x==0: return b.read_u32_le(y)==7
+		return a.read_u32_le(x)==7
+	var i=x
+	while i<forma_ex_end(s: a,at: x):
+		let j=y+(i-x)
+		let tag=a.read_u32_le(i)
+		let end=forma_ex_end(s: a,at: i)
+		if tag!=b.read_u32_le(j) or end-i!=forma_ex_end(s: b,at: j)-j: return false
+		if tag==1 or tag==3: i+=8
+		else:
+			if tag==11:
+				if forma_ex_number(s: a,at: i)!=forma_ex_number(s: b,at: j): return false
+			else if not b.eq_at(j+8,a.tail(i+8).take(end-i-8)): return false
+			i=end
+	return true
+
+// The comparison concerns declared axes and decoded context maps only.
+// A failed check publishes no baseline and no edits.
+@export_abi
+pub fn forma_export_explicit(a,b: Slice[u8],edit left: Slice[u8],edit right: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let x=forma_export_context_map(s: a,edit dst: left)
+	let y=forma_export_context_map(s: b,edit dst: right)
+	if x==FORMA_SHORT or y==FORMA_SHORT: return FORMA_SHORT
+	if x==y and left.read_u32_le(0)!=0 and forma_equal(a: left.take(x),b: right.take(y)):
+		let ha=forma_export_header(a)
+		let hb=forma_export_header(b)
+		if ha==0 and hb==0: return 0
+		if ha!=0 and hb!=0:
+			let axes=forma_dt_get(s: a,at: ha,key: b"axes")
+			let now=forma_dt_get(s: b,at: hb,key: b"axes")
+			if forma_ex_strict(a:,b:,x: axes,y: now): return 0
+	return forma_add(edit dst:,pos: 0,s: b"pull first: the baseline's axes or contexts are not the design's")
+
+// Per-context states are absent (0), equal (1), changed (2). A missing
+// context preempts any edit, including a valid edit in an earlier tuple.
+// Word zero selects a proposal, one means unchanged, two is a report.
+// Reports name the first missing context by its one-based index.
+@export_abi
+pub fn forma_export_plan(base,declared: bool,cells: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var first: u32=0
+	var missing: u32=0
+	var moved=false
+	for i in 0..<cells.len:
+		if cells[i]==0:
+			if first==0: first=i+1
+			missing+=1
+		if cells[i]==2: moved=true
+	let p=forma_write(edit dst:,pos: 0,v: 2)
+	let q=forma_write(edit dst:,pos: p,v: 0)
+	if not base: return forma_add(edit dst:,pos: q,s: b"not in the export it came from: a new token is added to the design, not by re-import")
+	if missing==cells.len: return forma_add(edit dst:,pos: q,s: b"not in the incoming file: a token is removed in the design, not by re-import")
+	if first!=0:
+		let next=forma_write(edit dst:,pos: p,v: first)
+		return forma_add(edit dst:,pos: next,s: b"missing from this context: each context of the export is a complete set")
+	if not moved: return forma_write(edit dst:,pos: 0,v: 1)
+	if not declared: return forma_add(edit dst:,pos: q,s: b"not in the design any more: a token is added to the design, not by re-import")
+	return forma_write(edit dst:,pos: 0,v: 0)
+
+// Group the decoded context rows by ordered mode pairs. The first
+// context initializes both sides. Subsequent sides replace only their slot.
+@export_abi
+pub fn forma_export_tuples(s: Slice[u8],edit tab: Slice[u32],edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let count=tab.len/3
+	if count==0: return FORMA_SHORT
+	for j in 0..<count: tab[3*j+2]=0
+	var p: u32=4
+	var n: u32=0
+	var i: u32=0
+	while p<s.len:
+		p+=4+s.read_u32_le(p)
+		let size=s.read_u32_le(p)
+		p+=4
+		let dark=s.read_u32_le(p)==2
+		let key=s.tail(p+4).take(size-4)
+		let slot=forma_bucket(data: s,key:,table: tab,start: 0,count:)
+		if slot==FORMA_SHORT: return slot
+		if tab[slot+2]==0:
+			if n>=rows.len/3: return FORMA_SHORT
+			let used=forma_bucket_set(edit table: tab,p: slot,off: p+4,size: size-4,value: n+1)
+			rows[3*n]=i
+			rows[3*n+1]=i
+			rows[3*n+2]=i
+			n+=1
+		let at=3*(tab[slot+2]-1)
+		if dark: rows[at+2]=i
+		else: rows[at+1]=i
+		p+=size
+		i+=1
+	return n
