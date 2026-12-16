@@ -388,11 +388,9 @@ fn web_draw_cap_pack(mask: u32,full: Slice[u8]) -> bool:
 // Modes 0 and 1 write through the argument comparison and the verifier.
 fn web_draw_cap_diff_at(s,other: Slice[u8],mode,id,cap: u32,full: Slice[u8]) -> u32:
 	var buf: Arena[u8]=arena_new(cap)
-	var ok=false
-	if mode==0: ok=web_draw_compare_args(edit buf:,s:,other:,first: true)
-	else: ok=web_draw_verify(edit buf:,s:,signature: other,id:)
-	if not ok: return 0
-	if web_draw_test_same(a: buf.as_slice(),full:): return 1
+	let rc=web_draw_selected_text(edit buf:,s:,other:,mode:,id:)
+	if rc==-1: return 0
+	if rc==0 and web_draw_test_same(a: buf.as_slice(),full:): return 1
 	return 2
 
 // The verifier decodes the module's signature into its own arena. A capped
@@ -420,7 +418,6 @@ fn web_draw_cap_decode(signature: Slice[u8]) -> bool:
 
 fn web_draw_cap_diff(s,other: Slice[u8],mode,id: u32,full: Slice[u8]) -> bool:
 	if mode==1 and not web_draw_cap_decode(signature: other): return false
-	if mode>1: return true
 	var cap: u32=1
 	while cap<=full.len:
 		let r=web_draw_cap_diff_at(s:,other:,mode:,id:,cap:,full:)
@@ -494,3 +491,26 @@ pub fn test_web_draw_publish_refusals() -> bool:
 	var sink: Arena[u8]=arena_new(0)
 	if not index.push(WebFile(path: 0,path_len: 4294967295,body: 0,body_len: 4294967295)): return false
 	return not web_draw_store_map(edit sink:,index:,bytes:) and sink.len==0
+
+// Sweep survivors difference.lsrk:154-168. Modes 2 to 5 are fixed Rust
+// texts: drawing_layout.rs:409 and :413, :393 ("Drawer {name}: no surface
+// call in {entry}") and drawing.rs:89 ("Drawer {name}: {error}"). Each
+// answer is checked whole and under every capped buffer.
+fn web_draw_test_selected(s,other: Slice[u8],mode: u32,full: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,96]=fixed_new()
+	let n=web_draw_selected(s:,other:,mode:,id: 0,edit dst: dst.as_mut_slice())
+	if n!=as_i64(full.len) or not dst.as_slice().eq_at(0,full): return false
+	return web_draw_cap_diff(s:,other:,mode:,id: 0,full:)
+
+pub fn test_web_draw_selected_texts() -> bool:
+	if not web_draw_test_selected(s: b"",other: b"",mode: 2,full: b"use positional surface arguments"): return false
+	if not web_draw_test_selected(s: b"",other: b"",mode: 3,full: b"missing a checked Contract signature"): return false
+	if not web_draw_test_selected(s: b"pa\xc3\xafnt",other: b"src/app.contract",mode: 4,full: b"Drawer pa\xc3\xafnt: no surface call in src/app.contract"): return false
+	if not web_draw_test_selected(s: b"",other: b"",mode: 4,full: b"Drawer : no surface call in "): return false
+	if not web_draw_test_selected(s: b"map",other: b"cannot read drawer module: x",mode: 5,full: b"Drawer map: cannot read drawer module: x"): return false
+	if not web_draw_test_selected(s: b"",other: b"",mode: 5,full: b"Drawer : "): return false
+	var dst: FixedArray[u8,8]=fixed_new()
+	if web_draw_selected(s: b"\xff",other: b"",mode: 4,id: 0,edit dst: dst.as_mut_slice())!=-2: return false
+	if web_draw_selected(s: b"a",other: b"\xc3",mode: 5,id: 0,edit dst: dst.as_mut_slice())!=-2: return false
+	if web_draw_selected(s: b"",other: b"",mode: 6,id: 0,edit dst: dst.as_mut_slice())!=-3: return false
+	return web_draw_selected(s: b"",other: b"",mode: 2,id: 0,edit dst: dst.as_mut_slice())==-1
