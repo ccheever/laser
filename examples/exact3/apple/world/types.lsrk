@@ -113,3 +113,13 @@ record AwFixture:
 	taps: u32
 	messages: u32
 	haptic: u32
+
+pub record AwWakeRequest:
+	context: u64
+	slot: u32
+
+pub record AwResize:
+	width: u32
+	height: u32
+	scale: f32
+	stage: u32

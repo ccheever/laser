@@ -1,6 +1,6 @@
 # Apple world boundary probes
 
-Compiler from lane-env, 9d7587d8. Each example is a separate input to
+Compiler from lane-env, 3214567e. Each example is a separate input to
 `$LASER check FILE.lsrk`. Host requests let portable policy proceed.
 
 ## Remaining source boundaries
@@ -17,11 +17,11 @@ portable decisions. They do not measure the share of work done at runtime.
 | src/hosted.rs | 222–225, 246–282, 289–356, 943–991, 999–1003 | 163/1,053 (15.5%) | Instantiate a caller-selected Rust Game registration with its typed ECS data. |
 | src/lib.rs | 143–232 | 90/1,039 (8.7%) | Expand a downstream Rust application's world table into its own exported mount function. |
 
-Run these individually from the crate on compiler 9d7587d8.
+Run these individually from the crate on compiler 3214567e.
 
 ```text
 $LASER check repro/ffi.lsrk
-repro/ffi.lsrk: K line 2: [LSR0005] expected type; found `fn`
+repro/ffi.lsrk: K line 3: expected one typed field per line
 $LASER check repro/hosted.lsrk
 repro/hosted.lsrk: K line 2: use fn name(parameters) -> type:
 $LASER check repro/lib.lsrk
@@ -56,7 +56,20 @@ M4 is a separate live Metal failure described below.
 
 ## Friction
 
-### Host operations and callbacks
+### Retained callback after Update 7
+
+The old public function probe now gives LSR0105. A private function
+with a concrete named operation passed all three arms. The C caller can
+supply a different target at every mount. The new probe stores such a
+target in a field and fails even before invocation. K now selects the
+signal or release slot and the exact context, including zero. Rust keeps
+the actual foreign targets in the native Arc and calls them on request.
+The two original private tests also construct WakeCallback directly.
+The resize driver gives K the main-thread and layer completions before
+forwarding the notice. The affected FFI spans above include operations
+that already have K implementations.
+
+### Host operations and callbacks (earlier compiler)
 
 clocks.rs continuous_ns, host.rs layer binding, store.rs File and ffi.rs
 dispatch need native operations. Wanted a typed effect import.

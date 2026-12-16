@@ -18,6 +18,12 @@ CASES = {
     assert_eq!(aw_changed(&[a],&[a]),changed);'''),
     'ffi': ('aw_hid','usage>=4 and usage<=49','usage>=5 and usage<=49',
             'assert_eq!(hid_usage_to_w3c_code(4),if changed {None} else {Some("KeyA")});'),
+    'ffi_wake': ('aw_wake','AwWakeRequest(context:, slot: 1)','AwWakeRequest(context:, slot: 0)',
+                 '''static LAST:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
+    extern "C" fn signal(ctx:usize){LAST.store(ctx,std::sync::atomic::Ordering::SeqCst);}
+    let wake=WakeCallback{context:37,signal:Some(signal),release:None};
+    wake.fire();
+    assert_eq!(LAST.load(std::sync::atomic::Ordering::SeqCst),if changed{0}else{37});'''),
     'hosted': ('aw_origin','data: b"wake"','data: b"waKe"',
                r'''assert_eq!(with_origin("{}",Origin::Wake),if changed {r#"{"_origin":"waKe"}"#} else {r#"{"_origin":"wake"}"#});'''),
     'lib': ('aw_view','if n>8192: n=8192','if n>8192: n=8191',
@@ -40,7 +46,7 @@ def challenge(tree,work,run):
         dst=tree('integrated')
         prepare(dst,archive)
         for module,(_,_,_,body) in CASES.items():
-            path=dst/f'apple/world/src/{module}.rs'
+            path=dst/'apple/world/src'/(module.split('_')[0]+'.rs')
             with path.open('a') as out:
                 out.write('''
 #[cfg(test)]

@@ -7,6 +7,7 @@ fn aw_capture_generated() {
     let mut counts = [0u32; 4];
     for i in 0..1_000_000 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        crate::ffi::aw_reference_wake(seed);
         let raw = seed.to_le_bytes();
         let a = &raw[..(seed%9) as usize];
         let b = &raw[..((seed>>8)%9) as usize];
