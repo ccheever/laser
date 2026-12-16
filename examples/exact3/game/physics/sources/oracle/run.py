@@ -125,6 +125,8 @@ def main():
         bench(run)
         return
     if mode!='replay':
+        from sweep import verify
+        evidence['sweeps']=verify()
         snapshots=root.parents[3]/'base/snapshot'
         latest=max(p for p in snapshots.iterdir() if p.is_dir() and p.name.isnumeric())
         # The only base artifact here is the shared math license.

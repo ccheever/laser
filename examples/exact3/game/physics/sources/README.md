@@ -39,7 +39,7 @@ The generated Rust mirrors provide backing memory for K edits.
 | tier::{register,Kind,register_tiles,register_kind,step}, Kernel | ps_register, ps_install, ps_kernel, ps_tick, ps_step | The driver installs the selected typed capability and performs World and solver requests. |
 | Ground::{pending,depth,persistent,wake,resolve,map_rows,invalid}, Terrain::{new,attempt,error} | ps_ground, ps_depth, ps_persistent, ps_wake, ps_mark, ps_resolve, ps_map, ps_invalidate, ps_invalid_order, ps_invalid_hit | Rust holds World loans, terrain lifetimes and errors. |
 | Ground::{reopened,shapes,reserve_roots,base,root,select,parts,discover,scratch,swept,paths,retry,logical,merge,name,surface_end,discontinuous,retire} | ps_empty, ps_ends, ps_reopen, ps_retire, ps_path, ps_resolve, ps_peer, ps_moving, ps_unique | The driver projects selected iterator and proxy loans. The terrain override still owns the live solver walk. |
-| Candidates::{prepare,paths,retry,root,base,region,patch,logical,merge,surface_pair,keys,list} | ps_prepare_one, ps_prepared, ps_candidate, ps_region, ps_travel, ps_travel_bound, ps_sweep_span, ps_path, ps_retry, ps_first, ps_peer, ps_unique, ps_pair_index, ps_pair_swaps, ps_lowest, ps_resolve | Rust walks the spatial index, keeps proxies and key lists, and runs narrow geometry. |
+| Candidates::{prepare,paths,retry,root,base,region,patch,logical,merge,surface_pair,keys,list} | ps_prepare_one, ps_prepared, ps_candidate, ps_region, ps_travel, ps_travel_bound, ps_sweep_span, ps_frontier, ps_path, ps_retry, ps_first, ps_peer, ps_unique, ps_pair_index, ps_pair_swaps, ps_lowest, ps_resolve | Rust walks the spatial index, keeps proxies and key lists, and runs narrow geometry. |
 | SurfacePair::{ends,subshapes,surface}, Prescribed::{clear,part,keys,publish,native,sources} | ps_add_polygon, ps_directions, ps_meeting, ps_polygon, ps_supports, ps_prescribed, ps_closed, ps_moving | Rust holds cloned proxies and publishes the ordered meetings. |
 
 ## Running the audit
@@ -54,7 +54,12 @@ On macOS the launcher selects the SDK linker for native tests.
 * `./check.sh` builds K, replays committed vectors, regenerates them from
   Rust, checks the named mutations, probes the adapter and runs the
   full stock and adapted dependent suites plus the wide terrain cases.
-  It propagates failures even if both runs agree. Use
+  It requires identical per-case results and assertion operands. Both
+  suites must execute and report their actual statuses. The two source
+  tests and wide cases must pass. The separate rung3_passed field also
+  requires both complete consumer runs to be green. Use
+  `./check.sh strict` to require that stronger condition at the shell.
+  Use
   `./check.sh --evidence path/to/result.json` to choose an output file.
   Relative paths start at the calling directory. The default is
   `$CARGO_TARGET_DIR/target/ps_audit/evidence.json`. Set `EVIDENCE_PATH`
@@ -64,8 +69,11 @@ On macOS the launcher selects the SDK linker for native tests.
 * `./check.sh k-only` runs Lean, native, sanitizer, Pilot and WebAssembly
   using the committed inputs. It does not need RUST_TREE.
 * `./check.sh differential` also regenerates Rust answers and checks
-  injected faults. `oracle/audit.sh` runs kmutate on each implementation
-  file with the three-arm replay in an isolated copy.
+  injected faults. `oracle/audit.sh windows frontier` repeats the two
+  current mutation samples. Name only the module whose inputs changed.
+  A file-specific Wasm replay runs first. A surviving edit gets the full
+  three-arm replay. The ordinary check verifies hashes in oracle/km/audit8.
+  Earlier samples in oracle/km are historical and retain their old pins.
 * `./check.sh bench` prints paired release samples and process peak RSS
   for motion windows. The recorded initial run is in oracle/baseline.txt.
 
@@ -78,9 +86,9 @@ limitations and the observed test failures.
 
 ## Size and evidence
 
-The fourteen top-level K files contain 1,662 physical lines, excluding
+The fifteen top-level K files contain 1,672 physical lines, excluding
 vendor. Under oracle/ the Rust adapter snippets account for 896 lines.
-The other 4,508 lines of scaffolding include the Python overlays, Rust
+The other 4,958 lines of scaffolding include the Python overlays, Rust
 harness, K vectors and assertions, JavaScript and shell drivers. The Python overlay and Rust adapter hold typed storage and carry
 out callbacks. Their code and generated bindings are excluded from the
 implementation count. The slot replacement still relies on three typed
@@ -113,8 +121,21 @@ The harness leaves Cargo failures visible even when the same assertion
 failed with both implementations.
 
 
-The generated-ABI probe discovers every export in owners.lsrk and checks
+The generated-ABI probe discovers every export in owners.lsrk and frontier.lsrk and checks
 that the driver exercises all of them. It runs the clean driver first and
 then skips each entry separately, including a separate control for the
 underlying ps_validate function. These are direct ABI checks. The native
 consumer checks described above exercise the integrated call sites.
+
+## Floating-point inputs
+
+The join selects the shared math port's GM_RIGHT_TIE bit from the
+compiler target. Both tiers call unmodified Rust union on the same
+inputs in their own test profile. The full check verifies these streams
+against each other and the target projection of oracle/zero.bin. It
+uses the new observations in both native and Wasm replay. A separate
+optimized Rust probe records profile differences. Without the Rust
+tree the same inputs use the archived arm64 words, with only mixed
+zero lanes projected for the x86-64 right-operand rule. Both rules
+run in the K tests. Input bits are preserved. NaN results compare by
+class. All other results compare bit for bit, including signed zero.
