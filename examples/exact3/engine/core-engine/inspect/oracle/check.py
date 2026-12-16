@@ -120,7 +120,7 @@ def main():
         ('if test and not native:', 'if test and native:'),
         ('if completed==3 and not opened:', 'if completed==3 and opened:'),
         ('if verification: mode=3','if verification: mode=1'),
-        ('if a[i]<b[i]: return -1','if a[i]<b[i]: return 1'),
+        ('if duplicate: continue','if duplicate: break'),
         ('if tag>=kinds.len:', 'if tag<kinds.len:')]:
         assert body.count(old)==1,old
         test=replay.tests()
@@ -131,7 +131,7 @@ def main():
         if old.startswith('line'): suite='decl'
         if old.startswith('if tag=='): suite='keys'
         if old.startswith('if tag>='): suite='event'
-        if old.startswith('if a['): suite='select'
+        if old.startswith('if duplicate'): suite='select'
         if old.startswith('if verification'): suite='compile'
         if old.startswith('if turns'): suite='history'
         if old.startswith('if kind'): suite='arms'

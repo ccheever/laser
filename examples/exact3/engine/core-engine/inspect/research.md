@@ -8,9 +8,17 @@ The fixed 22-byte suffix lets K check capacity before publishing any byte.
 The formatter uses base 007 text and radix unchanged. The initial result
 does not exercise the containing engine.
 
-The baseline workload will format those same places with a fresh result
-per call. Measure alternating optimized batches in a single process, keep
-raw elapsed nanoseconds and peak RSS. No speed threshold applies here.
+## Baseline
+
+[Raw samples](baseline.txt) compare optimized formatting of the same
+twenty places with a fresh String per call. Each of eight paired
+batches formats 100,000 values and produces 2,630,000 bytes. Order
+alternates. The Rust median was 19,574,946 ns and the K median was
+17,223,906 ns including allocation, ABI crossing and String conversion.
+Combined peak RSS was 10,752 KiB on Linux. Shared-machine noise is
+large and the process measurement cannot attribute memory to either
+implementation. The samples predate the final table and compilation
+providers. Neither participates in formatting.
 
 ## Canonical boundary
 
@@ -30,8 +38,8 @@ program includes only the string operations from base JSON so it can
 share snapshot's key_quote and avoid duplicate providers. Decimal parsing
 and Shortest use exact-num. A declaration lookup scans the immutable
 declarations JSON, so repeated queries cost more than Rust's map. No
-serde decoder runs in the adapter. A lexical path still comes from the
-host. K counts byte columns after validating the whole file.
+serde decoder runs in the adapter. The host supplies source bytes and canonicalizes the requested
+directory. K compares Unix path components without resolving symlinks. K counts byte columns after validating the whole file.
 
 The original Rust bodies ran in a separate optimized executable for
 the parser comparison. The first Cargo selector could not target
@@ -51,4 +59,66 @@ an explicit ancestor presence bit. A shared use with no actual node
 preserves the previous ancestor. The K exclusion reader selects the
 region verdict, derive visit and lexical depth. The Rust session still
 supplies mapped code, live regions and resolved nodes. The adapter retains
-the ordered set of strings and the work list.
+the work list and typed strings. K orders and deduplicates reads via a
+permutation of a UTF-8 loan.
+
+## Integrated inputs and suppliers
+
+The source of the three development tests is copied verbatim into a
+scratch integration target except for imports and observations. Each
+case yields four checkpoints. The 96 canonical observations cover eight
+option sets at each point. The adapter records arguments separately.
+The original app's bytes, opaque entries, violations, work and order must
+match before replay. The 12 successful declaration lookups and three
+typed details compare in the Rust driver. The ordinary Rust library
+suite runs the original tests without the additional instrumentation.
+Real UI events run through the native adapter. Only the captured
+boundary inputs run under Pilot, sanitizer and WebAssembly. There is
+no claim of a standalone K engine executing these apps.
+
+The parser harness reuses the original private functions, the native
+event match and the generated scene schema. The 203 cases include all
+40 event discriminants. A separate deterministic million-iteration
+native comparison exercises keys, declarations, UTF-8 positions and
+two Unix path operations in every iteration. Synthetic canonical
+vectors also cover the exact_native branch. The engine is built in
+the portable development configuration.
+
+Vendored base 007 supplies text, radix, pull parsing and hashing. Support
+contains the string parts of the same JSON source, snapshot's identical
+quote helper and two cursor helpers from Contract locations. The latter
+are cli_loc_copy and cli_loc_raw, selected from encode and declarations
+to avoid importing the unrelated encoder. A single ABI shim exposes
+the private node count. The original table and digest modules validate
+XST, reject bad envelopes, retain offset order and resolve extents.
+The scratch Contract overlay uses the supplier's existing typed mirror.
+No supplier file in its own group is edited. Plan observation supplies
+value encoding and schema calculation. Exact-num supplies decimal parsing
+and rendering. These imports also eliminate a duplicate implementation
+of JSON quoting in the production graph.
+
+## Faults and weak evidence
+
+The seven [raw sweeps](oracle/mutations/) contain 277 seeded changes.
+269 were refused, including compiler refusals and an error-loop mutant
+terminated by the replay time limit. There are eight equivalent changes
+in [mutation-survivors.tsv](mutation-survivors.tsv). Each sweep builds
+a small affected WebAssembly suite. The targeted checks in check.sh
+separately require test failures under laser test. No negative result
+is credited for a parser or linker failure there.
+
+Initial survivors exposed short raw epoch buffers, inconsistent closed
+session data, the optional maximum node ID, unrelated declaration fields,
+row address width, a missing leading slash and strict prefix ordering.
+New inputs or private tests cover those distinctions. Two assembly
+errors also stopped the driver. Including ce_inspect_eq twice gave
+LSR0102. A comparison used to seed path ordering appeared three times
+after adding the providers. The reduced join now includes the helper
+once and targets the unique duplicate branch.
+
+The main scaling risks are rescanning declarations, copying a plan
+fragment and moving a contiguous suffix on insertion. Subject reads
+use binary search followed by a shift for each new string. The operation
+can be quadratic, unlike the reference balanced tree. Retained callback
+and component-map lifetimes still require the provider work in NOTES.
+No platform math function is substituted. Float fields travel as bits.
