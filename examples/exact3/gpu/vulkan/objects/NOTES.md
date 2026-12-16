@@ -82,6 +82,56 @@ retains its holdings until the queue can prove completion or safe teardown.
 Cache eviction, cancellation and view retirement likewise return one
 native holding per call. Call repeatedly until the result is zero.
 
+## Descriptor loans
+
+All offsets below start at zero and count u64 words. Use the profile
+and device tags after preflight. Pass raw float bits, positive native
+handles and zero for absent handles. A failed operation does not publish
+its scratch. The corresponding Rust fixtures in oracle/ show complete
+example inputs and the observed field order.
+
+| Export suffix | Words | Input fields in order |
+|---|---:|---|
+| texture | 21 | Width, height, format, usage, sample count, array layers, levels, presentation |
+| view | 18 | Format, usage, array layers, levels, explicit mip flag, base mip, mip count |
+| sampler | 22 | Address, min, mag, mip, compare flag, compare tag, anisotropy enabled, device limit, requested anisotropy |
+
+The outputs follow the input fields. A zero layer count denotes a
+non-array texture. A view returns separate sampled and attachment
+ordinals. If these match, create and destroy the underlying view once.
+
+For gv_objects_binding put the binding count in word 0. Word 1 returns
+the linear sampler flag. Words 2 through 9 count descriptors by Vulkan
+type. At word 10 begin rows of 22 words. Supply the binding number,
+kind, stage, native handle, offset and range or base mip and mip count,
+resource index, linear sampler flag and one reserved zero. The remaining
+13 words return layout, write and access fields for this binding.
+
+For gv_objects_pipeline supply 40 header words, three per vertex slot,
+four per attribute and nine per color target. Header inputs 0 through
+16 hold slot, attribute and target counts, depth present, write, compare,
+constant and slope bias, topology, restart, cull, front, samples, render
+pass handle, feedback enabled, stage count and probe state. Slots carry
+stride, step and attribute count. Attributes carry location, a spare word,
+format and offset. A target carries format, mask, blend flag and the source,
+destination and operation triples for color and alpha. The call rewrites
+these rows in native form and fills header words 17 through 39. Preserve
+the original descriptor separately for retry. The pipeline fixture reads
+the equivalent Vulkan values before the Rust callback releases its arrays.
+
+For gv_objects_pass supply color count C, depth flag D, samples and a
+pipeline compatibility flag. Each of the C+D rows holds format, layout,
+load, store, view identity, raw view, resolve identity, raw resolve,
+resolve layout, resolve identity present and the two words of the clear
+union. The depth row is last. Reserve 5+14*N+4*C output words where
+N=2*C+D. Three counts precede N nine-word attachments, N reference
+pairs, 2*C+1 optional identity pairs, N raw handles and N clear pairs.
+The counts give actual attachments, resolves and clear prefix length.
+For gv_objects_render_pass pack only the occupied attachment and reference
+rows after six header words holding profile path, extension availability,
+attachment count, C, resolve count and D. The first two words become
+the selected native path and the subpass count.
+
 ## For the lead
 
 In SEAMS.tsv add gpu/vulkan/src/ffi/render_pass.rs and
