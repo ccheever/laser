@@ -1215,3 +1215,71 @@ the stock run. Both aborted, leaving six failed targets and missing
 results after the stack overflow. The measured adapter cost was
 36,971,151 Notes instructions, 3,067,366 above the control. The
 unchanged repository gate passed in 44.89 seconds after two timeouts.
+
+## Written ranges and metadata after 9103dc16d5
+
+Commit 58d372aebe consumes the lower lead's CLI parameter and range
+services through imports. The standalone flat join strips imports.
+The sibling consumer stages the provider files and links their actual
+records, with the provider's fields module in place of duplicate base
+records. The Rust wrappers project syntax, copy returned bytes and
+translate handles to the original Rust objects.
+
+### State and retained host work
+
+For design_tokens, K consumes the declaration names and a parsed
+parameter. The dedicated low and high endpoints precede the optional
+metadata rows. K creates the owner, token, full spelling, rewritten
+default and attributes and emits ordered diagnostics. A range written
+as ordinary metadata is refused. The lookup must match a whole declared
+name. A changed prefix lookup incorrectly accepts param.xy for x.
+The token handles refer to the caller's parameter payload and the
+original name and value positions determine which span the host maps.
+
+For written_ranges, K merges a Forma projection with base and when
+values in source order. The first matching word offset is its ID.
+Every authored parameter line seeds the dependency graph even when
+resolution fails. The resolver also marks aliases. Token words form
+directed edges. cl_range_reads propagates through cycles. The K
+cursor sends dependent values alone, independent ones in batches by
+ordinal, and retries a failed batch one by one. The diagnostic sort
+retains source order for ties. Data, slots, word IDs and marks remain
+in the same loan across replies. The buffer size grows linearly with
+the input. Each round reconstructs the typed lines and values, so
+many single probes can make that work quadratic. Serial and phase
+belong to one invocation. Reusing its state with a different input
+book is outside the contract.
+
+The lead's range operations consume the fold status and the result
+kinds. Neither supplies a checked design. The adapter still invokes
+the checker and folded_in for each selected batch. The caller still
+owns the design parse, parameter layout, profiles, typed fold
+results and source payloads. See NOTES.md for the requested input.
+A caller computing a typed result precludes completion of params.rs.
+
+### Verification boundaries
+
+The first installed lower run required ABI receipts for
+cl_params_resolver_resolve, cl_params_resolver_names_a_param and
+cl_params_folds after those calls had moved into K. The Rust call
+sites are still guarded for deletion, bypass and altered returns.
+The lower suite must now reach cl_params_written and cl_params_findings.
+Additional targeted mutations check all three internal calls and
+the behavior on unresolved names, parsed range syntax, source and
+parameter ownership, rejection, retry and ordering. The generated
+driver compares four written designs and three metadata sources,
+including invalid input. The separate mixed driver matched all
+1,000 written designs with 334 diagnostics and 1,000 metadata designs
+with 2,000 resulting tokens and 818 diagnostics. The tests compare
+complete token records and diagnostic positions, IDs, text and spans.
+
+Only written.lsrk and metadata.lsrk were sampled, with seed 1245,
+40 per file and CL_TIMEOUT=65. Initially seven and eleven faults
+survived. The additional bounds and alias tests left one equivalent
+written guard and zero metadata survivors. At written.lsrk line 149
+the four-byte equality case still fails inside forma_design_merge
+because even the empty name needs 20 + 20 + 4 bytes. A reply needs
+a book end of at least 40. The written rerun therefore exited 1
+with 39 refused and one survivor. The metadata rerun exited 0 with
+40 refused. The 11 separate provider, edge and written guards passed
+on three engines. The five capability fixtures passed separately.

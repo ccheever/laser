@@ -27,3 +27,28 @@ pub fn test_cl_params_platform_bounds() -> bool:
   if cl_params_platform(text: b"0 1px rgb(0,0,0)", edit paint: paint.as_mut_slice())!=0: return false
   if cl_params_platform(text: mixed, edit paint: paint.as_mut_slice().take_mut(mixed.len))==0: return false
   return cl_scale_shadow_reason(tag: 2, text: mixed, edit paint: paint.as_mut_slice(), edit dst: dst.as_mut_slice())==0
+
+fn cl_params_metadata_limit(declared, value, attrs: Slice[u8], owner, size, count: u32) -> u32:
+  facets fuel
+  var identity: FixedArray[u8,3]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  var hits: FixedArray[u32,5]=fixed_new()
+  var rows: FixedArray[u32,11]=fixed_new()
+  return cl_params_metadata(home: b"a", component: b"C", declared:, name: b"x", value:, attrs:, bounded: false, id: 0, package: CL_NONE, root: CL_NONE, edit identity: identity.as_mut_slice().take_mut(owner), edit dst: dst.as_mut_slice().take_mut(size), edit hits: hits.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(count))
+
+pub fn test_cl_params_metadata_limits() -> bool:
+  facets fuel
+  let declared=b"\x01\x00\x00\x00\x00\x00\x00\x00x"
+  let step=b"\x04\x00\x00\x00\x01\x00\x00\x00step2"
+  if cl_params_metadata_limit(declared:, value: b"", attrs: b"", owner: 3, size: 24, count: 8)!=8: return false
+  if cl_params_metadata_limit(declared: b"x", value: b"", attrs: b"", owner: 3, size: 24, count: 8)!=CL_NONE: return false
+  if cl_params_metadata_limit(declared:, value: b"", attrs: b"", owner: 2, size: 24, count: 8)!=CL_NONE: return false
+  for i in 0..<24:
+    if cl_params_metadata_limit(declared:, value: b"", attrs: b"", owner: 3, size: i, count: 8)!=CL_NONE: return false
+  if cl_params_metadata_limit(declared:, value: b"param.xy", attrs: b"", owner: 3, size: 256, count: 11)!=11: return false
+  if cl_params_metadata_limit(declared:, value: b"param.xy", attrs: b"", owner: 3, size: 42, count: 11)!=CL_NONE: return false
+  if cl_params_metadata_limit(declared:, value: b"", attrs: step, owner: 3, size: 28, count: 11)!=CL_NONE: return false
+  if cl_params_metadata_limit(declared:, value: b"", attrs: step, owner: 3, size: 29, count: 10)!=CL_NONE: return false
+  var rows: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u8,1]=fixed_new()
+  return cl_params_metadata_attrs(attrs: b"", name: b"x", bounded: false, start: 2, pos: 0, edit dst: dst.as_mut_slice(), edit rows: rows.as_mut_slice())==CL_NONE

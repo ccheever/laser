@@ -97,6 +97,18 @@ This preserved the published files and all 171 Wasm tests passed.
 A module export list independent of helper visibility would simplify
 this join.
 
+### Metadata loops and imports on 3214567e
+
+The first cl_params_metadata carried the default rewrite, unknown-name
+loop and attribute walk in one function. Lean could not certify the
+loop cutpoint. I wanted to reuse the output cursor directly across
+the loops. I moved the last walk into cl_params_metadata_attrs and
+checked the row prefix at entry. Verification then finished. The
+separate consumer also saw two base_Decimal definitions after adding
+the CLI siblings. I wanted one shared fields module in both join
+modes. oracle/join.py now stages the real module and omits its
+placeholder from the consumer.
+
 ## Remaining work on Update 7
 
 These are integration dependencies. No new compiler rejection was found.
@@ -145,9 +157,13 @@ folded_in. Rust still provides design parsing, layout and fold probes.
 K reads File and component rows, emits design and parameter order,
 and selects the synthetic namespace and replacement tables, retaining
 the original merged handle. K materializes parameter edits and dial
-readers and indexes checked token and icon responses. Parsing the full
-design, laying out profiles, computing the fold and reporting range
-errors still require the host checker.
+readers and indexes checked token and icon responses. For written ranges K now owns transitive reads, batch selection,
+retry, filtering and diagnostic order. K also produces design token
+defaults and metadata. The 409 lines include those partially migrated
+bodies. Rust still parses DesignSource and projects payloads, calls
+laid, stand_in_profiles and check_design per selected batch, and runs
+folded_in to obtain the typed findings. The missing producer and field
+list are in NOTES.md.
 
 ### params/rewrite.rs
 

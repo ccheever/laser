@@ -4,10 +4,39 @@ Use sources.txt, or append `python3 -B oracle/join.py --body` after the
 foundation, frozen records, Forma records and core grammar,
 Forma design, folding and materialization, contract syntax document,
 contract types (lexical, inferred, checked, checked_shapes, ternaries)
-and shared design, occurrences, expansion, classes, syntax_index, facts and source_map. Include base/table and base/number. Omit --body for a standalone module.
+and shared design, occurrences, expansion, classes, syntax_index, facts, source_map, cli_params and param_ranges. Include base/table and base/number. Omit --body for a standalone module.
 Use the original numeric sources only once per aggregate.
 
 ## For the lead
+
+### ParamToken metadata and written ranges at 9103dc16d5
+
+Import shared/cli_params.lsrk and shared/param_ranges.lsrk after
+the parameter operations. For a flat join include each operation
+once. The provider and the consumer share the same ClParamToken.
+For separate modules, stage the CLI siblings with the real fields
+module. The standalone placeholder also defines base_Decimal.
+
+The written line, value, dependency closure, scheduler and ordered
+findings now run in K. The remaining gap in params.rs is the reply to
+cl_range_next. ClCliFold carries declaration handles, ownership, bounds
+and status. It cannot supply the checked tuple values to folded_in.
+Please expose a producer accepting the merged design, component
+identities and aliases, parameter layout, profile substitutions and
+the chosen override handles including synthetic dial readers. It must
+return failure or a checked Folded generation with token and icon
+lookups, per-tuple kinds, scale values, units, options and source
+locations. Retain the original parameter and value spans for errors.
+The new boolean cl_range_reply consumes the check status but cannot
+produce that check. See repro/params.lsrk.
+
+For design_tokens, K names and validates declarations, rewrites
+defaults and builds attribute and error rows. To remove the remaining
+parse and projection, expose the parsed component parameter records
+from the original DesignSource text with name, kind, default, dedicated
+range endpoints, ordered metadata, file spans, home, package and root
+accessible by handle. The current six handles of ClParamToken point
+into storage that Rust still owns.
 
 * For the flat Wasm join keep forma_materialize and forma_probe_fold
   private after stripping imports. The first standalone Wasm build
