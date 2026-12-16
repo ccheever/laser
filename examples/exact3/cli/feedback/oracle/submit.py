@@ -15,7 +15,7 @@ def compare(run,w,oracle,capture=False):
     (w/'submit_decl.rs').write_text(s[a:s.index('/// Phase 0')]+s[s.index('fn malformed('):s.index('pub fn run(request:')])
     (w/'orig_submit.rs').write_text(s[s.index('fn act_send('):])
     for f in ['session','identity']:shutil.copy(src/(f+'.rs'),w)
-    for f in ['submit','collector','policy']:
+    for f in ['submit','collector','policy','incoming']:
         shutil.copy(oracle/('adapter/'+f+'.rs'),w/('ad_'+f+'.rs'))
     text=(oracle/'adapter/local.rs').read_text()
     (w/'ad_name.rs').write_text(text[text.index('fn staged_name('):text.index('fn staged_file(')])

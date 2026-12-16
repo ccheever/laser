@@ -536,4 +536,22 @@ for(const [op,pending,body,want] of [[0,0,0,1],[1,4,0,0],[2,2,1,0]]){
     assert.equal(m.readUInt32LE(base),want)
     calls++
 }
+{
+    const g=Buffer.from('[{"extra":"x","id":"a","deleteToken":"","sessionId":"","sentAt":"","endpoint":""}]')
+    g[g.indexOf('"x"')+1]=255
+    m.fill(0,start(1),start(1)+540)
+    assert.equal(k.laser_xcli_sent_read(put(0,g),view(1,135),view(2,g.length),view(3,5),base),0)
+    assert.equal(m.readBigInt64LE(base),-1n)
+    calls++
+}
+for(const g of [Buffer.alloc(3),Buffer.alloc(4,255),Buffer.alloc(19)]){
+    assert.equal(k.laser_xcli_sent_write(put(0,g),view(1,512),base),0)
+    assert.equal(m.readBigInt64LE(base),-2n)
+    calls++
+}
+m.writeUInt32LE(2,start(0))
+m.writeUInt32LE(1,start(0)+4)
+assert.equal(k.laser_xcli_sent_step(2,0,1,0,view(0,2),base),0)
+assert.equal(m.readUInt32LE(base),0)
+calls++
 console.log(calls)

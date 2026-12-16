@@ -276,6 +276,7 @@ mod new {
     use collector::{url as diary_url, word as collector_word};
     include!("ad_policy.rs");
     include!("ad_name.rs");
+    include!("ad_incoming.rs");
     include!("ad_submit.rs");
     calls!();
 }

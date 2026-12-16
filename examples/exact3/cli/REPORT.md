@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 21:15 Pacific
+## December 15, 21:25 Pacific
 
 Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
@@ -203,6 +203,18 @@ and all eleven new directed changes failed. The 32-row benchmark
 regressed. Both remaining transport changes failed the added tests.
 The 21:11 local merge was current. The compiler and host notes
 were unchanged. The full suite through receipts is running.
+
+A fresh run through local actions matched all 200 named outcomes.
+The library had 9,527 approved and 5,083 residual sites. Stock
+passed the previously timed-out case without changes. Each side
+passed 190 tests, failed the three recorded cases and ignored
+seven. The full feedback run through sent.lsrk passed 1,208
+cases per backend and 5,175 Wasm calls. Mutations are in progress.
+
+All 84 incoming and 312 settings comparisons matched. Each backend
+passed 1,604 cases, Wasm passed 5,576 calls and all 20 new directed
+changes failed. Both paths regressed. All 40 automatic receipt
+changes now fail. The local merge at 21:11 was current.
 
 ## File accounting
 

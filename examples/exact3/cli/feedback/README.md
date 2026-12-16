@@ -149,3 +149,13 @@ same pull cursor. The application owns the unpublished list until
 EOF. xcli_sent_write emits pretty JSON in declaration order. On
 rejection the adapter still asks Serde to format the exact parse
 error with line and column. It cannot use a Rust result as data.
+
+## Incoming data and settings
+
+xcli_incoming validates the staged envelope and borrows the payload
+span. A reply instead returns the presence mask and copied fields for
+the last values of id and deleteToken. The adapter projects the staged
+payload into the CLI Value and asks Serde for parse diagnostics on
+rejection. xcli_settings_step sequences consent edits and both endpoint
+observations for status. xcli_settings_result writes the response JSON
+and human text into separate caller loans. They are published together.

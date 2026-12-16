@@ -456,3 +456,33 @@ rows per process without filesystem effects. Median times were
 field into Rust strings and back into a packed buffer adds work.
 Measure a single K transaction over the original array before
 adoption. Keep Rust during the experiment.
+
+## Typed input and configuration
+
+The staged file rejects duplicate fields. The reply accepts them
+and uses the final value. A later non-string clears an earlier
+string. Tests compare all 84 incoming cases plus the original
+54 send and delete scenarios. The earlier JSONL count problem
+did not affect these cases. The settings comparison exercised
+312 requests, varying every flag combination in every mode.
+Data and display use separate endpoint observations. The host
+returns different values to check that the sequence is preserved.
+All 1,604 cases per backend and 5,576 Wasm calls passed. The
+nine incoming and eleven settings mutations all failed. The four
+automatic changes that survived in sent.lsrk failed the new
+unchecked input and operation probes.
+
+[Incoming pairs](oracle/incoming-cost.json) each read a staged
+envelope and a reply 5,000 times per process. Median times were
+1.197 µs Rust and 2.329 µs K. Over 15 triples the paired change
+was +84.44% [+43.40%, +139.21%] and control drift was +0.51%
+[-17.16%, +8.54%]. Peak RSS was 2,932,736, 2,981,888 and
+2,949,120 bytes for Rust, K and control.
+
+[Settings](oracle/settings-cost.json) mix 5,000 status, edit and
+reset requests per process. Median times were 2.168 µs Rust and
+3.376 µs K. Paired change was +55.75% [+18.06%, +146.97%].
+The control moved +19.88% [-33.57%, +56.86%]. Peak RSS was
+3,211,264, 3,358,720 and 3,194,880 bytes respectively. Both paths
+regressed. The repeated construction of Rust Values for the outer
+adapter and the cost of typed host projections warrant profiling.

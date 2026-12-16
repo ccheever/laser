@@ -17,3 +17,5 @@ collector.lsrk
 submit.lsrk
 transport.lsrk
 sent.lsrk
+incoming.lsrk
+settings.lsrk

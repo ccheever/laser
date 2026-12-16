@@ -42,9 +42,7 @@ fn act_send(cwd: &Path, request: &Request) -> Outcome {
                     .join(staged_name(Some(disk_id)).unwrap());
                 fs::read_to_string(p)
                     .map_err(|e| format!("read staged \x60{disk_id}\x60: {e}"))
-                    .and_then(|raw| {
-                        serde_json::from_str::<StagedEnvelope>(&raw).map_err(|e| e.to_string())
-                    })
+                    .and_then(|raw| incoming_stage(&raw))
                     .map(|s| {
                         let bad = s.payload["sessionId"]
                             .as_str()
@@ -122,13 +120,10 @@ fn act_send(cwd: &Path, request: &Request) -> Outcome {
                     u32::from(s)
                 })
             }
-            11 => serde_json::from_str(&response)
-                .map_err(|e| e.to_string())
-                .map(|v: Value| {
-                    body = v;
-                    u32::from(body["id"].is_string())
-                        | (u32::from(body["deleteToken"].is_string()) << 1)
-                }),
+            11 => incoming_response(&response).map(|(bits, v)| {
+                body = v;
+                bits
+            }),
             12 | 13 => write_staged_in(
                 cwd,
                 if op == 12 { "staged" } else { "outbox" },
