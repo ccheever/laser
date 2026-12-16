@@ -170,11 +170,11 @@ bindings, build output, evidence and vendored code are excluded.
 | oracle/*.rs including observer and benchmark | 1,209 |
 | oracle/*.py | 789 |
 | shared/stage.py | 59 |
-| oracle/*.lsrk | 2,550 |
+| oracle/*.lsrk | 2,647 |
 | oracle/*.c | 59 |
 | oracle/wasm.js | 11 |
 | check.sh | 11 |
-| Total scaffold | 5,984 |
+| Total scaffold | 6,081 |
 
 ## Vector format
 
