@@ -740,3 +740,11 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 12 sites and retained 0.
 Wasm rejected 3 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## Derived.children, Derived.joints publication
+
+`shared/links.lsrk` covers Derived.children (2,508 lines), Derived.joints (2,508 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 8 sites and retained 3.
+Wasm rejected 3 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.

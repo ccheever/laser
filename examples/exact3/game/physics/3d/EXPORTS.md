@@ -335,3 +335,20 @@ a flat loan of alternating first and second ids. The count is in pairs.
 | `p3_overlap_finish(edit rows, bound)` | Retain a fitting list and return true. Otherwise clear the list and return false. |
 | `p3_overlap_emit(row, kept, edit dst)` | Require an existing count that fits the loan. Return the new count or 0xffffffff if the next pair cannot fit. |
 | `p3_overlap_marked(row, left, right, kept, edit dst)` | Same count contract. Emit once if either endpoint is marked. |
+
+## Derived links
+
+Import `P3ChildLink` and `P3JointLink` from `shared/links.lsrk`.
+Child links are physical indices. Joint references are full keys
+with index in the high word. The Joint3D provider owns the value.
+
+| Operation | Contract |
+|---|---|
+| `p3_child(root, child)` | Form one installation record. |
+| `p3_child_append(edit links, link, limit)` | Check both indices against the exclusive limit and append in installation order. |
+| `p3_child_next(links, start, root)` | Search from start through the end. A miss returns the length. |
+| `p3_child_remove(edit links, root, child)` | Remove all exact matches, preserve order and return the removed count. |
+| `p3_joint(entity, first, second, slot)` | Require a value slot below 0xffffffff. |
+| `p3_joint_store(edit joints, link, limit)` | Check for a live slot, distinct endpoint keys and indices within the limit. Replace by full joint identity or append. Refusal preserves existing entries. |
+| `p3_joint_find(joints, entity)` | Match the whole generation and index or return the length. |
+| `p3_joint_remove(edit joints, entity)` | Remove the exact joint if present and keep its peers in order. |

@@ -853,3 +853,26 @@ preserve the ordering of this list before the candidate test.
 For `src/step.rs` (1,063), pass the two current visiting bits to
 `p3_overlap_marked` before invoking candidate collection. A pair
 with two marked endpoints contributes once.
+
+## Derived.children and Derived.joints
+
+Import `P3ChildLink` and `P3JointLink` from `shared/links.lsrk`.
+The provider supplies the Joint3D column and its revision.
+
+### broad
+
+In `src/broadphase.rs` (1,092), call `p3_child_remove` when
+uninstalling a proxy and `p3_child_append` when installing a
+non-root proxy. Read the root before enumerating its children
+with `p3_child_next`. Validate both joint endpoints before
+`p3_joint_store` and use the full joint key on removal.
+
+### commit
+
+For `src/commit.rs` (353), resolve a live joint by `p3_joint_find`
+and keep the old value column until the replacement is accepted.
+
+### step
+
+In `src/step.rs` (1,063), retain both link arenas alongside their
+matching proxy and joint revisions. Preserve child order on a retry.
