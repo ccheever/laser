@@ -3022,3 +3022,31 @@ Only an accepted before observation arms the wake hook. Preserve the
 active scope's earliest such threshold separately from the outside
 bank. Keep each loan alive across the presentation attempt, and
 publish the new dependency index only on success.
+
+## December 16 · Group check failures after aa4e82d684
+
+### Motion
+
+Reopened for a Math provider change. Our first isolated snapshot
+omitted Math and base/refresh.py. That staging issue is fixed. With
+the actual dependencies present at 9ef23ce215 and in the current
+checkout the provider check now reports
+
+    vendor/math/shaders/expand.lsrk ../../math/shaders/expand.lsrk differ: byte 1468, line 46
+
+Please refresh the vendored expander from game/math/shaders,
+regenerate sampling.lsrk with oracle/expand.mjs, and rerun the
+original and adapter checks under 3214567e. The Math expander
+removed gm_comparison. Preserve eager single bars in mix.def and
+the distinct short-circuit double bars. In particular check the
+mutation matching the old "let far=low or" string before running
+the sampling sweep. Keep the existing vector and negative checks.
+No assigned path or shared layout changed.
+
+### Events
+
+The older run at 390cfb8a83 failed during scratch copying and
+compilation of exact-game-hosted with “No space left on device”.
+The previous K probes passed. No source change requested for that
+resource failure. The later combined run has a fresh target and
+will repeat the group check.
