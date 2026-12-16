@@ -1,11 +1,17 @@
 include!("private.inc");
+include!("generated.rs");
 #[path = "session.rs"]
 mod k;
 fn main() {
     let mut seed = 41u32;
     let mut valid = 0;
     let mut changes = 0;
-    for i in 0..1_000_000 {
+    let count = std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
+    let mut other = 0x27b569e20d9a_u64;
+    let mut ran = 0;
+    for i in 0..count {
+        generated(i, &mut other);
+        ran += 1;
         let mut next = || {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
             seed >> 8
@@ -45,7 +51,39 @@ fn main() {
         let count = k::ses_driver_http(b"P", b"/", &body[..n], &mut dst).unwrap();
         let want = format_requests(&[("P".to_string(), "/".to_string(), body[..n].to_vec())]);
         assert_eq!(&dst[..count as usize], want.as_bytes(), "{:?}", &body[..n]);
+        let mut stream = k::SesDriverStream::default();
+        let mut bytes = Vec::new();
+        for (j, mut piece) in [&b"P"[..], &b"/"[..], &body[..n]].into_iter().enumerate() {
+            let mut first = j > 0;
+            loop {
+                let take = piece.len().min(4 + i % 9);
+                assert!(
+                    k::ses_driver_chunk(
+                        &mut stream,
+                        &piece[..take],
+                        take == piece.len(),
+                        first,
+                        &mut dst
+                    )
+                    .unwrap(),
+                    "chunk {i} {piece:?}"
+                );
+                bytes.extend_from_slice(&dst[..stream.written as usize]);
+                piece = &piece[stream.read as usize..];
+                if piece.is_empty() {
+                    break;
+                }
+                assert!(stream.read != 0);
+                first = false;
+            }
+        }
+        assert_eq!(
+            &bytes[..stream.end as usize],
+            want.as_bytes(),
+            "chunked HTTP {i} {:?}",
+            &body[..n]
+        );
         changes += usize::from(std::str::from_utf8(&body[..n]).is_err());
     }
-    println!("{} {} {}", 1_000_000, valid, changes);
+    println!("{} {} {}", ran, valid, changes);
 }

@@ -42,7 +42,7 @@ request_0	ses_driver_request	return 36	return 34
 tree_1	ses_driver_tree	if present:	if not present:
 msg_29	ses_driver_message	but no node	but one node
 diagnostics	ses_driver_number	single: false	single: true
-program	ses_driver_schedule	location=i+1	location=i
+program	ses_driver_next	cursor.location=i+1	cursor.location=i
 answers	ses_driver_answer	answer==2	answer==1
 answers	ses_driver_no_requests	count==0	count!=0
 answers	ses_driver_measured	first-other	first+other
@@ -102,9 +102,9 @@ hints	ses_driver_hintable	b"found no control"	b"missing control"
 window	ses_driver_hits	observed>http.len	observed>=http.len
 window	ses_driver_hits	n>=selected.len	n>=selected.len-1
 window	ses_driver_hits	observed..<http.len	0..<http.len
-program	ses_driver_schedule	action==11	action==10
-program	ses_driver_schedule	action==4	action==1
-program	ses_driver_schedule	as_u64(12)	as_u64(11)
+program	ses_driver_next	action==11	action==10
+program	ses_driver_next	action==4	action==1
+program	ses_driver_next	as_u64(12)	as_u64(11)
 answers	ses_driver_answer	return 17	return 18
 answers	ses_driver_answer	return 20	return 21
 answers	ses_driver_answer	return 16	return 15
@@ -117,4 +117,22 @@ compile	ses_test_parse	mode>2	mode>=2
 wait	ses_settle	end<start	false
 bad_handle	ses_driver_resume	req.op>7	req.op>8
 invalid_text	ses_driver_hint	if d==0xffffffff: return d	if d==0xffffffff: return 0
-short_program	ses_driver_schedule	as_u64(10)	as_u64(11)
+short_program	ses_driver_next	as_u64(10)	as_u64(11)
+cursor	ses_driver_begin	requests=1	requests=0
+event_state	ses_driver_event	flags+=4	flags+=1
+event_state	ses_driver_replied	event.node=node	event.node=0
+event_state	ses_driver_replied	event.op>8	event.op>=8
+name_cache	ses_driver_load	names.loaded=1	names.loaded=0
+name_cache	ses_driver_add	word.len>bytes.len	word.len>=bytes.len
+name_cache	ses_driver_add	names.count>=ends.len	names.count+1>=ends.len
+name_cache	ses_driver_suggest	if i>1	if i>2
+history	ses_driver_take	offset!=cursor.observed	false
+history	ses_driver_take	if n>=0:	if n>0:
+capacity	ses_driver_grow	size>0x7fffffff	size>=0x7fffffff
+chunking	ses_driver_chunk	count-3	count-2
+chunking	ses_driver_chunk	if end!=0:	if end==0:
+chunking	ses_driver_chunk	at>as_u64(dst.len)	at>as_u64(dst.len)+1
+sources	ses_driver_source	tags[i]==11	tags[i]==10
+fields	ses_driver_parts	ch>5	ch>2
+fields	ses_driver_parts	count: i-start	count: i-start+1
+stopped	ses_driver_next	cursor.phase>=3	cursor.phase>3

@@ -34,7 +34,7 @@ The first targeted faults for gap subtraction and case priority were
 undetected by their individual witnesses. A nonzero successful gap
 and a target that sorts before its case variant distinguish both.
 
-Session commands now come from ses_driver_schedule. An open carries
+Session commands now come from ses_driver_next. An open carries
 the last location, a refusal ends the program, and a request assertion
 anywhere after launch enables a separate window drain before Tap, Type
 and Back. Tests include an empty program and an undersized loan.
@@ -57,8 +57,8 @@ The dynamic edits, journal replay, wrong-session delivery and startup
 checks are exercised by the original Rust tests, outside that example.
 
 [observed] The 32 stock and linked rows have identical SHA-256 digests.
-The replay ran 255 tests per target. Lean approved 136 sites and
-retained 44 checks per target. All 120 targeted mutations failed
+The revised replay ran 264 tests per target. Lean approved 176 sites and
+retained 68 checks per target. All 138 targeted mutations failed
 their designated cases, including one for each of 40 messages. The operator
 sample covers four mutations per file
 and is not exhaustive. One of the text mutations changes a range
@@ -67,9 +67,8 @@ completed tests with failing assertions. The distinct binding count
 comes from the projection's call sites.
 
 [observed] The median of the 11 paired layout samples was
-700,583 ns for Rust and 912,250 ns for K. The median of the paired
-changes was +30.2%. The second Rust arm had a median of 720,500 ns and
-an outlier over 45 ms. Keep the raw samples in bench.json. This
+666,958 ns for Rust and 827,208 ns for K. The median of the paired
+changes was +23.9%. The second Rust arm had a median of 667,416 ns. Keep the raw samples in bench.json. This
 comparison does not measure heap pressure in the resident or the
 allocation cost of hint generation.
 
@@ -98,18 +97,18 @@ categories and 22 of 22 cap tests passed. Issue format passed.
 The reference check found zero errors and zero unchecked references
 across 337 LLP documents, 2,307 references and 60,905 files.
 
-The final operator sample was rerun across all six files after the
+The original operator sample was rerun across all six files after the
 three extra checks for malformed text, exhausted operation serials and
 short programs. All 24 changes were rejected with no timeouts.
 
-The Cargo stages used separate copies of the pinned tree and a common
+The first Cargo stages used separate copies of the pinned tree and a common
 build target. These stages ran separately from the portable check.
 The original and projected inputs and example matched a fresh extraction.
 Rebuilding the joined driver and checks library yielded the identical
 archive. Generated Rust differed only in a comment recording the
 scratch build path. Use the default check for a fresh sequential run.
 
-## Integrated results
+## Original integrated results
 
 | Rust package | Run | Passed | Failed | Ignored | Cargo status |
 |---|---|---:|---:|---:|---:|
@@ -126,7 +125,7 @@ driver cases belong to the session totals. The package comparisons
 report no missing or added failure names. I compared the failure
 blocks and found differences in process and thread numbers, elapsed
 times and the numeric suffix of a temporary app name. The two sets
-of outputs are retained in evidence.json. The comparison returned 1.
+of outputs are retained in evidence.json. The original comparison returned 1 because it required green suites.
 
 Five host cases could not launch Bun. Neither Bun nor playwright-core
 1.65.2 was available. The other session failures cover two compiled
@@ -147,3 +146,97 @@ storage, along with the launch integration and passing upstream tests.
 The later aggregate npm run check passed in 17.46 seconds. It
 reported 22 of 22 cap tests, valid issues and 2,307 references in 337
 LLP documents, with zero errors and zero unchecked references.
+
+## Second pass on driver state
+
+The unchanged whole check ran on 3214567e before the edits. It
+reproduced 255 cases per target, 120 seeded faults, 29 missing bindings
+and all 32 session vectors. Both packages reproduced the table above.
+The comparison exited 1. The revised comparison requires equal named
+failures, successful builds and harvests, nonempty runs, equal pass,
+ignore and filtered-child counts and a complete driver roster. It
+retains the two exit codes even when the failures match. A scratch
+test against the original report accepted that pair and rejected nine
+negative controls including a renamed failure, a lost test and an abort.
+
+The driver now retains an operation cursor across client calls.
+The collector used for the portable replay consumes the same cursor.
+The Rust command vector, LazyCell of String IDs and independent input
+state are gone. The K event retains the selected node across a field
+read. The fault reader uses shared/hits.lsrk with one arena per page
+of at most 256 new replies. The closed predicate is a named operation.
+No reply is visited again after the observed position advances. A
+zero-match page must advance it too. That last assertion caught a
+targeted mutation that had survived the first witness.
+
+The operator sample kept four unedited files at their original pin.
+The rendered test bytes for them were compared with revision 09976108f1.
+The new run, schedule and state samples used replay with the state
+tests added. A change from >= to > at schedule.lsrk line 21 initially
+survived. Repeating an exhausted cursor had no unread steps. The new
+stopped test resumes immediately after a refused launch with an unread
+Back action. The same schedule mutation then failed. The sample now
+rejects all 28 changes. The per-file fingerprints identify the actual
+test versions, inputs, compiler and vendored files. The additional
+targeted set requires 138 completed failing tests.
+
+The binding controls enumerate the driver's actual k:: calls and
+require a Rust witness for every distinct binding. The ordinary build
+must consume a changed successful native result. A skip returns a
+default value. A second control executes the real native call, keeps
+the output edits and errors, then substitutes the expected Rust return
+on success. That control gives the expected answer on a normal run
+and hides the changed native answer. The probe must reject it. These
+are 35 individually selectable faults of each kind in one compiled
+probe binary. They test propagation at the binding boundary. They do
+not inject every fault into a full resident or prove all caller paths.
+
+The seeded native comparison now includes each operand of the layout
+predicate, the measured value and decimal rendering. Each float slot
+receives negative and positive zero, both infinities, NaN, positive
+and negative subnormals and random bit patterns. Only NaN results use
+class equality. All other results use exact bits or exact rendered
+bytes. The two HTTP paths compare with the Rust lossy formatter. The
+chunk reader defers incomplete trailing scalars until the next loan.
+Tests cross 2^32 using stream counters, without allocating a 4 GiB
+fixture. The generator also exercises name lookup and suggestions,
+field selection, joining, text equality, hints and settlement.
+Generated cases do not cover every possible Contract or engine payload.
+
+For the 623-line file, the remaining open reader is a real ABI limit.
+The reduced example in repro/reader.lsrk fails with LSR0105. A private
+operation with a known target cannot represent an arbitrary Rust
+FnOnce returning T. The projection also keeps client and engine objects,
+the retained source loans, large owned outputs and filesystem effects.
+The launch group has published a target interface. Its K entry points
+are pending. The extra streaming and loan code increased the Rust
+projection from 775 to 859 lines even as the K code took over the
+state transitions. The file remains partial.
+
+The merged 16-group build passed 49 shared-record round trips and
+stopped at the older call to ses_under_root in origin/policy.lsrk line
+44. The transport operation requires an editable scan. The same
+diagnostic occurred in a 15-group assembly with driver omitted.
+
+    $BUILD/session.lsrk: K line 14540: ses_under_root mutates scan. Use `edit scan:` at the call
+    $BUILD/session.lsrk: K line 14539: ses_under_root mutates scan. Use `edit scan:` at the call
+
+## Revised integrated results
+
+The default check ran sequentially to completion with rustc 1.100.1
+and compiler 3214567e. The executable and exported pin agreed. During
+this run the COMPILER.md heading named dc92ac9b while the lane still
+supplied 3214567e. All counts refer to the executable that ran.
+
+Each of the 14 comparisons passed one million generated inputs. The
+32 ordered records matched exactly in both trees. The full native
+package counts in the original table were reproduced in both arms,
+including every failure name. The output blocks match after removing
+times, thread identifiers and the suffix of a temporary app name.
+All 19 driver cases ran. The Notes assertion is unchanged. The full
+check returned 0 and left rung3_passed false. The differential result
+cannot certify full source ownership.
+
+The repository check passed in 27.63 seconds. It checked seven budget
+categories, 22 cap tests, issue format and 2,371 references in 337
+LLP documents with no errors or unchecked references.

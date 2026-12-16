@@ -1,32 +1,54 @@
-// One immutable TestDecl loan lasts until the synchronous reader runs.
-// Commands encode an operation above a zero-based Step index. OPEN alone
-// uses a one-based index for the last location, or zero for "/".
-pub fn ses_driver_schedule(tags: Slice[u32], edit commands: Slice[u64]) -> i64:
+// The reader borrows one immutable step table. A cursor is enough to
+// suspend after each effect, including a request drain before input.
+pub record SesDriverCursor:
+	launch: u32
+	requests: u32
+	at: u32
+	location: u32
+	phase: u32
+	observed: u64
+
+pub fn ses_driver_begin(tags: Slice[u32]) -> SesDriverCursor:
 	let launch=ses_driver_launch(tags:)
-	let window=ses_driver_requests(tags: tags.tail(launch))
-	var location: u32=0
-	var n: u32=0
-	for i in 0..<tags.len:
-		if i==launch:
-			if n>=commands.len: return -1
-			commands[n]=(as_u64(12)<<32)|as_u64(location)
-			n+=1
-		let action=ses_driver_line(tag: tags[i],launch: i<launch,requests: window)
+	var requests: u32=0
+	if ses_driver_requests(tags: tags.tail(launch)): requests=1
+	return SesDriverCursor(launch:,requests:,at: 0,location: 0,phase: 0,observed: 0)
+
+// Phase 0 scans launch directives, 1 reads ordinary steps, 2 owes
+// the action following a drain, 3 is terminal. Zero ends iteration.
+pub fn ses_driver_next(tags: Slice[u32], edit cursor: SesDriverCursor) -> u64:
+	requires cursor.at<=tags.len and cursor.launch<=tags.len
+	if cursor.phase>=3: return 0
+	if cursor.phase==2:
+		if cursor.at==0: return 0
+		cursor.phase=1
+		return (as_u64(10)<<32)|as_u64(cursor.at-1)
+	while cursor.at<tags.len or cursor.phase==0:
+		let i=cursor.at
+		if cursor.phase==0 and i==cursor.launch:
+			cursor.phase=1
+			return (as_u64(12)<<32)|as_u64(cursor.location)
+		if i>=tags.len: break
+		cursor.at=i+1
+		let action=ses_driver_line(tag: tags[i],launch: i<cursor.launch,requests: cursor.requests!=0)
 		if action==0: continue
 		if action==1:
-			location=i+1
+			cursor.location=i+1
 			continue
+		if action==4: cursor.phase=3
+		if action==11: cursor.phase=2
+		return (as_u64(action)<<32)|as_u64(i)
+	cursor.phase=3
+	return 0
+
+pub fn ses_driver_schedule(tags: Slice[u32], edit commands: Slice[u64]) -> i64:
+	var cursor=ses_driver_begin(tags:)
+	var n: u32=0
+	while cursor.phase!=3:
+		let cmd=ses_driver_next(tags:,edit cursor:)
+		if cmd==0: break
 		if n>=commands.len: return -1
-		commands[n]=(as_u64(action)<<32)|as_u64(i)
-		n+=1
-		if action==4: return as_i64(n)
-		if action==11:
-			if n>=commands.len: return -1
-			commands[n]=(as_u64(10)<<32)|as_u64(i)
-			n+=1
-	if launch==tags.len:
-		if n>=commands.len: return -1
-		commands[n]=(as_u64(12)<<32)|as_u64(location)
+		commands[n]=cmd
 		n+=1
 	return as_i64(n)
 

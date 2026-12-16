@@ -1,7 +1,7 @@
 from pathlib import Path
 
 
-def replay():
+def replay(with_state=True,with_stop=True):
     tests=[Path("oracle/replay.lsrk").read_text()]
     for i,line in enumerate(Path("oracle/layout.tsv").read_text().splitlines()):
         p,n,c,a,b,e,w,r=line.split()
@@ -11,6 +11,10 @@ def replay():
     tests.extend(private())
     tests.extend(decisions())
     tests.extend(sessions())
+    if with_state:
+        tests.append(Path("oracle/state_tests.lsrk").read_text())
+    if with_state and with_stop:
+        tests.append(Path("oracle/stopped.lsrk").read_text())
     return "\n".join(tests)
 
 

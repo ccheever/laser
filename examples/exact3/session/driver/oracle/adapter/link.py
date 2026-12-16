@@ -44,20 +44,39 @@ def install(tree,dest):
 def skips(run,dest):
     import json
     calls=set(re.findall(r'k::(ses_\w+)',Path("oracle/adapter/driver.rs").read_text()))
+    answers=dict(line.split("\t") for line in Path("oracle/adapter/answers.tsv").read_text().splitlines())
+    assert set(answers)==calls, sorted(set(answers)^calls)
     entries=[]
     def inject(m):
         name=m[1]
         if name not in calls: return m[0]
         entries.append(name)
-        value={"SesRequest":"SesRequest{session:0,epoch:0,serial:0,op:0,resource:0,payload:0,capacity:0}",
-               "SesTestResult":"SesTestResult{assertions:0,failures:0,hits:0,carrier_asks:0}"}.get(m[2],"Default::default()")
-        return m[0]+f'\nif crate::SKIP.load(crate::Ordering::SeqCst)=={len(entries)} {{ return Ok({value}); }}'
-    code=re.sub(r"^pub fn (ses_\w+)\(.*?\) -> Result<(\w+), LaserError> \{",inject,
-                (dest/"session.rs").read_text(),flags=re.M)
+        slot=len(entries)
+        return m[0][:m.start(3)-m.start()]+f"""
+    use crate::Ordering::SeqCst;
+    if crate::SKIP.load(SeqCst)=={slot} {{return Ok(Default::default())}}
+    let observed=(|| -> Result<{m[2]},LaserError> {{
+        {m[3]}
+    }})();
+    let actual=if crate::CHALLENGE.load(SeqCst)=={slot} {{
+        assert!(observed.is_ok());
+        crate::REACHED.store({slot},SeqCst);
+        Ok(Default::default())
+    }} else {{observed}};
+    if crate::REPLACE.load(SeqCst)=={slot} {{return actual.map(|_| {answers[name]})}}
+    actual
+}}"""
+    code=re.sub(r"^pub fn (ses_\w+)\([^\n]*?\) -> Result<(\w+), LaserError> \{(.*?)^\}",inject,
+                (dest/"session.rs").read_text(),flags=re.M|re.S)
     assert set(entries)==calls and calls
     (dest/"probes.rs").write_text(code+f"\npub const ENTRIES:&[&str]=&{json.dumps(entries)};\n")
     shutil.copyfile("oracle/adapter/probe.rs",dest/"probe.rs")
     run("rustc","--edition=2021","-O","probe.rs","-Lnative=.","-lstatic=session",cwd=dest)
-    refused=run(dest/"probe").stdout.splitlines()
-    assert refused==entries
-    return refused
+    controls={}
+    for mode in ("direct","skipped","substituted"):
+        result=run(dest/"probe",mode,check=False)
+        assert result.returncode==(0 if mode=="direct" else 1), (mode,result.stderr)
+        names=result.stdout.splitlines()
+        assert entries==names,(mode,sorted(set(entries)-set(names)))
+        controls[mode]=names
+    return controls

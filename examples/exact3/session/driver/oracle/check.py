@@ -16,8 +16,8 @@ from replay_result import complete
 from render import replay
 
 mode=sys.argv[1] if len(sys.argv)>1 else "all"
-if mode not in ("all","portable","bench","replay","k-only","seeds","link"):
-    raise SystemExit("expected all, portable, bench, replay, k-only, seeds or link")
+if mode not in ("all","portable","bench","replay","k-only","seeds","link","sample"):
+    raise SystemExit("expected all, portable, bench, replay, k-only, seeds, link or sample")
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 target.mkdir(exist_ok=True,parents=True)
 work=Path(tempfile.mkdtemp(dir=target,prefix="driver_"))
@@ -87,8 +87,12 @@ def main():
             snap=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
             assert f.read_bytes()==(snap/f.name).read_bytes()
             report.setdefault("base",{})[f.name]=snap.name
+            print(f.name,"matches base",snap.name,flush=True)
         shutil.copyfile(f,work/f.name)
     shutil.copyfile(os.environ.get("SES_DRIVER_TYPES","../types.lsrk"),work/"types.lsrk")
+    shared=Path(os.environ.get("SES_DRIVER_TYPES","../types.lsrk")).resolve().parent/"shared"
+    shutil.copyfile(shared/"hits.lsrk",work/"hits.lsrk")
+    source=source.replace('"../shared/hits.lsrk"','"hits.lsrk"')
     source=source.replace('"../types.lsrk"','"types.lsrk"').replace('"vendor/base/','"')
     impl=work/"session.lsrk"
     impl.write_text(source)
@@ -124,10 +128,19 @@ def main():
         return
     if mode not in ("k-only","replay"):
         shutil.copyfile("oracle/compare.rs",work/"compare.rs")
+        projection=Path("oracle/adapter/driver.rs").read_text()
+        emit=projection[projection.index("fn emit("):projection.index("fn msg(")]
+        (work/"generated.rs").write_text(Path("oracle/generated.rs").read_text()+"\n"+emit)
         run("rustc","--edition=2021","-O","compare.rs","-Lnative=.","-lstatic=session",cwd=work)
-        cases,valid,lossy=map(int,run(work/"compare").stdout.split())
+        requested=5000 if mode=="sample" else 1000000
+        cases,valid,lossy=map(int,run(work/"compare",str(requested)).stdout.split())
+        print(cases,"generated cases per comparison",flush=True)
+        if mode=="sample":
+            assert cases==requested
+            return
         assert cases>=1000000 and 0<valid<cases and 0<lossy<cases
-        report["generated"]=dict(each=cases,accepted_clocks=valid,lossy_http=lossy)
+        report["generated"]=dict(each=cases,accepted_clocks=valid,lossy_http=lossy,
+            comparisons=["clock","HTTP","chunked HTTP","layout","measured bits","number","hint","declared","join","equal","hintable","settle","message fields","join fields"])
     suite=work/"suite.lsrk"
     tests=replay()
     suite.write_text(source+"\n"+tests)
@@ -146,14 +159,18 @@ def main():
     print(len(report[phase]["rejected"]),"seeded changes refused",flush=True)
     link=runpy.run_path("oracle/adapter/link.py")
     dest=link["link"](run,laser,work)
-    report[phase]["skips"]=link["skips"](run,dest)
-    print(len(report[phase]["skips"]),"binding bypasses refused",flush=True)
+    controls=link["skips"](run,dest)
+    report[phase]["skips"]=controls["skipped"]
+    report[phase]["substitutions"]=controls["substituted"]
+    print(len(report[phase]["skips"]),"skips and Rust substitutions refused per control",flush=True)
     report["source_hashes"]={f:hashlib.sha256(Path(f).read_bytes()).hexdigest()
         for f in Path("sources.order").read_text().split()+["oracle/adapter/driver.rs","oracle/harvest.rs"]}
     if mode=="portable":
         (target/"driver-portable.json").write_text(json.dumps(report,indent=2)+"\n")
         return
     from integration import environment, packages, finish
+    from fingerprint import validate
+    validate()
     environment(target)
     phase="stock"
     reference=packages(run,target/"driver_ref",src,None)

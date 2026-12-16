@@ -1,12 +1,12 @@
 """Run both complete packages even when the pinned reference fails."""
 from collections import Counter
-import csv
 import hashlib
 import json
 from pathlib import Path
 import re
 import runpy
 from stock import environment,prepare,integration
+from fingerprint import records,validate
 
 PACKAGES=("exact-session","exact-session-verify")
 
@@ -35,7 +35,24 @@ def compare(report,stock,adapted):
         b=Counter(adapted[name]["cases_failed"])
         adapted[name]["only_with_k"]=sorted((b-a).elements())
         adapted[name]["only_in_stock"]=sorted((a-b).elements())
-    return stock["ok"] and adapted["ok"]
+    # Keep the real suite statuses. Only a named assertion failure is
+    # comparable. Compilation, a missing target or an abort cannot match.
+    def ran(data):
+        if "build_failure" in data or "harvest_failure" in data:
+            return False
+        for name in PACKAGES:
+            r=data[name]
+            if not r["passed"] or len(r["cases_failed"])!=r["failed"]:
+                return False
+            if r["exit"]!=(101 if r["failed"] else 0): return False
+        return True
+    equal=ran(stock) and ran(adapted) and stock["tests_sha256"]==adapted["tests_sha256"]
+    for name in PACKAGES:
+        a,b=stock[name],adapted[name]
+        equal=equal and not b["only_with_k"] and not b["only_in_stock"]
+        equal=equal and all(a.get(k)==b.get(k) for k in ("passed","ignored","nested"))
+    report["package_parity"]=equal
+    return equal
 
 
 def vectors(report,stock,adapted):
@@ -65,14 +82,16 @@ def packages(run,tree,src,dest):
 def finish(report,reference,actual,tests):
     stock,before=reference
     adapted,after=actual
-    with open("oracle/mutations.tsv") as f:
-        sweep=list(csv.DictReader(f,delimiter="\t"))
-    assert {r["file"] for r in sweep}==set(Path("sources.order").read_text().split())
+    sweep=records()
+    report["mutation_inputs"]=validate()
     report["sampled_mutations"]=dict(command="python3 oracle/sweep.py",seed=5,
         sampled=len(sweep),refused=sum(r["result"]=="refused" for r in sweep),
         sha256=hashlib.sha256(Path("oracle/mutations.tsv").read_bytes()).hexdigest())
     complete=driver_cases(report,stock,adapted,tests)
     passed=compare(report,stock,adapted)
     same=vectors(report,before,after)
+    report["check_passed"]=passed and same and complete
+    report["rung3_passed"]=report["check_passed"] and stock["ok"] and adapted["ok"]
+    print("Package parity",passed,"vectors",same,"driver inputs",complete,"rung 3",report["rung3_passed"])
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
     if not (passed and same and complete and sweep and all(r['result']=='refused' for r in sweep)): raise SystemExit(1)

@@ -24,6 +24,8 @@ def refuse(run,laser,work,source,tests):
         test=code[original].replace(original+"(",witness+"(")
         if "ses_driver_reply(" in test:
             test=(code["ses_driver_reply"]+test).replace("ses_driver_reply(","ses_driver_done_"+str(i)+"(")
+        if name=="ses_driver_next":
+            test=(code["ses_driver_schedule"]+test).replace("ses_driver_schedule(","ses_driver_collect_"+str(i)+"(")
         assert name+"(" in test,line
         mutants.extend([body,test.replace(name+"(",helper+"(")])
         cases.append(witness)
