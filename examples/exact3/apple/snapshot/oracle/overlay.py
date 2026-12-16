@@ -22,16 +22,36 @@ def install(root,tree,work):
     cut('fn uikit_presentation(', '#[cfg(exact_apple_canvas)]\nimpl Held', '')
     cut('    fn update_modals(', '    fn ensure_order(', '')
     sub('    grid: exact_scene::PixelGrid,','    grid: Pixels,\n    pub(super) shot: Forest,')
-    sub('    modal_nodes: BTreeSet<u32>,','')
+    sub('    modal_nodes: BTreeSet<u32>,','    state: Cell<k::AppleHeld>,\n    pub(super) visible: Vec<u32>,')
+    sub('if !self.order_ready.get() {','if !k::apple_snapshot_cached(&self.state.get(),true).unwrap() {')
+    sub('if !self.all_ready.get() {','if !k::apple_snapshot_cached(&self.state.get(),false).unwrap() {')
     sub('.update(&h.scene, r.header.whole', '.update(&h.shot, &h.roots, r.header.whole')
-    sub('*order = self.scene.reading_order();','''let hidden: Vec<_> = self.shot.rows[8..].chunks_exact(8)
-                .map(|row| self.scene.inert(row[0]) as u32).collect();
+    sub('*order = self.scene.reading_order();','''let hidden: Vec<_> = self.visible.iter().map(|v|v&1).collect();
             *order = self.shot.order(&hidden);''')
     cut('            all.clear();','            self.all_ready.set(true);',
         '            *all = self.shot.order(&[]);\n')
-    sub('    h.update_modals(r);','    h.shot = candidate.expect("accepted scene must stage in K");')
-    for old in ('    match h.scene.apply(r) {','    if let Err(error) = h.scene.apply(r) {'):
-        sub(old,'    let candidate=h.shot.stage(r);\n'+old)
+    sub('self.order_ready.set(true);','self.ready(true,order.len());')
+    sub('self.all_ready.set(true);','self.ready(false,all.len());')
+    cut('            h.order_ready.set(false);','            true\n','            h.install(r,candidate.expect("accepted scene must stage in K"));\n')
+    sub('    match h.scene.apply(r) {','    let candidate=h.shot.stage(r);\n    match h.scene.apply(r) {')
+    body('exact_snapshot_apply_measured',"""if !exact_snapshot_apply(raw,revision) {return false;}
+    let h=&*raw.cast::<Held>();
+    h.ensure_order();
+    h.ensure_all();
+    let counts=k::apple_snapshot_measure(&h.shot.rows,&h.visible).unwrap();
+    *work=(counts as u32) as usize;
+    *work.add(1)=(counts>>32) as usize;
+    true""")
+    body('exact_snapshot_inert',"""let h=&*raw.cast::<Held>();
+    k::apple_snapshot_inert(&h.shot.rows,&h.visible,node).unwrap()""")
+    body('exact_snapshot_title',"""let h=&*raw.cast::<Held>();
+    let titles:Vec<_>=h.scene.rows::<exact_scene::DocumentTitle>().values().map(|v|v.0.node).collect();
+    let select=|order:&[u32]| k::apple_snapshot_title(&h.shot.rows,&titles,&h.visible,order).unwrap();
+    let mut id=select(&[]);
+    if id==-2 {id=select(h.ensure_all());}
+    let title=u32::try_from(id).ok().and_then(|v|h.scene.row::<exact_scene::DocumentTitle>(v));
+    *count=title.map_or(0,|v|v.1.len());
+    title.map_or(ptr::null(),|v|v.1.as_ptr())""")
     body('exact_snapshot_parent','k::apple_snapshot_parent(&(*raw.cast::<Held>()).shot.rows,node).unwrap()')
     body('exact_snapshot_has_modal','k::apple_snapshot_modal(&(*raw.cast::<Held>()).shot.geom).unwrap()')
     body('exact_snapshot_place','k::apple_snapshot_place((*raw.cast::<Held>()).ensure_all(),node).unwrap()')
@@ -63,7 +83,14 @@ def install(root,tree,work):
 ''')
     for i,name in enumerate('node role parent_list row_node flags index id_len'.split()):
         sub(f'            {name}: row.{name},',f'            {name}: dst[{i}],')
-    path.write_text(s+f'\n#[path="{work}/abi/shot.rs"] mod shot;\n'+include('projection')+include('adapter'))
+    sub('        emit(ctx, &out, text.as_ptr(), text.len());',"""        let mut pending=k::AppleRequest::default();
+        assert!(k::apple_snapshot_visit_reorders(&mut pending,scene.header.session,scene.header.generation.into(),
+            row.node.into(),&dst,text.as_bytes()).unwrap());
+        emit(ctx,&out,text.as_ptr().add(pending.start as usize),pending.len as usize);
+        let reply=k::AppleCompletion{operation:pending.operation,session:pending.session,generation:pending.generation,
+            ticket:pending.ticket,..Default::default()};
+        assert!(k::apple_snapshot_finish(&mut pending,&reply).unwrap());""")
+    path.write_text(s+f'\n#[path="{work}/abi/shot.rs"] mod shot;\n'+include('projection')+include('adapter')+include('adapter/held'))
     path=tree/'apple/src/observation.rs'
     s=path.read_text()
     cut('    let offsets: Value', '    let nodes:Vec<_>',include('observe_inputs'))

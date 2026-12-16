@@ -1,7 +1,7 @@
 """Regenerate, check and link the snapshot consumer against the pinned workspace."""
 import json, os, platform, shutil, subprocess, sys, time
 from pathlib import Path
-import fixtures, program, replay, overlay, re, faults, bypass
+import full, fixtures, program, replay, overlay, re, faults, bypass
 
 here=Path.cwd()
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -26,7 +26,7 @@ def run(args,cwd=work,negative=False):
     (work/(key+'.log')).write_text(p.stdout)
     record['commands'].append(dict(command=' '.join(map(str,args)).replace(laser,'$LASER').replace(str(here.parent),'$APPLE').replace(str(target),'$CARGO_TARGET_DIR'),
                                   seconds=round(time.monotonic()-then,3),exit=p.returncode))
-    if bool(p.returncode)!=negative:
+    if negative is not None and bool(p.returncode)!=negative:
         print(p.stdout[-1400:],file=sys.stderr)
         raise RuntimeError(f'{work}/{key}.log')
     return p.stdout
@@ -122,6 +122,11 @@ def native():
                      '--features','gestures','--lib','snapshot'],tree)
             passed=sorted(re.findall(r'^test (\S+) \.\.\. ok$',out,re.M))
             record[phase]=passed
+            image=run(['cargo','test','--offline','--locked','-p','exact-apple-images','--features','gestures',
+                       '--test','gesture_reorder_abi'],tree)
+            cases=sorted(re.findall(r'^test (\S+) \.\.\. ok$',image,re.M))
+            assert 'image_snapshot_reorder_sync_cross_crate_abi_empty_and_populated' in cases
+            record[phase+'_image']=cases
             print(phase,len(passed),flush=True)
             assert sum(name.startswith('snapshot_tests::') for name in passed)==8
             assert 'snapshot::only_tied_active_titles_need_reading_order' in passed
@@ -151,12 +156,17 @@ def main():
         prepare()
         try:
             integration('stock')
+            if not mode: stock=full.suites(tree,work,run,record,'stock')
             # A prior lead build can have the same Cargo build-script unit.
             # Restrict invalidation to this package in the lane's scratch target.
             run(['cargo','clean','--offline','--locked','-p','exact-apple-session'],tree)
             overlay.install(here,tree,work)
             bypass.instrument(work)
             integration('adapted')
+            if not mode:
+                adapted=full.suites(tree,work,run,record,'adapted')
+                assert adapted==stock and record['stock_full']==record['adapted_full']
+                record['rung3']=False
             generated()
             bypass.check(target/'debug/examples/shot_vectors',work,(here/'oracle/vectors.txt').read_text(),record)
         finally: restore()

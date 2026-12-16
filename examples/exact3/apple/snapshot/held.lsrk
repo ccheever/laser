@@ -1,0 +1,62 @@
+// Each accepted revision has a single synchronous borrow here. Only the
+// scene and grid handles survive the borrow. Cache lengths count rows.
+@export_abi
+pub fn apple_snapshot_install(edit held: AppleHeld, loan: AppleRevision, scene, grid: u64, roots, entries: u32, modal: bool) -> bool:
+	facets fuel
+	var loans: Arena[AppleRevision]=arena_new(0)
+	if not apple_shared_revision_lend(edit rows: loans, item: loan): return false
+	var next=held
+	let accepted=apple_shared_held_install(edit held: next, scene:, grid:)
+	if not apple_shared_revision_drop(edit rows: loans, item: loan): return false
+	if not accepted: return false
+	next.roots=roots
+	next.entries=entries
+	if modal: next.modals=1
+	held=next
+	return true
+
+@export_abi
+pub fn apple_snapshot_cached(held: AppleHeld, live: bool) -> bool:
+	if live: return (held.ready&1)!=0
+	return (held.ready&2)!=0
+
+@export_abi
+pub fn apple_snapshot_cache(edit held: AppleHeld, live: bool, count: u32) -> unit:
+	if live:
+		held.order=count
+		held.ready=held.ready|1
+	else:
+		held.all_nodes=count
+		held.ready=held.ready|2
+
+// Of active titles only the deepest group can force a lazy preorder.
+// Return -2 to request the order and -1 if the title is absent.
+@export_abi
+pub fn apple_snapshot_title(rows, titles, hidden, order: Slice[u32]) -> i64:
+	facets fuel
+	var winner: i64=-1
+	var deepest: u32=0
+	var tied=false
+	for i in 0..<titles.len:
+		let id=titles[i]
+		var at=scene_item(rows:, id:)
+		if at==0: continue
+		var depth: u32=0
+		while at!=0:
+			let slot=at/8-1
+			let mark=hidden[slot]
+			if (mark&2)!=0 or (mark&40)==8: break
+			if depth==0 and (mark&16)!=0: break
+			depth+=1
+			at=apple_snapshot_up(rows:, p: at)
+		if at!=0 or depth<deepest: continue
+		if depth>deepest:
+			winner=as_i64(id)
+			deepest=depth
+			tied=false
+		else:
+			tied=true
+			if apple_snapshot_place(order:, id:)>apple_snapshot_place(order:, id: as_u32(winner)):
+				winner=as_i64(id)
+	if tied and order.len==0: return -2
+	return winner

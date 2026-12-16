@@ -107,3 +107,23 @@ from root to leaf to preserve f32 rounding, applying each ancestor clip
 before its own offset. Seven point traces compare every coordinate and hit
 including disabled, inert, editable and slop cases. The Rust scene still
 supplies coverage, names, typed records and paint order.
+
+## Held state and visitor handoff
+
+The shared revision loan is local to the accepted install. Its handle is
+the borrowed revision address, and the scene handle names retained rows.
+AppleHeld ready bits now select the lazy lists. Two Cell booleans mirror
+them for the unchanged private Rust assertions. The entry_index provider
+sorts entries and computes entry effects. The local visibility module adds
+native covers, propagation and measured work. It distinguishes a covered
+header projected by its own route when selecting a title. The guest asks
+for structural order only to resolve a deepest tie. The native visitor
+issues operation 310 with the complete string, and matches a single
+completion on return. K tests also exercise stale completion and byte
+exhaustion. Caller allocations and typed row loans remain a limitation.
+
+The first new sample missed two header comparisons, effective coverage,
+a refused string collection, and malformed key digits. Added projected
+header and budget cases and a non-decimal collision. The first negative
+suite run also failed its own anchor check when offsets appeared in both
+probe and hit functions. Separate edits now address both.

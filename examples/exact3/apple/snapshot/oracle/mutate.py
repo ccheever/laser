@@ -8,13 +8,14 @@ stage.mkdir()
 for dest in [*Path('.').glob('*.lsrk'),Path('oracle'),Path('vendor')]:
     if dest.is_dir(): shutil.copytree(dest,stage/dest)
     else: shutil.copyfile(dest,stage/dest)
-shutil.copyfile('../types.lsrk',stage/'types.lsrk')
+import program
+program.stage(stage)
 shutil.copyfile('../oracle/wasm.js',stage/'wasm.js')
 def key(r): return tuple(r[k] for k in ['file','line','was','became'])
 with open('mutation-survivors.tsv') as f:
     equivalent={key(r) for r in csv.DictReader(f,delimiter='\t')}
 failed=[]
-for name in sys.argv[1:] or ['admission','forest','geometry','observation','row','visitor']:
+for name in sys.argv[1:] or ['admission','forest','geometry','observation','row','visitor','held','visibility','handoff','offsets','hit']:
     out=work/(name+'.tsv')
     out.unlink(missing_ok=True)
     cmd=['kmutate',name+'.lsrk','--root','.', '--run','python3 -B oracle/mutant.py '+name,
@@ -28,4 +29,6 @@ for name in sys.argv[1:] or ['admission','forest','geometry','observation','row'
         if row['result']=='SURVIVED' and key(row) in equivalent: continue
         failed.append(row)
     print(name,len(rows),'trials',flush=True)
+    for row in rows:
+        if row['result']!='refused': print(row,flush=True)
 if failed: raise RuntimeError(failed)

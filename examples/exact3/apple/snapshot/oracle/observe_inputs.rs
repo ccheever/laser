@@ -10,7 +10,7 @@
         let c=scene.row::<exact_scene::ClipRect>(id);
         let clip=c.map(|v|v.0).unwrap_or_default();
         let sl=scene.row::<exact_scene::Slop>(id).map(|v|v.0).unwrap_or_default();
-        let blocked=scene.inert(id);
+        let blocked=snapshot::k::apple_snapshot_inert(&held.shot.rows,&held.visible,id).unwrap();
         #[cfg(exact_native)]
         let blocked=blocked || scene.row::<exact_scene::Effect>(id).is_some_and(|(e,_)|e.interactive==0);
         [blocked as u32,c.is_some() as u32,clip.x.to_bits(),clip.y.to_bits(),

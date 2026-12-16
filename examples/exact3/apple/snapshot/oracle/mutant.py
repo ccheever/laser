@@ -4,8 +4,11 @@ from pathlib import Path
 import program, replay
 name=sys.argv[1]
 tests=replay.tests(Path('oracle/vectors.txt')).split('@export_abi\n')[1:]
-indices={'admission':range(212),'forest':range(202,len(tests)),
-         'geometry':range(202,len(tests)), 'observation':range(231,len(tests)), 'visitor':range(231,len(tests)), 'row':range(231,len(tests))}[name]
+indices=range(202,231)
+if name=='admission': indices=range(212)
+if name in ('hit','observation','offsets'): indices=range(231,238)
+if name in ('row','visitor','handoff'): indices=range(len(tests)-6,len(tests))
+if name in ('held','visibility'): indices=[]
 source=program.source()+'\n'+'\n'.join('@export_abi\n'+tests[i] for i in indices)+'\n'+program.private()
 Path('exercise.lsrk').write_text(source)
 subprocess.run([os.environ['LASER'],'build','exercise.lsrk','--target=wasm32','--release','--lean','-o','exercise.wasm'],check=True)

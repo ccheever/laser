@@ -108,5 +108,115 @@ pub fn test_apple_offset_loans() -> bool:
 	if apple_snapshot_offsets(src: b"{\"0\":[1,2],\"\\u0030\":[-1],\"4294967295\":[[3],4]}", ids: ids.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	if dst[1]!=3212836864 or dst[2]!=0 or dst[4]!=0 or dst[5]!=1082130432: return false
 	if apple_snapshot_offsets(src: b"{\"00\":[1],\"\":[2],\"a\":[3],\"/\":[4],\"4294967295\":[18446744073709551615,-0]}", ids: ids.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if apple_snapshot_key(src: b"\"1&\"", start: 0)!=-1: return false
+	if apple_snapshot_key(src: b"\":\"", start: 0)!=-1: return false
 	if dst[1]!=0 or dst[2]!=0 or dst[4]!=1602224128 or dst[5]!=2147483648: return false
 	return true
+
+@export_abi
+pub fn test_apple_held_publication() -> bool:
+	facets fuel
+	var h=AppleHeld(scene: 1, grid: 2, roots: 3, order: 4, all_nodes: 5, ready: 3, modals: 1, entries: 6, name: 7, error: 8)
+	var loan=AppleRevision(session: 1, generation: 2, revision: 3, handle: 0)
+	if apple_snapshot_install(edit held: h, loan:, scene: 3, grid: 4, roots: 1, entries: 2, modal: false): return false
+	loan.handle=1
+	if apple_snapshot_install(edit held: h, loan:, scene: 0, grid: 4, roots: 1, entries: 2, modal: false): return false
+	if h.scene!=1 or h.ready!=3 or h.modals!=1: return false
+	if not apple_snapshot_install(edit held: h, loan:, scene: 3, grid: 4, roots: 1, entries: 2, modal: false): return false
+	if h.scene!=3 or h.grid!=4 or h.roots!=1 or h.entries!=2 or h.modals!=0 or h.ready!=0: return false
+	if h.error!=8 or h.name!=7 or h.order!=0 or h.all_nodes!=0: return false
+	if apple_snapshot_cached(held: h, live: true) or apple_snapshot_cached(held: h, live: false): return false
+	apple_snapshot_cache(edit held: h, live: false, count: 2)
+	if apple_snapshot_cached(held: h, live: true) or not apple_snapshot_cached(held: h, live: false): return false
+	apple_snapshot_cache(edit held: h, live: true, count: 1)
+	if not apple_snapshot_cached(held: h, live: true) or h.order!=1 or h.all_nodes!=2 or h.ready!=3: return false
+	if not apple_snapshot_install(edit held: h, loan:, scene: 4, grid: 4, roots: 0, entries: 0, modal: true): return false
+	return h.modals==1 and h.ready==0
+
+@export_abi
+pub fn test_apple_visitor_loan() -> bool:
+	facets fuel
+	var pending=AppleRequest(operation: 0, session: 0, generation: 0, ticket: 0, handle: 0, start: 0, len: 0, flags: 0)
+	var row: FixedArray[u32,9]=fixed_new()
+	row[0]=4294967295
+	row[6]=1
+	if apple_snapshot_begin(edit pending:, session: 2, generation: 5, ticket: 0, words: row.as_slice(), text: b"ab", budget: 1): return false
+	if pending.operation!=0: return false
+	if apple_snapshot_visit_reorders(edit pending:, session: 2, generation: 5, ticket: 0, words: row.as_slice().take(8), text: b""): return false
+	if apple_snapshot_visit_reorders(edit pending:, session: 2, generation: 5, ticket: 0, words: row.as_slice(), text: b"\xff"): return false
+	if not apple_snapshot_visit_reorders(edit pending:, session: 2, generation: 5, ticket: 0, words: row.as_slice(), text: b"\xc3\xa9group"): return false
+	if pending.operation!=310 or pending.len!=7 or pending.flags!=7 or pending.handle!=4294967295: return false
+	if apple_snapshot_visit_reorders(edit pending:, session: 2, generation: 5, ticket: 1, words: row.as_slice(), text: b"a"): return false
+	var reply=AppleCompletion(operation: 310, session: 2, generation: 4, ticket: 0, status: 0, handle: 0, count: 0)
+	if apple_snapshot_finish(edit pending:, reply:) or pending.operation!=310: return false
+	reply.generation=5
+	reply.status=-1
+	if apple_snapshot_finish(edit pending:, reply:) or pending.operation!=0: return false
+	if not apple_snapshot_visit_reorders(edit pending:, session: 2, generation: 5, ticket: 0, words: row.as_slice(), text: b"xgroup"): return false
+	if pending.flags!=1 or pending.len!=6: return false
+	reply.status=0
+	if not apple_snapshot_finish(edit pending:, reply:): return false
+	return not apple_snapshot_finish(edit pending:, reply:)
+
+@export_abi
+pub fn test_apple_entry_visibility() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,32]=fixed_new()
+	nodes[5]=3
+	nodes[8]=1
+	nodes[10]=131072
+	nodes[16]=2
+	nodes[19]=1
+	nodes[21]=1
+	nodes[24]=3
+	nodes[27]=1
+	nodes[28]=1
+	nodes[29]=1
+	var data: FixedArray[u64,10]=fixed_new()
+	data[0]=4
+	data[1]=2
+	data[2]=2
+	data[3]=4294967296
+	data[5]=3
+	data[6]=3
+	data[7]=1
+	var order: FixedArray[u32,2]=fixed_new()
+	var effects: FixedArray[u32,2]=fixed_new()
+	var parts: FixedArray[u64,2]=fixed_new()
+	var vis: FixedArray[u32,3]=fixed_new()
+	var covers: FixedArray[u32,4]=fixed_new()
+	let none=covers.as_slice().take(0)
+	if apple_snapshot_entries(rows: nodes.as_slice(), entries: data.as_slice(), native: false, covers: covers.as_slice().take(3), edit order: order.as_mut_slice(), edit parts: parts.as_mut_slice(), edit effects: effects.as_mut_slice(), edit visible: vis.as_mut_slice()): return false
+	if not apple_snapshot_entries(rows: nodes.as_slice(), entries: data.as_slice(), native: false, covers: none, edit order: order.as_mut_slice(), edit parts: parts.as_mut_slice(), edit effects: effects.as_mut_slice(), edit visible: vis.as_mut_slice()): return false
+	if order[0]!=5 or order[1]!=0 or vis[0]!=17 or vis[1]!=4 or vis[2]!=19: return false
+	if apple_snapshot_measure(rows: nodes.as_slice(), visible: vis.as_slice())!=12884901891: return false
+	if apple_snapshot_inert(rows: nodes.as_slice(), visible: vis.as_slice(), id: 2): return false
+	if not apple_snapshot_inert(rows: nodes.as_slice(), visible: vis.as_slice(), id: 3): return false
+	if apple_snapshot_inert(rows: nodes.as_slice(), visible: vis.as_slice(), id: 9): return false
+	var titles: FixedArray[u32,4]=fixed_new()
+	titles[0]=1
+	titles[1]=2
+	titles[2]=3
+	titles[3]=9
+	if apple_snapshot_title(rows: nodes.as_slice(), titles: titles.as_slice(), hidden: vis.as_slice(), order: none)!=2: return false
+	vis[1]=0
+	if apple_snapshot_measure(rows: nodes.as_slice(), visible: vis.as_slice())!=12884901889: return false
+	vis[0]=0
+	vis[2]=0
+	if apple_snapshot_title(rows: nodes.as_slice(), titles: titles.as_slice(), hidden: vis.as_slice(), order: none)!=-2: return false
+	order[0]=3
+	order[1]=2
+	if apple_snapshot_title(rows: nodes.as_slice(), titles: titles.as_slice(), hidden: vis.as_slice(), order: order.as_slice())!=2: return false
+	if apple_snapshot_title(rows: nodes.as_slice(), titles: none, hidden: vis.as_slice(), order: none)!=-1: return false
+	nodes[10]=0
+	var native: FixedArray[u32,4]=fixed_new()
+	native[0]=2
+	native[1]=1
+	native[2]=2
+	if not apple_snapshot_entries(rows: nodes.as_slice(), entries: data.as_slice().take(0), native: true, covers: native.as_slice(), edit order: order.as_mut_slice(), edit parts: parts.as_mut_slice(), edit effects: effects.as_mut_slice(), edit visible: vis.as_mut_slice()): return false
+	if vis[1]!=41 or vis[2]!=0: return false
+	if apple_snapshot_title(rows: nodes.as_slice(), titles: titles.as_slice().take(2), hidden: vis.as_slice(), order: none)!=2: return false
+	native[3]=1
+	if not apple_snapshot_entries(rows: nodes.as_slice(), entries: data.as_slice().take(0), native: true, covers: native.as_slice(), edit order: order.as_mut_slice(), edit parts: parts.as_mut_slice(), edit effects: effects.as_mut_slice(), edit visible: vis.as_mut_slice()): return false
+	if vis[1]!=9: return false
+	return apple_snapshot_title(rows: nodes.as_slice(), titles: titles.as_slice().take(2), hidden: vis.as_slice(), order: none)==1
