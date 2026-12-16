@@ -1000,9 +1000,12 @@ fn gcx_walk_limits() -> bool:
 	if idle.active or gcx_stretch(walk: idle, end: 1, mode: 0, ahead: true, seam_twice: false).active: return false
 	let zero=gcx_emit_begin(0)
 	if zero.action!=3 or gcx_emit_next(e: zero, w: idle, n: 0, tick: 0).action!=3: return false
+	let landing=gcx_walk(pos: 1, low: 3, high: 0, back: false, crossed: false, recross: false)
+	let arrived=gcx_stretch(walk: landing, end: 4, mode: 1, ahead: true, seam_twice: false)
+	if arrived.active or arrived.crossed or arrived.include_end or arrived.pos!=4: return false
 	let carry=gcx_walk(pos: 1, low: 1, high: 1, back: false, crossed: true, recross: true)
 	let w=gcx_stretch(walk: carry, end: 4, mode: 1, ahead: true, seam_twice: true)
-	if w.high!=0 or w.low!=0xfffffffffffffffe or not w.seam or not w.include_start: return false
+	if w.crossed or w.high!=0 or w.low!=0xfffffffffffffffe or not w.seam or not w.include_start: return false
 	let extra=gcx_stretch(walk: w, end: 4, mode: 1, ahead: true, seam_twice: true)
 	if extra.seam or extra.start!=0 or extra.finish!=0 or not extra.include_end: return false
 	if extra.low!=w.low or not extra.active: return false
