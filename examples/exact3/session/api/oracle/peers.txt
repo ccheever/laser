@@ -41,6 +41,7 @@ host/lib.lsrk
 host/selection.lsrk
 host/stage.lsrk
 host/writer.lsrk
+session/archive/schema.lsrk
 studio/board.lsrk
 studio/codec.lsrk
 style/json.lsrk
