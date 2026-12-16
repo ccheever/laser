@@ -2,33 +2,33 @@
 @export_abi
 fn test_loan() -> bool:
 	facets no_gc, fuel
-	var s:FixedArray[u64,3]=fixed_new()
-	if and_start(key:b"",edit state:s.as_mut_slice())!=0: return false
-	if and_start(key:b"0123456789abcdef",edit state:s.as_mut_slice())!=65: return false
-	if s[1]!=0x6665646362613938: return false
-	let ticket=and_ticket(state:s.as_slice(),revision:42)
+	var s=AndroidState(low:0,high:0,recovery:0)
+	if and_start(key:b"",edit state:s)!=0: return false
+	if and_start(key:b"0123456789abcdef",edit state:s)!=65: return false
+	if s.high!=0x6665646362613938: return false
+	let ticket=and_ticket(state:s,revision:42)
 	let first:u64=0x3736353433323130
 	if ticket!=(first^42): return false
-	if not and_revision(state:s.as_slice(),live:true,revision:42,low:ticket,high:s[1]): return false
-	if and_revision(state:s.as_slice(),live:false,revision:42,low:ticket,high:s[1]): return false
-	if and_revision(state:s.as_slice(),live:true,revision:43,low:ticket,high:s[1]): return false
-	if and_revision(state:s.as_slice(),live:true,revision:42,low:ticket,high:0): return false
+	if not and_revision(state:s,live:true,revision:42,low:ticket,high:s.high): return false
+	if and_revision(state:s,live:false,revision:42,low:ticket,high:s.high): return false
+	if and_revision(state:s,live:true,revision:43,low:ticket,high:s.high): return false
+	if and_revision(state:s,live:true,revision:42,low:ticket,high:0): return false
 	if and_settle(revision:42,generation:2,want:42,epoch:1,ok:false)!=0: return false
 	if and_settle(revision:42,generation:2,want:43,epoch:2,ok:true)!=0: return false
 	if and_settle(revision:42,generation:2,want:42,epoch:2,ok:true)!=1: return false
 	if and_settle(revision:42,generation:2,want:42,epoch:2,ok:false)!=2: return false
-	if and_posted(edit state:s.as_mut_slice(),success:false,ok:false,whole:true) or s[2]!=0: return false
-	if not and_posted(edit state:s.as_mut_slice(),success:true,ok:false,whole:false): return false
-	if and_input(s:b"\x00abcd",state:s.as_slice())!=8589934592: return false
-	if and_input(s:b"\x01",state:s.as_slice())!=4294967296: return false
-	if not and_posted(edit state:s.as_mut_slice(),success:true,ok:true,whole:false) or s[2]!=1: return false
-	if not and_posted(edit state:s.as_mut_slice(),success:true,ok:true,whole:true) or s[2]!=0: return false
-	if and_input(s:b"\x00abcd",state:s.as_slice())!=0x64636261: return false
-	if and_input(s:b"",state:s.as_slice())!=17179869184: return false
-	if and_input(s:b"\x02",state:s.as_slice())!=17179869184: return false
-	if and_input(s:b"\x01a",state:s.as_slice())!=12884901888: return false
-	if and_input(s:b"\x00abc",state:s.as_slice())!=12884901888: return false
-	return and_input(s:b"\x00abcde",state:s.as_slice())==12884901888
+	if and_posted(edit state:s,success:false,ok:false,whole:true) or s.recovery!=0: return false
+	if not and_posted(edit state:s,success:true,ok:false,whole:false): return false
+	if and_input(s:b"\x00abcd",state:s)!=8589934592: return false
+	if and_input(s:b"\x01",state:s)!=4294967296: return false
+	if not and_posted(edit state:s,success:true,ok:true,whole:false) or s.recovery!=1: return false
+	if not and_posted(edit state:s,success:true,ok:true,whole:true) or s.recovery!=0: return false
+	if and_input(s:b"\x00abcd",state:s)!=0x64636261: return false
+	if and_input(s:b"",state:s)!=17179869184: return false
+	if and_input(s:b"\x02",state:s)!=17179869184: return false
+	if and_input(s:b"\x01a",state:s)!=12884901888: return false
+	if and_input(s:b"\x00abc",state:s)!=12884901888: return false
+	return and_input(s:b"\x00abcde",state:s)==12884901888
 
 @export_abi
 fn test_admission() -> bool:

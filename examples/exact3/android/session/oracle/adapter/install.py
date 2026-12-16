@@ -40,9 +40,9 @@ def install(crate,work):
     runtime=read('runtime_vector.rs').split('fn resolve_paint')[0]
     save('runtime_vector.rs',runtime.replace('use exact_vector::record::{decode_runtime, Geometry, Paint, Record};','')+code('tape.rs')+code('runtime.rs'))
     s='use crate::ffi;\n'+read('session.rs')
-    s=chunk(s,'    ticket_key:','    snapshot:', '    k: [u64;3],\n')
+    s=chunk(s,'    ticket_key:','    snapshot:', '    k: ffi::AndroidState,\n')
     s=chunk(s,'                ticket_key:','                snapshot:','                k,\n')
-    s=s.replace('let worker = Worker::start(INPUT_CAPACITY + 1,','let mut k=[0;3];\n        let cap=ffi::and_start(&key,&mut k).unwrap();\n        let worker = Worker::start(cap as usize,')
+    s=s.replace('let worker = Worker::start(INPUT_CAPACITY + 1,','let mut k=ffi::AndroidState::default();\n        let cap=ffi::and_start(&key,&mut k).unwrap();\n        let worker = Worker::start(cap as usize,')
     s=s.replace('(thread::current().id() == self.owner)','(ffi::and_gate(thread::current().id() == self.owner,self.state.is_some()).unwrap()==0)')
     s=chunk(s,'        (ffi::and_gate','    fn open(','''        match ffi::and_gate(thread::current().id()==self.owner,self.state.is_some()).unwrap() {
             0 => Ok(()),
@@ -70,7 +70,7 @@ def install(crate,work):
     }
 
     fn ticket(&self,revision:u64)->u128 {
-        (u128::from(self.k[1])<<64)|u128::from(ffi::and_ticket(&self.k,revision).unwrap())
+        (u128::from(self.k.high)<<64)|u128::from(ffi::and_ticket(&self.k,revision).unwrap())
     }
 
 ''')

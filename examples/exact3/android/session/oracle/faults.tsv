@@ -31,10 +31,10 @@ session	settlement reserve	return 65	return 64
 session	density	width/density	width*density
 session	closed handle	if not open: return 2	if not open: return 0
 session	live loan	if live: return 1	if live: return 2
-session	key mix	state[0]^revision	state[0]+revision
+session	key mix	state.low^revision	state.low+revision
 session	stale generation	generation!=epoch	generation==epoch
 session	failed post	if not success: return false	if not success: return true
-session	recovery release	else if whole: state[2]=0	else if not whole: state[2]=0
+session	recovery release	else if whole: state.recovery=0	else if not whole: state.recovery=0
 session	close barrier	if close: closed[0]=1	if close: closed[0]=0
 session	stale node	if not found: return false	if not found: return true
 targets	signed zero	return ~bits	return bits

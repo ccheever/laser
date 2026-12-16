@@ -55,7 +55,7 @@ fn main(){
         msg[0]=match i%4 {0=>0,1=>1,_=>i as u8};
         msg.extend(next().to_le_bytes());
         let msg=&msg[..next() as usize%9];
-        let got=ffi::and_input(msg,&[0;3]).unwrap();
+        let got=ffi::and_input(msg,&ffi::AndroidState::default()).unwrap();
         let code=match session_post_input(&mut session,msg) {
             Ok(_)=>1,
             Err(e) if e.starts_with("send Press")=>3,

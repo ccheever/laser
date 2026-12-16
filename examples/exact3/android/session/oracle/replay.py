@@ -49,17 +49,17 @@ def case(kind,v):
         yield f'return and_viewport(width:f32_from_bits({w}),height:f32_from_bits({h}),density:f32_from_bits({d}),scale:f32_from_bits({f}),edit dst:dst.as_mut_slice())=={ok}'
     elif kind=='settle':
         rev,g,lo,hi,want,epoch,ok,live=v
-        yield 'var state:FixedArray[u64,3]=fixed_new()'
-        yield f'let valid=and_revision(state:state.as_slice(),live:true,revision:{rev},low:{lo},high:{hi})'
+        yield 'var state=AndroidState(low:0,high:0,recovery:0)'
+        yield f'let valid=and_revision(state:state,live:true,revision:{rev},low:{lo},high:{hi})'
         yield f'let action=and_settle(revision:{rev},generation:{g},want:{want},epoch:{epoch},ok:false)'
         yield 'var released=false'
-        yield 'if valid and action!=0: released=and_posted(edit state:state.as_mut_slice(),success:true,ok:action==1,whole:true)'
+        yield 'if valid and action!=0: released=and_posted(edit state:state,success:true,ok:action==1,whole:true)'
         yield f'return released=={ok} and (not released)=={live}'
     elif kind=='input':
         recover,h,want=v
-        yield 'var state:FixedArray[u64,3]=fixed_new()'
-        yield f'state[2]={recover}'
-        yield f'var code=as_u32(and_input(s:{lit(h)},state:state.as_slice())>>32)'
+        yield 'var state=AndroidState(low:0,high:0,recovery:0)'
+        yield f'state.recovery={recover}'
+        yield f'var code=as_u32(and_input(s:{lit(h)},state:state)>>32)'
         yield 'if code==0: code=5'
         yield 'var dst:FixedArray[u8,128]=fixed_new()'
         yield f'return and_message(code:,edit dst:dst.as_mut_slice())=={len(want)//2} and dst.as_slice().eq_at(0,{lit(want)})'

@@ -61,11 +61,10 @@
     "origin": "9fdb286c8669144f2a35c1f7bee707dee4608ca0"
   },
   "session.lsrk": {
-    "sha256": "ca19aaa36d53a1ce0af4f36cb668141dc5a1e83b72a94bf0218b58838e952ab2",
+    "sha256": "2014e51f79b4cbbb8b59404f302e4ad744963e5ffc2660b799213229f4ba7e81",
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "refused": 6,
-    "focused": 10,
-    "origin": "9fdb286c8669144f2a35c1f7bee707dee4608ca0"
+    "focused": 10
   },
   "targets.lsrk": {
     "sha256": "681944c720f3ad368cf8a7689dae9fd547243c3c478d8e2258c9a434c03cb760",
