@@ -130,12 +130,21 @@ and place the test executable inside the scratch checkout.
 shared/missing_key.lsrk calls cli_cx_key_step in session/cx_keys.lsrk.
 The driver stages the shared implementation as missing.lsrk. The
 older paths/missing.lsrk is only an independent comparison for the
-session group's path_join until that group retires the comparison. The original Unix path, canonical parent and state belong
+session group's path_join until that group retires the comparison.
+The original Unix path, canonical parent and state belong
 to one lookup. K requests a symlink-aware stat, canonicalizes only
 the parent of an absent leaf with a name, verifies the directory and
 publishes the key. An unpublished key is discarded. The mock changes
 only OS replies to the pinned private Rust function. Real resolution
 uses the same K and live requests.
+
+For a virtual file, overlay_lookup.lsrk borrows the ordered path bytes
+and end offsets. It interns the keys in K, retains the original text
+ordinal and calls cli_resolve_held from shared/resolve_inputs.lsrk.
+The component walk preserves an initial relative dot and parent
+segments. The session, overlay and active-policy records come from
+the frozen shared types and shared/{context,overlays,resolve_inputs}.
+The adapter no longer answers membership with BTreeMap::contains_key.
 
 oracle/local_schema.py joins the published module schema with the
 current vendored base and syntax inputs. The upstream ms_materialize

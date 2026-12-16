@@ -613,6 +613,13 @@ batch above for the first three paths.
 
 ## paths
 
+The paths driver now imports `shared/resolve_inputs.lsrk` for the
+overlay membership branch of src/resolve.rs. It uses cli_resolve_open,
+cli_resolve_borrow and cli_resolve_held in paths/overlay_lookup.lsrk.
+The shared overlay and ResolveInputs entries mark this adoption on
+the 872-line source. The session writer still owns its adoption in
+src/cx.rs and src/session.rs.
+
 The paths driver now uses the shared missing-file key callback in
 src/resolve.rs (872 lines). All 1,801 cases and 41 rejection controls
 passed on 3214567e. Rust still builds schema values on return.
