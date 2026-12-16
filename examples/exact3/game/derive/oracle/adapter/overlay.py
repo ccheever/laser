@@ -144,9 +144,11 @@ def data(s):
 
 def assets(s):
     s=replace(s,'if clause != "facts" {','if !gdr::gdr_facts(clause.to_string().as_bytes()).unwrap() {')
-    return replace(s,'consts.push(quote! { #vis const #name: #ty = <#ty>::named(#path); });','''let spelling=quote!(#ty).to_string();
-        let head=spelling.split("::").last().unwrap().trim();
-        let k=match head {"Picture"=>1,"Sound"=>2,"Rectangle"=>3,"Texture"=>4,"Model"=>5,_=>0};
+    return replace(s,'consts.push(quote! { #vis const #name: #ty = <#ty>::named(#path); });','''let type_name=match ty {
+            syn::Type::Path(t)=>t.path.segments.last().map(|s|quote!(#s).to_string()),
+            _=>None,
+        };
+        let k=gdr::gdr_asset_kind(type_name.as_deref().unwrap_or("").as_bytes()).unwrap();
         let len=d.facts.len() as u32;
         let row=gdr::gdr_asset(path.value().as_bytes(),k,code as u32,line,0,len,len).unwrap();
         if row.code!=0 {return Err(syn::Error::new(path.span(),"a rectangle is written `<picture path>#<name>`"));}
