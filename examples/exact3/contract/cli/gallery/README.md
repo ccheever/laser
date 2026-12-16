@@ -31,3 +31,8 @@ and empty options, with the same eager owned output. Alternate optimized
 Rust and K pairs, record a Rust repeat as noise control and compare
 allocation costs. Require the paired interval to favor K and the integrated
 path to agree before considering adoption. Record any unresolved gap.
+
+Run `./check.sh` with the lane environment, or set RUST_TREE and the
+tool and output variables from PORTING. Run `./check.sh bench` for
+allocation requests and paired times in nanoseconds. The Rust oracle,
+driver and adapters are scaffolding and excluded from K coverage.

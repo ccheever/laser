@@ -1,0 +1,119 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "name": "verify_cells",
+        "cwd": "$WORK",
+        "command": "$LASER verify cells.lsrk --lean",
+        "exit": 0,
+        "approved": 22,
+        "residual": 26
+      },
+      {
+        "name": "build_cells",
+        "cwd": "$WORK",
+        "command": "$LASER build cells.lsrk --release --lean --emit-abi abi --static-lib libcells.a",
+        "exit": 0
+      },
+      {
+        "name": "build_cells_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build cells_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_cells_0 --wasm-export laser_test_cli_cells_1 --wasm-export laser_test_cli_cells_2 --wasm-export laser_test_cli_cells_3 --wasm-export laser_test_cli_cells_4 --wasm-export laser_test_cli_cells_5 --wasm-export laser_test_cli_cells_6 --wasm-export laser_test_cli_cells_7 --wasm-export laser_test_cli_cells_8 --wasm-export laser_test_cli_cells_9 --wasm-export laser_test_cli_cells_10 --wasm-export laser_test_cli_cells_11 --wasm-export laser_test_cli_cells_12 --wasm-export laser_test_cli_cells_13 --wasm-export laser_test_cli_cells_14 --wasm-export laser_test_cli_cells_15 --wasm-export laser_test_cli_cells_16 --wasm-export laser_test_cli_cells_17 --wasm-export laser_test_cli_cells_18 --wasm-export laser_test_cli_cells_19 --wasm-export laser_test_cli_cells_20 --wasm-export laser_test_cli_cells_21 --wasm-export laser_test_cli_cells_22 --wasm-export laser_test_cli_cells_23 --wasm-export laser_test_cli_cells_24 --wasm-export laser_test_cli_cells_25 --wasm-export laser_test_cli_cells_26 --wasm-export laser_test_cli_cells_27 --wasm-export laser_test_cli_cells_28 --wasm-export laser_test_cli_cells_29 --wasm-export laser_test_cli_cells_invalid -o cells_wasm.wasm",
+        "exit": 0,
+        "approved": 758,
+        "residual": 26
+      }
+    ],
+    "2": [
+      {
+        "name": "rustc",
+        "cwd": "$RUST_TREE",
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "name": "cargo",
+        "cwd": "$RUST_TREE",
+        "command": "cargo build --offline --locked --release -p contract --lib --message-format=json",
+        "exit": 0
+      },
+      {
+        "name": "compile_cell_cases",
+        "cwd": "$WORK",
+        "command": "rustc @cell_cases.args",
+        "exit": 0
+      },
+      {
+        "name": "cells",
+        "cwd": "$WORK",
+        "command": "./cell_cases",
+        "exit": 0,
+        "vectors": 30
+      },
+      {
+        "name": "replay_cells",
+        "cwd": "$WORK",
+        "command": "$LASER test cells_test.lsrk",
+        "exit": 0,
+        "passed": 31,
+        "tests": 31
+      },
+      {
+        "name": "wasm_cells_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js cells_wasm.wasm test_cli_cells_0 test_cli_cells_1 test_cli_cells_2 test_cli_cells_3 test_cli_cells_4 test_cli_cells_5 test_cli_cells_6 test_cli_cells_7 test_cli_cells_8 test_cli_cells_9 test_cli_cells_10 test_cli_cells_11 test_cli_cells_12 test_cli_cells_13 test_cli_cells_14 test_cli_cells_15 test_cli_cells_16 test_cli_cells_17 test_cli_cells_18 test_cli_cells_19 test_cli_cells_20 test_cli_cells_21 test_cli_cells_22 test_cli_cells_23 test_cli_cells_24 test_cli_cells_25 test_cli_cells_26 test_cli_cells_27 test_cli_cells_28 test_cli_cells_29 test_cli_cells_invalid",
+        "exit": 0,
+        "passed": 31,
+        "tests": 31,
+        "target": "wasm32"
+      },
+      {
+        "name": "audit_cells",
+        "cwd": "$WORK/audit",
+        "command": "kmutate cells.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/cells-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test cells_test.lsrk'",
+        "exit": 1,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "8522d93f08aa30813c25c64a6d671c6473b65c21bb239bd64f97a0cf21d5c30c",
+        "replay_sha256": "8522d93f08aa30813c25c64a6d671c6473b65c21bb239bd64f97a0cf21d5c30c",
+        "possible": 117,
+        "seeded": 40,
+        "refused": 38,
+        "survivors": [
+          {
+            "file": "cells.lsrk",
+            "line": "36",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "if words>4294967295: return -3"
+          },
+          {
+            "file": "cells.lsrk",
+            "line": "36",
+            "class": "1",
+            "was": "words>4294967295",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "if words>4294967295: return -3"
+          }
+        ],
+        "timeouts": []
+      }
+    ],
+    "3": []
+  },
+  "env": {
+    "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
+    "TMPDIR": "$WORK"
+  },
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "failed_steps": [
+    "audit_cells"
+  ]
+}

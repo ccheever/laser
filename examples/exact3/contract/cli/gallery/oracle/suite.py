@@ -1,0 +1,45 @@
+"""Run the pinned sources from a scratch tree with SDK fixtures available."""
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+
+root = Path(os.environ['CARGO_TARGET_DIR']).resolve().parent/'gallery-suite'
+tree = root/'tree'
+original = Path(os.environ['RUST_TREE']).resolve()
+source = tree/'contract/cli/src'
+work = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'cli-gallery'
+
+
+def stock():
+    root.mkdir(exist_ok=True)
+    if not tree.exists():
+        shutil.copytree(original,tree,symlinks=True,
+                        ignore=lambda p,n:['.git','target'] if Path(p)==original else [])
+        subprocess.run(['git','init','-q'],cwd=tree,check=True)
+        subprocess.run(['git','add','-f','.'],cwd=tree,check=True)
+    build=source.parent/'build.rs'
+    if build.exists() and not (original/'contract/cli/build.rs').exists():
+        build.unlink()
+    for name in ('gallery.rs','gallery/inert.rs','previews.rs'):
+        shutil.copyfile(original/'contract/cli/src'/name,source/name)
+
+
+def suite(mode):
+    stock()
+    if mode!='stock':
+        from adapter.install import install
+        install(source,work)
+    env=dict(os.environ,TMPDIR=str(root),CARGO_TARGET_DIR=str(tree/'target'),
+             CARGO_PROFILE_TEST_DEBUG='0')
+    env.pop('CARGO_MANIFEST_DIR',None)
+    result=subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast',
+                            '-p','contract','-p','exact-agent-mcp','--','--test-threads=2'],
+                           cwd=tree,env=env)
+    sys.exit(result.returncode)
+
+
+if __name__=='__main__':
+    suite(sys.argv[1])
