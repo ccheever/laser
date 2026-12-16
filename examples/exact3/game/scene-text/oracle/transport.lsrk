@@ -1248,8 +1248,13 @@ pub fn test_st_field_next() -> u32:
 	if st_field_next(edit walk: w, edit levels: levels.as_mut_slice(), count: 0, raw: true, source: false)!=4: return 16
 	w=StTraversal(depth: 3, step: 0)
 	if st_field_next(edit walk: w, edit levels: levels.as_mut_slice(), count: 0, raw: false, source: false)!=4: return 17
+	// Invalid phase on a live member must not advance the cursor.
+	levels[1]=StControlLevel(count: 1, index: 0, source: 1)
 	w=StTraversal(depth: 1, step: 9)
 	if st_field_next(edit walk: w, edit levels: levels.as_mut_slice(), count: 0, raw: false, source: false)!=4: return 18
+	if levels[1].index!=0 or w.depth!=1 or w.step!=9: return 19
+	w.step=3
+	if st_field_next(edit walk: w, edit levels: levels.as_mut_slice(), count: 0, raw: false, source: false)!=3: return 20
 	return 0
 
 pub fn test_st_meta_capacity() -> u32:
