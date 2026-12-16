@@ -161,7 +161,7 @@ fn ah_generated() {
         assert!(!reference.upserts.is_empty());
         let mut data = format!(
             "exvc-owned pairs=9 iterations=100000 input_bytes={} rust_result_bytes={} k_result_bytes={} k_draft_bytes={}\n",
-            b.len(), capacity(&reference), capacity(&actual), 4 * (3 + b.len() / 2)
+            b.len(), capacity(&reference), capacity(&actual), 4 * k::ah_media_reserve(1, b.len() as u32, 0).unwrap()
         );
         let run = |decode: fn(&[u8]) -> Option<VectorTail>| {
             let t = std::time::Instant::now();

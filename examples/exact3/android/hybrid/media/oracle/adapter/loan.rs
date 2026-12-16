@@ -2,7 +2,6 @@ use exact_scene::{
     ColourScope, Kind, Revision, Snapshot, Table, Transform, VectorPaint, VideoMedia,
 };
 
-
 pub fn loan(
     tag: u32,
     whole: bool,
@@ -84,6 +83,7 @@ pub fn loan(
                     r[2] = 1;
                     r[3] = parent;
                 }
+                #[cfg(all(exact_native, exact_scene_admission))]
                 if let Some((v, _)) = s.row::<ColourScope>(id) {
                     r[4] = v.scheme;
                 }

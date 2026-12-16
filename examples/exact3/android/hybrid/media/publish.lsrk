@@ -37,6 +37,7 @@ fn ah_media_mark(x: Slice[u32],n: u32,rows: u64,whole,transform,vector: bool,edi
 	else:
 		a+=x[7]+x[8]+2*x[9]
 	for i in 0..<x[10]:
+		if x[a+2*i+1]>255: return SC_NONE
 		let j=ah_media_lookup(x:,id:x[a+2*i])
 		if j==n or (work[j]&2)!=0: continue
 		let p=12+18*j
@@ -60,7 +61,6 @@ fn ah_media_write(x: Slice[u32],src: Slice[u8],n,start,flags: u32,video,vector: 
 		else if video:
 			let lo=x[p+10]
 			let len=x[p+11]
-			if lo>src.len or len>src.len-lo: return SC_NONE
 			if dst.len-at<13 or len>dst.len-at-13: return SC_SHORT
 			scene_put32(edit dst:,i:at,v:x[p])
 			scene_put32(edit dst:,i:at+4,v:x[p+8])
@@ -82,7 +82,7 @@ fn ah_media_write(x: Slice[u32],src: Slice[u8],n,start,flags: u32,video,vector: 
 
 fn ah_media_frame(x: Slice[u32],src: Slice[u8],magic: u32,edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
 	facets fuel
-	if x.len<12 or x[0]>1 or x[1]>1: return SC_NONE
+	if x.len<12 or x[0]>1 or x[1]>1 or x[2]>1: return SC_NONE
 	let n=x[6]
 	let rows=12+as_u64(n)*18
 	let events=as_u64(x[7])+as_u64(x[8])+as_u64(x[9])*2+as_u64(x[10])*2
@@ -93,7 +93,14 @@ fn ah_media_frame(x: Slice[u32],src: Slice[u8],magic: u32,edit work: Slice[u32],
 	let transform=magic==AH_TRANSFORM_TAIL_MAGIC
 	let whole=x[0]!=0
 	for i in 0..<n:
-		if i!=0 and x[12+18*i]<=x[12+18*i-18]: return SC_NONE
+		let p=12+18*i
+		if i!=0 and x[p]<=x[p-18]: return SC_NONE
+		if x[p+2]>1 or x[p+7]>1: return SC_NONE
+		if video and x[p+7]==1:
+			let lo=x[p+10]
+			let len=x[p+11]
+			if lo>src.len or len>src.len-lo: return SC_NONE
+			if not num_utf8(src.tail(lo).take(len)): return SC_NONE
 		work[i]=0
 		work[n+i]=0
 	if ah_media_mark(x:,n:,rows:,whole:,transform:,vector:,edit work:)==SC_NONE: return SC_NONE
@@ -133,3 +140,21 @@ pub fn ah_vectors_encode_vector_tail(x: Slice[u32],edit work: Slice[u32],edit ds
 pub fn ah_transforms_encode_transform_tail(x: Slice[u32],edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
 	facets fuel
 	return ah_media_frame(x:,src:b"",magic:AH_TRANSFORM_TAIL_MAGIC,edit work:,edit dst:)
+
+// Loan sizes in elements. Zero refuses growth beyond the slice limit.
+// The smallest video row has 13 bytes for five decoded words. The
+// other rows and removals also fit in half the byte length plus three.
+@export_abi
+pub fn ah_media_reserve(tag,n,edges: u32) -> u32:
+	if tag==1: return 3+n/2
+	if tag==2:
+		let size=as_u64(n)*4+as_u64(edges)+1
+		if size>0xffffffff: return 0
+		return as_u32(size)
+	if tag!=3 and tag!=4: return 0
+	if n==0:
+		if tag==3: return 128
+		return 1024
+	if n==0xffffffff: return 0
+	if n>0x7fffffff: return 0xffffffff
+	return n*2

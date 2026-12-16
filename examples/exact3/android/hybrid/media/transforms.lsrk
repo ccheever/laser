@@ -1,3 +1,5 @@
+from "types.lsrk" import AhRequest, AhCompletion
+
 fn ah_media_angle(x: Slice[u32],p: u32) -> u32:
 	var a=x[p+13]
 	if f32_from_bits(x[p+14])<0.0: a=a^0x80000000
@@ -8,12 +10,41 @@ fn ah_media_visible(x: Slice[u32],p: u32) -> bool:
 		if (x[p+i]&0x7fffffff)!=0: return true
 	return (ah_media_angle(x:,p:)&0x7fffffff)!=0
 
-// 0 stop, 1 ask the engine for a live href, 2 publish its destination,
-// 3 press the original target. The fence is checked before the lookup.
-@export_abi
-pub fn ah_transforms_press_or_external_href(fenced,stale,blocked: bool,outcome: u32) -> u32:
-	if fenced or stale or blocked: return 0
-	if outcome==0: return 1
-	if outcome==1: return 2
-	if outcome==3: return 3
+// A press lends one fresh bank for the duration of a synchronous call.
+// The ticket is scoped to this bank. A stale completion cannot advance it.
+// Ops 1..5 request sync, epochs, dialog, lookup and ordinary press.
+// Terminal results transfer the engine string (6) or publish nothing (0).
+fn ah_href_next(r: AhRequest,c: AhCompletion,reply,epoch: u64) -> u32:
+	if r.session!=c.session or r.generation!=c.generation or r.ticket!=c.ticket: return 7
+	if r.op!=c.op or r.handle!=c.handle: return 7
+	if c.status!=0: return 0
+	if r.op==1 and reply==0: return 2
+	if r.op==2 and reply==epoch:
+		if r.flags!=0: return 3
+		return 4
+	if r.op==3 and reply==0: return 4
+	if r.op==4:
+		if reply==1: return 6
+		if reply==3: return 5
 	return 0
+
+@export_abi
+pub fn ah_transforms_press_or_external_href(edit bank: Slice[u64],session,ticket: u64,node,generation,op: u32,dialogs: bool,status: i32,reply,epoch: u64) -> u32:
+	if bank.len<6: return 8
+	if op==0 and bank[0]==0:
+		bank[0]=1
+		bank[1]=session
+		bank[2]=ticket
+		bank[3]=as_u64(node)
+		bank[4]=as_u64(generation)
+		bank[5]=0
+		if dialogs: bank[5]=1
+		return 1
+	if bank[0]==0 or bank[0]>5: return 7
+	let r=AhRequest(session:bank[1],generation:as_u32(bank[4]),ticket:bank[2],op:as_u32(bank[0]),handle:bank[3],flags:as_u32(bank[5]),start:0,count:0)
+	let c=AhCompletion(session:,generation:,ticket:,op:,status:,handle:as_u64(node),start:0,count:0)
+	let action=ah_href_next(r:,c:,reply:,epoch:)
+	if action!=7:
+		bank[0]=as_u64(action)
+		if action==0: bank[0]=6
+	return action
