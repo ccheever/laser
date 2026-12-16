@@ -34,8 +34,10 @@ def stage():
     tree=work/"work"
     # Preserve Cargo's dependency cache. Replace every adapted source
     # from stock before installing this run's bindings.
-    shutil.copytree(rust,tree,dirs_exist_ok=True,symlinks=False,
-                    ignore=shutil.ignore_patterns(".git","target","node_modules"))
+    def exclude(root,names):
+        return [name for name in names if name in (".git","target","node_modules")
+                or (Path(root)/name).is_symlink()]
+    shutil.copytree(rust,tree,dirs_exist_ok=True,ignore=exclude)
     run("python3","-B",src.parents[1]/"syntax/oracle/adapter/install.py")
     cli=tree/"contract/cli/src"
     path=cli/"publication.rs"

@@ -23,3 +23,64 @@ environment. Use `./check.sh bench` for the isolated ordering workload.
 Compare identical batches of already materialized diagnostics in
 alternating order after warmup. Retain raw pairs, a Rust repeat and
 memory cost. A median time ratio alone cannot establish parity.
+
+## How to reproduce
+
+Run from this directory with the lane environment sourced. The check
+uses LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+RUST_TREE, K_PIN, EXACT3_PIN and the selected Rust toolchain. The build
+uses Python 3, Cargo offline and locked, rustc, kmutate and Node. All
+generated source, logs, bindings, products and copied trees go under
+`$CARGO_TARGET_DIR/preflight_cases`.
+
+* `./check.sh k` stages the shared layouts, compile call and diagnostic
+  modules and the publisher's two joins. It verifies the base snapshot
+  and uses the syntax lexer in sources.txt order. K tests read
+  [stored vectors](oracle/vectors.jsonl) without an Exact3 Rust tree.
+* `./check.sh` also rebuilds the stock capture and runs the 85 original
+  tests and exact-agent-mcp. It installs adapters into a scratch tree,
+  checks generated binding calls, repeats both suites, compares the
+  captured replies and runs native, sanitizer, Pilot and Wasm checks.
+  A matching stock failure is still a failure in the suite report and
+  precludes a green integrated claim. See [evidence](evidence.json)
+  and [report](REPORT.md) for the extent actually run.
+* `./check.sh bench` writes [paired samples](baseline.json) and reports
+  elapsed nanoseconds for the ordering comparison. It uses the first
+  slice's [fixed inputs](oracle/order.jsonl).
+
+## What is compared
+
+The capture target instruments copies of the four test modules and
+executes their assertions against the ordinary library and binary.
+The separate suite runs use unmodified tests. The stock template
+assertion panics on a successful compile. A separate capture test runs
+the five examples after that assertion, preserving the original failure.
+
+The JSONL rows retain source bytes, token tags and coordinates or the
+first lexer refusal, CLI arguments, selected files and replies, ordered
+diagnostics, warnings, plan digests and publication inputs. Paths use
+stable placeholders. Repeated identical lexical and JSON projections
+are compared once per distinct input. K replays those projections plus
+ordered unique diagnostic indices for shuffled or reversed rows with
+ties. Each projection has its own result comparison. Manifest JSON is
+compared with serde_json Value serialization. Schema, package and
+application semantics still depend on Rust. Some filesystem behavior
+is visible only to the unmodified suite.
+
+The native experiment replaces the lexical pass through the syntax
+group's adapter and the publication cursor through the publish group's
+adapter. It replaces the final sort and dedup in admit_document,
+dispatch for compile and compile_warned, and the path warning sort.
+The scratch adapter retains Rust path decomposition, string storage,
+producer callbacks, rank computation and plan construction. K indices
+are valid for this one call and each adapter releases temporary storage
+after rebuilding the answer. The ABI is limited to u32 extents.
+
+No adapter, vector generator or borrowed implementation counts as new
+ported source. See [coverage](coverage.csv) for the four physical counts.
+
+The local harness comprises 886 physical lines of Rust, Python, K test
+helpers and JavaScript under oracle, plus 96 lines in oracle/adapter
+and the eight-line check.sh. The syntax and publish adapter sources
+are staged from their owner directories. Vectors, generated code and
+the borrowed vendor tree are excluded from those counts.
