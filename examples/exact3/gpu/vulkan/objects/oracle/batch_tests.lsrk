@@ -1,0 +1,24 @@
+pub fn test_gv_objects_flush() -> bool:
+	if gv_objects_flush(count: 0, kind: 0, probe_kept: false): return false
+	if gv_objects_flush(count: 7, kind: 8, probe_kept: false): return false
+	if gv_objects_flush(count: 1, kind: 4, probe_kept: false): return false
+	if not gv_objects_flush(count: 8, kind: 8, probe_kept: false): return false
+	if gv_objects_flush(count: 8, kind: 8, probe_kept: true): return false
+	return gv_objects_flush(count: 1, kind: 9, probe_kept: true)
+
+pub fn test_gv_objects_ticket() -> bool:
+	facets fuel
+	var jobs: Arena[GvPreparedJob]=arena_new(0)
+	var tiny: Arena[GvPreparedJob]=arena_new(1)
+	var dst: FixedArray[u64, 11]=fixed_new()
+	let job=gv_objects_job(5)
+	if gv_objects_deal(edit jobs: tiny, job:)!=3: return false
+	if gv_objects_deal(edit jobs:, job:)!=0: return false
+	if gv_objects_deal(edit jobs:, job:)!=4: return false
+	if gv_objects_return(edit jobs:, ticket: 5, made: 7, result: 0): return false
+	if not gv_objects_return(edit jobs:, ticket: job.ticket, made: 19, result: 0): return false
+	if gv_objects_return(edit jobs:, ticket: job.ticket, made: 0, result: -4): return false
+	if gv_objects_batch(jobs:, edit q: dst.as_mut_slice().take_mut(8))!=3: return false
+	if gv_objects_batch(jobs:, edit q: dst.as_mut_slice().take_mut(10))!=3: return false
+	if gv_objects_batch(jobs:, edit q: dst.as_mut_slice())!=0: return false
+	return dst[10]==19 and dst[8]==0

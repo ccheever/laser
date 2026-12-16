@@ -80,3 +80,13 @@ at the context boundary. K consumes the lead's wire conversions and profile
 clamp. Compare extent, presentation usage, sampled versus attachment alias,
 explicit mip views, array semantics, anisotropy bits and filtering. The
 sampler input is an admitted u8, so widening through f64 is exact.
+
+## Pipeline completions
+
+K deals unique tickets to the shared prepared-job arena and records each
+reply once. Replay in reverse arrival order, then compare the staged
+pipeline handles, aggregate counters, earliest failure and sticky device
+loss with the original stage_made. The 70 batches include a missing result,
+a later device loss, timeout, empty batches and the test probe beyond eight.
+The fixture lends already compiled handles. This leaves real pipeline records,
+module lookup and worker invocation outside the measured path.

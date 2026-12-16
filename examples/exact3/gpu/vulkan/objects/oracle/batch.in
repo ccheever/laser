@@ -1,0 +1,80 @@
+use ash::vk::{self, PipelineCreationFeedbackFlags as FeedbackFlags};
+use exact_gpu_device::Kind;
+use std::{cell::RefCell,rc::Rc,collections::BTreeMap};
+#[path="../src/native_result.rs"] mod native_result;
+mod trace { #[derive(PartialEq)] pub enum Seed {None,DropPipelineFailure} }
+mod ffi {
+    use super::*;
+    pub(crate) use native_result::Error;
+    pub type Made=u64;
+    pub struct Trace{pub seed:trace::Seed}
+    pub struct Context{pub trace:RefCell<Trace>}
+    impl Context{pub fn own_pipeline(&self,h:Made)->u64{h}}
+}
+struct PipelineLayout;
+struct Pipeline{raw:u64,layout:Rc<PipelineLayout>,minimums:BTreeMap<(u32,u32),u64>,constant:bool}
+enum Object{RenderPipeline(Rc<Pipeline>)}
+type Objects=BTreeMap<(u32,u32),Object>;
+#[derive(Default)]
+struct PipelineCacheReport{created:u64,reported:u64,hits:u64,stage_hits:u64}
+struct Counters(u64,u64);
+impl Counters{
+    fn pipelines(&mut self,n:u64){self.0+=n;}
+    fn resources(&mut self,n:u64){self.1+=n;}
+}
+mod stock {
+    use super::*;
+    // batch methods
+    #[test]
+    fn completion_order(){
+        let cx=Rc::new(ffi::Context{trace:RefCell::new(ffi::Trace{seed:trace::Seed::None})});
+        let mut seed=77u64;
+        for n in [0,1,2,3,7,8,9] {
+            for turn in 0..10 {
+                let mut jobs=vec![];
+                let mut made=vec![];
+                let mut q=vec![n];
+                let mut flags=Vec::new();
+                for i in 0..n {
+                    let id=i as u32;
+                    jobs.push((4*id+2,id,Rc::new(PipelineLayout),BTreeMap::new(),false));
+                    seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                    let idx=if turn<5{(turn+i)%5}else{(seed>>32)%5};
+                    let code=[0,4294967295,4294967292,2,4294967296][idx as usize];
+                    q.push(code);
+                    let bits=seed&7;
+                    flags.extend([bits,99]);
+                    let feedback=Feedback{reported:bits&1!=0,whole:bits&2!=0,stages:bits&4!=0};
+                    made.push(match code {
+                        4294967296=>None,
+                        0=>Some((Ok(4294967313+i),feedback)),
+                        _=>Some((Err(vk::Result::from_raw(code as i32).into()),feedback)),
+                    });
+                }
+                let mut expected=q.clone();
+                q.extend([5,6,7,8,9,10,99,99,99]);
+                q.extend(flags.clone());
+                let mut staged=Objects::default();
+                let mut counts=Counters(5,6);
+                let mut report=PipelineCacheReport{created:7,reported:8,hits:9,stage_hits:10};
+                let result=stage_made(&cx,&mut counts,&mut report,&mut staged,jobs,made);
+                expected.extend([counts.0,counts.1,report.created,report.reported,report.hits,report.stage_hits]);
+                let status=if let Err(e)=result {
+                    let code=match e.error {
+                        ffi::Error::Vulkan(v)=>v.as_raw() as u32 as u64,
+                        ffi::Error::Refused(msg) if msg.contains("panicked")=>4294967296,
+                        other=>panic!("{other:?}"),
+                    };
+                    expected.extend([e.command as u64,code,e.lost as u64]);
+                    2
+                } else {expected.extend([u32::MAX as u64,0,0]);0};
+                for i in 0..n as usize {
+                    flags[i*2+1]=staged.get(&(Kind::RenderPipeline as u32,i as u32))
+                        .map_or(0,|Object::RenderPipeline(p)|p.raw);
+                }
+                expected.extend(flags);
+                compare!(gv_objects_batch_trace,q,expected,status);
+            }
+        }
+    }
+}

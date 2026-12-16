@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/vulkan/src/resources.rs,1204,src,partial,2,objects.lsrk hash.lsrk table.lsrk texture.lsrk,"K owns staging, publication, retained links and retirement plus texture, view and sampler descriptors. Command decoding and pipeline construction remain."
+gpu/vulkan/src/resources.rs,1204,src,partial,2,objects.lsrk hash.lsrk table.lsrk texture.lsrk batch.lsrk,"K owns staging, publication, retained links and retirement plus batch failure ordering, texture, view and sampler descriptors. Command decoding and pipeline construction remain."
 gpu/vulkan/src/legacy.rs,377,src,partial,2,objects.lsrk cache.lsrk,"K owns cache keys, hit tracking, pending publication, eviction and view invalidation. Pass assembly and actual native calls remain."
 gpu/vulkan/src/ffi/resources.rs,336,src,partial,2,memory.lsrk,"K requests buffer and image creation, requirements, pool selection, coherent checks, binding and ordered cleanup. The allocator and native calls remain host effects."
 gpu/vulkan/src/ffi/transient.rs,143,src,partial,2,objects.lsrk memory.lsrk,"K chooses the lazy heap and owns allocation, bind, rollback and retirement requests. Host dispatch and adapter wiring remain."

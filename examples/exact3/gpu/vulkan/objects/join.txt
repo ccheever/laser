@@ -5,3 +5,4 @@ memory.lsrk
 cache.lsrk
 table.lsrk
 texture.lsrk
+batch.lsrk

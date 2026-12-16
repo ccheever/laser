@@ -1,0 +1,57 @@
+from "shared.lsrk" import GvError
+from "native_result.lsrk" import gv_native_lost, gv_native_error
+from "prepared.lsrk" import GvPreparedJob, gv_prepared_finish, gv_prepared_find
+
+// Flush before an unrelated create, a failed preparation, the end of the
+// stream or the eighth job. Shader modules only alias registered modules.
+fn gv_objects_flush(count, kind: u32, probe_kept: bool) -> bool:
+	if count==0: return false
+	if kind!=4 and kind!=8: return true
+	return not probe_kept and count>=8
+
+fn gv_objects_deal(edit jobs: Arena[GvPreparedJob], job: GvPreparedJob) -> u32:
+	facets fuel
+	if job.finished!=0 or gv_prepared_find(rows: jobs, ticket: job.ticket)!=jobs.len: return 4
+	if not jobs.push(job): return 3
+	return 0
+
+fn gv_objects_return(edit jobs: Arena[GvPreparedJob], ticket, made: u64, result: i32) -> bool:
+	facets fuel
+	let i=gv_prepared_find(rows: jobs, ticket:)
+	if i==jobs.len: return false
+	var job=jobs.at(i)
+	if not gv_prepared_finish(edit row: job, ticket:, made:, result:): return false
+	jobs[i]=job
+	return true
+
+// Once the workers have joined, a missing result is a panic. Keep all
+// successful products available for adoption or rollback, even after a
+// sibling failed. q contains six running counters, failure command, error,
+// sticky loss, then (feedback bits, staged handle) per job in command order.
+fn gv_objects_batch(jobs: Arena[GvPreparedJob], edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<9 or jobs.len>(q.len-9)/2: return 3
+	q[6]=4294967295
+	q[7]=0
+	q[8]=0
+	for i in 0..<jobs.len:
+		let job=jobs.at(i)
+		let pos=9+2*i
+		q[pos+1]=0
+		if job.finished==0 or job.result!=0:
+			if q[7]==0:
+				q[6]=as_u64(job.command)
+				q[7]=as_u64(as_u32(job.result))
+				if job.finished==0: q[7]=4294967296
+			if job.finished!=0 and gv_native_lost(gv_native_error(kind: 2, native: job.result, a: 0, b: 0)): q[8]=1
+			continue
+		q[pos+1]=job.made
+		q[0]+=1
+		q[1]+=1
+		q[2]+=1
+		let read=q[pos]
+		q[3]+=read&1
+		q[4]+=(read>>1)&1
+		q[5]+=(read>>2)&1
+	if q[7]!=0: return 2
+	return 0
