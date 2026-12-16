@@ -93,7 +93,7 @@ fn get() {
         s.get(1).is_some()
     })
 }
-check!(keep, "doc_keep", {
+check!(keep, "doc_keep_mode", {
     let p = path("keep");
     let result = CrossPlatformKeptStore::open(&p).unwrap().keep(
         "x",

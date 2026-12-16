@@ -1,9 +1,9 @@
 // Serde supplies the actual Serializer or Deserializer. K controls the
 // schema, order, required fields and the choice of the next request.
-// 6 entry, 7 identity, 8..11 its payloads, 12 policy, 13 protection.
+// 5 manifest, 6 entry, 7 identity, 8..11 its payloads, 12 policy, 13 protection.
 @export_abi
 pub fn doc_arity(kind: u32) -> u32:
-  if kind<6 or kind>13: return 0
+  if kind<5 or kind>13: return 0
   if kind==13: return 4
   return doc_width(kind)
 
@@ -74,8 +74,8 @@ pub fn doc_serde_expect(kind: u32,sequence: bool,edit dst: Slice[u8]) -> u32:
 pub fn doc_view_change(index: Slice[u64],previous: u32) -> u64:
   requires index.len>=3
   facets no_gc, fuel
-  if index[0]==0: return 0xffffffff
-  let i=doc_find(index:,number: index[0]-1)
+  let i=doc_find(index:,number: index[0]-%1)
+  if i==DOC_BAD: return 0xffffffff
   if previous==doc_count(index): return as_u64(i)
   return 0x100000000|as_u64(i)
 
