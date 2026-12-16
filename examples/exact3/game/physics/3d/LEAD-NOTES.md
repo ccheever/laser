@@ -672,3 +672,28 @@ either end.
 
 In `src/step.rs` (1,063), enumerate retained rows in order and
 check both generations before using the subshape ordinals.
+
+## Drift.changed_paths
+
+Import the row and operations from `shared/changed_paths.lsrk`.
+
+### drift
+
+For `src/ccd.rs` (740), use `p3_path_append` when staging the
+initial motion or a redirected motion. Equal indices can carry
+different bounds, so retain each occurrence.
+
+### solver
+
+In `src/solver.rs` (1,198), loan the same ordered batch to the
+ground and mesh receivers. Call `p3_path_clear` after both return.
+
+### terrain
+
+For `src/mesh_windows.rs` (229), use `p3_path_create` to ingest
+each packed range. Sort and union equal indices before discovery.
+
+### step
+
+In `src/step.rs` (1,063), discard private paths on refusal and
+start the next attempt with an empty path batch.

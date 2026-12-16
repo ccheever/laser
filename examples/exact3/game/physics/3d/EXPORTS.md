@@ -221,3 +221,17 @@ word and generation in the lower. Each entry retains both parts.
 | `p3_incident_lower(rows, row)` | Return the lower bound, including the end position. |
 | `p3_incident_find(rows, row)` | Return the first matching index or the length. |
 | `p3_incident_edit(edit rows, row, live)` | Insert once or remove the whole equal run. Roll back on allocation refusal. |
+
+## Changed motion paths
+
+Import `P3ChangedPath` and these operations from
+`shared/changed_paths.lsrk`. Retain every motion until the
+receiver has gathered both the old and new paths.
+
+| Operation | Contract |
+|---|---|
+| `p3_path_create(words, at)` | Read a complete seven-word window. The entity index precedes low and high XYZ bounds. |
+| `p3_path_append(edit rows, path)` | Append in discovery order or return false on refusal. |
+| `p3_path_find(rows, start, id)` | Search from start through the end. Start can equal the length. Return the length on a miss. |
+| `p3_path_write(edit rows, slot, path)` | Require a valid slot and replace only the same entity index. |
+| `p3_path_clear(edit rows)` | Clear the paths and return their previous count. |
