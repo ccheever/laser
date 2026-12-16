@@ -19,6 +19,10 @@ fn compare(s: &[u8], index: usize) -> Option<Vec<u8>> {
         );
     }
     if let Some(value) = stock {
+        let (_, table) = marker_table(s).unwrap();
+        let (names, rows) = pack_table(&table);
+        assert_eq!(encode_table(value.hash.as_bytes(), value.manifest_sha256.as_deref(), value.archive_bytes, &names, &rows),
+            *expected.as_ref().unwrap(), "ordered marker {index}");
         assert_eq!(
             marker_encode(&value),
             expected.as_ref().unwrap().as_slice(),
@@ -105,7 +109,8 @@ pub fn generated() {
     };
     let mut ok = 0;
     let mut rejected = 0;
-    for i in 0..1_000_000 {
+    let trials = if std::env::args().nth(2).as_deref() == Some("focused") { 2048 } else { 1_000_000 };
+    for i in 0..trials {
         let mut bytes = if i % 4 == 0 {
             let mut entries = Vec::new();
             for _ in 0..rand() % 7 {

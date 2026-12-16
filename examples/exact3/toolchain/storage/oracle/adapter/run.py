@@ -18,7 +18,7 @@ from skip import probe
 # Fixed contract for the storage group. Missing calls are reported even
 # when stock and overlay return exactly the same answers.
 ENTRIES = {'xtc_'+name for name in """
-cache_tree cache_install cache_names cache_stage_name cache_walk marker_read
+cache_pack cache_payload cache_tree cache_install cache_names cache_stage_name cache_walk marker_read
 cache_fast cache_listed cache_difference admit_step keep_name keep_step
 local_checked recheck_step local_located local_overlap local_reason local_record
 local_record_bound local_require_origin storage_step apart_step place_step

@@ -7,7 +7,6 @@ use rustix::{
     io::Errno,
 };
 use std::{
-    collections::BTreeMap,
     ffi::OsStr,
     fs::{File, Metadata},
     io::{self, Read},
@@ -185,7 +184,7 @@ pub(crate) fn drive(
 pub(crate) fn record(origin: &Path, cache: &Path) -> Option<String> {
     let a = origin.as_os_str().as_bytes();
     let b = cache.as_os_str().as_bytes();
-    let mut dst = vec![0; xtc::xtc_local_record_bound(a, b).unwrap() as usize];
+    let mut dst = vec![0; xtc::xtc_local_record_bound(a, b).unwrap().min(u32::MAX as u64) as usize];
     let n = xtc::xtc_local_record(a, b, &mut dst).unwrap();
     observe();
     if n == -2 {

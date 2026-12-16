@@ -2,6 +2,23 @@
 // errors and PathBuf values remain opaque to K. The iterator requested
 // by job depth is always the last live one.
 fn cache_walk(root: &Path, sweep: bool, files: &mut BTreeMap<String, Stamp>) -> Result<()> {
+    let mut storage = StampLoans::default();
+    let result = walk_table(root, sweep, &mut storage);
+    let (keys, rows, order) = storage;
+    for &slot in &order {
+        let row = &rows[slot as usize * 10..][..10];
+        let name = &keys[row[0] as usize..(row[0]+row[1]) as usize];
+        files.insert(String::from_utf8(name.to_vec()).unwrap(), Stamp {
+            bytes: row[2], mode: row[3] as u32,
+            modified: (row[4] as i64, row[5] as i64),
+            changed: (row[6] as i64, row[7] as i64),
+            device: row[8], inode: row[9],
+        });
+    }
+    result
+}
+
+fn walk_table(root: &Path, sweep: bool, storage: &mut StampLoans) -> Result<()> {
     use std::os::unix::ffi::OsStrExt;
     let mut directories: Vec<(std::path::PathBuf, fs::ReadDir)> = Vec::new();
     let mut current = root.to_owned();
@@ -71,16 +88,8 @@ fn cache_walk(root: &Path, sweep: bool, files: &mut BTreeMap<String, Stamp>) -> 
         }
     }
     assert!(directories.is_empty());
-    for &slot in &order[..j[7] as usize] {
-        let row = &rows[slot as usize * 10..][..10];
-        let name = &keys[row[0] as usize..(row[0]+row[1]) as usize];
-        files.insert(String::from_utf8(name.to_vec()).unwrap(), Stamp {
-            bytes: row[2], mode: row[3] as u32,
-            modified: (row[4] as i64, row[5] as i64),
-            changed: (row[6] as i64, row[7] as i64),
-            device: row[8], inode: row[9],
-        });
-    }
+    order.truncate(j[7] as usize);
+    *storage = (keys, rows, order);
     match j[3] {
         0 => Ok(()),
         1 if sweep => Err(io(error.unwrap())),
@@ -95,6 +104,10 @@ fn cache_walk(root: &Path, sweep: bool, files: &mut BTreeMap<String, Stamp>) -> 
 }
 
 fn cache_read_marker(root: &Path) -> Result<Option<Complete>> {
+    Ok(marker_bytes(root)?.and_then(|bytes| marker_decode(&bytes)))
+}
+
+fn marker_bytes(root: &Path) -> Result<Option<Vec<u8>>> {
     let mut j = [0; 3];
     let mut r = [0; 4];
     let mut action = 0;
@@ -124,7 +137,7 @@ fn cache_read_marker(root: &Path) -> Result<Option<Complete>> {
         }
     }
     match j[2] {
-        0 => Ok(marker_decode(&bytes)),
+        0 => Ok(Some(bytes)),
         1 => Err(refuse("toolchain.incomplete-cache", ENTRY)),
         2 => Err(refuse(
             "toolchain.incomplete-cache",
