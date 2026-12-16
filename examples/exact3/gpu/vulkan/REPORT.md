@@ -318,3 +318,40 @@ per target and 295 local links. The repository's `npm run check` passed
 in 35.73 seconds with 22 of 22 cap tests, valid issues and 2,371
 references across 337 LLP documents and 66,393 files. There were zero
 errors and zero unchecked references.
+
+## Fleet command regression
+
+Commit 18e58ec969 routes the full check through `./check.sh build`.
+It clears the Rust checkout variables, removes the previous build report
+and checks the fresh command list and group order before replay. The
+build compiles once per target. Substituting the old integration script
+reproduced the mode error above. A no-op with a stale report stopped at
+
+    fleet build did not produce a fresh build.json
+
+The remaining four controls rejected a missing group, an extra command,
+a missing Lean flag and an incorrect native target. In a clean clone of
+aa4e82d684 advanced locally to 18e58ec969, `./check.sh build` passed
+in 4.20 seconds. A separate command recorder confirmed that only the two
+reported release builds ran. The three K inputs and both binaries matched
+the preceding full check byte for byte.
+
+A direct run of `python3 oracle/combined.py joined` bypassed the SDK
+selection in check.sh and invalidated the schema test on this host.
+
+    native-o3: clang multi-module link failed (exit status: 1):
+    ld64.lld: error: could not load TAPI file at /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib/libm.tbd: malformed file
+
+With SDK 26.5 the same command passed all 64 schema tests and the joined
+Wasm comparisons. The invalidated run earns no test credit.
+
+The full run passed in 235.12 seconds across 15 groups. The recorded
+`./check.sh build` invocation is the only change to combined-evidence.json.
+It ran once and compiled the production graph once per target. Its
+scratch report, three K files, archive and Wasm module matched the clean
+build. The count remains 1,740 tests on each of the four builds,
+12,009 linked calls and 10,471 adapter comparisons on each target.
+No K or vector changes required fresh mutation sweeps. The repository
+gate passed in 18.84 seconds with 22 of 22 cap cases, valid issues and
+2,371 references across 337 LLP documents and 66,393 files. There were
+no reference errors or unchecked references.

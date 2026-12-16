@@ -565,6 +565,11 @@
     },
     {
       "directory": ".",
+      "command": "./check.sh build",
+      "exit": 0
+    },
+    {
+      "directory": ".",
       "command": "$LASER build $JOIN/vulkan.lsrk --target=native64 --release --lean --emit-abi $JOIN/abi --static-lib $JOIN/libvulkan.a",
       "exit": 0
     },
