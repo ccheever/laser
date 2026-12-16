@@ -4,9 +4,9 @@ Run `./check.sh` with LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR, LASER_CACHE_DIR
 
 ## Interfaces and owners
 
-The native session owns client names, grants and revocation membership. K authorizes and verifies the nonce before publishing an assertion. Provider presentation and credential state observations come from the edge. ModuleDoor owns admission, leases and grants. Reducers consume a borrowed session and durable checkpoint, then publish a new pair and an ordered effect list. The caller supplies backing storage and drops it at teardown. K determines logical size and which updates commit. Text loans are UTF-8. Indices are u32, clocks and byte totals u64.
+The native session owns client names, two SiGrant decisions and revocation membership. K authorizes and verifies the nonce before publishing an assertion. Provider presentation and credential state observations come from the edge. ModuleDoor owns admission, leases and grants. Reducers consume a borrowed session and durable checkpoint, then publish a new pair and an ordered effect list. The caller supplies backing storage and drops it at teardown. K determines logical size and which updates commit. Text loans are UTF-8. Indices are u32, clocks and byte totals u64.
 
-Each grant frame uses a little-endian u32 length before each UTF-8 value. An ordinary revocation page is an in-place K byte trie. The host lends at least eight zeroed u32 words, preserves them between calls and grows the loan on SHORT. Only K writes its links, terminal flags and free list. Use the original or enlarged loan on retry. Operations 0 through 3 query, insert, erase and clear. The query returns 1 or 0 and successful edits return 0. Error 4294967294 rejects invalid UTF-8 and 4294967295 requests more space. The root handles the empty ID. A missing suffix is reserved before linking, so a short insert leaves the set unchanged. Erasure recycles each unused ancestor up to the first shared prefix. Clearing invalidates each page root. Within one page each byte needs at most 256 sibling comparisons. Page and oversized-key searches are linear in the number of candidate pages or keys. A sheet advances only after the preceding command succeeds. The digest status is 0 success, 1 unsupported, 2 denied, 3 invalid, 4 mismatch or 5 short. The adapter retains client strings and the provider handle. Rust Debug renders provider errors. K quotes the token and user ID.
+The direct replay interface still accepts grant frames. Each frame uses a little-endian u32 length before each UTF-8 value. An ordinary revocation page is an in-place K byte trie. The host lends at least eight zeroed u32 words, preserves them between calls and grows the loan on SHORT. Only K writes its links, terminal flags and free list. Use the original or enlarged loan on retry. Operations 0 through 3 query, insert, erase and clear. The query returns 1 or 0 and successful edits return 0. Error 4294967294 rejects invalid UTF-8 and 4294967295 requests more space. The root handles the empty ID. A missing suffix is reserved before linking, so a short insert leaves the set unchanged. Erasure recycles each unused ancestor up to the first shared prefix. Clearing invalidates each page root. Within one page each byte needs at most 256 sibling comparisons. Page and oversized-key searches are linear in the number of candidate pages or keys. A sheet advances only after the preceding command succeeds. The digest status is 0 success, 1 unsupported, 2 denied, 3 invalid, 4 mismatch or 5 short. The adapter retains client strings and the provider handle. Rust Debug renders provider errors. K quotes the token and user ID.
 
 The driver joins the files in `order` after removing import lines and expanding tabs. This works for native and wasm32. No Rust sources generate package code or declarations. The schema operation returns a byte length or −1. Reducer input tags 1, 2 and 3 mean call, stimulus and stream tick. Other tags have no effect. Inputs include the compact, sorted JSON of each checkpoint component and payload. The result contains the replacement session and ordered effects. The original durable value is retained. Discard the output on 4294967295 (grow and retry) or 4294967294 (malformed input). A trap discards the unpublished step and leaves its charge unknown. Only the owner may construct or mutate a session header.
 
@@ -26,7 +26,7 @@ The adapter supplies storage, translates the public Rust types, uses serde to cr
 | `SignInAssertion` | si_verify_assertion_nonce and si_assertion, unused code retained by caller |
 | `SignInError` | si_authorize_request status and si_label 10–14 |
 | `hash_nonce_sha256_hex` | si_hash_nonce_sha256_hex |
-| `authorize_request` | si_authorize_request |
+| `authorize_request` | si_grant_part and si_login |
 | `verify_assertion_nonce` | si_verify_assertion_nonce |
 | `schema` | si_schema |
 | `SignInReducer` | si_initial and si_step |
@@ -52,7 +52,7 @@ The adapter supplies storage, translates the public Rust types, uses serde to cr
 | `UnboundSignInEdge::destroy` | si_unbound op 4 |
 | `UnboundSignInEdge::is_destroyed` | si_unbound op 5 |
 | `SignInNativeHost` | si_door, si_dispatch, si_next and si_revocations |
-| `SignInNativeHost::new` | Host client strings, grant set and empty revocation pages |
+| `SignInNativeHost::new` | Host client strings, two K decisions and empty revocation pages |
 | `SignInNativeHost::is_destroyed` | Host query via edge |
 | `SignInNativeHost::revoke_credential` | si_revocations 1 |
 | `SignInNativeHost::sign_in_with_apple` | si_door op 0 and si_next |
@@ -71,7 +71,7 @@ Rust still implements generic serde for SignInProvider, AppleCredentialState, Si
 
 The shared adapter lends at most 65,536 bytes of UTF-8 per part. For a bounded vocabulary or length refusal K sees a validated first part that already exceeds the maximum. Opaque long JSON strings and keys use escaped handles. The host expands only the handles selected by K. The compact structural JSON and each ordinary array loan still use u32 offsets.
 
-The host iterates over bounded grant frames. A long client uses exact K byte comparisons before the host supplies a matching representative. K stores revocation trie links and terminal bits in independently growing pages. The host searches pages and lends a new page when the current ones cannot reserve a suffix. Keys longer than 65,536 bytes use K comparisons on every matching chunk and a separate terminal. Rust holds their bytes and iterates over candidate keys. The number of words across pages has no u32 counter. The generated comparison forces 40-word pages, reinserts and removes IDs, distinguishes long keys differing in the last byte and clears the set.
+For each immutable client K folds pairs of byte slices from successive grant candidates. The first pair resets mismatch, the last commits a nonempty exact match. This handles a split scalar, empty ID and unequal tails. After construction the host discards the input set. K uses only the two generated SiGrant records to authorize calls. K stores revocation trie links and terminal bits in independently growing pages. The host searches pages and lends a new page when the current ones cannot reserve a suffix. Keys longer than 65,536 bytes use K comparisons on every matching chunk and a separate terminal. Rust holds their bytes and iterates over candidate keys. The number of words across pages has no u32 counter. The generated comparison forces 40-word pages, reinserts and removes IDs, distinguishes long keys differing in the last byte and clears the set.
 
 ## Reproduction
 

@@ -1,0 +1,3 @@
+file	line	was	became	resolution
+grants.lsrk	17	1	2	test_grant_flags checks mismatch
+grants.lsrk	19	1	2	test_grant_flags checks found

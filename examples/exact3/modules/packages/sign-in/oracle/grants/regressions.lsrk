@@ -1,0 +1,6 @@
+pub fn test_grant_flags() -> bool:
+	var g=SiGrant(found: 0, mismatch: 0, seen: 0)
+	if si_grant_part(edit state: g, client: b"x", candidate: b"y", first: true, last: true): return false
+	if g.mismatch!=1: return false
+	if not si_grant_part(edit state: g, client: b"x", candidate: b"x", first: true, last: true): return false
+	return g.found==1 and g.mismatch==0

@@ -1,0 +1,15 @@
+pub fn test_grant_fold() -> bool:
+	var g=SiGrant(found: 0, mismatch: 0, seen: 0)
+	var dst: FixedArray[u8,64]=fixed_new()
+	if si_grant_part(edit state: g, client: b"", candidate: b"", first: true, last: true): return false
+	if si_grant_part(edit state: g, client: b"x", candidate: b"", first: true, last: false): return false
+	if si_grant_part(edit state: g, client: b"y", candidate: b"y", first: false, last: true): return false
+	if si_grant_part(edit state: g, client: b"z", candidate: b"z1", first: true, last: true): return false
+	if si_login(provider: 0, target: 0, state: g, raw: b"x", edit dst: dst.as_mut_slice())!=2: return false
+	if si_login(provider: 0, target: 3, state: g, raw: b"x", edit dst: dst.as_mut_slice())!=1: return false
+	if si_grant_part(edit state: g, client: b"\x00\xc3", candidate: b"\x00\xc3", first: true, last: false): return false
+	if not si_grant_part(edit state: g, client: b"\xa9", candidate: b"\xa9", first: false, last: true): return false
+	if not si_grant_part(edit state: g, client: b"c", candidate: b"d", first: true, last: true): return false
+	if si_login(provider: 0, target: 0, state: g, raw: b"x", edit dst: dst.as_mut_slice())!=3: return false
+	if si_login(provider: 1, target: 3, state: g, raw: b"0123456789abcdef", edit dst: dst.as_mut_slice())!=0: return false
+	return dst[0]==57

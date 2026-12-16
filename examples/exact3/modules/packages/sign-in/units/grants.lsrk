@@ -1,0 +1,31 @@
+// Each client is immutable for the lifetime of the host. Fold the
+// granted IDs into one decision per client, then discard the grant table.
+// A piece boundary may split a UTF-8 scalar. Only byte identity matters.
+pub record SiGrant:
+	found: u32
+	mismatch: u32
+	seen: u32
+
+@export_abi
+pub fn si_grant_part(edit state: SiGrant, client, candidate: Slice[u8], first, last: bool) -> bool:
+	facets no_gc, fuel
+	if state.found!=0: return true
+	if first:
+		state.mismatch=0
+		state.seen=0
+	if client.len!=0: state.seen=1
+	if base_compare(a: client, b: candidate)!=0: state.mismatch=1
+	if last and state.seen==1 and state.mismatch==0:
+		state.found=1
+		return true
+	return false
+
+// The old wire entry tests platform support before membership, then
+// checks the nonce. A one-element frame represents an exact nonempty
+// match. No ID or total grant length is narrowed to u32.
+@export_abi
+pub fn si_login(provider, target: u32, state: SiGrant, raw: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.found==0:
+		return si_authorize_request(provider:, target:, client: b"x", raw:, grants: b"", edit dst:)
+	return si_authorize_request(provider:, target:, client: b"x", raw:, grants: b"\x01\x00\x00\x00x", edit dst:)

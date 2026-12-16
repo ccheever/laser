@@ -75,7 +75,7 @@ impl SignInEdge for UnboundSignInEdge {
 pub struct SignInNativeHost<E: SignInEdge> {
     edge: E,
     clients: [String; 2],
-    grants: BTreeSet<String>,
+    grants: [SiGrant; 2],
     users: Revocations,
 }
 impl<E: SignInEdge> SignInNativeHost<E> {
@@ -85,9 +85,11 @@ impl<E: SignInEdge> SignInNativeHost<E> {
         g: impl Into<String>,
         grants: BTreeSet<String>,
     ) -> Self {
+        let clients: [String; 2] = [a.into(), g.into()];
+        let grants = clients.each_ref().map(|c| crate::grant(c, &grants));
         Self {
             edge,
-            clients: [a.into(), g.into()],
+            clients,
             grants,
             users: Revocations::default(),
         }
@@ -235,15 +237,15 @@ impl<E: SignInEdge> SignInNativeHost<E> {
     }
     fn present(&mut self, action: u32, target: Target, arg: &str) -> Result<Json, SignInError> {
         let provider = [SignInProvider::Apple, SignInProvider::Google][action as usize];
-        let selected = self.clients[action as usize].clone();
-        let client = &selected;
+        let client = &self.clients[action as usize];
         let mut digest = String::new();
         let mut assertion = None;
         let mut failure = None;
         let mut command = si_next(action, 0, false).unwrap();
         loop {
             let r = match command {
-                1 => crate::auth(provider, target, client, arg, &self.grants).map(|v| digest = v),
+                1 => crate::auth(provider, target, client, arg, &self.grants[action as usize])
+                    .map(|v| digest = v),
                 2 => self
                     .edge
                     .present_apple(client, &digest)

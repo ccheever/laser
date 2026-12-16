@@ -65,6 +65,44 @@ fn generate<'a>(
         _ => unreachable!(),
     };
     assert_eq!(actual, code, "case {i} {nonce:?} {client:?}");
+    let mut fold = k::SiGrant::default();
+    let split = i % 9;
+    for candidate in ["", name] {
+        let mut matched = false;
+        for first in [true, false] {
+            let [a, b] = [client, candidate].map(|s| {
+                let (a, b) = s.as_bytes().split_at(split.min(s.len()));
+                if first {
+                    a
+                } else {
+                    b
+                }
+            });
+            matched = k::si_grant_part(&mut fold, a, b, first, !first).unwrap();
+        }
+        if matched {
+            break;
+        }
+    }
+    assert_eq!(
+        fold.found == 1,
+        !client.is_empty() && grants.contains(client)
+    );
+    let mut result = [0; 64];
+    assert_eq!(
+        k::si_login(
+            provider as u32,
+            t as u32,
+            fold,
+            nonce.as_bytes(),
+            &mut result
+        )
+        .unwrap(),
+        code
+    );
+    if code == 0 {
+        assert_eq!(result, digest)
+    }
     let token = if x & 1 == 0 {
         expected.unwrap_or_default()
     } else {
