@@ -1,0 +1,330 @@
+{
+  "base_encode64": [
+    "YWJj",
+    "ZWJj"
+  ],
+  "gr_answer": [
+    "Ok(Some(\"Input frame 0, event 0. Baseline player 0 at tick 0 Pressed(\\\"left\\\") against candidate player 0 at tick 0 Pressed(\\\"right\\\"). Saved Input, field `0.0.1.0`: \\\"left\\\" against \\\"right\\\"\"))",
+    "Err(InputRefused(\"E0970 capsule rate differs; use the recorded registration\"))"
+  ],
+  "gr_refusal": [
+    "Err(InputRefused(\"E0988 search needs equal tick ranges; select the same recorded span\"))",
+    "Err(InputRefused(\"E0988 !earch needs equal tick ranges; select the same recorded span\"))"
+  ],
+  "gr_search": [
+    "Ok(Some(\"Input frame 0, event 0. Baseline player 0 at tick 0 Pressed(\\\"left\\\") against candidate player 0 at tick 0 Pressed(\\\"right\\\"). Saved Input, field `0.0.1.0`: \\\"left\\\" against \\\"right\\\"\"))",
+    "Err(InputRefused(\"E0970 capsule rate differs; use the recorded registration\"))"
+  ],
+  "gr_search_at": [
+    "Ok(Some(\"Input frame 0, event 0. Baseline player 0 at tick 0 Pressed(\\\"left\\\") against candidate player 0 at tick 0 Pressed(\\\"right\\\"). Saved Input, field `0.0.1.0`: \\\"left\\\" against \\\"right\\\"\"))",
+    "Ok(Some(\"Input, field `0.0.1.0`: \\\"left\\\" against \\\"right\\\"\"))"
+  ],
+  "idp_index": [
+    "Ok(Some(1))",
+    "Err(InitFailed(\"pick failed: UnregisteredId(1)\"))"
+  ],
+  "idp_pick": [
+    "Ok(Some(1))",
+    "Err(InitFailed(\"pick failed: UnregisteredId(1)\"))"
+  ],
+  "idp_rasterize_geometry_id": [
+    "Ok(Some(1))",
+    "Ok(None)"
+  ],
+  "idp_size": [
+    "Ok(Some(1))",
+    "Err(InitFailed(\"geometry id-pass failed: InvalidDimensions { width: 16, height: 16 }\"))"
+  ],
+  "idp_validate": [
+    "Ok(Some(1))",
+    "Err(InitFailed(\"geometry id-pass failed: ZeroId\"))"
+  ],
+  "pt_accept_line": [
+    "{\"ok\":true,\"id\":\"hello\",\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\"}}",
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"line_too_large\",\"phase\":\"parse\",\"may_have_applied\":false,\"message\":\"JSON request line is 36 bytes (limit 65536); fix: send smaller requests\"}"
+  ],
+  "pt_actions": [
+    "[(0, \"a\"), (0, \"b\")]",
+    "[(0, \"b\"), (0, \"a\")]"
+  ],
+  "pt_admit": [
+    "Ok([4, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 38, 18, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 98, 111, 111, 115, 116, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])",
+    "Ok([4, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 38, 18, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])"
+  ],
+  "pt_advance": [
+    "Ok((2, CompletedSteps))",
+    "Ok((0, Paused))"
+  ],
+  "pt_bad": [
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"invalid_json\",\"phase\":\"parse\",\"may_have_applied\":false,\"message\":\"invalid JSON request: expected string object key\"}",
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"invalid_json\",\"phase\":\"parse\",\"may_have_applied\":false,\"message\":\"invalid JSON request: !xpected string object key\"}"
+  ],
+  "pt_batch_open": [
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"invalid_json\",\"phase\":\"parse\",\"may_have_applied\":false,\"failed_step\":0,\"message\":\"invalid JSON request: unknown op 'bad'\"}",
+    "{\"ok\":true,\"tick\":\"0\",\"data\":{\"results\":[{\"ok\":false,\"refused\":\"invalid_json\",\"phase\":\"parse\",\"may_have_applied\":false,\"message\":\"invalid JSON request: unknown op 'bad'\"}]}}"
+  ],
+  "pt_batch_turn": [
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"invalid_json\",\"phase\":\"parse\",\"may_have_applied\":false,\"failed_step\":0,\"message\":\"invalid JSON request: unknown op 'bad'\"}",
+    "{\"ok\":true,\"tick\":\"0\",\"data\":{\"results\":[{\"ok\":false,\"refused\":\"invalid_json\",\"phase\":\"parse\",\"may_have_applied\":false,\"message\":\"invalid JSON request: unknown op 'bad'\"}]}}"
+  ],
+  "pt_budget": [
+    "Ok((2, CompletedSteps))",
+    "Err(BudgetExceeded { requested: 2, limit: 6000 })"
+  ],
+  "pt_capsule": [
+    "Ok(2)",
+    "Err(InputRefused(\"recording ends in a panic. Use Replay::step_pending to replay the unfinished tick\"))"
+  ],
+  "pt_changed_command": [
+    "{\"ok\":false,\"tick\":\"1\",\"refused\":\"invalid_json\",\"phase\":\"execute\",\"may_have_applied\":true,\"failed_step\":1,\"message\":\"invalid JSON request: unknown op 'bad'\"}",
+    "{\"ok\":false,\"tick\":\"1\",\"refused\":\"invalid_json\",\"phase\":\"parse\",\"may_have_applied\":false,\"failed_step\":1,\"message\":\"invalid JSON request: unknown op 'bad'\"}"
+  ],
+  "pt_check_nodes": [
+    "Err(InvalidStopCondition(\"StopOn::Ticks(0) is refused; fix: pass ticks >= 1\"))",
+    "Err(InvalidStopCondition(\"!topOn::Ticks(0) is refused; fix: pass ticks >= 1\"))"
+  ],
+  "pt_children": [
+    "{\"ok\":true,\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\"}}",
+    "{\"ok\":true,\"tick\":\"2\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"2\",\"ticks_run\":2,\"world_hash\":\"0x5da1abc17ce6ae6a\",\"stopped_by\":\"completed_steps\"}}"
+  ],
+  "pt_compact64": [
+    "Ok([97, 98, 99])",
+    "Ok([101, 98, 99])"
+  ],
+  "pt_contacts": [
+    "[(0, 0)]",
+    "[(0, 77)]"
+  ],
+  "pt_decode64": [
+    "Ok([97, 98, 99])",
+    "Ok([33, 98, 99])"
+  ],
+  "pt_default_phase": [
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"budget_exceeded\",\"phase\":\"validate\",\"may_have_applied\":false,\"message\":\"step budget 0 is outside 1..=6000; fix: pass a budget within 1..=6000\"}",
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"budget_exceeded\",\"phase\":\"execute\",\"may_have_applied\":false,\"message\":\"step budget 0 is outside 1..=6000; fix: pass a budget within 1..=6000\"}"
+  ],
+  "pt_destructive": [
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"invalid_json\",\"phase\":\"execute\",\"may_have_applied\":true,\"failed_step\":1,\"message\":\"invalid JSON request: unknown op 'bad'\"}",
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"invalid_json\",\"phase\":\"parse\",\"may_have_applied\":false,\"failed_step\":1,\"message\":\"invalid JSON request: unknown op 'bad'\"}"
+  ],
+  "pt_dispatch": [
+    "{\"ok\":true,\"id\":\"hello\",\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\"}}",
+    "{\"ok\":false,\"id\":\"hello\",\"tick\":\"0\",\"refused\":\"invalid_json\",\"phase\":\"parse\",\"may_have_applied\":false,\"message\":\"invalid JSON request: unknown op 'step'\"}"
+  ],
+  "pt_drain": [
+    "1 Some([(Tick(1), \"ping\")])",
+    "1 Some([(Tick(17), \"ping\")])"
+  ],
+  "pt_drive": [
+    "Ok([4, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 38, 18, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 98, 111, 111, 115, 116, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])",
+    "Ok([4, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 38, 18, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 98, 111, 111, 115, 116, 1, 0, 0, 0, 17, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])"
+  ],
+  "pt_elapsed": [
+    "Ok((2, CompletedSteps))",
+    "Ok((17, CompletedSteps))"
+  ],
+  "pt_enqueue": [
+    "1 Some([(Tick(1), \"ping\")])",
+    "1 Some([(Tick(1), \"King\")])"
+  ],
+  "pt_envelope": [
+    "{\"ok\":true,\"id\":\"hello\",\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\"}}",
+    "!\"ok\":true,\"id\":\"hello\",\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\"}}"
+  ],
+  "pt_filter": [
+    "{\"ok\":true,\"tick\":\"0\",\"data\":{\"tick\":\"0\",\"paused\":false,\"world_hash\":\"0x969fb15f34f00d7b\",\"total_ticks_run\":0,\"dropped_events\":0,\"held_actions\":[],\"active_gestures\":[],\"active_pointers\":[],\"checkpoints\":[],\"looks\":{\"view_size_px\":[80,80],\"seen_count\":2,\"rejected_count\":0,\"owners\":[{\"owner\":\"entity:3:1\",\"entity\":[3,1],\"rect_px\":[10.000,10.000,30.000,30.000],\"actionable\":true,\"action_point_px\":[20.000,20.000],\"occlusion_checked\":false,\"occluded\":false},{\"owner\":\"entity:4:1\",\"entity\":[4,1],\"rect_px\":[11.000,10.000,30.000,30.000],\"actionable\":true,\"action_point_px\":[20.500,20.000],\"occlusion_checked\":false,\"occluded\":false}],\"owners_truncated\":false}}}",
+    "{\"ok\":true,\"tick\":\"0\",\"data\":{\"tick\":\"0\",\"paused\":false,\"world_hash\":\"0x969fb15f34f00d7b\",\"total_ticks_run\":0,\"dropped_events\":0,\"held_actions\":[],\"active_gestures\":[],\"active_pointers\":[],\"checkpoints\":[],\"looks\":{\"view_size_px\":[80,80],\"seen_count\":2,\"rejected_count\":0,\"owners\":[{\"owner\":\"entity:4:1\",\"entity\":[4,1],\"rect_px\":[11.000,10.000,30.000,30.000],\"actionable\":true,\"action_point_px\":[20.500,20.000],\"occlusion_checked\":false,\"occluded\":false},{\"owner\":\"entity:3:1\",\"entity\":[3,1],\"rect_px\":[10.000,10.000,30.000,30.000],\"actionable\":true,\"action_point_px\":[20.000,20.000],\"occlusion_checked\":false,\"occluded\":false}],\"owners_truncated\":false}}}"
+  ],
+  "pt_filter_args": [
+    "{\"ok\":true,\"tick\":\"0\",\"data\":{\"tick\":\"0\",\"paused\":false,\"world_hash\":\"0x969fb15f34f00d7b\",\"total_ticks_run\":0,\"dropped_events\":0,\"held_actions\":[],\"active_gestures\":[],\"active_pointers\":[],\"checkpoints\":[],\"looks\":{\"view_size_px\":[80,80],\"seen_count\":2,\"rejected_count\":0,\"owners\":[{\"owner\":\"entity:3:1\",\"entity\":[3,1],\"rect_px\":[10.000,10.000,30.000,30.000],\"actionable\":true,\"action_point_px\":[20.000,20.000],\"occlusion_checked\":false,\"occluded\":false},{\"owner\":\"entity:4:1\",\"entity\":[4,1],\"rect_px\":[11.000,10.000,30.000,30.000],\"actionable\":true,\"action_point_px\":[20.500,20.000],\"occlusion_checked\":false,\"occluded\":false}],\"owners_truncated\":false}}}",
+    "{\"ok\":true,\"tick\":\"0\",\"data\":{\"tick\":\"0\",\"paused\":false,\"world_hash\":\"0x969fb15f34f00d7b\",\"total_ticks_run\":0,\"dropped_events\":0,\"held_actions\":[],\"active_gestures\":[],\"active_pointers\":[],\"checkpoints\":[],\"looks\":{\"view_size_px\":[80,80],\"seen_count\":0,\"rejected_count\":0,\"owners\":[],\"owners_truncated\":false}}}"
+  ],
+  "pt_find": [
+    "{\"ok\":true,\"id\":\"hello\",\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\"}}",
+    "{\"ok\":true,\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\"}}"
+  ],
+  "pt_flick_detail": [
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"invalid_json\",\"phase\":\"parse\",\"may_have_applied\":false,\"message\":\"invalid JSON request: flick requires either to ([x, y]) or velocity_px_s ([vx, vy])\"}",
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"invalid_json\",\"phase\":\"parse\",\"may_have_applied\":false,\"message\":\"invalid JSON request: !lick requires either to ([x, y]) or velocity_px_s ([vx, vy])\"}"
+  ],
+  "pt_frames": [
+    "Ok(Some(\"Input frame 0, event 0. Baseline player 0 at tick 0 Pressed(\\\"left\\\") against candidate player 0 at tick 0 Pressed(\\\"right\\\"). Saved Input, field `0.0.1.0`: \\\"left\\\" against \\\"right\\\"\"))",
+    "Ok(Some(\"Input frame 17, event 0. Baseline player 0 at tick 0 Pressed(\\\"left\\\") against candidate player 0 at tick 0 Pressed(\\\"right\\\"). Saved Input, field `0.0.1.0`: \\\"left\\\" against \\\"right\\\"\"))"
+  ],
+  "pt_gesture": [
+    "Ok([4, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 38, 18, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 64, 0, 0, 0, 128, 0, 0, 0, 192, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])",
+    "Ok([4, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 38, 18, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 17, 0, 0, 0, 128, 0, 0, 0, 192, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])"
+  ],
+  "pt_held": [
+    "Ok((Continued, 1, false, Some(false)))",
+    "Err(BudgetExceeded { requested: 1, limit: 6000 })"
+  ],
+  "pt_id_detail": [
+    "Err(InvalidGestureId(\"must be non-empty\"))",
+    "Err(InvalidGestureId(\"!ust be non-empty\"))"
+  ],
+  "pt_identity_changed": [
+    "Ok((Restarted, 1, true, Some(false)))",
+    "Ok((Restarted, 1, false, Some(false)))"
+  ],
+  "pt_inline": [
+    "{\"ok\":true,\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\",\"observation\":{\"tick\":\"1\",\"paused\":false,\"world_hash\":\"0xde41de88e0c09de1\",\"total_ticks_run\":1,\"dropped_events\":0,\"held_actions\":[],\"active_gestures\":[],\"active_pointers\":[],\"checkpoints\":[],\"facts\":{\"a\":1,\"b\":2}}}}",
+    "{\"ok\":true,\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\",\"observation\":{\"tick\":\"1\",\"paused\":false,\"world_hash\":\"0xde41de88e0c09de1\",\"total_ticks_run\":1,\"dropped_events\":0,\"held_actions\":[],\"active_gestures\":[],\"active_pointers\":[],\"checkpoints\":[],\"events\":[[\"1\",\"ping\"]]}}}"
+  ],
+  "pt_input_detail": [
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"invalid_json\",\"phase\":\"parse\",\"may_have_applied\":false,\"message\":\"invalid JSON request: missing 'action'\"}",
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"invalid_json\",\"phase\":\"parse\",\"may_have_applied\":false,\"message\":\"invalid JSON request: !issing 'action'\"}"
+  ],
+  "pt_input_request": [
+    "Ok([4, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 38, 18, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 98, 111, 111, 115, 116, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])",
+    "Ok([4, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 38, 18, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 5, 0, 0, 0, 98, 111, 111, 115, 116, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])"
+  ],
+  "pt_io": [
+    "{\"ok\":true,\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\"}}\n",
+    ""
+  ],
+  "pt_lease": [
+    "Ok(()) Some(\"lane\")",
+    "Err(GestureRetired(\"lane\")) None"
+  ],
+  "pt_limit": [
+    "Ok(())",
+    "Err(BudgetExceeded { requested: 0, limit: 1 })"
+  ],
+  "pt_line": [
+    "{\"ok\":true,\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\"}}\n",
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"invalid_json\",\"phase\":\"parse\",\"may_have_applied\":false,\"message\":\"invalid JSON request: missing 'op'\"}\n"
+  ],
+  "pt_mask": [
+    "{\"ok\":true,\"tick\":\"0\",\"data\":{\"tick\":\"0\",\"paused\":false,\"world_hash\":\"0x969fb15f34f00d7b\",\"total_ticks_run\":0,\"dropped_events\":0,\"held_actions\":[],\"active_gestures\":[],\"active_pointers\":[],\"checkpoints\":[],\"facts\":{\"a\":1,\"b\":2}}}",
+    "{\"ok\":true,\"tick\":\"0\",\"data\":{\"tick\":\"0\",\"paused\":false,\"world_hash\":\"0x969fb15f34f00d7b\",\"total_ticks_run\":0,\"dropped_events\":0,\"held_actions\":[],\"active_gestures\":[],\"active_pointers\":[],\"checkpoints\":[],\"events\":[]}}"
+  ],
+  "pt_message": [
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"budget_exceeded\",\"phase\":\"validate\",\"may_have_applied\":false,\"message\":\"step budget 0 is outside 1..=6000; fix: pass a budget within 1..=6000\"}",
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"budget_exceeded\",\"phase\":\"validate\",\"may_have_applied\":false,\"message\":\"!tep budget 0 is outside 1..=6000; fix: pass a budget within 1..=6000\"}"
+  ],
+  "pt_name": [
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"budget_exceeded\",\"phase\":\"validate\",\"may_have_applied\":false,\"message\":\"step budget 0 is outside 1..=6000; fix: pass a budget within 1..=6000\"}",
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"init_failed\",\"phase\":\"validate\",\"may_have_applied\":false,\"message\":\"step budget 0 is outside 1..=6000; fix: pass a budget within 1..=6000\"}"
+  ],
+  "pt_names": [
+    "[\"north\"]",
+    "[\"orth\"]"
+  ],
+  "pt_observe": [
+    "[(\"a\", Int(1)), (\"b\", Int(2))]",
+    "[(\"b\", Int(2)), (\"a\", Int(1))]"
+  ],
+  "pt_open": [
+    "0",
+    "17"
+  ],
+  "pt_operands": [
+    "{\"ok\":true,\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\",\"observation\":{\"tick\":\"1\",\"paused\":false,\"world_hash\":\"0xde41de88e0c09de1\",\"total_ticks_run\":1,\"dropped_events\":0,\"held_actions\":[],\"active_gestures\":[],\"active_pointers\":[],\"checkpoints\":[],\"facts\":{\"a\":1,\"b\":2}}}}",
+    "{\"ok\":true,\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\"}}"
+  ],
+  "pt_owners": [
+    "Ok([20.0, 20.0])",
+    "Ok([19.0, 20.0])"
+  ],
+  "pt_owners.group": [
+    "{\"ok\":true,\"tick\":\"0\",\"data\":{\"tick\":\"0\",\"paused\":false,\"world_hash\":\"0x969fb15f34f00d7b\",\"total_ticks_run\":0,\"dropped_events\":0,\"held_actions\":[],\"active_gestures\":[],\"active_pointers\":[],\"checkpoints\":[],\"looks\":{\"view_size_px\":[80,80],\"seen_count\":2,\"rejected_count\":0,\"owners\":[{\"owner\":\"entity:3:1\",\"entity\":[3,1],\"rect_px\":[10.000,10.000,30.000,30.000],\"actionable\":true,\"action_point_px\":[20.000,20.000],\"occlusion_checked\":false,\"occluded\":false},{\"owner\":\"entity:4:1\",\"entity\":[4,1],\"rect_px\":[11.000,10.000,30.000,30.000],\"actionable\":true,\"action_point_px\":[20.500,20.000],\"occlusion_checked\":false,\"occluded\":false}],\"owners_truncated\":false}}}",
+    "{\"ok\":true,\"tick\":\"0\",\"data\":{\"tick\":\"0\",\"paused\":false,\"world_hash\":\"0x969fb15f34f00d7b\",\"total_ticks_run\":0,\"dropped_events\":0,\"held_actions\":[],\"active_gestures\":[],\"active_pointers\":[],\"checkpoints\":[],\"looks\":{\"view_size_px\":[80,80],\"seen_count\":2,\"rejected_count\":0,\"owners\":[{\"owner\":\"entity:3:1\",\"entity\":[3,1],\"rect_px\":[7.000,10.000,30.000,30.000],\"actionable\":true,\"action_point_px\":[19.000,20.000],\"occlusion_checked\":false,\"occluded\":false},{\"owner\":\"entity:4:1\",\"entity\":[4,1],\"rect_px\":[11.000,10.000,30.000,30.000],\"actionable\":true,\"action_point_px\":[20.500,20.000],\"occlusion_checked\":false,\"occluded\":false}],\"owners_truncated\":false}}}"
+  ],
+  "pt_parity": [
+    "Ok((Continued, 1, false, Some(false)))",
+    "Ok((Continued, 1, false, Some(true)))"
+  ],
+  "pt_parse": [
+    "{\"ok\":true,\"id\":\"hello\",\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\"}}",
+    "{\"ok\":false,\"id\":\"hello\",\"tick\":\"0\",\"refused\":\"invalid_json\",\"phase\":\"parse\",\"may_have_applied\":false,\"message\":\"invalid JSON request: missing 'op'\"}"
+  ],
+  "pt_pick": [
+    "Ok(Some(1))",
+    "Err(InputRefused(\"pixel (12, 8) outside id buffer 16x16\"))"
+  ],
+  "pt_plan_channels": [
+    "1 Some([(Tick(1), \"ping\")])",
+    "1 None"
+  ],
+  "pt_point_detail": [
+    "Err(InvalidScale(\"scale 0 must be finite and > 0\"))",
+    "Err(InvalidScale(\"!cale 0 must be finite and > 0\"))"
+  ],
+  "pt_pointer_commit": [
+    "[(0, 0)]",
+    "[(0, 77)]"
+  ],
+  "pt_predicate": [
+    "{\"ok\":true,\"tick\":\"2\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"2\",\"ticks_run\":2,\"world_hash\":\"0x5da1abc17ce6ae6a\",\"stopped_by\":\"completed_steps\"}}",
+    "{\"ok\":true,\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\"}}"
+  ],
+  "pt_quote": [
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"budget_exceeded\",\"phase\":\"validate\",\"may_have_applied\":false,\"message\":\"step budget 0 is outside 1..=6000; fix: pass a budget within 1..=6000\"}",
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"budget_exceeded\",\"phase\":\"validate\",\"may_have_applied\":false,\"message\":!step budget 0 is outside 1..=6000; fix: pass a budget within 1..=6000\"}"
+  ],
+  "pt_read": [
+    "{\"ok\":true,\"id\":\"hello\",\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\"}}",
+    "{\"ok\":false,\"tick\":\"0\",\"refused\":\"invalid_json\",\"phase\":\"parse\",\"may_have_applied\":false,\"message\":\"invalid JSON request: expected JSON object\"}"
+  ],
+  "pt_record": [
+    "Ok(1727)",
+    "Ok(1607)"
+  ],
+  "pt_reload": [
+    "Ok((Continued, 1, false, Some(false)))",
+    "Ok((Restored, 1, false, Some(false)))"
+  ],
+  "pt_render": [
+    "{\"ok\":true,\"id\":\"hello\",\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\"}}",
+    "{\"ok\":true,\"id\":!hello\",\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":\"completed_steps\"}}"
+  ],
+  "pt_replay": [
+    "Ok(2)",
+    "Ok(0)"
+  ],
+  "pt_report": [
+    "Err(InputRefused(\"invalid base64 length\"))",
+    "Err(InputRefused(\"!nvalid base64 length\"))"
+  ],
+  "pt_save": [
+    "[\"north\"]",
+    "[\"Sorth\"]"
+  ],
+  "pt_schedule": [
+    "Ok([4, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 38, 18, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 98, 111, 111, 115, 116, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])",
+    "Ok([4, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 38, 18, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 5, 0, 0, 0, 98, 111, 111, 115, 116, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])"
+  ],
+  "pt_session": [
+    "1 Some([(Tick(1), \"ping\")])",
+    "17 Some([(Tick(1), \"ping\")])"
+  ],
+  "pt_submit": [
+    "Ok(()) Some(\"lane\")",
+    "Ok(()) Some(\"Kane\")"
+  ],
+  "pt_sync": [
+    "Ok([20.0, 20.0])",
+    "Err(OwnerNotVisible(\"view 0 unavailable\"))"
+  ],
+  "pt_target": [
+    "Ok([20.0, 20.0])",
+    "Err(OwnerNotVisible(\"Entity(Entity { index: 3, generation: 1 })\"))"
+  ],
+  "pt_timed": [
+    "Ok([20.0, 20.0])",
+    "Ok([0.0, 0.0])"
+  ],
+  "pt_uint": [
+    "{\"ok\":true,\"tick\":\"2\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"2\",\"ticks_run\":2,\"world_hash\":\"0x5da1abc17ce6ae6a\",\"stopped_by\":\"completed_steps\"}}",
+    "{\"ok\":true,\"tick\":\"1\",\"data\":{\"start_tick\":\"0\",\"end_tick\":\"1\",\"ticks_run\":1,\"world_hash\":\"0xde41de88e0c09de1\",\"stopped_by\":{\"budget_reached\":1}}}"
+  ],
+  "pt_unhex": [
+    "Ok([4, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 38, 18, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 0, 97, 1, 0, 0, 0, 18, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])",
+    "Ok([4, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 38, 18, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 1, 0, 0, 0, 97, 1, 0, 0, 0, 77, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])"
+  ],
+  "pt_wire": [
+    "Ok([4, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 38, 18, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 98, 111, 111, 115, 116, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])",
+    "Ok([5, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 1, 0, 3, 0, 38, 18, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 98, 111, 111, 115, 116, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])"
+  ]
+}

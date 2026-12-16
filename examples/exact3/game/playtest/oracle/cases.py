@@ -116,7 +116,7 @@ fn oracle_trace(key:&str, data:&impl std::fmt::Debug){
 }
 """)
 
-def compare(run, work, game, copy, env, cases, rejected, artifacts):
+def compare(run, work, game, copy, env, cases, rejected, artifacts, rust_args):
     # This additional pass is independent of the preceding, uninstrumented
     # Cargo runs. Restore the exact integrated source tree afterwards.
     src=copy/'playtest/src'
@@ -149,7 +149,7 @@ def compare(run, work, game, copy, env, cases, rejected, artifacts):
         assert 'test result: FAILED' in failure and 'Fail(4294967295)' in failure,(fn,failure[-1000:])
         rejected[fn]='supplemental_wire_cases'
     assert rejected.keys()==used
-    rejected_outputs=check_outputs(run,work,copy,env,binaries)
+    rejected_outputs=check_outputs(run,work,game,env,backup,rust_args)
     control=quote_control(run,work,game,copy,env,src,artifacts)
     extra.unlink()
     shutil.rmtree(src)

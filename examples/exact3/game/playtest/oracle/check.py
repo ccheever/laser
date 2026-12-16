@@ -48,6 +48,10 @@ def run(*args, cwd=here, negative=False, env=None, test_entry=False):
             entry['invalidated']=True
             return p.stdout
         assert p.returncode==int(negative), (entry,result)
+    if env and 'PT_PROBE' in env:
+        entry.update(probe=env['PT_PROBE'],binding=cmd[-1])
+        assert p.returncode==0,(entry,p.stdout[-1000:])
+        return p.stdout
     if alter:
         entry["alter"]=alter
         assert p.returncode==0 or (p.returncode==101 and "test result: FAILED" in p.stdout),entry
@@ -257,6 +261,7 @@ fn trace(name:&'static str) -> bool {
     rejected={}
     env.pop("PT_SKIP",None)
     env.pop("PT_ALTER",None)
+    env.pop("PT_DISCARD",None)
     for crate in ['exact-game-playtest','exact-game-drift']:
         env["PT_TRACE"]=str(work/(crate+'.calls'))
         result=run('cargo','test','--offline','--locked','-p',crate,cwd=copy,env=env)
@@ -294,7 +299,7 @@ fn trace(name:&'static str) -> bool {
             runtime={c:sorted(set(reached[c])) for c in sorted(cases)})
     report['skip_rejected']=rejected
     from cases import compare
-    traces,report['quote_bypass'],report['output_rejected']=compare(run,work,game,copy,env,report["rungs"][3]["exact-game-playtest"]["runtime"],rejected,artifacts)
+    traces,report['quote_bypass'],report['output_rejected']=compare(run,work,game,copy,env,report["rungs"][3]["exact-game-playtest"]["runtime"],rejected,artifacts,rust_args)
     report['provider']=traces.pop('provider_reset_and_sync')
     report['supplemental']=traces.pop('supplemental_wire_cases')
     report["traces"]=traces
