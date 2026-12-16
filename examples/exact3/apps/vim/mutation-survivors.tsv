@@ -12,17 +12,20 @@ wire.lsrk	32	0	1	The four bytes are a length placeholder. Every vim_begin is pai
 buffer.lsrk	16	<	<=	vim_min: when x equals y it returns y instead of x, the same value.
 buffer.lsrk	146	>	>=	vim_gap: at fresh == old the loop copies each byte onto itself, then the old > fresh arm is skipped; no byte changes.
 buffer.lsrk	152	true	false	vim_gap's result is discarded by both callers (let _=).
-buffer.lsrk	214	tag==3	true	The line count m[base+9] is read only for tag 3 records (lines 246 and 260), and tags 0, 1 and 2 never become 3. Counting for other tags writes a field no one reads; the loop stays inside the new document.
-buffer.lsrk	259	tag==3	true	Records carry tags 0 to 3 only. Tags 0, 1 and 2 take the earlier arms, so this arm already sees only tag 3.
-buffer.lsrk	261	p>m[0] or old>m[0]-p	false	The guard never trips on a record vim_edit wrote. Tags 0 and 2 have p <= z by line 255 and old <= z-p by line 256 (tag 2 has old 0). Tag 1 has p at the separator ending a line below rows-1 and old 1. Tag 3 has m[t] 0, so p is a line start and old the distance to a later line start, both inside the document.
-buffer.lsrk	261	or	and	As for the whole condition on this line: neither part is ever true for a record vim_edit wrote.
-buffer.lsrk	261	false	true	As for the whole condition on this line: the refusal is never reached.
-buffer.lsrk	261	-	+	As for the whole condition on this line: old <= m[0]-p always holds, so old > m[0]+p never holds either.
-buffer.lsrk	268	tag==3	true	Only tags 0 and 3 reach this arm (tags 1 and 2 are handled above). For tag 0 it recounts m[t+9], which is read only for tag 3; the loop reads history bytes inside the record.
-buffer.lsrk	300	15	14	m[13], m[14] and m[15] are written after each change but never read by K, the adapter or the tests. Writing fresh to m[14] instead of m[15] changes no answer.
-buffer.lsrk	327	>	>=	At prev 0 the loop now checks d[0], which starts the document: a lead byte or a separator, so vim_lead is true and the loop breaks with prev still 0.
-buffer.lsrk	339	12	11	At p == q nothing changes, so publishing (m[12] left at 1) rebuilds the same lines and the same dirty flag. m[11] is read only when m[10] is nonzero, and m[10] is 0 here (line 317).
-buffer.lsrk	354	<	<=	At endrow == r the assignment stores the value endrow already has.
-buffer.lsrk	359	<	<=	At right == left the assignment stores the value right already has.
-buffer.lsrk	433	m[12]==2	false	With m[12] 2 the document is unchanged, so the recount gives the same m[1]. Only undo and redo with nothing to apply also clamp m[8] and m[9], and the adapter returns None there without reading them (Buffer::undo and redo).
+buffer.lsrk	214	tag==3	true	The line count m[base+9] is read only for tag 3 records (lines 265 and 280), and tags 0, 1 and 2 never become 3. Counting for other tags writes a field no one reads; the loop stays inside the new document.
+buffer.lsrk	279	tag==3	true	Records carry tags 0 to 3 only. Tags 0, 1 and 2 take the earlier arms, so this arm already sees only tag 3.
+buffer.lsrk	281	p>m[0] or old>m[0]-p	false	The guard never trips on a record vim_edit wrote. Tags 0 and 2 have p <= z by line 275 and old <= z-p by line 276 (tag 2 has old 0). Tag 1 has p at the separator ending a line below rows-1 and old 1. Tag 3 has m[t] 0, so p is a line start and old the distance to a later line start, both inside the document.
+buffer.lsrk	281	or	and	As for the whole condition on this line: neither part is ever true for a record vim_edit wrote.
+buffer.lsrk	281	false	true	As for the whole condition on this line: the refusal is never reached.
+buffer.lsrk	281	-	+	As for the whole condition on this line: old <= m[0]-p always holds, so old > m[0]+p never holds either.
+buffer.lsrk	288	tag==3	true	Only tags 0 and 3 reach this arm (tags 1 and 2 are handled above). For tag 0 it recounts m[t+9], which is read only for tag 3; the loop reads history bytes inside the record.
+buffer.lsrk	320	15	14	m[13], m[14] and m[15] are written after each change but never read by K, the adapter or the tests. Writing fresh to m[14] instead of m[15] changes no answer.
+buffer.lsrk	347	>	>=	At prev 0 the loop now checks d[0], which starts the document: a lead byte or a separator, so vim_lead is true and the loop breaks with prev still 0.
+buffer.lsrk	359	12	11	At p == q nothing changes, so publishing (m[12] left at 1) rebuilds the same lines and the same dirty flag. m[11] is read only when m[10] is nonzero, and m[10] is 0 here (line 337).
+buffer.lsrk	374	<	<=	At endrow == r the assignment stores the value endrow already has.
+buffer.lsrk	379	<	<=	At right == left the assignment stores the value right already has.
+buffer.lsrk	453	m[12]==2	false	With m[12] 2 the document is unchanged, so the recount gives the same m[1]. Only undo and redo with nothing to apply also clamp m[8] and m[9], and the adapter returns None there without reading them (Buffer::undo and redo).
 lib.lsrk	310	<=	<	At rows==3 the second return gives rows-2, which is 1, the same as the first.
+buffer.lsrk	245	m[6]>i	true	vim_drop is called with i=m[6]-1 for undo, where m[6]>i holds anyway, and with i=m[6] for redo, where the assignment stores the value m[6] already has.
+buffer.lsrk	245	>	>=	As for the whole condition on this line: i is m[6]-1 or m[6], and at m[6]==i the assignment stores the value m[6] already has.
+buffer.lsrk	344	12	11	Backspace at the document start: lines 337 to 339 set m[10] and m[11] to 0 and m[12] to 1. The fault writes 2 to m[11] and leaves m[12] at 1, so vim_edit recounts the same rows of the unchanged document (op 3 skips the clamp) and the adapter publishes the same lines and dirty flag. m[11] is read only when m[10] is nonzero, and m[10] is 0.

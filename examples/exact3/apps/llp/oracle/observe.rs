@@ -49,8 +49,7 @@ pub fn returned(function: &'static str) {
 // the first earlier answer that differs and fits this call's slices.
 // That answer is well formed, so an adapter that returns what K says answers
 // differently and still exits normally; one that calls K and returns another
-// answer answers the same, and the probe refuses it. A slice shorter than
-// the recorded one takes its prefix.
+// answer answers the same, and the probe refuses it.
 pub trait Answer {
     fn save(&self) -> Vec<u8>;
     fn load(&mut self, b: &[u8]);
@@ -172,14 +171,12 @@ pub fn answer(function: &'static str, parts: &mut [&mut dyn Answer]) {
     let chosen = SEEN_ANSWERS.with(|m| {
         let mut m = m.borrow_mut();
         let list = m.entry(function).or_default();
-        // Another earlier answer that fits this call's slices, or else any.
+        // Another earlier answer that fits this call's slices. One that does
+        // not fit would be cut short and only crash the decoder.
         let chosen = if scope {
-            let other = |fit: bool| {
-                list.iter().find(|a| {
-                    **a != own && (!fit || parts.iter().zip(a.iter()).all(|(p, b)| p.fits(b)))
-                })
-            };
-            other(true).or_else(|| other(false)).cloned()
+            list.iter()
+                .find(|a| **a != own && parts.iter().zip(a.iter()).all(|(p, b)| p.fits(b)))
+                .cloned()
         } else {
             None
         };
