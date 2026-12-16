@@ -424,3 +424,69 @@ pub fn test_gv_windows_growth_cancel() -> bool:
 	if gv_windows_draw(edit q: q.as_mut_slice())!=2 or q[14]!=14: return false
 	return q[17]==88 and q[39]==0 and q[22]==0
 
+pub fn test_gv_windows_xlib_bounds() -> bool:
+	var tiny: FixedArray[u64,22]=fixed_new()
+	if gv_windows_xlib(edit q: tiny.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,23]=fixed_new()
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=4: return false
+	q[15]=5
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=4: return false
+	q[15]=1
+	q[1]=18446744073709551601
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=3: return false
+	q[1]=18446744073709551600
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=1: return false
+	q[4]=q[1]
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=2 or q[14]!=1: return false
+	q[2]=2129
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=2 or q[14]!=2: return false
+	q[2]=2140
+	q[16]=111
+	q[17]=222
+	q[21]=300
+	q[6]=5000000299
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=1 or q[2]!=2137: return false
+	q[4]=q[1]
+	q[2]=2140
+	q[6]=5000000300
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=1 or q[2]!=2142 or q[14]!=3: return false
+	q[4]=q[1]
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=1 or q[2]!=2143 or q[17]!=0: return false
+	q[4]=q[1]
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=2 or q[16]!=0: return false
+	return gv_windows_xlib(edit q: q.as_mut_slice())==4
+
+pub fn test_gv_windows_xlib_attach_refusal() -> bool:
+	var q: FixedArray[u64,23]=fixed_new()
+	q[15]=2
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=4: return false
+	q[16]=1
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=2 or q[14]!=4: return false
+	q[22]=2
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=1: return false
+	q[4]=q[1]
+	q[5]=4294967292
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=2 or q[14]!=q[5]: return false
+	q[15]=3
+	q[2]=2140
+	q[21]=10
+	q[6]=9
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=2 or q[14]!=3: return false
+	q[2]=2138
+	q[8]=1
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=2 or q[14]!=5: return false
+	return q[16]==1
+
+pub fn test_gv_windows_xlib_foreign() -> bool:
+	var q: FixedArray[u64,23]=fixed_new()
+	q[16]=5
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=4: return false
+	q[15]=5
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=4: return false
+	q[1]=12
+	q[4]=12
+	q[2]=2127
+	if gv_windows_xlib(edit q: q.as_mut_slice())!=4: return false
+	q[2]=2144
+	return gv_windows_xlib(edit q: q.as_mut_slice())==4
+

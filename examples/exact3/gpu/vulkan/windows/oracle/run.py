@@ -47,12 +47,12 @@ def campaigns(old):
         blocks = re.split(rb'(?m)(?=^(?:pub )?fn )',(scratch/'tests').read_bytes())
         tests = b''.join(b for b in blocks if b.startswith(b'fn gv_word') or any(n in b for n in names))
         assert all(b'test_'+n+b'_' in tests for n in names)
-        deps = {'surface.lsrk':['windows.lsrk'],'window.lsrk':['effects.lsrk'],'draw.lsrk':['effects.lsrk']}.get(unit,[])
+        deps = {'surface.lsrk':['windows.lsrk'],'window.lsrk':['effects.lsrk'],'draw.lsrk':['effects.lsrk'],'xlib.lsrk':['effects.lsrk']}.get(unit,[])
         inputs = {k:files[k] for k in [unit,*deps]}
         inputs.update({p:v for p,v in imports.items() if p.encode() in b''.join(inputs.values())})
         inputs['tests'] = faults.test_exports(tests)
         inputs['wasm.cjs'] = Path('../oracle/wasm.cjs').read_bytes()
-        cmds = faults.commands("cat " + " ".join([*deps,unit] if unit in ("window.lsrk","draw.lsrk") else [unit,*deps]) + " tests > mutated.lsrk && ")
+        cmds = faults.commands("cat " + " ".join([*deps,unit] if unit in ("window.lsrk","draw.lsrk","xlib.lsrk") else [unit,*deps]) + " tests > mutated.lsrk && ")
         cache = scratch/(unit+'.json')
         prior = json.loads(cache.read_text()) if cache.exists() else old.get(unit)
         if prior and faults.matches(key, prior, inputs, cmds):
@@ -85,7 +85,7 @@ g.commands = []
 for name in ['stage.py','config.in']:
     shutil.copyfile('oracle/'+name, oracle/name)
 (oracle/'guards.lsrk').write_bytes(Path('oracle/guards.lsrk').read_bytes()+Path('oracle/extra.lsrk').read_bytes())
-(oracle/'config.in').write_bytes(Path('oracle/config.in').read_bytes()+Path('oracle/extra.in').read_bytes()+Path('oracle/chain.in').read_bytes()+Path('oracle/drawer.in').read_bytes()+Path('oracle/draw.in').read_bytes()+Path('oracle/adapter/rotation.in').read_bytes())
+(oracle/'config.in').write_bytes(Path('oracle/config.in').read_bytes()+Path('oracle/extra.in').read_bytes()+Path('oracle/chain.in').read_bytes()+Path('oracle/drawer.in').read_bytes()+Path('oracle/draw.in').read_bytes()+Path('oracle/xlib.in').read_bytes()+Path('oracle/adapter/rotation.in').read_bytes())
 vectors = Path('oracle/extended.vectors')
 if vectors.exists():
     shutil.copyfile(vectors,oracle/'vectors')

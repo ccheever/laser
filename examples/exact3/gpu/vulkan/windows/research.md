@@ -84,3 +84,13 @@ The first sweep missed growth, cancellation and two misuse checks. All four
 are now exercised. The 15-manifest scratch build checks the production
 join on both targets. It does not validate files missing from manifests.
 See NOTES.md for the separate root failure.
+
+## Xlib
+
+The platform binding file also has a retry loop. Its original Rust methods
+ran with simulated time, event and geometry calls. K issued the same calls
+including 5 ms sleeps. Private tests check the five-second deadline, display
+and window failures, cancellation and foreign completions. The host still
+owns X11 event memory, display pointers and integration with the window
+manager. The first two invalid-operation mutations needed additional
+checks with a live display and pending ticket. All 40 are now refused.
