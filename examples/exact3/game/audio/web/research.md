@@ -7,3 +7,7 @@ Both expansions run as separate executables because their symbols coincide. Each
 The benchmark reads one counter from 34 slots with three out-of-range requests per cycle. Both arms use the same fixed stack values. The process peak in bench.txt includes both arms. Even the repeated Rust timings diverge under contention. No adoption claim.
 
 The adapter now dispatches open or open_plain from the returned K bank tag. An earlier version only verified that tag against a method selected by Rust. The runtime check covers policy and refusals. This host adapter references both entry points and cannot demonstrate that the plain Wasm binary excludes filter code. The two example files receive credit only for their distinct selection. Symbol expansion is part of exports.rs.
+
+## Width and dispatch controls
+
+The receipt boundary takes the full host byte count, so a length of 2^32 can be narrowed without attempting to create a 2^32-byte K slice. K narrows the ledger count before multiplying by five. A wide sentinel distinguishes checked overflow from a legitimate wrapped value. The checked path in the adapter propagates the panic. The Rust control varies debug assertions independently. The actual ABI exports are tested with both bank choices. Each build has nine direct K decision sites. Render, push, ledger materialization and pointer access remain methods on the external Player.

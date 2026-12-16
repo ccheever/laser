@@ -51,7 +51,7 @@
       0
     ],
     [
-      "$LASER test $WORK/vectors.lsrk --json --pilot-fuel 50000000",
+      "$LASER test $WORK/vectors.lsrk --json --pilot-fuel 50000000 --native-timeout-ms 3600000",
       0
     ],
     [
@@ -163,11 +163,19 @@
       0
     ],
     [
-      "$LASER --version",
+      "rustc --edition=2021 -C overflow-checks=yes oracle/width.rs -o $WORK/width -O -C debug-assertions=no -C overflow-checks=yes -L native=$WORK -l static=tinyweb",
       0
     ],
     [
-      "rustc --version",
+      "$WORK/width yes",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/width.rs -o $WORK/width -O -C debug-assertions=yes -C overflow-checks=no -L native=$WORK -l static=tinyweb",
+      0
+    ],
+    [
+      "$WORK/width no",
       0
     ],
     [
@@ -243,19 +251,19 @@
       0
     ],
     [
-      "TINY_SITE=gaw_words_7 $WORK/controls/oracle0",
+      "TINY_SITE=gaw_ledger_7 $WORK/controls/oracle0",
       0
     ],
     [
-      "TINY_SITE=gaw_words_7 TINY_RESTORE=1 $WORK/controls/oracle0",
+      "TINY_SITE=gaw_ledger_7 TINY_RESTORE=1 $WORK/controls/oracle0",
       0
     ],
     [
-      "TINY_SITE=gaw_length_8 $WORK/controls/oracle0",
+      "TINY_SITE=gaw_abi_len_8 $WORK/controls/oracle0",
       0
     ],
     [
-      "TINY_SITE=gaw_length_8 TINY_RESTORE=1 $WORK/controls/oracle0",
+      "TINY_SITE=gaw_abi_len_8 TINY_RESTORE=1 $WORK/controls/oracle0",
       0
     ],
     [
@@ -323,36 +331,38 @@
       0
     ],
     [
-      "TINY_SITE=gaw_words_7 $WORK/controls/oracle1",
+      "TINY_SITE=gaw_ledger_7 $WORK/controls/oracle1",
       0
     ],
     [
-      "TINY_SITE=gaw_words_7 TINY_RESTORE=1 $WORK/controls/oracle1",
+      "TINY_SITE=gaw_ledger_7 TINY_RESTORE=1 $WORK/controls/oracle1",
       0
     ],
     [
-      "TINY_SITE=gaw_length_8 $WORK/controls/oracle1",
+      "TINY_SITE=gaw_abi_len_8 $WORK/controls/oracle1",
       0
     ],
     [
-      "TINY_SITE=gaw_length_8 TINY_RESTORE=1 $WORK/controls/oracle1",
+      "TINY_SITE=gaw_abi_len_8 TINY_RESTORE=1 $WORK/controls/oracle1",
       0
     ]
   ],
   "counts": {
-    "lean_approved": 4,
-    "sites": 5,
-    "residual": 1,
-    "vector_bytes": 59630,
-    "wasm": 12,
-    "laser_test": 12,
+    "lean_approved": 6,
+    "sites": 8,
+    "residual": 2,
+    "vector_bytes": 62360,
+    "wasm": 14,
+    "laser_test": 14,
     "refused_mutations": 8,
     "adapter_replays": 2,
     "adapter_bypass_refused": 1,
-    "rust_passed": 0,
-    "rust_ignored": 0,
+    "width_checked_yes": 7,
+    "width_checked_no": 7,
     "adapter_entries": 18,
-    "correct_answer_bypasses_refused": 18
+    "correct_answer_bypasses_refused": 18,
+    "rust_passed": 0,
+    "rust_ignored": 0
   },
   "tests": {
     "exact-game-audio-web": {
@@ -364,7 +374,7 @@
   "laser_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "vector_sha256": "9c828feab9d08a4107dc94a2f58658c7ba82400bda614ec2b7227fd1f6c94cea",
+  "vector_sha256": "632ea542948c60b4b78425b3dfeb944e1e2cf164b23d2c6f80186dafac469a95",
   "arms": [
     "native-o3",
     "native-asan-ubsan",
@@ -378,8 +388,8 @@
     "oracle0/gaw_volume_4",
     "oracle0/gaw_held_5",
     "oracle0/gaw_count_6",
-    "oracle0/gaw_words_7",
-    "oracle0/gaw_length_8",
+    "oracle0/gaw_ledger_7",
+    "oracle0/gaw_abi_len_8",
     "oracle1/gaw_held_0",
     "oracle1/gaw_resize_1",
     "oracle1/choice_2",
@@ -387,7 +397,7 @@
     "oracle1/gaw_volume_4",
     "oracle1/gaw_held_5",
     "oracle1/gaw_count_6",
-    "oracle1/gaw_words_7",
-    "oracle1/gaw_length_8"
+    "oracle1/gaw_ledger_7",
+    "oracle1/gaw_abi_len_8"
   ]
 }

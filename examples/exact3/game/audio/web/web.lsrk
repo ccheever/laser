@@ -40,3 +40,16 @@ pub fn gaw_words(keys: u32) -> u32:
 @export_abi
 pub fn gaw_length(receipt: Slice[u8]) -> u32:
 	return receipt.len
+
+// The web ABI narrows host lengths before computing word counts.
+// Return one beyond the u32 domain when checked multiplication fails.
+@export_abi
+pub fn gaw_abi_len(length: u64) -> u32:
+	return as_u32(length&4294967295)
+
+@export_abi
+pub fn gaw_ledger(length: u64, checked: bool) -> u64:
+	let keys=gaw_abi_len(length)
+	if keys<=858993459: return as_u64(gaw_words(keys))
+	if checked: return 4294967296
+	return (as_u64(keys)*5)&4294967295

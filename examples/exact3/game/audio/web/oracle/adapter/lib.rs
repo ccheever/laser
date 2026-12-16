@@ -34,9 +34,9 @@ macro_rules! exports {
             };
             player_count(p:&$crate::Player,which:u32) -> u64 = k::gaw_count(&p.all(),which).unwrap();
             player_keys(p:&mut $crate::Player) -> *const u64 = p.ledger.words().as_ptr();
-            player_keys_len(p:&$crate::Player) -> u32 = k::gaw_words(p.ledger.keys().len() as u32).unwrap();
+            player_keys_len(p:&$crate::Player) -> u32 = u32::try_from(k::gaw_ledger(p.ledger.keys().len() as u64,env!("TINY_OVERFLOW")=="yes").unwrap()).expect("attempt to multiply with overflow");
             player_message(p:&$crate::Player) -> *const u8 = p.receipt.bytes.as_ptr();
-            player_message_len(p:&$crate::Player) -> u32 = k::gaw_length(&p.receipt.bytes).unwrap();
+            player_message_len(p:&$crate::Player) -> u32 = k::gaw_abi_len(p.receipt.bytes.len() as u64).unwrap();
         }
     };
     ($($name:ident($($arg:ident: $ty:ty),*) -> $out:ty = $body:expr;)*) => {$(

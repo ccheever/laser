@@ -10,3 +10,9 @@ seeds=[("word!=0","word==0"),("bytes[i]=0","bytes[i]=1"),("plain: true","plain: 
 skip=("k::gaw_count(&p.all(),which).unwrap()","0")
 workload="counter read and missing index"
 more=["plain.lsrk"]
+
+def extra(g,libs):
+    for checked,debug in [("yes","no"),("no","yes")]:
+        exe=g["work"]/"width"
+        g["rustc"]("oracle/width.rs",exe,flags=["-O","-C","debug-assertions="+debug,"-C","overflow-checks="+checked],link=True)
+        g["counts"]["width_checked_"+checked]=int(g["run"](exe,checked))

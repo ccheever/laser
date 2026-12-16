@@ -56,4 +56,15 @@ fn main() {
         println!("\tif gaw_words({i})!={}: return false",player_keys_len(&p));
         println!("\treturn true");
     }
+
+    println!("pub fn test_gaw_width_{kind}() -> bool:");
+    for n in [0u64,1,858993459,858993460,4294967295,4294967296,u64::MAX] {
+        let len=n as u32;
+        let wrapped=len.wrapping_mul(5);
+        let checked=len.checked_mul(5).map(u64::from).unwrap_or(1u64<<32);
+        println!("\tif gaw_abi_len({n})!={len}: return false");
+        println!("\tif gaw_ledger(length: {n},checked: false)!={wrapped}: return false");
+        println!("\tif gaw_ledger(length: {n},checked: true)!={checked}: return false");
+    }
+    println!("\treturn true");
 }
