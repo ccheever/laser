@@ -34,3 +34,15 @@ pub fn web_modules_publish(prior: Slice[u8], kind: u8, path, content: Slice[u8],
 	if row==web_files_none(): return -4
 	if not web_modules_paths_valid(index:, data: bytes.as_slice()): return -2
 	return web_modules_files_store(index:, bytes:, edit dst:)
+
+// Worlds::init applies each completed delivery before requesting another.
+// On refusal the input list can still contain the successfully read prefix.
+@export_abi
+pub fn web_world_files(prior, delivery: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if not web_files_load(edit index:, edit bytes:, flat: prior): return -3
+	if not web_files_load(edit index:, edit bytes:, flat: delivery): return -3
+	if not web_modules_paths_valid(index:, data: bytes.as_slice()): return -2
+	return web_modules_files_store(index:, bytes:, edit dst:)

@@ -2,6 +2,7 @@
 import json
 
 SEEDS=[
+    ('world delivery precedence', 'flat: delivery): return -3', 'flat: prior): return -3', 'world_files'),
     ('module runtime path', 'path: b"exact-modules.mjs", content:', 'path: b"exact-module.mjs", content:', 'file_keys'),
     ('canonical policy', 'form==1 and ends.len!=1','form==1 and ends.len==1','policy'),
     ('bound origins', 'if bound!=0: limit=ends.len','if bound==0: limit=ends.len','head'),

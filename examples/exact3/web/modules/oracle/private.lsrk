@@ -487,3 +487,17 @@ pub fn test_web_modules_file_keys() -> bool:
 	if not dst.as_slice().eq_at(4,b".exact/auth/callback"): return false
 	if web_modules_publish(prior: b"", kind: 3, path: b"", content: b"", edit dst: dst.as_mut_slice())!=31: return false
 	return dst.as_slice().eq_at(4,b".exact/auth/callback.js")
+
+pub fn test_web_modules_world_files() -> bool:
+	facets fuel
+	let prior=b"\x01\x00\x00\x00x\x01\x00\x00\x00a"
+	let delta=b"\x01\x00\x00\x00x\x00\x00\x00\x00\x01\x00\x00\x00x\x01\x00\x00\x00b"
+	let final=b"\x01\x00\x00\x00x\x01\x00\x00\x00b"
+	var dst: FixedArray[u8, 10]=fixed_new()
+	if web_world_files(prior:, delivery: delta, edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,final): return false
+	if web_world_files(prior:, delivery: delta, edit dst: dst.as_mut_slice().take_mut(9))!= -1: return false
+	if web_world_files(prior:, delivery: delta.take(18), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_world_files(prior: b"\xff\xff\xff\xff", delivery: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_world_files(prior:, delivery: b"", edit dst: dst.as_mut_slice())!=10: return false
+	return dst.as_slice().eq_at(0,prior)

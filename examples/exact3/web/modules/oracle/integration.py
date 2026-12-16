@@ -31,6 +31,13 @@ def install(work,root):
     s=splice(read('world.rs'),'pub(crate) fn runtime(', '#[cfg(test)]',adapter('world')+'\n')
     s=splice(s,'    pub(crate) fn read(', '    pub(crate) fn init(',adapter('read')+'\n')
     s=s.replace('        if let Some(rows) = manifest.get("web_worlds")','        let mut selected=Vec::new();\n        if let Some(rows) = manifest.get("web_worlds")')
+    s=s.replace('let selection = bundle::select(plan, name, row, app, inputs, assets, static_only)',"""
+                let mut reads=crate::kw::files::Files::new();
+                let mut writes=crate::kw::files::Files::new();
+                let delivery=bundle::select(plan,name,row,app,&mut reads,&mut writes,static_only);
+                crate::kw::publication::apply(inputs,&crate::kw::files::flat(&reads));
+                crate::kw::publication::apply(assets,&crate::kw::files::flat(&writes));
+                let selection=delivery""")
     s=splice(s,'                if !bundle.options','        census.worlds',"""                selected.push((name,bundle));
             }
         }

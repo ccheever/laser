@@ -17,6 +17,12 @@ runtime and both callback paths. The map does not represent Contract
 package discovery, provider resolution or the module configuration and
 view models. Those inputs and the OS reads still belong to other owners.
 
+For world.rs, web_world_files merges the input and asset lists in
+delivery order, including prior reads on a failed request. WebFile
+does not represent route reachability, site-specific expression code,
+typed delivery declarations or the mutable census. The partial row
+still needs those facts.
+
 No shared declaration changes. The build coordinator should retain the
 shipping product byte ceilings. Two stock tests exceed the 294 byte
 products Brotli ceiling by six. A source assertion in routes_tests.rs
