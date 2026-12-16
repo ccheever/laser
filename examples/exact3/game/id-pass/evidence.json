@@ -1,5 +1,5 @@
 {
-  "compiler_sha256": "875913d4e1366abb6081411e90899aa56ac4d7d786279352ea72195ebf4592d4",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
@@ -193,7 +193,11 @@
   ],
   "base_snapshots": {
     "vendor/base/checksum.lsrk": [
-      "006"
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
     ]
   },
   "audit": {
@@ -204,25 +208,25 @@
     "wasm_stack_bytes": 1048576
   },
   "source_sha256": "b8d53082ef12630e79d099019c630b892cf553e3cc13b04e2bd54f4fa8a648b7",
-  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 445,
+    "lean_approved_sites": 450,
     "lean_total_sites": 910,
     "lean_certify_ok": true,
-    "residual": 465
+    "residual": 460
   },
   "wasm32": {
-    "lean_approved_sites": 445,
+    "lean_approved_sites": 450,
     "lean_total_sites": 910,
     "lean_certify_ok": true,
-    "residual": 465
+    "residual": 460
   },
   "cargo_artifacts": {
-    "exact_gpu_device": "release/libexact_gpu_device.rlib",
     "exact_game_core": "release/libexact_game_core.rlib",
-    "exact_game_id_pass": "release/libexact_game_id_pass.rlib"
+    "exact_game_id_pass": "release/libexact_game_id_pass.rlib",
+    "exact_gpu_device": "release/libexact_gpu_device.rlib"
   },
   "differential": {
     "idp_encode_id": {
@@ -242,38 +246,38 @@
     {
       "ids": 1,
       "owners": 1,
-      "rust_ns": 19118083,
-      "k_ns": 315875
+      "rust_ns": 1263500,
+      "k_ns": 274750
     },
     {
       "ids": 16,
       "owners": 16,
-      "rust_ns": 2034208,
-      "k_ns": 256375
+      "rust_ns": 1951417,
+      "k_ns": 275375
     },
     {
       "ids": 256,
       "owners": 256,
-      "rust_ns": 3652250,
-      "k_ns": 325833
+      "rust_ns": 9825292,
+      "k_ns": 688708
     },
     {
       "ids": 1000,
       "owners": 1000,
-      "rust_ns": 10831667,
-      "k_ns": 1544542
+      "rust_ns": 5424833,
+      "k_ns": 551375
     },
     {
       "ids": 4096,
       "owners": 4096,
-      "rust_ns": 11640792,
-      "k_ns": 1914792
+      "rust_ns": 7234333,
+      "k_ns": 1696334
     },
     {
       "ids": 1000,
       "owners": 37,
-      "rust_ns": 7760959,
-      "k_ns": 511667
+      "rust_ns": 4064750,
+      "k_ns": 3007375
     }
   ],
   "reference_passed": 8,
