@@ -990,7 +990,13 @@ excluded from the Rust coverage totals.
 
 Run bash shared/source-check.sh with RUST_TREE set to compare source
 projections and first refusals against the pinned Rust implementation.
-The same check exercises source through plain component expansion.
+The same check exercises full, verification, selective and typed
+component expansion, including ordered refusals and direct action
+calls before and after caller hygiene. The host replays each Wasm
+input against the native library and compares the status, all 36
+summary words and all 1,024 output bytes, including untouched bytes.
+This verifies target agreement for the probe. The Rust oracle checks
+a subset of document fields and operand paths.
 The equality-check.sh and expanded-check.sh scripts under shared/
 exercise cleared-file comparison, thunks, owner and module lookup,
 scoped expressions and ambiguous calls independently.

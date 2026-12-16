@@ -24,7 +24,7 @@ def result(group):
     # target directory. Other owners write into the staged source tree.
     staged=Path("workspace/contract/syntax",group)
     evidence=staged/"evidence.json"
-    if group in ("tree","members","walk","expr","decl","view","steps"):
+    if group in ("tree","members","walk","expr","decl","view","steps","normalize"):
         work=Path(log.splitlines()[0]).resolve()
         target=Path.cwd().parent/"groups"/group
         assert work.is_relative_to(target.resolve()),work

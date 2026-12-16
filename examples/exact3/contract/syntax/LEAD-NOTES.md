@@ -569,3 +569,14 @@ promotion for downstream usage. The separate source-vendor.py closure
 includes the joined declaration and block drivers. Use the fresh
 entry points and selection rules in EXPORTS.md. Keep the published
 record shapes stable when adding productions or expanding calls.
+
+## Consumer checks through ed81f7fca5
+
+The full aggregate check requires the equality, expanded and source
+logs. Source reports include 205 comparisons, six storage or
+component controls, six selection and cycle checks, 14 operand paths,
+six expansion refusals and 16 local action cases. The native replay
+must cover their sum. Keep mode numbers and the vendor interfaces
+in EXPORTS.md stable. The normalizer check needs to produce its
+evidence.json in the fresh work directory printed on its first line.
+The current comparison alone has no mutation or three-arm report.

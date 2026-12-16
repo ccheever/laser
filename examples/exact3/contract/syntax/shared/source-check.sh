@@ -17,3 +17,5 @@ for dir in "$CARGO_TARGET_DIR"/release/{deps,build/*/*/out}; do
 done
 rustc --edition 2024 -O -C panic=abort "$src/../oracle/source.rs" --extern "contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib" "${deps[@]}" -o oracle
 node "$src/source.js"
+K_SOURCE_ABI="$work/abi/source_tests.rs" rustc --edition 2021 -O -L "$work" -l static=source "$src/../oracle/source_native.rs" -o native
+./native

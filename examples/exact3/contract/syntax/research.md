@@ -2055,3 +2055,17 @@ the count loop to the Wasm export failed the Lean cutpoint check.
 A helper over one declaration list verified. The older fixed component
 projection needed four additional zero counts. The rerun matched 205
 Rust projections and retained the expansion comparisons.
+
+## Target agreement and evidence collection
+
+The final Slate run passed five native, sanitizer and Pilot tests.
+Both release builds approved 6,497 of 9,263 sites, leaving 2,766
+runtime checks. The Wasm module was 802,043 bytes. A native replay
+of all 253 inputs matched status, summary and text bytes. Flipping
+the final byte of a scratch trace failed at case 252, byte 1023.
+Changing any of eight source report counts in isolation prevented
+the consumer summary from being accepted. The joined driver expects
+normalization evidence in its isolated target alongside the grammar
+groups. At 03cc742837 normalize/check.sh still stops after the
+comparison, before generating evidence.json. This prevents a full
+combined evidence claim on that revision.

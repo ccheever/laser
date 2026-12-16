@@ -116,6 +116,7 @@ const expected=execFileSync("./oracle", {input:cases.join("\0")+"\0", encoding:"
 assert.equal(expected.length,cases.length)
 const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("source_tests.wasm"))).exports
 const heap=api.memory.grow(2)*65536
+const trace=[]
 function run(input,mode=0) {
   const b=Buffer.from(input)
   let data=Buffer.from(api.memory.buffer)
@@ -123,10 +124,19 @@ function run(input,mode=0) {
     data.writeUInt32LE(heap+start,heap+off)
     data.writeUInt32LE(count,heap+off+4)
   }
+  assert.ok(b.length<=4096-256)
+  data.fill(0xa5,heap+64,heap+64+36*4)
+  data.fill(0x5a,heap+4096,heap+4096+1024)
   b.copy(data,heap+256)
   assert.equal(api.laser_cs_probe_source(heap,mode,heap+8,heap+16,heap+24,heap+32),0,input.toString())
   data=Buffer.from(api.memory.buffer)
   const status=data.readUInt32LE(heap+32)
+  const header=Buffer.alloc(8)
+  header.writeUInt32LE(mode)
+  header.writeUInt32LE(b.length,4)
+  trace.push(header,b,Buffer.from(data.subarray(heap+32,heap+36)),
+    Buffer.from(data.subarray(heap+64,heap+64+36*4)),
+    Buffer.from(data.subarray(heap+4096,heap+4096+1024)))
   const s=new Uint32Array(api.memory.buffer,heap+64,36)
   const word=(i,n)=>data.toString("utf8",heap+4096+i,heap+4096+i+n)
   if(status===45) return [...Array.from({length:11},(_,i)=>word(i?s[i-1]:0,s[i]-(i?s[i-1]:0))),s[11],s[12]].join(" ")
@@ -197,3 +207,4 @@ for(const [mode,kind] of [[20,"actions"],[21,"hygienic"]]) {
   for(const [i,input] of programs.entries()) assert.equal(run(input,mode),values[i],input)
 }
 console.log(2*programs.length,"expanded calls, parameters, locals and reads matched Rust")
+fs.writeFileSync("source.trace",Buffer.concat(trace))
