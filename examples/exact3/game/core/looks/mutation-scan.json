@@ -2,6 +2,15 @@
   "seed": 1,
   "vectors_sha256": "57bab5309f4a309cb4c9c07f259dbfd6d12ee034e3e614fafe418c06c9b614f1",
   "files": {
+    "catalog.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "defe205199dbba01d14954a9693d2cf82132fc431515aecd6c35ad7dac25432a",
+      "tests_sha256": "2a0472bcfb9b2c6645ddd365185cdde0bc9f9d486af7aff1e9c1b11d184b9283",
+      "sample_sha256": "611437a979ef877bc4f410c8f7c2d23279fb0694ae27891449d37ad09d419fda",
+      "seeded": 40,
+      "refused": 40,
+      "survived": []
+    },
     "codec.lsrk": {
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "source_sha256": "c8be744bd9b7c9d352f54fe73ba3306d209527f298df379e976740afd625a7cd",

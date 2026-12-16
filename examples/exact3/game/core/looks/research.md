@@ -1115,3 +1115,129 @@ faults including the 30 owner controls. Session caught two more.
 The group ledger and offline repository checks passed. The clean
 check's [receipt](evidence.json) includes the generated owner and
 trace hashes. The broad provider checks above remain open.
+
+## Segmented instance keys, typed tracks and publication shapes
+
+The integration base was 2eb275736a. The original standalone join
+reported nine unresolved functions from Reads and the shared parser.
+The expanded join includes the recorder, the Tree API and the Saves
+parser with the lead's shared providers. Both name checks remain active.
+The original projection provider and the new track and publication
+providers use the Looks operations once each in the complete join.
+The focused mutation programs obtain the corresponding siblings from
+track_provider and pubshape_provider.
+
+### Instance keys and tracks at 8c9f1140bb
+
+K compares a complete scope and key through gc_pieces_order and
+gc_pieces_compare. Native comparisons capture the two Rc loans under
+separate serials issued by one non-rewinding thread-local counter.
+The short first page fits on the stack. The remainder uses 4,096-byte
+buffers. K consumes the channel length, name and ordinal across pages
+and ignores bytes after a valid ordinal. The test game compares
+equal, shorter, extended and changed keys with channels up to 9,392
+bytes. The K checks also split within the four-byte length. Capture
+per comparison incurs extra copying. Sharing one capture across
+original rows, proof copies and logs needs a common owner token.
+
+The generated Math hooks flatten the six registered types and nested
+arrays and reconstruct typed outputs. The count comes from the type.
+The shared TrackValue provider checks the target before committing any
+new field. It supplies the replacement phase, start, duration and
+both value loans. Rust retains open game operations and their ordering.
+A release sample outside the debug arithmetic range uses the prior
+wrapping request. The first scalar adapter build produced E0308 when
+assigning into a mutable reference. The conversion now dereferences
+the scalar destination.
+
+### Publication shapes at 514c67ea56
+
+The declaration input contains the game's wire encoding plus separate
+field, variant and type name streams. The K graph keeps those names.
+A declaration's shape offset serves as a local description node.
+The generic custom decoder occupies slot one. Numeric and boolean
+primitives and their fixed arrays occupy slots 2 through 23. Different
+custom bodies still depend on the caller's concrete T. The binding
+does not identify arbitrary game callbacks by itself.
+
+The shared directory stores a separate declaration number on each
+immutable projected Publish. It checks shape equality even for equal
+bytes and preserves old declarations across replacement. The typed
+sidecar supplies its named Shape and checks the K wire export. On a
+read, the caller can request a type that was never published. The
+adapter rebinds the directory in a detached copy, preserving ordinals,
+then lends the selected value to the returned decoder operation.
+This costs a graph copy per present and per successful name lookup.
+A build-generated manifest would avoid the copies. Absence bypasses
+both the requested shape and its decoder. The first adapter compile
+required Eq on the declaration input because Publish derives Eq. The
+manual equality operation still controls observable comparisons.
+
+### Mutation findings and rerun
+
+The first segmented sweep exposed ten missing cases. The new tests
+cover stale pages, early truncation, an incorrect channel and a
+256-byte length whose high byte matters. A middle page is necessary
+to distinguish addition from subtraction at a nonzero page origin.
+The last run caught all 40 segmented edits. Dispatch refused 37 of
+40 edits. The private box ID travels unchanged on both sides of the
+comparison. The Still and Tracks rules never read the Fragile rule
+counter. The finite predicate reads only the descriptor kind and
+count. The [survivor table](mutation-survivors.tsv) records those
+equivalences separately.
+
+I stopped an early catalog scan to include the full-directory case.
+The first completed scan caught 38 of 40. Two edits survived. Reading
+the fault selector instead of the name lookup result can alias two
+names with an identical shape and decoder. Removing the declaration
+failure check can incorrectly charge a name probe. The added case
+binds a second spelling twice and checks the comparison count across
+a bad wire tag. I stopped the first clean check after the 108 fixture
+cases passed and repeated it at b98099527a with the new regression.
+The intervening merge of 6af607bf61 changed no Core source.
+
+### Production artifacts and observer measurement
+
+Native64 and wasm32 passed the Looks Lean checks at 6,306 of 11,520
+sites. The final clean build, Rust-free build and observer benchmark
+had identical artifacts.
+
+| Artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| looks.lsrk | 961891 | 390fe18cc2045dec80e57f7aca903d8975b4db270a7de39cd837613cde73e8c9 |
+| liblooks.a | 488446 | c71891b09922e4e69af7af24d2db3c624e5678aec1e1123bec73dbb16f7bfdc8 |
+| looks.wasm | 448049 | eccc1f894c3a4b73637b00f9747ff975e4e5c8a11484b05c4ad31b25958952d8 |
+| projection/session.lsrk | 16052 | c465609a19bad010cc32691d983ae03ca27ac31994a8ed9f594e3bc36e9b80d2 |
+| libprojection.a | 15536 | bba1e6e3b7da1b3254beafbe5fc9d19c9ee8724acff8380fd468e3fd6945df30 |
+
+For eight pairs of 50,000 restores, the median total time was
+2,411,970.5 ns in Rust and 4,242,283.5 ns in K. The median paired
+K minus Rust delta was +1,886,202 ns. The times varied on this
+shared machine. State occupied 128 bytes on each side including
+the Rust observer. The benchmark measures restart history only.
+
+| Pair | Rust ns | K ns |
+| --- | ---: | ---: |
+| 0 | 1355796 | 5386616 |
+| 1 | 5199976 | 1771970 |
+| 2 | 1077838 | 4731372 |
+| 3 | 4097021 | 1928384 |
+| 4 | 1483697 | 5917543 |
+| 5 | 3340244 | 4573566 |
+| 6 | 1371919 | 3911001 |
+| 7 | 5246767 | 1975045 |
+
+The catalog rerun caught 40 of 40 mutations. The three edited K
+sources rejected 117 of 120, with no timeouts. Including unchanged
+receipts, [the report](mutation-scan.json) covers 811 refusals
+and 29 equivalents in 840 edits. The isolated test cases use the
+same main replay suffix as the clean checkout. The report checks
+the production and individual test inputs before reusing prior runs.
+
+The lead's complete production build passed with 385 joined sources
+on native64 and wasm32. Both approved 11,655 of 20,865 sites and
+Wasm exported all 1,022 public functions. Core's imported Wasm tests
+matched 288 Rust observations for pieces, 360 for tracks and 65 for
+publication shapes. The shared lerp provider matched Game Math and
+the resourcewire sweep verified 40 of 40. This resolves the two
+integration failures reported in the preceding run.
