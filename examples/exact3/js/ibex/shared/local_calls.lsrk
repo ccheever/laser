@@ -1,0 +1,121 @@
+// Stable worker-local loans. Zero is an absent object, never an absent ID.
+// Only the owner of the worker holds the corresponding native roots.
+pub record IbexAppCarrier:
+	worker: u64
+	handle: u64
+	serial: u64
+
+// phase 0 released, 1 running, 2 parked in the worker, 3 detached.
+pub record LocalCall:
+	worker: u64
+	carrier: u64
+	call: u64
+	ticket: u64
+	capability: u64
+	phase: u32
+	live: u32
+	sent: u32
+
+// Three independent loans of UTF-8 package, UTF-8 operation and plan bytes.
+// The sent prefix keeps only the call and inner ID after transfer.
+pub record LocalRequest:
+	call: u64
+	id: u64
+	package: u64
+	operation: u64
+	args: u64
+
+pub record IbxLocalResume:
+	call: u64
+	id: u64
+	kind: u32
+	payload: u64
+
+@export_abi
+pub fn ibx_shared_carrier(worker, handle: u64) -> IbexAppCarrier:
+	return IbexAppCarrier(worker:,handle:,serial: 0)
+
+@export_abi
+pub fn ibx_shared_start(edit owner: IbexAppCarrier, edit job: LocalCall, ticket, capability: u64) -> bool:
+	if owner.worker==0 or owner.handle==0 or capability==0: return false
+	if job.phase!=0 or owner.serial==18446744073709551615: return false
+	owner.serial+=1
+	job=LocalCall(worker: owner.worker,carrier: owner.handle,call: owner.serial,ticket:,capability:,phase: 1,live: 0,sent: 0)
+	return true
+
+@export_abi
+pub fn ibx_shared_request(edit job: LocalCall, edit rows: Slice[LocalRequest], id, package, operation, args: u64) -> bool:
+	facets fuel
+	if job.phase!=1 or job.live>=rows.len: return false
+	if package==0 or operation==0 or args==0: return false
+	for i in 0..<job.live:
+		if rows[i].id==id: return false
+	rows[job.live]=LocalRequest(call: job.call,id:,package:,operation:,args:)
+	job.live+=1
+	return true
+
+@export_abi
+pub fn ibx_shared_dispatch(edit job: LocalCall, edit rows: Slice[LocalRequest], edit send: LocalRequest) -> bool:
+	if job.phase!=1 or job.sent>=job.live or job.live>rows.len: return false
+	let next=rows[job.sent]
+	if next.call!=job.call or next.package==0: return false
+	send=next
+	rows[job.sent]=LocalRequest(call: next.call,id: next.id,package: 0,operation: 0,args: 0)
+	job.sent+=1
+	return true
+
+@export_abi
+pub fn ibx_shared_park(edit job: LocalCall) -> bool:
+	if job.phase!=1 or job.live==0 or job.sent!=job.live: return false
+	job.phase=2
+	return true
+
+// Only the worker's destructive take of the original pair authorizes detach.
+@export_abi
+pub fn ibx_shared_detach(owner: IbexAppCarrier, edit job: LocalCall, ticket, capability, call: u64) -> bool:
+	if job.phase!=2 or job.worker!=owner.worker or job.carrier!=owner.handle: return false
+	if job.ticket!=ticket or job.capability!=capability or job.call!=call: return false
+	job.phase=3
+	return true
+
+@export_abi
+pub fn ibx_shared_find(job: LocalCall, rows: Slice[LocalRequest], id: u64) -> u32:
+	facets fuel
+	if job.live>rows.len: return rows.len
+	for i in 0..<job.live:
+		if rows[i].call==job.call and rows[i].id==id: return i
+	return rows.len
+
+// Apple completion kinds 2 = Ok(plan bytes), 3 = Err(UTF-8).
+// Consume before handing the command to the VM, including on reentry.
+@export_abi
+pub fn ibx_shared_resume(edit job: LocalCall, edit rows: Slice[LocalRequest], worker, ticket, call, id: u64, kind: u32, payload: u64, edit run: IbxLocalResume) -> bool:
+	facets fuel
+	if job.phase!=3 or job.worker!=worker or job.ticket!=ticket or job.call!=call: return false
+	if (kind!=2 and kind!=3) or payload==0: return false
+	if job.live>rows.len or job.sent!=job.live: return false
+	var slot=job.live
+	for i in 0..<job.live:
+		let row=rows[i]
+		if row.call!=job.call: return false
+		if row.id==id: slot=i
+	if slot==job.live: return false
+	run=IbxLocalResume(call: job.call,id: rows[slot].id,kind:,payload:)
+	job.live-=1
+	job.sent=job.live
+	if slot!=job.live: rows[slot]=rows[job.live]
+	rows[job.live]=LocalRequest(call: 0,id: 0,package: 0,operation: 0,args: 0)
+	job.phase=1
+	return true
+
+// A terminal reply or failed send releases a running job. Cancellation
+// releases a detached job without entering the VM. A parked job must be taken.
+@export_abi
+pub fn ibx_shared_release(edit job: LocalCall, edit rows: Slice[LocalRequest]) -> u64:
+	facets fuel
+	if (job.phase!=1 and job.phase!=3) or job.live>rows.len: return 0
+	let call=job.call
+	for i in 0..<job.live:
+		rows[i]=LocalRequest(call: 0,id: 0,package: 0,operation: 0,args: 0)
+	job=LocalCall(worker: 0,carrier: 0,call: 0,ticket: 0,capability: 0,phase: 0,live: 0,sent: 0)
+	return call

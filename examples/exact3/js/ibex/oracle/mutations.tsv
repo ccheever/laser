@@ -174,3 +174,19 @@ telemetry	ibx_meter_increment(after.resets)	after.resets
 telemetry	ibx_meter_increment(after.fallbacks)	after.fallbacks
 telemetry	n==18446744073709551615	n==18446744073709551614
 telemetry	return 0	return 1
+local_calls	owner.serial+=1	owner.serial+=2
+local_calls	job.capability!=capability	false
+local_calls	job.ticket!=ticket	false
+local_calls	job.call!=call	false
+local_calls	job.sent+=1	job.sent+=0
+local_calls	job.phase=2	job.phase=3
+local_calls	job.phase=3	job.phase=2
+local_calls	job.live>rows.len: return rows.len	job.live>=rows.len: return rows.len
+local_calls	and rows[i].id==id	or rows[i].id==id
+local_calls	job.phase!=3 or job.worker!=worker	job.worker!=worker
+local_calls	if row.id==id: slot=i	if row.id!=id: slot=i
+local_calls	kind!=2 and kind!=3	kind!=2 or kind!=3
+local_calls	payload==0	payload!=0
+local_calls	job.live-=1	job.live-=0
+local_calls	job.sent=job.live	job.sent=0
+local_calls	return call	return 0

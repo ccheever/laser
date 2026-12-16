@@ -1,0 +1,20 @@
+@export_abi
+pub fn test_ibx_paused_0() -> bool:
+	facets fuel
+	return ibx_roundtrip(ticket: 44,id: 1,kind: 3)
+@export_abi
+pub fn test_ibx_paused_1() -> bool:
+	facets fuel
+	return ibx_roundtrip(ticket: 0,id: 1,kind: 2)
+@export_abi
+pub fn test_ibx_paused_2() -> bool:
+	facets fuel
+	return ibx_roundtrip(ticket: 81,id: 1,kind: 0)
+@export_abi
+pub fn test_ibx_paused_3() -> bool:
+	facets fuel
+	return ibx_roundtrip(ticket: 0,id: 2,kind: 3)
+@export_abi
+pub fn test_ibx_paused_4() -> bool:
+	facets fuel
+	return ibx_roundtrip(ticket: 44,id: 2,kind: 2)

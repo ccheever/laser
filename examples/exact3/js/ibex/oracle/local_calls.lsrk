@@ -1,0 +1,155 @@
+fn ibx_idle() -> LocalCall:
+	return LocalCall(worker: 0,carrier: 0,call: 0,ticket: 0,capability: 0,phase: 0,live: 0,sent: 0)
+fn ibx_unsent() -> LocalRequest:
+	return LocalRequest(call: 7,id: 8,package: 9,operation: 10,args: 11)
+fn ibx_unrun() -> IbxLocalResume:
+	return IbxLocalResume(call: 22,id: 23,kind: 24,payload: 25)
+
+@export_abi
+pub fn test_ibx_shared_start() -> bool:
+	var owner=ibx_shared_carrier(worker: 0,handle: 5)
+	var job=ibx_idle()
+	if ibx_shared_start(edit owner:,edit job:,ticket: 1,capability: 2): return false
+	owner=ibx_shared_carrier(worker: 4,handle: 0)
+	if ibx_shared_start(edit owner:,edit job:,ticket: 1,capability: 2): return false
+	owner=ibx_shared_carrier(worker: 4,handle: 5)
+	if owner.serial!=0 or ibx_shared_start(edit owner:,edit job:,ticket: 1,capability: 0): return false
+	owner.serial=18446744073709551614
+	if not ibx_shared_start(edit owner:,edit job:,ticket: 0,capability: 2): return false
+	if job.worker!=4 or job.carrier!=5 or job.ticket!=0 or job.capability!=2 or job.phase!=1 or job.call!=18446744073709551615: return false
+	var other=ibx_idle()
+	if ibx_shared_start(edit owner:,edit job: other,ticket: 3,capability: 2): return false
+	return other.phase==0 and owner.serial==18446744073709551615
+
+@export_abi
+pub fn test_ibx_shared_queue() -> bool:
+	facets fuel
+	var owner=ibx_shared_carrier(worker: 4,handle: 5)
+	var job=ibx_idle()
+	var rows: FixedArray[LocalRequest,2]=fixed_new()
+	var send=ibx_unsent()
+	if ibx_shared_request(edit job:,edit rows: rows.as_mut_slice(),id: 0,package: 1,operation: 2,args: 3): return false
+	if not ibx_shared_start(edit owner:,edit job:,ticket: 88,capability: 23): return false
+	if ibx_shared_start(edit owner:,edit job:,ticket: 33,capability: 7) or owner.serial!=1 or job.ticket!=88: return false
+	if ibx_shared_park(edit job:): return false
+	if ibx_shared_dispatch(edit job:,edit rows: rows.as_mut_slice(),edit send:) or send.id!=8: return false
+	for i in 0..<3:
+		var p: u64=1
+		var op: u64=2
+		var a: u64=3
+		if i==0: p=0
+		if i==1: op=0
+		if i==2: a=0
+		if ibx_shared_request(edit job:,edit rows: rows.as_mut_slice(),id: 0,package: p,operation: op,args: a): return false
+	if job.live!=0 or rows[0].package!=0: return false
+	if not ibx_shared_request(edit job:,edit rows: rows.as_mut_slice(),id: 0,package: 1,operation: 2,args: 3): return false
+	if ibx_shared_request(edit job:,edit rows: rows.as_mut_slice(),id: 0,package: 7,operation: 8,args: 9): return false
+	if not ibx_shared_request(edit job:,edit rows: rows.as_mut_slice(),id: 99,package: 4,operation: 5,args: 6): return false
+	if ibx_shared_find(job:,rows: rows.as_slice(),id: 99)!=1: return false
+	if ibx_shared_request(edit job:,edit rows: rows.as_mut_slice(),id: 8,package: 4,operation: 5,args: 6): return false
+	if ibx_shared_park(edit job:): return false
+	if not ibx_shared_dispatch(edit job:,edit rows: rows.as_mut_slice(),edit send:): return false
+	if send.call!=1 or send.id!=0 or send.package!=1 or send.operation!=2 or send.args!=3: return false
+	if rows[0].package!=0 or rows[0].operation!=0 or rows[0].args!=0 or job.sent!=1: return false
+	if ibx_shared_park(edit job:): return false
+	if not ibx_shared_dispatch(edit job:,edit rows: rows.as_mut_slice(),edit send:): return false
+	if send.id!=99 or send.package!=4 or send.operation!=5 or send.args!=6: return false
+	if ibx_shared_dispatch(edit job:,edit rows: rows.as_mut_slice(),edit send:) or send.id!=99: return false
+	if not ibx_shared_park(edit job:) or job.phase!=2 or ibx_shared_park(edit job:): return false
+	if ibx_shared_release(edit job:,edit rows: rows.as_mut_slice())!=0: return false
+	return job.live==2 and job.sent==2 and job.phase==2 and job.call==1
+
+@export_abi
+pub fn test_ibx_shared_detached() -> bool:
+	facets fuel
+	var owner=ibx_shared_carrier(worker: 99,handle: 5)
+	var job=ibx_idle()
+	var rows: FixedArray[LocalRequest,3]=fixed_new()
+	var send=ibx_unsent()
+	var run=ibx_unrun()
+	if not ibx_shared_start(edit owner:,edit job:,ticket: 0,capability: 11): return false
+	for i in 0..<2:
+		if not ibx_shared_request(edit job:,edit rows: rows.as_mut_slice(),id: as_u64(i),package: 6,operation: 2,args: 1): return false
+		if not ibx_shared_dispatch(edit job:,edit rows: rows.as_mut_slice(),edit send:): return false
+	if ibx_shared_detach(owner:,edit job:,ticket: 0,capability: 11,call: 1): return false
+	if not ibx_shared_park(edit job:): return false
+	if ibx_shared_resume(edit job:,edit rows: rows.as_mut_slice(),worker: 99,ticket: 0,call: 1,id: 0,kind: 2,payload: 4,edit run:): return false
+	var wrong=ibx_shared_carrier(worker: 98,handle: 5)
+	if ibx_shared_detach(owner: wrong,edit job:,ticket: 0,capability: 11,call: 1): return false
+	wrong=ibx_shared_carrier(worker: 99,handle: 7)
+	if ibx_shared_detach(owner: wrong,edit job:,ticket: 0,capability: 11,call: 1): return false
+	if ibx_shared_detach(owner:,edit job:,ticket: 1,capability: 11,call: 1): return false
+	if ibx_shared_detach(owner:,edit job:,ticket: 0,capability: 12,call: 1): return false
+	if ibx_shared_detach(owner:,edit job:,ticket: 0,capability: 11,call: 2): return false
+	if not ibx_shared_detach(owner:,edit job:,ticket: 0,capability: 11,call: 1): return false
+	if ibx_shared_detach(owner:,edit job:,ticket: 0,capability: 11,call: 1): return false
+	if ibx_shared_resume(edit job:,edit rows: rows.as_mut_slice(),worker: 98,ticket: 0,call: 1,id: 0,kind: 2,payload: 4,edit run:): return false
+	if ibx_shared_resume(edit job:,edit rows: rows.as_mut_slice(),worker: 99,ticket: 1,call: 1,id: 0,kind: 2,payload: 4,edit run:): return false
+	if ibx_shared_resume(edit job:,edit rows: rows.as_mut_slice(),worker: 99,ticket: 0,call: 2,id: 0,kind: 2,payload: 4,edit run:): return false
+	if ibx_shared_resume(edit job:,edit rows: rows.as_mut_slice(),worker: 99,ticket: 0,call: 1,id: 2,kind: 2,payload: 4,edit run:): return false
+	if ibx_shared_resume(edit job:,edit rows: rows.as_mut_slice(),worker: 99,ticket: 0,call: 1,id: 0,kind: 2,payload: 0,edit run:): return false
+	for k in 0..<5:
+		if k==2 or k==3: continue
+		if ibx_shared_resume(edit job:,edit rows: rows.as_mut_slice(),worker: 99,ticket: 0,call: 1,id: 0,kind: k,payload: 4,edit run:): return false
+	if run.id!=23 or run.call!=22 or run.kind!=24 or run.payload!=25 or job.live!=2 or job.phase!=3: return false
+	if ibx_shared_find(job:,rows: rows.as_slice(),id: 1)!=1: return false
+	if not ibx_shared_resume(edit job:,edit rows: rows.as_mut_slice(),worker: 99,ticket: 0,call: 1,id: 0,kind: 2,payload: 4,edit run:): return false
+	if run.id!=0 or run.call!=1 or run.kind!=2 or run.payload!=4 or job.phase!=1: return false
+	if job.live!=1 or job.sent!=1 or rows[1].call!=0 or ibx_shared_find(job:,rows: rows.as_slice(),id: 1)!=0: return false
+	if ibx_shared_find(job:,rows: rows.as_slice(),id: 0)!=3: return false
+	if not ibx_shared_park(edit job:) or not ibx_shared_detach(owner:,edit job:,ticket: 0,capability: 11,call: 1): return false
+	if ibx_shared_resume(edit job:,edit rows: rows.as_mut_slice(),worker: 99,ticket: 0,call: 1,id: 0,kind: 2,payload: 4,edit run:): return false
+	if not ibx_shared_resume(edit job:,edit rows: rows.as_mut_slice(),worker: 99,ticket: 0,call: 1,id: 1,kind: 3,payload: 5,edit run:): return false
+	if run.id!=1 or run.kind!=3 or run.payload!=5 or job.phase!=1 or job.live!=0 or job.sent!=0: return false
+	if ibx_shared_release(edit job:,edit rows: rows.as_mut_slice())!=1 or job.phase!=0 or job.call!=0: return false
+	return ibx_shared_release(edit job:,edit rows: rows.as_mut_slice())==0
+
+fn ibx_roundtrip(ticket,id: u64,kind: u32) -> bool:
+	facets fuel
+	var owner=ibx_shared_carrier(worker: 9,handle: 1)
+	var job=ibx_idle()
+	var rows: FixedArray[LocalRequest,1]=fixed_new()
+	var send=ibx_unsent()
+	var run=ibx_unrun()
+	if not ibx_shared_start(edit owner:,edit job:,ticket:,capability: 3): return false
+	if not ibx_shared_request(edit job:,edit rows: rows.as_mut_slice(),id:,package: 1,operation: 2,args: 3): return false
+	if not ibx_shared_dispatch(edit job:,edit rows: rows.as_mut_slice(),edit send:): return false
+	if send.id!=id or send.package!=1 or send.operation!=2 or send.args!=3: return false
+	if not ibx_shared_park(edit job:) or not ibx_shared_detach(owner:,edit job:,ticket:,capability: 3,call: 1): return false
+	let ok=ibx_shared_resume(edit job:,edit rows: rows.as_mut_slice(),worker: 9,ticket:,call: 1,id:,kind:,payload: 4,edit run:)
+	if kind==0:
+		if ok or run.call!=22 or job.phase!=3: return false
+	else:
+		if not ok or run.call!=1 or run.id!=id or run.kind!=kind or run.payload!=4 or job.phase!=1: return false
+	if ibx_shared_release(edit job:,edit rows: rows.as_mut_slice())!=1: return false
+	return rows[0].call==0 and job.worker==0 and job.carrier==0 and job.ticket==0 and job.capability==0 and job.live==0 and job.sent==0
+
+@export_abi
+pub fn test_ibx_short_rows() -> bool:
+	facets fuel
+	var rows: FixedArray[LocalRequest,1]=fixed_new()
+	var job=LocalCall(worker: 1,carrier: 2,call: 3,ticket: 4,capability: 5,phase: 1,live: 2,sent: 0)
+	var send=ibx_unsent()
+	var run=ibx_unrun()
+	rows[0]=LocalRequest(call: 3,id: 7,package: 10,operation: 11,args: 12)
+	if ibx_shared_dispatch(edit job:,edit rows: rows.as_mut_slice(),edit send:): return false
+	if ibx_shared_find(job:,rows: rows.as_slice(),id: 7)!=1 or ibx_shared_release(edit job:,edit rows: rows.as_mut_slice())!=0: return false
+	job.live=1
+	job.call=8
+	if ibx_shared_dispatch(edit job:,edit rows: rows.as_mut_slice(),edit send:) or ibx_shared_find(job:,rows: rows.as_slice(),id: 7)!=1: return false
+	job.call=3
+	job.phase=2
+	if ibx_shared_dispatch(edit job:,edit rows: rows.as_mut_slice(),edit send:): return false
+	job.phase=1
+	rows[0]=LocalRequest(call: 3,id: 7,package: 0,operation: 0,args: 0)
+	if ibx_shared_dispatch(edit job:,edit rows: rows.as_mut_slice(),edit send:) or send.id!=8: return false
+	job.phase=3
+	if ibx_shared_resume(edit job:,edit rows: rows.as_mut_slice(),worker: 1,ticket: 4,call: 3,id: 7,kind: 2,payload: 5,edit run:): return false
+	job.sent=1
+	job.call=8
+	if ibx_shared_resume(edit job:,edit rows: rows.as_mut_slice(),worker: 1,ticket: 4,call: 8,id: 7,kind: 2,payload: 5,edit run:): return false
+	job.call=3
+	job.live=2
+	job.sent=2
+	if ibx_shared_resume(edit job:,edit rows: rows.as_mut_slice(),worker: 1,ticket: 4,call: 3,id: 7,kind: 2,payload: 5,edit run:): return false
+	return job.phase==3 and run.call==22 and rows[0].id==7

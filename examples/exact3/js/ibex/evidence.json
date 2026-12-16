@@ -17,18 +17,18 @@
       "$LASER build $CARGO_TARGET_DIR/ibx-check/ibx.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ibx-check/native --static-lib $CARGO_TARGET_DIR/ibx-check/native/libibx.a"
     ],
     "audit": {
-      "names": 275,
-      "call_names": 271,
+      "names": 288,
+      "call_names": 284,
       "max_local_array_bytes": 16000
     },
-    "sha256": "8c5fbd80a5e8a9b2e0349797b5a92799044e4336ed99c3631e9119007ef6b383",
+    "sha256": "0664bd9013fd0977ddbefc280c1781c6b4c6fd98931e85189675df8f8b84f671",
     "native64": {
-      "approved": 1223,
-      "residual": 623
+      "approved": 1227,
+      "residual": 635
     },
     "wasm32": {
-      "approved": 1223,
-      "residual": 623
+      "approved": 1227,
+      "residual": 635
     }
   },
   "rung2": {
@@ -129,7 +129,14 @@
       "$LASER build $CARGO_TARGET_DIR/ibx-check/payloads.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/payloads.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/payloads.wasm",
       "node oracle/label_rows.js $CARGO_TARGET_DIR/ibx-check/payloads.wasm",
-      "$LASER test $CARGO_TARGET_DIR/ibx-check/payloads_mutants.lsrk --json --native-timeout-ms 3600000"
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/payloads_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/local_calls.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $CARGO_TARGET_DIR/ibx-check/local_calls.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/ibx-check/local_calls.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/local_calls.wasm",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/local_calls_mutants.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/ibx-check/apple_client/apple_client.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $CARGO_TARGET_DIR/ibx-check/apple_client/apple_client.lsrk --lean --release --target=wasm32 -o $CARGO_TARGET_DIR/ibx-check/apple_client/apple_client.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/ibx-check/apple_client/apple_client.wasm"
     ],
     "stock_profiles": [
       {
@@ -263,7 +270,7 @@
     },
     "writer_inputs": 149,
     "writer_limits": 447,
-    "rust_tests": 30,
+    "rust_tests": 31,
     "vectors_sha256": "df99a86b035df5a89901e838a60e7f01d076449d296bbb6c630517a53e7572a1",
     "text": {
       "audit": {
@@ -1684,6 +1691,132 @@
         "test_m11_ibx_shape_diagnostic"
       ],
       "mutant_sha256": "d18b42094e4f926e612b1cadbce4a71d6b3f4d7bffcc1543abd39dc6bbb75972"
+    },
+    "local_calls": {
+      "audit": {
+        "names": 26,
+        "call_names": 30,
+        "max_local_array_bytes": 0
+      },
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 9,
+      "wasm_passed": 9,
+      "replay_sha256": "2cb77986bad97a0ae6b978248980e071e283a5ebf6152a8eebb3495c6e4d63f8",
+      "rejected": [
+        [
+          "owner.serial+=1",
+          "owner.serial+=2"
+        ],
+        [
+          "job.capability!=capability",
+          "false"
+        ],
+        [
+          "job.ticket!=ticket",
+          "false"
+        ],
+        [
+          "job.call!=call",
+          "false"
+        ],
+        [
+          "job.sent+=1",
+          "job.sent+=0"
+        ],
+        [
+          "job.phase=2",
+          "job.phase=3"
+        ],
+        [
+          "job.phase=3",
+          "job.phase=2"
+        ],
+        [
+          "job.live>rows.len: return rows.len",
+          "job.live>=rows.len: return rows.len"
+        ],
+        [
+          "and rows[i].id==id",
+          "or rows[i].id==id"
+        ],
+        [
+          "job.phase!=3 or job.worker!=worker",
+          "job.worker!=worker"
+        ],
+        [
+          "if row.id==id: slot=i",
+          "if row.id!=id: slot=i"
+        ],
+        [
+          "kind!=2 and kind!=3",
+          "kind!=2 or kind!=3"
+        ],
+        [
+          "payload==0",
+          "payload!=0"
+        ],
+        [
+          "job.live-=1",
+          "job.live-=0"
+        ],
+        [
+          "job.sent=job.live",
+          "job.sent=0"
+        ],
+        [
+          "return call",
+          "return 0"
+        ]
+      ],
+      "failing_tests": [
+        "test_m0_ibx_paused_0",
+        "test_m1_ibx_shared_detached",
+        "test_m2_ibx_shared_detached",
+        "test_m3_ibx_shared_detached",
+        "test_m4_ibx_paused_0",
+        "test_m5_ibx_paused_0",
+        "test_m6_ibx_paused_0",
+        "test_m7_ibx_shared_queue",
+        "test_m8_ibx_shared_detached",
+        "test_m9_ibx_shared_detached",
+        "test_m10_ibx_paused_0",
+        "test_m11_ibx_paused_0",
+        "test_m12_ibx_paused_0",
+        "test_m13_ibx_paused_0",
+        "test_m14_ibx_shared_detached",
+        "test_m15_ibx_paused_0"
+      ],
+      "mutant_sha256": "5a42372015fe71bbfd0f8108c3bac8aa1eed00695aca6562756ada4572f983d7"
+    },
+    "apple_client": {
+      "passed": 1,
+      "wasm_passed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "inputs": {
+        "../../apple/types.lsrk": "96f666f4c62673accb81910ef88f517fb07a6f63b431f5a3259ae024b58126f2",
+        "../../apple/shared/jobs.lsrk": "0fe8290ef32863eeb2be937cc3a2bdf1e4015cd7b82f39630251a2d76dd54dac",
+        "../../apple/shared/completions.lsrk": "a32c563beb0b996918964e43c5243b167e07da097b5aef161f41b8794a45f673",
+        "shared/local_calls.lsrk": "a0dcebb64f15f378b25b317b401ce1d214109d430a2b8b9b0991fa1aa6cd1b46",
+        "oracle/apple_client.lsrk": "898d5dcd4ecad12f1ae01798da817f7963957ad385020e386c678685322bb098"
+      }
+    },
+    "sample_index": {
+      "sha256": "09bc418d5321c07c1cc34639f094b5bb4409ab983e2a5ed8e0bf0cd6bbc0247a",
+      "indexed": 23,
+      "matching_compiler": [
+        "carrier",
+        "local",
+        "local_calls",
+        "telemetry"
+      ]
     }
   },
   "rung3": {
@@ -1703,6 +1836,9 @@
       "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --no-fail-fast --all-features)",
       "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-android-session --no-fail-fast --features ibex-carrier,delivery)",
       "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --all-features --lib harvest -- --nocapture --test-threads=1)",
+      "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --all-features --lib paused_workers -- --nocapture)",
+      "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --all-features --lib paused_workers -- --nocapture)",
+      "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --all-features --lib paused_workers -- --nocapture)",
       "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --config profile.test.package.exact-js-ibex.overflow-checks=true --config profile.test.package.exact-js-ibex.debug-assertions=false --all-features --lib counter_profiles_only -- --nocapture)",
       "(cd $CARGO_TARGET_DIR/ibx-check/overlay && cargo test --offline --locked -p exact-js-ibex --config profile.test.package.exact-js-ibex.overflow-checks=false --config profile.test.package.exact-js-ibex.debug-assertions=true --all-features --lib counter_profiles_only -- --nocapture)"
     ],
@@ -1853,10 +1989,20 @@
         "intl",
         "capsec_carriers",
         "runtime",
+        "local_calls",
         "local_trace"
       ],
-      "passed": 16,
+      "passed": 17,
       "local_trace_sha256": "7f7c53ef29a14b8336a8df0b3f2c8c27af09b42ede3dacae47cda47c60bc0e2c"
+    },
+    "paused_calls": {
+      "trace_sha256": "590864b2c6adcdc8d6368c87a610278892d07368ba072b7991165aa28b478caf",
+      "events": 8,
+      "rejected": [
+        "dispatch",
+        "root",
+        "inner"
+      ]
     },
     "all_calls": [
       "crypto_format_uuid",
@@ -1953,6 +2099,15 @@
       "ibx_seed",
       "ibx_sensitive",
       "ibx_set_label",
+      "ibx_shared_carrier",
+      "ibx_shared_detach",
+      "ibx_shared_dispatch",
+      "ibx_shared_find",
+      "ibx_shared_park",
+      "ibx_shared_release",
+      "ibx_shared_request",
+      "ibx_shared_resume",
+      "ibx_shared_start",
       "ibx_shutdown",
       "ibx_signature",
       "ibx_stored",
@@ -1982,13 +2137,13 @@
         "trace_sha256": "2884e4edfdc1402d80423a5b3f3f70ca0580e20947632626da9c0a00d9fd3e93"
       }
     ],
-    "negative_controls": 108,
+    "negative_controls": 117,
     "coverage": {
       "rows": 31,
       "lines": 19104,
       "unchanged_test_files": 18
     },
-    "manifest_sha256": "d027924da8b5254c672516d2a4078ce23d1abfe1c28ce345e1282400ccaddf45"
+    "manifest_sha256": "078c7eeab4c0876ab9a7073aad5354265121a05bf9002ea0248e57cdd6b44b17"
   },
   "repository": {
     "passed": true,
@@ -2000,8 +2155,8 @@
         "summary": [
           "Issue format passed.",
           "Checking LLP references and metadata",
-          "ref-check: ok \u2014 337 LLP docs, 2305 refs in 60874 files, 0 errors, 0 unchecked",
-          "All checks passed in 47.14s."
+          "ref-check: ok \u2014 337 LLP docs, 2549 refs in 83015 files, 0 errors, 0 unchecked",
+          "All checks passed in 40.12s."
         ]
       }
     ]

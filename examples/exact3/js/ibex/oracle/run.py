@@ -19,6 +19,8 @@ import observe
 import results
 import repository
 import writer_check
+import mutate
+import sweep
 from prepare import rust_tree, work, overlay
 
 subset = set(sys.argv[2:]) if sys.argv[1:2]==["probe"] else set()
@@ -119,6 +121,9 @@ def compare_vector(fresh, committed):
 def strings(body):
     path = work/"cases"
     if sys.argv[1:] != ["replay"]:
+        os.environ["IBX_PAUSED_TRACE"]=str(work/"paused.stock")
+        (work/"paused.stock").unlink(missing_ok=True)
+        os.environ.pop("IBX_PAUSED_SEED",None)
         prepare.harvest()
         prepare.extra_harvest(extra)
         prepare.local_trace()
@@ -243,8 +248,10 @@ def integration():
     assert {"ibx_string","ibx_reservation"}<=set(phase["suite_calls"])
     # Exercise projections not reached by stock tests. Regenerate in a
     # distinct file and require byte-for-byte agreement with stock Rust.
-    supplemental=["intl","capsec_carriers","runtime"]
-    prepare.extra_harvest(supplemental)
+    supplemental=["intl","capsec_carriers","runtime","local_calls"]
+    os.environ["IBX_PAUSED_TRACE"]=str(work/"paused.adapted")
+    (work/"paused.adapted").unlink(missing_ok=True)
+    prepare.extra_harvest(supplemental, adapted=True)
     prepare.local_trace(adapted=True)
     observe.challenge(abi)
     os.environ['IBX_LOCAL_TRACE']=str(work/'local.adapted')
@@ -267,7 +274,23 @@ def integration():
     assert (work/'local.stock').read_bytes()==(work/'local.adapted').read_bytes()
     phase["supplemental"]=dict(modules=supplemental+["local_trace"],passed=totals(log)[0],
         local_trace_sha256=sha((work/'local.stock').read_bytes()))
+    paused=(work/"paused.stock").read_bytes()
+    assert paused and paused==(work/"paused.adapted").read_bytes()
+    assert "shared_harvest::paused_workers ... ok" in log
+    phase["paused_calls"]=dict(trace_sha256=sha(paused),events=len(paused.splitlines()))
     phase["all_calls"]=observe.check(trace)
+    rejected=[]
+    for seed,expected in [("dispatch","K sent an unknown inner ID"),
+                          ("root","K selected a missing paused call"),
+                          ("inner","unknown or duplicate provider completion")]:
+        os.environ["IBX_PAUSED_SEED"]=seed
+        os.environ["IBX_LOCAL_CALLS"]=str(work/"paused-seed.lsrk")
+        os.environ["IBX_PAUSED_TRACE"]=str(work/"paused-seed.log")
+        log=run(*cargo,"--all-features","--lib","paused_workers","--","--nocapture",cwd=overlay,expected=101)
+        assert "shared_harvest::paused_workers" in log and "1 failed" in log and expected in log,log[-1500:]
+        rejected.append(seed)
+    del os.environ["IBX_PAUSED_SEED"]
+    phase["paused_calls"]["rejected"]=rejected
     phase["adapted_profiles"]=counter_profiles("adapted")
     assert phase["adapted_profiles"]==report["rung2"]["stock_profiles"]
     phase["negative_controls"]=observe.reject_missing(phase["all_calls"])
@@ -279,7 +302,8 @@ body = Path("strings.lsrk").read_text()
 combined = Path("vendor/base/text.lsrk").read_text()+body+Path("wire.lsrk").read_text()
 core=combined
 extra=["actor","lib","host","capsec","capsec_carriers","turn_host","runtime","carrier","local","intl","web_events","typed","response","origins","names","reader","telemetry","bindings","methods","payloads"]
-components = {name:Path(name+".lsrk").read_text() for name in extra}
+extra.append("local_calls")
+components = {name:mutate.source(name) for name in extra}
 components["host"] = deps.crypto()+components["host"]
 components["origins"]=deps.origins()+components["origins"]
 combined += ''.join(components.values())
@@ -322,6 +346,27 @@ else:
         edits=[(a,b,vs) for key,a,b in changes if key==name]
         assert edits and all(a in components[name] and a not in prefix for a,_,_ in edits),name
         replay(name,prefix+components[name],vs,edits)
+    if not subset:
+        # Compile a real consumer against the published modules, including
+        # Apple’s original worker table and one-shot completion functions.
+        client=work/"apple_client"
+        client.mkdir(exist_ok=True)
+        inputs={}
+        for file in ("../../apple/types.lsrk","../../apple/shared/jobs.lsrk",
+                     "../../apple/shared/completions.lsrk","shared/local_calls.lsrk","oracle/apple_client.lsrk"):
+            target=client/Path(file).name
+            shutil.copyfile(file,target)
+            inputs[file]=sha(target.read_bytes())
+        entry=client/"apple_client.lsrk"
+        verdict=json.loads(run(laser,"test",entry,"--json","--native-timeout-ms","3600000"))
+        results.complete(verdict,entry)
+        assert verdict["ok"] and verdict["passed"]==1
+        # Linked arena loans require the compiler's default Wasm linker arguments.
+        wasm=entry.with_suffix(".wasm")
+        run(laser,"build",entry,"--lean","--release","--target=wasm32","-o",wasm)
+        assert run("node","oracle/wasm.js",wasm).strip()=="Wasm tests 1"
+        phase["apple_client"]=dict(passed=1,wasm_passed=1,arms=verdict["arms"],inputs=inputs)
+        phase["sample_index"]=sweep.verify()
     phase = report["rung3"] = dict(commands=[])
     if subset:
         assert subset<=set(extra)

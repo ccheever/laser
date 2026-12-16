@@ -93,9 +93,15 @@ def replace_bodies(stem):
     path.write_text(code)
 
 
-def extra_harvest(names):
+def extra_harvest(names, adapted=False):
     for name in names:
         extra = Path('oracle',name+'.rs').read_text()
+        if name=='local_calls':
+            client = "adapter/local_calls.rs" if adapted else "paused_stock.rs"
+            extra = extra.replace("// INSERT_PROVIDER", Path("oracle",client).read_text())
+            with (src/'carrier/local.rs').open('a') as f:
+                print('\n#[cfg(test)] mod shared_harvest {',extra,'}',file=f)
+            continue
         if name=='payloads':
             with (src/'carrier/local.rs').open('a') as f:
                 print('#[cfg(test)] mod payload_harvest {',extra,'}',file=f)

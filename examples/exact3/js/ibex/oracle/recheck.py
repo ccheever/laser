@@ -67,7 +67,7 @@ def check(name, program, temp):
 
 
 def main():
-    samples = ["oracle/kmutate.tsv","oracle/audit-sample.tsv","oracle/storage-sample.tsv","oracle/serial-survivors.tsv"]
+    samples = ["oracle/kmutate.tsv","oracle/audit-sample.tsv","oracle/storage-sample.tsv","oracle/serial-survivors.tsv","oracle/paused-survivors.tsv"]
     rows = [row for file in samples for row in read(file)]
     reasons = {key(row) for row in read("mutation-survivors.tsv") if row["reason"].strip()}
     survivors = list({key(row):row for row in rows if row["result"] == "SURVIVED"}.values())

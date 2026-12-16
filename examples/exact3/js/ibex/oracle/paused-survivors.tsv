@@ -1,0 +1,2 @@
+file	line	column	class	was	became	result	seconds	source
+local_calls.lsrk	84	13	1	>	>=	SURVIVED	2	if job.live>rows.len: return rows.len

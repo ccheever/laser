@@ -89,3 +89,20 @@ pub(crate) fn lookup(slot: &mut u64) -> Result<(), super::LaserError> {
     }
     Ok(())
 }
+
+pub(crate) fn dispatch(ok: bool, send: &mut super::LocalRequest) -> Result<(), super::LaserError> {
+    if ok && std::env::var("IBX_PAUSED_SEED").as_deref() == Ok("dispatch") {
+        send.id = 0;
+    }
+    Ok(())
+}
+pub(crate) fn resume(ok: bool, run: &mut super::IbxLocalResume) -> Result<(), super::LaserError> {
+    if ok {
+        match std::env::var("IBX_PAUSED_SEED").as_deref() {
+            Ok("root") => run.call = 0,
+            Ok("inner") => run.id = 0,
+            _ => {}
+        }
+    }
+    Ok(())
+}

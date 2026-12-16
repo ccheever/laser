@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+local_calls.lsrk	40	1	or	and	refused	1	if owner.worker==0 or owner.handle==0 or capability==0: return false
+local_calls.lsrk	40	1	owner.worker==0 or owner.handle==0 or capability==0	true	refused	1	if owner.worker==0 or owner.handle==0 or capability==0: return false
+local_calls.lsrk	41	1	job.phase!=0 or owner.serial==18446744073709551615	true	refused	1	if job.phase!=0 or owner.serial==18446744073709551615: return false
+local_calls.lsrk	41	1	job.phase!=0 or owner.serial==18446744073709551615	false	refused	1	if job.phase!=0 or owner.serial==18446744073709551615: return false
+local_calls.lsrk	50	1	==	!=	refused	1	if package==0 or operation==0 or args==0: return false
+local_calls.lsrk	50	1	false	true	refused	1	if package==0 or operation==0 or args==0: return false
+local_calls.lsrk	52	1	==	!=	refused	1	if rows[i].id==id: return false
+local_calls.lsrk	59	1	job.phase!=1 or job.sent>=job.live or job.live>rows.len	true	refused	1	if job.phase!=1 or job.sent>=job.live or job.live>rows.len: return false
+local_calls.lsrk	59	1	>=	>	refused	1	if job.phase!=1 or job.sent>=job.live or job.live>rows.len: return false
+local_calls.lsrk	59	1	!=	==	refused	1	if job.phase!=1 or job.sent>=job.live or job.live>rows.len: return false
+local_calls.lsrk	61	1	!=	==	refused	1	if next.call!=job.call or next.package==0: return false
+local_calls.lsrk	61	1	==	!=	refused	1	if next.call!=job.call or next.package==0: return false
+local_calls.lsrk	61	1	or	and	refused	1	if next.call!=job.call or next.package==0: return false
+local_calls.lsrk	69	1	job.phase!=1 or job.live==0 or job.sent!=job.live	false	refused	1	if job.phase!=1 or job.live==0 or job.sent!=job.live: return false
+local_calls.lsrk	69	1	==	!=	refused	1	if job.phase!=1 or job.live==0 or job.sent!=job.live: return false
+local_calls.lsrk	69	1	or	and	refused	1	if job.phase!=1 or job.live==0 or job.sent!=job.live: return false
+local_calls.lsrk	69	1	!=	==	refused	2	if job.phase!=1 or job.live==0 or job.sent!=job.live: return false
+local_calls.lsrk	69	1	!=	==	refused	1	if job.phase!=1 or job.live==0 or job.sent!=job.live: return false
+local_calls.lsrk	76	1	!=	==	refused	1	if job.phase!=2 or job.worker!=owner.worker or job.carrier!=owner.handle: return false
+local_calls.lsrk	76	1	!=	==	refused	1	if job.phase!=2 or job.worker!=owner.worker or job.carrier!=owner.handle: return false
+local_calls.lsrk	77	1	job.ticket!=ticket or job.capability!=capability or job.call!=call	true	refused	1	if job.ticket!=ticket or job.capability!=capability or job.call!=call: return false
+local_calls.lsrk	77	1	job.ticket!=ticket or job.capability!=capability or job.call!=call	false	refused	2	if job.ticket!=ticket or job.capability!=capability or job.call!=call: return false
+local_calls.lsrk	79	1	true	false	refused	0	return true
+local_calls.lsrk	84	1	>	>=	SURVIVED	2	if job.live>rows.len: return rows.len
+local_calls.lsrk	85	1	<	<=	refused	1	for i in 0..<job.live:
+local_calls.lsrk	86	1	rows[i].call==job.call and rows[i].id==id	false	refused	1	if rows[i].call==job.call and rows[i].id==id: return i
+local_calls.lsrk	94	1	or	and	refused	1	if job.phase!=3 or job.worker!=worker or job.ticket!=ticket or job.call!=call: return false
+local_calls.lsrk	94	1	job.phase!=3 or job.worker!=worker or job.ticket!=ticket or job.call!=call	true	refused	1	if job.phase!=3 or job.worker!=worker or job.ticket!=ticket or job.call!=call: return false
+local_calls.lsrk	94	1	or	and	refused	1	if job.phase!=3 or job.worker!=worker or job.ticket!=ticket or job.call!=call: return false
+local_calls.lsrk	95	1	(kind!=2 and kind!=3) or payload==0	false	refused	1	if (kind!=2 and kind!=3) or payload==0: return false
+local_calls.lsrk	95	1	!=	==	refused	1	if (kind!=2 and kind!=3) or payload==0: return false
+local_calls.lsrk	96	1	false	true	refused	2	if job.live>rows.len or job.sent!=job.live: return false
+local_calls.lsrk	96	1	>	>=	refused	1	if job.live>rows.len or job.sent!=job.live: return false
+local_calls.lsrk	96	1	!=	==	refused	1	if job.live>rows.len or job.sent!=job.live: return false
+local_calls.lsrk	100	1	false	true	refused	1	if row.call!=job.call: return false
+local_calls.lsrk	102	1	==	!=	refused	1	if slot==job.live: return false
+local_calls.lsrk	102	1	slot==job.live	false	refused	1	if slot==job.live: return false
+local_calls.lsrk	102	1	slot==job.live	true	refused	1	if slot==job.live: return false
+local_calls.lsrk	106	1	slot!=job.live	false	refused	1	if slot!=job.live: rows[slot]=rows[job.live]
+local_calls.lsrk	116	1	(job.phase!=1 and job.phase!=3) or job.live>rows.len	true	refused	2	if (job.phase!=1 and job.phase!=3) or job.live>rows.len: return 0

@@ -1,6 +1,14 @@
 {
   "vendor_files": 105,
   "vendor_sha256": "afa20f68359e73ae856780669712daaa67b4fb46539dd3239b3782cfbb90f2d4",
+  "snapshot_label": "007\n",
+  "replay_scripts": {
+    "sample.py": "c7e6eceaf8dbab749ed46eb21db9a790e6854eda4c44100effd6f5d0aaa87e52",
+    "mutate.py": "83458854f8a2e56bdc18baac6cd411c7f76dd5699978f7359637cd098207c4d4",
+    "deps.py": "fdb4f76f000db44227c512d300b107754e2f2395eab43d57c21a908991a9c4fa",
+    "cases.py": "4a504e26ecd555245084ef51ea872a7aa9d928ddf7086d541469c0a54a69030a",
+    "results.py": "bf306cd146db6087482c7b227c738d7e210531dbdc69175b89abc2e2aa3d94ee"
+  },
   "files": {
     "actor": {
       "inputs": {
@@ -272,6 +280,23 @@
       "sha256": "75836a83cdfe2c0687344a8af13365afe60b82c44fd1b0d3e5f3917f8f5c909a",
       "sample": "oracle/audit-sample.tsv",
       "sample_sha256": "d35cc819d9d31aed0d1725a350058abcf9c4ce7f907898abc275e478a25bc7f1",
+      "sampled": 40
+    },
+    "local_calls": {
+      "inputs": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "implementation": "a0dcebb64f15f378b25b317b401ce1d214109d430a2b8b9b0991fa1aa6cd1b46",
+        "tests": 9,
+        "replay": "2cb77986bad97a0ae6b978248980e071e283a5ebf6152a8eebb3495c6e4d63f8",
+        "vectors": "2236932ba7c07fda6e9ca5151d7d1a49cbcae04ed43b82c477da0a1db61a9979",
+        "drivers": {
+          "wasm.js": "80457621bd956f3e812ab126f72edc75c241142400845c0385472062e97a2054"
+        },
+        "vendor": "afa20f68359e73ae856780669712daaa67b4fb46539dd3239b3782cfbb90f2d4"
+      },
+      "sha256": "3a1ca94e05e426899c45bf770d7093dacf8edeadf684bffdae5a2dd3ae6b417f",
+      "sample": "oracle/paused-final.tsv",
+      "sample_sha256": "8e68d9b3324782c6f2b36ba4950375a15621e2926e6a925aabfc2d5e3dee9a9f",
       "sampled": 40
     },
     "strings": {
