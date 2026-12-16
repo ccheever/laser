@@ -151,6 +151,20 @@ the handle live until its completion. Drop the whole job after finish.
 
 ## Group build contract
 
+Run `./check.sh build` from the crate root for the fleet check. It
+compares the group paths with the pinned inventory and requires every
+production group to supply source. It assembles one xtc.lsrk, verifies
+it with Lean and builds both the native archive and the wasm32 module
+with Lean. The build uses no Rust workspace, test fixtures or test runs.
+
+The [whole-crate assembler](oracle/joined.py) adds the 18 modules in
+[the publication list](shared/published.tsv) to the group graph, once
+per module. It joins their definitions and combines imports because K
+rejects an import without a caller. On adoption, remove the published
+entry and stage the sibling in the consuming group. Only the ordinary
+group graph and its consumers participate in the adapter comparisons.
+The full check exercises each waiting interface separately.
+
 The lead stages one unedited types.lsrk beside all consumers. Put
 production source stems in a whitespace-separated group order file,
 relative to the group directory, dependencies first. A separate
@@ -285,7 +299,7 @@ existing definitions in the joined build. Shared layouts are unchanged.
 
 ### Rotation replay
 
-The rotation group links the ordinary joined graph. It contributes no
+The rotation group links the native archive from `./check.sh build`. It contributes no
 second implementation of origin state. The scratch observer copies
 borrowed inputs before the call returns. The Rust tests own key creation,
 crash injection, file assertions and cleanup. See [rotation](rotation/README.md)

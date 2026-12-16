@@ -9,6 +9,15 @@ loans. All 26 declarations remain in the original shared module.
 All 26 layouts also support local arrays passed directly for editing
 in a sibling. See PLAN.md for the joining contract and bounds.
 
+## Combined build
+
+Run `./check.sh build` from the crate root after changing a production
+order or adopting a shared interface. Both native and wasm32 compile
+the same staged K source with Lean. Keep probes out of the order.
+Tell the lead when a new import replaces a standalone shared module
+so its definitions enter the build only once. The full check and
+binding audit remain separate requirements.
+
 ## Payload read completion
 
 The last argument to xtc_payload_step now borrows an immutable file.

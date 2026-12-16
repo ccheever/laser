@@ -11,6 +11,7 @@ import tempfile
 from adapter.audit import CONTRACT
 from case_reports import SUITES
 from preflight import validate
+from joined import whole_crate
 from scope import check_receipt, scope, seam_table
 from source import assemble, plan, groups
 from seed_cache import fingerprint, proof
@@ -27,7 +28,7 @@ def read(path):
 def verify_graph(root, report, selected=None, rotation=False):
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
-        source = assemble(root, work, selected)
+        source = whole_crate(root, work) if rotation else assemble(root, work, selected)
         assert report['source_sha256'] == sha(work/'xtc.lsrk'), selected
         for name, digest in report.get('modules', {}).items():
             assert sha(work/name) == digest, (selected, name)

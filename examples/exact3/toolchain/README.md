@@ -109,7 +109,7 @@ host. The [evidence](evidence.json) records the exact commands and results.
 | Command | Work |
 |---|---|
 | `./check.sh` | Verify and build, compare fresh Rust answers, replay, seed faults and run the toolchain and CLI suites in a scratch copy |
-| `./check.sh build` | Build the verified static library and bindings without a Rust source tree |
+| `./check.sh build` | Build the same K source for native and wasm32 with Lean, without tests or a Rust build |
 | `./check.sh replay` | Run three K arms against the committed answers and private tests |
 | `./check.sh host` | Compare the native adapter with stock Rust, including live Unix errors |
 | `./check.sh differential` | Rerun through rung 2 and write evidence for that run only |
@@ -118,6 +118,13 @@ host. The [evidence](evidence.json) records the exact commands and results.
 | `python3 -B oracle/review_sweeps.py` | Check the saved samples, K source hashes and explanations for surviving changes |
 | `python3 -B oracle/review.py` | Verify saved reports, print uncalled bindings by group and return the integration status |
 | `./check.sh bench` | Print seven alternating process pairs and controls |
+
+For the build alone, supply the compiler, Lean checker, compiler pin,
+cache and target directories, Python and wasm-ld. Leave RUST_TREE unset.
+The build writes libxtc.a, xtc.rs and libxtc.wasm under CARGO_TARGET_DIR/xtc.
+It includes every group and the shared modules still awaiting a caller.
+Run `python3 -B oracle/test_joined.py` separately to check command dispatch,
+missing groups, stale output and failure handling with a stub compiler.
 
 Run `python3 -B oracle/test_baseline.py` to check nested libtest
 failures and incomplete runs. The parent failure stays in the case
@@ -216,7 +223,7 @@ for pending exchanges, cache rollback, clocks and saved trust metadata.
 The [catalog audit](oracle/rechecks/catalog/case-replay.json) includes all eleven
 catalog and anchor cases. See [catalog](catalog/README.md) for the read-only
 anchor, withdrawal intervals, pin checks and release listing. The [rotation check](rotation/README.md)
-replays each of the seven rotation and crash cases through the same graph.
+replays each of the seven rotation and crash cases through the whole-crate build.
 The [publisher audit](oracle/rechecks/publish/case-replay.json) includes the ledger
 test, the three publishing cases and both qualification cases. See
 [publish](publish/README.md) for the command tags, signer floor, ledger receipts and backup acknowledgement.
@@ -235,7 +242,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 3,704 | 694 |
+| oracle | 3,844 | 694 |
 | storage/oracle | 2,998 | 1,305 |
 | transport/oracle | 3,644 | 1,336 |
 | signing/oracle | 980 | 155 |
