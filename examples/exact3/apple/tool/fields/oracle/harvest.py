@@ -55,3 +55,71 @@ def launch(work,rust,run,libs):
     shutil.copyfile("oracle/launch.rs",work/"launch.rs")
     run(["rustc","--edition=2021","launch.rs","-o","launch",*libs(("serde_json","exact_apple_tool"))])
     return run([work/"launch"])
+
+def plans(work,rust,run,libs):
+    from adapter import views
+    tool=rust/"apple/tool"
+    src=tool/"tests"
+    def function(text,name):
+        start=text.index("fn "+name+"(")
+        return text[start:text.index("\n}",start)+2]+"\n"
+    selection=(tool/"src/selection.rs").read_text()
+    fields=(tool/"src/selection/fields.rs").read_text()
+    private="".join(function(selection,n) for n in ["control_kind","press_haptics","slider","select_control"])
+    private+="".join(function(fields,n) for n in ["field_handles","field_submit","field_completion"])
+    controls=(tool/"src/build/control_hooks.rs").read_text().split("#[test]")[0]
+    private+="""
+struct SwiftHooks { select_control:bool,captured_shown:bool,canvas_field_events:bool,date_picker:bool,growing_textarea:bool }
+mod hooks {
+"""+controls+"""
+pub fn emit(selected:bool,out:&mut String) {
+    SwiftHooks{select_control:selected,captured_shown:false,canvas_field_events:false,date_picker:false,growing_textarea:false}.emit_control_hooks(out)
+}
+}
+"""
+    slider=(src/"slider.rs").read_text().split("for (name, control, selected) in ")[1].split("] {")[0]+"]"
+    private+="const SLIDERS:&[(&str,&str,bool)]=&"+slider+";\n"
+    (work/"private.inc").write_text(private)
+    (work/"views.rs").write_text(views())
+    fields=(src/"fields.rs").read_text()
+    body=fields[fields.index("fn field_fixture"):fields.index("#[ignore")].replace("#[test]","")
+    body=body.replace("exact_apple_tool::selection::native_hints(","observe(")
+    q=function(fields,"the_queue_question_immediately_follows_the_take_entry")
+    q=q.replace("../../swift/","").replace("let follows_take =","let original =").replace(
+        "    assert!(\n        follows_take(source, field)",'''    let follows_take=|a:&str,b:&str| {
+        let ok=original(a,b);
+        println!("{}",json!(["queue",a,b,ok]));
+        ok
+    };
+    assert!(
+        follows_take(source, field)''')
+    body+=q+function((src/"fields/completed.rs").read_text(),"completion_source")
+    (work/"plan_tests.inc").write_text(body)
+    for path in [rust/"apple/swift/ApplierTake.swift",rust/"apple/swift/Field.swift",src/"fields/completed.contract",
+                 src/"fields/field_submit.contract",src/"navigation/field_lifetime.contract",Path("oracle/plans.rs")]:
+        shutil.copyfile(path,work/path.name)
+    names="exact_apple_tool exact_schema exact_core_plan exact_core_link exact_plan contract serde_json"
+    run(["rustc","--edition=2021","plans.rs","-o","plans",*libs(tuple(names.split()))])
+    return run([work/"plans"])
+
+def probes(work,rust,run,libs):
+    src=(rust/"apple/tool/tests/ios_keyboard_resize.rs").read_text()
+    body=src[src.index("    let swift_dir ="):src.index("    let compile_full =")].replace("repo_root()","root()").replace("../../swift/HeaderSearch.swift","HeaderSearch.swift")
+    body+="""
+    let tmp=Temp;
+    let compile_full=|_:&Path,kb:&str,name:&str| {
+        let index=SCRIPT.iter().position(|p|p.0==name).unwrap();
+        if FAULT.get()==(0,0) {
+            println!("{}",json!(["swift",index,kb_src,kb]));
+        }
+        PathBuf::from(name)
+    };
+"""
+    body+=src[src.index("    let bin = compile_full"):]
+    (work/"keyboard.inc").write_text("fn capture_keyboard() {\n"+body)
+    shutil.copyfile(rust/"apple/swift/HeaderSearch.swift",work/"HeaderSearch.swift")
+    shutil.copyfile("oracle/probes.rs",work/"probes.rs")
+    run(["rustc","--edition=2021","probes.rs","-o","probes",*libs(("serde_json","exact_apple_tool"))])
+    rows=run([work/"probes"]).splitlines()
+    unique=list(dict.fromkeys(rows))
+    return "\n".join(unique)+"\n"

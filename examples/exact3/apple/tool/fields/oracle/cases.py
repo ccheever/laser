@@ -70,3 +70,59 @@ return at_devices_same(a: buf.as_slice(), b: {lit(expected)})""")
                 cat=rev.get("environment",{}).get("contentSize","")
                 cases.append(f"""return at_fields_states(step: {i}, flags: {item("nodes").get("flags",0)}, kind: {item("nodes").get("kind",0)}, font: {int(item("fonts").get("size",0))}, light: {item("colours").get("light",0)}, dark: {item("colours").get("dark",0)}, bg_light: {item("paints").get("background_light",0)}, bg_dark: {item("paints").get("background_dark",0)}, text: {lit(value)}, removals: {lit(rem)}, category: {lit(cat)})""")
     return cases
+
+def byte_array(data):
+    return 'b"'+''.join(f'\\x{x:02x}' for x in data)+'"'
+
+def array(name,data):
+    lines=[f"var {name}: FixedArray[u32,{max(1,len(data))}]=fixed_new()"]
+    lines.extend(f"{name}[{i}]={v}" for i,v in enumerate(data))
+    return lines
+
+def plan_cases(rows):
+    cases=[]
+    for tag,*r in rows:
+        if tag=="queue":
+            source,field,ok=r
+            cases.append(f"return at_fields_queue(source: {lit(source)}, field: {lit(field)})=={str(ok).lower()}")
+        if tag=="plan":
+            nodes,bindings,derives,pool,spans,text,tabs,events,blur,press,hints,kinds,submit,completion=r
+            lines=array("derives",derives)
+            for key,val in (("nodes",nodes),("bindings",bindings),("pool",pool),("spans",spans),
+                            ("text",text),("tabs",tabs),("events",events)):
+                lines.append(f"let {key}={byte_array(val)}")
+            lines.append(f"if at_selection_native_hints(nodes:, bindings:, pool:, spans:, text:, tabs:, blur: {str(blur).lower()}, press: {str(press).lower()})!={str(hints).lower()}: return false")
+            args=f"nodes:, bindings:, derives: derives.as_slice().take({len(derives)}), pool:, spans:, text:"
+            for name,expected in zip(("Range","Image","Svg"),kinds):
+                lines.append(f"if at_selection_native({args}, name: {lit(name)})!={str(expected).lower()}: return false")
+            lines.append(f"if at_selection_slider({args}, canvas: false, all_controls: false)!={str(kinds[0]).lower()}: return false")
+            lines.append(f"if at_selection_field_submit(nodes:, events:)!={str(submit).lower()}: return false")
+            lines.append(f"return at_selection_field_completion(nodes:, events:)=={str(completion).lower()}")
+            cases.append("\n".join(lines))
+        if tag=="slider":
+            name,words,pool,selected,swift=r
+            lines=array("words",words)
+            lines.append(f"let select=at_selection_select_control(rows: words.as_slice(), pool: {byte_array(pool)}, canvas: false, all_controls: false)")
+            lines.append(f"if select!={str(selected).lower()}: return false")
+            lines.append(f"var hooks: FixedArray[u8,{max(1,len(swift))}]=fixed_new()")
+            lines.append(f"if at_emit_control_hooks(select_control: select, captured_shown: false, canvas_field_events: false, date_picker: false, start: 0, edit dst: hooks.as_mut_slice())!={len(swift)}: return false")
+            lines.append(f"return hooks.as_slice().eq_at(0,{lit(swift)})")
+            cases.append("\n".join(lines))
+    return cases
+
+def probe_cases(rows):
+    cases=[]
+    for tag,*r in rows:
+        if tag=="swift":
+            index,source,expected=r
+            size=len(expected.encode())
+            cases.append(f"""var dst: FixedArray[u8,{size}]=fixed_new()
+if at_fields_swift(tag: {index}, s: {lit(source)}, edit dst: dst.as_mut_slice())!={size}: return false
+return dst.as_slice().eq_at(0,{lit(expected)})""")
+        if tag=="exit":
+            seed,code,ok=r
+            cases.append(f"return at_fields_slider(seed: {str(seed).lower()}, code: {-1 if code is None else code})=={str(ok).lower()}")
+        if tag=="keyboard":
+            i,success,text,ok=r
+            cases.append(f"return at_fields_keyboard(tag: {i}, success: {str(success).lower()}, stdout: {lit(text if not i else '')}, stderr: {lit(text if i else '')})=={str(ok).lower()}")
+    return cases

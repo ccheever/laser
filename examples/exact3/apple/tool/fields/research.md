@@ -46,3 +46,21 @@ the device, documents, tree and process responses are scripted. File removal
 runs in scratch. K uses at_simulator_tree and at_simulator_launch from the
 devices group. The standalone join selects whole declarations in the provider
 order. No copied base files or changes to shared records are needed.
+
+## Compilation and probe inputs
+
+Rust executes the original three plan tests with a reporting selector and
+the original queue closure with a reporting call. The other compiled plans
+include the completion combinations, the two resident variants, the field
+submit fixture and both slider controls. K consumes the selector's byte
+projection. Press haptics and foreground blur are upstream Rust inputs.
+The controls comparison uses the original SwiftHooks method and the K hook
+writer on both range and select plans. This does not inspect a release link
+map.
+
+K creates 16 seeded keyboard translation units, the slider fault and both
+controls. The harness retains the original keyboard Rust assertion block.
+For each binary, scripted observations toggle process status and remove the
+required diagnostic independently. Swift compilation and runtime observations
+are separate. The pinned device is never booted. Rust assembles the common
+keyboard prelude, Swift and SDK file lists.

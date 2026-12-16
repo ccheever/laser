@@ -54,8 +54,8 @@ def harness():
     shutil.copyfile("oracle/xctest.rs",work/"xctest.rs")
     run(["rustc","--edition=2021","xctest.rs","-o","xctest",*libs(("serde_json","exact_apple_tool"))])
     rows += run([work/"xctest"])
-    from harvest import simulator,launch
-    return rows+simulator(work,rust,run,libs)+launch(work,rust,run,libs)
+    from harvest import simulator,launch,plans,probes
+    return rows+simulator(work,rust,run,libs)+launch(work,rust,run,libs)+plans(work,rust,run,libs)+probes(work,rust,run,libs)
 
 @functools.lru_cache(None)
 def libs(names):
@@ -82,8 +82,8 @@ def case(row):
     return "\n".join(lines)
 
 def replay(rows):
-    from cases import simulator_cases
-    cases = [case(r) for r in rows if r[0] in ("budget","xctest")] + simulator_cases(rows)
+    from cases import simulator_cases,plan_cases,probe_cases
+    cases = [case(r) for r in rows if r[0] in ("budget","xctest")] + simulator_cases(rows)+plan_cases(rows)+probe_cases(rows)
     cases.append("var data: FixedArray[u64,1]=fixed_new()\nreturn at_fields_budget(rows: data.as_slice(), turns: 0, checked: true)==2")
     return Path("oracle/xctest_bounds.lsrk").read_text()+"".join(f"\npub fn test_at_fields_{i}() -> bool:\n\tfacets fuel\n\t"+c.replace("\n","\n\t")+"\n" for i,c in enumerate(cases))
 
@@ -103,7 +103,7 @@ def verify(source, cases):
 
 def main(mode):
     from providers import providers
-    source=providers(work)+Path("oracle/xctest.lsrk").read_text().split("\n",1)[1]+join()+Path("oracle/schema.lsrk").read_text()+Path("oracle/notes.lsrk").read_text()+Path("oracle/device.lsrk").read_text()
+    source=providers(work)+Path("oracle/xctest.lsrk").read_text().split("\n",1)[1]+join()+Path("oracle/schema.lsrk").read_text()+Path("oracle/notes.lsrk").read_text()+Path("oracle/device.lsrk").read_text()+Path("oracle/fields.lsrk").read_text()+Path("oracle/probes.lsrk").read_text()
     (work/"fields.lsrk").write_text(source)
     lean=build("fields.lsrk",["--static-lib","libfields.a","--emit-abi","abi"])
     if mode=="build": return

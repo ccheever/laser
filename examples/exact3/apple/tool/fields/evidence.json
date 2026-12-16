@@ -4,14 +4,14 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "sha256": "de33b8d7a221bf20e93796f0c3234b87758c0acaabc4c37d1af9307d49118359",
+  "sha256": "985cfa810feca25f80c04cf88a36eac2ea533c8d6037500c156df6dd0f69f256",
   "rung1": {
     "command": "laser build fields.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
-    "approved": 574,
-    "residual": 299
+    "approved": 622,
+    "residual": 305
   },
   "rung2": {
-    "vectors": 248,
+    "vectors": 355,
     "oracle": "./check.sh harvest",
     "command": "laser test suite.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
     "arms": [
@@ -19,12 +19,12 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 470,
+    "passed": 577,
     "wasm": {
       "command": "laser build portable.lsrk --release --lean --target=wasm32 -o fields.wasm",
-      "approved": 2410,
-      "residual": 299,
-      "passed": 470
+      "approved": 2964,
+      "residual": 305,
+      "passed": 577
     }
   },
   "rung3": {
