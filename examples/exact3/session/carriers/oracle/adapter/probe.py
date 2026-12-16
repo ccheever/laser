@@ -21,16 +21,17 @@ fn cap(ticket:u64)->CapabilityInfo {
     body+=s[s.index("pub fn built()"):s.index("/// The app-source carriers")]
     pre+='type Hostless=Carried<(u64,Ticket)>;\ntype ModuleFactory=Box<dyn FnOnce(&Path,Vec<u8>,ModuleNotice)->Result<ModuleAsk,String>+Send>;\n'
     def module(src):
-        return src[src.index("pub(crate) fn module_carrier("):src.index("pub(crate) fn arm_session(")]
+        return src[src.index("const COLLECTION_LINK:"):src.index("pub(crate) fn arm_session(")]
     body+=module(s)
-    scenario=Path("oracle/factory.rs").read_text()+Path("oracle/module.rs").read_text()
+    scenarios = ("factory", "module", "startup")
+    scenario = "\n".join(Path("oracle", name+".rs").read_text() for name in scenarios)
     reference=stock[stock.index("/// Development observation"):stock.index("    /// Open a hostless")]+"}\n"
     reference+=stock[stock.index("pub fn built()"):stock.index("/// The app-source carriers")]
     reference+="fn registered(f:Carrying)->Carrying {f}\n"
-    (d/"baseline.rs").write_text(pre+reference+module(stock)+scenario+"fn main(){factory_trace();module_trace()}\n")
+    (d/"baseline.rs").write_text(pre+reference+module(stock)+scenario+"fn main(){factory_trace();module_trace();startup_trace()}\n")
     run("rustc","--edition=2021","-Awarnings","baseline.rs",cwd=d)
     expected=run("./baseline",cwd=d)
-    assert expected and expected==Path("oracle/factory.txt").read_text()+Path("oracle/module.txt").read_text()
+    assert expected and expected=="".join(Path("oracle", name+".txt").read_text() for name in scenarios)
     names=[]
     def inject(match):
         name=match[1]
@@ -51,6 +52,7 @@ fn cap(ticket:u64)->CapabilityInfo {
 fn main(){
     factory_trace();
     module_trace();
+    startup_trace();
     let app=Path::new("exe");
     let factory=built()(app).unwrap();
     assert_eq!(factory().get_program(),app.as_os_str());
@@ -108,9 +110,11 @@ fn main(){
 ''')
     run("rustc","--edition=2021","-Awarnings","smoke.rs","-L.","-lstatic=carrier",cwd=d)
     assert run("./smoke",cwd=d)==expected
-    for mode in ("OMIT","REPLACE"):
+    refused={"OMIT":[],"REPLACE":[]}
+    for mode in refused:
         for name in names:
             result=subprocess.run(["./smoke"],cwd=d,capture_output=True,text=True,
                                   env={**os.environ,mode:name},timeout=30)
             assert (result.returncode or result.stdout!=expected) and mode+" "+name in result.stderr, (name,result)
-    return names
+            refused[mode].append(name)
+    return refused["OMIT"],refused["REPLACE"],len(expected.splitlines())

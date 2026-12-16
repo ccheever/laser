@@ -56,7 +56,9 @@ downloads are attempted. Only unfiltered parent test binaries receive
   builds CLI bins, and exercises exact-session, exact-session-host-engine
   and exact-engine-js-carrier,
   including separate ignored Caltrain and hourly calls. It writes failures
-  into evidence.json and exits unsuccessfully on either suite's failure.
+  into evidence.json. The comparison fails on changed failure names,
+  counts or child summaries, missing results, build errors or a changed
+  public trace. The integrated flag also requires both suites to pass.
 - `./check.sh pipe` repeats the supplemental isolated comparison using the
   debug serde and serde_json artifacts from the session build. It uses
   projected engine values. See oracle/pipe-initial.txt and pipe-repeat.txt.
@@ -65,8 +67,8 @@ downloads are attempted. Only unfiltered parent test binaries receive
 ## Size
 
 The four implementation files total 607 lines, excluding the unchanged
-base text provider. Scaffolding includes 570 lines of Rust oracle code,
-770 of Rust adapter code, 210 of Python harness code, 499 of Python
+base text provider. Scaffolding includes 711 lines of Rust oracle code,
+770 of Rust adapter code, 254 of Python harness code, 533 of Python
 adapter and probe code, 448 of K test helpers and 15 of JavaScript.
 Generated ABI bindings, frozen data, scripts and scaffolding earn no
 ported lines.

@@ -261,3 +261,25 @@ All 43 generated calls failed the omission check. The first replacement
 sweep accepted a zero cancel result because the pending count was
 already decremented. A queued reply now exposes the lost release.
 All 43 answer replacements then failed. See oracle/adapter/probe.py.
+
+### Shared provider evidence
+
+In addition to the factory and module traces, oracle/startup.rs
+runs the actual Rust selector and startup function against projected
+host operations. It records the effect order through mapping, a worker
+refusal, launch with and without app sources and missing links. The
+stock and linked traces matched for all 44 combined events. The first
+test driver compiled the new scenario but omitted its stock call and
+failed the trace equality check. Both drivers now invoke it.
+
+The startup sweep in oracle/km/startup-3214567e.tsv rejected 40/40
+samples with no timeout. Only startup.lsrk changed. The directed check
+places each mutated function and its affected callers under distinct
+names in a single test file. The original compact tests also run in
+that file and must pass. Every fault must have its own runtime failure.
+Compiler rejection and exhaustion earn no credit.
+
+The isolated pipe run in oracle/pipe-shared.txt missed the five-second
+deadline in both executables. Each passed seven other cases. Keep the
+timing miss visible. A matching failure set in the full comparison
+also leaves the integrated flag false.
