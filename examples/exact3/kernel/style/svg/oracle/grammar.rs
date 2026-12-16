@@ -173,10 +173,12 @@ impl G {
 fn main() {
     let mut g = G(495158);
     let env = Env::default();
-    let mut counts = [0usize; 14];
+    let mut counts = [0usize; 15];
+    let mut transforms = G(495158);
     let n = 1_000_000;
     for i in 0..n {
         let text = g.text(i);
+        counts[14] += usize::from(transform_values(&mut transforms, i));
         let s = &*text;
         macro_rules! cmp {
             ($slot:expr,$a:expr,$b:expr) => {{
@@ -283,4 +285,63 @@ fn main() {
         length::ks_sqrt_stats(),
         exact_svg_parse::path::ks_stats()
     );
+}
+// Compare every authored transform argument before composing matrices.
+fn transform_values(g: &mut G, i: usize) -> bool {
+    use transform::TransformFn::*;
+    let mut s = String::new();
+    let count = if i % 32768 == 0 {
+        31 + i / 32768 % 3
+    } else {
+        1 + g.n(4)
+    };
+    for _ in 0..count {
+        if i % 32768 == 0 {
+            s.push_str("scale(1)");
+            continue;
+        }
+        s.push_str(g.word(&[
+            "translate",
+            "translateX",
+            "scale",
+            "scaleY",
+            "rotate",
+            "skew",
+            "skewY",
+            "matrix",
+            "bad",
+        ]));
+        s.push('(');
+        s.push_str(g.number());
+        s.push_str(g.word(&["", "px", "rad", "deg", "grad", "turn", "", "%"]));
+        s.push_str(g.word(&["", ",1", " 2 3", ",0,0,1,3,7", ""]));
+        s.push(')');
+        s.push_str(g.gap());
+    }
+    if i % 11 == 0 {
+        let off = g.n(s.len() + 1);
+        if s.is_char_boundary(off) {
+            s.insert(off, (i as u8) as char);
+        }
+    }
+    let stock = TransformList::parse(&s).map(|v| {
+        let mut words = vec![];
+        for item in v.0 {
+            let (kind, p) = match item {
+                Matrix(m) => (1, m),
+                Translate(a, b) => (2, [a, b, 0., 0., 0., 0.]),
+                Scale(a, b) => (3, [a, b, 0., 0., 0., 0.]),
+                Rotate(a, b, c) => (4, [a, b, c, 0., 0., 0.]),
+                Skew(a, b) => (5, [a, b, 0., 0., 0., 0.]),
+            };
+            words.push(kind);
+            words.extend(p.map(f32::to_bits));
+        }
+        words
+    });
+    let mut rows = [0; 224];
+    let n = k::svg_parse_transforms(s.as_bytes(), &mut rows).unwrap();
+    let candidate = (n != u32::MAX).then(|| &rows[..n as usize * 7]);
+    assert_eq!(stock.as_deref(), candidate, "transform {i} {s:?}");
+    stock.is_some()
 }

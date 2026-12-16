@@ -80,7 +80,7 @@ center_default	return 0x242480000	return 0x142480000
 center_both	x==center and y==center	x==center or y==center
 finite_pair	ks_svg_finite_axis(x) and ks_svg_finite_axis(y)	ks_svg_finite_axis(x) or ks_svg_finite_axis(y)
 translate	if translate:	if not translate:
-vertical	top+b	top-b
+origin_vertical	top+b	top-b
 url_space	c<=32 or c==127	c<32 or c==127
 url_wire	if wire: p=num_bytes	if not wire: p=num_bytes
 blur_units	if k==2 or k==5: p=	if k==5: p=
@@ -98,3 +98,4 @@ dash_scale	/7)/authored	/7)*authored
 radius_clamp	tag==4 or tag==5 or tag==7 or tag==9	tag==5 or tag==7 or tag==9
 radius_substitution	stage==0 and tag==9	stage==1 and tag==9
 geometry_query	if v.key==0: return 0	if v.key!=0: return 0
+shape_slot	slot>=2 and slot<6	slot>=2 or slot<6

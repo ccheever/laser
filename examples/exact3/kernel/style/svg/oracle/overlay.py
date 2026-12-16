@@ -32,6 +32,13 @@ def apply(dest):
         f.write('\nuse laser_style as k;\nmod constants { pub const IDENTITY:[f32;6]=['+values+'];pub const MAX:usize='+max_count+';}\n')
     for name in ['transform','view_box']:
         (dep/(name+'.rs')).write_text((here/'adapter'/(name+'.inc')).read_text())
+    # Reuse the calc owner's enum and context projections. Keep the
+    # added observer local to the scratch module for Node::children.
+    bridge=(here.parents[1]/'calc/oracle/bridge.rs').read_text()
+    tag=bridge[bridge.index('fn tag('):bridge.index('fn rect(')].replace('fn tag(', 'fn svg_tag(')
+    ctx=bridge[bridge.index('pub(super) fn context('):bridge.index('pub(super) fn project(')].replace('fn context(', 'fn svg_context(')
+    with (root.parent/'style/calc/mod.rs').open('a') as f:
+        f.write('\n'+tag+ctx+(here/'adapter/comparison.inc').read_text())
     trans=root/'transform.rs'
     adapter=(here/'adapter/origin.inc').read_text()
     trans.write_text(trans.read_text().split('impl Default')[0]+adapter.replace('SVG_ZERO_BITS',constant('origin_value','KS_TRANSFORM_ORIGIN_SVG')))

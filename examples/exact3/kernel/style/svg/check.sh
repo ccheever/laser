@@ -14,4 +14,13 @@ if [[ ${1:-} == bench ]]; then
     mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
     exec python3 -B svg/oracle/bench.py bench
 fi
-exec ./check.sh "$@"
+if [[ ${1:-} == combined ]]; then exec ./check.sh; fi
+if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
+export TMPDIR="$CARGO_TARGET_DIR/svg-tmp"
+mkdir -p "$TMPDIR/bin" "$LASER_CACHE_DIR"
+if command -v llvm-ar >/dev/null; then
+    ln -sf "$(command -v llvm-ar)" "$TMPDIR/bin/ar"
+    export PATH="$TMPDIR/bin:$(dirname "$(command -v llvm-ar)"):$PATH"
+fi
+export KS_FAULT_JOBS="${KS_FAULT_JOBS:-2}"
+exec python3 -B svg/oracle/standalone.py "$@"

@@ -137,7 +137,22 @@ impl Viewport<'_> {
                     stage = 1;
                 }
                 3 => {
-                    answer = d.as_ref().unwrap().at_basis(self.env, b).to_bits();
+                    let Some(Dimension::Compare(c)) = d.as_ref() else {
+                        unreachable!()
+                    };
+                    let (tree, ctx) = crate::style::calc::svg_projection(c, self.env, b);
+                    let mut pool = k::KsComparisonPool::default();
+                    let mut data = vec![0; tree.len() + 2];
+                    let key = c.identity() as u64;
+                    let need = k::ks_comparison_insert(&mut pool, &mut data, key, &tree).unwrap();
+                    assert_eq!(need, data.len() as u64);
+                    let mut stack = vec![0; tree.len() / 2];
+                    let result =
+                        k::ks_svg_shape_comparison(pool, &data, key, &ctx, &mut stack).unwrap();
+                    if result >> 32 == 0 {
+                        return None;
+                    }
+                    answer = result as u32;
                     stage = 2;
                 }
                 _ => unreachable!(),

@@ -147,3 +147,13 @@ evaluator. The overlay borrows the style owner's Dimension methods.
 The SVG provider adapter files for transform and view box are copied
 from the Exact3 svg-parse group. The shared provider selector pulls
 whole declarations from the style vendor snapshot.
+
+## Combined library
+
+[observed] The lead's dependency ledger stopped the group run before
+compilation with KeyError for the StyleValue cells row. The focused
+driver adapts environment/oracle/standalone.py, using the same full
+production build and the SVG-only Rust overlay. The first run verified
+both architectures and matched 2,082 integrated records before a
+KeyError for vectors. The driver had read the count before recording
+the libm stock comparison. Moved that read after the harvest.

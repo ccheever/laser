@@ -279,6 +279,7 @@ fn main() {
     filter_values();
     paint_values();
     geometry_values();
+    provider_values();
 }
 
 fn viewport_cases() {
@@ -708,6 +709,55 @@ fn geometry_values() {
             ];
             words.extend(shape_words(Some(path.clone())));
             emit(25, text, "", &[], &words);
+        }
+    }
+}
+fn provider_values() {
+    use transform::*;
+    let a = translate(2., -3.);
+    let b = scale(2., 4.);
+    let product = mul(a, b);
+    let point = apply(product, (3., 4.));
+    let mut words = vec![
+        is_identity(IDENTITY) as u32,
+        is_identity(product) as u32,
+        point.0.to_bits(),
+        point.1.to_bits(),
+    ];
+    for m in [a, b, product, invert(product).unwrap(), rotate(0.)] {
+        words.extend(m.map(f32::to_bits));
+    }
+    emit(26, "", "", &[], &words);
+    for s in [
+        "none",
+        "translate(3 5) scale(2 3)",
+        "matrix(1 2 3 4 5 6)",
+        "rotate(0)",
+        "skewX(0)",
+        "bad",
+    ] {
+        let Some(list) = TransformList::parse(s) else {
+            emit(27, s, "", &[], &[]);
+            continue;
+        };
+        let mut words = vec![list.0.len() as u32, list.is_finite() as u32];
+        words.extend(list.matrix().map(f32::to_bits));
+        for f in &list.0 {
+            words.extend(f.matrix().map(f32::to_bits));
+        }
+        emit(27, s, &list.css(), &[], &words);
+    }
+    for text in ["", "0 0 0 1", "-1 -2 8 16"] {
+        for preserve in ["", "none", "xMidYMin slice", "xMaxYMid meet"] {
+            let matrix = view_box_transform(view(text), Some(preserve), 40., 20.);
+            let words = matrix.map(|m| m.map(f32::to_bits));
+            emit(
+                28,
+                text,
+                preserve,
+                &[],
+                words.as_ref().map_or(&[][..], |w| &w[..]),
+            );
         }
     }
 }
