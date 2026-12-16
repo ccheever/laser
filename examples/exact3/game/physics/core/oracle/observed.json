@@ -11,9 +11,55 @@
     "-o",
     "$S/observe/libpc_bridge.rlib"
   ],
-  "source_sha256": "a3e17c5812dd6b0a022f9ab075d246017a80d7f581c58cf95725b18d9c1b238e",
+  "source_sha256": "8ea446f6e6698bafcead054d4edd579ec42d8e50eed05ef749326eff07f1f8ed",
   "exports": 195,
   "SWEEP_CASES": "0,1,2,3,4,5,6,7,8,9,10,11",
+  "stock_contracts": {
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "exact-game-physics-2d",
+      "-p",
+      "exact-game-physics-3d",
+      "--lib",
+      "pc_contract_"
+    ],
+    "totals": [
+      6,
+      0,
+      0
+    ],
+    "tests": [
+      [
+        "ccd::paths::tests::pc_contract_sweep",
+        "ok"
+      ],
+      [
+        "ccd::paths::tests::pc_contract_sweep",
+        "ok"
+      ],
+      [
+        "query_api::tests::pc_contract_checkpoint",
+        "ok"
+      ],
+      [
+        "query_api::tests::pc_contract_checkpoint",
+        "ok"
+      ],
+      [
+        "query_api::tests::pc_contract_query",
+        "ok"
+      ],
+      [
+        "query_api::tests::pc_contract_query",
+        "ok"
+      ]
+    ],
+    "failures": []
+  },
   "core": {
     "command": [
       "cargo",
@@ -657,6 +703,8 @@
       "offscreen_colliders_do_not_enter_the_narrow_query",
       "refused_index_refresh_leaves_the_step_retry_unchanged",
       "a_request_over_a_floor_visits_only_the_leaves_it_meets",
+      "pc_contract_checkpoint",
+      "pc_contract_query",
       "one_prescription_carries_and_reports_a_rider_after_load",
       "one_pose_command_writes_one_row_at_both_sizes",
       "the_first_velocity_sweeps_from_the_accepted_pose",
@@ -740,11 +788,12 @@
       "clamp_law_dependent_planes_at_speed",
       "clamp_law_a_carried_partner_supplies_its_rate",
       "clamp_law_tighter_dependent_plane_releases_the_old_multiplier",
-      "clamp_law_large_loaded_pile_with_one_hold"
+      "clamp_law_large_loaded_pile_with_one_hold",
+      "pc_contract_sweep"
     ],
     "exit": 0,
     "totals": [
-      154,
+      157,
       0,
       0
     ],
@@ -914,6 +963,10 @@
         "ok"
       ],
       [
+        "ccd::paths::tests::pc_contract_sweep",
+        "ok"
+      ],
+      [
         "identical_write_tests::cases::a_joint_changed_and_restored_keeps_its_warm_impulse",
         "ok"
       ],
@@ -1019,6 +1072,14 @@
       ],
       [
         "query_api::tests::offscreen_colliders_do_not_enter_the_narrow_query",
+        "ok"
+      ],
+      [
+        "query_api::tests::pc_contract_checkpoint",
+        "ok"
+      ],
+      [
+        "query_api::tests::pc_contract_query",
         "ok"
       ],
       [
@@ -3181,6 +3242,12 @@
         "pc_rigid_default",
         "pc_straight_advance"
       ],
+      "ccd::paths::tests::pc_contract_sweep": [
+        "pc_angular_span",
+        "pc_responded",
+        "pc_rigid_default",
+        "pc_unstruck"
+      ],
       "identical_write_tests::cases::a_joint_changed_and_restored_keeps_its_warm_impulse": [
         "pc_batch_input",
         "pc_batch_publish",
@@ -5322,6 +5389,88 @@
         "pc_resource_request",
         "pc_rigid_default",
         "pc_same_pose",
+        "pc_settings",
+        "pc_settings.20",
+        "pc_settings.22",
+        "pc_settings.24",
+        "pc_sort_unique_pairs",
+        "pc_tier_boundary",
+        "pc_unique_next",
+        "pc_work_bump",
+        "pc_work_empty",
+        "pc_work_request",
+        "pc_work_take"
+      ],
+      "query_api::tests::pc_contract_checkpoint": [
+        "pc_batches_new",
+        "pc_checkpoint_cost",
+        "pc_math",
+        "pc_math.1",
+        "pc_math.2",
+        "pc_owed_accept_request",
+        "pc_owed_space",
+        "pc_register",
+        "pc_resource_request",
+        "pc_settings",
+        "pc_settings.20",
+        "pc_settings.22",
+        "pc_tier_boundary",
+        "pc_work_empty"
+      ],
+      "query_api::tests::pc_contract_query": [
+        "pc_batches_new",
+        "pc_body_coefficients",
+        "pc_body_material",
+        "pc_body_new",
+        "pc_body_shape_new",
+        "pc_body_shape_rows",
+        "pc_capacity_error",
+        "pc_ccd_mode",
+        "pc_cold_begin",
+        "pc_convex",
+        "pc_default_request",
+        "pc_density",
+        "pc_feature_count",
+        "pc_heap_advance",
+        "pc_heap_begin",
+        "pc_hit_order",
+        "pc_hull_size",
+        "pc_impacts",
+        "pc_initial_velocity",
+        "pc_input_request",
+        "pc_keep_first",
+        "pc_limits_scratch_bytes",
+        "pc_math",
+        "pc_math.0",
+        "pc_math.1",
+        "pc_math.10",
+        "pc_math.11",
+        "pc_math.16",
+        "pc_math.2",
+        "pc_math.3",
+        "pc_math.5",
+        "pc_math.6",
+        "pc_math.9",
+        "pc_observation",
+        "pc_owed_accept_request",
+        "pc_point_add",
+        "pc_point_from",
+        "pc_query_charge",
+        "pc_query_closer",
+        "pc_query_current",
+        "pc_query_empty",
+        "pc_query_leaf",
+        "pc_query_scan",
+        "pc_query_shape",
+        "pc_query_visit",
+        "pc_query_work",
+        "pc_register",
+        "pc_request_against",
+        "pc_request_finish",
+        "pc_request_hit",
+        "pc_request_space",
+        "pc_resource_request",
+        "pc_rigid_default",
         "pc_settings",
         "pc_settings.20",
         "pc_settings.22",
@@ -12174,6 +12323,8 @@
       "offscreen_colliders_do_not_enter_the_narrow_query",
       "refused_index_refresh_leaves_the_step_retry_unchanged",
       "a_request_over_a_floor_visits_only_the_leaves_it_meets",
+      "pc_contract_checkpoint",
+      "pc_contract_query",
       "one_prescription_carries_and_reports_a_rider_after_load",
       "one_pose_command_writes_one_row_at_both_sizes",
       "the_first_velocity_sweeps_from_the_accepted_pose",
@@ -12257,11 +12408,12 @@
       "clamp_law_dependent_planes_at_speed",
       "clamp_law_a_carried_partner_supplies_its_rate",
       "clamp_law_tighter_dependent_plane_releases_the_old_multiplier",
-      "clamp_law_large_loaded_pile_with_one_hold"
+      "clamp_law_large_loaded_pile_with_one_hold",
+      "pc_contract_sweep"
     ],
     "exit": 0,
     "totals": [
-      154,
+      157,
       0,
       0
     ],
@@ -12431,6 +12583,10 @@
         "ok"
       ],
       [
+        "ccd::paths::tests::pc_contract_sweep",
+        "ok"
+      ],
+      [
         "identical_write_tests::cases::a_joint_changed_and_restored_keeps_its_warm_impulse",
         "ok"
       ],
@@ -12536,6 +12692,14 @@
       ],
       [
         "query_api::tests::offscreen_colliders_do_not_enter_the_narrow_query",
+        "ok"
+      ],
+      [
+        "query_api::tests::pc_contract_checkpoint",
+        "ok"
+      ],
+      [
+        "query_api::tests::pc_contract_query",
         "ok"
       ],
       [
@@ -14680,6 +14844,12 @@
         "pc_point_from",
         "pc_rigid_default",
         "pc_straight_advance"
+      ],
+      "ccd::paths::tests::pc_contract_sweep": [
+        "pc_angular_span",
+        "pc_responded",
+        "pc_rigid_default",
+        "pc_unstruck"
       ],
       "identical_write_tests::cases::a_joint_changed_and_restored_keeps_its_warm_impulse": [
         "pc_batch_input",
@@ -17027,6 +17197,97 @@
         "pc_rigid_default",
         "pc_rotate_unit",
         "pc_same_pose",
+        "pc_settings",
+        "pc_settings.20",
+        "pc_settings.22",
+        "pc_settings.24",
+        "pc_sort_unique_pairs",
+        "pc_tier_boundary",
+        "pc_turn",
+        "pc_unique_next",
+        "pc_work_bump",
+        "pc_work_empty",
+        "pc_work_request",
+        "pc_work_take"
+      ],
+      "query_api::tests::pc_contract_checkpoint": [
+        "pc_batches_new",
+        "pc_capacity_error",
+        "pc_checkpoint_cost",
+        "pc_heap_advance",
+        "pc_heap_begin",
+        "pc_math",
+        "pc_math.10",
+        "pc_math.11",
+        "pc_math.3",
+        "pc_owed_accept_request",
+        "pc_owed_space",
+        "pc_register",
+        "pc_resource_request",
+        "pc_settings",
+        "pc_settings.20",
+        "pc_settings.22",
+        "pc_tier_boundary",
+        "pc_work_empty"
+      ],
+      "query_api::tests::pc_contract_query": [
+        "pc_batches_new",
+        "pc_body_coefficients",
+        "pc_body_material",
+        "pc_body_new",
+        "pc_body_shape_new",
+        "pc_body_shape_rows",
+        "pc_capacity_error",
+        "pc_ccd_mode",
+        "pc_cold_begin",
+        "pc_convex",
+        "pc_default_request",
+        "pc_density",
+        "pc_feature_count",
+        "pc_heap_advance",
+        "pc_heap_begin",
+        "pc_hit_order",
+        "pc_hull_size",
+        "pc_impacts",
+        "pc_initial_velocity",
+        "pc_input_request",
+        "pc_keep_first",
+        "pc_limits_scratch_bytes",
+        "pc_lower",
+        "pc_math",
+        "pc_math.0",
+        "pc_math.1",
+        "pc_math.10",
+        "pc_math.11",
+        "pc_math.16",
+        "pc_math.3",
+        "pc_math.5",
+        "pc_math.6",
+        "pc_math.9",
+        "pc_observation",
+        "pc_owed_accept_request",
+        "pc_point_add",
+        "pc_point_from",
+        "pc_point_length",
+        "pc_point_mul",
+        "pc_point_sub",
+        "pc_query_charge",
+        "pc_query_closer",
+        "pc_query_current",
+        "pc_query_empty",
+        "pc_query_leaf",
+        "pc_query_scan",
+        "pc_query_shape",
+        "pc_query_visit",
+        "pc_query_work",
+        "pc_register",
+        "pc_request_against",
+        "pc_request_finish",
+        "pc_request_hit",
+        "pc_request_space",
+        "pc_resource_request",
+        "pc_rigid_default",
+        "pc_rotate_unit",
         "pc_settings",
         "pc_settings.20",
         "pc_settings.22",
@@ -23814,8 +24075,15 @@
     ],
     "calls": {
       "boundary_keys": [
+        "pc_body_new",
+        "pc_ccd_mode",
+        "pc_cold_keep",
+        "pc_cold_seek",
+        "pc_counting_bytes",
+        "pc_default_request",
         "pc_key",
-        "pc_touching"
+        "pc_touching",
+        "pc_unique_next"
       ],
       "direct_geometry": [
         "pc_convex",
@@ -23834,6 +24102,7 @@
         "pc_retained"
       ],
       "entry_boundaries": [
+        "pc_batch_bytes",
         "pc_batch_empty",
         "pc_batch_input",
         "pc_batch_publish",
@@ -24003,10 +24272,20 @@
         "pc_settings.22",
         "pc_settings.23",
         "pc_settings.24"
+      ],
+      "wide_operations": [
+        "pc_anchor_principal",
+        "pc_lower",
+        "pc_point_dot",
+        "pc_point_length",
+        "pc_point_unit",
+        "pc_rotate_unit",
+        "pc_support_axis_new",
+        "pc_support_axis_through"
       ]
     },
     "totals": [
-      12,
+      13,
       0,
       0
     ],
@@ -24058,58 +24337,3254 @@
       [
         "settings_operations",
         "ok"
+      ],
+      [
+        "wide_operations",
+        "ok"
       ]
     ],
     "failures": []
   },
   "flipped": {
-    "pc_math.4": {
+    "pc_accounted": {
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "$S/observe/profile",
         "--exact",
-        "math_operations"
+        "partition",
+        "--include-ignored"
       ],
-      "exit": 101
+      "package": "profile",
+      "exit": 101,
+      "observed": "test failure"
     },
-    "pc_math.5": {
+    "pc_advance_origin": {
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
         "--exact",
-        "math_operations"
+        "support_tests::impact_kinds::a_strike_after_a_slow_response_of_the_same_pair_is_published",
+        "--include-ignored"
       ],
-      "exit": 101
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
     },
-    "pc_math.18": {
+    "pc_anchor_new": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "sweep_families::clamp_law::clamp_law_prescribed_rates",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_anchor_orientation": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "support_tests::energy::a_body_moving_with_its_support_stays_within_one_slop",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_anchor_position": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "sweep_families::generated::spinning_carries",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "751cc788bf4818cd2bdd39304401c88342cfde8ce17b5c29afc383283e53ff61",
+      "altered_sha256": "953a174ec18a0f932ed9b575dba4d1afadb59b38999f5422bd6d69c8bd48617a"
+    },
+    "pc_anchor_principal": {
       "command": [
         "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "math_operations"
+        "wide_operations",
+        "--include-ignored"
       ],
-      "exit": 101
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_angular_span": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "ccd::paths::tests::pc_contract_sweep",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_asleep": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
+        "--exact",
+        "authoring::a_game_reads_mass_sleep_and_bodies_and_sets_damping",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_at_gap": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "support_tests::impact_kinds::a_strike_after_a_slow_response_of_the_same_pair_is_published",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_batch_bytes": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "entry_boundaries",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_batch_empty": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "entry_boundaries",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_batch_input": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "reused_batches",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_batch_publish": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "entry_boundaries",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_batch_range": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "reused_batches",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_batch_scratch": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "reused_batches",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_batch_storage": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "reused_batches",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_batches_new": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "entry_boundaries",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_body_coefficients": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_body_material": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_body_new": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "boundary_keys",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_body_shape_new": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_body_shape_rows": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_can_recheck": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "ccd::paths::tests::exhausted_partial_certificates_make_counted_progress",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_capacity_error": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "query_api::tests::pc_contract_checkpoint",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_ccd_mode": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "boundary_keys",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_check_pile": {
+      "command": [
+        "$S/observe/profile",
+        "--exact",
+        "partition",
+        "--include-ignored"
+      ],
+      "package": "profile",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_check_saved_pair": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "support_tests::tick_reads::a_report_that_reads_unsaved_state_is_refused",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "fe5c3dbc43c7f049461db37ddff1c06348f0c141022eca18eca0fd3f90d28a88",
+      "altered_sha256": "66a24f369456b033fd96623034069f1a0e83e214c40590619c32aaf3313ac36e"
+    },
+    "pc_checkpoint_cost": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_checkpoint",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_clamp_eligible": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/a9a8d96277ece44a/out/swept_rest-a9a8d96277ece44a",
+        "--exact",
+        "cases::scenarios::a_second_plane_that_stops_the_root_also_stops_its_velocity",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_clamp_inverse": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "ccd::paths::tests::clamp_law_accepts_the_full_range_of_positive_inverse_masses",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_clamp_pair": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "ccd::paths::tests::clamp_law_accepts_the_full_range_of_positive_inverse_masses",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_clamp_speed": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "ccd::paths::tests::clamp_law_accepts_the_full_range_of_positive_inverse_masses",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_closing_add": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "support_tests::impact_kinds::a_strike_after_a_slow_response_of_the_same_pair_is_published",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "93969a308496e1e4563d9ceeb72dfc36eb32478d16669bee00be212da969fd1a",
+      "altered_sha256": "ea9441073bafb23fad52b8736dee1301820cb378628e2798557047f623c40d14"
+    },
+    "pc_closing_new": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "support_tests::impact_kinds::a_strike_after_a_slow_response_of_the_same_pair_is_published",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "767fc8f60bdd8f1480a50b205c2f3347a3394128fc4531858ed7494d65d6024e",
+      "altered_sha256": "02051e39f7f95d27fbe42cf66f280b53ec6d24e207b024106c1bc975ae6034d1"
+    },
+    "pc_closing_witness": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "support_tests::impact_kinds::a_strike_after_a_slow_response_of_the_same_pair_is_published",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "a46054a5aa6c688aa9ccbcd053332c71e1c8de02f857fb74a6a001030d20db20",
+      "altered_sha256": "646e73ddcf4b675de4821df0f6742cb3e41454c7cd8ba79065b6c235b87f295f"
+    },
+    "pc_cold_begin": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "support_tests::energy::entering_sleep_finishes_the_last_drift_once",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "fef5106a771992a4768f933c37f5258ca5e78c6999eefa83e8f5c3348acd4084",
+      "altered_sha256": "db24fd64790aac0a6b2a4817fa7dc5df9b76a2917d2c735e87b00ed0b4af33bc"
+    },
+    "pc_cold_keep": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "boundary_keys",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_cold_seek": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "boundary_keys",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_cold_step": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/5f17bf58e995951c/out/queries-5f17bf58e995951c",
+        "--exact",
+        "queries::queries_see_edits_and_match_live_fork_restore_and_load_mid_cursor",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "a272f43275aee1af664d690fe253d132771dae7e1c9e721d69ddfb82c103ad0f",
+      "altered_sha256": "3a7956245bd41e17b4a28841aa54cda665791d88a5984f5f110041d9c41a41ff"
+    },
+    "pc_colour": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "reused_batches",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_contacts": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/f5e58fdb2896c986/out/state-f5e58fdb2896c986",
+        "--exact",
+        "reconciliation_diffs_only_changed_pairs_including_reused_generations",
+        "--include-ignored"
+      ],
+      "package": "core",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_convex": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "direct_geometry",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_counting_bytes": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "boundary_keys",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_counting_sort_indices": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/da667bebfe15a015/out/exact_game_physics_core-da667bebfe15a015",
+        "--exact",
+        "boundary::sort_tests::counted_indices_keep_the_order_of_equal_keys",
+        "--include-ignored"
+      ],
+      "package": "core",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_default_request": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "boundary_keys",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_density": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_drift_error": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "support_tests::impact_kinds::a_strike_after_a_slow_response_of_the_same_pair_is_published",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "142be7c5dda4a5a6727e0c8d91f921aa7d04961d3b5d97921b9a4a20895b122a",
+      "altered_sha256": "d482454badfd8d58700ca2f238fbd97a0a9e42ccbf788987243ffeb175e32e06"
+    },
+    "pc_end_begin": {
+      "command": [
+        "$S/observe/profile",
+        "--exact",
+        "terminal_probes",
+        "--include-ignored"
+      ],
+      "package": "profile",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_end_step": {
+      "command": [
+        "$S/observe/profile",
+        "--exact",
+        "terminal_probes",
+        "--include-ignored"
+      ],
+      "package": "profile",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_feature_count": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "direct_geometry",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_from_segment": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "entry_boundaries",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_grant": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "ccd::paths::tests::an_inner_advance_cannot_round_past_its_last_safe_clock",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_heap_advance": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/da667bebfe15a015/out/exact_game_physics_core-da667bebfe15a015",
+        "--exact",
+        "boundary::sort_tests::counted_pairs_sort_and_deduplicate_as_the_comparison_sort",
+        "--include-ignored"
+      ],
+      "package": "core",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_heap_begin": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/da667bebfe15a015/out/exact_game_physics_core-da667bebfe15a015",
+        "--exact",
+        "boundary::sort_tests::counted_pairs_sort_and_deduplicate_as_the_comparison_sort",
+        "--include-ignored"
+      ],
+      "package": "core",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_held_component": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "ccd::paths::tests::clamp_law_large_loaded_pile_with_one_hold",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_held_init": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "ccd::paths::tests::clamp_law_large_loaded_pile_with_one_hold",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_hit_order": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "query_edges",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_holds": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "support_tests::impact_kinds::a_strike_after_a_slow_response_of_the_same_pair_is_published",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "af7b7ed30c1f9afdf2fb478440d0ddefaf65a5a744216fcaf1515a31ecd46d01",
+      "altered_sha256": "0ca593f6be5a6c7230c446adf0742b724e668e41bac1ccebb78aead280717e02"
+    },
+    "pc_hull_size": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_impact_read": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "read_impact_list",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_impacts": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/da667bebfe15a015/out/exact_game_physics_core-da667bebfe15a015",
+        "--exact",
+        "state::tests::impacts_iter_len_and_seeded_invalid",
+        "--include-ignored"
+      ],
+      "package": "core",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_incident": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "ccd::paths::tests::clamp_law_released_end_keeps_the_incident_earlier_plane",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_initial_velocity": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_input_request": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_input_root": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "support_tests::loads::a_soft_pair_and_both_column_orders_measure_the_tick_of_travel",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "0a1f119eb3194d1e6dfdfc323ec28647b1fc61a502f6c3a780b74adcff3ccf88",
+      "altered_sha256": "943890e90088df7f8b7dbb18878710911bc2095cc10e9b15e680cf87e608804b"
+    },
+    "pc_joint_distance": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
+        "--exact",
+        "authoring::a_spawned_pin_holds_its_body_and_a_bad_joint_writes_nothing",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_joint_pin": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/9b8a71ab2d57b13e/out/authoring-9b8a71ab2d57b13e",
+        "--exact",
+        "authoring::a_spring_with_coefficients_out_of_range_is_refused_by_both_paths",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "ff7e813d2ec01c913ad5020db3acd31790049a54d660347a5a3c6bb1dc3ffb0c",
+      "altered_sha256": "26e3bbc1b7228b24d4e5ded204fb9c64026cbe459eb7932ec3e98fdc0aa5fffb"
+    },
+    "pc_keep_first": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_key": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "boundary_keys",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_kinematic_dt": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
+        "--exact",
+        "authoring::a_one_radian_tick_is_admitted_and_a_typed_hold_is_the_raw_row",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_kinematic_mover": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/04a4144273ee3094/out/kinematic-04a4144273ee3094",
+        "--exact",
+        "kinematic::a_push_completed_in_the_first_substep_is_reported",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_kinematic_root": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
+        "--exact",
+        "authoring::a_one_radian_tick_is_admitted_and_a_typed_hold_is_the_raw_row",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lane_request": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/da667bebfe15a015/out/exact_game_physics_core-da667bebfe15a015",
+        "--exact",
+        "lanes::tests::guarded_division_leaves_unused_lanes_zero",
+        "--include-ignored"
+      ],
+      "package": "core",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.30": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.31": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.32": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.33": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.34": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.35": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.36": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.37": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.38": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.39": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.40": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.41": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.42": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.43": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
     },
     "pc_lanes.44": {
       "command": [
         "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "lane_operations"
+        "lane_operations",
+        "--include-ignored"
       ],
-      "exit": 101
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.45": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.46": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.47": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.48": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.49": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
     },
     "pc_lanes.50": {
       "command": [
         "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "lane_operations"
+        "lane_operations",
+        "--include-ignored"
       ],
-      "exit": 101
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lanes.51": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_limits_scratch_bytes": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/8f76b2e2a06215d9/out/admission-8f76b2e2a06215d9",
+        "--exact",
+        "seeded_counts_refuse_fixed_width_overflow_before_capacity_comparisons",
+        "--include-ignored"
+      ],
+      "package": "core",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_lower": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "wide_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.0": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.1": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.10": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.11": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.12": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.13": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.14": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.15": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.16": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.17": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.18": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.19": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.2": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.3": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.4": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.5": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.6": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.7": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.8": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_math.9": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_max_hz": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/8f76b2e2a06215d9/out/admission-8f76b2e2a06215d9",
+        "--exact",
+        "a_refused_contact_frequency_reports_this_worlds_inclusive_limit",
+        "--include-ignored"
+      ],
+      "package": "core",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_motion": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/9b8a71ab2d57b13e/out/authoring-9b8a71ab2d57b13e",
+        "--exact",
+        "authoring::mass_and_inertia_follow_density_and_explicit_lock",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_movers": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/04a4144273ee3094/out/kinematic-04a4144273ee3094",
+        "--exact",
+        "kinematic::a_push_completed_in_the_first_substep_is_reported",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_nearest": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "direct_geometry",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_observation": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_owed_accept_request": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_owed_copy": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "direct_owed",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_owed_decode": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "direct_owed",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_owed_encode": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "direct_owed",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_owed_evolved": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/a9a8d96277ece44a/out/swept_rest-a9a8d96277ece44a",
+        "--exact",
+        "cases::scenarios::a_stationary_box_keeps_sleepers_out_of_its_pairs",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_owed_restore": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
+        "--exact",
+        "authoring::authoring_work_is_bounded_by_the_edited_assembly",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_owed_space": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_checkpoint",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_owes_impact": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "support_tests::impact_kinds::a_retried_step_reports_the_responses_of_the_attempt_it_keeps",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "55fafe72142f611352151002eec389336d91a3fe1c95801e0a97dd692978cb61",
+      "altered_sha256": "2db03e0d3178a9721976310fad6cb506444264da8367c59a757178ffd1f59d6c"
+    },
+    "pc_pair_bins": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/da667bebfe15a015/out/exact_game_physics_core-da667bebfe15a015",
+        "--exact",
+        "boundary::sort_tests::pair_bins_are_checked_before_they_are_counted",
+        "--include-ignored"
+      ],
+      "package": "core",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_pair_new": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/f5e58fdb2896c986/out/state-f5e58fdb2896c986",
+        "--exact",
+        "reconciliation_diffs_only_changed_pairs_including_reused_generations",
+        "--include-ignored"
+      ],
+      "package": "core",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_path_less": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "support_tests::impact_kinds::a_strike_after_a_slow_response_of_the_same_pair_is_published",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "4323dc869c311d39f1835bd705e425792e17dc6b7859791a272bc11610358aea",
+      "altered_sha256": "d3361f2a25fd1dcf9c977ea6270546c3875b19982908c20195b6b0a6fdf52979"
+    },
+    "pc_path_refusal": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "sweep_families::generated::thin_prescribed_solids",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_path_source": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "sweep_families::generated::thin_prescribed_solids",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_plane_admits": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "ccd::paths::tests::a_column_shares_the_floor_impulse_across_its_active_planes",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_point_add": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_point_cross": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "sweep_families::clamp_law::clamp_law_prescribed_rates",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_point_div": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/183f28ad3400cfeb/out/play-183f28ad3400cfeb",
+        "--exact",
+        "play::seeded_omitting_the_push_is_refused_by_the_motion_witness",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_point_dot": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "wide_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_point_from": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_point_length": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "wide_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_point_length_squared": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "support_tests::plate_drops::tilted_sliding_and_spinning_plates",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_point_mul": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_point_neg": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/5f17bf58e995951c/out/queries-5f17bf58e995951c",
+        "--exact",
+        "queries::grazing_inside_parallel_zero_length_and_result_order",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_point_sub": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "ccd::audit::extra_clamps_require_a_later_material_meeting",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_point_to_vec": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "ccd::paths::tests::clamp_law_released_end_keeps_the_incident_earlier_plane",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_point_unit": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "wide_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_profile_contact": {
+      "command": [
+        "$S/observe/profile",
+        "--exact",
+        "partition",
+        "--include-ignored"
+      ],
+      "package": "profile",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_profile_line": {
+      "command": [
+        "$S/observe/profile",
+        "--exact",
+        "partition",
+        "--include-ignored"
+      ],
+      "package": "profile",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_profile_narrow": {
+      "command": [
+        "$S/observe/profile",
+        "--exact",
+        "partition",
+        "--include-ignored"
+      ],
+      "package": "profile",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_profile_new": {
+      "command": [
+        "$S/observe/profile",
+        "--exact",
+        "partition",
+        "--include-ignored"
+      ],
+      "package": "profile",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_profile_record": {
+      "command": [
+        "$S/observe/profile",
+        "--exact",
+        "partition",
+        "--include-ignored"
+      ],
+      "package": "profile",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_profile_relax": {
+      "command": [
+        "$S/observe/profile",
+        "--exact",
+        "partition",
+        "--include-ignored"
+      ],
+      "package": "profile",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_profile_request": {
+      "command": [
+        "$S/observe/profile",
+        "--exact",
+        "partition",
+        "--include-ignored"
+      ],
+      "package": "profile",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_project": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "ccd::paths::tests::clamp_law_tighter_dependent_plane_releases_the_old_multiplier",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_projection_words": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "ccd::paths::tests::clamp_law_tighter_dependent_plane_releases_the_old_multiplier",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_push_request": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/04a4144273ee3094/out/kinematic-04a4144273ee3094",
+        "--exact",
+        "kinematic::a_push_completed_in_the_first_substep_is_reported",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_pushes": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/04a4144273ee3094/out/kinematic-04a4144273ee3094",
+        "--exact",
+        "kinematic::a_push_completed_in_the_first_substep_is_reported",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_query_charge": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_query_closer": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_query_current": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_query_empty": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_query_leaf": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/36f1b5265eefcdd0/out/queries-36f1b5265eefcdd0",
+        "--exact",
+        "queries::every_shape_pair_reaches_the_known_axis_contact",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "9bd5ea449c59546e812d6fa11a9e76088a12967441a413549a1632ede00d99be",
+      "altered_sha256": "d84f941467707f546411728226731f89e48fdbfc73a354cc788b245601ac20ef"
+    },
+    "pc_query_outlying": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/39b06b7813ac6f79/out/play-39b06b7813ac6f79",
+        "--exact",
+        "play::seeded_omitting_the_push_is_refused_by_the_motion_witness",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "5310d767dc9ce3eafc5244375015b562f1e610fa1664f6f507609ee85d620074",
+      "altered_sha256": "5d1bfac989d059a0c9ff44f9f76e80114683684a6431f6c3d15259a605c56e64"
+    },
+    "pc_query_scan": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_query_shape": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "query_edges",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_query_visit": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_query_work": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "direct_geometry",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_read_saved": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "direct_owed",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_reciprocal": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
+        "--exact",
+        "authoring::a_game_reads_mass_sleep_and_bodies_and_sets_damping",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_register": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/6e03493e33d19f80/out/registration-6e03493e33d19f80",
+        "--exact",
+        "seeded_dual_dimension_registration_is_refused",
+        "--include-ignored"
+      ],
+      "package": "core",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_replace_shape": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
+        "--exact",
+        "authoring::authoring_work_is_bounded_by_the_edited_assembly",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_request_against": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
     },
     "pc_request_finish": {
       "command": [
         "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "query_edges"
+        "query_edges",
+        "--include-ignored"
       ],
-      "exit": 101
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_request_hit": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/36f1b5265eefcdd0/out/queries-36f1b5265eefcdd0",
+        "--exact",
+        "queries::grazing_inside_parallel_zero_length_and_result_order",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_request_space": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "query_edges",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_resource_request": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_checkpoint",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_respond": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "support_tests::impact_kinds::a_strike_after_a_slow_response_of_the_same_pair_is_published",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_responded": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "ccd::paths::tests::pc_contract_sweep",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_retained": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "retained_ids",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_rigid_default": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_rolling": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
+        "--exact",
+        "authoring::rolling_resistance_reaches_every_collider_the_root_owns",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_rotate_unit": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "wide_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.0": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.1": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.10": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.11": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.12": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.13": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.14": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.15": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.16": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.17": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.18": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.19": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.2": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.20": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.21": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.22": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.23": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.24": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.25": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.26": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.27": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.28": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.29": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.3": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.30": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.31": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.32": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.4": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.5": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.6": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.7": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.8": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_decode.9": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.0": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.1": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.10": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.11": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.12": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.13": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.14": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.15": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.16": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.17": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.18": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.19": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.2": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.20": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.21": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.22": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.23": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.24": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.25": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.26": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.27": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.28": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.29": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.3": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.30": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.31": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.32": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.4": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.5": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.6": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.7": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.8": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_row_encode.9": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "fixed_rows",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_same_collider": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
+        "--exact",
+        "authoring::a_compound_shape_edit_retains_the_part_key_and_refuses_atomically",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "7abf8a88da13f41cfd7fbf07be46f26729d37b6b44739e5f5f4ccd2a444661e5",
+      "altered_sha256": "f6de96548f4b06dba831b5e18d690540fe9d8d88dce4929a57933886ff876578"
+    },
+    "pc_same_input": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "support_tests::loads::a_soft_pair_and_both_column_orders_measure_the_tick_of_travel",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "a4fe8d27bdb175945889fccb225206915cef68828437da3d018852df103780b9",
+      "altered_sha256": "21b078a08c547fa3c385a76e393a46282f9e48b0ac87c57470a3da3020b97f42"
+    },
+    "pc_same_pose": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::refused_index_refresh_leaves_the_step_retry_unchanged",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_save": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
+        "--exact",
+        "authoring::authoring_refuses_a_bad_part_before_writing_a_root_or_a_child",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_set_motion": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
+        "--exact",
+        "authoring::a_motion_change_validates_every_collider_the_root_owns",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_settings": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "settings_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_settings.20": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "settings_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_settings.21": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "settings_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_settings.22": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "settings_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_settings.23": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "settings_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_settings.24": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "settings_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_shape_from": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
+        "--exact",
+        "authoring::representable_inverse_inertia_admits_a_small_solid",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_snap_angle": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "sweep_families::clamp_law::clamp_law_prescribed_rates",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "1ac1331f03582133ca34fb10644e7be271c335cf81ed4b13e5f51b5619b05aed",
+      "altered_sha256": "1fe2fb670d3acd294b958a4bcb1c6ed7010109aee6c38529db136f6d0de74836"
+    },
+    "pc_snap_charge": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "support_tests::impact_kinds::a_retried_step_reports_the_responses_of_the_attempt_it_keeps",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_sort_unique_pairs": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/da667bebfe15a015/out/exact_game_physics_core-da667bebfe15a015",
+        "--exact",
+        "boundary::sort_tests::counted_pairs_sort_and_deduplicate_as_the_comparison_sort",
+        "--include-ignored"
+      ],
+      "package": "core",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_straight_advance": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "ccd::paths::tests::coincident_grid_jumps_and_a_terminal_snap_have_separate_clocks",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_strikes": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "support_tests::impact_kinds::a_strike_after_a_slow_response_of_the_same_pair_is_published",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "c5175fe29faa358103dc1b4b4e47ffaa7d38a31bfd318c8f0bb5c34b5865befa",
+      "altered_sha256": "8d1bdd63c13ff87f8e64ea7237baf04b9b1acf27ca7f723dd0eba6a53dd254fb"
+    },
+    "pc_support_axis_new": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "wide_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_support_axis_through": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "wide_operations",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_sweep": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "direct_geometry",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_sweep_domain": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "support_tests::impact_kinds::a_strike_after_a_slow_response_of_the_same_pair_is_published",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_swept": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "support_tests::impact_kinds::a_strike_after_a_slow_response_of_the_same_pair_is_published",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "8fe9932e3e843ad616eeac06758b96f025784cf0e24a59abf286a60d53d137c4",
+      "altered_sha256": "1f9c9cb0f42e1ba551ed2a156d086f297451d49e37fdf2cb657a6583e0e3244e"
+    },
+    "pc_target_write": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/04a4144273ee3094/out/kinematic-04a4144273ee3094",
+        "--exact",
+        "kinematic::one_pose_command_writes_one_row_at_both_sizes",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_tier_boundary": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "2ec9f63477f5c5f53631900f26a7b30dae505d623f5b2cab31f99df42fcc8454",
+      "altered_sha256": "b706ca6a0be8f2a27fcdbd44759e73da063e101b0d929a37cd66e93b93ea4947"
+    },
+    "pc_touching": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "boundary_keys",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_turn": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "--exact",
+        "query_api::tests::pc_contract_query",
+        "--include-ignored"
+      ],
+      "package": "3d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_turn_begin": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "sweep_families::generated::drawn_reductions",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "80ed3e564d8910b03b9f8e562ade674ca5412976617772abbb7d95892e6bcb73",
+      "altered_sha256": "0a0bf4126554413ddc4785baf426b86e0b0b996d3a3dc2005e53f8f341bd8200"
+    },
+    "pc_turn_safe": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "sweep_families::generated::drawn_reductions",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "0571817ecfd4c5fabd730cf1aef9c50b7dfa6afdc2d7328aa74896c1f4037515",
+      "altered_sha256": "8ee8f58af6cf9c0a0f4928a1a93d036b62ea9e9fa1c9db9cfdcf4fa421de9a01"
+    },
+    "pc_turn_step": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "sweep_families::generated::drawn_reductions",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "b837c613682759e49fa799075e6933d2113abddcecab5c5164aff92a2350b485",
+      "altered_sha256": "0a0bf4126554413ddc4785baf426b86e0b0b996d3a3dc2005e53f8f341bd8200"
+    },
+    "pc_unique_next": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "boundary_keys",
+        "--include-ignored"
+      ],
+      "package": "entries",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_unstruck": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "--exact",
+        "ccd::paths::tests::pc_contract_sweep",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_wake": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
+        "--exact",
+        "authoring::a_force_changes_at_most_two_saved_rows_independent_of_retained_bodies",
+        "--include-ignored"
+      ],
+      "package": "2d",
+      "exit": 0,
+      "observed": "changed downstream inputs",
+      "reference_sha256": "bc24e1965e265654bdf5cd22efade550ac0c12b5349fb07ba48644e4d57ce7bd",
+      "altered_sha256": "a2d1a6e19dab2706d5b6783dcf3c14aaadb62d7b88dbb44e3c130da8ccba8ecb"
+    },
+    "pc_work_bump": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/8f76b2e2a06215d9/out/admission-8f76b2e2a06215d9",
+        "--exact",
+        "work_counters_belong_to_one_session",
+        "--include-ignored"
+      ],
+      "package": "core",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_work_empty": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/8f76b2e2a06215d9/out/admission-8f76b2e2a06215d9",
+        "--exact",
+        "work_counters_belong_to_one_session",
+        "--include-ignored"
+      ],
+      "package": "core",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_work_request": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/8f76b2e2a06215d9/out/admission-8f76b2e2a06215d9",
+        "--exact",
+        "work_counters_belong_to_one_session",
+        "--include-ignored"
+      ],
+      "package": "core",
+      "exit": 101,
+      "observed": "test failure"
+    },
+    "pc_work_take": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/8f76b2e2a06215d9/out/admission-8f76b2e2a06215d9",
+        "--exact",
+        "work_counters_belong_to_one_session",
+        "--include-ignored"
+      ],
+      "package": "core",
+      "exit": 101,
+      "observed": "test failure"
     }
   },
   "bypasses": {
@@ -24164,21 +27639,21 @@
       "exit": 101
     },
     "pc_anchor_principal": {
-      "package": "2d",
+      "package": "entries",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "sweep_families::clamp_law::clamp_law_prescribed_rates",
+        "wide_operations",
         "--include-ignored"
       ],
       "exit": 101
     },
     "pc_angular_span": {
-      "package": "3d",
+      "package": "2d",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-3d/a9a8d96277ece44a/out/swept_rest-a9a8d96277ece44a",
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
         "--exact",
-        "cases::scenarios::a_thin_pair_keeps_its_side",
+        "ccd::paths::tests::pc_contract_sweep",
         "--include-ignored"
       ],
       "exit": 101
@@ -24204,11 +27679,11 @@
       "exit": 101
     },
     "pc_batch_bytes": {
-      "package": "2d",
+      "package": "entries",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "work_laws::laws::one_waker_follows_its_local_contacts",
+        "entry_boundaries",
         "--include-ignored"
       ],
       "exit": 101
@@ -24304,11 +27779,11 @@
       "exit": 101
     },
     "pc_body_new": {
-      "package": "2d",
+      "package": "entries",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "authoring::representable_inverse_inertia_admits_a_small_solid",
+        "boundary_keys",
         "--include-ignored"
       ],
       "exit": 101
@@ -24346,19 +27821,19 @@
     "pc_capacity_error": {
       "package": "3d",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-3d/9b8a71ab2d57b13e/out/authoring-9b8a71ab2d57b13e",
+        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
         "--exact",
-        "authoring::a_compound_root_without_a_mass_row_takes_loads",
+        "query_api::tests::pc_contract_checkpoint",
         "--include-ignored"
       ],
       "exit": 101
     },
     "pc_ccd_mode": {
-      "package": "2d",
+      "package": "entries",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "authoring::representable_inverse_inertia_admits_a_small_solid",
+        "boundary_keys",
         "--include-ignored"
       ],
       "exit": 101
@@ -24388,7 +27863,7 @@
       "command": [
         "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
         "--exact",
-        "query_api::tests::refused_index_refresh_leaves_the_step_retry_unchanged",
+        "query_api::tests::pc_contract_checkpoint",
         "--include-ignored"
       ],
       "exit": 101
@@ -24474,21 +27949,21 @@
       "exit": 101
     },
     "pc_cold_keep": {
-      "package": "2d",
+      "package": "entries",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "query_api::tests::rebuilt_and_retained_indices_match_every_query",
+        "boundary_keys",
         "--include-ignored"
       ],
       "exit": 101
     },
     "pc_cold_seek": {
-      "package": "2d",
+      "package": "entries",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "query_api::tests::rebuilt_and_retained_indices_match_every_query",
+        "boundary_keys",
         "--include-ignored"
       ],
       "exit": 101
@@ -24534,11 +28009,11 @@
       "exit": 101
     },
     "pc_counting_bytes": {
-      "package": "3d",
+      "package": "entries",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "support_tests::rolling::unbounded_rolling_resistance_is_refused",
+        "boundary_keys",
         "--include-ignored"
       ],
       "exit": 101
@@ -24554,11 +28029,11 @@
       "exit": 101
     },
     "pc_default_request": {
-      "package": "2d",
+      "package": "entries",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "authoring::representable_inverse_inertia_admits_a_small_solid",
+        "boundary_keys",
         "--include-ignored"
       ],
       "exit": 101
@@ -25084,11 +28559,11 @@
       "exit": 101
     },
     "pc_lower": {
-      "package": "3d",
+      "package": "entries",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-3d/9b8a71ab2d57b13e/out/authoring-9b8a71ab2d57b13e",
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "authoring::a_game_reads_mass_sleep_and_bodies_and_sets_damping",
+        "wide_operations",
         "--include-ignored"
       ],
       "exit": 101
@@ -25354,11 +28829,11 @@
       "exit": 101
     },
     "pc_owed_accept_request": {
-      "package": "3d",
+      "package": "2d",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-3d/9b8a71ab2d57b13e/out/authoring-9b8a71ab2d57b13e",
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
         "--exact",
-        "authoring::a_compound_root_without_a_mass_row_takes_loads",
+        "query_api::tests::pc_contract_checkpoint",
         "--include-ignored"
       ],
       "exit": 101
@@ -25416,9 +28891,9 @@
     "pc_owed_space": {
       "package": "2d",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
         "--exact",
-        "authoring::authoring_refuses_a_bad_part_before_writing_a_root_or_a_child",
+        "query_api::tests::pc_contract_checkpoint",
         "--include-ignored"
       ],
       "exit": 101
@@ -25524,11 +28999,11 @@
       "exit": 101
     },
     "pc_point_dot": {
-      "package": "3d",
+      "package": "entries",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "support_tests::plate_drops::tilted_sliding_and_spinning_plates",
+        "wide_operations",
         "--include-ignored"
       ],
       "exit": 101
@@ -25544,11 +29019,11 @@
       "exit": 101
     },
     "pc_point_length": {
-      "package": "3d",
+      "package": "entries",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-3d/9b8a71ab2d57b13e/out/authoring-9b8a71ab2d57b13e",
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "authoring::a_game_reads_mass_sleep_and_bodies_and_sets_damping",
+        "wide_operations",
         "--include-ignored"
       ],
       "exit": 101
@@ -25604,11 +29079,11 @@
       "exit": 101
     },
     "pc_point_unit": {
-      "package": "2d",
+      "package": "entries",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "sweep_families::clamp_law::clamp_law_prescribed_rates",
+        "wide_operations",
         "--include-ignored"
       ],
       "exit": 101
@@ -25904,11 +29379,11 @@
       "exit": 101
     },
     "pc_resource_request": {
-      "package": "3d",
+      "package": "2d",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-3d/9b8a71ab2d57b13e/out/authoring-9b8a71ab2d57b13e",
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
         "--exact",
-        "authoring::a_compound_root_without_a_mass_row_takes_loads",
+        "query_api::tests::pc_contract_checkpoint",
         "--include-ignored"
       ],
       "exit": 101
@@ -25926,9 +29401,9 @@
     "pc_responded": {
       "package": "2d",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-2d/983c72f3f186bc81/out/swept_rest-983c72f3f186bc81",
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
         "--exact",
-        "cases::scenarios::a_thin_pair_keeps_its_side",
+        "ccd::paths::tests::pc_contract_sweep",
         "--include-ignored"
       ],
       "exit": 101
@@ -25948,7 +29423,7 @@
       "command": [
         "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
         "--exact",
-        "ccd::paths::tests::coincident_grid_jumps_and_a_terminal_snap_have_separate_clocks",
+        "ccd::paths::tests::pc_contract_sweep",
         "--include-ignored"
       ],
       "exit": 101
@@ -25964,11 +29439,11 @@
       "exit": 101
     },
     "pc_rotate_unit": {
-      "package": "3d",
+      "package": "entries",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-3d/9b8a71ab2d57b13e/out/authoring-9b8a71ab2d57b13e",
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "authoring::a_game_reads_mass_sleep_and_bodies_and_sets_damping",
+        "wide_operations",
         "--include-ignored"
       ],
       "exit": 101
@@ -26824,21 +30299,21 @@
       "exit": 101
     },
     "pc_support_axis_new": {
-      "package": "3d",
+      "package": "entries",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "support_tests::impact_kinds::a_strike_after_a_slow_response_of_the_same_pair_is_published",
+        "wide_operations",
         "--include-ignored"
       ],
       "exit": 101
     },
     "pc_support_axis_through": {
-      "package": "3d",
+      "package": "entries",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "support_tests::impact_kinds::a_strike_after_a_slow_response_of_the_same_pair_is_published",
+        "wide_operations",
         "--include-ignored"
       ],
       "exit": 101
@@ -26884,11 +30359,11 @@
       "exit": 101
     },
     "pc_tier_boundary": {
-      "package": "3d",
+      "package": "2d",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-3d/9b8a71ab2d57b13e/out/authoring-9b8a71ab2d57b13e",
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
         "--exact",
-        "authoring::a_compound_root_without_a_mass_row_takes_loads",
+        "query_api::tests::pc_contract_checkpoint",
         "--include-ignored"
       ],
       "exit": 101
@@ -26954,11 +30429,11 @@
       "exit": 101
     },
     "pc_unstruck": {
-      "package": "3d",
+      "package": "2d",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-3d/0f95d951f26bd270/out/exact_game_physics_3d-0f95d951f26bd270",
+        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
         "--exact",
-        "sweep_families::clamp_law::clamp_law_prescribed_rates",
+        "ccd::paths::tests::pc_contract_sweep",
         "--include-ignored"
       ],
       "exit": 101
@@ -27012,6 +30487,42 @@
         "--include-ignored"
       ],
       "exit": 101
+    }
+  },
+  "substitution": {
+    "forward": {
+      "compile": [
+        "rustc",
+        "--edition=2021",
+        "--test",
+        "$S/observe/forward.rs",
+        "-Ldependency=$S/observe",
+        "--extern",
+        "pc_bridge=$S/observe/libpc_bridge.rlib",
+        "-o",
+        "$S/observe/forward"
+      ],
+      "normal": 0,
+      "skip": 101,
+      "flip": 101,
+      "accepted": true
+    },
+    "discard": {
+      "compile": [
+        "rustc",
+        "--edition=2021",
+        "--test",
+        "$S/observe/discard.rs",
+        "-Ldependency=$S/observe",
+        "--extern",
+        "pc_bridge=$S/observe/libpc_bridge.rlib",
+        "-o",
+        "$S/observe/discard"
+      ],
+      "normal": 0,
+      "skip": 101,
+      "flip": 0,
+      "accepted": false
     }
   }
 }

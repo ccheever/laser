@@ -832,3 +832,25 @@ Over the last seven pairs, 500,000 scratch charges took a median 606,166 ns
 in Rust and 985,459 ns in K. Peak child RSS was 2,015,232 bytes. The
 K timing includes conversion at the call boundary. This small workload
 cannot predict solver throughput on the shared host.
+
+### Latest extended comparison
+
+Both archives retained all 68,860 entries unchanged. The default gate
+exited 0. Extended mode exited 101. The paired outcomes match the six
+previous failures byte for byte in [the tier results](oracle/extended.json)
+and [the kept scenes](oracle/drawn.json). The 2D default suite had 305
+passes, one failure and 119 ignored. The 3D suite had 459 passes, two
+failures and 165 ignored. Kept scenes had 24 passes and two failures in
+2D, 25 passes and one failure in 3D. The earlier reserved flags, two
+3D save comparisons, chain end and both warm-start speed failures remain
+open in stock Rust.
+
+Each dimension matched on 12 query cases, one layout, 22 supplemental
+checks, two prescribed sweeps, a scene, a profile control and seven
+release allocation tests. The allocation tests took 1.60 seconds for
+stock and 17.96 seconds for the adapter in 2D. In 3D the times were
+7.65 and 120.12 seconds. The adapter remains significantly slower.
+The two builds agreed on every post-step hash, mutation verdict and
+bypass exit. The committed [evidence](evidence.json) is from the
+extended archive. All fourteen blocker examples reproduced the recorded
+diagnostics with this compiler.

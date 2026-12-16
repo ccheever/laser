@@ -100,6 +100,17 @@ readers bound the borrowed window even when unrelated trailing data
 would exceed the slice ABI. Large individual records, typed cursors,
 private tier state and persistent native storage remain partial.
 
+## Verification of this review
+
+The ordinary clean archive passed. The extended archive returned 101
+with identical stock and adapted assertions for the same six failures.
+The [current results](research.md#latest-extended-comparison) separate
+them from passed checks. Both runs used e9976314de and compiler
+3214567e. The K-only check passed without Rust. All four base inputs,
+including number and text from the stale list, matched snapshot 007 by
+content. The ledger has 87 unique rows across this port. No partial or
+unreplayed file was promoted on the strength of a control alone.
+
 ## Previous review of signed zero, quaternions and base
 
 That review confirmed the coverage table with gaps in sign handling
