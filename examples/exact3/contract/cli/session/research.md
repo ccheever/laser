@@ -345,13 +345,11 @@ an unrestricted replacement.
 ### Observation ordering and cost
 
 [observed] The old insertion loop moved the whole prefix for descending
-paths. The replacement checks direction first, then uses heapsort for
-mixed input. One forward pass deduplicates and selects the lowest
-encounter ID of equal paths. This takes constant extra sorting space,
-linear work on monotone inputs and O(n log n) comparisons otherwise.
-The comparator walks Unix path components, so longer common prefixes
-increase the cost of a comparison. An order-equivalent spelling remains
-a risk where Rust's unstable sort selects a different representative.
+paths. The first replacement checked direction, then used heapsort for
+mixed input and kept the lowest encounter ID of equal paths. That
+selection rule was wrong for raw spellings. See the section on matching
+sort_unstable below. The comparator walks Unix path components, so
+longer common prefixes increase the cost of a comparison.
 
 [observed] The [scale trial](scale-shared.csv) uses eleven alternating
 pairs after warmup, with the shipping Rust API and the K observation
@@ -489,3 +487,88 @@ including eight incremental cases and 19 dependent cases. The original
 control reproduced all 118 ordinary failures at the same panic locations
 and the isolated stack abort. No source row advances. The remaining
 producer and mutable borrow requirements are recorded in NOTES.md.
+
+## Matching sort_unstable ties (audit F7)
+
+[observed] CompileSession::observe_source_paths calls sort_unstable then
+dedup on PathBuf (session.rs:48–49). Path equality compares components,
+so `w/d1/f0.contract`, `w/d1//f0.contract` and `w/d1/./f0.contract` are
+equal but keep different bytes. dedup keeps the first element of each
+equal run, so the returned spelling depends on where the unstable sort
+leaves ties. The previous K rule kept the lowest encounter ID. Audit
+seed 2 (oracle/observe.rs, audit_frame) produced a different spelling
+from the pinned session. coverage.csv lowered session.rs to rung 1.
+
+[observed] observe.lsrk now follows the same decisions Rust 1.100.1
+makes for a 24-byte Freeze type. An extent of at most 32 uses a stable
+insertion sort, which equals both Rust's insertion sort up to 20 and
+its stable small sort up to 32. Longer extents first test for a full
+non-descending or strictly descending run. Otherwise the quicksort has
+a limit of 2·floor(log2 n). The pivot is median-of-three below 64 and
+the recursive pseudo-median above it. Partitioning is the cyclic Lomuto
+pass, and an ancestor pivot that is not less than the new pivot selects
+the equal partition. The heapsort fallback uses the same sift rule. The
+recursion is an explicit stack of at most 62 frames in a 192-word
+FixedArray. dedup then keeps the first ID of each run. The toolchain
+here ships without rust-src, so these decisions were checked only
+against outputs, never against the library source.
+
+[observed] The oracle drives the pinned CompileSession and records its
+answers. `observe` covers 20 raw byte spellings, the 36-path audit
+frame, six tie partitions from 32 to 512 paths at a nonzero start and
+17 nested traces. `observe_boundary` builds a 63-path input that puts
+the second-smallest element at the pivot ten times, which forces the
+heap fallback with four choices of tied representative, plus a
+descending run broken by one tie. Fresh Rust output equalled the
+committed vectors byte for byte (25 and 5 tests). K passed all 79 group
+tests on native O3, ASan/UBSan and Pilot and in Wasm.
+
+[observed] The mutation sweep of the new observe.lsrk sampled 40 faults.
+32 were refused by the regular vectors. retry.py replayed the 8
+survivors with the boundary vectors and refused four more:
+both heap cases, the descending tie and an empty extent. It also killed
+the cx_keys capacity survivor through the native join check. The other
+four survivors are equivalent. They are a final self-swap, the
+small-extent shortcut and two disablings of the strictly descending
+shortcut, whose input has a unique order. The reasons are in
+mutation-survivors.tsv. The tables also gained the 13 overlay_rows
+samples (two equivalent survivors) that the previous publish had
+dropped. The final count is 631 samples, 615 refused and 16 explained
+survivors, with no timeouts. The receipt is
+oracle/failures/mutation-replay.json.
+
+[observed] [scale-audit.csv](scale-audit.csv) repeats the paired trial
+with the new sort over 11 alternating pairs. Times are medians in ms.
+
+| Order | Paths | Rust | K | Ratio | Range |
+|---|---:|---:|---:|---:|---:|
+| Descending | 20,000 | 1.24 | 1.87 | 1.48 | 1.45–1.97 |
+| Descending | 40,000 | 2.50 | 6.27 | 2.47 | 1.51–4.54 |
+| Descending | 80,000 | 5.76 | 10.43 | 1.46 | 1.02–3.80 |
+| Mixed | 20,000 | 11.06 | 21.99 | 2.51 | 0.69–3.40 |
+| Mixed | 40,000 | 25.38 | 57.91 | 1.94 | 1.36–3.65 |
+| Mixed | 80,000 | 60.22 | 82.73 | 1.40 | 1.08–1.83 |
+
+[observed] [bench-audit.csv](bench-audit.csv) gives 16 nested IDs over
+10,000 turns. K over optimized Rust has a median ratio of 1.469
+(1.430–1.619). The Rust repeat is 0.998 (0.847–1.212). The adapter
+including path conversion over shipping Rust is 1.060 (0.382–3.681).
+[memory-audit.csv](memory-audit.csv) counts no allocator requests in
+either ID loop. One nested turn makes 25 requests for 1,222 bytes in
+shipping Rust and 24 for 1,252 bytes in the adapter.
+
+[inferred] Mixed input at 80,000 paths fell from 176.86 ms with the
+heap to 82.73 ms with the quicksort, because the same pivots split the
+work as evenly as Rust's do. The remaining gap comes from comparisons:
+each K comparison re-scans both byte ranges for component boundaries,
+while Rust's compare_components skips the shared byte prefix first.
+Caching component offsets per path or adding the same prefix skip would
+be a library change in path_order.lsrk, not a language change. Every
+range is wide on this shared machine, and none of these results shows
+parity. Keep shipping Rust.
+
+[inferred] Copying a library's unstable tie order is brittle. A future
+toolchain can change ipnsort, and the vectors will then fail rather
+than drift silently, because check.py regenerates them from the pinned
+toolchain. A stable contract for the observed spelling, such as the
+first-encountered one, would need a Rust change outside this lane.

@@ -44,9 +44,13 @@ We also need typed loans with clone and release for Strings, Types
 (including the Debug projection), Expanded and DesignScan, a Forma
 parse completion and LowerCapture fields for publication. CliKept
 offers IDs alone. Rust still owns those objects and comparisons.
-At cursor 4294967294 we need a documented generation renewal after
-all outstanding loans retire. The current K path refuses further
-saves instead of wrapping into a live ID.
+At cursor 4294967294 cli_next_check now renews to 1, or to 2 when the
+session cursor or the offered loan is 1. Each check releases its
+private header before it returns, so only those two generations can be
+live at the next transfer (ownership.lsrk tests both orders). This
+assumes no other holder keeps an older generation alive. Please confirm
+that the shared checked owner never retains a header across a save, or
+supply a retirement count so the renewal can be proved.
 
 For cache.rs the 2048-slot table must pair its upper 1024 slots with
 the active FileLoad on every call. Two loads can overlap, keep different

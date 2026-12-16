@@ -8,9 +8,10 @@ types, expansion and scan. The parser and checker still return Rust
 objects at lowered.rs:735–894. Their full syntax and type tables are
 unavailable there. The shared handles cannot implement a mutable
 Rust Option loan at session.rs:166, structural comparison or typed
-clones. [The requested interfaces](NOTES.md) also cover generation
-exhaustion. A u32 cursor stops at 4294967294 while Rust has no such
-limit. None of these rows meets the full ownership or refusal gate.
+clones. [The requested interfaces](NOTES.md) also ask the shared owner
+to confirm that no header outlives a save. The u32 cursor renews at
+4294967294 on that assumption. None of these rows meets the full
+ownership or refusal gate.
 
 ## Remaining work by file
 
@@ -71,6 +72,21 @@ remain with Rust.
 
 - A byte literal receiver in `b"x".take(n)` was refused as an unsupported
   call target. Binding `let x=b"x"` first allowed `x.take(n)`.
+
+- Matching Rust's observed spelling took a hand port of ipnsort into
+  observe.lsrk: about 150 lines of pivot tree, cyclic partition, heap
+  fallback and a 192-word explicit stack, all to reproduce where an
+  unstable sort leaves equal keys. I wished for a library
+  `sort_by(edit xs: Slice[u32], cmp)` with a documented tie order that
+  the Rust side could also adopt. The closure form is the existing
+  function-argument limit above. Without it every comparator-driven sort
+  is a private copy.
+
+- Linking a Rust oracle against the pinned release rlibs fails with
+  "could not parse bitcode object" unless
+  `CARGO_PROFILE_RELEASE_LTO=false`, because LLVM 23 bitcode is newer
+  than Apple ld's reader. check.sh exports it. oracle/pilot.py relies on
+  that export, so running pilot.py alone fails the same way.
 
 ## Native imports
 
