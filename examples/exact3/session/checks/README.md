@@ -79,7 +79,7 @@ text. At end, walk ses_fault_next from zero and order the diagnostic
 byte ranges with ses_fault_order. Release all storage when the run
 ends. No row index is a reusable cross-session ticket.
 
-## Public surface and planned handoff
+## Public surface and ownership
 
 | Rust path or item | K entry or representation | Owner and lifetime |
 |---|---|---|
@@ -128,3 +128,37 @@ The byte packet remains the comparison representation. A short parse
 loan can be retried from the original input. ses_checks_grow limits the
 next allocation to the smaller of the loan bound and twice the current
 length plus 64, using wide arithmetic. A zero result means no growth.
+
+## Reproduction and scaffolding
+
+Use the pinned compiler, Lean checker, Rust toolchain, both pins and
+the repository environment described in [PORTING.md](../../PORTING.md).
+The Rust checks use a disposable copy of RUST_TREE and Cargo offline
+with the workspace lock. Only the scratch modules, call sites and
+manifests receive the adapter. Test sources remain the originals.
+
+The default check reruns the targeted mutations and fails on any raw
+integration failure. It retains both controls in [evidence.json](evidence.json).
+Use `./check.sh compare` to compare the unfiltered pass, failure and
+ignore counts and failed test names. That mode can reuse the separate
+[41-mutation run](oracle/targeted.json) when the assembled replay,
+source manifest, seeds and compiler match. Equal failures still block
+rung 3. Both modes rerun the two edits in [the selection regression](oracle/regression.py).
+The [56 sampled edits](oracle/sweeps/manifest.json) use an isolated copy
+of the portable replay with oracle/sampling as its stage and mutation
+runner. The check verifies their digests and survivor accounting.
+Regenerate with `python3 -B oracle/sweep.py` and `python3 -B oracle/seeded.py`
+from this directory in the pinned environment. The first uses kmutate.
+The two [equivalent edits](mutation-survivors.tsv) have no observable
+effect. The sampling run predates the separate regression.
+
+| Handwritten scaffolding | Physical lines |
+|---|---:|
+| Oracle, tests, benchmarks and scripts in oracle/ | 2,424 |
+| Adapter in oracle/adapter/ | 917 |
+| Shared packet projection in oracle/pack.rs | 46 |
+| check.sh and environment.sh | 36 |
+
+These counts include blank lines in Python, Rust, JavaScript, K test
+sources and shell files. Data, vendor files, generated bindings and
+all scaffolding are excluded from port coverage.

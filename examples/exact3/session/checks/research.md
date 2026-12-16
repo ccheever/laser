@@ -110,3 +110,44 @@ trip. Neither new syntax nor a compiler optimization follows from the
 sample. Keep current K, with no proposed language changes or sub-RFCs.
 The assignment excluded reviewers, leaving Astra 6.3, Fable and Neon
 open. These are the author's findings only.
+
+## Evidence and limits
+
+[observed] The standalone graph uses the six unchanged base files from
+snapshot 007 and eight unchanged contract/syntax files. Staging compares
+them byte by byte. The local debug.lsrk exposes the syntax provider's
+word and byte escaping. K handles the JSON parser, number normalization,
+diagnostic bytes and packet comparison. Rust still walks public enum
+values, including externally constructed serde_json::Value variants,
+to project them into packets. The engine callback, mutex, Arc, backing
+vectors and live engine objects stay in Rust. No independent replacement
+for the rest of the engine or session is part of this group.
+
+[observed] Portable u32 offsets exclude oversized native strings,
+documents and logs. Growth widens before arithmetic, then clamps to
+the loan limit. Inputs beyond the binding or a saturated tape can
+still panic in the Rust projection. See [compiler examples](BLOCKERS.md).
+The joined Wasm stack option required local inclusion of the two shared
+arena helper bodies. Their records remain shared by import. No private
+copy of a public layout is needed.
+
+[observed] The [sampling run](oracle/sweeps/manifest.json) used seed 1
+on nine files. The original replay refused 52 of 56 changes. Two are
+[equivalent](mutation-survivors.tsv). The other two weakened a check
+for a pending selection. An attempt to complete an absent selection
+could return the expected failure after spending the ticket. Checking
+door.phase and door.answer before retry made that distinction visible.
+The [new test](oracle/regressions/selection.lsrk) passed on all four
+arms and rejected both edits under Wasm with a false result. The
+separate targeted run rejected all 41 seeded changes. A sampled sweep
+cannot rule out other missing cases.
+
+[observed] Rust reproduced all 276 committed vectors. The optimized
+native K differential checked one million inputs for each of Body::parse,
+parse_expected and matches_request, including decoded tape keys and
+siblings for successful bodies and displayed errors for refused ones.
+The parse totals were 349,018 valid, 578,732 invalid and 72,250 unsupported.
+Matching yielded 698,087 misses, 247,019 matches and 54,894 errors.
+The debug formatter agreed on 1,112,064 Unicode scalars in both initial
+and following positions. Only the fixed corpus ran under every target.
+The generated differential ran against the native library.
