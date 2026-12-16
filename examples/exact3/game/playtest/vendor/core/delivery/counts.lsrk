@@ -16,15 +16,18 @@ fn gc_delivery_same(a, b: GcCueKey) -> bool:
 	if not a.has_source: return true
 	return a.source.index==b.source.index and a.source.generation==b.source.generation
 
-fn gc_delivery_slot(edit s: GcOutbox, stream: Slice[u8], rows, slots: Slice[u32], key: GcCueKey) -> u32:
-	facets fuel
+fn gc_delivery_hash(key: GcCueKey) -> u32:
 	var source: u64=0xffffffffffffffff
 	if key.has_source:
 		source=(as_u64(key.source.index)<<32)|as_u64(key.source.generation)
 	let hash=(key.kind^(source*%0x9e3779b97f4a7c15))*%0xff51afd7ed558ccd
+	return as_u32(hash>>32)
+
+fn gc_delivery_slot(edit s: GcOutbox, stream: Slice[u8], rows, slots: Slice[u32], key: GcCueKey) -> u32:
+	facets fuel
 	let size=s.size
 	let mask=size-1
-	var at=as_u32(hash>>32)&mask
+	var at=gc_delivery_hash(key)&mask
 	for i in 0..<size:
 		s.steps+=1
 		let row=slots[at]
@@ -117,6 +120,19 @@ fn gc_delivery_number(state: GcOutbox, stream: Slice[u8], rows: Slice[u32], edit
 		s.n=n
 	return s
 
+fn gc_delivery_encode_cue(edit stream: Slice[u8], start: u32, key: GcCueKey, payload: Slice[u8]) -> u32:
+	let a=gd_put(edit dst: stream, at: start, kind: 4, bits: key.tick.value)
+	let b=gd_put(edit dst: stream, at: a, kind: 4, bits: key.kind)
+	var pos=b+1
+	stream[b]=0
+	if key.has_source:
+		stream[b]=1
+		pos=gd_put(edit dst: stream, at: pos, kind: 3, bits: as_u64(key.source.index))
+		pos=gd_put(edit dst: stream, at: pos, kind: 3, bits: as_u64(key.source.generation))
+	pos=gd_put(edit dst: stream, at: pos, kind: 3, bits: as_u64(key.n))
+	pos=gd_bytes(edit dst: stream, at: pos, src: payload, text: false)
+	return pos
+
 @export_abi
 pub fn gc_outbox_cue(state: GcOutbox, edit stream: Slice[u8], edit rows: Slice[u32], edit slots: Slice[u32], tick, kind: u64, present: bool, index, generation: u32, payload: Slice[u8], debug, scan, search: bool) -> GcOutbox:
 	facets fuel
@@ -124,20 +140,12 @@ pub fn gc_outbox_cue(state: GcOutbox, edit stream: Slice[u8], edit rows: Slice[u
 	var end=as_u64(start)+25+as_u64(payload.len)
 	if present: end+=8
 	let src=GcEntity(index:, generation:)
-	let key=GcCueKey(tick: GcTick(value: tick), kind:, has_source: present, source: src, n: 0)
+	var key=GcCueKey(tick: GcTick(value: tick), kind:, has_source: present, source: src, n: 0)
 	var s=gc_delivery_number(state:, stream: stream.tail(0), rows: rows.tail(0), edit slots:, key:, end:, scan: debug and scan, search: debug and search)
 	if s.status!=0: return s
 	if not debug: s.steps=0
-	let a=gd_put(edit dst: stream, at: start, kind: 4, bits: tick)
-	let b=gd_put(edit dst: stream, at: a, kind: 4, bits: kind)
-	var pos=b+1
-	stream[b]=0
-	if present:
-		stream[b]=1
-		pos=gd_put(edit dst: stream, at: pos, kind: 3, bits: as_u64(index))
-		pos=gd_put(edit dst: stream, at: pos, kind: 3, bits: as_u64(generation))
-	pos=gd_put(edit dst: stream, at: pos, kind: 3, bits: as_u64(s.n))
-	pos=gd_bytes(edit dst: stream, at: pos, src: payload, text: false)
+	key.n=s.n
+	let pos=gc_delivery_encode_cue(edit stream:, start:, key:, payload:)
 	rows[s.cues]=start
 	s.cues+=1
 	s.cue_end=pos

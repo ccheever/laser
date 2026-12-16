@@ -7,6 +7,9 @@ def check():
     nested=shared+'\nfailures:\ntest internal ... ok\n'
     noisy=shared.replace('good ... ok','good ... concat size=32\nok')
     assert verdict(info,noisy,info,nested)['ok']
+    prefix=shared.replace(ok,'   Compilingtest good ... ok caltrain-map v0.0.0\n')
+    assert verdict(info,prefix,info,nested)['ok']
+    assert not verdict(info,prefix.replace('good','changed'),info,nested)['ok']
     assert not verdict(info,noisy.replace('good','changed'),info,nested)['ok']
     for mutant in [shared.replace('bad','other'),shared.replace(':1:2',':2:2'),shared+'error: could not compile',ok]:
         assert not verdict(info,mutant,info,shared)['ok']

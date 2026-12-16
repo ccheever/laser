@@ -1,0 +1,128 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, cs_ast_empty
+from "syntax_index.lsrk" import ClSyntaxUse
+from "param_visit.lsrk" import ClParamPart, ClParamAt, ClParamIssue, cl_param_source_parts, cl_param_at, cl_param_visit, cl_param_message
+
+// A ternary with a data subject, a symbol and a URL. Its three leaves
+// use the same expression body through distinct authored occurrences.
+pub fn cl_part_fixture(generation: u32, mode: u32) -> bool:
+  facets fuel
+  var lease=cs_ast_empty()
+  lease.generation=generation
+  lease.revision=1
+  lease.root=6
+  lease.rows=4
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  var parts: Arena[ClParamPart]=arena_new(0)
+  let none: u32=4294967295
+  for i in 0..<4:
+    var tag: u32=1
+    var end=i+1
+    var parent: u32=0
+    var body: u32=1
+    if i==0:
+      tag=14
+      end=4
+      parent=none
+      body=0
+    if not entries.push(CsAstEntry(kind: 58, tag:, start: 0, end: 0, first: 0, count: 0, site: 9+i, body:, staged: none)): return false
+    if not uses.push(ClSyntaxUse(generation:, revision: 1, root: 6, node: i, depth: 1, parent:, end:, body:, span: 9+i, name: 7, value: none, written: 0, attr: false)): return false
+  var actions: FixedArray[u32,5]=fixed_new()
+  actions[0]=3
+  actions[2]=2
+  actions[3]=1
+  var size: u32=4
+  if mode==1: size=3
+  if mode==2: size=5
+  if mode==3: actions[1]=2
+  if mode==4: lease.revision=2
+  if mode==5: actions[2]=4
+  if mode==6: actions[0]=1
+  if mode==7: actions[2]=3
+  let ok=cl_param_source_parts(lease:, entries:, uses:, start: 0, actions: actions.as_slice().take(size), everything: mode==8, edit parts:)
+  if (mode>0 and mode<8) or generation==41: return not ok and parts.len==0
+  if not ok or parts.len!=2+as_u32(mode==8): return false
+  if parts.at(0).first!=1 or parts.at(0).end!=2 or parts.at(0).value: return false
+  if parts.at(1).first!=2 or parts.at(1).end!=3 or not parts.at(1).value: return false
+  if mode==8 and (parts.at(2).first!=3 or parts.at(2).value): return false
+  let at=cl_param_at(lease:, uses:, part: parts.at(1), component: 9, id: 2, edge: 3, flags: 1)
+  if at.generation!=generation or at.component!=9 or at.node!=2 or at.span!=11 or at.flags!=1 or not at.value or not at.quoted: return false
+  if cl_param_at(lease:, uses:, part: parts.at(0), component: 9, id: 1, edge: 1, flags: 0).value: return false
+  if cl_param_at(lease:, uses:, part: parts.at(1), component: 9, id: 3, edge: 0, flags: 0).generation!=0: return false
+  lease.revision+=1
+  return cl_param_at(lease:, uses:, part: parts.at(1), component: 9, id: 2, edge: 1, flags: 0).generation==0
+
+pub fn test_cl_param_parts() -> bool:
+  facets fuel
+  for i in 0..<9:
+    if not cl_part_fixture(generation: 8, mode: i): return false
+  return true
+
+pub fn test_cl_param_names() -> bool:
+  facets fuel
+  let at=ClParamAt(generation: 7, component: 9, node: 1, span: 8, flags: 0, value: true, quoted: false)
+  var issues: Arena[ClParamIssue]=arena_new(0)
+  var dst: FixedArray[u8,128]=fixed_new()
+  var place: FixedArray[u8,64]=fixed_new()
+  var hits: FixedArray[u32,7]=fixed_new()
+  var ends: FixedArray[u32,2]=fixed_new()
+  ends[0]=1
+  ends[1]=3
+  let text=b"param.xy param.y param.x"
+  let n=cl_param_visit(at:, generation: 7, component: 9, identity: b"Card", names: b"xxy", ends: ends.as_slice(), text:, edit hits: hits.as_mut_slice(), edit dst: dst.as_mut_slice(), edit issues:)
+  let want=b"param.f811c9dc5.Card.xy param.y param.f811c9dc5.Card.x"
+  if n!=want.len or not dst.as_slice().eq_at(0,want) or issues.len!=1: return false
+  let issue=issues.at(0)
+  if issue.start!=15 or issue.end!=16 or issue.at.span!=8 or not issue.at.value: return false
+  let size=cl_param_message(issue:, generation: 7, component: 9, text:, label: b"Button", names: b"xxy", ends: ends.as_slice(), edit place: place.as_mut_slice(), edit dst: dst.as_mut_slice())
+  let message=b"`param.y`: `Button` declares no param `y` (its params: x, xy)"
+  return size==message.len and dst.as_slice().eq_at(0,message)
+
+pub fn test_cl_param_scope() -> bool:
+  facets fuel
+  var at=ClParamAt(generation: 1, component: 3, node: 2, span: 10, flags: 0, value: false, quoted: false)
+  var issues: Arena[ClParamIssue]=arena_new(0)
+  var dst: FixedArray[u8,512]=fixed_new()
+  var place: FixedArray[u8,64]=fixed_new()
+  var hits: FixedArray[u32,5]=fixed_new()
+  let text=b"param.x"
+  var ends: FixedArray[u32,1]=fixed_new()
+  let size=cl_param_visit(at:, generation: 1, component: 3, identity: b"", names: b"", ends: ends.as_slice().take(0), text:, edit hits: hits.as_mut_slice(), edit dst: dst.as_mut_slice(), edit issues:)
+  if size!=7 or issues.len!=1 or not dst.as_slice().eq_at(0,text): return false
+  let n=cl_param_message(issue: issues.at(0), generation: 1, component: 3, text:, label: b"A", names: b"", ends: ends.as_slice().take(0), edit place: place.as_mut_slice(), edit dst: dst.as_mut_slice())
+  let want=b"`param.x` in a computation in a row of `A`: a param is named in its own component's rows (D15); a param is a row's value, written as a string, a template, a `?:` branch, a `match` arm or a `+`; what a function, a condition or a comparison computes from it is data its value never reaches"
+  if n!=want.len or not dst.as_slice().eq_at(0,want): return false
+  for i in 0..<4:
+    at.flags=1
+    if i==1: at.flags=2
+    if i==2: at.flags=34*256
+    if i==3:
+      at.flags=0
+      at.quoted=true
+    if cl_param_visit(at:, generation: 1, component: 3, identity: b"", names: b"", ends: ends.as_slice().take(0), text:, edit hits: hits.as_mut_slice(), edit dst: dst.as_mut_slice(), edit issues:)!=7: return false
+    if issues.len!=1 or not dst.as_slice().eq_at(0,text): return false
+  return true
+
+pub fn test_cl_param_rollback() -> bool:
+  facets fuel
+  var at=ClParamAt(generation: 7, component: 9, node: 1, span: 8, flags: 0, value: true, quoted: false)
+  var issues: Arena[ClParamIssue]=arena_new(0)
+  var hits: FixedArray[u32,7]=fixed_new()
+  var dst: FixedArray[u8,21]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  let text=b"param.y param.x"
+  for i in 0..<6:
+    ends[0]=1
+    at.generation=7
+    at.component=9
+    if i==1: ends[0]=2
+    if i==2: ends[0]=0
+    if i==3: at.generation=6
+    if i==4: at.component=6
+    if i==5: at.generation=0
+    let n=cl_param_visit(at:, generation: 7, component: 9, identity: b"A", names: b"x", ends: ends.as_slice(), text:, edit hits: hits.as_mut_slice(), edit dst: dst.as_mut_slice(), edit issues:)
+    if n!=4294967295 or issues.len!=0: return false
+  at.generation=7
+  let size=cl_param_visit(at:, generation: 7, component: 9, identity: b"", names: b"x", ends: ends.as_slice(), text: b"param.x", edit hits: hits.as_mut_slice(), edit dst: dst.as_mut_slice(), edit issues:)
+  let want=b"param.f811c9dc5..x"
+  return size==want.len and dst.as_slice().eq_at(0,want) and issues.len==0

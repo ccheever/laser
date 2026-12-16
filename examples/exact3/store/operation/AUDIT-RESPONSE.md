@@ -149,3 +149,91 @@ status and view words, invalid schema tokens, proposal replacement,
 counter carry, packed row bounds and the joined text and codec helpers.
 A nonzero exit in the initial sweep may include a compiler rejection.
 Only an observed failed test counts as a new regression in the table.
+
+## Round 3
+
+The auditor found no wrong answer on unchanged K. The four surviving
+edits now have mandatory cases in oracle/mutations.tsv.
+
+- **P1, m3.** oracle/audit.rs records the empty form and a successful
+  preview. Verify and commit each get the right receipt, then the same
+  receipt with byte 31 XOR 1. Rust reports Drifted and ReceiptDrifted
+  with Unchanged, zero rows and zero fields under AllowBoundedWrites.
+  The answers enter both the focused fixtures and the full stream.
+- **P2, m8b, m10, m11.** oracle/boundaries.lsrk prefills every receipt
+  byte before successful execution and an oversized request. The latter
+  must clear all 32 bytes. Two catalog entries with one receipt stop
+  after the first, while two receipts reach the malformed second entry.
+  Starts 0, 1 and 2 against one candidate and three output slots require
+  statuses 24, 0 and 20. These cases run on all three arms and wasm32.
+- **P3.** Each callback restarts K and repeats validation and hashing.
+  The auditor observed 64× and 54× slowdown at 1 and 16 MiB. README
+  and research.md keep these costs separate from the packed comparison.
+  The adapter still has this overhead. Shipping Rust stays.
+- **P4, q1a.** oracle/adapter/entries.py inventories the generated
+  overlay's Rust calls. It checks 13 named dependencies by corrupting
+  each result in isolation after K runs. The hex controls flip the
+  first output byte while preserving success. Both positive hex tests
+  also run on stock Rust. Substituting the exact two Rust bodies in a
+  scratch overlay failed the inventory with op_to_hex and op_from_hex
+  missing. Returning Rust answers after discarding K's bytes would
+  leave the two corrupted-result tests green and fail the gate too.
+- **P5.** The dependent uses the same test profile with debug data and
+  incremental compilation disabled. The stream now groups complete
+  frames in 12 MB batches, up from 2.4 MB. Per-test Pilot fuel and the
+  input set are unchanged. Mandatory runtime edits use two workers.
+- **N5.** oracle/tools.py reads the commit and source digest from
+  laser --version and rechecks both tools before publishing results.
+  The shared base check matched snapshot 007 by content for both files.
+- **Pool size.** The native edge tests check arithmetic at u32::MAX
+  and one byte beyond without allocating 4 GiB. The adapter still
+  panics on a larger combined pool. No such allocation was tested.
+
+The new agent.lsrk sweep at 3214567e refused all 40 sampled faults
+on the fast stage with zero timeouts. It ran both stages on the
+unchanged copy. oracle/agent-sweep.tsv records each edit. The gate
+checks the sample's inputs, tests, vendored files and compiler pin.
+
+On macOS arm64 the fresh check ran in 1,329.08 seconds. Its initially
+empty Cargo and Laser output trees occupied 1,492,472 KiB at completion.
+This is a final size, not a peak disk measurement. The dependent's build
+tree occupied 1,148,380 KiB. Leave additional space for three concurrent
+native compiler jobs. The slower Linux audit used different host load.
+All 73 mandatory edits were refused. The 33 crate tests and 19 dependent
+tests passed. The repo-wide npm check twice reached its 60-second timeout
+during concurrent builds, after its budget scan passed.
+
+## Follow-up on build.rs
+
+The first audit response is commit 9ca72cd849. The subsequent build
+step now checks K's complete 4,040-byte operation.rs against Cargo's
+file. The comparison includes the previously missing header and
+instruction readers and writers. The adapter links only K's runtime
+and the Rust type declarations K generates. This change leaves the
+16 published K operations unchanged.
+
+The extra comparisons invoke the same Cargo build executable with
+different tables. Two valid key orderings failed before the K change.
+Both pass with the original bytes still used for SHA-256. The fixed
+EXOP layout, nine K capacities, 8 KiB grammar and host file operations
+remain explicit limits on the build row.
+
+The follow-up sampled 40 edits each in schema.lsrk and emit.lsrk
+with two workers. The native stage refused 39 and 37 respectively.
+No fault timed out. Three comparisons are equivalent as recorded in
+mutation-survivors.tsv. The fourth survivor allowed a write at the
+end of a short output while spelling MAX_FIELDS. A 100-byte output
+now ends exactly before the F. The unmodified generator refuses it
+without publishing lengths. The inclusive write guard fails that
+test. A second mandatory edit replaces enum read dispatch and fails
+all four valid source comparisons. The complete generator suite has
+23 tests in addition to the existing 25 schema tests.
+
+The final check with the generator integrated passed in 1,012.24 seconds
+using two workers and the existing Cargo target. It refused 75 mandatory
+edits, four additional integration edits and 13 entry faults. The original
+33 tests and the dependent's 19 tests passed. The K-only build also passed
+with R and RUST_TREE unset. All four repository checks passed separately,
+including 22 budget tests and verification of 2,371 references.
+A final npm run check with the lane idle hit the combined timeout at
+60.06 seconds during caps tests. The 60-second budget was unchanged.

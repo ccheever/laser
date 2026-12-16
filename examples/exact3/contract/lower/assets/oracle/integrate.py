@@ -18,6 +18,11 @@ def workspace(tree,work):
 # A successful FFI call with a different valid result must also be
 # observable. This catches an adapter that only unwraps the status.
 private_faults={
+    'cl_icons_named': ('out_ret==0','out_ret=u32::MAX'),
+    'cl_icons_used': ('out_ret','out_ret=false'),
+    'cl_icons_is_refused': ('out_ret','out_ret=false'),
+    'cl_icons_kept': ('out_ret>0 && out_ret!=u32::MAX','out_ret=0'),
+    'cl_assets_icon_commit': ('out_ret && header[2]>0','header[2]=0'),
     'cl_assets_font_walk': ('leaves && out_ret>0','out_ret=0'),
     'cl_assets_measure': ('out_ret>>32!=4294967295','out_ret=0xffffffff00000000u64'),
     'cl_replace_family': ('answer.first()==Some(&91)','answer[0]=92'),
@@ -25,6 +30,13 @@ private_faults={
     'cl_assets_family_values': ('token && out_ret>0','out_ret=0'),
 }
 public_faults={
+    'cl_assets_sound_key': ('out_ret==0','out_ret=u64::MAX'),
+    'cl_assets_sound_step': ('out_ret==0','out_ret=8'),
+    'cl_image_svg_paths': ('out_ret>0 && out_ret!=u32::MAX','out_ret=0'),
+    'cl_assets_utf8': ('out_ret>0 && out_ret!=u32::MAX', "dst[0]=b'X'"),
+    'cl_assets_sfnt_range': ('out_ret>0 && !table', 'out_ret=0'),
+    'cl_assets_read_complete': ('out_ret==0 && published[0]>0', 'published[0]=0'),
+    'cl_assets_read_open': ('out_ret==3 && !package', 'out_ret=0'),
     'cl_assets_plan_profile': ('out_ret==1','out_ret=0'),
     'cl_assets_plan_sound': ('result.len()==7 && result[4]>1','result[4]-=1'),
     'cl_assets_plan_family': ('out_ret>0 && out_ret!=u32::MAX', 'result[10]^=1;result[11]^=1'),
@@ -35,6 +47,9 @@ public_faults={
 }
 corruptions={
     **private_faults, **public_faults,
+    'cl_assets_text_page': ('out_ret>0 && out_ret!=u32::MAX', 'out_ret=0'),
+    'cl_icon_svg_read': ('out_ret==0 && meta[1]>0', 'meta[1]=0'),
+    'cl_sounds_parse': ('out_ret==0 && wav[0]>0','wav[0]-=1'),
     'cl_font_axes_read': ('out_ret>0 && out_ret<4','out_ret=0'),
     'cl_icons_read_confined': ('out_ret==0 && job[7]==0 && job[6]>0','job[6]=0'),
     'cl_assets_image_page': ('out_ret>=9 && expr.first()==Some(&0)', 'expr[..9].copy_from_slice(&[0,4,0,0,0,97,117,116,111]);out_ret=9'),

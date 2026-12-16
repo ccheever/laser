@@ -1,0 +1,74 @@
+from "tree_digest.lsrk" import lo_digest
+from "text.lsrk" import base_validate, base_compare
+
+const LO_RECEIPTS_BAD: u64=0x8000000000000000
+
+// Return the required workspace size. A short workspace leaves hex intact.
+@export_abi
+pub fn lo_receipts_component(value: Slice[u8], edit work: Slice[u8], edit hex: Slice[u8]) -> u64:
+	facets fuel
+	if hex.len<64 or base_validate(value)!=as_u64(value.len): return LO_RECEIPTS_BAD
+	var part: FixedArray[u64,1]=fixed_new()
+	part[0]=as_u64(value.len)
+	return lo_digest(parts: part.as_slice(), text: value, edit scratch: work, edit hex:)
+
+// Source spans are command, tools and then the ordered input parts.
+// K prepends the version and inserts the unsigned decimal budget. The
+// scratch loan is also large enough for every smaller digest.
+const LO_RECEIPTS_VERSION: Slice[u8]=b"unit-inputs-v21"
+
+fn lo_receipts_fits(word: u64, size: u32) -> bool:
+	let start=word>>32
+	return start<=as_u64(size) and (word&0xffffffff)<=as_u64(size)-start
+
+fn lo_receipts_span(start, count: u32) -> u64:
+	return (as_u64(start)<<32)|as_u64(count)
+
+fn lo_receipts_size(word: u64) -> u32:
+	return as_u32(word&0xffffffff)
+
+fn lo_receipts_start(word: u64) -> u32:
+	return as_u32(word>>32)
+
+fn lo_receipts_valid(text: Slice[u8], word: u64) -> bool:
+	if not lo_receipts_fits(word:, size: text.len): return false
+	let count=lo_receipts_size(word)
+	return base_validate(text.tail(lo_receipts_start(word)).take(count))==as_u64(count)
+
+@export_abi
+pub fn lo_receipts_key(budget: u64, source: Slice[u64], text: Slice[u8], edit spans: Slice[u64], edit data: Slice[u8], edit work: Slice[u8], edit hex: Slice[u8]) -> u64:
+	facets fuel
+	if source.len<2 or spans.len<2 or spans.len-2!=source.len or hex.len<384: return LO_RECEIPTS_BAD
+	let version=LO_RECEIPTS_VERSION
+	var digits: u32=1
+	var x=budget
+	while x>=10:
+		x=x/10
+		digits+=1
+	let prefix=version.len+digits
+	var need=as_u64(prefix)+8*as_u64(spans.len)
+	for i in 0..<source.len:
+		if not lo_receipts_valid(text:, word: source[i]): return LO_RECEIPTS_BAD
+		let n=source[i]&0xffffffff
+		if need>0xffffffff-n: return LO_RECEIPTS_BAD
+		need+=n
+	if as_u64(text.len)>0xffffffff-as_u64(prefix) or prefix+text.len>data.len: return LO_RECEIPTS_BAD
+	if need>as_u64(work.len): return need
+	for i in 0..<version.len: data[i]=version[i]
+	x=budget
+	for i in 0..<digits:
+		data[prefix-i-1]=as_u8(48+x%10)
+		x=x/10
+	for i in 0..<text.len: data[prefix+i]=text[i]
+	spans[0]=as_u64(version.len)
+	spans[3]=lo_receipts_span(start: version.len, count: digits)
+	for i in 0..<source.len:
+		var dest=i+2
+		if i<2: dest=i+1
+		spans[dest]=source[i]+(as_u64(prefix)<<32)
+	if lo_digest(parts: spans, text: data, edit scratch: work, edit hex:)!=need: return LO_RECEIPTS_BAD
+	for i in 1..<5:
+		if lo_digest(parts: spans.tail(i-1).take(1), text: data, edit scratch: work, edit hex: hex.tail_mut(64*i))>=LO_RECEIPTS_BAD: return LO_RECEIPTS_BAD
+	if lo_digest(parts: spans.tail(4), text: data, edit scratch: work, edit hex: hex.tail_mut(320))>=LO_RECEIPTS_BAD: return LO_RECEIPTS_BAD
+	return need
+

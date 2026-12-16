@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 def sites(adapter):
-    pattern = re.compile(r"\bfn\s+(\w+)|\bk::((?:oa|db|nt|rc)_\w+)\s*\(|\brun\((\d+),")
+    pattern = re.compile(r"\bfn\s+(\w+)|\bk::((?:oa|db|nt|rc)_\w+)\s*\(|\brun\(\s*(\d+),")
     for path in sorted(adapter.glob("*.rs")):
         caller = None
         for fn, entry, op in pattern.findall(path.read_text()):

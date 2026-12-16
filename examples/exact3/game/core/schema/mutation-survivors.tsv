@@ -30,3 +30,7 @@ retained.lsrk	73	==	!=	This exchanges left and right spans. The first different 
 retained.lsrk	83	not gs_capture_release(edit state: candidate, edit links:, edit pages:)	false	The old directory is valid by restore. The pin keeps one reference. Keeping two until local destruction cannot change which run is readable.
 retained.lsrk	92	not gs_capture_release(edit state: saved, edit links:, edit pages:)	false	The pin succeeded and its unique link still owns a reference. There are no later page reads and the local arenas die at return.
 retained.lsrk	93	not gs_capture_release(edit state: live, edit links:, edit pages:)	false	The replacement directory passed restore and is still held. Its page is separate and no later operation reads either page.
+catalog.lsrk	51	s.code!=0	false	An invalid body or ID produces no graph entry. Reading a missing shape yields zero lengths and encoding returns MAX. No bytes are published in either case.
+catalog.lsrk	91	not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: value) or not ok	false	Decode just created a unique local claim and checked its width and count. Copy and disposal succeed. Omitting disposal cannot expose an outstanding claim after destruction of the private arenas.
+catalog.lsrk	91	or	and	The only root is fresh and unaliased. Its exact-width copy and release both succeed after successful decode.
+observations.lsrk	18	1	2	The unselected bank is never used for storage. Both dummy arrays hold fewer than one three-word dependency.

@@ -1,0 +1,35 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "files": {
+    "hash.lsrk": "6ae7599ee424a4c82d363782d9e511d768e99a4b2a30950f8fff827d5c58ea4f",
+    "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests": "5f2ddf12082c59cb0c38d598a60dabdea95d4303659ae0d023a10039551038a3",
+    "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+  },
+  "command": [
+    "kmutate",
+    "hash.lsrk",
+    "--root",
+    ".",
+    "--jobs",
+    "2",
+    "--max",
+    "40",
+    "--seed",
+    "1",
+    "--timeout",
+    "60",
+    "--fast",
+    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix hash.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+    "--run",
+    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix hash.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+    "--out",
+    "../mutants.tsv"
+  ],
+  "inputs_sha256": "5dd253bf5df817bba179e176a34f63fc1f7b3b2faba611a72b39c47fec6dfc3d",
+  "seeded": 19,
+  "refused": 19,
+  "fast_refused": 19,
+  "full_runs": 0,
+  "equivalent": []
+}

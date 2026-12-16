@@ -1,0 +1,3 @@
+// A missing publication is neither an observed edge nor a decoder verdict.
+pub fn test_missing_colour_evidence() -> bool:
+	return not at_admission_inset(role: b"", literal: b"", role_width: 0, literal_width: 0) and not at_admission_colour_revisions(count: 0, first: b"", second: b"")

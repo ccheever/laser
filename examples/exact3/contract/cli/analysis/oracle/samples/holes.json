@@ -1,0 +1,58 @@
+{
+  "inputs": {
+    "holes_test.lsrk": "57f293ac8ed490981ec05e768b5552c9c114678987c797af5e556efe445ffa32",
+    "holes.lsrk": "d43f9c51d48cb4fbb9a3208aed3cc45c677eb1ce0ecbbd0e7db51f03fc91550a",
+    "typed.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
+    "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+    "holes/fixtures.tsv": "7845cb08ed2c99c240e4f4eed4d2be21c60dc4e3e96564036335cec3f0363e83",
+    "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c"
+  },
+  "table": "b96e497286406c154d80f88e632dcc18fafc7fb47b5048557f5847db00f9653d",
+  "fast": true,
+  "step": {
+    "name": "audit_holes",
+    "cwd": "$WORK/sample-holes",
+    "command": "kmutate holes.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/holes-new.tsv --fast 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build holes_test.lsrk --release --target=wasm32 --wasm-export laser_test_cli_hole_storage --wasm-export laser_test_cli_hole_order --wasm-export laser_test_cli_holes_rust_0 --wasm-export laser_test_cli_holes_rust_1 --wasm-export laser_test_cli_holes_rust_2 -o test.wasm && node wasm.js test.wasm test_cli_hole_storage test_cli_hole_order test_cli_holes_rust_0 test_cli_holes_rust_1 test_cli_holes_rust_2' --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test holes_test.lsrk'",
+    "exit": 1,
+    "possible": 104,
+    "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seeded": 40,
+    "refused": 37,
+    "survivors": [
+      {
+        "file": "holes.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED",
+        "seconds": "4",
+        "source": "if a.source_id!=b.source_id: return a.source_id<b.source_id"
+      },
+      {
+        "file": "holes.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED",
+        "seconds": "4",
+        "source": "if a.line!=b.line: return a.line<b.line"
+      },
+      {
+        "file": "holes.lsrk",
+        "line": "13",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED",
+        "seconds": "3",
+        "source": "if a.col!=b.col: return a.col<b.col"
+      }
+    ],
+    "timeouts": []
+  }
+}

@@ -71,23 +71,28 @@ def install(lower):
     for name in ['tags','attrs_ref','renamed','html_tags']:
         key='attrs' if name=='attrs_ref' else name
         target={'tags':'tag','attrs':'attr','renamed':'renamed','html_tags':'html_tag'}[key]
+        conversion={'tag':'tag_by_id(id,data).unwrap()','attr':'target_by_id(id,data).unwrap()',
+                    'renamed':'std::str::from_utf8(data).unwrap()','html_tag':'std::str::from_utf8(data).unwrap()'}[target]
         collection=f'''let mut buf=vec![0;24576];
         let n=crate::cl_ffi::cl_vocab_{key}(&mut buf).unwrap();
-        assert!(n as usize <= buf.len());
-        buf.truncate(n as usize);
-        let names: &'static str=std::str::from_utf8(buf.leak()).unwrap();
-        names.split_terminator(char::from(0)).map(|s| (s, tags::{target}(s).unwrap())).collect()'''
-        # Cache only immutable names, once per family. Fresh callers get their own Vec.
-        collection=collection.replace("let mut buf=", "static NAMES: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();\n        let bytes=NAMES.get_or_init(|| {\n        let mut buf=").replace("let names: &'static str=std::str::from_utf8(buf.leak())","buf });\n        let names: &'static str=std::str::from_utf8(bytes)")
+        let names=std::str::from_utf8(&buf[..n as usize]).unwrap();
+        names.split_terminator(char::from(0)).map(|word| {{
+            let id=crate::cl_ffi::cl_tags_{target}(word.as_bytes()).unwrap();
+            let (name,data)=descriptor(word,id);
+            (name,{conversion})
+        }}).collect()'''
         if name=='attrs_ref':
             collection="static ATTRS: std::sync::OnceLock<Vec<(&'static str, AttrTarget)>> = std::sync::OnceLock::new();\n    ATTRS.get_or_init(|| {\n        "+collection+"\n    })"
         text=replace(text,'fn '+name+'(',collection)
     text=text.replace('PropId, StyleCodec, StyleId','PropId, StyleId')
+    text=text.replace('use crate::tags::{self, AttrTarget, Tag};',
+                      'use crate::tags::{AttrTarget, Tag};\n#[cfg(test)] use crate::tags;')
     text=text[:text.index('fn sorted(')]+text[text.index('/// Tags handled by'):]
     text=text[:text.index('macro_rules! button_default')]+text[text.index('pub const BUTTON_DEFAULT_NOTE:'):]
     import runpy
     extras=runpy.run_path(str(here/'vocabulary.py'))
-    v.write_text(extras['bypass'](extras['constants'](text,constant),replace))
+    bridge=runpy.run_path(str(here/'descriptors.py'))['bridge']
+    v.write_text(extras['bypass'](extras['constants'](text,constant),replace)+'\n'+bridge(group.parent))
     projection=(group.parent/'tags/oracle/adapter/valued.rs').read_text()
     projection=projection[projection.index('pub(crate) fn project('):projection.index('pub(crate) fn requires_authored_value(')]
     (lower/'style_hosts.rs').write_text((here/'style_hosts.rs').read_text()+projection)

@@ -1,0 +1,37 @@
+// Follow-up tests for surviving edits, kept separate from the first pass.
+pub fn test_route_runner_edges() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 2048]=fixed_new()
+  var dst: FixedArray[u8, 2]=fixed_new()
+  let refs: Slice[u8]=b"{\"op\":\"name_refs\",\"table\":{\"routes\":[{\"name\":\"nf\",\"pattern\":\"/:ignored\",\"notfound\":true}]}}"
+  if route_run(src: refs, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=2: return false
+  if dst[0]!=91 or dst[1]!=93: return false
+  let q: Slice[u8]=b"{\"op\":\"lookup\",\"table\":{\"routes\":[{\"name\":\"home\",\"pattern\":\"/\"}]},\"arg\":\"/\"}"
+  // PatternIndex counts one terminal insertion and one lookup, no launch scan.
+  if route_run(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=1 or dst[0]!=48 or h[7]!=2: return false
+  var buffer: FixedArray[u8, 256]=fixed_new()
+  if route_run(src: b"{\"op\":\"publish\",\"indexed\":true,\"table\":{\"routes\":[{\"name\":\"home\",\"pattern\":\"/\"}]}}", edit dst: buffer.as_mut_slice(), edit h: h.as_mut_slice())!=4: return false
+  buffer[0]=77
+  return route_again(src: b"[]", edit dst: buffer.as_mut_slice(), edit h: h.as_mut_slice())==0 and buffer[0]==77
+
+pub fn test_route_shared_edges() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 2048]=fixed_new()
+  var short: FixedArray[u32, 1]=fixed_new()
+  if route_table_check(t: 0, edit h: short.as_mut_slice())!=RT_NONE: return false
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  let first=rtStr(s: b"home", edit h: h.as_mut_slice())
+  let root=rtParse(src: b"{\"routes\":[{\"name\":\"home\",\"pattern\":\"/\"},{\"name\":\"item\",\"pattern\":\"/:id\",\"parent\":0}]}", edit h: h.as_mut_slice())
+  let t=rtTable(table: root, edit h: h.as_mut_slice())
+  if route_table_check(t: t, edit h: h.as_mut_slice())!=0: return false
+  let words=h[4]
+  let table=route_table_borrow(h: h.as_slice().take(words))
+  if table.handle!=t or first!=16 or route_table_text_len(table:, text: first, h: h.as_slice())!=4: return false
+  if route_table_route_id(table:, name: b"", h: h.as_slice())!=RT_NONE: return false
+  if route_table_route_id(table:, name: b"z", h: h.as_slice())!=RT_NONE: return false
+  if route_table_param_at(table:, route: table.routes, position: 0, h: h.as_slice())!=RT_NONE: return false
+  if route_table_param_id(table:, name: b"id", h: h.as_slice())!=0: return false
+  if route_table_param_id(table:, name: b"id", h: h.as_slice().take(words-1))!=RT_NONE: return false
+  h[4]=t+3
+  let truncated=route_table_borrow(h: h.as_slice())
+  return truncated.handle==0

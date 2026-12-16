@@ -1696,3 +1696,130 @@ implementation at depths 0, 14, 15 and 128 and on failed child
 inference. Require the exact same memo, including absent parents,
 on both targets. A stack abstraction alone cannot recover the
 allocation cost of repeated type materialization.
+
+## Record imports and the joined build on compiler 3214567e
+
+[observed] In the [import experiment](oracle/imports.json) two K
+consumers per set agreed on all 237 fields across 53 public
+record definitions. A shared arena accepted edits by a sibling.
+The [reduced cases](BLOCKERS.md#friction) still reject an imported
+handle argument, a sum argument and duplicate imported names.
+A public Wasm entry taking an arena fails even when an internal
+K call with that argument succeeds. Preserve the original modules
+and restrict host visibility in the generated root.
+
+[observed] The [cold builds](oracle/fleet-build.json) include
+the complete integration checkout at aa4e82d684f and a crate
+archive with the additional checker inputs. Both passed on both
+targets. The source sets and loads differ. The single timings
+measure compilation only. The comparison with optimized Rust
+above remains the basis for retaining the shipping checker.
+
+### Draft sub-RFC for qualified record imports
+
+[inferred] Allow a caller to qualify an imported name by its
+defining module. Keep the declaration identity through aliases
+and reject passing a record from a different declaration even if
+the field widths agree. Test the two CtSignature declarations
+in one client, then exchange their arguments and require a type
+error before code generation. Repeat for CtExpansion. Compare
+layouts, field round trips and generated calls against today's
+separate clients. Keep the separate clients if qualification
+needs runtime tagging or changes the public layout.
+
+### Draft sub-RFC for selecting Wasm exports
+
+[inferred] Let a root module choose host exports explicitly while
+retaining public K calls for other K modules. Keep the existing
+host rules for each selected function. A caller must retain its
+arena across an internal call, and selecting either arena entry
+for export must still fail. Test both outcomes with the reduced
+arena example, inspect the Wasm export table and compare the
+same checked calls with the private functions staged today.
+The current staging rule suffices unless the new spelling removes
+the source rewrite without weakening any loan or export check.
+
+## Driver, adapter controls and error recovery at 9103dc16d5
+
+[observed] After the frame-index fix, the driver matched Rust on
+966 observations and a million generated branches. Suppressing an
+export can expose a wrong result. It cannot distinguish the original
+Rust implementation returning the right value. The second control
+installs each of the 14 original method bodies in a separate run.
+All answers must stay equal to Rust. Exactly one operation disappears
+from the trace of 1,066 calls on each run. The [driver evidence](driver/evidence.json)
+records each missing operation and its count. The [frame probe](driver/oracle/frame_index.rs)
+also compares success and panic payloads on a fresh process.
+It shows no result for unwinding through a live caller.
+
+[observed] The [updated syntax provider](vendor/contract/syntax/9103dc16d5)
+supports a checked view with a separate arena of diagnostic IDs.
+Rust and K both record five errors for the four affected inputs.
+They include an unknown child and recursive call on either side
+of a valid sibling. Two instances of one child with an unknown
+component both retain their valid sibling. The error appears once
+at the authored span. The [comparison](inputs/expansion-evidence.json)
+checks counts of surviving nodes and instances, retained calls,
+captures, status, every diagnostic byte and all four coordinates.
+It does not compare every field in the expanded tree. A stateful
+child still has no K result, and the host retains pre-expansion
+of actions, general inference, scope, recursive types, pointer
+identity and the lifetime of the checked document.
+
+### Rust comparison on compiler 3214567e
+
+[observed] The [raw samples](oracle/bench-driver-audit.txt)
+cover 27 measurements from five commands. The lead-only program
+used 9dfb3af0f6. The driver, joined and provider programs used the
+corrected sources committed in e2f07bd77f. The two new expansion
+cases used the staged sources committed in dbec54172a. The first
+two arms run optimized shipping Rust, which is also the equivalent
+implementation for these calls. Each row uses 21 rotating sets
+after three warmups. The times below are separate medians per call.
+The change is the median of the paired ratios, with a 95% interval
+from 10,000 resamples. Other checks ran concurrently. The repeat
+interval and all raw triples are retained for every workload.
+
+| Workload | Rust ns | Repeat ns | K with adapter ns | Paired change and interval |
+|---|---:|---:|---:|---:|
+| Driver branch | 314 | 311 | 691 | +107.52% [+104.59%, +119.66%] |
+| Actions with driver only | 60,910 | 50,949 | 62,277 | +3.08% [−27.64%, +26.12%] |
+| Actions with all groups | 55,331 | 60,398 | 267,962 | +400.91% [+355.34%, +442.16%] |
+| Actions with Plan, route and branch inputs | 47,328 | 47,833 | 238,348 | +332.67% [+312.65%, +404.25%] |
+| Recording 128 nested ternaries | 9,981 | 10,164 | 29,299 | +189.81% [+183.91%, +263.84%] |
+| Publication of 13 expressions | 21,721 | 21,381 | 69,966 | +239.86% [+224.78%, +692.10%] |
+| Plain source expansion | 3,382 | 3,269 | 13,503 | +300.81% [+294.98%, +306.36%] |
+| Expansion with two ordered errors | 2,818 | 2,761 | 10,756 | +282.24% [+275.12%, +285.23%] |
+
+[observed] The branch used 15 Rust allocations for 992 bytes
+versus 34 requests for 3,564 bytes on the adapted path. The
+driver-only action checker used 1,764 requests for 167,452 bytes
+against 1,732 for 166,300 bytes in Rust. With all groups installed,
+it used 7,662 requests for 687,559 bytes. Recording used 1,307 for
+88,748 against 11 for 21,156. Publication used 2,558 for 208,505
+against 709 for 44,230. For the other workloads the sample file
+gives the allocation unit alongside the count.
+
+[observed] `./check.sh bench-expansion` measures parsing, normalization,
+ambiguity detection, verification expansion and observation of the
+result including diagnostics. Each invocation starts with fresh
+storage. Both targets check a single surviving root node. The K
+probe also checks the generation and owner links. It allocates a
+32,768-byte scratch array in the caller in addition to local arrays
+and native arenas. The Rust allocator saw 77 requests for 16,971
+bytes on the plain file and 66 for 14,330 bytes with errors. The
+native K arenas are invisible to this allocator. Peak process RSS
+in separate 256-call runs was 3,915,776 and 3,932,160 bytes on
+Rust and 3,178,496 bytes for K on both cases. This includes runtime
+and executable pages. It cannot establish an allocation advantage.
+
+[inferred] The standalone source experiment does not yet replace
+the full checker path. The driver-only action interval and the wide
+record interval are inconclusive. The other regressions are enough
+to retain Rust. Measure the cost of staging borrowed frame rows
+and clearing source scratch separately before changing the allocator.
+Keep the existing checked conversion and explicit diagnostic loan.
+No new language change follows from these two fixes. The previous
+drafts about borrowed views and export visibility still apply. The
+lane brief excludes independent review, so Astra, Fable and Neon
+remain open.

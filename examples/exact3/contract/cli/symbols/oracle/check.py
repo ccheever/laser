@@ -29,7 +29,10 @@ def assemble():
     print(run(1,['python3','../../../base/refresh.py','vendor/base'],root))
     for f in [*Path('vendor/base').glob('*.lsrk'),Path('../shared.lsrk')]:
         shutil.copyfile(f,work/f.name)
-    src='\n'.join(Path(f).read_text() for f in Path('order').read_text().split())
+    from join import assemble_group
+    from extended import source, imports
+    shutil.copyfile('namespace_rows.lsrk',work/'namespace_rows.lsrk')
+    src=imports()+assemble_group(root)+source()
     (work/'symbols.lsrk').write_text(src)
     report['source_sha256']=hashlib.sha256(src.encode()).hexdigest()
     log=run(1,[laser,'build','symbols.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libsymbols.a'])
@@ -67,13 +70,11 @@ def harvest():
     run(2,['rustc','@libs.args',root/'oracle/harvest.rs','-o','harvest'])
     raw=run(2,['./harvest',rust/'contract/cli/tests/it/symbols.rs']).encode()
     target=Path('oracle/elements.jsonl.gz')
-    if 'record' in sys.argv:
-        target.write_bytes(gzip.compress(raw,mtime=0))
     assert gzip.decompress(target.read_bytes())==raw
     return [json.loads(s) for s in raw.splitlines()]
 
 def literal(s):
-    return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else '\\x%02x'%x for x in s)+'"'
+    return 'b"'+''.join(chr(x) if 32<x<127 and x not in (34,92) else '\\x%02x'%x for x in s)+'"'
 
 def replay(src,cases):
     tests=[]
@@ -85,14 +86,18 @@ def replay(src,cases):
     let p={literal(p)}
     let want={literal(s)}
     var dst: FixedArray[u8,{max(n,1)}]=fixed_new()
-    if cli_symbol_{kind}(p:, edit dst: dst.as_mut_slice().take_mut({n}))!={n}: return false
+    if cli_{kind}(p:, edit dst: dst.as_mut_slice().take_mut({n}))!={n}: return false
     if not dst.as_slice().eq_at(0,want): return false
-    return cli_symbol_{kind}(p:, edit dst: dst.as_mut_slice().take_mut({max(0,n-1)}))=={-1 if n else 0}
+    return cli_{kind}(p:, edit dst: dst.as_mut_slice().take_mut({max(0,n-1)}))=={-1 if n else 0}
 ''')
-    (work/'replay.lsrk').write_text(src+'\n'+'\n'.join(tests).replace('    ', '\t'))
+    (work/'replay.lsrk').write_text(src+'\n'+Path('oracle/private.lsrk').read_text()+'\n'+'\n'.join(tests).replace('    ', '\t'))
     res=json.loads(run(2,[laser,'test','replay.lsrk','--json','--pilot-fuel','20000000']))
-    assert res['ok'] and res['passed']==len(tests) and not res['fuel_exhausted']
-    report.update(tests=res['passed'],vectors=len(cases))
+    assert res['ok'] and res['passed']==len(tests)+1 and not res['fuel_exhausted']
+    assert res['test_report_version']==2 and not res['entry_errors']
+    assert len(res['entries'])==1 and res['entries'][0]['status']=='complete'
+    assert Path(res['entries'][0]['path']).name=='replay.lsrk'
+    from collections import Counter
+    report.update(tests=res['passed'],vectors=len(cases),arms=res['arms'],by_entry=Counter(x[0] for x in cases))
     (work/'cases.json').write_text(json.dumps(cases))
     report['wasm']=int(run(2,['node',root/'oracle/wasm.js']))
     assert report['wasm']==len(cases)
@@ -104,11 +109,31 @@ def main():
         libs()
         return bench(work,rust,run)
     cases=harvest()
-    replay(src,cases)
+    from boundary import boundary
+    cases.extend(json.loads(line) for line in gzip.decompress(Path('oracle/capture.jsonl.gz').read_bytes()).splitlines())
+    extra=boundary(work,rust,run)
+    assert extra==json.loads(Path('oracle/boundary.json').read_text())
+    cases.extend(extra)
+    from extended import vectors, mutants
+    from join import assemble_group
+    extra=vectors(work,rust,run,report)
+    replay(src,cases+extra)
+    from gates import audit, suites, require_pass, witnesses
+    audit(work,assemble_group(root),cases,run,report)
+    mutants(work,extra,report)
+    witnesses(work,run,report)
+    if 'vectors' not in sys.argv:
+        suites(work,rust,report)
+        require_pass(report)
     print('Lean',report['approved'],'residual',report['residual'],'passed',report['tests'])
 
 if __name__=='__main__':
     try:
         main()
+    except Exception as error:
+        report['failure']=str(error)
+        raise
     finally:
-        if 'bench' not in sys.argv: Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        if 'bench' not in sys.argv:
+            dest=work/'vectors.json' if 'vectors' in sys.argv else Path('evidence.json')
+            dest.write_text(json.dumps(report,indent=2)+'\n')

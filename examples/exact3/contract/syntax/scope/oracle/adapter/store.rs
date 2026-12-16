@@ -1,3 +1,8 @@
+fn grow(size:usize)->usize {
+    let n=size.saturating_mul(2).min(u32::MAX as usize);
+    assert!(n>size,"single syntax loan is full");
+    n
+}
 impl Store {
     fn tag(&self,id:u32)->u32{self.rows[id as usize*4+1]}
     fn word(&mut self,s:&str)->u32 {
@@ -14,10 +19,9 @@ impl Store {
     fn string(&self,id:u32)->String{self.text(id).to_string()}
     fn reserve(&mut self,unit:u32,extra:usize)->[u32;4]{
         let meta=[(self.ranges.len()/2).try_into().unwrap(),self.bytes.len().try_into().unwrap(),unit,0];
-        let (_,words)=wire_append(self.ranges.len(),extra.checked_mul(2).expect("range size overflow"));
-        let (_,bytes)=wire_append(self.bytes.len(),extra);
-        self.ranges.resize(words as usize,0);
-        self.bytes.resize(bytes as usize,0);
+        let limit=u32::MAX as usize;
+        self.ranges.resize(self.ranges.len().saturating_add(extra.saturating_mul(2)).min(limit-1),0);
+        self.bytes.resize(self.bytes.len().saturating_add(extra).min(limit),0);
         meta
     }
     fn error(&self,row:&[u32])->SyntaxError{

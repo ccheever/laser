@@ -1,3 +1,4 @@
+from "banks.lsrk" import GsPreparedBanks, GsMapKey, GsMapValue, GsMapEdit, gs_banks_reserve, gs_banks_batch
 // One scope's declarations, specialized to a fixed Look type with
 // u32 keys. Rows stay in first declaration order. Zero means vacant
 // in the index, and a stored offset is one greater than the row index.
@@ -71,3 +72,24 @@ pub fn gc_frames_declarations(edit state: GcFramesIndex, edit rows: Arena[GcFram
 			rows[at]=item
 		if at==state.used: state.used+=1
 	return true
+
+// Replace a single scope's directory, independent of physical row
+// order. The caller commits after all value preparations succeed.
+pub fn gc_frames_reindex(edit state: GsPreparedBanks, edit bank: Arena[GsMapEdit], edit ops: Arena[GsMapEdit], rows: Arena[GcFramesDeclaration], used, limit: u32, scope, look, epoch: u64) -> bool:
+	facets fuel
+	requires state.active<=1
+	requires used<=rows.len
+	if state.held>bank.len/3: return false
+	if state.editing!=0: return false
+	if not gs_banks_reserve(edit cells: bank, count: used, limit:): return false
+	ops.clear()
+	for i in 0..<state.held:
+		var old=bank.at(3*i+state.active)
+		old.remove=1
+		if not ops.push(old): return false
+	for i in 0..<used:
+		let row=rows.at(i)
+		let key=GsMapKey(tag: 1, first: scope, second: as_u64(row.key), start: 0, length: 0, member: look)
+		let value=GsMapValue(slot: as_u64(i), version: epoch)
+		if not ops.push(GsMapEdit(key:, value:, remove: 0)): return false
+	return gs_banks_batch(edit state:, edit cells: bank, pool: b"", epoch:, edit batch: ops)

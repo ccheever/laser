@@ -1,5 +1,6 @@
 """Put only the runtime adapter and generated ABI into an isolated Cargo tree."""
 import csv
+import json
 import sys
 import os
 import re
@@ -140,6 +141,14 @@ pub fn build_signing_unavailable(host: &str) -> exact_diag::Diagnostic {
         (src/'ops'/f'{name}.rs').write_text(f'pub use crate::catalog::{name} as run;\n')
     (src/'ops/operations.rs').write_text('pub use crate::catalog::{operations as run, row};\n')
     install_fix(oracle,src)
+    import runpy
+    dev=oracle.parent/'dev/oracle'
+    runpy.run_path(str(dev/'install_dev.py'))['install'](dev,src/'ops/dev.rs')
+    runpy.run_path(str(dev/'live.py'))['install'](dev,src/'ops/dev/server.rs')
+    shutil.copy(oracle.parent/'dev/oracle/adapter/terminal.rs',src/'ops/dev/terminal.rs')
+    watch=src/'ops/dev/watch.rs'
+    tests=watch.read_text().split('#[cfg(test)]',1)[1]
+    watch.write_text((oracle.parent/'dev/oracle/adapter/watch.rs').read_text()+'\n#[cfg(test)]'+tests)
     feedback=oracle.parent/'feedback/oracle'
     sys.path.insert(0,str(feedback))
     try:
@@ -149,6 +158,9 @@ pub fn build_signing_unavailable(host: &str) -> exact_diag::Diagnostic {
         from ledger import stage as install_ledger
         target=src/"ops/feedback/session.rs"
         install_ledger(feedback,target,target)
+        from actions import stage as install_actions
+        target=src/"ops/feedback/mod.rs"
+        install_actions(feedback,target,target)
     finally:
         sys.path.pop(0)
     surface=src/"ops/feedback/surface.rs"
@@ -194,7 +206,29 @@ pub fn build_signing_unavailable(host: &str) -> exact_diag::Diagnostic {
     fmt=src/'ops/fmt.rs'
     original=fmt.read_text()
     fmt.write_text((oracle.parent/'admission/oracle/adapter/fmt.rs').read_text()+'\n'+original[original.index('#[cfg(test)]'):])
-    builder(oracle,work)
+    binary=builder(oracle,work)
+    # Compare the exact declarations before compiling a consumer.
+    # A missing option used to read the document child count.
+    catalog=oracle.parent/'catalog/oracle'
+    vectors=(catalog/'tables.bin').read_bytes()
+    entries=json.loads((catalog/'tables.json').read_text())
+    checked=[]
+    for name,unix,start,n,m in entries:
+        if name not in ('shipping','other'):
+            continue
+        out=work/('tables-'+name)
+        out.mkdir(exist_ok=True)
+        env=dict(os.environ,CARGO_MANIFEST_DIR=str(dest/'cli'),OUT_DIR=str(out))
+        env.pop('CARGO_CFG_UNIX',None)
+        if unix:
+            env['CARGO_CFG_UNIX']=''
+        subprocess.run([binary],cwd=work,env=env,check=True,stdout=subprocess.DEVNULL)
+        assert (dest/'cli/tables/operations.toml').read_bytes()==vectors[start:start+n]
+        expected=vectors[start+n:start+n+m]
+        assert expected[:4]==bytes(4) and (out/'table.rs').read_bytes()==expected[4:], name
+        checked.append((name,m-4))
+    assert sorted(name for name,_ in checked)==['other','shipping']
+    print('Generated tables match Rust',checked,flush=True)
     (dest/'cli/build.rs').write_text("""fn main() {
     let root=std::path::PathBuf::from(std::env::var_os("XCLI_BUILD").unwrap());
     println!("cargo:rerun-if-env-changed=XCLI_BUILD");
@@ -277,6 +311,10 @@ def compare_suites(oracle, work, tree):
         paths = [p for r in csv.DictReader(f, delimiter='\t') for p in r['paths'].split(',')]
     original=(tree/'cli/src/parse.rs').read_text()
     assert (dest/'cli/src/parse.rs').read_text().endswith(original[original.index('#[cfg(test)]'):])
+    runner=(tree/'cli/src/ops/dev.rs').read_text()
+    assert (dest/'cli/src/ops/dev.rs').read_text().endswith(runner[runner.index('#[cfg(test)]'):])
+    watch=(tree/'cli/src/ops/dev/watch.rs').read_text()
+    assert (dest/'cli/src/ops/dev/watch.rs').read_text().endswith(watch[watch.index('#[cfg(test)]'):])
     fmt=(tree/'cli/src/ops/fmt.rs').read_text()
     assert (dest/'cli/src/ops/fmt.rs').read_text().endswith(fmt[fmt.index('#[cfg(test)]'):])
     check=(tree/'cli/src/ops/check.rs').read_text()
@@ -292,9 +330,13 @@ def compare_suites(oracle, work, tree):
     assert sorted(changed) == ['cli/build.rs', 'cli/src/build_why.rs', 'cli/src/dev_preflight.rs',
                                'cli/src/help.rs', 'cli/src/lib.rs', 'cli/src/main.rs',
                                'cli/src/ops/check.rs', 'cli/src/ops/check_admit.rs',
-                               'cli/src/ops/check_overlays.rs',
+                               'cli/src/ops/check_overlays.rs', 'cli/src/ops/dev.rs',
+                               'cli/src/ops/dev/server.rs',
+                               'cli/src/ops/dev/terminal.rs',
+                               'cli/src/ops/dev/watch.rs',
                                'cli/src/ops/explain.rs', 'cli/src/ops/feedback/identity.rs',
-                               'cli/src/ops/feedback/redact.rs', 'cli/src/ops/feedback/session.rs',
+                               'cli/src/ops/feedback/mod.rs', 'cli/src/ops/feedback/redact.rs',
+                               'cli/src/ops/feedback/session.rs',
                                'cli/src/ops/feedback/surface.rs',
                                'cli/src/ops/fix.rs', 'cli/src/ops/fix/file.rs',
                                'cli/src/ops/fix/model.rs', 'cli/src/ops/fix/replace.rs', 'cli/src/ops/fmt.rs',
@@ -315,6 +357,8 @@ def compare_suites(oracle, work, tree):
             r['all_cases_named'] = len(outcomes) == r['passed'] + r['failed'] + r['ignored']
         runs['adapter'][package]['same_test_outcomes'] = (expected == actual and all(
             row[package]['all_cases_named'] for row in runs.values()))
+    from replayed import compare
+    runs['adapter']['exact-cli']['replays'] = compare(tree, target/'xcli')
     return runs
 
 

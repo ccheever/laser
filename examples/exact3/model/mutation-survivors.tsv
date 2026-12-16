@@ -57,3 +57,28 @@ session.lsrk	43	m[1]!=0	false	session_headers returns the prior error before che
 session.lsrk	54	m[1]!=0	false	session_headers reports the unknown command before the carrier mismatch	3214567e49a7c269f30b969994aa3e2fde1541a2
 session.lsrk	56	m[c+1]!=2 or kind>3	false	session_headers rejects a drain and an out-of-range carrier kind separately	3214567e49a7c269f30b969994aa3e2fde1541a2
 session.lsrk	56	or	and	session_headers rejects a drain and an out-of-range carrier kind separately	3214567e49a7c269f30b969994aa3e2fde1541a2
+checkpoint.lsrk	58	or	and	column 13 wrong ticket with a nonempty request list gives status 40	3214567e49a7c269f30b969994aa3e2fde1541a2
+checkpoint.lsrk	61	t!=0	false	column 6 extra ticket gives status 40	3214567e49a7c269f30b969994aa3e2fde1541a2
+checkpoint.lsrk	68	>=	>	column 17 ticket equal to next_ticket gives status 42	3214567e49a7c269f30b969994aa3e2fde1541a2
+checkpoint.lsrk	75	or	and	column 91 non-durable, missing operation and duplicate held rows give status 43	3214567e49a7c269f30b969994aa3e2fde1541a2
+checkpoint.lsrk	75	m[e]!=0 or not model_durable(m:, intent: e) or model_find(m:, head: d+5, key: op)==0 or model_find(m:, head: d+6, key: op)!=p	false	column 6 non-durable, missing operation and duplicate held rows give status 43	3214567e49a7c269f30b969994aa3e2fde1541a2
+checkpoint.lsrk	112	model_stop(s: field)==model_stop(s: line)	false	column 8 missing capability intent gives status 35	3214567e49a7c269f30b969994aa3e2fde1541a2
+checkpoint.lsrk	141	n!=4	false	column 5 four checkpoint rows give status 31	3214567e49a7c269f30b969994aa3e2fde1541a2
+checkpoint.lsrk	144	not model_more(edit m:)	false	column 5 empty header gives status 32 before trying to read a word	3214567e49a7c269f30b969994aa3e2fde1541a2
+checkpoint.lsrk	146	or	and	column 49 wrong header with a version present gives status 32	3214567e49a7c269f30b969994aa3e2fde1541a2
+checkpoint.lsrk	152	model_more(edit m:)	false	column 5 six header words give status 32	3214567e49a7c269f30b969994aa3e2fde1541a2
+text.lsrk	9	or	and	column 21 byte_edges rejects overlong and above-range prefixes but accepts F4 8F BF BF	3214567e49a7c269f30b969994aa3e2fde1541a2
+text.lsrk	9	>	>=	column 16 byte_edges rejects overlong and above-range prefixes but accepts F4 8F BF BF	3214567e49a7c269f30b969994aa3e2fde1541a2
+text.lsrk	12	c==240 and m[p]<144	false	column 6 byte_edges rejects F0 8F and accepts F0 90 with two continuations	3214567e49a7c269f30b969994aa3e2fde1541a2
+text.lsrk	13	c==244 and m[p]>143	false	column 6 byte_edges rejects F4 90 and accepts F4 8F with two continuations	3214567e49a7c269f30b969994aa3e2fde1541a2
+text.lsrk	17	n>end-p	false	column 6 byte_edges truncates a four-byte scalar before the final stored continuation	3214567e49a7c269f30b969994aa3e2fde1541a2
+text.lsrk	19	>	>=	column 23 byte_edges accepts a final BF byte	3214567e49a7c269f30b969994aa3e2fde1541a2
+text.lsrk	33	>=	>	column 31 whitespace walk includes U+2000	3214567e49a7c269f30b969994aa3e2fde1541a2
+text.lsrk	34	==	!=	column 29 whitespace walk includes U+205F and compares every scalar	3214567e49a7c269f30b969994aa3e2fde1541a2
+text.lsrk	34	==	!=	column 7 whitespace walk includes U+205F and compares every scalar	3214567e49a7c269f30b969994aa3e2fde1541a2
+text.lsrk	34	==	!=	column 18 whitespace walk includes U+205F and compares every scalar	3214567e49a7c269f30b969994aa3e2fde1541a2
+text.lsrk	34	c==226 and b==129 and d==159	false	column 6 whitespace walk includes U+205F and compares every scalar	3214567e49a7c269f30b969994aa3e2fde1541a2
+text.lsrk	35	and	or	column 13 whitespace walk distinguishes U+3000 from nearby non-separators	3214567e49a7c269f30b969994aa3e2fde1541a2
+text.lsrk	56	c==10 and p>start and m[p-1]==13	false	column 7 byte_edges requires the CR excluded from a CRLF field	3214567e49a7c269f30b969994aa3e2fde1541a2
+text.lsrk	105	<	<=	column 18 byte_edges keeps an adjacent plus sign outside an empty number	3214567e49a7c269f30b969994aa3e2fde1541a2
+text.lsrk	110	d>9	false	column 6 byte_edges accepts digit nine and rejects the following colon	3214567e49a7c269f30b969994aa3e2fde1541a2

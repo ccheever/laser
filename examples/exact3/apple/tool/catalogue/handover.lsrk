@@ -1,0 +1,26 @@
+// The private path and its stamp are optional, independently. Only a
+// missing directory or absent handoff permits a keyed read. A bad
+// private stamp is a real error and never requests the keyed path.
+// 1 find handoff, 2 verify, 3 return private, 4 load key, 5 fail.
+@export_abi
+pub fn at_catalogue_handoff(phase, observed: u32) -> u32:
+	facets no_gc
+	if phase==0: return 1
+	if phase>2 or observed>2: return 0
+	if observed==2: return 5
+	if observed==0: return 4
+	return phase+1
+
+// Compose the target and process-specific fixture directory with the
+// original Unix push semantics. Roles 1 and 2 are the two PathBuf joins,
+// 3 formats the public restore count, and 4 makes the fixture stem.
+@export_abi
+pub fn at_catalogue_display(role: u32, present: bool, base, part: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if role==1:
+		if not present: return at_audit_join_path(base:, name: b"target", edit dst:)
+		return at_audit_join_path(base:, name: part, edit dst:)
+	if role==2: return at_audit_join_path(base:, name: part, edit dst:)
+	if role==3: return at_audit_path_emit(a: base, b: b"/", c: part, d: b"", edit dst:)
+	if role==4: return at_audit_path_emit(a: base, b: b"-", c: part, d: b"", edit dst:)
+	return -1

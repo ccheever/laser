@@ -44,12 +44,21 @@ pub fn sq_notice(id: u32, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
 	return 0
 
 // Each group uses the same slot number as the open or destroy request.
-// 0 staged names, 1 live sidecars followed by the database when removing.
+// Group 0 staged names, 1 live sidecars and database, 2 lock and marker names.
+// Marker indices 1 through 4 are the fixed probes requested by sq_kind.
 @export_abi
-pub fn sq_path(live: bool, slot: u32, edit dst: Slice[u8]) -> u32:
+pub fn sq_path(group: u32, slot: u32, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if slot>=4: return 0
-	if live:
+	if group==2:
+		if slot==0: return sq_join(edit dst:, head: b"store.sqlite-lock", tail: b"")
+		if slot==1: return sq_join(edit dst:, head: b"selector", tail: b"")
+		if slot==2: return sq_join(edit dst:, head: b"0", tail: b"")
+		if slot==3: return sq_join(edit dst:, head: b"1", tail: b"")
+		if slot==4: return sq_join(edit dst:, head: b"selector.stage", tail: b"")
+		if slot==5: return sq_join(edit dst:, head: b".stage", tail: b"")
+		return 0
+	if group>1 or slot>=4: return 0
+	if group==1:
 		if slot==0: return sq_join(edit dst:, head: b"store.sqlite-wal", tail: b"")
 		if slot==1: return sq_join(edit dst:, head: b"store.sqlite-shm", tail: b"")
 		if slot==2: return sq_join(edit dst:, head: b"store.sqlite-journal", tail: b"")

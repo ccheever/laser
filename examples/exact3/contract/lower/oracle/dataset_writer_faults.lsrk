@@ -1,0 +1,56 @@
+from "records.lsrk" import PlanAsm, PlanStrings, PlanSession, PlanText, PlanCodePatch, PlanCode
+from "dataset_plan.lsrk" import plan_strings_new
+from "dataset_writer.lsrk" import ClDatasetWriter, cl_dataset_write_begin, cl_dataset_write_key, cl_dataset_write_finish
+from "bindings.lsrk" import ClBindingBatch, cl_bind_begin
+
+@export_abi
+pub fn cl_dataset_writer_guard(op, value: u32) -> bool:
+  var order: FixedArray[u32,3]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  var revision: u32=0
+  var builder: u32=0
+  var scope: u32=0
+  if op==0: revision=value
+  if op==1: builder=value
+  if op==2: scope=value
+  let w=cl_dataset_write_begin(generation: 8, revision:, builder:, scope:, order: order.as_slice(), meta: meta.as_slice())
+  return w.phase==3
+
+@export_abi
+pub fn cl_dataset_writer_capacity() -> bool:
+  facets fuel
+  var order: FixedArray[u32,3]=fixed_new()
+  var meta: FixedArray[u32,4]=fixed_new()
+  order[1]=1
+  meta[0]=1
+  var w=cl_dataset_write_begin(generation: 8, revision: 1, builder: 2, scope: 3, order: order.as_slice(), meta: meta.as_slice())
+  var session=PlanSession(last: 0)
+  var pool=plan_strings_new(edit session:)
+  var spans: Arena[PlanText]=arena_new(0)
+  var text: Arena[u8]=arena_new(0)
+  var index: Arena[u32]=arena_new(0)
+  var body: Arena[u8]=arena_new(0)
+  let r=cl_dataset_write_key(edit w:, generation: 8, builder: 2, scope: 3, keys: b"", order: order.as_slice(), edit pool:, edit spans:, edit text:, edit index:, edit body:)
+  if r!=4294967295 or w.phase!=1 or body.len!=0 or spans.len!=0: return false
+  for i in 0..<4:
+    var trial=w
+    var words: u32=3
+    if i==0: words=2
+    if i==1: trial.cursor=1
+    if i==2: trial.end=1
+    if i==3: order[1]=0
+    if cl_dataset_write_key(edit w: trial, generation: 8, builder: 2, scope: 3, keys: b"a", order: order.as_slice().take(words), edit pool:, edit spans:, edit text:, edit index:, edit body:)!=4294967295: return false
+    if trial.phase!=1 or body.len!=0 or spans.len!=0: return false
+  var labels: Arena[u64]=arena_new(0)
+  var patches: Arena[PlanCodePatch]=arena_new(0)
+  var code: Arena[u8]=arena_new(0)
+  var bodies: Arena[PlanText]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  meta[0]=0
+  var empty=cl_dataset_write_begin(generation: 8, revision: 1, builder: 2, scope: 3, order: order.as_slice(), meta: meta.as_slice())
+  for i in 0..<2:
+    var batch=cl_bind_begin(generation: 8+as_u64(i))
+    let bad=cl_dataset_write_finish(edit w: empty, generation: 8, builder: i+1, scope: 3, edit body:, labels:, patches:, edit code:, edit bodies:, edit links:, edit batch:, edit cells:, limit: 16)
+    if bad.offset!=4294967295 or empty.phase!=3 or batch.count!=0 or body.len!=0: return false
+  return true

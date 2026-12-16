@@ -1206,3 +1206,112 @@ column text. Nested commas are skipped. A registered color profile
 still needs the caller's registry. Direct tests cover both shadow
 kinds, a light-dark fallback, an invalid native name, a truncated
 reference and a reference inside another function.
+
+The clean check on 6963758193 matched the production, vector, test,
+sibling and compiler hashes in evidence.json. All 72 targeted changes
+failed at least one test with a complete report. The platform shadow
+test passed in the rerun. All 1,877 reported CLI outcomes matched
+the stock run. Both aborted, leaving six failed targets and missing
+results after the stack overflow. The measured adapter cost was
+36,971,151 Notes instructions, 3,067,366 above the control. The
+unchanged repository gate passed in 44.89 seconds after two timeouts.
+
+## Written ranges and metadata after 9103dc16d5
+
+Commit 58d372aebe consumes the lower lead's CLI parameter and range
+services through imports. The standalone flat join strips imports.
+The sibling consumer stages the provider files and links their actual
+records, with the provider's fields module in place of duplicate base
+records. The Rust wrappers project syntax, copy returned bytes and
+translate handles to the original Rust objects.
+
+### State and retained host work
+
+For design_tokens, K consumes the declaration names and a parsed
+parameter. The dedicated low and high endpoints precede the optional
+metadata rows. K creates the owner, token, full spelling, rewritten
+default and attributes and emits ordered diagnostics. A range written
+as ordinary metadata is refused. The lookup must match a whole declared
+name. A changed prefix lookup incorrectly accepts param.xy for x.
+The token handles refer to the caller's parameter payload and the
+original name and value positions determine which span the host maps.
+
+For written_ranges, K merges a Forma projection with base and when
+values in source order. The first matching word offset is its ID.
+Every authored parameter line seeds the dependency graph even when
+resolution fails. The resolver also marks aliases. Token words form
+directed edges. cl_range_reads propagates through cycles. The K
+cursor sends dependent values alone, independent ones in batches by
+ordinal, and retries a failed batch one by one. The diagnostic sort
+retains source order for ties. Data, slots, word IDs and marks remain
+in the same loan across replies. The buffer size grows linearly with
+the input. Each round reconstructs the typed lines and values, so
+many single probes can make that work quadratic. Serial and phase
+belong to one invocation. Reusing its state with a different input
+book is outside the contract.
+
+The lead's range operations consume the fold status and the result
+kinds. Neither supplies a checked design. The adapter still invokes
+the checker and folded_in for each selected batch. The caller still
+owns the design parse, parameter layout, profiles, typed fold
+results and source payloads. See NOTES.md for the requested input.
+A caller computing a typed result precludes completion of params.rs.
+
+### Verification boundaries
+
+The first installed lower run required ABI receipts for
+cl_params_resolver_resolve, cl_params_resolver_names_a_param and
+cl_params_folds after those calls had moved into K. The Rust call
+sites are still guarded for deletion, bypass and altered returns.
+The lower suite must now reach cl_params_written and cl_params_findings.
+Additional targeted mutations check all three internal calls and
+the behavior on unresolved names, parsed range syntax, source and
+parameter ownership, rejection, retry and ordering. The generated
+driver compares four written designs and three metadata sources,
+including invalid input. The separate mixed driver matched all
+1,000 written designs with 334 diagnostics and 1,000 metadata designs
+with 2,000 resulting tokens and 818 diagnostics. The tests compare
+complete token records and diagnostic positions, IDs, text and spans.
+
+Only written.lsrk and metadata.lsrk were sampled, with seed 1245,
+40 per file and CL_TIMEOUT=65. Initially seven and eleven faults
+survived. The additional bounds and alias tests left one equivalent
+written guard and zero metadata survivors. At written.lsrk line 149
+the four-byte equality case still fails inside forma_design_merge
+because even the empty name needs 20 + 20 + 4 bytes. A reply needs
+a book end of at least 40. The written rerun therefore exited 1
+with 39 refused and one survivor. The metadata rerun exited 0 with
+40 refused. The 11 separate provider, edge and written guards passed
+on three engines. The five capability fixtures passed separately.
+
+### Final evidence on 3214567e
+
+The clean run at 58d372aebe reached 43 different K entry points in
+contract-lower, including written probes and ordered findings. The
+lowerer passed 205 tests with three ignored. The evaluator passed
+25 and origin passed 177 with two ignored. Neither dependent reached
+the new endpoints. The additional contract CLI reached all three,
+including metadata. Its 1,877 reported outcomes match the stock
+control on this pin, but it stopped on six failed targets, including
+a stack overflow. The Notes cost rose from 33,903,785 instructions
+in stock to 37,905,621 through the adapter. Both exceed 33,762,858.
+The fixtures establish no cause for the extra 4,001,836 instructions.
+
+The full check exited 1 with integration exit 101 and zero failed
+mutation checks. Rechecked all 83 complete rejection reports and
+the joined production, sibling import, replay, vector and compiler
+digests before publishing evidence. The 176 tests passed on three
+engines and on Wasm. The Rust-free build and replay passed separately.
+The nine 20,000-name trials had median times of 4,904,042 ns in Rust
+and 3,692,416 ns in K. Combined peak memory was 68,752 KiB. The
+100,000-name display remained slower in K, 97,913,542 ns against
+29,074,292 ns in Rust for identical 236,770-byte outputs.
+
+The lead join at 31a620780c needed the collections linker and two
+matching scale imports removed after it ran. The default and
+collections-only attempts failed with LSR0102 and LSR0202/LSR0203
+respectively. oracle/style.py checks both provider definitions.
+Changing either function's signature caused a refusal. Applying
+the helper twice left the same source. A release build of the staged
+source emitted the archive and ABI with 38,879 of 61,806 sites
+certified. The lead's join is unchanged. See NOTES.md for staging.

@@ -1,6 +1,7 @@
 import os, sys, hashlib, json, subprocess, shlex, re, shutil, platform, tempfile
 from pathlib import Path
-from source import assemble, fixtures, groups
+from production import assemble
+from source import fixtures, groups
 from replay import replay, replay_walk, tree_packets
 
 root=Path.cwd()
@@ -16,7 +17,13 @@ assert mode in [['payload'],['full'],['bench'],['build'],['replay'],['harvest'],
 if mode in [['mutate'],['seeds']]:
     temporary=tempfile.TemporaryDirectory(dir=work/'tmp')
     work=Path(temporary.name)
-source=assemble(root,work,{'payload'} if payload_only else None)
+if mode==['build']:
+    from joined import whole_crate, check_outputs
+    for output in ('libxtc.a','xtc.rs','libxtc.wasm'):
+        (work/output).unlink(missing_ok=True)
+    source=whole_crate(root,work)
+else:
+    source=assemble(root,work,{'payload'} if payload_only else None)
 sha=lambda data: hashlib.sha256(data).hexdigest()
 rungs={str(i):{'commands':[]} for i in range(1,4)}
 report={'scope':'joined Unix payload, storage, transport, signing, archive, origin, client, catalog and publish overlays, rotation cases, payload differential','host':platform.platform(),
@@ -77,7 +84,8 @@ def tests(src, name='vectors',refuse=False):
         assert f'{count+1}/{count+1} passed' in log,log[-1200:]
         print(count,'three-arm comparisons',flush=True)
 
-trial=(oracle/'walk.lsrk').read_text()+'\n'+(oracle/'private.lsrk').read_text()
+if mode!=['build']:
+    trial=(oracle/'walk.lsrk').read_text()+'\n'+(oracle/'private.lsrk').read_text()
 def prepare(rows):
     global checks,count
     walks=[json.loads(line) for line in (oracle/'directories.jsonl').read_bytes().splitlines()]
@@ -169,7 +177,13 @@ def check():
     n,total=map(int,lean.groups())
     rungs['1'].update(approved=n,residual=total-n)
     print('Lean',n,total-n,'residual',flush=True)
-    if mode==['build']: return
+    if mode==['build']:
+        # Compile the very same production graph, without replay probes.
+        wasm=run(1,laser,'build','xtc.lsrk','--release','--lean','--target=wasm32','-o','libxtc.wasm')
+        wn,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
+        check_outputs(work)
+        print('wasm32 Lean',wn,wt-wn,'residual',flush=True)
+        return
     if mode in [['web'],['integration']]:
         integration('exact-static-web' if mode==['web'] else 'exact-cli')
         return

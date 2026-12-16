@@ -13,3 +13,8 @@ if seed.exists() and json.loads(seed.read_text())["compiler"]!=os.environ["K_PIN
     seed_cache.inputs=lambda *args: dict(inputs(*args),compiler=os.environ["K_PIN"])
 evidence["laser_version"]=run(laser,"--version").strip()
 start()
+from routes import audit
+evidence["route_controls"]=audit()
+from floats import compare
+evidence["float_cases"]=compare()
+(group/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

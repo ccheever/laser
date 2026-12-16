@@ -71,11 +71,27 @@ fn invoke(
     tx: &mpsc::Sender<Input>,
     rx: &mpsc::Receiver<Input>,
 ) -> ResultRow {
-    let r = RECT {
-        left: -51,
-        top: 70,
-        right: 101,
-        bottom: 400,
+    let r = if bits & 512 != 0 {
+        let (lo, hi) = (i32::MIN, i32::MAX);
+        let (left, top, right, bottom) = match lp {
+            0 => (lo, hi, hi, lo),
+            1 => (0, hi, hi, lo),
+            2 => (0, 0, hi, lo),
+            _ => (-1, 0, hi, lo),
+        };
+        RECT {
+            left,
+            top,
+            right,
+            bottom,
+        }
+    } else {
+        RECT {
+            left: -51,
+            top: 70,
+            right: 101,
+            bottom: 400,
+        }
     };
     let arg = if msg == 736 {
         &r as *const _ as isize
@@ -203,7 +219,7 @@ fn effects(
         );
         outcomes.push((stage, ans, mock::take(), 0));
     }
-    for stage in [1, 2, 3, 4, 5, 6, 9, 19, 0, 20] {
+    for stage in [1, 21, 2, 3, 4, 5, 6, 9, 19, 0, 20] {
         let plan = exact_plan::Plan::decode(include_bytes!("tally.plan")).unwrap();
         mock::STOP.store(0, Ordering::SeqCst);
         mock::FAIL_PAINT.store((stage == 20) as u32, Ordering::SeqCst);
@@ -223,18 +239,135 @@ fn effects(
 
 fn compare_times(a: f64, b: f64) {
     assert_eq!(
-        stock::delay(a, b).to_bits(),
-        port::delay(a, b).to_bits(),
+        bits(stock::delay(a, b)),
+        bits(port::delay(a, b)),
         "wait({a:?},{b:?})"
     );
     assert_eq!(
-        stock::millis(a).to_bits(),
-        port::millis(a).to_bits(),
+        bits(stock::millis(a)),
+        bits(port::millis(a)),
         "clock({a:?})"
     );
 }
 
+static CHANGE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+fn changed(name: &str) -> bool {
+    CHANGE.get().is_some_and(|s| s == name)
+}
+
+// Reproduce the marker-only procedure from the independent audit.
+fn discarded_event(msg: u32, wp: usize, lp: isize) -> isize {
+    let _ = ffi::win_event(0, msg, wp as u64, lp as u32, 0, &mut [0; 10]).unwrap();
+    stock::callback(msg, wp, lp)
+}
+
+fn verify_use(mode: &str, name: String) {
+    let discard = mode == "discard";
+    CHANGE.set(name.clone()).unwrap();
+    let before = hits(&name);
+    let used = match name.as_str() {
+        "event" => {
+            let (tx, rx) = mpsc::channel();
+            let cb = if discard {
+                discarded_event
+            } else {
+                port::callback
+            };
+            let actual = invoke(cb, 16, 0, 0, 32, &tx, &rx);
+            let stock = invoke(stock::callback, 16, 0, 0, 32, &tx, &rx);
+            let altered = ResultRow {
+                answer: 1,
+                calls: 0,
+                event: [0; 5],
+                rect: [0; 5],
+                attached: true,
+            };
+            assert_eq!(stock.event[0], 1);
+            assert!(actual == stock || actual == altered);
+            actual == altered
+        }
+        "time" | "wait" => {
+            let (altered, stock, expected) = if name == "time" {
+                (port::millis(1.0), stock::millis(1.0), 11.0)
+            } else {
+                (
+                    port::delay(2000.0, 1000.0),
+                    stock::delay(2000.0, 1000.0),
+                    12.0,
+                )
+            };
+            let actual = if discard { stock } else { altered };
+            actual == expected
+        }
+        "paint" => {
+            mock::reset(0, 0, 0);
+            let frame = Frame::new(73, 51, 0xffaabbcc);
+            let port = port::draw(&frame);
+            let actual = if discard { stock::draw(&frame) } else { port };
+            actual == Err("could not display the window frame".to_owned())
+        }
+        _ => {
+            let (stage, expected) = match name.as_str() {
+                "window" => (21, Ok(())),
+                "fault" => (21, Err("!leInitialize failed (0x8007000e)".to_owned())),
+                "engine" => (20, Ok(())),
+                "frame" => (0, Err("presenter stopped".to_owned())),
+                "unwind" => (0, Err("engine panicked".to_owned())),
+                _ => panic!("missing reply test for {name}"),
+            };
+            let run = |f: Run| {
+                mock::reset(0, 0, stage);
+                mock::FAIL_PAINT.store((stage == 20) as u32, Ordering::SeqCst);
+                f(exact_plan::Plan::decode(include_bytes!("tally.plan")).unwrap())
+            };
+            let stock = run(stock::run);
+            assert_ne!(stock, expected);
+            let port = run(port::run);
+            let actual = if discard { stock } else { port };
+            actual == expected
+        }
+    };
+    assert!(hits(&name) > before, "missing K return from {name}");
+    println!("{mode} {name} observed {used}");
+    if !used {
+        std::process::exit(1);
+    }
+}
+
+fn dpi() {
+    let (tx, rx) = mpsc::channel();
+    for index in 0..4 {
+        let run = |cb| invoke(cb, 736, 0, index, 32 | 512, &tx, &rx);
+        let expected = run(stock::callback);
+        assert_eq!(expected, run(port::callback));
+        let checked: bool = include!("overflow.rs");
+        if index == 0 {
+            if checked {
+                assert_eq!(expected.rect, [0, 0, 0, 0, 1]);
+            } else {
+                assert_eq!(expected.rect, [i32::MIN, i32::MAX, -1, 1, 20]);
+            }
+        }
+        println!("rectangle {index} {:?}", expected.rect);
+    }
+}
+
+fn bits(v: f64) -> u64 {
+    if v.is_nan() {
+        f64::NAN.to_bits()
+    } else {
+        v.to_bits()
+    }
+}
+
 fn main() {
+    let mode = std::env::args().nth(1).unwrap();
+    if mode == "dpi" {
+        return dpi();
+    }
+    if mode == "alter" || mode == "discard" {
+        return verify_use(&mode, std::env::args().nth(2).unwrap());
+    }
     let control = std::env::args().nth(1).as_deref() == Some("stock");
     let (cb, run, draw): (Callback, Run, Draw) = if control {
         (stock::callback, stock::run, stock::draw)

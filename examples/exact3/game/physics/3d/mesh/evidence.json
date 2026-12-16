@@ -141,6 +141,22 @@
       "exit": 0
     },
     {
+      "command": "$LASER build transfer_join.lsrk --release --lean --target=wasm32 -o transfer.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node --input-type=module -e '\nimport {readFileSync} from \"node:fs\";\nconst {instance:{exports:w}}=await WebAssembly.instantiate(readFileSync(\"transfer.wasm\"));\nconst ptr=w.memory.grow(1)*65536;\nif(w.laser_p3_mt_transport_tests(ptr)!==0 || new Uint32Array(w.memory.buffer,ptr,1)[0]!==0)\n    throw Error(\"transfer preconditions failed \"+new Uint32Array(w.memory.buffer,ptr,1)[0]);\n// A valid, empty shape directory has three words and zero view rows.\nnew Uint32Array(w.memory.buffer,ptr,8).set([ptr+20,3,ptr+32,0,0,0,0,3]);\nif(w.laser_p3_mesh_directory(ptr,ptr+8,ptr+16)!==0 || new Uint8Array(w.memory.buffer,ptr+16,1)[0]!==1)\n    throw Error(\"empty directory refused\");\n'",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/mesh/oracle/transfer.mjs transfer.wasm transfer.txt p3_mt_transfer",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test transfer_cases.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
       "command": "$LASER build contacts.lsrk --release --lean --target=wasm32 -o contacts.wasm",
       "exit": 0
     },
@@ -173,6 +189,22 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/c375980604afc9f6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/98e0f9a3a87f126a/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/1ea4ee1e254f0e3d/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/1bcff41bf99c4e38/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/a4ba05908e3786d3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/30a40d27e1a335ea/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/3de0a487a78f5c88/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/0130fe90ee893eec/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/d1bb3de6a701f492/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_physics_3d=$CARGO_TARGET_DIR/release/libexact_game_physics_3d.rlib --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --cfg transport --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern group_bridge=libgroup_bridge.rlib check_stream.rs -o check_stream",
+      "exit": 0
+    },
+    {
+      "command": "./check_stream 1000000",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --extern group_bridge=libgroup_bridge.rlib $CRATE/mesh/oracle/zero.rs -o mesh_float",
+      "exit": 0
+    },
+    {
+      "command": "./mesh_float",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2021 --crate-type=rlib --crate-name=group_bridge faults.rs -L. -lstatic=joined -o libfaults.rlib",
       "exit": 0
     },
@@ -181,11 +213,11 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/c375980604afc9f6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/98e0f9a3a87f126a/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/1ea4ee1e254f0e3d/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/1bcff41bf99c4e38/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/a4ba05908e3786d3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/30a40d27e1a335ea/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/3de0a487a78f5c88/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/0130fe90ee893eec/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/d1bb3de6a701f492/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_collide=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out/libexact_game_collide-a90d1ca565e218d5.rlib --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out/libexact_game_spatial-fd2a5e5e906f476e.rlib --extern exact_game_physics_sources=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/1bcff41bf99c4e38/out/libexact_game_physics_sources-1bcff41bf99c4e38.rlib -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release --extern exact_game_replay=$CARGO_TARGET_DIR/release/libexact_game_replay.rlib --test -Cdebug-assertions=no --crate-name=exact_game_physics_3d src/lib.rs -o $BUILD/reference-observer",
+      "command": "rustc --edition=2021 -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/c375980604afc9f6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/98e0f9a3a87f126a/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/1ea4ee1e254f0e3d/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/1bcff41bf99c4e38/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/a4ba05908e3786d3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/30a40d27e1a335ea/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/3de0a487a78f5c88/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/0130fe90ee893eec/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/d1bb3de6a701f492/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_collide=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out/libexact_game_collide-a90d1ca565e218d5.rlib --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out/libexact_game_spatial-fd2a5e5e906f476e.rlib --extern exact_game_physics_sources=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/1bcff41bf99c4e38/out/libexact_game_physics_sources-1bcff41bf99c4e38.rlib -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release --extern exact_game_replay=$CARGO_TARGET_DIR/release/libexact_game_replay.rlib --test -Cdebug-assertions=no --crate-name=exact_game_physics_3d src/lib.rs -o $BUILD/reference-observer",
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/c375980604afc9f6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/98e0f9a3a87f126a/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/1ea4ee1e254f0e3d/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/1bcff41bf99c4e38/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/a4ba05908e3786d3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/30a40d27e1a335ea/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/3de0a487a78f5c88/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/0130fe90ee893eec/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/d1bb3de6a701f492/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_collide=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out/libexact_game_collide-a90d1ca565e218d5.rlib --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out/libexact_game_spatial-fd2a5e5e906f476e.rlib --extern exact_game_physics_sources=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/1bcff41bf99c4e38/out/libexact_game_physics_sources-1bcff41bf99c4e38.rlib -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release --extern exact_game_replay=$CARGO_TARGET_DIR/release/libexact_game_replay.rlib --test -Cdebug-assertions=no --crate-name=exact_game_physics_3d src/lib.rs -Ldependency=$BUILD --extern group_bridge=$BUILD/libfaults.rlib -o $BUILD/control",
+      "command": "rustc --edition=2021 -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/c375980604afc9f6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/98e0f9a3a87f126a/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/1ea4ee1e254f0e3d/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/1bcff41bf99c4e38/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/a4ba05908e3786d3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/30a40d27e1a335ea/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/3de0a487a78f5c88/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/0130fe90ee893eec/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/d1bb3de6a701f492/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_collide=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out/libexact_game_collide-a90d1ca565e218d5.rlib --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out/libexact_game_spatial-fd2a5e5e906f476e.rlib --extern exact_game_physics_sources=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/1bcff41bf99c4e38/out/libexact_game_physics_sources-1bcff41bf99c4e38.rlib -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/299de0bba875dafc/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release --extern exact_game_replay=$CARGO_TARGET_DIR/release/libexact_game_replay.rlib --test -Cdebug-assertions=no --crate-name=exact_game_physics_3d src/lib.rs -Ldependency=$BUILD --extern group_bridge=$BUILD/libfaults.rlib -o $BUILD/control",
       "exit": 0
     }
   ],
@@ -213,10 +245,10 @@
     "decode"
   ],
   "generated": {
-    "accepted": 332864,
+    "accepted": 332900,
     "end": 162289,
     "invalid_count": 145266,
-    "invalid_mesh": 359581
+    "invalid_mesh": 359608
   },
   "three_arm_tests": 317,
   "codec_tests": 213,
@@ -318,6 +350,11 @@
     "topology",
     "admission_abi"
   ],
+  "transfer": {
+    "sha256": "01a790535cc47ee0603eca09808aba1b225293ced932426289c57f7fc8835873",
+    "vectors": 87,
+    "tests": 92
+  },
   "contacts": {
     "vectors": {
       "mesh_contact": 303,
@@ -326,70 +363,154 @@
       "contact": 312
     },
     "tests": 825,
-    "sha256": "4b8ba6b403bbe3f2ea3f90d8ff3478f6c7ff062f853ecd3ecda19a6bcfeb8837"
+    "sha256": "e7b5560a984cfc16a3a741c0948a4bd5a700e34435f8e9dcfc34e2fbc71cc530"
   },
+  "stream_fragment_cases": 275,
+  "stream_generated": {
+    "accepted": 332900,
+    "end": 162289,
+    "invalid_count": 145266,
+    "invalid_mesh": 359608
+  },
+  "native_extrema": 98,
   "controls": {
+    "entries": [
+      "geo_covers",
+      "mesh_bound",
+      "mesh_clusters",
+      "mesh_directory",
+      "mesh_next_leaf",
+      "mesh_pick",
+      "mesh_placed_frame",
+      "mesh_publish",
+      "mesh_read",
+      "mesh_resident",
+      "mesh_scratch",
+      "mesh_seal",
+      "mesh_shape_bytes",
+      "mesh_snapshot",
+      "mesh_topology",
+      "mesh_vectors",
+      "mesh_words",
+      "mesh_write",
+      "owned_source_contact",
+      "part_contact",
+      "query_frame",
+      "region_begin",
+      "region_offer",
+      "region_visit",
+      "scratch_create",
+      "source_route",
+      "sweep_pair",
+      "sweep_scan"
+    ],
     "tests": [
       "mesh_runtime_observer",
       "a_ricochet_meets_another_cluster_of_the_same_mesh"
     ],
     "refused": {
-      "skip-mesh_words": "assertion",
-      "replace-mesh_words": "assertion",
-      "skip-mesh_scratch": "assertion",
-      "replace-mesh_scratch": "assertion",
-      "skip-query_frame": "different output",
-      "replace-query_frame": "different output",
-      "skip-sweep_pair": "assertion",
-      "replace-sweep_pair": "assertion",
-      "skip-owned_source_contact": "different output",
-      "replace-owned_source_contact": "different output",
-      "skip-source_route": "different output",
-      "replace-source_route": "different output",
-      "skip-scratch_create": "assertion",
-      "replace-scratch_create": "assertion",
-      "skip-mesh_seal": "assertion",
-      "replace-mesh_seal": "assertion",
-      "skip-mesh_publish": "assertion",
-      "replace-mesh_publish": "assertion",
-      "skip-mesh_shape_bytes": "assertion",
-      "replace-mesh_shape_bytes": "assertion",
-      "skip-mesh_encode": "assertion",
-      "replace-mesh_encode": "assertion",
-      "skip-mesh_decode": "assertion",
-      "replace-mesh_decode": "assertion",
-      "skip-mesh_topology": "assertion",
-      "replace-mesh_topology": "assertion",
-      "skip-mesh_clusters": "different output",
-      "replace-mesh_clusters": "different output",
-      "skip-mesh_admission": "different output",
-      "replace-mesh_admission": "different output",
-      "skip-query_node": "different output",
-      "replace-query_node": "different output",
-      "skip-query_corner": "different output",
-      "replace-query_corner": "different output",
-      "skip-mesh_placed_frame": "assertion",
-      "replace-mesh_placed_frame": "assertion",
-      "skip-part_contact": "different output",
-      "replace-part_contact": "different output",
-      "skip-mesh_snapshot": "different output",
-      "replace-mesh_snapshot": "different output",
-      "skip-sweep_scan": "different output",
-      "replace-sweep_scan": "different output",
-      "skip-region_begin": "different output",
-      "replace-region_begin": "different output",
-      "skip-region_offer": "different output",
-      "replace-region_offer": "different output",
-      "skip-mesh_pick": "different output",
-      "replace-mesh_pick": "different output",
+      "skip-geo_covers": "different output",
+      "replace-geo_covers": "different output",
+      "stock-geo_covers": "no response to poisoned K output",
       "skip-mesh_bound": "assertion",
       "replace-mesh_bound": "assertion",
+      "stock-mesh_bound": "no response to poisoned K output",
+      "skip-mesh_clusters": "different output",
+      "replace-mesh_clusters": "different output",
+      "stock-mesh_clusters": "no response to poisoned K output",
+      "skip-mesh_directory": "assertion",
+      "replace-mesh_directory": "assertion",
+      "stock-mesh_directory": "no response to poisoned K output",
+      "skip-mesh_next_leaf": "different output",
+      "replace-mesh_next_leaf": "different output",
+      "stock-mesh_next_leaf": "no response to poisoned K output",
+      "skip-mesh_pick": "different output",
+      "replace-mesh_pick": "different output",
+      "stock-mesh_pick": "no response to poisoned K output",
+      "skip-mesh_placed_frame": "assertion",
+      "replace-mesh_placed_frame": "assertion",
+      "stock-mesh_placed_frame": "no response to poisoned K output",
+      "skip-mesh_publish": "assertion",
+      "replace-mesh_publish": "assertion",
+      "stock-mesh_publish": "no response to poisoned K output",
+      "skip-mesh_read": "assertion",
+      "replace-mesh_read": "assertion",
+      "stock-mesh_read": "no response to poisoned K output",
+      "skip-mesh_resident": "different output",
+      "replace-mesh_resident": "different output",
+      "stock-mesh_resident": "no response to poisoned K output",
+      "skip-mesh_scratch": "assertion",
+      "replace-mesh_scratch": "assertion",
+      "stock-mesh_scratch": "no response to poisoned K output",
+      "skip-mesh_seal": "assertion",
+      "replace-mesh_seal": "assertion",
+      "stock-mesh_seal": "no response to poisoned K output",
+      "skip-mesh_shape_bytes": "assertion",
+      "replace-mesh_shape_bytes": "assertion",
+      "stock-mesh_shape_bytes": "no response to poisoned K output",
+      "skip-mesh_snapshot": "different output",
+      "replace-mesh_snapshot": "different output",
+      "stock-mesh_snapshot": "no response to poisoned K output",
+      "skip-mesh_topology": "assertion",
+      "replace-mesh_topology": "assertion",
+      "stock-mesh_topology": "no response to poisoned K output",
+      "skip-mesh_vectors": "assertion",
+      "replace-mesh_vectors": "assertion",
+      "stock-mesh_vectors": "no response to poisoned K output",
+      "skip-mesh_words": "assertion",
+      "replace-mesh_words": "assertion",
+      "stock-mesh_words": "no response to poisoned K output",
+      "skip-mesh_write": "assertion",
+      "replace-mesh_write": "assertion",
+      "stock-mesh_write": "no response to poisoned K output",
+      "skip-owned_source_contact": "different output",
+      "replace-owned_source_contact": "different output",
+      "stock-owned_source_contact": "no response to poisoned K output",
+      "skip-part_contact": "different output",
+      "replace-part_contact": "different output",
+      "stock-part_contact": "no response to poisoned K output",
+      "skip-query_frame": "different output",
+      "replace-query_frame": "different output",
+      "stock-query_frame": "no response to poisoned K output",
+      "skip-region_begin": "different output",
+      "replace-region_begin": "different output",
+      "stock-region_begin": "no response to poisoned K output",
+      "skip-region_offer": "different output",
+      "replace-region_offer": "different output",
+      "stock-region_offer": "no response to poisoned K output",
       "skip-region_visit": "assertion",
-      "replace-region_visit": "assertion"
+      "replace-region_visit": "assertion",
+      "stock-region_visit": "no response to poisoned K output",
+      "skip-scratch_create": "assertion",
+      "replace-scratch_create": "assertion",
+      "stock-scratch_create": "no response to poisoned K output",
+      "skip-source_route": "different output",
+      "replace-source_route": "different output",
+      "stock-source_route": "no response to poisoned K output",
+      "skip-sweep_pair": "assertion",
+      "replace-sweep_pair": "assertion",
+      "stock-sweep_pair": "no response to poisoned K output",
+      "skip-sweep_scan": "different output",
+      "replace-sweep_scan": "different output",
+      "stock-sweep_scan": "no response to poisoned K output"
     },
-    "observer_sha256": "e61f573422e5aa6a0df41a6140b6536180660edfcd491101a67a2c7535aef537"
+    "observer_sha256": "81152ab63c591e294db805c72a5dd99b5a3a8e7fa8d723a380d84a949ad17eeb"
   },
-  "integration_sha256": "64e7599905e332c69827dbda127867016d37394c0cacb0faa966c5483f021b45",
+  "audit_sha256": "58892e43479855c85ca659b567825a539cb1c0a7dbde01b111d6c79e910fd8fb",
+  "audit": {
+    "mesh/transfer.lsrk": {
+      "tried": 40,
+      "refused": 38,
+      "equivalent": 2
+    }
+  },
+  "historical_audit": {
+    "mesh/access.lsrk": "06e0496984956770cd4fead73074fdd888ce55fc91059d02f4a9a1093e704f4a",
+    "mesh/exchange/directory.lsrk": "f11c0168539635ba6e096467abf81f5bf511c4edc8a49b969f1adc2215076f2a",
+    "mesh/exchange/placed.lsrk": "e3e67987d1b232e1e1498c3edf65f7c97a481a9ec39c0f9a3a58268fc167adb2",
+    "mesh/exchange/regions.lsrk": "e68e453dfe88901e573a48d2e3968143645a1538de0484d6b4b89c7d5340ebdf"
+  },
+  "integration_sha256": "3e50813ee684c6068ba0690905ccfa13c56d9005fbc70fb35e44d9a65d737d1e",
   "integrated": {
     "heightfields": [
       2,
@@ -633,5 +754,9 @@
         "exit": 0
       }
     ]
-  }
+  },
+  "stock_failures": [
+    "saved_worlds_continue_with_the_pinned_observations",
+    "the_earlier_builds_hull_save_continues_each_tick"
+  ]
 }

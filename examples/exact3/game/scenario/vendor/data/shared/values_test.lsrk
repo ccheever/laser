@@ -132,3 +132,76 @@ pub fn test_gds_value_hollow_list() -> bool:
 	for i in 0..<8:
 		if e.kind!=5: e=gds_read_next(graph:, words: words.as_slice(), edit c:, src: b"\x02\x00\x00\x00\x09\x09", edit stack: stack.as_mut_slice())
 	return c.code==2 and c.at==4 and c.why==12 and c.pos==4
+
+// Record 1 { 1: U8 }.
+const GDV_ONE: Slice[u8]=b"\x0f\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01"
+
+@export_abi
+pub fn test_gds_value_guards() -> bool:
+	var words: FixedArray[u64, 1024]=fixed_new()
+	var graph=gds_graph()
+	let s=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: GDV_SHAPE)
+	// Two frames deep fits a stack of exactly two frames.
+	var exact: FixedArray[u32, 8]=fixed_new()
+	var c=gds_read_begin(graph:, words: words.as_slice(), shape: s.shape, start: 0)
+	var e=gds_read_next(graph:, words: words.as_slice(), edit c:, src: GDV_VALUE, edit stack: exact.as_mut_slice())
+	for i in 0..<20:
+		if e.kind!=0 and e.kind!=5: e=gds_read_next(graph:, words: words.as_slice(), edit c:, src: GDV_VALUE, edit stack: exact.as_mut_slice())
+	if e.kind!=0 or c.code!=0 or c.pos!=GDV_VALUE.len: return false
+	// A cursor or writer whose stack depth is not whole frames is refused.
+	var stack: FixedArray[u32, 64]=fixed_new()
+	var d=gds_read_begin(graph:, words: words.as_slice(), shape: s.shape, start: 0)
+	d.sp=2
+	if gds_read_next(graph:, words: words.as_slice(), edit c: d, src: GDV_VALUE, edit stack: stack.as_mut_slice()).kind!=5 or d.code!=9 or d.why!=1: return false
+	// So is one whose shape handle is not a shape, or whose depth is
+	// past the stack given.
+	var g=gds_read_begin(graph:, words: words.as_slice(), shape: s.shape, start: 0)
+	g.shape=5
+	if gds_read_next(graph:, words: words.as_slice(), edit c: g, src: GDV_VALUE, edit stack: stack.as_mut_slice()).kind!=5 or g.code!=9 or g.why!=1: return false
+	var h=gds_read_begin(graph:, words: words.as_slice(), shape: s.shape, start: 0)
+	h.sp=8
+	if gds_read_next(graph:, words: words.as_slice(), edit c: h, src: GDV_VALUE, edit stack: stack.as_mut_slice().take_mut(4)).kind!=5 or h.code!=9 or h.why!=1: return false
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var w=gds_write_begin(graph:, words: words.as_slice(), shape: s.shape, start: 0)
+	w.sp=2
+	if gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice(), bits: 1): return false
+	if w.code!=9 or w.why!=1: return false
+	// A writer with nothing open and nothing due has nothing to write.
+	var idle=GdsWriter(shape: s.shape, node: GDV_NONE, sp: 0, pos: 0, code: 0, why: 0, done: 0)
+	if gds_write_number(graph:, words: words.as_slice(), edit w: idle, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice(), bits: 1): return false
+	if idle.code!=9 or idle.why!=3: return false
+	// Invalid UTF-8 text is refused.
+	var t=gds_write_begin(graph:, words: words.as_slice(), shape: s.shape, start: 0)
+	if not gds_write_open(graph:, words: words.as_slice(), edit w: t, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice(), n: 5): return false
+	if not gds_write_number(graph:, words: words.as_slice(), edit w: t, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice(), bits: 1): return false
+	if gds_write_text(graph:, words: words.as_slice(), edit w: t, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice(), text: b"\xff"): return false
+	return t.code==9 and t.why==4
+
+@export_abi
+pub fn test_gds_value_writer_steps() -> bool:
+	var words: FixedArray[u64, 1024]=fixed_new()
+	var graph=gds_graph()
+	let s=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: GDV_ONE)
+	if s.code!=0: return false
+	var stack: FixedArray[u32, 64]=fixed_new()
+	var dst: FixedArray[u8, 4]=fixed_new()
+	// No room for a number asks again with the place kept.
+	var w=gds_write_begin(graph:, words: words.as_slice(), shape: s.shape, start: 0)
+	if not gds_write_open(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0), n: 1): return false
+	if gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0), bits: 7): return false
+	if w.code!=8 or w.pos!=0: return false
+	if not gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice(), bits: 7): return false
+	if w.code!=0 or w.pos!=1 or dst[0]!=7: return false
+	// The record has all its items: a further number is refused, the
+	// refusal stands and a close is refused too.
+	var v=w
+	if gds_write_number(graph:, words: words.as_slice(), edit w: v, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice(), bits: 7): return false
+	if v.code!=9 or v.why!=3: return false
+	if gds_write_number(graph:, words: words.as_slice(), edit w: v, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice(), bits: 7): return false
+	if gds_write_close(graph:, words: words.as_slice(), edit w: v, edit stack: stack.as_mut_slice()): return false
+	if v.sp!=4 or v.done!=0: return false
+	// Closing finishes the value; nothing more is due.
+	if not gds_write_close(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice()): return false
+	if w.done!=1 or w.sp!=0: return false
+	if gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice(), bits: 7): return false
+	return w.code==9 and w.why==3 and w.pos==1

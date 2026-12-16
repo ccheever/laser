@@ -1,0 +1,95 @@
+from "capability.lsrk" import GcCapability, gc_capability_make
+from "boundary.lsrk" import GcProbeState, gc_probe_new, gc_boundary_call, gc_boundary_retire
+
+// A live dropper remains installed in the second registered slot.
+// Observe that slot during interruption, then explicitly retire it.
+fn gc_boundary_probe(n, base: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	requires dst.len>=112
+	requires base<=98
+	requires n<=7
+	var rows: Arena[GcCapability]=arena_new(0)
+	if gc_capability_make(edit rows:, body: 4)!=0: return false
+	if gc_capability_make(edit rows:, body: 3)!=1: return false
+	var probe=gc_probe_new()
+	var ticks: Arena[u64]=arena_new(0)
+	for i in 0..<(n+1):
+		if gc_boundary_call(edit rows:, slot: 0, frozen: true, tick: as_u64(i), edit probe:, edit ticks:)!=0: return false
+	// seen() appends a sentinel and Sim::edit invokes another hook.
+	dst[base]=as_u64(probe.count)+1
+	dst[base+1]=ticks.at(probe.count-1)
+	if gc_boundary_call(edit rows:, slot: 0, frozen: true, tick: as_u64(n), edit probe:, edit ticks:)!=0: return false
+	var loaded=gc_probe_new()
+	var log: Arena[u64]=arena_new(0)
+	for i in 0..<3:
+		if gc_boundary_call(edit rows:, slot: 0, frozen: true, tick: as_u64(n), edit probe: loaded, edit ticks: log)!=0: return false
+		if i==0:
+			dst[base+2]=as_u64(loaded.count)+1
+			dst[base+3]=log.at(0)
+	dst[base+4]=as_u64(loaded.count)+1
+	dst[base+5]=log.at(2)
+	if gc_boundary_call(edit rows:, slot: 0, frozen: true, tick: as_u64(n)+1, edit probe:, edit ticks:)!=0: return false
+	if gc_boundary_call(edit rows:, slot: 0, frozen: true, tick: as_u64(n), edit probe:, edit ticks:)!=0: return false
+	dst[base+6]=as_u64(probe.count)+1
+	dst[base+7]=ticks.at(probe.count-2)
+	dst[base+8]=ticks.at(probe.count-1)
+	var refused=gc_probe_new()
+	refused.write=true
+	let write=gc_boundary_call(edit rows:, slot: 0, frozen: true, tick: 0, edit probe: refused, edit ticks: log)
+	dst[base+9]=as_u64(write==1)
+	dst[base+10]=as_u64(rows.at(1).body!=3)
+	var throwing=gc_probe_new()
+	throwing.panic=true
+	let crash=gc_boundary_call(edit rows:, slot: 0, frozen: true, tick: 0, edit probe: throwing, edit ticks: log)
+	dst[base+11]=as_u64(crash==2)
+	dst[base+12]=as_u64(rows.at(1).body!=3)
+	dst[base+13]=as_u64(gc_boundary_retire(edit rows:, slot: 1))
+	return refused.count==1 and throwing.count==1 and log.at(0)==0
+
+@export_abi
+pub fn gc_boundary_trace(edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=112: return false
+	for i in 0..<8:
+		if not gc_boundary_probe(n: i, base: i*14, edit dst:): return false
+	return true
+
+pub fn test_gc_probe_order() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64, 112]=fixed_new()
+	if not gc_boundary_trace(edit dst: dst.as_mut_slice()): return false
+	for i in 0..<8:
+		let at=i*14
+		if dst[at]!=as_u64(i)+2 or dst[at+1]!=as_u64(i): return false
+		if dst[at+2]!=2 or dst[at+3]!=as_u64(i) or dst[at+4]!=4 or dst[at+5]!=as_u64(i): return false
+		if dst[at+6]!=as_u64(i)+5 or dst[at+7]!=as_u64(i)+1 or dst[at+8]!=as_u64(i): return false
+		if dst[at+9]!=1 or dst[at+10]!=0 or dst[at+11]!=1 or dst[at+12]!=0 or dst[at+13]!=1: return false
+	return true
+
+pub fn test_gc_probe_refusal() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[GcCapability]=arena_new(0)
+	if gc_capability_make(edit rows:, body: 3)!=0: return false
+	if gc_capability_make(edit rows:, body: 4)!=1: return false
+	var probe=gc_probe_new()
+	var ticks: Arena[u64]=arena_new(0)
+	if gc_boundary_call(edit rows:, slot: 1, frozen: false, tick: 8, edit probe:, edit ticks:)!=3: return false
+	if gc_boundary_call(edit rows:, slot: 0, frozen: true, tick: 9, edit probe:, edit ticks:)!=3: return false
+	if gc_boundary_call(edit rows:, slot: 2, frozen: true, tick: 10, edit probe:, edit ticks:)!=3: return false
+	if probe.count!=0 or ticks.len!=0 or probe.panic or probe.write: return false
+	probe.panic=true
+	probe.write=true
+	if gc_boundary_call(edit rows:, slot: 1, frozen: true, tick: 18446744073709551615, edit probe:, edit ticks:)!=1: return false
+	if probe.count!=1 or ticks.at(0)!=18446744073709551615: return false
+	if gc_boundary_retire(edit rows:, slot: 1) or gc_boundary_retire(edit rows:, slot: 2): return false
+	if not gc_boundary_retire(edit rows:, slot: 0) or rows.at(0).body!=0: return false
+	return not gc_boundary_retire(edit rows:, slot: 0)
+
+pub fn test_gc_probe_allocation() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[GcCapability]=arena_new(0)
+	if gc_capability_make(edit rows:, body: 4)!=0: return false
+	var probe=gc_probe_new()
+	var ticks: Arena[u64]=arena_new(1)
+	if gc_boundary_call(edit rows:, slot: 0, frozen: true, tick: 3, edit probe:, edit ticks:)!=4: return false
+	return probe.count==0 and ticks.len==0 and rows.at(0).body==4

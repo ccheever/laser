@@ -2,7 +2,7 @@ import sys, os, struct, re, subprocess, json, shutil, platform
 from pathlib import Path
 from collections import Counter
 from results import clean,report
-from seeds import mutants,bypass,review_faults
+from seeds import mutants,bypass,review_faults,substitutions
 from overlay import suites,harvest,edges,boundaries
 from combined import combined
 from live import check_link,control
@@ -165,6 +165,7 @@ build()
 replay()
 log['wasm_refusals']=len(Path('oracle/refusals.tsv').read_text().splitlines())+1
 log['bypass_refused_ops']=bypass(work,run)
+log['rust_substitutions_refused']=substitutions(work,run,log['vectors'])
 log['audit_factory_faults']=review_faults(work,run,src)
 log['mutant_refused_ops']=mutants(work,run,src,log['vectors'])
 assert log['bypass_refused_ops']==len(log['vectors'])
@@ -187,6 +188,19 @@ if mode=='check':
     log['integration']=linked
     save()
     log['integration']=report(work,linked)
+    from gates import matches_stock
+    log['integration_passed']=all(not r['exit'] for r in log['integration'].values())
+    log['stock_parity']=all(matches_stock(r) for r in log['integration'].values())
+    # Independently drop each read event without touching its completions.
+    from copy import deepcopy
+    web=log['integration']['exact-static-web']
+    refused=[]
+    for op in web['runtime']['completed']:
+        masked=deepcopy(web)
+        masked['runtime']['consumed'][op]=0
+        if not check_link({'0':masked},full=True):
+            refused.append(int(op))
+    log['missing_reads_refused']=refused
     save()
     from assigned import selected
     assigned=selected(work,log['compiler'],log['joined'])

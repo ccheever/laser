@@ -1,0 +1,24 @@
+// Search source names in declaration order. Return a one-based row,
+// a negative UTF-8 refusal length, or zero for an invalid packet or loan.
+@export_abi
+pub fn ad_lookup(names, source: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(source)!=as_u64(source.len): return 0
+	var pos: u32=0
+	var row: u32=0
+	while pos<names.len:
+		if names.len-pos<4: return 0
+		var n: u32=0
+		for j in 0..<4:
+			n=n|(as_u32(names[pos+j])<<(8*j))
+		pos+=4
+		if n>names.len-pos: return 0
+		row+=1
+		if n==source.len and names.eq_at(pos, source): return as_i64(row)
+		pos+=n
+	let why=b"the plan declares no source `"
+	if dst.len<=why.len or source.len>=dst.len-why.len: return 0
+	let begin=sapi_copy(edit dst:, pos: 0, src: why)
+	let end=sapi_copy(edit dst:, pos: begin, src: source)
+	dst[end]=96
+	return 0-as_i64(end+1)

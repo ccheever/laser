@@ -1,16 +1,17 @@
 use super::super::{Dimension, Env};
 pub(super) fn substitute(text: &str, env: &Env) -> Option<String> {
+    let source = super::bridge::input(text)?;
     let ctx = [
         env.cols as u32,
         env.rows as u32,
-        env.segments.len().try_into().unwrap(),
+        super::bridge::segment_count(env).try_into().ok()?,
         u32::from(env.titlebar_area.is_some()),
     ];
-    let mut dst = vec![0; text.len() + 8];
+    let mut dst = vec![0; (text.len() + 8).min(u32::MAX as usize)];
     let mut frames = vec![0; 96];
     loop {
         let v = laser_style::ks_calc_substitute(
-            text.as_bytes(),
+            source,
             super::env::linked(),
             &ctx,
             &mut frames,

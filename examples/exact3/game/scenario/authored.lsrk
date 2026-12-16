@@ -1,0 +1,22 @@
+from "types.lsrk" import ScStored, ScAuthored, ScOperands
+
+// The two directories share an append-only byte pool. Use absolute u64
+// offsets even for a small payload, so totals can cross the slice limit.
+fn sc_install(edit rows: Slice[ScStored], at: u32, src: Slice[ScAuthored], begin,mid,end: u64) -> bool:
+	requires at<rows.len and src.len==1
+	rows[at]=ScStored(line: src[0],begin:,key_end: mid,end:)
+	return true
+
+@export_abi
+pub fn sc_store_line(edit rows: Slice[ScStored], at: u32, src: Slice[ScAuthored], begin,key,blob,capacity: u64) -> bool:
+	if at>=rows.len or src.len!=1: return false
+	if begin>capacity or key>capacity-begin: return false
+	let mid=begin+key
+	if blob!=capacity-mid: return false
+	let row=src[0]
+	if row.tag>18: return false
+	if capacity-begin<4294967295:
+		if as_u64(row.key_end)!=key or as_u64(row.blob_end)!=capacity-begin: return false
+	else:
+		if row.key_end!=0 or row.blob_end!=0: return false
+	return sc_install(edit rows:,at:,src:,begin:,mid:,end: capacity)

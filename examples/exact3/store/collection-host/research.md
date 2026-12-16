@@ -9,19 +9,19 @@ match the pinned files on that basis.
 | Unit | Three-build checks | Rejected mutations | Lean approved | Residual |
 |---|---:|---:|---:|---:|
 | Build admission | 3 | 2 | 967 | 983 |
-| Native queue including price | 27 | 23 | 73 | 30 |
-| Wasm queue storage | 1 | 7 | 118 | 78 |
-| Price in isolation | 1 | 7 | 6 | 4 |
-| Source and view | 14 | 35 | 1,081 | 1,171 |
-| Worker controls | 15 | 28 | 294 | 115 |
-| Canonical root | 6 | 9 | 1,423 | 1,311 |
-| Projected root | 6 | 2 | 1,424 | 1,311 |
+| Native queue including price | 29 | 25 | 73 | 31 |
+| Wasm queue storage | 1 | 7 | 118 | 79 |
+| Price in isolation | 1 | 7 | 6 | 5 |
+| Source and view | 16 | 38 | 1,081 | 1,171 |
+| Worker controls | 15 | 28 | 294 | 116 |
+| Canonical root | 6 | 9 | 1,423 | 1,312 |
+| Projected root | 6 | 2 | 1,424 | 1,312 |
 
-The combined run passed all 73 checks and rejected 113 mutations.
+The combined run passed all 77 checks and rejected 118 mutations.
 The final run used compiler 3214567e and Rust 1.100.1. A clean
-archive of the crate and published snapshots at f80a2ee2f9 with
-fresh build and compiler cache directories passed in 25 minutes
-59 seconds. Evidence records 214 commands plus 46 for the named
+archive of the crate and published snapshots at 76e6ec18da with
+fresh build and compiler cache directories passed in 17 minutes
+56 seconds. Evidence records 255 commands plus 46 for the named
 faults. The units overlap. A residual site retains its runtime
 check. The three builds are optimized native, forced ASan/UBSan and
 Pilot.
@@ -35,9 +35,9 @@ a successful no-op cancel where the canonical stream sends a short
 close. The native harness separately checked 24 floating-point wire
 cases, eight direct reads and 15 page vectors.
 
-The 29 price inputs, 23 queue traces, 45 packet observations, 64
+The 29 price inputs, 25 queue traces, 45 packet observations, 64
 closed worker observations, 18 input reuse cases and 32 opened
-worker observations are committed in oracle/. Node ran the 29
+worker observations are committed in oracle/. Node ran the 31
 source, view and worker checks as freestanding Wasm. Ten original
 queue tests also passed via the native K owner. Stock Rust passed
 16 cases and one separately invoked descriptor test. Both Rust seed
@@ -161,10 +161,31 @@ price128 rust_ns k_ns checksum
 VmHWM:	    2228 kB
 ~~~
 
+With checked pricing available, the release benchmark on 3214567e
+gave medians of 12.554 ms in Rust and 8.885 ms in K. VmHWM was 2,232
+KiB. The checksums matched on all eight pairs. The separate comparison
+uses both values of debug-assertions with each overflow-checks setting.
+Both unchecked builds returned 29 answers. Both checked builds returned
+24 answers and panicked on five inputs. K detects overflow before
+publishing either word. Each case checks both output words.
+
+~~~
+price128 rust_ns k_ns checksum
+0 21610042 13914539 26046800000
+1 12504372 8897127 26046800000
+2 12107837 8173831 26046800000
+3 12533326 8522224 26046800000
+4 12610792 8873832 26046800000
+5 12574118 8915455 26046800000
+6 12737442 8649505 26046800000
+7 11867757 14476252 26046800000
+VmHWM:	    2232 kB
+~~~
+
 ## Queue
 
 The Rust recorder imports the test file with the queue type redirected to
-a recorder delegating to the unmodified crate. It records all calls,
+a recorder delegating to the stock queue module. It records all calls,
 including debt arguments, packet sizes, request digests, reply values and
 step tickets. Consecutive zero-filled requests use a count and an implied
 zero suffix. The integrated adapter passes the original full byte vectors.
@@ -172,7 +193,7 @@ The six seeded streams also exercise nonzero bytes, refusals and settle.
 Rust retains the opaque generic reply value at K's request. Neither a
 Rust deque nor the original scheduler is used by the adapter.
 
-The 23 traces cover 677 steps and 1,519 calls. Four streams added
+The 25 traces cover 685 steps and 1,533 calls. Four streams added
 after the second review pay for a retry at the eight-read limit.
 Changing the debt after maintenance among 0, 1, 2 and u32::MAX
 changes whether the ninth read precedes the paid retry. The initial private budget
@@ -188,7 +209,7 @@ four-word node slots and two-word payload cells, tracks high-water
 marks, releases chains and reuses slots. Native and Wasm share all
 selection and retry code. oracle/publication.py substitutes only the
 two storage parameter types and joins native_store.lsrk or packed.lsrk.
-The Wasm harness expands every request and replays all 9,405 pushes
+The Wasm harness expands every request and replays all 9,413 pushes
 through the public functions. One trace holds 8,001 requests at once.
 This tests a caller-sized capacity. It makes no claim about OOM parity
 with Rust.
@@ -255,8 +276,9 @@ grant. They do not measure storage throughput.
 
 ## Worker and dependencies
 
-The 160 K files vendored from Laser e8e8008207 compare byte for byte
-with the sibling ports. There are 3 store API files, 4 files from
+The 160 K files vendored from Laser e8e8008207 match the sibling ports
+at that revision. At aa4e82d684, five unused web and files sources
+have newer versions. The joined sources match, including base. There are 3 store API files, 4 files from
 store/files, 92 web files, 30 collection files, 30 collection API files
 and base/text.lsrk from snapshot 007 (also identical to 005 and 006). The
 source join in oracle/order uses the store constants, UTF-8 helpers
@@ -447,6 +469,73 @@ the generator seed was explicitly declared u64. Both were corrected.
 
 ## Compiler mutation survey
 
+### Third review and bounded survey
+
+The trace recorder compiles the stock queue module with its wasm32
+configuration enabled on the native host. The last two traces cover
+both sides of close with the same store. Debt is 1 for the 64-byte
+packet. The open queue holds ticket 40. The closing queue immediately
+replies with 680, skips packet debt, and subsequently idles. The two
+end_source controls discard source work while preserving a barrier.
+The packed replay checks that reads outside a wait reset the counter
+and that an oversized copy loan fails. The owner replay also passed
+all 25 streams through oracle/mutation.py owner.
+
+The apply table crosses Busy and HostFailure with conflicting commit
+results. It checks the raw outcome and the conversion from refusal
+tags. For read 4, missing the last ID byte must fail before the
+operation check. For default apply and framing, ch_schema now supplies
+the actual words. The Rust static identifies the Engine and the
+standard case. A caller's explicit descriptor remains an input.
+
+Each adapter result probe starts from fresh state. It compares with
+a stock answer, changes a successful K output in a temporary binding
+and requires a changed answer from the caller. For operations without
+a return value, the probe observes the subsequent step or a live
+ticket. The scratch adapter can restore the stock result after K
+runs. All 26 substitutions failed the specific observation, as did
+the separate B1 resume edit. The driver also verifies both normal
+and altered catalogs. The scratch and output buffers grow up to the
+u32 slice limit. The boundary tests exercise capacity calculation
+without allocating several GiB. Fields have four-byte wire lengths.
+Aggregate frames must fit a single K slice. The harness makes no
+claim about larger native-only aggregates or allocation failures.
+
+The bounded survey used compiler 3214567e, seed 1 and two jobs.
+Both stages first passed on the unmodified copy. The fast stage
+runs the packed Wasm replay for queue, the price table for price
+and the message vectors for source. The fallback runs the original
+unit check on a copy. No Rust oracle or generated million is rebuilt
+per fault. The first run had no timeouts.
+
+| File | Seeded | Fast refusals | Additional full refusals | Refused by added cases | Equivalent |
+|---|---:|---:|---:|---:|---:|
+| price.lsrk | 40 | 39 | 0 | 0 | 1 |
+| queue.lsrk | 40 | 33 | 3 | 3 | 1 |
+| source.lsrk | 40 | 37 | 1 | 2 | 0 |
+
+Only the five nonequivalent survivors were replayed after adding the
+new cases. Both changed copy refusals and the changed wait counter
+failed the packed replay. The switched catalog failed the read scratch
+usage comparison. Skipping the ticket reader failed the byte comparison
+against the original page ticket. Four sentinel nodes cannot hold any
+item. The price increment cannot be zero modulo 2^64. The precise
+arguments are in mutation-survivors.tsv.
+
+mutation-inputs.json separates the three current results from 21
+historical entries. Each active digest includes the compiler pin,
+joined K, vectors, imported scripts and vendored files. Five temporary
+changes to a K file, queue trace, source guard, base and join script
+were all detected before the full run. For each historical result
+the archived digest covers the K, oracle and vendor trees at its
+listed revision. The check verifies the unchanged implementation file
+and the recorded counts. No historical survey is claimed as a run on
+the current tree. The retained 20 entries from 7220e85169 and one from
+fdac52a2a4 account for 105 older samples, 98 refused and seven
+equivalent. The earlier totals below describe their respective runs.
+
+### Earlier surveys
+
 The update 4 survey ran kmutate on every one of the original 23 implementation
 files. The limit was six faults per file, seed 1. The checks run an
 unchanged copy before mutating each unit. This is a sample. Three
@@ -602,6 +691,8 @@ Combining --owner with --target=wasm32 reports
 The two original ABI probes still reproduce. The scalar signature
 can be adapted with --wasm-shim repro/abi.c. The example returns a
 constant. A real collection_raw must give the worker a stable
-web-host Session across calls. No such K provider exists at
-e8e8008207. The 136-line boundary in the 477-line worker includes
+web-host Session across calls. At aa4e82d684, store/web-host contains a rate
+implementation and lists src/session.rs as untouched. It has no
+K Session provider. The reduced owner, import, scalar export and
+shim results were reproduced after the merge. The 136-line boundary in the 477-line worker includes
 the already ported header and result handling. The row stays partial.

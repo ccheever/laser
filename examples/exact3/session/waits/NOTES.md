@@ -13,8 +13,10 @@ names in scratch. The vendored sources remain unchanged.
 
 A wait borrows one snapshot. ses_wait_read returns a SesRequest for
 app.contract with op 1, directory resource 1, serial 1 and a relative
-path length in payload. Give each call a new session identity. Keep
-the three-word ticket until ses_wait_receive consumes it. Echo resource,
+path length in payload. Give each call a new session identity. Lend one
+zeroed SesRequest row for the ticket. Keep the entire request there
+until ses_wait_source or ses_wait_receive consumes its serial. A
+consumed ticket cannot issue a second read. Echo resource,
 session, epoch and serial, use payload 0 and supply the actual byte
 count. Status 0 supplies raw file bytes to ses_wait_source, 4 cancels and
 5 carries a UTF-8 host error. Supply at least the diagnostic length or

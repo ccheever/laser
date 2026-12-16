@@ -198,3 +198,55 @@ with inclusive quartiles −17.11% and +1.57%. Rust repeat quartiles were
 The integrated cache retains its region, and the probe does not time
 editable-table projection. Keep Rust pending integrated comparison and
 profiling. The two-word change requires no language extension.
+
+## Integration tip 03cc7428 on compiler 3214567e
+
+[observed] The route and location ports had changed upstream since this
+lane copied them (471fed02). Upstream route fixed the three heap-guarded
+loops itself, filters linear matches by the raw first segment, keeps the
+last declaration of a repeated name for projection, and adds a capacity
+answer. Upstream location adds tilde-framed metadata fields, numbers each row
+in slot 14 (15-slot rows), marks rows that are both tab and not-found `B`,
+inserts page slugs in order, keeps the last page domain per name in
+`loc_declared`, takes UTF-8 validation from base text and adds reply hooks
+in header words 17, 19, 27, 28 and 30. All 28 route and location files are
+now copied unchanged, with `index`, `input` and `hooks` added. Base snapshot
+007 `text.lsrk` supplies `base_validate`. The join no longer edits vendored
+loops. It still drops imports and ABI marks, and it turns leading tabs into
+two spaces because base indents with tabs.
+
+[observed] core-route builds location rows itself. `cr_routes` now allocates
+15 slots, writes the row's list position in slot 14 and writes `B` for a
+not-found tab. `cr_resolve` already zeroes the 32-word header, so the new
+hook words stay off. No other K change was needed. The full check passed
+212 of 212 tests on each of the three arms and on wasm32. That is up from
+99 because the newly vendored location modules carry their own tests. Lean
+approved 4,201 sites with 779 residual on each target, against 3,794 and
+639 before. The larger join accounts for both numbers. All ten seeds failed
+at least one test. All 752,686 captured URL calls agreed on native, wasm32
+and the forced sanitizer build. Rung 3 holds: 22 of 22 crate tests and
+25 of 25 exact-core-eval tests. The 63 entity combinations agreed, and 15
+generated groups each compared at least a million calls.
+
+[observed] Per-entry K controls (review item 1). Of 43 public adapter
+functions, 24 failed the generated comparison when every K result under
+them was corrupted, and none passed. The other 19 make no K call:
+heap and wire marshalling (`Heap::node`, `entry`, `router`, `list`, `text`,
+`num`, `value`, `table`, `read_entry`, `read_router`, `Wire::current`,
+`Wire::plan`, `width`) and the six getters `presentations`, `splits`,
+`window_policies`, `identity_queries`, `detents` and `launch_refusal`. Those
+return lists that `cr_new` or the launch entries build in K. Their builders
+were refused. See `oracle/entries.tsv`.
+
+[observed] Timing after re-vendoring (strict `/products?category=a%2bb`,
+15 paired rounds of 2,000 calls, `oracle/bench.csv`). The Rust median was
+2,844 ns and K took 3,281 ns per call. The median paired change was
++11.82% with inclusive quartiles +6.25% and +23.82%. The Rust control
+quartiles were −5.49% and +5.76%. Two uncommitted repeats of the same binary
+gave medians of +8.22% and +10.27%. The host load average was 50 to 80, and
+Rust itself measured about 25% slower than in earlier runs. Before the
+re-vendor, K was 7.90% faster (median). The upstream location now does more
+work per call: in-order page insertion, tilde field decoding, the pattern
+index and base UTF-8 validation. Those, not core-route's own K, are the
+likely cause. This is not profiled. Keep Rust. Profile the vendored
+location path in the separate optimization pass.

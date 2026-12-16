@@ -101,10 +101,16 @@ checkout for RUST_TREE.
   without the Rust tree. Join sources in [order](order).
 * `./check.sh replay` checks the committed vectors, a native caller,
   Wasm, the driver and name sweeps and the Unicode table. It writes replay.json
-  under the emit scratch directory beside CARGO_TARGET_DIR.
+  in the directory printed by `./check.sh work`. This directory is
+  beside CARGO_TARGET_DIR and keyed by the absolute checkout path.
+  Each checkout locks its order file while running so simultaneous
+  invocations cannot overwrite the same evidence or scratch files.
 * `./check.sh` also reharvests the oracle, runs both integration suites
   and checks the mutants. It writes [evidence.json](evidence.json)
-  even on failure and exits nonzero for a failing suite.
+  even on failure. The differential check rejects new failures, incomplete
+  runs, a changed test inventory, missing assigned or dependent cases
+  and failed runtime controls. A matching stock failure is recorded in
+  both arms and keeps rung3_passed false.
   `./check.sh --group` omits the integration runs.
 * `./check.sh bench` prints the samples and saves [bench.json](bench.json).
 
@@ -117,16 +123,37 @@ K driver. The underlying compile_path_output producer stays unchanged.
 The scratch symbols provider lends Ty arguments instead of implementing
 the Node callback. Its map, enum layout and alias builder stay unchanged.
 The docs replay imports both fixture texts only when testing.
+
+After both suites, [the driver probe](oracle/driver_cases.py) separately
+builds the sibling driver using its own stage.py. It temporarily restores
+the stock writers in scratch, routes the text and supplied-source entries
+through the driver's compile adapter and runs four original tests. Each
+must pass normally and fail with dispatch skipped or the stage replaced.
+This covers the request sequence. Rust still computes diagnostics, lowers
+the Plan and runs the reversal. See driver_probe in the evidence.
 A second build after each suite compares private and public results,
 observes completed calls through the generated bindings and rejects
 matching stock text supplied with the call skipped and a changed answer
-with all bindings present. The seeded audit samples ten changes per
-executable file with seed 7 and runs the same three-arm K tests per
-mutant. For incremental checks set EMIT_MUTATE_FILES to the space-separated
-edited implementation filenames. Counts exclude retained trials. See [audit response](AUDIT-RESPONSE.md).
+with all bindings present. The adapter's actual binding calls also
+supply the list for one-at-a-time changes to successful FFI returns.
+
+The [sampler](oracle/audit.py) tries ten changes per executable file
+with seed 7. The fast stage runs the affected writer vectors or private
+protocol in a native executable. The fallback runs the entire fixed
+replay. Compilation and execution are separate. The executable has
+a 30-second limit and [the log](mutation-results.tsv) marks each
+execution limit separately.
+Both stop at the first mismatch. The [directed faults](oracle/directed.py)
+run alongside the single kmutate worker. The ordinary replay still runs
+all three laser test arms. [Pins](mutation-pins.json) include the compiler,
+the K sources, joined imports, generated replay, vectors, scripts and
+result digests. A changed input invalidates the joined replay. An
+identical checkout revalidates the recorded trials. EMIT_MUTATE_FILES
+no longer selects which evidence to trust. See [audit response](AUDIT-RESPONSE.md).
+
 The benchmark uses the adapter's emit function and separately times prevalidated
 writers. See [research](research.md) for comparison limits.
 
-The check uses 3,584 lines of harness under oracle, 1,073 in oracle/adapter
+The check uses 4,031 lines of harness under oracle, 1,077 in oracle/adapter
 and six in check.sh. These counts include test code and exclude data,
 generated bindings, vendored files and shared tools.

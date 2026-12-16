@@ -71,7 +71,167 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
       "exit": 1
     },
     {
@@ -79,180 +239,52 @@
       "exit": 1
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
       "command": "python3 oracle/adapter/run.py",
@@ -278,6 +310,11 @@
   },
   "source_sha256": "8c7b8dd4d61e650308b9b1edbb1bab5c26a8b499b51869df45fd9c05f3b07ec3",
   "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sweep": {
+    "file": "refusal.lsrk",
+    "refused": 40,
+    "manifest_sha256": "d9194ff4c5f4c9e62fc777b552719753fec491c97e17273891b9c56e8f125099"
+  },
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
@@ -310,7 +347,7 @@
     "kin_timing": 1000000,
     "kin_median": 1000000
   },
-  "vectors": 87,
+  "vectors": 93,
   "private_cases": [
     "audit_slide",
     "audit_update",
@@ -350,10 +387,11 @@
     "audit_nan_order",
     "audit_members",
     "audit_timing",
-    "audit_negative_median"
+    "audit_negative_median",
+    "audit_delivery_arguments"
   ],
   "replay_audit": {
-    "declarations": 631,
+    "declarations": 639,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 8192,
@@ -368,241 +406,530 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 126,
-  "wasm_passed": 126,
+  "three_arm_passed": 133,
+  "wasm_passed": 133,
   "mutations": [
     [
       "a<b",
       "a>b",
-      20
+      {
+        "stage": "run_vectors",
+        "first_vector": 73
+      }
     ],
     [
       "v_kin_steps, snap",
       "v_kin_skin, snap",
-      3
+      {
+        "stage": "run_vectors",
+        "first_vector": 42
+      }
     ],
     [
       "sensor_a or sensor_b",
       "sensor_a and sensor_b",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 52
+      }
     ],
     [
       "if s.iteration>=4",
       "if s.iteration>=0",
-      7
+      {
+        "stage": "run_vectors",
+        "first_vector": 45
+      }
     ],
     [
       "word: world",
       "word: script",
-      3
+      {
+        "stage": "run_vectors",
+        "first_vector": 53
+      }
     ],
     [
       "i%50<25",
       "i%50<=25",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 38
+      }
     ],
     [
       "c.skin>=c.radius",
       "c.skin>c.radius",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 14
+      }
     ],
     [
       "c.slope>=v_kin_right",
       "c.slope>v_kin_right",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 6
+      }
     ],
     [
       "if not present: return 321",
       "if not present: return 320",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 25
+      }
     ],
     [
       "if parent: return 323",
       "if parent: return 324",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 29
+      }
     ],
     [
       "if not transform: return 324",
       "if not transform: return 321",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 27
+      }
     ],
     [
       "if not gm_finite3(motion): return 322",
       "if not gm_finite3(motion): return 320",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 20
+      }
     ],
     [
       "c.height<c.radius+c.radius",
       "c.height<=c.radius+c.radius",
-      4
+      {
+        "stage": "run_vectors",
+        "first_vector": 23
+      }
     ],
     [
       "GMPose(t: translation, q: gm_identity()",
       "GMPose(t: gm_v3_zero(), q: gm_identity()",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 56
+      }
     ],
     [
       "as_u8(87+digit)",
       "as_u8(88+digit)",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 53
+      }
     ],
     [
       "argument: 600)",
       "argument: 599)",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 53
+      }
     ],
     [
       "return done.argument",
       "return done.argument^1",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 54
+      }
     ],
     [
       "order.at(15)",
       "order.at(14)",
-      7
+      {
+        "stage": "run_vectors",
+        "first_vector": 57
+      }
     ],
     [
       "i%253",
       "i%252",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 60
+      }
     ],
     [
       "r.fragment=327",
       "r.fragment=326",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 15
+      }
     ],
     [
       "args[8]=as_u64(touches)",
       "args[8]=0",
-      10
+      {
+        "stage": "run_vectors",
+        "first_vector": 1
+      }
     ],
     [
       "48+code-320",
       "48+code-319",
-      14
+      {
+        "stage": "run_vectors",
+        "first_vector": 1
+      }
     ],
     [
       "args[2]=as_u64(raw.at(9))",
       "args[2]=as_u64(raw.at(10))",
-      5
+      {
+        "stage": "run_vectors",
+        "first_vector": 19
+      }
     ],
     [
       "b\"physics-kinematic\"",
       "b\"physics-other\"",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 67
+      }
     ],
     [
       "dst[i+4]=as_u8(index>>shift)",
       "dst[i+4]=as_u8(generation>>shift)",
-      3
+      {
+        "stage": "run_vectors",
+        "first_vector": 68
+      }
     ],
     [
       "r.local=kin_anchor(end:",
       "r.local=kin_anchor(end: gm_v3_zero()",
-      3
+      {
+        "stage": "run_vectors",
+        "first_vector": 71
+      }
     ],
     [
       "if delta<0: r.action=3",
       "if delta>0: r.action=3",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 50
+      }
     ],
     [
       "pos: i, c: 118",
       "pos: i, c: 119",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 50
+      }
     ],
     [
       "if completed==2: return 3",
       "if completed==2: return 0",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 50
+      }
     ],
     [
       "if mode==0 or completed==5: return 0",
       "if mode==0 or completed==4: return 0",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 50
+      }
     ],
     [
       "e.first=high",
       "e.first=low",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 50
+      }
     ],
     [
       "if q.action==2: first=q.slot+1",
       "if q.action==2: first=q.slot",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 50
+      }
     ],
     [
       "a==low and b<high",
       "a==low and b<=high",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 50
+      }
     ],
     [
       "seeds|(as_u64(1)<<seed)",
       "seeds|(as_u64(1)<<(seed+1))",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 118
+      }
     ],
     [
       "c.step<v_kin_zero",
       "c.step<=v_kin_zero",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 119
+      }
     ],
     [
       "c.snap<v_kin_zero",
       "c.snap<=v_kin_zero",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 119
+      }
     ],
     [
       "if (x<to)==(x>v_kin_zero)",
       "if (x>to)==(x>v_kin_zero)",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 122
+      }
     ],
     [
       "y>=cosine-v_kin_slack",
       "y>cosine-v_kin_slack",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 121
+      }
     ],
     [
       "rounding+rounding<room",
       "rounding+rounding<=room",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 120
+      }
     ],
     [
       "if s.met>2: v=kin_crease(v:, m: s.c, n:)",
       "if s.met>2: v=kin_crease(v:, m: s.b, n:)",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 123
+      }
     ],
     [
       "if dst.len<24: return 0",
       "if dst.len<23: return 0",
-      1
+      {
+        "stage": "test",
+        "failed": 1
+      }
     ],
     [
       "return distance>least or",
       "return distance>=least or",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 120
+      }
     ],
     [
       "if penetrating: return x>y",
       "if penetrating: return x<y",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 125
+      }
     ],
     [
       "if a.part!=b.part: return a.part<b.part",
       "if a.part!=b.part: return a.part>b.part",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 125
+      }
     ],
     [
       "row.sequence=i",
       "row.sequence=0",
-      4
+      {
+        "stage": "run_vectors",
+        "first_vector": 125
+      }
     ],
     [
       "if not penetrating:",
       "if true:",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 128
+      }
+    ],
+    [
+      " or not gm_finite(c.skin): return 320",
+      ": return 320",
+      {
+        "stage": "run_vectors",
+        "first_vector": 31
+      }
+    ],
+    [
+      "args[11]=as_u64(raw.at(8))",
+      "args[11]=as_u64(raw.at(7))",
+      {
+        "stage": "run_vectors",
+        "first_vector": 32
+      }
+    ],
+    [
+      "r.float_mask=252",
+      "r.float_mask=248",
+      {
+        "stage": "run_vectors",
+        "first_vector": 133
+      }
+    ],
+    [
+      "r.fragment=326",
+      "r.fragment=327",
+      {
+        "stage": "run_vectors",
+        "first_vector": 1
+      }
+    ],
+    [
+      "r.fragment=327",
+      "r.fragment=326",
+      {
+        "stage": "run_vectors",
+        "first_vector": 15
+      }
+    ],
+    [
+      "r.nested=3",
+      "r.nested=2",
+      {
+        "stage": "run_vectors",
+        "first_vector": 133
+      }
+    ],
+    [
+      "r.count=10",
+      "r.count=9",
+      {
+        "stage": "run_vectors",
+        "first_vector": 133
+      }
     ]
   ],
   "integration": {
+    "refusal_probes": {
+      "development": {
+        "command": "cargo rustc --offline --locked --message-format=json --lib -p exact-game-physics-kinematic --",
+        "walks": 2,
+        "sha256": "6633d5b4a9784d53d602dc66b051eabbbf1d4efabb20153a7cf9dabbc235c4ab"
+      },
+      "delivery": {
+        "command": "cargo rustc --offline --locked --message-format=json --lib -p exact-game-physics-kinematic -- --cfg exact_kinematic_delivery_refusals",
+        "walks": 2,
+        "sha256": "b8556202b16d7be7f7ebb2a87f29dfb7082f1cffcd22daca290cdf51df001ff7",
+        "float_mask": 252,
+        "arguments": 10,
+        "nested": {
+          "E0326": 0,
+          "E0327": 3
+        },
+        "refused_mask": 248
+      }
+    },
+    "adapter_source_controls": {
+      "entries": 55,
+      "stock_refused": 55,
+      "discard_refused": 55,
+      "methods": {
+        "src/character.rs": [
+          "blocking",
+          "bodies",
+          "body_hits_placing",
+          "carried",
+          "carry",
+          "check",
+          "clear",
+          "commit",
+          "ease",
+          "ground",
+          "in_plane",
+          "new#0",
+          "new#1",
+          "out",
+          "push",
+          "slide",
+          "step",
+          "supports",
+          "walk#1",
+          "walk_each",
+          "walk_with",
+          "walkable",
+          "within"
+        ],
+        "src/lib.rs": [
+          "add",
+          "bump",
+          "checkpoint",
+          "checkpoint_cost",
+          "has",
+          "inject",
+          "load",
+          "made",
+          "name",
+          "register",
+          "reset_work",
+          "restore"
+        ],
+        "src/refusal.rs": [
+          "character_invalid"
+        ],
+        "src/touching.rs": [
+          "apply",
+          "decode",
+          "difference",
+          "each",
+          "encode",
+          "list_mut",
+          "of",
+          "paged_difference",
+          "pairing",
+          "publish",
+          "publish_each",
+          "sensing",
+          "sourced",
+          "touches",
+          "updated"
+        ],
+        "examples/kinematic_bench.rs": [
+          "main",
+          "setup"
+        ],
+        "examples/kinematic_digest.rs": [
+          "main"
+        ],
+        "examples/kinematic_digest_wasm.rs": [
+          "kinematic_digest"
+        ]
+      }
+    },
     "physics-kinematic": {
       "k_bodies": [
         "kin_blocking",
@@ -972,7 +1299,7 @@
       ],
       "passed": 2
     },
-    "required_calls": 2874,
+    "required_calls": 3074,
     "examples": {
       "kinematic_digest": {
         "command": "cargo run --offline --locked -p exact-game-physics-kinematic --example kinematic_digest",
@@ -1073,6 +1400,127 @@
         "kin_walkable",
         "kin_work"
       ]
+    },
+    "missing_returns": {
+      "entries": 115,
+      "refused": 115,
+      "cases": {
+        "kin_anchor": "abi_helpers",
+        "kin_bench_query": "bench_inputs::all_requests",
+        "kin_bench_setup": "bench_inputs::all_requests",
+        "kin_blocking": "limits::seeded_a_way_out_by_the_deepest_and_a_skin_is_refused",
+        "kin_blocks": "character::placement::seeded_raw_blocker_translation_is_refused_at_placement",
+        "kin_body_gone": "carry::a_carry_a_wall_stops_leaves_nothing_pending",
+        "kin_body_placement": "character::placement::seeded_raw_blocker_translation_is_refused_at_placement",
+        "kin_body_query": "character::placement::seeded_raw_blocker_translation_is_refused_at_placement",
+        "kin_body_refresh": "character::placement::seeded_raw_blocker_translation_is_refused_at_placement",
+        "kin_body_write": "character::placement::seeded_raw_blocker_translation_is_refused_at_placement",
+        "kin_bounds": "character::placement::seeded_raw_blocker_translation_is_refused_at_placement",
+        "kin_bump": "pairs::seeded_sensors_that_never_pair_are_refused",
+        "kin_carry": "riding::a_turning_platform_saves_and_carries_from_the_admitted_frame",
+        "kin_changes": "pairs::seeded_sensors_that_never_pair_are_refused",
+        "kin_character_in_plane": "bodies::seeded_bodies_with_volumes_unread_are_refused",
+        "kin_character_new": "character::placement::seeded_raw_blocker_translation_is_refused_at_placement",
+        "kin_checkpoint": "paged::seeded_the_pairs_written_whole_are_refused",
+        "kin_checkpoint_cost": "pairs::a_fork_reports_what_its_own_world_did",
+        "kin_clear": "skin::far_from_the_origin_a_walk_leaves_it_inside_nothing",
+        "kin_collect": "pairs::seeded_sensors_that_never_pair_are_refused",
+        "kin_commit_direct": "offsets::seeded_an_offset_kept_beside_the_wall_is_refused",
+        "kin_components": "riding::a_turning_platform_saves_and_carries_from_the_admitted_frame",
+        "kin_create": "character::placement::seeded_raw_blocker_translation_is_refused_at_placement",
+        "kin_deeper": "abi_helpers",
+        "kin_diff": "paged::the_pairs_first_difference_names_the_pair_one_side_lacks",
+        "kin_digest": "abi_helpers",
+        "kin_direction": "limits::seeded_a_way_out_by_the_deepest_and_a_skin_is_refused",
+        "kin_each_limit": "pairs::seeded_an_update_that_writes_each_change_as_it_comes_is_refused",
+        "kin_ease": "abi_helpers",
+        "kin_eased": "limits::it_is_moved_out_together_or_says_what_it_is_inside",
+        "kin_edit": "pairs::two_sensors_touch_once_and_either_ones_layers_pair_them",
+        "kin_extended": "skin::seeded_a_wall_looked_for_a_fixed_distance_ahead_is_refused",
+        "kin_extent": "character::placement::seeded_raw_blocker_translation_is_refused_at_placement",
+        "kin_far": "abi_helpers",
+        "kin_find_seen": "sources::a_source_whose_owner_is_gone_is_refused",
+        "kin_flat": "abi_helpers",
+        "kin_gone": "sources::a_source_whose_owner_is_gone_is_refused",
+        "kin_ground": "ground::seeded_the_other_diagonal_is_refused",
+        "kin_grow": "abi_helpers",
+        "kin_has": "character::placement::seeded_raw_blocker_translation_is_refused_at_placement",
+        "kin_hits": "character::placement::seeded_raw_blocker_translation_is_refused_at_placement",
+        "kin_inject": "pairs::seeded_sensors_that_never_pair_are_refused",
+        "kin_keep": "riding::seeded_a_place_kept_only_where_the_scales_multiply_to_more_than_zero_is_refused",
+        "kin_leave": "limits::seeded_a_way_out_by_the_deepest_and_a_skin_is_refused",
+        "kin_leave_new": "limits::seeded_a_way_out_by_the_deepest_and_a_skin_is_refused",
+        "kin_level": "abi_helpers",
+        "kin_limit": "pairs::seeded_sensors_that_never_pair_are_refused",
+        "kin_load": "pairs::a_pair_ends_when_both_are_despawned_across_a_load",
+        "kin_makes": "abi_helpers",
+        "kin_map_entry": "pairs::a_pair_ends_when_both_are_despawned_across_a_load",
+        "kin_motion": "abi_helpers",
+        "kin_motion_rows": "bodies::walk_each_walks_in_entity_order",
+        "kin_moved": "limits::seeded_a_way_out_by_the_deepest_and_a_skin_is_refused",
+        "kin_mover": "character::placement::seeded_raw_blocker_translation_is_refused_at_placement",
+        "kin_name": "character::placement::seeded_raw_blocker_translation_is_refused_at_placement",
+        "kin_observed": "sources::a_source_whose_owner_is_gone_is_refused",
+        "kin_out": "abi_helpers",
+        "kin_pages": "pairs::two_sensors_touch_once_and_either_ones_layers_pair_them",
+        "kin_pair_bytes": "pairs::the_saved_pairs_are_their_number_and_16_bytes_a_pair",
+        "kin_pair_count": "pairs::the_saved_pairs_are_their_number_and_16_bytes_a_pair",
+        "kin_pair_of": "triggers::a_sensor_touching_past_its_bound_is_refused_by_name",
+        "kin_pair_text": "paged::the_pairs_first_difference_names_the_pair_one_side_lacks",
+        "kin_pairing": "pairs::seeded_sensors_that_never_pair_are_refused",
+        "kin_partner": "triggers::seeded_an_update_that_scans_the_list_for_a_moved_entity_is_refused",
+        "kin_past": "carry::a_carry_a_wall_stops_leaves_nothing_pending",
+        "kin_penetrates": "limits::seeded_a_way_out_by_the_deepest_and_a_skin_is_refused",
+        "kin_phase": "abi_helpers",
+        "kin_probe_down": "limits::seeded_a_way_out_by_the_deepest_and_a_skin_is_refused",
+        "kin_publish": "pairs::two_sensors_touch_once_and_either_ones_layers_pair_them",
+        "kin_publish_mode": "pairs::seeded_sensors_that_never_pair_are_refused",
+        "kin_push": "skin::seeded_a_walk_that_stores_a_position_unchecked_is_refused",
+        "kin_query": "triggers::a_sensor_touching_past_its_bound_is_refused_by_name",
+        "kin_range": "pairs::seeded_sensors_that_never_pair_are_refused",
+        "kin_rank": "sources::a_source_whose_owner_is_gone_is_refused",
+        "kin_reach": "character::placement::seeded_raw_blocker_translation_is_refused_at_placement",
+        "kin_reason": "triggers::a_sensor_touching_past_its_bound_is_refused_by_name",
+        "kin_reason_code": "abi_helpers",
+        "kin_refresh": "abi_helpers",
+        "kin_refusal": "limits::seeded_a_way_out_by_the_deepest_and_a_skin_is_refused",
+        "kin_register": "abi_helpers",
+        "kin_remember": "sources::seeded_a_heightfield_known_without_its_version_is_refused",
+        "kin_reset_work": "triggers::seeded_an_update_that_looks_at_all_is_refused",
+        "kin_restore": "abi_helpers",
+        "kin_retract": "skin::seeded_a_wall_looked_for_a_fixed_distance_ahead_is_refused",
+        "kin_reverse": "limits::it_is_moved_out_together_or_says_what_it_is_inside",
+        "kin_rewind": "pairs::a_fork_reports_what_its_own_world_did",
+        "kin_ride_motion": "riding::seeded_a_place_kept_only_where_the_scales_multiply_to_more_than_zero_is_refused",
+        "kin_round_push": "skin::seeded_a_walk_that_stores_a_position_unchecked_is_refused",
+        "kin_seen": "abi_helpers",
+        "kin_seen_edit": "sources::a_source_whose_owner_is_gone_is_refused",
+        "kin_sensing": "sources::a_source_whose_owner_is_gone_is_refused",
+        "kin_sentence": "triggers::a_sensor_touching_past_its_bound_is_refused_by_name",
+        "kin_slide": "offsets::seeded_an_offset_kept_beside_the_wall_is_refused",
+        "kin_slide_new": "offsets::seeded_an_offset_kept_beside_the_wall_is_refused",
+        "kin_stage_cast": "a_walk_allocates_nothing_after_a_warm_up",
+        "kin_step": "a_walk_allocates_nothing_after_a_warm_up",
+        "kin_step_new": "a_walk_allocates_nothing_after_a_warm_up",
+        "kin_support": "ground::seeded_the_other_diagonal_is_refused",
+        "kin_tested": "pairs::seeded_sensors_that_never_pair_are_refused",
+        "kin_top": "walking::slides_down_a_ramp_over_its_limit",
+        "kin_toward": "abi_helpers",
+        "kin_turned": "abi_helpers",
+        "kin_unique": "abi_helpers",
+        "kin_update": "pairs::seeded_sensors_that_never_pair_are_refused",
+        "kin_walk": "limits::seeded_a_way_out_by_the_deepest_and_a_skin_is_refused",
+        "kin_walk_each": "abi_helpers",
+        "kin_walk_new": "limits::seeded_a_way_out_by_the_deepest_and_a_skin_is_refused",
+        "kin_walkable": "ground::seeded_the_other_diagonal_is_refused",
+        "kin_work": "pairs::seeded_sensors_that_never_pair_are_refused",
+        "kinematic_digest": "abi_helpers",
+        "kin_median": "example/kinematic_bench",
+        "kin_print": "example/kinematic_digest",
+        "kin_run": "example/kinematic_bench",
+        "kin_script": "example/kinematic_digest",
+        "kin_timing": "example/kinematic_bench"
+      }
     }
   }
 }

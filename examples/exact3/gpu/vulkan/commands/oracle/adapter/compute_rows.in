@@ -1,0 +1,36 @@
+fn rows(r:&Resources<'_>,desc:&ComputePassDesc,rest:&[Command])->Vec<u64> {
+    use ash::vk::Handle as _;
+    let mut q=vec![0;12];
+    for (tag,views) in [(42,&desc.reads),(43,&desc.writes)] {
+        for h in views {
+            let v=r.view(h.index);
+            let id=v.texture_index;
+            q.extend([tag,id as u64,v.base_mip as u64,v.mip_count as u64,r.texture(id).desc.layers as u64,0,0]);
+        }
+    }
+    for cmd in rest {
+        match cmd {
+            Command::EndComputePass=>{ q.extend([37,0,0,0,0,0,0]);break; }
+            Command::SetComputePipeline(h)=>{
+                let p=r.compute_pipeline(h.index);
+                q.extend([33,h.index as u64,p.raw.raw.as_raw(),p.layout.raw.raw.as_raw(),p.groups() as u64,0,0]);
+            }
+            Command::SetComputeBindGroup(slot,h)=>{
+                let group=r.group(h.index);
+                q.extend([34,*slot as u64,group.set.as_raw(),(group.buffers.len()+group.images.len()) as u64,0,0,0]);
+                for (id,s,w) in &group.buffers {
+                    q.extend([40,*id as u64,s.0.as_raw(),s.1.as_raw(),*w as u64,0,0]);
+                }
+                for v in &group.images {
+                    q.extend([41,v.texture as u64,v.base_mip as u64,v.mip_count as u64,
+                        r.texture(v.texture).desc.layers as u64,v.storage as u64,0]);
+                }
+            }
+            Command::DispatchWorkgroups(x,y,z)=>q.extend([35,*x as u64,*y as u64,*z as u64,0,0,0]),
+            Command::DispatchWorkgroupsIndirect(b,o)=>q.extend([36,b.index as u64,*o,0,0,0,0]),
+            _=>unreachable!()
+        }
+    }
+    q[0]=q.len() as u64;
+    q
+}

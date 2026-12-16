@@ -39,6 +39,8 @@
                 10=>{
                     let r=report.as_mut().unwrap();
                     std::mem::take(&mut lines).publish(r);
+                    r.pins=self.pending_pins.drain(..).map(|p|
+                        PinReport::new(p.position,Tick(p.tick),p.world,p.emitted,PinEvidence::here())).collect();
                     r.stopped_at=self.sim.tick();
                     r.stopping_save=self.sim.save();
                     r.journal=std::mem::take(&mut self.journal);

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+bytes.lsrk	3	3	0xffffffffffffffff	0x10000000000000000	refused	0	const LO_CLI_EMPTY: u64=0xffffffffffffffff
+bytes.lsrk	6	2	|	&	refused	3	return (as_u64(at)<<32)|as_u64(size)
+bytes.lsrk	6	2	<<	>>	refused	3	return (as_u64(at)<<32)|as_u64(size)
+bytes.lsrk	9	1	and	or	refused	3	return s.len==word.len and s.eq_at(0, word)
+bytes.lsrk	9	1	==	!=	refused	3	return s.len==word.len and s.eq_at(0, word)
+bytes.lsrk	12	1	and	or	refused	3	return as_u32(span)==word.len and text.eq_at(as_u32(span>>32), word)
+bytes.lsrk	12	1	==	!=	refused	2	return as_u32(span)==word.len and text.eq_at(as_u32(span>>32), word)
+bytes.lsrk	12	2	>>	<<	refused	2	return as_u32(span)==word.len and text.eq_at(as_u32(span>>32), word)
+bytes.lsrk	17	1	>	>=	SURVIVED	3	if s.len>0xffffffff-at: return 0xffffffff
+bytes.lsrk	17	1	s.len>0xffffffff-at	false	refused	3	if s.len>0xffffffff-at: return 0xffffffff
+bytes.lsrk	17	1	s.len>0xffffffff-at	true	refused	2	if s.len>0xffffffff-at: return 0xffffffff
+bytes.lsrk	17	2	-	+	refused	3	if s.len>0xffffffff-at: return 0xffffffff
+bytes.lsrk	17	3	0xffffffff	0x100000000	refused	0	if s.len>0xffffffff-at: return 0xffffffff
+bytes.lsrk	17	3	0xffffffff	0x100000000	refused	0	if s.len>0xffffffff-at: return 0xffffffff
+bytes.lsrk	18	2	+	-	refused	2	let end=at+s.len
+bytes.lsrk	19	1	<=	<	refused	3	if end<=dst.len:
+bytes.lsrk	19	1	end<=dst.len	false	refused	2	if end<=dst.len:
+bytes.lsrk	19	1	end<=dst.len	true	refused	2	if end<=dst.len:
+bytes.lsrk	20	1	<	<=	refused	0	for i in 0..<s.len:
+bytes.lsrk	21	2	+	-	refused	3	dst[at+i]=s[i]
+bytes.lsrk	27	1	false	true	refused	2	let n=base_digits(bits: value, is_signed: false, edit dst: buf.as_mut_slice())
+bytes.lsrk	34	2	&	|	refused	3	state[3]=state[1]&0xffffffff
+bytes.lsrk	34	3	1	2	refused	3	state[3]=state[1]&0xffffffff
+bytes.lsrk	34	3	1	0	refused	3	state[3]=state[1]&0xffffffff
+bytes.lsrk	35	3	4	3	refused	3	state[4]=as_u64(tag)
+bytes.lsrk	36	2	>>	<<	refused	2	state[7]=span>>32
+bytes.lsrk	36	3	32	31	refused	3	state[7]=span>>32
+bytes.lsrk	37	2	&	|	refused	3	state[8]=span&0xffffffff
+bytes.lsrk	37	3	8	9	refused	3	state[8]=span&0xffffffff
+bytes.lsrk	38	3	11	12	refused	2	state[11]=4
+bytes.lsrk	38	3	4	3	refused	3	state[11]=4
+bytes.lsrk	38	3	4	5	refused	3	state[11]=4
+bytes.lsrk	39	3	1	0	refused	3	state[13]+=1
+bytes.lsrk	39	3	1	2	refused	3	state[13]+=1
+bytes.lsrk	44	3	11	12	refused	2	state[11]=as_u64(status)
+bytes.lsrk	45	1	state[15]==0	true	refused	3	if state[15]==0: state[15]=as_u64(code)
+bytes.lsrk	45	1	state[15]==0	false	refused	2	if state[15]==0: state[15]=as_u64(code)
+bytes.lsrk	45	1	==	!=	refused	2	if state[15]==0: state[15]=as_u64(code)
+bytes.lsrk	45	3	15	16	refused	3	if state[15]==0: state[15]=as_u64(code)
+bytes.lsrk	45	3	15	16	refused	3	if state[15]==0: state[15]=as_u64(code)

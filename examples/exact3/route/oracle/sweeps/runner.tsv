@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+runner.lsrk	10	1	<	<=	refused	0	for i in 0..<limit7:
+runner.lsrk	12	1	rtLen(a: rtParam(a: p, key: key, h: h), h: h)>0	true	refused	3	if rtLen(a: rtParam(a: p, key: key, h: h), h: h)>0:
+runner.lsrk	21	1	tabs	true	refused	2	if tabs:
+runner.lsrk	31	1	rtFlag(a: row, key: b"notfound", h: h)	false	SURVIVED	5	if rtFlag(a: row, key: b"notfound", h: h): continue
+runner.lsrk	31	1	rtFlag(a: row, key: b"notfound", h: h)	true	refused	4	if rtFlag(a: row, key: b"notfound", h: h): continue
+runner.lsrk	35	1	!=	==	refused	3	if rtAt(a: raw, i: j, h: h)!=58: continue
+runner.lsrk	36	1	j!=0 and rtAt(a: raw, i: j-1, h: h)!=47	true	refused	3	if j!=0 and rtAt(a: raw, i: j-1, h: h)!=47: continue
+runner.lsrk	36	1	j!=0 and rtAt(a: raw, i: j-1, h: h)!=47	false	refused	3	if j!=0 and rtAt(a: raw, i: j-1, h: h)!=47: continue
+runner.lsrk	36	1	!=	==	refused	3	if j!=0 and rtAt(a: raw, i: j-1, h: h)!=47: continue
+runner.lsrk	39	1	rtHas(a: seen, v: name, h: h)	false	refused	3	if rtHas(a: seen, v: name, h: h): continue
+runner.lsrk	47	1	rtIs(a: op, s: b"tab_refs", h: h)	true	refused	2	if rtIs(a: op, s: b"tab_refs", h: h): return rtNameRefs(t: t, tabs: true, edit h: h)
+runner.lsrk	48	1	rtIs(a: op, s: b"name_refs", h: h)	true	refused	2	if rtIs(a: op, s: b"name_refs", h: h): return rtNameRefs(t: t, tabs: false, edit h: h)
+runner.lsrk	51	1	rtAt(a: t, i: 8, h: h)==0	false	refused	3	if rtAt(a: t, i: 8, h: h)==0:
+runner.lsrk	52	1	false	true	SURVIVED	7	let indexed=rtIndex(t: t, launch: false, edit h: h)
+runner.lsrk	53	1	false	true	refused	3	return rtOptional(i: rtResolve(t: t, url: rtCanonical(a: a, edit h: h), fallback: false, edit h: h), edit h: h)
+runner.lsrk	54	1	rtIs(a: op, s: b"publish", h: h)	false	refused	2	if rtIs(a: op, s: b"publish", h: h):
+runner.lsrk	58	1	rtIs(a: op, s: b"borrow", h: h)	true	refused	2	if rtIs(a: op, s: b"borrow", h: h): return rtBorrow(r: r, key: a, edit h: h)
+runner.lsrk	58	1	rtIs(a: op, s: b"borrow", h: h)	false	refused	2	if rtIs(a: op, s: b"borrow", h: h): return rtBorrow(r: r, key: a, edit h: h)
+runner.lsrk	59	1	rtIs(a: op, s: b"rects", h: h)	true	refused	2	if rtIs(a: op, s: b"rects", h: h): return rtRects(req: req, specs: rtGet(a: req, key: b"specs", h: h), edit h: h)
+runner.lsrk	59	1	rtIs(a: op, s: b"rects", h: h)	false	refused	3	if rtIs(a: op, s: b"rects", h: h): return rtRects(req: req, specs: rtGet(a: req, key: b"specs", h: h), edit h: h)
+runner.lsrk	61	1	rtIs(a: op, s: b"layout", h: h)	true	refused	1	if rtIs(a: op, s: b"layout", h: h): return rtLayout(req: req, r: r, projected: rtGet(a: req, key: b"projected", h: h), edit h: h)
+runner.lsrk	62	1	rtIs(a: op, s: b"run", h: h)	true	refused	1	if rtIs(a: op, s: b"run", h: h): return rtRun(t: t, req: req, r: r, checked: checked, edit h: h)
+runner.lsrk	63	1	rtIs(a: op, s: b"read", h: h)	false	refused	2	if rtIs(a: op, s: b"read", h: h): return rtRead(r: r, key: a, edit h: h)
+runner.lsrk	64	1	rtIs(a: op, s: b"validate", h: h)	false	refused	2	if rtIs(a: op, s: b"validate", h: h):
+runner.lsrk	66	1	msg==0	true	refused	4	if msg==0: return 0
+runner.lsrk	72	1	!=	==	refused	2	if h[5]!=0: return 0
+runner.lsrk	72	1	h[5]!=0	false	SURVIVED	5	if h[5]!=0: return 0
+runner.lsrk	75	1	>	>=	SURVIVED	6	if h[5]!=0 or n>dst.len or result==0: return 0
+runner.lsrk	75	1	==	!=	refused	1	if h[5]!=0 or n>dst.len or result==0: return 0
+runner.lsrk	75	1	or	and	refused	6	if h[5]!=0 or n>dst.len or result==0: return 0
+runner.lsrk	75	1	or	and	refused	4	if h[5]!=0 or n>dst.len or result==0: return 0
+runner.lsrk	85	1	>	>=	refused	4	if h.len<16 or h[6]==0 or h[4]>h.len: return 0
+runner.lsrk	85	1	h.len<16 or h[6]==0 or h[4]>h.len	false	refused	5	if h.len<16 or h[6]==0 or h[4]>h.len: return 0
+runner.lsrk	85	1	<	<=	SURVIVED	6	if h.len<16 or h[6]==0 or h[4]>h.len: return 0
+runner.lsrk	85	1	or	and	refused	4	if h.len<16 or h[6]==0 or h[4]>h.len: return 0
+runner.lsrk	85	1	h.len<16 or h[6]==0 or h[4]>h.len	true	refused	5	if h.len<16 or h[6]==0 or h[4]>h.len: return 0
+runner.lsrk	90	1	or	and	SURVIVED	5	if h[5]!=0 or h[req]!=RT_MAP: return 0
+runner.lsrk	90	1	h[5]!=0 or h[req]!=RT_MAP	true	refused	5	if h[5]!=0 or h[req]!=RT_MAP: return 0
+runner.lsrk	90	1	!=	==	refused	5	if h[5]!=0 or h[req]!=RT_MAP: return 0
+runner.lsrk	90	1	!=	==	refused	6	if h[5]!=0 or h[req]!=RT_MAP: return 0

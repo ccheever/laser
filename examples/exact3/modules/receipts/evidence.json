@@ -3,6 +3,7 @@
   "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "macOS-27.0.1-arm64-arm-64bit",
+  "replay_inputs_sha256": "3b5725ca8861a1cbf68ba9bd058f478f0963b54d2ec8624b4a8836c856ca5d10",
   "setup": [
     "rustc --version",
     "cargo tree --offline",
@@ -11,34 +12,57 @@
   "base": "007",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "e7f9718a8e7079bca3cb6edfdf777940f9f1d16d1d811c05351280d265d58e81",
+  "source_sha256": "3981b10fe53da46b544955947807dfc237738ebc0a4335f10b1e8aa8ab8daf02",
   "rung2": {
-    "vectors": 62,
-    "private": 14,
-    "sha256": "35733f4665b1020a745f96f6827f55a110bb69b7b6d2da478895f6d8e2398b2a",
+    "vectors": 71,
+    "private": 16,
+    "sha256": "56c55ba49f5e4a937b73132677cac339244c96d586cb714a030d96033fdfcf0a",
     "commands": [
       "$LASER test $SCRATCH/receipts/replay.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json",
-      "$LASER test $SCRATCH/receipts/mutant.lsrk --json"
+      "$LASER build $SCRATCH/receipts/replay.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/receipts/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm"
     ],
     "refused": [
       "s.len!=64|s.len!=63",
@@ -68,7 +92,93 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 76
+    "passed": 87,
+    "witnesses": [
+      [
+        "wasm32",
+        "test_rc_2_1"
+      ],
+      [
+        "wasm32",
+        "test_rc_0_15"
+      ],
+      [
+        "wasm32",
+        "test_rc_2_53"
+      ],
+      [
+        "wasm32",
+        "test_rc_2_1"
+      ],
+      [
+        "wasm32",
+        "test_rc_3_10"
+      ],
+      [
+        "wasm32",
+        "test_rc_4_34"
+      ],
+      [
+        "wasm32",
+        "test_rc_5_11"
+      ],
+      [
+        "wasm32",
+        "test_rc_3_10"
+      ],
+      [
+        "wasm32",
+        "test_rc_2_1"
+      ],
+      [
+        "wasm32",
+        "test_rc_2_53"
+      ],
+      [
+        "wasm32",
+        "test_rc_5_60"
+      ],
+      [
+        "wasm32",
+        "test_rc_5_11"
+      ],
+      [
+        "wasm32",
+        "test_rc_2_1"
+      ],
+      [
+        "wasm32",
+        "test_rc_digest_panic_true"
+      ],
+      [
+        "wasm32",
+        "test_rc_digest_panic_false"
+      ],
+      [
+        "wasm32",
+        "test_rc_0_47"
+      ],
+      [
+        "wasm32",
+        "test_rc_scan_order"
+      ],
+      [
+        "wasm32",
+        "test_rc_3_10"
+      ],
+      [
+        "wasm32",
+        "test_rc_compact_scan"
+      ],
+      [
+        "wasm32",
+        "test_rc_compact_scan"
+      ],
+      [
+        "wasm32",
+        "test_rc_compact_scan"
+      ]
+    ]
   },
   "rung1": {
     "commands": [
@@ -79,20 +189,21 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 524,
-      "residual": 390
+      "approved": 554,
+      "residual": 402
     },
     "wasm32": {
-      "approved": 524,
-      "residual": 390
+      "approved": 554,
+      "residual": 402
     },
-    "wasm_tests": 76
+    "wasm_tests": 87
   },
   "rung3": {
     "commands": [
       "cargo tree --offline",
       "cargo run --offline --locked --release --quiet -p exact-module-receipts --example large",
       "cargo run --offline --locked --release --quiet -p exact-module-receipts --example scale",
+      "cargo run --offline --locked --release --quiet -p exact-module-receipts --example compare",
       "cargo run --offline --locked --release --quiet -p exact-module-receipts --example compare",
       "cargo test --offline --locked --lib -p exact-module-receipts",
       "cargo test --offline --locked --lib -p exact-pkg-notifications",
@@ -104,237 +215,241 @@
       "tests.rs": "202369bf5ef4b59304a6ec378b9706a0a3778f1c31fdcf59c9b565e45d15197e"
     },
     "adapter": {
-      "beta_roster.rs": "5b0866c366765aef5b6a2379af9c717931e8f3b44a5bb303f254842572e09e5a",
-      "lib.rs": "ed19f4d4dc013b6c49a753284aef717733158fcc6ac2ebc5b470aa6458f08f8e",
-      "packing.rs": "2005894a6554190cc128a3c41188d7ba9f75a35f29a6849c0923d20619e44a35"
+      "beta_roster.rs": "0a3a9c4766419ccfdef0cc9f7fc3c4911082cbd14c070509c1105c722f4188d3",
+      "lib.rs": "18b94cb3f1d5f2bd7f0d76b3fa38453ce3b5cfb6e82c5329aaa9eedb256008cd",
+      "packing.rs": "094cac92653369bb4a3a8362a642277d1e03951005f04f995b504a06a5f5e7df",
+      "pages.rs": "b3a9648932c27461f03fa22508e4f2e7c735ff6c8ef742751bc449b25a41099b"
     },
     "scan_expansion": {
-      "source_sha256": "3e3fda38e121d5a80b44b336fa73e8eb1670efd681022df0ee4a0956637fd9c2",
-      "adapter_ms": 8569,
+      "source_sha256": "baecba5cbb48e3af6b5ed45f4939e017a73911442505cc1884784cfa0bce95fe",
+      "adapter_ms": 2733,
       "answer_bytes": 4561666650,
+      "asset_bytes": 4294967296,
       "full": true,
       "item_bytes": 1048576,
       "leaks": 4350,
-      "rust_ms": 1389,
+      "packed_roster_bytes": 4298154061,
+      "pin_error_bytes": 4294967396,
+      "rust_ms": 1472,
       "symbols": 1450
     },
     "scaling": {
       "source_sha256": "bbed6da21f145474a8e7b86f196c288e0e2903b33fa45cdb4372cecf74d7e506",
       "samples": [
         {
-          "adapter_ns": 75250,
+          "adapter_ns": 78334,
           "items": 2000,
           "pairs_ns": [
             [
-              38083,
-              78125
+              33542,
+              79084
             ],
             [
-              38667,
-              75250
+              33542,
+              76583
             ],
             [
-              38834,
-              74417
+              33416,
+              78334
             ],
             [
-              37875,
-              76750
+              33459,
+              79916
             ],
             [
-              38041,
-              75792
+              33167,
+              76083
             ],
             [
-              38750,
-              74584
+              33541,
+              78625
             ],
             [
-              37542,
-              74833
+              33167,
+              76583
             ]
           ],
-          "rust_ns": 38083,
+          "rust_ns": 33459,
           "workload": "clean"
         },
         {
-          "adapter_ns": 781333,
+          "adapter_ns": 812625,
           "items": 20000,
           "pairs_ns": [
             [
-              335333,
-              824292
+              588416,
+              809375
             ],
             [
-              336500,
-              769666
+              341708,
+              829291
+            ],
+            [
+              334667,
+              812625
+            ],
+            [
+              335833,
+              830750
+            ],
+            [
+              345417,
+              813292
             ],
             [
               335292,
-              802250
+              789791
             ],
             [
-              335666,
-              932625
-            ],
-            [
-              491583,
-              781333
-            ],
-            [
-              337375,
-              765583
-            ],
-            [
-              335916,
-              773792
+              335083,
+              776542
             ]
           ],
-          "rust_ns": 335916,
+          "rust_ns": 335833,
           "workload": "clean"
         },
         {
-          "adapter_ns": 2607167,
+          "adapter_ns": 2467625,
           "items": 60000,
           "pairs_ns": [
             [
-              986000,
-              4364833
+              1011541,
+              2344500
             ],
             [
-              1343208,
-              2596875
+              1020708,
+              2469833
             ],
             [
-              1354667,
-              2360000
+              1009917,
+              3124334
             ],
             [
-              1007583,
-              2607167
+              1045584,
+              3342917
             ],
             [
-              1006375,
-              2411541
+              1003500,
+              2467625
             ],
             [
-              1036792,
-              3049417
+              1009667,
+              2417250
             ],
             [
-              1014250,
-              2920958
+              1009000,
+              2458417
             ]
           ],
-          "rust_ns": 1014250,
+          "rust_ns": 1009917,
           "workload": "clean"
         },
         {
-          "adapter_ns": 1238417,
+          "adapter_ns": 1195125,
           "items": 4000,
           "pairs_ns": [
             [
-              881750,
-              1401333
+              1256958,
+              1367250
             ],
             [
-              1384000,
-              1238417
+              786125,
+              1174125
             ],
             [
-              790958,
-              1159666
+              815042,
+              1251709
             ],
             [
-              769292,
-              1143625
+              843417,
+              1244000
             ],
             [
-              765084,
-              1587417
+              843083,
+              1195125
             ],
             [
-              768084,
-              1342000
+              811291,
+              1188708
             ],
             [
-              762750,
-              1181000
+              806708,
+              1182166
             ]
           ],
-          "rust_ns": 769292,
+          "rust_ns": 815042,
           "workload": "leaks"
         },
         {
-          "adapter_ns": 786417,
+          "adapter_ns": 478333,
           "items": 2000,
           "pairs_ns": [
             [
-              56917,
-              786417
+              58416,
+              722750
             ],
             [
-              58291,
-              774375
+              60333,
+              426875
             ],
             [
-              52750,
-              764041
+              53500,
+              439584
             ],
             [
-              61250,
-              767875
+              77500,
+              505292
             ],
             [
-              55625,
-              1424584
+              70916,
+              490500
             ],
             [
-              118834,
-              1329667
+              68875,
+              478333
             ],
             [
-              59250,
-              905250
+              57792,
+              407334
             ]
           ],
-          "rust_ns": 58291,
+          "rust_ns": 60333,
           "workload": "extras"
         },
         {
-          "adapter_ns": 7720958,
+          "adapter_ns": 2407500,
           "items": 10000,
           "pairs_ns": [
             [
-              255791,
-              8283333
+              249666,
+              2240875
             ],
             [
-              297709,
-              9248459
+              250916,
+              2661791
             ],
             [
-              298541,
-              9028333
+              242250,
+              3154958
             ],
             [
-              260792,
-              7650000
+              254792,
+              2542208
             ],
             [
-              244167,
-              7551208
+              243583,
+              2162416
             ],
             [
-              253125,
-              7351958
+              274583,
+              2176833
             ],
             [
-              248625,
-              7720958
+              268250,
+              2407500
             ]
           ],
-          "rust_ns": 255791,
+          "rust_ns": 250916,
           "workload": "extras"
         }
       ]
@@ -347,6 +462,16 @@
         "verify_b1_promotion": 1000000,
         "verify_beta_roster": 1000000,
         "verify_decentralized_digest_pin": 1000000
+      }
+    },
+    "small_page_control": {
+      "threshold": 128,
+      "counts": {
+        "satisfies_bar": 20000,
+        "scan_release_artifacts": 20000,
+        "verify_b1_promotion": 20000,
+        "verify_beta_roster": 20000,
+        "verify_decentralized_digest_pin": 20000
       }
     },
     "crate": [
@@ -363,14 +488,14 @@
       "tests::android_destroy_cancels_every_posted_tag_and_fences_in_flight_alarms",
       "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls",
       "tests::android_manifest_declares_the_kotlin_delivery_receiver_unexported",
-      "tests::seeded_tap_url_bypass_and_malformed_urls_are_refused",
       "tests::ios_router_join_leave_and_delegate_install_run_on_the_main_actor",
-      "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
-      "tests::local_slice_ships_its_receiver_manifest_into_the_assembled_app_manifest",
-      "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",
+      "tests::seeded_tap_url_bypass_and_malformed_urls_are_refused",
       "tests::queued_calls_resume_once_cancel_cleanly_and_push_is_refused_in_real_host",
+      "tests::local_slice_ships_its_receiver_manifest_into_the_assembled_app_manifest",
+      "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
       "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
       "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url",
+      "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",
       "tests::e7_hostless_digests_codegen_conformance_and_declared_only_honesty_for_local_slice"
     ],
     "dependent_passed": 12,
@@ -381,6 +506,25 @@
     "bypass": {
       "fault": "return Ok(Default::default()) before calling K",
       "failed_tests": {
+        "rc_page_compare": [
+          "adapter_boundary::page_order_and_overlap",
+          "adapter_boundary::paged_qualification"
+        ],
+        "rc_page_mask": [
+          "adapter_boundary::page_order_and_overlap"
+        ],
+        "rc_page_match": [
+          "adapter_boundary::paged_qualification"
+        ],
+        "rc_page_slot": [
+          "adapter_boundary::page_order_and_overlap"
+        ],
+        "rc_page_step": [
+          "adapter_boundary::page_order_and_overlap"
+        ],
+        "rc_page_text": [
+          "adapter_boundary::page_order_and_overlap"
+        ],
         "rc_run.0": [
           "beta_roster::beta_roster_tests::seeded_decentralized_digest_pin_refuses_tampered_or_malformed_sha256"
         ],
@@ -388,15 +532,18 @@
           "adapter_boundary::qualified_bar"
         ],
         "rc_run.2": [
+          "adapter_boundary::paged_qualification",
           "adapter_boundary::promotion_panic_precedence",
           "tests::b1_promotion_verifies_unattended_and_attended_digests_without_mutating_support_table",
           "tests::seeded_unverified_signer_or_non_baked_receipt_holds_head_promotion"
         ],
         "rc_run.5": [
+          "adapter_boundary::page_order_and_overlap",
           "beta_roster::beta_roster_tests::locked_13_package_beta_roster_passes_with_six_attended_and_seven_unattended",
           "beta_roster::beta_roster_tests::seeded_unwaived_extra_package_or_missing_web_refusal_is_refused"
         ],
         "rc_run.7": [
+          "adapter_boundary::page_order_and_overlap",
           "tests::seeded_release_link_map_scanner_rejects_doubles_fixtures_agent_types_and_fixture_media"
         ]
       }

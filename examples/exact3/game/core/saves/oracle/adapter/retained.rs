@@ -49,9 +49,13 @@
         let mut input=Writer::new();
         self.pending().encode(&mut input);
         self.input.moves.encode(&mut input);
-        self.input.anchors.primary.encode(&mut input);
+        let mut anchors=Writer::new();
+        self.input.anchors.primary.encode(&mut anchors);
         #[cfg(exact_game_two_contacts)]
-        self.input.anchors.slots.encode(&mut input);
+        self.input.anchors.slots.encode(&mut anchors);
+        let mut extension=Scratch::<u8,128>::new(anchors.as_bytes().len());
+        let size=k::gc_saves_anchors(anchors.as_bytes(),cfg!(exact_game_two_contacts),&mut extension).unwrap();
+        input.raw(&extension[..size as usize]);
         let mut scratch=Scratch::<u8,256>::new(input.as_bytes().len());
         let mut pending=Scratch::<u8,256>::new(input.as_bytes().len());
         let size=k::gc_saves_events(input.as_bytes(),5,cfg!(exact_game_two_contacts),true,&mut scratch,&mut pending).unwrap();
@@ -61,14 +65,14 @@
         let cues=crate::data::encode(&outbox.cues);
         let caps=self.save_caps();
         let mut tags=vec![0;entries.len()/3];
-        let mut dst=vec![0;values.as_bytes().len()+shapes.as_bytes().len()+256];
+        let mut dst=vec![0;save_capacity(values.as_bytes().len().saturating_add(shapes.as_bytes().len()).saturating_add(256))];
         loop {
             let result=k::gc_saves_write(self.identity.logic,self.identity.content,
                 schema.registration.hz,world.tick,world.seed,shape.as_bytes(),current,setup,allocator.as_bytes(),save_count(schema.saved.len()),&entries,
                 shapes.as_bytes(),values.as_bytes(),&omit,COMPRESS,content_bytes,false,&pending[..size as usize],
                 &messages,&cues,outbox.digest,&caps,&mut tags,&mut dst).unwrap();
             if result.status==3 {
-                dst.resize(dst.len()*2,0);
+                dst.resize(save_grow(dst.len(),0).expect("a save fits in 32 bits"),0);
                 continue;
             }
             assert_eq!(result.status,0);

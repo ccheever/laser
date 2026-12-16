@@ -1,0 +1,97 @@
+from "shared.lsrk" import TeSpan, TeItemization, TeRun, TeInlineBox, TeInlineEdge, TeEdge, TeCachedRun, TeIsolatedShape, TeReply
+from "runs.lsrk" import TeRunRange, TeBoxRange, te_run_add, te_run_containing, te_box_enter, te_box_exit
+from "safety.lsrk" import TeRunSafety, TeSafetyWord, te_word_append, te_safety, te_safety_at
+from "shape_wait.lsrk" import TeShapeWait, te_wait_new, te_wait_reply, te_wait_cancel
+from "columns.lsrk" import TeCellColumn, te_column_find
+from "levels.lsrk" import TeLevelRow, te_level_get
+from "flow.lsrk" import TeFlowSlot, te_slots_at
+
+// A paragraph owns one of each arena. The only visible entry is the
+// descriptor pushed after all four spans. On any failure roll back the
+// private rows. Handles are local to the paragraph and zero is valid.
+fn te_itemize_seal(committed: u32, job: TeItemizeJob, layout: TeItemizeBoxes, runs: Slice[TeRun], boxes: Slice[TeInlineBox], parts: Slice[TeInlineEdge], edges: Slice[TeEdge], contexts: Slice[u32], edit spans: Arena[TeSpan], edit result: Arena[TeItemization], edit index: Arena[TeRunRange], edit values: Arena[TeRun], edit inline_rows: Arena[TeInlineBox], edit decorations: Arena[TeInlineEdge], edit paired: Arena[TeEdge], edit owners: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	if job.stage!=9 or layout.phase!=4 or result.len!=0: return false
+	if spans.len!=0 or values.len!=0 or index.len!=0 or inline_rows.len!=0 or decorations.len!=0 or paired.len!=0 or owners.len!=0: return false
+	if job.written>runs.len or layout.boxes>boxes.len or layout.edges>edges.len or layout.contexts>contexts.len: return false
+	var ok=true
+	for i in 0..<job.written:
+		let r=runs[i]
+		if not te_run_add(edit rows: index, start: r.start, end: r.end, run: i) or not values.push(r):
+			ok=false
+			break
+	if ok:
+		for i in 0..<layout.boxes:
+			let b=boxes[i]
+			if b.edge_start>=parts.len or b.edge_end>=parts.len or (b.parent!=0xffffffff and b.parent>=i):
+				ok=false
+				break
+			if not decorations.push(parts[b.edge_start]) or not decorations.push(parts[b.edge_end]) or not inline_rows.push(b):
+				ok=false
+				break
+	if ok:
+		for i in 0..<layout.edges:
+			if not paired.push(edges[i]):
+				ok=false
+				break
+	if ok:
+		for i in 0..<layout.contexts:
+			let id=contexts[i]
+			if (id!=0xffffffff and id>=inline_rows.len) or not owners.push(id):
+				ok=false
+				break
+	if ok:
+		ok=spans.push(TeSpan(start: 0, count: values.len)) and spans.push(TeSpan(start: 0, count: paired.len)) and spans.push(TeSpan(start: 0, count: inline_rows.len)) and spans.push(TeSpan(start: 0, count: owners.len))
+	if ok and result.push(TeItemization(runs: 0, committed_through: committed, edges: 1, boxes: 2, contexts: 3)): return true
+	while spans.len!=0: spans.pop()
+	while values.len!=0: values.pop()
+	while index.len!=0: index.pop()
+	while inline_rows.len!=0: inline_rows.pop()
+	while decorations.len!=0: decorations.pop()
+	while paired.len!=0: paired.pop()
+	while owners.len!=0: owners.pop()
+	return false
+
+fn te_itemize_cell(slots: Arena[TeFlowSlot], columns: Arena[TeCellColumn], levels: Arena[TeLevelRow], base, i, script: u32) -> TeItemizeCell:
+	requires i<slots.len and i<columns.len and base<=1
+	let s=te_slots_at(rows: slots, index: i)
+	let level=te_level_get(rows: levels, base:, index: as_u64(i))
+	return TeItemizeCell(byte: s.byte, packed: s.packed, level:, style: columns.at(i).style, script:)
+
+fn te_itemize_marker_index(columns: Arena[TeCellColumn], marker: TeItemizeMarker) -> u32:
+	facets no_gc, fuel
+	return te_column_find(rows: columns, byte: as_u64(marker.byte))
+
+// Heap words are private until the safety row is appended. Inline and
+// uniform tags never allocate the redundant backing store.
+fn te_itemize_keep_safety(edit rows: Arena[TeRunSafety], edit words: Arena[TeSafetyWord], run, tag: u32, packed: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if tag>3 or (tag==2 and packed.len!=1) or (tag==3 and packed.len<2): return false
+	let first=words.len
+	var bits: u64=0
+	if tag==2: bits=packed[0]
+	if tag==3:
+		for i in 0..<packed.len:
+			if not te_word_append(edit words:, bits: packed[i]):
+				while words.len>first: words.pop()
+				return false
+	let s=te_safety(run:, tag:, inline_bits: bits, first:, count: words.len-first)
+	if rows.push(s): return true
+	while words.len>first: words.pop()
+	return false
+
+// Resolve both the ticket and the generation before consuming the loan.
+fn te_itemize_receive(edit wait: TeShapeWait, edit job: TeItemizeShape, reply: TeReply, ticket, font, size, count: u32) -> bool:
+	if reply.tag!=1 or reply.generation!=job.generation: return false
+	var next=wait
+	if not te_wait_reply(edit job: next, ticket:, reply: reply.payload): return false
+	let attempt=job.attempt
+	if not te_itemize_deliver(edit job:, generation: reply.generation, attempt:, font:, size:, count:): return false
+	wait=next
+	return true
+
+fn te_itemize_shape_input(job: TeItemizeShape, paragraph: LaShapeParagraph, revision: u64) -> LaShapeInput:
+	requires job.stage==3 and job.limit<=paragraph.text.count
+	let range=LaRange(start: job.target, end: job.limit)
+	let font=LaFontInstance(index: job.font, size_bits: job.size)
+	return LaShapeInput(paragraph:, target: range, context: range, font:, features: job.features, level: as_u8(job.level), script: job.script, lang: job.lang, metric_revision: revision)
