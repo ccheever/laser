@@ -543,3 +543,44 @@ group in order, including duplicates. Its lookup preserves the
 reference's repeated prefix and trailing delimiter removal while the
 rendered message retains the declared spelling. Integrated behavior
 is still subject to the typed loan and control limitations below.
+
+### Ownership limits
+
+The closest direct translation of the bake cache would have a record
+holding a digest and a Slice[u8]. Laser reports LSR1001 for the stored
+view. A function returning an Arena[u32] builds a native library but
+the binding generator writes "C only. No Rust ABI for take_rows." The
+reduced programs and diagnostics are in the lane's BLOCKERS.md.
+Temporary arenas and numeric tables work inside a call. Anonymous
+offsets alone cannot preserve the identities of separately allocated
+records across memo hits.
+
+The scratch driver therefore retains Rust objects by slot. A complete
+replacement still needs a K session that can retain, reborrow and
+release independently held buffers, including error and allocation
+failure paths. The native library contains the ported passes, not a
+single autonomous replacement for the public bake. An integration
+success would still leave this ownership gap. Host work includes
+recursive walk state, allocating and projecting sheets, explicit
+reserve failures, some scene locations and yielding the original Rc
+objects on hits. The two examples still need a Rust producer for the
+record stream. Neither the limits on returning an arena nor the view
+restriction explains all of the remaining Rust. Some transitions and
+diagnostic formatting simply remain in the adapter.
+
+The math definitions used in this run match the unchanged indexed
+clips dependency in 2c61c77f0c. A subsequent sync, 304802b2f6, changed
+two math guards in that upstream copy. Keeping this run pinned makes
+its source hash reproducible. No shared type was edited.
+
+### Checking compound conditions
+
+A sample mutation report identifies a changed operator by line and
+spelling. A single line can have more than one occurrence. For example
+ab_motion_id accepts codes 13 and 17 as sampler faults. Comparing the
+ID returned for 13 exposed a change to the first equality alone. The
+new private tests cover 17 and the next ID as well. The bundle entry
+now has a misuse test that changes only one of five valid arguments
+at a time. The two added checks run together with two original vectors
+for list absence and a missing bundle record under ./check.sh internal.
+They passed on all three arms and do not add four cases to the corpus.

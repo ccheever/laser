@@ -490,6 +490,20 @@ src = '\n'.join(module(p) for p in Path("modules").read_text().split())
 unit = d / "bake.lsrk"
 unit.write_text(src)
 helpers = "\n"+Path("oracle/replay.lsrk").read_text()+"\n"+Path("oracle/replay_names.lsrk").read_text()
+internal=Path("oracle/internal.lsrk").read_text()
+
+def internal_program():
+    # Pair private dispatch and invalid-argument checks with the two
+    # original vectors that reach the adjacent public cases.
+    fixture=gzip.decompress(Path("oracle/vectors.gz").read_bytes()).decode().splitlines()
+    controls=[r for r in fixture if r.startswith(("budget 0 0 134217728 0 0 0 7b7d ","bundlefault 0 1 "))]
+    assert len(controls)==2
+    return subset(src+helpers+"\n"+internal+"\n"+"\n".join(emit(controls).values()))
+
+if mode=="internal":
+    unit.write_text(internal_program())
+    laser_test(unit)
+    sys.exit()
 if mode == "replay":
     rows = gzip.decompress(Path("oracle/vectors.gz").read_bytes()).decode().splitlines()
     groups = env.get("AB_GROUPS","").split()
@@ -497,6 +511,8 @@ if mode == "replay":
         rows = [r for r in rows if r.split()[0] in groups]
         assert rows
     program = src + helpers + '\n' + '\n'.join(emit(rows).values())
+    if not groups or set(groups).intersection({"animation","bundlefault"}):
+        program+="\n"+internal
     unit.write_text(subset(program) if groups else program)
     laser_test(unit)
     sys.exit()
@@ -522,6 +538,12 @@ for arch in ["native64", "wasm32"]:
 report["1"] = dict(commands=commands[:], **lean)
 save()
 commands.clear()
+private=d/"internal.lsrk"
+private.write_text(internal_program())
+laser_test(private)
+report["internal"]=dict(passed=len(re.findall(r"(?m)^pub fn test_",private.read_text())),
+                        suite_sha256=hashlib.sha256(private.read_bytes()).hexdigest())
+save()
 run("rustc","--edition=2021","-O","oracle/escape.rs","-o",d/"escape")
 assert run(d/"escape")==Path("escape.lsrk").read_text(), "stale Rust Debug escape table"
 vectors = rust("vectors")
