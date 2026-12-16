@@ -21,6 +21,7 @@ def prepare_vectors(harness, web, shared, env):
         fragment = fragment.replace("    let code =", "    let charge=web::take_crc32_bytes();\n    let code =")
         out.write(fragment+Path("oracle/open.rs").read_text())
         out.write(Path("oracle/heads.rs").read_text())
+        out.write(Path("oracle/list_roots.rs").read_text())
     slot = harness/"slot.rs"
     slot.write_text(slot.read_text().replace("    case(\"heads\", i);", "    selected_case(i,b,rule);\n    case(\"heads\", i);"))
     random = harness/"slot_generated.rs"
@@ -67,7 +68,7 @@ def prepare_vectors(harness, web, shared, env):
         +between(header, "const LATER:", "];")+" ];\n"
         +between(main, "use exact_store_web::native", "fn main()")
         +main[main.index("fn matrix()"):] + multipart
-        +"fn main(){\n"+arch+"crc(); matrix(); codecs::tests(); codecs::words(); slot::tests(); slot::edges(); slot::meters(); multipart(); edges::tests(); }\n")
+        +"fn main(){\n"+arch+"crc(); matrix(); codecs::tests(); codecs::words(); slot::tests(); slot::edges(); slot::meters(); slot::list_roots(); multipart(); edges::tests(); }\n")
     shutil.copy("oracle/edges.rs",harness)
 
 
