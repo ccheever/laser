@@ -53,10 +53,12 @@ fn radius(mut d: Dimension, vp: Viewport, basis: f32) -> u64 {
                 let Dimension::Compare(c) = d else {
                     unreachable!()
                 };
-                let Some(next) = c.substituted(vp.env) else {
-                    return 0;
+                d = if c.node().is_some() {
+                    Dimension::Compare(c)
+                } else {
+                    let Some(next) = c.substituted(vp.env) else { return 0 };
+                    next
                 };
-                d = next;
                 stage = 1;
             }
             3 => {
@@ -101,7 +103,8 @@ pub(super) fn path(
             }
             continue;
         }
-        let handle=k::ks_svg_style_input(&k::KsStyleProps::default(),&ids,field).unwrap();
+        let ordinary=k::KsRows{first:0,count:dimensions.len() as u32,refs:1};
+        let handle=k::ks_svg_style_input(&k::KsStyleProps::default(),&[ordinary],&ids,field).unwrap();
         let d=dimensions[handle as usize-1].clone();
         *word = match mode {
             0 => vp.x(d).to_bits() as u64,

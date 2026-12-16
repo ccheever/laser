@@ -136,6 +136,8 @@ def validate(ex,env):
     assert len(tests)==result['passed']
     report['wasm32']['tests']=tests
 
+    import published
+    published.check_imports(c,work)
     import runpy,maths
     # The shapes oracle supplies the exact arc math comparison.
     shapes=runpy.run_path('shapes/oracle/maths.py')
@@ -162,6 +164,8 @@ def validate(ex,env):
     c.stage.update(checked(body,fixture))
     import sweep
     c.stage['kmutate']=sweep.audit(body,fixture)
+    from audit_imports import audit
+    c.stage['published_imports']['kmutate']=audit(work/'api.lsrk')
     print(c.stage['passed'],len(c.stage['refused']),'faults refused',flush=True)
 
 def check():

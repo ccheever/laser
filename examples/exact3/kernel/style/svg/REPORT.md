@@ -1,73 +1,74 @@
 # SVG group handoff
 
-The six assigned source files cover 1,082 Rust lines. All six have
-complete SVG implementations at rung 3. No files stop at rungs 1
-or 2 and none have independent rung 4 review. No separate test
-file was assigned. See [coverage.csv](coverage.csv), the
-[interface](README.md) and [lead notes](NOTES.md).
+The five SVG rows reopened for the shared service audit now meet
+rung 3. They cover 1,063 assigned lines in mod, filter, shape,
+length and transform. Path retained its 19 lines at rung 3.
+All six rows are complete. No row stops at rung 1 or 2, and no
+row has independent rung 4 review. No separate test file was
+assigned. See [coverage.csv](coverage.csv), the [interface](README.md)
+and [lead notes](NOTES.md).
 
 ## Checks
 
 The [group run](evidence.json) uses Exact3 fa6a2bcc, K 3214567e
-and rustc 1.100.1. The full joined library verified with Lean on
-native64 and wasm32. Each target had 8,640 approved sites and
-3,936 residual checks. A build with a missing Rust tree reproduced
-the joined source, static archive and Wasm byte for byte.
+and rustc 1.100.1. The joined library verified with Lean for native64
+and wasm32. Each target had 9,531 approved sites and 4,238 checks
+retained at runtime. A second build pointed at a nonexistent Rust
+tree reproduced the joined source, generated sibling, static archive
+and Wasm byte for byte.
 
 | Check | Result |
 |---|---|
-| Fixed Rust and overlay outputs | 2,082 identical records |
-| K replay | 101 passed on each of O3, ASan with UBSan, Pilot and Node Wasm |
-| Generated inputs | 1 million each for 15 grammars plus shapes and diagonals |
+| Rust and K overlay output | 2,123 identical records including 41 supplemental records |
+| Portable fixed vectors | 2,082 replayed in the core K suite |
+| K replay and imported client | 101 core tests and 10 client tests passed on O3, ASan with UBSan, Pilot and Node Wasm |
+| Generated parser inputs | 1 million each for 16 entries plus shapes and diagonals |
 | Additional typed inputs | 1 million each for dashes, origins and filter arguments |
-| Seeded changes | 101 of 101 refused |
-| Four refreshed [mutation sweeps](oracle/sweep.json) | 152 of 157 refused, 5 [equivalent](mutation-survivors.tsv), 0 timeouts |
-| Bypassed bindings | 55 of 55 detected |
+| Seeded changes | 101 of 101 refused on the current replay |
+| [Changed K module](oracle/published.json) | 40 of 40 refused, no timeouts |
+| Bypassed bindings | 93 of 93 detected, including 34 nonzero exits |
 | Unmodified exact-kernel-style tests | 153 passed on stock and 153 with K |
 | Unmodified exact-svg-file tests | 30 passed on stock and 30 with K |
 
-The [benchmark](baseline.json) measured nine paired samples.
-Transform-origin parsing and CSS took 37.64% longer through K,
-with median peak RSS of 2.25 MiB versus 1.50 MiB for Rust.
-Ordered fallbacks took 9.49% less time with 1.50 MiB for each.
-The Rust control varied considerably. See [research.md](research.md)
-for raw count interpretation, earlier failures and limitations.
-
-The repository check passed all 22 cap tests, issue formatting
-and validation of 2,475 references in 337 LLP documents and
+The default check covers the SVG overlay and its provider adapters.
+The 41 supplemental records exercise live theme, color, filter,
+segment and viewport services through native Rust. The portable
+client separately tests the shared imports, web link state and
+malformed ranges. The earlier four sweeps are historical. The
+repository check passed 22 cap tests, issue formatting and
+validation of 2,549 references across 337 LLP documents and
 the surrounding source tree.
 
-## Resolved checks
+The [benchmark](baseline.json) used nine paired samples.
+Transform-origin parsing and CSS took 179.93% longer through K,
+and ordered fallbacks took 16.06% longer by paired median.
+Median peak RSS was 2.25 MiB for K and 1.50 MiB for Rust on
+both workloads. The Rust control changed by +40.14% and −17.68%
+respectively. These measurements include substantial host variation.
+See [research.md](research.md) for methodology and earlier failures.
 
-The early focused benchmark reported LSR0102 for KsBlockTactic,
-ks_trim_start and ks_space. Selecting position_try before computing
-dependencies fixed the build. The first RSS measurement inherited
-the driver peak of 40550400 bytes. The recorded measurements use
-the child peak. The first standalone check reported
-`KeyError: 'vectors'` when reading the summary before harvest.
-The valid run records the stock vectors before comparing counts.
+## Integration status
 
-The first final sweep wrapper stopped with the following output.
+The parent command `./check.sh combined` stopped before the library
+build at oracle/groups.py line 25.
 
-    kmutate: svg/origin_value.lsrk: 37 seeded, 35 refused, 0 timed out, 2 SURVIVED
-    subprocess.CalledProcessError: ... returned non-zero exit status 1.
+    assert sorted(assigned)==sorted(r["rust_path"] for r in csv.DictReader(table)), name
+    AssertionError: storage
 
-The refreshed check requires the expected process status, complete
-row counts and exact survivor expressions for each file.
+Storage's coverage file has only a header. The group run stages
+the 12 assigned rows from the crate ledger in a scratch copy.
+The parent overlay installer also ran independently in scratch.
+Its SVG example reproduced the original vectors and checked the
+supplemental records internally. In that workspace the 153 style
+and 30 SVG-file unit and integration tests passed with all installed
+group adapters. The parent ledger and crate-wide checks remain open.
 
-## Blocker and next action
-
-The parent check stops at oracle/shared.py line 70 with the
-following output.
-
-    assert requested.pop((name,p))==item['kind']
-    KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')
-
-The lead owns SEAMS.tsv. Refresh the waiting lists, adopt empty
-entries and recompute totals as described in NOTES.md before the
-combined style check. The SVG check runs the full production join
-with a group-only Rust overlay. Other style owners still supply
-property reads, environment and comparison substitution, authored
-color services, appearance and effects linking. Rust owns the API
-mirrors and their buffers. This is group evidence only. No compiler
-blocker remains in the assigned files.
+The lead notes request inclusion of fifteen frozen records in the
+shared selector and full u8 segment coordinates for constructed
+dimensions. The local join selects the original declarations,
+and the SVG adapter sends segment requests to ks_env_measure.
+The calculation owner handles fallback text before the shared
+numeric resolver runs. Registry lifetimes and dynamic row conversion
+remain with their owners. No SVG source row waits for another
+publication. Host allocation exhaustion and near-u32::MAX buffers
+remain untested.

@@ -52,22 +52,24 @@
       }
     },
     "vectors": {
-      "count": 2082,
-      "sha256": "bd377bb223f13db743d79f8dcd7e29692fb2373b02852730de3ad80964902986"
-    }
+      "count": 2123,
+      "sha256": "108d478b89d96644387586cd9e32bcb246bc1dc4108a010d3ed8640b3211e8cc"
+    },
+    "published": 41
   },
   "rung1": {
-    "sha256": "ce177b43df796f913342739fa8d0e74de99733724decf1ea811eb5ab34ae9ca7",
-    "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
+      "/usr/bin/python3 -B $CARGO_TARGET_DIR/svg-run/style-source/shared/vendor.py $CARGO_TARGET_DIR/svg-run/api.lsrk paint geometry effect_link validation insets projection calculation",
       "$LASER verify $CARGO_TARGET_DIR/svg-run/style.lsrk --lean --target=native64 --json",
       "$LASER build $CARGO_TARGET_DIR/svg-run/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/svg-run/abi --static-lib $CARGO_TARGET_DIR/svg-run/abi/libstyle.a --json"
     ],
+    "sha256": "8441ebfbe1b1f05f937cff18994728b468cbe3a10dad1d9178a81151881d7d1e",
+    "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "native64": {
-      "approved": 8640,
-      "residual": 3936,
-      "functions": 1570,
-      "verified": 891
+      "approved": 9531,
+      "residual": 4238,
+      "functions": 1811,
+      "verified": 1051
     }
   },
   "rung2": {
@@ -75,6 +77,9 @@
       "$LASER test $CARGO_TARGET_DIR/svg-run/replay.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/svg-run/replay.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/svg-run/replay.wasm --json",
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/svg-run/replay.wasm",
+      "$LASER test $CARGO_TARGET_DIR/svg-run/client.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/svg-run/client.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/svg-run/client.wasm --json",
+      "node oracle/wasm.mjs $CARGO_TARGET_DIR/svg-run/client.wasm",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/svg-run/abi --extern=laser_style=$CARGO_TARGET_DIR/svg-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/svg-run/abi --extern=laser_style=$CARGO_TARGET_DIR/svg-run/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/svg-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example svg_generated"
     ],
     "passed": 101,
@@ -83,6 +88,32 @@
       "native-asan-ubsan",
       "pilot"
     ],
+    "published_imports": {
+      "passed": 10,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": [
+        "laser_test_ks_svg_snapshot_values",
+        "laser_test_ks_svg_snapshot_color",
+        "laser_test_ks_svg_effect_link",
+        "laser_test_ks_svg_effect_rows",
+        "laser_test_ks_svg_property_storage",
+        "laser_test_ks_svg_prop_range",
+        "laser_test_ks_svg_attribute_ranges",
+        "laser_test_ks_svg_axis_range",
+        "laser_test_ks_svg_view_registration",
+        "laser_test_ks_svg_vertex"
+      ],
+      "kmutate": {
+        "current": true,
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0
+      }
+    },
     "vectors": {
       "count": 2082,
       "sha256": "bd377bb223f13db743d79f8dcd7e29692fb2373b02852730de3ad80964902986"
@@ -105,7 +136,8 @@
         "prefix": 46540,
         "whole": 22476,
         "points": 81729,
-        "transforms": 44924
+        "transforms": 44924,
+        "public_filter": 101765
       },
       "platform": {
         "sqrtf": {
@@ -151,6 +183,129 @@
       }
     },
     "tests": 101,
+    "seeded_faults": {
+      "tools": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "compiler": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+        "vendor": "b8e72c4289392a4f47634f158b62312812fce1cc1bfbf65b7fc606f69d22e2cb"
+      },
+      "sets": {
+        "svg": {
+          "scripts": "e25ea8dd95bf0278eaa56018615644618bb3502f487265622ee60528775ca927",
+          "vectors": "8c6befed33c8a92fd7266d5606420df40a8a12e6a81017ee1aec760639fd2238",
+          "verifier": "d478857462fa8e3bfced35f43cef6495b8633533fefcc777fcc3134fb2a63ae2",
+          "units": "a378a8a62baeb3886b8a415ec0fdff951e3f1f987d9c637e6007009f05cc2495",
+          "names": [
+            "px",
+            "inch",
+            "cm",
+            "millimetre",
+            "point",
+            "pica",
+            "unit",
+            "attribute",
+            "keys",
+            "nonempty",
+            "diagonal",
+            "percentage",
+            "calc",
+            "dashCap",
+            "dashPx",
+            "dashZero",
+            "dashOdd",
+            "dashScale",
+            "dashCss",
+            "initial",
+            "zAxis",
+            "third",
+            "vertical",
+            "flip",
+            "suffix",
+            "order",
+            "orderDefault",
+            "duplicate",
+            "orderCss",
+            "quoted",
+            "fragment",
+            "url",
+            "colorRest",
+            "paintCss",
+            "current",
+            "blur",
+            "percent",
+            "radians",
+            "grad",
+            "turn",
+            "unitless",
+            "clamp",
+            "opacity",
+            "fallback",
+            "parentheses",
+            "shadow",
+            "shadowBlur",
+            "shadowOrder",
+            "shadowColor",
+            "filterUrl",
+            "ellipse",
+            "missing",
+            "both",
+            "rect",
+            "clampX",
+            "clampY",
+            "sharp",
+            "rounded",
+            "close",
+            "whole",
+            "motionRetry",
+            "box",
+            "prefix",
+            "pointRetry",
+            "pointInvalid",
+            "pathRetry",
+            "attribute_schema",
+            "project_percent",
+            "prop_absent",
+            "view_mode",
+            "view_reply",
+            "view_x",
+            "view_y",
+            "view_diagonal",
+            "view_auto",
+            "view_fraction",
+            "view_defer",
+            "view_calc",
+            "center_default",
+            "center_both",
+            "finite_pair",
+            "translate",
+            "origin_vertical",
+            "url_space",
+            "url_wire",
+            "blur_units",
+            "shadow_count",
+            "filter_empty",
+            "fallback_url",
+            "current_receiver",
+            "marker_absent",
+            "plain_color",
+            "filter_tail",
+            "axis_tag",
+            "shape_line",
+            "polygon_one",
+            "dash_scale",
+            "radius_clamp",
+            "radius_substitution",
+            "geometry_query",
+            "shape_slot"
+          ],
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ]
+        }
+      }
+    },
     "refused": [
       "px",
       "inch",
@@ -255,9 +410,9 @@
       "shape_slot"
     ],
     "inputs": {
-      "program": "a89db1876f8654a8f36afba72e247389c8cfee6066f6a7cd6dffb126f26db731",
+      "program": "75b40ed55a0c2d8f85e3e676017fd16264c2bc71739f504e85d91c7346a82e0f",
       "tests": "1d331c9a51de259e016547b93d6fcba38a7e7c296e037b0c552ba4b1910d1518",
-      "dependencies": "afe8a4169a3a91d8d4a35279a9a25ebda09f5b552f18c43d7d9a272c5dba4ded",
+      "dependencies": "371e8e8f8566b5d48e674f3c57423cb41b0464e13f164165f282f94125f5464d",
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "binary": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35"
     },
@@ -366,29 +521,7 @@
       "$LASER test $CARGO_TARGET_DIR/svg-faults/fault_shape_slot.lsrk --json"
     ],
     "kmutate": {
-      "current": true,
-      "files": {
-        "origin_value": {
-          "tried": 37,
-          "refused": 35,
-          "equivalent": 2
-        },
-        "filter_text": {
-          "tried": 40,
-          "refused": 40,
-          "equivalent": 0
-        },
-        "paint_value": {
-          "tried": 40,
-          "refused": 38,
-          "equivalent": 2
-        },
-        "geometry": {
-          "tried": 40,
-          "refused": 39,
-          "equivalent": 1
-        }
-      }
+      "current": false
     }
   },
   "rung3": {
@@ -400,35 +533,69 @@
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/svg-run/abi --extern=laser_style=$CARGO_TARGET_DIR/svg-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/svg-run/abi --extern=laser_style=$CARGO_TARGET_DIR/svg-run/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/svg-run/trace_exact-svg-file cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/svg-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-svg-file -- --nocapture"
     ],
     "vectors": {
-      "count": 2082,
-      "sha256": "bd377bb223f13db743d79f8dcd7e29692fb2373b02852730de3ad80964902986"
+      "count": 2123,
+      "sha256": "108d478b89d96644387586cd9e32bcb246bc1dc4108a010d3ed8640b3211e8cc"
     },
+    "published": 41,
     "stock": {
       "exact-kernel-style": 153,
       "exact-svg-file": 30
     },
     "suite_bindings": {
       "exact-kernel-style": [
+        "ks_calc_build",
+        "ks_calc_dimension",
+        "ks_calc_entry",
+        "ks_calc_execute",
+        "ks_calc_hold",
+        "ks_calc_localize",
+        "ks_calc_lookup",
+        "ks_calc_owner_decision",
+        "ks_calc_publish",
+        "ks_calc_retire",
+        "ks_calc_signed",
+        "ks_calc_substitute",
+        "ks_calc_top",
+        "ks_calc_wire_tree",
+        "ks_calc_write",
+        "ks_comparison_css",
         "ks_filter_list_css",
         "ks_filter_list_parse",
         "ks_filter_list_wire",
         "ks_paint_order_default",
+        "ks_parse_platform",
+        "ks_platform_slot",
+        "ks_style_calc_narrow",
+        "ks_style_calc_parse_nonnegative_row",
+        "ks_svg_authored",
         "ks_svg_color",
+        "ks_svg_color_text",
         "ks_svg_dash",
+        "ks_svg_dash_snapshot",
+        "ks_svg_effect_list",
+        "ks_svg_filter_row",
         "ks_svg_order",
         "ks_svg_origin",
+        "ks_svg_origin_snapshot",
+        "ks_svg_pack_color",
         "ks_svg_paint",
         "ks_svg_paint_css",
+        "ks_svg_paint_snapshot",
         "ks_svg_read",
+        "ks_svg_vertex",
         "ks_transform_origin_default",
-        "ks_transform_origin_is_finite",
+        "ks_wide_half",
+        "ks_wide_parse",
         "svg_parse_transforms"
       ],
       "exact-svg-file": [
+        "ks_calc_signed",
         "ks_filter_list_is_none",
-        "ks_filter_list_parse",
         "ks_paint_order_default",
+        "ks_style_calc_parse_nonnegative_row",
+        "ks_svg_authored",
         "ks_svg_color",
+        "ks_svg_effect_list",
         "ks_svg_paint",
         "ks_transform_origin_default"
       ]
@@ -438,7 +605,75 @@
       "exact-svg-file": 30
     },
     "skipped_calls": {
+      "ks_calc_build": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_calc_dependencies": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_calc_dimension": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_calc_hold": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_calc_lookup": {
+        "exit": 101,
+        "output_changed": false
+      },
+      "ks_calc_owner_decision": {
+        "exit": 101,
+        "output_changed": false
+      },
+      "ks_calc_owner_mode": {
+        "exit": 101,
+        "output_changed": false
+      },
+      "ks_calc_publish": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_calc_request": {
+        "exit": 101,
+        "output_changed": false
+      },
+      "ks_calc_response": {
+        "exit": 101,
+        "output_changed": false
+      },
+      "ks_calc_retire": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_calc_signed": {
+        "exit": 101,
+        "output_changed": false
+      },
+      "ks_calc_substitute": {
+        "exit": 101,
+        "output_changed": false
+      },
+      "ks_calc_top": {
+        "exit": 101,
+        "output_changed": false
+      },
+      "ks_calc_write": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_calc_write_text": {
+        "exit": 101,
+        "output_changed": false
+      },
       "ks_comparison_insert": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_env_measure": {
         "exit": 101,
         "output_changed": true
       },
@@ -478,6 +713,34 @@
         "exit": 0,
         "output_changed": true
       },
+      "ks_parse_platform": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_platform_slot": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_profile_parse": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_profile_slot": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_position": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_style_calc_narrow": {
+        "exit": 101,
+        "output_changed": false
+      },
+      "ks_svg_appearance": {
+        "exit": 0,
+        "output_changed": true
+      },
       "ks_svg_attribute": {
         "exit": 0,
         "output_changed": true
@@ -486,7 +749,19 @@
         "exit": 0,
         "output_changed": true
       },
+      "ks_svg_attribute_snapshot": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_svg_authored": {
+        "exit": 101,
+        "output_changed": true
+      },
       "ks_svg_color": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_svg_color_text": {
         "exit": 0,
         "output_changed": true
       },
@@ -498,11 +773,27 @@
         "exit": 0,
         "output_changed": true
       },
+      "ks_svg_dash_snapshot": {
+        "exit": 0,
+        "output_changed": true
+      },
       "ks_svg_diagonal": {
         "exit": 0,
         "output_changed": true
       },
+      "ks_svg_effect_list": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_svg_filter_row": {
+        "exit": 101,
+        "output_changed": true
+      },
       "ks_svg_length": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_svg_marker_snapshot": {
         "exit": 0,
         "output_changed": true
       },
@@ -518,6 +809,10 @@
         "exit": 101,
         "output_changed": true
       },
+      "ks_svg_order_snapshot": {
+        "exit": 0,
+        "output_changed": true
+      },
       "ks_svg_origin": {
         "exit": 0,
         "output_changed": true
@@ -526,11 +821,27 @@
         "exit": 0,
         "output_changed": true
       },
+      "ks_svg_origin_snapshot": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_svg_pack_color": {
+        "exit": 0,
+        "output_changed": true
+      },
       "ks_svg_paint": {
         "exit": 0,
         "output_changed": true
       },
       "ks_svg_paint_css": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_svg_paint_snapshot": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_svg_path_scale": {
         "exit": 0,
         "output_changed": true
       },
@@ -546,6 +857,10 @@
         "exit": 0,
         "output_changed": true
       },
+      "ks_svg_prop_text": {
+        "exit": 0,
+        "output_changed": true
+      },
       "ks_svg_read": {
         "exit": 0,
         "output_changed": true
@@ -558,36 +873,36 @@
         "exit": 0,
         "output_changed": true
       },
-      "ks_svg_shape_comparison": {
-        "exit": 0,
-        "output_changed": true
-      },
-      "ks_svg_shape_dash_scale": {
-        "exit": 0,
-        "output_changed": true
-      },
       "ks_svg_shape_geometry": {
-        "exit": 0,
+        "exit": 101,
         "output_changed": true
       },
       "ks_svg_shape_input": {
-        "exit": 0,
+        "exit": 101,
         "output_changed": true
       },
       "ks_svg_shape_radius": {
-        "exit": 0,
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_svg_style_input": {
+        "exit": 101,
         "output_changed": true
       },
       "ks_svg_to_dimension": {
         "exit": 101,
         "output_changed": true
       },
-      "ks_svg_view": {
+      "ks_svg_vertex": {
         "exit": 101,
         "output_changed": true
       },
       "ks_svg_view_box": {
         "exit": 0,
+        "output_changed": true
+      },
+      "ks_svg_viewport": {
+        "exit": 101,
         "output_changed": true
       },
       "ks_transform_origin_centred": {
@@ -598,11 +913,15 @@
         "exit": 101,
         "output_changed": true
       },
-      "ks_transform_origin_is_finite": {
+      "ks_transform_origin_point": {
         "exit": 0,
         "output_changed": true
       },
-      "ks_transform_origin_point": {
+      "ks_wide_clip": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_wide_parse": {
         "exit": 0,
         "output_changed": true
       },
@@ -667,10 +986,10 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/svg-run/abi/style.rs -Lnative=$CARGO_TARGET_DIR/svg-run/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/svg-run/abi"
     ],
     "wasm32": {
-      "approved": 8640,
-      "residual": 3936,
-      "functions": 1570,
-      "verified": 891
+      "approved": 9531,
+      "residual": 4238,
+      "functions": 1811,
+      "verified": 1051
     },
     "tests": [
       "laser_test_ks_svg_projection",

@@ -1,4 +1,21 @@
+from pathlib import Path
+
 def install(root,integrated):
+    # The parent runner reserves stdout for vectors.txt. Its example
+    # still checks the extra integration records in-process. The SVG
+    # runner installs the original printer to record their digest too.
+    here=Path(__file__).parent
+    example=root/'examples'
+    (example/'svg_published.txt').write_bytes((here/'published.txt').read_bytes())
+    source=(here/'published.inc').read_text()
+    prelude="""fn published() {
+    use std::fmt::Write as _;
+    let mut records=String::new();
+    macro_rules! println { ($($arg:tt)*) => {writeln!(&mut records,$($arg)*).unwrap()} }
+"""
+    check='    assert_eq!(records,include_str!("svg_published.txt"));\n}\n'
+    (example/'published.inc').write_text(prelude+source.split('{',1)[1].rsplit('}',1)[0]+check)
+
     with (root/'src/svg/shape.rs').open('a') as f:
         f.write("""
 #[doc(hidden)]

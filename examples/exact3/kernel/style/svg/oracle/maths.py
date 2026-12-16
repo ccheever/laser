@@ -13,8 +13,9 @@ def reference(dest):
     assert original.count('.sqrt()')==1
     try:
         p.write_text(original.replace('.sqrt()','.ks_sqrt()')+'\n'+(here/'math.rs').read_text())
-        ex.write_text(text[:text.rfind('}')]+
-            'println!("platform {:?}",exact_kernel_style::svg::length::ks_sqrt_stats());\n}\n')
+        end=text.index('\n}',text.index('fn main() {'))
+        ex.write_text(text[:end]+
+            '\n    println!("platform {:?}",exact_kernel_style::svg::length::ks_sqrt_stats());'+text[end:])
         yield
     finally:
         p.write_text(original)
@@ -36,7 +37,7 @@ def generated(cargo,ex,stage,env):
     results,stats=out.splitlines()
     n,raw=results.split(' ',1)
     counts=json.loads(raw)
-    names='length attribute list origin order dash paint marker filter view_box motion prefix whole points transforms'.split()
+    names='length attribute list origin order dash paint marker filter view_box motion prefix whole points transforms public_filter'.split()
     assert int(n)>=1000000 and len(counts)==len(names) and all(0<x<int(n) for x in counts)
     sqrt,arcs=stats.split("|")
     names_math="powf ceilf sin cos hypot tan acos sqrt ceil".split()
