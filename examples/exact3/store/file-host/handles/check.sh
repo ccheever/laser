@@ -11,4 +11,5 @@ if [[ -n "${LANE_ROOT:-}" && -f "$LANE_ROOT/lane-env.sh" && -z "${RUST_TREE:-}" 
 fi
 export TMPDIR="$CARGO_TARGET_DIR/file_host_tmp"
 ./check.sh group handles
-exec python3 -B handles/extended.py
+python3 -B handles/extended.py
+exec python3 -B checks/descriptor_limits.py

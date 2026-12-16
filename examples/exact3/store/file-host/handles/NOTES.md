@@ -57,3 +57,14 @@ numbers and counts may vary across runs.
 The initial shared declarations remain frozen. The native retirement
 path uses the name operations and journal. Other users of Names still
 need to adopt the complete session table.
+
+### Descriptor exhaustion
+
+The [limit run](limits.json) executes both tests from descriptors.rs
+with observe enabled, including the ignored parent. It requires one
+distinct child process per mode. The original parent checks the two
+expected failures. Each child must reach at least one K descriptor
+binding. The six children produced 12 distinct observations, which
+matched the Rust bodies and passed two replay functions on each arm.
+The scratch recorder buffers observations in memory until the thread
+exits, so tracing needs no extra open descriptor during exhaustion.
