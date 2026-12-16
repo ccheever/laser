@@ -87,9 +87,14 @@ def native(focus=None):
     lifetime=(crate/"tests/support/surface_lifetimes.rs").read_text()
     orders=lifetime[lifetime.index("#[derive(Clone, Copy, Debug)]"):lifetime.index("#[derive(Default)]")]
     orders+=lifetime[lifetime.index("fn permutations("):lifetime.index("struct Order {")]
+    recreation=(crate/"tests/support/surface_recreation.rs").read_text()
+    loop=recreation[recreation.index("for round in 2..40 {"):recreation.index("    arm(&d, Point::Present, 0, R::ERROR_OUT_OF_DATE_KHR);")]
+    schedule=loop[:loop.index("        d.submit")].replace("d.resize_surface(SurfaceId(0), SIZE).unwrap();","resize(&mut d);")
+    schedule=schedule.replace("live(&d)","d.cx.ledger.borrow().chains.len()")+"d.show(0).unwrap();\n    }"
+    assert schedule.count("resize(&mut d)")==3
     with src.open("a") as handle:
         for filename in modules:
-            handle.write("\n" + Path("oracle", Path(filename).stem+".in").read_text().replace("// INSERT_LEFT",left).replace("// INSERT_ORDERS",orders))
+            handle.write("\n" + Path("oracle", Path(filename).stem+".in").read_text().replace("// INSERT_LEFT",left).replace("// INSERT_ORDERS",orders).replace("// RESIZE_SCHEDULE",schedule))
     # Only the fixture changes. Supply a clock and display-timing capability
     # that the portable WSI driver normally keeps disabled.
     driver=crate/"tests/presentation/driver.rs"
@@ -136,7 +141,7 @@ def native(focus=None):
     diagnostics.unlink(missing_ok=True)
     total=extra/"loader-total"
     total.unlink(missing_ok=True)
-    filters = {"reason.lsrk":["diagnostics"],"batch.lsrk":["ordered_pictures"],"platform.lsrk":["platform_probes","loader_callbacks","generated_loader_lists","android_platform_enables","a_missing_window"]}
+    filters = {"surface.lsrk":["admission_and_reads","remaining","replacement_and_closure","renewal_and_recovery","consecutive_replacements","lifetime_surface_projection"],"reason.lsrk":["diagnostics"],"batch.lsrk":["ordered_pictures"],"platform.lsrk":["platform_probes","loader_callbacks","generated_loader_lists","android_platform_enables","a_missing_window"]}
     log = g.run([*args, *filters[focus]] if focus else args, "policy-native", env={"GV_REASON_TOTAL":str(diagnostics),"GV_LOADER_COUNT":"512" if focus else "1000000","GV_LOADER_TOTAL":str(total),"GV_ORDERS":str(orders_path),"GV_CAPTURE":str(capture), "GV_CALLED":str(calls)})
     cases = re.findall(r"^test (.*?) \.\.\. ok$", log, re.M)
     assert len(calls.read_text().splitlines()) == len(capture.read_text().splitlines())

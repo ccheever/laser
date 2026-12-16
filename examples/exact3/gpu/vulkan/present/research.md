@@ -246,3 +246,13 @@ The generated diagnostic comparison covers arbitrary result bits, extent
 components, combined transforms and control bytes. The adapter still
 supplies the host's opaque refusal bytes. A helper's five-word header
 precondition has a direct negative capacity test.
+
+## Repeated recreation
+
+The fixture takes the original round range, cadence and assertions from
+validated_resizes_keep_the_current_chain_and_one_that_waits. It uses the
+portable driver's show call for the draw and compares the full surface
+loan with K on each of 64 consecutive replacements and the final detach.
+The independent driver ledger agrees on both chain IDs throughout. The
+final out-of-date present forces a different chain on the next draw.
+Window aliasing, pixels and physical releases still need the device suite.

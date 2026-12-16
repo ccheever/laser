@@ -199,3 +199,34 @@ mod budget {
         }
     }
 }
+
+// Reuse the resize schedule in validated_resizes_keep_the_current_chain_and_one_that_waits.
+// The portable WSI tracks actual chain handles independently of Surface.
+#[test]
+fn consecutive_replacements() {
+    let mut d=VulkanDevice::new();
+    on(&mut d,0);
+    d.show(0).unwrap();
+    let resize=|d:&mut VulkanDevice| {
+        let before=surface_words(d,2,SIZE);
+        d.resize_surface(SurfaceId(0),SIZE).unwrap();
+        finish_words(before,d,0);
+        let s=&d.surfaces[&0];
+        let ledger=d.cx.ledger.borrow();
+        assert_eq!(s.handles(),ledger.handles(s.native.id));
+        assert!(ledger.chains.len()<=2);
+    };
+    // RESIZE_SCHEDULE
+    d.cx.ledger.borrow_mut().armed=Some((ffi::Point::Present,R::ERROR_OUT_OF_DATE_KHR));
+    d.show(0).unwrap();
+    let q=surface_words(&d,2,SIZE);
+    assert_eq!(q[11],SurfaceStatus::Rebuild as u64);
+    d.show(0).unwrap();
+    let s=&d.surfaces[&0];
+    assert_ne!(q[12],surface_words(&d,2,SIZE)[12]);
+    assert_eq!(s.handles(),d.cx.ledger.borrow().handles(s.native.id));
+    let q=surface_words(&d,6,SIZE);
+    d.detach_surface(SurfaceId(0)).unwrap();
+    finish_words(q,&d,0);
+    assert!(d.cx.ledger.borrow().chains.is_empty());
+}

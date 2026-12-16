@@ -507,6 +507,7 @@
         "present::admission_and_reads",
         "present::budget::remaining",
         "present::closure_effects",
+        "present::consecutive_replacements",
         "present::constructor_effects",
         "present::diagnostics",
         "present::fault_delivery",
@@ -535,7 +536,7 @@
       "generated_lists": 1000000,
       "generated_diagnostics": 1000000,
       "projected_orders": 40440,
-      "comparisons": 1365,
+      "comparisons": 1430,
       "bypasses_refused": {
         "gv_present_account": "present::accounting_snapshots",
         "gv_acquire": "present::acquisition_order",
@@ -822,21 +823,21 @@
       }
     },
     "surface.lsrk": {
-      "vectors": 94,
-      "tests": 10,
+      "vectors": 159,
+      "tests": 15,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 10,
-      "vectors_sha256": "f85a9dcd8c8e13924b7873d6aaf7aa2dfc5d0ab15ba3cd9318e7d041763174fc",
+      "wasm": 15,
+      "vectors_sha256": "bfbc63828366d390798903365496c28f3c4afbca056d15eb15b9176be056b684",
       "mutations": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "files": {
           "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "surface.lsrk": "f2dc3f5dfac515dca543359e6a487b90c31a7efaf707023ee22c6e6a72d32484",
-          "tests": "ec56165a29be8a200f82077a4bc3a83644a76553bd2a3c5a1a9daaabce3c1b10",
+          "tests": "ae1afcffe3f75ebcd0d337e4ac98296075ad1745fc298cd7bf066bc0ffa05f7d",
           "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
         },
         "command": [
@@ -859,7 +860,7 @@
           "--out",
           "../mutants.tsv"
         ],
-        "inputs_sha256": "f3728dccb6755f2dc219021c0484eaf1cd95a23830987167464a6e1889c2e985",
+        "inputs_sha256": "d5e865ba00e8225767ecbdd3a901dfa7a8d8ffdc7880f54b9d6313a63490d879",
         "seeded": 40,
         "refused": 40,
         "fast_refused": 40,
@@ -1262,9 +1263,9 @@
     }
   },
   "totals": {
-    "vectors": 965,
-    "tests": 122,
-    "wasm": 122,
+    "vectors": 1030,
+    "tests": 127,
+    "wasm": 127,
     "seeded": 480,
     "refused": 478
   }
