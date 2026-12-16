@@ -252,6 +252,7 @@ fn main() {
     run_reference::sends();
     run_reference::boundaries();
     timer_reference::cases(&stateful);
+    timer_reference::faults();
     style_reference::cases();
     clock_reference::cases();
     write_reference::cases();

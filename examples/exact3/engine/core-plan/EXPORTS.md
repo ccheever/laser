@@ -776,3 +776,15 @@ Operation 1 mounts description margins, 2 reads the declaration,
 5 publishes an ordinary field. Supply the previous operation as
 phase, whether the declaration was found and any failure. Stop on 6
 for completion, 7 for InvalidPlan or 8 to propagate the original fault.
+
+## Timer startup diagnostic
+
+Join shared/boot_error.lsrk once with the core-eval provider blocks
+from session/oracle/source.py evaluator(). The provider keeps its
+debug writer private. cp_timer_boot_error accepts the four-word leaf
+and outermost-first four-word reader or question frames used by
+ce_chain. Text is the original UTF-8 capability or constraint.
+An empty word slice and empty text select MissingRouter.
+The function returns the byte length, CE_SPACE for retry with a
+larger buffer or CE_BAD for malformed input. Publish bytes only on
+success. See session/oracle/adapter/timer_wire.rs for tag projection.

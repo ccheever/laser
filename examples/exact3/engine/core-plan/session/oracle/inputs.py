@@ -660,6 +660,10 @@ fn validate<const DATA: bool>(scope: &SendProbe) -> Result<(), exact_core_plan::
     table = timers[timers.index("pub(super) struct TimerSlot"):timers.index("pub(super) fn init")]
     apply = timers[timers.index("pub(super) fn apply("):]
     (work / "stock_timers.rs").write_text("#[derive(Clone, Debug)]\n" + key + table + apply[:apply.index("\n}")+2])
+    shutil.copy(Path(__file__).parent / "adapter/timer_wire.rs", work)
+    timers = (pin / "engine/core-plan/src/state/timers.rs").read_text()
+    fmt, = re.findall(r'format!\("timer boot: [^"]+"\)', timers)
+    (work / "timer_debug.rs").write_text("fn timer_debug(e: TimerActionError) -> String { " + fmt + " }")
     shutil.copy(Path(__file__).with_name("timer_reference.rs"), work)
     clock = (pin / "engine/core-plan/src/live_time.rs").read_text()
     begin = clock.index("#[derive(Clone, Default)]\nstruct LiveNode {")

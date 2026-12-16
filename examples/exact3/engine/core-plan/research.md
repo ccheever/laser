@@ -1940,3 +1940,14 @@ alignment. For Repeated fields a semantic description precedes the
 ordinary publication. A host style instead asks for a declaration
 before requiring paint. The tests cover all combinations of those
 flags, including both absent and explicitly empty values.
+
+## Timer startup refusal
+
+The pin's gate_step can return MissingRouter or an evaluator trap.
+The public Rust harness projects the trap tree without formatting
+it. It takes the format expression directly from timers.rs for the
+reference. The K side uses the core-eval debug writer with the
+original code and opcode tables and the provider's Unicode escape
+ranges. All 112 cases compare an exact fit and a buffer one byte too
+short. Cases include all admitted opcode discriminants, all leaf
+forms, both forms of optional pc, all six questions and four readers.

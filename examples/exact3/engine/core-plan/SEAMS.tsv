@@ -34,5 +34,5 @@ TimeContext carrier and comparisons	payload	engine/core-plan/src/live_time.rs,en
 Live time core and name effects	callback	engine/core-plan/src/live_time.rs	558	published
 KeptLinks occurrence downcast	object	engine/core-plan/src/links.rs	548	published
 Repeated bound_edges dispatch	callback	engine/core-plan/src/links.rs	548	published
-Timer boot ActionError diagnostic	payload	engine/core-plan/src/state/timers.rs	515	open
+Timer boot ActionError diagnostic	payload	engine/core-plan/src/state/timers.rs	515	published
 Thread-local work observer	storage	engine/core-plan/src/lists/index/work.rs	91	published

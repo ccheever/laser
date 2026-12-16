@@ -1087,3 +1087,11 @@ The shared region dispatcher consumes the links group's forest
 decision directly. It also exposes the bound edge membership check
 for inspection and the Repeated callback order for styles. Import
 the original links module beside the shared dispatcher. See EXPORTS.md.
+
+## Timer diagnostics
+
+The joined session uses cp_timer_boot_error for gate_step startup
+refusals. The clocks group can use the same entry point and the
+original core-eval debug writer. See EXPORTS.md for frame order,
+wire format and size retries. All shared interface requests now
+have a published provider or a recorded adoption.

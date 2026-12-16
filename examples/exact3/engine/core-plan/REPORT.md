@@ -13,7 +13,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 All 115 paths remain in their original groups. The lead keeps session
 with 3,812 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
-group is ready. Shared modules contain 2,551 production lines.
+group is ready. Shared modules contain 2,574 production lines.
 Ten collaborator directories have landed through 03cc742837. The
 lead answered their notes without changing the shared layout. All
 499 vendored K files and three bridge files match upstream. All
@@ -1701,3 +1701,12 @@ sweep refused 243/244 with no timeout. The remaining edit zeros the
 turn word immediately before its unconditional assignment. See
 mutation-survivors.tsv. Repository checks passed 22/22 and validated
 2,308 references in 337 LLP documents across 60,960 files.
+
+## Timer startup
+
+The 112 diagnostic cases bring the pinned replay to 13,025 vectors.
+Native three-arm and wasm32 passed 429/429, with 7,827/10,669 LEAN
+sites on wasm32. The complete timer adapter type-checked with rustc.
+This publishes the last outstanding SEAMS.tsv row. Group coverage
+remains with each directory's writer. The session still owns the
+only lead group and six of its seven rows are partial.

@@ -8,17 +8,20 @@ def evaluator():
     import re
     root = Path(__file__).resolve().parents[2] / "vendor/engine/core-eval"
     selections = {
-        "types": "CeWriter CeSize CeFrame",
+        "types": "CeWriter CeSize CeFrame CeSpan",
         "strings": "CE_BAD CE_LONG CE_SPACE CE_UNCHANGED ce_width ce_scalar ce_valid ce_rank "
                    "ce_writer ce_byte ce_copy ce_put ce_match ce_length ce_index_of",
         "calls": "ce_round_op",
-        "numbers": "CE_NAN CE_INF CE_ABS",
+        "numbers": "CE_NAN CE_INF CE_ABS ce_uint",
         "value": "ce_end ce_value_len ce_valid_value ce_word ce_value_number ce_text_cmp ce_checked_length ce_check_value",
-        "locale": "ce_is",
+        "locale": "ce_is ce_part ce_piece",
+        "record": "ce_hex",
+        "debug_ranges": "CE_DEBUG_RANGES",
+        "traps": "CE_QDEBUG CE_RDEBUG ce_debug_escape ce_debug_string ce_debug_leaf ce_debug_cause",
         "bounds": "ce_container ce_add ce_size ce_add_value",
-        "wire": "CE_WIDTH CE_ARITY ce_roster ce_jump_op ce_instruction ce_failure ce_lower",
+        "wire": "CE_WIDTH CE_ARITY CE_OP_NAMES ce_name ce_named ce_roster ce_jump_op ce_instruction ce_failure ce_lower",
         "handles": "ce_alias",
-        "lib": "CE_WORDS ce_frame ce_init ce_merge",
+        "lib": "CE_WORDS CE_TRAPS ce_debug_trap ce_frame ce_init ce_merge",
         "expressions": "ce_rem ce_push ce_push_bool ce_push_number ce_dup ce_collection_size "
                        "ce_collect ce_nth ce_compare ce_equal ce_wire ce_cursor ce_callback_end ce_branch ce_expression",
         "callback": "CE_CALLBACK_WORDS ce_begin ce_callback",
@@ -174,7 +177,7 @@ def shared_declarations():
     for filename in ("settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk",
                      "image_types.lsrk", "image.lsrk", "run_types.lsrk", "run.lsrk", "hook_types.lsrk", "hooks.lsrk",
                      "derive_types.lsrk", "derives.lsrk", "demands.lsrk", "view_types.lsrk", "views.lsrk", "before_types.lsrk", "before.lsrk", "prepared_types.lsrk", "prepared.lsrk",
-                     "timer_types.lsrk", "timer_table.lsrk", "bound_types.lsrk", "bound.lsrk", "mounted.lsrk", "region_dispatch.lsrk",
+                     "timer_types.lsrk", "timer_table.lsrk", "boot_error.lsrk", "bound_types.lsrk", "bound.lsrk", "mounted.lsrk", "region_dispatch.lsrk",
                      "live_types.lsrk", "live.lsrk", "context.lsrk", "presentation.lsrk", "intent_types.lsrk", "intents.lsrk",
                      "write_types.lsrk", "writes.lsrk", "state_types.lsrk", "mounted_state.lsrk"):
         path = folder / filename

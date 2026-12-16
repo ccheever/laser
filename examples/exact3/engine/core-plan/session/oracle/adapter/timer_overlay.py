@@ -90,3 +90,26 @@ pub(super) fn apply(timers: &mut [TimerSlot], updates: port::TimerBatch) {
 }
 
 """)
+
+    shutil.copyfile(Path(__file__).with_name("timer_wire.rs"), directory / "timer_wire.rs")
+    swap(timers, '.map_err(|e| format!("timer boot: {e:?}"))?;', '.map_err(timer_boot_error)?;')
+    with timers.open("a") as out:
+        out.write("""
+type TimerActionError = ActionError;
+include!("timer_wire.rs");
+
+fn timer_boot_error(error: ActionError) -> String {
+    let (words, text) = timer_wire(&error);
+    let mut dst = vec![0; 128];
+    loop {
+        let n = k::cp_timer_boot_error(&words, text.as_bytes(), &mut dst).unwrap();
+        if n == u32::MAX - 2 {
+            dst.resize(dst.len() * 2, 0);
+            continue;
+        }
+        assert!(n as usize <= dst.len());
+        dst.truncate(n as usize);
+        return String::from_utf8(dst).unwrap();
+    }
+}
+""")
