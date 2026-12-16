@@ -81,3 +81,16 @@ serially, bind their looks in order and commit one producer before
 beginning another. Keys sort as unsigned u64. Never sort the slot
 array itself. Clients lend row storage without retaining pointers
 in K. The host owns the producer implementation at the returned index.
+
+## shared/epoch.lsrk
+
+| Symbol | Contract |
+|---|---|
+| RcDeviceEpoch | current u32, newest u32, next u32. All values are internal to one renderer. |
+| rc_device_epoch | Start at the supplied generation and reserve device ids below 1,048,576 for the host. |
+| rc_device_restore | On a plain rebuild set current, reset the id cursor and retain the maximum generation ever held. Returns that maximum. |
+| rc_device_retarget | Check the proposed generation and the two admissible target formats before changing anything. Return 1 for unsupported, 2 for a reused generation, 0 for permission. The in_place parameter carries the original seeded fault and is false in normal calls. |
+
+Lend next and current to rc_gpu_handle in device/gpu.lsrk.
+The actual handle representation, the format enum and the command
+executor belong to gpu/device.

@@ -493,8 +493,8 @@ calls back through Records while the renderer is mutably borrowed.
 The current K API has no ownership of that callback or the backing
 maps. Feeding a second renderer its lease does fail in K. The
 remaining step is to suspend and resume each registration or sync
-request with a typed loan for the selected resource. The optional
-displayed-time and shader hooks also still live in Registered.
+request with a typed loan for the selected resource. The displayed-time
+writer now lives in K. Producer-specific shader and resource implementations remain external.
 The user-facing static Adding borrow remains a Rust restriction.
 See the clip conversion reproducer above for the phase cast.
 
@@ -651,3 +651,66 @@ shader key, storage with live users and a moved list sorted by
 retained instance key or ordering and release operations. Copying
 its span to an independently owned table would outlive that loan.
 The live contract is listed in NEEDS.md.
+
+## Remaining owners after the shared changes
+
+The largest unmet external need is the live game/core Owner. The
+new immutable look buffer is for one-word closed values. Typed look
+boxes, staged look declarations and resource byte loans do not supply
+the shared instance identity, ordering, lifetime and clone/drop
+contract of an Owner. The game/store loans likewise describe
+ranges of bytes without the Component::LISTED type witness.
+See NEEDS.md for the consumers and line counts. No local replica
+of an externally owned type was introduced.
+
+The next internal owner, frame::Writer, crosses gpu/device on every
+command. In frame.rs Writer::write submits Command::WriteBuffer
+with a typed handle and a ByteRange into the final frame. The byte
+copy is in K. A Slice[u8] or an arena scoped to a Wasm call cannot
+keep the command and its borrowed ranges live across producer
+callbacks and frame handoff. A u32 command tag alone would still
+require Rust to make all the typed commands and retain the device
+owners. In renderer::Seat, reading the overlay can unwind while the
+seat is removed. The guard restores the live seat, its presentation
+lifetime, restart cursor and Owner set. The serial and rollback
+choices in K do not supply those loans. The same external constraints
+block fully replacing the device, the slot and the producer store.
+The per-file boundaries in the group ledgers remain authoritative.
+
+The local array part of LSR1003 above is resolved with 3214567e.
+The additional test_rc_slot_routes lends four imported fixed rows to
+rc_slot_bind and rc_slot_find. Both host-side guard tests still run.
+Such an array lasts only for one call and is limited to 4,096 bytes.
+The live producer directory can exceed that and survives every frame.
+Its caller lends storage for the occupied prefix and the spare row.
+
+### Reading a borrowed row
+
+The lookup in renderer.rs needs the same ordered search as insertion
+into the producer_of index. Here is a reduction of the attempted
+rc_slot_index call from rc_slot_bind on 3214567e.
+
+```text
+pub record Route:
+	look: u64
+
+fn first(rows: Slice[Route]) -> u64:
+	requires rows.len>0
+	return rows[0].look
+
+pub fn update(edit rows: Slice[Route], look: u64) -> u64:
+	requires rows.len>0
+	let old=first(rows:)
+	rows[0]=Route(look:)
+	return old
+```
+
+Building reloan.lsrk with --lean --release --emit-abi abi returned
+
+```text
+[LSR0105] argument `rows` of `first`: expected `SlabView[Route]`, found `Slice[Route]`
+```
+
+The working binder scans backwards in K before shifting the suffix.
+A [call-scoped read](readonly.rfc.md) would let it share the ordered
+search with the lookup operation and then resume writing.

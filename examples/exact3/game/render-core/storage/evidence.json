@@ -52,7 +52,7 @@
       "log": "log9"
     },
     {
-      "command": "$LASER test tests.lsrk",
+      "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "log": "log10"
     },
@@ -62,802 +62,802 @@
       "log": "log11"
     },
     {
-      "command": "node $CARGO_TARGET_DIR/render.397jp3tT/examples/exact3/game/render-core/storage/oracle/wasm.js",
+      "command": "node $CARGO_TARGET_DIR/render.Je0yyD4o/examples/exact3/game/render-core/storage/oracle/wasm.js",
       "exit": 0,
       "log": "log12"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "minimum"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "cap_overflow"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "empty"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "overlap"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "threshold"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "descending"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "join"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "full"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "short"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "fill_width"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "copy"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "fixed"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "required"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "product"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "new_cells"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "zero"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "reserve"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "mark"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "charged"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "retry"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "width"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "bad_slice"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "dirty_loan"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "copy_slice"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "low_bound"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "end"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "truncate"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "clip"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "upload"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "replay"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "replay_space"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "mark_all"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "size"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "directory"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "empty_query"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "partition"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "count_probe"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "endpoint"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "prefix_last"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "prefix_seek"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "limit"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "physical"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "bad_id"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "bad_count"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "no_rows"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "reversed"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "unknown"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "sort"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "owner_variant"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "generation"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "scope"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "key_byte"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "key_prefix"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "part"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "owner_tag"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pool"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "trim"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "release"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "reservation"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "entry_probe"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "seek"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "seek_loan"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "offset"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "slot_bytes"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "bad_bytes"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "split"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "tail"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "split_observer"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "duplicate"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "missing"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "shrink"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "merge_touch"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "rewrite"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "same"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "reinsert"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "page_limit"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "page_clip"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "page_mask"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "page_remove"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "page_set"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "page_count"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "page_insert"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "page_erase"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "page_has"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "page_pop"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "page_continuation"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "runs_last"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "runs_skip"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "runs_seed"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "runs_grow"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "runs_suffix"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "runs_merge"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "runs_overlap"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "runs_high"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "runs_scan"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "runs_compact"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_raw_tx"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_raw_qw"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_raw_sz"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_admit"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_phase"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_endpoint"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_word"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_short"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_break"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_now"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_second"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_settled"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_pages"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_turn"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_stale"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_identity"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_latest"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_generation"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_owner"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_name"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_drop"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "pose_side"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "dirty_two"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "dirty_nested"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "index_size"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "index_key"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "index_stale"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "index_used"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "index_free"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "index_detach"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "walk_step"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "walk_left"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "walk_limit"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "side_before"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "side_after"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "side_cut"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "side_previous"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "owner_view"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "owner_key"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "owner_entity"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "owner_probe"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "owner_hit"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "owner_swap"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "sparse_request"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "sparse_addr"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "sparse_slot"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "sparse_read"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "sparse_raw"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "sparse_fresh"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "sparse_delta"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "sparse_purge"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "sparse_forget"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "sparse_release"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "sparse_data"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "sparse_missing"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "scope_world"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "scope_tag"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "route_slot"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "route_latest"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "route_extent"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "route_copy"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "route_limit"
     },
     {
-      "command": "$LASER test mutation.lsrk",
+      "command": "$LASER test mutation.lsrk --json --native-timeout-ms 3600000",
       "exit": 1,
       "log": "route_conversion"
     },
@@ -869,7 +869,7 @@
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rungs": {
     "1": {
       "total_fns": 142,
@@ -879,10 +879,10 @@
       "lean_residuals": [
         {
           "fn": "gm_tan",
-          "loc": "line 1780:2 (42000..42034)",
+          "loc": "line 1780:2 (41991..42025)",
           "span": [
-            42000,
-            42034
+            41991,
+            42025
           ],
           "site_id": 445,
           "site_kind": "call_requires",
@@ -892,10 +892,10 @@
         },
         {
           "fn": "gd_pack",
-          "loc": "line 2359:3 (57900..57923)",
+          "loc": "line 2359:3 (57891..57914)",
           "span": [
-            57900,
-            57923
+            57891,
+            57914
           ],
           "site_id": 571,
           "site_kind": "arith_overflow",
@@ -905,10 +905,10 @@
         },
         {
           "fn": "gd_height",
-          "loc": "line 2376:2 (58320..58337)",
+          "loc": "line 2376:2 (58311..58328)",
           "span": [
-            58320,
-            58337
+            58311,
+            58328
           ],
           "site_id": 574,
           "site_kind": "bounds_check",
@@ -918,10 +918,10 @@
         },
         {
           "fn": "gd_height",
-          "loc": "line 2376:2 (58320..58337)",
+          "loc": "line 2376:2 (58311..58328)",
           "span": [
-            58320,
-            58337
+            58311,
+            58328
           ],
           "site_id": 575,
           "site_kind": "arith_overflow",
@@ -931,10 +931,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2379:2 (58390..58436)",
+          "loc": "line 2379:2 (58381..58427)",
           "span": [
-            58390,
-            58436
+            58381,
+            58427
           ],
           "site_id": 576,
           "site_kind": "bounds_check",
@@ -944,10 +944,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2379:2 (58390..58436)",
+          "loc": "line 2379:2 (58381..58427)",
           "span": [
-            58390,
-            58436
+            58381,
+            58427
           ],
           "site_id": 577,
           "site_kind": "arith_overflow",
@@ -957,10 +957,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2380:2 (58438..58484)",
+          "loc": "line 2380:2 (58429..58475)",
           "span": [
-            58438,
-            58484
+            58429,
+            58475
           ],
           "site_id": 579,
           "site_kind": "bounds_check",
@@ -970,10 +970,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2383:2 (58518..58537)",
+          "loc": "line 2383:2 (58509..58528)",
           "span": [
-            58518,
-            58537
+            58509,
+            58528
           ],
           "site_id": 582,
           "site_kind": "bounds_check",
@@ -983,10 +983,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2383:2 (58518..58537)",
+          "loc": "line 2383:2 (58509..58528)",
           "span": [
-            58518,
-            58537
+            58509,
+            58528
           ],
           "site_id": 583,
           "site_kind": "arith_overflow",
@@ -996,10 +996,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2383:2 (58518..58537)",
+          "loc": "line 2383:2 (58509..58528)",
           "span": [
-            58518,
-            58537
+            58509,
+            58528
           ],
           "site_id": 584,
           "site_kind": "arith_overflow",
@@ -1009,10 +1009,10 @@
         },
         {
           "fn": "gd_fix",
-          "loc": "line 2384:2 (58539..58565)",
+          "loc": "line 2384:2 (58530..58556)",
           "span": [
-            58539,
-            58565
+            58530,
+            58556
           ],
           "site_id": 585,
           "site_kind": "arith_overflow",
@@ -1022,10 +1022,10 @@
         },
         {
           "fn": "gd_link",
-          "loc": "line 2387:2 (58638..58690)",
+          "loc": "line 2387:2 (58629..58681)",
           "span": [
-            58638,
-            58690
+            58629,
+            58681
           ],
           "site_id": 586,
           "site_kind": "bounds_check",
@@ -1035,10 +1035,10 @@
         },
         {
           "fn": "gd_link",
-          "loc": "line 2387:2 (58638..58690)",
+          "loc": "line 2387:2 (58629..58681)",
           "span": [
-            58638,
-            58690
+            58629,
+            58681
           ],
           "site_id": 587,
           "site_kind": "arith_overflow",
@@ -1048,10 +1048,10 @@
         },
         {
           "fn": "gd_link",
-          "loc": "line 2388:2 (58692..58740)",
+          "loc": "line 2388:2 (58683..58731)",
           "span": [
-            58692,
-            58740
+            58683,
+            58731
           ],
           "site_id": 588,
           "site_kind": "bounds_check",
@@ -1061,10 +1061,10 @@
         },
         {
           "fn": "gd_link",
-          "loc": "line 2388:2 (58692..58740)",
+          "loc": "line 2388:2 (58683..58731)",
           "span": [
-            58692,
-            58740
+            58683,
+            58731
           ],
           "site_id": 589,
           "site_kind": "arith_overflow",
@@ -1074,10 +1074,10 @@
         },
         {
           "fn": "gd_replace_node",
-          "loc": "line 2392:2 (58835..58864)",
+          "loc": "line 2392:2 (58826..58855)",
           "span": [
-            58835,
-            58864
+            58826,
+            58855
           ],
           "site_id": 590,
           "site_kind": "bounds_check",
@@ -1087,10 +1087,10 @@
         },
         {
           "fn": "gd_replace_node",
-          "loc": "line 2392:2 (58835..58864)",
+          "loc": "line 2392:2 (58826..58855)",
           "span": [
-            58835,
-            58864
+            58826,
+            58855
           ],
           "site_id": 591,
           "site_kind": "arith_overflow",
@@ -1100,10 +1100,10 @@
         },
         {
           "fn": "gd_replace_node",
-          "loc": "line 2397:3 (58923..58960)",
+          "loc": "line 2397:3 (58914..58951)",
           "span": [
-            58923,
-            58960
+            58914,
+            58951
           ],
           "site_id": 592,
           "site_kind": "bounds_check",
@@ -1113,10 +1113,10 @@
         },
         {
           "fn": "gd_replace_node",
-          "loc": "line 2397:3 (58923..58960)",
+          "loc": "line 2397:3 (58914..58951)",
           "span": [
-            58923,
-            58960
+            58914,
+            58951
           ],
           "site_id": 593,
           "site_kind": "arith_overflow",
@@ -1126,10 +1126,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2402:2 (59145..59172)",
+          "loc": "line 2402:2 (59136..59163)",
           "span": [
-            59145,
-            59172
+            59136,
+            59163
           ],
           "site_id": 595,
           "site_kind": "bounds_check",
@@ -1139,10 +1139,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2402:2 (59145..59172)",
+          "loc": "line 2402:2 (59136..59163)",
           "span": [
-            59145,
-            59172
+            59136,
+            59163
           ],
           "site_id": 596,
           "site_kind": "arith_overflow",
@@ -1152,10 +1152,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2403:2 (59174..59195)",
+          "loc": "line 2403:2 (59165..59186)",
           "span": [
-            59174,
-            59195
+            59165,
+            59186
           ],
           "site_id": 597,
           "site_kind": "arith_overflow",
@@ -1165,10 +1165,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2404:2 (59197..59230)",
+          "loc": "line 2404:2 (59188..59221)",
           "span": [
-            59197,
-            59230
+            59188,
+            59221
           ],
           "site_id": 598,
           "site_kind": "bounds_check",
@@ -1178,10 +1178,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2404:2 (59197..59230)",
+          "loc": "line 2404:2 (59188..59221)",
           "span": [
-            59197,
-            59230
+            59188,
+            59221
           ],
           "site_id": 599,
           "site_kind": "arith_overflow",
@@ -1191,10 +1191,10 @@
         },
         {
           "fn": "gd_rotate",
-          "loc": "line 2410:2 (59480..59497)",
+          "loc": "line 2410:2 (59471..59488)",
           "span": [
-            59480,
-            59497
+            59471,
+            59488
           ],
           "site_id": 605,
           "site_kind": "arith_overflow",
@@ -1204,10 +1204,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2421:4 (59755..59782)",
+          "loc": "line 2421:4 (59746..59773)",
           "span": [
-            59755,
-            59782
+            59746,
+            59773
           ],
           "site_id": 608,
           "site_kind": "bounds_check",
@@ -1217,10 +1217,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2421:4 (59755..59782)",
+          "loc": "line 2421:4 (59746..59773)",
           "span": [
-            59755,
-            59782
+            59746,
+            59773
           ],
           "site_id": 609,
           "site_kind": "arith_overflow",
@@ -1230,10 +1230,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2422:4 (59786..59839)",
+          "loc": "line 2422:4 (59777..59830)",
           "span": [
-            59786,
-            59839
+            59777,
+            59830
           ],
           "site_id": 610,
           "site_kind": "bounds_check",
@@ -1243,10 +1243,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2422:4 (59786..59839)",
+          "loc": "line 2422:4 (59777..59830)",
           "span": [
-            59786,
-            59839
+            59777,
+            59830
           ],
           "site_id": 611,
           "site_kind": "arith_overflow",
@@ -1256,10 +1256,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2423:4 (59843..59900)",
+          "loc": "line 2423:4 (59834..59891)",
           "span": [
-            59843,
-            59900
+            59834,
+            59891
           ],
           "site_id": 613,
           "site_kind": "bounds_check",
@@ -1269,10 +1269,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2423:4 (59843..59900)",
+          "loc": "line 2423:4 (59834..59891)",
           "span": [
-            59843,
-            59900
+            59834,
+            59891
           ],
           "site_id": 615,
           "site_kind": "arith_overflow",
@@ -1282,10 +1282,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2427:3 (60035..60055)",
+          "loc": "line 2427:3 (60026..60046)",
           "span": [
-            60035,
-            60055
+            60026,
+            60046
           ],
           "site_id": 620,
           "site_kind": "bounds_check",
@@ -1295,10 +1295,10 @@
         },
         {
           "fn": "gd_balance",
-          "loc": "line 2427:3 (60035..60055)",
+          "loc": "line 2427:3 (60026..60046)",
           "span": [
-            60035,
-            60055
+            60026,
+            60046
           ],
           "site_id": 621,
           "site_kind": "arith_overflow",
@@ -1308,10 +1308,10 @@
         },
         {
           "fn": "gd_first",
-          "loc": "line 2434:3 (60185..60212)",
+          "loc": "line 2434:3 (60176..60203)",
           "span": [
-            60185,
-            60212
+            60176,
+            60203
           ],
           "site_id": 622,
           "site_kind": "bounds_check",
@@ -1321,10 +1321,10 @@
         },
         {
           "fn": "gd_first",
-          "loc": "line 2434:3 (60185..60212)",
+          "loc": "line 2434:3 (60176..60203)",
           "span": [
-            60185,
-            60212
+            60176,
+            60203
           ],
           "site_id": 623,
           "site_kind": "arith_overflow",
@@ -1334,10 +1334,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2441:2 (60339..60368)",
+          "loc": "line 2441:2 (60330..60359)",
           "span": [
-            60339,
-            60368
+            60330,
+            60359
           ],
           "site_id": 624,
           "site_kind": "bounds_check",
@@ -1347,10 +1347,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2441:2 (60339..60368)",
+          "loc": "line 2441:2 (60330..60359)",
           "span": [
-            60339,
-            60368
+            60330,
+            60359
           ],
           "site_id": 625,
           "site_kind": "arith_overflow",
@@ -1360,10 +1360,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2445:3 (60460..60489)",
+          "loc": "line 2445:3 (60451..60480)",
           "span": [
-            60460,
-            60489
+            60451,
+            60480
           ],
           "site_id": 627,
           "site_kind": "bounds_check",
@@ -1373,10 +1373,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2445:3 (60460..60489)",
+          "loc": "line 2445:3 (60451..60480)",
           "span": [
-            60460,
-            60489
+            60451,
+            60480
           ],
           "site_id": 628,
           "site_kind": "arith_overflow",
@@ -1386,10 +1386,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2447:3 (60520..60564)",
+          "loc": "line 2447:3 (60511..60555)",
           "span": [
-            60520,
-            60564
+            60511,
+            60555
           ],
           "site_id": 629,
           "site_kind": "bounds_check",
@@ -1399,10 +1399,10 @@
         },
         {
           "fn": "gd_next",
-          "loc": "line 2447:3 (60520..60564)",
+          "loc": "line 2447:3 (60511..60555)",
           "span": [
-            60520,
-            60564
+            60511,
+            60555
           ],
           "site_id": 630,
           "site_kind": "arith_overflow",
@@ -1412,10 +1412,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2457:3 (60804..60833)",
+          "loc": "line 2457:3 (60795..60824)",
           "span": [
-            60804,
-            60833
+            60795,
+            60824
           ],
           "site_id": 631,
           "site_kind": "arith_overflow",
@@ -1425,10 +1425,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2458:3 (60836..60850)",
+          "loc": "line 2458:3 (60827..60841)",
           "span": [
-            60836,
-            60850
+            60827,
+            60841
           ],
           "site_id": 632,
           "site_kind": "bounds_check",
@@ -1438,10 +1438,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2462:4 (60958..60978)",
+          "loc": "line 2462:4 (60949..60969)",
           "span": [
-            60958,
-            60978
+            60949,
+            60969
           ],
           "site_id": 633,
           "site_kind": "bounds_check",
@@ -1451,10 +1451,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2462:4 (60958..60978)",
+          "loc": "line 2462:4 (60949..60969)",
           "span": [
-            60958,
-            60978
+            60949,
+            60969
           ],
           "site_id": 634,
           "site_kind": "arith_overflow",
@@ -1464,10 +1464,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2465:4 (61013..61033)",
+          "loc": "line 2465:4 (61004..61024)",
           "span": [
-            61013,
-            61033
+            61004,
+            61024
           ],
           "site_id": 635,
           "site_kind": "bounds_check",
@@ -1477,10 +1477,10 @@
         },
         {
           "fn": "gd_lookup",
-          "loc": "line 2465:4 (61013..61033)",
+          "loc": "line 2465:4 (61004..61024)",
           "span": [
-            61013,
-            61033
+            61004,
+            61024
           ],
           "site_id": 636,
           "site_kind": "arith_overflow",
@@ -1490,10 +1490,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2476:3 (61250..61279)",
+          "loc": "line 2476:3 (61241..61270)",
           "span": [
-            61250,
-            61279
+            61241,
+            61270
           ],
           "site_id": 637,
           "site_kind": "arith_overflow",
@@ -1503,10 +1503,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2477:3 (61282..61299)",
+          "loc": "line 2477:3 (61273..61290)",
           "span": [
-            61282,
-            61299
+            61273,
+            61290
           ],
           "site_id": 638,
           "site_kind": "bounds_check",
@@ -1516,10 +1516,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2478:4 (61303..61319)",
+          "loc": "line 2478:4 (61294..61310)",
           "span": [
-            61303,
-            61319
+            61294,
+            61310
           ],
           "site_id": 639,
           "site_kind": "bounds_check",
@@ -1529,10 +1529,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2484:3 (61390..61413)",
+          "loc": "line 2484:3 (61381..61404)",
           "span": [
-            61390,
-            61413
+            61381,
+            61404
           ],
           "site_id": 643,
           "site_kind": "bounds_check",
@@ -1542,10 +1542,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2485:3 (61416..61439)",
+          "loc": "line 2485:3 (61407..61430)",
           "span": [
-            61416,
-            61439
+            61407,
+            61430
           ],
           "site_id": 644,
           "site_kind": "bounds_check",
@@ -1555,10 +1555,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2485:3 (61416..61439)",
+          "loc": "line 2485:3 (61407..61430)",
           "span": [
-            61416,
-            61439
+            61407,
+            61430
           ],
           "site_id": 645,
           "site_kind": "arith_overflow",
@@ -1568,10 +1568,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2491:3 (61545..61555)",
+          "loc": "line 2491:3 (61536..61546)",
           "span": [
-            61545,
-            61555
+            61536,
+            61546
           ],
           "site_id": 647,
           "site_kind": "arith_overflow",
@@ -1581,10 +1581,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2494:3 (61576..61599)",
+          "loc": "line 2494:3 (61567..61590)",
           "span": [
-            61576,
-            61599
+            61567,
+            61590
           ],
           "site_id": 648,
           "site_kind": "bounds_check",
@@ -1594,10 +1594,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2495:2 (61601..61613)",
+          "loc": "line 2495:2 (61592..61604)",
           "span": [
-            61601,
-            61613
+            61592,
+            61604
           ],
           "site_id": 649,
           "site_kind": "bounds_check",
@@ -1607,10 +1607,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2496:2 (61615..61631)",
+          "loc": "line 2496:2 (61606..61622)",
           "span": [
-            61615,
-            61631
+            61606,
+            61622
           ],
           "site_id": 650,
           "site_kind": "bounds_check",
@@ -1620,10 +1620,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2497:2 (61633..61659)",
+          "loc": "line 2497:2 (61624..61650)",
           "span": [
-            61633,
-            61659
+            61624,
+            61650
           ],
           "site_id": 652,
           "site_kind": "bounds_check",
@@ -1633,10 +1633,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2498:2 (61661..61687)",
+          "loc": "line 2498:2 (61652..61678)",
           "span": [
-            61661,
-            61687
+            61652,
+            61678
           ],
           "site_id": 654,
           "site_kind": "bounds_check",
@@ -1646,10 +1646,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2499:2 (61689..61701)",
+          "loc": "line 2499:2 (61680..61692)",
           "span": [
-            61689,
-            61701
+            61680,
+            61692
           ],
           "site_id": 656,
           "site_kind": "bounds_check",
@@ -1659,10 +1659,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2502:2 (61788..61801)",
+          "loc": "line 2502:2 (61779..61792)",
           "span": [
-            61788,
-            61801
+            61779,
+            61792
           ],
           "site_id": 659,
           "site_kind": "arith_overflow",
@@ -1672,10 +1672,10 @@
         },
         {
           "fn": "gd_insert",
-          "loc": "line 2503:2 (61803..61820)",
+          "loc": "line 2503:2 (61794..61811)",
           "span": [
-            61803,
-            61820
+            61794,
+            61811
           ],
           "site_id": 660,
           "site_kind": "arith_overflow",
@@ -1685,10 +1685,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2512:2 (62075..62091)",
+          "loc": "line 2512:2 (62066..62082)",
           "span": [
-            62075,
-            62091
+            62066,
+            62082
           ],
           "site_id": 663,
           "site_kind": "bounds_check",
@@ -1698,10 +1698,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2512:2 (62075..62091)",
+          "loc": "line 2512:2 (62066..62082)",
           "span": [
-            62075,
-            62091
+            62066,
+            62082
           ],
           "site_id": 664,
           "site_kind": "arith_overflow",
@@ -1711,10 +1711,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2513:2 (62093..62117)",
+          "loc": "line 2513:2 (62084..62108)",
           "span": [
-            62093,
-            62117
+            62084,
+            62108
           ],
           "site_id": 665,
           "site_kind": "bounds_check",
@@ -1724,10 +1724,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2514:2 (62119..62143)",
+          "loc": "line 2514:2 (62110..62134)",
           "span": [
-            62119,
-            62143
+            62110,
+            62134
           ],
           "site_id": 667,
           "site_kind": "bounds_check",
@@ -1737,10 +1737,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2521:4 (62245..62262)",
+          "loc": "line 2521:4 (62236..62253)",
           "span": [
-            62245,
-            62262
+            62236,
+            62253
           ],
           "site_id": 670,
           "site_kind": "bounds_check",
@@ -1750,10 +1750,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2522:4 (62266..62287)",
+          "loc": "line 2522:4 (62257..62278)",
           "span": [
-            62266,
-            62287
+            62257,
+            62278
           ],
           "site_id": 673,
           "site_kind": "bounds_check",
@@ -1763,10 +1763,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2524:4 (62298..62322)",
+          "loc": "line 2524:4 (62289..62313)",
           "span": [
-            62298,
-            62322
+            62289,
+            62313
           ],
           "site_id": 676,
           "site_kind": "bounds_check",
@@ -1776,10 +1776,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2524:4 (62298..62322)",
+          "loc": "line 2524:4 (62289..62313)",
           "span": [
-            62298,
-            62322
+            62289,
+            62313
           ],
           "site_id": 677,
           "site_kind": "arith_overflow",
@@ -1789,10 +1789,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2525:2 (62324..62353)",
+          "loc": "line 2525:2 (62315..62344)",
           "span": [
-            62324,
-            62353
+            62315,
+            62344
           ],
           "site_id": 678,
           "site_kind": "bounds_check",
@@ -1802,10 +1802,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2525:2 (62324..62353)",
+          "loc": "line 2525:2 (62315..62344)",
           "span": [
-            62324,
-            62353
+            62315,
+            62344
           ],
           "site_id": 679,
           "site_kind": "arith_overflow",
@@ -1815,10 +1815,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2527:2 (62421..62444)",
+          "loc": "line 2527:2 (62412..62435)",
           "span": [
-            62421,
-            62444
+            62412,
+            62435
           ],
           "site_id": 681,
           "site_kind": "bounds_check",
@@ -1828,10 +1828,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2528:2 (62446..62458)",
+          "loc": "line 2528:2 (62437..62449)",
           "span": [
-            62446,
-            62458
+            62437,
+            62449
           ],
           "site_id": 682,
           "site_kind": "bounds_check",
@@ -1841,10 +1841,10 @@
         },
         {
           "fn": "gd_remove",
-          "loc": "line 2530:2 (62470..62483)",
+          "loc": "line 2530:2 (62461..62474)",
           "span": [
-            62470,
-            62483
+            62461,
+            62474
           ],
           "site_id": 684,
           "site_kind": "arith_overflow",
@@ -1854,10 +1854,10 @@
         },
         {
           "fn": "gd_op",
-          "loc": "line 2550:3 (63065..63111)",
+          "loc": "line 2550:3 (63056..63102)",
           "span": [
-            63065,
-            63111
+            63056,
+            63102
           ],
           "site_id": 690,
           "site_kind": "arith_overflow",
@@ -1867,10 +1867,10 @@
         },
         {
           "fn": "gd_op",
-          "loc": "line 2553:3 (63150..63166)",
+          "loc": "line 2553:3 (63141..63157)",
           "span": [
-            63150,
-            63166
+            63141,
+            63157
           ],
           "site_id": 691,
           "site_kind": "bounds_check",
@@ -1880,10 +1880,10 @@
         },
         {
           "fn": "gd_op",
-          "loc": "line 2553:3 (63150..63166)",
+          "loc": "line 2553:3 (63141..63157)",
           "span": [
-            63150,
-            63166
+            63141,
+            63157
           ],
           "site_id": 692,
           "site_kind": "arith_overflow",
@@ -1922,7 +1922,7 @@
       "arms": 3
     },
     "3": {
-      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
+      "archive_sha256": "3efd71025bdc22265013dd7485c3c2048f9d4cfc5621f426ebb7f4d3be639165",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -1939,9 +1939,9 @@
         "records::payload_run_tests": [
           "first_run_counts_its_free_slot_conversion",
           "first_run_preserves_single_allocations_and_their_holes",
+          "seeded_repeated_conversion_is_refused",
           "payload_runs_use_the_lowest_contiguous_space_and_free_whole",
           "seeded_repeated_hole_search_is_refused",
-          "seeded_repeated_conversion_is_refused",
           "seeded_split_payload_run_is_refused",
           "seeded_unzeroed_payload_run_is_refused",
           "seeded_wrong_payload_offset_is_refused"
@@ -1973,8 +1973,8 @@
           "counted::seeded_upload_and_probe_work_is_refused"
         ],
         "order": [
-          "prefixes_skip_repeated_records_across_chunks",
           "complete_and_partial_chunks_preserve_the_exact_order",
+          "prefixes_skip_repeated_records_across_chunks",
           "seeded_full_chunk_search_is_refused"
         ],
         "pose_ends_readback": 2

@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "source_sha256": "d79d75a3dbb07297512ed9d252ebbfdf8511d0b81bae1d25c3d00c894eca20b2",
@@ -26,7 +26,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test tests.lsrk",
+      "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0
     },
     {
@@ -239,14 +239,14 @@
       "native64": {
         "verified_fns": 27,
         "lean_total_sites": 359,
-        "lean_approved_sites": 226,
-        "residual_sites": 133
+        "lean_approved_sites": 227,
+        "residual_sites": 132
       },
       "wasm32": {
         "verified_fns": 27,
         "lean_total_sites": 359,
-        "lean_approved_sites": 226,
-        "residual_sites": 133
+        "lean_approved_sites": 227,
+        "residual_sites": 132
       }
     },
     "2": {
@@ -301,7 +301,7 @@
       }
     },
     "3": {
-      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
+      "archive_sha256": "3efd71025bdc22265013dd7485c3c2048f9d4cfc5621f426ebb7f4d3be639165",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -329,8 +329,8 @@
           "a_late_install_changes_nothing",
           "a_row_keyed_for_another_text_is_refused_in_every_build",
           "a_selection_absent_from_the_table_changes_nothing",
-          "a_stale_row_changes_nothing",
           "a_table_refuses_one_selection_with_two_keys",
+          "a_stale_row_changes_nothing",
           "selections_are_recorded_only_where_a_sink_asks",
           "text_with_no_selection_changes_nothing"
         ],
@@ -339,8 +339,8 @@
           "every_literal_in_the_track_text_is_typed",
           "another_crates_definition_is_valid_text",
           "seeded_a_definition_outside_the_shared_language_is_refused",
-          "seeded_track_text_in_the_prelude_is_refused",
           "seeded_an_untyped_constant_expression_is_refused",
+          "seeded_track_text_in_the_prelude_is_refused",
           "the_track_text_is_valid_after_the_prelude"
         ],
         "baked_probe": 1

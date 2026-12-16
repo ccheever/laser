@@ -39,6 +39,7 @@ def publish(work):
     }
     for name in ('rc_deadline_first','rc_deadline_resume','rc_deadline_admit','rc_hook_install'):
         expected[name]='the producer deadline includes tick five only'
+    expected['rc_device_retarget']='generation 3 is no later than 2'
     expected['rc_slot_find']='producer was not synced'
     expected.update(rc_payload_issue='which it does not hold',
                     rc_payload_retire='payload generations exhausted',
@@ -61,10 +62,11 @@ def publish(work):
             ('archive_sha256','programs','packages','exact_game_post_selected')
         }
         proof.update(cases=results,command='./check.sh at render-core root')
-        if group in ('producer','records','sync'):
+        if group in ('producer','records','sync','device'):
             def owner(k):
                 if k.startswith('rc_slot_'): return 'sync'
                 if k.startswith('rc_payload_'): return 'records'
+                if k.startswith('rc_device_'): return 'device'
                 return 'producer'
             affected={k:v for k,v in expected.items() if owner(k)==group}
             proof['diagnostics'] = affected

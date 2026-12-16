@@ -21,6 +21,14 @@ The baseline line counts in SEAMS.tsv overlap. The completed
 time.rs row covers 53 lines. Admission, shader splicing, selection
 and uniform encoding now read the K registration state.
 
+The renderer holds the shared registration header, the deadline
+chain and the ordered producer lookup table. Each Store holds its
+payload leases. The renderer's device owns its generation and id
+cursor. The Rust adapter lends row storage and keeps external
+producer objects, live owner references, device handles and the
+typed command queue. See [the final checks](REPORT.md#current-result-on-compiler-3214567e)
+for the boundaries exercised in unmodified tests.
+
 ## Ownership by group
 
 | Group | Sources fully in K | Sources partially in K | Test files in scope |
@@ -129,7 +137,7 @@ and the raw matrices is a byte-preservation test.
 | `./check.sh build` | Independent native modules with shared imports, joined release library and Wasm, no Rust tree needed |
 | `./check.sh` | Check all 98 native imports, build the production join, run every landed group check, replay the schedule vectors, seed mutations and run the joined adapter suites. Write evidence.json on success |
 | `./check.sh profile` | Count calls via instrumented bindings in a separate build of the hostless frame |
-| `./check.sh bench` | Print raw rotated samples, equal-output checks and paired bootstrap intervals for builders, projection, fit and hostless frames, then mirror and list samples |
+| `./check.sh bench` | Print raw rotated samples, equal-output checks and paired bootstrap intervals for builders, projection, fit, frame, deadline, payload and device workloads, five shared sections and storage |
 
 The public oracle links the stock crate. Private oracles use
 source excerpts from the pin with small carriers for the inputs.
@@ -148,11 +156,17 @@ are counted separately from the original suites.
 
 Use `python3 oracle/audit.py` from this directory to check the
 committed ledgers, evidence, per-site mutation counts and survivor
-explanations. The root run executes directed faults. The recorded
+explanations. The audit also checks shared source hashes, public
+exports and original or direct calls that fail on bypass. The root
+run executes directed faults. The recorded
 kmutate samples are separate. For additional packet comparisons
 run `python3 oracle/adapter/readbacks.py "$WORK"` with WORK set to
 the printed scratch directory. This requires a usable GPU and
 compares four counted packets and two particle packets against Rust.
+For the separate seeded branch check run
+`python3 oracle/adapter/model_mutation.py "$WORK"` on the same build.
+`python3 oracle/repeat.py "$BENCH_WORK"` repeats the five integrated
+workloads on the binaries produced by `./check.sh bench`.
 
 ## Scaffolding
 
@@ -164,20 +178,20 @@ copies and generated build outputs earn no ownership credit.
 
 | Group | Rust oracle and bench | Adapter | K replay | Other drivers |
 |---|---:|---:|---:|---:|
-| root | 1,325 | 1,174 | 354 | 1,692 |
+| root | 1,414 | 1,178 | 411 | 1,821 |
 | values | 234 | 189 | 213 | 10 |
 | keys | 340 | 158 | 197 | 57 |
-| storage | 470 | 1,293 | 1,065 | 468 |
+| storage | 470 | 1,293 | 1,065 | 469 |
 | spatial | 634 | 48 | 86 | 11 |
 | assets | 511 | 103 | 143 | 96 |
 | records | 409 | 114 | 182 | 50 |
 | producer | 313 | 277 | 132 | 94 |
-| device | 282 | 138 | 148 | 99 |
+| device | 282 | 176 | 148 | 99 |
 | arrival | 138 | 55 | 51 | 46 |
 | sync | 159 | 148 | 88 | 57 |
 | passes | 277 | 109 | 102 | 56 |
 | frame | 201 | 139 | 93 | 53 |
-| Total | 5,293 | 3,945 | 2,854 | 2,789 |
+| Total | 5,382 | 3,987 | 2,911 | 2,919 |
 
 ## Public interface contract
 

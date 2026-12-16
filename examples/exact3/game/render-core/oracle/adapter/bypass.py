@@ -7,6 +7,7 @@ import subprocess
 # Leave the status successful and substitute a valid but wrong result.
 # The original positive test must notice the effect, including stale state.
 replacements = {
+    'rc_device_retarget': 'out_ret=2;',
     'rc_slot_find': 'out_ret=1u64<<32;',
     'rc_payload_issue': 'out_ret=out_ret.wrapping_add(1);',
     'rc_payload_retire': 'out_ret=false;',
@@ -77,6 +78,8 @@ def check(work,overlay,log):
                     continue
                 if name.startswith(('rc_payload_', 'rc_slot_')):
                     case='records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole'
+                elif name=='rc_device_retarget':
+                    case='passes::the_first_pipeline_fixes_the_default_format'
                 elif name.startswith('rc_deadline_') or name=='rc_hook_install':
                     case='producer_time::ticks_and_deadlines_reach_the_producer_and_report'
                 else:

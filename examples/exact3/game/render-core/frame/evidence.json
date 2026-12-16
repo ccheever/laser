@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "source_sha256": "1736eb591bb5fd19d6c8931120bd794d9f9f5d14334549acbcd6ae4a130460dd",
@@ -26,7 +26,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test tests.lsrk",
+      "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0
     },
     {
@@ -296,7 +296,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "06ca4b403b8775749e681199754efdf1a7a47ed53bffa4481e19ad46db386765",
+      "archive_sha256": "3efd71025bdc22265013dd7485c3c2048f9d4cfc5621f426ebb7f4d3be639165",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -319,8 +319,8 @@
           "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
           "defects::a_restored_simulation_its_host_presented_advances",
           "defects::a_sync_that_missed_a_present_is_refused_before_it_changes_anything",
-          "defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
           "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
+          "defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
           "defects::an_advance_of_no_ticks_changes_nothing_and_uploads_nothing",
           "defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
           "defects::one_advance_and_a_frame_of_each_view_draw_two_moving_cameras",
@@ -358,15 +358,15 @@
           "mesh::seeded_a_producer_that_draws_every_record_with_every_parts_range_is_refused",
           "mesh::seeded_a_view_drawn_and_reported_upside_down_is_refused",
           "mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows",
-          "mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives",
-          "mesh::ten_pixels_are_what_the_world_and_the_camera_put_there"
+          "mesh::ten_pixels_are_what_the_world_and_the_camera_put_there",
+          "mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives"
         ],
         "round2_mesh": [
           "round2_mesh::a_shared_tint_wakes_and_changes_both_views",
           "round2_mesh::model_one_draws_all_256_parts",
           "round2_mesh::seeded_last_part_bound_is_refused",
-          "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused",
-          "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels"
+          "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels",
+          "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused"
         ],
         "suite": [
           "draw_builder_example",
@@ -374,8 +374,8 @@
           "scheduled_pass_builder_example"
         ],
         "steady_alloc": [
-          "a_world_allocates_its_identity_only_when_a_rig_first_reads_it",
           "changing_scope_membership_allocates_nothing_after_warmup",
+          "a_world_allocates_its_identity_only_when_a_rig_first_reads_it",
           "every_transform_changes_without_presentation_allocations",
           "fixture_tick_and_sync_allocate_nothing_after_warmup",
           "parented_movers_allocate_nothing_after_warmup",
@@ -388,27 +388,27 @@
           "seeded_allocating_resource_walk_is_refused",
           "seeded_an_identity_made_with_the_world_is_refused",
           "seeded_discarded_gather_scratch_is_refused_during_membership_changes",
-          "tick_and_sync_sorts_allocate_nothing_after_warmup",
-          "y_ordered_sprites_moving_in_y_allocate_nothing_after_warmup"
+          "y_ordered_sprites_moving_in_y_allocate_nothing_after_warmup",
+          "tick_and_sync_sorts_allocate_nothing_after_warmup"
         ],
         "steady_alloc_all": [
           "all_moving_steady_sync_allocates_nothing_after_warmup",
           "seeded_allocating_pose_sets_are_refused_in_all_moving_steady_sync"
         ],
         "docs": [
-          "render-core/src/adding.rs - adding (line 25) - compile fail",
           "render-core/src/adding.rs - adding (line 19) - compile fail",
+          "render-core/src/adding.rs - adding (line 25) - compile fail",
           "render-core/src/adding.rs - adding (line 31) - compile fail",
           "render-core/src/lib.rs - (line 21)",
           "render-core/src/adding.rs - adding (line 8)",
-          "render-core/src/lib.rs - (line 42) - compile fail",
           "render-core/src/lib.rs - (line 50) - compile",
+          "render-core/src/lib.rs - (line 42) - compile fail",
           "render-core/src/lib.rs - (line 61) - compile fail",
           "render-core/src/lib.rs - (line 69) - compile",
-          "render-core/src/producer/sync.rs - producer::sync::Draw (line 217) - compile fail",
           "render-core/src/producer/sync.rs - producer::sync::Draw (line 223) - compile",
-          "render-core/src/schedule.rs - schedule::ScheduledPass (line 51) - compile fail",
-          "render-core/src/schedule.rs - schedule::ScheduledPass (line 57) - compile"
+          "render-core/src/producer/sync.rs - producer::sync::Draw (line 217) - compile fail",
+          "render-core/src/schedule.rs - schedule::ScheduledPass (line 57) - compile",
+          "render-core/src/schedule.rs - schedule::ScheduledPass (line 51) - compile fail"
         ],
         "measure": [
           "the_time_of_a_sync_and_of_a_frame_with_every_entity_moving",

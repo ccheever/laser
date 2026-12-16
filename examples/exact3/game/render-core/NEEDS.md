@@ -9,6 +9,13 @@ shader hashes, layout checks, block rows and receipt encoders used
 by the joined build. Those operations alone do not supply these live
 owners. No replacement type is declared here.
 
+At integration e8e8008207 the game/core argument, box, declaration,
+equality, look buffer and payload modules describe closed values or
+borrowed data. A live Owner needs shared identity across frames and
+release after the last user. The game/store slot and byte loans also
+lack the Component::LISTED witness. None of these modules supplies
+the requested simulation, camera or look-change lifetime contract.
+
 ## game/core · Owner
 
 A stable value with entity generation or instance identity. Equality, total ordering, clone, release and access to its live scope key must agree across jobs.

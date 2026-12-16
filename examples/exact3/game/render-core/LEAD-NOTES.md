@@ -1,6 +1,9 @@
 # Render core integration notes
 
-The lead owns root files and takes open groups one at a time. See GROUPS.tsv for current assignments. The original sync
+The lead owns root files, shared/ and device. Schedule is done.
+All eleven open groups have ready implementations and tests. Use
+GROUPS.tsv for assignments. Keep prior coverage and evidence when
+adding a slice. The original sync
 group split at arrival.rs. Arrival owns the shelf model and readiness
 tests. Schedule includes post_baseline.rs and its three replayed cases.
 Sync owns the renderer, pose map and world transactions. See
@@ -285,3 +288,31 @@ frame/report.rs, buffers.rs, gpu/named.rs, gpu/pipelines.rs,
 zero_base.rs, layers.rs, records/geometry.rs, keyed.rs and
 records/seams.rs. Keep the host objects behind these indices.
 The new table replaces the look map and cursor only.
+
+## Device generations
+
+Import RcDeviceEpoch, rc_device_epoch, rc_device_restore and
+rc_device_retarget from shared/epoch.lsrk. Device owns the epoch.
+Other consumers borrow the renderer's current device.
+
+### device
+
+In gpu.rs replace current, newest and the next id with the epoch.
+Test rc_device_retarget before a format change. A loss followed by
+a plain restore resets the cursor and preserves the high generation.
+In gpu/emit.rs, gpu/msaa.rs, gpu/named.rs, gpu/pipelines.rs,
+buffers.rs and zero_base.rs use the handle allocator through Gpu.
+Keep actual typed device resources with their owner.
+
+### sync
+
+renderer.rs can restore an older generation but must preserve
+the highest one for the next format change. Slot keys and resource
+reconstruction are independent of that test.
+
+### frame, assets and passes
+
+For frame.rs, time.rs, layers.rs, phases.rs, pixel.rs and post.rs
+borrow the admitted epoch via Gpu. This does not make the renderer
+the owner of an external handle, a Command or the callback payload.
+No additional whole file can leave partial with the epoch alone.

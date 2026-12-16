@@ -163,3 +163,25 @@ shared/slots.lsrk	70	not rc_slot_accept(table:,header:)	true	refused	-
 shared/slots.lsrk	71	rc_registration_has(row: header,field: 1)	true	refused	-
 shared/slots.lsrk	71	rc_registration_has(row: header,field: 1)	false	refused	-
 shared/slots.lsrk	73	true	false	refused	-
+shared/epoch.lsrk	10	1048576	1048575	refused	-
+shared/epoch.lsrk	10	1048576	1048577	refused	-
+shared/epoch.lsrk	16	generation>epoch.newest	false	refused	-
+shared/epoch.lsrk	16	generation>epoch.newest	true	refused	-
+shared/epoch.lsrk	16	>	>=	SURVIVED	Only equality changes paths. Assigning newest to its existing value has no visible effect and both branches return that same value.
+shared/epoch.lsrk	18	1048576	1048577	refused	-
+shared/epoch.lsrk	18	1048576	1048575	refused	-
+shared/epoch.lsrk	25	not	(removed)	refused	-
+shared/epoch.lsrk	25	not rgba and not bgra	false	refused	-
+shared/epoch.lsrk	25	not	(removed)	refused	-
+shared/epoch.lsrk	25	not rgba and not bgra	true	refused	-
+shared/epoch.lsrk	25	and	or	refused	-
+shared/epoch.lsrk	25	1	2	refused	-
+shared/epoch.lsrk	25	1	0	refused	-
+shared/epoch.lsrk	26	generation<=epoch.newest and not in_place	false	refused	-
+shared/epoch.lsrk	26	<=	<	refused	-
+shared/epoch.lsrk	26	generation<=epoch.newest and not in_place	true	refused	-
+shared/epoch.lsrk	26	and	or	refused	-
+shared/epoch.lsrk	26	not	(removed)	refused	-
+shared/epoch.lsrk	26	2	3	refused	-
+shared/epoch.lsrk	26	2	1	refused	-
+shared/epoch.lsrk	27	0	1	refused	-

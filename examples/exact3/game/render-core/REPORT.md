@@ -11,6 +11,66 @@ The shared types were frozen in 5e03c9cd and the original plan
 landed in 55adc112. Later sections below retain earlier attempts,
 including failures that changed the test strategy.
 
+## Current result on compiler 3214567e
+
+The [ranked list](SEAMS.tsv) covers all 43 source rows that were
+partial at the start of Update 6. The five highest-weight changes
+published registration, producer subscriptions, payload leases,
+producer lookup and device generations. Four narrower dependencies
+now use their K implementations throughout. The 108 entries comprise
+six published, four adopted and 98 open dependencies. Weights count
+overlapping consumers. Only [time.rs](producer/coverage.csv) moved
+from partial to complete, removing 53 lines from the partial total.
+The 11 complete rows cover 2,225 lines. The 42 partial rows cover
+16,025 lines. See [exports](EXPORTS.md), [consumer instructions](LEAD-NOTES.md)
+and [foreign contracts](NEEDS.md).
+
+The final [joined run](evidence.json) verified 366 functions on
+each target. Lean approved 1,826 of 2,330 checks per target. The
+other 504 checks remain at runtime. The 98 import probes covered
+484 fields. The 241 differential tests used 14,082 input rows.
+They and the 11 shared tests passed on native O3, native ASan and
+UBSan, Pilot and Wasm. All 471 directed faults were refused.
+The cumulative sample caught 2,662 of 2,760 edits. The
+[98 survivors](mutation-survivors.tsv) include equivalent changes
+and gaps in the sampled tests. Only edited units were resampled.
+
+The unmodified suites passed 508 render-core and 238 exact-game-2d
+tests, including eight and two normally ignored cases respectively,
+plus the selected post test. The 18 allocation tests are included.
+The [six frame packets](oracle/adapter/readbacks.json) matched
+the stock renderer byte for byte across 64,236 bytes. No device
+readback was skipped. A [separate mutation](oracle/adapter/model-mutation.json)
+removed the seeded model-limit branch. As expected the seed test
+failed and the real draw and limit test still passed.
+
+Original tests rejected 283 skipped calls and 14 substituted answers.
+The generated-binding probe rejected 19 skipped calls. The two
+sets overlap. Original traces reached K in 50 of 51 unit cases and
+411 of 415 suite cases. The host-only set below is unchanged.
+The one remaining rung-zero test checks Cargo and Bun registration.
+
+The [paired samples](research.md#integrated-release-measurements-on-3214567e)
+show a 43.11% ordinary frame regression on the repeat (95% interval
++30.11% to +61.60%). The first comparison was inconclusive. The
+payload result also needs more evidence. Keep shipping Rust.
+Reviews by Astra 6.3, Fable and Neon remain open under the lane's
+restriction on reviewers and remote execution.
+
+The repository check passed all seven budgets, 22 cap tests,
+issue format and 2,288 references across 337 LLP documents. The
+first invocation was interrupted during the reference check. The
+complete repeat finished in 43.22 seconds with zero errors and
+zero unchecked references.
+
+## Group assignments
+
+Commit 239b30c937 opened eleven ready groups. Schedule is done and
+the lead retains device. Every open group has a source directory,
+test harness and coverage ledger. The next shared owners by weight
+are frame::Writer and renderer::Seat. External types stay with their
+owning crates.
+
 ## Coverage at the Exact3 pin
 
 | Highest rung | Sources | Tests and fixtures | Files | Rust lines |
@@ -558,8 +618,7 @@ Merged the local integration branch at b6a8643bd and checked the
 compiler pin 335a4d45. SEAMS.tsv reached the branch in 627dc909d.
 It counts 108 dependencies across 43 partial files and 16,078
 lines. The initial 24 Registered consumers have 10,196 lines in
-common with that inventory. These are dependency weights, not
-ownership gains.
+common with that inventory. Each weight counts all consumers at the start of the work.
 
 The shared registration API is in fd39b67f1. The sibling builds
 passed three tests across the three native arms and Wasm. The
@@ -590,8 +649,7 @@ rows total 16,025 lines. Test credit is unchanged. Each remaining
 host dependency is recorded in SEAMS.tsv, NEEDS.md and BLOCKERS.md.
 The 241 group differentials, including schedule, exercised
 14,082 recorded input rows and refused 471 directed faults. The
-header counts and direct calls are in evidence.json. The supplemental
-readbacks and mesh mutation files still record the earlier run.
+header counts and direct calls are in evidence.json. The device epoch run below refreshed both supplemental checks.
 The ordinary frame regression was 59.54% with a 95% interval of
 21.09% to 192.07%. The timed frame comparison is unresolved.
 See research.md for costs, samples and memory.
@@ -629,9 +687,28 @@ still holds external producers, Store users and device resources.
 The audit that started on 335a4d45 finished using the archived
 compiler for its schedule and adapter work.
 
+### Device epoch
+
+The Gpu boundary covers 6,288 lines in the starting inventory.
+K now owns the current and high-water generation, handle cursor
+reset and format admission. A wrong answer refused the legal
+transition from generation 2 to 3 in the original pipeline test.
+Rust still owns the device resources, maps and typed command stream.
+The first attempt stopped when the compiler changed during storage
+checks. The complete rerun used 3214567e, including the added
+cross-file array test. The 64 provider files match the merged tree
+at e8e8008207 byte for byte.
+
+The next dependency is game/core Owner, with 6,010 lines across
+13 files. Writer needs a retained typed command stream. Seat needs
+a simulation loan and restoration on callback unwind. The
+[remaining owners](BLOCKERS.md#remaining-owners-after-the-shared-changes)
+and the per-file coverage notes identify what each row still needs.
+
 ### Repeated checks after each shared change
 
-All entries below use 335a4d45. The default runs each passed 500
+The first four joins used 335a4d45. The device epoch join used
+3214567e. The default runs each passed 500
 render-core and 236 2D cases plus the separate post case. Each run
 also included all eight ignored render-core cases. The supplemental
 2D checks are counted separately. No GPU readback in the combined
@@ -647,3 +724,4 @@ unchanged units.
 | Producer subscriptions | 359 | 1,813 / 2,307 | 494 | 5 | 272 | 14 | 9 | 2,574 / 2,668 |
 | Store and payloads | 361 | 1,814 / 2,309 | 495 | 7 | 276 | 14 | 12 | 2,603 / 2,698 |
 | Slot lookup | 363 | 1,825 / 2,330 | 505 | 8 | 280 | 19 | 13 | 2,641 / 2,738 |
+| Device epoch | 366 | 1,826 / 2,330 | 504 | 11 | 283 | 19 | 14 | 2,662 / 2,760 |

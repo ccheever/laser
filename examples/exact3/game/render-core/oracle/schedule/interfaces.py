@@ -1,18 +1,30 @@
 """Benchmarks using the same uninstrumented release harness as the joined frame."""
 import os
-from pathlib import Path
 
 
 def compile_pair(work, stock, overlay, target, compile_frame, compare_frames, name, main):
     source=work/(name+'.rs')
     source.write_text(main)
+    # rustc drives the two small harnesses outside Cargo. The original
+    # scene's components! uses the crate name in the declaration id.
+    def build(workspace, binary):
+        before=os.environ.get('CARGO_PKG_NAME')
+        try:
+            if name=='payload':
+                os.environ['CARGO_PKG_NAME']='exact-game-render-core'
+            compile_frame(workspace,binary,source)
+        finally:
+            if before is None:
+                os.environ.pop('CARGO_PKG_NAME',None)
+            else:
+                os.environ['CARGO_PKG_NAME']=before
     flags=os.environ['RUSTFLAGS']
     try:
         os.environ['RUSTFLAGS']=flags.removesuffix(' -L'+str(target/'rc-ffi'))
-        compile_frame(stock,'ship_'+name,source)
+        build(stock,'ship_'+name)
     finally:
         os.environ['RUSTFLAGS']=flags
-    compile_frame(overlay,'joined_'+name,source)
+    build(overlay,'joined_'+name)
     print('Interface benchmark',name,flush=True)
     compare_frames('ship_'+name,'joined_'+name)
 
@@ -94,5 +106,27 @@ fn main(){
         count+=1;
     }
     println!("{} {count} {} {}",start.elapsed().as_nanos(),count*385,count*448);
+}
+"""
+
+
+def device():
+    return """use exact_gpu_device::{Capabilities,Format};
+use exact_game_render_core::Renderer;
+use std::{hint::black_box,time::Instant};
+fn main(){
+    let mut renderer=Renderer::new(Capabilities::default(),1,1);
+    let mut sum=0u64;
+    let start=Instant::now();
+    for i in 2..=2049 {
+        let format=if i%2==0 {Format::Bgra8Unorm} else {Format::Rgba8Unorm};
+        renderer.rebuild_for(black_box(i),format).unwrap();
+        assert_eq!(renderer.target_format(),format);
+        renderer.rebuild(i-1);
+        let refusal=renderer.rebuild_for(i,format).unwrap_err();
+        sum+=refusal.len() as u64;
+        assert_eq!(renderer.target_format(),format);
+    }
+    println!("{} {sum} 2048 2048",start.elapsed().as_nanos());
 }
 """
