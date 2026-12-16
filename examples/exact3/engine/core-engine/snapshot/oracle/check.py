@@ -320,8 +320,13 @@ def main():
         return
     if mode=='test':
         part=sys.argv[2]
-        src=work/('mutant_'+part+'.lsrk')
-        src.write_text(source(part)+tests(part))
+        directory=Path(os.environ.get('KMUTATE_ROOT',work))
+        src=directory/('mutant_'+part+'.lsrk')
+        code=source(part)+tests(part)
+        if part=='mount' and os.environ.get('KMUTATE_ROOT'):
+            from adapter.refusal import refuse_second
+            code=refuse_second(code)
+        src.write_text(code)
         if os.environ.get('KMUTATE_ROOT'):
             # Drive the same cases in a fresh wasm instance for each
             # mutant. The regular replay also runs all three native arms.

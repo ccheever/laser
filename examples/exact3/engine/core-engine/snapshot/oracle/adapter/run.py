@@ -54,6 +54,8 @@ def integrated(rust,work,abi,parts):
     if 'mount' in parts:
         from .owner import exercise
         report['projection_abi']=exercise(work,abi)
+        from .refusal import exercise as pair_refusal
+        report['pair_refusal']=pair_refusal(work)
     suite=runner(rust,work,tree,report)
     engine='exact-core-engine'
     opts=['--features','development']

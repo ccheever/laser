@@ -177,7 +177,7 @@ negative zero to 0, as in the Rust helper.
 The eight implementation files total 1,734 K lines. This excludes
 vendor/ and 285 lines selected from it in support/. The Rust oracle
 and benchmark use 1,884 lines including 73 for the benchmark. The
-adapter adds 1,158 Rust and 450 Python lines. The remaining oracle
-scaffolding uses 475 Python, 17 shell, 16 JavaScript and 1,187 K test
+adapter adds 1,158 Rust and 492 Python lines. The remaining oracle
+scaffolding uses 480 Python, 17 shell, 16 JavaScript and 1,187 K test
 lines. The launcher is 25 shell lines. Generated code and vector data
 are excluded from the source counts.

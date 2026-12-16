@@ -253,3 +253,13 @@ IDs, interleaved collection links, the list cap, a duplicate region and
 failure to apply before publication. The initial sweep accepted removal
 of the guard on reading the unpublished dark flag. The replay now reads
 that flag before and after publication.
+
+A later sample substituted success after ce_snapshot_pair refused the
+second identity insertion. The ordinary storage rarely runs out during
+a two-view test. In a separate scratch join, adapter/refusal.py injects
+that refusal into the dependency and runs the unchanged owner. One
+unpublished pair can remain in scratch. Publication must fail and neither
+lookup may expose it. Substituting success at the caller fails on all
+three builds. The same fixture runs in the owner's Wasm mutation check.
+Mutant outputs have separate directories so concurrently checked copies
+cannot overwrite one another's source or module.
