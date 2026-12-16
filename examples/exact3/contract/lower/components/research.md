@@ -423,3 +423,30 @@ the dependencies of the same tests. No shared declarations are
 reimplemented. A separate release Lean build of the parent assembly
 with 559 paths passed at 03cc742837 with 31,919 of 50,298 approved
 sites. The old controls vendor conflict no longer occurs.
+
+### Mutation review for these consumers
+
+The six changed production files were providers, documents,
+checked_types, subjects, scope_reads and families. Only those six
+sweeps were run again, with forty trials each. Updated tests cover
+an outer list binder still visible after entering a nested list,
+a rejected frame, forward type edges with stale scratch IDs, a
+complete action, the minimum empty type table, a literal low word
+equal to the absent ID, reader and owner distances at both regional
+tag boundaries, and an empty class. The count of refused mutations
+for these files in that order is 36, 39, 37, 37, 38 and 40.
+The other twelve are equivalent under the call and storage
+invariants documented individually in mutation-survivors.tsv.
+No mutation timed out in the final runs. The unchanged twenty files
+retain their archived trials. The ledger checks 1,020 trials, with
+984 refused changes and 36 documented equivalents.
+
+The standalone K run passed 147 tests on each of optimized native,
+ASan/UBSan, Pilot and Wasm. All 71 injected implementations failed
+their designated case. The independent parsed-family comparison
+passed ten variants, including direct overrides of an unknown class,
+fallback and declared stacks, case folding and trimmed lookup.
+The group had no test that depended on elapsed duration. Two runs
+of the repository check reported a 60-second metadata timeout.
+The unchanged retry passed 22 regression cases and validated
+2,305 references in 60,886 files.
