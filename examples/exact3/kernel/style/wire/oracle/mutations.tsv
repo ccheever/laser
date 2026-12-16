@@ -82,7 +82,7 @@ frameOffset	frames[row]=ks_wire_float(s:,p:)	frames[row]=0.5
 green	ks_wire_lanes(s:,edit p:,prop:,width: 4	ks_wire_lanes(s:,edit p:,prop:,width: 3
 iteration	a.iterations=ks_wire_float(s:,p:)	a.iterations=2.0
 timingWidth	curves[start+1]=u32_to_f64(s.read_u16_le(p))	curves[start+1]=1.0
-motionCapacity	if rows.len<used:	if rows.len<=used:
+motionCapacity	if rows.len<required:	if rows.len<=required:
 motionStatus	return 20+mode	return 21+mode
 keyframePair	if pair==MOTION_NONE: p=num_byte	if pair!=MOTION_NONE: p=num_byte
 selector	if key==MOTION_TRANSITION_ALL: tag=0	if key==MOTION_TRANSITION_ALL: tag=1

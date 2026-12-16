@@ -51,6 +51,7 @@ def install(folder):
     shutil.copy(here/"reference.inc",ex/"wire_reference.inc")
     shutil.copy(here/"examples.rs", ex/"wire.rs")
     shutil.copy("oracle/bench.rs", ex/"bench.rs")
+    shutil.copy(here/"bench.rs", ex/"wire_bench.rs")
     return ex
 
 
@@ -167,9 +168,9 @@ def skips():
         print(label,"bindings refused",len(refused),flush=True)
 
 
-def timing(env):
+def timing(env,example,workload):
     for folder in ("stock","integrated"):
-        c.cargo(folder,"build","-p","exact-kernel-style","--example","bench",env=env if folder=="integrated" else None)
+        c.cargo(folder,"build","-p","exact-kernel-style","--example",example,env=env if folder=="integrated" else None)
     pairs=[]
     expected=None
     for i in range(9):
@@ -179,7 +180,7 @@ def timing(env):
         if i%2: order.reverse()
         for key in order:
             folder="stock" if key=="control" else key
-            exe=c.target/folder/"release/examples/bench"
+            exe=c.target/folder/"release/examples"/example
             output=work/"timed"
             with output.open("wb") as stream:
                 pid=os.fork()
@@ -195,7 +196,7 @@ def timing(env):
             sample[key]=dict(ns=ns,peak_rss_bytes=usage.ru_maxrss*(1 if sys.platform=="darwin" else 1024))
         pairs.append(sample)
         print(sample,flush=True)
-    report.update(workload="position-try parse, canonical CSS and drop",calls=140000,
+    report.setdefault("benchmarks",{})[example]=dict(workload=workload,calls=140000,
                   warmup=7000,samples=pairs,outputs=expected,
                   paired_change_pct=statistics.median(100*(p["integrated"]["ns"]/p["stock"]["ns"]-1) for p in pairs))
 
@@ -213,7 +214,8 @@ def main():
     stock=install("stock")
     install("integrated")
     if bench:
-        timing(env)
+        timing(env,"bench","position-try parse, canonical CSS and drop")
+        timing(env,"wire_bench","dimension patch, UTF-8, backpatch, alignment, read, JSON and drop")
         return
     c.stage=report["setup"]
     vectors("stock",{})

@@ -298,6 +298,20 @@ fn test_ks_wire_registry() -> bool:
 		if i==3 or i==4 or i==6:
 			if c.bits!=99: return false
 		else if c.bits!=13: return false
+	if not ks_wire_bind_color(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 0,d: d.as_slice(),registry: 0): return false
 	d[2]=7
 	if ks_wire_bind_color(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 0,d: d.as_slice(),registry: 0): return false
 	return not ks_wire_bind_color(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 0,d: d.as_slice().take(6),registry: 0)
+
+@export_abi
+fn test_ks_wire_at_capacity() -> bool:
+	var bytes: FixedArray[u8,64]=fixed_new()
+	if ks_wire_buffer(op: 2,pos: 4,at: 0,v: 7,src: b"",edit dst: bytes.as_mut_slice().take_mut(4))!=4 or bytes[0]!=7: return false
+	let segment=b"\"env(viewport-segment-width 1 2)\""
+	if ks_wire_json_dimension(id: 0,tag: 7,kind: 0,a: 0,b: 1,c: 2,text: b"",edit dst: bytes.as_mut_slice())!=as_u64(segment.len): return false
+	if not bytes.as_slice().eq_at(0,segment): return false
+	if ks_wire_json_dimension(id: 0,tag: 9,kind: 0,a: 0,b: 0,c: 0,text: b"x",edit dst: bytes.as_mut_slice())!=3: return false
+	if not bytes.as_slice().eq_at(0,b"\"x\""): return false
+	bytes[0]=78
+	if ks_wire_json_dimension(id: 0,tag: 8,kind: 10,a: 0,b: 0,c: 0,text: b"",edit dst: bytes.as_mut_slice())!=0 or bytes[0]!=78: return false
+	return ks_wire_dimension_tag(tag: 10,kind: 0)==255

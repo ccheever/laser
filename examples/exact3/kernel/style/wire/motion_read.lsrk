@@ -81,7 +81,7 @@ fn ks_wire_read_entry(mode: u32,s: Slice[u8],edit p: u32,edit rows: Slice[f64],e
 	// 32 frames, each with 34 light and 34 dark rows. A curve has
 	// eight header lanes and at most 64 pairs of linear stops.
 	var frames: FixedArray[f64,160]=fixed_new()
-	var values: FixedArray[f64,13056]=fixed_new()
+	// The large value column goes straight into the unpublished output.
 	var curves: FixedArray[f64,4488]=fixed_new()
 	var nv: u32=0
 	var nc: u32=0
@@ -109,8 +109,8 @@ fn ks_wire_read_entry(mode: u32,s: Slice[u8],edit p: u32,edit rows: Slice[f64],e
 		a.paused=s[p+6]!=0
 		nf=as_u32(s[p+7])
 		p+=8
-		ks_wire_read_frames(s:,edit p:,count: nf,edit frames: frames.as_mut_slice(),edit values: values.as_mut_slice(),edit curves: curves.as_mut_slice(),edit nv:,edit nc:)
-		error=motion_animation_validate(a:,frames: frames.as_slice().take(nf*5),values: values.as_slice().take(nv),curves: curves.as_slice().take(nc))
+		ks_wire_read_frames(s:,edit p:,count: nf,edit frames: frames.as_mut_slice(),edit values: rows.tail_mut(used+11+nf*5),edit curves: curves.as_mut_slice(),edit nv:,edit nc:)
+		error=motion_animation_validate(a:,frames: frames.as_slice().take(nf*5),values: rows.tail(used+11+nf*5).take(nv),curves: curves.as_slice().take(nc))
 	else if mode==0:
 		let curve=motion_anim_curve(curves: curves.as_slice(),at: 0)
 		let spring=MotionSpringConfig(stiffness: curve.x1,damping: curve.y1,mass: curve.x2)
@@ -119,7 +119,6 @@ fn ks_wire_read_entry(mode: u32,s: Slice[u8],edit p: u32,edit rows: Slice[f64],e
 	if error!=0: return error
 	let start=used
 	used+=11+nf*5+nv+nc
-	if used>rows.len: return 0
 	rows[start]=u32_to_f64(key)
 	rows[start+1]=u32_to_f64(len)
 	rows[start+2]=a.duration
@@ -137,10 +136,7 @@ fn ks_wire_read_entry(mode: u32,s: Slice[u8],edit p: u32,edit rows: Slice[f64],e
 	for i in 0..<frame_size:
 		rows[dst]=frames[i]
 		dst+=1
-	let values_size=nv
-	for i in 0..<values_size:
-		rows[dst]=values[i]
-		dst+=1
+	dst+=nv
 	let curves_size=nc
 	for i in 0..<curves_size:
 		rows[dst]=curves[i]
@@ -159,6 +155,11 @@ fn ks_wire_read_motion(mode: u32,s: Slice[u8],edit d: Slice[u64],edit rows: Slic
 	if mode!=2:
 		n=as_u32(s[0])
 		p=1
+	let required=as_u32(d[6])
+	if rows.len<required:
+		d[0]=0
+		d[2]=d[6]
+		return 19
 	var used: u32=1
 	let count=n
 	for i in 0..<count:
@@ -166,10 +167,7 @@ fn ks_wire_read_motion(mode: u32,s: Slice[u8],edit d: Slice[u64],edit rows: Slic
 		if err!=0:
 			d[1]=as_u64(err)
 			return 20+mode
-	if as_u64(p)!=d[0]: return 12
+	if as_u64(p)!=d[0] or used!=required: return 12
 	d[2]=as_u64(used)
-	if rows.len<used:
-		d[0]=0
-		return 19
 	rows[0]=u32_to_f64(n)
 	return 0

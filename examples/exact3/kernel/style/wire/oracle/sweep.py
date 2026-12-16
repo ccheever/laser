@@ -20,6 +20,8 @@ fixture=impl["tests"]()
 work=Path(os.environ["CARGO_TARGET_DIR"])/"wire_sweep"
 work.mkdir(exist_ok=True,parents=True)
 inputs=os.environ.get("KS_SWEEP_UNITS","").split() or (here.parent/"SOURCES.txt").read_text().splitlines()
+from fingerprint import inputs as fingerprint
+key = fingerprint(body,fixture)
 for name in inputs:
     src=here.parent/name
     original='\n'.join(x for x in src.read_text().split('\n') if not x.startswith('from '))
@@ -31,3 +33,4 @@ for name in inputs:
     ret=subprocess.run(cmd,cwd=here.parent,env=env)
     print(name,ret.returncode,flush=True)
     if ret.returncode and not (work/(name+".tsv")).exists():sys.exit(ret.returncode)
+    (work/(name+".json")).write_text(json.dumps(key,indent=2)+"\n")
